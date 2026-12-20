@@ -1,0 +1,3320 @@
+# probe testdata/drv198/drv198.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/drv198.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/drv198.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 20-DEC-2026 16:55:25.31
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.85  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.85  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.85  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;9<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.85  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;9
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.87  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.87  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.88  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.89  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.89  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.89  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.90  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.92  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 16:55:27.96  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               20-DEC-2026 16:55:27.96
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 20-DEC-2026 16:55:28.02
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     757
+|   Direct I/O count:               649         Peak page file size:      4267
+|   Page faults:                   4146         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.50   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.72<CR>
+# simh.connection:26 SYNC QUIET 2
+# drv198.probe:1 LOGIN SYSTEM
+# drv198.probe:1.2 LOGIN_DIALOG SYSTEM
+# drv198.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# drv198.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# drv198.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# drv198.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# drv198.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Sunday, 20-DEC-2026 16:45<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# drv198.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# drv198.probe:1.2.7 WHEN "<NUL>"
+# drv198.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/drv198.dsk"
+# drv198.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# drv198.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# drv198.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# drv198.probe:2.2.2 WHEN "<NUL>$ "
+# drv198.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# drv198.probe:4 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/drv198-scratch.tap"
+# drv198.probe:4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# drv198.probe:4.2 WAIT "sim> " TIMEOUT 30
+# drv198.probe:4.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/drv198-scratch.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/drv198-scratch.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/drv198-scratch.tap' scanned as SIMH format
+: sim><SP>
+# drv198.probe:4.12 WAIT "sim> " TIMEOUT 30
+# drv198.probe:4.13 TYPE "CONTINUE"
+| CONTINUE
+# drv198.probe:4.14 SYNC QUIET 1
+# drv198.probe:5 PROBE_DIRECTORY "DUA1:[DRV198]"
+# drv198.probe:5.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[DRV198]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[DRV198]
+# drv198.probe:5.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# drv198.probe:5.2.1 WAIT FIRST TIMEOUT 60
+# drv198.probe:5.2.2 WHEN "<NUL>$ "
+# drv198.probe:5.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# drv198.probe:5.4 DCL_CHECKED "the default directory can't be set to DUA1:[DRV198]"
+|
+: <CR><NUL>$<SP>
+# drv198.probe:5.4.1 WAIT FIRST TIMEOUT 60
+# drv198.probe:5.4.2 WHEN "<NUL>$ "
+# script testdata/drv198/drv198.script started
+# 33 SET SIZE 80 24
+# 34 SET TIMEOUT 60
+# 36 SET KEYDELAY 50
+# 38 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 107 SETUP
+# 108 DEFS
+# 108.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 108.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 108.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 108.2 DCL "D :== @'HERE'DRV198D"
+# 108.2.1 TYPE "D :== @'HERE'DRV198D"
+| D :== @'HERE'DRV198D
+: <CR><NUL>$<SP>
+# 108.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109 DCL "MACRO DRV198"
+# 109.1 TYPE "MACRO DRV198"
+| MACRO DRV198
+: <CR><NUL>$<SP>
+# 109.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110 DCL "LINK DRV198"
+# 110.1 TYPE "LINK DRV198"
+| LINK DRV198
+: <CR><NUL>$<SP>
+# 110.2 SYNC "<NUL>$ " TIMEOUT 60
+# 111 END SETUP
+# 113 CASE S00 "the starting point: VMS's version, the directory, the tape drives"
+# 114 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 114.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 114.2 SYNC "<NUL>$ " TIMEOUT 60
+# 115 DCL "DIRECTORY/SIZE=ALL"
+# 115.1 TYPE "DIRECTORY/SIZE=ALL"
+| DIRECTORY/SIZE=ALL
+|
+| Directory DUA1:[DRV198]
+|
+| DRV198.EXE;1              10/12    <SP>
+| DRV198.MAR;1              22/24    <SP>
+| DRV198.OBJ;1               9/9     <SP>
+| DRV198B.COM;1              4/6     <SP>
+| DRV198D.COM;1              3/3     <SP>
+|
+| Total of 5 files, 48/54 blocks.
+: <CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 DCL "SHOW DEVICE MU"
+# 116.1 TYPE "SHOW DEVICE MU"
+| SHOW DEVICE MU
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+| SIMVAX$MUA1:            Online               0
+| SIMVAX$MUA2:            Online               0
+| SIMVAX$MUA3:            Online               0
+: <CR><NUL>$<SP>
+# 116.2 SYNC "<NUL>$ " TIMEOUT 60
+# 117 END CASE S00 passed
+# 119 CASE S01 "DRV198 itself: a command it doesn't know, a device the system hasn't"
+# 120 RUNDRV
+# 120.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 120.2 SYNC "DRV> " TIMEOUT 60
+# 121 DRV "BOGUS"
+# 121.1 TYPE "BOGUS"
+| BOGUS
+| <CR>?command
+: DRV><SP>
+# 121.2 SYNC "DRV> " TIMEOUT 120
+# 122 DRV "READLBLK/BOGUS 100"
+# 122.1 TYPE "READLBLK/BOGUS 100"
+| READLBLK/BOGUS 100
+| <CR>?modifier
+: DRV><SP>
+# 122.2 SYNC "DRV> " TIMEOUT 120
+# 123 DRV "ASSIGN MUA9:"
+# 123.1 TYPE "ASSIGN MUA9:"
+| ASSIGN MUA9:
+| <CR>R0=%X00000908
+: DRV><SP>
+# 123.2 SYNC "DRV> " TIMEOUT 120
+# 124 ENDDRV
+# 124.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 124.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125 END CASE S01 passed
+# 129 CASE V01 "a loaded drive, not mounted, before a PACKACK: every function"
+# 130 DCL "D MUA0:"
+# 130.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X000004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000000
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000000
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 130.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131 RUNDRV
+# 131.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 131.2 SYNC "DRV> " TIMEOUT 60
+# 132 DRV "ASSIGN MUA0:"
+# 132.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 132.2 SYNC "DRV> " TIMEOUT 120
+# 133 DRV "SENSEMODE 12"
+# 133.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+|   BUF=%X00000003 %X00000200 %X809C1500 %X00000000
+: DRV><SP>
+# 133.2 SYNC "DRV> " TIMEOUT 120
+# 134 DRV "SENSECHAR 12"
+# 134.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X01A4 N=0 DEP=%X000004C0
+|   BUF=%X00000002 %X00000200 %X809C1500 %X00000000
+: DRV><SP>
+# 134.2 SYNC "DRV> " TIMEOUT 120
+# 135 DRV "NOP"
+# 135.1 TYPE "NOP"
+| NOP
+| <CR>R0=%X00000001 IOSB=%X01A4 N=0 DEP=%X000004C0
+: DRV><SP>
+# 135.2 SYNC "DRV> " TIMEOUT 120
+# 136 DRV "READLBLK 100"
+# 136.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 136.2 SYNC "DRV> " TIMEOUT 120
+# 137 DRV "READVBLK 100"
+# 137.1 TYPE "READVBLK 100"
+| READVBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 137.2 SYNC "DRV> " TIMEOUT 120
+# 138 DRV "READPBLK 100"
+# 138.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000001 IOSB=%X01A4 N=0 DEP=%X000004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 138.2 SYNC "DRV> " TIMEOUT 120
+# 139 DRV "WRITELBLK 100 1"
+# 139.1 TYPE "WRITELBLK 100 1"
+| WRITELBLK 100 1
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+: DRV><SP>
+# 139.2 SYNC "DRV> " TIMEOUT 120
+# 140 DRV "WRITEPBLK 100 1"
+# 140.1 TYPE "WRITEPBLK 100 1"
+| WRITEPBLK 100 1
+| <CR>R0=%X00000001 IOSB=%X01A4 N=0 DEP=%X000004C0
+: DRV><SP>
+# 140.2 SYNC "DRV> " TIMEOUT 120
+# 141 DRV "WRITEOF"
+# 141.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+: DRV><SP>
+# 141.2 SYNC "DRV> " TIMEOUT 120
+# 142 DRV "SKIPRECORD 1"
+# 142.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+: DRV><SP>
+# 142.2 SYNC "DRV> " TIMEOUT 120
+# 143 DRV "SKIPFILE 1"
+# 143.1 TYPE "SKIPFILE 1"
+| SKIPFILE 1
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+: DRV><SP>
+# 143.2 SYNC "DRV> " TIMEOUT 120
+# 144 DRV "REWIND"
+# 144.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+: DRV><SP>
+# 144.2 SYNC "DRV> " TIMEOUT 120
+# 145 DRV "FLUSH"
+# 145.1 TYPE "FLUSH"
+| FLUSH
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X000004C0
+: DRV><SP>
+# 145.2 SYNC "DRV> " TIMEOUT 120
+# 146 DRV "DEASSIGN"
+# 146.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 146.2 SYNC "DRV> " TIMEOUT 120
+# 147 ENDDRV
+# 147.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 147.2 SYNC "<NUL>$ " TIMEOUT 60
+# 148 END CASE V01 passed
+# 150 CASE V02 "PACKACK, the physical functions on a drive not mounted, then AVAILABLE"
+# 151 RUNDRV
+# 151.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 151.2 SYNC "DRV> " TIMEOUT 60
+# 152 DRV "ASSIGN MUA0:"
+# 152.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 152.2 SYNC "DRV> " TIMEOUT 120
+# 153 DRV "PACKACK"
+# 153.1 TYPE "PACKACK"
+| PACKACK
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 153.2 SYNC "DRV> " TIMEOUT 120
+# 154 DRV "SENSECHAR 12"
+# 154.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X08000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 154.2 SYNC "DRV> " TIMEOUT 120
+# 155 DRV "READPBLK 100"
+# 155.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 155.2 SYNC "DRV> " TIMEOUT 120
+# 156 DRV "READLBLK 100"
+# 156.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 156.2 SYNC "DRV> " TIMEOUT 120
+# 157 DRV "REWIND"
+# 157.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 157.2 SYNC "DRV> " TIMEOUT 120
+# 158 DRV "WRITEPBLK 100 1"
+# 158.1 TYPE "WRITEPBLK 100 1"
+| WRITEPBLK 100 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: DRV><SP>
+# 158.2 SYNC "DRV> " TIMEOUT 120
+# 159 DRV "SENSECHAR 12"
+# 159.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X08000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 159.2 SYNC "DRV> " TIMEOUT 120
+# 160 DRV "AVAILABLE"
+# 160.1 TYPE "AVAILABLE"
+| AVAILABLE
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 160.2 SYNC "DRV> " TIMEOUT 120
+# 161 DRV "SENSECHAR 12"
+# 161.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X01A4 N=0 DEP=%X008104C0
+|   BUF=%X0001000C %X000B1E67 %X00147638 %X00000000
+: DRV><SP>
+# 161.2 SYNC "DRV> " TIMEOUT 120
+# 162 DRV "READPBLK 100"
+# 162.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000001 IOSB=%X01A4 N=0 DEP=%X008004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 162.2 SYNC "DRV> " TIMEOUT 120
+# 163 DRV "DEASSIGN"
+# 163.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 163.2 SYNC "DRV> " TIMEOUT 120
+# 164 ENDDRV
+# 164.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 164.2 SYNC "<NUL>$ " TIMEOUT 60
+# 165 DCL "D MUA0:"
+# 165.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000016
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 22
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 165.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166 END CASE V02 passed
+# 171 CASE M01 "MOUNT/FOREIGN with a logical name, and without; SHOW DEVICE; TAPE$"
+# 172 DCL "MOUNT/NOASSIST/FOREIGN MUA0: SCRTCH MYTAPE"
+# 172.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0: SCRTCH MYTAPE"
+| MOUNT/NOASSIST/FOREIGN MUA0: SCRTCH MYTAPE
+| <CR>%MOUNT-I-MOUNTED, SCRTCH mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 172.2 SYNC "<NUL>$ " TIMEOUT 60
+# 173 DCL "D MUA0:"
+# 173.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000022
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = SCRTCH
+| #  LOGVOLNAM = MYTAPE
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 34
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "SCRTCH"    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 173.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174 DCL "SHOW DEVICE MUA0:"
+# 174.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Mounted alloc        0     SCRTCH            0     1   1
+| <CR>                        foreign        <SP>
+: <CR><NUL>$<SP>
+# 174.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175 DCL "SHOW LOGICAL MYTAPE"
+# 175.1 TYPE "SHOW LOGICAL MYTAPE"
+| SHOW LOGICAL MYTAPE
+| <CR>   "MYTAPE" = "SIMVAX$MUA0:" (LNM$JOB_809C2D00)
+: <CR><NUL>$<SP>
+# 175.2 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "SHOW LOGICAL TAPE$*"
+# 176.1 TYPE "SHOW LOGICAL TAPE$*"
+| SHOW LOGICAL TAPE$*
+|
+| (LNM$PROCESS_TABLE)
+|
+| (LNM$JOB_809C2D00)
+|
+| (LNM$GROUP_000001)
+|
+| (LNM$SYSTEM_TABLE)
+| %SHOW-S-NOTRAN, no translation for logical name TAPE$*
+: <CR><NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 177.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 177.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178 DCL "SHOW LOGICAL MYTAPE"
+# 178.1 TYPE "SHOW LOGICAL MYTAPE"
+| SHOW LOGICAL MYTAPE
+| <CR>%SHOW-S-NOTRAN, no translation for logical name MYTAPE
+: <CR><NUL>$<SP>
+# 178.2 SYNC "<NUL>$ " TIMEOUT 60
+# 179 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 179.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 179.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180 DCL "SHOW LOGICAL TAPE$*"
+# 180.1 TYPE "SHOW LOGICAL TAPE$*"
+| SHOW LOGICAL TAPE$*
+|
+| (LNM$PROCESS_TABLE)
+|
+| (LNM$JOB_809C2D00)
+|
+|   "TAPE$" = "SIMVAX$MUA0:"
+|
+| (LNM$GROUP_000001)
+|
+| (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 180.2 SYNC "<NUL>$ " TIMEOUT 60
+# 181 DCL "SHOW DEVICE MUA0:"
+# 181.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Mounted alloc        0                       0     1   1
+| <CR>                        foreign        <SP>
+: <CR><NUL>$<SP>
+# 181.2 SYNC "<NUL>$ " TIMEOUT 60
+# 182 DCL "SHOW DEVICE/FULL MUA0:"
+# 182.1 TYPE "SHOW DEVICE/FULL MUA0:"
+| SHOW DEVICE/FULL MUA0:
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 48
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 182.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183 END CASE M01 passed
+# 185 CASE W01 "writes: records of many sizes, odd lengths, under 14 bytes, none; tape marks"
+# 186 RUNDRV
+# 186.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 186.2 SYNC "DRV> " TIMEOUT 60
+# 187 DRV "ASSIGN MUA0:"
+# 187.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 187.2 SYNC "DRV> " TIMEOUT 120
+# 188 DRV "REWIND"
+# 188.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 188.2 SYNC "DRV> " TIMEOUT 120
+# 189 DRV "WRITELBLK 80 0"
+# 189.1 TYPE "WRITELBLK 80 0"
+| WRITELBLK 80 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008005C0
+: DRV><SP>
+# 189.2 SYNC "DRV> " TIMEOUT 120
+# 190 DRV "WRITELBLK 81 1"
+# 190.1 TYPE "WRITELBLK 81 1"
+| WRITELBLK 81 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=81 DEP=%X008005C0
+: DRV><SP>
+# 190.2 SYNC "DRV> " TIMEOUT 120
+# 191 DRV "WRITEVBLK 100 2"
+# 191.1 TYPE "WRITEVBLK 100 2"
+| WRITEVBLK 100 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: DRV><SP>
+# 191.2 SYNC "DRV> " TIMEOUT 120
+# 192 DRV "WRITEPBLK 14 3"
+# 192.1 TYPE "WRITEPBLK 14 3"
+| WRITEPBLK 14 3
+| <CR>R0=%X00000001 IOSB=%X0001 N=14 DEP=%X008005C0
+: DRV><SP>
+# 192.2 SYNC "DRV> " TIMEOUT 120
+# 193 DRV "WRITELBLK 13 4"
+# 193.1 TYPE "WRITELBLK 13 4"
+| WRITELBLK 13 4
+| <CR>R0=%X00000014 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 193.2 SYNC "DRV> " TIMEOUT 120
+# 194 DRV "WRITELBLK 1 5"
+# 194.1 TYPE "WRITELBLK 1 5"
+| WRITELBLK 1 5
+| <CR>R0=%X00000014 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 194.2 SYNC "DRV> " TIMEOUT 120
+# 195 DRV "WRITELBLK 0 0"
+# 195.1 TYPE "WRITELBLK 0 0"
+| WRITELBLK 0 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: DRV><SP>
+# 195.2 SYNC "DRV> " TIMEOUT 120
+# 196 DRV "WRITELBLK 65535 6"
+# 196.1 TYPE "WRITELBLK 65535 6"
+| WRITELBLK 65535 6
+| <CR>R0=%X00000001 IOSB=%X0001 N=65535 DEP=%X008005C0
+: DRV><SP>
+# 196.2 SYNC "DRV> " TIMEOUT 120
+# 197 DRV "WRITELBLK/DATACHECK 200 7"
+# 197.1 TYPE "WRITELBLK/DATACHECK 200 7"
+| WRITELBLK/DATACHECK 200 7
+| <CR>R0=%X00000001 IOSB=%X0001 N=200 DEP=%X008005C0
+: DRV><SP>
+# 197.2 SYNC "DRV> " TIMEOUT 120
+# 198 DRV "WRITEOF"
+# 198.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008005C0
+: DRV><SP>
+# 198.2 SYNC "DRV> " TIMEOUT 120
+# 199 DRV "WRITELBLK 300 8"
+# 199.1 TYPE "WRITELBLK 300 8"
+| WRITELBLK 300 8
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+: DRV><SP>
+# 199.2 SYNC "DRV> " TIMEOUT 120
+# 200 DRV "WRITEOF"
+# 200.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008005C0
+: DRV><SP>
+# 200.2 SYNC "DRV> " TIMEOUT 120
+# 201 DRV "WRITEOF"
+# 201.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008005C0
+: DRV><SP>
+# 201.2 SYNC "DRV> " TIMEOUT 120
+# 202 DRV "SENSEMODE 12"
+# 202.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X02000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 202.2 SYNC "DRV> " TIMEOUT 120
+# 203 DRV "DEASSIGN"
+# 203.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 203.2 SYNC "DRV> " TIMEOUT 120
+# 204 ENDDRV
+# 204.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 204.2 SYNC "<NUL>$ " TIMEOUT 60
+# 205 END CASE W01 passed
+# 207 CASE R01 "reads forward: buffers larger and smaller, under 14 bytes, none; tape marks; the end of the data"
+# 208 RUNDRV
+# 208.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 208.2 SYNC "DRV> " TIMEOUT 60
+# 209 DRV "ASSIGN MUA0:"
+# 209.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 209.2 SYNC "DRV> " TIMEOUT 120
+# 210 DRV "REWIND"
+# 210.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 210.2 SYNC "DRV> " TIMEOUT 120
+# 211 DRV "READLBLK 200"
+# 211.1 TYPE "READLBLK 200"
+| READLBLK 200
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008004C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 211.2 SYNC "DRV> " TIMEOUT 120
+# 212 DRV "READLBLK 50"
+# 212.1 TYPE "READLBLK 50"
+| READLBLK 50
+| <CR>R0=%X00000001 IOSB=%X0838 N=81 DEP=%X008004C0
+|   SUM=%X000004FB LO=%X04030201 HI=%X3231302F
+: DRV><SP>
+# 212.2 SYNC "DRV> " TIMEOUT 120
+# 213 DRV "READVBLK 200"
+# 213.1 TYPE "READVBLK 200"
+| READVBLK 200
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008004C0
+|   SUM=%X0000141E LO=%X05040302 HI=%X00000000
+: DRV><SP>
+# 213.2 SYNC "DRV> " TIMEOUT 120
+# 214 DRV "READPBLK 200"
+# 214.1 TYPE "READPBLK 200"
+| READPBLK 200
+| <CR>R0=%X00000001 IOSB=%X0001 N=14 DEP=%X008004C0
+|   SUM=%X00000085 LO=%X06050403 HI=%X00000000
+: DRV><SP>
+# 214.2 SYNC "DRV> " TIMEOUT 120
+# 215 DRV "READLBLK 13"
+# 215.1 TYPE "READLBLK 13"
+| READLBLK 13
+| <CR>R0=%X00000014 IOSB=%X0000 N=0 DEP=%X00000000
+|   BUF=%X00000000 %X00000000 %X00000000 %X00000000
+: DRV><SP>
+# 215.2 SYNC "DRV> " TIMEOUT 120
+# 216 DRV "READLBLK 0"
+# 216.1 TYPE "READLBLK 0"
+| READLBLK 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: DRV><SP>
+# 216.2 SYNC "DRV> " TIMEOUT 120
+# 217 DRV "READLBLK/INHRETRY 65535"
+# 217.1 TYPE "READLBLK/INHRETRY 65535"
+| READLBLK/INHRETRY 65535
+| <CR>R0=%X00000001 IOSB=%X0001 N=65535 DEP=%X008004C0
+|   SUM=%X007F7FFB LO=%X09080706 HI=%X04030201
+: DRV><SP>
+# 217.2 SYNC "DRV> " TIMEOUT 120
+# 218 DRV "READLBLK/DATACHECK 300"
+# 218.1 TYPE "READLBLK/DATACHECK 300"
+| READLBLK/DATACHECK 300
+| <CR>R0=%X00000001 IOSB=%X0001 N=200 DEP=%X008004C0
+|   SUM=%X00005334 LO=%X0A090807 HI=%X00000000
+: DRV><SP>
+# 218.2 SYNC "DRV> " TIMEOUT 120
+# 219 DRV "READLBLK 400"
+# 219.1 TYPE "READLBLK 400"
+| READLBLK 400
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008204C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 219.2 SYNC "DRV> " TIMEOUT 120
+# 220 DRV "READLBLK 400"
+# 220.1 TYPE "READLBLK 400"
+| READLBLK 400
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008004C0
+|   SUM=%X00008492 LO=%X0B0A0908 HI=%X00000000
+: DRV><SP>
+# 220.2 SYNC "DRV> " TIMEOUT 120
+# 221 DRV "READLBLK 400"
+# 221.1 TYPE "READLBLK 400"
+| READLBLK 400
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008204C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 221.2 SYNC "DRV> " TIMEOUT 120
+# 222 DRV "READLBLK 400"
+# 222.1 TYPE "READLBLK 400"
+| READLBLK 400
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008204C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 222.2 SYNC "DRV> " TIMEOUT 120
+# 223 DRV "READLBLK 400"
+# 223.1 TYPE "READLBLK 400"
+| READLBLK 400
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 223.2 SYNC "DRV> " TIMEOUT 120
+# 224 DRV "READLBLK 400"
+# 224.1 TYPE "READLBLK 400"
+| READLBLK 400
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 224.2 SYNC "DRV> " TIMEOUT 120
+# 225 DRV "SENSEMODE 12"
+# 225.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X009004C0
+|   BUF=%X02000802 %X009004C0 %X00000104 %X00000000
+: DRV><SP>
+# 225.2 SYNC "DRV> " TIMEOUT 120
+# 226 DRV "DEASSIGN"
+# 226.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 226.2 SYNC "DRV> " TIMEOUT 120
+# 227 ENDDRV
+# 227.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 227.2 SYNC "<NUL>$ " TIMEOUT 60
+# 228 DCL "SHOW DEVICE/FULL MUA0:"
+# 228.1 TYPE "SHOW DEVICE/FULL MUA0:"
+| SHOW DEVICE/FULL MUA0:
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 76
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  position lost, odd parity.
+|
+: <CR><NUL>$<SP>
+# 228.2 SYNC "<NUL>$ " TIMEOUT 60
+# 229 END CASE R01 passed
+# 231 CASE R02 "reads in reverse: from the end, over the tape marks, to BOT and past it; smaller buffers"
+# 232 RUNDRV
+# 232.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 232.2 SYNC "DRV> " TIMEOUT 60
+# 233 DRV "ASSIGN MUA0:"
+# 233.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 233.2 SYNC "DRV> " TIMEOUT 120
+# 234 DRV "REWIND"
+# 234.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 234.2 SYNC "DRV> " TIMEOUT 120
+# 235 DRV "SKIPFILE 2"
+# 235.1 TYPE "SKIPFILE 2"
+| SKIPFILE 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=2 DEP=%X008004C0
+: DRV><SP>
+# 235.2 SYNC "DRV> " TIMEOUT 120
+# 236 DRV "READLBLK/REVERSE 400"
+# 236.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008204C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 236.2 SYNC "DRV> " TIMEOUT 120
+# 237 DRV "READLBLK/REVERSE 400"
+# 237.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008004C0
+|   SUM=%X00008492 LO=%X0B0A0908 HI=%X00000000
+: DRV><SP>
+# 237.2 SYNC "DRV> " TIMEOUT 120
+# 238 DRV "READLBLK/REVERSE 400"
+# 238.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008204C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 238.2 SYNC "DRV> " TIMEOUT 120
+# 239 DRV "READLBLK/REVERSE 16"
+# 239.1 TYPE "READLBLK/REVERSE 16"
+| READLBLK/REVERSE 16
+| <CR>R0=%X00000001 IOSB=%X0838 N=200 DEP=%X008004C0
+|   BUF=%X0A090807 %X0E0D0C0B %X1211100F %X16151413
+: DRV><SP>
+# 239.2 SYNC "DRV> " TIMEOUT 120
+# 240 DRV "READLBLK/REVERSE 100"
+# 240.1 TYPE "READLBLK/REVERSE 100"
+| READLBLK/REVERSE 100
+| <CR>R0=%X00000001 IOSB=%X0838 N=65535 DEP=%X008004C0
+|   SUM=%X000015AE LO=%X09080706 HI=%X69686766
+: DRV><SP>
+# 240.2 SYNC "DRV> " TIMEOUT 120
+# 241 DRV "READLBLK/REVERSE 400"
+# 241.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0001 N=14 DEP=%X008004C0
+|   SUM=%X00000085 LO=%X06050403 HI=%X00000000
+: DRV><SP>
+# 241.2 SYNC "DRV> " TIMEOUT 120
+# 242 DRV "READLBLK/REVERSE 400"
+# 242.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008004C0
+|   SUM=%X0000141E LO=%X05040302 HI=%X00000000
+: DRV><SP>
+# 242.2 SYNC "DRV> " TIMEOUT 120
+# 243 DRV "READLBLK/REVERSE 400"
+# 243.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0001 N=81 DEP=%X008004C0
+|   SUM=%X00000CF9 LO=%X04030201 HI=%X00000000
+: DRV><SP>
+# 243.2 SYNC "DRV> " TIMEOUT 120
+# 244 DRV "READLBLK/REVERSE 400"
+# 244.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008004C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 244.2 SYNC "DRV> " TIMEOUT 120
+# 245 DRV "READLBLK/REVERSE 400"
+# 245.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008104C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 245.2 SYNC "DRV> " TIMEOUT 120
+# 246 DRV "READLBLK/REVERSE 400"
+# 246.1 TYPE "READLBLK/REVERSE 400"
+| READLBLK/REVERSE 400
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008104C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 246.2 SYNC "DRV> " TIMEOUT 120
+# 247 DRV "SENSEMODE 12"
+# 247.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 247.2 SYNC "DRV> " TIMEOUT 120
+# 248 DRV "DEASSIGN"
+# 248.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 248.2 SYNC "DRV> " TIMEOUT 120
+# 249 ENDDRV
+# 249.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 249.2 SYNC "<NUL>$ " TIMEOUT 60
+# 250 END CASE R02 passed
+# 259 CASE K01 "SKIPRECORD: forward over a tape mark, the logical end of the volume, back to BOT"
+# 260 RUNDRV
+# 260.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 260.2 SYNC "DRV> " TIMEOUT 60
+# 261 DRV "ASSIGN MUA0:"
+# 261.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 261.2 SYNC "DRV> " TIMEOUT 120
+# 262 DRV "REWIND"
+# 262.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 262.2 SYNC "DRV> " TIMEOUT 120
+# 263 DRV "SKIPRECORD 2"
+# 263.1 TYPE "SKIPRECORD 2"
+| SKIPRECORD 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=2 DEP=%X008004C0
+: DRV><SP>
+# 263.2 SYNC "DRV> " TIMEOUT 120
+# 264 DRV "SKIPRECORD 100"
+# 264.1 TYPE "SKIPRECORD 100"
+| SKIPRECORD 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=5 DEP=%X008204C0
+: DRV><SP>
+# 264.2 SYNC "DRV> " TIMEOUT 120
+# 265 DRV "SKIPRECORD 1"
+# 265.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 265.2 SYNC "DRV> " TIMEOUT 120
+# 266 DRV "SKIPRECORD 1"
+# 266.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0870 N=1 DEP=%X008204C0
+: DRV><SP>
+# 266.2 SYNC "DRV> " TIMEOUT 120
+# 267 DRV "SKIPRECORD 1"
+# 267.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0870 N=1 DEP=%X008204C0
+: DRV><SP>
+# 267.2 SYNC "DRV> " TIMEOUT 120
+# 268 DRV "READLBLK 100"
+# 268.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 268.2 SYNC "DRV> " TIMEOUT 120
+# 269 DRV "READLBLK 100"
+# 269.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 269.2 SYNC "DRV> " TIMEOUT 120
+# 270 DRV "REWIND"
+# 270.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 270.2 SYNC "DRV> " TIMEOUT 120
+# 271 DRV "SKIPRECORD 3"
+# 271.1 TYPE "SKIPRECORD 3"
+| SKIPRECORD 3
+| <CR>R0=%X00000001 IOSB=%X0001 N=3 DEP=%X008004C0
+: DRV><SP>
+# 271.2 SYNC "DRV> " TIMEOUT 120
+# 272 DRV "SKIPRECORD -1"
+# 272.1 TYPE "SKIPRECORD -1"
+| SKIPRECORD -1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 272.2 SYNC "DRV> " TIMEOUT 120
+# 273 DRV "SKIPRECORD -100"
+# 273.1 TYPE "SKIPRECORD -100"
+| SKIPRECORD -100
+| <CR>R0=%X00000001 IOSB=%X0001 N=2 DEP=%X008104C0
+: DRV><SP>
+# 273.2 SYNC "DRV> " TIMEOUT 120
+# 274 DRV "SKIPRECORD -1"
+# 274.1 TYPE "SKIPRECORD -1"
+| SKIPRECORD -1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 274.2 SYNC "DRV> " TIMEOUT 120
+# 275 DRV "SKIPRECORD 0"
+# 275.1 TYPE "SKIPRECORD 0"
+| SKIPRECORD 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 275.2 SYNC "DRV> " TIMEOUT 120
+# 276 DRV "SKIPRECORD 32767"
+# 276.1 TYPE "SKIPRECORD 32767"
+| SKIPRECORD 32767
+| <CR>R0=%X00000001 IOSB=%X0870 N=7 DEP=%X008204C0
+: DRV><SP>
+# 276.2 SYNC "DRV> " TIMEOUT 120
+# 277 DRV "SENSEMODE 12"
+# 277.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008204C0
+|   BUF=%X02000802 %X008204C0 %X00000104 %X00000000
+: DRV><SP>
+# 277.2 SYNC "DRV> " TIMEOUT 120
+# 278 DRV "DEASSIGN"
+# 278.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 278.2 SYNC "DRV> " TIMEOUT 120
+# 279 ENDDRV
+# 279.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 279.2 SYNC "<NUL>$ " TIMEOUT 60
+# 280 END CASE K01 passed
+# 286 CASE K02 "SKIPFILE: forward to the logical end of the volume, back to BOT and at it"
+# 287 RUNDRV
+# 287.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 287.2 SYNC "DRV> " TIMEOUT 60
+# 288 DRV "ASSIGN MUA0:"
+# 288.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 288.2 SYNC "DRV> " TIMEOUT 120
+# 289 DRV "REWIND"
+# 289.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 289.2 SYNC "DRV> " TIMEOUT 120
+# 290 DRV "SKIPFILE 2"
+# 290.1 TYPE "SKIPFILE 2"
+| SKIPFILE 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=2 DEP=%X008004C0
+: DRV><SP>
+# 290.2 SYNC "DRV> " TIMEOUT 120
+# 291 DRV "WRITEOF"
+# 291.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 291.2 SYNC "DRV> " TIMEOUT 120
+# 292 DRV "WRITELBLK 100 9"
+# 292.1 TYPE "WRITELBLK 100 9"
+| WRITELBLK 100 9
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008004C0
+: DRV><SP>
+# 292.2 SYNC "DRV> " TIMEOUT 120
+# 293 DRV "WRITEOF"
+# 293.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 293.2 SYNC "DRV> " TIMEOUT 120
+# 294 DRV "WRITEOF"
+# 294.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 294.2 SYNC "DRV> " TIMEOUT 120
+# 295 DRV "WRITEOF"
+# 295.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 295.2 SYNC "DRV> " TIMEOUT 120
+# 296 DRV "WRITEOF"
+# 296.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 296.2 SYNC "DRV> " TIMEOUT 120
+# 297 DRV "WRITEOF"
+# 297.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 297.2 SYNC "DRV> " TIMEOUT 120
+# 298 DRV "WRITEOF"
+# 298.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 298.2 SYNC "DRV> " TIMEOUT 120
+# 299 DRV "WRITEOF"
+# 299.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 299.2 SYNC "DRV> " TIMEOUT 120
+# 300 DRV "WRITEOF"
+# 300.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 300.2 SYNC "DRV> " TIMEOUT 120
+# 301 DRV "REWIND"
+# 301.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 301.2 SYNC "DRV> " TIMEOUT 120
+# 302 DRV "SKIPFILE 1"
+# 302.1 TYPE "SKIPFILE 1"
+| SKIPFILE 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 302.2 SYNC "DRV> " TIMEOUT 120
+# 303 DRV "SKIPFILE 5"
+# 303.1 TYPE "SKIPFILE 5"
+| SKIPFILE 5
+| <CR>R0=%X00000001 IOSB=%X09A0 N=1 DEP=%X008004C0
+: DRV><SP>
+# 303.2 SYNC "DRV> " TIMEOUT 120
+# 304 DRV "SKIPFILE 1"
+# 304.1 TYPE "SKIPFILE 1"
+| SKIPFILE 1
+| <CR>R0=%X00000001 IOSB=%X09A0 N=0 DEP=%X008004C0
+: DRV><SP>
+# 304.2 SYNC "DRV> " TIMEOUT 120
+# 305 DRV "SKIPFILE -1"
+# 305.1 TYPE "SKIPFILE -1"
+| SKIPFILE -1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 305.2 SYNC "DRV> " TIMEOUT 120
+# 306 DRV "SKIPFILE -1"
+# 306.1 TYPE "SKIPFILE -1"
+| SKIPFILE -1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 306.2 SYNC "DRV> " TIMEOUT 120
+# 307 DRV "SKIPFILE -5"
+# 307.1 TYPE "SKIPFILE -5"
+| SKIPFILE -5
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 307.2 SYNC "DRV> " TIMEOUT 120
+# 308 DRV "SKIPFILE -1"
+# 308.1 TYPE "SKIPFILE -1"
+| SKIPFILE -1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 308.2 SYNC "DRV> " TIMEOUT 120
+# 309 DRV "SKIPFILE 0"
+# 309.1 TYPE "SKIPFILE 0"
+| SKIPFILE 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 309.2 SYNC "DRV> " TIMEOUT 120
+# 310 DRV "READLBLK 100"
+# 310.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008004C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 310.2 SYNC "DRV> " TIMEOUT 120
+# 311 DRV "SENSEMODE 12"
+# 311.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X02000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 311.2 SYNC "DRV> " TIMEOUT 120
+# 312 DRV "DEASSIGN"
+# 312.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 312.2 SYNC "DRV> " TIMEOUT 120
+# 313 ENDDRV
+# 313.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 313.2 SYNC "<NUL>$ " TIMEOUT 60
+# 314 END CASE K02 passed
+# 316 CASE P01 "SENSEMODE, SENSECHAR, SETMODE, SETCHAR: buffers, density at BOT and away, buffer size"
+# 317 RUNDRV
+# 317.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 317.2 SYNC "DRV> " TIMEOUT 60
+# 318 DRV "ASSIGN MUA0:"
+# 318.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 318.2 SYNC "DRV> " TIMEOUT 120
+# 319 DRV "REWIND"
+# 319.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 319.2 SYNC "DRV> " TIMEOUT 120
+# 320 DRV "SENSEMODE 8"
+# 320.1 TYPE "SENSEMODE 8"
+| SENSEMODE 8
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000000 %X00000000
+: DRV><SP>
+# 320.2 SYNC "DRV> " TIMEOUT 120
+# 321 DRV "SENSEMODE 12"
+# 321.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 321.2 SYNC "DRV> " TIMEOUT 120
+# 322 DRV "SENSEMODE 4"
+# 322.1 TYPE "SENSEMODE 4"
+| SENSEMODE 4
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000000 %X00000000
+: DRV><SP>
+# 322.2 SYNC "DRV> " TIMEOUT 120
+# 323 DRV "SENSECHAR 12"
+# 323.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 323.2 SYNC "DRV> " TIMEOUT 120
+# 324 DRV "SETMODE %X02000802 %X000004C0"
+# 324.1 TYPE "SETMODE %X02000802 %X000004C0"
+| SETMODE %X02000802 %X000004C0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 324.2 SYNC "DRV> " TIMEOUT 120
+# 325 DRV "SENSEMODE 12"
+# 325.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 325.2 SYNC "DRV> " TIMEOUT 120
+# 326 DRV "SETMODE %X02000802 %X000003C0"
+# 326.1 TYPE "SETMODE %X02000802 %X000003C0"
+| SETMODE %X02000802 %X000003C0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 326.2 SYNC "DRV> " TIMEOUT 120
+# 327 DRV "SENSEMODE 12"
+# 327.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 327.2 SYNC "DRV> " TIMEOUT 120
+# 328 DRV "SETMODE %X02000802 %X000005C0"
+# 328.1 TYPE "SETMODE %X02000802 %X000005C0"
+| SETMODE %X02000802 %X000005C0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 328.2 SYNC "DRV> " TIMEOUT 120
+# 329 DRV "SENSEMODE 12"
+# 329.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 329.2 SYNC "DRV> " TIMEOUT 120
+# 330 DRV "SKIPRECORD 1"
+# 330.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 330.2 SYNC "DRV> " TIMEOUT 120
+# 331 DRV "SETMODE %X02000802 %X000004C0"
+# 331.1 TYPE "SETMODE %X02000802 %X000004C0"
+| SETMODE %X02000802 %X000004C0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008005C0
+: DRV><SP>
+# 331.2 SYNC "DRV> " TIMEOUT 120
+# 332 DRV "SENSEMODE 12"
+# 332.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X02000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 332.2 SYNC "DRV> " TIMEOUT 120
+# 333 DRV "REWIND"
+# 333.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 333.2 SYNC "DRV> " TIMEOUT 120
+# 334 DRV "SETMODE %X08000802 %X000005C0"
+# 334.1 TYPE "SETMODE %X08000802 %X000005C0"
+| SETMODE %X08000802 %X000005C0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 334.2 SYNC "DRV> " TIMEOUT 120
+# 335 DRV "SENSEMODE 12"
+# 335.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X08000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 335.2 SYNC "DRV> " TIMEOUT 120
+# 336 DRV "SETCHAR %X02000802 %X000005C0"
+# 336.1 TYPE "SETCHAR %X02000802 %X000005C0"
+| SETCHAR %X02000802 %X000005C0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 336.2 SYNC "DRV> " TIMEOUT 120
+# 337 DRV "SENSECHAR 12"
+# 337.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 337.2 SYNC "DRV> " TIMEOUT 120
+# 338 DRV "SETMODE %X02000802 %X000005C0 %X00000104"
+# 338.1 TYPE "SETMODE %X02000802 %X000005C0 %X00000104"
+| SETMODE %X02000802 %X000005C0 %X00000104
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 338.2 SYNC "DRV> " TIMEOUT 120
+# 339 DRV "SENSEMODE 12"
+# 339.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 339.2 SYNC "DRV> " TIMEOUT 120
+# 340 DRV "DEASSIGN"
+# 340.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 340.2 SYNC "DRV> " TIMEOUT 120
+# 341 ENDDRV
+# 341.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 341.2 SYNC "<NUL>$ " TIMEOUT 60
+# 342 DCL "D MUA0:"
+# 342.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008104C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000096
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM = TAPE$
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                150
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 342.2 SYNC "<NUL>$ " TIMEOUT 60
+# 343 END CASE P01 passed
+# 345 CASE N01 "NOP, FLUSH, REWIND/NOWAIT, REWIND/RETENSION, a function the driver hasn't"
+# 346 RUNDRV
+# 346.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 346.2 SYNC "DRV> " TIMEOUT 60
+# 347 DRV "ASSIGN MUA0:"
+# 347.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 347.2 SYNC "DRV> " TIMEOUT 120
+# 348 DRV "NOP"
+# 348.1 TYPE "NOP"
+| NOP
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 348.2 SYNC "DRV> " TIMEOUT 120
+# 349 DRV "FLUSH"
+# 349.1 TYPE "FLUSH"
+| FLUSH
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 349.2 SYNC "DRV> " TIMEOUT 120
+# 350 DRV "SKIPRECORD 1"
+# 350.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 350.2 SYNC "DRV> " TIMEOUT 120
+# 351 DRV "REWIND/NOWAIT"
+# 351.1 TYPE "REWIND/NOWAIT"
+| REWIND/NOWAIT
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 351.2 SYNC "DRV> " TIMEOUT 120
+# 352 DRV "SENSEMODE 12"
+# 352.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 352.2 SYNC "DRV> " TIMEOUT 120
+# 353 DRV "SKIPRECORD 1"
+# 353.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 353.2 SYNC "DRV> " TIMEOUT 120
+# 354 DRV "REWIND/RETENSION"
+# 354.1 TYPE "REWIND/RETENSION"
+| REWIND/RETENSION
+| <CR>R0=%X00000001 IOSB=%X00F4 N=0 DEP=%X008004C0
+: DRV><SP>
+# 354.2 SYNC "DRV> " TIMEOUT 120
+# 355 DRV "SENSEMODE 12"
+# 355.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X02000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 355.2 SYNC "DRV> " TIMEOUT 120
+# 356 DRV "QIO %X3F"
+# 356.1 TYPE "QIO %X3F"
+| QIO %X3F
+| <CR>R0=%X000000F4 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 356.2 SYNC "DRV> " TIMEOUT 120
+# 357 DRV "DEASSIGN"
+# 357.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 357.2 SYNC "DRV> " TIMEOUT 120
+# 358 ENDDRV
+# 358.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 358.2 SYNC "<NUL>$ " TIMEOUT 60
+# 359 END CASE N01 passed
+# 368 CASE X01 "no privileges, LOG_IO, PHY_IO: the functions on a tape mounted foreign; AVAILABLE"
+# 369 RUNDRV
+# 369.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 369.2 SYNC "DRV> " TIMEOUT 60
+# 370 DRV "ASSIGN MUA0:"
+# 370.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 370.2 SYNC "DRV> " TIMEOUT 120
+# 371 DRV "PRIV NONE"
+# 371.1 TYPE "PRIV NONE"
+| PRIV NONE
+| <CR>R0=%X00000001
+: DRV><SP>
+# 371.2 SYNC "DRV> " TIMEOUT 120
+# 372 DRV "REWIND"
+# 372.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 372.2 SYNC "DRV> " TIMEOUT 120
+# 373 DRV "READLBLK 100"
+# 373.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008004C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 373.2 SYNC "DRV> " TIMEOUT 120
+# 374 DRV "SKIPRECORD 1"
+# 374.1 TYPE "SKIPRECORD 1"
+| SKIPRECORD 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 374.2 SYNC "DRV> " TIMEOUT 120
+# 375 DRV "SKIPFILE 1"
+# 375.1 TYPE "SKIPFILE 1"
+| SKIPFILE 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008004C0
+: DRV><SP>
+# 375.2 SYNC "DRV> " TIMEOUT 120
+# 376 DRV "SENSEMODE 12"
+# 376.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X02000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 376.2 SYNC "DRV> " TIMEOUT 120
+# 377 DRV "SETMODE %X02000802 %X000005C0"
+# 377.1 TYPE "SETMODE %X02000802 %X000005C0"
+| SETMODE %X02000802 %X000005C0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008005C0
+: DRV><SP>
+# 377.2 SYNC "DRV> " TIMEOUT 120
+# 378 DRV "READPBLK 100"
+# 378.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 378.2 SYNC "DRV> " TIMEOUT 120
+# 379 DRV "SENSECHAR 12"
+# 379.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   BUF=%X00000000 %X00000000 %X00000000 %X00000000
+: DRV><SP>
+# 379.2 SYNC "DRV> " TIMEOUT 120
+# 380 DRV "SETCHAR %X02000802 %X000005C0"
+# 380.1 TYPE "SETCHAR %X02000802 %X000005C0"
+| SETCHAR %X02000802 %X000005C0
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 380.2 SYNC "DRV> " TIMEOUT 120
+# 381 DRV "PACKACK"
+# 381.1 TYPE "PACKACK"
+| PACKACK
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 381.2 SYNC "DRV> " TIMEOUT 120
+# 382 DRV "REWIND"
+# 382.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 382.2 SYNC "DRV> " TIMEOUT 120
+# 383 DRV "SKIPFILE 2"
+# 383.1 TYPE "SKIPFILE 2"
+| SKIPFILE 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=2 DEP=%X008005C0
+: DRV><SP>
+# 383.2 SYNC "DRV> " TIMEOUT 120
+# 384 DRV "WRITELBLK 100 9"
+# 384.1 TYPE "WRITELBLK 100 9"
+| WRITELBLK 100 9
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: DRV><SP>
+# 384.2 SYNC "DRV> " TIMEOUT 120
+# 385 DRV "WRITEPBLK 100 10"
+# 385.1 TYPE "WRITEPBLK 100 10"
+| WRITEPBLK 100 10
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 385.2 SYNC "DRV> " TIMEOUT 120
+# 386 DRV "WRITEOF"
+# 386.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008005C0
+: DRV><SP>
+# 386.2 SYNC "DRV> " TIMEOUT 120
+# 387 DRV "WRITEOF"
+# 387.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008005C0
+: DRV><SP>
+# 387.2 SYNC "DRV> " TIMEOUT 120
+# 388 DRV "PRIV LOG_IO"
+# 388.1 TYPE "PRIV LOG_IO"
+| PRIV LOG_IO
+| <CR>R0=%X00000001
+: DRV><SP>
+# 388.2 SYNC "DRV> " TIMEOUT 120
+# 389 DRV "SENSEMODE 12"
+# 389.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X02000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 389.2 SYNC "DRV> " TIMEOUT 120
+# 390 DRV "READPBLK 100"
+# 390.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008204C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 390.2 SYNC "DRV> " TIMEOUT 120
+# 391 DRV "SENSECHAR 12"
+# 391.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008204C0
+|   BUF=%X02000802 %X008204C0 %X00000104 %X00000000
+: DRV><SP>
+# 391.2 SYNC "DRV> " TIMEOUT 120
+# 392 DRV "PACKACK"
+# 392.1 TYPE "PACKACK"
+| PACKACK
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008204C0
+: DRV><SP>
+# 392.2 SYNC "DRV> " TIMEOUT 120
+# 393 DRV "PRIV PHY_IO"
+# 393.1 TYPE "PRIV PHY_IO"
+| PRIV PHY_IO
+| <CR>R0=%X00000001
+: DRV><SP>
+# 393.2 SYNC "DRV> " TIMEOUT 120
+# 394 DRV "SENSEMODE 12"
+# 394.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008204C0
+|   BUF=%X02000802 %X008204C0 %X00000104 %X00000000
+: DRV><SP>
+# 394.2 SYNC "DRV> " TIMEOUT 120
+# 395 DRV "REWIND"
+# 395.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 395.2 SYNC "DRV> " TIMEOUT 120
+# 396 DRV "READPBLK 100"
+# 396.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008004C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 396.2 SYNC "DRV> " TIMEOUT 120
+# 397 DRV "SENSECHAR 12"
+# 397.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+|   BUF=%X02000802 %X008004C0 %X00000104 %X00000000
+: DRV><SP>
+# 397.2 SYNC "DRV> " TIMEOUT 120
+# 398 DRV "PACKACK"
+# 398.1 TYPE "PACKACK"
+| PACKACK
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008004C0
+: DRV><SP>
+# 398.2 SYNC "DRV> " TIMEOUT 120
+# 399 DRV "PRIV NONE"
+# 399.1 TYPE "PRIV NONE"
+| PRIV NONE
+| <CR>R0=%X00000001
+: DRV><SP>
+# 399.2 SYNC "DRV> " TIMEOUT 120
+# 400 DRV "AVAILABLE"
+# 400.1 TYPE "AVAILABLE"
+| AVAILABLE
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 400.2 SYNC "DRV> " TIMEOUT 120
+# 401 DRV "READLBLK 100"
+# 401.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0001 N=81 DEP=%X008004C0
+|   SUM=%X00000CF9 LO=%X04030201 HI=%X00000000
+: DRV><SP>
+# 401.2 SYNC "DRV> " TIMEOUT 120
+# 402 DRV "PRIV ALL"
+# 402.1 TYPE "PRIV ALL"
+| PRIV ALL
+| <CR>R0=%X00000001
+: DRV><SP>
+# 402.2 SYNC "DRV> " TIMEOUT 120
+# 403 DRV "AVAILABLE"
+# 403.1 TYPE "AVAILABLE"
+| AVAILABLE
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 403.2 SYNC "DRV> " TIMEOUT 120
+# 404 DRV "READLBLK 100"
+# 404.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0254 N=0 DEP=%X008104C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 404.2 SYNC "DRV> " TIMEOUT 120
+# 405 DRV "READPBLK 100"
+# 405.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000001 IOSB=%X01A4 N=0 DEP=%X008004C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 405.2 SYNC "DRV> " TIMEOUT 120
+# 406 DRV "PACKACK"
+# 406.1 TYPE "PACKACK"
+| PACKACK
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 406.2 SYNC "DRV> " TIMEOUT 120
+# 407 DRV "READLBLK 100"
+# 407.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008005C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 407.2 SYNC "DRV> " TIMEOUT 120
+# 408 DRV "DEASSIGN"
+# 408.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: DRV><SP>
+# 408.2 SYNC "DRV> " TIMEOUT 120
+# 409 ENDDRV
+# 409.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 409.2 SYNC "<NUL>$ " TIMEOUT 60
+# 410 DCL "D MUA0:"
+# 410.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X000000B8
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM = TAPE$
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                184
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 410.2 SYNC "<NUL>$ " TIMEOUT 60
+# 411 END CASE X01 passed
+# 413 CASE X02 "MUA0:'s protection: read only, read and logical, read and physical, read and write"
+# 414 UNMOUNT 0
+# 414.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 414.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 414.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 415 PROTECTED "S:R,O:R,G:R,W:R"
+# 415.1 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:R,O:R,G:R,W:R) MUA0:"
+# 415.1.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:R,O:R,G:R,W:R) MUA0:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:R,O:R,G:R,W:R) MUA0:
+: <CR><NUL>$<SP>
+# 415.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 415.2 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 415.2.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 415.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 415.3 RUNDRV
+# 415.3.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 415.3.2 SYNC "DRV> " TIMEOUT 60
+# 415.4 DRV "ASSIGN MUA0:"
+# 415.4.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 415.4.2 SYNC "DRV> " TIMEOUT 120
+# 415.5 DRV "PRIV NONE"
+# 415.5.1 TYPE "PRIV NONE"
+| PRIV NONE
+| <CR>R0=%X00000001
+: DRV><SP>
+# 415.5.2 SYNC "DRV> " TIMEOUT 120
+# 415.6 DRV "REWIND"
+# 415.6.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 415.6.2 SYNC "DRV> " TIMEOUT 120
+# 415.7 DRV "READLBLK 100"
+# 415.7.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 415.7.2 SYNC "DRV> " TIMEOUT 120
+# 415.8 DRV "READPBLK 100"
+# 415.8.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 415.8.2 SYNC "DRV> " TIMEOUT 120
+# 415.9 DRV "SENSECHAR 12"
+# 415.9.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   BUF=%X00000000 %X00000000 %X00000000 %X00000000
+: DRV><SP>
+# 415.9.2 SYNC "DRV> " TIMEOUT 120
+# 415.10 DRV "SKIPFILE 3"
+# 415.10.1 TYPE "SKIPFILE 3"
+| SKIPFILE 3
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 415.10.2 SYNC "DRV> " TIMEOUT 120
+# 415.11 DRV "WRITEOF"
+# 415.11.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 415.11.2 SYNC "DRV> " TIMEOUT 120
+# 415.12 DRV "PRIV ALL"
+# 415.12.1 TYPE "PRIV ALL"
+| PRIV ALL
+| <CR>R0=%X00000001
+: DRV><SP>
+# 415.12.2 SYNC "DRV> " TIMEOUT 120
+# 415.13 ENDDRV
+# 415.13.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 415.13.2 SYNC "<NUL>$ " TIMEOUT 60
+# 415.14 UNMOUNT 0
+# 415.14.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 415.14.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 415.14.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416 PROTECTED "S:RL,O:RL,G:RL,W:RL"
+# 416.1 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RL,O:RL,G:RL,W:RL) MUA0:"
+# 416.1.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RL,O:RL,G:RL,W:RL) MUA0:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RL,O:RL,G:RL,W:RL) MUA0:
+: <CR><NUL>$<SP>
+# 416.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.2 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 416.2.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 416.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.3 RUNDRV
+# 416.3.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 416.3.2 SYNC "DRV> " TIMEOUT 60
+# 416.4 DRV "ASSIGN MUA0:"
+# 416.4.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 416.4.2 SYNC "DRV> " TIMEOUT 120
+# 416.5 DRV "PRIV NONE"
+# 416.5.1 TYPE "PRIV NONE"
+| PRIV NONE
+| <CR>R0=%X00000001
+: DRV><SP>
+# 416.5.2 SYNC "DRV> " TIMEOUT 120
+# 416.6 DRV "REWIND"
+# 416.6.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 416.6.2 SYNC "DRV> " TIMEOUT 120
+# 416.7 DRV "READLBLK 100"
+# 416.7.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008005C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 416.7.2 SYNC "DRV> " TIMEOUT 120
+# 416.8 DRV "READPBLK 100"
+# 416.8.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 416.8.2 SYNC "DRV> " TIMEOUT 120
+# 416.9 DRV "SENSECHAR 12"
+# 416.9.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   BUF=%X00000000 %X00000000 %X00000000 %X00000000
+: DRV><SP>
+# 416.9.2 SYNC "DRV> " TIMEOUT 120
+# 416.10 DRV "SKIPFILE 3"
+# 416.10.1 TYPE "SKIPFILE 3"
+| SKIPFILE 3
+| <CR>R0=%X00000001 IOSB=%X0001 N=3 DEP=%X008005C0
+: DRV><SP>
+# 416.10.2 SYNC "DRV> " TIMEOUT 120
+# 416.11 DRV "WRITEOF"
+# 416.11.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 416.11.2 SYNC "DRV> " TIMEOUT 120
+# 416.12 DRV "PRIV ALL"
+# 416.12.1 TYPE "PRIV ALL"
+| PRIV ALL
+| <CR>R0=%X00000001
+: DRV><SP>
+# 416.12.2 SYNC "DRV> " TIMEOUT 120
+# 416.13 ENDDRV
+# 416.13.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 416.13.2 SYNC "<NUL>$ " TIMEOUT 60
+# 416.14 UNMOUNT 0
+# 416.14.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 416.14.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 416.14.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 417 PROTECTED "S:RP,O:RP,G:RP,W:RP"
+# 417.1 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RP,O:RP,G:RP,W:RP) MUA0:"
+# 417.1.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RP,O:RP,G:RP,W:RP) MUA0:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RP,O:RP,G:RP,W:RP) MUA0:
+: <CR><NUL>$<SP>
+# 417.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 417.2 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 417.2.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 417.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 417.3 RUNDRV
+# 417.3.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 417.3.2 SYNC "DRV> " TIMEOUT 60
+# 417.4 DRV "ASSIGN MUA0:"
+# 417.4.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 417.4.2 SYNC "DRV> " TIMEOUT 120
+# 417.5 DRV "PRIV NONE"
+# 417.5.1 TYPE "PRIV NONE"
+| PRIV NONE
+| <CR>R0=%X00000001
+: DRV><SP>
+# 417.5.2 SYNC "DRV> " TIMEOUT 120
+# 417.6 DRV "REWIND"
+# 417.6.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 417.6.2 SYNC "DRV> " TIMEOUT 120
+# 417.7 DRV "READLBLK 100"
+# 417.7.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 417.7.2 SYNC "DRV> " TIMEOUT 120
+# 417.8 DRV "READPBLK 100"
+# 417.8.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 417.8.2 SYNC "DRV> " TIMEOUT 120
+# 417.9 DRV "SENSECHAR 12"
+# 417.9.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   BUF=%X00000000 %X00000000 %X00000000 %X00000000
+: DRV><SP>
+# 417.9.2 SYNC "DRV> " TIMEOUT 120
+# 417.10 DRV "SKIPFILE 3"
+# 417.10.1 TYPE "SKIPFILE 3"
+| SKIPFILE 3
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 417.10.2 SYNC "DRV> " TIMEOUT 120
+# 417.11 DRV "WRITEOF"
+# 417.11.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 417.11.2 SYNC "DRV> " TIMEOUT 120
+# 417.12 DRV "PRIV ALL"
+# 417.12.1 TYPE "PRIV ALL"
+| PRIV ALL
+| <CR>R0=%X00000001
+: DRV><SP>
+# 417.12.2 SYNC "DRV> " TIMEOUT 120
+# 417.13 ENDDRV
+# 417.13.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 417.13.2 SYNC "<NUL>$ " TIMEOUT 60
+# 417.14 UNMOUNT 0
+# 417.14.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 417.14.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 417.14.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 418 PROTECTED "S:RW,O:RW,G:RW,W:RW"
+# 418.1 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RW,O:RW,G:RW,W:RW) MUA0:"
+# 418.1.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RW,O:RW,G:RW,W:RW) MUA0:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RW,O:RW,G:RW,W:RW) MUA0:
+: <CR><NUL>$<SP>
+# 418.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 418.2 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 418.2.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 418.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 418.3 RUNDRV
+# 418.3.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 418.3.2 SYNC "DRV> " TIMEOUT 60
+# 418.4 DRV "ASSIGN MUA0:"
+# 418.4.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 418.4.2 SYNC "DRV> " TIMEOUT 120
+# 418.5 DRV "PRIV NONE"
+# 418.5.1 TYPE "PRIV NONE"
+| PRIV NONE
+| <CR>R0=%X00000001
+: DRV><SP>
+# 418.5.2 SYNC "DRV> " TIMEOUT 120
+# 418.6 DRV "REWIND"
+# 418.6.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 418.6.2 SYNC "DRV> " TIMEOUT 120
+# 418.7 DRV "READLBLK 100"
+# 418.7.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 418.7.2 SYNC "DRV> " TIMEOUT 120
+# 418.8 DRV "READPBLK 100"
+# 418.8.1 TYPE "READPBLK 100"
+| READPBLK 100
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 418.8.2 SYNC "DRV> " TIMEOUT 120
+# 418.9 DRV "SENSECHAR 12"
+# 418.9.1 TYPE "SENSECHAR 12"
+| SENSECHAR 12
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   BUF=%X00000000 %X00000000 %X00000000 %X00000000
+: DRV><SP>
+# 418.9.2 SYNC "DRV> " TIMEOUT 120
+# 418.10 DRV "SKIPFILE 3"
+# 418.10.1 TYPE "SKIPFILE 3"
+| SKIPFILE 3
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 418.10.2 SYNC "DRV> " TIMEOUT 120
+# 418.11 DRV "WRITEOF"
+# 418.11.1 TYPE "WRITEOF"
+| WRITEOF
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: DRV><SP>
+# 418.11.2 SYNC "DRV> " TIMEOUT 120
+# 418.12 DRV "PRIV ALL"
+# 418.12.1 TYPE "PRIV ALL"
+| PRIV ALL
+| <CR>R0=%X00000001
+: DRV><SP>
+# 418.12.2 SYNC "DRV> " TIMEOUT 120
+# 418.13 ENDDRV
+# 418.13.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 418.13.2 SYNC "<NUL>$ " TIMEOUT 60
+# 418.14 UNMOUNT 0
+# 418.14.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 418.14.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 418.14.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 419 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S,O,G,W) MUA0:"
+# 419.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S,O,G,W) MUA0:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S,O,G,W) MUA0:
+: <CR><NUL>$<SP>
+# 419.2 SYNC "<NUL>$ " TIMEOUT 60
+# 420 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 420.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 420.2 SYNC "<NUL>$ " TIMEOUT 60
+# 421 UNMOUNT 0
+# 421.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 421.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 421.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 422 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA0:"
+# 422.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA0:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA0:
+: <CR><NUL>$<SP>
+# 422.2 SYNC "<NUL>$ " TIMEOUT 60
+# 423 DCL "SHOW SECURITY/CLASS=DEVICE MUA0:"
+# 423.1 TYPE "SHOW SECURITY/CLASS=DEVICE MUA0:"
+| SHOW SECURITY/CLASS=DEVICE MUA0:
+|
+| _SIMVAX$MUA0: object of class DEVICE
+|      Owner: [SYSTEM]
+|      Protection: (System: RWPL, Owner: RWPL, Group: R, World)
+|      Access Control List: <LT>empty>
+: <CR><NUL>$<SP>
+# 423.2 SYNC "<NUL>$ " TIMEOUT 60
+# 424 END CASE X02 passed
+# 428 CASE G01 "MOUNT/FOREIGN /SYSTEM, /GROUP, and /SHARE"
+# 429 DCL "MOUNT/NOASSIST/FOREIGN/SYSTEM MUA0:"
+# 429.1 TYPE "MOUNT/NOASSIST/FOREIGN/SYSTEM MUA0:"
+| MOUNT/NOASSIST/FOREIGN/SYSTEM MUA0:
+| <CR>%MOUNT-F-ILLOPT, qualifier(s) not appropriate to this device
+: <CR><NUL>$<SP>
+# 429.2 SYNC "<NUL>$ " TIMEOUT 60
+# 430 DCL "D MUA0:"
+# 430.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000105
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                261
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                 512
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 430.2 SYNC "<NUL>$ " TIMEOUT 60
+# 431 DCL "SHOW DEVICE MUA0:"
+# 431.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+: <CR><NUL>$<SP>
+# 431.2 SYNC "<NUL>$ " TIMEOUT 60
+# 432 UNMOUNT 0
+# 432.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 432.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 432.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 433 DCL "MOUNT/NOASSIST/FOREIGN/GROUP MUA0:"
+# 433.1 TYPE "MOUNT/NOASSIST/FOREIGN/GROUP MUA0:"
+| MOUNT/NOASSIST/FOREIGN/GROUP MUA0:
+| <CR>%MOUNT-F-ILLOPT, qualifier(s) not appropriate to this device
+: <CR><NUL>$<SP>
+# 433.2 SYNC "<NUL>$ " TIMEOUT 60
+# 434 DCL "D MUA0:"
+# 434.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000107
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                263
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                 512
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 434.2 SYNC "<NUL>$ " TIMEOUT 60
+# 435 DCL "SHOW DEVICE MUA0:"
+# 435.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+: <CR><NUL>$<SP>
+# 435.2 SYNC "<NUL>$ " TIMEOUT 60
+# 436 UNMOUNT 0
+# 436.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 436.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 436.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 437 DCL "MOUNT/NOASSIST/FOREIGN/SHARE MUA0:"
+# 437.1 TYPE "MOUNT/NOASSIST/FOREIGN/SHARE MUA0:"
+| MOUNT/NOASSIST/FOREIGN/SHARE MUA0:
+| <CR>%MOUNT-F-ILLOPT, qualifier(s) not appropriate to this device
+: <CR><NUL>$<SP>
+# 437.2 SYNC "<NUL>$ " TIMEOUT 60
+# 438 DCL "D MUA0:"
+# 438.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000109
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                265
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                 512
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 438.2 SYNC "<NUL>$ " TIMEOUT 60
+# 439 DCL "SHOW DEVICE MUA0:"
+# 439.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+: <CR><NUL>$<SP>
+# 439.2 SYNC "<NUL>$ " TIMEOUT 60
+# 440 UNMOUNT 0
+# 440.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 440.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 440.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 441 END CASE G01 passed
+# 443 CASE G02 "MOUNT/FOREIGN /BLOCKSIZE, /DENSITY, /QUOTA, /PROCESSOR"
+# 444 DCL "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=2048 MUA0:"
+# 444.1 TYPE "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=2048 MUA0:"
+| MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=2048 MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 444.2 SYNC "<NUL>$ " TIMEOUT 60
+# 445 DCL "WRITE SYS$OUTPUT F$GETDVI(""MUA0:"",""DEVBUFSIZ"")"
+# 445.1 TYPE "WRITE SYS$OUTPUT F$GETDVI(""MUA0:"",""DEVBUFSIZ"")"
+| WRITE SYS$OUTPUT F$GETDVI("MUA0:","DEVBUFSIZ")
+| <CR>2048
+: <CR><NUL>$<SP>
+# 445.2 SYNC "<NUL>$ " TIMEOUT 60
+# 446 UNMOUNT 0
+# 446.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 446.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 446.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 447 DCL "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=10 MUA0:"
+# 447.1 TYPE "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=10 MUA0:"
+| MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=10 MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 447.2 SYNC "<NUL>$ " TIMEOUT 60
+# 448 UNMOUNT 0
+# 448.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 448.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 448.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 449 DCL "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=70000 MUA0:"
+# 449.1 TYPE "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=70000 MUA0:"
+| MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=70000 MUA0:
+| <CR>%MOUNT-F-SZTOOBIG, record size or block size greater than 65534
+: <CR><NUL>$<SP>
+# 449.2 SYNC "<NUL>$ " TIMEOUT 60
+# 450 UNMOUNT 0
+# 450.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 450.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 450.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 451 DCL "MOUNT/NOASSIST/FOREIGN/DENSITY=800 MUA0:"
+# 451.1 TYPE "MOUNT/NOASSIST/FOREIGN/DENSITY=800 MUA0:"
+| MOUNT/NOASSIST/FOREIGN/DENSITY=800 MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 451.2 SYNC "<NUL>$ " TIMEOUT 60
+# 452 UNMOUNT 0
+# 452.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 452.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 452.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 453 DCL "MOUNT/NOASSIST/FOREIGN/DENSITY=1600 MUA0:"
+# 453.1 TYPE "MOUNT/NOASSIST/FOREIGN/DENSITY=1600 MUA0:"
+| MOUNT/NOASSIST/FOREIGN/DENSITY=1600 MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 453.2 SYNC "<NUL>$ " TIMEOUT 60
+# 454 DCL "WRITE SYS$OUTPUT F$FAO(""%X!XL"",F$GETDVI(""MUA0:"",""DEVDEPEND""))"
+# 454.1 TYPE "WRITE SYS$OUTPUT F$FAO(""%X!XL"",F$GETDVI(""MUA0:"",""DEVDEPEND""))"
+| WRITE SYS$OUTPUT F$FAO("%X!XL",F$GETDVI("MUA0:","DEVDEPEND"))
+| <CR>%X008105C0
+: <CR><NUL>$<SP>
+# 454.2 SYNC "<NUL>$ " TIMEOUT 60
+# 455 UNMOUNT 0
+# 455.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 455.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 455.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 456 DCL "MOUNT/NOASSIST/FOREIGN/DENSITY=6250 MUA0:"
+# 456.1 TYPE "MOUNT/NOASSIST/FOREIGN/DENSITY=6250 MUA0:"
+| MOUNT/NOASSIST/FOREIGN/DENSITY=6250 MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 456.2 SYNC "<NUL>$ " TIMEOUT 60
+# 457 DCL "WRITE SYS$OUTPUT F$FAO(""%X!XL"",F$GETDVI(""MUA0:"",""DEVDEPEND""))"
+# 457.1 TYPE "WRITE SYS$OUTPUT F$FAO(""%X!XL"",F$GETDVI(""MUA0:"",""DEVDEPEND""))"
+| WRITE SYS$OUTPUT F$FAO("%X!XL",F$GETDVI("MUA0:","DEVDEPEND"))
+| <CR>%X008105C0
+: <CR><NUL>$<SP>
+# 457.2 SYNC "<NUL>$ " TIMEOUT 60
+# 458 UNMOUNT 0
+# 458.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 458.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 458.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 459 DCL "MOUNT/NOASSIST/FOREIGN/QUOTA MUA0:"
+# 459.1 TYPE "MOUNT/NOASSIST/FOREIGN/QUOTA MUA0:"
+| MOUNT/NOASSIST/FOREIGN/QUOTA MUA0:
+| <CR>%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+|  \FOREIGN\
+: <CR><NUL>$<SP>
+# 459.2 SYNC "<NUL>$ " TIMEOUT 60
+# 460 UNMOUNT 0
+# 460.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 460.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 460.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 461 DCL "MOUNT/NOASSIST/FOREIGN/PROCESSOR=UNIQUE MUA0:"
+# 461.1 TYPE "MOUNT/NOASSIST/FOREIGN/PROCESSOR=UNIQUE MUA0:"
+| MOUNT/NOASSIST/FOREIGN/PROCESSOR=UNIQUE MUA0:
+| <CR>%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+|  \FOREIGN\
+: <CR><NUL>$<SP>
+# 461.2 SYNC "<NUL>$ " TIMEOUT 60
+# 462 UNMOUNT 0
+# 462.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 462.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 462.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 463 END CASE G02 passed
+# 467 CASE G03 "DISMOUNT of the tape by another job (a detached process's)"
+# 468 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 468.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 468.2 SYNC "<NUL>$ " TIMEOUT 60
+# 469 DCL "@DRV198B START" TIMEOUT 120
+# 469.1 TYPE "@DRV198B START"
+| @DRV198B START
+| <CR>%RUN-S-PROC_ID, identification of created process is 0000020F
+| DISMOUNT status %X7FFEC964
+| %SYSTEM-F-DEVNOTMOUNT, device is not mounted
+| MNT TRUE
+: <CR><NUL>$<SP>
+# 469.2 SYNC "<NUL>$ " TIMEOUT 120
+# 470 DCL "WRITE SYS$OUTPUT F$GETDVI(""MUA0:"",""MNT"")"
+# 470.1 TYPE "WRITE SYS$OUTPUT F$GETDVI(""MUA0:"",""MNT"")"
+| WRITE SYS$OUTPUT F$GETDVI("MUA0:","MNT")
+| <CR>TRUE
+: <CR><NUL>$<SP>
+# 470.2 SYNC "<NUL>$ " TIMEOUT 60
+# 471 UNMOUNT 0
+# 471.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 471.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 471.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 472 END CASE G03 passed
+# 479 CASE L01 "SHOW DEVICE/FULL at a tape mark, with the position lost, and at BOT"
+# 480 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 480.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 480.2 SYNC "<NUL>$ " TIMEOUT 60
+# 481 RUNDRV
+# 481.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 481.2 SYNC "DRV> " TIMEOUT 60
+# 482 DRV "ASSIGN MUA0:"
+# 482.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 482.2 SYNC "DRV> " TIMEOUT 120
+# 483 DRV "REWIND"
+# 483.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 483.2 SYNC "DRV> " TIMEOUT 120
+# 484 DRV "READLBLK 400"
+# 484.1 TYPE "READLBLK 400"
+| READLBLK 400
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008005C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 484.2 SYNC "DRV> " TIMEOUT 120
+# 485 DRV "SKIPFILE 1"
+# 485.1 TYPE "SKIPFILE 1"
+| SKIPFILE 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008005C0
+: DRV><SP>
+# 485.2 SYNC "DRV> " TIMEOUT 120
+# 486 ENDDRV
+# 486.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 486.2 SYNC "<NUL>$ " TIMEOUT 60
+# 487 DCL "SHOW DEVICE/FULL MUA0:"
+# 487.1 TYPE "SHOW DEVICE/FULL MUA0:"
+| SHOW DEVICE/FULL MUA0:
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                365
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 487.2 SYNC "<NUL>$ " TIMEOUT 60
+# 488 RUNDRV
+# 488.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 488.2 SYNC "DRV> " TIMEOUT 60
+# 489 DRV "ASSIGN MUA0:"
+# 489.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 489.2 SYNC "DRV> " TIMEOUT 120
+# 490 DRV "REWIND"
+# 490.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008105C0
+: DRV><SP>
+# 490.2 SYNC "DRV> " TIMEOUT 120
+# 491 DRV "SKIPFILE 3"
+# 491.1 TYPE "SKIPFILE 3"
+| SKIPFILE 3
+| <CR>R0=%X00000001 IOSB=%X0001 N=3 DEP=%X008005C0
+: DRV><SP>
+# 491.2 SYNC "DRV> " TIMEOUT 120
+# 492 DRV "READLBLK 100"
+# 492.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 492.2 SYNC "DRV> " TIMEOUT 120
+# 493 DRV "READLBLK 100"
+# 493.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 493.2 SYNC "DRV> " TIMEOUT 120
+# 494 DRV "READLBLK 100"
+# 494.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 494.2 SYNC "DRV> " TIMEOUT 120
+# 495 DRV "READLBLK 100"
+# 495.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 495.2 SYNC "DRV> " TIMEOUT 120
+# 496 DRV "READLBLK 100"
+# 496.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 496.2 SYNC "DRV> " TIMEOUT 120
+# 497 DRV "READLBLK 100"
+# 497.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 497.2 SYNC "DRV> " TIMEOUT 120
+# 498 DRV "READLBLK 100"
+# 498.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 498.2 SYNC "DRV> " TIMEOUT 120
+# 499 DRV "READLBLK 100"
+# 499.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X008205C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 499.2 SYNC "DRV> " TIMEOUT 120
+# 500 DRV "READLBLK 100"
+# 500.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009005C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 500.2 SYNC "DRV> " TIMEOUT 120
+# 501 DRV "READLBLK 100"
+# 501.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009005C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 501.2 SYNC "DRV> " TIMEOUT 120
+# 502 DRV "READLBLK 100"
+# 502.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009005C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 502.2 SYNC "DRV> " TIMEOUT 120
+# 503 DRV "READLBLK 100"
+# 503.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009005C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 503.2 SYNC "DRV> " TIMEOUT 120
+# 504 ENDDRV
+# 504.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 504.2 SYNC "<NUL>$ " TIMEOUT 60
+# 505 DCL "SHOW DEVICE/FULL MUA0:"
+# 505.1 TYPE "SHOW DEVICE/FULL MUA0:"
+| SHOW DEVICE/FULL MUA0:
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                379
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  position lost, odd parity.
+|
+: <CR><NUL>$<SP>
+# 505.2 SYNC "<NUL>$ " TIMEOUT 60
+# 506 RUNDRV
+# 506.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 506.2 SYNC "DRV> " TIMEOUT 60
+# 507 DRV "ASSIGN MUA0:"
+# 507.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 507.2 SYNC "DRV> " TIMEOUT 120
+# 508 DRV "READLBLK 100"
+# 508.1 TYPE "READLBLK 100"
+| READLBLK 100
+| <CR>R0=%X00000001 IOSB=%X01F4 N=0 DEP=%X009005C0
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: DRV><SP>
+# 508.2 SYNC "DRV> " TIMEOUT 120
+# 509 DRV "SKIPRECORD -1"
+# 509.1 TYPE "SKIPRECORD -1"
+| SKIPRECORD -1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X009005C0
+: DRV><SP>
+# 509.2 SYNC "DRV> " TIMEOUT 120
+# 510 DRV "SENSEMODE 12"
+# 510.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X009004C0
+|   BUF=%X02000802 %X009004C0 %X00000104 %X00000000
+: DRV><SP>
+# 510.2 SYNC "DRV> " TIMEOUT 120
+# 511 DRV "REWIND"
+# 511.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+: DRV><SP>
+# 511.2 SYNC "DRV> " TIMEOUT 120
+# 512 DRV "SENSEMODE 12"
+# 512.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008104C0
+|   BUF=%X02000802 %X008104C0 %X00000104 %X00000000
+: DRV><SP>
+# 512.2 SYNC "DRV> " TIMEOUT 120
+# 513 ENDDRV
+# 513.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 513.2 SYNC "<NUL>$ " TIMEOUT 60
+# 514 DCL "SHOW DEVICE/FULL MUA0:"
+# 514.1 TYPE "SHOW DEVICE/FULL MUA0:"
+| SHOW DEVICE/FULL MUA0:
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                384
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "      "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 514.2 SYNC "<NUL>$ " TIMEOUT 60
+# 515 UNMOUNT 0
+# 515.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 515.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 515.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 516 END CASE L01 passed
+# 518 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/drv198-odd.tap" LOCKED YES
+# 518.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 518.2 WAIT "sim> " TIMEOUT 30
+# 518.8 TYPE "ATTACH -R TQ1 /Users/tom/.govax/default_root/exchange/drv198-odd.tap"
+| ATTACH -R TQ1 /Users/tom/.govax/default_root/exchange/drv198-odd.tap
+| %SIM-INFO: TQ1: unit is read only
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/drv198-odd.tap' scanned as SIMH format
+| %SIM-INFO: After processing 189 bytes of tape data (4 records, 0 tapemarks)
+| %SIM-INFO: Read Tape Record Returned Unexpected Status: error in record
+| %SIM-INFO: 201208 bytes of unexamined data remain in the tape image file
+| %SIM-INFO: A potentially unreasonable number of record sizes(4) vs tape marks (0) have been found
+: %SIM-INFO: The tape format (SIMH) might not be correct for the '/Users/tom/.govax/default_root/exchange/drv198-odd.tap'<SP>
+| tape image
+: sim><SP>
+# 518.12 WAIT "sim> " TIMEOUT 30
+# 518.13 TYPE "CONTINUE"
+| CONTINUE
+# 518.14 SYNC QUIET 1
+# 522 CASE O01 "ODD read forward: noise blocks, a record flagged as bad, and the reads after it"
+# 523 DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+# 523.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA1:"
+| MOUNT/NOASSIST/FOREIGN MUA1:
+| <CR>%MOUNT-I-WRITELOCK, volume is write locked
+| %MOUNT-I-MOUNTED,  mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 523.2 SYNC "<NUL>$ " TIMEOUT 60
+# 524 RUNDRV
+# 524.1 TYPE "RUN DRV198"
+| RUN DRV198
+: DRV><SP>
+# 524.2 SYNC "DRV> " TIMEOUT 60
+# 525 DRV "ASSIGN MUA1:"
+# 525.1 TYPE "ASSIGN MUA1:"
+| ASSIGN MUA1:
+| <CR>R0=%X00000001
+: DRV><SP>
+# 525.2 SYNC "DRV> " TIMEOUT 120
+# 526 DRV "REWIND"
+# 526.1 TYPE "REWIND"
+| REWIND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008905C0
+: DRV><SP>
+# 526.2 SYNC "DRV> " TIMEOUT 120
+# 527 DRV "READLBLK 1000"
+# 527.1 TYPE "READLBLK 1000"
+| READLBLK 1000
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008805C0
+|   SUM=%X00000C58 LO=%X03020100 HI=%X00000000
+: DRV><SP>
+# 527.2 SYNC "DRV> " TIMEOUT 120
+# 528 DRV "READLBLK 1000"
+# 528.1 TYPE "READLBLK 1000"
+| READLBLK 1000
+| <CR>R0=%X00000001 IOSB=%X0001 N=8 DEP=%X008805C0
+|   SUM=%X0000071C LO=%XE3E2E1E0 HI=%X00000000
+: DRV><SP>
+# 528.2 SYNC "DRV> " TIMEOUT 120
+# 529 DRV "READLBLK 1000"
+# 529.1 TYPE "READLBLK 1000"
+| READLBLK 1000
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008805C0
+|   SUM=%X00002C56 LO=%X43424140 HI=%X00000000
+: DRV><SP>
+# 529.2 SYNC "DRV> " TIMEOUT 120
+# 530 DRV "SENSEMODE 12"
+# 530.1 TYPE "SENSEMODE 12"
+| SENSEMODE 12
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X008804C0
+|   BUF=%X02000802 %X008804C0 %X00000104 %X00000000
+: DRV><SP>
+# 530.2 SYNC "DRV> " TIMEOUT 120
+# 531 DRV "READLBLK 1000"
+# 531.1 TYPE "READLBLK 1000"
+| READLBLK 1000
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X008804C0
+|   SUM=%X000000F0 LO=%X000000F0 HI=%X00000000
+: DRV><SP>
+# 531.2 SYNC "DRV> " TIMEOUT 120
+# 532 DRV "READLBLK 1000"
+# 532.1 TYPE "READLBLK 1000"
+| READLBLK 1000
+|
+| %SIM-ERROR: Unexpected internal error while processing event for TQ1 which returned 66 - I/O error
+|
+| I/O error, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 532.2 SYNC "DRV> " TIMEOUT 120
+# FAILED at line 532.2: "DRV> " not seen within 120 seconds
+# 40 RECOVER
+# 41 DCL_INTERRUPT
+# 41.1 KEY CTRL/Y
+# 41.2 SYNC "<NUL>$ " TIMEOUT 60
+# FAILED at line 41.2: "<NUL>$ " not seen within 60 seconds
+# 543 END CASE O01 failed
+# case O01 failed, and so did the recovery: the keyboard is handed to the operator
+| ^C^Cexit
+| exit
+| Goodbye
+# the session ended while the operator had the keyboard
+# 545 CASE O02 "ODD skipped: the noise blocks counted or not, the flagged record"
+# 546 RUNDRV
+# 546.1 TYPE "RUN DRV198"
+# FAILED at line 546.1: the session has ended
+# 40 RECOVER
+# 41 DCL_INTERRUPT
+# 41.1 KEY CTRL/Y
+# FAILED at line 41.1: the session has ended
+# 558 END CASE O02 failed
+# case O02 failed, and so did the recovery: the keyboard is handed to the operator
+# the session ended while the operator had the keyboard
+# 560 CASE O03 "ODD's long records: 70,000 bytes, 65,535, and 65,536"
+# 561 RUNDRV
+# 561.1 TYPE "RUN DRV198"
+# FAILED at line 561.1: the session has ended
+# 40 RECOVER
+# 41 DCL_INTERRUPT
+# 41.1 KEY CTRL/Y
+# FAILED at line 41.1: the session has ended
+# 587 END CASE O03 failed
+# case O03 failed, and so did the recovery: the keyboard is handed to the operator
+# the session ended while the operator had the keyboard
+# 589 CASE O04 "ODD read in reverse, from the end to BOT"
+# 590 RUNDRV
+# 590.1 TYPE "RUN DRV198"
+# FAILED at line 590.1: the session has ended
+# 40 RECOVER
+# 41 DCL_INTERRUPT
+# 41.1 KEY CTRL/Y
+# FAILED at line 41.1: the session has ended
+# 610 END CASE O04 failed
+# case O04 failed, and so did the recovery: the keyboard is handed to the operator
+# the session ended while the operator had the keyboard
+# 612 CASE O05 "writes to the write-locked reel"
+# 613 RUNDRV
+# 613.1 TYPE "RUN DRV198"
+# FAILED at line 613.1: the session has ended
+# 40 RECOVER
+# 41 DCL_INTERRUPT
+# 41.1 KEY CTRL/Y
+# FAILED at line 41.1: the session has ended
+# 623 END CASE O05 failed
+# case O05 failed, and so did the recovery: the keyboard is handed to the operator
+# the session ended while the operator had the keyboard
+# 625 CASE O06 "IO$_UNLOAD from a program, the drive and the mount after it, and DISMOUNT"
+# 626 RUNDRV
+# 626.1 TYPE "RUN DRV198"
+# FAILED at line 626.1: the session has ended
+# 40 RECOVER
+# 41 DCL_INTERRUPT
+# 41.1 KEY CTRL/Y
+# FAILED at line 41.1: the session has ended
+# 638 END CASE O06 failed
+# case O06 failed, and so did the recovery: the keyboard is handed to the operator
+# the session ended while the operator had the keyboard
+# 640 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/drv198-round.tap" LOCKED YES
+# 640.1 KEY CTRL/E
+# FAILED at line 640.1: the session has ended
+# probe testdata/drv198/drv198.probe ended, 13 failures
+# 31 cases: 18 passed, 6 failed, 7 not run
