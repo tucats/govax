@@ -3347,6 +3347,43 @@ committed and stamped by it (`internal/sysdeflib`).
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
+- **Kits from elsewhere: SET FILE/ATTRIBUTE and BACKUP's gaps** (the
+  author's request, 2026-12-20, from the BLISS-32 V4.7 kit on VSI's
+  freeware site). The kit's save sets, BLS32047.A and .B, were
+  downloaded and copied into a container as host files, which left them
+  "Undefined, maximum 512 bytes" instead of fixed-length records of the
+  save set's block size (32256). govax's BACKUP read them, but the simh
+  VAX's BACKUP called them unreadable. Restoring them and saving them
+  again with govax's BACKUP, which writes "Fixed length 32256 byte
+  records", made save sets to try there (`[BLISS_DISTRO]REPACK.COM` on
+  the author's `bliss.dsk`; the result on simh is still to be seen).
+  What the work showed govax is missing:
+  - **SET FILE/ATTRIBUTE=(keyword:value,...)**, as VMS 7.3-1's DCL
+    Dictionary gives it (RFM, MRS, LRL, ORG, RAT, and the rest), the
+    usual repair for a save set that came by FTP or HTTP:
+    `SET FILE/ATTRIBUTE=(RFM:FIX,MRS:32256,LRL:32256) X.A`. It rewrites
+    the record attributes in the file's header. rms has no call for
+    that yet, so it may need new `ods2` API and a tagged release. Whether
+    VMS 7.1 VAX has the qualifier (it came in 7.2, by recollection) is
+    a probe case.
+  - **BACKUP's /INTERCHANGE and /VERIFY**, which govax refuses
+    (IVQUAL). /INTERCHANGE leaves out what another system might not
+    take (ACLs, a file's placement); /VERIFY reads each file back and
+    compares it after a save or restore. VMS kits were made with both.
+  - **What VMS's BACKUP says of a save set with the wrong record
+    attributes** (likely `%BACKUP-F-NOTSAVESET` or a block-size
+    complaint), from a probe. govax's BACKUP reads such a file anyway,
+    so the problem shows only on VMS. govax could say what VMS says, or
+    read the file and warn that VMS won't, naming the SET FILE/ATTRIBUTE
+    that repairs it.
+  - **The command a save set records**: a continued line comes out as
+    `.../GROUP_SIZE=10 /COMMENT=VAX BLISS-32 Binary Kit`, with a space
+    where the continuation was and the quotes dropped. Check it against
+    VMS's summary record.
+  - **The save set's size**: govax's BLS32047_2.B is 1512 blocks for
+    the 1256 blocks of files that VMS V6.0 wrote in 2331. Find out why,
+    in case VMS lays out its blocks in a way that govax doesn't.
+
 - **Foreign mounts** (left by Phase 193, 2026-12-19, Answer 3). VMS 7.1
   mounts a disk with `MNT$M_FOREIGN` (MOUNT/FOREIGN), with or without a
   label, and the volume is then reached only by logical and physical
