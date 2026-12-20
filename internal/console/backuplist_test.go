@@ -39,7 +39,7 @@ func mountBackupSets(t *testing.T) (*Dispatcher, *Console, func() string) {
 
 	for _, set := range sets {
 		name := strings.ToUpper(filepath.Base(set))
-		if err := d.Dispatch(`COPY/BINARY "` + set + `" [SETS]` + name); err != nil {
+		if err := d.Dispatch(saveSetCopy(t, set, "[SETS]"+name)); err != nil {
 			t.Fatalf("COPY %s: %v", name, err)
 		}
 	}

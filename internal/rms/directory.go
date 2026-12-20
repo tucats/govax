@@ -41,6 +41,13 @@ import (
 // DirectoryOptions selects what DIRECTORY shows of each file, by its
 // qualifiers. Full implies the others but Versions and the layout ones.
 type DirectoryOptions struct {
+	// Missing is the text written in a list's listing for an element
+	// whose directory doesn't exist (DIRECTORY's OPENIN with RMS$_DNF),
+	// given the element's name and RMS's error; nil writes nothing. A
+	// name alone that finds no directory is the caller's to report
+	// (DirectoryMissing).
+	Missing func(err *DCLFileError) string
+
 	// Width is the width of the terminal the listing goes to, which
 	// /FULL's file attributes line keeps within (writeAttributeItems);
 	// 0 for a file or a batch job's log, which have no limit.
@@ -193,7 +200,23 @@ func (s *Session) Directory(specText string, opts DirectoryOptions) (string, boo
 	// one before it ended in continue that directory's listing, under
 	// one heading and total (DIRECTORY ERRORS.*,ERREND.* in testdata/mar/
 	// list's log; *.EXE,*.AN2,*.OLB in testdata/link68's round 2).
-	for _, text := range TemporaryDefaults(SplitSpecList(specText)) {
+	elements := TemporaryDefaults(SplitSpecList(specText))
+
+	for _, text := range elements {
+		// An element of a list whose directory doesn't exist is reported
+		// in its place, after the directory before it, and the listing
+		// goes on, as VMS 7.1's DIRECTORY [VB69CRC...],[VHOST...] showed
+		// it (testdata/backup69's round 2). $STATUS after it is the
+		// listing's (unconfirmed: the log didn't show it).
+		if len(elements) > 1 && opts.Missing != nil {
+			if missing := s.directoryMissing(text); missing != nil {
+				l.endDirectory()
+				l.b.WriteString(opts.Missing(missing))
+
+				continue
+			}
+		}
+
 		err := s.eachSpec(text, func(vol *volume.Volume, r resolvedSpec) error {
 			// A name without a version lists every version, as VMS 7.3's
 			// DIRECTORY did (testdata/dcl50's round 4). A version given as
@@ -266,6 +289,14 @@ func (s *Session) DirectoryMissing(specText string) *DCLFileError {
 		return nil
 	}
 
+	return s.directoryMissing(specText)
+}
+
+// directoryMissing is DirectoryMissing for one name: RMS$_DNF when its
+// directory, or for [dir...] the directory the search starts in, doesn't
+// exist on a mounted volume; nil otherwise, a wildcard in the directory
+// included.
+func (s *Session) directoryMissing(specText string) *DCLFileError {
 	names, err := expandText(s.Logicals, s.Default, nameInputs{Primary: specText, Default: "*.*;*", ThroughPermanent: true})
 	if err != nil || len(names) != 1 {
 		return nil
@@ -274,7 +305,7 @@ func (s *Session) DirectoryMissing(specText string) *DCLFileError {
 	full := names[0].spec()
 
 	vol, ok := s.lookupVolume(full.Device)
-	if !ok || full.Recursive || strings.ContainsAny(strings.Join(full.Dirs, "."), "*%") {
+	if !ok || strings.ContainsAny(strings.Join(full.Dirs, "."), "*%") {
 		return nil
 	}
 

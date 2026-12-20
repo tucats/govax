@@ -108,12 +108,6 @@ type SaveSetInput struct {
 
 	// Set is what it holds.
 	Set *backup.SaveSet
-
-	// RecordsMatch is false for a volume file whose records aren't the
-	// fixed-length records of the save set's block size VMS writes (a
-	// save set copied with COPY/BINARY, say). It's read anyway
-	// (Decision 3); what VMS says of one is unconfirmed.
-	RecordsMatch bool
 }
 
 // SaveSetOpenError is BACKUP's OPENIN for an input save set that can't
@@ -143,11 +137,37 @@ func (e *NotSaveSetError) Error() string {
 
 func (e *NotSaveSetError) Unwrap() error { return backup.ErrNotSaveSet }
 
+// SaveSetRecordsError is a volume file holding a save set, every byte of
+// it, whose record attributes aren't the fixed-length records of the
+// save set's block size that VMS's BACKUP writes and reads: a save set
+// brought in byte for byte (COPY/BINARY from the host makes undefined
+// 512-byte records). VMS refuses one (docs/planning/PHASE-196 - save
+// sets from elsewhere.md, Decision 2), by its record format and record
+// length only; backupOpenFailure says what VMS says for each, and then
+// how to repair it.
+type SaveSetRecordsError struct {
+	// Name is the file's full name with its version.
+	Name string
+
+	// Fixed is whether the file's records are fixed-length, and
+	// RecordSize their length (LRL); BlockSize is the save set's block
+	// size, from its first block.
+	Fixed      bool
+	RecordSize uint16
+	BlockSize  int
+}
+
+func (e *SaveSetRecordsError) Error() string {
+	return fmt.Sprintf("%s holds a save set of %d-byte blocks in records VMS's BACKUP doesn't read", e.Name, e.BlockSize)
+}
+
 // ReadSaveSet opens and reads the input save set spec names, by govax's
 // rules for host and volume names (rms.Session.Locate; /HOST forces the
 // host), with opts (/CRC). A file it can't open is a *SaveSetOpenError,
-// and one that isn't a save set a *NotSaveSetError. The file is closed
-// again before it returns: the save set is read whole.
+// one that isn't a save set a *NotSaveSetError, and a volume file
+// holding a save set in records VMS's BACKUP refuses a
+// *SaveSetRecordsError. The file is closed again before it returns: the
+// save set is read whole.
 func (c *Context) ReadSaveSet(spec BackupSpecifier, opts backup.Options) (*SaveSetInput, error) {
 	s := c.ContainerSession
 
@@ -179,12 +199,14 @@ func (c *Context) ReadSaveSet(spec BackupSpecifier, opts backup.Options) (*SaveS
 		return nil, &SaveSetOpenError{Name: expanded, Cause: err}
 	}
 
-	return &SaveSetInput{
-		Name:         f.Name,
-		Expanded:     expanded,
-		Set:          set,
-		RecordsMatch: f.RecordsMatch(set.BlockSize),
-	}, nil
+	// A volume file's records must be the save set's blocks, as VMS's
+	// BACKUP reads them; govax reads the bytes, so it can say what the
+	// file holds as well as refuse it.
+	if !f.RecordsMatch(set.BlockSize) {
+		return nil, &SaveSetRecordsError{Name: f.Name, Fixed: f.FixedRecords(), RecordSize: f.RecordSize, BlockSize: set.BlockSize}
+	}
+
+	return &SaveSetInput{Name: f.Name, Expanded: expanded, Set: set}, nil
 }
 
 // expandedSaveSetName is loc's name as VMS's BACKUP messages name a save

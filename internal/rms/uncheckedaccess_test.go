@@ -181,7 +181,7 @@ var checkedAccess = map[string]string{
 	"delete.go:deleteOnVolume":         "DELETE: the directory's R and W and the file's D checked inline",
 	"purge.go:purgeOnVolume":           "PURGE: the directory's R and W and each version's D checked inline",
 	"directory.go:matchAttributes":     "DIRECTORY: after readable",
-	"directory.go:DirectoryMissing":    "DIRECTORY: whether a directory is there, for the message of a search that found nothing",
+	"directory.go:directoryMissing":    "DIRECTORY: whether a directory is there, for the message of a name or a list element that found nothing",
 	"copy.go:createBinaryFile":         "COPY's new output file",
 	"recordfile.go:RevisionDate":       "a file the utility found with globChecked and read: its header's date",
 	"recordfile.go:SourceAttributesOf": "a file the utility found with globChecked and read: its header's facts",

@@ -227,14 +227,17 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
      (VMS's messages for the records it then reads, kept as a fixed
      sequence; which message owns the status is unconfirmed).
    A host save set has no record attributes and is read as it is now.
-   After NOTSAVESET, or the LRL refusals, govax adds one line of its
-   own naming the repair, for a file whose first block *is* a save set
-   block (Question 1): `-GOVAX-I-SAVESETATTR, the file is a save set of
-   32256-byte blocks stored as undefined records;
-   SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256) makes it one BACKUP can
-   read`. This replaces Phase 69's Decision 3, which is to be marked
-   "*(Resolved in Phase 196.)*", and takes HOST.BCK out of
-   `TestBackup69Round2`'s differences.
+   After NOTSAVESET, OPENIN, or the LRL refusals, govax adds two lines
+   of its own naming the repair, for a file that holds a save set, every
+   block of it (Question 1; two lines, so that each keeps within 80
+   columns, as STYLE-GUIDE.md asks):
+
+       -GOVAX-I-SAVESETATTR, the file holds a save set of 32256-byte blocks
+       -GOVAX-I-REPAIRATTR, SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256) repairs it
+
+   A file that isn't a save set is NOTSAVESET alone. This replaces Phase
+   69's Decision 3, marked "*(Resolved in Phase 196.)*", and takes
+   HOST.BCK out of `TestBackup69Round2`'s differences.
 3. **BACKUP/VERIFY** is a command qualifier on a save or a restore. It
    runs a second pass after the first, with `/COMPARE`'s engine:
    `%BACKUP-I-STARTVERIFY, starting verification pass`, then
@@ -332,7 +335,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
    (done 2026-12-20)
 5. BACKUP's record check (Question 1): NOTSAVESET by VMS's rule, the
    repair line, tests. Phase 69's Decision 3 marked resolved, and
-   `TestBackup69Round2`'s HOST.BCK difference removed.
+   `TestBackup69Round2`'s HOST.BCK difference removed. (done 2026-12-20)
 6. BACKUP/VERIFY on a save and a restore, tests.
 7. BACKUP/INTERCHANGE, tests.
 8. The tape qualifiers (Question 2), BADQUAL and BUFFQUAL, /COMMENT
@@ -463,3 +466,37 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   an example. Tests: dcl's `TestKeywordValues`, dclcmd's
   `TestSetFileAttributes`. The oracle's A02 to A04 now match VMS; A01
   waits only on `/LIST=NL:` (subtask 11).
+
+### 2026-12-20 — BACKUP's record check (subtask 5)
+
+- `ReadSaveSet` still reads a save set's bytes, then refuses a volume
+  file whose records VMS's BACKUP refuses: `*SaveSetRecordsError`, with
+  the file's fixed-or-not, its LRL, and the save set's block size.
+  `saveSetRecordsFailure` says VMS's messages for each form (NOTSAVESET;
+  OPENIN with `-RMS-F-IRC` for LRL 0; INVBLKSIZE and the INVRECSIZ and
+  INVRECTYP sequences), the status VMS left, then govax's two lines,
+  SAVESETATTR and REPAIRATTR (govax's messages 9 and 10). INVRECSIZ took
+  VMS's code 0x1059 (unconfirmed which of the three owns it); INVBLKSIZE
+  and INVRECTYP have govax's codes. The listing, restore, and compare
+  all refuse alike; the oracle's B15 and B16 now match VMS, its other B
+  cases waiting only on `/LIST=NL:`. The oracle masks govax's two lines.
+- Tests that brought VMS's save sets in by COPY/BINARY now give them
+  fixed records of their block size: dclcmd's `newSaveSetContext`, and
+  the console's backup oracles through a new helper, `saveSetCopy`, the
+  repair Decision 8 documents. `TestSaveSetRecordsFailure` holds the
+  four forms.
+- `TestBackup69Round2` lost its special handling of HOST.BCK: govax's
+  log is VMS's line for line once govax's two lines are taken out, and
+  its ANALYZE finds twelve high-water notices, as VMS's did. Phase 69
+  called HOST.BCK "fixed 512-byte records"; it was COPY/BINARY's
+  undefined ones, so its NOTSAVESET is bck196's rule. Phase 69's
+  Decision 3 and its "Left as it is" are marked resolved.
+- A gap found on the way and fixed here: DIRECTORY of a list with an
+  element whose directory doesn't exist, `[VHOST...]` in round 2's
+  log, said nothing of it; VMS 7.1 writes OPENIN, `-RMS-E-DNF`, and
+  `-SYSTEM-W-NOSUCHFILE` in its place and goes on. rms's `Directory`
+  now asks `DirectoryOptions.Missing` for the text (dclcmd's OPENIN), and
+  `DirectoryMissing` covers `[dir...]` as well as `[dir]`, so a missing
+  tree alone is OPENIN rather than NOFILES (unconfirmed for a name alone;
+  the log's was in a list). `$STATUS` after such a list is the
+  listing's (unconfirmed). Test: dclcmd's `TestDirectoryMissingElement`.

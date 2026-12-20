@@ -3,7 +3,6 @@ package console
 import (
 	"errors"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/dclcmd"
@@ -140,9 +139,12 @@ func TestBackupMessages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, name := range []string{"pi.bck", "pi.mar"} {
-		if err := d.Dispatch("COPY/BINARY " + `"` + backupSets + name + `" ` + strings.ToUpper(name)); err != nil {
-			t.Fatalf("COPY %s: %v", name, err)
+	for _, line := range []string{
+		saveSetCopy(t, backupSets+"pi.bck", "PI.BCK"),
+		"COPY/BINARY " + `"` + backupSets + `pi.mar" PI.MAR`,
+	} {
+		if err := d.Dispatch(line); err != nil {
+			t.Fatalf("%s: %v", line, err)
 		}
 	}
 

@@ -89,29 +89,29 @@ func TestBCK196Oracle(t *testing.T) {
 
 // bck196Differences are bck196's cases govax answers otherwise than VMS
 // 7.1, and why: each names the subtasks of Phase 196 that remove it.
-// A01 and every B case list a save set with /LIST=NL:, which govax
-// refuses until subtask 11.
+// A01, C01, and every B case but B15 and B16 list a save set with
+// /LIST=NL:, which govax refuses until subtask 11; the record check
+// after it is subtask 5's, held by B15 and B16 (a restore and a
+// compare).
 var bck196Differences = map[string]string{
 	"A01": "the repaired save set listed to NL: (subtask 11)",
 
-	"B01": "a UDF save set refused (subtasks 5, 11)",
-	"B02": "a VAR save set refused (subtasks 5, 11)",
-	"B03": "FIX with LRL below the block size (subtasks 5, 11)",
-	"B04": "FIX with LRL below the block size (subtasks 5, 11)",
-	"B05": "an STMLF save set refused (subtasks 5, 11)",
-	"B06": "a UDF save set refused (subtasks 5, 11)",
+	"B01": "a UDF save set refused (subtask 11)",
+	"B02": "a VAR save set refused (subtask 11)",
+	"B03": "FIX with LRL below the block size (subtask 11)",
+	"B04": "FIX with LRL below the block size (subtask 11)",
+	"B05": "an STMLF save set refused (subtask 11)",
+	"B06": "a UDF save set refused (subtask 11)",
 	"B07": "/LIST=NL: (subtask 11)",
-	"B08": "FIX with LRL 0: OPENIN and IRC (subtasks 5, 11)",
-	"B09": "FIX with LRL below the block size (subtasks 5, 11)",
+	"B08": "FIX with LRL 0: OPENIN and IRC (subtask 11)",
+	"B09": "FIX with LRL below the block size (subtask 11)",
 	"B10": "/LIST=NL: (subtask 11)",
-	"B11": "a UDF save set refused (subtasks 5, 11)",
-	"B12": "FIX with LRL above the block size (subtasks 5, 11)",
+	"B11": "a UDF save set refused (subtask 11)",
+	"B12": "FIX with LRL above the block size (subtask 11)",
 	"B13": "/LIST=NL: (subtask 11)",
-	"B14": "a UDF save set refused (subtasks 5, 11)",
-	"B15": "a UDF save set refused on a restore (subtask 5)",
-	"B16": "a UDF save set refused on a compare (subtask 5)",
+	"B14": "a UDF save set refused (subtask 11)",
 
-	"C01": "govax's save set as COPY brought it, UDF, refused (subtasks 5, 11)",
+	"C01": "govax's save set as COPY brought it, UDF, refused (subtask 11)",
 	// VMS's B.DAT holds RMS's stale bytes after its end of file, where
 	// govax's has zeros, and VMS's compare reads the whole last block. A
 	// file govax writes has zeros there, so this case stays a difference;
@@ -170,6 +170,10 @@ var bck196Masks = []struct {
 	{regexp.MustCompile(`Buffer count: +\d+`), "Buffer count:      n"},
 	// File IDs.
 	{regexp.MustCompile(`File ID: \(\d+,\d+,\d+\)`), "File ID: (n,n,n)"},
+	// govax's two lines after BACKUP's refusal of a save set in records
+	// of the wrong kind, its own addition (Decision 2), held by
+	// dclcmd's tests.
+	{regexp.MustCompile(`-GOVAX-I-(SAVESETATTR|REPAIRATTR), [^\r\n]*\r?\n`), ""},
 }
 
 // bck196Cases is each case's output, by case id, with bck196Masks

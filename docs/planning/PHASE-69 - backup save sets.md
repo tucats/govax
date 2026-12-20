@@ -487,7 +487,11 @@ also holds VMS's restored trees; answer 13 used them.
    record attributes, so a save set whose attributes were lost (a host
    file, or a volume file FTP'd as fixed 512) still reads. A volume file
    whose record size disagrees is read anyway. VMS's own message for it,
-   if the probe shows one, is noted as a difference.
+   if the probe shows one, is noted as a difference. *(Resolved in Phase
+   196: a volume file's records are checked as VMS's BACKUP checks them,
+   its record format and length, and refused with VMS's messages, govax
+   adding the SET FILE/ATTRIBUTE that repairs it; the block size still
+   comes from the first block.)*
 4. **Restoring is RMS's work** (`internal/rms`, the only package that
    may import ods2): a new `Session` method makes a file on a volume
    with a save set's attributes and data. `internal/dclcmd/backup.go` is
@@ -1366,7 +1370,9 @@ A leaf package (standard library only), `internal/backup`:
     enforcement read. The ods2 change is in its v0.1.24, which
     `go.mod` pins.
 - **Left as it is:** VMS refuses a save set stored as 512-byte records
-  (NOTSAVESET, %X10A38104), which govax reads (Decision 3).
+  (NOTSAVESET, %X10A38104), which govax reads (Decision 3). *(Resolved
+  in Phase 196: HOST.BCK, COPY/BINARY's undefined records, is NOTSAVESET
+  at govax too, and `TestBackup69Round2` compares its lines with VMS's.)*
 - **`TestBackup69Round2`** (`internal/console/backup69round2_test.go`)
   makes the exchange volume again by running `exchange.cmd`'s lines
   (paths put in the test's directories), holds Part 2's 15 save sets to

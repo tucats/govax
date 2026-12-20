@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,10 +19,11 @@ import (
 // listing, restoring, comparing, and damaging govax's save sets.
 // TestBackup69Round2 runs RUN2.COM on govax on the same volume, the save
 // sets VMS read (vax/round2/govax), and holds its log and reports to
-// VMS's, masked as round 1's are (backup69Mask), but for what VMS
-// answered differently by design: HOST.BCK, a save set as fixed 512-byte
-// records, which VMS refuses and govax reads (Decision 3), and
-// ANALYZE/DISK_STRUCTURE, each of its own volume.
+// VMS's, masked as round 1's are (backup69Mask), but for
+// ANALYZE/DISK_STRUCTURE, each of its own volume. HOST.BCK, a save set
+// COPY/BINARY brought in as undefined 512-byte records, is NOTSAVESET at
+// both (docs/planning/PHASE-196 - save sets from elsewhere.md, Decision
+// 2), govax adding its two lines on the repair.
 
 // backup69Round2 holds VMS's results of round 2, and govax's save sets
 // as VMS read them in govax/.
@@ -77,7 +79,7 @@ func backup69Round2Govax(t *testing.T) (*Dispatcher, *Console, *bytes.Buffer) {
 
 	for _, name := range backup69SaveSets {
 		set := filepath.Join(backup69Round2, "govax", strings.ToLower(name)+".bck")
-		shareFindRun(t, d, `COPY/BINARY "`+set+`" [VAX]`+name+".BCK")
+		shareFindRun(t, d, saveSetCopy(t, set, "[VAX]"+name+".BCK"))
 	}
 
 	buf.Reset()
@@ -186,52 +188,32 @@ func TestBackup69Round2(t *testing.T) {
 	}
 }
 
-// The commands of RUN2.COM whose output differs by design, which
-// backup69Round2Log cuts out of both logs and checks on their own.
-const (
-	backup69Round2ListHost    = "$   BACKUP/LIST [SETS]HOST.BCK/SAVE_SET"
-	backup69Round2RestoreHost = "$ BACKUP/LOG [SETS]HOST.BCK/SAVE_SET/CRC [VHOST...]/BY_OWNER=ORIGINAL"
-	backup69Round2Directory   = "$ DIRECTORY/SIZE=ALL [VB69K8...],[VB69G0...],[VB69G3...],[VB69CRC...],[VHOST...]"
-	backup69Round2Analyze     = "$ ANALYZE/DISK_STRUCTURE DUA1:"
-)
+// backup69Round2Analyze is the command of RUN2.COM whose output differs
+// by design, which backup69Round2Log cuts out of both logs and checks on
+// its own.
+const backup69Round2Analyze = "$ ANALYZE/DISK_STRUCTURE DUA1:"
 
-// backup69Round2Log holds govax's RUN2.LOG to VMS's. HOST.BCK's listing
-// and restore are VMS's NOTSAVESET, %X10A38104, where govax reads the
-// save set as any other (and its listing names HOST:, the host, as the
-// device it was written on); so [VHOST...] is missing from VMS's
-// DIRECTORY, whose lines before it are compared. ANALYZE/DISK_STRUCTURE
-// is VMS's report and govax's, each of its own restores (BADHIGHWATER
-// notices for the header-only NOBACK.TXT files).
+// backup69RepairLine matches govax's lines after its refusal of
+// HOST.BCK, its own addition, which VMS's log hasn't.
+var backup69RepairLine = regexp.MustCompile(`^-GOVAX-I-(SAVESETATTR|REPAIRATTR), `)
+
+// backup69Round2Log holds govax's RUN2.LOG to VMS's, govax's lines on
+// repairing HOST.BCK taken out. ANALYZE/DISK_STRUCTURE is VMS's report
+// and govax's, each of its own restores (BADHIGHWATER notices for the
+// header-only NOBACK.TXT files).
 func backup69Round2Log(t *testing.T, out string) {
 	vms := backup69Mask(link68Read(t, filepath.Join(backup69Round2, "run2.log")))
-	govax := backup69Mask(link68Read(t, filepath.Join(out, "run2.log")))
+	govax := slices.DeleteFunc(backup69Mask(link68Read(t, filepath.Join(out, "run2.log"))), backup69RepairLine.MatchString)
 
-	for _, cut := range []struct {
-		command string
-		vms     func(t *testing.T, lines []string)
-		govax   func(t *testing.T, lines []string)
-	}{
-		{backup69Round2ListHost, backup69NotSaveSet, backup69Listed},
-		{backup69Round2RestoreHost, backup69NotSaveSet, backup69Restored},
-		{backup69Round2Directory, nil, nil},
-		{backup69Round2Analyze, backup69Analyzed, backup69GovaxAnalyzed},
-	} {
-		var vmsOut, govaxOut []string
+	var vmsOut, govaxOut []string
 
-		vms, vmsOut = backup69CutCommand(t, vms, cut.command)
-		govax, govaxOut = backup69CutCommand(t, govax, cut.command)
+	vms, vmsOut = backup69CutCommand(t, vms, backup69Round2Analyze)
+	govax, govaxOut = backup69CutCommand(t, govax, backup69Round2Analyze)
 
-		if cut.command == backup69Round2Directory {
-			backup69DirectoryBeforeHost(t, govaxOut, vmsOut)
-
-			continue
-		}
-
-		t.Run(strings.Fields(cut.command)[1], func(t *testing.T) {
-			cut.vms(t, vmsOut)
-			cut.govax(t, govaxOut)
-		})
-	}
+	t.Run("ANALYZE", func(t *testing.T) {
+		backup69Analyzed(t, vmsOut)
+		backup69GovaxAnalyzed(t, govaxOut)
+	})
 
 	link68CompareLines(t, "run2.log", govax, vms, backup69Differences)
 }
@@ -270,34 +252,6 @@ func backup69CutCommand(t *testing.T, lines []string, command string) (rest, out
 	return nil, nil
 }
 
-// backup69NotSaveSet: VMS refused HOST.BCK, fixed 512-byte records.
-func backup69NotSaveSet(t *testing.T, lines []string) {
-	text := strings.Join(lines, "\n")
-	if !strings.Contains(text, "%BACKUP-F-NOTSAVESET, DUA1:[SETS]HOST.BCK;1 is not a BACKUP save set") ||
-		!strings.HasSuffix(text, `$STATUS == "%X10A38104"`) {
-		t.Errorf("VMS's lines:\n%s", text)
-	}
-}
-
-// backup69Listed: govax listed HOST.BCK, all 25 files (its device
-// HOST:, the host, masked).
-func backup69Listed(t *testing.T, lines []string) {
-	text := strings.Join(lines, "\n")
-	if !strings.Contains(text, "Total of 25 files, 354 blocks") ||
-		!strings.HasSuffix(text, `$STATUS == "%X10000001"`) {
-		t.Errorf("govax's lines:\n%s", text)
-	}
-}
-
-// backup69Restored: govax restored HOST.BCK's 23 files and its two
-// directories, CRCs checked.
-func backup69Restored(t *testing.T, lines []string) {
-	text := strings.Join(lines, "\n")
-	if n := strings.Count(text, "%BACKUP-S-CREATED, "); n != 23 || !strings.HasSuffix(text, `$STATUS == "%X10000001"`) {
-		t.Errorf("%d files created; govax's lines:\n%s", n, text)
-	}
-}
-
 // backup69Analyzed: VMS's ANALYZE/DISK_STRUCTURE found nothing wrong
 // but QUOTA.SYS missing and the high-water marks of the twelve header-
 // only NOBACK.TXT files its own restores made.
@@ -315,8 +269,8 @@ func backup69Analyzed(t *testing.T, lines []string) {
 
 // backup69GovaxAnalyzed: govax's ANALYZE/DISK_STRUCTURE (Phase 163)
 // reports what VMS's did, for its own restores: QUOTA.SYS missing, and
-// each header-only NOBACK.TXT's high-water mark, thirteen of them with
-// [VHOST]'s, which VMS didn't restore. Its start line names govax's
+// each header-only NOBACK.TXT's high-water mark, twelve of them, as
+// VMS's. Its start line names govax's
 // node. Both name the files without their directories, as VMS names a
 // file in BADHIGHWATER (the Phase 163 probe settled it: A.6's question
 // 3).
@@ -338,32 +292,8 @@ func backup69GovaxAnalyzed(t *testing.T, lines []string) {
 		}
 	}
 
-	if highWater != 13 {
-		t.Errorf("%d BADHIGHWATER, want 13", highWater)
+	if highWater != 12 {
+		t.Errorf("%d BADHIGHWATER, want 12", highWater)
 	}
 }
 
-// backup69DirectoryBeforeHost holds govax's DIRECTORY of the restored
-// trees to VMS's up to [VHOST...], which VMS didn't make.
-func backup69DirectoryBeforeHost(t *testing.T, got, want []string) {
-	t.Helper()
-
-	before := func(lines []string, last string) []string {
-		for i, line := range lines {
-			if strings.HasPrefix(line, last) {
-				// A blank comes before a heading, not before a message.
-				for i > 0 && lines[i-1] == "" {
-					i--
-				}
-
-				return lines[:i]
-			}
-		}
-
-		t.Fatalf("no %q in DIRECTORY's lines", last)
-
-		return nil
-	}
-
-	link68CompareLines(t, "DIRECTORY", before(got, "Directory DUA1:[VHOST]"), before(want, "%DIRECT-E-OPENIN, "), nil)
-}

@@ -13748,9 +13748,10 @@ elsewhere in this guide:
   (section 15.5).
 - BACKUP works only with save sets of files. It doesn't support image,
   physical, or incremental operations, tapes, or copying files to
-  files. It can read a save set that is stored as 512-byte records,
-  which VMS can't. This is useful for save sets downloaded from web
-  sites.
+  files. Like VMS, it refuses a save set that is stored as 512-byte
+  records, such as one downloaded from a web site and copied in with
+  COPY/BINARY. Unlike VMS, it then names the SET FILE/ATTRIBUTE command
+  that repairs it.
 - The console has commands that VMS DCL doesn't have
   (`INITIALIZE/MEMORY`, `DEBUG` without an image, ...) and lacks some
   commands that VMS has (section 7).

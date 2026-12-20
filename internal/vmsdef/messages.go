@@ -580,6 +580,17 @@ const (
 // Message 8, informational.
 const GovaxDetached = GovaxFacility<<16 | 1<<15 | 8<<3 | 3
 
+// GovaxSaveSetAttr and GovaxRepairAttr are the lines govax's BACKUP adds
+// after VMS's refusal of a save set whose file has records of the wrong
+// kind (docs/planning/PHASE-196 - save sets from elsewhere.md, Decision
+// 2): what the file holds, and the SET FILE/ATTRIBUTE command that
+// repairs it, each with the save set's block size. Messages 9 and 10,
+// informational.
+const (
+	GovaxSaveSetAttr = GovaxFacility<<16 | 1<<15 | 9<<3 | 3
+	GovaxRepairAttr  = GovaxFacility<<16 | 1<<15 | 10<<3 | 3
+)
+
 // Messages VMS 7.1's utilities showed whose condition values aren't in
 // VMS's definition files (testdata/sel139, docs/planning/PHASE-139 -
 // file selection qualifiers.md's Parts B and C). Round 2 showed the
@@ -629,6 +640,8 @@ var govaxMessages = map[uint32]Message{
 	GovaxPrintJob & messageKeyMask:       {Facility: "GOVAX", Ident: "PRINTJOB", Text: "job !AS (queue !AS, entry !UL) not printed", FAOCount: 3},
 	GovaxHostFile & messageKeyMask:       {Facility: "GOVAX", Ident: "HOSTFILE", Text: "host file !AS kept", FAOCount: 1},
 	GovaxDetached & messageKeyMask:       {Facility: "GOVAX", Ident: "DETACHED", Text: "!UL detached process!%S stopped", FAOCount: 1},
+	GovaxSaveSetAttr & messageKeyMask:    {Facility: "GOVAX", Ident: "SAVESETATTR", Text: "the file holds a save set of !UL-byte blocks", FAOCount: 1},
+	GovaxRepairAttr & messageKeyMask:     {Facility: "GOVAX", Ident: "REPAIRATTR", Text: "SET FILE/ATTRIBUTE=(RFM:FIX,LRL:!UL,MRS:!UL) repairs it", FAOCount: 2},
 }
 
 // FacilityName is facility fac's name as a message shows it: the system

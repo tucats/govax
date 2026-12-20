@@ -17,10 +17,12 @@ import (
 // sets.md, subtask 5). VMS keeps a save set on a disk as a file of
 // fixed-length records, each one of the save set's blocks; govax reads
 // it as bytes, its blocks found by internal/backup from the first
-// block's header, so a save set whose record attributes were lost on the
+// block's header. A save set whose record attributes were lost on the
 // way (copied with COPY/BINARY, or by FTP as fixed 512-byte records)
-// reads as well. A save set may also be a host file holding the same
-// bytes.
+// reads as bytes too, so that BACKUP can say what it holds, but BACKUP
+// refuses it, as VMS's does (RecordsMatch; docs/planning/PHASE-196 -
+// save sets from elsewhere.md). A save set may also be a host file
+// holding the same bytes.
 
 // SaveSetFile is a save set's file, open for reading as an io.ReaderAt
 // of its bytes.
@@ -88,7 +90,13 @@ func (f *SaveSetFile) ReadAt(p []byte, off int64) (int, error) {
 // writes for a save set of blockSize: fixed-length records of that size.
 // A host file has no records, and matches.
 func (f *SaveSetFile) RecordsMatch(blockSize int) bool {
-	return f.Host || (f.Format == uint8(ondisk.RecordFormatFixed) && int(f.RecordSize) == blockSize)
+	return f.Host || (f.FixedRecords() && int(f.RecordSize) == blockSize)
+}
+
+// FixedRecords reports whether a volume file's records are fixed-length,
+// the one format VMS's BACKUP reads a save set in.
+func (f *SaveSetFile) FixedRecords() bool {
+	return f.Format == uint8(ondisk.RecordFormatFixed)
 }
 
 // Close lets the file go.

@@ -181,6 +181,11 @@ func (c *Context) backupOpenFailure(err error) error {
 		return backupMessage(vmsdef.BackupNotSaveSet, notSaveSet.Name)
 	}
 
+	var records *SaveSetRecordsError
+	if errors.As(err, &records) {
+		return saveSetRecordsFailure(records)
+	}
+
 	var openErr *SaveSetOpenError
 	if !errors.As(err, &openErr) {
 		return err
@@ -219,6 +224,62 @@ func (c *Context) backupOpenFailure(err error) error {
 	failure.Text += "\n-" + strings.TrimPrefix(FileFailure(openErr.Cause, openErr.Name).Error(), "%")
 
 	return failure
+}
+
+// rmsIRC is RMS$_IRC, "illegal record encountered; VBN or record number
+// = !UL", severity F.
+var rmsIRC = vmsdef.Symbols["RMS$_IRC"]
+
+// saveSetRecordsFailure is VMS 7.1's refusal of a save set in records of
+// the wrong kind (testdata/bck196's B cases; docs/planning/PHASE-196 -
+// save sets from elsewhere.md, Decision 2), by its record format and
+// record length, then govax's two lines on what the file holds and the
+// SET FILE/ATTRIBUTE that repairs it:
+//
+//   - a format other than fixed: NOTSAVESET;
+//   - fixed with a record length of 0: OPENIN, with RMS's IRC for record
+//     0, as VMS's RMS refused the read;
+//   - fixed with a record length less than the block size: INVBLKSIZE,
+//     then INVRECSIZ twice; greater: INVBLKSIZE, then INVRECTYP and
+//     INVRECSIZ twice. These are VMS's messages for the blocks it then
+//     tried to read, a fixed sequence each time in the probe.
+//
+// The command's status is the last of VMS's messages, as VMS left it.
+func saveSetRecordsFailure(e *SaveSetRecordsError) error {
+	var (
+		status uint32
+		lines  []string
+	)
+
+	switch {
+	case !e.Fixed:
+		status = vmsdef.BackupNotSaveSet
+		lines = []string{vmsdef.FormatMessage(status, e.Name)}
+	case e.RecordSize == 0:
+		status = vmsdef.BackupOpenIn
+		lines = []string{vmsdef.FormatMessage(status, e.Name), "-" + vmsdef.FormatMessage(rmsIRC, uint32(0))}
+	default:
+		status = vmsdef.BackupInvRecSiz
+		lines = []string{vmsdef.FormatMessage(vmsdef.BackupInvBlkSize)}
+
+		pair := []uint32{vmsdef.BackupInvRecSiz}
+		if int(e.RecordSize) > e.BlockSize {
+			pair = []uint32{vmsdef.BackupInvRecTyp, vmsdef.BackupInvRecSiz}
+		}
+
+		for range 2 {
+			for _, code := range pair {
+				lines = append(lines, BackupLine(code))
+			}
+		}
+	}
+
+	size := uint32(e.BlockSize)
+	lines = append(lines,
+		"-"+vmsdef.FormatMessage(vmsdef.GovaxSaveSetAttr, size),
+		"-"+vmsdef.FormatMessage(vmsdef.GovaxRepairAttr, size, size))
+
+	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: strings.Join(lines, "\n")}
 }
 
 // backupMessage is BACKUP's message code, with its $FAO parameters

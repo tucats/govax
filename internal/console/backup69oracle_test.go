@@ -84,7 +84,7 @@ func backup69Govax(t *testing.T) (*Dispatcher, *Console, *bytes.Buffer) {
 
 	for _, name := range backup69SaveSets {
 		lower := strings.ToLower(name)
-		shareFindRun(t, d, `COPY/BINARY "`+backupSets+lower+`.bck" [VAX]`+name+".BCK")
+		shareFindRun(t, d, saveSetCopy(t, backupSets+lower+".bck", "[VAX]"+name+".BCK"))
 	}
 
 	buf.Reset()

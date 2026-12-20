@@ -95,6 +95,14 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 		opts.ACEText = func(ace []byte) string { return security.FormatACE(ace, names, nil) }
 	}
 
+	// An element of a list whose directory doesn't exist: OPENIN in its
+	// place, and the listing goes on (testdata/backup69's round 2).
+	if opts.Missing == nil {
+		opts.Missing = func(e *rms.DCLFileError) string {
+			return "%DIRECT-E-OPENIN, error opening " + e.Name + " as input\n" + StatusLines(e.Status, e.STV) + "\n"
+		}
+	}
+
 	// A host name: DIRECTORY lists volume files only (hostNameCondition).
 	for _, element := range strings.Split(specText, ",") {
 		if cond, ok := c.hostNameCondition(element); ok {

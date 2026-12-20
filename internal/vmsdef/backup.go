@@ -79,6 +79,16 @@ var (
 	// close-out.md, subtask 9): VMS's shared READERR text, govax's code
 	// and severity, unconfirmed.
 	BackupReadErr = backupCode(0x1FEF, 2)
+
+	// A save set in records of another length than its blocks
+	// (docs/planning/PHASE-196 - save sets from elsewhere.md, Decision
+	// 2): VMS 7.1's texts (testdata/bck196's B03, B12). Its $STATUS
+	// after them was %X10A382CA, message 0x1059, severity E, given here
+	// to INVRECSIZ, the last of them each time (unconfirmed: it may be
+	// INVBLKSIZE's or INVRECTYP's); the other two codes are govax's.
+	BackupInvRecSiz  = backupCode(0x1059, 2)
+	BackupInvBlkSize = backupCode(0x1FEE, 2)
+	BackupInvRecTyp  = backupCode(0x1FED, 2)
 )
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
@@ -117,6 +127,9 @@ func init() {
 		BackupGroupSize:   {"GROUPSIZE", "group size must be from 0 to 100"},
 		BackupStartRecord: {"STARTRECORD", "starting backup date recording pass"},
 		BackupReadErr:     {"READERR", "error reading !AS"},
+		BackupInvRecSiz:   {"INVRECSIZ", "invalid record size in save set"},
+		BackupInvBlkSize:  {"INVBLKSIZE", "invalid block size in save set"},
+		BackupInvRecTyp:   {"INVRECTYP", "invalid record type in save set"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),
