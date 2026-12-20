@@ -429,3 +429,26 @@ written.
   EOF, EOT, and position lost in "Volume status:"; the status of
   /FOREIGN with /QUOTA or /PROCESSOR (govax: CONFQUAL); and whether a
   DISMOUNT of another job's foreign tape asks what a disk's does.
+- Subtask 8 begun: the probe `testdata/drv198` (README.md). DRV198.MAR
+  takes a command a line at a time (ASSIGN, DEASSIGN, PRIV by
+  `$SETPRV`, and each function by its `$IODEF` name with its modifiers
+  and values) and writes R0, the IOSB, and a read's buffer. The
+  fixtures are `odd.tap` (noise blocks, a flagged record, records of
+  70,000, 65,535, and 65,536 bytes), which `mkfixtures` writes from
+  TAPE-FORMAT.md without tapeimage, and `round.tap`, which DRV198
+  wrote at govax. The 31 cases cover every function and modifier on
+  SCRATCH, ODD, ROUND, ERASE, and SHORT (capacity 1,000,000 bytes, for
+  EOT), the privileges, MUA0:'s L and P bits, the mount qualifiers and
+  the unconfirmed points above, IO$_UNLOAD and REWINDOFF from a
+  program, and the empty MUA2: (Y01 to Y03, a reel loaded while VMS
+  waits). The connections' TAPE_LOAD takes CAPACITY (simh's `SET TQn
+  CAPACITY=m` before the ATTACH; govax's CONTAINER ATTACH/CAPACITY;
+  manual asks), documented in SCRIPTING.md. Every case passed at govax
+  (`--connection govax`, a scratch HOME) after two fixes to the probe
+  itself: X01 ends with two tape marks so that X02's skips stop at the
+  logical end of the volume, and G03's second job is a detached
+  process through LOGINOUT, since the probe's govax has no queue
+  manager. MOUNT/PROCESSOR is not a govax qualifier (IVQUAL), which
+  the run will compare with VMS's answer. `govax tape list` now says
+  "record of 1 byte". Next: the author's run on simh, then
+  `TestDRV198Oracle`.

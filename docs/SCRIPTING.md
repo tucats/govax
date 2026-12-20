@@ -1316,7 +1316,7 @@ procedures, called at DCL's prompt and ending there:
 
 | Procedure | What it does |
 | --------- | ------------ |
-| `TAPE_LOAD unit file [LOCKED YES]` | Puts the reel `file` in drive `unit` (0 for MUA0:), write-locked with LOCKED YES |
+| `TAPE_LOAD unit file [LOCKED YES] [CAPACITY m]` | Puts the reel `file` in drive `unit` (0 for MUA0:), write-locked with LOCKED YES. With CAPACITY, the drive reports the end of the tape after m million bytes |
 | `TAPE_UNLOAD unit` | Takes the reel out of drive `unit`, closing its host file. VMS should have dismounted the tape first |
 
 A LOAD line is a `TAPE_LOAD` in the probe's own steps, after probe in's
@@ -1336,11 +1336,15 @@ ones that do:
   are VMS's MUA0: to MUA3:. VMS doesn't notice the stop, and its prompt
   isn't written again. The connection forbids the script Ctrl/E, but
   its own procedures may type it. simh reads the file's name to the end
-  of the line, so the root's path is best without spaces.
+  of the line, so the root's path is best without spaces. CAPACITY is
+  `SET TQn CAPACITY=m`, typed before the ATTACH. simh keeps that
+  capacity for the drive until it is set again or simh is restarted, so
+  a probe gives CAPACITY only on a drive that it uses for nothing else.
 - `govax`: `MCR SYSMAN CONTAINER ATTACH MUAn: "file"` (with `/NOWRITE`
-  write-locked) and `CONTAINER DETACH`, which need OPER.
-- `manual`: each asks you to load or unload the reel, and waits for
-  Ctrl/\.
+  write-locked, and `/CAPACITY=m` with CAPACITY) and `CONTAINER
+  DETACH`, which need OPER.
+- `manual`: each asks you to load or unload the reel, and to set the
+  drive's capacity when CAPACITY is given, and waits for Ctrl/\.
 
 What simh writes at `sim>` is in the capture, and SYSMAN's output at
 govax, so a script loads reels outside its cases.

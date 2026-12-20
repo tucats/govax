@@ -46,7 +46,12 @@ END CONNECTION
 !   unit     the drive's number: 0 for MUA0:
 !   file     the reel's host path: a probe's <$TAPE_name>
 !   LOCKED   YES to have it loaded write-locked; NO unless given
-PROCEDURE TAPE_LOAD unit file LOCKED=NO
+!   CAPACITY the reel's capacity in millions of bytes, to be set on the
+!            drive first; the drive's own unless given
+PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY=""
+    IF "<$CAPACITY>" NE ""
+        INTERACT "Set MUA<$unit>:'s capacity to <$CAPACITY> million bytes, then press Ctrl/\"
+    END IF
     IF "<$LOCKED>" EQ "YES"
         INTERACT "Load <$file> write-locked on MUA<$unit>:, then press Ctrl/\"
     ELSE

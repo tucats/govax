@@ -1,0 +1,524 @@
+	.TITLE	DRV198	Phase 198's probe: the magtape driver, a function at a time
+	.IDENT	/V1.0/
+;
+; Phase 198's probe (testdata/drv198/README.md). DRV198 reads commands
+; from SYS$INPUT, a line each after the prompt "DRV> ", and carries each
+; out with a system service: a magnetic tape function is a $QIOW to the
+; channel that ASSIGN assigned. After each it writes a line:
+;
+;   R0=%Xvalue IOSB=%Xstatus N=count DEP=%Xdevdepend
+;
+; R0 is the service's status, and the rest is the I/O status block: its
+; status, its count (bytes, or records or files skipped), and its
+; second longword, the drive's characteristics. A read adds a line that
+; tells where the data went: for a buffer of at most 16 bytes, its
+; longwords (BUF=); for a larger one, the sum of its bytes (SUM=), its
+; first longword (LO=), and its last (HI=). The buffer is cleared before
+; each read, so a reverse read shows whether its data is at the end of
+; the buffer.
+;
+; The commands:
+;
+;   ASSIGN device          $ASSIGN a channel to the device
+;   DEASSIGN               $DASSGN the channel
+;   PRIV NONE              $SETPRV: every privilege disabled
+;   PRIV LOG_IO            every privilege disabled but LOG_IO
+;   PRIV PHY_IO            every privilege disabled but PHY_IO
+;   PRIV ALL               every authorized privilege enabled again
+;   EXIT                   the end (as is the end of the input)
+;   function[/modifier...] [value...]
+;
+; A function is named as $IODEF names it, without IO$_: READLBLK,
+; WRITEOF, SKIPRECORD, and the rest in FNTAB below; a modifier as
+; $IODEF names it, without IO$M_ (REVERSE, ERASE, ...). Values are
+; decimal, or hexadecimal after %X, and may be negative. What the
+; values are depends on the function:
+;
+;   a read or a sense      the buffer's size, P2 (P1 the buffer; with
+;                          no size, or 0, P1 is 0)
+;   a write                the size, P2, and a seed: byte i of the
+;                          buffer is seed + i
+;   a set                  the buffer's longwords, 2 or 3 (P2 is 8 or
+;                          12)
+;   QIO                    a function code, then P1, P2, and P3
+;   any other              P1, P2, and P3
+;
+; The functions and modifiers are taken from the system's own $IODEF,
+; so the program asks VMS and govax for the same functions by their
+; values on each.
+;
+	$IODEF
+	$PRVDEF
+	$SSDEF
+
+; The kinds of command (FNTAB's third longword).
+K_LIT	= 0				; P1, P2, P3 the values
+K_READ	= 1				; P1 the buffer, P2 its size
+K_WRITE	= 2				; P1 the buffer, filled; P2 its size
+K_SET	= 3				; P1 the buffer of longwords
+K_QIO	= 4				; the function code, then P1 to P3
+K_ASSIGN = 5
+K_DEASSIGN = 6
+K_PRIV	= 7
+K_EXIT	= 8
+
+BUFSIZE	= 65552				; the buffer: room for 65,536 bytes
+MAXSIZE	= 65535				; the most a size may be (a word)
+
+; A command: its name (ASCIC), its value, and its kind.
+	.MACRO	FN NAME,CODE,KIND,?L
+	.SAVE_PSECT
+	.PSECT	DRV_NAMES,NOEXE,NOWRT,BYTE
+L:	.ASCIC	/NAME/
+	.RESTORE_PSECT
+	.ADDRESS L
+	.LONG	CODE
+	.LONG	KIND
+	.ENDM	FN
+
+; A modifier: its name (ASCIC) and its value.
+	.MACRO	MD NAME,?L
+	.SAVE_PSECT
+	.PSECT	DRV_NAMES,NOEXE,NOWRT,BYTE
+L:	.ASCIC	/NAME/
+	.RESTORE_PSECT
+	.ADDRESS L
+	.LONG	IO$M_'NAME
+	.ENDM	MD
+
+	.PSECT	DRV_DATA,NOEXE,WRT,QUAD
+
+FNTAB:	FN	READLBLK,IO$_READLBLK,K_READ
+	FN	READPBLK,IO$_READPBLK,K_READ
+	FN	READVBLK,IO$_READVBLK,K_READ
+	FN	WRITELBLK,IO$_WRITELBLK,K_WRITE
+	FN	WRITEPBLK,IO$_WRITEPBLK,K_WRITE
+	FN	WRITEVBLK,IO$_WRITEVBLK,K_WRITE
+	FN	WRITEOF,IO$_WRITEOF,K_LIT
+	FN	SKIPRECORD,IO$_SKIPRECORD,K_LIT
+	FN	SKIPFILE,IO$_SKIPFILE,K_LIT
+	FN	REWIND,IO$_REWIND,K_LIT
+	FN	REWINDOFF,IO$_REWINDOFF,K_LIT
+	FN	UNLOAD,IO$_UNLOAD,K_LIT
+	FN	AVAILABLE,IO$_AVAILABLE,K_LIT
+	FN	PACKACK,IO$_PACKACK,K_LIT
+	FN	DSE,IO$_DSE,K_LIT
+	FN	FLUSH,IO$_FLUSH,K_LIT
+	FN	NOP,IO$_NOP,K_LIT
+	FN	SENSEMODE,IO$_SENSEMODE,K_READ
+	FN	SENSECHAR,IO$_SENSECHAR,K_READ
+	FN	SETMODE,IO$_SETMODE,K_SET
+	FN	SETCHAR,IO$_SETCHAR,K_SET
+	FN	QIO,0,K_QIO
+	FN	ASSIGN,0,K_ASSIGN
+	FN	DEASSIGN,0,K_DEASSIGN
+	FN	PRIV,0,K_PRIV
+	FN	EXIT,0,K_EXIT
+	.LONG	0
+
+MDTAB:	MD	REVERSE
+	MD	ERASE
+	MD	RETENSION
+	MD	INHRETRY
+	MD	DATACHECK
+	MD	NOWAIT
+	.LONG	0
+
+PROMPT:	.ASCID	/DRV> /
+LINE:	.BLKB	256
+LINED:	.WORD	256
+	.BYTE	14,1
+	.ADDRESS LINE
+LINELEN: .WORD	0
+
+DEVD:	.WORD	0			; ASSIGN's device name
+	.BYTE	14,1
+	.ADDRESS 0
+CHAN:	.WORD	0
+	.ALIGN	QUAD
+IOSB:	.QUAD	0
+
+FUNC:	.LONG	0			; the function and its modifiers
+KIND:	.LONG	0
+NARGS:	.LONG	0			; the values on the line
+ARGS:	.BLKL	4
+P1V:	.LONG	0
+P2V:	.LONG	0
+P3V:	.LONG	0
+STATUS:	.LONG	0			; the service's R0
+
+ALLPRV:	.LONG	-1,-1			; every privilege
+ONEPRV:	.QUAD	0			; the one privilege PRIV keeps
+
+FMTQIO:	.ASCID	/R0=%X!XL IOSB=%X!XW N=!UW DEP=%X!XL/
+FMTR0:	.ASCID	/R0=%X!XL/
+FMTBUF:	.ASCID	/  BUF=%X!XL %X!XL %X!XL %X!XL/
+FMTSUM:	.ASCID	/  SUM=%X!XL LO=%X!XL HI=%X!XL/
+WHAT:	.ASCID	/?command/
+WHATMD:	.ASCID	/?modifier/
+WHATPV:	.ASCID	/?privilege/
+
+OUT:	.BLKB	132
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUT
+OUTLEN:	.WORD	0
+LINEOD:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS OUT
+
+	.PSECT	DRV_BUF,NOEXE,WRT,LONG
+BUF:	.BLKB	BUFSIZE
+
+	.PSECT	DRV_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	DRV198,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+
+; Read a line; the end of the input ends the program.
+LOOP:	PUSHAW	LINELEN
+	PUSHAQ	PROMPT
+	PUSHAQ	LINED
+	CALLS	#3,G^LIB$GET_INPUT
+	BLBS	R0,10$
+	BRW	DONE
+10$:	MOVAB	LINE,R6			; R6: the next character
+	MOVZWL	LINELEN,R7
+	ADDL2	R6,R7			; R7: the end of the line
+	BSBW	WORD			; R4, R5: the command's name
+	TSTL	R5
+	BEQL	LOOP
+
+; Find the command in FNTAB.
+	MOVAL	FNTAB,R8
+20$:	TSTL	(R8)
+	BNEQ	22$
+	PUSHAQ	WHAT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BRB	LOOP
+22$:	MOVL	(R8),R9
+	MOVZBL	(R9)+,R10
+	CMPL	R10,R5
+	BNEQ	24$
+	CMPC3	R5,(R9),(R4)
+	BEQL	30$
+24$:	ADDL2	#12,R8
+	BRB	20$
+30$:	MOVL	4(R8),FUNC
+	MOVL	8(R8),KIND
+
+; The modifiers: /name, each ORed into the function.
+40$:	CMPL	R6,R7
+	BGEQU	50$
+	CMPB	(R6),#^A\/\
+	BNEQ	50$
+	INCL	R6
+	BSBW	WORD
+	MOVAL	MDTAB,R8
+42$:	TSTL	(R8)
+	BNEQ	44$
+	PUSHAQ	WHATMD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BRW	LOOP
+44$:	MOVL	(R8),R9
+	MOVZBL	(R9)+,R10
+	CMPL	R10,R5
+	BNEQ	46$
+	CMPC3	R5,(R9),(R4)
+	BEQL	48$
+46$:	ADDL2	#8,R8
+	BRB	42$
+48$:	BISL2	4(R8),FUNC
+	BRB	40$
+
+; The commands that take a word rather than values.
+50$:	CMPL	KIND,#K_ASSIGN
+	BNEQ	52$
+	BRW	ASSIGN
+52$:	CMPL	KIND,#K_DEASSIGN
+	BNEQ	54$
+	BRW	DEASSIGN
+54$:	CMPL	KIND,#K_PRIV
+	BNEQ	56$
+	BRW	PRIV
+56$:	CMPL	KIND,#K_EXIT
+	BNEQ	60$
+	BRW	DONE
+
+; The values, up to four; those not given are 0.
+60$:	CLRL	NARGS
+	CLRQ	ARGS
+	CLRQ	ARGS+8
+62$:	CMPL	NARGS,#4
+	BGEQ	70$
+	BSBW	NUMBER
+	BLBC	R1,70$
+	MOVL	NARGS,R2
+	MOVL	R0,ARGS[R2]
+	INCL	NARGS
+	BRB	62$
+
+; P1 to P3 by the command's kind.
+70$:	CLRL	P1V
+	CLRL	P2V
+	CLRL	P3V
+	CASEL	KIND,#0,#4
+72$:	.WORD	LIT-72$
+	.WORD	READ-72$
+	.WORD	WRITE-72$
+	.WORD	SET-72$
+	.WORD	QIO-72$
+
+LIT:	MOVL	ARGS,P1V
+	MOVL	ARGS+4,P2V
+	MOVL	ARGS+8,P3V
+	BRW	DOQIO
+
+QIO:	BISL2	ARGS,FUNC
+	MOVL	ARGS+4,P1V
+	MOVL	ARGS+8,P2V
+	MOVL	ARGS+12,P3V
+	BRW	DOQIO
+
+; A read: its size P2; size 0 passes no buffer. The buffer is cleared
+; first, at least the 16 bytes that DIGEST shows of a small one.
+READ:	MOVL	ARGS,R2
+	BEQL	10$
+	CMPL	R2,#MAXSIZE
+	BLEQ	4$
+	MOVL	#MAXSIZE,R2
+4$:	CMPL	R2,#16
+	BGEQ	5$
+	MOVL	#16,R2
+5$:	MOVC5	#0,BUF,#0,R2,BUF
+	MOVAB	BUF,P1V
+	MOVL	ARGS,P2V
+10$:	BSBW	QIOW
+	BSBW	RESULT
+	TSTL	ARGS
+	BNEQ	20$
+	BRW	LOOP
+20$:	BSBW	DIGEST
+	BRW	LOOP
+
+; A write: byte i of the buffer is seed + i.
+WRITE:	MOVL	ARGS,R2
+	CMPL	R2,#MAXSIZE
+	BLEQ	5$
+	MOVL	#MAXSIZE,R2
+5$:	MOVAB	BUF,R3
+	MOVL	ARGS+4,R4
+	TSTL	R2
+	BEQL	20$
+10$:	MOVB	R4,(R3)+
+	INCL	R4
+	SOBGTR	R2,10$
+20$:	MOVAB	BUF,P1V
+	MOVL	ARGS,P2V
+	BRW	DOQIO
+
+; A set: the values, as longwords, in the buffer.
+SET:	MOVQ	ARGS,BUF
+	MOVL	ARGS+8,BUF+8
+	MOVAB	BUF,P1V
+	MOVL	#8,P2V
+	CMPL	NARGS,#3
+	BLSS	DOQIO
+	MOVL	#12,P2V
+
+DOQIO:	BSBW	QIOW
+	BSBW	RESULT
+	BRW	LOOP
+
+; ASSIGN device: the rest of the line's next word.
+ASSIGN:	BSBW	WORD
+	MOVW	R5,DEVD
+	MOVL	R4,DEVD+4
+	CLRL	-(SP)			; mailbox name
+	CLRL	-(SP)			; access mode
+	PUSHAW	CHAN
+	PUSHAQ	DEVD
+	CALLS	#4,G^SYS$ASSIGN
+	BSBW	SHOWR0
+	BRW	LOOP
+
+DEASSIGN:
+	MOVZWL	CHAN,-(SP)
+	CALLS	#1,G^SYS$DASSGN
+	BSBW	SHOWR0
+	BRW	LOOP
+
+; PRIV NONE, LOG_IO, PHY_IO, or ALL, by its first letters.
+PRIV:	BSBW	WORD
+	TSTL	R5
+	BEQL	90$
+	CLRQ	ONEPRV
+	CMPB	(R4),#^A/A/
+	BEQL	50$
+	CMPB	(R4),#^A/N/
+	BEQL	20$
+	CMPB	(R4),#^A/L/
+	BNEQ	10$
+	BBSS	#PRV$V_LOG_IO,ONEPRV,20$
+	BRB	20$
+10$:	CMPB	(R4),#^A/P/
+	BNEQ	90$
+	BBSS	#PRV$V_PHY_IO,ONEPRV,20$
+; Every privilege disabled, then the one kept enabled.
+20$:	CLRQ	-(SP)			; prmflg, prvprv
+	PUSHAQ	ALLPRV
+	PUSHL	#0
+	CALLS	#4,G^SYS$SETPRV
+	BLBC	R0,40$
+	TSTL	ONEPRV
+	BNEQ	30$
+	TSTL	ONEPRV+4
+	BEQL	40$
+30$:	CLRQ	-(SP)
+	PUSHAQ	ONEPRV
+	PUSHL	#1
+	CALLS	#4,G^SYS$SETPRV
+40$:	BSBW	SHOWR0
+	BRW	LOOP
+; Every authorized privilege enabled.
+50$:	CLRQ	-(SP)
+	PUSHAQ	ALLPRV
+	PUSHL	#1
+	CALLS	#4,G^SYS$SETPRV
+	BRB	40$
+90$:	PUSHAQ	WHATPV
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BRW	LOOP
+
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+; QIOW: $QIOW of FUNC on CHAN with P1V, P2V, and P3V, the IOSB cleared
+; first; R0 kept in STATUS.
+QIOW:	CLRQ	IOSB
+	CLRQ	-(SP)			; P6, P5
+	CLRL	-(SP)			; P4
+	PUSHL	P3V
+	PUSHL	P2V
+	PUSHL	P1V
+	CLRQ	-(SP)			; astprm, astadr
+	PUSHAQ	IOSB
+	PUSHL	FUNC
+	MOVZWL	CHAN,-(SP)
+	CLRL	-(SP)			; event flag 0
+	CALLS	#12,G^SYS$QIOW
+	MOVL	R0,STATUS
+	RSB
+
+; RESULT writes R0 and the IOSB.
+RESULT:	MOVZWL	IOSB,R2
+	MOVZWL	IOSB+2,R3
+	$FAO_S	CTRSTR=FMTQIO,OUTLEN=OUTLEN,OUTBUF=OUTD,-
+		P1=STATUS,P2=R2,P3=R3,P4=IOSB+4
+	BRW	PUT
+
+; SHOWR0 writes a service's R0.
+SHOWR0:	MOVL	R0,STATUS
+	$FAO_S	CTRSTR=FMTR0,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=STATUS
+	BRW	PUT
+
+; DIGEST writes where a read's data went: a small buffer's longwords,
+; or a larger one's sum of bytes and first and last longwords.
+DIGEST:	MOVL	ARGS,R2
+	CMPL	R2,#MAXSIZE
+	BLEQ	5$
+	MOVL	#MAXSIZE,R2
+5$:	CMPL	R2,#16
+	BGTR	10$
+	$FAO_S	CTRSTR=FMTBUF,OUTLEN=OUTLEN,OUTBUF=OUTD,-
+		P1=BUF,P2=BUF+4,P3=BUF+8,P4=BUF+12
+	BRW	PUT
+10$:	MOVAB	BUF,R3
+	MOVL	R2,R4
+	CLRL	R5
+20$:	MOVZBL	(R3)+,R6
+	ADDL2	R6,R5
+	SOBGTR	R4,20$
+	MOVAB	BUF-4[R2],R3
+	MOVL	(R3),R4
+	$FAO_S	CTRSTR=FMTSUM,OUTLEN=OUTLEN,OUTBUF=OUTD,-
+		P1=R5,P2=BUF,P3=R4
+;	BRW	PUT			; falls through
+
+; PUT writes OUT, OUTLEN characters long.
+PUT:	MOVW	OUTLEN,LINEOD
+	PUSHAQ	LINEOD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+; WORD finds the next word at R6 (blanks skipped first): R4 its start,
+; R5 its length. A word ends at a blank, a slash, or the line's end, and
+; R6 is left there.
+WORD:	BSBB	BLANKS
+	MOVL	R6,R4
+10$:	CMPL	R6,R7
+	BGEQU	20$
+	CMPB	(R6),#^A/ /
+	BEQL	20$
+	CMPB	(R6),#9
+	BEQL	20$
+	CMPB	(R6),#^A\/\
+	BEQL	20$
+	INCL	R6
+	BRB	10$
+20$:	SUBL3	R4,R6,R5
+	RSB
+
+; BLANKS moves R6 past blanks and tabs.
+BLANKS:	CMPL	R6,R7
+	BGEQU	10$
+	CMPB	(R6),#^A/ /
+	BEQL	5$
+	CMPB	(R6),#9
+	BNEQ	10$
+5$:	INCL	R6
+	BRB	BLANKS
+10$:	RSB
+
+; NUMBER reads the next value at R6: R0 the value, and R1 1, or R1 0
+; when the line has no more. Decimal, or hexadecimal after %X, with an
+; optional minus sign first. Uses R2 to R4.
+NUMBER:	BSBB	BLANKS
+	CLRQ	R0
+	CMPL	R6,R7
+	BGEQU	90$
+	CLRL	R2			; R2: negative
+	MOVL	#10,R3			; R3: the base
+	CMPB	(R6),#^A/-/
+	BNEQ	10$
+	INCL	R2
+	INCL	R6
+10$:	CMPB	(R6),#^A/%/
+	BNEQ	20$
+	ADDL2	#2,R6
+	MOVL	#16,R3
+20$:	CMPL	R6,R7
+	BGEQU	80$
+	MOVZBL	(R6),R4
+	CMPB	R4,#^A/0/
+	BLSSU	80$
+	CMPB	R4,#^A/9/
+	BGTRU	30$
+	SUBL2	#^A/0/,R4
+	BRB	40$
+30$:	CMPL	R3,#16
+	BNEQ	80$
+	CMPB	R4,#^A/A/
+	BLSSU	80$
+	CMPB	R4,#^A/F/
+	BGTRU	80$
+	SUBL2	#<^A/A/-10>,R4
+40$:	MULL2	R3,R0
+	ADDL2	R4,R0
+	INCL	R6
+	BRB	20$
+80$:	BLBC	R2,85$
+	MNEGL	R0,R0
+85$:	MOVL	#1,R1
+90$:	RSB
+
+	.END	DRV198

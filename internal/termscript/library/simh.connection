@@ -107,12 +107,22 @@ END CONNECTION
 !   file     the reel's host path: a probe's <$TAPE_name>
 !   LOCKED   YES to load it write-locked (ATTACH -R), as a reel without
 !            its write ring; NO unless given
+!   CAPACITY the reel's capacity in millions of bytes (SET TQn
+!            CAPACITY=m before the ATTACH), where the drive reports the
+!            end of the tape. simh keeps a drive's capacity until it is
+!            set again or simh restarts, so a probe that gives one should
+!            give it on a drive that it uses for nothing else.
 !
-! Example:
+! Examples:
 !   TAPE_LOAD 0 "<$TAPE_SCRATCH>"
-PROCEDURE TAPE_LOAD unit file LOCKED=NO
+!   TAPE_LOAD 3 "<$TAPE_SHORT>" CAPACITY 1
+PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY=""
     KEY CTRL/E
     WAIT "sim> " TIMEOUT 30
+    IF "<$CAPACITY>" NE ""
+        TYPE "SET TQ<$unit> CAPACITY=<$CAPACITY>"
+        WAIT "sim> " TIMEOUT 30
+    END IF
     IF "<$LOCKED>" EQ "YES"
         TYPE "ATTACH -R TQ<$unit> <$file>"
     ELSE

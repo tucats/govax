@@ -30,14 +30,26 @@ END CONNECTION
 !   unit     the drive's number: 0 for MUA0:
 !   file     the reel's host path: a probe's <$TAPE_name>
 !   LOCKED   YES to load it write-locked (/NOWRITE); NO unless given
+!   CAPACITY the reel's capacity in millions of bytes (/CAPACITY), where
+!            the drive reports the end of the tape; unless given, the
+!            capacity the configuration gives
 !
-! Example:
+! Examples:
 !   TAPE_LOAD 0 "<$TAPE_SCRATCH>"
-PROCEDURE TAPE_LOAD unit file LOCKED=NO
-    IF "<$LOCKED>" EQ "YES"
-        TYPE "MCR SYSMAN CONTAINER ATTACH/NOWRITE MUA<$unit>: ""<$file>"""
+!   TAPE_LOAD 3 "<$TAPE_SHORT>" CAPACITY 1
+PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY=""
+    IF "<$CAPACITY>" EQ ""
+        IF "<$LOCKED>" EQ "YES"
+            TYPE "MCR SYSMAN CONTAINER ATTACH/NOWRITE MUA<$unit>: ""<$file>"""
+        ELSE
+            TYPE "MCR SYSMAN CONTAINER ATTACH MUA<$unit>: ""<$file>"""
+        END IF
     ELSE
-        TYPE "MCR SYSMAN CONTAINER ATTACH MUA<$unit>: ""<$file>"""
+        IF "<$LOCKED>" EQ "YES"
+            TYPE "MCR SYSMAN CONTAINER ATTACH/NOWRITE/CAPACITY=<$CAPACITY> MUA<$unit>: ""<$file>"""
+        ELSE
+            TYPE "MCR SYSMAN CONTAINER ATTACH/CAPACITY=<$CAPACITY> MUA<$unit>: ""<$file>"""
+        END IF
     END IF
     WAIT FIRST TIMEOUT 60
         WHEN "<NUL>$ "

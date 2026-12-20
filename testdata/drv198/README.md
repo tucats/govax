@@ -1,0 +1,160 @@
+# drv198: the magnetic tape driver, a function at a time
+
+Phase 198's probe (`docs/planning/PHASE-198 - magtape driver.md`,
+subtask 8). It asks VMS 7.1's magnetic tape driver for each `$QIO`
+function and modifier, and records what each returns. It also covers
+MOUNT/FOREIGN and DISMOUNT of a tape in the states that the driver
+leaves. The cases run on blank reels and on reels made for the probe.
+VMS's answers settle the choices that the phase doc's Decision 3 lists
+as unconfirmed.
+
+The probe was written after govax's driver had a first form from the
+manual, so it was run at govax before the author ran it on simh. Every
+case passed at govax on 2026-12-20, which means only that the script
+works there. What govax answered is not what the oracle compares.
+
+The reels are tape images in simh's `.tap` format
+(`docs/planning/TAPE-FORMAT.md`). They hold only the probe's own data,
+so they may be committed.
+
+## The files
+
+- `drv198.probe` lists the script, the files sent, the reels, and the
+  capture.
+- `drv198.script` holds the cases, run at OPA0: as SYSTEM.
+- `DRV198.MAR` is DRV198, the program that SETUP builds. It reads a
+  command a line at a time after the prompt `DRV> `, and issues each
+  function as a `$QIOW` to the channel that its ASSIGN command
+  assigned. After each one it writes R0 and the I/O status block:
+  `R0=%Xvalue IOSB=%Xstatus N=count DEP=%Xdevdepend`. A read adds a
+  line about the buffer, which is cleared before the read. A buffer of
+  16 bytes or fewer is shown as its four longwords (`BUF=`). A larger
+  one is shown as the sum of its bytes (`SUM=`), its first longword
+  (`LO=`), and its last longword (`HI=`). The program's header lists
+  its commands. PRIV disables privileges with `$SETPRV`, so one process
+  can try each function with no privileges, with LOG_IO, and with
+  PHY_IO.
+- `DRV198D.COM` is `@DRV198D drive`, tp197's TP197D.COM under the
+  probe's name. It writes the drive's `F$GETDVI` items, a line each,
+  then SHOW DEVICE/FULL.
+- `DRV198B.COM` is case G03's second job. `@DRV198B START` starts a
+  detached process through LOGINOUT, which is a job of its own and
+  needs no queue manager. That process dismounts MUA0: and writes the
+  outcome to DRV198B.OUT, which the case types.
+- `fixtures/odd.tap` is a reel with what VMS never writes on a tape.
+  `mkfixtures/main.go` writes it from TAPE-FORMAT.md's layout, without
+  govax's tapeimage package (`go run ./testdata/drv198/mkfixtures`).
+  The reel has three files:
+  1. Records of 80, 100, and 60 bytes. A noise block of 8 bytes follows
+     the first record, and a noise block of 1 byte follows the second.
+     A record of 512 bytes with the error flag comes before the last.
+  2. A record of 70,000 bytes, which is longer than the TQ reads, then
+     a record of 20 bytes.
+  3. Records of 65,535 and 65,536 bytes.
+
+  Two tape marks end the data. Byte *i* of each record is its seed plus
+  *i*. The seeds are `%X00`, `%XE0` (noise), `%X40`, `%XF0` (noise),
+  `%X80` (flagged), `%X10`, `%X00`, `%X30`, `%X05`, and `%X06`.
+- `fixtures/round.tap` is a reel that govax wrote, for the round trip.
+  DRV198 wrote it at govax on 2026-12-20, on a blank reel mounted
+  foreign, with these commands:
+
+      WRITELBLK 80 65
+      WRITELBLK 81 97
+      WRITELBLK 1000 0
+      WRITEOF
+      WRITELBLK 65535 7
+      WRITELBLK 15 200
+      WRITEOF
+      WRITEOF
+
+## The reels
+
+| Reel | Made as | In | Brought back to |
+| ---- | ------- | -- | --------------- |
+| SCRATCH | blank | MUA0: from the start (the probe's LOAD) | `vax/scratch.tap` |
+| ODD | a copy of `fixtures/odd.tap` | MUA1:, write-locked, before O01 | not brought back |
+| ROUND | a copy of `fixtures/round.tap` | MUA1:, write-locked, before T01 | not brought back |
+| ERASE | blank | MUA1:, before Z01 | `vax/erase.tap` |
+| SHORT | blank | MUA3:, its capacity 1,000,000 bytes, before E01 | `vax/short.tap` |
+| WAIT | blank | MUA2:, in each Y case | not brought back |
+
+The script changes reels between cases with the connection's
+`TAPE_LOAD` and `TAPE_UNLOAD` (docs/SCRIPTING.md, "Tapes"). The Y cases
+call TAPE_LOAD inside the case, because loading a reel while VMS waits
+for one is what they ask. A reel that a case unloads (O06's IO$_UNLOAD,
+T01's REWINDOFF, Z01's DISMOUNT) needs no TAPE_UNLOAD afterwards.
+
+## The setup
+
+The built-in `simh` connection, or the author's copy of it in
+`~/.govax/default_root/connections/simh.connection`, which must have
+`TAPE_LOAD`'s CAPACITY argument. For SHORT, TAPE_LOAD types `SET TQ3
+CAPACITY=1` at `sim>` before the ATTACH. simh keeps that capacity for
+TQ3 until it is set again or simh is restarted, so restart simh after
+the run before using MUA3: for anything else.
+
+The tape drives are simh's TQ as it comes: MUA0: to MUA3:, a TU81
+each, empty at the boot. Nothing on the VAX needs changing first. The
+probe leaves nothing behind but its directory on the exchange volume.
+CLEANUP dismounts every tape the run mounted, puts MUA0:'s protection
+back as tp197 found it, and deallocates everything. The probe's own
+steps take SCRATCH out at the end.
+
+## Running it
+
+    govax probe --connection simh testdata/drv198
+
+The run asks for SYSTEM's password. The Y cases wait for VMS: up to
+2.5 minutes each for Y01 and Y03, and up to 4 minutes for Y02. With
+them and the typing of some 600 commands at 50 milliseconds a key, the
+run should take 20 to 30 minutes.
+
+At govax, the same probe runs with `--connection govax` (with `HOME`
+set to a scratch directory, so that it is a system of its own). Give it
+`--output` for the capture. Such a run also brings its reels back into
+`vax/`, where they take the place of VMS's, so delete them or restore
+VMS's afterwards.
+
+## The cases
+
+| Case | What it asks |
+| ---- | ------------ |
+| S00 | VMS's version, the probe's directory, SHOW DEVICE MU |
+| S01 | DRV198 itself: a command and a modifier it doesn't know, a device that the system doesn't have |
+| V01 | SCRATCH loaded, not mounted, and never given a PACKACK: every function |
+| V02 | PACKACK, the physical functions on the drive not mounted, then AVAILABLE and a physical read after it |
+| M01 | MOUNT/FOREIGN with a label and a logical name, `F$GETDVI` (LOGVOLNAM), SHOW DEVICE, the logical names, DISMOUNT/NOUNLOAD; MOUNT/FOREIGN with neither, SHOW DEVICE and SHOW DEVICE/FULL. SCRATCH stays mounted through P01 |
+| W01 | writes of 80, 81, 100, 14, 13, 1, 0, 65,535, and 200 bytes (WRITELBLK, WRITEVBLK, WRITEPBLK, and /DATACHECK), a tape mark, a record, two tape marks |
+| R01 | reads forward of what W01 wrote, into buffers larger and smaller than the record, of 13 bytes, and of none; /INHRETRY and /DATACHECK; the tape marks and the end of the data; SHOW DEVICE/FULL after it |
+| R02 | reads in reverse, from the logical end of the volume to BOT and past it, two into small buffers |
+| K01 | SKIPRECORD forward to a tape mark, between the two tape marks at the logical end of the volume, the reads there; back to BOT and at it; 0 and 32,767 |
+| K02 | SKIPFILE forward to the logical end of the volume and again there; back one file at a time, to BOT and at it; 0 |
+| P01 | SENSEMODE into 8, 12, and 4 bytes, SENSECHAR; SETMODE to 1600, 800, and 6250 bpi at BOT and to 1600 away from it; a buffer size of 2048; SETCHAR; SETMODE with 12 bytes; the drive's items after it |
+| N01 | NOP, FLUSH, REWIND/NOWAIT, REWIND/RETENSION, and function code `%X3F` |
+| X01 | the functions on the tape mounted foreign with no privileges, with LOG_IO, and with PHY_IO; writes at the logical end of the volume; AVAILABLE with no privileges and with them, and the reads after it |
+| X02 | MUA0:'s protection set to R, RL, RP, and RW for every category, each round a foreign mount, a read, a physical read, SENSECHAR, and a tape mark written with no privileges; no access at all; the protection put back |
+| G01 | MOUNT/FOREIGN with /SYSTEM, /GROUP, and /SHARE |
+| G02 | MOUNT/FOREIGN with /BLOCKSIZE of 2048, 10, and 70,000, /DENSITY of 800, 1600, and 6250, /QUOTA, and /PROCESSOR=UNIQUE |
+| G03 | DISMOUNT of the tape by another job, a detached process |
+| L01 | SHOW DEVICE/FULL at a tape mark, with the position lost after reading past the end of the data, and at BOT after a REWIND; the reads while the position is lost |
+| O01 | ODD read forward: the noise blocks, the flagged record, and the reads after it; SKIPRECORD over the flagged record |
+| O02 | ODD skipped: whether SKIPRECORD counts the noise blocks, and what it does at the flagged record |
+| O03 | ODD's long records: 70,000 bytes, then 65,535 and 65,536 bytes read into 65,535; the end of the data |
+| O04 | ODD read in reverse, from the end of each file to BOT |
+| O05 | writes, a tape mark, and DSE on the write-locked reel |
+| O06 | IO$_UNLOAD from a program, the functions after it, the drive while still mounted, and DISMOUNT |
+| T01 | ROUND, which govax wrote, read to its end (the attach scan in the capture is simh's view of it); REWINDOFF; DISMOUNT |
+| Z01 | four records and three tape marks on ERASE; WRITELBLK/ERASE after two records, and the reads after it; DSE after one record, and the reads after it; DISMOUNT |
+| E01 | 17 records of 65,535 bytes on SHORT, the sixteenth crossing the end of the tape, then two tape marks; SHOW DEVICE/FULL |
+| E02 | reads across the end of the tape, reverse reads back over the tape marks, SKIPRECORD and SKIPFILE across it, a tape mark written past it |
+| Y01 | MUA2:, empty: SENSEMODE, a read, and a physical read; PACKACK, with WAIT loaded after 30 seconds if it is still waiting; then PACKACK and a read with WAIT in |
+| Y02 | MOUNT/FOREIGN of the empty MUA2:, with WAIT loaded after 120 seconds if it is still waiting; SHOW TIME before and after |
+| Y03 | INITIALIZE of the empty MUA2:, with WAIT loaded after 30 seconds if it is still waiting; SHOW TIME before and after |
+
+## The oracle
+
+The oracle is not written yet. It is to be multitest's
+`TestDRV198Oracle`, which runs the probe at govax, holds the cases to
+VMS's capture, `vax/drv198.capture`, and holds the reels govax writes
+to `vax/*.tap`, byte for byte.

@@ -283,6 +283,10 @@ func sameRecord(o, next tapeimage.Object) bool {
 // recordText describes a run of run records like o.
 func recordText(o tapeimage.Object, run int) string {
 	text := fmt.Sprintf("record of %d bytes", o.Length)
+	if o.Length == 1 {
+		text = "record of 1 byte"
+	}
+
 	if run > 1 {
 		text = fmt.Sprintf("%d records of %d bytes", run, o.Length)
 	}

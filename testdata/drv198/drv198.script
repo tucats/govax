@@ -1,0 +1,817 @@
+! drv198.script - Phase 198's probe (README.md): VMS 7.1's magnetic tape
+! driver, a function at a time, through DRV198, a program that issues
+! each $QIO it is told to and writes R0 and the I/O status block; and
+! MOUNT/FOREIGN and DISMOUNT of a tape in the states the driver leaves.
+! "govax probe --connection simh testdata/drv198" runs it, logged in as
+! SYSTEM at OPA0:; its default directory is the probe's.
+!
+! The reels (drv198.probe):
+!
+!   SCRATCH  blank, in MUA0: from the start: the writes, reads, skips,
+!            and modes, the privileges, the mount qualifiers
+!   ODD      the fixture odd.tap, in MUA1: write-locked: noise blocks, a
+!            record flagged as bad, records longer than the TQ reads
+!   ROUND    the fixture round.tap, which govax wrote, in MUA1:
+!            write-locked: the round trip
+!   ERASE    blank, in MUA1:: IO$M_ERASE and IO$_DSE
+!   SHORT    blank, in MUA3:, its capacity 1,000,000 bytes: the end of
+!            the tape
+!   WAIT     blank, loaded in MUA2: while a function waits on the empty
+!            drive
+!
+! The connection's TAPE_LOAD and TAPE_UNLOAD change them between the
+! cases (at simh: Ctrl/E, ATTACH or DETACH, CONTINUE), outside the
+! cases since what they write is the connection's, except in the Y
+! cases, where loading a reel while VMS waits is the point.
+!
+! Every MOUNT is /NOASSIST, so that a mount VMS can't make fails at once
+! rather than asking an operator and waiting. A DISMOUNT is /NOUNLOAD
+! unless the case is about the unload.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! Whatever a run left mounted is dismounted, MUA0:'s protection is put
+! back as it was (tp197's D01), and nothing stays allocated, however the
+! run ends. The probe's own steps take SCRATCH out afterwards.
+CLEANUP
+    DCL_INTERRUPT
+    DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+    DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+    DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA0:"
+    DCL "DEALLOCATE/ALL"
+END CLEANUP
+
+! DEFS defines the symbols every case uses: HERE, the probe's directory,
+! and D, a drive's look (DRV198D.COM).
+PROCEDURE DEFS
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "D :== @'HERE'DRV198D"
+END PROCEDURE
+
+! RUNDRV starts DRV198 and waits for its prompt; DRV types one of its
+! commands and waits for the next prompt; ENDDRV ends the program.
+PROCEDURE RUNDRV
+    TYPE "RUN DRV198"
+    SYNC "DRV> " TIMEOUT 60
+END PROCEDURE
+
+PROCEDURE DRV command
+    TYPE "<$command>"
+    SYNC "DRV> " TIMEOUT 120
+END PROCEDURE
+
+PROCEDURE ENDDRV
+    TYPE "EXIT"
+    SYNC "<NUL>$ " TIMEOUT 60
+END PROCEDURE
+
+! UNMOUNT dismounts drive MUAn: if it is mounted, leaving the reel in.
+PROCEDURE UNMOUNT n
+    DCL "IF F$GETDVI(""MUA<$n>:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA<$n>:"
+END PROCEDURE
+
+! PROTECTED mounts SCRATCH foreign with MUA0:'s protection prot, and
+! tries a read, a physical read, a sense of the characteristics, and a
+! write with no privileges, then dismounts it.
+PROCEDURE PROTECTED prot
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(<$prot>) MUA0:"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "PRIV NONE"
+    DRV "REWIND"
+    DRV "READLBLK 100"
+    DRV "READPBLK 100"
+    DRV "SENSECHAR 12"
+    DRV "SKIPFILE 10"
+    DRV "WRITEOF"
+    DRV "PRIV ALL"
+    ENDDRV
+    UNMOUNT 0
+END PROCEDURE
+
+! SETUP: the symbols, and DRV198 built.
+SETUP
+    DEFS
+    DCL "MACRO DRV198"
+    DCL "LINK DRV198"
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the directory, the tape drives"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "DIRECTORY/SIZE=ALL"
+    DCL "SHOW DEVICE MU"
+END CASE
+
+CASE S01 "DRV198 itself: a command it doesn't know, a device the system hasn't"
+    RUNDRV
+    DRV "BOGUS"
+    DRV "READLBLK/BOGUS 100"
+    DRV "ASSIGN MUA9:"
+    ENDDRV
+END CASE
+
+! V. Volume valid: SCRATCH in MUA0:, not mounted.
+
+CASE V01 "a loaded drive, not mounted, before a PACKACK: every function"
+    DCL "D MUA0:"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "SENSEMODE 12"
+    DRV "SENSECHAR 12"
+    DRV "NOP"
+    DRV "READLBLK 100"
+    DRV "READVBLK 100"
+    DRV "READPBLK 100"
+    DRV "WRITELBLK 100 1"
+    DRV "WRITEPBLK 100 1"
+    DRV "WRITEOF"
+    DRV "SKIPRECORD 1"
+    DRV "SKIPFILE 1"
+    DRV "REWIND"
+    DRV "FLUSH"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE V02 "PACKACK, the physical functions on a drive not mounted, then AVAILABLE"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "PACKACK"
+    DRV "SENSECHAR 12"
+    DRV "READPBLK 100"
+    DRV "READLBLK 100"
+    DRV "REWIND"
+    DRV "WRITEPBLK 100 1"
+    DRV "SENSECHAR 12"
+    DRV "AVAILABLE"
+    DRV "SENSECHAR 12"
+    DRV "READPBLK 100"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "D MUA0:"
+END CASE
+
+! M. SCRATCH mounted foreign in MUA0:. It stays mounted through the
+! cases that write, read, and skip.
+
+CASE M01 "MOUNT/FOREIGN with a logical name, and without; SHOW DEVICE; TAPE$"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0: SCRTCH MYTAPE"
+    DCL "D MUA0:"
+    DCL "SHOW DEVICE MUA0:"
+    DCL "SHOW LOGICAL MYTAPE"
+    DCL "SHOW LOGICAL TAPE$*"
+    DCL "DISMOUNT/NOUNLOAD MUA0:"
+    DCL "SHOW LOGICAL MYTAPE"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    DCL "SHOW LOGICAL TAPE$*"
+    DCL "SHOW DEVICE MUA0:"
+    DCL "SHOW DEVICE/FULL MUA0:"
+END CASE
+
+CASE W01 "writes: records of many sizes, odd lengths, under 14 bytes, none; tape marks"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "WRITELBLK 80 0"
+    DRV "WRITELBLK 81 1"
+    DRV "WRITEVBLK 100 2"
+    DRV "WRITEPBLK 14 3"
+    DRV "WRITELBLK 13 4"
+    DRV "WRITELBLK 1 5"
+    DRV "WRITELBLK 0 0"
+    DRV "WRITELBLK 65535 6"
+    DRV "WRITELBLK/DATACHECK 200 7"
+    DRV "WRITEOF"
+    DRV "WRITELBLK 300 8"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE R01 "reads forward: buffers larger and smaller, under 14 bytes, none; tape marks; the end of the data"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "READLBLK 200"
+    DRV "READLBLK 50"
+    DRV "READVBLK 200"
+    DRV "READPBLK 200"
+    DRV "READLBLK 13"
+    DRV "READLBLK 0"
+    DRV "READLBLK/INHRETRY 65535"
+    DRV "READLBLK/DATACHECK 300"
+    DRV "READLBLK 400"
+    DRV "READLBLK 400"
+    DRV "READLBLK 400"
+    DRV "READLBLK 400"
+    DRV "READLBLK 400"
+    DRV "READLBLK 400"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "SHOW DEVICE/FULL MUA0:"
+END CASE
+
+CASE R02 "reads in reverse: from the end, over the tape marks, to BOT and past it; smaller buffers"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "SKIPFILE 2"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 16"
+    DRV "READLBLK/REVERSE 100"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 400"
+    DRV "READLBLK/REVERSE 400"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE K01 "SKIPRECORD: forward over a tape mark, the logical end of the volume, back to BOT"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "SKIPRECORD 2"
+    DRV "SKIPRECORD 100"
+    DRV "SKIPRECORD 1"
+    DRV "SKIPRECORD 1"
+    DRV "SKIPRECORD 1"
+    DRV "SKIPRECORD 1"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "REWIND"
+    DRV "SKIPRECORD 3"
+    DRV "SKIPRECORD -1"
+    DRV "SKIPRECORD -100"
+    DRV "SKIPRECORD -1"
+    DRV "SKIPRECORD 0"
+    DRV "SKIPRECORD 32767"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE K02 "SKIPFILE: forward to the logical end of the volume, back to BOT and at it"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "SKIPFILE 1"
+    DRV "SKIPFILE 5"
+    DRV "SKIPFILE 1"
+    DRV "SKIPFILE -1"
+    DRV "SKIPFILE -1"
+    DRV "SKIPFILE -5"
+    DRV "SKIPFILE -1"
+    DRV "SKIPFILE 0"
+    DRV "READLBLK 100"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE P01 "SENSEMODE, SENSECHAR, SETMODE, SETCHAR: buffers, density at BOT and away, buffer size"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "SENSEMODE 8"
+    DRV "SENSEMODE 12"
+    DRV "SENSEMODE 4"
+    DRV "SENSECHAR 12"
+    DRV "SETMODE %X02000802 %X000004C0"
+    DRV "SENSEMODE 12"
+    DRV "SETMODE %X02000802 %X000003C0"
+    DRV "SENSEMODE 12"
+    DRV "SETMODE %X02000802 %X000005C0"
+    DRV "SENSEMODE 12"
+    DRV "SKIPRECORD 1"
+    DRV "SETMODE %X02000802 %X000004C0"
+    DRV "SENSEMODE 12"
+    DRV "REWIND"
+    DRV "SETMODE %X08000802 %X000005C0"
+    DRV "SENSEMODE 12"
+    DRV "SETCHAR %X02000802 %X000005C0"
+    DRV "SENSECHAR 12"
+    DRV "SETMODE %X02000802 %X000005C0 %X00000104"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "D MUA0:"
+END CASE
+
+CASE N01 "NOP, FLUSH, REWIND/NOWAIT, REWIND/RETENSION, a function the driver hasn't"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "NOP"
+    DRV "FLUSH"
+    DRV "SKIPRECORD 1"
+    DRV "REWIND/NOWAIT"
+    DRV "SENSEMODE 12"
+    DRV "SKIPRECORD 1"
+    DRV "REWIND/RETENSION"
+    DRV "SENSEMODE 12"
+    DRV "QIO %X3F"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+! X. Who may: SCRATCH mounted foreign by this process.
+
+! X01 writes at the logical end of the volume, then two tape marks, so
+! that the volume ends there again for X02's skips.
+CASE X01 "no privileges, LOG_IO, PHY_IO: the functions on a tape mounted foreign; AVAILABLE"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "PRIV NONE"
+    DRV "REWIND"
+    DRV "READLBLK 100"
+    DRV "SKIPRECORD 1"
+    DRV "SKIPFILE 1"
+    DRV "SENSEMODE 12"
+    DRV "SETMODE %X02000802 %X000005C0"
+    DRV "READPBLK 100"
+    DRV "SENSECHAR 12"
+    DRV "SETCHAR %X02000802 %X000005C0"
+    DRV "PACKACK"
+    DRV "SKIPFILE 10"
+    DRV "WRITELBLK 100 9"
+    DRV "WRITEPBLK 100 10"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "PRIV LOG_IO"
+    DRV "SENSEMODE 12"
+    DRV "READPBLK 100"
+    DRV "SENSECHAR 12"
+    DRV "PACKACK"
+    DRV "PRIV PHY_IO"
+    DRV "SENSEMODE 12"
+    DRV "REWIND"
+    DRV "READPBLK 100"
+    DRV "SENSECHAR 12"
+    DRV "PACKACK"
+    DRV "PRIV NONE"
+    DRV "AVAILABLE"
+    DRV "READLBLK 100"
+    DRV "PRIV ALL"
+    DRV "AVAILABLE"
+    DRV "READLBLK 100"
+    DRV "READPBLK 100"
+    DRV "PACKACK"
+    DRV "READLBLK 100"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "D MUA0:"
+END CASE
+
+CASE X02 "MUA0:'s protection: read only, read and logical, read and physical, read and write"
+    UNMOUNT 0
+    PROTECTED "S:R,O:R,G:R,W:R"
+    PROTECTED "S:RL,O:RL,G:RL,W:RL"
+    PROTECTED "S:RP,O:RP,G:RP,W:RP"
+    PROTECTED "S:RW,O:RW,G:RW,W:RW"
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S,O,G,W) MUA0:"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    UNMOUNT 0
+    DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA0:"
+    DCL "SHOW SECURITY/CLASS=DEVICE MUA0:"
+END CASE
+
+! G. MOUNT's qualifiers with a foreign mount: SCRATCH in MUA0:.
+
+CASE G01 "MOUNT/FOREIGN /SYSTEM, /GROUP, and /SHARE"
+    DCL "MOUNT/NOASSIST/FOREIGN/SYSTEM MUA0:"
+    DCL "D MUA0:"
+    DCL "SHOW DEVICE MUA0:"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/GROUP MUA0:"
+    DCL "D MUA0:"
+    DCL "SHOW DEVICE MUA0:"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/SHARE MUA0:"
+    DCL "D MUA0:"
+    DCL "SHOW DEVICE MUA0:"
+    UNMOUNT 0
+END CASE
+
+CASE G02 "MOUNT/FOREIGN /BLOCKSIZE, /DENSITY, /QUOTA, /PROCESSOR"
+    DCL "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=2048 MUA0:"
+    DCL "WRITE SYS$OUTPUT F$GETDVI(""MUA0:"",""DEVBUFSIZ"")"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=10 MUA0:"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/BLOCKSIZE=70000 MUA0:"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/DENSITY=800 MUA0:"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/DENSITY=1600 MUA0:"
+    DCL "WRITE SYS$OUTPUT F$FAO(""%X!XL"",F$GETDVI(""MUA0:"",""DEVDEPEND""))"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/DENSITY=6250 MUA0:"
+    DCL "WRITE SYS$OUTPUT F$FAO(""%X!XL"",F$GETDVI(""MUA0:"",""DEVDEPEND""))"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/QUOTA MUA0:"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST/FOREIGN/PROCESSOR=UNIQUE MUA0:"
+    UNMOUNT 0
+END CASE
+
+! DRV198B.COM starts a detached process, a job of its own, that
+! dismounts MUA0:, and types what happened.
+CASE G03 "DISMOUNT of the tape by another job (a detached process's)"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    DCL "@DRV198B START" TIMEOUT 120
+    DCL "WRITE SYS$OUTPUT F$GETDVI(""MUA0:"",""MNT"")"
+    UNMOUNT 0
+END CASE
+
+! L. The volume status that SHOW DEVICE/FULL writes: at a tape mark, with
+! the position lost, and at BOT again.
+
+CASE L01 "SHOW DEVICE/FULL at a tape mark, with the position lost, and at BOT"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "READLBLK 400"
+    DRV "SKIPFILE 1"
+    ENDDRV
+    DCL "SHOW DEVICE/FULL MUA0:"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "SKIPFILE 10"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    ENDDRV
+    DCL "SHOW DEVICE/FULL MUA0:"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "READLBLK 100"
+    DRV "SKIPRECORD -1"
+    DRV "SENSEMODE 12"
+    DRV "REWIND"
+    DRV "SENSEMODE 12"
+    ENDDRV
+    DCL "SHOW DEVICE/FULL MUA0:"
+    UNMOUNT 0
+END CASE
+
+TAPE_LOAD 1 "<$TAPE_ODD>" LOCKED YES
+
+! O. A reel no VMS wrote: ODD in MUA1:, write-locked.
+
+CASE O01 "ODD read forward: noise blocks, a record flagged as bad, and the reads after it"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "REWIND"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 1000"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 1000"
+    DRV "SKIPRECORD 1"
+    DRV "REWIND"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 1000"
+    DRV "SKIPRECORD 1"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 1000"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "SHOW DEVICE/FULL MUA1:"
+END CASE
+
+CASE O02 "ODD skipped: the noise blocks counted or not, the flagged record"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "REWIND"
+    DRV "SKIPRECORD 100"
+    DRV "SKIPRECORD -100"
+    DRV "SKIPRECORD 2"
+    DRV "READLBLK 1000"
+    DRV "REWIND"
+    DRV "SKIPRECORD 3"
+    DRV "READLBLK 1000"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE O03 "ODD's long records: 70,000 bytes, 65,535, and 65,536"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "REWIND"
+    DRV "SKIPFILE 1"
+    DRV "READLBLK 65535"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 1000"
+    DRV "REWIND"
+    DRV "SKIPFILE 1"
+    DRV "SKIPRECORD 1"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 65535"
+    DRV "READLBLK 65535"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 100"
+    DRV "REWIND"
+    DRV "SKIPFILE 2"
+    DRV "SKIPRECORD 1"
+    DRV "READLBLK 65535"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE O04 "ODD read in reverse, from the end to BOT"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "REWIND"
+    DRV "SKIPFILE 3"
+    DRV "READLBLK/REVERSE 100"
+    DRV "READLBLK/REVERSE 65535"
+    DRV "READLBLK/REVERSE 65535"
+    DRV "READLBLK/REVERSE 100"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "READLBLK/REVERSE 65535"
+    DRV "REWIND"
+    DRV "SKIPFILE 1"
+    DRV "READLBLK/REVERSE 100"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE O05 "writes to the write-locked reel"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "REWIND"
+    DRV "WRITELBLK 100 1"
+    DRV "WRITEPBLK 100 1"
+    DRV "WRITEOF"
+    DRV "DSE"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE O06 "IO$_UNLOAD from a program, the drive and the mount after it, and DISMOUNT"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "UNLOAD"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 100"
+    DRV "PACKACK"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "D MUA1:"
+    DCL "SHOW DEVICE MUA1:"
+    DCL "DISMOUNT MUA1:"
+    DCL "D MUA1:"
+END CASE
+
+TAPE_LOAD 1 "<$TAPE_ROUND>" LOCKED YES
+
+! T. The round trip: ROUND, which govax wrote, in MUA1:, write-locked.
+
+CASE T01 "a reel govax wrote, read; then REWINDOFF"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "REWIND"
+    DRV "READLBLK 2000"
+    DRV "READLBLK 2000"
+    DRV "READLBLK 2000"
+    DRV "READLBLK 100"
+    DRV "READLBLK 65535"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "REWINDOFF"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "D MUA1:"
+    DCL "DISMOUNT MUA1:"
+    DCL "SHOW DEVICE MUA1:"
+END CASE
+
+TAPE_LOAD 1 "<$TAPE_ERASE>"
+
+! Z. Erasing: ERASE in MUA1:.
+
+CASE Z01 "IO$M_ERASE on a write, and IO$_DSE"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "WRITELBLK 100 1"
+    DRV "WRITELBLK 100 2"
+    DRV "WRITELBLK 100 3"
+    DRV "WRITEOF"
+    DRV "WRITELBLK 100 4"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "REWIND"
+    DRV "SKIPRECORD 2"
+    DRV "WRITELBLK/ERASE 100 5"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "REWIND"
+    DRV "READLBLK 200"
+    DRV "DSE"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "REWIND"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "DISMOUNT MUA1:"
+END CASE
+
+TAPE_LOAD 3 "<$TAPE_SHORT>" CAPACITY 1
+
+! E. The end of the tape: SHORT in MUA3:, 1,000,000 bytes long. Fifteen
+! records of 65,535 bytes fit; the sixteenth crosses the end.
+
+CASE E01 "writes to the end of the tape and past it"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA3:"
+    RUNDRV
+    DRV "ASSIGN MUA3:"
+    DRV "WRITELBLK 65535 1"
+    DRV "WRITELBLK 65535 2"
+    DRV "WRITELBLK 65535 3"
+    DRV "WRITELBLK 65535 4"
+    DRV "WRITELBLK 65535 5"
+    DRV "WRITELBLK 65535 6"
+    DRV "WRITELBLK 65535 7"
+    DRV "WRITELBLK 65535 8"
+    DRV "WRITELBLK 65535 9"
+    DRV "WRITELBLK 65535 10"
+    DRV "WRITELBLK 65535 11"
+    DRV "WRITELBLK 65535 12"
+    DRV "WRITELBLK 65535 13"
+    DRV "WRITELBLK 65535 14"
+    DRV "WRITELBLK 65535 15"
+    DRV "WRITELBLK 65535 16"
+    DRV "WRITELBLK 65535 17"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "SHOW DEVICE/FULL MUA3:"
+END CASE
+
+CASE E02 "reads and skips at the end of the tape, and back from it"
+    RUNDRV
+    DRV "ASSIGN MUA3:"
+    DRV "REWIND"
+    DRV "SKIPRECORD 14"
+    DRV "READLBLK 65535"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 65535"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 65535"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK/REVERSE 100"
+    DRV "READLBLK/REVERSE 65535"
+    DRV "SKIPRECORD -2"
+    DRV "SENSEMODE 12"
+    DRV "REWIND"
+    DRV "SKIPRECORD 100"
+    DRV "SKIPRECORD 1"
+    DRV "REWIND"
+    DRV "SKIPFILE 1"
+    DRV "SENSEMODE 12"
+    DRV "WRITEOF"
+    DRV "DEASSIGN"
+    ENDDRV
+    UNMOUNT 3
+END CASE
+
+TAPE_UNLOAD 3
+
+! Y. An empty drive, MUA2:: whether a function, MOUNT, and INITIALIZE
+! wait for a reel, and whether one loaded while they wait lets them go
+! on. Each case loads WAIT in MUA2: either way: at once if the command
+! ended by itself, else while it waits. SHOW TIME before and after says
+! how long it was.
+
+CASE Y01 "a $QIO to the empty drive: PACKACK, and a reel loaded while it waits"
+    DCL "SHOW DEVICE MUA2:"
+    RUNDRV
+    DRV "ASSIGN MUA2:"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 100"
+    DRV "READPBLK 100"
+    TYPE "PACKACK"
+    WAIT FIRST TIMEOUT 30
+        WHEN "DRV> "
+            NOTE "PACKACK ended before a reel was loaded"
+            ENDDRV
+            TAPE_LOAD 2 "<$TAPE_WAIT>"
+        WHEN TIMEOUT
+            NOTE "PACKACK was still waiting after 30 seconds: WAIT loaded"
+            TAPE_LOAD 2 "<$TAPE_WAIT>"
+            WAIT FIRST TIMEOUT 120
+                WHEN "DRV> "
+                    ENDDRV
+                WHEN TIMEOUT
+                    NOTE "PACKACK was still waiting 120 seconds after WAIT was loaded"
+                    DCL_INTERRUPT
+            END WAIT
+    END WAIT
+    RUNDRV
+    DRV "ASSIGN MUA2:"
+    DRV "PACKACK"
+    DRV "SENSEMODE 12"
+    DRV "READPBLK 100"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+TAPE_UNLOAD 2
+
+CASE Y02 "MOUNT/FOREIGN of the empty drive, and a reel loaded while it waits"
+    DCL "SHOW TIME"
+    TYPE "MOUNT/FOREIGN MUA2:"
+    WAIT FIRST TIMEOUT 120
+        WHEN "<NUL>$ "
+            NOTE "MOUNT ended before a reel was loaded"
+            TAPE_LOAD 2 "<$TAPE_WAIT>"
+        WHEN TIMEOUT
+            NOTE "MOUNT was still waiting after 120 seconds: WAIT loaded"
+            TAPE_LOAD 2 "<$TAPE_WAIT>"
+            WAIT FIRST TIMEOUT 120
+                WHEN "<NUL>$ "
+                WHEN TIMEOUT
+                    NOTE "MOUNT was still waiting 120 seconds after WAIT was loaded"
+                    DCL_INTERRUPT
+            END WAIT
+    END WAIT
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE MUA2:"
+    UNMOUNT 2
+END CASE
+
+TAPE_UNLOAD 2
+
+CASE Y03 "INITIALIZE of the empty drive, and a reel loaded while it waits"
+    DCL "SHOW TIME"
+    TYPE "INITIALIZE MUA2: WAIT1"
+    WAIT FIRST TIMEOUT 30
+        WHEN "<NUL>$ "
+            NOTE "INITIALIZE ended before a reel was loaded"
+            TAPE_LOAD 2 "<$TAPE_WAIT>"
+        WHEN TIMEOUT
+            NOTE "INITIALIZE was still waiting after 30 seconds: WAIT loaded"
+            TAPE_LOAD 2 "<$TAPE_WAIT>"
+            WAIT FIRST TIMEOUT 120
+                WHEN "<NUL>$ "
+                WHEN TIMEOUT
+                    NOTE "INITIALIZE was still waiting 120 seconds after WAIT was loaded"
+                    DCL_INTERRUPT
+            END WAIT
+    END WAIT
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE MUA2:"
+END CASE
+
+TAPE_UNLOAD 2
