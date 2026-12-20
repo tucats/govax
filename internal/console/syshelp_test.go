@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/sysvol"
@@ -43,7 +44,9 @@ func TestSystemHelpLibraries(t *testing.T) {
 			t.Fatalf("%s: %v", spec, err)
 		}
 
-		want, err := bootdata.BuildHelpAt(bootdata.FS, dir, lib.Created)
+		// At its time, and with its librarian's version: what
+		// LIBRARY names itself with in this test.
+		want, err := bootdata.BuildHelpAt(bootdata.FS, dir, lib.Created, buildver.VersionOfLibrarian(lib.Librarian))
 		if err != nil {
 			t.Fatal(err)
 		}

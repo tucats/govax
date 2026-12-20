@@ -3,6 +3,11 @@
 // files/dbghelp. It's run by "go generate ./internal/bootdata", from that
 // directory. It first makes files/dbghelp/debug.hlp, the DEBUG module's
 // help, from sysdebug.hlp (bootdata.DebugHelpFromSysDebug).
+//
+// A library is written only when what builds it changed, and is then
+// stamped with the govax version in cmd/govax/tools/buildver.txt, its
+// librarian "GOVAX Librarian V..." (internal/buildver,
+// docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (
@@ -13,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/buildver"
 )
 
 func main() {
@@ -30,12 +36,13 @@ func main() {
 	sort.Strings(names)
 
 	for _, name := range names {
-		data, err := bootdata.BuildHelp(files, bootdata.HelpLibraries[name])
-		if err != nil {
-			fail(err)
-		}
-
-		if err := os.WriteFile(filepath.Join("files", name), data, 0o644); err != nil {
+		// buildver.Generate writes the library only if it changed: if the
+		// committed library is what the help files build with the version
+		// it names, it stays.
+		dir := bootdata.HelpLibraries[name]
+		if _, err := buildver.Generate(filepath.Join("files", name), func(version string) ([]byte, error) {
+			return bootdata.BuildHelp(files, dir, version)
+		}); err != nil {
 			fail(err)
 		}
 	}

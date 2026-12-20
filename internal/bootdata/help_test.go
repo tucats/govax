@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/help"
 	"github.com/tucats/govax/internal/lbr"
 )
@@ -21,7 +22,11 @@ func TestHelpLibrariesMatchSources(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		got, err := BuildHelp(FS, dir)
+		// The library built again with the version the committed one
+		// names (buildver.Committed), so a new govax build breaks nothing.
+		got, err := buildver.Committed(want, func(version string) ([]byte, error) {
+			return BuildHelp(FS, dir, version)
+		})
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

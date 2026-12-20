@@ -175,7 +175,7 @@ machine nor corevms imports dclcmd.
    `BuildStarlet`, `BuildHelp`, and their `…At` forms take the version,
    `mkstarlet` and `mkhelp` call `buildver.Generate`, the committed-file
    tests and the console tests of BUILDSTARLET.COM and BUILDHELP.COM
-   build with the right version; `go generate` once.
+   build with the right version; `go generate` once. (done 2026-12-19)
 5. FORSYSDEF.TLB and PLIGSYSDEF.TLB committed: a generator each, the
    embedded files (and `internal/embedzip/gen`'s targets), committed-file
    tests, `internal/sysvol` taking the committed files; `go generate`
@@ -278,6 +278,25 @@ machine's `TestBuildVersion`. The creator masks of multitest's
 `sharelib_test.go`, take the version. USERS-GUIDE.md's and
 MACRO32-MANUAL.md's LIBRARY/LIST examples show "Creator:  GOVAX
 Librarian V1.3-1779".
+
+**2026-12-19, subtask 4.** `bootdata.BuildStarlet(src, version)`,
+`BuildStarletAt(src, when, version)`, `BuildHelp(fsys, dir, version)`,
+and `BuildHelpAt(fsys, dir, when, version)` name the librarian;
+`mkstarlet` and `mkhelp` stamp each library through `buildver.Generate`;
+`TestStarletMatchesSource` and `TestHelpLibrariesMatchSources` build
+through `buildver.Committed`. The console tests of BUILDSTARLET.COM's and
+BUILDHELP.COM's libraries (`syslibrary_test.go`'s `sameButTimes`,
+`syshelp_test.go`) build govax's copy at the library's time and with its
+librarian's version (`buildver.VersionOfLibrarian`). `bootdata` now
+imports `buildver`, and `buildver`'s tests link images with `asm`, which
+imports `bootdata`: an import cycle in the tests, so `buildver_test.go`
+became package `buildver_test`, with `export_test.go` for the two
+unexported names it uses. `go generate ./internal/bootdata` stamped the
+eight libraries (the macro library and seven help libraries) GOVAX
+Librarian V1.3-1780; a second run, and one with buildver.txt at
+1.3-9999, wrote nothing. USERS-GUIDE.md's Appendix E covers libraries
+(LIBRARY/LIST's creator, the 31 characters, an edited library keeping
+its creator).
 
 ## Where things stand
 

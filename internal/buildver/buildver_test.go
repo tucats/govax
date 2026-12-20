@@ -1,4 +1,4 @@
-package buildver
+package buildver_test
 
 import (
 	"errors"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 )
@@ -26,18 +27,18 @@ func TestLinkerID(t *testing.T) {
 		{"100.100-10000000", "100.100-1000000"}, // cut to fit
 		{"1.0-1", "GOVAX V1.0-1"},
 	} {
-		got := LinkerID(c.version)
+		got := buildver.LinkerID(c.version)
 		if got != c.want {
 			t.Errorf("LinkerID(%q) = %q, want %q", c.version, got, c.want)
 		}
 
-		if len(got) > LinkerIDLength {
-			t.Errorf("LinkerID(%q) = %q, longer than %d", c.version, got, LinkerIDLength)
+		if len(got) > buildver.LinkerIDLength {
+			t.Errorf("LinkerID(%q) = %q, longer than %d", c.version, got, buildver.LinkerIDLength)
 		}
 
 		// Each form reads back as its version, unless it had to be cut.
-		if len(c.version) <= LinkerIDLength {
-			if back := VersionOfLinkerID(got); back != c.version {
+		if len(c.version) <= buildver.LinkerIDLength {
+			if back := buildver.VersionOfLinkerID(got); back != c.version {
 				t.Errorf("VersionOfLinkerID(%q) = %q, want %q", got, back, c.version)
 			}
 		}
@@ -56,7 +57,7 @@ func TestVersionOfLinkerID(t *testing.T) {
 		"1.3-10000":       "1.3-10000",
 		"GOVAX MACRO":     "",
 	} {
-		if got := VersionOfLinkerID(id); got != want {
+		if got := buildver.VersionOfLinkerID(id); got != want {
 			t.Errorf("VersionOfLinkerID(%q) = %q, want %q", id, got, want)
 		}
 	}
@@ -65,11 +66,11 @@ func TestVersionOfLinkerID(t *testing.T) {
 func TestTool(t *testing.T) {
 	t.Parallel()
 
-	if got := Tool("MACRO", "1.3-1777"); got != "GOVAX MACRO V1.3-1777" {
+	if got := buildver.Tool("MACRO", "1.3-1777"); got != "GOVAX MACRO V1.3-1777" {
 		t.Errorf("Tool = %q", got)
 	}
 
-	if got := Tool("PL/I", ""); got != "GOVAX PL/I" {
+	if got := buildver.Tool("PL/I", ""); got != "GOVAX PL/I" {
 		t.Errorf("Tool with no version = %q", got)
 	}
 }
@@ -86,7 +87,7 @@ func image(t *testing.T, version string) []byte {
 		t.Fatal(err)
 	}
 
-	m, err := a.Object(asm.ObjectOptions{Created: time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC), Language: Tool("MACRO", version)})
+	m, err := a.Object(asm.ObjectOptions{Created: time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC), Language: buildver.Tool("MACRO", version)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +95,7 @@ func image(t *testing.T, version string) []byte {
 	img, err := link.Link([]link.Input{{File: "STAMP.OBJ", Module: m}}, link.Options{
 		ImageName: "STAMP",
 		Time:      time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC),
-		LinkerID:  LinkerID(version),
+		LinkerID:  buildver.LinkerID(version),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -128,16 +129,16 @@ func TestFromImage(t *testing.T) {
 	t.Parallel()
 
 	for _, v := range []string{"", "1.3-1777", "1.3-10000", "1.10-10000"} {
-		if got := FromImage(image(t, v)); got != v {
+		if got := buildver.FromImage(image(t, v)); got != v {
 			t.Errorf("FromImage(image of %q) = %q", v, got)
 		}
 	}
 
-	if got := FromImage(nil); got != "" {
+	if got := buildver.FromImage(nil); got != "" {
 		t.Errorf("FromImage(nil) = %q", got)
 	}
 
-	if got := FromImage([]byte("not an image")); got != "" {
+	if got := buildver.FromImage([]byte("not an image")); got != "" {
 		t.Errorf("FromImage(text) = %q", got)
 	}
 }
@@ -151,7 +152,7 @@ func TestStamp(t *testing.T) {
 	// version, after one build.
 	b := &builder{t: t}
 
-	got, changed, err := Stamp(stamped, b.build, current("1.3-1777"))
+	got, changed, err := buildver.Stamp(stamped, b.build, current("1.3-1777"))
 	if err != nil || changed || string(got) != string(stamped) {
 		t.Errorf("unchanged: changed %v, err %v", changed, err)
 	}
@@ -166,9 +167,9 @@ func TestStamp(t *testing.T) {
 	altered[len(altered)-1] ^= 0xFF
 	b = &builder{t: t}
 
-	got, changed, err = Stamp(altered, b.build, current("1.3-1777"))
-	if err != nil || !changed || FromImage(got) != "1.3-1777" {
-		t.Errorf("changed: changed %v, version %q, err %v", changed, FromImage(got), err)
+	got, changed, err = buildver.Stamp(altered, b.build, current("1.3-1777"))
+	if err != nil || !changed || buildver.FromImage(got) != "1.3-1777" {
+		t.Errorf("changed: changed %v, version %q, err %v", changed, buildver.FromImage(got), err)
 	}
 
 	if strings.Join(b.versions, ",") != "1.3-1700,1.3-1777" {
@@ -180,9 +181,9 @@ func TestStamp(t *testing.T) {
 	for name, committed := range map[string][]byte{"unversioned": image(t, ""), "none": nil} {
 		b = &builder{t: t}
 
-		got, changed, err = Stamp(committed, b.build, current("1.3-1777"))
-		if err != nil || !changed || FromImage(got) != "1.3-1777" {
-			t.Errorf("%s: changed %v, version %q, err %v", name, changed, FromImage(got), err)
+		got, changed, err = buildver.Stamp(committed, b.build, current("1.3-1777"))
+		if err != nil || !changed || buildver.FromImage(got) != "1.3-1777" {
+			t.Errorf("%s: changed %v, version %q, err %v", name, changed, buildver.FromImage(got), err)
 		}
 
 		if strings.Join(b.versions, ",") != "1.3-1777" {
@@ -192,12 +193,12 @@ func TestStamp(t *testing.T) {
 
 	// A failed build, or no version to read, is an error.
 	b = &builder{t: t, fail: errors.New("no sources")}
-	if _, _, err := Stamp(stamped, b.build, current("1.3-1777")); err == nil {
+	if _, _, err := buildver.Stamp(stamped, b.build, current("1.3-1777")); err == nil {
 		t.Error("a failed build: no error")
 	}
 
 	b = &builder{t: t}
-	if _, _, err := Stamp(nil, b.build, func() (string, error) { return "", errors.New("no file") }); err == nil {
+	if _, _, err := buildver.Stamp(nil, b.build, func() (string, error) { return "", errors.New("no file") }); err == nil {
 		t.Error("no version: no error")
 	}
 }
@@ -208,7 +209,7 @@ func TestCommitted(t *testing.T) {
 	b := &builder{t: t}
 	committed := image(t, "1.3-1700")
 
-	got, err := Committed(committed, b.build)
+	got, err := buildver.Committed(committed, b.build)
 	if err != nil || string(got) != string(committed) {
 		t.Errorf("Committed: %v", err)
 	}
@@ -220,7 +221,7 @@ func writeVersion(t *testing.T, text string) string {
 	t.Helper()
 
 	root := t.TempDir()
-	name := filepath.Join(root, filepath.FromSlash(File))
+	name := filepath.Join(root, filepath.FromSlash(buildver.File))
 
 	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		t.Fatal(err)
@@ -246,20 +247,20 @@ func TestCurrentFrom(t *testing.T) {
 	}
 
 	for _, dir := range []string{root, below} {
-		if v, err := CurrentFrom(dir); err != nil || v != "1.3-1777" {
+		if v, err := buildver.CurrentFrom(dir); err != nil || v != "1.3-1777" {
 			t.Errorf("CurrentFrom(%s) = %q, %v", dir, v, err)
 		}
 	}
 
 	// A file that doesn't hold a version.
 	for _, text := range []string{"", "1.3", "v1.3-1777", "1.3-17x"} {
-		if v, err := CurrentFrom(writeVersion(t, text)); err == nil {
+		if v, err := buildver.CurrentFrom(writeVersion(t, text)); err == nil {
 			t.Errorf("buildver.txt %q: %q, no error", text, v)
 		}
 	}
 
 	// No file at all.
-	if v, err := CurrentFrom(t.TempDir()); err == nil {
+	if v, err := buildver.CurrentFrom(t.TempDir()); err == nil {
 		t.Errorf("no buildver.txt: %q, no error", v)
 	}
 }
@@ -269,8 +270,8 @@ func TestCurrentFrom(t *testing.T) {
 func TestCurrent(t *testing.T) {
 	t.Parallel()
 
-	v, err := Current()
-	if err != nil || !versionForm.MatchString(v) {
+	v, err := buildver.Current()
+	if err != nil || !buildver.VersionForm.MatchString(v) {
 		t.Errorf("Current() = %q, %v", v, err)
 	}
 }
@@ -280,7 +281,7 @@ func TestGenerate(t *testing.T) {
 
 	// Generate reads buildver.txt from the working directory, which is
 	// this package's, so the version it stamps is the repository's.
-	want, err := Current()
+	want, err := buildver.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,17 +290,17 @@ func TestGenerate(t *testing.T) {
 	b := &builder{t: t}
 
 	// No image yet: written, with the current version.
-	if wrote, err := Generate(file, b.build); err != nil || !wrote {
+	if wrote, err := buildver.Generate(file, b.build); err != nil || !wrote {
 		t.Fatalf("first: wrote %v, %v", wrote, err)
 	}
 
 	data, err := os.ReadFile(file)
-	if err != nil || FromImage(data) != want {
-		t.Fatalf("first: version %q, %v", FromImage(data), err)
+	if err != nil || buildver.FromImage(data) != want {
+		t.Fatalf("first: version %q, %v", buildver.FromImage(data), err)
 	}
 
 	// Again: nothing changed, nothing written.
-	if wrote, err := Generate(file, b.build); err != nil || wrote {
+	if wrote, err := buildver.Generate(file, b.build); err != nil || wrote {
 		t.Errorf("second: wrote %v, %v", wrote, err)
 	}
 }
@@ -317,13 +318,13 @@ func TestRestamp(t *testing.T) {
 
 	// Without restamping, nothing changed: the file stays.
 	b := &builder{t: t}
-	if wrote, err := generate(file, b.build, current("1.3-1777"), false); err != nil || wrote {
+	if wrote, err := buildver.GenerateWith(file, b.build, current("1.3-1777"), false); err != nil || wrote {
 		t.Errorf("no restamp: wrote %v, %v", wrote, err)
 	}
 
 	// Restamped: built once, with the current version, and written.
 	b = &builder{t: t}
-	if wrote, err := generate(file, b.build, current("1.3-1777"), true); err != nil || !wrote {
+	if wrote, err := buildver.GenerateWith(file, b.build, current("1.3-1777"), true); err != nil || !wrote {
 		t.Errorf("restamp: wrote %v, %v", wrote, err)
 	}
 
@@ -332,12 +333,12 @@ func TestRestamp(t *testing.T) {
 	}
 
 	data, _ := os.ReadFile(file)
-	if v := FromImage(data); v != "1.3-1777" {
+	if v := buildver.FromImage(data); v != "1.3-1777" {
 		t.Errorf("restamp: the file names %q", v)
 	}
 
 	// Restamped again with the same version: the same bytes, not written.
-	if wrote, err := generate(file, b.build, current("1.3-1777"), true); err != nil || wrote {
+	if wrote, err := buildver.GenerateWith(file, b.build, current("1.3-1777"), true); err != nil || wrote {
 		t.Errorf("restamp again: wrote %v, %v", wrote, err)
 	}
 }
@@ -354,17 +355,17 @@ func TestLibrarian(t *testing.T) {
 		{"100.300-100000000000000", "100.300-100000000000000"},                  // 23: "Librarian 100..." is 33
 		{"1000.3000-1000000000000000000000", "1000.3000-100000000000000000000"}, // cut to 31
 	} {
-		got := Librarian(c.version)
+		got := buildver.Librarian(c.version)
 		if got != c.want {
 			t.Errorf("Librarian(%q) = %q, want %q", c.version, got, c.want)
 		}
 
-		if len(got) > LibrarianLength {
-			t.Errorf("Librarian(%q) = %q, longer than %d", c.version, got, LibrarianLength)
+		if len(got) > buildver.LibrarianLength {
+			t.Errorf("Librarian(%q) = %q, longer than %d", c.version, got, buildver.LibrarianLength)
 		}
 
-		if len(c.version) <= LibrarianLength {
-			if back := VersionOfLibrarian(got); back != c.version {
+		if len(c.version) <= buildver.LibrarianLength {
+			if back := buildver.VersionOfLibrarian(got); back != c.version {
 				t.Errorf("VersionOfLibrarian(%q) = %q, want %q", got, back, c.version)
 			}
 		}
@@ -372,7 +373,7 @@ func TestLibrarian(t *testing.T) {
 
 	// Another librarian's name holds no govax version.
 	for _, name := range []string{"VAX-11 Librarian V04-00", "Librarian T09-20", "GOVAX Librarian"} {
-		if v := VersionOfLibrarian(name); v != "" {
+		if v := buildver.VersionOfLibrarian(name); v != "" {
 			t.Errorf("VersionOfLibrarian(%q) = %q", name, v)
 		}
 	}
@@ -388,7 +389,7 @@ func library(t *testing.T, version string) []byte {
 		t.Fatal(err)
 	}
 
-	b.Librarian = Librarian(version)
+	b.Librarian = buildver.Librarian(version)
 
 	if err := b.Insert(lbr.TextModule("STAMP", [][]byte{[]byte("a line")})); err != nil {
 		t.Fatal(err)
@@ -402,21 +403,21 @@ func TestFromLibraryAndOf(t *testing.T) {
 
 	for _, v := range []string{"", "1.3-1779"} {
 		lib := library(t, v)
-		if got := FromLibrary(lib); got != v {
+		if got := buildver.FromLibrary(lib); got != v {
 			t.Errorf("FromLibrary(library of %q) = %q", v, got)
 		}
 
-		if got := Of(lib); got != v {
+		if got := buildver.Of(lib); got != v {
 			t.Errorf("Of(library of %q) = %q", v, got)
 		}
 
-		if got := Of(image(t, v)); got != v {
+		if got := buildver.Of(image(t, v)); got != v {
 			t.Errorf("Of(image of %q) = %q", v, got)
 		}
 	}
 
 	// An image isn't a library.
-	if got := FromLibrary(image(t, "1.3-1779")); got != "" {
+	if got := buildver.FromLibrary(image(t, "1.3-1779")); got != "" {
 		t.Errorf("FromLibrary(an image) = %q", got)
 	}
 }
@@ -436,15 +437,15 @@ func TestStampLibrary(t *testing.T) {
 
 	committed := library(t, "1.3-1700")
 
-	got, changed, err := Stamp(committed, build, current("1.3-1779"))
+	got, changed, err := buildver.Stamp(committed, build, current("1.3-1779"))
 	if err != nil || changed || string(got) != string(committed) || strings.Join(versions, ",") != "1.3-1700" {
 		t.Errorf("unchanged: changed %v, built with %q, %v", changed, versions, err)
 	}
 
 	versions = nil
 
-	got, changed, err = Stamp(library(t, ""), build, current("1.3-1779"))
-	if err != nil || !changed || FromLibrary(got) != "1.3-1779" || strings.Join(versions, ",") != "1.3-1779" {
+	got, changed, err = buildver.Stamp(library(t, ""), build, current("1.3-1779"))
+	if err != nil || !changed || buildver.FromLibrary(got) != "1.3-1779" || strings.Join(versions, ",") != "1.3-1779" {
 		t.Errorf("unversioned: changed %v, built with %q, %v", changed, versions, err)
 	}
 }

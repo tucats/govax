@@ -13818,17 +13818,19 @@ You can change each component in either of two places:
 | WHAT | `SYS$EXAMPLES` | `@SYS$EXAMPLES:BUILDWHAT` | `internal/what/src/` | `go generate ./internal/what` |
 | STARLET.MLB | `SYS$SOURCES:STARLET.MAR`, `STARLETDEF.MAR` | `@SYS$SOURCES:BUILDSTARLET` | `internal/bootdata/files/` | `go generate ./internal/bootdata` |
 
-An image built in the source tree names the govax build that made it,
-as an image linked at a govax prompt does: ANALYZE/IMAGE shows its
-linker identification as `GOVAX V1.3-1778`, for example. `go generate`
-writes an image only when its sources, or the govax tools that build
-it, have changed, and then names the version in
-`cmd/govax/tools/buildver.txt`. An image that hasn't changed keeps the
-version it names, so different images can name different builds. To
-stamp every image with the present version, run `GOVAX_RESTAMP=1 go
-generate ./...`. The linker identification holds at most 15 characters;
-a longer version drops `GOVAX`, then the `V`, so the version is always
-there.
+An image or library built in the source tree names the govax build
+that made it, as one linked or created at a govax prompt does:
+ANALYZE/IMAGE shows an image's linker identification as `GOVAX
+V1.3-1778`, for example, and LIBRARY/LIST shows a library's creator as
+`GOVAX Librarian V1.3-1780`. `go generate` writes an image or library
+only when its sources, or the govax tools that build it, have changed,
+and then names the version in `cmd/govax/tools/buildver.txt`. One that
+hasn't changed keeps the version it names, so different files can name
+different builds. To stamp every one with the present version, run
+`GOVAX_RESTAMP=1 go generate ./...`. The linker identification holds at
+most 15 characters, and the librarian's name 31; a longer version drops
+`GOVAX`, then the `V`, so the version is always there. A library that
+LIBRARY changes keeps the creator it was made with.
 
 #### FTNRTL and PLIGRTL
 

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -48,22 +49,26 @@ func StarletSources(fsys fs.FS) (string, error) {
 var starletTime = time.Date(2026, time.September, 30, 0, 0, 0, 0, time.UTC)
 
 // BuildStarlet builds STARLET.MLB from its source as LIBRARY/CREATE/MACRO
-// would: one module per macro, squeezed. A warning from the librarian is
-// an error here, since govax's own source should draw none.
-func BuildStarlet(src string) ([]byte, error) {
-	return BuildStarletAt(src, vmsdef.Time(starletTime))
+// would: one module per macro, squeezed, its header naming the librarian
+// with govax's version ("1.3-1780"; "" for none; buildver.Librarian). A
+// warning from the librarian is an error here, since govax's own source
+// should draw none.
+func BuildStarlet(src, version string) ([]byte, error) {
+	return BuildStarletAt(src, vmsdef.Time(starletTime), version)
 }
 
 // BuildStarletAt is BuildStarlet with when, a VMS time, as the library's
 // creation, revision, and insertion time: what LIBRARY/CREATE/MACRO makes
 // of the same source at that time (docs/planning/PHASE-87 - system volume.md,
-// subtask 8, holds BUILDSTARLET.COM's library to it).
-func BuildStarletAt(src string, when uint64) ([]byte, error) {
+// subtask 8, holds BUILDSTARLET.COM's library to it), and version the govax
+// version LIBRARY names itself with.
+func BuildStarletAt(src string, when uint64, version string) ([]byte, error) {
 	b, err := lbr.Create(lbr.TypeMacro)
 	if err != nil {
 		return nil, err
 	}
 
+	b.Librarian = buildver.Librarian(version)
 	b.Created, b.Updated = when, when
 
 	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(src, "\r\n", "\n"), "\n"), "\n")

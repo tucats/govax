@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/ftnrtl"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/plirtl"
@@ -279,6 +280,7 @@ func TestSystemMacroLibrary(t *testing.T) {
 // all one time, since LIBRARY takes the time once per command. (A time
 // can't be masked byte by byte: a module's header may straddle a block,
 // the next block's link word in the middle of its time.)
+// Its librarian is named with the version LIBRARY named itself with.
 func sameButTimes(t *testing.T, built []byte) {
 	t.Helper()
 
@@ -292,7 +294,7 @@ func sameButTimes(t *testing.T, built []byte) {
 		t.Fatal(err)
 	}
 
-	want, err := bootdata.BuildStarletAt(src, lib.Created)
+	want, err := bootdata.BuildStarletAt(src, lib.Created, buildver.VersionOfLibrarian(lib.Librarian))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 )
 
@@ -23,7 +24,11 @@ func TestStarletMatchesSource(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := BuildStarlet(src)
+	// The library built again with the version the committed one names
+	// (buildver.Committed), so a new govax build breaks nothing.
+	got, err := buildver.Committed(want, func(version string) ([]byte, error) {
+		return BuildStarlet(src, version)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +100,7 @@ func TestBuildStarletErrors(t *testing.T) {
 		"\t.MACRO\tA\n\t.ENDM\tB\n",                    // .ENDM names another macro
 		"\t.MACRO\tA\n\t.ENDM\n\t.MACRO\tA\n\t.ENDM\n", // defined twice
 	} {
-		if _, err := BuildStarlet(src); err == nil {
+		if _, err := BuildStarlet(src, ""); err == nil {
 			t.Errorf("BuildStarlet(%q) succeeded, want an error", src)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -163,15 +164,18 @@ func HelpModules(fsys fs.FS, dir string) ([]*lbr.Entry, error) {
 }
 
 // BuildHelp builds the help library whose sources are the directory dir of
-// fsys, as LIBRARY/CREATE/HELP would at govax's fixed time.
-func BuildHelp(fsys fs.FS, dir string) ([]byte, error) {
-	return BuildHelpAt(fsys, dir, HelpTime())
+// fsys, as LIBRARY/CREATE/HELP would at govax's fixed time, its header
+// naming the librarian with govax's version ("1.3-1780"; "" for none;
+// buildver.Librarian).
+func BuildHelp(fsys fs.FS, dir, version string) ([]byte, error) {
+	return BuildHelpAt(fsys, dir, HelpTime(), version)
 }
 
 // BuildHelpAt is BuildHelp with when, a VMS time, as the library's
 // creation, revision, and insertion time: what LIBRARY/CREATE/HELP makes of
-// the same files at that time (BUILDHELP.COM's libraries are held to it).
-func BuildHelpAt(fsys fs.FS, dir string, when uint64) ([]byte, error) {
+// the same files at that time (BUILDHELP.COM's libraries are held to it),
+// and version the govax version LIBRARY names itself with.
+func BuildHelpAt(fsys fs.FS, dir string, when uint64, version string) ([]byte, error) {
 	entries, err := HelpModules(fsys, dir)
 	if err != nil {
 		return nil, err
@@ -182,6 +186,7 @@ func BuildHelpAt(fsys fs.FS, dir string, when uint64) ([]byte, error) {
 		return nil, err
 	}
 
+	b.Librarian = buildver.Librarian(version)
 	b.Created, b.Updated = when, when
 
 	for _, e := range entries {
