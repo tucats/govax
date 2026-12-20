@@ -11,7 +11,7 @@ reached over SSH. Version 1.3 sends them out in every direction. There
 are lots of juicy new features, all of which are explainable. 
 
 Users can now log in from a **web browser**, at a VT100 terminal
-that served from govax. They can log in at the **console**, which is
+that is served from govax. They can log in at the **console**, which is
 now a terminal like any other. And at any of those terminals they can
 edit with **EDT**, VMS's own editor, in keypad mode, at whatever their
 window size is set to.
@@ -247,7 +247,7 @@ editor for a bare EDIT.
   LIBRTL2, govax now has all but 15. New ones include the balanced
   binary trees, `LIB$FIND_IMAGE_SYMBOL`, `LIB$GETQUI`, `LIB$SIM_TRAP`,
   `LIB$DECODE_FAULT`, and `LIB$GET_HOSTNAME`.
-- **HFSRTL**, a library unique to govax gives a properly privileged
+- **HFSRTL**, a library unique to govax, gives a properly privileged
   VAX program the host's files: twenty `HFS$` routines that open, read,
   write, and search host files, with definitions for MACRO, FORTRAN,
   and PL/I.
@@ -331,7 +331,7 @@ such as EDT.
 - **A multiuser system won't run as root.**
 - **A bare `EDIT` runs EDT.** By default, `EDIT` runs the EDT editor. You
   can view or set this using the SHOW EDITOR and SET EDITOR commands. Or
-  set the configuraiton key `vax.editor.default` to `HOST` for
+  set the configuration key `vax.editor.default` to `HOST` for
   your host editor.
 - **MOUNT's second parameter is the volume's label.** To mount a
   container file, use `MOUNT/CONTAINER="file.dsk" DUA1`, or attach it
