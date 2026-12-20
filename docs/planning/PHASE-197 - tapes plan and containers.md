@@ -350,7 +350,9 @@ ones that are the author's to make.
    MUA0=FILE.TAP`, /NOWRITE as the write lock (CONTAINER ATTACH's own,
    which the govax connection's TAPE_LOAD types), `containers.json` and
    the host lock as Phase 191 has them, the operators told. /CREATE makes a blank reel (Decision 6). A
-   loaded, unmounted drive's `$GETDVI` and SHOW DEVICE answers.
+   loaded, unmounted drive's `$GETDVI` and SHOW DEVICE answers. (done
+   2026-12-20; DISMOUNT's unload, which takes the reel out as simh's
+   does, goes with MOUNT of a tape, Phase 199; see the log.)
 6. **Tape probes**: `govax probe` and the connections learn tapes. A
    probe names tapes to give VMS (blank, or a fixture) and to fetch
    afterwards; a connection attaches them (simh's `tq0`, from an
@@ -799,3 +801,34 @@ Reviewed; Phase 197's subtasks under way.
   mounted disk; the density names other than 1600, and formats other
   than Normal-11; what makes "no-unload on dismount"; a mounted tape's
   brief and /FULL lines.
+- Subtask 5, reels in drives. A reel is an attachment of rms's mount
+  table, as a disk's container is (`rms/tapeattach.go`): `AttachOptions`
+  says `Tape` (and `Capacity`, `DefaultTapeCapacity`, simh's TU81's
+  188,743,680 bytes, until Phase 198's key), the open file is wrapped in
+  a `tapeimage.Tape` (the attach scan finds the end of the good data),
+  any size is a reel and an empty file a blank one, and
+  `MountTable.Tape` is the drive's reel for the driver; a mount or
+  INITIALIZE of a Files-11 volume in a tape drive is refused
+  (`errTapeNotVolume`; MOUNT says NOTFILEDEV) until Phase 199. `Create`
+  makes a missing reel, empty and owner-only (`createOwnerOnly`); a
+  reel that exists is used as it is, and a disk's container is never
+  made (`errCreateDisk`). dclcmd's `containerDrive` tells a tape drive
+  by its class; a tape drive's name (MU, MS, MT, MK, MF) that names no
+  device is NOSUCHDEV, never made (the author's note), and
+  ContainerRequest's `Create` for a disk drive is the new
+  `CREATEDISK` (SYSMAN's and MOUNT's, appended so no number moves);
+  NODISK now reads "is not a disk or tape drive". SYSMAN's CONTAINER
+  ATTACH has /CREATE; SHOW and DETACH needed nothing new; OPER, the host
+  gate, containers.json, and OPCOM apply as to a disk. The command
+  line's `--attach` and `--attach-nowrite` take tape drives, held until
+  STARTUP.COM has defined them (`dclcmd.TapeDriveName`), and
+  `--attach-create` makes the reel. A loaded drive answers `$GETDVI`
+  and SHOW DEVICE as an empty one does, as VMS 7.1's did (D01).
+  `TestTP197Oracle` (multitest) runs tp197 at govax, the govax
+  connection's TAPE_LOAD and TAPE_UNLOAD attaching each reel by SYSMAN,
+  and holds S01, D01, and D02 to VMS's capture (`tp197Run`; later
+  phases add cases), carriage returns dropped as mnt191's oracle drops
+  them (the CR after SHOW DEVICE's 80-column heading). Tests: rms's
+  `TestTapeAttach_*`, SYSMAN's `TestContainerReels`, cmd/govax's
+  `TestRun_attachTape`. HELP (SYSMAN's CONTAINER, HELP SYSMAN) and
+  USERS-GUIDE.md's "Containers in drives" and options table updated.

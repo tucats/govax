@@ -92,7 +92,9 @@ type Utility struct {
 	// refusal is a *ContainerFailure. ContainerName is the name
 	// containers.json gives the host file path, and HostAllowed says
 	// whether the process may see a host path. Nil where there are none.
-	ContainerAttach func(device, name string, writeLocked bool) (rms.Attachment, error)
+	// ContainerAttach's create is /CREATE: a tape's reel made, empty,
+	// when its file doesn't exist.
+	ContainerAttach func(device, name string, writeLocked, create bool) (rms.Attachment, error)
 	ContainerDetach func(device string) (rms.Attachment, error)
 	ContainerName   func(path string) (string, bool)
 	HostAllowed     func() bool

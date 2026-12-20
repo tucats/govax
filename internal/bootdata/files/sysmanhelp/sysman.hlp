@@ -28,6 +28,11 @@
    with /NOASSIST.  A container stays in its drive across DISMOUNT, so
    that MOUNT device label mounts it again.
 
+   A tape drive (MUA0: to MUA3:, as STARTUP.COM defines them) takes a
+   reel the same way: a host file in SIMH's tape image format (.tap),
+   which simh's VAX reads and writes too.  An empty file is a blank
+   reel.
+
    ATTACH and DETACH require the OPER privilege, as SYSMAN does.  The
    container is named one of two ways:
 
@@ -52,8 +57,11 @@
 
 2 ATTACH
 
-   Puts a container in a disk drive.  A drive the system hasn't is made,
-   a disk of the container's size.  The drive must be empty.
+   Puts a container in a disk drive, or a reel in a tape drive.  A disk
+   drive the system hasn't is made, a disk of the container's size; a
+   tape drive must have been defined (STARTUP.COM defines
+   vax.tape.drives of them), or the attach is NOSUCHDEV.  The drive
+   must be empty.
 
    Format
 
@@ -63,6 +71,17 @@
    quotation marks.
 
 3 Qualifiers
+/CREATE
+
+      /CREATE
+      /NOCREATE (default)
+
+   Makes a tape drive's reel, an empty file that only its owner may
+   read and write, when the file doesn't exist; a file that exists is
+   used as it is.  Without /CREATE, a missing file is an error, so that
+   a mistyped name isn't a blank tape.  A disk drive's container isn't
+   made by its attach (INITIALIZE/CONTAINER makes one): /CREATE of a
+   disk drive causes -SYSMAN-E-CREATEDISK.
 /WRITE
 
       /WRITE (default)
@@ -70,18 +89,21 @@
 
    /NOWRITE write-locks the drive: every MOUNT of its volume is
    read-only.  A host file that can't be written, or a containers.json
-   entry whose "write" is false, write-locks the drive too.
+   entry whose "write" is false, write-locks the drive too.  A
+   write-locked tape drive is a reel without its write ring: nothing
+   can be written to it.
 
 3 Example
 
      SYSMAN> CONTAINER ATTACH DUA1: "/home/vms/disks/work.dsk"
      SYSMAN> CONTAINER ATTACH DUA2: REFERENCE/NOWRITE
+     SYSMAN> CONTAINER ATTACH/CREATE MUA0: "/home/vms/tapes/backup.tap"
 
 2 DETACH
 
-   Takes the container out of a disk drive, leaving the drive empty.  A
-   drive with a volume mounted causes -SYSMAN-E-VOLMOUNTED: dismount it
-   first.
+   Takes the container out of a disk drive, or the reel out of a tape
+   drive, leaving the drive empty.  A drive with a volume mounted causes
+   -SYSMAN-E-VOLMOUNTED: dismount it first.
 
    Format
 

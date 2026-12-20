@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -139,7 +140,7 @@ func TestContainerRefusals(t *testing.T) {
 		"-RMS-E-FNF, file not found\n" +
 		noderr + `-SYSMAN-E-NOTREGULAR, container "` + dir + `" is not a regular file` + "\n" +
 		noderr + "-SYSMAN-E-NOCONTAINER, " + dev("DUA4") + " holds no container\n" +
-		noderr + "-SYSMAN-E-NODISK, " + dev("NLA0") + " is not a disk drive\n" +
+		noderr + "-SYSMAN-E-NODISK, " + dev("NLA0") + " is not a disk or tape drive\n" +
 		noderr + "-SYSTEM-W-NOSUCHDEV, no such device available\n" +
 		noderr + "-SYSMAN-E-VOLMOUNTED, a volume is mounted on " + dev("DUA0") + " - dismount it first\n"
 
@@ -211,4 +212,74 @@ func TestContainerList(t *testing.T) {
 	}
 
 	_ = two
+}
+
+// TestContainerReels puts reels in tape drives (docs/planning/PHASE-197 -
+// tapes plan and containers.md, Decision 6): a blank reel by its path,
+// one write-locked, one made by /CREATE (empty and owner-only), and a
+// missing one refused without /CREATE; SHOW lists them with no volume;
+// DETACH takes one out. A tape drive STARTUP.COM didn't define is
+// NOSUCHDEV, not made, and /CREATE of a disk drive is CREATEDISK.
+func TestContainerReels(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := containerSystem(t)
+	node := nodeName(s)
+	dir := t.TempDir()
+	blank := filepath.Join(dir, "blank.tap")
+	locked := filepath.Join(dir, "locked.tap")
+	made := filepath.Join(dir, "made.tap")
+
+	for _, path := range []string{blank, locked} {
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := withoutOPCOM(session(t, s,
+		fmt.Sprintf(`CONTAINER ATTACH MUA0: "%s"`, blank),
+		fmt.Sprintf(`CONTAINER ATTACH MUA1: "%s" /NOWRITE`, locked),
+		fmt.Sprintf(`CONTAINER ATTACH MUA2: "%s"`, made),
+		fmt.Sprintf(`CONTAINER ATTACH MUA2: "%s" /CREATE`, made),
+		fmt.Sprintf(`CONTAINER ATTACH MUA4: "%s" /CREATE`, made+"4"),
+		fmt.Sprintf(`CONTAINER ATTACH DUA5: "%s" /CREATE`, filepath.Join(dir, "new.dsk")),
+		"CONTAINER SHOW MU",
+		"CONTAINER DETACH MUA1",
+		"CONTAINER SHOW MUA1",
+		"EXIT"))
+
+	noderr := "%SYSMAN-I-NODERR, error returned from node " + node + "\n"
+	dev := func(d string) string { return "_" + node + "$" + d + ":" }
+	row := func(d, name, status string) string {
+		return fmt.Sprintf("%-20s %-24s %-12s %s\n", dev(d), name, "(none)", status)
+	}
+	want := noderr + `-SYSMAN-E-OPENIN, error opening "` + made + `" as input` + "\n" +
+		"-RMS-E-FNF, file not found\n" +
+		noderr + "-SYSTEM-W-NOSUCHDEV, no such device available\n" +
+		noderr + "-SYSMAN-E-CREATEDISK, " + dev("DUA5") + " is a disk drive - only a tape's reel is created by its attach\n" +
+		"Containers on node " + node + "\n\n" +
+		fmt.Sprintf("%-20s %-24s %-12s %s\n", "Device", "Container", "Volume", "Status") +
+		row("MUA0", "blank.tap", "not mounted, static") +
+		row("MUA1", "locked.tap", "not mounted, write-locked, static") +
+		row("MUA2", "made.tap", "not mounted, static") +
+		"%SYSMAN-I-NOCONTAINERS, no containers are attached\n"
+
+	if got != want {
+		t.Errorf("session:\n%s\nwant:\n%s", got, want)
+	}
+
+	info, err := os.Stat(made)
+	if err != nil || info.Size() != 0 {
+		t.Fatalf("/CREATE's reel: %v, %v; want an empty file", info, err)
+	}
+
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Errorf("/CREATE's reel has mode %v, want 0600", info.Mode().Perm())
+	}
+
+	for _, path := range []string{made + "4", filepath.Join(dir, "new.dsk")} {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("a refused attach made %s: %v", path, err)
+		}
+	}
 }

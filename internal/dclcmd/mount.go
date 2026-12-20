@@ -621,8 +621,11 @@ func (c *Context) driveMounted(physical string) {
 // checked but the drive and the file, write-locked unless write asks
 // (and the file allows), and nothing mounted, as simh's attach puts a
 // pack in a drive. A refusal is MOUNT's message, as MOUNT/CONTAINER's.
-func (c *Context) AttachStanding(device, path string, write bool) error {
-	req := ContainerRequest{Device: device, Name: path, WriteLocked: !write, Kind: rms.AttachStanding, Trusted: true}
+// create is --attach-create's: a tape drive's reel made, empty, if its
+// file doesn't exist.
+func (c *Context) AttachStanding(device, path string, write, create bool) error {
+	req := ContainerRequest{Device: device, Name: path, WriteLocked: !write, Kind: rms.AttachStanding, Trusted: true,
+		Create: create}
 	if _, err := c.AttachContainer(req); err != nil {
 		return c.mountContainerFailure(err)
 	}

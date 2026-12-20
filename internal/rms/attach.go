@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/tucats/govax/internal/tapeimage"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/volume"
@@ -68,6 +69,15 @@ type AttachOptions struct {
 
 	// Kind is how long the attachment lasts.
 	Kind AttachKind
+
+	// Tape says the drive is a tape drive and the container a reel, a
+	// SIMH tape image (tapeattach.go): any size, opened as a
+	// tapeimage.Tape. Capacity is its length in bytes of file position
+	// (0, DefaultTapeCapacity), and Create makes the file, empty, when
+	// there is none (only for a reel).
+	Tape     bool
+	Capacity int64
+	Create   bool
 }
 
 // Attachment describes one drive's container.
@@ -86,8 +96,11 @@ type Attachment struct {
 	// Kind is how long the attachment lasts.
 	Kind AttachKind
 
-	// Blocks is the container's size in 512-byte blocks.
+	// Blocks is the container's size in 512-byte blocks; 0 for a reel.
 	Blocks uint32
+
+	// Tape is set for a reel in a tape drive (tapeattach.go).
+	Tape bool
 }
 
 // attachment is an Attachment with its open file.
@@ -106,6 +119,10 @@ type attachment struct {
 	// written counts the blocks written to the container since it was
 	// attached (BlocksWritten).
 	written atomic.Uint64
+
+	// tape is a reel's open tape image, over file; nil for a disk's
+	// container.
+	tape *tapeimage.Tape
 }
 
 // AttachedError is an attach to a drive that has a container already:
@@ -206,7 +223,20 @@ func (t *MountTable) Attach(device string, o AttachOptions) (Attachment, error) 
 // that isn't a regular file is refused before it is opened (opening a
 // named pipe could wait for a writer forever), and again after, in case
 // it was changed between the two.
+//
+// A reel (o.Tape) is made first, empty and owner-only, when o.Create asks
+// and there is no file; one that exists is used as it is.
 func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
+	if o.Create {
+		if !o.Tape {
+			return nil, &ContainerOpenError{Path: path, Device: key, Err: errCreateDisk}
+		}
+
+		if err := createOwnerOnly(path); err != nil {
+			return nil, &ContainerOpenError{Path: path, Device: key, Err: err}
+		}
+	}
+
 	before, err := os.Stat(path)
 	if err != nil {
 		return nil, &ContainerOpenError{Path: path, Device: key, Err: err}
@@ -242,6 +272,11 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 	}
 
 	a := &attachment{file: f, info: info}
+
+	// A reel has no blocks to count (tapeattach.go).
+	if o.Tape {
+		return openTapeAttachment(key, path, o, a, locked)
+	}
 
 	size := info.Size()
 
@@ -362,6 +397,10 @@ func (t *MountTable) MountAttached(device string, writable bool) error {
 	a, ok := t.attached[key]
 	if !ok {
 		return &NoMediumError{Device: key}
+	}
+
+	if a.tape != nil {
+		return &NotVolumeError{Path: a.Path, Device: key, Err: errTapeNotVolume}
 	}
 
 	if a.WriteLocked {
@@ -666,6 +705,10 @@ func (t *MountTable) InitializeAttached(device, label string, owner uint32) erro
 
 	if _, mounted := t.mounts[key]; mounted {
 		return ErrMounted
+	}
+
+	if a.tape != nil {
+		return &NotVolumeError{Path: a.Path, Device: key, Err: errTapeNotVolume}
 	}
 
 	if a.WriteLocked {

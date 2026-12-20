@@ -293,3 +293,61 @@ func TestRun_attach(t *testing.T) {
 func onDevice(label, device string) *regexp.Regexp {
 	return regexp.MustCompile(`%MOUNT-I-MOUNTED, ` + label + ` mounted on _[A-Z0-9_]+\$` + device + `:\n`)
 }
+
+// TestRun_attachTape checks --attach and --attach-create for tape drives
+// (docs/planning/PHASE-197 - tapes plan and containers.md, Decisions 4
+// and 6): their reels go in after STARTUP.COM has defined MUA0: to
+// MUA3:, the one --attach-create names made, empty, since it doesn't
+// exist; and a reel for a drive STARTUP.COM didn't define ends govax
+// with NOSUCHDEV.
+func TestRun_attachTape(t *testing.T) {
+	dir := t.TempDir()
+	withSystemVolume(t, systemFlags{file: filepath.Join(dir, "govax-system.dsk")})
+
+	savedRoot, savedHost := rootOverride, hostRoot
+	rootOverride, hostRoot = dir, dir
+
+	t.Cleanup(func() { rootOverride, hostRoot = savedRoot, savedHost })
+
+	blank := filepath.Join(dir, "blank.tap")
+	if err := os.WriteFile(blank, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	made := filepath.Join(dir, "made.tap")
+
+	saved := mountRequests
+	t.Cleanup(func() { mountRequests = saved })
+
+	mountRequests = []mountRequest{
+		{device: "MUA0", path: blank, write: true, attachOnly: true},
+		{device: "MUA3:", path: made, write: true, attachOnly: true, create: true},
+	}
+
+	var buf bytes.Buffer
+
+	if err := run(nil, 0, 0, &buf, emptyStdin(), []string{"MCR SYSMAN CONTAINER SHOW MU"}); err != nil {
+		t.Fatalf("run: %v\n%s", err, buf.String())
+	}
+
+	for _, want := range []*regexp.Regexp{
+		regexp.MustCompile(`(?m)^_[A-Z0-9_]+\$MUA0: +blank\.tap +\(none\) +not mounted, static$`),
+		regexp.MustCompile(`(?m)^_[A-Z0-9_]+\$MUA3: +made\.tap +\(none\) +not mounted, static$`),
+	} {
+		if !want.MatchString(buf.String()) {
+			t.Errorf("no line matching %s:\n%s", want, buf.String())
+		}
+	}
+
+	if info, err := os.Stat(made); err != nil || info.Size() != 0 {
+		t.Errorf("--attach-create's reel: %v, %v; want an empty file", info, err)
+	}
+
+	mountRequests = []mountRequest{{device: "MUA4", path: blank, write: true, attachOnly: true}}
+	buf.Reset()
+
+	err := run(nil, 0, 0, &buf, emptyStdin(), []string{"SHOW DEVICE MU"})
+	if err == nil || !strings.Contains(err.Error(), "NOSUCHDEV") {
+		t.Errorf("--attach MUA4: run = %v, want NOSUCHDEV\n%s", err, buf.String())
+	}
+}

@@ -43,7 +43,10 @@ when it starts.
    /BLOCKSIZE (ILLANSIBS), /RECORDSIZE, /OVERRIDE=(ACCESSIBILITY,
    EXPIRATION, IDENTIFICATION, OWNER_IDENTIFIER), /PROTECTION, /[NO]HDR3,
    /[NO]UNLOAD, /[NO]WRITE, NOVOLACC and NOFILACC; `$MOUNT`'s tape items
-   taken; DISMOUNT; SHOW DEVICE/FULL and `F$GETDVI` of a mounted tape.
+   taken; DISMOUNT, which without /NOUNLOAD takes the reel out of the
+   drive (detaches it), as simh's VMS 7.1 did (tp197's U01: the probe's
+   DETACH afterwards found "Unit not attached"; moved here from Phase
+   197's subtask 5); SHOW DEVICE/FULL and `F$GETDVI` of a mounted tape.
 4. The tape ACP's file functions: IO$_CREATE (at the end of the volume
    set, at BOT with FIB$V_REWIND, at FIB$V_CURPOS), IO$_ACCESS (a name,
    wildcards, version 0, FIB$V_REWIND), virtual blocks within a file

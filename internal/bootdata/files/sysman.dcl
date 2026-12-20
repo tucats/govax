@@ -98,8 +98,9 @@ grammar sysman
         keyword     detach              /syntax=container_detach
         keyword     show                /syntax=container_show
 
-    ! CONTAINER ATTACH device container [/NOWRITE]: the container a host
-    ! path, or a name containers.json gives.
+    ! CONTAINER ATTACH device container [/NOWRITE] [/CREATE]: the
+    ! container a host path, or a name containers.json gives; /CREATE
+    ! makes a tape drive's reel, empty, when its file doesn't exist.
     syntax container_attach
         parameter   device              -
                     /type=$any                   -
@@ -108,6 +109,7 @@ grammar sysman
                     /type=$any                   -
                     /prompt="Container"
         qualifier   write
+        qualifier   create
 
     ! CONTAINER DETACH device.
     syntax container_detach

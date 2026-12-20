@@ -12,11 +12,13 @@ import (
 // SYSMAN's CONTAINER commands (docs/planning/PHASE-191 - containers and
 // devices.md, Decision 8): govax's own, for putting a container in a
 // disk drive, taking it out, and showing the drives' containers, as an
-// operator loads a pack on a VAX. VMS's SYSMAN has no such commands;
+// operator loads a pack on a VAX; and for a reel in a tape drive the
+// same way (docs/planning/PHASE-197 - tapes plan and containers.md,
+// Decision 6), /CREATE making a reel that doesn't exist yet, blank. VMS's SYSMAN has no such commands;
 // SYSMAN's own ATTACH is DCL's process ATTACH, so these are a component
 // with functions, as DISKQUOTA's are.
 //
-//	CONTAINER ATTACH device container [/NOWRITE]
+//	CONTAINER ATTACH device container [/NOWRITE] [/CREATE]
 //	CONTAINER DETACH device
 //	CONTAINER SHOW [device]
 //
@@ -54,7 +56,9 @@ func (u *Utility) containerAttach(r *dcl.Result) error {
 	device := strings.TrimSpace(r.String("DEVICE"))
 	name := strings.TrimSpace(r.String("CONTAINER"))
 
-	if _, err := u.ContainerAttach(device, name, r.Negated("WRITE")); err != nil {
+	create := r.Present("CREATE") && !r.Negated("CREATE")
+
+	if _, err := u.ContainerAttach(device, name, r.Negated("WRITE"), create); err != nil {
 		u.containerFailure(err)
 	}
 

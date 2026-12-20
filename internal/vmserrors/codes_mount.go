@@ -37,6 +37,10 @@ const (
 	mountOprqstCan
 	mountRqstDon
 	mountBadReply
+
+	// Phase 197: CREATEDISK, an attach asked to make a disk drive's
+	// container (dclcmd's containers.go).
+	mountCreateDisk
 )
 
 // MountContainerCodes are MOUNT/CONTAINER's refusals, by ident, the same
@@ -53,6 +57,7 @@ var MountContainerCodes = map[string]uint32{
 	"OPENIN":     MOUNTFacility<<FacilityPosition | mountOpenIn<<MessagePosition | StatusSevere,
 	"NODISK":     MOUNTFacility<<FacilityPosition | mountNoDisk<<MessagePosition | StatusSevere,
 	"RAMDISK":    MOUNTFacility<<FacilityPosition | mountRAMDisk<<MessagePosition | StatusSevere,
+	"CREATEDISK": MOUNTFacility<<FacilityPosition | mountCreateDisk<<MessagePosition | StatusSevere,
 }
 
 // MOUNT facility status codes.
@@ -238,8 +243,9 @@ func init() {
 		"NOTREGULAR": "container !S is not a regular file",
 		"NOTBLOCKS":  "container !S is not a whole number of blocks",
 		"OPENIN":     "error opening !S as input",
-		"NODISK":     "!S is not a disk drive",
+		"NODISK":     "!S is not a disk or tape drive",
 		"RAMDISK":    "!S is a RAM disk, which holds no container",
+		"CREATEDISK": "!S is a disk drive - only a tape's reel is created by its attach",
 	} {
 		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
 	}

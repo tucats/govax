@@ -480,12 +480,23 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// --attach and --mount put their containers in the drives, in the
 	// order given, as standing attachments; --mount mounts its volume,
 	// as a system volume with no label checked (docs/planning/PHASE-191 -
-	// containers and devices.md, Decision 9).
+	// containers and devices.md, Decision 9). A reel for a tape drive
+	// waits for STARTUP.COM, which defines the tape drives
+	// (docs/planning/PHASE-197 - tapes plan and containers.md, Decision
+	// 4): tapeRequests, attached after it.
+	var tapeRequests []mountRequest
+
 	for _, m := range mountRequests {
 		device := c.Commands().ResolveUnit(m.device)
 
+		if m.attachOnly && dclcmd.TapeDriveName(strings.TrimSuffix(strings.TrimPrefix(device, "_"), ":")) {
+			tapeRequests = append(tapeRequests, m)
+
+			continue
+		}
+
 		if m.attachOnly {
-			if err := c.Commands().AttachStanding(device, m.path, m.write); err != nil {
+			if err := c.Commands().AttachStanding(device, m.path, m.write, m.create); err != nil {
 				return err
 			}
 
@@ -538,6 +549,15 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// command in it that fails has shown its message, which ends it.
 	if err := c.RunStartup(d.Dispatch); err != nil && !vmserrors.MessageInhibited(err) {
 		fmt.Fprintln(out, "%"+err.Error())
+	}
+
+	// The command line's reels go in the tape drives STARTUP.COM has
+	// defined; a drive it didn't define is NOSUCHDEV, which ends govax
+	// as any other --attach's failure does.
+	for _, m := range tapeRequests {
+		if err := c.Commands().AttachStanding(c.Commands().ResolveUnit(m.device), m.path, m.write, m.create); err != nil {
+			return err
+		}
 	}
 
 	// With paging on, the page file is installed now, after STARTUP.COM and

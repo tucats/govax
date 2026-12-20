@@ -64,7 +64,7 @@ func mnt191System(t *testing.T) *multitest.System {
 		}
 	}
 
-	if err := s.C.Commands().AttachStanding("DUA2", scratch, true); err != nil {
+	if err := s.C.Commands().AttachStanding("DUA2", scratch, true, false); err != nil {
 		t.Fatal(err)
 	}
 

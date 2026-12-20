@@ -35,6 +35,14 @@ import (
 // The drive is a disk's name with a unit (DUA1); a device of that name
 // that isn't a disk is refused, and one that doesn't exist is made, as
 // MOUNT makes one, sized from the container.
+//
+// Or the drive is a tape drive (MUA0), and the container a reel, a SIMH
+// tape image (docs/planning/PHASE-197 - tapes plan and containers.md,
+// Decisions 4 and 6). A tape drive is never made by an attach: it must
+// have been defined, as STARTUP.COM defines MUA0: to MUA3:, so a site
+// decides how many it has; a tape drive's name that names no device is
+// SS$_NOSUCHDEV. Only a reel is made by its attach (Create), empty, when
+// the file doesn't exist.
 
 // ContainerRequest is an attach.
 type ContainerRequest struct {
@@ -56,6 +64,11 @@ type ContainerRequest struct {
 	// the operators aren't told, as VMS's boot tells them nothing of its
 	// drives.
 	Trusted bool
+
+	// Create makes the container, an empty reel, when its file doesn't
+	// exist (SYSMAN's /CREATE, the command line's --attach-create): for
+	// a tape drive only (ContainerCreateDisk otherwise).
+	Create bool
 }
 
 // ContainerProblem is the kind of a refusal.
@@ -81,6 +94,10 @@ const (
 	// ContainerNotDisk: Device names a device that isn't a disk, or a
 	// RAM disk (RAMDisk set).
 	ContainerNotDisk
+
+	// ContainerCreateDisk: Create asked of a disk drive, whose
+	// container an attach can't make (it has a size).
+	ContainerCreateDisk
 
 	// ContainerFile: rms refused the file or the drive (Err: an
 	// *rms.AttachedError, *rms.InUseError, *rms.NotRegularError,
@@ -129,34 +146,69 @@ func (e *ContainerError) Unwrap() error { return e.Err }
 // privOPER is OPER's bit.
 var privOPER = uint64(1) << vmsdef.Symbols["PRV$V_OPER"]
 
-// containerDrive is the drive device names, physical (DUA1): a disk's
-// name with a unit, a disk if it exists.
-func (c *Context) containerDrive(device string) (string, error) {
+// containerDrive is the drive device names, physical (DUA1), and
+// whether it is a tape drive: a disk's name with a unit, a disk if it
+// exists; or a tape drive's, which must exist (tapeControllers).
+func (c *Context) containerDrive(device string) (name string, tape bool, err error) {
 	physical, err := c.mountDevice(strings.TrimSpace(device))
 	if err != nil {
-		return "", &ContainerError{Problem: ContainerBadDevice, Device: device, Status: ssIvDevNam}
+		return "", false, &ContainerError{Problem: ContainerBadDevice, Device: device, Status: ssIvDevNam}
 	}
 
-	name := strings.TrimSuffix(strings.TrimPrefix(physical, "_"), ":")
+	name = strings.TrimSuffix(strings.TrimPrefix(physical, "_"), ":")
 	if i := strings.LastIndexByte(name, '$'); i >= 0 {
 		name = name[i+1:]
 	}
 
 	if !deviceNameValid(name) || !strings.ContainsAny(name, "0123456789") {
-		return "", &ContainerError{Problem: ContainerBadDevice, Device: name, Status: ssNoSuchDev}
+		return "", false, &ContainerError{Problem: ContainerBadDevice, Device: name, Status: ssNoSuchDev}
 	}
 
 	if _, ram := RAMDiskName(name); ram {
-		return "", &ContainerError{Problem: ContainerNotDisk, Device: name, RAMDisk: true}
+		return "", false, &ContainerError{Problem: ContainerNotDisk, Device: name, RAMDisk: true}
 	}
 
-	if c.Devices != nil {
-		if d, found := c.Devices.Find(name); found && d.DevClass != iodev.DeviceClassDisk {
-			return "", &ContainerError{Problem: ContainerNotDisk, Device: name}
+	if c.Devices == nil {
+		return name, false, nil
+	}
+
+	d, found := c.Devices.Find(name)
+
+	switch {
+	case found && d.DevClass == iodev.DeviceClassTape:
+		return name, true, nil
+	case found && d.DevClass != iodev.DeviceClassDisk:
+		return "", false, &ContainerError{Problem: ContainerNotDisk, Device: name}
+	case !found && tapeControllerName(name):
+		// A tape drive nothing defined: the site hasn't one.
+		return "", false, &ContainerError{Problem: ContainerBadDevice, Device: name, Status: ssNoSuchDev}
+	}
+
+	return name, false, nil
+}
+
+// tapeControllers are the controller names VMS gives tape drives: MU
+// (TMSCP: TU81, TK50, TA81, ...), MS (TS11), MT (TM03: TU77, TE16), MK
+// (SCSI), and MF (TA78). A drive named for one is a tape drive, so an
+// attach to one that hasn't been defined is refused rather than made a
+// disk drive.
+var tapeControllers = []string{"MU", "MS", "MT", "MK", "MF"}
+
+// TapeDriveName reports whether name (MUA0, a physical device name with
+// no node or colon) is a tape drive's by its controller: cmd/govax holds
+// --attach's tape drives back until STARTUP.COM has defined them.
+func TapeDriveName(name string) bool { return tapeControllerName(strings.ToUpper(name)) }
+
+// tapeControllerName reports whether name (MUA0) is a tape drive's by its
+// controller.
+func tapeControllerName(name string) bool {
+	for _, prefix := range tapeControllers {
+		if strings.HasPrefix(name, prefix) {
+			return true
 		}
 	}
 
-	return name, nil
+	return false
 }
 
 // mayOperate reports why the process may not put containers in drives
@@ -195,12 +247,17 @@ func (c *Context) ContainerList() (*containerlist.List, error) {
 // allow, making the drive's device if there's none, and tells the
 // operators. It returns the attachment, or a *ContainerError.
 func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) {
-	device, err := c.containerDrive(req.Device)
+	device, tape, err := c.containerDrive(req.Device)
 	if err != nil {
 		return rms.Attachment{}, err
 	}
 
-	opts := rms.AttachOptions{Name: req.Name, Path: req.Name, WriteLocked: req.WriteLocked, Kind: req.Kind}
+	if req.Create && !tape {
+		return rms.Attachment{}, &ContainerError{Problem: ContainerCreateDisk, Device: device}
+	}
+
+	opts := rms.AttachOptions{Name: req.Name, Path: req.Name, WriteLocked: req.WriteLocked, Kind: req.Kind,
+		Tape: tape, Create: req.Create}
 	listed := false
 
 	if !req.Trusted {
@@ -260,7 +317,7 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 // the operators: OPER, a drive with a container and no volume mounted.
 // It returns the attachment it ended, or a *ContainerError.
 func (c *Context) DetachContainer(device string) (rms.Attachment, error) {
-	physical, err := c.containerDrive(device)
+	physical, _, err := c.containerDrive(device)
 	if err != nil {
 		return rms.Attachment{}, err
 	}
@@ -362,8 +419,9 @@ func (c *Context) ExplainContainer(err error) (ContainerMessage, bool) {
 //	NOTREGULAR   container !AS is not a regular file
 //	NOTBLOCKS    container !AS is not a whole number of blocks
 //	OPENIN       error opening !AS as input
-//	NODISK       !AS is not a disk drive
+//	NODISK       !AS is not a disk or tape drive
 //	RAMDISK      !AS is a RAM disk, which holds no container
+//	CREATEDISK   !AS is a disk drive - only a tape's reel is created by its attach
 //	NOCONTAINER  !AS holds no container
 //	VOLMOUNTED   a volume is mounted on !AS - dismount it first
 
@@ -398,6 +456,8 @@ func (e *ContainerError) message(node string) ContainerMessage {
 		}
 
 		return ContainerMessage{Ident: "NODISK", Args: []string{dev(e.Device)}}
+	case ContainerCreateDisk:
+		return ContainerMessage{Ident: "CREATEDISK", Args: []string{dev(e.Device)}}
 	}
 
 	var (

@@ -80,12 +80,16 @@ var utilityFacilities = []struct {
 		{"NOTREGULAR", 'E', "container !AS is not a regular file", 0},
 		{"NOTBLOCKS", 'E', "container !AS is not a whole number of blocks", 0},
 		{"OPENIN", 'E', "error opening !AS as input", 0},
-		{"NODISK", 'E', "!AS is not a disk drive", 0},
+		{"NODISK", 'E', "!AS is not a disk or tape drive", 0},
 		{"RAMDISK", 'E', "!AS is a RAM disk, which holds no container", 0},
 		{"NOCONTAINER", 'E', "!AS holds no container", 0},
 		{"VOLMOUNTED", 'E', "a volume is mounted on !AS - dismount it first", 0},
 		// CONTAINER SHOW with no container in the drives named.
 		{"NOCONTAINERS", 'I', "no containers are attached", 0},
+		// CONTAINER ATTACH/CREATE of a disk drive (Phase 197: only a
+		// tape's reel is made by its attach), appended so that no
+		// number before it moves.
+		{"CREATEDISK", 'E', "!AS is a disk drive - only a tape's reel is created by its attach", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

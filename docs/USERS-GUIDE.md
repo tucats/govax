@@ -434,8 +434,9 @@ Each time govax starts, it performs these steps:
 1. Mounts the system volume on `DUA0:`, creating it on the first run
    ([The system volume](#the-system-volume)).
 2. Puts the containers named by the `--attach` and `--attach-nowrite`
-   command line options in their drives, and mounts those named by
-   `--mount` and `--mount-write`.
+   command line options in their disk drives, and mounts those named by
+   `--mount` and `--mount-write`. (Reels for tape drives wait until
+   step 4 has defined the drives.)
 3. Mounts the default volume, if `vax.default.volume.file` is set.
 4. Runs `SYS$MANAGER:STARTUP.COM` from the system volume. This DCL
    command procedure is the govax equivalent of a system startup
@@ -1082,6 +1083,7 @@ Global options precede the subcommand or command.
 | `--mount-write DEV=FILE` | Mount the container for reading and writing. This option can be repeated. |
 | `--attach DEV=FILE` | Put the container `FILE` in drive `DEV` and leave its volume unmounted, as SYSMAN's `CONTAINER ATTACH` does, so that a `MOUNT DEV: label` in a command procedure finds it ([Containers in drives](#containers-in-drives)). The container stays in the drive across `DISMOUNT`. Like `--mount`, it needs no privilege and ignores `containers.json`. This option can be repeated. |
 | `--attach-nowrite DEV=FILE` | The same, with the drive write-locked: every mount of the volume is read-only. |
+| `--attach-create DEV=FILE` | Put the reel `FILE` in tape drive `DEV`, making it blank (an empty file) if it doesn't exist. `--attach` and `--attach-nowrite` take tape drives too; a reel goes in after `STARTUP.COM` has defined the tape drives ([Containers in drives](#containers-in-drives)). |
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, `--user` (or the `GOVAX_DEFAULT_USER` environment variable) names an account to log in at the console at boot, without it the console waits for a login, and `vax.default.user` is ignored; `--user` then needs a console with a terminal, and when `vax.console.logout.shutdown` is true, the account must be authorized SYSPRV or SETPRV. |
@@ -3467,6 +3469,15 @@ Container "project.dsk" detached from _GOVAX$DUA2:
   drive; `/NOWRITE` write-locks the drive, so that every mount of the
   volume is read-only. A drive the system hasn't yet is made, a disk of
   the container's size. A container is in one drive at a time.
+- A tape drive takes a reel the same way: a host file in SIMH's tape
+  image format (`.tap`), which simh's VAX reads and writes too. An
+  empty file is a blank reel. `STARTUP.COM` defines the tape drives,
+  TU81s named `MUA0:` to `MUA3:` (`vax.tape.drives` says how many, 0
+  for none), and an attach never makes one: a tape drive that wasn't
+  defined is `NOSUCHDEV`. `/CREATE` makes a reel that doesn't exist,
+  blank; without it a missing file is an error, so that a mistyped name
+  isn't a blank tape. A write-locked tape drive is a reel without its
+  write ring.
 - `CONTAINER DETACH device` takes it out. The volume must be dismounted
   first.
 - `CONTAINER SHOW [device]` lists the drives' containers. A *static*
@@ -3512,7 +3523,9 @@ directory, a named pipe, or a device node is refused
 
 From the host shell, `--attach DEV=FILE` and `--attach-nowrite DEV=FILE`
 put containers in drives before anything else happens, with their
-volumes not mounted, and `--mount DEV=FILE` and `--mount-write DEV=FILE`
+volumes not mounted (a tape drive's reel after `STARTUP.COM` has
+defined the drive, and `--attach-create DEV=FILE` makes the reel if it
+doesn't exist), and `--mount DEV=FILE` and `--mount-write DEV=FILE`
 mount them as well. These are the host user's choices, so they need no
 privilege and ignore `containers.json`. A script can use them to run a
 program that needs a volume:

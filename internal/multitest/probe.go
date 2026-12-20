@@ -126,7 +126,7 @@ func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.Connection
 	// The volume is in the exchange's drive before the probe runs, as
 	// the connection's --attach puts it there (docs/planning/PHASE-191 -
 	// containers and devices.md, Decision 14), and comes out after.
-	if err := s.C.Commands().AttachStanding(lp.Connection.ExchangeDevice, vol, true); err != nil {
+	if err := s.C.Commands().AttachStanding(lp.Connection.ExchangeDevice, vol, true, false); err != nil {
 		s.t.Fatalf("multitest: the exchange volume: %v", err)
 	}
 

@@ -182,10 +182,11 @@ func (c *Interpreter) readUtilityProcedure(spec string) ([]string, error) {
 // sysmanAttach is SYSMAN's CONTAINER ATTACH (docs/planning/PHASE-191 -
 // containers and devices.md, Decision 8): a standing attachment, as
 // dclcmd's rules allow.
-func (c *Interpreter) sysmanAttach(device, name string, writeLocked bool) (rms.Attachment, error) {
+func (c *Interpreter) sysmanAttach(device, name string, writeLocked, create bool) (rms.Attachment, error) {
 	cmd := c.CommandContext()
 
-	a, err := cmd.AttachContainer(dclcmd.ContainerRequest{Device: device, Name: name, WriteLocked: writeLocked, Kind: rms.AttachStanding})
+	a, err := cmd.AttachContainer(dclcmd.ContainerRequest{Device: device, Name: name, WriteLocked: writeLocked,
+		Kind: rms.AttachStanding, Create: create})
 
 	return a, sysmanContainerFailure(cmd, err)
 }

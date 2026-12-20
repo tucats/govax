@@ -184,6 +184,11 @@ type mountRequest struct {
 	// attachOnly is --attach's and --attach-nowrite's: the container put
 	// in the drive, its volume not mounted.
 	attachOnly bool
+
+	// create is --attach-create's: a tape drive's reel, made empty when
+	// its file doesn't exist (docs/planning/PHASE-197 - tapes plan and
+	// containers.md, Decision 6).
+	create bool
 }
 
 // systemFlags are the system volume's options. An empty string is an
@@ -310,17 +315,24 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "attach",
-		Description:          "Put a container in a disk drive, its volume not mounted (DEVICE=container; repeatable)",
+		Description:          "Put a container in a disk drive, or a reel in a tape drive, its volume not mounted (DEVICE=container; repeatable)",
 		ParameterDescription: "device=container",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach", true) },
 	},
 	{
 		LongName:             "attach-nowrite",
-		Description:          "Put a container in a disk drive, write-locked, its volume not mounted (DEVICE=container; repeatable)",
+		Description:          "Put a container in a disk drive, or a reel in a tape drive, write-locked, its volume not mounted (DEVICE=container; repeatable)",
 		ParameterDescription: "device=container",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach-nowrite", false) },
+	},
+	{
+		LongName:             "attach-create",
+		Description:          "Put a reel in a tape drive, making it blank if the file doesn't exist (DEVICE=file; repeatable)",
+		ParameterDescription: "device=file",
+		OptionType:           cli.StringType,
+		Action:               func(c *cli.Context) error { return addAttach(c, "attach-create", true) },
 	},
 	{
 		LongName:             "user",
@@ -1379,7 +1391,8 @@ func addAttach(c *cli.Context, name string, write bool) error {
 		return fmt.Errorf("--%s %q: expected DEVICE=container", name, text)
 	}
 
-	mountRequests = append(mountRequests, mountRequest{device: device, path: path, write: write, attachOnly: true})
+	mountRequests = append(mountRequests, mountRequest{device: device, path: path, write: write, attachOnly: true,
+		create: name == "attach-create"})
 
 	return nil
 }
