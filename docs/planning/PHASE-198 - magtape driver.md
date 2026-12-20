@@ -452,3 +452,18 @@ written.
   the run will compare with VMS's answer. `govax tape list` now says
   "record of 1 byte". Next: the author's run on simh, then
   `TestDRV198Oracle`.
+- drv198's first run on simh (the author's, 2026-12-20) passed S00 to
+  R02, then stopped in K01. A SKIPRECORD after the two tape marks that
+  end SCRATCH's data stopped simh itself ("Unexpected internal error
+  ... TQ0 which returned 66 - I/O error", `sim>`), a defect of simh's
+  when a forward space starts at the end of the file with no EOM
+  marker. TAPE-FORMAT.md's section 9 records it. Reads there are safe
+  (position lost). The script now never spaces forward past a reel's
+  last tape mark: K01 loses that SKIPRECORD, K02 writes a guard after
+  the logical end of the volume, and X01, X02, and L01 skip exact
+  counts of files. The README's "The first run" lists what that run's
+  cases showed govax doing otherwise (VOLINV and MEDOFL before a
+  PACKACK, reverse reads at the start of the buffer, a SKIPRECORD
+  that doesn't stop at the logical end, the label and logical name
+  of a foreign mount, 12 operations for it, DEVDEPEND's density). The
+  probe passes at govax again; the second run is the author's.

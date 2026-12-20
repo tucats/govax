@@ -128,16 +128,22 @@ VMS's afterwards.
 | W01 | writes of 80, 81, 100, 14, 13, 1, 0, 65,535, and 200 bytes (WRITELBLK, WRITEVBLK, WRITEPBLK, and /DATACHECK), a tape mark, a record, two tape marks |
 | R01 | reads forward of what W01 wrote, into buffers larger and smaller than the record, of 13 bytes, and of none; /INHRETRY and /DATACHECK; the tape marks and the end of the data; SHOW DEVICE/FULL after it |
 | R02 | reads in reverse, from the logical end of the volume to BOT and past it, two into small buffers |
-| K01 | SKIPRECORD forward to a tape mark, between the two tape marks at the logical end of the volume, the reads there; back to BOT and at it; 0 and 32,767 |
-| K02 | SKIPFILE forward to the logical end of the volume and again there; back one file at a time, to BOT and at it; 0 |
+| K01 | SKIPRECORD forward to a tape mark and over the two tape marks at the logical end of the volume, then reads past them; back to BOT and at it; 0 and 32,767 |
+| K02 | a guard written after the logical end of the volume (a tape mark, a record, eight tape marks); SKIPFILE forward to the logical end of the volume and again there; back one file at a time, to BOT and at it; 0 |
 | P01 | SENSEMODE into 8, 12, and 4 bytes, SENSECHAR; SETMODE to 1600, 800, and 6250 bpi at BOT and to 1600 away from it; a buffer size of 2048; SETCHAR; SETMODE with 12 bytes; the drive's items after it |
 | N01 | NOP, FLUSH, REWIND/NOWAIT, REWIND/RETENSION, and function code `%X3F` |
-| X01 | the functions on the tape mounted foreign with no privileges, with LOG_IO, and with PHY_IO; writes at the logical end of the volume; AVAILABLE with no privileges and with them, and the reads after it |
+| X01 | the functions on the tape mounted foreign with no privileges, with LOG_IO, and with PHY_IO; writes after the second tape mark, then two tape marks, which leave three files; AVAILABLE with no privileges and with them, and the reads after it |
 | X02 | MUA0:'s protection set to R, RL, RP, and RW for every category, each round a foreign mount, a read, a physical read, SENSECHAR, and a tape mark written with no privileges; no access at all; the protection put back |
 | G01 | MOUNT/FOREIGN with /SYSTEM, /GROUP, and /SHARE |
 | G02 | MOUNT/FOREIGN with /BLOCKSIZE of 2048, 10, and 70,000, /DENSITY of 800, 1600, and 6250, /QUOTA, and /PROCESSOR=UNIQUE |
 | G03 | DISMOUNT of the tape by another job, a detached process |
-| L01 | SHOW DEVICE/FULL at a tape mark, with the position lost after reading past the end of the data, and at BOT after a REWIND; the reads while the position is lost |
+| L01 | SHOW DEVICE/FULL at a tape mark; with the position lost, after 12 reads from the logical end of the volume over what is left of K02's guard and past the end of the data; and at BOT after a REWIND; the reads while the position is lost |
+
+No case spaces forward past a reel's last tape mark, because simh
+can't (see the first run, below). Each forward skip stops at a tape
+mark that is there: a count of files that the reel has, or a
+SKIPRECORD that ends at the next tape mark. K02's guard catches a
+SKIPFILE that doesn't stop at the logical end of the volume.
 | O01 | ODD read forward: the noise blocks, the flagged record, and the reads after it; SKIPRECORD over the flagged record |
 | O02 | ODD skipped: whether SKIPRECORD counts the noise blocks, and what it does at the flagged record |
 | O03 | ODD's long records: 70,000 bytes, then 65,535 and 65,536 bytes read into 65,535; the end of the data |
@@ -151,6 +157,41 @@ VMS's afterwards.
 | Y01 | MUA2:, empty: SENSEMODE, a read, and a physical read; PACKACK, with WAIT loaded after 30 seconds if it is still waiting; then PACKACK and a read with WAIT in |
 | Y02 | MOUNT/FOREIGN of the empty MUA2:, with WAIT loaded after 120 seconds if it is still waiting; SHOW TIME before and after |
 | Y03 | INITIALIZE of the empty MUA2:, with WAIT loaded after 30 seconds if it is still waiting; SHOW TIME before and after |
+
+## The first run (2026-12-20)
+
+The author's first run passed S00 to R02. In K01, a SKIPRECORD issued
+after the two tape marks that end SCRATCH's data stopped simh itself:
+`%SIM-ERROR: Unexpected internal error while processing event for TQ0
+which returned 66 - I/O error`, then `sim>`. The case timed out, and
+the author stopped the run. A forward space that starts at the end of
+the file, where no end-of-medium marker is, is simh's defect
+(TAPE-FORMAT.md, section 9). Reads there are safe: R01's two reads
+past the end of the data each returned position lost. The script now
+keeps every forward space inside the data. K01 lost its last
+SKIPRECORD. K02 writes its guard. X01, X02, and L01 skip an exact
+number of files.
+
+That run's cases already showed several things govax does otherwise:
+
+- Before a PACKACK, a logical function is VOLINV, and a physical one,
+  NOP included, is MEDOFL. READVBLK is NOPRIV. After a PACKACK, the
+  logical functions work on a drive that isn't mounted.
+- A failed SENSEMODE or SENSECHAR still writes the buffer, with what
+  looks like stale data, a system address among it.
+- A write or read of 0 bytes succeeds and does nothing. The IOSB's
+  second longword is 0.
+- A reverse read puts the record at the start of the buffer, in its
+  forward order. A reverse read into a smaller buffer gets the
+  record's first bytes.
+- A SKIPRECORD that starts between the two tape marks at the logical
+  end of the volume spaces over the second, with ENDOFFILE and a count
+  of 1.
+- MOUNT/FOREIGN with a label keeps it as the volume label. A logical
+  name given takes `TAPE$`'s place. Either name is in the job's table.
+  The foreign mount alone counted 12 operations.
+- DEVDEPEND's density reads 1600 after a SENSEMODE or a read, though
+  a write's IOSB shows 6250.
 
 ## The oracle
 

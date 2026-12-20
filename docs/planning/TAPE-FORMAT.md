@@ -605,6 +605,17 @@ become:
 - **TMSCP position-with-LEOT-detection.** Uses the double-tape-mark rule
   (§7.4).
 - **Rewind and unload.** Position 0. An unload also detaches, on the TS.
+- **Spacing forward from the end of the file.** Observed, not read
+  from any source: simh V4.0-0 (git commit 47b7ddab) stops the whole
+  simulator when a forward space starts at the end of the file and no
+  EOM marker is there. The console shows `%SIM-ERROR: Unexpected
+  internal error while processing event for TQ0 which returned 66 - I/O
+  error`, then `sim>`. VMS's command never completes. drv198's first
+  run met it with a SKIPRECORD issued after the two tape marks that end
+  the data of a reel VMS wrote (2026-12-20). A *read* there is safe. It
+  returns position lost, as EOM does. This is simh's defect, not the
+  format's, and govax needn't copy it. A probe on simh must not space
+  forward past a reel's last tape mark.
 
 **Inference.** Nothing in these controllers writes gap markers or sets
 the error flag. So an image VMS wrote on simh's VAX contains only data

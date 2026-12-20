@@ -96,7 +96,7 @@ PROCEDURE PROTECTED prot
     DRV "READLBLK 100"
     DRV "READPBLK 100"
     DRV "SENSECHAR 12"
-    DRV "SKIPFILE 10"
+    DRV "SKIPFILE 3"
     DRV "WRITEOF"
     DRV "PRIV ALL"
     ENDDRV
@@ -249,13 +249,19 @@ CASE R02 "reads in reverse: from the end, over the tape marks, to BOT and past i
     ENDDRV
 END CASE
 
+! simh stops the VAX with an internal I/O error when a forward space
+! starts at the end of a reel's data, where the file ends with no
+! end-of-medium marker (the first run's K01). So no case spaces forward
+! past the last tape mark of a reel. A read there is safe: it is
+! position lost (R01). K01 spaces over the two tape marks and reads
+! past them; its first run showed that the SKIPRECORD started between
+! them doesn't stop there.
 CASE K01 "SKIPRECORD: forward over a tape mark, the logical end of the volume, back to BOT"
     RUNDRV
     DRV "ASSIGN MUA0:"
     DRV "REWIND"
     DRV "SKIPRECORD 2"
     DRV "SKIPRECORD 100"
-    DRV "SKIPRECORD 1"
     DRV "SKIPRECORD 1"
     DRV "SKIPRECORD 1"
     DRV "SKIPRECORD 1"
@@ -273,9 +279,25 @@ CASE K01 "SKIPRECORD: forward over a tape mark, the logical end of the volume, b
     ENDDRV
 END CASE
 
+! K02 first writes a guard after the logical end of the volume: the
+! second tape mark again, a record, and eight more tape marks. A
+! SKIPFILE that doesn't stop at the logical end then spaces into the
+! guard, never past the end of the data.
 CASE K02 "SKIPFILE: forward to the logical end of the volume, back to BOT and at it"
     RUNDRV
     DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "SKIPFILE 2"
+    DRV "WRITEOF"
+    DRV "WRITELBLK 100 9"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
     DRV "REWIND"
     DRV "SKIPFILE 1"
     DRV "SKIPFILE 5"
@@ -338,8 +360,11 @@ END CASE
 
 ! X. Who may: SCRATCH mounted foreign by this process.
 
-! X01 writes at the logical end of the volume, then two tape marks, so
-! that the volume ends there again for X02's skips.
+! X01 writes after the second tape mark, where K02's guard begins, then
+! two tape marks, so that the volume has three files and its logical end
+! there for X02 and L01. The guard's last tape marks stay after them,
+! since a write leaves what follows it on the reel (TAPE-FORMAT.md,
+! section 5).
 CASE X01 "no privileges, LOG_IO, PHY_IO: the functions on a tape mounted foreign; AVAILABLE"
     RUNDRV
     DRV "ASSIGN MUA0:"
@@ -354,7 +379,8 @@ CASE X01 "no privileges, LOG_IO, PHY_IO: the functions on a tape mounted foreign
     DRV "SENSECHAR 12"
     DRV "SETCHAR %X02000802 %X000005C0"
     DRV "PACKACK"
-    DRV "SKIPFILE 10"
+    DRV "REWIND"
+    DRV "SKIPFILE 2"
     DRV "WRITELBLK 100 9"
     DRV "WRITEPBLK 100 10"
     DRV "WRITEOF"
@@ -446,7 +472,9 @@ CASE G03 "DISMOUNT of the tape by another job (a detached process's)"
 END CASE
 
 ! L. The volume status that SHOW DEVICE/FULL writes: at a tape mark, with
-! the position lost, and at BOT again.
+! the position lost, and at BOT again. L01 reads from the logical end of
+! the volume over what is left of K02's guard (seven tape marks) and on
+! past the end of the data, where the position is lost.
 
 CASE L01 "SHOW DEVICE/FULL at a tape mark, with the position lost, and at BOT"
     DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
@@ -459,7 +487,17 @@ CASE L01 "SHOW DEVICE/FULL at a tape mark, with the position lost, and at BOT"
     DCL "SHOW DEVICE/FULL MUA0:"
     RUNDRV
     DRV "ASSIGN MUA0:"
-    DRV "SKIPFILE 10"
+    DRV "REWIND"
+    DRV "SKIPFILE 3"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
+    DRV "READLBLK 100"
     DRV "READLBLK 100"
     DRV "READLBLK 100"
     DRV "READLBLK 100"
