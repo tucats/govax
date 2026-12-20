@@ -92,10 +92,6 @@ var bck196Differences = map[string]string{
 	// subtask 15 is the rule, held by a unit test.
 	"C03": "VMS's own file's bytes past its end of file (permanent; subtask 15 the rule)",
 	"C04": "the protection of the directories a restore creates (subtask 16)",
-
-	"D01": "directory files saved only when the pattern names them (subtask 14)",
-	"D02": "directory files saved only when the pattern names them (subtask 14)",
-	"D09": "D1.BCK's directory files restored, saved by govax only (subtask 14)",
 }
 
 // bck196Masks even out what can't read the same on two systems, in

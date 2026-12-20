@@ -356,7 +356,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
     VMSINSTAL on the simh VAX from save sets govax made or repaired. (done 2026-12-20,
     from REPACK.COM's save sets)
 14. A directory file saved only when the pattern matches it (Decision
-    10, probe D01), tests.
+    10, probe D01), tests. (done 2026-12-20)
 15. A compare reading the whole last block (Decision 11, probe C03), a
     unit test.
 16. The protection of a directory a restore creates (Decision 12, probe
@@ -591,3 +591,18 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   Test: dclcmd's `TestListingToNL`.
 - What's left of the oracle's differences: C03 (permanent), C04
   (subtask 16), D01, D02, and D09 (subtask 14).
+
+### 2026-12-20 — Directory files by the pattern (subtask 14)
+
+- `SaveSearch`'s walk still goes into every subdirectory of a
+  `[dir...]` search, but finds its directory file only when the name
+  pattern matched it; a found one is `Walked`, saved whatever the file
+  selection says, as before. `[.T196...]*.TXT` saves no `.DIR` file,
+  `[.T196...]*.*;*` saves each. The oracle's D01, D02, and D09 match VMS
+  (D09 restores D1.BCK, which no longer holds directory files). The
+  console, dclcmd, rms, and multitest suites passed unchanged, the
+  backup69 oracles among them.
+  USERS-GUIDE.md's BACKUP section and HELP BACKUP say so. Test: rms's
+  `TestSaveSearchDirectoryFiles`.
+- What's left of the oracle's differences: C03 (permanent) and C04
+  (subtask 16).

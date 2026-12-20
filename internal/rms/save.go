@@ -52,8 +52,12 @@ type SaveFile struct {
 	// directory entry, and its directory (backup.Attributes).
 	Attributes backup.Attributes
 
-	// Walked is true for a subdirectory a [dir...] search went into,
-	// saved whatever the file selection says.
+	// Walked is true for a subdirectory a [dir...] search went into
+	// that the name pattern matches, saved whatever the file selection
+	// says. One the pattern doesn't match is gone into without being
+	// found (VMS 7.1: [.T196...]*.TXT saved no directory file,
+	// [.T196...]*.*;* SUB1.DIR and SUB2.DIR, testdata/bck196's D01 to
+	// D04).
 	Walked bool
 
 	mounts *MountTable
@@ -184,10 +188,11 @@ var ErrSaveFromHost = errors.New("BACKUP saves files from a mounted volume only"
 // type, or version is "*" (the manual's 7.3.3: "if you omit the version
 // number, BACKUP processes all versions"). With "...", the search goes
 // into every subdirectory below the directories spec names, each found
-// first as a Walked file. A directory that isn't there is a
-// *DCLFileError with RMS$_DNF, and a search without "..." that finds no
-// file one with RMS$_FNF (NotFound's); a [dir...] search may find
-// nothing, and calls visit for nothing. visit's error ends the search.
+// first as a Walked file when the pattern matches it. A directory that
+// isn't there is a *DCLFileError with RMS$_DNF, and a search without
+// "..." that finds no file one with RMS$_FNF (NotFound's); a [dir...]
+// search may find nothing, and calls visit for nothing. visit's error
+// ends the search.
 func (s *Session) SaveSearch(spec string, visit func(*SaveFile) error) error {
 	found := false
 
@@ -341,7 +346,14 @@ func (s *saveSearch) directory(path []string, dir *volume.Directory) error {
 			}
 		}
 
-		if !matched && sub == nil {
+		if !matched {
+			if sub != nil {
+				name, _, _ := strings.Cut(e.Name, ".")
+				if err := s.directory(append(append([]string(nil), path...), name), sub); err != nil {
+					return err
+				}
+			}
+
 			continue
 		}
 

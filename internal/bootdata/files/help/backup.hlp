@@ -64,8 +64,9 @@
 
    A save processes each directory in order, and saves every version of
    each file unless the specifier names one.  With [dir...], it also
-   enters each subdirectory, which is saved at the position of its
-   directory file.  Each element of an input list starts in a new save
+   enters each subdirectory at the position of its directory file.  The
+   directory file itself is saved only when the file name matches it
+   (*.*, not *.TXT).  Each element of an input list starts in a new save
    set block.  An element that names no device and directory takes them
    from the element before it.
 
@@ -182,7 +183,7 @@
    match.
 
    Input file-selection: excludes the files that these names match.  A
-   directory file is never excluded.
+   directory file that the file name matches is never excluded.
 
 /EXPIRED
 

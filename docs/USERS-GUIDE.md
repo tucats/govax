@@ -5887,6 +5887,11 @@ $ BACKUP/LOG [.PROJ...]*.* PROJ.BCK/SAVE_SET
 %BACKUP-S-COPIED, copied DUA1:[WORK.PROJ]NOTES.TXT;1
 ```
 
+A directory file is saved only when the file name matches it: `*.*`
+saves DOC.DIR, and `*.TXT` saves the text files of every subdirectory
+without their directory files, as VMS's BACKUP does. A restore creates
+the directories either way.
+
 A quoted host path (or `/HOST`) writes the save set to the host. The
 following example also writes 8192-byte blocks with a CRC in each
 block, and `;0` saves only the newest version of each file:
