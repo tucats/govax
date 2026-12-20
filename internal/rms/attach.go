@@ -73,8 +73,8 @@ type AttachOptions struct {
 	// Tape says the drive is a tape drive and the container a reel, a
 	// SIMH tape image (tapeattach.go): any size, opened as a
 	// tapeimage.Tape. Capacity is its length in bytes of file position
-	// (0, DefaultTapeCapacity), and Create makes the file, empty, when
-	// there is none (only for a reel).
+	// (0 for DefaultTapeCapacity, NoTapeCapacity for none), and Create
+	// makes the file, empty, when there is none (only for a reel).
 	Tape     bool
 	Capacity int64
 	Create   bool

@@ -5,7 +5,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tucats/gopackages/app-cli/settings"
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -170,4 +172,50 @@ func ParseTapeDrives(text string) (int, bool) {
 	}
 
 	return n, true
+}
+
+// TapeCapacitySetting is the configuration key that gives a reel's
+// capacity when its attach names none (docs/planning/PHASE-198 -
+// magtape driver.md, Decision 6): millions of bytes of the reel's file,
+// as simh's SET TQn CAPACITY=m counts them, 0 for no end-of-tape marker
+// at all. Unset, a reel has a TU81's, rms.DefaultTapeCapacity
+// (188,743,680 bytes, simh's own default). cmd/govax checks a value with
+// ParseTapeCapacity.
+const TapeCapacitySetting = "vax.tape.capacity"
+
+// MaxTapeCapacity is the largest capacity, in millions of bytes, that
+// vax.tape.capacity and CONTAINER ATTACH/CAPACITY take: a million
+// million bytes, far past any reel.
+const MaxTapeCapacity = 1_000_000
+
+// ParseTapeCapacity reads a capacity in millions of bytes, decimal, from
+// 0 to MaxTapeCapacity, and gives it as rms.AttachOptions takes one: in
+// bytes, or rms.NoTapeCapacity for 0. It reports false for anything
+// else.
+func ParseTapeCapacity(text string) (int64, bool) {
+	n, err := strconv.ParseInt(strings.TrimSpace(text), 10, 64)
+	if err != nil || n < 0 || n > MaxTapeCapacity {
+		return 0, false
+	}
+
+	if n == 0 {
+		return rms.NoTapeCapacity, true
+	}
+
+	return n * 1_000_000, true
+}
+
+// defaultTapeCapacity is a reel's capacity when its attach names none:
+// vax.tape.capacity's, or 0 (rms.DefaultTapeCapacity) when the key is
+// unset or not a capacity.
+func defaultTapeCapacity() int64 {
+	if !settings.Exists(TapeCapacitySetting) {
+		return 0
+	}
+
+	if capacity, ok := ParseTapeCapacity(settings.Get(TapeCapacitySetting)); ok {
+		return capacity
+	}
+
+	return 0
 }

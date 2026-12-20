@@ -693,6 +693,15 @@
                                      defines, from 0 (none) to 16.
                                      Default 4, MUA0: to MUA3:.
 
+       vax.tape.capacity             A reel's capacity, in millions of
+                                     bytes of its file, when CONTAINER
+                                     ATTACH gives none with /CAPACITY.
+                                     Writes past it go on, with the
+                                     end-of-tape warning.  0 means no
+                                     end of tape.  Unset, a reel has a
+                                     TU81's capacity, 188,743,680
+                                     bytes.
+
    The node name
 
        The node name is the system's name: F$GETSYI("NODENAME") and

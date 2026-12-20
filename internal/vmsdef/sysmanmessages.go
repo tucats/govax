@@ -90,6 +90,9 @@ var utilityFacilities = []struct {
 		// tape's reel is made by its attach), appended so that no
 		// number before it moves.
 		{"CREATEDISK", 'E', "!AS is not a tape drive - omit /CREATE", 0},
+		// CONTAINER ATTACH/CAPACITY of a value that isn't a capacity
+		// (docs/planning/PHASE-198 - magtape driver.md, Decision 6).
+		{"IVCAPACITY", 'E', "!AS is not a capacity in millions of bytes", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

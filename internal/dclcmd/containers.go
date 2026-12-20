@@ -69,6 +69,11 @@ type ContainerRequest struct {
 	// exist (SYSMAN's /CREATE, the command line's --attach-create): for
 	// a tape drive only (ContainerCreateDisk otherwise).
 	Create bool
+
+	// Capacity is a reel's capacity, as rms.AttachOptions takes it
+	// (SYSMAN's /CAPACITY, ParseTapeCapacity's): 0 for vax.tape.capacity's,
+	// or else rms's default. A disk drive's attach ignores it.
+	Capacity int64
 }
 
 // ContainerProblem is the kind of a refusal.
@@ -257,7 +262,11 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 	}
 
 	opts := rms.AttachOptions{Name: req.Name, Path: req.Name, WriteLocked: req.WriteLocked, Kind: req.Kind,
-		Tape: tape, Create: req.Create}
+		Tape: tape, Create: req.Create, Capacity: req.Capacity}
+
+	if tape && opts.Capacity == 0 {
+		opts.Capacity = defaultTapeCapacity()
+	}
 	listed := false
 
 	if !req.Trusted {

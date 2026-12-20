@@ -236,6 +236,7 @@ The program's are Phase 197's Part B. This phase's own:
    tape marks at or past it, a read's normal status there,
    `vax.tape.capacity` and CONTAINER ATTACH/CAPACITY, position lost
    after a bad record or the end of the data and what clears it.
+   (done 2026-12-20)
 6. **Who may**: the functions' privileges (LOG_IO, PHY_IO) and the
    drive's L and P bits through Phase 192's table; a function on a tape
    not mounted, or not valid.
@@ -355,3 +356,15 @@ written.
   the TU81-Plus's caching ignored; SETCHAR's type and buffer size).
   Unconfirmed: the lengths but 8 and 12, the third longword's
   "densities the drive supports", BADPARAM for NRZI.
+- Subtask 5: EOT on writes and tape marks, a read's normal status
+  there, a forward SKIPRECORD stopped there, and position lost and the
+  rewind that ends it came with subtasks 1 to 3. New here: the
+  capacity. `vax.tape.capacity` (millions of bytes, 0 for none, unset
+  for the TU81's; in `configKeys` with `ParseTapeCapacity`, and HELP
+  CONFIGURATION KEYS), read when a reel is attached
+  (`defaultTapeCapacity`); SYSMAN's CONTAINER ATTACH `/CAPACITY=m`
+  (`sysman.AttachRequest`, which replaces ContainerAttach's list of
+  arguments; `ContainerRequest.Capacity`; IVCAPACITY for a value that
+  isn't one), with SYSMAN's HELP; `rms.NoTapeCapacity` for a reel with
+  no end. Tests: SYSMAN's `TestContainerReelCapacity`, dclcmd's
+  `TestParseTapeCapacity`.

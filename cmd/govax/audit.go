@@ -176,6 +176,13 @@ var configKeys = func() []settings.Key {
 	keys = append(keys, settings.Key{Name: dclcmd.TapeDrivesSetting, Kind: settings.Int,
 		Validate: parsed(dclcmd.ParseTapeDrives, fmt.Sprintf("must be a number of drives from 0 to %d", dclcmd.MaxTapeDrives))})
 
+	// A reel's capacity when its attach names none (docs/planning/
+	// PHASE-198 - magtape driver.md, Decision 6), read by internal/
+	// dclcmd's attach.
+	keys = append(keys, settings.Key{Name: dclcmd.TapeCapacitySetting, Kind: settings.Int,
+		Validate: parsed(dclcmd.ParseTapeCapacity,
+			fmt.Sprintf("must be a number of millions of bytes from 0 to %d", dclcmd.MaxTapeCapacity))})
+
 	// RAM disks (docs/planning/PHASE-96 - RAM disk.md): internal/dclcmd's
 	// ramdisk.go reads them.
 	for _, key := range dclcmd.RAMDiskKeys() {

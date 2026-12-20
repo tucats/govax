@@ -75,6 +75,19 @@
    quotation marks.
 
 3 Qualifiers
+/CAPACITY
+
+      /CAPACITY=n
+
+   Gives a tape reel's capacity, in millions of bytes of its host file.
+   When the tape's position reaches it, the drive reports the end of
+   the tape (EOT): writes there still succeed, and their status warns
+   that the reel is full.  /CAPACITY=0 means the reel has no end.
+
+   Without /CAPACITY, a reel has the capacity the configuration key
+   vax.tape.capacity gives, or a TU81's, 188,743,680 bytes.  A disk
+   drive ignores /CAPACITY.  A value that isn't a whole number from 0
+   to 1000000 causes -SYSMAN-E-IVCAPACITY.
 /CREATE
 
       /CREATE
@@ -106,6 +119,7 @@
      SYSMAN> CONTAINER ATTACH DUA1: "/home/vms/disks/work.dsk"
      SYSMAN> CONTAINER ATTACH DUA2: REFERENCE/NOWRITE
      SYSMAN> CONTAINER ATTACH/CREATE MUA0: "/home/vms/tapes/backup.tap"
+     SYSMAN> CONTAINER ATTACH/CREATE/CAPACITY=20 MUA1: "/home/vms/tapes/small.tap"
 
 2 DETACH
 

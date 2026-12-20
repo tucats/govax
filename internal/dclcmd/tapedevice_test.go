@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/dclcmd"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // tapeDVIItems are the items of testdata/tp197's TP197D.COM that tell a
@@ -191,6 +192,31 @@ func TestParseTapeDrives(t *testing.T) {
 		got, ok := dclcmd.ParseTapeDrives(c.text)
 		if got != c.want || ok != c.ok {
 			t.Errorf("ParseTapeDrives(%q) = %d, %v; want %d, %v", c.text, got, ok, c.want, c.ok)
+		}
+	}
+}
+
+// TestParseTapeCapacity: vax.tape.capacity and CONTAINER ATTACH/CAPACITY
+// take millions of bytes, 0 for none (rms.NoTapeCapacity).
+func TestParseTapeCapacity(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		text string
+		want int64
+		ok   bool
+	}{
+		{"1", 1_000_000, true},
+		{" 180 ", 180_000_000, true},
+		{"0", rms.NoTapeCapacity, true},
+		{"1000000", 1_000_000_000_000, true},
+		{"1000001", 0, false},
+		{"-1", 0, false},
+		{"1.5", 0, false},
+		{"", 0, false},
+	} {
+		if got, ok := dclcmd.ParseTapeCapacity(c.text); got != c.want || ok != c.ok {
+			t.Errorf("ParseTapeCapacity(%q) = %d, %v; want %d, %v", c.text, got, ok, c.want, c.ok)
 		}
 	}
 }

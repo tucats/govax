@@ -18,7 +18,7 @@ import (
 // SYSMAN's own ATTACH is DCL's process ATTACH, so these are a component
 // with functions, as DISKQUOTA's are.
 //
-//	CONTAINER ATTACH device container [/NOWRITE] [/CREATE]
+//	CONTAINER ATTACH device container [/NOWRITE] [/CREATE] [/CAPACITY=m]
 //	CONTAINER DETACH device
 //	CONTAINER SHOW [device]
 //
@@ -45,6 +45,17 @@ func (f *ContainerFailure) Error() string {
 	return fmt.Sprintf("status %08X", f.Status)
 }
 
+// AttachRequest is a CONTAINER ATTACH: the drive and the container as
+// typed, /NOWRITE (WriteLocked), /CREATE, and /CAPACITY=m, its text
+// (Capacity, "" when not given), a reel's capacity in millions of bytes
+// (docs/planning/PHASE-198 - magtape driver.md, Decision 6), which the
+// ContainerAttach function reads.
+type AttachRequest struct {
+	Device, Name        string
+	WriteLocked, Create bool
+	Capacity            string
+}
+
 // containerAttach is CONTAINER ATTACH.
 func (u *Utility) containerAttach(r *dcl.Result) error {
 	if u.ContainerAttach == nil {
@@ -53,12 +64,18 @@ func (u *Utility) containerAttach(r *dcl.Result) error {
 		return nil
 	}
 
-	device := strings.TrimSpace(r.String("DEVICE"))
-	name := strings.TrimSpace(r.String("CONTAINER"))
+	req := AttachRequest{
+		Device:      strings.TrimSpace(r.String("DEVICE")),
+		Name:        strings.TrimSpace(r.String("CONTAINER")),
+		WriteLocked: r.Negated("WRITE"),
+		Create:      r.Present("CREATE") && !r.Negated("CREATE"),
+	}
 
-	create := r.Present("CREATE") && !r.Negated("CREATE")
+	if r.Present("CAPACITY") {
+		req.Capacity = strings.TrimSpace(r.String("CAPACITY"))
+	}
 
-	if _, err := u.ContainerAttach(device, name, r.Negated("WRITE"), create); err != nil {
+	if _, err := u.ContainerAttach(req); err != nil {
 		u.containerFailure(err)
 	}
 

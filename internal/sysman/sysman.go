@@ -94,7 +94,7 @@ type Utility struct {
 	// whether the process may see a host path. Nil where there are none.
 	// ContainerAttach's create is /CREATE: a tape's reel made, empty,
 	// when its file doesn't exist.
-	ContainerAttach func(device, name string, writeLocked, create bool) (rms.Attachment, error)
+	ContainerAttach func(req AttachRequest) (rms.Attachment, error)
 	ContainerDetach func(device string) (rms.Attachment, error)
 	ContainerName   func(path string) (string, bool)
 	HostAllowed     func() bool

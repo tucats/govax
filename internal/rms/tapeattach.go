@@ -35,6 +35,11 @@ import (
 // its EOT marker.
 const DefaultTapeCapacity = 188_743_680
 
+// NoTapeCapacity is AttachOptions.Capacity for a reel with no capacity:
+// no end-of-tape marker ever, as simh's CAPACITY=0 (docs/planning/
+// PHASE-198 - magtape driver.md, Decision 6).
+const NoTapeCapacity = -1
+
 // errCreateDisk is Attach's refusal of AttachOptions.Create for a disk
 // drive: a disk container has a size, which an attach doesn't say
 // (INITIALIZE/CONTAINER makes one).
@@ -53,8 +58,12 @@ var errTapeNotVolume = errors.New("a tape reel holds no Files-11 volume")
 // damaged tape's readable part can be read.
 func openTapeAttachment(key, path string, o AttachOptions, a *attachment, locked bool) (*attachment, error) {
 	capacity := o.Capacity
-	if capacity == 0 {
+
+	switch capacity {
+	case 0:
 		capacity = DefaultTapeCapacity
+	case NoTapeCapacity:
+		capacity = 0
 	}
 
 	tape, _, err := tapeimage.Open(a.file, tapeimage.Options{Capacity: capacity, WriteLocked: locked})

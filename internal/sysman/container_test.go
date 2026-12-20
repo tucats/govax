@@ -11,6 +11,7 @@ import (
 
 	"github.com/tucats/govax/internal/anldisk/damage"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // containerSystem is a govax whose profile root is a temporary
@@ -280,6 +281,49 @@ func TestContainerReels(t *testing.T) {
 	for _, path := range []string{made + "4", filepath.Join(dir, "new.dsk")} {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Errorf("a refused attach made %s: %v", path, err)
+		}
+	}
+}
+
+// TestContainerReelCapacity: CONTAINER ATTACH/CAPACITY=m gives a reel m
+// million bytes before its end-of-tape marker, 0 none; without it a reel
+// has a TU81's; a value that isn't a capacity is IVCAPACITY
+// (docs/planning/PHASE-198 - magtape driver.md, Decision 6).
+func TestContainerReelCapacity(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := containerSystem(t)
+	node := nodeName(s)
+	dir := t.TempDir()
+
+	reels := map[string]string{}
+	for _, d := range []string{"MUA0", "MUA1", "MUA2"} {
+		reels[d] = filepath.Join(dir, d+".tap")
+	}
+
+	got := withoutOPCOM(session(t, s,
+		fmt.Sprintf(`CONTAINER ATTACH MUA0: "%s" /CREATE/CAPACITY=1`, reels["MUA0"]),
+		fmt.Sprintf(`CONTAINER ATTACH MUA1: "%s" /CREATE/CAPACITY=0`, reels["MUA1"]),
+		fmt.Sprintf(`CONTAINER ATTACH MUA2: "%s" /CREATE`, reels["MUA2"]),
+		fmt.Sprintf(`CONTAINER ATTACH MUA3: "%s" /CREATE/CAPACITY=2000000`, filepath.Join(dir, "MUA3.tap")),
+		"EXIT"))
+
+	want := "%SYSMAN-I-NODERR, error returned from node " + node + "\n" +
+		"-SYSMAN-E-IVCAPACITY, 2000000 is not a capacity in millions of bytes\n"
+	if got != want {
+		t.Errorf("session:\n%s\nwant:\n%s", got, want)
+	}
+
+	for d, capacity := range map[string]int64{"MUA0": 1_000_000, "MUA1": 0, "MUA2": rms.DefaultTapeCapacity} {
+		tape, ok := s.Console.Mounts.Tape(d)
+		if !ok {
+			t.Errorf("%s holds no reel", d)
+
+			continue
+		}
+
+		if tape.Capacity() != capacity {
+			t.Errorf("%s's reel has a capacity of %d, want %d", d, tape.Capacity(), capacity)
 		}
 	}
 }

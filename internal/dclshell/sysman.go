@@ -182,11 +182,27 @@ func (c *Interpreter) readUtilityProcedure(spec string) ([]string, error) {
 // sysmanAttach is SYSMAN's CONTAINER ATTACH (docs/planning/PHASE-191 -
 // containers and devices.md, Decision 8): a standing attachment, as
 // dclcmd's rules allow.
-func (c *Interpreter) sysmanAttach(device, name string, writeLocked, create bool) (rms.Attachment, error) {
+//
+// /CAPACITY=m gives a reel's capacity in millions of bytes, as simh's
+// SET TQn CAPACITY=m counts them, 0 for none (docs/planning/PHASE-198 -
+// magtape driver.md, Decision 6); a value that isn't one is SYSMAN's
+// IVCAPACITY.
+func (c *Interpreter) sysmanAttach(req sysman.AttachRequest) (rms.Attachment, error) {
 	cmd := c.CommandContext()
 
-	a, err := cmd.AttachContainer(dclcmd.ContainerRequest{Device: device, Name: name, WriteLocked: writeLocked,
-		Kind: rms.AttachStanding, Create: create})
+	var capacity int64
+
+	if req.Capacity != "" {
+		n, ok := dclcmd.ParseTapeCapacity(req.Capacity)
+		if !ok {
+			return rms.Attachment{}, &sysman.ContainerFailure{Ident: "IVCAPACITY", Args: []string{req.Capacity}}
+		}
+
+		capacity = n
+	}
+
+	a, err := cmd.AttachContainer(dclcmd.ContainerRequest{Device: req.Device, Name: req.Name,
+		WriteLocked: req.WriteLocked, Kind: rms.AttachStanding, Create: req.Create, Capacity: capacity})
 
 	return a, sysmanContainerFailure(cmd, err)
 }
