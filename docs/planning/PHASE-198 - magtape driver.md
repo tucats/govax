@@ -217,6 +217,9 @@ The program's are Phase 197's Part B. This phase's own:
    /ASSIST the operators' request), as an empty disk drive does, until
    drv198 says how long VMS waits and whether a reel loaded meanwhile
    lets the mount go on; then the author decides whether govax waits.
+   *(Settled 2026-12-20: VMS's MOUNT/FOREIGN waited, silently, past 120
+   seconds, and went on when a reel was loaded (Y02); the author chose
+   to wait as VMS does. See the progress log's last entry.)*
 
 ## Subtasks
 
@@ -284,14 +287,13 @@ run.
 Done 2026-12-20. The driver, MOUNT/FOREIGN, and DISMOUNT of a tape
 match VMS 7.1's drv198 captures and reels, but for Y02. The follow-ups:
 
-- **Decision 9, the author's call.** VMS's MOUNT/FOREIGN of an empty
-  tape drive waited for a reel and continued when one was loaded (Y02);
-  govax's fails at once with MEDOFL, as an empty disk drive's mount
-  does. If govax is to wait, it is for the operator's CONTAINER ATTACH,
-  and Y02 leaves `drv198Differ`.
 - **Unconfirmed:** a record with the error flag (Decision 3: PARITY
   with LOST), which simh's TQ can't play (`testdata/simh/tqflag`); the
-  one operation that a mount refused for its /BLOCKSIZE counts.
+  one operation that a mount refused for its /BLOCKSIZE counts; an
+  empty drive's MOUNT/FOREIGN/NOASSIST failing at once, and a batch
+  job's waiting (drv198 waited only with /ASSIST, interactively); how
+  long VMS waits (past 120 seconds; govax waits an hour, as an assisted
+  mount's wait does, then MEDOFL).
 - **simh's defects**: `testdata/simh/tqeof` and `tqflag` are reports
   for simh's developers, the author's to send.
 - **/PROCESSOR** without /FOREIGN requires OPER and has no other effect,
@@ -598,3 +600,30 @@ match VMS 7.1's drv198 captures and reels, but for Y02. The follow-ups:
   8.1 and 8.10 count the tape driver. MACRO32-MANUAL.md: "Reading and
   writing a tape" (TAPES.MAR, run at govax) and `$MTDEF` among the
   definitions. The drv198 README's oracle section, PLAN.md, CLAUDE.md.
+- Decision 9 settled, at the author's word: MOUNT/FOREIGN of an empty
+  tape drive waits for a reel, as VMS 7.1's did in Y02, silently, no
+  operator asked, and mounts it when a reel is attached
+  (`dclcmd/tapemount.go`'s `waitForReel`, over `assist.go`'s
+  `MountWait`, which carries a tape drive now, and the wait loop both
+  share, `waitMount`). `$MOUNT` waits the same way, in the calling
+  process. Ctrl/Y gives the wait up, $STATUS kept. It doesn't wait, and
+  fails with MEDOFL, with /NOASSIST (unconfirmed), at a single-user
+  console (nothing could attach a reel meanwhile, as for an empty disk
+  drive), and without /FOREIGN (Phase 199). mountTape's qualifier checks
+  now come before the empty drive's, so a mount that would be refused
+  isn't kept waiting first. At govax, loading the reel while MOUNT
+  holds the terminal needed an out-of-band way, as simh's Ctrl/E is:
+  termscript's ATTACH REEL and DETACH REEL (`reelload.go`, a
+  `ReelLoader` terminal), which corevms's ScriptTerminal carries out as
+  a host task (`hosttask.go`: `PostHostTask`, run by the machine in
+  `pollEvents`) through `System.Reels`, the console's `hostReels`, a
+  trusted attach as `--attach`'s (`dclcmd.AttachReel`, `DetachReel`).
+  The govax connection's TAPE_LOAD and TAPE_UNLOAD use them, so nothing
+  is typed and no OPCOM message is written, and the oracle drops simh's
+  console lines instead of matching govax's SYSMAN. Y02's script waits
+  10 seconds now, not 120, before loading the reel. `TestDRV198Oracle`
+  holds every case; `TestTapeMountWaits` (multitest) holds /NOASSIST,
+  Ctrl/Y, and the wait; termscript's `TestReelStatements` the
+  statements. USERS-GUIDE.md, HELP MOUNT, VAX-VMS-INTERNALS.md 8.9,
+  SCRIPTING.md section 13, the drv198 README, PLAN.md, and CLAUDE.md
+  tell it.

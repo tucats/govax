@@ -5552,8 +5552,17 @@ the mount in RMS's mount table as a private mount of the job, allocates
 the drive, and defines the logical name (`TAPE$` without one). The
 device record takes the values VMS's MOUNT gave: `DEV$M_FOR` and
 `DEV$M_MNT`, record-oriented, the default buffer size from `/BLOCKSIZE`,
-and the operations VMS's MOUNT counted. A labeled tape's mount, through
+and the operations VMS's MOUNT counted. A foreign mount of an empty
+drive waits for a reel, as VMS's did. It waits as an operator-assisted
+disk mount does (`dclcmd/assist.go`'s `MountWait`, tested each time the
+drive changes), but asks no operator. A labeled tape's mount, through
 the tape ACP, is not yet supported.
+
+A terminal script at govax loads a drive while MOUNT waits without
+typing at the session (`ATTACH REEL`). The script's engine runs on a
+goroutine of its own, and may not touch the machine, so it posts the
+attach as a *host task* (`corevms/hosttask.go`), which the machine runs
+the next time it looks at its events, between two processes' turns.
 
 ### 8.10 What's VMS's and what isn't
 

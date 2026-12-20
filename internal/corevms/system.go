@@ -167,6 +167,10 @@ type System struct {
 	// (report.go).
 	reportQueue reportQueue
 
+	// hostTasks is the work the host's goroutines have posted for the
+	// machine to do (hosttask.go).
+	hostTasks hostTaskQueue
+
 	// ConsoleLog, if not nil, is given OPCOM's messages for the console
 	// when the system has no console terminal: a headless system's
 	// standard output (opcom.go).
@@ -433,6 +437,11 @@ type System struct {
 	// $DISMOU, call (volumeservices.go); nil until the console sets it, when
 	// both return SS$_UNSUPPORTED.
 	Volumes VolumeServices
+
+	// Reels loads and unloads the tape drives for the host, out of band
+	// (hosttask.go): a terminal script's ATTACH REEL and DETACH REEL. Nil
+	// until the console sets it.
+	Reels HostReels
 
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took

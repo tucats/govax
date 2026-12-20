@@ -739,12 +739,14 @@ TAPE_UNLOAD 2
 CASE Y02 "MOUNT/FOREIGN of the empty drive, and a reel loaded while it waits"
     DCL "SHOW TIME"
     TYPE "MOUNT/FOREIGN MUA2:"
-    WAIT FIRST TIMEOUT 120
+    ! VMS's run waited 120 seconds here, and MOUNT was still waiting;
+    ! 10 shows the wait as well, and keeps the oracle's run short.
+    WAIT FIRST TIMEOUT 10
         WHEN "<NUL>$ "
             NOTE "MOUNT ended before a reel was loaded"
             TAPE_LOAD 2 "<$TAPE_WAIT>"
         WHEN TIMEOUT
-            NOTE "MOUNT was still waiting after 120 seconds: WAIT loaded"
+            NOTE "MOUNT was still waiting after 10 seconds: WAIT loaded"
             TAPE_LOAD 2 "<$TAPE_WAIT>"
             WAIT FIRST TIMEOUT 120
                 WHEN "<NUL>$ "

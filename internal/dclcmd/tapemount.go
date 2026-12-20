@@ -137,6 +137,46 @@ func (c *Context) tapeDrive(physical string) (*iodev.Device, bool) {
 	return d, true
 }
 
+// waitForReel follows mountTape's try at mounting the tape drive d,
+// named physical, which failed with failure, or succeeded with failure
+// nil. A foreign mount of an empty drive waits for a reel, and mounts it
+// when an operator attaches one (CONTAINER ATTACH), as VMS 7.1's MOUNT
+// waited on simh, silently, the operators asked nothing (testdata/
+// drv198's Y02). Ctrl/Y gives the mount up, as it gives up an
+// operator-assisted mount, $STATUS left as it was. The mount doesn't
+// wait, and fails with MEDOFL, in these cases:
+//
+//   - /NOASSIST (unconfirmed: drv198 mounted only with /ASSIST, the
+//     default);
+//   - the console of a single-user system, where nothing else runs to
+//     attach a reel while MOUNT waits, as an empty disk drive's assisted
+//     mount fails there;
+//   - a mount without /FOREIGN, a labeled tape's (Phase 199's).
+//
+// A batch job's mount waits, as an interactive one does (unconfirmed),
+// until STOP/QUEUE/ENTRY ends it.
+func (c *Context) waitForReel(d *iodev.Device, physical, label, logical string, q MountQualifiers, kind rms.MountKind, failure error) error {
+	switch {
+	case failure == nil, troubleOf(failure) != troubleEmpty, !q.Foreign, !q.Assist,
+		c.RTL == nil, c.Wait == nil && !c.Service,
+		!c.RTL.Multiuser() && c.interactive():
+		return failure
+	}
+
+	m := &MountWait{
+		a:        &assistance{c: c, q: q, label: label},
+		c:        c,
+		physical: physical, label: label, logical: logical,
+		q: q, kind: kind, failure: failure, tape: d,
+	}
+
+	if done, err := m.prepare(); done {
+		return err
+	}
+
+	return c.waitMount(m)
+}
+
 // mountTape is MOUNT of the tape drive d, named physical, as this file's
 // comment describes.
 func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q MountQualifiers, kind rms.MountKind) error {
@@ -148,17 +188,20 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		return mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
-	// An empty drive refuses a mount at once (Decision 9; how long VMS
-	// waits is the probe drv198's question).
-	if _, loaded := c.Mounts.Tape(physical); !loaded {
-		return mountFailure(vmserrors.MOUNT_MEDOFL)
-	}
-
 	if err := c.mayUseDevice(physical, vmserrors.MOUNT_NOPRIV); err != nil {
 		return err
 	}
 
+	// An empty drive is MEDOFL, which a foreign mount waits out
+	// (waitForReel) once its qualifiers have passed the checks below. A
+	// labeled tape's mount of an empty drive is Phase 199's.
+	_, loaded := c.Mounts.Tape(physical)
+
 	if !q.Foreign {
+		if !loaded {
+			return mountFailure(vmserrors.MOUNT_MEDOFL)
+		}
+
 		return c.labeledTape(physical)
 	}
 
@@ -186,6 +229,10 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 	// whatever was asked (testdata/drv198's M01; rms.TapeDensity).
 	if _, known := tapeDensityCodes[q.Density]; q.HasDensity && !known {
 		return mountFailure(vmserrors.MOUNT_BADPARAM)
+	}
+
+	if !loaded {
+		return mountFailure(vmserrors.MOUNT_MEDOFL)
 	}
 
 	o := c.mountOwnership(kind, physical)

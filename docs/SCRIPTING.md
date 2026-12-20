@@ -616,6 +616,7 @@ failure.
 | `INTERACT "text"` | Shows the text, and hands you the keyboard: your keys go to the session, Ctrl/C included, until you press Ctrl/\, or the session ends (the VAX shut down, the program gone), when govax takes the keyboard back by itself. They aren't kept in the capture (they may be a password), but their echo is. With no one to type, it fails |
 | `SLEEP secs` | Waits that many seconds |
 | `CAPTURE OFF`, `CAPTURE ON` | Leaves the output between them out of the capture, noting how many bytes |
+| `ATTACH REEL`, `DETACH REEL` | Load and unload one of govax's tape drives, out of band (section 13) |
 
 ### Settings
 
@@ -1340,14 +1341,28 @@ ones that do:
   `SET TQn CAPACITY=m`, typed before the ATTACH. simh keeps that
   capacity for the drive until it is set again or simh is restarted, so
   a probe gives CAPACITY only on a drive that it uses for nothing else.
-- `govax`: `MCR SYSMAN CONTAINER ATTACH MUAn: "file"` (with `/NOWRITE`
-  write-locked, and `/CAPACITY=m` with CAPACITY) and `CONTAINER
-  DETACH`, which need OPER.
+- `govax`: `ATTACH REEL` and `DETACH REEL` (below), which govax carries
+  out itself, out of band, as the command line's `--attach` does.
+  Nothing is typed, nothing is checked but the drive and the file, and
+  no operator is told.
 - `manual`: each asks you to load or unload the reel, and to set the
   drive's capacity when CAPACITY is given, and waits for Ctrl/\.
 
-What simh writes at `sim>` is in the capture, and SYSMAN's output at
-govax, so a script loads reels outside its cases.
+A program may be waiting for the reel when the script loads it, as
+`MOUNT/FOREIGN` of an empty drive waits for one and reads nothing in
+the meantime. simh's procedures and govax's load the drive without the
+session's terminal, so they can be called then. What simh writes at
+`sim>` is in the capture, so a probe's oracle drops it (multitest's
+`TestDRV198Oracle` shows how).
+
+govax's connection loads its drives with two statements of its own,
+which only a terminal that can load a drive itself accepts (govax's, a
+`TRANSPORT GOVAX` connection's). Anywhere else they fail:
+
+| Statement | What it does |
+| --------- | ------------ |
+| `ATTACH REEL "device" "file" WRITE` | Puts the reel `file` in the tape drive `device` (`"MUA2:"`). `NOWRITE` in place of `WRITE` puts it in write-locked, a reel without its write ring. `CAPACITY m` after either gives the reel an end of tape after m million bytes of its file, 0 for none |
+| `DETACH REEL "device"` | Takes the reel out of the drive, closing its host file. A mounted tape must be dismounted first |
 
 ### Options, and several probes
 

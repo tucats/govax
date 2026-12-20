@@ -33,13 +33,7 @@ func drv198Capture(id string) string {
 // with the reason. The oracle checks the list for stale entries: a case
 // listed here that matches is an error, so that the list shrinks as
 // govax is brought to VMS.
-var drv198Differ = map[string]string{
-	// VMS 7.1's MOUNT/FOREIGN of an empty drive waited for a reel and
-	// went on when one was loaded; govax's refuses it at once with
-	// MEDOFL, as an empty disk drive's mount is refused (Decision 9,
-	// the author's to settle).
-	"Y02": "MOUNT/FOREIGN of an empty drive refused, not waiting for a reel (Decision 9)",
-}
+var drv198Differ = map[string]string{}
 
 // TestDRV198Oracle holds govax's magnetic tape driver, and MOUNT/FOREIGN
 // and DISMOUNT of a tape, to testdata/drv198, VMS 7.1's on simh
@@ -161,12 +155,11 @@ var drv198Masks = []struct {
 	// value, though F$MESSAGE still found DEVNOTMOUNT's text for it,
 	// which the next line compares; govax's is DEVNOTMOUNT's own.
 	{regexp.MustCompile(`DISMOUNT status %X[0-9A-F]{8}`), "DISMOUNT status %X........"},
-	// The operator's loading of a reel in an empty drive (the Y cases),
-	// which each connection does its own way: simh's console, stopped
-	// for an ATTACH, and govax's SYSMAN at the session's terminal.
-	{regexp.MustCompile(`\nSimulation stopped, PC: [^\n]*\nsim> ATTACH TQ\d [^\n]*\n%SIM-INFO: [^\n]*\nsim> CONTINUE\n`),
-		"(a reel loaded)\n"},
-	{regexp.MustCompile(`MCR SYSMAN CONTAINER ATTACH (?s:.*?)attached to _[^\n]*\n\n\x00\$ `), "(a reel loaded)\n"},
+	// simh's console, where the probe's TAPE_LOAD and TAPE_UNLOAD stop
+	// the VAX to ATTACH or DETACH a reel and CONTINUE, which the VAX
+	// never sees. govax's connection loads its drives out of band
+	// (ATTACH REEL), and writes nothing.
+	{regexp.MustCompile(`\nSimulation stopped, PC: [^\n]*\nsim> (?:ATTACH|DETACH) [^\n]*\n(?:%SIM-INFO: [^\n]*\n)?sim> CONTINUE\n`), ""},
 }
 
 // drv198SenseFailed finds a SENSEMODE or SENSECHAR that failed and the

@@ -356,6 +356,10 @@ type Hooks struct {
 	// (corevms.VolumeServices), given to the System; nil for none.
 	Volumes corevms.VolumeServices
 
+	// Reels loads the tape drives for the host (corevms.HostReels),
+	// given to the System; nil for none.
+	Reels corevms.HostReels
+
 	// Input is the terminal's input, for XFC$CONSOLE_READ.
 	Input func() io.Reader
 
@@ -598,6 +602,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// $MOUNT and $DISMOU (MOUNTSHR's and DISMNTSHR's routines) call the
 	// console's mount engine (docs/planning/PHASE-193 - mount services.md).
 	sys.Volumes = m.Hooks.Volumes
+	sys.Reels = m.Hooks.Reels
 
 	// An interrupt key typed at a terminal other than the console (the
 	// engine's key is the console's) is offered as the console's is.

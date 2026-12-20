@@ -242,3 +242,25 @@ func (o processOutput) Write(p []byte) (int, error) {
 
 	return len(p), nil
 }
+
+// hostReels loads and unloads the tape drives for the host, out of band
+// (corevms.HostReels): a terminal script's ATTACH REEL and DETACH REEL
+// (docs/planning/PHASE-198 - magtape driver.md, Decision 9), run on the
+// machine. An attach is the command line's (--attach, AttachStanding):
+// nothing checked but the drive and the file, no operator told, as an
+// operator loads a drive by hand.
+type hostReels struct{ c *Console }
+
+// AttachReel puts the reel file in device's drive.
+func (h hostReels) AttachReel(device, file string, writeLocked bool, capacity string) error {
+	cmd := h.c.cmd()
+
+	return cmd.AttachReel(cmd.ResolveUnit(device), file, writeLocked, capacity)
+}
+
+// DetachReel takes the reel out of device's drive.
+func (h hostReels) DetachReel(device string) error {
+	cmd := h.c.cmd()
+
+	return cmd.DetachReel(cmd.ResolveUnit(device))
+}

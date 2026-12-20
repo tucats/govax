@@ -81,7 +81,9 @@ func New(out io.Writer) *Console {
 	c.AuthorizeHelp = func() (help.Library, error) { return c.cmd().UAFHelpLibrary(bootdata.UAFHelpLibrary) }
 
 	// SYSMAN's HELP reads SYS$HELP:SYSMANHELP.HLB, or govax's own copy.
-	c.SysmanHelp = func() (help.Library, error) { return c.cmd().OpenHelpLibrary("SYS$HELP:SYSMANHELP", bootdata.SysmanHelpLibrary) }
+	c.SysmanHelp = func() (help.Library, error) {
+		return c.cmd().OpenHelpLibrary("SYS$HELP:SYSMANHELP", bootdata.SysmanHelpLibrary)
+	}
 	c.CommandContext = c.cmd
 	c.DiskquotaHelp = func() (help.Library, error) {
 		return c.cmd().OpenHelpLibrary("SYS$HELP:DISKQUOTAHELP", bootdata.DiskquotaHelpLibrary)
@@ -91,6 +93,10 @@ func New(out io.Writer) *Console {
 	// $MOUNT and $DISMOU run the mount engine on the calling process
 	// (docs/planning/PHASE-193 - mount services.md, Decision 2).
 	m.Hooks.Volumes = volumeServices{c}
+
+	// A terminal script's ATTACH REEL and DETACH REEL load the tape
+	// drives as the host's --attach does (hostReels).
+	m.Hooks.Reels = hostReels{c}
 
 	return c
 }

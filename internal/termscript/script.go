@@ -116,6 +116,8 @@ var statements = []*stmtDef{
 		return s.SyncQuiet(seconds(st.Numbers[0]), st.timeout(s))
 	}},
 	typeFileDef,
+	attachReelDef,
+	detachReelDef,
 	{words: []string{"WAIT", "END"}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		return s.WaitEnd(st.timeout(s))
 	}},

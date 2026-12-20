@@ -21,18 +21,22 @@ END CONNECTION
 
 
 ! A probe's reels ("govax probe", a probe file's TAPE and LOAD lines)
-! go in govax's tape drives, MUA0: to MUA3:, by SYSMAN's CONTAINER
-! ATTACH, typed at DCL's prompt, which needs OPER (SYSTEM has it).
-! Both procedures are called at DCL's prompt and end there.
+! go in govax's tape drives, MUA0: to MUA3:, out of band: ATTACH REEL
+! and DETACH REEL, which govax carries out itself, as the command line's
+! --attach does, while the session's terminal is left alone. A program
+! may be waiting for the reel (MOUNT/FOREIGN of an empty drive waits for
+! one, and reads nothing meanwhile), as an operator loads a drive by hand
+! while VMS waits, and simh's TAPE_LOAD stops the VAX to ATTACH.
 
-! TAPE_LOAD puts a reel in a tape drive: SYSMAN's CONTAINER ATTACH.
+
+! TAPE_LOAD puts a reel in a tape drive.
 !
 !   unit     the drive's number: 0 for MUA0:
 !   file     the reel's host path: a probe's <$TAPE_name>
-!   LOCKED   YES to load it write-locked (/NOWRITE); NO unless given
-!   CAPACITY the reel's capacity in millions of bytes (/CAPACITY), where
-!            the drive reports the end of the tape; unless given, the
-!            capacity the configuration gives
+!   LOCKED   YES to load it write-locked; NO unless given
+!   CAPACITY the reel's capacity in millions of bytes, where the drive
+!            reports the end of the tape; unless given, the capacity the
+!            configuration gives
 !
 ! Examples:
 !   TAPE_LOAD 0 "<$TAPE_SCRATCH>"
@@ -40,41 +44,26 @@ END CONNECTION
 PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY=""
     IF "<$CAPACITY>" EQ ""
         IF "<$LOCKED>" EQ "YES"
-            TYPE "MCR SYSMAN CONTAINER ATTACH/NOWRITE MUA<$unit>: ""<$file>"""
+            ATTACH REEL "MUA<$unit>:" "<$file>" NOWRITE
         ELSE
-            TYPE "MCR SYSMAN CONTAINER ATTACH MUA<$unit>: ""<$file>"""
+            ATTACH REEL "MUA<$unit>:" "<$file>" WRITE
         END IF
     ELSE
         IF "<$LOCKED>" EQ "YES"
-            TYPE "MCR SYSMAN CONTAINER ATTACH/NOWRITE/CAPACITY=<$CAPACITY> MUA<$unit>: ""<$file>"""
+            ATTACH REEL "MUA<$unit>:" "<$file>" NOWRITE CAPACITY <$CAPACITY>
         ELSE
-            TYPE "MCR SYSMAN CONTAINER ATTACH/CAPACITY=<$CAPACITY> MUA<$unit>: ""<$file>"""
+            ATTACH REEL "MUA<$unit>:" "<$file>" WRITE CAPACITY <$CAPACITY>
         END IF
     END IF
-    WAIT FIRST TIMEOUT 60
-        WHEN "<NUL>$ "
-        WHEN "-E-"
-            FAIL "the reel <$file> can't be loaded on MUA<$unit>:"
-        WHEN "-F-"
-            FAIL "the reel <$file> can't be loaded on MUA<$unit>:"
-    END WAIT
 END PROCEDURE
 
-! TAPE_UNLOAD takes the reel out of a tape drive: SYSMAN's CONTAINER
-! DETACH, which closes the reel's host file. The tape must be
-! dismounted first.
+! TAPE_UNLOAD takes the reel out of a tape drive, which closes the
+! reel's host file. The tape must be dismounted first.
 !
 !   unit   the drive's number: 0 for MUA0:
 !
 ! Example:
 !   TAPE_UNLOAD 0
 PROCEDURE TAPE_UNLOAD unit
-    TYPE "MCR SYSMAN CONTAINER DETACH MUA<$unit>:"
-    WAIT FIRST TIMEOUT 60
-        WHEN "<NUL>$ "
-        WHEN "-E-"
-            FAIL "the reel can't be taken out of MUA<$unit>:"
-        WHEN "-F-"
-            FAIL "the reel can't be taken out of MUA<$unit>:"
-    END WAIT
+    DETACH REEL "MUA<$unit>:"
 END PROCEDURE

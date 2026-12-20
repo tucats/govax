@@ -3427,9 +3427,11 @@ SHOW DEVICE and `$GETDVI` of a mounted tape, and CONTAINER
 ATTACH/CAPACITY with `vax.tape.capacity`. The probe `testdata/drv198`
 took three runs on the author's simh, which stopped twice on defects of
 simh's TQ (`testdata/simh` has a reproducer and a report for each);
-`TestDRV198Oracle` holds govax to its captures and reels, all but Y02,
-an empty drive's MOUNT/FOREIGN, which VMS let wait for a reel (Decision
-9, the author's to settle). Phase 199, ANSI labels, is next.
+`TestDRV198Oracle` holds govax to its captures and reels, every case.
+MOUNT/FOREIGN of an empty drive waits for a reel, as VMS's did
+(Decision 9, the author's call), and the govax connection loads reels
+out of band, with termscript's new ATTACH REEL and DETACH REEL, run on
+the machine as host tasks. Phase 199, ANSI labels, is next.
 
 ## Candidate phases
 

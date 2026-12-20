@@ -248,6 +248,59 @@ func (c *Context) ContainerList() (*containerlist.List, error) {
 	return nil, &ContainerError{Problem: ContainerBadList, Reason: reason}
 }
 
+// AttachReel puts the reel at path in the tape drive device for the
+// host, out of band (a terminal script's ATTACH REEL; docs/planning/
+// PHASE-198 - magtape driver.md, Decision 9): a standing attachment, as
+// the command line's --attach makes (AttachStanding), nothing checked
+// but the drive and the file, no operator told. writeLocked puts it in
+// without its write ring; capacity is SYSMAN's /CAPACITY, in millions of
+// bytes, "" for vax.tape.capacity's.
+func (c *Context) AttachReel(device, path string, writeLocked bool, capacity string) error {
+	physical, tape, err := c.containerDrive(device)
+	if err != nil {
+		return err
+	}
+
+	if !tape {
+		return fmt.Errorf("%s is not a tape drive", physical)
+	}
+
+	req := ContainerRequest{Device: physical, Name: path, WriteLocked: writeLocked, Kind: rms.AttachStanding, Trusted: true}
+
+	if capacity != "" {
+		n, ok := ParseTapeCapacity(capacity)
+		if !ok {
+			return fmt.Errorf("%q is not a capacity", capacity)
+		}
+
+		req.Capacity = n
+	}
+
+	_, err = c.AttachContainer(req)
+
+	return err
+}
+
+// DetachReel takes the reel out of the tape drive device for the host,
+// out of band (a terminal script's DETACH REEL), no operator told. A
+// mounted tape must be dismounted first.
+func (c *Context) DetachReel(device string) error {
+	physical, tape, err := c.containerDrive(device)
+	if err != nil {
+		return err
+	}
+
+	if !tape {
+		return fmt.Errorf("%s is not a tape drive", physical)
+	}
+
+	if _, mounted := c.Mounts.TapeMounted(physical); mounted {
+		return &rms.VolumeMountedError{Device: physical}
+	}
+
+	return c.Mounts.Detach(physical)
+}
+
 // AttachContainer puts req's container in its drive, as the rules above
 // allow, making the drive's device if there's none, and tells the
 // operators. It returns the attachment, or a *ContainerError.

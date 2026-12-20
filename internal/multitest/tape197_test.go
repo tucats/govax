@@ -70,7 +70,7 @@ const tp197Run = "S01,D01,D02,D03,W01"
 // 7.1's on simh (docs/planning/PHASE-197 - tapes plan and containers.md,
 // subtask 7), by running the probe itself at govax, a multiuser system
 // named as the VAX was, its reel FIRST loaded in MUA0: by the
-// govax connection's TAPE_LOAD (SYSMAN's CONTAINER ATTACH), and
+// govax connection's TAPE_LOAD (ATTACH REEL, out of band), and
 // comparing each case run with VMS's capture, after tp197Masks.
 //
 // With TP197_DUMP naming a file, govax's capture is written there.

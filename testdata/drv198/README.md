@@ -255,16 +255,19 @@ its own:
 - the `$STATUS` that another job's DISMOUNT left in G03 (VMS's
   `%X7FFEC964` is an address in P1 space, not a condition value);
 - the buffer of a sense that failed, which the driver leaves as it was;
-- the loading of a reel in the empty MUA2: (the Y cases), which is
-  simh's console stop and ATTACH on VMS, and SYSMAN's CONTAINER ATTACH
-  at govax, both replaced by "(a reel loaded)".
+- simh's console, where TAPE_LOAD and TAPE_UNLOAD stop the VAX to
+  ATTACH or DETACH a reel. govax's connection loads its drives out of
+  band (ATTACH REEL), and writes nothing, so the oracle drops simh's
+  lines.
 
-`drv198Differ` lists the cases that still differ, each with its reason,
-and the oracle fails when a listed case starts to match. Only Y02 is
-listed. VMS's MOUNT/FOREIGN of an empty drive waited for a reel, and
-continued when the reel was loaded. govax's MOUNT fails at once with
-`%MOUNT-F-MEDOFL`, as it does for an empty disk drive (the phase doc's
-Decision 9).
+Every case matches. `drv198Differ` would list a case that differs, with
+its reason, and the oracle fails when a listed case starts to match.
+
+In Y02, VMS's run waited 120 seconds for MOUNT/FOREIGN of the empty
+drive to end, and it was still waiting. The script now waits 10
+seconds, which shows the wait as well and keeps the oracle's run short.
+The reel is then loaded while MOUNT waits, which at govax is possible
+only out of band.
 
 To see govax's whole capture, set `DRV198_DUMP` to a file name, and
 the oracle writes it there.

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/corevms"
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -145,6 +146,17 @@ func (c *Context) assistedMount(physical, label, logical string, anyLabel bool, 
 		return err
 	}
 
+	return c.waitMount(m)
+}
+
+// waitMount waits out m, a mount whose first try failed and that has
+// readied its wait (prepare), and takes the mount up again each time the
+// wait ends, until it is made or fails. The command waits here, the
+// other processes running (Context.Wait); a service's mount returns m
+// for $MOUNT to wait on in the calling process. A Ctrl/Y gives the mount
+// up (errMountCanceled), and a forced exit ends it with the exit's
+// status.
+func (c *Context) waitMount(m *MountWait) error {
 	if c.Service {
 		return m
 	}
@@ -194,6 +206,10 @@ type MountWait struct {
 	// when the wait began (driveState).
 	failure error
 	before  string
+
+	// tape is the tape drive of a foreign mount waiting for a reel
+	// (waitForReel), which asks no operator; nil for a disk's mount.
+	tape *iodev.Device
 }
 
 func (m *MountWait) Error() string { return "an operator-assisted mount is waiting" }
@@ -204,10 +220,17 @@ func (m *MountWait) Error() string { return "an operator-assisted mount is waiti
 // with err its result.
 func (m *MountWait) prepare() (done bool, err error) {
 	trouble := troubleOf(m.failure)
-	if trouble == troubleNone {
+	if trouble == troubleNone || (m.tape != nil && trouble != troubleEmpty) {
 		m.a.end(false)
 
 		return true, m.failure
+	}
+
+	// A tape's mount waits for its reel without a word to anyone.
+	if m.tape != nil {
+		m.before = m.c.driveState(m.physical)
+
+		return false, nil
 	}
 
 	a := m.a
@@ -243,7 +266,13 @@ func (m *MountWait) Next() (done bool, err error) {
 
 	m.physical = next
 
-	if m.failure = m.c.mountDrive(m.physical, m.label, m.logical, m.anyLabel, m.q, m.kind); m.failure == nil {
+	if m.tape != nil {
+		m.failure = m.c.mountTape(m.tape, m.physical, m.label, m.logical, m.q, m.kind)
+	} else {
+		m.failure = m.c.mountDrive(m.physical, m.label, m.logical, m.anyLabel, m.q, m.kind)
+	}
+
+	if m.failure == nil {
 		if m.a.request != nil {
 			m.a.say(vmserrors.MOUNT_RQSTDON)
 			m.a.end(true)

@@ -380,7 +380,10 @@ func (c *Context) mountCommand(req MountRequest) error {
 
 	// A tape drive's mount (tapemount.go).
 	if d, tape := c.tapeDrive(physical); tape {
-		return c.mountTape(d, physical, strings.TrimRight(req.Label, " "), req.LogicalName, q, kind)
+		label := strings.TrimRight(req.Label, " ")
+		err := c.mountTape(d, physical, label, req.LogicalName, q, kind)
+
+		return c.waitForReel(d, physical, label, req.LogicalName, q, kind, err)
 	}
 
 	// A device the system has that holds no volume: NOTFILEDEV for a

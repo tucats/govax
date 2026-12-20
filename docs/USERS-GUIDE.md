@@ -6529,7 +6529,9 @@ and waits for the drive to change; in a batch job, it fails with
 `%MOUNT-F-BATCHNOOPR`. On a single-user govax, the console is the only
 terminal, so a request it makes itself can't be answered there: `MOUNT`
 shows the request and `NOOPR`, then fails as with `/NOASSIST`. `/ASSIST` also asks for help
-with a wrong label and a drive another job has allocated.
+with a wrong label and a drive another job has allocated. An empty tape
+drive is different: `MOUNT/FOREIGN` waits for a reel without asking
+the operators (see **Tapes mounted foreign**, below).
 
 **Who may mount.** A new mount needs read or control access to the
 drive, under its security profile: by default owner [SYSTEM] and
@@ -6634,9 +6636,13 @@ The following rules apply to a foreign tape, as they did on VMS 7.1:
   `DISMOUNT/NOUNLOAD`, or a mount made with `/NOUNLOAD`, rewinds the
   reel and leaves it in the drive. The container stays attached either
   way.
-- `MOUNT/FOREIGN` of an empty tape drive fails at once with
-  `%MOUNT-F-MEDOFL`, even with `/ASSIST`. VMS's `MOUNT` waits for a
-  reel instead.
+- `MOUNT/FOREIGN` of an empty tape drive waits for a reel, as VMS's
+  does. It asks no operator and displays nothing. When an operator
+  attaches a reel (`CONTAINER ATTACH`), the mount continues. Ctrl/Y
+  gives the wait up, and leaves `$STATUS` as it was. With `/NOASSIST`,
+  and at the console of a single-user govax, where nothing can attach a
+  reel while `MOUNT` waits, the mount fails at once with
+  `%MOUNT-F-MEDOFL`.
 
 `SHOW DEVICE/FULL` of a tape drive displays its density, its format,
 and the volume status that the driver reports (beginning-of-tape,

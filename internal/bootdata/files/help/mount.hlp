@@ -94,8 +94,11 @@
      %MOUNT-F-MEDOFL, medium is offline
 
    With /ASSIST, the default, MOUNT asks the operators for the volume
-   instead (see /ASSIST).  A tape drive with no reel is different:
-   MOUNT of an empty tape drive fails immediately, even with /ASSIST.
+   instead (see /ASSIST).  A tape drive with no reel is different.
+   MOUNT/FOREIGN of an empty tape drive waits for a reel, without
+   asking the operators, and continues when an operator attaches one.
+   Press Ctrl/Y to give up the wait.  With /NOASSIST, and at the console
+   of a single-user govax, the mount fails immediately.
 
    MOUNT is a program, SYS$SYSTEM:VMOUNT.EXE, which calls the $MOUNT
    system service.  The service makes every check and writes every

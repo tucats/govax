@@ -736,7 +736,11 @@ this is the map.
   scripts and connection, the probe's own steps four lists from
   `library/probe.inc` (mount, in, out, dismount); `proberun.go` runs
   one or several in a session (`ProbeRun`); `receive.go` is RECEIVE
-  FILE, a typed exchange's fetch. `record.go`'s `ReadRecord` gives a
+  FILE, a typed exchange's fetch; `reelload.go` is ATTACH REEL and
+  DETACH REEL (Phase 198), a tape drive loaded out of band by a
+  `ReelLoader` terminal (corevms's `ScriptTerminal`, through a host
+  task, `corevms/hosttask.go`, and console's `hostReels`), which the
+  govax connection's TAPE_LOAD uses. `record.go`'s `ReadRecord` gives a
   capture or a ttprobe `.raw` log as its cases, which the oracles
   compare; `ttconvert.go` (`tools/ttconvert`) turns a ttprobe script
   into the language. `govax probe` is `cmd/govax/probe.go` and
