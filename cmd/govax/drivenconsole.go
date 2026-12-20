@@ -38,6 +38,9 @@ type drivenConsole struct {
 	lend    func(*exec.Cmd) error
 	restore func()
 
+	// c is the console bind gave the terminal to, nil before then.
+	c *console.Console
+
 	// terminating says a signal has asked govax to end (terminate): it
 	// ends without asking about batch jobs.
 	terminating atomic.Bool
@@ -83,6 +86,22 @@ func (d *drivenConsole) bind(c *console.Console) {
 	c.LendTerminal = d.lend
 	c.SetForceExit(d.forceExit)
 	d.out.Bind(c)
+	d.c = c
+}
+
+// close is govax's end at the terminal: it waits for what the console's
+// terminal still has queued to be sent (corevms.Terminal.Settle), and
+// then puts the terminal back as govax found it. Without the wait, the
+// last lines a one-shot command wrote could still be in the driver's
+// queue when govax exits, and be lost.
+func (d *drivenConsole) close() {
+	if c := d.c; c != nil && c.RTL != nil {
+		if t := c.RTL.Terminal(); t != nil {
+			t.Settle()
+		}
+	}
+
+	d.restore()
 }
 
 // forceExit is govax's end at once: a second Ctrl/Y while the first

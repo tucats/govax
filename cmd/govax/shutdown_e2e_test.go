@@ -200,7 +200,11 @@ func (g *ptyGovax) signal(sig os.Signal) {
 }
 
 // exitStatus waits, 30 seconds at most, for govax to end, and returns
-// its exit status.
+// its exit status. It then waits, a few seconds at most, for govax's
+// output to have all been read, so that what the test looks at
+// afterwards (text, raw) is everything govax wrote: the reading
+// goroutine may still be behind when the process ends, as it often is
+// on a busy Linux host.
 func (g *ptyGovax) exitStatus() int {
 	g.t.Helper()
 
@@ -208,6 +212,11 @@ func (g *ptyGovax) exitStatus() int {
 	case <-g.done:
 	case <-time.After(30 * time.Second):
 		g.t.Fatalf("govax didn't end:\n%s", g.text())
+	}
+
+	select {
+	case <-g.read:
+	case <-time.After(5 * time.Second):
 	}
 
 	var exit *exec.ExitError

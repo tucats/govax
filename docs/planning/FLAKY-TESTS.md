@@ -50,11 +50,34 @@ look needs the message more than anything.
 | `internal/multitest` `TestGet190Oracle` | cases G18+G19: govax wrote `C\b \bD\r%DCL-W-ABVERB` where VMS has `D\r\n\r%DCL`: the echo of a Return typed ahead to DCL lost | 2026-12-17 ×2 | Phase 190 subtask 9, its first and fourth rounds. The carriage return a finished line owes is written; only the editor's queued `\r\n` is lost. Looked for and not found (Phase 190's doc, "Where things stand": a next look would log the driven line's writes and the capture's events with times until it fails). |
 | `internal/multitest` `TestMNT193Oracle` (in `TestSystemMode`) | case G03: SHOW SYSTEM/BATCH shows the batch job's state COM where VMS's record has LEF | 2026-12-19 | The job is caught before it reaches its operator-assisted mount wait. `TestSystemMode` passed alone. |
 | `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
+| `cmd/govax` `TestProbeRunGovax` | "keep true: 0 mounts, want 1" (`probe_test.go:530`): with `--keep-connected`, neither probe's capture showed the shared exchange's `MOUNT/SYSTEM` | 2026-12-19 | A macOS full run after the 2026-12-19 Linux fixes (under "Fixed"). Passed alone ×20. |
 | `internal/sshline` `TestPendingLimits` | "the second connection read \"\", i/o timeout; want it closed at once" | 2026-12-14 | Phase 182. Passed alone and in the next full run. |
 | `internal/multitest` `TestScriptTerminalWaitInput` | "WaitingForInput held while LOOP.COM was writing" (`scriptterm_test.go:117`) | 2026-12-13 | Phase 175 subtask 11. Passed alone ×3 and with its package. |
 | `cmd/govax` `TestConsoleTerminalKeys` | "govax never wrote \"$ \"" after 30 s, at its HALF/Interrupt step | 2026-12-13 | Phase 175 subtask 4. Passed alone in 1.7 s. |
 
 ## Fixed
+
+- **Four tests a Linux (Debian) run failed, 2026-12-19**, three of them
+  timing that macOS's scheduling hid; each reproduced in
+  `tools/dockertest` (Linux in a container) and then held 300 runs
+  there. `cmd/govax` `TestMultiuserEndToEnd` ("the statistics have no
+  \"    Null Process Time: \"", the output cut off mid-statistics):
+  `exitStatus` waited for the process, not for the goroutine reading
+  the pseudo-terminal, and the test then read what had come so far; it
+  now waits for the reader too. `cmd/govax`
+  `TestConsoleOneShotAtTerminal` ("govax ended (<nil>) before writing
+  \"NAME=JOH\n\""): govax's own bug, a one-shot command's last lines
+  still in the driven terminal's output queue (a goroutine sends it)
+  when govax exited; `drivenConsole.close` waits for the queue
+  (`corevms.Terminal.Settle`) before giving the terminal back.
+  `internal/console` `TestLendWhileReading_alone` ("returned after
+  46.1ms, before the line"): `awaitLine` set its 50 ms timer before
+  taking the start time; it takes the start first. `internal/webline`
+  `TestCertificateOwnRemade` ("Serve: use of closed network
+  connection", about one run in six on Linux): the test's cleanup could
+  Close the server before the goroutine calling Serve had run, and
+  Serve then returned `net.ErrClosed`; a Serve after Close now closes
+  its listener and returns nil, as its comment says.
 
 - **`internal/console` `TestLink_*`, `TestLinkShareable`,
   `TestLinkAgainstGovaxShareableImages`** (an image header differing at

@@ -228,7 +228,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 			return errors.New("the terminal can't be set up for the console")
 		}
 
-		defer driven.restore()
+		defer driven.close()
 
 		out = driven.out
 		consoleOut = out

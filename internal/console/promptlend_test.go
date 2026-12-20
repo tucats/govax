@@ -38,10 +38,14 @@ func promptConsole(t *testing.T) (*console.Console, *bytes.Buffer, func(string))
 func awaitLine(t *testing.T, c *console.Console, d time.Duration) time.Duration {
 	t.Helper()
 
+	// The start is taken before the timer is set, so that a wait for the
+	// line is never measured as shorter than d, however late this
+	// goroutine runs again after setting it (a busy host).
+	start := time.Now()
+
 	line := make(chan struct{})
 	time.AfterFunc(d, func() { close(line) })
 
-	start := time.Now()
 	done := make(chan struct{})
 
 	go func() {

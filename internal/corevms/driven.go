@@ -1466,6 +1466,18 @@ func (t *Terminal) OutputDrained() bool {
 	return d.hung || !d.draining && len(d.pending) == 0 && len(d.held) == 0
 }
 
+// Settle waits until a driven terminal's output queue has been sent to
+// its line, or Ctrl/S holds it, as a virtual line's reader waits (the
+// queue is sent by a goroutine of its own, outq.go). govax's end waits
+// here before it gives the host's terminal back, so that the last lines
+// a one-shot command wrote aren't lost when the process exits. A terminal
+// that isn't driven has no queue: it returns at once.
+func (t *Terminal) Settle() {
+	if t.drv != nil {
+		t.drv.settle()
+	}
+}
+
 // isEscapeSequence reports whether a line's terminator is an escape
 // sequence (ESC, or the 8-bit CSI or SS3, and what follows).
 func isEscapeSequence(t []byte) bool {
