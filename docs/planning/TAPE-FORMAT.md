@@ -615,7 +615,8 @@ become:
   the data of a reel VMS wrote (2026-12-20). A *read* there is safe. It
   returns position lost, as EOM does. This is simh's defect, not the
   format's, and govax needn't copy it. A probe on simh must not space
-  forward past a reel's last tape mark.
+  forward past a reel's last tape mark. `testdata/simh/tqeof` has a
+  program that reproduces it, and a report for simh's developers.
 
 **Inference.** Nothing in these controllers writes gap markers or sets
 the error flag. So an image VMS wrote on simh's VAX contains only data
