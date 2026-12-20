@@ -28,6 +28,10 @@ import (
 // writes it: a mount table of the package's own, not a running system's.
 const device = "DUA0"
 
+// ErrNotOnVolume is the error, within Collect's, of a fetch whose file
+// the run didn't leave on the volume.
+var ErrNotOnVolume = errors.New("isn't on the exchange volume")
+
 // worldAll is the protection laid over each directory's and file's
 // default: the world may read, write, run, and delete.
 const worldAll = "W:RWED"
@@ -162,7 +166,7 @@ func Collect(path, name string, fetches []Fetch) ([]string, error) {
 
 		switch {
 		case (err != nil || len(found) == 0) && !strings.ContainsAny(f.VMS, "*%"):
-			errs = append(errs, fmt.Errorf("%s isn't on the exchange volume", onVolume(dir+f.VMS)))
+			errs = append(errs, fmt.Errorf("%s %w", onVolume(dir+f.VMS), ErrNotOnVolume))
 
 			continue
 		case err != nil || len(found) == 0:

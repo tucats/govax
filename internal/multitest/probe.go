@@ -128,7 +128,7 @@ func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.Connection
 
 	written, err := exchange.Collect(vol, p.Name, fetches)
 	if err != nil {
-		s.t.Errorf("multitest: the probe's fetches: %v", err)
+		s.fetchErrors(err)
 	}
 
 	return res, written
@@ -155,4 +155,25 @@ func fromDir(dir, path string) string {
 	}
 
 	return filepath.Join(dir, filepath.FromSlash(path))
+}
+
+// fetchErrors reports Collect's err: each of its errors an error of the
+// test, but a missing file's only logged with s.FetchesMayBeMissing.
+func (s *System) fetchErrors(err error) {
+	s.t.Helper()
+
+	errs := []error{err}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		errs = joined.Unwrap()
+	}
+
+	for _, e := range errs {
+		if s.FetchesMayBeMissing && errors.Is(e, exchange.ErrNotOnVolume) {
+			s.t.Logf("multitest: the probe's fetch: %v", e)
+
+			continue
+		}
+
+		s.t.Errorf("multitest: the probe's fetches: %v", e)
+	}
 }

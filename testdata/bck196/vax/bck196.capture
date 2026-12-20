@@ -1,0 +1,1971 @@
+# probe testdata/bck196/bck196.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/bck196.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/bck196.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 20-DEC-2026 10:48:43.11
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.69  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.69  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.69  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;3<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.69  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;3
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.74  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.74  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.88  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:48:45.91  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               20-DEC-2026 10:48:45.91
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 20-DEC-2026 10:48:45.97
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     742
+|   Direct I/O count:               648         Peak page file size:      4267
+|   Page faults:                   3796         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.14   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.87<CR>
+# simh.connection:26 SYNC QUIET 2
+# bck196.probe:1 LOGIN SYSTEM
+# bck196.probe:1.2 LOGIN_DIALOG SYSTEM
+# bck196.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# bck196.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# bck196.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# bck196.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# bck196.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Sunday, 20-DEC-2026 10:47<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# bck196.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# bck196.probe:1.2.7 WHEN "<NUL>"
+# bck196.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/bck196.dsk"
+# bck196.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# bck196.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# bck196.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# bck196.probe:2.2.2 WHEN "<NUL>$ "
+# bck196.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# bck196.probe:4 PROBE_DIRECTORY "DUA1:[BCK196]"
+# bck196.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[BCK196]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[BCK196]
+# bck196.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# bck196.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# bck196.probe:4.2.2 WHEN "<NUL>$ "
+# bck196.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# bck196.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[BCK196]"
+|
+: <CR><NUL>$<SP>
+# bck196.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# bck196.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/bck196/bck196.script started
+# 16 SET SIZE 132 24
+# 17 SET TIMEOUT 60
+# 18 SET FAILURE CONTINUE
+# 20 SET KEYDELAY 50
+# 21 WATCH "sim> " STOP
+# 23 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 69 CASE S00 "the starting point: FAT196, the tree, and VMS's save sets"
+# 70 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 70.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 70.2 SYNC "<NUL>$ " TIMEOUT 60
+# 71 DCL "SHOW DEFAULT"
+# 71.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[BCK196]
+: <CR><NUL>$<SP>
+# 71.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72 DCL "@BCK196" TIMEOUT 300
+# 72.1 TYPE "@BCK196"
+| @BCK196
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[BCK196]
+|
+| BCK196.COM;1               3
+| FAT196.EXE;1               8
+| FAT196.MAR;1              10
+| FAT196.OBJ;1               5
+| G196.BCK;1                80
+| S.BCK;1                  126
+| S8.BCK;1                  80
+| T196.DIR;1                 1
+| U196.COM;1                 5
+|
+| Total of 9 files, 318 blocks.
+|
+| Directory DUA1:[BCK196.T196]
+|
+| A.TXT;1                    1
+| B.DAT;1                   40
+| SUB1.DIR;1                 1
+| SUB2.DIR;1                 1
+|
+| Total of 4 files, 43 blocks.
+|
+| Directory DUA1:[BCK196.T196.SUB1]
+|
+| C.TXT;1                    1
+|
+| Total of 1 file, 1 block.
+|
+| Directory DUA1:[BCK196.T196.SUB2]
+|
+| D.TXT;1                    1
+|
+| Total of 1 file, 1 block.
+|
+| Grand total of 4 directories, 15 files, 363 blocks.
+: <CR><NUL>$<SP>
+# 72.2 SYNC "<NUL>$ " TIMEOUT 300
+# 73 END CASE S00 passed
+# 80 CASE A01 "SET FILE/ATTRIBUTE repairs a save set's records"
+# 81 DCL "COPY S.BCK A1.BCK"
+# 81.1 TYPE "COPY S.BCK A1.BCK"
+| COPY S.BCK A1.BCK
+: <CR><NUL>$<SP>
+# 81.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82 DCL "U FAT A1.BCK 0 0 512"
+# 82.1 TYPE "U FAT A1.BCK 0 0 512"
+| U FAT A1.BCK 0 0 512
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+: <CR><NUL>$<SP>
+# 82.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83 DCL "SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256)/LOG A1.BCK"
+# 83.1 TYPE "SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256)/LOG A1.BCK"
+| SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256)/LOG A1.BCK
+| <CR>%SET-I-MODIFIED, DUA1:[BCK196]A1.BCK;1 modified
+: <CR><NUL>$<SP>
+# 83.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84 DCL "ST"
+# 84.1 TYPE "ST"
+| ST
+| <CR>STATUS %X107781AB
+: <CR><NUL>$<SP>
+# 84.2 SYNC "<NUL>$ " TIMEOUT 60
+# 85 DCL "FAT196 A1.BCK"
+# 85.1 TYPE "FAT196 A1.BCK"
+| FAT196 A1.BCK
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+: <CR><NUL>$<SP>
+# 85.2 SYNC "<NUL>$ " TIMEOUT 60
+# 86 LISTS "A1.BCK"
+# 86.1 DCL "BACKUP/LIST=NL: A1.BCK/SAVE_SET"
+# 86.1.1 TYPE "BACKUP/LIST=NL: A1.BCK/SAVE_SET"
+| BACKUP/LIST=NL: A1.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 86.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 86.2 DCL "ST"
+# 86.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 86.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87 END CASE A01 passed
+# 89 CASE A02 "SET FILE/ATTRIBUTE: a keyword that isn't one"
+# 90 DCL "SET FILE/ATTRIBUTE=(RFM:XYZ) A1.BCK"
+# 90.1 TYPE "SET FILE/ATTRIBUTE=(RFM:XYZ) A1.BCK"
+| SET FILE/ATTRIBUTE=(RFM:XYZ) A1.BCK
+| <CR>%DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \XYZ\
+: <CR><NUL>$<SP>
+# 90.2 SYNC "<NUL>$ " TIMEOUT 60
+# 91 DCL "ST"
+# 91.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038060
+: <CR><NUL>$<SP>
+# 91.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92 DCL "SET FILE/ATTRIBUTE=(QQQ:1) A1.BCK"
+# 92.1 TYPE "SET FILE/ATTRIBUTE=(QQQ:1) A1.BCK"
+| SET FILE/ATTRIBUTE=(QQQ:1) A1.BCK
+| <CR>%DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \QQQ\
+: <CR><NUL>$<SP>
+# 92.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93 DCL "ST"
+# 93.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038060
+: <CR><NUL>$<SP>
+# 93.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94 END CASE A02 passed
+# 96 CASE A03 "SET FILE/ATTRIBUTE: a value too large"
+# 97 DCL "SET FILE/ATTRIBUTE=(LRL:70000) A1.BCK"
+# 97.1 TYPE "SET FILE/ATTRIBUTE=(LRL:70000) A1.BCK"
+| SET FILE/ATTRIBUTE=(LRL:70000) A1.BCK
+| <CR>%SET-E-SYNTAX, error parsing '70000'
+: <CR><NUL>$<SP>
+# 97.2 SYNC "<NUL>$ " TIMEOUT 60
+# 98 DCL "ST"
+# 98.1 TYPE "ST"
+| ST
+| <CR>STATUS %X107710FA
+: <CR><NUL>$<SP>
+# 98.2 SYNC "<NUL>$ " TIMEOUT 60
+# 99 DCL "FAT196 A1.BCK"
+# 99.1 TYPE "FAT196 A1.BCK"
+| FAT196 A1.BCK
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 END CASE A03 passed
+# 102 CASE A04 "SET FILE/ATTRIBUTES=ORG:SEQ/LOG, one keyword"
+# 103 DCL "SET FILE/ATTRIBUTES=ORG:SEQ/LOG A1.BCK"
+# 103.1 TYPE "SET FILE/ATTRIBUTES=ORG:SEQ/LOG A1.BCK"
+| SET FILE/ATTRIBUTES=ORG:SEQ/LOG A1.BCK
+| <CR>%SET-I-MODIFIED, DUA1:[BCK196]A1.BCK;1 modified
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 DCL "ST"
+# 104.1 TYPE "ST"
+| ST
+| <CR>STATUS %X107781AB
+: <CR><NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 DCL "DELETE A1.BCK;*"
+# 105.1 TYPE "DELETE A1.BCK;*"
+| DELETE A1.BCK;*
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 END CASE A04 passed
+# 112 CASE B00 "S.BCK as VMS wrote it"
+# 113 DCL "FAT196 S.BCK"
+# 113.1 TYPE "FAT196 S.BCK"
+| FAT196 S.BCK
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+: <CR><NUL>$<SP>
+# 113.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114 DCL "BACKUP/LIST S.BCK/SAVE_SET"
+# 114.1 TYPE "BACKUP/LIST S.BCK/SAVE_SET"
+| BACKUP/LIST S.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          S.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:48:58.55
+| Command:           BACKUP [.T196...]*.*;* S.BCK/SAVE_SET/BLOCK_SIZE=32256
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        32256
+| Group size:        10
+| Buffer count:      10
+|
+| [BCK196.T196]A.TXT;1                                        1  20-DEC-2026 10:48
+| [BCK196.T196]B.DAT;1                                       40  20-DEC-2026 10:48
+| [BCK196.T196]SUB1.DIR;1                                     1  20-DEC-2026 10:48
+| [BCK196.T196.SUB1]C.TXT;1                                   1  20-DEC-2026 10:48
+| [BCK196.T196]SUB2.DIR;1                                     1  20-DEC-2026 10:48
+| [BCK196.T196.SUB2]D.TXT;1                                   1  20-DEC-2026 10:48
+|
+| Total of 6 files, 45 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 114.2 SYNC "<NUL>$ " TIMEOUT 60
+# 115 DCL "ST"
+# 115.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 END CASE B00 passed
+# 118 ATTR B01 0 0 512 WHAT "(COPY/BINARY's, a download's)"
+# 118.1 CASE B01 "S.BCK as RFM=0 LRL=0 MRS=512 (COPY/BINARY's, a download's)"
+# 118.2 DCL "COPY S.BCK B01.BCK"
+# 118.2.1 TYPE "COPY S.BCK B01.BCK"
+| COPY S.BCK B01.BCK
+: <CR><NUL>$<SP>
+# 118.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.3 DCL "U FAT B01.BCK 0 0 512"
+# 118.3.1 TYPE "U FAT B01.BCK 0 0 512"
+| U FAT B01.BCK 0 0 512
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+: <CR><NUL>$<SP>
+# 118.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.4 LISTS "B01.BCK"
+# 118.4.1 DCL "BACKUP/LIST=NL: B01.BCK/SAVE_SET"
+# 118.4.1.1 TYPE "BACKUP/LIST=NL: B01.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B01.BCK/SAVE_SET
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B01.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 118.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.4.2 DCL "ST"
+# 118.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 118.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.5 DCL "DELETE B01.BCK;*"
+# 118.5.1 TYPE "DELETE B01.BCK;*"
+| DELETE B01.BCK;*
+: <CR><NUL>$<SP>
+# 118.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.6 END CASE B01 passed
+# 119 ATTR B02 0 32256 32256
+# 119.1 CASE B02 "S.BCK as RFM=0 LRL=32256 MRS=32256 "
+# 119.2 DCL "COPY S.BCK B02.BCK"
+# 119.2.1 TYPE "COPY S.BCK B02.BCK"
+| COPY S.BCK B02.BCK
+: <CR><NUL>$<SP>
+# 119.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119.3 DCL "U FAT B02.BCK 0 32256 32256"
+# 119.3.1 TYPE "U FAT B02.BCK 0 32256 32256"
+| U FAT B02.BCK 0 32256 32256
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=0 ORG=0 RAT=0 LRL=32256 MRS=32256
+: <CR><NUL>$<SP>
+# 119.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119.4 LISTS "B02.BCK"
+# 119.4.1 DCL "BACKUP/LIST=NL: B02.BCK/SAVE_SET"
+# 119.4.1.1 TYPE "BACKUP/LIST=NL: B02.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B02.BCK/SAVE_SET
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B02.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 119.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119.4.2 DCL "ST"
+# 119.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 119.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119.5 DCL "DELETE B02.BCK;*"
+# 119.5.1 TYPE "DELETE B02.BCK;*"
+| DELETE B02.BCK;*
+: <CR><NUL>$<SP>
+# 119.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119.6 END CASE B02 passed
+# 120 ATTR B03 1 512 512
+# 120.1 CASE B03 "S.BCK as RFM=1 LRL=512 MRS=512 "
+# 120.2 DCL "COPY S.BCK B03.BCK"
+# 120.2.1 TYPE "COPY S.BCK B03.BCK"
+| COPY S.BCK B03.BCK
+: <CR><NUL>$<SP>
+# 120.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.3 DCL "U FAT B03.BCK 1 512 512"
+# 120.3.1 TYPE "U FAT B03.BCK 1 512 512"
+| U FAT B03.BCK 1 512 512
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=512 MRS=512
+: <CR><NUL>$<SP>
+# 120.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.4 LISTS "B03.BCK"
+# 120.4.1 DCL "BACKUP/LIST=NL: B03.BCK/SAVE_SET"
+# 120.4.1.1 TYPE "BACKUP/LIST=NL: B03.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B03.BCK/SAVE_SET
+| <CR>%BACKUP-E-INVBLKSIZE, invalid block size in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+: <CR><NUL>$<SP>
+# 120.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.4.2 DCL "ST"
+# 120.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A382CA
+: <CR><NUL>$<SP>
+# 120.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.5 DCL "DELETE B03.BCK;*"
+# 120.5.1 TYPE "DELETE B03.BCK;*"
+| DELETE B03.BCK;*
+: <CR><NUL>$<SP>
+# 120.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.6 END CASE B03 passed
+# 121 ATTR B04 1 8192 8192
+# 121.1 CASE B04 "S.BCK as RFM=1 LRL=8192 MRS=8192 "
+# 121.2 DCL "COPY S.BCK B04.BCK"
+# 121.2.1 TYPE "COPY S.BCK B04.BCK"
+| COPY S.BCK B04.BCK
+: <CR><NUL>$<SP>
+# 121.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.3 DCL "U FAT B04.BCK 1 8192 8192"
+# 121.3.1 TYPE "U FAT B04.BCK 1 8192 8192"
+| U FAT B04.BCK 1 8192 8192
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=8192 MRS=8192
+: <CR><NUL>$<SP>
+# 121.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.4 LISTS "B04.BCK"
+# 121.4.1 DCL "BACKUP/LIST=NL: B04.BCK/SAVE_SET"
+# 121.4.1.1 TYPE "BACKUP/LIST=NL: B04.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B04.BCK/SAVE_SET
+| <CR>%BACKUP-E-INVBLKSIZE, invalid block size in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+: <CR><NUL>$<SP>
+# 121.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.4.2 DCL "ST"
+# 121.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A382CA
+: <CR><NUL>$<SP>
+# 121.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.5 DCL "DELETE B04.BCK;*"
+# 121.5.1 TYPE "DELETE B04.BCK;*"
+| DELETE B04.BCK;*
+: <CR><NUL>$<SP>
+# 121.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.6 END CASE B04 passed
+# 122 ATTR B05 2 32256 32256
+# 122.1 CASE B05 "S.BCK as RFM=2 LRL=32256 MRS=32256 "
+# 122.2 DCL "COPY S.BCK B05.BCK"
+# 122.2.1 TYPE "COPY S.BCK B05.BCK"
+| COPY S.BCK B05.BCK
+: <CR><NUL>$<SP>
+# 122.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122.3 DCL "U FAT B05.BCK 2 32256 32256"
+# 122.3.1 TYPE "U FAT B05.BCK 2 32256 32256"
+| U FAT B05.BCK 2 32256 32256
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=2 ORG=0 RAT=0 LRL=32256 MRS=32256
+: <CR><NUL>$<SP>
+# 122.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122.4 LISTS "B05.BCK"
+# 122.4.1 DCL "BACKUP/LIST=NL: B05.BCK/SAVE_SET"
+# 122.4.1.1 TYPE "BACKUP/LIST=NL: B05.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B05.BCK/SAVE_SET
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B05.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 122.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122.4.2 DCL "ST"
+# 122.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 122.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122.5 DCL "DELETE B05.BCK;*"
+# 122.5.1 TYPE "DELETE B05.BCK;*"
+| DELETE B05.BCK;*
+: <CR><NUL>$<SP>
+# 122.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122.6 END CASE B05 passed
+# 123 ATTR B06 5 0 0
+# 123.1 CASE B06 "S.BCK as RFM=5 LRL=0 MRS=0 "
+# 123.2 DCL "COPY S.BCK B06.BCK"
+# 123.2.1 TYPE "COPY S.BCK B06.BCK"
+| COPY S.BCK B06.BCK
+: <CR><NUL>$<SP>
+# 123.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123.3 DCL "U FAT B06.BCK 5 0 0"
+# 123.3.1 TYPE "U FAT B06.BCK 5 0 0"
+| U FAT B06.BCK 5 0 0
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=5 ORG=0 RAT=0 LRL=0 MRS=0
+: <CR><NUL>$<SP>
+# 123.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123.4 LISTS "B06.BCK"
+# 123.4.1 DCL "BACKUP/LIST=NL: B06.BCK/SAVE_SET"
+# 123.4.1.1 TYPE "BACKUP/LIST=NL: B06.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B06.BCK/SAVE_SET
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B06.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 123.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123.4.2 DCL "ST"
+# 123.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 123.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123.5 DCL "DELETE B06.BCK;*"
+# 123.5.1 TYPE "DELETE B06.BCK;*"
+| DELETE B06.BCK;*
+: <CR><NUL>$<SP>
+# 123.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123.6 END CASE B06 passed
+# 124 ATTR B07 1 32256 0 WHAT "(MRS zero)"
+# 124.1 CASE B07 "S.BCK as RFM=1 LRL=32256 MRS=0 (MRS zero)"
+# 124.2 DCL "COPY S.BCK B07.BCK"
+# 124.2.1 TYPE "COPY S.BCK B07.BCK"
+| COPY S.BCK B07.BCK
+: <CR><NUL>$<SP>
+# 124.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124.3 DCL "U FAT B07.BCK 1 32256 0"
+# 124.3.1 TYPE "U FAT B07.BCK 1 32256 0"
+| U FAT B07.BCK 1 32256 0
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=32256 MRS=0
+: <CR><NUL>$<SP>
+# 124.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124.4 LISTS "B07.BCK"
+# 124.4.1 DCL "BACKUP/LIST=NL: B07.BCK/SAVE_SET"
+# 124.4.1.1 TYPE "BACKUP/LIST=NL: B07.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B07.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 124.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124.4.2 DCL "ST"
+# 124.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 124.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124.5 DCL "DELETE B07.BCK;*"
+# 124.5.1 TYPE "DELETE B07.BCK;*"
+| DELETE B07.BCK;*
+: <CR><NUL>$<SP>
+# 124.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124.6 END CASE B07 passed
+# 125 ATTR B08 1 0 32256 WHAT "(LRL zero)"
+# 125.1 CASE B08 "S.BCK as RFM=1 LRL=0 MRS=32256 (LRL zero)"
+# 125.2 DCL "COPY S.BCK B08.BCK"
+# 125.2.1 TYPE "COPY S.BCK B08.BCK"
+| COPY S.BCK B08.BCK
+: <CR><NUL>$<SP>
+# 125.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125.3 DCL "U FAT B08.BCK 1 0 32256"
+# 125.3.1 TYPE "U FAT B08.BCK 1 0 32256"
+| U FAT B08.BCK 1 0 32256
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=0 MRS=32256
+: <CR><NUL>$<SP>
+# 125.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125.4 LISTS "B08.BCK"
+# 125.4.1 DCL "BACKUP/LIST=NL: B08.BCK/SAVE_SET"
+# 125.4.1.1 TYPE "BACKUP/LIST=NL: B08.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B08.BCK/SAVE_SET
+| <CR>%BACKUP-F-OPENIN, error opening DUA1:[BCK196]B08.BCK;1 as input
+| -RMS-F-IRC, illegal record encountered; VBN or record number = 0
+: <CR><NUL>$<SP>
+# 125.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125.4.2 DCL "ST"
+# 125.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A3800C
+: <CR><NUL>$<SP>
+# 125.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125.5 DCL "DELETE B08.BCK;*"
+# 125.5.1 TYPE "DELETE B08.BCK;*"
+| DELETE B08.BCK;*
+: <CR><NUL>$<SP>
+# 125.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125.6 END CASE B08 passed
+# 126 ATTR B09 1 512 32256 WHAT "(LRL 512)"
+# 126.1 CASE B09 "S.BCK as RFM=1 LRL=512 MRS=32256 (LRL 512)"
+# 126.2 DCL "COPY S.BCK B09.BCK"
+# 126.2.1 TYPE "COPY S.BCK B09.BCK"
+| COPY S.BCK B09.BCK
+: <CR><NUL>$<SP>
+# 126.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126.3 DCL "U FAT B09.BCK 1 512 32256"
+# 126.3.1 TYPE "U FAT B09.BCK 1 512 32256"
+| U FAT B09.BCK 1 512 32256
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=512 MRS=32256
+: <CR><NUL>$<SP>
+# 126.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126.4 LISTS "B09.BCK"
+# 126.4.1 DCL "BACKUP/LIST=NL: B09.BCK/SAVE_SET"
+# 126.4.1.1 TYPE "BACKUP/LIST=NL: B09.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B09.BCK/SAVE_SET
+| <CR>%BACKUP-E-INVBLKSIZE, invalid block size in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+: <CR><NUL>$<SP>
+# 126.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126.4.2 DCL "ST"
+# 126.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A382CA
+: <CR><NUL>$<SP>
+# 126.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126.5 DCL "DELETE B09.BCK;*"
+# 126.5.1 TYPE "DELETE B09.BCK;*"
+| DELETE B09.BCK;*
+: <CR><NUL>$<SP>
+# 126.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126.6 END CASE B09 passed
+# 127 ATTR B10 1 32256 512 WHAT "(MRS 512)"
+# 127.1 CASE B10 "S.BCK as RFM=1 LRL=32256 MRS=512 (MRS 512)"
+# 127.2 DCL "COPY S.BCK B10.BCK"
+# 127.2.1 TYPE "COPY S.BCK B10.BCK"
+| COPY S.BCK B10.BCK
+: <CR><NUL>$<SP>
+# 127.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127.3 DCL "U FAT B10.BCK 1 32256 512"
+# 127.3.1 TYPE "U FAT B10.BCK 1 32256 512"
+| U FAT B10.BCK 1 32256 512
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=32256 MRS=512
+: <CR><NUL>$<SP>
+# 127.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127.4 LISTS "B10.BCK"
+# 127.4.1 DCL "BACKUP/LIST=NL: B10.BCK/SAVE_SET"
+# 127.4.1.1 TYPE "BACKUP/LIST=NL: B10.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B10.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 127.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127.4.2 DCL "ST"
+# 127.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 127.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127.5 DCL "DELETE B10.BCK;*"
+# 127.5.1 TYPE "DELETE B10.BCK;*"
+| DELETE B10.BCK;*
+: <CR><NUL>$<SP>
+# 127.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127.6 END CASE B10 passed
+# 128 ATTR B11 0 0 32256 WHAT "(undefined, MRS the block size)"
+# 128.1 CASE B11 "S.BCK as RFM=0 LRL=0 MRS=32256 (undefined, MRS the block size)"
+# 128.2 DCL "COPY S.BCK B11.BCK"
+# 128.2.1 TYPE "COPY S.BCK B11.BCK"
+| COPY S.BCK B11.BCK
+: <CR><NUL>$<SP>
+# 128.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.3 DCL "U FAT B11.BCK 0 0 32256"
+# 128.3.1 TYPE "U FAT B11.BCK 0 0 32256"
+| U FAT B11.BCK 0 0 32256
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=0 ORG=0 RAT=0 LRL=0 MRS=32256
+: <CR><NUL>$<SP>
+# 128.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.4 LISTS "B11.BCK"
+# 128.4.1 DCL "BACKUP/LIST=NL: B11.BCK/SAVE_SET"
+# 128.4.1.1 TYPE "BACKUP/LIST=NL: B11.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B11.BCK/SAVE_SET
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B11.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 128.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.4.2 DCL "ST"
+# 128.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 128.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.5 DCL "DELETE B11.BCK;*"
+# 128.5.1 TYPE "DELETE B11.BCK;*"
+| DELETE B11.BCK;*
+: <CR><NUL>$<SP>
+# 128.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.6 END CASE B11 passed
+# 129 ATTR B12 1 32256 32256 SAVESET "S8.BCK" WHAT "(8192-byte blocks)"
+# 129.1 CASE B12 "S8.BCK as RFM=1 LRL=32256 MRS=32256 (8192-byte blocks)"
+# 129.2 DCL "COPY S8.BCK B12.BCK"
+# 129.2.1 TYPE "COPY S8.BCK B12.BCK"
+| COPY S8.BCK B12.BCK
+: <CR><NUL>$<SP>
+# 129.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129.3 DCL "U FAT B12.BCK 1 32256 32256"
+# 129.3.1 TYPE "U FAT B12.BCK 1 32256 32256"
+| U FAT B12.BCK 1 32256 32256
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=8192 MRS=8192
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+: <CR><NUL>$<SP>
+# 129.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129.4 LISTS "B12.BCK"
+# 129.4.1 DCL "BACKUP/LIST=NL: B12.BCK/SAVE_SET"
+# 129.4.1.1 TYPE "BACKUP/LIST=NL: B12.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B12.BCK/SAVE_SET
+| <CR>%BACKUP-E-INVBLKSIZE, invalid block size in save set
+| %BACKUP-E-INVRECTYP, invalid record type in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+| %BACKUP-E-INVRECTYP, invalid record type in save set
+| %BACKUP-E-INVRECSIZ, invalid record size in save set
+: <CR><NUL>$<SP>
+# 129.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129.4.2 DCL "ST"
+# 129.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A382CA
+: <CR><NUL>$<SP>
+# 129.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129.5 DCL "DELETE B12.BCK;*"
+# 129.5.1 TYPE "DELETE B12.BCK;*"
+| DELETE B12.BCK;*
+: <CR><NUL>$<SP>
+# 129.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129.6 END CASE B12 passed
+# 130 ATTR B13 1 8192 8192 SAVESET "S8.BCK" WHAT "(8192-byte blocks)"
+# 130.1 CASE B13 "S8.BCK as RFM=1 LRL=8192 MRS=8192 (8192-byte blocks)"
+# 130.2 DCL "COPY S8.BCK B13.BCK"
+# 130.2.1 TYPE "COPY S8.BCK B13.BCK"
+| COPY S8.BCK B13.BCK
+: <CR><NUL>$<SP>
+# 130.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130.3 DCL "U FAT B13.BCK 1 8192 8192"
+# 130.3.1 TYPE "U FAT B13.BCK 1 8192 8192"
+| U FAT B13.BCK 1 8192 8192
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=8192 MRS=8192
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=8192 MRS=8192
+: <CR><NUL>$<SP>
+# 130.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130.4 LISTS "B13.BCK"
+# 130.4.1 DCL "BACKUP/LIST=NL: B13.BCK/SAVE_SET"
+# 130.4.1.1 TYPE "BACKUP/LIST=NL: B13.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B13.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 130.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130.4.2 DCL "ST"
+# 130.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 130.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130.5 DCL "DELETE B13.BCK;*"
+# 130.5.1 TYPE "DELETE B13.BCK;*"
+| DELETE B13.BCK;*
+: <CR><NUL>$<SP>
+# 130.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130.6 END CASE B13 passed
+# 131 ATTR B14 0 0 512 SAVESET "S8.BCK" WHAT "(8192-byte blocks)"
+# 131.1 CASE B14 "S8.BCK as RFM=0 LRL=0 MRS=512 (8192-byte blocks)"
+# 131.2 DCL "COPY S8.BCK B14.BCK"
+# 131.2.1 TYPE "COPY S8.BCK B14.BCK"
+| COPY S8.BCK B14.BCK
+: <CR><NUL>$<SP>
+# 131.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131.3 DCL "U FAT B14.BCK 0 0 512"
+# 131.3.1 TYPE "U FAT B14.BCK 0 0 512"
+| U FAT B14.BCK 0 0 512
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=8192 MRS=8192
+| #FAT after RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+: <CR><NUL>$<SP>
+# 131.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131.4 LISTS "B14.BCK"
+# 131.4.1 DCL "BACKUP/LIST=NL: B14.BCK/SAVE_SET"
+# 131.4.1.1 TYPE "BACKUP/LIST=NL: B14.BCK/SAVE_SET"
+| BACKUP/LIST=NL: B14.BCK/SAVE_SET
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B14.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 131.4.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131.4.2 DCL "ST"
+# 131.4.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 131.4.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131.5 DCL "DELETE B14.BCK;*"
+# 131.5.1 TYPE "DELETE B14.BCK;*"
+| DELETE B14.BCK;*
+: <CR><NUL>$<SP>
+# 131.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131.6 END CASE B14 passed
+# 135 CASE B15 "a restore of S.BCK as a download"
+# 136 DCL "COPY S.BCK B15.BCK"
+# 136.1 TYPE "COPY S.BCK B15.BCK"
+| COPY S.BCK B15.BCK
+: <CR><NUL>$<SP>
+# 136.2 SYNC "<NUL>$ " TIMEOUT 60
+# 137 DCL "U FAT B15.BCK 0 0 512"
+# 137.1 TYPE "U FAT B15.BCK 0 0 512"
+| U FAT B15.BCK 0 0 512
+| <CR>#FAT before RFM=1 ORG=0 RAT=0 LRL=32256 MRS=32256
+| #FAT after RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+: <CR><NUL>$<SP>
+# 137.2 SYNC "<NUL>$ " TIMEOUT 60
+# 138 DCL "BACKUP/LOG B15.BCK/SAVE_SET [.R15...]"
+# 138.1 TYPE "BACKUP/LOG B15.BCK/SAVE_SET [.R15...]"
+| BACKUP/LOG B15.BCK/SAVE_SET [.R15...]
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B15.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 138.2 SYNC "<NUL>$ " TIMEOUT 60
+# 139 DCL "ST"
+# 139.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 139.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140 DCL "DIRECTORY [.R15...]"
+# 140.1 TYPE "DIRECTORY [.R15...]"
+| DIRECTORY [.R15...]
+| <CR>%DIRECT-E-OPENIN, error opening DUA1:[BCK196.R15...]*.*;* as input
+| -RMS-E-DNF, directory not found
+| -SYSTEM-W-NOSUCHFILE, no such file
+: <CR><NUL>$<SP>
+# 140.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141 END CASE B15 passed
+# 143 CASE B16 "a compare of S.BCK as a download"
+# 144 DCL "BACKUP/COMPARE B15.BCK/SAVE_SET [*...]"
+# 144.1 TYPE "BACKUP/COMPARE B15.BCK/SAVE_SET [*...]"
+| BACKUP/COMPARE B15.BCK/SAVE_SET [*...]
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B15.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 144.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145 DCL "ST"
+# 145.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 145.2 SYNC "<NUL>$ " TIMEOUT 60
+# 146 DCL "DELETE B15.BCK;*"
+# 146.1 TYPE "DELETE B15.BCK;*"
+| DELETE B15.BCK;*
+: <CR><NUL>$<SP>
+# 146.2 SYNC "<NUL>$ " TIMEOUT 60
+# 147 END CASE B16 passed
+# 157 CASE C01 "govax's G196.BCK as it arrives"
+# 158 DCL "FAT196 G196.BCK"
+# 158.1 TYPE "FAT196 G196.BCK"
+| FAT196 G196.BCK
+| <CR>#FAT before RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+| #FAT after RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+: <CR><NUL>$<SP>
+# 158.2 SYNC "<NUL>$ " TIMEOUT 60
+# 159 LISTS "G196.BCK"
+# 159.1 DCL "BACKUP/LIST=NL: G196.BCK/SAVE_SET"
+# 159.1.1 TYPE "BACKUP/LIST=NL: G196.BCK/SAVE_SET"
+| BACKUP/LIST=NL: G196.BCK/SAVE_SET
+| <CR>%BACKUP-F-NOTSAVESET, DUA1:[BCK196]G196.BCK;1 is not a BACKUP save set
+: <CR><NUL>$<SP>
+# 159.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 159.2 DCL "ST"
+# 159.2.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38104
+: <CR><NUL>$<SP>
+# 159.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 160 END CASE C01 passed
+# 162 CASE C02 "G196.BCK given fixed 8192-byte records"
+# 163 DCL "U FAT G196.BCK 1 8192 8192"
+# 163.1 TYPE "U FAT G196.BCK 1 8192 8192"
+| U FAT G196.BCK 1 8192 8192
+| <CR>#FAT before RFM=0 ORG=0 RAT=0 LRL=0 MRS=512
+| #FAT after RFM=1 ORG=0 RAT=0 LRL=8192 MRS=8192
+: <CR><NUL>$<SP>
+# 163.2 SYNC "<NUL>$ " TIMEOUT 60
+# 164 DCL "BACKUP/LIST/FULL G196.BCK/SAVE_SET"
+# 164.1 TYPE "BACKUP/LIST/FULL G196.BCK/SAVE_SET"
+| BACKUP/LIST/FULL G196.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          G196.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:41:24.58
+| Command:           BACKUP [.T196...]*.*;* G196.BCK/SAVE_SET/BLOCK_SIZE=8192/GROUP_SIZE=10
+| Operating system:  OpenVMS VAX version V7.3
+| BACKUP version:    V6.2
+| Written on:        _BABYGRAND$SYS$SYSDEVICE:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      32
+|
+| [BCK196.T196]A.TXT;1  Size:       1/3         Created: 20-DEC-2026 10:41
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:41 (2)
+|                       File ID: (366,2,1)      Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+| [BCK196.T196]B.DAT;1  Size:      40/42        Created: 20-DEC-2026 10:41
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:41 (1)
+|                       File ID: (367,2,1)      Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 42, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+| [BCK196.T196]SUB1.DIR;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:41
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:41 (0)
+|                       File ID: (364,2,1)      Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWE, Owner:RWE, Group:RE, World:E
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0, Contiguous
+|   Record format:      Variable length, maximum 512 bytes
+|   Record attributes:  Non-spanned
+|
+| [BCK196.T196.SUB1]C.TXT;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:41
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:41 (1)
+|                       File ID: (368,2,1)      Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+| [BCK196.T196]SUB2.DIR;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:41
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:41 (0)
+|                       File ID: (365,2,1)      Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWE, Owner:RWE, Group:RE, World:E
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0, Contiguous
+|   Record format:      Variable length, maximum 512 bytes
+|   Record attributes:  Non-spanned
+|
+| [BCK196.T196.SUB2]D.TXT;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:41
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:41 (1)
+|                       File ID: (369,2,1)      Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+|
+| Total of 6 files, 45 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 164.2 SYNC "<NUL>$ " TIMEOUT 60
+# 165 DCL "ST"
+# 165.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 165.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166 END CASE C02 passed
+# 168 CASE C03 "G196.BCK compared with VMS's tree"
+# 169 DCL "BACKUP/COMPARE/LOG G196.BCK/SAVE_SET [*...]"
+# 169.1 TYPE "BACKUP/COMPARE/LOG G196.BCK/SAVE_SET [*...]"
+| BACKUP/COMPARE/LOG G196.BCK/SAVE_SET [*...]
+| <CR>%BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-E-VERIFYERR, verification error for block 40 of DUA1:[BCK196.T196]B.DAT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]B.DAT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 169.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 DCL "ST"
+# 170.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A38272
+: <CR><NUL>$<SP>
+# 170.2 SYNC "<NUL>$ " TIMEOUT 60
+# 171 END CASE C03 passed
+# 173 CASE C04 "G196.BCK restored"
+# 174 DCL "BACKUP/LOG G196.BCK/SAVE_SET [.RC4...]"
+# 174.1 TYPE "BACKUP/LOG G196.BCK/SAVE_SET [.RC4...]"
+| BACKUP/LOG G196.BCK/SAVE_SET [.RC4...]
+| <CR>%BACKUP-S-CREDIR, created directory DUA1:[BCK196.RC4.BCK196.T196]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.RC4.BCK196.T196]A.TXT;1
+| %BACKUP-S-CREATED, created DUA1:[BCK196.RC4.BCK196.T196]B.DAT;1
+| %BACKUP-S-CREDIR, created directory DUA1:[BCK196.RC4.BCK196.T196.SUB1]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.RC4.BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-CREDIR, created directory DUA1:[BCK196.RC4.BCK196.T196.SUB2]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.RC4.BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 174.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175 DCL "ST"
+# 175.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 175.2 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "DIRECTORY/SIZE=ALL/SECURITY [.RC4...]"
+# 176.1 TYPE "DIRECTORY/SIZE=ALL/SECURITY [.RC4...]"
+| DIRECTORY/SIZE=ALL/SECURITY [.RC4...]
+|
+| Directory DUA1:[BCK196.RC4]
+|
+| BCK196.DIR;1               1/3        [SYSTEM]                         (RWE,RWE,RE,E)
+|
+| Total of 1 file, 1/3 blocks.
+|
+| Directory DUA1:[BCK196.RC4.BCK196]
+|
+| T196.DIR;1                 1/3        [SYSTEM]                         (RWE,RWE,RE,E)
+|
+| Total of 1 file, 1/3 blocks.
+|
+| Directory DUA1:[BCK196.RC4.BCK196.T196]
+|
+| A.TXT;1                    1/3        [SYSTEM]                         (RWED,RWED,RE,)
+|           (IDENTIFIER=[SYSTEM],ACCESS=READ+WRITE)
+| B.DAT;1                   40/42       [SYSTEM]                         (RWED,RWED,RE,)
+| SUB1.DIR;1                 1/3        [SYSTEM]                         (RWE,RWE,RE,E)
+| SUB2.DIR;1                 1/3        [SYSTEM]                         (RWE,RWE,RE,E)
+|
+| Total of 4 files, 43/51 blocks.
+|
+| Directory DUA1:[BCK196.RC4.BCK196.T196.SUB1]
+|
+| C.TXT;1                    1/3        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 1 file, 1/3 blocks.
+|
+| Directory DUA1:[BCK196.RC4.BCK196.T196.SUB2]
+|
+| D.TXT;1                    1/3        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 1 file, 1/3 blocks.
+|
+| Grand total of 5 directories, 8 files, 47/63 blocks.
+: <CR><NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 DCL "F = F$SEARCH(""[.RC4...]B.DAT"")"
+# 177.1 TYPE "F = F$SEARCH(""[.RC4...]B.DAT"")"
+| F = F$SEARCH("[.RC4...]B.DAT")
+: <CR><NUL>$<SP>
+# 177.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178 DCL "DIFFERENCES 'F' [.T196]B.DAT"
+# 178.1 TYPE "DIFFERENCES 'F' [.T196]B.DAT"
+| DIFFERENCES 'F' [.T196]B.DAT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[BCK196.RC4.BCK196.T196]B.DAT;1-
+|     DUA1:[BCK196.T196]B.DAT;1
+: <CR><NUL>$<SP>
+# 178.2 SYNC "<NUL>$ " TIMEOUT 60
+# 179 DCL "ST"
+# 179.1 TYPE "ST"
+| ST
+| <CR>STATUS %X006C8009
+: <CR><NUL>$<SP>
+# 179.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180 END CASE C04 passed
+# 189 CASE D01 "a save without /INTERCHANGE"
+# 190 DCL "BACKUP/LOG [.T196...]*.TXT;* D1.BCK/SAVE_SET/BLOCK_SIZE=8192"
+# 190.1 TYPE "BACKUP/LOG [.T196...]*.TXT;* D1.BCK/SAVE_SET/BLOCK_SIZE=8192"
+| BACKUP/LOG [.T196...]*.TXT;* D1.BCK/SAVE_SET/BLOCK_SIZE=8192
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 190.2 SYNC "<NUL>$ " TIMEOUT 60
+# 191 DCL "ST"
+# 191.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 191.2 SYNC "<NUL>$ " TIMEOUT 60
+# 192 DCL "BACKUP/LIST/FULL D1.BCK/SAVE_SET"
+# 192.1 TYPE "BACKUP/LIST/FULL D1.BCK/SAVE_SET"
+| BACKUP/LIST/FULL D1.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          D1.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:50:49.31
+| Command:           BACKUP/LOG [.T196...]*.TXT;* D1.BCK/SAVE_SET/BLOCK_SIZE=8192
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      40
+|
+| [BCK196.T196]A.TXT;1  Size:       1/3         Created: 20-DEC-2026 10:48
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:48 (2)
+|                       File ID: (21,1,1)       Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+| [BCK196.T196.SUB1]C.TXT;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:48
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:48 (1)
+|                       File ID: (23,1,1)       Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+| [BCK196.T196.SUB2]D.TXT;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:48
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:48 (1)
+|                       File ID: (24,1,1)       Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+|
+| Total of 3 files, 3 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 192.2 SYNC "<NUL>$ " TIMEOUT 60
+# 193 END CASE D01 passed
+# 195 CASE D02 "a save with /INTERCHANGE"
+# 196 DCL "BACKUP/INTERCHANGE/LOG [.T196...]*.TXT;* D2.BCK/SAVE_SET/BLOCK_SIZE=8192"
+# 196.1 TYPE "BACKUP/INTERCHANGE/LOG [.T196...]*.TXT;* D2.BCK/SAVE_SET/BLOCK_SIZE=8192"
+| BACKUP/INTERCHANGE/LOG [.T196...]*.TXT;* D2.BCK/SAVE_SET/BLOCK_SIZE=8192
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 196.2 SYNC "<NUL>$ " TIMEOUT 60
+# 197 DCL "ST"
+# 197.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 197.2 SYNC "<NUL>$ " TIMEOUT 60
+# 198 DCL "BACKUP/LIST/FULL D2.BCK/SAVE_SET"
+# 198.1 TYPE "BACKUP/LIST/FULL D2.BCK/SAVE_SET"
+| BACKUP/LIST/FULL D2.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          D2.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:50:54.74
+| Command:           BACKUP/INTERCHANGE/LOG [.T196...]*.TXT;* D2.BCK/SAVE_SET/BLOCK_SIZE=8192
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      40
+|
+| [BCK196.T196]A.TXT;1  Size:       1/3         Created: 20-DEC-2026 10:48
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:48 (2)
+|                       File ID: (21,1,1)       Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+| [BCK196.T196.SUB1]C.TXT;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:48
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:48 (1)
+|                       File ID: (23,1,1)       Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+| [BCK196.T196.SUB2]D.TXT;1
+|                       Size:       1/3         Created: 20-DEC-2026 10:48
+|                       Owner: [000001,000004]  Revised: 20-DEC-2026 10:48 (1)
+|                       File ID: (24,1,1)       Expires: <LT>None specified>
+|                                               Backup:  <LT>No backup done>
+|   File protection:    System:RWED, Owner:RWED, Group:RE, World:
+|   File organization:  Sequential
+|   File attributes:    Allocation = 3, Extend = 0
+|                       Global Buffer Count = 0
+|   Record format:      VFC, 2 byte header
+|   Record attributes:  Print file format
+|
+|
+| Total of 3 files, 3 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 198.2 SYNC "<NUL>$ " TIMEOUT 60
+# 199 END CASE D02 passed
+# 201 CASE D03 "/INTERCHANGE, the directories named"
+# 202 DCL "BACKUP/INTERCHANGE/LOG [.T196]*.*;*,[.T196.SUB1]*.*;* D3.BCK/SAVE_SET/BLOCK_SIZE=8192"
+# 202.1 TYPE "BACKUP/INTERCHANGE/LOG [.T196]*.*;*,[.T196.SUB1]*.*;* D3.BCK/SAVE_SET/BLOCK_SIZE=8192"
+| BACKUP/INTERCHANGE/LOG [.T196]*.*;*,[.T196.SUB1]*.*;* D3.BCK/SAVE_SET/BLOCK_SIZE=8192
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196]B.DAT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196]SUB1.DIR;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196]SUB2.DIR;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196.SUB1]C.TXT;1
+: <CR><NUL>$<SP>
+# 202.2 SYNC "<NUL>$ " TIMEOUT 60
+# 203 DCL "ST"
+# 203.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 203.2 SYNC "<NUL>$ " TIMEOUT 60
+# 204 DCL "BACKUP/LIST D3.BCK/SAVE_SET"
+# 204.1 TYPE "BACKUP/LIST D3.BCK/SAVE_SET"
+| BACKUP/LIST D3.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          D3.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:51:00.83
+| Command:           BACKUP/INTERCHANGE/LOG [.T196]*.*;*,[.T196.SUB1]*.*;* D3.BCK/SAVE_SET/BLOCK_SIZE=8192
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      40
+|
+| [BCK196.T196]A.TXT;1                                        1  20-DEC-2026 10:48
+| [BCK196.T196]B.DAT;1                                       40  20-DEC-2026 10:48
+| [BCK196.T196]SUB1.DIR;1                                     1  20-DEC-2026 10:48
+| [BCK196.T196]SUB2.DIR;1                                     1  20-DEC-2026 10:48
+| [BCK196.T196.SUB1]C.TXT;1                                   1  20-DEC-2026 10:48
+|
+| Total of 5 files, 44 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 204.2 SYNC "<NUL>$ " TIMEOUT 60
+# 205 END CASE D03 passed
+# 207 CASE D04 "/VERIFY on a save"
+# 208 DCL "BACKUP/VERIFY/LOG [.T196...]*.*;* D4.BCK/SAVE_SET/BLOCK_SIZE=8192"
+# 208.1 TYPE "BACKUP/VERIFY/LOG [.T196...]*.*;* D4.BCK/SAVE_SET/BLOCK_SIZE=8192"
+| BACKUP/VERIFY/LOG [.T196...]*.*;* D4.BCK/SAVE_SET/BLOCK_SIZE=8192
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196]B.DAT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196]SUB1.DIR;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196]SUB2.DIR;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196.SUB2]D.TXT;1
+| %BACKUP-I-STARTVERIFY, starting verification pass
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]B.DAT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]SUB1.DIR;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]SUB2.DIR;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 208.2 SYNC "<NUL>$ " TIMEOUT 60
+# 209 DCL "ST"
+# 209.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 209.2 SYNC "<NUL>$ " TIMEOUT 60
+# 210 END CASE D04 passed
+# 212 CASE D05 "/VERIFY on a restore"
+# 213 DCL "BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]"
+# 213.1 TYPE "BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]"
+| BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]
+| <CR>%BACKUP-S-CREDIR, created directory DUA1:[BCK196.R5.BCK196.T196]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196]A.TXT;1
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196]B.DAT;1
+| %BACKUP-S-CREDIR, created directory DUA1:[BCK196.R5.BCK196.T196.SUB1]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-CREDIR, created directory DUA1:[BCK196.R5.BCK196.T196.SUB2]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196.SUB2]D.TXT;1
+| %BACKUP-I-STARTVERIFY, starting verification pass
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196]A.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196]B.DAT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 213.2 SYNC "<NUL>$ " TIMEOUT 60
+# 214 DCL "ST"
+# 214.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 214.2 SYNC "<NUL>$ " TIMEOUT 60
+# 215 END CASE D05 passed
+# 217 CASE D06 "/VERIFY with /NEW_VERSION"
+# 218 DCL "BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]/NEW_VERSION"
+# 218.1 TYPE "BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]/NEW_VERSION"
+| BACKUP/VERIFY/LOG D4.BCK/SAVE_SET [.R5...]/NEW_VERSION
+| <CR>%BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196]A.TXT;2
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196]B.DAT;2
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196.SUB1]C.TXT;2
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R5.BCK196.T196.SUB2]D.TXT;2
+| %BACKUP-I-STARTVERIFY, starting verification pass
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196]A.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196]B.DAT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.R5.BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 218.2 SYNC "<NUL>$ " TIMEOUT 60
+# 219 DCL "ST"
+# 219.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 219.2 SYNC "<NUL>$ " TIMEOUT 60
+# 220 DCL "DIRECTORY [.R5...]"
+# 220.1 TYPE "DIRECTORY [.R5...]"
+| DIRECTORY [.R5...]
+|
+| Directory DUA1:[BCK196.R5]
+|
+| BCK196.DIR;1       <SP>
+|
+| Total of 1 file.
+|
+| Directory DUA1:[BCK196.R5.BCK196]
+|
+| T196.DIR;1         <SP>
+|
+| Total of 1 file.
+|
+| Directory DUA1:[BCK196.R5.BCK196.T196]
+|
+| A.TXT;2             A.TXT;1             B.DAT;2             B.DAT;1           <SP>
+| SUB1.DIR;1          SUB2.DIR;1         <SP>
+|
+| Total of 6 files.
+|
+| Directory DUA1:[BCK196.R5.BCK196.T196.SUB1]
+|
+| C.TXT;2             C.TXT;1            <SP>
+|
+| Total of 2 files.
+|
+| Directory DUA1:[BCK196.R5.BCK196.T196.SUB2]
+|
+| D.TXT;2             D.TXT;1            <SP>
+|
+| Total of 2 files.
+|
+| Grand total of 5 directories, 12 files.
+: <CR><NUL>$<SP>
+# 220.2 SYNC "<NUL>$ " TIMEOUT 60
+# 221 END CASE D06 passed
+# 223 CASE D07 "/VERIFY on a list"
+# 224 DCL "BACKUP/VERIFY/LIST=NL: D4.BCK/SAVE_SET"
+# 224.1 TYPE "BACKUP/VERIFY/LIST=NL: D4.BCK/SAVE_SET"
+| BACKUP/VERIFY/LIST=NL: D4.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 224.2 SYNC "<NUL>$ " TIMEOUT 60
+# 225 DCL "ST"
+# 225.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 225.2 SYNC "<NUL>$ " TIMEOUT 60
+# 226 END CASE D07 passed
+# 228 CASE D08 "/INTERCHANGE on a list"
+# 229 DCL "BACKUP/INTERCHANGE/LIST=NL: D1.BCK/SAVE_SET"
+# 229.1 TYPE "BACKUP/INTERCHANGE/LIST=NL: D1.BCK/SAVE_SET"
+| BACKUP/INTERCHANGE/LIST=NL: D1.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 229.2 SYNC "<NUL>$ " TIMEOUT 60
+# 230 DCL "ST"
+# 230.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 230.2 SYNC "<NUL>$ " TIMEOUT 60
+# 231 END CASE D08 passed
+# 233 CASE D09 "/INTERCHANGE on a restore"
+# 234 DCL "BACKUP/INTERCHANGE/LOG D1.BCK/SAVE_SET [.R9...]"
+# 234.1 TYPE "BACKUP/INTERCHANGE/LOG D1.BCK/SAVE_SET [.R9...]"
+| BACKUP/INTERCHANGE/LOG D1.BCK/SAVE_SET [.R9...]
+| <CR>%BACKUP-S-CREDIR, created directory DUA1:[BCK196.R9.BCK196.T196]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R9.BCK196.T196]A.TXT;1
+| %BACKUP-S-CREDIR, created directory DUA1:[BCK196.R9.BCK196.T196.SUB1]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R9.BCK196.T196.SUB1]C.TXT;1
+| %BACKUP-S-CREDIR, created directory DUA1:[BCK196.R9.BCK196.T196.SUB2]
+| %BACKUP-S-CREATED, created DUA1:[BCK196.R9.BCK196.T196.SUB2]D.TXT;1
+: <CR><NUL>$<SP>
+# 234.2 SYNC "<NUL>$ " TIMEOUT 60
+# 235 DCL "ST"
+# 235.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 235.2 SYNC "<NUL>$ " TIMEOUT 60
+# 236 DCL "DIRECTORY/SECURITY [.R9...]"
+# 236.1 TYPE "DIRECTORY/SECURITY [.R9...]"
+| DIRECTORY/SECURITY [.R9...]
+|
+| Directory DUA1:[BCK196.R9]
+|
+| BCK196.DIR;1         [SYSTEM]                         (RWE,RWE,RE,)
+|
+| Total of 1 file.
+|
+| Directory DUA1:[BCK196.R9.BCK196]
+|
+| T196.DIR;1           [SYSTEM]                         (RWE,RWE,RE,)
+|
+| Total of 1 file.
+|
+| Directory DUA1:[BCK196.R9.BCK196.T196]
+|
+| A.TXT;1              [SYSTEM]                         (RWED,RWED,RE,)
+| SUB1.DIR;1           [SYSTEM]                         (RWE,RWE,RE,)
+| SUB2.DIR;1           [SYSTEM]                         (RWE,RWE,RE,)
+|
+| Total of 3 files.
+|
+| Directory DUA1:[BCK196.R9.BCK196.T196.SUB1]
+|
+| C.TXT;1              [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 1 file.
+|
+| Directory DUA1:[BCK196.R9.BCK196.T196.SUB2]
+|
+| D.TXT;1              [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 1 file.
+|
+| Grand total of 5 directories, 7 files.
+: <CR><NUL>$<SP>
+# 236.2 SYNC "<NUL>$ " TIMEOUT 60
+# 237 END CASE D09 passed
+# 244 CASE E01 "a continued command, as BACKUP records it"
+# 245 DCL "BACKUP [.T196]A.TXT -" PROMPT "_$ "
+# 245.1 TYPE "BACKUP [.T196]A.TXT -"
+| BACKUP [.T196]A.TXT -
+: <CR>_$<SP>
+# 245.2 SYNC "_$ " TIMEOUT 60
+# 246 DCL "E1.BCK/SAVE_SET/BLOCK_SIZE=8192-" PROMPT "_$ "
+# 246.1 TYPE "E1.BCK/SAVE_SET/BLOCK_SIZE=8192-"
+| E1.BCK/SAVE_SET/BLOCK_SIZE=8192-
+: <CR>_$<SP>
+# 246.2 SYNC "_$ " TIMEOUT 60
+# 247 DCL "     /COMMENT=""Mixed Case,  two blanks, a """"quote"""""""
+# 247.1 TYPE "     /COMMENT=""Mixed Case,  two blanks, a """"quote"""""""
+|      /COMMENT="Mixed Case,  two blanks, a ""quote"""
+: <CR><NUL>$<SP>
+# 247.2 SYNC "<NUL>$ " TIMEOUT 60
+# 248 DCL "ST"
+# 248.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 248.2 SYNC "<NUL>$ " TIMEOUT 60
+# 249 DCL "BACKUP/LIST E1.BCK/SAVE_SET"
+# 249.1 TYPE "BACKUP/LIST E1.BCK/SAVE_SET"
+| BACKUP/LIST E1.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          E1.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:51:25.53
+| Command:           BACKUP [.T196]A.TXT E1.BCK/SAVE_SET/BLOCK_SIZE=8192/COMMENT=Mixed Case,  two blanks, a "quote"
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      40
+|
+| [BCK196.T196]A.TXT;1                                        1  20-DEC-2026 10:48
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 249.2 SYNC "<NUL>$ " TIMEOUT 60
+# 250 END CASE E01 passed
+# 252 CASE E02 "a command with runs of blanks"
+# 253 DCL "BACKUP   [.T196]A.TXT    E2.BCK/SAVE_SET/BLOCK_SIZE=8192   /COMMENT=lower_case"
+# 253.1 TYPE "BACKUP   [.T196]A.TXT    E2.BCK/SAVE_SET/BLOCK_SIZE=8192   /COMMENT=lower_case"
+| BACKUP   [.T196]A.TXT    E2.BCK/SAVE_SET/BLOCK_SIZE=8192   /COMMENT=lower_case
+: <CR><NUL>$<SP>
+# 253.2 SYNC "<NUL>$ " TIMEOUT 60
+# 254 DCL "ST"
+# 254.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 254.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255 DCL "BACKUP/LIST E2.BCK/SAVE_SET"
+# 255.1 TYPE "BACKUP/LIST E2.BCK/SAVE_SET"
+| BACKUP/LIST E2.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          E2.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:51:31.01
+| Command:           BACKUP [.T196]A.TXT E2.BCK/SAVE_SET/BLOCK_SIZE=8192/COMMENT=LOWER_CASE
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      40
+|
+| [BCK196.T196]A.TXT;1                                        1  20-DEC-2026 10:48
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 255.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256 END CASE E02 passed
+# 261 CASE F01 "/LABEL on a disk save set"
+# 262 DCL "BACKUP [.T196]A.TXT F1.BCK/SAVE_SET/LABEL=(BLISS)"
+# 262.1 TYPE "BACKUP [.T196]A.TXT F1.BCK/SAVE_SET/LABEL=(BLISS)"
+| BACKUP [.T196]A.TXT F1.BCK/SAVE_SET/LABEL=(BLISS)
+: <CR><NUL>$<SP>
+# 262.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263 DCL "ST"
+# 263.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 263.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264 DCL "BACKUP/LIST F1.BCK/SAVE_SET"
+# 264.1 TYPE "BACKUP/LIST F1.BCK/SAVE_SET"
+| BACKUP/LIST F1.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          F1.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:51:35.02
+| Command:           BACKUP [.T196]A.TXT F1.BCK/SAVE_SET/LABEL=(BLISS)
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        32256
+| Group size:        10
+| Buffer count:      10
+|
+| [BCK196.T196]A.TXT;1                                        1  20-DEC-2026 10:48
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 264.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265 END CASE F01 passed
+# 268 TAPE F02 /NOASSIST [.T196]A.TXT F2.BCK/SAVE_SET
+# 268.1 CASE F02 "BACKUP/NOASSIST on a disk save set"
+# 268.2 DCL "BACKUP/NOASSIST [.T196]A.TXT F2.BCK/SAVE_SET"
+# 268.2.1 TYPE "BACKUP/NOASSIST [.T196]A.TXT F2.BCK/SAVE_SET"
+| BACKUP/NOASSIST [.T196]A.TXT F2.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.3 DCL "ST"
+# 268.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 268.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.4 END CASE F02 passed
+# 268 TAPE F03 /ASSIST [.T196]A.TXT F3.BCK/SAVE_SET
+# 268.1 CASE F03 "BACKUP/ASSIST on a disk save set"
+# 268.2 DCL "BACKUP/ASSIST [.T196]A.TXT F3.BCK/SAVE_SET"
+# 268.2.1 TYPE "BACKUP/ASSIST [.T196]A.TXT F3.BCK/SAVE_SET"
+| BACKUP/ASSIST [.T196]A.TXT F3.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.3 DCL "ST"
+# 268.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 268.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.4 END CASE F03 passed
+# 268 TAPE F04 /IGNORE=LABEL_PROCESSING [.T196]A.TXT F4.BCK/SAVE_SET
+# 268.1 CASE F04 "BACKUP/IGNORE=LABEL_PROCESSING on a disk save set"
+# 268.2 DCL "BACKUP/IGNORE=LABEL_PROCESSING [.T196]A.TXT F4.BCK/SAVE_SET"
+# 268.2.1 TYPE "BACKUP/IGNORE=LABEL_PROCESSING [.T196]A.TXT F4.BCK/SAVE_SET"
+| BACKUP/IGNORE=LABEL_PROCESSING [.T196]A.TXT F4.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.3 DCL "ST"
+# 268.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 268.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.4 END CASE F04 passed
+# 268 TAPE F05 /IGNORE=LABEL [.T196]A.TXT F5.BCK/SAVE_SET
+# 268.1 CASE F05 "BACKUP/IGNORE=LABEL on a disk save set"
+# 268.2 DCL "BACKUP/IGNORE=LABEL [.T196]A.TXT F5.BCK/SAVE_SET"
+# 268.2.1 TYPE "BACKUP/IGNORE=LABEL [.T196]A.TXT F5.BCK/SAVE_SET"
+| BACKUP/IGNORE=LABEL [.T196]A.TXT F5.BCK/SAVE_SET
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.3 DCL "ST"
+# 268.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 268.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.4 END CASE F05 passed
+# 268 TAPE F06 /EXACT_ORDER [.T196]A.TXT F6.BCK/SAVE_SET
+# 268.1 CASE F06 "BACKUP/EXACT_ORDER on a disk save set"
+# 268.2 DCL "BACKUP/EXACT_ORDER [.T196]A.TXT F6.BCK/SAVE_SET"
+# 268.2.1 TYPE "BACKUP/EXACT_ORDER [.T196]A.TXT F6.BCK/SAVE_SET"
+| BACKUP/EXACT_ORDER [.T196]A.TXT F6.BCK/SAVE_SET
+| <CR>%DCL-W-IVQLOC, invalid qualifier location - place after a parameter
+|  \EXACT_ORDER\
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.3 DCL "ST"
+# 268.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038078
+: <CR><NUL>$<SP>
+# 268.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.4 END CASE F06 passed
+# 268 TAPE F07 /RELEASE_TAPE [.T196]A.TXT F7.BCK/SAVE_SET
+# 268.1 CASE F07 "BACKUP/RELEASE_TAPE on a disk save set"
+# 268.2 DCL "BACKUP/RELEASE_TAPE [.T196]A.TXT F7.BCK/SAVE_SET"
+# 268.2.1 TYPE "BACKUP/RELEASE_TAPE [.T196]A.TXT F7.BCK/SAVE_SET"
+| BACKUP/RELEASE_TAPE [.T196]A.TXT F7.BCK/SAVE_SET
+| <CR>%BACKUP-F-BADQUAL, qualifier /RELEASE_TAPE is inconsistent with the operation type
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.3 DCL "ST"
+# 268.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10A380EC
+: <CR><NUL>$<SP>
+# 268.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.4 END CASE F07 passed
+# 268 TAPE F08 /BUFFER_COUNT=3 [.T196]A.TXT F8.BCK/SAVE_SET
+# 268.1 CASE F08 "BACKUP/BUFFER_COUNT=3 on a disk save set"
+# 268.2 DCL "BACKUP/BUFFER_COUNT=3 [.T196]A.TXT F8.BCK/SAVE_SET"
+# 268.2.1 TYPE "BACKUP/BUFFER_COUNT=3 [.T196]A.TXT F8.BCK/SAVE_SET"
+| BACKUP/BUFFER_COUNT=3 [.T196]A.TXT F8.BCK/SAVE_SET
+| <CR>%BACKUP-I-BUFFQUAL, /BUFFER_COUNT qualifier obsolete - ignored
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.3 DCL "ST"
+# 268.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 268.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268.4 END CASE F08 passed
+# 272 TAPEOUT F11 F11.BCK/SAVE_SET/REWIND
+# 272.1 CASE F11 "F11.BCK/SAVE_SET/REWIND on a disk save set"
+# 272.2 DCL "BACKUP [.T196]A.TXT F11.BCK/SAVE_SET/REWIND"
+# 272.2.1 TYPE "BACKUP [.T196]A.TXT F11.BCK/SAVE_SET/REWIND"
+| BACKUP [.T196]A.TXT F11.BCK/SAVE_SET/REWIND
+: <CR><NUL>$<SP>
+# 272.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.3 DCL "ST"
+# 272.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 272.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.4 END CASE F11 passed
+# 272 TAPEOUT F12 F12.BCK/SAVE_SET/DENSITY=1600
+# 272.1 CASE F12 "F12.BCK/SAVE_SET/DENSITY=1600 on a disk save set"
+# 272.2 DCL "BACKUP [.T196]A.TXT F12.BCK/SAVE_SET/DENSITY=1600"
+# 272.2.1 TYPE "BACKUP [.T196]A.TXT F12.BCK/SAVE_SET/DENSITY=1600"
+| BACKUP [.T196]A.TXT F12.BCK/SAVE_SET/DENSITY=1600
+: <CR><NUL>$<SP>
+# 272.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.3 DCL "ST"
+# 272.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 272.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.4 END CASE F12 passed
+# 272 TAPEOUT F13 F13.BCK/SAVE_SET/TAPE_EXPIRATION=1-JAN-2030
+# 272.1 CASE F13 "F13.BCK/SAVE_SET/TAPE_EXPIRATION=1-JAN-2030 on a disk save set"
+# 272.2 DCL "BACKUP [.T196]A.TXT F13.BCK/SAVE_SET/TAPE_EXPIRATION=1-JAN-2030"
+# 272.2.1 TYPE "BACKUP [.T196]A.TXT F13.BCK/SAVE_SET/TAPE_EXPIRATION=1-JAN-2030"
+| BACKUP [.T196]A.TXT F13.BCK/SAVE_SET/TAPE_EXPIRATION=1-JAN-2030
+: <CR><NUL>$<SP>
+# 272.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.3 DCL "ST"
+# 272.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 272.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.4 END CASE F13 passed
+# 272 TAPEOUT F14 F14.BCK/SAVE_SET/MEDIA_FORMAT=COMPACTION
+# 272.1 CASE F14 "F14.BCK/SAVE_SET/MEDIA_FORMAT=COMPACTION on a disk save set"
+# 272.2 DCL "BACKUP [.T196]A.TXT F14.BCK/SAVE_SET/MEDIA_FORMAT=COMPACTION"
+# 272.2.1 TYPE "BACKUP [.T196]A.TXT F14.BCK/SAVE_SET/MEDIA_FORMAT=COMPACTION"
+| BACKUP [.T196]A.TXT F14.BCK/SAVE_SET/MEDIA_FORMAT=COMPACTION
+: <CR><NUL>$<SP>
+# 272.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.3 DCL "ST"
+# 272.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 272.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.4 END CASE F14 passed
+# 272 TAPEOUT F15 F15.BCK/SAVE_SET/INITIALIZE
+# 272.1 CASE F15 "F15.BCK/SAVE_SET/INITIALIZE on a disk save set"
+# 272.2 DCL "BACKUP [.T196]A.TXT F15.BCK/SAVE_SET/INITIALIZE"
+# 272.2.1 TYPE "BACKUP [.T196]A.TXT F15.BCK/SAVE_SET/INITIALIZE"
+| BACKUP [.T196]A.TXT F15.BCK/SAVE_SET/INITIALIZE
+: <CR><NUL>$<SP>
+# 272.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.3 DCL "ST"
+# 272.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 272.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.4 END CASE F15 passed
+# 272 TAPEOUT F16 F16.BCK/SAVE_SET/NOREWIND
+# 272.1 CASE F16 "F16.BCK/SAVE_SET/NOREWIND on a disk save set"
+# 272.2 DCL "BACKUP [.T196]A.TXT F16.BCK/SAVE_SET/NOREWIND"
+# 272.2.1 TYPE "BACKUP [.T196]A.TXT F16.BCK/SAVE_SET/NOREWIND"
+| BACKUP [.T196]A.TXT F16.BCK/SAVE_SET/NOREWIND
+: <CR><NUL>$<SP>
+# 272.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.3 DCL "ST"
+# 272.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 272.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272.4 END CASE F16 passed
+# 275 CASE F20 "the kit's qualifiers together"
+# 276 DCL "BACKUP/COMMENT=""Kit""/INTERCHANGE/LOG/VERIFY [.T196]A.TXT,B.DAT F20.BCK/LABEL=(BLISS)/SAVE/NOASSIST/IGNORE=LABEL"
+# 276.1 TYPE "BACKUP/COMMENT=""Kit""/INTERCHANGE/LOG/VERIFY [.T196]A.TXT,B.DAT F20.BCK/LABEL=(BLISS)/SAVE/NOASSIST/IGNORE=LABEL"
+| BACKUP/COMMENT="Kit"/INTERCHANGE/LOG/VERIFY [.T196]A.TXT,B.DAT F20.BCK/LABEL=(BLISS)/SAVE/NOASSIST/IGNORE=LABEL
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK196.T196]B.DAT;1
+| %BACKUP-I-STARTVERIFY, starting verification pass
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]A.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK196.T196]B.DAT;1
+: <CR><NUL>$<SP>
+# 276.2 SYNC "<NUL>$ " TIMEOUT 60
+# 277 DCL "ST"
+# 277.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000001
+: <CR><NUL>$<SP>
+# 277.2 SYNC "<NUL>$ " TIMEOUT 60
+# 278 DCL "BACKUP/LIST F20.BCK/SAVE_SET"
+# 278.1 TYPE "BACKUP/LIST F20.BCK/SAVE_SET"
+| BACKUP/LIST F20.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| Save set:          F20.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 10:52:16.57
+: Command:           BACKUP/COMMENT=Kit/INTERCHANGE/LOG/VERIFY [.T196]A.TXT,B.DAT F20.BCK/LABEL=(BLISS)/SAVE/NOASSIST/IGNO
+| RE=LABEL
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$DUA1:
+| Block size:        32256
+| Group size:        10
+| Buffer count:      10
+|
+| [BCK196.T196]A.TXT;1                                        1  20-DEC-2026 10:48
+| [BCK196.T196]B.DAT;1                                       40  20-DEC-2026 10:48
+|
+| Total of 2 files, 41 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 278.2 SYNC "<NUL>$ " TIMEOUT 60
+# 279 END CASE F20 passed
+# bck196.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# bck196.probe:6 PROBE_DONE
+# bck196.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# bck196.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# bck196.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# bck196.probe:6.2.2 WHEN "<NUL>$ "
+# bck196.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# bck196.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# bck196.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# bck196.probe:6.4.2 WHEN "<NUL>$ "
+# bck196.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# bck196.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# bck196.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# bck196.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# bck196.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# bck196.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:52:25.11  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:52:25.11  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <CR><NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   10:52:25<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:52:30.89  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               20-DEC-2026 10:52:30.89
+| PID:                      0000020F       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 10:52:30.99  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use console to hal
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| t system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/bck196/bck196.probe ended, 0 failures
+# 52 cases: 52 passed

@@ -81,6 +81,82 @@ SET FILE/ATTRIBUTE, a listing to NL:) failed there as expected.
 
 ## VMS's answers
 
-To be filled in from `vax/bck196.capture` after the run on the
-author's simh VAX. The oracle is `internal/multitest`'s
-`TestBCK196Oracle`.
+Run on the author's simh VAX (OpenVMS V7.1, BACKUP V6.2) on
+2026-12-20: 52 cases, all run. `vax/bck196.capture` is the record and
+`vax/*.bck` the save sets VMS made. The oracle is `internal/multitest`'s
+`TestBCK196Oracle`, which runs the probe itself at govax.
+
+- **SET FILE/ATTRIBUTE** (A). VMS 7.1 VAX has it. A repair says
+  `%SET-I-MODIFIED, DUA1:[BCK196]A1.BCK;1 modified` and leaves
+  `$STATUS` %X107781AB. A keyword that isn't one is DCL's
+  `%DCL-W-IVKEYW` (%X00038060). `LRL:70000` is
+  `%SET-E-SYNTAX, error parsing '70000'` (%X107710FA), and nothing is
+  changed. `ORG:SEQ` with /LOG says MODIFIED.
+- **Record attributes** (B). VMS's BACKUP reads only the record format
+  and the record length (LRL, FAT$W_RSIZE). MRS is ignored: 0, 512, and
+  the block size all read.
+  - A record format other than fixed (undefined, variable, stream_LF):
+    `%BACKUP-F-NOTSAVESET, DUA1:[BCK196]B01.BCK;1 is not a BACKUP save
+    set` (%X10A38104), for a listing, a restore (B15), and a compare
+    (B16) alike.
+  - Fixed with LRL 0: `%BACKUP-F-OPENIN, error opening ... as input`,
+    `-RMS-F-IRC, illegal record encountered; VBN or record number = 0`
+    (%X10A3800C).
+  - Fixed with LRL below the block size: `%BACKUP-E-INVBLKSIZE, invalid
+    block size in save set`, then `%BACKUP-E-INVRECSIZ, invalid record
+    size in save set` twice.
+  - Fixed with LRL above the block size (B12): INVBLKSIZE, then
+    `%BACKUP-E-INVRECTYP, invalid record type in save set`, INVRECSIZ,
+    INVRECTYP, INVRECSIZ.
+  - Both INVBLKSIZE forms leave %X10A382CA (message 0x1059, severity
+    error; which of the three messages it is is unconfirmed).
+- **A save set govax wrote** (C). As it arrives (undefined, 512) it is
+  NOTSAVESET (C01). Given fixed 8192-byte records, VMS lists it (C02),
+  restores it with A.TXT's ACL (C04), and DIFFERENCES finds B.DAT the
+  same as VMS's. C03's compare reports `%BACKUP-E-VERIFYERR,
+  verification error for block 40 of DUA1:[BCK196.T196]B.DAT;1`
+  (%X10A38272): VMS's own B.DAT holds RMS's stale bytes after its end
+  of file (byte 434 of block 40 on), where govax's file has zeros, and
+  VMS's compare reads the whole last block. The record attributes are
+  the same. The directories C04's restore created, BCK196.DIR and
+  T196.DIR, took the protection the save set records for the files'
+  directory, (RWE,RWE,RE,E), not their parent's.
+- **/INTERCHANGE and /VERIFY** (D).
+  - A save of `[.T196...]*.TXT` saves no directory file, with or
+    without /INTERCHANGE (D01, D02): a directory file is saved only
+    when the file name pattern matches it (D03, D04 save SUB1.DIR and
+    SUB2.DIR).
+  - /INTERCHANGE leaves out the ACL on a save (D02's save set has no
+    ACLSEGMENT attribute) and on a restore (D09 restores D1.BCK's A.TXT
+    without its ACL). D09's created directories got (RWE,RWE,RE,), not
+    the recorded (RWE,RWE,RE,RWE).
+  - /VERIFY on a save (D04): `%BACKUP-I-STARTVERIFY, starting
+    verification pass`, then `%BACKUP-S-COMPARED, compared <file>` under
+    /LOG for every file saved, directory files included. On a restore
+    (D05), the files created are compared, not the directories. With
+    /NEW_VERSION (D06), ;2 is created and ;1 compared, without error.
+  - /VERIFY and /INTERCHANGE on a listing (D07, D08) are accepted and
+    change nothing.
+- **The recorded command** (E). E01, typed on three lines, records
+  `BACKUP [.T196]A.TXT E1.BCK/SAVE_SET/BLOCK_SIZE=8192/COMMENT=Mixed
+  Case,  two blanks, a "quote"`; E02 records
+  `.../BLOCK_SIZE=8192/COMMENT=LOWER_CASE`. Runs of blanks become one,
+  and blanks before a "/" go; quotes come off, a doubled quote is one,
+  and text outside quotes is in upper case. The continuation prompt is
+  written `<CR>_$ `, without the NUL DCL's `$ ` prompt has.
+- **The tape qualifiers on a disk save set** (F). Accepted, and
+  nothing said: /LABEL (on the output), /NOASSIST, /ASSIST,
+  /IGNORE=LABEL_PROCESSING, /IGNORE=LABEL, and on the output /REWIND,
+  /NOREWIND, /DENSITY=1600, /TAPE_EXPIRATION, /MEDIA_FORMAT=COMPACTION,
+  and /INITIALIZE. /EXACT_ORDER after the verb is `%DCL-W-IVQLOC,
+  invalid qualifier location - place after a parameter` (%X00038078):
+  an output qualifier. /RELEASE_TAPE is `%BACKUP-F-BADQUAL, qualifier
+  /RELEASE_TAPE is inconsistent with the operation type` (%X10A380EC).
+  /BUFFER_COUNT=3 is `%BACKUP-I-BUFFQUAL, /BUFFER_COUNT qualifier
+  obsolete - ignored`, and `$STATUS` stays %X10000001. F20, the kit's
+  whole command with /COMMENT after the verb, /VERIFY, and
+  /INTERCHANGE, was accepted.
+- **Other.** The listing's buffer count follows the process's quotas
+  (10 for 32256-byte blocks and 40 for 8192 in this run; Phase 69 saw
+  8 and 32), so the oracle masks it. VMS's summary records the CPU ID
+  register (040704D2) and the physical device (`_SIMVAX$DUA1:`).

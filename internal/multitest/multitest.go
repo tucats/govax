@@ -178,6 +178,12 @@ type System struct {
 	// class is the logins' class: remote, as a virtual line's is, unless
 	// Options.Local.
 	class corevms.JobClass
+
+	// FetchesMayBeMissing lets RunProbe's fetches miss a file the run
+	// didn't make (exchange.ErrNotOnVolume), logged rather than an error
+	// of the test: for an oracle whose probe makes a file with what govax
+	// doesn't do yet.
+	FetchesMayBeMissing bool
 }
 
 // New boots a System: settings applied, the console on OPA0 with the

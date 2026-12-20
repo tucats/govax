@@ -186,47 +186,77 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
    `/IGNORE=LABEL_PROCESSING`, `/REWIND`, `/DENSITY`) for a disk save
    set, as the kit's builder used them (Question 2).
 
-## Decisions (proposed 2026-12-20, for the author's review)
+## Decisions (accepted 2026-12-20; revised from the probe the same day)
 
 1. **SET FILE/ATTRIBUTE** takes every keyword in the Dictionary's
    table, with VMS's parsing (`keyword:value`, a list in parentheses,
    values decimal). It writes the header's record attribute area
    through a new `rms.SecurityObject` method over `volume.UpdateHeader`,
    revises the file once with the command's other changes, and says
-   MODIFIED under `/LOG`. It needs write access to the file
-   (unconfirmed, as SET FILE/EXPIRATION_DATE's rule is). A file open
-   for writing is refused (SYSTEM-W-ACCONFLICT, as Example 7 shows for
-   SET FILE without /SHARE; unconfirmed for /ATTRIBUTE). The
-   values are written as given, without checking that they make sense
-   together (VMS's manual gives no checks; it is a tool for repairing
-   files). govax offers it even if VMS 7.1 VAX lacks it (Question 3).
-2. **BACKUP refuses a volume save set whose records VMS refuses**, with
-   VMS's NOTSAVESET and its status, by the rule the probe finds (case
-   B). A host save set has no record attributes and is read as it is
-   now. After NOTSAVESET, govax adds one line of its own naming the
-   repair, for a file whose first block *is* a save set block (Question
-   1):
-   `-GOVAX-I-SAVESETATTR, the file is a save set of 32256-byte blocks
-   stored as undefined records; SET FILE/ATTRIBUTE=(RFM:FIX,MRS:32256,LRL:32256)
-   makes it one BACKUP can read`. This replaces Phase 69's Decision 3,
-   which is to be marked "*(Resolved in Phase 196.)*", and takes
-   HOST.BCK out of `TestBackup69Round2`'s differences.
+   `%SET-I-MODIFIED, <file> modified` under `/LOG`, leaving `$STATUS`
+   %X107781AB (probe A01, A04). A keyword that isn't one is DCL's
+   IVKEYW (A02); a value too large for its field is `%SET-E-SYNTAX,
+   error parsing '<value>'` (%X107710FA) and changes nothing (A03).
+   It needs write access to the file (unconfirmed, as SET
+   FILE/EXPIRATION_DATE's rule is). A file open for writing is refused
+   (SYSTEM-W-ACCONFLICT, as Example 7 shows for SET FILE without
+   /SHARE; unconfirmed for /ATTRIBUTE). The values are written as
+   given, without checking that they make sense together (VMS's manual
+   gives no checks; it is a tool for repairing files). VMS 7.1 VAX has
+   the qualifier (probe A), so Question 3's DEVIATIONS.md note isn't
+   needed.
+2. **BACKUP refuses a volume save set whose records VMS refuses**, by
+   VMS's rule (probe B). It reads the record format and the record
+   length (LRL) only; MRS is ignored.
+   - A record format other than fixed: `%BACKUP-F-NOTSAVESET, <file>
+     is not a BACKUP save set` (%X10A38104), for a listing, a restore,
+     and a compare alike.
+   - Fixed with LRL 0: `%BACKUP-F-OPENIN, error opening <file> as
+     input`, `-RMS-F-IRC, illegal record encountered; VBN or record
+     number = 0` (%X10A3800C).
+   - Fixed with LRL other than the block size: `%BACKUP-E-INVBLKSIZE`,
+     then for LRL below it INVRECSIZ twice, for LRL above it INVRECTYP,
+     INVRECSIZ, INVRECTYP, INVRECSIZ; `$STATUS` %X10A382CA either way
+     (VMS's messages for the records it then reads, kept as a fixed
+     sequence; which message owns the status is unconfirmed).
+   A host save set has no record attributes and is read as it is now.
+   After NOTSAVESET, or the LRL refusals, govax adds one line of its
+   own naming the repair, for a file whose first block *is* a save set
+   block (Question 1): `-GOVAX-I-SAVESETATTR, the file is a save set of
+   32256-byte blocks stored as undefined records;
+   SET FILE/ATTRIBUTE=(RFM:FIX,LRL:32256,MRS:32256) makes it one BACKUP can
+   read`. This replaces Phase 69's Decision 3, which is to be marked
+   "*(Resolved in Phase 196.)*", and takes HOST.BCK out of
+   `TestBackup69Round2`'s differences.
 3. **BACKUP/VERIFY** is a command qualifier on a save or a restore. It
    runs a second pass after the first, with `/COMPARE`'s engine:
-   STARTVERIFY, then COMPARED under `/LOG`, and VERIFYERR for a
-   difference, with VMS's codes from the probe. With `/NEW_VERSION` it
-   says what VMS says (case D). On `/LIST` or `/COMPARE` it does what
-   VMS does (probe).
-4. **BACKUP/INTERCHANGE** on a save leaves out ACLs, and directories not
-   selected as files: a directory that a `[dir...]` search only passes
-   through. Elsewhere (a restore, a list) it is accepted and changes
-   nothing, unless the probe shows otherwise. The tape rules don't
-   apply.
-5. **The recorded command** follows VMS's join of a continued line
-   (case E).
-6. **The tape qualifiers** (if Question 2 says so) are accepted on a
-   disk save set and do what VMS does there, likely nothing, so that a
-   kit's recorded command can be typed again at govax.
+   `%BACKUP-I-STARTVERIFY, starting verification pass`, then
+   `%BACKUP-S-COMPARED, compared <file>` under `/LOG`, and VERIFYERR
+   (%X10A38272) for a difference. A save compares every file saved,
+   directory files included; a restore compares the files it created,
+   not the directories (probe D04, D05). With `/NEW_VERSION` the new
+   versions are created and the old ones compared, without error, as
+   VMS does (D06). On `/LIST` it is accepted and changes nothing (D07).
+4. **BACKUP/INTERCHANGE** leaves out ACLs on a save (no ACLSEGMENT
+   attribute) and on a restore (probe D02, D09). On a listing it is
+   accepted and changes nothing (D08). Which directory files a save
+   takes is not /INTERCHANGE's doing (Decision 10). The tape rules
+   don't apply.
+5. **The recorded command** is VMS's (probe E): runs of blanks become
+   one, blanks before a "/" go, quotes come off with a doubled quote
+   one, and text outside quotes is in upper case. The continuation
+   prompt is written `<CR>_$ `, without the NUL DCL's `$ ` prompt has.
+6. **The tape qualifiers** are accepted on a disk save set and change
+   nothing, as VMS does (probe F): `/LABEL`, `/[NO]ASSIST`,
+   `/IGNORE=(LABEL_PROCESSING,LABEL)` (with NOBACKUP and INTERLOCK),
+   and on the output `/[NO]REWIND`, `/DENSITY`, `/TAPE_EXPIRATION`,
+   `/MEDIA_FORMAT`, `/INITIALIZE`, and `/EXACT_ORDER` (an output
+   qualifier only: after the verb it is DCL's IVQLOC). `/RELEASE_TAPE`
+   is `%BACKUP-F-BADQUAL, qualifier /RELEASE_TAPE is inconsistent with
+   the operation type` (%X10A380EC). `/BUFFER_COUNT` is
+   `%BACKUP-I-BUFFQUAL, /BUFFER_COUNT qualifier obsolete - ignored`,
+   leaving success. `/COMMENT` is taken after the verb as well as on
+   the output (F20, the kit's command).
 7. **No change to the save set's layout** (the survey's "VMS packs
    less").
 8. **Bringing a save set in from the host** is documented in
@@ -241,6 +271,24 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
    existing on VMS 7.1. Its oracle is multitest's `TestBCK196Oracle`.
    The save sets it makes on VMS are fetched into `vax/` and held to
    govax's reader.
+
+10. **A directory file is saved only when the file name pattern matches
+    it** (probe D01 to D04): `[.T196...]*.TXT` saves no `.DIR` file,
+    `[.T196...]*.*;*` saves SUB1.DIR and SUB2.DIR. govax saves every
+    directory a `[dir...]` search passes through.
+11. **A compare reads a file's whole last block**, past its end of file,
+    as VMS's does (probe C03: VMS's VERIFYERR for block 40 of a file
+    whose bytes after the end of file differ). A file govax writes has
+    zeros there, so C03 stays a difference of the oracle; the rule is
+    held by a unit test.
+12. **A directory a restore creates takes the protection the save set
+    records for the file's directory** (BACKUP's directory protection
+    attribute), every directory created on the way, as C04 shows:
+    (RWE,RWE,RE,E) from G196.BCK where the parent's would have given
+    world RWE. With `/INTERCHANGE` the recorded protection isn't used,
+    and the directories get (RWE,RWE,RE,), the process's default
+    protection without delete (D09; one case each, so unconfirmed
+    beyond them).
 
 ## Questions for the author
 
@@ -268,9 +316,10 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 2. The probe, `testdata/bck196`: FAT196.MAR (the plan's SETFAT) and
    its build, the procedures, the script, the `.probe`, and a README. A
    dry run at govax (`--connection govax`, on a copy), then the author's
-   run on simh. (written 2026-12-20; the run on simh is to come)
+   run on simh. (done 2026-12-20)
 3. VMS's answers folded into the decisions, and `TestBCK196Oracle`
    started, each difference listed against the subtask that removes it.
+   (done 2026-12-20)
 4. SET FILE/ATTRIBUTE: the grammar, `dclcmd`'s keyword list, the rms
    method, `/LOG`, refusals, HELP SET FILE, tests (dclcmd and rms).
 5. BACKUP's record check (Question 1): NOTSAVESET by VMS's rule, the
@@ -278,8 +327,10 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
    `TestBackup69Round2`'s HOST.BCK difference removed.
 6. BACKUP/VERIFY on a save and a restore, tests.
 7. BACKUP/INTERCHANGE, tests.
-8. The tape qualifiers (Question 2), tests.
-9. The recorded command's join (case E), tests.
+8. The tape qualifiers (Question 2), BADQUAL and BUFFQUAL, /COMMENT
+   after the verb, tests.
+9. The recorded command's join (case E), and the continuation prompt
+   without its NUL, tests.
 10. BACKUP's summary names the device a save set was written on as
     VMS does, the physical device (`_SIMVAX$DUA0:`): govax records the
     name as typed or as a logical name gives it (`_NODE$SYS$SYSDEVICE:`,
@@ -293,6 +344,12 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 13. The author's hands-on check: the BLISS-32 kit installed by
     VMSINSTAL on the simh VAX from save sets govax made or repaired. (done 2026-12-20,
     from REPACK.COM's save sets)
+14. A directory file saved only when the pattern matches it (Decision
+    10, probe D01), tests.
+15. A compare reading the whole last block (Decision 11, probe C03), a
+    unit test.
+16. The protection of a directory a restore creates (Decision 12, probe
+    C04, D09), tests.
 
 ## Progress log
 
@@ -343,3 +400,34 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 - The rebuilt simh VAX has no TESTER account, and nothing else that
   earlier probes left there. bck196 needs only SYSTEM. A later probe
   that needs a second user will recreate TESTER first.
+
+### 2026-12-20 — VMS's answers; the oracle (subtasks 2 and 3)
+
+- The author ran the probe on the simh VAX: 52 cases, all run, and the
+  nine save sets fetched into `vax/`. The README's "VMS's answers" has
+  them case by case; the decisions above are revised from them.
+- VMS 7.1 VAX has SET FILE/ATTRIBUTE, so Question 3's answer needs no
+  DEVIATIONS.md note. VMS's BACKUP checks the record format and LRL
+  only, never MRS, and each wrong LRL has its own messages.
+- VMS read govax's save set once its records were fixed: listed,
+  restored with its ACL, and compared. Its one VERIFYERR (C03) is VMS's
+  own file's stale bytes past its end of file, which VMS's compare
+  reads.
+- Four things the plan didn't foresee, now Decisions 10 to 12 and
+  subtasks 14 to 16, plus the continuation prompt in subtask 9: govax
+  saves directory files a pattern doesn't match; VMS's compare reads
+  the whole last block; a restore's created directories take the
+  recorded directory protection (the process default under
+  /INTERCHANGE); and VMS writes `_$ ` with no NUL. /COMMENT after the
+  verb (F20) went into subtask 8.
+- `internal/multitest/bck196oracle_test.go`: `TestBCK196Oracle` runs
+  the probe at govax and compares each case with VMS's capture, after
+  masks for the times, the version, the CPU ID line, the node, the
+  buffer count, and file IDs. S00 is left out. 49 cases differ for
+  now, each listed with the subtasks that remove it and checked to
+  still differ. C03 is the one permanent difference.
+  `TestBCK196Diff` compares a saved capture (BCK196_GOT) without a run,
+  writing each differing case's two texts to BCK196_OUT.
+- The probe fetches save sets that govax can't make until subtasks 6
+  to 8. multitest's new `System.FetchesMayBeMissing` logs such a fetch
+  rather than failing, by `exchange.ErrNotOnVolume`.
