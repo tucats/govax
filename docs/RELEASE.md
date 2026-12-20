@@ -4,6 +4,386 @@ Releases are listed newest first.
 
 ---
 
+# govax v1.3 — "STAR Burst"
+
+Version 1.2 filled the sky with STARs: a timesharing VAX that users
+reached over SSH. Version 1.3 sends them out in every direction. There
+are lots of juicy new features, all of which are explainable. Users
+can now log in from a **web browser**, at a VT100 terminal that govax
+serves itself. They can log in at the **console**, which is now a
+terminal like any other. And at any of those terminals they can edit
+with **EDT**, VMS's own editor, in keypad mode, at the size of their
+window.
+
+Underneath, the system has grown toward the VMS that a system manager
+knows. Containers go in disk drives as disk packs do, `$MOUNT` and
+`$DISMOU` are system services, and SET VOLUME, disk quotas, and
+ANALYZE/DISK_STRUCTURE look after the volumes. Every device has a
+security profile, and the operator hears of security events as VMS
+reports them. RUN creates detached processes. The run-time libraries are
+shareable images in `SYS$SHARE`. Two security surveys examined the
+multiuser system, and their fixes are in this release.
+
+For developers, **terminal scripts** drive a govax terminal or a real VMS
+system, and `govax probe` runs a probe of VMS as one command.
+
+These notes describe what is new since v1.2. The planning documents in
+`docs/planning/` record each piece in detail, and the user's manual,
+`docs/USERS-GUIDE.md`, describes how to use it.
+
+## The web terminal
+
+Start a multiuser system with `--web` and a port, alone or beside
+`--ssh`:
+
+```text
+$ govax --multiuser --ssh 2222 --web 8080
+...
+%GOVAX-I-LISTENING, listening for SSH logins at 127.0.0.1:2222
+-GOVAX-I-HOSTKEY, host key SHA256:...
+%GOVAX-I-LISTENING, listening for web logins at http://127.0.0.1:8080/
+```
+
+Open the address in a browser, press Return, and VMS's login dialog
+appears. A good password logs you in at a terminal of your own, `TTW0:`,
+`TTW1:`, and so on.
+
+- **A VT100, written from scratch.** The terminal is a VT100 with the
+  advanced video option, in plain JavaScript with no libraries and no
+  build step. It has double-size lines, the VT100's character sets, VT52
+  mode, a status bar, a settings panel that remembers your choices, and
+  the bell. Its screen follows the size of the window, and a program
+  that switches to 132 columns gets them.
+- **The keypad.** The numeric keypad of a Mac or PC keyboard acts as the
+  VT100's. For a keyboard without one, an on-screen keypad shows EDT's
+  function names when a program puts the keypad in application mode.
+- **Paste and copy.** A paste is typed at the terminal's pace, so a
+  long one isn't lost.
+- **VMS's login dialog** runs in govax, as VMS 7.1's runs at a terminal,
+  with its timeouts, retries, and break-in rules. The web and SSH
+  listeners share one record of failed logins.
+- **HTTPS.** On a loopback address the server speaks HTTP. On any other
+  address it speaks HTTPS, with a certificate that govax makes and keeps
+  in the system's root, or with your own. govax checks each request's
+  origin and host name, limits the connections that haven't logged in
+  yet, and can run behind a reverse proxy.
+- **Reconnecting.** When a session ends, Return logs in again. A page
+  that you leave closes its connection.
+
+The web terminal was tested in Chrome and Safari, in a real browser
+driven by govax's own test harness. The EDT probes and the terminal
+script corpus all pass through it.
+
+## A multiuser system, grown up
+
+### Logging in at the console
+
+The console of a multiuser system is now a terminal like VMS's `OPA0:`.
+No one is logged in when the system starts, unless you name an account
+with `--user`. Press Return at the console for VMS's login dialog. Users
+log in and out there in turn, and the system runs on between them:
+
+```text
+
+Username: SMITH
+Password:
+	Welcome to GOVAX 1.3-1782 Emulating OpenVMS 7.1
+$ LOGOUT
+  SMITH        logged out at 19-DEC-2026 15:24:10.07
+
+Username:
+```
+
+The console follows VMS's rules. An account with no password logs in
+there without one, as SYSTEM does on a fresh system. SYSTEM can always log
+in at the console, even when its account is disabled or someone's
+guesses over the network have put it in break-in evasion.
+
+To shut the system down, use SYSMAN's `SHUTDOWN NODE`. It warns every
+user on a shrinking schedule, as VMS's does:
+
+```text
+$ MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=10/REASON="New disks"
+```
+
+### Starting a system
+
+- **One scheme for the options.** `--multiuser` is now a switch.
+  `--ssh [address:]port` and `--web [address:]port` start the
+  listeners. A profile's `vax.multiuser.ssh` and `vax.multiuser.web`
+  keys can supply them, and `vax.multiuser.default` starts a multiuser
+  system with no option at all, so `govax --profile server` can start a
+  headless server by itself.
+- **Each profile is a system of its own.** A profile's host files (its
+  system disk, authorization file, queue file, SSH host key, and prompt
+  histories) are in its own root directory, `~/.govax/PROFILE_root` by
+  default, or the directory that `vax.root` names. A new profile is a
+  safe system to experiment on, and `govax config remove` deletes its
+  root with it.
+- **The node name.** `vax.node.name` gives the system a node name of its
+  own. Without it, the node is the host's short name. The name appears
+  in SHOW SYSTEM, in `$GETSYI`, in operator messages, and in full device
+  names such as `_VAXA$DUA0:`.
+- **A faster start.** govax no longer refreshes the system disk at every
+  start when nothing can have changed it. A one-shot command such as
+  `govax 'SHOW TIME'` takes about 24 ms, down from about 74 ms.
+
+### Security
+
+- **The host is closed to remote users.** While `vax.multiuser.host` is
+  false, its default, a process that a remote login started can't reach
+  the host at all, whatever its privileges: no host files, host images,
+  container files, `EDIT/HOST`, or `SPAWN/HOST`. Batch jobs and detached
+  processes inherit where their creator came from.
+- **Device security.** Every device has an owner, a protection, and an
+  ACL, taken from its class's template, as on VMS. `$ASSIGN`, `$ALLOC`,
+  ALLOCATE, `$QIO`, and RMS ask the device's profile. A user owns their
+  terminal while they are logged in. Other users can't open a printer,
+  `OPA0:`, or another user's terminal until the operator allows it with
+  `SET SECURITY/CLASS=DEVICE`.
+- **Security alarms.** `SET AUDIT` and `SHOW AUDIT` choose the alarms
+  that reach the operators' terminals enabled for SECURITY: device
+  access, mailboxes, volume mounts, break-ins, and failed logins, in VMS
+  7.1's form.
+- **Failed logins.** A login tells you how many failed attempts there
+  were on your account since the last one, as VMS does.
+  `SHOW INTRUSION` lists the break-in database, and `DELETE/INTRUSION_RECORD`
+  clears an entry.
+- **Two security surveys.** Survey 1 examined the external threats to a
+  multiuser system; Survey 2 examined the sizes, counts, and links in
+  every binary format govax reads. Their fixes are in this release.
+  Among them: VAX code in user mode can no longer reach govax's console
+  functions; a multiuser system refuses to run as root; govax's host
+  files are readable only by their owner; and a damaged object, library,
+  image, save set, or volume is refused rather than trusted.
+  `docs/SECURITY.md` is a new guide to running govax safely, with the
+  surveys as appendices.
+
+## EDT
+
+`EDIT/EDT` runs an emulation of VMS's EDT editor, and a bare `EDIT` now
+runs EDT too. It works at any terminal: the console, SSH, or a browser.
+
+- **Line mode**, with the commands of VMS's EDT: TYPE, INSERT,
+  SUBSTITUTE, COPY, MOVE, FILL, buffers, ranges in every form, WRITE,
+  INCLUDE, and every SET and SHOW.
+- **Keypad mode** at a VT100, with GOLD, repeat counts, DEFINE KEY,
+  Ctrl/K, and the keypad diagram that HELP shows. The screen is the
+  size of your terminal or window.
+- **Nokeypad mode** and hardcopy change mode, for terminals without a
+  screen.
+- **Startup files and macros**, from `EDTINI.EDT` in your default
+  directory or the file that the logical name `EDTINI` names.
+- **A journal** of each session, so `EDIT/EDT/RECOVER` restores an edit
+  lost to a dropped connection.
+- **HELP**, with VMS's topics.
+
+Each piece was checked against VMS 7.1's EDT by a probe. The milestone
+session, a FORTRAN program edited in keypad and in line mode, matched
+VMS in all 66 of its screens. Chapter 13 of the user's manual is a
+guide to EDT. `vax.editor.default` set to `HOST` brings back your host
+editor for a bare EDIT.
+
+## Disks and volumes
+
+- **Containers in drives.** A container is to govax what a disk pack is
+  to a VAX. Put one in a drive with SYSMAN's `CONTAINER ATTACH`, or
+  with `--attach DEV=FILE` on the command line, and MOUNT it with VMS's
+  parameters: the device, the volume's label, and a logical name. MOUNT
+  checks the label. A drive with nothing in it is empty, and
+  MOUNT with `/ASSIST` asks the operator through OPCOM to load it, as VMS
+  does. `MOUNT/CONTAINER` attaches a container for one mount. A
+  `containers.json` file in the root can list the containers that users
+  may attach.
+- **`$MOUNT` and `$DISMOU`** are now system services, in MOUNTSHR.EXE
+  and DISMNTSHR.EXE, with VMS's transfer vectors, item codes, and
+  flags. MOUNT and DISMOUNT are PL/I programs that call them, so your
+  own programs can mount volumes as they do. `DISMOUNT` refuses a
+  volume with files open, and `/OVERRIDE=CHECKS` marks it for dismount
+  when its last file closes.
+- **SET VOLUME** changes a mounted volume with every qualifier that VMS
+  7.1 accepts: the label, owner, protection, default file protection,
+  retention, extension, erase on delete, and more. The changes are
+  written in every copy of the home block. `SET SECURITY/CLASS=VOLUME`
+  changes the volume's owner, protection, and ACL. A volume's protection
+  is now checked before every file's, retention dates are kept, and
+  `DELETE/ERASE` erases.
+- **Disk quotas.** MOUNT turns on a volume's quotas from its
+  `QUOTA.SYS`, in VMS's format. Every allocation is charged as VMS 7.1
+  charges it. SYSMAN's `DISKQUOTA` commands and the DISKQUOTA utility
+  manage the quota file, `SHOW QUOTA` reports your use, and programs
+  have the quota functions of `IO$_ACPCONTROL`. VMS 7.1 accepted a
+  quota file that govax made as its own.
+- **ANALYZE/DISK_STRUCTURE** checks an ODS-2 volume as VMS 7.1 does,
+  with its messages in its order, and `/REPAIR` repairs it. Volumes
+  damaged on purpose and repaired by govax matched the same volumes
+  repaired by VMS, block for block. The host command
+  `govax analyze --disk-structure [--repair] CONTAINER` checks a volume
+  that isn't mounted, such as the system disk after a crash.
+- **Files that other processes use.** LIBRARY now waits, as VMS's does,
+  for a library that another user is updating, so neither update is
+  lost. TYPE, COPY, LINK, and the other commands that read or write a
+  whole file share it by RMS's rules, and report `RMS-E-FLK` when another
+  process has it.
+
+## Processes and programs
+
+- **RUN (Process).** Any of the process qualifiers makes RUN create a
+  process: a subprocess, or with `/DETACHED` a detached process that
+  outlives its creator. Every qualifier works, including the quotas,
+  privileges, and status flags. `RUN/DETACHED SYS$SYSTEM:LOGINOUT` runs
+  a command procedure as its own job. `/DELAY`, `/SCHEDULE`, and
+  `/INTERVAL` schedule an image, and the new `CANCEL` command cancels
+  it. `SHOW PROCESS/SUBPROCESSES` is new.
+- **The run-time libraries are images.** LIBRTL, LIBRTL2, MTHRTL,
+  LBRSHR, SECURESHR, DECC$SHR, CMA$TIS_SHR, and the others are now
+  shareable images in `SYS$SHARE`, with VMS 7.3's transfer vectors. An
+  image linked on VMS runs against them, and an image linked on govax
+  names them as VMS's LINK would. A condition that a library routine
+  raises is reported in the library, as VMS reports it. Their MACRO-32
+  sources are in `SYS$SOURCES`, with build procedures.
+- **LIB$ is nearly complete.** Of the 322 entries in VMS's LIBRTL and
+  LIBRTL2, govax now has all but 15. New ones include the balanced
+  binary trees, `LIB$FIND_IMAGE_SYMBOL`, `LIB$GETQUI`, `LIB$SIM_TRAP`,
+  `LIB$DECODE_FAULT`, and `LIB$GET_HOSTNAME`.
+- **HFSRTL**, a library unique to govax gives a properly privileged
+  VAX program the host's files: twenty `HFS$` routines that open, read,
+  write, and search host files, with definitions for MACRO, FORTRAN,
+  and PL/I.
+- **Commands as VAX programs.** TYPE, MOUNT, and DISMOUNT are now PL/I
+  programs, compiled and linked by govax, over shareable images. Their
+  sources are on the system disk, as examples of commands that you can
+  write yourself.
+- **WHAT** is a utility, written in PL/I, that shows what each user is
+  running. A system manager can install it from `SYS$EXAMPLES`. While
+  govax carries out a command in Go that VMS runs as an image, Ctrl/T
+  and `F$GETJPI` name the image that VMS would run. This also demonstrates
+  using INSTALL to grant trusted programs privileges beyond a process's
+  own privileges.
+- **Terminal reads.** `READ/TIME_OUT` limits a read of the terminal. A
+  program's RMS `$GET` of a terminal accepts every RAB option, including
+  the time limit and the terminator. `$QIO` accepts item-list reads, and
+  read-verify fields format the input as the user types it.
+- **I/O counts.** A process's buffered and direct I/O counts, which
+  Ctrl/T, SHOW SYSTEM, and LOGOUT report, are now kept as VMS keeps
+  them, starting with the terminal.
+
+## Terminal scripts and probes
+
+A terminal script types at a terminal, waits for what it expects,
+checks the screen, and captures every byte. govax has a VT100 screen
+model to check against, so a script can test a full-screen program
+such as EDT.
+
+- `govax --script FILE` runs a script at govax's console.
+- `govax script` runs a script against a host program, such as a simh
+  VAX running real VMS. `govax script --check` checks a script without
+  running it.
+- The script language has cases, setup and recovery blocks, procedures,
+  loops, and includes, and a built-in library for DCL, EDT, and VMS's
+  login dialog.
+- A *connection* file says once how to reach a VMS system and leave it,
+  so a script says only what it does there. A script never holds a
+  password: govax asks for it when the run starts, and keeps it
+  encrypted in memory.
+- `govax probe DIR` runs a probe of VMS as one command: it sends the
+  probe's files, runs its scripts, fetches its results, and keeps its
+  capture.
+
+`docs/SCRIPTING.md` is a complete guide, with a tutorial.
+
+## Other new features
+
+- **Messages read as VMS's do.** Every command reports a file that it
+  can't use with its facility's OPENIN, OPENOUT, or SEARCHFAIL message
+  and RMS's reason, as on VMS. govax's own messages are in one facility,
+  `GOVAX`, and no message shows Go's error text unless you set
+  `vax.messages.cause`.
+- **`DIRECTORY/GRAND_TOTAL`**, and `/TOTAL` with `/SIZE` or `/FULL`, as
+  on VMS.
+- **Build versions.** Each image and library that govax supplies names
+  the govax build that made it, as an image that you link does.
+- **A smaller executable.** Release builds are stripped and compress
+  their embedded files: 30.1 MB on macOS, down from 48.7 MB.
+- **The MACRO-32 manual.** `docs/MACRO32-MANUAL.md` is a new manual for
+  the MACRO command, the language, macros and macro libraries, and LINK
+  and LIBRARY as a MACRO programmer uses them.
+
+## Changes that might affect you
+
+- **`--multiuser` is a switch.** `--multiuser PORT` and `--webserver`
+  are refused, with a message that names what replaced them. The keys
+  `vax.multiuser.port`, `vax.multiuser.address`, `vax.web.port`, and
+  `vax.web.address` are retired. A profile that still has one is warned
+  at each start, and told which keys to set instead.
+- **Your files have moved.** The first start of the default profile
+  moves the files that govax kept in `~/.govax` into
+  `~/.govax/default_root`.
+- **No one is logged in at a multiuser console at startup.** Use
+  `--user` to log in an account at once, or press Return to log in.
+- **LOGOUT at a multiuser console no longer shuts the system down.** It
+  ends your session, and the console waits for the next login. Use
+  `SHUTDOWN NODE`, or set `vax.console.logout.shutdown` to true for the
+  old behavior.
+- **Remote users can't reach the host**, even with SYSPRV, unless you set
+  `vax.multiuser.host` to true.
+- **A multiuser system won't run as root.**
+- **A bare `EDIT` runs EDT.** By default, `EDIT` runs the EDT editor. You
+  can view or set this using the SHOW EDITOR and SET EDITOR commands. Or
+  set the configuraiton key `vax.editor.default` to `HOST` for
+  your host editor.
+- **MOUNT's second parameter is the volume's label.** To mount a
+  container file, use `MOUNT/CONTAINER="file.dsk" DUA1`, or attach it
+  first. The old form is refused with a message that names the new
+  one.
+- **Device names include the node**, as `_VAXA$DUA0:`.
+- **govax's messages** use the facility `GOVAX` instead of `VAX`, and
+  many message texts have been changed to match VMS's. Check procedures
+  that test for particular messages by text value.
+- **Unprivileged users** are refused printers, `OPA0:`, and other
+  users' terminals until the operator opens them.
+
+## Fidelity and testing
+
+As before, each new subsystem was checked against real VMS 7.1 under
+SIMH, and the test suite replays those runs. This release's probes were
+the first written as terminal scripts and run with `govax probe`. The web
+terminal's VT100 is checked against govax's VT100 screen model over every
+capture in the test data and thousands of random streams, and the two
+agree on every screen, every hidden state, and every key. The web
+terminal itself is tested in real browsers.
+
+The project remains clean room. govax contains no DIGITAL, Compaq, HP,
+or VSI code or files, and needs none to run. The unused console ROM
+image that the tree carried from eVAX is gone.
+
+## Known limitations
+
+govax still doesn't boot VMS or emulate disk controllers or terminal
+hardware. Users log in at the console, over SSH, or from a browser, not
+through terminal lines or DECnet. VAX programs have no network to use,
+and there are no clusters. The languages that you can build with are
+MACRO-32, FORTRAN, and PL/I. govax keeps no security audit journal, so
+`SET AUDIT/AUDIT` is recorded but does nothing.
+
+## Where to read more
+
+- `README.md`: installation, a first program, and the two modes.
+- `docs/USERS-GUIDE.md`: the user's manual, including "Running a
+  multiuser system", the web server, and chapter 13, "The EDT editor".
+- `docs/SECURITY.md`: running govax safely, and the security surveys.
+- `docs/SCRIPTING.md`: terminal scripts and probes.
+- `docs/MACRO32-MANUAL.md`, `docs/PLI-MANUAL.md`, and
+  `docs/FORTRAN-MANUAL.md`: the language manuals.
+- `docs/PLI-INTERNALS.md` and `docs/FORTRAN-INTERNALS.md`: tours of the
+  compilers and their run-time libraries.
+- `docs/VAX-VMS-INTERNALS.md`: how govax implements a VAX and presents
+  VMS to a program, now including logins from a browser and at the
+  console.
+- `docs/planning/PLAN.md`: the phase-by-phase history.
+
+---
+
 # govax v1.2 — "My God. It's full of STARs"
 
 Version 1.1 put one STAR on your desk: a VAX that ran VMS for one person
