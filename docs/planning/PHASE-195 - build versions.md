@@ -1,0 +1,149 @@
+# Phase 195 — Build versions in the committed images
+
+## Goal
+
+The author's request (2026-12-19): the images `go generate` builds
+(FTNRTL, PLIGRTL, the run-time libraries in SYS$SHARE, FCALC, PCALC,
+DCLSHR and TYPE, VMOUNT and DISMOUNT, WHAT) are to name the govax build
+that made them, as an image LINK makes at a govax prompt does. Before this
+phase, ANALYZE/IMAGE of SYS$SHARE:FTNRTL.EXE showed the linker
+identification "GOVAX", with no version: each generator's build package
+recorded fixed names, because the version reaches govax only through
+`-ldflags` when `cmd/govax` is built, and a generator is a program of its
+own. Each generator is to read `cmd/govax/tools/buildver.txt` and use the
+version it holds.
+
+The author chose (2026-12-19) to stamp an image only when it changes
+(plan A below), and set the rule for a field too short for the whole
+name: keep the version, drop "GOVAX" first, then the "V".
+
+## The survey (2026-12-19)
+
+**Where a version can go.** A generator assembles, compiles, and links
+in memory, and writes only the image, so only what LINK puts in the image
+counts:
+
+- The image header's linker identification (`IHI$T_LINKID`, a counted
+  string of at most 15 characters, `internal/link/image.go`), which
+  ANALYZE/IMAGE shows.
+- A shareable image's global symbol table, an object module in the image
+  whose language processor header is "Linker " and the same name
+  (`internal/link/debug.go`), with no length limit beyond the record's.
+
+An object module's language processor header ("GOVAX MACRO V…") goes
+only to LINK's map, not into the image, and the compilers' version
+(`fortran.Options.Version`, `pli.Options.Version`) only into the MACRO
+heading's "Compiled by" comment, which the generators never write. They
+are set anyway, so a generator's objects say what MACRO's, FORTRAN's, and
+PL/I's commands say.
+
+**What the commands write.** `dclcmd` names govax's tools from its
+`BuildVersion` (set by cmd/govax): LINK's `linkerID()`, "GOVAX V" and the
+version, cut to 15 characters (so a build number of five digits would lose
+its last); MACRO's "GOVAX MACRO V…", FORTRAN's "GOVAX FORTRAN V…", PL/I's
+"GOVAX PL/I V…", and SET COMMAND's "GOVAX Command Definition Utility V…".
+
+**The generators.** Eight, each with a build package whose `Build` the
+generator (`mk…`) and a committed-image test both call:
+`internal/rtlbuild` (FTNRTL and PLIGRTL, and through
+`internal/rtlimage/build` the eleven libraries of `internal/rtlimage`),
+`internal/fcalc/build`, `internal/pcalc/build`, `internal/dclshr/build`
+(DCLSHR.EXE and TYPE.EXE), `internal/mountcmd/build` (VMOUNT.EXE and
+DISMOUNT.EXE), and `internal/what/build`. Each held fixed names: linker
+"GOVAX", assembler "GOVAX MACRO", and a `compiler` constant that was
+both the objects' language processor and the compiler's `Version` — so
+FCALC's MACRO heading read "Compiled by GOVAX FORTRAN VGOVAX", and the PL/I
+builds' "govax PL/I VGOVAX PL/I". Twenty images, 700 KB.
+
+**The version bump.** `tools/build -i` raises the build number in
+`buildver.txt` and then runs `go generate ./...`. A generator that
+simply wrote the current version would rewrite all twenty images at
+every build, each "Build 1.3-nnnn" commit carrying them; every
+`TestCommittedImage` would fail between a bump and a regeneration; and
+the system volume, which refreshes a shipped file whose SHA-256 changed
+(`internal/sysvol/contents.go`), would copy every image again at each
+new build.
+
+## Decisions
+
+1. **Plan A: an image is stamped when it changes.** A generator first
+   builds the image with the version the committed image records. If
+   that is the committed image, byte for byte, the sources (and the
+   tools) haven't changed, and the image is left as it is. Otherwise it
+   is built with the version in `buildver.txt` and written. An image
+   then names the govax build that last built it, and no image changes
+   unless what builds it does, so the version bump and the system volume
+   behave as before. Images may name different builds, as VMS's own
+   images name different linkers.
+2. **An image with no version is restamped.** A committed image whose
+   linker identification holds no version (every image before this
+   phase), and a missing one, are built with the current version. So
+   the first `go generate` after this phase stamps every image once, and
+   deleting an image and running `go generate` restamps it.
+3. **The committed-image tests rebuild with the image's own version.**
+   Each reads the version from the committed image's header and builds
+   with it, so it checks "these sources make this image", whatever
+   build made it, and isn't broken by a bump.
+4. **The linker identification's form.** The first of these that fits
+   in 15 characters (the author's rule: the version first, "GOVAX" the
+   first to go, then the "V"): `GOVAX V1.3-1777`, `GOVAX 1.3-10000`,
+   `V1.3-10000`, `1.3-10000`, then the version cut to 15. With no
+   version it is `GOVAX`. Reading it back takes off a leading
+   "GOVAX " and "V" (a version starts with a digit). LINK's command uses
+   the same form.
+5. **The other names.** No field limits them, so they keep their form:
+   "GOVAX MACRO V1.3-1777", "GOVAX FORTRAN V…", "GOVAX PL/I V…", the
+   compilers' `Version` the bare version. The commands and the
+   generators make them with the same functions.
+6. **One package.** `internal/buildver` holds the forms, reading the
+   version back from an image, reading `buildver.txt` (found from the
+   module's root, above the directory `go generate` runs a generator
+   in), and the stamping rule. It imports `vmsimage` to read a header;
+   `dclcmd` and the build packages import it.
+7. **The bump's order is kept.** A phase's images are generated before
+   `build -i`, so an image a commit changes names the build before that
+   commit's. That's accepted: the build that ran the generator is the
+   one it names.
+
+## Subtasks
+
+1. `internal/buildver`: the linker identification's and the tools'
+   names, the version read back from an image, `buildver.txt` read, the
+   stamping rule, with tests; `dclcmd`'s LINK, MACRO, FORTRAN, PL/I, and
+   SET COMMAND names made by it. (done 2026-12-19)
+2. The eight build packages take the version, their generators stamp by
+   the rule, and their committed-image tests rebuild with the image's
+   version; the compilers' `Version` the bare version (FCALC's and the
+   PL/I builds' "VGOVAX" gone); `go generate` once, every image stamped;
+   CLAUDE.md's Build & test, PLAN.md, the documents that describe the
+   images' fixed names.
+
+## Progress log
+
+**2026-12-19.** Planned, at the author's request, after a survey of the
+generators and the committed-image tests; the author chose plan A and
+the rule for the 15-character field.
+
+**2026-12-19, subtask 1.** `internal/buildver` (`buildver.go`):
+`LinkerID` and `VersionOfLinkerID` (Decision 4), `Tool` (Decision 5),
+`FromImage` over `vmsimage.ReadImage`, `Current` and `CurrentFrom`
+(buildver.txt found from the working directory up, its contents checked
+as MAJOR.MINOR-BUILD), `Stamp` (Decisions 1 and 2), `Generate` (a
+generator's read, stamp, and write of one image file), and `Committed`
+(Decision 3). Its tests link a one-routine image with each form and
+read the version back, and run Stamp's cases: unchanged (one build, the
+committed version), changed (rebuilt with the current version), no
+version and no image (one build, current), and the errors. `dclcmd`'s
+`linkerID`, `macroAssemblerName`, `fortranCompilerName`,
+`pliCompilerName`, and `cduName` are buildver's, so LINK at a govax
+prompt follows Decision 4 past 15 characters (before, "GOVAX V" and the
+version cut to 15, a fifth digit of the build lost). With no version (a
+test's `dclcmd.BuildVersion` unset) a tool is now "GOVAX MACRO", not
+"GOVAX MACRO V": console's `TestSetCommandTable` and
+`macrolist_test.go` expect it, and `link68oracle_test.go`'s mask takes
+the version as optional. A govax program always has one (cmd/govax's
+default is 0.0-0).
+
+## Where things stand
+
+Planned.

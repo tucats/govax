@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/obj"
@@ -473,14 +474,10 @@ func imageName(exe rms.FileLocation) string {
 }
 
 // linkerID names govax's LINK in an image header, as real LINK records
-// its version ("V11-39"): at most 15 characters.
+// its version ("V11-39"): at most 15 characters, the version kept before
+// the name (buildver.LinkerID).
 func linkerID() string {
-	id := "GOVAX"
-	if BuildVersion != "" {
-		id += " V" + BuildVersion
-	}
-
-	return id[:min(len(id), 15)]
+	return buildver.LinkerID(BuildVersion)
 }
 
 // linkInput reads one input file into in. fromCommand says the command

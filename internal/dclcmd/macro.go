@@ -11,6 +11,7 @@ import (
 
 	"github.com/tucats/govax/internal/asm"
 	"github.com/tucats/govax/internal/bootdata"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/rms"
@@ -705,7 +706,7 @@ func (c *Context) writeListing(a *asm.Assembler, opts MacroOptions, files []rms.
 // the listing's heading name the assembler, where real MACRO's say "VAX
 // MACRO V5.4-3".
 func macroAssemblerName() string {
-	return "GOVAX MACRO V" + BuildVersion
+	return buildver.Tool("MACRO", BuildVersion)
 }
 
 // openMacroLibrary reads the macro library name, a /LIBRARY= or .LIBRARY

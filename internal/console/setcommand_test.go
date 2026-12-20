@@ -175,7 +175,7 @@ func TestSetCommandTable(t *testing.T) {
 	quietly(t, run, "SET COMMAND/LISTING SAMPLE")
 
 	lis := run("TYPE SAMPLE.LIS")
-	if !strings.Contains(lis, "GOVAX Command Definition Utility V") ||
+	if !strings.Contains(lis, "GOVAX Command Definition Utility") ||
 		!strings.Contains(lis, "SAMPLE.CLD;1 (1)") ||
 		!strings.Contains(lis, "       1  DEFINE VERB SAMPLE\n") ||
 		!strings.Contains(lis, "       4         QUALIFIER EDIT\n") {

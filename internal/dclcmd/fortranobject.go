@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/fortran/diag"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -22,7 +23,7 @@ import (
 // fortranCompilerName is how the object's language processor header names
 // the compiler, where VAX FORTRAN's says "VAX FORTRAN V5.n".
 func fortranCompilerName() string {
-	return "GOVAX FORTRAN V" + BuildVersion
+	return buildver.Tool("FORTRAN", BuildVersion)
 }
 
 // assembleFortran assembles a compilation's MACRO in memory, before

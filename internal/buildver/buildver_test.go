@@ -1,0 +1,304 @@
+package buildver
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/link"
+)
+
+func TestLinkerID(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ version, want string }{
+		{"", "GOVAX"},
+		{"1.3-1777", "GOVAX V1.3-1777"},         // 15: all of it
+		{"1.3-10000", "GOVAX 1.3-10000"},        // the V goes first
+		{"1.10-10000", "V1.10-10000"},           // then GOVAX
+		{"10.10-10000000", "V10.10-10000000"},   // 15 with the V
+		{"10.10-100000000", "10.10-100000000"},  // 15 without it
+		{"100.100-10000000", "100.100-1000000"}, // cut to fit
+		{"1.0-1", "GOVAX V1.0-1"},
+	} {
+		got := LinkerID(c.version)
+		if got != c.want {
+			t.Errorf("LinkerID(%q) = %q, want %q", c.version, got, c.want)
+		}
+
+		if len(got) > LinkerIDLength {
+			t.Errorf("LinkerID(%q) = %q, longer than %d", c.version, got, LinkerIDLength)
+		}
+
+		// Each form reads back as its version, unless it had to be cut.
+		if len(c.version) <= LinkerIDLength {
+			if back := VersionOfLinkerID(got); back != c.version {
+				t.Errorf("VersionOfLinkerID(%q) = %q, want %q", got, back, c.version)
+			}
+		}
+	}
+}
+
+func TestVersionOfLinkerID(t *testing.T) {
+	t.Parallel()
+
+	for id, want := range map[string]string{
+		"GOVAX":           "",
+		"":                "",
+		"GOVAX V1.3-1777": "1.3-1777",
+		"GOVAX 1.3-10000": "1.3-10000",
+		"V1.3-10000":      "1.3-10000",
+		"1.3-10000":       "1.3-10000",
+		"GOVAX MACRO":     "",
+	} {
+		if got := VersionOfLinkerID(id); got != want {
+			t.Errorf("VersionOfLinkerID(%q) = %q, want %q", id, got, want)
+		}
+	}
+}
+
+func TestTool(t *testing.T) {
+	t.Parallel()
+
+	if got := Tool("MACRO", "1.3-1777"); got != "GOVAX MACRO V1.3-1777" {
+		t.Errorf("Tool = %q", got)
+	}
+
+	if got := Tool("PL/I", ""); got != "GOVAX PL/I" {
+		t.Errorf("Tool with no version = %q", got)
+	}
+}
+
+// image links a one-routine program, naming the linker with version's
+// form, as a generator's build would.
+func image(t *testing.T, version string) []byte {
+	t.Helper()
+
+	a := asm.New(false)
+	a.SetDialect(asm.DialectMACRO)
+
+	if _, err := a.Assemble("\t.TITLE\tSTAMP\n\t.ENTRY\tSTART,0\n\tRET\n\t.END\tSTART\n"); err != nil {
+		t.Fatal(err)
+	}
+
+	m, err := a.Object(asm.ObjectOptions{Created: time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC), Language: Tool("MACRO", version)})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	img, err := link.Link([]link.Input{{File: "STAMP.OBJ", Module: m}}, link.Options{
+		ImageName: "STAMP",
+		Time:      time.Date(2026, time.December, 19, 0, 0, 0, 0, time.UTC),
+		LinkerID:  LinkerID(version),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return img.Bytes
+}
+
+// builder builds image's program, counting its builds and the versions
+// it was given.
+type builder struct {
+	t        *testing.T
+	versions []string
+	fail     error
+}
+
+func (b *builder) build(version string) ([]byte, error) {
+	b.versions = append(b.versions, version)
+	if b.fail != nil {
+		return nil, b.fail
+	}
+
+	return image(b.t, version), nil
+}
+
+func current(v string) func() (string, error) {
+	return func() (string, error) { return v, nil }
+}
+
+func TestFromImage(t *testing.T) {
+	t.Parallel()
+
+	for _, v := range []string{"", "1.3-1777", "1.3-10000", "1.10-10000"} {
+		if got := FromImage(image(t, v)); got != v {
+			t.Errorf("FromImage(image of %q) = %q", v, got)
+		}
+	}
+
+	if got := FromImage(nil); got != "" {
+		t.Errorf("FromImage(nil) = %q", got)
+	}
+
+	if got := FromImage([]byte("not an image")); got != "" {
+		t.Errorf("FromImage(text) = %q", got)
+	}
+}
+
+func TestStamp(t *testing.T) {
+	t.Parallel()
+
+	stamped := image(t, "1.3-1700")
+
+	// The sources haven't changed: the committed image stays, with its
+	// version, after one build.
+	b := &builder{t: t}
+
+	got, changed, err := Stamp(stamped, b.build, current("1.3-1777"))
+	if err != nil || changed || string(got) != string(stamped) {
+		t.Errorf("unchanged: changed %v, err %v", changed, err)
+	}
+
+	if strings.Join(b.versions, ",") != "1.3-1700" {
+		t.Errorf("unchanged: built with %q", b.versions)
+	}
+
+	// Something changed (here, the committed image isn't what the build
+	// makes): it is built again with the current version.
+	altered := append([]byte(nil), stamped...)
+	altered[len(altered)-1] ^= 0xFF
+	b = &builder{t: t}
+
+	got, changed, err = Stamp(altered, b.build, current("1.3-1777"))
+	if err != nil || !changed || FromImage(got) != "1.3-1777" {
+		t.Errorf("changed: changed %v, version %q, err %v", changed, FromImage(got), err)
+	}
+
+	if strings.Join(b.versions, ",") != "1.3-1700,1.3-1777" {
+		t.Errorf("changed: built with %q", b.versions)
+	}
+
+	// A committed image with no version, and no committed image, are
+	// built with the current version, once.
+	for name, committed := range map[string][]byte{"unversioned": image(t, ""), "none": nil} {
+		b = &builder{t: t}
+
+		got, changed, err = Stamp(committed, b.build, current("1.3-1777"))
+		if err != nil || !changed || FromImage(got) != "1.3-1777" {
+			t.Errorf("%s: changed %v, version %q, err %v", name, changed, FromImage(got), err)
+		}
+
+		if strings.Join(b.versions, ",") != "1.3-1777" {
+			t.Errorf("%s: built with %q", name, b.versions)
+		}
+	}
+
+	// A failed build, or no version to read, is an error.
+	b = &builder{t: t, fail: errors.New("no sources")}
+	if _, _, err := Stamp(stamped, b.build, current("1.3-1777")); err == nil {
+		t.Error("a failed build: no error")
+	}
+
+	b = &builder{t: t}
+	if _, _, err := Stamp(nil, b.build, func() (string, error) { return "", errors.New("no file") }); err == nil {
+		t.Error("no version: no error")
+	}
+}
+
+func TestCommitted(t *testing.T) {
+	t.Parallel()
+
+	b := &builder{t: t}
+	committed := image(t, "1.3-1700")
+
+	got, err := Committed(committed, b.build)
+	if err != nil || string(got) != string(committed) {
+		t.Errorf("Committed: %v", err)
+	}
+}
+
+// writeVersion makes a module root in a temporary directory, with
+// buildver.txt holding text, and returns the root.
+func writeVersion(t *testing.T, text string) string {
+	t.Helper()
+
+	root := t.TempDir()
+	name := filepath.Join(root, filepath.FromSlash(File))
+
+	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(name, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	return root
+}
+
+func TestCurrentFrom(t *testing.T) {
+	t.Parallel()
+
+	root := writeVersion(t, "1.3-1777\n")
+
+	// From the root and from a package directory below it, as go
+	// generate runs a generator.
+	below := filepath.Join(root, "internal", "ftnrtl")
+	if err := os.MkdirAll(below, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, dir := range []string{root, below} {
+		if v, err := CurrentFrom(dir); err != nil || v != "1.3-1777" {
+			t.Errorf("CurrentFrom(%s) = %q, %v", dir, v, err)
+		}
+	}
+
+	// A file that doesn't hold a version.
+	for _, text := range []string{"", "1.3", "v1.3-1777", "1.3-17x"} {
+		if v, err := CurrentFrom(writeVersion(t, text)); err == nil {
+			t.Errorf("buildver.txt %q: %q, no error", text, v)
+		}
+	}
+
+	// No file at all.
+	if v, err := CurrentFrom(t.TempDir()); err == nil {
+		t.Errorf("no buildver.txt: %q, no error", v)
+	}
+}
+
+// TestCurrent reads the repository's own buildver.txt from this
+// package's directory, as a generator does.
+func TestCurrent(t *testing.T) {
+	t.Parallel()
+
+	v, err := Current()
+	if err != nil || !versionForm.MatchString(v) {
+		t.Errorf("Current() = %q, %v", v, err)
+	}
+}
+
+func TestGenerate(t *testing.T) {
+	t.Parallel()
+
+	// Generate reads buildver.txt from the working directory, which is
+	// this package's, so the version it stamps is the repository's.
+	want, err := Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file := filepath.Join(t.TempDir(), "stamp.exe")
+	b := &builder{t: t}
+
+	// No image yet: written, with the current version.
+	if wrote, err := Generate(file, b.build); err != nil || !wrote {
+		t.Fatalf("first: wrote %v, %v", wrote, err)
+	}
+
+	data, err := os.ReadFile(file)
+	if err != nil || FromImage(data) != want {
+		t.Fatalf("first: version %q, %v", FromImage(data), err)
+	}
+
+	// Again: nothing changed, nothing written.
+	if wrote, err := Generate(file, b.build); err != nil || wrote {
+		t.Errorf("second: wrote %v, %v", wrote, err)
+	}
+}

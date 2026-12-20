@@ -168,6 +168,8 @@ var hostAccessReasons = map[string]string{
 	"containerlist/containerlist.go:Load":      "the administrator's containers.json in the profile's root (Phase 191): read, never written, for the names an operator may attach",
 	"rms/attach_other.go:openContainerFile":    "the same, where there is no O_NONBLOCK",
 	"rms/initialize.go:createOwnerOnly":        "a new container's file, made owner-only before ods2 writes it: INITIALIZE/CONTAINER asks hostCommandPrivilege first; the system and default volumes are the configuration's, an exchange a probe run's",
+	"buildver/buildver.go:CurrentFrom":         "build tooling (Phase 195): the repository's cmd/govax/tools/buildver.txt, read by the generators go generate runs; govax calls only buildver's names",
+	"buildver/buildver.go:Generate":            "build tooling (Phase 195): a committed image beside its sources, written by a generator go generate runs; govax calls only buildver's names",
 	"multitest/multitest.go:System.WriteFile":  "test support: a test's own file in its TempDir",
 	"multitest/script.go:CompareCapture":       "test support: a test's expected capture in testdata",
 	"termscript/include.go:HostIncluder":       "a script's INCLUDEs: host files the person running govax names, read before anything boots",

@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"github.com/tucats/govax/internal/asm"
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/pli/diag"
 	"github.com/tucats/govax/internal/rms"
 )
@@ -20,7 +21,7 @@ import (
 // pliCompilerName is how the object's language processor header names the
 // compiler, where VAX-11 PL/I's says "VAX-11 PL/I V2.0".
 func pliCompilerName() string {
-	return "GOVAX PL/I V" + BuildVersion
+	return buildver.Tool("PL/I", BuildVersion)
 }
 
 // assemblyProblems reports what MACRO found wrong with a compilation's

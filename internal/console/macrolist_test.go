@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
@@ -77,7 +78,7 @@ func TestMacro_listHost(t *testing.T) {
 		t.Fatalf("first line = %q, want a form feed and the module's name", lines[0])
 	}
 
-	if !strings.Contains(lines[0], "GOVAX MACRO V"+dclcmd.BuildVersion) {
+	if !strings.Contains(lines[0], buildver.Tool("MACRO", dclcmd.BuildVersion)) {
 		t.Errorf("heading = %q, want it to name GOVAX MACRO", lines[0])
 	}
 

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -61,7 +62,7 @@ type CommandDefinitions struct {
 // cduName is how the listing's heading names the utility, where VMS
 // 7.1's said "OpenVMS Command Definition Utility V05-13".
 func cduName() string {
-	return "GOVAX Command Definition Utility V" + BuildVersion
+	return buildver.Tool("Command Definition Utility", BuildVersion)
 }
 
 // ReadCommandDefinitions reads, lists, and checks each of opts.Files, as
