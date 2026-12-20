@@ -22,7 +22,9 @@ import (
 // volume is built in a temporary directory with the files the probe
 // sends; after the run, the files it fetches are copied off it into
 // fetchInto, each FETCH's host path taken from there rather than from the
-// probe's directory, so a test never writes into testdata. A probe that
+// probe's directory, so a test never writes into testdata. Its reels
+// (TAPE) are made in the same temporary directory and come back into
+// fetchInto too. A probe that
 // doesn't load fails the test at once; a fetch that fails is an error of
 // the test. It returns the run's Result and the host files fetched.
 func (s *System) RunProbe(probeFile, fetchInto string) (*termscript.Result, []string) {
@@ -66,7 +68,8 @@ func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.Connection
 	vol := filepath.Join(s.t.TempDir(), "exchange.dsk")
 
 	lp, err := termscript.LoadProbe(termscript.ProbeFile{Name: probeFile, Src: string(src)},
-		termscript.LoadOptions{Connection: cf, Console: "SYSTEM", Exchange: vol, FetchDir: fetchInto})
+		termscript.LoadOptions{Connection: cf, Console: "SYSTEM", Exchange: vol, FetchDir: fetchInto,
+			TapeDir: filepath.Dir(vol)})
 	if err != nil {
 		var se *termscript.SyntaxError
 		if errors.As(err, &se) {
@@ -83,6 +86,22 @@ func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.Connection
 	p := lp.Probe
 	dir := filepath.Dir(probeFile)
 
+	// The probe's reels (its TAPE lines), made beside the exchange volume
+	// and brought back into fetchInto after the run, each AS path from
+	// there, as the FETCHes are.
+	if err := p.MakeReels(); err != nil {
+		s.t.Fatalf("multitest: the probe's reels: %v", err)
+	}
+
+	reels := func() []string {
+		written, err := p.FetchReels(fetchInto)
+		if err != nil {
+			s.t.Errorf("multitest: the probe's reels: %v", err)
+		}
+
+		return written
+	}
+
 	if lp.Connection.Exchange == termscript.ExchangeTyped {
 		res := s.driveProbe(filepath.Base(probeFile), func(sess *termscript.Session) error {
 			lp.Run(sess)
@@ -90,7 +109,7 @@ func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.Connection
 			return nil
 		})
 
-		return res, p.Fetched(fetchInto)
+		return res, append(p.Fetched(fetchInto), reels()...)
 	}
 
 	sends := make([]exchange.Send, len(p.Sends))
@@ -131,7 +150,7 @@ func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.Connection
 		s.fetchErrors(err)
 	}
 
-	return res, written
+	return res, append(written, reels()...)
 }
 
 // driveProbe runs steps at the console: a multiuser one's

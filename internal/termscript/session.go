@@ -666,7 +666,7 @@ func (s *Session) feedSecret(plain []byte) error {
 // forbidden says which key the connection forbids, if any, keys hold.
 // The connection's own statements may type any key.
 func (s *Session) forbidden(keys [][]byte) (ForbiddenKey, bool) {
-	if s.connection == nil || s.stmt != nil && s.stmt.Source != "" {
+	if s.connection == nil || s.stmt != nil && (s.stmt.Source != "" || s.stmt.fromConn) {
 		return ForbiddenKey{}, false
 	}
 

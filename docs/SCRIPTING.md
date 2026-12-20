@@ -1045,7 +1045,7 @@ END CONNECTION
 | `TARGET VMS` or `GOVAX` | What IF TARGET tests: VMS for a command unless given, GOVAX for TRANSPORT GOVAX and BROWSER. ssh to a multiuser govax is TARGET GOVAX at a blind terminal |
 | `LOGINS n` | How many logins it allows at once (1 unless given), for REQUIRES LOGINS |
 | `ACCOUNT name` | An account a run may log in as; LOGIN of any other is an error when loading. With none, any account |
-| `FORBID KEY name` | A key the script may not type, such as simh's Ctrl/E, which stops the VAX: a KEY of it, or a TYPE or SEND holding it, is an error when loading, and a key a WAIT MATCH kept is refused when typed. The connection's own blocks may type it |
+| `FORBID KEY name` | A key the script may not type, such as simh's Ctrl/E, which stops the VAX: a KEY of it, or a TYPE or SEND holding it, is an error when loading, and a key a WAIT MATCH kept is refused when typed. The connection's own blocks may type it, and so may the procedures its file defines, even when the script calls them (simh's `TAPE_LOAD`, section 13) |
 | `LOGGED IN` | The transport logs in itself (ssh), so CONNECT ends at DCL's prompt |
 | `EXCHANGE CONTAINER "dev"` or `EXCHANGE TYPED` | How `govax probe` moves a probe's files: in a volume govax builds, which the connection attaches and VMS sees as the device named (`BLOCKS n` after it sizes it; an RD53's if not), or typed in and back at the terminal. `<$EXCHANGE>` is the volume's host path, in the connection's statements and, quoted for the shell, in TRANSPORT COMMAND, where it is nothing when the run has no volume. A script that needs one says `REQUIRES EXCHANGE CONTAINER` (or `TYPED`) |
 | `CONNECT … END CONNECT` | From the transport's start until VMS is ready for a login (or, with LOGGED IN, at DCL's prompt). It runs before the script; if it fails, the script doesn't run |
@@ -1190,6 +1190,8 @@ END PROBE
 | `FETCH "NAME" AS "file" [BINARY]` | A file brought back from the probe's directory at VMS. A wildcard (`*.LIS`) brings back every match into the host directory AS names (`"vax/"`), each named in lower case |
 | `CAPTURE "file"` | The capture; `vax/NAME.capture` if none |
 | `ACCOUNT name` | The account the files are put in place and taken away as; SYSTEM if none |
+| `TAPE name [FROM "file"] [AS "file"]` | A reel the run makes for VMS: blank, or a copy of the tape image FROM names, so the image itself is never written; with AS, the reel is brought back there, as VMS left it ([Tapes](#tapes)) |
+| `LOAD name ON "MUAn:" [LOCKED]` | The reel put in a tape drive before the scripts run (write-locked, as a reel without its write ring, with LOCKED), and taken out after them |
 
 Host paths are from the probe's directory. The scripts need nothing
 special: they log in as usual (the probe's account is logged in
@@ -1286,6 +1288,63 @@ simh, the `EXCHANGE` line, and `<$EXCHANGE>` given to simh in TRANSPORT
 COMMAND for its configuration file's `%1`. Start simh itself there, not
 by a shell script that runs it.
 
+### Tapes
+
+A probe of VMS's tapes needs reels: tape images, host files in simh's
+`.tap` format, which a VAX reads and writes as tapes (USERS-GUIDE.md's
+`govax tape` lists, checks, and makes them). A probe's TAPE lines name
+the reels its run makes, each in the root's `exchange` directory,
+`exchange/PROBE-NAME.tap`: an empty file (a blank tape), or a copy of a
+fixture, a `.tap` beside the probe, which is never written itself.
+After the run, when the VAX has let go of the files, each reel with an
+AS is copied there, every byte as VMS left it, and every reel is
+deleted. A reel that can't be copied is kept, with a message.
+
+```text
+PROBE tp197
+    TAPE blank AS "vax/blank.tap"
+    TAPE ansi FROM "fixtures/ansi.tap" AS "vax/ansi.tap"
+    LOAD blank ON "MUA0:"
+    LOAD ansi ON "MUA1:" LOCKED
+END PROBE
+```
+
+A script names a reel's host path as `<$TAPE_name>` (`<$TAPE_ANSI>`).
+Loading one is the connection's business, since only it knows how its
+VAX's drives are reached: a connection that loads reels defines two
+procedures, called at DCL's prompt and ending there:
+
+| Procedure | What it does |
+| --------- | ------------ |
+| `TAPE_LOAD unit file [LOCKED YES]` | Puts the reel `file` in drive `unit` (0 for MUA0:), write-locked with LOCKED YES |
+| `TAPE_UNLOAD unit` | Takes the reel out of drive `unit`, closing its host file. VMS should have dismounted the tape first |
+
+A LOAD line is a `TAPE_LOAD` in the probe's own steps, after probe in's
+LOGIN, and a `TAPE_UNLOAD` at the end of probe out; a script changes
+reels in mid-run by calling them itself:
+
+```text
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_SECOND>"
+```
+
+A probe with a LOAD needs a connection that defines both. The built-in
+ones that do:
+
+- `simh`: Ctrl/E stops the VAX at `sim>`, `ATTACH TQn file` (`ATTACH
+  -R` write-locked) or `DETACH TQn`, then `CONTINUE`. simh's TQ0 to TQ3
+  are VMS's MUA0: to MUA3:. VMS doesn't notice the stop, and its prompt
+  isn't written again. The connection forbids the script Ctrl/E, but
+  its own procedures may type it. simh reads the file's name to the end
+  of the line, so the root's path is best without spaces.
+- `govax`: `MCR SYSMAN CONTAINER ATTACH MUAn: "file"` (with `/NOWRITE`
+  write-locked) and `CONTAINER DETACH`, which need OPER.
+- `manual`: each asks you to load or unload the reel, and waits for
+  Ctrl/\.
+
+What simh writes at `sim>` is in the capture, and SYSMAN's output at
+govax, so a script loads reels outside its cases.
+
 ### Options, and several probes
 
 | Option | What it does |
@@ -1311,6 +1370,7 @@ A probe that fails doesn't stop the run; at its end:
 | `%GOVAX-I-PROBECHECKED, probe F checked, ...` | `--check`'s summary |
 | `%GOVAX-I-PROBEFETCHED, probe F fetched N files` | The files brought back |
 | `%GOVAX-E-PROBEFETCH, probe F's files can't all be fetched; the exchange volume V is kept` | A fetch failed (its reason follows); the probe counts as failed |
+| `%GOVAX-E-PROBEREEL, probe F's reels can't all be brought back; each is kept in D` | A reel couldn't be copied to its AS path (the reason follows); the probe counts as failed |
 | `%GOVAX-I-PROBEEND, probe F ended, N failures` | A probe's end, its cases counted after it |
 | `%GOVAX-F-PROBESEL, cases can't be chosen from probe F` | `--case` or `--from` names no case of its scripts |
 | `%GOVAX-I-PROBESRUN, N probes run: P passed, F failed` | The end of a run of several |

@@ -272,6 +272,13 @@ type Statement struct {
 	// own statements. Line is then a line of that file.
 	Source string
 
+	// fromConn says the connection's own lines typed the statement: its
+	// CONNECT or DISCONNECT, a probe's steps, or the body of a procedure
+	// the connection file defines (TAPE_LOAD, which types simh's Ctrl/E),
+	// even when the script called it. A key the connection forbids
+	// (FORBID KEY) is the script's to avoid, not the connection's.
+	fromConn bool
+
 	def     *stmtDef
 	Strings []string           // the string arguments, as written (in the notation, not yet decoded)
 	Numbers []float64          // the number and count arguments, in order

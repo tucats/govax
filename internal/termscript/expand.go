@@ -91,6 +91,16 @@ type LoadOptions struct {
 	// writes nothing into testdata.
 	FetchDir string
 
+	// TapeDir is the directory a probe's reels are made in (probe.go's
+	// TAPE), each named for its probe and itself: the root's exchange
+	// directory for `govax probe`, a test's own for multitest. "" names
+	// them from the probe's directory, which is enough for a check.
+	TapeDir string
+
+	// tapes, set by LoadProbe, are the probe's reels' host paths by
+	// name, for <$TAPE_name>.
+	tapes map[string]string
+
 	// probe, set by LoadProbe, has the probe's own lists expanded with
 	// the script: probe in and probe out (probe.go).
 	probe *probeSteps
@@ -236,7 +246,7 @@ type expander struct {
 	conn   *Connection
 
 	// globals are the names every line may substitute, whatever its
-	// scope: EXCHANGE.
+	// scope: EXCHANGE, and a probe's TAPE_name.
 	globals map[string]string
 }
 
@@ -259,6 +269,11 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 	x := &expander{opts: opts, procs: map[string]*procedure{}, included: map[string]bool{name: true},
 		caseIDs: map[string]*span{}, runVars: map[string]bool{}, name: name, columns: opts.Columns,
 		called: map[string]bool{}, globals: map[string]string{"EXCHANGE": opts.Exchange}}
+
+	// A probe's reels are <$TAPE_name> (probe.go).
+	for name, path := range opts.tapes {
+		x.globals["TAPE_"+name] = path
+	}
 
 	var (
 		conn *connLoad
@@ -1050,9 +1065,33 @@ func (x *expander) emit(ln srcLine, fr *frame, st *Statement) error {
 	st.Line = outerLine(ln, fr)
 	st.Label = label(ln, fr)
 	st.Source = x.inConn
+	st.fromConn = x.connectionOwned(fr)
 	x.out = append(x.out, st)
 
 	return nil
+}
+
+// connectionOwned says whether a line expanded in the frame fr is the
+// connection's own: one of its blocks (or a probe's steps), or a line of
+// a procedure the connection file defines, or of one such a procedure
+// calls, however deep. The frames are the chain of calls the line is
+// in, innermost first.
+func (x *expander) connectionOwned(fr *frame) bool {
+	if x.inConn != "" {
+		return true
+	}
+
+	if x.conn == nil {
+		return false
+	}
+
+	for f := fr; f != nil; f = f.parent {
+		if f.proc.file == x.conn.File {
+			return true
+		}
+	}
+
+	return false
 }
 
 // block carries out a FOR, REPEAT, or IF whose header (its names

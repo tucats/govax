@@ -341,7 +341,8 @@ ones that are the author's to make.
 5. **Reels in drives**: a `.tap` as a container in a tape drive. rms's
    mount table holds a tape attachment (an open `tapeimage`), SYSMAN
    CONTAINER ATTACH, DETACH, and SHOW take tape drives, `--attach
-   MUA0=FILE.TAP`, /READ_ONLY as the write lock, `containers.json` and
+   MUA0=FILE.TAP`, /NOWRITE as the write lock (CONTAINER ATTACH's own,
+   which the govax connection's TAPE_LOAD types), `containers.json` and
    the host lock as Phase 191 has them, the operators told. /CREATE makes a blank reel (Decision 6). A
    loaded, unmounted drive's `$GETDVI` and SHOW DEVICE answers.
 6. **Tape probes**: `govax probe` and the connections learn tapes. A
@@ -351,7 +352,10 @@ ones that are the author's to make.
    mid-run, a connection block the script calls (Ctrl/E, `attach`,
    `continue`, back at DCL). The built-in govax connection does the same
    with `--attach`; multitest's `RunProbe` gives govax the same tapes.
-   SCRIPTING.md updated.
+   SCRIPTING.md updated. (done 2026-12-20: the connection's procedures
+   TAPE_LOAD and TAPE_UNLOAD load reels for the probe's LOAD lines and
+   for a script, at simh by Ctrl/E and at govax by SYSMAN, rather than
+   simh's arguments and `--attach`; see the log.)
 7. **The probe tp197** on simh (the author's run): empty and loaded
    drives, SHOW DEVICE, `$GETDVI` and `F$GETDVI`, ALLOCATE; and a first
    sweep of what VMS writes, kept as fixtures for the later phases'
@@ -660,3 +664,44 @@ Reviewed; Phase 197's subtasks under way.
   file, 0600, an existing one refused without `--replace`), and `trim`
   (the file cut at the end of its data, a marker included). USERS-GUIDE.md's
   subcommand table, usage, and an example run on govax.
+- The author confirmed the simh VAX's drives: MUA0: to MUA3:, each a
+  TU81 (`SHOW DEVICE MU`), and `SHOW DEVICE/FULL MUA0:` of an empty
+  drive: "Magtape SIMVAX$MUA0:, device type TU81, is online,
+  file-oriented device, available to cluster, error logging is
+  enabled"; owner UIC [SYSTEM], protection S:RWPL,O:RWPL,G:R,W, default
+  buffer size 2048, density 1600, format Normal-11, and "Volume status:
+  no-unload on dismount, odd parity". simh's configuration attaches no
+  tape and sets nothing for TQ: its defaults are these drives. tp197
+  records the same, and more, as its oracle's cases.
+- Subtask 6: tapes in probes. A probe file's `TAPE name [FROM "fixture"]
+  [AS "host"]` is a reel the run makes in the root's exchange directory
+  (`exchange/PROBE-NAME.tap`), blank or a copy of the fixture, and
+  copies to AS once the run has ended, every byte (a stale tail and
+  all), then deletes (`Probe.MakeReels`, `FetchReels`,
+  `internal/termscript/reels.go`); a reel that can't be copied is kept,
+  `%GOVAX-E-PROBEREEL`. `LOAD name ON "MUAn:" [LOCKED]` loads it in the
+  probe's own steps (after probe in's LOGIN; out at probe out's end). A
+  script names a reel `<$TAPE_name>`, a global as `<$EXCHANGE>` is.
+  **A change from the subtask's text:** a reel is loaded by two
+  procedures the connection defines, `TAPE_LOAD unit file [LOCKED YES]`
+  and `TAPE_UNLOAD unit`, for the probe's LOADs and for a script's
+  reel changes alike, rather than simh's command-line arguments and
+  govax's `--attach`. Arguments would have meant the author's
+  configuration file taking a `%2` for each drive and the probe's reels
+  fixed at the boot; the procedures need no change to simh's
+  configuration and work in mid-run. simh's (the library's and the
+  author's copy in the root's connections, with the author's leave):
+  Ctrl/E, `ATTACH [-R] TQn file` or `DETACH TQn`, `CONTINUE`. govax's:
+  `MCR SYSMAN CONTAINER ATTACH[/NOWRITE] MUAn: "file"` and `CONTAINER
+  DETACH`, which work once subtask 5 lets CONTAINER take a tape drive;
+  until then a govax probe with a LOAD fails at its TAPE_LOAD, and no
+  probe has one. `manual`'s ask the person at the VAX. A procedure the
+  connection file defines is the connection's (`Statement.fromConn`),
+  so it may type the key the connection forbids (simh's Ctrl/E) even
+  when the script calls it; the script's own Ctrl/E is still refused.
+  multitest's `RunProbe` makes and brings back the reels as `govax
+  probe` does. Tests: termscript's `probetape_test.go` (the lines and
+  their errors, the steps, the forbidden key, a run at a fake simh, the
+  reels), cmd/govax's `TestProbeRunHostTapes` (a reel written on by a
+  host program and brought back). SCRIPTING.md's section 13 has
+  "Tapes".

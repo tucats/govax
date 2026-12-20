@@ -445,6 +445,83 @@ func TestProbeRunHost(t *testing.T) {
 	}
 }
 
+// fakeTapeVMS is fakeVMS with a tape drive: ATTACH unit file writes a
+// record on the reel (VOL1, four bytes), as a VAX writing on it would.
+const fakeTapeVMS = `printf '\r\000$ '
+while IFS= read -r line; do
+    case "$line" in
+    LOGOUT) printf 'logged out\r\n'; exit 0;;
+    ATTACH*) printf '\004\000\000\000VOL1\004\000\000\000' >> "${line##* }";;
+    esac
+    printf '\r\000$ '
+done
+`
+
+// TestProbeRunHostTapes: a probe's reels through a host program: a
+// fixture's working copy loaded by the connection's TAPE_LOAD, written
+// on, and brought back to its AS path as the VAX left it, the fixture
+// untouched; a blank reel with no AS made and removed.
+func TestProbeRunHostTapes(t *testing.T) {
+	withFakeRun(t)
+
+	dir := t.TempDir()
+	program, conn := filepath.Join(dir, "fakevms.sh"), filepath.Join(dir, "fake.connection")
+
+	procs := "PROCEDURE TAPE_LOAD unit file LOCKED=NO\n    TYPE \"ATTACH <$unit> <$file>\"\n    WAIT \"<NUL>$ \"\nEND PROCEDURE\n" +
+		"PROCEDURE TAPE_UNLOAD unit\n    TYPE \"DETACH <$unit>\"\n    WAIT \"<NUL>$ \"\nEND PROCEDURE\n"
+
+	if err := os.WriteFile(program, []byte(fakeTapeVMS), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(conn, []byte(fmt.Sprintf(fakeConnection, program)+procs), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	probeOptions.connection = conn
+
+	tm := []byte{0, 0, 0, 0}
+	reel := writeProbe(t, "reel", map[string]string{
+		"reel.probe": "PROBE reel\n    TAPE fixed FROM \"fix.tap\" AS \"vax/fixed.tap\"\n    TAPE blank\n" +
+			"    LOAD fixed ON \"MUA0:\"\nEND PROBE\n",
+		"reel.script": "TYPE \"SHOW DEVICE MU\"\nWAIT \"<NUL>$ \"\n",
+		"fix.tap":     string(tm),
+	})
+
+	var out bytes.Buffer
+	if err := runProbes([]string{reel}, &out); err != nil {
+		t.Fatalf("%v\n%s", err, out.String())
+	}
+
+	file := filepath.Join(reel, "reel.probe")
+	if want := "%GOVAX-I-PROBEFETCHED, probe " + file + " fetched 1 file\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("the output has no %q:\n%s", want, out.String())
+	}
+
+	want := append(slices.Clone(tm), 4, 0, 0, 0, 'V', 'O', 'L', '1', 4, 0, 0, 0)
+	if got, err := os.ReadFile(filepath.Join(reel, "vax", "fixed.tap")); err != nil || !bytes.Equal(got, want) {
+		t.Errorf("the reel brought back: %q, %v; want %q", got, err, want)
+	}
+
+	if got, _ := os.ReadFile(filepath.Join(reel, "fix.tap")); !bytes.Equal(got, tm) {
+		t.Errorf("the fixture was written: %q", got)
+	}
+
+	work := filepath.Dir(exchangePath(sharedExchange))
+	for _, name := range []string{"reel-fixed.tap", "reel-blank.tap"} {
+		if _, err := os.Stat(filepath.Join(work, name)); !os.IsNotExist(err) {
+			t.Errorf("the reel %s is still there: %v", name, err)
+		}
+	}
+
+	capture, _ := os.ReadFile(filepath.Join(reel, "vax", "reel.capture"))
+	for _, want := range []string{"ATTACH 0 " + filepath.Join(work, "reel-fixed.tap"), "DETACH 0"} {
+		if !strings.Contains(string(capture), want) {
+			t.Errorf("the capture has no %q:\n%s", want, capture)
+		}
+	}
+}
+
 // TestProbeRunGovax: `govax probe` through the built-in govax connection:
 // govax boots in this process, the probe's file goes in on its exchange
 // volume, the script copies it, and the copy comes back into the probe's

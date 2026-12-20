@@ -83,3 +83,59 @@ CONNECTION simh
         WAIT END TIMEOUT 30
     END DISCONNECT
 END CONNECTION
+
+
+! A probe's reels ("govax probe", a probe file's TAPE and LOAD lines)
+! go in simh's tape drives, TQ0 to TQ3, which VMS sees as MUA0: to
+! MUA3: (the TMSCP controller, a TU81 in each). A reel is loaded at
+! sim>: Ctrl/E stops the VAX, ATTACH puts the reel in the drive, and
+! CONTINUE starts the VAX again where it stopped. VMS doesn't notice
+! the stop; it finds the drive loaded at its next MOUNT. The two
+! procedures are called at DCL's prompt and leave the VAX there, its
+! prompt not written again (VMS wrote it before the Ctrl/E). What simh
+! writes at sim> is in the capture, so a script loads a reel outside
+! its cases.
+!
+! The reel's host path is written as it is: simh reads a file name to
+! the end of the line, so a path is best without spaces (the root's
+! exchange directory, where "govax probe" makes its reels, has none
+! unless the root's own path has).
+
+! TAPE_LOAD puts a reel in a tape drive: simh's ATTACH, at sim>.
+!
+!   unit     the drive's number: 0 for MUA0: (simh's TQ0)
+!   file     the reel's host path: a probe's <$TAPE_name>
+!   LOCKED   YES to load it write-locked (ATTACH -R), as a reel without
+!            its write ring; NO unless given
+!
+! Example:
+!   TAPE_LOAD 0 "<$TAPE_SCRATCH>"
+PROCEDURE TAPE_LOAD unit file LOCKED=NO
+    KEY CTRL/E
+    WAIT "sim> " TIMEOUT 30
+    IF "<$LOCKED>" EQ "YES"
+        TYPE "ATTACH -R TQ<$unit> <$file>"
+    ELSE
+        TYPE "ATTACH TQ<$unit> <$file>"
+    END IF
+    WAIT "sim> " TIMEOUT 30
+    TYPE "CONTINUE"
+    SYNC QUIET 1
+END PROCEDURE
+
+! TAPE_UNLOAD takes the reel out of a tape drive: simh's DETACH, at
+! sim>, which closes the reel's host file. VMS should have dismounted
+! the tape first.
+!
+!   unit   the drive's number: 0 for MUA0: (simh's TQ0)
+!
+! Example:
+!   TAPE_UNLOAD 0
+PROCEDURE TAPE_UNLOAD unit
+    KEY CTRL/E
+    WAIT "sim> " TIMEOUT 30
+    TYPE "DETACH TQ<$unit>"
+    WAIT "sim> " TIMEOUT 30
+    TYPE "CONTINUE"
+    SYNC QUIET 1
+END PROCEDURE

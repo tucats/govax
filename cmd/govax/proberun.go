@@ -182,6 +182,14 @@ func (ps *probeSession) run() (passed, failed int) {
 func (ps *probeSession) build() error {
 	ps.volumes = make([]string, len(ps.probes))
 
+	// Each probe's reels (its TAPE lines), blank or copies of fixtures, in
+	// the root's exchange directory beside the volumes.
+	for _, lp := range ps.probes {
+		if err := lp.Probe.MakeReels(); err != nil {
+			return fmt.Errorf("probe %s: %w", lp.Probe.File, err)
+		}
+	}
+
 	if ps.conn.Exchange != termscript.ExchangeContainer {
 		return nil
 	}
@@ -402,6 +410,21 @@ func (ps *probeSession) report() (passed, failed int) {
 
 		if res != nil {
 			fetched, err = ps.collect(i)
+		}
+
+		// The reels come back however the probe ended, as VMS left them;
+		// one that can't be copied stays where it is, and its fetch
+		// failed.
+		reels, rerr := lp.Probe.FetchReels(filepath.Dir(lp.Probe.File))
+		fetched = append(fetched, reels...)
+
+		if rerr != nil {
+			fmt.Fprintln(ps.messages, "%"+vmserrors.Wrap(vmserrors.GOVAX_PROBEREEL, vmserrors.Reason(rerr.Error()),
+				lp.Probe.File, filepath.Dir(lp.Probe.Tapes[0].Work)).Error())
+
+			if err == nil {
+				err = rerr
+			}
 		}
 
 		if err != nil {

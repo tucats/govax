@@ -18,3 +18,51 @@ CONNECTION govax
     LOGGED IN
     EXCHANGE CONTAINER "DUA1:"
 END CONNECTION
+
+
+! A probe's reels ("govax probe", a probe file's TAPE and LOAD lines)
+! go in govax's tape drives, MUA0: to MUA3:, by SYSMAN's CONTAINER
+! ATTACH, typed at DCL's prompt, which needs OPER (SYSTEM has it).
+! Both procedures are called at DCL's prompt and end there.
+
+! TAPE_LOAD puts a reel in a tape drive: SYSMAN's CONTAINER ATTACH.
+!
+!   unit     the drive's number: 0 for MUA0:
+!   file     the reel's host path: a probe's <$TAPE_name>
+!   LOCKED   YES to load it write-locked (/NOWRITE); NO unless given
+!
+! Example:
+!   TAPE_LOAD 0 "<$TAPE_SCRATCH>"
+PROCEDURE TAPE_LOAD unit file LOCKED=NO
+    IF "<$LOCKED>" EQ "YES"
+        TYPE "MCR SYSMAN CONTAINER ATTACH/NOWRITE MUA<$unit>: ""<$file>"""
+    ELSE
+        TYPE "MCR SYSMAN CONTAINER ATTACH MUA<$unit>: ""<$file>"""
+    END IF
+    WAIT FIRST TIMEOUT 60
+        WHEN "<NUL>$ "
+        WHEN "-E-"
+            FAIL "the reel <$file> can't be loaded on MUA<$unit>:"
+        WHEN "-F-"
+            FAIL "the reel <$file> can't be loaded on MUA<$unit>:"
+    END WAIT
+END PROCEDURE
+
+! TAPE_UNLOAD takes the reel out of a tape drive: SYSMAN's CONTAINER
+! DETACH, which closes the reel's host file. The tape must be
+! dismounted first.
+!
+!   unit   the drive's number: 0 for MUA0:
+!
+! Example:
+!   TAPE_UNLOAD 0
+PROCEDURE TAPE_UNLOAD unit
+    TYPE "MCR SYSMAN CONTAINER DETACH MUA<$unit>:"
+    WAIT FIRST TIMEOUT 60
+        WHEN "<NUL>$ "
+        WHEN "-E-"
+            FAIL "the reel can't be taken out of MUA<$unit>:"
+        WHEN "-F-"
+            FAIL "the reel can't be taken out of MUA<$unit>:"
+    END WAIT
+END PROCEDURE

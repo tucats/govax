@@ -35,3 +35,28 @@ CONNECTION manual
         INTERACT "Leave VMS as you like, then press Ctrl/\"
     END DISCONNECT
 END CONNECTION
+
+
+! A probe's reels ("govax probe", a probe file's TAPE and LOAD lines)
+! are loaded by the person at the VAX, as the exchange is: each
+! procedure says what to do and waits for Ctrl/\.
+
+! TAPE_LOAD asks for a reel to be put in a tape drive.
+!
+!   unit     the drive's number: 0 for MUA0:
+!   file     the reel's host path: a probe's <$TAPE_name>
+!   LOCKED   YES to have it loaded write-locked; NO unless given
+PROCEDURE TAPE_LOAD unit file LOCKED=NO
+    IF "<$LOCKED>" EQ "YES"
+        INTERACT "Load <$file> write-locked on MUA<$unit>:, then press Ctrl/\"
+    ELSE
+        INTERACT "Load <$file> on MUA<$unit>:, then press Ctrl/\"
+    END IF
+END PROCEDURE
+
+! TAPE_UNLOAD asks for the reel to be taken out of a tape drive.
+!
+!   unit   the drive's number: 0 for MUA0:
+PROCEDURE TAPE_UNLOAD unit
+    INTERACT "Unload MUA<$unit>:, then press Ctrl/\"
+END PROCEDURE

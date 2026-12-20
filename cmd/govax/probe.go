@@ -246,6 +246,7 @@ func loadProbe(param string, cf *termscript.ConnectionFile, conn *termscript.Con
 		Connection: cf,
 		Console:    loginAccount(),
 		Exchange:   volume,
+		TapeDir:    filepath.Dir(exchangePath(sharedExchange)),
 	})
 	if err == nil {
 		return lp, nil

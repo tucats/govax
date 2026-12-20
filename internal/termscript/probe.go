@@ -26,7 +26,24 @@ import (
 //	    FETCH "*.TXT" AS "vax/"           (a wildcard: every match, into a directory)
 //	    CAPTURE "vax/exit175.capture"     (vax/NAME.capture if none)
 //	    ACCOUNT SYSTEM                    (the exchange's account; SYSTEM if none)
+//	    TAPE SCRATCH AS "vax/scratch.tap" (a blank reel, brought back afterwards)
+//	    TAPE LABELLED FROM "ansi.tap"     (a working copy of a fixture)
+//	    LOAD SCRATCH ON "MUA0:"           (in a drive before the scripts run)
+//	    LOAD LABELLED ON "MUA1:" LOCKED   (write-locked)
 //	END PROBE
+//
+// A TAPE is a reel the run gives VMS (Phase 197): a host file in the
+// simh .tap format (docs/planning/TAPE-FORMAT.md) that the run makes
+// before it starts, empty (a blank tape) or a copy of a fixture, so that
+// the fixture itself is never written; with AS, the reel is copied there
+// once the run is over, as VMS left it. A script names a reel's host
+// path as <$TAPE_name> (<$TAPE_SCRATCH>), to load it in mid-run with the
+// connection's TAPE_LOAD procedure; a LOAD has the probe's own steps
+// load it before the scripts and unload it after them. Loading a reel
+// is the connection's business, since only it knows how its VAX's drives
+// are reached (simh's ATTACH at sim>, govax's SYSMAN CONTAINER ATTACH),
+// so a probe with a LOAD needs a connection that defines TAPE_LOAD and
+// TAPE_UNLOAD.
 //
 // The probe's name is its directory's, as a connection's is its file's.
 // Host paths are from the probe's directory. A SEND or FETCH marked
@@ -61,6 +78,48 @@ type Probe struct {
 
 	Capture string // the capture's host path, from the probe's directory
 	Account string // the account the exchange is mounted and emptied as, in capitals
+
+	// Tapes are the reels the run makes, and Loads the drives the
+	// probe's own steps put them in.
+	Tapes []ProbeTape
+	Loads []ProbeLoad
+}
+
+// A ProbeTape is one TAPE: a reel the run makes, named in capitals. From
+// is the fixture it starts as a copy of ("" for a blank reel) and As
+// where it is copied to after the run ("" to leave it), both host paths
+// from the probe's directory (As from LoadOptions.FetchDir, when given).
+// Work is the reel itself, the working copy VMS is given: a file in
+// LoadOptions.TapeDir that LoadProbe names and MakeReels makes.
+type ProbeTape struct {
+	Name     string
+	From, As string
+	Work     string
+	Line     int
+}
+
+// A ProbeLoad is one LOAD: a reel put in a drive before the scripts run,
+// and taken out after them. Device is the drive's name as VMS writes it
+// ("MUA0:") and Unit its number, which TAPE_LOAD and TAPE_UNLOAD are
+// given; Locked loads the reel write-locked, as a reel without its
+// write ring.
+type ProbeLoad struct {
+	Tape   string
+	Device string
+	Unit   int
+	Locked bool
+	Line   int
+}
+
+// Tape is the probe's reel of the name given, in any case, or nil.
+func (p *Probe) Tape(name string) *ProbeTape {
+	for i := range p.Tapes {
+		if strings.EqualFold(p.Tapes[i].Name, name) {
+			return &p.Tapes[i]
+		}
+	}
+
+	return nil
 }
 
 // A ProbeSend is one SEND: a host file, from the probe's directory, the
@@ -122,7 +181,7 @@ func (p *Probe) Fetched(dir string) []string {
 }
 
 // probeWords are the lines a PROBE block may hold, for its error.
-const probeWords = "SCRIPT, SEND, FETCH, CAPTURE, and ACCOUNT"
+const probeWords = "SCRIPT, SEND, FETCH, CAPTURE, ACCOUNT, TAPE, and LOAD"
 
 // ParseProbe reads a probe file. An error is a SyntaxError at the line it
 // was found on.
@@ -266,8 +325,44 @@ func readProbe(pf ProbeFile, block []srcLine) (*Probe, error) {
 
 			accountAt, p.Account = ln.line, strings.ToUpper(toks[1].text)
 
+		case "TAPE":
+			tp, err := readTape(ln, toks)
+			if err != nil {
+				return nil, err
+			}
+
+			if o := p.Tape(tp.Name); o != nil {
+				return nil, errAt(ln, "the PROBE has a TAPE %s already, at line %d", tp.Name, o.Line)
+			}
+
+			p.Tapes = append(p.Tapes, tp)
+
+		case "LOAD":
+			ld, err := readLoad(ln, toks)
+			if err != nil {
+				return nil, err
+			}
+
+			for _, o := range p.Loads {
+				switch {
+				case o.Unit == ld.Unit:
+					return nil, errAt(ln, "the drive %s is loaded already, at line %d", ld.Device, o.Line)
+				case o.Tape == ld.Tape:
+					return nil, errAt(ln, "the reel %s is loaded already, at line %d", ld.Tape, o.Line)
+				}
+			}
+
+			p.Loads = append(p.Loads, ld)
+
 		default:
 			return nil, errAt(ln, "a PROBE holds %s, not %q", probeWords, tokText(toks, 0))
+		}
+	}
+
+	// A LOAD names a TAPE, which may come after it.
+	for _, ld := range p.Loads {
+		if p.Tape(ld.Tape) == nil {
+			return nil, &loadError{file: pf.Name, line: ld.Line, reason: fmt.Sprintf("the PROBE has no TAPE %s to load", ld.Tape)}
 		}
 	}
 
@@ -354,6 +449,101 @@ func readFetch(ln srcLine, toks []lexeme) (ProbeFetch, error) {
 	return f, nil
 }
 
+// readTape reads TAPE name [FROM "host"] [AS "host"], in either order.
+func readTape(ln srcLine, toks []lexeme) (ProbeTape, error) {
+	const form = `TAPE is written TAPE name [FROM "fixture.tap"] [AS "host.tap"], the name letters, digits, and _`
+
+	if len(toks) < 2 || toks[1].string || !isTapeName(toks[1].text) {
+		return ProbeTape{}, errAt(ln, form)
+	}
+
+	tp := ProbeTape{Name: strings.ToUpper(toks[1].text), Line: ln.line}
+
+	for rest := toks[2:]; len(rest) > 0; rest = rest[2:] {
+		if len(rest) < 2 || !rest[1].string || strings.TrimSpace(rest[1].text) == "" {
+			return ProbeTape{}, errAt(ln, form)
+		}
+
+		switch {
+		case isWord(rest[0], "FROM") && tp.From == "":
+			tp.From = rest[1].text
+		case isWord(rest[0], "AS") && tp.As == "":
+			tp.As = rest[1].text
+		default:
+			return ProbeTape{}, errAt(ln, form)
+		}
+	}
+
+	return tp, nil
+}
+
+// readLoad reads LOAD name ON "MUAn:" [LOCKED].
+func readLoad(ln srcLine, toks []lexeme) (ProbeLoad, error) {
+	const form = `LOAD is written LOAD name ON "MUAn:" [LOCKED], name a TAPE's`
+
+	if len(toks) < 4 || toks[1].string || !isTapeName(toks[1].text) || !isWord(toks[2], "ON") || !toks[3].string {
+		return ProbeLoad{}, errAt(ln, form)
+	}
+
+	ld := ProbeLoad{Tape: strings.ToUpper(toks[1].text), Line: ln.line}
+
+	switch rest := toks[4:]; {
+	case len(rest) == 1 && isWord(rest[0], "LOCKED"):
+		ld.Locked = true
+	case len(rest) != 0:
+		return ProbeLoad{}, errAt(ln, form)
+	}
+
+	unit, ok := tapeUnit(toks[3].text)
+	if !ok {
+		return ProbeLoad{}, errAt(ln, "a reel is loaded on a tape drive, MUA0: to MUA9999:, not %s", toks[3].text)
+	}
+
+	ld.Unit, ld.Device = unit, fmt.Sprintf("MUA%d:", unit)
+
+	return ld, nil
+}
+
+// tapeUnit is the unit number of a tape drive's name as a probe writes
+// it: MUA and a number, an underscore before it and a colon after it
+// allowed ("_MUA0:", "mua1").
+func tapeUnit(name string) (int, bool) {
+	s := strings.TrimSuffix(strings.TrimPrefix(strings.ToUpper(name), "_"), ":")
+
+	digits, ok := strings.CutPrefix(s, "MUA")
+	if !ok || digits == "" || len(digits) > 4 {
+		return 0, false
+	}
+
+	unit := 0
+
+	for _, c := range digits {
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+
+		unit = unit*10 + int(c-'0')
+	}
+
+	return unit, true
+}
+
+// isTapeName says whether s names a reel: 1 to 31 letters, digits, and
+// underscores, so that <$TAPE_name> is a name the script may substitute.
+func isTapeName(s string) bool {
+	if s == "" || len(s) > 31 {
+		return false
+	}
+
+	for _, c := range strings.ToUpper(s) {
+		if (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '_' {
+			return false
+		}
+	}
+
+	return true
+}
+
 // isWord says whether a token is the word w, in any case.
 func isWord(t lexeme, w string) bool { return !t.string && strings.EqualFold(t.text, w) }
 
@@ -420,6 +610,8 @@ const ExchangeLabel = "PROBES"
 // (library/probe.inc).
 const (
 	probeInc         = "probe.inc"
+	tapeLoad         = "TAPE_LOAD"   // the connection's, not probe.inc's
+	tapeUnload       = "TAPE_UNLOAD" // the same
 	exchangeMount    = "EXCHANGE_MOUNT"
 	exchangeDismount = "EXCHANGE_DISMOUNT"
 	probeDirectory   = "PROBE_DIRECTORY"
@@ -462,6 +654,10 @@ type probeSteps struct {
 	line  int      // its PROBE line, where an error in a step is reported
 	procs []string // the procedures the steps call, which probe.inc defines
 	lists [probeLists][]srcLine
+
+	// loadLine is the line of the probe's first LOAD, 0 for none: the
+	// steps then call the connection's TAPE_LOAD and TAPE_UNLOAD.
+	loadLine int
 }
 
 // LoadProbe loads a probe file, then each of its scripts, read by opts'
@@ -487,6 +683,26 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 	for _, s := range p.Sends {
 		if _, _, err := read(s.Host, pf.Name); err != nil {
 			return nil, &SyntaxError{Script: pf.Name, Line: s.Line, Reason: fmt.Sprintf("the file %s can't be read", s.Host)}
+		}
+	}
+
+	// Each reel is named in the run's tape directory, and each fixture is
+	// there to copy. A fixture is a tape image, bytes rather than lines,
+	// so it is looked at on the host, from the probe's directory, as
+	// MakeReels will copy it.
+	if len(p.Tapes) > 0 {
+		opts.tapes = map[string]string{}
+	}
+
+	for i := range p.Tapes {
+		tp := &p.Tapes[i]
+		tp.Work = filepath.Join(opts.TapeDir, strings.ToLower(p.Name+"-"+tp.Name)+".tap")
+		opts.tapes[tp.Name] = tp.Work
+
+		if tp.From != "" {
+			if _, err := os.Stat(fromProbeDir(pf.Name, tp.From)); err != nil {
+				return nil, &SyntaxError{Script: pf.Name, Line: tp.Line, Reason: fmt.Sprintf("the tape %s can't be read", tp.From)}
+			}
 		}
 	}
 
@@ -663,8 +879,39 @@ func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSt
 		procs = typedProcedures
 	}
 
+	// The reels LOAD names go in after the LOGIN, before anything else
+	// the probe does, and come out at the end of probe out, so that the
+	// drives are empty for the next probe of a run that keeps its
+	// connection, and the host files closed before they are copied.
+	if len(p.Loads) > 0 {
+		var loads []string
+
+		for _, ld := range p.Loads {
+			call := fmt.Sprintf("%s %d %s", tapeLoad, ld.Unit, quote(p.Tape(ld.Tape).Work))
+			if ld.Locked {
+				call += " LOCKED YES"
+			}
+
+			loads = append(loads, call)
+		}
+
+		in = slices.Insert(in, 1, loads...)
+
+		if len(out) == 0 {
+			out = []string{login}
+		}
+
+		for _, ld := range p.Loads {
+			out = append(out, fmt.Sprintf("%s %d", tapeUnload, ld.Unit))
+		}
+	}
+
 	prefix := path.Base(toSlash(pf.Name)) + ":"
 	steps := &probeSteps{file: pf.Name, line: at, procs: procs}
+
+	if len(p.Loads) > 0 {
+		steps.loadLine = p.Loads[0].Line
+	}
 	line := 0
 
 	// The lists are numbered on from one another, so each step's label
@@ -677,6 +924,17 @@ func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSt
 	}
 
 	return steps, nil
+}
+
+// fromProbeDir is a host path from the directory of the probe file
+// named probeFile, unless it is absolute.
+func fromProbeDir(probeFile, p string) string {
+	p = filepath.FromSlash(p)
+	if filepath.IsAbs(p) {
+		return p
+	}
+
+	return filepath.Join(filepath.Dir(probeFile), p)
 }
 
 // probeLine is the line of a probe file's PROBE.
@@ -701,6 +959,22 @@ func (x *expander) expandProbe(steps *probeSteps, lines []srcLine) ([]*Statement
 
 	if err := x.loadProbeInc(lines[0], steps.procs); err != nil {
 		return nil, err
+	}
+
+	// A reel is loaded by the connection's procedures, which only a
+	// connection (or the script) can define.
+	if steps.loadLine != 0 {
+		for _, name := range []string{tapeLoad, tapeUnload} {
+			if x.procs[name] == nil {
+				conn := "the run has no connection to define it"
+				if x.conn != nil {
+					conn = "the connection " + x.conn.Name + " doesn't define it"
+				}
+
+				return nil, &loadError{file: steps.file, line: steps.loadLine,
+					reason: fmt.Sprintf("a LOAD puts a reel in a drive with the procedure %s, and %s", name, conn)}
+			}
+		}
 	}
 
 	saved, columns := x.out, x.columns

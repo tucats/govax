@@ -609,7 +609,8 @@ func (x *expander) expandConnection(c *Connection, lines []srcLine) ([]*Statemen
 
 // checkForbidden refuses, when loading, a script statement that types a
 // key its connection forbids: a KEY of it, or a TYPE or SEND whose text
-// (the parts known before the run) holds its code. A key typed from a
+// (the parts known before the run) holds its code. A statement of a
+// procedure the connection file defines is the connection's, and may. A key typed from a
 // match is checked when it is typed (Session.feed).
 func checkForbidden(c *Connection, script string, sts []*Statement) error {
 	if len(c.Forbid) == 0 {
@@ -619,8 +620,8 @@ func checkForbidden(c *Connection, script string, sts []*Statement) error {
 	screen := vtscreen.New(80, 24)
 
 	for _, st := range sts {
-		if len(st.def.words) == 0 {
-			continue // a call's own statement
+		if len(st.def.words) == 0 || st.fromConn {
+			continue // a call's own statement, or one the connection's lines typed
 		}
 
 		var typed [][]byte
