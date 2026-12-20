@@ -959,6 +959,9 @@ grammar console
     type backup_ignore
         keyword nobackup
         keyword interlock
+        ! A tape's labels, which a disk save set hasn't (Phase 196,
+        ! Decision 6): accepted, changing nothing.
+        keyword label_processing
 
     verb backup
 
@@ -982,6 +985,12 @@ grammar console
         qualifier   created/parameter=input
         qualifier   expired/parameter=input
         qualifier   modified/parameter=input
+        ! The tape qualifiers, which change nothing on a disk save set
+        ! (docs/planning/PHASE-196 - save sets from elsewhere.md,
+        ! Decision 6), on the input and the output alike.
+        qualifier   label/parameter=input   -
+                    /type=$string/list
+        qualifier   rewind/parameter=input
 
         parameter   output              -
                     /type=$file
@@ -1001,6 +1010,17 @@ grammar console
         qualifier   replace/parameter=output
         qualifier   protection/parameter=output -
                     /type=$protection
+        qualifier   label/parameter=output  -
+                    /type=$string/list
+        qualifier   rewind/parameter=output
+        qualifier   density/parameter=output -
+                    /type=$string
+        qualifier   tape_expiration/parameter=output -
+                    /type=$string
+        qualifier   media_format/parameter=output -
+                    /type=$string
+        qualifier   initialize/parameter=output
+        qualifier   exact_order/parameter=output
 
         qualifier   list                -
                     /type=$string               -
@@ -1021,6 +1041,17 @@ grammar console
         ! /INTERCHANGE: a save or a restore leaves out what another system
         ! might not take, the files' ACLs (Phase 196)
         qualifier   interchange
+        ! /COMMENT may follow the verb as well as the output (testdata/
+        ! bck196's F20, the BLISS-32 kit's command).
+        qualifier   comment             -
+                    /type=$string
+        ! A tape's operator assistance: accepted, changing nothing.
+        qualifier   assist
+        ! /RELEASE_TAPE is BADQUAL on a disk save set, /BUFFER_COUNT
+        ! BUFFQUAL (Decision 6); the handler reports them.
+        qualifier   release_tape
+        qualifier   buffer_count        -
+                    /type=$integer
         disallow    full and brief
 
     verb purge

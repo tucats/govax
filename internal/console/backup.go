@@ -37,12 +37,14 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		Verify:   r.Present("VERIFY") && !r.Negated("VERIFY"),
 
 		Interchange: r.Present("INTERCHANGE") && !r.Negated("INTERCHANGE"),
+		ReleaseTape: r.Present("RELEASE_TAPE"),
+		BufferCount: r.Present("BUFFER_COUNT"),
 
 		CheckCRC: r.ParamPresent(in, "CRC") && !r.ParamNegated(in, "CRC"),
 		Select:   r.ParamList(in, "SELECT"),
 
 		WriteCRC: r.ParamPresent(out, "CRC") && !r.ParamNegated(out, "CRC"),
-		Comment:  r.ParamString(out, "COMMENT"),
+		Comment:  backupComment(r, out),
 
 		Protection: r.ParamList(out, "PROTECTION"),
 	}
@@ -126,4 +128,15 @@ func oneOf(r *dcl.Result, param string, names []string) (int, error) {
 	}
 
 	return chosen, nil
+}
+
+// backupComment is /COMMENT's text, from the output's qualifier or the
+// command's: VMS takes it in either place (testdata/bck196's F20), the
+// output's winning when both are given (unconfirmed).
+func backupComment(r *dcl.Result, out string) string {
+	if r.ParamPresent(out, "COMMENT") {
+		return r.ParamString(out, "COMMENT")
+	}
+
+	return r.String("COMMENT")
 }

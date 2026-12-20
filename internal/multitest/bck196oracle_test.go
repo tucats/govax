@@ -40,10 +40,6 @@ func TestBCK196Oracle(t *testing.T) {
 
 	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
 
-	// F20.BCK is made with qualifiers govax doesn't take until subtask 8
-	// (bck196Differences).
-	s.FetchesMayBeMissing = true
-
 	res, _ := s.RunProbe(filepath.Join(bck196Dir, "bck196.probe"), t.TempDir())
 
 	if dump := os.Getenv("BCK196_DUMP"); dump != "" {
@@ -127,22 +123,6 @@ var bck196Differences = map[string]string{
 
 	"E01": "the recorded command's blanks, the continuation prompt's NUL (subtask 9)",
 	"E02": "the recorded command's blanks (subtask 9)",
-
-	"F01": "/LABEL (subtask 8)",
-	"F02": "/NOASSIST (subtask 8)",
-	"F03": "/ASSIST (subtask 8)",
-	"F04": "/IGNORE=LABEL_PROCESSING (subtask 8)",
-	"F05": "/IGNORE=LABEL (subtask 8)",
-	"F06": "/EXACT_ORDER's placement (subtask 8)",
-	"F07": "/RELEASE_TAPE's BADQUAL (subtask 8)",
-	"F08": "/BUFFER_COUNT's BUFFQUAL (subtask 8)",
-	"F11": "/REWIND (subtask 8)",
-	"F12": "/DENSITY (subtask 8)",
-	"F13": "/TAPE_EXPIRATION (subtask 8)",
-	"F14": "/MEDIA_FORMAT (subtask 8)",
-	"F15": "/INITIALIZE (subtask 8)",
-	"F16": "/NOREWIND (subtask 8)",
-	"F20": "the kit's command: /COMMENT on the verb, /LABEL (subtask 8)",
 }
 
 // bck196Masks even out what can't read the same on two systems, in

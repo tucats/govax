@@ -77,6 +77,13 @@ type BackupCommand struct {
 	// (backupRestore.restore, rms.RestoreOptions.Interchange).
 	Interchange bool
 
+	// ReleaseTape is /RELEASE_TAPE, which a disk save set refuses
+	// (BADQUAL); BufferCount is /BUFFER_COUNT, obsolete and ignored
+	// (BUFFQUAL). The other tape qualifiers change nothing and aren't
+	// carried (docs/planning/PHASE-196 - save sets from elsewhere.md,
+	// Decision 6).
+	ReleaseTape, BufferCount bool
+
 	IgnoreInterlock bool
 
 	// The input save-set qualifiers: /CRC (check each block's CRC) and
@@ -134,6 +141,10 @@ func (c *Context) Backup(cmd BackupCommand) error {
 		return err
 	}
 
+	if err := c.tapeQualifiers(cmd); err != nil {
+		return err
+	}
+
 	switch op {
 	case BackupList:
 		return c.listSaveSet(cmd)
@@ -144,6 +155,28 @@ func (c *Context) Backup(cmd BackupCommand) error {
 	}
 
 	return c.saveSaveSet(cmd)
+}
+
+// tapeQualifiers reports the tape qualifiers a disk save set doesn't
+// take, as VMS 7.1 did (testdata/bck196's F07, F08): /RELEASE_TAPE ends
+// the command with BADQUAL, severity F, before anything is done;
+// /BUFFER_COUNT is BUFFQUAL, an informational message that leaves the
+// command's status as it was. The rest are accepted and change nothing.
+func (c *Context) tapeQualifiers(cmd BackupCommand) error {
+	if cmd.ReleaseTape {
+		c.Printf("%s\n", BackupLine(vmsdef.BackupBadQual, "/RELEASE_TAPE"))
+
+		return vmserrors.InhibitMessage(vmserrors.ConditionError{
+			Status: vmsdef.BackupBadQual | stsInhibitMsg,
+			Text:   vmsdef.FormatMessage(vmsdef.BackupBadQual, "/RELEASE_TAPE"),
+		})
+	}
+
+	if cmd.BufferCount {
+		c.Printf("%s\n", BackupLine(vmsdef.BackupBuffQual))
+	}
+
+	return nil
 }
 
 // backupSyntax is BACKUP's refusal of a /PROTECTION code's letters,

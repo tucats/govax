@@ -339,7 +339,7 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
 6. BACKUP/VERIFY on a save and a restore, tests. (done 2026-12-20)
 7. BACKUP/INTERCHANGE, tests. (done 2026-12-20)
 8. The tape qualifiers (Question 2), BADQUAL and BUFFQUAL, /COMMENT
-   after the verb, tests.
+   after the verb, tests. (done 2026-12-20)
 9. The recorded command's join (case E), and the continuation prompt
    without its NUL, tests.
 10. BACKUP's summary names the device a save set was written on as
@@ -534,3 +534,24 @@ The kit's B (VMS) and govax's copy of it were dumped block by block
   holds SUB1.DIR and SUB2.DIR at govax, which D09 restores with their
   saved protection); D08 waits on `/LIST=NL:`. HELP BACKUP describes
   `/INTERCHANGE`. Test: dclcmd's `TestBackupInterchange`.
+
+### 2026-12-20 — The tape qualifiers (subtask 8)
+
+- The grammar takes the tape qualifiers where VMS's BACKUP does:
+  `/LABEL` and `/[NO]REWIND` on the input or the output; `/DENSITY`,
+  `/TAPE_EXPIRATION`, `/MEDIA_FORMAT`, `/[NO]INITIALIZE`, and
+  `/EXACT_ORDER` on the output only (so `/EXACT_ORDER` after the verb is
+  DCL's IVQLOC, as F06 shows); `/[NO]ASSIST` after the verb; and
+  `/IGNORE=LABEL_PROCESSING` (LABEL its abbreviation). None is carried
+  past the parse. `/RELEASE_TAPE` and `/BUFFER_COUNT` are
+  (`BackupCommand.ReleaseTape`, `.BufferCount`): `tapeQualifiers` ends
+  the command with BADQUAL, severity F, before anything is done, or
+  shows BUFFQUAL and goes on, the status untouched. BADQUAL's code is
+  F07's $STATUS (message 0x101D); BUFFQUAL's is govax's.
+- `/COMMENT` after the verb as well as the output (F20, the kit's
+  command); the output's wins when both are given (unconfirmed).
+- Every F case, F20 included, matches VMS, so the oracle no longer lets
+  a fetch be missing: every save set the probe made on VMS is made at
+  govax too. HELP BACKUP has an entry for each tape qualifier. Tests:
+  dclcmd's `TestBackupTapeQualifiers`, console's
+  `TestBackupCommandParse` (the kit's command).

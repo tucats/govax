@@ -76,6 +76,13 @@
    (VBNMISSING).
 
 2 Qualifiers
+/ASSIST
+
+      /[NO]ASSIST
+
+   Command: asks the operator to load a tape.  As every tape qualifier
+   with a save set on a disk, it is accepted and changes nothing.
+
 /BACKUP
 
    Input file-selection: /SINCE and /BEFORE test the backup date of
@@ -102,6 +109,16 @@
    Command: a listing displays the name, used blocks, and creation date
    of each file.  This is the default.
 
+/BUFFER_COUNT
+
+      /BUFFER_COUNT=n
+
+   Command: obsolete.  BACKUP reports
+
+     %BACKUP-I-BUFFQUAL, /BUFFER_COUNT qualifier obsolete - ignored
+
+   and goes on.
+
 /BY_OWNER
 
       /BY_OWNER[=option]
@@ -120,7 +137,8 @@
 
       /COMMENT=string
 
-   Output save set: places the text in the summary of the save set.
+   Output save set or command: places the text in the summary of the
+   save set.  Given in both places, the output's text is used.
 
 /COMPARE
 
@@ -141,6 +159,20 @@
 
    Input file-selection: /SINCE and /BEFORE test the creation date of
    each file.
+
+/DENSITY
+
+      /DENSITY=n
+
+   Output save set: a tape's recording density.  As every tape qualifier
+   with a save set on a disk, it is accepted and changes nothing.
+
+/EXACT_ORDER
+
+   Output save set: writes a tape's volumes in the order that /LABEL
+   gives.  It follows only the output; after the verb it is DCL's
+   IVQLOC.  As every tape qualifier with a save set on a disk, it is
+   accepted and changes nothing.
 
 /EXCLUDE
 
@@ -181,7 +213,16 @@
    Command: NOBACKUP also saves the data of files marked NOBACKUP, for
    which otherwise only the header is saved.  INTERLOCK saves a file
    that another process has open for writing, in its current state.
-   Otherwise, such a file is not saved.
+   Otherwise, such a file is not saved.  LABEL_PROCESSING, for a tape's
+   labels, is accepted and changes nothing.
+
+/INITIALIZE
+
+      /[NO]INITIALIZE
+
+   Output save set: initializes a tape before writing.  As every tape
+   qualifier with a save set on a disk, it is accepted and changes
+   nothing.
 
 /INTERCHANGE
 
@@ -191,6 +232,14 @@
    process's default protection without delete access, not the
    protection that the save set records for them.  With /LIST,
    /INTERCHANGE changes nothing.
+
+/LABEL
+
+      /LABEL=(string[,...])
+
+   Input or output save set: a tape's volume labels.  As every tape
+   qualifier with a save set on a disk, it is accepted and changes
+   nothing.
 
 /LIST
 
@@ -204,6 +253,13 @@
 
    Command: displays each file as it is saved, restored, or
    compared.
+
+/MEDIA_FORMAT
+
+      /MEDIA_FORMAT=[NO]COMPACTION
+
+   Output save set: a tape's data compaction.  As every tape qualifier
+   with a save set on a disk, it is accepted and changes nothing.
 
 /MODIFIED
 
@@ -241,10 +297,26 @@
    The revision date of a file is not changed.  /BACKUP selects files by
    the backup date, both here and in the DCL commands.
 
+/RELEASE_TAPE
+
+   Command: unloads a tape when the save is done.  With a save set on a
+   disk, BACKUP refuses the command:
+
+     %BACKUP-F-BADQUAL, qualifier /RELEASE_TAPE is inconsistent with
+     the operation type
+
 /REPLACE
 
    Output file (a restore): deletes an existing file, and restores it
    again.
+
+/REWIND
+
+      /[NO]REWIND
+
+   Input or output save set: rewinds a tape first.  As every tape
+   qualifier with a save set on a disk, it is accepted and changes
+   nothing.
 
 /SAVE_SET
 
@@ -263,6 +335,14 @@
 
    Input file-selection: saves only the files dated since the time,
    which has the same form as for /BEFORE.
+
+/TAPE_EXPIRATION
+
+      /TAPE_EXPIRATION=date
+
+   Output save set: the date when a tape's file expires.  As every tape
+   qualifier with a save set on a disk, it is accepted and changes
+   nothing.
 
 /VERIFY
 

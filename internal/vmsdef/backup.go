@@ -93,6 +93,13 @@ var (
 	// /VERIFY's second pass (Phase 196, Decision 3): VMS 7.1's text
 	// (testdata/bck196's D04), govax's code.
 	BackupStartVerify = backupCode(0x1FEC, 3)
+
+	// The tape qualifiers on a disk save set (Phase 196, Decision 6):
+	// VMS 7.1's texts (testdata/bck196's F07, F08). BADQUAL's code is
+	// the one its $STATUS showed, %X10A380EC; BUFFQUAL left success, so
+	// its code is govax's.
+	BackupBadQual  = backupCode(0x101D, 4)
+	BackupBuffQual = backupCode(0x1FEB, 3)
 )
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
@@ -135,6 +142,8 @@ func init() {
 		BackupInvBlkSize:  {"INVBLKSIZE", "invalid block size in save set"},
 		BackupInvRecTyp:   {"INVRECTYP", "invalid record type in save set"},
 		BackupStartVerify: {"STARTVERIFY", "starting verification pass"},
+		BackupBadQual:     {"BADQUAL", "qualifier !AS is inconsistent with the operation type"},
+		BackupBuffQual:    {"BUFFQUAL", "/BUFFER_COUNT qualifier obsolete - ignored"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

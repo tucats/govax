@@ -73,6 +73,20 @@ func TestBackupCommandParse(t *testing.T) {
 		t.Errorf("a listing: %+v", cmd)
 	}
 
+	// The BLISS-32 kit's command: /COMMENT after the verb, the tape
+	// qualifiers accepted (docs/planning/PHASE-196 - save sets from
+	// elsewhere.md, Decision 6), /VERIFY and /INTERCHANGE.
+	cmd = parse(`BACKUP/COMMENT="Kit"/INTERCHANGE/LOG/VERIFY [.T196]A.TXT,B.DAT F20.BCK/LABEL=(BLISS)/SAVE/NOASSIST/IGNORE=LABEL`)
+	if cmd.Comment != "Kit" || !cmd.Interchange || !cmd.Verify || !cmd.Log || cmd.Output == nil || !cmd.Output.SaveSet ||
+		cmd.IgnoreNoBackup || cmd.IgnoreInterlock || cmd.ReleaseTape || cmd.BufferCount {
+		t.Errorf("the kit's command: %+v", cmd)
+	}
+
+	cmd = parse(`BACKUP/COMMENT=VERB/RELEASE_TAPE/BUFFER_COUNT=3 A.TXT/REWIND B.BCK/SAVE_SET/COMMENT=OUT/DENSITY=1600/NOREWIND/TAPE_EXPIRATION=1-JAN-2030/MEDIA_FORMAT=COMPACTION/INITIALIZE/EXACT_ORDER`)
+	if cmd.Comment != "OUT" || !cmd.ReleaseTape || !cmd.BufferCount {
+		t.Errorf("the tape qualifiers: %+v", cmd)
+	}
+
 	cmd = parse("BACKUP/LIST [SETS]B69.BCK/SAVE_SET")
 	if !cmd.List || cmd.ListFile != "" || cmd.Full || cmd.Brief {
 		t.Errorf("BACKUP/LIST: %+v", cmd)
@@ -122,6 +136,12 @@ func TestBackupCommandParse(t *testing.T) {
 
 	if _, err := g.Parse("BACKUP/LIST/FULL/BRIEF X.BCK/SAVE_SET"); err == nil {
 		t.Error("/FULL with /BRIEF parsed")
+	}
+
+	// /EXACT_ORDER is the output's only: after the verb, DCL's IVQLOC
+	// (testdata/bck196's F06 holds the message).
+	if _, err := g.Parse("BACKUP/EXACT_ORDER A.TXT B.BCK/SAVE_SET"); err == nil {
+		t.Error("/EXACT_ORDER after the verb parsed")
 	}
 }
 
