@@ -1,0 +1,23 @@
+! tp197.probe: Phase 197's probe (README.md), VMS 7.1's tape drives
+! and a first sweep of what it writes on a tape. "govax probe" sends the
+! program, the procedure, and the files to copy to the probe's directory
+! on the exchange volume, makes the reels (blank, and a copy of the
+! fixture), loads FIRST in MUA0:, runs tp197.script there, and brings
+! the reels VMS wrote back into vax/. The connection must define
+! TAPE_LOAD and TAPE_UNLOAD (the built-in simh connection's do).
+!
+!     govax probe --connection simh testdata/tp197
+PROBE tp197
+    SCRIPT "tp197.script"
+    SEND "TPVAL.MAR"
+    SEND "TP197D.COM"
+    SEND "TP197T.TXT"
+    SEND "tp197b.bin" BINARY
+    TAPE FIRST AS "vax/first.tap"
+    TAPE FILES AS "vax/files.tap"
+    TAPE SAVESET AS "vax/saveset.tap"
+    TAPE NOTANSI FROM "fixtures/notansi.tap"
+    LOAD FIRST ON "MUA0:"
+    CAPTURE "vax/tp197.capture"
+    ACCOUNT SYSTEM
+END PROBE

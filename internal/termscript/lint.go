@@ -82,8 +82,11 @@ func (x *expander) lint(main string) []Warning {
 			typed = append(typed, echoOf(st.Strings[0], true)...)
 
 		case words == "TYPE":
+			// A line the connection types (a procedure of its file's, as
+			// TAPE_LOAD with a reel's host path) is its own business, as
+			// a probe's steps are (probe.go's stepColumns).
 			line := echoOf(st.Strings[0], false)
-			if w := columns(string(line)); w > cols-2 {
+			if w := columns(string(line)); w > cols-2 && !st.fromConn {
 				warn(st, "the line typed is %d columns wide, and a line typed on a screen %d columns wide may be %d at most",
 					w, cols, cols-2)
 			}

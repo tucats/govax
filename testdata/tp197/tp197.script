@@ -1,0 +1,201 @@
+! tp197.script - Phase 197's probe (README.md): VMS 7.1's tape drives,
+! empty and loaded, as SHOW DEVICE, F$GETDVI, and ALLOCATE show them;
+! $MTDEF's values; and a first sweep of what VMS writes on a tape:
+! INITIALIZE, MOUNT, COPY of a text file and of binary ones, DIRECTORY,
+! and BACKUP save sets, each reel brought back for the later phases.
+! "govax probe --connection simh testdata/tp197" runs it, logged in as
+! SYSTEM at OPA0:; its default directory is the probe's.
+!
+! The reels (tp197.probe): FIRST is in MUA0: from the start, blank;
+! FILES and SAVESET, blank too, take its place in turn; NOTANSI, a
+! fixture that isn't a VMS volume, goes in MUA1: write-locked for W01.
+! The connection's TAPE_LOAD and TAPE_UNLOAD change them between the
+! cases (at simh: Ctrl/E, ATTACH or DETACH, CONTINUE), outside the
+! cases since what they write is the connection's.
+!
+! Every MOUNT is /NOASSIST, so that a mount VMS can't make fails at once
+! rather than asking an operator and waiting. Every DISMOUNT but the
+! last is /NOUNLOAD, so that the reel stays in its drive; U01's plain
+! DISMOUNT shows what an unload leaves.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! Whatever a run left mounted is dismounted, and nothing stays
+! allocated, however the run ends. The probe's own steps take the reels
+! out afterwards.
+CLEANUP
+    DCL_INTERRUPT
+    DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+    DCL "DEALLOCATE/ALL"
+END CLEANUP
+
+! DEFS defines the symbols every case uses: HERE, the probe's directory,
+! and D, a drive's look (TP197D.COM).
+PROCEDURE DEFS
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "D :== @'HERE'TP197D"
+END PROCEDURE
+
+! BACKUP types a BACKUP command and waits for DCL's prompt. If BACKUP
+! asks what to do with the tape (its "BACKUP>" prompt), the case notes
+! the question and answers OVERWRITE, the answer for a reel the probe
+! has just initialized.
+PROCEDURE BACKUP command
+    TYPE "<$command>"
+    WAIT FIRST TIMEOUT 300
+        WHEN "<NUL>$ "
+        WHEN "BACKUP> "
+            NOTE "BACKUP asked about the tape: OVERWRITE"
+            TYPE "OVERWRITE"
+            SYNC "<NUL>$ " TIMEOUT 300
+    END WAIT
+END PROCEDURE
+
+! SETUP: the symbols, and TPVAL built.
+SETUP
+    DEFS
+    DCL "MACRO TPVAL"
+    DCL "LINK TPVAL"
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the directory, the tape drives"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "DIRECTORY/SIZE=ALL"
+    DCL "SHOW DEVICE MU"
+END CASE
+
+CASE S01 "TPVAL: the values $MTDEF and $MT2DEF give"
+    DCL "RUN TPVAL"
+END CASE
+
+! D. The drives, not mounted.
+
+CASE D01 "a drive loaded with a blank reel (MUA0:) and an empty one (MUA1:)"
+    DCL "D MUA0:"
+    DCL "D MUA1:"
+    DCL "SHOW SECURITY/CLASS=DEVICE MUA0:"
+END CASE
+
+CASE D02 "ALLOCATE of a drive, of the class's first free one, and by type"
+    DCL "ALLOCATE MUA1:"
+    DCL "SHOW DEVICE MUA1:"
+    DCL "D MUA1:"
+    DCL "DEALLOCATE MUA1:"
+    DCL "ALLOCATE MU: TAPE"
+    DCL "SHOW LOGICAL TAPE"
+    DCL "SHOW DEVICE MU"
+    DCL "ALLOCATE/GENERIC TU81 TAPE2"
+    DCL "SHOW LOGICAL TAPE2"
+    DCL "DEALLOCATE/ALL"
+    DCL "SHOW DEVICE MU"
+END CASE
+
+CASE D03 "MOUNT of a blank reel, by a label and foreign"
+    DCL "MOUNT/NOASSIST MUA0: FIRST1"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    DCL "D MUA0:"
+    DCL "DISMOUNT/NOUNLOAD MUA0:"
+END CASE
+
+! I. INITIALIZE and MOUNT: reel FIRST.
+
+CASE I01 "INITIALIZE of a blank reel"
+    DCL "INITIALIZE MUA0: FIRST1" TIMEOUT 120
+    DCL "D MUA0:"
+END CASE
+
+CASE I02 "MOUNT of the initialized reel: by its label, a wrong label, and overriding it"
+    DCL "MOUNT/NOASSIST MUA0: FIRST1"
+    DCL "D MUA0:"
+    DCL "DIRECTORY MUA0:"
+    DCL "DIRECTORY/FULL MUA0:"
+    DCL "DISMOUNT/NOUNLOAD MUA0:"
+    DCL "MOUNT/NOASSIST MUA0: WRONG1"
+    DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION MUA0:"
+    DCL "SHOW DEVICE MUA0:"
+    DCL "DISMOUNT/NOUNLOAD MUA0:"
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_FILES>"
+
+! F. Files on a tape: reel FILES.
+
+CASE F01 "COPY to a tape: text, undefined, variable, and fixed records, and a long name"
+    DCL "INITIALIZE MUA0: FILES1" TIMEOUT 120
+    DCL "MOUNT/NOASSIST MUA0: FILES1"
+    DCL "DIRECTORY/FULL TP197T.TXT,TP197B.BIN,TPVAL.OBJ,TPVAL.EXE"
+    DCL "COPY/LOG TP197T.TXT MUA0:" TIMEOUT 120
+    DCL "COPY/LOG TP197B.BIN MUA0:" TIMEOUT 120
+    DCL "COPY/LOG TPVAL.OBJ MUA0:" TIMEOUT 120
+    DCL "COPY/LOG TPVAL.EXE MUA0:" TIMEOUT 120
+    DCL "COPY/LOG TP197T.TXT MUA0:TP197_A_LONGER_NAME.TXT" TIMEOUT 120
+    DCL "DIRECTORY MUA0:" TIMEOUT 120
+    DCL "DIRECTORY/FULL MUA0:" TIMEOUT 120
+END CASE
+
+CASE F02 "COPY from the tape, and the copies compared; TYPE of a file on the tape"
+    DCL "COPY MUA0:TP197T.TXT TP197R.TXT" TIMEOUT 120
+    DCL "DIFFERENCES TP197T.TXT TP197R.TXT"
+    DCL "COPY MUA0:TP197B.BIN TP197S.BIN" TIMEOUT 120
+    DCL "DIFFERENCES TP197B.BIN TP197S.BIN"
+    DCL "COPY MUA0:TPVAL.EXE TP197E.EXE" TIMEOUT 120
+    DCL "DIFFERENCES TPVAL.EXE TP197E.EXE"
+    DCL "DIRECTORY/FULL TP197R.TXT,TP197S.BIN,TP197E.EXE"
+    DCL "TYPE MUA0:TP197T.TXT" TIMEOUT 120
+END CASE
+
+CASE F03 "DISMOUNT/NOUNLOAD: the reel stays in its drive"
+    DCL "DISMOUNT/NOUNLOAD MUA0:" TIMEOUT 120
+    DCL "D MUA0:"
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_SAVESET>"
+
+! B. BACKUP: reel SAVESET.
+
+CASE B01 "a BACKUP save set on an initialized reel mounted foreign, and its listing"
+    DCL "INITIALIZE MUA0: SAVE01" TIMEOUT 120
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    BACKUP "BACKUP/LOG TP197T.TXT,TP197B.BIN MUA0:TP197.BCK/SAVE_SET/REWIND/LABEL=SAVE01"
+    BACKUP "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
+END CASE
+
+CASE B02 "a second save set after the first, and the listings of both"
+    BACKUP "BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET"
+    BACKUP "BACKUP/LIST MUA0:TP197B.BCK/SAVE_SET/REWIND"
+    BACKUP "BACKUP/LIST MUA0:TP197.BCK/SAVE_SET/REWIND"
+END CASE
+
+CASE U01 "DISMOUNT, which unloads the reel, and the drive after it"
+    DCL "DISMOUNT MUA0:" TIMEOUT 120
+    DCL "D MUA0:"
+END CASE
+
+TAPE_LOAD 1 "<$TAPE_NOTANSI>" LOCKED YES
+
+! W. A write-locked reel that isn't a VMS volume: reel NOTANSI.
+
+CASE W01 "a write-locked reel with no labels: MOUNT by a label, foreign, and INITIALIZE"
+    DCL "D MUA1:"
+    DCL "MOUNT/NOASSIST MUA1: NOTANS"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+    DCL "D MUA1:"
+    DCL "DISMOUNT/NOUNLOAD MUA1:"
+    DCL "INITIALIZE MUA1: NOTANS" TIMEOUT 120
+END CASE
+
+TAPE_UNLOAD 1

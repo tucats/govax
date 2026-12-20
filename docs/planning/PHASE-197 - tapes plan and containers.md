@@ -705,3 +705,23 @@ Reviewed; Phase 197's subtasks under way.
   reels), cmd/govax's `TestProbeRunHostTapes` (a reel written on by a
   host program and brought back). SCRIPTING.md's section 13 has
   "Tapes".
+- The width lint (`lint.go`) leaves out a line the connection's lines
+  type, as it does the probe's steps: govax's TAPE_LOAD types SYSMAN's
+  CONTAINER ATTACH with a reel's whole host path, wider than the screen.
+- Subtask 7, written: `testdata/tp197` (README.md). Its cases: S00 and
+  S01 (`TPVAL.MAR`, `$MTDEF`'s and `$MT2DEF`'s values for the I/O
+  manual's names, with V, M, and S beside each); D01 to D03 (a loaded
+  and an empty drive's `F$GETDVI` items and SHOW DEVICE/FULL by
+  `TP197D.COM`, MUA0:'s profile, ALLOCATE of a drive, of `MU:`, and
+  `/GENERIC TU81`, MOUNT of a blank reel by a label and foreign); I01
+  and I02 (INITIALIZE, MOUNT by the label, by a wrong one, with
+  /OVERRIDE=IDENTIFICATION, DIRECTORY of an empty volume); F01 to F03
+  (COPY to a tape of variable, undefined, variable binary, and fixed
+  records and a name over 17 characters, DIRECTORY/FULL of the tape,
+  COPY back and DIFFERENCES, TYPE from the tape, DISMOUNT/NOUNLOAD);
+  B01 and B02 (two BACKUP save sets on a reel mounted foreign, each
+  listed); U01 (DISMOUNT's unload); W01 (a write-locked reel with no
+  labels: MOUNT by a label, foreign, INITIALIZE). Four reels: FIRST,
+  FILES, and SAVESET blank, brought back to `vax/`; NOTANSI a copy of
+  `fixtures/notansi.tap`, written by hand from TAPE-FORMAT.md. Handed to
+  the author to run on simh.

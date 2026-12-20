@@ -1,0 +1,87 @@
+	.TITLE	TPVAL	Phase 197's probe: the values $MTDEF and $MT2DEF give
+	.IDENT	/V1.0/
+;
+; Phase 197's probe (testdata/tp197/README.md). TPVAL writes, a line
+; each, the value of each name the I/O User's Reference Manual's
+; magnetic tape chapter (tables 3.2, 3.3, 3.5, and 3.6) gives, as VMS's
+; $MTDEF and $MT2DEF define it, with the bits' positions (V), masks (M),
+; and fields' sizes (S) beside the names the manual writes:
+;
+;   NAME=%Xvalue
+;
+; govax's own $MTDEF and $MT2DEF are made from these lines: its system
+; macros are written from DIGITAL's manuals and from real MACRO's
+; output. A name the macros don't define is an undefined global: LINK
+; warns of it, and its line shows 0.
+;
+	$MTDEF
+	$MT2DEF
+
+; A name and its value: its text (ASCIC) and the value, a longword each.
+	.MACRO	SYM NAME,?L
+	.SAVE_PSECT
+	.PSECT	MV_NAMES,NOEXE,NOWRT,BYTE
+L:	.ASCIC	/NAME/
+	.RESTORE_PSECT
+	.ADDRESS L
+	.LONG	NAME
+	.ENDM	SYM
+
+	.PSECT	MV_DATA,NOEXE,WRT,LONG
+
+TABLE:	SYM	MT$V_LOST
+	SYM	MT$M_LOST
+	SYM	MT$V_HWL
+	SYM	MT$M_HWL
+	SYM	MT$V_EOT
+	SYM	MT$M_EOT
+	SYM	MT$V_EOF
+	SYM	MT$M_EOF
+	SYM	MT$V_BOT
+	SYM	MT$M_BOT
+	SYM	MT$V_PARITY
+	SYM	MT$M_PARITY
+	SYM	MT$V_DENSITY
+	SYM	MT$S_DENSITY
+	SYM	MT$M_DENSITY
+	SYM	MT$V_FORMAT
+	SYM	MT$S_FORMAT
+	SYM	MT$M_FORMAT
+	SYM	MT$K_DEFAULT
+	SYM	MT$K_GCR_6250
+	SYM	MT$K_PE_1600
+	SYM	MT$K_NRZI_800
+	SYM	MT$K_BLK_833
+	SYM	MT$K_NORMAL11
+	SYM	MT2$V_WBC_ENABLE
+	SYM	MT2$M_WBC_ENABLE
+	SYM	MT2$V_RDC_DISABLE
+	SYM	MT2$M_RDC_DISABLE
+	.LONG	0
+
+FMT:	.ASCID	/!AC=%X!XL/
+OUT:	.BLKB	80
+OUTD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS OUT
+OUTLEN:	.WORD	0
+LINED:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS OUT
+
+	.PSECT	MV_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	TPVAL,^M<R2>
+	MOVAL	TABLE,R2
+10$:	TSTL	(R2)
+	BEQL	90$
+	$FAO_S	CTRSTR=FMT,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=(R2),P2=4(R2)
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	ADDL2	#8,R2
+	BRB	10$
+90$:	MOVL	#1,R0
+	RET
+
+	.END	TPVAL

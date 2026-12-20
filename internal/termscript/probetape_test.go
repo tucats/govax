@@ -387,3 +387,29 @@ END PROBE
 		}
 	}
 }
+
+// TestConnectionLinesWidth: a line a connection's procedure types, as
+// TAPE_LOAD with a long host path, isn't held to the screen's width; the
+// script's own line is.
+func TestConnectionLinesWidth(t *testing.T) {
+	t.Parallel()
+
+	long := strings.Repeat("x", 90)
+
+	sc, err := ParseWith("w.script", "TAPE_LOAD 0 \"/"+long+"\"\nTYPE \""+long+"\"\n", LoadOptions{
+		Connection: &ConnectionFile{Name: "lab.connection", Src: tapeLab},
+		Include:    noHostFiles,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var labels []string
+	for _, w := range sc.Warnings() {
+		labels = append(labels, w.Label)
+	}
+
+	if !slices.Equal(labels, []string{"2"}) {
+		t.Errorf("the warnings: %+v, want only line 2's", sc.Warnings())
+	}
+}

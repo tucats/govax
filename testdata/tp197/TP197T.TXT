@@ -1,0 +1,8 @@
+TP197T.TXT - a text file for Phase 197's probe (README.md).
+
+The quick brown fox jumps over the lazy dog.
+A
+BC
+A line of 132 characters: 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345
+A line of 200 characters: abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqr
+The end.
