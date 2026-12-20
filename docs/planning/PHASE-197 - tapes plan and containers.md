@@ -1,0 +1,606 @@
+# Phase 197 — Tapes: the plan, tape containers, and the drives
+
+**Status:** planned 2026-12-20 and reviewed by the author the same day
+(every question answered: "The review (2026-12-20)", written into Part
+B). This doc holds the tape program's plan (Parts A to C) and Phase
+197's own subtasks. The program runs from Phase 197 to Phase 203; each later phase
+gets its own doc when it starts.
+
+The author's request (2026-12-20): virtual tape support in govax, the
+tape container being simh's `.tap` image (`docs/planning/TAPE-FORMAT.md`,
+a clean-room specification), and VMS on the author's simh VAX the
+benchmark for everything above the format. In the author's words, the
+work involves:
+
+1. VMS devices that emulate tape drives, MU-class at a minimum.
+2. A driver for the MU devices that implements the container format,
+   and the API through which `$QIO` and the other services manipulate a
+   tape, from the VMS documentation as well as TAPE-FORMAT.md.
+3. Probes of how VMS and RMS use the format on simh. The objective is
+   byte-for-byte compatibility with simh's `.tap` files, so they can be
+   used to exchange data.
+4. VAX programs that allocate a drive, request a mount, write and read a
+   tape, and dismount and detach correctly.
+5. govax's DCL and RMS on tape as on the simh VAX: COPY to a tape, and
+   DIRECTORY of a tape, working as they do there.
+6. BACKUP's tape operations as documented and as simh's VMS does them,
+   including incremental backups, the files' backup dates updated, and
+   incremental save sets written to tape.
+7. Documentation for the user, likely a new manual,
+   `docs/USING-TAPES.md`, covering every user-facing part, with a
+   user's version of TAPE-FORMAT.md.
+
+The author asked for the phases to be shaped as our phase design
+process shapes them, with as many subtasks as a phase needs, each one
+non-breaking when committed.
+
+## Goal
+
+A govax system has tape drives, `MUA0:` to `MUA3:`. A `.tap` file goes
+in a drive as a container goes in a disk drive (Phase 191), and from
+then on the tape behaves as it does on VMS 7.1 on simh: `$QIO`'s
+logical and physical functions, INITIALIZE and MOUNT of ANSI-labeled
+volumes and of foreign ones, RMS's sequential files on tape, COPY,
+DIRECTORY, TYPE, and BACKUP, with volume sets and incremental backups.
+A tape written by govax is read by VMS on simh, and the reverse; for the
+same sequence of operations, the two `.tap` files are identical byte
+for byte, apart from what two systems can't share (dates, and fields a
+probe masks).
+
+### The milestone (when the program is done)
+
+One terminal script, run against govax and against VMS on simh through
+the usual connections:
+
+1. INITIALIZE a tape, MOUNT it, COPY a few text and binary files to
+   it, DIRECTORY it (brief and /FULL), COPY them back and DIFFERENCES
+   them, DISMOUNT/UNLOAD.
+2. A week of backups: BACKUP/IMAGE/RECORD of a volume to a tape, then
+   two BACKUP/RECORD .../SINCE=BACKUP incrementals to the same tape,
+   then BACKUP/INCREMENTAL restores of the set into an empty container,
+   and a check that the result equals the volume.
+3. A save set that doesn't fit on one reel: the capacity reached, the
+   next volume asked for, the next reel attached, and the set read back
+   across both.
+4. The tapes swapped: those govax wrote read on simh, those simh wrote
+   read on govax, and simh's `ATTACH -V -L` scan of govax's tapes clean.
+
+The milestone's captures from both systems are held together by a
+multitest oracle, and the tapes from both by a byte comparison with
+masks.
+
+## Sources
+
+- `docs/planning/TAPE-FORMAT.md`: the `.tap` format, simh's operations
+  on it, its drives' state, and how simh's VAX controllers use it
+  (Appendix C, the key points). Written by the "dirty" side of a
+  Chinese wall: **the clean side, govax, never opens simh's source**,
+  and settles what the document leaves open by experiment.
+- *VSI OpenVMS I/O User's Reference Manual*, chapter 3, "Magnetic Tape
+  Drivers" (the functions, their modifiers and statuses, `$MTDEF`'s
+  characteristics, the IOSB, logical end-of-volume detection), and
+  chapter 1's magnetic tape parts (the FIB on a tape: FIB$V_REWIND,
+  FIB$V_CURPOS, FIB$W_CNTRLFUNC's REWINDFIL, REWINDVOL, POSEND,
+  NEXTVOL, SPACE, CLSEREXCP; the tape attributes ATR$C_BLOCKSIZE and
+  the HDR1 ones). Text: `community_2026/vsi-openvms-io-user-s-reference-manual.txt`.
+- *Guide to OpenVMS File Applications* (7.3), 1.3, "Magnetic Tape
+  Concepts": the ANSI layout (Figures 1–6 to 1–10), VOL1, VOL2, HDR1
+  to HDR4, EOF and EOV labels, file names and generation numbers,
+  Julian dates, record formats F and D, padding with `^`, block and
+  record lengths, HDR2's implementation-dependent field and HDR3's RMS
+  attributes. Text: `vms-file-applications-7.3.txt`.
+- *HP OpenVMS System Management Utilities Reference Manual A–L*, chapter
+  7, BACKUP: save sets on tape (17 characters, no directory or version),
+  BACKUP mounting tapes foreign itself, /LABEL, /REWIND, /DENSITY,
+  /INITIALIZE, /TAPE_EXPIRATION, /RELEASE_TAPE, the label prompts
+  (QUIT, NEW, OVERWRITE), multivolume save sets and their labels, and
+  the incremental examples (/RECORD, /SINCE=BACKUP, /INCREMENTAL).
+  Text: `VMS SYSAdmin I.txt` (and `VMS SYSAdmin II.txt`, M–Z).
+- The DCL Dictionary (7.3-1): INITIALIZE, MOUNT, DISMOUNT, ALLOCATE,
+  COPY, DIRECTORY, SHOW DEVICE on tape. The *OpenVMS User's Manual*
+  (`OVMS_731_USERS.txt`): tapes from a user's view.
+- ANSI X3.27-1978, the labeled-tape standard: we have no copy. The File
+  Applications guide and VMS's own tapes stand in for it.
+- VMS's output on the author's simh VAX (VAX 8600, TQ controller,
+  `MUA0:` a TU81): the probes below.
+
+The four text extracts named above were made for this survey and saved
+beside their PDFs in the corpus.
+
+---
+
+# Part A — The survey (first pass, 2026-12-20)
+
+## A.1 What govax has today
+
+Nothing of tapes but names:
+
+- `vmsdef` has `$DCDEF`'s DC$_TAPE and the tape DT$_ codes (TU81 among
+  them), `$IODEF`'s tape functions and modifiers (IO$_SKIPFILE,
+  IO$_WRITEOF, IO$M_REVERSE, ...), `$FIBDEF`'s tape fields
+  (FIB$C_REWINDVOL, FIB$V_CURPOS), ATR$C_BLOCKSIZE, `$SSDEF`'s
+  ENDOFTAPE, ENDOFVOLUME, TAPEPOSLOST, DEV$M_SQD, the FAB's tape FOP
+  bits (POS, RWO, ...), and MOUNT's tape messages (ILLANSIBS, VOLOERR,
+  NOVOLACC, TAPEPOSLOST). **`$MTDEF` and `$MT2DEF` are missing**: the
+  MT$ characteristics and densities.
+- `io`'s device classes have no tape class or tape types.
+- Phase 192's device templates include TAPE (owner SYSTEM, S:RWPL,
+  O:RWPL, G:R), so a tape drive's profile is ready.
+- `mountrtl` (`$MOUNT`) knows MNT$_BLOCKSIZE, RECORDSIZ, and UCS as a
+  tape's items and refuses them (ILLOPT), as it refuses a tape mount.
+- BACKUP accepts the tape qualifiers on a disk save set (Phase 196) and
+  changes nothing for them. It writes XOR redundancy groups
+  (`/GROUP_SIZE`, default 10), has `/RECORD` (backup dates set) and the
+  `/BACKUP` date kind for /SINCE and /BEFORE. It has no `/IMAGE`, no
+  `/INCREMENTAL`, and no `/SINCE=BACKUP` keyword.
+
+## A.2 The seams a tape fits
+
+- **Drives.** `corevms/drives.go` gives a system the first eight units
+  of every disk controller from the start (`D[A-Z][A-Z][0-7]`), empty
+  until a container is attached, a record made when something first
+  names one. Tape drives fit the same pattern: `MU[A-Z][0-7]`, of which
+  govax would have `MUA0:` to `MUA3:` as the author's simh does.
+- **Containers.** Phase 191's attachment model is a pack in a drive:
+  SYSMAN CONTAINER ATTACH, DETACH, and SHOW, `--attach`, MOUNT/CONTAINER,
+  `containers.json` (the one way through the host lock), OPER, the
+  operators told of each attach. A reel of tape is the same idea; the
+  file is a `.tap` instead of a disk image. The attachments live in
+  rms's mount table (`rms/attach.go`).
+- **The driver.** `corevms/qio.go`'s `ioDrivers` maps a device class to
+  a function table (terminal, mailbox, disk, null). The tape's is a
+  new table. The disk driver's ACP functions call into rms, which owns
+  the medium (`rms/acp.go` over `ods2`); a tape's should too, so that
+  one owner holds the tape's position.
+- **Device security.** Phase 192's check (`deviceAccess`) and its
+  function table (a read R, a write W, a physical function PHY_IO)
+  extend to the tape functions; logical I/O to a foreign-mounted tape
+  needs no privilege (the I/O manual, 3.3).
+- **The mount engine.** `dclcmd`'s MountVolume, reached by `$MOUNT`
+  through `corevms.VolumeServices`, VMOUNT.EXE and DISMOUNT.EXE the
+  commands. Tape mounts (labeled and foreign) and their items go there.
+- **RMS.** `Session.Locate` decides host or volume. A tape is a third
+  kind of place: a file-oriented, sequential device, whose files are
+  found by their labels.
+- **Probes.** `govax probe` builds a container exchange and the
+  connection attaches it in simh before the boot (`attach rq1 %1`).
+  Tape probes need the same for tapes (a `.tap` given to simh's `tq0`
+  and fetched afterwards), and a way to change reels in mid-run, which
+  in simh means stopping at `sim>` (Ctrl/E, which only a connection's
+  own blocks may type), `attach tq0 FILE`, and `continue`.
+
+## A.3 The layers of a tape, from the manuals
+
+```text
+  DCL: COPY, DIRECTORY, TYPE, INITIALIZE, MOUNT, BACKUP      (Phases 199-202)
+  RMS: sequential files, blocking F and D, $SEARCH           (Phase 200)
+  the tape ACP (VMS's MTAACP): labels, files by name,        (Phase 199)
+      IO$_CREATE/ACCESS/DEACCESS/ACPCONTROL, volume sets
+  the magtape driver: logical and physical blocks,           (Phase 198)
+      tape marks, skips, rewind, EOT, sense and set mode
+  the tape unit: position, BOT/EOF/EOT/LOST, write lock      (Phase 198)
+  the .tap container: records, tape marks, EOM, gaps         (Phase 197)
+```
+
+BACKUP sits beside RMS, not on it: the manual says BACKUP mounts a tape
+foreign and does its own label processing, so it needs the driver and
+the label codec, not the ACP.
+
+## A.4 What the format leaves to the probes
+
+TAPE-FORMAT.md's §11 item 11: everything above records and tape marks.
+That is: the labels VMS writes and their fields, how many tape marks end
+a file, a volume, and a volume set, what INITIALIZE leaves on a tape (the
+File Applications guide says VMS "create[s] an empty file when a volume
+is initialized"), RMS's blocking and HDR3's attribute encoding, what
+DIRECTORY shows of a tape, BACKUP's labels, block size, and layout, and
+what each operation does to the file's tail. Each phase's probe settles
+its layer, and its tapes become the next phase's fixtures.
+
+---
+
+# Part B — Decisions (proposed)
+
+Each is a proposal for the review; the questions in Part C ask about the
+ones that are the author's to make.
+
+1. **SIMH format only.** govax reads and writes SIMH-format images. It
+   reads gap and half-gap words and the error flag (images from
+   elsewhere may have them) and never writes them. E11 and the other
+   formats are out (TAPE-FORMAT.md §11 item 1, Appendix C item 7).
+2. **The tail: as simh does it** (TAPE-FORMAT.md §5, option (a)). A
+   write in the middle of a tape leaves the bytes after it in place, and
+   attaching a tape scans it and sets an end-of-data mark at the first
+   EOM marker, end of file, or malformed object. This is what keeps
+   govax's file byte-identical to simh's after the same operations,
+   which the author's objective asks for. govax's own host tool (subtask
+   197.8) can show and drop a stale tail. *(Question 1: agreed.)*
+3. **The position is a byte offset**, BOT being 0, as simh models it
+   (§11 item 4), so positions in a probe compare.
+4. **Drives: MUA0: to MUA3:, TU81s on a TMSCP controller**, the author's
+   simh's, from the start, empty until a reel is attached. Their
+   `$GETDVI`, SHOW DEVICE, and DEVDEPEND answers come from the probe of
+   simh's. *(Question 2: four TU81s, no other controllers.)*
+5. **Capacity and EOT as simh's TU81 by default**: 188,743,680 bytes of
+   file position, metadata included; writes past it succeed and report
+   EOT. A configuration key gives the default, and an attach may name
+   its own. *(Question 4: agreed.)*
+6. **A reel is a container**, attached by Phase 191's machinery:
+   SYSMAN CONTAINER ATTACH MUA0 FILE.TAP (with /READ_ONLY for a write
+   lock, `MT$M_HWL`), `--attach MUA0=FILE.TAP`, `containers.json`, OPER,
+   the host lock. DETACH is unloading the reel. A file that doesn't
+   exist is made, blank, only when asked: CONTAINER ATTACH's /CREATE,
+   `--attach`'s own form of it, and `govax tape create`; otherwise the
+   attach fails as for a missing disk container. *(Question 3.)*
+7. **One owner of a tape: rms.** The tape unit (position, flags, the
+   open `.tap`) lives in rms's mount table beside the disks; the tape
+   ACP and RMS's tape files are rms's; corevms's tape driver decodes
+   `$QIO` and calls rms, as the disk driver does. A leaf,
+   `internal/tapeimage`, is the format; a leaf, `internal/ansilabel`,
+   is the labels. Neither knows anything of the VAX.
+8. **BACKUP does its own labels**, through the tape unit, as VMS's
+   BACKUP does (it mounts tapes foreign), sharing `ansilabel` with the
+   ACP.
+9. **Volume sets: the operator changes reels.** When a write reaches
+   EOT, the ACP or BACKUP ends the volume (EOV labels), asks as VMS asks
+   (OPCOM's mount request, or BACKUP's own prompt), and the operator
+   attaches the next `.tap` and replies. One file per volume, as simh
+   has it. As a convenience, chiefly for a single-user govax where the
+   user is the operator, govax can step a reel's name to the next
+   (`WEEKLY_01.TAP` → `WEEKLY_02.TAP`), attaching it, and making it
+   blank only when asked. *(Question 5.)*
+10. **Fixtures**: tapes VMS wrote in a probe hold only the probe's own
+    data and are small; they are committed under the probe's
+    `testdata` directory *(Question 9)*. A tape holding VMS's own files is never
+    committed (the licensed-files rule).
+11. **The oracles compare tapes too.** Each probe leaves its `.tap`
+    files beside its captures; the oracle runs the probe at govax,
+    compares the captures, and compares the tapes byte for byte under
+    named masks (dates in labels and save-set headers, the system's
+    name, ...).
+12. **BACKUP complete.** Phase 202 adds BACKUP/IMAGE (save and
+    restore) and the rest of what the manual's incremental examples
+    use, /DELETE, /FAST, and /JOURNAL among them, with the aim of
+    every qualifier VMS 7.1's BACKUP has that a tape or a volume set
+    touches. *(Question 6.)*
+13. **`govax tape`**, a host subcommand: list, check, and create
+    reels (Phase 197), and later list a tape's ANSI files, extract them
+    to the host, and build a labeled tape from host files (Phase 203).
+    *(Question 7.)*
+14. **The simh VAX is the author's and govax's to configure**: if it
+    has no `MUA0:`, its configuration is fixed so that it does (the TQ
+    enabled, a TU81), and a probe's connection may stop the VAX at
+    `sim>` to attach and detach reels. *(Question 8.)*
+15. **Clean room.** TAPE-FORMAT.md and experiments, never simh's source;
+    DIGITAL's and VSI's manuals and VMS's output, never VMS's sources,
+    as for the rest of govax. What neither settles is logged as
+    unconfirmed.
+
+---
+
+# Part C — The phases
+
+| Phase | Topic | The author's items |
+|-------|-------|--------------------|
+| 197 | The plan, tape containers, the drives, tape probes | 1, 3 |
+| 198 | The magtape driver: `$QIO`'s logical and physical functions, foreign mounts | 2, 3, 4 |
+| 199 | ANSI volumes: labels, INITIALIZE, MOUNT, the tape ACP | 2, 3, 4 |
+| 200 | RMS and DCL on tape: sequential files, COPY, DIRECTORY, TYPE, volume sets | 5 |
+| 201 | BACKUP to and from tape, multivolume save sets | 6 |
+| 202 | Image and incremental backup: /IMAGE, /SINCE=BACKUP, /INCREMENTAL | 6 |
+| 203 | The milestone, USING-TAPES.md, the security review, close-out | 7 |
+
+## Rules for every commit
+
+- Every subtask leaves `go build ./...`, `go vet ./...`, and `go test
+  ./...` passing, and changes nothing a user had before except what it
+  adds. A drive or command that isn't finished refuses as VMS would for
+  a missing feature (ILLIOFUNC, ILLOPT, ...), never half-works.
+- A new binary decoder (the `.tap` image, the labels, a save set read
+  from tape) is held to Survey 2's rules (SECURITY.md, Appendix C):
+  every length checked before it's used, a fuzz test.
+- Each phase's probe is run on the author's simh VAX before the phase's
+  code that it settles; its oracle lands with that code.
+- `build -i` after each commit, and its `buildver.txt` committed.
+
+## Phase 197 — subtasks (this phase)
+
+1. **The plan**: this doc, the author's review, PLAN.md's index row and
+   the program's summary. (done 2026-12-20)
+2. **`internal/tapeimage`**, a leaf: the SIMH format over a host file
+   (an `io.ReaderAt`/`io.WriterAt`). Objects; read forward (the
+   trailing length checked, the error flag reported) and in reverse;
+   gaps and both half-gaps skipped; EOM markers and a partial word at
+   the end as EOM; write a record (pad 0), a tape mark, an EOM marker;
+   space by records and files; the attach scan and its end-of-data
+   mark; "position not updated"; capacity and EOT; the write lock; the
+   tail left in place. Tests: TAPE-FORMAT.md §4's dumps and §11 item 9's
+   vectors, round trips, a fuzz test of the reader.
+3. **`$MTDEF` and `$MT2DEF`** in `vmsdef` (from `reference/vms` through
+   `vmsdef/gen`, as the other definitions came), and the tape class and
+   types in `internal/io` (DeviceClassTape, TU81, TK50, TA81, ...).
+4. **The drives**: `MUA0:` to `MUA3:` as starting drives (`FindDrive`),
+   empty; their `$GETDVI` items (DEVCLASS, DEVTYPE, DEVCHAR, DEVCHAR2,
+   DEVDEPEND, DEVBUFSIZ, ...), SHOW DEVICE (brief, /FULL) and `F$GETDVI`
+   as tp197 shows simh's, their profile from the TAPE template, and
+   ALLOCATE and DEALLOCATE (a unit, and the generic forms as VMS takes
+   them).
+5. **Reels in drives**: a `.tap` as a container in a tape drive. rms's
+   mount table holds a tape attachment (an open `tapeimage`), SYSMAN
+   CONTAINER ATTACH, DETACH, and SHOW take tape drives, `--attach
+   MUA0=FILE.TAP`, /READ_ONLY as the write lock, `containers.json` and
+   the host lock as Phase 191 has them, the operators told. /CREATE makes a blank reel (Decision 6). A
+   loaded, unmounted drive's `$GETDVI` and SHOW DEVICE answers.
+6. **Tape probes**: `govax probe` and the connections learn tapes. A
+   probe names tapes to give VMS (blank, or a fixture) and to fetch
+   afterwards; a connection attaches them (simh's `tq0`, from an
+   argument, as `%1` is the disk exchange) and, for a reel change in
+   mid-run, a connection block the script calls (Ctrl/E, `attach`,
+   `continue`, back at DCL). The built-in govax connection does the same
+   with `--attach`; multitest's `RunProbe` gives govax the same tapes.
+   SCRIPTING.md updated.
+7. **The probe tp197** on simh (the author's run): empty and loaded
+   drives, SHOW DEVICE, `$GETDVI` and `F$GETDVI`, ALLOCATE; and a first
+   sweep of what VMS writes, kept as fixtures for the later phases'
+   design (INITIALIZE; MOUNT; COPY of a text file and a binary file;
+   DIRECTORY/FULL; a small BACKUP save set), each tape fetched. Its
+   oracle, `TestTP197Oracle`, holds govax's drives to it.
+8. **`govax tape`**, a host subcommand: `list` (each object, record
+   sizes and counts, tape marks, the end of data, a stale tail: what
+   simh's `ATTACH -V -L` shows), `check` (well-formed or not, and
+   where), `create` (a blank reel). Later phases add the labels to
+   `list`. *(Question 7.)*
+9. **The documents and close-out**: USERS-GUIDE.md (the drives, CONTAINER
+   ATTACH of a reel), HELP (SYSMAN CONTAINER, the configuration keys),
+   VAX-VMS-INTERNALS.md (a tape section begun), the progress log.
+
+## Later phases — the subtasks as now seen
+
+Each later phase has a draft doc of its own, written 2026-12-20 to
+reserve its number, holding these subtasks until the phase starts:
+[198](PHASE-198%20-%20magtape%20driver.md),
+[199](PHASE-199%20-%20ANSI%20tape%20volumes.md),
+[200](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md),
+[201](PHASE-201%20-%20BACKUP%20on%20tape.md),
+[202](PHASE-202%20-%20image%20and%20incremental%20backup.md), and
+[203](PHASE-203%20-%20tapes%20milestone.md). The lists below are as
+the plan first saw them; the drafts carry the review's changes.
+
+### Phase 198 — The magtape driver
+
+1. The tape unit in rms: position, BOT, EOF, EOT, LOST, the serious
+   exception, density, volume valid, over `tapeimage`.
+2. The driver's function table: IO$_READLBLK, READPBLK, READVBLK
+   (forward and IO$M_REVERSE; overrun's partial data and full count;
+   noise blocks under 14 bytes skipped), IO$_WRITELBLK, WRITEPBLK,
+   WRITEVBLK (under 14 bytes BADPARAM, at most 65,535), IO$_WRITEOF.
+3. IO$_SKIPRECORD and IO$_SKIPFILE (counts in the IOSB, a tape mark's
+   plus one, logical end-of-volume detection and SS$_ENDOFVOLUME),
+   IO$_REWIND, IO$_UNLOAD and REWINDOFF, IO$_AVAILABLE, IO$_PACKACK,
+   IO$_DSE and IO$M_ERASE (an EOM marker and a rewind, as simh's TQ
+   erase), IO$_FLUSH.
+4. IO$_SENSEMODE, SENSECHAR, SETMODE, SETCHAR (density only at BOT), the
+   IOSB's second longword, DVI$_DEVDEPEND kept current.
+5. EOT and capacity: the EOT status on writes and tape marks past it, a
+   read's normal status there, TMSCP's serious exception and what clears
+   it, position lost after a bad record or EOM.
+6. Who may: the functions' privileges (LOG_IO, PHY_IO) and the drive's
+   L and P bits through Phase 192's table; a function on a tape not
+   mounted (the manual's "device not mounted" or "invalid volume").
+7. MOUNT/FOREIGN of a tape (and `$MOUNT` with MNT$M_FOREIGN on a tape),
+   DISMOUNT with /UNLOAD and /NOUNLOAD, SHOW DEVICE of a foreign tape,
+   the drive's state after an unload.
+8. The probe drv198: a MACRO-32 program run on simh doing every function
+   and modifier, its IOSBs logged, its tape fetched; `TestDRV198Oracle`
+   runs it at govax and compares the logs and the tapes byte for byte.
+   The round trip: govax's tapes scanned clean by simh's `ATTACH -V -L`,
+   and read by the same program there.
+9. The documents.
+
+### Phase 199 — ANSI volumes: labels, INITIALIZE, MOUNT, the tape ACP
+
+1. `internal/ansilabel`, a leaf: VOL1, VOL2, HDR1 to HDR4, EOF1 to EOF4,
+   EOV1 to EOV4, read and written; Julian dates (`cyyddd`); generation
+   and version numbers both ways; ANSI and VMS file names (17
+   characters, the quoted forms, HDR4); HDR2's fields and its
+   implementation-dependent field; HDR3's RMS attributes in hex, from
+   VMS's tapes; VOL2's owner and protection. A fuzz test.
+2. INITIALIZE of a tape: the volume label and the empty file VMS writes,
+   /DENSITY, /PROTECTION and /OWNER_UIC (VOL2), /LABEL=(OWNER_IDENTIFIER,
+   VOLUME_ACCESSIBILITY), the first file's expiration and
+   /OVERRIDE=EXPIRATION, the drive's protection.
+3. MOUNT of a labeled tape: the label read and checked (INCVOLLABEL),
+   /BLOCKSIZE (ILLANSIBS), /RECORDSIZE, /OVERRIDE=(ACCESSIBILITY,
+   EXPIRATION, IDENTIFICATION, OWNER_IDENTIFIER), /PROTECTION, /[NO]HDR3,
+   /[NO]UNLOAD, /[NO]WRITE, NOVOLACC and NOFILACC; `$MOUNT`'s tape items
+   taken; DISMOUNT; SHOW DEVICE/FULL and `F$GETDVI` of a mounted tape.
+4. The tape ACP's file functions: IO$_CREATE (at the end of the volume
+   set, at BOT with FIB$V_REWIND, at FIB$V_CURPOS), IO$_ACCESS (a name,
+   wildcards, version 0, FIB$V_REWIND), virtual blocks within a file
+   section, IO$_DEACCESS's trailer labels, IO$_MODIFY (a no-op, the
+   user-label attributes BADATTRIB), the attributes read and written.
+5. IO$_ACPCONTROL's tape functions: REWINDFIL, REWINDVOL, POSEND,
+   NEXTVOL, SPACE, CLSEREXCP.
+6. The probe ans199 and `TestANS199Oracle` (captures and tapes).
+7. The documents.
+
+### Phase 200 — RMS and DCL on tape
+
+1. `Session.Locate`'s tape branch; `$CREATE`, `$OPEN`, `$CLOSE` of a
+   tape file through the ACP; the FAB's tape options (FOP's POS, RWO,
+   RWC, NEF; BLS), XABDAT's dates in HDR1, the XABs a tape file has;
+   `$DISPLAY`.
+2. Records in blocks: F (padded as VMS pads), D for variable records
+   (the ASCII record control word, `^` padding), and what VMS writes for
+   VFC, stream, and undefined records (HDR3); `$PUT`, `$GET`, `$READ`,
+   `$WRITE`, `$REWIND`; spanning as the probe shows.
+3. `$SEARCH` and `$PARSE` on a tape (wildcards, the tape's order,
+   versions), and the refusals of what a tape can't do (`$ERASE`,
+   `$RENAME`, `$EXTEND`, ...), with VMS's statuses.
+4. DCL: COPY to and from a tape (host files too), DIRECTORY (brief,
+   /SIZE, /DATE, /FULL, /TOTAL as VMS shows a tape), TYPE (TYPE.EXE and
+   the Go fallback), CREATE, APPEND, DELETE, RENAME, PURGE refused as
+   VMS refuses them, OPEN/READ/WRITE, `F$SEARCH`, `F$FILE_ATTRIBUTES`.
+5. Volume sets for RMS files: EOT, EOV labels, the next volume asked for
+   (OPCOM's request, MOUNT/ASSIST), the next reel's checks, a file read
+   across volumes.
+6. FORTRAN and PL/I programs opening tape files (FTNRTL and PLIGRTL over
+   RMS): a check of each.
+7. The probe rms200 and `TestRMS200Oracle` (captures and tapes).
+8. The documents.
+
+### Phase 201 — BACKUP to and from tape
+
+1. The survey of VMS's BACKUP tapes (from tp197 and bck201): the labels
+   BACKUP writes, its default block size, the record format, the end of
+   a save set, the XOR blocks on tape.
+2. A save to tape: BACKUP mounting the tape itself and writing its
+   labels; /LABEL, /REWIND and /NOREWIND (a save set appended after the
+   last), /INITIALIZE, /DENSITY, /TAPE_EXPIRATION, /PROTECTION and
+   /OWNER on a tape, /BLOCK_SIZE's limits, /RELEASE_TAPE,
+   /IGNORE=LABEL_PROCESSING; the label checks and prompts (NOTANSI, a
+   wrong label's QUIT, NEW, OVERWRITE), /[NO]ASSIST.
+3. Restore, /LIST, and /COMPARE from tape: a save set found by name,
+   `MUA0:` alone and wildcards (every save set on the tape), /REWIND on
+   input, /SELECT; a bad block (the error flag) repaired from its XOR
+   group, as VMS repairs one.
+4. Multivolume save sets: EOT, EOV labels, BACKUP's prompts
+   (READYWRITE, the label asked for), the next label's rule, the
+   operator's reel change, a set read across volumes and its checks.
+5. The probe bck201 and `TestBCK201Oracle` (captures and tapes, with
+   masks).
+6. The documents.
+
+### Phase 202 — Image and incremental backup
+
+1. `/SINCE=BACKUP` (each file's revision date against its own backup
+   date), with /RECORD as it is.
+2. BACKUP/IMAGE save of a volume, to tape or a disk save set, with
+   /RECORD.
+3. BACKUP/IMAGE restore to an attached container: the volume
+   initialized from the save set (and /NOINITIALIZE), its files and
+   directories as saved.
+4. BACKUP/INCREMENTAL restore: an image save set and its incrementals,
+   newest first, files deleted since the image left out, as VMS does.
+5. The qualifiers the manual's incremental examples use and govax lacks
+   (/DELETE after a save, /FAST, /JOURNAL: which are in, from the
+   review).
+6. The probe inc202 (an image, two incrementals, a restore) and its
+   oracle.
+7. The documents.
+
+### Phase 203 — The milestone, USING-TAPES.md, close-out
+
+1. `docs/USING-TAPES.md`: tapes from a user's view, every part (drives
+   and reels, INITIALIZE and MOUNT, files on tape, BACKUP and an
+   incremental schedule, programming tapes with `$QIO`, exchanging tapes
+   with simh), and the format told for a user.
+2. USERS-GUIDE.md's chapters pointed at it, HELP, VAX-VMS-INTERNALS.md's
+   tape section finished, MACRO32-MANUAL.md's tape example.
+3. `govax tape` finished: the labels and files on a tape listed, its
+   files extracted to the host, and a labeled tape built from host
+   files (Decision 13); the reel-stepping convenience (Decision 9) if
+   no phase before has needed it.
+4. The milestone script and its oracle (above).
+5. The security review, an appendix of SECURITY.md: tapes at a remote
+   terminal under the host lock, `containers.json`, the decoders'
+   fuzzing.
+6. Close-out: PLAN.md's summary, the follow-up list.
+
+## Probes
+
+| Probe | Phase | What it settles |
+|-------|-------|-----------------|
+| tp197 | 197 | The drives as VMS shows them, empty and loaded; first tapes of INITIALIZE, COPY, BACKUP as fixtures |
+| drv198 | 198 | Every driver function's IOSB and its effect on the `.tap`; foreign mounts; the round trip |
+| ans199 | 199 | INITIALIZE's and MOUNT's labels, messages, and checks; the ACP's functions |
+| rms200 | 200 | RMS's blocking and HDR3; COPY, DIRECTORY, TYPE; refusals; a volume set |
+| bck201 | 201 | BACKUP's tapes, prompts, multivolume sets, XOR repair |
+| inc202 | 202 | /IMAGE, /SINCE=BACKUP, /INCREMENTAL |
+
+Each runs on the author's simh VAX by `govax probe` (subtask 197.6). A
+probe that needs a second user needs TESTER created first (the simh VAX
+was rebuilt 2026-12-20).
+
+## Questions for the review
+
+1. **The tail policy** (Decision 2). I propose simh's: write in place,
+   leave the old bytes after the last write, and scan at attach for the
+   end of data. That is what makes the files byte-identical after the
+   same operations. The other choice is truncating after the last
+   object written: cleaner files, but they differ from simh's whenever
+   a tape is reused. Is simh's way right?
+2. **Which drives.** I propose MUA0: to MUA3: as TU81s, the author's
+   simh's TQ. VMS on simh also has MSA0: (TS11) and MTA0: (TU77 on
+   Massbus), and real VAXes had MKA (SCSI TZ drives). Only MU, or
+   others too, perhaps later?
+3. **Attaching a reel that doesn't exist.** simh makes an empty file
+   when the file is missing. govax could do the same, or make one only
+   when asked (`SYSMAN CONTAINER ATTACH MUA0 NEW.TAP /CREATE`, and
+   `govax tape create`), so that a mistyped name isn't a blank tape. I
+   lean to "only when asked". Which?
+4. **Capacity.** TU81's 188,743,680 bytes by default, a configuration
+   key for the default, and a qualifier on the attach for one reel?
+5. **Changing reels in a volume set.** The operator attaches the next
+   file and replies (OPCOM, or BACKUP's prompt). Should govax also offer
+   a convenience, such as a reel name with a number that it steps
+   (`WEEKLY_01.TAP` → `WEEKLY_02.TAP`, made blank when asked), for a
+   single-user govax where the user is the operator?
+6. **BACKUP/IMAGE.** Incremental backup in the manual's form starts from
+   an image save set, and govax has no /IMAGE at all, so Phase 202 adds
+   it: save and restore. Is that in scope, and are /DELETE, /FAST, and
+   /JOURNAL wanted with it?
+7. **`govax tape`.** A host subcommand to list, check, and create
+   reels (and later list their ANSI files). Is it wanted, and should it
+   also extract a tape's files to the host, or build a labeled tape
+   from host files (as simh's `-F ANSI-VMS` does)?
+8. **The simh side.** Is the author's simh configured with the TQ
+   enabled (MUA0: a TU81)? May the tape probes' connection stop the VAX
+   at `sim>` (Ctrl/E) to change reels in mid-run, the only way simh
+   attaches a file to a running VAX?
+9. **Fixtures.** Commit the `.tap` files VMS wrote in the probes (only
+   the probes' data, small) under `testdata`?
+10. **Run-through.** As in recent phases: go subtask to subtask,
+    committing each, and stop at a phase's end or when the author is
+    needed (a probe run on simh, a hands-on check)?
+
+## The review (2026-12-20)
+
+The author answered every question the same day:
+
+1. The tail: simh's way, agreed (Decision 2).
+2. Four TU81s, MUA0: to MUA3: (Decision 4).
+3. A missing reel is made only when asked (Decision 6).
+4. Capacity as proposed (Decision 5).
+5. The reel-stepping convenience, agreed (Decision 9).
+6. BACKUP/IMAGE and the rest: "let's try to be complete" (Decision 12).
+7. `govax tape`, with extraction and building: "a good addition"
+   (Decision 13).
+8. If the simh VAX has no `MUA0:`, its configuration is fixed so it
+   does; govax's probes have complete control of it, `sim>` included
+   (Decision 14).
+9. Commit the `.tap` fixtures (Decision 10).
+10. Proceed subtask by subtask through the phase, committing each, and
+    stop at the phase's end or when the author is needed.
+
+## Where things stand
+
+Reviewed; Phase 197's subtasks under way.
+
+## Progress log
+
+### 2026-12-20
+
+- Read TAPE-FORMAT.md, the I/O manual's chapter 3 and chapter 1's tape
+  parts, the File Applications guide's 1.3, and BACKUP's chapter in the
+  System Management Utilities manual. Saved text extracts of the I/O
+  manual, both System Management Utilities volumes, and the OpenVMS
+  User's Manual beside their PDFs in the corpus.
+- Surveyed govax for the seams: the drives, the containers, the driver
+  table, device security, the mount engine, RMS's Locate, BACKUP, and
+  the probe connections (Part A).
+- Wrote the plan (Parts B and C) and the questions for the review.
+- The author's review: every question answered (above), written into
+  Part B. PLAN.md's index rows and the program's summary added, and,
+  at the author's request, draft docs for Phases 198 to 203 written to
+  reserve their numbers. Subtask 1 done.

@@ -204,6 +204,13 @@ recorded protection; held to `testdata/bck196` by multitest's
 installed on the simh VAX from save sets govax repacked; its doc is
 `docs/planning/PHASE-196 - save sets from elsewhere.md`, its "Where
 things stand" the follow-up list.
+The tape program, Phases 197–203 (simh's `.tap` images as tapes in
+drives MUA0: to MUA3:, VMS 7.1 on simh the benchmark, files byte for
+byte compatible with simh's; the format is
+`docs/planning/TAPE-FORMAT.md`, a clean-room specification: never open
+simh's source), was planned and reviewed 2026-12-20; Phase 197's doc
+has the plan, the decisions, and the review, and Phases 198 to 203 have
+draft docs reserving their numbers.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.

@@ -246,6 +246,13 @@ questions, and a progress log extended as that phase is worked.
 | 194 | [PHASE-194 - SET VOLUME](PHASE-194%20-%20SET%20VOLUME.md) | SET VOLUME: a mounted volume's home block changed, every copy, through new `ods2` API (a tagged release), with every qualifier VMS 7.1 takes under its rules (the owner, control access, VOLPRO; OPER for `/ACCESSED`); SECURITY.SYS's volume profile read and written; SET SECURITY/CLASS=VOLUME and `$SET_SECURITY`'s VOLUME class; the fields' effects (volume protection checked, retention times, erase on delete with DELETE/ERASE, PURGE/ERASE, and SET FILE/ERASE_ON_DELETE, high-water marking); SHOW DEVICE/FULL's Volume Status; a probe of VMS 7.1 (`testdata/vol194`) and its oracle; a security review — planned and reviewed 2026-12-19, done 2026-12-19 |
 | 195 | [PHASE-195 - build versions](PHASE-195%20-%20build%20versions.md) | The govax build named in the images `go generate` makes: each generator reads `cmd/govax/tools/buildver.txt`, an image stamped with it only when what builds it changes (the committed image rebuilt with its own version first), the committed-image tests rebuilding with the image's version; the linker identification's 15 characters keeping the version before "GOVAX" and the "V" (`internal/buildver`, shared with LINK's command); the libraries' librarian names by the same rule, FORSYSDEF.TLB and PLIGSYSDEF.TLB committed (`internal/sysdeflib`) — planned and done 2026-12-19 |
 | 196 | [PHASE-196 - save sets from elsewhere](PHASE-196%20-%20save%20sets%20from%20elsewhere.md) | Save sets from elsewhere (the BLISS-32 kit from VSI's freeware site, files from the host): SET FILE/ATTRIBUTE as VMS 7.3-1's; BACKUP refusing a save set whose records VMS refuses (NOTSAVESET), with the repair named; BACKUP/VERIFY and /INTERCHANGE; the tape qualifiers on a disk save set; the recorded command's join; a probe of VMS 7.1 (`testdata/bck196`) and its oracle — planned and done 2026-12-20 |
+| 197 | [PHASE-197 - tapes plan and containers](PHASE-197%20-%20tapes%20plan%20and%20containers.md) | The tape program's plan (Phases 197–203: simh's `.tap` images as tapes, VMS 7.1 on simh the benchmark, byte-for-byte compatible files), reviewed by the author; `internal/tapeimage`, the SIMH format; `$MTDEF`; the drives MUA0: to MUA3:, TU81s; reels attached as containers; tapes in `govax probe` and the simh connection; the probe `testdata/tp197`; `govax tape` — planned and reviewed 2026-12-20 |
+| 198 | [PHASE-198 - magtape driver](PHASE-198%20-%20magtape%20driver.md) | The magtape driver: `$QIO`'s logical and physical functions on a tape, EOT and capacity, position lost, who may issue each; MOUNT/FOREIGN of a tape, DISMOUNT/UNLOAD; the probe `testdata/drv198` — drafted 2026-12-20 |
+| 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probe `testdata/ans199` — drafted 2026-12-20 |
+| 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (blocking F and D, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, and the refusals, volume sets for RMS files; the probe `testdata/rms200` — drafted 2026-12-20 |
+| 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — drafted 2026-12-20 |
+| 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL; the probe `testdata/inc202` — drafted 2026-12-20 |
+| 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone on govax and simh, `docs/USING-TAPES.md`, `govax tape` finished, the security review, close-out — drafted 2026-12-20 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3367,6 +3374,32 @@ the physical device, and a listing may go to NL:. The oracle's one
 difference left is a file of VMS's own with stale bytes past its end of
 file. The kit itself was installed on the simh VAX by VMSINSTAL from
 save sets govax repacked.
+
+## Tapes (Phases 197–203)
+
+[Phase 197](PHASE-197%20-%20tapes%20plan%20and%20containers.md) plans
+virtual tapes at the author's request (2026-12-20): a `.tap` file, the
+image format simh uses (`TAPE-FORMAT.md`, a clean-room specification
+written from simh's side of a Chinese wall), goes in a tape drive as a
+container goes in a disk drive, and the tape then behaves as it does on
+VMS 7.1 on the author's simh VAX: `$QIO`'s functions, INITIALIZE and
+MOUNT of ANSI-labeled and foreign volumes, RMS's sequential files,
+COPY, DIRECTORY, and TYPE, BACKUP with multivolume save sets, image and
+incremental backups. Files written by govax and by simh's VMS, after
+the same operations, are to be identical byte for byte, so tapes carry
+data both ways; each phase's probe leaves its tapes beside its captures
+and its oracle compares both. The author reviewed the plan the same
+day: simh's tail policy (a write leaves old bytes after it, the end of
+data found by a scan at attach), four TU81s MUA0: to MUA3:, a blank
+reel made only when asked, TU81's capacity, a convenience that steps a
+reel's name for a volume set, BACKUP made complete (/IMAGE, /DELETE,
+/FAST, /JOURNAL), and a host subcommand, `govax tape`, that lists,
+checks, and creates reels and later extracts and builds labeled tapes.
+The phases: 197 (the format, the drives, reels, tape probes), 198 (the
+driver), 199 (ANSI labels, INITIALIZE, MOUNT, the tape ACP), 200 (RMS
+and DCL on tape), 201 (BACKUP on tape), 202 (image and incremental
+backup), 203 (the milestone and `docs/USING-TAPES.md`); each has its
+doc, the later ones drafted to reserve their numbers.
 
 ## Candidate phases
 
