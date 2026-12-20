@@ -19,6 +19,7 @@ PROBE drv198
     TAPE WAIT
     TAPE ODD FROM "fixtures/odd.tap"
     TAPE ROUND FROM "fixtures/round.tap"
+    TAPE LONG FROM "fixtures/long.tap"
     LOAD SCRATCH ON "MUA0:"
     CAPTURE "vax/drv198.capture"
     ACCOUNT SYSTEM

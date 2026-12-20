@@ -467,3 +467,19 @@ written.
   that doesn't stop at the logical end, the label and logical name
   of a foreign mount, 12 operations for it, DEVDEPEND's density). The
   probe passes at govax again; the second run is the author's.
+- drv198's second run on simh passed S00 to L01, then stopped in O01:
+  reading the record with the error flag stopped simh with the same
+  internal I/O error. TAPE-FORMAT.md's section 9 notes it against its
+  claim of a data error, and `testdata/simh` now holds a reproducer
+  and a report for simh's developers for each defect (`tqeof`,
+  `tqflag`). ODD lost its flagged record; its long records moved to a
+  new fixture, LONG, read by Q01, the last case, with Z01's erases just
+  before it, so that another simh stop costs nothing else. The third
+  run is `--from O01` with its own capture, `vax/drv198b.capture`; the
+  second run's capture keeps S00 to L01, and its `scratch.tap` is
+  SCRATCH's. A record with the error flag stays unconfirmed: govax's
+  PARITY with LOST is Decision 3's choice, which no probe on this simh
+  can settle. That run's findings for the driver (noise blocks
+  delivered as records, SKIPFILE stopping at the logical end and not
+  counting BOT, DCL's CONFLICT for /QUOTA and /PROCESSOR with /FOREIGN,
+  SZTOOBIG, a second job's DISMOUNT refused) are in the README.

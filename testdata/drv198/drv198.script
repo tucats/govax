@@ -519,7 +519,7 @@ TAPE_LOAD 1 "<$TAPE_ODD>" LOCKED YES
 
 ! O. A reel no VMS wrote: ODD in MUA1:, write-locked.
 
-CASE O01 "ODD read forward: noise blocks, a record flagged as bad, and the reads after it"
+CASE O01 "ODD read forward: the noise blocks, the tape marks, and past the end of the data"
     DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
     RUNDRV
     DRV "ASSIGN MUA1:"
@@ -527,14 +527,13 @@ CASE O01 "ODD read forward: noise blocks, a record flagged as bad, and the reads
     DRV "READLBLK 1000"
     DRV "READLBLK 1000"
     DRV "READLBLK 1000"
+    DRV "READLBLK 1000"
+    DRV "READLBLK 16"
+    DRV "READLBLK 1000"
     DRV "SENSEMODE 12"
     DRV "READLBLK 1000"
     DRV "READLBLK 1000"
-    DRV "SKIPRECORD 1"
-    DRV "REWIND"
     DRV "READLBLK 1000"
-    DRV "READLBLK 1000"
-    DRV "SKIPRECORD 1"
     DRV "READLBLK 1000"
     DRV "READLBLK 1000"
     DRV "DEASSIGN"
@@ -542,11 +541,12 @@ CASE O01 "ODD read forward: noise blocks, a record flagged as bad, and the reads
     DCL "SHOW DEVICE/FULL MUA1:"
 END CASE
 
-CASE O02 "ODD skipped: the noise blocks counted or not, the flagged record"
+CASE O02 "ODD skipped: whether SKIPRECORD counts the noise blocks"
     RUNDRV
     DRV "ASSIGN MUA1:"
     DRV "REWIND"
     DRV "SKIPRECORD 100"
+    DRV "SKIPRECORD -100"
     DRV "SKIPRECORD -100"
     DRV "SKIPRECORD 2"
     DRV "READLBLK 1000"
@@ -557,52 +557,18 @@ CASE O02 "ODD skipped: the noise blocks counted or not, the flagged record"
     ENDDRV
 END CASE
 
-CASE O03 "ODD's long records: 70,000 bytes, 65,535, and 65,536"
+CASE O04 "ODD read in reverse, from the logical end of the volume to BOT and at it"
     RUNDRV
     DRV "ASSIGN MUA1:"
-    DRV "REWIND"
-    DRV "SKIPFILE 1"
-    DRV "READLBLK 65535"
-    DRV "SENSEMODE 12"
-    DRV "READLBLK 1000"
-    DRV "REWIND"
-    DRV "SKIPFILE 1"
-    DRV "SKIPRECORD 1"
-    DRV "READLBLK 1000"
-    DRV "READLBLK 1000"
-    DRV "READLBLK 65535"
-    DRV "READLBLK 65535"
-    DRV "SENSEMODE 12"
-    DRV "READLBLK 100"
     DRV "REWIND"
     DRV "SKIPFILE 2"
-    DRV "SKIPRECORD 1"
-    DRV "READLBLK 65535"
-    DRV "READLBLK 100"
-    DRV "READLBLK 100"
-    DRV "READLBLK 100"
-    DRV "READLBLK 100"
-    DRV "DEASSIGN"
-    ENDDRV
-END CASE
-
-CASE O04 "ODD read in reverse, from the end to BOT"
-    RUNDRV
-    DRV "ASSIGN MUA1:"
-    DRV "REWIND"
-    DRV "SKIPFILE 3"
-    DRV "READLBLK/REVERSE 100"
-    DRV "READLBLK/REVERSE 65535"
-    DRV "READLBLK/REVERSE 65535"
-    DRV "READLBLK/REVERSE 100"
-    DRV "READLBLK/REVERSE 1000"
-    DRV "READLBLK/REVERSE 65535"
-    DRV "REWIND"
-    DRV "SKIPFILE 1"
     DRV "READLBLK/REVERSE 100"
     DRV "READLBLK/REVERSE 1000"
     DRV "READLBLK/REVERSE 1000"
     DRV "READLBLK/REVERSE 1000"
+    DRV "READLBLK/REVERSE 16"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "READLBLK/REVERSE 16"
     DRV "READLBLK/REVERSE 1000"
     DRV "READLBLK/REVERSE 1000"
     DRV "DEASSIGN"
@@ -662,43 +628,6 @@ CASE T01 "a reel govax wrote, read; then REWINDOFF"
     DCL "D MUA1:"
     DCL "DISMOUNT MUA1:"
     DCL "SHOW DEVICE MUA1:"
-END CASE
-
-TAPE_LOAD 1 "<$TAPE_ERASE>"
-
-! Z. Erasing: ERASE in MUA1:.
-
-CASE Z01 "IO$M_ERASE on a write, and IO$_DSE"
-    DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
-    RUNDRV
-    DRV "ASSIGN MUA1:"
-    DRV "WRITELBLK 100 1"
-    DRV "WRITELBLK 100 2"
-    DRV "WRITELBLK 100 3"
-    DRV "WRITEOF"
-    DRV "WRITELBLK 100 4"
-    DRV "WRITEOF"
-    DRV "WRITEOF"
-    DRV "REWIND"
-    DRV "SKIPRECORD 2"
-    DRV "WRITELBLK/ERASE 100 5"
-    DRV "SENSEMODE 12"
-    DRV "READLBLK 200"
-    DRV "READLBLK 200"
-    DRV "READLBLK 200"
-    DRV "READLBLK 200"
-    DRV "REWIND"
-    DRV "READLBLK 200"
-    DRV "DSE"
-    DRV "SENSEMODE 12"
-    DRV "READLBLK 200"
-    DRV "READLBLK 200"
-    DRV "REWIND"
-    DRV "READLBLK 200"
-    DRV "READLBLK 200"
-    DRV "DEASSIGN"
-    ENDDRV
-    DCL "DISMOUNT MUA1:"
 END CASE
 
 TAPE_LOAD 3 "<$TAPE_SHORT>" CAPACITY 1
@@ -853,3 +782,75 @@ CASE Y03 "INITIALIZE of the empty drive, and a reel loaded while it waits"
 END CASE
 
 TAPE_UNLOAD 2
+
+TAPE_LOAD 1 "<$TAPE_ERASE>"
+
+! Z. Erasing: ERASE in MUA1:.
+
+CASE Z01 "IO$M_ERASE on a write, and IO$_DSE"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "WRITELBLK 100 1"
+    DRV "WRITELBLK 100 2"
+    DRV "WRITELBLK 100 3"
+    DRV "WRITEOF"
+    DRV "WRITELBLK 100 4"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "REWIND"
+    DRV "SKIPRECORD 2"
+    DRV "WRITELBLK/ERASE 100 5"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "REWIND"
+    DRV "READLBLK 200"
+    DRV "DSE"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "REWIND"
+    DRV "READLBLK 200"
+    DRV "READLBLK 200"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "DISMOUNT MUA1:"
+END CASE
+
+TAPE_LOAD 1 "<$TAPE_LONG>" LOCKED YES
+
+! Q. Records as long as a TQ reads, and longer: LONG in MUA1:,
+! write-locked. Last, so that if simh fails at one, as it does at a
+! record flagged as bad (testdata/simh/tqflag), every other case has
+! run. Nothing touches the 70,000-byte record until the case's last
+! reads: forward, then the record after it in reverse, then a reverse
+! space over it.
+
+CASE Q01 "LONG: records of 65,535 and 65,536 bytes, and of 70,000, longer than the TQ reads"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+    RUNDRV
+    DRV "ASSIGN MUA1:"
+    DRV "REWIND"
+    DRV "READLBLK 65535"
+    DRV "READLBLK 65535"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK/REVERSE 65535"
+    DRV "READLBLK/REVERSE 100"
+    DRV "READLBLK/REVERSE 100"
+    DRV "SKIPRECORD 2"
+    DRV "READLBLK 100"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 65535"
+    DRV "SENSEMODE 12"
+    DRV "READLBLK 1000"
+    DRV "READLBLK/REVERSE 1000"
+    DRV "SKIPRECORD -1"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+    DCL "SHOW DEVICE/FULL MUA1:"
+    DCL "DISMOUNT MUA1:"
+END CASE

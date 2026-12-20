@@ -1,0 +1,112 @@
+	.TITLE	TQFLAG	Read a tape image's record that carries the error flag
+	.IDENT	/V1.0/
+;
+; TQFLAG reproduces a simh failure: reading a SIMH-format tape image's
+; record whose length words have the error flag (bit 31) set stops the
+; simulator with
+;
+;   %SIM-ERROR: Unexpected internal error while processing event for TQ0
+;   which returned 66 - I/O error
+;
+; Attach simh's TQ0 to flag.tap (an 80-byte record, an 80-byte record
+; with the error flag, and two tape marks), and mount it foreign on MUA0:
+; (MOUNT/FOREIGN MUA0:). TQFLAG then rewinds and reads the first record,
+; which works, then the flagged one. That read stops simh.
+;
+; Each step writes its $QIOW status (R0) and its I/O status block (status
+; and count). Only system services and LIB$PUT_OUTPUT are used.
+;
+	$IODEF
+
+	.PSECT	TQ_DATA,NOEXE,WRT,QUAD
+DEVNAM:	.ASCID	/MUA0:/
+CHAN:	.WORD	0
+	.ALIGN	QUAD
+IOSB:	.QUAD	0
+BUF:	.BLKB	1000			; the records read
+STATUS:	.LONG	0
+
+FMT:	.ASCID	/!AS: R0=%X!XL IOSB status=%X!XW count=!UW/
+FMTASG:	.ASCID	/$ASSIGN MUA0:: R0=%X!XL/
+T_REW:	.ASCID	/REWIND/
+T_READ1: .ASCID	/READLBLK of the first record/
+T_NEXT:	.ASCID	/Next: READLBLK of the flagged record/
+T_READ2: .ASCID	/READLBLK of the flagged record/
+
+OUT:	.BLKB	132
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUT
+OUTLEN:	.WORD	0
+LINED:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS OUT
+
+	.PSECT	TQ_CODE,EXE,NOWRT,LONG
+
+; STEP name,func[,p1[,p2]]: one $QIOW to MUA0:, then its line.
+	.MACRO	STEP NAME,FUNC,P1=#0,P2=#0
+	MOVL	FUNC,R2
+	MOVL	P1,R3
+	MOVL	P2,R4
+	BSBW	QIOW
+	MOVAQ	NAME,R5
+	BSBW	SHOW
+	.ENDM	STEP
+
+	.ENTRY	TQFLAG,^M<R2,R3,R4,R5,R6>
+
+	CLRQ	-(SP)			; mailbox name, access mode
+	PUSHAW	CHAN
+	PUSHAQ	DEVNAM
+	CALLS	#4,G^SYS$ASSIGN
+	MOVL	R0,STATUS
+	$FAO_S	CTRSTR=FMTASG,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=STATUS
+	BSBW	PUT
+	BLBS	STATUS,20$
+	MOVL	STATUS,R0
+	RET
+
+20$:	MOVAB	BUF,R6
+	STEP	T_REW,#IO$_REWIND
+	STEP	T_READ1,#IO$_READLBLK,P1=R6,P2=#1000
+
+; The flagged record. simh stops here.
+	PUSHAQ	T_NEXT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	STEP	T_READ2,#IO$_READLBLK,P1=R6,P2=#1000
+
+	MOVL	#1,R0
+	RET
+
+; QIOW: $QIOW on CHAN, function R2, P1 R3, P2 R4, the IOSB cleared
+; first; R0 kept in STATUS.
+QIOW:	CLRQ	IOSB
+	CLRQ	-(SP)			; P6, P5
+	CLRQ	-(SP)			; P4, P3
+	PUSHL	R4			; P2
+	PUSHL	R3			; P1
+	CLRQ	-(SP)			; AST parameter, AST address
+	PUSHAQ	IOSB
+	PUSHL	R2			; function
+	MOVZWL	CHAN,-(SP)
+	CLRL	-(SP)			; event flag 0
+	CALLS	#12,G^SYS$QIOW
+	MOVL	R0,STATUS
+	RSB
+
+; SHOW writes the step's line: its name (descriptor at R5), R0, and the
+; IOSB's status and count.
+SHOW:	MOVZWL	IOSB,R2
+	MOVZWL	IOSB+2,R3
+	$FAO_S	CTRSTR=FMT,OUTLEN=OUTLEN,OUTBUF=OUTD,-
+		P1=R5,P2=STATUS,P3=R2,P4=R3
+;	BRW	PUT			; falls through
+
+; PUT writes OUT, OUTLEN characters long.
+PUT:	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+	.END	TQFLAG

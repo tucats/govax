@@ -41,20 +41,23 @@ so they may be committed.
   detached process through LOGINOUT, which is a job of its own and
   needs no queue manager. That process dismounts MUA0: and writes the
   outcome to DRV198B.OUT, which the case types.
-- `fixtures/odd.tap` is a reel with what VMS never writes on a tape.
-  `mkfixtures/main.go` writes it from TAPE-FORMAT.md's layout, without
-  govax's tapeimage package (`go run ./testdata/drv198/mkfixtures`).
-  The reel has three files:
-  1. Records of 80, 100, and 60 bytes. A noise block of 8 bytes follows
-     the first record, and a noise block of 1 byte follows the second.
-     A record of 512 bytes with the error flag comes before the last.
-  2. A record of 70,000 bytes, which is longer than the TQ reads, then
-     a record of 20 bytes.
-  3. Records of 65,535 and 65,536 bytes.
+- `fixtures/odd.tap` and `fixtures/long.tap` are reels with what VMS
+  never writes on a tape. `mkfixtures/main.go` writes them from
+  TAPE-FORMAT.md's layout, without govax's tapeimage package (`go run
+  ./testdata/drv198/mkfixtures`). Byte *i* of each record is its seed
+  plus *i*, and two tape marks end each reel's data.
+  - ODD has records of 80, 100, and 60 bytes. A noise block of 8 bytes
+    follows the first, and a noise block of 1 byte follows the second.
+    A tape mark and a record of 20 bytes follow. The seeds are `%X00`,
+    `%XE0` (noise), `%X40`, `%XF0` (noise), `%X10`, and `%X30`.
+  - LONG has records of 65,535 and 65,536 bytes, the longest that a
+    `$QIO` can ask for and the longest that the TQ reads, then a tape
+    mark. A record of 70,000 bytes, longer than the TQ reads, and a
+    record of 20 bytes follow. The seeds are `%X05`, `%X06`, `%X00`,
+    and `%X30`.
 
-  Two tape marks end the data. Byte *i* of each record is its seed plus
-  *i*. The seeds are `%X00`, `%XE0` (noise), `%X40`, `%XF0` (noise),
-  `%X80` (flagged), `%X10`, `%X00`, `%X30`, `%X05`, and `%X06`.
+  Neither reel has a record with the error flag, because simh stops
+  when VMS reads one (see the second run, below).
 - `fixtures/round.tap` is a reel that govax wrote, for the round trip.
   DRV198 wrote it at govax on 2026-12-20, on a blank reel mounted
   foreign, with these commands:
@@ -75,15 +78,21 @@ so they may be committed.
 | SCRATCH | blank | MUA0: from the start (the probe's LOAD) | `vax/scratch.tap` |
 | ODD | a copy of `fixtures/odd.tap` | MUA1:, write-locked, before O01 | not brought back |
 | ROUND | a copy of `fixtures/round.tap` | MUA1:, write-locked, before T01 | not brought back |
-| ERASE | blank | MUA1:, before Z01 | `vax/erase.tap` |
 | SHORT | blank | MUA3:, its capacity 1,000,000 bytes, before E01 | `vax/short.tap` |
 | WAIT | blank | MUA2:, in each Y case | not brought back |
+| ERASE | blank | MUA1:, before Z01 | `vax/erase.tap` |
+| LONG | a copy of `fixtures/long.tap` | MUA1:, write-locked, before Q01 | not brought back |
 
 The script changes reels between cases with the connection's
 `TAPE_LOAD` and `TAPE_UNLOAD` (docs/SCRIPTING.md, "Tapes"). The Y cases
 call TAPE_LOAD inside the case, because loading a reel while VMS waits
 for one is what they ask. A reel that a case unloads (O06's IO$_UNLOAD,
-T01's REWINDOFF, Z01's DISMOUNT) needs no TAPE_UNLOAD afterwards.
+T01's REWINDOFF, Z01's and Q01's DISMOUNT) needs no TAPE_UNLOAD
+afterwards.
+
+The cases most likely to trip simh come last: Z01's erases, then Q01's
+long records, the 70,000-byte record last of all. If simh stops in one
+of them, every other case has run.
 
 ## The setup
 
@@ -104,6 +113,14 @@ steps take SCRATCH out at the end.
 ## Running it
 
     govax probe --connection simh testdata/drv198
+
+For the third run, only the cases from O01 on:
+
+    govax probe --connection simh --from O01 \
+        --output testdata/drv198/vax/drv198b.capture testdata/drv198
+
+That run still loads SCRATCH and brings it back, blank, over
+`vax/scratch.tap`, so the second run's copy is put back afterwards.
 
 The run asks for SYSTEM's password. The Y cases wait for VMS: up to
 2.5 minutes each for Y01 and Y03, and up to 4 minutes for Y02. With
@@ -144,19 +161,19 @@ can't (see the first run, below). Each forward skip stops at a tape
 mark that is there: a count of files that the reel has, or a
 SKIPRECORD that ends at the next tape mark. K02's guard catches a
 SKIPFILE that doesn't stop at the logical end of the volume.
-| O01 | ODD read forward: the noise blocks, the flagged record, and the reads after it; SKIPRECORD over the flagged record |
-| O02 | ODD skipped: whether SKIPRECORD counts the noise blocks, and what it does at the flagged record |
-| O03 | ODD's long records: 70,000 bytes, then 65,535 and 65,536 bytes read into 65,535; the end of the data |
-| O04 | ODD read in reverse, from the end of each file to BOT |
+| O01 | ODD read forward: the noise blocks, a record into 16 bytes, the tape marks, and past the end of the data; SHOW DEVICE/FULL |
+| O02 | ODD skipped: whether SKIPRECORD counts the noise blocks, forward and back |
+| O04 | ODD read in reverse, from the logical end of the volume to BOT and at it, the noise blocks into 16 bytes |
 | O05 | writes, a tape mark, and DSE on the write-locked reel |
 | O06 | IO$_UNLOAD from a program, the functions after it, the drive while still mounted, and DISMOUNT |
 | T01 | ROUND, which govax wrote, read to its end (the attach scan in the capture is simh's view of it); REWINDOFF; DISMOUNT |
-| Z01 | four records and three tape marks on ERASE; WRITELBLK/ERASE after two records, and the reads after it; DSE after one record, and the reads after it; DISMOUNT |
 | E01 | 17 records of 65,535 bytes on SHORT, the sixteenth crossing the end of the tape, then two tape marks; SHOW DEVICE/FULL |
 | E02 | reads across the end of the tape, reverse reads back over the tape marks, SKIPRECORD and SKIPFILE across it, a tape mark written past it |
 | Y01 | MUA2:, empty: SENSEMODE, a read, and a physical read; PACKACK, with WAIT loaded after 30 seconds if it is still waiting; then PACKACK and a read with WAIT in |
 | Y02 | MOUNT/FOREIGN of the empty MUA2:, with WAIT loaded after 120 seconds if it is still waiting; SHOW TIME before and after |
 | Y03 | INITIALIZE of the empty MUA2:, with WAIT loaded after 30 seconds if it is still waiting; SHOW TIME before and after |
+| Z01 | four records and three tape marks on ERASE; WRITELBLK/ERASE after two records, and the reads after it; DSE after one record, and the reads after it; DISMOUNT |
+| Q01 | LONG: the records of 65,535 and 65,536 bytes read forward into 65,535 bytes and in reverse; then the 70,000-byte record read, the record after it read both ways, and a reverse space over the long record; SHOW DEVICE/FULL; DISMOUNT |
 
 ## The first run (2026-12-20)
 
@@ -193,9 +210,38 @@ That run's cases already showed several things govax does otherwise:
 - DEVDEPEND's density reads 1600 after a SENSEMODE or a read, though
   a write's IOSB shows 6250.
 
+## The second run (2026-12-20)
+
+The author's second run passed every case from S00 to L01. In O01, the
+read of a 512-byte record with the error flag stopped simh, as the
+forward space had in the first run (`%SIM-ERROR: ... TQ1 which returned
+66 - I/O error`). The recovery failed at `sim>`, the script handed the
+author the keyboard, and the author ended simh. `testdata/simh/tqflag`
+reproduces it.
+
+ODD lost its flagged record, its long records moved to LONG, and their
+reads to Q01, the last case. Z01 moved to just before it. The third run
+runs only the cases from O01 on (`--from O01`), with its own capture,
+`vax/drv198b.capture`. The second run's capture, `vax/drv198.capture`,
+keeps S00 to L01, and its `vax/scratch.tap` is SCRATCH as L01 left it.
+
+That run showed more of what govax does otherwise, among them:
+
+- The noise blocks are records: a read returns 8 bytes, or 1, and the
+  status is SS$_NORMAL.
+- SKIPFILE does stop at the logical end of the volume, with
+  ENDOFVOLUME and the count before it, and 0 when it starts there. A
+  reverse SKIPFILE that stops at BOT doesn't count BOT as a file.
+- MOUNT/FOREIGN with /QUOTA or /PROCESSOR is DCL's `%DCL-W-CONFLICT`.
+  /BLOCKSIZE=70000 is `%MOUNT-F-SZTOOBIG`. /BLOCKSIZE=10 and
+  /DENSITY=800 are accepted.
+- Another job's DISMOUNT of a tape that this process mounted foreign
+  fails, and the tape stays mounted.
+
 ## The oracle
 
 The oracle is not written yet. It is to be multitest's
 `TestDRV198Oracle`, which runs the probe at govax, holds the cases to
-VMS's capture, `vax/drv198.capture`, and holds the reels govax writes
-to `vax/*.tap`, byte for byte.
+VMS's captures, S00 to L01 to `vax/drv198.capture` and O01 on to
+`vax/drv198b.capture`, and holds the reels govax writes to `vax/*.tap`,
+byte for byte.

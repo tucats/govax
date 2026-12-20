@@ -593,7 +593,10 @@ become:
   invalid (on the TQ, "format error" plus position lost).
 - **Read results:**
   - A record with the error flag set fails as a drive or data error on
-    the TQ, which marks position lost. A tape mark gives TMSCP's
+    the TQ, which marks position lost. *Observed otherwise:* on simh
+    V4.0-0 (git commit 47b7ddab), VMS's read of such a record stopped
+    the simulator with an internal I/O error, as the forward space below
+    does (drv198's second run, 2026-12-20; `testdata/simh/tqflag`). A tape mark gives TMSCP's
     "tape mark" status.
   - EOM gives TMSCP's data error, plus position lost. On a 9-track drive
     that is how "no more data" looks.
