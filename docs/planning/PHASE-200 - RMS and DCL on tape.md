@@ -224,6 +224,66 @@ author's simh run of rms200 is under way; its capture's C cases so far
 are read in the log (2026-12-20, subtask 5). Next is subtask 6, a
 program's RMS on a tape.
 
+## The R cases: a program's RMS at VMS 7.1 (the author's run)
+
+What testdata/rms200's R01 to R07 showed, the rules subtask 6 and 7
+carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
+
+- **$CREATE**: success with FAB$L_STV the channel (VMS's %X50); RFM,
+  RAT, MRS, FSZ as given; BLS the mount's block size, or FAB$W_BLS
+  rounded up to even, at least 20 (38 gives 40, 10 gives 20), 65535
+  refused; ORG 0, ALQ 0, DEQ 0; FOP as given; DEV and SDC %X0CCC4038;
+  the resultant name `MUA1:[]A.DAT;0`; XABDAT's CDT and RDT the time
+  of the create, EDT the XABDAT's (1-JAN-2030 kept) else 0, RVN 0;
+  XABFHC left as it was (RMS200 showed the last open's values). A
+  file whose longest record (FAT$W_RSIZE) or MRS passes what a block
+  holds, or a block size past the largest, is RMS$_CRE over
+  SS$_BADATTRIB (MRS 3000 in 2048; BLS 65535), and RMS$_IFI and
+  RMS$_ISI follow for the FAB and RAB. ORG REL and IDX are RMS$_DEV.
+  FOP CIF over a file that's there opens it (SS$_NORMAL, `;1`, the
+  label's dates); over none it creates, RMS$_CREATED. FOP POS
+  creates at the tape's position and RWO at the start, ending the
+  volume there (R06: POS after a close with RWC left POS.DAT and
+  EXP.DAT alone on the tape; R07: RWO.DAT alone).
+- **$OPEN**: the name `;1`; RFM, RAT, MRS, FSZ from HDR3; BLS the
+  file's block length; XABDAT's CDT the label's creation date, RDT 0,
+  EDT the label's expiration (0 for none); XABFHC's EBK 1, FFB 0, HBK
+  0, LRL HDR3's record size (a fixed file's its size; a program's
+  variable file 0), MRZ its MRS; XABPRO's UIC the volume's owner
+  ([1,4]), PRO 0, MTACC 32 (the accessibility, a space). A file not
+  there is RMS$_FNF over SS$_NOSUCHFILE, the search from the tape's
+  position leaving it there. FAC PUT opens at the file's end, a GET
+  then RMS$_EOF (R04), writing past the end ending the volume there
+  (C06's APPEND).
+- **$DISPLAY** of a file being written: RAT with FAB$V_BLK added (2 to
+  %X0A), the label's dates, EBK 1, XABPRO as $OPEN's (FAB$L_STV held
+  no value: not imitated).
+- **Records**: $GET to the end, then RMS$_EOF (STV 0) each time after;
+  $REWIND to the file's first record; $FIND as a $GET without the
+  record; a fixed file's short $PUT RMS$_RSZ; a variable record past
+  the block less 4 RMS$_RSZ (2045 in 2048, 40 in 40); VFC and stream
+  records come back without their control or terminators; a $GET of
+  an undefined file is RMS$_EOF at once (UDF.DAT, two blocks: N=0;
+  unexplained, imitated). $SPACE of a record stream is RMS$_IOP, BKT
+  left as it was.
+- **Block I/O** (FAC BIO): $READ gives the next block, RSZ its length,
+  BKT 0; past the last, RMS$_EOF with RSZ 0; a buffer shorter than the
+  block RMS$_RER over SS$_DATAOVERUN, RSZ 0, the block passed; $WRITE
+  writes a block of RSZ bytes; a file open to read RMS$_FAC; a fixed
+  file's blocks read by $GET give whole records only (512, 100, 2048
+  gave five of 512).
+- **The refusals**: $UPDATE and $TRUNCATE RMS$_CUR; $DELETE, $EXTEND,
+  $ERASE, $RENAME RMS$_IOP; $FLUSH succeeds; $NXTVOL RMS$_EOF on a
+  file read to its end.
+- **$PARSE and $SEARCH**: the expanded name has the default directory
+  where the name has none or `[]` (`MUA1:[RMS200]*.*;*`,
+  `MUA1:[RMS200]S*.DAT;`), its own otherwise (`[FOO]`); $SEARCH's
+  resultant names are `MUA1:[]NAME;1`, in the search order, ending
+  RMS$_NMF over SS$_NOMOREFILES; nothing found RMS$_FNF over
+  SS$_NOSUCHFILE.
+- **DCL's OPEN/WRITE** made a VFC file with print control in blocks of
+  512 (scratch.tap's DCL.TXT): DCL asks for FAB$W_BLS 512.
+
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
