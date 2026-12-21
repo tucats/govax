@@ -182,7 +182,8 @@ The program's are Phase 197's Part B. This phase's own:
    govax for the script's mechanics, then on simh by the author. (done
    2026-12-20, written and run at govax; the simh run is the author's)
 3. **Tape records** (`rms/tapestream.go`): reading and writing records
-   in a tape file's blocks, every format, held to `files.tap`.
+   in a tape file's blocks, every format, held to `files.tap`. (done
+   2026-12-20)
 4. **The utilities on a tape**: `FileLocation.Tape`, the record files'
    reads and writes, COPY to and from a tape (host files too), TYPE's Go
    fallback.
@@ -215,11 +216,30 @@ and its `.tap` files are committed in `testdata/rms200/vax`, and
 
 Started 2026-12-20: the survey, decisions, and subtasks written; the
 probe rms200 written and run at govax, ready for the author's run on
-simh. Next is subtask 3, tape records.
+simh; tape records (`rms.TapeStream`) done. Next is subtask 4, the
+utilities on a tape.
 
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtask 3: `rms.TapeStream` (`rms/tapestream.go`), a tape file's
+  records over its blocks (`TapeFile.Stream`): D records with their
+  counts for variable, VFC, and the stream formats (the terminator kept
+  in the record on the tape, taken off by Get and added by Put), a
+  record that doesn't fit starting the next block, each D block padded
+  with `^` to the block size; fixed records packed whole, the last
+  block short, the padding a fixed block may end with skipped;
+  undefined pieces packed, a block read back one record. Errors RSZ
+  (`ErrTapeRecordSize`) and RER (`ErrTapeBadRecord`).
+  `TestTapeStreamAsVMS` reads each of files.tap's six files into its
+  records (TP197T.TXT's lines) and writes them back to VMS's blocks byte
+  for byte; `TestTapeStreamBlocks` the rules above;
+  `TestTapeStreamOnTape` a file written and read through the ACP.
+  Unconfirmed until the probe: a fixed record size that doesn't divide
+  the block (the block holds the whole records that fit), a fixed or
+  undefined block under ANSI's 18 bytes (written as it is), and VFC's
+  control area as the D record's first bytes.
 
 - Subtask 2: the probe `testdata/rms200` (README.md). RMS200.MAR takes
   an RMS service a line (the FAB's settings kept between them) and
