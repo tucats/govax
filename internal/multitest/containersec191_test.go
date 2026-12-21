@@ -130,7 +130,9 @@ func TestContainerSecurity191Locked(t *testing.T) {
 		}
 	}
 
+	// The job's log, verified by default, holds only what the job writes.
 	s.WriteFile("DUA1:[ALICE]ATT.COM",
+		"$ ! 'F$VERIFY(0)'",
 		"$ SET NOON",
 		"$ "+sysman("DUA4", one),
 		"$ SHOW SYMBOL $STATUS",

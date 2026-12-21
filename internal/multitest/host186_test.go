@@ -62,11 +62,14 @@ func host186Commands(dir string) []string {
 // host186Procedures writes the command procedures a detached process and
 // a batch job run, each typing the host file and then defining a system
 // logical name to say it is done, and WAITFOR.COM, which waits for one.
+// Each turns verification off first, without showing that line, so that
+// a batch job's log (verified by default) holds only what they write.
 func host186Procedures(s *multitest.System, dir string) {
 	notes := `"` + filepath.Join(dir, "notes.txt") + `"`
 
 	for _, name := range []string{"DET", "BAT"} {
 		s.WriteFile("DUA1:[ALICE]"+name+".COM",
+			"$ ! 'F$VERIFY(0)'",
 			"$ SET NOON",
 			"$ TYPE "+notes,
 			"$ DEFINE/SYSTEM/NOLOG "+name+"186 DONE")

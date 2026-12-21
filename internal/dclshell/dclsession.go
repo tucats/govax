@@ -71,7 +71,7 @@ func (cli *subprocessCLI) startInteractive() bool {
 		c.Printf("%%%s\n", err.Error())
 	}
 
-	cli.startSession(in.Device, in.Directory, in.LGICMD, controlKeys{})
+	cli.startSession(in.Device, in.Directory, in.LGICMD, controlKeys{}, false)
 
 	return true
 }
@@ -165,9 +165,10 @@ func (cli *subprocessCLI) welcome() []string {
 // startSession is a login's DCL's first steps, a batch job's and an
 // interactive session's: the account's home (device and directory) made
 // SYS$LOGIN and the default directory, the interrupt keys as control
-// says, and the login procedures, SYLOGIN and then lgicmd or LOGIN.COM.
-// Their failures are written, and the session goes on.
-func (cli *subprocessCLI) startSession(device, directory, lgicmd string, control controlKeys) {
+// says, and the login procedures, SYLOGIN and then lgicmd or LOGIN.COM,
+// run with verification on if verify says so (a batch job's) and off
+// otherwise. Their failures are written, and the session goes on.
+func (cli *subprocessCLI) startSession(device, directory, lgicmd string, control controlKeys, verify bool) {
 	c := cli.c
 	sh := cli.shell
 
@@ -179,6 +180,8 @@ func (cli *subprocessCLI) startSession(device, directory, lgicmd string, control
 
 	sh.control = control
 	cli.c.noteSessionControlT()
+
+	c.Verify, c.verifyImage = verify, verify
 
 	if err := c.RunLoginProcedures(lgicmd, cli.dispatchGuarded); err != nil {
 		c.Printf("%%%s\n", err.Error())

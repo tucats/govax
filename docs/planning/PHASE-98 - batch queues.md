@@ -1424,6 +1424,36 @@ queues is a future phase.
   again); HELP CONFIGURATION
   KEYS, MANUAL.md (6.7 and the keys' table), the seeded
   SYSTARTUP_VMS.COM's comment, and DEVIATIONS.md's Phase 98 entry.
+- **2026-12-21** A batch job's login procedures run with verification
+  on, as the goal and A.1 had it ("SYLOGIN and LOGIN.COM run with
+  verify on"), where until now `RunLoginProcedures` turned it off for
+  every login. The author's report: a batch log shows each command line
+  by default (the DCL Dictionary's SET VERIFY: "The default for batch
+  jobs is SET VERIFY"), but not the login procedures' lines, which VMS's
+  SYLOGIN.COM keeps out of the log with its first line, `$ V =
+  'F$VERIFY(0)`, and gives back with its last, `$ EXIT
+  1+0*F$VERIFY(V)`. So the VMS model: verification on at the job's start
+  (`startSession`'s new `verify`, true only for a batch job; RUN
+  /AUTHORIZE's and interactive logins stay off), the login procedures
+  run under it, and what they leave carries into the first file, each
+  later file verified as before. The seeded SYLOGIN.COM and ADDUSER's
+  starter LOGIN.COM have VMS's first and last lines (the save must be
+  the very first line: a comment above it is verified). The probe's
+  VAX's SYLOGIN turned verification off and left it off (BAT98J's first
+  file showed `VERIFY 0`, and BAT98's LOGIN.COM wasn't shown), so the
+  batch tests' volume gets a SYLOGIN.COM that does the same
+  (`batchSession`), and so do the multitest oracles whose cases type a
+  job's log (mnt191, mnt193, mnt193b, dev192, mu151, opr150, rms200b),
+  through multitest's new `System.VAXSylogin`: govax's SYLOGIN.COM with
+  a plain EXIT as its last line, or, with no system volume, one that
+  only turns verification off. Tests that read a job's log for what it
+  wrote (host186's, containersec191's) begin their procedures with
+  `$ ! 'F$VERIFY(0)'`, and `TestRun_batchEndToEnd` expects the verified
+  lines. A system made before this keeps its SYLOGIN.COM
+  (seeded files are never replaced), whose lines now show in every
+  batch log; USERS-GUIDE.md says how to add the two lines. HELP SUBMIT,
+  HELP SET VERIFY, and USERS-GUIDE.md ("Accounts and logging in", 6.7's
+  Verification) updated.
 
 ## Where things stand
 

@@ -194,8 +194,12 @@ func TestRun_batchEndToEnd(t *testing.T) {
 		"      3  NIGHTLY         ALICE                Holding until",
 		"      2  FAILS           ALICE                Retained on error\n       %COPY-E-OPENIN, error opening !AS as input\n",
 		"Job NIGHTLY (queue GROUP200_BATCH, entry 3) holding until",
-		"NIGHTLY RAN AS ALICE        IN BATCH\n",
-		"BEFORE THE ERROR\n%COPY-E-OPENIN, error opening SYS$SYSDEVICE:[ALICE]NOSUCH.DAT; as input\n-RMS-E-FNF, file not found\n",
+		// A batch job's log shows its command lines (verification is
+		// on in batch; ADDUSER's LOGIN.COM and SYLOGIN.COM keep their
+		// own lines out of it).
+		"$ WRITE SYS$OUTPUT \"NIGHTLY RAN AS \", F$GETJPI(\"\", \"USERNAME\"), \" IN \", F$MODE()\nNIGHTLY RAN AS ALICE        IN BATCH\n",
+		"$ WRITE SYS$OUTPUT \"BEFORE THE ERROR\"\nBEFORE THE ERROR\n$ COPY SYS$LOGIN:NOSUCH.DAT SYS$LOGIN:COPY.DAT\n" +
+			"%COPY-E-OPENIN, error opening SYS$SYSDEVICE:[ALICE]NOSUCH.DAT; as input\n-RMS-E-FNF, file not found\n  ALICE        job terminated at",
 		"Job STEPS (queue GROUP200_BATCH, entry 4) started on GROUP200_BATCH",
 		`$STATUS == "%X00000001"`,
 		"%GOVAX-W-JOBSEXECUTING, 1 batch job executing - ending govax ends it",
@@ -214,8 +218,8 @@ func TestRun_batchEndToEnd(t *testing.T) {
 		"EXIT")
 	mustContain(t, "ALICE's second session", out,
 		`$STATUS == "%X00000001"`,
-		"STEPS.LOG;2\n \nSTEP2 AFTER A RESTART\n  ALICE        job terminated at",
-		"STEPS.LOG;1\n \nSTEP1\n",
+		"STEPS.LOG;2\n \n$ IF $RESTART THEN GOTO STEP2\n$ STEP2:\n$ WRITE SYS$OUTPUT \"STEP2 AFTER A RESTART\"\nSTEP2 AFTER A RESTART\n",
+		"STEPS.LOG;1\n \n$ IF $RESTART THEN GOTO \n$ WRITE SYS$OUTPUT \"STEP1\"\nSTEP1\n",
 		"      3  NIGHTLY         ALICE                Holding until",
 		"      2  FAILS           ALICE                Retained on error\n")
 	mustLack(t, "ALICE's second session", out, "STEPS           ALICE", "%DCL-", "%RMS-", "-F-")
@@ -240,6 +244,6 @@ func TestRun_batchEndToEnd(t *testing.T) {
 		"%DELETE-E-NOTDELETED, error deleting 3\n-JBC-E-NOPRIV,",
 		"Job HELLO (queue SYS$BATCH, entry 5) started on SYS$BATCH",
 		`$STATUS == "%X10010001"`,
-		"HELLO FROM BOB  ")
+		"$ WRITE SYS$OUTPUT \"HELLO FROM \", F$GETJPI(\"\", \"USERNAME\")\nHELLO FROM BOB  ")
 	mustLack(t, "BOB's session", out, "NIGHTLY", "FAILS")
 }

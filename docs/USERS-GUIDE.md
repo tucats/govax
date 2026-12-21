@@ -4068,7 +4068,9 @@ procedure is the one named by its LGICMD field, or
 command level 1, and SYLOGIN runs before it at level 2. A procedure
 that is missing, or that the account can't read, is skipped silently. A
 warning in a procedure doesn't stop it. An error ends that procedure,
-and the login continues to the prompt. Verification is off. A one-shot
+and the login continues to the prompt. Verification is off in an
+interactive session and on in a batch job (see [6.7 Batch
+queues](#67-batch-queues)). A one-shot
 command runs neither procedure, so its output is the same no matter
 which account logs in.
 
@@ -4547,7 +4549,11 @@ login procedure. STARTUP.COM defines the name `SYS$SYLOGIN` to point to
 it, as the VMS startup procedure does. Use it for commands that every
 account should run at login. The supplied version gives each account
 its scratch directory, and has a commented-out `SET COMMAND` that gives
-every user the WHAT command.
+every user the WHAT command. Its first and last lines turn verification
+off and then restore it, so a batch job's log doesn't show its lines
+(see [6.7 Batch queues](#67-batch-queues)). If your `SYLOGIN.COM` lacks
+them, its lines appear in every batch log; add `$ v = 'f$verify(0)` as
+its first command and end it with `$ exit 1+0*f$verify(v)`.
 
 A volume made by a govax older than WHAT has neither of WHAT's lines,
 because these two files are never replaced. Add the lines yourself, as
@@ -8874,7 +8880,8 @@ A job has the following characteristics:
   by `/PRIORITY` and then by submission time.
 - **Identity.** The job logs in to your account, with your privileges
   and quotas, and runs the login procedures (SYS$SYLOGIN and then the
-  account's LOGIN.COM). It runs as a detached process named `BATCH_n`.
+  account's LOGIN.COM) with verification on. It runs as a detached
+  process named `BATCH_n`.
   The process holds the rights identifier BATCH, and `F$MODE()` returns
   `BATCH`. `/USER` runs the job under a different account and requires
   CMKRNL.
@@ -8886,6 +8893,22 @@ A job has the following characteristics:
   `SYS$PRINT` if it exists, and deleted after it prints unless you
   give `/KEEP` ([6.12 Printing](#612-printing)). `/NOPRINTER` keeps
   the log without printing it, as does having no queue to print on.
+- **Verification.** A batch job starts with verification on, so its log
+  shows each command line along with its output. The login procedures
+  run with verification on too, and the setting they leave is the one
+  the first file starts with. Each later file starts with verification
+  on. The supplied `SYLOGIN.COM`, and the `LOGIN.COM` that `ADDUSER`
+  writes, turn verification off on their first line and restore it on
+  their last line, so their own lines don't appear in the log:
+
+  ```text
+  $ v = 'f$verify(0)
+  ...
+  $ exit 1+0*f$verify(v)
+  ```
+
+  To keep a procedure's lines out of the log, give `SET NOVERIFY`, or
+  start the procedure with `$ ! 'F$VERIFY(0)'`.
 - **Completion.** If a procedure ends with an error or severe error
   status, the job ends with that status. `/NOTIFY` displays a message
   at your terminal when the job ends (`Job NAME (queue SYS$BATCH, entry

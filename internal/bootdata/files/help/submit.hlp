@@ -59,12 +59,15 @@
    which the job creates as its user (a log that it can't create ends
    the job with %RMS-E-PRV).
 
-   The job runs SYS$SYLOGIN and the login procedure of the account, and
-   then each of its files as its command stream, at command level 0
+   The job starts with verification on, and runs SYS$SYLOGIN and the
+   login procedure of the account with it on.  It then runs each of its
+   files as its command stream, at command level 0
    (F$ENVIRONMENT("DEPTH") is 0), with the parameters of the job as P1
-   to P8.  The first file is verified according to the verification
-   setting that the login procedures leave (off), and each later file is
-   verified.  A file that ends with an error or severe error ends the
+   to P8.  The first file starts with the verification setting that the
+   login procedures leave, and each later file starts with verification
+   on.  The supplied SYLOGIN.COM turns verification off on its first
+   line and restores it on its last line, so its own lines do not appear
+   in the log.  A file that ends with an error or severe error ends the
    job, and a file that ends with a warning lets the job continue with
    the next file.  The log ends with the accounting report of LOGOUT,
    and the status of the job is the status of its last file.  A

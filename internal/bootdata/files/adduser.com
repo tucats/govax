@@ -213,15 +213,19 @@ $ login = home + "LOGIN.COM"
 $ if f$search(login) .eqs. ""
 $ then
 $    open/write login_file 'login'
+$    write login_file "$ v = 'f$verify(0)"
+$    write login_file "$!"
 $    write login_file "$! LOGIN.COM - ''user''s login procedure, run at each login after"
 $    write login_file "$! SYS$MANAGER:SYLOGIN.COM. Put the commands you want each session"
 $    write login_file "$! to start with here: symbols, logical names, SET commands."
+$    write login_file "$! The first line keeps them out of a batch job's log, and EXIT"
+$    write login_file "$! gives back the verification it found."
 $    write login_file "$!"
 $    write login_file "$! For example:"
 $    write login_file "$!"
 $    write login_file "$!    $ home :== set default sys$login"
 $    write login_file "$!"
-$    write login_file "$ exit"
+$    write login_file "$ exit 1+0*f$verify(v)"
 $    close login_file
 $    set security/owner='uic'/protection=(S:RWED,O:RWED,G,W) 'login'
 $ endif

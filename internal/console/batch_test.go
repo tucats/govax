@@ -76,6 +76,7 @@ func batchSession(t *testing.T, dsk, path string, fresh bool) (*console.Console,
 		"DEFINE/SYSTEM/EXECUTIVE_MODE BAT98$DISK DUA1:",
 		"CREATE/DIRECTORY DUA1:[SYSMGR]",
 		"DEFINE/JOB/EXECUTIVE_MODE SYS$LOGIN DUA1:[SYSMGR]",
+		"DEFINE/SYSTEM/EXECUTIVE_MODE SYS$SYLOGIN DUA1:[SYSMGR]SYLOGIN.COM",
 		"SET DEFAULT DUA1:[SYSMGR]",
 		"START/QUEUE/MANAGER",
 	}
@@ -85,6 +86,7 @@ func batchSession(t *testing.T, dsk, path string, fresh bool) (*console.Console,
 			`MOUNT/WRITE DUA1 /CONTAINER="` + dsk + `"`,
 			"DEFINE/SYSTEM/EXECUTIVE_MODE BAT98$DISK DUA1:",
 			"DEFINE/JOB/EXECUTIVE_MODE SYS$LOGIN DUA1:[SYSMGR]",
+			"DEFINE/SYSTEM/EXECUTIVE_MODE SYS$SYLOGIN DUA1:[SYSMGR]SYLOGIN.COM",
 			"SET DEFAULT DUA1:[SYSMGR]",
 		}
 	}
@@ -136,6 +138,23 @@ func batchSession(t *testing.T, dsk, path string, fresh bool) (*console.Console,
 		}
 
 		dispatch("SET SECURITY/PROTECTION=(W:RE) DUA1:[000000]" + strings.ToUpper(name) + ";*")
+	}
+
+	// A batch job starts with verification on, and its login procedures
+	// run so. The VAX's SYLOGIN.COM turned it off and left it off: its
+	// jobs' logs show no line of SYLOGIN's or of BAT98's LOGIN.COM, and
+	// BAT98J's first file showed F$VERIFY() 0. This one does the same.
+	if fresh {
+		sylogin := filepath.Join(t.TempDir(), "sylogin.com")
+		if err := os.WriteFile(sylogin, []byte("$ ! SYLOGIN.COM - verification off, as the VAX's left it. 'F$VERIFY(0)'\n$ EXIT\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		if got := dispatch(`COPY "` + sylogin + `"/HOST DUA1:[SYSMGR]SYLOGIN.COM/QUIET`); got != "" {
+			t.Fatalf("COPY SYLOGIN.COM: %s", got)
+		}
+
+		dispatch("SET SECURITY/PROTECTION=(W:RE) DUA1:[SYSMGR]SYLOGIN.COM;*")
 	}
 
 	// SYSTEM's account, whose jobs these are, has its home on the volume,
@@ -408,7 +427,7 @@ func TestBatchRunningJobsOracle(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
 	}
-	
+
 	if testing.Short() {
 		t.Skip("runs batch jobs")
 	}

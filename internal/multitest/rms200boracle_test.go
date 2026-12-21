@@ -208,6 +208,7 @@ func newRMS200bSystem(t *testing.T) *multitest.System {
 	s := multitest.New(t, multitest.Options{System: true, ConsoleDialog: true, SystemVolume: true, Budget: 40 * time.Minute})
 	s.C.RTL.System.NodeName = "SIMVAX"
 	s.C.RTL.System.HostName = ""
+	s.VAXSylogin()
 
 	began := time.Now()
 	s.C.RTL.System.Clock = func() uint64 {

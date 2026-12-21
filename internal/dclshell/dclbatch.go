@@ -22,7 +22,9 @@ import (
 //     when BATCH$RESTART is the job's last SET RESTART_VALUE; Ctrl/T and
 //     Ctrl/Y are disabled, and the prompt is "$ ";
 //   - the login procedures run, SYLOGIN and the account's (LOGIN.COM at
-//     depth 1), with verification off (dclloginproc.go);
+//     depth 1), with verification on, a batch job's default (the DCL
+//     Dictionary's SET VERIFY), so that they show in the log unless they
+//     turn it off, as VMS's SYLOGIN.COM and govax's do (dclloginproc.go);
 //   - each of the job's files runs as the job's own command stream at
 //     command level 0 (F$ENVIRONMENT("DEPTH") 0 in it, 1 in a procedure
 //     it calls), with the job's parameters as P1 to P8. govax runs each at
@@ -30,8 +32,10 @@ import (
 //     handling are a procedure's, and counts that level as level 0
 //     (Shell.batchBase);
 //   - the first file is verified as the login procedures leave verification
-//     (off), and each later one starts verified; a restart begins with the
-//     file its last run stopped in (BatchJob.First);
+//     (VMS 7.1's showed F$VERIFY() 0 in it, testdata/bat98's job logs: that
+//     VAX's login procedures left it off), and each later one starts
+//     verified; a restart begins with the file its last run stopped in
+//     (BatchJob.First);
 //   - a file that ends with an error or a severe error ends the job (its
 //     EXIT's status, or a command's that DCL's ON action ended it on, with
 //     no message for it in the log); one ending with a warning goes on to
@@ -58,7 +62,7 @@ func (cli *subprocessCLI) runBatch() {
 	// No key reaches a batch job: Ctrl/T and Ctrl/Y are both disabled
 	// (F$ENVIRONMENT's CONTROL "" and NOCONTROL "T,Y", as VMS 7.1's
 	// job showed).
-	cli.startSession(b.Device, b.Directory, b.LGICMD, controlKeys{noY: true})
+	cli.startSession(b.Device, b.Directory, b.LGICMD, controlKeys{noY: true}, true)
 
 	dispatch := cli.dispatchGuarded
 
@@ -122,7 +126,7 @@ func (cli *subprocessCLI) runLoginFile() {
 	sh.dclSymbols.globals()["$RESTART"] = dclSymbol{name: "$RESTART", minLength: len("$RESTART"), value: "FALSE", global: true}
 
 	if a := cli.authorized; a != nil {
-		cli.startSession(a.Device, a.Directory, a.LGICMD, controlKeys{noY: true})
+		cli.startSession(a.Device, a.Directory, a.LGICMD, controlKeys{noY: true}, false)
 	}
 
 	file, ok := cli.env.LoginCommandFile()

@@ -212,6 +212,7 @@ func mu151Console(t *testing.T) (*multitest.System, *multitest.Line) {
 	// 63 units make the interactive limit VMS 7.1's 64. Homes mounts
 	// DUA1, for SYSTEM's home.
 	s := multitest.New(t, multitest.Options{System: true, Homes: true, Limit: 63, Budget: 10 * time.Minute})
+	s.VAXSylogin()
 
 	s.Dispatch("CREATE/DIRECTORY DUA1:[SYSMGR]")
 

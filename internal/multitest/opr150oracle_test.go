@@ -540,6 +540,7 @@ func oracleConsole(t *testing.T, files map[string]string, setup ...string) (*mul
 
 	// 63 units make the interactive limit VMS 7.1's 64.
 	s := multitest.New(t, multitest.Options{System: true, Homes: true, Limit: 63, Budget: 3 * time.Minute})
+	s.VAXSylogin()
 
 	// SYSTEM's home is DUA1:[SYSTEM], on the scratch volume, as SYS$LOGIN
 	// was on the VAX, where the procedure built its files and the batch

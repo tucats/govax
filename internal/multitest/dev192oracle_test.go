@@ -40,6 +40,7 @@ func dev192System(t *testing.T) *multitest.System {
 	})
 	s.C.RTL.System.NodeName = "SIMVAX"
 	s.C.RTL.System.HostName = ""
+	s.VAXSylogin()
 
 	queues := filepath.Join(t.TempDir(), "qman.json")
 	s.C.QueueFile = queues

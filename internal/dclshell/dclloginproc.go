@@ -25,7 +25,17 @@ import (
 // there, or that the user may not read, is passed over without a message
 // (round 2). Each follows DCL's default ON action: a warning goes on, an
 // error ends that procedure, and the login goes on to the prompt.
-// Verification is off in both.
+//
+// Verification is as the login leaves it: off at an interactive login,
+// on in a batch job ("The default for batch jobs is SET VERIFY", the DCL
+// Dictionary's SET VERIFY), so that a batch job's login procedures are
+// shown in its log unless they turn verification off. govax's
+// SYLOGIN.COM and ADDUSER's LOGIN.COM do, with the usual first line,
+// "$ V = 'F$VERIFY(0)" (shown as nothing, since the call is performed
+// before the line is), and last, "$ EXIT 1+0*F$VERIFY(V)", which gives
+// back the setting it found. What the procedures leave is what the job's
+// first file starts with; the probes' VAX's SYLOGIN.COM left it off
+// (testdata/bat98), whether VMS 7.1's template restores it unconfirmed.
 
 // The names the login procedures are found by. SYLOGIN is opened by the
 // logical name alone, which RMS translates whole, as a name with no
@@ -39,10 +49,9 @@ const (
 // runs now (process 1's, or a batch job's), SYLOGIN and then
 // lgicmd (an account's LGICMD; "" for SYS$LOGIN:LOGIN.COM), sending their
 // lines to dispatch. A failure the procedures have already shown isn't
-// returned again; any other error is.
+// returned again; any other error is. They run with verification as
+// the caller has set it (see above).
 func (c *Interpreter) RunLoginProcedures(lgicmd string, dispatch func(string) error) error {
-	c.Verify = false
-
 	runSylogin := func() {
 		if !c.loginNameDefined(syloginName) {
 			return

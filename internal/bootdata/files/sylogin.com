@@ -1,3 +1,5 @@
+$ v = 'f$verify(0)
+$!
 $!  SYLOGIN.COM - the system's login procedure, SYS$MANAGER:SYLOGIN.COM on
 $!  the system volume, which the logical name SYS$SYLOGIN names.
 $!
@@ -16,6 +18,14 @@ $!  For example:
 $!
 $!     $ dir :== directory/size/date
 $!     $ if f$mode() .eqs. "INTERACTIVE" then write sys$output "Welcome to govax"
+$!
+$!  A batch job starts with verification on, so its log shows each line
+$!  of its login procedures too, unless they turn it off. The first line
+$!  of this file turns it off without being shown (F$VERIFY is performed
+$!  before the line would be), keeping the setting it found in V; the
+$!  EXIT at the end gives that setting back, so the job's own procedure
+$!  starts as it would have. Keep it the first line: a line above it is
+$!  shown in every batch job's log.
 $!
 $!  FCALC, a scientific calculator (HELP FCALC), as a foreign command, so
 $!  "FCALC 2^10 + 1" prints 1025, and FCALC alone reads lines at its own
@@ -59,4 +69,4 @@ $!  -- WHAT: begin --
 $! $ set command sys$examples:what
 $!  -- WHAT: end --
 $!
-$ exit
+$ exit 1+0*f$verify(v)

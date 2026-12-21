@@ -2456,6 +2456,10 @@
 
    turns verification off without displaying that line.
 
+   Verification is off in an interactive session.  A batch job starts
+   with verification on, so its log shows each command line of its
+   procedures (see SUBMIT).
+
 3 Examples
 
    1.$ SET VERIFY=(NOPROCEDURE,IMAGE)
