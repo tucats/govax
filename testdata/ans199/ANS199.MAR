@@ -54,6 +54,12 @@
 ;   FID num seq rvn     the FIB's file ID, for a LOOKUP or OPEN with no
 ;                       name
 ;   WCC value           the FIB's wildcard context
+;   RESULT 0|1          whether ACP functions pass P3 and P4 for the
+;                       result name (1 at the start)
+;   ATRS 0|1            whether LOOKUP and OPEN pass P5's attribute list
+;                       (1 at the start)
+;   FIBLEN n            the FIB descriptor's length (FIB$K_LENGTH at the
+;                       start; FIB$K_MTALEN is the magnetic tape ACP's)
 ;
 ; Modifiers, after a command, each as /name:
 ;
@@ -89,6 +95,9 @@ K_EXIT	= 8
 K_WCC	= 9
 K_FID	= 10
 K_ATTR	= 11
+K_RESULT = 12
+K_ATRS	= 13
+K_FIBLEN = 14
 
 ; The kinds of modifier (MDTAB's third longword).
 M_FUNC	= 0				; ORed into the function
@@ -138,6 +147,9 @@ FNTAB:	FN	LOOKUP,IO$_ACCESS,K_ACP
 	FN	EXIT,0,K_EXIT
 	FN	WCC,0,K_WCC
 	FN	FID,0,K_FID
+	FN	RESULT,0,K_RESULT
+	FN	ATRS,0,K_ATRS
+	FN	FIBLEN,0,K_FIBLEN
 	.LONG	0
 
 MDTAB:	MD	ACCESS,IO$M_ACCESS,M_FUNC
@@ -188,6 +200,8 @@ P3V:	.LONG	0
 P4V:	.LONG	0
 P5V:	.LONG	0
 STATUS:	.LONG	0
+USERES:	.LONG	1			; RESULT's setting
+USEATR:	.LONG	1			; ATRS's setting
 
 	.ALIGN	LONG
 FIBD:	.LONG	FIB$K_LENGTH		; the FIB, kept from one function
@@ -315,7 +329,7 @@ LOOP:	PUSHAW	LINELEN
 	CLRL	P3V
 	CLRL	P4V
 	CLRL	P5V
-	CASEL	KIND,#0,#11
+	CASEL	KIND,#0,#14
 52$:	.WORD	ACP-52$
 	.WORD	READ-52$
 	.WORD	WRITE-52$
@@ -328,24 +342,28 @@ LOOP:	PUSHAW	LINELEN
 	.WORD	SETWCC-52$
 	.WORD	SETFID-52$
 	.WORD	ATTR-52$
+	.WORD	SETRES-52$
+	.WORD	SETATR-52$
+	.WORD	SETLEN-52$
 
 ; LOOKUP, OPEN, CREATE, NOCREATE: the name, then (CREATE) the record
 ; attributes' values.
 ACP:	BSBW	NAME
 	BSBW	VALUES
 	MOVAQ	FIBD,P1V
-	MOVAW	RESLEN,P3V
-	MOVAQ	RESD,P4V
+	BSBW	RESARG
 	CMPZV	#0,#6,FUNC,#IO$_ACCESS
 	BNEQ	20$
 	MOVC5	#0,FAT,#0,#ATR$S_RECATTR,FAT
 	CLRQ	CRED
 	CLRQ	EXPD
+	BLBC	USEATR,5$
 	MOVAL	RATR,P5V
-	BSBW	QIOW
+5$:	BSBW	QIOW
 	BSBW	RESULT
 	BSBW	SHOWFIB
 	BLBC	IOSB,10$
+	BLBC	USEATR,10$
 	BSBW	SHOWATR
 10$:	BRW	LOOP
 ; A create: the attribute list from the values and /EXPIRES.
@@ -392,8 +410,7 @@ ATTR:	BSBW	NUMBER
 	MOVAB	ONEATR,(R2)+
 	CLRL	(R2)
 	MOVAQ	FIBD,P1V
-	MOVAW	RESLEN,P3V
-	MOVAQ	RESD,P4V
+	BSBW	RESARG
 	MOVAL	AATR,P5V
 	BSBW	QIOW
 	BSBW	RESULT
@@ -508,6 +525,25 @@ SETFID:	BSBW	VALUES
 	MOVW	ARGS+4,FIB+FIB$W_FID+2
 	MOVW	ARGS+8,FIB+FIB$W_FID+4
 	BRW	LOOP
+
+; RESULT 0|1, ATRS 0|1, FIBLEN n.
+SETRES:	BSBW	VALUES
+	MOVL	ARGS,USERES
+	BRW	LOOP
+
+SETATR:	BSBW	VALUES
+	MOVL	ARGS,USEATR
+	BRW	LOOP
+
+SETLEN:	BSBW	VALUES
+	MOVL	ARGS,FIBD
+	BRW	LOOP
+
+; RESARG passes the result name's arguments, P3 and P4, unless RESULT 0.
+RESARG:	BLBC	USERES,10$
+	MOVAW	RESLEN,P3V
+	MOVAQ	RESD,P4V
+10$:	RSB
 
 DONE:	MOVL	#SS$_NORMAL,R0
 	RET

@@ -133,6 +133,62 @@ CASE S02 "SET UIC, which the P and C cases use: a UIC, an identifier, errors, no
     AS_SYSTEM
 END CASE
 
+! B01 looks for what VMS refused with SS$_BADPARAM in the first run:
+! every IO$_ACCESS, and every IO$_CREATE with IO$M_ACCESS, while a
+! CREATE with a version and without IO$M_ACCESS worked. Each LOOKUP
+! leaves out one thing more than the one before: the result name (P3
+! and P4), the attribute list (P5), the FIB past FIB$K_MTALEN, the FIB
+! past its file ID. Every file it asks for is on the tape, since a
+! lookup by a file ID past the last file spaced simh off the end of its
+! data. It can run alone: --case S00,B01.
+
+CASE B01 "a bisection of the ACP's BADPARAM: the result name, the attributes, the FIB, FIB$M_WRITE"
+    DCL "INITIALIZE MUA0: BIS001"
+    DCL "MOUNT/NOASSIST MUA0: BIS001"
+    RUNACP
+    ACP "ASSIGN MUA0:"
+    ACP "CREATE G1.DAT;1 2 80 2"
+    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "RESULT 0"
+    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "RESULT 1"
+    ACP "ATRS 0"
+    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "ATRS 1"
+    ACP "FIBLEN 28"
+    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "RESULT 0"
+    ACP "ATRS 0"
+    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "LOOKUP/REWIND G1.DAT"
+    ACP "LOOKUP G1.DAT;1"
+    ACP "FIBLEN 10"
+    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "FIBLEN 92"
+    ACP "RESULT 1"
+    ACP "ATRS 1"
+    ACP "ATTR 4 32 G1.DAT;1"
+    ACP "ATTR 17 8 G1.DAT;1"
+    ACP "ATTR 19 8 G1.DAT;1"
+    ACP "CREATE/ACCESS/WRITE G2.DAT;1 2 80 2"
+    ACP "WRITE 80 1"
+    ACP "DEACCESS"
+    ACP "CREATE/ACCESS/WRITE G3.DAT 2 80 2"
+    ACP "DEACCESS"
+    ACP "OPEN/REWIND G2.DAT;1"
+    ACP "READ 2048"
+    ACP "DEACCESS"
+    ACP "FIBLEN 28"
+    ACP "RESULT 0"
+    ACP "ATRS 0"
+    ACP "OPEN/REWIND G2.DAT;1"
+    ACP "READ 2048"
+    ACP "DEACCESS"
+    ACP "DEASSIGN"
+    ENDACP
+    DCL "DISMOUNT/NOUNLOAD MUA0:"
+END CASE
+
 ! I. INITIALIZE of SCRATCH in MUA0:.
 
 CASE I01 "INITIALIZE's label: too long, quoted, lower case, and a blank reel"
@@ -291,8 +347,6 @@ CASE A04 "lookups: wildcards with their context, versions, the current position,
     ACP "LOOKUP/REWIND A*B"
     ACP "LOOKUP/REWIND"
     ACP "FID 3 1 1"
-    ACP "LOOKUP"
-    ACP "FID 9 1 1"
     ACP "LOOKUP"
     ACP "DEASSIGN"
     ENDACP

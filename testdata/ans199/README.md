@@ -33,8 +33,10 @@ so they may be committed.
   OPEN that succeeds, the record attributes as eight longwords and the
   creation and expiration dates; after a read, where the data went
   (`SUM=`, `LO=`, `HI=`). The FIB is kept from one function to the
-  next, as the ACP left it, but a name clears its file ID. The
-  program's header lists its commands and modifiers.
+  next, as the ACP left it, but a name clears its file ID. RESULT 0
+  leaves out the result name's arguments, ATRS 0 a lookup's attribute
+  list, and FIBLEN n gives the FIB's descriptor another length, for
+  case B01. The program's header lists its commands and modifiers.
 - `ANS199D.COM` is `@ANS199D drive`, drv198's DRV198D.COM under the
   probe's name: the drive's `F$GETDVI` items, a line each, then SHOW
   DEVICE/FULL.
@@ -84,6 +86,7 @@ directory.
 | S00 | VMS's version, the probe's directory, SHOW DEVICE MU |
 | S01 | ANS199 itself: a command, a modifier, and a control function it doesn't know; a LOOKUP and a REWINDVOL on a drive with nothing mounted |
 | S02 | SET UIC, which the P and C cases use: a UIC, an identifier, `[NOBODY]`, a bad UIC, the command without CMKRNL; F$USER and SHOW PROCESS after each |
+| B01 | a bisection of the first run's BADPARAM, on its own volume, BIS001: a create as the one that worked, then lookups that leave out the result name, the attribute list, the FIB past FIB$K_MTALEN (28 bytes) and past its file ID (10), one attribute at a time; creates with FIB$M_WRITE, with a version and without; an open and a read, with the whole FIB and the shortest |
 | I01 | INITIALIZE with a label of 7 characters, a quoted one with a blank, a lower-case one on the blank reel; the drive before and after MOUNT; SHOW DEVICE; TAPE$; DISMOUNT |
 | I02 | INITIALIZE of a mounted labeled volume, and of one not mounted; MOUNT by the old label and the new |
 | M01 | MOUNT with the wrong label, with /OVERRIDE=IDENTIFICATION and none, with a logical name; the logical names |
@@ -105,6 +108,33 @@ directory.
 | P02 | PROT as a stranger, `[300,300]` with no privileges: MOUNT, /NOWRITE, /PROTECTION, /OVERRIDE=EXPIRATION, INITIALIZE |
 | P03 | PROT as `[200,201]`, a member of the owner's group, and as `[200,200]`, its owner: MOUNT, /OVERRIDE=EXPIRATION; then SYSTEM's MOUNT/PROTECTION/OWNER_UIC |
 | C01 | INITIALIZE/LABEL=(OWNER_IDENTIFIER:"ANS199",VOLUME_ACCESSIBILITY:"A") of ACCESS; MOUNT without and with /OVERRIDE=ACCESSIBILITY; the same, and /OVERRIDE=OWNER_IDENTIFIER, as a stranger; INITIALIZE over it without the override |
+
+## The first run (2026-12-20)
+
+The author's first run passed S00 to A03 and stopped in A04: a lookup
+by file ID 3, when the tape held one file, spaced simh off the end of
+its data (`%SIM-ERROR: Unexpected internal error while processing event
+for TQ0 which returned 66 - I/O error`), the defect drv198's first run
+met (TAPE-FORMAT.md, section 9). A04 lost its lookup of a file ID past
+the last file.
+
+In A01 to A04, VMS refused every IO$_ACCESS with SS$_BADPARAM, and
+every IO$_CREATE with IO$M_ACCESS; a CREATE without a version was
+SS$_BADFILEVER. Only `CREATE F.DAT;7` worked: a version, no
+IO$M_ACCESS, and no result name returned. B01 is the next run's first
+case, to find what ANS199 passes that the ACP refuses; it runs alone
+with `--case S00,B01`.
+
+That run's cases already showed several things govax does otherwise:
+
+- An ACP function on a drive with nothing mounted, and a DEACCESS,
+  read, or write with no file accessed, fail in `$QIO` itself (R0
+  SS$_DEVNOTMOUNT or SS$_FILNOTACC), not in the IOSB.
+- SET UIC leaves `$STATUS` %X00030001.
+- MOUNT/BLOCKSIZE=65535 of a labeled tape mounts it; /QUOTA is ILLOPT.
+- MOUNT/FOREIGN of a labeled tape keeps its label (SCR002).
+- SHOW DEVICE of a tape mounted /NOWRITE shows `wrtlck` on its second
+  line.
 
 ## The oracle
 

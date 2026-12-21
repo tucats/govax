@@ -291,8 +291,12 @@ it on simh.
 
 Started 2026-12-20: the survey, decisions, and subtasks written.
 Subtasks 1 to 5 done, and the probe ans199 written and run at govax
-(subtask 6): next is the author's run of it on simh (`govax probe
---connection simh testdata/ans199`), then subtask 7's oracle.
+(subtask 6). The author's first simh run stopped in A04 (simh spaced
+off the end of its data) after VMS had refused nearly every ACP
+function with SS$_BADPARAM; next is a run of its bisecting case alone
+(`govax probe --connection simh --case S00,B01 testdata/ans199`), then
+ANS199 fixed by what it shows and the whole probe run again, then
+subtask 7's oracle.
 
 ## Progress log
 
@@ -506,3 +510,13 @@ Subtasks 1 to 5 done, and the probe ans199 written and run at govax
   last, for an account the file lacks. *Unconfirmed*, for S02: SET UIC's
   status (%X10000001, as SET PROCESS), its messages for an unknown
   identifier (NOSUCHID) and a bad UIC, and SS$_NOPRIV without CMKRNL.
+- The author's first simh run of ans199 (README.md, "The first run"):
+  S00 to A03 ran, and A04 stopped simh, whose TQ failed when the ACP,
+  looking up a file ID past the last file, spaced off the end of the
+  data (the defect drv198 met; that lookup is gone). Before it, VMS
+  refused every IO$_ACCESS ANS199 issued, and every IO$_CREATE with
+  IO$M_ACCESS, with SS$_BADPARAM; a CREATE without a version was
+  SS$_BADFILEVER; `CREATE F.DAT;7`, with neither, worked and returned
+  no result name. ANS199 gained RESULT, ATRS, and FIBLEN, which leave
+  out the result name's arguments, the attribute list, and the FIB's
+  tail, and the new case B01 bisects with them; it runs alone first.
