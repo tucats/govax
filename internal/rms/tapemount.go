@@ -77,9 +77,48 @@ type TapeMount struct {
 	// written over before it expires (MOUNT/OVERRIDE=EXPIRATION).
 	NoHDR3, OverrideExpiration bool
 
+	// The volume set (docs/planning/PHASE-200 - RMS and DCL on
+	// tape.md, "Volume sets: the design"). Labels are the labels MOUNT
+	// was given, in the order of their relative volume numbers (the
+	// first the volume mounted); Relative is the relative volume number
+	// of the volume loaded now, 1 at the mount; SetID is the set's
+	// identifier, the first volume's label, which each file's HDR1
+	// carries as its file set identifier. InitializeContinuation is
+	// MOUNT/INITIALIZE=CONTINUATION, a volume past the labels given
+	// labeled from the first; OverrideSetID is /OVERRIDE=SETID, a
+	// continuation volume's file set identifier not checked.
+	Labels                                []string
+	Relative                              int
+	SetID                                 string
+	InitializeContinuation, OverrideSetID bool
+
 	// acp is a labeled volume's ACP state (tapeacp.go), made at its
 	// first function.
 	acp *tapeACP
+}
+
+// VolumeLabel is the label of relative volume n of m's set: the label
+// MOUNT was given for it, the one derived from the first for a volume
+// past them under InitializeContinuation (the first label's first four
+// characters and n in two digits, as the DCL Dictionary's "ABCD02,
+// ABCD03, and so forth"; unconfirmed for a label of other than four
+// characters), or "" when the operator is to name it.
+func (m TapeMount) VolumeLabel(n int) string {
+	switch {
+	case n >= 1 && n <= len(m.Labels):
+		return m.Labels[n-1]
+	case n == 1:
+		return m.Volume.ID
+	case m.InitializeContinuation && m.SetID != "":
+		stem := m.SetID
+		if len(stem) > 4 {
+			stem = stem[:4]
+		}
+
+		return fmt.Sprintf("%s%02d", stem, n%100)
+	}
+
+	return ""
 }
 
 // Labeled reports whether m is a labeled volume's mount.

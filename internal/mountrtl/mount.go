@@ -266,8 +266,9 @@ func littleEndian(data []byte, at int) uint32 {
 // checkMountItems is the rest of the item list's step: what the items
 // and flags ask for together, in VMS 7.1's statuses (the probe's C and D
 // cases). Its choices where the probe has no case are unconfirmed:
-// SHANAM alone BADPARAM, as SHAMEM alone was; one device and two labels
-// NOTVOLSET, as two of each were; VOLSET naming no label it is given
+// SHANAM alone BADPARAM, as SHAMEM alone was; one disk drive and two
+// labels NOTVOLSET, as two of each were (a tape drive takes a volume
+// set's labels, docs/planning/PHASE-200 - RMS and DCL on tape.md); VOLSET naming no label it is given
 // ILLOPT (govax has no volume sets), with its own label DUPVOLNAM; UCS
 // ILLOPT, a tape's. needLabel is false for a mount that may leave the
 // label out (labelNeeded).
@@ -321,7 +322,10 @@ func checkMountItems(items corevms.MountItems, needLabel, tapeDrive bool) uint32
 		return vmserrors.MOUNT_CONFQUAL
 	case len(items.Devices) > 1 && len(items.Labels) == 1:
 		return vmserrors.MOUNT_DEVCOUNT
-	case len(items.Devices) > 1 || len(items.Labels) > 1:
+	case len(items.Devices) > 1 || (len(items.Labels) > 1 && !tapeDrive):
+		// A tape drive takes a volume set's labels, the volumes loaded
+		// in turn (docs/planning/PHASE-200 - RMS and DCL on tape.md,
+		// subtask 9b); several drives for one set aren't yet supported.
 		return vmserrors.MOUNT_NOTVOLSET
 	case items.VolumeSet != "" && labelGiven(items, items.VolumeSet):
 		return vmserrors.MOUNT_DUPVOLNAM

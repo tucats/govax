@@ -63,6 +63,28 @@ func TestCheckMountItems(t *testing.T) {
 			t.Errorf("%s: %%X%08X, want %%X%08X", c.what, got, c.want)
 		}
 	}
+
+	// A tape drive takes a volume set's labels; a disk drive doesn't, and
+	// two drives for one set aren't yet supported (docs/planning/
+	// PHASE-200 - RMS and DCL on tape.md, subtask 9b).
+	tape := []string{"MUA1:"}
+	for _, c := range []struct {
+		what  string
+		items corevms.MountItems
+		want  uint32
+	}{
+		{"a tape, two labels", corevms.MountItems{Devices: tape, Labels: []string{"RMS201", "RMS202"}}, 0},
+		{"a tape, two labels, INIT_CONT", corevms.MountItems{Devices: tape, Labels: []string{"RMS201", "RMS202"}, Flags: flags("INIT_CONT")}, 0},
+		{"two tapes, two labels", corevms.MountItems{Devices: []string{"MUA1:", "MUA2:"}, Labels: []string{"A", "B"}}, vmserrors.MOUNT_NOTVOLSET},
+	} {
+		if got := checkMountItems(c.items, true, true); got != c.want {
+			t.Errorf("%s: %%X%08X, want %%X%08X", c.what, got, c.want)
+		}
+	}
+
+	if got := checkMountItems(corevms.MountItems{Devices: dev, Labels: []string{"A", "B"}}, true, false); got != vmserrors.MOUNT_NOTVOLSET {
+		t.Errorf("a disk, two labels: %%X%08X, want NOTVOLSET", got)
+	}
 }
 
 // TestUnnamedItemCodes: the item codes $MNTDEF leaves unnamed, each

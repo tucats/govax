@@ -616,6 +616,9 @@ grammar console
         keyword expiration
         keyword owner_identifier
 
+    type mount_initialize
+        keyword continuation
+
     type mount_override
         keyword accessibility
         keyword expiration
@@ -642,10 +645,16 @@ grammar console
         ! "Label" and "Log name" itself, when they are wanted
         ! (VMOUNT.PLI's ASK_LABEL; internal/dclcmd/mount.go's askLabel for
         ! the command's Go handler, where the image doesn't run).
+        ! A tape volume set's labels are a list, in the order of their
+        ! relative volume numbers (Phase 200, "Volume sets: the design");
+        ! /INITIALIZE=CONTINUATION labels a volume past them from the
+        ! first.
         parameter   label                -
-                    /type=$string
+                    /type=$string/list
         parameter   logical_name         -
                     /type=$any
+        qualifier   initialize           -
+                    /type=mount_initialize
         qualifier   write
         qualifier   log
         ! The kind of volume (Phase 148, Decision 3): every process's,

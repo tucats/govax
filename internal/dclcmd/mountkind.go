@@ -97,6 +97,16 @@ type MountQualifiers struct {
 	// (docs/planning/PHASE-199 - ANSI tape volumes.md, subtask 3).
 	RecordSize uint32
 	NoHDR3     bool
+
+	// Labels are a tape volume set's labels, in the order of their
+	// relative volume numbers, when MOUNT was given more than one (the
+	// first is MountRequest.Label too); nil for one label.
+	// InitializeContinuation is /INITIALIZE=CONTINUATION
+	// (MNT$M_INIT_CONT): a volume added to the set past the labels
+	// given gets a label derived from the first (docs/planning/PHASE-200
+	// - RMS and DCL on tape.md, "Volume sets: the design").
+	Labels                 []string
+	InitializeContinuation bool
 }
 
 // overrides reports whether q's /OVERRIDE has keyword.

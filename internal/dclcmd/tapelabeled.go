@@ -186,6 +186,14 @@ func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical str
 		NoHDR3: q.NoHDR3, OverrideExpiration: q.overrides("EXPIRATION"),
 	}
 
+	// The set: the labels given, the first the volume loaded (or, with
+	// /OVERRIDE=IDENTIFICATION, whatever it is), its label the set's
+	// identifier (docs/planning/PHASE-200 - RMS and DCL on tape.md,
+	// "Volume sets: the design").
+	m.Labels = tapeSetLabels(vol1.ID, q.Labels)
+	m.Relative, m.SetID = 1, vol1.ID
+	m.InitializeContinuation, m.OverrideSetID = q.InitializeContinuation, q.overrides("SETID")
+
 	if vol2 := labels.Protection; vol2 != nil {
 		m.Protected, m.VolumeOwner = true, vol2.OwnerFor(c.processUIC())
 
@@ -245,6 +253,19 @@ func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical str
 	}
 
 	return nil
+}
+
+// tapeSetLabels is a volume set's labels: given, the labels MOUNT was
+// given, the first replaced by first, the label of the volume mounted
+// (the same, but with /OVERRIDE=IDENTIFICATION); or first alone.
+func tapeSetLabels(first string, given []string) []string {
+	labels := []string{first}
+
+	for _, l := range given[min(1, len(given)):] {
+		labels = append(labels, strings.ToUpper(strings.TrimSpace(l)))
+	}
+
+	return labels
 }
 
 // volumeAlwaysGranted are the bits of a protection mask, execute and

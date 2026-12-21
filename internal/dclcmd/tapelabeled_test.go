@@ -218,3 +218,46 @@ func TestTapeMountLabeledProtection(t *testing.T) {
 		t.Errorf("OWNUIC with MOUNT/OWNER_UIC = %q", got)
 	}
 }
+
+// TestTapeMountVolumeSet: MOUNT of a tape volume set (docs/planning/
+// PHASE-200 - RMS and DCL on tape.md, subtask 9b), as testdata/rms200b's
+// jobs mount theirs: the labels a list, the reel loaded checked against
+// the first alone, which names the mount; a first label that isn't the
+// reel's is INCVOLLABEL; /INITIALIZE=CONTINUATION is taken; a disk drive
+// refuses two labels.
+func TestTapeMountVolumeSet(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+	initializedReel(t, s, "MUA1", "RMS201", "")
+
+	if got := s.Run("MOUNT/NOASSIST MUA1: RMS202,RMS201"); !strings.Contains(got, "%MOUNT-F-INCVOLLABEL, incorrect volume label") {
+		t.Errorf("MOUNT MUA1: RMS202,RMS201 (the wrong first)\n%s", got)
+	}
+
+	if got := s.Run("MOUNT/NOASSIST MUA1: RMS201,RMS202"); got != "%MOUNT-I-MOUNTED, RMS201 mounted on _GOVAX$MUA1:\n" {
+		t.Errorf("MOUNT MUA1: RMS201,RMS202\n%s", got)
+	}
+
+	for _, c := range []struct{ item, want string }{
+		{"VOLNAM", "RMS201"},
+		{"LOGVOLNAM", "TAPE$RMS201"},
+		{"VOLNUMBER", "%X00000001"},
+	} {
+		if got := tapeDVI(s, "MUA1:", c.item); got != c.want {
+			t.Errorf("F$GETDVI(MUA1:, %s) = %q, want %q", c.item, got, c.want)
+		}
+	}
+
+	s.Run("DISMOUNT/NOUNLOAD MUA1:")
+
+	if got := s.Run("MOUNT/NOASSIST/INITIALIZE=CONTINUATION MUA1: RMS201"); got != "%MOUNT-I-MOUNTED, RMS201 mounted on _GOVAX$MUA1:\n" {
+		t.Errorf("MOUNT/INITIALIZE=CONTINUATION MUA1: RMS201\n%s", got)
+	}
+
+	s.Run("DISMOUNT/NOUNLOAD MUA1:")
+
+	if got := s.Run("MOUNT/NOASSIST DUA2: A,B"); !strings.Contains(got, "NOTVOLSET") {
+		t.Errorf("MOUNT DUA2: A,B\n%s", got)
+	}
+}

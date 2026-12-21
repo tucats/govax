@@ -11,7 +11,11 @@
  *   device             MNT$_DEVNAM, the drive;
  *   label              MNT$_VOLNAM, the volume's label, which must be the
  *                      volume's own (or anything, with
- *                      /OVERRIDE=IDENTIFICATION);
+ *                      /OVERRIDE=IDENTIFICATION); for a tape volume set,
+ *                      a list, an MNT$_VOLNAM for each label, in the
+ *                      order of their relative volume numbers;
+ *   /INITIALIZE=CONTINUATION  MNT$M_INIT_CONT, a tape volume added to
+ *                      the set past its labels labeled from the first;
  *   logical-name       MNT$_LOGNAM, a name for the volume beside its
  *                      DISK$label;
  *   /COMMENT="text"    MNT$_COMMENT, a line for the operators, should the
@@ -150,7 +154,7 @@ DECLARE LIB$PUT_OUTPUT ENTRY(CHARACTER(*))
  * zero, which ITEM(COUNT + 1)'s first two words are. Each entry gives
  * the item's length, its code, the address of its value, and the
  * address of a word for a length returned (none here). */
-DECLARE 1 ITEM(12),
+DECLARE 1 ITEM(28),
           2 LENGTH FIXED BINARY(15),
           2 CODE   FIXED BINARY(15),
           2 BUFFER POINTER,
@@ -163,6 +167,10 @@ DECLARE DEVICE      CHARACTER(255),
         DEVICE_LEN  FIXED BINARY(15),
         LABEL       CHARACTER(255),
         LABEL_LEN   FIXED BINARY(15),
+        MORE_LABEL(15) CHARACTER(255),   /* a tape set's other labels */
+        MORE_LEN(15)   FIXED BINARY(15),
+        MORE_COUNT     FIXED BINARY(31),
+        I              FIXED BINARY(31),
         LOGNAM      CHARACTER(255),
         LOGNAM_LEN  FIXED BINARY(15),
         COMMENT     CHARACTER(255),
@@ -206,9 +214,19 @@ DECLARE 1 ARGS,
  * none. */
 STATUS = CLI$GET_VALUE('DEVICE', DEVICE, DEVICE_LEN);
 
+/* The label, or a tape volume set's labels, a list in the order of
+ * their relative volume numbers: the first is LABEL, the rest
+ * MORE_LABEL's (up to 16 in all; govax's limit, VMS's unconfirmed). */
 LABEL_LEN = 0;
-IF CLI$PRESENT('LABEL') = CLI$_PRESENT THEN
+MORE_COUNT = 0;
+IF CLI$PRESENT('LABEL') = CLI$_PRESENT THEN DO;
     STATUS = CLI$GET_VALUE('LABEL', LABEL, LABEL_LEN);
+    DO WHILE ((STATUS = CLI$_COMMA | STATUS = CLI$_CONCAT) & MORE_COUNT < 15);
+        MORE_COUNT = MORE_COUNT + 1;
+        STATUS = CLI$GET_VALUE('LABEL', MORE_LABEL(MORE_COUNT), MORE_LEN(MORE_COUNT));
+        MORE_LEN(MORE_COUNT) = TRIMMED(MORE_LABEL(MORE_COUNT), MORE_LEN(MORE_COUNT));
+    END;
+END;
 LABEL_LEN = TRIMMED(LABEL, LABEL_LEN);
 
 LOGNAM_LEN = 0;
@@ -278,6 +296,9 @@ IF ASSERTED('FOREIGN') THEN
 IF NEGATED('HDR3') THEN
     FLAGS(1) = FLAGS(1) + MNT$M_NOHDR3;
 
+IF ASSERTED('INITIALIZE') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_INIT_CONT;
+
 IF ANY_LABEL THEN
     FLAGS(1) = FLAGS(1) + MNT$M_OVR_IDENT;
 IF ASSERTED('OVERRIDE.ACCESSIBILITY') THEN
@@ -302,6 +323,10 @@ COUNT = 0;
 CALL ADD_ITEM(MNT$_DEVNAM, DEVICE_LEN, ADDR(DEVICE));
 IF LABEL_LEN > 0 THEN
     CALL ADD_ITEM(MNT$_VOLNAM, LABEL_LEN, ADDR(LABEL));
+DO I = 1 TO MORE_COUNT;
+    IF MORE_LEN(I) > 0 THEN
+        CALL ADD_ITEM(MNT$_VOLNAM, MORE_LEN(I), ADDR(MORE_LABEL(I)));
+END;
 IF LOGNAM_LEN > 0 THEN
     CALL ADD_ITEM(MNT$_LOGNAM, LOGNAM_LEN, ADDR(LOGNAM));
 CALL ADD_ITEM(MNT$_FLAGS, 8, ADDR(FLAGS));

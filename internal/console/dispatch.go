@@ -1020,6 +1020,15 @@ func (d *Dispatcher) bindGrammar() {
 
 		q.NoHDR3 = r.Negated("HDR3")
 
+		// A tape volume set's labels, the first the volume's, and
+		// /INITIALIZE=CONTINUATION (Phase 200, subtask 9b).
+		labels := r.List("LABEL")
+		if len(labels) > 1 {
+			q.Labels = labels
+		}
+
+		q.InitializeContinuation = asserted("INITIALIZE")
+
 		if asserted("DENSITY") {
 			density, ok := dclcmd.ParseTapeDensity(r.String("DENSITY"))
 			if !ok {
@@ -1049,9 +1058,14 @@ func (d *Dispatcher) bindGrammar() {
 			q.Protection, q.HasProtection = uint16(p), true
 		}
 
+		label := r.String("LABEL")
+		if len(labels) > 0 {
+			label = labels[0]
+		}
+
 		return d.Console.cmd().MountCommand(dclcmd.MountRequest{
 			Device:      r.String("DEVICE"),
-			Label:       r.String("LABEL"),
+			Label:       label,
 			LogicalName: r.String("LOGICAL_NAME"),
 			Qualifiers:  q,
 		})

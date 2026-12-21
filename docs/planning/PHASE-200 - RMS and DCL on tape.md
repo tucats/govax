@@ -211,6 +211,7 @@ The program's are Phase 197's Part B. This phase's own:
    - 9b. MOUNT of a set: the label list, the set in `TapeMount`
      (labels, the volume loaded, the file set identifier),
      `/INITIALIZE=CONTINUATION`, `/OVERRIDE=SET_IDENTIFICATION`.
+     (done 2026-12-21)
    - 9c. The switch in rms: EOT on a write ending the volume (EOV
      labels, the reel unloaded), the next volume's checks and labels
      (`TapeNextVolume`), reading on at EOV, going back (REMOUNT),
@@ -507,6 +508,20 @@ set identifier.
 
 ### 2026-12-20 (the phase starts)
 
+- Subtask 9b, MOUNT of a set (2026-12-21). CONSOLE.DCL's MOUNT takes
+  its label as a list and `/INITIALIZE=CONTINUATION`; VMOUNT.PLI sends
+  an MNT$_VOLNAM for each label (up to 16, govax's limit) and
+  MNT$M_INIT_CONT; MOUNTSHR's item check takes several labels for a
+  tape drive (a disk's stay NOTVOLSET, and several drives for one set
+  are not yet supported); the request carries them
+  (`MountQualifiers.Labels`, `InitializeContinuation`), from the
+  service and the Go fallback alike. The labeled mount checks the reel
+  against the first label and records the set in `rms.TapeMount`
+  (`Labels`, `Relative`, `SetID`, `InitializeContinuation`,
+  `OverrideSetID`, and `VolumeLabel(n)`, a continuation's label).
+  rms200b's jobs' `MOUNT MUA1: RMS201,RMS202` now mounts RMS201.
+  Tests: dclcmd's `TestTapeMountVolumeSet`, rms's
+  `TestTapeMountVolumeLabel`, MOUNTSHR's item check's tape cases.
 - rms200b's fifth run on simh (2026-12-21): 10 cases passed, every
   reel byte for byte the fourth run's. D01's second DIRECTORY, its
   three requests answered, listed both files; R02's aborted request

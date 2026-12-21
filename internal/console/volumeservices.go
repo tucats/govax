@@ -188,6 +188,14 @@ func mountRequest(items corevms.MountItems) dclcmd.MountRequest {
 		req.Label = items.Labels[0]
 	}
 
+	// A tape volume set's labels, and /INITIALIZE=CONTINUATION
+	// (docs/planning/PHASE-200 - RMS and DCL on tape.md, subtask 9b).
+	if len(items.Labels) > 1 {
+		req.Qualifiers.Labels = items.Labels
+	}
+
+	req.Qualifiers.InitializeContinuation = flag("INIT_CONT")
+
 	// The overrides, by /OVERRIDE's keywords.
 	for _, o := range []struct{ flag, keyword string }{
 		{"OVR_IDENT", "IDENTIFICATION"},

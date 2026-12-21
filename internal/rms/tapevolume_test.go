@@ -156,3 +156,33 @@ func TestReadTapeLabels(t *testing.T) {
 		t.Errorf("empty drive's INITIALIZE: %v", err)
 	}
 }
+
+// TestTapeMountVolumeLabel: the label of each relative volume of a set
+// (docs/planning/PHASE-200 - RMS and DCL on tape.md, "Volume sets: the
+// design"): MOUNT's labels in order, none past them, or with
+// /INITIALIZE=CONTINUATION the first's first four characters and the
+// volume's number.
+func TestTapeMountVolumeLabel(t *testing.T) {
+	t.Parallel()
+
+	m := TapeMount{Labels: []string{"RMS201", "RMS202"}, SetID: "RMS201"}
+
+	for _, c := range []struct {
+		n    int
+		cont bool
+		want string
+	}{
+		{1, false, "RMS201"}, {2, false, "RMS202"}, {3, false, ""},
+		{3, true, "RMS203"}, {12, true, "RMS212"},
+	} {
+		m.InitializeContinuation = c.cont
+		if got := m.VolumeLabel(c.n); got != c.want {
+			t.Errorf("VolumeLabel(%d), continuation %v = %q, want %q", c.n, c.cont, got, c.want)
+		}
+	}
+
+	abcd := TapeMount{Labels: []string{"ABCD"}, SetID: "ABCD", InitializeContinuation: true}
+	if got := abcd.VolumeLabel(2); got != "ABCD02" {
+		t.Errorf("ABCD's volume 2 = %q, want ABCD02 (the DCL Dictionary's)", got)
+	}
+}
