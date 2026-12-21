@@ -165,6 +165,31 @@ PROCEDURE ASKED command answer THEN=QUIT
     FINISH ANSWER "<$THEN>"
 END PROCEDURE
 
+! AFTERNEW loads reel for BACKUP once NEW has been answered. VMS 7.1's
+! BACKUP says nothing then (the second run waited two minutes for a
+! "when ready" that didn't come), so the reel is loaded at once, and
+! what BACKUP asks next is answered: YES for a request for the volume,
+! OVERWRITE for a blank reel's question.
+PROCEDURE AFTERNEW reel
+    SYNC QUIET 5
+    TAPE_UNLOAD 1
+    TAPE_LOAD 1 "<$reel>"
+    WAIT FIRST TIMEOUT 120
+        WHEN "when ready"
+            NOTE "BACKUP asked for the reel: YES"
+            SYNC QUIET 2
+            TYPE "YES"
+            FINISH ANSWER "OVERWRITE"
+        WHEN "BACKUP> "
+            NOTE "BACKUP asked about the reel: OVERWRITE"
+            SYNC QUIET 2
+            TYPE "OVERWRITE"
+            FINISH
+        WHEN "<NUL>$ "
+            DCL "SHOW SYMBOL $STATUS"
+    END WAIT
+END PROCEDURE
+
 ! READY waits for BACKUP's request for a volume at the terminal ("Enter
 ! "YES" when ready", or its like), loads reel in MUA1: with a capacity
 ! of a million bytes, and answers YES.
@@ -418,12 +443,7 @@ CASE W03 "a blank reel labelled from the save set's name, one appended; another 
     BK "BACKUP/NOASSIST/LOG TP197B.BIN MUA1:WEEKLY2.BCK"
     TYPE "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:MONTHLY.BCK"
     ASK "NEW"
-    WAIT "when ready" TIMEOUT 120
-    SYNC QUIET 2
-    TAPE_UNLOAD 1
-    TAPE_LOAD 1 "<$TAPE_NEWREEL>"
-    TYPE "YES"
-    FINISH ANSWER "OVERWRITE"
+    AFTERNEW "<$TAPE_NEWREEL>"
     DCL "D MUA1:"
     ASKED "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:OTHER.BCK/REWIND" "OVERWRITE"
     DCL "D MUA1:"
@@ -555,10 +575,11 @@ CASE M01 "a save set across two blank reels of a million bytes (OVERWRITE each),
     DCL "D MUA1:"
 END CASE
 
-CASE M02 "the set listed across both reels, the second loaded first"
+CASE M02 "the set listed from its second reel (NOT1STVOL, that volume alone), then from the first across both"
     LOADSET "<$TAPE_MV2>"
+    BK "BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND"
+    LOADSET "<$TAPE_MV1>"
     TYPE "BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND"
-    READWANTS "<$TAPE_MV1>"
     READWANTS "<$TAPE_MV2>"
     FINISH TIMEOUT 900
 END CASE

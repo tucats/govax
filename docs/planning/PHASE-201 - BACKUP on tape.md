@@ -223,6 +223,51 @@ the author's run on simh.
 
 ### 2026-12-21 (the phase starts)
 
+- The second run of bck201 at the simh VAX: 16 cases passed, W03 and
+  M02 recovered, each by the script's expectation (fixed for a third
+  run; this run's capture and reels are the root's
+  `exchange/bck201-run2`). What VMS 7.1's BACKUP did:
+  - OVERWRITE of a blank reel: `%BACKUP-I-LBLOVRWRITE, volume label
+    NON-ANSI overwritten, new label is BCK001` (the label 6 characters,
+    padded: `NON-ANSI     `), then `%MOUNT-I-MOUNTED` again; tp197's
+    reel that isn't ANSI is the same (W07).
+  - A save set appended to a reel not mounted (W02) writes no
+    MOUNTED message; with /RELEASE_TAPE (W09) it does.
+  - W04: the first save with /TAPE_EXPIRATION ends with $STATUS
+    %X00030001. Over the unexpired reel, MOUNTERR's question is
+    "specify option (QUIT or NEW tape)", without OVERWRITE; with
+    /IGNORE=LABEL the save goes over it.
+  - W06: /BLOCK_SIZE=2047 and 65536: `%BACKUP-F-INVQUAVAL, value
+    '2047' invalid for /BLOCK_SIZE qualifier`, %X10A38064.
+  - W10: a label out of order with /EXACT_ORDER is MOUNTERR (QUIT,
+    NEW, OVERWRITE); without /LABEL, /EXACT_ORDER keeps the tape's
+    label; with /IGNORE=LABEL: `%BACKUP-F-INCONQUALS, qualifier
+    /EXACT_ORDER contradicts qualifier /IGNORE=LABEL`, %X10A380E4.
+  - W08: the ACCVIO again, so a VMS 7.1 defect, not chance.
+  - W03: after NEW, nothing for two minutes: no READYWRITE. BACKUP
+    seems to unload the reel and wait for a volume without asking. The
+    third run loads the next reel at once (AFTERNEW).
+  - R01: a listing without /REWIND from past the save set wanted:
+    `%BACKUP-F-OPENIN, error opening MUA1:[000000]A1.BCK; as input`,
+    `-SYSTEM-W-NOSUCHFILE, no such file`, %X10A3800C (the search goes
+    forward only); simh didn't halt this time, the reel not empty.
+  - R02: /COMPARE against the changed copy: `%BACKUP-E-VERIFYERR,
+    verification error for block 1 of ...`, %X10A38272.
+  - M01 and M03: at a reel's end BACKUP unloads it, then
+    `%BACKUP-I-RESUME, resuming operation on volume 2`,
+    `%MOUNT-F-VOLINV`, and READYWRITE (READYREAD when reading); the
+    second blank reel is MOUNTERR and OVERWRITE again, and then
+    `%BACKUP-W-DENSITY, MUA1:[]MV.BCK; does not support specified
+    density - default used`, the save's $STATUS %X10A38280.
+  - M02: listing from the second reel gives `%BACKUP-W-NOT1STVOL,
+    MUA1:[000000]MV.BCK; is not the start of a save set`, that
+    volume's summary, and the end: no request for volume 1 (M04's
+    listing too, %X10A383F8). The third run lists from volume 1 across
+    both as well.
+  - M04: the batch job's questions through OPCOM, answered by REPLY
+    (`%BACKUP-I-OPREPLY, operator reply is "OVERWRITE"`); the request
+    for AS0002 satisfied by loading the reel (`%MOUNT-I-RQSTDON,
+    operator request canceled; mount completed successfully`).
 - bck201 reworked for the second run, by the first's lessons: every
   BACKUP command says /NOASSIST but M04's batch job; each blank reel's
   first save set answers OVERWRITE (ASKED, or FINISH's new ANSWER);

@@ -69,7 +69,7 @@ Every reel is brought back into `vax/` after the run.
 | R02 | a restore, a restore with /SELECT, /COMPARE, and /COMPARE against a changed copy |
 | R03 | the damaged reel: the listing, a restore (the block repaired from its XOR group?), a restore with /NOCRC |
 | M01 | a save set across two blank reels (OVERWRITE each), BACKUP asking for the next at the terminal (/NOASSIST) |
-| M02 | its listing, the second reel loaded first |
+| M02 | its listing from the second reel (VMS lists that volume alone, NOT1STVOL), then from the first across both |
 | M03 | its restore across both reels, and the files compared |
 | M04 | the same in a batch job with /ASSIST: the operator at OPA0: answers OVERWRITE for each blank reel and loads each reel BACKUP asks for through OPCOM |
 
