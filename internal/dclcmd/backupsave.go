@@ -75,7 +75,9 @@ const (
 
 // saveSaveSet is a BACKUP save: the input files into the output save set.
 func (c *Context) saveSaveSet(cmd BackupCommand) error {
-	summary, err := c.saveSummary(cmd)
+	tape, onTape := c.tapeSpecifier(*cmd.Output)
+
+	summary, err := c.saveSummary(cmd, onTape)
 	if err != nil {
 		return err
 	}
@@ -83,6 +85,10 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 	filter, err := c.saveFilter(cmd)
 	if err != nil {
 		return err
+	}
+
+	if onTape {
+		return c.saveToTape(cmd, tape, summary, filter)
 	}
 
 	loc, err := c.ContainerSession.LocateOutput(cmd.Output.Text, cmd.Output.Host)
@@ -123,13 +129,29 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 	summary.Name = saveSetName(out.Name, loc.Host)
 	summary.Device = c.writtenOn(out.Physical)
 
+	s, data, err := c.fillSaveSet(cmd, summary, filter)
+	if err != nil {
+		_ = out.Finish(data)
+
+		return err
+	}
+
+	if err := out.Finish(data); err != nil {
+		return err
+	}
+
+	return s.after(data)
+}
+
+// fillSaveSet saves the command's input files into a save set made in
+// memory, its summary summary: the save's progress and the save set's
+// bytes, which are nil when the save set couldn't be begun.
+func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter saveFilter) (*backupSave, []byte, error) {
 	var data bytes.Buffer
 
 	w, err := backup.NewWriter(&data, summary, cmd.WriteCRC)
 	if err != nil {
-		_ = out.Finish(nil)
-
-		return err
+		return nil, nil, err
 	}
 
 	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: vmsdef.Time(time.Now())}
@@ -150,18 +172,16 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 		s.search(input)
 	}
 
-	if err := w.Close(); err != nil {
-		_ = out.Finish(data.Bytes())
+	err = w.Close()
 
-		return err
-	}
+	return s, data.Bytes(), err
+}
 
-	if err := out.Finish(data.Bytes()); err != nil {
-		return err
-	}
-
-	if cmd.Verify {
-		s.verifySave(data.Bytes())
+// after is what follows a save set's writing, data its bytes: /VERIFY's
+// pass, /RECORD's, and the save's end.
+func (s *backupSave) after(data []byte) error {
+	if s.cmd.Verify {
+		s.verifySave(data)
 	}
 
 	s.record()
@@ -514,9 +534,14 @@ func (c *Context) nodeName() string {
 }
 
 // saveSummary is the summary of the save cmd asks for, all but its
-// name and device, which the output save set's file gives.
-func (c *Context) saveSummary(cmd BackupCommand) (backup.Summary, error) {
+// name and device, which the output save set's file gives; onTape says
+// the save set goes on a tape, whose default block size is a tape's.
+func (c *Context) saveSummary(cmd BackupCommand, onTape bool) (backup.Summary, error) {
 	blockSize := backup.DefaultBlockSize
+	if onTape {
+		blockSize = tapeSaveSetBlockSize
+	}
+
 	if cmd.BlockSize != nil {
 		n := *cmd.BlockSize
 		if n < backup.MinBlockSize || n > backup.MaxBlockSize {

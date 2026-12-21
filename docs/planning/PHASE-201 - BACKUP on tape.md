@@ -182,7 +182,7 @@ satisfied when the reel is loaded. bck201 asks each.
 2. A save to tape: `rms/tapesaveset.go`, BACKUP mounting the tape and
    writing its labels (HDR1, HDR2, EOF1, EOF2, the tape marks), the save
    set after the last (/NOREWIND) or at the start (/REWIND, with VOL1),
-   held first to tp197's B01 and B02.
+   held first to tp197's B01 and B02. (done 2026-12-21)
 3. The label checks and BACKUP's questions: the match rule, the default
    label, expiration, QUIT, NEW, OVERWRITE, a blank or non-ANSI reel,
    /IGNORE=LABEL_PROCESSING, /EXACT_ORDER, /NOASSIST and OPCOM.
@@ -215,14 +215,50 @@ and its oracle compares both (Phase 197, Decision 11).
 ## Where things stand
 
 Started 2026-12-21: the survey, decisions, and subtasks written; the
-probe bck201 written and its flow run at govax (S00 and the data
-files; BACKUP to a tape is refused there until subtask 2), ready for
-the author's run on simh.
+probe bck201 written and run twice on the author's simh (a third run
+under way). Subtask 2 is done: BACKUP saves to tape, mounting it
+foreign, with /REWIND or after the last save set; a reel labeled
+otherwise ends in MOUNTERR and ABORT until subtask 3 asks the
+question.
 
 ## Progress log
 
 ### 2026-12-21 (the phase starts)
 
+- Subtask 2, a save to tape. `rms/tapesaveset.go` writes a save set on
+  a reel as VMS 7.1's BACKUP did:
+  - With /REWIND: VOL1 (and VOL2 for a protected volume), then the
+    save set as the volume's first file.
+  - Without it: after the volume's last file, its sequence number the
+    next.
+  - Each file: HDR1 and HDR2, a tape mark, a record a block, a tape
+    mark, EOF1 (the block count) and EOF2, and the tape marks that end
+    the volume.
+
+  `ScanTapeSaveSets` reads the reel's labels and files.
+  `TestWriteTapeSaveSetAsVMS` writes tp197's two save sets again from
+  their blocks and makes `saveset.tap` byte for byte.
+
+  In dclcmd, `backuptape.go` handles the BACKUP side:
+  - An output on a tape drive (`MUA1:A1.BCK`, or through `TAPE$`) is a
+    save set without /SAVE_SET, its default block size 8192.
+  - BACKUP mounts the tape foreign itself, private, as the label it
+    asks for, printing `%MOUNT-I-MOUNTED`, and leaves it mounted. A
+    tape already mounted foreign is used without a message.
+  - The label asked for is /LABEL's, else the save set name's first
+    six characters. Unconfirmed: that the type isn't part of it.
+  - A reel whose label isn't that one gets MOUNTERR and its reason,
+    then ABORT, as for a QUIT. Subtask 3 asks the question.
+  - A user's labeled mount is refused with DEVMOUNT. Unconfirmed:
+    VMS 7.1 failed with an ACCVIO (W08).
+
+  `saveSaveSet`'s filling of the save set is now `fillSaveSet`, shared
+  by both outputs. `TestBackupSaveToTape` covers W01's, W02's, and
+  W05's shapes. vmsdef has VMS's ABORT (%X10A3819C) and MOUNTERR
+  (govax's code, VMS's text).
+
+  Left for subtask 4: /BLOCK_SIZE=65535 rounds up to 65536, clipped to
+  65535, where VMS 7.1 gave 65024 (W06).
 - The second run of bck201 at the simh VAX: 16 cases passed, W03 and
   M02 recovered, each by the script's expectation (fixed for a third
   run; this run's capture and reels are the root's
@@ -231,8 +267,10 @@ the author's run on simh.
     NON-ANSI overwritten, new label is BCK001` (the label 6 characters,
     padded: `NON-ANSI     `), then `%MOUNT-I-MOUNTED` again; tp197's
     reel that isn't ANSI is the same (W07).
-  - A save set appended to a reel not mounted (W02) writes no
-    MOUNTED message; with /RELEASE_TAPE (W09) it does.
+  - A save set appended to the reel W01 left mounted (W02) writes no
+    MOUNTED message; after the reel is loaded again (W09) it does.
+    *(Corrected 2026-12-21: this said "a reel not mounted"; W01's
+    mount was still in place.)*
   - W04: the first save with /TAPE_EXPIRATION ends with $STATUS
     %X00030001. Over the unexpired reel, MOUNTERR's question is
     "specify option (QUIT or NEW tape)", without OVERWRITE; with

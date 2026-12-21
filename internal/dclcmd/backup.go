@@ -132,6 +132,16 @@ func (c *Context) Backup(cmd BackupCommand) error {
 		return vmserrors.New(vmserrors.CLI_INSFPRM)
 	}
 
+	// An output on a tape drive is a save set, /SAVE_SET or not
+	// (backuptape.go).
+	if cmd.Output != nil && !cmd.Output.SaveSet {
+		if _, onTape := c.tapeSpecifier(*cmd.Output); onTape {
+			out := *cmd.Output
+			out.SaveSet = true
+			cmd.Output = &out
+		}
+	}
+
 	op, err := BackupOperationFor(cmd.Input, cmd.Output, cmd.List, cmd.Compare)
 	if err != nil {
 		return backupOperationFailure(err)

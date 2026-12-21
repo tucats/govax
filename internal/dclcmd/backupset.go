@@ -22,11 +22,16 @@ import (
 // "BACKUP/LIST [SETS]TEXT.BCK"). Both specifiers can't be save sets.
 
 // BackupSpecifier is one of BACKUP's specifiers: its text, /HOST (a host
-// file whatever the name looks like), and /SAVE_SET.
+// file whatever the name looks like), and /SAVE_SET. A specifier on a
+// tape drive is a save set whether or not it says /SAVE_SET (backuptape.go),
+// and Label and Rewind, its /LABEL and /REWIND, are a tape's.
 type BackupSpecifier struct {
 	Text    string
 	Host    bool
 	SaveSet bool
+
+	Label  []string
+	Rewind bool
 }
 
 // BackupOperation is what a BACKUP command does.

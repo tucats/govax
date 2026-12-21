@@ -24,6 +24,8 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 			Text:    inputs[0],
 			Host:    r.ParamPresent(in, "HOST"),
 			SaveSet: r.ParamPresent(in, "SAVE_SET") && !r.ParamNegated(in, "SAVE_SET"),
+			Label:   r.ParamList(in, "LABEL"),
+			Rewind:  r.ParamPresent(in, "REWIND") && !r.ParamNegated(in, "REWIND"),
 		},
 		Inputs: inputs,
 
@@ -63,6 +65,8 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 			Text:    r.String(out),
 			Host:    r.ParamPresent(out, "HOST"),
 			SaveSet: r.ParamPresent(out, "SAVE_SET") && !r.ParamNegated(out, "SAVE_SET"),
+			Label:   r.ParamList(out, "LABEL"),
+			Rewind:  r.ParamPresent(out, "REWIND") && !r.ParamNegated(out, "REWIND"),
 		}
 	}
 
