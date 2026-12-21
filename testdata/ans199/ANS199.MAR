@@ -13,7 +13,7 @@
 ; then, for an ACP function, the FIB's file ID and wildcard context
 ; and the result name, if one came back:
 ;
-;   FID=(num,seq,rvn) WCC=context NAME=name
+;   FID=(num,seq,rvn) DID=(num,seq,rvn) WCC=context NAME=name
 ;
 ; A LOOKUP or OPEN that succeeds adds the file's attributes: its record
 ; attributes (ATR$C_RECATTR, 32 bytes as eight longwords) and its
@@ -249,8 +249,8 @@ CATR:	.BLKL	5
 PRM:	.BLKL	12			; $FAOL's parameters
 
 FMTQIO:	.ASCID	/R0=%X!XL IOSB=%X!XW N=!UW DEP=%X!XL/
-FMTFID:	.ASCID	/  FID=(!UW,!UW,!UW) WCC=!UL/
-FMTNAM:	.ASCID	/  FID=(!UW,!UW,!UW) WCC=!UL NAME=!AD/
+FMTFID:	.ASCID	/  FID=(!UW,!UW,!UW) DID=(!UW,!UW,!UW) WCC=!UL/
+FMTNAM:	.ASCID	/  FID=(!UW,!UW,!UW) DID=(!UW,!UW,!UW) WCC=!UL NAME=!AD/
 FMTATR:	.ASCID	|  ATR=%X!XL %X!XL %X!XL %X!XL!/      %X!XL %X!XL %X!XL %X!XL|
 FMTDAT:	.ASCID	/  CRE=!11%D EXP=!11%D/
 FMTONE:	.ASCID	/  ATTR=%X!XL %X!XL %X!XL %X!XL/
@@ -655,12 +655,15 @@ SHOWFIB:
 	MOVZWL	FIB+FIB$W_FID,PRM
 	MOVZWL	FIB+FIB$W_FID+2,PRM+4
 	MOVZWL	FIB+FIB$W_FID+4,PRM+8
-	MOVL	FIB+FIB$L_WCC,PRM+12
+	MOVZWL	FIB+FIB$W_DID,PRM+12
+	MOVZWL	FIB+FIB$W_DID+2,PRM+16
+	MOVZWL	FIB+FIB$W_DID+4,PRM+20
+	MOVL	FIB+FIB$L_WCC,PRM+24
 	MOVAQ	FMTFID,R2
 	TSTW	RESLEN
 	BEQL	10$
-	MOVZWL	RESLEN,PRM+16
-	MOVAB	RESBUF,PRM+20
+	MOVZWL	RESLEN,PRM+28
+	MOVAB	RESBUF,PRM+32
 	MOVAQ	FMTNAM,R2
 10$:	BRW	FAOL
 

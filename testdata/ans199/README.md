@@ -158,6 +158,45 @@ The A cases' creates now give a version and FIB$M_WRITE, so they make
 the files the later cases read; B01 tries the directory ID (1,1,0) and
 the refused creates again with (4,4,0).
 
+## The fourth run, the first whole one (2026-12-20)
+
+`vax/first.capture` is the first run of the whole probe, kept for the
+refusals it records; the oracle reads the next run's. It showed:
+
+- a lookup by name needs a version, wildcards included (SS$_BADFILEVER,
+  though on the empty volume a lookup without one was SS$_NOSUCHFILE);
+  `;0` is the latest version, `;6` and `;-1` are SS$_NOSUCHFILE;
+- with the directory ID nonzero a lookup is by name: no name, or one
+  with a wildcard but no FIB$M_WILD, is SS$_BADFILENAME, even with a
+  file ID and FIB$M_FINDFID;
+- a wildcard lookup leaves FIB$L_WCC 1 each time and goes on from the
+  tape's position; at the end it is SS$_NOMOREFILES, the file ID and
+  context cleared;
+- IO$_DEACCESS, IO$_READVBLK, and IO$_WRITEVBLK with no file accessed
+  fail in R0 with SS$_FILNOTACC (and IO$_ACPCONTROL's tape functions in
+  the IOSB); a read of a file open for writing is SS$_NOPRIV in R0; an
+  access with a file already accessed is SS$_FILALRACC in R0;
+- IO$_MODIFY with no file accessed succeeds;
+- IO$_ACCESS with IO$M_CREATE gives SS$_CREATED with no attributes;
+  IO$_CREATE without IO$M_CREATE succeeds and makes nothing;
+- a create on a volume mounted /NOWRITE is SS$_WRITLCK, and still gives
+  the result name;
+- a create with no record attributes gets fixed records of 2048 bytes,
+  carriage-return carriage control;
+- a mounted volume gives the device its owner and its protection (the
+  volume's read and write, and physical and logical for every class);
+- a stranger's MOUNT of a protected volume is MOUNT-F-NOPRIV, and
+  INITIALIZE over it INIT-F-NOBYPASS; a nonblank accessibility field is
+  MOUNT-F-FILACCERR and INIT-F-FILACCERR.
+
+Most of A05 to A11 met SS$_BADFILEVER, their names having no version,
+and A09's create at the current position, after a lookup that failed,
+was at the beginning of the tape. Their names now have versions,
+ANS199 shows the FIB's directory ID too (A06's lookups after
+IO$_ACPCONTROL were SS$_BADPARAM, as though the ACP had cleared it), A04
+looks files up by file ID with the directory ID 0, and NEXTVOL is asked
+with no file open, where the run showed it safe.
+
 The first run's cases already showed several things govax does
 otherwise:
 

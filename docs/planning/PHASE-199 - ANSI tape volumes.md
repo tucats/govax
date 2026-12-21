@@ -541,3 +541,12 @@ subtask 7's oracle.
   starts with the directory ID (4,4,0), the A cases' creates give a
   version and FIB$M_WRITE, and the whole probe is ready for the
   author's run.
+- The author's fourth run, the first of the whole probe, ended without
+  a failure; `testdata/ans199/vax/first.capture` keeps it. The rules it
+  showed are in the probe's README ("The fourth run"): versions required
+  in lookups, the directory ID choosing a lookup by name, WCC left 1,
+  R0's FILNOTACC, NOPRIV, and FILALRACC, the device's owner and
+  protection from the volume, MOUNT's NOPRIV and FILACCERR. Most of A05
+  to A11 met BADFILEVER, their names having no version, so the names now
+  have versions, ANS199 shows the directory ID, and the probe is ready
+  for a second whole run, whose capture the oracle will read.
