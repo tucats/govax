@@ -403,7 +403,7 @@ section 10 how a call crosses them.
 
 | Package | What it is |
 | --- | --- |
-| `corevms` | VMS in Go. A `System` is what every process shares (the service and shim tables, devices, mounts, mailboxes, global sections, the lock database, the scheduler, the page file), and an `Environment` is one process. Here are the system services (a file or two each: `qio.go`, `creprc.go`, `gblsec.go`, `enq.go`, ...), condition dispatch (`condition.go`), ASTs, event flags, timers, the process table and scheduler glue (`proctable.go`, `schedule.go`), the device drivers (`ttdriver.go`, `mbxdriver.go`, `nulldriver.go`, `diskdriver.go`), and VMS paging (`workingset.go`, `mpw.go`, `pagefile.go`, `globalpages.go`, ...). |
+| `corevms` | VMS in Go. A `System` is what every process shares (the service and shim tables, devices, mounts, mailboxes, global sections, the lock database, the scheduler, the page file), and an `Environment` is one process. Here are the system services (a file or two each: `qio.go`, `creprc.go`, `gblsec.go`, `enq.go`, ...), condition dispatch (`condition.go`), ASTs, event flags, timers, the process table and scheduler glue (`proctable.go`, `schedule.go`), the device drivers (`ttdriver.go`, `mbxdriver.go`, `nulldriver.go`, `diskdriver.go`, `tapedriver.go`), and VMS paging (`workingset.go`, `mpw.go`, `pagefile.go`, `globalpages.go`, ...). |
 | `sched` | VMS's scheduling rules, as plain Go: process states, priorities and boosts, the queues, the choice of the next process. |
 | `paging` | The page frame number database (one entry per physical page, with the free and modified lists), working set lists, and the page file's block map. |
 | `lck` | The lock manager: resources and locks, the six lock modes, conversions, deadlock detection. |
@@ -5699,11 +5699,17 @@ the next time it looks at its events, between two processes' turns.
   a privileged program looking for VMS's I/O database finds none. Channel
   numbers are 8, 16, 24, ..., not offsets into a CCB table in P1.
 - **Five drivers**: terminal, null, mailbox, disk, and tape (8.9). The
-  tape ACP is Go, not a process; RMS's record operations on a tape,
-  and volume sets that run onto a second reel, are not yet supported.
-  No printers,
-  network devices, or associated mailboxes (`$ASSIGN`'s mailbox name is
-  kept and not used).
+  tape ACP is Go, not a process, and volume sets that run onto a
+  second reel are not yet supported.
+- **No printer driver.** The line printers `LPA0:` to `LPA7:` are
+  devices (11.8), and a program reaches one through RMS: COPY, DCL's
+  OPEN/WRITE, and a `$CREATE` write to it as a record device, as to a
+  mailbox (`corevms/recdevice.go`, `printdirect.go`), and its records
+  are printed on the host when the file is closed (7.16). But no
+  `$QIO` driver serves the class, so a program's own `$QIO` to a
+  printer is `SS$_ILLIOFUNC`.
+- **No network devices or associated mailboxes** (`$ASSIGN`'s mailbox
+  name is kept and not used).
 - **No I/O quotas** charged: BIOLM, DIOLM, BYTLM, and ASTLM never refuse a
   request.
 - **A host-edited console** (8.5), when govax's input isn't a terminal
