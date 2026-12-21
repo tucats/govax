@@ -99,6 +99,11 @@ func (s *Session) TypeSelected(specText string, sel FileSelection) (string, erro
 // VMS 7.1's TYPE gave B1.TXT of "SEL$W:A1.TXT;1,B1.TXT;1" (testdata/
 // sel139's T06), but not T.TXT of "T.TXT,NOSUCH.TXT" (msg157's F35).
 func (s *Session) TypeHeaded(specText string, sel FileSelection, headed bool) (string, error) {
+	// A file on a labeled tape is read through the tape ACP (tapetype.go).
+	if n, ok := s.TapeNameOf(specText); ok {
+		return s.typeTape(n, specText, sel, headed)
+	}
+
 	var buf bytes.Buffer
 
 	// A search list types the first file found (User's Manual §11.7).
@@ -204,20 +209,31 @@ func (s *Session) typeMatch(buf *bytes.Buffer, vol *volume.Volume, r resolvedSpe
 		return writeIndexedRecords(buf, f)
 	}
 
-	if f.Header.RecordAttributes.Attributes&ondisk.AttrFortranCC != 0 {
-		return writeFortranRecords(buf, f)
+	rd, err := odsrms.NewReader(f)
+	if err != nil {
+		return err
 	}
 
-	if noCarriageControl(f.Header.RecordAttributes) {
-		return writeUncontrolledRecords(buf, f)
+	return typeRecords(buf, rd, f.Header.RecordAttributes)
+}
+
+// typeRecords writes a sequential file's records, which src reads, to w
+// as TYPE shows them by the file's record attributes attr: a volume
+// file's, or a tape file's (tapetype.go).
+func typeRecords(w io.Writer, src recordSource, attr ondisk.RecAttr) error {
+	if attr.Attributes&ondisk.AttrFortranCC != 0 {
+		return writeFortranRecords(w, src)
 	}
 
-	if ra := f.Header.RecordAttributes; ra.Attributes&ondisk.AttrPrintCC != 0 &&
-		ra.Format == ondisk.RecordFormatVFC && ra.VfcSize == 2 {
-		return writePrintRecords(buf, f)
+	if noCarriageControl(attr) {
+		return writeUncontrolledRecords(w, src)
 	}
 
-	return writeRecords(buf, f, lfLineEnding)
+	if attr.Attributes&ondisk.AttrPrintCC != 0 && attr.Format == ondisk.RecordFormatVFC && attr.VfcSize == 2 {
+		return writePrintRecords(w, src)
+	}
+
+	return writeRecordsFrom(w, src, attr, lfLineEnding)
 }
 
 // noCarriageControl reports whether a file of record attributes attr has
@@ -230,18 +246,13 @@ func noCarriageControl(attr ondisk.RecAttr) bool {
 		(attr.Format == ondisk.RecordFormatFixed || attr.Format == ondisk.RecordFormatVariable)
 }
 
-// writeUncontrolledRecords writes f's records to w as TYPE shows a file whose
+// writeUncontrolledRecords writes r's records to w as TYPE shows a file whose
 // records have no carriage control: each after the last on the same line, as
 // VMS 7.1's TYPE writes them (testdata/err113's NOCC: at the terminal ONE and
 // TWO are one line, ONETWO). VMS's next line starts a line of its own, its
 // line feed before it; govax's output ends lines rather than starting them,
 // so the line the records leave open is ended at the end of the file.
-func writeUncontrolledRecords(w io.Writer, f *volume.File) error {
-	r, err := odsrms.NewReader(f)
-	if err != nil {
-		return err
-	}
-
+func writeUncontrolledRecords(w io.Writer, r recordSource) error {
 	open := false
 
 	for {
@@ -298,19 +309,14 @@ func writeIndexedRecords(w io.Writer, f *volume.File) error {
 	return failed
 }
 
-// writeFortranRecords writes f's records to w as TYPE shows a file of FORTRAN
+// writeFortranRecords writes r's records to w as TYPE shows a file of FORTRAN
 // carriage control (FAB$M_FTN): each record's first byte is its control, as at
 // the terminal (ftncc.go), and not part of the text. A file FORTRAN wrote with
 // no blank to spare loses a letter this way: VMS 7.1's TYPE shows the record
 // "unit 13" as "nit 13" and "*" as an empty line (testdata/for83's part B). A
 // line a "$" record leaves open at the end of the file is ended, for the
 // command's next output (unconfirmed).
-func writeFortranRecords(w io.Writer, f *volume.File) error {
-	r, err := odsrms.NewReader(f)
-	if err != nil {
-		return err
-	}
-
+func writeFortranRecords(w io.Writer, r recordSource) error {
 	open := false
 
 	for {
@@ -340,17 +346,12 @@ func writeFortranRecords(w io.Writer, f *volume.File) error {
 	return nil
 }
 
-// writePrintRecords writes the records of f, a print file (VFC with two
+// writePrintRecords writes the records r reads of a print file (VFC with two
 // bytes of fixed control, FAB$M_PRN), to w as TYPE shows them: each
 // record's control, a prefix and a postfix, carried out as at the terminal
 // (ftncc.go's PrintTerminalText): n line feeds before, a form feed, a
 // carriage return after. A line the last record leaves open is ended.
-func writePrintRecords(w io.Writer, f *volume.File) error {
-	r, err := odsrms.NewReader(f)
-	if err != nil {
-		return err
-	}
-
+func writePrintRecords(w io.Writer, r recordSource) error {
 	open := false
 
 	for {

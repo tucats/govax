@@ -186,7 +186,7 @@ The program's are Phase 197's Part B. This phase's own:
    2026-12-20)
 4. **The utilities on a tape**: `FileLocation.Tape`, the record files'
    reads and writes, COPY to and from a tape (host files too), TYPE's Go
-   fallback.
+   fallback. (done 2026-12-20)
 5. **Names and DIRECTORY**: $PARSE and $SEARCH on a tape, DIRECTORY
    (brief and its qualifiers), F$SEARCH, F$PARSE.
 6. **A program's RMS on a tape**: $CREATE, $OPEN, $CONNECT, $GET,
@@ -216,12 +216,48 @@ and its `.tap` files are committed in `testdata/rms200/vax`, and
 
 Started 2026-12-20: the survey, decisions, and subtasks written; the
 probe rms200 written and run at govax, ready for the author's run on
-simh; tape records (`rms.TapeStream`) done. Next is subtask 4, the
-utilities on a tape.
+simh; tape records (`rms.TapeStream`) and the utilities on a tape
+(COPY, TYPE's fallback) done. Next is subtask 5, names and DIRECTORY.
 
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtask 4: the utilities on a tape. `FileLocation.Tape`, set by
+  `Session.Side` for a name on a drive with a labeled mount
+  (`Session.TapeNameOf`, `rms/tapefiles.go`, which splits it); the
+  tape's files listed from its beginning with their attributes and
+  EOF1's block counts (`MountTable.TapeACPFiles`) and chosen by a name
+  (`Session.TapeFiles`); a file's records read and written
+  (`ReadTapeFile`, `WriteTapeFile`) through the ACP and `TapeStream`.
+  COPY's tape branch (`rms/tapecopy.go`, `Session.CopyTape`, reached
+  from dclcmd's `copyFiles`): a tape on either side, a disk, the host,
+  or a tape on the other, wildcards, /TEST and /CONFIRM; COPY/LOG counts
+  records and names the tape file `MUA0:[]NAME.TYPE;v`, the input's
+  version when the output takes its name and `;0` when it names the
+  file (tp197's F01). A disk file's attributes go to HDR3 with the end
+  of file reset (EFBLK 1, as VMS's files.tap has them,
+  `tapeFileAttributes`); its undefined records go as 512-byte pieces
+  ("4 records"); a disk file made from a tape file takes its format and
+  attributes, the longest record its record size (tp197's "Undefined,
+  maximum 512 bytes, longest 2048 bytes"). A host file goes as a copy
+  from the host to a disk reads it (text by default, /BINARY 512-byte
+  records). A record the tape's blocks can't hold is
+  `COPY-E-WRITEERR` over RMS$_RSZ, then NOTCOPIED (`TapeWriteError`).
+  TYPE's Go fallback types a tape file (`rms/tapetype.go`); the TYPE
+  writers now read a `recordSource` (an ods2 Reader or records in
+  memory, `typeRecords`). TYPE itself runs TYPE.EXE, whose RMS reaches
+  the tape in subtask 6. Tests: rms's `TestTapeNameOf`,
+  `TestTapeFilesChosen`, `TestTapeType`, `TestTapeCopyHost`,
+  `TestTapeFileAttributes`; dclcmd's `TestTapeCopy`. Unconfirmed until
+  the probe: COPY from a tape counting records; the "Non-spanned" a
+  disk copy keeps from the ACP's attributes; a file the output names
+  expiring the day it is made (files.tap's long name), one taking the
+  input's name never; a name's directory on a tape ignored; a name
+  without a version, or `;0`, choosing the first file of each name;
+  the WRITEERR message; an input's name in the not-found message shown
+  with the default directory (`MUA0:[R200]NOSUCH.TXT;`), which subtask
+  5's `$PARSE` on a tape is to make `[]`.
 
 - Subtask 3: `rms.TapeStream` (`rms/tapestream.go`), a tape file's
   records over its blocks (`TapeFile.Stream`): D records with their

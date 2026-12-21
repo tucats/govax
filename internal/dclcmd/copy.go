@@ -519,6 +519,17 @@ func (c *Context) copyFailure(err error, sourceText, destText string) error {
 		return vmserrors.Wrap(vmserrors.CLI_AMBIGUOUS, err, "file specification", sourceText)
 	}
 
+	// A file a tape couldn't take (a record longer than its blocks hold)
+	// is WRITEERR over RMS's reason, then NOTCOPIED (unconfirmed:
+	// testdata/rms200's C01 asks VMS).
+	var tapeWrite *rms.TapeWriteError
+	if errors.As(err, &tapeWrite) {
+		text := "COPY-E-WRITEERR, error writing " + tapeWrite.Spec + "\n" + ConditionLine(tapeWrite.Status()) +
+			"\n%COPY-W-NOTCOPIED, " + tapeWrite.Source + " not copied"
+
+		return vmserrors.ConditionError{Status: copyWriteErr | stsInhibitMsg, Text: text}
+	}
+
 	// VMS's COPY never supersedes a file (unconfirmed against VMS:
 	// the status, taken to be RMS$_FEX's, marked as shown).
 	var exists *rms.OutputExistsError
@@ -741,6 +752,12 @@ func (c *Context) copyFiles(sourceText string, sourceHost bool, destText string,
 		return nil, err
 	}
 
+	// A file on a labeled tape is copied record by record through the
+	// tape ACP (rms's tapecopy.go).
+	if source.Tape || dest.Tape {
+		return c.ContainerSession.CopyTape(sourceText, source, destText, dest, opts)
+	}
+
 	return c.ContainerSession.Copy(sourceText, source.Host, destText, dest.Host, opts)
 }
 
@@ -754,6 +771,7 @@ const copyFacility = 103
 var (
 	copySearchFail = uint32(copyFacility<<16) | vmsdef.LibrarySymbols["SHR$_SEARCHFAIL"]&^7 | 2
 	copyOpenOut    = uint32(copyFacility<<16) | vmsdef.LibrarySymbols["SHR$_OPENOUT"]&^7 | 2
+	copyWriteErr   = uint32(copyFacility<<16) | vmsdef.LibrarySymbols["SHR$_WRITEERR"]&^7 | 2
 )
 
 // copySyntax is COPY's refusal of a /PROTECTION code's letters,

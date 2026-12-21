@@ -46,6 +46,30 @@ var (
 	crlfLineEnding = []byte{'\r', '\n'}
 )
 
+// recordSource is where a writer of records reads them, one at a time,
+// io.EOF after the last: an ods2 Reader of a volume file, or a
+// recordList of records in memory (a tape file's).
+type recordSource interface {
+	Next() ([]byte, error)
+}
+
+// recordList is a recordSource over records in memory.
+type recordList struct {
+	records [][]byte
+	next    int
+}
+
+// Next is the next record, io.EOF after the last.
+func (l *recordList) Next() ([]byte, error) {
+	if l.next >= len(l.records) {
+		return nil, io.EOF
+	}
+
+	l.next++
+
+	return l.records[l.next-1], nil
+}
+
 // writeRecords writes f's entire content to w as text, honoring its record
 // format: VFC records of a print file (RAT=PRN) have their carriage
 // control expanded (odsrms.FormatVFCRecord) and lineEnding is not used for
@@ -68,9 +92,10 @@ func writeRecords(w io.Writer, f *volume.File, lineEnding []byte) error {
 }
 
 // writeRecordsFrom is writeRecords for the records r reads, of a file
-// whose record attributes are attr: a volume file's, or a file's held in
-// memory (a restore from a save set to the host, restore.go).
-func writeRecordsFrom(w io.Writer, r *odsrms.Reader, attr ondisk.RecAttr, lineEnding []byte) error {
+// whose record attributes are attr: a volume file's, a file's held in
+// memory (a restore from a save set to the host, restore.go), or a tape
+// file's.
+func writeRecordsFrom(w io.Writer, r recordSource, attr ondisk.RecAttr, lineEnding []byte) error {
 	isVFC := attr.Format == ondisk.RecordFormatVFC
 	printFile := attr.Attributes&ondisk.AttrPrintCC != 0
 	vfcSize := int(attr.VfcSize)

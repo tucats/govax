@@ -235,6 +235,10 @@ var (
 	// device mounted read-only.
 	rmsWriteLocked = vmsConst("RMS$_WLK")
 
+	// rmsRecordError is RMS$_RER: a record that can't be read, such as a
+	// tape block whose D records' counts don't parse.
+	rmsRecordError = vmsConst("RMS$_RER")
+
 	// rmsInvalidOperation is RMS$_IOP: an operation the device can't do,
 	// such as renaming the terminal.
 	rmsInvalidOperation = vmsConst("RMS$_IOP")

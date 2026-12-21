@@ -46,8 +46,13 @@ import (
 // FileLocation is where a file name refers to.
 type FileLocation struct {
 	// Host is true for a host file and false for a file on a mounted
-	// volume.
+	// volume or a tape.
 	Host bool
+
+	// Tape is true for a file on a labeled tape (Phase 200, Decision 2):
+	// a drive with a labeled mount, the third kind of place a name may
+	// be. Name is then its specification (TapeNameOf splits it).
+	Tape bool
 
 	// Name is the host path, or the file specification to resolve on a
 	// mounted volume.
@@ -246,6 +251,10 @@ func (s *Session) side(name string, host bool) (FileLocation, error) {
 		return FileLocation{Host: true, Name: name}, nil
 
 	case nameVolume:
+		if s.onTape(name) {
+			return FileLocation{Tape: true, Name: name}, nil
+		}
+
 		if err := s.checkMounted(name); err != nil {
 			return FileLocation{}, err
 		}
