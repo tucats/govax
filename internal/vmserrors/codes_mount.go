@@ -167,6 +167,17 @@ const (
 	// message file gives, %X00728178, with the severity's bits).
 	MOUNT_SZTOOBIG = vmsMountFacility<<16 | 0x817C
 
+	// MOUNT_ILLANSIBS, MOUNT_ACCERR, and MOUNT_NOVOLACC are a labeled
+	// tape's refusals (docs/planning/PHASE-199 - ANSI tape volumes.md,
+	// subtask 3): a /BLOCKSIZE under 18 bytes, a VOL1 accessibility
+	// character without /OVERRIDE=ACCESSIBILITY, and a volume whose
+	// protection gives the caller no read access. Their values are MOUNT's
+	// message file's (%X007280D8, %X007280E0, %X00728260) at severity F;
+	// that VMS 7.1 gave them for these, at that severity, is unconfirmed.
+	MOUNT_ILLANSIBS = vmsMountFacility<<16 | 0x80DC
+	MOUNT_ACCERR    = vmsMountFacility<<16 | 0x80E4
+	MOUNT_NOVOLACC  = vmsMountFacility<<16 | 0x8264
+
 	// MOUNT_BADPARAM is SS$_BADPARAM under MOUNT's facility (%X00720014:
 	// testdata/mnt193's C cases), $MOUNT's refusal of an item list it
 	// can't take: no MNT$_DEVNAM, an unknown item code, no MNT$_VOLNAM
@@ -280,6 +291,9 @@ func init() {
 	DefineMessage(MOUNT_DEVCOUNT, MOUNTFacility, "DEVCOUNT", "number of devices must match number of volumes")
 	DefineMessage(MOUNT_ILLOPT, MOUNTFacility, "ILLOPT", "qualifier(s) not appropriate to this device")
 	DefineMessage(MOUNT_SZTOOBIG, MOUNTFacility, "SZTOOBIG", "record size or block size greater than 65534")
+	DefineMessage(MOUNT_ILLANSIBS, MOUNTFacility, "ILLANSIBS", "ANSI magnetic tape block size must be at least 18 characters")
+	DefineMessage(MOUNT_ACCERR, MOUNTFacility, "ACCERR", "nonblank accessibility field in volume labels on !S")
+	DefineMessage(MOUNT_NOVOLACC, MOUNTFacility, "NOVOLACC", "user has no access to magnetic tape volume on !S")
 	DefineMessage(MOUNT_ILLQUAL, MOUNTFacility, "ILLQUAL", "invalid qualifier")
 	DefineMessage(MOUNT_DUPVOLNAM, MOUNTFacility, "DUPVOLNAM", "volume label already present in set")
 	DefineMessage(MOUNT_NOTFILEDEV, MOUNTFacility, "NOTFILEDEV", "device is not file structured")

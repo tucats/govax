@@ -605,8 +605,15 @@ func (env *Environment) deviceOwner(d *iodev.Device) owner {
 // A private volume's is 0 to a job that hasn't mounted it, as VMS 7.1
 // gave TESTER's batch job for SYSTEM's private volume, where it gave the
 // volume's own for a shared one (testdata/mnt193's H06 and H07); why is
-// unconfirmed.
+// unconfirmed. A labeled tape's is its volume's too (docs/planning/
+// PHASE-199 - ANSI tape volumes.md, Decision 5).
 func (env *Environment) deviceProtection(d *iodev.Device) uint32 {
+	// A labeled tape's is its volume's while it is mounted (testdata/
+	// tp197's I02: all access for a volume without a VOL2).
+	if m, mounted := env.tapeMount(d); mounted && m.Labeled() {
+		return uint32(m.Protection)
+	}
+
 	if d.DevClass == iodev.DeviceClassDisk && env.Mounts != nil && env.Session != nil {
 		if _, mounted := env.Mounts.Lookup(d.Name); mounted {
 			if o, ok := env.Mounts.Ownership(d.Name); ok && o.Kind == rms.MountPrivate && o.MountsBy(env.JobMaster()) == 0 {
@@ -897,8 +904,9 @@ func (env *Environment) tapeMountStatus(d *iodev.Device) uint32 {
 	return sts
 }
 
-// volumeNumber is d's DVI$_VOLNUMBER: 1 for a tape mounted foreign, the
-// first volume of its set, and 0 otherwise (the items' comment).
+// volumeNumber is d's DVI$_VOLNUMBER: 1 for a tape mounted, foreign or
+// labeled, the first volume of its set (testdata/tp197's D03 and I02),
+// and 0 otherwise (the items' comment).
 func (env *Environment) volumeNumber(d *iodev.Device) uint32 {
 	if _, mounted := env.tapeMount(d); mounted {
 		return 1

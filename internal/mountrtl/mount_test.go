@@ -328,8 +328,7 @@ func TestMountServicePrivileges(t *testing.T) {
 // PHASE-198 - magtape driver.md, subtask 7). Without MNT$M_FOREIGN a
 // blank reel is NOTLABELMT; a foreign mount takes MNT$_BLOCKSIZE and
 // MNT$_DENSITY, which set the drive's buffer size and density, and
-// refuses a labeled tape's item (MNT$_RECORDSIZ, ILLOPT); a second mount
-// is DEVMOUNT.
+// refuses MNT$_UCS, a CD-ROM's (ILLOPT); a second mount is DEVMOUNT.
 func TestMountServiceForeignTape(t *testing.T) {
 	t.Parallel()
 
@@ -350,7 +349,7 @@ func TestMountServiceForeignTape(t *testing.T) {
 
 	calls := []mountCall{
 		{Name: "LABELED", Items: []mountItem{dev("MUA0:"), vol("FIRST1"), flags("MNT$M_NOASSIST")}},
-		{Name: "RECORDSIZ", Items: []mountItem{dev("MUA0:"), foreign, {Code: "RECORDSIZ", Long: "80", Length: -1}}},
+		{Name: "UCS", Items: []mountItem{dev("MUA0:"), foreign, {Code: "UCS", Long: "80", Length: -1}}},
 		{Name: "FOREIGN", Items: []mountItem{dev("MUA0:"), foreign,
 			{Code: "BLOCKSIZE", Long: "1024", Length: -1}, {Code: "DENSITY", Long: "1600", Length: -1}}},
 		{Name: "AGAIN", Items: []mountItem{dev("MUA0:"), foreign}},
@@ -360,7 +359,7 @@ func TestMountServiceForeignTape(t *testing.T) {
 
 	want := map[string]string{
 		"LABELED":   "007201DC",
-		"RECORDSIZ": "00728034",
+		"UCS":       "00728034",
 		"FOREIGN":   "00000001",
 		"AGAIN":     "0072006C",
 	}
@@ -381,5 +380,71 @@ func TestMountServiceForeignTape(t *testing.T) {
 		if got := strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETDVI("MUA0:","` + item + `")`)); got != want {
 			t.Errorf("F$GETDVI(MUA0:, %s) = %s, want %s", item, got, want)
 		}
+	}
+}
+
+// TestMountServiceLabeledTape: $MOUNT of a labeled tape (docs/planning/
+// PHASE-199 - ANSI tape volumes.md, subtask 3): a label is needed unless
+// MNT$M_OVR_IDENT; a wrong one is INCVOLLABEL; MNT$_BLOCKSIZE under 18
+// is ILLANSIBS; and the volume mounts with MNT$_BLOCKSIZE and
+// MNT$_RECORDSIZ, which set the drive's buffer and record sizes, and
+// MNT$M_NOHDR3, which the mount keeps.
+func TestMountServiceLabeledTape(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[M193]", "SET DEFAULT SYS$SYSDEVICE:[M193]")
+
+	path := filepath.Join(t.TempDir(), "reel.tap")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.Console.RTL.Mounts.Attach("MUA0", rms.AttachOptions{Name: path, Path: path, Tape: true,
+		Kind: rms.AttachStanding}); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := s.Run("INITIALIZE MUA0: TAPE1"); got != "" {
+		t.Fatalf("INITIALIZE MUA0: TAPE1\n%s", got)
+	}
+
+	labeled := flags("MNT$M_NOASSIST!MNT$M_NOHDR3")
+
+	calls := []mountCall{
+		{Name: "NOLABEL", Items: []mountItem{dev("MUA0:"), labeled}},
+		{Name: "WRONG", Items: []mountItem{dev("MUA0:"), vol("TAPE2"), labeled}},
+		{Name: "SMALL", Items: []mountItem{dev("MUA0:"), vol("TAPE1"), labeled, {Code: "BLOCKSIZE", Long: "10", Length: -1}}},
+		{Name: "LABELED", Items: []mountItem{dev("MUA0:"), vol("TAPE1"), labeled,
+			{Code: "BLOCKSIZE", Long: "4096", Length: -1}, {Code: "RECORDSIZ", Long: "512", Length: -1}}},
+	}
+
+	statuses, other := runMounts(t, s, "MNTL", calls)
+
+	want := map[string]string{
+		"NOLABEL": "00720014",
+		"WRONG":   "0072010C",
+		"SMALL":   "007280DC",
+		"LABELED": "00000001",
+	}
+
+	for name, status := range want {
+		if statuses[name] != status {
+			t.Errorf("%s: %%X%s, want %%X%s", name, statuses[name], status)
+		}
+	}
+
+	if len(other) != 0 {
+		t.Errorf("the program wrote, with no MNT$M_MESSAGE:\n%s", strings.Join(other, "\n"))
+	}
+
+	for item, want := range map[string]string{"DEVBUFSIZ": "4096", "RECSIZ": "512", "MNT": "TRUE", "FOR": "FALSE", "VOLNAM": "TAPE1"} {
+		if got := strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$GETDVI("MUA0:","` + item + `")`)); got != want {
+			t.Errorf("F$GETDVI(MUA0:, %s) = %s, want %s", item, got, want)
+		}
+	}
+
+	if m, mounted := s.Console.RTL.Mounts.TapeMounted("MUA0"); !mounted || !m.NoHDR3 || m.BlockSize != 4096 || m.RecordSize != 512 {
+		t.Errorf("the mount: %+v, %v", m, mounted)
 	}
 }

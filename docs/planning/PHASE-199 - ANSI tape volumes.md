@@ -258,7 +258,7 @@ The program's are Phase 197's Part B. This phase's own:
    IDENTIFICATION, OWNER_IDENTIFIER), /BLOCKSIZE (ILLANSIBS),
    /RECORDSIZE, /[NO]HDR3, /PROTECTION, /OWNER_UIC, /[NO]UNLOAD,
    /[NO]WRITE; `$MOUNT`'s tape items; DISMOUNT; SHOW DEVICE (brief and
-   /FULL), `F$GETDVI`, and CONTAINER SHOW of a mounted tape (Decision 5).
+   /FULL), `F$GETDVI`, and CONTAINER SHOW of a mounted tape (Decision 5). (done 2026-12-20)
 4. **The tape ACP's file functions** (`rms/tapeacp.go`,
    `corevms/tapeacp.go`): IO$_CREATE (at the end of the volume, at BOT
    with FIB$V_REWIND, at FIB$V_CURPOS), IO$_ACCESS (a name, wildcards,
@@ -362,3 +362,48 @@ Started 2026-12-20: the survey, decisions, and subtasks written.
   `TestTapeInitialize`, `TestTapeInitializeQualifiers`,
   `TestTapeInitializeExpiration`; rms's `TestInitializeTapeProtected`,
   `TestReadTapeLabels`.
+- Subtask 3: MOUNT of a labeled tape (`dclcmd/tapelabeled.go`). Without
+  /FOREIGN, MOUNT reads the reel's labels (`ReadTapeLabels`): no VOL1 is
+  NOTLABELMT; the label given must be VOL1's, exactly, or INCVOLLABEL
+  (no VOLIDENT line, as tp197's I02), unless /OVERRIDE=IDENTIFICATION;
+  /OVERRIDE=ACCESSIBILITY and EXPIRATION, /OWNER_UIC, and /PROTECTION
+  need VOLPRO or the volume's ownership (NOPRIV); VOL1's accessibility
+  character needs /OVERRIDE=ACCESSIBILITY (`MOUNT_ACCERR`); VOL2's
+  protection needs read access (`MOUNT_NOVOLACC`), and without write
+  access the mount is write-locked. `rms.TapeMount` keeps the labeled
+  mount (`MountTapeLabeled`, `Labeled`): VOL1, the protection and owner
+  (VOL2's or MOUNT's), the block and record sizes, NoHDR3, and
+  OverrideExpiration, for the ACP. The drive's record is tp197's I02's
+  (`TestTapeMountLabeledVolume`): DEVCHAR %X0CCC4038, DEVBUFSIZ 2048 or
+  /BLOCKSIZE (ILLANSIBS under 18, SZTOOBIG over 65,534), RECSIZ
+  /RECORDSIZE (BADPARAM over the block size), VPROT the volume's, VOLNAM
+  and `TAPE$label`, 13 operations; DISMOUNT leaves DEVCHAR %X0C444038,
+  as F03. SHOW DEVICE/FULL says "mounted", relative volume 1, ACP
+  process name `"MUA0AACP"` (`tapeACPName`), and "subject to mount
+  verification"; the brief line has no second line but "wrtlck";
+  `$GETDVI`'s VPROT is the volume's; CONTAINER SHOW names a mounted
+  tape's label and says "mounted". A tape is the job's own in a
+  single-user session too (VMOUNT.PLI's `IS_TAPE`, `mountCommand`), and
+  a labeled tape's MOUNT asks for a label as a disk's does
+  (`MountNeedsLabel`, VMOUNT.PLI's `IS_DRIVE`; `$MOUNT` without one is
+  BADPARAM). New: CONSOLE.DCL's MOUNT /RECORDSIZE and /[NO]HDR3,
+  VMOUNT.PLI's MNT$_RECORDSIZ and MNT$M_NOHDR3, `MountItems.RecordSize`;
+  `$MOUNT` takes BLOCKSIZE, RECORDSIZ, and DENSITY for any tape drive,
+  and its OVR_ACCESS, OVR_EXP, OVR_VOLO, and OVR_SETID flags reach the
+  engine as /OVERRIDE's keywords (only IDENT and LOCK did). A foreign
+  mount takes /RECORDSIZE too. HELP MOUNT has a Tapes subtopic, /HDR3,
+  /RECORDSIZE, and example 5. A labeled mount of an empty drive waits
+  for a reel, as a foreign one does. VMOUNT.PLI asks a drive's class
+  only when no container is given, since asking makes an unnamed drive
+  an empty RX50 (`TestDeviceSecurity` caught it). *Unconfirmed*, for
+  ans199: the order of the checks; ACCERR, NOVOLACC, ILLANSIBS as the
+  statuses, at severity F; NOPRIV for the overrides and their privilege
+  rule on a private mount; a VOL2 without write access write-locking the
+  mount; /SYSTEM, /GROUP, /SHARE ILLOPT and /QUOTA CONFQUAL; the label
+  prompt for a tape; the operations of a refused labeled mount (12);
+  RECSIZ from /RECORDSIZE; the wait for a reel; the ACP name for other
+  units; "subject to mount verification"'s place among "write-locked"
+  and "position lost"; "wrtlck" on the brief line; the owner identifier
+  never checked. Tests: dclcmd's `TestTapeMountLabeledVolume`,
+  `TestTapeMountLabeledQualifiers`, `TestTapeMountLabeledProtection`;
+  mountrtl's `TestMountServiceLabeledTape`.

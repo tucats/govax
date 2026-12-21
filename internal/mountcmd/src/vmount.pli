@@ -21,8 +21,10 @@
  *   /PROTECTION=code   MNT$_VPROT, a protection for this mount in place of
  *                      the volume's own, a category left out getting no
  *                      access;
- *   /BLOCKSIZE=n       MNT$_BLOCKSIZE, a foreign tape's default block
- *                      size (512 without it);
+ *   /BLOCKSIZE=n       MNT$_BLOCKSIZE, a tape's default block size
+ *                      (512 foreign, 2048 labeled, without it);
+ *   /RECORDSIZE=n      MNT$_RECORDSIZ, the record size of the files
+ *                      written on a labeled tape;
  *   /DENSITY=d         MNT$_DENSITY, a foreign tape's density in bits per
  *                      inch, 800, 1600, or 6250, or DEFAULT (0), the
  *                      drive's;
@@ -49,21 +51,24 @@
  *                      (MNT$M_FOREIGN);
  *   /NOUNLOAD          a tape's reel left in its drive at the dismount
  *                      (MNT$M_NOUNLOAD);
+ *   /NOHDR3            no HDR3 labels on the files written on a labeled
+ *                      tape (MNT$M_NOHDR3);
  *   /OVERRIDE=keyword  a check left out: IDENTIFICATION (MNT$M_OVR_IDENT),
  *                      ACCESSIBILITY, EXPIRATION, LOCK, SETID,
  *                      SHADOW_MEMBERSHIP, OWNER_IDENTIFIER, SECURITY, and
  *                      NO_FORCED_ERROR.
  *
  * On a single-user govax a volume of no kind given is a system volume, as
- * govax's MOUNT has always made one, except a foreign one, which is the
- * job's own, as VMS mounts one: MOUNT asks $GETSYI whether the
+ * govax's MOUNT has always made one, except a tape, which is the job's
+ * own, as VMS mounts one: MOUNT asks $GETSYI whether the
  * system is multiuser (SYI$_MULTIUSER, an item of govax's). On VMS, which
  * hasn't the item, the answer is an error, which MOUNT takes for a
  * multiuser system, VMS's own default of the job's volume.
  *
  * With no label, MOUNT asks for one ("_Label: ", and then "_Log name: "
  * unless a logical name was given) when the device is a disk drive and
- * the command is typed at a terminal; in a command procedure or a batch
+ * the command is typed at a terminal, or a tape drive and the mount
+ * isn't /FOREIGN; in a command procedure or a batch
  * job there's no one to ask, and the parameter is missing
  * (%DCL-W-INSFPRM). Ctrl/Z at either prompt ends the command. A RAM disk
  * (DEFINE/DEVICE) needs no label, nor does a container's mount.
@@ -166,6 +171,7 @@ DECLARE DEVICE      CHARACTER(255),
         OWNER       FIXED BINARY(31),    /* a UIC: group, then member */
         VPROT       FIXED BINARY(15),    /* a protection mask */
         BLOCKSIZE   FIXED BINARY(31),    /* bytes */
+        RECORDSIZE  FIXED BINARY(31),    /* bytes */
         DENSITY     FIXED BINARY(31),    /* bits per inch, 0 the default */
         PROCESSOR     CHARACTER(255),
         PROCESSOR_LEN FIXED BINARY(15);
@@ -216,7 +222,7 @@ IF HAS_CONTAINER THEN
 ANY_LABEL = ASSERTED('OVERRIDE.IDENTIFICATION');
 
 /* With no label, ask for one where VMS's MOUNT asks. */
-IF LABEL_LEN = 0 & ^HAS_CONTAINER & ^ANY_LABEL &
+IF LABEL_LEN = 0 & ^HAS_CONTAINER & ^ANY_LABEL & ^ASSERTED('FOREIGN') &
    IS_DRIVE(SUBSTR(DEVICE, 1, DEVICE_LEN)) THEN
     CALL ASK_LABEL;
 
@@ -238,8 +244,14 @@ ELSE IF ASSERTED('GROUP') THEN
 ELSE IF ASSERTED('SHARE') THEN
     FLAGS(1) = FLAGS(1) + MNT$M_SHARE;
 ELSE IF ^NEGATED('SHARE') & ^ANY_LABEL & ^ASSERTED('FOREIGN') &
-        MULTIUSER = 0 THEN
-    FLAGS(1) = FLAGS(1) + MNT$M_SYSTEM;
+        MULTIUSER = 0 THEN DO;
+    /* A container's drive isn't asked about before the container is in
+     * it: a drive nothing has named yet would be made an empty one. */
+    IF HAS_CONTAINER THEN
+        FLAGS(1) = FLAGS(1) + MNT$M_SYSTEM;
+    ELSE IF ^IS_TAPE(SUBSTR(DEVICE, 1, DEVICE_LEN)) THEN
+        FLAGS(1) = FLAGS(1) + MNT$M_SYSTEM;
+END;
 
 IF NEGATED('WRITE') THEN
     FLAGS(1) = FLAGS(1) + MNT$M_NOWRITE;
@@ -262,6 +274,9 @@ IF NEGATED('UNLOAD') THEN
 
 IF ASSERTED('FOREIGN') THEN
     FLAGS(1) = FLAGS(1) + MNT$M_FOREIGN;
+
+IF NEGATED('HDR3') THEN
+    FLAGS(1) = FLAGS(1) + MNT$M_NOHDR3;
 
 IF ANY_LABEL THEN
     FLAGS(1) = FLAGS(1) + MNT$M_OVR_IDENT;
@@ -310,6 +325,11 @@ END;
 IF ASSERTED('BLOCKSIZE') THEN DO;
     BLOCKSIZE = READ_NUMBER('BLOCKSIZE');
     CALL ADD_ITEM(MNT$_BLOCKSIZE, 4, ADDR(BLOCKSIZE));
+END;
+
+IF ASSERTED('RECORDSIZE') THEN DO;
+    RECORDSIZE = READ_NUMBER('RECORDSIZE');
+    CALL ADD_ITEM(MNT$_RECORDSIZ, 4, ADDR(RECORDSIZE));
 END;
 
 IF ASSERTED('DENSITY') THEN DO;
@@ -395,8 +415,9 @@ END NEGATED;
 
 
 /* IS_DRIVE says whether NAME is a disk drive the system has, a RAM disk
- * excepted: a mount from one needs a label. A device that isn't there,
- * or isn't a disk, is left to $MOUNT, which says what is wrong with it. */
+ * excepted, or a tape drive: a mount from one needs a label (a tape's
+ * unless /FOREIGN). A device that isn't there, or is neither, is left to
+ * $MOUNT, which says what is wrong with it. */
 IS_DRIVE: PROCEDURE(NAME) RETURNS(BIT(1));
 
 DECLARE NAME     CHARACTER(*),
@@ -405,6 +426,9 @@ DECLARE NAME     CHARACTER(*),
 
 IF MOD(LIB$GETDVI(DVI$_DEVCLASS, 0, NAME, DEVCLASS), 2) = 0 THEN
     RETURN('0'B);
+
+IF DEVCLASS = DC$_TAPE THEN
+    RETURN('1'B);
 
 IF DEVCLASS ^= DC$_DISK THEN
     RETURN('0'B);
@@ -415,6 +439,21 @@ IF MOD(LIB$GETDVI(DVI$_DEVTYPE, 0, NAME, DEVTYPE), 2) = 0 THEN
 RETURN(DEVTYPE ^= DT$_RAM_DISK);
 
 END IS_DRIVE;
+
+
+/* IS_TAPE says whether NAME is a tape drive, whose volume is the job's
+ * own unless MOUNT says otherwise. */
+IS_TAPE: PROCEDURE(NAME) RETURNS(BIT(1));
+
+DECLARE NAME     CHARACTER(*),
+        DEVCLASS FIXED BINARY(31);
+
+IF MOD(LIB$GETDVI(DVI$_DEVCLASS, 0, NAME, DEVCLASS), 2) = 0 THEN
+    RETURN('0'B);
+
+RETURN(DEVCLASS = DC$_TAPE);
+
+END IS_TAPE;
 
 
 /* ASK_LABEL asks for the label at the terminal, again while the reply

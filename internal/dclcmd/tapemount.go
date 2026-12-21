@@ -35,9 +35,7 @@ import (
 // (drv198's M01), with %MOUNT-I-WRITELOCK first for a reel without its
 // write ring. MOUNT defines a logical name for the tape in the job's
 // table: its third parameter, or TAPE$ without one (M01). Without
-// /FOREIGN, MOUNT looks for a VOL1 label in the reel's first block: a
-// reel without one, blank or not, is NOTLABELMT; a labeled tape's mount
-// is Phase 199's.
+// /FOREIGN, the mount is a labeled tape's (tapelabeled.go).
 //
 // DISMOUNT unloads the reel, which leaves the drive empty (Decision 5),
 // unless DISMOUNT/NOUNLOAD or MOUNT/NOUNLOAD says to leave it, rewound,
@@ -156,13 +154,15 @@ func (c *Context) tapeDrive(physical string) (*iodev.Device, bool) {
 //   - the console of a single-user system, where nothing else runs to
 //     attach a reel while MOUNT waits, as an empty disk drive's assisted
 //     mount fails there;
-//   - a mount without /FOREIGN, a labeled tape's (Phase 199's).
+//
+// A labeled tape's mount waits as a foreign one does (unconfirmed:
+// testdata/tp197 mounted a labeled tape only /NOASSIST).
 //
 // A batch job's mount waits, as an interactive one does (unconfirmed),
 // until STOP/QUEUE/ENTRY ends it.
 func (c *Context) waitForReel(d *iodev.Device, physical, label, logical string, q MountQualifiers, kind rms.MountKind, failure error) error {
 	switch {
-	case failure == nil, troubleOf(failure) != troubleEmpty, !q.Foreign, !q.Assist,
+	case failure == nil, troubleOf(failure) != troubleEmpty, !q.Assist,
 		c.RTL == nil, c.Wait == nil && !c.Service,
 		!c.RTL.Multiuser() && c.interactive():
 		return failure
@@ -197,17 +197,12 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		return err
 	}
 
-	// An empty drive is MEDOFL, which a foreign mount waits out
-	// (waitForReel) once its qualifiers have passed the checks below. A
-	// labeled tape's mount of an empty drive is Phase 199's.
+	// An empty drive is MEDOFL, which a mount waits out (waitForReel)
+	// once its qualifiers have passed the checks below.
 	_, loaded := c.Mounts.Tape(physical)
 
 	if !q.Foreign {
-		if !loaded {
-			return mountFailure(vmserrors.MOUNT_MEDOFL)
-		}
-
-		return c.labeledTape(physical)
+		return c.mountLabeledTape(d, physical, label, logical, q, kind, loaded)
 	}
 
 	// /QUOTA and /PROCESSOR are a volume's, which /FOREIGN refuses: DCL
@@ -224,9 +219,21 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		return mountFailure(vmserrors.MOUNT_ILLOPT)
 	}
 
-	if q.BlockSize > maxTapeBlockSize {
+	if q.BlockSize > maxTapeBlockSize || q.RecordSize > maxTapeBlockSize {
 		d.OpCnt += oversizeMountOperations
 		return mountFailure(vmserrors.MOUNT_SZTOOBIG)
+	}
+
+	// /RECORDSIZE, the records' size within a block, no larger than the
+	// block (the System Services manual's MNT$_RECORDSIZ; BADPARAM and
+	// the drive's RECSIZ unconfirmed).
+	blockSize := uint32(foreignBlockSize)
+	if q.BlockSize != 0 {
+		blockSize = q.BlockSize
+	}
+
+	if q.RecordSize > blockSize {
+		return mountFailure(vmserrors.MOUNT_BADPARAM)
 	}
 
 	// Any density MOUNT/DENSITY names is taken, 800 too, which a TU81
@@ -262,10 +269,8 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		d.DevChar |= devCharSWL
 	}
 
-	d.DevBufSize = foreignBlockSize
-	if q.BlockSize != 0 {
-		d.DevBufSize = q.BlockSize
-	}
+	d.DevBufSize = blockSize
+	d.RecSize = q.RecordSize
 
 	d.OpCnt += foreignMountOperations
 	d.VolName = m.Label
@@ -288,34 +293,6 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 	}
 
 	return nil
-}
-
-// labeledTape is MOUNT of the tape in physical's drive without /FOREIGN:
-// the reel's first block read, as MOUNT reads it for the volume's VOL1
-// label, and the tape rewound. A reel without one, blank (the read meets
-// the end of the data) or holding other records, is NOTLABELMT, as VMS
-// 7.1 said of both (tp197's D03 and W01). A labeled tape's mount is Phase
-// 199's; until then it is refused as an option govax hasn't (ILLOPT).
-func (c *Context) labeledTape(physical string) error {
-	unit := c.Mounts.TapeUnit(physical)
-	unit.PackAck()
-
-	if d, found := c.Devices.Find(physical); found {
-		d.OpCnt += labeledMountOperations
-	}
-
-	r, _ := unit.Read(false, rms.MaxTapeRead)
-	unit.Rewind()
-
-	if c.RTL != nil {
-		c.RTL.UpdateTapeDevice(physical)
-	}
-
-	if r.Outcome != rms.TapeOK || len(r.Data) < 80 || string(r.Data[:4]) != "VOL1" {
-		return mountFailure(vmserrors.MOUNT_NOTLABELMT)
-	}
-
-	return mountFailure(vmserrors.MOUNT_ILLOPT)
 }
 
 // settleTapeAllocation allocates the drive d to the owner of a private

@@ -286,7 +286,8 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	name := c.diskName(d.Name) + ":"
 
 	// A tape drive's volume columns are empty unless a tape is mounted.
-	// A foreign tape's are the label MOUNT was given, after three blanks,
+	// A foreign tape's are the label MOUNT was given (a labeled one's
+	// VOL1's), after three blanks,
 	// no free blocks, and a transaction and mount count of 1 each, and a
 	// second line says "foreign", and "wrtlck" when the mount can't
 	// write, padded to the status's 16 columns (testdata/drv198's M01
@@ -300,12 +301,21 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 
 			c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt), label, 0, 1, 1)
 
-			more := "foreign"
-			if !m.Writable {
-				more += " wrtlck"
+			// A labeled volume's line stands alone (testdata/tp197's
+			// I02), but for "wrtlck" when the mount can't write
+			// (unconfirmed).
+			more := ""
+			if m.Foreign {
+				more = "foreign"
 			}
 
-			c.Printf("%-24s%-16s\n", "", more)
+			if !m.Writable {
+				more = strings.TrimSpace(more + " wrtlck")
+			}
+
+			if more != "" {
+				c.Printf("%-24s%-16s\n", "", more)
+			}
 
 			return
 		}

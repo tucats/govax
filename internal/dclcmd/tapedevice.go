@@ -102,10 +102,13 @@ var (
 // MT$M_HWL; and the parity, odd unless DEVDEPEND has MT$M_PARITY
 // (testdata/tp197's D01, D03, F03, U01, and W01), and "position lost"
 // with MT$M_LOST, after "write-locked" (testdata/drv198's Q01 and R01).
-// The words for MT$M_EOF and MT$M_EOT ("end-of-file", "end-of-tape"),
-// and their places, are unconfirmed, as are "even parity" and the
-// phrase for a mount made /NOUNLOAD.
-func tapeVolumeStatus(devDepend uint32, unload bool) string {
+// A labeled volume is "subject to mount verification", after the
+// position and before the parity (tp197's I02; its place among
+// "write-locked" and "position lost" unconfirmed). The words for
+// MT$M_EOF and MT$M_EOT ("end-of-file", "end-of-tape"), and their
+// places, are unconfirmed, as are "even parity" and the phrase for a
+// mount made /NOUNLOAD.
+func tapeVolumeStatus(devDepend uint32, unload, verified bool) string {
 	words := []string{}
 	if !unload {
 		words = append(words, "no-unload on dismount")
@@ -124,6 +127,10 @@ func tapeVolumeStatus(devDepend uint32, unload bool) string {
 		if devDepend&w.bit != 0 {
 			words = append(words, w.word)
 		}
+	}
+
+	if verified {
+		words = append(words, "subject to mount verification")
 	}
 
 	parity := "odd parity"
@@ -183,7 +190,11 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 	}
 
 	if mounted {
-		phrases = append(phrases, "mounted foreign")
+		if m.Foreign {
+			phrases = append(phrases, "mounted foreign")
+		} else {
+			phrases = append(phrases, "mounted")
+		}
 
 		if !m.Writable {
 			phrases = append(phrases, "software write-locked")
@@ -220,6 +231,13 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 		}
 	}
 
+	// A labeled volume's protection is the device's while it is
+	// mounted: VMS 7.1 showed S:RWPL,O:RWPL,G:RWPL,W:RWPL for a volume
+	// without a VOL2 (testdata/tp197's I02).
+	if mounted && m.Labeled() {
+		protection = uint32(m.Protection)
+	}
+
 	c.vmsRow("Error count", d.ErrCnt, "Operations completed", d.OpCnt)
 	c.vmsRow("Owner process", owner, "Owner UIC", c.uicText(ownerUIC))
 	c.vmsRow("Owner process ID", fmt.Sprintf("%08X", d.PID), "Dev Prot", protectionText(protection))
@@ -227,18 +245,40 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 
 	if mounted {
 		// A foreign tape's label is the one MOUNT was given, padded to
-		// an ANSI label's six characters (testdata/drv198's M01).
+		// an ANSI label's six characters (testdata/drv198's M01), its
+		// relative volume 0 and its ACP none; a labeled volume's is
+		// VOL1's, the first volume of its set, and its ACP the drive's
+		// (testdata/tp197's I02).
+		volume, acp := 0, `""`
+		if m.Labeled() {
+			volume, acp = 1, fmt.Sprintf("%q", tapeACPName(d.Name))
+		}
+
 		c.Printf("\n")
-		c.vmsRow("Volume label", fmt.Sprintf("%q", fmt.Sprintf("%-6s", m.Label)), "Relative volume no.", 0)
+		c.vmsRow("Volume label", fmt.Sprintf("%q", fmt.Sprintf("%-6s", m.Label)), "Relative volume no.", volume)
 		c.vmsRow("Record size", d.RecSize, "Transaction count", 1)
 		c.vmsRow("Mount status", mountStatus(m.Owner.Kind), "Mount count", 1)
-		c.Printf("    %s%*s\n", "ACP process name", 32-len("ACP process name"), `""`)
+		c.Printf("    %s%*s\n", "ACP process name", 32-len("ACP process name"), acp)
 	}
 
 	c.vmsRow("Density", tapeDensity(d.DevDepend), "Format", tapeFormat(d.DevDepend))
 	c.Printf("\n")
-	c.Printf("  Volume status:  %s.\n", tapeVolumeStatus(d.DevDepend, mounted && !m.NoUnload))
+	c.Printf("  Volume status:  %s.\n", tapeVolumeStatus(d.DevDepend, mounted && !m.NoUnload, mounted && m.Labeled()))
 	c.Printf("\n")
+}
+
+// tapeACPName is the name SHOW DEVICE/FULL gives the ACP process of a
+// labeled tape mounted on the drive device: its unit's name and "AACP",
+// as VMS 7.1 named MUA0:'s MUA0AACP (testdata/tp197's I02; the other
+// units' names, and what the name means, unconfirmed). govax has no ACP
+// processes: its tape ACP runs in the process that calls it.
+func tapeACPName(device string) string {
+	name := strings.TrimSuffix(strings.TrimPrefix(device, "_"), ":")
+	if i := strings.LastIndexByte(name, '$'); i >= 0 {
+		name = name[i+1:]
+	}
+
+	return name + "AACP"
 }
 
 // TapeDrivesSetting is the configuration key that says how many tape

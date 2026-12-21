@@ -40,6 +40,9 @@ type MountItems struct {
 	Density    uint32
 	HasDensity bool
 
+	// RecordSize is MNT$_RECORDSIZ's value, 0 when the list has none.
+	RecordSize uint32
+
 	// Container is the container GOVAX$MOUNT_CONTAINER puts in the drive
 	// for the mount (internal/mountrtl's container.go); no item code
 	// gives one, so a $MOUNT never reaches a host file.

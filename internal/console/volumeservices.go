@@ -175,6 +175,8 @@ func mountRequest(items corevms.MountItems) dclcmd.MountRequest {
 			Density:   items.Density,
 
 			HasDensity: items.HasDensity,
+			RecordSize: items.RecordSize,
+			NoHDR3:     flag("NOHDR3"),
 		},
 	}
 
@@ -186,12 +188,18 @@ func mountRequest(items corevms.MountItems) dclcmd.MountRequest {
 		req.Label = items.Labels[0]
 	}
 
-	if flag("OVR_IDENT") {
-		req.Qualifiers.Override = append(req.Qualifiers.Override, "IDENTIFICATION")
-	}
-
-	if flag("OVR_LOCK") {
-		req.Qualifiers.Override = append(req.Qualifiers.Override, "LOCK")
+	// The overrides, by /OVERRIDE's keywords.
+	for _, o := range []struct{ flag, keyword string }{
+		{"OVR_IDENT", "IDENTIFICATION"},
+		{"OVR_LOCK", "LOCK"},
+		{"OVR_ACCESS", "ACCESSIBILITY"},
+		{"OVR_EXP", "EXPIRATION"},
+		{"OVR_VOLO", "OWNER_IDENTIFIER"},
+		{"OVR_SETID", "SETID"},
+	} {
+		if flag(o.flag) {
+			req.Qualifiers.Override = append(req.Qualifiers.Override, o.keyword)
+		}
 	}
 
 	q := &req.Qualifiers

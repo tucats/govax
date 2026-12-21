@@ -222,6 +222,13 @@ func (u *Utility) containerName(a rms.Attachment) string {
 
 // containerLabel is the label of the volume in a's drive.
 func (u *Utility) containerLabel(a rms.Attachment) string {
+	// A mounted tape's is its mount's: a labeled volume's VOL1 label,
+	// or the label a foreign mount was given. A reel not mounted isn't
+	// read for one, which would move it.
+	if m, mounted := u.Mounts.TapeMounted(a.Device); mounted && m.Label != "" {
+		return m.Label
+	}
+
 	if label, ok := u.Mounts.AttachedLabel(a.Device); ok {
 		return label
 	}
@@ -236,7 +243,8 @@ func (u *Utility) containerLabel(a rms.Attachment) string {
 func (u *Utility) containerStatus(a rms.Attachment) string {
 	var words []string
 
-	if _, mounted := u.Mounts.Lookup(a.Device); mounted {
+	_, tapeMounted := u.Mounts.TapeMounted(a.Device)
+	if _, mounted := u.Mounts.Lookup(a.Device); mounted || tapeMounted {
 		words = append(words, "mounted")
 	} else {
 		words = append(words, "not mounted")

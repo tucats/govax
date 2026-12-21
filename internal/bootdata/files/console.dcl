@@ -687,6 +687,11 @@ grammar console
                     /type=$number
         qualifier   density              -
                     /type=$any
+        ! A labeled tape's (Phase 199): /RECORDSIZE, its files' record
+        ! size, and /NOHDR3, no HDR3 labels written.
+        qualifier   recordsize           -
+                    /type=$number
+        qualifier   hdr3
         qualifier   processor            -
                     /type=$any
         disallow    foreign and quota /conflict

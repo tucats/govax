@@ -84,12 +84,19 @@ type MountQualifiers struct {
 	// the drive.
 	Foreign, NoUnload bool
 
-	// BlockSize is /BLOCKSIZE (MNT$_BLOCKSIZE), a foreign tape's default
-	// block size, 0 for none given (512). Density is /DENSITY
+	// BlockSize is /BLOCKSIZE (MNT$_BLOCKSIZE), a tape's default block
+	// size, 0 for none given (512 foreign, 2048 labeled). Density is /DENSITY
 	// (MNT$_DENSITY) in bits per inch, 0 for DEFAULT, when HasDensity.
 	BlockSize  uint32
 	Density    uint32
 	HasDensity bool
+
+	// RecordSize is /RECORDSIZE (MNT$_RECORDSIZ), the record size of a
+	// labeled tape's files, 0 for none given (the block size). NoHDR3 is
+	// /NOHDR3 (MNT$M_NOHDR3): the files written get no HDR3 label
+	// (docs/planning/PHASE-199 - ANSI tape volumes.md, subtask 3).
+	RecordSize uint32
+	NoHDR3     bool
 }
 
 // overrides reports whether q's /OVERRIDE has keyword.
@@ -341,6 +348,6 @@ func notMountedFailure(*rms.NotMountedError) error {
 // message shown, and $STATUS the status with STS$M_INHIB_MSG set, as
 // VMS 7.1's MOUNT left it, having shown the message itself
 // (%X10720844: testdata/vol148's J07).
-func mountFailure(status uint32) error {
-	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: vmserrors.New(status).Error()}
+func mountFailure(status uint32, args ...any) error {
+	return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: vmserrors.New(status, args...).Error()}
 }

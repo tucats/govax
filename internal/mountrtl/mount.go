@@ -241,6 +241,8 @@ func decodeMountItems(env *corevms.Environment, list uint32) (corevms.MountItems
 			items.Protection, items.HasProtection = uint16(littleEndian(it.Data[:min(len(it.Data), 2)], 0)), true
 		case itemCode("BLOCKSIZE"):
 			items.BlockSize = littleEndian(it.Data, 0)
+		case itemCode("RECORDSIZ"):
+			items.RecordSize = littleEndian(it.Data, 0)
 		case itemCode("DENSITY"):
 			items.Density, items.HasDensity = littleEndian(it.Data, 0), true
 		}
@@ -271,19 +273,22 @@ func littleEndian(data []byte, at int) uint32 {
 // label out (labelNeeded).
 //
 // tapeDrive says the device is a tape drive (docs/planning/PHASE-198 -
-// magtape driver.md, subtask 7): its mount may be foreign, and a foreign
-// one takes MNT$_BLOCKSIZE and MNT$_DENSITY, which the engine checks.
-// A tape's other items, and a tape's mount without MNT$M_FOREIGN, are
-// Phase 199's labeled tapes', ILLOPT until then.
+// magtape driver.md, subtask 7): its mount takes MNT$_BLOCKSIZE,
+// MNT$_RECORDSIZ, and MNT$_DENSITY, which the engine checks, and a
+// mount of one needs no label when it is foreign (docs/planning/
+// PHASE-199 - ANSI tape volumes.md, subtask 3). A tape's other items
+// (UCS) are ILLOPT.
 func checkMountItems(items corevms.MountItems, needLabel, tapeDrive bool) uint32 {
 	flag := func(name string) bool { return items.Flags&mountFlag(name) != 0 }
 
 	var shadowName, shadowMember, tape, illQual, confQual bool
 
-	foreignTape := tapeDrive && flag("FOREIGN")
+	if tapeDrive && flag("FOREIGN") {
+		needLabel = false
+	}
 
 	for _, code := range items.Items {
-		if foreignTape && (code == itemCode("BLOCKSIZE") || code == itemCode("DENSITY")) {
+		if tapeDrive && (code == itemCode("BLOCKSIZE") || code == itemCode("RECORDSIZ") || code == itemCode("DENSITY")) {
 			continue
 		}
 

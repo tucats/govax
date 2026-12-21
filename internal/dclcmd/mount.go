@@ -318,7 +318,8 @@ func (c *Context) MountVolume(req MountRequest) error { return c.mountCommand(re
 
 // MountNeedsLabel reports whether a $MOUNT of device must name the
 // volume's label: a mount from a disk drive the system has, which isn't
-// a RAM disk. A RAM disk's label is its DEFINE/DEVICE label or its
+// a RAM disk, or from a tape drive (unless the mount is foreign, which
+// $MOUNT's item check knows). A RAM disk's label is its DEFINE/DEVICE label or its
 // unit's name when none is given (mountRAMDisk), a govax device VMS
 // hasn't. A device that isn't there, or isn't a disk, gets its own
 // refusal (NOSUCHDEV, NOTFILEDEV, ...) rather than BADPARAM
@@ -332,6 +333,10 @@ func (c *Context) MountNeedsLabel(device string) bool {
 
 	if _, ramDisk := RAMDiskName(physical); ramDisk {
 		return false
+	}
+
+	if _, tape := c.tapeDrive(physical); tape {
+		return true
 	}
 
 	return c.driveExists(physical) && !c.notDisk(physical)
@@ -380,10 +385,32 @@ func (c *Context) mountCommand(req MountRequest) error {
 
 	// A tape drive's mount (tapemount.go).
 	if d, tape := c.tapeDrive(physical); tape {
-		label := strings.TrimRight(req.Label, " ")
-		err := c.mountTape(d, physical, label, req.LogicalName, q, kind)
+		label, logical := strings.TrimRight(req.Label, " "), req.LogicalName
 
-		return c.waitForReel(d, physical, label, req.LogicalName, q, kind, err)
+		// A tape is the job's own unless MOUNT says otherwise, in a
+		// single-user session too, as a foreign one is (mountKind).
+		if kind == rms.MountSystem && !q.System && c.RTL != nil {
+			kind = rms.MountPrivate
+		}
+
+		// A labeled tape's mount needs a label, as a disk's does
+		// (mountFromDrive), unless /OVERRIDE=IDENTIFICATION.
+		if label == "" && !q.Foreign && !anyLabel {
+			if c.Service {
+				return mountFailure(vmserrors.MOUNT_BADPARAM)
+			}
+
+			asked, name, ok, err := c.askLabel(logical)
+			if err != nil || !ok {
+				return err
+			}
+
+			label, logical = asked, name
+		}
+
+		err := c.mountTape(d, physical, label, logical, q, kind)
+
+		return c.waitForReel(d, physical, label, logical, q, kind, err)
 	}
 
 	// A device the system has that holds no volume: NOTFILEDEV for a

@@ -985,7 +985,7 @@ func (d *Dispatcher) bindGrammar() {
 			q.Container = r.String("CONTAINER")
 		}
 
-		// A foreign tape's qualifiers (Phase 198): /FOREIGN, /NOUNLOAD,
+		// A tape's qualifiers (Phase 198): /FOREIGN, /NOUNLOAD,
 		// /BLOCKSIZE=n, and /DENSITY=DEFAULT or bits per inch.
 		q.Foreign = asserted("FOREIGN")
 		q.NoUnload = r.Negated("UNLOAD")
@@ -1001,6 +1001,18 @@ func (d *Dispatcher) bindGrammar() {
 
 			q.BlockSize = uint32(n)
 		}
+
+		// A labeled tape's (Phase 199): /RECORDSIZE=n and /NOHDR3.
+		if asserted("RECORDSIZE") {
+			n, err := strconv.ParseUint(r.String("RECORDSIZE"), 10, 32)
+			if err != nil || n == 0 {
+				return vmserrors.New(vmserrors.MOUNT_BADPARAM)
+			}
+
+			q.RecordSize = uint32(n)
+		}
+
+		q.NoHDR3 = r.Negated("HDR3")
 
 		if asserted("DENSITY") {
 			density, ok := dclcmd.ParseTapeDensity(r.String("DENSITY"))
