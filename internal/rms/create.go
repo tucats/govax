@@ -171,6 +171,11 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 		return ctx.openIndirect(fabAddr, nam, p, fop)
 	}
 
+	// A file on a labeled tape (rmstape.go).
+	if key, ok := ctx.tapeDevice(p); ok {
+		return ctx.createTape(fabAddr, nam, p, key, fac, fop, chain)
+	}
+
 	var (
 		ifi        uint16
 		created    bool

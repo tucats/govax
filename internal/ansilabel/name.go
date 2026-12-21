@@ -322,20 +322,25 @@ func QuoteName(name string) string {
 }
 
 // SpecOf is the file specification of the file name with version v, as
-// the tape's ACP gives it to a program: a VMS name as NAME.TYPE;V (a
-// period added for a name without a type), any other name quoted,
-// "NAME";V (unconfirmed: the guide's examples show both "NAME";V and
-// "NAME".; for names given without a version).
+// the tape's ACP gives it to a program: ShownName's, then ";V".
 func SpecOf(name string, v int) string {
-	version := strconv.Itoa(v)
+	return ShownName(name) + ";" + strconv.Itoa(v)
+}
 
-	if IsVMSName(name) {
-		if !strings.Contains(name, ".") {
-			name += "."
-		}
-
-		return name + ";" + version
+// ShownName is a tape file's name as a file specification shows it: a
+// VMS name with a type as it is, NAME.TYPE; one without a period
+// quoted, with an empty type after it, "NAME". (VMS 7.1's DIRECTORY
+// showed A_LONG_FILE_NAME_, a name written to a tape mounted /NOHDR3,
+// as "A_LONG_FILE_NAME_".;1, testdata/rms200's B02); any other name
+// quoted, "NAME" (unconfirmed: the guide's examples show both "NAME";V
+// and "NAME".;).
+func ShownName(name string) string {
+	switch {
+	case IsVMSName(name) && strings.Contains(name, "."):
+		return name
+	case !strings.Contains(name, "."):
+		return QuoteName(name) + "."
 	}
 
-	return QuoteName(name) + ";" + version
+	return QuoteName(name)
 }

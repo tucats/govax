@@ -65,6 +65,12 @@ func SysErase(ctx *Context, argv []uint32) (uint32, error) {
 		return fabStatus(ctx, fabAddr, rmsWildcardError, 0)
 	}
 
+	// A tape file can't be erased: RMS$_IOP (VMS 7.1, testdata/rms200's
+	// R04).
+	if _, onTape := ctx.tapeDevice(p); onTape {
+		return fabStatus(ctx, fabAddr, rmsIOP, 0)
+	}
+
 	found, sts, err := eraseOnVolume(ctx, p)
 	if err != nil {
 		return 0, err

@@ -50,6 +50,10 @@ type foundFile struct {
 	// Superseded says $CREATE's FOP SUP replaced a file of the same name
 	// and version (RMS$_SUPERSEDE).
 	Superseded bool
+
+	// ShownVersion, when set, is the resultant string's version in place
+	// of Version's: a tape file $CREATE makes is ";0" (rmstape.go).
+	ShownVersion string
 }
 
 // resultant is f's resultant string's fields.
@@ -59,8 +63,17 @@ func (f foundFile) resultant() fileName {
 		Dir:  f.Parsed.Dir,
 		Name: f.Name,
 		Type: "." + f.Type,
-		Ver:  versionText(f.Version),
+		Ver:  f.versionShown(),
 	}
+}
+
+// versionShown is f's version as its resultant string shows it.
+func (f foundFile) versionShown() string {
+	if f.ShownVersion != "" {
+		return f.ShownVersion
+	}
+
+	return versionText(f.Version)
 }
 
 // namOutputs says what a NAM gets besides FID, DID, and DVI: the
@@ -80,8 +93,8 @@ var allOutputs = namOutputs{Expanded: true, Resultant: true, FNB: true}
 // and the strings as VMS does but no FID, DID, or DVI (the oracle's OPEN
 // case 10).
 func (ctx *Context) fillNAM(fab, nam uint32, f foundFile, out namOutputs) (uint32, error) {
-	_ = fab 
-	
+	_ = fab
+
 	if out.Expanded {
 		if err := ctx.storeExpanded(nam, f.Parsed); err != nil {
 			return 0, err

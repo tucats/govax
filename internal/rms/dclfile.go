@@ -227,6 +227,16 @@ func (s *Session) OpenDCLFile(loc FileLocation, a DCLAccess) (*DCLFile, error) {
 			return fail(name, rmsWildcardError)
 		}
 
+		// A labeled tape's file is DCL's own on a tape (dcltape.go).
+		if key, ok := ctx.tapeDevice(p); ok {
+			f, sts := ctx.openDCLTape(p, key, a)
+			if sts != 0 {
+				return fail(name, sts)
+			}
+
+			return f, nil
+		}
+
 		if a.creates() {
 			handle, found, sts = createDCLFile(ctx, fac, shr, a.recordAttributes(), p)
 			if sts != 0 {
@@ -466,6 +476,10 @@ func (f *DCLFile) Get() ([]byte, uint32) {
 		return f.host.get()
 	}
 
+	if f.handle.IsTape() {
+		return f.getTape()
+	}
+
 	if f.handle.indexedRecords() {
 		return f.Read(DCLRead{})
 	}
@@ -522,6 +536,10 @@ func (h *FileHandle) getSequential(ctx *Context) ([]byte, uint32) {
 func (f *DCLFile) Put(record []byte) uint32 {
 	if f.host != nil {
 		return f.host.put(record)
+	}
+
+	if f.handle.IsTape() {
+		return f.putTape(record)
 	}
 
 	if f.handle.indexedRecords() {
@@ -590,6 +608,12 @@ func (f *DCLFile) Update(record []byte) uint32 {
 		return f.host.update(record)
 	}
 
+	// A tape file's records can't be written over: RMS$_CUR, as VMS
+	// 7.1's $UPDATE of one said (testdata/rms200's R04).
+	if f.handle.IsTape() {
+		return rmsNoCurrent
+	}
+
 	if f.handle.indexedRecords() {
 		return f.updateIndexed(record)
 	}
@@ -653,6 +677,10 @@ func (f *DCLFile) Close() error {
 	}
 
 	defer f.ctx.Files.Release(f.ifi)
+
+	if f.handle.IsTape() {
+		return f.ctx.closeTape(f.handle, 0)
+	}
 
 	err := closeVolumeFile(f.handle, f.handle.closeRevision)
 

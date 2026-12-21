@@ -91,6 +91,11 @@ type tapeACP struct {
 
 	// open is the file accessed, nil for none.
 	open *TapeFile
+
+	// lookups counts the lookups by name of one file (TapeFiles without
+	// a wildcard), which end a wildcard F$SEARCH of the tape
+	// (TapeLookups).
+	lookups int
 }
 
 // tapeHeaders are a file's header labels, as read from the tape.
@@ -204,6 +209,26 @@ type TapeCreate struct {
 
 	// Today is the date, the file's creation date.
 	Today ansilabel.Date
+
+	// BlockSize is the file's block size, 0 for the mount's: RMS's
+	// FAB$W_BLS (rmstape.go).
+	BlockSize int
+
+	// PrintControlKept says HDR2 gives a print file's form control as
+	// kept in its records ('M'), as VMS 7.1's RMS did for a program's
+	// $CREATE of VFC.DAT; COPY's VFC.TXT and DCL's DCL.TXT, with the
+	// same attributes in HDR3, said carriage return (' ') (testdata/
+	// rms200's rms.tap and scratch.tap). Why they differ is unconfirmed.
+	PrintControlKept bool
+}
+
+// blockSizeFor is the block size of a file c creates on the volume m.
+func (c TapeCreate) blockSizeFor(m TapeMount) uint32 {
+	if c.BlockSize > 0 {
+		return uint32(c.BlockSize)
+	}
+
+	return m.BlockSize
 }
 
 // TapeFile is a file accessed on a labeled tape.
@@ -228,6 +253,11 @@ type TapeFile struct {
 
 	// atEnd says a read met the tape mark that ends the file's data.
 	atEnd bool
+
+	// given is the record attributes a create gave, nil for none: the
+	// records are written by them, whether or not the labels hold them
+	// (Stream; a mount /NOHDR3 writes no HDR3).
+	given *[ansilabel.AttributesSize]byte
 }
 
 // Info is the file's TapeFileInfo.
@@ -658,7 +688,7 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 		return nil, TapeFileInfo{}, ErrTapeBadName
 	case !spec.HasVersion:
 		return nil, TapeFileInfo{}, ErrACPBadVersion
-	case c.RecordAttributes && c.Attributes != nil && !tapeAttributesFit(c.Attributes.RecordAttributes, int(m.BlockSize)):
+	case c.RecordAttributes && c.Attributes != nil && !tapeAttributesFit(c.Attributes.RecordAttributes, int(c.blockSizeFor(*m))):
 		return nil, TapeFileInfo{}, ErrTapeBadAttributes
 	}
 
@@ -736,6 +766,11 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 	f := &TapeFile{table: t, key: normalizeDeviceName(device), info: info, hdrs: hdrs, write: true}
 	acp.open, acp.next = f, position
 
+	if c.RecordAttributes && c.Attributes != nil {
+		given := c.Attributes.RecordAttributes
+		f.given = &given
+	}
+
 	if !open {
 		return nil, info, f.Deaccess()
 	}
@@ -787,10 +822,10 @@ func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeH
 
 	if !c.RecordAttributes {
 		fat[0], fat[1] = fatFixed, fatCR
-		binary.LittleEndian.PutUint16(fat[2:], uint16(m.BlockSize))
+		binary.LittleEndian.PutUint16(fat[2:], uint16(c.blockSizeFor(*m)))
 	}
 
-	h := tapeHeaders{h1: h1, h2: header2For(fat, m.BlockSize)}
+	h := tapeHeaders{h1: h1, h2: header2For(fat, c.blockSizeFor(*m), c.PrintControlKept)}
 
 	if !m.NoHDR3 {
 		h.h3 = &ansilabel.Header3{Attributes: fat}
@@ -802,9 +837,11 @@ func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeH
 
 // tapeAttributesFit reports whether a file of record attributes fat
 // fits blocks of blockSize bytes: its record size (FAT$W_RSIZE, the
-// longest record or a fixed record's size) at most the largest record
-// the blocks take (TapeStream's MaxRecord), and for undefined records
-// its largest record (FAT$W_MAXREC) at most a block. VMS 7.1's ACP
+// longest record or a fixed record's size) and its largest record
+// (FAT$W_MAXREC, RMS's MRS) at most the largest record the blocks take
+// (TapeStream's MaxRecord; VMS 7.1 refused MRS 3000 in blocks of 2048,
+// testdata/rms200's R02), and for undefined records its largest record
+// at most a block. VMS 7.1's ACP
 // refused a create of a variable-length file whose longest record and
 // its count passed the block, SS$_BADATTRIB (testdata/rms200's C01:
 // 2045 bytes in blocks of 2048; B01: 2044 in blocks of 512), and took
@@ -821,8 +858,9 @@ func tapeAttributesFit(fat [ansilabel.AttributesSize]byte, blockSize int) bool {
 	}
 
 	st := TapeStream{format: ondisk.RecordFormat(fat[0] & 0x0F), blockSize: blockSize}
+	mrs := int(binary.LittleEndian.Uint16(fat[16:]))
 
-	return rsize <= st.MaxRecord()
+	return rsize <= st.MaxRecord() && mrs <= st.MaxRecord()
 }
 
 // The record formats and attributes of $FATDEF that HDR2 tells.
@@ -830,8 +868,10 @@ const (
 	fatUndefined = 0
 	fatFixed     = 1
 	fatVariable  = 2
+	fatVFC       = 3
 	fatFortran   = 1 // FAT$V_FORTRANCC
 	fatCR        = 2 // FAT$V_IMPLIEDCC
+	fatPrint     = 4 // FAT$V_PRINTCC
 )
 
 // header2For is HDR2 for a file whose record attributes are fat,
@@ -843,7 +883,7 @@ const (
 // (FAT$W_MAXREC: files.tap's 512), or the block size for none, as VMS
 // 7.1 wrote testdata/ans199's D.DAT; the form control A for FORTRAN
 // carriage control, a space for carriage return, M for none.
-func header2For(fat [ansilabel.AttributesSize]byte, blockSize uint32) *ansilabel.Header2 {
+func header2For(fat [ansilabel.AttributesSize]byte, blockSize uint32, printKept bool) *ansilabel.Header2 {
 	rsize := int(binary.LittleEndian.Uint16(fat[2:]))
 
 	h2 := &ansilabel.Header2{BlockLength: int(blockSize), FormControl: ansilabel.FormControlNone}
@@ -857,16 +897,28 @@ func header2For(fat [ansilabel.AttributesSize]byte, blockSize uint32) *ansilabel
 			h2.RecordLength = maxrec
 		}
 	default:
+		// A D record's length: the longest record, its fixed control,
+		// and its count, or the block for a file with no longest record
+		// (VMS 7.1: V.TXT's 132 gave 136, VFC.TXT's 44 and 2 of control
+		// 50, S.TXT's 18 22, T.TXT's 0 2048; testdata/rms200's
+		// scratch.tap).
 		h2.RecordFormat, h2.RecordLength = ansilabel.FormatVariable, int(blockSize)
-		if fat[0]&0x0F == fatVariable && rsize > 0 {
-			h2.RecordLength = rsize + 4
+		if rsize > 0 {
+			control := 0
+			if fat[0]&0x0F == fatVFC {
+				control = int(fat[15])
+			}
+
+			h2.RecordLength = rsize + control + tapeCountSize
 		}
 	}
 
+	// Print-file carriage control is carriage return's ' ' (VMS 7.1's
+	// VFC.TXT), unless the records are said to keep it (PrintControlKept).
 	switch {
 	case fat[1]&fatFortran != 0:
 		h2.FormControl = ansilabel.FormControlFortran
-	case fat[1]&fatCR != 0:
+	case fat[1]&fatCR != 0, fat[1]&fatPrint != 0 && !printKept:
 		h2.FormControl = ansilabel.FormControlCR
 	}
 

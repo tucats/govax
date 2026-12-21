@@ -194,7 +194,9 @@ The program's are Phase 197's Part B. This phase's own:
 6. **A program's RMS on a tape**: $PARSE and $SEARCH, $CREATE, $OPEN, $CONNECT, $GET,
    $PUT, $FIND, $REWIND, $SPACE, $DISPLAY, $CLOSE, $READ and $WRITE,
    $NXTVOL's refusal until subtask 9; the FOP options; TYPE.EXE through
-   it; DCL's OPEN, READ, WRITE; F$FILE_ATTRIBUTES.
+   it; DCL's OPEN, READ, WRITE; F$FILE_ATTRIBUTES. (done 2026-12-20,
+   with most of subtask 8: `TestRMS200Oracle` built, every case and
+   reel but C06's matching)
 7. **The refusals**: what a tape can't do, with VMS's statuses and
    messages (the probe's).
 8. **`TestRMS200Oracle`**: the capture and the reels held to VMS's,
@@ -221,8 +223,10 @@ probe rms200 written and run at govax, ready for the author's run on
 simh; tape records (`rms.TapeStream`) and the utilities on a tape
 (COPY, TYPE's fallback), DIRECTORY, F$SEARCH, and F$PARSE done. The
 author's simh run of rms200 is under way; its capture's C cases so far
-are read in the log (2026-12-20, subtask 5). Next is subtask 6, a
-program's RMS on a tape.
+are read in the log (2026-12-20, subtask 5). The run finished, and
+subtask 6, a program's RMS on a tape, is done, with
+`TestRMS200Oracle`: every case and reel matches VMS's but C06's
+refusals and what follows from them, subtask 7's.
 
 ## The R cases: a program's RMS at VMS 7.1 (the author's run)
 
@@ -287,6 +291,73 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtask 6: a program's RMS on a tape (`rms/rmstape.go`), DCL's OPEN,
+  READ, and WRITE (`rms/dcltape.go`), and the lexical functions, held
+  to the R cases by dclcmd's `TestRMSTapeRCases` (RMS200 run with each
+  case's commands, the output held to the capture's) and to the whole
+  run by multitest's `TestRMS200Oracle` (subtask 8's, built now: the
+  probe run at govax, each case but S00 and S01 held to VMS's capture,
+  and the three reels byte for byte). The services go through one
+  table (`tapeRABServices`) over one record layer, `tapeRecords`, that
+  a program's RAB and DCL's file share. What the run settled, beyond
+  the R cases' rules above:
+  - **Labels.** HDR2's D record length is the longest record, its
+    fixed control, and the count, or the block for none, every D
+    format (V.TXT 136, VFC.TXT 50, T.TXT 2048); its form control is
+    FORTRAN's 'A', carriage return's ' ', else 'M'. A print file is
+    ' ' for COPY's VFC.TXT and DCL's DCL.TXT and 'M' for a program's
+    VFC.DAT, with the same HDR3 (`TapeCreate.PrintControlKept`; why,
+    unconfirmed). HDR3's end-of-file block is 1 for RMS's files. A
+    stream file with no carriage control is given carriage return
+    (STM, STMLF, and STMCR.DAT's HDR3 say 02), as COPY gives a
+    Stream_LF disk file with none, disk to disk too
+    (`copyCarriageControl`). DCL's OPEN/WRITE takes the ACP's
+    expiration, the day it's made.
+  - **Blocks.** A fixed record doesn't straddle blocks: a block it
+    doesn't fit is padded to the block size (FIX.DAT's 2048, 20
+    records of 100 and 48 bytes, counted from where the stale data
+    past R06's EXP.DAT sat; the padding's character unseen, taken to
+    be the circumflex), the last left short. Undefined records don't
+    straddle either, and each block is written from one buffer: the
+    bytes past the records are the last block's (UDF.DAT's second
+    block, 605 bytes then the first block's from 605 on).
+  - **COPY from a tape** drops "no spanned records" (LONG.TXT's copy
+    49 blocks), leaves a VFC file's control out of its longest
+    record, writes undefined records as they come (ods2's writer
+    took each to be the longest), and gives a file with a default
+    extension whole extensions (TPVAL.EXE, 4 blocks, extend 20: 21
+    allocated, the cluster's 20 rounded; `extendedAllocation`).
+  - **RHB 0.** A $PUT to a VFC file with no RAB$L_RHB writes FSZ
+    zeros as the control, and such a $GET leaves the control out, as
+    VMS does (govax's old convention of the control in the record is
+    gone; the PPF and sharing tests' fixtures pass it by RHB).
+  - **Names.** $PARSE on a tape checks the device only and fills in
+    the default directory; $SEARCH's names are `MUA1:[]NAME;1` from
+    the tape's place around, then RMS$_NMF, or RMS$_FNF if nothing
+    matched. A tape file's name without a period is shown quoted,
+    `"NAME".;1` (`ansilabel.ShownName`), and matches `*.*` but not
+    `A*.*`. A wildcard F$SEARCH stream on a tape ends when a lookup
+    by name has happened since it began (`Session.TapeLookups`; C08,
+    F01). F$FILE_ATTRIBUTES opens and closes the file, the tape left
+    after it: ALQ 0, EOF 0, DID (4,4,0), BLS the block size; a
+    wildcard is RMS$_WLD.
+  - **DIRECTORY.** /FULL's name field is 30 wide, 42 past 19
+    characters, and its file ID 19 wide on a tape (22 on a disk);
+    /DATE=ALL keeps the dates after the revision date on one line,
+    one wrap check before Expires. `/COLUMNS=n`, a gap found in F01,
+    is carried out: the brief listing in n columns, others side by
+    side with names cut to 18 and a "|" (unconfirmed), and it
+    conflicts with /FULL, /ACL, and /SECURITY (CLI-W-CONFLICT).
+  - **Not imitated.** A $CREATE's and $OPEN's FAB$L_STV, VMS's channel,
+    and $DISPLAY's, what was on the stack: govax gives 0, and the
+    oracle masks a success's STV.
+  - **The hangs.** VMS hung in F$FILE_ATTRIBUTES in C08 and B03; the
+    oracle runs C08's part VMS ran (`TestTapeFileAttributes` holds
+    the rest), and holds B03 to VMS's record up to the interrupt
+    (`rms200Hung`). C06 and C09, and scratch.tap's records from 182,
+    are listed for subtask 7 (`rms200Differ`, `rms200ReelDiffer`;
+    the reel differ list's -1 is the count of records).
 
 - The author's run finished (22 cases: 20 passed; C08 and B03
   recovered, VMS's F$FILE_ATTRIBUTES hanging), committed with its

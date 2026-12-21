@@ -170,6 +170,16 @@ func records(t *testing.T, mounts *MountTable, name string) []string {
 	}}
 	r.mustOpen(name, facGet, shrGet, false, 0)
 
+	// A VFC record's fixed control comes back through RAB$L_RHB, and is
+	// put back in front of the record here.
+	const rhb = 0x7800
+
+	fsz := 0
+	if readByte(t, r.ctx, testFabAddr+fabRFM) == rfmVFC {
+		fsz = int(readByte(t, r.ctx, testFabAddr+fabOffset("FSZ")))
+		putLongwordAt(t, r.ctx, testRabAddr+rabRHB, rhb)
+	}
+
 	var out []string
 
 	for {
@@ -182,7 +192,12 @@ func records(t *testing.T, mounts *MountTable, name string) []string {
 			t.Fatalf("reading %s: status %#x after %d records", name, sts, len(out))
 		}
 
-		out = append(out, rec)
+		control := make([]byte, fsz)
+		for i := range control {
+			control[i] = readByte(t, r.ctx, rhb+uint32(i))
+		}
+
+		out = append(out, string(control)+rec)
 	}
 
 	r.close()

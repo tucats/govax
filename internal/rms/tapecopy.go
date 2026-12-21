@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -402,7 +403,9 @@ func (s *Session) copyInputsToVolume(inputs []tapeCopyInput, destText string, op
 			continue
 		}
 
-		made, err := s.createVolumeRecordsWith(spec.String(), diskAttributes(in.attributes, in.records), in.records, 0, opts.explicit(), tapeCopyCharacteristics(in))
+		attr := diskAttributes(in.attributes, in.records)
+
+		made, err := s.createVolumeRecordsWith(spec.String(), attr, in.records, extendedAllocation(attr, in.records), opts.explicit(), tapeCopyCharacteristics(in))
 		if err != nil {
 			return results, fmt.Errorf("copy: %w", outputDenied(err, spec, in.shown))
 		}
@@ -460,21 +463,65 @@ func (s *Session) volumeFileExists(vol *volume.Volume, destSpec filespec.Spec, f
 func diskAttributes(fat [32]byte, records [][]byte) ondisk.RecAttr {
 	a, _ := ondisk.DecodeRecAttr(fat[:])
 
+	// The copy's records may span blocks, whatever the tape's said: VMS
+	// 7.1's copies of tape files had no "Non-spanned" (testdata/rms200's
+	// C03, tp197's TP197R.TXT), and LONG.TXT's 300 records of 80 took
+	// 49 blocks, not the 50 they would without spanning.
 	attr := ondisk.RecAttr{
-		Format: a.Format, Attributes: a.Attributes, RecordSize: a.RecordSize,
+		Format: a.Format, Attributes: a.Attributes &^ ondisk.AttrNoSpan, RecordSize: a.RecordSize,
 		BucketSize: a.BucketSize, VfcSize: a.VfcSize,
 		MaxRecordSize: a.MaxRecordSize, DefaultExtend: a.DefaultExtend,
 	}
 
+	// The longest record, a VFC record's fixed control left out (VMS
+	// 7.1's copy of VFC.TXT from a tape: "longest 44 bytes", its records
+	// on the tape 46, testdata/rms200's C03).
 	if attr.Format != ondisk.RecordFormatFixed {
 		attr.RecordSize = 0
 
+		control := 0
+		if attr.Format == ondisk.RecordFormatVFC {
+			control = int(attr.VfcSize)
+		}
+
 		for _, r := range records {
-			attr.RecordSize = max(attr.RecordSize, uint16(min(len(r), 0xFFFF)))
+			attr.RecordSize = max(attr.RecordSize, uint16(min(max(len(r)-control, 0), 0xFFFF)))
 		}
 	}
 
 	return attr
+}
+
+// extendedAllocation is the blocks a copy from a tape is given when its
+// attributes have a default extension: the blocks its records take,
+// rounded up to whole extensions, as the copy grows by them (VMS 7.1's
+// copy of TPVAL.EXE, four blocks used, extend 20, was given 21, the
+// cluster's rounding of 20; testdata/rms200's F01). 0 for none, the
+// blocks its records take.
+func extendedAllocation(attr ondisk.RecAttr, records [][]byte) uint32 {
+	deq := uint64(attr.DefaultExtend)
+	if deq == 0 {
+		return 0
+	}
+
+	var size uint64
+
+	for _, r := range records {
+		n := uint64(len(r))
+
+		switch attr.Format {
+		case ondisk.RecordFormatVariable, ondisk.RecordFormatVFC:
+			n += 2 + n&1
+		case ondisk.RecordFormatFixed:
+			n += n & 1
+		}
+
+		size += n
+	}
+
+	blocks := (size + ondisk.BlockSize - 1) / ondisk.BlockSize
+
+	return uint32(min((blocks+deq-1)/deq*deq, math.MaxUint32))
 }
 
 // copyInputsToHost writes each input to the host: a file of carriage

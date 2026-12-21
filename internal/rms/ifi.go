@@ -52,6 +52,10 @@ type FileHandle struct {
 	// (recdevice.go). Check IsRecordDevice.
 	Device RecordDevice
 
+	// tape is set only for a file on a labeled tape (rmstape.go). Check
+	// IsTape.
+	tape *tapeRecords
+
 	// PutPending is set while an asynchronous $PUT to Device waits for
 	// its record to be read; $WAIT finishes it.
 	PutPending bool
@@ -117,7 +121,7 @@ type FileHandle struct {
 	// truncateAtClose gives back, at the close, the blocks past the file's
 	// end, as DCL's CLOSE does for a file its OPEN wrote (closeTruncate).
 	truncateAtClose bool
-	idx           indexedStream
+	idx             indexedStream
 
 	// readBuffer and writeBuffer are the last multiblock buffers the
 	// stream read and wrote, and written whether it wrote anything, for

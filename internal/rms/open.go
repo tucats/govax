@@ -153,6 +153,11 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 			return ctx.openIndirect(fabAddr, nam, p, fop)
 		}
 
+		// A file on a labeled tape (rmstape.go).
+		if key, ok := ctx.tapeDevice(p); ok {
+			return ctx.openTape(fabAddr, nam, p, key, fac, chain)
+		}
+
 		devIFI, isDevice, devStatus, devSTV, err := ctx.openRecordDevice(fabAddr, p.Lookup, p.Name+p.Type, fac)
 		if err != nil {
 			return 0, err

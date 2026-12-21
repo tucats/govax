@@ -69,6 +69,17 @@
    Lists only the files whose owner is the specified UIC.  If you omit
    the UIC, your own UIC is used.
 
+/COLUMNS
+
+      /COLUMNS=n
+
+   Lists n files to a line.  The brief listing has four by default.  A
+   listing with other columns (/SIZE, /DATE, /OWNER, ...) has one file
+   to a line by default; with /COLUMNS it has as many as fit in the
+   terminal's width, up to n, and a name longer than its field is cut
+   short, its last character a vertical bar (|).  /COLUMNS cannot be
+   used with /ACL, /FULL, or /SECURITY.
+
 /CREATED
 
    /BEFORE and /SINCE test the creation date of each file (the default).

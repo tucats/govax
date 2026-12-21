@@ -247,13 +247,9 @@ func (f *DCLFile) Read(r DCLRead) ([]byte, uint32) {
 		}
 	}
 
+	// A VFC record's fixed control isn't part of what READ reads: $GET
+	// leaves it out, DCL's RAB naming no RAB$L_RHB (get.go's storeRHB).
 	record, sts := f.callRAB(SysGet, req)
-
-	// A VFC record's fixed control isn't part of what READ reads (RAB$L_RHB,
-	// which DCL's RAB has no place for here).
-	if n := f.handle.vfcSize(); n > 0 && len(record) >= n {
-		record = record[n:]
-	}
 
 	if sts&1 == 0 || !r.Delete {
 		return record, sts

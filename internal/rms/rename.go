@@ -133,6 +133,12 @@ func renameFile(ctx *Context, oldFAB, newFAB uint32) (sts, stv uint32, err error
 		return sts, sts, err
 	}
 
+	// A file on a labeled tape keeps its name: RMS$_IOP (VMS 7.1,
+	// testdata/rms200's R04).
+	if _, onTape := ctx.tapeDevice(oldNames[0]); onTape {
+		return rmsIOP, 0, nil
+	}
+
 	done, sts, stv := renameSpecs(ctx, resolvedNames(oldNames), resolvedNames(newNames))
 
 	// A rename the protection refused found the old file: its NAM has

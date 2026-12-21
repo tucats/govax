@@ -238,11 +238,13 @@ func TestTapeStreamBlocks(t *testing.T) {
 		}
 	})
 
+	// Fixed records: a block a record doesn't fit is padded, the last
+	// block left short (testdata/rms200's rms.tap: FIX.DAT).
 	t.Run("fixed", func(t *testing.T) {
 		fat := fatOf(ondisk.RecordFormatFixed, 0, 8)
 
 		got := writeStream(t, fat, 20, [][]byte{[]byte("AAAAAAAA"), []byte("BBBBBBBB"), []byte("CCCCCCCC")})
-		if len(got) != 2 || string(got[0]) != "AAAAAAAABBBBBBBB" || string(got[1]) != "CCCCCCCC" {
+		if len(got) != 2 || string(got[0]) != "AAAAAAAABBBBBBBB^^^^" || string(got[1]) != "CCCCCCCC" {
 			t.Errorf("%q", got)
 		}
 
@@ -252,14 +254,15 @@ func TestTapeStreamBlocks(t *testing.T) {
 		}
 	})
 
-	// Undefined records are packed, the last block filled with zeros
-	// (testdata/rms200's scratch.tap: U.BIN), and a block read back is
-	// one record.
+	// Undefined records are packed, whole records to a block, each block
+	// filled out by what the buffer held, zeros at first (testdata/
+	// rms200's scratch.tap: U.BIN; rms.tap: UDF.DAT), and a block read
+	// back is one record.
 	t.Run("undefined", func(t *testing.T) {
 		fat := fatOf(ondisk.RecordFormatUndefined, 0, 0)
 
-		got := writeStream(t, fat, 8, [][]byte{[]byte("AAAAA"), []byte("BBBBB")})
-		if len(got) != 2 || string(got[0]) != "AAAAABBB" || string(got[1]) != "BB\x00\x00\x00\x00\x00\x00" {
+		got := writeStream(t, fat, 8, [][]byte{[]byte("AAAAAA"), []byte("BBB")})
+		if len(got) != 2 || string(got[0]) != "AAAAAA\x00\x00" || string(got[1]) != "BBBAAA\x00\x00" {
 			t.Errorf("%q", got)
 		}
 

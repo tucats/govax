@@ -1,6 +1,7 @@
 package rms
 
 import (
+	"cmp"
 	"encoding/binary"
 	"fmt"
 	"slices"
@@ -117,6 +118,11 @@ type DirectoryOptions struct {
 	// listed. /VERSIONS counts the versions it selected (unconfirmed:
 	// the phase's probe).
 	Selection FileSelection
+
+	// Columns is /COLUMNS=n, the files to a line, 0 for the default: four
+	// in the brief listing, one in a listing with other columns (/SIZE,
+	// /DATE, ...), as many as the width takes (sideBySide).
+	Columns int
 }
 
 // SizeMode is which of a file's sizes DIRECTORY/SIZE shows.
@@ -191,6 +197,11 @@ func (s *Session) Directory(specText string, opts DirectoryOptions) (string, boo
 
 	l := directoryListing{opts: opts, cols: cols, creds: s.Identity()}
 	l.brief = newBriefColumns(&l.b)
+	l.brief.max = cmp.Or(opts.Columns, directoryColumns)
+
+	if opts.Columns > 1 {
+		l.side = &sideBySide{b: &l.b, max: opts.Columns, width: cmp.Or(opts.Width, 80)}
+	}
 
 	// A list of names (DIRECTORY [R3...],[R4...]), like a search list,
 	// lists each element in turn (User's Manual §11.7.1), with one grand
@@ -345,6 +356,7 @@ type directoryListing struct {
 	opts  DirectoryOptions
 	cols  DirectoryOptions
 	brief *briefColumns
+	side  *sideBySide
 
 	dir         string
 	count       int
@@ -478,6 +490,12 @@ func (l *directoryListing) listEntries(dirName string, listed []dirEntry) error 
 			continue
 		}
 
+		if l.side != nil && !l.cols.ACL {
+			l.side.add(name, e.fid, a, l.cols, opts)
+
+			continue
+		}
+
 		writeColumnsEntry(&l.b, name, e.fid, a, l.cols, opts)
 	}
 
@@ -494,6 +512,10 @@ func (l *directoryListing) endDirectory() {
 	}
 
 	l.brief.end()
+
+	if l.side != nil {
+		l.side.end()
+	}
 
 	l.dirs++
 	l.files += l.count
@@ -550,10 +572,12 @@ func pluralS(n uint32) string {
 	return "s"
 }
 
-// briefColumns lays names out in the brief listing's columns.
+// briefColumns lays names out in the brief listing's columns, max of
+// them to a line (/COLUMNS, four by default).
 type briefColumns struct {
 	b    *strings.Builder
 	used int // columns used on the current line
+	max  int
 }
 
 func newBriefColumns(b *strings.Builder) *briefColumns { return &briefColumns{b: b} }
@@ -563,7 +587,7 @@ func newBriefColumns(b *strings.Builder) *briefColumns { return &briefColumns{b:
 func (c *briefColumns) add(name string) {
 	span := (len(name) + directoryColumnWidth) / directoryColumnWidth
 
-	if c.used > 0 && c.used+span > directoryColumns {
+	if c.used > 0 && c.used+span > c.max {
 		c.b.WriteString("\n")
 		c.used = 0
 	}
@@ -571,13 +595,86 @@ func (c *briefColumns) add(name string) {
 	// A line's last column is a blank short: VMS's full lines of four are
 	// 79 characters (testdata/idx88's round 3, testdata/dcl50).
 	width := span * directoryColumnWidth
-	if c.used+span == directoryColumns {
+	if c.used+span == c.max {
 		width--
 	}
 
 	fmt.Fprintf(c.b, "%-*s", width, name)
 
 	c.used += span
+}
+
+// sideBySide lays out a listing with other columns (/SIZE, /DATE, ...)
+// several files to a line, as DIRECTORY/COLUMNS=n with n above 1 does:
+// the DCL Dictionary's "the system displays only as many columns as can
+// fit within the default or specified display width", each name cut to
+// its field when longer, its last character a vertical bar
+// ("SHOW_QUEUE_CHARACT|"). Unconfirmed: the blanks between the files,
+// two here, and the width of a file's entry, its longest line's.
+type sideBySide struct {
+	b     *strings.Builder
+	max   int // files to a line, at most
+	width int // the line's width
+
+	row []string
+}
+
+// sideGap is the blanks between two files on a line.
+const sideGap = "  "
+
+// add lays out a file's entry, writing the line before it when that is
+// full.
+func (s *sideBySide) add(name, fid string, a FileAttributes, cols, opts DirectoryOptions) {
+	if len(name) > directoryNameWidth {
+		name = name[:directoryNameWidth-1] + "|"
+	}
+
+	var entry strings.Builder
+
+	opts.Width = 0
+	writeColumnsEntry(&entry, name, fid, a, cols, opts)
+
+	s.row = append(s.row, strings.TrimSuffix(entry.String(), "\n"))
+
+	if len(s.row) >= s.fits() {
+		s.end()
+	}
+}
+
+// fits is how many files the line takes: max, or fewer when their
+// entries would pass its width, but one at least.
+func (s *sideBySide) fits() int {
+	n := s.max
+
+	if len(s.row) > 0 {
+		each := len(s.row[0]) + len(sideGap)
+		n = min(n, max((s.width+len(sideGap))/each, 1))
+	}
+
+	return n
+}
+
+// end writes the line being laid out, if any.
+func (s *sideBySide) end() {
+	if len(s.row) == 0 {
+		return
+	}
+
+	w := 0
+	for _, e := range s.row {
+		w = max(w, len(e))
+	}
+
+	for i, e := range s.row {
+		if i < len(s.row)-1 {
+			e = fmt.Sprintf("%-*s%s", w, e, sideGap)
+		}
+
+		s.b.WriteString(e)
+	}
+
+	s.b.WriteString("\n")
+	s.row = s.row[:0]
 }
 
 // end finishes the last line.
@@ -620,6 +717,12 @@ func matchAttributes(vol *volume.Volume, m filespec.Match) (FileAttributes, erro
 	return indexedAttributesOf(f), nil
 }
 
+// laterDate reports whether d is one of the dates after the revision
+// date, which a line keeps together (writeColumnsEntry).
+func laterDate(d DateColumn) bool {
+	return d == DateColumnExpired || d == DateColumnBackup || d == DateColumnEffective || d == DateColumnRecording
+}
+
 // writeColumnsEntry writes one file's line with the columns cols asks
 // for: the name (on a line of its own when it's too long for its field),
 // then the file ID, size, date, owner, and protection. A field goes on a
@@ -657,6 +760,13 @@ func writeColumnsEntry(b *strings.Builder, name, fid string, a FileAttributes, c
 		line.WriteString(field)
 	}
 
+	// joined goes on the line whatever its length: the dates after the
+	// revision date follow the first of them, the expiration date, on
+	// its line, as VMS 7.1's /DATE=ALL wrote a line of 143 columns when
+	// the expiration date began before column 80 (testdata/rms200's R06),
+	// and broke the line before it when it began at 80 (C02).
+	joined := func(field string) { line.WriteString(field) }
+
 	if cols.File {
 		add(fmt.Sprintf("  %-19s", fid))
 	}
@@ -678,8 +788,13 @@ func writeColumnsEntry(b *strings.Builder, name, fid string, a FileAttributes, c
 			dates = []DateColumn{DateColumnCreated}
 		}
 
-		for _, d := range dates {
-			add("  " + dateColumnText(d, a))
+		for i, d := range dates {
+			put := add
+			if i > 0 && laterDate(d) && laterDate(dates[i-1]) {
+				put = joined
+			}
+
+			put("  " + dateColumnText(d, a))
 		}
 	}
 
@@ -718,7 +833,23 @@ func writeFullEntry(b *strings.Builder, name, fid string, a FileAttributes, opts
 
 	limit := versionLimitText(a)
 
-	fmt.Fprintf(b, "%-30sFile ID:  %-22s\n", name, fid)
+	// The file ID's field is 22 wide on a disk, 19 on a tape (VMS 7.1:
+	// testdata/rms200's C02, tp197's F01), whose IDs have no extended
+	// file number.
+	fidWidth := 22
+	if a.Tape {
+		fidWidth = 19
+	}
+
+	// The name's field is 30 wide, 42 for a name longer than the brief
+	// listing's 19 (VMS 7.1: names of 22 and 25 characters,
+	// testdata/rms200's B02 and F01; unconfirmed past 41).
+	nameWidth := 30
+	if len(name) > directoryNameWidth {
+		nameWidth = 42
+	}
+
+	fmt.Fprintf(b, "%-*sFile ID:  %-*s\n", nameWidth, name, fidWidth, fid)
 	fmt.Fprintf(b, "%-30sOwner:    %s\n", sizes, ownerText(a.Owner, opts))
 	fmt.Fprintf(b, "Created:   %s\n", directoryTime(a.Created))
 	// A tape file has no revision date (VMS 7.1, testdata/tp197's F01).

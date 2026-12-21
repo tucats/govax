@@ -4890,7 +4890,7 @@ DIRECTORY [file-spec[,...]]   (or file-spec+file-spec)
     /SIZE[=USED|ALLOCATION|ALL]  /DATE[=(keyword[,...])]  /OWNER  /PROTECTION
     /SECURITY  /ACL
     /FILE  /BRIEF  /FULL  /TOTAL  /GRAND_TOTAL  /VERSIONS=n  /[NO]HEADING  /[NO]TRAILING
-    /OUTPUT[=file]
+    /COLUMNS=n  /OUTPUT[=file]
 ```
 
 Lists the files on a volume in the VMS format. With no file
@@ -4910,7 +4910,13 @@ access control list.)
 everything in each file's header. If you specify both, the last one
 counts. At a terminal, `/FULL`'s "File attributes" line is broken
 between its items at the terminal's width, as VMS breaks it; in a file
-or a batch job's log it stays on one line. `/TOTAL` lists only each directory's heading and total, and
+or a batch job's log it stays on one line. `/COLUMNS=n` lists n files
+to a line: the brief listing has four by default, and a listing with
+other columns (`/SIZE`, `/DATE`, `/OWNER`, ...) has one, or with
+`/COLUMNS` as many as fit in the terminal's width, up to n, a name
+longer than its field cut short with a vertical bar (`|`) as its last
+character. `/COLUMNS` can't be used with `/ACL`, `/FULL`, or
+`/SECURITY`. `/TOTAL` lists only each directory's heading and total, and
 `/GRAND_TOTAL` only the grand total of every directory listed, even if
 there is only one. With `/SIZE` or `/FULL`, each total includes the
 blocks:

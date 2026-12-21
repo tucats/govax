@@ -627,9 +627,13 @@ func TestNames(t *testing.T) {
 		spec string
 	}{
 		{"TP197T.TXT", 1, "TP197T.TXT;1"},
-		{"ABC", 3, "ABC.;3"},
-		{`AB2&D"FGHI*K4" -M`, 2, `"AB2&D""FGHI*K4"" -M";2`},
-		{"A B", 1, `"A B";1`},
+		// A name without a period is quoted, an empty type after it
+		// (VMS 7.1: "A_LONG_FILE_NAME_".;1, testdata/rms200's B02).
+		{"ABC", 3, `"ABC".;3`},
+		{"A_LONG_FILE_NAME_", 1, `"A_LONG_FILE_NAME_".;1`},
+		{`AB2&D"FGHI*K4" -M`, 2, `"AB2&D""FGHI*K4"" -M".;2`},
+		{"A B", 1, `"A B".;1`},
+		{"A B.C", 1, `"A B.C";1`},
 	} {
 		if got := SpecOf(c.name, c.v); got != c.spec {
 			t.Errorf("SpecOf(%q, %d) = %q, want %q", c.name, c.v, got, c.spec)

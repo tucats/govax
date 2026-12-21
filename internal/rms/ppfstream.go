@@ -225,6 +225,28 @@ func (s *RecordStream) Close() {
 // indirect accessor gets its attributes; a host file's is a RecordStream
 // on it. Closing the entry closes f.
 func (t *FileTable) AddDCLFile(f *DCLFile, fac byte, opts PermanentOptions) (*PermanentEntry, error) {
+	// A tape file is read and written through the DCLFile, as a host
+	// file is through its own.
+	if f.handle != nil && f.handle.IsTape() {
+		stream := &RecordStream{
+			Next: func() ([]byte, bool) {
+				record, sts := f.Get()
+
+				return record, sts&1 != 0
+			},
+			Write: func(record []byte) error {
+				if sts := f.Put(record); sts&1 == 0 {
+					return errors.New("rms: tape record not written")
+				}
+
+				return nil
+			},
+			Done: func() { _ = f.Close() },
+		}
+
+		return t.AddPermanent(&FileHandle{Device: stream, Access: fac}, opts)
+	}
+
 	if f.host != nil {
 		stream := &RecordStream{
 			Next: func() ([]byte, bool) {

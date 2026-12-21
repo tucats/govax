@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/tucats/govax/internal/ansilabel"
 	"github.com/tucats/ods2/ondisk"
 )
 
@@ -39,10 +40,7 @@ func (s *Session) listTape(l *directoryListing, text string, n TapeName) error {
 		return err
 	}
 
-	owner := uint32(s.Identity().UIC)
-	if m, ok := s.Mounts.TapeMounted(n.Device); ok && m.VolumeOwner != 0 {
-		owner = m.VolumeOwner
-	}
+	owner := s.tapeVolumeOwner(n.Device)
 
 	entries := make([]dirEntry, len(files))
 
@@ -50,7 +48,7 @@ func (s *Session) listTape(l *directoryListing, text string, n TapeName) error {
 		a := tapeEntryAttributes(e, owner)
 
 		entries[i] = dirEntry{
-			name:       fmt.Sprintf("%s%c%d", e.Name, directoryVersionDelim, e.Version),
+			name:       fmt.Sprintf("%s%c%d", ansilabel.ShownName(e.Name), directoryVersionDelim, e.Version),
 			fid:        a.FID,
 			readable:   func() bool { return true },
 			attributes: func() (FileAttributes, error) { return a, nil },
@@ -58,6 +56,52 @@ func (s *Session) listTape(l *directoryListing, text string, n TapeName) error {
 	}
 
 	return l.listEntries(n.Shown+"[]", entries)
+}
+
+// tapeFileAttributes are the facts F$FILE_ATTRIBUTES gives of n, a file
+// on a labeled tape, which it looks up (TapeFiles): its labels' as
+// DIRECTORY shows them, but no blocks allocated or used, the end of
+// file block 1, as the file's FAB and XABFHC give them once open, its
+// block size, and the directory ID (4,4,0), as VMS 7.1 gave them
+// (testdata/rms200's C08).
+func (s *Session) tapeFileAttributes(n TapeName) (FileAttributes, error) {
+	files, err := s.TapeFiles(n)
+	if err != nil {
+		return FileAttributes{}, err
+	}
+
+	e := files[0]
+
+	// F$FILE_ATTRIBUTES opens the file and closes it, which leaves the
+	// tape after it: VMS 7.1's COPY MUA2:*.* after it had looked at
+	// TP197T.TXT copied the files after it first (testdata/rms200's F01).
+	f, err := s.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Today: tapeToday()})
+	if err != nil {
+		return FileAttributes{}, err
+	}
+
+	if err := f.Deaccess(); err != nil {
+		return FileAttributes{}, err
+	}
+
+	a := tapeEntryAttributes(e, s.tapeVolumeOwner(n.Device))
+	a.Name = n.Spec(e.Name, e.Version)
+	a.Device = n.Device
+	a.DID = "(4,4,0)"
+	a.Allocated, a.EndBlock, a.FirstFreeByte = 0, 1, 0
+	a.BlockSize = e.Attributes.BlockSize
+
+	return a, nil
+}
+
+// tapeVolumeOwner is the owner the files on the labeled tape on device
+// are shown with: the volume's owner, else the process's UIC.
+func (s *Session) tapeVolumeOwner(device string) uint32 {
+	if m, ok := s.Mounts.TapeMounted(device); ok && m.VolumeOwner != 0 {
+		return m.VolumeOwner
+	}
+
+	return uint32(s.Identity().UIC)
 }
 
 // tapeEntryAttributes are a tape file's facts as DIRECTORY and the

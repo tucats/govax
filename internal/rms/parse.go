@@ -159,6 +159,14 @@ func (ctx *Context) parseInto(fab, nam uint32) (sts, stv uint32, err error) {
 		return ctx.parseNoFiles(fab, nam, p, devChar)
 	}
 
+	// A labeled tape has no directories: its name is parsed as written,
+	// the default directory filled in as for a disk, and nothing checked
+	// but the device (VMS 7.1: MUA1:*.*;* was MUA1:[RMS200]*.*;*, and
+	// MUA1:[FOO]A.DAT kept [FOO]; testdata/rms200's R03).
+	if key, ok := ctx.tapeDevice(p); ok {
+		return ctx.parseNoFiles(fab, nam, p, ctx.tapeDevChar(key))
+	}
+
 	did, sts, stv := ctx.checkParsed(p)
 	if sts != 0 {
 		return sts, stv, nil

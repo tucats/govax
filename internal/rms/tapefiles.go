@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/ansilabel"
+	"github.com/tucats/ods2/ondisk"
 )
 
 // A labeled tape's files as the DCL utilities see them (Phase 200,
@@ -54,7 +55,7 @@ func (n TapeName) Wild() bool { return strings.ContainsAny(n.File(), "*%") }
 // version v, as a message names it: "MUA0:[]T.TXT;1" (VMS 7.1's COPY,
 // testdata/tp197's F01). A tape's directory is "[]".
 func (n TapeName) Spec(name string, v int) string {
-	return n.Shown + "[]" + name + ";" + strconv.Itoa(v)
+	return n.Shown + "[]" + ansilabel.ShownName(name) + ";" + strconv.Itoa(v)
 }
 
 // TapeNameOf reports whether text names a file on a labeled tape (a
@@ -219,7 +220,62 @@ func (n TapeName) matchesVersion(v int) bool {
 func (s *Session) TapeFiles(n TapeName) ([]TapeEntry, error) {
 	start := s.Mounts.tapeNext(n.Device)
 
+	chosen, err := s.tapeFilesFrom(n, start, n.Search())
+	if err != nil {
+		return nil, err
+	}
+
+	switch {
+	case len(chosen) == 0:
+		s.Mounts.setTapeNext(n.Device, start)
+
+		return nil, &NotFoundError{Spec: n.Shown + "[]" + n.File() + ";" + n.Version, Tape: true}
+	case n.Search():
+		s.Mounts.setTapeNext(n.Device, start)
+	default:
+		s.Mounts.setTapeNext(n.Device, chosen[0].Index)
+
+		if _, acp, _, err := s.Mounts.labeledMount(n.Device); err == nil {
+			acp.lookups++
+		}
+	}
+
+	return chosen, nil
+}
+
+// TapeLookups counts the lookups by name of one file on the labeled
+// tape spec names (TapeFiles without a wildcard: F$FILE_ATTRIBUTES's,
+// COPY's, a program's $OPEN), and ok is false when spec isn't on one.
+// A wildcard F$SEARCH of a tape ends when the count has changed since
+// its first call: VMS 7.1's F$SEARCH of MUA0:*.*;* and of MUA2:*.*
+// each found one file when F$FILE_ATTRIBUTES had looked that file up
+// between the calls (testdata/rms200's C08 and F01), though TYPE's
+// $SEARCH and $OPEN of S*.TXT went on to every file (C04). Unconfirmed
+// beyond those: that any lookup by name ends it.
+func (s *Session) TapeLookups(spec string) (count int, ok bool) {
+	n, ok := s.TapeNameOf(spec)
+	if !ok {
+		return 0, false
+	}
+
+	_, acp, _, err := s.Mounts.labeledMount(n.Device)
+	if err != nil {
+		return 0, false
+	}
+
+	return acp.lookups, true
+}
+
+// tapeFilesFrom are the files on n's tape that n names, from file start
+// (counting from 1) to the end of the volume, then from its beginning:
+// every match when every is true, else the first. The tape's place
+// is where it was before (reading the labels moves it).
+func (s *Session) tapeFilesFrom(n TapeName, start int, every bool) ([]TapeEntry, error) {
+	was := s.Mounts.tapeNext(n.Device)
 	all, err := s.Mounts.TapeACPFiles(n.Device)
+
+	s.Mounts.setTapeNext(n.Device, was)
+
 	if err != nil {
 		return nil, err
 	}
@@ -239,26 +295,19 @@ func (s *Session) TapeFiles(n TapeName) ([]TapeEntry, error) {
 	var chosen []TapeEntry
 
 	for _, e := range ordered {
-		if !WildMatch(n.File(), e.Name) || !n.matchesVersion(e.Version) {
+		// A name is matched as it is and as it is shown: "*.*" takes a
+		// name without a period, shown "NAME"., and "A*.*" doesn't
+		// (VMS 7.1, testdata/rms200's B02).
+		named := WildMatch(n.File(), e.Name) || WildMatch(n.File(), ansilabel.ShownName(e.Name))
+		if !named || !n.matchesVersion(e.Version) {
 			continue
 		}
 
 		chosen = append(chosen, e)
 
-		if !n.Search() {
+		if !every {
 			break
 		}
-	}
-
-	switch {
-	case len(chosen) == 0:
-		s.Mounts.setTapeNext(n.Device, start)
-
-		return nil, &NotFoundError{Spec: n.Shown + "[]" + n.File() + ";" + n.Version, Tape: true}
-	case n.Search():
-		s.Mounts.setTapeNext(n.Device, start)
-	default:
-		s.Mounts.setTapeNext(n.Device, chosen[0].Index)
 	}
 
 	return chosen, nil
@@ -415,6 +464,8 @@ func tapeFileAttributes(fat [32]byte) [32]byte {
 	copy(out[0:4], fat[0:4])     // RTYPE, RATTRIB, RSIZE
 	copy(out[14:20], fat[14:20]) // BKTSIZE, VFCSIZE, MAXREC, DEFEXT
 	out[10] = 1                  // EFBLK's low word (the high word first)
+
+	out[1] = copyCarriageControl(ondisk.RecordFormat(fat[0]&0x0F), fat[1])
 
 	return out
 }

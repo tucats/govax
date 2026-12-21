@@ -26,13 +26,18 @@ import (
 //   - Stream records (Stream, Stream_LF, Stream_CR) are D records too,
 //     each with its terminator kept in it: files.tap's TP197T.TXT, a
 //     Stream_LF file, holds "0064TP197T.TXT ... (README.md).\n".
-//   - Fixed-length records are packed one after another, as many as fit
-//     in a block, and the last block is short, not padded: TPVAL.EXE's
-//     six 512-byte records are blocks of 2048 and 1024 bytes.
+//   - Fixed-length records are packed one after another, as many whole
+//     records as fit in a block; a block a record doesn't fit is padded
+//     to the block size, and the last block is short, not padded:
+//     TPVAL.EXE's six 512-byte records are blocks of 2048 and 1024 bytes,
+//     and a program's FIX.DAT, 25 records of 100 bytes, blocks of 2048
+//     (20 records and 48 bytes of padding) and 500 (testdata/rms200's
+//     rms.tap, where the 48 bytes are counted; the padding's character
+//     isn't seen, and is taken to be the circumflex D records use).
 //   - Undefined records are packed the same way (TP197B.BIN's four
-//     512-byte pieces are one 2048-byte block), and a block read back is
-//     one record (COPY of TP197B.BIN back from the tape gave "longest
-//     2048 bytes").
+//     512-byte pieces are one 2048-byte block), each block padded with
+//     zeros, the last one too, and a block read back is one record (COPY
+//     of TP197B.BIN back from the tape gave "longest 2048 bytes").
 
 // The bytes of a D record and of padding.
 const (
@@ -95,6 +100,13 @@ type TapeStream struct {
 	// out is the block Put is filling.
 	out []byte
 
+	// buffer is the last undefined block written, whose bytes past the
+	// records of the next fill it out: RMS writes an undefined file's
+	// blocks from one buffer, zeros at first (VMS 7.1's UDF.DAT, whose
+	// second block's 605 bytes were followed by the first block's bytes
+	// from 605 on, testdata/rms200's rms.tap).
+	buffer []byte
+
 	// records counts the records Get returned or Put wrote.
 	records int
 }
@@ -104,7 +116,16 @@ type TapeStream struct {
 func (f *TapeFile) Stream() (*TapeStream, error) {
 	a := f.Attributes()
 
-	return newTapeStream(f, a.RecordAttributes, int(a.BlockSize))
+	// A file made with record attributes is written by them, though its
+	// labels have only HDR2's: VMS 7.1 wrote T.TXT, a Stream_LF file, to
+	// a tape mounted /NOHDR3 as D records that kept their line feeds
+	// (testdata/rms200's B02).
+	fat := a.RecordAttributes
+	if f.given != nil {
+		fat = *f.given
+	}
+
+	return newTapeStream(f, fat, int(a.BlockSize))
 }
 
 // newTapeStream is a TapeStream over blocks, for a file whose record
@@ -308,9 +329,19 @@ func (s *TapeStream) Put(rec []byte) error {
 func (s *TapeStream) pack(rec []byte) error {
 	s.records++
 
-	// A fixed record never straddles blocks: a block holds as many whole
-	// records as fit.
-	if s.format == ondisk.RecordFormatFixed && len(s.out)+len(rec) > s.blockSize {
+	// A record never straddles blocks: a block holds as many whole
+	// records as fit, the rest of it padding (a program's UDF.DAT, four
+	// records of 600 bytes and one of 5, was blocks of 1800 bytes and 248
+	// zeros, then 605 bytes and zeros, testdata/rms200's rms.tap). Flush
+	// pads an undefined block; a fixed one is padded here, since the last
+	// is left short.
+	if len(s.out) > 0 && len(s.out)+len(rec) > s.blockSize {
+		if s.format == ondisk.RecordFormatFixed {
+			for len(s.out) < s.blockSize {
+				s.out = append(s.out, tapePad)
+			}
+		}
+
 		if err := s.Flush(); err != nil {
 			return err
 		}
@@ -319,6 +350,10 @@ func (s *TapeStream) pack(rec []byte) error {
 	s.out = append(s.out, rec...)
 
 	for len(s.out) >= s.blockSize {
+		if s.format == ondisk.RecordFormatUndefined {
+			s.buffer = append(s.buffer[:0], s.out[:s.blockSize]...)
+		}
+
 		if err := s.write(s.out[:s.blockSize]); err != nil {
 			return err
 		}
@@ -331,9 +366,10 @@ func (s *TapeStream) pack(rec []byte) error {
 
 // Flush writes the block Put was filling, if it holds anything: a D
 // block padded with circumflexes to the block size, an undefined one
-// with zeros (VMS 7.1's U.BIN, three records of 512 bytes in a block
-// of 2048, testdata/rms200's scratch.tap), a fixed one as it is (F80.DAT,
-// five records of 80 in a block of 400).
+// with what its buffer held, zeros in the first (VMS 7.1's U.BIN, three
+// records of 512 bytes in a block of 2048, testdata/rms200's
+// scratch.tap), a fixed one as it is (F80.DAT, five records of 80 in a
+// block of 400).
 func (s *TapeStream) Flush() error {
 	if len(s.out) == 0 {
 		return nil
@@ -345,7 +381,12 @@ func (s *TapeStream) Flush() error {
 			s.out = append(s.out, tapePad)
 		}
 	case s.format == ondisk.RecordFormatUndefined:
-		s.out = append(s.out, make([]byte, s.blockSize-len(s.out))...)
+		if len(s.buffer) != s.blockSize {
+			s.buffer = make([]byte, s.blockSize)
+		}
+
+		copy(s.buffer, s.out)
+		s.out = append(s.out[:0], s.buffer...)
 	}
 
 	err := s.write(s.out)

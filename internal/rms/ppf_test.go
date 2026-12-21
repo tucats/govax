@@ -44,10 +44,19 @@ func newPPFFixture(t *testing.T, name string, fac byte, recs ...string) *ppfFixt
 
 	connectRAB(t, s.ctx, testFabAddr)
 
+	// Each record's print control, carriage return then line feed,
+	// comes from RAB$L_RHB, as a program gives it.
+	const rhb = 0x7800
+
+	putByte(t, s.ctx, rhb, 0x01)
+	putByte(t, s.ctx, rhb+1, 0x8D)
+	putLongwordAt(t, s.ctx, testRabAddr+rabRHB, rhb)
+
 	for _, r := range recs {
-		s.put("\x01\x8D" + r)
+		s.put(r)
 	}
 
+	putLongwordAt(t, s.ctx, testRabAddr+rabRHB, 0)
 	s.close()
 
 	newFAB(t, s.ctx, "DUA0:PPF.LOG")

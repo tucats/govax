@@ -78,6 +78,10 @@ type FileAttributes struct {
 	// no revision date and a version limit of 0.
 	Tape bool
 
+	// BlockSize is a tape file's block size, as F$FILE_ATTRIBUTES's
+	// BLS gives it; 0 on a disk, whose blocks are 512 bytes.
+	BlockSize uint16
+
 	// Owner is the owner's UIC, group in the high word and member in the
 	// low; Protection the file's protection mask (a bit set denies).
 	Owner      uint32
@@ -155,12 +159,20 @@ func (s *Session) FileAttributes(spec string) (FileAttributes, error) {
 	}
 
 	if strings.ContainsAny(spec, "*%") || strings.Contains(spec, "...") {
+		if n, ok := s.TapeNameOf(spec); ok {
+			return FileAttributes{}, newDCLFileError(n.Shown+"[]"+n.File()+";"+n.Version, rmsWildcardError)
+		}
+
 		name, err := s.ExpandName(spec)
 		if err != nil {
 			name = strings.ToUpper(spec)
 		}
 
 		return FileAttributes{}, newDCLFileError(name, rmsWildcardError)
+	}
+
+	if n, ok := s.TapeNameOf(spec); ok {
+		return s.tapeFileAttributes(n)
 	}
 
 	var (

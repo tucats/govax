@@ -1169,6 +1169,17 @@ func (d *Dispatcher) bindGrammar() {
 			opts.SizeMode = mode
 		}
 
+		// /COLUMNS=n, the files to a line, at least one; it can't go with
+		// /FULL, /ACL, or /SECURITY (the DCL Dictionary; the message for
+		// them, CLI-W-CONFLICT, unconfirmed).
+		if r.Present("COLUMNS") {
+			if opts.Full || opts.ACL || opts.Security {
+				return vmserrors.New(vmserrors.CLI_CONFLICT)
+			}
+
+			opts.Columns = int(max(r.Int("COLUMNS"), 1))
+		}
+
 		// /VERSIONS=n lists only each file's n newest versions; its value
 		// is required (the grammar's $integer type) and must be at least
 		// 1, since an absent /VERSIONS is what lists every version.

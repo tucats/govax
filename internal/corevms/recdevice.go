@@ -151,6 +151,22 @@ func (env *Environment) NotFileDevice(device string) (uint32, bool) {
 	return env.devChar(d), true
 }
 
+// DeviceCharacteristics is the DEVCHAR of device (a physical name,
+// without its underscore and colon), as $GETDVI gives it, for RMS
+// (rms.DeviceCharacterizer: a tape file's FAB$L_DEV).
+func (env *Environment) DeviceCharacteristics(device string) (uint32, bool) {
+	if name, st := env.deviceName("_" + device + ":"); st == 0 {
+		device = name
+	}
+
+	d, found := env.Devices.Find(device)
+	if !found {
+		return 0, false
+	}
+
+	return env.devChar(d), true
+}
+
 // Characteristics is the device's DEVCHAR.
 func (r *recordDevice) Characteristics() uint32 { return r.env.devChar(r.ch.Device) }
 

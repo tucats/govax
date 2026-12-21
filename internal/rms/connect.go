@@ -62,7 +62,7 @@ func SysConnect(ctx *Context, argv []uint32) (uint32, error) {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsInvalidIFI)
 	}
 
-	if !handle.IsConsole() && !handle.IsRecordDevice() {
+	if !handle.IsConsole() && !handle.IsRecordDevice() && !handle.IsTape() {
 		if failStatus, err := armForFAC(ctx, handle, fabAddr, rabAddr); err != nil {
 			return 0, err
 		} else if failStatus != 0 {

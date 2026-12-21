@@ -896,6 +896,10 @@ grammar console
         qualifier   protection
         qualifier   versions             -
                     /type=$integer
+        ! /COLUMNS=n: the files to a line (the DCL Dictionary; VMS 7.1's
+        ! DIRECTORY/COLUMNS=1/SIZE, testdata/rms200's C02).
+        qualifier   columns              -
+                    /type=$integer
         qualifier   heading
         qualifier   trailing
         qualifier   total

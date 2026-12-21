@@ -141,7 +141,11 @@ func TestANS199Oracle(t *testing.T) {
 func compareReels(t *testing.T, reel string, got, want [][]byte, differ map[int]string) {
 	t.Helper()
 
-	if len(got) != len(want) {
+	// The entry -1 lists a difference in the number of records.
+	switch reason, listed := differ[-1]; {
+	case len(got) == len(want) && listed:
+		t.Errorf("%s: govax wrote as many records as VMS now: take -1 out of the reel differ list (%s)", reel, reason)
+	case len(got) != len(want) && !listed:
 		t.Errorf("%s: govax wrote %d records, VMS %d", reel, len(got), len(want))
 	}
 

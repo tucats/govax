@@ -54,6 +54,10 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 		return sts, err
 	}
 
+	if handle.IsTape() {
+		return ctx.getTape(rabAddr, handle, false)
+	}
+
 	if handle.IsConsole() || handle.IsRecordDevice() {
 		rac, err := ctx.loadByte(rabAddr + rabRAC)
 		if err != nil {
@@ -97,27 +101,15 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 	record := found.record
 
 	// A VFC record's fixed control goes to RAB$L_RHB, when the RAB names
-	// one, and the data alone to the user's buffer (put.go's vfcControl,
-	// which says why RHB 0 leaves the record whole). An indirect accessor
+	// one, and the data alone to the user's buffer, the control left out
+	// with RHB 0 (storeRHB). An indirect accessor
 	// of a process-permanent file (an image's $OPEN of the logical name
 	// DCL's OPEN defined) is no different: its FAB shows the file's VFC
 	// record format, so its RHB gets the control, as the RMS manual's
 	// $GET gives it (docs/planning/PHASE-154 - native TYPE.md: TYPE IN).
 	if size := handle.seqVFCSize(); size > 0 {
-		rhb, err := ctx.loadLongword(rabAddr + rabRHB)
-		if err != nil {
+		if record, err = ctx.storeRHB(rabAddr, size, record); err != nil {
 			return 0, err
-		}
-
-		if rhb != 0 {
-			n := min(size, len(record))
-			control := make([]byte, size) // a record shorter than its control: zeros
-			copy(control, record[:n])
-			record = record[n:]
-
-			if err := ctx.storeBytes(rhb, control); err != nil {
-				return 0, err
-			}
 		}
 	}
 
@@ -126,6 +118,33 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 	}
 
 	return storeRecordStatus(ctx, rabAddr, record, found.sts)
+}
+
+// storeRHB stores a VFC record's fixed control, its first size bytes,
+// at RAB$L_RHB when the RAB names one, and returns the rest.
+func (ctx *Context) storeRHB(rabAddr uint32, size int, record []byte) ([]byte, error) {
+	rhb, err := ctx.loadLongword(rabAddr + rabRHB)
+	if err != nil {
+		return nil, err
+	}
+
+	n := min(size, len(record))
+
+	// With no buffer the control is left out (VMS 7.1's RMS200 read a
+	// VFC record of its own back as the text it put, testdata/rms200's
+	// R02).
+	if rhb == 0 {
+		return record[n:], nil
+	}
+
+	control := make([]byte, size) // a record shorter than its control: zeros
+	copy(control, record[:n])
+
+	if err := ctx.storeBytes(rhb, control); err != nil {
+		return nil, err
+	}
+
+	return record[n:], nil
 }
 
 // storeCutRecord gives a $GET a stream record nextRecord cut at

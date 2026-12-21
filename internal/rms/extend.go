@@ -44,6 +44,12 @@ func SysExtend(ctx *Context, argv []uint32) (uint32, error) {
 		return fabStatus(ctx, fab, rmsInvalidIFI, 0)
 	}
 
+	// A tape file isn't extended: RMS$_IOP (VMS 7.1, testdata/rms200's
+	// R04).
+	if h.IsTape() {
+		return fabStatus(ctx, fab, rmsIOP, 0)
+	}
+
 	if h.Access&(facPut|facUpd) == 0 || !h.Writable {
 		return fabStatus(ctx, fab, rmsFACNotAllowed, 0)
 	}

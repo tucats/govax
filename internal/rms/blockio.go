@@ -64,6 +64,10 @@ func (ctx *Context) blockHandle(rabAddr uint32) (*FileHandle, uint32, uint32, er
 		return nil, 0, sts, err
 	}
 
+	if h.IsTape() {
+		return h, 0, 0, nil
+	}
+
 	if h.IsConsole() || h.IsRecordDevice() {
 		return fail(rmsIOP)
 	}
@@ -128,6 +132,10 @@ func SysRead(ctx *Context, argv []uint32) (uint32, error) {
 	h, vbn, sts, err := ctx.blockHandle(rabAddr)
 	if err != nil || h == nil {
 		return sts, err
+	}
+
+	if h.IsTape() {
+		return ctx.tapeRAB("READ", rabAddr, h)
 	}
 
 	if h.stream.fac&facGet == 0 {
@@ -215,6 +223,10 @@ func SysWrite(ctx *Context, argv []uint32) (uint32, error) {
 	h, vbn, sts, err := ctx.blockHandle(rabAddr)
 	if err != nil || h == nil {
 		return sts, err
+	}
+
+	if h.IsTape() {
+		return ctx.tapeRAB("WRITE", rabAddr, h)
 	}
 
 	if h.stream.fac&facWrite == 0 {
@@ -310,6 +322,10 @@ func SysDisconnect(ctx *Context, argv []uint32) (uint32, error) {
 		return sts, err
 	}
 
+	if h.IsTape() {
+		return ctx.tapeRAB("DISCONNECT", rabAddr, h)
+	}
+
 	if !h.IsConsole() && !h.IsRecordDevice() {
 		h.locks.release()
 
@@ -341,6 +357,10 @@ func SysSpace(ctx *Context, argv []uint32) (uint32, error) {
 	h, sts, err := ctx.streamOf(rabAddr)
 	if err != nil || sts != 0 {
 		return sts, err
+	}
+
+	if h.IsTape() {
+		return ctx.tapeRAB("SPACE", rabAddr, h)
 	}
 
 	if h.IsConsole() || h.IsRecordDevice() || !h.stream.blocks {

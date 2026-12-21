@@ -169,13 +169,13 @@ func recordLockMode(rop uint32) lck.Mode {
 type lockResult int
 
 const (
-	lockHeld    lockResult = iota // the record is locked for the stream
-	lockAlready                   // the stream had it locked already
-	lockNone                      // returned without a lock (NLK)
-	lockReadAnyway                // read without the lock another stream holds (RRL)
-	lockRefused                   // RMS$_RLK
-	lockWait                      // waiting for it (WAT)
-	lockQuota                     // RMS$_EXENQLM: no lock left of the job's ENQLM
+	lockHeld       lockResult = iota // the record is locked for the stream
+	lockAlready                      // the stream had it locked already
+	lockNone                         // returned without a lock (NLK)
+	lockReadAnyway                   // read without the lock another stream holds (RRL)
+	lockRefused                      // RMS$_RLK
+	lockWait                         // waiting for it (WAT)
+	lockQuota                        // RMS$_EXENQLM: no lock left of the job's ENQLM
 )
 
 // lockRecord locks the record at r for handle's stream as rop says,
@@ -387,6 +387,10 @@ func SysFree(ctx *Context, argv []uint32) (uint32, error) {
 		return sts, err
 	}
 
+	if handle.IsTape() {
+		return ctx.tapeRAB("FREE", rabAddr, handle)
+	}
+
 	if ctx.Locks == nil || ctx.unlockRecords(handle, nil) == 0 {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsRecordNotLocked)
 	}
@@ -403,6 +407,10 @@ func SysRelease(ctx *Context, argv []uint32) (uint32, error) {
 	handle, sts, err := ctx.streamOf(rabAddr)
 	if err != nil || sts != 0 {
 		return sts, err
+	}
+
+	if handle.IsTape() {
+		return ctx.tapeRAB("RELEASE", rabAddr, handle)
 	}
 
 	r, err := ctx.loadRFA(rabAddr)

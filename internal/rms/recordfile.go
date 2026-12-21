@@ -1134,6 +1134,19 @@ func recordBlocks(records [][]byte) uint32 {
 
 // putRecords writes records to a file just created, and closes it.
 func putRecords(f *volume.File, records [][]byte, y *blockYields) error {
+	// Undefined records are the file's bytes one after another, which
+	// are written as they are: ods2's writer takes each to be the
+	// file's largest record long, but a tape's undefined records are
+	// its blocks, longer than that (VMS 7.1's copy of U.BIN from a tape
+	// was one record of 2048 bytes, the file's largest 512,
+	// testdata/rms200's C03).
+	if f.Header.RecordAttributes.Format == ondisk.RecordFormatUndefined {
+		data := bytes.Join(records, nil)
+		y.tick()
+
+		return copyHostRawToVolume(f, bytes.NewReader(data), int64(len(data)))
+	}
+
 	w, err := odsrms.NewWriter(f)
 	if err != nil {
 		return err

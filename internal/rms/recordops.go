@@ -34,6 +34,10 @@ func SysFind(ctx *Context, argv []uint32) (uint32, error) {
 		return sts, err
 	}
 
+	if handle.IsTape() {
+		return ctx.tapeRAB("FIND", rabAddr, handle)
+	}
+
 	if sts, err := ctx.indirectAccess(rabAddr, facGet); err != nil || sts != 0 {
 		return sts, err
 	}
@@ -130,6 +134,10 @@ func SysUpdate(ctx *Context, argv []uint32) (uint32, error) {
 	handle, sts, err := ctx.streamOf(rabAddr)
 	if err != nil || sts != 0 {
 		return sts, err
+	}
+
+	if handle.IsTape() {
+		return ctx.tapeRAB("UPDATE", rabAddr, handle)
 	}
 
 	if handle.IsConsole() || handle.IsRecordDevice() {
@@ -321,6 +329,10 @@ func SysTruncate(ctx *Context, argv []uint32) (uint32, error) {
 		return sts, err
 	}
 
+	if handle.IsTape() {
+		return ctx.tapeRAB("TRUNCATE", rabAddr, handle)
+	}
+
 	if handle.IsConsole() || handle.IsRecordDevice() {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsIOP)
 	}
@@ -392,6 +404,10 @@ func SysDelete(ctx *Context, argv []uint32) (uint32, error) {
 		return sts, err
 	}
 
+	if handle.IsTape() {
+		return ctx.tapeRAB("DELETE", rabAddr, handle)
+	}
+
 	if handle.indexedRecords() {
 		return ctx.indexedDelete(rabAddr, handle)
 	}
@@ -416,6 +432,10 @@ func SysRewind(ctx *Context, argv []uint32) (uint32, error) {
 	handle, sts, err := ctx.streamOf(rabAddr)
 	if err != nil || sts != 0 {
 		return sts, err
+	}
+
+	if handle.IsTape() {
+		return ctx.tapeRAB("REWIND", rabAddr, handle)
 	}
 
 	if isi, err := ctx.loadWord(rabAddr + rabISI); err != nil {

@@ -87,6 +87,12 @@ type searchStream struct {
 	spec  string
 	files []string
 	next  int
+
+	// tape says spec is on a labeled tape, lookups the tape's count of
+	// lookups by name when the search began: a change ends the search
+	// (rms.Session.TapeLookups).
+	tape    bool
+	lookups int
 }
 
 // lexSearch is F$SEARCH(filespec [,stream-id]): the next file filespec
@@ -123,10 +129,17 @@ func lexSearch(e *dclExpression, args []lexicalArg) (dclValue, error) {
 		}
 
 		stream = &searchStream{spec: spec, files: files}
+		stream.lookups, stream.tape = c.ContainerSession.TapeLookups(spec)
 		c.searchStreams[id] = stream
 	}
 
-	if stream.next >= len(stream.files) {
+	ended := false
+	if stream.tape {
+		n, _ := c.ContainerSession.TapeLookups(spec)
+		ended = n != stream.lookups
+	}
+
+	if ended || stream.next >= len(stream.files) {
 		delete(c.searchStreams, id)
 
 		return dclString(""), nil
@@ -315,7 +328,13 @@ var fileItems = map[string]fileItem{
 	"BDT": fileTime(func(a rms.FileAttributes) uint64 { return a.Backup }),
 	"BI":  fileFlag(rms.FileAttributes.BeforeImage),
 	"BKS": fileInt(func(a rms.FileAttributes) uint8 { return a.BucketSize }),
-	"BLS": func(*Interpreter, rms.FileAttributes) dclValue { return dclInteger(512) },
+	"BLS": func(_ *Interpreter, a rms.FileAttributes) dclValue {
+		if a.BlockSize != 0 {
+			return dclInteger(int32(a.BlockSize))
+		}
+
+		return dclInteger(512)
+	},
 	"CBT": fileFlag(rms.FileAttributes.ContiguousBestTry),
 	"CDT": fileTime(func(a rms.FileAttributes) uint64 { return a.Created }),
 	"CTG": fileFlag(rms.FileAttributes.Contiguous),

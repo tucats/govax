@@ -28,6 +28,19 @@ func SysDisplay(ctx *Context, argv []uint32) (uint32, error) {
 		return fabStatus(ctx, fab, rmsInvalidIFI, 0)
 	}
 
+	if h.IsTape() {
+		chain, sts, stv, err := ctx.xabChain(fab)
+		if err != nil || sts != 0 {
+			if err != nil {
+				return 0, err
+			}
+
+			return fabStatus(ctx, fab, sts, stv)
+		}
+
+		return ctx.displayTape(fab, h, chain)
+	}
+
 	nam, sts, err := fabNAMBlock(ctx, fab)
 	if err != nil {
 		return 0, err

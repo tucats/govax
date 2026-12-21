@@ -78,7 +78,7 @@ func SysPut(ctx *Context, argv []uint32) (uint32, error) {
 	// ifi.go's FileHandle doc comment).
 	relative := onVolume && handle.relativeRecords()
 
-	if !handle.IsConsole() && !handle.IsRecordDevice() && handle.Writer == nil && !relative && !handle.indexedRecords() {
+	if !handle.IsConsole() && !handle.IsRecordDevice() && !handle.IsTape() && handle.Writer == nil && !relative && !handle.indexedRecords() {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsFACNotAllowed)
 	}
 
@@ -120,6 +120,11 @@ func SysPut(ctx *Context, argv []uint32) (uint32, error) {
 		record = ctx.indirectRecord(ifi, handle, record)
 	} else if record, err = ctx.vfcControl(rabAddr, handle, record); err != nil {
 		return 0, err
+	}
+
+	// A tape file's record goes on the tape (rmstape.go).
+	if handle.IsTape() {
+		return ctx.putTape(rabAddr, handle, record)
 	}
 
 	// An indexed file's record goes where its keys say (indexedrecords.go).
@@ -247,15 +252,15 @@ func (ctx *Context) putPosition(rabAddr uint32, h *FileHandle) (uint32, error) {
 }
 
 // vfcControl is a record $PUT writes to a sequential file of
-// variable-length records with fixed control (VFC) on a volume, when the
-// RAB names a record header buffer: the fixed control, FAB$B_FSZ bytes
-// from RAB$L_RHB, then the record (the RMS Reference Manual's RAB$L_RHB:
-// "the address of the buffer that contains the fixed-length control
-// field ... written on a $PUT"). With RHB 0, as with any other file, the
-// record is returned as it is: govax's older callers (DCL's own files, the
-// process-permanent files' tests) give the control in the record itself,
-// where VMS would write zeros (unconfirmed difference, kept for them).
-// A process-permanent file keeps its own rules (ppfaccess.go).
+// variable-length records with fixed control (VFC) on a volume or a
+// tape: the fixed control, FAB$B_FSZ bytes from RAB$L_RHB, then the
+// record (the RMS Reference Manual's RAB$L_RHB: "the address of the
+// buffer that contains the fixed-length control field ... written on a
+// $PUT"). With RHB 0 the control is zeros: VMS 7.1's RMS200 put "VFC.TXT
+// - variable with fixed control, print" with none, and its copy on a
+// tape began with two zero bytes, its longest record the text's 44
+// (testdata/rms200's C02). A process-permanent file keeps its own rules
+// (ppfaccess.go).
 func (ctx *Context) vfcControl(rabAddr uint32, h *FileHandle, record []byte) ([]byte, error) {
 	size := h.seqVFCSize()
 	if size == 0 {
@@ -263,8 +268,12 @@ func (ctx *Context) vfcControl(rabAddr uint32, h *FileHandle, record []byte) ([]
 	}
 
 	rhb, err := ctx.loadLongword(rabAddr + rabRHB)
-	if err != nil || rhb == 0 {
-		return record, err
+	if err != nil {
+		return nil, err
+	}
+
+	if rhb == 0 {
+		return append(make([]byte, size), record...), nil
 	}
 
 	control, err := ctx.loadBytes(rhb, size)
@@ -279,6 +288,10 @@ func (ctx *Context) vfcControl(rabAddr uint32, h *FileHandle, record []byte) ([]
 // volume, 0 for any other handle (the terminal, a device, a relative or
 // indexed file, which keep their own).
 func (h *FileHandle) seqVFCSize() int {
+	if h.tape != nil {
+		return h.tape.vfcSize()
+	}
+
 	if h.File == nil || h.IsConsole() || h.IsRecordDevice() || h.relativeRecords() || h.indexedRecords() {
 		return 0
 	}

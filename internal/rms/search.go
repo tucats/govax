@@ -502,6 +502,10 @@ func (ctx *Context) searchPlain(nam, wcc uint32) (sts, stv uint32, err error) {
 		return ctx.searchNoFiles(nam, wcc, p)
 	}
 
+	if key, isTape := ctx.tapeDevice(p); isTape {
+		return ctx.searchTape(nam, wcc, p, key)
+	}
+
 	if !ok {
 		return ctx.refusedStatus(rmsDeviceError), ctx.refusedSTV(ssNoSuchDevice), nil
 	}

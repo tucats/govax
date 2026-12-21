@@ -67,9 +67,25 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 	// console itself stays open and usable for whatever the VAX program
 	// does next (creating another TTA0: file, for instance). Only the
 	// real-volume case below needs any actual close work done.
-	if handle.IsRecordDevice() {
+	switch {
+	case handle.IsTape():
+		fop, err := ctx.loadLongword(fabAddr + fabFOP)
+		if err != nil {
+			return 0, err
+		}
+
+		if err := ctx.closeTape(handle, fop); err != nil {
+			ctx.Files.Release(ifi)
+
+			if serr := ctx.storeWord(fabAddr+fabIFI, 0); serr != nil {
+				return 0, serr
+			}
+
+			return storeStatus(ctx, fabAddr, fabSTS, fabSTV, tapeErrorStatus(err))
+		}
+	case handle.IsRecordDevice():
 		handle.Device.Close()
-	} else if !handle.IsConsole() {
+	case !handle.IsConsole():
 		// A file opened for writing takes the revision date and number
 		// of a XABRDT, and the protection of a XABPRO, as it's closed
 		// (docs/planning/PHASE-33.md, subtask 5).

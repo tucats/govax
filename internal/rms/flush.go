@@ -23,6 +23,10 @@ func SysFlush(ctx *Context, argv []uint32) (uint32, error) {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsInvalidIFI)
 	}
 
+	if handle.IsTape() {
+		return ctx.tapeRAB("FLUSH", rabAddr, handle)
+	}
+
 	if handle.IsConsole() || handle.IsRecordDevice() || handle.Writer == nil {
 		return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsNormal)
 	}
