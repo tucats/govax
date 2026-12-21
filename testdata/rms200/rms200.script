@@ -1,0 +1,709 @@
+! rms200.script - Phase 200's probe (README.md): VMS 7.1's RMS on a
+! labeled tape. COPY to and from a tape, DIRECTORY and TYPE of one, the
+! commands a tape refuses, DCL's OPEN, READ, and WRITE, the lexical
+! functions; then a program's RMS services, a service at a time,
+! through RMS200, a program that calls each service it is told to and
+! writes the statuses, the FAB's and XABs' fields, and the records.
+! "govax probe --connection simh testdata/rms200" runs it, logged in as
+! SYSTEM at OPA0:; its default directory is the probe's.
+!
+! The reels (rms200.probe):
+!
+!   SCRATCH  blank, in MUA0: from the start: COPY, DIRECTORY, TYPE,
+!            the refusals, DCL's file I/O
+!   FILES    the fixture files.tap (tp197's, which VMS wrote), in MUA2:
+!            write-locked: reading six files VMS wrote
+!   BLOCKS   blank, in MUA3:: MOUNT/BLOCKSIZE, /NOHDR3, /RECORDSIZE
+!   RMS      blank, in MUA1:: RMS200's services
+!
+! The connection's TAPE_LOAD and TAPE_UNLOAD change them between the
+! cases. Every MOUNT is /NOASSIST, so that a mount VMS can't make fails
+! at once rather than asking an operator. A DISMOUNT is /NOUNLOAD.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! Whatever a run left mounted is dismounted, the default directory put
+! back, and nothing stays allocated, however the run ends.
+CLEANUP
+    DCL_INTERRUPT
+    DCL "SET DEFAULT 'HERE'"
+    DCL "CLOSE/NOLOG F"
+    DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+    DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+    DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+    DCL "DEALLOCATE/ALL"
+END CLEANUP
+
+! DEFS defines the symbols every case uses: HERE, the probe's directory,
+! and L, a look at files (RMS200L.COM).
+PROCEDURE DEFS
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "L :== @'HERE'RMS200L"
+END PROCEDURE
+
+! RUNRMS starts RMS200 and waits for its prompt; RMS types one of its
+! commands and waits for the next prompt; ENDRMS ends the program.
+PROCEDURE RUNRMS
+    TYPE "RUN RMS200"
+    SYNC "RMS> " TIMEOUT 60
+END PROCEDURE
+
+PROCEDURE RMS command
+    TYPE "<$command>"
+    SYNC "RMS> " TIMEOUT 120
+END PROCEDURE
+
+PROCEDURE ENDRMS
+    TYPE "EXIT"
+    SYNC "<NUL>$ " TIMEOUT 60
+END PROCEDURE
+
+! UNMOUNT dismounts drive MUAn: if it is mounted, leaving the reel in.
+PROCEDURE UNMOUNT n
+    DCL "IF F$GETDVI(""MUA<$n>:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA<$n>:"
+END PROCEDURE
+
+! MAKE makes a disk file in the probe's directory with RMS200: its
+! format's settings, then its records' commands.
+PROCEDURE MAKE name settings...
+    RMS "RESET"
+    FOR setting IN <$settings>
+        RMS "<$setting>"
+    END FOR
+    RMS "CREATE <$name>"
+    RMS "CONNECT"
+END PROCEDURE
+
+! SETUP: the symbols, RMS200 built, the directories the copies go to,
+! and the disk files the cases copy, each made by RMS200 in its format:
+!
+!   T.TXT     RMS200T.TXT as it came (Stream_LF), copied
+!   V.TXT     variable, carriage return: five lines, one empty, one of
+!             132 letters
+!   F80.DAT   fixed 80, no carriage control: five records
+!   VFC.TXT   VFC with a 2-byte header, print carriage control
+!   S.TXT     Stream (CR LF), carriage return
+!   SCR.TXT   Stream_CR, carriage return
+!   SLF.TXT   Stream_LF, carriage return
+!   FTN.TXT   variable, FORTRAN carriage control
+!   U.BIN     undefined, 512: three records of 512
+!   E.TXT     variable, carriage return, no records
+!   LONG.TXT  variable, carriage return: 300 records of 80
+!   N.TXT     variable, no carriage control: two records of 2044, a
+!             D record of 2048 each
+!   M.TXT     variable, no carriage control: one record of 2045
+!   BIG.DAT   variable, no carriage control: two records of 3000
+SETUP
+    DEFS
+    DCL "MACRO RMS200"
+    DCL "LINK RMS200"
+    DCL "IF F$SEARCH(""BACK.DIR"") .EQS. """" THEN CREATE/DIRECTORY [.BACK]"
+    DCL "IF F$SEARCH(""BACK2.DIR"") .EQS. """" THEN CREATE/DIRECTORY [.BACK2]"
+    DCL "IF F$SEARCH(""FILES.DIR"") .EQS. """" THEN CREATE/DIRECTORY [.FILES]"
+    DCL "IF F$SEARCH(""BLK.DIR"") .EQS. """" THEN CREATE/DIRECTORY [.BLK]"
+    DCL "COPY RMS200T.TXT T.TXT"
+    RUNRMS
+    MAKE "V.TXT" "RFM VAR" "RAT CR"
+    RMS "PUT V.TXT - variable records, carriage return"
+    RMS "PUT"
+    RMS "PUT ABC"
+    RMS "PUTN 1 132 0"
+    RMS "PUT The end."
+    RMS "CLOSE"
+    MAKE "F80.DAT" "RFM FIX" "RAT NONE" "MRS 80"
+    RMS "PUTN 5 80 1"
+    RMS "CLOSE"
+    MAKE "VFC.TXT" "RFM VFC" "RAT PRN" "FSZ 2"
+    RMS "PUT VFC.TXT - variable with fixed control, print"
+    RMS "PUT second"
+    RMS "PUT third"
+    RMS "CLOSE"
+    MAKE "S.TXT" "RFM STM" "RAT CR"
+    RMS "PUT S.TXT - stream one"
+    RMS "PUT stream two"
+    RMS "CLOSE"
+    MAKE "SCR.TXT" "RFM STMCR" "RAT CR"
+    RMS "PUT SCR.TXT - stream CR one"
+    RMS "PUT stream CR two"
+    RMS "CLOSE"
+    MAKE "SLF.TXT" "RFM STMLF" "RAT CR"
+    RMS "PUT SLF.TXT - stream LF one"
+    RMS "PUT"
+    RMS "PUT stream LF three"
+    RMS "CLOSE"
+    MAKE "FTN.TXT" "RFM VAR" "RAT FTN"
+    RMS "PUT  FTN.TXT - a normal line"
+    RMS "PUT 1a new page"
+    RMS "PUT 0double spaced"
+    RMS "CLOSE"
+    MAKE "U.BIN" "RFM UDF" "RAT NONE" "MRS 512"
+    RMS "PUTN 3 512 2"
+    RMS "CLOSE"
+    MAKE "E.TXT" "RFM VAR" "RAT CR"
+    RMS "CLOSE"
+    MAKE "LONG.TXT" "RFM VAR" "RAT CR"
+    RMS "PUTN 300 80 4"
+    RMS "CLOSE"
+    MAKE "N.TXT" "RFM VAR" "RAT NONE"
+    RMS "PUTN 2 2044 5"
+    RMS "CLOSE"
+    MAKE "M.TXT" "RFM VAR" "RAT NONE"
+    RMS "PUTN 1 2045 6"
+    RMS "CLOSE"
+    MAKE "BIG.DAT" "RFM VAR" "RAT NONE"
+    RMS "PUTN 2 3000 7"
+    RMS "CLOSE"
+    ENDRMS
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the directory, the tape drives"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "DIRECTORY/SIZE=ALL"
+    DCL "SHOW DEVICE MU"
+END CASE
+
+CASE S01 "the disk files the cases copy, and RMS200 itself"
+    DCL "DIRECTORY/FULL T.TXT,V.TXT,F80.DAT,VFC.TXT,S.TXT,SCR.TXT,SLF.TXT"
+    DCL "DIRECTORY/FULL FTN.TXT,U.BIN,E.TXT,LONG.TXT,N.TXT,M.TXT,BIG.DAT"
+    RUNRMS
+    RMS "BOGUS"
+    RMS "RFM BOGUS"
+    RMS "FAC GET"
+    RMS "OPEN V.TXT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    ENDRMS
+END CASE
+
+! C. SCRATCH in MUA0:: COPY, DIRECTORY, TYPE, and the rest.
+
+CASE C01 "COPY to a tape: every format, an empty file, many blocks, records too long"
+    DCL "INITIALIZE MUA0: RMS001"
+    DCL "MOUNT/NOASSIST MUA0: RMS001"
+    DCL_STATUS "COPY/LOG T.TXT MUA0:"
+    DCL_STATUS "COPY/LOG V.TXT MUA0:"
+    DCL_STATUS "COPY/LOG F80.DAT MUA0:"
+    DCL_STATUS "COPY/LOG VFC.TXT MUA0:"
+    DCL_STATUS "COPY/LOG S.TXT MUA0:"
+    DCL_STATUS "COPY/LOG SCR.TXT MUA0:"
+    DCL_STATUS "COPY/LOG SLF.TXT MUA0:"
+    DCL_STATUS "COPY/LOG FTN.TXT MUA0:"
+    DCL_STATUS "COPY/LOG U.BIN MUA0:"
+    DCL_STATUS "COPY/LOG E.TXT MUA0:"
+    DCL_STATUS "COPY/LOG LONG.TXT MUA0:"
+    DCL_STATUS "COPY/LOG N.TXT MUA0:"
+    DCL_STATUS "COPY/LOG M.TXT MUA0:"
+    DCL_STATUS "COPY/LOG BIG.DAT MUA0:"
+END CASE
+
+CASE C02 "DIRECTORY of the tape: brief, /FULL, the other qualifiers, names"
+    DCL "DIRECTORY MUA0:"
+    DCL "DIRECTORY/FULL MUA0:"
+    DCL "DIRECTORY/SIZE=ALL/DATE=ALL/OWNER/PROTECTION MUA0:"
+    DCL "DIRECTORY/TOTAL MUA0:"
+    DCL "DIRECTORY/COLUMNS=1/SIZE MUA0:"
+    DCL "DIRECTORY/FILE_ID/SECURITY MUA0:V.TXT"
+    DCL "DIRECTORY MUA0:*.TXT"
+    DCL "DIRECTORY MUA0:[]V.TXT"
+    DCL "DIRECTORY MUA0:V.TXT;*"
+    DCL "DIRECTORY MUA0:V.TXT;0"
+    DCL "DIRECTORY MUA0:%.TXT"
+    DCL_STATUS "DIRECTORY MUA0:[000000]*.*"
+    DCL_STATUS "DIRECTORY MUA0:[FOO]*.*"
+    DCL_STATUS "DIRECTORY MUA0:NOSUCH.TXT"
+END CASE
+
+CASE C03 "COPY from the tape, the copies compared, and a wildcard COPY"
+    DCL "COPY/LOG MUA0:T.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:V.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:F80.DAT [.BACK]"
+    DCL "COPY/LOG MUA0:VFC.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:S.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:SCR.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:SLF.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:FTN.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:U.BIN [.BACK]"
+    DCL "COPY/LOG MUA0:E.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:LONG.TXT [.BACK]"
+    DCL "COPY/LOG MUA0:N.TXT [.BACK]"
+    DCL_STATUS "COPY/LOG MUA0:M.TXT [.BACK]"
+    DCL_STATUS "COPY/LOG MUA0:BIG.DAT [.BACK]"
+    DCL "DIRECTORY/FULL [.BACK]"
+    DCL "DIFFERENCES T.TXT [.BACK]T.TXT"
+    DCL "DIFFERENCES V.TXT [.BACK]V.TXT"
+    DCL "DIFFERENCES F80.DAT [.BACK]F80.DAT"
+    DCL "DIFFERENCES VFC.TXT [.BACK]VFC.TXT"
+    DCL "DIFFERENCES S.TXT [.BACK]S.TXT"
+    DCL "DIFFERENCES FTN.TXT [.BACK]FTN.TXT"
+    DCL "DIFFERENCES LONG.TXT [.BACK]LONG.TXT"
+    DCL "DIFFERENCES N.TXT [.BACK]N.TXT"
+    DCL "COPY/LOG MUA0:*.* [.BACK2]"
+    DCL "DIRECTORY/SIZE [.BACK2]"
+END CASE
+
+CASE C04 "TYPE of the tape's files"
+    DCL "TYPE MUA0:T.TXT"
+    DCL "TYPE MUA0:V.TXT"
+    DCL "TYPE MUA0:VFC.TXT"
+    DCL "TYPE MUA0:S.TXT"
+    DCL "TYPE MUA0:SCR.TXT"
+    DCL "TYPE MUA0:SLF.TXT"
+    DCL "TYPE MUA0:FTN.TXT"
+    DCL "TYPE MUA0:E.TXT"
+    DCL "TYPE MUA0:F80.DAT"
+    DCL "TYPE MUA0:S*.TXT"
+    DCL_STATUS "TYPE MUA0:NOSUCH.TXT"
+END CASE
+
+CASE C05 "versions: a second V.TXT, an explicit version, and lookups by version"
+    DCL "COPY/LOG V.TXT MUA0:"
+    DCL "COPY/LOG T.TXT MUA0:V.TXT;5"
+    DCL "DIRECTORY MUA0:V.TXT;*"
+    DCL_STATUS "COPY/LOG MUA0:V.TXT;0 [.BACK]V0.TXT"
+    DCL_STATUS "COPY/LOG MUA0:V.TXT;-1 [.BACK]VM1.TXT"
+    DCL_STATUS "COPY/LOG MUA0:V.TXT;1 [.BACK]V1.TXT"
+    DCL_STATUS "COPY/LOG MUA0:V.TXT;2 [.BACK]V2.TXT"
+    DCL_STATUS "COPY/LOG MUA0:V.TXT;5 [.BACK]V5.TXT"
+    DCL_STATUS "COPY/LOG MUA0:V.TXT;6 [.BACK]V6.TXT"
+    DCL_STATUS "COPY/LOG MUA0:V.TXT [.BACK]VN.TXT"
+    DCL "DIRECTORY/SIZE [.BACK]V*.TXT"
+END CASE
+
+CASE C06 "what a tape refuses: DELETE, PURGE, RENAME, APPEND, SET FILE, directories"
+    DCL_STATUS "DELETE MUA0:V.TXT;1"
+    DCL_STATUS "PURGE MUA0:"
+    DCL_STATUS "RENAME MUA0:F80.DAT MUA0:G80.DAT"
+    DCL_STATUS "RENAME F80.DAT MUA0:"
+    DCL_STATUS "APPEND V.TXT MUA0:V.TXT;1"
+    DCL "COPY V.TXT [.BACK]APP.TXT"
+    DCL_STATUS "APPEND MUA0:T.TXT [.BACK]APP.TXT"
+    DCL "TYPE [.BACK]APP.TXT"
+    DCL_STATUS "SET FILE/PROTECTION=W:R MUA0:V.TXT;1"
+    DCL_STATUS "SET SECURITY/PROTECTION=W:R MUA0:V.TXT;1"
+    DCL_STATUS "CREATE/DIRECTORY MUA0:[X]"
+    DCL_STATUS "COPY V.TXT MUA0:[X]V.TXT"
+    DCL_STATUS "SET DEFAULT MUA0:[]"
+    DCL "SHOW DEFAULT"
+    DCL_STATUS "DIRECTORY"
+    DCL "SET DEFAULT 'HERE'"
+    DCL_FILE "MUA0:NEW.TXT" "first line typed" "second line typed"
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "DIRECTORY/SIZE MUA0:NEW.TXT"
+    DCL "TYPE MUA0:NEW.TXT"
+END CASE
+
+CASE C07 "DCL's OPEN, WRITE, READ, and CLOSE of a tape file"
+    DCL_STATUS "OPEN/WRITE F MUA0:DCL.TXT"
+    DCL "WRITE F ""one"""
+    DCL "WRITE F ""two"""
+    DCL_STATUS "CLOSE F"
+    DCL_STATUS "OPEN/READ F MUA0:DCL.TXT"
+    DCL_STATUS "READ F R"
+    DCL "SHOW SYMBOL R"
+    DCL_STATUS "READ F R"
+    DCL "SHOW SYMBOL R"
+    DCL_STATUS "READ F R"
+    DCL_STATUS "CLOSE F"
+    DCL_STATUS "OPEN/APPEND F MUA0:DCL.TXT"
+    DCL "CLOSE/NOLOG F"
+    DCL_STATUS "OPEN/READ/WRITE F MUA0:DCL.TXT"
+    DCL "CLOSE/NOLOG F"
+    DCL "TYPE MUA0:DCL.TXT"
+END CASE
+
+CASE C08 "F$SEARCH, F$FILE_ATTRIBUTES, and F$PARSE on the tape"
+    DCL "L MUA0:*.*;*" TIMEOUT 300
+    DCL "L MUA0:V.TXT"
+    DCL "WRITE SYS$OUTPUT F$PARSE(""MUA0:V.TXT"")"
+    DCL "WRITE SYS$OUTPUT F$PARSE(""MUA0:V.TXT"",,,,""SYNTAX_ONLY"")"
+    DCL "WRITE SYS$OUTPUT F$SEARCH(""MUA0:NOSUCH.TXT"")"
+END CASE
+
+CASE C09 "the tape mounted again: a COPY to it, and DIRECTORY"
+    UNMOUNT 0
+    DCL "MOUNT/NOASSIST MUA0: RMS001"
+    DCL "COPY/LOG T.TXT MUA0:AFTER.TXT"
+    DCL "DIRECTORY MUA0:"
+    UNMOUNT 0
+END CASE
+
+TAPE_LOAD 2 "<$TAPE_FILES>" LOCKED YES
+
+! F. FILES in MUA2:, write-locked: the six files tp197 had VMS write.
+
+CASE F01 "FILES: DIRECTORY, the lexical functions, COPY, and TYPE of VMS's files"
+    DCL "MOUNT/NOASSIST MUA2: FILES1"
+    DCL "DIRECTORY/FULL MUA2:"
+    DCL "L MUA2:*.*" TIMEOUT 300
+    DCL "COPY/LOG MUA2:*.* [.FILES]"
+    DCL "DIRECTORY/FULL [.FILES]"
+    DCL "TYPE MUA2:TP197T.TXT"
+    DCL "TYPE MUA2:TP197V.TXT"
+    DCL "TYPE MUA2:TP197_A_LONGER_NAME.TXT"
+    DCL_STATUS "COPY T.TXT MUA2:"
+    UNMOUNT 2
+END CASE
+
+TAPE_UNLOAD 2
+TAPE_LOAD 3 "<$TAPE_BLOCKS>"
+
+! B. BLOCKS in MUA3:: the mount's block and record sizes, and /NOHDR3.
+
+CASE B01 "MOUNT/BLOCKSIZE=512: files written in blocks of 512"
+    DCL "INITIALIZE MUA3: BLK001"
+    DCL "MOUNT/NOASSIST/BLOCKSIZE=512 MUA3: BLK001"
+    DCL "COPY/LOG V.TXT MUA3:"
+    DCL "COPY/LOG LONG.TXT MUA3:"
+    DCL "COPY/LOG F80.DAT MUA3:"
+    DCL "COPY/LOG U.BIN MUA3:"
+    DCL_STATUS "COPY/LOG N.TXT MUA3:"
+    DCL "DIRECTORY/FULL MUA3:"
+    UNMOUNT 3
+END CASE
+
+CASE B02 "MOUNT/NOHDR3: a long name, and the files read back"
+    DCL "MOUNT/NOASSIST/NOHDR3 MUA3: BLK001"
+    DCL "COPY/LOG T.TXT MUA3:A_LONG_FILE_NAME_FOR_NOHDR3.TXT"
+    DCL "COPY/LOG F80.DAT MUA3:H80.DAT"
+    DCL "DIRECTORY/FULL MUA3:"
+    UNMOUNT 3
+    DCL "MOUNT/NOASSIST MUA3: BLK001"
+    DCL "DIRECTORY/FULL MUA3:A*.*,H*.*"
+    DCL "TYPE MUA3:A*.*"
+    UNMOUNT 3
+END CASE
+
+CASE B03 "MOUNT/RECORDSIZE=80/BLOCKSIZE=800: files written, read back"
+    DCL "MOUNT/NOASSIST/RECORDSIZE=80/BLOCKSIZE=800 MUA3: BLK001"
+    DCL "COPY/LOG F80.DAT MUA3:R80.DAT"
+    DCL "COPY/LOG V.TXT MUA3:R80V.TXT"
+    DCL "DIRECTORY/FULL MUA3:R*.*"
+    DCL "L MUA3:R*.*"
+    DCL "COPY/LOG MUA3:*.* [.BLK]"
+    DCL "DIRECTORY/SIZE [.BLK]"
+    UNMOUNT 3
+END CASE
+
+TAPE_UNLOAD 3
+TAPE_LOAD 1 "<$TAPE_RMS>"
+
+! R. RMS in MUA1:: RMS200's services.
+
+CASE R01 "a program's $CREATE, $PUT, $CLOSE, $OPEN, $GET, $REWIND, $FIND, $SPACE"
+    DCL "INITIALIZE MUA1: RMS002"
+    DCL "MOUNT/NOASSIST MUA1: RMS002"
+    RUNRMS
+    RMS "CREATE MUA1:A.DAT"
+    RMS "CONNECT"
+    RMS "PUT A.DAT - the first record"
+    RMS "PUT"
+    RMS "PUT the third record"
+    RMS "DISPLAY"
+    RMS "CLOSE"
+    RMS "FAC GET"
+    RMS "OPEN MUA1:A.DAT"
+    RMS "CONNECT"
+    RMS "GET"
+    RMS "GETALL"
+    RMS "GET"
+    RMS "REWIND"
+    RMS "GET"
+    RMS "FIND"
+    RMS "GET"
+    RMS "DISCONNECT"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:A.DAT"
+    RMS "CONNECT"
+    RMS "SPACE 1"
+    RMS "GET"
+    RMS "SPACE -1"
+    RMS "GET"
+    RMS "SPACE 5"
+    RMS "GET"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:NOSUCH.DAT"
+    ENDRMS
+END CASE
+
+CASE R02 "the record formats a program writes, read back; FAB$W_BLS and MRS"
+    RUNRMS
+    RMS "RFM FIX"
+    RMS "RAT NONE"
+    RMS "MRS 100"
+    RMS "CREATE MUA1:FIX.DAT"
+    RMS "CONNECT"
+    RMS "PUTN 25 100 1"
+    RMS "PUT short"
+    RMS "CLOSE"
+    RMS "RFM UDF"
+    RMS "MRS 600"
+    RMS "CREATE MUA1:UDF.DAT"
+    RMS "CONNECT"
+    RMS "PUTN 4 600 2"
+    RMS "PUT short"
+    RMS "CLOSE"
+    RMS "RFM VFC"
+    RMS "RAT PRN"
+    RMS "MRS 0"
+    RMS "FSZ 2"
+    RMS "CREATE MUA1:VFC.DAT"
+    RMS "CONNECT"
+    RMS "PUT a VFC record"
+    RMS "PUT"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "RFM STM"
+    RMS "CREATE MUA1:STM.DAT"
+    RMS "CONNECT"
+    RMS "PUT a stream record"
+    RMS "PUT"
+    RMS "CLOSE"
+    RMS "RFM STMLF"
+    RMS "CREATE MUA1:STMLF.DAT"
+    RMS "CONNECT"
+    RMS "PUT a stream LF record"
+    RMS "CLOSE"
+    RMS "RFM STMCR"
+    RMS "CREATE MUA1:STMCR.DAT"
+    RMS "CONNECT"
+    RMS "PUT a stream CR record"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "RAT FTN"
+    RMS "CREATE MUA1:FTN.DAT"
+    RMS "CONNECT"
+    RMS "PUT 1page"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "RAT NONE"
+    RMS "CREATE MUA1:SIZES.DAT"
+    RMS "CONNECT"
+    RMS "PUTN 1 2044 3"
+    RMS "PUTN 1 2045 4"
+    RMS "PUTN 1 10 5"
+    RMS "CLOSE"
+    RMS "MRS 3000"
+    RMS "CREATE MUA1:MRS.DAT"
+    RMS "CONNECT"
+    RMS "PUTN 1 3000 6"
+    RMS "CLOSE"
+    RMS "MRS 0"
+    RMS "BLS 38"
+    RMS "CREATE MUA1:BLS38.DAT"
+    RMS "CONNECT"
+    RMS "PUTN 3 20 7"
+    RMS "PUTN 1 40 8"
+    RMS "CLOSE"
+    RMS "BLS 10"
+    RMS "CREATE MUA1:BLS10.DAT"
+    RMS "CLOSE"
+    RMS "BLS 65535"
+    RMS "RFM FIX"
+    RMS "MRS 512"
+    RMS "CREATE MUA1:BLSMAX.DAT"
+    RMS "CONNECT"
+    RMS "PUTN 200 512 9"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "FAC GET"
+    RMS "OPEN MUA1:FIX.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:UDF.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:VFC.DAT"
+    RMS "CONNECT"
+    RMS "GET"
+    RMS "GET"
+    RMS "GET"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:STM.DAT"
+    RMS "CONNECT"
+    RMS "GET"
+    RMS "GET"
+    RMS "GET"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:SIZES.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:BLS38.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:BLSMAX.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    ENDRMS
+    DCL "DIRECTORY/FULL MUA1:"
+END CASE
+
+CASE R03 "names: $PARSE and $SEARCH on the tape"
+    RUNRMS
+    RMS "PARSE MUA1:*.*;*"
+    RMS "SEARCH"
+    RMS "PARSE MUA1:*.DAT"
+    RMS "SEARCH"
+    RMS "PARSE MUA1:[]S*.DAT"
+    RMS "SEARCH"
+    RMS "PARSE MUA1:A.DAT"
+    RMS "SEARCH"
+    RMS "PARSE MUA1:A.DAT;0"
+    RMS "SEARCH"
+    RMS "PARSE MUA1:[FOO]A.DAT"
+    RMS "SEARCH"
+    RMS "PARSE MUA1:NOSUCH.DAT"
+    RMS "SEARCH"
+    ENDRMS
+END CASE
+
+CASE R04 "what a tape can't do: update, delete, truncate, erase, rename, extend, organizations"
+    RUNRMS
+    RMS "FAC GET PUT UPD DEL TRN"
+    RMS "OPEN MUA1:A.DAT"
+    RMS "CONNECT"
+    RMS "GET"
+    RMS "UPDATE changed"
+    RMS "DELETE"
+    RMS "TRUNCATE"
+    RMS "EXTEND 10"
+    RMS "FLUSH"
+    RMS "NXTVOL"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "ERASE MUA1:A.DAT;1"
+    RMS "RENAME MUA1:A.DAT MUA1:B.DAT"
+    RMS "ORG REL"
+    RMS "RFM FIX"
+    RMS "MRS 80"
+    RMS "CREATE MUA1:REL.DAT"
+    RMS "ORG IDX"
+    RMS "CREATE MUA1:IDX.DAT"
+    RMS "RESET"
+    RMS "FOP SQO"
+    RMS "FAC GET"
+    RMS "OPEN MUA1:A.DAT"
+    RMS "CLOSE"
+    ENDRMS
+END CASE
+
+CASE R05 "block I/O on a tape: $READ and $WRITE"
+    RUNRMS
+    RMS "FAC BIO GET"
+    RMS "OPEN MUA1:A.DAT"
+    RMS "CONNECT"
+    RMS "READ 2048"
+    RMS "READ 2048"
+    RMS "WRITE 512 0"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:FIX.DAT"
+    RMS "CONNECT"
+    RMS "READ 100"
+    RMS "READ 4096"
+    RMS "CLOSE"
+    RMS "FAC BIO PUT"
+    RMS "RFM FIX"
+    RMS "RAT NONE"
+    RMS "MRS 512"
+    RMS "CREATE MUA1:BIO.DAT"
+    RMS "CONNECT"
+    RMS "WRITE 512 1"
+    RMS "WRITE 100 2"
+    RMS "WRITE 2048 3"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "FAC GET"
+    RMS "OPEN MUA1:BIO.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    ENDRMS
+END CASE
+
+CASE R06 "writing an existing file: append, NEF, CIF, POS, RWC; EXPIRE"
+    RUNRMS
+    RMS "FAC PUT"
+    RMS "OPEN MUA1:BLSMAX.DAT"
+    RMS "CONNECT"
+    RMS "PUT appended to the last file"
+    RMS "CLOSE"
+    RMS "OPEN MUA1:FIX.DAT"
+    RMS "CONNECT"
+    RMS "PUT appended to a file not the last"
+    RMS "CLOSE"
+    RMS "FAC GET"
+    RMS "OPEN MUA1:BLSMAX.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    RMS "FAC PUT"
+    RMS "FOP NEF"
+    RMS "OPEN MUA1:BLSMAX.DAT"
+    RMS "CONNECT"
+    RMS "PUT written at the start"
+    RMS "CLOSE"
+    RMS "FAC GET"
+    RMS "FOP NONE"
+    RMS "OPEN MUA1:BLSMAX.DAT"
+    RMS "CONNECT"
+    RMS "GETALL"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "FOP CIF"
+    RMS "CREATE MUA1:A.DAT"
+    RMS "CLOSE"
+    RMS "CREATE MUA1:CIF.DAT"
+    RMS "CONNECT"
+    RMS "PUT CIF.DAT"
+    RMS "FOP RWC"
+    RMS "CLOSE"
+    RMS "FOP POS"
+    RMS "CREATE MUA1:POS.DAT"
+    RMS "CONNECT"
+    RMS "PUT POS.DAT, created at the current position"
+    RMS "CLOSE"
+    RMS "EXPIRE 1"
+    RMS "FOP NONE"
+    RMS "CREATE MUA1:EXP.DAT"
+    RMS "CONNECT"
+    RMS "PUT EXP.DAT expires in 2030"
+    RMS "CLOSE"
+    RMS "RESET"
+    RMS "FAC GET"
+    RMS "OPEN MUA1:EXP.DAT"
+    RMS "CLOSE"
+    ENDRMS
+    DCL "DIRECTORY/DATE=ALL MUA1:"
+END CASE
+
+CASE R07 "FAB$V_RWO: a create from the start of the tape, over every file"
+    RUNRMS
+    RMS "FOP RWO"
+    RMS "CREATE MUA1:RWO.DAT"
+    RMS "CONNECT"
+    RMS "PUT RWO.DAT, the only file now"
+    RMS "CLOSE"
+    RMS "RESET"
+    ENDRMS
+    DCL "DIRECTORY MUA1:"
+    UNMOUNT 1
+END CASE
+
+TAPE_UNLOAD 1

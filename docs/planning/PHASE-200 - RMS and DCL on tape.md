@@ -173,13 +173,14 @@ The program's are Phase 197's Part B. This phase's own:
 
 ## Subtasks
 
-1. **The survey, decisions, and subtasks** (this doc).
+1. **The survey, decisions, and subtasks** (this doc). (done 2026-12-20)
 2. **The probe rms200**: RMS200.MAR, a program that takes RMS services
    a line at a time (as ANS199 takes the ACP's) and writes the
    statuses, the FAB's and XABs' fields, and the records; the script's
    cases for COPY, DIRECTORY, TYPE, the refusals, DCL's OPEN, READ, and
    WRITE, the lexical functions, and the program's services; run at
-   govax for the script's mechanics, then on simh by the author.
+   govax for the script's mechanics, then on simh by the author. (done
+   2026-12-20, written and run at govax; the simh run is the author's)
 3. **Tape records** (`rms/tapestream.go`): reading and writing records
    in a tape file's blocks, every format, held to `files.tap`.
 4. **The utilities on a tape**: `FileLocation.Tape`, the record files'
@@ -212,11 +213,30 @@ and its `.tap` files are committed in `testdata/rms200/vax`, and
 
 ## Where things stand
 
-Started 2026-12-20: the survey, decisions, and subtasks written.
+Started 2026-12-20: the survey, decisions, and subtasks written; the
+probe rms200 written and run at govax, ready for the author's run on
+simh. Next is subtask 3, tape records.
 
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtask 2: the probe `testdata/rms200` (README.md). RMS200.MAR takes
+  an RMS service a line (the FAB's settings kept between them) and
+  writes the statuses, the FAB, NAM, and XABs, and the records;
+  RMS200L.COM writes F$SEARCH's files with their F$FILE_ATTRIBUTES
+  items and F$PARSE's fields. SETUP makes fourteen disk files of every
+  record format with RMS200; the cases COPY them to SCRATCH and back,
+  show the tape (DIRECTORY, TYPE, the lexical functions), try what a
+  tape refuses and DCL's file I/O, read tp197's FILES write-locked,
+  write BLOCKS with other block and record sizes and /NOHDR3, and take
+  RMS200 through RMS002 (formats, BLS, names, refusals, block I/O, the
+  FOP options, RWO last). Run at govax, every case passes (only the
+  script is tried: govax's RMS refuses the tape throughout). The run
+  found RMS200's own bug, FAC with several keywords (FIND changes the
+  register FLAGS kept its table in), fixed. EXIT at the console, which
+  the crashed program's EXIT reached, ends govax there by design
+  (`vax.console.exit`), not a gap.
 
 - The survey, decisions, and subtasks written (subtask 1), from the
   File Applications guide (1.3.1.6, the record formats, 9.2.9), the

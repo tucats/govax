@@ -1,0 +1,24 @@
+! rms200.probe: Phase 200's probe (README.md), VMS 7.1's RMS on a
+! labeled tape: COPY, DIRECTORY, TYPE, the refusals, DCL's file I/O and
+! lexical functions, and a program's RMS services through RMS200.
+! "govax probe" sends the program, the procedure, and the text file to
+! the probe's directory on the exchange volume, makes the reels (blank,
+! and a copy of the fixture), loads SCRATCH in MUA0:, runs
+! rms200.script there, and brings the reels VMS wrote back into vax/.
+! The connection must define TAPE_LOAD and TAPE_UNLOAD (the built-in
+! simh connection's do).
+!
+!     govax probe --connection simh testdata/rms200
+PROBE rms200
+    SCRIPT "rms200.script"
+    SEND "RMS200.MAR"
+    SEND "RMS200L.COM"
+    SEND "RMS200T.TXT"
+    TAPE SCRATCH AS "vax/scratch.tap"
+    TAPE BLOCKS AS "vax/blocks.tap"
+    TAPE RMS AS "vax/rms.tap"
+    TAPE FILES FROM "fixtures/files.tap"
+    LOAD SCRATCH ON "MUA0:"
+    CAPTURE "vax/rms200.capture"
+    ACCOUNT SYSTEM
+END PROBE
