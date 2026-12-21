@@ -252,6 +252,23 @@ func TestTapeStreamBlocks(t *testing.T) {
 		}
 	})
 
+	// Undefined records are packed, the last block filled with zeros
+	// (testdata/rms200's scratch.tap: U.BIN), and a block read back is
+	// one record.
+	t.Run("undefined", func(t *testing.T) {
+		fat := fatOf(ondisk.RecordFormatUndefined, 0, 0)
+
+		got := writeStream(t, fat, 8, [][]byte{[]byte("AAAAA"), []byte("BBBBB")})
+		if len(got) != 2 || string(got[0]) != "AAAAABBB" || string(got[1]) != "BB\x00\x00\x00\x00\x00\x00" {
+			t.Errorf("%q", got)
+		}
+
+		s, _ := newTapeStream(&blockList{blocks: got}, fat, 8)
+		if recs := streamRecords(t, s); len(recs) != 2 || len(recs[1]) != 8 {
+			t.Errorf("read back: %q", recs)
+		}
+	})
+
 	t.Run("terminators", func(t *testing.T) {
 		for _, c := range []struct {
 			format ondisk.RecordFormat

@@ -228,6 +228,21 @@ program's RMS on a tape.
 
 ### 2026-12-20 (the phase starts)
 
+- The author's run finished (22 cases: 20 passed; C08 and B03
+  recovered, VMS's F$FILE_ATTRIBUTES hanging), committed with its
+  three reels. What the reels settled: U.BIN's "longest 2048" is its
+  block, three records of 512 packed into one block of 2048 and the
+  rest zeros: an undefined file's last block is padded with zeros
+  (`TapeStream.Flush`; a fixed file's is short, F80.DAT's 400; a D
+  block's circumflexes). V.TXT;5 isn't on scratch.tap: C06's `APPEND
+  V.TXT MUA0:V.TXT;1` found the V.TXT at sequence 13 and wrote past
+  its end, and a write on a tape ends the volume there, so V.TXT;5
+  (sequence 14) was gone, and `MUA0:[X]V.TXT` took its place; the
+  `;1` C09 listed was the other V.TXT, not ;5 renumbered (subtask 7
+  makes APPEND do so). DCL's OPEN/WRITE wrote DCL.TXT in blocks of 512,
+  VFC with print control, where the mount's were 2048 (subtask 6). Every
+  HDR1 on the reels has generation 1, version 0.
+
 - From the F and B cases of the author's run: COPY to a tape refused at
   the create is OPENOUT, not WRITEERR, the output named with the
   default directory and its version (`TapeName.OpenSpec`,

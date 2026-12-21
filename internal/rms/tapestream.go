@@ -330,17 +330,22 @@ func (s *TapeStream) pack(rec []byte) error {
 }
 
 // Flush writes the block Put was filling, if it holds anything: a D
-// block padded with circumflexes to the block size, a fixed or
-// undefined one as it is.
+// block padded with circumflexes to the block size, an undefined one
+// with zeros (VMS 7.1's U.BIN, three records of 512 bytes in a block
+// of 2048, testdata/rms200's scratch.tap), a fixed one as it is (F80.DAT,
+// five records of 80 in a block of 400).
 func (s *TapeStream) Flush() error {
 	if len(s.out) == 0 {
 		return nil
 	}
 
-	if s.dFormat() {
+	switch {
+	case s.dFormat():
 		for len(s.out) < s.blockSize {
 			s.out = append(s.out, tapePad)
 		}
+	case s.format == ondisk.RecordFormatUndefined:
+		s.out = append(s.out, make([]byte, s.blockSize-len(s.out))...)
 	}
 
 	err := s.write(s.out)
