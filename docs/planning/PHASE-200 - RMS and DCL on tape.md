@@ -503,6 +503,26 @@ set identifier.
    ACP's own `$QIO` functions (a program reading a tape file through
    IO$_READVBLK) don't switch volumes; they report the end of the
    volume as Phase 199 left it (a follow-up).
+6. **A switch is a retry.** An rms function that needs another volume
+   returns a `*TapeVolumeNeeded` having done nothing its caller sees,
+   and is called again, unchanged, once `TapeNextVolume` has the
+   volume: a command loops (asking, waiting, answering, calling again),
+   and a program's service returns the scheduler's wait and is called
+   again by the VAX. So a write that reports EOT ends the volume (EOV
+   labels, the reel unloaded) and succeeds; it is the file's next write,
+   its close, or $NXTVOL that returns the request, before doing
+   anything (when VMS asks, right at EOT or at the next operation, is
+   unconfirmed; the volumes come out the same). A read that meets EOV1
+   unloads the reel and returns the request, the next block read after
+   the switch. A scan of the set (DIRECTORY, a lookup) keeps what it has
+   found in the ACP's state across the switch, and the scan called again
+   goes on from there rather than from the start.
+7. **Places are per volume.** A file's place is its relative volume and
+   its index on that volume (a continuation section is index 1 of the
+   volume after), and its ID's third part is the relative volume it
+   starts on, as VMS gave SMALL.DAT (2,1,2). A file created on a
+   continuation volume takes the set's identifier as its file set, and
+   the sequence number after the last file's.
 
 ## Progress log
 
