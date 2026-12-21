@@ -1,0 +1,158 @@
+! ans199b.script - Phase 199's second probe (README.md): VMS 7.1's
+! encoding of a tape volume's protection and owner. Each case
+! initializes the reel in MUA0: with one /PROTECTION and /OWNER_UIC,
+! mounts it, writes the drive's owner UIC and protection as F$GETDVI
+! gives them, and dismounts it; the connection's TAPE_UNLOAD and
+! TAPE_LOAD then put the next reel in. The reels come back into vax/,
+! each case's labels in its own reel. "govax probe --connection simh
+! testdata/ans199b" runs it, logged in as SYSTEM at OPA0:.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! Whatever a run left mounted is dismounted, and SYSTEM's UIC and
+! privileges are put back, however the run ends.
+CLEANUP
+    DCL_INTERRUPT
+    DCL "SET PROCESS/PRIVILEGE=ALL"
+    DCL "SET UIC [1,4]"
+    DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+    DCL "DEALLOCATE/ALL"
+END CLEANUP
+
+! LOOK mounts the volume called label in MUA0:, with the qualifiers
+! quals, writes the drive's owner UIC and protection, and dismounts it.
+PROCEDURE LOOK label quals=""
+    DCL "MOUNT/NOASSIST<$quals> MUA0: <$label>"
+    DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+    DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+END PROCEDURE
+
+CASE S00 "the starting point: VMS's version and the tape drives"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE MU"
+END CASE
+
+CASE V01 "all access: /PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED)/OWNER_UIC=[200,200] MUA0: VOL001"
+    LOOK VOL001
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V02>"
+
+CASE V02 "no access: /PROTECTION=(S,O,G,W)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S,O,G,W)/OWNER_UIC=[200,200] MUA0: VOL002"
+    LOOK VOL002
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V03>"
+
+CASE V03 "read only, every category: /PROTECTION=(S:R,O:R,G:R,W:R)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:R,O:R,G:R,W:R)/OWNER_UIC=[200,200] MUA0: VOL003"
+    LOOK VOL003
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V04>"
+
+CASE V04 "write only, every category: /PROTECTION=(S:W,O:W,G:W,W:W)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:W,O:W,G:W,W:W)/OWNER_UIC=[200,200] MUA0: VOL004"
+    LOOK VOL004
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V05>"
+
+CASE V05 "execute only, every category: /PROTECTION=(S:E,O:E,G:E,W:E)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:E,O:E,G:E,W:E)/OWNER_UIC=[200,200] MUA0: VOL005"
+    LOOK VOL005
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V06>"
+
+CASE V06 "delete only, every category: /PROTECTION=(S:D,O:D,G:D,W:D)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:D,O:D,G:D,W:D)/OWNER_UIC=[200,200] MUA0: VOL006"
+    LOOK VOL006
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V07>"
+
+CASE V07 "all but world, which reads: /PROTECTION=(S:RWED,O:RWED,G:RWED,W:R)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:R)/OWNER_UIC=[200,200] MUA0: VOL007"
+    LOOK VOL007
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V08>"
+
+CASE V08 "each category its own: /PROTECTION=(S:RW,O:R,G:W,W)/OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:RW,O:R,G:W,W)/OWNER_UIC=[200,200] MUA0: VOL008"
+    LOOK VOL008
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V09>"
+
+CASE V09 "ans199's protection, owner [1,4]: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[1,4]"
+    DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[1,4] MUA0: VOL009"
+    LOOK VOL009
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V10>"
+
+CASE V10 "ans199's protection, owner [377,1]: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[377,1]"
+    DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[377,1] MUA0: VOL010"
+    LOOK VOL010
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V11>"
+
+CASE V11 "ans199's protection, a large group and member: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[37776,123456]"
+    DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[37776,123456] MUA0: VOL011"
+    LOOK VOL011
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V12>"
+
+CASE V12 "/OWNER_UIC without /PROTECTION: /OWNER_UIC=[200,200]"
+    DCL "INITIALIZE/OWNER_UIC=[200,200] MUA0: VOL012"
+    LOOK VOL012
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V13>"
+
+CASE V13 "ans199's protection with an accessibility character: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200]/LABEL=VOLUME_ACCESSIBILITY:'A'"
+    DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200]/LABEL=VOLUME_ACCESSIBILITY:""A"" MUA0: VOL013"
+    LOOK VOL013 QUALS "/OVERRIDE=ACCESSIBILITY"
+END CASE
+
+TAPE_UNLOAD 0
+TAPE_LOAD 0 "<$TAPE_V14>"
+
+CASE V14 "ans199's protection, the owner the process's UIC [200,200]: /PROTECTION=(S:RWED,O:RWED,G:RE,W)"
+    DCL "SET UIC [200,200]"
+    DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W) MUA0: VOL014"
+    DCL "SET UIC [1,4]"
+    LOOK VOL014
+END CASE
+
+! The last reel stays in MUA0:, where the probe's own last step takes
+! out the reel its LOAD put there.

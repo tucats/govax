@@ -300,8 +300,13 @@ it on simh.
 Started 2026-12-20: the survey, decisions, and subtasks written.
 Subtasks 1 to 7 done: ans199 run on simh, and govax held to it by
 `TestANS199Oracle`, every case and every reel record but the four of a
-protected volume's labels. Next is subtask 8, the probe ans199b for
-VMS's VOL2, which the author runs, then subtask 9, the documents.
+protected volume's labels. Subtask 8's probe, ans199b
+(`testdata/ans199b`: fourteen reels initialized with different
+protections and owners, each mounted and brought back), is written
+and runs at govax (multitest's `TestANS199bProbe`). Next is the
+author's run of it on simh (`govax probe --connection simh
+testdata/ans199b`), then VOL2 as VMS writes it, then subtask 9, the
+documents.
 
 ## Progress log
 
@@ -612,3 +617,13 @@ VMS's VOL2, which the author runs, then subtask 9, the documents.
     The rms and corevms tests follow the new rules; drv198's and
     tp197's oracles still pass. The full run's one failure,
     `TestWeb180Oracle`'s login timeout, passed alone (FLAKY-TESTS.md).
+- Subtask 8's probe, `testdata/ans199b`: fourteen blank reels in
+  MUA0: in turn, each initialized with a different /PROTECTION and
+  /OWNER_UIC (every access alone, each category alone, owners [1,4],
+  [377,1], and [37776,123456], an owner without a protection, an
+  accessibility character, and the owner from SET UIC), mounted, its
+  `OWNUIC` and `VPROT` written, and brought back to `vax/`, where its
+  labels can be read. Multitest's `TestANS199bProbe` runs it at govax,
+  in a system set up as ans199's (`newANS199System`, which
+  `TestANS199Oracle` now shares), and passes; the comparison with VMS's
+  run follows the author's run.

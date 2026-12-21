@@ -59,26 +59,7 @@ func TestANS199Oracle(t *testing.T) {
 		return
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, ConsoleDialog: true, SystemVolume: true})
-	s.C.RTL.System.NodeName = "SIMVAX"
-	s.C.RTL.System.HostName = ""
-
-	began := time.Now()
-	s.C.RTL.System.Clock = func() uint64 {
-		return vmsdef.Time(ans199Start.Add(time.Since(began)))
-	}
-
-	// The probe's VAX names [200,200], DEFAULT's UIC, DEFAULT (P01's
-	// owner UIC), as its rights database had the account's identifier.
-	if st := s.C.RTL.AddIdentifier("DEFAULT", 0o200<<16|0o200, 0); st != 1 {
-		t.Fatalf("DEFAULT's identifier: %#x", st)
-	}
-
-	s.SetPassword("SYSTEM", "SECRET199")
-
-	if res := s.Console().RunScript("LOGIN SYSTEM\n", passwordMap{"SYSTEM": "SECRET199"}); len(res.Failures) > 0 {
-		t.Fatalf("LOGIN SYSTEM: %v\n%s", res.Failures, s.Console().Text())
-	}
+	s := newANS199System(t, ans199Start)
 
 	fetched := t.TempDir()
 	res, _ := s.RunProbeSelecting(filepath.Join(ans199Dir, "ans199.probe"), fetched, termscript.Selection{})
@@ -218,6 +199,38 @@ func tapRecords(image []byte) [][]byte {
 	}
 
 	return records
+}
+
+// newANS199System is the system ans199's probes run at: a multiuser
+// govax named as the simh VAX is, its clock started at start (a VMS
+// run's start, so that the labels govax writes carry its dates), DEFAULT
+// named as the VAX names [200,200], and SYSTEM logged in at the console.
+func newANS199System(t *testing.T, start time.Time) *multitest.System {
+	t.Helper()
+
+	s := multitest.New(t, multitest.Options{System: true, ConsoleDialog: true, SystemVolume: true})
+	s.C.RTL.System.NodeName = "SIMVAX"
+	s.C.RTL.System.HostName = ""
+
+	began := time.Now()
+	s.C.RTL.System.Clock = func() uint64 {
+		return vmsdef.Time(start.Add(time.Since(began)))
+	}
+
+	// The probe's VAX names [200,200], DEFAULT's UIC, DEFAULT (ans199's
+	// P01 owner UIC), as its rights database had the account's
+	// identifier.
+	if st := s.C.RTL.AddIdentifier("DEFAULT", 0o200<<16|0o200, 0); st != 1 {
+		t.Fatalf("DEFAULT's identifier: %#x", st)
+	}
+
+	s.SetPassword("SYSTEM", "SECRET199")
+
+	if res := s.Console().RunScript("LOGIN SYSTEM\n", passwordMap{"SYSTEM": "SECRET199"}); len(res.Failures) > 0 {
+		t.Fatalf("LOGIN SYSTEM: %v\n%s", res.Failures, s.Console().Text())
+	}
+
+	return s
 }
 
 // ans199Masks even out what can't read the same on two systems, in

@@ -1,0 +1,28 @@
+! ans199b.probe: Phase 199's second probe (README.md), VMS 7.1's VOL2:
+! fourteen blank reels, each initialized in MUA0: with another
+! /PROTECTION and /OWNER_UIC and mounted to see the protection and owner
+! VMS reads back, then brought back into vax/, where the labels VMS wrote
+! can be read. The connection must define TAPE_LOAD and TAPE_UNLOAD (the
+! built-in simh connection's do).
+!
+!     govax probe --connection simh testdata/ans199b
+PROBE ans199b
+    SCRIPT "ans199b.script"
+    TAPE V01 AS "vax/v01.tap"
+    TAPE V02 AS "vax/v02.tap"
+    TAPE V03 AS "vax/v03.tap"
+    TAPE V04 AS "vax/v04.tap"
+    TAPE V05 AS "vax/v05.tap"
+    TAPE V06 AS "vax/v06.tap"
+    TAPE V07 AS "vax/v07.tap"
+    TAPE V08 AS "vax/v08.tap"
+    TAPE V09 AS "vax/v09.tap"
+    TAPE V10 AS "vax/v10.tap"
+    TAPE V11 AS "vax/v11.tap"
+    TAPE V12 AS "vax/v12.tap"
+    TAPE V13 AS "vax/v13.tap"
+    TAPE V14 AS "vax/v14.tap"
+    LOAD V01 ON "MUA0:"
+    CAPTURE "vax/ans199b.capture"
+    ACCOUNT SYSTEM
+END PROBE
