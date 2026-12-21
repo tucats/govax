@@ -22,7 +22,7 @@ import (
 // in S0 below CONSOLE$SCRATCH. A new process gets the same layout in one
 // run of S0 pool pages:
 //
-//	kernel stack       kernel pages, URKW (S0's default; see MODE-STACKS)
+//	kernel stack       kernel pages, KW
 //	guard page         NA
 //	executive stack    executive pages, EW
 //	guard page         NA
@@ -30,6 +30,14 @@ import (
 //
 // and its user stack in its own P1, whose top is the same address in
 // every process (0x7FE00000), as each P1 is private.
+//
+// The kernel stack is kernel-only, as VMS's is. S0 is every process's, so
+// a kernel stack any mode could read would show one process's kernel
+// frames (its saved registers, a service's arguments) to every other.
+// Process 1's kernel stack is the exception, URKW: the console builds
+// the frame that CALLs a program on it, and a program that drops to user
+// mode reads that frame with its last RET (MODE-STACKS.md). No other
+// process does that: each image starts from its user stack.
 //
 // The hardware PCB, the 96 bytes LDPCTX loads a process's registers from
 // and SVPCTX saves them to (internal/cpu/context.go), gets a pool page of
@@ -88,6 +96,8 @@ func (sys *System) BuildStacks(pid, kernel, executive, supervisor uint32) (*Proc
 
 	// Lay the run out from the bottom: each stack's pointer starts at its
 	// last longword, and its guard page is just below it.
+	err = sys.SetS0Protection(base, kernel, vm.ProtKW)
+
 	va := base + kernel*pageSize
 	st.KSP = va - 4
 
@@ -98,6 +108,10 @@ func (sys *System) BuildStacks(pid, kernel, executive, supervisor uint32) (*Proc
 	}
 
 	for _, p := range []part{{executive, vm.ProtEW, &st.ESP}, {supervisor, vm.ProtSW, &st.SSP}} {
+		if err != nil {
+			break
+		}
+
 		if err = sys.SetS0Protection(va, 1, vm.ProtNA); err != nil {
 			break
 		}

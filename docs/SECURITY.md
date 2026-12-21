@@ -271,8 +271,10 @@ MACRO-32 included. They can:
   mode: user-mode code runs the system service vectors and the run-time
   library's stubs there. It holds nothing of other users' data. Each
   process's saved registers (its hardware PCB) and privileged stacks are
-  kernel-only, and the console's string pool, which every process
-  shared, is closed in a multiuser system (S1-12).
+  closed to user mode. The one exception is process 1's kernel stack,
+  which in a multiuser system is the job controller's, not a user's. The
+  console's string pool, which every process shared, is closed in a
+  multiuser system (S1-12).
 
 govax can't be used to attack other machines. A user can't open a
 network connection: the C library's socket routines aren't implemented,
@@ -1145,6 +1147,15 @@ there, and a VAX's instruction fetch is a read. What would leak another
 process's state is already kernel-only: each hardware PCB (its saved
 registers) and the privileged stacks. The process page tables remain
 readable; they show a process's layout, not its data.
+
+*Corrected 2026-12-21:* a review of VAX-VMS-INTERNALS.md's section 5.8
+found that the sentence above wasn't so for the kernel stacks: every
+process's was URKW, S0's default, so any process could read any other's
+kernel frames. A new process's kernel stack is now kernel-only (KW), as
+VMS's is (`corevms.System.BuildStacks`; console's `TestBuildStacks`).
+Process 1's stays URKW, since the console builds the frame that CALLs a
+program there (MODE-STACKS.md); in a multiuser system process 1 is the
+job controller, and no user's session runs in it.
 
 **S1-13. govax ran as root without a word (Low, fixed).** Nothing stops
 or warns an operator who starts a multiuser system as root or as the

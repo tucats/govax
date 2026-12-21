@@ -4,7 +4,7 @@ This note describes where VMINIT (INITIALIZE/MEMORY, `internal/machine/vminit.go
 stack of each VAX access mode, and why. It was written on 2026-09-28,
 when the executive and supervisor stacks got their own protected pages.
 Revisit it if a program needs more stack, if the layout moves (to P1, as
-VMS has it), or if the kernel stack's protection is tightened.
+VMS has it), or if process 1's kernel stack's protection is tightened.
 
 ## Background
 
@@ -64,7 +64,7 @@ own kernel stack. `corevms.System.BuildStacks`
 
 | Region | Size | Protection |
 | --- | --- | --- |
-| Kernel stack | 4 pages | `URKW` |
+| Kernel stack | 4 pages | `KW` |
 | Guard page | 1 page | `NA` |
 | Executive stack | 8 pages | `EW` |
 | Guard page | 1 page | `NA` |
@@ -78,6 +78,13 @@ its own P1, with the same top as process 1's (`corevms.UserStackTop`,
 `0x7FE00000`): P1 is private, so the same address names a different page
 in each process. **The interrupt stack is shared**: interrupts belong to
 no process.
+
+A new process's kernel stack is kernel-only (`KW`), as VMS's is, unlike
+process 1's (below). S0 is shared by every process, so a kernel stack
+that user mode could read would show one process's kernel frames to
+every other, and only process 1 needs to read its own: the console
+builds its CALL frame there, while every other process starts its image
+from its user stack.
 
 Each process also has a pool page for its hardware PCB (the 96 bytes
 `LDPCTX` loads its registers from), kernel-only (`KW`), which PCBB names
@@ -101,7 +108,7 @@ stack's own top, so the modes would have shared one stack.
 
 ## Deliberately unchanged
 
-- **The kernel stack keeps `URKW`.** The console's CALL, RUN, and the
+- **Process 1's kernel stack keeps `URKW`.** The console's CALL, RUN, and the
   acceptance tests build the frame that calls a program on the kernel
   stack. A program that drops to user mode (with `REI`) and then returns
   from its main routine executes that final `RET` in user mode, reading

@@ -48,17 +48,22 @@ func TestBuildStacks(t *testing.T) {
 		page uint32
 		prot vm.Protection
 	}{
-		{0, vm.ProtURKW}, {19, vm.ProtURKW}, // kernel stack
-		{20, vm.ProtNA},                     // guard
-		{21, vm.ProtEW}, {28, vm.ProtEW},    // executive stack
-		{29, vm.ProtNA},                     // guard
-		{30, vm.ProtSW}, {37, vm.ProtSW},    // supervisor stack
+		{0, vm.ProtKW}, {19, vm.ProtKW}, // kernel stack: kernel-only
+		{20, vm.ProtNA},                  // guard
+		{21, vm.ProtEW}, {28, vm.ProtEW}, // executive stack
+		{29, vm.ProtNA},                  // guard
+		{30, vm.ProtSW}, {37, vm.ProtSW}, // supervisor stack
 	}
 
 	for _, w := range want {
 		if got := s0Protection(t, c, b+w.page*512); got != w.prot {
 			t.Errorf("stack page %d: protection %v, want %v", w.page, got, w.prot)
 		}
+	}
+
+	// User mode can't read the kernel stack, nor any other process's.
+	if s0Protection(t, c, st.KSP).Allows(registers.User, vm.AccessRead) {
+		t.Error("user mode can read a new process's kernel stack")
 	}
 
 	// Executive mode may push on its stack but not past its bottom.

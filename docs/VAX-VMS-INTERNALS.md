@@ -1525,12 +1525,16 @@ that is also a console:
   P1 space. govax keeps process 1's where INITIALIZE/MEMORY lays them out
   and every other process's in the S0 pool, mapped always, so a stack
   never faults.
-- The kernel stack is URKW, where VMS's is kernel-only. When the console
-  CALLs code in kernel mode, it builds the call frame on the kernel stack,
-  and code that drops to user mode with REI, as many of govax's test
-  programs do, reads that frame with its last RET. (RUN, after the
-  microkernel's initialization, is in user mode, and builds its frame on
-  the user stack; section 11.10.)
+- Process 1's kernel stack is URKW, where VMS's is kernel-only. When the
+  console CALLs code in kernel mode, it builds the call frame on the
+  kernel stack, and code that drops to user mode with REI, as many of
+  govax's test programs do, reads that frame with its last RET. (RUN,
+  after the microkernel's initialization, is in user mode, and builds its
+  frame on the user stack; section 11.10.) Every other process's kernel
+  stack is kernel-only (KW), as VMS's is (`corevms/stacks.go`). S0 is
+  shared by every process, so a kernel stack user mode could read would
+  show one process's kernel frames to every other, and no other process
+  needs to read its own: each image starts from its user stack.
 - There's no guard page below the kernel and interrupt stacks.
 - S0 holds console structures VMS doesn't have: the scratch page, the
   shim pages, the string pool. A multiuser system closes the string
@@ -1541,8 +1545,9 @@ that is also a console:
 - Most of S0 is readable from user mode, where VMS keeps much of it
   kernel-only: user-mode code runs the system service vectors, the shim
   and CLI stubs there, and a VAX's instruction fetch is a read. What
-  holds one process's own state is kernel-only: its hardware PCB, its
-  privileged stacks.
+  holds one process's own state is closed to user mode: its hardware PCB
+  and kernel stack are kernel-only, and its executive and supervisor
+  stacks are EW and SW. Process 1's kernel stack is the exception above.
 
 ### 5.6 Process space: P0 and P1
 
@@ -1673,10 +1678,26 @@ system above it is shaped like VMS's but simpler, and these are the
 differences a program could notice:
 
 - **No S1 region.** No VAX used it either.
-- **The inner-mode stacks are in S0**, mapped always, and the kernel
-  stack is readable by user mode (section 5.5).
-- **S0 holds the console's own pages**, and the old system service vector
-  at its start.
+- **The inner-mode stacks are in S0, not P1** (section 5.5). Process 1's
+  are where INITIALIZE/MEMORY lays them out, and every other process's
+  are a run of S0 pool pages, which get their frames when the process is
+  made. Either way they never fault, with paging on or off. P1 holds the
+  user stack, the system service vector, and what a program maps there
+  (section 5.6).
+- **Process 1's kernel stack is readable from user mode** (URKW), for
+  the console's CALL frame (section 5.5). Every other process's is
+  kernel-only, as on VMS. In a multiuser system process 1 is the job
+  controller, and each user's session is a process of its own.
+- **No guard page below the kernel and interrupt stacks.** An overflow of
+  either writes over the pages below it. The executive and supervisor
+  stacks have guard pages, so their overflow faults.
+- **Most of S0 is readable from user mode**, where VMS keeps much of it
+  kernel-only, since user-mode code runs the system service vectors and
+  stubs there. A process's hardware PCB and privileged stacks are not,
+  but for process 1's kernel stack (section 5.5).
+- **S0 holds the console's own pages**: VMS V1's system service vector
+  at its start, the scratch page, the shim pages, and the string pool,
+  which a multiuser system closes.
 - **A page fault completes the access** rather than restarting the
   instruction (section 5.7). A program can't see the difference, unless
   it counts faults: those are counted as VMS counts them, by the pager.
@@ -2445,7 +2466,7 @@ pages charged to the process's PID so its deletion can give it back:
    one run of 22 pages:
 
    ```text
-     kernel stack       4 pages   URKW
+     kernel stack       4 pages   KW
      guard page         1 page    NA
      executive stack    8 pages   EW
      guard page         1 page    NA
@@ -2455,8 +2476,10 @@ pages charged to the process's PID so its deletion can give it back:
    These are INITIALIZE/MEMORY's default sizes, whatever process 1's
    were given (STARTUP.COM gives process 1 a 20-page kernel stack). A
    push past the executive or supervisor stack's bottom lands on its
-   guard page and faults. Each process needs its own kernel stack because
-   one switched out in the middle of a service leaves its frames there;
+   guard page and faults. The kernel stack is kernel-only, as VMS's is,
+   unlike process 1's (section 5.5). Each process needs its own kernel
+   stack because one switched out in the middle of a service leaves its
+   frames there;
    only the interrupt stack is shared, since interrupts belong to no
    process. The user stack is in the process's own P1, with its top at
    `7FE00000` in every process.
