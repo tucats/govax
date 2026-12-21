@@ -165,7 +165,7 @@ func (pr *ProbeRun) run(s *Session, keepName bool) []*Result {
 		// to undo.
 		if i == len(probes)-1 {
 			s.ctx = s.abortContext()
-			s.watches, s.pending, s.tripped = nil, nil, nil
+			s.disarmConnectionWatches()
 			s.disconnect()
 		}
 
@@ -205,7 +205,7 @@ func (pr *ProbeRun) runProbe(s *Session, lp *LoadedProbe, bases []int, mounted, 
 	// ended, as CLEANUP does: under Options.Abort, the scripts' watches
 	// dropped.
 	s.ctx = s.abortContext()
-	s.watches, s.pending, s.tripped = nil, nil, nil
+	s.dropWatches()
 
 	alive := func() bool { return !s.term.Ended() && s.ctx.Err() == nil }
 
@@ -214,7 +214,7 @@ func (pr *ProbeRun) runProbe(s *Session, lp *LoadedProbe, bases []int, mounted, 
 			s.event("the probe's steps after its scripts failed")
 		}
 
-		s.watches, s.pending, s.tripped = nil, nil, nil
+		s.dropWatches()
 	}
 
 	// A shared exchange stays mounted for the next probe, unless this
@@ -226,7 +226,7 @@ func (pr *ProbeRun) runProbe(s *Session, lp *LoadedProbe, bases []int, mounted, 
 		}
 
 		mounted = false
-		s.watches, s.pending, s.tripped = nil, nil, nil
+		s.dropWatches()
 	}
 
 	return mounted
@@ -248,7 +248,7 @@ func (lp *LoadedProbe) runScripts(s *Session, bases []int) {
 		// end, and the next script under the run's own context again.
 		ctx := s.ctx
 		s.ctx = s.abortContext()
-		s.watches, s.pending, s.tripped = nil, nil, nil
+		s.dropWatches()
 
 		s.cleanup(sc)
 

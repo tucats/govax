@@ -377,7 +377,7 @@ END CASE
   is VMS, at govax's console GOVAX. `WATCH "sim> " STOP` watches the
   output from then on for simh's own prompt, which means the VAX has
   halted, and stops the run at once rather than after every wait has
-  timed out.
+  timed out (but not in a script that loads reels, section 13).
 - `SETUP` runs once, just before the first case that runs, whichever
   cases are chosen: it is where the state every case needs is made.
 - `RECOVER` runs when a failure has ended a case, to bring the session
@@ -971,7 +971,10 @@ These are what the runs of govax's probes against VMS taught:
   failures of no meaning.
 - **WATCH for disaster.** `WATCH "sim> " STOP` at the simh VAX, or a
   crash's message, ends the run when it happens, not after every wait
-  has timed out.
+  has timed out. A script that loads reels can't watch for `sim> `,
+  since the connection's `TAPE_LOAD` and `TAPE_UNLOAD` stop the VAX
+  there on purpose; the simh connection's own `WATCH "%SIM-ERROR:"
+  STOP` still catches the simulator's errors.
 - **Check before a long run.** `govax script --check` costs nothing,
   and `--expand` shows exactly what will be typed.
 - **A probe at VMS: SET FAILURE CONTINUE inside its cases** when a wait
@@ -1012,6 +1015,7 @@ CONNECTION simh
     LOGINS 1
     ACCOUNT SYSTEM
     FORBID KEY CTRL/E
+    WATCH "%SIM-ERROR:" STOP
 
     CONNECT
         SET KEYDELAY 50
@@ -1049,6 +1053,7 @@ END CONNECTION
 | `LOGINS n` | How many logins it allows at once (1 unless given), for REQUIRES LOGINS |
 | `ACCOUNT name` | An account a run may log in as; LOGIN of any other is an error when loading. With none, any account |
 | `FORBID KEY name` | A key the script may not type, such as simh's Ctrl/E, which stops the VAX: a KEY of it, or a TYPE or SEND holding it, is an error when loading, and a key a WAIT MATCH kept is refused when typed. The connection's own blocks may type it, and so may the procedures its file defines, even when the script calls them (simh's `TAPE_LOAD`, section 13) |
+| `WATCH "text" STOP` or `FAIL` | A watch the connection keeps for the whole run, from CONNECT's end to DISCONNECT's start, as if every script began with it: simh's `%SIM-ERROR:`, which simh writes only for an error, stops the script. What came before CONNECT's end isn't watched. A script's own WATCH of the same text takes its place until the script's watches are dropped at its end; the connection's stays. Its failure names the connection's line (`simh.connection:53`) |
 | `LOGGED IN` | The transport logs in itself (ssh), so CONNECT ends at DCL's prompt |
 | `EXCHANGE CONTAINER "dev"` or `EXCHANGE TYPED` | How `govax probe` moves a probe's files: in a volume govax builds, which the connection attaches and VMS sees as the device named (`BLOCKS n` after it sizes it; an RD53's if not), or typed in and back at the terminal. `<$EXCHANGE>` is the volume's host path, in the connection's statements and, quoted for the shell, in TRANSPORT COMMAND, where it is nothing when the run has no volume. A script that needs one says `REQUIRES EXCHANGE CONTAINER` (or `TYPED`) |
 | `CONNECT … END CONNECT` | From the transport's start until VMS is ready for a login (or, with LOGGED IN, at DCL's prompt). It runs before the script; if it fails, the script doesn't run |

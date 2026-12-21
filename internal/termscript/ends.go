@@ -189,7 +189,7 @@ func (s *Session) end(sc *Script, started bool) {
 
 	// What follows may expect what the script watched for (a console's
 	// prompt), and a watch seen and not yet acted on is the script's.
-	s.watches, s.pending, s.tripped = nil, nil, nil
+	s.dropWatches()
 
 	if started {
 		s.cleanup(sc)
@@ -227,5 +227,5 @@ func (s *Session) cleanup(sc *Script) {
 		s.event("the CLEANUP failed")
 	}
 
-	s.watches, s.pending, s.tripped = nil, nil, nil
+	s.dropWatches()
 }

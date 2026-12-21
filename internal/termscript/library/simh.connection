@@ -52,6 +52,13 @@ CONNECTION simh
     ! Ctrl/E stops the VAX at sim>: only this file may type it.
     FORBID KEY CTRL/E
 
+    ! simh writes %SIM-ERROR: only for an error (its startup's messages
+    ! are %SIM-INFO), such as a failed ATTACH or the simulator's own
+    ! trouble with a device: the script stops there, from CONNECT's end
+    ! to DISCONNECT's start. "sim> " can't be watched for, since
+    ! TAPE_LOAD and TAPE_UNLOAD stop the VAX on purpose.
+    WATCH "%SIM-ERROR:" STOP
+
     ! simh's console drops keys typed faster than 50 ms apart. A delay
     ! set here holds for the script too, until it sets another.
     CONNECT

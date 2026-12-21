@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -207,12 +208,16 @@ type Session struct {
 	// been recorded for the runner to act on (tripped); what runs when
 	// the wait in progress isn't met ("" when nothing does, and its
 	// failure is a failure); and the arm a WAIT FIRST chose.
-	vars      map[string][][]byte
-	watches   []*watch
-	pending   *watchHit
-	tripped   *watch
-	otherwise string
-	chosen    int
+	vars    map[string][][]byte
+	watches []*watch
+	// connWatches are the connection's watches (Connection.Watches),
+	// armed when its CONNECT ends and kept until its DISCONNECT starts;
+	// dropWatches puts them back among the watches.
+	connWatches []*watch
+	pending     *watchHit
+	tripped     *watch
+	otherwise   string
+	chosen      int
 
 	failures []Failure
 	stopped  bool
@@ -1437,11 +1442,13 @@ func (sc *Script) Run(s *Session) *Result {
 // reports whether the script may go on. Any failure in it ends it.
 func (s *Session) connect() bool {
 	c := s.connection
-	if c == nil || len(c.Connect) == 0 {
+	if c == nil {
 		return true
 	}
 
-	if runList(s, c.Connect) == goOn {
+	if len(c.Connect) == 0 || runList(s, c.Connect) == goOn {
+		s.armConnectionWatches()
+
 		return true
 	}
 
@@ -1455,20 +1462,48 @@ func (s *Session) connect() bool {
 // disconnect runs the connection's DISCONNECT block, if there is one,
 // once the script and its CLEANUP have ended (Session.end), unless the
 // session has ended or the operator's second stop came (s.ctx is then
-// Options.Abort). The script's watches are dropped first: what
-// DISCONNECT expects (a console's prompt, say) may be what the script
-// watched for.
+// Options.Abort). Every watch is dropped first, the connection's too:
+// what DISCONNECT expects (a console's prompt, say) may be what the
+// script watched for, and a shutdown goes on whatever it meets.
 func (s *Session) disconnect() {
 	c := s.connection
 	if c == nil || len(c.Disconnect) == 0 || s.ctx.Err() != nil || s.term.Ended() {
 		return
 	}
 
-	s.watches, s.pending, s.tripped = nil, nil, nil
+	s.disarmConnectionWatches()
 
 	if runList(s, c.Disconnect) != goOn && !s.stopped {
 		s.event("the connection " + c.Name + "'s DISCONNECT failed")
 	}
+}
+
+// armConnectionWatches arms the connection's watches, from the output
+// taken so far on: what came before (a simulator's start) isn't
+// watched.
+func (s *Session) armConnectionWatches() {
+	s.connWatches = nil
+
+	for _, cw := range s.connection.Watches {
+		s.connWatches = append(s.connWatches, &watch{text: cw.Text, stop: cw.Stop,
+			line: cw.Line, label: cw.Label, from: len(s.raw)})
+	}
+
+	s.dropWatches()
+}
+
+// disarmConnectionWatches drops every watch, the connection's too.
+func (s *Session) disarmConnectionWatches() {
+	s.connWatches = nil
+	s.dropWatches()
+}
+
+// dropWatches drops the script's watches, and any seen and not acted on,
+// leaving the connection's: the watches are what they were at the
+// script's start. A connection's watch keeps where it looks from, so
+// nothing that came meanwhile is missed.
+func (s *Session) dropWatches() {
+	s.watches, s.pending, s.tripped = slices.Clone(s.connWatches), nil, nil
 }
 
 // runList runs one of a connection's lists on s, any failure ending it.

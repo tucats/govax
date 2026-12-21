@@ -213,7 +213,11 @@
 //     the WATCH, noted where the text ended, and the runner acts on it
 //     (s.tripped): FAIL ends the case at once, or follows SET FAILURE
 //     outside one; STOP ends the script, the keyboard handed over first.
-//     What comes while the operator has the keyboard isn't watched.
+//     What comes while the operator has the keyboard isn't watched. A
+//     connection's WATCH lines (Connection.Watches) are watches the
+//     session keeps from CONNECT's end to DISCONNECT's start
+//     (s.connWatches): dropWatches, where a script's watches are
+//     dropped, leaves them.
 //   - WAIT MATCH "re" INTO name keeps the match in s.vars. The expander
 //     knows the names INTO has given so far (runVars), so subst leaves
 //     <$name> and <$name.n> for the run and refuses a name never set;
@@ -298,7 +302,7 @@
 // in the RECOVER mode, so any failure ends it. A failed CONNECT means the
 // script's statements don't run; DISCONNECT runs however the script
 // ended, unless the session has ended or the operator stopped the run,
-// the script's watches dropped first. The transport is the caller's:
+// every watch dropped first, the connection's too. The transport is the caller's:
 // cmd/govax starts a TRANSPORT COMMAND's program as a HostTerminal, and
 // boots govax for TRANSPORT GOVAX. TRANSPORT BROWSER (Phase 184) is govax's
 // web terminal in a real browser, which only the test harness drives

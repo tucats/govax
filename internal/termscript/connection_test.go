@@ -226,6 +226,9 @@ func TestConnectionErrors(t *testing.T) {
 		{"EXCHANGE's name", block("    TRANSPORT GOVAX\n    EXCHANGE CONTAINER \"DUA1:[X]\"\n"), 3, `a container exchange's device is a VMS device's name, such as "DUA1:", not "DUA1:[X]"`},
 		{"EXCHANGE's BLOCKS", block("    TRANSPORT GOVAX\n    EXCHANGE CONTAINER \"DUA1\" BLOCKS 10\n"), 3, "BLOCKS is followed by the exchange volume's size, from 1000 to 2940951 blocks"},
 		{"EXCHANGE twice", block("    TRANSPORT GOVAX\n    EXCHANGE TYPED\n    EXCHANGE TYPED\n"), 4, "the CONNECTION has an EXCHANGE already, at line 3"},
+		{"WATCH's form", block("    TRANSPORT GOVAX\n    WATCH \"X\"\n"), 3, `WATCH is written WATCH "text" STOP or WATCH "text" FAIL`},
+		{"WATCH's action", block("    TRANSPORT GOVAX\n    WATCH \"X\" END\n"), 3, `WATCH is written WATCH "text" STOP or WATCH "text" FAIL`},
+		{"WATCH's text", block("    TRANSPORT GOVAX\n    WATCH \"\" STOP\n"), 3, "WATCH needs some text to watch for"},
 		{"unknown", block("    TRANSPORT GOVAX\n    TYPE \"X\"\n"), 3, `a CONNECTION holds ` + connectionWords + `, not "TYPE"`},
 		{"no END CONNECT", block("    TRANSPORT GOVAX\n    CONNECT\n"), 3, "the CONNECT block has no END CONNECT"},
 		{"stray END", block("    TRANSPORT GOVAX\n    END DISCONNECT\n"), 3, "END DISCONNECT, but no CONNECT or DISCONNECT block is open in the CONNECTION"},
@@ -387,5 +390,106 @@ func TestConnectionEnded(t *testing.T) {
 	f = newFake("", false, cue{on: "OFF\r", send: "sim> "})
 	if res := sc.Run(NewSession(f, Options{})); !res.OK() || f.typed() != "OFF\r" {
 		t.Errorf("a WATCH into DISCONNECT: typed %q, %+v", f.typed(), res.Failures)
+	}
+}
+
+// TestConnectionWatch: a connection's WATCH is armed when CONNECT ends,
+// so what came before (a simulator's start) isn't watched; it holds in
+// every case, and again in CLEANUP after the script's own watches are
+// dropped; DISCONNECT goes on whatever it sees. Its failure names the
+// connection's line. With STOP, it ends the script.
+func TestConnectionWatch(t *testing.T) {
+	t.Parallel()
+
+	conn := func(action string) string {
+		return "CONNECTION w\n" +
+			"    TRANSPORT COMMAND \"x\"\n" +
+			"    WATCH \"%SIM-ERROR:\" " + action + "\n" +
+			"    CONNECT\n" +
+			"        WAIT \"sim> \"\n" +
+			"    END CONNECT\n" +
+			"    DISCONNECT\n" +
+			"        TYPE \"OFF\"\n" +
+			"        WAIT \"bye\"\n" +
+			"    END DISCONNECT\n" +
+			"END CONNECTION\n"
+	}
+
+	// The empty RECOVER lets the script go on after case A.
+	script := `RECOVER
+END RECOVER
+CLEANUP
+    TYPE "CLEAN"
+    WAIT "$ "
+END CLEANUP
+CASE A "the watched text"
+    WATCH "%SIM-ERROR:" FAIL
+    TYPE "ONE"
+    WAIT "$ "
+END CASE
+CASE B "nothing watched seen"
+    TYPE "TWO"
+    WAIT "$ "
+END CASE
+`
+
+	sc, err := loadWith("w.connection", conn("FAIL"), script)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := sc.Connection.Watches; len(got) != 1 || string(got[0].Text) != "%SIM-ERROR:" ||
+		got[0].Stop || got[0].Line != 3 || got[0].Label != "w.connection:3" {
+		t.Fatalf("the connection's watches: %+v", got)
+	}
+
+	f := newFake("%SIM-ERROR: at the start\r\nsim> ", false,
+		cue{on: "ONE\r", send: "%SIM-ERROR: one\r\n$ "},
+		cue{on: "TWO\r", send: "$ "},
+		cue{on: "CLEAN\r", send: "%SIM-ERROR: clean\r\n$ "},
+		cue{on: "OFF\r", send: "%SIM-ERROR: off\r\nbye", end: true})
+
+	sess := NewSession(f, Options{Name: "probe.script"})
+	sess.SetFailureStop(false)
+
+	res := sc.Run(sess)
+
+	if got, want := f.typed(), "ONE\rTWO\rCLEAN\rOFF\r"; got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+
+	// Case A's own WATCH of the same text stands for the connection's
+	// there; CLEANUP's failure is the connection's.
+	if len(res.Failures) != 2 || res.Failures[0].Line != 8 || res.Failures[0].Label != "" ||
+		res.Failures[1].Label != "w.connection:3" {
+		t.Errorf("failures: %+v\n%s", res.Failures, res.Capture)
+	}
+
+	if len(res.Cases) != 2 || res.Cases[0].Outcome != Recovered || res.Cases[1].Outcome != Passed {
+		t.Errorf("cases: %+v", res.Cases)
+	}
+
+	if !strings.Contains(res.Capture, "# the CLEANUP failed\n") {
+		t.Errorf("the CLEANUP didn't fail:\n%s", res.Capture)
+	}
+
+	// STOP: the script ends at the text, and DISCONNECT runs.
+	sc, err = loadWith("w.connection", conn("STOP"), "TYPE \"ONE\"\nWAIT \"$ \"\nTYPE \"TWO\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f = newFake("sim> ", false,
+		cue{on: "ONE\r", send: "%SIM-ERROR: one\r\n$ "},
+		cue{on: "OFF\r", send: "bye", end: true})
+
+	res = sc.Run(NewSession(f, Options{Name: "probe.script"}))
+
+	if got, want := f.typed(), "ONE\rOFF\r"; got != want {
+		t.Errorf("with STOP, typed %q, want %q", got, want)
+	}
+
+	if !strings.Contains(res.Capture, "# the script stops, as the WATCH at line w.connection:3 says\n") {
+		t.Errorf("with STOP:\n%s", res.Capture)
 	}
 }

@@ -2,6 +2,7 @@ package termscript
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"path"
 	"regexp"
@@ -24,6 +25,7 @@ import (
 //	    LOGINS 1                          (logins at once)
 //	    ACCOUNT SYSTEM                    (an account a run may log in as)
 //	    FORBID KEY CTRL/E                 (a key the script may not type)
+//	    WATCH "%SIM-ERROR:" STOP          (a text watched for all the run)
 //	    LOGGED IN                         (the transport logs in itself)
 //	    EXCHANGE CONTAINER "DUA1:"        (or EXCHANGE TYPED: how a probe's files travel)
 //	    CONNECT
@@ -72,6 +74,15 @@ import (
 // text holds its code, is refused when loading, and a key typed at the
 // run whose text came from a match (<$1>, <$name>) is refused then, as a
 // failure. INTERACT's keys are the operator's, and aren't checked.
+//
+// WATCH "text" STOP (or FAIL) is a watch the connection keeps from the
+// end of its CONNECT to the start of its DISCONNECT, as if each script
+// began with it: a simulator's own error message, say. The session
+// drops a script's watches when the script's statements end (what
+// follows may expect what it watched for), but not the connection's,
+// which are armed again whenever the script's are dropped; a script's
+// WATCH of the same text takes its place until then. Its failure names
+// the connection's line ("simh.connection:53").
 
 // The transports a connection names (Decision 1).
 const (
@@ -126,6 +137,9 @@ type Connection struct {
 
 	Forbid []ForbiddenKey
 
+	// Watches are the connection's WATCH lines, in order.
+	Watches []ConnectionWatch
+
 	// Exchange is how a probe's files travel (ExchangeContainer,
 	// ExchangeTyped), "" for no way. A container's device is the one
 	// VMS sees it as, in capitals with its colon ("DUA1:"), and its
@@ -147,6 +161,16 @@ type ForbiddenKey struct {
 	code []byte
 }
 
+// A ConnectionWatch is one of a connection's WATCH lines: the text,
+// decoded; whether seeing it stops the script (STOP) or fails the case
+// (FAIL); and the line, labelled with the file's name, for its failure.
+type ConnectionWatch struct {
+	Text  []byte
+	Stop  bool
+	Line  int
+	Label string
+}
+
 // connLoad is a connection file between ParseWith's passes: what its
 // CONNECTION block said, and its CONNECT and DISCONNECT blocks' lines,
 // to be expanded in turn.
@@ -160,7 +184,7 @@ const transportForm = `TRANSPORT is written TRANSPORT GOVAX, TRANSPORT COMMAND "
 
 // connectionWords are the lines a CONNECTION block may hold, for its
 // error.
-const connectionWords = "TRANSPORT, TARGET, LOGINS, ACCOUNT, FORBID KEY, LOGGED IN, EXCHANGE, CONNECT, and DISCONNECT"
+const connectionWords = "TRANSPORT, TARGET, LOGINS, ACCOUNT, FORBID KEY, WATCH, LOGGED IN, EXCHANGE, CONNECT, and DISCONNECT"
 
 // loadConnection is pass 1 over a connection file: its procedures and
 // INCLUDEs are collected as an included file's are, and its CONNECTION
@@ -347,6 +371,15 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 			}
 
 			c.Forbid = append(c.Forbid, fk)
+
+		case "WATCH":
+			w, err := connectionWatch(toks)
+			if err != nil {
+				return nil, errAt(ln, "%v", err)
+			}
+
+			w.Line, w.Label = ln.line, prefix+strconv.Itoa(ln.line)
+			c.Watches = append(c.Watches, w)
 
 		case "LOGGED":
 			if len(toks) != 2 || toks[1].string || !strings.EqualFold(toks[1].text, "IN") {
@@ -576,6 +609,38 @@ func isUserName(s string) bool {
 	}
 
 	return true
+}
+
+// connectionWatch reads a connection's WATCH line: WATCH "text" STOP or
+// FAIL, the text in the key notation (no <$name>, since nothing is
+// substituted in it).
+func connectionWatch(toks []lexeme) (ConnectionWatch, error) {
+	const form = `WATCH is written WATCH "text" STOP or WATCH "text" FAIL`
+
+	if len(toks) != 3 || !toks[1].string || toks[2].string {
+		return ConnectionWatch{}, errors.New(form)
+	}
+
+	var stop bool
+
+	switch strings.ToUpper(toks[2].text) {
+	case "STOP":
+		stop = true
+	case "FAIL":
+	default:
+		return ConnectionWatch{}, errors.New(form)
+	}
+
+	text, err := DecodeString(toks[1].text, nil)
+	if err != nil {
+		return ConnectionWatch{}, fmt.Errorf("the WATCH's text: %w", err)
+	}
+
+	if len(text) == 0 {
+		return ConnectionWatch{}, errors.New("WATCH needs some text to watch for")
+	}
+
+	return ConnectionWatch{Text: text, Stop: stop}, nil
 }
 
 // forbiddenKey reads FORBID KEY's name: any name KEY takes, its code a

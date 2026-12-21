@@ -327,6 +327,13 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
     which stops the simulator on purpose (the WATCH is gone), and the
     rebuilt VAX had no queue database (`%JBC-E-JOBQUEDIS`): SETUP now
     makes it, and SYS$BATCH, at VMS when they're missing.
+  - A connection may WATCH (the author's suggestion): `WATCH "text"
+    STOP` or `FAIL` in a CONNECTION block is a watch kept from
+    CONNECT's end to DISCONNECT's start, armed again wherever a
+    script's watches are dropped (termscript's `TestConnectionWatch`).
+    The simh connection watches for `%SIM-ERROR:`, which simh writes
+    only for an error, so a script that loads reels, and can't watch
+    for `sim> `, still stops at the simulator's trouble (SCRIPTING.md).
   - Left for the volume sets themselves: govax's MOUNT of a label list
     gives INCVOLLABEL with a reason about /CONTAINER, which doesn't
     fit.
