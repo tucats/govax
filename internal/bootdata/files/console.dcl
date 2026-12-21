@@ -2343,6 +2343,8 @@ grammar console
     ! reached. /WAIT and /NODE are accepted and change nothing on one node.
     ! /URGENT and /SHUTDOWN together are DCL-W-CONFLICT, naming SHUTDOWN, as
     ! VMS V7.1's REPLY/ALL/URGENT/SHUTDOWN was (testdata/mu151, case O08).
+    ! /INITIALIZE_TAPE=n and /BLANK_TAPE=n answer a tape ACP's request for
+    ! a volume of a set (Phase 200, internal/corevms/tapevolume.go).
     verb reply
         parameter   text                -
                     /type=$string
@@ -2368,9 +2370,11 @@ grammar console
         qualifier   to/type=$integer
         qualifier   abort/type=$integer
         qualifier   pending/type=$integer
+        qualifier   initialize_tape/type=$integer
+        qualifier   blank_tape/type=$integer
         qualifier   log
         disallow any2(all, username, terminal)
-        disallow any2(to, abort, pending)
+        disallow any2(to, abort, pending, initialize_tape, blank_tape)
         disallow any2(enable, disable)
         disallow shutdown and urgent /conflict
 

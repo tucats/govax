@@ -74,7 +74,12 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 			return 0, err
 		}
 
-		if err := ctx.closeTape(handle, fop); err != nil {
+		err, wait := ctx.closeTape(handle, fop)
+		if wait != nil {
+			return 0, wait
+		}
+
+		if err != nil {
 			ctx.Files.Release(ifi)
 
 			if serr := ctx.storeWord(fabAddr+fabIFI, 0); serr != nil {
@@ -281,10 +286,17 @@ func (t *FileTable) Rundown() (int, error) {
 
 		h.locks.release()
 
-		if h.IsRecordDevice() {
+		switch {
+		case h.IsRecordDevice():
 			h.Device.Close()
-		} else if err := closeVolumeFile(h, nil); err != nil && firstErr == nil {
-			firstErr = err
+		case h.IsTape():
+			if err := h.tape.rundown(); err != nil && firstErr == nil {
+				firstErr = err
+			}
+		default:
+			if err := closeVolumeFile(h, nil); err != nil && firstErr == nil {
+				firstErr = err
+			}
 		}
 
 		closed++

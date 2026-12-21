@@ -258,6 +258,18 @@ func (s *Session) TapeFiles(n TapeName) ([]TapeEntry, error) {
 	return chosen, nil
 }
 
+// TapeFilesWaiting is TapeFiles for a utility: each volume of a set
+// the walk needs is waited for (commandVolume) rather than returned.
+func (s *Session) TapeFilesWaiting(n TapeName) (files []TapeEntry, err error) {
+	err = s.commandVolume(func() (err error) {
+		files, err = s.TapeFiles(n)
+
+		return err
+	})
+
+	return files, err
+}
+
 // TapeLookups counts the lookups by name of one file on the labeled
 // tape spec names (TapeFiles without a wildcard: F$FILE_ATTRIBUTES's,
 // COPY's, a program's $OPEN), and ok is false when spec isn't on one.
@@ -363,15 +375,22 @@ func (t *MountTable) setTapeNext(device string, p tapePlace) {
 }
 
 // ReadTapeFile reads every record of e, a file on device's tape, as
-// RMS's $GET gives them (TapeStream.Get).
+// RMS's $GET gives them (TapeStream.Get). On a volume set, each volume
+// it needs is waited for (commandVolume).
 func (s *Session) ReadTapeFile(device string, e TapeEntry) (_ [][]byte, err error) {
-	f, err := s.Mounts.TapeACPAccess(device, e.TapeFileInfo, TapeAccess{Today: s.Mounts.tapeToday()})
+	var f *TapeFile
+
+	err = s.commandVolume(func() (err error) {
+		f, err = s.Mounts.TapeACPAccess(device, e.TapeFileInfo, TapeAccess{Today: s.Mounts.tapeToday()})
+
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	defer func() {
-		if derr := f.Deaccess(); err == nil {
+		if derr := s.commandVolume(f.Deaccess); err == nil {
 			err = derr
 		}
 	}()
@@ -384,7 +403,13 @@ func (s *Session) ReadTapeFile(device string, e TapeEntry) (_ [][]byte, err erro
 	var records [][]byte
 
 	for {
-		rec, err := st.Get()
+		var rec []byte
+
+		err := s.commandVolume(func() (err error) {
+			rec, err = st.Get()
+
+			return err
+		})
 		if errors.Is(err, ErrACPEndOfFile) {
 			return records, nil
 		}
@@ -458,7 +483,7 @@ func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_
 	}
 
 	defer func() {
-		if derr := f.Deaccess(); err == nil {
+		if derr := s.commandVolume(f.Deaccess); err == nil {
 			err = derr
 		}
 	}()
@@ -468,15 +493,17 @@ func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_
 		return info, err
 	}
 
+	// On a volume set, each volume the file goes on to is waited for
+	// (commandVolume): a record that waits is taken once.
 	for _, rec := range records {
-		if err := st.Put(rec); err != nil {
-			_ = st.Flush()
+		if err := s.commandVolume(func() error { return st.Put(rec) }); err != nil {
+			_ = s.commandVolume(st.Flush)
 
 			return info, err
 		}
 	}
 
-	return info, st.Flush()
+	return info, s.commandVolume(st.Flush)
 }
 
 // WriteTapeText writes records, lines of text, as a new file n names on

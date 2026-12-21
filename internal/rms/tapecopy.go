@@ -90,7 +90,7 @@ func (s *Session) tapeInputs(sourceText string) ([]tapeCopyInput, error) {
 		return nil, fmt.Errorf("copy: %w", ErrTapeNotLabeled)
 	}
 
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		return nil, fmt.Errorf("copy: %w", err)
 	}

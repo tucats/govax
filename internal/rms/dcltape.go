@@ -78,7 +78,7 @@ func (ctx *Context) openDCLTape(p parsedName, key string, a DCLAccess) (*DCLFile
 			return nil, sts
 		}
 
-		t, sts, _ = ctx.openTapeRecords(n, files[0], fac&facPut != 0)
+		t, sts, _, _ = ctx.openTapeRecords(n, files[0], fac&facPut != 0)
 		if sts != 0 {
 			return nil, sts
 		}
@@ -102,7 +102,9 @@ func (f *DCLFile) getTape() ([]byte, uint32) {
 		return nil, rmsFACNotAllowed
 	}
 
-	record, sts := t.next()
+	// DCL's READ waits for no volume of a set: a need is a failure
+	// (no Context, no AwaitTapeVolume).
+	record, sts, _ := t.next(nil)
 	if sts != 0 {
 		return nil, sts
 	}
@@ -124,7 +126,9 @@ func (f *DCLFile) putTape(record []byte) uint32 {
 		copy(control, dclRecordControl)
 	}
 
-	return t.put(f.handle.Access, append(control, record...))
+	sts, _ := t.put(nil, f.handle.Access, append(control, record...))
+
+	return sts
 }
 
 // TapeRecordFormat is the record format and record attributes of f, a

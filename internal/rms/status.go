@@ -144,6 +144,11 @@ var (
 	// call failing for a reason that isn't "not found" or "locked").
 	rmsDeviceError = vmsConst("RMS$_DEV")
 
+	// rmsACPLookupFailed is RMS$_FND, "ACP file or directory lookup
+	// failed": a tape set's lookup whose volume the operator refused
+	// (rmstape.go's tapeACPStatus).
+	rmsACPLookupFailed = vmsConst("RMS$_FND")
+
 	// rmsInvalidIFI is RMS$_IFI: the IFI (internal file index) a call
 	// supplied doesn't identify a currently open file — this package's
 	// own ifi.go FileTable.Lookup failing is reported this way.

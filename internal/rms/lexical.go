@@ -114,7 +114,7 @@ func (s *Session) Search(spec string) ([]string, error) {
 	// A labeled tape's files are found by a search of the tape
 	// (TapeFiles), each named "MUA0:[]NAME.TYPE;v".
 	if n, ok := s.TapeNameOf(spec); ok {
-		files, err := s.TapeFiles(n)
+		files, err := s.TapeFilesWaiting(n)
 		if err != nil {
 			if isNotFound(err) {
 				return nil, nil

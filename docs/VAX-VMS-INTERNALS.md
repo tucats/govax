@@ -5680,6 +5680,24 @@ tape's position to the end and wraps around, as the ACP's wildcard
 lookup does, and a file's resultant name is `MUA0:[]NAME;1`, since a
 tape has no directories.
 
+**Volume sets.** A file can run onto a second reel. A write that
+reaches the end of the tape ends the volume where it is (a tape mark,
+the EOV labels, two tape marks), unloads the reel, and returns a
+`TapeVolumeNeeded` instead of finishing: the switch is a retry. The
+caller asks the operators for the volume (`corevms/tapevolume.go`: a
+request to the TAPES class through OPCOM, the answer taken by
+`MountTable.TapeNextVolume`, which checks the new reel's labels and
+writes the file's header labels again on it), then calls the function
+again, which goes on where it was. A read that meets the EOV labels
+after a section's data does the same. A program's RMS service waits
+the way any service does (it returns `ErrWait` and is called again
+when the operator has answered); a command waits in `Context.Wait`,
+where Ctrl/Y ends it. A file's place is its relative volume and its
+index on that volume, so a search of the set walks every volume,
+asking for each, and a file ID's third part is the volume the file
+starts on. The ACP's own `$QIO` functions stay on the reel that is
+loaded; only RMS switches.
+
 The labels that RMS writes are dated by the system's clock, not the
 host's (`MountTable.Clock`), so that a test's run, whose clock starts
 where VMS's did, writes the same reel as VMS.
@@ -5699,8 +5717,8 @@ the next time it looks at its events, between two processes' turns.
   a privileged program looking for VMS's I/O database finds none. Channel
   numbers are 8, 16, 24, ..., not offsets into a CCB table in P1.
 - **Five drivers**: terminal, null, mailbox, disk, and tape (8.9). The
-  tape ACP is Go, not a process, and volume sets that run onto a
-  second reel are not yet supported.
+  tape ACP is Go, not a process, and its waits for a volume set's next
+  reel are RMS's, not the ACP's.
 - **No printer driver.** The line printers `LPA0:` to `LPA7:` are
   devices (11.8), and a program reaches one through RMS: COPY, DCL's
   OPEN/WRITE, and a `$CREATE` write to it as a record device, as to a

@@ -15,7 +15,7 @@ import (
 // selection qualifiers but /CONFIRM don't
 // apply to a tape file (unconfirmed).
 func (s *Session) typeTape(n TapeName, sel FileSelection, headed bool) (string, error) {
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		return "", fmt.Errorf("type: %w", err)
 	}

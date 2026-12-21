@@ -49,15 +49,20 @@ import (
 // the answer (OperatorRequest), A.11's messages telling the requester
 // what happens.
 
-// OperatorReplyKind is how REPLY answers a request: /TO, /PENDING, or
-// /ABORT.
+// OperatorReplyKind is how REPLY answers a request: /TO, /PENDING,
+// /ABORT, /INITIALIZE_TAPE, or /BLANK_TAPE.
 type OperatorReplyKind int
 
-// The ways a request is answered.
+// The ways a request is answered. /INITIALIZE_TAPE and /BLANK_TAPE
+// complete a request as /TO does ("was completed by", testdata/rms200b's
+// X02 and X03), the tape ACP initializing the reel loaded with the
+// reply's text as its label (tapevolume.go).
 const (
 	OperatorComplete OperatorReplyKind = iota
 	OperatorPending
 	OperatorAbort
+	OperatorInitialize
+	OperatorBlank
 )
 
 // The reply statuses REPLY/TO, /PENDING, and /ABORT put in a $SNDOPR
@@ -323,7 +328,8 @@ func (env *Environment) ReplyLog(begin bool) {
 	env.newOperatorLog(begin, t)
 }
 
-// ReplyAnswer is REPLY/TO, /PENDING, or /ABORT of request number, with
+// ReplyAnswer is REPLY/TO, /PENDING, /ABORT, /INITIALIZE_TAPE, or
+// /BLANK_TAPE of request number, with
 // text. It returns what the operator is shown (answerRequest), nothing
 // when OPCOM refused it (with its answer at the terminal).
 func (env *Environment) ReplyAnswer(kind OperatorReplyKind, number uint32, text string) []string {
@@ -333,6 +339,14 @@ func (env *Environment) ReplyAnswer(kind OperatorReplyKind, number uint32, text 
 	}
 
 	if !env.operatorMay() {
+		env.opcomSend(0, t, illegalRequest)
+
+		return nil
+	}
+
+	// REPLY/BLANK_TAPE needs VOLPRO (the DCL Dictionary); OPCOM's
+	// answer without it is unconfirmed.
+	if kind == OperatorBlank && env.CommandPrivilege("REPLY/BLANK_TAPE") != 0 {
 		env.opcomSend(0, t, illegalRequest)
 
 		return nil

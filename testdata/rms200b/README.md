@@ -149,5 +149,19 @@ reels back into `vax/`, where they would take the place of VMS's.
 
 ## The oracle
 
-Once VMS's run is committed, `TestRMS200bOracle` (multitest) runs the
-probe at govax and holds its capture and reels to VMS's.
+`TestRMS200bOracle` (multitest) runs the probe at govax, a multiuser
+system named SIMVAX and dated as VMS's run was, and holds each case but
+S00 to VMS's capture, after its masks (simh's console, blank lines,
+times, the jobs' accounting, the probes' disk's name), and the nine
+reels to VMS's, byte for byte.
+
+Two changes to the script came from the first runs at govax, where a
+job goes on at once after a REPLY. OPREPLY types a REPLY and waits for
+OPCOM's acknowledgment ("by operator"), and STOPJOB types its STOP/QUEUE
+and waits for the job's end, neither waiting for DCL's prompt: what the
+answer sets going (the job's next request, its end) can come before the
+prompt, and a wait for the prompt moves the script's mark past it,
+where the next WAIT FIRST can't see it. On VMS each comes seconds later
+(its keys are the same). And R02 waits 20 seconds after its abort at
+govax (`IF TARGET GOVAX`), not seven minutes: its job waits on there,
+asking nothing, as VMS's did.

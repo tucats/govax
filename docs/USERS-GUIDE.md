@@ -7058,14 +7058,45 @@ The following rules apply:
 - `$UPDATE` and `$TRUNCATE` return `RMS$_CUR`. `$DELETE`, `$EXTEND`,
   `$ERASE`, `$RENAME`, and `$SPACE` return `RMS$_IOP`. `$FLUSH`
   succeeds and does nothing.
-- `$NXTVOL` returns `RMS$_EOF`.
+- `$NXTVOL` skips to the file's section on the next volume of a volume
+  set (asking for it, as below), and returns `RMS$_EOF` in the last
+  section. For a file being written, it ends the volume.
 
 The FORTRAN and PL/I run-time libraries use these services, so a
 FORTRAN `OPEN` or a PL/I `OPEN` of a file on a tape works as it does on
 a disk, `ACCESS='APPEND'` and `ENVIRONMENT(APPEND)` included.
 
-A volume set (a file that continues on a second reel) is not yet
-supported.
+A *volume set* is several reels mounted as one, its volumes numbered
+from 1: `MOUNT MUA1: RMS201,RMS202` names its labels in order, the
+first in the drive. A file written past the end of a reel continues on
+the next volume. The reel is ended and unloaded, and OPCOM asks the
+operators enabled for the TAPES class to load the next one:
+
+```text
+%%%%%%%%%%%  OPCOM  21-DEC-2026 09:13:00.98  %%%%%%%%%%%
+Request 1, from user SYSTEM on GOVAX
+MOUNT relative volume 2 (RMS202) on _GOVAX$MUA1:
+```
+
+The operator loads the reel and answers with `REPLY/TO=1 "RMS202"`;
+the program or command waits until then and goes on. A file read
+across the set, and DIRECTORY, COPY, and TYPE of the set's files, ask
+for each volume they need the same way, with `REMOUNT` for a volume
+before the one loaded. The rules:
+
+- The reel loaded must have the label asked for. A reel with another
+  label, or a blank one, is unloaded, and the next request is for a
+  new volume (`MOUNT new relative volume 2`): the operator answers
+  with `REPLY/INITIALIZE_TAPE` or `REPLY/BLANK_TAPE` (which needs
+  VOLPRO), the new label as the text. With
+  `MOUNT/INITIALIZE=CONTINUATION`, a volume past the labels listed is
+  labeled from the first (RMS203).
+- `REPLY/ABORT` of a `REMOUNT` fails the operation (`RMS$_FND`,
+  `SS$_ABORT`); of a `MOUNT`, it leaves the program waiting, asking
+  nothing, until a reel is loaded.
+- SHOW DEVICE names the volume now in the drive.
+- At a single-user govax's terminal nobody can answer, so the operation
+  fails at once.
 
 #### SET VOLUME
 
@@ -8524,7 +8555,7 @@ REPLY "text" {/ALL | /USERNAME[=(name[,...])] | /TERMINAL=(terminal[,...])}
       [/BELL] [/URGENT | /SHUTDOWN] [/[NO]NOTIFY]
 REPLY [/ENABLE[=(class[,...])] | /DISABLE[=(class[,...])] | /STATUS]
 REPLY [/LOG | /NOLOG]
-REPLY "text" {/TO=n | /PENDING=n | /ABORT=n}
+REPLY "text" {/TO=n | /PENDING=n | /ABORT=n | /INITIALIZE_TAPE=n | /BLANK_TAPE=n}
 ```
 
 `REPLY` sends a message to the terminals of users. Every message that
@@ -8610,6 +8641,12 @@ TAPES
   `/PENDING=n` sends the text and leaves the request waiting.
   `/ABORT=n` refuses the request. If no request `n` is waiting, OPCOM
   answers `No such request`.
+- `/INITIALIZE_TAPE=n` and `/BLANK_TAPE=n` answer a tape volume set's
+  request for a new volume (`MOUNT new relative volume`): the reel in
+  the drive, one that may be initialized or a blank one, is initialized
+  with the text as its label, and the request is completed.
+  `/BLANK_TAPE` also requires the VOLPRO privilege. See the volume
+  sets in "Files on a tape" (6.2).
 
 The console is an operator terminal from the start, for every class
 except REPLY and SOFTWARE, and it stays one when you log in again. Any

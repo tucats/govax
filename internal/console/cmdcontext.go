@@ -8,7 +8,7 @@ import (
 // cmd returns the context for a utility command run by the DCL running
 // now.
 func (c *Console) cmd() *dclcmd.Context {
-	return &dclcmd.Context{
+	ctx := &dclcmd.Context{
 		Out:              c.Out,
 		ContainerSession: c.ContainerSession,
 		Logicals:         c.Logicals,
@@ -41,6 +41,14 @@ func (c *Console) cmd() *dclcmd.Context {
 		KeepStatus:       c.KeepCommandStatus,
 		Offload:          c.CommandOffload,
 	}
+
+	// The utilities' tape functions wait for a volume of a set as this
+	// command waits (dclcmd's tapevolume.go).
+	if ctx.ContainerSession != nil {
+		ctx.ContainerSession.AwaitTapeVolume = ctx.AwaitTapeVolume
+	}
+
+	return ctx
 }
 
 // Commands returns the context the utility commands work on, for the DCL

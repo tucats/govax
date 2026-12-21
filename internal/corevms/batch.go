@@ -145,10 +145,12 @@ func (env *Environment) SetBatchFile(i int) {
 // process 1's commands, so its jobs end sooner; to answer as the VAX did,
 // an end is kept until a SYNCHRONIZE completes, which forgets every end
 // then kept (ConsumeJobEnd; govax's model of the VAX's timing,
-// unconfirmed).
+// unconfirmed). An end older than jobEndLinger is gone as well:
+// testdata/rms200b's SYNCHRONIZEs, a few seconds after their jobs had
+// ended, were NOSUCHENT.
 type jobEnd struct {
 	status            uint32
-	seq               uint64
+	seq, at           uint64
 	name, queue, user string
 	consumed          bool
 }
@@ -517,7 +519,20 @@ func (sys *System) recordJobEnd(j *jobqueue.Job, status uint32) {
 	}
 
 	sys.endSeq++
-	sys.jobEnds[j.Entry] = jobEnd{status: status, seq: sys.endSeq, name: j.Name, queue: j.Queue, user: j.User}
+	sys.jobEnds[j.Entry] = jobEnd{status: status, seq: sys.endSeq, at: sys.Clock(), name: j.Name, queue: j.Queue, user: j.User}
+}
+
+// jobEndLinger is how long, in VMS time units, an ended job stays for a
+// SYNCHRONIZE that hasn't had it: two seconds (govax's choice,
+// unconfirmed: VMS 7.1 gave a job's status 0.03 seconds after its end,
+// in BAT98.LOG's case 159, and NOSUCHENT some seconds after, in
+// rms200b).
+const jobEndLinger = 2 * 10_000_000
+
+// lingers reports whether e, an ended job's end, is still there for a
+// SYNCHRONIZE at now.
+func (e jobEnd) lingers(now uint64) bool {
+	return !e.consumed && (now < e.at || now-e.at <= jobEndLinger)
 }
 
 // forgetJobEnd forgets the end of an earlier job of entry number entry, a
@@ -703,7 +718,7 @@ func (env *Environment) SyncTarget(entry int, name, queue string) (found int, st
 	if j == nil {
 		// A job ended and gone, not yet had by a SYNCHRONIZE.
 		for n, e := range env.System.jobEnds {
-			if e.consumed || entry != 0 && n != entry ||
+			if !e.lingers(env.System.Clock()) || entry != 0 && n != entry ||
 				entry == 0 && (!strings.EqualFold(e.name, strings.TrimSpace(name)) ||
 					!strings.EqualFold(e.queue, queueName(queue)) || !strings.EqualFold(e.user, env.Process.Username)) {
 				continue

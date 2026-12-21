@@ -176,6 +176,11 @@ func tapeFAT(rfm, rat byte, mrs uint16, fsz byte) [32]byte {
 // that failed on a tape for $CREATE or $OPEN.
 func tapeACPStatus(err error) (uint32, uint32) {
 	switch {
+	case errors.Is(err, ErrTapeVolumeAborted):
+		// VMS 7.1's DIRECTORY after a REMOUNT aborted: "-RMS-E-FND, ACP
+		// file or directory lookup failed", "-SYSTEM-F-ABORT, abort"
+		// (testdata/rms200b's third run).
+		return rmsACPLookupFailed, ssAbort
 	case errors.Is(err, ErrTapeBadAttributes):
 		return rmsCreateFailed, ssBadAttrib
 	case errors.Is(err, ErrACPWriteLocked):
@@ -189,6 +194,37 @@ func tapeACPStatus(err error) (uint32, uint32) {
 	}
 
 	return tapeErrorStatus(err), 0
+}
+
+// onVolume runs op, and again each time it needs another volume of a
+// tape set and AwaitTapeVolume has the volume there (a switch is a
+// retry: op has done nothing its caller sees). It returns op's last
+// error, or the wait's failure (a *TapeVolumeFailure); wait is non-nil
+// when the process waits for the operators: the service returns it, and
+// is called again when the wait ends. Without AwaitTapeVolume (a
+// command's own path), the need is op's failure.
+func (ctx *Context) onVolume(op func() error) (err, wait error) {
+	for {
+		err = op()
+
+		need := AsTapeVolumeNeeded(err)
+		if need == nil || ctx == nil || ctx.AwaitTapeVolume == nil {
+			return err, nil
+		}
+
+		aerr := ctx.AwaitTapeVolume(need)
+
+		var failure *TapeVolumeFailure
+
+		switch {
+		case aerr == nil:
+			continue
+		case errors.As(aerr, &failure):
+			return failure, nil
+		default:
+			return nil, aerr
+		}
+	}
 }
 
 // The FOP options of a tape file: rewind before a create (RWO), create
@@ -224,7 +260,18 @@ func (ctx *Context) createTape(fab, nam uint32, p parsedName, key string, fac by
 	}
 
 	if fop&fopCIF != 0 {
-		if files, err := ctx.Session.TapeFiles(n); err == nil && len(files) > 0 {
+		var files []TapeEntry
+
+		err, wait := ctx.onVolume(func() (err error) {
+			files, err = ctx.Session.TapeFiles(n)
+
+			return err
+		})
+		if wait != nil {
+			return 0, wait
+		}
+
+		if err == nil && len(files) > 0 {
 			return ctx.openTapeFile(fab, nam, p, n, files[0], fac, chain, rmsNormal)
 		}
 	}
@@ -339,19 +386,29 @@ func (ctx *Context) createTapeRecords(key string, c TapeCreate) (*tapeRecords, T
 // openTapeRecords opens e, a file on the labeled tape n names, and
 // gives its record stream: to read from its start, or with write to
 // write after its end; or the RMS status and STV for why not.
-func (ctx *Context) openTapeRecords(n TapeName, e TapeEntry, write bool) (*tapeRecords, uint32, uint32) {
-	f, err := ctx.Session.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Write: write, Today: ctx.Session.Mounts.tapeToday()})
+func (ctx *Context) openTapeRecords(n TapeName, e TapeEntry, write bool) (*tapeRecords, uint32, uint32, error) {
+	var f *TapeFile
+
+	err, wait := ctx.onVolume(func() (err error) {
+		f, err = ctx.Session.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Write: write, Today: ctx.Session.Mounts.tapeToday()})
+
+		return err
+	})
+	if wait != nil {
+		return nil, 0, 0, wait
+	}
+
 	if err != nil {
 		sts, stv := tapeACPStatus(err)
 
-		return nil, sts, stv
+		return nil, sts, stv, nil
 	}
 
 	stream, err := f.Stream()
 	if err != nil {
 		_ = f.Deaccess()
 
-		return nil, rmsRecordError, 0
+		return nil, rmsRecordError, 0, nil
 	}
 
 	t := &tapeRecords{
@@ -359,7 +416,7 @@ func (ctx *Context) openTapeRecords(n TapeName, e TapeEntry, write bool) (*tapeR
 		write: write, owner: ctx.tapeOwner(n.Device, f),
 	}
 
-	return t, 0, 0
+	return t, 0, 0, nil
 }
 
 // tapeOwner is the owner XABPRO gives a file on the tape key: the
@@ -386,7 +443,16 @@ func (ctx *Context) openTape(fab, nam uint32, p parsedName, key string, fac byte
 		return fabStatus(ctx, fab, rmsWildcardError, 0)
 	}
 
-	files, err := ctx.Session.TapeFiles(n)
+	var files []TapeEntry
+
+	err, wait := ctx.onVolume(func() (err error) {
+		files, err = ctx.Session.TapeFiles(n)
+
+		return err
+	})
+	if wait != nil {
+		return 0, wait
+	}
 
 	var notFound *NotFoundError
 	if errors.As(err, &notFound) || err == nil && len(files) == 0 {
@@ -407,7 +473,11 @@ func (ctx *Context) openTape(fab, nam uint32, p parsedName, key string, fac byte
 func (ctx *Context) openTapeFile(fab, nam uint32, p parsedName, n TapeName, e TapeEntry, fac byte, chain []xabEntry, status uint32) (uint32, error) {
 	fac = facAccess(fac, facGet)
 
-	t, sts, stv := ctx.openTapeRecords(n, e, fac&facPut != 0)
+	t, sts, stv, wait := ctx.openTapeRecords(n, e, fac&facPut != 0)
+	if wait != nil {
+		return 0, wait
+	}
+
 	if sts != 0 {
 		return fabStatus(ctx, fab, sts, stv)
 	}
@@ -587,23 +657,62 @@ func (ctx *Context) displayTape(fab uint32, h *FileHandle, chain []xabEntry) (ui
 }
 
 // closeTape ends t's access: a file being written gets its last block
-// and its trailer labels; FOP RWC then rewinds the volume (R06).
-func (ctx *Context) closeTape(h *FileHandle, fop uint32) error {
+// and its trailer labels; FOP RWC then rewinds the volume (R06). A
+// volume of a set needed (a file whose volume ended at its last block)
+// is waited for (onVolume): wait is the process waiting, and $CLOSE is
+// called again.
+func (ctx *Context) closeTape(h *FileHandle, fop uint32) (err, wait error) {
 	t := h.tape
 
-	var err error
-	if t.write {
-		err = t.stream.Flush()
-	}
+	err, wait = ctx.onVolume(func() error {
+		var err error
+		if t.write {
+			err = t.stream.Flush()
+		}
 
-	if derr := t.file.Deaccess(); err == nil {
-		err = derr
+		if AsTapeVolumeNeeded(err) != nil {
+			return err
+		}
+
+		if derr := t.file.Deaccess(); err == nil {
+			err = derr
+		}
+
+		return err
+	})
+	if wait != nil {
+		return nil, wait
 	}
 
 	if fop&fopRWC != 0 {
 		if rerr := ctx.Session.Mounts.TapeACPRewindVolume(t.device); err == nil {
 			err = rerr
 		}
+	}
+
+	return err, nil
+}
+
+// rundown closes t as the image's rundown does: a file being written gets
+// its last block and its trailer labels, as at $CLOSE. A volume of a set
+// it would need can't be waited for there: the switch is abandoned, the
+// file left unfinished (TapeAbandonSwitch).
+func (t *tapeRecords) rundown() error {
+	var err error
+	if t.write {
+		err = t.stream.Flush()
+	}
+
+	if AsTapeVolumeNeeded(err) == nil {
+		if derr := t.file.Deaccess(); err == nil {
+			err = derr
+		}
+	}
+
+	if AsTapeVolumeNeeded(err) != nil {
+		t.file.table.TapeAbandonSwitch(t.device)
+
+		return nil
 	}
 
 	return err
@@ -628,7 +737,11 @@ func (ctx *Context) getTape(rab uint32, h *FileHandle, find bool) (uint32, error
 		return ctx.storeTapeRecord(rab, t, record)
 	}
 
-	record, sts := t.next()
+	record, sts, wait := t.next(ctx)
+	if wait != nil {
+		return 0, wait
+	}
+
 	if sts != 0 {
 		return rabStatus(ctx, rab, sts, 0)
 	}
@@ -644,45 +757,59 @@ func (ctx *Context) getTape(rab uint32, h *FileHandle, find bool) (uint32, error
 
 // next is t's next record, whole, or the RMS status for why there is
 // none: RMS$_EOF at the end and after, and for a file open to write,
-// which is at its end, and for undefined records (getTape).
-func (t *tapeRecords) next() ([]byte, uint32) {
+// which is at its end, and for undefined records (getTape). A volume of
+// a set needed is waited for through ctx (onVolume): wait is the
+// process waiting.
+func (t *tapeRecords) next(ctx *Context) (record []byte, sts uint32, wait error) {
 	if t.write || t.eof || t.stream.Format() == ondisk.RecordFormatUndefined {
-		return nil, rmsEOF
+		return nil, rmsEOF, nil
 	}
 
-	record, err := t.stream.Get()
+	err, wait := ctx.onVolume(func() (err error) {
+		record, err = t.stream.Get()
+
+		return err
+	})
+	if wait != nil {
+		return nil, 0, wait
+	}
 
 	switch {
 	case errors.Is(err, ErrACPEndOfFile):
 		t.eof = true
 
-		return nil, rmsEOF
+		return nil, rmsEOF, nil
 	case errors.Is(err, ErrTapeBadRecord):
-		return nil, rmsRecordError
+		return nil, rmsRecordError, nil
 	case err != nil:
-		return nil, tapeErrorStatus(err)
+		return nil, tapeErrorStatus(err), nil
 	}
 
-	return record, 0
+	return record, 0, nil
 }
 
 // put writes record, its fixed control already before it, at t's end:
 // RMS$_FAC for a file not open to write (access is the open's), RMS$_RSZ
 // for a record the file's blocks or its fixed size don't take (R02).
-func (t *tapeRecords) put(access byte, record []byte) uint32 {
+func (t *tapeRecords) put(ctx *Context, access byte, record []byte) (uint32, error) {
 	if !t.write || access&facPut == 0 {
-		return rmsFACNotAllowed
+		return rmsFACNotAllowed, nil
 	}
 
-	if err := t.stream.Put(record); err != nil {
+	err, wait := ctx.onVolume(func() error { return t.stream.Put(record) })
+	if wait != nil {
+		return 0, wait
+	}
+
+	if err != nil {
 		if errors.Is(err, ErrTapeRecordSize) {
-			return rmsRecordSize
+			return rmsRecordSize, nil
 		}
 
-		return tapeErrorStatus(err)
+		return tapeErrorStatus(err), nil
 	}
 
-	return rmsNormal
+	return rmsNormal, nil
 }
 
 // storeTapeRecord gives a $GET record: a VFC record's fixed control to
@@ -711,7 +838,12 @@ func (t *tapeRecords) vfcSize() int {
 // for a file not open to write, RMS$_RSZ for a record the file's blocks
 // or its fixed size don't take (R02).
 func (ctx *Context) putTape(rab uint32, h *FileHandle, record []byte) (uint32, error) {
-	return rabStatus(ctx, rab, h.tape.put(h.Access, record), 0)
+	sts, wait := h.tape.put(ctx, h.Access, record)
+	if wait != nil {
+		return 0, wait
+	}
+
+	return rabStatus(ctx, rab, sts, 0)
 }
 
 // rewindTape is $REWIND: the file read again from its first record.
@@ -719,7 +851,12 @@ func (ctx *Context) rewindTape(rab uint32, h *FileHandle) (uint32, error) {
 	t := h.tape
 
 	if t.write {
-		if err := t.stream.Flush(); err != nil {
+		err, wait := ctx.onVolume(t.stream.Flush)
+		if wait != nil {
+			return 0, wait
+		}
+
+		if err != nil {
 			return rabStatus(ctx, rab, tapeErrorStatus(err), 0)
 		}
 	}
@@ -762,7 +899,17 @@ func (ctx *Context) readTape(rab uint32, h *FileHandle) (uint32, error) {
 		return rabStatus(ctx, rab, rmsEOF, 0)
 	}
 
-	r, err := t.file.Read(tapeReadSize)
+	var r TapeResult
+
+	err, wait := ctx.onVolume(func() (err error) {
+		r, err = t.file.Read(tapeReadSize)
+
+		return err
+	})
+	if wait != nil {
+		return 0, wait
+	}
+
 	if errors.Is(err, ErrACPEndOfFile) || err == nil && r.Outcome == TapeMark {
 		t.eof = true
 
@@ -817,7 +964,17 @@ func (ctx *Context) writeTape(rab uint32, h *FileHandle) (uint32, error) {
 		return 0, err
 	}
 
-	r, err := t.file.Write(data)
+	var r TapeResult
+
+	err, wait := ctx.onVolume(func() (err error) {
+		r, err = t.file.Write(data)
+
+		return err
+	})
+	if wait != nil {
+		return 0, wait
+	}
+
 	if err == nil && r.Outcome != TapeOK {
 		err = tapeFailure(r, nil)
 	}
@@ -869,13 +1026,18 @@ var tapeRABServices = map[string]tapeRABService{
 func (ctx *Context) nextVolumeTape(rab uint32, h *FileHandle) (uint32, error) {
 	t := h.tape
 
-	if t.write {
-		if err := t.stream.Flush(); err != nil {
-			return rabStatus(ctx, rab, tapeErrorStatus(err), 0)
+	err, wait := ctx.onVolume(func() error {
+		if t.write {
+			if err := t.stream.Flush(); err != nil {
+				return err
+			}
 		}
-	}
 
-	err := t.file.NextVolume()
+		return t.file.NextVolume()
+	})
+	if wait != nil {
+		return 0, wait
+	}
 
 	switch {
 	case errors.Is(err, ErrACPEndOfFile):
@@ -996,7 +1158,20 @@ func (ctx *Context) searchTape(nam, wcc uint32, p parsedName, key string) (sts, 
 		start, count = ctx.Session.Mounts.tapeNext(key), 0
 	}
 
-	files, err := ctx.Session.tapeFilesFrom(n, start, true, wcc == 0)
+	var files []TapeEntry
+
+	// A name without a wildcard stops at its first match, as a lookup
+	// does: VMS 7.1's TYPE MUA1:SMALL.DAT, after BIG.DAT was read across
+	// a set to its second volume, asked for no volume (testdata/rms200b's
+	// C01).
+	err, wait := ctx.onVolume(func() (err error) {
+		files, err = ctx.Session.tapeFilesFrom(n, start, n.Search(), wcc == 0)
+
+		return err
+	})
+	if wait != nil {
+		return 0, 0, wait
+	}
 	if err != nil {
 		sts, stv := tapeACPStatus(err)
 

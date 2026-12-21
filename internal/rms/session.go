@@ -73,6 +73,16 @@ func (e *NotMountedError) Error() string {
 // table. It has no locking, and needs none: one goroutine runs every
 // process (MountTable's doc comment).
 type Session struct {
+	// AwaitTapeVolume, if set, is a command's wait for a volume of a tape
+	// set (need): it asks the operators, waits, and returns nil once the
+	// volume is there, else why it won't be (dclcmd's tapevolume.go). The
+	// utilities' tape functions (DIRECTORY's listing, ReadTapeFile,
+	// WriteTapeFile, F$FILE_ATTRIBUTES) call each step again after it
+	// (commandVolume); the functions a program's RMS shares (TapeFiles)
+	// return the need instead, which the program waits on through its
+	// Context. Unset, a need is the function's failure.
+	AwaitTapeVolume func(need *TapeVolumeNeeded) error
+
 	// Mounts is the same *MountTable a Console already owns (Phase 22) —
 	// Session doesn't create or own a separate one of its own, it just
 	// holds a reference to the Console's existing table, exactly the way

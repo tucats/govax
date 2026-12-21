@@ -679,7 +679,9 @@ func (f *DCLFile) Close() error {
 	defer f.ctx.Files.Release(f.ifi)
 
 	if f.handle.IsTape() {
-		return f.ctx.closeTape(f.handle, 0)
+		err, _ := f.ctx.closeTape(f.handle, 0)
+
+		return err
 	}
 
 	err := closeVolumeFile(f.handle, f.handle.closeRevision)

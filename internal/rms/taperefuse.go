@@ -20,7 +20,7 @@ func (s *Session) deleteOnTape(n TapeName, specText string) error {
 		return &VersionRequiredError{Spec: specText}
 	}
 
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		return err
 	}
@@ -50,7 +50,7 @@ func (s *Session) purgeOnTape(n TapeName, keep uint16) error {
 
 	n.Version, n.HasVersion = "*", true
 
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func (s *Session) renameOnTape(input string) (refused []RenamedFile, ok bool) {
 		return nil, false
 	}
 
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		return []RenamedFile{{Old: n.OpenSpec(n.File(), 0), Status: rmsFileNotFound, STV: rmsFileNotFound, Stage: RenameSearching}}, true
 	}

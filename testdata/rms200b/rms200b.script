@@ -93,6 +93,23 @@ END PROCEDURE
 ! for a job whose $STATUS is an error: the ") " tells it from OPCOM's
 ! "request n was completed by operator", the REPLY's acknowledgment.
 
+! OPREPLY types a REPLY (qualifier and request, then its text) and
+! waits for OPCOM's acknowledgment, "request n was completed by
+! operator" or "was aborted by operator", not for DCL's prompt: what
+! the reply sets going (the job's next request, its end) can come
+! before the prompt, as at govax, and a wait for the prompt would put
+! it behind the mark, where the WAIT FIRST after it can't see it.
+PROCEDURE OPREPLY how text
+    TYPE "REPLY<$how> ""<$text>"""
+    WAIT FIRST TIMEOUT 60
+        WHEN " by operator "
+        WHEN "-E-"
+            FAIL "the REPLY was refused"
+        WHEN "-W-"
+            FAIL "the REPLY was refused"
+    END WAIT
+END PROCEDURE
+
 ! LOADREPLY loads reel in MUA1: and answers the request <$req> with
 ! label as the REPLY's text: VMS's DCL Dictionary says the label is
 ! needed for a REMOUNT or a MOUNT NEW, and the third run on simh saw
@@ -100,7 +117,7 @@ END PROCEDURE
 PROCEDURE LOADREPLY reel label
     SLEEP 5
     LOADSET "<$reel>"
-    DCL "REPLY/TO=<$req> ""<$label>"""
+    OPREPLY "/TO=<$req>" "<$label>"
 END PROCEDURE
 
 ! ANSWER answers the request just seen ("Request n, from user ...",
@@ -129,7 +146,7 @@ PROCEDURE ANSWER
             LOADREPLY "<$TAPE_SET4>" "RMS302"
         WHEN TIMEOUT
             NOTE "the request named none of the set's labels: the reel is left as it is"
-            DCL "REPLY/TO=<$req> ""rms200b"""
+            OPREPLY "/TO=<$req>" "rms200b"
     END WAIT
 END PROCEDURE
 
@@ -137,7 +154,7 @@ END PROCEDURE
 ! for its end.
 PROCEDURE STOPJOB
     DCL "REPLY/STATUS"
-    DCL "STOP/QUEUE/ENTRY='$ENTRY' RMS200B"
+    TYPE "STOP/QUEUE/ENTRY='$ENTRY' RMS200B"
     WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE NOTE "the stopped job didn't end"
 END PROCEDURE
 
@@ -168,7 +185,7 @@ PROCEDURE SERVE TIMEOUT=600
                                 WHEN "Request "
                                     NOTE "a fourth request: aborted"
                                     WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
-                                    DCL "REPLY/ABORT=<$req> ""rms200b"""
+                                    OPREPLY "/ABORT=<$req>" "rms200b"
                                     WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE STOPJOB
                                 WHEN TIMEOUT
                                     NOTE "the job didn't end: stopped"
@@ -203,14 +220,14 @@ PROCEDURE SERVEABORT TIMEOUT=420
     WAIT FIRST TIMEOUT 600
         WHEN "Request "
             WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
-            DCL "REPLY/ABORT=<$req> ""rms200b"""
+            OPREPLY "/ABORT=<$req>" "rms200b"
             WAIT FIRST TIMEOUT <$TIMEOUT>
                 WHEN ") completed"
                 WHEN ") terminated"
                 WHEN "Request "
                     NOTE "a second request: aborted"
                     WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
-                    DCL "REPLY/ABORT=<$req> ""rms200b"""
+                    OPREPLY "/ABORT=<$req>" "rms200b"
                     WAIT MATCH "\) (completed|terminated)" TIMEOUT <$TIMEOUT> ELSE STOPJOB
                 WHEN TIMEOUT
                     NOTE "the job didn't end after the abort: stopped"
@@ -237,7 +254,7 @@ PROCEDURE SERVEWRONG wrong TIMEOUT=600
             WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
             SLEEP 5
             LOADSET "<$wrong>"
-            DCL "REPLY/TO=<$req> ""rms200b wrong"""
+            OPREPLY "/TO=<$req>" "rms200b wrong"
             WAIT FIRST TIMEOUT 120
                 WHEN "Request "
                     ANSWER
@@ -274,20 +291,20 @@ PROCEDURE SERVENEW wrong how label TIMEOUT=600
             WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
             SLEEP 5
             LOADSET "<$wrong>"
-            DCL "REPLY/TO=<$req> ""rms200b wrong"""
+            OPREPLY "/TO=<$req>" "rms200b wrong"
             WAIT FIRST TIMEOUT 120
                 WHEN "Request "
                     WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
                     SLEEP 5
                     LOADSET "<$wrong>"
-                    DCL "REPLY/<$how>=<$req> ""<$label>"""
+                    OPREPLY "/<$how>=<$req>" "<$label>"
                     WAIT FIRST TIMEOUT <$TIMEOUT>
                         WHEN ") completed"
                         WHEN ") terminated"
                         WHEN "Request "
                             NOTE "a third request: aborted"
                             WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
-                            DCL "REPLY/ABORT=<$req> ""rms200b"""
+                            OPREPLY "/ABORT=<$req>" "rms200b"
                             WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE STOPJOB
                         WHEN TIMEOUT
                             NOTE "the job didn't end: stopped"
@@ -409,7 +426,14 @@ END CASE
 CASE R02 "BIG.DAT read, the request for RMS202 aborted"
     LOADSET "<$TAPE_SET1>"
     JOB "R02"
-    SERVEABORT
+    ! VMS 7.1's job waited on after the abort, asking nothing, until
+    ! the probe stopped it after SERVEABORT's seven minutes; govax's
+    ! waits as long, so it is stopped sooner there.
+    IF TARGET GOVAX
+        SERVEABORT TIMEOUT 20
+    ELSE
+        SERVEABORT
+    END IF
     LOG "R02"
     DCL "REPLY/STATUS"
 END CASE

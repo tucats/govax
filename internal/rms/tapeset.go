@@ -124,6 +124,43 @@ func AsTapeVolumeNeeded(err error) *TapeVolumeNeeded {
 	return nil
 }
 
+// ErrTapeVolumeAborted is the operators' refusal of a volume: REPLY/
+// ABORT of a REMOUNT, or a request no one can answer (corevms's
+// tapevolume.go). The function that needed the volume fails, SS$_ABORT
+// in its STV.
+var ErrTapeVolumeAborted = errors.New("rms: the request for a tape volume was aborted")
+
+// TapeVolumeFailure is a wait for a volume that ended without it
+// (Context's AwaitTapeVolume): Err is ErrTapeVolumeAborted, or a
+// failure reading the reel loaded. The function that needed the volume
+// fails.
+type TapeVolumeFailure struct {
+	Err error
+}
+
+func (e *TapeVolumeFailure) Error() string { return "rms: no tape volume: " + e.Err.Error() }
+
+func (e *TapeVolumeFailure) Unwrap() error { return e.Err }
+
+// commandVolume runs op, a step of a utility's work on a tape, and again
+// each time it needs another volume of a set and the command's wait
+// (AwaitTapeVolume) has it there. It returns op's last error, or the
+// wait's.
+func (s *Session) commandVolume(op func() error) error {
+	for {
+		err := op()
+
+		need := AsTapeVolumeNeeded(err)
+		if need == nil || s.AwaitTapeVolume == nil {
+			return err
+		}
+
+		if err := s.AwaitTapeVolume(need); err != nil {
+			return err
+		}
+	}
+}
+
 // TapeVolumeAnswer is the operator's answer to a request, as REPLY gave
 // it: Label, its text (the label, which a REMOUNT and a MOUNT NEW need);
 // Initialize for REPLY/INITIALIZE_TAPE (the reel loaded initialized with
@@ -181,6 +218,26 @@ func (t *MountTable) TapeSwitchPending(device string) *TapeVolumeNeeded {
 	}
 
 	return acp.pending.needed()
+}
+
+// TapeAbandonSwitch gives up the switch of volumes the set mounted on
+// device waits on, as an operator's REPLY/ABORT of a REMOUNT, a Ctrl/Y,
+// or the requester's deletion does: the walk under way is forgotten,
+// and a file waiting to go on is closed where it is, unfinished (its
+// volume ended or left; what VMS leaves of such a file is unconfirmed).
+// The function that needed the volume fails; called again, it asks
+// anew. Nothing pending is no error.
+func (t *MountTable) TapeAbandonSwitch(device string) {
+	_, acp, _, err := t.labeledMount(device)
+	if err != nil || acp.pending == nil {
+		return
+	}
+
+	if f := acp.pending.file; f != nil && acp.open == f {
+		acp.open = nil
+	}
+
+	acp.pending, acp.walk = nil, nil
 }
 
 // endVolume ends the volume f is being written on, where the tape is

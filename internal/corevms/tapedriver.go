@@ -826,7 +826,9 @@ func updateTapeDevice(d *iodev.Device, s rms.TapeState) {
 // UpdateTapeDevice brings device's record up to date with its tape
 // unit, for what changes a unit outside the driver: MOUNT's PACKACK,
 // DISMOUNT's unload (internal/dclcmd). A device that isn't a tape drive
-// is left alone.
+// is left alone. A labeled volume set's drive is named for the volume
+// now in it: after a switch, VMS 7.1's SHOW DEVICE gave the second
+// volume's label (testdata/rms200b's W01).
 func (env *Environment) UpdateTapeDevice(device string) {
 	d, found := env.System.Devices.Find(device)
 	if !found || d.DevClass != iodev.DeviceClassTape || env.Mounts == nil {
@@ -834,4 +836,8 @@ func (env *Environment) UpdateTapeDevice(device string) {
 	}
 
 	updateTapeDevice(d, env.Mounts.TapeUnit(d.Name).State())
+
+	if m, mounted := env.Mounts.TapeMounted(d.Name); mounted && m.Labeled() && m.Volume.ID != "" {
+		d.VolName = m.Volume.ID
+	}
 }

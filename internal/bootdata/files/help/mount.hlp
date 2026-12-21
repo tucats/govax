@@ -32,7 +32,9 @@
  volume-label
 
    The label of the volume, 1 to 12 characters (for a tape, 0 to 6
-   characters).  MOUNT reads the label
+   characters).  For a tape volume set, give the labels of its volumes
+   as a list, in order, the first being the volume in the drive (see
+   Tapes).  MOUNT reads the label
    of the volume in the drive before it mounts it, and refuses a volume
    whose label is not the one that you specify:
 
@@ -269,6 +271,17 @@
    default.  /NOHDR3 writes a tape for a system that does not accept the
    labels.
 
+/INITIALIZE
+
+   /INITIALIZE=CONTINUATION
+
+   For a labeled tape: when a file continues past the last volume whose
+   label you listed, the new volume is given a label made from the
+   first: its first four characters and the relative volume number in
+   two digits (RMS203 after RMS201,RMS202).  The operator then needs to
+   load only a reel that may be initialized.  Without /INITIALIZE, the
+   operator names the new volume's label in the reply (see Tapes).
+
 /LOG
 
       /[NO]LOG
@@ -452,9 +465,32 @@
    tape.  Writing on a tape ends the volume at the point written, so
    appending to a file removes any files after it.  A file on a tape
    can't be deleted, renamed, or changed in place: DELETE, PURGE,
-   RENAME, SET FILE/PROTECTION, and SET SECURITY report an error.  A
-   volume set, a file that continues on a second reel, is not yet
-   supported.
+   RENAME, SET FILE/PROTECTION, and SET SECURITY report an error.
+
+   A volume set is several reels mounted as one, its volumes numbered
+   from 1 (MOUNT MUA1: RMS201,RMS202).  The set is named by its first
+   volume's label.  A file written past the end of a reel continues on
+   the next volume: the reel is ended and unloaded, and OPCOM asks the
+   operators enabled for the TAPES class for the volume:
+
+     %%%%%%%%%%%  OPCOM  21-DEC-2026 09:13:00.98  %%%%%%%%%%%
+     Request 1, from user SYSTEM on GOVAX
+     MOUNT relative volume 2 (RMS202) on _GOVAX$MUA1:
+
+   The operator loads the reel and answers with REPLY/TO.  The program
+   or command waits until then, and goes on with the new volume, which
+   must have the label requested.  A reel with another label, or a
+   blank one, is unloaded, and OPCOM asks for a new volume ("MOUNT new
+   relative volume 2"), which the operator answers with
+   REPLY/INITIALIZE_TAPE or REPLY/BLANK_TAPE and the new volume's label
+   as the text.  A file read across the set, and a search of the set's
+   files (DIRECTORY, COPY, TYPE), ask for each volume they need in the
+   same way, REMOUNT for a volume before the one loaded.  REPLY/ABORT of
+   a REMOUNT fails the operation; of a MOUNT, it leaves the program
+   waiting, asking nothing, until a reel is loaded.  Nobody can answer
+   at a single-user govax's terminal, so there the operation fails at
+   once.  /OVERRIDE=SETID takes a next volume that belongs to another
+   set.
 
 2 Examples
 

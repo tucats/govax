@@ -124,6 +124,18 @@ func (m TapeMount) VolumeLabel(n int) string {
 // Labeled reports whether m is a labeled volume's mount.
 func (m TapeMount) Labeled() bool { return !m.Foreign }
 
+// Loaded is the label of the volume in m's drive: a labeled set's
+// volume now loaded, as VMS 7.1's SHOW DEVICE named RMS202 after the set
+// went on to it (testdata/rms200b's W01), else the label MOUNT was
+// given.
+func (m TapeMount) Loaded() string {
+	if m.Labeled() && m.Volume.ID != "" {
+		return m.Volume.ID
+	}
+
+	return m.Label
+}
+
 // TapeMountedError is a tape mount of a drive that has one already.
 type TapeMountedError struct {
 	Device string

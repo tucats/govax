@@ -283,7 +283,7 @@ func (c *Context) AttachReel(device, path string, writeLocked bool, capacity str
 
 // DetachReel takes the reel out of the tape drive device for the host,
 // out of band (a terminal script's DETACH REEL), no operator told. A
-// mounted tape must be dismounted first. An empty drive is left as it
+// mounted tape must be dismounted first, unless its drive is empty. An empty drive is left as it
 // is, as simh's DETACH leaves a unit with nothing attached, so that a
 // connection's TAPE_UNLOAD may come before any load (testdata/rms200b's
 // LOADSET).
@@ -297,8 +297,13 @@ func (c *Context) DetachReel(device string) error {
 		return fmt.Errorf("%s is not a tape drive", physical)
 	}
 
+	// A mounted tape's reel stays, but for a drive the tape ACP has
+	// emptied, waiting for the next volume of a set (Phase 200), which
+	// has none to take out.
 	if _, mounted := c.Mounts.TapeMounted(physical); mounted {
-		return &rms.VolumeMountedError{Device: physical}
+		if _, loaded := c.Mounts.Tape(physical); loaded {
+			return &rms.VolumeMountedError{Device: physical}
+		}
 	}
 
 	err = c.Mounts.Detach(physical)

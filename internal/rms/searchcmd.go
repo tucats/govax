@@ -106,7 +106,7 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 // owner aren't looked at, a tape having none of them (unconfirmed);
 // /CONFIRM asks of each.
 func (s *Session) readSelectedTapeFiles(n TapeName, sel FileSelection, question func(name string) string, visit func(SearchedFile) error) error {
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		return err
 	}

@@ -159,6 +159,14 @@ type Context struct {
 	// the service returns to be called again then.
 	AwaitLock func(over func() bool, deadline uint64) error
 
+	// AwaitTapeVolume, if set, is asked when a function on a tape volume
+	// set needs another volume (need): it asks the operators and returns
+	// nil when the volume is there (the function is called again at
+	// once), an error that is the process waiting (the service is called
+	// again), or the failure the service reports (corevms's
+	// tapevolume.go). Unset, the need is the function's failure.
+	AwaitTapeVolume func(need *TapeVolumeNeeded) error
+
 	// CanLock, if set, reports whether the process may take another lock
 	// (its job's ENQLM quota has one left); when it can't, a record lock
 	// is RMS$_EXENQLM. nil: no limit.

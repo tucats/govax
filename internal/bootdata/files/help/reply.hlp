@@ -12,7 +12,8 @@
 
    REPLY requires one of /ALL, /USERNAME, /TERMINAL, or an operator
    qualifier (/ENABLE, /DISABLE, /STATUS, /LOG, /NOLOG, /TO, /PENDING,
-   or /ABORT).  Without one, REPLY reports %DCL-W-VALREQ.
+   /ABORT, /INITIALIZE_TAPE, or /BLANK_TAPE).  Without one, REPLY
+   reports %DCL-W-VALREQ.
 
 2 Parameter
 
@@ -51,11 +52,11 @@
    When OPCOM refuses a request (for example, because you lack OPER, or
    because you request /STATUS at a terminal that is not an operator
    terminal), the command itself reports no error.  OPCOM answers "An
-   illegal operator request was made".  For /TO, /PENDING, or /ABORT of
-   a request that is not waiting, OPCOM answers "No such request".
-   /DISABLE without the SECURITY privilege leaves SECURITY enabled.  In
-   a batch job, which has no terminal, the operator qualifiers do
-   nothing.
+   illegal operator request was made".  For /TO, /PENDING, /ABORT,
+   /INITIALIZE_TAPE, or /BLANK_TAPE of a request that is not waiting,
+   OPCOM answers "No such request".  /DISABLE without the SECURITY
+   privilege leaves SECURITY enabled.  In a batch job, which has no
+   terminal, the operator qualifiers do nothing.
 
    The console is an operator terminal from the start, enabled for
    every class except REPLY and SOFTWARE, and remains one across
@@ -86,6 +87,17 @@
    Rings the bell at each terminal that receives the message: once,
    twice with /URGENT, or three times with /SHUTDOWN.
 
+/BLANK_TAPE
+
+   /BLANK_TAPE=identification-number
+
+   Answers a tape volume set's request for a new volume ("MOUNT new
+   relative volume") when the reel in the drive is blank, so that it
+   has no label to check.  The message text is the label that the new
+   volume receives.  The volume is initialized with that label, and the
+   request is completed.  Requires OPER and VOLPRO, and your terminal
+   must be an operator terminal.
+
 /DISABLE
 
    /DISABLE[=(keyword[,...])]
@@ -105,6 +117,17 @@
    DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY, REPLY, SOFTWARE,
    LICENSE, and OPER1 to OPER12.  Requires OPER, and also SECURITY for
    the SECURITY class.
+
+/INITIALIZE_TAPE
+
+   /INITIALIZE_TAPE=identification-number
+
+   Answers a tape volume set's request for a new volume ("MOUNT new
+   relative volume") when the reel in the drive is a volume that may be
+   initialized again.  The message text is the label that the new
+   volume receives.  The volume is initialized with that label, and the
+   request is completed.  Requires OPER, and your terminal must be an
+   operator terminal.
 
 /LOG
 
@@ -170,6 +193,11 @@
    Completes the request with that number, and sends the message text
    to the user.  Requires OPER, and your terminal must be an operator
    terminal.
+
+   For a tape volume set's request for its next volume, load the reel
+   in the drive first.  The message text of a request to remount a
+   volume, or to mount a new one, must be the volume's label, or the
+   request is made again.
 
 /URGENT
 

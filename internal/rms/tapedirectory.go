@@ -29,7 +29,7 @@ func (s *Session) listTape(l *directoryListing, text string, n TapeName) error {
 		n.Version = "*"
 	}
 
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 
 	var notFound *NotFoundError
 	if errors.As(err, &notFound) {
@@ -65,7 +65,7 @@ func (s *Session) listTape(l *directoryListing, text string, n TapeName) error {
 // block size, and the directory ID (4,4,0), as VMS 7.1 gave them
 // (testdata/rms200's C08).
 func (s *Session) tapeFileAttributes(n TapeName) (FileAttributes, error) {
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		return FileAttributes{}, err
 	}
@@ -75,12 +75,18 @@ func (s *Session) tapeFileAttributes(n TapeName) (FileAttributes, error) {
 	// F$FILE_ATTRIBUTES opens the file and closes it, which leaves the
 	// tape after it: VMS 7.1's COPY MUA2:*.* after it had looked at
 	// TP197T.TXT copied the files after it first (testdata/rms200's F01).
-	f, err := s.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Today: s.Mounts.tapeToday()})
+	var f *TapeFile
+
+	err = s.commandVolume(func() (err error) {
+		f, err = s.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Today: s.Mounts.tapeToday()})
+
+		return err
+	})
 	if err != nil {
 		return FileAttributes{}, err
 	}
 
-	if err := f.Deaccess(); err != nil {
+	if err := s.commandVolume(f.Deaccess); err != nil {
 		return FileAttributes{}, err
 	}
 

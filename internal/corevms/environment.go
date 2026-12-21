@@ -36,6 +36,10 @@ type Environment struct {
 	// System shares them; env.System names the System itself.
 	*System
 
+	// tapeWaits are the process's waits for volumes of tape sets, by
+	// drive (tapevolume.go).
+	tapeWaits map[string]*TapeVolumeWait
+
 	// openJob is the job $SNDJBC's CREATE_JOB opened, which ADD_FILE adds
 	// to and CLOSE_JOB enters (sndjbc.go); nil when none is open.
 	openJob *JobRequest
@@ -462,9 +466,11 @@ func (env *Environment) rmsContext() *rms.Context {
 		Locks:     env.Locks,
 		PID:       env.Process.PID,
 		AwaitLock: env.awaitLock,
-		Waker:     lockWaker{env},
-		Clock:     env.Clock,
-		CanLock:   func() bool { return env.remainingLocks() > 0 },
+
+		AwaitTapeVolume: env.awaitTapeVolume,
+		Waker:           lockWaker{env},
+		Clock:           env.Clock,
+		CanLock:         func() bool { return env.remainingLocks() > 0 },
 
 		AssignFileChannel: env.assignFileChannel,
 		Credentials:       env.Credentials,

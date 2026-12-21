@@ -760,6 +760,7 @@ func (d *Dispatcher) bindGrammar() {
 
 		for name, kind := range map[string]corevms.OperatorReplyKind{
 			"TO": corevms.OperatorComplete, "PENDING": corevms.OperatorPending, "ABORT": corevms.OperatorAbort,
+			"INITIALIZE_TAPE": corevms.OperatorInitialize, "BLANK_TAPE": corevms.OperatorBlank,
 		} {
 			if r.Present(name) {
 				opts.HasAnswer, opts.Answer, opts.Request = true, kind, uint32(r.Int(name))

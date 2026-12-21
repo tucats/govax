@@ -220,9 +220,10 @@ The program's are Phase 197's Part B. This phase's own:
    - 9d. The operator: the requests and messages through OPCOM, the
      answers (REPLY/TO with the label, /INITIALIZE_TAPE, /BLANK_TAPE,
      /ABORT), the waits, in a program's RMS service and in a command.
+     (done 2026-12-21)
    - 9e. The utilities across the set: DIRECTORY (sizes summed, the
-     walk from the start), COPY, TYPE.
-   - 9f. `TestRMS200bOracle`.
+     walk from the start), COPY, TYPE. (done 2026-12-21)
+   - 9f. `TestRMS200bOracle`. (done 2026-12-21)
 10. **FORTRAN and PL/I**: a program of each writing and reading a tape
     file at govax. (done 2026-12-21)
 11. **The documents**: USERS-GUIDE.md (tapes in COPY, DIRECTORY, TYPE,
@@ -529,6 +530,62 @@ set identifier.
 
 ### 2026-12-20 (the phase starts)
 
+- Subtasks 9d, 9e, and 9f (2026-12-21): the operator, the utilities
+  across the set, and `TestRMS200bOracle`, which holds govax to every
+  case of VMS's run and to its nine reels byte for byte.
+  - The operator (`corevms/tapevolume.go`). A volume a function needs
+    is a `TapeVolumeWait` for the drive: the request to the TAPES
+    operators ("Request n, from user SYSTEM on SIMVAX" / "MOUNT relative
+    volume 2 (RMS202) on _SIMVAX$MUA1:", REMOUNT, MOUNT new, and before
+    a second request the reason the reel was refused), the answers
+    acted on (`Step`, `take`), and "RMS202 mounted on _SIMVAX$MUA1:"
+    from the requester after a plain MOUNT's. REPLY/TO completes
+    (a REMOUNT or MOUNT NEW without the label asks again);
+    REPLY/INITIALIZE_TAPE and /BLANK_TAPE (new in CONSOLE.DCL, /BLANK_TAPE
+    needing VOLPRO, `REPLY/BLANK_TAPE`'s rule) give the new volume the
+    label in the reply; REPLY/ABORT of a REMOUNT fails the function
+    (RMS$_FND, SS$_ABORT; `TapeAbandonSwitch`), of a MOUNT leaves the
+    process waiting for a reel loaded, asking nothing (R02). A program's
+    RMS service waits through `rms.Context.AwaitTapeVolume`
+    (`env.waitOn`, the service called again: `ctx.onVolume` around
+    every tape function in `rmstape.go`); a command through
+    `Session.AwaitTapeVolume` (`dclcmd/tapevolume.go`, `Context.Wait`,
+    Ctrl/Y and a forced exit ending it; `commandVolume` around each
+    step of ReadTapeFile, WriteTapeFile, and `TapeFilesWaiting`, which
+    DIRECTORY, COPY, TYPE, SEARCH, F$SEARCH, and the refusals use). An
+    interactive single-user govax, with nobody to answer, fails the
+    function at once. A process deleted ends its requests
+    (`abandonTapeWaits`); an image's rundown closes its tape files.
+  - The device after a switch: SHOW DEVICE and /FULL name the volume
+    now loaded (`TapeMount.Loaded`; RMS202 in W01's log), and
+    F$GETDVI's VOLNAM follows it (`UpdateTapeDevice`). DETACH REEL of
+    a mounted drive whose reel the set took out is allowed.
+  - A `$SEARCH` of a name without a wildcard stops at its first match,
+    as a lookup does: C01's TYPE of SMALL.DAT, after COPY read BIG.DAT
+    across to RMS202, asked for no volume.
+  - Batch jobs: an ended job no SYNCHRONIZE has had is gone after two
+    seconds (`jobEndLinger`, unconfirmed): each LOG's SYNCHRONIZE,
+    seconds after its job's end, was NOSUCHENT.
+  - One case differs (`rms200bDiffer`): R02's job, stopped by
+    STOP/QUEUE/ENTRY after its request was aborted, "terminated with
+    error status" JOBABORT at VMS, though its log, the same at govax,
+    shows the procedure going on past the image (SKPDAT, F$GETDVI's
+    RMS201) and stopping silently at DISMOUNT/NOUNLOAD, with no
+    trailer. mnt191's H02, its procedure going on to EXIT, ended with
+    success (its SYNCHRONIZE silent), as govax's R02 does. Perhaps
+    VMS's DISMOUNT waited behind the tape ACP, still waiting for the
+    aborted volume, and the job controller deleted the process;
+    unconfirmed, and left as it is. A follow-up.
+  - The probe at govax: the script's OPREPLY and STOPJOB wait for
+    OPCOM's acknowledgment and the job's end, not DCL's prompt, since
+    at govax a job goes on at once after a REPLY and its end came
+    behind the mark; R02 waits 20 seconds after its abort at govax (`IF
+    TARGET GOVAX`), not seven minutes (README.md). The oracle's masks:
+    simh's console, blank lines, times, the jobs' accounting (in
+    quantum-clock mode a process waiting for an operator retries its
+    service, as MOUNT's does, and the retries are its CPU time: W01's
+    job was charged two hours), and the probes' disk's name. The whole
+    probe runs in about two minutes.
 - Subtask 9c finished (2026-12-21), reading and walking across. A read
   that meets EOV1 after a section's data unloads the reel and returns
   the request (`sectionEnded`, `leaveSection`); `TapeNextVolume` then

@@ -906,7 +906,7 @@ func (c *Context) tapeSecurity(ch *securityChange, report *securityReport, spec 
 		return false
 	}
 
-	files, err := s.TapeFiles(n)
+	files, err := s.TapeFilesWaiting(n)
 	if err != nil {
 		ch.notFound(report, c, spec, err)
 

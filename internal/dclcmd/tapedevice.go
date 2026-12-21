@@ -253,15 +253,16 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 		// A foreign tape's label is the one MOUNT was given, padded to
 		// an ANSI label's six characters (testdata/drv198's M01), its
 		// relative volume 0 and its ACP none; a labeled volume's is
-		// VOL1's, the first volume of its set, and its ACP the drive's
-		// (testdata/tp197's I02).
+		// VOL1's, the volume of its set now loaded, and its ACP the
+		// drive's (testdata/tp197's I02; the relative volume past the
+		// first unconfirmed).
 		volume, acp := 0, `""`
 		if m.Labeled() {
-			volume, acp = 1, fmt.Sprintf("%q", tapeACPName(d.Name))
+			volume, acp = max(m.Relative, 1), fmt.Sprintf("%q", tapeACPName(d.Name))
 		}
 
 		c.Printf("\n")
-		c.vmsRow("Volume label", fmt.Sprintf("%q", fmt.Sprintf("%-6s", m.Label)), "Relative volume no.", volume)
+		c.vmsRow("Volume label", fmt.Sprintf("%q", fmt.Sprintf("%-6s", m.Loaded())), "Relative volume no.", volume)
 		c.vmsRow("Record size", d.RecSize, "Transaction count", 1)
 		c.vmsRow("Mount status", mountStatus(m.Owner.Kind), "Mount count", 1)
 		c.Printf("    %s%*s\n", "ACP process name", 32-len("ACP process name"), acp)

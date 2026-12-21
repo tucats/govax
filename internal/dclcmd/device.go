@@ -295,8 +295,8 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 	if d.DevClass == iodev.DeviceClassTape {
 		if m, mounted := c.Mounts.TapeMounted(d.Name); mounted {
 			label := ""
-			if m.Label != "" {
-				label = "   " + m.Label
+			if l := m.Loaded(); l != "" {
+				label = "   " + l
 			}
 
 			c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt), label, 0, 1, 1)

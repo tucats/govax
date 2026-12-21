@@ -37,7 +37,8 @@ type ReplyOptions struct {
 	// Status is /STATUS. Log is /LOG and NoLog /NOLOG.
 	Status, Log, NoLog bool
 
-	// Answer is /TO, /PENDING, or /ABORT, when HasAnswer is set: Request
+	// Answer is /TO, /PENDING, /ABORT, /INITIALIZE_TAPE, or /BLANK_TAPE,
+	// when HasAnswer is set: Request
 	// is the request answered. A request number of 0, which no request
 	// has, is OPCOM's "No such request", as VMS 7.1 answered REPLY/ABORT=0
 	// (testdata/mnt193b's G08).
