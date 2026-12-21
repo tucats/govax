@@ -100,10 +100,14 @@ func (t backupTape) label(spec BackupSpecifier) string {
 }
 
 // mountForBackup mounts the tape in t's drive foreign for BACKUP, as
-// label, unless it is mounted foreign already. A labeled mount, the
-// user's own, is refused (unconfirmed: VMS 7.1's BACKUP failed with an
-// access violation writing to one, testdata/bck201's W08).
-func (c *Context) mountForBackup(t backupTape, label string) error {
+// label, or as the reel's own label when label is "", unless it is
+// mounted foreign already, and says MOUNTED: the label it was mounted
+// as, else shown (a reel with no label of its own). With wait, an empty
+// drive is waited on until a reel is loaded, as MOUNT/FOREIGN waits
+// (waitForReel). A labeled mount, the user's own, is refused
+// (unconfirmed: VMS 7.1's BACKUP failed with an access violation
+// writing to one, testdata/bck201's W08).
+func (c *Context) mountForBackup(t backupTape, label, shown string, wait bool) error {
 	if m, mounted := c.Mounts.TapeMounted(t.physical); mounted {
 		if !m.Foreign {
 			return mountFailure(vmserrors.MOUNT_DEVMOUNT)
@@ -112,44 +116,209 @@ func (c *Context) mountForBackup(t backupTape, label string) error {
 		return nil
 	}
 
-	q := MountQualifiers{Write: true, Foreign: true}
-	if err := c.mountTape(t.drive, t.physical, label, "", q, rms.MountPrivate); err != nil {
+	q := MountQualifiers{Write: true, Foreign: true, Assist: true}
+
+	err := c.mountTape(t.drive, t.physical, label, "", q, rms.MountPrivate)
+	if err != nil && wait {
+		err = c.waitForReel(t.drive, t.physical, label, "", q, rms.MountPrivate, err)
+	}
+
+	if err != nil {
 		return err
 	}
 
-	c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_MOUNTED, label, c.driveName(t.physical)))
+	if m, _ := c.Mounts.TapeMounted(t.physical); m.Label != "" {
+		shown = m.Label
+	}
+
+	c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_MOUNTED, shown, c.driveName(t.physical)))
 
 	return nil
 }
 
-// tapeLabelMismatch is BACKUP's MOUNTERR for a reel in t's drive whose
-// label isn't the one asked for, and the command's end: ABORT, as for an
-// operator's QUIT (the question of subtask 3 not yet asked).
-func (c *Context) tapeLabelMismatch(t backupTape) error {
+// tapePlace is where and as what a save set goes on a reel: the volume's
+// label, whether the reel is begun anew (/REWIND, or OVERWRITE's
+// answer), and the label HDR1 gives as the file set.
+type tapePlace struct {
+	label   string
+	rewind  bool
+	fileSet string
+}
+
+// tapeReply is an answer to BACKUP's question about a reel.
+type tapeReply int
+
+const (
+	tapeQuit tapeReply = iota
+	tapeNew
+	tapeOverwrite
+)
+
+// tapeReplies are the answers' words. An abbreviation answers too
+// (unconfirmed: the probe typed each in full).
+var tapeReplies = []struct {
+	word  string
+	reply tapeReply
+}{{"QUIT", tapeQuit}, {"NEW", tapeNew}, {"OVERWRITE", tapeOverwrite}}
+
+// tapeAnswer reads text as an answer, OVERWRITE one only when
+// overwrite says it was offered.
+func tapeAnswer(text string, overwrite bool) (tapeReply, bool) {
+	text = strings.ToUpper(strings.TrimSpace(text))
+	if text == "" {
+		return tapeQuit, false
+	}
+
+	for _, r := range tapeReplies {
+		if (r.reply != tapeOverwrite || overwrite) && strings.HasPrefix(r.word, text) {
+			return r.reply, true
+		}
+	}
+
+	return tapeQuit, false
+}
+
+// reelTrouble is MOUNTERR's reason the reel won't do for p, "" when it
+// will: its label isn't p's (an unlabeled reel's never is), or, to begin
+// it anew, its first file hasn't expired, as VMS 7.1 checked it
+// (testdata/bck201's W01, W04). /IGNORE=LABEL_PROCESSING checks neither.
+func (c *Context) reelTrouble(cmd BackupCommand, labels rms.TapeLabels, p tapePlace) string {
+	switch {
+	case cmd.IgnoreLabel:
+		return ""
+	case !labels.Labeled() || labels.Volume.ID != p.label:
+		return vmsdef.BackupLabelMismatch
+	case p.rewind && labels.First != nil && c.today().Before(labels.First.Expires):
+		return vmsdef.BackupUnexpired
+	}
+
+	return ""
+}
+
+// askAboutReel is MOUNTERR for the reel in t's drive, volume 1 of the
+// save set, with its reason, and the question after it, asked at the
+// terminal: "specify option (QUIT, NEW tape or OVERWRITE tape)", without
+// OVERWRITE for a reel not yet expired, at the prompt "BACKUP> ". An
+// answer that isn't one gets the question again (unconfirmed). With no
+// terminal to ask at (a batch job) or at the terminal's end of file
+// (Ctrl/Z) the answer is QUIT (unconfirmed).
+func (c *Context) askAboutReel(t backupTape, reason string) tapeReply {
 	device := strings.TrimSuffix(c.driveName(t.physical), ":")
+	c.Printf("%s\n%s\n", BackupLine(vmsdef.BackupMountErr, 1, device), reason)
 
-	c.Printf("%s\n%s\n", BackupLine(vmsdef.BackupMountErr, 1, device), vmsdef.BackupLabelMismatch)
+	overwrite := reason == vmsdef.BackupLabelMismatch
 
-	return backupMessage(vmsdef.BackupAbort)
+	question := vmsdef.BackupAskNew
+	if overwrite {
+		question = vmsdef.BackupAskOverwrite
+	}
+
+	for {
+		c.Printf("%s\n", question)
+
+		if c.AskConfirm == nil {
+			return tapeQuit
+		}
+
+		text, ok := c.AskConfirm(vmsdef.BackupPrompt)
+		if !ok {
+			return tapeQuit
+		}
+
+		if reply, ok := tapeAnswer(text, overwrite); ok {
+			return reply
+		}
+	}
+}
+
+// settleReel checks the reel in t's drive for p, asking what to do when
+// it won't do, until it will: QUIT dismounts the tape, unloading the
+// reel, and ends the command with ABORT; NEW unloads it and waits for
+// the next reel, which BACKUP mounts and checks in turn; OVERWRITE
+// begins the reel anew as p's label (LBLOVRWRITE, then MOUNTED again).
+// ownLabel says the reel's own label is the volume's (/EXACT_ORDER
+// without /LABEL). It settles p's file set: p's label on a reel begun
+// anew, else the reel's.
+func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownLabel bool) error {
+	for {
+		labels, err := c.Mounts.ReadTapeLabels(t.physical)
+		if err != nil {
+			return c.tapeWriteFailure(t, err)
+		}
+
+		if ownLabel && labels.Labeled() {
+			p.label = labels.Volume.ID
+		}
+
+		reason := c.reelTrouble(cmd, labels, *p)
+		if reason == "" {
+			p.fileSet = p.label
+			if !p.rewind && labels.Labeled() {
+				p.fileSet = labels.Volume.ID
+			}
+
+			return nil
+		}
+
+		switch c.askAboutReel(t, reason) {
+		case tapeQuit:
+			_ = c.dismountTape(t.drive, t.physical, false)
+
+			return backupMessage(vmsdef.BackupAbort)
+		case tapeOverwrite:
+			old := vmsdef.BackupNonANSI
+			if labels.Labeled() {
+				old = labels.Volume.ID // unconfirmed: the probe overwrote unlabeled reels
+			}
+
+			c.Printf("%s\n\n", BackupLine(vmsdef.BackupLblOvrwrite, old, p.label))
+			c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_MOUNTED, p.label, c.driveName(t.physical)))
+
+			p.rewind, p.fileSet = true, p.label
+
+			return nil
+		case tapeNew:
+			_ = c.dismountTape(t.drive, t.physical, false)
+
+			mountAs := p.label
+			if ownLabel {
+				mountAs = ""
+			}
+
+			if err := c.mountForBackup(t, mountAs, p.label, true); err != nil {
+				return err
+			}
+		}
+	}
 }
 
 // saveToTape is a save to the save set on tape t, its summary and
-// filter made: the tape mounted, its label checked, the save set filled
-// and written.
+// filter made: the tape mounted, the reel checked (settleReel), the save
+// set filled and written.
 func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Summary, filter saveFilter) error {
-	label := t.label(*cmd.Output)
+	if cmd.ExactOrder && cmd.IgnoreLabel {
+		return backupMessage(vmsdef.BackupInconQuals, "/EXACT_ORDER", "/IGNORE=LABEL_PROCESSING")
+	}
 
-	if err := c.mountForBackup(t, label); err != nil {
+	p := tapePlace{label: t.label(*cmd.Output), rewind: cmd.Output.Rewind}
+
+	// /IGNORE=LABEL_PROCESSING mounts the reel as its own label, as VMS
+	// 7.1's did (testdata/bck201's W04: EXP001 mounted, EXP002 asked
+	// for and written); /EXACT_ORDER without /LABEL takes the reel's
+	// label as the volume's (W10).
+	ownLabel := cmd.ExactOrder && len(cmd.Output.Label) == 0
+
+	mountAs := p.label
+	if ownLabel || cmd.IgnoreLabel {
+		mountAs = ""
+	}
+
+	if err := c.mountForBackup(t, mountAs, p.label, false); err != nil {
 		return err
 	}
 
-	labels, err := c.Mounts.ReadTapeLabels(t.physical)
-	if err != nil {
-		return c.tapeWriteFailure(t, err)
-	}
-
-	if !labels.Labeled() || labels.Volume.ID != label {
-		return c.tapeLabelMismatch(t)
+	if err := c.settleReel(cmd, t, &p, ownLabel); err != nil {
+		return err
 	}
 
 	summary.Name = t.name
@@ -162,9 +331,9 @@ func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Sum
 
 	w := rms.TapeSaveSetWrite{
 		Name:      t.name,
-		Rewind:    cmd.Output.Rewind,
-		Volume:    ansilabel.Volume1{ID: label, Version: ansilabel.StandardVersion},
-		FileSet:   label,
+		Rewind:    p.rewind,
+		Volume:    ansilabel.Volume1{ID: p.label, Version: ansilabel.StandardVersion},
+		FileSet:   p.fileSet,
 		Blocks:    data,
 		BlockSize: int(summary.BlockSize),
 		Today:     c.today(),

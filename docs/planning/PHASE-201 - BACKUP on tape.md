@@ -225,6 +225,35 @@ question.
 
 ### 2026-12-21 (the phase starts)
 
+- Subtask 3, first part: the reel checked and BACKUP's question at the
+  terminal (`backuptape.go`'s `settleReel`).
+  - A reel whose label isn't the one asked for (an unlabeled reel's
+    never is) gets MOUNTERR, then "its label does not match the one
+    requested". To begin a reel anew (/REWIND), one whose first file
+    hasn't expired gets "its expiration date is in the future".
+    MOUNTERR's line ends with a space, as VMS 7.1's did.
+  - The question follows, at "BACKUP> ": "specify option (QUIT, NEW
+    tape or OVERWRITE tape)", or "(QUIT or NEW tape)" for an unexpired
+    reel.
+  - QUIT dismounts the tape, unloading the reel, and ends with ABORT.
+  - OVERWRITE gives LBLOVRWRITE (the old label `NON-ANSI` padded to 12
+    characters, the line ending with a space and a blank line), then
+    MOUNTED again, and begins the reel anew.
+  - NEW unloads the reel and waits for the next, as MOUNT/FOREIGN
+    waits, then mounts and checks it. The third run will show what
+    VMS says.
+  - /IGNORE=LABEL_PROCESSING checks nothing and mounts the reel as its
+    own label, writing the one asked for (W04).
+  - /EXACT_ORDER without /LABEL takes the reel's label (W10); with
+    /IGNORE=LABEL_PROCESSING it is INCONQUALS (VMS's code, %X10A380E4).
+  - Unconfirmed: an abbreviated answer is taken; any other answer gets
+    the question again; with no terminal (a batch job with /NOASSIST)
+    or at Ctrl/Z the answer is QUIT; an overwritten labeled reel's
+    LBLOVRWRITE names its label as it is.
+  - The questions go to the terminal whatever /ASSIST says until the
+    second part, which asks the operators through OPCOM (/ASSIST, the
+    default, interactive and in batch: M04, the first run's W05).
+  - `TestBackupTapeQuestions` covers each answer.
 - Subtask 2, a save to tape. `rms/tapesaveset.go` writes a save set on
   a reel as VMS 7.1's BACKUP did:
   - With /REWIND: VOL1 (and VOL2 for a protected volume), then the

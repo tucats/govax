@@ -10,6 +10,7 @@ import (
 	"github.com/tucats/govax/internal/ansilabel"
 	"github.com/tucats/govax/internal/backup"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // TestBackupTapeQualifiers: on a disk save set the tape qualifiers change
@@ -141,9 +142,8 @@ func reelFiles(t *testing.T, path string) (hdr1s []string, data [][]byte) {
 // saying so, and leaves it mounted; /REWIND writes the save set as the
 // volume's first file, after VOL1 alone, and one without it goes after
 // the last; the label is /LABEL's or the save set name's first six
-// characters; a reel labeled otherwise is MOUNTERR and ABORT
-// (testdata/bck201's W01, W02, W05; docs/planning/PHASE-201 - BACKUP on
-// tape.md, subtask 2).
+// characters (testdata/bck201's W01, W02, W05; docs/planning/PHASE-201
+// - BACKUP on tape.md, subtask 2).
 func TestBackupSaveToTape(t *testing.T) {
 	t.Parallel()
 
@@ -164,9 +164,6 @@ func TestBackupSaveToTape(t *testing.T) {
 		{"BACKUP A.TXT MUA0:A1.BCK/REWIND/LABEL=SAVE01", "%MOUNT-I-MOUNTED, SAVE01 mounted on _GOVAX$MUA0:\n", "10000001"},
 		{"BACKUP B.TXT MUA0:A2.BCK/LABEL=SAVE01", "", "10000001"},
 		{"BACKUP A.TXT MUA0:SAVE01X.BCK", "", "10000001"},
-		{"BACKUP A.TXT MUA0:OTHER.BCK", "%BACKUP-W-MOUNTERR, volume 1 on _GOVAX$MUA0 was not mounted because\n" +
-			" its label does not match the one requested\n" +
-			"%BACKUP-F-ABORT, operator requested abort on fatal error\n", "10A3819C"},
 	}
 
 	for _, step := range steps {
@@ -219,5 +216,135 @@ func TestBackupSaveToTape(t *testing.T) {
 		if set.BlockSize != 8192 || set.Summary.Name != name || set.Summary.Device != "_GOVAX$MUA0:" || len(set.Files) != 1 {
 			t.Errorf("%s: block size %d, summary %+v, %d files", name, set.BlockSize, set.Summary, len(set.Files))
 		}
+	}
+}
+
+// backupAsked is what BACKUP says when the reel in MUA0: won't do for
+// reason, and asks: MOUNTERR, the reason, and the question, as VMS 7.1
+// wrote them (testdata/bck201's W01, W04), the prompt after it.
+func backupAsked(reason, question string) string {
+	return "%BACKUP-W-MOUNTERR, volume 1 on _GOVAX$MUA0 was not mounted because \n" +
+		reason + "\n" + question + "\nBACKUP> "
+}
+
+const (
+	labelMismatch = " its label does not match the one requested"
+	askOverwrite  = " specify option (QUIT, NEW tape or OVERWRITE tape)"
+	backupAbort   = "%BACKUP-F-ABORT, operator requested abort on fatal error\n"
+)
+
+// TestBackupTapeQuestions: a reel that won't do is MOUNTERR and BACKUP's
+// question (testdata/bck201's W01 to W05, W10; docs/planning/PHASE-201
+// - BACKUP on tape.md, subtask 3). OVERWRITE begins a blank reel as the
+// label asked for (LBLOVRWRITE, MOUNTED again); QUIT dismounts the tape,
+// unloading the reel, and ends with ABORT; a reel not yet expired is
+// asked about without OVERWRITE, which is then no answer; with no answer
+// to read the answer is QUIT; /IGNORE=LABEL_PROCESSING checks nothing,
+// mounting the reel as its own label; /EXACT_ORDER without /LABEL takes
+// the reel's label, and with /IGNORE=LABEL_PROCESSING is INCONQUALS.
+func TestBackupTapeQuestions(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[T201]")
+	s.WriteText("[T201]A.TXT", "alpha")
+	s.Quietly("SET DEFAULT SYS$SYSDEVICE:[T201]")
+
+	status := func() string {
+		return strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$FAO("!XL",$STATUS)`))
+	}
+
+	run := func(line, typed, want, wantStatus string) {
+		t.Helper()
+
+		s.Console.In = strings.NewReader(typed)
+
+		if got := s.Run(line); got != want {
+			t.Errorf("%s:\n%q\nwant\n%q", line, got, want)
+		}
+
+		s.Console.In = nil
+
+		if st := status(); st != wantStatus {
+			t.Errorf("%s: $STATUS %s, want %s", line, st, wantStatus)
+		}
+	}
+
+	mounted := func(label string) string {
+		return "%MOUNT-I-MOUNTED, " + label + " mounted on _GOVAX$MUA0:\n"
+	}
+
+	// A blank reel, OVERWRITE.
+	path := loadReel(t, s, "MUA0", false)
+
+	run("BACKUP A.TXT MUA0:A0.BCK/LABEL=BCK001", "OVERWRITE\n",
+		mounted("BCK001")+backupAsked(labelMismatch, askOverwrite)+
+			"%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is BCK001 \n\n"+
+			mounted("BCK001"), "10000001")
+
+	if labels := reelLabels(t, path); len(labels) < 2 || !strings.HasPrefix(labels[0], "VOL1BCK001 ") ||
+		!strings.HasPrefix(labels[1], "HDR1A0.BCK ") {
+		t.Errorf("after OVERWRITE: %q", labels)
+	}
+
+	// A name that matches no label, QUIT: the tape dismounted, the reel
+	// unloaded.
+	run("BACKUP A.TXT MUA0:OTHER.BCK", "QUIT\n", backupAsked(labelMismatch, askOverwrite)+backupAbort, "10A3819C")
+
+	if got := tapeDVI(s, "MUA0", "MNT"); got != "FALSE" {
+		t.Errorf("after QUIT: MNT %s", got)
+	}
+
+	if _, loaded := s.Console.RTL.Mounts.Tape("MUA0"); loaded {
+		t.Error("after QUIT: the reel is still loaded")
+	}
+
+	// A reel not yet expired: no OVERWRITE; nothing to read is QUIT.
+	path = loadReel(t, s, "MUA0", false)
+	mounts := s.Console.RTL.Mounts
+
+	if _, err := mounts.WriteTapeSaveSet("MUA0", rms.TapeSaveSetWrite{
+		Name: "EXP.BCK", Rewind: true, Volume: ansilabel.Volume1{ID: "EXP001", Version: '3'},
+		Blocks: make([]byte, 2048), BlockSize: 2048, Today: ansilabel.Date{Year: 2099, Day: 1},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	unexpired := backupAsked(" its expiration date is in the future", " specify option (QUIT or NEW tape)")
+
+	run("BACKUP A.TXT MUA0:EXP2.BCK/REWIND/LABEL=EXP001", "OVERWRITE\nq\n",
+		mounted("EXP001")+unexpired+" specify option (QUIT or NEW tape)\nBACKUP> "+backupAbort, "10A3819C")
+
+	loadAgain := func() {
+		t.Helper()
+
+		if _, err := mounts.Attach("MUA0", rms.AttachOptions{Name: path, Path: path, Tape: true, Kind: rms.AttachStanding}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	loadAgain()
+	run("BACKUP A.TXT MUA0:EXP2.BCK/REWIND/LABEL=EXP001", "", mounted("EXP001")+unexpired+backupAbort, "10A3819C")
+
+	// /IGNORE=LABEL_PROCESSING: the reel mounted as its own label, the
+	// one asked for written.
+	loadAgain()
+	run("BACKUP/IGNORE=LABEL A.TXT MUA0:EXP3.BCK/REWIND/LABEL=EXP002", "", mounted("EXP001"), "10000001")
+
+	if labels := reelLabels(t, path); len(labels) < 2 || !strings.HasPrefix(labels[0], "VOL1EXP002 ") ||
+		!strings.HasPrefix(labels[1], "HDR1EXP3.BCK         EXP002") {
+		t.Errorf("after /IGNORE=LABEL: %q", labels)
+	}
+
+	// /EXACT_ORDER: with /IGNORE=LABEL_PROCESSING, INCONQUALS; without
+	// /LABEL, the reel's label taken.
+	run("BACKUP/IGNORE=LABEL A.TXT MUA0:EX4.BCK/EXACT_ORDER", "",
+		"%BACKUP-F-INCONQUALS, qualifier /EXACT_ORDER contradicts qualifier /IGNORE=LABEL_PROCESSING\n", "10A380E4")
+	run("BACKUP A.TXT MUA0:EX3.BCK/EXACT_ORDER", "", "", "10000001")
+
+	hdr1s, _ := reelFiles(t, path)
+	if len(hdr1s) != 2 || !strings.HasPrefix(hdr1s[1], "HDR1EX3.BCK          EXP0020001") {
+		t.Errorf("after /EXACT_ORDER: %q", hdr1s)
 	}
 }

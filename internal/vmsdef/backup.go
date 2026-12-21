@@ -102,17 +102,34 @@ var (
 	BackupBuffQual = backupCode(0x1FEB, 3)
 
 	// A save set on tape (docs/planning/PHASE-201 - BACKUP on tape.md):
-	// VMS 7.1's texts (testdata/bck201). ABORT's code is the one its
-	// $STATUS showed, %X10A3819C; MOUNTERR's is govax's, its severity
-	// VMS's. MOUNTERR's text goes on in lines of its own: the reason,
-	// then the question (BackupLabelMismatch).
-	BackupAbort    = backupCode(0x1033, 4)
-	BackupMountErr = backupCode(0x1FEA, 0)
+	// VMS 7.1's texts (testdata/bck201). ABORT's and INCONQUALS's codes
+	// are the ones their $STATUS showed, %X10A3819C and %X10A380E4; the
+	// others are govax's, their severities VMS's. MOUNTERR's text ends
+	// with a space, as VMS's did, and goes on in lines of its own: the
+	// reason, then the question (BackupLabelMismatch and the rest).
+	BackupAbort       = backupCode(0x1033, 4)
+	BackupInconQuals  = backupCode(0x101C, 4)
+	BackupMountErr    = backupCode(0x1FEA, 0)
+	BackupLblOvrwrite = backupCode(0x1FE9, 3)
 )
 
-// BackupLabelMismatch is the reason MOUNTERR gives for a reel whose
-// label isn't the one BACKUP asked for, on the line after it.
-const BackupLabelMismatch = " its label does not match the one requested"
+// MOUNTERR's reasons, each on the line after it, and its questions, on
+// the line after the reason (testdata/bck201's W01 and W04).
+const (
+	BackupLabelMismatch = " its label does not match the one requested"
+	BackupUnexpired     = " its expiration date is in the future"
+
+	BackupAskOverwrite = " specify option (QUIT, NEW tape or OVERWRITE tape)"
+	BackupAskNew       = " specify option (QUIT or NEW tape)"
+
+	// BackupPrompt is the question's prompt.
+	BackupPrompt = "BACKUP> "
+
+	// BackupNonANSI is LBLOVRWRITE's name for the label of a reel that
+	// has none: VMS 7.1 wrote five spaces after it, the name padded to
+	// 12 characters and the message's own space.
+	BackupNonANSI = "NON-ANSI    "
+)
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
 // LookupMessage finds them after forMessages; SystemMessage doesn't, as
@@ -157,7 +174,9 @@ func init() {
 		BackupBadQual:     {"BADQUAL", "qualifier !AS is inconsistent with the operation type"},
 		BackupBuffQual:    {"BUFFQUAL", "/BUFFER_COUNT qualifier obsolete - ignored"},
 		BackupAbort:       {"ABORT", "operator requested abort on fatal error"},
-		BackupMountErr:    {"MOUNTERR", "volume !UL on !AS was not mounted because"},
+		BackupMountErr:    {"MOUNTERR", "volume !UL on !AS was not mounted because "},
+		BackupInconQuals:  {"INCONQUALS", "qualifier !AS contradicts qualifier !AS"},
+		BackupLblOvrwrite: {"LBLOVRWRITE", "volume label !AS overwritten, new label is !AS "},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

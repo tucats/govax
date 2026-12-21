@@ -86,6 +86,14 @@ type BackupCommand struct {
 
 	IgnoreInterlock bool
 
+	// The tape's label processing (backuptape.go): IgnoreLabel is
+	// /IGNORE=LABEL_PROCESSING, the reel's label and expiration not
+	// checked; ExactOrder is the output's /EXACT_ORDER, the labels taken
+	// in the order /LABEL gives them, the reel's own when it gives none;
+	// NoAssist is /NOASSIST, BACKUP's questions asked at the terminal
+	// rather than of the operators.
+	IgnoreLabel, ExactOrder, NoAssist bool
+
 	// The input save-set qualifiers: /CRC (check each block's CRC) and
 	// /SELECT. /EXCLUDE is both an input save-set qualifier (with
 	// /SELECT, on a restore or compare) and an input file-selection

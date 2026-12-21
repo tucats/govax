@@ -40,6 +40,8 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 
 		Interchange: r.Present("INTERCHANGE") && !r.Negated("INTERCHANGE"),
 		ReleaseTape: r.Present("RELEASE_TAPE"),
+		NoAssist:    r.Negated("ASSIST"),
+		ExactOrder:  r.ParamPresent(out, "EXACT_ORDER") && !r.ParamNegated(out, "EXACT_ORDER"),
 		BufferCount: r.Present("BUFFER_COUNT"),
 
 		CheckCRC: r.ParamPresent(in, "CRC") && !r.ParamNegated(in, "CRC"),
@@ -57,6 +59,8 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 			cmd.IgnoreNoBackup = true
 		case "INTERLOCK":
 			cmd.IgnoreInterlock = true
+		case "LABEL_PROCESSING":
+			cmd.IgnoreLabel = true
 		}
 	}
 
