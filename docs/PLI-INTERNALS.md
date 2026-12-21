@@ -3551,7 +3551,10 @@ back, and returns the number of blocks moved in STV.
 
 ### 13.8 Status at the end of the phase
 
-- The tape options are accepted and ignored.
+- The tape options are accepted and ignored. *(Resolved in Phase 200:
+  BLOCK_SIZE sets FAB$W_BLS, CURRENT_POSITION, REWIND_ON_OPEN, and
+  REWIND_ON_CLOSE FAB$L_FOP's POS, RWO, and RWC, and NEXT_VOLUME calls
+  $NXTVOL.)*
 - MULTIBLOCK_COUNT, MULTIBUFFER_COUNT, READ_AHEAD, WRITE_BEHIND, and the
   check options are set in RMS blocks that the govax RMS does not use.
 - SPOOL's file is printed on SYS$PRINT when it closes, when that queue

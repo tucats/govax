@@ -224,6 +224,8 @@ The program's are Phase 197's Part B. This phase's own:
    - 9e. The utilities across the set: DIRECTORY (sizes summed, the
      walk from the start), COPY, TYPE. (done 2026-12-21)
    - 9f. `TestRMS200bOracle`. (done 2026-12-21)
+
+   (done 2026-12-21)
 10. **FORTRAN and PL/I**: a program of each writing and reading a tape
     file at govax. (done 2026-12-21)
 11. **The documents**: USERS-GUIDE.md (tapes in COPY, DIRECTORY, TYPE,
@@ -231,7 +233,7 @@ The program's are Phase 197's Part B. This phase's own:
     (an RMS example on tape), the READMEs, PLAN.md, CLAUDE.md.
     **author's note** Be sure to review the Fortran and PL/I manuals
     for references to tape operations, which may be out of date. Keep
-    the STYLE-GUIDE.md in mind as you write user-facing documentation.
+    the STYLE-GUIDE.md in mind as you write user-facing documentation. (done 2026-12-21)
 
 ## Probe
 
@@ -250,8 +252,30 @@ are read in the log (2026-12-20, subtask 5). The run finished, and
 subtasks 6 to 8, a program's RMS on a tape, the refusals, and
 `TestRMS200Oracle`, are done: every case and reel matches VMS's, but
 C08 and B03, where VMS hung. Subtask 10, FORTRAN and PL/I, is done.
-Subtask 9, volume sets, waits on its probe, rms200b, written and tried
-at govax, for the author's run on simh.
+
+Done 2026-12-21: subtask 9, volume sets, held to rms200b by
+`TestRMS200bOracle`, and subtask 11, the documents. The follow-ups:
+
+- rms200b's R02: VMS's job, stopped by STOP/QUEUE/ENTRY after its
+  forward request was aborted, ended with JOBABORT though its procedure
+  went on; govax's completes, as mnt191's H02 did at VMS. Perhaps its
+  DISMOUNT waited behind the ACP, still waiting for the volume, and the
+  job controller deleted the process. A probe would stop a job in that
+  state and look at DISMOUNT and the job's end separately.
+- rms200's C08 and B03, F$FILE_ATTRIBUTES where VMS 7.1 hung.
+- In quantum-clock mode, a process waiting for an operator (a tape
+  volume, MOUNT's assist) retries its service while the system idles,
+  and the retries are charged as its CPU time (rms200b's W01 job: two
+  hours). With the hardware clock the idle loop waits in the host. A
+  wait for another process's answer could be told to the idle loop as
+  a host wait, if the test harness's notion of idle allows it.
+- DCL's READ of a file across a volume set (`rms/dcltape.go` has no
+  wait of its own; a READ that needs the next volume fails).
+- `$MOUNT`'s labeled tape items and volume sets (refused, as for a
+  disk).
+- A label on a PL/I END statement (`NV: END;`) is refused by govax's
+  compiler; the 1983 manual's format for END shows none, so it is
+  unconfirmed whether VAX-11 PL/I takes one.
 
 ## The R cases: a program's RMS at VMS 7.1 (the author's run)
 
@@ -530,6 +554,23 @@ set identifier.
 
 ### 2026-12-20 (the phase starts)
 
+- Subtask 11 finished (2026-12-21), and with it the phase. Volume sets
+  are told where the documents named them as not yet supported:
+  USERS-GUIDE.md's "Files on a tape" (the requests, the answers, the
+  rules) and REPLY, HELP's MOUNT (the label list, /INITIALIZE, the
+  Tapes subtopic) and REPLY (/INITIALIZE_TAPE, /BLANK_TAPE, a tape's
+  /TO), and VAX-VMS-INTERNALS.md's 8.9 and 8.10. The author's note on
+  the language manuals found two gaps in PLIGRTL, fixed: NEXT_VOLUME
+  raised ERROR with RMS$_IOP whatever the file ("govax has no tapes")
+  and now calls $NXTVOL (ERROR with RMS's status in a file's last
+  section, RMS$_EOF, or for a disk file, RMS$_IOP); and ENVIRONMENT's
+  tape options were ignored, where now BLOCK_SIZE sets FAB$W_BLS and
+  CURRENT_POSITION, REWIND_ON_OPEN, and REWIND_ON_CLOSE set FAB$L_FOP's
+  POS, RWO, and RWC (`plirtl_env.mar`'s table). dclcmd's `TestTapePLI`
+  holds both (NEXT_VOLUME's RMS$_EOF, a file of 100 records in two
+  blocks of 1024). PLI-MANUAL.md and FORTRAN-MANUAL.md say how a file
+  on a tape is named and used; PLI-INTERNALS.md's old status line is
+  marked resolved. PLAN.md and CLAUDE.md summarize the phase.
 - Subtasks 9d, 9e, and 9f (2026-12-21): the operator, the utilities
   across the set, and `TestRMS200bOracle`, which holds govax to every
   case of VMS's run and to its nine reels byte for byte.

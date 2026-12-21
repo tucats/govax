@@ -249,7 +249,7 @@ questions, and a progress log extended as that phase is worked.
 | 197 | [PHASE-197 - tapes plan and containers](PHASE-197%20-%20tapes%20plan%20and%20containers.md) | The tape program's plan (Phases 197–203: simh's `.tap` images as tapes, VMS 7.1 on simh the benchmark, byte-for-byte compatible files), reviewed by the author; `internal/tapeimage`, the SIMH format; `$MTDEF`; the drives MUA0: to MUA3:, TU81s; reels attached as containers; tapes in `govax probe` and the simh connection; the probe `testdata/tp197` and `TestTP197Oracle`; `vax.tape.drives`; SYSMAN's CONTAINER ATTACH/CREATE and `--attach-create`; `govax tape` — planned, reviewed, and done 2026-12-20 |
 | 198 | [PHASE-198 - magtape driver](PHASE-198%20-%20magtape%20driver.md) | The magtape driver: `$QIO`'s logical and physical functions on a tape, EOT and capacity, position lost, who may issue each; MOUNT/FOREIGN of a tape, DISMOUNT/UNLOAD; the probe `testdata/drv198`, three runs on simh, and `TestDRV198Oracle`; `testdata/simh`, reproducers of two simh TQ defects — planned and done 2026-12-20 |
 | 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probes `testdata/ans199` and `ans199b` (VOL2 as VMS encodes it), `TestANS199Oracle` and `TestANS199bProbe` — planned and done 2026-12-20 |
-| 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (blocking F and D, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, and the refusals, volume sets for RMS files; the probe `testdata/rms200` — drafted 2026-12-20 |
+| 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (`rms.TapeStream`, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, DCL's file I/O, a program's RMS services, the refusals, FORTRAN and PL/I; volume sets (the switch in rms, the operator through OPCOM, REPLY/INITIALIZE_TAPE and /BLANK_TAPE); the probes `testdata/rms200` and `rms200b`, `TestRMS200Oracle` and `TestRMS200bOracle` — planned 2026-12-20, done 2026-12-21 |
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — drafted 2026-12-20 |
 | 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL; the probe `testdata/inc202` — drafted 2026-12-20 |
 | 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone on govax and simh, `docs/USING-TAPES.md`, `govax tape` finished, the security review, close-out — drafted 2026-12-20 |
@@ -3446,8 +3446,27 @@ lookup by name needs a directory ID, a name a version, a create at the
 current position writes over unexpired files); `ans199b` decoded VMS's
 VOL2, which records only the group's and world's read and write, and
 the owner in octal fields that a write access blanks. Both are held by
-multitest's oracles, every case and every reel record matching. Phase
-200, RMS and DCL on tape, is next.
+multitest's oracles, every case and every reel record matching.
+
+Phase 200, RMS and DCL on tape, was done 2026-12-21. A tape file's
+records are `rms.TapeStream` (D, F, and U formats in blocks, HDR2 and
+HDR3 as VMS 7.1 writes them), and a tape is a third kind of place
+(`FileLocation.Tape`) beside the host and a volume: COPY, DIRECTORY,
+TYPE, APPEND, CREATE, SEARCH, DCL's OPEN, READ, and WRITE, F$SEARCH,
+F$PARSE, and F$FILE_ATTRIBUTES use it, the commands that change a file
+in place refuse it with VMS's messages, and a program's RMS services
+(`rms/rmstape.go`, one table of RAB services) reach it, so FORTRAN and
+PL/I programs read and write tapes. Volume sets: a write at the end of
+a reel ends the volume and returns the need for the next as a retry, a
+read meeting EOV does the same, and the caller asks the TAPES operators
+through OPCOM (`corevms/tapevolume.go`), a program's service waiting
+as services do and a command in `Context.Wait`; REPLY gained
+/INITIALIZE_TAPE and /BLANK_TAPE. The probes `testdata/rms200` and
+`rms200b` (the set, five runs on the author's simh) hold govax by
+multitest's `TestRMS200Oracle` and `TestRMS200bOracle`, every case and
+reel byte matching but rms200's C08 and B03, where VMS hung, and
+rms200b's R02, a job's final status after STOP/QUEUE/ENTRY. Phase 201,
+BACKUP on tape, is next.
 
 ## Candidate phases
 

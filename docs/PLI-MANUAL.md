@@ -3648,6 +3648,15 @@ $ DEFINE SYSPRINT REPORT.LIS
 $ RUN PROGRAM            ! its PUTs go to REPORT.LIS
 ```
 
+A specification can name a file on a labeled magnetic tape
+(`TITLE('MUA0:RESULTS.DAT')`), which govax's USERS-GUIDE.md describes
+under "Files on a tape". Such a file is sequential. It is read and
+written as a disk file is, and OUTPUT with `ENV(APPEND)` adds to it. A
+new file goes after the last file on the tape, and the tape options of
+ENVIRONMENT ([section 11.7](#117-environment)) and NEXT_VOLUME
+([section 11.9](#119-the-file-handling-built-in-subroutines)) apply to
+it.
+
 ### 10.2 OPEN and CLOSE
 
 ```pli
@@ -4367,12 +4376,12 @@ file.
 | `BATCH` | create, open, close | at CLOSE, the file is submitted to SYS$BATCH as a command procedure |
 | `BLOCK_BOUNDARY_FORMAT` | create | records do not cross block boundaries |
 | `BLOCK_IO` | create, open | block I/O (section 11.6) |
-| `BLOCK_SIZE(n)` | create | magnetic tape only: ignored |
+| `BLOCK_SIZE(n)` | create | the block size of a file on a magnetic tape, rounded up to an even number and at least 20 (the mount's block size by default); a block must hold the longest record, or the create fails; ignored on a disk |
 | `BUCKET_SIZE(n)` | create | the bucket size of a relative or indexed file, 0 to 32 blocks |
 | `CARRIAGE_RETURN_FORMAT` | create | carriage-return carriage control (enabled by default) |
 | `CONTIGUOUS`, `CONTIGUOUS_BEST_TRY` | create | the file's blocks are contiguous, or as nearly contiguous as possible |
 | `CREATION_DATE(v)`, `EXPIRATION_DATE(v)` | create | the dates, from a BIT(64) ALIGNED variable holding a VMS time |
-| `CURRENT_POSITION` | create, open | magnetic tape only: ignored |
+| `CURRENT_POSITION` | create, open | on a magnetic tape, the file is created where the tape is, not after the last file, and the files after it are lost |
 | `DEFAULT_FILE_NAME(s)` | create, open | the default file specification ([section 10.1](#101-files)) |
 | `DEFERRED_WRITE` | create, open | accepted; the govax RMS writes immediately |
 | `DELETE` | create, open, close | the file is deleted when it is closed |
@@ -4395,7 +4404,8 @@ file.
 | `READ_AHEAD`, `READ_CHECK`, `WRITE_BEHIND`, `WRITE_CHECK` | create, open | accepted |
 | `RECORD_ID_ACCESS` | create, open | record IDs (section 11.6) |
 | `RETRIEVAL_POINTERS(n)` | create, open | −1 to 127; accepted |
-| `REWIND_ON_CLOSE`, `REWIND_ON_OPEN` | | magnetic tape only: ignored |
+| `REWIND_ON_CLOSE` | create, open, close | on a magnetic tape, the volume is rewound when the file is closed |
+| `REWIND_ON_OPEN` | create, open | on a magnetic tape, the tape is rewound before the file is created, so that the file is the first on the volume and every file after it is lost |
 | `SCALARVARYING` | create, open | section 11.6 |
 | `SPOOL` | create, open, close | the file is printed on SYS$PRINT when it is closed |
 | `SUPERSEDE` | create | OUTPUT replaces the version named |
@@ -4446,7 +4456,7 @@ each language can read the other's indexed and relative files.
 | `DISPLAY(f, s)` | fills the structure `s` (a PLI_FILE_DISPLAY) with information about the file, opening the file first if it is not open |
 | `EXTEND(f, n)` | extends the file by *n* blocks (0: its extension size); opens it for OUTPUT if it is not open |
 | `FLUSH(f)` | writes the data that RMS holds for the file to the disk |
-| `NEXT_VOLUME(f)` | moves to the next volume of a tape; govax has no tapes, so this raises ERROR, ONCODE `RMS$_IOP` |
+| `NEXT_VOLUME(f)` | goes on with the file on the next volume of a tape volume set, which RMS asks the operator to load; a file being written ends its volume. In the file's last section, it raises ERROR with ONCODE `RMS$_EOF`; for a file not on a tape, with `RMS$_IOP` |
 | `REWIND(f)` | returns to the first record of the file (for an indexed file, the first in the current index) and clears the current record; a stream file starts over and can be read again after its ENDFILE |
 | `SPACEBLOCK(f, n)` | moves a BLOCK_IO file *n* blocks forward (backward if n is negative); opens a file that is not open with BLOCK_IO; a file that is open without BLOCK_IO raises ERROR, `PLI$_CONBLOKIO` |
 
@@ -6317,9 +6327,9 @@ The choices are:
   or whole STATIC or EXTERNAL variables, and a Boolean option in an OPEN
   must be a constant. OWNER_GROUP is from 0 to 255, MULTIBUFFER_COUNT
   from 0 to 127, and EXTENSION_SIZE from 0 to 65,535. A stream file
-  ignores the options that only record files use. The tape options are
-  ignored; the buffering and checking options set fields in the RMS
-  blocks, which the govax RMS does not use. SPOOL prints the file on
+  ignores the options that only record files use. The buffering and
+  checking options set fields in the RMS blocks, which the govax RMS
+  does not use. SPOOL prints the file on
   SYS$PRINT when it is closed, if that queue exists. OPEN cannot
   create an indexed file.
 - **I/O errors end the program** when an ERROR ON-unit ends normally.
@@ -6391,7 +6401,7 @@ that is not supported:
 - An INITIAL iteration factor that is not an integer.
 
 Permanently omitted: `%DICTIONARY` (the Common Data Dictionary), the SORT
-callable interface, DECnet task-to-task files, and magnetic tape.
+callable interface, and DECnet task-to-task files.
 
 - **GET DATA and PUT DATA** (a govax extension, [section
   10.10](#1010-data-directed-input-and-output-get-data-and-put-data)),

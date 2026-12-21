@@ -227,8 +227,16 @@ a labeled tape, the tape ACP's file and positioning functions,
 `rms/tapeacp.go` and `corevms/tapeacp.go`; held to `testdata/ans199`
 and `ans199b`, VMS's VOL2, by multitest's `TestANS199Oracle` and
 `TestANS199bProbe`) was done 2026-12-20; its doc's "Where things
-stand" is the follow-up list, and Phase 200, RMS and DCL on tape, is
-next.
+stand" is the follow-up list.
+Phase 200 (RMS and DCL on tape: `rms.TapeStream`, a tape a third kind
+of place beside the host and a volume, the utilities, DCL's file I/O,
+and a program's RMS services on it, `rms/rmstape.go`; volume sets, the
+switch a retry in rms and the operator asked through OPCOM,
+`corevms/tapevolume.go`, `dclcmd/tapevolume.go`; held to
+`testdata/rms200` and `rms200b` by multitest's `TestRMS200Oracle` and
+`TestRMS200bOracle`) was planned 2026-12-20 and done 2026-12-21; its
+doc's "Where things stand" is the follow-up list, and Phase 201, BACKUP
+on tape, is next.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.
@@ -425,7 +433,8 @@ this is the map.
   manager, batch jobs, CPU time accounting and the null process, and
   the magtape driver (`tapedriver.go`, Phase 198: the TU81's `$QIO`
   functions over `rms.TapeUnit`) and the tape ACP's file functions
-  (`tapeacp.go`, `tapeattr.go`, `tapecontrol.go`, Phase 199).
+  (`tapeacp.go`, `tapeattr.go`, `tapecontrol.go`, Phase 199), and a
+  volume set's wait for the operator (`tapevolume.go`, Phase 200).
   The host's gate is `hostaccess.go`: `HostAllowed` and
   `HostCommandAllowed`, SYSPRV under `vax.sysprv.host` (always on in a
   multiuser system), and before it the lock of Phase 186: with
@@ -461,7 +470,8 @@ this is the map.
   tape drive's reel, an open `tapeimage.Tape`, `tapeattach.go`; its
   drive's state, `TapeUnit`, `tapeunit.go`, Phase 198; a labeled
   volume, `tapevolume.go`, `tapemount.go`, and its files, `tapeacp.go`,
-  Phase 199), the host/volume
+  Phase 199; their records, `tapestream.go`, a program's RMS on them,
+  `rmstape.go`, and volume sets, `tapeset.go`, Phase 200), the host/volume
   decision (`Session.Locate`), and the access checks (`access.go`;
   `TestNoUncheckedAccess`), the volume's profile asked first
   (`volaccess.go`). SET VOLUME and SET SECURITY/CLASS=VOLUME change a

@@ -81,7 +81,8 @@ func TestTapeFortran(t *testing.T) {
 
 // TestTapePLI: a PL/I program writes a file on a tape with RECORD and
 // STREAM output, reads both back, and appends to one, through PLIGRTL
-// and RMS.
+// and RMS; NEXT_VOLUME in the file's last section is ERROR, RMS$_EOF,
+// and ENVIRONMENT(BLOCK_SIZE) sets the file's block size.
 func TestTapePLI(t *testing.T) {
 	t.Parallel()
 
@@ -94,6 +95,7 @@ func TestTapePLI(t *testing.T) {
 		"    DECLARE LINE CHARACTER(20) VARYING;",
 		"    DECLARE (I, N) FIXED BINARY(31);",
 		"    DECLARE EOF BIT(1) ALIGNED;",
+		"    DECLARE RMS$_EOF GLOBALREF FIXED BINARY(31) VALUE;",
 		"",
 		"    OPEN FILE(SQ) TITLE('MUA0:TP.DAT') OUTPUT;",
 		"    DO I = 1 TO 3;",
@@ -113,6 +115,15 @@ func TestTapePLI(t *testing.T) {
 		"        PUT SKIP;",
 		"        READ FILE(SQ) INTO(LINE);",
 		"    END;",
+		"    BEGIN;",
+		"        ON ERROR BEGIN;",
+		"            PUT EDIT('NEXT_VOLUME ', ONCODE() = RMS$_EOF) (A, B(1));",
+		"            PUT SKIP;",
+		"            GOTO NV;",
+		"        END;",
+		"        CALL NEXT_VOLUME(SQ);",
+		"NV: ;",
+		"    END;",
 		"    CLOSE FILE(SQ);",
 		"    PUT EDIT('READ ', N) (A, F(1));",
 		"    PUT SKIP;",
@@ -120,6 +131,13 @@ func TestTapePLI(t *testing.T) {
 		"    OPEN FILE(SQ) TITLE('MUA0:TP.DAT') OUTPUT ENV(APPEND);",
 		"    LINE = 'APPENDED';",
 		"    WRITE FILE(SQ) FROM(LINE);",
+		"    CLOSE FILE(SQ);",
+		"",
+		"    OPEN FILE(SQ) TITLE('MUA0:TB.DAT') OUTPUT ENV(BLOCK_SIZE(1024));",
+		"    DO I = 1 TO 100;",
+		"        LINE = 'RECORD ' || TRIM(CHARACTER(I));",
+		"        WRITE FILE(SQ) FROM(LINE);",
+		"    END;",
 		"    CLOSE FILE(SQ);",
 		"",
 		"    OPEN FILE(ST) TITLE('MUA0:TS.TXT') OUTPUT;",
@@ -134,7 +152,7 @@ func TestTapePLI(t *testing.T) {
 		}
 	}
 
-	if got, want := s.Run("RUN TP"), "RECORD 1\nRECORD 2\nRECORD 3\nREAD 3\n"; got != want {
+	if got, want := s.Run("RUN TP"), "RECORD 1\nRECORD 2\nRECORD 3\nNEXT_VOLUME 1\nREAD 3\n"; got != want {
 		t.Errorf("RUN TP\n%q\nwant\n%q", got, want)
 	}
 
@@ -144,5 +162,12 @@ func TestTapePLI(t *testing.T) {
 
 	if got, want := s.Run("TYPE MUA0:TS.TXT"), "STREAM ONE\nSTREAM TWO\n"; got != want {
 		t.Errorf("TYPE MUA0:TS.TXT\n%s\nwant\n%s", got, want)
+	}
+
+	// ENVIRONMENT(BLOCK_SIZE(1024)) is the file's FAB$W_BLS: its 100
+	// records, some 1,400 bytes, take two blocks of 1024, not one of
+	// the mount's 2048.
+	if got := s.Run("DIRECTORY/SIZE MUA0:TB.DAT"); !strings.Contains(got, "TB.DAT;1                   2\n") {
+		t.Errorf("DIRECTORY/SIZE MUA0:TB.DAT\n%s", got)
 	}
 }

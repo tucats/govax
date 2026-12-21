@@ -545,6 +545,11 @@ number that is not a link refers to the language manual.
 
   The VMS BACKSPACE errors carry a second condition whose text govax does
   not have. govax shows that condition as `-NONAME-F-NOMSG`.
+- **Files on a tape.** OPEN can name a file on a labeled magnetic tape
+  (`FILE='MUA0:RESULTS.DAT'`), which USERS-GUIDE.md describes under
+  "Files on a tape". Such a file is sequential. It is read and written
+  as a file on a disk is, and `ACCESS='APPEND'` adds to it. A new file
+  goes after the last file on the tape.
 - **Terminal I/O, internal files, and format editing.** At a terminal, a
   program can also write unit 5 and read unit 6, as an interactive program
   does. Where SYS$OUTPUT is not a terminal, a READ of unit 6 is

@@ -8,7 +8,7 @@
 ;	PLIG$DISPLAY(file, structure)	what PLI_FILE_DISPLAY holds
 ;	PLIG$EXTEND(file, blocks)	$EXTEND
 ;	PLIG$FLUSH(file)		$FLUSH
-;	PLIG$NEXT_VOLUME(file)		ERROR: govax has no tapes
+;	PLIG$NEXT_VOLUME(file)		$NXTVOL
 ;	PLIG$REWIND(file)		$FLUSH and $REWIND
 ;	PLIG$SPACEBLOCK(file, blocks)	$SPACE
 ;
@@ -528,17 +528,25 @@ DEVICE:	MOVAL	DEVICE_BITS,R4
 ; PLIG$NEXT_VOLUME(file)
 ;
 ; The NEXT_VOLUME built-in subroutine (16.4.4), which begins a tape volume
-; set's next volume: govax has no tapes, so after opening the file (as the
-; manual says it does) it is ERROR with RMS's RMS$_IOP, the status for an
-; operation the device can't do (govax's choice, A.11).
+; set's next volume: the file, opened with its declared attributes if it
+; isn't open, goes on at its section on the next volume ($NXTVOL), which
+; RMS asks the operator for; a file being written ends its volume. There
+; is no current record and no SET buffer after it. A failure is ERROR,
+; PLI$_RMSF, with RMS's status: RMS$_EOF in a file's last section (no
+; next volume), RMS$_IOP for a file not on a tape.
 ;
 	.ENTRY	PLIG$NEXT_VOLUME,^M<R2,R10,R11>
 	MOVL	4(AP),R10
 	CLRL	R0
 	BSBW	FILE_OPEN
-	MOVL	#RMS$_IOP,R0
-	CLRL	R1
+	MOVAB	FCB_RAB(R11),R2
+	$NXTVOL	RAB=R2
+	BLBS	R0,10$
+	MOVL	RAB$L_STV(R2),R1
 	BRW	FAIL
+10$:	BICL2	#<1@F_CURRENT>!<1@F_SETBUF>,FCB_FLAGS(R11)
+	MOVL	#SS$_NORMAL,R0
+	RET
 
 ;
 ; PLIG$REWIND(file)
