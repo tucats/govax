@@ -226,6 +226,9 @@ The program's are Phase 197's Part B. This phase's own:
 11. **The documents**: USERS-GUIDE.md (tapes in COPY, DIRECTORY, TYPE,
     OPEN), HELP, VAX-VMS-INTERNALS.md's tape section, MACRO32-MANUAL.md
     (an RMS example on tape), the READMEs, PLAN.md, CLAUDE.md.
+    **author's note** Be sure to review the Fortran and PL/I manuals
+    for references to tape operations, which may be out of date. Keep
+    the STYLE-GUIDE.md in mind as you write user-facing documentation.
 
 ## Probe
 
