@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/ods2/diskimage"
@@ -96,6 +97,14 @@ type ContainerSpace struct {
 func InitializeContainerWith(path string, blocks uint32, label string, clusterSize uint16, devType string,
 	space ContainerSpace,
 ) error {
+	// "~/work.dsk" is in the home directory (internal/hostpath).
+	expanded, err := hostpath.Expand(path)
+	if err != nil {
+		return &ContainerCreateError{Path: path, Err: err}
+	}
+
+	path = expanded
+
 	// If blocks were not specified, but a known device type was given, use it's max block
 	// size as the container size. If the device was specified but is invalid, complain that
 	// it's a bad device name. Otherwise, complain that SIZE was invalid/missing.

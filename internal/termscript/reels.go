@@ -69,10 +69,7 @@ func (p *Probe) FetchReels(dir string) ([]string, error) {
 			continue
 		}
 
-		dest := tp.As
-		if dest = filepath.FromSlash(dest); !filepath.IsAbs(dest) {
-			dest = filepath.Join(dir, dest)
-		}
+		dest := hostFrom(dir, tp.As)
 
 		if err := copyReel(tp.Work, dest); err != nil {
 			errs = append(errs, fmt.Errorf("the reel %s can't be copied to %s (it is kept): %w", tp.Work, dest, err))

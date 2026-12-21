@@ -705,7 +705,9 @@ an error.
 `INCLUDE "name.inc"` reads a file that holds only procedures and
 INCLUDEs, once however often it is included. It is looked for in the
 including file's directory, then in the built-in library (section 8), so a
-copy of a library file beside your script is the one read.
+copy of a library file beside your script is the one read. A name that
+begins with `~` is in a home directory, as at a shell
+(`INCLUDE "~/scripts/mine.inc"`).
 
 ### FOR, REPEAT, and IF
 
@@ -1194,7 +1196,9 @@ END PROBE
 | `TAPE name [FROM "file"] [AS "file"]` | A reel the run makes for VMS: blank, or a copy of the tape image FROM names, so the image itself is never written; with AS, the reel is brought back there, as VMS left it ([Tapes](#tapes)) |
 | `LOAD name ON "MUAn:" [LOCKED]` | The reel put in a tape drive before the scripts run (write-locked, as a reel without its write ring, with LOCKED), and taken out after them |
 
-Host paths are from the probe's directory. The scripts need nothing
+Host paths are from the probe's directory, unless they are absolute or
+begin with `~`, a home directory as at a shell (`"~/reels/blank.tap"`).
+The scripts need nothing
 special: they log in as usual (the probe's account is logged in
 already, so a `LOGIN SYSTEM` does nothing), and their default directory
 is the probe's, where the files sent are.

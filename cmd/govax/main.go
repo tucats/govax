@@ -30,6 +30,7 @@ import (
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/dclshell"
+	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/hostprint"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
@@ -99,7 +100,11 @@ func main() {
 		os.Exit(reportFailure(os.Stderr, err))
 	}
 
-	err := govaxApp.Run(grammar, os.Args)
+	// A "~" path on the command line is a home directory however it is
+	// given: a shell on macOS or Linux expands one that starts an
+	// argument, but not one after an option's "=", and Windows' shells
+	// expand neither (internal/hostpath).
+	err := govaxApp.Run(grammar, hostpath.ExpandArgs(os.Args))
 
 	// A --cpu-profile is complete only once the profiler stops.
 	stopCPUProfile()

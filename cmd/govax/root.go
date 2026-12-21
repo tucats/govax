@@ -13,6 +13,7 @@ import (
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/hostlock"
+	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/uaf"
@@ -91,9 +92,9 @@ func rootPath(setting, profileDir, profile string) (string, error) {
 		return filepath.Join(profileDir, rootName(profile)), nil
 	}
 
-	path, err := uaf.ExpandHome(setting)
+	path, err := hostpath.Expand(setting)
 	if err != nil {
-		return "", vmserrors.Reason("the home directory isn't known")
+		return "", vmserrors.Reason(err.Error())
 	}
 
 	if !filepath.IsAbs(path) {
@@ -234,8 +235,8 @@ func startupFailure(out io.Writer, err error) error {
 }
 
 // fromRoot is a host path a configuration key gives, as govax uses it
-// (Decision 8): "~/" the home directory, and a relative path from this
-// run's root.
+// (Decision 8): a leading "~" a home directory (internal/hostpath), and
+// a relative path from this run's root.
 func fromRoot(path string) (string, error) {
 	return hfs.FromRoot(hostRoot, path)
 }

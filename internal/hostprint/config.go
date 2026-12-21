@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/tucats/govax/internal/hostpath"
 )
 
 // Units is how many line printers govax can have: LPA0: to LPA7:.
@@ -202,19 +204,14 @@ func DefaultQueueName(profile string, unit int) string {
 	return fmt.Sprintf("govax-%s-lpa%d-queue", profile, unit)
 }
 
-// absolute is a queue directory's absolute path: a leading "~/" is the
-// user's home directory, and a relative path is from root, the profile's
-// root, or, with no root, from govax's working directory.
+// absolute is a queue directory's absolute path: a leading "~" is a home
+// directory (internal/hostpath's rules, by host), and a relative path is
+// from root, the profile's root, or, with no root, from govax's working
+// directory.
 func absolute(dir, root string) (string, error) {
-	if rest, ok := strings.CutPrefix(dir, "~/"); ok {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-
-		dir = filepath.Join(home, rest)
-	} else if root != "" && !filepath.IsAbs(dir) {
-		dir = filepath.Join(root, dir)
+	dir, err := hostpath.From(root, dir)
+	if err != nil {
+		return "", err
 	}
 
 	return filepath.Abs(dir)

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/tapeimage"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/ondisk"
@@ -195,6 +196,17 @@ func (t *MountTable) Attach(device string, o AttachOptions) (Attachment, error) 
 	path := o.Path
 	if path == "" {
 		path = o.Name
+	}
+
+	// A container is named as a person writes a host path: "~/work.dsk"
+	// is in the home directory (internal/hostpath), for CONTAINER
+	// ATTACH, MOUNT/CONTAINER, --attach, and a script's ATTACH REEL
+	// alike.
+	written := path
+
+	path, err := hostpath.Expand(written)
+	if err != nil {
+		return Attachment{}, &ContainerOpenError{Path: written, Device: key, Err: err}
 	}
 
 	a, err := openAttachment(key, path, o)

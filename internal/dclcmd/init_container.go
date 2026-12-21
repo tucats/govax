@@ -100,6 +100,11 @@ func (c *Context) InitializeContainerCommand(path string, blocks uint32, label s
 		return err
 	}
 
+	path, err := expandHome(path)
+	if err != nil {
+		return err
+	}
+
 	if _, err := os.Stat(path); err == nil {
 		if err := c.commandPrivilege("INITIALIZE/CONTAINER"); err != nil {
 			return err

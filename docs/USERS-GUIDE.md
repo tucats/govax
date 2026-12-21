@@ -2846,8 +2846,10 @@ govax --profile big config set vax.root=/Volumes/Data/govax
 
 A key that names a file of its own, such as `vax.authorization.file`,
 takes precedence over the root directory for that file. In a key that
-names a host file or directory, a leading `~/` stands for your home
-directory, and a relative path is from the root directory. For
+names a host file or directory, a leading `~` stands for a home
+directory (see [How govax decides which kind a name
+is](#how-govax-decides-which-kind-a-name-is)), and a relative path is
+from the root directory. For
 example, `vax.default.volume.file=work.dsk` keeps the default volume
 in the root directory with the other files of the profile.
 
@@ -3282,9 +3284,20 @@ a host image file whatever the case of its name: on any host,
 Quotation marks also prevent a `/` in a host path from being read as a
 qualifier.
 
+A host path that begins with `~` starts in a home directory, as it does
+at a shell: `TYPE "~/notes.txt"` types the file in your home directory,
+and on macOS and Linux `"~ann/notes.txt"` is in user `ann`'s. On
+Windows, `"~\notes.txt"` works too. The same rule holds wherever govax
+takes a host path: a file name at DCL, a container
+(`MOUNT/CONTAINER="~/work.dsk"`, `INITIALIZE/CONTAINER`, SYSMAN's
+`CONTAINER ATTACH`, `--attach`), a configuration key, a terminal
+script's or a probe's files, and govax's own command line, including an
+option's value after `=` (`--output=~/run.capture`), which a shell
+leaves alone.
+
 A message names a host file the same way: by its path in double quotes,
-as you gave it, with the file type the command supplies, and with no
-version. So a message never makes a host file look like a VMS file
+as you gave it (with a leading `~` spelled out as the home directory),
+with the file type the command supplies, and with no version. So a message never makes a host file look like a VMS file
 name, and you can type the name back as it is shown:
 
 ```text

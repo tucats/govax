@@ -1,5 +1,7 @@
 package hfs
 
+import "github.com/tucats/govax/internal/hostpath"
+
 // Context is what a caller supplies for host file operations: the
 // system's table of openers, its process's privilege gate, and a reader
 // for govax's own files found by a bare name. Each process makes its own
@@ -20,14 +22,23 @@ type Context struct {
 	Fallback func(name string) ([]byte, error)
 }
 
-// allowed is nil when the context's process may use the host now, and
-// RMS$_PRV for op on path when it may not.
-func (c *Context) allowed(op, path string) error {
-	if c == nil || c.MayUse == nil || c.MayUse() {
-		return nil
+// use is path as the host names it, for op: a leading "~" replaced by
+// that home directory, as a shell would (internal/hostpath's rules, by
+// host), so that every host file govax reaches by a name a person wrote,
+// whichever way the name came, is the file that person meant. It is
+// RMS$_PRV when the context's process may not use the host now, and
+// RMS$_DNF when the home directory can't be found.
+func (c *Context) use(op, path string) (string, error) {
+	if c != nil && c.MayUse != nil && !c.MayUse() {
+		return "", fail(op, path, StatusPRV)
 	}
 
-	return fail(op, path, StatusPRV)
+	expanded, err := hostpath.Expand(path)
+	if err != nil {
+		return "", &Error{Op: op, Path: path, Status: StatusDNF, Err: err}
+	}
+
+	return expanded, nil
 }
 
 // openers is the context's table, nil for none.

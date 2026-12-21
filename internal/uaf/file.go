@@ -40,21 +40,6 @@ func (e *ParseError) Error() string {
 
 func (e *ParseError) Unwrap() error { return e.Err }
 
-// ExpandHome replaces a leading "~/" (or a path that is just "~") with
-// the user's home directory.
-func ExpandHome(path string) (string, error) {
-	if path != "~" && !strings.HasPrefix(path, "~/") {
-		return path, nil
-	}
-
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-
-	return filepath.Join(home, strings.TrimPrefix(path[1:], "/")), nil
-}
-
 // Load reads and checks the file at path. A missing file is an error
 // fs.ErrNotExist matches; one that isn't JSON, has a field govax doesn't
 // know, or fails Check is a *ParseError naming the line.

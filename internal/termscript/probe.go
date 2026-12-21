@@ -159,10 +159,7 @@ func (p *Probe) Fetched(dir string) []string {
 	var found []string
 
 	for _, f := range p.Fetches {
-		host := filepath.FromSlash(f.Host)
-		if !filepath.IsAbs(host) {
-			host = filepath.Join(dir, host)
-		}
+		host := hostFrom(dir, f.Host)
 
 		if !f.Wildcard() {
 			if _, err := os.Stat(host); err == nil {
@@ -867,10 +864,7 @@ func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSt
 
 		out = []string{login}
 		for _, f := range p.Fetches {
-			host := f.Host
-			if !filepath.IsAbs(host) {
-				host = filepath.Join(fetchDir, filepath.FromSlash(host))
-			}
+			host := hostFrom(fetchDir, f.Host)
 
 			out = append(out, fmt.Sprintf("RECEIVE FILE %s INTO %s", quote(f.VMS), quote(host)))
 		}
@@ -927,14 +921,9 @@ func probeText(pf ProbeFile, p *Probe, c *Connection, fetchDir string) (*probeSt
 }
 
 // fromProbeDir is a host path from the directory of the probe file
-// named probeFile, unless it is absolute.
+// named probeFile, unless it is absolute or starts with "~" (hostFrom).
 func fromProbeDir(probeFile, p string) string {
-	p = filepath.FromSlash(p)
-	if filepath.IsAbs(p) {
-		return p
-	}
-
-	return filepath.Join(filepath.Dir(probeFile), p)
+	return hostFrom(filepath.Dir(probeFile), p)
 }
 
 // probeLine is the line of a probe file's PROBE.

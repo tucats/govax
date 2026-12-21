@@ -123,7 +123,8 @@ type File struct {
 // first; then the claim among the file's openers (a conflict is RMS$_FLK,
 // the file untouched); then the host's open.
 func (c *Context) Open(path string, mode Mode, opts Options) (*File, error) {
-	if err := c.allowed("open", path); err != nil {
+	path, err := c.use("open", path)
+	if err != nil {
 		return nil, err
 	}
 

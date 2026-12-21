@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/tucats/govax/internal/hostpath"
 )
 
 // Attributes are what a host file has that a program may ask about
@@ -30,7 +32,8 @@ func (a Attributes) Blocks() int64 { return (a.Size + BlockSize - 1) / BlockSize
 // govax's own files, which the context's Fallback finds by a bare name,
 // isn't on the host and has none: RMS$_FNF.
 func (c *Context) Stat(path string) (Attributes, error) {
-	if err := c.allowed("look up", path); err != nil {
+	path, err := c.use("look up", path)
+	if err != nil {
 		return Attributes{}, err
 	}
 
@@ -65,7 +68,8 @@ func (c *Context) DeleteDirectory(path string) error {
 
 // remove is Delete (directory false) and DeleteDirectory.
 func (c *Context) remove(path string, directory bool) error {
-	if err := c.allowed("delete", path); err != nil {
+	path, err := c.use("delete", path)
+	if err != nil {
 		return err
 	}
 
@@ -94,11 +98,13 @@ func (c *Context) remove(path string, directory bool) error {
 // opener writes, isn't done. A file another opener writes (or keeps
 // readers out of) is RMS$_FLK, whichever name it has.
 func (c *Context) Rename(old, new string, replace bool) error {
-	if err := c.allowed("rename", old); err != nil {
+	old, err := c.use("rename", old)
+	if err != nil {
 		return err
 	}
 
-	if err := c.allowed("rename", new); err != nil {
+	new, err = c.use("rename", new)
+	if err != nil {
 		return err
 	}
 
@@ -133,7 +139,8 @@ func (c *Context) Rename(old, new string, replace bool) error {
 // (SS$_NORMAL rather than SS$_CREATED, as LIB$CREATE_DIR says); a file of
 // that name is RMS$_FEX.
 func (c *Context) CreateDirectory(path string) (created bool, err error) {
-	if err := c.allowed("create", path); err != nil {
+	path, err = c.use("create", path)
+	if err != nil {
 		return false, err
 	}
 
@@ -164,7 +171,8 @@ func (c *Context) CreateDirectory(path string) (created bool, err error) {
 // RMS$_DNF. A wildcard in a directory is RMS$_FNM, as the host has no way
 // to search one.
 func (c *Context) Search(name string) ([]string, error) {
-	if err := c.allowed("search", name); err != nil {
+	name, err := c.use("search", name)
+	if err != nil {
 		return nil, err
 	}
 
@@ -294,24 +302,11 @@ func caseBlind(dir string) bool {
 
 // FromRoot is a host path a configuration key gives, as govax uses it
 // (docs/planning/PHASE-173 - profile roots.md, Decision 8): a leading
-// "~/" (or a path that is just "~") is the user's home directory, a
+// "~" is a home directory (internal/hostpath's rules, by host), a
 // relative path is from root, the profile's root directory, and an
 // absolute path is itself. With root "" (a test's console, which has
 // no root), a relative path is left as it is: from the working
 // directory.
 func FromRoot(root, path string) (string, error) {
-	if path == "~" || strings.HasPrefix(path, "~/") {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-
-		return filepath.Join(home, strings.TrimPrefix(path[1:], "/")), nil
-	}
-
-	if root == "" || path == "" || filepath.IsAbs(path) {
-		return path, nil
-	}
-
-	return filepath.Join(root, path), nil
+	return hostpath.From(root, path)
 }

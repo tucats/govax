@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/lnm"
 )
 
@@ -36,6 +37,11 @@ import (
 //     effect, and a host file otherwise. A name given alongside another
 //     file (an object named with /OBJECT=) instead follows that file: the
 //     same side, and on a volume the same device and directory.
+//
+// A name placed on the host has its leading "~" replaced by that home
+// directory, as a shell would (internal/hostpath's rules, by host):
+// "~/notes.txt" has a "/", so rule 3 places it, and every command, and
+// HFSRTL, opens the file in the home directory.
 
 // FileLocation is where a file name refers to.
 type FileLocation struct {
@@ -209,6 +215,20 @@ func (s *Session) checkHostAccess(name string) error {
 // which side a name is on (a volume's or the host's) and opens nothing
 // itself.
 func (s *Session) Side(name string, host bool) (FileLocation, error) {
+	loc, err := s.side(name, host)
+	if err != nil || !loc.Host {
+		return loc, err
+	}
+
+	if loc.Name, err = hostpath.Expand(loc.Name); err != nil {
+		return FileLocation{}, err
+	}
+
+	return loc, nil
+}
+
+// side is Side before a host name's "~" is expanded.
+func (s *Session) side(name string, host bool) (FileLocation, error) {
 	if name == "" {
 		return FileLocation{}, fmt.Errorf("rms: no file name given")
 	}

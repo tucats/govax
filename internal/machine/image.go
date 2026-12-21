@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/tucats/govax/internal/dbgsym"
+	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vm"
@@ -1148,8 +1149,12 @@ func imageLow(icb *ICB) uint32 {
 // (adding a .exe suffix if its name has no type, as RMS gives a missing
 // type its default and leaves a type given alone), then lowercased, then
 // in any case (rms.FoldHostPath) -- stopping at the first candidate that
-// exists.
+// exists. A leading "~" is a home directory (internal/hostpath).
 func (m *Machine) findImage(fn string) (string, bool) {
+	if expanded, err := hostpath.Expand(fn); err == nil {
+		fn = expanded
+	}
+
 	suffix := ""
 	if !strings.Contains(filepath.Base(fn), ".") {
 		suffix = ".exe"

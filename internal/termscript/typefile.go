@@ -69,12 +69,10 @@ var typeLineDef = &stmtDef{words: []string{"TYPE"}, args: []argKind{argString}, 
 
 // HostFile is how a script reads a TYPE FILE's file unless it is given
 // another way (LoadOptions.ReadFile): a file on the host, found from the
-// directory of the main script unless its name is absolute.
+// directory of the main script unless its name is absolute or starts
+// with "~" (hostFrom).
 func HostFile(name, from string) (string, string, error) {
-	path := name
-	if !filepath.IsAbs(name) {
-		path = filepath.Join(filepath.Dir(from), name)
-	}
+	path := hostFrom(filepath.Dir(from), name)
 
 	src, err := os.ReadFile(path)
 	if err != nil {

@@ -126,6 +126,24 @@
    The command line's containers need neither.  A drive with no
    container is empty: MOUNT asks the operators for the volume.
 
+2 Host_files
+
+   A file name with a "/" or "\" in it, or one given /HOST, is a host
+   file (HELP SPECIFY explains the rest, and "How govax decides which
+   kind a name is" in docs/USERS-GUIDE.md).  Quote it, so that DCL
+   keeps its case and doesn't read the "/" as a qualifier:
+
+       $ TYPE "~/notes.txt"
+
+   A host path that begins with ~ starts in a home directory, as at a
+   shell: "~/notes.txt" is in your own, and on macOS and Linux
+   "~ann/notes.txt" is in user ann's.  On Windows, "~\notes.txt" works
+   too.  The rule holds wherever govax takes a host path: a file name
+   at DCL, a container (MOUNT/CONTAINER, INITIALIZE/CONTAINER,
+   SYSMAN's CONTAINER ATTACH, --attach), a configuration key, a
+   terminal script's or probe's files, and govax's command line,
+   including an option's value after "=" (--output=~/run.capture).
+
 2 Credits
 
    GOVAX is a project of Forest Edge Software.  GOVAX is an effort

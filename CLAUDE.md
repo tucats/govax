@@ -465,8 +465,16 @@ this is the map.
   and HFSRTL: a host file open by records, bytes, or blocks, by-name
   operations, the one table of host openers (in RMS's mount table), and a
   host error's RMS condition. Knows nothing of the VAX (imports only
-  `vmsdef`). A host file's content is reached only through it
+  `vmsdef` and `hostpath`). A host file's content is reached only through it
   (`corevms`'s `TestNoUncheckedHostAccess` lists the exceptions).
+- `internal/hostpath` — a host path as a person writes one: a leading
+  `~` a home directory by each host's rules (`~name` on macOS and Linux,
+  `~\` on Windows), a relative path from a given directory (`From`),
+  and govax's command line (`ExpandArgs`, an option's value after `=`
+  too). The one place: hfs's entry points (`Context.use`), rms's `Side`,
+  `MountTable.Attach`, and `InitializeContainerWith`, `hfs.FromRoot` for
+  configuration keys, termscript's `hostFrom`, RUN's `findImage`, and
+  cmd/govax's main. A leaf (`TestLeaf`).
 - `internal/tapeimage` — simh's `.tap` tape images (Phase 197,
   `docs/planning/TAPE-FORMAT.md`): a `Tape` over a file, its position a
   byte offset, the attach scan's end of data (`Open`, `Walk`), reads and

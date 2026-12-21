@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tucats/govax/internal/hostpath"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -287,17 +288,13 @@ func (c *Context) info(msg error) {
 	}
 }
 
-// expandHome replaces a leading "~/" (or a path that is just "~") with
-// the user's home directory, as a shell would.
+// expandHome is path with a leading "~" replaced by that home directory,
+// as a shell would (internal/hostpath's rules, by host).
 func expandHome(path string) (string, error) {
-	if path != "~" && !strings.HasPrefix(path, "~/") {
-		return path, nil
-	}
-
-	home, err := os.UserHomeDir()
+	p, err := hostpath.Expand(path)
 	if err != nil {
-		return "", vmserrors.Reason("the home directory isn't known")
+		return "", vmserrors.Reason(err.Error())
 	}
 
-	return filepath.Join(home, strings.TrimPrefix(path, "~")), nil
+	return p, nil
 }
