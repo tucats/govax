@@ -209,9 +209,16 @@ func (s *Session) abortContext() context.Context {
 }
 
 // cleanup runs a script's CLEANUP, if it has one and the session hasn't
-// ended or been stopped a second time, under s.ctx as end set it.
+// ended, been stopped a second time, or seen its target halt (a
+// connection's WATCH ... HALTED), under s.ctx as end set it.
 func (s *Session) cleanup(sc *Script) {
 	if sc.cleanup == nil || s.term.Ended() || s.ctx.Err() != nil {
+		return
+	}
+
+	if s.halted {
+		s.event("the target has halted, so the CLEANUP doesn't run")
+
 		return
 	}
 

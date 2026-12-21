@@ -409,11 +409,12 @@ func checkWatch(st *Statement) error {
 // (STOP) or fails the case (FAIL), the WATCH statement's line and label,
 // for its failure, and where in the output it looks from.
 type watch struct {
-	text  []byte
-	stop  bool
-	line  int
-	label string
-	from  int
+	text   []byte
+	stop   bool
+	halted bool // a connection's WATCH ... HALTED: the target no longer runs
+	line   int
+	label  string
+	from   int
 }
 
 // A watchHit is a watch whose text has been seen, ending at raw[at].
@@ -696,5 +697,13 @@ func (r *runner) stopForWatch() {
 		return
 	}
 
-	s.event(fmt.Sprintf("the script stops, as the WATCH at line %s says", (&Failure{Line: w.line, Label: w.label}).where()))
+	where := (&Failure{Line: w.line, Label: w.label}).where()
+
+	if w.halted {
+		s.event(fmt.Sprintf("the target has halted, as the WATCH at line %s says: nothing more is typed at it", where))
+
+		return
+	}
+
+	s.event(fmt.Sprintf("the script stops, as the WATCH at line %s says", where))
 }

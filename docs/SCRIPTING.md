@@ -974,7 +974,8 @@ These are what the runs of govax's probes against VMS taught:
   has timed out. A script that loads reels can't watch for `sim> `,
   since the connection's `TAPE_LOAD` and `TAPE_UNLOAD` stop the VAX
   there on purpose; the simh connection's own `WATCH "%SIM-ERROR:"
-  STOP` still catches the simulator's errors.
+  HALTED` still catches the simulator's errors, and leaves simh
+  without typing at the halted VAX.
 - **Check before a long run.** `govax script --check` costs nothing,
   and `--expand` shows exactly what will be typed.
 - **A probe at VMS: SET FAILURE CONTINUE inside its cases** when a wait
@@ -1015,7 +1016,7 @@ CONNECTION simh
     LOGINS 1
     ACCOUNT SYSTEM
     FORBID KEY CTRL/E
-    WATCH "%SIM-ERROR:" STOP
+    WATCH "%SIM-ERROR:" HALTED
 
     CONNECT
         SET KEYDELAY 50
@@ -1040,6 +1041,16 @@ CONNECTION simh
         TYPE "EXIT"
         WAIT END TIMEOUT 30
     END DISCONNECT
+
+    HALTED
+        SET KEYDELAY 50
+        SYNC QUIET 2
+        KEY RETURN
+        WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+        SYNC QUIET 3
+        TYPE "EXIT"
+        WAIT END TIMEOUT 30
+    END HALTED
 END CONNECTION
 ```
 
@@ -1053,17 +1064,18 @@ END CONNECTION
 | `LOGINS n` | How many logins it allows at once (1 unless given), for REQUIRES LOGINS |
 | `ACCOUNT name` | An account a run may log in as; LOGIN of any other is an error when loading. With none, any account |
 | `FORBID KEY name` | A key the script may not type, such as simh's Ctrl/E, which stops the VAX: a KEY of it, or a TYPE or SEND holding it, is an error when loading, and a key a WAIT MATCH kept is refused when typed. The connection's own blocks may type it, and so may the procedures its file defines, even when the script calls them (simh's `TAPE_LOAD`, section 13) |
-| `WATCH "text" STOP` or `FAIL` | A watch the connection keeps for the whole run, from CONNECT's end to DISCONNECT's start, as if every script began with it: simh's `%SIM-ERROR:`, which simh writes only for an error, stops the script. What came before CONNECT's end isn't watched. A script's own WATCH of the same text takes its place until the script's watches are dropped at its end; the connection's stays. Its failure names the connection's line (`simh.connection:53`) |
+| `WATCH "text" STOP`, `FAIL`, or `HALTED` | A watch the connection keeps for the whole run, from CONNECT's end to DISCONNECT's start, as if every script began with it. What came before CONNECT's end isn't watched. A script's own WATCH of the same text takes its place until the script's watches are dropped at its end; the connection's stays. Its failure names the connection's line (`simh.connection:53`). HALTED is a STOP that says the target no longer runs: simh writes `%SIM-ERROR:` only for an error, such as a device's internal error, which halts the VAX at `sim>`. Once it is seen, nothing more is typed at the target: the script stops (handing you the keyboard first, as STOP does), and its CLEANUP, a probe's steps after its scripts, the scripts and probes after it, and DISCONNECT don't run. The HALTED block runs instead |
 | `LOGGED IN` | The transport logs in itself (ssh), so CONNECT ends at DCL's prompt |
 | `EXCHANGE CONTAINER "dev"` or `EXCHANGE TYPED` | How `govax probe` moves a probe's files: in a volume govax builds, which the connection attaches and VMS sees as the device named (`BLOCKS n` after it sizes it; an RD53's if not), or typed in and back at the terminal. `<$EXCHANGE>` is the volume's host path, in the connection's statements and, quoted for the shell, in TRANSPORT COMMAND, where it is nothing when the run has no volume. A script that needs one says `REQUIRES EXCHANGE CONTAINER` (or `TYPED`) |
 | `CONNECT … END CONNECT` | From the transport's start until VMS is ready for a login (or, with LOGGED IN, at DCL's prompt). It runs before the script; if it fails, the script doesn't run |
-| `DISCONNECT … END DISCONNECT` | Leaves VMS from wherever the session stands. It runs after the script, however the script ended |
+| `DISCONNECT … END DISCONNECT` | Leaves VMS from wherever the session stands. It runs after the script, however the script ended, unless a `WATCH … HALTED` was seen |
+| `HALTED … END HALTED` | Leaves the transport once a `WATCH … HALTED` was seen, in DISCONNECT's place: simh's EXIT from `sim>`, VMS's disks left as after a crash. A connection with a `WATCH … HALTED` has a HALTED block, and one with a HALTED block has such a WATCH |
 
 Outside the block a connection file holds PROCEDUREs and INCLUDEs, which
 its blocks and the script may call. Its statements are noted in the
 capture with labels that name the file (`simh.connection:12`), so the
-capture shows the boot and the leaving. Any failure in CONNECT or
-DISCONNECT ends it at once.
+capture shows the boot and the leaving. Any failure in CONNECT,
+DISCONNECT, or HALTED ends it at once.
 
 A run's connection is `--connection NAME`; without it, the
 configuration key `vax.script.connection`; without that, the built-in
@@ -1156,7 +1168,10 @@ CLEANUP (section 7), then the connection's DISCONNECT, then, if the program
 is still running, a hang-up (the program gets SIGHUP, and SIGKILL five
 seconds later if it hasn't ended), then your terminal reset. A hang-up
 kills simh at once, its disks not closed, which is why DISCONNECT shuts
-VMS down and leaves simh with EXIT whenever it can.
+VMS down and leaves simh with EXIT whenever it can. When the
+connection's `WATCH … HALTED` has seen the target halt, CLEANUP and
+DISCONNECT give way to the connection's HALTED block, which leaves simh
+with EXIT without typing at VMS.
 
 Ctrl/C stops the script (section 6): the first ends its statements, and
 CLEANUP and DISCONNECT run; a second stops them too, and the run hangs
@@ -1235,7 +1250,11 @@ in the capture, which call procedures in the library's `probe.inc`:
    volume.
 
 Probe out, dismount, and DISCONNECT run however the scripts ended, so
-what a failed probe made still comes back. `--check` loads it all
+what a failed probe made still comes back, unless the connection's
+`WATCH … HALTED` has seen the target halt: then none of them runs, nor
+does any script or probe after it, and the connection's HALTED block
+leaves the transport in DISCONNECT's place. The files fetched are still
+copied off the volume, as VMS last wrote them. `--check` loads it all
 without running anything, and `--expand` with it shows every statement,
 the probe's own steps among them:
 

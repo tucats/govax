@@ -323,6 +323,10 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 		if err = checkForbidden(conn.c, name, x.out); err == nil {
 			conn.c.Disconnect, err = x.expandConnection(conn.c, conn.disconnect)
 		}
+
+		if err == nil {
+			conn.c.Halted, err = x.expandConnection(conn.c, conn.halted)
+		}
 	}
 
 	if err != nil {
@@ -352,7 +356,7 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 	if conn != nil {
 		sc.Connection = conn.c
 		sc.passwords = passwordAccounts(conn.c.Connect, steps[probeMount], steps[probeIn], x.out,
-			steps[probeOut], steps[probeDismount], conn.c.Disconnect)
+			steps[probeOut], steps[probeDismount], conn.c.Disconnect, conn.c.Halted)
 	} else {
 		sc.passwords = passwordAccounts(steps[probeMount], steps[probeIn], x.out, steps[probeOut], steps[probeDismount])
 	}

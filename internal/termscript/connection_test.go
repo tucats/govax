@@ -226,12 +226,20 @@ func TestConnectionErrors(t *testing.T) {
 		{"EXCHANGE's name", block("    TRANSPORT GOVAX\n    EXCHANGE CONTAINER \"DUA1:[X]\"\n"), 3, `a container exchange's device is a VMS device's name, such as "DUA1:", not "DUA1:[X]"`},
 		{"EXCHANGE's BLOCKS", block("    TRANSPORT GOVAX\n    EXCHANGE CONTAINER \"DUA1\" BLOCKS 10\n"), 3, "BLOCKS is followed by the exchange volume's size, from 1000 to 2940951 blocks"},
 		{"EXCHANGE twice", block("    TRANSPORT GOVAX\n    EXCHANGE TYPED\n    EXCHANGE TYPED\n"), 4, "the CONNECTION has an EXCHANGE already, at line 3"},
-		{"WATCH's form", block("    TRANSPORT GOVAX\n    WATCH \"X\"\n"), 3, `WATCH is written WATCH "text" STOP or WATCH "text" FAIL`},
-		{"WATCH's action", block("    TRANSPORT GOVAX\n    WATCH \"X\" END\n"), 3, `WATCH is written WATCH "text" STOP or WATCH "text" FAIL`},
+		{"WATCH's form", block("    TRANSPORT GOVAX\n    WATCH \"X\"\n"), 3, `WATCH is written WATCH "text" STOP, WATCH "text" FAIL, or WATCH "text" HALTED`},
+		{"WATCH's action", block("    TRANSPORT GOVAX\n    WATCH \"X\" END\n"), 3, `WATCH is written WATCH "text" STOP, WATCH "text" FAIL, or WATCH "text" HALTED`},
 		{"WATCH's text", block("    TRANSPORT GOVAX\n    WATCH \"\" STOP\n"), 3, "WATCH needs some text to watch for"},
 		{"unknown", block("    TRANSPORT GOVAX\n    TYPE \"X\"\n"), 3, `a CONNECTION holds ` + connectionWords + `, not "TYPE"`},
 		{"no END CONNECT", block("    TRANSPORT GOVAX\n    CONNECT\n"), 3, "the CONNECT block has no END CONNECT"},
-		{"stray END", block("    TRANSPORT GOVAX\n    END DISCONNECT\n"), 3, "END DISCONNECT, but no CONNECT or DISCONNECT block is open in the CONNECTION"},
+		{"stray END", block("    TRANSPORT GOVAX\n    END DISCONNECT\n"), 3, "END DISCONNECT, but no CONNECT, DISCONNECT, or HALTED block is open in the CONNECTION"},
+		{"HALTED, no block", block("    TRANSPORT GOVAX\n    WATCH \"X\" HALTED\n"), 3,
+			"a WATCH ... HALTED needs a HALTED block in the CONNECTION, to leave the halted target by"},
+		{"HALTED, no watch", block("    TRANSPORT GOVAX\n    WATCH \"X\" STOP\n    HALTED\n    END HALTED\n"), 4,
+			"a HALTED block runs only after a WATCH ... HALTED, and the CONNECTION has none"},
+		{"two HALTEDs", block("    TRANSPORT GOVAX\n    WATCH \"X\" HALTED\n    HALTED\n    END HALTED\n    HALTED\n    END HALTED\n"), 6,
+			"the CONNECTION has a HALTED already, at line 4"},
+		{"a HALTED in a block", block("    TRANSPORT GOVAX\n    DISCONNECT\n        HALTED\n    END DISCONNECT\n"), 4,
+			"a DISCONNECT block can't hold HALTED"},
 		{"a CASE", block("    TRANSPORT GOVAX\n    CONNECT\n        CASE C1\n        END CASE\n    END CONNECT\n"), 4, "a CONNECT block can't hold CASE"},
 		{"a FOR's END", block("    TRANSPORT GOVAX\n    DISCONNECT\n        FOR X IN A\n    END DISCONNECT\n"), 4, "the FOR block has no END FOR"},
 		{"a statement outside", "TYPE \"X\"\n" + block("    TRANSPORT GOVAX\n"), 1, "a connection file holds, outside its CONNECTION block, only PROCEDURE blocks and INCLUDEs"},
@@ -491,5 +499,79 @@ END CASE
 
 	if !strings.Contains(res.Capture, "# the script stops, as the WATCH at line w.connection:3 says\n") {
 		t.Errorf("with STOP:\n%s", res.Capture)
+	}
+}
+
+// TestConnectionHalted: a connection's WATCH ... HALTED stops the script
+// where its text is seen, as STOP does, and then nothing more is typed at
+// the target: not the script's CLEANUP, not DISCONNECT. The HALTED block
+// runs in DISCONNECT's place, and the capture says why.
+func TestConnectionHalted(t *testing.T) {
+	t.Parallel()
+
+	conn := "CONNECTION w\n" +
+		"    TRANSPORT COMMAND \"x\"\n" +
+		"    WATCH \"%SIM-ERROR:\" HALTED\n" +
+		"    CONNECT\n" +
+		"        WAIT \"sim> \"\n" +
+		"    END CONNECT\n" +
+		"    DISCONNECT\n" +
+		"        TYPE \"SHUTDOWN\"\n" +
+		"        WAIT \"bye\"\n" +
+		"    END DISCONNECT\n" +
+		"    HALTED\n" +
+		"        TYPE \"EXIT\"\n" +
+		"        WAIT END\n" +
+		"    END HALTED\n" +
+		"END CONNECTION\n"
+
+	script := "CLEANUP\n    TYPE \"CLEAN\"\nEND CLEANUP\nTYPE \"ONE\"\nWAIT \"$ \"\nTYPE \"TWO\"\n"
+
+	sc, err := loadWith("w.connection", conn, script)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if w := sc.Connection.Watches; len(w) != 1 || !w[0].Stop || !w[0].Halted {
+		t.Fatalf("the connection's watches: %+v", w)
+	}
+
+	if got := labels(sc.Connection.Halted); !slices.Equal(got, []string{"w.connection:12", "w.connection:13"}) {
+		t.Errorf("HALTED's statements: %v", got)
+	}
+
+	f := newFake("sim> ", false,
+		cue{on: "ONE\r", send: "%SIM-ERROR: Unexpected internal error\r\nsim> "},
+		cue{on: "EXIT\r", send: "Goodbye\r\n", end: true})
+
+	res := sc.Run(NewSession(f, Options{Name: "probe.script"}))
+
+	if got, want := f.typed(), "ONE\rEXIT\r"; got != want {
+		t.Errorf("typed %q, want %q", got, want)
+	}
+
+	for _, note := range []string{
+		"# the target has halted, as the WATCH at line w.connection:3 says: nothing more is typed at it\n",
+		"# the target has halted, so the CLEANUP doesn't run\n",
+		"# w.connection:12 TYPE \"EXIT\"\n",
+	} {
+		if !strings.Contains(res.Capture, note) {
+			t.Errorf("the capture has no %q:\n%s", note, res.Capture)
+		}
+	}
+
+	if len(res.Failures) != 1 || res.Failures[0].Label != "w.connection:3" {
+		t.Errorf("failures: %+v", res.Failures)
+	}
+
+	// Without the text, DISCONNECT runs as ever, and HALTED doesn't.
+	f = newFake("sim> ", false,
+		cue{on: "ONE\r", send: "$ "},
+		cue{on: "SHUTDOWN\r", send: "bye", end: true})
+
+	res = sc.Run(NewSession(f, Options{Name: "probe.script"}))
+
+	if got, want := f.typed(), "ONE\rTWO\rCLEAN\rSHUTDOWN\r"; got != want || !res.OK() {
+		t.Errorf("no halt: typed %q, want %q; %+v", got, want, res.Failures)
 	}
 }

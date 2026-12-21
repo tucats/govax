@@ -220,6 +220,59 @@ the author's run on simh.
 
 ### 2026-12-21 (the phase starts)
 
+- The first run of bck201 at the simh VAX went wrong from W01 on, by
+  the script's assumptions, not simh's; what VMS did is worth keeping
+  (the capture is kept outside `vax/` for the analysis):
+  - A blank reel (an empty `.tap`) isn't labelled by BACKUP's own
+    mount: `%MOUNT-I-MOUNTED, BCK001 mounted on _SIMVAX$MUA1:` (the
+    label asked for), then `%BACKUP-W-MOUNTERR, volume 1 on
+    _SIMVAX$MUA1 was not mounted because its label does not match the
+    one requested` and "specify option (QUIT, NEW tape or OVERWRITE
+    tape)", with `/REWIND` (W03) and without it (W01). OVERWRITE is the
+    answer that labels it.
+  - QUIT gives `%BACKUP-F-ABORT, operator requested abort on fatal
+    error`, $STATUS %X10A3819C, and unloads the reel: simh's next
+    `DETACH TQ1` said "Unit not attached", and W07's next BACKUP
+    `/REWIND` got `%MOUNT-F-VOLINV, volume is not software enabled`,
+    then `%BACKUP-I-READYWRITE, mount volume 1 on _SIMVAX$MUA1: for
+    writing` and `Enter "YES" when ready:`.
+  - Without /NOASSIST, the question goes to OPCOM
+    (`%BACKUP-I-OPERASSIST, operator assistance has been requested`,
+    the MOUNTERR text and options in the request), and so does a mount
+    request: `%MOUNT-I-OPRQST, Please mount volume BCK001 in device
+    _SIMVAX$MUA1:` / `BACKUP requests: Saveset A1.BCK, Volume number
+    01, write ENABLED` (for a listing, "for read"; the label asked for
+    when none is given is the save set's name to six characters, `NA
+    `). The terminal waits; Ctrl/Y cancels it, and the next command
+    shows `%MOUNT-I-OPRQSTCAN, operator request canceled`.
+  - BACKUP to a labelled reel the user mounted (W08, not foreign):
+    `%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual
+    address=00000028`, $STATUS %X1000000C: VMS 7.1's BACKUP fails so.
+    Mounted /FOREIGN, the save and the listing succeed.
+  - `BACKUP/LIST` of a blank reel: `%MOUNT-I-MOUNTED,  mounted` (no
+    label), `%BACKUP-F-LABELERR, error in tape label processing on
+    MUA1:[000000].;`, `-BACKUP-F-NOTANSI, tape is not valid ANSI
+    format`, $STATUS %X10A3810C.
+  - Then `BACKUP/LIST/NOASSIST MUA1:A1.BCK` (no /REWIND) on that empty
+    reel halted simh: `%SIM-ERROR: Unexpected internal error while
+    processing event for TQ1 which returned 66 - I/O error`, the VAX
+    at `sim>`. A simh defect, for `testdata/simh`.
+- A gap in govax's probe runner, found there: the simh connection's
+  `WATCH "%SIM-ERROR:" STOP` stopped the script, but the run's ends
+  (probe out, the exchange's dismount, DISCONNECT's LOGIN) still typed
+  at what was now simh's `sim>`, each waiting out its timeout before
+  the hang-up. Fixed: `WATCH "text" HALTED`, a STOP that says the
+  target no longer runs. Where it trips (any statement: a script, a
+  probe's steps, a CLEANUP) the session is marked halted, and nothing
+  more is typed at the target: CLEANUP, probe out, the dismount, the
+  scripts and probes after it, and DISCONNECT are skipped, each noted
+  in the capture, and the connection's new `HALTED … END HALTED` block
+  runs in DISCONNECT's place (simh's: a Return at `sim>`, Ctrl/E if
+  the VAX turns out to be running, EXIT). A WATCH … HALTED needs a
+  HALTED block, and a HALTED block such a WATCH. The library's
+  simh.connection and the author's own (`simh.connection.pre201` kept)
+  use it; `TestConnectionHalted`, `TestProbeRunHalted`, the errors in
+  `TestConnectionErrors`; SCRIPTING.md section 12 and the probe order.
 - Subtask 1: read Phase 197's plan for this phase, Phase 200's
   follow-ups, the manual's BACKUP chapter on tapes (/ASSIST,
   /BLOCK_SIZE, /DENSITY, /EXACT_ORDER, /IGNORE, /INITIALIZE, /LABEL,

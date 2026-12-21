@@ -439,6 +439,64 @@ func TestProbeRun(t *testing.T) {
 	}
 }
 
+// TestProbeRunHalted: a connection's WATCH ... HALTED seen in a probe's
+// first script ends the run's typing at the target: the second script,
+// the CLEANUP, probe out, and the exchange's dismount don't run, and the
+// connection's HALTED block runs in DISCONNECT's place.
+func TestProbeRunHalted(t *testing.T) {
+	t.Parallel()
+
+	conn := strings.Replace(labConnection, "    DISCONNECT\n", "    WATCH \"%SIM-ERROR:\" HALTED\n"+
+		"    HALTED\n        TYPE \"EXIT\"\n    END HALTED\n    DISCONNECT\n", 1)
+
+	lp, err := LoadProbe(ProbeFile{Name: "lab/lab.probe", Src: "PROBE lab\n  SCRIPT \"one.script\"\n  SCRIPT \"two.script\"\nEND PROBE\n"},
+		LoadOptions{
+			Connection: &ConnectionFile{Name: "lab.connection", Src: conn},
+			Include:    noHostFiles,
+			ReadFile: probeFiles(map[string]string{
+				"one.script": "CASE A01\n    TYPE \"ONE\"\n    WAIT \"$ \"\nEND CASE\nCLEANUP\n    TYPE \"TIDY\"\nEND CLEANUP\n",
+				"two.script": "CASE B01\n    TYPE \"TWO\"\nEND CASE\n",
+			}),
+			Exchange: "/x/run.dsk",
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const prompt = "\r\x00$ "
+
+	f := newFake("$ ", true,
+		cue{on: "PROBES\r", send: "%MOUNT-I-MOUNTED, PROBES mounted on _DUA1:\r\n" + prompt, waiting: true},
+		cue{on: "[LAB]\r", send: prompt, waiting: true},
+		cue{on: "PROBE_DIR\r", send: prompt, waiting: true},
+		cue{on: "ONE\r", send: "%SIM-ERROR: Unexpected internal error\r\nsim> ", waiting: true},
+		cue{on: "EXIT\r", send: "Goodbye\r\n", end: true})
+
+	sess := NewSession(f, Options{Name: "lab.probe"})
+	sess.SetTimeout(5 * time.Second)
+
+	res := lp.Run(sess)
+
+	want := "MOUNT/SYSTEM/NOASSIST DUA1: PROBES\rDEFINE/SYSTEM PROBE_DIR DUA1:[LAB]\rSET DEFAULT PROBE_DIR\rONE\rEXIT\r"
+	if got := f.typed(); got != want {
+		t.Errorf("typed %q,\n want %q", got, want)
+	}
+
+	for _, note := range []string{
+		"# the target has halted, so the CLEANUP doesn't run\n",
+		"# the target has halted, so the script two.script doesn't run\n",
+		"# the target has halted, so the probe's steps after its scripts don't run\n",
+	} {
+		if !strings.Contains(res.Capture, note) {
+			t.Errorf("the capture has no %q:\n%s", note, res.Capture)
+		}
+	}
+
+	if len(res.Cases) != 2 || res.Cases[0].Outcome != Failed || res.Cases[1].Outcome != NotRun {
+		t.Errorf("cases: %+v", res.Cases)
+	}
+}
+
 // TestProbeRunSeveral: two probes in one session, CONNECT before the
 // first and DISCONNECT after the last; each mounts its own exchange, or,
 // shared, the first mounts it and the last dismounts it. Each probe's

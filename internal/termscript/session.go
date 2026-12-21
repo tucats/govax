@@ -222,6 +222,12 @@ type Session struct {
 	failures []Failure
 	stopped  bool
 
+	// halted says a connection's WATCH ... HALTED was seen: the target
+	// no longer runs, so nothing more is typed at it but the
+	// connection's HALTED block (set where the watch trips, cases.go's
+	// step).
+	halted bool
+
 	// connection is the connection the script runs by (Script.Run), nil
 	// when it has none: its forbidden keys are refused (feed).
 	connection *Connection
@@ -1464,17 +1470,28 @@ func (s *Session) connect() bool {
 // session has ended or the operator's second stop came (s.ctx is then
 // Options.Abort). Every watch is dropped first, the connection's too:
 // what DISCONNECT expects (a console's prompt, say) may be what the
-// script watched for, and a shutdown goes on whatever it meets.
+// script watched for, and a shutdown goes on whatever it meets. When a
+// WATCH ... HALTED was seen, the target no longer runs, and the HALTED
+// block runs in DISCONNECT's place.
 func (s *Session) disconnect() {
 	c := s.connection
-	if c == nil || len(c.Disconnect) == 0 || s.ctx.Err() != nil || s.term.Ended() {
+	if c == nil || s.ctx.Err() != nil || s.term.Ended() {
+		return
+	}
+
+	list, word := c.Disconnect, "DISCONNECT"
+	if s.halted {
+		list, word = c.Halted, "HALTED"
+	}
+
+	if len(list) == 0 {
 		return
 	}
 
 	s.disarmConnectionWatches()
 
-	if runList(s, c.Disconnect) != goOn && !s.stopped {
-		s.event("the connection " + c.Name + "'s DISCONNECT failed")
+	if runList(s, list) != goOn && !s.stopped {
+		s.event("the connection " + c.Name + "'s " + word + " failed")
 	}
 }
 
@@ -1485,7 +1502,7 @@ func (s *Session) armConnectionWatches() {
 	s.connWatches = nil
 
 	for _, cw := range s.connection.Watches {
-		s.connWatches = append(s.connWatches, &watch{text: cw.Text, stop: cw.Stop,
+		s.connWatches = append(s.connWatches, &watch{text: cw.Text, stop: cw.Stop, halted: cw.Halted,
 			line: cw.Line, label: cw.Label, from: len(s.raw)})
 	}
 

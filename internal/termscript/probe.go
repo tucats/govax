@@ -754,7 +754,7 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 
 	lists = append(lists, lp.Out, lp.Dismount)
 	if c := lp.Connection; c != nil {
-		lists = append(lists, c.Disconnect)
+		lists = append(lists, c.Disconnect, c.Halted)
 	}
 
 	lp.passwords = passwordAccounts(lists...)

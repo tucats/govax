@@ -471,6 +471,14 @@ func (r *runner) step(st *Statement, m mode) control {
 	if w := s.tripped; w != nil {
 		s.tripped = nil
 
+		// A connection's WATCH ... HALTED says the target no longer
+		// runs, wherever it is seen (the script, a probe's steps, a
+		// CLEANUP): nothing more is typed at it but the connection's
+		// HALTED block.
+		if w.halted {
+			s.halted = true
+		}
+
 		switch {
 		case w.stop:
 			r.stopper = w

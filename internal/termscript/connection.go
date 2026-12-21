@@ -25,7 +25,7 @@ import (
 //	    LOGINS 1                          (logins at once)
 //	    ACCOUNT SYSTEM                    (an account a run may log in as)
 //	    FORBID KEY CTRL/E                 (a key the script may not type)
-//	    WATCH "%SIM-ERROR:" STOP          (a text watched for all the run)
+//	    WATCH "%SIM-ERROR:" HALTED        (a text watched for all the run)
 //	    LOGGED IN                         (the transport logs in itself)
 //	    EXCHANGE CONTAINER "DUA1:"        (or EXCHANGE TYPED: how a probe's files travel)
 //	    CONNECT
@@ -34,6 +34,9 @@ import (
 //	    DISCONNECT
 //	        ...                           (from wherever the session stands, out)
 //	    END DISCONNECT
+//	    HALTED
+//	        ...                           (out, the target halted: from the simulator's prompt)
+//	    END HALTED
 //	END CONNECTION
 //
 // and, outside it, PROCEDURE blocks and INCLUDEs, which its CONNECT and
@@ -83,6 +86,17 @@ import (
 // which are armed again whenever the script's are dropped; a script's
 // WATCH of the same text takes its place until then. Its failure names
 // the connection's line ("simh.connection:53").
+//
+// WATCH "text" HALTED is a STOP that says the target no longer runs: a
+// simulator's internal error has halted the VAX at its own prompt, say.
+// Once it is seen, nothing more is typed at the target: the script stops
+// (handing the keyboard to the operator first, as STOP does), and its
+// CLEANUP, a probe's steps after its scripts (probe out and the
+// exchange's dismount), the scripts and probes after it, and DISCONNECT
+// don't run. The connection's HALTED block runs in DISCONNECT's place,
+// from the simulator's prompt out (simh's EXIT). A connection with a
+// WATCH ... HALTED has a HALTED block, and one with a HALTED block has
+// such a WATCH.
 
 // The transports a connection names (Decision 1).
 const (
@@ -148,6 +162,10 @@ type Connection struct {
 	ExchangeDevice string
 	ExchangeBlocks int
 
+	// Halted is the HALTED block's statements: DISCONNECT's place when
+	// a WATCH ... HALTED has been seen.
+	Halted []*Statement
+
 	// Connect and Disconnect are the CONNECT and DISCONNECT blocks'
 	// statements, each list indexed on its own; empty when the file has
 	// no such block.
@@ -162,21 +180,23 @@ type ForbiddenKey struct {
 }
 
 // A ConnectionWatch is one of a connection's WATCH lines: the text,
-// decoded; whether seeing it stops the script (STOP) or fails the case
-// (FAIL); and the line, labelled with the file's name, for its failure.
+// decoded; whether seeing it stops the script (STOP, HALTED) or fails
+// the case (FAIL), and whether it says the target has halted (HALTED);
+// and the line, labelled with the file's name, for its failure.
 type ConnectionWatch struct {
-	Text  []byte
-	Stop  bool
-	Line  int
-	Label string
+	Text   []byte
+	Stop   bool
+	Halted bool
+	Line   int
+	Label  string
 }
 
 // connLoad is a connection file between ParseWith's passes: what its
 // CONNECTION block said, and its CONNECT and DISCONNECT blocks' lines,
 // to be expanded in turn.
 type connLoad struct {
-	c                   *Connection
-	connect, disconnect []srcLine
+	c                           *Connection
+	connect, disconnect, halted []srcLine
 }
 
 // transportForm is TRANSPORT's error.
@@ -184,7 +204,7 @@ const transportForm = `TRANSPORT is written TRANSPORT GOVAX, TRANSPORT COMMAND "
 
 // connectionWords are the lines a CONNECTION block may hold, for its
 // error.
-const connectionWords = "TRANSPORT, TARGET, LOGINS, ACCOUNT, FORBID KEY, WATCH, LOGGED IN, EXCHANGE, CONNECT, and DISCONNECT"
+const connectionWords = "TRANSPORT, TARGET, LOGINS, ACCOUNT, FORBID KEY, WATCH, LOGGED IN, EXCHANGE, CONNECT, DISCONNECT, and HALTED"
 
 // loadConnection is pass 1 over a connection file: its procedures and
 // INCLUDEs are collected as an included file's are, and its CONNECTION
@@ -270,7 +290,11 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 	ld := &connLoad{c: c}
 	prefix := path.Base(strings.TrimPrefix(cf.Name, libraryPrefix)) + ":"
 
-	var transportAt, targetAt, loginsAt, exchangeAt, connectAt, disconnectAt int
+	var transportAt, targetAt, loginsAt, exchangeAt, connectAt, disconnectAt, haltedAt int
+
+	// haltedWatch is the first WATCH ... HALTED's line, and haltedBlock
+	// the HALTED block's (each's line 0 when there is none).
+	var haltedWatch, haltedBlock srcLine
 
 	body := block[1 : len(block)-1]
 
@@ -381,6 +405,10 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 			w.Line, w.Label = ln.line, prefix+strconv.Itoa(ln.line)
 			c.Watches = append(c.Watches, w)
 
+			if w.Halted && haltedWatch.line == 0 {
+				haltedWatch = ln
+			}
+
 		case "LOGGED":
 			if len(toks) != 2 || toks[1].string || !strings.EqualFold(toks[1].text, "IN") {
 				return nil, errAt(ln, "LOGGED IN stands alone on its line")
@@ -397,10 +425,14 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 				return nil, err
 			}
 
-		case "CONNECT", "DISCONNECT":
+		case "CONNECT", "DISCONNECT", "HALTED":
 			at := &connectAt
-			if word == "DISCONNECT" {
+			switch word {
+			case "DISCONNECT":
 				at = &disconnectAt
+			case "HALTED":
+				at = &haltedAt
+				haltedBlock = ln
 			}
 
 			if err := once(at, word); err != nil {
@@ -434,20 +466,30 @@ func readConnection(cf *ConnectionFile, block []srcLine) (*connLoad, error) {
 				return nil, err
 			}
 
-			if word == "CONNECT" {
+			switch word {
+			case "CONNECT":
 				ld.connect = lines
-			} else {
+			case "DISCONNECT":
 				ld.disconnect = lines
+			default:
+				ld.halted = lines
 			}
 
 			i = end
 
 		case "END":
-			return nil, errAt(ln, "%s, but no CONNECT or DISCONNECT block is open in the CONNECTION", strings.Join(tokWords(toks), " "))
+			return nil, errAt(ln, "%s, but no CONNECT, DISCONNECT, or HALTED block is open in the CONNECTION", strings.Join(tokWords(toks), " "))
 
 		default:
 			return nil, errAt(ln, "a CONNECTION holds %s, not %q", connectionWords, tokText(toks, 0))
 		}
+	}
+
+	switch {
+	case haltedWatch.line != 0 && haltedAt == 0:
+		return nil, errAt(haltedWatch, "a WATCH ... HALTED needs a HALTED block in the CONNECTION, to leave the halted target by")
+	case haltedAt != 0 && haltedWatch.line == 0:
+		return nil, errAt(haltedBlock, "a HALTED block runs only after a WATCH ... HALTED, and the CONNECTION has none")
 	}
 
 	if c.Transport == "" {
@@ -551,13 +593,13 @@ func exchangeCommand(command, exchange string) string {
 	return exchangeName.ReplaceAllLiteralString(command, quoted)
 }
 
-// checkConnBlock checks a CONNECT or DISCONNECT block's lines as a
+// checkConnBlock checks a CONNECT, DISCONNECT, or HALTED block's lines as a
 // file's are (checkBlocks), and refuses what only a script's top level,
 // or a file's, may hold.
 func checkConnBlock(word string, lines []srcLine) error {
 	for _, ln := range lines {
 		switch w := lineWord(ln.text); w {
-		case "PROCEDURE", "INCLUDE", "SETUP", "RECOVER", "CLEANUP", "CASE", "CONNECTION", "CONNECT", "DISCONNECT", "REQUIRES":
+		case "PROCEDURE", "INCLUDE", "SETUP", "RECOVER", "CLEANUP", "CASE", "CONNECTION", "CONNECT", "DISCONNECT", "HALTED", "REQUIRES":
 			return errAt(ln, "a %s block can't hold %s", word, w)
 		}
 	}
@@ -611,21 +653,23 @@ func isUserName(s string) bool {
 	return true
 }
 
-// connectionWatch reads a connection's WATCH line: WATCH "text" STOP or
-// FAIL, the text in the key notation (no <$name>, since nothing is
-// substituted in it).
+// connectionWatch reads a connection's WATCH line: WATCH "text" STOP,
+// FAIL, or HALTED, the text in the key notation (no <$name>, since
+// nothing is substituted in it).
 func connectionWatch(toks []lexeme) (ConnectionWatch, error) {
-	const form = `WATCH is written WATCH "text" STOP or WATCH "text" FAIL`
+	const form = `WATCH is written WATCH "text" STOP, WATCH "text" FAIL, or WATCH "text" HALTED`
 
 	if len(toks) != 3 || !toks[1].string || toks[2].string {
 		return ConnectionWatch{}, errors.New(form)
 	}
 
-	var stop bool
+	var stop, halted bool
 
 	switch strings.ToUpper(toks[2].text) {
 	case "STOP":
 		stop = true
+	case "HALTED":
+		stop, halted = true, true
 	case "FAIL":
 	default:
 		return ConnectionWatch{}, errors.New(form)
@@ -640,7 +684,7 @@ func connectionWatch(toks []lexeme) (ConnectionWatch, error) {
 		return ConnectionWatch{}, errors.New("WATCH needs some text to watch for")
 	}
 
-	return ConnectionWatch{Text: text, Stop: stop}, nil
+	return ConnectionWatch{Text: text, Stop: stop, Halted: halted}, nil
 }
 
 // forbiddenKey reads FORBID KEY's name: any name KEY takes, its code a

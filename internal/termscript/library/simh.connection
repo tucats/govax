@@ -28,6 +28,10 @@
 ! ends this way whenever it can. SYSTEM's password is asked for, when
 ! the run starts, for this LOGIN too.
 !
+! HALTED is the way out when simh has halted the VAX with an error
+! (WATCH "%SIM-ERROR:" HALTED): VMS can't be shut down then, so EXIT
+! ends simh from its sim> prompt.
+!
 ! A probe's files ("govax probe") travel in a container exchange: a
 ! volume govax builds, whose host path is <$EXCHANGE>, given to simh
 ! after its configuration file. The file attaches it from simh's %1
@@ -54,10 +58,13 @@ CONNECTION simh
 
     ! simh writes %SIM-ERROR: only for an error (its startup's messages
     ! are %SIM-INFO), such as a failed ATTACH or the simulator's own
-    ! trouble with a device: the script stops there, from CONNECT's end
-    ! to DISCONNECT's start. "sim> " can't be watched for, since
-    ! TAPE_LOAD and TAPE_UNLOAD stop the VAX on purpose.
-    WATCH "%SIM-ERROR:" STOP
+    ! trouble with a device, which halts the VAX at sim>: the script
+    ! stops there, from CONNECT's end to DISCONNECT's start, and since
+    ! VMS no longer runs, nothing more is typed at it (no CLEANUP, no
+    ! probe out, no DISCONNECT): HALTED, below, ends simh instead.
+    ! "sim> " can't be watched for, since TAPE_LOAD and TAPE_UNLOAD stop
+    ! the VAX on purpose.
+    WATCH "%SIM-ERROR:" HALTED
 
     ! simh's console drops keys typed faster than 50 ms apart. A delay
     ! set here holds for the script too, until it sets another.
@@ -89,6 +96,22 @@ CONNECTION simh
         TYPE "EXIT"
         WAIT END TIMEOUT 30
     END DISCONNECT
+
+    ! HALTED runs in DISCONNECT's place after the WATCH above: the VAX
+    ! has halted at sim>, so VMS can't be shut down. A Return at sim>
+    ! writes the prompt again; if it doesn't come, the VAX is running
+    ! after all, and Ctrl/E stops it. EXIT then ends simh, which closes
+    ! its files (VMS's disks are then as after a crash: the next boot
+    ! rebuilds what it must).
+    HALTED
+        SET KEYDELAY 50
+        SYNC QUIET 2
+        KEY RETURN
+        WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+        SYNC QUIET 3
+        TYPE "EXIT"
+        WAIT END TIMEOUT 30
+    END HALTED
 END CONNECTION
 
 

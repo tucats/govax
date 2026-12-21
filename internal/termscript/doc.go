@@ -302,7 +302,13 @@
 // in the RECOVER mode, so any failure ends it. A failed CONNECT means the
 // script's statements don't run; DISCONNECT runs however the script
 // ended, unless the session has ended or the operator stopped the run,
-// every watch dropped first, the connection's too. The transport is the caller's:
+// every watch dropped first, the connection's too. A connection's WATCH
+// ... HALTED (Phase 201) says the target no longer runs: where it trips
+// (the runner's step) it sets Session.halted, and from then on nothing
+// is typed at the target. The CLEANUP, a probe's steps after its scripts,
+// and the scripts and probes after it are skipped, each noted in the
+// capture, and Session.disconnect runs the connection's HALTED block
+// (Connection.Halted) in DISCONNECT's place. The transport is the caller's:
 // cmd/govax starts a TRANSPORT COMMAND's program as a HostTerminal, and
 // boots govax for TRANSPORT GOVAX. TRANSPORT BROWSER (Phase 184) is govax's
 // web terminal in a real browser, which only the test harness drives

@@ -94,13 +94,13 @@ func checkScript(name string, hostOut io.Writer) error {
 	statements := len(sc.Statements)
 
 	if c := sc.Connection; c != nil {
-		statements += len(c.Connect) + len(c.Disconnect)
+		statements += len(c.Connect) + len(c.Disconnect) + len(c.Halted)
 	}
 
 	if hostScriptOptions.expand {
 		sts := sc.Statements
 		if c := sc.Connection; c != nil {
-			sts = append(append(append([]*termscript.Statement(nil), c.Connect...), sts...), c.Disconnect...)
+			sts = append(append(append(append([]*termscript.Statement(nil), c.Connect...), sts...), c.Disconnect...), c.Halted...)
 		}
 
 		writeExpansion(hostOut, sts)

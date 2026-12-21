@@ -152,12 +152,14 @@ func (pr *ProbeRun) run(s *Session, keepName bool) []*Result {
 			if i > 0 {
 				s.event("the connection " + s.connection.Name + "'s CONNECT failed, so the probe doesn't run")
 			}
+		case ending && s.halted:
+			s.event("the target has halted, so the probe doesn't run")
 		case ending:
 			s.event("the run has stopped, so the probe doesn't run")
 		default:
 			mounted = pr.runProbe(s, lp, bases[i], mounted, i == len(probes)-1)
 			s.ctx = ctx
-			ending = ctx.Err() != nil || s.term.Ended()
+			ending = ctx.Err() != nil || s.term.Ended() || s.halted
 		}
 
 		// The run's DISCONNECT ends the last probe's capture; it runs
@@ -207,7 +209,11 @@ func (pr *ProbeRun) runProbe(s *Session, lp *LoadedProbe, bases []int, mounted, 
 	s.ctx = s.abortContext()
 	s.dropWatches()
 
-	alive := func() bool { return !s.term.Ended() && s.ctx.Err() == nil }
+	alive := func() bool { return !s.term.Ended() && s.ctx.Err() == nil && !s.halted }
+
+	if s.halted && (len(lp.Out) > 0 || mounted) {
+		s.event("the target has halted, so the probe's steps after its scripts don't run")
+	}
 
 	if len(lp.Out) > 0 && alive() {
 		if runList(s, lp.Out) != goOn && alive() {
@@ -219,7 +225,7 @@ func (pr *ProbeRun) runProbe(s *Session, lp *LoadedProbe, bases []int, mounted, 
 
 	// A shared exchange stays mounted for the next probe, unless this
 	// probe is the last or the run is ending.
-	ending := s.stopped || s.term.Ended()
+	ending := s.stopped || s.term.Ended() || s.halted
 	if mounted && (!pr.Shared || last || ending) && alive() {
 		if runList(s, lp.Dismount) != goOn && alive() {
 			s.event("the exchange volume couldn't be dismounted")
@@ -233,11 +239,18 @@ func (pr *ProbeRun) runProbe(s *Session, lp *LoadedProbe, bases []int, mounted, 
 }
 
 // runScripts runs a probe's scripts in turn, each followed by its
-// CLEANUP, until the operator stops the run or the session ends.
+// CLEANUP, until the operator stops the run, the session ends, or the
+// target halts (a connection's WATCH ... HALTED).
 func (lp *LoadedProbe) runScripts(s *Session, bases []int) {
 	for i, sc := range lp.Scripts {
 		if s.ctx.Err() != nil || s.term.Ended() {
 			return
+		}
+
+		if s.halted {
+			s.event("the target has halted, so the script " + sc.Name + " doesn't run")
+
+			continue
 		}
 
 		s.event("script " + sc.Name + " started")

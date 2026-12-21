@@ -299,7 +299,7 @@ func checkProbe(lp *termscript.LoadedProbe, hostOut io.Writer) {
 	statements += len(lp.Mount) + len(lp.In) + len(lp.Out) + len(lp.Dismount)
 
 	if c := lp.Connection; c != nil {
-		statements += len(c.Connect) + len(c.Disconnect)
+		statements += len(c.Connect) + len(c.Disconnect) + len(c.Halted)
 	}
 
 	fmt.Fprintln(hostOut, "%"+vmserrors.New(vmserrors.GOVAX_PROBECHECKED, name,
@@ -309,7 +309,8 @@ func checkProbe(lp *termscript.LoadedProbe, hostOut io.Writer) {
 // probeExpansion is every statement a probe's run can type, in order: the
 // connection's CONNECT, the exchange's mount, probe in, each script's
 // statements, labelled with its file's name ("exit175.script:12.3"),
-// probe out, the exchange's dismount, and the connection's DISCONNECT.
+// probe out, the exchange's dismount, and the connection's DISCONNECT
+// and HALTED.
 func probeExpansion(lp *termscript.LoadedProbe) []*termscript.Statement {
 	var sts []*termscript.Statement
 
@@ -335,6 +336,7 @@ func probeExpansion(lp *termscript.LoadedProbe) []*termscript.Statement {
 
 	if c := lp.Connection; c != nil {
 		sts = append(sts, c.Disconnect...)
+		sts = append(sts, c.Halted...)
 	}
 
 	return sts
