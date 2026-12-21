@@ -1,12 +1,11 @@
 # Phase 199 — ANSI volumes: labels, INITIALIZE, MOUNT, the tape ACP
 
-**Status:** drafted 2026-12-20 with the tape program's plan, to reserve
-the number; not started. The program's plan, decisions, and the
+**Status:** started 2026-12-20. The program's plan, decisions, and the
 author's review are in
 [Phase 197](PHASE-197%20-%20tapes%20plan%20and%20containers.md) (Parts A
-to C). When this phase starts, its survey and decisions are written
-here, and the subtasks below are revised from what the phases before it
-found.
+to C). This doc's survey, decisions, and subtasks were written when the
+phase started, from the File Applications guide, the I/O manual, the DCL
+Dictionary, tp197's capture and reels, and the code Phase 198 left.
 
 ## Goal
 
@@ -19,57 +18,313 @@ a program can make and find files on a tape by name (the author's items
 
 ## Survey
 
-To be written when the phase starts, from the probe and the fixtures
-the phases before it left.
+### What the File Applications guide says (1.3.1)
+
+- **Layout.** A volume is `VOL1 [VOL2] HDR1 HDR2 [HDR3 HDR4] TM data TM
+  EOF1 EOF2 [EOF3 EOF4] TM`, one such file after another, and two tape
+  marks after the last file's trailer labels: the logical end of the
+  volume. A double tape mark after a file's header labels is an empty
+  file section. "OpenVMS systems create an empty file when a volume is
+  initialized." A file continued on the next volume ends with EOV labels
+  instead of EOF labels (volume sets are Phase 200's).
+- **Labels** are 80 characters of ANSI "a" characters. Other labels than
+  VOL1, VOL2, HDR1 to HDR4, EOF1 to EOF4, and EOV1 to EOV4 are ignored on
+  input.
+- **VOL1**: the volume identifier (6 characters, upper case, padded with
+  spaces), the accessibility character, the implementation identifier
+  ("DECFILE11A", written only when a VOL2 is), the owner identifier (14
+  characters). **VOL2** holds VMS's volume protection and owner UIC,
+  written only when INITIALIZE or MOUNT is given a protection. The
+  system and the owner always have read and write access.
+- **HDR1**: the file identifier (the first 17 characters of the name,
+  the rest in HDR4), the file-set identifier (the first volume's label),
+  the file section and sequence numbers, the generation number and
+  generation version (from the file's version: version = (generation −
+  1) × 100 + generation version + 1, so generation = (version − 1)/100 +
+  1 and generation version the remainder), the creation and expiration
+  dates (`cyyddd`: c a space for 19yy, `0` for 20yy), the accessibility
+  character, the block count (in the trailer labels), the implementation
+  identifier. By default a file expires the day it is created. The first
+  file's expiration date is the volume's. ANSI names are quoted
+  (`"AB2&D""FgHI*k4""#-M";2`), doubled quotes standing for one.
+- **HDR2**: the record format (F, D, or U for other), the block length
+  and record length (5 digits each), the implementation-dependent field
+  (position 16 a space when the RMS attributes are in HDR3; position 37
+  the form control: `A` FORTRAN, `M` none, a space CR), and the buffer
+  offset length (positions 51 and 52).
+- **HDR3**: RMS's 32 bytes of record attributes as 64 hexadecimal
+  characters. It isn't written for INITIALIZE's empty file nor on a
+  volume mounted /NOHDR3. **HDR4**: the rest of a long name.
+- **Trailer labels** repeat the header labels with EOF or EOV for HDR and
+  the block count of the file section in EOF1 and EOV1.
+
+### What VMS's tapes show (tp197's reels)
+
+`first.tap`, INITIALIZE's: `VOL1FIRST1` (position 80 "3", no
+implementation identifier, no VOL2), `HDR1` with a blank file identifier,
+file set FIRST1, section 1, **sequence 0**, generation 1, version 0,
+created and expiring `026354` (2026-12-20), block count 0, `DECFILE11A`;
+`HDR2F0000000000` with `00` at 51; two tape marks; `EOF1` and `EOF2`
+alike; two tape marks. `files.tap`, six files COPY wrote: HDR1 to HDR4
+before each, EOF1 to EOF4 after, a single tape mark between, two after
+the last. Their fields settle what the guide leaves out:
+
+- HDR1's fields are at the X3.27 positions: identifier 5–21, file set
+  22–27, section 28–31, sequence 32–35, generation 36–39, generation
+  version 40–41, created 42–47, expires 48–53, accessibility 54, block
+  count 55–60, system code 61–73.
+- A file COPY gave no expiration date shows a space and `00000`, the long-named one
+  its creation date (which of COPY's paths does which is Phase 200's).
+- HDR2's form control is a space for CR, `M` for none; the record format
+  D for variable and for Stream_LF (HDR3 carries the real one), U for
+  undefined, F for fixed. Block length 02048, record length the file's
+  maximum (00000 for INITIALIZE's file).
+- **HDR3** is the 32 bytes as eight little-endian longwords, each in 8
+  hexadecimal digits: `00C80202` is RTYPE 02 (variable), RATTRIB 02
+  (CR), RSIZE %XC8. HIBLK is 0 and EFBLK 1 (high word first, as ODS-2
+  keeps them) on every file.
+- **HDR4**: position 5 a space, the rest of the name from 6 (62
+  characters, so a name of 17 + 62 = 79), and at 68–69 two digits, the
+  length of that rest (`06` for `ME.TXT`, `00` without).
+- EOF1's block count is the data blocks: 1 for 2,048 bytes, 2 for 3,072
+  written as 2,048 and 1,024.
+
+### What VMS showed of INITIALIZE and MOUNT (tp197's I01, I02)
+
+- INITIALIZE MUA0: FIRST1 of a blank reel: no output; the drive's
+  operation count up 13 (from 31 to 44: D03 left it at %X1F, unconfirmed).
+- MOUNT/NOASSIST MUA0: FIRST1: `%MOUNT-I-MOUNTED, FIRST1 mounted on
+  _SIMVAX$MUA0:`. The drive: DEVCHAR %X0CCC4038 (mounted, allocated,
+  directory-structured as never mounted, not record-oriented), DEVBUFSIZ
+  2048, STS %X1C10, VPROT `SYSTEM=RWED, OWNER=RWED, GROUP=RWED,
+  WORLD=RWED`, VOLNAM FIRST1, LOGVOLNAM `TAPE$FIRST1`, VOLNUMBER 1,
+  REFCNT 2, TRANSCNT 1, MOUNTCNT 1, OPCNT up 13. SHOW DEVICE/FULL:
+  "allocated, deallocate on dismount, mounted, file-oriented device",
+  Dev Prot `S:RWPL,O:RWPL,G:RWPL,W:RWPL`, the volume rows (label
+  `"FIRST1"`, relative volume 1, record size 0, transaction count 1,
+  mount status Process, mount count 1, ACP process name `"MUA0AACP"`),
+  the density, and "Volume status: beginning-of-tape, subject to mount
+  verification, odd parity." The brief line: `Mounted alloc 0 FIRST1 0 1
+  1`.
+- DIRECTORY and DIRECTORY/FULL of the empty volume: `%DIRECT-W-NOFILES,
+  no files found` (Phase 200's).
+- MOUNT by a wrong label: `%MOUNT-F-INCVOLLABEL, incorrect volume label`;
+  /OVERRIDE=IDENTIFICATION with no label mounts it.
+
+### What the I/O manual says of the tape ACP (chapter 1)
+
+- **IO$_CREATE** with IO$M_CREATE creates a file at the end of the
+  volume set, or at BOT with FIB$V_REWIND ("any data currently on the
+  tape is overwritten"), or at the current position with FIB$V_CURPOS
+  ("if the tape is not positioned at the end of a file, FIB$V_CURPOS
+  creates a file at the next file position"), the name (p2) written into
+  the header labels, p5's attributes written, and with IO$M_ACCESS the
+  file opened. Without IO$M_CREATE nothing happens.
+- **IO$_ACCESS** looks a name up from the current position, or from BOT
+  with FIB$V_REWIND; version 0 finds the first file of the name met;
+  wildcards with FIB$V_WILD and FIB$L_WCC; negative versions aren't
+  allowed. IO$M_CREATE creates what isn't found. p3 and p4 return the
+  name found, p5 reads attributes. FIB$V_UPDATE positions a file opened
+  for write at its start, clear at its end.
+- **IO$_DEACCESS** closes the file: "trailer labels are written for a
+  magnetic tape file that was opened for write". **IO$_MODIFY** "returns
+  success, but no action is performed."
+- **IO$_ACPCONTROL** with FIB$W_CNTRLFUNC: REWINDFIL, REWINDVOL, POSEND,
+  NEXTVOL, SPACE (FIB$L_CNTRLVAL blocks, negative backward), CLSEREXCP.
+  "These functions clear serious exceptions." The manual's example
+  (MAGNETIC_TAPE.MAR) writes a file, SPACEs 0 blocks, reads it in
+  reverse, and deaccesses it: "the magtape ACP does not allow the
+  reading of a file that has been written until one of three events
+  occurs: the file is deaccessed, rewound, or backspaced."
+- **Attributes** a tape has: ATR$C_ASCNAME (the 17-character identifier
+  on a tape), ATR$C_BLOCKSIZE, ATR$C_BUFFER_OFFSET, ATR$C_HDR1_ACC,
+  ATR$C_RECATTR, ATR$C_USERLABEL, ATR$C_ENDLBLAST, and the dates.
+
+### What the DCL Dictionary says (INITIALIZE, MOUNT)
+
+- **INITIALIZE** of a tape: a label of up to 6 characters (quoted for
+  "a" characters); VOLPRO needed but for a blank tape or one that allows
+  the caller W access and wasn't protected; it always reads the volume
+  first (VOLINV for a blank tape that can't be read). /DENSITY,
+  /ERASE (a DSE first), /INTERCHANGE (no VOL2), /LABEL=(OWNER_IDENTIFIER:
+  "14 characters", VOLUME_ACCESSIBILITY:"c"), /OVERRIDE=(ACCESSIBILITY,
+  EXPIRATION, OWNER_IDENTIFIER), /OWNER_UIC (written only with a
+  protection), /PROTECTION (the VMS label; only R and W count, S and O
+  always RW).
+- **MOUNT** of a tape: a label of 0 to 6 characters, the logical name
+  `TAPE$label` by default; /BLOCKSIZE (2048 by default, 512 foreign;
+  20 to 65,532 for RMS), /RECORDSIZE, /[NO]HDR3, /OVERRIDE=
+  (ACCESSIBILITY, EXPIRATION, IDENTIFICATION, OWNER_IDENTIFIER, SETID),
+  /OWNER_UIC, /PROTECTION, /[NO]UNLOAD, /[NO]WRITE, /INITIALIZE=
+  CONTINUATION, /MULTI_VOLUME (foreign). The accessibility check: a
+  volume written to ANSI version 3 needs /OVERRIDE=ACCESSIBILITY for any
+  character but a space. VOLPRO or the volume's owner for /OVERRIDE=
+  ACCESSIBILITY and EXPIRATION, /OWNER_UIC, /PROTECTION.
+- `$MOUNT`'s tape items: MNT$_BLOCKSIZE, MNT$_RECORDSIZ, MNT$M_NOHDR3,
+  MNT$M_NOLABEL, MNT$M_OVR_* flags.
+
+### What govax has (Phases 197 and 198)
+
+`tapeimage`; `rms.TapeUnit` (the drive: valid, density, BOT, EOF, EOT,
+LOST, reads both ways, writes, marks, skips, rewind, unload, erase);
+`rms.TapeMount`, the foreign mount only; corevms's magtape driver, whose
+READVBLK and WRITEVBLK are logical functions on a foreign tape and refused
+on a labeled one; MOUNT/FOREIGN and DISMOUNT of a tape
+(`dclcmd/tapemount.go`), MOUNT without /FOREIGN reading the first block
+(NOTLABELMT, or ILLOPT for a VOL1 reel); INITIALIZE of a tape drive
+refused (INITFAIL). The disk ACP's $QIO decoding (`diskdriver.go`: the
+FIB, attribute lists, result names) and rms's ACP (`rms/acp*.go`) are
+the pattern.
+
+### What the manuals and tp197 leave to ans199
+
+VOL2's layout and VOL1's owner field with a protection; who may
+INITIALIZE and MOUNT a protected volume, and the messages; the
+accessibility and owner identifier checks and their messages; the
+expiration check (`FILNOTEXP`?) and where it is made (INITIALIZE, MOUNT
+/OVERRIDE=EXPIRATION, a create over an unexpired file); /BLOCKSIZE's
+lower bound (ILLANSIBS says 18); MOUNT/NOHDR3's labels; the tape ACP's
+file IDs, statuses, and result names; what a read past a file's end
+returns; reading a file being written; a create in the middle of a
+volume (what it overwrites); ACPCONTROL's statuses and positions; the
+attributes a tape file gives (RECATTR from HDR2 when there's no HDR3,
+ASCNAME, the dates); the operation counts.
 
 ## Decisions
 
-The program's are Phase 197's Part B. This phase's own are written here
-when it starts.
+The program's are Phase 197's Part B. This phase's own:
 
-## Subtasks (draft)
+1. **`internal/ansilabel` is a leaf** (Part B, Decision 7): a type per
+   label kind (Volume1, Volume2, Header1, Header2, Header3, Header4, the
+   trailer labels being headers with another kind), each parsed from and
+   formatted to 80 bytes; Julian dates; versions and generations; ANSI
+   and VMS file names. It is held to Survey 2's rules: every field read
+   from a fixed position of a record checked to be 80 bytes, numbers
+   parsed digit by digit, a fuzz test. HDR3 is its 32 bytes, encoded as
+   tp197 shows; what they mean is RMS's (Phase 200).
+2. **The labeled volume is rms's** (Part B, Decision 7): a labeled
+   mount is a `TapeMount` with its VOL1 and VOL2 (`rms/tapevolume.go`);
+   INITIALIZE's labels are written there; the tape ACP
+   (`rms/tapeacp.go`) is a file on a channel over the unit, which knows
+   the tape by files: which file the tape is in or before, whether in its
+   header labels, data, or trailer labels. Corevms's tape driver decodes
+   the ACP's `$QIO`s, as its disk driver does, and calls rms.
+3. **The manual first, the probe to settle**, as in Phase 198: where
+   neither the manuals nor tp197 says, govax makes the likeliest choice,
+   logged as unconfirmed, until ans199's run. Those choices are made in
+   the subtasks and listed in the progress log.
+4. **VOL2 and the owner field** (unconfirmed until ans199): INITIALIZE
+   /PROTECTION writes VOL2 (positions 5–12 the owner UIC and 13–16 the
+   protection mask, each in hexadecimal), VOL1's implementation
+   identifier `DECFILE11A`, and position 80 `3`; /INTERCHANGE writes no VOL2. MOUNT reads the same.
+   These are govax's own until the probe shows VMS's.
+5. **The labeled mount's device record** is tp197's I02: DEVCHAR as
+   never mounted with MNT and ALL (DIR and SDI kept, REC clear),
+   DEVBUFSIZ 2048 or /BLOCKSIZE, the volume's protection (all RWED
+   without a VOL2), VOLNAM the label, `TAPE$label` defined in the job's
+   table, relative volume 1, ACP process name `MUA0AACP`, "subject to
+   mount verification", 13 operations.
+6. **The ACP's file ID** is (file sequence number, file section number,
+   relative volume number) (unconfirmed), so that IO$_ACCESS's FID names
+   a file on the tape as a disk's names a header.
+7. **Volume sets are Phase 200's**: EOT on a labeled tape's write,
+   EOV labels, NEXTVOL, the next volume's mount, /INITIALIZE=
+   CONTINUATION. Until then the ACP writes on past EOT as the driver does,
+   and NEXTVOL is refused (SS$_ILLIOFUNC, unconfirmed).
+8. **No user labels**: ATR$C_USERLABEL and ATR$C_ENDLBLAST are
+   SS$_BADATTRIB, as IO$_MODIFY's are, until a probe asks for them.
 
-1. `internal/ansilabel`, a leaf: VOL1, VOL2, HDR1 to HDR4, EOF1 to EOF4,
-   EOV1 to EOV4, read and written; Julian dates (`cyyddd`); generation
-   and version numbers both ways; ANSI and VMS file names (17
+## Subtasks
+
+1. **`internal/ansilabel`**, a leaf: VOL1, VOL2, HDR1 to HDR4 (EOF and
+   EOV as their trailers), read and written; Julian dates (`cyyddd`);
+   generation and version numbers both ways; ANSI and VMS file names (17
    characters, the quoted forms, HDR4); HDR2's fields and its
-   implementation-dependent field; HDR3's RMS attributes in hex, from
-   VMS's tapes; VOL2's owner and protection. A fuzz test.
-2. INITIALIZE of a tape: the volume label and the empty file VMS writes,
-   /DENSITY, /PROTECTION and /OWNER_UIC (VOL2), /LABEL=(OWNER_IDENTIFIER,
-   VOLUME_ACCESSIBILITY), the first file's expiration and
-   /OVERRIDE=EXPIRATION, the drive's protection.
-3. MOUNT of a labeled tape: the label read and checked (INCVOLLABEL),
-   /BLOCKSIZE (ILLANSIBS), /RECORDSIZE, /OVERRIDE=(ACCESSIBILITY,
-   EXPIRATION, IDENTIFICATION, OWNER_IDENTIFIER), /PROTECTION, /[NO]HDR3,
-   /[NO]UNLOAD, /[NO]WRITE, NOVOLACC and NOFILACC; `$MOUNT`'s tape items
-   taken; DISMOUNT, which without /NOUNLOAD takes the reel out of the
-   drive (detaches it), as simh's VMS 7.1 did (tp197's U01: the probe's
-   DETACH afterwards found "Unit not attached"; moved here from Phase
-   197's subtask 5); SHOW DEVICE/FULL and `F$GETDVI` of a mounted tape.
-4. The tape ACP's file functions: IO$_CREATE (at the end of the volume
-   set, at BOT with FIB$V_REWIND, at FIB$V_CURPOS), IO$_ACCESS (a name,
-   wildcards, version 0, FIB$V_REWIND), virtual blocks within a file
-   section, IO$_DEACCESS's trailer labels, IO$_MODIFY (a no-op, the
-   user-label attributes BADATTRIB), the attributes read and written.
-5. IO$_ACPCONTROL's tape functions: REWINDFIL, REWINDVOL, POSEND,
-   NEXTVOL, SPACE, CLSEREXCP.
-6. The probe ans199 and `TestANS199Oracle` (captures and tapes).
-7. The documents.
+   implementation-dependent field; HDR3's 32 bytes as tp197 shows them;
+   VOL2's owner and protection (Decision 4). Held to tp197's reels. A
+   fuzz test. (done 2026-12-20)
+2. **INITIALIZE of a tape** (`rms/tapevolume.go`, `dclcmd`): the volume
+   read first (VOL1 and the first HDR1: protection, owner, accessibility,
+   the first file's expiration, /OVERRIDE), VOLPRO's rule, the labels
+   and the empty file written as tp197's first.tap, /DENSITY, /ERASE,
+   /INTERCHANGE, /LABEL=(OWNER_IDENTIFIER, VOLUME_ACCESSIBILITY),
+   /PROTECTION and /OWNER_UIC (VOL2), the drive's protection, `$INIT_VOL`
+   untouched (a candidate phase).
+3. **MOUNT of a labeled tape**: the labels read and checked
+   (INCVOLLABEL, NOVOLACC for accessibility, VOLOERR for the owner
+   identifier, the protection), /OVERRIDE=(ACCESSIBILITY, EXPIRATION,
+   IDENTIFICATION, OWNER_IDENTIFIER), /BLOCKSIZE (ILLANSIBS),
+   /RECORDSIZE, /[NO]HDR3, /PROTECTION, /OWNER_UIC, /[NO]UNLOAD,
+   /[NO]WRITE; `$MOUNT`'s tape items; DISMOUNT; SHOW DEVICE (brief and
+   /FULL), `F$GETDVI`, and CONTAINER SHOW of a mounted tape (Decision 5).
+4. **The tape ACP's file functions** (`rms/tapeacp.go`,
+   `corevms/tapeacp.go`): IO$_CREATE (at the end of the volume, at BOT
+   with FIB$V_REWIND, at FIB$V_CURPOS), IO$_ACCESS (a name, wildcards,
+   version 0, FIB$V_REWIND, IO$M_CREATE), READVBLK and WRITEVBLK within a
+   file section, IO$_DEACCESS's trailer labels, IO$_MODIFY (a no-op),
+   the attributes read and written, the expiration check on a create.
+5. **IO$_ACPCONTROL's tape functions**: REWINDFIL, REWINDVOL, POSEND,
+   SPACE, CLSEREXCP; NEXTVOL refused (Decision 7).
+6. **The probe ans199**: ANS199.MAR, a program that takes the ACP's
+   functions a line at a time (as DRV198 takes the driver's) and writes
+   R0, the IOSB, the FIB's fields, result names, and attributes; the
+   script's cases for INITIALIZE, MOUNT, DISMOUNT, and the ACP on blank
+   reels and fixtures; run at govax first, then on simh by the author.
+7. **`TestANS199Oracle`**: the captures and the reels held byte for
+   byte, and the code brought to what VMS did.
+8. **The documents**: USERS-GUIDE.md (INITIALIZE and MOUNT of a labeled
+   tape), HELP, VAX-VMS-INTERNALS.md's tape section, MACRO32-MANUAL.md
+   if an example fits, the ans199 README, PLAN.md.
 
 ## Probe
 
 `ans199`, run on the author's simh VAX by `govax probe` (Phase 197,
-subtask 6) before the code it settles; its captures and its `.tap` files
-are committed in `testdata/ans199`, and its oracle compares both (Phase
-197, Decision 11).
+subtask 6); its captures and its `.tap` files are committed in
+`testdata/ans199`, and its oracle compares both (Phase 197, Decision
+11). As in Phase 198, it is written after the code it tests has a first
+form from the manuals, so that it runs at govax before the author runs
+it on simh.
 
 ## Where things stand
 
-Drafted; not started.
+Started 2026-12-20: the survey, decisions, and subtasks written.
 
 ## Progress log
 
 ### 2026-12-20
 
 - Drafted from Phase 197's plan, to reserve the number.
+
+### 2026-12-20 (the phase starts)
+
+- Read the File Applications guide's 1.3.1, the I/O manual's chapter 1
+  (the ACP functions on a tape, Table 1.15, MAGNETIC_TAPE.MAR), the DCL
+  Dictionary's INITIALIZE and MOUNT, tp197's I01 and I02, and its reels
+  `first.tap` and `files.tap` field by field. Wrote the survey,
+  Decisions 1 to 8, and the subtasks, revised from the draft: the
+  probe comes after the code's first form (subtask 6), as in Phase 198,
+  and its oracle is a subtask of its own.
+- Subtask 1: `internal/ansilabel`, a leaf (`TestLeaf`). `Volume1`,
+  `Volume2` (Decision 4's layout, govax's own), `Header1` to `Header4`
+  (a `Kind` of HDR, EOF, or EOV, so the trailers share the types), each
+  with `Format` (80 bytes) and `ParseX`; `Parse` and `Identify` for any
+  record (`ErrSize`, `ErrUnknown` for a label VMS ignores, `FieldError`
+  for a malformed field; a blank numeric field is 0). `Date` (the
+  `cyyddd` form both ways, no date as a space and five zeros, leap
+  years, `DateOf`, `Time`, `Before`); `Version` and `Generation` (the
+  guide's formula inverted exactly, unconfirmed past version 1, since
+  the guide's words for the inverse don't invert it); `SplitName`,
+  `JoinName` (17 + 62 characters), `IsVMSName`, `ParseFileSpec` (VMS
+  names with wildcards, quoted ANSI names of up to 17 characters with
+  doubled quotation marks, a quoted VMS name taken as one, versions
+  `;n`, `.n`, `;*`), `QuoteName`, and `SpecOf`, the name the ACP gives
+  back (`NAME.TYPE;v`, `NAME.;v` without a type, `"ANSI";v`;
+  unconfirmed). HDR3 is its 32 bytes as eight little-endian longwords in
+  hexadecimal; HDR4 a space, the rest of the name, and its length at 68.
+  Tests: every label on tp197's `first.tap` and `files.tap` parsed and
+  formatted back byte for byte; INITIALIZE's labels written from fields;
+  the files' names, block counts, record formats, and attributes; the
+  guide's name examples (its `#` is a space); `FuzzParse` and
+  `FuzzFileSpec`. The round trip found that INITIALIZE's empty file has
+  **file sequence number 0**, where the guide implies 1 (COPY's first
+  file on files.tap is 1).
