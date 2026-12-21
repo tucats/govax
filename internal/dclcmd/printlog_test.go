@@ -199,3 +199,29 @@ func TestBatchLogPrints(t *testing.T) {
 		t.Errorf("the log not deleted with its printed job")
 	}
 }
+
+// TestDeleteEntryLog: DELETE/ENTRY/LOG names each entry deleted with the
+// shared DELETED message, its argument "entry n aborting or", as VMS 7.1
+// wrote it for a job not yet run (testdata/rms200b's SETUP); without
+// /LOG nothing is said; an entry not there is NOTDELETED either way.
+func TestDeleteEntryLog(t *testing.T) {
+	t.Parallel()
+
+	s, _ := logSystem(t)
+
+	first := entryOf(t, s.Run("SUBMIT/QUEUE=BQ/HOLD/NOPRINTER J"))
+	second := entryOf(t, s.Run("SUBMIT/QUEUE=BQ/HOLD/NOPRINTER J"))
+
+	if out := s.Run("DELETE/ENTRY=" + first + "/LOG BQ"); out != "%DELETE-I-DELETED, entry "+first+" aborting or deleted\n" {
+		t.Errorf("DELETE/ENTRY/LOG: %q", out)
+	}
+
+	if out := s.Run("DELETE/ENTRY=" + second + " BQ"); out != "" {
+		t.Errorf("DELETE/ENTRY without /LOG: %q", out)
+	}
+
+	if out := s.Run("DELETE/ENTRY=" + first + "/LOG BQ"); !strings.Contains(out, "%DELETE-E-NOTDELETED, error deleting "+first+"\n") ||
+		strings.Contains(out, "DELETED, entry") {
+		t.Errorf("DELETE/ENTRY/LOG of an entry gone: %q", out)
+	}
+}

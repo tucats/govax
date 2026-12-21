@@ -8703,7 +8703,7 @@ SUBMIT [/QUEUE=queue] [/AFTER=time] [/HOLD] [/PARAMETERS=(p1,...)]
       [/NAME=name] [/LOG_FILE=file | /NOLOG_FILE] [/NOPRINTER]
       [/USER=username] [/RESTART] [/RETAIN=...] [/NOTIFY] ... file[,...]
 SHOW ENTRY [n]                            SET ENTRY [qualifiers] n
-DELETE/ENTRY=n [queue]                    STOP/QUEUE/ENTRY=n queue
+DELETE/ENTRY=n [/LOG] [queue]             STOP/QUEUE/ENTRY=n queue
 SYNCHRONIZE [name] [/ENTRY=n] [/QUEUE=queue]
 SET RESTART_VALUE=string                  (in a job)
 ```
@@ -8864,7 +8864,8 @@ A job has the following characteristics:
 and its options. `SET ENTRY` changes a job that isn't running: you can
 hold or release it, or change its time, parameters, name, priority, or
 log file. `DELETE/ENTRY` deletes a job and, like `STOP/QUEUE/ENTRY`,
-ends the job if it is running. `SUBMIT` defines the symbol `$ENTRY` as
+ends the job if it is running. With `/LOG`, it reports each job that it
+deletes (`%DELETE-I-DELETED, entry 19 aborting or deleted`). `SUBMIT` defines the symbol `$ENTRY` as
 the entry number of the new job. `F$GETQUI` gives a procedure the same
 access to queue and job information that `$GETQUI` gives a program
 ([Lexical functions](#lexical-functions)).

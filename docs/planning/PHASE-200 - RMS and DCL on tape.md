@@ -329,6 +329,13 @@ waits on the third run.
 
 ### 2026-12-20 (the phase starts)
 
+- A gap found by rms200b (2026-12-21): DELETE/ENTRY took no /LOG, which
+  RMS200BQ.COM, the procedure that clears the probe's old jobs, gives.
+  VMS 7.1's message for each job, from the author's console, is
+  `%DELETE-I-DELETED, entry 10 aborting or deleted`. govax writes the
+  same; the owner's /NOTIFY notice, "terminated with error status" and
+  `%JBC-F-JOBDELETE`, was already VMS's. dclcmd's `TestDeleteEntryLog`,
+  delete.hlp, and USERS-GUIDE.md's queue commands.
 - Subtask 11, the documents, in part (2026-12-21, while the author runs
   rms200b): what is done now, volume sets told as not yet supported, to
   be finished with subtask 9.

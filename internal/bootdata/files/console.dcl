@@ -2541,10 +2541,12 @@ grammar console
         disallow    hold and release
 
     ! DELETE/ENTRY=(n,...) [queue]: the entries, in queue if it is given.
+    ! /LOG names each entry deleted.
     syntax delete_entry
         parameter   queue_name          -
                     /type=$string
         qualifier   entry/type=$string/list
+        qualifier   log
 
     ! SHOW ENTRY [n,...]: jobs by number, or the user's.
     syntax show_entry

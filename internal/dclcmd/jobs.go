@@ -571,8 +571,13 @@ func (c *Context) SetEntry(list []string, o EntryOptions) error {
 // DeleteEntry is DELETE/ENTRY=(n,...) [queue]: each job deleted, in queue
 // if it is given. A refusal is DELETE's NOTDELETED naming the entry, with
 // the reason under it, and the others are still deleted (unconfirmed:
-// the probe's lists all succeeded).
-func (c *Context) DeleteEntry(list []string, queue string) error {
+// the probe's lists all succeeded). With log (/LOG), each entry deleted
+// is named by the shared DELETED message, its argument "entry n aborting
+// or", whether the job was running or not, as VMS 7.1 wrote it
+// (testdata/rms200b's SETUP, RMS200BQ.COM):
+//
+//	%DELETE-I-DELETED, entry 10 aborting or deleted
+func (c *Context) DeleteEntry(list []string, queue string, log bool) error {
 	if c.RTL == nil {
 		return noQueues()
 	}
@@ -589,6 +594,10 @@ func (c *Context) DeleteEntry(list []string, queue string) error {
 		if convErr == nil {
 			err := c.RTL.DeleteJob(entry, strings.TrimSpace(queue))
 			if err == nil {
+				if log {
+					c.Printf("%%DELETE-I-DELETED, entry %d aborting or deleted\n", entry)
+				}
+
 				continue
 			}
 

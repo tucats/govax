@@ -613,7 +613,7 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().SetEntry(nonEmpty(r.List("ENTRY")), entryOptions(r))
 	})
 	g.Bind("DELETE_ENTRY", func(r *dcl.Result) error {
-		return d.Console.cmd().DeleteEntry(nonEmpty(r.List("ENTRY")), r.String("QUEUE_NAME"))
+		return d.Console.cmd().DeleteEntry(nonEmpty(r.List("ENTRY")), r.String("QUEUE_NAME"), r.Present("LOG") && !r.Negated("LOG"))
 	})
 	g.Bind("SHOW_ENTRY", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowEntry(nonEmpty(r.List("ENTRY")), dclcmd.ShowEntryOptions{

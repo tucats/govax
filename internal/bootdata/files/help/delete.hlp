@@ -200,7 +200,7 @@
 
    Format
 
-     DELETE/ENTRY=(entry[,...]) [queue-name]
+     DELETE/ENTRY=(entry[,...]) [/LOG] [queue-name]
 
 3 Parameter
 
@@ -215,6 +215,16 @@
       /ENTRY=(entry[,...])
 
    The entry numbers of the jobs to delete.
+
+/LOG
+
+      /LOG
+      /NOLOG (default)
+
+   Displays a message for each job that is deleted, whether it was
+   running or not:
+
+     %DELETE-I-DELETED, entry 19 aborting or deleted
 
 3 Examples
 
