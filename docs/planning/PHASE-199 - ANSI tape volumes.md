@@ -530,3 +530,14 @@ subtask 7's oracle.
   run's reel also showed version 7 written as generation 1, version 06,
   and an empty file's HDR3 with end-of-file block 0 (both for subtask
   7).
+- The author's third simh run, B01 alone, found the BADPARAM: a lookup
+  or open by name needs a nonzero FIB$W_DID; with (4,4,0) it worked and
+  gave the result name. A lookup by file ID needs FIB$M_FINDFID
+  (NOSUCHFILE without it, after going to the file, which is how the
+  first run's file ID 3 crashed simh) and gives no result name; a create
+  needs a version (BADFILEVER) and IO$M_ACCESS needs FIB$M_WRITE
+  (BADPARAM); the IOSB's second longword is 0; record attributes gain
+  FAT$M_NOSPAN; no expiration date means the creation date. ANS199
+  starts with the directory ID (4,4,0), the A cases' creates give a
+  version and FIB$M_WRITE, and the whole probe is ready for the
+  author's run.

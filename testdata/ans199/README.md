@@ -135,6 +135,29 @@ next create spaced simh off the end of the data. ANS199's DEACCESS now
 passes the FIB, and B01 tries the FIB's access bits and the lookup's
 forms instead.
 
+## The third run (2026-12-20)
+
+B01's second form, alone, found it: the magnetic tape ACP refuses a
+lookup or open by name with SS$_BADPARAM when FIB$W_DID is 0, and with
+the directory ID (4,4,0) the same lookup worked and gave the result
+name. ANS199 now starts with that directory ID, and B01 sets it to 0
+first. The run also showed:
+
+- a lookup by file ID needs FIB$M_FINDFID (SS$_NOSUCHFILE without it,
+  though the ACP still goes to the file: the first run's file ID 3,
+  past the one file on that reel, spaced simh off the end of its data);
+- a lookup by file ID gives no result name;
+- a create with no version is SS$_BADFILEVER, and IO$M_ACCESS without
+  FIB$M_WRITE is SS$_BADPARAM, both with the directory ID 0;
+- the ACP's functions leave the IOSB's second longword 0;
+- a file's attributes have FAT$M_NOSPAN (8) added to its record
+  attributes, and a file created with no expiration date has the
+  creation date as its expiration date.
+
+The A cases' creates now give a version and FIB$M_WRITE, so they make
+the files the later cases read; B01 tries the directory ID (1,1,0) and
+the refused creates again with (4,4,0).
+
 The first run's cases already showed several things govax does
 otherwise:
 

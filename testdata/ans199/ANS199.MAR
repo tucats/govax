@@ -59,7 +59,9 @@
 ;                       result name (1 at the start)
 ;   ATRS 0|1            whether LOOKUP and OPEN pass P5's attribute list
 ;                       (1 at the start)
-;   DID num seq rvn     the FIB's directory ID (FIB$W_DID)
+;   DID num seq rvn     the FIB's directory ID (FIB$W_DID), (4,4,0) at
+;                       the start: the magnetic tape ACP refuses a
+;                       lookup by name with SS$_BADPARAM when it is 0
 ;   FIBLEN n            the FIB descriptor's length (FIB$K_LENGTH at the
 ;                       start; FIB$K_MTALEN is the magnetic tape ACP's)
 ;
@@ -213,7 +215,9 @@ USEATR:	.LONG	1			; ATRS's setting
 	.ALIGN	LONG
 FIBD:	.LONG	FIB$K_LENGTH		; the FIB, kept from one function
 	.ADDRESS FIB			; to the next
-FIB:	.BLKB	FIB$K_LENGTH
+FIB:	.BLKB	FIB$W_DID
+	.WORD	4,4,0			; FIB$W_DID, as DID sets it
+	.BLKB	FIB$K_LENGTH-FIB$W_DID-6
 
 RESBUF:	.BLKB	128			; the result name
 RESD:	.WORD	128
