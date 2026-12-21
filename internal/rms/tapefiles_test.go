@@ -110,7 +110,7 @@ func TestTapeFilesChosen(t *testing.T) {
 		{"MUA0:*.TXT", 2, []int{2, 3, 1}, 2},
 		{"MUA0:%.TXT;*", 3, []int{3, 1, 2}, 3},
 	} {
-		s.Mounts.setTapeNext("MUA0", c.at)
+		s.Mounts.setTapeNext("MUA0", tapePlace{relative: 1, index: c.at})
 
 		n, _ := s.TapeNameOf(c.text)
 
@@ -127,7 +127,7 @@ func TestTapeFilesChosen(t *testing.T) {
 			}
 		}
 
-		if next := s.Mounts.tapeNext("MUA0"); next != c.next {
+		if next := s.Mounts.tapeNext("MUA0").index; next != c.next {
 			t.Errorf("%s at %d: at %d after, want %d", c.text, c.at, next, c.next)
 		}
 	}
@@ -158,7 +158,7 @@ func TestTapeType(t *testing.T) {
 
 	// From the tape's beginning (TYPE of A.TXT left it after A.TXT):
 	// a name without a version matches every version.
-	s.Mounts.setTapeNext("MUA0", 1)
+	s.Mounts.setTapeNext("MUA0", setStart)
 
 	want := " \nMUA0:[]A.TXT;1\n \nalpha\n\nomega\n \nMUA0:[]B.TXT;1\n \nbeta\n \nMUA0:[]B.TXT;2\n \nbeta two\n"
 	if got, err := s.Type("MUA0:*.TXT"); err != nil || got != want {
@@ -270,7 +270,7 @@ func TestTapeSearchParse(t *testing.T) {
 	s := tapeSession(t)
 	writeText(t, s, "A.TXT", 0, "alpha")
 	writeText(t, s, "B.DAT", 0, "beta")
-	s.Mounts.setTapeNext("MUA0", 1)
+	s.Mounts.setTapeNext("MUA0", setStart)
 
 	if got, err := s.Search("MUA0:*.*;*"); err != nil || strings.Join(got, ",") != "MUA0:[]A.TXT;1,MUA0:[]B.DAT;1" {
 		t.Errorf("*.*;*: %q %v", got, err)

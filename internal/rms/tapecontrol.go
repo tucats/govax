@@ -103,7 +103,7 @@ func (t *MountTable) TapeACPRewindVolume(device string) error {
 		return tapeFailure(r, nil)
 	}
 
-	acp.next = 1
+	acp.at(1)
 
 	return nil
 }
@@ -135,10 +135,10 @@ func (t *MountTable) TapeACPPositionEnd(device string) error {
 		return err
 	}
 
-	acp.next = last
+	acp.at(last)
 
 	if files == 1 && empty {
-		acp.next = 1
+		acp.at(1)
 
 		return seekFile(u, 1)
 	}

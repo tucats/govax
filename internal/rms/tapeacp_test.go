@@ -367,7 +367,7 @@ func TestTapeACPCreates(t *testing.T) {
 
 		u := mt.TapeUnit("MUA0:")
 		_, _, err := scanFiles(u, 1, func(e tapeEntry) bool {
-			list = append(list, infoOf(e).Spec)
+			list = append(list, infoOf(e, 1).Spec)
 
 			return false
 		})

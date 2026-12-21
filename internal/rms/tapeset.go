@@ -139,7 +139,9 @@ type TapeVolumeAnswer struct {
 type switchKind int
 
 const (
-	switchWrite switchKind = iota // a file written goes on
+	switchWrite  switchKind = iota // a file written goes on
+	switchRead                     // a file read goes on
+	switchVolume                   // a volume a walk or an open needs
 )
 
 // volumeSwitch is a switch of volumes under way: the ACP has ended or
@@ -322,9 +324,442 @@ func (t *MountTable) TapeNextVolume(device string, a TapeVolumeAnswer) error {
 		}
 
 		return p.file.continueOn(u, acp, m, vol1, p.need.Relative)
+	case switchRead:
+		h, vol1, trouble, refused, err := t.readableSection(device, m, u, label, p.file)
+		if err != nil {
+			return err
+		}
+
+		if trouble != TapeTroubleNone {
+			return again(trouble, refused)
+		}
+
+		m.arrive(vol1, p.need.Relative)
+		p.file.hdrs, p.file.blocks, p.file.atEnd, p.file.info.Index = h, 0, false, 1
+		acp.pending = nil
+		acp.at(1)
+
+		return nil
+	case switchVolume:
+		labels, err := t.ReadTapeLabels(device)
+		if err != nil {
+			return err
+		}
+
+		switch {
+		case !labels.Labeled():
+			return again(TapeTroubleBlank, "")
+		case labels.Volume.ID != label:
+			return again(TapeTroubleWrongVolume, labels.Volume.ID)
+		}
+
+		// The place stays where it was, on the volume it was on: the
+		// function called again asks from there.
+		was := acp.nextVolume
+		if was == 0 {
+			was = m.Relative
+		}
+
+		m.arrive(*labels.Volume, p.need.Relative)
+		acp.pending, acp.nextVolume = nil, 0
+
+		if was != m.Relative {
+			acp.nextVolume = was
+		}
+
+		return nil
 	}
 
 	return nil
+}
+
+// arrive makes vol1, relative volume n of m's set, the volume loaded,
+// its label kept for a request for it later (a volume past the labels
+// MOUNT was given takes the label its reply named).
+func (m *TapeMount) arrive(vol1 ansilabel.Volume1, n int) {
+	m.Volume, m.Relative = vol1, n
+
+	if n == len(m.Labels)+1 {
+		m.Labels = append(m.Labels, vol1.ID)
+	}
+}
+
+// askVolume unloads the reel in device's drive and makes the switch to
+// relative volume n of m's set pending, returning its request: REMOUNT
+// for a volume before the one loaded, as VMS 7.1 asked for RMS201 to
+// list the set again (testdata/rms200b's D01), else MOUNT, as it asked
+// for RMS202 once more after it; MOUNT NEW for a volume whose label
+// isn't known.
+func (t *MountTable) askVolume(device string, m *TapeMount, u *TapeUnit, acp *tapeACP, n int) error {
+	if acp.pending == nil {
+		if _, err := u.Unload(); err != nil {
+			return err
+		}
+
+		need := m.nextRequest(normalizeDeviceName(device), n)
+		if n < m.Relative && need.Label != "" {
+			need.Request = TapeRemountVolume
+		}
+
+		acp.pending = &volumeSwitch{kind: switchVolume, need: need}
+	}
+
+	return acp.pending.needed()
+}
+
+// tapePlace is a file's place in a volume set (design item 7): the
+// relative volume it starts on, and its index there, from 1 (a file's
+// continuation is index 1 of the volume after).
+type tapePlace struct {
+	relative, index int
+}
+
+// before reports whether p comes before q in the set.
+func (p tapePlace) before(q tapePlace) bool {
+	return p.relative < q.relative || p.relative == q.relative && p.index < q.index
+}
+
+// setStart is the place of a set's first file.
+var setStart = tapePlace{relative: 1, index: 1}
+
+// setWalk is a walk of a volume set's files under way, kept in the ACP
+// across the switches of volumes it needs (design item 6): called again
+// after a switch, it goes on from where it was.
+type setWalk struct {
+	// key names the walk (its caller's question); from is where it
+	// started, and at the file it reads next.
+	key      string
+	from, at tapePlace
+
+	// wrapped says the walk has reached the set's end and gone on from
+	// its start, to from.
+	wrapped bool
+
+	// files are the files found so far, in the walk's order, and carry
+	// the one of them whose next section is on the next volume (-1 for
+	// none, or one whose start the walk didn't see). goesOn says the
+	// last file read on the volume ends with EOV labels.
+	files  []TapeEntry
+	carry  int
+	goesOn bool
+
+	done bool
+}
+
+// setListing is a finished walk of every file, kept for a search that
+// goes on ($SEARCH called again), which VMS's ACP continues where it
+// is: listing the set again would ask for its volumes again.
+type setListing struct {
+	from  tapePlace
+	files []TapeEntry
+}
+
+// walkSet gives the files of the labeled tape or volume set mounted on
+// device in the order a search finds them (VMS 7.1: from the file the
+// tape is at to the end, then from the beginning, testdata/rms200's
+// C02): from the file at from to the end of the set, then from the
+// set's start back to from. Each file starts a TapeEntry when its first
+// section is read, at its place; its blocks are its sections' added up
+// (VMS 7.1's DIRECTORY/FULL of BIG.DAT, 600 of 487 and 113, testdata/
+// rms200b's D01); a section whose file started before the walk began is
+// passed over. With stop, the walk ends at the first file stop takes,
+// its blocks its first section's (unconfirmed: VMS 7.1 opened BIG.DAT
+// without asking for RMS202, R01), the tape left after it. A volume the
+// walk needs that isn't loaded is a *TapeVolumeNeeded (askVolume), and
+// the walk, called again with the same key once it is there, goes on.
+// Without fresh, a walk of every file that has been made from from
+// before is given again (setListing).
+func (t *MountTable) walkSet(device, key string, from tapePlace, stop func(TapeEntry) bool, fresh bool) ([]TapeEntry, error) {
+	m, acp, u, err := t.labeledMount(device)
+	if err != nil {
+		return nil, err
+	}
+
+	if acp.open != nil {
+		return nil, ErrACPAccessConflict
+	}
+
+	if l := acp.listing; !fresh && stop == nil && l != nil && l.from == from {
+		return l.files, nil
+	}
+
+	w := acp.walk
+	if w == nil || w.key != key || w.from != from {
+		w = &setWalk{key: key, from: from, at: from, carry: -1}
+		acp.walk = w
+	}
+
+	for !w.done {
+		if w.at.relative != m.Relative {
+			return nil, t.askVolume(device, m, u, acp, w.at.relative)
+		}
+
+		if err := w.readVolume(u, m.Relative, stop); err != nil {
+			acp.walk = nil
+
+			return nil, err
+		}
+	}
+
+	acp.walk = nil
+
+	if stop == nil {
+		acp.listing = &setListing{from: from, files: w.files}
+	}
+
+	return w.files, nil
+}
+
+// readVolume reads w's files on the volume loaded, relative volume
+// relative, from w.at on, to the volume's end, where it decides what
+// comes next: the next volume when the last file goes on, else the
+// set's start when the walk hasn't wrapped, else the end of the walk.
+func (w *setWalk) readVolume(u *TapeUnit, relative int, stop func(TapeEntry) bool) error {
+	if err := seekFile(u, w.at.index); err != nil {
+		return err
+	}
+
+	for {
+		h, end, err := readHeaders(u)
+		if err != nil {
+			return err
+		}
+
+		// Back at from after wrapping: done (a continuation section,
+		// counted, goes first).
+		if w.wrapped && !w.at.before(w.from) && (end || h.h1.Section <= 1) {
+			w.done = true
+
+			return nil
+		}
+
+		if end {
+			switch {
+			case w.goesOn:
+				w.at, w.goesOn = tapePlace{relative: relative + 1, index: 1}, false
+			case !w.wrapped && w.from != setStart:
+				w.wrapped, w.at = true, setStart
+			default:
+				w.done = true
+			}
+
+			return nil
+		}
+
+		blocks, goesOn, err := readTrailers(u)
+		if err != nil {
+			return err
+		}
+
+		w.goesOn = goesOn
+
+		switch {
+		case h.h1.Section > 1:
+			if w.carry >= 0 && w.files[w.carry].ID.Num == uint16(h.h1.Sequence) {
+				w.files[w.carry].Blocks += blocks
+			}
+		case h.empty():
+		default:
+			w.files = append(w.files, TapeEntry{
+				TapeFileInfo: infoOf(tapeEntry{index: w.at.index, hdrs: h}, relative),
+				Attributes:   tapeAttributes(h),
+				Blocks:       blocks,
+			})
+			w.carry = len(w.files) - 1
+
+			if stop != nil && stop(w.files[w.carry]) {
+				w.done = true
+
+				return nil
+			}
+		}
+
+		if !goesOn {
+			w.carry = -1
+		}
+
+		w.at.index++
+	}
+}
+
+// readTrailers moves the tape from a file's data, just past its header
+// labels' tape mark, past its trailer labels to the next file's
+// headers, reading the first: its block count, and whether it is EOV1,
+// the file going on on the next volume.
+func readTrailers(u *TapeUnit) (blocks int, goesOn bool, err error) {
+	if err := skipMarks(u, 1); err != nil {
+		return 0, false, err
+	}
+
+	r, err := u.Read(false, MaxTapeRead)
+	if err != nil {
+		return 0, false, err
+	}
+
+	if r.Outcome != TapeOK {
+		return 0, false, nil
+	}
+
+	if l, perr := ansilabel.Parse(r.Data); perr == nil {
+		if h1, ok := l.(*ansilabel.Header1); ok {
+			blocks, goesOn = h1.BlockCount, h1.Kind == ansilabel.KindEOV
+		}
+	}
+
+	return blocks, goesOn, skipMarks(u, 1)
+}
+
+// readableSection checks the reel in device's drive as the set's next
+// volume, labeled label, for f read across it: its label, and its first
+// file's header labels, f's next section, of the same file and set (the
+// set's identifier unchecked under MOUNT/OVERRIDE=SETID). It returns
+// the section's headers and the volume's VOL1, the tape in the
+// section's data, or the trouble that refuses the reel (a section that
+// isn't f's is refused as a wrong volume, unconfirmed).
+func (t *MountTable) readableSection(device string, m *TapeMount, u *TapeUnit, label string, f *TapeFile) (tapeHeaders, ansilabel.Volume1, TapeVolumeTrouble, string, error) {
+	labels, err := t.ReadTapeLabels(device)
+	if err != nil {
+		return tapeHeaders{}, ansilabel.Volume1{}, TapeTroubleNone, "", err
+	}
+
+	switch {
+	case !labels.Labeled():
+		return tapeHeaders{}, ansilabel.Volume1{}, TapeTroubleBlank, "", nil
+	case labels.Volume.ID != label:
+		return tapeHeaders{}, ansilabel.Volume1{}, TapeTroubleWrongVolume, labels.Volume.ID, nil
+	}
+
+	if err := seekFile(u, 1); err != nil {
+		return tapeHeaders{}, ansilabel.Volume1{}, TapeTroubleNone, "", err
+	}
+
+	h, end, err := readHeaders(u)
+	if err != nil {
+		return tapeHeaders{}, ansilabel.Volume1{}, TapeTroubleNone, "", err
+	}
+
+	was := f.hdrs.h1
+	if end || h.h1.FileID != was.FileID || h.h1.Sequence != was.Sequence || h.h1.Section != was.Section+1 ||
+		!m.OverrideSetID && h.h1.FileSet != m.SetID {
+		return tapeHeaders{}, ansilabel.Volume1{}, TapeTroubleWrongVolume, labels.Volume.ID, nil
+	}
+
+	return h, *labels.Volume, TapeTroubleNone, "", nil
+}
+
+// sectionEnded reads the trailer label after the tape mark that ended a
+// section's data, the tape just past that mark, and reports whether it
+// is EOV1: the file goes on on the next volume. Otherwise the tape is
+// put back where it was.
+func sectionEnded(u *TapeUnit) (bool, error) {
+	r, err := u.Read(false, MaxTapeRead)
+	if err != nil {
+		return false, err
+	}
+
+	if r.Outcome != TapeOK {
+		return false, nil
+	}
+
+	l, perr := ansilabel.Parse(r.Data)
+	if h1, ok := l.(*ansilabel.Header1); perr == nil && ok && h1.Kind == ansilabel.KindEOV {
+		return true, nil
+	}
+
+	if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeOK {
+		return false, tapeFailure(r, err)
+	}
+
+	return false, nil
+}
+
+// leaveSection ends the volume f is read from at its EOV labels: the
+// reel unloaded, and the switch to the next volume pending, which it
+// returns.
+func (f *TapeFile) leaveSection(u *TapeUnit, acp *tapeACP) error {
+	m, _, _, err := f.table.labeledMount(f.key)
+	if err != nil {
+		return err
+	}
+
+	if _, err := u.Unload(); err != nil {
+		return err
+	}
+
+	acp.pending = &volumeSwitch{kind: switchRead, file: f, need: m.nextRequest(f.key, m.Relative+1)}
+
+	return acp.pending.needed()
+}
+
+// NextVolume is $NXTVOL on f: the rest of the volume passed over and the
+// next volume of the set asked for (a *TapeVolumeNeeded), the call made
+// again once it is there, which then succeeds. A file being written
+// ends its volume where it is, as a write at the end of the tape does
+// (unconfirmed for a file written: rms200b read with $NXTVOL), and one
+// opened to write and not written is at its end; one read
+// skips the rest of its section's data, and at the end of a file whose
+// last section this is, it is ErrACPEndOfFile (RMS$_EOF, as VMS 7.1's
+// $NXTVOL of a file on one volume, testdata/rms200's R04).
+func (f *TapeFile) NextVolume() error {
+	u, acp, err := f.unit()
+	if err != nil {
+		return err
+	}
+
+	m, _, _, err := f.table.labeledMount(f.key)
+	if err != nil {
+		return err
+	}
+
+	switch {
+	case acp.pending != nil:
+		// A write that ended the volume (a flush first) has asked
+		// already: the volume it asked for is the one to wait for.
+		if f.nextTo == 0 {
+			f.nextTo = acp.pending.need.Relative
+		}
+
+		return acp.pending.needed()
+	case f.nextTo != 0 && m.Relative >= f.nextTo:
+		f.nextTo = 0
+
+		return nil
+	case f.write && f.trailed:
+		// Opened to write and not written: at its end (VMS 7.1's
+		// RMS$_EOF, testdata/rms200's R04, A.DAT opened for $PUT).
+		return ErrACPEndOfFile
+	}
+
+	if f.write {
+		if err := f.endVolume(u, acp, m); err != nil {
+			return err
+		}
+
+		f.nextTo = m.Relative + 1
+
+		return acp.pending.needed()
+	}
+
+	if !f.atEnd {
+		if err := skipMarks(u, 1); err != nil {
+			return err
+		}
+	}
+
+	ended, err := sectionEnded(u)
+	if err != nil {
+		return err
+	}
+
+	if !ended {
+		f.atEnd = true
+
+		return ErrACPEndOfFile
+	}
+
+	f.nextTo = m.Relative + 1
+
+	return f.leaveSection(u, acp)
 }
 
 // writableVolume readies the reel in device's drive as the set's next
@@ -404,9 +839,10 @@ func (f *TapeFile) continueOn(u *TapeUnit, acp *tapeACP, m *TapeMount, vol1 ansi
 		return err
 	}
 
-	m.Volume, m.Relative = vol1, n
+	m.arrive(vol1, n)
 	f.hdrs, f.blocks, f.trailed, f.atEnd = h, 0, false, false
-	acp.pending, acp.next = nil, 1
+	acp.pending = nil
+	acp.at(1)
 
 	return nil
 }

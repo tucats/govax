@@ -216,6 +216,7 @@ The program's are Phase 197's Part B. This phase's own:
      labels, the reel unloaded), the next volume's checks and labels
      (`TapeNextVolume`), reading on at EOV, going back (REMOUNT),
      $NXTVOL; held to the probe's reels byte for byte.
+     (done 2026-12-21)
    - 9d. The operator: the requests and messages through OPCOM, the
      answers (REPLY/TO with the label, /INITIALIZE_TAPE, /BLANK_TAPE,
      /ABORT), the waits, in a program's RMS service and in a command.
@@ -528,6 +529,39 @@ set identifier.
 
 ### 2026-12-20 (the phase starts)
 
+- Subtask 9c finished (2026-12-21), reading and walking across. A read
+  that meets EOV1 after a section's data unloads the reel and returns
+  the request (`sectionEnded`, `leaveSection`); `TapeNextVolume` then
+  checks the reel's label and its first file's HDR1 (the next section
+  of the same file, the set's identifier unless /OVERRIDE=SETID) and
+  the read goes on in its data. `TapeFile.NextVolume` is $NXTVOL: a
+  file read skips to its section's end (by tape marks, no blocks read,
+  as N01's direct I/O count showed) and asks for the next volume, or is
+  RMS$_EOF at the last section; a file written ends its volume; one
+  opened to write and not written is at its end (rms200's R04 as
+  before). The program's $NXTVOL calls it. Places are per volume
+  (design item 7): `TapeFileInfo.Relative`, the ID's third part the
+  relative volume a file starts on, the ACP's place carrying its volume
+  (`tapePlace`, `acp.nextVolume`), a search's NAM$L_WCC the place's
+  volume above its index (0 on a single volume, so nothing there
+  changed). `walkSet` is every listing of a labeled tape now
+  (`TapeFiles`, `$SEARCH`): from the place to the end of the set, then
+  from its start back to the place, asking for each volume it needs,
+  REMOUNT going back and MOUNT going forward, its state kept in the ACP
+  across the switches; a file's blocks are its sections' added up; a
+  lookup stops at the file's first section (BIG.DAT opened with no
+  request, its blocks there the first section's: unconfirmed). A
+  $SEARCH that goes on takes its first call's walk (`setListing`)
+  rather than asking for the volumes again; a create forgets it. An
+  access of a file on a volume not loaded asks for it. The ACP's own
+  `$QIO` lookups stay on the volume loaded (design item 5). Tests:
+  `TestTapeVolumeSetReadsAcross` (R01, 600 records, one request),
+  `TestTapeVolumeSetNextVolume` (N01: record 487, counting from 0, after
+  $NXTVOL), `TestTapeVolumeSetListing` (D01: BIG.DAT (1,1,1) 600 blocks,
+  SMALL.DAT (2,1,2); the second listing REMOUNT then MOUNT), and
+  `TestTapeVolumeSetLookups` (SMALL.DAT found forward with no request,
+  BIG.DAT again a REMOUNT), all over VMS's own reels. The device's
+  label after a switch, and the operator, are the callers' (9d).
 - Subtask 9c in part, writing across (2026-12-21): `rms/tapeset.go`.
   A write that leaves the tape at EOT ends the volume (a tape mark,
   EOV1 to EOV4, EOV1 this volume's blocks, two tape marks) and unloads

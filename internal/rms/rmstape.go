@@ -842,8 +842,7 @@ func tapeStatus(sts uint32) tapeRABService {
 // tapeRABServices are the RAB services past $GET and $PUT on a tape
 // file, by the service's name: VMS 7.1's statuses for what a tape can't
 // do (R04: $UPDATE and $TRUNCATE RMS$_CUR, $DELETE RMS$_IOP, $FLUSH
-// success, $NXTVOL RMS$_EOF on a file at its end, which on one volume
-// every file is until subtask 9), and the rest carried out.
+// success), and the rest carried out.
 var tapeRABServices = map[string]tapeRABService{
 	"FIND": func(ctx *Context, rab uint32, h *FileHandle) (uint32, error) {
 		return ctx.getTape(rab, h, true)
@@ -859,7 +858,38 @@ var tapeRABServices = map[string]tapeRABService{
 	"FREE":       tapeStatus(rmsNormal),
 	"RELEASE":    tapeStatus(rmsNormal),
 	"DISCONNECT": tapeStatus(rmsNormal),
-	"NXTVOL":     tapeStatus(rmsEOF),
+	"NXTVOL":     func(ctx *Context, rab uint32, h *FileHandle) (uint32, error) { return ctx.nextVolumeTape(rab, h) },
+}
+
+// nextVolumeTape is $NXTVOL on a tape file (TapeFile.NextVolume): the
+// set's next volume, the next $GET reading its first record (VMS 7.1's
+// record 487 of BIG.DAT, testdata/rms200b's N01), or a file written
+// going on there, its records so far written first; RMS$_EOF for a file
+// whose last section is on this volume (R04), the file then at its end.
+func (ctx *Context) nextVolumeTape(rab uint32, h *FileHandle) (uint32, error) {
+	t := h.tape
+
+	if t.write {
+		if err := t.stream.Flush(); err != nil {
+			return rabStatus(ctx, rab, tapeErrorStatus(err), 0)
+		}
+	}
+
+	err := t.file.NextVolume()
+
+	switch {
+	case errors.Is(err, ErrACPEndOfFile):
+		t.eof = true
+
+		return rabStatus(ctx, rab, rmsEOF, 0)
+	case err != nil:
+		return rabStatus(ctx, rab, tapeErrorStatus(err), 0)
+	}
+
+	t.stream.Reset()
+	t.eof, t.found, t.hasFound = false, nil, false
+
+	return rabStatus(ctx, rab, rmsNormal, 0)
 }
 
 // tapeRAB carries out service on h, a tape file: a table lookup.
@@ -924,7 +954,22 @@ func SysNxtvol(ctx *Context, argv []uint32) (uint32, error) {
 const (
 	wccTapeShift = 17
 	wccTapeCount = 1<<wccTapeShift - 1
+
+	// wccIndexBits are the bits of the file the search started from
+	// that hold its index on its volume; its relative volume, less one,
+	// is above them, 0 for a single volume.
+	wccIndexBits = 10
 )
+
+// wcc is p as a search's NAM$L_WCC keeps it, before the shift.
+func (p tapePlace) wcc() uint32 {
+	return uint32(max(p.relative, 1)-1)<<wccIndexBits | uint32(p.index)
+}
+
+// wccPlace is the place wcc (shifted down) keeps.
+func wccPlace(wcc uint32) tapePlace {
+	return tapePlace{relative: int(wcc>>wccIndexBits) + 1, index: int(wcc & (1<<wccIndexBits - 1))}
+}
 
 // searchTape is $SEARCH of p, a name on the labeled tape key: each file
 // p names in turn, in the order the tape gives them (TapeFiles), its
@@ -946,12 +991,12 @@ func (ctx *Context) searchTape(nam, wcc uint32, p parsedName, key string) (sts, 
 		return rmsNoMoreFiles, ssNoMoreFiles, nil
 	}
 
-	start, count := int(wcc>>wccTapeShift), int(wcc&wccTapeCount)
+	start, count := wccPlace(wcc>>wccTapeShift), int(wcc&wccTapeCount)
 	if wcc == 0 {
 		start, count = ctx.Session.Mounts.tapeNext(key), 0
 	}
 
-	files, err := ctx.Session.tapeFilesFrom(n, start, true)
+	files, err := ctx.Session.tapeFilesFrom(n, start, true, wcc == 0)
 	if err != nil {
 		sts, stv := tapeACPStatus(err)
 
@@ -990,7 +1035,7 @@ func (ctx *Context) searchTape(nam, wcc uint32, p parsedName, key string) (sts, 
 		return 0, 0, err
 	}
 
-	if err := ctx.storeLongword(nam+namWCC, uint32(start)<<wccTapeShift|uint32(count+1)); err != nil {
+	if err := ctx.storeLongword(nam+namWCC, start.wcc()<<wccTapeShift|uint32(count+1)); err != nil {
 		return 0, 0, err
 	}
 

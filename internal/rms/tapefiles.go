@@ -142,7 +142,7 @@ type TapeEntry struct {
 // count; INITIALIZE's empty file isn't one. The tape is left at the end
 // of the volume.
 func (t *MountTable) TapeACPFiles(device string) ([]TapeEntry, error) {
-	_, acp, u, err := t.labeledMount(device)
+	m, acp, u, err := t.labeledMount(device)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +164,7 @@ func (t *MountTable) TapeACPFiles(device string) ([]TapeEntry, error) {
 		}
 
 		if end {
-			acp.next = index
+			acp.at(index)
 
 			return files, nil
 		}
@@ -198,7 +198,7 @@ func (t *MountTable) TapeACPFiles(device string) ([]TapeEntry, error) {
 		}
 
 		files = append(files, TapeEntry{
-			TapeFileInfo: infoOf(tapeEntry{index: index, hdrs: h}),
+			TapeFileInfo: infoOf(tapeEntry{index: index, hdrs: h}, m.Relative),
 			Attributes:   tapeAttributes(h),
 			Blocks:       blocks,
 		})
@@ -225,15 +225,17 @@ func (n TapeName) matchesVersion(v int) bool {
 
 // TapeFiles are the files on n's tape that n names, in the order VMS
 // 7.1's search of a tape gave them (testdata/rms200's C02): from the
-// file the tape is at to the end of the volume, then from its
-// beginning. A search (a wildcard, or the version "*") gives every file
-// it matches and leaves the tape where it started, so the next search
-// starts there too; a lookup without one gives the first match and
-// leaves the tape at it. Nothing matching is a *NotFoundError.
+// file the tape is at to the end of the volume (of a volume set, the
+// set), then from its beginning (walkSet). A search (a wildcard, or the
+// version "*") gives every file it matches and leaves the tape where it
+// started, so the next search starts there too; a lookup without one
+// gives the first match and leaves the tape at it. Nothing matching is
+// a *NotFoundError; a volume of the set needed is a *TapeVolumeNeeded,
+// and TapeFiles is called again once it is there.
 func (s *Session) TapeFiles(n TapeName) ([]TapeEntry, error) {
 	start := s.Mounts.tapeNext(n.Device)
 
-	chosen, err := s.tapeFilesFrom(n, start, n.Search())
+	chosen, err := s.tapeFilesFrom(n, start, n.Search(), true)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +248,7 @@ func (s *Session) TapeFiles(n TapeName) ([]TapeEntry, error) {
 	case n.Search():
 		s.Mounts.setTapeNext(n.Device, start)
 	default:
-		s.Mounts.setTapeNext(n.Device, chosen[0].Index)
+		s.Mounts.setTapeNext(n.Device, chosen[0].place())
 
 		if _, acp, _, err := s.Mounts.labeledMount(n.Device); err == nil {
 			acp.lookups++
@@ -279,13 +281,20 @@ func (s *Session) TapeLookups(spec string) (count int, ok bool) {
 	return acp.lookups, true
 }
 
-// tapeFilesFrom are the files on n's tape that n names, from file start
-// (counting from 1) to the end of the volume, then from its beginning:
-// every match when every is true, else the first. The tape's place
-// is where it was before (reading the labels moves it).
-func (s *Session) tapeFilesFrom(n TapeName, start int, every bool) ([]TapeEntry, error) {
+// tapeFilesFrom are the files on n's tape that n names, from the file
+// at start to the end of the volume or set, then from its beginning
+// (walkSet): every match when every is true, else the first. The tape's
+// place is where it was before (reading the labels moves it), also when
+// a volume is needed, so that the call made again asks the same. A
+// search that goes on (not fresh) takes the files its first call found.
+func (s *Session) tapeFilesFrom(n TapeName, start tapePlace, every, fresh bool) ([]TapeEntry, error) {
+	var stop func(TapeEntry) bool
+	if !every {
+		stop = n.matches
+	}
+
 	was := s.Mounts.tapeNext(n.Device)
-	all, err := s.Mounts.TapeACPFiles(n.Device)
+	all, err := s.Mounts.walkSet(n.Device, n.File()+";"+n.Version+strconv.FormatBool(every), start, stop, fresh)
 
 	s.Mounts.setTapeNext(n.Device, was)
 
@@ -293,26 +302,10 @@ func (s *Session) tapeFilesFrom(n TapeName, start int, every bool) ([]TapeEntry,
 		return nil, err
 	}
 
-	first := len(all)
-
-	for i, e := range all {
-		if e.Index >= start {
-			first = i
-
-			break
-		}
-	}
-
-	ordered := append(append([]TapeEntry{}, all[first:]...), all[:first]...)
-
 	var chosen []TapeEntry
 
-	for _, e := range ordered {
-		// A name is matched as it is and as it is shown: "*.*" takes a
-		// name without a period, shown "NAME"., and "A*.*" doesn't
-		// (VMS 7.1, testdata/rms200's B02).
-		named := WildMatch(n.File(), e.Name) || WildMatch(n.File(), ansilabel.ShownName(e.Name))
-		if !named || !n.matchesVersion(e.Version) {
+	for _, e := range all {
+		if !n.matches(e) {
 			continue
 		}
 
@@ -326,21 +319,46 @@ func (s *Session) tapeFilesFrom(n TapeName, start int, every bool) ([]TapeEntry,
 	return chosen, nil
 }
 
-// tapeNext is the file (from 1) the labeled tape on device is at or
-// before, where the ACP's next lookup starts; 1 for none.
-func (t *MountTable) tapeNext(device string) int {
-	if _, acp, _, err := t.labeledMount(device); err == nil {
-		return acp.next
-	}
+// matches reports whether e is a file n names. A name is matched as it
+// is and as it is shown: "*.*" takes a name without a period, shown
+// "NAME"., and "A*.*" doesn't (VMS 7.1, testdata/rms200's B02).
+func (n TapeName) matches(e TapeEntry) bool {
+	named := WildMatch(n.File(), e.Name) || WildMatch(n.File(), ansilabel.ShownName(e.Name))
 
-	return 1
+	return named && n.matchesVersion(e.Version)
 }
 
-// setTapeNext makes next the file the labeled tape on device is at for
-// the ACP's next lookup.
-func (t *MountTable) setTapeNext(device string, next int) {
-	if _, acp, _, err := t.labeledMount(device); err == nil {
-		acp.next = next
+// place is e's place in its volume set.
+func (e TapeEntry) place() tapePlace {
+	return tapePlace{relative: max(e.Relative, 1), index: e.Index}
+}
+
+// tapeNext is the place of the file the labeled tape on device is at or
+// before, where the ACP's next lookup starts: on a volume set, a place
+// on a volume not loaded after a search that went on to others; the
+// first file for none.
+func (t *MountTable) tapeNext(device string) tapePlace {
+	if m, acp, _, err := t.labeledMount(device); err == nil {
+		relative := acp.nextVolume
+		if relative == 0 {
+			relative = max(m.Relative, 1)
+		}
+
+		return tapePlace{relative: relative, index: acp.next}
+	}
+
+	return setStart
+}
+
+// setTapeNext makes the file at p the place of the labeled tape on
+// device for the ACP's next lookup.
+func (t *MountTable) setTapeNext(device string, p tapePlace) {
+	if m, acp, _, err := t.labeledMount(device); err == nil {
+		acp.at(p.index)
+
+		if p.relative != max(m.Relative, 1) {
+			acp.nextVolume = p.relative
+		}
 	}
 }
 

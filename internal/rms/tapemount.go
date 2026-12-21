@@ -173,6 +173,9 @@ func (t *MountTable) MountTapeLabeled(device string, m TapeMount) error {
 
 	m.Foreign = false
 
+	// The reel mounted is the set's first volume, unless said otherwise.
+	m.Relative = max(m.Relative, 1)
+
 	return t.recordTapeMount(key, m)
 }
 

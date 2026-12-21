@@ -100,6 +100,23 @@ type tapeACP struct {
 	// pending is the switch of volumes under way (tapeset.go), nil for
 	// none.
 	pending *volumeSwitch
+
+	// nextVolume is the relative volume of a volume set next is on, 0
+	// for the volume loaded: a search leaves the place where it started,
+	// though it went on to other volumes (tapePlace).
+	nextVolume int
+
+	// walk is a walk of the set under way, waiting for a volume, and
+	// listing the last walk of every file, for a search that goes on
+	// (tapeset.go); a file created forgets both.
+	walk    *setWalk
+	listing *setListing
+}
+
+// at makes the file index of the volume loaded the place a lookup from
+// the current position starts.
+func (a *tapeACP) at(index int) {
+	a.next, a.nextVolume = index, 0
 }
 
 // tapeHeaders are a file's header labels, as read from the tape.
@@ -126,16 +143,20 @@ func (h tapeHeaders) empty() bool {
 }
 
 // id is the file's ID (Decision 6).
-func (h tapeHeaders) id() FileID {
-	return FileID{Num: uint16(h.h1.Sequence), Seq: uint16(h.h1.Section), Rvn: 1}
+func (h tapeHeaders) id(relative int) FileID {
+	return FileID{Num: uint16(h.h1.Sequence), Seq: uint16(h.h1.Section), Rvn: uint8(max(relative, 1))}
 }
 
 // TapeFileInfo is what a lookup or a create says of a file.
 type TapeFileInfo struct {
 	// ID is the file's ID (Decision 6), and Index its place on the tape,
-	// from 1, which a wildcard lookup's context keeps.
-	ID    FileID
-	Index int
+	// from 1, which a wildcard lookup's context keeps. On a volume set,
+	// Relative is the relative volume it starts on, Index its place
+	// there, and ID's third part Relative too (VMS 7.1 gave SMALL.DAT,
+	// on RMS202, the ID (2,1,2): testdata/rms200b's D01).
+	ID       FileID
+	Index    int
+	Relative int
 
 	// Name is the file's name as its labels hold it, Version its version,
 	// and Spec the name and version as the ACP returns them
@@ -262,6 +283,10 @@ type TapeFile struct {
 	// records are written by them, whether or not the labels hold them
 	// (Stream; a mount /NOHDR3 writes no HDR3).
 	given *[ansilabel.AttributesSize]byte
+
+	// nextTo is the relative volume a $NXTVOL waits for (NextVolume,
+	// tapeset.go), 0 for none.
+	nextTo int
 }
 
 // Info is the file's TapeFileInfo.
@@ -438,18 +463,20 @@ func scanFiles(u *TapeUnit, from int, visit func(tapeEntry) bool) (int, bool, er
 	}
 }
 
-// infoOf is the TapeFileInfo of the file e.
-func infoOf(e tapeEntry) TapeFileInfo {
+// infoOf is the TapeFileInfo of the file e, on relative volume relative
+// of its set.
+func infoOf(e tapeEntry, relative int) TapeFileInfo {
 	name, v := e.hdrs.name(), e.hdrs.h1.Version()
+	relative = max(relative, 1)
 
-	return TapeFileInfo{ID: e.hdrs.id(), Index: e.index, Name: name, Version: v, Spec: ansilabel.SpecOf(name, v)}
+	return TapeFileInfo{ID: e.hdrs.id(relative), Index: e.index, Relative: relative, Name: name, Version: v, Spec: ansilabel.SpecOf(name, v)}
 }
 
 // matcher is the test a lookup makes of each file, and the error a name
 // it can't look for gives once there is a file to compare it with.
 func (l TapeLookup) matcher() (func(tapeHeaders) bool, error) {
 	if l.ByID {
-		return func(h tapeHeaders) bool { return h.id().Num == l.ID.Num }, nil
+		return func(h tapeHeaders) bool { return h.id(1).Num == l.ID.Num }, nil
 	}
 
 	if l.Name == "" {
@@ -497,7 +524,7 @@ func (l TapeLookup) matcher() (func(tapeHeaders) bool, error) {
 // wildcard lookup that goes on), ErrACPAccessConflict while a file is
 // accessed, and the name's error (TapeLookup's Name).
 func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, error) {
-	_, acp, u, err := t.labeledMount(device)
+	m, acp, u, err := t.labeledMount(device)
 	if err != nil {
 		return TapeFileInfo{}, err
 	}
@@ -570,9 +597,9 @@ func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, e
 		return TapeFileInfo{}, ErrACPNoSuchFile
 	}
 
-	acp.next = found.index
+	acp.at(found.index)
 
-	return infoOf(found), nil
+	return infoOf(found, m.Relative), nil
 }
 
 // TapeACPAccess opens the file info names, which TapeACPLookup has just
@@ -588,6 +615,12 @@ func (t *MountTable) TapeACPAccess(device string, info TapeFileInfo, a TapeAcces
 
 	if acp.open != nil {
 		return nil, ErrACPAccessConflict
+	}
+
+	// A file of a volume set on a volume not loaded: that volume asked
+	// for, and the access made again once it is there.
+	if info.Relative != 0 && info.Relative != m.Relative {
+		return nil, t.askVolume(device, m, u, acp, info.Relative)
 	}
 
 	// The labels again, the tape back at the file's start.
@@ -622,7 +655,8 @@ func (t *MountTable) TapeACPAccess(device string, info TapeFileInfo, a TapeAcces
 		}
 	}
 
-	acp.open, acp.next = f, info.Index
+	acp.open = f
+	acp.at(info.Index)
 
 	return f, nil
 }
@@ -765,10 +799,11 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 
 	// The name as given, though a mount /NOHDR3 keeps only its first 17
 	// characters on the tape (VMS 7.1's result name, ans199's A10).
-	info := infoOf(tapeEntry{index: position, hdrs: hdrs})
+	info := infoOf(tapeEntry{index: position, hdrs: hdrs}, m.Relative)
 	info.Name, info.Spec = spec.Name, ansilabel.SpecOf(spec.Name, version)
 	f := &TapeFile{table: t, key: normalizeDeviceName(device), info: info, hdrs: hdrs, write: true}
-	acp.open, acp.next = f, position
+	acp.open, acp.walk, acp.listing = f, nil, nil
+	acp.at(position)
 
 	if c.RecordAttributes && c.Attributes != nil {
 		given := c.Attributes.RecordAttributes
@@ -970,13 +1005,17 @@ func (f *TapeFile) unit() (*TapeUnit, *tapeACP, error) {
 // file that has been written until one of three events occurs: the file
 // is deaccessed, rewound, or backspaced" (the I/O manual).
 func (f *TapeFile) Read(size int) (TapeResult, error) {
-	u, _, err := f.unit()
+	u, acp, err := f.unit()
 	if err != nil {
 		return TapeResult{}, err
 	}
 
 	if !f.trailed {
 		return TapeResult{}, ErrTapeFileWriting
+	}
+
+	if acp.pending != nil {
+		return TapeResult{}, acp.pending.needed()
 	}
 
 	if f.atEnd {
@@ -990,6 +1029,17 @@ func (f *TapeFile) Read(size int) (TapeResult, error) {
 
 	switch r.Outcome {
 	case TapeMark:
+		// EOV1 after the mark: the file goes on on the set's next
+		// volume (tapeset.go), the next block read there.
+		ended, err := sectionEnded(u)
+		if err != nil {
+			return TapeResult{}, err
+		}
+
+		if ended {
+			return TapeResult{}, f.leaveSection(u, acp)
+		}
+
 		f.atEnd = true
 
 		return TapeResult{}, ErrACPEndOfFile
@@ -1057,7 +1107,8 @@ func (f *TapeFile) Deaccess() error {
 		return acp.pending.needed()
 	}
 
-	acp.open, acp.next = nil, f.info.Index+1
+	acp.open = nil
+	acp.at(f.info.Index + 1)
 
 	if f.trailed {
 		return nil
