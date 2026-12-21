@@ -10,21 +10,25 @@
 //
 //	{
 //	    "mydata.dsk": "disks/mydata.dsk",
-//	    "reference":  {"path": "/srv/vms/ref.dsk", "write": false}
+//	    "reference":  {"path": "/srv/vms/ref.dsk", "write": false},
+//	    "weekly":     {"path": "tapes/weekly.tap", "class": "tape"}
 //	}
 //
 // An entry is a path, relative to the root unless absolute (or starting
-// with ~/), or an object with that path and "write", false for a
-// container always attached write-locked. Names are compared without
-// regard to case, as DCL upper-cases a parameter not quoted.
+// with ~/), or an object with that path, "write", false for a container
+// always attached write-locked, and "class", "disk" or "tape" in any
+// case, for a container that may go only in that kind of drive
+// (internal/containerkind). Names are compared without regard to case,
+// as DCL upper-cases a parameter not quoted.
 //
 // The list fails closed: one that can't be read, isn't such an object,
-// names a container twice (in any case), has an entry it doesn't know,
+// names a container twice (in any case), has an entry it doesn't know
+// or a class that is neither,
 // or that another host account may write, is an error, and the caller
 // refuses every name rather than taking paths. It is read at each use,
 // so that an administrator's change counts at once.
 //
-// A leaf: it imports only hfs's path rule.
+// A leaf: it imports only hfs's path rule and containerkind's classes.
 package containerlist
 
 import (
@@ -40,6 +44,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/tucats/govax/internal/containerkind"
 	"github.com/tucats/govax/internal/hfs"
 )
 
@@ -64,6 +69,11 @@ type Entry struct {
 
 	// WriteLocked is set for an entry whose "write" is false.
 	WriteLocked bool
+
+	// Class is the entry's "class": the kind of drive the container
+	// may go in, containerkind.Disk or Tape, or Unknown for an entry
+	// that gives none.
+	Class containerkind.Kind
 }
 
 // List is the administrator's list of containers.
@@ -163,6 +173,7 @@ func openToOthers(info fs.FileInfo) string {
 type rawEntry struct {
 	Path  *string `json:"path"`
 	Write *bool   `json:"write"`
+	Class *string `json:"class"`
 }
 
 // parse reads the list's text, its relative paths from root.
@@ -266,6 +277,15 @@ func readEntry(root, name string, value json.RawMessage) (Entry, error) {
 
 		path = *raw.Path
 		entry.WriteLocked = raw.Write != nil && !*raw.Write
+
+		if raw.Class != nil {
+			class, err := containerkind.ParseClass(*raw.Class)
+			if err != nil {
+				return Entry{}, fmt.Errorf("%q: %w", name, err)
+			}
+
+			entry.Class = class
+		}
 	default:
 		return Entry{}, fmt.Errorf("%q: an entry is a path or an object", name)
 	}
@@ -313,22 +333,31 @@ func (l *List) Entries() []Entry {
 // identity, and whether the list has it: how a container attached by
 // path (the command line's) is named in a listing.
 func (l *List) NameOf(path string) (string, bool) {
+	e, ok := l.EntryOf(path)
+
+	return e.Name, ok
+}
+
+// EntryOf is the list's entry for the container at path, by the file's
+// identity, and whether the list has it: how a container attached by
+// path keeps the class its entry gives.
+func (l *List) EntryOf(path string) (Entry, bool) {
 	if l == nil {
-		return "", false
+		return Entry{}, false
 	}
 
 	info, err := os.Stat(path)
 	if err != nil {
-		return "", false
+		return Entry{}, false
 	}
 
 	for _, key := range l.order {
 		e := l.entries[key]
 
 		if other, err := os.Stat(e.Path); err == nil && os.SameFile(info, other) {
-			return e.Name, true
+			return e, true
 		}
 	}
 
-	return "", false
+	return Entry{}, false
 }

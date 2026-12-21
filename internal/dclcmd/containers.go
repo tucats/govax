@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tucats/govax/internal/containerkind"
 	"github.com/tucats/govax/internal/containerlist"
+	"github.com/tucats/govax/internal/hostpath"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -107,7 +109,8 @@ const (
 	// ContainerFile: rms refused the file or the drive (Err: an
 	// *rms.AttachedError, *rms.InUseError, *rms.NotRegularError,
 	// *rms.ContainerOpenError, *rms.NotVolumeError,
-	// *rms.VolumeMountedError, or *rms.NoMediumError).
+	// *rms.VolumeMountedError, *rms.NoMediumError, or
+	// *rms.WrongKindError).
 	ContainerFile
 )
 
@@ -355,6 +358,7 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 
 			opts.Name = entry.Name
 			opts.Path = entry.Path
+			opts.Class = entry.Class
 			listed = true
 			opts.WriteLocked = opts.WriteLocked || entry.WriteLocked
 		} else if c.RTL != nil {
@@ -362,6 +366,12 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 				return rms.Attachment{}, &ContainerError{Problem: ContainerHostRefused, Device: device, Name: req.Name, Status: st}
 			}
 		}
+	}
+
+	// A container named by its path keeps the class the list gives it,
+	// if the list has the same file.
+	if !listed {
+		opts.Class = c.listedClass(opts.Path)
 	}
 
 	// A host file that can't be written is a write-protected pack: the
@@ -388,6 +398,27 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 	}
 
 	return a, nil
+}
+
+// listedClass is the class the container list gives the host file at
+// path, by the file's identity, for a container attached by its path:
+// the command line's, a script's ATTACH REEL, or SYSMAN's with no list.
+// A list that can't be used gives none here; the attach goes on, as a
+// path attach doesn't otherwise read the list.
+func (c *Context) listedClass(path string) containerkind.Kind {
+	list, err := containerlist.Load(c.HostRoot)
+	if err != nil || list == nil {
+		return containerkind.Unknown
+	}
+
+	full, err := hostpath.Expand(path)
+	if err != nil {
+		return containerkind.Unknown
+	}
+
+	entry, _ := list.EntryOf(full)
+
+	return entry.Class
 }
 
 // DetachContainer takes the container out of device's drive and tells
@@ -501,6 +532,8 @@ func (c *Context) ExplainContainer(err error) (ContainerMessage, bool) {
 //	CREATEDISK   !AS is not a tape drive - omit /CREATE
 //	NOCONTAINER  !AS holds no container
 //	VOLMOUNTED   a volume is mounted on !AS - dismount it first
+//	ISTAPE       container !AS is a tape reel, not a disk
+//	ISDISK       container !AS is a disk, not a tape reel
 
 // message is e as a message, devices named as on node (_NODE$DUA1:,
 // or _DUA1: with no node).
@@ -545,6 +578,7 @@ func (e *ContainerError) message(node string) ContainerMessage {
 		notVol   *rms.NotVolumeError
 		mounted  *rms.VolumeMountedError
 		none     *rms.NoMediumError
+		kind     *rms.WrongKindError
 	)
 
 	switch {
@@ -567,7 +601,32 @@ func (e *ContainerError) message(node string) ContainerMessage {
 		return ContainerMessage{Ident: "VOLMOUNTED", Args: []string{dev(e.Device)}}
 	case errors.As(e.Err, &none):
 		return ContainerMessage{Ident: "NOCONTAINER", Args: []string{dev(e.Device)}}
+	case errors.As(e.Err, &kind):
+		return wrongKindMessage(kind, name)
 	}
 
 	return ContainerMessage{Status: vmsdef.Symbols["SS$_ABORT"], reason: rms.ExplainOwn(e.Err, false).Error()}
+}
+
+// wrongKindMessage is ISTAPE or ISDISK for a container attached to the
+// wrong kind of drive, the container called name, with why on the line
+// below: the container list's class, or what its contents showed.
+func wrongKindMessage(e *rms.WrongKindError, name string) ContainerMessage {
+	m := ContainerMessage{Ident: "ISDISK", Args: []string{name}}
+	if e.Kind == containerkind.Tape {
+		m.Ident = "ISTAPE"
+	}
+
+	switch {
+	case e.Listed:
+		m.reason = "the container list gives its class as " + e.Kind.String()
+	case e.Evidence == containerkind.HomeBlock:
+		m.reason = "it holds the home block of a Files-11 volume"
+	case e.Evidence == containerkind.RawCD:
+		m.reason = "it is a raw CD-ROM image"
+	case e.Evidence == containerkind.TapeImage:
+		m.reason = "it holds records and tape marks in the SIMH tape image format"
+	}
+
+	return m
 }

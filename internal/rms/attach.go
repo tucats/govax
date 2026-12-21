@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/tucats/govax/internal/containerkind"
 	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/tapeimage"
 	"github.com/tucats/ods2/diskimage"
@@ -39,6 +40,14 @@ import (
 // identity on the host, os.SameFile, not its name) attached to a second
 // drive is refused, since two volumes caching one file's blocks would
 // overwrite each other's writes.
+//
+// A container goes only in its kind of drive: a disk's in a disk drive,
+// a reel in a tape drive. Attach refuses one that is plainly the other
+// kind (containerkind.Identify: a Files-11 home block, or records and
+// tape marks), or that the administrator's container list gives the
+// other class (AttachOptions.Class), with a *WrongKindError, before
+// anything can write to it: INITIALIZE of a tape drive would write its
+// labels over a disk's home block.
 
 // AttachKind is how long an attachment lasts.
 type AttachKind int
@@ -79,6 +88,11 @@ type AttachOptions struct {
 	Tape     bool
 	Capacity int64
 	Create   bool
+
+	// Class is the kind of drive the container list says the container
+	// may go in (containerkind.Disk or Tape), or Unknown when no list
+	// gives one.
+	Class containerkind.Kind
 }
 
 // Attachment describes one drive's container.
@@ -163,6 +177,21 @@ type NoMediumError struct {
 
 func (e *NoMediumError) Error() string {
 	return fmt.Sprintf("rms: %s: no container is attached", e.Device)
+}
+
+// WrongKindError is a container attached to the wrong kind of drive:
+// Kind is what it is (containerkind.Disk or Tape), the other kind from
+// the drive. Listed says the container list's class said so; otherwise
+// Evidence is what its contents showed.
+type WrongKindError struct {
+	Device, Path string
+	Kind         containerkind.Kind
+	Listed       bool
+	Evidence     containerkind.Evidence
+}
+
+func (e *WrongKindError) Error() string {
+	return fmt.Sprintf("rms: attaching %s to %s: it is a %v container", e.Path, e.Device, e.Kind)
 }
 
 // VolumeMountedError is a detach of a drive whose volume is mounted.
@@ -283,6 +312,12 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 		return nil, &NotRegularError{Device: key, Path: path}
 	}
 
+	if err := checkKind(key, path, o, f, info.Size()); err != nil {
+		_ = f.Close()
+
+		return nil, err
+	}
+
 	a := &attachment{file: f, info: info}
 
 	// A reel has no blocks to count (tapeattach.go).
@@ -297,7 +332,7 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 		_ = f.Close()
 
 		return nil, &NotVolumeError{Path: path, Device: key, Err: errors.New("the file is empty")}
-	case looksRawCD(f, size):
+	case containerkind.IsRawCD(f, size):
 		// A raw CD-ROM dump is read-only: ods2 can't write one.
 		a.rawCD = true
 		locked = true
@@ -322,6 +357,28 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 	}
 
 	return a, nil
+}
+
+// checkKind refuses the container f, of size bytes, at path for device
+// key, when the container list's class (o.Class) or its contents say it
+// is the other kind from the drive: a *WrongKindError. A container that
+// Identify can't place, and no class names, is let through.
+func checkKind(key, path string, o AttachOptions, f *os.File, size int64) error {
+	drive := containerkind.Disk
+	if o.Tape {
+		drive = containerkind.Tape
+	}
+
+	if o.Class != containerkind.Unknown && o.Class != drive {
+		return &WrongKindError{Device: key, Path: path, Kind: o.Class, Listed: true}
+	}
+
+	kind, evidence := containerkind.Identify(f, size)
+	if kind != containerkind.Unknown && kind != drive {
+		return &WrongKindError{Device: key, Path: path, Kind: kind, Evidence: evidence}
+	}
+
+	return nil
 }
 
 // Detach takes device's container out of its drive and closes it. It
@@ -474,32 +531,6 @@ const (
 	rawCDDataOffset      = 16   // the sync pattern (12 bytes) and the header (4)
 	rawCDBlocksPerSector = 4    // 2048 bytes of data, four 512-byte blocks
 )
-
-// looksRawCD reports whether f, size bytes, is a raw CD-ROM sector dump:
-// whole sectors, the first beginning with the sync pattern (00, ten FFs,
-// 00), as diskimage's detection decides.
-func looksRawCD(f *os.File, size int64) bool {
-	if size%rawCDSectorSize != 0 {
-		return false
-	}
-
-	sync := make([]byte, 12)
-	if _, err := f.ReadAt(sync, 0); err != nil {
-		return false
-	}
-
-	if sync[0] != 0 || sync[11] != 0 {
-		return false
-	}
-
-	for _, b := range sync[1:11] {
-		if b != 0xFF {
-			return false
-		}
-	}
-
-	return true
-}
 
 // heldImage is a read-only container over an attachment's file.
 type heldImage struct {

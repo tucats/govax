@@ -41,6 +41,11 @@ const (
 	// Phase 197: CREATEDISK, an attach asked to make a disk drive's
 	// container (dclcmd's containers.go).
 	mountCreateDisk
+
+	// ISTAPE and ISDISK, a container attached to the wrong kind of
+	// drive (rms's WrongKindError).
+	mountIsTape
+	mountIsDisk
 )
 
 // MountContainerCodes are MOUNT/CONTAINER's refusals, by ident, the same
@@ -58,6 +63,8 @@ var MountContainerCodes = map[string]uint32{
 	"NODISK":     MOUNTFacility<<FacilityPosition | mountNoDisk<<MessagePosition | StatusSevere,
 	"RAMDISK":    MOUNTFacility<<FacilityPosition | mountRAMDisk<<MessagePosition | StatusSevere,
 	"CREATEDISK": MOUNTFacility<<FacilityPosition | mountCreateDisk<<MessagePosition | StatusSevere,
+	"ISTAPE":     MOUNTFacility<<FacilityPosition | mountIsTape<<MessagePosition | StatusSevere,
+	"ISDISK":     MOUNTFacility<<FacilityPosition | mountIsDisk<<MessagePosition | StatusSevere,
 }
 
 // MOUNT facility status codes.
@@ -271,6 +278,8 @@ func init() {
 		"NODISK":     "!S is not a disk or tape drive",
 		"RAMDISK":    "!S is a RAM disk, which holds no container",
 		"CREATEDISK": "!S is not a tape drive - omit /CREATE",
+		"ISTAPE":     "container !S is a tape reel, not a disk",
+		"ISDISK":     "container !S is a disk, not a tape reel",
 	} {
 		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
 	}

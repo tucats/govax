@@ -93,6 +93,11 @@ var utilityFacilities = []struct {
 		// CONTAINER ATTACH/CAPACITY of a value that isn't a capacity
 		// (docs/planning/PHASE-198 - magtape driver.md, Decision 6).
 		{"IVCAPACITY", 'E', "!AS is not a capacity in millions of bytes", 0},
+		// A container attached to the wrong kind of drive: a reel to a
+		// disk drive, a disk's container to a tape drive (rms's
+		// WrongKindError, internal/containerkind).
+		{"ISTAPE", 'E', "container !AS is a tape reel, not a disk", 0},
+		{"ISDISK", 'E', "container !AS is a disk, not a tape reel", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

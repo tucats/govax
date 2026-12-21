@@ -3529,22 +3529,53 @@ is named in one of two ways:
   ```json
   {
       "project":   "disks/project.dsk",
-      "reference": {"path": "/srv/vms/ref.dsk", "write": false}
+      "reference": {"path": "/srv/vms/ref.dsk", "write": false},
+      "weekly":    {"path": "tapes/weekly.tap", "class": "tape"}
   }
   ```
 
   Each entry maps a name to a path, relative to the root unless it is
   absolute (or starts with `~/`), or to an object with the path and
-  `"write": false` for a container always attached write-locked. Names
-  are compared without regard to case. A list that can't be read, isn't
+  either or both of `"write": false`, for a container always attached
+  write-locked, and `"class"`, `"disk"` or `"tape"` in any case, for a
+  container that goes only in that kind of drive. Names are compared
+  without regard to case. A list that can't be read, isn't
   such an object, names a container twice, or that another host account
-  may write refuses every name (`-SYSMAN-E-BADLIST`), and the operators
+  may write, or gives a class that is neither `"disk"` nor `"tape"`,
+  refuses every name (`-SYSMAN-E-BADLIST`), and the operators
   are told why. Keep it mode 0600. govax reads it at each use, so a
   change counts at once.
 
 Whichever way it is named, a container must be a regular file: a
 directory, a named pipe, or a device node is refused
 (`-SYSMAN-E-NOTREGULAR`).
+
+A container goes only in its own kind of drive, so that a mistake
+can't write over it: `INITIALIZE MUA0:` would write a tape's labels
+over a disk's home block. govax looks at the file when it is attached:
+
+- A file with the home block of a Files-11 volume, or a raw CD-ROM
+  image, is a disk container. A tape drive refuses it
+  (`-SYSMAN-E-ISDISK`, or `%MOUNT-F-ISDISK`).
+- A file that begins with records and tape marks in the SIMH tape
+  image format is a reel. A disk drive refuses it (`-SYSMAN-E-ISTAPE`,
+  or `%MOUNT-F-ISTAPE`).
+- A file that shows neither, such as an empty file (a blank reel), a
+  container that was never initialized, or a disk with raw data, goes
+  in either kind of drive. A `"class"` in its `containers.json` entry
+  holds it to one kind.
+
+The line below the error gives the reason:
+
+```text
+%SYSMAN-I-NODERR, error returned from node GOVAX
+-SYSMAN-E-ISDISK, container "/home/vms/disks/work.dsk" is a disk, not a tape reel
+-GOVAX-I-REASON, it holds the home block of a Files-11 volume
+```
+
+The class counts wherever the container is attached, including by its
+path from the command line (`--attach`, `--mount`), when the list names
+the same file.
 
 From the host shell, `--attach DEV=FILE` and `--attach-nowrite DEV=FILE`
 put containers in drives before anything else happens, with their

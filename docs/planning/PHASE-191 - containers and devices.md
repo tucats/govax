@@ -1521,6 +1521,31 @@ tested by a multitest test of its own.
 - Subtask 21: the close-out. PLAN.md's index row and summary; CLAUDE.md;
   this section, the follow-up list; `build -i`.
 
+### 2026-12-21
+
+- At the author's request (a side task during Phase 201): a container
+  goes only in its own kind of drive, so that a mistake can't write a
+  tape's labels over a disk's home block, or a volume over a reel.
+  `internal/containerkind`, a leaf, identifies a file from its first
+  bytes: a disk by "DECFILE11" in the format field of a home block in
+  block 1, or a raw CD-ROM's sync, and a tape by a record first and
+  well-formed objects after it, 16 of them or to the end of the medium.
+  What shows neither (an empty file, a container of zeros, raw data) is
+  unknown and let through, since nothing in it is lost to a write.
+  `containers.json` takes `"class": "disk"` or `"tape"`, any case,
+  anything else refusing the list (it fails closed); the class counts
+  for a container attached by name and, through `List.EntryOf`, for the
+  same file attached by its path (`--attach`, `--mount`, ATTACH REEL).
+  rms's `Attach` refuses with a `*WrongKindError` (`checkKind`, before
+  NOTBLOCKS, so a reel in a disk drive is told as a reel), which is
+  `-SYSMAN-E-ISTAPE` or `ISDISK` (`%MOUNT-F-` from MOUNT/CONTAINER and
+  the command line), the reason on the line below. rms's own raw CD
+  check became `containerkind.IsRawCD`. Tests: containerkind's on VMS's
+  reels and a fresh volume, containerlist's classes, and SYSMAN's
+  `TestContainerKinds` and `TestContainerClass`. HELP (SYSMAN's
+  CONTAINER, MOUNT's /CONTAINER, GOVAX), USERS-GUIDE.md, and
+  VAX-VMS-INTERNALS.md describe it.
+
 ## Where things stand
 
 Phase 191 done 2026-12-17: every subtask, with the author's hands-on

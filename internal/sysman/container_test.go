@@ -327,3 +327,110 @@ func TestContainerReelCapacity(t *testing.T) {
 		}
 	}
 }
+
+// TestContainerKinds refuses a container in the wrong kind of drive: a
+// reel VMS wrote (testdata/tp197) in a disk drive is ISTAPE, by SYSMAN
+// and by MOUNT/CONTAINER, and a disk's container in a tape drive is
+// ISDISK, each with what its contents showed. Neither is left attached.
+func TestContainerKinds(t *testing.T) {
+	t.Parallel()
+
+	s, one, _ := containerSystem(t)
+	node := nodeName(s)
+	reel := filepath.Join(t.TempDir(), "saveset.tap")
+
+	data, err := os.ReadFile("../../testdata/tp197/vax/saveset.tap")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(reel, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got := withoutOPCOM(session(t, s,
+		fmt.Sprintf(`CONTAINER ATTACH DUA2 "%s"`, reel),
+		fmt.Sprintf(`CONTAINER ATTACH MUA0 "%s"`, one),
+		"CONTAINER SHOW",
+		"EXIT"))
+
+	noderr := "%SYSMAN-I-NODERR, error returned from node " + node + "\n"
+	want := noderr + `-SYSMAN-E-ISTAPE, container "` + reel + `" is a tape reel, not a disk` + "\n" +
+		"-GOVAX-I-REASON, it holds records and tape marks in the SIMH tape image format\n" +
+		noderr + `-SYSMAN-E-ISDISK, container "` + one + `" is a disk, not a tape reel` + "\n" +
+		"-GOVAX-I-REASON, it holds the home block of a Files-11 volume\n"
+
+	// DUA0, the system volume's drive, is the only one CONTAINER SHOW
+	// lists.
+	if !strings.HasPrefix(got, want) || strings.Contains(got, "DUA2") || strings.Contains(got, "MUA0") {
+		t.Errorf("session:\n%s\nwant it to begin:\n%s", got, want)
+	}
+
+	got = s.Run(fmt.Sprintf(`MOUNT/CONTAINER="%s" DUA3:`, reel))
+	want = `%MOUNT-F-ISTAPE, container "` + reel + `" is a tape reel, not a disk` + "\n" +
+		"-GOVAX-I-REASON, it holds records and tape marks in the SIMH tape image format\n"
+
+	if got != want {
+		t.Errorf("MOUNT/CONTAINER of a reel:\n%s\nwant:\n%s", got, want)
+	}
+
+	if _, ok := s.Console.Mounts.AttachmentOf("DUA3"); ok {
+		t.Error("MOUNT/CONTAINER left the reel in DUA3")
+	}
+}
+
+// TestContainerClass holds attaches to containers.json's "class": a
+// blank reel the list calls a disk is refused by a tape drive, and a
+// container of zeros the list calls a tape by a disk drive, though
+// neither one's contents say what it is; a listed tape goes in a tape
+// drive. A container attached by its path, as the command line's
+// --attach does, keeps the class of the list's entry for the same file.
+func TestContainerClass(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := containerSystem(t)
+	node := nodeName(s)
+	root := s.Console.HostRoot
+
+	for name, size := range map[string]int{"blank.tap": 0, "zeros.dsk": 400 * 512, "reel.tap": 0} {
+		if err := os.WriteFile(filepath.Join(root, name), make([]byte, size), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	text := `{"Blank": {"path": "blank.tap", "class": "Disk"},
+		"Zeros": {"path": "zeros.dsk", "class": "TAPE"},
+		"Reel": {"path": "reel.tap", "class": "tape"}}`
+	if err := os.WriteFile(filepath.Join(root, "containers.json"), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got := withoutOPCOM(session(t, s,
+		"CONTAINER ATTACH MUA0 BLANK",
+		"CONTAINER ATTACH DUA2 ZEROS",
+		"CONTAINER ATTACH MUA1 REEL",
+		"EXIT"))
+
+	noderr := "%SYSMAN-I-NODERR, error returned from node " + node + "\n"
+	want := noderr + "-SYSMAN-E-ISDISK, container Blank is a disk, not a tape reel\n" +
+		"-GOVAX-I-REASON, the container list gives its class as disk\n" +
+		noderr + "-SYSMAN-E-ISTAPE, container Zeros is a tape reel, not a disk\n" +
+		"-GOVAX-I-REASON, the container list gives its class as tape\n"
+
+	if got != want {
+		t.Errorf("session:\n%s\nwant:\n%s", got, want)
+	}
+
+	if _, ok := s.Console.Mounts.Tape("MUA1"); !ok {
+		t.Error("the listed tape isn't in MUA1")
+	}
+
+	blank := filepath.Join(root, "blank.tap")
+	err := s.Console.Commands().AttachStanding("MUA2", blank, true, false)
+
+	want = `MOUNT-F-ISDISK, container "` + blank + `" is a disk, not a tape reel` + "\n" +
+		"-GOVAX-I-REASON, the container list gives its class as disk"
+	if err == nil || err.Error() != want {
+		t.Errorf("--attach of the list's disk to a tape drive = %v, want:\n%s", err, want)
+	}
+}

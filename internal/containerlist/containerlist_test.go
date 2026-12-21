@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/containerkind"
 )
 
 // writeList writes text as root's list, mode 0600.
@@ -43,7 +45,9 @@ func TestLoad_entries(t *testing.T) {
 	writeList(t, root, `{
 		"mydata.dsk": "disks/mydata.dsk",
 		"Reference": {"path": `+quote(abs)+`, "write": false},
-		"scratch": {"path": "scratch.dsk", "write": true}
+		"scratch": {"path": "scratch.dsk", "write": true},
+		"weekly": {"path": "weekly.tap", "class": "TAPE"},
+		"work": {"path": "work.dsk", "class": "disk", "write": false}
 	}`)
 
 	list, err := Load(root)
@@ -54,14 +58,18 @@ func TestLoad_entries(t *testing.T) {
 	for _, c := range []struct {
 		name, path string
 		locked     bool
+		class      containerkind.Kind
 	}{
-		{"MYDATA.DSK", filepath.Join(root, "disks", "mydata.dsk"), false},
-		{"reference", abs, true},
-		{"Scratch", filepath.Join(root, "scratch.dsk"), false},
+		{"MYDATA.DSK", filepath.Join(root, "disks", "mydata.dsk"), false, containerkind.Unknown},
+		{"reference", abs, true, containerkind.Unknown},
+		{"Scratch", filepath.Join(root, "scratch.dsk"), false, containerkind.Unknown},
+		{"WEEKLY", filepath.Join(root, "weekly.tap"), false, containerkind.Tape},
+		{"work", filepath.Join(root, "work.dsk"), true, containerkind.Disk},
 	} {
 		e, ok := list.Lookup(c.name)
-		if !ok || e.Path != c.path || e.WriteLocked != c.locked {
-			t.Errorf("Lookup(%q) = %+v, %v; want path %s, write-locked %v", c.name, e, ok, c.path, c.locked)
+		if !ok || e.Path != c.path || e.WriteLocked != c.locked || e.Class != c.class {
+			t.Errorf("Lookup(%q) = %+v, %v; want path %s, write-locked %v, class %v",
+				c.name, e, ok, c.path, c.locked, c.class)
 		}
 	}
 
@@ -74,7 +82,7 @@ func TestLoad_entries(t *testing.T) {
 		names = append(names, e.Name)
 	}
 
-	if got := strings.Join(names, ","); got != "mydata.dsk,Reference,scratch" {
+	if got := strings.Join(names, ","); got != "mydata.dsk,Reference,scratch,weekly,work" {
 		t.Errorf("Entries' names = %s, want the file's order", got)
 	}
 }
@@ -106,6 +114,9 @@ func TestLoad_failsClosed(t *testing.T) {
 		{"no path", `{"a": {"write": false}}`, "no path"},
 		{"unknown field", `{"a": {"path": "a.dsk", "owner": "x"}}`, "unknown field"},
 		{"write not bool", `{"a": {"path": "a.dsk", "write": "no"}}`, "cannot unmarshal"},
+		{"unknown class", `{"a": {"path": "a.dsk", "class": "reel"}}`, `class "reel" is not`},
+		{"empty class", `{"a": {"path": "a.dsk", "class": ""}}`, `class "" is not`},
+		{"class not string", `{"a": {"path": "a.dsk", "class": 1}}`, "cannot unmarshal"},
 	} {
 		root := t.TempDir()
 		writeList(t, root, c.text)
@@ -153,7 +164,7 @@ func TestLoad_modes(t *testing.T) {
 }
 
 // TestNameOf checks that a container is named by the list by its
-// identity, through a different path.
+// identity, through a different path, and keeps its entry's class.
 func TestNameOf(t *testing.T) {
 	t.Parallel()
 
@@ -164,7 +175,7 @@ func TestNameOf(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	writeList(t, root, `{"Data": "data.dsk"}`)
+	writeList(t, root, `{"Data": {"path": "data.dsk", "class": "disk"}}`)
 
 	list, err := Load(root)
 	if err != nil {
@@ -178,6 +189,10 @@ func TestNameOf(t *testing.T) {
 
 	if name, ok := list.NameOf(other); !ok || name != "Data" {
 		t.Errorf("NameOf = %q, %v; want Data", name, ok)
+	}
+
+	if e, ok := list.EntryOf(other); !ok || e.Class != containerkind.Disk {
+		t.Errorf("EntryOf = %+v, %v; want Data's entry, class disk", e, ok)
 	}
 
 	if _, ok := list.NameOf(filepath.Join(root, "containers.json")); ok {

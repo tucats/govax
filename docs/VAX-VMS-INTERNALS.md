@@ -5939,7 +5939,10 @@ O_NONBLOCK, so that a named pipe can't make govax wait, and checked
 again once open), and that open file is what a mount reads: a file
 swapped on the host afterwards isn't the one mounted. One file can be
 in one drive only, compared by its identity (`os.SameFile`), not its
-name. Who may attach which container is decided in one place,
+name, and only in its own kind of drive: `internal/containerkind` reads
+the file's first bytes for a Files-11 home block or a tape image's
+records, and the attach refuses the other kind, or the other class
+that `containers.json` gives the file. Who may attach which container is decided in one place,
 `dclcmd/containers.go` (OPER, the root's `containers.json`, the host
 gate), and each attach and detach is an OPCOM message
 (`corevms/containernotice.go`).

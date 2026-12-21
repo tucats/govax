@@ -479,7 +479,10 @@ this is the map.
   ods2 (`setvolume.go`, `volsecurity.go`, Phase 194); retention dates
   and erase on delete are `retention.go` and `erase.go`. Who may attach which container is decided in one place,
   `dclcmd/containers.go` (Phase 191), over `internal/containerlist`, a leaf that reads
-  the root's `containers.json` and fails closed.
+  the root's `containers.json` and fails closed. A container goes only in its own kind
+  of drive: `internal/containerkind`, a leaf, identifies a disk or a reel from the
+  file's first bytes, and `Attach` refuses the other kind, or the other `"class"` the
+  list gives (`checkKind`, `WrongKindError`).
 - `internal/hfs` — the host file layer under RMS's host branches, EXE$OPEN,
   and HFSRTL: a host file open by records, bytes, or blocks, by-name
   operations, the one table of host openers (in RMS's mount table), and a

@@ -126,6 +126,11 @@
    The command line's containers need neither.  A drive with no
    container is empty: MOUNT asks the operators for the volume.
 
+   A container goes only in its own kind of drive: a disk container in
+   a disk drive, a tape reel in a tape drive.  A file whose contents
+   show it is the other kind is refused, and so is one that
+   containers.json gives the other class.
+
 2 Host_files
 
    A file name with a "/" or "\" in it, or one given /HOST, is a host

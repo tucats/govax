@@ -33,12 +33,23 @@
    also reads and writes.  An empty file is a blank reel.  By default,
    STARTUP.COM defines four tape drives, MUA0: to MUA3:.
 
+   A container goes only in its own kind of drive.  ATTACH refuses a
+   disk container in a tape drive (-SYSMAN-E-ISDISK), and a reel in a
+   disk drive (-SYSMAN-E-ISTAPE), when the contents of the file show
+   what it is: the home block of a Files-11 volume, or the records and
+   tape marks of a tape image.  The line below the error gives the
+   reason.  A file that shows neither, such as an empty file or a
+   container that was never initialized, goes in either kind of drive,
+   unless its entry in containers.json gives it a class.
+
    ATTACH and DETACH require the OPER privilege, as SYSMAN does.  The
    container is named one of two ways:
 
      o If the file containers.json is in govax's profile root, the
        container is a name it lists, and nothing else.  The list is the
        administrator's choice of the containers an operator may use.
+       An entry with "class": "disk" or "class": "tape" goes only in
+       that kind of drive.
 
      o Otherwise the container is the host file's path, and attaching
        requires host access: in a multiuser system, the SYSPRV
