@@ -228,6 +228,28 @@ program's RMS on a tape.
 
 ### 2026-12-20 (the phase starts)
 
+- From the F and B cases of the author's run: COPY to a tape refused at
+  the create is OPENOUT, not WRITEERR, the output named with the
+  default directory and its version (`TapeName.OpenSpec`,
+  `TapeCreateError`): write locked, `-RMS-E-WLK` (F01); a longest
+  record and its count past the block, `-RMS-E-CRE` over
+  `-SYSTEM-F-BADATTRIB` (C01, B01), which the tape ACP's create now
+  gives for any caller (`ErrTapeBadAttributes`, `tapeAttributesFit`:
+  the FAT's record size at most what a block takes; fixed and
+  undefined records' limits unconfirmed). "Erase before deletion" on
+  COPY's disk copies from a tape has its rule: bit 1 of the record
+  format, VAR, VFC, and Stream_CR marked, UDF, FIX, STM, and Stream_LF
+  not, over thirteen files (C03, F01); likely the ACP's
+  characteristics carrying FAT$B_RTYPE in their third byte
+  (unconfirmed), copied (`tapeCopyCharacteristics`). Also seen, for
+  the oracle: B02's /NOHDR3 file named past 17 characters keeps 17
+  (`"A_LONG_FILE_NAME_".;1`, quoted, no dot), and once mounted with
+  HDR3 again `A*.*` doesn't match it while `*.*;*` lists it; under
+  /NOHDR3 a Stream_LF file reads back variable, "maximum 2044 bytes,
+  longest 2044" from HDR2; F$FILE_ATTRIBUTES hung again (B03) after
+  DVI. Tests: dclcmd's `TestTapeCopy` (the erase mark, write locked)
+  and `TestTapeCopyRecordTooLong`.
+
 - Subtask 5: names and DIRECTORY, from the C cases of the author's
   rms200 run, read as it went (the run not yet done). DIRECTORY of a
   tape (`rms/tapedirectory.go`): "Directory MUA0:[]", each file's facts

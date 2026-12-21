@@ -519,15 +519,28 @@ func (c *Context) copyFailure(err error, sourceText, destText string) error {
 		return vmserrors.Wrap(vmserrors.CLI_AMBIGUOUS, err, "file specification", sourceText)
 	}
 
-	// A file a tape couldn't take (a record longer than its blocks hold)
-	// is WRITEERR over RMS's reason, then NOTCOPIED (unconfirmed:
-	// testdata/rms200's C01 asks VMS).
+	// A file a tape refused at the create (write locked, or a longest
+	// record its blocks can't hold) is OPENOUT over RMS's reason and the
+	// ACP's, then NOTCOPIED, as VMS 7.1's COPY said (testdata/rms200's
+	// C01 and F01); one that failed as it was written WRITEERR
+	// (unconfirmed).
 	var tapeWrite *rms.TapeWriteError
 	if errors.As(err, &tapeWrite) {
-		text := "COPY-E-WRITEERR, error writing " + tapeWrite.Spec + "\n" + ConditionLine(tapeWrite.Status()) +
-			"\n%COPY-W-NOTCOPIED, " + tapeWrite.Source + " not copied"
+		text := "COPY-E-WRITEERR, error writing " + tapeWrite.Spec + "\n" + ConditionLine(tapeWrite.Status())
+		status := copyWriteErr
 
-		return vmserrors.ConditionError{Status: copyWriteErr | stsInhibitMsg, Text: text}
+		if tapeWrite.Open {
+			text = "COPY-E-OPENOUT, error opening " + tapeWrite.Spec + " as output\n" + ConditionLine(tapeWrite.Status())
+			status = copyOpenOut
+		}
+
+		if stv := tapeWrite.STV(); stv != 0 {
+			text += "\n" + ConditionLine(stv)
+		}
+
+		text += "\n%COPY-W-NOTCOPIED, " + tapeWrite.Source + " not copied"
+
+		return vmserrors.ConditionError{Status: status | stsInhibitMsg, Text: text}
 	}
 
 	// VMS's COPY never supersedes a file (unconfirmed against VMS:

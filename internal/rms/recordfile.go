@@ -918,7 +918,15 @@ func (s *Session) allocatedBlocks(text string) (uint32, error) {
 //
 // The file is its creator's while it is written (newfile.go): a process
 // that opens it meanwhile finds it locked.
-func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr, records [][]byte, alloc uint32, explicit ExplicitProfile) (_ FileLocation, err error) {
+func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr, records [][]byte, alloc uint32, explicit ExplicitProfile) (FileLocation, error) {
+	return s.createVolumeRecordsWith(text, attr, records, alloc, explicit, 0)
+}
+
+// createVolumeRecordsWith is createVolumeRecordsAllocated with fch, file
+// characteristics (FCH$ bits) the new file's header is given beside
+// those the volume gives it: a copy from a tape (tapecopy.go) takes the
+// erase characteristic so.
+func (s *Session) createVolumeRecordsWith(text string, attr ondisk.RecAttr, records [][]byte, alloc uint32, explicit ExplicitProfile, fch uint32) (_ FileLocation, err error) {
 	vol, spec, err := s.resolveVolume(text)
 	if err != nil {
 		return FileLocation{}, err
@@ -970,6 +978,12 @@ func (s *Session) createVolumeRecordsAllocated(text string, attr ondisk.RecAttr,
 	f, err := vol.CreateFileVersionWith(dir, fullName, version, attr, profile, bm, ib)
 	if err == nil {
 		err = retainNewFile(vol, f)
+	}
+
+	if err == nil && fch != 0 {
+		err = volume.UpdateHeader(f, func(h *ondisk.FileHeader, _ *ondisk.Ident) {
+			h.FileCharacteristics |= fch
+		})
 	}
 
 	if err != nil {

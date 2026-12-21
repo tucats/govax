@@ -96,6 +96,8 @@ func tapeACPStatus(err error) uint32 {
 		return ssFilAlrAcc
 	case errors.Is(err, rms.ErrTapeBeginningOfFile):
 		return ssBegOfFile
+	case errors.Is(err, rms.ErrTapeBadAttributes):
+		return vmsdef.Symbols["SS$_BADATTRIB"]
 	case errors.As(err, &te):
 		if st, refused := tapeRefusal(te.Outcome); refused {
 			return st

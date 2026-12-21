@@ -30,6 +30,18 @@ type TapeName struct {
 	// HasVersion says the specification had a semicolon (";" alone a
 	// version of 0).
 	HasVersion bool
+
+	// Dir is the directory a create names the file with, as COPY's
+	// OPENOUT does: the specification's own, else the default
+	// directory's ("[RMS200]", testdata/rms200's C01). A tape keeps no
+	// directories; the name's is ignored otherwise.
+	Dir string
+}
+
+// OpenSpec is the file name, at version v, as a create on the tape
+// names it: "MUA0:[RMS200]M.TXT;1" (testdata/rms200's C01, F01).
+func (n TapeName) OpenSpec(name string, v int) string {
+	return n.Shown + n.Dir + name + ";" + strconv.Itoa(v)
 }
 
 // File is the file NAME.TYPE the name names, without its version.
@@ -81,6 +93,14 @@ func (s *Session) TapeNameOf(text string) (TapeName, bool) {
 
 	if n.HasVersion {
 		n.Version = f.Ver[1:]
+	}
+
+	n.Dir = strings.ToUpper(f.Dir)
+	if n.Dir == "" {
+		n.Dir = "[000000]"
+		if len(s.Default.Dirs) > 0 {
+			n.Dir = "[" + strings.Join(s.Default.Dirs, ".") + "]"
+		}
 	}
 
 	return n, true
@@ -315,9 +335,21 @@ type TapeWrite struct {
 	NoExpiration bool
 }
 
+// TapeCreateError is a tape file's create refused: the volume write
+// locked, or attributes its blocks can't hold (ErrTapeBadAttributes),
+// nothing written.
+type TapeCreateError struct {
+	Err error
+}
+
+func (e *TapeCreateError) Error() string { return "create: " + e.Err.Error() }
+
+func (e *TapeCreateError) Unwrap() error { return e.Err }
+
 // WriteTapeFile writes records as a new file at the end of the volume
-// on device's tape, and gives its info. A record the file's blocks
-// can't hold is ErrTapeRecordSize, the file left as written so far.
+// on device's tape, and gives its info. A create the ACP refuses is a
+// *TapeCreateError; a record the file's blocks can't hold is
+// ErrTapeRecordSize, the file left as written so far.
 func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_ TapeFileInfo, err error) {
 	m, ok := s.Mounts.TapeMounted(device)
 	if !ok || !m.Labeled() {
@@ -325,7 +357,7 @@ func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_
 	}
 
 	if !m.Writable {
-		return TapeFileInfo{}, ErrACPWriteLocked
+		return TapeFileInfo{}, &TapeCreateError{Err: ErrACPWriteLocked}
 	}
 
 	c := TapeCreate{
@@ -337,6 +369,10 @@ func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_
 	}
 
 	f, info, err := s.Mounts.TapeACPCreate(device, c, true)
+	if errors.Is(err, ErrACPWriteLocked) || errors.Is(err, ErrTapeBadAttributes) {
+		return TapeFileInfo{}, &TapeCreateError{Err: err}
+	}
+
 	if err != nil {
 		return TapeFileInfo{}, err
 	}

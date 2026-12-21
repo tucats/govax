@@ -9,6 +9,7 @@ import (
 
 	"github.com/tucats/govax/internal/ansilabel"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/ods2/ondisk"
 )
 
 // The tape ACP's file functions (docs/planning/PHASE-199 - ANSI tape
@@ -68,6 +69,10 @@ var (
 
 	// ErrTapeBeginningOfFile is a space back past a file's first block.
 	ErrTapeBeginningOfFile = errors.New("rms: beginning of file") // SS$_BEGOFFILE
+
+	// ErrTapeBadAttributes is a create whose record attributes the
+	// volume's blocks can't hold (tapeAttributesFit).
+	ErrTapeBadAttributes = errors.New("rms: the record attributes don't fit the blocks") // SS$_BADATTRIB
 )
 
 // TapeError is a tape ACP function that the drive refused, or that met
@@ -653,6 +658,8 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 		return nil, TapeFileInfo{}, ErrTapeBadName
 	case !spec.HasVersion:
 		return nil, TapeFileInfo{}, ErrACPBadVersion
+	case c.RecordAttributes && c.Attributes != nil && !tapeAttributesFit(c.Attributes.RecordAttributes, int(m.BlockSize)):
+		return nil, TapeFileInfo{}, ErrTapeBadAttributes
 	}
 
 	// The files before the place, for the sequence number.
@@ -791,6 +798,31 @@ func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeH
 	}
 
 	return h
+}
+
+// tapeAttributesFit reports whether a file of record attributes fat
+// fits blocks of blockSize bytes: its record size (FAT$W_RSIZE, the
+// longest record or a fixed record's size) at most the largest record
+// the blocks take (TapeStream's MaxRecord), and for undefined records
+// its largest record (FAT$W_MAXREC) at most a block. VMS 7.1's ACP
+// refused a create of a variable-length file whose longest record and
+// its count passed the block, SS$_BADATTRIB (testdata/rms200's C01:
+// 2045 bytes in blocks of 2048; B01: 2044 in blocks of 512), and took
+// one that filled it (C01: 2044 in 2048). The other formats' limits
+// are the same rule's, unconfirmed.
+func tapeAttributesFit(fat [ansilabel.AttributesSize]byte, blockSize int) bool {
+	rsize := int(binary.LittleEndian.Uint16(fat[2:]))
+
+	switch fat[0] & 0x0F {
+	case fatUndefined:
+		return int(binary.LittleEndian.Uint16(fat[16:])) <= blockSize
+	case fatFixed:
+		return rsize <= blockSize
+	}
+
+	st := TapeStream{format: ondisk.RecordFormat(fat[0] & 0x0F), blockSize: blockSize}
+
+	return rsize <= st.MaxRecord()
 }
 
 // The record formats and attributes of $FATDEF that HDR2 tells.

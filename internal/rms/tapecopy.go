@@ -331,7 +331,14 @@ func (s *Session) copyInputsToTape(inputs []tapeCopyInput, destText string, opts
 		w := TapeWrite{Name: name + "." + typ, Version: version, Attributes: fat, NoExpiration: takesName}
 
 		if _, err := s.WriteTapeFile(dn.Device, w, in.records); err != nil {
-			return results, fmt.Errorf("copy: %w", &TapeWriteError{Spec: full, Source: in.shown, Err: err})
+			var refused *TapeCreateError
+
+			te := &TapeWriteError{Spec: full, Source: in.shown, Err: err}
+			if errors.As(err, &refused) {
+				te.Open, te.Spec = true, dn.OpenSpec(name+"."+typ, max(version, 1))
+			}
+
+			return results, fmt.Errorf("copy: %w", te)
 		}
 
 		r := CopyResult{
@@ -395,7 +402,7 @@ func (s *Session) copyInputsToVolume(inputs []tapeCopyInput, destText string, op
 			continue
 		}
 
-		made, err := s.createVolumeRecordsAllocated(spec.String(), diskAttributes(in.attributes, in.records), in.records, 0, opts.explicit())
+		made, err := s.createVolumeRecordsWith(spec.String(), diskAttributes(in.attributes, in.records), in.records, 0, opts.explicit(), tapeCopyCharacteristics(in))
 		if err != nil {
 			return results, fmt.Errorf("copy: %w", outputDenied(err, spec, in.shown))
 		}
@@ -412,6 +419,23 @@ func (s *Session) copyInputsToVolume(inputs []tapeCopyInput, destText string, op
 	}
 
 	return results, nil
+}
+
+// tapeCopyCharacteristics are the file characteristics a disk copy of
+// in is given: from a tape file, the erase characteristic (FCH$V_ERASE,
+// "Erase before deletion") when bit 1 of its record format is set, VAR,
+// VFC, and Stream_CR, and not otherwise, as VMS 7.1's COPY gave its
+// copies, thirteen files of every format (testdata/rms200's C03 and
+// F01). The likely cause, unconfirmed: the tape ACP reports a file's
+// characteristics with its FAT's first byte (FAT$B_RTYPE) as their
+// third, whose bit 1 is FCH$V_ERASE's place. The other bits it would
+// carry show nowhere VMS was seen to show them, and are left out.
+func tapeCopyCharacteristics(in tapeCopyInput) uint32 {
+	if !in.tape || in.attributes[0]&0x02 == 0 {
+		return 0
+	}
+
+	return ondisk.FchErase
 }
 
 // volumeFileExists reports whether destSpec's directory on vol has a
@@ -513,10 +537,13 @@ func (s *Session) copyInputsToHost(inputs []tapeCopyInput, destPath string, opts
 }
 
 // TapeWriteError is a file COPY couldn't write to a tape: its name as
-// the output, its input's, and why.
+// the output, its input's, and why. Open says the create refused it,
+// nothing written, and Spec is then the name as the create gave it
+// (TapeName's OpenSpec).
 type TapeWriteError struct {
 	Spec, Source string
 	Err          error
+	Open         bool
 }
 
 func (e *TapeWriteError) Error() string {
@@ -525,8 +552,26 @@ func (e *TapeWriteError) Error() string {
 
 func (e *TapeWriteError) Unwrap() error { return e.Err }
 
-// Status is the RMS status of the failure (tapeErrorStatus).
-func (e *TapeWriteError) Status() uint32 { return tapeErrorStatus(e.Err) }
+// Status is the RMS status of the failure (tapeErrorStatus): for
+// attributes the ACP refused, RMS$_CRE (VMS 7.1, testdata/rms200's
+// C01).
+func (e *TapeWriteError) Status() uint32 {
+	if errors.Is(e.Err, ErrTapeBadAttributes) {
+		return rmsCreateFailed
+	}
+
+	return tapeErrorStatus(e.Err)
+}
+
+// STV is the failure's secondary status, 0 for none: SS$_BADATTRIB
+// under RMS$_CRE.
+func (e *TapeWriteError) STV() uint32 {
+	if errors.Is(e.Err, ErrTapeBadAttributes) {
+		return ssBadAttrib
+	}
+
+	return 0
+}
 
 // tapeErrorStatus is the RMS status for err, a failure on a tape.
 func tapeErrorStatus(err error) uint32 {
@@ -545,3 +590,7 @@ func tapeErrorStatus(err error) uint32 {
 
 	return rmsDeviceError
 }
+
+// ssBadAttrib is the ACP's refusal of attributes a tape's blocks can't
+// hold.
+var ssBadAttrib = vmsConst("SS$_BADATTRIB")
