@@ -71,6 +71,10 @@ type TapeMount struct {
 	// label (MOUNT/NOHDR3), and OverrideExpiration that a file may be
 	// written over before it expires (MOUNT/OVERRIDE=EXPIRATION).
 	NoHDR3, OverrideExpiration bool
+
+	// acp is a labeled volume's ACP state (tapeacp.go), made at its
+	// first function.
+	acp *tapeACP
 }
 
 // Labeled reports whether m is a labeled volume's mount.

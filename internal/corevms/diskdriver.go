@@ -604,6 +604,7 @@ func diskWriteVirtual(env *Environment, req *ioRequest) (ioStatus, uint32) {
 // made of stays accessed for them (filesec.go); the last one closes it.
 func (env *Environment) deaccessChannel(c *channel) {
 	env.unlockChannel(c)
+	env.deaccessTape(c)
 
 	if c.acp != nil {
 		if !env.orphanFile(c.acp) {

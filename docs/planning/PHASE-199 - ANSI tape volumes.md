@@ -264,7 +264,7 @@ The program's are Phase 197's Part B. This phase's own:
    with FIB$V_REWIND, at FIB$V_CURPOS), IO$_ACCESS (a name, wildcards,
    version 0, FIB$V_REWIND, IO$M_CREATE), READVBLK and WRITEVBLK within a
    file section, IO$_DEACCESS's trailer labels, IO$_MODIFY (a no-op),
-   the attributes read and written, the expiration check on a create.
+   the attributes read and written, the expiration check on a create. (done 2026-12-20)
 5. **IO$_ACPCONTROL's tape functions**: REWINDFIL, REWINDVOL, POSEND,
    SPACE, CLSEREXCP; NEXTVOL refused (Decision 7).
 6. **The probe ans199**: ANS199.MAR, a program that takes the ACP's
@@ -407,3 +407,52 @@ Started 2026-12-20: the survey, decisions, and subtasks written.
   never checked. Tests: dclcmd's `TestTapeMountLabeledVolume`,
   `TestTapeMountLabeledQualifiers`, `TestTapeMountLabeledProtection`;
   mountrtl's `TestMountServiceLabeledTape`.
+- Subtask 4: the tape ACP's file functions. `rms/tapeacp.go`: the ACP
+  keeps only the file the tape is at or before and the file accessed
+  (one a volume, as VMS's magtape ACP allows), and finds the k-th file's
+  header labels from BOT each time: past the volume labels for the
+  first, past 3(k-1) tape marks otherwise, counted record by record
+  (`skipMarks`), since the drive's file skip stops at two marks in a
+  row, which INITIALIZE's empty file's data is. `TapeACPLookup` (a name,
+  VMS or quoted ANSI, version 0 the first met, wildcards and their
+  context, or an ID; from the current position on to the end and then
+  round from the beginning, or from BOT with FIB$V_REWIND; INITIALIZE's
+  empty file never matches), `TapeACPAccess` (a read, or a write over
+  the data with FIB$V_UPDATE or after its end, the block count from its
+  EOF1; the expiration check), `TapeACPCreate` (at the end of the
+  volume, in place of INITIALIZE's empty file when it is all there is,
+  at BOT with FIB$V_REWIND, at the current position with FIB$V_CURPOS;
+  the expiration check of the file there; the sequence number one past
+  the file before's), `TapeFile`'s `Read` (ENDOFFILE at the mark and
+  after), `Write`, and `Deaccess` (a written file's trailers, EOF1 with
+  its block count and copies of its other headers, the volume's two
+  closing marks, the tape left between them), and the attributes (HDR3,
+  or made from HDR2; the dates). A new file's labels are VMS's: HDR1
+  with the volume's label as its file set, VMS's system code, no
+  expiration date unless the attributes give one; HDR2 from the record
+  attributes (F with the record size, D with the largest record plus
+  4 or the block size, U with 512; A, space, or M for the carriage
+  control); HDR3 the record attributes with no allocation (end of file
+  block 1, byte 0); HDR4 for every file. `TestTapeACPWritesAsVMS`
+  creates tp197's six files again from files.tap's names, attributes,
+  and blocks on a volume INITIALIZE wrote the same day, and gets VMS's
+  reel byte for byte. `corevms/tapeacp.go`: IO$_ACCESS, IO$_CREATE,
+  IO$_DEACCESS, IO$_MODIFY (success, nothing done), and READVBLK and
+  WRITEVBLK of the channel's file on a labeled tape (`channel.tape`,
+  closed by $DASSGN), the FIB's REWIND, CURPOS, UPDATE, WRITE, and WILD
+  with FIB$L_WCC, result names through p3 and p4, attributes through
+  p5 with the disk's lists; statuses FILNOTEXP, NOSUCHFILE, ENDOFFILE,
+  ACCONFLICT, BADFILENAME, ILLIOFUNC for a read of a file being written
+  and for any ACP function on a tape mounted foreign, DEVNOTMOUNT
+  without a mount. Found on the way: INITIALIZE's date took
+  `vmsdef.GoTime`'s wall-clock fields as UTC and converted them to local
+  time, a day early west of UTC in the evening; fixed, as in the ACP.
+  *Unconfirmed*, for ans199: the lookup's wrap round; every status but
+  ENDOFFILE; the file ID; HDR2 for undefined records (512) and for
+  stream ones; the expiration check of only the file at the create's
+  place; /NOHDR3 leaving out HDR3 and a short name's HDR4; HDR1's
+  accessibility never checked; IO$_DEACCESS's attributes ignored; where
+  a read file leaves the tape; the tape-only attributes (ATR$C_BLOCKSIZE
+  and the rest) BADATTRIB. Tests: rms's `TestTapeACPWritesAsVMS`,
+  `TestTapeACPReads`, `TestTapeACPCreates`; corevms's
+  `TestTapeACPFunctions`, `TestTapeACPForeign`.

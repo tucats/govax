@@ -27,6 +27,10 @@ type channel struct {
 	// (diskdriver.go), nil if none.
 	acp *rms.ACPFile
 
+	// tape is the file accessed on the channel by a tape IO$_ACCESS or
+	// IO$_CREATE (tapeacp.go), nil if none.
+	tape *rms.TapeFile
+
 	// volLock is the device whose volume the channel has locked against
 	// allocation (IO$_ACPCONTROL's FIB$C_LOCK_VOL, diskquota.go), "" if
 	// none.

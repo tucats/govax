@@ -259,7 +259,7 @@ func (c *Context) tapeOverridePrivilege(vol2 *ansilabel.Volume2) error {
 // today is the system's date, as a tape label keeps it.
 func (c *Context) today() ansilabel.Date {
 	if now := c.now(); now != 0 {
-		return ansilabel.DateOf(vmsdef.GoTime(now).Local())
+		return ansilabel.DateOf(vmsdef.GoTime(now))
 	}
 
 	return ansilabel.DateOf(time.Now())

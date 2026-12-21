@@ -1,0 +1,984 @@
+package rms
+
+import (
+	"encoding/binary"
+	"errors"
+	"math"
+	"strings"
+	"time"
+
+	"github.com/tucats/govax/internal/ansilabel"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+// The tape ACP's file functions (docs/planning/PHASE-199 - ANSI tape
+// volumes.md, subtask 4, Decision 2).
+//
+// A labeled tape holds its files one after another, each as header
+// labels, its data blocks, and trailer labels, a tape mark after each
+// part, and two tape marks after the last file's trailers (the File
+// Applications guide, 1.3.1.5; testdata/tp197's files.tap):
+//
+//	VOL1 [VOL2] HDR1 HDR2 HDR3 HDR4 TM data TM EOF1 EOF2 EOF3 EOF4 TM
+//	            HDR1 ... TM data TM EOF1 ... TM TM
+//
+// The ACP finds the k-th file's header labels from the beginning of
+// the tape: past the volume labels for the first, past 3(k-1) tape
+// marks for any other. So the ACP keeps no position of its own but the
+// file it is at or before (tapeACP.next) and the file accessed, and
+// finds its place on the reel anew for each function that moves to a
+// file. The tape has one position, the drive's (TapeUnit), and one
+// file accessed at a time, as VMS's magtape ACP allows.
+//
+// The empty file INITIALIZE writes (its sequence number 0 and no name)
+// is no file to a lookup, and the first file created takes its place.
+//
+// A file's ID is (its file sequence number, its file section number,
+// the relative volume number), Decision 6 (unconfirmed): FileID's Num,
+// Seq, and Rvn.
+
+// The tape ACP's own failures. A function that needs the tape and finds
+// the drive refusing it fails with the unit's outcome as a *TapeError.
+var (
+	// ErrTapeNotLabeled is an ACP function on a tape that isn't mounted
+	// as a labeled volume.
+	ErrTapeNotLabeled = errors.New("rms: the tape isn't a labeled volume") // SS$_DEVNOTMOUNT
+
+	// ErrTapeNotExpired is a create, or a write access, over a file
+	// whose expiration date hasn't come, without MOUNT/OVERRIDE=
+	// EXPIRATION.
+	ErrTapeNotExpired = errors.New("rms: the file has not expired") // SS$_FILNOTEXP
+
+	// ErrTapeFileWriting is a read of a file being written, which the
+	// magtape ACP refuses until the file is closed, rewound, or
+	// backspaced (the I/O manual's MAGNETIC_TAPE.MAR).
+	ErrTapeFileWriting = errors.New("rms: the file is being written") // SS$_ILLIOFUNC
+
+	// ErrTapeBadName is a name a tape can't keep.
+	ErrTapeBadName = errors.New("rms: not a tape file name") // SS$_BADFILENAME
+)
+
+// TapeError is a tape ACP function that the drive refused, or that met
+// what it can't go past: the unit's outcome.
+type TapeError struct {
+	Outcome TapeOutcome
+}
+
+func (e *TapeError) Error() string { return "rms: tape: " + e.Outcome.String() }
+
+// tapeACP is a labeled volume's ACP state (this file's comment).
+type tapeACP struct {
+	// next is the index (from 1) of the file the tape is at or before:
+	// where a lookup from the current position starts.
+	next int
+
+	// open is the file accessed, nil for none.
+	open *TapeFile
+}
+
+// tapeHeaders are a file's header labels, as read from the tape.
+type tapeHeaders struct {
+	h1 ansilabel.Header1
+	h2 *ansilabel.Header2
+	h3 *ansilabel.Header3
+	h4 *ansilabel.Header4
+}
+
+// name is the file's name, HDR1's identifier and HDR4's rest.
+func (h tapeHeaders) name() string {
+	rest := ""
+	if h.h4 != nil {
+		rest = h.h4.NameRest
+	}
+
+	return ansilabel.JoinName(h.h1.FileID, rest)
+}
+
+// empty reports whether the file is INITIALIZE's empty one.
+func (h tapeHeaders) empty() bool {
+	return h.h1.Sequence == 0 && strings.TrimSpace(h.h1.FileID) == ""
+}
+
+// id is the file's ID (Decision 6).
+func (h tapeHeaders) id() FileID {
+	return FileID{Num: uint16(h.h1.Sequence), Seq: uint16(h.h1.Section), Rvn: 1}
+}
+
+// TapeFileInfo is what a lookup or a create says of a file.
+type TapeFileInfo struct {
+	// ID is the file's ID (Decision 6), and Index its place on the tape,
+	// from 1, which a wildcard lookup's context keeps.
+	ID    FileID
+	Index int
+
+	// Name is the file's name as its labels hold it, Version its version,
+	// and Spec the name and version as the ACP returns them
+	// (ansilabel.SpecOf).
+	Name    string
+	Version int
+	Spec    string
+}
+
+// TapeLookup is what IO$_ACCESS looks for.
+type TapeLookup struct {
+	// Name is the file specification (p2), "" to look a file up by ID.
+	Name string
+
+	// ID is the file ID to look for when Name is "".
+	ID FileID
+
+	// Rewind says the lookup starts at the beginning of the tape
+	// (FIB$V_REWIND), else at the current position.
+	Rewind bool
+
+	// Context is a wildcard lookup's context (FIB$L_WCC): the index of
+	// the file found last, the lookup starting after it; 0 to start
+	// afresh.
+	Context int
+}
+
+// TapeAccess is how IO$_ACCESS!IO$M_ACCESS opens the file found.
+type TapeAccess struct {
+	// Write opens it for writing (FIB$M_WRITE): its data written over
+	// from its beginning with Update (FIB$V_UPDATE), else after its end.
+	Write, Update bool
+
+	// Today is the date, for the expiration check of a write.
+	Today ansilabel.Date
+}
+
+// TapeCreate is what IO$_CREATE asks.
+type TapeCreate struct {
+	// Name is the new file's specification (p2): its name and version.
+	Name string
+
+	// Rewind creates it at the beginning of the tape (FIB$V_REWIND), and
+	// CurrentPosition at the current position (FIB$V_CURPOS); without
+	// either, at the end of the volume.
+	Rewind, CurrentPosition bool
+
+	// Attributes are the file's attributes (p5): its record attributes,
+	// which make HDR2 and HDR3, and its expiration date. Nil for none.
+	Attributes *ACPAttributes
+
+	// Today is the date, the file's creation date.
+	Today ansilabel.Date
+}
+
+// TapeFile is a file accessed on a labeled tape.
+type TapeFile struct {
+	table *MountTable
+	key   string
+	info  TapeFileInfo
+	hdrs  tapeHeaders
+
+	// write says the file is open for writing, and writing that blocks
+	// have been written since the last move that lets the file be read.
+	write, writing bool
+
+	// blocks is the file's blocks: those before the position for a
+	// file read, and all of them for a file written.
+	blocks int
+
+	// atEnd says a read met the tape mark that ends the file's data.
+	atEnd bool
+}
+
+// Info is the file's TapeFileInfo.
+func (f *TapeFile) Info() TapeFileInfo { return f.info }
+
+// Writing reports whether the file is open for writing.
+func (f *TapeFile) Writing() bool { return f.write }
+
+// labeledMount is device's labeled mount and its ACP state, made at the
+// first call.
+func (t *MountTable) labeledMount(device string) (*TapeMount, *tapeACP, *TapeUnit, error) {
+	key := normalizeDeviceName(device)
+
+	m, ok := t.tapeMounts[key]
+	if !ok || m.Foreign {
+		return nil, nil, nil, ErrTapeNotLabeled
+	}
+
+	if m.acp == nil {
+		m.acp = &tapeACP{next: 1}
+	}
+
+	return m, m.acp, t.TapeUnit(key), nil
+}
+
+// tapeFailure is the error for a unit operation that ended as r with
+// err.
+func tapeFailure(r TapeResult, err error) error {
+	if err != nil {
+		return err
+	}
+
+	return &TapeError{Outcome: r.Outcome}
+}
+
+// seekFile positions u's reel at the header labels of the index-th file
+// (from 1): past the volume labels for the first, past 3(index-1) tape
+// marks for any other, which for one past the last file is between the
+// two tape marks that end the volume.
+func seekFile(u *TapeUnit, index int) error {
+	if r := u.Rewind(); r.Outcome != TapeOK {
+		return tapeFailure(r, nil)
+	}
+
+	if index > 1 {
+		return skipMarks(u, 3*(index-1))
+	}
+
+	for {
+		r, err := u.Read(false, MaxTapeRead)
+		if err != nil {
+			return err
+		}
+
+		if r.Outcome != TapeOK {
+			return tapeFailure(r, nil)
+		}
+
+		if id := ansilabel.Identify(r.Data); id == "VOL1" || id == "VOL2" ||
+			len(r.Data) == ansilabel.Size && string(r.Data[:3]) == "UVL" {
+			continue
+		}
+
+		if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeOK {
+			return tapeFailure(r, err)
+		}
+
+		return nil
+	}
+}
+
+// readHeaders reads the header labels at u's position and the tape mark
+// after them. end says the position holds no file: the tape mark that
+// ends the volume, read and backed over, or the end of the data.
+func readHeaders(u *TapeUnit) (h tapeHeaders, end bool, err error) {
+	found := false
+
+	for {
+		r, err := u.Read(false, MaxTapeRead)
+		if err != nil {
+			return h, false, err
+		}
+
+		switch r.Outcome {
+		case TapeOK:
+		case TapeMark:
+			if !found {
+				_, _ = u.SkipRecords(-1)
+
+				return h, true, nil
+			}
+
+			return h, false, nil
+		default:
+			return h, true, nil
+		}
+
+		l, perr := ansilabel.Parse(r.Data)
+		if perr != nil {
+			if found {
+				continue // a label VMS ignores (a user's)
+			}
+
+			return h, true, nil
+		}
+
+		switch v := l.(type) {
+		case *ansilabel.Header1:
+			h.h1, found = *v, true
+		case *ansilabel.Header2:
+			h.h2 = v
+		case *ansilabel.Header3:
+			h.h3 = v
+		case *ansilabel.Header4:
+			h.h4 = v
+		}
+
+		if !found {
+			return h, true, nil
+		}
+	}
+}
+
+// skipMarks moves u's reel forward past n tape marks, record by record:
+// not by skipping files, which stops at two tape marks in a row, as an
+// empty file's data is (INITIALIZE's: HDR2 TM TM EOF1).
+func skipMarks(u *TapeUnit, n int) error {
+	for range n {
+		r, err := u.SkipRecords(math.MaxInt32)
+		if err != nil || r.Outcome != TapeMark {
+			return tapeFailure(TapeResult{Outcome: TapeEndOfVolume}, err)
+		}
+	}
+
+	return nil
+}
+
+// skipToNext moves u's reel from a file's data (just past its header
+// labels' tape mark) to the next file's header labels.
+func skipToNext(u *TapeUnit) error { return skipMarks(u, 2) }
+
+// tapeEntry is one file of a scan.
+type tapeEntry struct {
+	index int
+	hdrs  tapeHeaders
+}
+
+// scanFiles reads the header labels of every file from the index-th on,
+// to the end of the volume, calling visit with each until it returns
+// true; the tape is then in that file's data. It returns the index one
+// past the last file when visit never stops it, the tape there.
+func scanFiles(u *TapeUnit, from int, visit func(tapeEntry) bool) (int, bool, error) {
+	if err := seekFile(u, from); err != nil {
+		return 0, false, err
+	}
+
+	for index := from; ; index++ {
+		h, end, err := readHeaders(u)
+		if err != nil {
+			return 0, false, err
+		}
+
+		if end {
+			return index, false, nil
+		}
+
+		if visit(tapeEntry{index: index, hdrs: h}) {
+			return index, true, nil
+		}
+
+		if err := skipToNext(u); err != nil {
+			return 0, false, err
+		}
+	}
+}
+
+// infoOf is the TapeFileInfo of the file e.
+func infoOf(e tapeEntry) TapeFileInfo {
+	name, v := e.hdrs.name(), e.hdrs.h1.Version()
+
+	return TapeFileInfo{ID: e.hdrs.id(), Index: e.index, Name: name, Version: v, Spec: ansilabel.SpecOf(name, v)}
+}
+
+// matcher is the test a lookup makes of each file.
+func (l TapeLookup) matcher() (func(tapeHeaders) bool, bool, error) {
+	if l.Name == "" {
+		return func(h tapeHeaders) bool { return h.id().Num == l.ID.Num }, false, nil
+	}
+
+	spec, err := ansilabel.ParseFileSpec(l.Name)
+	if err != nil {
+		return nil, false, ErrTapeBadName
+	}
+
+	return func(h tapeHeaders) bool {
+		name := h.name()
+		if spec.Wild && !WildMatch(spec.Name, name) || !spec.Wild && spec.Name != name {
+			return false
+		}
+
+		return spec.Version == 0 || spec.WildVersion || spec.Version == h.h1.Version()
+	}, spec.Wild, nil
+}
+
+// TapeACPLookup is IO$_ACCESS's lookup on the labeled tape mounted on
+// device: the first file l matches, from the beginning of the tape with
+// Rewind, after Context's file for a wildcard lookup that has one, and
+// otherwise from the current position, on to the end of the volume and
+// then from its beginning back to where it started (the wrap
+// unconfirmed). INITIALIZE's empty file never matches. The tape is left
+// in the file's data, and the file is the current position's. It fails
+// with ErrACPNoSuchFile when nothing matches, ErrACPAccessConflict while
+// a file is accessed, and ErrTapeBadName for a name a tape can't have.
+func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, error) {
+	_, acp, u, err := t.labeledMount(device)
+	if err != nil {
+		return TapeFileInfo{}, err
+	}
+
+	if acp.open != nil {
+		return TapeFileInfo{}, ErrACPAccessConflict
+	}
+
+	match, wild, err := l.matcher()
+	if err != nil {
+		return TapeFileInfo{}, err
+	}
+
+	start, wrap := acp.next, !l.Rewind
+	if l.Rewind {
+		start = 1
+	}
+
+	if wild && l.Context > 0 {
+		start, wrap = l.Context+1, false
+	}
+
+	var found tapeEntry
+
+	visit := func(stop int) func(tapeEntry) bool {
+		return func(e tapeEntry) bool {
+			if stop > 0 && e.index >= stop {
+				return true
+			}
+
+			if !e.hdrs.empty() && match(e.hdrs) {
+				found = e
+
+				return true
+			}
+
+			return false
+		}
+	}
+
+	_, ok, err := scanFiles(u, start, visit(0))
+	if err == nil && !ok && wrap && start > 1 {
+		_, ok, err = scanFiles(u, 1, visit(start))
+		ok = ok && found.index > 0
+	}
+
+	if err != nil {
+		return TapeFileInfo{}, err
+	}
+
+	if !ok || found.index == 0 {
+		return TapeFileInfo{}, ErrACPNoSuchFile
+	}
+
+	acp.next = found.index
+
+	return infoOf(found), nil
+}
+
+// TapeACPAccess opens the file info names, which TapeACPLookup has just
+// found (the tape in its data), as a's says. A write needs the file to
+// have expired, unless the mount overrides it (ErrTapeNotExpired); one
+// after its end reads its trailer for its block count and leaves the
+// tape before the tape mark that ends its data.
+func (t *MountTable) TapeACPAccess(device string, info TapeFileInfo, a TapeAccess) (*TapeFile, error) {
+	m, acp, u, err := t.labeledMount(device)
+	if err != nil {
+		return nil, err
+	}
+
+	if acp.open != nil {
+		return nil, ErrACPAccessConflict
+	}
+
+	// The labels again, the tape back at the file's start.
+	if err := seekFile(u, info.Index); err != nil {
+		return nil, err
+	}
+
+	h, end, err := readHeaders(u)
+	if err != nil {
+		return nil, err
+	}
+
+	if end {
+		return nil, ErrACPNoSuchFile
+	}
+
+	f := &TapeFile{table: t, key: normalizeDeviceName(device), info: info, hdrs: h, write: a.Write}
+
+	if a.Write {
+		if !m.Writable {
+			return nil, ErrACPWriteLocked
+		}
+
+		if !m.OverrideExpiration && a.Today.Before(h.h1.Expires) {
+			return nil, ErrTapeNotExpired
+		}
+
+		if !a.Update {
+			if err := f.toDataEnd(u); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	acp.open, acp.next = f, info.Index
+
+	return f, nil
+}
+
+// toDataEnd moves from the start of f's data to its end, before the
+// tape mark after it, counting its blocks from its EOF1.
+func (f *TapeFile) toDataEnd(u *TapeUnit) error {
+	if err := skipMarks(u, 1); err != nil {
+		return err
+	}
+
+	r, err := u.Read(false, MaxTapeRead)
+	if err != nil {
+		return err
+	}
+
+	if r.Outcome == TapeOK {
+		if l, perr := ansilabel.Parse(r.Data); perr == nil {
+			if h1, ok := l.(*ansilabel.Header1); ok {
+				f.blocks = h1.BlockCount
+			}
+		}
+
+		if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeOK {
+			return tapeFailure(r, err)
+		}
+	}
+
+	// Back over the tape mark: the skip stops before it.
+	if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeMark {
+		return tapeFailure(r, err)
+	}
+
+	return nil
+}
+
+// TapeACPCreate is IO$_CREATE on the labeled tape mounted on device: a
+// file c names written at the end of the volume (after its last file,
+// in place of INITIALIZE's empty one when that is all the tape holds),
+// at its beginning with Rewind, or at the current position with
+// CurrentPosition, what follows it on the tape lost. The file at that
+// place must have expired, unless the mount overrides it
+// (ErrTapeNotExpired). Its header labels are written (HDR1 to HDR4,
+// without HDR3, and HDR4 unless the name needs it, for a mount
+// /NOHDR3), and a tape mark; open says to open it for writing, else
+// it is closed at once, empty. Its sequence number is one more than the
+// file before it's, 1 for the first.
+func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*TapeFile, TapeFileInfo, error) {
+	m, acp, u, err := t.labeledMount(device)
+	if err != nil {
+		return nil, TapeFileInfo{}, err
+	}
+
+	if acp.open != nil {
+		return nil, TapeFileInfo{}, ErrACPAccessConflict
+	}
+
+	if !m.Writable {
+		return nil, TapeFileInfo{}, ErrACPWriteLocked
+	}
+
+	spec, err := ansilabel.ParseFileSpec(c.Name)
+	if err != nil || spec.Wild || spec.Name == "" {
+		return nil, TapeFileInfo{}, ErrTapeBadName
+	}
+
+	// The files before the place, for the sequence number, and the one
+	// at it, for its expiration.
+	var (
+		before   []tapeEntry
+		at       *tapeEntry
+		position = 1
+	)
+
+	switch {
+	case c.Rewind:
+	case c.CurrentPosition:
+		position = acp.next
+	}
+
+	last, _, err := scanFiles(u, 1, func(e tapeEntry) bool {
+		if !c.Rewind && !c.CurrentPosition || e.index < position {
+			before = append(before, e)
+
+			return false
+		}
+
+		at = &e
+
+		return true
+	})
+	if err != nil {
+		return nil, TapeFileInfo{}, err
+	}
+
+	if !c.Rewind && !c.CurrentPosition {
+		position = last
+
+		// INITIALIZE's empty file, alone on the tape, gives way.
+		if n := len(before); n > 0 && before[n-1].hdrs.empty() {
+			at, before, position = &before[n-1], before[:n-1], n
+		}
+	}
+
+	if at != nil && !m.OverrideExpiration && c.Today.Before(at.hdrs.h1.Expires) {
+		return nil, TapeFileInfo{}, ErrTapeNotExpired
+	}
+
+	sequence := 1
+	if n := len(before); n > 0 {
+		sequence = before[n-1].hdrs.h1.Sequence + 1
+	}
+
+	version := max(spec.Version, 1)
+	hdrs := m.newHeaders(spec.Name, version, sequence, c)
+
+	if err := seekFile(u, position); err != nil {
+		return nil, TapeFileInfo{}, err
+	}
+
+	labels := []ansilabel.Label{&hdrs.h1}
+	if hdrs.h2 != nil {
+		labels = append(labels, hdrs.h2)
+	}
+
+	if hdrs.h3 != nil {
+		labels = append(labels, hdrs.h3)
+	}
+
+	if hdrs.h4 != nil {
+		labels = append(labels, hdrs.h4)
+	}
+
+	if err := writeTapeLabels(u, labels); err != nil {
+		return nil, TapeFileInfo{}, err
+	}
+
+	if err := writeTapeMark(u); err != nil {
+		return nil, TapeFileInfo{}, err
+	}
+
+	info := infoOf(tapeEntry{index: position, hdrs: hdrs})
+	f := &TapeFile{table: t, key: normalizeDeviceName(device), info: info, hdrs: hdrs, write: true}
+	acp.open, acp.next = f, position
+
+	if !open {
+		return nil, info, f.Deaccess()
+	}
+
+	return f, info, nil
+}
+
+// systemCode is the system code VMS writes in HDR1 (testdata/tp197's
+// files.tap).
+const systemCode = "DECFILE11A"
+
+// newHeaders are the header labels of a new file on m's volume, named
+// name, of version v and sequence number sequence, as VMS 7.1 wrote a
+// file's on testdata/tp197's files.tap: HDR1 with the volume's label as
+// the file set, section 1, created today, no expiration date unless the
+// attributes give one, VMS's system code; HDR2 from the record
+// attributes; HDR3 the record attributes themselves; HDR4 the rest of
+// the name (written for every file, unless the mount is /NOHDR3, when
+// only a name over 17 characters has one).
+func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeHeaders {
+	fileID, rest := ansilabel.SplitName(name)
+
+	h1 := ansilabel.Header1{
+		FileID: fileID, FileSet: m.Volume.ID, Section: 1, Sequence: sequence,
+		Created: c.Today, System: systemCode,
+	}
+	h1.SetVersion(v)
+
+	var fat [ansilabel.AttributesSize]byte
+
+	if a := c.Attributes; a != nil {
+		copy(fat[:], a.RecordAttributes[:])
+
+		if a.Expires != 0 {
+			h1.Expires = ansilabel.DateOf(vmsdef.GoTime(a.Expires))
+		}
+	}
+
+	// A tape has no allocation: the end of file is block 1, byte 0, as
+	// files.tap's HDR3s say.
+	binary.LittleEndian.PutUint32(fat[4:], 0)
+	binary.LittleEndian.PutUint32(fat[8:], 1<<16)
+	binary.LittleEndian.PutUint16(fat[12:], 0)
+
+	h := tapeHeaders{h1: h1, h2: header2For(fat, m.BlockSize)}
+
+	if !m.NoHDR3 {
+		h.h3 = &ansilabel.Header3{Attributes: fat}
+	}
+
+	if !m.NoHDR3 || rest != "" {
+		h.h4 = &ansilabel.Header4{NameRest: rest}
+	}
+
+	return h
+}
+
+// The record formats and attributes of $FATDEF that HDR2 tells.
+const (
+	fatUndefined = 0
+	fatFixed     = 1
+	fatVariable  = 2
+	fatFortran   = 1 // FAT$V_FORTRANCC
+	fatCR        = 2 // FAT$V_IMPLIEDCC
+)
+
+// header2For is HDR2 for a file whose record attributes are fat,
+// written in blocks of blockSize bytes, as testdata/tp197's files.tap
+// shows VMS 7.1 wrote it: fixed records F, their size the record
+// length; variable (and stream) records D, the record length the
+// largest record and its 4-byte count (the block size for a record size
+// of 0); undefined U, the record length 512 (unconfirmed: files.tap's
+// one undefined file); the form control A for FORTRAN carriage control,
+// a space for carriage return, M for none.
+func header2For(fat [ansilabel.AttributesSize]byte, blockSize uint32) *ansilabel.Header2 {
+	rsize := int(binary.LittleEndian.Uint16(fat[2:]))
+
+	h2 := &ansilabel.Header2{BlockLength: int(blockSize), FormControl: ansilabel.FormControlNone}
+
+	switch fat[0] & 0x0F {
+	case fatFixed:
+		h2.RecordFormat, h2.RecordLength = ansilabel.FormatFixed, rsize
+	case fatUndefined:
+		h2.RecordFormat, h2.RecordLength = ansilabel.FormatUndefined, 512
+	default:
+		h2.RecordFormat, h2.RecordLength = ansilabel.FormatVariable, int(blockSize)
+		if fat[0]&0x0F == fatVariable && rsize > 0 {
+			h2.RecordLength = rsize + 4
+		}
+	}
+
+	switch {
+	case fat[1]&fatFortran != 0:
+		h2.FormControl = ansilabel.FormControlFortran
+	case fat[1]&fatCR != 0:
+		h2.FormControl = ansilabel.FormControlCR
+	}
+
+	return h2
+}
+
+// writeTapeLabels writes labels at u's position.
+func writeTapeLabels(u *TapeUnit, labels []ansilabel.Label) error {
+	for _, l := range labels {
+		if r, err := u.Write(l.Format()); err != nil || r.Outcome != TapeOK {
+			return tapeFailure(r, err)
+		}
+	}
+
+	return nil
+}
+
+// writeTapeMark writes a tape mark at u's position.
+func writeTapeMark(u *TapeUnit) error {
+	if r, err := u.WriteTapeMark(); err != nil || r.Outcome != TapeOK {
+		return tapeFailure(r, err)
+	}
+
+	return nil
+}
+
+// unit is f's drive, if f is still its volume's file accessed.
+func (f *TapeFile) unit() (*TapeUnit, *tapeACP, error) {
+	_, acp, u, err := f.table.labeledMount(f.key)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if acp.open != f {
+		return nil, nil, ErrACPNotMounted
+	}
+
+	return u, acp, nil
+}
+
+// Read reads f's next block, as the drive reads one (TapeUnit.Read): at
+// the tape mark after the data, ErrACPEndOfFile, and again after it. A
+// file being written can't be read (ErrTapeFileWriting).
+func (f *TapeFile) Read(size int) (TapeResult, error) {
+	u, _, err := f.unit()
+	if err != nil {
+		return TapeResult{}, err
+	}
+
+	if f.writing {
+		return TapeResult{}, ErrTapeFileWriting
+	}
+
+	if f.atEnd {
+		return TapeResult{}, ErrACPEndOfFile
+	}
+
+	r, err := u.Read(false, size)
+	if err != nil {
+		return r, err
+	}
+
+	switch r.Outcome {
+	case TapeMark:
+		f.atEnd = true
+
+		return TapeResult{}, ErrACPEndOfFile
+	case TapeOK, TapeOverrun, TapeDataError:
+		f.blocks++
+	}
+
+	return r, nil
+}
+
+// Write writes data as f's next block (TapeUnit.Write). A file open for
+// reading can't be written (ErrACPReadOnly).
+func (f *TapeFile) Write(data []byte) (TapeResult, error) {
+	u, _, err := f.unit()
+	if err != nil {
+		return TapeResult{}, err
+	}
+
+	if !f.write {
+		return TapeResult{}, ErrACPReadOnly
+	}
+
+	r, err := u.Write(data)
+	if err == nil && r.Outcome == TapeOK {
+		f.blocks++
+		f.writing, f.atEnd = true, false
+	}
+
+	return r, err
+}
+
+// Deaccess closes f. A file open for writing gets its trailer labels,
+// written where the tape is: a tape mark, EOF1 (with the blocks
+// written) and the trailers its headers have, and the two tape marks
+// that end the volume, the tape left between them, the next file's
+// place. A file read leaves the tape where it is, the next file the
+// current position's.
+func (f *TapeFile) Deaccess() error {
+	u, acp, err := f.unit()
+	if err != nil {
+		return err
+	}
+
+	acp.open, acp.next = nil, f.info.Index+1
+
+	if !f.write {
+		return nil
+	}
+
+	trailers := []ansilabel.Label{}
+
+	eof1 := f.hdrs.h1
+	eof1.Kind, eof1.BlockCount = ansilabel.KindEOF, f.blocks
+	trailers = append(trailers, &eof1)
+
+	if h := f.hdrs.h2; h != nil {
+		eof := *h
+		eof.Kind = ansilabel.KindEOF
+		trailers = append(trailers, &eof)
+	}
+
+	if h := f.hdrs.h3; h != nil {
+		eof := *h
+		eof.Kind = ansilabel.KindEOF
+		trailers = append(trailers, &eof)
+	}
+
+	if h := f.hdrs.h4; h != nil {
+		eof := *h
+		eof.Kind = ansilabel.KindEOF
+		trailers = append(trailers, &eof)
+	}
+
+	steps := []func() error{
+		func() error { return writeTapeMark(u) },
+		func() error { return writeTapeLabels(u, trailers) },
+		func() error { return writeTapeMark(u) },
+		func() error { return writeTapeMark(u) },
+		func() error {
+			if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeMark {
+				return tapeFailure(r, err)
+			}
+
+			return nil
+		},
+	}
+
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// Attributes are f's attributes as IO$_ACCESS reads them: its name, its
+// record attributes (HDR3's, or made from HDR2 without one), and its
+// creation and expiration dates.
+func (f *TapeFile) Attributes() ACPAttributes { return tapeAttributes(f.hdrs) }
+
+// TapeACPAttributes are the attributes of the file info names, which
+// TapeACPLookup has just found.
+func (t *MountTable) TapeACPAttributes(device string, info TapeFileInfo) (ACPAttributes, error) {
+	_, _, u, err := t.labeledMount(device)
+	if err != nil {
+		return ACPAttributes{}, err
+	}
+
+	if err := seekFile(u, info.Index); err != nil {
+		return ACPAttributes{}, err
+	}
+
+	h, end, err := readHeaders(u)
+	if err != nil {
+		return ACPAttributes{}, err
+	}
+
+	if end {
+		return ACPAttributes{}, ErrACPNoSuchFile
+	}
+
+	return tapeAttributes(h), nil
+}
+
+// tapeAttributes are the attributes a file's header labels h give.
+func tapeAttributes(h tapeHeaders) ACPAttributes {
+	a := ACPAttributes{Name: ansilabel.SpecOf(h.name(), h.h1.Version())}
+
+	if h.h3 != nil {
+		copy(a.RecordAttributes[:], h.h3.Attributes[:])
+	} else if h.h2 != nil {
+		a.RecordAttributes = attributesFromHeader2(*h.h2)
+	}
+
+	if !h.h1.Created.IsZero() {
+		a.Created = vmsdef.Time(h.h1.Created.Time(time.Local))
+	}
+
+	if !h.h1.Expires.IsZero() {
+		a.Expires = vmsdef.Time(h.h1.Expires.Time(time.Local))
+	}
+
+	return a
+}
+
+// attributesFromHeader2 are the record attributes HDR2 alone says
+// (unconfirmed): its format, its form control, and its record length,
+// less a variable record's count.
+func attributesFromHeader2(h2 ansilabel.Header2) (fat [32]byte) {
+	size := h2.RecordLength
+
+	switch h2.RecordFormat {
+	case ansilabel.FormatFixed:
+		fat[0] = fatFixed
+	case ansilabel.FormatVariable:
+		fat[0] = fatVariable
+		size = max(size-4, 0)
+	default:
+		fat[0], size = fatUndefined, 0
+	}
+
+	switch h2.FormControl {
+	case ansilabel.FormControlFortran:
+		fat[1] = fatFortran
+	case ansilabel.FormControlCR:
+		fat[1] = fatCR
+	}
+
+	binary.LittleEndian.PutUint16(fat[2:], uint16(size))
+	binary.LittleEndian.PutUint32(fat[8:], 1<<16)
+
+	return fat
+}

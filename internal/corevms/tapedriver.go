@@ -80,6 +80,12 @@ var tapeFunctions = map[uint32]ioFunc{
 	ioCode("IO$_FLUSH"):      tapeFlush,
 	ioCode("IO$_NOP"):        tapeNop,
 
+	// The tape ACP's (tapeacp.go).
+	ioCode("IO$_ACCESS"):   tapeACPAccess,
+	ioCode("IO$_CREATE"):   tapeCreate,
+	ioCode("IO$_DEACCESS"): tapeDeaccess,
+	ioCode("IO$_MODIFY"):   tapeModify,
+
 	ioCode("IO$_SENSEMODE"): tapeSenseMode,
 	ioCode("IO$_SENSECHAR"): tapeSenseChar,
 	ioCode("IO$_SETMODE"):   tapeSetMode,
@@ -241,6 +247,10 @@ func tapeReadPhysical(env *Environment, req *ioRequest) (ioStatus, uint32) {
 }
 
 func tapeReadVirtual(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	if env.labeledTape(req) {
+		return env.tapeReadFile(req)
+	}
+
 	return env.tapeRead(req, tapeVirtual)
 }
 
@@ -350,6 +360,10 @@ func tapeWritePhysical(env *Environment, req *ioRequest) (ioStatus, uint32) {
 }
 
 func tapeWriteVirtual(env *Environment, req *ioRequest) (ioStatus, uint32) {
+	if env.labeledTape(req) {
+		return env.tapeWriteFile(req)
+	}
+
 	return env.tapeWrite(req, tapeVirtual)
 }
 

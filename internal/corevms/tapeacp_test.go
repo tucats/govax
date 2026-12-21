@@ -1,0 +1,163 @@
+package corevms
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/tucats/govax/internal/ansilabel"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
+)
+
+// The tape ACP's functions (tapeacp.go).
+
+// labeledFixture is tapeFixture's drive with its blank reel initialized
+// as LABEL1 and mounted as a labeled volume.
+func labeledFixture(t *testing.T) (*Environment, *arena, uint32) {
+	t.Helper()
+
+	env, a, ch, _ := tapeFixture(t, false, false)
+
+	if err := env.Mounts.InitializeTape("MUA0", rms.TapeInitOptions{Label: "LABEL1", Today: env.tapeToday()}); err != nil {
+		t.Fatal(err)
+	}
+
+	labels, err := env.Mounts.ReadTapeLabels("MUA0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	m := rms.TapeMount{Writable: true, Volume: *labels.Volume, BlockSize: 2048, Owner: rms.Ownership{Kind: rms.MountSystem}}
+	if err := env.Mounts.MountTapeLabeled("MUA0", m); err != nil {
+		t.Fatal(err)
+	}
+
+	return env, a, ch
+}
+
+// TestTapeACPFunctions: IO$_CREATE!IO$M_CREATE!IO$M_ACCESS writes a
+// file's labels from its record attributes, IO$_WRITEVBLK its blocks,
+// IO$_DEACCESS its trailers; IO$_ACCESS!IO$M_ACCESS with FIB$V_REWIND
+// finds it by name, returning its ID and name, and its attributes;
+// IO$_READVBLK reads its blocks and then SS$_ENDOFFILE; IO$_MODIFY does
+// nothing; a name not there is SS$_NOSUCHFILE; on a tape mounted foreign
+// the ACP's functions are SS$_ILLIOFUNC.
+func TestTapeACPFunctions(t *testing.T) {
+	env, a, ch := labeledFixture(t)
+
+	var (
+		fnCreate   = vmsdef.Symbols["IO$_CREATE"] | vmsdef.Symbols["IO$M_CREATE"] | vmsdef.Symbols["IO$M_ACCESS"]
+		fnReadV    = vmsdef.Symbols["IO$_READVBLK"]
+		fibRewind  = vmsdef.Symbols["FIB$M_REWIND"]
+		ssEndOfFil = vmsdef.Symbols["SS$_ENDOFFILE"]
+	)
+
+	// Variable records with carriage return, at most 80 bytes.
+	fat := a.alloc(32)
+	putBytes(t, env, fat, []byte{2, 2, 80, 0})
+
+	fibd, fib := newFIB(a, 64, 0)
+	resd, resbuf := a.outDesc(40)
+	reslen := a.alloc(2)
+
+	r0, st, _, _ := tapeQIO(t, env, a, ch, fnCreate, fibd, a.desc("notes.txt"), reslen, resd,
+		a.attrList(attrEntry{"RECATTR", 32, fat}))
+	if r0 != ssNormal || st != ssNormal {
+		t.Fatalf("IO$_CREATE = %#x, IOSB %#x", r0, st)
+	}
+
+	if n := uint16(a.readLong(reslen)); a.readString(resbuf, n) != "NOTES.TXT;1" {
+		t.Errorf("created %q", a.readString(resbuf, n))
+	}
+
+	if num := uint16(a.readLong(fib + 4)); num != 1 {
+		t.Errorf("the file's ID: sequence %d", num)
+	}
+
+	buf := a.alloc(4096)
+	for i := range 2 {
+		putBytes(t, env, buf, bytes.Repeat([]byte{'a' + byte(i)}, 300))
+
+		if r0, st, n, _ := tapeQIO(t, env, a, ch, fnWriteV, buf, 300); r0 != ssNormal || st != ssNormal || n != 300 {
+			t.Fatalf("IO$_WRITEVBLK %d = %#x, IOSB %#x, %d", i, r0, st, n)
+		}
+	}
+
+	if r0, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess); r0 != ssNormal || st != ssNormal {
+		t.Fatalf("IO$_DEACCESS = %#x, IOSB %#x", r0, st)
+	}
+
+	if r0, st, _, _ := tapeQIO(t, env, a, ch, fnModify, fibd); r0 != ssNormal || st != ssNormal {
+		t.Errorf("IO$_MODIFY = %#x, IOSB %#x", r0, st)
+	}
+
+	fibd, fib = newFIB(a, 64, fibRewind)
+	putLongword(t, env, fib+4, 0)
+
+	attr := a.alloc(32)
+
+	r0, st, _, _ = tapeQIO(t, env, a, ch, fnAccessOp, fibd, a.desc("NOTES.TXT"), reslen, resd,
+		a.attrList(attrEntry{"RECATTR", 32, attr}))
+	if r0 != ssNormal || st != ssNormal {
+		t.Fatalf("IO$_ACCESS = %#x, IOSB %#x", r0, st)
+	}
+
+	if n := uint16(a.readLong(reslen)); a.readString(resbuf, n) != "NOTES.TXT;1" {
+		t.Errorf("found %q", a.readString(resbuf, n))
+	}
+
+	if got := readBytes(t, env, attr, 4); !bytes.Equal(got, []byte{2, 2, 80, 0}) {
+		t.Errorf("RECATTR % x", got)
+	}
+
+	for i := range 2 {
+		r0, st, n, _ := tapeQIO(t, env, a, ch, fnReadV, buf, 4096)
+		if r0 != ssNormal || st != ssNormal || n != 300 || a.readByte(buf) != 'a'+byte(i) {
+			t.Errorf("IO$_READVBLK %d = %#x, IOSB %#x, %d", i, r0, st, n)
+		}
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadV, buf, 4096); uint32(st) != ssEndOfFil {
+		t.Errorf("a read past the end: IOSB %#x", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess); st != ssNormal {
+		t.Errorf("IO$_DEACCESS = IOSB %#x", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnAccess, fibd, a.desc("OTHER.TXT")); uint32(st) != ssNoSuchFil {
+		t.Errorf("OTHER.TXT: IOSB %#x", st)
+	}
+
+	// The reel: the file's labels as VMS writes them.
+	var hdr2 *ansilabel.Header2
+
+	u := env.Mounts.TapeUnit("MUA0")
+	u.Rewind()
+
+	for range 8 {
+		r, _ := u.Read(false, rms.MaxTapeRead)
+		if l, err := ansilabel.Parse(r.Data); err == nil {
+			if h, ok := l.(*ansilabel.Header2); ok {
+				hdr2 = h
+
+				break
+			}
+		}
+	}
+
+	if hdr2 == nil || hdr2.RecordFormat != ansilabel.FormatVariable || hdr2.RecordLength != 84 ||
+		hdr2.BlockLength != 2048 || hdr2.FormControl != ansilabel.FormControlCR {
+		t.Errorf("HDR2 %+v", hdr2)
+	}
+}
+
+// TestTapeACPForeign: a tape mounted foreign has no ACP.
+func TestTapeACPForeign(t *testing.T) {
+	env, a, ch, _ := tapeFixture(t, true, true)
+	fibd, _ := newFIB(a, 64, 0)
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnAccess, fibd, a.desc("X.DAT")); uint32(st) != ssIllIoFunc {
+		t.Errorf("IO$_ACCESS of a foreign tape: IOSB %#x", st)
+	}
+}
