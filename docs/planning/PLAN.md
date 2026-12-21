@@ -3454,6 +3454,28 @@ multitest's oracles, every case and every reel record matching. Phase
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
+- **A line printer driver** (found 2026-12-21, during Phase 200, by the
+  author's question about VAX-VMS-INTERNALS.md's 8.10). The printers
+  `LPA0:` to `LPA7:` are devices (Phase 161), and a program reaches one
+  through RMS: COPY, DCL's OPEN/WRITE, and `$CREATE` write to it as a
+  record device (`corevms/recdevice.go`, `printdirect.go`), its records
+  printed on the host when the file is closed. But `$QIO`'s driver
+  table (`corevms/qio.go`'s `ioDrivers`) has no entry for the LP class,
+  so a program's own `$QIO` to a printer is `SS$_ILLIOFUNC`, where VMS's
+  LPDRIVER takes it. What it needs: the LP class's function table
+  (`IO$_WRITEVBLK`, `IO$_WRITELBLK`, `IO$_WRITEPBLK` with their carriage
+  control in P4 and the `IO$M_` modifiers, `IO$_SENSEMODE` and
+  `IO$_SETMODE` over `$LPDEF`'s characteristics and the page length,
+  `IO$_SETCHAR` with PHY_IO), folded by the printer's characteristics
+  as the symbiont's direct writes are (upper case, tabs, width,
+  `symbiont.Direct`); when what a channel wrote is printed on the host
+  (its deassign, as a closed file's are now); the device's protection
+  and the queue's allocation (`holdPrinters`, SHARE) asked at `$ASSIGN`
+  and `$QIO` (Phase 192's `deviceAccess`); and the I/O counts (Phase
+  162). A probe of VMS 7.1 on simh's LPT comes first: each function's
+  status and IOSB, the modifiers' effect on what's printed, and a sense
+  mode's characteristics, with the printed output held to simh's file.
+
 - **Kits from elsewhere: SET FILE/ATTRIBUTE and BACKUP's gaps** (the
   author's request, 2026-12-20, from the BLISS-32 V4.7 kit on VSI's
   freeware site). The kit's save sets, BLS32047.A and .B, were
