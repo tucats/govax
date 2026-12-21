@@ -449,7 +449,12 @@ func (d *Dispatcher) bindGrammar() {
 			return vmserrors.New(vmserrors.CLI_INSFPRM)
 		}
 
-		return d.Console.cmd().InitializeDevice(r.String("DEVICE"), r.String("LABEL"))
+		o, err := initializeOptions(r)
+		if err != nil {
+			return err
+		}
+
+		return d.Console.cmd().InitializeDevice(r.String("DEVICE"), r.String("VOLUME_LABEL"), o)
 	})
 	g.Bind("START", func(*dcl.Result) error { return vmserrors.New(vmserrors.CLI_INSFPRM) })
 
@@ -2071,4 +2076,47 @@ func splitValueList(value string) []string {
 	}
 
 	return items
+}
+
+// initializeOptions are INITIALIZE device label's qualifiers, a tape's
+// (docs/planning/PHASE-199 - ANSI tape volumes.md, subtask 2).
+func initializeOptions(r *dcl.Result) (dclcmd.InitializeOptions, error) {
+	asserted := func(name string) bool { return r.Present(name) && !r.Negated(name) }
+
+	o := dclcmd.InitializeOptions{
+		Erase:       asserted("ERASE"),
+		Interchange: asserted("INTERCHANGE"),
+	}
+
+	if asserted("DENSITY") {
+		density, ok := dclcmd.ParseTapeDensity(r.String("DENSITY"))
+		if !ok {
+			return o, vmserrors.New(vmserrors.SS_BADPARAM)
+		}
+
+		o.Density, o.HasDensity = density, true
+	}
+
+	if asserted("LABEL") {
+		o.Label = r.List("LABEL")
+	}
+
+	if asserted("OVERRIDE") {
+		o.Override = r.List("OVERRIDE")
+	}
+
+	if asserted("OWNER_UIC") {
+		uic, err := security.ParseUIC(r.String("OWNER_UIC"), nil)
+		if err != nil {
+			return o, vmserrors.New(vmserrors.SS_BADPARAM)
+		}
+
+		o.Owner, o.HasOwner = uint32(uic), true
+	}
+
+	if asserted("PROTECTION") {
+		o.Protection, o.HasProtection = strings.Join(r.List("PROTECTION"), ","), true
+	}
+
+	return o, nil
 }

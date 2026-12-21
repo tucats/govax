@@ -107,7 +107,10 @@ func (c *Context) deviceExists(physical string) bool {
 //   - a write-locked drive, %INIT-F-WRITLCK (unconfirmed).
 //
 // INIT's statuses carry STS$M_INHIB_MSG, the message shown, as MOUNT's do.
-func (c *Context) InitializeDevice(device, label string) error {
+//
+// A tape drive's reel gets an ANSI volume instead (tapeinit.go), with
+// o's qualifiers, which a disk's INITIALIZE doesn't take.
+func (c *Context) InitializeDevice(device, label string, o InitializeOptions) error {
 	label = strings.ToUpper(strings.TrimSpace(label))
 	for label == "" {
 		if c.AskParameter == nil {
@@ -129,20 +132,28 @@ func (c *Context) InitializeDevice(device, label string) error {
 		return err
 	}
 
+	_, tapeMounted := c.Mounts.TapeMounted(physical)
+
 	switch _, mounted := c.Mounts.Lookup(physical); {
 	case !c.driveExists(physical):
 		return vmserrors.New(vmserrors.SS_NOSUCHDEV)
-	case mounted:
+	case mounted, tapeMounted:
 		return statusFailure(ssDevMount)
 	}
 
+	tape, isTape := c.tapeDrive(physical)
+
 	attachment, attached := c.Mounts.AttachmentOf(physical)
 	if !attached {
-		if _, tape := c.tapeDrive(physical); tape {
+		if isTape {
 			return statusFailure(ssMedOfl)
 		}
 
 		return mountFailure(vmserrors.INIT_MEDOFL)
+	}
+
+	if isTape {
+		return c.initializeTape(tape, physical, label, o)
 	}
 
 	if id, volume := c.Mounts.AttachedIdentity(physical); volume && id.OwnerUIC != 0 &&

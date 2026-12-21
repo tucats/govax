@@ -92,7 +92,9 @@ the last. Their fields settle what the guide leaves out:
 ### What VMS showed of INITIALIZE and MOUNT (tp197's I01, I02)
 
 - INITIALIZE MUA0: FIRST1 of a blank reel: no output; the drive's
-  operation count up 13 (from 31 to 44: D03 left it at %X1F, unconfirmed).
+  operation count up 18 (from 26 to 44: D03's foreign mount left 24,
+  its DISMOUNT/NOUNLOAD 2 more); DEVBUFSIZ 2048 again, DEVCHAR as D03's
+  dismount left it (%X0C444021, record-oriented).
 - MOUNT/NOASSIST MUA0: FIRST1: `%MOUNT-I-MOUNTED, FIRST1 mounted on
   _SIMVAX$MUA0:`. The drive: DEVCHAR %X0CCC4038 (mounted, allocated,
   directory-structured as never mounted, not record-oriented), DEVBUFSIZ
@@ -249,7 +251,7 @@ The program's are Phase 197's Part B. This phase's own:
    and the empty file written as tp197's first.tap, /DENSITY, /ERASE,
    /INTERCHANGE, /LABEL=(OWNER_IDENTIFIER, VOLUME_ACCESSIBILITY),
    /PROTECTION and /OWNER_UIC (VOL2), the drive's protection, `$INIT_VOL`
-   untouched (a candidate phase).
+   untouched (a candidate phase). (done 2026-12-20)
 3. **MOUNT of a labeled tape**: the labels read and checked
    (INCVOLLABEL, NOVOLACC for accessibility, VOLOERR for the owner
    identifier, the protection), /OVERRIDE=(ACCESSIBILITY, EXPIRATION,
@@ -328,3 +330,35 @@ Started 2026-12-20: the survey, decisions, and subtasks written.
   `FuzzFileSpec`. The round trip found that INITIALIZE's empty file has
   **file sequence number 0**, where the guide implies 1 (COPY's first
   file on files.tap is 1).
+- Subtask 2: INITIALIZE of a tape. `rms/tapevolume.go`:
+  `ReadTapeLabels` (the reel acknowledged and rewound, its VOL1, a VOL2,
+  and the first HDR1 read, other labels passed over, a blank reel's
+  first read meeting the end of the data; rewound after) and
+  `InitializeTape` (VOL1, VOL2 unless /INTERCHANGE, the empty file:
+  HDR1 with sequence 0 expiring today, HDR2 F 0 0, two tape marks,
+  EOF1, EOF2, two tape marks; an erase first for /ERASE; rewound),
+  which writes tp197's `first.tap` byte for byte
+  (`TestInitializeTapeAsVMS`). `dclcmd/tapeinit.go`: INITIALIZE of a
+  tape drive (`InitializeDevice` takes `InitializeOptions` now, and
+  CONSOLE.DCL's INITIALIZE its tape qualifiers, the label parameter
+  renamed VOLUME_LABEL to free /LABEL): MTLBLLONG for a label over 6,
+  the drive's protection (INIT-F-NOPRIV), WRITLCK, /DENSITY checked as
+  MOUNT's, /LABEL's OWNER_IDENTIFIER and VOLUME_ACCESSIBILITY,
+  /PROTECTION (the categories left out from the process's default
+  protection, S and O always given RW) with /OWNER_UIC (the caller's
+  UIC by default); 18 operations (tp197: 26 to 44); the drive's buffer
+  size 2048 again (`TestTapeInitializeAfterForeign`). The volume read
+  first unless /OVERRIDE=(ACCESSIBILITY,EXPIRATION): an accessibility
+  character needs /OVERRIDE=ACCESSIBILITY (INIT-F-NOVOLACC); a VOL2
+  the caller doesn't own, whose protection doesn't give write, needs
+  VOLPRO (INIT-F-NOVOLPRO); a first file expiring after today needs
+  /OVERRIDE=EXPIRATION (INIT-F-FILNOTEXP); those overrides need VOLPRO
+  or the volume's ownership. *Unconfirmed*, for ans199: the three new
+  INIT messages (`INIT_NOVOLACC`, `INIT_FILNOTEXP`, `INIT_MTLBLLONG`)
+  and their order; the owner identifier, which govax never checks; an
+  unlabeled reel needing nothing; /ERASE's operations; whether the
+  overrides' privilege is asked when they aren't needed. HELP
+  INITIALIZE's new Tapes subtopic tells it. Tests: dclcmd's
+  `TestTapeInitialize`, `TestTapeInitializeQualifiers`,
+  `TestTapeInitializeExpiration`; rms's `TestInitializeTapeProtected`,
+  `TestReadTapeLabels`.

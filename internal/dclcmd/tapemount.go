@@ -64,6 +64,11 @@ const (
 	maxTapeBlockSize = 65534
 )
 
+// labeledBlockSize is a labeled tape's default block size, by the DCL
+// Dictionary's MOUNT/BLOCKSIZE, as VMS 7.1's DEVBUFSIZ showed it
+// (testdata/tp197's I01 and I02).
+const labeledBlockSize = 2048
+
 // foreignMountOperations are the operations VMS 7.1's MOUNT counted on a
 // TU81 in a foreign mount (testdata/drv198's M01: OPCNT from %X16 to
 // %X22), and labeledMountOperations those of a labeled mount refused

@@ -24,6 +24,21 @@ const (
 	// caller, SS$_NOPRIV's message (unconfirmed: only a privileged user
 	// reached it on VMS).
 	INIT_NOPRIV = vmsInitFacility<<16 | 0x0024
+
+	// INIT_NOVOLACC is INITIALIZE of a tape whose VOL1 has an
+	// accessibility character, without /OVERRIDE=ACCESSIBILITY,
+	// SS$_NOVOLACC's message (docs/planning/PHASE-199 - ANSI tape
+	// volumes.md; unconfirmed until testdata/ans199).
+	INIT_NOVOLACC = vmsInitFacility<<16 | 0x22A4
+
+	// INIT_FILNOTEXP is INITIALIZE of a tape whose first file hasn't
+	// expired, without /OVERRIDE=EXPIRATION, SS$_FILNOTEXP's message
+	// (unconfirmed until ans199).
+	INIT_FILNOTEXP = vmsInitFacility<<16 | 0x00B4
+
+	// INIT_MTLBLLONG is INITIALIZE of a tape with a label longer than six
+	// characters, SS$_MTLBLLONG's message (unconfirmed until ans199).
+	INIT_MTLBLLONG = vmsInitFacility<<16 | 0x0304
 )
 
 // vmsInitFacility is VMS's number for INIT's facility.
@@ -34,4 +49,7 @@ func init() {
 	DefineMessage(INIT_NOVOLPRO, INITFacility, "NOVOLPRO", "operation requires VOLPRO privilege")
 	DefineMessage(INIT_WRITLCK, INITFacility, "WRITLCK", "write lock error")
 	DefineMessage(INIT_NOPRIV, INITFacility, "NOPRIV", "insufficient privilege or object protection violation")
+	DefineMessage(INIT_NOVOLACC, INITFacility, "NOVOLACC", "user has no access to magnetic tape volume")
+	DefineMessage(INIT_FILNOTEXP, INITFacility, "FILNOTEXP", "file is not expired")
+	DefineMessage(INIT_MTLBLLONG, INITFacility, "MTLBLLONG", "magnetic tape volume label can be no more than six characters")
 }

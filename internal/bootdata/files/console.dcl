@@ -610,6 +610,12 @@ grammar console
     type dismount_override
         keyword checks
 
+    ! INITIALIZE/OVERRIDE's keywords for a tape (Phase 199).
+    type initialize_override
+        keyword accessibility
+        keyword expiration
+        keyword owner_identifier
+
     type mount_override
         keyword accessibility
         keyword expiration
@@ -751,11 +757,30 @@ grammar console
 
         ! VMS's INITIALIZE device label: a volume written over the
         ! container attached to the drive (internal/dclcmd/initdevice.go,
-        ! Phase 191).
+        ! Phase 191), or an ANSI volume over a tape drive's reel
+        ! (tapeinit.go, Phase 199). The label is VOLUME_LABEL, so that
+        ! /LABEL is free for a tape's qualifier.
         parameter   device               -
                     /type=$name
-        parameter   label                -
+        parameter   volume_label         -
                     /type=$string
+        ! A tape's qualifiers (Phase 199): /DENSITY (DEFAULT, 800, 1600,
+        ! or 6250), /ERASE, /INTERCHANGE (no VOL2), /LABEL=
+        ! (OWNER_IDENTIFIER:"id",VOLUME_ACCESSIBILITY:"c"), /OVERRIDE=
+        ! (ACCESSIBILITY,EXPIRATION,OWNER_IDENTIFIER), and /PROTECTION
+        ! with /OWNER_UIC (VOL2). A disk's INITIALIZE ignores them.
+        qualifier   density              -
+                    /type=$any
+        qualifier   erase
+        qualifier   interchange
+        qualifier   label                -
+                    /type=$any/list
+        qualifier   override             -
+                    /type=initialize_override/list
+        qualifier   owner_uic            -
+                    /type=$uic
+        qualifier   protection           -
+                    /type=$protection
         qualifier   vax/syntax=initialize_vax
         qualifier   container/syntax=initialize_container
         qualifier   memory/syntax=initialize_memory

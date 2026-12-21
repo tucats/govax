@@ -203,12 +203,12 @@ func TestLoadEvaxGrammar_initializeVaxContainer(t *testing.T) {
 		t.Fatal("missing verb INITIALIZE")
 	}
 
-	// The bare verb's parameters are VMS's INITIALIZE device label, which
-	// govax answers without carrying out (Phase 157,
-	// internal/dclcmd/initdevice.go).
+	// The bare verb's parameters are VMS's INITIALIZE device label
+	// (internal/dclcmd/initdevice.go), the label named VOLUME_LABEL so
+	// that /LABEL, a tape's qualifier, has its own name (Phase 199).
 	if len(initialize.Parameters) != 2 || initialize.Parameters[0].Name != "DEVICE" ||
-		initialize.Parameters[1].Name != "LABEL" {
-		t.Errorf("INITIALIZE parameters = %+v, want DEVICE and LABEL", initialize.Parameters)
+		initialize.Parameters[1].Name != "VOLUME_LABEL" {
+		t.Errorf("INITIALIZE parameters = %+v, want DEVICE and VOLUME_LABEL", initialize.Parameters)
 	}
 
 	vaxQual, _, err := initialize.qualifier("VAX")

@@ -29,6 +29,94 @@
 
      $ INITIALIZE DUA2: SCRATCH
 
+   In a tape drive, INITIALIZE writes a new ANSI-labeled volume over the
+   reel; see the Tapes subtopic.
+
+2 Tapes
+
+   INITIALIZE device-name volume-label, given a tape drive, writes a new
+   ANSI-labeled volume over the reel in it: a VOL1 label naming the
+   volume, a VOL2 label holding its protection when /PROTECTION gives
+   it one, and the empty file that VMS puts on every volume it
+   initializes.  INITIALIZE leaves the tape rewound and not mounted, and
+   displays nothing.  The label is at most six characters
+   (%INIT-F-MTLBLLONG); letters become upper case.
+
+   INITIALIZE first reads the volume on the reel.  A blank reel, or one
+   without labels, may always be written over.  For a labeled volume:
+
+     o  A volume whose VOL1 label has an accessibility character
+        requires /OVERRIDE=ACCESSIBILITY (%INIT-F-NOVOLACC).
+
+     o  A protected volume requires that your UIC owns it, that its
+        protection gives you write access, or the VOLPRO privilege
+        (%INIT-F-NOVOLPRO).
+
+     o  A volume whose first file has not expired requires
+        /OVERRIDE=EXPIRATION (%INIT-F-FILNOTEXP).
+
+   /OVERRIDE=ACCESSIBILITY and /OVERRIDE=EXPIRATION require the VOLPRO
+   privilege or the volume's ownership.  With both, INITIALIZE does not
+   read the volume first.  A reel without its write ring is
+   %INIT-F-WRITLCK, and an empty drive %SYSTEM-F-MEDOFL.
+
+     $ INITIALIZE MUA0: BACKUP
+     $ MOUNT MUA0: BACKUP
+
+3 Qualifiers
+/DENSITY
+
+      /DENSITY=density
+
+   The density: DEFAULT, 800, 1600, or 6250 bits per inch.  A TU81
+   drive records at 6250 whatever is given.
+
+/ERASE
+
+   Erases the reel before INITIALIZE writes the volume.
+
+/INTERCHANGE
+
+   Writes no VOL2 label, for a tape that another vendor's system will
+   read.  The volume has no protection.
+
+/LABEL
+
+      /LABEL=(option[,...])
+
+   The VOL1 label's fields:
+
+     OWNER_IDENTIFIER:"id"        The owner identifier, up to 14
+                                  characters.
+     VOLUME_ACCESSIBILITY:"c"     The accessibility character.  A
+                                  volume with one requires
+                                  /OVERRIDE=ACCESSIBILITY to be
+                                  mounted or initialized again.
+
+/OVERRIDE
+
+      /OVERRIDE=(option[,...])
+
+   ACCESSIBILITY writes over a volume with an accessibility character;
+   EXPIRATION writes over a volume whose first file has not expired;
+   OWNER_IDENTIFIER is accepted and has no effect.
+
+/OWNER_UIC
+
+      /OWNER_UIC=uic
+
+   The volume's owner, written with its protection.  The default is your
+   UIC.  Without /PROTECTION, no owner is written.
+
+/PROTECTION
+
+      /PROTECTION=(category[:access][,...])
+
+   Gives the volume a protection, written in a VOL2 label.  Only read
+   (R) and write (W) access count on a tape, and the system and owner
+   categories always have both.  A category you omit takes its access
+   from your default protection.
+
 2 /CONTAINER
 
    Creates a new, empty ODS-2 volume in a host file.  It is a real
