@@ -30,9 +30,10 @@ import (
 // blank reel, or one that isn't labeled, may always be written. On a
 // labeled one, in order:
 //
-//   - a VOL1 accessibility character other than a space needs
-//     /OVERRIDE=ACCESSIBILITY, else %INIT-F-FILACCERR, as VMS 7.1 said
-//     even to SYSTEM (testdata/ans199's C01);
+//   - a VOL1 accessibility character other than a space and VMS's
+//     protected volume's 1 needs /OVERRIDE=ACCESSIBILITY, else
+//     %INIT-F-FILACCERR, as VMS 7.1 said even to SYSTEM
+//     (testdata/ans199's C01);
 //   - a protected volume (one with a VOL2) needs the caller to be its
 //     owner, or to have write access by its protection, or VOLPRO or
 //     BYPASS, else %INIT-F-NOBYPASS, as VMS 7.1 said to a stranger
@@ -216,7 +217,7 @@ func (c *Context) mayOverwriteTape(physical string, o InitializeOptions) error {
 		}
 	}
 
-	if labels.Volume.Accessibility != 0 && !o.overrides("ACCESSIBILITY") {
+	if lockedTapeVolume(*labels.Volume) && !o.overrides("ACCESSIBILITY") {
 		return mountFailure(vmserrors.INIT_FILACCERR)
 	}
 
@@ -236,11 +237,11 @@ func (c *Context) mayOverwriteTape(physical string, o InitializeOptions) error {
 // protected one the caller owns or may write by its protection, or any
 // with VOLPRO.
 func (c *Context) mayWriteTapeVolume(vol2 *ansilabel.Volume2) bool {
-	if vol2 == nil || vol2.Owner == c.processUIC() {
+	if vol2 == nil || vol2.OwnerFor(c.processUIC()) == c.processUIC() {
 		return true
 	}
 
-	p := security.Profile{Owner: security.UIC(vol2.Owner), Protection: security.Protection(vol2.Protection)}
+	p := security.Profile{Owner: security.UIC(vol2.OwnerFor(c.processUIC())), Protection: security.Protection(vol2.Protection)}
 	if c.RTL != nil && security.Check(c.credentials(), p, security.Write).Granted {
 		return true
 	}
@@ -252,7 +253,7 @@ func (c *Context) mayWriteTapeVolume(vol2 *ansilabel.Volume2) bool {
 // EXPIRATION make: VOLPRO, or the ownership of the volume whose VOL2 is
 // vol2 (nil for none, which no one owns).
 func (c *Context) tapeOverridePrivilege(vol2 *ansilabel.Volume2) error {
-	if c.RTL == nil || vol2 != nil && vol2.Owner == c.processUIC() || c.RTL.CommandPrivilege("INITIALIZE") == 0 {
+	if c.RTL == nil || c.ownsTapeVolume(vol2) || c.RTL.CommandPrivilege("INITIALIZE") == 0 {
 		return nil
 	}
 

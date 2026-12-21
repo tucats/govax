@@ -62,6 +62,11 @@ type TapeMount struct {
 	Protection  uint16
 	VolumeOwner uint32
 
+	// Protected says the volume has a VOL2: VMS protected it. The files
+	// the ACP creates on it get HDR1's accessibility character 1, as
+	// INITIALIZE's empty file has (unconfirmed for the ACP's files).
+	Protected bool
+
 	// BlockSize is the block size of the files written on a labeled
 	// volume (MOUNT/BLOCKSIZE, 2048 by default), and RecordSize their
 	// record size (MOUNT/RECORDSIZE, 0 for the block size).

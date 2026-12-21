@@ -29,14 +29,7 @@ var ans199Differ = map[string]string{}
 // record number (from 0, a tape mark counting as one), that govax
 // doesn't yet write as VMS 7.1 did, with the reason; the oracle checks
 // it for stale entries too.
-var ans199ReelDiffer = map[string]map[int]string{
-	"prot.tap": {
-		0: "VOL1 of a volume INITIALIZE/PROTECTION wrote: VMS's accessibility '1' and label version '4' (ans199b)",
-		1: "VOL2: VMS's encoding of the protection and owner, \"D%C000200A00200\" (ans199b)",
-		2: "HDR1: VMS's accessibility '1' on a protected volume (ans199b)",
-		6: "EOF1: as HDR1",
-	},
-}
+var ans199ReelDiffer = map[string]map[int]string{}
 
 // ans199Start is when VMS's run of the probe began (its capture's dates):
 // govax's clock starts there, so that the labels it writes carry the
@@ -158,7 +151,7 @@ func compareReels(t *testing.T, reel string, got, want [][]byte, differ map[int]
 
 		switch {
 		case same && listed:
-			t.Errorf("%s record %d matches VMS's now: take it out of ans199ReelDiffer (%s)", reel, i, reason)
+			t.Errorf("%s record %d matches VMS's now: take it out of the reel differ list (%s)", reel, i, reason)
 		case !same && !listed:
 			t.Errorf("%s record %d:\n%q\nVMS's\n%q", reel, i, got[i], want[i])
 		}

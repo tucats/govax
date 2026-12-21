@@ -748,7 +748,8 @@ const systemCode = "DECFILE11A"
 // the record attributes; HDR3 the record attributes as the create gave
 // them (TapeCreate's RecordAttributes for none); HDR4 the rest of the
 // name. A mount /NOHDR3 writes neither HDR3 nor HDR4, a long name cut to
-// HDR1's 17 characters.
+// HDR1's 17 characters. On a protected volume HDR1's accessibility
+// character is 1 (TapeMount.Protected).
 func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeHeaders {
 	fileID, rest := ansilabel.SplitName(name)
 
@@ -757,6 +758,10 @@ func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeH
 		Created: c.Today, Expires: c.Today, System: systemCode,
 	}
 	h1.SetVersion(v)
+
+	if m.Protected {
+		h1.Accessibility = ansilabel.ProtectedAccessibility
+	}
 
 	var fat [ansilabel.AttributesSize]byte
 

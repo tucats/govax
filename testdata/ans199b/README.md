@@ -69,13 +69,55 @@ run ends.
 The run asks for SYSTEM's password. It loads fourteen reels in turn and
 should take 5 to 10 minutes.
 
-At govax, multitest's `TestANS199bProbe` runs the same probe and checks
-that it runs without a failure (with `ANS199_DUMP=FILE`, it writes its
-capture to FILE). Every case passed at govax on 2026-12-20, which shows
-only that the script works there.
+At govax, multitest's `TestANS199bProbe` runs the same probe (with
+`ANS199_DUMP=FILE`, it writes govax's capture to FILE).
+
+## The run (2026-12-20)
+
+The author's run on simh ended without a failure: `vax/ans199b.capture`
+and `vax/v01.tap` to `vax/v14.tap`. The labels show VMS's VOL2:
+
+    VOL2D%Cwgggggammmmm
+
+`D%C`, then two fields of six characters: the world's access and the
+owner's group, then the group's access and the owner's member. Each
+field is its number in six octal digits, the first offset by the
+access: `0` for none (`000200`), `A` for read (`A00200`, member 123456
+as `B23456`). A category that may write gets a blank field, with no
+number:
+
+| Case | /PROTECTION | VOL2 | VMS read back |
+| ---- | ----------- | ---- | ------------- |
+| V01 | (S:RWED,O:RWED,G:RWED,W:RWED) | `D%C` and blanks | owner [SYSTEM], all access |
+| V02 | (S,O,G,W) | `D%C000200000200` | [DEFAULT], G and W: ED |
+| V03 | read only | `D%CA00200A00200` | [DEFAULT], G and W: RED |
+| V04 | write only | `D%C` and blanks | [SYSTEM], all access |
+| V05, V06 | execute only, delete only | `D%C000200000200` | [DEFAULT], G and W: ED |
+| V07 | (S:RWED,O:RWED,G:RWED,W:R) | `D%CA00200` and a blank | [200,4], G: RWED, W: RED |
+| V08 | (S:RW,O:R,G:W,W) | `D%C000200` and a blank | [200,4], G: RWED, W: ED |
+| V09 to V11 | ans199's | `D%C000001A00004`, `D%C000377A00001`, `D%C037776B23456` | each owner, G: RED, W: ED |
+| V12 | none | no VOL2 | [SYSTEM], all access |
+| V13 | ans199's, accessibility `A` | `D%C000200A00200` | [DEFAULT], all access |
+| V14 | ans199's, the owner from SET UIC | `D%C000200A00200` | [DEFAULT], G: RED, W: ED |
+
+So VOL2 keeps only the group's and the world's read and write, and keeps
+write-only as read and write. A blank field reads back as read, write,
+execute, and delete, and its number as the mounter's own (SYSTEM's
+[1,4] gave V07 and V08 the owner [200,4]). The system's and owner's
+access always read back RWED.
+
+A protected volume's VOL1 has the implementation identifier
+`DECFILE11A`, the label standard version `4`, and the accessibility
+character `1`, unless /LABEL gives another (V13's `A`). Its HDR1 and
+EOF1 have the accessibility character `1`. An unprotected volume's
+VOL1 (V12, /OWNER_UIC alone) has none of these, and version `3`. VMS
+mounted a `1` volume without /OVERRIDE=ACCESSIBILITY. V13, mounted
+/OVERRIDE=ACCESSIBILITY, had its VOL2's owner but all access.
 
 ## The oracle
 
-Once VMS's run is in `vax/`, `TestANS199bProbe` will compare each case
-but S00 with `vax/ans199b.capture`, and the reels govax writes with
-VMS's, record by record, as `TestANS199Oracle` does for ans199.
+Multitest's `TestANS199bProbe` runs the probe at govax, dated as VMS's
+run was, and compares each case but S00 with `vax/ans199b.capture`, and
+the reels govax writes with VMS's, record by record, as
+`TestANS199Oracle` does for ans199. Every case and every record
+matches.

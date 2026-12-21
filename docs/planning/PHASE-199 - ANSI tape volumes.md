@@ -221,8 +221,9 @@ The program's are Phase 197's Part B. This phase's own:
    identifier `DECFILE11A`, and position 80 `3`; /INTERCHANGE writes no VOL2. MOUNT reads the same.
    These are govax's own until the probe shows VMS's. *ans199 showed
    VMS's otherwise* (VOL1 and HDR1 accessibility `1`, label version `4`,
-   `VOL2D%C000200A00200` for one protection and owner); what it encodes
-   is subtask 8's probe, ans199b.
+   `VOL2D%C000200A00200` for one protection and owner); ans199b showed
+   what it encodes, and govax writes and reads it so (subtask 8).
+   *(Resolved in subtask 8.)*
 5. **The labeled mount's device record** is tp197's I02: DEVCHAR as
    never mounted with MNT and ALL (DIR and SDI kept, REC clear),
    DEVBUFSIZ 2048 or /BLOCKSIZE, the volume's protection (all RWED
@@ -281,7 +282,7 @@ The program's are Phase 197's Part B. This phase's own:
    protections and owners, its labels read back, to learn VMS's
    encoding of VOL2 and of VOL1's and HDR1's accessibility on a
    protected volume; then govax's INITIALIZE writes them and MOUNT reads
-   them (prot.tap's records out of `ans199ReelDiffer`).
+   them (prot.tap's records out of `ans199ReelDiffer`). (done 2026-12-20)
 9. **The documents**: USERS-GUIDE.md (INITIALIZE and MOUNT of a labeled
    tape), HELP, VAX-VMS-INTERNALS.md's tape section, MACRO32-MANUAL.md
    if an example fits, the ans199 README, PLAN.md.
@@ -298,15 +299,9 @@ it on simh.
 ## Where things stand
 
 Started 2026-12-20: the survey, decisions, and subtasks written.
-Subtasks 1 to 7 done: ans199 run on simh, and govax held to it by
-`TestANS199Oracle`, every case and every reel record but the four of a
-protected volume's labels. Subtask 8's probe, ans199b
-(`testdata/ans199b`: fourteen reels initialized with different
-protections and owners, each mounted and brought back), is written
-and runs at govax (multitest's `TestANS199bProbe`). Next is the
-author's run of it on simh (`govax probe --connection simh
-testdata/ans199b`), then VOL2 as VMS writes it, then subtask 9, the
-documents.
+Subtasks 1 to 8 done: ans199 and ans199b run on simh, and govax held to
+both by `TestANS199Oracle` and `TestANS199bProbe`, every case and every
+reel record matching. Next is subtask 9, the documents.
 
 ## Progress log
 
@@ -627,3 +622,23 @@ documents.
   in a system set up as ans199's (`newANS199System`, which
   `TestANS199Oracle` now shares), and passes; the comparison with VMS's
   run follows the author's run.
+- The author's run of ans199b ended without a failure (its README, "The
+  run"). VOL2 is `D%C` and two six-character fields, the world's access
+  with the owner's group and the group's access with the owner's member:
+  the number in six octal digits, the first offset by `0` (no read) or
+  `A` (read), and a blank field for a category that may write. Only the
+  group's and world's read and write are kept; a blank field reads back
+  as RWED and its number as the mounter's. A protected volume's VOL1 has
+  DECFILE11A, version 4, and accessibility 1 (or /LABEL's), its HDR1
+  and EOF1 accessibility 1; 1 needs no override. govax now does all of
+  it: `ansilabel.Volume2` (Format, ParseVolume2, `OwnerFor`, held to
+  every reel by `TestVolume2`), `ProtectedVersion` and
+  `ProtectedAccessibility`, rms's InitializeTape, MOUNT and INITIALIZE
+  reading the owner through `OwnerFor` and passing a 1 volume without
+  /OVERRIDE (`lockedTapeVolume`). `TestANS199bProbe` is ans199b's
+  oracle; both oracles' differ lists are empty. *Unconfirmed*: that the
+  ACP's own files on a protected volume get HDR1's accessibility 1
+  (`TapeMount.Protected`; INITIALIZE's empty file has it), and that a
+  volume whose VOL1 has another accessibility character, mounted
+  /OVERRIDE=ACCESSIBILITY, also skips VOL2's access check (V13 showed
+  only that the drive gets all access).

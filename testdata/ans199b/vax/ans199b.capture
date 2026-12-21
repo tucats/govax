@@ -1,0 +1,1062 @@
+# probe testdata/ans199b/ans199b.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/ans199b.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/ans199b.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 20-DEC-2026 21:35:28.93
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.53  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.53  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.53  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;18<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.53  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;18
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.59  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.59  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.66  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.66  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.66  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.66  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.71  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.73  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:35:31.76  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               20-DEC-2026 21:35:31.76
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 20-DEC-2026 21:35:31.82
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     615
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4499         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.05   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.91<CR>
+# simh.connection:26 SYNC QUIET 2
+# ans199b.probe:1 LOGIN SYSTEM
+# ans199b.probe:1.2 LOGIN_DIALOG SYSTEM
+# ans199b.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# ans199b.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# ans199b.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# ans199b.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# ans199b.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 20-DEC-2026 20:44
+:     Last non-interactive login on Sunday, 20-DEC-2026 17:02<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# ans199b.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# ans199b.probe:1.2.7 WHEN "<NUL>"
+# ans199b.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/ans199b.dsk"
+# ans199b.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# ans199b.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# ans199b.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# ans199b.probe:2.2.2 WHEN "<NUL>$ "
+# ans199b.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ans199b.probe:4 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v01.tap"
+# ans199b.probe:4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# ans199b.probe:4.2 WAIT "sim> " TIMEOUT 30
+# ans199b.probe:4.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v01.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v01.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v01.tap' scanned as SIMH format
+: sim><SP>
+# ans199b.probe:4.12 WAIT "sim> " TIMEOUT 30
+# ans199b.probe:4.13 TYPE "CONTINUE"
+| CONTINUE
+# ans199b.probe:4.14 SYNC QUIET 1
+# ans199b.probe:5 PROBE_DIRECTORY "DUA1:[ANS199B]"
+# ans199b.probe:5.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[ANS199B]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[ANS199B]
+# ans199b.probe:5.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# ans199b.probe:5.2.1 WAIT FIRST TIMEOUT 60
+# ans199b.probe:5.2.2 WHEN "<NUL>$ "
+# ans199b.probe:5.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# ans199b.probe:5.4 DCL_CHECKED "the default directory can't be set to DUA1:[ANS199B]"
+|
+: <CR><NUL>$<SP>
+# ans199b.probe:5.4.1 WAIT FIRST TIMEOUT 60
+# ans199b.probe:5.4.2 WHEN "<NUL>$ "
+# script testdata/ans199b/ans199b.script started
+# 12 SET SIZE 80 24
+# 13 SET TIMEOUT 60
+# 15 SET KEYDELAY 50
+# 17 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 41 CASE S00 "the starting point: VMS's version and the tape drives"
+# 42 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 42.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 42.2 SYNC "<NUL>$ " TIMEOUT 60
+# 43 DCL "SHOW DEVICE MU"
+# 43.1 TYPE "SHOW DEVICE MU"
+| SHOW DEVICE MU
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+| SIMVAX$MUA1:            Online               0
+| SIMVAX$MUA2:            Online               0
+| SIMVAX$MUA3:            Online               0
+: <CR><NUL>$<SP>
+# 43.2 SYNC "<NUL>$ " TIMEOUT 60
+# 44 END CASE S00 passed
+# 46 CASE V01 "all access: /PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED)/OWNER_UIC=[200,200]"
+# 47 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED)/OWNER_UIC=[200,200] MUA0: VOL001"
+# 47.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED)/OWNER_UIC=[200,200] MUA0: VOL001"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED)/OWNER_UIC=[200,200] MUA0:<SP>
+| VOL001
+: <CR><NUL>$<SP>
+# 47.2 SYNC "<NUL>$ " TIMEOUT 60
+# 48 LOOK VOL001
+# 48.1 DCL "MOUNT/NOASSIST MUA0: VOL001"
+# 48.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL001"
+| MOUNT/NOASSIST MUA0: VOL001
+| <CR>%MOUNT-I-MOUNTED, VOL001 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 48.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 48.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 48.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[SYSTEM] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+: <CR><NUL>$<SP>
+# 48.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 48.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 48.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 48.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 49 END CASE V01 passed
+# 51 TAPE_UNLOAD 0
+# 51.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 51.2 WAIT "sim> " TIMEOUT 30
+# 51.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 51.4 WAIT "sim> " TIMEOUT 30
+# 51.5 TYPE "CONTINUE"
+| CONTINUE
+# 51.6 SYNC QUIET 1
+# 52 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v02.tap"
+# 52.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 52.2 WAIT "sim> " TIMEOUT 30
+# 52.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v02.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v02.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v02.tap' scanned as SIMH format
+: sim><SP>
+# 52.12 WAIT "sim> " TIMEOUT 30
+# 52.13 TYPE "CONTINUE"
+| CONTINUE
+# 52.14 SYNC QUIET 1
+# 54 CASE V02 "no access: /PROTECTION=(S,O,G,W)/OWNER_UIC=[200,200]"
+# 55 DCL "INITIALIZE/PROTECTION=(S,O,G,W)/OWNER_UIC=[200,200] MUA0: VOL002"
+# 55.1 TYPE "INITIALIZE/PROTECTION=(S,O,G,W)/OWNER_UIC=[200,200] MUA0: VOL002"
+| INITIALIZE/PROTECTION=(S,O,G,W)/OWNER_UIC=[200,200] MUA0: VOL002
+: <CR><NUL>$<SP>
+# 55.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56 LOOK VOL002
+# 56.1 DCL "MOUNT/NOASSIST MUA0: VOL002"
+# 56.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL002"
+| MOUNT/NOASSIST MUA0: VOL002
+| <CR>%MOUNT-I-MOUNTED, VOL002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 56.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 56.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[DEFAULT] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=ED, WORLD=ED
+: <CR><NUL>$<SP>
+# 56.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 56.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 56.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 57 END CASE V02 passed
+# 59 TAPE_UNLOAD 0
+# 59.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 59.2 WAIT "sim> " TIMEOUT 30
+# 59.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 59.4 WAIT "sim> " TIMEOUT 30
+# 59.5 TYPE "CONTINUE"
+| CONTINUE
+# 59.6 SYNC QUIET 1
+# 60 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v03.tap"
+# 60.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 60.2 WAIT "sim> " TIMEOUT 30
+# 60.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v03.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v03.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v03.tap' scanned as SIMH format
+: sim><SP>
+# 60.12 WAIT "sim> " TIMEOUT 30
+# 60.13 TYPE "CONTINUE"
+| CONTINUE
+# 60.14 SYNC QUIET 1
+# 62 CASE V03 "read only, every category: /PROTECTION=(S:R,O:R,G:R,W:R)/OWNER_UIC=[200,200]"
+# 63 DCL "INITIALIZE/PROTECTION=(S:R,O:R,G:R,W:R)/OWNER_UIC=[200,200] MUA0: VOL003"
+# 63.1 TYPE "INITIALIZE/PROTECTION=(S:R,O:R,G:R,W:R)/OWNER_UIC=[200,200] MUA0: VOL003"
+| INITIALIZE/PROTECTION=(S:R,O:R,G:R,W:R)/OWNER_UIC=[200,200] MUA0: VOL003
+: <CR><NUL>$<SP>
+# 63.2 SYNC "<NUL>$ " TIMEOUT 60
+# 64 LOOK VOL003
+# 64.1 DCL "MOUNT/NOASSIST MUA0: VOL003"
+# 64.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL003"
+| MOUNT/NOASSIST MUA0: VOL003
+| <CR>%MOUNT-I-MOUNTED, VOL003 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 64.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 64.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 64.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[DEFAULT] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RED, WORLD=RED
+: <CR><NUL>$<SP>
+# 64.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 64.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 64.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 64.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 65 END CASE V03 passed
+# 67 TAPE_UNLOAD 0
+# 67.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 67.2 WAIT "sim> " TIMEOUT 30
+# 67.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 67.4 WAIT "sim> " TIMEOUT 30
+# 67.5 TYPE "CONTINUE"
+| CONTINUE
+# 67.6 SYNC QUIET 1
+# 68 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v04.tap"
+# 68.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 68.2 WAIT "sim> " TIMEOUT 30
+# 68.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v04.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v04.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v04.tap' scanned as SIMH format
+: sim><SP>
+# 68.12 WAIT "sim> " TIMEOUT 30
+# 68.13 TYPE "CONTINUE"
+| CONTINUE
+# 68.14 SYNC QUIET 1
+# 70 CASE V04 "write only, every category: /PROTECTION=(S:W,O:W,G:W,W:W)/OWNER_UIC=[200,200]"
+# 71 DCL "INITIALIZE/PROTECTION=(S:W,O:W,G:W,W:W)/OWNER_UIC=[200,200] MUA0: VOL004"
+# 71.1 TYPE "INITIALIZE/PROTECTION=(S:W,O:W,G:W,W:W)/OWNER_UIC=[200,200] MUA0: VOL004"
+| INITIALIZE/PROTECTION=(S:W,O:W,G:W,W:W)/OWNER_UIC=[200,200] MUA0: VOL004
+: <CR><NUL>$<SP>
+# 71.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72 LOOK VOL004
+# 72.1 DCL "MOUNT/NOASSIST MUA0: VOL004"
+# 72.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL004"
+| MOUNT/NOASSIST MUA0: VOL004
+| <CR>%MOUNT-I-MOUNTED, VOL004 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 72.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 72.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[SYSTEM] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 72.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73 END CASE V04 passed
+# 75 TAPE_UNLOAD 0
+# 75.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 75.2 WAIT "sim> " TIMEOUT 30
+# 75.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 75.4 WAIT "sim> " TIMEOUT 30
+# 75.5 TYPE "CONTINUE"
+| CONTINUE
+# 75.6 SYNC QUIET 1
+# 76 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v05.tap"
+# 76.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 76.2 WAIT "sim> " TIMEOUT 30
+# 76.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v05.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v05.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v05.tap' scanned as SIMH format
+: sim><SP>
+# 76.12 WAIT "sim> " TIMEOUT 30
+# 76.13 TYPE "CONTINUE"
+| CONTINUE
+# 76.14 SYNC QUIET 1
+# 78 CASE V05 "execute only, every category: /PROTECTION=(S:E,O:E,G:E,W:E)/OWNER_UIC=[200,200]"
+# 79 DCL "INITIALIZE/PROTECTION=(S:E,O:E,G:E,W:E)/OWNER_UIC=[200,200] MUA0: VOL005"
+# 79.1 TYPE "INITIALIZE/PROTECTION=(S:E,O:E,G:E,W:E)/OWNER_UIC=[200,200] MUA0: VOL005"
+| INITIALIZE/PROTECTION=(S:E,O:E,G:E,W:E)/OWNER_UIC=[200,200] MUA0: VOL005
+: <CR><NUL>$<SP>
+# 79.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80 LOOK VOL005
+# 80.1 DCL "MOUNT/NOASSIST MUA0: VOL005"
+# 80.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL005"
+| MOUNT/NOASSIST MUA0: VOL005
+| <CR>%MOUNT-I-MOUNTED, VOL005 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 80.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 80.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[DEFAULT] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=ED, WORLD=ED
+: <CR><NUL>$<SP>
+# 80.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 80.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 80.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81 END CASE V05 passed
+# 83 TAPE_UNLOAD 0
+# 83.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 83.2 WAIT "sim> " TIMEOUT 30
+# 83.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 83.4 WAIT "sim> " TIMEOUT 30
+# 83.5 TYPE "CONTINUE"
+| CONTINUE
+# 83.6 SYNC QUIET 1
+# 84 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v06.tap"
+# 84.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 84.2 WAIT "sim> " TIMEOUT 30
+# 84.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v06.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v06.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v06.tap' scanned as SIMH format
+: sim><SP>
+# 84.12 WAIT "sim> " TIMEOUT 30
+# 84.13 TYPE "CONTINUE"
+| CONTINUE
+# 84.14 SYNC QUIET 1
+# 86 CASE V06 "delete only, every category: /PROTECTION=(S:D,O:D,G:D,W:D)/OWNER_UIC=[200,200]"
+# 87 DCL "INITIALIZE/PROTECTION=(S:D,O:D,G:D,W:D)/OWNER_UIC=[200,200] MUA0: VOL006"
+# 87.1 TYPE "INITIALIZE/PROTECTION=(S:D,O:D,G:D,W:D)/OWNER_UIC=[200,200] MUA0: VOL006"
+| INITIALIZE/PROTECTION=(S:D,O:D,G:D,W:D)/OWNER_UIC=[200,200] MUA0: VOL006
+: <CR><NUL>$<SP>
+# 87.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88 LOOK VOL006
+# 88.1 DCL "MOUNT/NOASSIST MUA0: VOL006"
+# 88.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL006"
+| MOUNT/NOASSIST MUA0: VOL006
+| <CR>%MOUNT-I-MOUNTED, VOL006 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 88.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 88.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[DEFAULT] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=ED, WORLD=ED
+: <CR><NUL>$<SP>
+# 88.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 88.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 88.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89 END CASE V06 passed
+# 91 TAPE_UNLOAD 0
+# 91.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 91.2 WAIT "sim> " TIMEOUT 30
+# 91.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 91.4 WAIT "sim> " TIMEOUT 30
+# 91.5 TYPE "CONTINUE"
+| CONTINUE
+# 91.6 SYNC QUIET 1
+# 92 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v07.tap"
+# 92.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 92.2 WAIT "sim> " TIMEOUT 30
+# 92.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v07.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v07.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v07.tap' scanned as SIMH format
+: sim><SP>
+# 92.12 WAIT "sim> " TIMEOUT 30
+# 92.13 TYPE "CONTINUE"
+| CONTINUE
+# 92.14 SYNC QUIET 1
+# 94 CASE V07 "all but world, which reads: /PROTECTION=(S:RWED,O:RWED,G:RWED,W:R)/OWNER_UIC=[200,200]"
+# 95 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:R)/OWNER_UIC=[200,200] MUA0: VOL007"
+# 95.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:R)/OWNER_UIC=[200,200] MUA0: VOL007"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RWED,W:R)/OWNER_UIC=[200,200] MUA0: VOL
+| 007
+: <CR><NUL>$<SP>
+# 95.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96 LOOK VOL007
+# 96.1 DCL "MOUNT/NOASSIST MUA0: VOL007"
+# 96.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL007"
+| MOUNT/NOASSIST MUA0: VOL007
+| <CR>%MOUNT-I-MOUNTED, VOL007 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 96.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 96.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[200,4] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RED
+: <CR><NUL>$<SP>
+# 96.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 96.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 96.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 97 END CASE V07 passed
+# 99 TAPE_UNLOAD 0
+# 99.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 99.2 WAIT "sim> " TIMEOUT 30
+# 99.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 99.4 WAIT "sim> " TIMEOUT 30
+# 99.5 TYPE "CONTINUE"
+| CONTINUE
+# 99.6 SYNC QUIET 1
+# 100 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v08.tap"
+# 100.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 100.2 WAIT "sim> " TIMEOUT 30
+# 100.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v08.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v08.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v08.tap' scanned as SIMH format
+: sim><SP>
+# 100.12 WAIT "sim> " TIMEOUT 30
+# 100.13 TYPE "CONTINUE"
+| CONTINUE
+# 100.14 SYNC QUIET 1
+# 102 CASE V08 "each category its own: /PROTECTION=(S:RW,O:R,G:W,W)/OWNER_UIC=[200,200]"
+# 103 DCL "INITIALIZE/PROTECTION=(S:RW,O:R,G:W,W)/OWNER_UIC=[200,200] MUA0: VOL008"
+# 103.1 TYPE "INITIALIZE/PROTECTION=(S:RW,O:R,G:W,W)/OWNER_UIC=[200,200] MUA0: VOL008"
+| INITIALIZE/PROTECTION=(S:RW,O:R,G:W,W)/OWNER_UIC=[200,200] MUA0: VOL008
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 LOOK VOL008
+# 104.1 DCL "MOUNT/NOASSIST MUA0: VOL008"
+# 104.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL008"
+| MOUNT/NOASSIST MUA0: VOL008
+| <CR>%MOUNT-I-MOUNTED, VOL008 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 104.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 104.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[200,4] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=ED
+: <CR><NUL>$<SP>
+# 104.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 104.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 104.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 END CASE V08 passed
+# 107 TAPE_UNLOAD 0
+# 107.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 107.2 WAIT "sim> " TIMEOUT 30
+# 107.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 107.4 WAIT "sim> " TIMEOUT 30
+# 107.5 TYPE "CONTINUE"
+| CONTINUE
+# 107.6 SYNC QUIET 1
+# 108 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v09.tap"
+# 108.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 108.2 WAIT "sim> " TIMEOUT 30
+# 108.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v09.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v09.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v09.tap' scanned as SIMH format
+: sim><SP>
+# 108.12 WAIT "sim> " TIMEOUT 30
+# 108.13 TYPE "CONTINUE"
+| CONTINUE
+# 108.14 SYNC QUIET 1
+# 110 CASE V09 "ans199's protection, owner [1,4]: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[1,4]"
+# 111 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[1,4] MUA0: VOL009"
+# 111.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[1,4] MUA0: VOL009"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[1,4] MUA0: VOL009
+: <CR><NUL>$<SP>
+# 111.2 SYNC "<NUL>$ " TIMEOUT 60
+# 112 LOOK VOL009
+# 112.1 DCL "MOUNT/NOASSIST MUA0: VOL009"
+# 112.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL009"
+| MOUNT/NOASSIST MUA0: VOL009
+| <CR>%MOUNT-I-MOUNTED, VOL009 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 112.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 112.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 112.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[SYSTEM] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RED, WORLD=ED
+: <CR><NUL>$<SP>
+# 112.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 112.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 112.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 112.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 113 END CASE V09 passed
+# 115 TAPE_UNLOAD 0
+# 115.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 115.2 WAIT "sim> " TIMEOUT 30
+# 115.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 115.4 WAIT "sim> " TIMEOUT 30
+# 115.5 TYPE "CONTINUE"
+| CONTINUE
+# 115.6 SYNC QUIET 1
+# 116 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v10.tap"
+# 116.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 116.2 WAIT "sim> " TIMEOUT 30
+# 116.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v10.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v10.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v10.tap' scanned as SIMH format
+: sim><SP>
+# 116.12 WAIT "sim> " TIMEOUT 30
+# 116.13 TYPE "CONTINUE"
+| CONTINUE
+# 116.14 SYNC QUIET 1
+# 118 CASE V10 "ans199's protection, owner [377,1]: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[377,1]"
+# 119 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[377,1] MUA0: VOL010"
+# 119.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[377,1] MUA0: VOL010"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[377,1] MUA0: VOL010
+: <CR><NUL>$<SP>
+# 119.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120 LOOK VOL010
+# 120.1 DCL "MOUNT/NOASSIST MUA0: VOL010"
+# 120.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL010"
+| MOUNT/NOASSIST MUA0: VOL010
+| <CR>%MOUNT-I-MOUNTED, VOL010 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 120.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 120.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[377,1] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RED, WORLD=ED
+: <CR><NUL>$<SP>
+# 120.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 120.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 120.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121 END CASE V10 passed
+# 123 TAPE_UNLOAD 0
+# 123.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 123.2 WAIT "sim> " TIMEOUT 30
+# 123.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 123.4 WAIT "sim> " TIMEOUT 30
+# 123.5 TYPE "CONTINUE"
+| CONTINUE
+# 123.6 SYNC QUIET 1
+# 124 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v11.tap"
+# 124.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 124.2 WAIT "sim> " TIMEOUT 30
+# 124.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v11.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v11.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v11.tap' scanned as SIMH format
+: sim><SP>
+# 124.12 WAIT "sim> " TIMEOUT 30
+# 124.13 TYPE "CONTINUE"
+| CONTINUE
+# 124.14 SYNC QUIET 1
+# 126 CASE V11 "ans199's protection, a large group and member: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[37776,123456]"
+# 127 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[37776,123456] MUA0: VOL011"
+# 127.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[37776,123456] MUA0: VOL011"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[37776,123456] MUA0: VO
+| L011
+: <CR><NUL>$<SP>
+# 127.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128 LOOK VOL011
+# 128.1 DCL "MOUNT/NOASSIST MUA0: VOL011"
+# 128.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL011"
+| MOUNT/NOASSIST MUA0: VOL011
+| <CR>%MOUNT-I-MOUNTED, VOL011 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 128.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 128.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[37776,123456] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RED, WORLD=ED
+: <CR><NUL>$<SP>
+# 128.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 128.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 128.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129 END CASE V11 passed
+# 131 TAPE_UNLOAD 0
+# 131.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 131.2 WAIT "sim> " TIMEOUT 30
+# 131.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 131.4 WAIT "sim> " TIMEOUT 30
+# 131.5 TYPE "CONTINUE"
+| CONTINUE
+# 131.6 SYNC QUIET 1
+# 132 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v12.tap"
+# 132.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 132.2 WAIT "sim> " TIMEOUT 30
+# 132.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v12.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v12.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v12.tap' scanned as SIMH format
+: sim><SP>
+# 132.12 WAIT "sim> " TIMEOUT 30
+# 132.13 TYPE "CONTINUE"
+| CONTINUE
+# 132.14 SYNC QUIET 1
+# 134 CASE V12 "/OWNER_UIC without /PROTECTION: /OWNER_UIC=[200,200]"
+# 135 DCL "INITIALIZE/OWNER_UIC=[200,200] MUA0: VOL012"
+# 135.1 TYPE "INITIALIZE/OWNER_UIC=[200,200] MUA0: VOL012"
+| INITIALIZE/OWNER_UIC=[200,200] MUA0: VOL012
+: <CR><NUL>$<SP>
+# 135.2 SYNC "<NUL>$ " TIMEOUT 60
+# 136 LOOK VOL012
+# 136.1 DCL "MOUNT/NOASSIST MUA0: VOL012"
+# 136.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL012"
+| MOUNT/NOASSIST MUA0: VOL012
+| <CR>%MOUNT-I-MOUNTED, VOL012 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 136.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 136.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 136.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[SYSTEM] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+: <CR><NUL>$<SP>
+# 136.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 136.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 136.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 136.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 137 END CASE V12 passed
+# 139 TAPE_UNLOAD 0
+# 139.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 139.2 WAIT "sim> " TIMEOUT 30
+# 139.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 139.4 WAIT "sim> " TIMEOUT 30
+# 139.5 TYPE "CONTINUE"
+| CONTINUE
+# 139.6 SYNC QUIET 1
+# 140 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v13.tap"
+# 140.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 140.2 WAIT "sim> " TIMEOUT 30
+# 140.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v13.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v13.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v13.tap' scanned as SIMH format
+: sim><SP>
+# 140.12 WAIT "sim> " TIMEOUT 30
+# 140.13 TYPE "CONTINUE"
+| CONTINUE
+# 140.14 SYNC QUIET 1
+# 142 CASE V13 "ans199's protection with an accessibility character: /PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200]/LABEL=VOLUME_ACCESSIBILITY:'A'"
+# 143 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200]/LABEL=VOLUME_ACCESSIBILITY:""A"" MUA0: VOL013"
+# 143.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200]/LABEL=VOLUME_ACCESSIBILITY:""A"" MUA0: VOL013"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200]/LABEL=VOLUME_
+| ACCESSIBILITY:"A" MUA0: VOL013
+: <CR><NUL>$<SP>
+# 143.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144 LOOK VOL013 QUALS "/OVERRIDE=ACCESSIBILITY"
+# 144.1 DCL "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA0: VOL013"
+# 144.1.1 TYPE "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA0: VOL013"
+| MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA0: VOL013
+| <CR>%MOUNT-I-MOUNTED, VOL013 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 144.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 144.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[DEFAULT] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+: <CR><NUL>$<SP>
+# 144.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 144.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 144.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145 END CASE V13 passed
+# 147 TAPE_UNLOAD 0
+# 147.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 147.2 WAIT "sim> " TIMEOUT 30
+# 147.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# 147.4 WAIT "sim> " TIMEOUT 30
+# 147.5 TYPE "CONTINUE"
+| CONTINUE
+# 147.6 SYNC QUIET 1
+# 148 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199b-v14.tap"
+# 148.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 148.2 WAIT "sim> " TIMEOUT 30
+# 148.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v14.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199b-v14.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199b-v14.tap' scanned as SIMH format
+: sim><SP>
+# 148.12 WAIT "sim> " TIMEOUT 30
+# 148.13 TYPE "CONTINUE"
+| CONTINUE
+# 148.14 SYNC QUIET 1
+# 150 CASE V14 "ans199's protection, the owner the process's UIC [200,200]: /PROTECTION=(S:RWED,O:RWED,G:RE,W)"
+# 151 DCL "SET UIC [200,200]"
+# 151.1 TYPE "SET UIC [200,200]"
+| SET UIC [200,200]
+: <CR><NUL>$<SP>
+# 151.2 SYNC "<NUL>$ " TIMEOUT 60
+# 152 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W) MUA0: VOL014"
+# 152.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W) MUA0: VOL014"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W) MUA0: VOL014
+: <CR><NUL>$<SP>
+# 152.2 SYNC "<NUL>$ " TIMEOUT 60
+# 153 DCL "SET UIC [1,4]"
+# 153.1 TYPE "SET UIC [1,4]"
+| SET UIC [1,4]
+: <CR><NUL>$<SP>
+# 153.2 SYNC "<NUL>$ " TIMEOUT 60
+# 154 LOOK VOL014
+# 154.1 DCL "MOUNT/NOASSIST MUA0: VOL014"
+# 154.1.1 TYPE "MOUNT/NOASSIST MUA0: VOL014"
+| MOUNT/NOASSIST MUA0: VOL014
+| <CR>%MOUNT-I-MOUNTED, VOL014 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 154.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 154.2 DCL "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+# 154.2.1 TYPE "WRITE SYS$OUTPUT ""OWNUIC="", F$GETDVI(""MUA0:"",""OWNUIC""), "" VPROT="", F$GETDVI(""MUA0:"",""VPROT"")"
+| WRITE SYS$OUTPUT "OWNUIC=", F$GETDVI("MUA0:","OWNUIC"), " VPROT=", F$GETDVI("M
+| UA0:","VPROT")
+| <CR>OWNUIC=[DEFAULT] VPROT=SYSTEM=RWED, OWNER=RWED, GROUP=RED, WORLD=ED
+: <CR><NUL>$<SP>
+# 154.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 154.3 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 154.3.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 154.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155 END CASE V14 passed
+# 25 CLEANUP
+# 26 DCL_INTERRUPT
+# 26.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 27 DCL "SET PROCESS/PRIVILEGE=ALL"
+# 27.1 TYPE "SET PROCESS/PRIVILEGE=ALL"
+| SET PROCESS/PRIVILEGE=ALL
+: <CR><NUL>$<SP>
+# 27.2 SYNC "<NUL>$ " TIMEOUT 60
+# 28 DCL "SET UIC [1,4]"
+# 28.1 TYPE "SET UIC [1,4]"
+| SET UIC [1,4]
+: <CR><NUL>$<SP>
+# 28.2 SYNC "<NUL>$ " TIMEOUT 60
+# 29 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 29.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 29.2 SYNC "<NUL>$ " TIMEOUT 60
+# 30 DCL "DEALLOCATE/ALL"
+# 30.1 TYPE "DEALLOCATE/ALL"
+| DEALLOCATE/ALL
+: <CR><NUL>$<SP>
+# 30.2 SYNC "<NUL>$ " TIMEOUT 60
+# 31 END CLEANUP
+# ans199b.probe:6 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ans199b.probe:7 PROBE_DONE
+# ans199b.probe:7.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# ans199b.probe:7.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# ans199b.probe:7.2.1 WAIT FIRST TIMEOUT 60
+# ans199b.probe:7.2.2 WHEN "<NUL>$ "
+# ans199b.probe:7.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# ans199b.probe:7.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# ans199b.probe:7.4.1 WAIT FIRST TIMEOUT 60
+# ans199b.probe:7.4.2 WHEN "<NUL>$ "
+# ans199b.probe:8 TAPE_UNLOAD 0
+# ans199b.probe:8.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# ans199b.probe:8.2 WAIT "sim> " TIMEOUT 30
+# ans199b.probe:8.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# ans199b.probe:8.4 WAIT "sim> " TIMEOUT 30
+# ans199b.probe:8.5 TYPE "CONTINUE"
+| CONTINUE
+# ans199b.probe:8.6 SYNC QUIET 1
+# ans199b.probe:9 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ans199b.probe:10 EXCHANGE_DISMOUNT "DUA1:"
+# ans199b.probe:10.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# ans199b.probe:10.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# ans199b.probe:10.2.1 WAIT FIRST TIMEOUT 120
+# ans199b.probe:10.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:42:42.41  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:42:42.41  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <CR><NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   21:42:42<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:42:46.74  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               20-DEC-2026 21:42:46.74
+| PID:                      0000021D       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:42:46.83  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use cons
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| ole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/ans199b/ans199b.probe ended, 0 failures
+# 15 cases: 15 passed

@@ -101,7 +101,8 @@ func TestTapeInitialize(t *testing.T) {
 }
 
 // TestTapeInitializeQualifiers: /PROTECTION and /OWNER_UIC write VOL2,
-// the system and owner always given RW; /INTERCHANGE leaves it out;
+// the group's and world's read and write in it; /INTERCHANGE leaves it
+// out;
 // /LABEL's options go in VOL1; a label of 7 characters is MTLBLLONG; a
 // write-locked reel is WRITLCK; a mounted tape is DEVMOUNT.
 func TestTapeInitializeQualifiers(t *testing.T) {
@@ -125,7 +126,7 @@ func TestTapeInitializeQualifiers(t *testing.T) {
 	}
 
 	vol2, err := ansilabel.ParseVolume2([]byte(labels[1]))
-	if err != nil || vol2.Owner != 0o100<<16|4 || vol2.Protection != 0xFECC {
+	if err != nil || vol2.Owner != 0o100<<16|4 || vol2.Protection != 0x3200 {
 		t.Errorf("VOL2 %q: %+v, %v", labels[1], vol2, err)
 	}
 

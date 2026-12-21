@@ -25,8 +25,9 @@
 //
 //   - VOL1 (Volume1): the volume's six-character name, an accessibility
 //     character, and an owner identifier.
-//   - VOL2 (Volume2): VMS's own, the volume's protection and owner UIC,
-//     written only when the volume was given a protection.
+//   - VOL2 (Volume2): VMS's own, the volume's owner UIC and the group's
+//     and world's read and write access, written only when the volume
+//     was given a protection.
 //   - HDR1 (Header1): the first 17 characters of the file's name, the
 //     volume set's name, the file's section and sequence numbers, its
 //     version (as a generation and a generation version), its creation
@@ -46,9 +47,9 @@
 // The File Applications guide (1.3.1) describes the labels' fields and
 // their meanings but not every position; VMS 7.1's own tapes
 // (testdata/tp197's reels) settle the positions, which are X3.27's, and
-// the layouts of VMS's HDR3 and HDR4. VOL2's layout is shown by neither,
-// and is govax's own until a probe shows VMS's (the phase doc's Decision
-// 4).
+// the layouts of VMS's HDR3 and HDR4. VOL2's layout, and what a
+// protected volume's VOL1 and HDR1 carry, are VMS 7.1's as
+// testdata/ans199b's fourteen reels show them.
 //
 // # Reading robustly
 //

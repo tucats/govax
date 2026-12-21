@@ -67,10 +67,12 @@ func TestInitializeTapeAsVMS(t *testing.T) {
 	}
 }
 
-// TestInitializeTapeProtected: /PROTECTION writes VOL2 and VOL1's
-// implementation identifier; /INTERCHANGE leaves VOL2 out; /ERASE erases
-// what was on the reel first; the accessibility and owner identifier go
-// in VOL1.
+// TestInitializeTapeProtected: /PROTECTION writes VOL2 (only the
+// group's and world's read and write kept), VOL1's implementation
+// identifier and label version 4, and HDR1's accessibility 1;
+// /INTERCHANGE leaves VOL2 out; /ERASE erases what was on the reel
+// first; the accessibility and owner identifier go in VOL1, the
+// accessibility 1 when none is given.
 func TestInitializeTapeProtected(t *testing.T) {
 	t.Parallel()
 
@@ -92,9 +94,19 @@ func TestInitializeTapeProtected(t *testing.T) {
 	}
 
 	if labels.Volume.Accessibility != 'X' || labels.Volume.Owner != "SOMEONE" ||
-		labels.Volume.Implementation != ansilabel.Implementation || labels.Protection == nil ||
-		labels.Protection.Owner != 0x00100004 || labels.Protection.Protection != 0xEE00 || labels.First == nil {
+		labels.Volume.Implementation != ansilabel.Implementation || labels.Volume.Version != ansilabel.ProtectedVersion ||
+		labels.Protection == nil || labels.Protection.Owner != 0x00100004 || labels.Protection.Protection != 0x2200 ||
+		labels.First == nil || labels.First.Accessibility != ansilabel.ProtectedAccessibility {
 		t.Errorf("labels %+v %+v %+v", labels.Volume, labels.Protection, labels.First)
+	}
+
+	o.Accessibility = 0
+	if err := mt.InitializeTape("MUA0:", o); err != nil {
+		t.Fatal(err)
+	}
+
+	if labels, _ := mt.ReadTapeLabels("MUA0:"); labels.Volume.Accessibility != ansilabel.ProtectedAccessibility {
+		t.Errorf("VOL1's accessibility without one given: %q", labels.Volume.Accessibility)
 	}
 
 	o.Interchange, o.Erase = true, true

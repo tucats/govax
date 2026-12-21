@@ -23,6 +23,10 @@ import (
 // The empty file has no name, file sequence number 0, a fixed record
 // format with no block or record length, no HDR3 or HDR4, and expires
 // the day it is created; its file-set identifier is the volume's label.
+// A protected volume (/PROTECTION) has VOL1's protected forms, the
+// implementation identifier DECFILE11A, the accessibility character 1
+// unless /LABEL gives one, and label version 4, and HDR1 and EOF1 the
+// accessibility character 1, as VMS 7.1 wrote them (testdata/ans199b).
 // Both reads and writes go through the drive's unit (TapeUnit), so the
 // reel has one position, and leave the tape rewound.
 
@@ -182,14 +186,19 @@ func (t *MountTable) InitializeTape(device string, o TapeInitOptions) error {
 
 	labels := []ansilabel.Label{vol}
 
-	if o.Protected && !o.Interchange {
-		vol.Implementation = ansilabel.Implementation
-		labels = append(labels, &ansilabel.Volume2{Owner: o.OwnerUIC, Protection: o.Protection})
-	}
-
 	hdr1 := &ansilabel.Header1{
 		Kind: ansilabel.KindHeader, FileSet: o.Label, Section: 1, Sequence: 0, Generation: 1,
 		Created: o.Today, Expires: o.Today, System: ansilabel.Implementation,
+	}
+
+	if o.Protected && !o.Interchange {
+		vol.Implementation, vol.Version = ansilabel.Implementation, ansilabel.ProtectedVersion
+		if vol.Accessibility == 0 {
+			vol.Accessibility = ansilabel.ProtectedAccessibility
+		}
+
+		hdr1.Accessibility = ansilabel.ProtectedAccessibility
+		labels = append(labels, &ansilabel.Volume2{Owner: o.OwnerUIC, Protection: o.Protection})
 	}
 	hdr2 := &ansilabel.Header2{Kind: ansilabel.KindHeader, RecordFormat: ansilabel.FormatFixed}
 

@@ -32,7 +32,8 @@ import (
 //     character but a space (the System Services manual's
 //     MNT$M_OVR_ACCESS), which only /OVERRIDE=ACCESSIBILITY passes:
 //     VMS 7.1 said FILACCERR, and took the override from a user without
-//     privileges (ans199's C01);
+//     privileges (ans199's C01). The character 1, which VMS writes on a
+//     volume it protects, needs no override (ans199's P cases);
 //   - VOL2's protection: the caller needs read access (NOPRIV, as VMS
 //     7.1 refused a stranger, ans199's P02), and a mount without write
 //     access is write-locked, as a reel without its ring is (WRITELOCK,
@@ -47,9 +48,15 @@ import (
 // /PROTECTION's as given, or VOL2's with execute and delete (logical
 // and physical I/O, to a device) granted to everyone, as VMS 7.1 showed
 // [200,200] and S:RWPL,O:RWPL,G:RPL,W:PL for a volume initialized
-// /PROTECTION=(S:RWED,O:RWED,G:RE,W) (ans199's P01 and P03). A volume
-// without either is the mounter's, open to everyone (testdata/tp197's
-// I02).
+// /PROTECTION=(S:RWED,O:RWED,G:RE,W) (ans199's P01 and P03). VOL2 keeps
+// only the group's and world's read and write, and a part of the owner
+// it doesn't record is the mounter's (ansilabel.Volume2.OwnerFor,
+// testdata/ans199b). A volume without either is the mounter's, open to
+// everyone (testdata/tp197's I02). So is one whose VOL1 has an
+// accessibility character other than 1, mounted /OVERRIDE=
+// ACCESSIBILITY: VMS 7.1 gave such a volume its VOL2's owner but all
+// access (ans199b's V13; that it also skips the access check is
+// unconfirmed).
 //
 // The mount changes the drive's record as VMS 7.1's labeled mount did
 // (tp197's I02): mounted and allocated, a directory-structured device and
@@ -148,13 +155,17 @@ func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical str
 		return err
 	}
 
-	if vol1.Accessibility != 0 && !q.overrides("ACCESSIBILITY") {
+	if lockedTapeVolume(vol1) && !q.overrides("ACCESSIBILITY") {
 		return mountFailure(vmserrors.MOUNT_FILACCERR)
 	}
 
+	// VOL2's protection holds only under VMS's own accessibility
+	// character (this file's comment).
+	protects := labels.Protection != nil && !lockedTapeVolume(vol1)
+
 	writable := q.Write
 
-	if vol2 := labels.Protection; vol2 != nil && !c.ownsTapeVolume(vol2) {
+	if vol2 := labels.Protection; protects && !c.ownsTapeVolume(vol2) {
 		if !c.tapeVolumeAllows(vol2, security.Read) {
 			return mountFailure(vmserrors.MOUNT_NOPRIV)
 		}
@@ -176,7 +187,11 @@ func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical str
 	}
 
 	if vol2 := labels.Protection; vol2 != nil {
-		m.Protection, m.VolumeOwner = vol2.Protection&^volumeAlwaysGranted, vol2.Owner
+		m.Protected, m.VolumeOwner = true, vol2.OwnerFor(c.processUIC())
+
+		if protects {
+			m.Protection = vol2.Protection &^ volumeAlwaysGranted
+		}
 	}
 
 	if q.HasProtection {
@@ -255,11 +270,18 @@ func (c *Context) mayOverrideTape(q MountQualifiers, vol2 *ansilabel.Volume2) er
 	return nil
 }
 
+// lockedTapeVolume reports whether the volume whose VOL1 is vol1 has an
+// accessibility character that only /OVERRIDE=ACCESSIBILITY passes: any
+// but a space and VMS's protected volume's 1.
+func lockedTapeVolume(vol1 ansilabel.Volume1) bool {
+	return vol1.Accessibility != 0 && vol1.Accessibility != ansilabel.ProtectedAccessibility
+}
+
 // ownsTapeVolume reports whether the caller owns the tape volume whose
 // VOL2 is vol2 (nil for none, which no one owns): its UIC is the
-// volume's owner's.
+// volume's owner's, as VMS reads it for the caller (OwnerFor).
 func (c *Context) ownsTapeVolume(vol2 *ansilabel.Volume2) bool {
-	return vol2 != nil && vol2.Owner == c.processUIC()
+	return vol2 != nil && vol2.OwnerFor(c.processUIC()) == c.processUIC()
 }
 
 // tapeVolumeAllows reports whether the caller has access to the tape
@@ -271,7 +293,7 @@ func (c *Context) tapeVolumeAllows(vol2 *ansilabel.Volume2, access security.Acce
 		return true
 	}
 
-	p := security.Profile{Owner: security.UIC(vol2.Owner), Protection: security.Protection(vol2.Protection)}
+	p := security.Profile{Owner: security.UIC(vol2.OwnerFor(c.processUIC())), Protection: security.Protection(vol2.Protection)}
 	if security.Check(c.credentials(), p, access).Granted {
 		return true
 	}

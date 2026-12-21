@@ -281,11 +281,20 @@ func TestParseErrors(t *testing.T) {
 		t.Error("HDR3 with a G in it parsed")
 	}
 
-	vol2 := (&Volume2{Owner: 0x10004, Protection: 0xFF00}).Format()
-	copy(vol2[4:], "ZZ")
+	for _, bad := range []struct {
+		pos  int
+		text string
+	}{
+		{7, "ZZ"},     // not an access letter, nor octal
+		{8, "9"},      // not octal
+		{13, "000 0"}, // part blank
+	} {
+		vol2 := (&Volume2{Owner: 0x10004, Protection: 0xFF00}).Format()
+		copy(vol2[bad.pos:], bad.text)
 
-	if _, err := Parse(vol2); err == nil {
-		t.Error("VOL2 with ZZ in its owner parsed")
+		if _, err := Parse(vol2); err == nil {
+			t.Errorf("VOL2 %q parsed", vol2[:20])
+		}
 	}
 }
 
@@ -308,8 +317,7 @@ func TestBlankNumbers(t *testing.T) {
 	}
 }
 
-// TestVolumes: VOL1 with every field, and VOL2 (govax's own layout,
-// Decision 4) both ways.
+// TestVolumes: VOL1 with every field both ways.
 func TestVolumes(t *testing.T) {
 	t.Parallel()
 
@@ -325,14 +333,69 @@ func TestVolumes(t *testing.T) {
 		t.Errorf("VOL1 back %+v, %v", back, err)
 	}
 
-	v2 := &Volume2{Owner: 0x00010004, Protection: 0xEE00}
-	if got := string(v2.Format()[:16]); got != "VOL200010004EE00" {
-		t.Errorf("VOL2 %q", got)
+}
+
+// TestVolume2: VOL2 as VMS 7.1 wrote it for each of testdata/ans199b's
+// protections and owners (and ans199's P01), and read back as VMS read
+// it: only the group's and world's read and write kept, a category that
+// may write a blank field with no number.
+func TestVolume2(t *testing.T) {
+	t.Parallel()
+
+	const p01 = 0xFA00 // (S:RWED,O:RWED,G:RE,W)
+
+	uic := func(g, m uint32) uint32 { return g<<16 | m }
+
+	for _, c := range []struct {
+		name       string
+		owner      uint32
+		protection uint16
+		want       string // positions 5-19
+		back       Volume2
+	}{
+		{"ans199 P01", uic(0o200, 0o200), p01, "D%C000200A00200",
+			Volume2{Owner: uic(0o200, 0o200), Protection: 0x3200, GroupKnown: true, MemberKnown: true}},
+		{"V01 all", uic(0o200, 0o200), 0x0000, "D%C            ", Volume2{}},
+		{"V02 none", uic(0o200, 0o200), 0xFFFF, "D%C000200000200",
+			Volume2{Owner: uic(0o200, 0o200), Protection: 0x3300, GroupKnown: true, MemberKnown: true}},
+		{"V03 read", uic(0o200, 0o200), 0xEEEE, "D%CA00200A00200",
+			Volume2{Owner: uic(0o200, 0o200), Protection: 0x2200, GroupKnown: true, MemberKnown: true}},
+		{"V04 write", uic(0o200, 0o200), 0xDDDD, "D%C            ", Volume2{}},
+		{"V05 execute", uic(0o200, 0o200), 0xBBBB, "D%C000200000200",
+			Volume2{Owner: uic(0o200, 0o200), Protection: 0x3300, GroupKnown: true, MemberKnown: true}},
+		{"V06 delete", uic(0o200, 0o200), 0x7777, "D%C000200000200",
+			Volume2{Owner: uic(0o200, 0o200), Protection: 0x3300, GroupKnown: true, MemberKnown: true}},
+		{"V07 world read", uic(0o200, 0o200), 0xE000, "D%CA00200      ",
+			Volume2{Owner: uic(0o200, 0), Protection: 0x2000, GroupKnown: true}},
+		{"V08 each its own", uic(0o200, 0o200), 0xFDEC, "D%C000200      ",
+			Volume2{Owner: uic(0o200, 0), Protection: 0x3000, GroupKnown: true}},
+		{"V09 [1,4]", uic(1, 4), p01, "D%C000001A00004",
+			Volume2{Owner: uic(1, 4), Protection: 0x3200, GroupKnown: true, MemberKnown: true}},
+		{"V10 [377,1]", uic(0o377, 1), p01, "D%C000377A00001",
+			Volume2{Owner: uic(0o377, 1), Protection: 0x3200, GroupKnown: true, MemberKnown: true}},
+		{"V11 [37776,123456]", uic(0o37776, 0o123456), p01, "D%C037776B23456",
+			Volume2{Owner: uic(0o37776, 0o123456), Protection: 0x3200, GroupKnown: true, MemberKnown: true}},
+	} {
+		rec := (&Volume2{Owner: c.owner, Protection: c.protection}).Format()
+		if got := string(rec[4:19]); got != c.want || strings.TrimSpace(string(rec[19:])) != "" {
+			t.Errorf("%s: VOL2 %q, want %q", c.name, rec, c.want)
+		}
+
+		back, err := ParseVolume2(rec)
+		if err != nil || *back != c.back {
+			t.Errorf("%s: read back %+v, %v; want %+v", c.name, back, err, c.back)
+		}
+	}
+	// The owner a blank field didn't record is the mounter's: VMS gave
+	// [200,4] to SYSTEM's mount of V07 and V08, and [1,4] of V01.
+	back, _ := ParseVolume2((&Volume2{Owner: uic(0o200, 0o200), Protection: 0xE000}).Format())
+	if got := back.OwnerFor(uic(1, 4)); got != uic(0o200, 4) {
+		t.Errorf("V07's owner for [1,4]: %o", got)
 	}
 
-	back2, err := ParseVolume2(v2.Format())
-	if err != nil || *back2 != *v2 {
-		t.Errorf("VOL2 back %+v, %v", back2, err)
+	all, _ := ParseVolume2((&Volume2{Owner: uic(0o200, 0o200)}).Format())
+	if got := all.OwnerFor(uic(1, 4)); got != uic(1, 4) {
+		t.Errorf("V01's owner for [1,4]: %o", got)
 	}
 }
 

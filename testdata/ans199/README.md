@@ -263,8 +263,9 @@ showed:
   /OVERRIDE=OWNER_IDENTIFIER changes nothing;
 - INITIALIZE/PROTECTION writes VOL1 with accessibility `1` and label
   version `4`, HDR1 (and EOF1) with accessibility `1`, and
-  `VOL2D%C000200A00200` for (S:RWED,O:RWED,G:RE,W) and [200,200]; what
-  those characters encode is the follow-up probe ans199b's question.
+  `VOL2D%C000200A00200` for (S:RWED,O:RWED,G:RE,W) and [200,200]; the
+  follow-up probe ans199b (`testdata/ans199b`) showed what those
+  characters encode.
 
 ## The oracle
 
@@ -276,9 +277,8 @@ compares each case but S00 with `vax/ans199.capture` after masks for
 what a run's history leaves (operation counts, lock names, process
 IDs), and the reels govax writes with `vax/*.tap`, record by record.
 `ans199Differ` and `ans199ReelDiffer` list what govax doesn't yet do as
-VMS did, with the reason; the oracle checks them for stale entries. The
-only entries are prot.tap's VOL1, VOL2, HDR1, and EOF1, VMS's encoding
-of a volume's protection, for ans199b.
+VMS did, with the reason; the oracle checks them for stale entries. Both
+are empty: since ans199b showed VMS's VOL2, prot.tap matches too.
 
 With `ANS199_DUMP=FILE` govax's capture is written to FILE; with
 `ANS199_CASES=DIR` each case's masked text, VMS's and govax's, and
