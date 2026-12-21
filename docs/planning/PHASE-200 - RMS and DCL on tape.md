@@ -1,67 +1,227 @@
 # Phase 200 — RMS and DCL on tape
 
-**Status:** drafted 2026-12-20 with the tape program's plan, to reserve
-the number; not started. The program's plan, decisions, and the
+**Status:** started 2026-12-20. The program's plan, decisions, and the
 author's review are in
 [Phase 197](PHASE-197%20-%20tapes%20plan%20and%20containers.md) (Parts A
-to C). When this phase starts, its survey and decisions are written
-here, and the subtasks below are revised from what the phases before it
-found.
+to C). This doc's survey, decisions, and subtasks were written when the
+phase started, from the File Applications guide, the RMS reference
+manual, tp197's capture and `files.tap`, and the code Phase 199 left.
 
 ## Goal
 
 RMS's sequential files on a labeled tape, blocked as VMS blocks them,
 and the DCL commands over them: COPY to and from a tape, DIRECTORY of a
-tape, TYPE, and the refusals of what a tape can't do, as on VMS 7.1 on
-simh; volume sets for RMS files (the author's item 5).
+tape, TYPE, DCL's OPEN, READ, and WRITE, the lexical functions, and the
+refusals of what a tape can't do, as on VMS 7.1 on simh; a program's
+RMS services on a tape file; volume sets for RMS files (the author's
+item 5).
 
 ## Survey
 
-To be written when the phase starts, from the probe and the fixtures
-the phases before it left.
+### What the File Applications guide says (1.3.1.6, 2.2, 7.1, 9.2.9)
+
+- **Record formats on tape.** Fixed-length records are blocked several
+  to a block (Figure 1-11). Variable-length records are *D format*
+  (X3.27 level 3): "a 4-byte decimal count field before the data field
+  of each record", the count part of the record, which RMS takes off
+  before returning the length (Figure 1-12: a 54-byte record is a
+  50-byte one, the block padded after the last record). Stream and VFC
+  are "OpenVMS system-dependent formats", not for interchange.
+- **Sizes.** Variable records 4 to 9,999 bytes with the count (9,995 of
+  data); fixed 1 to 65,534. ANSI wants blocks of 18 to 2048 bytes;
+  MOUNT/BLOCKSIZE or FAB$W_BLS gives others. A file without HDR2 needs
+  MOUNT/RECORDSIZE, else "each block will be considered a single
+  record".
+- **HDR2's form control** (position 37): `A` FORTRAN carriage control,
+  `M` the record holds its own, space carriage return. HDR3 holds RMS's
+  32 bytes of attributes, which "supersede" HDR2's.
+- **Run-time options** (9.2.9): FAB$V_NEF (don't position to the end of
+  file when a tape file is opened for a Put), FAB$V_POS (create at the
+  current position, after the most recently closed file, overwriting
+  what follows), FAB$V_RWO (rewind before the open or create, which then
+  overwrites from the first file; takes precedence over POS), FAB$V_RWC
+  (rewind at the close).
+- **$CONNECT** puts the next record "at the end of a write-accessed
+  ANSI magnetic tape file, unless the FAB$V_NEF option is set".
+- **Sharing** (7.1): "Magnetic tape files cannot be shared because
+  magnetic tape drives are sequentially operated devices."
+- **Organizations** (Table 2-2): only sequential files on tape; relative
+  and indexed files "are not compatible with magnetic tape operations",
+  though a tape can carry them.
+
+### What the RMS reference manual adds
+
+- **FAB$W_BLS** (4.7): input for a tape file's create, 20 to 65,535 for
+  an ANSI tape (rounded up to a multiple of 4, "for compatibility with
+  RMS-11"), 0 for the mount's default; ignored otherwise. An open
+  returns the device's buffer size.
+- **FAB$W_MRS**: "For magnetic tape files, a value of 0 sets an
+  effective maximum record size that is equal to the block size minus
+  4."
+- **XABPRO$B_MTACC**: HDR1's accessibility character, returned by
+  $OPEN and $DISPLAY for a tape.
+- **$ERASE**: "RMS does not allow you to delete files from magnetic
+  tape volumes; they must be overwritten."
+- **$NXTVOL**: the next volume of a volume set, for a tape file only.
+- **$SPACE**: "intended primarily for use with magnetic tape files; the
+  tape is skipped forward or backward the number of blocks" in
+  RAB$L_BKT.
+- **$REWIND**, **$GET**, **$PUT**: tape the sequential case. Which
+  statuses VMS gives for $UPDATE, $DELETE, $TRUNCATE, $EXTEND,
+  $RENAME, keyed access, and block I/O on a tape are not written down
+  in one place: the probe's.
+
+### What VMS's reel shows (tp197's `files.tap`, F01)
+
+COPY wrote six files from a disk, a 2048-byte block each but the last
+(the data records of `govax tape list`, dumped):
+
+| File | Disk format | HDR2 | Blocks | What is in them |
+| ---- | ----------- | ---- | ------ | --------------- |
+| TP197T.TXT | Stream_LF | `D` 2048, record 2048 | 1 | D records, the LF kept in each: `0064TP197T.TXT ... (README.md).\n`; the block padded with `^` to 2048 |
+| TP197V.TXT | VAR, CR | `D` 2048, record 204 | 1 | D records: `0063TP197T.TXT ...`; padded with `^` to 2048 |
+| TP197B.BIN | UDF, 512 | `U` 2048, record 512, `M` | 1 | the four 512-byte records one after another, 2048 bytes |
+| TPVAL.OBJ | VAR, none, longest 462 | `D` 2048, record 466, `M` | 1 | D records, binary data |
+| TPVAL.EXE | FIX 512 | `F` 2048, record 512, `M` | 2 | 2048 and 1024 bytes: the last block short, not padded |
+| TP197_A_LONGER_NAME.TXT | Stream_LF | as TP197T.TXT | 1 | the same, HDR4 holding `ME.TXT` |
+
+So a variable-format block is always the full block size, padded with
+`^`; a fixed-format one ends short; undefined records are packed like
+fixed ones. HDR3 carries the disk file's attributes (`05` Stream_LF,
+`02` VAR with `02` carriage return, ...), so the record format
+DIRECTORY/FULL shows of the tape file is the disk file's. COPY of
+TP197B.BIN back from the tape gave "Undefined, maximum 512 bytes,
+longest 2048 bytes", four records read as one: a U block is one record.
+
+DIRECTORY of the tape (F01): `Directory MUA0:[]`, names with `;1`,
+"Total of 6 files."; /FULL shows File ID `(n,1,1)` (sequence, section,
+relative volume), Size `1/1` (blocks used and allocated, in the tape's
+blocks), Created at 00:00:00.00 of the label's day, Revised "None
+specified", Expires the label's (none for most, the creation day for
+the long name), "Version limit: 0", record attributes with
+", Non-spanned", protection all RWED, Owner [SYSTEM]. COPY/LOG's
+message names `MUA0:[]TP197T.TXT;1` (and `;0` for the file named on
+the output side without a version). TYPE of a tape file types it.
+
+### What govax has (Phases 197 to 199)
+
+- The tape ACP in rms (`rms/tapeacp.go`): `TapeACPLookup` (by name,
+  wildcard, or ID), `TapeACPAccess`, `TapeACPCreate` (at the end, at
+  BOT with FIB$V_REWIND, at the current position), `TapeFile`'s `Read`,
+  `Write`, `Deaccess`, `Attributes`; HDR2 and HDR3 from a create's
+  attributes, attributes from HDR3 or HDR2; positioning
+  (`tapecontrol.go`).
+- RMS's two ways in (rms's doc.go): a program's services over
+  `FileHandle` (open.go, create.go, get.go, put.go, ...; record devices
+  through `RecordDevice`, recdevice.go), and the DCL utilities over
+  `Session` and `FileLocation` (location.go, recordfile.go, copy.go,
+  directory.go, type.go), which reach volumes through ods2. Neither
+  knows a tape: a name on `MUA0:` is a volume name that resolves to no
+  volume.
+
+### What the manuals and tp197 leave to the probe
+
+How D records are padded when a record doesn't fit (a new block, or
+spanning; the manual says the span option is the default, and DIRECTORY
+says "Non-spanned"); VFC on tape; stream records with other terminators
+(Stream, Stream_CR); FORTRAN carriage control; the byte order and fields
+of HDR3 as RMS fills them for each format; what $OPEN returns in the
+FAB for a tape file (BLS, MRS, ALQ, DEV, SDC) and its XABs; versions on
+a tape (two files of one name: DIRECTORY, `;0`, `;-1`); DIRECTORY's
+qualifiers on a tape (/SIZE, /DATE, /OWNER, /TOTAL, /FULL's every line);
+F$FILE_ATTRIBUTES' items; F$SEARCH and $SEARCH's order and wildcards;
+COPY's and the refusals' messages (DELETE, RENAME, PURGE, APPEND, SET
+FILE, CREATE/DIRECTORY, SET DEFAULT to a tape); $UPDATE, $DELETE,
+$TRUNCATE, $EXTEND, $ERASE, $RENAME, keyed access, and block I/O on a
+tape; NEF, POS, RWO, RWC; BLS rounded to 4; a file read past its end;
+MOUNT/BLOCKSIZE and /RECORDSIZE as RMS uses them; DCL's OPEN/WRITE,
+READ, APPEND of a tape file.
 
 ## Decisions
 
-The program's are Phase 197's Part B. This phase's own are written here
-when it starts.
+The program's are Phase 197's Part B. This phase's own:
 
-## Subtasks (draft)
+1. **One tape record layer, in rms.** A tape file's records are
+   `rms.TapeStream` (`rms/tapestream.go`): blocks of a `TapeFile`
+   (Phase 199) cut into records and records packed into blocks by the
+   file's format, as `files.tap` shows (D with its count, F and U
+   packed, the variable block padded with `^`) and the probe settles.
+   Both ways into RMS use it: a program's `FileHandle` gains a tape
+   stream beside its record device, and the utilities' `Session` reads
+   and writes through it.
+2. **A tape is a third kind of place.** `FileLocation` gains `Tape`
+   (the device is a tape drive with a labeled mount), so a command that
+   takes a file name learns three sides: host, volume, tape. Each
+   command that VMS lets use a tape (COPY, DIRECTORY, TYPE, APPEND's
+   input, DCL's OPEN) gets a tape branch; the rest refuse as VMS does.
+3. **The probe first.** Phase 199 took five runs on simh, most to find
+   rules the manuals leave out. This phase writes its probe, rms200,
+   as its second subtask and asks the author to run it while the code
+   is written from the manuals and `files.tap`; the code is then
+   brought to VMS's answers.
+4. **Names on a tape.** A tape's directory is `[]`, as VMS shows it;
+   a name's directory part must be absent or `[]` (others the probe's
+   question), its version the ACP's (`;0` the latest, as Phase 199's
+   lookups give). $SEARCH goes through the tape in its order, from the
+   beginning.
+5. **Volume sets are their own probe**, rms200b, after the main
+   oracle: they need the operator (OPCOM's request answered by a reel
+   loaded), which a probe with one login reaches only with care.
+6. **FORTRAN and PL/I on tape are checked at govax only.** The simh VAX
+   has neither compiler; their run-time libraries reach the tape through
+   govax's RMS, which the probe holds to VMS.
 
-1. `Session.Locate`'s tape branch; `$CREATE`, `$OPEN`, `$CLOSE` of a
-   tape file through the ACP; the FAB's tape options (FOP's POS, RWO,
-   RWC, NEF; BLS), XABDAT's dates in HDR1, the XABs a tape file has;
-   `$DISPLAY`.
-2. Records in blocks: F (padded as VMS pads), D for variable records
-   (the ASCII record control word, `^` padding), and what VMS writes for
-   VFC, stream, and undefined records (HDR3); `$PUT`, `$GET`, `$READ`,
-   `$WRITE`, `$REWIND`; spanning as the probe shows.
-3. `$SEARCH` and `$PARSE` on a tape (wildcards, the tape's order,
-   versions), and the refusals of what a tape can't do (`$ERASE`,
-   `$RENAME`, `$EXTEND`, ...), with VMS's statuses.
-4. DCL: COPY to and from a tape (host files too), DIRECTORY (brief,
-   /SIZE, /DATE, /FULL, /TOTAL as VMS shows a tape), TYPE (TYPE.EXE and
-   the Go fallback), CREATE, APPEND, DELETE, RENAME, PURGE refused as
-   VMS refuses them, OPEN/READ/WRITE, `F$SEARCH`, `F$FILE_ATTRIBUTES`.
-5. Volume sets for RMS files: EOT, EOV labels, the next volume asked for
-   (OPCOM's request, MOUNT/ASSIST), the next reel's checks, a file read
-   across volumes.
-6. FORTRAN and PL/I programs opening tape files (FTNRTL and PLIGRTL over
-   RMS): a check of each.
-7. The probe rms200 and `TestRMS200Oracle` (captures and tapes).
-8. The documents.
+## Subtasks
+
+1. **The survey, decisions, and subtasks** (this doc).
+2. **The probe rms200**: RMS200.MAR, a program that takes RMS services
+   a line at a time (as ANS199 takes the ACP's) and writes the
+   statuses, the FAB's and XABs' fields, and the records; the script's
+   cases for COPY, DIRECTORY, TYPE, the refusals, DCL's OPEN, READ, and
+   WRITE, the lexical functions, and the program's services; run at
+   govax for the script's mechanics, then on simh by the author.
+3. **Tape records** (`rms/tapestream.go`): reading and writing records
+   in a tape file's blocks, every format, held to `files.tap`.
+4. **The utilities on a tape**: `FileLocation.Tape`, the record files'
+   reads and writes, COPY to and from a tape (host files too), TYPE's Go
+   fallback.
+5. **Names and DIRECTORY**: $PARSE and $SEARCH on a tape, DIRECTORY
+   (brief and its qualifiers), F$SEARCH, F$PARSE.
+6. **A program's RMS on a tape**: $CREATE, $OPEN, $CONNECT, $GET,
+   $PUT, $FIND, $REWIND, $SPACE, $DISPLAY, $CLOSE, $READ and $WRITE,
+   $NXTVOL's refusal until subtask 9; the FOP options; TYPE.EXE through
+   it; DCL's OPEN, READ, WRITE; F$FILE_ATTRIBUTES.
+7. **The refusals**: what a tape can't do, with VMS's statuses and
+   messages (the probe's).
+8. **`TestRMS200Oracle`**: the capture and the reels held to VMS's,
+   and the code brought to them.
+9. **Volume sets**: the probe rms200b, EOT on a labeled tape, EOV
+   labels, the next volume asked for, the next reel's checks, a file
+   read across volumes, $NXTVOL.
+10. **FORTRAN and PL/I**: a program of each writing and reading a tape
+    file at govax.
+11. **The documents**: USERS-GUIDE.md (tapes in COPY, DIRECTORY, TYPE,
+    OPEN), HELP, VAX-VMS-INTERNALS.md's tape section, MACRO32-MANUAL.md
+    (an RMS example on tape), the READMEs, PLAN.md, CLAUDE.md.
 
 ## Probe
 
-`rms200`, run on the author's simh VAX by `govax probe` (Phase 197,
-subtask 6) before the code it settles; its captures and its `.tap` files
-are committed in `testdata/rms200`, and its oracle compares both (Phase
-197, Decision 11).
+`rms200`, run on the author's simh VAX by `govax probe`; its capture
+and its `.tap` files are committed in `testdata/rms200/vax`, and
+`TestRMS200Oracle` compares both (Phase 197, Decision 11).
 
 ## Where things stand
 
-Drafted; not started.
+Started 2026-12-20: the survey, decisions, and subtasks written.
 
 ## Progress log
+
+### 2026-12-20 (the phase starts)
+
+- The survey, decisions, and subtasks written (subtask 1), from the
+  File Applications guide (1.3.1.6, the record formats, 9.2.9), the
+  RMS reference manual (FAB$W_BLS, MRS, XABPRO$B_MTACC, $ERASE,
+  $NXTVOL, $SPACE), tp197's F01 and `files.tap`, and Phase 199's code.
 
 ### 2026-12-20
 
