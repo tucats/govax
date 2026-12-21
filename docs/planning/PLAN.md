@@ -3473,6 +3473,27 @@ BACKUP on tape, is next.
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
 
+- **CHECKSUM** (found 2026-12-21, writing Phase 201's probe bck201,
+  which wanted a file's checksum to show the files its save sets hold).
+  VMS's CHECKSUM command computes a checksum of a file and leaves it in
+  the symbol `CHECKSUM$CHECKSUM`; govax has no CHECKSUM. VMS 7.3-1's DCL
+  Dictionary doesn't document it, but VSI's (the HTML DCL Dictionary
+  A–M in the VMS documents, which the author approved as the reference
+  for this phase on 2026-12-21) does: `/FILE` (the default, file type
+  .DAT) an XOR "for all data, according to the record structure of the
+  file", `/ALGORITHM=` XOR, CRC (AUTODIN II, all the file's bytes), MD5,
+  SHA1, or SHA256, `/SHOW=DATA` writing the file's name and checksum,
+  `/IMAGE` and `/OBJECT` (Alpha and IA-64 structures, not the VAX's),
+  the value in unsigned decimal. VSI's describes VMS 8.x; what VMS 7.1
+  VAX's has (probably /FILE's XOR and /IMAGE only) and exactly how the
+  XOR goes (the bytes grouped by longword? a record of odd length
+  padded? its length counted?) are a probe's: files of records of 1 to
+  8 bytes, fixed and variable, text and binary, at the simh VAX. Its use
+  in govax: one number to compare a file across govax and VMS in a
+  probe, where DIFFERENCES works within one system only. (The tape's
+  own protection from bit rot, BACKUP's block CRCs and XOR blocks, is
+  Phase 201's.)
+
 - **A line printer driver** (found 2026-12-21, during Phase 200, by the
   author's question about VAX-VMS-INTERNALS.md's 8.10). The printers
   `LPA0:` to `LPA7:` are devices (Phase 161), and a program reaches one

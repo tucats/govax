@@ -237,9 +237,9 @@ switch a retry in rms and the operator asked through OPCOM,
 `TestRMS200bOracle`) was planned 2026-12-20 and done 2026-12-21; its
 doc's "Where things stand" is the follow-up list, and Phase 201, BACKUP
 on tape, is next.
-PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
-auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
-ideas.
+PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
+security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
+the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

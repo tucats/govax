@@ -170,7 +170,10 @@ satisfied when the reel is loaded. bck201 asks each.
    which can't be held to VMS: unconfirmed.
 6. **CHECKSUM** is not this phase's: VMS 7.1 has the command but the
    7.3-1 DCL Dictionary doesn't document it, so its algorithm would need
-   a probe of its own. Found while writing bck201; a candidate phase.
+   a probe of its own. Found while writing bck201; a candidate phase
+   (PLAN.md's "CHECKSUM", with VSI's DCL Dictionary as its reference,
+   the author agreeing 2026-12-21). The tape's own checks against bit
+   rot, the block CRCs and XOR blocks, are this phase's (Decision 5).
 
 ## Subtasks
 
