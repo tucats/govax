@@ -87,7 +87,8 @@ func (t *MountTable) TapeACPRewindFile(device string, f *TapeFile) error {
 
 // TapeACPRewindVolume is FIB$C_REWINDVOL: the tape at its beginning, the
 // first file the current position's. It is refused while a file is
-// accessed on the volume (ErrACPAccessConflict, unconfirmed).
+// accessed on the volume (ErrTapeFileAccessed, VMS 7.1's SS$_FILALRACC,
+// testdata/ans199's A06).
 func (t *MountTable) TapeACPRewindVolume(device string) error {
 	_, acp, u, err := t.labeledMount(device)
 	if err != nil {
@@ -95,7 +96,7 @@ func (t *MountTable) TapeACPRewindVolume(device string) error {
 	}
 
 	if acp.open != nil {
-		return ErrACPAccessConflict
+		return ErrTapeFileAccessed
 	}
 
 	if r := u.Rewind(); r.Outcome != TapeOK {
@@ -111,7 +112,7 @@ func (t *MountTable) TapeACPRewindVolume(device string) error {
 // between the two tape marks that end it, where a create at the current
 // position writes a file after the last (in place of INITIALIZE's empty
 // file when that is all the tape holds). It is refused while a file is
-// accessed (ErrACPAccessConflict, unconfirmed).
+// accessed (ErrTapeFileAccessed, as REWINDVOL).
 func (t *MountTable) TapeACPPositionEnd(device string) error {
 	_, acp, u, err := t.labeledMount(device)
 	if err != nil {
@@ -119,7 +120,7 @@ func (t *MountTable) TapeACPPositionEnd(device string) error {
 	}
 
 	if acp.open != nil {
-		return ErrACPAccessConflict
+		return ErrTapeFileAccessed
 	}
 
 	files := 0
@@ -149,8 +150,9 @@ func (t *MountTable) TapeACPPositionEnd(device string) error {
 // of the file accessed (f), forward for a positive n and back for a
 // negative one, after its trailers if it was written. A move that would
 // leave the data stops at its edge, the blocks moved returned with
-// ErrACPEndOfFile (unconfirmed); a space of 0 only lets a file written
-// be read.
+// ErrACPEndOfFile past its end and ErrTapeBeginningOfFile before its
+// beginning (VMS 7.1's SS$_ENDOFFILE and SS$_BEGOFFILE, testdata/ans199's
+// A06); a space of 0 only lets a file written be read.
 func (t *MountTable) TapeACPSpace(device string, f *TapeFile, n int) (int, error) {
 	_, acp, u, err := t.labeledMount(device)
 	if err != nil {
@@ -218,7 +220,7 @@ func (t *MountTable) TapeACPSpace(device string, f *TapeFile, n int) (int, error
 		f.blocks -= want
 
 		if short {
-			return -want, ErrACPEndOfFile
+			return -want, ErrTapeBeginningOfFile
 		}
 
 		return -want, nil

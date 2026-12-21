@@ -556,6 +556,13 @@ const systemUIC = 0o1<<16 | 0o4
 func (env *Environment) deviceOwner(d *iodev.Device) owner {
 	o := owner{d.PID, d.OwnUIC}
 
+	// A labeled tape's owner UIC is its volume's while it is mounted,
+	// when the volume has an owner (VOL2's, or MOUNT/OWNER_UIC's), as
+	// VMS 7.1 gave [200,200] (testdata/ans199's P01).
+	if m, mounted := env.tapeMount(d); mounted && m.Labeled() && m.VolumeOwner != 0 {
+		o.uic = m.VolumeOwner
+	}
+
 	// A disk's owner process is the one it is allocated to: VMS 7.1 gave
 	// none for a deallocated scratch volume's device, nor for a shared
 	// one's (testdata/vol148's M02, D02).

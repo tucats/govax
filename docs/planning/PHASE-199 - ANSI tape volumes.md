@@ -219,7 +219,10 @@ The program's are Phase 197's Part B. This phase's own:
    /PROTECTION writes VOL2 (positions 5–12 the owner UIC and 13–16 the
    protection mask, each in hexadecimal), VOL1's implementation
    identifier `DECFILE11A`, and position 80 `3`; /INTERCHANGE writes no VOL2. MOUNT reads the same.
-   These are govax's own until the probe shows VMS's.
+   These are govax's own until the probe shows VMS's. *ans199 showed
+   VMS's otherwise* (VOL1 and HDR1 accessibility `1`, label version `4`,
+   `VOL2D%C000200A00200` for one protection and owner); what it encodes
+   is subtask 8's probe, ans199b.
 5. **The labeled mount's device record** is tp197's I02: DEVCHAR as
    never mounted with MNT and ALL (DIR and SDI kept, REC clear),
    DEVBUFSIZ 2048 or /BLOCKSIZE, the volume's protection (all RWED
@@ -271,10 +274,15 @@ The program's are Phase 197's Part B. This phase's own:
    functions a line at a time (as DRV198 takes the driver's) and writes
    R0, the IOSB, the FIB's fields, result names, and attributes; the
    script's cases for INITIALIZE, MOUNT, DISMOUNT, and the ACP on blank
-   reels and fixtures; run at govax first, then on simh by the author. (written and run at govax 2026-12-20; the author's simh run is next)
+   reels and fixtures; run at govax first, then on simh by the author. (done 2026-12-20)
 7. **`TestANS199Oracle`**: the captures and the reels held byte for
-   byte, and the code brought to what VMS did.
-8. **The documents**: USERS-GUIDE.md (INITIALIZE and MOUNT of a labeled
+   byte, and the code brought to what VMS did. (done 2026-12-20)
+8. **The probe ans199b, VOL2**: INITIALIZE/PROTECTION with several
+   protections and owners, its labels read back, to learn VMS's
+   encoding of VOL2 and of VOL1's and HDR1's accessibility on a
+   protected volume; then govax's INITIALIZE writes them and MOUNT reads
+   them (prot.tap's records out of `ans199ReelDiffer`).
+9. **The documents**: USERS-GUIDE.md (INITIALIZE and MOUNT of a labeled
    tape), HELP, VAX-VMS-INTERNALS.md's tape section, MACRO32-MANUAL.md
    if an example fits, the ans199 README, PLAN.md.
 
@@ -290,13 +298,10 @@ it on simh.
 ## Where things stand
 
 Started 2026-12-20: the survey, decisions, and subtasks written.
-Subtasks 1 to 5 done, and the probe ans199 written and run at govax
-(subtask 6). The author's first simh run stopped in A04 (simh spaced
-off the end of its data) after VMS had refused nearly every ACP
-function with SS$_BADPARAM; next is a run of its bisecting case alone
-(`govax probe --connection simh --case S00,B01 testdata/ans199`), then
-ANS199 fixed by what it shows and the whole probe run again, then
-subtask 7's oracle.
+Subtasks 1 to 7 done: ans199 run on simh, and govax held to it by
+`TestANS199Oracle`, every case and every reel record but the four of a
+protected volume's labels. Next is subtask 8, the probe ans199b for
+VMS's VOL2, which the author runs, then subtask 9, the documents.
 
 ## Progress log
 
@@ -550,3 +555,60 @@ subtask 7's oracle.
   to A11 met BADFILEVER, their names having no version, so the names now
   have versions, ANS199 shows the directory ID, and the probe is ready
   for a second whole run, whose capture the oracle will read.
+- The author's fifth run, the second whole one, also ended without a
+  failure; its capture and reels are the oracle's (README.md, "The
+  fifth run"). Subtask 7 brought govax to it:
+  - *Lookups* (`rms.TapeLookup`, `corevms/tapeacp.go`): the FIB's
+    directory ID chooses a lookup by name (nonzero) or by file ID (0; a
+    name with it is BADPARAM); a name needs a version (BADFILEVER), `;0`
+    any, a negative one none; a wildcard without FIB$M_WILD, or no name,
+    is BADFILENAME, each found only against a file (an empty volume's
+    lookup is NOSUCHFILE); a wild lookup leaves WCC 1 and goes on after
+    the current file, ending in NOMOREFILES with the file ID and WCC
+    cleared, a plain one WCC 0; by file ID forward only, FINDFID over
+    the tape; by name without REWIND wrapping round; the result name
+    only for a lookup by name.
+  - *Creates*: a version required; IO$M_ACCESS without FIB$M_WRITE is
+    BADPARAM; no expiration check; no RECATTR means fixed, carriage
+    return, records of the block size; HDR3 the attributes as given;
+    HDR1's expiration the creation date unless the list gives
+    ATR$C_EXPDATE (`TapeCreate.Expiration`: RMS's files on tp197's reel
+    carry its 0); /NOHDR3 no HDR3 and no HDR4, the result name whole; a
+    write-locked volume WRITLCK with the name stored; IO$_ACCESS!
+    IO$M_CREATE SS$_CREATED, HDR1 without dates, undefined records of
+    the block size; HDR2's record length for undefined records the
+    largest record, else the block size.
+  - *Attributes* (`corevms/tapeattr.go`, a table of its own beside the
+    disk's): FAT$M_NOSPAN added; from HDR2 without an HDR3;
+    ATR$C_BLOCKSIZE, HDR1_ACC, BUFFER_OFFSET, UIC, FPRO, FILNAM;
+    USERLABEL and ENDLBLAST BADATTRIB after the lookup's stores.
+  - *R0 and the IOSB*: DEVNOTMOUNT, FILALRACC, FILNOTACC, NOPRIV in R0
+    as the README lists; DEACCESS without a FIB INSFARG; the ACP's
+    IOSBs' second longword 0 (reads and writes keep the device's);
+    MODIFY clearing the file and directory IDs, DEACCESS storing the
+    file ID with relative volume 0.
+  - *Control functions*: REWINDVOL and POSEND with a file open
+    FILALRACC; SPACE's ENDOFFILE and BEGOFFILE, no count on failure;
+    NEXTVOL and REWINDFIL with no file FILNOTACC.
+  - *MOUNT and INITIALIZE*: /BLOCKSIZE up to 65,535; /QUOTA ILLOPT;
+    /FOREIGN of a labeled reel keeps its label and TAPE$label; SET UIC's
+    `$STATUS` CLI$_NORMAL; FILACCERR for an accessibility character
+    (MOUNT and INITIALIZE, even SYSTEM's INITIALIZE),
+    /OVERRIDE=ACCESSIBILITY without privileges; a stranger's MOUNT of a
+    protected volume NOPRIV, INITIALIZE over it NOBYPASS; the drive's
+    owner UIC and protection the volume's while it is mounted, execute
+    and delete granted with VOL2's, /PROTECTION's as given,
+    /OWNER_UIC's owner. MOUNT_ACCERR, MOUNT_NOVOLACC, and INIT_NOVOLACC
+    are gone, for MOUNT_FILACCERR, INIT_FILACCERR, and INIT_NOBYPASS.
+  - *Unconfirmed*: the values of MOUNT_FILACCERR, INIT_FILACCERR, and
+    INIT_NOBYPASS (SS$'s under each facility; the capture shows only the
+    texts); which privileges pass INITIALIZE over a protected volume
+    (VOLPRO and BYPASS); that the drive's profile returns at DISMOUNT
+    (it is the mount's, never stored on the device); the order of
+    MOUNT's checks.
+  - The oracle (multitest's `TestANS199Oracle`) compares every case
+    and the reels record by record; `ans199ReelDiffer` lists prot.tap's
+    VOL1, VOL2, HDR1, and EOF1, VMS's protected labels, for subtask 8.
+    The rms and corevms tests follow the new rules; drv198's and
+    tp197's oracles still pass. The full run's one failure,
+    `TestWeb180Oracle`'s login timeout, passed alone (FLAKY-TESTS.md).

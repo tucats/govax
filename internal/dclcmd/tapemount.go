@@ -54,12 +54,14 @@ var (
 
 // foreignBlockSize is a foreign tape's default block size, by the DCL
 // Dictionary's MOUNT/BLOCKSIZE, as VMS 7.1's DEVBUFSIZ showed it (tp197's
-// D03). /BLOCKSIZE takes any size up to 65,534 bytes: VMS 7.1 took 10,
-// below the Dictionary's range for a program's I/O, and refused 70,000
-// with SZTOOBIG (testdata/drv198's G02).
+// D03). /BLOCKSIZE takes any size up to 65,535 bytes, though SZTOOBIG's
+// text says 65,534: VMS 7.1 took 10, below the Dictionary's range for a
+// program's I/O, refused 70,000 with SZTOOBIG (testdata/drv198's G02),
+// and mounted a labeled tape with 65,535 (testdata/ans199's M02; a
+// foreign tape's 65,535 unconfirmed).
 const (
 	foreignBlockSize = 512
-	maxTapeBlockSize = 65534
+	maxTapeBlockSize = 65535
 )
 
 // labeledBlockSize is a labeled tape's default block size, by the DCL
@@ -247,6 +249,15 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 		return mountFailure(vmserrors.MOUNT_MEDOFL)
 	}
 
+	// With no label given, a labeled tape keeps its own: VMS 7.1 mounted
+	// a tape INITIALIZE had labeled SCR002 /FOREIGN as SCR002, TAPE$SCR002
+	// its logical name (testdata/ans199's M03).
+	if strings.TrimSpace(label) == "" {
+		if labels, err := c.Mounts.ReadTapeLabels(physical); err == nil && labels.Volume != nil {
+			label = labels.Volume.ID
+		}
+	}
+
 	o := c.mountOwnership(kind, physical)
 	if c.RTL != nil && (o.Kind == rms.MountPrivate || o.Kind == rms.MountShared) && o.Job == 0 {
 		o.Job = c.RTL.JobMaster()
@@ -279,6 +290,10 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 
 	if c.RTL != nil {
 		c.RTL.UpdateTapeDevice(physical)
+	}
+
+	if strings.TrimSpace(logical) == "" && m.Label != "" {
+		logical = "TAPE$" + m.Label
 	}
 
 	c.defineTapeName(physical, logical, m.Owner)

@@ -150,6 +150,7 @@ const maxAttributeEntries = 64
 
 // attributeEntry is one decoded attribute list entry.
 type attributeEntry struct {
+	code uint32
 	size uint32
 	attr diskAttribute
 	addr uint32
@@ -162,6 +163,12 @@ type attributeEntry struct {
 // program can't access that way, SS$_BADATTRIB for an entry govax can't
 // do (see this file's opening comment), and otherwise SS$_NORMAL.
 func (env *Environment) readAttributeList(addr uint32, writing bool) ([]attributeEntry, uint32) {
+	return env.readAttributeListFrom(addr, writing, diskAttributes)
+}
+
+// readAttributeListFrom is readAttributeList with the attribute codes of
+// table: a disk's (diskAttributes) or a tape's (tapeAttributes).
+func (env *Environment) readAttributeListFrom(addr uint32, writing bool, table map[uint32]diskAttribute) ([]attributeEntry, uint32) {
 	var entries []attributeEntry
 
 	for addr != 0 && len(entries) < maxAttributeEntries {
@@ -179,7 +186,7 @@ func (env *Environment) readAttributeList(addr uint32, writing bool) ([]attribut
 
 		size, code := sizeType&0xFFFF, sizeType>>16
 
-		attr, ok := diskAttributes[code]
+		attr, ok := table[code]
 		if !ok || size == 0 || int(size) > attr.max || writing && attr.set == nil {
 			return nil, ssBadAttrib
 		}
@@ -193,7 +200,7 @@ func (env *Environment) readAttributeList(addr uint32, writing bool) ([]attribut
 			return nil, ssAccVio
 		}
 
-		entries = append(entries, attributeEntry{size: size, attr: attr, addr: buf})
+		entries = append(entries, attributeEntry{code: code, size: size, attr: attr, addr: buf})
 		addr += 8
 	}
 

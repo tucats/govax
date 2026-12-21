@@ -166,7 +166,9 @@ func TestTapeACPWritesAsVMS(t *testing.T) {
 			a.Expires = vmsdef.Time(f.h1.Expires.Time(time.Local))
 		}
 
-		file, info, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: name, Attributes: a, Today: today}, true)
+		c := TapeCreate{Name: name + ";1", Attributes: a, RecordAttributes: true, Expiration: true, Today: today}
+
+		file, info, err := mt.TapeACPCreate("MUA0:", c, true)
 		if err != nil {
 			t.Fatalf("create %s: %v", name, err)
 		}
@@ -200,9 +202,11 @@ func TestTapeACPWritesAsVMS(t *testing.T) {
 
 // TestTapeACPReads: a lookup finds a file by name, version, wildcard,
 // or ID, from the current position, wrapping round, or from the
-// beginning; the file's blocks read back, then ENDOFFILE; its
-// attributes are its HDR3's; a name that isn't there is NOSUCHFILE;
-// one file is accessed at a time.
+// beginning, and a wildcard lookup that goes on finds the file after the
+// current one; the file's blocks read back, then ENDOFFILE; its
+// attributes are its HDR3's, FAT$M_NOSPAN added; a name that isn't there
+// is NOSUCHFILE, one without a version BADFILEVER, and one with a
+// wildcard but not Wild BADFILENAME; one file is accessed at a time.
 func TestTapeACPReads(t *testing.T) {
 	t.Parallel()
 
@@ -214,7 +218,9 @@ func TestTapeACPReads(t *testing.T) {
 	fat[2] = 80
 
 	for _, name := range []string{"ONE.DAT", "TWO.DAT", "THREE.TXT"} {
-		f, _, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: name, Attributes: &ACPAttributes{RecordAttributes: fat}, Today: today}, true)
+		c := TapeCreate{Name: name + ";1", Attributes: &ACPAttributes{RecordAttributes: fat}, RecordAttributes: true, Today: today}
+
+		f, _, err := mt.TapeACPCreate("MUA0:", c, true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -234,11 +240,12 @@ func TestTapeACPReads(t *testing.T) {
 		look TapeLookup
 		want string
 	}{
-		{TapeLookup{Name: "TWO.DAT", Rewind: true}, "TWO.DAT;1"},
+		{TapeLookup{Name: "TWO.DAT;1", Rewind: true}, "TWO.DAT;1"},
 		{TapeLookup{Name: "ONE.DAT;1"}, "ONE.DAT;1"}, // wraps round
-		{TapeLookup{Name: "*.TXT"}, "THREE.TXT;1"},
-		{TapeLookup{ID: FileID{Num: 2}, Rewind: true}, "TWO.DAT;1"},
-		{TapeLookup{Name: "T*.*", Rewind: true, Context: 2}, "THREE.TXT;1"},
+		{TapeLookup{Name: "*.TXT;*", Wild: true}, "THREE.TXT;1"},
+		{TapeLookup{ByID: true, ID: FileID{Num: 2}, FindFID: true}, "TWO.DAT;1"},
+		{TapeLookup{Name: "T*.*;*", Wild: true, Context: 1}, "THREE.TXT;1"},
+		{TapeLookup{Name: "TWO.DAT;0", Rewind: true}, "TWO.DAT;1"},
 	} {
 		info, err := mt.TapeACPLookup("MUA0:", c.look)
 		if err != nil || info.Spec != c.want {
@@ -246,11 +253,27 @@ func TestTapeACPReads(t *testing.T) {
 		}
 	}
 
-	if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "ONE.DAT;2", Rewind: true}); !errors.Is(err, ErrACPNoSuchFile) {
-		t.Errorf("ONE.DAT;2: %v", err)
+	for name, want := range map[string]error{
+		"ONE.DAT;2":  ErrACPNoSuchFile,
+		"ONE.DAT;-1": ErrACPNoSuchFile,
+		"ONE.DAT":    ErrACPBadVersion,
+		"O*.DAT;1":   ErrTapeBadName,
+	} {
+		if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: name, Rewind: true}); !errors.Is(err, want) {
+			t.Errorf("%s: %v, want %v", name, err, want)
+		}
 	}
 
-	info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "TWO.DAT", Rewind: true})
+	// From the last file, a wildcard lookup that goes on finds no more.
+	if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "THREE.TXT;1", Rewind: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "*.*;*", Wild: true, Context: 1}); !errors.Is(err, ErrTapeNoMoreFiles) {
+		t.Errorf("past the last file: %v", err)
+	}
+
+	info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "TWO.DAT;1", Rewind: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,11 +283,12 @@ func TestTapeACPReads(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "ONE.DAT"}); !errors.Is(err, ErrACPAccessConflict) {
+	if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "ONE.DAT;1"}); !errors.Is(err, ErrACPAccessConflict) {
 		t.Errorf("a lookup with a file accessed: %v", err)
 	}
 
-	if a := f.Attributes(); a.Name != "TWO.DAT;1" || a.RecordAttributes[0] != fatVariable || a.RecordAttributes[2] != 80 {
+	if a := f.Attributes(); a.Name != "TWO.DAT;1" || a.RecordAttributes[0] != fatVariable || a.RecordAttributes[1] != fatCR|fatNoSpan ||
+		a.RecordAttributes[2] != 80 || a.BlockSize != 2048 {
 		t.Errorf("attributes %+v", a)
 	}
 
@@ -288,17 +312,17 @@ func TestTapeACPReads(t *testing.T) {
 	}
 
 	// The current position is past TWO.DAT: THREE.TXT is next.
-	if info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "*.*"}); err != nil || info.Spec != "THREE.TXT;1" {
+	if info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "*.*;*", Wild: true}); err != nil || info.Spec != "THREE.TXT;1" {
 		t.Errorf("the next file: %+v, %v", info, err)
 	}
 }
 
 // TestTapeACPCreates: a create at the beginning of the tape (REWIND)
 // writes over every file, and one at the current position over the
-// files from there; a file that hasn't expired is FILNOTEXP unless the
-// mount overrides it; a file created without access is closed at once;
-// a write access after a file's end adds blocks to it; /NOHDR3 leaves
-// out HDR3 and a short name's HDR4.
+// files from there, whether they have expired or not; a name without a
+// version is BADFILEVER; a file created without access is closed at
+// once; a write access after a file's end adds blocks to it; /NOHDR3
+// leaves out HDR3 and HDR4.
 func TestTapeACPCreates(t *testing.T) {
 	t.Parallel()
 
@@ -306,7 +330,7 @@ func TestTapeACPCreates(t *testing.T) {
 	mt, _, path := labeledUnit(t, "MAKE01", today, TapeMount{NoHDR3: true})
 
 	create := func(name string, c TapeCreate, blocks int) error {
-		c.Name, c.Today = name, today
+		c.Name, c.Today = name+";1", today
 
 		f, _, err := mt.TapeACPCreate("MUA0:", c, blocks >= 0)
 		if err != nil || blocks < 0 {
@@ -364,18 +388,27 @@ func TestTapeACPCreates(t *testing.T) {
 		}
 	}
 
-	// B.DAT hasn't expired: a create there, at the current position, is
-	// refused.
-	if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "B.DAT", Rewind: true}); err != nil {
+	if _, _, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: "F.DAT", Today: today}, false); !errors.Is(err, ErrACPBadVersion) {
+		t.Errorf("a create without a version: %v", err)
+	}
+
+	// B.DAT hasn't expired, but a create there, at the current position,
+	// writes over it and C.DAT, as VMS 7.1 wrote over C.DAT
+	// (testdata/ans199's A09).
+	if _, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "B.DAT;1", Rewind: true}); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := create("D.DAT", TapeCreate{CurrentPosition: true}, 1); !errors.Is(err, ErrTapeNotExpired) {
+	if err := create("D.DAT", TapeCreate{CurrentPosition: true}, 1); err != nil {
 		t.Errorf("a create over B.DAT: %v", err)
 	}
 
-	// A.DAT has: a write access after its end adds to it.
-	info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "A.DAT", Rewind: true})
+	if got := names(); len(got) != 2 || got[1] != "D.DAT;1" {
+		t.Fatalf("after the create over B.DAT: %q", got)
+	}
+
+	// A write access after A.DAT's end adds to it.
+	info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "A.DAT;1", Rewind: true})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -236,6 +236,12 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 	// without a VOL2 (testdata/tp197's I02).
 	if mounted && m.Labeled() {
 		protection = uint32(m.Protection)
+
+		// Its owner is the volume's, when it has one (testdata/ans199's
+		// P01 and P03).
+		if m.VolumeOwner != 0 {
+			ownerUIC = m.VolumeOwner
+		}
 	}
 
 	c.vmsRow("Error count", d.ErrCnt, "Operations completed", d.OpCnt)

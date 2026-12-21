@@ -34,14 +34,18 @@ var tapeControlFunctions = map[uint32]func(env *Environment, req *ioRequest, f *
 	vmsdef.Symbols["FIB$C_SPACE"]:     tapeSpace,
 	vmsdef.Symbols["FIB$C_CLSEREXCP"]: tapeClearException,
 	vmsdef.Symbols["FIB$C_NEXTVOL"]: func(env *Environment, req *ioRequest, _ *fib) ioStatus {
+		if req.channel.tape == nil {
+			return env.tapeACPDone(req, ssFilNotAcc)
+		}
+
 		return env.tapeACPDone(req, ssIllIoFunc)
 	},
 }
 
 // tapeACPControl is IO$_ACPCONTROL on a tape (this file's comment).
 func tapeACPControl(env *Environment, req *ioRequest) (ioStatus, uint32) {
-	if done, ok := env.tapeACPMount(req); !ok {
-		return done, 0
+	if r0 := env.tapeACPMount(req); r0 != 0 {
+		return ioStatus{}, r0
 	}
 
 	f, ok := env.readFIB(req.p[0])
@@ -67,8 +71,13 @@ func (env *Environment) tapeControlStatus(req *ioRequest, err error) ioStatus {
 	return env.tapeACPDone(req, ssNormal)
 }
 
-// tapeRewindFile is FIB$C_REWINDFIL.
+// tapeRewindFile is FIB$C_REWINDFIL, SS$_FILNOTACC without a file
+// accessed (VMS 7.1, ans199's A06).
 func tapeRewindFile(env *Environment, req *ioRequest, _ *fib) ioStatus {
+	if req.channel.tape == nil {
+		return env.tapeACPDone(req, ssFilNotAcc)
+	}
+
 	return env.tapeControlStatus(req, env.Mounts.TapeACPRewindFile(req.channel.Device.Name, req.channel.tape))
 }
 
@@ -90,9 +99,15 @@ func tapeSpace(env *Environment, req *ioRequest, f *fib) ioStatus {
 		return ioStatus{status: ssFilNotAcc}
 	}
 
+	// The blocks moved are in the IOSB when the space succeeds: VMS 7.1
+	// gave none for one that met the file's end or beginning (ans199's
+	// A06), though the tape had moved there.
 	moved, err := env.Mounts.TapeACPSpace(req.channel.Device.Name, file, int(int32(f.cntrlval)))
 	done := env.tapeControlStatus(req, err)
-	done.count = uint16(max(moved, -moved))
+
+	if err == nil {
+		done.count = uint16(max(moved, -moved))
+	}
 
 	return done
 }

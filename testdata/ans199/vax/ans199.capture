@@ -1,0 +1,4309 @@
+# probe testdata/ans199/ans199.probe started
+# simh.connection:23 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/ans199.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/ans199.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 20-DEC-2026 20:44:17.73
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.31  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.31  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.31  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;17<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.31  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;17
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.36  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.36  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.41  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.41  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.41  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.41  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.47  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.49  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 20:44:20.53  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               20-DEC-2026 20:44:20.53
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 20-DEC-2026 20:44:20.59
+|
+:   Accounting information:
+# simh.connection:24 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     852
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   3694         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.15   Elapsed time:
+# simh.connection:25 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.87<CR>
+# simh.connection:26 SYNC QUIET 2
+# ans199.probe:1 LOGIN SYSTEM
+# ans199.probe:1.2 LOGIN_DIALOG SYSTEM
+# ans199.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# ans199.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# ans199.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# ans199.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# ans199.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 20-DEC-2026 20:19
+:     Last non-interactive login on Sunday, 20-DEC-2026 17:02<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# ans199.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# ans199.probe:1.2.7 WHEN "<NUL>"
+# ans199.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/ans199.dsk"
+# ans199.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# ans199.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# ans199.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# ans199.probe:2.2.2 WHEN "<NUL>$ "
+# ans199.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ans199.probe:4 TAPE_LOAD 0 "/Users/tom/.govax/default_root/exchange/ans199-scratch.tap"
+# ans199.probe:4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# ans199.probe:4.2 WAIT "sim> " TIMEOUT 30
+# ans199.probe:4.10 TYPE "ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199-scratch.tap"
+| ATTACH TQ0 /Users/tom/.govax/default_root/exchange/ans199-scratch.tap
+| %SIM-INFO: TQ0: Tape Image '/Users/tom/.govax/default_root/exchange/ans199-scratch.tap' scanned as SIMH format
+: sim><SP>
+# ans199.probe:4.12 WAIT "sim> " TIMEOUT 30
+# ans199.probe:4.13 TYPE "CONTINUE"
+| CONTINUE
+# ans199.probe:4.14 SYNC QUIET 1
+# ans199.probe:5 PROBE_DIRECTORY "DUA1:[ANS199]"
+# ans199.probe:5.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[ANS199]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[ANS199]
+# ans199.probe:5.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# ans199.probe:5.2.1 WAIT FIRST TIMEOUT 60
+# ans199.probe:5.2.2 WHEN "<NUL>$ "
+# ans199.probe:5.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# ans199.probe:5.4 DCL_CHECKED "the default directory can't be set to DUA1:[ANS199]"
+|
+: <CR><NUL>$<SP>
+# ans199.probe:5.4.1 WAIT FIRST TIMEOUT 60
+# ans199.probe:5.4.2 WHEN "<NUL>$ "
+# script testdata/ans199/ans199.script started
+# 27 SET SIZE 80 24
+# 28 SET TIMEOUT 60
+# 30 SET KEYDELAY 50
+# 32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 96 SETUP
+# 97 DEFS
+# 97.1 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 97.1.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 97.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 97.2 DCL "D :== @'HERE'ANS199D"
+# 97.2.1 TYPE "D :== @'HERE'ANS199D"
+| D :== @'HERE'ANS199D
+: <CR><NUL>$<SP>
+# 97.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 98 DCL "MACRO ANS199"
+# 98.1 TYPE "MACRO ANS199"
+| MACRO ANS199
+: <CR><NUL>$<SP>
+# 98.2 SYNC "<NUL>$ " TIMEOUT 60
+# 99 DCL "LINK ANS199"
+# 99.1 TYPE "LINK ANS199"
+| LINK ANS199
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 END SETUP
+# 102 CASE S00 "the starting point: VMS's version, the directory, the tape drives"
+# 103 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 103.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 DCL "DIRECTORY/SIZE=ALL"
+# 104.1 TYPE "DIRECTORY/SIZE=ALL"
+| DIRECTORY/SIZE=ALL
+|
+| Directory DUA1:[ANS199]
+|
+| ANS199.EXE;1              14/15    <SP>
+| ANS199.MAR;1              34/36    <SP>
+| ANS199.OBJ;1              13/15    <SP>
+| ANS199D.COM;1              3/3     <SP>
+|
+| Total of 4 files, 64/69 blocks.
+: <CR><NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 DCL "SHOW DEVICE MU"
+# 105.1 TYPE "SHOW DEVICE MU"
+| SHOW DEVICE MU
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+| SIMVAX$MUA1:            Online               0
+| SIMVAX$MUA2:            Online               0
+| SIMVAX$MUA3:            Online               0
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 END CASE S00 passed
+# 108 CASE S01 "ANS199 itself, and the ACP on a drive with nothing mounted"
+# 109 RUNACP
+# 109.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 109.2 SYNC "ACP> " TIMEOUT 60
+# 110 ACP "BOGUS"
+# 110.1 TYPE "BOGUS"
+| BOGUS
+| <CR>?command
+: ACP><SP>
+# 110.2 SYNC "ACP> " TIMEOUT 120
+# 111 ACP "LOOKUP/BOGUS A.DAT"
+# 111.1 TYPE "LOOKUP/BOGUS A.DAT"
+| LOOKUP/BOGUS A.DAT
+| <CR>?modifier
+: ACP><SP>
+# 111.2 SYNC "ACP> " TIMEOUT 120
+# 112 ACP "CONTROL BOGUS"
+# 112.1 TYPE "CONTROL BOGUS"
+| CONTROL BOGUS
+| <CR>?function
+: ACP><SP>
+# 112.2 SYNC "ACP> " TIMEOUT 120
+# 113 ACP "ASSIGN MUA0:"
+# 113.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 113.2 SYNC "ACP> " TIMEOUT 120
+# 114 ACP "LOOKUP A.DAT"
+# 114.1 TYPE "LOOKUP A.DAT"
+| LOOKUP A.DAT
+| <CR>R0=%X0000007C IOSB=%X0000 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 114.2 SYNC "ACP> " TIMEOUT 120
+# 115 ACP "CONTROL REWINDVOL"
+# 115.1 TYPE "CONTROL REWINDVOL"
+| CONTROL REWINDVOL
+| <CR>R0=%X0000007C IOSB=%X0000 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 115.2 SYNC "ACP> " TIMEOUT 120
+# 116 ACP "DEASSIGN"
+# 116.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 116.2 SYNC "ACP> " TIMEOUT 120
+# 117 ENDACP
+# 117.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 117.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118 END CASE S01 passed
+# 120 CASE S02 "SET UIC, which the P and C cases use: a UIC, an identifier, errors, no CMKRNL"
+# 121 DCL "SET UIC [300,300]"
+# 121.1 TYPE "SET UIC [300,300]"
+| SET UIC [300,300]
+: <CR><NUL>$<SP>
+# 121.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122 DCL "SHOW SYMBOL $STATUS"
+# 122.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 122.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123 DCL "WRITE SYS$OUTPUT F$USER()"
+# 123.1 TYPE "WRITE SYS$OUTPUT F$USER()"
+| WRITE SYS$OUTPUT F$USER()
+| <CR>[300,300]
+: <CR><NUL>$<SP>
+# 123.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124 DCL "SHOW PROCESS"
+# 124.1 TYPE "SHOW PROCESS"
+| SHOW PROCESS
+|
+| 20-DEC-2026 20:44:45.86   User: SYSTEM           Process ID:   0000020E
+|                           Node: SIMVAX           Process name: "SYSTEM"
+|
+| Terminal:           OPA0:
+| User Identifier:    [300,300]
+| Base priority:      4
+| Default file spec:  DUA1:[ANS199]
+|
+| Devices allocated:  SIMVAX$OPA0:
+: <CR><NUL>$<SP>
+# 124.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125 DCL "SET UIC [SYSTEM]"
+# 125.1 TYPE "SET UIC [SYSTEM]"
+| SET UIC [SYSTEM]
+: <CR><NUL>$<SP>
+# 125.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126 DCL "WRITE SYS$OUTPUT F$USER()"
+# 126.1 TYPE "WRITE SYS$OUTPUT F$USER()"
+| WRITE SYS$OUTPUT F$USER()
+| <CR>[SYSTEM]
+: <CR><NUL>$<SP>
+# 126.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127 DCL "SET UIC [NOBODY]"
+# 127.1 TYPE "SET UIC [NOBODY]"
+| SET UIC [NOBODY]
+| <CR>%SYSTEM-F-NOSUCHID, unknown rights identifier
+: <CR><NUL>$<SP>
+# 127.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128 DCL "SET UIC [1,2,3]"
+# 128.1 TYPE "SET UIC [1,2,3]"
+| SET UIC [1,2,3]
+| <CR>%DCL-W-DIRECT, invalid directory syntax - check brackets and other delimiters
+|  \[1,2\
+: <CR><NUL>$<SP>
+# 128.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129 DCL "SET PROCESS/PRIVILEGE=NOCMKRNL"
+# 129.1 TYPE "SET PROCESS/PRIVILEGE=NOCMKRNL"
+| SET PROCESS/PRIVILEGE=NOCMKRNL
+: <CR><NUL>$<SP>
+# 129.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130 DCL "SET UIC [300,300]"
+# 130.1 TYPE "SET UIC [300,300]"
+| SET UIC [300,300]
+| <CR>%SYSTEM-F-NOPRIV, insufficient privilege or object protection violation
+: <CR><NUL>$<SP>
+# 130.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131 DCL "SHOW SYMBOL $STATUS"
+# 131.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00000024"
+: <CR><NUL>$<SP>
+# 131.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132 DCL "WRITE SYS$OUTPUT F$USER()"
+# 132.1 TYPE "WRITE SYS$OUTPUT F$USER()"
+| WRITE SYS$OUTPUT F$USER()
+| <CR>[SYSTEM]
+: <CR><NUL>$<SP>
+# 132.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133 AS_SYSTEM
+# 133.1 DCL "SET PROCESS/PRIVILEGE=ALL"
+# 133.1.1 TYPE "SET PROCESS/PRIVILEGE=ALL"
+| SET PROCESS/PRIVILEGE=ALL
+: <CR><NUL>$<SP>
+# 133.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133.2 DCL "SET UIC [1,4]"
+# 133.2.1 TYPE "SET UIC [1,4]"
+| SET UIC [1,4]
+: <CR><NUL>$<SP>
+# 133.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 134 END CASE S02 passed
+# 147 CASE B01 "a bisection of the ACP's BADPARAM: the FIB's access bits and the lookup's forms"
+# 148 DCL "INITIALIZE MUA0: BIS001"
+# 148.1 TYPE "INITIALIZE MUA0: BIS001"
+| INITIALIZE MUA0: BIS001
+: <CR><NUL>$<SP>
+# 148.2 SYNC "<NUL>$ " TIMEOUT 60
+# 149 DCL "MOUNT/NOASSIST MUA0: BIS001"
+# 149.1 TYPE "MOUNT/NOASSIST MUA0: BIS001"
+| MOUNT/NOASSIST MUA0: BIS001
+| <CR>%MOUNT-I-MOUNTED, BIS001 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 149.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 RUNACP
+# 150.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 150.2 SYNC "ACP> " TIMEOUT 60
+# 151 ACP "ASSIGN MUA0:"
+# 151.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 151.2 SYNC "ACP> " TIMEOUT 120
+# 152 ACP "DID 0 0 0"
+# 152.1 TYPE "DID 0 0 0"
+| DID 0 0 0
+: ACP><SP>
+# 152.2 SYNC "ACP> " TIMEOUT 120
+# 153 ACP "CREATE/ACCESS/WRITE G1.DAT;1 2 80 2"
+# 153.1 TYPE "CREATE/ACCESS/WRITE G1.DAT;1 2 80 2"
+| CREATE/ACCESS/WRITE G1.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 153.2 SYNC "ACP> " TIMEOUT 120
+# 154 ACP "WRITE 80 1"
+# 154.1 TYPE "WRITE 80 1"
+| WRITE 80 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008005C0
+: ACP><SP>
+# 154.2 SYNC "ACP> " TIMEOUT 120
+# 155 ACP "DEACCESS"
+# 155.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 155.2 SYNC "ACP> " TIMEOUT 120
+# 156 ACP "CREATE G2.DAT;1 2 80 2"
+# 156.1 TYPE "CREATE G2.DAT;1 2 80 2"
+| CREATE G2.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(2,1,1) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 156.2 SYNC "ACP> " TIMEOUT 120
+# 157 ACP "LOOKUP/REWIND G1.DAT;1"
+# 157.1 TYPE "LOOKUP/REWIND G1.DAT;1"
+| LOOKUP/REWIND G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 157.2 SYNC "ACP> " TIMEOUT 120
+# 158 ACP "LOOKUP/REWIND/NOWRITE G1.DAT;1"
+# 158.1 TYPE "LOOKUP/REWIND/NOWRITE G1.DAT;1"
+| LOOKUP/REWIND/NOWRITE G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 158.2 SYNC "ACP> " TIMEOUT 120
+# 159 ACP "OPEN/REWIND/NOWRITE G1.DAT;1"
+# 159.1 TYPE "OPEN/REWIND/NOWRITE G1.DAT;1"
+| OPEN/REWIND/NOWRITE G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 159.2 SYNC "ACP> " TIMEOUT 120
+# 160 ACP "READ 2048"
+# 160.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 160.2 SYNC "ACP> " TIMEOUT 120
+# 161 ACP "DEACCESS"
+# 161.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 161.2 SYNC "ACP> " TIMEOUT 120
+# 162 ACP "OPEN/REWIND G1.DAT;1"
+# 162.1 TYPE "OPEN/REWIND G1.DAT;1"
+| OPEN/REWIND G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 162.2 SYNC "ACP> " TIMEOUT 120
+# 163 ACP "DEACCESS"
+# 163.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 163.2 SYNC "ACP> " TIMEOUT 120
+# 164 ACP "LOOKUP/REWIND/WRITE G1.DAT;1"
+# 164.1 TYPE "LOOKUP/REWIND/WRITE G1.DAT;1"
+| LOOKUP/REWIND/WRITE G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 164.2 SYNC "ACP> " TIMEOUT 120
+# 165 ACP "WCC 0"
+# 165.1 TYPE "WCC 0"
+| WCC 0
+: ACP><SP>
+# 165.2 SYNC "ACP> " TIMEOUT 120
+# 166 ACP "LOOKUP/REWIND/WILD *.*;*"
+# 166.1 TYPE "LOOKUP/REWIND/WILD *.*;*"
+| LOOKUP/REWIND/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 166.2 SYNC "ACP> " TIMEOUT 120
+# 167 ACP "LOOKUP/WILD *.*;*"
+# 167.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 167.2 SYNC "ACP> " TIMEOUT 120
+# 168 ACP "WCC 0"
+# 168.1 TYPE "WCC 0"
+| WCC 0
+: ACP><SP>
+# 168.2 SYNC "ACP> " TIMEOUT 120
+# 169 ACP "LOOKUP/REWIND/WILD/NOWRITE *.*;*"
+# 169.1 TYPE "LOOKUP/REWIND/WILD/NOWRITE *.*;*"
+| LOOKUP/REWIND/WILD/NOWRITE *.*;*
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 169.2 SYNC "ACP> " TIMEOUT 120
+# 170 ACP "FID 1 1 1"
+# 170.1 TYPE "FID 1 1 1"
+| FID 1 1 1
+: ACP><SP>
+# 170.2 SYNC "ACP> " TIMEOUT 120
+# 171 ACP "LOOKUP"
+# 171.1 TYPE "LOOKUP"
+| LOOKUP
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 171.2 SYNC "ACP> " TIMEOUT 120
+# 172 ACP "FID 1 1 1"
+# 172.1 TYPE "FID 1 1 1"
+| FID 1 1 1
+: ACP><SP>
+# 172.2 SYNC "ACP> " TIMEOUT 120
+# 173 ACP "LOOKUP/FINDFID"
+# 173.1 TYPE "LOOKUP/FINDFID"
+| LOOKUP/FINDFID
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(0,0,0) WCC=0
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 173.2 SYNC "ACP> " TIMEOUT 120
+# 174 ACP "FID 1 1 1"
+# 174.1 TYPE "FID 1 1 1"
+| FID 1 1 1
+: ACP><SP>
+# 174.2 SYNC "ACP> " TIMEOUT 120
+# 175 ACP "OPEN/NOWRITE"
+# 175.1 TYPE "OPEN/NOWRITE"
+| OPEN/NOWRITE
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(0,0,0) WCC=0
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 175.2 SYNC "ACP> " TIMEOUT 120
+# 176 ACP "DEACCESS"
+# 176.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 176.2 SYNC "ACP> " TIMEOUT 120
+# 177 ACP "DID 4 4 0"
+# 177.1 TYPE "DID 4 4 0"
+| DID 4 4 0
+: ACP><SP>
+# 177.2 SYNC "ACP> " TIMEOUT 120
+# 178 ACP "LOOKUP/REWIND G1.DAT;1"
+# 178.1 TYPE "LOOKUP/REWIND G1.DAT;1"
+| LOOKUP/REWIND G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=G1.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 178.2 SYNC "ACP> " TIMEOUT 120
+# 179 ACP "DID 0 0 0"
+# 179.1 TYPE "DID 0 0 0"
+| DID 0 0 0
+: ACP><SP>
+# 179.2 SYNC "ACP> " TIMEOUT 120
+# 180 ACP "RESULT 0"
+# 180.1 TYPE "RESULT 0"
+| RESULT 0
+: ACP><SP>
+# 180.2 SYNC "ACP> " TIMEOUT 120
+# 181 ACP "ATRS 0"
+# 181.1 TYPE "ATRS 0"
+| ATRS 0
+: ACP><SP>
+# 181.2 SYNC "ACP> " TIMEOUT 120
+# 182 ACP "FIBLEN 28"
+# 182.1 TYPE "FIBLEN 28"
+| FIBLEN 28
+: ACP><SP>
+# 182.2 SYNC "ACP> " TIMEOUT 120
+# 183 ACP "OPEN/REWIND/NOWRITE G1.DAT;1"
+# 183.1 TYPE "OPEN/REWIND/NOWRITE G1.DAT;1"
+| OPEN/REWIND/NOWRITE G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 183.2 SYNC "ACP> " TIMEOUT 120
+# 184 ACP "DEACCESS"
+# 184.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 184.2 SYNC "ACP> " TIMEOUT 120
+# 185 ACP "FIBLEN 92"
+# 185.1 TYPE "FIBLEN 92"
+| FIBLEN 92
+: ACP><SP>
+# 185.2 SYNC "ACP> " TIMEOUT 120
+# 186 ACP "RESULT 1"
+# 186.1 TYPE "RESULT 1"
+| RESULT 1
+: ACP><SP>
+# 186.2 SYNC "ACP> " TIMEOUT 120
+# 187 ACP "ATRS 1"
+# 187.1 TYPE "ATRS 1"
+| ATRS 1
+: ACP><SP>
+# 187.2 SYNC "ACP> " TIMEOUT 120
+# 188 ACP "CREATE G3.DAT 2 80 2"
+# 188.1 TYPE "CREATE G3.DAT 2 80 2"
+| CREATE G3.DAT 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0820 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 188.2 SYNC "ACP> " TIMEOUT 120
+# 189 ACP "CREATE/ACCESS G3.DAT;1 2 80 2"
+# 189.1 TYPE "CREATE/ACCESS G3.DAT;1 2 80 2"
+| CREATE/ACCESS G3.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 189.2 SYNC "ACP> " TIMEOUT 120
+# 190 ACP "CREATE/ACCESS/WRITE G3.DAT 2 80 2"
+# 190.1 TYPE "CREATE/ACCESS/WRITE G3.DAT 2 80 2"
+| CREATE/ACCESS/WRITE G3.DAT 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0820 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 190.2 SYNC "ACP> " TIMEOUT 120
+# 191 ACP "DEACCESS"
+# 191.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 191.2 SYNC "ACP> " TIMEOUT 120
+# 192 ACP "DID 1 1 0"
+# 192.1 TYPE "DID 1 1 0"
+| DID 1 1 0
+: ACP><SP>
+# 192.2 SYNC "ACP> " TIMEOUT 120
+# 193 ACP "LOOKUP/REWIND G1.DAT;1"
+# 193.1 TYPE "LOOKUP/REWIND G1.DAT;1"
+| LOOKUP/REWIND G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(1,1,0) WCC=0 NAME=G1.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 193.2 SYNC "ACP> " TIMEOUT 120
+# 194 ACP "DID 4 4 0"
+# 194.1 TYPE "DID 4 4 0"
+| DID 4 4 0
+: ACP><SP>
+# 194.2 SYNC "ACP> " TIMEOUT 120
+# 195 ACP "LOOKUP/REWIND G1.DAT;1"
+# 195.1 TYPE "LOOKUP/REWIND G1.DAT;1"
+| LOOKUP/REWIND G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=G1.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 195.2 SYNC "ACP> " TIMEOUT 120
+# 196 ACP "OPEN/REWIND/NOWRITE G1.DAT;1"
+# 196.1 TYPE "OPEN/REWIND/NOWRITE G1.DAT;1"
+| OPEN/REWIND/NOWRITE G1.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=G1.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 196.2 SYNC "ACP> " TIMEOUT 120
+# 197 ACP "DEACCESS"
+# 197.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 197.2 SYNC "ACP> " TIMEOUT 120
+# 198 ACP "CREATE G3.DAT 2 80 2"
+# 198.1 TYPE "CREATE G3.DAT 2 80 2"
+| CREATE G3.DAT 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0820 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 198.2 SYNC "ACP> " TIMEOUT 120
+# 199 ACP "CREATE/ACCESS G3.DAT;1 2 80 2"
+# 199.1 TYPE "CREATE/ACCESS G3.DAT;1 2 80 2"
+| CREATE/ACCESS G3.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 199.2 SYNC "ACP> " TIMEOUT 120
+# 200 ACP "DEACCESS"
+# 200.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 200.2 SYNC "ACP> " TIMEOUT 120
+# 201 ACP "CREATE/ACCESS/WRITE G4.DAT;1 2 80 2"
+# 201.1 TYPE "CREATE/ACCESS/WRITE G4.DAT;1 2 80 2"
+| CREATE/ACCESS/WRITE G4.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0 NAME=G4.DAT;1
+: ACP><SP>
+# 201.2 SYNC "ACP> " TIMEOUT 120
+# 202 ACP "DEACCESS"
+# 202.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 202.2 SYNC "ACP> " TIMEOUT 120
+# 203 ACP "DEASSIGN"
+# 203.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 203.2 SYNC "ACP> " TIMEOUT 120
+# 204 ENDACP
+# 204.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 204.2 SYNC "<NUL>$ " TIMEOUT 60
+# 205 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 205.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 205.2 SYNC "<NUL>$ " TIMEOUT 60
+# 206 END CASE B01 passed
+# 210 CASE I01 "INITIALIZE's label: too long, quoted, lower case, and a blank reel"
+# 211 DCL "INITIALIZE MUA0: TOOLONG"
+# 211.1 TYPE "INITIALIZE MUA0: TOOLONG"
+| INITIALIZE MUA0: TOOLONG
+| <CR>%INIT-F-MTLBLLONG, magnetic tape volume label can be no more than six characters
+: <CR><NUL>$<SP>
+# 211.2 SYNC "<NUL>$ " TIMEOUT 60
+# 212 DCL "INITIALIZE MUA0: ""a b"""
+# 212.1 TYPE "INITIALIZE MUA0: ""a b"""
+| INITIALIZE MUA0: "a b"
+: <CR><NUL>$<SP>
+# 212.2 SYNC "<NUL>$ " TIMEOUT 60
+# 213 DCL "INITIALIZE MUA0: scr001"
+# 213.1 TYPE "INITIALIZE MUA0: scr001"
+| INITIALIZE MUA0: scr001
+: <CR><NUL>$<SP>
+# 213.2 SYNC "<NUL>$ " TIMEOUT 60
+# 214 DCL "D MUA0:"
+# 214.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000163
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                355
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 214.2 SYNC "<NUL>$ " TIMEOUT 60
+# 215 DCL "MOUNT/NOASSIST MUA0: SCR001"
+# 215.1 TYPE "MOUNT/NOASSIST MUA0: SCR001"
+| MOUNT/NOASSIST MUA0: SCR001
+| <CR>%MOUNT-I-MOUNTED, SCR001 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 215.2 SYNC "<NUL>$ " TIMEOUT 60
+# 216 DCL "D MUA0:"
+# 216.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000170
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = SCR001
+| #  LOGVOLNAM = TAPE$SCR001
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                368
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "SCR001"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA0AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 216.2 SYNC "<NUL>$ " TIMEOUT 60
+# 217 DCL "SHOW DEVICE MUA0:"
+# 217.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Mounted alloc        0     SCR001            0     1   1
+: <CR><NUL>$<SP>
+# 217.2 SYNC "<NUL>$ " TIMEOUT 60
+# 218 DCL "SHOW LOGICAL TAPE$*"
+# 218.1 TYPE "SHOW LOGICAL TAPE$*"
+| SHOW LOGICAL TAPE$*
+|
+| (LNM$PROCESS_TABLE)
+|
+| (LNM$JOB_809C6F40)
+|
+|   "TAPE$SCR001" = "SIMVAX$MUA0:"
+|
+| (LNM$GROUP_000001)
+|
+| (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 218.2 SYNC "<NUL>$ " TIMEOUT 60
+# 219 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 219.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 219.2 SYNC "<NUL>$ " TIMEOUT 60
+# 220 DCL "D MUA0:"
+# 220.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000173
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                371
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 220.2 SYNC "<NUL>$ " TIMEOUT 60
+# 221 END CASE I01 passed
+# 223 CASE I02 "INITIALIZE over a labeled volume, mounted and not"
+# 224 DCL "MOUNT/NOASSIST MUA0: SCR001"
+# 224.1 TYPE "MOUNT/NOASSIST MUA0: SCR001"
+| MOUNT/NOASSIST MUA0: SCR001
+| <CR>%MOUNT-I-MOUNTED, SCR001 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 224.2 SYNC "<NUL>$ " TIMEOUT 60
+# 225 DCL "INITIALIZE MUA0: SCR002"
+# 225.1 TYPE "INITIALIZE MUA0: SCR002"
+| INITIALIZE MUA0: SCR002
+| <CR>%SYSTEM-F-DEVMOUNT, device is already mounted
+: <CR><NUL>$<SP>
+# 225.2 SYNC "<NUL>$ " TIMEOUT 60
+# 226 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 226.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 226.2 SYNC "<NUL>$ " TIMEOUT 60
+# 227 DCL "INITIALIZE MUA0: SCR002"
+# 227.1 TYPE "INITIALIZE MUA0: SCR002"
+| INITIALIZE MUA0: SCR002
+: <CR><NUL>$<SP>
+# 227.2 SYNC "<NUL>$ " TIMEOUT 60
+# 228 DCL "MOUNT/NOASSIST MUA0: SCR001"
+# 228.1 TYPE "MOUNT/NOASSIST MUA0: SCR001"
+| MOUNT/NOASSIST MUA0: SCR001
+| <CR>%MOUNT-F-INCVOLLABEL, incorrect volume label
+: <CR><NUL>$<SP>
+# 228.2 SYNC "<NUL>$ " TIMEOUT 60
+# 229 DCL "MOUNT/NOASSIST MUA0: SCR002"
+# 229.1 TYPE "MOUNT/NOASSIST MUA0: SCR002"
+| MOUNT/NOASSIST MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 229.2 SYNC "<NUL>$ " TIMEOUT 60
+# 230 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 230.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 230.2 SYNC "<NUL>$ " TIMEOUT 60
+# 231 END CASE I02 passed
+# 235 CASE M01 "MOUNT: the wrong label, no label, IDENTIFICATION, a logical name"
+# 236 DCL "MOUNT/NOASSIST MUA0: WRONG"
+# 236.1 TYPE "MOUNT/NOASSIST MUA0: WRONG"
+| MOUNT/NOASSIST MUA0: WRONG
+| <CR>%MOUNT-F-INCVOLLABEL, incorrect volume label
+: <CR><NUL>$<SP>
+# 236.2 SYNC "<NUL>$ " TIMEOUT 60
+# 237 DCL "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION MUA0:"
+# 237.1 TYPE "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION MUA0:"
+| MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION MUA0:
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 237.2 SYNC "<NUL>$ " TIMEOUT 60
+# 238 DCL "SHOW DEVICE MUA0:"
+# 238.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Mounted alloc        0     SCR002            0     1   1
+: <CR><NUL>$<SP>
+# 238.2 SYNC "<NUL>$ " TIMEOUT 60
+# 239 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 239.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 239.2 SYNC "<NUL>$ " TIMEOUT 60
+# 240 DCL "MOUNT/NOASSIST MUA0: SCR002 MYTAPE"
+# 240.1 TYPE "MOUNT/NOASSIST MUA0: SCR002 MYTAPE"
+| MOUNT/NOASSIST MUA0: SCR002 MYTAPE
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 240.2 SYNC "<NUL>$ " TIMEOUT 60
+# 241 DCL "SHOW LOGICAL MYTAPE"
+# 241.1 TYPE "SHOW LOGICAL MYTAPE"
+| SHOW LOGICAL MYTAPE
+| <CR>   "MYTAPE" = "SIMVAX$MUA0:" (LNM$JOB_809C6F40)
+: <CR><NUL>$<SP>
+# 241.2 SYNC "<NUL>$ " TIMEOUT 60
+# 242 DCL "SHOW LOGICAL TAPE$*"
+# 242.1 TYPE "SHOW LOGICAL TAPE$*"
+| SHOW LOGICAL TAPE$*
+|
+| (LNM$PROCESS_TABLE)
+|
+| (LNM$JOB_809C6F40)
+|
+| (LNM$GROUP_000001)
+|
+| (LNM$SYSTEM_TABLE)
+| %SHOW-S-NOTRAN, no translation for logical name TAPE$*
+: <CR><NUL>$<SP>
+# 242.2 SYNC "<NUL>$ " TIMEOUT 60
+# 243 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 243.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 243.2 SYNC "<NUL>$ " TIMEOUT 60
+# 244 DCL "SHOW LOGICAL MYTAPE"
+# 244.1 TYPE "SHOW LOGICAL MYTAPE"
+| SHOW LOGICAL MYTAPE
+| <CR>%SHOW-S-NOTRAN, no translation for logical name MYTAPE
+: <CR><NUL>$<SP>
+# 244.2 SYNC "<NUL>$ " TIMEOUT 60
+# 245 END CASE M01 passed
+# 247 CASE M02 "MOUNT/BLOCKSIZE and /RECORDSIZE: their bounds"
+# 248 DCL "MOUNT/NOASSIST/BLOCKSIZE=10 MUA0: SCR002"
+# 248.1 TYPE "MOUNT/NOASSIST/BLOCKSIZE=10 MUA0: SCR002"
+| MOUNT/NOASSIST/BLOCKSIZE=10 MUA0: SCR002
+| <CR>%MOUNT-F-ILLANSIBS, ANSI magnetic tape block size must be at least 18 characters
+: <CR><NUL>$<SP>
+# 248.2 SYNC "<NUL>$ " TIMEOUT 60
+# 249 DCL "MOUNT/NOASSIST/BLOCKSIZE=17 MUA0: SCR002"
+# 249.1 TYPE "MOUNT/NOASSIST/BLOCKSIZE=17 MUA0: SCR002"
+| MOUNT/NOASSIST/BLOCKSIZE=17 MUA0: SCR002
+| <CR>%MOUNT-F-ILLANSIBS, ANSI magnetic tape block size must be at least 18 characters
+: <CR><NUL>$<SP>
+# 249.2 SYNC "<NUL>$ " TIMEOUT 60
+# 250 DCL "MOUNT/NOASSIST/BLOCKSIZE=65535 MUA0: SCR002"
+# 250.1 TYPE "MOUNT/NOASSIST/BLOCKSIZE=65535 MUA0: SCR002"
+| MOUNT/NOASSIST/BLOCKSIZE=65535 MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 250.2 SYNC "<NUL>$ " TIMEOUT 60
+# 251 DCL "MOUNT/NOASSIST/BLOCKSIZE=512/RECORDSIZE=1024 MUA0: SCR002"
+# 251.1 TYPE "MOUNT/NOASSIST/BLOCKSIZE=512/RECORDSIZE=1024 MUA0: SCR002"
+| MOUNT/NOASSIST/BLOCKSIZE=512/RECORDSIZE=1024 MUA0: SCR002
+| <CR>%MOUNT-F-DEVMOUNT, device is already mounted
+: <CR><NUL>$<SP>
+# 251.2 SYNC "<NUL>$ " TIMEOUT 60
+# 252 DCL "MOUNT/NOASSIST/BLOCKSIZE=18 MUA0: SCR002"
+# 252.1 TYPE "MOUNT/NOASSIST/BLOCKSIZE=18 MUA0: SCR002"
+| MOUNT/NOASSIST/BLOCKSIZE=18 MUA0: SCR002
+| <CR>%MOUNT-F-DEVMOUNT, device is already mounted
+: <CR><NUL>$<SP>
+# 252.2 SYNC "<NUL>$ " TIMEOUT 60
+# 253 DCL "D MUA0:"
+# 253.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X0000FFFF
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X000001F9
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = SCR002
+| #  LOGVOLNAM = TAPE$SCR002
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                505
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size               65535
+|
+|     Volume label            "SCR002"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA0AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 253.2 SYNC "<NUL>$ " TIMEOUT 60
+# 254 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 254.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 254.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255 DCL "MOUNT/NOASSIST/BLOCKSIZE=512/RECORDSIZE=80 MUA0: SCR002"
+# 255.1 TYPE "MOUNT/NOASSIST/BLOCKSIZE=512/RECORDSIZE=80 MUA0: SCR002"
+| MOUNT/NOASSIST/BLOCKSIZE=512/RECORDSIZE=80 MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 255.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256 DCL "D MUA0:"
+# 256.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000209
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000050
+| #  VOLNAM = SCR002
+| #  LOGVOLNAM = TAPE$SCR002
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                521
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "SCR002"    Relative volume no.                   1
+|     Record size                   80    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA0AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 256.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 257.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 257.2 SYNC "<NUL>$ " TIMEOUT 60
+# 258 END CASE M02 passed
+# 260 CASE M03 "MOUNT/NOWRITE, /SYSTEM, /GROUP, /SHARE, /QUOTA, /FOREIGN of a labeled tape"
+# 261 DCL "MOUNT/NOASSIST/NOWRITE MUA0: SCR002"
+# 261.1 TYPE "MOUNT/NOASSIST/NOWRITE MUA0: SCR002"
+| MOUNT/NOASSIST/NOWRITE MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 261.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262 DCL "D MUA0:"
+# 262.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0ECC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000219
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = SCR002
+| #  LOGVOLNAM = TAPE$SCR002
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, software write-locked, file-oriented device, available to
+| <CR>    cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                537
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "SCR002"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA0AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 262.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263 DCL "SHOW DEVICE MUA0:"
+# 263.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Mounted alloc        0     SCR002            0     1   1
+| <CR>                        wrtlck         <SP>
+: <CR><NUL>$<SP>
+# 263.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 264.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 264.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265 DCL "MOUNT/NOASSIST/SYSTEM MUA0: SCR002"
+# 265.1 TYPE "MOUNT/NOASSIST/SYSTEM MUA0: SCR002"
+| MOUNT/NOASSIST/SYSTEM MUA0: SCR002
+| <CR>%MOUNT-F-ILLOPT, qualifier(s) not appropriate to this device
+: <CR><NUL>$<SP>
+# 265.2 SYNC "<NUL>$ " TIMEOUT 60
+# 266 UNMOUNT 0
+# 266.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 266.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 266.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 267 DCL "MOUNT/NOASSIST/GROUP MUA0: SCR002"
+# 267.1 TYPE "MOUNT/NOASSIST/GROUP MUA0: SCR002"
+| MOUNT/NOASSIST/GROUP MUA0: SCR002
+| <CR>%MOUNT-F-ILLOPT, qualifier(s) not appropriate to this device
+: <CR><NUL>$<SP>
+# 267.2 SYNC "<NUL>$ " TIMEOUT 60
+# 268 UNMOUNT 0
+# 268.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 268.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 268.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 269 DCL "MOUNT/NOASSIST/SHARE MUA0: SCR002"
+# 269.1 TYPE "MOUNT/NOASSIST/SHARE MUA0: SCR002"
+| MOUNT/NOASSIST/SHARE MUA0: SCR002
+| <CR>%MOUNT-F-ILLOPT, qualifier(s) not appropriate to this device
+: <CR><NUL>$<SP>
+# 269.2 SYNC "<NUL>$ " TIMEOUT 60
+# 270 UNMOUNT 0
+# 270.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 270.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 270.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 271 DCL "MOUNT/NOASSIST/QUOTA MUA0: SCR002"
+# 271.1 TYPE "MOUNT/NOASSIST/QUOTA MUA0: SCR002"
+| MOUNT/NOASSIST/QUOTA MUA0: SCR002
+| <CR>%MOUNT-F-ILLOPT, qualifier(s) not appropriate to this device
+: <CR><NUL>$<SP>
+# 271.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272 UNMOUNT 0
+# 272.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 272.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 272.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 273 DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+# 273.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA0:"
+| MOUNT/NOASSIST/FOREIGN MUA0:
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 273.2 SYNC "<NUL>$ " TIMEOUT 60
+# 274 DCL "D MUA0:"
+# 274.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000233
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = SCR002
+| #  LOGVOLNAM = TAPE$SCR002
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                563
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "SCR002"    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 274.2 SYNC "<NUL>$ " TIMEOUT 60
+# 275 UNMOUNT 0
+# 275.1 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 275.1.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 275.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 276 END CASE M03 passed
+# 280 CASE A01 "the empty volume: lookups, wildcards, an open"
+# 281 DCL "MOUNT/NOASSIST MUA0: SCR002"
+# 281.1 TYPE "MOUNT/NOASSIST MUA0: SCR002"
+| MOUNT/NOASSIST MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 281.2 SYNC "<NUL>$ " TIMEOUT 60
+# 282 RUNACP
+# 282.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 282.2 SYNC "ACP> " TIMEOUT 60
+# 283 ACP "ASSIGN MUA0:"
+# 283.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 283.2 SYNC "ACP> " TIMEOUT 120
+# 284 ACP "LOOKUP/REWIND A.DAT"
+# 284.1 TYPE "LOOKUP/REWIND A.DAT"
+| LOOKUP/REWIND A.DAT
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 284.2 SYNC "ACP> " TIMEOUT 120
+# 285 ACP "LOOKUP/REWIND A.DAT;1"
+# 285.1 TYPE "LOOKUP/REWIND A.DAT;1"
+| LOOKUP/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 285.2 SYNC "ACP> " TIMEOUT 120
+# 286 ACP "LOOKUP/REWIND/WILD *.*;*"
+# 286.1 TYPE "LOOKUP/REWIND/WILD *.*;*"
+| LOOKUP/REWIND/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 286.2 SYNC "ACP> " TIMEOUT 120
+# 287 ACP "OPEN/REWIND A.DAT;1"
+# 287.1 TYPE "OPEN/REWIND A.DAT;1"
+| OPEN/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 287.2 SYNC "ACP> " TIMEOUT 120
+# 288 ACP "OPEN"
+# 288.1 TYPE "OPEN"
+| OPEN
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 288.2 SYNC "ACP> " TIMEOUT 120
+# 289 ACP "DEACCESS"
+# 289.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 289.2 SYNC "ACP> " TIMEOUT 120
+# 290 ACP "MODIFY"
+# 290.1 TYPE "MODIFY"
+| MODIFY
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 290.2 SYNC "ACP> " TIMEOUT 120
+# 291 ACP "READ 100"
+# 291.1 TYPE "READ 100"
+| READ 100
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 291.2 SYNC "ACP> " TIMEOUT 120
+# 292 ACP "WRITE 100 1"
+# 292.1 TYPE "WRITE 100 1"
+| WRITE 100 1
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 292.2 SYNC "ACP> " TIMEOUT 120
+# 293 ACP "DEASSIGN"
+# 293.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 293.2 SYNC "ACP> " TIMEOUT 120
+# 294 ENDACP
+# 294.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 294.2 SYNC "<NUL>$ " TIMEOUT 60
+# 295 END CASE A01 passed
+# 297 CASE A02 "a file created and written, read before and after IO$_DEACCESS"
+# 298 RUNACP
+# 298.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 298.2 SYNC "ACP> " TIMEOUT 60
+# 299 ACP "ASSIGN MUA0:"
+# 299.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 299.2 SYNC "ACP> " TIMEOUT 120
+# 300 ACP "CREATE/ACCESS/WRITE A.DAT;1 2 80 2"
+# 300.1 TYPE "CREATE/ACCESS/WRITE A.DAT;1 2 80 2"
+| CREATE/ACCESS/WRITE A.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+: ACP><SP>
+# 300.2 SYNC "ACP> " TIMEOUT 120
+# 301 ACP "WRITE 300 1"
+# 301.1 TYPE "WRITE 300 1"
+| WRITE 300 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+: ACP><SP>
+# 301.2 SYNC "ACP> " TIMEOUT 120
+# 302 ACP "WRITE 300 2"
+# 302.1 TYPE "WRITE 300 2"
+| WRITE 300 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+: ACP><SP>
+# 302.2 SYNC "ACP> " TIMEOUT 120
+# 303 ACP "WRITE 300 3"
+# 303.1 TYPE "WRITE 300 3"
+| WRITE 300 3
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+: ACP><SP>
+# 303.2 SYNC "ACP> " TIMEOUT 120
+# 304 ACP "READ 2048"
+# 304.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 304.2 SYNC "ACP> " TIMEOUT 120
+# 305 ACP "OPEN/REWIND B.DAT;1"
+# 305.1 TYPE "OPEN/REWIND B.DAT;1"
+| OPEN/REWIND B.DAT;1
+| <CR>R0=%X000000A4 IOSB=%X0000 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 305.2 SYNC "ACP> " TIMEOUT 120
+# 306 ACP "DEACCESS"
+# 306.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 306.2 SYNC "ACP> " TIMEOUT 120
+# 307 ACP "LOOKUP/REWIND A.DAT;1"
+# 307.1 TYPE "LOOKUP/REWIND A.DAT;1"
+| LOOKUP/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 307.2 SYNC "ACP> " TIMEOUT 120
+# 308 ACP "OPEN/REWIND A.DAT;1"
+# 308.1 TYPE "OPEN/REWIND A.DAT;1"
+| OPEN/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 308.2 SYNC "ACP> " TIMEOUT 120
+# 309 ACP "READ 2048"
+# 309.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X0000835E LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 309.2 SYNC "ACP> " TIMEOUT 120
+# 310 ACP "READ 2048"
+# 310.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X0000838A LO=%X05040302 HI=%X00000000
+: ACP><SP>
+# 310.2 SYNC "ACP> " TIMEOUT 120
+# 311 ACP "READ 2048"
+# 311.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X000083B6 LO=%X06050403 HI=%X00000000
+: ACP><SP>
+# 311.2 SYNC "ACP> " TIMEOUT 120
+# 312 ACP "READ 2048"
+# 312.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 312.2 SYNC "ACP> " TIMEOUT 120
+# 313 ACP "READ 2048"
+# 313.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 313.2 SYNC "ACP> " TIMEOUT 120
+# 314 ACP "WRITE 100 1"
+# 314.1 TYPE "WRITE 100 1"
+| WRITE 100 1
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 314.2 SYNC "ACP> " TIMEOUT 120
+# 315 ACP "DEACCESS"
+# 315.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 315.2 SYNC "ACP> " TIMEOUT 120
+# 316 ACP "DEASSIGN"
+# 316.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 316.2 SYNC "ACP> " TIMEOUT 120
+# 317 ENDACP
+# 317.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 317.2 SYNC "<NUL>$ " TIMEOUT 60
+# 318 END CASE A02 passed
+# 320 CASE A03 "more files: created and not opened, expiring, fixed, undefined, a long name"
+# 321 RUNACP
+# 321.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 321.2 SYNC "ACP> " TIMEOUT 60
+# 322 ACP "ASSIGN MUA0:"
+# 322.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 322.2 SYNC "ACP> " TIMEOUT 120
+# 323 ACP "CREATE B.DAT;1"
+# 323.1 TYPE "CREATE B.DAT;1"
+| CREATE B.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(2,1,1) DID=(4,4,0) WCC=0 NAME=B.DAT;1
+: ACP><SP>
+# 323.2 SYNC "ACP> " TIMEOUT 120
+# 324 ACP "CREATE/ACCESS/WRITE/EXPIRES C.DAT;1 1 512 0"
+# 324.1 TYPE "CREATE/ACCESS/WRITE/EXPIRES C.DAT;1 1 512 0"
+| CREATE/ACCESS/WRITE/EXPIRES C.DAT;1 1 512 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0 NAME=C.DAT;1
+: ACP><SP>
+# 324.2 SYNC "ACP> " TIMEOUT 120
+# 325 ACP "WRITE 512 1"
+# 325.1 TYPE "WRITE 512 1"
+| WRITE 512 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=512 DEP=%X008005C0
+: ACP><SP>
+# 325.2 SYNC "ACP> " TIMEOUT 120
+# 326 ACP "WRITE 512 2"
+# 326.1 TYPE "WRITE 512 2"
+| WRITE 512 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=512 DEP=%X008005C0
+: ACP><SP>
+# 326.2 SYNC "ACP> " TIMEOUT 120
+# 327 ACP "DEACCESS"
+# 327.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 327.2 SYNC "ACP> " TIMEOUT 120
+# 328 ACP "CREATE/ACCESS/WRITE D.DAT;1 0 0 0"
+# 328.1 TYPE "CREATE/ACCESS/WRITE D.DAT;1 0 0 0"
+| CREATE/ACCESS/WRITE D.DAT;1 0 0 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(4,1,1) DID=(4,4,0) WCC=0 NAME=D.DAT;1
+: ACP><SP>
+# 328.2 SYNC "ACP> " TIMEOUT 120
+# 329 ACP "WRITE 1000 4"
+# 329.1 TYPE "WRITE 1000 4"
+| WRITE 1000 4
+| <CR>R0=%X00000001 IOSB=%X0001 N=1000 DEP=%X008005C0
+: ACP><SP>
+# 329.2 SYNC "ACP> " TIMEOUT 120
+# 330 ACP "DEACCESS"
+# 330.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 330.2 SYNC "ACP> " TIMEOUT 120
+# 331 ACP "CREATE/ACCESS/WRITE E_A_LONGER_NAME_THAN_17.DATA;1 5 0 2"
+# 331.1 TYPE "CREATE/ACCESS/WRITE E_A_LONGER_NAME_THAN_17.DATA;1 5 0 2"
+| CREATE/ACCESS/WRITE E_A_LONGER_NAME_THAN_17.DATA;1 5 0 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=0 NAME=E_A_LONGER_NAME_THAN_17.DATA;1
+: ACP><SP>
+# 331.2 SYNC "ACP> " TIMEOUT 120
+# 332 ACP "WRITE 50 5"
+# 332.1 TYPE "WRITE 50 5"
+| WRITE 50 5
+| <CR>R0=%X00000001 IOSB=%X0001 N=50 DEP=%X008005C0
+: ACP><SP>
+# 332.2 SYNC "ACP> " TIMEOUT 120
+# 333 ACP "DEACCESS"
+# 333.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 333.2 SYNC "ACP> " TIMEOUT 120
+# 334 ACP "CREATE F.DAT;7 2 132 0"
+# 334.1 TYPE "CREATE F.DAT;7 2 132 0"
+| CREATE F.DAT;7 2 132 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(6,1,1) DID=(4,4,0) WCC=0 NAME=F.DAT;7
+: ACP><SP>
+# 334.2 SYNC "ACP> " TIMEOUT 120
+# 335 ACP "DEASSIGN"
+# 335.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 335.2 SYNC "ACP> " TIMEOUT 120
+# 336 ENDACP
+# 336.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 336.2 SYNC "<NUL>$ " TIMEOUT 60
+# 337 END CASE A03 passed
+# 339 CASE A04 "lookups: wildcards with their context, versions, the current position, file IDs"
+# 340 RUNACP
+# 340.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 340.2 SYNC "ACP> " TIMEOUT 60
+# 341 ACP "ASSIGN MUA0:"
+# 341.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 341.2 SYNC "ACP> " TIMEOUT 120
+# 342 ACP "WCC 0"
+# 342.1 TYPE "WCC 0"
+| WCC 0
+: ACP><SP>
+# 342.2 SYNC "ACP> " TIMEOUT 120
+# 343 ACP "LOOKUP/REWIND/WILD *.*;*"
+# 343.1 TYPE "LOOKUP/REWIND/WILD *.*;*"
+| LOOKUP/REWIND/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=1 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 343.2 SYNC "ACP> " TIMEOUT 120
+# 344 ACP "LOOKUP/WILD *.*;*"
+# 344.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(2,1,1) DID=(4,4,0) WCC=1 NAME=B.DAT;1
+|   ATR=%X08000A01 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 344.2 SYNC "ACP> " TIMEOUT 120
+# 345 ACP "LOOKUP/WILD *.*;*"
+# 345.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=1 NAME=C.DAT;1
+|   ATR=%X02000801 %X00000000 %X00000000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP= 1-JAN-2030
+: ACP><SP>
+# 345.2 SYNC "ACP> " TIMEOUT 120
+# 346 ACP "LOOKUP/WILD *.*;*"
+# 346.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(4,1,1) DID=(4,4,0) WCC=1 NAME=D.DAT;1
+|   ATR=%X00000800 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 346.2 SYNC "ACP> " TIMEOUT 120
+# 347 ACP "LOOKUP/WILD *.*;*"
+# 347.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=1 NAME=E_A_LONGER_NAME_THAN_17.DATA;1
+|   ATR=%X00000A05 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 347.2 SYNC "ACP> " TIMEOUT 120
+# 348 ACP "LOOKUP/WILD *.*;*"
+# 348.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(6,1,1) DID=(4,4,0) WCC=1 NAME=F.DAT;7
+|   ATR=%X00840802 %X00000000 %X00000000 %X00000000
+|       %X00000084 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 348.2 SYNC "ACP> " TIMEOUT 120
+# 349 ACP "LOOKUP/WILD *.*;*"
+# 349.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0930 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 349.2 SYNC "ACP> " TIMEOUT 120
+# 350 ACP "WCC 0"
+# 350.1 TYPE "WCC 0"
+| WCC 0
+: ACP><SP>
+# 350.2 SYNC "ACP> " TIMEOUT 120
+# 351 ACP "LOOKUP/REWIND/WILD *.DAT"
+# 351.1 TYPE "LOOKUP/REWIND/WILD *.DAT"
+| LOOKUP/REWIND/WILD *.DAT
+| <CR>R0=%X00000001 IOSB=%X0820 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 351.2 SYNC "ACP> " TIMEOUT 120
+# 352 ACP "WCC 0"
+# 352.1 TYPE "WCC 0"
+| WCC 0
+: ACP><SP>
+# 352.2 SYNC "ACP> " TIMEOUT 120
+# 353 ACP "LOOKUP/REWIND/WILD %.DAT;*"
+# 353.1 TYPE "LOOKUP/REWIND/WILD %.DAT;*"
+| LOOKUP/REWIND/WILD %.DAT;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=1 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 353.2 SYNC "ACP> " TIMEOUT 120
+# 354 ACP "LOOKUP/REWIND F.DAT"
+# 354.1 TYPE "LOOKUP/REWIND F.DAT"
+| LOOKUP/REWIND F.DAT
+| <CR>R0=%X00000001 IOSB=%X0820 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 354.2 SYNC "ACP> " TIMEOUT 120
+# 355 ACP "LOOKUP/REWIND F.DAT;7"
+# 355.1 TYPE "LOOKUP/REWIND F.DAT;7"
+| LOOKUP/REWIND F.DAT;7
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(6,1,1) DID=(4,4,0) WCC=0 NAME=F.DAT;7
+|   ATR=%X00840802 %X00000000 %X00000000 %X00000000
+|       %X00000084 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 355.2 SYNC "ACP> " TIMEOUT 120
+# 356 ACP "LOOKUP/REWIND F.DAT;6"
+# 356.1 TYPE "LOOKUP/REWIND F.DAT;6"
+| LOOKUP/REWIND F.DAT;6
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 356.2 SYNC "ACP> " TIMEOUT 120
+# 357 ACP "LOOKUP/REWIND F.DAT;0"
+# 357.1 TYPE "LOOKUP/REWIND F.DAT;0"
+| LOOKUP/REWIND F.DAT;0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(6,1,1) DID=(4,4,0) WCC=0 NAME=F.DAT;7
+|   ATR=%X00840802 %X00000000 %X00000000 %X00000000
+|       %X00000084 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 357.2 SYNC "ACP> " TIMEOUT 120
+# 358 ACP "LOOKUP/REWIND F.DAT;-1"
+# 358.1 TYPE "LOOKUP/REWIND F.DAT;-1"
+| LOOKUP/REWIND F.DAT;-1
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 358.2 SYNC "ACP> " TIMEOUT 120
+# 359 ACP "LOOKUP/REWIND E_A_LONGER_NAME_THAN_17.DATA"
+# 359.1 TYPE "LOOKUP/REWIND E_A_LONGER_NAME_THAN_17.DATA"
+| LOOKUP/REWIND E_A_LONGER_NAME_THAN_17.DATA
+| <CR>R0=%X00000001 IOSB=%X0820 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 359.2 SYNC "ACP> " TIMEOUT 120
+# 360 ACP "LOOKUP/REWIND e_a_longer_name_than_17.data"
+# 360.1 TYPE "LOOKUP/REWIND e_a_longer_name_than_17.data"
+| LOOKUP/REWIND e_a_longer_name_than_17.data
+| <CR>R0=%X00000001 IOSB=%X0820 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 360.2 SYNC "ACP> " TIMEOUT 120
+# 361 ACP "LOOKUP C.DAT;1"
+# 361.1 TYPE "LOOKUP C.DAT;1"
+| LOOKUP C.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0 NAME=C.DAT;1
+|   ATR=%X02000801 %X00000000 %X00000000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP= 1-JAN-2030
+: ACP><SP>
+# 361.2 SYNC "ACP> " TIMEOUT 120
+# 362 ACP "LOOKUP A.DAT;1"
+# 362.1 TYPE "LOOKUP A.DAT;1"
+| LOOKUP A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 362.2 SYNC "ACP> " TIMEOUT 120
+# 363 ACP "LOOKUP A.DAT;1"
+# 363.1 TYPE "LOOKUP A.DAT;1"
+| LOOKUP A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 363.2 SYNC "ACP> " TIMEOUT 120
+# 364 ACP "LOOKUP/REWIND A*B"
+# 364.1 TYPE "LOOKUP/REWIND A*B"
+| LOOKUP/REWIND A*B
+| <CR>R0=%X00000001 IOSB=%X0818 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 364.2 SYNC "ACP> " TIMEOUT 120
+# 365 ACP "LOOKUP/REWIND"
+# 365.1 TYPE "LOOKUP/REWIND"
+| LOOKUP/REWIND
+| <CR>R0=%X00000001 IOSB=%X0818 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 365.2 SYNC "ACP> " TIMEOUT 120
+# 366 ACP "DID 0 0 0"
+# 366.1 TYPE "DID 0 0 0"
+| DID 0 0 0
+: ACP><SP>
+# 366.2 SYNC "ACP> " TIMEOUT 120
+# 367 ACP "FID 3 1 1"
+# 367.1 TYPE "FID 3 1 1"
+| FID 3 1 1
+: ACP><SP>
+# 367.2 SYNC "ACP> " TIMEOUT 120
+# 368 ACP "LOOKUP"
+# 368.1 TYPE "LOOKUP"
+| LOOKUP
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(0,0,0) WCC=0
+|   ATR=%X02000801 %X00000000 %X00000000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP= 1-JAN-2030
+: ACP><SP>
+# 368.2 SYNC "ACP> " TIMEOUT 120
+# 369 ACP "FID 3 1 1"
+# 369.1 TYPE "FID 3 1 1"
+| FID 3 1 1
+: ACP><SP>
+# 369.2 SYNC "ACP> " TIMEOUT 120
+# 370 ACP "LOOKUP/FINDFID"
+# 370.1 TYPE "LOOKUP/FINDFID"
+| LOOKUP/FINDFID
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(0,0,0) WCC=0
+|   ATR=%X02000801 %X00000000 %X00000000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP= 1-JAN-2030
+: ACP><SP>
+# 370.2 SYNC "ACP> " TIMEOUT 120
+# 371 ACP "FID 2 1 1"
+# 371.1 TYPE "FID 2 1 1"
+| FID 2 1 1
+: ACP><SP>
+# 371.2 SYNC "ACP> " TIMEOUT 120
+# 372 ACP "OPEN/FINDFID/NOWRITE"
+# 372.1 TYPE "OPEN/FINDFID/NOWRITE"
+| OPEN/FINDFID/NOWRITE
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(2,1,1) DID=(0,0,0) WCC=0
+|   ATR=%X08000A01 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 372.2 SYNC "ACP> " TIMEOUT 120
+# 373 ACP "DEACCESS"
+# 373.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 373.2 SYNC "ACP> " TIMEOUT 120
+# 374 ACP "DID 4 4 0"
+# 374.1 TYPE "DID 4 4 0"
+| DID 4 4 0
+: ACP><SP>
+# 374.2 SYNC "ACP> " TIMEOUT 120
+# 375 ACP "FID 3 1 1"
+# 375.1 TYPE "FID 3 1 1"
+| FID 3 1 1
+: ACP><SP>
+# 375.2 SYNC "ACP> " TIMEOUT 120
+# 376 ACP "LOOKUP/FINDFID"
+# 376.1 TYPE "LOOKUP/FINDFID"
+| LOOKUP/FINDFID
+| <CR>R0=%X00000001 IOSB=%X0818 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 376.2 SYNC "ACP> " TIMEOUT 120
+# 377 ACP "DEASSIGN"
+# 377.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 377.2 SYNC "ACP> " TIMEOUT 120
+# 378 ENDACP
+# 378.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 378.2 SYNC "<NUL>$ " TIMEOUT 60
+# 379 END CASE A04 passed
+# 381 CASE A05 "attributes: each file's, and the tape's own attribute codes"
+# 382 RUNACP
+# 382.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 382.2 SYNC "ACP> " TIMEOUT 60
+# 383 ACP "ASSIGN MUA0:"
+# 383.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 383.2 SYNC "ACP> " TIMEOUT 120
+# 384 ACP "LOOKUP/REWIND A.DAT;1"
+# 384.1 TYPE "LOOKUP/REWIND A.DAT;1"
+| LOOKUP/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 384.2 SYNC "ACP> " TIMEOUT 120
+# 385 ACP "LOOKUP/REWIND B.DAT;1"
+# 385.1 TYPE "LOOKUP/REWIND B.DAT;1"
+| LOOKUP/REWIND B.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(2,1,1) DID=(4,4,0) WCC=0 NAME=B.DAT;1
+|   ATR=%X08000A01 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 385.2 SYNC "ACP> " TIMEOUT 120
+# 386 ACP "LOOKUP/REWIND C.DAT;1"
+# 386.1 TYPE "LOOKUP/REWIND C.DAT;1"
+| LOOKUP/REWIND C.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0 NAME=C.DAT;1
+|   ATR=%X02000801 %X00000000 %X00000000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP= 1-JAN-2030
+: ACP><SP>
+# 386.2 SYNC "ACP> " TIMEOUT 120
+# 387 ACP "LOOKUP/REWIND D.DAT;1"
+# 387.1 TYPE "LOOKUP/REWIND D.DAT;1"
+| LOOKUP/REWIND D.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(4,1,1) DID=(4,4,0) WCC=0 NAME=D.DAT;1
+|   ATR=%X00000800 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 387.2 SYNC "ACP> " TIMEOUT 120
+# 388 ACP "LOOKUP/REWIND E_A_LONGER_NAME_THAN_17.DATA;1"
+# 388.1 TYPE "LOOKUP/REWIND E_A_LONGER_NAME_THAN_17.DATA;1"
+| LOOKUP/REWIND E_A_LONGER_NAME_THAN_17.DATA;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=0 NAME=E_A_LONGER_NAME_THAN_17.DATA;1
+|   ATR=%X00000A05 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 388.2 SYNC "ACP> " TIMEOUT 120
+# 389 ACP "LOOKUP/REWIND F.DAT;0"
+# 389.1 TYPE "LOOKUP/REWIND F.DAT;0"
+| LOOKUP/REWIND F.DAT;0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(6,1,1) DID=(4,4,0) WCC=0 NAME=F.DAT;7
+|   ATR=%X00840802 %X00000000 %X00000000 %X00000000
+|       %X00000084 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 389.2 SYNC "ACP> " TIMEOUT 120
+# 390 ACP "ATTR 11 2 A.DAT;1"
+# 390.1 TYPE "ATTR 11 2 A.DAT;1"
+| ATTR 11 2 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000800 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 390.2 SYNC "ACP> " TIMEOUT 120
+# 391 ACP "ATTR 16 86 E_A_LONGER_NAME_THAN_17.DATA;1"
+# 391.1 TYPE "ATTR 16 86 E_A_LONGER_NAME_THAN_17.DATA;1"
+| ATTR 16 86 E_A_LONGER_NAME_THAN_17.DATA;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=0 NAME=E_A_LONGER_NAME_THAN_17.DATA;1
+|   ATTR=%X5F415F45 %X474E4F4C %X4E5F5245 %X5F454D41
+: ACP><SP>
+# 391.2 SYNC "ACP> " TIMEOUT 120
+# 392 ACP "ATTR 30 1 A.DAT;1"
+# 392.1 TYPE "ATTR 30 1 A.DAT;1"
+| ATTR 30 1 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000020 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 392.2 SYNC "ACP> " TIMEOUT 120
+# 393 ACP "ATTR 15 4 A.DAT;1"
+# 393.1 TYPE "ATTR 15 4 A.DAT;1"
+| ATTR 15 4 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0034 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000000 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 393.2 SYNC "ACP> " TIMEOUT 120
+# 394 ACP "ATTR 48 2 A.DAT;1"
+# 394.1 TYPE "ATTR 48 2 A.DAT;1"
+| ATTR 48 2 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000000 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 394.2 SYNC "ACP> " TIMEOUT 120
+# 395 ACP "ATTR 12 80 A.DAT;1"
+# 395.1 TYPE "ATTR 12 80 A.DAT;1"
+| ATTR 12 80 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0034 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000000 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 395.2 SYNC "ACP> " TIMEOUT 120
+# 396 ACP "ATTR 21 4 A.DAT;1"
+# 396.1 TYPE "ATTR 21 4 A.DAT;1"
+| ATTR 21 4 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00010004 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 396.2 SYNC "ACP> " TIMEOUT 120
+# 397 ACP "ATTR 22 2 A.DAT;1"
+# 397.1 TYPE "ATTR 22 2 A.DAT;1"
+| ATTR 22 2 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000000 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 397.2 SYNC "ACP> " TIMEOUT 120
+# 398 ACP "ATTR 18 8 A.DAT;1"
+# 398.1 TYPE "ATTR 18 8 A.DAT;1"
+| ATTR 18 8 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000000 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 398.2 SYNC "ACP> " TIMEOUT 120
+# 399 ACP "ATTR 5 6 A.DAT;1"
+# 399.1 TYPE "ATTR 5 6 A.DAT;1"
+| ATTR 5 6 A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATTR=%X00000640 %X00000000 %X00000000 %X00000000
+: ACP><SP>
+# 399.2 SYNC "ACP> " TIMEOUT 120
+# 400 ACP "DEASSIGN"
+# 400.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 400.2 SYNC "ACP> " TIMEOUT 120
+# 401 ENDACP
+# 401.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 401.2 SYNC "<NUL>$ " TIMEOUT 60
+# 402 END CASE A05 passed
+# 404 CASE A06 "IO$_ACPCONTROL: SPACE, REWINDFIL, and the rest, with a file open and without"
+# 405 RUNACP
+# 405.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 405.2 SYNC "ACP> " TIMEOUT 60
+# 406 ACP "ASSIGN MUA0:"
+# 406.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 406.2 SYNC "ACP> " TIMEOUT 120
+# 407 ACP "OPEN/REWIND A.DAT;1"
+# 407.1 TYPE "OPEN/REWIND A.DAT;1"
+| OPEN/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 407.2 SYNC "ACP> " TIMEOUT 120
+# 408 ACP "READ 2048"
+# 408.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X0000835E LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 408.2 SYNC "ACP> " TIMEOUT 120
+# 409 ACP "CONTROL SPACE 1"
+# 409.1 TYPE "CONTROL SPACE 1"
+| CONTROL SPACE 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 409.2 SYNC "ACP> " TIMEOUT 120
+# 410 ACP "READ 2048"
+# 410.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X000083B6 LO=%X06050403 HI=%X00000000
+: ACP><SP>
+# 410.2 SYNC "ACP> " TIMEOUT 120
+# 411 ACP "CONTROL SPACE -2"
+# 411.1 TYPE "CONTROL SPACE -2"
+| CONTROL SPACE -2
+| <CR>R0=%X00000001 IOSB=%X0001 N=2 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 411.2 SYNC "ACP> " TIMEOUT 120
+# 412 ACP "READ 2048"
+# 412.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X0000838A LO=%X05040302 HI=%X00000000
+: ACP><SP>
+# 412.2 SYNC "ACP> " TIMEOUT 120
+# 413 ACP "CONTROL SPACE 10"
+# 413.1 TYPE "CONTROL SPACE 10"
+| CONTROL SPACE 10
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 413.2 SYNC "ACP> " TIMEOUT 120
+# 414 ACP "READ 2048"
+# 414.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 414.2 SYNC "ACP> " TIMEOUT 120
+# 415 ACP "CONTROL SPACE -10"
+# 415.1 TYPE "CONTROL SPACE -10"
+| CONTROL SPACE -10
+| <CR>R0=%X00000001 IOSB=%X0938 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 415.2 SYNC "ACP> " TIMEOUT 120
+# 416 ACP "READ 2048"
+# 416.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X0000835E LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 416.2 SYNC "ACP> " TIMEOUT 120
+# 417 ACP "CONTROL SPACE 0"
+# 417.1 TYPE "CONTROL SPACE 0"
+| CONTROL SPACE 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 417.2 SYNC "ACP> " TIMEOUT 120
+# 418 ACP "CONTROL REWINDFIL"
+# 418.1 TYPE "CONTROL REWINDFIL"
+| CONTROL REWINDFIL
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 418.2 SYNC "ACP> " TIMEOUT 120
+# 419 ACP "READ 2048"
+# 419.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X0000835E LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 419.2 SYNC "ACP> " TIMEOUT 120
+# 420 ACP "CONTROL REWINDVOL"
+# 420.1 TYPE "CONTROL REWINDVOL"
+| CONTROL REWINDVOL
+| <CR>R0=%X00000001 IOSB=%X00A4 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 420.2 SYNC "ACP> " TIMEOUT 120
+# 421 ACP "CONTROL POSEND"
+# 421.1 TYPE "CONTROL POSEND"
+| CONTROL POSEND
+| <CR>R0=%X00000001 IOSB=%X00A4 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 421.2 SYNC "ACP> " TIMEOUT 120
+# 422 ACP "CONTROL CLSEREXCP"
+# 422.1 TYPE "CONTROL CLSEREXCP"
+| CONTROL CLSEREXCP
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 422.2 SYNC "ACP> " TIMEOUT 120
+# 423 ACP "MODIFY"
+# 423.1 TYPE "MODIFY"
+| MODIFY
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 423.2 SYNC "ACP> " TIMEOUT 120
+# 424 ACP "DEACCESS"
+# 424.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 424.2 SYNC "ACP> " TIMEOUT 120
+# 425 ACP "CONTROL NEXTVOL"
+# 425.1 TYPE "CONTROL NEXTVOL"
+| CONTROL NEXTVOL
+| <CR>R0=%X00000001 IOSB=%X00AC N=0 DEP=%X00000000
+|   FID=(1,1,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 425.2 SYNC "ACP> " TIMEOUT 120
+# 426 ACP "CONTROL SPACE 1"
+# 426.1 TYPE "CONTROL SPACE 1"
+| CONTROL SPACE 1
+| <CR>R0=%X00000001 IOSB=%X00AC N=0 DEP=%X00000000
+|   FID=(1,1,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 426.2 SYNC "ACP> " TIMEOUT 120
+# 427 ACP "CONTROL REWINDFIL"
+# 427.1 TYPE "CONTROL REWINDFIL"
+| CONTROL REWINDFIL
+| <CR>R0=%X00000001 IOSB=%X00AC N=0 DEP=%X00000000
+|   FID=(1,1,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 427.2 SYNC "ACP> " TIMEOUT 120
+# 428 ACP "CONTROL CLSEREXCP"
+# 428.1 TYPE "CONTROL CLSEREXCP"
+| CONTROL CLSEREXCP
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 428.2 SYNC "ACP> " TIMEOUT 120
+# 429 ACP "CONTROL REWINDVOL"
+# 429.1 TYPE "CONTROL REWINDVOL"
+| CONTROL REWINDVOL
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 429.2 SYNC "ACP> " TIMEOUT 120
+# 430 ACP "LOOKUP/WILD *.*;*"
+# 430.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 430.2 SYNC "ACP> " TIMEOUT 120
+# 431 ACP "WCC 0"
+# 431.1 TYPE "WCC 0"
+| WCC 0
+: ACP><SP>
+# 431.2 SYNC "ACP> " TIMEOUT 120
+# 432 ACP "CONTROL POSEND"
+# 432.1 TYPE "CONTROL POSEND"
+| CONTROL POSEND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 432.2 SYNC "ACP> " TIMEOUT 120
+# 433 ACP "LOOKUP A.DAT;1"
+# 433.1 TYPE "LOOKUP A.DAT;1"
+| LOOKUP A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0014 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(0,0,0) WCC=0
+: ACP><SP>
+# 433.2 SYNC "ACP> " TIMEOUT 120
+# 434 ACP "DEASSIGN"
+# 434.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 434.2 SYNC "ACP> " TIMEOUT 120
+# 435 ENDACP
+# 435.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 435.2 SYNC "<NUL>$ " TIMEOUT 60
+# 436 END CASE A06 passed
+# 438 CASE A07 "a file written, then read after SPACE: the manual's rule"
+# 439 RUNACP
+# 439.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 439.2 SYNC "ACP> " TIMEOUT 60
+# 440 ACP "ASSIGN MUA0:"
+# 440.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 440.2 SYNC "ACP> " TIMEOUT 120
+# 441 ACP "CONTROL POSEND"
+# 441.1 TYPE "CONTROL POSEND"
+| CONTROL POSEND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 441.2 SYNC "ACP> " TIMEOUT 120
+# 442 ACP "CREATE/ACCESS/WRITE/CURPOS G.DAT;1 2 100 2"
+# 442.1 TYPE "CREATE/ACCESS/WRITE/CURPOS G.DAT;1 2 100 2"
+| CREATE/ACCESS/WRITE/CURPOS G.DAT;1 2 100 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0 NAME=G.DAT;1
+: ACP><SP>
+# 442.2 SYNC "ACP> " TIMEOUT 120
+# 443 ACP "WRITE 100 1"
+# 443.1 TYPE "WRITE 100 1"
+| WRITE 100 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: ACP><SP>
+# 443.2 SYNC "ACP> " TIMEOUT 120
+# 444 ACP "WRITE 100 2"
+# 444.1 TYPE "WRITE 100 2"
+| WRITE 100 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: ACP><SP>
+# 444.2 SYNC "ACP> " TIMEOUT 120
+# 445 ACP "WRITE 100 3"
+# 445.1 TYPE "WRITE 100 3"
+| WRITE 100 3
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: ACP><SP>
+# 445.2 SYNC "ACP> " TIMEOUT 120
+# 446 ACP "READ 2048"
+# 446.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000024 IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 446.2 SYNC "ACP> " TIMEOUT 120
+# 447 ACP "CONTROL SPACE 0"
+# 447.1 TYPE "CONTROL SPACE 0"
+| CONTROL SPACE 0
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 447.2 SYNC "ACP> " TIMEOUT 120
+# 448 ACP "READ 2048"
+# 448.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 448.2 SYNC "ACP> " TIMEOUT 120
+# 449 ACP "CONTROL SPACE -2"
+# 449.1 TYPE "CONTROL SPACE -2"
+| CONTROL SPACE -2
+| <CR>R0=%X00000001 IOSB=%X0001 N=2 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 449.2 SYNC "ACP> " TIMEOUT 120
+# 450 ACP "READ 2048"
+# 450.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X0000141E LO=%X05040302 HI=%X00000000
+: ACP><SP>
+# 450.2 SYNC "ACP> " TIMEOUT 120
+# 451 ACP "READ 2048"
+# 451.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X00001482 LO=%X06050403 HI=%X00000000
+: ACP><SP>
+# 451.2 SYNC "ACP> " TIMEOUT 120
+# 452 ACP "READ 2048"
+# 452.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 452.2 SYNC "ACP> " TIMEOUT 120
+# 453 ACP "CONTROL SPACE -1"
+# 453.1 TYPE "CONTROL SPACE -1"
+| CONTROL SPACE -1
+| <CR>R0=%X00000001 IOSB=%X0001 N=1 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 453.2 SYNC "ACP> " TIMEOUT 120
+# 454 ACP "WRITE 100 9"
+# 454.1 TYPE "WRITE 100 9"
+| WRITE 100 9
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: ACP><SP>
+# 454.2 SYNC "ACP> " TIMEOUT 120
+# 455 ACP "DEACCESS"
+# 455.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 455.2 SYNC "ACP> " TIMEOUT 120
+# 456 ACP "OPEN/REWIND G.DAT;1"
+# 456.1 TYPE "OPEN/REWIND G.DAT;1"
+| OPEN/REWIND G.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0 NAME=G.DAT;1
+|   ATR=%X00640A02 %X00000000 %X00000000 %X00000000
+|       %X00000064 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 456.2 SYNC "ACP> " TIMEOUT 120
+# 457 ACP "READ 2048"
+# 457.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X000013BA LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 457.2 SYNC "ACP> " TIMEOUT 120
+# 458 ACP "READ 2048"
+# 458.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X0000141E LO=%X05040302 HI=%X00000000
+: ACP><SP>
+# 458.2 SYNC "ACP> " TIMEOUT 120
+# 459 ACP "READ 2048"
+# 459.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X000016DA LO=%X0C0B0A09 HI=%X00000000
+: ACP><SP>
+# 459.2 SYNC "ACP> " TIMEOUT 120
+# 460 ACP "READ 2048"
+# 460.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 460.2 SYNC "ACP> " TIMEOUT 120
+# 461 ACP "DEACCESS"
+# 461.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 461.2 SYNC "ACP> " TIMEOUT 120
+# 462 ACP "DEASSIGN"
+# 462.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 462.2 SYNC "ACP> " TIMEOUT 120
+# 463 ENDACP
+# 463.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 463.2 SYNC "<NUL>$ " TIMEOUT 60
+# 464 END CASE A07 passed
+# 466 CASE A08 "writes: an append to the last file, an update, IO$M_CREATE through IO$_ACCESS"
+# 467 RUNACP
+# 467.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 467.2 SYNC "ACP> " TIMEOUT 60
+# 468 ACP "ASSIGN MUA0:"
+# 468.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 468.2 SYNC "ACP> " TIMEOUT 120
+# 469 ACP "OPEN/REWIND/WRITE G.DAT;1"
+# 469.1 TYPE "OPEN/REWIND/WRITE G.DAT;1"
+| OPEN/REWIND/WRITE G.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0 NAME=G.DAT;1
+|   ATR=%X00640A02 %X00000000 %X00000000 %X00000000
+|       %X00000064 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 469.2 SYNC "ACP> " TIMEOUT 120
+# 470 ACP "WRITE 100 7"
+# 470.1 TYPE "WRITE 100 7"
+| WRITE 100 7
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+: ACP><SP>
+# 470.2 SYNC "ACP> " TIMEOUT 120
+# 471 ACP "DEACCESS"
+# 471.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 471.2 SYNC "ACP> " TIMEOUT 120
+# 472 ACP "OPEN/REWIND G.DAT;1"
+# 472.1 TYPE "OPEN/REWIND G.DAT;1"
+| OPEN/REWIND G.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0 NAME=G.DAT;1
+|   ATR=%X00640A02 %X00000000 %X00000000 %X00000000
+|       %X00000064 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 472.2 SYNC "ACP> " TIMEOUT 120
+# 473 ACP "READ 2048"
+# 473.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X000013BA LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 473.2 SYNC "ACP> " TIMEOUT 120
+# 474 ACP "READ 2048"
+# 474.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X0000141E LO=%X05040302 HI=%X00000000
+: ACP><SP>
+# 474.2 SYNC "ACP> " TIMEOUT 120
+# 475 ACP "READ 2048"
+# 475.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X000016DA LO=%X0C0B0A09 HI=%X00000000
+: ACP><SP>
+# 475.2 SYNC "ACP> " TIMEOUT 120
+# 476 ACP "READ 2048"
+# 476.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X00001612 LO=%X0A090807 HI=%X00000000
+: ACP><SP>
+# 476.2 SYNC "ACP> " TIMEOUT 120
+# 477 ACP "DEACCESS"
+# 477.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 477.2 SYNC "ACP> " TIMEOUT 120
+# 478 ACP "OPEN/REWIND/WRITE/UPDATE G.DAT;1"
+# 478.1 TYPE "OPEN/REWIND/WRITE/UPDATE G.DAT;1"
+| OPEN/REWIND/WRITE/UPDATE G.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0 NAME=G.DAT;1
+|   ATR=%X00640A02 %X00000000 %X00000000 %X00000000
+|       %X00000064 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 478.2 SYNC "ACP> " TIMEOUT 120
+# 479 ACP "DEACCESS"
+# 479.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 479.2 SYNC "ACP> " TIMEOUT 120
+# 480 ACP "OPEN/REWIND G.DAT;1"
+# 480.1 TYPE "OPEN/REWIND G.DAT;1"
+| OPEN/REWIND G.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(7,1,1) DID=(4,4,0) WCC=0 NAME=G.DAT;1
+|   ATR=%X00640A02 %X00000000 %X00000000 %X00000000
+|       %X00000064 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 480.2 SYNC "ACP> " TIMEOUT 120
+# 481 ACP "READ 2048"
+# 481.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=100 DEP=%X008005C0
+|   SUM=%X000013BA LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 481.2 SYNC "ACP> " TIMEOUT 120
+# 482 ACP "DEACCESS"
+# 482.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 482.2 SYNC "ACP> " TIMEOUT 120
+# 483 ACP "OPEN/REWIND/WRITE/CREATE H.DAT;1"
+# 483.1 TYPE "OPEN/REWIND/WRITE/CREATE H.DAT;1"
+| OPEN/REWIND/WRITE/CREATE H.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0619 N=0 DEP=%X00000000
+|   FID=(8,1,1) DID=(4,4,0) WCC=0 NAME=H.DAT;1
+|   ATR=%X00000000 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=17-NOV-1858 EXP=17-NOV-1858
+: ACP><SP>
+# 483.2 SYNC "ACP> " TIMEOUT 120
+# 484 ACP "DEACCESS"
+# 484.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 484.2 SYNC "ACP> " TIMEOUT 120
+# 485 ACP "NOCREATE I.DAT;1"
+# 485.1 TYPE "NOCREATE I.DAT;1"
+| NOCREATE I.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 485.2 SYNC "ACP> " TIMEOUT 120
+# 486 ACP "OPEN/REWIND A.DAT;1"
+# 486.1 TYPE "OPEN/REWIND A.DAT;1"
+| OPEN/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 486.2 SYNC "ACP> " TIMEOUT 120
+# 487 ACP "OPEN/REWIND B.DAT;1"
+# 487.1 TYPE "OPEN/REWIND B.DAT;1"
+| OPEN/REWIND B.DAT;1
+| <CR>R0=%X000000A4 IOSB=%X0000 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 487.2 SYNC "ACP> " TIMEOUT 120
+# 488 ACP "DEACCESS"
+# 488.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 488.2 SYNC "ACP> " TIMEOUT 120
+# 489 ACP "OPEN/REWIND B.DAT;1"
+# 489.1 TYPE "OPEN/REWIND B.DAT;1"
+| OPEN/REWIND B.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(2,1,1) DID=(4,4,0) WCC=0 NAME=B.DAT;1
+|   ATR=%X08000A01 %X00000000 %X00000000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 489.2 SYNC "ACP> " TIMEOUT 120
+# 490 ACP "DEACCESS"
+# 490.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 490.2 SYNC "ACP> " TIMEOUT 120
+# 491 ACP "CREATE/ACCESS/WRITE J.DAT;1"
+# 491.1 TYPE "CREATE/ACCESS/WRITE J.DAT;1"
+| CREATE/ACCESS/WRITE J.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(9,1,1) DID=(4,4,0) WCC=0 NAME=J.DAT;1
+: ACP><SP>
+# 491.2 SYNC "ACP> " TIMEOUT 120
+# 492 ACP "DEACCESS"
+# 492.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 492.2 SYNC "ACP> " TIMEOUT 120
+# 493 ACP "DEASSIGN"
+# 493.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 493.2 SYNC "ACP> " TIMEOUT 120
+# 494 ENDACP
+# 494.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 494.2 SYNC "<NUL>$ " TIMEOUT 60
+# 495 END CASE A08 passed
+# 497 CASE A09 "the expiration date: a create over C.DAT, a write of it, MOUNT/OVERRIDE=EXPIRATION"
+# 498 RUNACP
+# 498.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 498.2 SYNC "ACP> " TIMEOUT 60
+# 499 ACP "ASSIGN MUA0:"
+# 499.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 499.2 SYNC "ACP> " TIMEOUT 120
+# 500 ACP "LOOKUP/REWIND C.DAT;1"
+# 500.1 TYPE "LOOKUP/REWIND C.DAT;1"
+| LOOKUP/REWIND C.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0 NAME=C.DAT;1
+|   ATR=%X02000801 %X00000000 %X00000000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP= 1-JAN-2030
+: ACP><SP>
+# 500.2 SYNC "ACP> " TIMEOUT 120
+# 501 ACP "CREATE/CURPOS K.DAT;1"
+# 501.1 TYPE "CREATE/CURPOS K.DAT;1"
+| CREATE/CURPOS K.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0 NAME=K.DAT;1
+: ACP><SP>
+# 501.2 SYNC "ACP> " TIMEOUT 120
+# 502 ACP "OPEN/REWIND/WRITE C.DAT;1"
+# 502.1 TYPE "OPEN/REWIND/WRITE C.DAT;1"
+| OPEN/REWIND/WRITE C.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 502.2 SYNC "ACP> " TIMEOUT 120
+# 503 ACP "DEACCESS"
+# 503.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 503.2 SYNC "ACP> " TIMEOUT 120
+# 504 ACP "DEASSIGN"
+# 504.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 504.2 SYNC "ACP> " TIMEOUT 120
+# 505 ENDACP
+# 505.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 505.2 SYNC "<NUL>$ " TIMEOUT 60
+# 506 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 506.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 506.2 SYNC "<NUL>$ " TIMEOUT 60
+# 507 DCL "MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA0: SCR002"
+# 507.1 TYPE "MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA0: SCR002"
+| MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 507.2 SYNC "<NUL>$ " TIMEOUT 60
+# 508 RUNACP
+# 508.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 508.2 SYNC "ACP> " TIMEOUT 60
+# 509 ACP "ASSIGN MUA0:"
+# 509.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 509.2 SYNC "ACP> " TIMEOUT 120
+# 510 ACP "OPEN/REWIND/WRITE/UPDATE C.DAT;1"
+# 510.1 TYPE "OPEN/REWIND/WRITE/UPDATE C.DAT;1"
+| OPEN/REWIND/WRITE/UPDATE C.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 510.2 SYNC "ACP> " TIMEOUT 120
+# 511 ACP "WRITE 512 3"
+# 511.1 TYPE "WRITE 512 3"
+| WRITE 512 3
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 511.2 SYNC "ACP> " TIMEOUT 120
+# 512 ACP "DEACCESS"
+# 512.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 512.2 SYNC "ACP> " TIMEOUT 120
+# 513 ACP "OPEN/REWIND C.DAT;1"
+# 513.1 TYPE "OPEN/REWIND C.DAT;1"
+| OPEN/REWIND C.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0910 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 513.2 SYNC "ACP> " TIMEOUT 120
+# 514 ACP "READ 2048"
+# 514.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 514.2 SYNC "ACP> " TIMEOUT 120
+# 515 ACP "READ 2048"
+# 515.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 515.2 SYNC "ACP> " TIMEOUT 120
+# 516 ACP "DEACCESS"
+# 516.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X000000AC IOSB=%X0000 N=0 DEP=%X00000000
+: ACP><SP>
+# 516.2 SYNC "ACP> " TIMEOUT 120
+# 517 ACP "DEASSIGN"
+# 517.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 517.2 SYNC "ACP> " TIMEOUT 120
+# 518 ENDACP
+# 518.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 518.2 SYNC "<NUL>$ " TIMEOUT 60
+# 519 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 519.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 519.2 SYNC "<NUL>$ " TIMEOUT 60
+# 520 END CASE A09 passed
+# 522 CASE A10 "MOUNT/NOHDR3: a file created, the labels it gets"
+# 523 DCL "MOUNT/NOASSIST/NOHDR3 MUA0: SCR002"
+# 523.1 TYPE "MOUNT/NOASSIST/NOHDR3 MUA0: SCR002"
+| MOUNT/NOASSIST/NOHDR3 MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 523.2 SYNC "<NUL>$ " TIMEOUT 60
+# 524 RUNACP
+# 524.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 524.2 SYNC "ACP> " TIMEOUT 60
+# 525 ACP "ASSIGN MUA0:"
+# 525.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 525.2 SYNC "ACP> " TIMEOUT 120
+# 526 ACP "CONTROL POSEND"
+# 526.1 TYPE "CONTROL POSEND"
+| CONTROL POSEND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 526.2 SYNC "ACP> " TIMEOUT 120
+# 527 ACP "CREATE/ACCESS/WRITE/CURPOS N3.DAT;1 2 80 2"
+# 527.1 TYPE "CREATE/ACCESS/WRITE/CURPOS N3.DAT;1 2 80 2"
+| CREATE/ACCESS/WRITE/CURPOS N3.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(4,1,1) DID=(4,4,0) WCC=0 NAME=N3.DAT;1
+: ACP><SP>
+# 527.2 SYNC "ACP> " TIMEOUT 120
+# 528 ACP "WRITE 80 1"
+# 528.1 TYPE "WRITE 80 1"
+| WRITE 80 1
+| <CR>R0=%X00000001 IOSB=%X0001 N=80 DEP=%X008005C0
+: ACP><SP>
+# 528.2 SYNC "ACP> " TIMEOUT 120
+# 529 ACP "DEACCESS"
+# 529.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 529.2 SYNC "ACP> " TIMEOUT 120
+# 530 ACP "CREATE/ACCESS/WRITE NOHDR3_AND_A_LONG_NAME.DAT;1 2 80 2"
+# 530.1 TYPE "CREATE/ACCESS/WRITE NOHDR3_AND_A_LONG_NAME.DAT;1 2 80 2"
+| CREATE/ACCESS/WRITE NOHDR3_AND_A_LONG_NAME.DAT;1 2 80 2
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=0 NAME=NOHDR3_AND_A_LONG_NAME.DAT;1
+: ACP><SP>
+# 530.2 SYNC "ACP> " TIMEOUT 120
+# 531 ACP "DEACCESS"
+# 531.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 531.2 SYNC "ACP> " TIMEOUT 120
+# 532 ACP "LOOKUP/REWIND N3.DAT;1"
+# 532.1 TYPE "LOOKUP/REWIND N3.DAT;1"
+| LOOKUP/REWIND N3.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(4,1,1) DID=(4,4,0) WCC=0 NAME=N3.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 532.2 SYNC "ACP> " TIMEOUT 120
+# 533 ACP "DEASSIGN"
+# 533.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 533.2 SYNC "ACP> " TIMEOUT 120
+# 534 ENDACP
+# 534.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 534.2 SYNC "<NUL>$ " TIMEOUT 60
+# 535 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 535.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 535.2 SYNC "<NUL>$ " TIMEOUT 60
+# 536 END CASE A10 passed
+# 538 CASE A11 "a mount /NOWRITE: creates and writes refused; the image ending with a file open"
+# 539 DCL "MOUNT/NOASSIST/NOWRITE MUA0: SCR002"
+# 539.1 TYPE "MOUNT/NOASSIST/NOWRITE MUA0: SCR002"
+| MOUNT/NOASSIST/NOWRITE MUA0: SCR002
+| <CR>%MOUNT-I-MOUNTED, SCR002 mounted on _SIMVAX$MUA0:
+: <CR><NUL>$<SP>
+# 539.2 SYNC "<NUL>$ " TIMEOUT 60
+# 540 RUNACP
+# 540.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 540.2 SYNC "ACP> " TIMEOUT 60
+# 541 ACP "ASSIGN MUA0:"
+# 541.1 TYPE "ASSIGN MUA0:"
+| ASSIGN MUA0:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 541.2 SYNC "ACP> " TIMEOUT 120
+# 542 ACP "CREATE Z.DAT;1"
+# 542.1 TYPE "CREATE Z.DAT;1"
+| CREATE Z.DAT;1
+| <CR>R0=%X00000001 IOSB=%X025C N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0 NAME=Z.DAT;1
+: ACP><SP>
+# 542.2 SYNC "ACP> " TIMEOUT 120
+# 543 ACP "OPEN/REWIND/WRITE A.DAT;1"
+# 543.1 TYPE "OPEN/REWIND/WRITE A.DAT;1"
+| OPEN/REWIND/WRITE A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X025C N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+: ACP><SP>
+# 543.2 SYNC "ACP> " TIMEOUT 120
+# 544 ACP "OPEN/REWIND A.DAT;1"
+# 544.1 TYPE "OPEN/REWIND A.DAT;1"
+| OPEN/REWIND A.DAT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=A.DAT;1
+|   ATR=%X00500A02 %X00000000 %X00000000 %X00000000
+|       %X00000050 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 544.2 SYNC "ACP> " TIMEOUT 120
+# 545 ACP "READ 2048"
+# 545.1 TYPE "READ 2048"
+| READ 2048
+| <CR>R0=%X00000001 IOSB=%X0001 N=300 DEP=%X008005C0
+|   SUM=%X0000835E LO=%X04030201 HI=%X00000000
+: ACP><SP>
+# 545.2 SYNC "ACP> " TIMEOUT 120
+# 546 ENDACP
+# 546.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 546.2 SYNC "<NUL>$ " TIMEOUT 60
+# 547 DCL "SHOW DEVICE MUA0:"
+# 547.1 TYPE "SHOW DEVICE MUA0:"
+| SHOW DEVICE MUA0:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Mounted alloc        0     SCR002            0     1   1
+| <CR>                        wrtlck         <SP>
+: <CR><NUL>$<SP>
+# 547.2 SYNC "<NUL>$ " TIMEOUT 60
+# 548 DCL "DISMOUNT/NOUNLOAD MUA0:"
+# 548.1 TYPE "DISMOUNT/NOUNLOAD MUA0:"
+| DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 548.2 SYNC "<NUL>$ " TIMEOUT 60
+# 549 DCL "D MUA0:"
+# 549.1 TYPE "D MUA0:"
+| D MUA0:
+| <CR>#DEV MUA0:
+| #  FULLDEVNAM = _SIMVAX$MUA0:
+| #  DEVNAM = _MUA0:
+| #  ALLDEVNAM = _SIMVAX$MUA0:
+| #  DEVLOCKNAM = 3A3041554D245841564D49535F
+| #  UNIT = %X00000000
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000C9A
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA0:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed               3226
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, beginning-of-tape, odd parity.
+|
+: <CR><NUL>$<SP>
+# 549.2 SYNC "<NUL>$ " TIMEOUT 60
+# 550 END CASE A11 passed
+# 552 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ans199-files.tap" LOCKED YES
+# 552.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 552.2 WAIT "sim> " TIMEOUT 30
+# 552.8 TYPE "ATTACH -R TQ1 /Users/tom/.govax/default_root/exchange/ans199-files.tap"
+| ATTACH -R TQ1 /Users/tom/.govax/default_root/exchange/ans199-files.tap
+| %SIM-INFO: TQ1: unit is read only
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ans199-files.tap' scanned as SIMH format
+: sim><SP>
+# 552.12 WAIT "sim> " TIMEOUT 30
+# 552.13 TYPE "CONTINUE"
+| CONTINUE
+# 552.14 SYNC QUIET 1
+# 556 CASE F01 "FILES: MOUNT of a write-locked reel, each file's lookup and attributes"
+# 557 DCL "MOUNT/NOASSIST MUA1: FILES1"
+# 557.1 TYPE "MOUNT/NOASSIST MUA1: FILES1"
+| MOUNT/NOASSIST MUA1: FILES1
+| <CR>%MOUNT-I-WRITELOCK, volume is write locked
+| %MOUNT-I-MOUNTED, FILES1 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 557.2 SYNC "<NUL>$ " TIMEOUT 60
+# 558 DCL "D MUA1:"
+# 558.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0ECC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008905C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00002038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X0000000F
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = FILES1
+| #  LOGVOLNAM = TAPE$FILES1
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, software write-locked, file-oriented device, available to
+| <CR>    cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 15
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "FILES1"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA1AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, write-locked, subject to mount verification
+| , odd parity.
+|
+: <CR><NUL>$<SP>
+# 558.2 SYNC "<NUL>$ " TIMEOUT 60
+# 559 RUNACP
+# 559.1 TYPE "RUN ANS199"
+| RUN ANS199
+: ACP><SP>
+# 559.2 SYNC "ACP> " TIMEOUT 60
+# 560 ACP "ASSIGN MUA1:"
+# 560.1 TYPE "ASSIGN MUA1:"
+| ASSIGN MUA1:
+| <CR>R0=%X00000001
+: ACP><SP>
+# 560.2 SYNC "ACP> " TIMEOUT 120
+# 561 ACP "WCC 0"
+# 561.1 TYPE "WCC 0"
+| WCC 0
+: ACP><SP>
+# 561.2 SYNC "ACP> " TIMEOUT 120
+# 562 ACP "LOOKUP/REWIND/WILD *.*;*"
+# 562.1 TYPE "LOOKUP/REWIND/WILD *.*;*"
+| LOOKUP/REWIND/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=1 NAME=TP197T.TXT;1
+|   ATR=%X00000A05 %X00000000 %X00010000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=17-NOV-1858
+: ACP><SP>
+# 562.2 SYNC "ACP> " TIMEOUT 120
+# 563 ACP "LOOKUP/WILD *.*;*"
+# 563.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(2,1,1) DID=(4,4,0) WCC=1 NAME=TP197V.TXT;1
+|   ATR=%X00C80A02 %X00000000 %X00010000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=17-NOV-1858
+: ACP><SP>
+# 563.2 SYNC "ACP> " TIMEOUT 120
+# 564 ACP "LOOKUP/WILD *.*;*"
+# 564.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=1 NAME=TP197B.BIN;1
+|   ATR=%X00000800 %X00000000 %X00010000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=17-NOV-1858
+: ACP><SP>
+# 564.2 SYNC "ACP> " TIMEOUT 120
+# 565 ACP "LOOKUP/WILD *.*;*"
+# 565.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(4,1,1) DID=(4,4,0) WCC=1 NAME=TPVAL.OBJ;1
+|   ATR=%X01CE0802 %X00000000 %X00010000 %X00000000
+|       %X00140000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=17-NOV-1858
+: ACP><SP>
+# 565.2 SYNC "ACP> " TIMEOUT 120
+# 566 ACP "LOOKUP/WILD *.*;*"
+# 566.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=1 NAME=TPVAL.EXE;1
+|   ATR=%X02000801 %X00000000 %X00010000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=17-NOV-1858
+: ACP><SP>
+# 566.2 SYNC "ACP> " TIMEOUT 120
+# 567 ACP "LOOKUP/WILD *.*;*"
+# 567.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(6,1,1) DID=(4,4,0) WCC=1 NAME=TP197_A_LONGER_NAME.TXT;1
+|   ATR=%X00000A05 %X00000000 %X00010000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 567.2 SYNC "ACP> " TIMEOUT 120
+# 568 ACP "LOOKUP/WILD *.*;*"
+# 568.1 TYPE "LOOKUP/WILD *.*;*"
+| LOOKUP/WILD *.*;*
+| <CR>R0=%X00000001 IOSB=%X0930 N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 568.2 SYNC "ACP> " TIMEOUT 120
+# 569 ACP "OPEN/REWIND TP197T.TXT;1"
+# 569.1 TYPE "OPEN/REWIND TP197T.TXT;1"
+| OPEN/REWIND TP197T.TXT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(1,1,1) DID=(4,4,0) WCC=0 NAME=TP197T.TXT;1
+|   ATR=%X00000A05 %X00000000 %X00010000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=17-NOV-1858
+: ACP><SP>
+# 569.2 SYNC "ACP> " TIMEOUT 120
+# 570 ACP "READ 4096"
+# 570.1 TYPE "READ 4096"
+| READ 4096
+| <CR>R0=%X00000001 IOSB=%X0001 N=2048 DEP=%X008805C0
+|   SUM=%X0002D98D LO=%X34363030 HI=%X00000000
+: ACP><SP>
+# 570.2 SYNC "ACP> " TIMEOUT 120
+# 571 ACP "DEACCESS"
+# 571.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 571.2 SYNC "ACP> " TIMEOUT 120
+# 572 ACP "OPEN/REWIND TP197B.BIN;1"
+# 572.1 TYPE "OPEN/REWIND TP197B.BIN;1"
+| OPEN/REWIND TP197B.BIN;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0 NAME=TP197B.BIN;1
+|   ATR=%X00000800 %X00000000 %X00010000 %X00000000
+|       %X00000200 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=17-NOV-1858
+: ACP><SP>
+# 572.2 SYNC "ACP> " TIMEOUT 120
+# 573 ACP "READ 4096"
+# 573.1 TYPE "READ 4096"
+| READ 4096
+| <CR>R0=%X00000001 IOSB=%X0001 N=2048 DEP=%X008805C0
+|   SUM=%X0003FEC6 LO=%X030201B0 HI=%X00000000
+: ACP><SP>
+# 573.2 SYNC "ACP> " TIMEOUT 120
+# 574 ACP "CONTROL SPACE 2"
+# 574.1 TYPE "CONTROL SPACE 2"
+| CONTROL SPACE 2
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   FID=(3,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 574.2 SYNC "ACP> " TIMEOUT 120
+# 575 ACP "READ 4096"
+# 575.1 TYPE "READ 4096"
+| READ 4096
+| <CR>R0=%X00000001 IOSB=%X0870 N=0 DEP=%X00000000
+|   SUM=%X00000000 LO=%X00000000 HI=%X00000000
+: ACP><SP>
+# 575.2 SYNC "ACP> " TIMEOUT 120
+# 576 ACP "DEACCESS"
+# 576.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 576.2 SYNC "ACP> " TIMEOUT 120
+# 577 ACP "OPEN/REWIND TP197_A_LONGER_NAME.TXT;1"
+# 577.1 TYPE "OPEN/REWIND TP197_A_LONGER_NAME.TXT;1"
+| OPEN/REWIND TP197_A_LONGER_NAME.TXT;1
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(6,1,1) DID=(4,4,0) WCC=0 NAME=TP197_A_LONGER_NAME.TXT;1
+|   ATR=%X00000A05 %X00000000 %X00010000 %X00000000
+|       %X00000000 %X00000000 %X00000000 %X00000000
+|   CRE=20-DEC-2026 EXP=20-DEC-2026
+: ACP><SP>
+# 577.2 SYNC "ACP> " TIMEOUT 120
+# 578 ACP "DEACCESS"
+# 578.1 TYPE "DEACCESS"
+| DEACCESS
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+: ACP><SP>
+# 578.2 SYNC "ACP> " TIMEOUT 120
+# 579 ACP "CREATE X.DAT;1"
+# 579.1 TYPE "CREATE X.DAT;1"
+| CREATE X.DAT;1
+| <CR>R0=%X00000001 IOSB=%X025C N=0 DEP=%X00000000
+|   FID=(0,0,0) DID=(4,4,0) WCC=0 NAME=X.DAT;1
+: ACP><SP>
+# 579.2 SYNC "ACP> " TIMEOUT 120
+# 580 ACP "OPEN/REWIND/WRITE TPVAL.EXE;1"
+# 580.1 TYPE "OPEN/REWIND/WRITE TPVAL.EXE;1"
+| OPEN/REWIND/WRITE TPVAL.EXE;1
+| <CR>R0=%X00000001 IOSB=%X025C N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=0 NAME=TPVAL.EXE;1
+: ACP><SP>
+# 580.2 SYNC "ACP> " TIMEOUT 120
+# 581 ACP "CONTROL POSEND"
+# 581.1 TYPE "CONTROL POSEND"
+| CONTROL POSEND
+| <CR>R0=%X00000001 IOSB=%X0001 N=0 DEP=%X00000000
+|   FID=(5,1,1) DID=(4,4,0) WCC=0
+: ACP><SP>
+# 581.2 SYNC "ACP> " TIMEOUT 120
+# 582 ACP "DEASSIGN"
+# 582.1 TYPE "DEASSIGN"
+| DEASSIGN
+| <CR>R0=%X00000001
+: ACP><SP>
+# 582.2 SYNC "ACP> " TIMEOUT 120
+# 583 ENDACP
+# 583.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 583.2 SYNC "<NUL>$ " TIMEOUT 60
+# 584 DCL "DISMOUNT/NOUNLOAD MUA1:"
+# 584.1 TYPE "DISMOUNT/NOUNLOAD MUA1:"
+| DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 584.2 SYNC "<NUL>$ " TIMEOUT 60
+# 585 END CASE F01 passed
+# 587 TAPE_UNLOAD 1
+# 587.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 587.2 WAIT "sim> " TIMEOUT 30
+# 587.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 587.4 WAIT "sim> " TIMEOUT 30
+# 587.5 TYPE "CONTINUE"
+| CONTINUE
+# 587.6 SYNC QUIET 1
+# 588 TAPE_LOAD 2 "/Users/tom/.govax/default_root/exchange/ans199-prot.tap"
+# 588.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 588.2 WAIT "sim> " TIMEOUT 30
+# 588.10 TYPE "ATTACH TQ2 /Users/tom/.govax/default_root/exchange/ans199-prot.tap"
+| ATTACH TQ2 /Users/tom/.govax/default_root/exchange/ans199-prot.tap
+| %SIM-INFO: TQ2: Tape Image '/Users/tom/.govax/default_root/exchange/ans199-prot.tap' scanned as SIMH format
+: sim><SP>
+# 588.12 WAIT "sim> " TIMEOUT 30
+# 588.13 TYPE "CONTINUE"
+| CONTINUE
+# 588.14 SYNC QUIET 1
+# 592 CASE P01 "INITIALIZE/PROTECTION/OWNER_UIC, and the volume as SYSTEM sees it"
+# 593 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:RWPL,W:RWPL) MUA2:"
+# 593.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:RWPL,W:RWPL) MUA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:RWPL,W:RWPL) MUA2:
+: <CR><NUL>$<SP>
+# 593.2 SYNC "<NUL>$ " TIMEOUT 60
+# 594 DCL "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200] MUA2: PROT01"
+# 594.1 TYPE "INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200] MUA2: PROT01"
+| INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200] MUA2: PROT01
+: <CR><NUL>$<SP>
+# 594.2 SYNC "<NUL>$ " TIMEOUT 60
+# 595 DCL "MOUNT/NOASSIST MUA2: PROT01"
+# 595.1 TYPE "MOUNT/NOASSIST MUA2: PROT01"
+| MOUNT/NOASSIST MUA2: PROT01
+| <CR>%MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA2:
+: <CR><NUL>$<SP>
+# 595.2 SYNC "<NUL>$ " TIMEOUT 60
+# 596 DCL "D MUA2:"
+# 596.1 TYPE "D MUA2:"
+| D MUA2:
+| <CR>#DEV MUA2:
+| #  FULLDEVNAM = _SIMVAX$MUA2:
+| #  DEVNAM = _MUA2:
+| #  ALLDEVNAM = _SIMVAX$MUA2:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000002
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000021
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [DEFAULT]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RED, WORLD=ED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = PROT01
+| #  LOGVOLNAM = TAPE$PROT01
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA2:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                 33
+|     Owner process           "SYSTEM"    Owner UIC                     [DEFAULT]
+|     Owner process ID        0000020E    Dev Prot       S:RWPL,O:RWPL,G:RPL,W:PL
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "PROT01"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA2AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 596.2 SYNC "<NUL>$ " TIMEOUT 60
+# 597 DCL "DISMOUNT/NOUNLOAD MUA2:"
+# 597.1 TYPE "DISMOUNT/NOUNLOAD MUA2:"
+| DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 597.2 SYNC "<NUL>$ " TIMEOUT 60
+# 598 END CASE P01 passed
+# 600 CASE P02 "PROT as a stranger: MOUNT, INITIALIZE, and /OVERRIDE without privileges"
+# 601 AS_WORLD
+# 601.1 DCL "SET UIC [300,300]"
+# 601.1.1 TYPE "SET UIC [300,300]"
+| SET UIC [300,300]
+: <CR><NUL>$<SP>
+# 601.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 601.2 DCL "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+# 601.2.1 TYPE "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+| SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)
+: <CR><NUL>$<SP>
+# 601.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 602 DCL "MOUNT/NOASSIST MUA2: PROT01"
+# 602.1 TYPE "MOUNT/NOASSIST MUA2: PROT01"
+| MOUNT/NOASSIST MUA2: PROT01
+| <CR>%MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+: <CR><NUL>$<SP>
+# 602.2 SYNC "<NUL>$ " TIMEOUT 60
+# 603 UNMOUNT 2
+# 603.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 603.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 603.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 604 DCL "MOUNT/NOASSIST/NOWRITE MUA2: PROT01"
+# 604.1 TYPE "MOUNT/NOASSIST/NOWRITE MUA2: PROT01"
+| MOUNT/NOASSIST/NOWRITE MUA2: PROT01
+| <CR>%MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+: <CR><NUL>$<SP>
+# 604.2 SYNC "<NUL>$ " TIMEOUT 60
+# 605 UNMOUNT 2
+# 605.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 605.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 605.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 606 DCL "MOUNT/NOASSIST/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED) MUA2: PROT01"
+# 606.1 TYPE "MOUNT/NOASSIST/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED) MUA2: PROT01"
+| MOUNT/NOASSIST/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED) MUA2: PROT01
+| <CR>%MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+: <CR><NUL>$<SP>
+# 606.2 SYNC "<NUL>$ " TIMEOUT 60
+# 607 UNMOUNT 2
+# 607.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 607.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 607.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 608 DCL "MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA2: PROT01"
+# 608.1 TYPE "MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA2: PROT01"
+| MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA2: PROT01
+| <CR>%MOUNT-F-NOPRIV, insufficient privilege or object protection violation
+: <CR><NUL>$<SP>
+# 608.2 SYNC "<NUL>$ " TIMEOUT 60
+# 609 UNMOUNT 2
+# 609.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 609.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 609.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 610 DCL "INITIALIZE MUA2: PROT02"
+# 610.1 TYPE "INITIALIZE MUA2: PROT02"
+| INITIALIZE MUA2: PROT02
+| <CR>%INIT-F-NOBYPASS, operation requires BYPASS privilege
+: <CR><NUL>$<SP>
+# 610.2 SYNC "<NUL>$ " TIMEOUT 60
+# 611 AS_SYSTEM
+# 611.1 DCL "SET PROCESS/PRIVILEGE=ALL"
+# 611.1.1 TYPE "SET PROCESS/PRIVILEGE=ALL"
+| SET PROCESS/PRIVILEGE=ALL
+: <CR><NUL>$<SP>
+# 611.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 611.2 DCL "SET UIC [1,4]"
+# 611.2.1 TYPE "SET UIC [1,4]"
+| SET UIC [1,4]
+: <CR><NUL>$<SP>
+# 611.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 612 END CASE P02 passed
+# 614 CASE P03 "PROT in group 200 as a member, and as its owner"
+# 615 DCL "SET UIC [200,201]"
+# 615.1 TYPE "SET UIC [200,201]"
+| SET UIC [200,201]
+: <CR><NUL>$<SP>
+# 615.2 SYNC "<NUL>$ " TIMEOUT 60
+# 616 DCL "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+# 616.1 TYPE "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+| SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)
+: <CR><NUL>$<SP>
+# 616.2 SYNC "<NUL>$ " TIMEOUT 60
+# 617 DCL "MOUNT/NOASSIST MUA2: PROT01"
+# 617.1 TYPE "MOUNT/NOASSIST MUA2: PROT01"
+| MOUNT/NOASSIST MUA2: PROT01
+| <CR>%MOUNT-I-WRITELOCK, volume is write locked
+| %MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA2:
+: <CR><NUL>$<SP>
+# 617.2 SYNC "<NUL>$ " TIMEOUT 60
+# 618 DCL "SHOW DEVICE MUA2:"
+# 618.1 TYPE "SHOW DEVICE MUA2:"
+| SHOW DEVICE MUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA2:            Mounted alloc        0     PROT01            0     1   1
+| <CR>                        wrtlck         <SP>
+: <CR><NUL>$<SP>
+# 618.2 SYNC "<NUL>$ " TIMEOUT 60
+# 619 UNMOUNT 2
+# 619.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 619.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 619.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 620 DCL "SET PROCESS/PRIVILEGE=ALL"
+# 620.1 TYPE "SET PROCESS/PRIVILEGE=ALL"
+| SET PROCESS/PRIVILEGE=ALL
+: <CR><NUL>$<SP>
+# 620.2 SYNC "<NUL>$ " TIMEOUT 60
+# 621 DCL "SET UIC [200,200]"
+# 621.1 TYPE "SET UIC [200,200]"
+| SET UIC [200,200]
+: <CR><NUL>$<SP>
+# 621.2 SYNC "<NUL>$ " TIMEOUT 60
+# 622 DCL "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+# 622.1 TYPE "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+| SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)
+: <CR><NUL>$<SP>
+# 622.2 SYNC "<NUL>$ " TIMEOUT 60
+# 623 DCL "MOUNT/NOASSIST MUA2: PROT01"
+# 623.1 TYPE "MOUNT/NOASSIST MUA2: PROT01"
+| MOUNT/NOASSIST MUA2: PROT01
+| <CR>%MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA2:
+: <CR><NUL>$<SP>
+# 623.2 SYNC "<NUL>$ " TIMEOUT 60
+# 624 DCL "SHOW DEVICE MUA2:"
+# 624.1 TYPE "SHOW DEVICE MUA2:"
+| SHOW DEVICE MUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA2:            Mounted alloc        0     PROT01            0     1   1
+: <CR><NUL>$<SP>
+# 624.2 SYNC "<NUL>$ " TIMEOUT 60
+# 625 UNMOUNT 2
+# 625.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 625.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 625.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 626 DCL "MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA2: PROT01"
+# 626.1 TYPE "MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA2: PROT01"
+| MOUNT/NOASSIST/OVERRIDE=EXPIRATION MUA2: PROT01
+| <CR>%MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA2:
+: <CR><NUL>$<SP>
+# 626.2 SYNC "<NUL>$ " TIMEOUT 60
+# 627 UNMOUNT 2
+# 627.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 627.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 627.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 628 AS_SYSTEM
+# 628.1 DCL "SET PROCESS/PRIVILEGE=ALL"
+# 628.1.1 TYPE "SET PROCESS/PRIVILEGE=ALL"
+| SET PROCESS/PRIVILEGE=ALL
+: <CR><NUL>$<SP>
+# 628.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 628.2 DCL "SET UIC [1,4]"
+# 628.2.1 TYPE "SET UIC [1,4]"
+| SET UIC [1,4]
+: <CR><NUL>$<SP>
+# 628.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 629 DCL "MOUNT/NOASSIST/PROT=(S:RW,O:RW,G:RW,W:RW)/OWNER_UIC=[300,300] MUA2: PROT01"
+# 629.1 TYPE "MOUNT/NOASSIST/PROT=(S:RW,O:RW,G:RW,W:RW)/OWNER_UIC=[300,300] MUA2: PROT01"
+| MOUNT/NOASSIST/PROT=(S:RW,O:RW,G:RW,W:RW)/OWNER_UIC=[300,300] MUA2: PROT01
+| <CR>%MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA2:
+: <CR><NUL>$<SP>
+# 629.2 SYNC "<NUL>$ " TIMEOUT 60
+# 630 DCL "D MUA2:"
+# 630.1 TYPE "D MUA2:"
+| D MUA2:
+| <CR>#DEV MUA2:
+| #  FULLDEVNAM = _SIMVAX$MUA2:
+| #  DEVNAM = _MUA2:
+| #  ALLDEVNAM = _SIMVAX$MUA2:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000002
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X000000A7
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [300,300]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RW, OWNER=RW, GROUP=RW, WORLD=RW
+| #  RECSIZ = %X00000000
+| #  VOLNAM = PROT01
+| #  LOGVOLNAM = TAPE$PROT01
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA2:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                167
+|     Owner process           "SYSTEM"    Owner UIC                     [300,300]
+|     Owner process ID        0000020E    Dev Prot            S:RW,O:RW,G:RW,W:RW
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "PROT01"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA2AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 630.2 SYNC "<NUL>$ " TIMEOUT 60
+# 631 UNMOUNT 2
+# 631.1 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 631.1.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 631.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 632 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA2:"
+# 632.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA2:
+: <CR><NUL>$<SP>
+# 632.2 SYNC "<NUL>$ " TIMEOUT 60
+# 633 END CASE P03 passed
+# 635 TAPE_UNLOAD 2
+# 635.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 635.2 WAIT "sim> " TIMEOUT 30
+# 635.3 TYPE "DETACH TQ2"
+| DETACH TQ2
+: sim><SP>
+# 635.4 WAIT "sim> " TIMEOUT 30
+# 635.5 TYPE "CONTINUE"
+| CONTINUE
+# 635.6 SYNC QUIET 1
+# 636 TAPE_LOAD 3 "/Users/tom/.govax/default_root/exchange/ans199-access.tap"
+# 636.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 636.2 WAIT "sim> " TIMEOUT 30
+# 636.10 TYPE "ATTACH TQ3 /Users/tom/.govax/default_root/exchange/ans199-access.tap"
+| ATTACH TQ3 /Users/tom/.govax/default_root/exchange/ans199-access.tap
+| %SIM-INFO: TQ3: Tape Image '/Users/tom/.govax/default_root/exchange/ans199-access.tap' scanned as SIMH format
+: sim><SP>
+# 636.12 WAIT "sim> " TIMEOUT 30
+# 636.13 TYPE "CONTINUE"
+| CONTINUE
+# 636.14 SYNC QUIET 1
+# 640 CASE C01 "INITIALIZE/LABEL=(OWNER_IDENTIFIER, VOLUME_ACCESSIBILITY), and MOUNT's checks"
+# 641 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:RWPL,W:RWPL) MUA3:"
+# 641.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:RWPL,W:RWPL) MUA3:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:RWPL,W:RWPL) MUA3:
+: <CR><NUL>$<SP>
+# 641.2 SYNC "<NUL>$ " TIMEOUT 60
+# 642 DCL "INIT/LABEL=(OWNER_IDENTIFIER:""ANS199"",VOLUME_ACCESSIBILITY:""A"") MUA3: ACC001"
+# 642.1 TYPE "INIT/LABEL=(OWNER_IDENTIFIER:""ANS199"",VOLUME_ACCESSIBILITY:""A"") MUA3: ACC001"
+| INIT/LABEL=(OWNER_IDENTIFIER:"ANS199",VOLUME_ACCESSIBILITY:"A") MUA3: ACC001
+: <CR><NUL>$<SP>
+# 642.2 SYNC "<NUL>$ " TIMEOUT 60
+# 643 DCL "MOUNT/NOASSIST MUA3: ACC001"
+# 643.1 TYPE "MOUNT/NOASSIST MUA3: ACC001"
+| MOUNT/NOASSIST MUA3: ACC001
+| <CR>%MOUNT-F-FILACCERR, magnetic tape file access is nonblank
+: <CR><NUL>$<SP>
+# 643.2 SYNC "<NUL>$ " TIMEOUT 60
+# 644 UNMOUNT 3
+# 644.1 DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+# 644.1.1 TYPE "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+| IF F$GETDVI("MUA3:","MNT") THEN DISMOUNT/NOUNLOAD MUA3:
+: <CR><NUL>$<SP>
+# 644.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 645 DCL "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001"
+# 645.1 TYPE "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001"
+| MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001
+| <CR>%MOUNT-I-MOUNTED, ACC001 mounted on _SIMVAX$MUA3:
+: <CR><NUL>$<SP>
+# 645.2 SYNC "<NUL>$ " TIMEOUT 60
+# 646 DCL "D MUA3:"
+# 646.1 TYPE "D MUA3:"
+| D MUA3:
+| <CR>#DEV MUA3:
+| #  FULLDEVNAM = _SIMVAX$MUA3:
+| #  DEVNAM = _MUA3:
+| #  ALLDEVNAM = _SIMVAX$MUA3:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000003
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008105C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X0000002B
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020E
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = ACC001
+| #  LOGVOLNAM = TAPE$ACC001
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA3:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                 43
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020E    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "ACC001"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA3AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  beginning-of-tape, subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 646.2 SYNC "<NUL>$ " TIMEOUT 60
+# 647 UNMOUNT 3
+# 647.1 DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+# 647.1.1 TYPE "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+| IF F$GETDVI("MUA3:","MNT") THEN DISMOUNT/NOUNLOAD MUA3:
+: <CR><NUL>$<SP>
+# 647.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 648 AS_WORLD
+# 648.1 DCL "SET UIC [300,300]"
+# 648.1.1 TYPE "SET UIC [300,300]"
+| SET UIC [300,300]
+: <CR><NUL>$<SP>
+# 648.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 648.2 DCL "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+# 648.2.1 TYPE "SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)"
+| SET PROCESS/PRIVILEGE=(NOALL,TMPMBX,NETMBX)
+: <CR><NUL>$<SP>
+# 648.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 649 DCL "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001"
+# 649.1 TYPE "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001"
+| MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001
+| <CR>%MOUNT-I-MOUNTED, ACC001 mounted on _SIMVAX$MUA3:
+: <CR><NUL>$<SP>
+# 649.2 SYNC "<NUL>$ " TIMEOUT 60
+# 650 UNMOUNT 3
+# 650.1 DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+# 650.1.1 TYPE "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+| IF F$GETDVI("MUA3:","MNT") THEN DISMOUNT/NOUNLOAD MUA3:
+: <CR><NUL>$<SP>
+# 650.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 651 DCL "MOUNT/NOASSIST/OVERRIDE=OWNER_IDENTIFIER MUA3: ACC001"
+# 651.1 TYPE "MOUNT/NOASSIST/OVERRIDE=OWNER_IDENTIFIER MUA3: ACC001"
+| MOUNT/NOASSIST/OVERRIDE=OWNER_IDENTIFIER MUA3: ACC001
+| <CR>%MOUNT-F-FILACCERR, magnetic tape file access is nonblank
+: <CR><NUL>$<SP>
+# 651.2 SYNC "<NUL>$ " TIMEOUT 60
+# 652 UNMOUNT 3
+# 652.1 DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+# 652.1.1 TYPE "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+| IF F$GETDVI("MUA3:","MNT") THEN DISMOUNT/NOUNLOAD MUA3:
+: <CR><NUL>$<SP>
+# 652.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 653 AS_SYSTEM
+# 653.1 DCL "SET PROCESS/PRIVILEGE=ALL"
+# 653.1.1 TYPE "SET PROCESS/PRIVILEGE=ALL"
+| SET PROCESS/PRIVILEGE=ALL
+: <CR><NUL>$<SP>
+# 653.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 653.2 DCL "SET UIC [1,4]"
+# 653.2.1 TYPE "SET UIC [1,4]"
+| SET UIC [1,4]
+: <CR><NUL>$<SP>
+# 653.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 654 DCL "INITIALIZE MUA3: ACC002"
+# 654.1 TYPE "INITIALIZE MUA3: ACC002"
+| INITIALIZE MUA3: ACC002
+| <CR>%INIT-F-FILACCERR, magnetic tape file access is nonblank
+: <CR><NUL>$<SP>
+# 654.2 SYNC "<NUL>$ " TIMEOUT 60
+# 655 DCL "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001"
+# 655.1 TYPE "MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001"
+| MOUNT/NOASSIST/OVERRIDE=ACCESSIBILITY MUA3: ACC001
+| <CR>%MOUNT-I-MOUNTED, ACC001 mounted on _SIMVAX$MUA3:
+: <CR><NUL>$<SP>
+# 655.2 SYNC "<NUL>$ " TIMEOUT 60
+# 656 UNMOUNT 3
+# 656.1 DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+# 656.1.1 TYPE "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+| IF F$GETDVI("MUA3:","MNT") THEN DISMOUNT/NOUNLOAD MUA3:
+: <CR><NUL>$<SP>
+# 656.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 657 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA3:"
+# 657.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA3:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA3:
+: <CR><NUL>$<SP>
+# 657.2 SYNC "<NUL>$ " TIMEOUT 60
+# 658 END CASE C01 passed
+# 660 TAPE_UNLOAD 3
+# 660.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 660.2 WAIT "sim> " TIMEOUT 30
+# 660.3 TYPE "DETACH TQ3"
+| DETACH TQ3
+: sim><SP>
+# 660.4 WAIT "sim> " TIMEOUT 30
+# 660.5 TYPE "CONTINUE"
+| CONTINUE
+# 660.6 SYNC QUIET 1
+# 41 CLEANUP
+# 42 DCL_INTERRUPT
+# 42.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 42.2 SYNC "<NUL>$ " TIMEOUT 60
+# 43 DCL "SET PROCESS/PRIVILEGE=ALL"
+# 43.1 TYPE "SET PROCESS/PRIVILEGE=ALL"
+| SET PROCESS/PRIVILEGE=ALL
+: <CR><NUL>$<SP>
+# 43.2 SYNC "<NUL>$ " TIMEOUT 60
+# 44 DCL "SET UIC [1,4]"
+# 44.1 TYPE "SET UIC [1,4]"
+| SET UIC [1,4]
+: <CR><NUL>$<SP>
+# 44.2 SYNC "<NUL>$ " TIMEOUT 60
+# 45 DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+# 45.1 TYPE "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+| IF F$GETDVI("MUA0:","MNT") THEN DISMOUNT/NOUNLOAD MUA0:
+: <CR><NUL>$<SP>
+# 45.2 SYNC "<NUL>$ " TIMEOUT 60
+# 46 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+# 46.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 46.2 SYNC "<NUL>$ " TIMEOUT 60
+# 47 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 47.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 47.2 SYNC "<NUL>$ " TIMEOUT 60
+# 48 DCL "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+# 48.1 TYPE "IF F$GETDVI(""MUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA3:"
+| IF F$GETDVI("MUA3:","MNT") THEN DISMOUNT/NOUNLOAD MUA3:
+: <CR><NUL>$<SP>
+# 48.2 SYNC "<NUL>$ " TIMEOUT 60
+# 49 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA2:"
+# 49.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA2:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA2:
+: <CR><NUL>$<SP>
+# 49.2 SYNC "<NUL>$ " TIMEOUT 60
+# 50 DCL "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA3:"
+# 50.1 TYPE "SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA3:"
+| SET SECURITY/CLASS=DEVICE/PROTECTION=(S:RWPL,O:RWPL,G:R,W) MUA3:
+: <CR><NUL>$<SP>
+# 50.2 SYNC "<NUL>$ " TIMEOUT 60
+# 51 DCL "DEALLOCATE/ALL"
+# 51.1 TYPE "DEALLOCATE/ALL"
+| DEALLOCATE/ALL
+: <CR><NUL>$<SP>
+# 51.2 SYNC "<NUL>$ " TIMEOUT 60
+# 52 END CLEANUP
+# ans199.probe:6 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ans199.probe:7 PROBE_DONE
+# ans199.probe:7.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# ans199.probe:7.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# ans199.probe:7.2.1 WAIT FIRST TIMEOUT 60
+# ans199.probe:7.2.2 WHEN "<NUL>$ "
+# ans199.probe:7.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# ans199.probe:7.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# ans199.probe:7.4.1 WAIT FIRST TIMEOUT 60
+# ans199.probe:7.4.2 WHEN "<NUL>$ "
+# ans199.probe:8 TAPE_UNLOAD 0
+# ans199.probe:8.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# ans199.probe:8.2 WAIT "sim> " TIMEOUT 30
+# ans199.probe:8.3 TYPE "DETACH TQ0"
+| DETACH TQ0
+: sim><SP>
+# ans199.probe:8.4 WAIT "sim> " TIMEOUT 30
+# ans199.probe:8.5 TYPE "CONTINUE"
+| CONTINUE
+# ans199.probe:8.6 SYNC QUIET 1
+# ans199.probe:9 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ans199.probe:10 EXCHANGE_DISMOUNT "DUA1:"
+# ans199.probe:10.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# ans199.probe:10.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# ans199.probe:10.2.1 WAIT FIRST TIMEOUT 120
+# ans199.probe:10.2.2 WHEN "<NUL>$ "
+# simh.connection:30 SET KEYDELAY 50
+# simh.connection:31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:32 DCL_INTERRUPT
+# simh.connection:32.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:32.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:33 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:03:14.57  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: %JBC-E-OPENERR, error opening SYS$COMMON:[SYSEXE]QMAN$MASTER.DAT;<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:03:14.57  %%%%%%%%%%%
+| Message from user JOB_CONTROL on SIMVAX
+: -RMS-E-FNF, file not found<LF>
+|
+| <CR><NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   21:03:14<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:03:20.50  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               20-DEC-2026 21:03:20.50
+| PID:                      00000225       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  20-DEC-2026 21:03:20.60  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:34 WAIT FIRST TIMEOUT 900
+:  - use consol
+# simh.connection:36 WHEN "SHUTDOWN COMPLETE"
+| e to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:37 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:39 SYNC QUIET 3
+# simh.connection:40 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:41 WAIT END TIMEOUT 30
+# probe testdata/ans199/ans199.probe ended, 0 failures
+# 25 cases: 25 passed

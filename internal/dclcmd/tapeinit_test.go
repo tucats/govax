@@ -131,7 +131,7 @@ func TestTapeInitializeQualifiers(t *testing.T) {
 
 	// The reel now has an accessibility character: INITIALIZE needs
 	// /OVERRIDE=ACCESSIBILITY.
-	if got := s.Run("INITIALIZE MUA0: NEXT1"); !strings.Contains(got, "%INIT-F-NOVOLACC") {
+	if got := s.Run("INITIALIZE MUA0: NEXT1"); !strings.Contains(got, "%INIT-F-FILACCERR, magnetic tape file access is nonblank") {
 		t.Errorf("INITIALIZE over an accessibility character:\n%s", got)
 	}
 

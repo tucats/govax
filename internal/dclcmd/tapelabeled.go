@@ -25,19 +25,31 @@ import (
 //     INCVOLLABEL (tp197's I02); /OVERRIDE=IDENTIFICATION takes the
 //     volume whatever its label, and with none given;
 //   - the overrides that need VOLPRO or the volume's ownership, by the
-//     DCL Dictionary's MOUNT: /OVERRIDE=ACCESSIBILITY and EXPIRATION,
-//     /OWNER_UIC, and /PROTECTION (NOPRIV, unconfirmed);
-//   - VOL1's accessibility character, which only /OVERRIDE=ACCESSIBILITY
-//     passes (ACCERR, unconfirmed): an ANSI version 3 volume's any
-//     character but a space, by the System Services manual's
-//     MNT$M_OVR_ACCESS;
-//   - VOL2's protection: the caller needs read access (NOVOLACC,
-//     unconfirmed), and a mount without write access is write-locked, as
-//     a reel without its ring is (WRITELOCK; unconfirmed); the owner and
-//     VOLPRO pass.
+//     DCL Dictionary's MOUNT: /OVERRIDE=EXPIRATION, /OWNER_UIC, and
+//     /PROTECTION (NOPRIV, as VMS 7.1 refused a stranger's
+//     /PROTECTION, testdata/ans199's P02);
+//   - VOL1's accessibility character, an ANSI version 3 volume's any
+//     character but a space (the System Services manual's
+//     MNT$M_OVR_ACCESS), which only /OVERRIDE=ACCESSIBILITY passes:
+//     VMS 7.1 said FILACCERR, and took the override from a user without
+//     privileges (ans199's C01);
+//   - VOL2's protection: the caller needs read access (NOPRIV, as VMS
+//     7.1 refused a stranger, ans199's P02), and a mount without write
+//     access is write-locked, as a reel without its ring is (WRITELOCK,
+//     as VMS 7.1 wrote for a member of the owner's group with G:RE,
+//     ans199's P03); the owner and VOLPRO pass.
 //
 // VOL1's owner identifier is never checked, so /OVERRIDE=
-// OWNER_IDENTIFIER changes nothing (unconfirmed, for ans199).
+// OWNER_IDENTIFIER changes nothing (ans199's C01).
+//
+// While the volume is mounted, the drive's owner UIC is the volume's
+// owner, /OWNER_UIC's or VOL2's, and its protection the volume's,
+// /PROTECTION's as given, or VOL2's with execute and delete (logical
+// and physical I/O, to a device) granted to everyone, as VMS 7.1 showed
+// [200,200] and S:RWPL,O:RWPL,G:RPL,W:PL for a volume initialized
+// /PROTECTION=(S:RWED,O:RWED,G:RE,W) (ans199's P01 and P03). A volume
+// without either is the mounter's, open to everyone (testdata/tp197's
+// I02).
 //
 // The mount changes the drive's record as VMS 7.1's labeled mount did
 // (tp197's I02): mounted and allocated, a directory-structured device and
@@ -65,8 +77,14 @@ const minANSIBlockSize = 18
 // physical, without /FOREIGN, as this file's comment describes. The
 // caller has checked the drive's protection and that nothing is mounted.
 func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical string, q MountQualifiers, kind rms.MountKind, loaded bool) error {
-	if q.Quota || q.Processor {
+	if q.Processor {
 		return mountFailure(vmserrors.MOUNT_CONFQUAL)
+	}
+
+	// /QUOTA is a disk's: VMS 7.1 refused it on a tape as it refused
+	// /SYSTEM, /GROUP, and /SHARE, with ILLOPT (testdata/ans199's M03).
+	if q.Quota {
+		return mountFailure(vmserrors.MOUNT_ILLOPT)
 	}
 
 	if q.System || q.Group || q.Share {
@@ -131,14 +149,14 @@ func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical str
 	}
 
 	if vol1.Accessibility != 0 && !q.overrides("ACCESSIBILITY") {
-		return mountFailure(vmserrors.MOUNT_ACCERR, c.driveName(physical))
+		return mountFailure(vmserrors.MOUNT_FILACCERR)
 	}
 
 	writable := q.Write
 
 	if vol2 := labels.Protection; vol2 != nil && !c.ownsTapeVolume(vol2) {
 		if !c.tapeVolumeAllows(vol2, security.Read) {
-			return mountFailure(vmserrors.MOUNT_NOVOLACC, c.driveName(physical))
+			return mountFailure(vmserrors.MOUNT_NOPRIV)
 		}
 
 		if !c.tapeVolumeAllows(vol2, security.Write) {
@@ -158,7 +176,7 @@ func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical str
 	}
 
 	if vol2 := labels.Protection; vol2 != nil {
-		m.Protection, m.VolumeOwner = vol2.Protection, vol2.Owner
+		m.Protection, m.VolumeOwner = vol2.Protection&^volumeAlwaysGranted, vol2.Owner
 	}
 
 	if q.HasProtection {
@@ -214,13 +232,18 @@ func (c *Context) mountLabeledTape(d *iodev.Device, physical, label, logical str
 	return nil
 }
 
+// volumeAlwaysGranted are the bits of a protection mask, execute and
+// delete in each category, that a mounted tape volume's VOL2 protection
+// never denies (this file's comment).
+const volumeAlwaysGranted = 0xCCCC
+
 // mayOverrideTape checks what of q needs VOLPRO or the ownership of the
 // tape volume whose VOL2 is vol2 (nil for none, which no one owns):
-// /OVERRIDE=ACCESSIBILITY and EXPIRATION, /OWNER_UIC, and /PROTECTION,
-// by the DCL Dictionary's MOUNT. It is nil when nothing needs it, else
-// MOUNT's NOPRIV.
+// /OVERRIDE=EXPIRATION, /OWNER_UIC, and /PROTECTION, by the DCL
+// Dictionary's MOUNT. It is nil when nothing needs it, else MOUNT's
+// NOPRIV. /OVERRIDE=ACCESSIBILITY needs nothing (testdata/ans199's C01).
 func (c *Context) mayOverrideTape(q MountQualifiers, vol2 *ansilabel.Volume2) error {
-	wanted := q.overrides("ACCESSIBILITY") || q.overrides("EXPIRATION") || q.HasOwner || q.HasProtection
+	wanted := q.overrides("EXPIRATION") || q.HasOwner || q.HasProtection
 	if !wanted || c.RTL == nil || c.ownsTapeVolume(vol2) {
 		return nil
 	}

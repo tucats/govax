@@ -25,11 +25,16 @@ const (
 	// reached it on VMS).
 	INIT_NOPRIV = vmsInitFacility<<16 | 0x0024
 
-	// INIT_NOVOLACC is INITIALIZE of a tape whose VOL1 has an
+	// INIT_FILACCERR is INITIALIZE of a tape whose VOL1 has an
 	// accessibility character, without /OVERRIDE=ACCESSIBILITY,
-	// SS$_NOVOLACC's message (docs/planning/PHASE-199 - ANSI tape
-	// volumes.md; unconfirmed until testdata/ans199).
-	INIT_NOVOLACC = vmsInitFacility<<16 | 0x22A4
+	// SS$_FILACCERR's message, as VMS 7.1 said (testdata/ans199's C01;
+	// the value, SS$_FILACCERR's under INIT's facility, unconfirmed).
+	INIT_FILACCERR = vmsInitFacility<<16 | 0x009C
+
+	// INIT_NOBYPASS is INITIALIZE of a protected tape volume the caller
+	// may not write, SS$_NOBYPASS's message, as VMS 7.1 said to a
+	// stranger (ans199's P02; the value unconfirmed).
+	INIT_NOBYPASS = vmsInitFacility<<16 | 0x28EC
 
 	// INIT_FILNOTEXP is INITIALIZE of a tape whose first file hasn't
 	// expired, without /OVERRIDE=EXPIRATION, SS$_FILNOTEXP's message
@@ -49,7 +54,8 @@ func init() {
 	DefineMessage(INIT_NOVOLPRO, INITFacility, "NOVOLPRO", "operation requires VOLPRO privilege")
 	DefineMessage(INIT_WRITLCK, INITFacility, "WRITLCK", "write lock error")
 	DefineMessage(INIT_NOPRIV, INITFacility, "NOPRIV", "insufficient privilege or object protection violation")
-	DefineMessage(INIT_NOVOLACC, INITFacility, "NOVOLACC", "user has no access to magnetic tape volume")
+	DefineMessage(INIT_FILACCERR, INITFacility, "FILACCERR", "magnetic tape file access is nonblank")
+	DefineMessage(INIT_NOBYPASS, INITFacility, "NOBYPASS", "operation requires BYPASS privilege")
 	DefineMessage(INIT_FILNOTEXP, INITFacility, "FILNOTEXP", "file is not expired")
 	DefineMessage(INIT_MTLBLLONG, INITFacility, "MTLBLLONG", "magnetic tape volume label can be no more than six characters")
 }

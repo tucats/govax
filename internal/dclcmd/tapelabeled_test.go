@@ -129,7 +129,7 @@ func TestTapeMountLabeledVolume(t *testing.T) {
 // and SZTOOBIG over 65,534; /RECORDSIZE over the block size is
 // BADPARAM; /NOWRITE mounts it write-locked; a third parameter names
 // it; /SYSTEM is ILLOPT; and a reel written by INITIALIZE/LABEL=
-// VOLUME_ACCESSIBILITY needs /OVERRIDE=ACCESSIBILITY (ACCERR).
+// VOLUME_ACCESSIBILITY needs /OVERRIDE=ACCESSIBILITY (FILACCERR).
 func TestTapeMountLabeledQualifiers(t *testing.T) {
 	t.Parallel()
 
@@ -177,7 +177,7 @@ func TestTapeMountLabeledQualifiers(t *testing.T) {
 
 	initializedReel(t, s, "MUA1", "LOCKED", "/LABEL=VOLUME_ACCESSIBILITY:\"X\"")
 
-	if got := s.Run("MOUNT/NOASSIST MUA1: LOCKED"); got != "%MOUNT-F-ACCERR, nonblank accessibility field in volume labels on _GOVAX$MUA1:\n" {
+	if got := s.Run("MOUNT/NOASSIST MUA1: LOCKED"); got != "%MOUNT-F-FILACCERR, magnetic tape file access is nonblank\n" {
 		t.Errorf("MOUNT of a volume with an accessibility character:\n%s", got)
 	}
 
@@ -187,8 +187,9 @@ func TestTapeMountLabeledQualifiers(t *testing.T) {
 }
 
 // TestTapeMountLabeledProtection: a volume INITIALIZE gave a protection
-// (VOL2) has it while mounted, as the drive's VPROT, and a mount
-// /PROTECTION gives another.
+// (VOL2) has it while mounted, as the drive's VPROT, execute and delete
+// granted to all, its owner the drive's owner UIC; a mount /PROTECTION
+// and /OWNER_UIC give others, the protection as given.
 func TestTapeMountLabeledProtection(t *testing.T) {
 	t.Parallel()
 
@@ -199,17 +200,21 @@ func TestTapeMountLabeledProtection(t *testing.T) {
 		t.Errorf("MOUNT of a protected volume:\n%s", got)
 	}
 
-	if got := tapeDVI(s, "MUA0:", "VPROT"); got != "SYSTEM=RW, OWNER=RW, GROUP=R, WORLD" {
+	if got := tapeDVI(s, "MUA0:", "VPROT"); got != "SYSTEM=RWED, OWNER=RWED, GROUP=RED, WORLD=ED" {
 		t.Errorf("VPROT of a protected volume = %q", got)
 	}
 
 	s.Run("DISMOUNT/NOUNLOAD MUA0:")
 
-	if got := s.Run("MOUNT/NOASSIST/PROTECTION=(S:RWED,O:RWED,G:RWED,W:RWED) MUA0: PROT1"); !strings.Contains(got, "MOUNTED") {
+	if got := s.Run("MOUNT/NOASSIST/PROTECTION=(S:RW,O:RW,G:RW,W:RW)/OWNER_UIC=[300,300] MUA0: PROT1"); !strings.Contains(got, "MOUNTED") {
 		t.Errorf("MOUNT/PROTECTION:\n%s", got)
 	}
 
-	if got := tapeDVI(s, "MUA0:", "VPROT"); got != "SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED" {
+	if got := tapeDVI(s, "MUA0:", "VPROT"); got != "SYSTEM=RW, OWNER=RW, GROUP=RW, WORLD=RW" {
 		t.Errorf("VPROT with MOUNT/PROTECTION = %q", got)
+	}
+
+	if got := tapeDVI(s, "MUA0:", "OWNUIC"); got != "[300,300]" {
+		t.Errorf("OWNUIC with MOUNT/OWNER_UIC = %q", got)
 	}
 }

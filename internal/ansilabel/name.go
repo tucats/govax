@@ -161,9 +161,12 @@ type FileSpec struct {
 	Name string
 
 	// Version is the version, 0 for none given; WildVersion is set for
-	// ";*".
+	// ";*", and HasVersion for any version given (";0" too). A negative
+	// version (";-1") is a VMS relative version, which names no file on
+	// a tape.
 	Version     int
 	WildVersion bool
+	HasVersion  bool
 
 	// ANSI says the name was quoted and isn't a VMS name.
 	ANSI bool
@@ -286,22 +289,28 @@ func splitVersion(spec string) (name, version string) {
 }
 
 // setVersion sets fs's version from its text: "" for none, "*" for any,
-// or a number from 0 to 32,767.
+// or a number from -32,767 to 32,767.
 func (fs *FileSpec) setVersion(text string) error {
 	switch text {
 	case "":
 		return nil
 	case "*":
-		fs.WildVersion, fs.Wild = true, true
+		fs.WildVersion, fs.Wild, fs.HasVersion = true, true, true
 		return nil
 	}
 
-	v, err := strconv.Atoi(text)
-	if err != nil || v < 0 || v > MaxVersion || strings.ContainsAny(text, "+-") {
+	digits := strings.TrimPrefix(text, "-")
+
+	v, err := strconv.Atoi(digits)
+	if err != nil || v > MaxVersion || strings.ContainsAny(digits, "+-") {
 		return ErrBadName
 	}
 
-	fs.Version = v
+	if digits != text {
+		v = -v
+	}
+
+	fs.Version, fs.HasVersion = v, true
 
 	return nil
 }

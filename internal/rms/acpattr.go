@@ -73,6 +73,12 @@ type ACPAttributes struct {
 
 	// Read only.
 
+	// BlockSize and Accessibility are a tape file's (ATR$C_BLOCKSIZE
+	// and ATR$C_HDR1_ACC): HDR2's block length and HDR1's accessibility
+	// character.
+	BlockSize     uint16
+	Accessibility byte
+
 	// Name is the file's name as its header records it (ATR$C_ASCNAME):
 	// "NAME.TYP;VER" on a volume VMS wrote, "NAME.TYP" on one ods2 wrote
 	// (it leaves the version to the directory entry).

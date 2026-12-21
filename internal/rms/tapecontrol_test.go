@@ -21,7 +21,7 @@ func TestTapeACPSpace(t *testing.T) {
 	today := ansilabel.Date{Year: 2026, Day: 354}
 	mt, _, path := labeledUnit(t, "SPACE1", today, TapeMount{})
 
-	f, _, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: "A.DAT", Today: today}, true)
+	f, _, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: "A.DAT;1", Today: today}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestTapeACPSpace(t *testing.T) {
 	read('b')
 	read('c')
 	read(0)
-	space(-5, -3, ErrACPEndOfFile)
+	space(-5, -3, ErrTapeBeginningOfFile)
 	read('a')
 	space(10, 2, ErrACPEndOfFile)
 	read(0)
@@ -75,11 +75,11 @@ func TestTapeACPSpace(t *testing.T) {
 
 	read('a')
 
-	if err := mt.TapeACPRewindVolume("MUA0:"); !errors.Is(err, ErrACPAccessConflict) {
+	if err := mt.TapeACPRewindVolume("MUA0:"); !errors.Is(err, ErrTapeFileAccessed) {
 		t.Errorf("REWINDVOL with a file accessed: %v", err)
 	}
 
-	if err := mt.TapeACPPositionEnd("MUA0:"); !errors.Is(err, ErrACPAccessConflict) {
+	if err := mt.TapeACPPositionEnd("MUA0:"); !errors.Is(err, ErrTapeFileAccessed) {
 		t.Errorf("POSEND with a file accessed: %v", err)
 	}
 
@@ -116,7 +116,7 @@ func TestTapeACPSpaceThenWrite(t *testing.T) {
 	today := ansilabel.Date{Year: 2026, Day: 354}
 	mt, _, path := labeledUnit(t, "SPACE2", today, TapeMount{})
 
-	f, _, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: "A.DAT", Today: today}, true)
+	f, _, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: "A.DAT;1", Today: today}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ func TestTapeACPPositions(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, info, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: name, CurrentPosition: true, Today: today}, false)
+		_, info, err := mt.TapeACPCreate("MUA0:", TapeCreate{Name: name + ";1", CurrentPosition: true, Today: today}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -187,7 +187,7 @@ func TestTapeACPPositions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "*.*;*"})
+	info, err := mt.TapeACPLookup("MUA0:", TapeLookup{Name: "*.*;*", Wild: true})
 	if err != nil || info.Spec != "A.DAT;1" {
 		t.Errorf("the first file after REWINDVOL: %+v, %v", info, err)
 	}

@@ -509,11 +509,24 @@ func TestFileSpecs(t *testing.T) {
 	}
 
 	for _, bad := range []string{
-		``, `"unterminated`, `"ABC"X`, `A B.C`, `"` + strings.Repeat("X ", 9) + `"`, `ABC;-1`, `ABC;40000`,
+		``, `"unterminated`, `"ABC"X`, `A B.C`, `"` + strings.Repeat("X ", 9) + `"`, `ABC;--1`, `ABC;40000`,
 		`ABC;X`, strings.Repeat("A", 40) + ".B", "\"TAB\tIN\"", `"lower*"`,
 	} {
 		if fs, err := ParseFileSpec(bad); err == nil && bad != `"lower*"` {
 			t.Errorf("%q parsed: %+v", bad, fs)
+		}
+	}
+
+	// A version, ";0" too, is given or not; a negative one is a relative
+	// version, which VMS 7.1's ACP took and found nothing for
+	// (testdata/ans199's A04).
+	for spec, want := range map[string]FileSpec{
+		"ABC":    {Name: "ABC"},
+		"ABC;0":  {Name: "ABC", HasVersion: true},
+		"ABC;-1": {Name: "ABC", Version: -1, HasVersion: true},
+	} {
+		if fs, err := ParseFileSpec(spec); err != nil || fs != want {
+			t.Errorf("%s: %+v, %v", spec, fs, err)
 		}
 	}
 

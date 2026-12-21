@@ -31,17 +31,20 @@ import (
 // labeled one, in order:
 //
 //   - a VOL1 accessibility character other than a space needs
-//     /OVERRIDE=ACCESSIBILITY, else %INIT-F-NOVOLACC;
+//     /OVERRIDE=ACCESSIBILITY, else %INIT-F-FILACCERR, as VMS 7.1 said
+//     even to SYSTEM (testdata/ans199's C01);
 //   - a protected volume (one with a VOL2) needs the caller to be its
-//     owner, or to have write access by its protection, or VOLPRO, else
-//     %INIT-F-NOVOLPRO;
+//     owner, or to have write access by its protection, or VOLPRO or
+//     BYPASS, else %INIT-F-NOBYPASS, as VMS 7.1 said to a stranger
+//     without privileges (ans199's P02; which privileges pass is
+//     unconfirmed);
 //   - a first file that hasn't expired (its expiration date, the
 //     volume's, after today) needs /OVERRIDE=EXPIRATION, else
 //     %INIT-F-FILNOTEXP.
 //
 // /OVERRIDE=ACCESSIBILITY and EXPIRATION need VOLPRO or the volume's
-// ownership, as the Dictionary says (INIT-F-NOVOLPRO). The messages and
-// the order are unconfirmed until testdata/ans199.
+// ownership, as the Dictionary says (INIT-F-NOVOLPRO, unconfirmed). The
+// order is unconfirmed.
 
 // InitializeOptions are INITIALIZE device label's qualifiers.
 type InitializeOptions struct {
@@ -214,11 +217,11 @@ func (c *Context) mayOverwriteTape(physical string, o InitializeOptions) error {
 	}
 
 	if labels.Volume.Accessibility != 0 && !o.overrides("ACCESSIBILITY") {
-		return mountFailure(vmserrors.INIT_NOVOLACC)
+		return mountFailure(vmserrors.INIT_FILACCERR)
 	}
 
 	if !c.mayWriteTapeVolume(labels.Protection) {
-		return mountFailure(vmserrors.INIT_NOVOLPRO)
+		return mountFailure(vmserrors.INIT_NOBYPASS)
 	}
 
 	if first := labels.First; first != nil && c.today().Before(first.Expires) && !o.overrides("EXPIRATION") {

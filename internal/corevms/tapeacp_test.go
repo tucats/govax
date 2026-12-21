@@ -35,10 +35,11 @@ func labeledFixture(t *testing.T) (*Environment, *arena, uint32) {
 	return env, a, ch
 }
 
-// TestTapeACPFunctions: IO$_CREATE!IO$M_CREATE!IO$M_ACCESS writes a
-// file's labels from its record attributes, IO$_WRITEVBLK its blocks,
-// IO$_DEACCESS its trailers; IO$_ACCESS!IO$M_ACCESS with FIB$V_REWIND
-// finds it by name, returning its ID and name, and its attributes;
+// TestTapeACPFunctions: IO$_CREATE!IO$M_CREATE!IO$M_ACCESS with
+// FIB$V_WRITE writes a file's labels from its record attributes,
+// IO$_WRITEVBLK its blocks, IO$_DEACCESS its trailers; IO$_ACCESS!
+// IO$M_ACCESS with FIB$V_REWIND and a directory ID finds it by name,
+// returning its ID and name, and its attributes (FAT$M_NOSPAN added);
 // IO$_READVBLK reads its blocks and then SS$_ENDOFFILE; IO$_MODIFY does
 // nothing; a name not there is SS$_NOSUCHFILE; on a tape mounted foreign
 // the ACP's functions are SS$_ILLIOFUNC.
@@ -56,11 +57,11 @@ func TestTapeACPFunctions(t *testing.T) {
 	fat := a.alloc(32)
 	putBytes(t, env, fat, []byte{2, 2, 80, 0})
 
-	fibd, fib := newFIB(a, 64, 0)
+	fibd, fib := newFIB(a, 64, vmsdef.Symbols["FIB$M_WRITE"])
 	resd, resbuf := a.outDesc(40)
 	reslen := a.alloc(2)
 
-	r0, st, _, _ := tapeQIO(t, env, a, ch, fnCreate, fibd, a.desc("notes.txt"), reslen, resd,
+	r0, st, _, _ := tapeQIO(t, env, a, ch, fnCreate, fibd, a.desc("notes.txt;1"), reslen, resd,
 		a.attrList(attrEntry{"RECATTR", 32, fat}))
 	if r0 != ssNormal || st != ssNormal {
 		t.Fatalf("IO$_CREATE = %#x, IOSB %#x", r0, st)
@@ -83,7 +84,7 @@ func TestTapeACPFunctions(t *testing.T) {
 		}
 	}
 
-	if r0, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess); r0 != ssNormal || st != ssNormal {
+	if r0, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess, fibd); r0 != ssNormal || st != ssNormal {
 		t.Fatalf("IO$_DEACCESS = %#x, IOSB %#x", r0, st)
 	}
 
@@ -96,7 +97,7 @@ func TestTapeACPFunctions(t *testing.T) {
 
 	attr := a.alloc(32)
 
-	r0, st, _, _ = tapeQIO(t, env, a, ch, fnAccessOp, fibd, a.desc("NOTES.TXT"), reslen, resd,
+	r0, st, _, _ = tapeQIO(t, env, a, ch, fnAccessOp, fibd, a.desc("NOTES.TXT;1"), reslen, resd,
 		a.attrList(attrEntry{"RECATTR", 32, attr}))
 	if r0 != ssNormal || st != ssNormal {
 		t.Fatalf("IO$_ACCESS = %#x, IOSB %#x", r0, st)
@@ -106,7 +107,7 @@ func TestTapeACPFunctions(t *testing.T) {
 		t.Errorf("found %q", a.readString(resbuf, n))
 	}
 
-	if got := readBytes(t, env, attr, 4); !bytes.Equal(got, []byte{2, 2, 80, 0}) {
+	if got := readBytes(t, env, attr, 4); !bytes.Equal(got, []byte{2, 2 | 8, 80, 0}) {
 		t.Errorf("RECATTR % x", got)
 	}
 
@@ -121,11 +122,11 @@ func TestTapeACPFunctions(t *testing.T) {
 		t.Errorf("a read past the end: IOSB %#x", st)
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess); st != ssNormal {
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess, fibd); st != ssNormal {
 		t.Errorf("IO$_DEACCESS = IOSB %#x", st)
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnAccess, fibd, a.desc("OTHER.TXT")); uint32(st) != ssNoSuchFil {
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnAccess, fibd, a.desc("OTHER.TXT;1")); uint32(st) != ssNoSuchFil {
 		t.Errorf("OTHER.TXT: IOSB %#x", st)
 	}
 
@@ -152,20 +153,23 @@ func TestTapeACPFunctions(t *testing.T) {
 	}
 }
 
-// TestTapeACPForeign: a tape mounted foreign has no ACP.
+// TestTapeACPForeign: a tape mounted foreign has no ACP, its file
+// functions failing in R0.
 func TestTapeACPForeign(t *testing.T) {
 	env, a, ch, _ := tapeFixture(t, true, true)
 	fibd, _ := newFIB(a, 64, 0)
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnAccess, fibd, a.desc("X.DAT")); uint32(st) != ssIllIoFunc {
-		t.Errorf("IO$_ACCESS of a foreign tape: IOSB %#x", st)
+	if r0, _, _, _ := tapeQIO(t, env, a, ch, fnAccess, fibd, a.desc("X.DAT")); r0 != ssIllIoFunc {
+		t.Errorf("IO$_ACCESS of a foreign tape: R0 %#x", r0)
 	}
 }
 
 // TestTapeACPControl: IO$_ACPCONTROL's FIB$C_SPACE lets a file written
 // be read and moves through it, the blocks moved in the IOSB;
 // FIB$C_REWINDFIL brings it back to its start; FIB$C_NEXTVOL is
-// SS$_ILLIOFUNC; a space with no file accessed is SS$_FILNOTACC.
+// SS$_ILLIOFUNC; a space with no file accessed is SS$_FILNOTACC, and
+// FIB$C_REWINDVOL with one SS$_FILALRACC; a read of the file being
+// written is SS$_NOPRIV in R0.
 func TestTapeACPControl(t *testing.T) {
 	env, a, ch := labeledFixture(t)
 
@@ -191,8 +195,8 @@ func TestTapeACPControl(t *testing.T) {
 		t.Errorf("SPACE with no file accessed: %#x", st)
 	}
 
-	fibd, _ := newFIB(a, 64, 0)
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnCreate, fibd, a.desc("A.DAT")); st != ssNormal {
+	fibd, _ := newFIB(a, 64, vmsdef.Symbols["FIB$M_WRITE"])
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnCreate, fibd, a.desc("A.DAT;1")); st != ssNormal {
 		t.Fatalf("IO$_CREATE: IOSB %#x", st)
 	}
 
@@ -205,8 +209,8 @@ func TestTapeACPControl(t *testing.T) {
 		}
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadV, buf, 512); uint32(st) != ssIllIoFunc {
-		t.Errorf("a read of the file written: IOSB %#x", st)
+	if r0, _, _, _ := tapeQIO(t, env, a, ch, fnReadV, buf, 512); r0 != ssNoPriv {
+		t.Errorf("a read of the file written: R0 %#x", r0)
 	}
 
 	if st, n := control("SPACE", -2); st != ssNormal || n != 2 {
@@ -217,7 +221,7 @@ func TestTapeACPControl(t *testing.T) {
 		t.Errorf("a read after SPACE -2: IOSB %#x, %d, %c", st, n, a.readByte(buf))
 	}
 
-	if st, n := control("SPACE", 5); st != vmsdef.Symbols["SS$_ENDOFFILE"] || n != 1 {
+	if st, n := control("SPACE", 5); st != vmsdef.Symbols["SS$_ENDOFFILE"] || n != 0 {
 		t.Errorf("SPACE 5 = %#x, %d", st, n)
 	}
 
@@ -233,11 +237,11 @@ func TestTapeACPControl(t *testing.T) {
 		t.Errorf("NEXTVOL = %#x", st)
 	}
 
-	if st, _ := control("REWINDVOL", 0); st != vmsdef.Symbols["SS$_ACCONFLICT"] {
+	if st, _ := control("REWINDVOL", 0); st != vmsdef.Symbols["SS$_FILALRACC"] {
 		t.Errorf("REWINDVOL with a file accessed = %#x", st)
 	}
 
-	if _, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess); st != ssNormal {
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess, fibd); st != ssNormal {
 		t.Fatalf("IO$_DEACCESS: IOSB %#x", st)
 	}
 

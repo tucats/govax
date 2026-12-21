@@ -54,8 +54,20 @@ var (
 	// backspaced (the I/O manual's MAGNETIC_TAPE.MAR).
 	ErrTapeFileWriting = errors.New("rms: the file is being written") // SS$_ILLIOFUNC
 
-	// ErrTapeBadName is a name a tape can't keep.
+	// ErrTapeBadName is a name a tape can't keep, or a lookup can't look
+	// for: none at all, or a wildcard without FIB$M_WILD.
 	ErrTapeBadName = errors.New("rms: not a tape file name") // SS$_BADFILENAME
+
+	// ErrTapeNoMoreFiles is a wildcard lookup's that goes on (its
+	// context nonzero) and finds nothing more.
+	ErrTapeNoMoreFiles = errors.New("rms: no more files") // SS$_NOMOREFILES
+
+	// ErrTapeFileAccessed is a function that moves to another file, or
+	// accesses one, while a file is accessed.
+	ErrTapeFileAccessed = errors.New("rms: a file is accessed") // SS$_FILALRACC
+
+	// ErrTapeBeginningOfFile is a space back past a file's first block.
+	ErrTapeBeginningOfFile = errors.New("rms: beginning of file") // SS$_BEGOFFILE
 )
 
 // TapeError is a tape ACP function that the drive refused, or that met
@@ -119,21 +131,36 @@ type TapeFileInfo struct {
 	Spec    string
 }
 
-// TapeLookup is what IO$_ACCESS looks for.
+// TapeLookup is what IO$_ACCESS looks for (VMS 7.1's rules, held to
+// testdata/ans199's A and B cases).
 type TapeLookup struct {
-	// Name is the file specification (p2), "" to look a file up by ID.
+	// ByID looks the file up by its ID, else by Name: the caller's choice
+	// by the FIB's directory ID, which VMS 7.1 left 0 for a lookup by
+	// file ID and nonzero for one by name.
+	ByID bool
+
+	// Name is the file specification (p2) of a lookup by name. It needs
+	// a version (";0" any, a negative one none), else
+	// ErrACPBadVersion, and a wildcard needs Wild, else ErrTapeBadName,
+	// as does no name at all; each said only once there is a file on the
+	// tape to compare it with, an empty volume's lookup being
+	// ErrACPNoSuchFile whatever it names.
 	Name string
 
-	// ID is the file ID to look for when Name is "".
-	ID FileID
+	// ID is the file ID a lookup by ID looks for: from the current
+	// position on, or over the whole tape with FindFID (FIB$M_FINDFID).
+	ID      FileID
+	FindFID bool
 
 	// Rewind says the lookup starts at the beginning of the tape
 	// (FIB$V_REWIND), else at the current position.
 	Rewind bool
 
-	// Context is a wildcard lookup's context (FIB$L_WCC): the index of
-	// the file found last, the lookup starting after it; 0 to start
-	// afresh.
+	// Wild says the name may have wildcards (FIB$M_WILD in
+	// FIB$W_NMCTL), and Context, a wildcard lookup's FIB$L_WCC, that it
+	// goes on after the current file, to the end of the volume
+	// (ErrTapeNoMoreFiles there); 0 starts afresh.
+	Wild    bool
 	Context int
 }
 
@@ -159,7 +186,16 @@ type TapeCreate struct {
 
 	// Attributes are the file's attributes (p5): its record attributes,
 	// which make HDR2 and HDR3, and its expiration date. Nil for none.
-	Attributes *ACPAttributes
+	// RecordAttributes says the list gave the record attributes: without
+	// them a file has fixed records the size of a block, carriage-return
+	// carriage control, as VMS 7.1 gave B.DAT (testdata/ans199's A03).
+	// Expiration says the list gave the expiration date, 0 for none, as
+	// RMS gave tp197's files' (testdata/tp197's files.tap); without it a
+	// file expires the day it is created, as VMS 7.1's ACP wrote
+	// ans199's.
+	Attributes       *ACPAttributes
+	RecordAttributes bool
+	Expiration       bool
 
 	// Today is the date, the file's creation date.
 	Today ansilabel.Date
@@ -370,36 +406,57 @@ func infoOf(e tapeEntry) TapeFileInfo {
 	return TapeFileInfo{ID: e.hdrs.id(), Index: e.index, Name: name, Version: v, Spec: ansilabel.SpecOf(name, v)}
 }
 
-// matcher is the test a lookup makes of each file.
-func (l TapeLookup) matcher() (func(tapeHeaders) bool, bool, error) {
+// matcher is the test a lookup makes of each file, and the error a name
+// it can't look for gives once there is a file to compare it with.
+func (l TapeLookup) matcher() (func(tapeHeaders) bool, error) {
+	if l.ByID {
+		return func(h tapeHeaders) bool { return h.id().Num == l.ID.Num }, nil
+	}
+
 	if l.Name == "" {
-		return func(h tapeHeaders) bool { return h.id().Num == l.ID.Num }, false, nil
+		return nil, ErrTapeBadName
 	}
 
 	spec, err := ansilabel.ParseFileSpec(l.Name)
-	if err != nil {
-		return nil, false, ErrTapeBadName
+	wildName := strings.ContainsAny(spec.Name, "*%") && !spec.ANSI
+
+	switch {
+	case err != nil || spec.Name == "", wildName && !l.Wild:
+		return nil, ErrTapeBadName
+	case !spec.HasVersion:
+		return nil, ErrACPBadVersion
 	}
 
 	return func(h tapeHeaders) bool {
 		name := h.name()
-		if spec.Wild && !WildMatch(spec.Name, name) || !spec.Wild && spec.Name != name {
+		if wildName && !WildMatch(spec.Name, name) || !wildName && spec.Name != name {
 			return false
 		}
 
-		return spec.Version == 0 || spec.WildVersion || spec.Version == h.h1.Version()
-	}, spec.Wild, nil
+		switch {
+		case spec.WildVersion, spec.Version == 0:
+			return true
+		case spec.Version < 0:
+			return false
+		}
+
+		return spec.Version == h.h1.Version()
+	}, nil
 }
 
 // TapeACPLookup is IO$_ACCESS's lookup on the labeled tape mounted on
-// device: the first file l matches, from the beginning of the tape with
-// Rewind, after Context's file for a wildcard lookup that has one, and
-// otherwise from the current position, on to the end of the volume and
-// then from its beginning back to where it started (the wrap
-// unconfirmed). INITIALIZE's empty file never matches. The tape is left
-// in the file's data, and the file is the current position's. It fails
-// with ErrACPNoSuchFile when nothing matches, ErrACPAccessConflict while
-// a file is accessed, and ErrTapeBadName for a name a tape can't have.
+// device (TapeLookup): the first file l matches, from the beginning of
+// the tape with Rewind; for a wildcard lookup that goes on, from the
+// file after the current one to the end of the volume; for a lookup by
+// ID, from the current position to the end, or over the whole tape
+// with FindFID; and otherwise from the current position on to the end
+// of the volume and then from its beginning back to where it started,
+// as VMS 7.1 found A.DAT after C.DAT (testdata/ans199's A04).
+// INITIALIZE's empty file never matches. The tape is left in the file's
+// data, and the file is the current position's. It fails with
+// ErrACPNoSuchFile when nothing matches (ErrTapeNoMoreFiles for a
+// wildcard lookup that goes on), ErrACPAccessConflict while a file is
+// accessed, and the name's error (TapeLookup's Name).
 func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, error) {
 	_, acp, u, err := t.labeledMount(device)
 	if err != nil {
@@ -410,21 +467,26 @@ func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, e
 		return TapeFileInfo{}, ErrACPAccessConflict
 	}
 
-	match, wild, err := l.matcher()
-	if err != nil {
-		return TapeFileInfo{}, err
-	}
+	match, nameErr := l.matcher()
 
-	start, wrap := acp.next, !l.Rewind
+	start, wrap, more := acp.next, !l.Rewind, false
 	if l.Rewind {
 		start = 1
 	}
 
-	if wild && l.Context > 0 {
-		start, wrap = l.Context+1, false
+	switch {
+	case l.ByID && l.FindFID:
+		start, wrap = 1, false
+	case l.ByID:
+		wrap = false
+	case l.Wild && l.Context != 0:
+		start, wrap, more = acp.next+1, false, true
 	}
 
-	var found tapeEntry
+	var (
+		found  tapeEntry
+		failed error
+	)
 
 	visit := func(stop int) func(tapeEntry) bool {
 		return func(e tapeEntry) bool {
@@ -432,7 +494,17 @@ func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, e
 				return true
 			}
 
-			if !e.hdrs.empty() && match(e.hdrs) {
+			if e.hdrs.empty() {
+				return false
+			}
+
+			if nameErr != nil {
+				failed = nameErr
+
+				return true
+			}
+
+			if match(e.hdrs) {
 				found = e
 
 				return true
@@ -443,16 +515,19 @@ func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, e
 	}
 
 	_, ok, err := scanFiles(u, start, visit(0))
-	if err == nil && !ok && wrap && start > 1 {
+	if err == nil && failed == nil && !ok && wrap && start > 1 {
 		_, ok, err = scanFiles(u, 1, visit(start))
 		ok = ok && found.index > 0
 	}
 
-	if err != nil {
+	switch {
+	case err != nil:
 		return TapeFileInfo{}, err
-	}
-
-	if !ok || found.index == 0 {
+	case failed != nil:
+		return TapeFileInfo{}, failed
+	case (!ok || found.index == 0) && more:
+		return TapeFileInfo{}, ErrTapeNoMoreFiles
+	case !ok || found.index == 0:
 		return TapeFileInfo{}, ErrACPNoSuchFile
 	}
 
@@ -549,13 +624,14 @@ func (f *TapeFile) toDataEnd(u *TapeUnit) error {
 // file c names written at the end of the volume (after its last file,
 // in place of INITIALIZE's empty one when that is all the tape holds),
 // at its beginning with Rewind, or at the current position with
-// CurrentPosition, what follows it on the tape lost. The file at that
-// place must have expired, unless the mount overrides it
-// (ErrTapeNotExpired). Its header labels are written (HDR1 to HDR4,
-// without HDR3, and HDR4 unless the name needs it, for a mount
-// /NOHDR3), and a tape mark; open says to open it for writing, else
-// it is closed at once, empty. Its sequence number is one more than the
-// file before it's, 1 for the first.
+// CurrentPosition, what follows it on the tape lost: VMS 7.1 wrote K.DAT
+// over C.DAT at the current position, though C.DAT's expiration date
+// hadn't come (testdata/ans199's A09; that no create checks it,
+// unconfirmed). Its name needs a version (ErrACPBadVersion). Its header
+// labels are written (HDR1 and HDR2 alone for a mount /NOHDR3), and a
+// tape mark; open says to open it for writing, else it is closed at
+// once, empty. Its sequence number is one more than the file before
+// it's, 1 for the first.
 func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*TapeFile, TapeFileInfo, error) {
 	m, acp, u, err := t.labeledMount(device)
 	if err != nil {
@@ -571,15 +647,17 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 	}
 
 	spec, err := ansilabel.ParseFileSpec(c.Name)
-	if err != nil || spec.Wild || spec.Name == "" {
+
+	switch {
+	case err != nil || spec.Wild || spec.Name == "":
 		return nil, TapeFileInfo{}, ErrTapeBadName
+	case !spec.HasVersion:
+		return nil, TapeFileInfo{}, ErrACPBadVersion
 	}
 
-	// The files before the place, for the sequence number, and the one
-	// at it, for its expiration.
+	// The files before the place, for the sequence number.
 	var (
 		before   []tapeEntry
-		at       *tapeEntry
 		position = 1
 	)
 
@@ -596,8 +674,6 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 			return false
 		}
 
-		at = &e
-
 		return true
 	})
 	if err != nil {
@@ -609,12 +685,8 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 
 		// INITIALIZE's empty file, alone on the tape, gives way.
 		if n := len(before); n > 0 && before[n-1].hdrs.empty() {
-			at, before, position = &before[n-1], before[:n-1], n
+			before, position = before[:n-1], n
 		}
-	}
-
-	if at != nil && !m.OverrideExpiration && c.Today.Before(at.hdrs.h1.Expires) {
-		return nil, TapeFileInfo{}, ErrTapeNotExpired
 	}
 
 	sequence := 1
@@ -650,7 +722,10 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 		return nil, TapeFileInfo{}, err
 	}
 
+	// The name as given, though a mount /NOHDR3 keeps only its first 17
+	// characters on the tape (VMS 7.1's result name, ans199's A10).
 	info := infoOf(tapeEntry{index: position, hdrs: hdrs})
+	info.Name, info.Spec = spec.Name, ansilabel.SpecOf(spec.Name, version)
 	f := &TapeFile{table: t, key: normalizeDeviceName(device), info: info, hdrs: hdrs, write: true}
 	acp.open, acp.next = f, position
 
@@ -666,45 +741,47 @@ func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*Tap
 const systemCode = "DECFILE11A"
 
 // newHeaders are the header labels of a new file on m's volume, named
-// name, of version v and sequence number sequence, as VMS 7.1 wrote a
-// file's on testdata/tp197's files.tap: HDR1 with the volume's label as
-// the file set, section 1, created today, no expiration date unless the
-// attributes give one, VMS's system code; HDR2 from the record
-// attributes; HDR3 the record attributes themselves; HDR4 the rest of
-// the name (written for every file, unless the mount is /NOHDR3, when
-// only a name over 17 characters has one).
+// name, of version v and sequence number sequence, as VMS 7.1 wrote them
+// (testdata/tp197's files.tap, testdata/ans199's scratch.tap): HDR1 with
+// the volume's label as the file set, section 1, created today, expiring
+// today unless the attributes give the date, VMS's system code; HDR2 from
+// the record attributes; HDR3 the record attributes as the create gave
+// them (TapeCreate's RecordAttributes for none); HDR4 the rest of the
+// name. A mount /NOHDR3 writes neither HDR3 nor HDR4, a long name cut to
+// HDR1's 17 characters.
 func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeHeaders {
 	fileID, rest := ansilabel.SplitName(name)
 
 	h1 := ansilabel.Header1{
 		FileID: fileID, FileSet: m.Volume.ID, Section: 1, Sequence: sequence,
-		Created: c.Today, System: systemCode,
+		Created: c.Today, Expires: c.Today, System: systemCode,
 	}
 	h1.SetVersion(v)
 
 	var fat [ansilabel.AttributesSize]byte
 
 	if a := c.Attributes; a != nil {
-		copy(fat[:], a.RecordAttributes[:])
+		if c.RecordAttributes {
+			copy(fat[:], a.RecordAttributes[:])
+		}
 
-		if a.Expires != 0 {
-			h1.Expires = ansilabel.DateOf(vmsdef.GoTime(a.Expires))
+		if c.Expiration {
+			h1.Expires = ansilabel.Date{}
+			if a.Expires != 0 {
+				h1.Expires = ansilabel.DateOf(vmsdef.GoTime(a.Expires))
+			}
 		}
 	}
 
-	// A tape has no allocation: the end of file is block 1, byte 0, as
-	// files.tap's HDR3s say.
-	binary.LittleEndian.PutUint32(fat[4:], 0)
-	binary.LittleEndian.PutUint32(fat[8:], 1<<16)
-	binary.LittleEndian.PutUint16(fat[12:], 0)
+	if !c.RecordAttributes {
+		fat[0], fat[1] = fatFixed, fatCR
+		binary.LittleEndian.PutUint16(fat[2:], uint16(m.BlockSize))
+	}
 
 	h := tapeHeaders{h1: h1, h2: header2For(fat, m.BlockSize)}
 
 	if !m.NoHDR3 {
 		h.h3 = &ansilabel.Header3{Attributes: fat}
-	}
-
-	if !m.NoHDR3 || rest != "" {
 		h.h4 = &ansilabel.Header4{NameRest: rest}
 	}
 
@@ -725,9 +802,10 @@ const (
 // shows VMS 7.1 wrote it: fixed records F, their size the record
 // length; variable (and stream) records D, the record length the
 // largest record and its 4-byte count (the block size for a record size
-// of 0); undefined U, the record length 512 (unconfirmed: files.tap's
-// one undefined file); the form control A for FORTRAN carriage control,
-// a space for carriage return, M for none.
+// of 0); undefined U, the record length the largest record's size
+// (FAT$W_MAXREC: files.tap's 512), or the block size for none, as VMS
+// 7.1 wrote testdata/ans199's D.DAT; the form control A for FORTRAN
+// carriage control, a space for carriage return, M for none.
 func header2For(fat [ansilabel.AttributesSize]byte, blockSize uint32) *ansilabel.Header2 {
 	rsize := int(binary.LittleEndian.Uint16(fat[2:]))
 
@@ -737,7 +815,10 @@ func header2For(fat [ansilabel.AttributesSize]byte, blockSize uint32) *ansilabel
 	case fatFixed:
 		h2.RecordFormat, h2.RecordLength = ansilabel.FormatFixed, rsize
 	case fatUndefined:
-		h2.RecordFormat, h2.RecordLength = ansilabel.FormatUndefined, 512
+		h2.RecordFormat, h2.RecordLength = ansilabel.FormatUndefined, int(blockSize)
+		if maxrec := int(binary.LittleEndian.Uint16(fat[16:])); maxrec > 0 {
+			h2.RecordLength = maxrec
+		}
 	default:
 		h2.RecordFormat, h2.RecordLength = ansilabel.FormatVariable, int(blockSize)
 		if fat[0]&0x0F == fatVariable && rsize > 0 {
@@ -951,14 +1032,32 @@ func (t *MountTable) TapeACPAttributes(device string, info TapeFileInfo) (ACPAtt
 	return tapeAttributes(h), nil
 }
 
-// tapeAttributes are the attributes a file's header labels h give.
+// fatNoSpan is FAT$M_NOSPAN, which VMS 7.1's ACP adds to every tape
+// file's record attributes when it gives them (testdata/ans199's A04,
+// F01), though HDR3 keeps the attributes as they were given.
+const fatNoSpan = 0x08
+
+// tapeAttributes are the attributes a file's header labels h give: its
+// name, its record attributes (HDR3's, or made from HDR2 without one),
+// FAT$M_NOSPAN added, HDR2's block length, HDR1's accessibility, and
+// its creation and expiration dates.
 func tapeAttributes(h tapeHeaders) ACPAttributes {
-	a := ACPAttributes{Name: ansilabel.SpecOf(h.name(), h.h1.Version())}
+	a := ACPAttributes{Name: ansilabel.SpecOf(h.name(), h.h1.Version()), Accessibility: ' '}
 
 	if h.h3 != nil {
 		copy(a.RecordAttributes[:], h.h3.Attributes[:])
 	} else if h.h2 != nil {
 		a.RecordAttributes = attributesFromHeader2(*h.h2)
+	}
+
+	a.RecordAttributes[1] |= fatNoSpan
+
+	if h.h2 != nil {
+		a.BlockSize = uint16(h.h2.BlockLength)
+	}
+
+	if acc := h.h1.Accessibility; acc != 0 {
+		a.Accessibility = acc
 	}
 
 	if !h.h1.Created.IsZero() {
@@ -972,9 +1071,10 @@ func tapeAttributes(h tapeHeaders) ACPAttributes {
 	return a
 }
 
-// attributesFromHeader2 are the record attributes HDR2 alone says
-// (unconfirmed): its format, its form control, and its record length,
-// less a variable record's count.
+// attributesFromHeader2 are the record attributes HDR2 alone says, as
+// VMS 7.1 gave them for a file of a mount /NOHDR3 (testdata/ans199's
+// A10): its format, its form control, and its record length, less a
+// variable record's count, as the record size and the largest record's.
 func attributesFromHeader2(h2 ansilabel.Header2) (fat [32]byte) {
 	size := h2.RecordLength
 
@@ -996,7 +1096,7 @@ func attributesFromHeader2(h2 ansilabel.Header2) (fat [32]byte) {
 	}
 
 	binary.LittleEndian.PutUint16(fat[2:], uint16(size))
-	binary.LittleEndian.PutUint32(fat[8:], 1<<16)
+	binary.LittleEndian.PutUint16(fat[16:], uint16(size))
 
 	return fat
 }

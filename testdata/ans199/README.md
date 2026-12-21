@@ -214,11 +214,72 @@ otherwise:
   (generation 1, version 06); an empty file's HDR3 has end-of-file
   block 0.
 
+## The fifth run, the oracle's (2026-12-20)
+
+The second run of the whole probe ended without a failure: its capture
+is `vax/ans199.capture`, and its reels `vax/scratch.tap`,
+`vax/prot.tap`, and `vax/access.tap`. Beyond the fourth run's rules, it
+showed:
+
+- a lookup by file ID (the directory ID 0) goes forward from the
+  tape's position only, unless FIB$M_FINDFID asks it to look over the
+  whole tape; a lookup by name with the directory ID 0 is
+  SS$_BADPARAM; a lookup by name without FIB$M_REWIND wraps round to
+  the beginning; the result name comes back only for a lookup by name;
+- name errors (BADFILEVER, BADFILENAME) are found only against a file
+  to compare with: on an empty volume every lookup is SS$_NOSUCHFILE;
+- a create at the current position writes over a file that hasn't
+  expired (A09's C.DAT): there is no expiration check;
+- HDR3 holds a create's record attributes as given; a file without
+  them has fixed records of the block size, carriage return; HDR1's
+  expiration date is the creation date unless the attribute list gives
+  one; a mount /NOHDR3 writes neither HDR3 nor HDR4, the name cut to 17
+  characters in HDR1, the result name whole;
+- IO$_ACCESS with IO$M_CREATE writes HDR1 without dates, HDR2 with
+  undefined records of the block size and no carriage control, and
+  keeps none of the attributes given;
+- the attributes of a file whose labels have no HDR3 come from HDR2:
+  the record size and the largest record, no end-of-file block;
+  ATR$C_BLOCKSIZE is HDR2's block length, ATR$C_HDR1_ACC HDR1's
+  accessibility character, ATR$C_BUFFER_OFFSET 0, ATR$C_UIC the
+  device's owner, ATR$C_FPRO 0, ATR$C_FILNAM the name in RAD-50;
+  ATR$C_USERLABEL and ATR$C_ENDLBLAST are SS$_BADATTRIB, after the
+  lookup has stored the file ID and the name;
+- IO$_MODIFY clears the FIB's file ID and directory ID; IO$_DEACCESS
+  stores the file ID, its relative volume 0;
+- IO$_ACPCONTROL's REWINDVOL and POSEND with a file open are
+  SS$_FILALRACC; SPACE past the file's end is SS$_ENDOFFILE and before
+  its beginning SS$_BEGOFFILE, the count 0 when it fails; NEXTVOL and
+  REWINDFIL with no file open are SS$_FILNOTACC, CLSEREXCP and
+  REWINDVOL succeed;
+- a mounted volume with a VOL2 makes its owner the drive's owner UIC
+  and its protection the drive's, its read and write as VOL2 gives them
+  and execute and delete (logical and physical) granted to every
+  category: [200,200] and S:RWPL,O:RWPL,G:RPL,W:PL for
+  /PROTECTION=(S:RWED,O:RWED,G:RE,W); MOUNT/PROTECTION and /OWNER_UIC
+  give theirs, the protection as given; a volume without a VOL2 is the
+  mounter's, its protection all access;
+- /OVERRIDE=ACCESSIBILITY needs no privilege, and
+  /OVERRIDE=OWNER_IDENTIFIER changes nothing;
+- INITIALIZE/PROTECTION writes VOL1 with accessibility `1` and label
+  version `4`, HDR1 (and EOF1) with accessibility `1`, and
+  `VOL2D%C000200A00200` for (S:RWED,O:RWED,G:RE,W) and [200,200]; what
+  those characters encode is the follow-up probe ans199b's question.
+
 ## The oracle
 
-Multitest's `TestANS199Oracle` (subtask 7, after the author's run) runs
-the probe at govax, a multiuser system with the node name SIMVAX, and
-compares each case but S00 with VMS's capture, and the reels govax
-writes with `vax/*.tap`, byte for byte, once the dates that each run
-writes (the labels' creation dates, ANS199's CRE=) are replaced by the
-run's own.
+Multitest's `TestANS199Oracle` runs the probe at govax, a multiuser
+system with the node name SIMVAX, its clock started at the VAX run's
+start (2026-12-20 20:45) so that the labels carry the same dates, and
+DEFAULT's identifier added, as the VAX's rights database had it. It
+compares each case but S00 with `vax/ans199.capture` after masks for
+what a run's history leaves (operation counts, lock names, process
+IDs), and the reels govax writes with `vax/*.tap`, record by record.
+`ans199Differ` and `ans199ReelDiffer` list what govax doesn't yet do as
+VMS did, with the reason; the oracle checks them for stale entries. The
+only entries are prot.tap's VOL1, VOL2, HDR1, and EOF1, VMS's encoding
+of a volume's protection, for ans199b.
+
+With `ANS199_DUMP=FILE` govax's capture is written to FILE; with
+`ANS199_CASES=DIR` each case's masked text, VMS's and govax's, and
+govax's reels are written to DIR.
