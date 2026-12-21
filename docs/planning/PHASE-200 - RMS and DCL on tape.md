@@ -206,7 +206,7 @@ The program's are Phase 197's Part B. This phase's own:
    labels, the next volume asked for, the next reel's checks, a file
    read across volumes, $NXTVOL.
 10. **FORTRAN and PL/I**: a program of each writing and reading a tape
-    file at govax.
+    file at govax. (done 2026-12-21)
 11. **The documents**: USERS-GUIDE.md (tapes in COPY, DIRECTORY, TYPE,
     OPEN), HELP, VAX-VMS-INTERNALS.md's tape section, MACRO32-MANUAL.md
     (an RMS example on tape), the READMEs, PLAN.md, CLAUDE.md.
@@ -293,6 +293,16 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtask 10 (2026-12-21, ahead of subtask 9, which waits on the
+  author's run of rms200b): FORTRAN and PL/I on a tape, held by
+  dclcmd's `TestTapeFortran` and `TestTapePLI`. A FORTRAN program
+  writes a formatted sequential file on a tape (FTNRTL's OPEN, WRITE,
+  CLOSE), reads it to its end, and appends with ACCESS='APPEND'; the
+  file is variable-length with FORTRAN carriage control, HDR2's 'A'. A
+  PL/I program writes a RECORD file and a STREAM file, reads the first
+  to its ENDFILE, and appends with ENV(APPEND). Both ran through RMS's
+  tape services (subtask 6) without a change.
 
 - Subtasks 7 and 8 (2026-12-21): C06's refusals, each as VMS 7.1 said
   it, and with them `TestRMS200Oracle` complete, its differ lists empty
