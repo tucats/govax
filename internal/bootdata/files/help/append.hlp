@@ -37,6 +37,10 @@
    input files found are appended.  An input that finds files but
    selects none reports nothing.
 
+   An input or the output can be a file on a labeled tape that is
+   mounted.  Appending to a file on a tape writes after its end and
+   ends the volume there, so any files after it on the tape are lost.
+
 2 Qualifiers
 /BACKUP
 

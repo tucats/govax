@@ -445,6 +445,17 @@
 
    A mount of an empty drive waits for a reel (see the Description).
 
+   The files on a labeled tape can be used with COPY, DIRECTORY, TYPE,
+   APPEND, CREATE, OPEN, READ, and WRITE, and with the RMS services for
+   a sequential file.  A tape has no directories, so its files are in
+   the directory [].  A new file is written after the last file on the
+   tape.  Writing on a tape ends the volume at the point written, so
+   appending to a file removes any files after it.  A file on a tape
+   can't be deleted, renamed, or changed in place: DELETE, PURGE,
+   RENAME, SET FILE/PROTECTION, and SET SECURITY report an error.  A
+   volume set, a file that continues on a second reel, is not yet
+   supported.
+
 2 Examples
 
    1.$ MOUNT DUA1 USERDISK

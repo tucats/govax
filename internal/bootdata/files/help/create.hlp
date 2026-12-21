@@ -24,7 +24,8 @@
    DUA0:[WORK]NOTES.TXT, or NOTES.TXT with the default directory on a
    volume, is created with variable-length records and carriage return
    carriage control, as VMS creates a text file.  If the file exists,
-   CREATE creates a new version.
+   CREATE creates a new version.  On a labeled tape that is mounted,
+   the file is written after the last file on the tape.
 
    A host file is a plain host text file, with each line ending in the
    host convention: a line feed on Unix and macOS, and a carriage return

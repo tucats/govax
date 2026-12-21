@@ -97,6 +97,10 @@
    last modified, which stands for all four dates, and you are its
    owner.
 
+   COPY copies files to and from a labeled tape that is mounted.  A new
+   file is written after the last file on the tape, and any directory
+   in the output specification is ignored, since a tape has none.
+
 2 Qualifiers
 /BACKUP
 

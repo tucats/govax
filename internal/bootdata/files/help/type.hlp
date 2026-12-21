@@ -51,6 +51,8 @@
    govax's HFSRTL routines.  govax's own TYPE, built in, runs instead
    when TYPE.EXE isn't there.
 
+   TYPE also displays a file on a labeled tape that is mounted.
+
 2 Qualifiers
 /BACKUP
 

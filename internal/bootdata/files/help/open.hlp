@@ -36,6 +36,11 @@
    name types the file from the point that READ has reached.  Once the
    name is deassigned, READ and CLOSE can't reach the file.
 
+   The file can be on a labeled tape that is mounted.  OPEN/WRITE
+   writes a new file, with print carriage control in blocks of 512
+   bytes, after the last file on the tape.  OPEN/APPEND writes after
+   the end of the file, and any files after it on the tape are lost.
+
 2 Qualifiers
 /APPEND
 

@@ -4906,6 +4906,9 @@ access to a file, the listing shows the reason in place of the details.
 report format. (`SHOW ACL file`, the older form, displays only the
 access control list.)
 
+DIRECTORY also lists the files on a mounted labeled tape, in the order
+of the tape (see [Files on a tape](#files-on-a-tape)).
+
 `/BRIEF`, the default, lists only the names, and `/FULL` lists
 everything in each file's header. If you specify both, the last one
 counts. At a terminal, `/FULL`'s "File attributes" line is broken
@@ -5001,6 +5004,9 @@ displayed line by line. In a command procedure, `TYPE SYS$INPUT`
 displays the lines that follow it, and TYPE of a logical name that
 DCL's OPEN defined displays the file from the record that READ has
 reached.
+
+TYPE also displays a file on a mounted labeled tape (see [Files on a
+tape](#files-on-a-tape)).
 
 A device that holds no files is read as itself: `TYPE NL:` displays
 nothing and succeeds, and `TYPE TT:` displays what you type until
@@ -5200,6 +5206,9 @@ COPY source[,...] destination      (or source+source)
 Copies files between the host and a volume, or between volume locations
 (see [Moving files](#moving-files-between-the-host-and-a-volume)).
 
+COPY also copies files to and from a mounted labeled tape (see [Files
+on a tape](#files-on-a-tape)).
+
 **Destination names.** If the destination is only a directory, or if
 its name is `*`, each output file takes the name of its source file. If
 the destination type is `*` or is omitted, the output file takes the
@@ -5302,6 +5311,9 @@ CREATE/NAME_TABLE [/PARENT_TABLE=table] [/PROTECTION=(...)] [/QUOTA=n]
 terminal, the input is the lines you type, up to Ctrl/Z. In a command
 procedure, the input is the data lines that follow the command.
 
+On a mounted labeled tape, CREATE writes the new file after the last
+file on the tape (see [Files on a tape](#files-on-a-tape)).
+
 ```text
 $ CREATE SETUP.DAT
 ITEM ONE
@@ -5390,6 +5402,10 @@ host file, named in quotation marks, whose lines are its records; a host
 file has the Stream_LF record format a copy of it would have, so APPEND
 of one to a variable-length file such as a procedure made with EDIT
 warns `%APPEND-W-INCOMPAT` and appends it.
+
+An input or the output can also be a file on a mounted labeled tape.
+Appending to a file on a tape removes any files after it on the tape
+(see [Files on a tape](#files-on-a-tape)).
 
 ```text
 $ APPEND/LOG A.TXT,B.TXT ALL.TXT
@@ -6765,9 +6781,10 @@ A program reaches the files on a labeled tape through the magnetic
 tape ACP's `$QIO` functions, as on VMS: `IO$_CREATE`, `IO$_ACCESS`
 (by name, wildcards, or file ID), `IO$_DEACCESS`, `IO$_MODIFY`,
 `IO$_READVBLK` and `IO$_WRITEVBLK` of a file's blocks, and
-`IO$_ACPCONTROL`'s positioning functions. `DIRECTORY`, `COPY`, and
-RMS's file operations on a tape are not yet supported. The
-`VAX-VMS-INTERNALS.md` tutorial describes the labels and the ACP.
+`IO$_ACPCONTROL`'s positioning functions. The DCL commands, the DCL
+file I/O commands, and RMS also read and write the files on a labeled
+tape (see [Files on a tape](#files-on-a-tape)). The `VAX-VMS-INTERNALS.md`
+tutorial describes the labels and the ACP.
 
 `SHOW DEVICE/FULL` of a tape drive displays its density, its format,
 and the volume status that the driver reports (beginning-of-tape,
@@ -6945,6 +6962,110 @@ $ DISMOUNT MDA0:
 
 When ALICE dismounts `MDA2:`, the volume remains mounted for BOB, with a
 mount count of 1.
+
+#### Files on a tape
+
+When a labeled tape is mounted, you can use its files with the DCL
+commands, the DCL file I/O commands, and the RMS services, as on VMS
+7.1. A
+program in MACRO, FORTRAN, or PL/I uses the same calls that it uses for
+a sequential file on a disk. A tape has no directories: VMS shows its
+files in the directory `[]`, and ignores any other directory in a file
+specification for a new file.
+
+A tape is read and written in order, so a file on a tape differs from a
+file on a disk in the following ways:
+
+- A new file is written after the last file on the tape.
+- Writing on a tape ends the volume at the point written. When you
+  append to a file (with `APPEND`, `OPEN/APPEND`, or an RMS `$OPEN` for
+  writing), the records go after the end of the file, and any files
+  after it on the tape are lost.
+- A file can't be deleted, renamed, or rewritten in place, and its
+  protection can't be changed.
+- A tape can hold two files with the same name and version.
+- A search (`DIRECTORY`, `F$SEARCH`, or RMS `$SEARCH`) starts at the
+  position of the tape, continues to the end of the volume, and wraps
+  around to the beginning. The files are listed in that order, not in
+  alphabetical order.
+
+The following example writes a file on a tape and reads it back:
+
+```text
+$ INITIALIZE MUA0: SCR001
+$ MOUNT MUA0: SCR001
+%MOUNT-I-MOUNTED, SCR001 mounted on _GOVAX$MUA0:
+$ COPY/LOG NOTES.TXT MUA0:
+%COPY-S-COPIED, SYS$SYSROOT:[SYSMGR]NOTES.TXT;1 copied to MUA0:[]NOTES.TXT;1 (3 records)
+$ TYPE MUA0:NOTES.TXT
+first line
+second line
+third line
+$ OPEN/WRITE OUT MUA0:LOG.TXT
+$ WRITE OUT "written by DCL"
+$ CLOSE OUT
+$ DIRECTORY MUA0:
+
+Directory MUA0:[]
+
+NOTES.TXT;1         LOG.TXT;1
+
+Total of 2 files.
+$ DELETE MUA0:LOG.TXT;1
+%DELETE-W-FILNOTDEL, error deleting MUA0:[]LOG.TXT;1
+-RMS-F-IOP, operation invalid for file organization or device
+```
+
+The commands that use files accept a file on a tape as follows:
+
+| Command | On a tape |
+| --- | --- |
+| `COPY` | Copies files to a tape from a disk or the host, and from a tape to a disk or the host |
+| `DIRECTORY` | Lists the files, with its usual qualifiers. `/FULL` shows the dates and record attributes from the labels, and a file ID made of the sequence number, section number, and volume number of the file |
+| `TYPE` | Types a file |
+| `APPEND` | Appends to a file on a tape, or from one. The carriage control of the two files must match (`%APPEND-E-INCOMPAT`) |
+| `CREATE` | Creates a text file after the last file on the tape |
+| `OPEN`, `READ`, `WRITE`, `CLOSE` | Read and write a file. `OPEN/WRITE` creates a file with print carriage control in blocks of 512 bytes |
+| `F$SEARCH`, `F$PARSE`, `F$FILE_ATTRIBUTES` | Work as on a disk. `F$FILE_ATTRIBUTES` returns 0 for the allocation and the end of file |
+
+The commands that change a file in place refuse a file on a tape with
+the messages that VMS 7.1 reported:
+
+| Command | Message |
+| --- | --- |
+| `DELETE` | `%DELETE-W-FILNOTDEL`, with `-RMS-F-IOP` |
+| `PURGE` | `%PURGE-W-FILNOTPUR`, with `-RMS-F-IOP`, for each older version |
+| `RENAME` | `%RENAME-E-OPENIN`, with `-RMS-F-IOP` |
+| `SET FILE/PROTECTION` | `%SET-E-PRONOTCHG` and `%SET-E-PROERR`, with `-LIB-F-INVFILSPE` |
+| `SET SECURITY` | `%SET-F-WRITEERR`, with `-SYSTEM-W-NOSUCHFILE` |
+| `CREATE/DIRECTORY` | `%CREATE-E-DIRNOTCRE`, with `-LIB-F-INVFILSPE` |
+
+A program reaches a file on a tape through the RMS services for a
+sequential file: `$CREATE`, `$OPEN`, `$CONNECT`, `$GET`, `$PUT`,
+`$FIND`, `$REWIND`, `$DISPLAY`, `$CLOSE`, `$PARSE`, and `$SEARCH`, and,
+for block I/O, `$READ` and `$WRITE`. Every record format is supported.
+The following rules apply:
+
+- A file on a tape is always sequential. `$CREATE` of a relative or
+  indexed file returns `RMS$_DEV`.
+- The block size of a new file is the block size of the mount
+  (`MOUNT/BLOCKSIZE`, 2048 bytes by default), or the value of
+  `FAB$W_BLS`, rounded up to an even number and at least 20. A record
+  that can't fit in a block returns `RMS$_CRE` at `$CREATE`, or
+  `RMS$_RSZ` at `$PUT`.
+- The `FAB$V_POS` option creates the file at the position of the tape,
+  and `FAB$V_RWO` at its beginning. Either one ends the volume there.
+- `$UPDATE` and `$TRUNCATE` return `RMS$_CUR`. `$DELETE`, `$EXTEND`,
+  `$ERASE`, `$RENAME`, and `$SPACE` return `RMS$_IOP`. `$FLUSH`
+  succeeds and does nothing.
+- `$NXTVOL` returns `RMS$_EOF`.
+
+The FORTRAN and PL/I run-time libraries use these services, so a
+FORTRAN `OPEN` or a PL/I `OPEN` of a file on a tape works as it does on
+a disk, `ACCESS='APPEND'` and `ENVIRONMENT(APPEND)` included.
+
+A volume set (a file that continues on a second reel) is not yet
+supported.
 
 #### SET VOLUME
 
@@ -9551,6 +9672,11 @@ close it, even after the procedure ends. As on VMS, the file is a
 process-permanent file. A program that opens the logical name (with
 `$OPEN` or `$CREATE`) reads or writes the same file, at the same
 position, as `READ` and `WRITE` do.
+
+The file can be on a mounted labeled tape. `OPEN/WRITE` then writes a
+new file after the last file on the tape, and `OPEN/APPEND` removes any
+files after the file that it opens (see [Files on a
+tape](#files-on-a-tape)).
 
 `SYS$INPUT`, `SYS$OUTPUT`, `SYS$ERROR`, and `SYS$COMMAND` don't need to
 be opened. `READ SYS$COMMAND` and `INQUIRE` read from the terminal,
