@@ -188,8 +188,10 @@ The program's are Phase 197's Part B. This phase's own:
    reads and writes, COPY to and from a tape (host files too), TYPE's Go
    fallback. (done 2026-12-20)
 5. **Names and DIRECTORY**: $PARSE and $SEARCH on a tape, DIRECTORY
-   (brief and its qualifiers), F$SEARCH, F$PARSE.
-6. **A program's RMS on a tape**: $CREATE, $OPEN, $CONNECT, $GET,
+   (brief and its qualifiers), F$SEARCH, F$PARSE. (done 2026-12-20;
+   the services $PARSE and $SEARCH moved to subtask 6, with the rest of
+   a program's RMS)
+6. **A program's RMS on a tape**: $PARSE and $SEARCH, $CREATE, $OPEN, $CONNECT, $GET,
    $PUT, $FIND, $REWIND, $SPACE, $DISPLAY, $CLOSE, $READ and $WRITE,
    $NXTVOL's refusal until subtask 9; the FOP options; TYPE.EXE through
    it; DCL's OPEN, READ, WRITE; F$FILE_ATTRIBUTES.
@@ -217,11 +219,67 @@ and its `.tap` files are committed in `testdata/rms200/vax`, and
 Started 2026-12-20: the survey, decisions, and subtasks written; the
 probe rms200 written and run at govax, ready for the author's run on
 simh; tape records (`rms.TapeStream`) and the utilities on a tape
-(COPY, TYPE's fallback) done. Next is subtask 5, names and DIRECTORY.
+(COPY, TYPE's fallback), DIRECTORY, F$SEARCH, and F$PARSE done. The
+author's simh run of rms200 is under way; its capture's C cases so far
+are read in the log (2026-12-20, subtask 5). Next is subtask 6, a
+program's RMS on a tape.
 
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtask 5: names and DIRECTORY, from the C cases of the author's
+  rms200 run, read as it went (the run not yet done). DIRECTORY of a
+  tape (`rms/tapedirectory.go`): "Directory MUA0:[]", each file's facts
+  from its labels (`tapeEntryAttributes`: HDR3's attributes, EOF1's
+  blocks used and allocated, an empty file 0/0, the file ID
+  (sequence,section,volume), no revision date, "Version limit: 0", all
+  access, the owner VOL2's or the lister's). The listing's writer takes
+  entries (`dirEntry`, `listEntries`) from a disk directory or a tape.
+  VMS's search order (C02): a search starts at the file the tape is
+  at, wraps round, and leaves the tape there; a lookup without a
+  wildcard leaves it at the file found, a read after it
+  (`TapeFiles`); a name's directory is ignored (`[000000]`, `[FOO]`
+  list every file). Two layout rules C02 confirmed, for disks too
+  (DEVIATIONS-RESOLVED.md had them unconfirmed): /FILE_ID's column is
+  two spaces after the name, 19 wide; a field goes on a new line once
+  the line has reached the terminal's width (80: the dates of
+  /DATE=ALL past the second, then the owner and protection), not when
+  the field would pass it (a 75-column /FILE_ID line took the
+  protection, 96 in all). F$SEARCH searches a tape (`Session.Search`);
+  F$PARSE takes a tape name by its syntax, the default directory filled
+  in (VMS: `MUA0: [RMS200] T .TXT ;1`). COPY's OPENIN for a tape input
+  not there names it `MUA0:[]M.TXT;`, its version as given
+  (`NotFoundError.Tape`), as VMS did. Tests: rms's
+  `TestTapeSearchParse` and the search order in `TestTapeFilesChosen`;
+  dclcmd's `TestTapeDirectory`.
+
+  What the capture showed for later subtasks, recorded here: COPY of a
+  file whose longest record and count pass the block (M.TXT, 2045;
+  BIG.DAT) is refused at the create, `COPY-E-OPENOUT` naming
+  `MUA0:[RMS200]M.TXT;1` (the default directory, the input's version),
+  `-RMS-E-CRE`, `-SYSTEM-F-BADATTRIB`, then NOTCOPIED, %X106710A2
+  (subtask 7); COPY from a tape counts records too, and the disk copy
+  keeps the tape file's creation date and loses "Non-spanned"; some
+  disk copies got "Erase before deletion", which the originals hadn't,
+  by no rule yet seen (V, VFC, SCR, FTN, E, LONG, N; not T, F80, S,
+  SLF, U); U.BIN's copy back is "longest 2048" from 1536 bytes (the
+  reel will tell whether the block is padded); `COPY T.TXT MUA0:V.TXT;5`
+  said `;5` and DIRECTORY showed `;5` while the tape was mounted, `;1`
+  after a remount (the reel's HDR1 to tell); `;-1`, `;2`, `;6` FNF.
+  DELETE and PURGE are FILNOTDEL and FILNOTPUR over RMS$_IOP, the file
+  named `MUA0:[]V.TXT;1`; RENAME on the tape OPENIN
+  `MUA0:[RMS200]F80.DAT;1` over IOP, to it NOTSAMEDEV; APPEND to a tape
+  file and from one both succeed; SET FILE/PROTECTION PRONOTCHG and
+  PROERR over LIB-F-INVFILSPE; SET SECURITY WRITEERR over NOSUCHFILE;
+  CREATE/DIRECTORY DIRNOTCRE over INVFILSPE; COPY to `MUA0:[X]V.TXT`
+  succeeds; SET DEFAULT MUA0:[] is %X00030001 and SHOW DEFAULT
+  `MUA0:[RMS200]`, DIRECTORY then listing the tape; CREATE of a tape
+  file works; DCL's OPEN/WRITE, READ (EOF at the end), OPEN/APPEND,
+  and OPEN/READ/WRITE all work. F$SEARCH of `MUA0:*.*;*` gave one
+  file: F$FILE_ATTRIBUTES's open of it ended the search (not
+  imitated; the oracle's to list). The second `L` hung on VMS inside
+  F$FILE_ATTRIBUTES, and the case recovered.
 
 - Subtask 4: the utilities on a tape. `FileLocation.Tape`, set by
   `Session.Side` for a name on a drive with a labeled mount

@@ -73,9 +73,12 @@ func TestTapeNameOf(t *testing.T) {
 }
 
 // TestTapeFilesChosen: the list of a tape's files has each one's
-// attributes and EOF1's block count; a name with no version or ;0
-// chooses the first file of each name, ;* every one, ;n that version,
-// a wildcard every name it matches; nothing is a *NotFoundError.
+// attributes and EOF1's block count. A search (a wildcard, or ;*) gives
+// every match from the file the tape is at round to it again, and
+// leaves the tape there; a lookup without one gives the first match from
+// there (no version or ;0 any version, ;n that one) and leaves the tape
+// at it, as VMS 7.1's searches of a tape did (testdata/rms200's C02);
+// nothing is a *NotFoundError.
 func TestTapeFilesChosen(t *testing.T) {
 	t.Parallel()
 
@@ -95,28 +98,37 @@ func TestTapeFilesChosen(t *testing.T) {
 
 	for _, c := range []struct {
 		text string
+		at   int   // the file the tape is at before
 		want []int // the files' places
+		next int   // the file it is at after
 	}{
-		{"MUA0:V.TXT", []int{1}},
-		{"MUA0:V.TXT;0", []int{1}},
-		{"MUA0:V.TXT;*", []int{1, 3}},
-		{"MUA0:V.TXT;5", []int{3}},
-		{"MUA0:*.TXT", []int{1, 2}},
-		{"MUA0:%.TXT;*", []int{1, 2, 3}},
+		{"MUA0:V.TXT", 4, []int{1}, 1},
+		{"MUA0:V.TXT", 2, []int{3}, 3},
+		{"MUA0:V.TXT;0", 1, []int{1}, 1},
+		{"MUA0:V.TXT;5", 1, []int{3}, 3},
+		{"MUA0:V.TXT;*", 4, []int{1, 3}, 4},
+		{"MUA0:*.TXT", 2, []int{2, 3, 1}, 2},
+		{"MUA0:%.TXT;*", 3, []int{3, 1, 2}, 3},
 	} {
+		s.Mounts.setTapeNext("MUA0", c.at)
+
 		n, _ := s.TapeNameOf(c.text)
 
 		got, err := s.TapeFiles(n)
 		if err != nil || len(got) != len(c.want) {
-			t.Errorf("%s: %+v %v", c.text, got, err)
+			t.Errorf("%s at %d: %+v %v", c.text, c.at, got, err)
 
 			continue
 		}
 
 		for i, e := range got {
 			if e.Index != c.want[i] {
-				t.Errorf("%s: file %d is %d, want %d", c.text, i, e.Index, c.want[i])
+				t.Errorf("%s at %d: file %d is %d, want %d", c.text, c.at, i, e.Index, c.want[i])
 			}
+		}
+
+		if next := s.Mounts.tapeNext("MUA0"); next != c.next {
+			t.Errorf("%s at %d: at %d after, want %d", c.text, c.at, next, c.next)
 		}
 	}
 
@@ -131,8 +143,7 @@ func TestTapeFilesChosen(t *testing.T) {
 }
 
 // TestTapeType: TYPE of a tape file shows its records as lines; a
-// wildcard heads each file with its name; several files by ";*" without
-// a wildcard are ambiguous.
+// wildcard, or ";*", heads each file with its name.
 func TestTapeType(t *testing.T) {
 	t.Parallel()
 
@@ -145,14 +156,18 @@ func TestTapeType(t *testing.T) {
 		t.Errorf("A.TXT: %q %v", got, err)
 	}
 
-	want := " \nMUA0:[]A.TXT;1\n \nalpha\n\nomega\n \nMUA0:[]B.TXT;1\n \nbeta\n"
+	// From the tape's beginning (TYPE of A.TXT left it after A.TXT):
+	// a name without a version matches every version.
+	s.Mounts.setTapeNext("MUA0", 1)
+
+	want := " \nMUA0:[]A.TXT;1\n \nalpha\n\nomega\n \nMUA0:[]B.TXT;1\n \nbeta\n \nMUA0:[]B.TXT;2\n \nbeta two\n"
 	if got, err := s.Type("MUA0:*.TXT"); err != nil || got != want {
 		t.Errorf("*.TXT: %q %v", got, err)
 	}
 
-	var ambiguous *AmbiguousError
-	if _, err := s.Type("MUA0:B.TXT;*"); !errors.As(err, &ambiguous) {
-		t.Errorf("B.TXT;*: %v", err)
+	want = " \nMUA0:[]B.TXT;1\n \nbeta\n \nMUA0:[]B.TXT;2\n \nbeta two\n"
+	if got, err := s.Type("MUA0:B.TXT;*"); err != nil || got != want {
+		t.Errorf("B.TXT;*: %q %v", got, err)
 	}
 }
 
@@ -241,5 +256,32 @@ func TestTapeFileAttributes(t *testing.T) {
 
 	if got := tapeFileAttributes(fat); string(got[:20]) != string(want) {
 		t.Errorf("% x\nwant\n% x", got[:20], want)
+	}
+}
+
+// TestTapeSearchParse: F$SEARCH's Search finds a tape's files in the
+// tape's order, named with "[]"; nothing found is no names; F$PARSE's
+// Parse takes a tape name apart by its syntax, as VMS 7.1's F$PARSE of
+// MUA0:[]T.TXT;1 gave MUA0:, the default directory, T, .TXT, ;1
+// (testdata/rms200's C08).
+func TestTapeSearchParse(t *testing.T) {
+	t.Parallel()
+
+	s := tapeSession(t)
+	writeText(t, s, "A.TXT", 0, "alpha")
+	writeText(t, s, "B.DAT", 0, "beta")
+	s.Mounts.setTapeNext("MUA0", 1)
+
+	if got, err := s.Search("MUA0:*.*;*"); err != nil || strings.Join(got, ",") != "MUA0:[]A.TXT;1,MUA0:[]B.DAT;1" {
+		t.Errorf("*.*;*: %q %v", got, err)
+	}
+
+	if got, err := s.Search("MUA0:NONE.TXT"); err != nil || len(got) != 0 {
+		t.Errorf("NONE.TXT: %q %v", got, err)
+	}
+
+	p, found, err := s.Parse("MUA0:[]A.TXT;1", "", "", false, false)
+	if err != nil || !found || p.Device != "MUA0:" || p.Name != "A" || p.Type != ".TXT" || p.Version != ";1" {
+		t.Errorf("Parse: %+v %v %v", p, found, err)
 	}
 }

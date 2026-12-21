@@ -10,21 +10,17 @@ import (
 // typeTape is TYPE of the files n names on a labeled tape (Phase 200):
 // each file's records read through the tape ACP and shown as a disk
 // file's are by its record attributes (typeRecords). A wildcard types
-// every file it matches, each under a heading of its name, as on a disk;
-// a version "*" without a wildcard that matches several files is an
-// *AmbiguousError. The file selection qualifiers but /CONFIRM don't
+// every file it matches, each under a heading of its name, as on a disk
+// (VMS 7.1, testdata/rms200's C04), as does the version "*". The file
+// selection qualifiers but /CONFIRM don't
 // apply to a tape file (unconfirmed).
-func (s *Session) typeTape(n TapeName, specText string, sel FileSelection, headed bool) (string, error) {
+func (s *Session) typeTape(n TapeName, sel FileSelection, headed bool) (string, error) {
 	files, err := s.TapeFiles(n)
 	if err != nil {
 		return "", fmt.Errorf("type: %w", err)
 	}
 
-	listed := n.Wild() || headed
-
-	if !listed && len(files) > 1 {
-		return "", fmt.Errorf("type: %w", &AmbiguousError{Spec: specText, Count: len(files), Verb: "TYPE"})
-	}
+	listed := n.Search() || headed
 
 	var buf bytes.Buffer
 

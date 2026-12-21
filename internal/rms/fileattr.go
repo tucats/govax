@@ -74,6 +74,10 @@ type FileAttributes struct {
 	Characteristics uint32
 	Journal         uint8
 
+	// Tape says the file is on a labeled tape (tapedirectory.go): it has
+	// no revision date and a version limit of 0.
+	Tape bool
+
 	// Owner is the owner's UIC, group in the high word and member in the
 	// low; Protection the file's protection mask (a bit set denies).
 	Owner      uint32

@@ -217,6 +217,16 @@ func (s *Session) Directory(specText string, opts DirectoryOptions) (string, boo
 			}
 		}
 
+		// A labeled tape's files are listed from its labels
+		// (tapedirectory.go).
+		if n, ok := s.TapeNameOf(text); ok {
+			if err := s.listTape(&l, text, n); err != nil {
+				return "", false, fmt.Errorf("directory: %w", err)
+			}
+
+			continue
+		}
+
 		err := s.eachSpec(text, func(vol *volume.Volume, r resolvedSpec) error {
 			// A name without a version lists every version, as VMS 7.3's
 			// DIRECTORY did (testdata/dcl50's round 4). A version given as
@@ -348,10 +358,38 @@ type directoryListing struct {
 	totalUsed, totalAlloc uint32
 }
 
-// list writes the files listed, found in the directory dirName, under
-// that directory's heading: a new one unless dirName is the directory
-// listed last.
+// dirEntry is one file a listing shows: its name as listed, its file
+// ID's text, whether the process may see its header's facts
+// (readable), and those facts. A volume's files read theirs from their
+// headers (list), a tape's from its labels (tapedirectory.go).
+type dirEntry struct {
+	name       string
+	fid        string
+	readable   func() bool
+	attributes func() (FileAttributes, error)
+}
+
+// list writes the files listed, found in the directory dirName on vol,
+// under that directory's heading (listEntries).
 func (l *directoryListing) list(vol *volume.Volume, dirName string, listed []filespec.Match) error {
+	entries := make([]dirEntry, len(listed))
+
+	for i, m := range listed {
+		entries[i] = dirEntry{
+			name:       m.ShortName(directoryVersionDelim),
+			fid:        m.Fid.String(),
+			readable:   func() bool { return readable(l.creds, vol, m) },
+			attributes: func() (FileAttributes, error) { return matchAttributes(vol, m) },
+		}
+	}
+
+	return l.listEntries(dirName, entries)
+}
+
+// listEntries writes entries, the files found in the directory dirName,
+// under that directory's heading: a new one unless dirName is the
+// directory listed last.
+func (l *directoryListing) listEntries(dirName string, listed []dirEntry) error {
 	opts := l.opts
 
 	if dirName != l.dir {
@@ -372,12 +410,12 @@ func (l *directoryListing) list(vol *volume.Volume, dirName string, listed []fil
 			return nil
 		}
 
-		for _, m := range listed {
-			if !readable(l.creds, vol, m) {
+		for _, e := range listed {
+			if !e.readable() {
 				continue
 			}
 
-			a, err := matchAttributes(vol, m)
+			a, err := e.attributes()
 			if err != nil {
 				return err
 			}
@@ -389,8 +427,8 @@ func (l *directoryListing) list(vol *volume.Volume, dirName string, listed []fil
 		return nil
 	}
 
-	for _, m := range listed {
-		name := m.ShortName(directoryVersionDelim)
+	for _, e := range listed {
+		name := e.name
 		if opts.NoHeading {
 			name = dirName + name
 		}
@@ -411,7 +449,7 @@ func (l *directoryListing) list(vol *volume.Volume, dirName string, listed []fil
 		// and the reason, and no blocks counted, as VMS 7.1's /FULL
 		// showed it (the probe's A.4, answer 12; the other columns' form
 		// unconfirmed). The brief form above lists it.
-		if !readable(l.creds, vol, m) {
+		if !e.readable() {
 			width := directoryNameWidth
 			if opts.Full {
 				width++
@@ -426,7 +464,7 @@ func (l *directoryListing) list(vol *volume.Volume, dirName string, listed []fil
 			continue
 		}
 
-		a, err := matchAttributes(vol, m)
+		a, err := e.attributes()
 		if err != nil {
 			return err
 		}
@@ -435,12 +473,12 @@ func (l *directoryListing) list(vol *volume.Volume, dirName string, listed []fil
 		l.alloc += a.Allocated
 
 		if opts.Full {
-			writeFullEntry(&l.b, name, m, a, opts)
+			writeFullEntry(&l.b, name, e.fid, a, opts)
 
 			continue
 		}
 
-		writeColumnsEntry(&l.b, name, m, a, l.cols, opts)
+		writeColumnsEntry(&l.b, name, e.fid, a, l.cols, opts)
 	}
 
 	l.count += len(listed)
@@ -584,32 +622,53 @@ func matchAttributes(vol *volume.Volume, m filespec.Match) (FileAttributes, erro
 
 // writeColumnsEntry writes one file's line with the columns cols asks
 // for: the name (on a line of its own when it's too long for its field),
-// then the file ID, size, date, owner, and protection.
-func writeColumnsEntry(b *strings.Builder, name string, m filespec.Match, a FileAttributes, cols, opts DirectoryOptions) {
+// then the file ID, size, date, owner, and protection. A field goes on a
+// new line once the line has reached the terminal's width (none for a
+// file or a log, opts.Width 0): at 80 columns, VMS 7.1's /SIZE=ALL/DATE=ALL/OWNER/PROTECTION of a
+// tape put the dates after the second, and the owner and protection, on
+// lines of their own, each line 80 columns when it broke, while its
+// /FILE_ID/SECURITY line of 75 columns took the protection after it, 96
+// in all (testdata/rms200's C02). The file ID is two spaces after the
+// name, in a field of 19 (C02).
+func writeColumnsEntry(b *strings.Builder, name, fid string, a FileAttributes, cols, opts DirectoryOptions) {
 	more := cols.File || cols.Size || cols.Date || cols.Owner || cols.Protection
+
+	width := opts.Width
+
+	var line strings.Builder
 
 	switch {
 	case !more:
 		// /ACL alone: the name in its field, the entries below it.
-		fmt.Fprintf(b, "%-*s", directoryNameWidth, name)
+		fmt.Fprintf(&line, "%-*s", directoryNameWidth, name)
 	case len(name) > directoryNameWidth:
-		fmt.Fprintf(b, "%s\n%-*s", name, directoryNameWidth, "")
+		fmt.Fprintf(b, "%s\n", name)
+		fmt.Fprintf(&line, "%-*s", directoryNameWidth, "")
 	default:
-		fmt.Fprintf(b, "%-*s", directoryNameWidth, name)
+		fmt.Fprintf(&line, "%-*s", directoryNameWidth, name)
+	}
+
+	add := func(field string) {
+		if width > 0 && line.Len() >= width {
+			b.WriteString(line.String() + "\n")
+			line.Reset()
+		}
+
+		line.WriteString(field)
 	}
 
 	if cols.File {
-		fmt.Fprintf(b, " %-18s", m.Fid.String())
+		add(fmt.Sprintf("  %-19s", fid))
 	}
 
 	if cols.Size {
 		switch cols.SizeMode {
 		case SizeAll:
-			fmt.Fprintf(b, "%9d/%-7d", a.Used(), a.Allocated)
+			add(fmt.Sprintf("%9d/%-7d", a.Used(), a.Allocated))
 		case SizeAllocation:
-			fmt.Fprintf(b, "%9d", a.Allocated)
+			add(fmt.Sprintf("%9d", a.Allocated))
 		default:
-			fmt.Fprintf(b, "%9d", a.Used())
+			add(fmt.Sprintf("%9d", a.Used()))
 		}
 	}
 
@@ -620,19 +679,19 @@ func writeColumnsEntry(b *strings.Builder, name string, m filespec.Match, a File
 		}
 
 		for _, d := range dates {
-			fmt.Fprintf(b, "  %s", dateColumnText(d, a))
+			add("  " + dateColumnText(d, a))
 		}
 	}
 
 	if cols.Owner {
-		fmt.Fprintf(b, "  %-31s", ownerText(a.Owner, opts))
+		add(fmt.Sprintf("  %-31s", ownerText(a.Owner, opts)))
 	}
 
 	if cols.Protection {
-		fmt.Fprintf(b, "  %s", directoryProtection(a.Protection))
+		add("  " + directoryProtection(a.Protection))
 	}
 
-	b.WriteString("\n")
+	b.WriteString(line.String() + "\n")
 
 	// /ACL's and /SECURITY's entries, each on a line of its own indented
 	// ten, after the file's line (VMS 7.1: the probe's [PROT93.ACE]).
@@ -646,7 +705,7 @@ func writeColumnsEntry(b *strings.Builder, name string, m filespec.Match, a File
 // writeFullEntry writes one file's DIRECTORY/FULL block, as VMS 7.3 laid
 // it out (testdata/dcl50's round 4, testdata/mar's listings), and the
 // blank line after it.
-func writeFullEntry(b *strings.Builder, name string, m filespec.Match, a FileAttributes, opts DirectoryOptions) {
+func writeFullEntry(b *strings.Builder, name, fid string, a FileAttributes, opts DirectoryOptions) {
 	optional := func(t uint64, none string) string {
 		if t == 0 {
 			return none
@@ -659,10 +718,15 @@ func writeFullEntry(b *strings.Builder, name string, m filespec.Match, a FileAtt
 
 	limit := versionLimitText(a)
 
-	fmt.Fprintf(b, "%-30sFile ID:  %-22s\n", name, m.Fid.String())
+	fmt.Fprintf(b, "%-30sFile ID:  %-22s\n", name, fid)
 	fmt.Fprintf(b, "%-30sOwner:    %s\n", sizes, ownerText(a.Owner, opts))
 	fmt.Fprintf(b, "Created:   %s\n", directoryTime(a.Created))
-	fmt.Fprintf(b, "Revised:   %s (%d)\n", directoryTime(a.Revised), a.Revision)
+	// A tape file has no revision date (VMS 7.1, testdata/tp197's F01).
+	if a.Revised == 0 {
+		b.WriteString("Revised:   <None specified>\n")
+	} else {
+		fmt.Fprintf(b, "Revised:   %s (%d)\n", directoryTime(a.Revised), a.Revision)
+	}
 	fmt.Fprintf(b, "Expires:   %s\n", optional(a.Expires, "<None specified>"))
 	fmt.Fprintf(b, "Backup:    %s\n", optional(a.Backup, "<No backup recorded>"))
 	b.WriteString("Effective: <None specified>\n")
@@ -901,6 +965,10 @@ func versionLimitText(a FileAttributes) string {
 
 		return fmt.Sprintf("Default version limit: %d", limit)
 
+	case a.Tape:
+		// A tape file's limit is 0, as VMS 7.1 shows it (testdata/
+		// tp197's F01).
+		return "Version limit: 0"
 	case a.VersionLimit == 0:
 		return "No version limit"
 	}

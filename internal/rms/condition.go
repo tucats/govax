@@ -98,6 +98,8 @@ func (s *Session) Condition(err error, spec, dna string, write bool) FileConditi
 		if c.Status == hfs.StatusDNF {
 			c.STV = ssNoSuchFile
 		}
+	case errors.As(err, &notFound) && notFound.Tape:
+		c.Name, c.Status = notFound.Spec, rmsFileNotFound
 	case errors.As(err, &notFound) || errors.Is(err, fs.ErrNotExist):
 		c.Status, c.STV = s.missing(spec, dna)
 	case write && !c.Host && s.dirMissing(spec, dna):

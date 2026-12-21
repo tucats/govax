@@ -101,7 +101,7 @@ func (s *Session) TypeSelected(specText string, sel FileSelection) (string, erro
 func (s *Session) TypeHeaded(specText string, sel FileSelection, headed bool) (string, error) {
 	// A file on a labeled tape is read through the tape ACP (tapetype.go).
 	if n, ok := s.TapeNameOf(specText); ok {
-		return s.typeTape(n, specText, sel, headed)
+		return s.typeTape(n, sel, headed)
 	}
 
 	var buf bytes.Buffer

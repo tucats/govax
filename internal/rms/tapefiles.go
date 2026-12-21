@@ -171,51 +171,95 @@ func (t *MountTable) TapeACPFiles(device string) ([]TapeEntry, error) {
 	}
 }
 
-// TapeFiles are the files on n's tape that n names, in their order on
-// the tape: by name and type, wildcards matching as on a disk, and by
-// version, "*" every one, a number above 0 that version, and none or 0
-// the first file of each name on the tape (a negative version matches
-// none, as the ACP's lookup has it; the probe's C05 asks VMS). Nothing
-// matching is a *NotFoundError.
+// Search reports whether n names files by a wildcard: in its name or
+// type, or the version "*".
+func (n TapeName) Search() bool { return n.Wild() || n.Version == "*" }
+
+// matchesVersion reports whether a file of version v answers n's
+// version: any for none or 0 (the ACP's rule, testdata/ans199), every
+// one for "*", else that version alone.
+func (n TapeName) matchesVersion(v int) bool {
+	switch n.Version {
+	case "", "0", "*":
+		return true
+	}
+
+	want, err := strconv.Atoi(n.Version)
+
+	return err == nil && want == v
+}
+
+// TapeFiles are the files on n's tape that n names, in the order VMS
+// 7.1's search of a tape gave them (testdata/rms200's C02): from the
+// file the tape is at to the end of the volume, then from its
+// beginning. A search (a wildcard, or the version "*") gives every file
+// it matches and leaves the tape where it started, so the next search
+// starts there too; a lookup without one gives the first match and
+// leaves the tape at it. Nothing matching is a *NotFoundError.
 func (s *Session) TapeFiles(n TapeName) ([]TapeEntry, error) {
+	start := s.Mounts.tapeNext(n.Device)
+
 	all, err := s.Mounts.TapeACPFiles(n.Device)
 	if err != nil {
 		return nil, err
 	}
 
-	var (
-		chosen []TapeEntry
-		seen   = map[string]bool{}
-	)
+	first := len(all)
 
-	for _, e := range all {
-		if !WildMatch(n.File(), e.Name) {
+	for i, e := range all {
+		if e.Index >= start {
+			first = i
+
+			break
+		}
+	}
+
+	ordered := append(append([]TapeEntry{}, all[first:]...), all[:first]...)
+
+	var chosen []TapeEntry
+
+	for _, e := range ordered {
+		if !WildMatch(n.File(), e.Name) || !n.matchesVersion(e.Version) {
 			continue
 		}
 
-		switch v := n.Version; {
-		case v == "*":
-		case v == "" || v == "0":
-			if seen[e.Name] {
-				continue
-			}
-
-			seen[e.Name] = true
-		default:
-			want, err := strconv.Atoi(v)
-			if err != nil || want != e.Version {
-				continue
-			}
-		}
-
 		chosen = append(chosen, e)
+
+		if !n.Search() {
+			break
+		}
 	}
 
-	if len(chosen) == 0 {
-		return nil, &NotFoundError{Spec: n.Shown + "[]" + n.File()}
+	switch {
+	case len(chosen) == 0:
+		s.Mounts.setTapeNext(n.Device, start)
+
+		return nil, &NotFoundError{Spec: n.Shown + "[]" + n.File() + ";" + n.Version, Tape: true}
+	case n.Search():
+		s.Mounts.setTapeNext(n.Device, start)
+	default:
+		s.Mounts.setTapeNext(n.Device, chosen[0].Index)
 	}
 
 	return chosen, nil
+}
+
+// tapeNext is the file (from 1) the labeled tape on device is at or
+// before, where the ACP's next lookup starts; 1 for none.
+func (t *MountTable) tapeNext(device string) int {
+	if _, acp, _, err := t.labeledMount(device); err == nil {
+		return acp.next
+	}
+
+	return 1
+}
+
+// setTapeNext makes next the file the labeled tape on device is at for
+// the ACP's next lookup.
+func (t *MountTable) setTapeNext(device string, next int) {
+	if _, acp, _, err := t.labeledMount(device); err == nil {
+		acp.next = next
+	}
 }
 
 // ReadTapeFile reads every record of e, a file on device's tape, as

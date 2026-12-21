@@ -33,8 +33,10 @@ func TestTapeCopy(t *testing.T) {
 		{"COPY/LOG T.TXT MUA0:OTHER.DAT", "%COPY-S-COPIED, SYS$SYSDEVICE:[R200]T.TXT;1 copied to MUA0:[]OTHER.DAT;0 (4 records)\n"},
 		{"COPY/LOG MUA0:T.TXT BACK.TXT", "%COPY-S-COPIED, MUA0:[]T.TXT;1 copied to SYS$SYSDEVICE:[R200]BACK.TXT;1 (4 records)\n"},
 		{"TYPE BACK.TXT", "first line\nsecond line\n\nfourth\n"},
-		{"COPY/LOG MUA0:*.* *.NEW", "%COPY-S-COPIED, MUA0:[]T.TXT;1 copied to SYS$SYSDEVICE:[R200]T.NEW;1 (4 records)\n" +
-			"%COPY-S-COPIED, MUA0:[]OTHER.DAT;1 copied to SYS$SYSDEVICE:[R200]OTHER.NEW;1 (4 records)\n" +
+		// The search starts at the file after T.TXT, which the copy
+		// before read (testdata/rms200's C02).
+		{"COPY/LOG MUA0:*.* *.NEW", "%COPY-S-COPIED, MUA0:[]OTHER.DAT;1 copied to SYS$SYSDEVICE:[R200]OTHER.NEW;1 (4 records)\n" +
+			"%COPY-S-COPIED, MUA0:[]T.TXT;1 copied to SYS$SYSDEVICE:[R200]T.NEW;1 (4 records)\n" +
 			"%COPY-S-NEWFILES, 2 files created\n"},
 		{"TYPE OTHER.NEW", "first line\nsecond line\n\nfourth\n"},
 	} {
@@ -47,7 +49,8 @@ func TestTapeCopy(t *testing.T) {
 		t.Errorf("DIRECTORY/FULL BACK.TXT\n%s", got)
 	}
 
-	if got := s.Run("COPY MUA0:NOSUCH.TXT X.X"); !strings.Contains(got, "-RMS-E-FNF, file not found") {
+	// Named with "[]" and the version as given (testdata/rms200's C03).
+	if got := s.Run("COPY MUA0:NOSUCH.TXT X.X"); got != "%COPY-E-OPENIN, error opening MUA0:[]NOSUCH.TXT; as input\n-RMS-E-FNF, file not found\n" {
 		t.Errorf("COPY MUA0:NOSUCH.TXT X.X\n%s", got)
 	}
 }

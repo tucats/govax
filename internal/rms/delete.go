@@ -86,6 +86,11 @@ type NotFoundError struct {
 	// nothing of that, as VMS 7.1's did (docs/planning/PHASE-139 - file
 	// selection qualifiers.md's B.3).
 	LeftOut bool
+
+	// Tape says Spec is a labeled tape's name as a message names it, its
+	// directory "[]" and its version as given: VMS 7.1's COPY said
+	// "error opening MUA0:[]M.TXT; as input" (testdata/rms200's C03).
+	Tape bool
 }
 
 // IsLeftOut reports whether err is a *NotFoundError of files found that

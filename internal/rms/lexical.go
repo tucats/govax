@@ -69,6 +69,12 @@ func (s *Session) Parse(spec, def, related string, syntaxOnly, noConceal bool) (
 
 	full := n.spec()
 
+	// A labeled tape has no directories to check: its name is its syntax
+	// (VMS 7.1, testdata/rms200's C08).
+	if s.onTape(n.String()) {
+		return p, true, nil
+	}
+
 	vol, ok := s.lookupVolume(full.Device)
 	if !ok {
 		// A device with no volume, a terminal, has nothing to check: VMS
@@ -99,9 +105,30 @@ func (s *Session) Parse(spec, def, related string, syntaxOnly, noConceal bool) (
 // with no default name. Each is written with its device as the user
 // named it ("DUA0:[WORK]LOGIN.COM;3"). A device that isn't mounted, or a
 // directory that isn't there (or that ods2 can't search), adds nothing;
-// a specification that can't be parsed is an error.
+// a specification that can't be parsed is an error. On a labeled tape
+// the files are those a search of the tape finds, in its order
+// (TapeFiles).
 func (s *Session) Search(spec string) ([]string, error) {
 	var names []string
+
+	// A labeled tape's files are found by a search of the tape
+	// (TapeFiles), each named "MUA0:[]NAME.TYPE;v".
+	if n, ok := s.TapeNameOf(spec); ok {
+		files, err := s.TapeFiles(n)
+		if err != nil {
+			if isNotFound(err) {
+				return nil, nil
+			}
+
+			return nil, err
+		}
+
+		for _, e := range files {
+			names = append(names, n.Spec(e.Name, e.Version))
+		}
+
+		return names, nil
+	}
 
 	err := s.eachSpec(spec, func(vol *volume.Volume, r resolvedSpec) error {
 		// A directory that isn't there holds no files, nor does one the
