@@ -204,7 +204,23 @@ The program's are Phase 197's Part B. This phase's own:
    three reels, but C08 and B03, where VMS hung)
 9. **Volume sets**: the probe rms200b, EOT on a labeled tape, EOV
    labels, the next volume asked for, the next reel's checks, a file
-   read across volumes, $NXTVOL.
+   read across volumes, $NXTVOL. In steps, by "Volume sets: the
+   design" below:
+   - 9a. The probe rms200b, run on simh. (done 2026-12-21: five runs,
+     the fifth committed)
+   - 9b. MOUNT of a set: the label list, the set in `TapeMount`
+     (labels, the volume loaded, the file set identifier),
+     `/INITIALIZE=CONTINUATION`, `/OVERRIDE=SET_IDENTIFICATION`.
+   - 9c. The switch in rms: EOT on a write ending the volume (EOV
+     labels, the reel unloaded), the next volume's checks and labels
+     (`TapeNextVolume`), reading on at EOV, going back (REMOUNT),
+     $NXTVOL; held to the probe's reels byte for byte.
+   - 9d. The operator: the requests and messages through OPCOM, the
+     answers (REPLY/TO with the label, /INITIALIZE_TAPE, /BLANK_TAPE,
+     /ABORT), the waits, in a program's RMS service and in a command.
+   - 9e. The utilities across the set: DIRECTORY (sizes summed, the
+     walk from the start), COPY, TYPE.
+   - 9f. `TestRMS200bOracle`.
 10. **FORTRAN and PL/I**: a program of each writing and reading a tape
     file at govax. (done 2026-12-21)
 11. **The documents**: USERS-GUIDE.md (tapes in COPY, DIRECTORY, TYPE,
@@ -420,6 +436,69 @@ reel byte for byte the fourth's.
   `I/O error initializing volume on _SIMVAX$MUA1:` and `parity error`
   (simh's answer to a read of an empty image), then the MOUNT NEW
   request.
+
+## Volume sets: the design
+
+From rms200b's runs (above) and the DCL Dictionary's MOUNT and REPLY:
+MOUNT's labels are "in ascending order according to relative volume
+number", there may be more labels than drives, and at EOT "the system
+requests the operator to mount the next volume ... The user is not
+informed of this request"; `/INITIALIZE=CONTINUATION` lets the
+operator give a blank reel (REPLY/BLANK_TAPE) a label MOUNT derives
+from the first, "ABCD02, ABCD03, and so forth"; `/OVERRIDE=
+SET_IDENTIFICATION` skips the check of a continuation volume's file
+set identifier.
+
+1. **The set is the mount's.** `TapeMount` gains the labels MOUNT was
+   given, the relative volume loaded (1 at the mount), and the set's
+   identifier (the first volume's label, HDR1's file set identifier).
+   MOUNT checks the reel loaded against the first label only. A
+   volume past the labels given is asked for with no label, "MOUNT
+   new relative volume n () on ..." (unconfirmed: VMS's text), and
+   takes the label the reply names; with `/INITIALIZE=CONTINUATION`
+   its label is derived as the DCL Dictionary says (the first label's
+   first four characters and the volume's number in two digits,
+   unconfirmed for a label of other than four characters).
+2. **rms switches, the caller asks.** rms knows the labels and the
+   reels; corevms and dclcmd know the operator. When a volume ends (a
+   write that reports EOT, a read that meets EOV1, $NXTVOL, or a
+   search from the set's start with a later volume loaded) rms writes
+   or skips what the volume needs (a tape mark, EOV1 to EOV4, two tape
+   marks, as VMS writes them), unloads the reel, and returns a
+   `*TapeVolumeNeeded` naming the request: MOUNT, MOUNT NEW, or
+   REMOUNT, the relative volume, and the label. The caller asks the
+   TAPES operators, waits, and gives rms the answer
+   (`TapeNextVolume`), which checks the reel now loaded (VOL1's label;
+   a continuation's HDR1, its section and file set identifier) and
+   writes or reads the next section's headers. A reel refused is
+   another `*TapeVolumeNeeded`, MOUNT NEW, with the message VMS sent
+   first ("RMS302 not on _node$MUA1:"; for a blank reel "I/O error
+   initializing volume on ..." and "parity error").
+3. **The answers.** REPLY/TO completes a MOUNT; a REMOUNT or a MOUNT
+   NEW needs the label as the reply's text, and without it is asked
+   again at once. REPLY/INITIALIZE_TAPE (a MOUNT NEW) initializes the
+   reel loaded with the label, after the expiration checks INITIALIZE
+   makes; REPLY/BLANK_TAPE (VOLPRO) initializes it without reading it.
+   After a plain MOUNT's answer the operators get "label mounted on
+   ...", from the requester; after a MOUNT NEW's, nothing. REPLY/ABORT
+   of a REMOUNT fails the service with SS$_ABORT; of a MOUNT going
+   forward, the process waits on, for the drive to change (a reel
+   loaded, then checked as an answer would be): VMS's job waited, and
+   what it waited for is govax's choice (unconfirmed).
+4. **The waits are the existing ones.** In a program, the RMS service
+   ($PUT, $GET, $NXTVOL, $SEARCH, $OPEN) keeps its state in the file's
+   handle and returns the scheduler's wait, called again when an
+   answer comes or the drive changes, as a mailbox `$PUT` is. In a
+   command (COPY, DIRECTORY, TYPE's fallback) the wait is
+   `Context.Wait`, as an assisted mount's; Ctrl/Y and a forced exit
+   end it as they end that mount. TYPE.EXE goes through the program's
+   path.
+5. **The rest is a file on one volume.** Sequence numbers run on
+   across the set, sections start at 1 with each file, and a file's
+   size is its sections' blocks added up (DIRECTORY's 600/600). The
+   ACP's own `$QIO` functions (a program reading a tape file through
+   IO$_READVBLK) don't switch volumes; they report the end of the
+   volume as Phase 199 left it (a follow-up).
 
 ## Progress log
 
