@@ -322,6 +322,11 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
     its notice; and SERVE waits for "terminated" as well as
     "completed", since `/NOTIFY` tells a job ending in an error as
     "terminated with error status".
+  - The author's first run on simh stopped in SETUP: the script's
+    WATCH for simh's "sim> " fired at the connection's own TAPE_LOAD,
+    which stops the simulator on purpose (the WATCH is gone), and the
+    rebuilt VAX had no queue database (`%JBC-E-JOBQUEDIS`): SETUP now
+    makes it, and SYS$BATCH, at VMS when they're missing.
   - Left for the volume sets themselves: govax's MOUNT of a label list
     gives INCVOLLABEL with a reason about /CONTAINER, which doesn't
     fit.

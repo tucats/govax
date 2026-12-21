@@ -28,9 +28,10 @@ INCLUDE "dcl.inc"
 
 SET SIZE 80 24
 SET TIMEOUT 60
+! No WATCH for simh's "sim> ": the connection's TAPE_LOAD and
+! TAPE_UNLOAD stop the simulator on purpose.
 IF TARGET VMS
     SET KEYDELAY 50
-    WATCH "sim> " STOP
 END IF
 LOGIN SYSTEM
 
@@ -156,17 +157,24 @@ PROCEDURE INIT reel label
 END PROCEDURE
 
 ! SETUP: HERE is the probe's directory; RMS200 is built; the batch queue
-! is started (at govax, made first); the reels of the second volumes are
-! initialized.
+! is started (made first where missing); the reels of the second volumes
+! are initialized.
 SETUP
     DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
     DCL "MACRO RMS200"
     DCL "LINK RMS200"
-    ! A fresh govax has no queue manager running and no SYS$BATCH;
-    ! VMS's has both.
+    ! A fresh govax has no queue manager running and no SYS$BATCH. At
+    ! VMS, the queue database and SYS$BATCH are made only if missing
+    ! (the author's simh VAX, rebuilt, had neither).
     IF TARGET GOVAX
         DCL "START/QUEUE/MANAGER"
         DCL "INITIALIZE/QUEUE/BATCH SYS$BATCH"
+    ELSE
+        DCL "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+        DCL "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+        DCL "QB = """""
+        DCL "QB = F$GETQUI(""DISPLAY_QUEUE"",""QUEUE_NAME"",""SYS$BATCH"")"
+        DCL "IF QB .EQS. """" THEN INITIALIZE/QUEUE/BATCH SYS$BATCH"
     END IF
     DCL "START/QUEUE SYS$BATCH"
     DCL "REPLY/ENABLE"
