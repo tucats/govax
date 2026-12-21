@@ -1,64 +1,241 @@
 # Phase 201 — BACKUP to and from tape
 
-**Status:** drafted 2026-12-20 with the tape program's plan, to reserve
-the number; not started. The program's plan, decisions, and the
+**Status:** started 2026-12-21. The program's plan, decisions, and the
 author's review are in
 [Phase 197](PHASE-197%20-%20tapes%20plan%20and%20containers.md) (Parts A
-to C). When this phase starts, its survey and decisions are written
-here, and the subtasks below are revised from what the phases before it
-found.
+to C). This doc's survey, decisions, and subtasks were written when the
+phase started, from the System Management Utilities manual's BACKUP
+chapter, tp197's `saveset.tap` and capture, and the code Phases 196 to
+200 left.
 
 ## Goal
 
 BACKUP's save sets on tape as VMS 7.1's BACKUP writes them: its labels,
-blocks, and XOR groups; the tape qualifiers doing what they say;
+blocks, and XOR groups; the tape qualifiers doing what they say; its
+label checks and its questions at the terminal or the operator's;
 restore, list, and compare from tape; save sets that span reels (the
 author's item 6).
 
 ## Survey
 
-To be written when the phase starts, from the probe and the fixtures
-the phases before it left.
+### What the manual says (*System Management Utilities* A–L, chapter 7)
+
+- **BACKUP mounts a tape itself**, foreign ("BACKUP mounts magnetic
+  tapes automatically as foreign devices", /PHYSICAL), and does its own
+  label processing. An output specifier on a tape is always a save set
+  (/SAVE_SET isn't needed); so is an input one.
+- **Block size**: 2048 to 65,535 bytes, "BACKUP may adjust this value
+  according to the constraints of the BACKUP format" (the example:
+  10,000 becomes 10,240, "the next multiple of 512"); 8192 by default on
+  tape, 32,256 on disk. /BLOCK_SIZE overrides MOUNT/BLOCK_SIZE.
+- **The volume label.** /LABEL gives one to six characters, or a list
+  of them (longer ones truncated). Without it BACKUP takes the first six
+  characters of the save set's name. A continuation volume with no
+  label of its own takes the first four characters of the previous
+  volume's label and the volume's number (AAAABB, AAAA02, AAAA03), or of
+  the last label in the list.
+- **The match rule.** The volume's label is padded to six with blanks;
+  its first four characters must equal the label's, or end with
+  underscores, the label then matching what comes before them (ABN_
+  matches ABN, not ABNE); a fifth or sixth character that is a digit
+  isn't compared; otherwise the fifth and sixth must match. Any label
+  of a list may match.
+- **/REWIND on output** rewinds and initializes: a tape with no volume
+  label gets the label; one whose label matches, and is expired, is
+  initialized with the same label, writing /TAPE_EXPIRATION, /PROTECTION,
+  and /BY_OWNER to the volume header (by default: expiring today, no
+  protection, the process's UIC). **/NOREWIND**, the default, checks the
+  label and writes the save set after the last on the tape, the logical
+  end of tape; a tape whose last save set continues on another volume
+  can't be appended to. Continuation volumes are initialized, after
+  the same checks. "Always specify /REWIND when the output tape has a
+  non-ANSI or non-ISO label or when the output tape has never been
+  initialized."
+- **The questions.** A label that doesn't match: `%BACKUP-W-MOUNTERR,
+  volume 'number' on 'device' was not mounted because its label does
+  not match the one requested`, then `Specify option (QUIT, NEW tape or
+  OVERWRITE tape)` and the prompt `BACKUP>`; an unexpired tape, the same
+  with `its expiration date is in the future`. QUIT aborts and unloads
+  (`%BACKUP-F-ABORT, operator requested abort on fatal error`); NEW
+  unloads and asks for another (`%BACKUP-I-READYWRITE, mount volume
+  'volume-number' on _'device-name': for writing`, `Enter "YES" when
+  ready:`); OVERWRITE ignores the mismatch or the date and goes on
+  (initializing with /REWIND). They go to the terminal with /NOASSIST,
+  else to operators enabled for TAPES and CENTRAL; with no operator, the
+  user is told. /NOASSIST has no effect in a batch job. An operator's
+  reply is written to SYS$OUTPUT, and "if a volume is placed in the
+  requested drive, no additional operator response is necessary."
+- **/IGNORE=LABEL_PROCESSING** writes without checking the label or the
+  expiration date. **/EXACT_ORDER** takes the labels in the order given,
+  keeps a tape's own label when no /LABEL is given, refuses a volume
+  already used (`Specify option (QUIT or NEW tape)`), asks for a label
+  when the list runs out (`Specify EXACT_ORDER label (up to 6
+  characters)`), offers `USE loaded tape` (`%BACKUP-W-EXLABEER`), and
+  can't go with /IGNORE=LABEL_PROCESSING or a label of more than six
+  (`%BACKUP-F-INVQUAVAL`).
+- **/DENSITY** needs /REWIND (it initializes); **/RELEASE_TAPE**
+  dismounts and unloads after the save (before /RECORD's or /DELETE's
+  work); **/REWIND on input** rewinds before looking for the save set,
+  /NOREWIND (the default) looks from the tape's position on. A list of
+  devices (`MSA0:TEST.SAV,MSA1:`) alternates drives for a multivolume
+  set, the save set's name with the first only.
+- **Continuation**: at the end of a reel, `%BACKUP-I-RESUME, resuming
+  operation on volume 2` and READYWRITE; a listing or restore asks for
+  each volume in turn.
+
+### What VMS's reel shows (tp197's `saveset.tap`, B01 and B02)
+
+```text
+VOL1SAVE01 ...3                        (INITIALIZE's; B01's MOUNT/FOREIGN)
+HDR1TP197.BCK        SAVE0100010001000100026354026354 000000DECVMSBACKUP
+HDR2F0819208192                     M             00
+tape mark
+3 blocks of 8192 (two data blocks, then their XOR block: a group of 2)
+tape mark
+EOF1TP197.BCK        SAVE0100010001000100026354026354 000003DECVMSBACKUP
+EOF2F0819208192                     M             00
+tape mark
+HDR1TP197B.BCK       SAVE0100010002000100026354026354 000000DECVMSBACKUP
+HDR2 ... tape mark, 2 blocks (a data block and its XOR block), tape mark
+EOF1 ... 000002 ..., EOF2, tape mark, tape mark
+```
+
+- The save set is an ANSI file: its name in HDR1's file identifier, the
+  volume's label as the file set, section 1, the file's sequence number
+  (1, 2), generation 1, the creation and expiration dates the day of
+  the save ("026354", so expiring today, as the manual says), the block
+  count in EOF1, system code `DECVMSBACKUP`. HDR2: record format F, the
+  block and record lengths the block size, form control `M`, buffer
+  offset 00. No HDR3 or HDR4.
+- Each record is one save set block, as on disk; the last block is the
+  last group's XOR block. Two tape marks after the last EOF2 end the
+  volume's data, as RMS's files end it (Phase 199).
+
+### What govax has (Phases 69, 139, 196, 197 to 200)
+
+- `internal/backup` writes and reads save set blocks over an
+  `io.Writer` and an `io.ReaderAt`; the reader repairs a damaged block
+  from its XOR group and checks CRCs; the writer makes groups and XOR
+  blocks. A disk save set is a file of fixed records of the block size.
+- `dclcmd`'s BACKUP saves, restores, lists, compares, and verifies disk
+  save sets through rms (`CreateSaveSet`, `OpenSaveSet`), and accepts the
+  tape qualifiers on a disk save set as VMS does (bck196's F07, F08:
+  /RELEASE_TAPE is BADQUAL, the others change nothing). A save set on a
+  tape drive is refused: `%BACKUP-F-NOSAVESET` (the device isn't a
+  file device, so the name isn't taken as a save set).
+- The tape unit (`rms.TapeUnit`: read, write, tape marks, skips, rewind,
+  unload, EOT), the label codec (`ansilabel`: VOL1, HDR1 to HDR4, EOF,
+  EOV), MOUNT/FOREIGN, and Phase 200's operator requests for a tape
+  volume through OPCOM (`corevms/tapevolume.go`), with REPLY's
+  /INITIALIZE_TAPE and /BLANK_TAPE.
+
+### What the manual and tp197 leave to the probe
+
+The VOL1 that BACKUP writes on /REWIND (owner and accessibility
+fields); whether BACKUP leaves the tape mounted after a save (W01, W08);
+its exact messages, prompts, and $STATUS values; what it does with a
+blank reel and with one that isn't ANSI, with and without /REWIND; the
+block size's rounding and limits on tape; EOV labels and the
+continuation volume's labels and checks; what a listing does with no
+save set named, a wildcard, or a save set not on the tape; how a
+damaged block is reported and repaired; how an OPCOM request is
+satisfied when the reel is loaded. bck201 asks each.
 
 ## Decisions
 
-The program's are Phase 197's Part B. This phase's own are written here
-when it starts.
+1. **rms owns BACKUP's tape I/O** (Phase 197, Decision 7): a new
+   `rms/tapesaveset.go` mounts the drive foreign for the command (when
+   it isn't mounted), checks and writes labels with `ansilabel`, finds a
+   save set by name, and gives dclcmd an `io.Writer` of blocks (each a
+   tape record) and a reader of a save set's blocks, as
+   `CreateSaveSet`/`OpenSaveSet` do for a disk. dclcmd chooses by the
+   save set's device: a tape drive is always a save set.
+2. **The blocks are `internal/backup`'s, unchanged.** A save set read
+   from tape is gathered into memory and handed to `backup.Read`, as a
+   disk save set is, so the XOR repair and CRC checks are the same code.
+3. **BACKUP's questions** are asked where VMS asks them: at the
+   terminal with /NOASSIST (and its answers read there, QUIT, NEW,
+   OVERWRITE, YES), else through OPCOM to TAPES and CENTRAL operators,
+   with Phase 200's request machinery; in a batch job always OPCOM. A
+   request is satisfied when the reel is loaded or the operator
+   replies. Where no one can answer (no operator, no terminal), the
+   command fails as VMS's does (from the probe).
+4. **The label rules are the manual's**, carried out in one place (the
+   match, the default from the save set's name, the continuation's
+   label, the expiration check), unit tested from the manual's table.
+5. **The XOR fixture is damaged, not flagged.** simh stops when VMS
+   reads a record with the error flag (`testdata/simh`'s tqflag), so
+   bck201's damaged reel has a changed byte, which BACKUP's CRC finds.
+   govax also repairs a block read with the error flag (a data error),
+   which can't be held to VMS: unconfirmed.
+6. **CHECKSUM** is not this phase's: VMS 7.1 has the command but the
+   7.3-1 DCL Dictionary doesn't document it, so its algorithm would need
+   a probe of its own. Found while writing bck201; a candidate phase.
 
-## Subtasks (draft)
+## Subtasks
 
-1. The survey of VMS's BACKUP tapes (from tp197 and bck201): the labels
-   BACKUP writes, its default block size, the record format, the end of
-   a save set, the XOR blocks on tape.
-2. A save to tape: BACKUP mounting the tape itself and writing its
-   labels; /LABEL, /REWIND and /NOREWIND (a save set appended after the
-   last), /INITIALIZE, /DENSITY, /TAPE_EXPIRATION, /PROTECTION and
-   /OWNER on a tape, /BLOCK_SIZE's limits, /RELEASE_TAPE,
-   /IGNORE=LABEL_PROCESSING; the label checks and prompts (NOTANSI, a
-   wrong label's QUIT, NEW, OVERWRITE), /[NO]ASSIST.
-3. Restore, /LIST, and /COMPARE from tape: a save set found by name,
-   `MUA0:` alone and wildcards (every save set on the tape), /REWIND on
-   input, /SELECT; a bad block (the error flag) repaired from its XOR
-   group, as VMS repairs one.
-4. Multivolume save sets: EOT, EOV labels, BACKUP's prompts
-   (READYWRITE, the label asked for), the next label's rule, the
-   operator's reel change, a set read across volumes and its checks.
-5. The probe bck201 and `TestBCK201Oracle` (captures and tapes, with
-   masks).
-6. The documents.
+1. The survey, decisions, and the probe bck201, run at govax for its
+   flow and ready for the author's run on simh. (done 2026-12-21)
+2. A save to tape: `rms/tapesaveset.go`, BACKUP mounting the tape and
+   writing its labels (HDR1, HDR2, EOF1, EOF2, the tape marks), the save
+   set after the last (/NOREWIND) or at the start (/REWIND, with VOL1),
+   held first to tp197's B01 and B02.
+3. The label checks and BACKUP's questions: the match rule, the default
+   label, expiration, QUIT, NEW, OVERWRITE, a blank or non-ANSI reel,
+   /IGNORE=LABEL_PROCESSING, /EXACT_ORDER, /NOASSIST and OPCOM.
+4. The tape qualifiers: /LABEL lists, /TAPE_EXPIRATION, /PROTECTION and
+   /BY_OWNER in VOL1, /DENSITY, /BLOCK_SIZE's rounding and limits on
+   tape, /RELEASE_TAPE.
+5. Restore, /LIST, and /COMPARE from tape: a save set found by name,
+   the drive alone and wildcards, /REWIND and /NOREWIND on input,
+   /SELECT; the damaged block repaired.
+6. Multivolume save sets: EOT, EOV labels, RESUME and READYWRITE, the
+   continuation's label and checks, the reel change at the terminal and
+   through OPCOM, a set read across volumes.
+7. `TestBCK201Oracle`: the probe run at govax, its captures and reels
+   held to VMS's with masks.
+8. The documents: USERS-GUIDE.md's BACKUP section, HELP BACKUP,
+   VAX-VMS-INTERNALS.md's tape section, PLAN.md, CLAUDE.md.
 
 ## Probe
 
-`bck201`, run on the author's simh VAX by `govax probe` (Phase 197,
-subtask 6) before the code it settles; its captures and its `.tap` files
-are committed in `testdata/bck201`, and its oracle compares both (Phase
-197, Decision 11).
+`testdata/bck201` (its README has the cases and reels), run on the
+author's simh VAX by `govax probe --connection simh testdata/bck201`.
+Its cases: S00; W01 to W10, writing (blank, appended, default label,
+NEW, expiration, protection and density, block sizes, non-ANSI,
+user-mounted, /RELEASE_TAPE, /EXACT_ORDER); R01 to R03, reading
+(listings, restore and compare, the damaged block); M01 to M04, a save
+set across two reels, at the terminal and in a batch job through
+OPCOM. Its captures and reels are committed in `testdata/bck201/vax`,
+and its oracle compares both (Phase 197, Decision 11).
 
 ## Where things stand
 
-Drafted; not started.
+Started 2026-12-21: the survey, decisions, and subtasks written; the
+probe bck201 written and its flow run at govax (S00 and the data
+files; BACKUP to a tape is refused there until subtask 2), ready for
+the author's run on simh.
 
 ## Progress log
+
+### 2026-12-21 (the phase starts)
+
+- Subtask 1: read Phase 197's plan for this phase, Phase 200's
+  follow-ups, the manual's BACKUP chapter on tapes (/ASSIST,
+  /BLOCK_SIZE, /DENSITY, /EXACT_ORDER, /IGNORE, /INITIALIZE, /LABEL,
+  /RELEASE_TAPE, /REWIND on input and output, /SAVE_SET, the element
+  lists), tp197's `saveset.tap` (dumped above) and README, and
+  `internal/backup` and dclcmd's BACKUP. Wrote the survey and decisions,
+  and the probe bck201: the script, its data maker BCK201M.COM, the
+  batch job BCK201J.COM, the queue cleaner, and the damaged reel's maker
+  (`mkfixtures`, from tp197's VMS reel, one byte changed in a data
+  block). `govax probe --check` passes at both connections. A run at
+  govax showed two things: the data maker's 500-byte records were
+  TKNOVF (WRITE's item is 255 at most, VMS 7.3's rule, dcl50's F10), so
+  the records are 250 bytes, twice as many; and govax has no CHECKSUM
+  (Decision 6), dropped from S00. A govax run writes its reels into
+  `vax/` (the probe's TAPE ... AS); they were deleted, `vax/` being for
+  VMS's.
 
 ### 2026-12-20
 
