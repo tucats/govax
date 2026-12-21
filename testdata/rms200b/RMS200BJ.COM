@@ -85,6 +85,22 @@ $ DELETE BIGCOPY.DAT;*
 $ DISMOUNT/NOUNLOAD MUA1:
 $ EXIT
 $ !
+$ ! R02: BIG.DAT read from RMS201, the operator aborting the request
+$ ! for RMS202: GETALL's last status, then one more $GET.
+$R02:
+$ MOUNT MUA1: RMS201,RMS202
+$ RUN RMS200
+FAC GET
+OPEN MUA1:BIG.DAT
+CONNECT
+GETALL
+GET
+CLOSE
+EXIT
+$ WRITE SYS$OUTPUT F$GETDVI("MUA1:","VOLNAM")
+$ DISMOUNT/NOUNLOAD MUA1:
+$ EXIT
+$ !
 $ ! X01: the second set, RMS301 and RMS302; the operator first loads the
 $ ! wrong reel, RMS399, for the second volume.
 $X01:

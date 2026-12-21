@@ -298,8 +298,11 @@ reels, the rules subtask 9 carries out. The first run's W01 was sound
 (its capture and reels kept aside; the run's later cases were not, the
 script matching a REPLY's acknowledgment as a job's end). The third
 run's W01 to C01 were sound, its reels byte for byte the first run's;
-its D01 and X01 replied to a REMOUNT and a MOUNT NEW without the label,
-so a fourth run, with X02 and X03 added, is to settle those.
+its D01 and X01 replied to a REMOUNT and a MOUNT NEW without the label.
+The fourth run, replying with the label, settled X01 to X03 (its
+first five cases as the third's, set1 and set2 byte for byte the
+same); its D01 aborted the second DIRECTORY's third request, so a
+fifth run answers it, and adds R02, a request aborted on purpose.
 
 - **The end of a reel.** A file is written block after block until a
   write reports the end of the tape; that block is kept as data (the
@@ -355,7 +358,15 @@ so a fourth run, with X02 and X03 added, is to settle those.
   6, the same text; aborted, DIRECTORY ended with
   `%DIRECT-E-OPENIN, error opening MUA1:[]*.*;* as input`,
   `-RMS-E-FND, ACP file or directory lookup failed`,
-  `-SYSTEM-F-ABORT, abort`. The fourth run replies with the label.
+  `-SYSTEM-F-ABORT, abort`. In the fourth run, `REPLY/TO=5 "RMS201"`
+  was taken (no "mounted" message after it), and the DIRECTORY,
+  having walked RMS201 again (65 seconds), asked for RMS202 once more,
+  a plain MOUNT: a walk from the set's start needs every volume again.
+  That third request, aborted by the script, left the job waiting,
+  asking nothing, for the two minutes until STOP/QUEUE/ENTRY, the
+  listing's "Directory MUA1:[]" written but no name: unlike an aborted
+  REMOUNT, which failed the DIRECTORY at once. The fifth run's R02
+  aborts a request on purpose.
 - **COPY across.** `%COPY-S-COPIED, MUA1:[]BIG.DAT;1 copied to
   DISK$PROBES:[RMS200B]BIGCOPY.DAT;1 (600 records)`, 2347/2349 blocks
   on the disk, after the one MOUNT request; TYPE of SMALL.DAT next,
@@ -374,13 +385,41 @@ so a fourth run, with X02 and X03 added, is to settle those.
   canceled`), and the job ends "terminated with error status",
   `%JBC-F-JOBABORT, job aborted during execution`. A MOUNT NEW may
   also be answered with REPLY/INITIALIZE_TAPE (a scratch volume) or
-  REPLY/BLANK_TAPE (a blank one, VOLPRO), the label as the text: the
-  fourth run's X02 and X03. govax's REPLY has neither qualifier yet.
+  REPLY/BLANK_TAPE (a blank one, VOLPRO), the label as the text.
+  govax's REPLY has neither qualifier yet.
+- **MOUNT NEW answered (fourth run).** X01: `REPLY/TO=9 "RMS302"`
+  with RMS302 loaded is taken; X02: RMS599 loaded again and
+  `REPLY/INITIALIZE_TAPE=11 "RMS502"`; X03: the blank reel loaded
+  again and `REPLY/BLANK_TAPE=13 "RMS602"`. Each job then finishes
+  BIG.DAT, and no "mounted" message follows any of these replies (it
+  follows only a plain MOUNT's). The second volume is the same in all
+  three: VOL1 with the new label, the rest of the VOL1 as INITIALIZE
+  writes it (no VOL2), then HDR1 to HDR4 with section 0002 and the
+  first volume's label as the file set identifier, 113 blocks, EOF1 to
+  EOF4, two tape marks. RMS599's old labels are simply written over;
+  a reel refused (RMS399) is left unchanged.
+- **A blank reel for a plain MOUNT.** A blank reel loaded for "MOUNT
+  relative volume 2 (RMS602)": two messages from the job's user,
+  `I/O error initializing volume on _SIMVAX$MUA1:` and `parity error`
+  (simh's answer to a read of an empty image), then the MOUNT NEW
+  request.
 
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
 
+- rms200b's fourth run on simh (2026-12-21): 9 cases passed. X01 to
+  X03 settled the operator's answers to a MOUNT NEW, REPLY/TO with the
+  label, REPLY/INITIALIZE_TAPE, and REPLY/BLANK_TAPE ("Volume sets"
+  above); a blank reel's I/O error and parity error messages. D01's
+  second DIRECTORY needed a third request (RMS202 again, after the
+  REMOUNT), which SERVE aborted, and the job waited on. For a fifth
+  run SERVE answers a third request and aborts a fourth, and R02
+  aborts the request for RMS202 on purpose, waiting seven minutes, past
+  OPCOM's five between a request's repeats, to see what VMS does next.
+  `govax probe --check` passes for both connections, and the run at
+  govax passes its 10 cases. The fourth run's capture and reels are
+  kept aside for the fifth.
 - rms200b's third run on simh (2026-12-21): 7 cases passed, W01 to C01
   sound (the reading, $NXTVOL, DIRECTORY, and COPY rules are in "Volume
   sets" above). D01's REMOUNT and X01's MOUNT NEW were replied to with

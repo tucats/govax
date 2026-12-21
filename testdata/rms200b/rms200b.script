@@ -142,8 +142,9 @@ PROCEDURE STOPJOB
 END PROCEDURE
 
 ! SERVE answers the job's requests for a volume, each with the reel it
-! names (ANSWER), until the job ends: a first request, and a second
-! (noted); a third is aborted. A job that ends with no request is
+! names (ANSWER), until the job ends: a first request, a second and a
+! third (noted; D01's second DIRECTORY goes back to RMS201, then on to
+! RMS202 again); a fourth is aborted. A job that ends with no request is
 ! noted; one that doesn't end in the time given is stopped.
 PROCEDURE SERVE TIMEOUT=600
     WAIT FIRST TIMEOUT <$TIMEOUT>
@@ -159,16 +160,60 @@ PROCEDURE SERVE TIMEOUT=600
                         WHEN ") completed"
                         WHEN ") terminated"
                         WHEN "Request "
-                            NOTE "a third request: aborted"
-                            WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
-                            DCL "REPLY/ABORT=<$req> ""rms200b"""
-                            WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE STOPJOB
+                            NOTE "a third request"
+                            ANSWER
+                            WAIT FIRST TIMEOUT <$TIMEOUT>
+                                WHEN ") completed"
+                                WHEN ") terminated"
+                                WHEN "Request "
+                                    NOTE "a fourth request: aborted"
+                                    WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+                                    DCL "REPLY/ABORT=<$req> ""rms200b"""
+                                    WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE STOPJOB
+                                WHEN TIMEOUT
+                                    NOTE "the job didn't end: stopped"
+                                    STOPJOB
+                            END WAIT
                         WHEN TIMEOUT
                             NOTE "the job didn't end: stopped"
                             STOPJOB
                     END WAIT
                 WHEN TIMEOUT
                     NOTE "the job didn't end: stopped"
+                    STOPJOB
+            END WAIT
+        WHEN ") completed"
+            NOTE "no request came"
+        WHEN ") terminated"
+            NOTE "no request came: the job failed"
+        WHEN TIMEOUT
+            NOTE "no request and no end: stopped"
+            STOPJOB
+    END WAIT
+    SLEEP 3
+    SYNC QUIET 2
+END PROCEDURE
+
+! SERVEABORT aborts the job's request for a volume (REPLY/ABORT), and
+! each one after it (noted), and waits for the job's end longer than
+! OPCOM's five minutes between a request's repeats: the fourth run on
+! simh saw a job wait on after its request was aborted, asking nothing
+! in two minutes.
+PROCEDURE SERVEABORT TIMEOUT=420
+    WAIT FIRST TIMEOUT 600
+        WHEN "Request "
+            WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+            DCL "REPLY/ABORT=<$req> ""rms200b"""
+            WAIT FIRST TIMEOUT <$TIMEOUT>
+                WHEN ") completed"
+                WHEN ") terminated"
+                WHEN "Request "
+                    NOTE "a second request: aborted"
+                    WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+                    DCL "REPLY/ABORT=<$req> ""rms200b"""
+                    WAIT MATCH "\) (completed|terminated)" TIMEOUT <$TIMEOUT> ELSE STOPJOB
+                WHEN TIMEOUT
+                    NOTE "the job didn't end after the abort: stopped"
                     STOPJOB
             END WAIT
         WHEN ") completed"
@@ -359,6 +404,14 @@ CASE C01 "COPY of BIG.DAT from the set to the disk, TYPE of SMALL.DAT"
     JOB "C01"
     SERVE
     LOG "C01"
+END CASE
+
+CASE R02 "BIG.DAT read, the request for RMS202 aborted"
+    LOADSET "<$TAPE_SET1>"
+    JOB "R02"
+    SERVEABORT
+    LOG "R02"
+    DCL "REPLY/STATUS"
 END CASE
 
 ! X. The wrong reel for the next volume.

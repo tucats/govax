@@ -36,8 +36,8 @@ The script's SERVE waits at OPA0: for OPCOM's request and answers it
 (ANSWER): it keeps the request's number for REPLY, takes the reel out
 of MUA1:, loads the reel whose label the request names (RMS201,
 RMS202, RMS301, or RMS302, for a MOUNT or a REMOUNT), and types
-`REPLY/TO=n`. It answers a second request the same way, noted, and
-aborts a third. Then it waits for the job's end, which `/NOTIFY` tells
+`REPLY/TO=n` with the label as its text. It answers a second and a
+third request the same way, noted, and aborts a fourth. Then it waits for the job's end, which `/NOTIFY` tells
 at OPA0: as `Job RMS200BJ (queue RMS200B, entry n) completed` (or
 `terminated with error status`): the script matches `) completed`,
 since OPCOM's acknowledgment of a REPLY, `request n was completed by
@@ -60,6 +60,12 @@ the script's reply text was `rms200b`, not the label; the job waited
 until it was aborted or stopped. Hence ANSWER's reply with the label,
 and X02 and X03, the operator's other answers to a MOUNT NEW.
 
+The fourth run (2026-12-21) was sound but for D01: its second
+DIRECTORY, after the REMOUNT of RMS201 (answered with the label), asks
+for RMS202 again, a third request, which SERVE then aborted; the job
+waited on, asking nothing, until it was stopped two minutes later.
+Hence SERVE's third answer, and R02, a request aborted on purpose.
+
 MUA1: is loaded with a capacity of a million bytes each time
 (`TAPE_LOAD 1 reel CAPACITY 1`, simh's `SET TQ1 CAPACITY=1`), so that
 BIG.DAT, 600 records of 2000 bytes, a D record to a block of 2048,
@@ -70,8 +76,9 @@ reaches the end of the tape after some 480 blocks.
 | W01 | INITIALIZE MUA1: RMS201 first (at OPA0:); the job writes BIG.DAT, its $DISPLAY after the records, then SMALL.DAT after it | RMS202 |
 | R01 | reads BIG.DAT to its end, then SMALL.DAT | RMS202 |
 | N01 | one $GET of BIG.DAT, $NXTVOL, two more $GETs | RMS202 |
-| D01 | DIRECTORY/FULL and DIRECTORY of the set | RMS202 |
+| D01 | DIRECTORY/FULL and DIRECTORY of the set | RMS202; then, for the second DIRECTORY, RMS201 (REMOUNT) and RMS202 again |
 | C01 | COPY/LOG of BIG.DAT to the disk, DIRECTORY/SIZE=ALL of the copy, TYPE of SMALL.DAT | RMS202 |
+| R02 | reads BIG.DAT (GETALL, then one more $GET) | RMS202's request aborted (REPLY/ABORT), and any after it |
 | X01 | INITIALIZE MUA1: RMS301 first; the job writes BIG.DAT on the second set | RMS302: RMS399 loaded first, then RMS302 when asked again |
 | X02 | INITIALIZE MUA1: RMS501 first; the job writes BIG.DAT on the third set | RMS502: RMS599 loaded, then loaded again with `REPLY/INITIALIZE_TAPE` when asked for a new volume |
 | X03 | INITIALIZE MUA1: RMS601 first; the job writes BIG.DAT on the fourth set | RMS602: a blank reel loaded, then loaded again with `REPLY/BLANK_TAPE` when asked for a new volume |
@@ -86,8 +93,9 @@ second REPLY.
 
 Each read case starts with RMS201 loaded. What VMS asks for at each
 point, and whether a REPLY is what it waits for, is the probe's
-question: SERVE notes a job that ends with no request, a second
-request, and a job that doesn't end (stopped).
+question: SERVE notes a job that ends with no request, a second or
+third request (a fourth is aborted), and a job that doesn't end
+(stopped).
 
 ## The reels
 
@@ -119,8 +127,9 @@ simh restarts.
 
     govax probe --connection simh testdata/rms200b
 
-The run asks for SYSTEM's password. It runs eight jobs, each writing or
-reading some 600 blocks, and should take 10 to 20 minutes.
+The run asks for SYSTEM's password. It runs nine jobs, each writing or
+reading some 600 blocks; R02 may wait seven minutes after its abort.
+The run should take 25 to 35 minutes.
 
 At govax, the same probe runs with `--connection govax` (with `HOME`
 set to a scratch directory, so that it is a system of its own), on a
