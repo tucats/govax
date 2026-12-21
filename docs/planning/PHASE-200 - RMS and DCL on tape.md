@@ -291,6 +291,40 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
 - **DCL's OPEN/WRITE** made a VFC file with print control in blocks of
   512 (scratch.tap's DCL.TXT): DCL asks for FAB$W_BLS 512.
 
+## Volume sets: what VMS 7.1 showed (rms200b)
+
+What testdata/rms200b's runs showed of a file written across two
+reels, the rules subtask 9 carries out. The first run's W01 was sound
+(its capture and reels kept aside; the run's later cases were not, the
+script matching a REPLY's acknowledgment as a job's end), and the rest
+waits on the third run.
+
+- **The end of a reel.** A file is written block after block until a
+  write reports the end of the tape; that block is kept as data (the
+  487th of 2048 on RMS201, beginning before the capacity of 1,000,000
+  bytes and ending after it). Then a tape mark, EOV1 to EOV4 (the
+  file's headers again, EOV1's block count this volume's, 000487), and
+  two tape marks.
+- **The next volume.** The tape ACP asks the TAPES operators through
+  OPCOM, from the job's user:
+
+      Request 1, from user SYSTEM on SIMVAX
+      MOUNT relative volume 2 (RMS202) on _SIMVAX$MUA1:
+
+  and waits; after `REPLY/TO=1` with the reel loaded, OPCOM tells
+  `RMS202 mounted on _SIMVAX$MUA1:` as a message from the same user,
+  some 14 seconds later. The program sees nothing of it: its $PUTs all
+  succeed. SHOW DEVICE shows the new volume's label afterwards.
+- **The next volume's labels.** RMS202, initialized beforehand, gets
+  BIG.DAT's HDR1 to HDR4 again with section number 0002, the same file
+  sequence number (0001), and the file set identifier RMS201, the
+  set's first volume's label; then a tape mark and the rest of the
+  data. Its EOF1 counts that section's blocks (113: 487 + 113 = 600
+  records, one to a block). HDR2 and HDR3 are the first section's.
+- **A file after it.** SMALL.DAT, created next, follows on RMS202 as
+  file sequence 0002, section 0001: sequence numbers run on across the
+  set, sections start again with each file.
+
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
