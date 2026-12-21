@@ -220,6 +220,18 @@ the author's run on simh.
 
 ### 2026-12-21 (the phase starts)
 
+- bck201 reworked for the second run, by the first's lessons: every
+  BACKUP command says /NOASSIST but M04's batch job; each blank reel's
+  first save set answers OVERWRITE (ASKED, or FINISH's new ANSWER);
+  the reel is loaded again after each QUIT; FINISH ends an OPCOM
+  request ("Please mount volume", "operator assistance has been
+  requested") with Ctrl/Y; ASK fails a case that gets a request instead
+  of a question; the batch job's operator answers a blank reel's
+  MOUNTERR request OVERWRITE (WANTS), SERVE taking six requests. W02's
+  OVERWRITE moved to W03's NEWREEL, so that BLANK1 keeps the save sets
+  R01 and R02 read. The script's own WATCH "%SIM-ERROR:" went (the
+  connection's HALTED stands). The first run's capture and reels are in
+  the root's `exchange/bck201-run1`.
 - The first run of bck201 at the simh VAX went wrong from W01 on, by
   the script's assumptions, not simh's; what VMS did is worth keeping
   (the capture is kept outside `vax/` for the analysis):

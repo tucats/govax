@@ -23,17 +23,24 @@
 !   DAMAGED   R03: tp197's SAVESET reel with a byte changed in a block
 !   MV1, MV2  M01 to M03: a save set across two reels of a million bytes
 !   AS1, AS2  M04: the same, in a batch job, the operator loading them
+!
+! What the first run at VMS showed (the Phase 201 doc's log) shapes the
+! cases: BACKUP's own mount refuses a blank reel (MOUNTERR, "its label
+! does not match the one requested"), with /REWIND or without, so each
+! blank reel's first save set is written by answering OVERWRITE; QUIT
+! unloads the reel, so the reel is loaded again after each; and every
+! command but M04's batch job says /NOASSIST, since without it BACKUP's
+! questions and requests go to OPCOM, and the terminal waits.
 
 INCLUDE "dcl.inc"
 
 SET SIZE 80 24
 SET TIMEOUT 60
 ! simh's "sim> " isn't watched for, since the connection's TAPE_LOAD and
-! TAPE_UNLOAD stop the simulator on purpose; "%SIM-ERROR:" is, which
-! simh writes only for an error.
+! TAPE_UNLOAD stop the simulator on purpose; the simh connection's own
+! WATCH "%SIM-ERROR:" HALTED stands for the simulator's errors.
 IF TARGET VMS
     SET KEYDELAY 50
-    WATCH "%SIM-ERROR:" STOP
 END IF
 LOGIN SYSTEM
 
@@ -82,17 +89,20 @@ PROCEDURE LOADSET reel
 END PROCEDURE
 
 ! FINISH waits for DCL's prompt after a BACKUP command that may still
-! ask something: a question at its "BACKUP> " prompt is answered QUIT,
-! and a request for a volume ("... when ready") is ended by Ctrl/Y, each
-! noted, so that a case that doesn't expect them doesn't hang. Then
-! $STATUS is shown.
-PROCEDURE FINISH TIMEOUT=300
+! ask something, so that a case that doesn't expect it doesn't hang. A
+! question at its "BACKUP> " prompt is answered with ANSWER (QUIT unless
+! given, which unloads the reel). A second question, a request for a
+! volume at the terminal ("... when ready"), and a request to the
+! operator through OPCOM (which only a command without /NOASSIST makes,
+! the terminal waiting with no prompt) are ended by Ctrl/Y. Each is
+! noted. Then $STATUS is shown.
+PROCEDURE FINISH TIMEOUT=300 ANSWER=QUIT
     WAIT FIRST TIMEOUT <$TIMEOUT>
         WHEN "<NUL>$ "
         WHEN "BACKUP> "
-            NOTE "BACKUP asked a question: QUIT"
+            NOTE "BACKUP asked a question: <$ANSWER>"
             SYNC QUIET 2
-            TYPE "QUIT"
+            TYPE "<$ANSWER>"
             WAIT FIRST TIMEOUT 120
                 WHEN "<NUL>$ "
                 WHEN "BACKUP> "
@@ -102,34 +112,57 @@ PROCEDURE FINISH TIMEOUT=300
                     NOTE "BACKUP asked for a volume: Ctrl/Y"
                     SYNC QUIET 2
                     DCL_INTERRUPT
+                WHEN "Please mount volume"
+                    NOTE "BACKUP asked the operator for a volume: Ctrl/Y"
+                    SYNC QUIET 2
+                    DCL_INTERRUPT
             END WAIT
         WHEN "when ready"
             NOTE "BACKUP asked for a volume: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+        WHEN "Please mount volume"
+            NOTE "BACKUP asked the operator for a volume: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+        WHEN "operator assistance has been requested"
+            NOTE "BACKUP asked the operator a question: Ctrl/Y"
             SYNC QUIET 2
             DCL_INTERRUPT
     END WAIT
     DCL "SHOW SYMBOL $STATUS"
 END PROCEDURE
 
-! BK types a BACKUP command and FINISHes it.
-PROCEDURE BK command TIMEOUT=300
+! BK types a BACKUP command and FINISHes it, a question it may ask
+! answered with ANSWER.
+PROCEDURE BK command TIMEOUT=300 ANSWER=QUIT
     TYPE "<$command>"
-    FINISH TIMEOUT <$TIMEOUT>
+    FINISH TIMEOUT <$TIMEOUT> ANSWER "<$ANSWER>"
 END PROCEDURE
 
-! ASKED types a BACKUP command that is to ask a question at its
-! "BACKUP> " prompt, answers it with answer, and FINISHes it. A command
-! that asks nothing fails the case.
-PROCEDURE ASKED command answer
-    TYPE "<$command>"
-    WAIT FIRST TIMEOUT 300
+! ASK waits for a question at BACKUP's "BACKUP> " prompt and answers it
+! with answer. A command that asks nothing, or asks for a volume or the
+! operator instead, fails the case.
+PROCEDURE ASK answer TIMEOUT=300
+    WAIT FIRST TIMEOUT <$TIMEOUT>
         WHEN "BACKUP> "
             SYNC QUIET 2
             TYPE "<$answer>"
         WHEN "<NUL>$ "
             FAIL "BACKUP asked nothing"
+        WHEN "when ready"
+            FAIL "BACKUP asked for a volume, not a question"
+        WHEN "Please mount volume"
+            FAIL "BACKUP asked the operator, not the terminal"
     END WAIT
-    FINISH
+END PROCEDURE
+
+! ASKED types a BACKUP command that is to ask a question, answers it
+! with answer, and FINISHes it, a second question answered with THEN.
+PROCEDURE ASKED command answer THEN=QUIT
+    TYPE "<$command>"
+    ASK "<$answer>"
+    FINISH ANSWER "<$THEN>"
 END PROCEDURE
 
 ! READY waits for BACKUP's request for a volume at the terminal ("Enter
@@ -165,9 +198,10 @@ END PROCEDURE
 ! SERVE answers the batch job's requests through OPCOM until the job
 ! ends: each request names a volume, AS0001 or AS0002 (WANTS loads its
 ! reel and answers it). The save asks for volume 2, and the listing
-! perhaps for volume 1 and then 2: SERVE1 to SERVE5 each wait for the
+! perhaps for volume 1 and then 2, and a blank reel's MOUNTERR is a
+! request too (answered OVERWRITE): SERVE1 to SERVE6 each wait for the
 ! next request or the job's end (the language has no loops), and a
-! sixth request is aborted. A job that doesn't end in the time given is
+! seventh request is aborted. A job that doesn't end in the time given is
 ! stopped.
 PROCEDURE SERVE
     SERVE1
@@ -234,12 +268,26 @@ PROCEDURE SERVE5
     WAIT FIRST TIMEOUT 900
         WHEN "Request "
             WANTS
+            SERVE6
+        WHEN ") completed"
+        WHEN ") terminated"
+            NOTE "the job ended with an error"
+        WHEN TIMEOUT
+            NOTE "the job didn't end: stopped"
+            STOPJOB
+    END WAIT
+END PROCEDURE
+
+PROCEDURE SERVE6
+    WAIT FIRST TIMEOUT 900
+        WHEN "Request "
+            WANTS
             WAIT FIRST TIMEOUT 900
                 WHEN ") completed"
                 WHEN ") terminated"
                     NOTE "the job ended with an error"
                 WHEN "Request "
-                    NOTE "a sixth request: aborted"
+                    NOTE "a seventh request: aborted"
                     WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
                     OPREPLY "/ABORT=<$req>" "bck201"
                     WAIT MATCH "\) (completed|terminated)" TIMEOUT 300 ELSE STOPJOB
@@ -257,14 +305,20 @@ PROCEDURE SERVE5
 END PROCEDURE
 
 ! WANTS answers the request just seen ("Request n, from user ...", then
-! BACKUP's lines): it keeps its number as <$req>, loads the reel for the
-! label or volume number it names, waits to see whether BACKUP goes on
-! by itself (the manual: "If a volume is placed in the requested drive,
-! no additional operator response is necessary"), and replies if it
-! doesn't.
+! BACKUP's lines): it keeps its number as <$req>. A question about the
+! reel loaded (a blank reel's MOUNTERR, "specify option (QUIT, NEW tape
+! or OVERWRITE tape)") is answered OVERWRITE. For a volume, it loads the
+! reel for the label or volume number the request names, waits to see
+! whether BACKUP goes on by itself (the manual: "If a volume is placed
+! in the requested drive, no additional operator response is
+! necessary"), and replies if it doesn't.
 PROCEDURE WANTS
     WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
     WAIT FIRST TIMEOUT 30
+        WHEN "specify option"
+            NOTE "BACKUP asked the operator about the reel: OVERWRITE"
+            SYNC QUIET 2
+            OPREPLY "/TO=<$req>" "OVERWRITE"
         WHEN "AS0002"
             LOADANSWER "<$TAPE_AS2>" "AS0002"
         WHEN "Volume number 02"
@@ -340,45 +394,49 @@ END CASE
 
 ! W. Writing save sets.
 
-CASE W01 "a blank reel, not mounted: /NOREWIND, then /REWIND with a label; the drive after it; the listing"
+CASE W01 "a blank reel: BACKUP's own mount refused (QUIT unloads it), then OVERWRITE with /REWIND and a label; the drive after it; the listing"
     LOADREEL "<$TAPE_BLANK1>"
-    BK "BACKUP/NOASSIST TP197T.TXT MUA1:A0.BCK/LABEL=BCK001"
-    BK "BACKUP/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/LABEL=BCK001"
+    ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:A0.BCK/LABEL=BCK001" "QUIT"
     DCL "D MUA1:"
-    BK "BACKUP/LIST MUA1:A1.BCK/REWIND"
+    LOADREEL "<$TAPE_BLANK1>"
+    ASKED "BACKUP/NOASSIST/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/LABEL=BCK001" "OVERWRITE"
+    DCL "D MUA1:"
+    BK "BACKUP/LIST/NOASSIST MUA1:A1.BCK/REWIND"
 END CASE
 
-CASE W02 "save sets appended: the label given, the label taken from the name, and no label that matches (QUIT, then OVERWRITE)"
-    BK "BACKUP/LOG MID.DAT MUA1:A2.BCK/LABEL=BCK001"
-    BK "BACKUP/LOG TP197B.BIN MUA1:BCK001X.BCK"
+CASE W02 "save sets appended: the label given, the label taken from the name, and a name that matches no label (QUIT)"
+    BK "BACKUP/NOASSIST/LOG MID.DAT MUA1:A2.BCK/LABEL=BCK001"
+    BK "BACKUP/NOASSIST/LOG TP197B.BIN MUA1:BCK001X.BCK"
     ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:OTHER.BCK" "QUIT"
-    ASKED "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:OTHER.BCK" "OVERWRITE"
+    LOADREEL "<$TAPE_BLANK1>"
     DCL "D MUA1:"
 END CASE
 
-CASE W03 "a blank reel labelled from the save set's name; a save set for another label, NEW, and the next reel"
+CASE W03 "a blank reel labelled from the save set's name, one appended; another label, NEW, and a blank reel for it; OVERWRITE of a labelled reel"
     LOADREEL "<$TAPE_NAMED>"
-    BK "BACKUP/LOG TP197T.TXT MUA1:WEEKLY.BCK/REWIND"
-    BK "BACKUP/LOG TP197B.BIN MUA1:WEEKLY2.BCK"
+    ASKED "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:WEEKLY.BCK/REWIND" "OVERWRITE"
+    BK "BACKUP/NOASSIST/LOG TP197B.BIN MUA1:WEEKLY2.BCK"
     TYPE "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:MONTHLY.BCK"
-    WAIT "BACKUP> " TIMEOUT 300
-    SYNC QUIET 2
-    TYPE "NEW"
+    ASK "NEW"
     WAIT "when ready" TIMEOUT 120
     SYNC QUIET 2
     TAPE_UNLOAD 1
     TAPE_LOAD 1 "<$TAPE_NEWREEL>"
     TYPE "YES"
-    FINISH
+    FINISH ANSWER "OVERWRITE"
+    DCL "D MUA1:"
+    ASKED "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:OTHER.BCK/REWIND" "OVERWRITE"
     DCL "D MUA1:"
 END CASE
 
 CASE W04 "an unexpired reel: /TAPE_EXPIRATION, a /REWIND over it (QUIT), /IGNORE=LABEL_PROCESSING"
     LOADREEL "<$TAPE_EXPIRY>"
-    BK "BACKUP TP197T.TXT MUA1:EXP.BCK/REWIND/LABEL=EXP001/TAPE_EXPIRATION=31-DEC-2030"
+    DCL "Q = ""/REWIND/LABEL=EXP001/TAPE_EXPIRATION=31-DEC-2030"""
+    ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EXP.BCK'Q'" "OVERWRITE"
     ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EXP2.BCK/REWIND/LABEL=EXP001" "QUIT"
+    LOADREEL "<$TAPE_EXPIRY>"
     BK "BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EXP3.BCK/REWIND/LABEL=EXP002"
-    BK "BACKUP/LIST MUA1:EXP3.BCK/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:EXP3.BCK/REWIND"
 END CASE
 
 CASE W05 "the volume's protection and owner, and the density, with /REWIND and without"
@@ -386,28 +444,33 @@ CASE W05 "the volume's protection and owner, and the density, with /REWIND and w
     ! The qualifiers go in a symbol, the command being wider than the
     ! screen otherwise.
     DCL "Q = ""/PROTECTION=(S:RWED,O:RWED,G:RE,W)/BY_OWNER=[200,201]/DENSITY=6250"""
-    BK "BACKUP TP197T.TXT MUA1:PROT.BCK/REWIND/LABEL=PROT01'Q'"
+    ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:PROT.BCK/REWIND/LABEL=PROT01'Q'" "OVERWRITE"
     DCL "D MUA1:"
     BK "BACKUP/NOASSIST TP197T.TXT MUA1:PROT2.BCK/LABEL=PROT01/DENSITY=1600"
-    BK "BACKUP/LIST MUA1:PROT.BCK/REWIND"
+    LOADREEL "<$TAPE_PROT>"
+    BK "BACKUP/LIST/NOASSIST MUA1:PROT.BCK/REWIND"
 END CASE
 
 CASE W06 "block and group sizes: 10000, 2048 in groups of 3, 65535 without groups or CRCs, 2047, 65536"
     LOADREEL "<$TAPE_BLOCKS>"
-    BK "BACKUP MID.DAT MUA1:B1.BCK/REWIND/LABEL=BLK001/BLOCK_SIZE=10000"
-    BK "BACKUP MID.DAT MUA1:B2.BCK/LABEL=BLK001/BLOCK_SIZE=2048/GROUP_SIZE=3"
-    BK "BACKUP MID.DAT MUA1:B3.BCK/LABEL=BLK001/BLOCK_SIZE=65535/GROUP_SIZE=0/NOCRC"
+    ASKED "BACKUP/NOASSIST MID.DAT MUA1:B1.BCK/REWIND/LABEL=BLK001/BLOCK_SIZE=10000" "OVERWRITE"
+    DCL "Q = ""/LABEL=BLK001/BLOCK_SIZE=2048/GROUP_SIZE=3"""
+    BK "BACKUP/NOASSIST MID.DAT MUA1:B2.BCK'Q'"
+    DCL "Q = ""/LABEL=BLK001/BLOCK_SIZE=65535/GROUP_SIZE=0/NOCRC"""
+    BK "BACKUP/NOASSIST MID.DAT MUA1:B3.BCK'Q'"
     BK "BACKUP/NOASSIST MID.DAT MUA1:B4.BCK/LABEL=BLK001/BLOCK_SIZE=2047"
     BK "BACKUP/NOASSIST MID.DAT MUA1:B5.BCK/LABEL=BLK001/BLOCK_SIZE=65536"
-    BK "BACKUP/LIST MUA1:B2.BCK/REWIND"
-    BK "BACKUP/LIST MUA1:B3.BCK"
+    LOADREEL "<$TAPE_BLOCKS>"
+    BK "BACKUP/LIST/NOASSIST MUA1:B2.BCK/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:B3.BCK"
 END CASE
 
-CASE W07 "a reel that isn't ANSI: /NOREWIND, then /REWIND"
+CASE W07 "a reel that isn't ANSI: /NOREWIND (QUIT), then /REWIND (OVERWRITE, if asked); the listing"
     LOADREEL "<$TAPE_NONANSI>"
-    BK "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/LABEL=NA0001"
-    BK "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/REWIND/LABEL=NA0001"
-    BK "BACKUP/LIST MUA1:NA.BCK/REWIND"
+    ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/LABEL=NA0001" "QUIT"
+    LOADREEL "<$TAPE_NONANSI>"
+    BK "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/REWIND/LABEL=NA0001" ANSWER "OVERWRITE"
+    BK "BACKUP/LIST/NOASSIST MUA1:NA.BCK/REWIND"
 END CASE
 
 CASE W08 "a reel the user mounted: labelled (refused?), then foreign; the drive after it"
@@ -418,73 +481,77 @@ CASE W08 "a reel the user mounted: labelled (refused?), then foreign; the drive 
     DCL "D MUA1:"
     DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
     DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
-    BK "BACKUP TP197T.TXT MUA1:LAB.BCK/REWIND/LABEL=LAB001"
+    BK "BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/REWIND/LABEL=LAB001"
     DCL "D MUA1:"
-    BK "BACKUP/LIST MUA1:LAB.BCK/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:LAB.BCK/REWIND"
     DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
 END CASE
 
 CASE W09 "/RELEASE_TAPE: the reel unloaded after the save"
     LOADREEL "<$TAPE_BLANK1>"
-    BK "BACKUP/LOG/RELEASE_TAPE TP197T.TXT MUA1:A3.BCK/LABEL=BCK001"
+    BK "BACKUP/NOASSIST/LOG/RELEASE_TAPE TP197T.TXT MUA1:A3.BCK/LABEL=BCK001"
     DCL "D MUA1:"
 END CASE
 
 CASE W10 "/EXACT_ORDER: a label out of order (QUIT), the tape's own label kept, and with /IGNORE=LABEL_PROCESSING"
     LOADREEL "<$TAPE_EXACT>"
-    BK "BACKUP TP197T.TXT MUA1:EX.BCK/REWIND/LABEL=EXA001"
+    ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EX.BCK/REWIND/LABEL=EXA001" "OVERWRITE"
     ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EX2.BCK/LABEL=EXB001/EXACT_ORDER" "QUIT"
+    LOADREEL "<$TAPE_EXACT>"
     BK "BACKUP/NOASSIST TP197T.TXT MUA1:EX3.BCK/EXACT_ORDER"
     BK "BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EX4.BCK/EXACT_ORDER"
-    BK "BACKUP/LIST MUA1:EX3.BCK/REWIND"
+    LOADREEL "<$TAPE_EXACT>"
+    BK "BACKUP/LIST/NOASSIST MUA1:EX3.BCK/REWIND"
 END CASE
 
 ! R. Reading save sets.
 
 CASE R01 "listings: every save set on the reel, a wildcard, by name, from the tape's position, and one not there"
     LOADREEL "<$TAPE_BLANK1>"
-    BK "BACKUP/LIST MUA1:/REWIND"
-    BK "BACKUP/LIST MUA1:*.BCK/REWIND"
-    BK "BACKUP/LIST MUA1:A2.BCK/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:*.BCK/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:A2.BCK/REWIND"
     BK "BACKUP/LIST/NOASSIST MUA1:A1.BCK"
     BK "BACKUP/LIST/NOASSIST MUA1:NOSUCH.BCK/REWIND"
 END CASE
 
 CASE R02 "a save set restored (whole, and /SELECT) and compared from tape, the last against a changed copy"
+    LOADREEL "<$TAPE_BLANK1>"
     DCL "CREATE/DIRECTORY [.R02]"
-    BK "BACKUP/LOG MUA1:A1.BCK/REWIND [.R02]"
+    BK "BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND [.R02]"
     DCL "DIFFERENCES [.R02]TP197T.TXT TP197T.TXT"
     DCL "DIFFERENCES [.R02]TP197B.BIN TP197B.BIN"
     DCL "CREATE/DIRECTORY [.R02B]"
-    BK "BACKUP/LOG MUA1:A1.BCK/REWIND/SELECT=TP197B.BIN [.R02B]"
+    BK "BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND/SELECT=TP197B.BIN [.R02B]"
     DCL "DIRECTORY [.R02B]"
-    BK "BACKUP/COMPARE/LOG MUA1:A1.BCK/REWIND []"
+    BK "BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND []"
     DCL "OPEN/APPEND F [.R02]TP197T.TXT"
     DCL "WRITE F ""a line added"""
     DCL "CLOSE F"
     DCL "PURGE [.R02]TP197T.TXT"
-    BK "BACKUP/COMPARE/LOG MUA1:A1.BCK/REWIND [.R02]"
+    BK "BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND [.R02]"
 END CASE
 
 CASE R03 "a damaged block: the listing, a restore repaired from its XOR group, and one with /NOCRC"
     LOADREEL "<$TAPE_DAMAGED>"
-    BK "BACKUP/LIST MUA1:TP197.BCK/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:TP197.BCK/REWIND"
     DCL "CREATE/DIRECTORY [.R03]"
-    BK "BACKUP/LOG MUA1:TP197.BCK/REWIND [.R03]"
+    BK "BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND [.R03]"
     DCL "DIFFERENCES [.R03]TP197B.BIN TP197B.BIN"
     DCL "CREATE/DIRECTORY [.R03B]"
-    BK "BACKUP/LOG MUA1:TP197.BCK/REWIND/NOCRC [.R03B]"
+    BK "BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND/NOCRC [.R03B]"
     DCL "DIFFERENCES [.R03B]TP197B.BIN TP197B.BIN"
-    BK "BACKUP/LIST MUA1:TP197B.BCK"
+    BK "BACKUP/LIST/NOASSIST MUA1:TP197B.BCK"
 END CASE
 
 ! M. A save set across reels.
 
-CASE M01 "a save set across two reels of a million bytes, BACKUP asking for the next at the terminal"
+CASE M01 "a save set across two blank reels of a million bytes (OVERWRITE each), BACKUP asking for the next at the terminal"
     LOADSET "<$TAPE_MV1>"
     TYPE "BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001"
+    ASK "OVERWRITE"
     READY "<$TAPE_MV2>"
-    FINISH TIMEOUT 900
+    FINISH TIMEOUT 900 ANSWER "OVERWRITE"
     DCL "D MUA1:"
 END CASE
 

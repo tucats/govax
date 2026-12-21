@@ -55,29 +55,38 @@ Every reel is brought back into `vax/` after the run.
 | Case | What it asks |
 |------|--------------|
 | S00 | VMS's version, the files the save sets hold, the drive |
-| W01 | a blank reel, not mounted: a save with /NOREWIND, then /REWIND/LABEL; the drive after it (mounted?); the listing |
-| W02 | save sets appended: the label given, the label taken from the save set's name, a name that matches no label (QUIT, then OVERWRITE) |
-| W03 | a blank reel labelled from the save set's name; a save set for another label, NEW, and a blank reel loaded for it |
+| W01 | a blank reel, not mounted: BACKUP's own mount refused (QUIT, which unloads the reel); OVERWRITE with /REWIND/LABEL; the drive after it; the listing |
+| W02 | save sets appended: the label given, the label taken from the save set's name, a name that matches no label (QUIT) |
+| W03 | a blank reel labelled from the save set's name (OVERWRITE), one appended; a save set for another label, NEW, and a blank reel loaded for it; OVERWRITE of a labelled reel |
 | W04 | /TAPE_EXPIRATION in the future; a /REWIND over the unexpired reel (QUIT); /IGNORE=LABEL_PROCESSING |
 | W05 | /PROTECTION, /BY_OWNER, /DENSITY with /REWIND; /DENSITY without it |
 | W06 | /BLOCK_SIZE 10000, 2048 with /GROUP_SIZE=3, 65535 with /GROUP_SIZE=0 and /NOCRC, 2047, 65536 |
-| W07 | a reel that isn't ANSI: /NOREWIND, then /REWIND |
+| W07 | a reel that isn't ANSI: /NOREWIND (QUIT), then /REWIND (OVERWRITE, if asked); the listing |
 | W08 | a reel the user mounted labelled, then foreign |
 | W09 | /RELEASE_TAPE |
 | W10 | /EXACT_ORDER: a label out of order (QUIT), the tape's own label kept, with /IGNORE=LABEL_PROCESSING |
 | R01 | listings: the reel with no save set named, a wildcard, by name, from the tape's position, a save set not there |
 | R02 | a restore, a restore with /SELECT, /COMPARE, and /COMPARE against a changed copy |
 | R03 | the damaged reel: the listing, a restore (the block repaired from its XOR group?), a restore with /NOCRC |
-| M01 | a save set across two reels, BACKUP asking for the next at the terminal (/NOASSIST) |
+| M01 | a save set across two blank reels (OVERWRITE each), BACKUP asking for the next at the terminal (/NOASSIST) |
 | M02 | its listing, the second reel loaded first |
 | M03 | its restore across both reels, and the files compared |
-| M04 | the same in a batch job with /ASSIST: the operator at OPA0: loads each reel BACKUP asks for through OPCOM |
+| M04 | the same in a batch job with /ASSIST: the operator at OPA0: answers OVERWRITE for each blank reel and loads each reel BACKUP asks for through OPCOM |
 
 BACKUP's questions are answered by the script's procedures: ASKED
 answers a question a case expects; FINISH answers any other QUIT (or
-ends a request for a volume with Ctrl/Y), noting it, so that no case
+OVERWRITE, where a case says), and ends a request for a volume, at the
+terminal or through OPCOM, with Ctrl/Y, noting it, so that no case
 hangs; READY and READWANTS load the reel asked for and answer YES.
 Each BACKUP command is followed by its `$STATUS`.
+
+What the first run showed shapes the cases (the phase doc's log of
+2026-12-21): BACKUP's own mount refuses a blank reel, with /REWIND or
+without ("its label does not match the one requested"), so each blank
+reel's first save set answers OVERWRITE; QUIT unloads the reel, so the
+reel is loaded again after each; and every command but M04's batch job
+says /NOASSIST, since without it BACKUP asks through OPCOM and the
+terminal waits.
 
 ## Running it
 
