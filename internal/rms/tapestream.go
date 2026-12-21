@@ -326,8 +326,17 @@ func (s *TapeStream) Put(rec []byte) error {
 
 // pack adds rec, a fixed or undefined record, to the block Put is
 // filling, writing each block as it fills.
+//
+// A write that must wait for the next volume of a set (a
+// *TapeVolumeNeeded, tapeset.go) leaves its block to be written first by
+// the stream's next Put or Flush, which return the need, having done
+// nothing, until the volume is there: the record that filled the block
+// has been taken, and Put called again after the switch doesn't take it
+// twice.
 func (s *TapeStream) pack(rec []byte) error {
-	s.records++
+	if err := s.drain(); err != nil {
+		return err
+	}
 
 	// A record never straddles blocks: a block holds as many whole
 	// records as fit, the rest of it padding (a program's UDF.DAT, four
@@ -347,8 +356,19 @@ func (s *TapeStream) pack(rec []byte) error {
 		}
 	}
 
+	s.records++
 	s.out = append(s.out, rec...)
 
+	if err := s.drain(); err != nil && AsTapeVolumeNeeded(err) == nil {
+		return err
+	}
+
+	return nil
+}
+
+// drain writes the whole blocks the block being filled holds, an
+// undefined one's bytes kept as its buffer.
+func (s *TapeStream) drain() error {
 	for len(s.out) >= s.blockSize {
 		if s.format == ondisk.RecordFormatUndefined {
 			s.buffer = append(s.buffer[:0], s.out[:s.blockSize]...)
@@ -370,7 +390,14 @@ func (s *TapeStream) pack(rec []byte) error {
 // records of 512 bytes in a block of 2048, testdata/rms200's
 // scratch.tap), a fixed one as it is (F80.DAT, five records of 80 in a
 // block of 400).
+//
+// A write that must wait for the next volume (a *TapeVolumeNeeded)
+// keeps the block, padded, for Flush called again after the switch.
 func (s *TapeStream) Flush() error {
+	if err := s.drain(); err != nil {
+		return err
+	}
+
 	if len(s.out) == 0 {
 		return nil
 	}
@@ -390,7 +417,9 @@ func (s *TapeStream) Flush() error {
 	}
 
 	err := s.write(s.out)
-	s.out = s.out[:0]
+	if AsTapeVolumeNeeded(err) == nil {
+		s.out = s.out[:0]
+	}
 
 	return err
 }

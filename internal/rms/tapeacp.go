@@ -96,6 +96,10 @@ type tapeACP struct {
 	// a wildcard), which end a wildcard F$SEARCH of the tape
 	// (TapeLookups).
 	lookups int
+
+	// pending is the switch of volumes under way (tapeset.go), nil for
+	// none.
+	pending *volumeSwitch
 }
 
 // tapeHeaders are a file's header labels, as read from the tape.
@@ -796,7 +800,7 @@ func (m *TapeMount) newHeaders(name string, v, sequence int, c TapeCreate) tapeH
 	fileID, rest := ansilabel.SplitName(name)
 
 	h1 := ansilabel.Header1{
-		FileID: fileID, FileSet: m.Volume.ID, Section: 1, Sequence: sequence,
+		FileID: fileID, FileSet: m.fileSet(), Section: 1, Sequence: sequence,
 		Created: c.Today, Expires: c.Today, System: systemCode,
 	}
 	h1.SetVersion(v)
@@ -998,8 +1002,12 @@ func (f *TapeFile) Read(size int) (TapeResult, error) {
 
 // Write writes data as f's next block (TapeUnit.Write). A file open for
 // reading can't be written (ErrACPReadOnly).
+//
+// A write that leaves the tape at or past the end-of-tape marker ends
+// the volume (endVolume, tapeset.go), the block kept; the file's next
+// write, until the next volume is mounted, is a *TapeVolumeNeeded.
 func (f *TapeFile) Write(data []byte) (TapeResult, error) {
-	u, _, err := f.unit()
+	u, acp, err := f.unit()
 	if err != nil {
 		return TapeResult{}, err
 	}
@@ -1008,10 +1016,25 @@ func (f *TapeFile) Write(data []byte) (TapeResult, error) {
 		return TapeResult{}, ErrACPReadOnly
 	}
 
+	if acp.pending != nil {
+		return TapeResult{}, acp.pending.needed()
+	}
+
 	r, err := u.Write(data)
 	if err == nil && r.Outcome == TapeOK {
 		f.blocks++
 		f.trailed, f.atEnd = false, false
+
+		if u.State().EOT {
+			m, _, _, merr := f.table.labeledMount(f.key)
+			if merr != nil {
+				return r, merr
+			}
+
+			if err := f.endVolume(u, acp, m); err != nil {
+				return r, err
+			}
+		}
 	}
 
 	return r, err
@@ -1026,6 +1049,12 @@ func (f *TapeFile) Deaccess() error {
 	u, acp, err := f.unit()
 	if err != nil {
 		return err
+	}
+
+	// A volume ended at the end of the tape: the file goes on, if only
+	// with its trailers, on the next (tapeset.go).
+	if acp.pending != nil {
+		return acp.pending.needed()
 	}
 
 	acp.open, acp.next = nil, f.info.Index+1
@@ -1050,29 +1079,7 @@ func (f *TapeFile) Deaccess() error {
 // the trailers its headers have, and the two tape marks that end the
 // volume, the tape left after them.
 func (f *TapeFile) writeTrailers(u *TapeUnit) error {
-	trailers := []ansilabel.Label{}
-
-	eof1 := f.hdrs.h1
-	eof1.Kind, eof1.BlockCount = ansilabel.KindEOF, f.blocks
-	trailers = append(trailers, &eof1)
-
-	if h := f.hdrs.h2; h != nil {
-		eof := *h
-		eof.Kind = ansilabel.KindEOF
-		trailers = append(trailers, &eof)
-	}
-
-	if h := f.hdrs.h3; h != nil {
-		eof := *h
-		eof.Kind = ansilabel.KindEOF
-		trailers = append(trailers, &eof)
-	}
-
-	if h := f.hdrs.h4; h != nil {
-		eof := *h
-		eof.Kind = ansilabel.KindEOF
-		trailers = append(trailers, &eof)
-	}
+	trailers := f.hdrs.trailers(ansilabel.KindEOF, f.blocks)
 
 	steps := []func() error{
 		func() error { return writeTapeMark(u) },

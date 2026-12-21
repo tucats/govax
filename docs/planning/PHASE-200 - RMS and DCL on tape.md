@@ -528,6 +528,25 @@ set identifier.
 
 ### 2026-12-20 (the phase starts)
 
+- Subtask 9c in part, writing across (2026-12-21): `rms/tapeset.go`.
+  A write that leaves the tape at EOT ends the volume (a tape mark,
+  EOV1 to EOV4, EOV1 this volume's blocks, two tape marks) and unloads
+  the reel; the file's next write, its close, or a flush returns a
+  `*TapeVolumeNeeded` (MOUNT relative volume n, its label from
+  `TapeMount.VolumeLabel`, else MOUNT NEW) until `TapeNextVolume`
+  takes the answer: the reel loaded checked by its label, or
+  initialized (REPLY/INITIALIZE_TAPE after the expiration check,
+  REPLY/BLANK_TAPE without a read), then the file's headers again,
+  section 2, the set's identifier its file set, and a tape mark. A
+  reel refused is unloaded and MOUNT NEW asked, naming the trouble
+  (the wrong volume, a blank reel, unexpired, write-locked). A file
+  created on a later volume takes the set's identifier as its file
+  set. `TapeStream` keeps a block whose write must wait, and a record
+  once taken, so that a call made again after the switch neither loses
+  the block nor takes the record twice. `TestTapeVolumeSetWritesAsVMS`
+  (W01) and `TestTapeVolumeSetNewVolumes` (X01 to X03) write the
+  probe's files through the ACP and a stream, answering as the script
+  did, and every reel is VMS 7.1's byte for byte, the first time.
 - Subtask 9b, MOUNT of a set (2026-12-21). CONSOLE.DCL's MOUNT takes
   its label as a list and `/INITIALIZE=CONTINUATION`; VMOUNT.PLI sends
   an MNT$_VOLNAM for each label (up to 16, govax's limit) and
