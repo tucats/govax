@@ -86,7 +86,7 @@ directory.
 | S00 | VMS's version, the probe's directory, SHOW DEVICE MU |
 | S01 | ANS199 itself: a command, a modifier, and a control function it doesn't know; a LOOKUP and a REWINDVOL on a drive with nothing mounted |
 | S02 | SET UIC, which the P and C cases use: a UIC, an identifier, `[NOBODY]`, a bad UIC, the command without CMKRNL; F$USER and SHOW PROCESS after each |
-| B01 | a bisection of the first run's BADPARAM, on its own volume, BIS001: a create as the one that worked, then lookups that leave out the result name, the attribute list, the FIB past FIB$K_MTALEN (28 bytes) and past its file ID (10), one attribute at a time; creates with FIB$M_WRITE, with a version and without; an open and a read, with the whole FIB and the shortest |
+| B01 | a bisection of the first two runs' BADPARAM, on its own volume, BIS001: lookups and opens of files that are there with the FIB's access bits (none, NOWRITE, WRITE), a wildcard, a file ID with and without FINDFID, a directory ID, and the shortest FIB; creates without a version and with IO$M_ACCESS but not FIB$M_WRITE; every file closed before the next function |
 | I01 | INITIALIZE with a label of 7 characters, a quoted one with a blank, a lower-case one on the blank reel; the drive before and after MOUNT; SHOW DEVICE; TAPE$; DISMOUNT |
 | I02 | INITIALIZE of a mounted labeled volume, and of one not mounted; MOUNT by the old label and the new |
 | M01 | MOUNT with the wrong label, with /OVERRIDE=IDENTIFICATION and none, with a logical name; the logical names |
@@ -125,7 +125,18 @@ IO$M_ACCESS, and no result name returned. B01 is the next run's first
 case, to find what ANS199 passes that the ACP refuses; it runs alone
 with `--case S00,B01`.
 
-That run's cases already showed several things govax does otherwise:
+## The second run (2026-12-20)
+
+B01's first form, run alone, met BADPARAM in every lookup, with the
+result name, the attribute list, and the FIB past its file ID each left
+out; a create with FIB$M_WRITE worked. Its DEACCESS, with no FIB, was
+SS$_INSFARG, which left the file open without its trailers, and the
+next create spaced simh off the end of the data. ANS199's DEACCESS now
+passes the FIB, and B01 tries the FIB's access bits and the lookup's
+forms instead.
+
+The first run's cases already showed several things govax does
+otherwise:
 
 - An ACP function on a drive with nothing mounted, and a DEACCESS,
   read, or write with no file accessed, fail in `$QIO` itself (R0
@@ -135,6 +146,11 @@ That run's cases already showed several things govax does otherwise:
 - MOUNT/FOREIGN of a labeled tape keeps its label (SCR002).
 - SHOW DEVICE of a tape mounted /NOWRITE shows `wrtlck` on its second
   line.
+- IO$_DEACCESS on a tape needs the FIB (SS$_INSFARG without it).
+- A file's version V is written in HDR1 as generation (V-1)/100+1
+  and generation version (V-1) mod 100, as far as `F.DAT;7` shows
+  (generation 1, version 06); an empty file's HDR3 has end-of-file
+  block 0.
 
 ## The oracle
 

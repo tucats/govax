@@ -520,3 +520,13 @@ subtask 7's oracle.
   no result name. ANS199 gained RESULT, ATRS, and FIBLEN, which leave
   out the result name's arguments, the attribute list, and the FIB's
   tail, and the new case B01 bisects with them; it runs alone first.
+- The author's second simh run, B01 alone: every lookup was BADPARAM
+  even without the result name, the attribute list, or the FIB past its
+  file ID, so none of those is the cause; DEACCESS with no FIB was
+  SS$_INSFARG (govax must refuse it the same way), and the create after
+  it, with the file still open, spaced simh off the end. ANS199's
+  DEACCESS passes the FIB, it gained /NOWRITE, /FINDFID, and DID, and
+  B01 now tries the FIB's access bits and the lookup's forms. The first
+  run's reel also showed version 7 written as generation 1, version 06,
+  and an empty file's HDR3 with end-of-file block 0 (both for subtask
+  7).

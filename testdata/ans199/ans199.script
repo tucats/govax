@@ -133,56 +133,60 @@ CASE S02 "SET UIC, which the P and C cases use: a UIC, an identifier, errors, no
     AS_SYSTEM
 END CASE
 
-! B01 looks for what VMS refused with SS$_BADPARAM in the first run:
-! every IO$_ACCESS, and every IO$_CREATE with IO$M_ACCESS, while a
-! CREATE with a version and without IO$M_ACCESS worked. Each LOOKUP
-! leaves out one thing more than the one before: the result name (P3
-! and P4), the attribute list (P5), the FIB past FIB$K_MTALEN, the FIB
-! past its file ID. Every file it asks for is on the tape, since a
-! lookup by a file ID past the last file spaced simh off the end of its
+! B01 looks for what VMS refused with SS$_BADPARAM in the first two
+! runs: every IO$_ACCESS, whatever it left out (the result name, the
+! attribute list, the FIB past its file ID), and IO$_CREATE with
+! IO$M_ACCESS but not FIB$M_WRITE; while IO$_CREATE without IO$M_ACCESS,
+! or with FIB$M_WRITE, worked. So it tries the FIB's access bits and
+! the lookup's forms: FIB$M_NOWRITE, FIB$M_WRITE, a wildcard, a file ID
+! with and without FIB$M_FINDFID, a directory ID. Each file it asks for
+! is on the tape, and each file it opens is closed before the next
+! function, since simh fails when the ACP spaces off the end of its
 ! data. It can run alone: --case S00,B01.
 
-CASE B01 "a bisection of the ACP's BADPARAM: the result name, the attributes, the FIB, FIB$M_WRITE"
+CASE B01 "a bisection of the ACP's BADPARAM: the FIB's access bits and the lookup's forms"
     DCL "INITIALIZE MUA0: BIS001"
     DCL "MOUNT/NOASSIST MUA0: BIS001"
     RUNACP
     ACP "ASSIGN MUA0:"
-    ACP "CREATE G1.DAT;1 2 80 2"
+    ACP "CREATE/ACCESS/WRITE G1.DAT;1 2 80 2"
+    ACP "WRITE 80 1"
+    ACP "DEACCESS"
+    ACP "CREATE G2.DAT;1 2 80 2"
     ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "LOOKUP/REWIND/NOWRITE G1.DAT;1"
+    ACP "OPEN/REWIND/NOWRITE G1.DAT;1"
+    ACP "READ 2048"
+    ACP "DEACCESS"
+    ACP "OPEN/REWIND G1.DAT;1"
+    ACP "DEACCESS"
+    ACP "LOOKUP/REWIND/WRITE G1.DAT;1"
+    ACP "WCC 0"
+    ACP "LOOKUP/REWIND/WILD *.*;*"
+    ACP "LOOKUP/WILD *.*;*"
+    ACP "WCC 0"
+    ACP "LOOKUP/REWIND/WILD/NOWRITE *.*;*"
+    ACP "FID 1 1 1"
+    ACP "LOOKUP"
+    ACP "FID 1 1 1"
+    ACP "LOOKUP/FINDFID"
+    ACP "FID 1 1 1"
+    ACP "OPEN/NOWRITE"
+    ACP "DEACCESS"
+    ACP "DID 4 4 0"
+    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "DID 0 0 0"
     ACP "RESULT 0"
-    ACP "LOOKUP/REWIND G1.DAT;1"
-    ACP "RESULT 1"
     ACP "ATRS 0"
-    ACP "LOOKUP/REWIND G1.DAT;1"
-    ACP "ATRS 1"
     ACP "FIBLEN 28"
-    ACP "LOOKUP/REWIND G1.DAT;1"
-    ACP "RESULT 0"
-    ACP "ATRS 0"
-    ACP "LOOKUP/REWIND G1.DAT;1"
-    ACP "LOOKUP/REWIND G1.DAT"
-    ACP "LOOKUP G1.DAT;1"
-    ACP "FIBLEN 10"
-    ACP "LOOKUP/REWIND G1.DAT;1"
+    ACP "OPEN/REWIND/NOWRITE G1.DAT;1"
+    ACP "DEACCESS"
     ACP "FIBLEN 92"
     ACP "RESULT 1"
     ACP "ATRS 1"
-    ACP "ATTR 4 32 G1.DAT;1"
-    ACP "ATTR 17 8 G1.DAT;1"
-    ACP "ATTR 19 8 G1.DAT;1"
-    ACP "CREATE/ACCESS/WRITE G2.DAT;1 2 80 2"
-    ACP "WRITE 80 1"
-    ACP "DEACCESS"
+    ACP "CREATE G3.DAT 2 80 2"
+    ACP "CREATE/ACCESS G3.DAT;1 2 80 2"
     ACP "CREATE/ACCESS/WRITE G3.DAT 2 80 2"
-    ACP "DEACCESS"
-    ACP "OPEN/REWIND G2.DAT;1"
-    ACP "READ 2048"
-    ACP "DEACCESS"
-    ACP "FIBLEN 28"
-    ACP "RESULT 0"
-    ACP "ATRS 0"
-    ACP "OPEN/REWIND G2.DAT;1"
-    ACP "READ 2048"
     ACP "DEACCESS"
     ACP "DEASSIGN"
     ENDACP

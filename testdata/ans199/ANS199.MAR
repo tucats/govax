@@ -39,7 +39,8 @@
 ;                       format, the record size, also the largest
 ;                       record, and the record attributes byte)
 ;   NOCREATE name       IO$_CREATE without IO$M_CREATE
-;   DEACCESS            IO$_DEACCESS
+;   DEACCESS            IO$_DEACCESS, the FIB its P1 (without one the
+;                       magnetic tape ACP gives SS$_INSFARG)
 ;   MODIFY              IO$_MODIFY, the FIB and no attributes
 ;   READ size           IO$_READVBLK of size bytes
 ;   WRITE size seed     IO$_WRITEVBLK: byte i of the buffer seed + i
@@ -58,6 +59,7 @@
 ;                       result name (1 at the start)
 ;   ATRS 0|1            whether LOOKUP and OPEN pass P5's attribute list
 ;                       (1 at the start)
+;   DID num seq rvn     the FIB's directory ID (FIB$W_DID)
 ;   FIBLEN n            the FIB descriptor's length (FIB$K_LENGTH at the
 ;                       start; FIB$K_MTALEN is the magnetic tape ACP's)
 ;
@@ -68,6 +70,7 @@
 ;   /WRITE    FIB$M_WRITE        /UPDATE   FIB$M_UPDATE
 ;   /REWIND   FIB$M_REWIND       /CURPOS   FIB$M_CURPOS
 ;   /WILD     FIB$M_WILD (in FIB$W_NMCTL)
+;   /NOWRITE  FIB$M_NOWRITE      /FINDFID  FIB$M_FINDFID (in FIB$W_NMCTL)
 ;   /EXPIRES  CREATE: ATR$C_EXPDATE 1-JAN-2030 too
 ;
 ; A name clears the FIB's file ID first; the file ID and the wildcard
@@ -98,6 +101,7 @@ K_ATTR	= 11
 K_RESULT = 12
 K_ATRS	= 13
 K_FIBLEN = 14
+K_DID	= 15
 
 ; The kinds of modifier (MDTAB's third longword).
 M_FUNC	= 0				; ORed into the function
@@ -150,6 +154,7 @@ FNTAB:	FN	LOOKUP,IO$_ACCESS,K_ACP
 	FN	RESULT,0,K_RESULT
 	FN	ATRS,0,K_ATRS
 	FN	FIBLEN,0,K_FIBLEN
+	FN	DID,0,K_DID
 	.LONG	0
 
 MDTAB:	MD	ACCESS,IO$M_ACCESS,M_FUNC
@@ -159,6 +164,8 @@ MDTAB:	MD	ACCESS,IO$M_ACCESS,M_FUNC
 	MD	REWIND,FIB$M_REWIND,M_ACCTL
 	MD	CURPOS,FIB$M_CURPOS,M_ACCTL
 	MD	WILD,FIB$M_WILD,M_NMCTL
+	MD	NOWRITE,FIB$M_NOWRITE,M_ACCTL
+	MD	FINDFID,FIB$M_FINDFID,M_NMCTL
 	MD	EXPIRES,0,M_EXPIRES
 	.LONG	0
 
@@ -329,7 +336,7 @@ LOOP:	PUSHAW	LINELEN
 	CLRL	P3V
 	CLRL	P4V
 	CLRL	P5V
-	CASEL	KIND,#0,#14
+	CASEL	KIND,#0,#15
 52$:	.WORD	ACP-52$
 	.WORD	READ-52$
 	.WORD	WRITE-52$
@@ -345,6 +352,7 @@ LOOP:	PUSHAW	LINELEN
 	.WORD	SETRES-52$
 	.WORD	SETATR-52$
 	.WORD	SETLEN-52$
+	.WORD	SETDID-52$
 
 ; LOOKUP, OPEN, CREATE, NOCREATE: the name, then (CREATE) the record
 ; attributes' values.
@@ -424,7 +432,8 @@ ATTR:	BSBW	NUMBER
 	BRW	LOOP
 
 ; DEACCESS: no FIB.
-DEACC:	BSBW	QIOW
+DEACC:	MOVAQ	FIBD,P1V
+	BSBW	QIOW
 	BSBW	RESULT
 	BRW	LOOP
 
@@ -533,6 +542,12 @@ SETRES:	BSBW	VALUES
 
 SETATR:	BSBW	VALUES
 	MOVL	ARGS,USEATR
+	BRW	LOOP
+
+SETDID:	BSBW	VALUES
+	MOVW	ARGS,FIB+FIB$W_DID
+	MOVW	ARGS+4,FIB+FIB$W_DID+2
+	MOVW	ARGS+8,FIB+FIB$W_DID+4
 	BRW	LOOP
 
 SETLEN:	BSBW	VALUES
