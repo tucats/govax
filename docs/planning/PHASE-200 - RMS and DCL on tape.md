@@ -296,8 +296,10 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
 What testdata/rms200b's runs showed of a file written across two
 reels, the rules subtask 9 carries out. The first run's W01 was sound
 (its capture and reels kept aside; the run's later cases were not, the
-script matching a REPLY's acknowledgment as a job's end), and the rest
-waits on the third run.
+script matching a REPLY's acknowledgment as a job's end). The third
+run's W01 to C01 were sound, its reels byte for byte the first run's;
+its D01 and X01 replied to a REMOUNT and a MOUNT NEW without the label,
+so a fourth run, with X02 and X03 added, is to settle those.
 
 - **The end of a reel.** A file is written block after block until a
   write reports the end of the tape; that block is kept as data (the
@@ -324,11 +326,73 @@ waits on the third run.
 - **A file after it.** SMALL.DAT, created next, follows on RMS202 as
   file sequence 0002, section 0001: sequence numbers run on across the
   set, sections start again with each file.
+- **The finished reel unloaded.** Before each request the ACP unloads
+  the volume it has finished (the script, coming to take the reel out,
+  found the drive empty every time): the operator only loads the next.
+- **Reading across.** R01's GETALL of BIG.DAT read all 600 records
+  (1,200,000 bytes, the sum the records were written with), the same
+  MOUNT request at RMS201's end, then RMS$_EOF; SMALL.DAT, opened after
+  it, was found on RMS202 with no request. The program sees nothing of
+  the switch.
+- **$NXTVOL.** One $GET (record 0), $NXTVOL (success), and the next
+  $GET returns record 487, RMS202's first, after the same MOUNT
+  request; the job's direct I/O count, 35 to R01's 636, shows the ACP
+  went to the next volume without reading RMS201's blocks.
+- **DIRECTORY across.** DIRECTORY/FULL from RMS201 lists BIG.DAT and
+  SMALL.DAT, after the MOUNT request for RMS202: File ID (1,1,1) and
+  (2,1,2), and BIG.DAT's size 600/600, its sections' blocks added
+  (487 + 113); the rest as for a file on one volume.
+- **Going back: REMOUNT.** The next DIRECTORY needs the set's start:
+  the ACP unloads RMS202 and asks
+
+      Request 5, from user SYSTEM on SIMVAX
+      REMOUNT relative volume 1 (RMS201) on _SIMVAX$MUA1:
+
+  The DCL Dictionary's REPLY: "If the request is 'REMOUNT' or 'MOUNT
+  NEW', the label is required in the message text. If the request is
+  'MOUNT', no label is needed." The script's `REPLY/TO=5 "rms200b"`,
+  RMS201 loaded, was followed at once (the same hundredth) by request
+  6, the same text; aborted, DIRECTORY ended with
+  `%DIRECT-E-OPENIN, error opening MUA1:[]*.*;* as input`,
+  `-RMS-E-FND, ACP file or directory lookup failed`,
+  `-SYSTEM-F-ABORT, abort`. The fourth run replies with the label.
+- **COPY across.** `%COPY-S-COPIED, MUA1:[]BIG.DAT;1 copied to
+  DISK$PROBES:[RMS200B]BIGCOPY.DAT;1 (600 records)`, 2347/2349 blocks
+  on the disk, after the one MOUNT request; TYPE of SMALL.DAT next,
+  with no request.
+- **The wrong reel.** RMS399 loaded for "MOUNT relative volume 2
+  (RMS302)" and a `REPLY/TO` without a label: some 13 seconds later a
+  message from the job's user, `RMS302 not on _SIMVAX$MUA1:`, then,
+  RMS399 unloaded and unchanged,
+
+      Request 9, from user SYSTEM on SIMVAX
+      MOUNT new relative volume 2 (RMS302) on _SIMVAX$MUA1:
+
+  which, as a MOUNT NEW, needs the label in the reply: replied to
+  without it (RMS302 loaded), it was asked again at once. STOP/QUEUE
+  /ENTRY of the waiting job cancels the request (`Request 10 was
+  canceled`), and the job ends "terminated with error status",
+  `%JBC-F-JOBABORT, job aborted during execution`. A MOUNT NEW may
+  also be answered with REPLY/INITIALIZE_TAPE (a scratch volume) or
+  REPLY/BLANK_TAPE (a blank one, VOLPRO), the label as the text: the
+  fourth run's X02 and X03. govax's REPLY has neither qualifier yet.
 
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
 
+- rms200b's third run on simh (2026-12-21): 7 cases passed, W01 to C01
+  sound (the reading, $NXTVOL, DIRECTORY, and COPY rules are in "Volume
+  sets" above). D01's REMOUNT and X01's MOUNT NEW were replied to with
+  `rms200b` for text, not the label the DCL Dictionary requires for
+  them, and asked again at once. The script now replies with the
+  label (LOADREPLY), and two cases are added for the operator's other
+  answers to a MOUNT NEW: X02, a scratch reel (RMS599) and
+  REPLY/INITIALIZE_TAPE, and X03, a blank reel and REPLY/BLANK_TAPE
+  (SERVENEW). `govax probe --check` passes for both connections, and
+  the run at govax passes its 9 cases, each job failing at MOUNT as
+  before. The third run's capture and reels are kept aside, not
+  committed, for the fourth run.
 - A gap found by rms200b (2026-12-21): DELETE/ENTRY took no /LOG, which
   RMS200BQ.COM, the procedure that clears the probe's old jobs, gives.
   VMS 7.1's message for each job, from the author's console, is

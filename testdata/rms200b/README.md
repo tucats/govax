@@ -52,6 +52,14 @@ fixed as above. The second run found the first run's last two jobs
 still in SYS$BATCH, run again at the boot, ahead of its own: hence the
 probe's own queue, and RMS200BQ.COM.
 
+The third run (2026-12-21) was sound from W01 to C01, its reels
+byte for byte the first run's. D01's second DIRECTORY, which goes back
+to RMS201, and X01's request after the wrong reel, "MOUNT new relative
+volume 2 (RMS302)", were each asked again at once after the REPLY, since
+the script's reply text was `rms200b`, not the label; the job waited
+until it was aborted or stopped. Hence ANSWER's reply with the label,
+and X02 and X03, the operator's other answers to a MOUNT NEW.
+
 MUA1: is loaded with a capacity of a million bytes each time
 (`TAPE_LOAD 1 reel CAPACITY 1`, simh's `SET TQ1 CAPACITY=1`), so that
 BIG.DAT, 600 records of 2000 bytes, a D record to a block of 2048,
@@ -65,6 +73,16 @@ reaches the end of the tape after some 480 blocks.
 | D01 | DIRECTORY/FULL and DIRECTORY of the set | RMS202 |
 | C01 | COPY/LOG of BIG.DAT to the disk, DIRECTORY/SIZE=ALL of the copy, TYPE of SMALL.DAT | RMS202 |
 | X01 | INITIALIZE MUA1: RMS301 first; the job writes BIG.DAT on the second set | RMS302: RMS399 loaded first, then RMS302 when asked again |
+| X02 | INITIALIZE MUA1: RMS501 first; the job writes BIG.DAT on the third set | RMS502: RMS599 loaded, then loaded again with `REPLY/INITIALIZE_TAPE` when asked for a new volume |
+| X03 | INITIALIZE MUA1: RMS601 first; the job writes BIG.DAT on the fourth set | RMS602: a blank reel loaded, then loaded again with `REPLY/BLANK_TAPE` when asked for a new volume |
+
+ANSWER replies with the label the request names (`REPLY/TO=n
+"RMS202"`): the DCL Dictionary's REPLY says that a REMOUNT or a MOUNT
+NEW needs the label as the reply's text, and a plain MOUNT doesn't.
+SERVEWRONG and SERVENEW answer the first request with a reel of their
+own and the text `rms200b wrong`, which a MOUNT accepts; VMS unloads
+a reel it refuses, so SERVENEW loads its reel again before its
+second REPLY.
 
 Each read case starts with RMS201 loaded. What VMS asks for at each
 point, and whether a REPLY is what it waits for, is the probe's
@@ -80,6 +98,10 @@ request, and a job that doesn't end (stopped).
 | SET3 | blank; INITIALIZE MUA1: RMS301 in X01 | `vax/set3.tap` |
 | SET4 | blank; INITIALIZE MUA2: RMS302 in SETUP | `vax/set4.tap` |
 | WRONG | blank; INITIALIZE MUA2: RMS399 in SETUP | `vax/wrong.tap`: as initialized, if the ACP only read it |
+| SET5 | blank; INITIALIZE MUA1: RMS501 in X02 | `vax/set5.tap` |
+| SCRATCH | blank; INITIALIZE MUA2: RMS599 in SETUP | `vax/scratch.tap`: RMS502, if REPLY/INITIALIZE_TAPE took it |
+| SET6 | blank; INITIALIZE MUA1: RMS601 in X03 | `vax/set6.tap` |
+| BLANK | blank | `vax/blank.tap`: RMS602, if REPLY/BLANK_TAPE took it |
 
 The reels hold only the probe's data, so they may be committed.
 
@@ -97,7 +119,7 @@ simh restarts.
 
     govax probe --connection simh testdata/rms200b
 
-The run asks for SYSTEM's password. It runs six jobs, each writing or
+The run asks for SYSTEM's password. It runs eight jobs, each writing or
 reading some 600 blocks, and should take 10 to 20 minutes.
 
 At govax, the same probe runs with `--connection govax` (with `HOME`

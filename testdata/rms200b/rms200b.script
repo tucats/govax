@@ -20,9 +20,15 @@
 !                SMALL.DAT after it on RMS202
 !   SET3, SET4   RMS301 and RMS302, the second set (X01)
 !   WRONG        RMS399, loaded first when X01 asks for RMS302
+!   SET5         RMS501, the third set's first volume (X02)
+!   SCRATCH      RMS599, loaded for RMS502 and initialized as it by
+!                REPLY/INITIALIZE_TAPE (X02)
+!   SET6         RMS601, the fourth set's first volume (X03)
+!   BLANK        blank, loaded for RMS602 and initialized as it by
+!                REPLY/BLANK_TAPE (X03)
 !
-! SET2, SET4, and WRONG are initialized in MUA2: at the start; SET1 and
-! SET3 are initialized in MUA1:.
+! SET2, SET4, WRONG, and SCRATCH are initialized in MUA2: at the start;
+! SET1, SET3, SET5, and SET6 are initialized in MUA1:.
 
 INCLUDE "dcl.inc"
 
@@ -87,42 +93,44 @@ END PROCEDURE
 ! for a job whose $STATUS is an error: the ") " tells it from OPCOM's
 ! "request n was completed by operator", the REPLY's acknowledgment.
 
+! LOADREPLY loads reel in MUA1: and answers the request <$req> with
+! label as the REPLY's text: VMS's DCL Dictionary says the label is
+! needed for a REMOUNT or a MOUNT NEW, and the third run on simh saw
+! such a request asked again at once when the text was another.
+PROCEDURE LOADREPLY reel label
+    SLEEP 5
+    LOADSET "<$reel>"
+    DCL "REPLY/TO=<$req> ""<$label>"""
+END PROCEDURE
+
 ! ANSWER answers the request just seen ("Request n, from user ...",
 ! then "MOUNT relative volume v (label) on _node$MUA1:", or REMOUNT, or
-! a MOUNT's "Please mount volume label in device _node$MUA1:"): it
-! keeps its number as <$req>, loads the reel whose label the request
-! names in MUA1:, and replies.
+! MOUNT new, or a MOUNT's "Please mount volume label in device
+! _node$MUA1:"): it keeps its number as <$req>, loads the reel whose
+! label the request names in MUA1:, and replies with the label.
 PROCEDURE ANSWER
     WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
     WAIT FIRST TIMEOUT 30
         WHEN "(RMS201)"
-            SLEEP 5
-            LOADSET "<$TAPE_SET1>"
+            LOADREPLY "<$TAPE_SET1>" "RMS201"
         WHEN "volume RMS201 in"
-            SLEEP 5
-            LOADSET "<$TAPE_SET1>"
+            LOADREPLY "<$TAPE_SET1>" "RMS201"
         WHEN "(RMS202)"
-            SLEEP 5
-            LOADSET "<$TAPE_SET2>"
+            LOADREPLY "<$TAPE_SET2>" "RMS202"
         WHEN "volume RMS202 in"
-            SLEEP 5
-            LOADSET "<$TAPE_SET2>"
+            LOADREPLY "<$TAPE_SET2>" "RMS202"
         WHEN "(RMS301)"
-            SLEEP 5
-            LOADSET "<$TAPE_SET3>"
+            LOADREPLY "<$TAPE_SET3>" "RMS301"
         WHEN "volume RMS301 in"
-            SLEEP 5
-            LOADSET "<$TAPE_SET3>"
+            LOADREPLY "<$TAPE_SET3>" "RMS301"
         WHEN "(RMS302)"
-            SLEEP 5
-            LOADSET "<$TAPE_SET4>"
+            LOADREPLY "<$TAPE_SET4>" "RMS302"
         WHEN "volume RMS302 in"
-            SLEEP 5
-            LOADSET "<$TAPE_SET4>"
+            LOADREPLY "<$TAPE_SET4>" "RMS302"
         WHEN TIMEOUT
             NOTE "the request named none of the set's labels: the reel is left as it is"
+            DCL "REPLY/TO=<$req> ""rms200b"""
     END WAIT
-    DCL "REPLY/TO=<$req> ""rms200b"""
 END PROCEDURE
 
 ! STOPJOB stops the job, which hasn't ended in the time given, and waits
@@ -209,6 +217,57 @@ PROCEDURE SERVEWRONG wrong TIMEOUT=600
     SYNC QUIET 2
 END PROCEDURE
 
+! SERVENEW is SERVEWRONG with another answer to the second request,
+! "MOUNT new relative volume": the reel wrong loaded again (the ACP
+! unloads a reel it refuses) and the REPLY qualifier how
+! (INITIALIZE_TAPE, a scratch volume initialized as label; BLANK_TAPE,
+! a blank one), the label as its text. A third request is noted and
+! aborted.
+PROCEDURE SERVENEW wrong how label TIMEOUT=600
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "Request "
+            WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+            SLEEP 5
+            LOADSET "<$wrong>"
+            DCL "REPLY/TO=<$req> ""rms200b wrong"""
+            WAIT FIRST TIMEOUT 120
+                WHEN "Request "
+                    WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+                    SLEEP 5
+                    LOADSET "<$wrong>"
+                    DCL "REPLY/<$how>=<$req> ""<$label>"""
+                    WAIT FIRST TIMEOUT <$TIMEOUT>
+                        WHEN ") completed"
+                        WHEN ") terminated"
+                        WHEN "Request "
+                            NOTE "a third request: aborted"
+                            WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+                            DCL "REPLY/ABORT=<$req> ""rms200b"""
+                            WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE STOPJOB
+                        WHEN TIMEOUT
+                            NOTE "the job didn't end: stopped"
+                            STOPJOB
+                    END WAIT
+                WHEN ") completed"
+                    NOTE "the reel was taken"
+                WHEN ") terminated"
+                    NOTE "the job failed with the reel"
+                WHEN TIMEOUT
+                    NOTE "no second request: stopped"
+                    STOPJOB
+            END WAIT
+        WHEN ") completed"
+            NOTE "no request came"
+        WHEN ") terminated"
+            NOTE "no request came: the job failed"
+        WHEN TIMEOUT
+            NOTE "no request and no end: stopped"
+            STOPJOB
+    END WAIT
+    SLEEP 3
+    SYNC QUIET 2
+END PROCEDURE
+
 ! LOG waits until the job is gone (SYNCHRONIZE: if it isn't, the case
 ! fails and RECOVER stops it), then types its log and deletes it.
 PROCEDURE LOG name
@@ -252,6 +311,7 @@ SETUP
     INIT "<$TAPE_SET2>" "RMS202"
     INIT "<$TAPE_SET4>" "RMS302"
     INIT "<$TAPE_WRONG>" "RMS399"
+    INIT "<$TAPE_SCRATCH>" "RMS599"
 END SETUP
 
 CASE S00 "the starting point: VMS's version, the drives, the operator"
@@ -309,5 +369,23 @@ CASE X01 "the second set: RMS399 loaded for RMS302, then RMS302"
     JOB "X01"
     SERVEWRONG "<$TAPE_WRONG>"
     LOG "X01"
+    DCL "REPLY/STATUS"
+END CASE
+
+CASE X02 "the third set: RMS599 loaded for RMS502, REPLY/INITIALIZE_TAPE"
+    LOADSET "<$TAPE_SET5>"
+    DCL "INITIALIZE MUA1: RMS501"
+    JOB "X02"
+    SERVENEW "<$TAPE_SCRATCH>" "INITIALIZE_TAPE" "RMS502"
+    LOG "X02"
+    DCL "REPLY/STATUS"
+END CASE
+
+CASE X03 "the fourth set: a blank reel loaded for RMS602, REPLY/BLANK_TAPE"
+    LOADSET "<$TAPE_SET6>"
+    DCL "INITIALIZE MUA1: RMS601"
+    JOB "X03"
+    SERVENEW "<$TAPE_BLANK>" "BLANK_TAPE" "RMS602"
+    LOG "X03"
     DCL "REPLY/STATUS"
 END CASE

@@ -18,6 +18,10 @@ PROBE rms200b
     TAPE SET3 AS "vax/set3.tap"
     TAPE SET4 AS "vax/set4.tap"
     TAPE WRONG AS "vax/wrong.tap"
+    TAPE SET5 AS "vax/set5.tap"
+    TAPE SCRATCH AS "vax/scratch.tap"
+    TAPE SET6 AS "vax/set6.tap"
+    TAPE BLANK AS "vax/blank.tap"
     CAPTURE "vax/rms200b.capture"
     ACCOUNT SYSTEM
 END PROBE

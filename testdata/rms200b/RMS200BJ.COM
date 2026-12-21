@@ -100,3 +100,35 @@ EXIT
 $ WRITE SYS$OUTPUT F$GETDVI("MUA1:","VOLNAM")
 $ DISMOUNT/NOUNLOAD MUA1:
 $ EXIT
+$ !
+$ ! X02: the third set, RMS501 and RMS502; the operator loads RMS599, a
+$ ! scratch volume, for the second, and has it initialized as RMS502.
+$X02:
+$ MOUNT MUA1: RMS501,RMS502
+$ RUN RMS200
+RFM VAR
+RAT CR
+CREATE MUA1:BIG.DAT
+CONNECT
+PUTN 600 2000 10
+CLOSE
+EXIT
+$ WRITE SYS$OUTPUT F$GETDVI("MUA1:","VOLNAM")
+$ DISMOUNT/NOUNLOAD MUA1:
+$ EXIT
+$ !
+$ ! X03: the fourth set, RMS601 and RMS602; the operator loads a blank
+$ ! reel for the second, and has it initialized as RMS602.
+$X03:
+$ MOUNT MUA1: RMS601,RMS602
+$ RUN RMS200
+RFM VAR
+RAT CR
+CREATE MUA1:BIG.DAT
+CONNECT
+PUTN 600 2000 11
+CLOSE
+EXIT
+$ WRITE SYS$OUTPUT F$GETDVI("MUA1:","VOLNAM")
+$ DISMOUNT/NOUNLOAD MUA1:
+$ EXIT
