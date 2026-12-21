@@ -295,6 +295,30 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
 
 ### 2026-12-20 (the phase starts)
 
+- Subtask 11, the documents, in part (2026-12-21, while the author runs
+  rms200b): what is done now, volume sets told as not yet supported, to
+  be finished with subtask 9.
+  - USERS-GUIDE.md's "Files on a tape" (section 6.2, after MOUNT and
+    DISMOUNT): how a tape's files differ from a disk's, an example run
+    on govax, the commands that use them, those that refuse them with
+    VMS 7.1's messages, and a program's RMS, FORTRAN, and PL/I; the
+    sections on DIRECTORY, TYPE, COPY, CREATE, APPEND, and DCL's file
+    I/O point to it, and MOUNT's labeled tapes no longer say the files
+    aren't supported. Written to STYLE-GUIDE.md.
+  - HELP: MOUNT's Tapes subtopic and the descriptions of COPY,
+    DIRECTORY, TYPE, APPEND, CREATE, and OPEN.
+  - VAX-VMS-INTERNALS.md's 8.9: records on a tape (`TapeStream` and
+    the formats), the tape as a third kind of place, what a tape can't
+    do, and the labels dated by the system's clock.
+  - MACRO32-MANUAL.md: "A file on a tape with RMS", SQUARES, a file
+    written with $CREATE and $PUT and read back with $OPEN and $GET,
+    run on govax.
+  - testdata/rms200/README.md: VMS's run and the two tests that hold
+    govax to it; rms's package doc: the tape files.
+  - Left for the phase's end: PLAN.md and CLAUDE.md, which summarize
+    the finished phase, and volume sets wherever the documents name
+    them.
+
 - Subtask 9, the probe (2026-12-21): `testdata/rms200b`, VMS 7.1's
   RMS on a tape volume set, written for the author's run on simh. Each
   case is a batch job (`RMS200BJ.COM`, as SYSTEM) that mounts the set

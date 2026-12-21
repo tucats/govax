@@ -21,10 +21,11 @@
 // (mount.go's MountTable; mountkind.go records each mount's kind, system,
 // group, shared, or private, and the jobs that mounted it), read and
 // written through the sibling module
-// github.com/tucats/ods2, which this is the only package to import. A
-// program's RMS reaches only volumes, the terminal, mailboxes, and NL:;
-// the DCL utilities and the tools reach host files too, through Session
-// (location.go, recordfile.go).
+// github.com/tucats/ods2, which this is the only package to import, and
+// on ANSI labeled tapes, reels in tape drives (simh's .tap images). A
+// program's RMS reaches only volumes, tapes, the terminal, mailboxes,
+// and NL:; the DCL utilities and the tools reach host files too, through
+// Session (location.go, recordfile.go).
 //
 // # The pieces
 //
@@ -43,4 +44,11 @@
 //   - acp*.go: the disk ACP's functions, for a program's $QIO on a disk.
 //   - session.go, location.go, recordfile.go, and the files named for
 //     commands (directory.go, copy.go, ...): what the DCL utilities use.
+//   - tape*.go: tapes. The drive (tapeattach.go, tapeunit.go), a labeled
+//     volume (tapevolume.go, tapemount.go), the tape ACP's files and
+//     positioning (tapeacp.go, tapecontrol.go), a file's records
+//     (tapestream.go), and the utilities on a tape (tapefiles.go,
+//     tapecopy.go, tapedirectory.go, tapetype.go, taperefuse.go).
+//     rmstape.go is a program's RMS on a tape, and dcltape.go DCL's
+//     OPEN, READ, and WRITE.
 package rms

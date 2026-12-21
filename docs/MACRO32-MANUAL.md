@@ -1265,8 +1265,8 @@ or start govax with `--system-file none`.
 
 The programs in this section show the techniques that most MACRO
 programs need: loops and recursion, formatting text, reading files
-with RMS, reading and writing a tape with `$QIO`, and handling
-conditions. Each is complete and can be built
+with RMS, reading and writing a tape with `$QIO` and with RMS, and
+handling conditions. Each is complete and can be built
 with `MACRO`, `LINK`, and `RUN`.
 
 ### Loops, recursion, and $FAO
@@ -1574,6 +1574,130 @@ Notes:
 - `RET` in a subroutine reached by `BSBW` returns from the procedure
   that called it, because `RET` restores the stack from the frame
   pointer. `CHECK` uses this to return a failure from `TAPES` itself.
+
+### A file on a tape with RMS
+
+A labeled tape (one that `INITIALIZE` wrote and `MOUNT` mounted without
+`/FOREIGN`) holds files, which a program reads and writes with the same
+RMS calls that it uses for a sequential file on a disk. The following
+program creates a file on a tape with `$CREATE` and `$PUT`, closes it,
+and reads it back with `$OPEN` and `$GET`:
+
+```asm
+        .TITLE  SQUARES Write a file on a tape with RMS and read it back
+        .IDENT  /V1.0/
+
+; Writes SQUARES.DAT, five records, on the labeled tape that TAPE names,
+; then opens it again and displays its records.
+
+        .PSECT  DATA, WRT, NOEXE, LONG
+
+FAB:    $FAB    FNM=<TAPE:SQUARES.DAT>, -  ; the file, on the tape
+                FAC=<PUT>, -            ; written first
+                RFM=VAR, RAT=CR         ; variable records, a text file
+RAB:    $RAB    FAB=FAB, -
+                RBF=RECORD, -           ; where $PUT finds a record
+                UBF=RECORD, -           ; where $GET puts one
+                USZ=RECSIZ
+
+RECSIZ = 80
+RECORD: .BLKB   RECSIZ
+RECDSC: .LONG   RECSIZ
+        .ADDRESS RECORD
+N:      .LONG   0
+SQUARE: .LONG   0
+CTRSTR: .ASCID  /!UL squared is !UL/
+
+        .PSECT  CODE, NOWRT, EXE, LONG
+
+        .ENTRY  SQUARES, ^M<R2>
+        $CREATE FAB=FAB                 ; the file goes after the last one
+        BSBW    CHECK
+        $CONNECT RAB=RAB
+        BSBW    CHECK
+
+10$:    INCL    N                       ; N from 1 to 5
+        MULL3   N, N, SQUARE
+        MOVL    #RECSIZ, RECDSC
+        $FAO_S  CTRSTR=CTRSTR, OUTLEN=RECDSC, OUTBUF=RECDSC, -
+                P1=N, P2=SQUARE
+        MOVW    RECDSC, RAB+RAB$W_RSZ   ; the record's length
+        $PUT    RAB=RAB
+        BSBW    CHECK
+        CMPL    N, #5
+        BLSS    10$
+        $CLOSE  FAB=FAB                 ; writes the file's trailer labels
+        BSBW    CHECK
+
+        MOVB    #FAB$M_GET, FAB+FAB$B_FAC  ; now read it
+        $OPEN   FAB=FAB
+        BSBW    CHECK
+        $CONNECT RAB=RAB
+        BSBW    CHECK
+20$:    $GET    RAB=RAB
+        BLBC    R0, 30$                 ; RMS$_EOF at the end
+        MOVZWL  RAB+RAB$W_RSZ, RECDSC   ; the length of the record read
+        PUSHAQ  RECDSC
+        CALLS   #1, G^LIB$PUT_OUTPUT
+        BRB     20$
+
+30$:    CMPL    R0, #RMS$_EOF           ; the end of the file is success
+        BNEQ    90$
+        $CLOSE  FAB=FAB
+        MOVL    #1, R0
+90$:    RET
+
+; CHECK returns from SQUARES with the status in R0 if it is an error.
+CHECK:  BLBC    R0, 95$
+        RSB
+95$:    RET
+
+        .END    SQUARES
+```
+
+```text
+$ INITIALIZE MUA0: SCR001
+$ MOUNT MUA0: SCR001 TAPE
+%MOUNT-I-MOUNTED, SCR001 mounted on _GOVAX$MUA0:
+$ MACRO SQUARES
+$ LINK SQUARES
+$ RUN SQUARES
+1 squared is 1
+2 squared is 4
+3 squared is 9
+4 squared is 16
+5 squared is 25
+$ RUN SQUARES
+1 squared is 1
+2 squared is 4
+3 squared is 9
+4 squared is 16
+5 squared is 25
+$ DIRECTORY MUA0:
+
+Directory MUA0:[]
+
+SQUARES.DAT;1       SQUARES.DAT;1
+
+Total of 2 files.
+$ DISMOUNT MUA0:
+```
+
+Notes:
+
+- The third parameter of `MOUNT` defines `TAPE` as the logical name of
+  the drive, which the file specification in the FAB uses. Without it,
+  `MOUNT` defines `TAPE$SCR001`.
+- `$CREATE` writes the new file after the last file on the tape. The
+  second run writes a second `SQUARES.DAT;1`, because a tape can hold
+  two files with the same name and version.
+- `$CLOSE` writes the labels that end the file, so the program closes
+  the file before it opens it again. The program uses the same FAB for
+  both, and changes `FAB$B_FAC` from `PUT` to `GET` in between.
+- A file on a tape is always sequential, and can't be changed in place:
+  `$UPDATE`, `$DELETE`, and the other services that change a record or
+  a file return an error. The USERS-GUIDE.md section [Files on a
+  tape](USERS-GUIDE.md#files-on-a-tape) lists the rules.
 
 ### A condition handler
 

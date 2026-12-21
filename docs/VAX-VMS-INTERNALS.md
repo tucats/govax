@@ -5630,6 +5630,60 @@ functions (`rms/tapecontrol.go`) space within a file by
 blocks, rewind to its start or the volume's, and go to the end of the
 volume, for a create there.
 
+**Records on a tape.** The ACP moves blocks; RMS turns them into
+records. A tape file is always sequential, and its blocks hold whole
+records in the file's format. **`rms.TapeStream`**
+(`rms/tapestream.go`) cuts a file's blocks into records and packs
+records into blocks, one layer that every way into a tape file uses:
+
+- A variable-length file is ANSI's D format: each record is preceded by
+  a four-digit count of its length, the count included, and the rest
+  of a block is padded with circumflexes (`^`). The RMS record
+  attributes in HDR3 say how the records were written, so a VFC
+  record keeps its fixed control in the record, and a stream file's
+  records go as D records too, without their terminators.
+- A fixed-length file packs its records end to end. A record never
+  spans two blocks: a block that the next record doesn't fit in is
+  padded to the block size, and the last block is short.
+- An undefined file packs its records the same way, each block
+  written from one buffer, so the bytes past the records in a block are
+  those that the previous block left there.
+
+HDR2 and HDR3 carry what RMS needs to read the file back: the record
+format, the record and block lengths, the carriage control (`A` for
+FORTRAN, a space for carriage return), and RMS's own attributes in
+hexadecimal. VMS 7.1's reels settled each value (testdata/rms200).
+
+**A tape is a third kind of place.** A file specification names a host
+file, a file on a volume, or, when its device is a tape drive with a
+labeled mount, a file on a tape (`FileLocation.Tape`,
+`rms/location.go`). Each command that VMS lets use a tape has a branch
+for it: COPY (`rms/tapecopy.go`), DIRECTORY (`rms/tapedirectory.go`),
+TYPE's built-in fallback (`rms/tapetype.go`), APPEND, CREATE, and DCL's
+OPEN, READ, and WRITE (`rms/dcltape.go`). A program's RMS services
+reach the same records: `$CREATE` and `$OPEN` on a tape give the
+program's FAB a `tapeRecords` (`rms/rmstape.go`), and `$GET`, `$PUT`,
+`$READ`, `$WRITE`, and the rest go through one table,
+`tapeRABServices`, so DCL's files and a program's behave alike.
+FTNRTL and PLIGRTL call those services, so FORTRAN and PL/I programs
+use a tape with no code of their own.
+
+What a tape can't do follows from its order. A new file goes after the
+last one, since the ACP creates at the end of the volume; appending to
+a file writes after its end, and a write ends the volume, so the files
+after it are gone. A file can't be deleted, renamed, or rewritten:
+`$DELETE`, `$RENAME`, `$ERASE`, and `$EXTEND` return `RMS$_IOP`,
+`$UPDATE` and `$TRUNCATE` `RMS$_CUR`, and DELETE, PURGE, RENAME, SET
+FILE, SET SECURITY, and CREATE/DIRECTORY report what VMS 7.1 reported
+(`rms/taperefuse.go`, `dclcmd/security.go`). A search goes on from the
+tape's position to the end and wraps around, as the ACP's wildcard
+lookup does, and a file's resultant name is `MUA0:[]NAME;1`, since a
+tape has no directories.
+
+The labels that RMS writes are dated by the system's clock, not the
+host's (`MountTable.Clock`), so that a test's run, whose clock starts
+where VMS's did, writes the same reel as VMS.
+
 A terminal script at govax loads a drive while MOUNT waits without
 typing at the session (`ATTACH REEL`). The script's engine runs on a
 goroutine of its own, and may not touch the machine, so it posts the

@@ -80,6 +80,26 @@ set to a scratch directory, so that it is a system of its own). Give it
 `vax/`, where they take the place of VMS's, so run it on a copy of the
 directory.
 
+## VMS's run and the oracle
+
+The author ran the probe on simh's VAX with VMS 7.1, 2026-12-20: 22
+cases, 20 passed. In C08 and B03, VMS hung in F$FILE_ATTRIBUTES, and
+the RECOVER interrupted it. The capture is `vax/rms200.capture`, and
+the reels are `vax/scratch.tap`, `vax/blocks.tap`, and `vax/rms.tap`.
+
+Two tests hold govax to the run:
+
+- multitest's `TestRMS200Oracle` runs the probe at govax, its clock
+  starting at the time of VMS's run, and compares each case with VMS's
+  capture and each reel with VMS's, byte for byte. C08, which VMS did
+  not finish, isn't run at govax. Instead, rms's
+  `TestTapeFileAttributes` holds govax to the part that VMS ran. B03
+  is compared up to the point where VMS hung. The FAB$L_STV of a
+  success, which on VMS was the channel, is masked.
+- dclcmd's `TestRMSTapeRCases` runs RMS200 with each R case's commands
+  and compares the output with the capture, as a faster check of a
+  program's RMS on a tape.
+
 ## The cases
 
 | Case | What it asks |
