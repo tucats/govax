@@ -266,7 +266,7 @@ The program's are Phase 197's Part B. This phase's own:
    file section, IO$_DEACCESS's trailer labels, IO$_MODIFY (a no-op),
    the attributes read and written, the expiration check on a create. (done 2026-12-20)
 5. **IO$_ACPCONTROL's tape functions**: REWINDFIL, REWINDVOL, POSEND,
-   SPACE, CLSEREXCP; NEXTVOL refused (Decision 7).
+   SPACE, CLSEREXCP; NEXTVOL refused (Decision 7). (done 2026-12-20)
 6. **The probe ans199**: ANS199.MAR, a program that takes the ACP's
    functions a line at a time (as DRV198 takes the driver's) and writes
    R0, the IOSB, the FIB's fields, result names, and attributes; the
@@ -456,3 +456,29 @@ Started 2026-12-20: the survey, decisions, and subtasks written.
   and the rest) BADATTRIB. Tests: rms's `TestTapeACPWritesAsVMS`,
   `TestTapeACPReads`, `TestTapeACPCreates`; corevms's
   `TestTapeACPFunctions`, `TestTapeACPForeign`.
+- Subtask 5: IO$_ACPCONTROL's tape functions. `rms/tapecontrol.go`:
+  REWINDFIL (the file accessed back to its first block; with none, the
+  tape at the current file's header labels), REWINDVOL (BOT, the first
+  file the current position's), POSEND (between the two tape marks that
+  end the volume, where a create at FIB$V_CURPOS adds a file; on a
+  volume INITIALIZE wrote, at its empty file, which the create
+  replaces), SPACE (the accessed file's blocks, both ways, stopping at
+  its edges), CLSEREXCP (nothing to clear: govax's drive keeps no
+  serious exception). A file written can't be read until it is
+  deaccessed, rewound, or spaced (the manual's rule): `TapeFile`'s
+  `writing` became `trailed`, true when the trailers on the tape are
+  the file's, so a rewind or space of a file written first writes its
+  trailers and comes back to the end of its data, and IO$_DEACCESS
+  afterwards writes nothing (a write after a space back writes from
+  there, and the trailers come at IO$_DEACCESS); a file opened for
+  writing and not written gets no new trailers at IO$_DEACCESS (before,
+  one opened with FIB$V_UPDATE lost its data). `corevms/tapecontrol.go`:
+  the functions by FIB$W_CNTRLFUNC, FIB$L_CNTRLVAL signed, the blocks
+  spaced in the IOSB's second word; NEXTVOL SS$_ILLIOFUNC (Decision 7).
+  *Unconfirmed*, for ans199: SS$_ACCONFLICT for REWINDVOL and POSEND with
+  a file accessed; SS$_FILNOTACC for SPACE with none; SS$_ENDOFFILE and
+  the count for a space stopped at the file's edge; REWINDFIL with no
+  file accessed; SS$_BADPARAM for the disk's functions on a tape; the
+  count's sign. Tests: rms's `TestTapeACPSpace`,
+  `TestTapeACPSpaceThenWrite`, `TestTapeACPPositions`; corevms's
+  `TestTapeACPControl`.

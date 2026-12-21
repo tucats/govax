@@ -172,9 +172,14 @@ type TapeFile struct {
 	info  TapeFileInfo
 	hdrs  tapeHeaders
 
-	// write says the file is open for writing, and writing that blocks
-	// have been written since the last move that lets the file be read.
-	write, writing bool
+	// write says the file is open for writing.
+	write bool
+
+	// trailed says the trailer labels on the tape are the file's as it
+	// stands: false from a create or a write until the trailers are
+	// written (at IO$_DEACCESS, or when a rewind or space lets the file
+	// be read).
+	trailed bool
 
 	// blocks is the file's blocks: those before the position for a
 	// file read, and all of them for a file written.
@@ -485,7 +490,7 @@ func (t *MountTable) TapeACPAccess(device string, info TapeFileInfo, a TapeAcces
 		return nil, ErrACPNoSuchFile
 	}
 
-	f := &TapeFile{table: t, key: normalizeDeviceName(device), info: info, hdrs: h, write: a.Write}
+	f := &TapeFile{table: t, key: normalizeDeviceName(device), info: info, hdrs: h, write: a.Write, trailed: true}
 
 	if a.Write {
 		if !m.Writable {
@@ -786,14 +791,17 @@ func (f *TapeFile) unit() (*TapeUnit, *tapeACP, error) {
 
 // Read reads f's next block, as the drive reads one (TapeUnit.Read): at
 // the tape mark after the data, ErrACPEndOfFile, and again after it. A
-// file being written can't be read (ErrTapeFileWriting).
+// file written and not yet given its trailers can't be read
+// (ErrTapeFileWriting): "the magtape ACP does not allow the reading of a
+// file that has been written until one of three events occurs: the file
+// is deaccessed, rewound, or backspaced" (the I/O manual).
 func (f *TapeFile) Read(size int) (TapeResult, error) {
 	u, _, err := f.unit()
 	if err != nil {
 		return TapeResult{}, err
 	}
 
-	if f.writing {
+	if !f.trailed {
 		return TapeResult{}, ErrTapeFileWriting
 	}
 
@@ -833,17 +841,16 @@ func (f *TapeFile) Write(data []byte) (TapeResult, error) {
 	r, err := u.Write(data)
 	if err == nil && r.Outcome == TapeOK {
 		f.blocks++
-		f.writing, f.atEnd = true, false
+		f.trailed, f.atEnd = false, false
 	}
 
 	return r, err
 }
 
-// Deaccess closes f. A file open for writing gets its trailer labels,
-// written where the tape is: a tape mark, EOF1 (with the blocks
-// written) and the trailers its headers have, and the two tape marks
-// that end the volume, the tape left between them, the next file's
-// place. A file read leaves the tape where it is, the next file the
+// Deaccess closes f. A file written gets its trailer labels
+// (writeTrailers), the tape left between the two tape marks that end
+// the volume, the next file's place. A file read, or opened for writing
+// and not written, leaves the tape where it is, the next file the
 // current position's.
 func (f *TapeFile) Deaccess() error {
 	u, acp, err := f.unit()
@@ -853,10 +860,26 @@ func (f *TapeFile) Deaccess() error {
 
 	acp.open, acp.next = nil, f.info.Index+1
 
-	if !f.write {
+	if f.trailed {
 		return nil
 	}
 
+	if err := f.writeTrailers(u); err != nil {
+		return err
+	}
+
+	if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeMark {
+		return tapeFailure(r, err)
+	}
+
+	return nil
+}
+
+// writeTrailers writes f's trailer labels where the tape is, the end of
+// its data: a tape mark, EOF1 (with the blocks before the position) and
+// the trailers its headers have, and the two tape marks that end the
+// volume, the tape left after them.
+func (f *TapeFile) writeTrailers(u *TapeUnit) error {
 	trailers := []ansilabel.Label{}
 
 	eof1 := f.hdrs.h1
@@ -886,13 +909,6 @@ func (f *TapeFile) Deaccess() error {
 		func() error { return writeTapeLabels(u, trailers) },
 		func() error { return writeTapeMark(u) },
 		func() error { return writeTapeMark(u) },
-		func() error {
-			if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeMark {
-				return tapeFailure(r, err)
-			}
-
-			return nil
-		},
 	}
 
 	for _, step := range steps {
@@ -900,6 +916,8 @@ func (f *TapeFile) Deaccess() error {
 			return err
 		}
 	}
+
+	f.trailed = true
 
 	return nil
 }

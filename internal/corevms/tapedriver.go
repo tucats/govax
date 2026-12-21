@@ -86,6 +86,8 @@ var tapeFunctions = map[uint32]ioFunc{
 	ioCode("IO$_DEACCESS"): tapeDeaccess,
 	ioCode("IO$_MODIFY"):   tapeModify,
 
+	ioCode("IO$_ACPCONTROL"): tapeACPControl, // tapecontrol.go
+
 	ioCode("IO$_SENSEMODE"): tapeSenseMode,
 	ioCode("IO$_SENSECHAR"): tapeSenseChar,
 	ioCode("IO$_SETMODE"):   tapeSetMode,

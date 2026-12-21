@@ -161,3 +161,89 @@ func TestTapeACPForeign(t *testing.T) {
 		t.Errorf("IO$_ACCESS of a foreign tape: IOSB %#x", st)
 	}
 }
+
+// TestTapeACPControl: IO$_ACPCONTROL's FIB$C_SPACE lets a file written
+// be read and moves through it, the blocks moved in the IOSB;
+// FIB$C_REWINDFIL brings it back to its start; FIB$C_NEXTVOL is
+// SS$_ILLIOFUNC; a space with no file accessed is SS$_FILNOTACC.
+func TestTapeACPControl(t *testing.T) {
+	env, a, ch := labeledFixture(t)
+
+	var (
+		fnCreate  = vmsdef.Symbols["IO$_CREATE"] | vmsdef.Symbols["IO$M_CREATE"] | vmsdef.Symbols["IO$M_ACCESS"]
+		fnReadV   = vmsdef.Symbols["IO$_READVBLK"]
+		fnControl = vmsdef.Symbols["IO$_ACPCONTROL"]
+	)
+
+	control := func(function string, value int32) (uint32, uint16) {
+		t.Helper()
+
+		fibd, fib := newFIB(a, 64, 0)
+		putWord(t, env, fib+fibCNTRLFUNC, uint16(vmsdef.Symbols["FIB$C_"+function]))
+		putLongword(t, env, fib+fibCNTRLVAL, uint32(value))
+
+		_, st, n, _ := tapeQIO(t, env, a, ch, fnControl, fibd)
+
+		return uint32(st), n
+	}
+
+	if st, _ := control("SPACE", 1); st != ssFilNotAcc {
+		t.Errorf("SPACE with no file accessed: %#x", st)
+	}
+
+	fibd, _ := newFIB(a, 64, 0)
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnCreate, fibd, a.desc("A.DAT")); st != ssNormal {
+		t.Fatalf("IO$_CREATE: IOSB %#x", st)
+	}
+
+	buf := a.alloc(512)
+	for i := range 3 {
+		putBytes(t, env, buf, bytes.Repeat([]byte{'a' + byte(i)}, 80))
+
+		if _, st, _, _ := tapeQIO(t, env, a, ch, fnWriteV, buf, 80); st != ssNormal {
+			t.Fatalf("IO$_WRITEVBLK: IOSB %#x", st)
+		}
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadV, buf, 512); uint32(st) != ssIllIoFunc {
+		t.Errorf("a read of the file written: IOSB %#x", st)
+	}
+
+	if st, n := control("SPACE", -2); st != ssNormal || n != 2 {
+		t.Errorf("SPACE -2 = %#x, %d", st, n)
+	}
+
+	if _, st, n, _ := tapeQIO(t, env, a, ch, fnReadV, buf, 512); st != ssNormal || n != 80 || a.readByte(buf) != 'b' {
+		t.Errorf("a read after SPACE -2: IOSB %#x, %d, %c", st, n, a.readByte(buf))
+	}
+
+	if st, n := control("SPACE", 5); st != vmsdef.Symbols["SS$_ENDOFFILE"] || n != 1 {
+		t.Errorf("SPACE 5 = %#x, %d", st, n)
+	}
+
+	if st, _ := control("REWINDFIL", 0); st != ssNormal {
+		t.Errorf("REWINDFIL = %#x", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnReadV, buf, 512); st != ssNormal || a.readByte(buf) != 'a' {
+		t.Errorf("a read after REWINDFIL: IOSB %#x, %c", st, a.readByte(buf))
+	}
+
+	if st, _ := control("NEXTVOL", 0); st != ssIllIoFunc {
+		t.Errorf("NEXTVOL = %#x", st)
+	}
+
+	if st, _ := control("REWINDVOL", 0); st != vmsdef.Symbols["SS$_ACCONFLICT"] {
+		t.Errorf("REWINDVOL with a file accessed = %#x", st)
+	}
+
+	if _, st, _, _ := tapeQIO(t, env, a, ch, fnDeaccess); st != ssNormal {
+		t.Fatalf("IO$_DEACCESS: IOSB %#x", st)
+	}
+
+	for _, fn := range []string{"REWINDVOL", "POSEND", "CLSEREXCP"} {
+		if st, _ := control(fn, 0); st != ssNormal {
+			t.Errorf("%s = %#x", fn, st)
+		}
+	}
+}
