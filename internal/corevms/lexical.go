@@ -276,3 +276,14 @@ func DVIItemNames() []string {
 
 	return names
 }
+
+// SetProcessUIC makes uic the process's UIC, as DCL's SET UIC does: the
+// UIC its protection checks use, and its group logical name table's.
+// The caller has asked the gate (CommandPrivilege "SET UIC").
+func (env *Environment) SetProcessUIC(uic uint32) {
+	env.Process.UIC = uic
+
+	if env.Logicals != nil {
+		env.Logicals.SetUIC(uic)
+	}
+}

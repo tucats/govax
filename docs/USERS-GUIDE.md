@@ -3775,7 +3775,11 @@ The console process runs as `SYSTEM`, UIC `[1,4]`, with every
 privilege, so no access is denied to it until it turns privileges off.
 You can turn privileges off with `SET PROCESS/PRIVILEGES` to see what
 would be denied to a user without them. (The SYSTEM UIC still places
-the process in the SYSTEM category.)
+the process in the SYSTEM category.) `SET UIC [g,m]`, which needs
+CMKRNL, gives the process another UIC, so that it can see what an owner,
+a member of a group, or a stranger may do; `SET UIC [SYSTEM]` puts it
+back. Turn CMKRNL off only after the last SET UIC: without it, SET UIC
+is refused.
 
 ```text
 $ SET DEFAULT DUA1:[PROJECT]

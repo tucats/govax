@@ -2383,6 +2383,31 @@
 
      Turns broadcast messages off for good, which needs LOG_IO.
 
+2 UIC
+
+   Changes the user identification code (UIC) of the current process: the
+   UIC that protection checks compare with the owners of files, volumes,
+   and devices, and whose group's logical name table the process uses.
+   Changing it requires the CMKRNL privilege.
+
+   Format
+
+     SET UIC uic
+
+   Specify the UIC as [group,member], with octal numbers, or as an
+   identifier from the rights database, such as [SYSTEM].  SET UIC is
+   an obsolete command, which VMS keeps for compatibility.  The username
+   of the process and its privileges do not change.
+
+3 Example
+
+   $ SET UIC [300,300]
+   $ MOUNT MUA0: PROT01
+   $ SET UIC [SYSTEM]
+
+     Tries a mount as a process outside every group the volume protects,
+     then returns to SYSTEM's UIC.
+
 2 VERBOSE
 
    Turns the verbose messages of the console on or off: the reports of

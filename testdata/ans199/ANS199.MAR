@@ -1,0 +1,732 @@
+	.TITLE	ANS199	Phase 199's probe: the magtape ACP, a function at a time
+	.IDENT	/V1.0/
+;
+; Phase 199's probe (testdata/ans199/README.md). ANS199 reads commands
+; from SYS$INPUT, a line each after the prompt "ACP> ", and carries each
+; out with a $QIOW to the channel that ASSIGN assigned: the ACP's file
+; functions on a tape mounted as an ANSI volume, as DRV198 does the
+; driver's. After each it writes the service's R0 and the I/O status
+; block, as DRV198 does:
+;
+;   R0=%Xvalue IOSB=%Xstatus N=count DEP=%Xsecond-longword
+;
+; then, for an ACP function, the FIB's file ID and wildcard context
+; and the result name, if one came back:
+;
+;   FID=(num,seq,rvn) WCC=context NAME=name
+;
+; A LOOKUP or OPEN that succeeds adds the file's attributes: its record
+; attributes (ATR$C_RECATTR, 32 bytes as eight longwords) and its
+; creation and expiration dates (ATR$C_CREDATE and ATR$C_EXPDATE):
+;
+;   ATR=%X... %X... %X... %X...
+;       %X... %X... %X... %X...
+;   CRE=dd-mmm-yyyy EXP=dd-mmm-yyyy
+;
+; A read adds where the data went, as DRV198's does (BUF=, or SUM=,
+; LO=, HI=).
+;
+; The commands:
+;
+;   ASSIGN device       $ASSIGN a channel to the device
+;   DEASSIGN            $DASSGN the channel
+;   EXIT                the end (as is the end of the input)
+;   LOOKUP [name]       IO$_ACCESS: a file looked up, not opened
+;   OPEN [name]         IO$_ACCESS!IO$M_ACCESS: a file opened
+;   CREATE name [rfm [rsize [rat]]]
+;                       IO$_CREATE!IO$M_CREATE: a file created, with
+;                       record attributes when values are given (the
+;                       format, the record size, also the largest
+;                       record, and the record attributes byte)
+;   NOCREATE name       IO$_CREATE without IO$M_CREATE
+;   DEACCESS            IO$_DEACCESS
+;   MODIFY              IO$_MODIFY, the FIB and no attributes
+;   READ size           IO$_READVBLK of size bytes
+;   WRITE size seed     IO$_WRITEVBLK: byte i of the buffer seed + i
+;   CONTROL function [value]
+;                       IO$_ACPCONTROL: FIB$W_CNTRLFUNC the function
+;                       (REWINDFIL, REWINDVOL, POSEND, NEXTVOL, SPACE,
+;                       CLSEREXCP), FIB$L_CNTRLVAL the value
+;   ATTR code size [name]
+;                       IO$_ACCESS with one attribute, ATR$C code
+;                       (decimal) of size bytes, its first 16 shown:
+;                         ATTR=%X... %X... %X... %X...
+;   FID num seq rvn     the FIB's file ID, for a LOOKUP or OPEN with no
+;                       name
+;   WCC value           the FIB's wildcard context
+;
+; Modifiers, after a command, each as /name:
+;
+;   /ACCESS   IO$M_ACCESS (CREATE: the file opened)
+;   /CREATE   IO$M_CREATE (OPEN: a file not found created)
+;   /WRITE    FIB$M_WRITE        /UPDATE   FIB$M_UPDATE
+;   /REWIND   FIB$M_REWIND       /CURPOS   FIB$M_CURPOS
+;   /WILD     FIB$M_WILD (in FIB$W_NMCTL)
+;   /EXPIRES  CREATE: ATR$C_EXPDATE 1-JAN-2030 too
+;
+; A name clears the FIB's file ID first; the file ID and the wildcard
+; context are otherwise kept from one function to the next, as the ACP
+; left them. Values are decimal, or hexadecimal after %X, and may be
+; negative. The FIB's fields and the function codes are the system's own
+; ($FIBDEF, $ATRDEF, $IODEF), so the program asks VMS and govax for the
+; same things by their values on each.
+;
+	$IODEF
+	$FIBDEF
+	$ATRDEF
+	$SSDEF
+
+; The kinds of command (FNTAB's third longword).
+K_ACP	= 0				; LOOKUP, OPEN, CREATE, NOCREATE
+K_READ	= 1
+K_WRITE	= 2
+K_DEACC	= 3
+K_MODIFY = 4
+K_CONTROL = 5
+K_ASSIGN = 6
+K_DEASSIGN = 7
+K_EXIT	= 8
+K_WCC	= 9
+K_FID	= 10
+K_ATTR	= 11
+
+; The kinds of modifier (MDTAB's third longword).
+M_FUNC	= 0				; ORed into the function
+M_ACCTL	= 1				; into FIB$L_ACCTL
+M_NMCTL	= 2				; into FIB$W_NMCTL
+M_EXPIRES = 3				; the CREATE's expiration date
+
+BUFSIZE	= 65552
+MAXSIZE	= 65535
+
+; A command: its name (ASCIC), its function, and its kind.
+	.MACRO	FN NAME,CODE,KIND,?L
+	.SAVE_PSECT
+	.PSECT	ACP_NAMES,NOEXE,NOWRT,BYTE
+L:	.ASCIC	/NAME/
+	.RESTORE_PSECT
+	.ADDRESS L
+	.LONG	CODE
+	.LONG	KIND
+	.ENDM	FN
+
+; A modifier or a control function: its name (ASCIC), value, and kind.
+	.MACRO	MD NAME,VALUE,KIND,?L
+	.SAVE_PSECT
+	.PSECT	ACP_NAMES,NOEXE,NOWRT,BYTE
+L:	.ASCIC	/NAME/
+	.RESTORE_PSECT
+	.ADDRESS L
+	.LONG	VALUE
+	.LONG	KIND
+	.ENDM	MD
+
+	.PSECT	ACP_DATA,NOEXE,WRT,QUAD
+
+FNTAB:	FN	LOOKUP,IO$_ACCESS,K_ACP
+	FN	OPEN,<IO$_ACCESS!IO$M_ACCESS>,K_ACP
+	FN	CREATE,<IO$_CREATE!IO$M_CREATE>,K_ACP
+	FN	NOCREATE,IO$_CREATE,K_ACP
+	FN	DEACCESS,IO$_DEACCESS,K_DEACC
+	FN	MODIFY,IO$_MODIFY,K_MODIFY
+	FN	READ,IO$_READVBLK,K_READ
+	FN	WRITE,IO$_WRITEVBLK,K_WRITE
+	FN	CONTROL,IO$_ACPCONTROL,K_CONTROL
+	FN	ATTR,IO$_ACCESS,K_ATTR
+	FN	ASSIGN,0,K_ASSIGN
+	FN	DEASSIGN,0,K_DEASSIGN
+	FN	EXIT,0,K_EXIT
+	FN	WCC,0,K_WCC
+	FN	FID,0,K_FID
+	.LONG	0
+
+MDTAB:	MD	ACCESS,IO$M_ACCESS,M_FUNC
+	MD	CREATE,IO$M_CREATE,M_FUNC
+	MD	WRITE,FIB$M_WRITE,M_ACCTL
+	MD	UPDATE,FIB$M_UPDATE,M_ACCTL
+	MD	REWIND,FIB$M_REWIND,M_ACCTL
+	MD	CURPOS,FIB$M_CURPOS,M_ACCTL
+	MD	WILD,FIB$M_WILD,M_NMCTL
+	MD	EXPIRES,0,M_EXPIRES
+	.LONG	0
+
+CTTAB:	MD	REWINDFIL,FIB$C_REWINDFIL,0
+	MD	REWINDVOL,FIB$C_REWINDVOL,0
+	MD	POSEND,FIB$C_POSEND,0
+	MD	NEXTVOL,FIB$C_NEXTVOL,0
+	MD	SPACE,FIB$C_SPACE,0
+	MD	CLSEREXCP,FIB$C_CLSEREXCP,0
+	.LONG	0
+
+PROMPT:	.ASCID	/ACP> /
+LINE:	.BLKB	256
+LINED:	.WORD	256
+	.BYTE	14,1
+	.ADDRESS LINE
+LINELEN: .WORD	0
+
+DEVD:	.WORD	0			; ASSIGN's device name
+	.BYTE	14,1
+	.ADDRESS 0
+NAMED:	.WORD	0			; a function's file name
+	.BYTE	14,1
+	.ADDRESS 0
+CHAN:	.WORD	0
+	.ALIGN	QUAD
+IOSB:	.QUAD	0
+
+FUNC:	.LONG	0			; the function and its modifiers
+KIND:	.LONG	0
+ACCTL:	.LONG	0			; the modifiers' FIB bits
+NMCTL:	.LONG	0
+EXPIRE:	.LONG	0			; /EXPIRES given
+NARGS:	.LONG	0
+ARGS:	.BLKL	4
+P1V:	.LONG	0
+P2V:	.LONG	0
+P3V:	.LONG	0
+P4V:	.LONG	0
+P5V:	.LONG	0
+STATUS:	.LONG	0
+
+	.ALIGN	LONG
+FIBD:	.LONG	FIB$K_LENGTH		; the FIB, kept from one function
+	.ADDRESS FIB			; to the next
+FIB:	.BLKB	FIB$K_LENGTH
+
+RESBUF:	.BLKB	128			; the result name
+RESD:	.WORD	128
+	.BYTE	14,1
+	.ADDRESS RESBUF
+RESLEN:	.WORD	0
+
+	.ALIGN	LONG
+FAT:	.BLKB	ATR$S_RECATTR		; the record attributes
+	.ALIGN	QUAD
+CRED:	.QUAD	0			; the dates
+EXPD:	.QUAD	0
+EXPQ:	.QUAD	0			; /EXPIRES's date
+EXPSTR:	.ASCID	/1-JAN-2030 00:00:00.00/
+ONEATR:	.BLKB	256			; ATTR's attribute
+
+; The attributes a LOOKUP or OPEN reads.
+RATR:	.WORD	ATR$S_RECATTR,ATR$C_RECATTR
+	.ADDRESS FAT
+	.WORD	ATR$S_CREDATE,ATR$C_CREDATE
+	.ADDRESS CRED
+	.WORD	ATR$S_EXPDATE,ATR$C_EXPDATE
+	.ADDRESS EXPD
+	.LONG	0
+; ATTR's one attribute, and a CREATE's (up to two), filled in.
+AATR:	.BLKL	3
+CATR:	.BLKL	5
+
+PRM:	.BLKL	12			; $FAOL's parameters
+
+FMTQIO:	.ASCID	/R0=%X!XL IOSB=%X!XW N=!UW DEP=%X!XL/
+FMTFID:	.ASCID	/  FID=(!UW,!UW,!UW) WCC=!UL/
+FMTNAM:	.ASCID	/  FID=(!UW,!UW,!UW) WCC=!UL NAME=!AD/
+FMTATR:	.ASCID	|  ATR=%X!XL %X!XL %X!XL %X!XL!/      %X!XL %X!XL %X!XL %X!XL|
+FMTDAT:	.ASCID	/  CRE=!11%D EXP=!11%D/
+FMTONE:	.ASCID	/  ATTR=%X!XL %X!XL %X!XL %X!XL/
+FMTR0:	.ASCID	/R0=%X!XL/
+FMTBUF:	.ASCID	/  BUF=%X!XL %X!XL %X!XL %X!XL/
+FMTSUM:	.ASCID	/  SUM=%X!XL LO=%X!XL HI=%X!XL/
+WHAT:	.ASCID	/?command/
+WHATMD:	.ASCID	/?modifier/
+WHATCT:	.ASCID	/?function/
+
+OUT:	.BLKB	132
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUT
+OUTLEN:	.WORD	0
+LINEOD:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS OUT
+
+	.PSECT	ACP_BUF,NOEXE,WRT,LONG
+BUF:	.BLKB	BUFSIZE
+
+	.PSECT	ACP_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	ANS199,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	PUSHAQ	EXPQ			; /EXPIRES's date, once
+	PUSHAQ	EXPSTR
+	CALLS	#2,G^SYS$BINTIM
+
+; Read a line; the end of the input ends the program.
+LOOP:	PUSHAW	LINELEN
+	PUSHAQ	PROMPT
+	PUSHAQ	LINED
+	CALLS	#3,G^LIB$GET_INPUT
+	BLBS	R0,10$
+	BRW	DONE
+10$:	MOVAB	LINE,R6			; R6: the next character
+	MOVZWL	LINELEN,R7
+	ADDL2	R6,R7			; R7: the end of the line
+	BSBW	WORD			; R4, R5: the command's name
+	TSTL	R5
+	BEQL	LOOP
+
+; Find the command in FNTAB.
+	MOVAL	FNTAB,R8
+	BSBW	FIND
+	BLBS	R0,30$
+	PUSHAQ	WHAT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BRB	LOOP
+30$:	MOVL	4(R8),FUNC
+	MOVL	8(R8),KIND
+	CLRL	ACCTL
+	CLRL	NMCTL
+	CLRL	EXPIRE
+
+; The modifiers: /name, each where its kind says.
+40$:	CMPL	R6,R7
+	BGEQU	50$
+	CMPB	(R6),#^A\/\
+	BNEQ	50$
+	INCL	R6
+	BSBW	WORD
+	MOVAL	MDTAB,R8
+	BSBW	FIND
+	BLBS	R0,42$
+	PUSHAQ	WHATMD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BRW	LOOP
+42$:	MOVL	4(R8),R2
+	CASEL	8(R8),#0,#3
+44$:	.WORD	45$-44$
+	.WORD	46$-44$
+	.WORD	47$-44$
+	.WORD	48$-44$
+45$:	BISL2	R2,FUNC
+	BRB	40$
+46$:	BISL2	R2,ACCTL
+	BRB	40$
+47$:	BISL2	R2,NMCTL
+	BRB	40$
+48$:	MOVL	#1,EXPIRE
+	BRB	40$
+
+50$:	CLRL	P1V
+	CLRL	P2V
+	CLRL	P3V
+	CLRL	P4V
+	CLRL	P5V
+	CASEL	KIND,#0,#11
+52$:	.WORD	ACP-52$
+	.WORD	READ-52$
+	.WORD	WRITE-52$
+	.WORD	DEACC-52$
+	.WORD	MODIFY-52$
+	.WORD	CONTROL-52$
+	.WORD	ASSIGN-52$
+	.WORD	DEASSIGN-52$
+	.WORD	DONE-52$
+	.WORD	SETWCC-52$
+	.WORD	SETFID-52$
+	.WORD	ATTR-52$
+
+; LOOKUP, OPEN, CREATE, NOCREATE: the name, then (CREATE) the record
+; attributes' values.
+ACP:	BSBW	NAME
+	BSBW	VALUES
+	MOVAQ	FIBD,P1V
+	MOVAW	RESLEN,P3V
+	MOVAQ	RESD,P4V
+	CMPZV	#0,#6,FUNC,#IO$_ACCESS
+	BNEQ	20$
+	MOVC5	#0,FAT,#0,#ATR$S_RECATTR,FAT
+	CLRQ	CRED
+	CLRQ	EXPD
+	MOVAL	RATR,P5V
+	BSBW	QIOW
+	BSBW	RESULT
+	BSBW	SHOWFIB
+	BLBC	IOSB,10$
+	BSBW	SHOWATR
+10$:	BRW	LOOP
+; A create: the attribute list from the values and /EXPIRES.
+20$:	MOVAL	CATR,R2
+	TSTL	NARGS
+	BEQL	30$
+	MOVC5	#0,FAT,#0,#ATR$S_RECATTR,FAT
+	MOVB	ARGS,FAT		; FAT$B_RTYPE: the format
+	MOVW	ARGS+4,FAT+2		; FAT$W_RSIZE
+	MOVW	ARGS+4,FAT+16		; FAT$W_MAXREC
+	MOVB	ARGS+8,FAT+1		; FAT$B_RATTRIB
+	MOVAL	CATR,R2
+	MOVW	#ATR$S_RECATTR,(R2)+
+	MOVW	#ATR$C_RECATTR,(R2)+
+	MOVAB	FAT,(R2)+
+30$:	TSTL	EXPIRE
+	BEQL	40$
+	MOVW	#ATR$S_EXPDATE,(R2)+
+	MOVW	#ATR$C_EXPDATE,(R2)+
+	MOVAQ	EXPQ,(R2)+
+40$:	CLRL	(R2)
+	MOVAL	CATR,R3
+	CMPL	R2,R3
+	BEQL	50$
+	MOVL	R3,P5V
+50$:	BSBW	QIOW
+	BSBW	RESULT
+	BSBW	SHOWFIB
+	BRW	LOOP
+
+; ATTR code size [name]: one attribute read by IO$_ACCESS.
+ATTR:	BSBW	NUMBER
+	MOVL	R0,R9			; R9: the code
+	BSBW	NUMBER
+	MOVL	R0,R10			; R10: the size
+	CMPL	R10,#256
+	BLEQ	10$
+	MOVL	#256,R10
+10$:	BSBW	NAME
+	MOVC5	#0,ONEATR,#0,#256,ONEATR
+	MOVAL	AATR,R2
+	MOVW	R10,(R2)+
+	MOVW	R9,(R2)+
+	MOVAB	ONEATR,(R2)+
+	CLRL	(R2)
+	MOVAQ	FIBD,P1V
+	MOVAW	RESLEN,P3V
+	MOVAQ	RESD,P4V
+	MOVAL	AATR,P5V
+	BSBW	QIOW
+	BSBW	RESULT
+	BSBW	SHOWFIB
+	MOVL	ONEATR,PRM
+	MOVL	ONEATR+4,PRM+4
+	MOVL	ONEATR+8,PRM+8
+	MOVL	ONEATR+12,PRM+12
+	MOVAQ	FMTONE,R2
+	BSBW	FAOL
+	BRW	LOOP
+
+; DEACCESS: no FIB.
+DEACC:	BSBW	QIOW
+	BSBW	RESULT
+	BRW	LOOP
+
+; MODIFY: the FIB, its controls those the modifiers give.
+MODIFY:	BSBW	SETCTL
+	MOVAQ	FIBD,P1V
+	BSBW	QIOW
+	BSBW	RESULT
+	BSBW	SHOWFIB
+	BRW	LOOP
+
+; CONTROL function [value].
+CONTROL:
+	BSBW	WORD
+	MOVAL	CTTAB,R8
+	BSBW	FIND
+	BLBS	R0,10$
+	PUSHAQ	WHATCT
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BRW	LOOP
+10$:	MOVL	4(R8),R9
+	BSBW	NUMBER
+	MOVL	R0,R10
+	BSBW	SETCTL
+	MOVW	R9,FIB+FIB$W_CNTRLFUNC
+	MOVL	R10,FIB+FIB$L_CNTRLVAL
+	MOVAQ	FIBD,P1V
+	BSBW	QIOW
+	BSBW	RESULT
+	BSBW	SHOWFIB
+	BRW	LOOP
+
+; READ size: as DRV198's, the buffer cleared first.
+READ:	BSBW	VALUES
+	MOVL	ARGS,R2
+	BEQL	10$
+	CMPL	R2,#MAXSIZE
+	BLEQ	4$
+	MOVL	#MAXSIZE,R2
+4$:	CMPL	R2,#16
+	BGEQ	5$
+	MOVL	#16,R2
+5$:	MOVC5	#0,BUF,#0,R2,BUF
+	MOVAB	BUF,P1V
+	MOVL	ARGS,P2V
+10$:	BSBW	QIOW
+	BSBW	RESULT
+	TSTL	ARGS
+	BNEQ	20$
+	BRW	LOOP
+20$:	BSBW	DIGEST
+	BRW	LOOP
+
+; WRITE size seed: byte i of the buffer seed + i.
+WRITE:	BSBW	VALUES
+	MOVL	ARGS,R2
+	CMPL	R2,#MAXSIZE
+	BLEQ	5$
+	MOVL	#MAXSIZE,R2
+5$:	MOVAB	BUF,R3
+	MOVL	ARGS+4,R4
+	TSTL	R2
+	BEQL	20$
+10$:	MOVB	R4,(R3)+
+	INCL	R4
+	SOBGTR	R2,10$
+20$:	MOVAB	BUF,P1V
+	MOVL	ARGS,P2V
+	BSBW	QIOW
+	BSBW	RESULT
+	BRW	LOOP
+
+; ASSIGN device.
+ASSIGN:	BSBW	WORD
+	MOVW	R5,DEVD
+	MOVL	R4,DEVD+4
+	CLRL	-(SP)
+	CLRL	-(SP)
+	PUSHAW	CHAN
+	PUSHAQ	DEVD
+	CALLS	#4,G^SYS$ASSIGN
+	BSBW	SHOWR0
+	BRW	LOOP
+
+DEASSIGN:
+	MOVZWL	CHAN,-(SP)
+	CALLS	#1,G^SYS$DASSGN
+	BSBW	SHOWR0
+	BRW	LOOP
+
+; WCC value; FID num seq rvn.
+SETWCC:	BSBW	VALUES
+	MOVL	ARGS,FIB+FIB$L_WCC
+	BRW	LOOP
+
+SETFID:	BSBW	VALUES
+	MOVW	ARGS,FIB+FIB$W_FID
+	MOVW	ARGS+4,FIB+FIB$W_FID+2
+	MOVW	ARGS+8,FIB+FIB$W_FID+4
+	BRW	LOOP
+
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+; NAME reads the next word as the file name: NAMED, or P2V 0 with no
+; name. A name clears the FIB's file ID. The FIB's controls are set
+; (SETCTL).
+NAME:	BSBW	WORD
+	BSBB	SETCTL
+	TSTL	R5
+	BEQL	10$
+	MOVW	R5,NAMED
+	MOVL	R4,NAMED+4
+	MOVAQ	NAMED,P2V
+	CLRL	FIB+FIB$W_FID
+	CLRW	FIB+FIB$W_FID+4
+10$:	RSB
+
+; SETCTL puts the modifiers' bits in the FIB, its control function
+; cleared.
+SETCTL:	MOVL	ACCTL,FIB+FIB$L_ACCTL
+	MOVW	NMCTL,FIB+FIB$W_NMCTL
+	CLRW	FIB+FIB$W_CNTRLFUNC
+	CLRL	FIB+FIB$L_CNTRLVAL
+	RSB
+
+; VALUES reads up to four values into ARGS, NARGS their number.
+VALUES:	CLRL	NARGS
+	CLRQ	ARGS
+	CLRQ	ARGS+8
+10$:	CMPL	NARGS,#4
+	BGEQ	20$
+	BSBW	NUMBER
+	BLBC	R1,20$
+	MOVL	NARGS,R2
+	MOVL	R0,ARGS[R2]
+	INCL	NARGS
+	BRB	10$
+20$:	RSB
+
+; FIND looks the word R4, R5 up in the table at R8 (entries of three
+; longwords, the first an ASCIC name's address, ended by 0): R0 1 and
+; R8 the entry, or R0 0.
+FIND:	TSTL	(R8)
+	BNEQ	10$
+	CLRL	R0
+	RSB
+10$:	MOVL	(R8),R9
+	MOVZBL	(R9)+,R10
+	CMPL	R10,R5
+	BNEQ	20$
+	PUSHR	#^M<R4,R5>
+	CMPC3	R5,(R9),(R4)
+	POPR	#^M<R4,R5>
+	BEQL	30$
+20$:	ADDL2	#12,R8
+	BRB	FIND
+30$:	MOVL	#1,R0
+	RSB
+
+; QIOW: $QIOW of FUNC on CHAN with P1V to P5V, the IOSB and the result
+; name's length cleared first; R0 kept in STATUS.
+QIOW:	CLRQ	IOSB
+	CLRW	RESLEN
+	CLRL	-(SP)			; P6
+	PUSHL	P5V
+	PUSHL	P4V
+	PUSHL	P3V
+	PUSHL	P2V
+	PUSHL	P1V
+	CLRQ	-(SP)			; astprm, astadr
+	PUSHAQ	IOSB
+	PUSHL	FUNC
+	MOVZWL	CHAN,-(SP)
+	CLRL	-(SP)
+	CALLS	#12,G^SYS$QIOW
+	MOVL	R0,STATUS
+	RSB
+
+; RESULT writes R0 and the IOSB.
+RESULT:	MOVL	STATUS,PRM
+	MOVZWL	IOSB,PRM+4
+	MOVZWL	IOSB+2,PRM+8
+	MOVL	IOSB+4,PRM+12
+	MOVAQ	FMTQIO,R2
+	BRW	FAOL
+
+; SHOWFIB writes the FIB's file ID and context, and the result name.
+SHOWFIB:
+	MOVZWL	FIB+FIB$W_FID,PRM
+	MOVZWL	FIB+FIB$W_FID+2,PRM+4
+	MOVZWL	FIB+FIB$W_FID+4,PRM+8
+	MOVL	FIB+FIB$L_WCC,PRM+12
+	MOVAQ	FMTFID,R2
+	TSTW	RESLEN
+	BEQL	10$
+	MOVZWL	RESLEN,PRM+16
+	MOVAB	RESBUF,PRM+20
+	MOVAQ	FMTNAM,R2
+10$:	BRW	FAOL
+
+; SHOWATR writes the record attributes and the dates.
+SHOWATR:
+	MOVC3	#32,FAT,PRM
+	MOVAQ	FMTATR,R2
+	BSBW	FAOL
+	MOVAQ	CRED,PRM
+	MOVAQ	EXPD,PRM+4
+	MOVAQ	FMTDAT,R2
+	BRW	FAOL
+
+; SHOWR0 writes a service's R0.
+SHOWR0:	MOVL	R0,PRM
+	MOVAQ	FMTR0,R2
+	BRW	FAOL
+
+; DIGEST writes where a read's data went, as DRV198's does.
+DIGEST:	MOVL	ARGS,R2
+	CMPL	R2,#MAXSIZE
+	BLEQ	5$
+	MOVL	#MAXSIZE,R2
+5$:	CMPL	R2,#16
+	BGTR	10$
+	MOVQ	BUF,PRM
+	MOVQ	BUF+8,PRM+8
+	MOVAQ	FMTBUF,R2
+	BRW	FAOL
+10$:	MOVAB	BUF,R3
+	MOVL	R2,R4
+	CLRL	R5
+20$:	MOVZBL	(R3)+,R6
+	ADDL2	R6,R5
+	SOBGTR	R4,20$
+	MOVAB	BUF-4[R2],R3
+	MOVL	R5,PRM
+	MOVL	BUF,PRM+4
+	MOVL	(R3),PRM+8
+	MOVAQ	FMTSUM,R2
+;	BRW	FAOL			; falls through
+
+; FAOL formats the control string at R2 with PRM and writes it.
+FAOL:	PUSHAL	PRM
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R2
+	CALLS	#4,G^SYS$FAOL
+	MOVW	OUTLEN,LINEOD
+	PUSHAQ	LINEOD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+; WORD finds the next word at R6 (blanks skipped first): R4 its start,
+; R5 its length. A word ends at a blank, a slash, or the line's end, and
+; R6 is left there.
+WORD:	BSBB	BLANKS
+	MOVL	R6,R4
+10$:	CMPL	R6,R7
+	BGEQU	20$
+	CMPB	(R6),#^A/ /
+	BEQL	20$
+	CMPB	(R6),#9
+	BEQL	20$
+	CMPB	(R6),#^A\/\
+	BEQL	20$
+	INCL	R6
+	BRB	10$
+20$:	SUBL3	R4,R6,R5
+	RSB
+
+; BLANKS moves R6 past blanks and tabs.
+BLANKS:	CMPL	R6,R7
+	BGEQU	10$
+	CMPB	(R6),#^A/ /
+	BEQL	5$
+	CMPB	(R6),#9
+	BNEQ	10$
+5$:	INCL	R6
+	BRB	BLANKS
+10$:	RSB
+
+; NUMBER reads the next value at R6, as DRV198's does: R0 the value,
+; and R1 1, or R1 0 when the line has no more.
+NUMBER:	BSBB	BLANKS
+	CLRQ	R0
+	CMPL	R6,R7
+	BGEQU	90$
+	CLRL	R2
+	MOVL	#10,R3
+	CMPB	(R6),#^A/-/
+	BNEQ	10$
+	INCL	R2
+	INCL	R6
+10$:	CMPB	(R6),#^A/%/
+	BNEQ	20$
+	ADDL2	#2,R6
+	MOVL	#16,R3
+20$:	CMPL	R6,R7
+	BGEQU	80$
+	MOVZBL	(R6),R4
+	CMPB	R4,#^A/0/
+	BLSSU	80$
+	CMPB	R4,#^A/9/
+	BGTRU	30$
+	SUBL2	#^A/0/,R4
+	BRB	40$
+30$:	CMPL	R3,#16
+	BNEQ	80$
+	CMPB	R4,#^A/A/
+	BLSSU	80$
+	CMPB	R4,#^A/F/
+	BGTRU	80$
+	SUBL2	#<^A/A/-10>,R4
+40$:	MULL2	R3,R0
+	ADDL2	R4,R0
+	INCL	R6
+	BRB	20$
+80$:	BLBC	R2,85$
+	MNEGL	R0,R0
+85$:	MOVL	#1,R1
+90$:	RSB
+
+	.END	ANS199

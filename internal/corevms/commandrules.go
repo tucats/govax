@@ -33,6 +33,7 @@ var commandRules = map[string]*PrivilegeRule{
 	"REPLY/ENABLE=SECURITY":          ruleReplySecurity,
 	"SET LOGINS":                     ruleSetLogins,
 	"SET PRINTER":                    ruleSetPrinter,
+	"SET UIC":                        ruleSetUIC,
 	"SHOW TERMINAL/PERMANENT":        ruleTerminalSetChar,
 	"SHOW INTRUSION":                 ruleShowIntrusion,
 	"DELETE/INTRUSION_RECORD":        ruleDeleteIntrusion,

@@ -265,6 +265,10 @@ var (
 	ruleDeleteIntrusionKernel = newRule("DELETE/INTRUSION_RECORD's CMKRNL", "CMKRNL",
 		"DCL Dictionary DELETE/INTRUSION_RECORD")
 
+	// SET UIC: CMKRNL (the DCL Dictionary of VMS 7.3-1 lists the
+	// command as obsolete; VMS 7.1 has it, testdata/ans199's S02).
+	ruleSetUIC = newRule("SET UIC", "CMKRNL", "DCL Dictionary, obsolete commands; testdata/ans199")
+
 	// SET PRINTER: OPER (the DCL Dictionary; refused as SS$_NOPRIV,
 	// unconfirmed: docs/planning/PHASE-161 - print queues.md, subtask 6).
 	ruleSetPrinter = newRule("SET PRINTER", "OPER", "DCL Dictionary SET PRINTER")

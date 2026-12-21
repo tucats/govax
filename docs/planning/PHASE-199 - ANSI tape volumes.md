@@ -271,7 +271,7 @@ The program's are Phase 197's Part B. This phase's own:
    functions a line at a time (as DRV198 takes the driver's) and writes
    R0, the IOSB, the FIB's fields, result names, and attributes; the
    script's cases for INITIALIZE, MOUNT, DISMOUNT, and the ACP on blank
-   reels and fixtures; run at govax first, then on simh by the author.
+   reels and fixtures; run at govax first, then on simh by the author. (written and run at govax 2026-12-20; the author's simh run is next)
 7. **`TestANS199Oracle`**: the captures and the reels held byte for
    byte, and the code brought to what VMS did.
 8. **The documents**: USERS-GUIDE.md (INITIALIZE and MOUNT of a labeled
@@ -290,6 +290,9 @@ it on simh.
 ## Where things stand
 
 Started 2026-12-20: the survey, decisions, and subtasks written.
+Subtasks 1 to 5 done, and the probe ans199 written and run at govax
+(subtask 6): next is the author's run of it on simh (`govax probe
+--connection simh testdata/ans199`), then subtask 7's oracle.
 
 ## Progress log
 
@@ -482,3 +485,24 @@ Started 2026-12-20: the survey, decisions, and subtasks written.
   count's sign. Tests: rms's `TestTapeACPSpace`,
   `TestTapeACPSpaceThenWrite`, `TestTapeACPPositions`; corevms's
   `TestTapeACPControl`.
+- Subtask 6: the probe `testdata/ans199` (its README has the files, the
+  reels, and the cases): ANS199.MAR, the ACP's functions a command at a
+  time; ANS199D.COM, a drive's look; four reels (SCRATCH blank in MUA0:,
+  FILES tp197's files.tap write-locked in MUA1:, PROT and ACCESS blank in
+  MUA2: and MUA3:); 24 cases: INITIALIZE, MOUNT and its qualifiers, the
+  ACP on SCRATCH (A01 to A11), on FILES (F01), a protected volume as a
+  stranger, a group member, and the owner (P01 to P03), an owner
+  identifier and an accessibility character (C01). All 24 passed at
+  govax. The first run at govax found a gap: govax had no SET UIC, which
+  the P and C cases use to be someone else (VMS 7.3-1's DCL Dictionary
+  lists it as obsolete; the simh VAX's 7.1 has it). Now it does
+  (`dclcmd/setuic.go`, CMKRNL by `CommandPrivilege("SET UIC")`,
+  `corevms.SetProcessUIC`, the process's group table following; HELP
+  SET UIC; USERS-GUIDE.md's protection section), held by dclcmd's
+  `TestSetUIC` and probed by case S02. Fixing it found a defect: the
+  rights database named the process's current UIC after its username,
+  ahead of the authorization file's identifiers, so after SET UIC
+  [300,300] F$USER said [SYSTEM]; the process's own entry is now the
+  last, for an account the file lacks. *Unconfirmed*, for S02: SET UIC's
+  status (%X10000001, as SET PROCESS), its messages for an unknown
+  identifier (NOSUCHID) and a bad UIC, and SS$_NOPRIV without CMKRNL.

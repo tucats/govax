@@ -2967,6 +2967,10 @@ grammar console
         ! PASSWORD (docs/planning/PHASE-151 - multiuser close-out.md,
         ! subtask 4): the user's own password, asked for at the terminal.
         keyword     password            /syntax=set_password/nonegatable
+        ! UIC (docs/planning/PHASE-199 - ANSI tape volumes.md): the
+        ! process's UIC, with CMKRNL; VMS's obsolete command, which 7.1
+        ! still has.
+        keyword     uic                 /syntax=set_uic/nonegatable
 
 
     verb set
@@ -3422,6 +3426,12 @@ grammar console
         parameter   text                -
                     /type=$string
 
+
+    ! SET UIC uic: the process's UIC (internal/dclcmd/setuic.go).
+    syntax set_uic
+        parameter   uic                 -
+                    /type=$uic                  -
+                    /prompt="UIC"
 
     ! SET DEFAULT device:[directory], the default for file names
     ! (docs/PHASE-23.md).

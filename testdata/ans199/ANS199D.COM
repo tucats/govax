@@ -1,0 +1,31 @@
+$ ! ANS199D.COM - ans199's look at one tape drive (README.md), as
+$ ! drv198's DRV198D.COM: P1 is the drive, or a logical name for it. Its $GETDVI
+$ ! items, a line each ("?" where F$GETDVI refuses one, integers in
+$ ! hexadecimal), then SHOW DEVICE/FULL. A device the system hasn't is "#NODEV".
+$ SET NOON
+$ D = P1
+$ IF .NOT. F$GETDVI(D, "EXISTS")
+$ THEN
+$   WRITE SYS$OUTPUT "#NODEV ", D
+$   EXIT
+$ ENDIF
+$ WRITE SYS$OUTPUT "#DEV ", D
+$ ITEMS = "FULLDEVNAM,DEVNAM,ALLDEVNAM,DEVLOCKNAM,UNIT,DEVCLASS,DEVTYPE," + -
+          "DEVCHAR,DEVCHAR2,DEVDEPEND,DEVDEPEND2,DEVBUFSIZ,DEVSTS,STS," + -
+          "AVL,MNT,FOR,FOD,SQD,RND,IDV,ODV,SHR,ALL,SPL,DIR,ELG,RCK,WCK," + -
+          "OPCNT,ERRCNT,REFCNT,TRANSCNT,MOUNTCNT,OWNUIC,PID,VPROT,RECSIZ," + -
+          "VOLNAM,LOGVOLNAM,VOLNUMBER,VOLCOUNT,MAXBLOCK,MEDIA_NAME," + -
+          "MEDIA_TYPE,MEDIA_ID,SERIALNUM"
+$ I = 0
+$LOOP:
+$ ITEM = F$ELEMENT(I, ",", ITEMS)
+$ IF ITEM .EQS. "," THEN GOTO FULL
+$ V = "?"
+$ V = F$GETDVI(D, ITEM)
+$ IF F$TYPE(V) .EQS. "INTEGER" THEN V = F$FAO("%X!XL", V)
+$ WRITE SYS$OUTPUT "#  ", ITEM, " = ", V
+$ I = I + 1
+$ GOTO LOOP
+$FULL:
+$ SHOW DEVICE/FULL 'D'
+$ EXIT

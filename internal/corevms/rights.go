@@ -93,11 +93,14 @@ var (
 )
 
 // rightsDatabase returns the rights database, sorted by name (the order
-// $IDTOASC lists it in): the process's own UIC identifier, the
-// environmental identifiers, and the System's (AddIdentifier), a name
-// already there passed over.
+// $IDTOASC lists it in): the environmental identifiers, the System's
+// (AddIdentifier), and last, for an account the file doesn't hold, the
+// process's username as its UIC's identifier; a name or value already
+// there passed over. The file's names come first, so that a process
+// whose UIC SET UIC changed doesn't give its new UIC its username
+// (testdata/ans199's S02).
 func (env *Environment) rightsDatabase() []rightsIdentifier {
-	db := append([]rightsIdentifier{{name: env.Process.Username, value: env.Process.UIC}}, environmentalIdentifiers...)
+	db := slices.Clone(environmentalIdentifiers)
 
 	add := func(r rightsIdentifier) {
 		if !slices.ContainsFunc(db, func(have rightsIdentifier) bool { return have.name == r.name || have.value == r.value }) {
@@ -123,6 +126,8 @@ func (env *Environment) rightsDatabase() []rightsIdentifier {
 		sys := uaf.SystemRecord()
 		add(rightsIdentifier{name: sys.Username, value: uint32(sys.UIC)})
 	}
+
+	add(rightsIdentifier{name: env.Process.Username, value: env.Process.UIC})
 
 	sort.Slice(db, func(i, j int) bool { return db[i].name < db[j].name })
 

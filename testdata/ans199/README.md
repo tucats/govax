@@ -1,0 +1,116 @@
+# ans199: ANSI tape volumes and the magtape ACP
+
+Phase 199's probe (`docs/planning/PHASE-199 - ANSI tape volumes.md`,
+subtask 6). It asks VMS 7.1 to INITIALIZE and MOUNT labeled tapes, with
+their qualifiers and the protection, owner, and accessibility checks,
+and it asks the magtape ACP for each of its file functions, a `$QIO` at
+a time: IO$_CREATE, IO$_ACCESS, IO$_DEACCESS, IO$_MODIFY, READVBLK and
+WRITEVBLK of a file, and IO$_ACPCONTROL's tape functions. VMS's answers
+settle the choices that the phase doc's progress log lists as
+unconfirmed for subtasks 2 to 5.
+
+The probe was written after govax's ACP had a first form from the
+manuals, so it was run at govax before the author ran it on simh. Every
+case passed at govax on 2026-12-20, which means only that the script
+works there. What govax answered is not what the oracle compares.
+
+The reels are tape images in simh's `.tap` format
+(`docs/planning/TAPE-FORMAT.md`). They hold only the probe's own data,
+so they may be committed.
+
+## The files
+
+- `ans199.probe` lists the script, the files sent, the reels, and the
+  capture.
+- `ans199.script` holds the cases, run at OPA0: as SYSTEM.
+- `ANS199.MAR` is ANS199, the program that SETUP builds. It reads a
+  command a line at a time after the prompt `ACP> `, and issues each as
+  a `$QIOW` to the channel that its ASSIGN command assigned. After each
+  it writes R0 and the I/O status block, as drv198's DRV198 does
+  (`R0=%Xvalue IOSB=%Xstatus N=count DEP=%Xsecond-longword`); after an
+  ACP function, the FIB's file ID and wildcard context and the result
+  name (`FID=(num,seq,rvn) WCC=context NAME=name`); after a LOOKUP or
+  OPEN that succeeds, the record attributes as eight longwords and the
+  creation and expiration dates; after a read, where the data went
+  (`SUM=`, `LO=`, `HI=`). The FIB is kept from one function to the
+  next, as the ACP left it, but a name clears its file ID. The
+  program's header lists its commands and modifiers.
+- `ANS199D.COM` is `@ANS199D drive`, drv198's DRV198D.COM under the
+  probe's name: the drive's `F$GETDVI` items, a line each, then SHOW
+  DEVICE/FULL.
+- `fixtures/files.tap` is tp197's `vax/files.tap`, which VMS 7.1
+  wrote: the volume FILES1 with six files that COPY wrote.
+
+## The reels
+
+| Reel | Made as | In | Brought back to |
+| ---- | ------- | -- | --------------- |
+| SCRATCH | blank | MUA0: from the start (the probe's LOAD) | `vax/scratch.tap`: SCR002 with the A cases' files |
+| FILES | a copy of `fixtures/files.tap` | MUA1:, write-locked, before F01 | not brought back; the fixture is never written |
+| PROT | blank | MUA2:, before P01 | `vax/prot.tap`: PROT01, with VOL2's protection and owner |
+| ACCESS | blank | MUA3:, before C01 | `vax/access.tap`: ACC001, with an owner identifier and an accessibility character |
+
+The script changes reels between cases with the connection's
+`TAPE_LOAD` and `TAPE_UNLOAD` (docs/SCRIPTING.md, "Tapes").
+
+## The setup
+
+The built-in `simh` connection, or the author's copy of it in
+`~/.govax/default_root/connections/simh.connection`, with `TAPE_LOAD`
+and `TAPE_UNLOAD`. The tape drives are simh's TQ as it comes: MUA0: to
+MUA3:, a TU81 each, empty at the boot. Nothing on the VAX needs
+changing first: the cases that need another UIC change SYSTEM's own
+with SET UIC, and CLEANUP puts it back, with SYSTEM's privileges, the
+drives' protections, and nothing left mounted or allocated, however
+the run ends.
+
+## Running it
+
+    govax probe --connection simh testdata/ans199
+
+The run asks for SYSTEM's password. It types some 450 commands, most of
+them to ANS199, and should take 15 to 25 minutes.
+
+At govax, the same probe runs with `--connection govax` (with `HOME`
+set to a scratch directory, so that it is a system of its own). Give it
+`--output` for the capture. Such a run also brings its reels back into
+`vax/`, where they take the place of VMS's, so run it on a copy of the
+directory.
+
+## The cases
+
+| Case | What it asks |
+| ---- | ------------ |
+| S00 | VMS's version, the probe's directory, SHOW DEVICE MU |
+| S01 | ANS199 itself: a command, a modifier, and a control function it doesn't know; a LOOKUP and a REWINDVOL on a drive with nothing mounted |
+| S02 | SET UIC, which the P and C cases use: a UIC, an identifier, `[NOBODY]`, a bad UIC, the command without CMKRNL; F$USER and SHOW PROCESS after each |
+| I01 | INITIALIZE with a label of 7 characters, a quoted one with a blank, a lower-case one on the blank reel; the drive before and after MOUNT; SHOW DEVICE; TAPE$; DISMOUNT |
+| I02 | INITIALIZE of a mounted labeled volume, and of one not mounted; MOUNT by the old label and the new |
+| M01 | MOUNT with the wrong label, with /OVERRIDE=IDENTIFICATION and none, with a logical name; the logical names |
+| M02 | MOUNT/BLOCKSIZE of 10, 17, 65,535, and 18; /RECORDSIZE larger than the block and smaller; DEVBUFSIZ and RECSIZ after each |
+| M03 | MOUNT/NOWRITE, /SYSTEM, /GROUP, /SHARE, /QUOTA, and /FOREIGN of a labeled tape |
+| A01 | the empty volume: lookups by name and wildcard, an OPEN by name and with no name or file ID, DEACCESS and MODIFY with no file, a read and a write with no file |
+| A02 | A.DAT created and opened with variable records of 80 bytes; three blocks written; a read of the file being written; an OPEN while it is open; DEACCESS; a lookup and an OPEN; reads to the end and past it; a write of a file opened for reading |
+| A03 | B.DAT created and not opened, without attributes; C.DAT with an expiration date (1-JAN-2030), fixed records of 512 bytes; D.DAT undefined; a name of 28 characters with stream records; F.DAT;7 created and not opened |
+| A04 | wildcard lookups and their context (FIB$L_WCC) through every file and past the last; `*.DAT`, `%.DAT;*`; versions 7, 6, 0, and -1; the long name in upper and lower case; lookups from the current position; a name with a `*` and no FIB$V_WILD; no name and no file ID; a file ID that is there and one that isn't |
+| A05 | each file's record attributes and dates; ATR$C_BLOCKSIZE (11), ASCNAME (16), HDR1_ACC (30), ENDLBLAST (15), BUFFER_OFFSET (48), USERLABEL (12), UIC (21), FPRO (22), REVDATE (18), FILNAM (5) |
+| A06 | IO$_ACPCONTROL with A.DAT open: SPACE forward and back, past the end and the beginning, SPACE 0, REWINDFIL, REWINDVOL, POSEND, NEXTVOL, CLSEREXCP, MODIFY; then with no file open: SPACE, REWINDFIL, CLSEREXCP, REWINDVOL and a lookup from there, POSEND and a lookup from there |
+| A07 | G.DAT created at POSEND's place with FIB$V_CURPOS; three blocks written; a read before and after SPACE 0; SPACE back and reads; SPACE back and a write in the middle; the file read again |
+| A08 | an append to G.DAT, the last file (FIB$M_WRITE without UPDATE); an OPEN for UPDATE closed unwritten; IO$_ACCESS with IO$M_CREATE of a file not there; IO$_CREATE without IO$M_CREATE; a CREATE while a file is open |
+| A09 | a create at C.DAT's place and a write of C.DAT before its expiration date; the same write after MOUNT/OVERRIDE=EXPIRATION |
+| A10 | MOUNT/NOHDR3: a file created with a short name and one with a long name, and their labels on the reel |
+| A11 | MOUNT/NOWRITE: a create and an OPEN for writing refused; ANS199 ending with a file open; SHOW DEVICE; DISMOUNT |
+| F01 | FILES, write-locked: MOUNT; the six files by wildcard; TP197T.TXT and TP197B.BIN read; a space past the end; the long name; a create, an OPEN for writing, and POSEND |
+| P01 | INITIALIZE/PROTECTION=(S:RWED,O:RWED,G:RE,W)/OWNER_UIC=[200,200] of PROT; MOUNT and the drive as SYSTEM sees it |
+| P02 | PROT as a stranger, `[300,300]` with no privileges: MOUNT, /NOWRITE, /PROTECTION, /OVERRIDE=EXPIRATION, INITIALIZE |
+| P03 | PROT as `[200,201]`, a member of the owner's group, and as `[200,200]`, its owner: MOUNT, /OVERRIDE=EXPIRATION; then SYSTEM's MOUNT/PROTECTION/OWNER_UIC |
+| C01 | INITIALIZE/LABEL=(OWNER_IDENTIFIER:"ANS199",VOLUME_ACCESSIBILITY:"A") of ACCESS; MOUNT without and with /OVERRIDE=ACCESSIBILITY; the same, and /OVERRIDE=OWNER_IDENTIFIER, as a stranger; INITIALIZE over it without the override |
+
+## The oracle
+
+Multitest's `TestANS199Oracle` (subtask 7, after the author's run) runs
+the probe at govax, a multiuser system with the node name SIMVAX, and
+compares each case but S00 with VMS's capture, and the reels govax
+writes with `vax/*.tap`, byte for byte, once the dates that each run
+writes (the labels' creation dates, ANS199's CRE=) are replaced by the
+run's own.

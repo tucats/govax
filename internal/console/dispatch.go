@@ -269,6 +269,12 @@ func (d *Dispatcher) bindGrammar() {
 
 		return d.Console.cmd().ShowAudit(opts)
 	})
+	// SET UIC (docs/planning/PHASE-199 - ANSI tape volumes.md): the
+	// process's UIC, with CMKRNL. SET.EXE's, as SET PROCESS is
+	// (unconfirmed).
+	g.Bind("SET_UIC", func(r *dcl.Result) error {
+		return d.utilityStatus(d.Console.cmd().SetUIC(r.String("UIC")), ssNormal|stsInhibitMsg)
+	})
 	g.Bind("SET_PROTECTION", func(r *dcl.Result) error {
 		return d.Console.cmd().SetProtection(r.List("CODE"), r.Present("DEFAULT"), r.Present("DEVICE"), r.String("FILE"))
 	})
