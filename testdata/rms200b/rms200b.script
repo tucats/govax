@@ -40,7 +40,7 @@ LOGIN SYSTEM
 
 RECOVER
     DCL_INTERRUPT
-    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    DCL "STOP/QUEUE/ENTRY='$ENTRY' RMS200B"
     DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
 END RECOVER
 
@@ -50,7 +50,21 @@ CLEANUP
     DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
     DCL "DELETE 'HERE'BIGCOPY.DAT;*"
     DCL "SET DEFAULT 'HERE'"
+    QUEUE_GONE
 END CLEANUP
+
+! QUEUE_GONE deletes the probe's queue, RMS200B, and its jobs, if it is
+! there (its errors, when it isn't, mean nothing).
+PROCEDURE QUEUE_GONE
+    DCL "STOP/QUEUE/RESET RMS200B"
+    DCL "DELETE/QUEUE RMS200B"
+END PROCEDURE
+
+! OLD_JOBS deletes the jobs named RMS200BJ that an earlier run left in
+! SYS$BATCH (RMS200BQ.COM), which the first runs on simh used.
+PROCEDURE OLD_JOBS
+    DCL "@RMS200BQ SYS$BATCH"
+END PROCEDURE
 
 ! LOADSET puts reel in MUA1:, with a capacity of a million bytes, after
 ! taking out whatever is there.
@@ -65,16 +79,17 @@ END PROCEDURE
 ! job's end even when it comes before the prompt (SERVE's SYNC QUIET
 ! catches up with the prompt afterwards).
 PROCEDURE JOB name
-    TYPE "SUBMIT/NOPRINTER/NOTIFY/LOG_FILE='HERE'<$name>.LOG/PARAMETERS=<$name> 'HERE'RMS200BJ"
+    TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'<$name>.LOG/PARAM=<$name> RMS200BJ"
 END PROCEDURE
 
 ! The job's end is told at OPA0: by /NOTIFY as "Job RMS200BJ (queue
-! SYS$BATCH, entry n) completed", or "... terminated with error status"
+! RMS200B, entry n) completed", or "... terminated with error status"
 ! for a job whose $STATUS is an error: the ") " tells it from OPCOM's
 ! "request n was completed by operator", the REPLY's acknowledgment.
 
 ! ANSWER answers the request just seen ("Request n, from user ...",
-! then "MOUNT relative volume v (label) on _node$MUA1:", or REMOUNT): it
+! then "MOUNT relative volume v (label) on _node$MUA1:", or REMOUNT, or
+! a MOUNT's "Please mount volume label in device _node$MUA1:"): it
 ! keeps its number as <$req>, loads the reel whose label the request
 ! names in MUA1:, and replies.
 PROCEDURE ANSWER
@@ -83,13 +98,25 @@ PROCEDURE ANSWER
         WHEN "(RMS201)"
             SLEEP 5
             LOADSET "<$TAPE_SET1>"
+        WHEN "volume RMS201 in"
+            SLEEP 5
+            LOADSET "<$TAPE_SET1>"
         WHEN "(RMS202)"
+            SLEEP 5
+            LOADSET "<$TAPE_SET2>"
+        WHEN "volume RMS202 in"
             SLEEP 5
             LOADSET "<$TAPE_SET2>"
         WHEN "(RMS301)"
             SLEEP 5
             LOADSET "<$TAPE_SET3>"
+        WHEN "volume RMS301 in"
+            SLEEP 5
+            LOADSET "<$TAPE_SET3>"
         WHEN "(RMS302)"
+            SLEEP 5
+            LOADSET "<$TAPE_SET4>"
+        WHEN "volume RMS302 in"
             SLEEP 5
             LOADSET "<$TAPE_SET4>"
         WHEN TIMEOUT
@@ -102,7 +129,7 @@ END PROCEDURE
 ! for its end.
 PROCEDURE STOPJOB
     DCL "REPLY/STATUS"
-    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    DCL "STOP/QUEUE/ENTRY='$ENTRY' RMS200B"
     WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE NOTE "the stopped job didn't end"
 END PROCEDURE
 
@@ -204,20 +231,23 @@ SETUP
     DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
     DCL "MACRO RMS200"
     DCL "LINK RMS200"
-    ! A fresh govax has no queue manager running and no SYS$BATCH. At
-    ! VMS, the queue database and SYS$BATCH are made only if missing
-    ! (the author's simh VAX, rebuilt, had neither).
+    ! A fresh govax has no queue manager running. At VMS, the queue
+    ! database is made only if missing (the author's simh VAX, rebuilt,
+    ! had none).
     IF TARGET GOVAX
         DCL "START/QUEUE/MANAGER"
-        DCL "INITIALIZE/QUEUE/BATCH SYS$BATCH"
     ELSE
         DCL "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
         DCL "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
-        DCL "QB = """""
-        DCL "QB = F$GETQUI(""DISPLAY_QUEUE"",""QUEUE_NAME"",""SYS$BATCH"")"
-        DCL "IF QB .EQS. """" THEN INITIALIZE/QUEUE/BATCH SYS$BATCH"
     END IF
-    DCL "START/QUEUE SYS$BATCH"
+    ! The jobs run in a queue of the probe's own, RMS200B, made anew: a
+    ! queue's jobs outlive a shutdown, and an earlier run's, run again at
+    ! the boot, put every case behind (the second run on simh). Its job
+    ! limit is 1, so the jobs run in turn.
+    OLD_JOBS
+    QUEUE_GONE
+    DCL "INITIALIZE/QUEUE/BATCH RMS200B"
+    DCL "START/QUEUE RMS200B"
     DCL "REPLY/ENABLE"
     INIT "<$TAPE_SET2>" "RMS202"
     INIT "<$TAPE_SET4>" "RMS302"
@@ -228,7 +258,7 @@ CASE S00 "the starting point: VMS's version, the drives, the operator"
     DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
     DCL "SHOW DEVICE MU"
     DCL "REPLY/STATUS"
-    DCL "SHOW QUEUE SYS$BATCH"
+    DCL "SHOW QUEUE RMS200B"
 END CASE
 
 ! W. A file written past the end of a reel.

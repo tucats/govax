@@ -19,6 +19,9 @@ run at govax first only to try the script.
   capture. It sends `../rms200/RMS200.MAR`, rms200's program (its
   README describes its commands).
 - `rms200b.script` holds the cases, run at OPA0: as SYSTEM.
+- `RMS200BQ.COM` deletes every job named RMS200BJ from a queue, P1.
+  SETUP runs it on SYS$BATCH, which the first runs on simh used, since
+  a queue's jobs outlive a shutdown and run again at the next boot.
 - `RMS200BJ.COM` is the batch job each case submits, its case name as
   P1. It mounts the volume set in MUA1: (`MOUNT MUA1: RMS201,RMS202`),
   runs RMS200 with the case's commands as data lines, or a command, and
@@ -26,7 +29,8 @@ run at govax first only to try the script.
 
 ## How a case runs
 
-A case's job runs in SYS$BATCH as SYSTEM, so that OPA0:, the
+A case's job runs as SYSTEM in RMS200B, a batch queue of the probe's
+own that SETUP makes anew and CLEANUP deletes, with its jobs, so that OPA0:, the
 operator's terminal, is free while the job waits for the next volume.
 The script's SERVE waits at OPA0: for OPCOM's request and answers it
 (ANSWER): it keeps the request's number for REPLY, takes the reel out
@@ -34,7 +38,7 @@ of MUA1:, loads the reel whose label the request names (RMS201,
 RMS202, RMS301, or RMS302, for a MOUNT or a REMOUNT), and types
 `REPLY/TO=n`. It answers a second request the same way, noted, and
 aborts a third. Then it waits for the job's end, which `/NOTIFY` tells
-at OPA0: as `Job RMS200BJ (queue SYS$BATCH, entry n) completed` (or
+at OPA0: as `Job RMS200BJ (queue RMS200B, entry n) completed` (or
 `terminated with error status`): the script matches `) completed`,
 since OPCOM's acknowledgment of a REPLY, `request n was completed by
 operator`, has the word too. LOG waits with `SYNCHRONIZE/ENTRY` until
@@ -44,7 +48,9 @@ then types the job's log, where RMS200's and the commands' output is.
 The first run on simh (2026-12-21) matched the acknowledgment as the
 job's end from R01 on, so that each later case ran a job behind; only
 W01 was sound. Its capture and reels were set aside, and the script
-fixed as above.
+fixed as above. The second run found the first run's last two jobs
+still in SYS$BATCH, run again at the boot, ahead of its own: hence the
+probe's own queue, and RMS200BQ.COM.
 
 MUA1: is loaded with a capacity of a million bytes each time
 (`TAPE_LOAD 1 reel CAPACITY 1`, simh's `SET TQ1 CAPACITY=1`), so that
@@ -81,7 +87,8 @@ The reels hold only the probe's data, so they may be committed.
 
 The built-in `simh` connection, or the author's copy of it, with
 `TAPE_LOAD` (and its CAPACITY) and `TAPE_UNLOAD`. The VAX needs
-SYS$BATCH (SETUP starts it) and OPA0: enabled as an operator's
+the queue manager (SETUP makes its database if it is missing) and OPA0:
+enabled as an operator's
 terminal (SETUP's REPLY/ENABLE). Drives MUA1: and MUA2: are used;
 simh keeps TQ1's capacity of 1 after the run, until it is set again or
 simh restarts.
