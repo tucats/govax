@@ -249,7 +249,11 @@ func notDeletedFailure(what string, notDeleted *rms.NotDeletedError, status uint
 		// One another process has open to write is over RMS$_FLK, as VMS
 		// 7.1 said it (testdata/shr155's W1, W2, U1).
 		reason := rmsPRV
-		if notDeleted.Locked[name] {
+
+		switch {
+		case notDeleted.Reason != 0:
+			reason = notDeleted.Reason
+		case notDeleted.Locked[name]:
 			reason = rmsFLK
 		}
 

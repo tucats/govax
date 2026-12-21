@@ -75,7 +75,7 @@ func (s *Session) tapeFileAttributes(n TapeName) (FileAttributes, error) {
 	// F$FILE_ATTRIBUTES opens the file and closes it, which leaves the
 	// tape after it: VMS 7.1's COPY MUA2:*.* after it had looked at
 	// TP197T.TXT copied the files after it first (testdata/rms200's F01).
-	f, err := s.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Today: tapeToday()})
+	f, err := s.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Today: s.Mounts.tapeToday()})
 	if err != nil {
 		return FileAttributes{}, err
 	}

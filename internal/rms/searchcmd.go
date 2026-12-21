@@ -49,6 +49,10 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 		return s.readSelectedHostFile(loc, specText, sel, question, visit)
 	}
 
+	if n, ok := s.TapeNameOf(specText); ok {
+		return s.readSelectedTapeFiles(n, sel, question, visit)
+	}
+
 	return s.firstSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
 		matches, err := s.globChecked(vol, r.Spec)
 		if err != nil {
@@ -92,6 +96,60 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 
 		return nil
 	})
+}
+
+// readSelectedTapeFiles is ReadSelectedFiles for n, a name on a labeled
+// tape: the files TapeFiles finds, each read through and named as a
+// tape's ("MUA0:[]T.TXT;1"), a VFC record's control left out, as VMS
+// 7.1's APPEND MUA0:T.TXT [.BACK]APP.TXT appended T.TXT's lines
+// (testdata/rms200's C06). The file selection qualifiers' dates and
+// owner aren't looked at, a tape having none of them (unconfirmed);
+// /CONFIRM asks of each.
+func (s *Session) readSelectedTapeFiles(n TapeName, sel FileSelection, question func(name string) string, visit func(SearchedFile) error) error {
+	files, err := s.TapeFiles(n)
+	if err != nil {
+		return err
+	}
+
+	for i, e := range files {
+		if sel.Confirm.Quit() {
+			return nil
+		}
+
+		if i > 0 {
+			s.yieldPoint()
+		}
+
+		name := n.Spec(e.Name, e.Version)
+		if !sel.Confirm.Confirm(question(name)) {
+			continue
+		}
+
+		records, err := s.ReadTapeFile(n.Device, e)
+		if err != nil {
+			return err
+		}
+
+		fat := e.Attributes.RecordAttributes
+		if fat[0]&0x0F == fatVFC {
+			skip := int(fat[15])
+			if skip == 0 {
+				skip = 2
+			}
+
+			for j, r := range records {
+				records[j] = r[min(skip, len(r)):]
+			}
+		}
+
+		if err := visit(SearchedFile{Name: name, Records: records, Format: fat[0] & 0x0F, Attributes: fat[1] &^ fatNoSpan}); err != nil {
+			return err
+		}
+
+		sel.Confirm.acted(name)
+	}
+
+	return nil
 }
 
 // hostRecordFormat is a host text file's record format as APPEND and

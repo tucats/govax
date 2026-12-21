@@ -65,6 +65,20 @@ func (c *Context) CreateFile(req CreateFileRequest) error {
 		return err
 	}
 
+	// A file on a tape is written there, after the tape's last.
+	if n, ok := s.TapeNameOf(req.File); ok && !req.Host {
+		name, err := s.WriteTapeText(n, c.readInputRecords())
+		if err != nil {
+			return objectFailureAs(vmserrors.CREATE_OPENOUT, err, req.File)
+		}
+
+		if req.Log {
+			c.Printf("%%%s\n", vmserrors.New(vmserrors.CREATE_CREATED, name))
+		}
+
+		return nil
+	}
+
 	loc, err := s.LocateOutput(req.File, req.Host)
 	if err != nil {
 		return FileFailure(err, req.File)

@@ -135,6 +135,10 @@ func (s *Session) Delete(specText string) (deleted []DeletedFile, err error) {
 func (s *Session) DeleteSelected(specText string, sel FileSelection) (deleted []DeletedFile, err error) {
 	specText = nullVersion(specText)
 
+	if n, ok := s.TapeNameOf(specText); ok {
+		return nil, s.deleteOnTape(n, specText)
+	}
+
 	err = s.eachSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {
 		files, err := s.deleteOnVolume(vol, r, specText, sel)
 		deleted = append(deleted, files...)
@@ -417,9 +421,12 @@ func (s *Session) deleteOnVolume(vol *volume.Volume, r resolvedSpec, specText st
 // process may not delete them (the files' full names, in the order met):
 // each is VMS's FILNOTDEL or FILNOTPUR over RMS$_PRV, or over RMS$_FLK for
 // one in Locked, which another process has open to write (writerHas).
+// Reason, when not 0, is the status every one was refused with instead:
+// RMS$_IOP for a tape's files, which can't be deleted (taperefuse.go).
 type NotDeletedError struct {
 	Names  []string
 	Locked map[string]bool
+	Reason uint32
 }
 
 // writerHas reports whether the file with ID fid on vol is open to an
@@ -460,5 +467,12 @@ func (e *NotDeletedError) Error() string {
 	return "rms: not deleted: " + strings.Join(e.Names, ", ") + ": " + ErrNoPrivilege.Error()
 }
 
-// Unwrap makes a NotDeletedError ErrNoPrivilege.
-func (e *NotDeletedError) Unwrap() error { return ErrNoPrivilege }
+// Unwrap makes a NotDeletedError ErrNoPrivilege, unless it has a Reason
+// of its own.
+func (e *NotDeletedError) Unwrap() error {
+	if e.Reason != 0 {
+		return nil
+	}
+
+	return ErrNoPrivilege
+}

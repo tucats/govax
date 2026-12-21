@@ -495,6 +495,12 @@ func NewSystem(cpu *registers.CPU, mem *vm.Memory, devices *iodev.DeviceTable, m
 		sched:             sched.New(DefaultProcessQuantum),
 	}
 
+	// The tape labels RMS writes are dated by the system's clock, as the
+	// ACP's are (tapeToday), even when a test sets it.
+	if mounts != nil {
+		mounts.Clock = sys.now
+	}
+
 	// Every device the table makes gets its security profile from its
 	// class's template (devprofile.go).
 	sys.watchDevices()

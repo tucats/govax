@@ -22,8 +22,6 @@ var rms200Dir = filepath.Join("..", "..", "testdata", "rms200")
 // govax is brought to VMS.
 var rms200Differ = map[string]string{
 	"C08": "not run: VMS 7.1 hung in F$FILE_ATTRIBUTES of V.TXT; TestTapeFileAttributes holds govax to the part it ran",
-	"C06": "a tape's refusals of DELETE, PURGE, RENAME, APPEND, SET FILE, and CREATE/DIRECTORY: Phase 200's subtask 7",
-	"C09": "the tape C06 leaves: Phase 200's subtask 7",
 }
 
 // rms200Hung are the cases VMS 7.1 hung in and the probe interrupted,
@@ -37,20 +35,7 @@ var rms200Hung = map[string]string{
 // record number (from 0, a tape mark counting as one), that govax
 // doesn't yet write as VMS 7.1 did, with the reason; the oracle checks
 // it for stale entries too.
-var rms200ReelDiffer = map[string]map[int]string{
-	"scratch.tap": reelRecords("C06's APPEND, and the files after it: Phase 200's subtask 7",
-		-1, 182, 183, 184, 187, 189, 190, 191, 194, 195, 196, 199, 201, 202, 203, 206),
-}
-
-// reelRecords lists records of a reel that differ for one reason.
-func reelRecords(reason string, records ...int) map[int]string {
-	m := map[int]string{}
-	for _, r := range records {
-		m[r] = reason
-	}
-
-	return m
-}
+var rms200ReelDiffer = map[string]map[int]string{}
 
 // rms200Reels are the reels the probe brings back.
 var rms200Reels = []string{"scratch.tap", "blocks.tap", "rms.tap"}

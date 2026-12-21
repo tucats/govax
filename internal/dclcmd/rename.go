@@ -177,17 +177,25 @@ func renameFailureMessage(r rms.RenamedFile) []string {
 	return lines
 }
 
+// renameNotRenamed is RENAME-E-NOTRENAMED, RENAME's own message, as VMS
+// 7.1 left it in $STATUS with the inhibit bit, %X1090800A
+// (testdata/rms200's C06).
+const renameNotRenamed = 0x0090800A
+
 // renameFailure is the error RENAME ends with when a file failed, lines
 // its first failure's message: $STATUS is that message's shared status
 // in RENAME's facility, with the inhibit bit (%X1090123A for SEARCHFAIL,
-// as VMS 7.1's was: testdata/msg157, F04), or SS$_ABORT for
-// NOTRENAMED, which no probe showed the status of.
+// as VMS 7.1's was: testdata/msg157, F04), or NOTRENAMED's.
 func renameFailure(lines []string) error {
 	text := strings.TrimPrefix(lines[0], "%")
 	prefix, ident := "RENAME-E", ""
 
 	if rest, ok := strings.CutPrefix(text, prefix+"-"); ok {
 		ident, _, _ = strings.Cut(rest, ",")
+	}
+
+	if ident == "NOTRENAMED" {
+		return vmserrors.ConditionError{Status: renameNotRenamed | stsInhibitMsg, Text: text}
 	}
 
 	if m, ok := sharedFileMessages[ident]; ok {

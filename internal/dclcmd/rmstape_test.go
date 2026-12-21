@@ -6,9 +6,11 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/termscript"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // runRMS200 runs RMS200 with commands as its input, and gives its output.
@@ -18,6 +20,10 @@ func runRMS200(s *consoletest.System, commands ...string) string {
 
 	return s.Run("@RUNRMS")
 }
+
+// rmsRCasesStart is about when VMS 7.1's run reached the R cases
+// (testdata/rms200's capture).
+var rmsRCasesStart = time.Date(2026, 12, 20, 22, 50, 0, 0, time.Local)
 
 // TestRMSTapeRCases replays testdata/rms200's R cases at govax: each
 // case's DCL commands, and RMS200 run with its RMS commands, on one reel
@@ -33,6 +39,13 @@ func TestRMSTapeRCases(t *testing.T) {
 	}
 
 	s := consoletest.NewSystem(t, nil)
+
+	// The system's clock starts when VMS's run of the R cases did, so
+	// that the labels' dates RMS200 shows are VMS's (the time of day is
+	// masked).
+	began := time.Now()
+	s.Console.RTL.System.Clock = func() uint64 { return vmsdef.Time(rmsRCasesStart.Add(time.Since(began))) }
+
 	loadReel(t, s, "MUA1", false)
 
 	src, err := os.ReadFile("../../testdata/rms200/RMS200.MAR")

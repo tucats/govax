@@ -6,7 +6,6 @@ import (
 	"errors"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/vmstime"
@@ -279,7 +278,7 @@ func (ctx *Context) createTape(fab, nam uint32, p parsedName, key string, fac by
 		Attributes:       &attributes,
 		RecordAttributes: true,
 		Expiration:       true,
-		Today:            tapeToday(),
+		Today:            ctx.Session.Mounts.tapeToday(),
 		Rewind:           fop&fopRWO != 0,
 		CurrentPosition:  fop&fopPOS != 0,
 		BlockSize:        blockSize,
@@ -331,7 +330,7 @@ func (ctx *Context) createTapeRecords(key string, c TapeCreate) (*tapeRecords, T
 
 	t := &tapeRecords{
 		device: key, file: f, stream: stream, attributes: f.Attributes(),
-		write: true, created: true, createdAt: uint64(vmstime.FromTime(time.Now())), owner: ctx.tapeOwner(key, f),
+		write: true, created: true, createdAt: uint64(vmstime.FromTime(ctx.Session.Mounts.tapeNow())), owner: ctx.tapeOwner(key, f),
 	}
 
 	return t, info, 0, 0
@@ -341,7 +340,7 @@ func (ctx *Context) createTapeRecords(key string, c TapeCreate) (*tapeRecords, T
 // gives its record stream: to read from its start, or with write to
 // write after its end; or the RMS status and STV for why not.
 func (ctx *Context) openTapeRecords(n TapeName, e TapeEntry, write bool) (*tapeRecords, uint32, uint32) {
-	f, err := ctx.Session.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Write: write, Today: tapeToday()})
+	f, err := ctx.Session.Mounts.TapeACPAccess(n.Device, e.TapeFileInfo, TapeAccess{Write: write, Today: ctx.Session.Mounts.tapeToday()})
 	if err != nil {
 		sts, stv := tapeACPStatus(err)
 

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/ansilabel"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/ods2/ondisk"
 )
 
@@ -73,8 +74,20 @@ func (s *Session) TapeNameOf(text string) (TapeName, bool) {
 	}
 
 	f, sts := scanName(fs[0].Spec)
-	if sts != 0 || f.Dev == "" {
+	if sts != 0 {
 		return TapeName{}, false
+	}
+
+	// A name with no device is on the default's: a tape, after SET
+	// DEFAULT MUA0:[] (VMS 7.1's DIRECTORY listed the tape then,
+	// testdata/rms200's C06).
+	if f.Dev == "" {
+		defaults, err := defaultSpecs(s.Logicals, s.Default)
+		if err != nil || len(defaults) == 0 || defaults[0].Device == "" {
+			return TapeName{}, false
+		}
+
+		f.Dev = strings.TrimSuffix(defaults[0].Device, ":") + ":"
 	}
 
 	key := normalizeDeviceName(f.Dev)
@@ -334,7 +347,7 @@ func (t *MountTable) setTapeNext(device string, next int) {
 // ReadTapeFile reads every record of e, a file on device's tape, as
 // RMS's $GET gives them (TapeStream.Get).
 func (s *Session) ReadTapeFile(device string, e TapeEntry) (_ [][]byte, err error) {
-	f, err := s.Mounts.TapeACPAccess(device, e.TapeFileInfo, TapeAccess{Today: tapeToday()})
+	f, err := s.Mounts.TapeACPAccess(device, e.TapeFileInfo, TapeAccess{Today: s.Mounts.tapeToday()})
 	if err != nil {
 		return nil, err
 	}
@@ -414,7 +427,7 @@ func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_
 		Attributes:       &ACPAttributes{RecordAttributes: w.Attributes},
 		RecordAttributes: true,
 		Expiration:       w.NoExpiration,
-		Today:            tapeToday(),
+		Today:            s.Mounts.tapeToday(),
 	}
 
 	f, info, err := s.Mounts.TapeACPCreate(device, c, true)
@@ -448,9 +461,45 @@ func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_
 	return info, st.Flush()
 }
 
-// tapeToday is the date a utility's tape file is made, by the host's
-// clock, as a disk file the utilities make is dated.
-func tapeToday() ansilabel.Date { return ansilabel.DateOf(time.Now()) }
+// WriteTapeText writes records, lines of text, as a new file n names on
+// its tape, and gives the file's full name ("MUA0:[]NEW.TXT;1"): DCL's
+// CREATE of a file on a tape, which VMS 7.1 made variable-length with
+// carriage-return carriage control, no longest record, expiring the day
+// it was made (testdata/rms200's C06, NEW.TXT on scratch.tap). A
+// wildcard is RMS$_WLD's *NameError.
+func (s *Session) WriteTapeText(n TapeName, records [][]byte) (string, error) {
+	if n.Wild() || n.Version == "*" {
+		return "", &NameError{Spec: n.File(), Status: rmsWildcardError}
+	}
+
+	version := 0
+	if v, ok := parseOpenVersion(n.Version); ok {
+		version = int(v)
+	}
+
+	w := TapeWrite{Name: n.File(), Version: version, Attributes: tapeFAT(byte(ondisk.RecordFormatVariable), byte(ondisk.AttrImpliedCC), 0, 0)}
+
+	info, err := s.WriteTapeFile(n.Device, w, records)
+	if err != nil {
+		return "", err
+	}
+
+	return n.Spec(info.Name, info.Version), nil
+}
+
+// tapeNow is the system's time (MountTable.Clock), the host's when it
+// has none.
+func (t *MountTable) tapeNow() time.Time {
+	if t != nil && t.Clock != nil {
+		return vmsdef.GoTime(t.Clock())
+	}
+
+	return time.Now()
+}
+
+// tapeToday is the date a tape file RMS or a utility makes or reads is
+// given, by the system's clock, as the ACP's own functions date theirs.
+func (t *MountTable) tapeToday() ansilabel.Date { return ansilabel.DateOf(t.tapeNow()) }
 
 // tapeFileAttributes are the record attributes a tape file copied from
 // a disk file with attributes fat gets: the disk file's format,

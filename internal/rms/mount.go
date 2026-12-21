@@ -128,6 +128,11 @@ type mountedVolume struct {
 // shared table this project already has (internal/io's DeviceTable and
 // internal/lnm's Database are likewise unsynchronized plain Go maps).
 type MountTable struct {
+	// Clock, if set, is the system's time in VMS's 100-nanosecond units,
+	// which dates the labels of the tape files RMS and the utilities
+	// write (tapeToday); else the host's clock does.
+	Clock func() uint64
+
 	// mounts is keyed by normalized device name (see normalizeDeviceName)
 	// so that "DUA0", "DUA0:", and "dua0:" all name the same entry.
 	mounts map[string]*mountedVolume

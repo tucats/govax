@@ -52,7 +52,7 @@ func (ctx *Context) openDCLTape(p parsedName, key string, a DCLAccess) (*DCLFile
 			Name:             n.File() + ";" + strconv.Itoa(version),
 			Attributes:       &ACPAttributes{RecordAttributes: fat},
 			RecordAttributes: true,
-			Today:            tapeToday(),
+			Today:            ctx.Session.Mounts.tapeToday(),
 			BlockSize:        dclTapeBlockSize,
 		}
 
@@ -125,4 +125,18 @@ func (f *DCLFile) putTape(record []byte) uint32 {
 	}
 
 	return t.put(f.handle.Access, append(control, record...))
+}
+
+// TapeRecordFormat is the record format and record attributes of f, a
+// file on a tape, as its labels give them, without the "no spanned
+// records" the ACP adds (APPEND compares them with its inputs'); ok is
+// false for a file not on a tape.
+func (f *DCLFile) TapeRecordFormat() (format, attributes uint8, ok bool) {
+	if f == nil || f.handle == nil || f.handle.tape == nil {
+		return 0, 0, false
+	}
+
+	fat := f.handle.tape.attributes.RecordAttributes
+
+	return fat[0] & 0x0F, fat[1] &^ fatNoSpan, true
 }

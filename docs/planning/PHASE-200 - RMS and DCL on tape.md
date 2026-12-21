@@ -198,9 +198,10 @@ The program's are Phase 197's Part B. This phase's own:
    with most of subtask 8: `TestRMS200Oracle` built, every case and
    reel but C06's matching)
 7. **The refusals**: what a tape can't do, with VMS's statuses and
-   messages (the probe's).
+   messages (the probe's). (done 2026-12-21)
 8. **`TestRMS200Oracle`**: the capture and the reels held to VMS's,
-   and the code brought to them.
+   and the code brought to them. (done 2026-12-21: every case and the
+   three reels, but C08 and B03, where VMS hung)
 9. **Volume sets**: the probe rms200b, EOT on a labeled tape, EOV
    labels, the next volume asked for, the next reel's checks, a file
    read across volumes, $NXTVOL.
@@ -224,9 +225,10 @@ simh; tape records (`rms.TapeStream`) and the utilities on a tape
 (COPY, TYPE's fallback), DIRECTORY, F$SEARCH, and F$PARSE done. The
 author's simh run of rms200 is under way; its capture's C cases so far
 are read in the log (2026-12-20, subtask 5). The run finished, and
-subtask 6, a program's RMS on a tape, is done, with
-`TestRMS200Oracle`: every case and reel matches VMS's but C06's
-refusals and what follows from them, subtask 7's.
+subtasks 6 to 8, a program's RMS on a tape, the refusals, and
+`TestRMS200Oracle`, are done: every case and reel matches VMS's, but
+C08 and B03, where VMS hung. Next is subtask 9, volume sets, whose
+probe, rms200b, the author runs on simh.
 
 ## The R cases: a program's RMS at VMS 7.1 (the author's run)
 
@@ -291,6 +293,47 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtasks 7 and 8 (2026-12-21): C06's refusals, each as VMS 7.1 said
+  it, and with them `TestRMS200Oracle` complete, its differ lists empty
+  (C08 not run and B03 held to its interrupt, where VMS hung), all
+  three reels byte for byte. Held to dclcmd's `TestTapeRefusals` too.
+  - DELETE of a tape file: FILNOTDEL over RMS$_IOP for the file a
+    lookup finds, %X109311F0; PURGE: FILNOTPUR over RMS$_IOP for each
+    version past the newest of a name, %X10931230 (three V.TXT;1, two
+    refused; which is kept, unconfirmed) (`rms/taperefuse.go`,
+    `NotDeletedError.Reason`).
+  - RENAME of a tape file: OPENIN over RMS$_IOP, the name the default
+    directory's and the version found (`MUA0:[RMS200]F80.DAT;1`),
+    %X1090109A; NOTRENAMED's $STATUS is RENAME's own message,
+    %X1090800A (it was SS$_ABORT).
+  - SET FILE/PROTECTION: PRONOTCHG and PROERR over LIB$_INVFILSPE,
+    %X10778062, which makes PROERR SET's own message 12 (it was 3,
+    unconfirmed); SET SECURITY: WRITEERR over SS$_NOSUCHFILE,
+    %X107710D4 (`Context.tapeSecurity`).
+  - CREATE/DIRECTORY on a tape: DIRNOTCRE over LIB$_INVFILSPE, and
+    DIRNOTCRE's $STATUS for any failure is now the shared message in
+    CREATE's facility, %X109112C2 (it was govax's own facility 7).
+  - APPEND to a tape file writes after its end and ends the volume
+    there (DCL's OPEN/APPEND, subtask 6's); its record format is the
+    labels', the file not looked up again (`DCLFile.TapeRecordFormat`).
+    APPEND from a tape reads it (`readSelectedTapeFiles`). INCOMPAT is
+    a difference in carriage control, not in record format: T.TXT,
+    Stream_LF with carriage return, appended to a variable file with
+    carriage return said nothing, where sel139's variable and VFC
+    print files were INCOMPAT (unconfirmed beyond those).
+  - A name with no device is on the default's: after SET DEFAULT
+    MUA0:[], DIRECTORY lists the tape (`TapeNameOf`).
+  - CREATE of a file on a tape writes it after the last, variable with
+    carriage return, no longest record, expiring the day it's made
+    (`Session.WriteTapeText`; NEW.TXT on scratch.tap).
+  - COPY to `MUA0:[X]V.TXT` writes V.TXT, the directory ignored, as
+    before.
+  - The labels RMS and the utilities write are dated by the system's
+    clock (`MountTable.Clock`, which corevms's `NewSystem` sets), as
+    the ACP's own functions' were; they had the host's, and the oracle,
+    whose clock starts at VMS's run, failed when run after midnight.
+    `TestRMSTapeRCases` starts its clock at the R cases' time too.
 
 - Subtask 6: a program's RMS on a tape (`rms/rmstape.go`), DCL's OPEN,
   READ, and WRITE (`rms/dcltape.go`), and the lexical functions, held

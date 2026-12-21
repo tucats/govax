@@ -168,9 +168,14 @@ var (
 	// (testdata/bck196's A01).
 	setDirModified = setStatus("", 53, 3)
 	setProNotChg   = setStatus("", 2, 2)
-	setProErr      = setStatus("", 3, 2)
-	setNoHidden    = setStatus("", 4, 2)
-	setNoSuchACE   = setStatus("", 5, 0)
+
+	// SET FILE/PROTECTION's PROERR, SET's own message 12, the
+	// command's $STATUS after it: VMS 7.1's %X10778062 (testdata/
+	// rms200's C06).
+	setProErr = setStatus("", 12, 2)
+
+	setNoHidden  = setStatus("", 4, 2)
+	setNoSuchACE = setStatus("", 5, 0)
 )
 
 // The secondary statuses SET's messages show.
@@ -325,6 +330,11 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 		// QUIT at a /CONFIRM question ends the list.
 		if ch.selection.Confirm.Quit() {
 			break
+		}
+
+		// A tape's files have no security profile to change.
+		if c.tapeSecurity(ch, report, spec) {
+			continue
 		}
 
 		objects, err := c.ContainerSession.SecurityObjects(spec)
@@ -874,6 +884,50 @@ func (ch *securityChange) refused(report *securityReport, name string) {
 	default:
 		report.message(setOpenIn, "SET-E-OPENIN, error opening "+name+" as input", ssNOPRIV)
 	}
+}
+
+// libInvFilSpe is LIB$_INVFILSPE, the reason SET FILE/PROTECTION gave
+// for a tape's file.
+var libInvFilSpe = vmsdef.Symbols["LIB$_INVFILSPE"]
+
+// tapeSecurity reports a change to the files spec names on a labeled
+// tape, and is false when spec names none: each file found is refused,
+// as VMS 7.1 refused them (testdata/rms200's C06): SET FILE/PROTECTION
+// with PRONOTCHG and PROERR over LIB$_INVFILSPE, SET SECURITY with
+// WRITEERR over SS$_NOSUCHFILE, the name the tape's. SET PROTECTION
+// takes SET FILE's PRONOTCHG alone, and SET FILE's other changes SET
+// SECURITY's WRITEERR (unconfirmed). None found is SET's file not
+// found, as on a disk.
+func (c *Context) tapeSecurity(ch *securityChange, report *securityReport, spec string) bool {
+	s := c.ContainerSession
+
+	n, ok := s.TapeNameOf(spec)
+	if !ok {
+		return false
+	}
+
+	files, err := s.TapeFiles(n)
+	if err != nil {
+		ch.notFound(report, c, spec, err)
+
+		return true
+	}
+
+	for _, e := range files {
+		name := n.Spec(e.Name, e.Version)
+
+		switch {
+		case ch.opts.Form == FormProtection:
+			report.message(setProNotChg, "SET-E-PRONOTCHG, protection on "+name+" not changed", libInvFilSpe)
+		case ch.opts.Form == FormFile && ch.opts.HasProtection:
+			report.message(setProNotChg, "SET-E-PRONOTCHG, protection on "+name+" not changed", libInvFilSpe)
+			report.message(setProErr, "SET-E-PROERR, error protecting "+name, libInvFilSpe)
+		default:
+			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+name, ssNoSuchFile)
+		}
+	}
+
+	return true
 }
 
 // protectedOnly is acl's protected entries, which /DEFAULT and /LIKE keep

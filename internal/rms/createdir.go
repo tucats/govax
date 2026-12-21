@@ -175,6 +175,12 @@ func (s *Session) CreateDirectory(specText string, opts CreateDirectoryOptions) 
 		}
 	}
 
+	// A tape has no directories: LIB$_INVFILSPE, as VMS 7.1's CREATE/
+	// DIRECTORY MUA0:[X] said (testdata/rms200's C06).
+	if _, tape := s.Mounts.TapeMounted(normalizeDeviceName(spec.Device)); tape {
+		return nil, fmt.Errorf("create directory: %s: %w: a tape", text, ErrNotDirectorySpec)
+	}
+
 	vol, _, err := s.mounted(r)
 	if err != nil {
 		return nil, fmt.Errorf("create directory: %w", err)

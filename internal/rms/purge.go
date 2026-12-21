@@ -70,6 +70,10 @@ func (s *Session) PurgeSelected(specText string, keep uint16, sel FileSelection)
 		specText = "*.*"
 	}
 
+	if n, ok := s.TapeNameOf(specText); ok {
+		return nil, s.purgeOnTape(n, keep)
+	}
+
 	// A search list purges in each of its elements (User's Manual
 	// §11.7.1).
 	err = s.eachSpec(specText, func(vol *volume.Volume, r resolvedSpec) error {

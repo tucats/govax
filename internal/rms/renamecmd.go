@@ -127,6 +127,13 @@ func (s *Session) Rename(inputs []string, output string, opts RenameOptions) []R
 			break
 		}
 
+		// A tape's files can't be renamed (taperefuse.go).
+		if refused, ok := s.renameOnTape(input); ok {
+			results = append(results, refused...)
+
+			continue
+		}
+
 		sources, failed, next := s.findRenameInputs(input, sticky, opts.Selection)
 		if next != nil {
 			sticky = next

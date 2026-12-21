@@ -90,8 +90,12 @@ func (c *Context) CreateDirectory(req CreateDirectoryRequest) error {
 			c.Printf("%%%s\n", vmserrors.New(vmserrors.CREATE_DIRNOTCRE, spec))
 			c.Printf("%s\n", ConditionLine(c.createDirectoryStatus(err)))
 
+			// $STATUS is DIRNOTCRE, the shared message in CREATE's
+			// facility, 145: VMS 7.1's %X109112C2 (testdata/rms200's
+			// C06).
 			if failure == nil {
-				failure = vmserrors.InhibitMessage(vmserrors.Wrap(vmserrors.CREATE_DIRNOTCRE, err, spec))
+				status, _ := utilityStatus("CREATE-E", vmsdef.LibrarySymbols["SHR$_DIRNOTCRE"])
+				failure = vmserrors.InhibitMessage(vmserrors.ConditionError{Status: status, Text: vmserrors.New(vmserrors.CREATE_DIRNOTCRE, spec).Error()})
 			}
 
 			continue

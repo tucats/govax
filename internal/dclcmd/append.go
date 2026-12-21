@@ -24,7 +24,7 @@ import (
 // first file is taken. One that isn't there is OPENOUT, or with
 // /NEW_VERSION made from the first file as COPY makes one (its
 // attributes), CREATED and COPIED with /LOG. An input whose record
-// format or attributes differ from the output's is INCOMPAT, and is
+// attributes (its carriage control) differ from the output's is INCOMPAT, and is
 // appended. An input not there is OPENIN, and ends the command, each
 // input after it NOTCOPIED. An input or output may be a host file, a
 // text file to APPEND, named in double quotes (rms's ReadSelectedFiles).
@@ -53,6 +53,10 @@ const (
 	appendIncompatStatus = 0x107111E0
 )
 
+// ratNoSpan is FAB$V_BLK in a file's record attributes: records don't
+// cross blocks.
+const ratNoSpan = 0x08
+
 // Append is APPEND.
 func (c *Context) Append(o AppendOptions) error {
 	// A long command gives the machine up now and then (context.go).
@@ -64,10 +68,10 @@ func (c *Context) Append(o AppendOptions) error {
 	}
 
 	var (
-		out            *rms.DCLFile
-		outName        = c.expandedName(o.Output)
-		outFmt, outRat uint8
-		worst          error
+		out     *rms.DCLFile
+		outName = c.expandedName(o.Output)
+		outRat  uint8
+		worst   error
 	)
 
 	// A host output is named by its path in double quotes, as it was
@@ -109,7 +113,12 @@ func (c *Context) Append(o AppendOptions) error {
 			// PHASE-157 - normalized messages.md, D.3).
 			outName = rms.QuoteHost(f.Name)
 		}
-		outFmt, outRat, _ = c.ContainerSession.RecordFormatOf(f.Name)
+		// A tape file's attributes are its labels', the file not looked
+		// up again (a lookup moves the tape).
+		var tape bool
+		if _, outRat, tape = f.TapeRecordFormat(); !tape {
+			_, outRat, _ = c.ContainerSession.RecordFormatOf(f.Name)
+		}
 
 		return true, nil
 	}
@@ -154,7 +163,13 @@ func (c *Context) Append(o AppendOptions) error {
 				}
 			}
 
-			if f.Format != outFmt || f.Attributes != outRat {
+			// Files whose carriage control differs are INCOMPAT: a
+			// variable file and a VFC file with print control were
+			// (testdata/sel139's A03, A06), a Stream_LF file and a
+			// variable one, both carriage return, weren't (testdata/
+			// rms200's C06); the record format alone isn't compared
+			// (unconfirmed beyond those), nor "no spanned records".
+			if f.Attributes&^ratNoSpan != outRat&^ratNoSpan {
 				text := fmt.Sprintf("APPEND-W-INCOMPAT, %s (input) and %s (output) have incompatible attributes", f.Name, outName)
 				c.Printf("%%%s\n", text)
 				worst = vmserrors.InhibitMessage(vmserrors.ConditionError{Status: appendIncompatStatus, Text: text})
