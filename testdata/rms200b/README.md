@@ -28,11 +28,23 @@ run at govax first only to try the script.
 
 A case's job runs in SYS$BATCH as SYSTEM, so that OPA0:, the
 operator's terminal, is free while the job waits for the next volume.
-The script's SERVE waits at OPA0: for OPCOM's request (its number kept
-for REPLY), takes the reel out of MUA1:, loads the one asked for, and
-types `REPLY/TO=n`; then it waits for the job's end, which `/NOTIFY`
-tells at OPA0:. LOG types the job's log, where RMS200's and the
-commands' output is.
+The script's SERVE waits at OPA0: for OPCOM's request and answers it
+(ANSWER): it keeps the request's number for REPLY, takes the reel out
+of MUA1:, loads the reel whose label the request names (RMS201,
+RMS202, RMS301, or RMS302, for a MOUNT or a REMOUNT), and types
+`REPLY/TO=n`. It answers a second request the same way, noted, and
+aborts a third. Then it waits for the job's end, which `/NOTIFY` tells
+at OPA0: as `Job RMS200BJ (queue SYS$BATCH, entry n) completed` (or
+`terminated with error status`): the script matches `) completed`,
+since OPCOM's acknowledgment of a REPLY, `request n was completed by
+operator`, has the word too. LOG waits with `SYNCHRONIZE/ENTRY` until
+the job is gone, so that no case starts while the last one's job runs,
+then types the job's log, where RMS200's and the commands' output is.
+
+The first run on simh (2026-12-21) matched the acknowledgment as the
+job's end from R01 on, so that each later case ran a job behind; only
+W01 was sound. Its capture and reels were set aside, and the script
+fixed as above.
 
 MUA1: is loaded with a capacity of a million bytes each time
 (`TAPE_LOAD 1 reel CAPACITY 1`, simh's `SET TQ1 CAPACITY=1`), so that

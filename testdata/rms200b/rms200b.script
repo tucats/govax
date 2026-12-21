@@ -28,10 +28,13 @@ INCLUDE "dcl.inc"
 
 SET SIZE 80 24
 SET TIMEOUT 60
-! No WATCH for simh's "sim> ": the connection's TAPE_LOAD and
-! TAPE_UNLOAD stop the simulator on purpose.
+! simh's "sim> " isn't watched for, since the connection's TAPE_LOAD and
+! TAPE_UNLOAD stop the simulator on purpose; "%SIM-ERROR:" is, which simh
+! writes only for an error (its startup's messages are %SIM-INFO), such
+! as a failed ATTACH or the simulator's own trouble with a tape.
 IF TARGET VMS
     SET KEYDELAY 50
+    WATCH "%SIM-ERROR:" STOP
 END IF
 LOGIN SYSTEM
 
@@ -65,51 +68,90 @@ PROCEDURE JOB name
     TYPE "SUBMIT/NOPRINTER/NOTIFY/LOG_FILE='HERE'<$name>.LOG/PARAMETERS=<$name> 'HERE'RMS200BJ"
 END PROCEDURE
 
-! SERVE answers the job's request for the next volume: it waits for
-! OPCOM's request at OPA0: (keeping its number as <$req>), loads reel
-! in MUA1:, and replies; then it waits for the job's end, which /NOTIFY
-! tells as "completed", or "terminated with error status" for a job
-! whose $STATUS is an error. A job that ends with no request, or a
-! second request, is noted; one that doesn't end in the time given is
-! stopped.
-PROCEDURE SERVE reel TIMEOUT=600
+! The job's end is told at OPA0: by /NOTIFY as "Job RMS200BJ (queue
+! SYS$BATCH, entry n) completed", or "... terminated with error status"
+! for a job whose $STATUS is an error: the ") " tells it from OPCOM's
+! "request n was completed by operator", the REPLY's acknowledgment.
+
+! ANSWER answers the request just seen ("Request n, from user ...",
+! then "MOUNT relative volume v (label) on _node$MUA1:", or REMOUNT): it
+! keeps its number as <$req>, loads the reel whose label the request
+! names in MUA1:, and replies.
+PROCEDURE ANSWER
+    WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+    WAIT FIRST TIMEOUT 30
+        WHEN "(RMS201)"
+            SLEEP 5
+            LOADSET "<$TAPE_SET1>"
+        WHEN "(RMS202)"
+            SLEEP 5
+            LOADSET "<$TAPE_SET2>"
+        WHEN "(RMS301)"
+            SLEEP 5
+            LOADSET "<$TAPE_SET3>"
+        WHEN "(RMS302)"
+            SLEEP 5
+            LOADSET "<$TAPE_SET4>"
+        WHEN TIMEOUT
+            NOTE "the request named none of the set's labels: the reel is left as it is"
+    END WAIT
+    DCL "REPLY/TO=<$req> ""rms200b"""
+END PROCEDURE
+
+! STOPJOB stops the job, which hasn't ended in the time given, and waits
+! for its end.
+PROCEDURE STOPJOB
+    DCL "REPLY/STATUS"
+    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+    WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE NOTE "the stopped job didn't end"
+END PROCEDURE
+
+! SERVE answers the job's requests for a volume, each with the reel it
+! names (ANSWER), until the job ends: a first request, and a second
+! (noted); a third is aborted. A job that ends with no request is
+! noted; one that doesn't end in the time given is stopped.
+PROCEDURE SERVE TIMEOUT=600
     WAIT FIRST TIMEOUT <$TIMEOUT>
         WHEN "Request "
-            WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
-            WAIT "MUA1" TIMEOUT 30 ELSE NOTE "the request named no MUA1"
-            SLEEP 5
-            LOADSET "<$reel>"
-            DCL "REPLY/TO=<$req> ""rms200b"""
+            ANSWER
             WAIT FIRST TIMEOUT <$TIMEOUT>
-                WHEN "completed"
-                WHEN "terminated"
+                WHEN ") completed"
+                WHEN ") terminated"
                 WHEN "Request "
                     NOTE "a second request"
-                    SLEEP 10
-                    DCL "REPLY/STATUS"
-                    DCL "REPLY/ABORT=<$req> ""rms200b"""
-                    WAIT MATCH "completed|terminated" TIMEOUT 120 ELSE NOTE "the job didn't end"
+                    ANSWER
+                    WAIT FIRST TIMEOUT <$TIMEOUT>
+                        WHEN ") completed"
+                        WHEN ") terminated"
+                        WHEN "Request "
+                            NOTE "a third request: aborted"
+                            WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+                            DCL "REPLY/ABORT=<$req> ""rms200b"""
+                            WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE STOPJOB
+                        WHEN TIMEOUT
+                            NOTE "the job didn't end: stopped"
+                            STOPJOB
+                    END WAIT
                 WHEN TIMEOUT
                     NOTE "the job didn't end: stopped"
-                    DCL "REPLY/STATUS"
-                    DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+                    STOPJOB
             END WAIT
-        WHEN "completed"
+        WHEN ") completed"
             NOTE "no request came"
-        WHEN "terminated"
+        WHEN ") terminated"
             NOTE "no request came: the job failed"
         WHEN TIMEOUT
             NOTE "no request and no end: stopped"
-            DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+            STOPJOB
     END WAIT
     SLEEP 3
     SYNC QUIET 2
 END PROCEDURE
 
-! SERVEWRONG is SERVE with the wrong reel loaded first: after the reply,
-! it waits for what the ACP says of it (a second request, which is
-! answered with the right reel, right), and the job's end.
-PROCEDURE SERVEWRONG wrong right TIMEOUT=600
+! SERVEWRONG is SERVE with the wrong reel loaded first: the first
+! request is answered with wrong; then what the ACP says of it (a second
+! request, answered with the reel it names), and the job's end.
+PROCEDURE SERVEWRONG wrong TIMEOUT=600
     WAIT FIRST TIMEOUT <$TIMEOUT>
         WHEN "Request "
             WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
@@ -118,33 +160,32 @@ PROCEDURE SERVEWRONG wrong right TIMEOUT=600
             DCL "REPLY/TO=<$req> ""rms200b wrong"""
             WAIT FIRST TIMEOUT 120
                 WHEN "Request "
-                    WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
-                    SLEEP 5
-                    LOADSET "<$right>"
-                    DCL "REPLY/TO=<$req> ""rms200b right"""
-                WHEN "completed"
+                    ANSWER
+                    WAIT MATCH "\) (completed|terminated)" TIMEOUT <$TIMEOUT> ELSE STOPJOB
+                WHEN ") completed"
                     NOTE "the wrong reel was taken"
-                WHEN "terminated"
+                WHEN ") terminated"
                     NOTE "the job failed with the wrong reel"
                 WHEN TIMEOUT
-                    NOTE "no second request"
-                    DCL "REPLY/STATUS"
+                    NOTE "no second request: stopped"
+                    STOPJOB
             END WAIT
-            WAIT MATCH "completed|terminated" TIMEOUT <$TIMEOUT> ELSE NOTE "the job didn't end"
-        WHEN "completed"
+        WHEN ") completed"
             NOTE "no request came"
-        WHEN "terminated"
+        WHEN ") terminated"
             NOTE "no request came: the job failed"
         WHEN TIMEOUT
             NOTE "no request and no end: stopped"
-            DCL "STOP/QUEUE/ENTRY='$ENTRY' SYS$BATCH"
+            STOPJOB
     END WAIT
     SLEEP 3
     SYNC QUIET 2
 END PROCEDURE
 
-! LOG types a job's log and deletes it.
+! LOG waits until the job is gone (SYNCHRONIZE: if it isn't, the case
+! fails and RECOVER stops it), then types its log and deletes it.
 PROCEDURE LOG name
+    DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
     DCL "TYPE 'HERE'<$name>.LOG"
     DCL "DELETE 'HERE'<$name>.LOG;*"
 END PROCEDURE
@@ -196,7 +237,7 @@ CASE W01 "BIG.DAT written across RMS201 and RMS202, SMALL.DAT after it"
     LOADSET "<$TAPE_SET1>"
     DCL "INITIALIZE MUA1: RMS201"
     JOB "W01"
-    SERVE "<$TAPE_SET2>"
+    SERVE
     LOG "W01"
 END CASE
 
@@ -205,28 +246,28 @@ END CASE
 CASE R01 "BIG.DAT read across the volumes, then SMALL.DAT"
     LOADSET "<$TAPE_SET1>"
     JOB "R01"
-    SERVE "<$TAPE_SET2>"
+    SERVE
     LOG "R01"
 END CASE
 
 CASE N01 "$NXTVOL in BIG.DAT: the next $GET on RMS202"
     LOADSET "<$TAPE_SET1>"
     JOB "N01"
-    SERVE "<$TAPE_SET2>"
+    SERVE
     LOG "N01"
 END CASE
 
 CASE D01 "DIRECTORY/FULL and DIRECTORY of the set"
     LOADSET "<$TAPE_SET1>"
     JOB "D01"
-    SERVE "<$TAPE_SET2>"
+    SERVE
     LOG "D01"
 END CASE
 
 CASE C01 "COPY of BIG.DAT from the set to the disk, TYPE of SMALL.DAT"
     LOADSET "<$TAPE_SET1>"
     JOB "C01"
-    SERVE "<$TAPE_SET2>"
+    SERVE
     LOG "C01"
 END CASE
 
@@ -236,7 +277,7 @@ CASE X01 "the second set: RMS399 loaded for RMS302, then RMS302"
     LOADSET "<$TAPE_SET3>"
     DCL "INITIALIZE MUA1: RMS301"
     JOB "X01"
-    SERVEWRONG "<$TAPE_WRONG>" "<$TAPE_SET4>"
+    SERVEWRONG "<$TAPE_WRONG>"
     LOG "X01"
     DCL "REPLY/STATUS"
 END CASE
