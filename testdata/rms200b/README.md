@@ -66,6 +66,17 @@ for RMS202 again, a third request, which SERVE then aborted; the job
 waited on, asking nothing, until it was stopped two minutes later.
 Hence SERVE's third answer, and R02, a request aborted on purpose.
 
+## VMS's run
+
+The fifth run (2026-12-21, VMS 7.1 on simh) is the one kept: 10 cases
+passed, every reel byte for byte the fourth run's (set1 and set2 the
+first's too). Its capture is `vax/rms200b.capture`, and its reels are
+`vax/*.tap`. D01's second DIRECTORY needed three requests (RMS202, the
+REMOUNT of RMS201, RMS202 again); R02's job, its request aborted, waited
+without asking again until it was stopped seven minutes later, as the
+script expects (the case passes with its note). What the runs showed
+is in the phase doc's "Volume sets: what VMS 7.1 showed (rms200b)".
+
 MUA1: is loaded with a capacity of a million bytes each time
 (`TAPE_LOAD 1 reel CAPACITY 1`, simh's `SET TQ1 CAPACITY=1`), so that
 BIG.DAT, 600 records of 2000 bytes, a D record to a block of 2048,

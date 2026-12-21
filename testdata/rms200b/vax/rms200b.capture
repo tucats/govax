@@ -1,0 +1,2295 @@
+# probe testdata/rms200b/rms200b.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/rms200b.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/rms200b.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 21-DEC-2026 09:12:32.05
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.64  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.64  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.64  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;25<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.64  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;25
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.78  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.80  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.84  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:34.89  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               21-DEC-2026 09:12:34.89
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 21-DEC-2026 09:12:34.96
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     615
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4505         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.05   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.93<CR>
+# simh.connection:27 SYNC QUIET 2
+# rms200b.probe:1 LOGIN SYSTEM
+# rms200b.probe:1.2 LOGIN_DIALOG SYSTEM
+# rms200b.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# rms200b.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# rms200b.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# rms200b.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# rms200b.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 21-DEC-2026 07:40
+:     Last non-interactive login on Monday, 21-DEC-2026 07:59<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# rms200b.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# rms200b.probe:1.2.7 WHEN "<NUL>"
+# rms200b.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/rms200b.dsk"
+# rms200b.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# rms200b.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# rms200b.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# rms200b.probe:2.2.2 WHEN "<NUL>$ "
+# rms200b.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# rms200b.probe:4 PROBE_DIRECTORY "DUA1:[RMS200B]"
+# rms200b.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[RMS200B]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[RMS200B]
+# rms200b.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# rms200b.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# rms200b.probe:4.2.2 WHEN "<NUL>$ "
+# rms200b.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# rms200b.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[RMS200B]"
+|
+: <CR><NUL>$<SP>
+# rms200b.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# rms200b.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/rms200b/rms200b.script started
+# 35 SET SIZE 80 24
+# 36 SET TIMEOUT 60
+# 42 SET KEYDELAY 50
+# 43 WATCH "%SIM-ERROR:" STOP
+# 45 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 334 SETUP
+# 335 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 335.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 335.2 SYNC "<NUL>$ " TIMEOUT 60
+# 336 DCL "MACRO RMS200"
+# 336.1 TYPE "MACRO RMS200"
+| MACRO RMS200
+: <CR><NUL>$<SP>
+# 336.2 SYNC "<NUL>$ " TIMEOUT 60
+# 337 DCL "LINK RMS200"
+# 337.1 TYPE "LINK RMS200"
+| LINK RMS200
+: <CR><NUL>$<SP>
+# 337.2 SYNC "<NUL>$ " TIMEOUT 60
+# 344 DCL "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+# 344.1 TYPE "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+| QM = F$SEARCH("SYS$SYSTEM:QMAN$MASTER.DAT")
+: <CR><NUL>$<SP>
+# 344.2 SYNC "<NUL>$ " TIMEOUT 60
+# 345 DCL "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+# 345.1 TYPE "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+| IF QM .EQS. "" THEN START/QUEUE/MANAGER/NEW_VERSION
+: <CR><NUL>$<SP>
+# 345.2 SYNC "<NUL>$ " TIMEOUT 60
+# 351 OLD_JOBS
+# 351.1 DCL "@RMS200BQ SYS$BATCH"
+# 351.1.1 TYPE "@RMS200BQ SYS$BATCH"
+| @RMS200BQ SYS$BATCH
+: <CR><NUL>$<SP>
+# 351.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 352 QUEUE_GONE
+# 352.1 DCL "STOP/QUEUE/RESET RMS200B"
+# 352.1.1 TYPE "STOP/QUEUE/RESET RMS200B"
+| STOP/QUEUE/RESET RMS200B
+| <CR>%JBC-E-NOSUCHQUE, no such queue
+: <CR><NUL>$<SP>
+# 352.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 352.2 DCL "DELETE/QUEUE RMS200B"
+# 352.2.1 TYPE "DELETE/QUEUE RMS200B"
+| DELETE/QUEUE RMS200B
+| <CR>%DELETE-W-SEARCHFAIL, error searching for RMS200B
+| -JBC-E-NOSUCHQUE, no such queue
+: <CR><NUL>$<SP>
+# 352.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 353 DCL "INITIALIZE/QUEUE/BATCH RMS200B"
+# 353.1 TYPE "INITIALIZE/QUEUE/BATCH RMS200B"
+| INITIALIZE/QUEUE/BATCH RMS200B
+: <CR><NUL>$<SP>
+# 353.2 SYNC "<NUL>$ " TIMEOUT 60
+# 354 DCL "START/QUEUE RMS200B"
+# 354.1 TYPE "START/QUEUE RMS200B"
+| START/QUEUE RMS200B
+: <CR><NUL>$<SP>
+# 354.2 SYNC "<NUL>$ " TIMEOUT 60
+# 355 DCL "REPLY/ENABLE"
+# 355.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:12:57.25  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 355.2 SYNC "<NUL>$ " TIMEOUT 60
+# 356 INIT "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" "RMS202"
+# 356.1 TAPE_LOAD 2 "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+# 356.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 356.1.2 WAIT "sim> " TIMEOUT 30
+# 356.1.10 TYPE "ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+| ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap
+| %SIM-INFO: TQ2: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set2.tap' scanned as SIMH format
+: sim><SP>
+# 356.1.12 WAIT "sim> " TIMEOUT 30
+# 356.1.13 TYPE "CONTINUE"
+| CONTINUE
+# 356.1.14 SYNC QUIET 1
+# 356.2 DCL "INITIALIZE MUA2: RMS202"
+# 356.2.1 TYPE "INITIALIZE MUA2: RMS202"
+| INITIALIZE MUA2: RMS202
+: <CR><NUL>$<SP>
+# 356.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 356.3 TAPE_UNLOAD 2
+# 356.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 356.3.2 WAIT "sim> " TIMEOUT 30
+# 356.3.3 TYPE "DETACH TQ2"
+| DETACH TQ2
+: sim><SP>
+# 356.3.4 WAIT "sim> " TIMEOUT 30
+# 356.3.5 TYPE "CONTINUE"
+| CONTINUE
+# 356.3.6 SYNC QUIET 1
+# 357 INIT "/Users/tom/.govax/default_root/exchange/rms200b-set4.tap" "RMS302"
+# 357.1 TAPE_LOAD 2 "/Users/tom/.govax/default_root/exchange/rms200b-set4.tap"
+# 357.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 357.1.2 WAIT "sim> " TIMEOUT 30
+# 357.1.10 TYPE "ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-set4.tap"
+| ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-set4.tap
+| %SIM-INFO: TQ2: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set4.tap' scanned as SIMH format
+: sim><SP>
+# 357.1.12 WAIT "sim> " TIMEOUT 30
+# 357.1.13 TYPE "CONTINUE"
+| CONTINUE
+# 357.1.14 SYNC QUIET 1
+# 357.2 DCL "INITIALIZE MUA2: RMS302"
+# 357.2.1 TYPE "INITIALIZE MUA2: RMS302"
+| INITIALIZE MUA2: RMS302
+: <CR><NUL>$<SP>
+# 357.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 357.3 TAPE_UNLOAD 2
+# 357.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 357.3.2 WAIT "sim> " TIMEOUT 30
+# 357.3.3 TYPE "DETACH TQ2"
+| DETACH TQ2
+: sim><SP>
+# 357.3.4 WAIT "sim> " TIMEOUT 30
+# 357.3.5 TYPE "CONTINUE"
+| CONTINUE
+# 357.3.6 SYNC QUIET 1
+# 358 INIT "/Users/tom/.govax/default_root/exchange/rms200b-wrong.tap" "RMS399"
+# 358.1 TAPE_LOAD 2 "/Users/tom/.govax/default_root/exchange/rms200b-wrong.tap"
+# 358.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 358.1.2 WAIT "sim> " TIMEOUT 30
+# 358.1.10 TYPE "ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-wrong.tap"
+| ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-wrong.tap
+| %SIM-INFO: TQ2: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-wrong.tap' scanned as SIMH format
+: sim><SP>
+# 358.1.12 WAIT "sim> " TIMEOUT 30
+# 358.1.13 TYPE "CONTINUE"
+| CONTINUE
+# 358.1.14 SYNC QUIET 1
+# 358.2 DCL "INITIALIZE MUA2: RMS399"
+# 358.2.1 TYPE "INITIALIZE MUA2: RMS399"
+| INITIALIZE MUA2: RMS399
+: <CR><NUL>$<SP>
+# 358.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 358.3 TAPE_UNLOAD 2
+# 358.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 358.3.2 WAIT "sim> " TIMEOUT 30
+# 358.3.3 TYPE "DETACH TQ2"
+| DETACH TQ2
+: sim><SP>
+# 358.3.4 WAIT "sim> " TIMEOUT 30
+# 358.3.5 TYPE "CONTINUE"
+| CONTINUE
+# 358.3.6 SYNC QUIET 1
+# 359 INIT "/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap" "RMS599"
+# 359.1 TAPE_LOAD 2 "/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap"
+# 359.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 359.1.2 WAIT "sim> " TIMEOUT 30
+# 359.1.10 TYPE "ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-scratch.tap"
+| ATTACH TQ2 /Users/tom/.govax/default_root/exchange/rms200b-scratch.tap
+| %SIM-INFO: TQ2: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap' scanned as SIMH format
+: sim><SP>
+# 359.1.12 WAIT "sim> " TIMEOUT 30
+# 359.1.13 TYPE "CONTINUE"
+| CONTINUE
+# 359.1.14 SYNC QUIET 1
+# 359.2 DCL "INITIALIZE MUA2: RMS599"
+# 359.2.1 TYPE "INITIALIZE MUA2: RMS599"
+| INITIALIZE MUA2: RMS599
+: <CR><NUL>$<SP>
+# 359.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 359.3 TAPE_UNLOAD 2
+# 359.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 359.3.2 WAIT "sim> " TIMEOUT 30
+# 359.3.3 TYPE "DETACH TQ2"
+| DETACH TQ2
+: sim><SP>
+# 359.3.4 WAIT "sim> " TIMEOUT 30
+# 359.3.5 TYPE "CONTINUE"
+| CONTINUE
+# 359.3.6 SYNC QUIET 1
+# 360 END SETUP
+# 362 CASE S00 "the starting point: VMS's version, the drives, the operator"
+# 363 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 363.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 363.2 SYNC "<NUL>$ " TIMEOUT 60
+# 364 DCL "SHOW DEVICE MU"
+# 364.1 TYPE "SHOW DEVICE MU"
+| SHOW DEVICE MU
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA0:            Online               0
+| SIMVAX$MUA1:            Online               0
+| SIMVAX$MUA2:            Online               0
+| SIMVAX$MUA3:            Online               0
+: <CR><NUL>$<SP>
+# 364.2 SYNC "<NUL>$ " TIMEOUT 60
+# 365 DCL "REPLY/STATUS"
+# 365.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:13:52.39  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 365.2 SYNC "<NUL>$ " TIMEOUT 60
+# 366 DCL "SHOW QUEUE RMS200B"
+# 366.1 TYPE "SHOW QUEUE RMS200B"
+| SHOW QUEUE RMS200B
+| <CR>Batch queue RMS200B, idle, on SIMVAX::
+: <CR><NUL>$<SP>
+# 366.2 SYNC "<NUL>$ " TIMEOUT 60
+# 367 END CASE S00 passed
+# 371 CASE W01 "BIG.DAT written across RMS201 and RMS202, SMALL.DAT after it"
+# 372 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+# 372.1 TAPE_UNLOAD 1
+# 372.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 372.1.2 WAIT "sim> " TIMEOUT 30
+# 372.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 372.1.4 WAIT "sim> " TIMEOUT 30
+# 372.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 372.1.6 SYNC QUIET 1
+# 372.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" CAPACITY 1
+# 372.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 372.2.2 WAIT "sim> " TIMEOUT 30
+# 372.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 372.2.5 WAIT "sim> " TIMEOUT 30
+# 372.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set1.tap' scanned as SIMH format
+: sim><SP>
+# 372.2.12 WAIT "sim> " TIMEOUT 30
+# 372.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 372.2.14 SYNC QUIET 1
+# 373 DCL "INITIALIZE MUA1: RMS201"
+# 373.1 TYPE "INITIALIZE MUA1: RMS201"
+| INITIALIZE MUA1: RMS201
+: <CR><NUL>$<SP>
+# 373.2 SYNC "<NUL>$ " TIMEOUT 60
+# 374 JOB "W01"
+# 374.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'W01.LOG/PARAM=W01 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'W01.LOG/PARAM=W01 RMS200BJ
+# 375 SERVE
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 1) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:15:30.37  %%%%%%%%%%%
+: Request<SP>
+# 375.1 WAIT FIRST TIMEOUT 600
+: 1,<SP>
+# 375.2 WHEN "Request "
+# 375.3 ANSWER
+# 375.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+| from user SYSTEM on SIMVAX
+: MOUNT relative volume 2 (RMS202)
+# 375.3.2 WAIT FIRST TIMEOUT 30
+# 375.3.7 WHEN "(RMS202)"
+# 375.3.8 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" "RMS202"
+# 375.3.8.1 SLEEP 5
+|  on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 375.3.8.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+# 375.3.8.2.1 TAPE_UNLOAD 1
+# 375.3.8.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 375.3.8.2.1.2 WAIT "sim> " TIMEOUT 30
+# 375.3.8.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 375.3.8.2.1.4 WAIT "sim> " TIMEOUT 30
+# 375.3.8.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 375.3.8.2.1.6 SYNC QUIET 1
+# 375.3.8.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" CAPACITY 1
+# 375.3.8.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 375.3.8.2.2.2 WAIT "sim> " TIMEOUT 30
+# 375.3.8.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 375.3.8.2.2.5 WAIT "sim> " TIMEOUT 30
+# 375.3.8.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set2.tap' scanned as SIMH format
+: sim><SP>
+# 375.3.8.2.2.12 WAIT "sim> " TIMEOUT 30
+# 375.3.8.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 375.3.8.2.2.14 SYNC QUIET 1
+# 375.3.8.3 DCL "REPLY/TO=<$req> ""RMS202"""
+# 375.3.8.3.1 TYPE "REPLY/TO=<$req> ""RMS202"""
+| REPLY/TO=1 "RMS202"
+| <CR><BEL>RMS202
+: 09:15:38.50, request 1 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 375.3.8.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:15:52.34  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: RMS202 mounted on _SIMVAX$MUA1:<LF>
+|
+| <CR><NUL>$<SP>
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 1) completed
+# 375.4 WAIT FIRST TIMEOUT 600
+# 375.5 WHEN ") completed"
+# 375.44 SLEEP 3
+|
+: <CR><NUL>$<SP>
+# 375.45 SYNC QUIET 2
+# 376 LOG "W01"
+# 376.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 376.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 376.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 376.2 DCL "TYPE 'HERE'W01.LOG"
+# 376.2.1 TYPE "TYPE 'HERE'W01.LOG"
+| TYPE 'HERE'W01.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS201 mounted on _SIMVAX$MUA1:
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;0
+|   CDT=21-DEC-2026 09:14:25.28 RDT=21-DEC-2026 09:14:25.28 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=0 FFB=0 HBK=0 LRL=0 MRZ=0
+| STS=%X00010001 STV=%X00000000
+|   N=600
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X7FF60001
+|   RFM=2 RAT=%X0000000A MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;0
+|   CDT=21-DEC-2026 00:00:00.00 RDT=17-NOV-1858 00:00:00.00 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=1 FFB=0 HBK=0 LRL=0 MRZ=0
+|   UIC=[000001,000004] PRO=%X0000 MTACC=32
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]SMALL.DAT;0
+|   CDT=21-DEC-2026 09:15:54.35 RDT=21-DEC-2026 09:15:54.35 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=1 FFB=0 HBK=0 LRL=0 MRZ=0
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA1:            Mounted alloc        0     RMS202            0     1   1
+| <CR>RMS202
+|   SYSTEM       job terminated at 21-DEC-2026 09:15:54.36
+|
+|   Accounting information:
+|   Buffered I/O count:              74         Peak working set size:     611
+|   Direct I/O count:               641         Peak page file size:      5434
+|   Page faults:                    921         Mounted volumes:             1
+|   Charged CPU time:           0 00:00:00.02   Elapsed time:     0 00:01:35.57
+: <CR><NUL>$<SP>
+# 376.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 376.3 DCL "DELETE 'HERE'W01.LOG;*"
+# 376.3.1 TYPE "DELETE 'HERE'W01.LOG;*"
+| DELETE 'HERE'W01.LOG;*
+: <CR><NUL>$<SP>
+# 376.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 377 END CASE W01 passed
+# 381 CASE R01 "BIG.DAT read across the volumes, then SMALL.DAT"
+# 382 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+# 382.1 TAPE_UNLOAD 1
+# 382.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 382.1.2 WAIT "sim> " TIMEOUT 30
+# 382.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 382.1.4 WAIT "sim> " TIMEOUT 30
+# 382.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 382.1.6 SYNC QUIET 1
+# 382.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" CAPACITY 1
+# 382.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 382.2.2 WAIT "sim> " TIMEOUT 30
+# 382.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 382.2.5 WAIT "sim> " TIMEOUT 30
+# 382.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set1.tap' scanned as SIMH format
+: sim><SP>
+# 382.2.12 WAIT "sim> " TIMEOUT 30
+# 382.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 382.2.14 SYNC QUIET 1
+# 383 JOB "R01"
+# 383.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'R01.LOG/PARAM=R01 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'R01.LOG/PARAM=R01 RMS200BJ
+# 384 SERVE
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 2) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:17:18.26  %%%%%%%%%%%
+: Request<SP>
+# 384.1 WAIT FIRST TIMEOUT 600
+: 2,
+# 384.2 WHEN "Request "
+# 384.3 ANSWER
+# 384.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+|  from user SYSTEM on SIMVAX
+: MOUNT relative volume 2 (RMS202)
+# 384.3.2 WAIT FIRST TIMEOUT 30
+: <SP>
+# 384.3.7 WHEN "(RMS202)"
+# 384.3.8 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" "RMS202"
+: on<SP>
+# 384.3.8.1 SLEEP 5
+| _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 384.3.8.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+# 384.3.8.2.1 TAPE_UNLOAD 1
+# 384.3.8.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 384.3.8.2.1.2 WAIT "sim> " TIMEOUT 30
+# 384.3.8.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 384.3.8.2.1.4 WAIT "sim> " TIMEOUT 30
+# 384.3.8.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 384.3.8.2.1.6 SYNC QUIET 1
+# 384.3.8.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" CAPACITY 1
+# 384.3.8.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 384.3.8.2.2.2 WAIT "sim> " TIMEOUT 30
+# 384.3.8.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 384.3.8.2.2.5 WAIT "sim> " TIMEOUT 30
+# 384.3.8.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set2.tap' scanned as SIMH format
+: sim><SP>
+# 384.3.8.2.2.12 WAIT "sim> " TIMEOUT 30
+# 384.3.8.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 384.3.8.2.2.14 SYNC QUIET 1
+# 384.3.8.3 DCL "REPLY/TO=<$req> ""RMS202"""
+# 384.3.8.3.1 TYPE "REPLY/TO=<$req> ""RMS202"""
+| REPLY/TO=2 "RMS202"
+| <CR><BEL>RMS202
+: 09:17:26.56, request 2 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 384.3.8.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:17:40.41  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: RMS202 mounted on _SIMVAX$MUA1:<LF>
+|
+| <CR><NUL>$<SP>
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 2) completed
+# 384.4 WAIT FIRST TIMEOUT 600
+: <CR>
+# 384.5 WHEN ") completed"
+# 384.44 SLEEP 3
+: <LF>
+: <CR><NUL>$<SP>
+# 384.45 SYNC QUIET 2
+# 385 LOG "R01"
+# 385.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 385.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 385.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 385.2 DCL "TYPE 'HERE'R01.LOG"
+# 385.2.1 TYPE "TYPE 'HERE'R01.LOG"
+| TYPE 'HERE'R01.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS201 mounted on _SIMVAX$MUA1:
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;1
+|   CDT=21-DEC-2026 00:00:00.00 RDT=17-NOV-1858 00:00:00.00 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=1 FFB=0 HBK=0 LRL=0 MRZ=0
+|   UIC=[000001,000004] PRO=%X0000 MTACC=32
+| STS=%X00010001 STV=%X00000000
+|   N=600 BYTES=1200000 LONGEST=2000 SUM=%X058B1156
+| STS=%X0001827A STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]SMALL.DAT;1
+|   CDT=21-DEC-2026 00:00:00.00 RDT=17-NOV-1858 00:00:00.00 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=1 FFB=0 HBK=0 LRL=0 MRZ=0
+|   UIC=[000001,000004] PRO=%X0000 MTACC=32
+| STS=%X00010001 STV=%X00000000
+|   N=1 BYTES=25 LONGEST=25 SUM=%X000006F8
+| STS=%X0001827A STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+| RMS202
+|   SYSTEM       job terminated at 21-DEC-2026 09:17:40.44
+|
+|   Accounting information:
+|   Buffered I/O count:              69         Peak working set size:     611
+|   Direct I/O count:               636         Peak page file size:      3736
+|   Page faults:                    804         Mounted volumes:             1
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:01:33.69
+: <CR><NUL>$<SP>
+# 385.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 385.3 DCL "DELETE 'HERE'R01.LOG;*"
+# 385.3.1 TYPE "DELETE 'HERE'R01.LOG;*"
+| DELETE 'HERE'R01.LOG;*
+: <CR><NUL>$<SP>
+# 385.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 386 END CASE R01 passed
+# 388 CASE N01 "$NXTVOL in BIG.DAT: the next $GET on RMS202"
+# 389 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+# 389.1 TAPE_UNLOAD 1
+# 389.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 389.1.2 WAIT "sim> " TIMEOUT 30
+# 389.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 389.1.4 WAIT "sim> " TIMEOUT 30
+# 389.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 389.1.6 SYNC QUIET 1
+# 389.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" CAPACITY 1
+# 389.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 389.2.2 WAIT "sim> " TIMEOUT 30
+# 389.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 389.2.5 WAIT "sim> " TIMEOUT 30
+# 389.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+| AATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set1.tap' scanned as SIMH format
+: sim><SP>
+# 389.2.12 WAIT "sim> " TIMEOUT 30
+# 389.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 389.2.14 SYNC QUIET 1
+# 390 JOB "N01"
+# 390.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'N01.LOG/PARAM=N01 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'N01.LOG/PARAM=N01 RMS200BJ
+# 391 SERVE
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 3) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:19:04.46  %%%%%%%%%%%
+: Request<SP>
+# 391.1 WAIT FIRST TIMEOUT 600
+| 3, from user SYSTEM on SIMVAX
+# 391.2 WHEN "Request "
+: MO
+# 391.3 ANSWER
+# 391.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+: UNT relative volume 2 (RMS202)
+# 391.3.2 WAIT FIRST TIMEOUT 30
+:  o
+# 391.3.7 WHEN "(RMS202)"
+# 391.3.8 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" "RMS202"
+# 391.3.8.1 SLEEP 5
+| n _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 391.3.8.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+# 391.3.8.2.1 TAPE_UNLOAD 1
+# 391.3.8.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 391.3.8.2.1.2 WAIT "sim> " TIMEOUT 30
+# 391.3.8.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 391.3.8.2.1.4 WAIT "sim> " TIMEOUT 30
+# 391.3.8.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 391.3.8.2.1.6 SYNC QUIET 1
+# 391.3.8.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" CAPACITY 1
+# 391.3.8.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 391.3.8.2.2.2 WAIT "sim> " TIMEOUT 30
+# 391.3.8.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 391.3.8.2.2.5 WAIT "sim> " TIMEOUT 30
+# 391.3.8.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set2.tap' scanned as SIMH format
+: sim><SP>
+# 391.3.8.2.2.12 WAIT "sim> " TIMEOUT 30
+# 391.3.8.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 391.3.8.2.2.14 SYNC QUIET 1
+# 391.3.8.3 DCL "REPLY/TO=<$req> ""RMS202"""
+# 391.3.8.3.1 TYPE "REPLY/TO=<$req> ""RMS202"""
+| REPLY/TO=3 "RMS202"
+| <CR><BEL>RMS202
+: 09:19:12.94, request 3 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 391.3.8.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:19:26.42  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: RMS202 mounted on _SIMVAX$MUA1:<LF>
+|
+| <CR><NUL>$<SP>
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 3) completed
+# 391.4 WAIT FIRST TIMEOUT 600
+: <CR>
+# 391.5 WHEN ") completed"
+# 391.44 SLEEP 3
+: <LF>
+: <CR><NUL>$<SP>
+# 391.45 SYNC QUIET 2
+# 392 LOG "N01"
+# 392.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 392.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 392.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 392.2 DCL "TYPE 'HERE'N01.LOG"
+# 392.2.1 TYPE "TYPE 'HERE'N01.LOG"
+| TYPE 'HERE'N01.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS201 mounted on _SIMVAX$MUA1:
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;1
+|   CDT=21-DEC-2026 00:00:00.00 RDT=17-NOV-1858 00:00:00.00 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=1 FFB=0 HBK=0 LRL=0 MRZ=0
+|   UIC=[000001,000004] PRO=%X0000 MTACC=32
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+|   RSZ=2000 SUM=%X00025D84 REC=IJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEF
+| GHIJKLMNOPQRST
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+|   RSZ=2000 SUM=%X00025D78 REC=BCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXY
+| ZABCDEFGHIJKLM
+| STS=%X00010001 STV=%X00000000
+|   RSZ=2000 SUM=%X00025D90 REC=CDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ
+| ABCDEFGHIJKLMN
+| STS=%X00010001 STV=%X00000000
+|   SYSTEM       job terminated at 21-DEC-2026 09:19:26.42
+|
+|   Accounting information:
+|   Buffered I/O count:              68         Peak working set size:     611
+|   Direct I/O count:                35         Peak page file size:      3736
+|   Page faults:                    788         Mounted volumes:             1
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:01:3
+| 3.42
+: <CR><NUL>$<SP>
+# 392.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 392.3 DCL "DELETE 'HERE'N01.LOG;*"
+# 392.3.1 TYPE "DELETE 'HERE'N01.LOG;*"
+| DELETE 'HERE'N01.LOG;*
+: <CR><NUL>$<SP>
+# 392.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 393 END CASE N01 passed
+# 395 CASE D01 "DIRECTORY/FULL and DIRECTORY of the set"
+# 396 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+# 396.1 TAPE_UNLOAD 1
+# 396.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 396.1.2 WAIT "sim> " TIMEOUT 30
+# 396.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 396.1.4 WAIT "sim> " TIMEOUT 30
+# 396.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 396.1.6 SYNC QUIET 1
+# 396.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" CAPACITY 1
+# 396.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 396.2.2 WAIT "sim> " TIMEOUT 30
+# 396.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 396.2.5 WAIT "sim> " TIMEOUT 30
+# 396.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set1.tap' scanned as SIMH format
+: sim><SP>
+# 396.2.12 WAIT "sim> " TIMEOUT 30
+# 396.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 396.2.14 SYNC QUIET 1
+# 397 JOB "D01"
+# 397.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'D01.LOG/PARAM=D01 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'D01.LOG/PARAM=D01 RMS200BJ
+# 398 SERVE
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 4) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:20:50.39  %%%%%%%%%%%
+: Request<SP>
+# 398.1 WAIT FIRST TIMEOUT 600
+: 4, from use
+# 398.2 WHEN "Request "
+# 398.3 ANSWER
+# 398.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+| r SYSTEM on SIMVAX
+: MOUNT relative volume 2 (RMS202)
+# 398.3.2 WAIT FIRST TIMEOUT 30
+:  o
+# 398.3.7 WHEN "(RMS202)"
+# 398.3.8 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" "RMS202"
+: n _
+# 398.3.8.1 SLEEP 5
+| SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 398.3.8.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+# 398.3.8.2.1 TAPE_UNLOAD 1
+# 398.3.8.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 398.3.8.2.1.2 WAIT "sim> " TIMEOUT 30
+# 398.3.8.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 398.3.8.2.1.4 WAIT "sim> " TIMEOUT 30
+# 398.3.8.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 398.3.8.2.1.6 SYNC QUIET 1
+# 398.3.8.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" CAPACITY 1
+# 398.3.8.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 398.3.8.2.2.2 WAIT "sim> " TIMEOUT 30
+# 398.3.8.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 398.3.8.2.2.5 WAIT "sim> " TIMEOUT 30
+# 398.3.8.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set2.tap' scanned as SIMH format
+: sim><SP>
+# 398.3.8.2.2.12 WAIT "sim> " TIMEOUT 30
+# 398.3.8.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 398.3.8.2.2.14 SYNC QUIET 1
+# 398.3.8.3 DCL "REPLY/TO=<$req> ""RMS202"""
+# 398.3.8.3.1 TYPE "REPLY/TO=<$req> ""RMS202"""
+| REPLY/TO=4 "RMS202"
+| <CR><BEL>RMS202
+: 09:20:58.60, request 4 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 398.3.8.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:21:12.36  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: RMS202 mounted on _SIMVAX$MUA1:<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:21:12.37  %%%%%%%%%%%
+: Request<SP>
+# 398.4 WAIT FIRST TIMEOUT 600
+: 5, fr
+# 398.7 WHEN "Request "
+: om
+# 398.8 NOTE "a second request"
+# 398.9 ANSWER
+# 398.9.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+|  user SYSTEM on SIMVAX
+: REMOUNT relative volume 1 (RMS201)
+# 398.9.2 WAIT FIRST TIMEOUT 30
+: <SP>
+# 398.9.3 WHEN "(RMS201)"
+# 398.9.4 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" "RMS201"
+# 398.9.4.1 SLEEP 5
+| on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 398.9.4.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+# 398.9.4.2.1 TAPE_UNLOAD 1
+# 398.9.4.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 398.9.4.2.1.2 WAIT "sim> " TIMEOUT 30
+# 398.9.4.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 398.9.4.2.1.4 WAIT "sim> " TIMEOUT 30
+# 398.9.4.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 398.9.4.2.1.6 SYNC QUIET 1
+# 398.9.4.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" CAPACITY 1
+# 398.9.4.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 398.9.4.2.2.2 WAIT "sim> " TIMEOUT 30
+# 398.9.4.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 398.9.4.2.2.5 WAIT "sim> " TIMEOUT 30
+# 398.9.4.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set1.tap' scanned as SIMH format
+: sim><SP>
+# 398.9.4.2.2.12 WAIT "sim> " TIMEOUT 30
+# 398.9.4.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 398.9.4.2.2.14 SYNC QUIET 1
+# 398.9.4.3 DCL "REPLY/TO=<$req> ""RMS201"""
+# 398.9.4.3.1 TYPE "REPLY/TO=<$req> ""RMS201"""
+| REPLY/TO=5 "RMS201"
+| <CR><BEL>RMS201
+: 09:21:20.88, request 5 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 398.9.4.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:22:25.85  %%%%%%%%%%%
+: Request<SP>
+# 398.10 WAIT FIRST TIMEOUT 600
+: 6, fro
+# 398.13 WHEN "Request "
+: m<SP>
+# 398.14 NOTE "a third request"
+: u
+# 398.15 ANSWER
+# 398.15.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+| ser SYSTEM on SIMVAX
+: MOUNT relative volume 2 (RMS202)
+# 398.15.2 WAIT FIRST TIMEOUT 30
+: <SP>
+# 398.15.7 WHEN "(RMS202)"
+# 398.15.8 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" "RMS202"
+: on<SP>
+# 398.15.8.1 SLEEP 5
+| _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 398.15.8.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+# 398.15.8.2.1 TAPE_UNLOAD 1
+# 398.15.8.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 398.15.8.2.1.2 WAIT "sim> " TIMEOUT 30
+# 398.15.8.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 398.15.8.2.1.4 WAIT "sim> " TIMEOUT 30
+# 398.15.8.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 398.15.8.2.1.6 SYNC QUIET 1
+# 398.15.8.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" CAPACITY 1
+# 398.15.8.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 398.15.8.2.2.2 WAIT "sim> " TIMEOUT 30
+# 398.15.8.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 398.15.8.2.2.5 WAIT "sim> " TIMEOUT 30
+# 398.15.8.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set2.tap' scanned as SIMH format
+: sim><SP>
+# 398.15.8.2.2.12 WAIT "sim> " TIMEOUT 30
+# 398.15.8.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 398.15.8.2.2.14 SYNC QUIET 1
+# 398.15.8.3 DCL "REPLY/TO=<$req> ""RMS202"""
+# 398.15.8.3.1 TYPE "REPLY/TO=<$req> ""RMS202"""
+| REPLY/TO=6 "RMS202"
+| <CR><BEL>RMS202
+: 09:22:34.31, request 6 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 398.15.8.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:22:48.06  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: RMS202 mounted on _SIMVAX$MUA1:<LF>
+|
+| <CR><NUL>$<SP>
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 4) completed
+# 398.16 WAIT FIRST TIMEOUT 600
+|
+# 398.17 WHEN ") completed"
+# 398.44 SLEEP 3
+: <CR><NUL>$<SP>
+# 398.45 SYNC QUIET 2
+# 399 LOG "D01"
+# 399.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 399.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 399.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 399.2 DCL "TYPE 'HERE'D01.LOG"
+# 399.2.1 TYPE "TYPE 'HERE'D01.LOG"
+| TYPE 'HERE'D01.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS201 mounted on _SIMVAX$MUA1:
+|
+| Directory MUA1:[]
+|
+| BIG.DAT;1                     File ID:  (1,1,1)           <SP>
+| Size:          600/600        Owner:    [SYSTEM]
+| Created:   21-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 600, Extend: 0, Global buffer count: 0, Version<SP>
+| limit: 0
+| Record format:      Variable length, maximum 0 bytes, longest 0 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| SMALL.DAT;1                   File ID:  (2,1,2)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   21-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0, Version li
+| mit: 0
+| Record format:      Variable length, maximum 0 bytes, longest 0 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| Total of 2 files, 601/601 blocks.
+|
+| Directory MUA1:[]
+|
+| BIG.DAT;1           SMALL.DAT;1        <SP>
+|
+| Total of 2 files.
+|   SYSTEM       job terminated at 21-DEC-2026 09:22:48.07
+|
+|   Accounting information:
+|   Buffered I/O count:              88         Peak working set size:     611
+|   Direct I/O count:                41         Peak page file size:      3739
+|   Page faults:                   1029         Mounted volumes:             1
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:03:0
+| 9.14
+: <CR><NUL>$<SP>
+# 399.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 399.3 DCL "DELETE 'HERE'D01.LOG;*"
+# 399.3.1 TYPE "DELETE 'HERE'D01.LOG;*"
+| DELETE 'HERE'D01.LOG;*
+: <CR><NUL>$<SP>
+# 399.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 400 END CASE D01 passed
+# 402 CASE C01 "COPY of BIG.DAT from the set to the disk, TYPE of SMALL.DAT"
+# 403 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+# 403.1 TAPE_UNLOAD 1
+# 403.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 403.1.2 WAIT "sim> " TIMEOUT 30
+# 403.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 403.1.4 WAIT "sim> " TIMEOUT 30
+# 403.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 403.1.6 SYNC QUIET 1
+# 403.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" CAPACITY 1
+# 403.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 403.2.2 WAIT "sim> " TIMEOUT 30
+# 403.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 403.2.5 WAIT "sim> " TIMEOUT 30
+# 403.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set1.tap' scanned as SIMH format
+: sim><SP>
+# 403.2.12 WAIT "sim> " TIMEOUT 30
+# 403.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 403.2.14 SYNC QUIET 1
+# 404 JOB "C01"
+# 404.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'C01.LOG/PARAM=C01 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'C01.LOG/PARAM=C01 RMS200BJ
+# 405 SERVE
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 5) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:24:12.27  %%%%%%%%%%%
+: Request<SP>
+# 405.1 WAIT FIRST TIMEOUT 600
+: 7, from u
+# 405.2 WHEN "Request "
+# 405.3 ANSWER
+# 405.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+| ser SYSTEM on SIMVAX
+: MOUNT relative volume 2 (RMS202)
+# 405.3.2 WAIT FIRST TIMEOUT 30
+|  on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>
+# 405.3.7 WHEN "(RMS202)"
+# 405.3.8 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" "RMS202"
+# 405.3.8.1 SLEEP 5
+: $<SP>
+# 405.3.8.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+# 405.3.8.2.1 TAPE_UNLOAD 1
+# 405.3.8.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 405.3.8.2.1.2 WAIT "sim> " TIMEOUT 30
+# 405.3.8.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 405.3.8.2.1.4 WAIT "sim> " TIMEOUT 30
+# 405.3.8.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 405.3.8.2.1.6 SYNC QUIET 1
+# 405.3.8.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set2.tap" CAPACITY 1
+# 405.3.8.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 405.3.8.2.2.2 WAIT "sim> " TIMEOUT 30
+# 405.3.8.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 405.3.8.2.2.5 WAIT "sim> " TIMEOUT 30
+# 405.3.8.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set2.tap' scanned as SIMH format
+: sim><SP>
+# 405.3.8.2.2.12 WAIT "sim> " TIMEOUT 30
+# 405.3.8.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 405.3.8.2.2.14 SYNC QUIET 1
+# 405.3.8.3 DCL "REPLY/TO=<$req> ""RMS202"""
+# 405.3.8.3.1 TYPE "REPLY/TO=<$req> ""RMS202"""
+| REPLY/TO=7 "RMS202"
+| <CR><BEL>RMS202
+: 09:24:20.58, request 7 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 405.3.8.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:24:34.24  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: RMS202 mounted on _SIMVAX$MUA1:<LF>
+|
+| <CR><NUL>$<SP>
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 5) completed
+# 405.4 WAIT FIRST TIMEOUT 600
+: <CR>
+# 405.5 WHEN ") completed"
+# 405.44 SLEEP 3
+: <LF>
+: <CR><NUL>$<SP>
+# 405.45 SYNC QUIET 2
+# 406 LOG "C01"
+# 406.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 406.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 406.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 406.2 DCL "TYPE 'HERE'C01.LOG"
+# 406.2.1 TYPE "TYPE 'HERE'C01.LOG"
+| TYPE 'HERE'C01.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS201 mounted on _SIMVAX$MUA1:
+| %COPY-S-COPIED, MUA1:[]BIG.DAT;1 copied to DISK$PROBES:[RMS200B]BIGCOPY.DAT;1 (6
+| 00 records)
+|
+| Directory DISK$PROBES:[RMS200B]
+|
+| BIGCOPY.DAT;1           2347/2349  <SP>
+|
+| Total of 1 file, 2347/2349 blocks.
+| SMALL.DAT - after BIG.DAT
+|   SYSTEM       job terminated at 21-DEC-2026 09:24:34.28
+|
+|   Accounting information:
+|   Buffered I/O count:             109         Peak working set size:     611
+|   Direct I/O count:               719         Peak page file size:      3736
+|   Page faults:                   1281         Mounted volumes:             1
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:01:3
+| 3.52
+: <CR><NUL>$<SP>
+# 406.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 406.3 DCL "DELETE 'HERE'C01.LOG;*"
+# 406.3.1 TYPE "DELETE 'HERE'C01.LOG;*"
+| DELETE 'HERE'C01.LOG;*
+: <CR><NUL>$<SP>
+# 406.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 407 END CASE C01 passed
+# 409 CASE R02 "BIG.DAT read, the request for RMS202 aborted"
+# 410 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+# 410.1 TAPE_UNLOAD 1
+# 410.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 410.1.2 WAIT "sim> " TIMEOUT 30
+# 410.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 410.1.4 WAIT "sim> " TIMEOUT 30
+# 410.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 410.1.6 SYNC QUIET 1
+# 410.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set1.tap" CAPACITY 1
+# 410.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 410.2.2 WAIT "sim> " TIMEOUT 30
+# 410.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 410.2.5 WAIT "sim> " TIMEOUT 30
+# 410.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set1.tap' scanned as SIMH format
+: sim><SP>
+# 410.2.12 WAIT "sim> " TIMEOUT 30
+# 410.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 410.2.14 SYNC QUIET 1
+# 411 JOB "R02"
+# 411.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'R02.LOG/PARAM=R02 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'R02.LOG/PARAM=R02 RMS200BJ
+# 412 SERVEABORT
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 6) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:25:58.09  %%%%%%%%%%%
+: Request<SP>
+# 412.1 WAIT FIRST TIMEOUT 600
+: 8, f
+# 412.2 WHEN "Request "
+# 412.3 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+: rom user SYS
+# 412.4 DCL "REPLY/ABORT=<$req> ""rms200b"""
+# 412.4.1 TYPE "REPLY/ABORT=<$req> ""rms200b"""
+| TEM on SIMVAX
+| MOUNT relative volume 2 (RMS202) on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 412.4.2 SYNC "<NUL>$ " TIMEOUT 60
+| REPLY/ABORT=8 "rms200b"
+| <CR><BEL>rms200b
+: 09:25:59.27, request 8 was aborted by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 412.5 WAIT FIRST TIMEOUT 420
+# not met at line 412.5: ") completed", ") terminated", or "Request " not seen within 420 seconds, so WHEN TIMEOUT runs
+# 412.13 WHEN TIMEOUT
+# 412.14 NOTE "the job didn't end after the abort: stopped"
+# 412.15 STOPJOB
+# 412.15.1 DCL "REPLY/STATUS"
+# 412.15.1.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:32:59.87  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 412.15.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 412.15.2 DCL "STOP/QUEUE/ENTRY='$ENTRY' RMS200B"
+# 412.15.2.1 TYPE "STOP/QUEUE/ENTRY='$ENTRY' RMS200B"
+| STOP/QUEUE/ENTRY='$ENTRY' RMS200B
+: <CR><NUL>$<SP>
+# 412.15.2.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 6) terminated
+# 412.15.3 WAIT MATCH "\) (completed|terminated)" TIMEOUT 120 ELSE NOTE "the stopped job didn't end"
+# 412.25 SLEEP 3
+|  with error status
+| %JBC-F-JOBABORT, job aborted during execution
+: <CR><NUL>$<SP>
+# 412.26 SYNC QUIET 2
+# 413 LOG "R02"
+# 413.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 413.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 413.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 413.2 DCL "TYPE 'HERE'R02.LOG"
+# 413.2.1 TYPE "TYPE 'HERE'R02.LOG"
+| TYPE 'HERE'R02.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS201 mounted on _SIMVAX$MUA1:
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;1
+|   CDT=21-DEC-2026 00:00:00.00 RDT=17-NOV-1858 00:00:00.00 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=1 FFB=0 HBK=0 LRL=0 MRZ=0
+|   UIC=[000001,000004] PRO=%X0000 MTACC=32
+| STS=%X00010001 STV=%X00000000
+| %JBC-F-JOBABORT, job aborted during execution
+| %DCL-W-SKPDAT, image data (records not beginning with "$") ignored
+| RMS201
+: <CR><NUL>$<SP>
+# 413.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 413.3 DCL "DELETE 'HERE'R02.LOG;*"
+# 413.3.1 TYPE "DELETE 'HERE'R02.LOG;*"
+| DELETE 'HERE'R02.LOG;*
+: <CR><NUL>$<SP>
+# 413.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 414 DCL "REPLY/STATUS"
+# 414.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:33:08.58  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 414.2 SYNC "<NUL>$ " TIMEOUT 60
+# 415 END CASE R02 passed
+# 419 CASE X01 "the second set: RMS399 loaded for RMS302, then RMS302"
+# 420 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set3.tap"
+# 420.1 TAPE_UNLOAD 1
+# 420.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 420.1.2 WAIT "sim> " TIMEOUT 30
+# 420.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 420.1.4 WAIT "sim> " TIMEOUT 30
+# 420.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 420.1.6 SYNC QUIET 1
+# 420.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set3.tap" CAPACITY 1
+# 420.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 420.2.2 WAIT "sim> " TIMEOUT 30
+# 420.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 420.2.5 WAIT "sim> " TIMEOUT 30
+# 420.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set3.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set3.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set3.tap' scanned as SIMH format
+: sim><SP>
+# 420.2.12 WAIT "sim> " TIMEOUT 30
+# 420.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 420.2.14 SYNC QUIET 1
+# 421 DCL "INITIALIZE MUA1: RMS301"
+# 421.1 TYPE "INITIALIZE MUA1: RMS301"
+| INITIALIZE MUA1: RMS301
+: <CR><NUL>$<SP>
+# 421.2 SYNC "<NUL>$ " TIMEOUT 60
+# 422 JOB "X01"
+# 422.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'X01.LOG/PARAM=X01 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'X01.LOG/PARAM=X01 RMS200BJ
+# 423 SERVEWRONG "/Users/tom/.govax/default_root/exchange/rms200b-wrong.tap"
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 7) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:34:35.08  %%%%%%%%%%%
+: Request<SP>
+# 423.1 WAIT FIRST TIMEOUT 600
+# 423.2 WHEN "Request "
+: 9,
+# 423.3 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+:  from<SP>
+# 423.4 SLEEP 5
+| user SYSTEM on SIMVAX
+| MOUNT relative volume 2 (RMS302) on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 423.5 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-wrong.tap"
+# 423.5.1 TAPE_UNLOAD 1
+# 423.5.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 0000679A (RET)
+: sim><SP>
+# 423.5.1.2 WAIT "sim> " TIMEOUT 30
+# 423.5.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 423.5.1.4 WAIT "sim> " TIMEOUT 30
+# 423.5.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 423.5.1.6 SYNC QUIET 1
+# 423.5.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-wrong.tap" CAPACITY 1
+# 423.5.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 423.5.2.2 WAIT "sim> " TIMEOUT 30
+# 423.5.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 423.5.2.5 WAIT "sim> " TIMEOUT 30
+# 423.5.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-wrong.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-wrong.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-wrong.tap' scanned as SIMH format
+: sim><SP>
+# 423.5.2.12 WAIT "sim> " TIMEOUT 30
+# 423.5.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 423.5.2.14 SYNC QUIET 1
+# 423.6 DCL "REPLY/TO=<$req> ""rms200b wrong"""
+# 423.6.1 TYPE "REPLY/TO=<$req> ""rms200b wrong"""
+| REPLY/TO=9 "rms200b wrong"
+| <CR><BEL>rms200b wrong
+: 09:34:43.89, request 9 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 423.6.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:34:57.30  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| RMS302 not on _SIMVAX$MUA1:
+: <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:34:57.30  %%%%%%%%%%%
+: Request<SP>
+# 423.7 WAIT FIRST TIMEOUT 120
+: 10, fr
+# 423.8 WHEN "Request "
+: om
+# 423.9 ANSWER
+# 423.9.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+|  user SYSTEM on SIMVAX
+: MOUNT new relative volume 2 (RMS302)
+# 423.9.2 WAIT FIRST TIMEOUT 30
+:  on<SP>
+# 423.9.15 WHEN "(RMS302)"
+: _
+# 423.9.16 LOADREPLY "/Users/tom/.govax/default_root/exchange/rms200b-set4.tap" "RMS302"
+# 423.9.16.1 SLEEP 5
+| SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 423.9.16.2 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set4.tap"
+# 423.9.16.2.1 TAPE_UNLOAD 1
+# 423.9.16.2.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 423.9.16.2.1.2 WAIT "sim> " TIMEOUT 30
+# 423.9.16.2.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 423.9.16.2.1.4 WAIT "sim> " TIMEOUT 30
+# 423.9.16.2.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 423.9.16.2.1.6 SYNC QUIET 1
+# 423.9.16.2.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set4.tap" CAPACITY 1
+# 423.9.16.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 423.9.16.2.2.2 WAIT "sim> " TIMEOUT 30
+# 423.9.16.2.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 423.9.16.2.2.5 WAIT "sim> " TIMEOUT 30
+# 423.9.16.2.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set4.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set4.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set4.tap' scanned as SIMH format
+: sim><SP>
+# 423.9.16.2.2.12 WAIT "sim> " TIMEOUT 30
+# 423.9.16.2.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 423.9.16.2.2.14 SYNC QUIET 1
+# 423.9.16.3 DCL "REPLY/TO=<$req> ""RMS302"""
+# 423.9.16.3.1 TYPE "REPLY/TO=<$req> ""RMS302"""
+| REPLY/TO=10 "RMS302"
+| <CR><BEL>RMS302
+: 09:35:05.56, request 10 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 423.9.16.3.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 7) completed
+# 423.10 WAIT MATCH "\) (completed|terminated)" TIMEOUT 600 ELSE STOPJOB
+# 423.27 SLEEP 3
+|
+: <CR><NUL>$<SP>
+# 423.28 SYNC QUIET 2
+# 424 LOG "X01"
+# 424.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 424.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 424.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 424.2 DCL "TYPE 'HERE'X01.LOG"
+# 424.2.1 TYPE "TYPE 'HERE'X01.LOG"
+| TYPE 'HERE'X01.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS301 mounted on _SIMVAX$MUA1:
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;0
+|   CDT=21-DEC-2026 09:33:30.00 RDT=21-DEC-2026 09:33:30.00 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=0 FFB=0 HBK=0 LRL=0 MRZ=0
+| STS=%X00010001 STV=%X00000000
+|   N=600
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+| RMS302
+|   SYSTEM       job terminated at 21-DEC-2026 09:35:11.54
+|
+|   Accounting information:
+|   Buffered I/O count:              67         Peak working set size:     611
+|   Direct I/O count:               630         Peak page file size:      3736
+|   Page faults:                    807         Mounted volumes:             1
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:01:4
+| 8.01
+: <CR><NUL>$<SP>
+# 424.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 424.3 DCL "DELETE 'HERE'X01.LOG;*"
+# 424.3.1 TYPE "DELETE 'HERE'X01.LOG;*"
+| DELETE 'HERE'X01.LOG;*
+: <CR><NUL>$<SP>
+# 424.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 425 DCL "REPLY/STATUS"
+# 425.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:35:18.55  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 425.2 SYNC "<NUL>$ " TIMEOUT 60
+# 426 END CASE X01 passed
+# 428 CASE X02 "the third set: RMS599 loaded for RMS502, REPLY/INITIALIZE_TAPE"
+# 429 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set5.tap"
+# 429.1 TAPE_UNLOAD 1
+# 429.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 429.1.2 WAIT "sim> " TIMEOUT 30
+# 429.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 429.1.4 WAIT "sim> " TIMEOUT 30
+# 429.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 429.1.6 SYNC QUIET 1
+# 429.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set5.tap" CAPACITY 1
+# 429.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 429.2.2 WAIT "sim> " TIMEOUT 30
+# 429.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 429.2.5 WAIT "sim> " TIMEOUT 30
+# 429.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set5.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set5.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set5.tap' scanned as SIMH format
+: sim><SP>
+# 429.2.12 WAIT "sim> " TIMEOUT 30
+# 429.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 429.2.14 SYNC QUIET 1
+# 430 DCL "INITIALIZE MUA1: RMS501"
+# 430.1 TYPE "INITIALIZE MUA1: RMS501"
+| INITIALIZE MUA1: RMS501
+: <CR><NUL>$<SP>
+# 430.2 SYNC "<NUL>$ " TIMEOUT 60
+# 431 JOB "X02"
+# 431.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'X02.LOG/PARAM=X02 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'X02.LOG/PARAM=X02 RMS200BJ
+# 432 SERVENEW "/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap" "INITIALIZE_TAPE" "RMS502"
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 8) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:36:43.18  %%%%%%%%%%%
+: Request<SP>
+# 432.1 WAIT FIRST TIMEOUT 600
+: 11, fro
+# 432.2 WHEN "Request "
+# 432.3 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+: m user SYSTEM on<SP>
+# 432.4 SLEEP 5
+| SIMVAX
+| MOUNT relative volume 2 (RMS502) on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 432.5 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap"
+# 432.5.1 TAPE_UNLOAD 1
+# 432.5.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 432.5.1.2 WAIT "sim> " TIMEOUT 30
+# 432.5.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 432.5.1.4 WAIT "sim> " TIMEOUT 30
+# 432.5.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 432.5.1.6 SYNC QUIET 1
+# 432.5.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap" CAPACITY 1
+# 432.5.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 432.5.2.2 WAIT "sim> " TIMEOUT 30
+# 432.5.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 432.5.2.5 WAIT "sim> " TIMEOUT 30
+# 432.5.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-scratch.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-scratch.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap' scanned as SIMH format
+: sim><SP>
+# 432.5.2.12 WAIT "sim> " TIMEOUT 30
+# 432.5.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 432.5.2.14 SYNC QUIET 1
+# 432.6 DCL "REPLY/TO=<$req> ""rms200b wrong"""
+# 432.6.1 TYPE "REPLY/TO=<$req> ""rms200b wrong"""
+| REPLY/TO=11 "rms200b wrong"
+| <CR><BEL>rms200b wrong
+: 09:36:51.97, request 11 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 432.6.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:37:05.39  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| RMS502 not on _SIMVAX$MUA1:
+: <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:37:05.39  %%%%%%%%%%%
+: Request<SP>
+# 432.7 WAIT FIRST TIMEOUT 120
+: 12,<SP>
+# 432.8 WHEN "Request "
+# 432.9 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+: from use
+# 432.10 SLEEP 5
+| r SYSTEM on SIMVAX
+| MOUNT new relative volume 2 (RMS502) on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 432.11 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap"
+# 432.11.1 TAPE_UNLOAD 1
+# 432.11.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 432.11.1.2 WAIT "sim> " TIMEOUT 30
+# 432.11.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 432.11.1.4 WAIT "sim> " TIMEOUT 30
+# 432.11.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 432.11.1.6 SYNC QUIET 1
+# 432.11.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap" CAPACITY 1
+# 432.11.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 432.11.2.2 WAIT "sim> " TIMEOUT 30
+# 432.11.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 432.11.2.5 WAIT "sim> " TIMEOUT 30
+# 432.11.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-scratch.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-scratch.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-scratch.tap' scanned as SIMH format
+: sim><SP>
+# 432.11.2.12 WAIT "sim> " TIMEOUT 30
+# 432.11.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 432.11.2.14 SYNC QUIET 1
+# 432.12 DCL "REPLY/INITIALIZE_TAPE=<$req> ""RMS502"""
+# 432.12.1 TYPE "REPLY/INITIALIZE_TAPE=<$req> ""RMS502"""
+| REPLY/INITIALIZE_TAPE=12 "RMS502"
+| <CR><BEL>RMS502
+: 09:37:14.33, request 12 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 432.12.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 8) completed
+# 432.13 WAIT FIRST TIMEOUT 600
+|
+# 432.14 WHEN ") completed"
+# 432.41 SLEEP 3
+: <CR><NUL>$<SP>
+# 432.42 SYNC QUIET 2
+# 433 LOG "X02"
+# 433.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 433.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 433.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 433.2 DCL "TYPE 'HERE'X02.LOG"
+# 433.2.1 TYPE "TYPE 'HERE'X02.LOG"
+| TYPE 'HERE'X02.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS501 mounted on _SIMVAX$MUA1:
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;0
+|   CDT=21-DEC-2026 09:35:38.08 RDT=21-DEC-2026 09:35:38.08 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=0 FFB=0 HBK=0 LRL=0 MRZ=0
+| STS=%X00010001 STV=%X00000000
+|   N=600
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+| RMS502
+|   SYSTEM       job terminated at 21-DEC-2026 09:37:20.30
+|
+|   Accounting information:
+|   Buffered I/O count:              67         Peak working set size:     611
+|   Direct I/O count:               630         Peak page file size:      3736
+|   Page faults:                    807         Mounted volumes:             1
+|   Charged CPU time:           0 00:00:00.01   Elapsed time:     0 00:01:48.71
+: <CR><NUL>$<SP>
+# 433.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 433.3 DCL "DELETE 'HERE'X02.LOG;*"
+# 433.3.1 TYPE "DELETE 'HERE'X02.LOG;*"
+| DELETE 'HERE'X02.LOG;*
+: <CR><NUL>$<SP>
+# 433.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 434 DCL "REPLY/STATUS"
+# 434.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:37:27.31  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 434.2 SYNC "<NUL>$ " TIMEOUT 60
+# 435 END CASE X02 passed
+# 437 CASE X03 "the fourth set: a blank reel loaded for RMS602, REPLY/BLANK_TAPE"
+# 438 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-set6.tap"
+# 438.1 TAPE_UNLOAD 1
+# 438.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 438.1.2 WAIT "sim> " TIMEOUT 30
+# 438.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 438.1.4 WAIT "sim> " TIMEOUT 30
+# 438.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 438.1.6 SYNC QUIET 1
+# 438.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-set6.tap" CAPACITY 1
+# 438.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 438.2.2 WAIT "sim> " TIMEOUT 30
+# 438.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 438.2.5 WAIT "sim> " TIMEOUT 30
+# 438.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set6.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-set6.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-set6.tap' scanned as SIMH format
+: sim><SP>
+# 438.2.12 WAIT "sim> " TIMEOUT 30
+# 438.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 438.2.14 SYNC QUIET 1
+# 439 DCL "INITIALIZE MUA1: RMS601"
+# 439.1 TYPE "INITIALIZE MUA1: RMS601"
+| INITIALIZE MUA1: RMS601
+: <CR><NUL>$<SP>
+# 439.2 SYNC "<NUL>$ " TIMEOUT 60
+# 440 JOB "X03"
+# 440.1 TYPE "SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'X03.LOG/PARAM=X03 RMS200BJ"
+: SUBMIT/QUEUE=RMS200B/NOPRINTER/NOTIFY/LOG='HERE'X03.LOG/PARAM=X03 RMS200BJ
+# 441 SERVENEW "/Users/tom/.govax/default_root/exchange/rms200b-blank.tap" "BLANK_TAPE" "RMS602"
+|
+| <CR>Job RMS200BJ (queue RMS200B, entry 9) started on RMS200B
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:38:51.87  %%%%%%%%%%%
+: Request<SP>
+# 441.1 WAIT FIRST TIMEOUT 600
+: 13, from user SYSTEM on SI
+# 441.2 WHEN "Request "
+# 441.3 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+| MVAX
+: MOUNT rela
+# 441.4 SLEEP 5
+| tive volume 2 (RMS602) on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 441.5 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-blank.tap"
+# 441.5.1 TAPE_UNLOAD 1
+# 441.5.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 441.5.1.2 WAIT "sim> " TIMEOUT 30
+# 441.5.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 441.5.1.4 WAIT "sim> " TIMEOUT 30
+# 441.5.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 441.5.1.6 SYNC QUIET 1
+# 441.5.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-blank.tap" CAPACITY 1
+# 441.5.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 441.5.2.2 WAIT "sim> " TIMEOUT 30
+# 441.5.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 441.5.2.5 WAIT "sim> " TIMEOUT 30
+# 441.5.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-blank.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-blank.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-blank.tap' scanned as SIMH format
+: sim><SP>
+# 441.5.2.12 WAIT "sim> " TIMEOUT 30
+# 441.5.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 441.5.2.14 SYNC QUIET 1
+# 441.6 DCL "REPLY/TO=<$req> ""rms200b wrong"""
+# 441.6.1 TYPE "REPLY/TO=<$req> ""rms200b wrong"""
+| REPLY/TO=13 "rms200b wrong"
+| <CR><BEL>rms200b wrong
+: 09:39:00.68, request 13 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 441.6.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:39:11.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| I/O error initializing volume on _SIMVAX$MUA1:
+: <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:39:11.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: parity error<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:39:11.85  %%%%%%%%%%%
+: Request<SP>
+# 441.7 WAIT FIRST TIMEOUT 120
+: 14, fro
+# 441.8 WHEN "Request "
+# 441.9 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+: m user SYSTEM on<SP>
+# 441.10 SLEEP 5
+| SIMVAX
+| MOUNT new relative volume 2 (RMS602) on _SIMVAX$MUA1:
+: <LF>
+|
+: <CR><NUL>$<SP>
+# 441.11 LOADSET "/Users/tom/.govax/default_root/exchange/rms200b-blank.tap"
+# 441.11.1 TAPE_UNLOAD 1
+# 441.11.1.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 441.11.1.2 WAIT "sim> " TIMEOUT 30
+# 441.11.1.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 441.11.1.4 WAIT "sim> " TIMEOUT 30
+# 441.11.1.5 TYPE "CONTINUE"
+| CONTINUE
+# 441.11.1.6 SYNC QUIET 1
+# 441.11.2 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/rms200b-blank.tap" CAPACITY 1
+# 441.11.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 441.11.2.2 WAIT "sim> " TIMEOUT 30
+# 441.11.2.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 441.11.2.5 WAIT "sim> " TIMEOUT 30
+# 441.11.2.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-blank.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/rms200b-blank.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/rms200b-blank.tap' scanned as SIMH format
+: sim><SP>
+# 441.11.2.12 WAIT "sim> " TIMEOUT 30
+# 441.11.2.13 TYPE "CONTINUE"
+| CONTINUE
+# 441.11.2.14 SYNC QUIET 1
+# 441.12 DCL "REPLY/BLANK_TAPE=<$req> ""RMS602"""
+# 441.12.1 TYPE "REPLY/BLANK_TAPE=<$req> ""RMS602"""
+| REPLY/BLANK_TAPE=14 "RMS602"
+| <CR><BEL>RMS602
+: 09:39:20.79, request 14 was completed by operator _SIMVAX$OPA0:<LF>
+|
+: <CR><NUL>$<SP>
+# 441.12.2 SYNC "<NUL>$ " TIMEOUT 60
+|
+|
+: <BEL><BEL>Job RMS200BJ (queue RMS200B, entry 9) completed
+# 441.13 WAIT FIRST TIMEOUT 600
+: <CR>
+# 441.14 WHEN ") completed"
+# 441.41 SLEEP 3
+: <LF>
+: <CR><NUL>$<SP>
+# 441.42 SYNC QUIET 2
+# 442 LOG "X03"
+# 442.1 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 60
+# 442.1.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 442.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 442.2 DCL "TYPE 'HERE'X03.LOG"
+# 442.2.1 TYPE "TYPE 'HERE'X03.LOG"
+| TYPE 'HERE'X03.LOG
+| <CR>%MOUNT-I-MOUNTED, RMS601 mounted on _SIMVAX$MUA1:
+| STS=%X00010001 STV=%X00000040
+|   RFM=2 RAT=%X00000002 MRS=0 BLS=2048 FSZ=0 ORG=%X00000000
+|   ALQ=0 DEQ=0 FOP=%X00000000 DEV=%X0CCC4038 SDC=%X0CCC4038
+|   NAME=MUA1:[]BIG.DAT;0
+|   CDT=21-DEC-2026 09:37:46.79 RDT=21-DEC-2026 09:37:46.79 EDT=17-NOV-1858 00:00:
+| 00.00 RVN=0
+|   EBK=0 FFB=0 HBK=0 LRL=0 MRZ=0
+| STS=%X00010001 STV=%X00000000
+|   N=600
+| STS=%X00010001 STV=%X00000000
+| STS=%X00010001 STV=%X00000000
+| RMS602
+|   SYSTEM       job terminated at 21-DEC-2026 09:39:24.79
+|
+|   Accounting information:
+|   Buffered I/O count:              67         Peak working set size:     611
+|   Direct I/O count:               630         Peak page file size:      3736
+|   Page faults:                    808         Mounted volumes:             1
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:01:4
+| 4.47
+: <CR><NUL>$<SP>
+# 442.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 442.3 DCL "DELETE 'HERE'X03.LOG;*"
+# 442.3.1 TYPE "DELETE 'HERE'X03.LOG;*"
+| DELETE 'HERE'X03.LOG;*
+: <CR><NUL>$<SP>
+# 442.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 443 DCL "REPLY/STATUS"
+# 443.1 TYPE "REPLY/STATUS"
+| REPLY/STATUS
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:39:31.79  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 443.2 SYNC "<NUL>$ " TIMEOUT 60
+# 444 END CASE X03 passed
+# 53 CLEANUP
+# 54 DCL_INTERRUPT
+# 54.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 54.2 SYNC "<NUL>$ " TIMEOUT 60
+# 55 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+# 55.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 55.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+# 56.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 56.2 SYNC "<NUL>$ " TIMEOUT 60
+# 57 DCL "DELETE 'HERE'BIGCOPY.DAT;*"
+# 57.1 TYPE "DELETE 'HERE'BIGCOPY.DAT;*"
+| DELETE 'HERE'BIGCOPY.DAT;*
+| <CR>%DELETE-W-SEARCHFAIL, error searching for DUA1:[RMS200B]BIGCOPY.DAT;*
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 57.2 SYNC "<NUL>$ " TIMEOUT 60
+# 58 DCL "SET DEFAULT 'HERE'"
+# 58.1 TYPE "SET DEFAULT 'HERE'"
+| SET DEFAULT 'HERE'
+: <CR><NUL>$<SP>
+# 58.2 SYNC "<NUL>$ " TIMEOUT 60
+# 59 QUEUE_GONE
+# 59.1 DCL "STOP/QUEUE/RESET RMS200B"
+# 59.1.1 TYPE "STOP/QUEUE/RESET RMS200B"
+| STOP/QUEUE/RESET RMS200B
+: <CR><NUL>$<SP>
+# 59.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 59.2 DCL "DELETE/QUEUE RMS200B"
+# 59.2.1 TYPE "DELETE/QUEUE RMS200B"
+| DELETE/QUEUE RMS200B
+: <CR><NUL>$<SP>
+# 59.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 60 END CLEANUP
+# rms200b.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# rms200b.probe:6 PROBE_DONE
+# rms200b.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# rms200b.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# rms200b.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# rms200b.probe:6.2.2 WHEN "<NUL>$ "
+# rms200b.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# rms200b.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# rms200b.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# rms200b.probe:6.4.2 WHEN "<NUL>$ "
+# rms200b.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# rms200b.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# rms200b.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# rms200b.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# rms200b.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# rms200b.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   09:39:48<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:39:49.87  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               21-DEC-2026 09:39:49.87
+| PID:                      00000222       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 09:39:49.95  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use con
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| sole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/rms200b/rms200b.probe ended, 0 failures
+# 10 cases: 10 passed

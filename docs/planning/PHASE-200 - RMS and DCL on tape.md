@@ -302,7 +302,9 @@ its D01 and X01 replied to a REMOUNT and a MOUNT NEW without the label.
 The fourth run, replying with the label, settled X01 to X03 (its
 first five cases as the third's, set1 and set2 byte for byte the
 same); its D01 aborted the second DIRECTORY's third request, so a
-fifth run answers it, and adds R02, a request aborted on purpose.
+fifth run answered it, and added R02, a request aborted on purpose.
+The fifth run is the one committed (`testdata/rms200b/vax/`), every
+reel byte for byte the fourth's.
 
 - **The end of a reel.** A file is written block after block until a
   write reports the end of the tape; that block is kept as data (the
@@ -365,8 +367,23 @@ fifth run answers it, and adds R02, a request aborted on purpose.
   That third request, aborted by the script, left the job waiting,
   asking nothing, for the two minutes until STOP/QUEUE/ENTRY, the
   listing's "Directory MUA1:[]" written but no name: unlike an aborted
-  REMOUNT, which failed the DIRECTORY at once. The fifth run's R02
-  aborts a request on purpose.
+  REMOUNT, which failed the DIRECTORY at once. In the fifth run the
+  third request was answered, and the DIRECTORY listed
+  `BIG.DAT;1           SMALL.DAT;1` and `Total of 2 files.`: one MOUNT
+  request for the first listing, a REMOUNT and a MOUNT for the second.
+- **A request aborted.** R02 (fifth run): GETALL of BIG.DAT, its
+  request for RMS202 answered with REPLY/ABORT. No $GET returned, no
+  request came again in seven minutes (past OPCOM's five between
+  repeats), and the job waited until STOP/QUEUE/ENTRY. The image then
+  ended, and the procedure ran on (`%DCL-W-SKPDAT` for RMS200's data
+  lines, then F$GETDVI's VOLNAM, RMS201) before the job ended
+  "terminated with error status", `%JBC-F-JOBABORT`. So an aborted
+  MOUNT for the next volume, going forward, leaves the process waiting
+  (seen twice: R02, and the fourth run's D01); an aborted REMOUNT,
+  going back (the third run's, a request asked again after a reply
+  without the label), failed the DIRECTORY with SS$_ABORT. govax takes
+  both as rules, unconfirmed past these cases: why VMS tells them
+  apart isn't known.
 - **COPY across.** `%COPY-S-COPIED, MUA1:[]BIG.DAT;1 copied to
   DISK$PROBES:[RMS200B]BIGCOPY.DAT;1 (600 records)`, 2347/2349 blocks
   on the disk, after the one MOUNT request; TYPE of SMALL.DAT next,
@@ -408,6 +425,14 @@ fifth run answers it, and adds R02, a request aborted on purpose.
 
 ### 2026-12-20 (the phase starts)
 
+- rms200b's fifth run on simh (2026-12-21): 10 cases passed, every
+  reel byte for byte the fourth run's. D01's second DIRECTORY, its
+  three requests answered, listed both files; R02's aborted request
+  left the job waiting, with no request asked again in seven minutes.
+  The capture and reels are committed in `testdata/rms200b/vax/`
+  (some 36 KB as git stores them), the data TestRMS200bOracle is to
+  hold govax to. The probe's work on VMS is done; subtask 9's govax
+  side is next.
 - rms200b's fourth run on simh (2026-12-21): 9 cases passed. X01 to
   X03 settled the operator's answers to a MOUNT NEW, REPLY/TO with the
   label, REPLY/INITIALIZE_TAPE, and REPLY/BLANK_TAPE ("Volume sets"
