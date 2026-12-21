@@ -425,7 +425,9 @@ type watchHit struct {
 
 // Watch watches the output from here on for text: WATCH. stop says the
 // script ends when it is seen (STOP); otherwise the case fails (FAIL). A
-// second WATCH for the same text takes the place of the first.
+// second WATCH for the same text takes the place of the first, but a
+// connection's WATCH ... HALTED keeps its meaning: the text still says
+// the target has halted, whatever the script's WATCH says.
 func (s *Session) Watch(text string, stop bool) {
 	s.begin(func() string {
 		action := " FAIL"
@@ -443,6 +445,7 @@ func (s *Session) Watch(text string, stop bool) {
 
 	for i, old := range s.watches {
 		if bytes.Equal(old.text, w.text) {
+			w.halted = old.halted
 			s.watches[i] = w
 
 			return

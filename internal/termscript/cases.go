@@ -480,7 +480,7 @@ func (r *runner) step(st *Statement, m mode) control {
 		}
 
 		switch {
-		case w.stop:
+		case w.stop, w.halted:
 			r.stopper = w
 
 			return stopScript

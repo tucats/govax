@@ -564,12 +564,32 @@ func TestConnectionHalted(t *testing.T) {
 		t.Errorf("failures: %+v", res.Failures)
 	}
 
+	// A script's own WATCH of the text, even FAIL, doesn't make the
+	// target any less halted: no RECOVER, no CLEANUP, HALTED.
+	plain := sc
+
+	sc, err = loadWith("w.connection", conn, "RECOVER\n    TYPE \"MEND\"\nEND RECOVER\n"+
+		"WATCH \"%SIM-ERROR:\" FAIL\nCASE A\n    TYPE \"ONE\"\n    WAIT \"$ \"\nEND CASE\nCASE B\n    TYPE \"TWO\"\nEND CASE\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f = newFake("sim> ", false,
+		cue{on: "ONE\r", send: "%SIM-ERROR: Unexpected internal error\r\nsim> "},
+		cue{on: "EXIT\r", send: "Goodbye\r\n", end: true})
+
+	res = sc.Run(NewSession(f, Options{Name: "probe.script"}))
+
+	if got, want := f.typed(), "ONE\rEXIT\r"; got != want {
+		t.Errorf("a script's WATCH FAIL: typed %q, want %q\n%s", got, want, res.Capture)
+	}
+
 	// Without the text, DISCONNECT runs as ever, and HALTED doesn't.
 	f = newFake("sim> ", false,
 		cue{on: "ONE\r", send: "$ "},
 		cue{on: "SHUTDOWN\r", send: "bye", end: true})
 
-	res = sc.Run(NewSession(f, Options{Name: "probe.script"}))
+	res = plain.Run(NewSession(f, Options{Name: "probe.script"}))
 
 	if got, want := f.typed(), "ONE\rTWO\rCLEAN\rSHUTDOWN\r"; got != want || !res.OK() {
 		t.Errorf("no halt: typed %q, want %q; %+v", got, want, res.Failures)
