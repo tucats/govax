@@ -1,0 +1,92 @@
+# rms200b: RMS on a tape volume set
+
+Phase 200's second probe (`docs/planning/PHASE-200 - RMS and DCL on
+tape.md`, subtask 9; Decision 5). It asks VMS 7.1 to write a file past
+the end of a reel, so that the tape ACP ends the volume, asks the
+operator for the next one, and goes on there; to read the file back
+across the volumes; to skip to the next volume with $NXTVOL; to cross
+the volumes with DIRECTORY and COPY; and to refuse a wrong reel loaded
+for the next volume. VMS's answers, its operator requests, and the
+labels it writes at the end of a volume and the start of the next
+settle how govax's tape ACP and RMS handle a volume set.
+
+The probe was written before govax knew volume sets, as rms200 was, and
+run at govax first only to try the script.
+
+## The files
+
+- `rms200b.probe` lists the script, the files sent, the reels, and the
+  capture. It sends `../rms200/RMS200.MAR`, rms200's program (its
+  README describes its commands).
+- `rms200b.script` holds the cases, run at OPA0: as SYSTEM.
+- `RMS200BJ.COM` is the batch job each case submits, its case name as
+  P1. It mounts the volume set in MUA1: (`MOUNT MUA1: RMS201,RMS202`),
+  runs RMS200 with the case's commands as data lines, or a command, and
+  dismounts the set, the reel left in.
+
+## How a case runs
+
+A case's job runs in SYS$BATCH as SYSTEM, so that OPA0:, the
+operator's terminal, is free while the job waits for the next volume.
+The script's SERVE waits at OPA0: for OPCOM's request (its number kept
+for REPLY), takes the reel out of MUA1:, loads the one asked for, and
+types `REPLY/TO=n`; then it waits for the job's end, which `/NOTIFY`
+tells at OPA0:. LOG types the job's log, where RMS200's and the
+commands' output is.
+
+MUA1: is loaded with a capacity of a million bytes each time
+(`TAPE_LOAD 1 reel CAPACITY 1`, simh's `SET TQ1 CAPACITY=1`), so that
+BIG.DAT, 600 records of 2000 bytes, a D record to a block of 2048,
+reaches the end of the tape after some 480 blocks.
+
+| Case | What the job does | The request served |
+| ---- | ----------------- | ------------------ |
+| W01 | INITIALIZE MUA1: RMS201 first (at OPA0:); the job writes BIG.DAT, its $DISPLAY after the records, then SMALL.DAT after it | RMS202 |
+| R01 | reads BIG.DAT to its end, then SMALL.DAT | RMS202 |
+| N01 | one $GET of BIG.DAT, $NXTVOL, two more $GETs | RMS202 |
+| D01 | DIRECTORY/FULL and DIRECTORY of the set | RMS202 |
+| C01 | COPY/LOG of BIG.DAT to the disk, DIRECTORY/SIZE=ALL of the copy, TYPE of SMALL.DAT | RMS202 |
+| X01 | INITIALIZE MUA1: RMS301 first; the job writes BIG.DAT on the second set | RMS302: RMS399 loaded first, then RMS302 when asked again |
+
+Each read case starts with RMS201 loaded. What VMS asks for at each
+point, and whether a REPLY is what it waits for, is the probe's
+question: SERVE notes a job that ends with no request, a second
+request, and a job that doesn't end (stopped).
+
+## The reels
+
+| Reel | Made as | Brought back to |
+| ---- | ------- | --------------- |
+| SET1 | blank; INITIALIZE MUA1: RMS201 in W01 | `vax/set1.tap`: RMS201, BIG.DAT's first section and its end-of-volume labels |
+| SET2 | blank; INITIALIZE MUA2: RMS202 in SETUP | `vax/set2.tap`: RMS202, BIG.DAT's second section, SMALL.DAT |
+| SET3 | blank; INITIALIZE MUA1: RMS301 in X01 | `vax/set3.tap` |
+| SET4 | blank; INITIALIZE MUA2: RMS302 in SETUP | `vax/set4.tap` |
+| WRONG | blank; INITIALIZE MUA2: RMS399 in SETUP | `vax/wrong.tap`: as initialized, if the ACP only read it |
+
+The reels hold only the probe's data, so they may be committed.
+
+## The setup
+
+The built-in `simh` connection, or the author's copy of it, with
+`TAPE_LOAD` (and its CAPACITY) and `TAPE_UNLOAD`. The VAX needs
+SYS$BATCH (SETUP starts it) and OPA0: enabled as an operator's
+terminal (SETUP's REPLY/ENABLE). Drives MUA1: and MUA2: are used;
+simh keeps TQ1's capacity of 1 after the run, until it is set again or
+simh restarts.
+
+## Running it
+
+    govax probe --connection simh testdata/rms200b
+
+The run asks for SYSTEM's password. It runs six jobs, each writing or
+reading some 600 blocks, and should take 10 to 20 minutes.
+
+At govax, the same probe runs with `--connection govax` (with `HOME`
+set to a scratch directory, so that it is a system of its own), on a
+copy of this directory and `../rms200`, since such a run brings its
+reels back into `vax/`, where they would take the place of VMS's.
+
+## The oracle
+
+Once VMS's run is committed, `TestRMS200bOracle` (multitest) runs the
+probe at govax and holds its capture and reels to VMS's.

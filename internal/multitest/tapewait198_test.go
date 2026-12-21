@@ -16,7 +16,10 @@ import (
 // - magtape driver.md, Decision 9). /NOASSIST fails at once with MEDOFL;
 // a Ctrl/Y gives the wait up and leaves $STATUS as it was; and a reel
 // loaded meanwhile, out of band (the script's ATTACH REEL), lets the
-// mount finish, with nothing said until MOUNTED.
+// mount finish, with nothing said until MOUNTED. A DETACH REEL of the
+// drive once empty does nothing and fails nothing, as simh's DETACH of
+// an empty unit (a connection's TAPE_UNLOAD before any load,
+// testdata/rms200b).
 func TestTapeMountWaits(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -52,6 +55,7 @@ TYPE "SHOW DEVICE MUA2:"
 WAIT INPUT
 TYPE "DISMOUNT/NOUNLOAD MUA2:"
 WAIT INPUT
+DETACH REEL "MUA2:"
 DETACH REEL "MUA2:"
 `)
 	if len(res.Failures) != 0 {

@@ -227,8 +227,9 @@ author's simh run of rms200 is under way; its capture's C cases so far
 are read in the log (2026-12-20, subtask 5). The run finished, and
 subtasks 6 to 8, a program's RMS on a tape, the refusals, and
 `TestRMS200Oracle`, are done: every case and reel matches VMS's, but
-C08 and B03, where VMS hung. Next is subtask 9, volume sets, whose
-probe, rms200b, the author runs on simh.
+C08 and B03, where VMS hung. Subtask 10, FORTRAN and PL/I, is done.
+Subtask 9, volume sets, waits on its probe, rms200b, written and tried
+at govax, for the author's run on simh.
 
 ## The R cases: a program's RMS at VMS 7.1 (the author's run)
 
@@ -293,6 +294,37 @@ carry out (RMS200's fields; "label date" is 00:00 of HDR1's day):
 ## Progress log
 
 ### 2026-12-20 (the phase starts)
+
+- Subtask 9, the probe (2026-12-21): `testdata/rms200b`, VMS 7.1's
+  RMS on a tape volume set, written for the author's run on simh. Each
+  case is a batch job (`RMS200BJ.COM`, as SYSTEM) that mounts the set
+  in MUA1: (`MOUNT MUA1: RMS201,RMS202`) and runs RMS200 or a command
+  that crosses to the next volume, so that OPA0:, the operator's
+  terminal, is free to answer the tape ACP: the script's SERVE waits
+  for OPCOM's request, loads the reel asked for, and types
+  `REPLY/TO=n`, then waits for the job's end, which `/NOTIFY` tells.
+  MUA1: is loaded with a capacity of a million bytes, so that BIG.DAT,
+  600 records of 2000 bytes, reaches the end of the reel. The cases:
+  W01 writes BIG.DAT across RMS201 and RMS202 and SMALL.DAT after it;
+  R01 reads both back; N01 is $NXTVOL; D01 DIRECTORY and
+  DIRECTORY/FULL; C01 COPY to the disk and TYPE; X01 the wrong reel
+  (RMS399) loaded first for a second set's next volume. Run at govax,
+  the script's mechanics work (the queue made and started at govax
+  only, the reels initialized, the jobs submitted, SERVE's notes, the
+  logs typed); the volume set's MOUNT fails there with INCVOLLABEL, as
+  govax doesn't know volume sets yet. Two things the run needed:
+  - A connection's TAPE_UNLOAD of an empty drive (LOADSET's, before the
+    first load) is no failure: DETACH REEL leaves an empty drive as it
+    is, as simh's DETACH leaves a unit with nothing attached
+    (`dclcmd.DetachReel`; multitest's `TestTapeMountWaits`).
+  - JOB types the SUBMIT without waiting for DCL's prompt, since at
+    govax the job may end before the prompt comes, and SERVE must see
+    its notice; and SERVE waits for "terminated" as well as
+    "completed", since `/NOTIFY` tells a job ending in an error as
+    "terminated with error status".
+  - Left for the volume sets themselves: govax's MOUNT of a label list
+    gives INCVOLLABEL with a reason about /CONTAINER, which doesn't
+    fit.
 
 - Subtask 10 (2026-12-21, ahead of subtask 9, which waits on the
   author's run of rms200b): FORTRAN and PL/I on a tape, held by

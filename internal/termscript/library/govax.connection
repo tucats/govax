@@ -58,7 +58,8 @@ PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY=""
 END PROCEDURE
 
 ! TAPE_UNLOAD takes the reel out of a tape drive, which closes the
-! reel's host file. The tape must be dismounted first.
+! reel's host file. The tape must be dismounted first; an empty drive is
+! left as it is, as simh's DETACH leaves one.
 !
 !   unit   the drive's number: 0 for MUA0:
 !

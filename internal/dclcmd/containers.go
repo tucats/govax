@@ -283,7 +283,10 @@ func (c *Context) AttachReel(device, path string, writeLocked bool, capacity str
 
 // DetachReel takes the reel out of the tape drive device for the host,
 // out of band (a terminal script's DETACH REEL), no operator told. A
-// mounted tape must be dismounted first.
+// mounted tape must be dismounted first. An empty drive is left as it
+// is, as simh's DETACH leaves a unit with nothing attached, so that a
+// connection's TAPE_UNLOAD may come before any load (testdata/rms200b's
+// LOADSET).
 func (c *Context) DetachReel(device string) error {
 	physical, tape, err := c.containerDrive(device)
 	if err != nil {
@@ -298,7 +301,14 @@ func (c *Context) DetachReel(device string) error {
 		return &rms.VolumeMountedError{Device: physical}
 	}
 
-	return c.Mounts.Detach(physical)
+	err = c.Mounts.Detach(physical)
+
+	var empty *rms.NoMediumError
+	if errors.As(err, &empty) {
+		return nil
+	}
+
+	return err
 }
 
 // AttachContainer puts req's container in its drive, as the rules above
