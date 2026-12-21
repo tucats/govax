@@ -5555,8 +5555,80 @@ device record takes the values VMS's MOUNT gave: `DEV$M_FOR` and
 and the operations VMS's MOUNT counted. A foreign mount of an empty
 drive waits for a reel, as VMS's did. It waits as an operator-assisted
 disk mount does (`dclcmd/assist.go`'s `MountWait`, tested each time the
-drive changes), but asks no operator. A labeled tape's mount, through
-the tape ACP, is not yet supported.
+drive changes), but asks no operator.
+
+**Labels.** A tape that VMS keeps files on is an *ANSI labeled* volume:
+80-byte records at the start of the tape and around each file, which
+name the volume and describe each file, so that any system can find
+them:
+
+```text
+VOL1 [VOL2]  HDR1 HDR2 HDR3 HDR4 TM  data blocks  TM  EOF1 EOF2 EOF3 EOF4 TM
+             HDR1 ...                TM  ...      TM  EOF1 ...            TM TM
+```
+
+VOL1 holds the volume's six-character label, an *accessibility
+character* (a lock other systems are to respect), and an owner
+identifier. HDR1 holds the file's first 17 characters of name, its
+sequence number on the tape, its version, and its dates; HDR2 its
+record format and sizes. HDR3 and HDR4 are VMS's own: RMS's record
+attributes in hexadecimal, and the rest of a long name. EOF1 to EOF4
+repeat the headers after the data, HDR1's block count filled in. Two
+tape marks end the volume. VOL2 is VMS's too, written when INITIALIZE
+gives the volume a protection: `D%C` and two six-character fields, the
+world's access with the owner's group number and the group's access
+with the owner's member number, each number in octal with its first
+digit offset by `A` if the category may read; a category that may
+write gets a blank field. So a VOL2 records only the group's and the
+world's read and write, and the owner only as far as its fields
+survive. **`internal/ansilabel`**, a leaf, is the labels: a type each
+(`Volume1`, `Volume2`, `Header1` to `Header4`, the trailers being
+headers of another kind), parsed from and formatted to exactly 80
+bytes, with VMS's Julian dates and its versions as ANSI generations.
+Its layouts are the ones on VMS 7.1's own reels; it is fuzzed, since a
+label comes from a tape written anywhere.
+
+**INITIALIZE and MOUNT** (`rms/tapevolume.go`, `dclcmd/tapeinit.go`,
+`dclcmd/tapelabeled.go`). INITIALIZE reads the reel first, to see
+whether it may write over it (the accessibility character, VOL2's
+protection, the first file's expiration), then writes VOL1, VOL2, and
+an empty file. MOUNT without `/FOREIGN` reads VOL1, VOL2, and the first
+HDR1, checks them, and records a `rms.TapeMount`: the labels, the block
+and record sizes, and whether the tape may be written. While the volume
+is mounted, the drive's owner and protection are the volume's, which
+the device's protection check (8.1) then applies, and the device record
+takes the values VMS's labeled mount gave: mounted, directory
+structured, not record-oriented.
+
+**The tape ACP.** On VMS, a labeled tape's files are kept by the
+*magnetic tape ancillary control process*, a process of its own (SHOW
+DEVICE names it `MUA0AACP`) that carries out the file functions a
+program asks of the drive: `IO$_CREATE`, `IO$_ACCESS`, `IO$_DEACCESS`,
+`IO$_MODIFY`, and `IO$_ACPCONTROL`, with the same FIB and attribute list
+as a disk's (8.5). govax has no ACP process: the driver's function table
+sends those functions to `corevms/tapeacp.go`, which decodes the FIB
+and the descriptors and calls `rms/tapeacp.go`, the files on a volume.
+That keeps no picture of the tape: to reach the k-th file it rewinds
+and spaces past the volume labels and 3(k−1) tape marks, since every
+file is three tape marks long, so the drive's position stays the one
+truth. One file is accessed at a time. A file's ID is its sequence
+number, section number, and relative volume number, so that a lookup by
+ID finds a file as a disk's finds a header.
+
+The ACP's rules are many and surprising, and VMS 7.1's answers settle
+them (testdata/ans199): a lookup by name needs the FIB's directory ID
+nonzero (a tape has no directory, but VMS still refuses a lookup by
+name with `SS$_BADPARAM` when it is 0), and a name needs a version; a
+wildcard lookup goes on from the tape's position and wraps round; a
+create goes at the end of the volume, at its beginning
+(`FIB$V_REWIND`, which writes over everything), or at the current
+position (`FIB$V_CURPOS`, which writes over the files after it). Once
+a file is accessed, `IO$_READVBLK` and `IO$_WRITEVBLK` read and write
+its next block, their block number ignored, and `IO$_DEACCESS` writes
+the trailers of a file that was written. `IO$_ACPCONTROL`'s tape
+functions (`rms/tapecontrol.go`) space within a file by
+blocks, rewind to its start or the volume's, and go to the end of the
+volume, for a create there.
 
 A terminal script at govax loads a drive while MOUNT waits without
 typing at the session (`ATTACH REEL`). The script's engine runs on a
@@ -5572,9 +5644,10 @@ the next time it looks at its events, between two processes' turns.
 - **The UCB, the CCB, and the IRP are Go records**, not in VAX memory, so
   a privileged program looking for VMS's I/O database finds none. Channel
   numbers are 8, 16, 24, ..., not offsets into a CCB table in P1.
-- **Five drivers**: terminal, null, mailbox, disk, and tape (8.9). A
-  tape can be mounted only foreign: labeled tapes, the tape ACP, and
-  INITIALIZE of a reel are not yet supported. No printers,
+- **Five drivers**: terminal, null, mailbox, disk, and tape (8.9). The
+  tape ACP is Go, not a process; RMS's record operations on a tape,
+  and volume sets that run onto a second reel, are not yet supported.
+  No printers,
   network devices, or associated mailboxes (`$ASSIGN`'s mailbox name is
   kept and not used).
 - **No I/O quotas** charged: BIOLM, DIOLM, BYTLM, and ASTLM never refuse a

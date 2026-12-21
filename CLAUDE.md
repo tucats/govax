@@ -221,8 +221,14 @@ Phase 198 (the magtape driver: `rms.TapeUnit` and
 DISMOUNT of a tape, CONTAINER ATTACH/CAPACITY; held to
 `testdata/drv198` by multitest's `TestDRV198Oracle`; `testdata/simh`,
 reproducers of simh's defects) was planned and done 2026-12-20; its
-doc's "Where things stand" is the follow-up list, and Phase 199, ANSI
-labels, is next.
+doc's "Where things stand" is the follow-up list.
+Phase 199 (ANSI volumes: `internal/ansilabel`, INITIALIZE and MOUNT of
+a labeled tape, the tape ACP's file and positioning functions,
+`rms/tapeacp.go` and `corevms/tapeacp.go`; held to `testdata/ans199`
+and `ans199b`, VMS's VOL2, by multitest's `TestANS199Oracle` and
+`TestANS199bProbe`) was done 2026-12-20; its doc's "Where things
+stand" is the follow-up list, and Phase 200, RMS and DCL on tape, is
+next.
 PLAN.md's candidate phases (foreign mounts, `$INIT_VOL`, security
 auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are the next
 ideas.
@@ -418,7 +424,8 @@ this is the map.
   security alarms (`audit.go`, `devalarm.go`, `alarm.go`), the queue
   manager, batch jobs, CPU time accounting and the null process, and
   the magtape driver (`tapedriver.go`, Phase 198: the TU81's `$QIO`
-  functions over `rms.TapeUnit`).
+  functions over `rms.TapeUnit`) and the tape ACP's file functions
+  (`tapeacp.go`, `tapeattr.go`, `tapecontrol.go`, Phase 199).
   The host's gate is `hostaccess.go`: `HostAllowed` and
   `HostCommandAllowed`, SYSPRV under `vax.sysprv.host` (always on in a
   multiuser system), and before it the lock of Phase 186: with
@@ -452,7 +459,9 @@ this is the map.
   record locks, the mount table and the containers in the drives (`attach.go`:
   standing attachments and a mount's own, each an open host file; a
   tape drive's reel, an open `tapeimage.Tape`, `tapeattach.go`; its
-  drive's state, `TapeUnit`, `tapeunit.go`, Phase 198), the host/volume
+  drive's state, `TapeUnit`, `tapeunit.go`, Phase 198; a labeled
+  volume, `tapevolume.go`, `tapemount.go`, and its files, `tapeacp.go`,
+  Phase 199), the host/volume
   decision (`Session.Locate`), and the access checks (`access.go`;
   `TestNoUncheckedAccess`), the volume's profile asked first
   (`volaccess.go`). SET VOLUME and SET SECURITY/CLASS=VOLUME change a
@@ -480,6 +489,10 @@ this is the map.
   byte offset, the attach scan's end of data (`Open`, `Walk`), reads and
   spaces both ways, writes of records, tape marks, and end-of-medium
   markers, capacity and EOT. A leaf (`TestLeaf`), fuzzed.
+- `internal/ansilabel` — ANSI tape labels (Phase 199): VOL1, VMS's
+  VOL2, HDR1 to HDR4 and their EOF and EOV trailers, each parsed from
+  and formatted to 80 bytes as VMS 7.1 writes them (`testdata/tp197`,
+  `ans199`, `ans199b`). A leaf, fuzzed.
 - `internal/hostprint` — the host side of the line printers LPA0: to LPA7:
   (Phase 161): the `vax.printer.lpaN.*` keys and their `vax.printer.default.*`
   fallbacks, the queue directory and its host files' names, the print

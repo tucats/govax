@@ -36,21 +36,24 @@
 
    INITIALIZE device-name volume-label, given a tape drive, writes a new
    ANSI-labeled volume over the reel in it: a VOL1 label naming the
-   volume, a VOL2 label holding its protection when /PROTECTION gives
-   it one, and the empty file that VMS puts on every volume it
-   initializes.  INITIALIZE leaves the tape rewound and not mounted, and
-   displays nothing.  The label is at most six characters
-   (%INIT-F-MTLBLLONG); letters become upper case.
+   volume, a VOL2 label holding its owner and protection when
+   /PROTECTION gives it one, and the empty file that VMS puts on every
+   volume it initializes.  INITIALIZE leaves the tape rewound and not
+   mounted, and displays nothing.  The label is at most six characters
+   (%INIT-F-MTLBLLONG); letters become upper case unless the label is
+   quoted.
 
    INITIALIZE first reads the volume on the reel.  A blank reel, or one
    without labels, may always be written over.  For a labeled volume:
 
      o  A volume whose VOL1 label has an accessibility character
-        requires /OVERRIDE=ACCESSIBILITY (%INIT-F-NOVOLACC).
+        requires /OVERRIDE=ACCESSIBILITY (%INIT-F-FILACCERR), whatever
+        your privileges.  The character 1, which INITIALIZE writes on
+        a protected volume, requires no override.
 
      o  A protected volume requires that your UIC owns it, that its
         protection gives you write access, or the VOLPRO privilege
-        (%INIT-F-NOVOLPRO).
+        (%INIT-F-NOBYPASS).
 
      o  A volume whose first file has not expired requires
         /OVERRIDE=EXPIRATION (%INIT-F-FILNOTEXP).
@@ -92,6 +95,9 @@
                                   volume with one requires
                                   /OVERRIDE=ACCESSIBILITY to be
                                   mounted or initialized again.
+                                  Without it, a protected volume
+                                  has the character 1, which
+                                  requires no override.
 
 /OVERRIDE
 
@@ -112,10 +118,12 @@
 
       /PROTECTION=(category[:access][,...])
 
-   Gives the volume a protection, written in a VOL2 label.  Only read
-   (R) and write (W) access count on a tape, and the system and owner
-   categories always have both.  A category you omit takes its access
-   from your default protection.
+   Gives the volume a protection, written in a VOL2 label with the
+   owner.  VOL2 records only the group's and the world's read (R) and
+   write (W) access, and write access gives both.  The system and the
+   owner always have all access, and so does a category's execute (E)
+   and delete (D).  A category you omit takes its access from your
+   default protection.
 
 2 /CONTAINER
 

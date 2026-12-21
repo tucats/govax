@@ -248,7 +248,7 @@ questions, and a progress log extended as that phase is worked.
 | 196 | [PHASE-196 - save sets from elsewhere](PHASE-196%20-%20save%20sets%20from%20elsewhere.md) | Save sets from elsewhere (the BLISS-32 kit from VSI's freeware site, files from the host): SET FILE/ATTRIBUTE as VMS 7.3-1's; BACKUP refusing a save set whose records VMS refuses (NOTSAVESET), with the repair named; BACKUP/VERIFY and /INTERCHANGE; the tape qualifiers on a disk save set; the recorded command's join; a probe of VMS 7.1 (`testdata/bck196`) and its oracle — planned and done 2026-12-20 |
 | 197 | [PHASE-197 - tapes plan and containers](PHASE-197%20-%20tapes%20plan%20and%20containers.md) | The tape program's plan (Phases 197–203: simh's `.tap` images as tapes, VMS 7.1 on simh the benchmark, byte-for-byte compatible files), reviewed by the author; `internal/tapeimage`, the SIMH format; `$MTDEF`; the drives MUA0: to MUA3:, TU81s; reels attached as containers; tapes in `govax probe` and the simh connection; the probe `testdata/tp197` and `TestTP197Oracle`; `vax.tape.drives`; SYSMAN's CONTAINER ATTACH/CREATE and `--attach-create`; `govax tape` — planned, reviewed, and done 2026-12-20 |
 | 198 | [PHASE-198 - magtape driver](PHASE-198%20-%20magtape%20driver.md) | The magtape driver: `$QIO`'s logical and physical functions on a tape, EOT and capacity, position lost, who may issue each; MOUNT/FOREIGN of a tape, DISMOUNT/UNLOAD; the probe `testdata/drv198`, three runs on simh, and `TestDRV198Oracle`; `testdata/simh`, reproducers of two simh TQ defects — planned and done 2026-12-20 |
-| 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probe `testdata/ans199` — drafted 2026-12-20 |
+| 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probes `testdata/ans199` and `ans199b` (VOL2 as VMS encodes it), `TestANS199Oracle` and `TestANS199bProbe` — planned and done 2026-12-20 |
 | 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (blocking F and D, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, and the refusals, volume sets for RMS files; the probe `testdata/rms200` — drafted 2026-12-20 |
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — drafted 2026-12-20 |
 | 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL; the probe `testdata/inc202` — drafted 2026-12-20 |
@@ -3431,7 +3431,23 @@ simh's TQ (`testdata/simh` has a reproducer and a report for each);
 MOUNT/FOREIGN of an empty drive waits for a reel, as VMS's did
 (Decision 9, the author's call), and the govax connection loads reels
 out of band, with termscript's new ATTACH REEL and DETACH REEL, run on
-the machine as host tasks. Phase 199, ANSI labels, is next.
+the machine as host tasks.
+
+Phase 199, ANSI volumes, was done the same day. `internal/ansilabel` is
+the labels (VOL1, VOL2, HDR1 to HDR4 and their trailers), a leaf,
+fuzzed; INITIALIZE of a tape writes a volume as VMS 7.1 does, MOUNT of
+a labeled tape reads and checks it (`dclcmd/tapeinit.go`,
+`tapelabeled.go`, over `rms/tapevolume.go`), and the tape ACP's file
+functions (IO$_CREATE, IO$_ACCESS, IO$_DEACCESS, IO$_MODIFY, a file's
+virtual blocks, IO$_ACPCONTROL's positioning) are `rms/tapeacp.go` and
+`corevms/tapeacp.go`. The probe `testdata/ans199`, five runs on the
+author's simh, found most of the ACP's rules the manuals leave out (a
+lookup by name needs a directory ID, a name a version, a create at the
+current position writes over unexpired files); `ans199b` decoded VMS's
+VOL2, which records only the group's and world's read and write, and
+the owner in octal fields that a write access blanks. Both are held by
+multitest's oracles, every case and every reel record matching. Phase
+200, RMS and DCL on tape, is next.
 
 ## Candidate phases
 

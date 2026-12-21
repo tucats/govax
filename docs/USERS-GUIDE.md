@@ -6475,6 +6475,51 @@ $ MOUNT DUA2: SCRATCH
 %MOUNT-I-MOUNTED, SCRATCH mounted on _GOVAX$DUA2:
 ```
 
+**A tape.** Given a tape drive (`MUA0:` to `MUA3:`), `INITIALIZE`
+writes a new ANSI labeled volume over the reel in it, as VMS 7.1 writes
+one: a VOL1 label with the volume's label, a VOL2 label with its owner
+and protection when `/PROTECTION` gives it one, and the empty file that
+VMS puts on every volume it initializes. A tape's label is at most six
+characters (`%INIT-F-MTLBLLONG`). `INITIALIZE` leaves the tape rewound
+and not mounted, and displays nothing:
+
+```text
+$ INITIALIZE MUA0: SCR001
+$ MOUNT MUA0: SCR001
+%MOUNT-I-MOUNTED, SCR001 mounted on _GOVAX$MUA0:
+```
+
+`INITIALIZE` reads the volume on the reel first. A blank reel, or one
+that holds no labels, can always be written over. A labeled volume is
+checked in this order:
+
+- A VOL1 accessibility character requires `/OVERRIDE=ACCESSIBILITY`
+  (`%INIT-F-FILACCERR`), whatever your privileges. The character `1`,
+  which `INITIALIZE` writes on a protected volume, requires none.
+- A protected volume requires that you own it, that its protection
+  gives you write access, or `VOLPRO` (`%INIT-F-NOBYPASS`).
+- A volume whose first file hasn't expired requires
+  `/OVERRIDE=EXPIRATION` (`%INIT-F-FILNOTEXP`).
+
+With both overrides, `INITIALIZE` doesn't read the volume first; the
+overrides themselves require `VOLPRO` or the volume's ownership. A reel
+without its write ring is `%INIT-F-WRITLCK`, and a volume that is
+mounted `%SYSTEM-F-DEVMOUNT`.
+
+`/PROTECTION` and `/OWNER_UIC` (your UIC by default) go in the VOL2
+label, which records only the group's and the world's read and write
+access; write access gives both. The system and the owner always have
+all access, and every category has execute and delete. A category that
+`/PROTECTION` omits takes its access from your default protection.
+`/OWNER_UIC` without `/PROTECTION` writes no VOL2. A protected volume's
+VOL1 also carries `DECFILE11A` as its implementation identifier and the
+accessibility character `1`, so that another vendor's system leaves it
+alone. `/INTERCHANGE` writes no VOL2, for such a system.
+`/LABEL=(OWNER_IDENTIFIER:"id",VOLUME_ACCESSIBILITY:"c")` sets VOL1's
+owner identifier (up to 14 characters) and accessibility character.
+`/ERASE` erases the reel first, and `/DENSITY` is accepted as for
+`MOUNT/FOREIGN`.
+
 #### MOUNT and DISMOUNT
 
 ```text
@@ -6482,8 +6527,8 @@ MOUNT [/SYSTEM | /GROUP | /SHARE | /NOSHARE] [/NOWRITE] [/[NO]QUOTA] [/NOLOG]
       [/[NO]ASSIST] [/COMMENT="text"] [/NOMESSAGE]
       [/OVERRIDE=(keyword[,...])] [/OWNER_UIC=uic] [/PROTECTION=(code)]
       [/CONTAINER="container"] [/[NO]UNLOAD] [/PROCESSOR=keyword]
-      [/FOREIGN [/BLOCKSIZE=n] [/DENSITY=density]]
-      device [label] [logical-name]
+      [/FOREIGN] [/BLOCKSIZE=n] [/RECORDSIZE=n] [/DENSITY=density]
+      [/[NO]HDR3] device [label] [logical-name]
 DISMOUNT [/ABORT] [/[NO]UNLOAD] [/OVERRIDE=CHECKS] device
 ```
 
@@ -6491,9 +6536,10 @@ DISMOUNT [/ABORT] [/[NO]UNLOAD] [/OVERRIDE=CHECKS] device
 attached ([Containers in drives](#containers-in-drives)), or the one
 `/CONTAINER` names, which `MOUNT` puts in the drive for this mount
 alone. For a RAM disk (`MDA0:`), the label names the volume that the
-first mount creates ([RAM disks](#ram-disks)). `MOUNT/FOREIGN` mounts
-the reel in a tape drive for a program to read and write (see
-**Tapes mounted foreign**, below).
+first mount creates ([RAM disks](#ram-disks)). In a tape drive,
+`MOUNT` mounts the ANSI labeled volume on the reel (see **Labeled
+tapes**, below), and `MOUNT/FOREIGN` mounts the reel for a program to
+read and write block by block (see **Tapes mounted foreign**).
 
 As on VMS, `MOUNT` and `DISMOUNT` are programs, `SYS$SYSTEM:VMOUNT.EXE`
 and `SYS$SYSTEM:DISMOUNT.EXE`, which call the system services `$MOUNT`
@@ -6606,9 +6652,8 @@ other effect.
 drive (`MUA0:` to `MUA3:`) for a program to read and write block by
 block, with the `$QIO` functions of the magnetic tape driver. A foreign
 tape holds no files that VMS reads, so `DIRECTORY` and `COPY` can't use
-it. Mounting an ANSI labeled tape, without `/FOREIGN`, is not yet
-supported. Without `/FOREIGN`, `MOUNT` reads the first block of the
-reel, and a reel with no VOL1 label is `%MOUNT-F-NOTLABELMT`.
+it. A foreign mount of a labeled tape keeps the volume's label as its
+name.
 
 ```text
 $ MOUNT/FOREIGN MUA0: SCRTCH
@@ -6660,6 +6705,63 @@ The following rules apply to a foreign tape, as they did on VMS 7.1:
   and at the console of a single-user govax, where nothing can attach a
   reel while `MOUNT` waits, the mount fails at once with
   `%MOUNT-F-MEDOFL`.
+
+**Labeled tapes.** Without `/FOREIGN`, `MOUNT` mounts the ANSI
+labeled volume on the reel, which `INITIALIZE` wrote, here or on VMS.
+It reads the labels at the start of the reel; a reel without a VOL1
+label, blank or not, is `%MOUNT-F-NOTLABELMT`. Then it checks the
+volume, as VMS 7.1 did:
+
+- The label that you give must be the volume's
+  (`%MOUNT-F-INCVOLLABEL`), unless you give
+  `/OVERRIDE=IDENTIFICATION`, which needs no label.
+- A VOL1 accessibility character requires `/OVERRIDE=ACCESSIBILITY`
+  (`%MOUNT-F-FILACCERR`), which needs no privilege; the volume is then
+  open to everyone. The character `1`, which `INITIALIZE` writes on a
+  protected volume, requires no override. `MOUNT` never checks the
+  owner identifier, so `/OVERRIDE=OWNER_IDENTIFIER` changes nothing.
+- A protected volume requires read access by its owner and protection,
+  unless you own it or hold `VOLPRO` (`%MOUNT-F-NOPRIV`). Without write
+  access, `MOUNT` mounts it read-only (`%MOUNT-I-WRITELOCK`).
+- `/OVERRIDE=EXPIRATION`, `/OWNER_UIC`, and `/PROTECTION` require
+  `VOLPRO` or the volume's ownership (`%MOUNT-F-NOPRIV`).
+
+```text
+$ MOUNT MUA0: SCR001
+%MOUNT-I-MOUNTED, SCR001 mounted on _GOVAX$MUA0:
+$ SHOW LOGICAL TAPE$*
+(LNM$PROCESS_TABLE)
+(LNM$JOB_80000100)
+  "TAPE$SCR001" = "GOVAX$MUA0:"
+(LNM$GROUP_000001)
+(LNM$SYSTEM_TABLE)
+```
+
+A labeled tape, like a foreign one, is always private: `MOUNT`
+allocates the drive to your job, `/SYSTEM`, `/GROUP`, `/SHARE`, and
+`/QUOTA` are `%MOUNT-F-ILLOPT`, and `DISMOUNT` deallocates the drive and
+unloads the reel unless you give `/NOUNLOAD`. The logical name is the
+third parameter, or `TAPE$label`. While the volume is mounted, the
+drive's owner is the volume's owner and its protection the volume's
+(all access to everyone for a volume without one), unless `/OWNER_UIC`
+and `/PROTECTION` give others. The mount's other qualifiers:
+
+- `/BLOCKSIZE=n` is the block size of the files written, 2048 bytes
+  without it, at least 18 (`%MOUNT-F-ILLANSIBS`) and at most 65,535.
+- `/RECORDSIZE=n` is the record size of the files written, no larger
+  than the block.
+- `/NOHDR3` leaves out the HDR3 and HDR4 labels, for a system that
+  doesn't accept them; a file's name is then cut to 17 characters on
+  the tape.
+- `/NOWRITE` mounts the volume read-only (`wrtlck` in `SHOW DEVICE`).
+
+A program reaches the files on a labeled tape through the magnetic
+tape ACP's `$QIO` functions, as on VMS: `IO$_CREATE`, `IO$_ACCESS`
+(by name, wildcards, or file ID), `IO$_DEACCESS`, `IO$_MODIFY`,
+`IO$_READVBLK` and `IO$_WRITEVBLK` of a file's blocks, and
+`IO$_ACPCONTROL`'s positioning functions. `DIRECTORY`, `COPY`, and
+RMS's file operations on a tape are not yet supported. The
+`VAX-VMS-INTERNALS.md` tutorial describes the labels and the ACP.
 
 `SHOW DEVICE/FULL` of a tape drive displays its density, its format,
 and the volume status that the driver reports (beginning-of-tape,

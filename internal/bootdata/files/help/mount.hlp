@@ -308,9 +308,12 @@
    them.
 
    On a labeled tape, ACCESSIBILITY mounts a volume whose VOL1 label has
-   an accessibility character, and EXPIRATION lets a program write over
-   a file that has not expired.  Each requires the VOLPRO privilege
-   unless you own the volume (%MOUNT-F-NOPRIV).
+   an accessibility character, and requires no privilege.  The volume is
+   then open to everyone, whatever protection it records.  EXPIRATION
+   lets a program write over a file that has not expired, and requires
+   the VOLPRO privilege unless you own the volume (%MOUNT-F-NOPRIV).
+   OWNER_IDENTIFIER has no effect: MOUNT never checks the owner
+   identifier.
 
 /OWNER_UIC
 
@@ -425,17 +428,20 @@
    of the volume (%MOUNT-F-INCVOLLABEL), unless you specify
    /OVERRIDE=IDENTIFICATION.  A volume whose VOL1 label has an
    accessibility character requires /OVERRIDE=ACCESSIBILITY
-   (%MOUNT-F-ACCERR).  A volume that INITIALIZE gave a protection
-   (/PROTECTION) requires read access, unless you own the volume or hold
-   the VOLPRO privilege (%MOUNT-F-NOVOLACC).  Without write access,
-   MOUNT mounts the volume read-only.
+   (%MOUNT-F-FILACCERR); the character 1, which INITIALIZE writes on a
+   protected volume, requires none.  A volume that INITIALIZE gave a
+   protection (/PROTECTION) requires read access, unless you own the
+   volume or hold the VOLPRO privilege (%MOUNT-F-NOPRIV).  Without write
+   access, MOUNT mounts the volume read-only (%MOUNT-I-WRITELOCK).
 
    A labeled tape is always a private volume.  MOUNT allocates the drive
    to your job, and DISMOUNT deallocates it.  /SYSTEM, /GROUP, and
    /SHARE cause %MOUNT-F-ILLOPT.  The default block size is 2048 bytes
-   (/BLOCKSIZE).  While the tape is mounted, the protection of the drive
-   is the protection of the volume, which gives every user all access
-   when the volume has no protection.
+   (/BLOCKSIZE).  While the tape is mounted, the owner of the drive is
+   the owner of the volume, and its protection is the protection of the
+   volume, which gives every user all access when the volume has no
+   protection.  /OWNER_UIC and /PROTECTION give the mount another owner
+   and protection.
 
    A mount of an empty drive waits for a reel (see the Description).
 

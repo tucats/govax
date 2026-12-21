@@ -1,6 +1,6 @@
 # Phase 199 — ANSI volumes: labels, INITIALIZE, MOUNT, the tape ACP
 
-**Status:** started 2026-12-20. The program's plan, decisions, and the
+**Status:** done 2026-12-20. The program's plan, decisions, and the
 author's review are in
 [Phase 197](PHASE-197%20-%20tapes%20plan%20and%20containers.md) (Parts A
 to C). This doc's survey, decisions, and subtasks were written when the
@@ -285,7 +285,7 @@ The program's are Phase 197's Part B. This phase's own:
    them (prot.tap's records out of `ans199ReelDiffer`). (done 2026-12-20)
 9. **The documents**: USERS-GUIDE.md (INITIALIZE and MOUNT of a labeled
    tape), HELP, VAX-VMS-INTERNALS.md's tape section, MACRO32-MANUAL.md
-   if an example fits, the ans199 README, PLAN.md.
+   if an example fits, the ans199 README, PLAN.md. (done 2026-12-20)
 
 ## Probe
 
@@ -298,10 +298,26 @@ it on simh.
 
 ## Where things stand
 
-Started 2026-12-20: the survey, decisions, and subtasks written.
-Subtasks 1 to 8 done: ans199 and ans199b run on simh, and govax held to
-both by `TestANS199Oracle` and `TestANS199bProbe`, every case and every
-reel record matching. Next is subtask 9, the documents.
+Done 2026-12-20. ANSI labeled tapes are written and read as VMS 7.1
+does: INITIALIZE, MOUNT, and the tape ACP's file and positioning
+functions, held to ans199 and ans199b by `TestANS199Oracle` and
+`TestANS199bProbe`, every case and reel record matching. The follow-ups:
+
+- **RMS and DCL on a labeled tape** (COPY, DIRECTORY, TYPE, `$CREATE`,
+  `$OPEN`, records in blocks): Phase 200.
+- **Volume sets** (EOT on a labeled tape, EOV labels, NEXTVOL, the next
+  reel's mount, /INITIALIZE=CONTINUATION; Decision 7): Phase 200.
+- **User labels** (ATR$C_USERLABEL, ATR$C_ENDLBLAST; Decision 8): only
+  when a probe or a program asks for them.
+- **Unconfirmed**: the HDR1 accessibility `1` of the ACP's own files on
+  a protected volume; whether an accessibility-locked volume mounted
+  /OVERRIDE=ACCESSIBILITY skips VOL2's access check; the order of
+  INITIALIZE's and MOUNT's checks; which privileges pass INITIALIZE's
+  NOBYPASS; that the ACP's file ID is (sequence, section, relative
+  volume) (Decision 6). A later tape probe can settle each.
+- **A MACRO-32 example** of the ACP's functions: left out of
+  MACRO32-MANUAL.md, since Phase 200's RMS is how a program would
+  use a tape's files; an RMS example belongs there after it.
 
 ## Progress log
 
@@ -642,3 +658,11 @@ reel record matching. Next is subtask 9, the documents.
   volume whose VOL1 has another accessibility character, mounted
   /OVERRIDE=ACCESSIBILITY, also skips VOL2's access check (V13 showed
   only that the drive gets all access).
+- Subtask 9, the documents: USERS-GUIDE.md (INITIALIZE of a tape, and
+  MOUNT's **Labeled tapes**), HELP INITIALIZE Tapes and its tape
+  qualifiers and HELP MOUNT /OVERRIDE and Tapes brought to subtask 7's
+  and 8's rules (FILACCERR, NOBYPASS, NOPRIV, the accessibility `1`,
+  VOL2's read and write), VAX-VMS-INTERNALS.md 8.9 (labels, VOL2,
+  INITIALIZE and MOUNT, the tape ACP) and 8.10, ansilabel's doc.go,
+  PLAN.md, and CLAUDE.md. No MACRO-32 example: an RMS one fits better
+  after Phase 200. The phase is done.
