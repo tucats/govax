@@ -96,9 +96,17 @@ The connection must define TAPE_LOAD, TAPE_UNLOAD, DISK_LOAD, and
 DISK_UNLOAD (SCRIPTING.md's "Disks"), and simh's RQ2 and RQ3 must be
 free.
 
-Not yet run on VMS. Every disk is dismounted `/NOUNLOAD` but in U01:
-VMS's DISMOUNT unloads a disk, and the drive stays offline until the
-disk is put back (the first run, stopped at P01, found it).
+Run on the author's simh VAX (VMS 7.1) on 2026-12-22 by `govax probe
+--connection simh inc202.probe`: 23 cases, 23 passed. `vax/` holds what
+it brought back: the capture (`inc202.capture`), the reels (`full.tap`,
+`phys.tap`), the disks as the run left them (`source.dsk`,
+`target.dsk`), and the fetched save set and journals (`full.bck`,
+`inc202.bjl`, `backup.bjl`).
+
+Every disk is dismounted `/NOUNLOAD` but in U01: VMS's DISMOUNT
+unloads a disk, and the drive stays offline until the disk is put back
+(a first run, stopped at P01, found it; simh let go of the disk's file
+at the unload, so U01's DISK_UNLOAD found the unit not attached).
 
 ## The oracle
 
