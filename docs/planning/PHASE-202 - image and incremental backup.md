@@ -299,6 +299,11 @@ The program's are Phase 197's Part B. This phase's own:
     had them only on INITIALIZE/CONTAINER). (done 2026-12-22)
 17. DUMP/HEADER (and /FILE_HEADER), a file's header as VMS's DUMP shows
     it, held to inc202's V01 and R01 (govax's DUMP has no /HEADER).
+18. DISMOUNT of a disk unloads it, as VMS's does: the drive offline
+    afterwards (INITIALIZE's MEDOFL, MOUNT's operator request) until the
+    disk is put back; /NOUNLOAD leaves it online. Held to inc202's U01.
+    (The first run on simh, stopped at P01, found VMS's unload; govax's
+    DISMOUNT left the drive online.)
 
 ## Probe
 
@@ -318,6 +323,14 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- The author's first run of inc202 on simh stopped at P01: N04's plain
+  DISMOUNT DUA3: unloaded the disk, simh's drive stayed offline, and
+  P01's MOUNT/FOREIGN asked the operator. The script now dismounts every
+  disk /NOUNLOAD, and a last case, U01, records the unload; subtask 18
+  makes govax's DISMOUNT unload a disk too. The run's cases through E01
+  were good, and are kept in the scratchpad to work from until the
+  second run's capture comes.
 
 - Subtask 16: INITIALIZE of a disk takes the DCL Dictionary's disk
   qualifiers (`dclcmd/initdisk.go`): /CLUSTER_SIZE, /DATA_CHECK,
