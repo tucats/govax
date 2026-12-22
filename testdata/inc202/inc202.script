@@ -1,0 +1,460 @@
+! inc202.script - Phase 202's probe (README.md): VMS 7.1's image and
+! incremental backup. A small volume made on a blank disk in DUA2:,
+! saved whole (BACKUP/IMAGE/RECORD) to a reel and to a disk save set;
+! changed twice, an incremental saved after each (/RECORD/SINCE=BACKUP);
+! then restored to a blank disk in DUA3: from the image, with
+! /INITIALIZE and /NOINITIALIZE, and the incrementals restored over it
+! (/INCREMENTAL), in both orders. Around them: /DELETE, /FAST,
+! /JOURNAL and its listing, /CONFIRM, /PHYSICAL, BACKUP's copy and
+! compare between disks, the refusals of qualifiers that don't go
+! together, and which of a later VMS's qualifiers 7.1 takes.
+! "govax probe --connection simh testdata/inc202" runs it, logged in as
+! SYSTEM at OPA0:; its default directory is the probe's. Tapes use
+! MUA1:.
+!
+! /INCREMENTAL takes no input save-set qualifier, /REWIND among them, so
+! the reel is loaded again (at its beginning) before each incremental
+! restore.
+!
+! The disks and reels (inc202.probe), all blank:
+!
+!   SOURCE    DUA2:, an RX33 (2400 blocks): the volume backed up
+!   TARGET    DUA3:, an RX33: the volume restored, copied, and
+!             physically restored
+!   FULL      the image save set, the two incrementals, a journal's save
+!   PHYS      the physical save set
+!
+! TARGET is left holding the last restore: the image and the
+! incrementals newest first (R02), the manual's way. The cases that
+! write it run in an order that ends there.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+! A case that goes wrong may leave BACKUP waiting at its prompt or for a
+! volume: Ctrl/Y ends it.
+RECOVER
+    DCL_INTERRUPT
+    DCL "SET DEFAULT 'HERE'"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+END RECOVER
+
+CLEANUP
+    DCL_INTERRUPT
+    DCL "SET DEFAULT 'HERE'"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+    DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT DUA2:" TIMEOUT 120
+    DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT DUA3:" TIMEOUT 120
+    TAPE_UNLOAD 1
+    DISK_UNLOAD 2
+    DISK_UNLOAD 3
+END CLEANUP
+
+! LOADREEL puts reel in MUA1:, after dismounting the drive if it is
+! mounted and taking out whatever reel is there.
+PROCEDURE LOADREEL reel
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+    TAPE_UNLOAD 1
+    TAPE_LOAD 1 "<$reel>"
+END PROCEDURE
+
+! FINISH waits for DCL's prompt after a BACKUP command that may still
+! ask something, so that a case that doesn't expect it doesn't hang. A
+! question at its "BACKUP> " prompt is answered with ANSWER (QUIT unless
+! given); a second question, a request for a volume at the terminal, a
+! request to the operator, and a /CONFIRM question are ended by Ctrl/Y.
+! Each is noted. Then $STATUS is shown.
+PROCEDURE FINISH TIMEOUT=300 ANSWER=QUIT
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "<NUL>$ "
+        WHEN "BACKUP> "
+            NOTE "BACKUP asked a question: <$ANSWER>"
+            SYNC QUIET 2
+            TYPE "<$ANSWER>"
+            WAIT FIRST TIMEOUT 120
+                WHEN "<NUL>$ "
+                WHEN "BACKUP> "
+                    NOTE "BACKUP asked again: Ctrl/Y"
+                    DCL_INTERRUPT
+                WHEN "when ready"
+                    NOTE "BACKUP asked for a volume: Ctrl/Y"
+                    SYNC QUIET 2
+                    DCL_INTERRUPT
+            END WAIT
+        WHEN "when ready"
+            NOTE "BACKUP asked for a volume: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+        WHEN "Please mount volume"
+            NOTE "BACKUP asked the operator for a volume: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+        WHEN "operator assistance has been requested"
+            NOTE "BACKUP asked the operator a question: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+        WHEN "(Y or N)"
+            NOTE "BACKUP asked to confirm a file: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+END PROCEDURE
+
+! BK types a BACKUP command and FINISHes it, a question it may ask
+! answered with ANSWER.
+PROCEDURE BK command TIMEOUT=300 ANSWER=QUIT
+    TYPE "<$command>"
+    FINISH TIMEOUT <$TIMEOUT> ANSWER "<$ANSWER>"
+END PROCEDURE
+
+! ASKED types a BACKUP command that is to ask a question at its
+! "BACKUP> " prompt, answers it with answer, and FINISHes it. A command
+! that asks nothing fails the case.
+PROCEDURE ASKED command answer
+    TYPE "<$command>"
+    WAIT FIRST TIMEOUT 300
+        WHEN "BACKUP> "
+            SYNC QUIET 2
+            TYPE "<$answer>"
+        WHEN "<NUL>$ "
+            FAIL "BACKUP asked nothing"
+        WHEN "when ready"
+            FAIL "BACKUP asked for a volume, not a question"
+    END WAIT
+    FINISH
+END PROCEDURE
+
+! CONFIRM waits for /CONFIRM's question about the next file and answers
+! it with answer.
+PROCEDURE CONFIRM answer
+    WAIT "(Y or N)" TIMEOUT 120
+    SYNC QUIET 1
+    TYPE "<$answer>"
+END PROCEDURE
+
+! REST answers N to each question /CONFIRM asks after an answer whose
+! meaning isn't known (QUIT, ALL), noting each, until DCL's prompt: at
+! most four, then Ctrl/Y. $STATUS is shown.
+PROCEDURE REST
+    WAIT FIRST TIMEOUT 120
+        WHEN "(Y or N)"
+            NOTE "asked again: N"
+            SYNC QUIET 1
+            TYPE "N"
+            REST2
+        WHEN "<NUL>$ "
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+END PROCEDURE
+
+PROCEDURE REST2
+    WAIT FIRST TIMEOUT 120
+        WHEN "(Y or N)"
+            NOTE "asked again: N"
+            SYNC QUIET 1
+            TYPE "N"
+            REST3
+        WHEN "<NUL>$ "
+    END WAIT
+END PROCEDURE
+
+PROCEDURE REST3
+    WAIT FIRST TIMEOUT 120
+        WHEN "(Y or N)"
+            NOTE "asked again: N"
+            SYNC QUIET 1
+            TYPE "N"
+            REST4
+        WHEN "<NUL>$ "
+    END WAIT
+END PROCEDURE
+
+PROCEDURE REST4
+    WAIT FIRST TIMEOUT 120
+        WHEN "(Y or N)"
+            NOTE "asked a fifth time: Ctrl/Y"
+            SYNC QUIET 1
+            DCL_INTERRUPT
+        WHEN "<NUL>$ "
+    END WAIT
+END PROCEDURE
+
+! V shows a volume: INC202V.COM.
+PROCEDURE V device
+    DCL "@INC202V <$device>" TIMEOUT 300
+END PROCEDURE
+
+! FOREIGN mounts a drive foreign, for an image or physical restore or
+! copy, after dismounting it if it is mounted.
+PROCEDURE FOREIGN device
+    DCL "IF F$GETDVI(""<$device>"",""MNT"") THEN DISMOUNT <$device>" TIMEOUT 120
+    DCL "MOUNT/FOREIGN <$device>" TIMEOUT 120
+END PROCEDURE
+
+! RESTORED dismounts the target and mounts it as a Files-11 volume, its
+! label whatever the restore gave it, with the source dismounted first,
+! since both may have the label INC202.
+PROCEDURE RESTORED
+    DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT DUA2:" TIMEOUT 120
+    DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT DUA3:" TIMEOUT 120
+    DCL "MOUNT/OVERRIDE=IDENTIFICATION DUA3:" TIMEOUT 120
+END PROCEDURE
+
+! SOURCE mounts the source again, with the target dismounted.
+PROCEDURE SOURCE
+    DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT DUA3:" TIMEOUT 120
+    DCL "IF .NOT. F$GETDVI(""DUA2:"",""MNT"") THEN MOUNT DUA2: INC202" TIMEOUT 120
+END PROCEDURE
+
+SETUP
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "SET TERMINAL/WIDTH=132"
+    DISK_LOAD 2 "<$DISK_SOURCE>" RX33
+    DISK_LOAD 3 "<$DISK_TARGET>" RX33
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the two disks"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE DUA2:,DUA3:"
+END CASE
+
+! ---- The source volume ----
+
+CASE V01 "the source volume: initialized with every parameter an image restore takes from it, its files made"
+    DCL "Q = ""/CLUSTER_SIZE=2/MAXIMUM_FILES=300/HEADERS=60/EXTENSION=8/DIRECTORIES=20"""
+    DCL "Q = Q + ""/OWNER_UIC=[200,201]/PROTECTION=(S:RWED,O:RWED,G:RE,W:RE)"""
+    DCL "INITIALIZE'Q' DUA2: INC202" TIMEOUT 300
+    DCL "MOUNT DUA2: INC202" TIMEOUT 120
+    DCL "@INC202M DUA2:" TIMEOUT 600
+    V "DUA2:"
+    DCL "DUMP/HEADER/BLOCKS=COUNT=0 DUA2:[A]BIG.DAT"
+END CASE
+
+! ---- Image saves ----
+
+CASE I01 "an image save with /RECORD to a blank reel: the files saved, the listing in full, the backup dates recorded"
+    LOADREEL "<$TAPE_FULL>"
+    ASKED "BACKUP/IMAGE/RECORD/LOG/NOASSIST DUA2: MUA1:FULL.BCK/REWIND/LABEL=FULL01" "OVERWRITE"
+    BK "BACKUP/LIST/FULL/NOASSIST MUA1:FULL.BCK/REWIND"
+    DCL "DIRECTORY/DATE=(MODIFIED,BACKUP) DUA2:[000000...]*.*;*"
+END CASE
+
+CASE I02 "an image save to a disk save set, without /RECORD; its listing"
+    BK "BACKUP/IMAGE/LOG DUA2: FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST FULL.BCK/SAVE_SET"
+END CASE
+
+CASE I03 "image saves refused: a file specification, a selection qualifier, a target not mounted foreign"
+    BK "BACKUP/IMAGE DUA2:[A]*.* X.BCK/SAVE_SET"
+    BK "BACKUP/IMAGE DUA2:/SINCE=TODAY X.BCK/SAVE_SET"
+    BK "BACKUP/IMAGE DUA2:/EXCLUDE=[A]*.* X.BCK/SAVE_SET"
+    BK "BACKUP/IMAGE DUA2: DUA3:"
+    BK "BACKUP/IMAGE DUA2: [.I03]"
+END CASE
+
+! ---- Incremental saves ----
+
+CASE N01 "round 1 of changes, then an incremental with /RECORD appended to the image's reel; its listing"
+    DCL "@INC202C 1 DUA2:" TIMEOUT 300
+    BK "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:INC1.BCK/LABEL=FULL01"
+    BK "BACKUP/LIST/NOASSIST MUA1:INC1.BCK/REWIND"
+END CASE
+
+CASE N02 "round 2 of changes, a second incremental; its listing; the source after both"
+    DCL "@INC202C 2 DUA2:" TIMEOUT 300
+    BK "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:INC2.BCK/LABEL=FULL01"
+    BK "BACKUP/LIST/NOASSIST MUA1:INC2.BCK/REWIND"
+    V "DUA2:"
+END CASE
+
+CASE N03 "an incremental with nothing changed since the last, to a disk save set; /BACKUP with /BEFORE and /SINCE dates"
+    BK "BACKUP/LOG DUA2:[000000...]*.*;*/SINCE=BACKUP NOCHG.BCK/SAVE_SET"
+    BK "BACKUP/LIST NOCHG.BCK/SAVE_SET"
+    BK "BACKUP/LOG DUA2:[A...]*.*;*/BACKUP/BEFORE=TOMORROW BB.BCK/SAVE_SET"
+    BK "BACKUP/LOG DUA2:[A...]*.*;*/BACKUP/SINCE=TOMORROW BS.BCK/SAVE_SET"
+END CASE
+
+CASE N04 "/SINCE=BACKUP on a volume never backed up with /RECORD: which files it takes"
+    DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT DUA3:" TIMEOUT 120
+    DCL "INITIALIZE DUA3: FRESH" TIMEOUT 300
+    DCL "MOUNT DUA3: FRESH" TIMEOUT 120
+    DCL "CREATE/DIRECTORY DUA3:[F]"
+    DCL "COPY DUA2:[A]A1.TXT,DUA2:[B]B1.TXT DUA3:[F]"
+    BK "BACKUP/LOG DUA3:[000000...]*.*;*/SINCE=BACKUP FRESH.BCK/SAVE_SET"
+    BK "BACKUP/RECORD/LOG DUA3:[F]A1.TXT FRESH2.BCK/SAVE_SET"
+    BK "BACKUP/LOG DUA3:[000000...]*.*;*/SINCE=BACKUP FRESH3.BCK/SAVE_SET"
+    DCL "DISMOUNT DUA3:" TIMEOUT 120
+END CASE
+
+! ---- The other qualifiers ----
+
+CASE D01 "/DELETE after a save; with /RECORD (refused); with /VERIFY; in a restore (refused)"
+    DCL "CREATE/DIRECTORY [.D01]"
+    DCL "COPY DUA2:[A]A1.TXT,DUA2:[B]B1.TXT [.D01]"
+    BK "BACKUP/DELETE/LOG [.D01]*.*;* DEL.BCK/SAVE_SET"
+    DCL "DIRECTORY [.D01]"
+    DCL "COPY DUA2:[A]A1.TXT,DUA2:[B]B1.TXT [.D01]"
+    BK "BACKUP/DELETE/RECORD [.D01]*.*;* DEL2.BCK/SAVE_SET"
+    BK "BACKUP/VERIFY/DELETE/LOG [.D01]*.*;* DEL3.BCK/SAVE_SET"
+    DCL "DIRECTORY [.D01]"
+    BK "BACKUP/DELETE DEL.BCK/SAVE_SET [.D01]"
+END CASE
+
+CASE F01 "/FAST: the whole volume, the order of its files; with /SINCE=BACKUP; in a restore (refused)"
+    BK "BACKUP/FAST/LOG DUA2:[000000...]*.*;* FAST.BCK/SAVE_SET"
+    BK "BACKUP/LIST FAST.BCK/SAVE_SET"
+    BK "BACKUP/FAST/LOG DUA2:[000000...]*.*;*/SINCE=BACKUP FAST2.BCK/SAVE_SET"
+    BK "BACKUP/FAST FAST.BCK/SAVE_SET [.F01]"
+END CASE
+
+CASE J01 "/JOURNAL: saves to a reel and a disk recorded in a journal, the default journal, the listings"
+    BK "BACKUP/JOURNAL=INC202.BJL/LOG/NOASSIST DUA2:[A]*.*;* MUA1:J1.BCK/LABEL=FULL01"
+    BK "BACKUP/JOURNAL=INC202.BJL DUA2:[B]*.*;* J2.BCK/SAVE_SET"
+    BK "BACKUP/JOURNAL DUA2:[A.SUB]*.*;* J3.BCK/SAVE_SET"
+    BK "BACKUP/LIST/JOURNAL=INC202.BJL"
+    BK "BACKUP/LIST/JOURNAL=INC202.BJL/SELECT=[B]*.*"
+    BK "BACKUP/LIST/JOURNAL=INC202.BJL/EXCLUDE=*.TXT"
+    BK "BACKUP/LIST/JOURNAL=INC202.BJL/SINCE=TODAY"
+    BK "BACKUP/LIST/JOURNAL=INC202.BJL/BEFORE=TODAY"
+    BK "BACKUP/LIST/JOURNAL"
+    BK "BACKUP/LIST=JLIST.LIS/JOURNAL=INC202.BJL"
+    DCL "TYPE JLIST.LIS"
+    DCL "DIRECTORY/SIZE=ALL/FULL INC202.BJL"
+END CASE
+
+CASE K01 "/CONFIRM: its question; the answers Y, N, YES, NO, then Q for the fifth of six files; ALL for the first of another four"
+    TYPE "BACKUP/CONFIRM/LOG DUA2:[A]*.TXT;* CONF.BCK/SAVE_SET"
+    CONFIRM "Y"
+    CONFIRM "N"
+    CONFIRM "YES"
+    CONFIRM "NO"
+    CONFIRM "Q"
+    REST
+    BK "BACKUP/LIST CONF.BCK/SAVE_SET"
+    TYPE "BACKUP/CONFIRM/LOG DUA2:[B]*.TXT;* CONF2.BCK/SAVE_SET"
+    CONFIRM "ALL"
+    REST
+END CASE
+
+CASE Q01 "which of a later VMS's BACKUP qualifiers VMS 7.1 takes, on a listing"
+    BK "BACKUP/LIST/TRUNCATE FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST/CONVERT FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST/ALIAS FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST/NOINCREMENTAL FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST/HEADER_ONLY FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST FULL.BCK/SAVE_SET/FILES_SELECTED=X.LIS"
+    BK "BACKUP/LIST FULL.BCK/SAVE_SET/INPUT_FILES"
+    BK "BACKUP/LIST/VOLUME=1 FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST/IGNORE=ACCESSIBILITY FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST FULL.BCK/SAVE_SET/OWNER_UIC=[1,4]"
+    BK "BACKUP/LIST/INCREMENTAL FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST/INITIALIZE FULL.BCK/SAVE_SET"
+    BK "BACKUP/LIST/PHYSICAL FULL.BCK/SAVE_SET"
+END CASE
+
+CASE E01 "qualifiers that don't go together, and in the wrong operation"
+    BK "BACKUP/INCREMENTAL DUA2:[A]*.* X.BCK/SAVE_SET"
+    BK "BACKUP/IMAGE/INCREMENTAL FULL.BCK/SAVE_SET DUA3:"
+    BK "BACKUP/RECORD/COMPARE FULL.BCK/SAVE_SET DUA2:[A]*.*"
+    BK "BACKUP/DELETE/COMPARE DUA2:[A]*.* [.E01]"
+    BK "BACKUP/INITIALIZE NOCHG.BCK/SAVE_SET [.E01]"
+    BK "BACKUP/NOINITIALIZE DUA2:[A]*.* X.BCK/SAVE_SET"
+    BK "BACKUP/IMAGE/FAST/LOG DUA2: FASTIMG.BCK/SAVE_SET"
+    BK "BACKUP/JOURNAL/LIST NOCHG.BCK/SAVE_SET"
+END CASE
+
+! ---- Physical operations ----
+
+CASE P01 "/PHYSICAL: a save to a blank reel, its listing, a restore to the target mounted foreign, a compare; refusals"
+    LOADREEL "<$TAPE_PHYS>"
+    ASKED "BACKUP/PHYSICAL/LOG/NOASSIST DUA2: MUA1:PHYS.BCK/REWIND/LABEL=PHYS01" "OVERWRITE"
+    BK "BACKUP/LIST/NOASSIST MUA1:PHYS.BCK/REWIND"
+    BK "BACKUP/LIST/FULL/NOASSIST MUA1:PHYS.BCK/REWIND"
+    FOREIGN "DUA3:"
+    BK "BACKUP/PHYSICAL/LOG/NOASSIST MUA1:PHYS.BCK/REWIND DUA3:"
+    BK "BACKUP/PHYSICAL/COMPARE/NOASSIST MUA1:PHYS.BCK/REWIND DUA3:"
+    BK "BACKUP/NOASSIST MUA1:PHYS.BCK/REWIND [.P01]"
+    BK "BACKUP/PHYSICAL/RECORD DUA2: X.BCK/SAVE_SET"
+    BK "BACKUP/PHYSICAL DUA2:[A]*.* X.BCK/SAVE_SET"
+    BK "BACKUP/PHYSICAL/IMAGE DUA2: X.BCK/SAVE_SET"
+    BK "BACKUP/PHYSICAL FULL.BCK/SAVE_SET DUA3:"
+    DCL "DISMOUNT DUA3:" TIMEOUT 120
+END CASE
+
+! ---- Copies and compares between disks ----
+
+CASE C01 "an image copy from the source to the target mounted foreign; the copy; an image compare"
+    SOURCE
+    FOREIGN "DUA3:"
+    BK "BACKUP/IMAGE/LOG DUA2: DUA3:"
+    BK "BACKUP/IMAGE/COMPARE DUA2: DUA3:"
+    RESTORED
+    V "DUA3:"
+    SOURCE
+END CASE
+
+CASE C02 "files copied to a directory, with /RECORD; compared with the files; a copy changed and compared again; a copy with /DELETE"
+    BK "BACKUP/LOG DUA2:[A]*.TXT;* [.C02]"
+    BK "BACKUP/COMPARE/LOG DUA2:[A]*.TXT;* [.C02]*.*;*"
+    DCL "OPEN/APPEND OUT [.C02]A1.TXT"
+    DCL "WRITE OUT ""a line more"""
+    DCL "CLOSE OUT"
+    BK "BACKUP/COMPARE DUA2:[A]A1.TXT [.C02]A1.TXT"
+    BK "BACKUP/RECORD/LOG DUA2:[B]*.TXT;* [.C02R]"
+    DCL "DIRECTORY/DATE=BACKUP DUA2:[B]*.TXT;*"
+    BK "BACKUP/DELETE/LOG [.C02]NEW.TXT;* [.C02D]"
+    DCL "DIRECTORY [.C02],[.C02D]"
+END CASE
+
+! ---- Restores ----
+
+CASE R03 "an image restore with /NOINITIALIZE over a target initialized otherwise; the incrementals oldest first"
+    DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT DUA2:" TIMEOUT 120
+    DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT DUA3:" TIMEOUT 120
+    DCL "INITIALIZE/CLUSTER_SIZE=3/MAXIMUM_FILES=100 DUA3: OTHER" TIMEOUT 300
+    FOREIGN "DUA3:"
+    LOADREEL "<$TAPE_FULL>"
+    BK "BACKUP/IMAGE/NOINITIALIZE/LOG/NOASSIST MUA1:FULL.BCK/REWIND DUA3:"
+    RESTORED
+    DCL "SHOW DEVICE/FULL DUA3:"
+    LOADREEL "<$TAPE_FULL>"
+    BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:INC1.BCK DUA3:"
+    LOADREEL "<$TAPE_FULL>"
+    BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:INC2.BCK DUA3:"
+    V "DUA3:"
+END CASE
+
+CASE R01 "an image restore from the reel, initialized from the save set; the volume; its BIG.DAT's map; an image compare"
+    FOREIGN "DUA3:"
+    BK "BACKUP/IMAGE/LOG/NOASSIST MUA1:FULL.BCK/REWIND DUA3:"
+    RESTORED
+    V "DUA3:"
+    DCL "DUMP/HEADER/BLOCKS=COUNT=0 DUA3:[A]BIG.DAT"
+    BK "BACKUP/IMAGE/COMPARE/NOASSIST MUA1:FULL.BCK/REWIND DUA3:"
+END CASE
+
+CASE R02 "the incrementals restored newest first, the manual's way; the volume after them; its files typed; ANALYZE/DISK_STRUCTURE"
+    LOADREEL "<$TAPE_FULL>"
+    BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:INC2.BCK DUA3:"
+    LOADREEL "<$TAPE_FULL>"
+    BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:INC1.BCK DUA3:"
+    V "DUA3:"
+    DCL "TYPE DUA3:[A]NEW.TXT,DUA3:[B]CHG.TXT,DUA3:[B]REN.TXT,DUA3:[A.SUB]S2.TXT"
+    DCL "ANALYZE/DISK_STRUCTURE DUA3:" TIMEOUT 300
+END CASE
+
+CASE R04 "files restored from an image save set; /INCREMENTAL refused with a file specification, a save-set qualifier, files"
+    BK "BACKUP/LOG/NOASSIST MUA1:FULL.BCK/REWIND/SELECT=[A]*.* [.R04]"
+    BK "BACKUP/LOG FULL.BCK/SAVE_SET/SELECT=[B...]*.* [.R04B...]"
+    BK "BACKUP/INCREMENTAL/NOASSIST MUA1:INC1.BCK DUA3:[A]"
+    BK "BACKUP/INCREMENTAL/NOASSIST MUA1:INC1.BCK/REWIND DUA3:"
+    BK "BACKUP/INCREMENTAL [.R04]*.* DUA3:"
+    DCL "DISMOUNT DUA3:" TIMEOUT 120
+END CASE

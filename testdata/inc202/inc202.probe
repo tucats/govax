@@ -1,0 +1,27 @@
+! inc202.probe: Phase 202's probe (README.md), VMS 7.1's image and
+! incremental backup: a volume on a blank disk saved whole and
+! incrementally, to reels and disk save sets, restored to another blank
+! disk, with /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copies, and
+! the refusals. "govax probe" sends the volume's maker, its changes, and
+! the look at a volume, makes the two blank disks and two blank reels,
+! runs inc202.script, and brings back the disks and reels as VMS left
+! them, with the image save set and the journals. The connection must
+! define TAPE_LOAD, TAPE_UNLOAD, DISK_LOAD, and DISK_UNLOAD (the
+! built-in simh connection's do), and simh's RQ2 and RQ3 be free.
+!
+!     govax probe --connection simh testdata/inc202
+PROBE inc202
+    SCRIPT "inc202.script"
+    SEND "INC202M.COM"
+    SEND "INC202C.COM"
+    SEND "INC202V.COM"
+    DISK SOURCE BLOCKS 2400 AS "vax/source.dsk"
+    DISK TARGET BLOCKS 2400 AS "vax/target.dsk"
+    TAPE FULL AS "vax/full.tap"
+    TAPE PHYS AS "vax/phys.tap"
+    FETCH "FULL.BCK" AS "vax/full.bck" BINARY
+    FETCH "INC202.BJL" AS "vax/inc202.bjl" BINARY
+    FETCH "BACKUP.BJL" AS "vax/backup.bjl" BINARY
+    CAPTURE "vax/inc202.capture"
+    ACCOUNT SYSTEM
+END PROBE

@@ -262,10 +262,11 @@ The program's are Phase 197's Part B. This phase's own:
 
 ## Subtasks
 
-1. The survey, decisions, and subtasks; the probe inc202 written.
+1. The survey, decisions, and subtasks; the probe inc202 written. (done
+   2026-12-22)
 2. A probe's disks: DISK lines, ATTACH DISK and DETACH DISK, DISK_LOAD
    and DISK_UNLOAD in the built-in connections; inc202 checked with
-   `govax probe --check` and run at govax.
+   `govax probe --check` and run at govax. (done 2026-12-22)
 3. /SINCE=BACKUP and the incremental save's selection (VMS 7.1's rule
    for modified directories); /RECORD's privilege.
 4. /CONFIRM and /DELETE.
@@ -284,6 +285,13 @@ The program's are Phase 197's Part B. This phase's own:
     refusals of their combinations.
 14. `TestINC202Oracle`, held to the probe's captures, reels, and disks.
 15. The documents.
+16. INITIALIZE of a disk with the volume's parameters: /CLUSTER_SIZE,
+    /MAXIMUM_FILES, /HEADERS, /EXTENSION, /DIRECTORIES, /INDEX,
+    /FILE_PROTECTION, and the rest of the DCL Dictionary's disk
+    qualifiers (inc202's V01 at govax: IVQUAL on /CLUSTER_SIZE; govax
+    had them only on INITIALIZE/CONTAINER).
+17. DUMP/HEADER (and /FILE_HEADER), a file's header as VMS's DUMP shows
+    it, held to inc202's V01 and R01 (govax's DUMP has no /HEADER).
 
 ## Probe
 
@@ -295,13 +303,50 @@ Decision 11).
 
 ## Where things stand
 
-Started 2026-12-22. The survey, decisions, and subtasks are written,
-and the questions are with the author.
+Started 2026-12-22. The survey, decisions, and subtasks are written;
+probes have disks (DISK lines); the probe inc202 is written, checked,
+and run at govax, ready for the author's run on simh. The questions are
+with the author.
 
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
 
+- Subtasks 1 and 2: the probe inc202 (`testdata/inc202`, its
+  README.md), 22 cases. A small volume made on a blank RX33 in DUA2:
+  (INC202M.COM: text files, an ACL, versions, a NOBACKUP file, a lost
+  file, a version limit) is saved whole with /RECORD to a reel (FULL)
+  and to a disk save set, changed twice (INC202C.COM: added, appended,
+  deleted, renamed, a directory made and deleted, a protection
+  changed), an incremental appended after each; then restored to
+  another blank RX33 in DUA3: with /NOINITIALIZE and the incrementals
+  oldest first (R03), and again initialized from the save set with the
+  incrementals newest first (R01, R02), which the disk is left holding.
+  Around them: /DELETE, /FAST, /JOURNAL and its listings, /CONFIRM,
+  /PHYSICAL (reel PHYS), an image copy and compare, file copies and
+  compares, the refusals, and Q01's later qualifiers. INC202V.COM shows
+  a volume (SHOW DEVICE/FULL, file IDs, sizes, owners, protections,
+  dates). The run brings back both disks, both reels, the disk image
+  save set, and both journals.
+- Probes have disks (Decision 2): a probe file's DISK line, a blank
+  disk of BLOCKS n or a copy of a fixture, `<$DISK_name>` to a script,
+  made and brought back with the reels (`termscript/probe.go`,
+  `reels.go`); ATTACH DISK and DETACH DISK, govax's out-of-band load
+  (`termscript/diskload.go`, `corevms.ScriptTerminal`, console's
+  `hostReels`, dclcmd's `AttachDisk` and `DetachDisk`); DISK_LOAD and
+  DISK_UNLOAD in the built-in simh, govax, and manual connections, and
+  appended to the author's own simh connection (its old copy kept as
+  `simh.connection.pre202`; RQ2 and RQ3 are free in its configuration).
+  multitest's `TestDiskLoad` loads a blank disk at a whole govax,
+  initializes and mounts it, and takes it out. SCRIPTING.md's "Disks".
+- inc202 checked with both connections (5,325 statements with simh's)
+  and run at govax from a scratch copy: every case runs to its end,
+  three recovered (the questions BACKUP/IMAGE, /CONFIRM, and /PHYSICAL
+  would ask, which govax doesn't have), the rest IVQUAL where govax
+  lacks a qualifier. Two gaps outside BACKUP showed up, now subtasks 16
+  and 17: INITIALIZE of a disk refuses /CLUSTER_SIZE (and the other
+  volume parameters, which govax had only on INITIALIZE/CONTAINER), and
+  DUMP has no /HEADER. govax names an RX33 by its size, as VMS does.
 - Subtask 1: the survey (the manual's chapter 7, govax's BACKUP and
   ods2), ten decisions, four questions for the author, and fifteen
   subtasks.
