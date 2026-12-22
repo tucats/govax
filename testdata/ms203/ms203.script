@@ -1,0 +1,322 @@
+! ms203.script - Phase 203's probe (README.md): the tapes milestone, the
+! tape program's four parts in one run.
+!
+!   F  files to a labeled tape and back: text, binary, and a procedure
+!      copied to a reel, listed, copied back, compared, typed, and a
+!      file added to the volume
+!   W  a week of backups: a volume made on a blank disk, an image save
+!      with /RECORD on Monday, incrementals on Tuesday and Wednesday on
+!      the same reel, and on Thursday the image and the incrementals
+!      restored to another blank disk, newest first, and checked
+!   M  a save set across two reels of a million bytes, BACKUP asking
+!      for the second at the terminal; restored across both, compared
+!   G  a tape govax wrote (fixtures/govax.tap, made by "govax tape
+!      build"), attached with simh's scan of it, mounted, listed, typed,
+!      copied back, and compared with the files it was made from
+!
+! "govax probe --connection simh testdata/ms203" runs it, logged in as
+! SYSTEM at OPA0:; its default directory is the probe's. MUA1: holds the
+! reels the cases write, MUA2: the reel govax wrote; DUA2: and DUA3: are
+! RX33 disks. Every BACKUP command says /NOASSIST, so that its questions
+! come to the terminal.
+!
+! The disks and reels (ms203.probe):
+!
+!   SOURCE    DUA2:, blank: the week's volume
+!   TARGET    DUA3:, blank: the volume restored on Thursday
+!   FILES     blank: F01 and F02's volume, MS203F
+!   WEEK      blank: the week's save sets, labeled WEEK01
+!   MV1, MV2  blank: M01's save set across two reels, MV0001 and MV0002
+!   GOVAX     govax's fixture: GOVAX1, NOTES.TXT and DATA.BIN
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+! A case that goes wrong may leave BACKUP waiting at its prompt or for a
+! volume: Ctrl/Y ends it.
+RECOVER
+    DCL_INTERRUPT
+    DCL "SET DEFAULT 'HERE'"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+END RECOVER
+
+! A disk is dismounted /NOUNLOAD throughout, and so is a tape: VMS's
+! DISMOUNT unloads both, and the drive is then empty until the medium
+! is put back.
+CLEANUP
+    DCL_INTERRUPT
+    DCL "SET DEFAULT 'HERE'"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+    DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:" TIMEOUT 120
+    DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+    DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+    DCL "DELETE/NOLOG [.F02]*.*;*,[.M02]*.*;*,[.G01]*.*;*"
+    DCL "SET PROTECTION=(O:RWED) F02.DIR;*,M02.DIR;*,G01.DIR;*"
+    DCL "DELETE/NOLOG F02.DIR;*,M02.DIR;*,G01.DIR;*"
+    DCL "DELETE/NOLOG MID.DAT;*,BIG%.DAT;*"
+    TAPE_UNLOAD 1
+    TAPE_UNLOAD 2
+    DISK_UNLOAD 2
+    DISK_UNLOAD 3
+END CLEANUP
+
+! LOADREEL puts reel in MUA1:, after dismounting the drive if it is
+! mounted and taking out whatever reel is there. LOADSET does the same
+! with a capacity of a million bytes, so that a save set of some 1.4
+! megabytes needs two reels.
+PROCEDURE LOADREEL reel
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+    TAPE_UNLOAD 1
+    TAPE_LOAD 1 "<$reel>"
+END PROCEDURE
+
+PROCEDURE LOADSET reel
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+    TAPE_UNLOAD 1
+    TAPE_LOAD 1 "<$reel>" CAPACITY 1
+END PROCEDURE
+
+! FINISH waits for DCL's prompt after a BACKUP command that may still
+! ask something, so that a case that doesn't expect it doesn't hang. A
+! question at its "BACKUP> " prompt is answered with ANSWER (QUIT unless
+! given); a second question, a request for a volume at the terminal,
+! and a request to the operator are ended by Ctrl/Y. Each is noted.
+! Then $STATUS is shown.
+PROCEDURE FINISH TIMEOUT=300 ANSWER=QUIT
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "<NUL>$ "
+        WHEN "BACKUP> "
+            NOTE "BACKUP asked a question: <$ANSWER>"
+            SYNC QUIET 2
+            TYPE "<$ANSWER>"
+            WAIT FIRST TIMEOUT 120
+                WHEN "<NUL>$ "
+                WHEN "BACKUP> "
+                    NOTE "BACKUP asked again: Ctrl/Y"
+                    DCL_INTERRUPT
+                WHEN "when ready"
+                    NOTE "BACKUP asked for a volume: Ctrl/Y"
+                    SYNC QUIET 2
+                    DCL_INTERRUPT
+            END WAIT
+        WHEN "when ready"
+            NOTE "BACKUP asked for a volume: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+        WHEN "Please mount volume"
+            NOTE "BACKUP asked the operator for a volume: Ctrl/Y"
+            SYNC QUIET 2
+            DCL_INTERRUPT
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+END PROCEDURE
+
+! BK types a BACKUP command and FINISHes it, a question it may ask
+! answered with ANSWER.
+PROCEDURE BK command TIMEOUT=300 ANSWER=QUIT
+    TYPE "<$command>"
+    FINISH TIMEOUT <$TIMEOUT> ANSWER "<$ANSWER>"
+END PROCEDURE
+
+! ASK waits for a question at BACKUP's "BACKUP> " prompt and answers it
+! with answer. A command that asks nothing, or asks for a volume
+! instead, fails the case.
+PROCEDURE ASK answer TIMEOUT=300
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "BACKUP> "
+            SYNC QUIET 2
+            TYPE "<$answer>"
+        WHEN "<NUL>$ "
+            FAIL "BACKUP asked nothing"
+        WHEN "when ready"
+            FAIL "BACKUP asked for a volume, not a question"
+    END WAIT
+END PROCEDURE
+
+! ASKED types a BACKUP command that is to ask a question, answers it
+! with answer, and FINISHes it.
+PROCEDURE ASKED command answer
+    TYPE "<$command>"
+    ASK "<$answer>"
+    FINISH
+END PROCEDURE
+
+! READY waits for BACKUP's request for a volume at the terminal ("Enter
+! "YES" when ready"), loads reel in MUA1: with a capacity of a million
+! bytes, and answers YES.
+PROCEDURE READY reel TIMEOUT=900
+    WAIT "when ready" TIMEOUT <$TIMEOUT>
+    SYNC QUIET 2
+    TAPE_UNLOAD 1
+    TAPE_LOAD 1 "<$reel>" CAPACITY 1
+    TYPE "YES"
+END PROCEDURE
+
+! READWANTS waits for BACKUP's next question while it reads a set:
+! either a request for a volume ("when ready"), answered with reel, or a
+! question at its prompt (a reel of the wrong volume), answered NEW and
+! then the request that follows with reel.
+PROCEDURE READWANTS reel TIMEOUT=900
+    WAIT FIRST TIMEOUT <$TIMEOUT>
+        WHEN "when ready"
+            SYNC QUIET 2
+            TAPE_UNLOAD 1
+            TAPE_LOAD 1 "<$reel>" CAPACITY 1
+            TYPE "YES"
+        WHEN "BACKUP> "
+            NOTE "BACKUP asked about the reel: NEW"
+            SYNC QUIET 2
+            TYPE "NEW"
+            READY "<$reel>"
+    END WAIT
+END PROCEDURE
+
+! V shows a volume: INC202V.COM.
+PROCEDURE V device
+    DCL "@INC202V <$device>" TIMEOUT 300
+END PROCEDURE
+
+! FOREIGN mounts a drive foreign, for an image restore, after
+! dismounting it if it is mounted.
+PROCEDURE FOREIGN device
+    DCL "IF F$GETDVI(""<$device>"",""MNT"") THEN DISMOUNT/NOUNLOAD <$device>" TIMEOUT 120
+    DCL "MOUNT/FOREIGN <$device>" TIMEOUT 120
+END PROCEDURE
+
+! RESTORED dismounts the target and mounts it as a Files-11 volume, its
+! label whatever the restore gave it.
+PROCEDURE RESTORED
+    DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+    DCL "MOUNT/OVERRIDE=IDENTIFICATION DUA3:" TIMEOUT 120
+END PROCEDURE
+
+SETUP
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "SET TERMINAL/WIDTH=132"
+    DISK_LOAD 2 "<$DISK_SOURCE>" RX33
+    DISK_LOAD 3 "<$DISK_TARGET>" RX33
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the drives"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE MUA1:,MUA2:,DUA2:,DUA3:"
+END CASE
+
+! ---- Files to a labeled tape and back ----
+
+CASE F01 "files to a labeled tape: a blank reel initialized and mounted, a text file, a binary file, and a procedure copied to it, listed in full"
+    LOADREEL "<$TAPE_FILES>"
+    DCL "INITIALIZE MUA1: MS203F" TIMEOUT 120
+    DCL "MOUNT MUA1: MS203F" TIMEOUT 120
+    DCL "COPY/LOG MS203T.TXT MUA1:" TIMEOUT 120
+    DCL "COPY/LOG MS203B.BIN MUA1:" TIMEOUT 120
+    DCL "COPY/LOG INC202M.COM MUA1:" TIMEOUT 120
+    DCL "DIRECTORY/FULL MUA1:" TIMEOUT 120
+    DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+END CASE
+
+CASE F02 "the files back: the tape mounted read-only, its files copied to a directory and compared, one typed; then a file added to the volume"
+    DCL "MOUNT/NOWRITE MUA1: MS203F" TIMEOUT 120
+    DCL "CREATE/DIRECTORY [.F02]"
+    DCL "COPY/LOG MUA1:*.* [.F02]" TIMEOUT 120
+    DCL "DIFFERENCES MS203T.TXT [.F02]MS203T.TXT"
+    DCL "DIFFERENCES MS203B.BIN [.F02]MS203B.BIN"
+    DCL "DIFFERENCES INC202M.COM [.F02]INC202M.COM"
+    DCL "DIRECTORY/FULL [.F02]MS203B.BIN"
+    DCL "TYPE MUA1:MS203T.TXT" TIMEOUT 120
+    DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+    DCL "MOUNT MUA1: MS203F" TIMEOUT 120
+    DCL "COPY/LOG INC202V.COM MUA1:" TIMEOUT 120
+    DCL "DIRECTORY MUA1:" TIMEOUT 120
+    DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+END CASE
+
+! ---- A week of backups ----
+
+CASE W01 "Monday: the volume made on a blank disk; an image save with /RECORD to a blank reel"
+    DCL "INITIALIZE DUA2: MS203" TIMEOUT 300
+    DCL "MOUNT DUA2: MS203" TIMEOUT 120
+    DCL "@INC202M DUA2:" TIMEOUT 600
+    LOADREEL "<$TAPE_WEEK>"
+    ASKED "BACKUP/IMAGE/RECORD/LOG/NOASSIST DUA2: MUA1:MON.BCK/REWIND/LABEL=WEEK01" "OVERWRITE"
+END CASE
+
+CASE W02 "Tuesday: the day's changes, an incremental with /RECORD added to the reel"
+    DCL "@INC202C 1 DUA2:" TIMEOUT 300
+    BK "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:TUE.BCK/LABEL=WEEK01"
+END CASE
+
+CASE W03 "Wednesday: the day's changes, a second incremental; the volume as it stands"
+    DCL "@INC202C 2 DUA2:" TIMEOUT 300
+    BK "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:WED.BCK/LABEL=WEEK01"
+    V "DUA2:"
+END CASE
+
+CASE W04 "the week's reel: Monday's and Wednesday's save sets listed"
+    BK "BACKUP/LIST/NOASSIST MUA1:MON.BCK/REWIND"
+    BK "BACKUP/LIST/NOASSIST MUA1:WED.BCK/REWIND"
+END CASE
+
+CASE W05 "Thursday: the volume restored to a blank disk from Monday's image, then Wednesday's and Tuesday's incrementals; the volume, its files typed, ANALYZE/DISK_STRUCTURE"
+    DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+    FOREIGN "DUA3:"
+    LOADREEL "<$TAPE_WEEK>"
+    BK "BACKUP/IMAGE/LOG/NOASSIST MUA1:MON.BCK/REWIND DUA3:"
+    RESTORED
+    LOADREEL "<$TAPE_WEEK>"
+    BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:WED.BCK DUA3:"
+    LOADREEL "<$TAPE_WEEK>"
+    BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:TUE.BCK DUA3:"
+    V "DUA3:"
+    DCL "TYPE DUA3:[A]NEW.TXT,DUA3:[B]CHG.TXT,DUA3:[B]REN.TXT,DUA3:[A.SUB]S2.TXT"
+    DCL "ANALYZE/DISK_STRUCTURE DUA3:" TIMEOUT 300
+    DCL "DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+END CASE
+
+! ---- A save set across two reels ----
+
+CASE M01 "a save set across two blank reels of a million bytes (OVERWRITE each), BACKUP asking for the second at the terminal; the set listed across both"
+    DCL "@BCK201M" TIMEOUT 900
+    LOADSET "<$TAPE_MV1>"
+    TYPE "BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001"
+    ASK "OVERWRITE"
+    READY "<$TAPE_MV2>"
+    FINISH TIMEOUT 900 ANSWER "OVERWRITE"
+    LOADSET "<$TAPE_MV1>"
+    TYPE "BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND"
+    READWANTS "<$TAPE_MV2>"
+    FINISH TIMEOUT 900
+END CASE
+
+CASE M02 "the set restored across both reels, and the files compared"
+    LOADSET "<$TAPE_MV1>"
+    DCL "CREATE/DIRECTORY [.M02]"
+    TYPE "BACKUP/NOASSIST/LOG MUA1:MV.BCK/REWIND [.M02]"
+    READWANTS "<$TAPE_MV2>"
+    FINISH TIMEOUT 900
+    DCL "DIFFERENCES BIG1.DAT [.M02]BIG1.DAT"
+    DCL "DIFFERENCES BIG2.DAT [.M02]BIG2.DAT"
+END CASE
+
+! ---- A tape govax wrote ----
+
+CASE G01 "a tape govax wrote: attached with simh's scan, mounted, its files listed in full, typed, copied back, and compared with the files it was made from"
+    DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:" TIMEOUT 120
+    TAPE_UNLOAD 2
+    TAPE_LOAD 2 "<$TAPE_GOVAX>" SCAN YES
+    DCL "MOUNT/NOWRITE MUA2: GOVAX1" TIMEOUT 120
+    DCL "DIRECTORY/FULL MUA2:" TIMEOUT 120
+    DCL "TYPE MUA2:NOTES.TXT" TIMEOUT 120
+    DCL "CREATE/DIRECTORY [.G01]"
+    DCL "COPY/LOG MUA2:*.* [.G01]" TIMEOUT 120
+    DCL "DIFFERENCES MS203T.TXT [.G01]NOTES.TXT"
+    DCL "DIFFERENCES MS203B.BIN [.G01]DATA.BIN"
+    DCL "DIRECTORY/FULL [.G01]DATA.BIN"
+    DCL "DISMOUNT/NOUNLOAD MUA2:" TIMEOUT 120
+END CASE

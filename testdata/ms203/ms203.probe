@@ -1,0 +1,31 @@
+! ms203.probe: Phase 203's probe (README.md), the tapes milestone: files
+! to a labeled tape and back, a week of backups on one reel restored to
+! a blank disk, a save set across two reels, and a tape govax wrote
+! read on VMS. "govax probe" sends the text and binary files, the
+! volume's maker and changes and the look at a volume (inc202's), and
+! the data maker (bck201's), makes the disks and the blank reels, puts
+! the fixture GOVAX (govax's, mkfixtures) in its own reel, runs
+! ms203.script, and brings back the disks and reels as VMS left them.
+! The connection must define TAPE_LOAD (with CAPACITY and SCAN),
+! TAPE_UNLOAD, DISK_LOAD, and DISK_UNLOAD (the built-in simh
+! connection's do), and simh's RQ2, RQ3, TQ1, and TQ2 be free.
+!
+!     govax probe --connection simh testdata/ms203
+PROBE ms203
+    SCRIPT "ms203.script"
+    SEND "fixtures/notes.txt" AS "MS203T.TXT"
+    SEND "fixtures/data.bin" AS "MS203B.BIN" BINARY
+    SEND "../inc202/INC202M.COM" AS "INC202M.COM"
+    SEND "../inc202/INC202C.COM" AS "INC202C.COM"
+    SEND "../inc202/INC202V.COM" AS "INC202V.COM"
+    SEND "../bck201/BCK201M.COM" AS "BCK201M.COM"
+    DISK SOURCE BLOCKS 2400 AS "vax/source.dsk"
+    DISK TARGET BLOCKS 2400 AS "vax/target.dsk"
+    TAPE FILES AS "vax/files.tap"
+    TAPE WEEK AS "vax/week.tap"
+    TAPE MV1 AS "vax/mv1.tap"
+    TAPE MV2 AS "vax/mv2.tap"
+    TAPE GOVAX FROM "fixtures/govax.tap" AS "vax/govax.tap"
+    CAPTURE "vax/ms203.capture"
+    ACCOUNT SYSTEM
+END PROBE

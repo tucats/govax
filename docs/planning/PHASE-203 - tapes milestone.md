@@ -105,7 +105,7 @@ What the phases before it left (2026-12-22):
 3. Reel stepping (Decision 3). (done 2026-12-22)
 4. The milestone probe `testdata/ms203` written, its fixture built by
    `govax tape build`, run at govax; handed to the author for the simh
-   VAX.
+   VAX. (done 2026-12-22; the author's run to come)
 5. `docs/USING-TAPES.md`.
 6. USERS-GUIDE.md's chapters pointed at it, HELP, VAX-VMS-INTERNALS.md's
    section 8.9 finished, MACRO32-MANUAL.md's tape examples checked.
@@ -131,6 +131,28 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 4: the milestone probe, `testdata/ms203`. Eleven cases in
+  four parts (README.md): F01 and F02, files to a labeled reel and
+  back; W01 to W05, a week of backups on one reel (inc202's volume
+  maker and changes, sent from there) restored to a blank disk on
+  Thursday; M01 and M02, a save set across two reels of a million
+  bytes (bck201's data maker); G01, `fixtures/govax.tap`, built by
+  `govax tape build` and `add` (`mkfixtures`), loaded with SCAN YES,
+  mounted read-only on MUA2:, listed, typed, copied back, and
+  compared. Its labels follow VMS's own for such files (HDR2
+  `D0204802048` for text, as COPY wrote TP197T.TXT; `F0204800512` for
+  the binary). multitest's `TestMS203Oracle` runs it at govax (11 of
+  11 cases pass, in about two seconds) and reads the reels govax wrote
+  on the host through `tapehost`: FILES's files the bytes sent, GOVAX
+  unchanged. A mistake of mine found by the run and fixed in the
+  script: `DIFFERENCES [.F02]X X` compares a file with itself, since
+  the second specification is defaulted from the first, on VMS as on
+  govax; the comparisons name the original first. MS203B.BIN, sent as
+  undefined 512-byte records, comes back from the tape as one 2,048-byte
+  record padded with zeros, as VMS 7.1 wrote U.BIN (rms200), so
+  F02's DIFFERENCES of it finds one difference at govax; F02 lists it
+  in full so that VMS's run shows its own. Handed to the author:
+  `govax probe --connection simh testdata/ms203`.
 - Subtask 3: reel stepping. rms carries a stepper on a reel's
   attachment (`rms/reelstep.go`, `AttachOptions.Step`), called by
   `detachReel` once the reel is out, so every unload steps: IO$_UNLOAD,

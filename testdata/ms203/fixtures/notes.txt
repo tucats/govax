@@ -1,0 +1,11 @@
+Notes written on the host, put on a tape by govax tape build.
+
+The tape is labeled GOVAX1. It holds this file, NOTES.TXT, as
+variable-length records with carriage return carriage control, and
+DATA.BIN, 1,300 bytes as 512-byte fixed-length records.
+
+An empty line comes next.
+
+A line of 132 characters follows, for a record longer than a screen:
+123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012
+The last line.

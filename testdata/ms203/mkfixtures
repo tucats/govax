@@ -1,0 +1,17 @@
+#!/bin/sh
+# mkfixtures - builds ms203's fixture, fixtures/govax.tap, the tape that
+# govax wrote and the probe reads on VMS (README.md): a labeled volume,
+# GOVAX1, holding fixtures/notes.txt as NOTES.TXT (lines of text) and
+# fixtures/data.bin as DATA.BIN (512-byte fixed-length records). Run it
+# from this directory with a govax built from the tree:
+#
+#     go build -o /tmp/govax ../../cmd/govax && GOVAX=/tmp/govax ./mkfixtures
+#
+# The tape's dates are the day it was built, so a rebuilt fixture
+# differs from the committed one in its HDR1 labels alone.
+set -e
+GOVAX=${GOVAX:-govax}
+cd "$(dirname "$0")"
+"$GOVAX" tape build --replace fixtures/govax.tap GOVAX1 fixtures/notes.txt
+"$GOVAX" tape add --binary fixtures/govax.tap fixtures/data.bin
+"$GOVAX" tape files --full fixtures/govax.tap
