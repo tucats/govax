@@ -254,6 +254,13 @@ next.
     volume is not software enabled`, `%BACKUP-I-READYREAD, mount volume
     2 on _SIMVAX$MUA1: for reading`, `Enter "YES" when ready: `, then
     MOUNTED MV0002 and volume 2's summary. Subtask 6's.
+  - govax follows W03 now (`settleReel`): OVERWRITE without /REWIND
+    appends, a reel that isn't ANSI failing with LABELERR and NOTANSI
+    (`notANSI`; the writer's own refusal, `rms.ErrTapeNotANSI`, gives
+    the same) before any file is read, the tape left mounted;
+    LBLOVRWRITE pads the old label to 12 characters and the new to 6.
+    On a labeled reel of another label, OVERWRITE without /REWIND
+    appends to that volume (unconfirmed).
 
 - Subtask 3, second part: /ASSIST, the default, puts BACKUP's question
   to the operators (`backuptape.go`'s `askOperators`), held to M04's

@@ -186,7 +186,8 @@ func TestBackupAssistCancel201(t *testing.T) {
 // TestBackupAssistNew201: the operator's NEW unloads the reel, and
 // BACKUP waits, saying nothing, until another is loaded; it mounts that
 // one and asks about it in turn, as VMS 7.1's did (testdata/bck201's
-// W03, at the terminal).
+// W03, at the terminal). OVERWRITE, without /REWIND, then finds the blank
+// reel has no volume to append to, LABELERR and NOTANSI, as W03 did.
 func TestBackupAssistNew201(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -227,7 +228,7 @@ func TestBackupAssistNew201(t *testing.T) {
 
 	runUntilRequest(t, s, c, first)
 	c.Type("REPLY/TO=" + lastRequest(c.Transcript()) + ` "OVERWRITE"`)
-	runUntil(t, s, "%BACKUP-I-LBLOVRWRITE", a, c)
+	runUntil(t, s, "-BACKUP-F-NOTANSI", a, c)
 
 	a.Type("SHOW SYMBOL $STATUS")
 
@@ -242,14 +243,15 @@ func TestBackupAssistNew201(t *testing.T) {
 		t.Errorf("ALICE: no %q:\n%s", want, a.Transcript())
 	}
 
-	wantAfter(t, "ALICE", a.Transcript(), [2]string{"SHOW SYMBOL $STATUS", `$STATUS == "%X10000001"`})
+	// OVERWRITE without /REWIND appends, and the blank reel has no volume
+	// to append to: W03's LABELERR, the reel left as it was.
+	wantAfter(t, "ALICE", a.Transcript(),
+		[2]string{"BACKUP X.TXT MUA1:MONTHLY.BCK", "%BACKUP-I-OPREPLY, operator reply is \"OVERWRITE\"\n" +
+			"%BACKUP-F-LABELERR, error in tape label processing on MUA1:[000000]MONTHLY.BCK;\n" +
+			"-BACKUP-F-NOTANSI, tape is not valid ANSI format\n"},
+		[2]string{"SHOW SYMBOL $STATUS", `$STATUS == "%X10A3810C"`})
 
-	data, err := os.ReadFile(next)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if len(data) < 14 || string(data[4:14]) != "VOL1MONTHL" {
-		t.Errorf("the next reel's first record: % x", data[:min(len(data), 14)])
+	if data, err := os.ReadFile(next); err != nil || len(data) != 0 {
+		t.Errorf("the next reel: %d bytes, %v", len(data), err)
 	}
 }

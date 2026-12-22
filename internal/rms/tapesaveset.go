@@ -75,6 +75,10 @@ type TapeSaveSetVolume struct {
 // ErrSaveSetBlocks is a save set whose bytes aren't whole blocks.
 var ErrSaveSetBlocks = errors.New("rms: a save set's bytes aren't whole blocks")
 
+// ErrTapeNotANSI is a save set to be appended to a reel with no ANSI
+// volume labels, which has no volume to append it to.
+var ErrTapeNotANSI = errors.New("rms: the reel has no ANSI volume labels")
+
 // ScanTapeSaveSets reads the reel in device's drive from its beginning:
 // its volume labels and each file's header labels, to the end of the
 // volume. A reel that isn't labeled has no files. The reel is left after
@@ -197,7 +201,7 @@ func (t *MountTable) saveSetPlace(device string, u *TapeUnit, w TapeSaveSetWrite
 	}
 
 	if !v.Labels.Labeled() {
-		return 0, "", fmt.Errorf("rms: the reel in %s has no volume labels to append a save set after", device)
+		return 0, "", fmt.Errorf("%w to append a save set after in %s", ErrTapeNotANSI, device)
 	}
 
 	fileSet := w.FileSet

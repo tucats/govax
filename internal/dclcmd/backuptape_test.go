@@ -235,7 +235,8 @@ const (
 
 // TestBackupTapeQuestions: a reel that won't do is MOUNTERR and BACKUP's
 // question (testdata/bck201's W01 to W05, W10; docs/planning/PHASE-201
-// - BACKUP on tape.md, subtask 3). OVERWRITE begins a blank reel as the
+// - BACKUP on tape.md, subtask 3). OVERWRITE without /REWIND appends,
+// LABELERR on a blank reel; with /REWIND it begins the reel as the
 // label asked for (LBLOVRWRITE, MOUNTED again); QUIT dismounts the tape,
 // unloading the reel, and ends with ABORT; a reel not yet expired is
 // asked about without OVERWRITE, which is then no answer; with no answer
@@ -275,11 +276,22 @@ func TestBackupTapeQuestions(t *testing.T) {
 		return "%MOUNT-I-MOUNTED, " + label + " mounted on _GOVAX$MUA0:\n"
 	}
 
-	// A blank reel, OVERWRITE.
+	// A blank reel: OVERWRITE without /REWIND appends, and finds no ANSI
+	// volume (W03); with /REWIND it begins the reel as BCK001.
 	path := loadReel(t, s, "MUA0", false)
 
-	run("BACKUP A.TXT MUA0:A0.BCK/LABEL=BCK001", "OVERWRITE\n",
+	run("BACKUP/LOG A.TXT MUA0:A0.BCK/LABEL=BCK001", "OVERWRITE\n",
 		mounted("BCK001")+backupAsked(labelMismatch, askOverwrite)+
+			"%BACKUP-F-LABELERR, error in tape label processing on MUA0:[000000]A0.BCK;\n"+
+			"-BACKUP-F-NOTANSI, tape is not valid ANSI format\n", "10A3810C")
+
+	if labels := reelLabels(t, path); len(labels) != 0 {
+		t.Errorf("after OVERWRITE without /REWIND: %q", labels)
+	}
+
+	// The tape is still mounted, as VMS's was: no MOUNTED first.
+	run("BACKUP A.TXT MUA0:A0.BCK/LABEL=BCK001/REWIND", "OVERWRITE\n",
+		backupAsked(labelMismatch, askOverwrite)+
 			"%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is BCK001 \n\n"+
 			mounted("BCK001"), "10000001")
 

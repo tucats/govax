@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/tucats/govax/internal/ansilabel"
@@ -332,7 +333,13 @@ func (c *Context) forcedBackupEnd(status uint32) error {
 // it won't do, until it will: QUIT dismounts the tape, unloading the
 // reel, and ends the command with ABORT; NEW unloads it and waits for
 // the next reel, which BACKUP mounts and checks in turn; OVERWRITE
-// begins the reel anew as p's label (LBLOVRWRITE, then MOUNTED again).
+// with /REWIND begins the reel anew as p's label (LBLOVRWRITE, then
+// MOUNTED again). OVERWRITE without /REWIND only lets BACKUP past the
+// check: the save set is appended to the volume on the reel, and a reel
+// that isn't ANSI has none, LABELERR and NOTANSI before any file is
+// read, as VMS 7.1's said (testdata/bck201's W03, its fourth run). On a
+// labeled reel of another label, the save set is appended to that
+// volume, its label HDR1's file set (unconfirmed).
 // ownLabel says the reel's own label is the volume's (/EXACT_ORDER
 // without /LABEL). It settles p's file set: p's label on a reel begun
 // anew, else the reel's.
@@ -368,12 +375,24 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 
 			return backupMessage(vmsdef.BackupAbort)
 		case tapeOverwrite:
-			old := vmsdef.BackupNonANSI
-			if labels.Labeled() {
-				old = labels.Volume.ID // unconfirmed: the probe overwrote unlabeled reels
+			if !p.rewind {
+				if !labels.Labeled() {
+					return c.notANSI(t)
+				}
+
+				p.fileSet = labels.Volume.ID
+
+				return nil
 			}
 
-			c.Printf("%s\n\n", BackupLine(vmsdef.BackupLblOvrwrite, old, p.label))
+			// The old label is padded to 12 characters and the new to 6,
+			// as VMS 7.1 wrote "NON-ANSI    " and "OTHER " (W03).
+			old := vmsdef.BackupNonANSI
+			if labels.Labeled() {
+				old = fmt.Sprintf("%-12s", labels.Volume.ID) // unconfirmed: the probe overwrote unlabeled reels
+			}
+
+			c.Printf("%s\n\n", BackupLine(vmsdef.BackupLblOvrwrite, old, fmt.Sprintf("%-6s", p.label)))
 			c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_MOUNTED, p.label, c.driveName(t.physical)))
 
 			p.rewind, p.fileSet = true, p.label
@@ -448,6 +467,15 @@ func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Sum
 	return s.after(data)
 }
 
+// notANSI is BACKUP's failure for a save set to be appended to t's
+// reel, which holds no ANSI volume (testdata/bck201's W03):
+//
+//	%BACKUP-F-LABELERR, error in tape label processing on MUA1:[000000]MONTHLY.BCK;
+//	-BACKUP-F-NOTANSI, tape is not valid ANSI format
+func (c *Context) notANSI(t backupTape) error {
+	return backupMessageWith(vmsdef.BackupLabelErr, []uint32{vmsdef.BackupNotANSI}, t.physical+":[000000]"+t.name+";")
+}
+
 // tapeWriteFailure is BACKUP's OPENOUT for a save set on t that can't be
 // written, err the reason: the reel write-locked (SS$_WRITLCK) or the
 // drive empty (SS$_MEDOFL). What VMS 7.1 says is unconfirmed.
@@ -459,6 +487,8 @@ func (c *Context) tapeWriteFailure(t backupTape, err error) error {
 		causes = []uint32{ssWRITLCK}
 	case errors.Is(err, rms.ErrTapeNotLoaded):
 		causes = []uint32{ssMedOfl}
+	case errors.Is(err, rms.ErrTapeNotANSI):
+		return c.notANSI(t)
 	}
 
 	if len(causes) == 0 {

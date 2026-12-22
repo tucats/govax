@@ -115,6 +115,12 @@ var (
 	// /ASSIST's (testdata/bck201's M04): VMS 7.1's texts, govax's codes.
 	BackupOperAssist = backupCode(0x1FE8, 3)
 	BackupOpReply    = backupCode(0x1FE7, 3)
+
+	// A save set appended to a reel that isn't ANSI (W03, and the first
+	// run's listing of a blank reel): VMS 7.1's texts; LABELERR's code
+	// is its $STATUS's, %X10A3810C, NOTANSI's govax's.
+	BackupLabelErr = backupCode(0x1021, 4)
+	BackupNotANSI  = backupCode(0x1FE6, 4)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -183,6 +189,8 @@ func init() {
 		BackupLblOvrwrite: {"LBLOVRWRITE", "volume label !AS overwritten, new label is !AS "},
 		BackupOperAssist:  {"OPERASSIST", "operator assistance has been requested"},
 		BackupOpReply:     {"OPREPLY", "operator reply is \"!AS\""},
+		BackupLabelErr:    {"LABELERR", "error in tape label processing on !AS"},
+		BackupNotANSI:     {"NOTANSI", "tape is not valid ANSI format"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),
