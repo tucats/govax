@@ -225,6 +225,26 @@ question.
 
 ### 2026-12-21 (the phase starts)
 
+- The third run of bck201 at the simh VAX (kept in the exchange's
+  `bck201-run3`) stopped in W03, at simh's empty-reel defect again.
+  - W03's NEW: VMS unloads the reel itself (simh's DETACH found the
+    unit empty), says nothing, and waits. Once a reel is loaded it
+    mounts it (`%MOUNT-I-MOUNTED, MONTHL mounted`, the label the
+    name's first six characters) and checks it as before, asking the
+    question again for a reel that isn't BACKUP's. govax's NEW
+    (`settleReel`: dismount and unload, then wait for a reel) does the
+    same.
+  - The MONTHLY save, the reel still mounted from WEEKLY2's, printed no
+    MOUNTED before its MOUNTERR, as govax's `mountForBackup` does.
+  - LBLOVRWRITE's line is 81 columns; the terminal wrapped it ("WEEKL",
+    "Y "). BACKUP writes it as one line.
+  - OVERWRITE without /REWIND on the empty reel loaded after NEW halted
+    simh (`%SIM-ERROR: Unexpected internal error while processing event
+    for TQ1 which returned 66 - I/O error`), as the first run's listing
+    without /REWIND on an empty reel did; W01's OVERWRITE of an empty
+    reel, with /REWIND, works. NEWREEL is now a copy of tp197's
+    non-ANSI fixture, which VMS asks the same question about.
+
 - Subtask 3, first part: the reel checked and BACKUP's question at the
   terminal (`backuptape.go`'s `settleReel`).
   - A reel whose label isn't the one asked for (an unlabeled reel's
