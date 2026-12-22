@@ -276,6 +276,8 @@ func (s *TapeSaveSetWriter) BeginVolume(volume ansilabel.Volume1, protection *an
 		return tapeFailure(r, nil)
 	}
 
+	u.SetCharacteristics()
+
 	labels := []ansilabel.Label{&volume}
 	if protection != nil {
 		labels = append(labels, protection)
@@ -298,9 +300,15 @@ func (s *TapeSaveSetWriter) Close() (*ansilabel.Header1, error) {
 		return nil, err
 	}
 
-	if r, err := s.t.TapeUnit(s.device).SkipRecords(-1); err != nil || r.Outcome != TapeMark {
+	u := s.t.TapeUnit(s.device)
+	if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeMark {
 		return nil, tapeFailure(r, err)
 	}
+
+	// The drive doesn't report the tape mark that the skip met: VMS
+	// 7.1's DEVDEPEND after a save showed no EOF (testdata/bck201's W01,
+	// %X008005C0), however its BACKUP placed the tape.
+	u.eof = false
 
 	hdr1 := s.hdr1
 
@@ -327,7 +335,12 @@ func (s *TapeSaveSetWriter) end(kind ansilabel.Kind) error {
 
 // saveSetPlace positions u's reel where w goes, writing the volume's
 // labels first for /REWIND, and returns the save set's file sequence
-// number and its file set identifier.
+// number and its file set identifier. Once it knows where the save set
+// goes, and before it writes, it sets the drive's characteristics, as
+// VMS 7.1's BACKUP did: the density then reads GCR 6250 whatever was
+// asked (TapeDensity; testdata/bck201's W01, W05, W09), where a save
+// refused before it wrote (W03's NOTANSI) leaves BACKUP's sense, PE
+// 1600.
 func (t *MountTable) saveSetPlace(device string, u *TapeUnit, w TapeSaveSetWrite) (int, string, error) {
 	u.PackAck()
 
@@ -335,6 +348,8 @@ func (t *MountTable) saveSetPlace(device string, u *TapeUnit, w TapeSaveSetWrite
 		if r := u.Rewind(); r.Outcome != TapeOK {
 			return 0, "", tapeFailure(r, nil)
 		}
+
+		u.SetCharacteristics()
 
 		labels := []ansilabel.Label{&w.Volume}
 		if w.Protection != nil {
@@ -361,6 +376,8 @@ func (t *MountTable) saveSetPlace(device string, u *TapeUnit, w TapeSaveSetWrite
 	if fileSet == "" {
 		fileSet = v.Labels.Volume.ID
 	}
+
+	u.SetCharacteristics()
 
 	return len(v.Files) + 1, fileSet, nil
 }

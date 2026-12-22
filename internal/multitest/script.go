@@ -224,10 +224,25 @@ func (s *System) startScript(st *corevms.ScriptTerminal, name string, steps func
 	return s.startScriptWith(st, name, termscript.Options{Name: name}, steps, hangUp)
 }
 
+// LiveCaptureVariable names the environment variable that, set to a
+// host file's path, has every script that a System runs write its capture
+// there as it goes, appended: for a person watching a long probe's
+// oracle (tail -f), or finding where one that stalls is waiting, since
+// the Result's capture comes only at the end.
+const LiveCaptureVariable = "GOVAX_LIVE_CAPTURE"
+
 // startScriptWith is startScript with the Session's options.
 func (s *System) startScriptWith(st *corevms.ScriptTerminal, name string, opts termscript.Options, steps func(*termscript.Session) error, hangUp bool) <-chan *termscript.Result {
 	results := make(chan *termscript.Result, 1)
 	opts.Name = name
+
+	if path := os.Getenv(LiveCaptureVariable); path != "" && opts.Capture == nil {
+		if f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
+			s.t.Cleanup(func() { _ = f.Close() })
+			opts.Capture = f
+		}
+	}
+
 	sess := termscript.NewSession(st, opts)
 	deadline := time.Now().Add(s.budget)
 

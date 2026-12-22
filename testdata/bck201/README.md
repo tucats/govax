@@ -96,3 +96,28 @@ The connection must define TAPE_LOAD (with CAPACITY) and TAPE_UNLOAD,
 as the built-in simh connection does. A run at govax (`--connection
 govax`) writes its own reels into `vax/` too: delete them afterwards,
 since `vax/` holds VMS's.
+
+## The oracle
+
+multitest's `TestBCK201Oracle` runs the whole probe at govax, a
+multiuser system named SIMVAX and dated as the run at VMS was, and
+compares each case but S00 with `vax/bck201.capture`, after the masks
+(`bck201Masks`: rms200b's, then the version of VMS and the CPU ID in a
+listing, the files' creation times, simh's console, and the last
+prompt). It compares the reels govax writes with `vax/`'s, each up to
+its end of data: labels and tape marks byte for byte, and each save set
+block by its shape (size, kind, number, volume, block size, flags),
+since a block holds each system's files and dates. W08 differs, with
+the reason in `bck201Differ`: VMS's BACKUP failed with an ACCVIO on the
+tape mounted labelled, where govax refuses it.
+
+Two steps of the script differ at govax, each under `IF TARGET GOVAX`,
+since a govax SYNC waits for a read of the terminal: AFTERNEW waits for
+quiet (BACKUP, waiting for a reel after NEW, reads nothing), and M04
+types its SUBMIT without waiting for DCL's prompt, which the job's
+first request to the operator comes before at govax.
+
+`BCK201_DUMP=FILE` writes govax's capture, `BCK201_CASES=DIR` each
+case's masked text (ID.vms, ID.govax) and govax's reels, and
+`BCK201_ONLY=W01,W02` runs some cases. multitest's
+`GOVAX_LIVE_CAPTURE=FILE` writes the capture as it goes.

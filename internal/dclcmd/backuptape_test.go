@@ -521,8 +521,8 @@ func allReelLabels(t *testing.T, path string) []string {
 // tape, as VMS 7.1's BACKUP read them (testdata/bck201's R01 and R02,
 // and its first run's listing of a blank reel; docs/planning/PHASE-201 -
 // BACKUP on tape.md, subtask 5). BACKUP mounts the reel as its own
-// label, the listing's heading first; the drive alone lists every save
-// set, a name the one by it; without /REWIND the search goes forward
+// label, the listing's heading first; the drive alone lists the first
+// save set, a wildcard every one, a name the one by it; without /REWIND the search goes forward
 // from where the tape is, so a save set already passed is OPENIN and
 // NOSUCHFILE, as one that isn't there is; a restore and a compare take
 // the save set named; and a blank reel is LABELERR and NOTANSI.
@@ -578,10 +578,9 @@ func TestBackupFromTape(t *testing.T) {
 
 	got := run("BACKUP/LIST MUA0:/REWIND", "10000001",
 		heading+"%MOUNT-I-MOUNTED, BCK001 mounted on _GOVAX$MUA0:\nSave set:          A1.BCK\n",
-		"[T201]A.TXT;1", "[T201]B.TXT;1", "Total of 2 files", "End of save set\r\n\nSave set:          A2.BCK\n",
-		"Total of 1 file", "End of save set\r\n\n")
+		"[T201]A.TXT;1", "[T201]B.TXT;1", "Total of 2 files", "End of save set\r\n")
 
-	if strings.Count(got, "Save set:") != 2 {
+	if strings.Count(got, "Save set:") != 1 {
 		t.Errorf("the drive's listing:\n%s", got)
 	}
 

@@ -163,18 +163,22 @@ func (c *Context) backup(cmd BackupCommand) error {
 	}
 
 	// An input or an output on a tape drive is a save set, /SAVE_SET or
-	// not (backuptape.go).
-	if !cmd.Input.SaveSet {
-		if _, onTape := c.tapeSpecifier(cmd.Input); onTape {
-			cmd.Input.SaveSet = true
-		}
+	// not (backuptape.go). BACKUP moves the tape through rms, not the
+	// driver, so the drive's record (DEVDEPEND, DEVSTS) is brought up to
+	// date when it is done, as MOUNT's is, for SHOW DEVICE and $GETDVI.
+	if t, onTape := c.tapeSpecifier(cmd.Input); onTape {
+		cmd.Input.SaveSet = true
+
+		defer c.updateTapeDevice(t.physical)
 	}
 
-	if cmd.Output != nil && !cmd.Output.SaveSet {
-		if _, onTape := c.tapeSpecifier(*cmd.Output); onTape {
+	if cmd.Output != nil {
+		if t, onTape := c.tapeSpecifier(*cmd.Output); onTape {
 			out := *cmd.Output
 			out.SaveSet = true
 			cmd.Output = &out
+
+			defer c.updateTapeDevice(t.physical)
 		}
 	}
 

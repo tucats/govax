@@ -209,7 +209,8 @@ satisfied when the reel is loaded. bck201 asks each.
    continuation's label and checks, the reel change at the terminal and
    through OPCOM, a set read across volumes. (done 2026-12-21)
 7. `TestBCK201Oracle`: the probe run at govax, its captures and reels
-   held to VMS's with masks.
+   held to VMS's with masks. (done 2026-12-21; W08 differs, VMS's
+   BACKUP having failed with an ACCVIO)
 8. The documents: USERS-GUIDE.md's BACKUP section, HELP BACKUP,
    VAX-VMS-INTERNALS.md's tape section, PLAN.md, CLAUDE.md.
 
@@ -236,9 +237,9 @@ at the terminal with /NOASSIST, else through the TAPES operators;
 carries out the tape qualifiers; and lists, restores, and compares save
 sets on tape. Subtask 6 is done too: a save set goes on from reel to
 reel, written and read, the next reel asked for at the terminal or
-through OPCOM. Subtask 7, the oracle, is next. HELP BACKUP still
-describes /RELEASE_TAPE as refused and the other tape qualifiers as
-changing nothing, until subtask 8.
+through OPCOM. Subtask 7 is done: multitest's `TestBCK201Oracle`
+holds govax to every case but W08 (VMS's BACKUP failed with an ACCVIO
+there) and to every reel. Subtask 8, the documents, is next.
 
 Follow-ups found on the way: VMS splits a file's data records where
 its extents meet (MV.BCK's block 68, at BIG1.DAT's VBN 922), which a
@@ -250,6 +251,56 @@ else running, but by a script's ATTACH REEL.
 ## Progress log
 
 ### 2026-12-21 (the phase starts)
+
+- Subtask 7: `TestBCK201Oracle` (multitest), the whole probe run at
+  govax in some 15 seconds, every case but S00 compared with VMS's
+  capture after masks, and every reel, up to its end of data, labels
+  and tape marks byte for byte and each save set block by its shape.
+  What the first runs found, and fixed:
+  - **The drive after BACKUP.** BACKUP moves the tape through rms, not
+    the driver, so SHOW DEVICE and `$GETDVI` showed the drive as the
+    mount had left it (BOT, the mount's buffer size). BACKUP now brings
+    the drive's record up to date when it ends, as MOUNT does. VMS's
+    record settled what it should show: BACKUP's own mount makes the
+    buffer size the save set's block size (8192 after W01, mounted or
+    unloaded; a MOUNT/FOREIGN the user made keeps its 512, W08); the
+    density is PE 1600 after a BACKUP that wrote nothing (QUIT, a
+    refused OVERWRITE: BACKUP senses the drive after reading the
+    labels) and GCR 6250 after one that wrote (it sets the drive once
+    it knows where the save set goes, rms's `saveSetPlace`); the drive
+    reports neither BOT after BACKUP has read the labels nor EOF after
+    a save.
+  - **A foreign volume's owner.** SHOW DEVICE gave /BY_OWNER's UIC to
+    a labeled volume only; VMS showed [200,201] for BACKUP's foreign
+    mount too (W05), as `$GETDVI`'s OWNUIC already did.
+  - **NEW and OVERWRITE's mount.** The reel loaded after NEW keeps the
+    first mount's logical name (VMS's LOGVOLNAM stayed TAPE$WEEKLY with
+    MONTHL mounted, W03), where a save set's next volume gets its own
+    (TAPE$MV0002, M01); after OVERWRITE writes a new label, the mount
+    and the drive take it (VOLNAM OTHER).
+  - **The drive alone.** `BACKUP/LIST MUA1:/REWIND` lists the first save
+    set the search finds, not every one (R01); a wildcard lists every
+    one. Subtask 5 had read it otherwise, and HELP and the guide said so.
+  - **The script at govax.** A govax SYNC waits for a read of the
+    terminal: AFTERNEW now waits for quiet at govax (BACKUP waiting for
+    a reel after NEW reads nothing), and M04 types its SUBMIT without
+    waiting for DCL's prompt, since at govax the job's first request to
+    the operator came before it and SYNC passed over it. Each is under
+    `IF TARGET GOVAX`.
+  - **Masks.** rms200b's, then: the version of VMS in a listing (V7.1
+    against govax's V7.3) and the CPU ID that govax leaves out; the
+    listed files' creation times (when each system's disk got them);
+    simh's console where it echoed CONTINUE twice; the line end after
+    NEW, which went with simh's console; and the prompt that ends a
+    case, which VMS's capture gave the step after M04.
+  - **W08** is listed in `bck201Differ`: VMS's BACKUP failed with an
+    ACCVIO on the tape that the user had mounted labeled, having moved
+    it, where govax refuses the tape with DEVMOUNT and leaves it at
+    BOT. VMS's reel kept 352 stale bytes past its end of data from that
+    BACKUP, which the reel comparison now leaves out.
+  - multitest's `GOVAX_LIVE_CAPTURE=FILE` writes a script's capture as
+    it goes, which found M04's stall (the oracle's own capture comes
+    only at the end).
 
 - Subtask 6: save sets across reels, held to VMS's M01 to M04: their
   reels by backup's `TestVolumesAcrossReels` (MV.BCK read across

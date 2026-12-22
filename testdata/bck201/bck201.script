@@ -173,7 +173,13 @@ END PROCEDURE
 ! what BACKUP asks next is answered: YES for a request for the volume,
 ! OVERWRITE for the question about a reel that isn't BACKUP's.
 PROCEDURE AFTERNEW reel
-    SYNC QUIET 5
+    ! At govax, SYNC is a wait for a read of the terminal, which BACKUP,
+    ! waiting for a reel, doesn't make: quiet is waited for instead.
+    IF TARGET GOVAX
+        WAIT QUIET 5
+    ELSE
+        SYNC QUIET 5
+    END IF
     TAPE_UNLOAD 1
     TAPE_LOAD 1 "<$reel>"
     WAIT FIRST TIMEOUT 120
@@ -598,7 +604,14 @@ END CASE
 
 CASE M04 "/ASSIST in a batch job: the save set across two reels and its listing, the operator loading each"
     LOADSET "<$TAPE_AS1>"
-    DCL "SUBMIT/QUEUE=BCK201/NOPRINTER/NOTIFY/LOG='HERE'BCK201J.LOG BCK201J"
+    ! At govax the job's first request comes before DCL's prompt has been
+    ! waited for, which would pass over it: the command is typed, and
+    ! SERVE waits for the request.
+    IF TARGET GOVAX
+        TYPE "SUBMIT/QUEUE=BCK201/NOPRINTER/NOTIFY/LOG='HERE'BCK201J.LOG BCK201J"
+    ELSE
+        DCL "SUBMIT/QUEUE=BCK201/NOPRINTER/NOTIFY/LOG='HERE'BCK201J.LOG BCK201J"
+    END IF
     SERVE
     DCL "TYPE BCK201J.LOG" TIMEOUT 120
     DCL "DELETE BCK201J.LOG;*"

@@ -234,6 +234,14 @@ func (t *MountTable) SetTapeMountName(device, table, name string) {
 	}
 }
 
+// SetTapeMountLabel records label as the label of device's tape mount:
+// a foreign mount whose reel BACKUP has relabeled (OVERWRITE).
+func (t *MountTable) SetTapeMountLabel(device, label string) {
+	if m, ok := t.tapeMounts[normalizeDeviceName(device)]; ok {
+		m.Label = label
+	}
+}
+
 // DismountTape ends device's tape mount, leaving the reel where it is
 // (the caller unloads it, TapeUnit.Unload, unless the mount said
 // NoUnload). A drive with no tape mounted is a no-op.

@@ -236,12 +236,14 @@ func (c *Context) showTapeDeviceFull(d *iodev.Device) {
 	// without a VOL2 (testdata/tp197's I02).
 	if mounted && m.Labeled() {
 		protection = uint32(m.Protection)
+	}
 
-		// Its owner is the volume's, when it has one (testdata/ans199's
-		// P01 and P03).
-		if m.VolumeOwner != 0 {
-			ownerUIC = m.VolumeOwner
-		}
+	// A mounted volume's owner is the volume's, when it has one: a
+	// labeled volume's (testdata/ans199's P01 and P03), or the owner
+	// that BACKUP's mount gave a foreign one (/BY_OWNER, testdata/bck201's
+	// W05), as $GETDVI's OWNUIC is.
+	if mounted && m.VolumeOwner != 0 {
+		ownerUIC = m.VolumeOwner
 	}
 
 	c.vmsRow("Error count", d.ErrCnt, "Operations completed", d.OpCnt)

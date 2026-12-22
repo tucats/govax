@@ -59,6 +59,25 @@ type backupTape struct {
 	// BACKUP's mount stands, when hasOwner.
 	owner    uint32
 	hasOwner bool
+
+	// logical is the logical name that BACKUP's mount defines for the
+	// tape, "" for MOUNT's own, TAPE$label (settleReel's NEW).
+	logical string
+
+	// blockSize is a save's block size, which BACKUP's own mount makes
+	// the drive's buffer size, as VMS 7.1's did (testdata/bck201's W01:
+	// 8192 after BACKUP, mounted or not, where a MOUNT/FOREIGN the user
+	// made keeps its 512, W08); 0 for a read, whose mount keeps MOUNT's
+	// default (unconfirmed).
+	blockSize uint32
+}
+
+// updateTapeDevice brings the record of the tape drive physical up to
+// date with its unit, where a process's services are.
+func (c *Context) updateTapeDevice(physical string) {
+	if c.RTL != nil {
+		c.RTL.UpdateTapeDevice(physical)
+	}
 }
 
 // tapeSpecifier is spec's tape drive and save set name, when spec names
@@ -130,14 +149,14 @@ func (c *Context) mountForBackup(t backupTape, label, shown string, wait bool) e
 		return nil
 	}
 
-	q := MountQualifiers{Write: true, Foreign: true, Assist: true}
+	q := MountQualifiers{Write: true, Foreign: true, Assist: true, BlockSize: t.blockSize}
 	if t.hasOwner {
 		q.Owner, q.HasOwner = security.UIC(t.owner), true
 	}
 
-	err := c.mountTape(t.drive, t.physical, label, "", q, rms.MountPrivate)
+	err := c.mountTape(t.drive, t.physical, label, t.logical, q, rms.MountPrivate)
 	if err != nil && wait {
-		err = c.waitForReel(t.drive, t.physical, label, "", q, rms.MountPrivate, err)
+		err = c.waitForReel(t.drive, t.physical, label, t.logical, q, rms.MountPrivate, err)
 	}
 
 	if err != nil {
@@ -395,6 +414,18 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 			return c.tapeWriteFailure(t, err)
 		}
 
+		// BACKUP senses the drive once it has read the reel's labels: a
+		// reel that it then writes nothing on is left at the density that
+		// a sense reports, PE 1600, as VMS 7.1's were after QUIT and after
+		// a refused OVERWRITE (testdata/bck201's W01 to W03;
+		// rms.TapeDensity). The writes set it (rms's saveSetPlace). Nor
+		// does the drive report BOT after the read, as VMS 7.1's didn't
+		// after the refused OVERWRITE (W03), though ReadTapeLabels leaves
+		// the tape rewound.
+		u := c.Mounts.TapeUnit(t.physical)
+		u.Sensed()
+		u.HideBOT()
+
 		if ownLabel && labels.Labeled() {
 			p.label = labels.Volume.ID
 		}
@@ -443,10 +474,24 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 			c.densityWarning(t, *p)
 			c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_MOUNTED, p.label, c.driveName(t.physical)))
 
+			// The tape is mounted as its new label from now on, its
+			// logical name kept: VOLNAM OTHER, LOGVOLNAM TAPE$WEEKLY
+			// after W03's OVERWRITE of the reel mounted as MONTHL.
+			c.Mounts.SetTapeMountLabel(t.physical, p.label)
+			t.drive.VolName = p.label
+
 			p.rewind, p.fileSet = true, p.label
 
 			return nil
 		case tapeNew:
+			// The reel loaded for NEW keeps the first mount's logical
+			// name, as VMS 7.1's did: TAPE$WEEKLY for the reel mounted as
+			// MONTHL after it (testdata/bck201's W03). A save set's next
+			// volume gets a name of its own (M01's TAPE$MV0002).
+			if m, mounted := c.Mounts.TapeMounted(t.physical); mounted && t.logical == "" {
+				t.logical = m.LogicalName
+			}
+
 			_ = c.dismountTape(t.drive, t.physical, false)
 
 			if p.next != nil {
@@ -493,6 +538,7 @@ func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Sum
 	}
 
 	t.owner, t.hasOwner = opts.owner, opts.hasOwner
+	t.blockSize = summary.BlockSize
 
 	p := tapePlace{label: t.label(*cmd.Output), rewind: cmd.Output.Rewind}
 
@@ -695,10 +741,10 @@ func (c *Context) saveSetInputs(cmd BackupCommand, all bool) ([]*SaveSetInput, e
 //     set the tape has passed is "%BACKUP-F-OPENIN, error opening
 //     MUA1:[000000]A1.BCK; as input", "-SYSTEM-W-NOSUCHFILE, no such
 //     file", as one that isn't there is.
-//   - A listing of the drive alone, "MUA1:", or of a wildcard, "*.BCK",
-//     lists every save set that matches; a name lists the first by it.
-//     A restore or a compare takes the first that matches (unconfirmed
-//     for a wildcard).
+//   - A listing of a wildcard, "*.BCK", lists every save set that
+//     matches; a name lists the first by it, and the drive alone,
+//     "MUA1:", the first save set the search finds (R01). A restore or a
+//     compare takes the first that matches (unconfirmed for a wildcard).
 //   - A reel with no ANSI volume labels is LABELERR and NOTANSI.
 //   - The input's /LABEL isn't checked (unconfirmed: the probe gave it
 //     none).
@@ -707,7 +753,7 @@ func (c *Context) tapeInputs(cmd BackupCommand, t backupTape, all bool) ([]*Save
 		return nil, err
 	}
 
-	wild := t.name == "" || strings.ContainsAny(t.name, "*%")
+	wild := strings.ContainsAny(t.name, "*%")
 	want := func(name string) bool { return t.name == "" || rms.WildMatch(t.name, strings.ToUpper(name)) }
 
 	read, err := c.Mounts.ReadTapeSaveSets(t.physical, cmd.Input.Rewind, want, all && wild)
