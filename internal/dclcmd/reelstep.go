@@ -2,6 +2,7 @@ package dclcmd
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 
@@ -37,6 +38,13 @@ import (
 // told of its attaches (corevms's ContainerStepped,
 // ContainerSeriesEnded).
 
+// maxStackerCreated is the most blank reels one series creates with
+// Create. Each DISMOUNT steps the drive, so without a limit anyone who
+// may mount the drive could make host files, each up to the reel's
+// capacity, without end (docs/SECURITY.md, S3-2). An operator who wants
+// more attaches the series again.
+const maxStackerCreated = 99
+
 // reelStepper is the stepper for the series that req starts: its first
 // reel named from the container list when listed, its capacity
 // capacity.
@@ -44,6 +52,10 @@ func (c *Context) reelStepper(req ContainerRequest, listed bool, capacity int64)
 	// step refers to itself: each reel it loads gets the same stepper,
 	// so the series goes on from reel to reel.
 	var step rms.ReelStepper
+
+	// made counts the blank reels the series has created (Create), at
+	// most maxStackerCreated.
+	made := 0
 
 	step = func(t *rms.MountTable, device string, unloaded rms.Attachment) {
 		next, ok := rms.NextReelName(unloaded.Name)
@@ -65,14 +77,21 @@ func (c *Context) reelStepper(req ContainerRequest, listed bool, capacity int64)
 			opts.Class = c.listedClass(next)
 		}
 
-		if !opts.Create {
-			if full, err := hostpath.Expand(opts.Path); err == nil {
-				if _, err := os.Stat(full); errors.Is(err, fs.ErrNotExist) {
-					c.seriesEnded(device, unloaded, "")
+		missing := false
+		if full, err := hostpath.Expand(opts.Path); err == nil {
+			_, err := os.Stat(full)
+			missing = errors.Is(err, fs.ErrNotExist)
+		}
 
-					return
-				}
-			}
+		switch {
+		case missing && !opts.Create:
+			c.seriesEnded(device, unloaded, "")
+
+			return
+		case missing && made >= maxStackerCreated:
+			c.seriesEnded(device, unloaded, fmt.Sprintf("the series has created %d blank reels, the most it may", maxStackerCreated))
+
+			return
 		}
 
 		a, err := t.Attach(device, opts)
@@ -80,6 +99,10 @@ func (c *Context) reelStepper(req ContainerRequest, listed bool, capacity int64)
 			c.seriesEnded(device, unloaded, rms.ExplainOwn(err, false).Error())
 
 			return
+		}
+
+		if missing {
+			made++
 		}
 
 		if c.RTL != nil {

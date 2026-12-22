@@ -867,3 +867,61 @@ func TestHostFile(t *testing.T) {
 
 	expectReads(t, tp, true, []step{{"HDR1", StatusOK, 12}})
 }
+
+// TestPhysicalEnd: writes go on past EOT until the reel's physical end,
+// a tenth of the capacity past it and at least a mebibyte; a write that
+// would pass it isn't made (StatusEOM, the position and the file as
+// they were), so a program writing on past EOT can't grow the file
+// without limit. A tape with no capacity has no end (docs/SECURITY.md,
+// S3-1).
+func TestPhysicalEnd(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		capacity, end int64
+	}{
+		{100_000, 100_000 + physicalMargin},
+		{20_000_000, 22_000_000},
+		{0, 0},
+	} {
+		tp, _, buf := open(t, nil, Options{Capacity: c.capacity})
+		if got := tp.PhysicalEnd(); got != c.end {
+			t.Errorf("capacity %d: physical end %d, want %d", c.capacity, got, c.end)
+		}
+
+		if c.end == 0 {
+			continue
+		}
+
+		record := fill(65_000, 'x')
+
+		writes := 0
+		for {
+			st, err := tp.WriteRecord(record, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if st == StatusEOM {
+				break
+			}
+
+			if writes++; writes > int(c.end/int64(len(record)))+2 {
+				t.Fatalf("capacity %d: %d writes, none refused", c.capacity, writes)
+			}
+		}
+
+		at := tp.Position()
+		if at > c.end || at+int64(len(record))+8 <= c.end || !tp.EOT() {
+			t.Errorf("capacity %d: refused at %d, physical end %d", c.capacity, at, c.end)
+		}
+
+		if size := int64(len(buf.Bytes())); size != at {
+			t.Errorf("capacity %d: the file is %d bytes after the refused write, want %d", c.capacity, size, at)
+		}
+
+		if st, _ := tp.WriteTapeMark(); st != StatusOK {
+			t.Errorf("capacity %d: a tape mark that fits is %v", c.capacity, st)
+		}
+	}
+}

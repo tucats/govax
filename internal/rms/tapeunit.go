@@ -56,9 +56,10 @@ const (
 	// there and didn't move.
 	TapeEndOfVolume
 
-	// TapeEOT: an operation stopped at the end-of-tape marker (the
-	// reel's capacity). No operation of a unit gives it now: VMS 7.1's
-	// skips went past the marker (testdata/drv198's E02).
+	// TapeEOT: a write that would pass the reel's physical end, past
+	// its end-of-tape marker (tapeimage's PhysicalEnd), wasn't made.
+	// Skips never give it: VMS 7.1's went past the marker
+	// (testdata/drv198's E02).
 	TapeEOT
 
 	// TapeOverrun: the record read was larger than the buffer. Data
@@ -553,6 +554,9 @@ func (u *TapeUnit) written(st tapeimage.Status, err error, n int) (TapeResult, e
 		return TapeResult{Outcome: TapeDataError}, err
 	case st == tapeimage.StatusWriteLocked:
 		return TapeResult{Outcome: TapeWriteLocked}, nil
+	case st == tapeimage.StatusEOM:
+		// The reel's physical end, past its EOT marker: nothing written.
+		return TapeResult{Outcome: TapeEOT}, nil
 	}
 
 	return TapeResult{Count: n}, nil

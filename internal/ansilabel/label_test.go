@@ -676,11 +676,13 @@ func FuzzParse(f *testing.F) {
 }
 
 // FuzzFileSpec feeds ParseFileSpec anything: it may fail but never
-// panic, and a name it reads fits a tape.
+// panic, a name it reads fits a tape, and a version is from -32,767
+// (a relative version) to 32,767.
 func FuzzFileSpec(f *testing.F) {
 	f.Add(`"AB2&D""FgHI*k4"" -M";2`)
 	f.Add("TP*.T%T;*")
 	f.Add("ABC.DEF.7")
+	f.Add("0;-1")
 
 	f.Fuzz(func(t *testing.T, spec string) {
 		fs, err := ParseFileSpec(spec)
@@ -688,7 +690,7 @@ func FuzzFileSpec(f *testing.F) {
 			return
 		}
 
-		if len(fs.Name) > MaxNameSize || fs.Version < 0 || fs.Version > MaxVersion {
+		if len(fs.Name) > MaxNameSize || fs.Version < -MaxVersion || fs.Version > MaxVersion {
 			t.Fatalf("%q: %+v", spec, fs)
 		}
 	})

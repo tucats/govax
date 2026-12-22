@@ -440,5 +440,29 @@ func TestTapeUnit_eot(t *testing.T) {
 	}
 }
 
+// TestTapeUnit_physicalEnd: a write that would pass the reel's physical
+// end, past EOT, isn't made, TapeEOT with no count, and the position
+// stays (docs/SECURITY.md, S3-1).
+func TestTapeUnit_physicalEnd(t *testing.T) {
+	t.Parallel()
+
+	_, u := loadedUnit(t, makeReel(t, nil), false, 300)
+
+	block := pattern(60_000, 1)
+	for range 17 { // 17 × 60,008 bytes reach a mebibyte past 300
+		r, err := u.Write(block)
+		expect(t, "Write", r, err, TapeOK, len(block))
+	}
+
+	at := u.Position()
+
+	r, err := u.Write(block)
+	expect(t, "Write past the physical end", r, err, TapeEOT, 0)
+
+	if u.Position() != at || !u.State().EOT {
+		t.Errorf("after the refused write: position %d (was %d), %+v", u.Position(), at, u.State())
+	}
+}
+
 // ok reports whether o is TapeOK.
 func (o TapeOutcome) ok() bool { return o == TapeOK }

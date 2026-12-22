@@ -62,7 +62,8 @@ const (
 
 	// StatusEOM: an operation forward reached the end of medium: the end
 	// of the good data (the attach scan's end), an end-of-medium marker,
-	// or the end of the file.
+	// or the end of the file. For a write, the reel's physical end
+	// (PhysicalEnd): the write wasn't made.
 	StatusEOM
 
 	// StatusInvalid: what's at the position isn't a well-formed object:
@@ -199,6 +200,24 @@ func (t *Tape) AtBOT() bool { return t.pos < wordSize }
 // EOT reports whether the tape is at or past its end-of-tape warning:
 // its position at or past its capacity, when it has one.
 func (t *Tape) EOT() bool { return t.capacity > 0 && t.pos >= t.capacity }
+
+// PhysicalEnd is where the reel runs out, as a real reel runs out a
+// short way past its end-of-tape marker: a tenth of the capacity past
+// it, and at least a mebibyte, room for software warned by EOT to end
+// the volume. 0 means no end, for a tape with no capacity. Without it, a
+// program that wrote on past EOT would grow the host's file without
+// limit (docs/SECURITY.md, S3-1). simh's reels have no physical end;
+// where govax's lies is its own choice.
+func (t *Tape) PhysicalEnd() int64 {
+	if t.capacity <= 0 {
+		return 0
+	}
+
+	return t.capacity + max(t.capacity/10, physicalMargin)
+}
+
+// physicalMargin is the least room past EOT that PhysicalEnd allows.
+const physicalMargin = 1 << 20
 
 // Capacity is the tape's capacity (Options.Capacity): 0 for none.
 func (t *Tape) Capacity() int64 { return t.capacity }
@@ -626,6 +645,14 @@ func (t *Tape) write(b []byte) (Status, error) {
 		t.notUpdated = true
 
 		return StatusWriteLocked, nil
+	}
+
+	// A write that would end past the physical end of the reel isn't
+	// made: the tape has run out (StatusEOM).
+	if end := t.PhysicalEnd(); end > 0 && t.pos+int64(len(b)) > end {
+		t.notUpdated = true
+
+		return StatusEOM, nil
 	}
 
 	if _, err := t.m.WriteAt(b, t.pos); err != nil {

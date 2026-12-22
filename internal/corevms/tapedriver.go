@@ -434,6 +434,12 @@ func (env *Environment) tapeWritten(req *ioRequest, unit *rms.TapeUnit, r rms.Ta
 		return env.tapeDone(req, unit, st, 0)
 	}
 
+	// The reel ran out, past its EOT marker: nothing was written
+	// (docs/SECURITY.md, S3-1).
+	if r.Outcome == rms.TapeEOT {
+		return env.tapeDone(req, unit, ssEndOfTape, 0)
+	}
+
 	status := uint32(ssNormal)
 	if unit.State().EOT {
 		status = ssEndOfTape

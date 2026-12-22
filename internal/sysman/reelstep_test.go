@@ -227,3 +227,47 @@ func TestContainerStepBackward(t *testing.T) {
 		t.Errorf("set_03.tap, the reel the unload stepped to, should be blank: %v, %v", info, err)
 	}
 }
+
+// TestContainerStepCreateLimit: a series with /CREATE creates at most 99
+// blank reels; the step after the 99th ends the series, the drive empty
+// and no file made, and the operators are told why (docs/SECURITY.md,
+// S3-2).
+func TestContainerStepCreateLimit(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := containerSystem(t)
+	root := s.Console.HostRoot
+
+	session(t, s, fmt.Sprintf(`CONTAINER ATTACH/STEP/CREATE MUA0: "%s"`, filepath.Join(root, "c_001.tap")))
+
+	var out strings.Builder
+	for range 100 {
+		out.WriteString(runLines(s, "MOUNT/FOREIGN MUA0:", "DISMOUNT MUA0:"))
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "c_100.tap")); err != nil {
+		t.Errorf("the 99th blank reel, c_100.tap, wasn't made: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "c_101.tap")); err == nil {
+		t.Error("a 100th blank reel, c_101.tap, was made")
+	}
+
+	if a, ok := s.Console.RTL.Mounts.AttachmentOf("MUA0"); ok {
+		t.Errorf("MUA0 still holds %s", a.Path)
+	}
+
+	if !strings.Contains(out.String(), "the series has created 99 blank reels, the most it may") {
+		t.Errorf("the operators weren't told why the series ended:\n%s", lastLines(out.String(), 12))
+	}
+}
+
+// lastLines is the last n lines of text.
+func lastLines(text string, n int) string {
+	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+
+	return strings.Join(lines, "\n")
+}

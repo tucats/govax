@@ -133,6 +133,28 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 7, the review's fixes and probes. A reel's file had no
+  physical end: a drive with a capacity wrote on past its EOT for as
+  long as a program went on writing, so a user who could mount a drive
+  could fill the host's disk. A reel now has one (`tapeimage`'s
+  `PhysicalEnd`): its capacity and a tenth more, at least a megabyte.
+  A write past it fails with nothing written, the driver's
+  `SS$_ENDOFTAPE` with a count of 0 (rms's `TapeEOT`), as a real
+  drive's tape runs off its reel. A series with `/CREATE` made a blank
+  reel at every DISMOUNT without limit, the number widened past 99; it
+  now creates at most 99 (`maxStackerCreated`, dclcmd/reelstep.go), the
+  operators told why the series ended. multitest's `tapesec203_test.go`
+  probes what a remote user can do: a series a remote operator started
+  from the container list goes on after that operator logs out, each
+  step reading the list again and ending at a name it lacks;
+  with the host locked, `/STEP` and `/CREATE` by host path are refused
+  even with SYSPRV, and no file is made; and an unprivileged user can't
+  mount a drive by the TAPE template's protection, nor reach a labeled
+  tape another user has mounted, even with the drive open to the world.
+  The decoders were fuzzed (tapeimage's `FuzzTape`, ansilabel's
+  `FuzzParse` and `FuzzFileSpec`, backup's `FuzzRead`). `FuzzFileSpec`'s
+  check refused a relative version (`0;-1`), which Phase 200 made
+  legal; the check was wrong, not the parser, and the case is a seed.
 - Subtask 6: USERS-GUIDE.md points to USING-TAPES.md beside its list of
   manuals, at the tape bullet of "Containers in drives", and at "Files
   on a tape"; HELP GOVAX has a Tapes topic (the help library
