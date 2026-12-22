@@ -252,7 +252,7 @@ questions, and a progress log extended as that phase is worked.
 | 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (`rms.TapeStream`, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, DCL's file I/O, a program's RMS services, the refusals, FORTRAN and PL/I; volume sets (the switch in rms, the operator through OPCOM, REPLY/INITIALIZE_TAPE and /BLANK_TAPE); the probes `testdata/rms200` and `rms200b`, `TestRMS200Oracle` and `TestRMS200bOracle` — planned 2026-12-20, done 2026-12-21 |
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — done 2026-12-21 |
 | 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copy and compare between disks; INITIALIZE's disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable disk, SET MAGTAPE; the probes `testdata/inc202` and `mag202` — planned 2026-12-20, done 2026-12-22 |
-| 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone on govax and simh, `docs/USING-TAPES.md`, `govax tape` finished, the security review, close-out — drafted 2026-12-20 |
+| 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone: `govax tape files`, `extract`, `build`, and `add` (`internal/tapehost`); reel stepping, a stacker; `docs/USING-TAPES.md`; SECURITY.md's Survey 3; the probe `testdata/ms203` on simh, `TestMS203Oracle` and `TestMS203VMSReels` — drafted 2026-12-20, done 2026-12-22, which finished the tape program |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3511,8 +3511,35 @@ request: a foreign tape positioned, marked, rewound, or unloaded from
 DCL, each qualifier a function of the magtape driver. The probes
 `testdata/inc202` (23 cases) and `mag202` (13 cases), run on the
 author's simh, hold govax by multitest's `TestINC202Oracle` and
-`TestMAG202Oracle`, every case, reel, and disk. Phase 203, the tapes
-milestone, is next.
+`TestMAG202Oracle`, every case, reel, and disk.
+
+Phase 203, the tapes milestone, was done 2026-12-22, which finished the
+tape program. `govax tape` gained `files`, `extract`, `build`, and
+`add`, a labeled reel opened on the host as a drive of its own mount
+table (`internal/tapehost`), so the rules for records, text, and binary
+are COPY's and DIRECTORY's. A reel attached with stepping (SYSMAN's
+CONTAINER ATTACH/STEP, `--attach-step`) is a stacker: unloaded, it is
+followed by the next reel of its series, the last run of digits in its
+name counted up, each step an attach by the one place that decides
+attaches, a blank reel made only with /CREATE and at most 99 a series;
+it serves forward requests only. `docs/USING-TAPES.md` is the user's
+manual for tapes. SECURITY.md's Survey 3 (Appendix D) reviewed tapes in
+a multiuser system and fixed what it found: another user's private
+tape was reachable through RMS (now `RMS$_DNR` with `DEVALLOC`, as for
+a disk), a reel had no physical end past EOT, and a series could make
+blank reels without limit. Gaps found on the way were closed: COPY of
+an empty tape, a list of quoted host files concatenated, quotes inside
+a DCL parameter. The milestone probe `testdata/ms203` (files to a
+labeled tape and back, a week of image and incremental backups
+restored to a blank disk, a save set across two reels, and a reel
+govax built read on VMS) passed on the author's simh, and multitest's
+`TestMS203Oracle` holds govax to it in every case; `TestMS203VMSReels`
+reads every reel VMS wrote at govax, a volume restored from them held
+to VMS's own restore. Its last gaps were INITIALIZE's owner name (blank
+unless /USER_NAME gives one), `$GET` of undefined records (as long as
+the buffer, the last short), and a vertical tab at the terminal (four
+line feeds). The phase doc's "Where things stand" is the follow-up
+list.
 
 ## Candidate phases
 

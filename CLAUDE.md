@@ -250,8 +250,15 @@ disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT
 unloading a removable disk; SET MAGTAPE, `dclcmd/setmagtape.go` over
 `corevms/magtape.go`; held to `testdata/inc202` and `mag202` by
 multitest's `TestINC202Oracle` and `TestMAG202Oracle`) was done
-2026-12-22; its doc's "Where things stand" is the follow-up list, and
-Phase 203, the tapes milestone, is next.
+2026-12-22; its doc's "Where things stand" is the follow-up list.
+Phase 203 (the tapes milestone: `govax tape files`, `extract`, `build`,
+and `add` over `internal/tapehost`; reel stepping, a stacker, SYSMAN's
+CONTAINER ATTACH/STEP and `--attach-step`; `docs/USING-TAPES.md`;
+SECURITY.md's Survey 3, tapes in a multiuser system; the probe
+`testdata/ms203`, run on the author's simh, held to by multitest's
+`TestMS203Oracle`, with `TestMS203VMSReels` reading VMS's reels at
+govax) was done 2026-12-22, which finished the tape program; its doc's
+"Where things stand" is the follow-up list.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -306,8 +313,9 @@ entry), with its message, before moving on: the list of suspects to run to groun
   numbered `Sn-m`. A new survey is a new appendix, not a phase doc, and its
   results are folded into the guide. Survey 1 (2026-12-15) is external threats
   to a multiuser system; Survey 2 (Appendix C, the same day) is the sizes,
-  counts, and links in the binary formats and arguments Go code reads. Their
-  open findings are the security follow-up list.
+  counts, and links in the binary formats and arguments Go code reads; Survey 3
+  (Appendix D, 2026-12-22) is tapes in a multiuser system. Their open findings
+  are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`
   and the studies), `docs/MODE-STACKS.md`, `docs/DISK-DEVICES.md`, `docs/RMS-MACROS.md`.

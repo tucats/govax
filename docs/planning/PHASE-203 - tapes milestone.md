@@ -117,7 +117,7 @@ What the phases before it left (2026-12-22):
 8. `TestMS203Oracle`, after the author's run, and the reels VMS wrote
    read on govax. (done 2026-12-22)
 9. Close-out: PLAN.md's summary, CLAUDE.md, the follow-up list, the
-   author's hands-on check.
+   author's hands-on check. (done 2026-12-22; the hands-on check to come)
 
 ## Probe
 
@@ -127,9 +127,11 @@ multitest's `TestMS203Oracle`.
 
 ## Where things stand
 
-Subtasks 1 to 8 done 2026-12-22: the author's run of `testdata/ms203`
-passed on VMS 7.1, and govax matches it in every case. Subtask 9, the
-close-out, is next.
+The phase is done (2026-12-22), and with it the tape program (Phases
+197–203): the author's run of `testdata/ms203` passed on VMS 7.1,
+govax matches it in every case, and each side reads the other's reels.
+PLAN.md's summary and CLAUDE.md are written; the author's hands-on
+check of Phases 202 and 203 is to come.
 
 Follow-ups, to carry into the close-out's list:
 
@@ -156,6 +158,10 @@ Follow-ups, to carry into the close-out's list:
 
 ### 2026-12-22
 
+- Subtask 9: the close-out. PLAN.md's summary of the phase and its
+  index row, CLAUDE.md's phase list and SECURITY.md's surveys, and
+  "Where things stand" as the follow-up list. The author's hands-on
+  check of Phases 202 and 203 follows.
 - Subtask 8: the oracle. The author's run of `testdata/ms203` on simh
   passed all 11 cases. Their simh connection needed TAPE_LOAD's SCAN
   (subtask 1's) added to their copy; simh's scan of the GOVAX reel found
