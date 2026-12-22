@@ -251,7 +251,7 @@ questions, and a progress log extended as that phase is worked.
 | 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probes `testdata/ans199` and `ans199b` (VOL2 as VMS encodes it), `TestANS199Oracle` and `TestANS199bProbe` — planned and done 2026-12-20 |
 | 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (`rms.TapeStream`, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, DCL's file I/O, a program's RMS services, the refusals, FORTRAN and PL/I; volume sets (the switch in rms, the operator through OPCOM, REPLY/INITIALIZE_TAPE and /BLANK_TAPE); the probes `testdata/rms200` and `rms200b`, `TestRMS200Oracle` and `TestRMS200bOracle` — planned 2026-12-20, done 2026-12-21 |
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — done 2026-12-21 |
-| 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL; the probe `testdata/inc202` — drafted 2026-12-20 |
+| 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copy and compare between disks; INITIALIZE's disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable disk, SET MAGTAPE; the probes `testdata/inc202` and `mag202` — planned 2026-12-20, done 2026-12-22 |
 | 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone on govax and simh, `docs/USING-TAPES.md`, `govax tape` finished, the security review, close-out — drafted 2026-12-20 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
@@ -3487,8 +3487,32 @@ the next reel at the terminal or through OPCOM, for writing and for
 reading (`dclcmd/backupvolumes.go`). The probe `testdata/bck201`, four
 runs on the author's simh, holds govax by multitest's
 `TestBCK201Oracle`, every case and reel but W08, where VMS's BACKUP
-failed with an ACCVIO. Phase 202, image and incremental backup, is
-next.
+failed with an ACCVIO.
+
+Phase 202, image and incremental backup, was done 2026-12-22. BACKUP
+saves a volume whole (/IMAGE, to tape or a disk save set, with the
+volume summary record VMS writes), restores it to a disk mounted
+foreign, initialized from the save set or with /NOINITIALIZE from its
+own home block, and compares it; files are restored selectively from an
+image save set. /RECORD dates each file saved, /SINCE=BACKUP selects by
+it (VMS 7.1's rule for modified directories, the MFD's self entry
+counted), and BACKUP/INCREMENTAL restores the incremental save sets
+over an image restore, newest first, leaving out the files deleted
+since. /CONFIRM, /DELETE, /FAST, /JOURNAL and BACKUP/LIST/JOURNAL,
+/PHYSICAL, copy and compare between disks, files and volumes, and the
+remaining qualifiers VMS 7.1 has are carried out. Gaps found on the way
+were closed in the phase: INITIALIZE of a disk with the volume's
+parameters (/CLUSTER_SIZE, /MAXIMUM_FILES, /HEADERS, and the rest),
+DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable
+disk as VMS does (the drive MEDOFL until the container is attached
+again, /NOUNLOAD keeping it), and ods2 v0.1.46's index file end of file
+with more than 16 headers. SET MAGTAPE was added at the author's
+request: a foreign tape positioned, marked, rewound, or unloaded from
+DCL, each qualifier a function of the magtape driver. The probes
+`testdata/inc202` (23 cases) and `mag202` (13 cases), run on the
+author's simh, hold govax by multitest's `TestINC202Oracle` and
+`TestMAG202Oracle`, every case, reel, and disk. Phase 203, the tapes
+milestone, is next.
 
 ## Candidate phases
 

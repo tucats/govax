@@ -1311,7 +1311,7 @@ func (g *Grammar) valuedQualifier(r *Result, t *Type, q *Qualifier, negated bool
 	}
 
 	if !q.List && len(vals) > 1 {
-		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_ONEVAL, q.Name)
+		return nil, 0, nil, "", vmserrors.NewSegment(vmserrors.CLI_ONEVAL, valuedListSegment(s, q.Name))
 	}
 
 	redirect := q.Syntax
@@ -2104,7 +2104,7 @@ func (g *Grammar) itemQualifier(item *Result, q *Qualifier, negated bool, rest, 
 		}
 
 		if !q.List && len(vals) > 1 {
-			return "", vmserrors.NewSegment(vmserrors.CLI_ONEVAL, q.Name)
+			return "", vmserrors.NewSegment(vmserrors.CLI_ONEVAL, valuedListSegment(rest[1:], q.Name))
 		}
 
 		if q.List {
@@ -2295,6 +2295,25 @@ func plusOutsideQuotes(s string) int {
 	}
 
 	return -1
+}
+
+// valuedListSegment is CLI$_ONEVAL's segment for s, a list of keywords
+// with values given a qualifier that takes one: from the second
+// keyword's value on, as VMS 7.1 named it ("\1)\" for SET
+// MAGTAPE/SKIP=(FILES:1,BLOCK:1): testdata/mag202's K04), or from the
+// second keyword on when it has no value ("\B)\", as a CLD's qualifier
+// names it). name, the qualifier's, when s isn't such a list.
+func valuedListSegment(s, name string) string {
+	_, _, more, ok := oneParenValue(strings.TrimLeft(s, " \t"))
+	if !ok || more == "" {
+		return name
+	}
+
+	if i := strings.IndexAny(more, ":="); i >= 0 && i < strings.IndexAny(more, ",)") {
+		return more[i+1:]
+	}
+
+	return more
 }
 
 // oneParenValue reads s, a value in parentheses: its first element (to a

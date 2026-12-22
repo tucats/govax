@@ -319,7 +319,7 @@ The program's are Phase 197's Part B. This phase's own:
     /DENSITY, /LOG, /[NO]LOGSOFT, /MEDIA_FORMAT, /RETENSION, and
     /FAST_SKIP as VMS 7.1 takes them on a TU81, over Phase 198's driver
     functions. A probe, `testdata/mag202`, settles its messages and
-    refusals on the author's simh VAX.
+    refusals on the author's simh VAX. (done 2026-12-22)
 
 ## Probe
 
@@ -329,14 +329,19 @@ files, disks, and fetched save set and journal files are committed in
 `testdata/inc202/vax`, and its oracle compares them (Phase 197,
 Decision 11).
 
+`mag202` (`testdata/mag202`, its README.md), SET MAGTAPE's, run on the
+author's simh VAX (13 cases, 13 passed) before the command existed in
+govax; `TestMAG202Oracle` compares its capture and reels.
+
 ## Where things stand
 
 Started 2026-12-22. The probe inc202 ran on the author's simh VAX (23
 cases, 23 passed), and `TestINC202Oracle` holds govax to it, every
-case. Subtasks 1 to 19 are done. Subtask 20, SET MAGTAPE, was added at
-the author's request; its probe mag202 goes to the author's simh. Then
-PLAN.md's summary, CLAUDE.md's phase list, and the author's hands-on
-check close the phase.
+case. Subtasks 1 to 20 are done; subtask 20, SET MAGTAPE, added at the
+author's request, is held to its probe mag202 (13 cases) by
+`TestMAG202Oracle`, every case and both reels. PLAN.md's summary and
+CLAUDE.md's phase list are written (done 2026-12-22); the author's
+hands-on check is what remains.
 
 Follow-ups found on the way: govax's volume dates come from the host's
 clock, not the system's (ods2 stamps with time.Now); VMS's allocator
@@ -345,9 +350,51 @@ first fit (source.dsk's S2.TXT and V.TXT;3); the disk save set's buffer
 count follows the process's quotas on VMS (govax: 8 at 32256-byte
 blocks, VMS 7.1 now 10).
 
+SET MAGTAPE's unconfirmed rules, for a second probe if wanted: where
+/END_OF_FILE leaves the tape (govax: between the two tape marks it
+writes; mag202 only showed the reel), and whether VMS writes the second
+mark in SET MAGTAPE or in the driver at the next rewind; /SKIP=FILES
+with no count (govax: no movement); /SKIP=RECORDS as a keyword; /LOG's
+messages for /LOGSOFT and /MEDIA_FORMAT; NORETENSION without /LOG; the
+order of the setting functions; 833 bits per inch; another job's drive
+(DEVALLOC). govax's operation counts on a tape trail VMS's by 4 at
+mag202's D01, with every count from there to U01 matching; the
+difference comes from earlier and is masked in every tape oracle.
+
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 20: SET MAGTAPE (`dclcmd/setmagtape.go`, `corevms/magtape.go`,
+  CONSOLE.DCL's `set_magtape`, HELP SET MAGTAPE, USERS-GUIDE.md's "SET
+  MAGTAPE"), written from mag202's capture, which the author ran on the
+  simh VAX (13 cases, 13 passed). Each qualifier is a driver function
+  issued through corevms's `Magtape`, which goes through the driver's
+  own gate and functions (`tapedriver.go`), so a skip ends where a
+  program's would, the density follows the TU81's rule, and each
+  function counts one operation. What VMS showed: /LOG's DEVSET1
+  (`/REWIND`, `/UNLOAD`, `/END_OF_TAPE`), DEVSET2 (`/SKIP_FILES = n`,
+  `/SKIP_RECORDS = n` for BLOCK and RECORD alike, `/DENSITY = n`), and
+  EOFSET, $STATUS the first message's, %X10000001 without /LOG; a
+  failure NOTSET with the driver's status under it (ENDOFFILE for a
+  block skip at a tape mark, ENDOFVOLUME for a file skip at the logical
+  end); END_OF_TAPE to the logical end, succeeding; a backward file skip
+  ending past the mark, which SET does with a block skip forward after
+  the driver's reverse skip, unless it reached BOT (success there); a
+  count a word (32768 ran back from BOT); /SKIP before /REWIND;
+  /RETENSION alone CONFLICT, with /REWIND NORETENSION then the rewind,
+  $STATUS NORETENSION's; /FAST_SKIP and /DENSITY=DEFAULT not in 7.1;
+  the refusals NOSUCHDEV, CLI's IVDEVTYPE, DEVNOTMOUNT, CLI's DEVNOTFOR,
+  in that order; /UNLOAD leaving the tape mounted, VOLINV after it, and
+  DISMOUNT then silent. /END_OF_FILE wrote two tape marks (VMS's reel
+  had three after the third file's record); govax writes two and backs
+  over one, leaving the tape between them (unconfirmed). VMS took
+  /SKIP=BLOCKS:1, and a keyword is matched only by its abbreviations, so
+  the keywords are BLOCKS and RECORDS. DCL's ONEVAL for a list of valued
+  keywords names the second keyword's value on (`\1)\`), now the
+  grammar engine's rule (`dcl`'s `valuedListSegment`). The new
+  `TestSetMagtape` and `TestSetMagtapeLabeled` (dclcmd) hold the rules
+  without the probe.
 
 - Subtask 18 (the author's decision: match VMS): a plain DISMOUNT, or
   `$DISMOU` without DMT$M_NOUNLOAD, of a removable disk takes its

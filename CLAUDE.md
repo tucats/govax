@@ -242,8 +242,16 @@ OVERWRITE at the terminal or through OPCOM, `dclcmd/backuptape.go`; the
 tape qualifiers; list, restore, and compare from tape; save sets across
 reels, `dclcmd/backupvolumes.go`, `backup.VolumeOutput`; held to
 `testdata/bck201` by multitest's `TestBCK201Oracle`) was done
-2026-12-21; its doc's "Where things stand" is the follow-up list, and
-Phase 202, image and incremental backup, is next.
+2026-12-21; its doc's "Where things stand" is the follow-up list.
+Phase 202 (image and incremental backup: BACKUP/IMAGE save, restore,
+and compare, /RECORD, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE,
+/FAST, /JOURNAL, /PHYSICAL, copy and compare between disks; INITIALIZE's
+disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT
+unloading a removable disk; SET MAGTAPE, `dclcmd/setmagtape.go` over
+`corevms/magtape.go`; held to `testdata/inc202` and `mag202` by
+multitest's `TestINC202Oracle` and `TestMAG202Oracle`) was done
+2026-12-22; its doc's "Where things stand" is the follow-up list, and
+Phase 203, the tapes milestone, is next.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

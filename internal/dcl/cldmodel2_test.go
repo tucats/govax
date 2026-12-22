@@ -643,3 +643,23 @@ end`)
 		t.Errorf("a default ParseTime refuses: %v, BEFORE %q", err, r.String("BEFORE"))
 	}
 }
+
+// TestValuedListSegment: CLI$_ONEVAL's segment for a list of keywords
+// given a qualifier that takes one keyword: from the second keyword's
+// value on ("\1)\" for SET MAGTAPE/SKIP=(FILES:1,BLOCK:1), VMS 7.1's in
+// testdata/mag202's K04), from the second keyword on when it has none.
+func TestValuedListSegment(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ s, want string }{
+		{"(FILES:1,BLOCK:1)", "1)"},
+		{"(START=1,END=2)", "2)"},
+		{"(A,B)", "B)"},
+		{"(A,B:2,C)", "2,C)"},
+		{"FILES:1", "SKIP"},
+	} {
+		if got := valuedListSegment(c.s, "SKIP"); got != c.want {
+			t.Errorf("valuedListSegment(%q) = %q, want %q", c.s, got, c.want)
+		}
+	}
+}

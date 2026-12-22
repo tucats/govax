@@ -684,6 +684,43 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().SetPrinter(opts)
 	})
 
+	// SET MAGTAPE (docs/planning/PHASE-202 - image and incremental
+	// backup.md, subtask 20): internal/dclcmd's setmagtape.go.
+	g.Bind("SET_MAGTAPE", func(r *dcl.Result) error {
+		opts := dclcmd.SetMagtapeOptions{
+			Device:         r.String("DEVICE"),
+			Density:        r.String("DENSITY"),
+			HasDensity:     r.Present("DENSITY"),
+			HasMediaFormat: r.Present("MEDIA_FORMAT"),
+			EndOfFile:      r.Present("END_OF_FILE"),
+			Rewind:         r.Present("REWIND"),
+			Retension:      r.Present("RETENSION"),
+			Unload:         r.Present("UNLOAD"),
+			Log:            r.Present("LOG") && !r.Negated("LOG"),
+		}
+
+		if r.Present("LOGSOFT") {
+			on := !r.Negated("LOGSOFT")
+			opts.LogSoft = &on
+		}
+
+		if kv := r.KeywordValues("MEDIA_FORMAT"); len(kv) > 0 {
+			opts.MediaFormat = kv[0].Name
+			if kv[0].Negated {
+				opts.MediaFormat = "NO" + kv[0].Name
+			}
+		}
+
+		if kv := r.KeywordValues("SKIP"); len(kv) > 0 {
+			opts.Skip = kv[0].Name
+			if len(kv[0].Values) > 0 {
+				opts.SkipCount = kv[0].Values[0]
+			}
+		}
+
+		return d.utilityStatus(d.Console.cmd().SetMagtape(opts), ssNormal|stsInhibitMsg)
+	})
+
 	g.Bind("SHOW_PRINTER", func(r *dcl.Result) error {
 		opts := dclcmd.PrinterShowOptions{Device: r.String("DEVICE"), NoOutput: r.Negated("OUTPUT")}
 

@@ -3082,6 +3082,10 @@ grammar console
         ! PRINTER (docs/planning/PHASE-161 - print queues.md, subtask 6): a
         ! line printer's characteristics, with OPER.
         keyword     printer             /syntax=set_printer/nonegatable
+        ! MAGTAPE (docs/planning/PHASE-202 - image and incremental
+        ! backup.md, subtask 20): a foreign tape positioned, marked,
+        ! rewound, or unloaded, internal/dclcmd's setmagtape.go.
+        keyword     magtape             /syntax=set_magtape/nonegatable
         ! SECURITY, FILE, and ACL (docs/planning/PHASE-93 - file
         ! protection.md, subtask 11): a file's owner, protection, and ACL,
         ! and VMS's obsolete forms of the same changes.
@@ -3528,6 +3532,41 @@ grammar console
         qualifier   unknown/nonegatable
         qualifier   log
         disallow    any2(lp11, la11, la180, unknown)
+
+    ! SET MAGTAPE device (docs/planning/PHASE-202 - image and
+    ! incremental backup.md, subtask 20): the qualifiers VMS 7.1's SET
+    ! MAGTAPE took (testdata/mag202), /FAST_SKIP not among them (Q01's
+    ! IVQUAL). /SKIP takes one keyword, its count optional (FILES with
+    ! none was accepted, K04); BLOCKS and RECORDS are the keywords'
+    ! names, since VMS took BLOCKS:1 as well as BLOCK:2, and a keyword is
+    ! matched by its abbreviations only. The values are checked by
+    ! setmagtape.go, as SET's INVQUAVAL says a bad one. /RETENSION goes
+    ! with /REWIND or /UNLOAD (Q01's CONFLICT).
+    type magtape_skip
+        keyword blocks/nonegatable/type=$string
+        keyword end_of_tape/nonegatable
+        keyword files/nonegatable/type=$string
+        keyword records/nonegatable/type=$string
+
+    type magtape_media
+        keyword compaction
+
+    syntax set_magtape
+        parameter   device              -
+                    /type=$string/prompt="Device"
+        qualifier   density/nonegatable -
+                    /type=$string
+        qualifier   end_of_file/nonegatable
+        qualifier   log
+        qualifier   logsoft
+        qualifier   media_format/nonegatable -
+                    /type=magtape_media
+        qualifier   retension/nonegatable
+        qualifier   rewind/nonegatable
+        qualifier   skip/nonegatable    -
+                    /type=magtape_skip
+        qualifier   unload/nonegatable
+        disallow    retension and not (rewind or unload) /conflict
 
     ! SET BROADCAST=(class[,...]): each class enabled, or with NO before
     ! it disabled, at the terminal; ALL and NONE all of them, which take

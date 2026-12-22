@@ -9,9 +9,9 @@ qualifiers but none of the messages, and leaves open what a skip does
 past the logical end of the volume, a negative block count, and two
 options at once.
 
-The probe was written before govax had SET MAGTAPE. It was run at
-govax first only to check that the script runs through (every case
-passed there, each SET MAGTAPE answered with `%DCL-W-IVKEYW`).
+The probe was written before govax had SET MAGTAPE, and the author
+ran it on the simh VAX on 2026-12-22 (13 cases, 13 passed). govax's
+SET MAGTAPE was then written from its capture.
 
 The reels are tape images in simh's `.tap` format
 (`docs/planning/TAPE-FORMAT.md`). They hold only the probe's own data,
@@ -72,5 +72,10 @@ connection does). `vax/` holds what the run brings back: the capture
 
 ## The oracle
 
-multitest's `TestMAG202Oracle` runs the probe at govax. Until VMS's
-capture is in `vax/`, it checks only that the script runs through.
+multitest's `TestMAG202Oracle` runs the probe at govax and compares
+each case but S00 with VMS's capture, after bck201's masks (simh's
+console, blank lines, the operation counts), and the reels govax wrote
+with VMS's: SCRATCH byte for byte, LABELED by its labels' shapes. Every
+case matches. `MAG202_DUMP=FILE` writes govax's capture, and
+`MAG202_CASES=DIR` writes each case's masked text as `ID.vms` and
+`ID.govax`.

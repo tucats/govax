@@ -1059,6 +1059,153 @@
 
      Turns away every login but an operator's, as before a shutdown.
 
+2 MAGTAPE
+
+   Positions a tape that is mounted foreign, writes tape marks on it,
+   rewinds it, or unloads it, and sets the characteristics of its drive.
+   Each qualifier issues one function of the magtape driver, as a
+   program's $QIO would, so the tape ends where the program's function
+   would leave it, and the function counts as one operation on the
+   device.  The functions need no privilege on a tape that your process
+   mounted.
+
+   Format
+
+     SET MAGTAPE device-name[:]
+
+   Without /LOG, SET MAGTAPE displays nothing, and $STATUS is
+   %X10000001.  With /LOG, each function that is done is reported, and
+   $STATUS is the condition of the first message:
+
+     %SET-I-DEVSET1, MUA0: set to /REWIND
+     %SET-I-DEVSET2, MUA0: set to /SKIP_FILES = 1
+     %SET-I-EOFSET, end of file written on MUA0:
+
+   A function that fails ends the command.  The status of the driver is
+   reported under %SET-E-NOTSET:
+
+     %SET-E-NOTSET, error modifying MUA0:
+     -SYSTEM-W-ENDOFFILE, end of file
+
+   The functions are done in this order, whatever the order of the
+   qualifiers: /DENSITY, /LOGSOFT, and /MEDIA_FORMAT, then /SKIP,
+   /END_OF_FILE, /REWIND, and /UNLOAD.
+
+3 Parameter
+
+   device-name[:]
+
+   The tape drive, MUA0: to MUA3:, or a logical name for it.  The
+   command fails with %SET-E-NOTSET and one of these reasons:
+
+     -SYSTEM-W-NOSUCHDEV     The system has no such device.
+     -CLI-E-IVDEVTYPE        The device is not a tape drive.
+     -SYSTEM-F-DEVNOTMOUNT   No volume is mounted on the drive.
+     -CLI-E-DEVNOTFOR        The tape is mounted with labels.
+     -SYSTEM-W-DEVALLOC      A process of another job has allocated the
+                             drive (unless you have the SHARE privilege).
+     -SYSTEM-F-VOLINV        The reel is no longer in the drive (after
+                             /UNLOAD).
+
+3 Qualifiers
+/DENSITY
+
+   /DENSITY=density
+
+   Sets the characteristics of the drive with the density 800, 1600, or
+   6250 bits per inch.  Any other value is refused with
+   %SET-E-INVQUAVAL.  A TU81 records at 6250 bits per inch, and its
+   drive reports that density after any /DENSITY.
+
+/END_OF_FILE
+
+   Writes two tape marks at the position of the tape, which end the
+   volume, and leaves the tape between them, where the next file would
+   start.
+
+/LOG
+
+      /[NO]LOG
+
+   Reports each function that is done.  The default is /NOLOG.
+
+/LOGSOFT
+
+      /[NO]LOGSOFT
+
+   Sets the characteristics of the drive again.  A TU81 logs no soft
+   errors, so the qualifier changes nothing else.
+
+/MEDIA_FORMAT
+
+   /MEDIA_FORMAT=[NO]COMPACTION
+
+   Sets the characteristics of the drive again.  A TU81 does not
+   compact data, so the qualifier changes nothing else.
+
+/RETENSION
+
+   Retensions the tape as it is rewound or unloaded.  It requires
+   /REWIND or /UNLOAD.  A TU81 cannot retension a tape, so the command
+   reports %SET-I-NORETENSION and does the function without it.
+
+/REWIND
+
+   Rewinds the tape to the beginning of the tape.
+
+/SKIP
+
+   /SKIP=option
+
+   Moves the tape.  The option is one of the following:
+
+     FILES:n       Skips n files, forward when n is positive and backward
+                   when n is negative.  Forward, the tape stops just past
+                   the nth tape mark.  Backward, it also stops just past a
+                   tape mark, at the start of a file, so /SKIP=FILES:-1
+                   just after a tape mark does not move the tape.  A skip
+                   backward that reaches the beginning of the tape stops
+                   there.  A skip forward that meets two tape marks in a
+                   row, the end of the volume, stops between them and fails
+                   with ENDOFVOLUME.
+
+     BLOCK:n       Skips n blocks, forward or backward.  A tape mark stops
+     RECORD:n      the skip just past it and fails with ENDOFFILE.  BLOCK
+                   and RECORD are the same, and /LOG reports both as
+                   /SKIP_RECORDS.
+
+     END_OF_TAPE   Moves the tape to the end of the volume, between the
+                   two tape marks that end it.
+
+   The count is a word: from -32768 to 32767, with 32768 the same as
+   -32768.  A count that is not a decimal number is refused with
+   %SET-E-INVQUAVAL.  FILES, BLOCK, or RECORD with no count skips
+   nothing.
+
+/UNLOAD
+
+   Rewinds the tape and takes the reel out of the drive.  The tape stays
+   mounted until DISMOUNT, which then succeeds without a message.
+
+3 Examples
+
+   1.$ MOUNT/FOREIGN MUA0:
+     $ SET MAGTAPE MUA0:/SKIP=FILES:2/LOG
+     %SET-I-DEVSET2, MUA0: set to /SKIP_FILES = 2
+
+     Positions the tape at the start of its third file.
+
+   2.$ SET MAGTAPE MUA0:/SKIP=FILES:1/REWIND/LOG
+     %SET-I-DEVSET2, MUA0: set to /SKIP_FILES = 1
+     %SET-I-DEVSET1, MUA0: set to /REWIND
+
+     Skips a file, then rewinds the tape: /SKIP is done before /REWIND.
+
+   3.$ SET MAGTAPE MUA0:/UNLOAD
+     $ DISMOUNT MUA0:
+
+     Unloads the tape, then ends the mount.
+
 2 ON
 
    Turns the status checking of a command procedure on or off.  SET NOON

@@ -7218,7 +7218,8 @@ other effect.
 drive (`MUA0:` to `MUA3:`) for a program to read and write block by
 block, with the `$QIO` functions of the magnetic tape driver. A foreign
 tape holds no files that VMS reads, so `DIRECTORY` and `COPY` can't use
-it. A foreign mount of a labeled tape keeps the volume's label as its
+it. `SET MAGTAPE` positions it from DCL (see **SET MAGTAPE**, below). A
+foreign mount of a labeled tape keeps the volume's label as its
 name.
 
 ```text
@@ -7661,6 +7662,60 @@ before the one loaded. The rules:
 - SHOW DEVICE names the volume now in the drive.
 - At a single-user govax's terminal nobody can answer, so the operation
   fails at once.
+
+#### SET MAGTAPE
+
+`SET MAGTAPE device` positions a tape that is mounted foreign, writes
+tape marks on it, rewinds it, or unloads it. Each qualifier issues one
+function of the magtape driver, as a program's `$QIO` would, and the
+command behaves as SET MAGTAPE on VMS 7.1:
+
+| Qualifier | Effect |
+| --- | --- |
+| `/SKIP=FILES:n` | Skips n files, forward or (n negative) backward, and stops just past a tape mark, at the start of a file |
+| `/SKIP=BLOCK:n`, `/SKIP=RECORD:n` | Skips n blocks, forward or backward. A tape mark stops the skip just past it |
+| `/SKIP=END_OF_TAPE` | Moves to the end of the volume, between the two tape marks that end it |
+| `/END_OF_FILE` | Writes two tape marks, which end the volume, and leaves the tape between them |
+| `/REWIND` | Rewinds the tape |
+| `/UNLOAD` | Rewinds the tape and takes the reel out of the drive. The tape stays mounted until `DISMOUNT` |
+| `/RETENSION` | With `/REWIND` or `/UNLOAD`: a TU81 can't retension a tape, so `%SET-I-NORETENSION` is reported |
+| `/DENSITY=n` | Sets the characteristics of the drive with 800, 1600, or 6250 bits per inch |
+| `/[NO]LOGSOFT`, `/MEDIA_FORMAT=[NO]COMPACTION` | Set the characteristics of the drive, which a TU81 doesn't change |
+| `/LOG` | Reports each function that is done |
+
+A count is from -32768 to 32767. The functions are done in the order
+of the table, whatever the order of the qualifiers. A function that
+fails ends the command with `%SET-E-NOTSET` and the status of the
+driver: `ENDOFFILE` for a skip of blocks that meets a tape mark,
+`ENDOFVOLUME` for a skip of files that meets the end of the volume. A
+backward skip that reaches the beginning of the tape stops there and
+succeeds. For example, on a tape with three files:
+
+```text
+$ MOUNT/FOREIGN MUA0:
+%MOUNT-I-MOUNTED,  mounted on _GOVAX$MUA0:
+$ SET MAGTAPE MUA0:/SKIP=FILES:2/LOG
+%SET-I-DEVSET2, MUA0: set to /SKIP_FILES = 2
+$ SET MAGTAPE MUA0:/SKIP=FILES:-1/LOG
+%SET-I-DEVSET2, MUA0: set to /SKIP_FILES = -1
+$ SET MAGTAPE MUA0:/SKIP=BLOCK:5
+%SET-E-NOTSET, error modifying MUA0:
+-SYSTEM-W-ENDOFFILE, end of file
+$ SET MAGTAPE MUA0:/REWIND/LOG
+%SET-I-DEVSET1, MUA0: set to /REWIND
+$ SET MAGTAPE MUA0:/UNLOAD
+$ SET MAGTAPE MUA0:/REWIND
+%SET-E-NOTSET, error modifying MUA0:
+-SYSTEM-F-VOLINV, volume is not software enabled
+$ DISMOUNT MUA0:
+```
+
+The skip of -1 just after a tape mark doesn't move the tape. The skip
+of 5 blocks from the start of the third file meets its tape mark after
+one. SET MAGTAPE refuses a device that isn't a tape drive
+(`-CLI-E-IVDEVTYPE`), a drive with nothing mounted
+(`-SYSTEM-F-DEVNOTMOUNT`), and a tape mounted with labels
+(`-CLI-E-DEVNOTFOR`). `HELP SET MAGTAPE` describes each qualifier.
 
 #### SET VOLUME
 
