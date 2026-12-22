@@ -239,7 +239,8 @@ bck201 (four runs on the author's simh, the fourth passing all 18
 cases) holds govax by multitest's `TestBCK201Oracle`, every case but
 W08 (VMS's BACKUP failed with an ACCVIO there) and every reel. HELP
 BACKUP, USERS-GUIDE.md's BACKUP section, and VAX-VMS-INTERNALS.md's
-section 8.9 describe it. The author's hands-on check is to come.
+section 8.9 describe it. The author's hands-on check passed
+2026-12-22.
 
 Follow-ups:
 
@@ -259,6 +260,10 @@ Follow-ups:
 
 ### 2026-12-21 (the phase starts)
 
+- The author's hands-on check (2026-12-22): a save to a blank reel
+  and OVERWRITE, SHOW DEVICE after it, the listing and restore, QUIT,
+  a save set across two reels at the terminal and through a TAPES
+  operator, and HELP BACKUP's Tapes topic, passed.
 - Subtask 8: the documents. HELP BACKUP (a "Tapes" subtopic under
   Description, and each tape qualifier as it now works, /RELEASE_TAPE
   no longer refused for a save to tape; two examples), USERS-GUIDE.md's

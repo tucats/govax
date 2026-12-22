@@ -254,7 +254,8 @@ subtasks 6 to 8, a program's RMS on a tape, the refusals, and
 C08 and B03, where VMS hung. Subtask 10, FORTRAN and PL/I, is done.
 
 Done 2026-12-21: subtask 9, volume sets, held to rms200b by
-`TestRMS200bOracle`, and subtask 11, the documents. The follow-ups:
+`TestRMS200bOracle`, and subtask 11, the documents. The author's
+hands-on check of volume sets passed 2026-12-22. The follow-ups:
 
 - rms200b's R02: VMS's job, stopped by STOP/QUEUE/ENTRY after its
   forward request was aborted, ended with JOBABORT though its procedure
@@ -554,6 +555,8 @@ set identifier.
 
 ### 2026-12-20 (the phase starts)
 
+- The author's hands-on check (2026-12-22): volume sets at a
+  multiuser govax, the next volume asked for and given, passed.
 - Subtask 11 finished (2026-12-21), and with it the phase. Volume sets
   are told where the documents named them as not yet supported:
   USERS-GUIDE.md's "Files on a tape" (the requests, the answers, the
