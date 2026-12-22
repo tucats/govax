@@ -33,7 +33,8 @@ import (
 //
 // A write is formatted as it is queued (format): a newline becomes CR LF,
 // a tab becomes spaces to the next stop of 8 (without MECHTAB), a form
-// feed becomes line feeds to the top of the next page (without MECHFORM),
+// feed becomes line feeds to the top of the next page and a vertical tab
+// four line feeds (both without MECHFORM),
 // and a character that would pass the width starts a new row (with WRAP),
 // unless the write has IO$M_NOFORMAT. The column the cursor is at is kept
 // across everything queued, the echo too, so a write after a prompt knows
@@ -325,6 +326,13 @@ func format(p []byte, st cursorState, f outFormat) ([]byte, cursorState) {
 
 		case b == ttFormFeed && !f.raw:
 			out, st = formFeed(out, st, f)
+
+		case b == ttVerticalTab && !f.raw && !f.mechForm:
+			for range ttVerticalTabLines {
+				out = append(out, '\n')
+			}
+
+			st.line += ttVerticalTabLines
 
 		case b == '\r':
 			out = append(out, b)

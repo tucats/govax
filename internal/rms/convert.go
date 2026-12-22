@@ -217,6 +217,29 @@ func (s *Session) readInput(spec, dna string, krf int, share bool) (*ConvertInpu
 		return in, ErrNoSuchKey
 	}
 
+	// An undefined-format file's $GET reads as many bytes as the buffer
+	// holds, so the buffer is the file's longest record, or its maximum
+	// record size when it records no longest: VMS 7.1's DIFFERENCES read
+	// a copy from tape (maximum 512, longest 2,048) as one record of
+	// 2,048 bytes, and a file of maximum 512 and no longest as records of
+	// 512 (testdata/ms203, F02). The same for CONVERT is unconfirmed.
+	if ondisk.RecordFormat(in.rfm) == ondisk.RecordFormatUndefined {
+		ra := h.File.Header.RecordAttributes
+
+		size := ra.RecordSize
+		if size == 0 {
+			size = ra.MaxRecordSize
+		}
+
+		if size == 0 {
+			size = ondisk.BlockSize
+		}
+
+		if err := ctx.storeWord(convRABAddr+rabUSZ, size); err != nil {
+			return nil, err
+		}
+	}
+
 	if in.Indexed {
 		if err := ctx.storeByte(convRABAddr+rabKRF, byte(krf)); err != nil {
 			return nil, err

@@ -1,0 +1,2182 @@
+# probe testdata/ms203/ms203.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/ms203.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/ms203.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 22-DEC-2026 14:41:14.41
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.01  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.01  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.01  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;35<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.01  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;35
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.16  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.16  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.16  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.16  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.23  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:41:17.27  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               22-DEC-2026 14:41:17.27
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 22-DEC-2026 14:41:17.33
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     615
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4503         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.04   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.94<CR>
+# simh.connection:27 SYNC QUIET 2
+# ms203.probe:1 LOGIN SYSTEM
+# ms203.probe:1.2 LOGIN_DIALOG SYSTEM
+# ms203.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# ms203.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# ms203.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# ms203.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# ms203.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 22-DEC-2026 10:13
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# ms203.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# ms203.probe:1.2.7 WHEN "<NUL>"
+# ms203.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/ms203.dsk"
+# ms203.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# ms203.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# ms203.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# ms203.probe:2.2.2 WHEN "<NUL>$ "
+# ms203.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ms203.probe:4 PROBE_DIRECTORY "DUA1:[MS203]"
+# ms203.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[MS203]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[MS203]
+# ms203.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# ms203.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# ms203.probe:4.2.2 WHEN "<NUL>$ "
+# ms203.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# ms203.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[MS203]"
+|
+: <CR><NUL>$<SP>
+# ms203.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# ms203.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/ms203/ms203.script started
+# 34 SET SIZE 132 24
+# 35 SET TIMEOUT 60
+# 37 SET KEYDELAY 50
+# 39 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 199 SETUP
+# 200 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 200.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 200.2 SYNC "<NUL>$ " TIMEOUT 60
+# 201 DCL "SET TERMINAL/WIDTH=132"
+# 201.1 TYPE "SET TERMINAL/WIDTH=132"
+| SET TERMINAL/WIDTH=132
+: <ESC>[?3h<ESC>><CR><NUL>$<SP>
+# 201.2 SYNC "<NUL>$ " TIMEOUT 60
+# 202 DISK_LOAD 2 "/Users/tom/.govax/default_root/exchange/ms203-source.dsk" RX33
+# 202.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 202.2 WAIT "sim> " TIMEOUT 30
+# 202.3 TYPE "SET RQ2 RX33"
+| SET RQ2 RX33
+: sim><SP>
+# 202.4 WAIT "sim> " TIMEOUT 30
+# 202.5 TYPE "ATTACH RQ2 /Users/tom/.govax/default_root/exchange/ms203-source.dsk"
+| ATTACH RQ2 /Users/tom/.govax/default_root/exchange/ms203-source.dsk
+: sim><SP>
+# 202.6 WAIT "sim> " TIMEOUT 30
+# 202.7 TYPE "CONTINUE"
+| CONTINUE
+# 202.8 SYNC QUIET 1
+# 203 DISK_LOAD 3 "/Users/tom/.govax/default_root/exchange/ms203-target.dsk" RX33
+# 203.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 203.2 WAIT "sim> " TIMEOUT 30
+# 203.3 TYPE "SET RQ3 RX33"
+| SET RQ3 RX33
+: sim><SP>
+# 203.4 WAIT "sim> " TIMEOUT 30
+# 203.5 TYPE "ATTACH RQ3 /Users/tom/.govax/default_root/exchange/ms203-target.dsk"
+| ATTACH RQ3 /Users/tom/.govax/default_root/exchange/ms203-target.dsk
+: sim><SP>
+# 203.6 WAIT "sim> " TIMEOUT 30
+# 203.7 TYPE "CONTINUE"
+| CONTINUE
+# 203.8 SYNC QUIET 1
+# 204 END SETUP
+# 206 CASE S00 "the starting point: VMS's version, the drives"
+# 207 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 207.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 207.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208 DCL "SHOW DEVICE MUA1:,MUA2:,DUA2:,DUA3:"
+# 208.1 TYPE "SHOW DEVICE MUA1:,MUA2:,DUA2:,DUA3:"
+| SHOW DEVICE MUA1:,MUA2:,DUA2:,DUA3:
+| <CR>%DCL-W-NOLIST, list of parameter values not allowed - check use of comma (,)
+|  \MUA1:,MUA2\
+: <CR><NUL>$<SP>
+# 208.2 SYNC "<NUL>$ " TIMEOUT 60
+# 209 END CASE S00 passed
+# 213 CASE F01 "files to a labeled tape: a blank reel initialized and mounted, a text file, a binary file, and a procedure copied to it, listed in full"
+# 214 LOADREEL "/Users/tom/.govax/default_root/exchange/ms203-files.tap"
+# 214.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 214.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 214.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 214.2 TAPE_UNLOAD 1
+# 214.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 214.2.2 WAIT "sim> " TIMEOUT 30
+# 214.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 214.2.4 WAIT "sim> " TIMEOUT 30
+# 214.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 214.2.6 SYNC QUIET 1
+# 214.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-files.tap"
+# 214.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 214.3.2 WAIT "sim> " TIMEOUT 30
+# 214.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-files.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-files.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-files.tap' scanned as SIMH format
+: sim><SP>
+# 214.3.20 WAIT "sim> " TIMEOUT 30
+# 214.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 214.3.22 SYNC QUIET 1
+# 215 DCL "INITIALIZE MUA1: MS203F" TIMEOUT 120
+# 215.1 TYPE "INITIALIZE MUA1: MS203F"
+| INITIALIZE MUA1: MS203F
+: <CR><NUL>$<SP>
+# 215.2 SYNC "<NUL>$ " TIMEOUT 120
+# 216 DCL "MOUNT MUA1: MS203F" TIMEOUT 120
+# 216.1 TYPE "MOUNT MUA1: MS203F"
+| MOUNT MUA1: MS203F
+| <CR>%MOUNT-I-MOUNTED, MS203F mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 216.2 SYNC "<NUL>$ " TIMEOUT 120
+# 217 DCL "COPY/LOG MS203T.TXT MUA1:" TIMEOUT 120
+# 217.1 TYPE "COPY/LOG MS203T.TXT MUA1:"
+| COPY/LOG MS203T.TXT MUA1:
+| <CR>%COPY-S-COPIED, DUA1:[MS203]MS203T.TXT;1 copied to MUA1:[]MS203T.TXT;1 (11 records)
+: <CR><NUL>$<SP>
+# 217.2 SYNC "<NUL>$ " TIMEOUT 120
+# 218 DCL "COPY/LOG MS203B.BIN MUA1:" TIMEOUT 120
+# 218.1 TYPE "COPY/LOG MS203B.BIN MUA1:"
+| COPY/LOG MS203B.BIN MUA1:
+| <CR>%COPY-S-COPIED, DUA1:[MS203]MS203B.BIN;1 copied to MUA1:[]MS203B.BIN;1 (3 records)
+: <CR><NUL>$<SP>
+# 218.2 SYNC "<NUL>$ " TIMEOUT 120
+# 219 DCL "COPY/LOG INC202M.COM MUA1:" TIMEOUT 120
+# 219.1 TYPE "COPY/LOG INC202M.COM MUA1:"
+| COPY/LOG INC202M.COM MUA1:
+| <CR>%COPY-S-COPIED, DUA1:[MS203]INC202M.COM;1 copied to MUA1:[]INC202M.COM;1 (57 records)
+: <CR><NUL>$<SP>
+# 219.2 SYNC "<NUL>$ " TIMEOUT 120
+# 220 DCL "DIRECTORY/FULL MUA1:" TIMEOUT 120
+# 220.1 TYPE "DIRECTORY/FULL MUA1:"
+| DIRECTORY/FULL MUA1:
+|
+| Directory MUA1:[]
+|
+| MS203T.TXT;1                  File ID:  (1,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   22-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0, Version limit: 0
+| Record format:      Stream_LF, maximum 0 bytes, longest 0 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| MS203B.BIN;1                  File ID:  (2,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   22-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0, Version limit: 0
+| Record format:      Undefined, maximum 512 bytes, longest 0 bytes
+| Record attributes:  No carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| INC202M.COM;1                 File ID:  (3,1,1)           <SP>
+| Size:            2/2          Owner:    [SYSTEM]
+| Created:   22-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 2, Extend: 0, Global buffer count: 0, Version limit: 0
+| Record format:      Stream_LF, maximum 0 bytes, longest 0 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| Total of 3 files, 4/4 blocks.
+: <CR><NUL>$<SP>
+# 220.2 SYNC "<NUL>$ " TIMEOUT 120
+# 221 DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 221.1 TYPE "DISMOUNT/NOUNLOAD MUA1:"
+| DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 221.2 SYNC "<NUL>$ " TIMEOUT 120
+# 222 END CASE F01 passed
+# 224 CASE F02 "the files back: the tape mounted read-only, its files copied to a directory and compared, one typed; then a file added to the volume"
+# 225 DCL "MOUNT/NOWRITE MUA1: MS203F" TIMEOUT 120
+# 225.1 TYPE "MOUNT/NOWRITE MUA1: MS203F"
+| MOUNT/NOWRITE MUA1: MS203F
+| <CR>%MOUNT-I-MOUNTED, MS203F mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 225.2 SYNC "<NUL>$ " TIMEOUT 120
+# 226 DCL "CREATE/DIRECTORY [.F02]"
+# 226.1 TYPE "CREATE/DIRECTORY [.F02]"
+| CREATE/DIRECTORY [.F02]
+: <CR><NUL>$<SP>
+# 226.2 SYNC "<NUL>$ " TIMEOUT 60
+# 227 DCL "COPY/LOG MUA1:*.* [.F02]" TIMEOUT 120
+# 227.1 TYPE "COPY/LOG MUA1:*.* [.F02]"
+| COPY/LOG MUA1:*.* [.F02]
+| <CR>%COPY-S-COPIED, MUA1:[]MS203T.TXT;1 copied to DUA1:[MS203.F02]MS203T.TXT;1 (11 records)
+| %COPY-S-COPIED, MUA1:[]MS203B.BIN;1 copied to DUA1:[MS203.F02]MS203B.BIN;1 (1 record)
+| %COPY-S-COPIED, MUA1:[]INC202M.COM;1 copied to DUA1:[MS203.F02]INC202M.COM;1 (57 records)
+| %COPY-S-NEWFILES, 3 files created
+: <CR><NUL>$<SP>
+# 227.2 SYNC "<NUL>$ " TIMEOUT 120
+# 228 DCL "DIFFERENCES MS203T.TXT [.F02]MS203T.TXT"
+# 228.1 TYPE "DIFFERENCES MS203T.TXT [.F02]MS203T.TXT"
+| DIFFERENCES MS203T.TXT [.F02]MS203T.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[MS203]MS203T.TXT;1-
+|     DUA1:[MS203.F02]MS203T.TXT;1
+: <CR><NUL>$<SP>
+# 228.2 SYNC "<NUL>$ " TIMEOUT 60
+# 229 DCL "DIFFERENCES MS203B.BIN [.F02]MS203B.BIN"
+# 229.1 TYPE "DIFFERENCES MS203B.BIN [.F02]MS203B.BIN"
+| DIFFERENCES MS203B.BIN [.F02]MS203B.BIN
+| <CR>************
+| File DUA1:[MS203]MS203B.BIN;1
+:     1   <NUL><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{
+:     2   <NUL><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{
+:     3   <NUL><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{
+| ******
+| File DUA1:[MS203.F02]MS203B.BIN;1
+:     1   <NUL><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{
+| ************
+|
+| Number of difference sections found: 1
+| Number of difference records found: 3
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[MS203]MS203B.BIN;1-
+|     DUA1:[MS203.F02]MS203B.BIN;1
+: <CR><NUL>$<SP>
+# 229.2 SYNC "<NUL>$ " TIMEOUT 60
+# 230 DCL "DIFFERENCES INC202M.COM [.F02]INC202M.COM"
+# 230.1 TYPE "DIFFERENCES INC202M.COM [.F02]INC202M.COM"
+| DIFFERENCES INC202M.COM [.F02]INC202M.COM
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[MS203]INC202M.COM;1-
+|     DUA1:[MS203.F02]INC202M.COM;1
+: <CR><NUL>$<SP>
+# 230.2 SYNC "<NUL>$ " TIMEOUT 60
+# 231 DCL "DIRECTORY/FULL [.F02]MS203B.BIN"
+# 231.1 TYPE "DIRECTORY/FULL [.F02]MS203B.BIN"
+| DIRECTORY/FULL [.F02]MS203B.BIN
+|
+| Directory DUA1:[MS203.F02]
+|
+| MS203B.BIN;1                  File ID:  (20,1,0)             <SP>
+| Size:            4/6          Owner:    [SYSTEM]
+| Created:   22-DEC-2026 00:00:00.00
+| Revised:   22-DEC-2026 14:42:40.70 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      Undefined, maximum 512 bytes, longest 2048 bytes
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 4/6 blocks.
+: <CR><NUL>$<SP>
+# 231.2 SYNC "<NUL>$ " TIMEOUT 60
+# 232 DCL "TYPE MUA1:MS203T.TXT" TIMEOUT 120
+# 232.1 TYPE "TYPE MUA1:MS203T.TXT"
+| TYPE MUA1:MS203T.TXT
+| <CR>Notes written on the host, put on a tape by govax tape build.
+|
+| The tape is labeled GOVAX1. It holds this file, NOTES.TXT, as
+| variable-length records with carriage return carriage control, and
+| DATA.BIN, 1,300 bytes as 512-byte fixed-length records.
+|
+| An empty line comes next.
+|
+| A line of 132 characters follows, for a record longer than a screen:
+: 123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
+| 123456789012
+| <CR>The last line.
+: <CR><NUL>$<SP>
+# 232.2 SYNC "<NUL>$ " TIMEOUT 120
+# 233 DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 233.1 TYPE "DISMOUNT/NOUNLOAD MUA1:"
+| DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 233.2 SYNC "<NUL>$ " TIMEOUT 120
+# 234 DCL "MOUNT MUA1: MS203F" TIMEOUT 120
+# 234.1 TYPE "MOUNT MUA1: MS203F"
+| MOUNT MUA1: MS203F
+| <CR>%MOUNT-I-MOUNTED, MS203F mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 234.2 SYNC "<NUL>$ " TIMEOUT 120
+# 235 DCL "COPY/LOG INC202V.COM MUA1:" TIMEOUT 120
+# 235.1 TYPE "COPY/LOG INC202V.COM MUA1:"
+| COPY/LOG INC202V.COM MUA1:
+| <CR>%COPY-S-COPIED, DUA1:[MS203]INC202V.COM;1 copied to MUA1:[]INC202V.COM;1 (7 records)
+: <CR><NUL>$<SP>
+# 235.2 SYNC "<NUL>$ " TIMEOUT 120
+# 236 DCL "DIRECTORY MUA1:" TIMEOUT 120
+# 236.1 TYPE "DIRECTORY MUA1:"
+| DIRECTORY MUA1:
+|
+| Directory MUA1:[]
+|
+| MS203T.TXT;1        MS203B.BIN;1        INC202M.COM;1       INC202V.COM;1     <SP>
+|
+| Total of 4 files.
+: <CR><NUL>$<SP>
+# 236.2 SYNC "<NUL>$ " TIMEOUT 120
+# 237 DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 237.1 TYPE "DISMOUNT/NOUNLOAD MUA1:"
+| DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 237.2 SYNC "<NUL>$ " TIMEOUT 120
+# 238 END CASE F02 passed
+# 242 CASE W01 "Monday: the volume made on a blank disk; an image save with /RECORD to a blank reel"
+# 243 DCL "INITIALIZE DUA2: MS203" TIMEOUT 300
+# 243.1 TYPE "INITIALIZE DUA2: MS203"
+| INITIALIZE DUA2: MS203
+: <CR><NUL>$<SP>
+# 243.2 SYNC "<NUL>$ " TIMEOUT 300
+# 244 DCL "MOUNT DUA2: MS203" TIMEOUT 120
+# 244.1 TYPE "MOUNT DUA2: MS203"
+| MOUNT DUA2: MS203
+| <CR>%MOUNT-I-MOUNTED, MS203 mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 244.2 SYNC "<NUL>$ " TIMEOUT 120
+# 245 DCL "@INC202M DUA2:" TIMEOUT 600
+# 245.1 TYPE "@INC202M DUA2:"
+| @INC202M DUA2:
+: <CR><NUL>$<SP>
+# 245.2 SYNC "<NUL>$ " TIMEOUT 600
+# 246 LOADREEL "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 246.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 246.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 246.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 246.2 TAPE_UNLOAD 1
+# 246.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 246.2.2 WAIT "sim> " TIMEOUT 30
+# 246.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 246.2.4 WAIT "sim> " TIMEOUT 30
+# 246.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 246.2.6 SYNC QUIET 1
+# 246.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 246.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 246.3.2 WAIT "sim> " TIMEOUT 30
+# 246.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-week.tap' scanned as SIMH format
+: sim><SP>
+# 246.3.20 WAIT "sim> " TIMEOUT 30
+# 246.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 246.3.22 SYNC QUIET 1
+# 247 ASKED "BACKUP/IMAGE/RECORD/LOG/NOASSIST DUA2: MUA1:MON.BCK/REWIND/LABEL=WEEK01" "OVERWRITE"
+# 247.1 TYPE "BACKUP/IMAGE/RECORD/LOG/NOASSIST DUA2: MUA1:MON.BCK/REWIND/LABEL=WEEK01"
+: BACKUP/IMAGE/RECORD/LOG/NOASSIST DUA2: MUA1:MON.BCK/REWIND/LABEL=WEEK01
+# 247.2 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, WEEK01 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 247.2.1 WAIT FIRST TIMEOUT 300
+# 247.2.2 WHEN "BACKUP> "
+# 247.2.3 SYNC QUIET 2
+# 247.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 247.3 FINISH
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is WEEK01<SP>
+|
+| %MOUNT-I-MOUNTED, WEEK01 mounted on _SIMVAX$MUA1:
+| %BACKUP-I-NOBACKUP, DUA2:[B]NOBAK.TXT;1 data not copied, file marked NOBACKUP
+| %BACKUP-S-COPIED, copied DUA2:[000000]000000.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]A.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[A]A1.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]ACL.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]BIG.DAT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]GONE.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]REN.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]SUB.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[A.SUB]S1.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]V.TXT;2
+| %BACKUP-S-COPIED, copied DUA2:[A]V.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]B.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[B]B1.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[B]CHG.TXT;1
+| %BACKUP-S-HEADCOPIED, copied DUA2:[B]NOBAK.TXT;1 header
+| %BACKUP-S-COPIED, copied DUA2:[000000]BACKUP.SYS;1
+| %BACKUP-S-HEADCOPIED, copied DUA2:[000000]BADBLK.SYS;1 header
+| %BACKUP-S-HEADCOPIED, copied DUA2:[000000]BADLOG.SYS;1 header
+| %BACKUP-S-HEADCOPIED, copied DUA2:[000000]BITMAP.SYS;1 header
+| %BACKUP-S-COPIED, copied DUA2:[000000]CONTIN.SYS;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]CORIMG.SYS;1
+| %BACKUP-S-HEADCOPIED, copied DUA2:[000000]INDEXF.SYS;1 header
+| %BACKUP-S-COPIED, copied DUA2:[000000]SECURITY.SYS;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]VOLSET.SYS;1
+| %BACKUP-S-COPIED, copied DUA2:[]LOST.TXT;1
+| %BACKUP-I-STARTRECORD, starting backup date recording pass
+: <CR><NUL>$<SP>
+# 247.3.1 WAIT FIRST TIMEOUT 300
+# 247.3.2 WHEN "<NUL>$ "
+# 247.3.26 DCL "SHOW SYMBOL $STATUS"
+# 247.3.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 247.3.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 248 END CASE W01 passed
+# 250 CASE W02 "Tuesday: the day's changes, an incremental with /RECORD added to the reel"
+# 251 DCL "@INC202C 1 DUA2:" TIMEOUT 300
+# 251.1 TYPE "@INC202C 1 DUA2:"
+| @INC202C 1 DUA2:
+: <CR><NUL>$<SP>
+# 251.2 SYNC "<NUL>$ " TIMEOUT 300
+# 252 BK "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:TUE.BCK/LABEL=WEEK01"
+# 252.1 TYPE "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:TUE.BCK/LABEL=WEEK01"
+: BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:TUE.BCK/LABEL=WEEK01
+# 252.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-COPIED, copied DUA2:[000000]000000.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]A.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[A]NEW.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]SUB.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[A]V.TXT;3
+| %BACKUP-S-COPIED, copied DUA2:[000000]B.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[B]CHG.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[B]REN.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]C.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[C]C1.TXT;1
+| %BACKUP-I-STARTRECORD, starting backup date recording pass
+: <CR><NUL>$<SP>
+# 252.2.1 WAIT FIRST TIMEOUT 300
+# 252.2.2 WHEN "<NUL>$ "
+# 252.2.26 DCL "SHOW SYMBOL $STATUS"
+# 252.2.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 252.2.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 253 END CASE W02 passed
+# 255 CASE W03 "Wednesday: the day's changes, a second incremental; the volume as it stands"
+# 256 DCL "@INC202C 2 DUA2:" TIMEOUT 300
+# 256.1 TYPE "@INC202C 2 DUA2:"
+| @INC202C 2 DUA2:
+: <CR><NUL>$<SP>
+# 256.2 SYNC "<NUL>$ " TIMEOUT 300
+# 257 BK "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:WED.BCK/LABEL=WEEK01"
+# 257.1 TYPE "BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:WED.BCK/LABEL=WEEK01"
+: BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:WED.BCK/LABEL=WEEK01
+# 257.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-COPIED, copied DUA2:[000000]000000.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]A.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[A]NEW.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[A]SUB.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[A.SUB]S2.TXT;1
+| %BACKUP-S-COPIED, copied DUA2:[000000]B.DIR;1
+| %BACKUP-S-COPIED, copied DUA2:[B]B1.TXT;1
+| %BACKUP-I-STARTRECORD, starting backup date recording pass
+: <CR><NUL>$<SP>
+# 257.2.1 WAIT FIRST TIMEOUT 300
+# 257.2.2 WHEN "<NUL>$ "
+# 257.2.26 DCL "SHOW SYMBOL $STATUS"
+# 257.2.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 257.2.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 258 V "DUA2:"
+# 258.1 DCL "@INC202V DUA2:" TIMEOUT 300
+# 258.1.1 TYPE "@INC202V DUA2:"
+| @INC202V DUA2:
+|
+| Disk SIMVAX$DUA2:, device type RX33, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, shareable, available to cluster,
+|     error logging is enabled.
+|
+|     Error count                    0    Operations completed                430
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|     Total blocks                2400    Sectors per track                    15
+|     Total cylinders               80    Tracks per cylinder                   2
+|
+|     Volume label             "MS203"    Relative volume number                0
+|     Cluster size                   1    Transaction count                     1
+|     Free blocks                 2207    Maximum files allowed               600
+|     Extend quantity                5    Mount count                           1
+|     Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+|     Extent cache size             64    Maximum blocks in extent cache      220
+|     File ID cache size            64    Blocks currently in extent cache    219
+|     Quota cache size               0    Maximum buffers in FCP cache       1226
+|     Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+|
+|   Volume Status:  subject to mount verification, file high-water marking, write-
+|       back caching enabled.
+|
+|
+| Directory DUA2:[000000]
+|
+| 000000.DIR;1         (4,4,0)                       1/2        [SYSTEM]                         (RWED,RWED,RE,E)
+| A.DIR;1              (11,1,0)                      1/1        [SYSTEM]                         (RWE,RWE,RE,E)
+| B.DIR;1              (13,1,0)                      1/1        [SYSTEM]                         (RWE,RWE,RE,E)
+| BACKUP.SYS;1         (8,8,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| BADBLK.SYS;1         (3,3,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| BADLOG.SYS;1         (9,9,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| BITMAP.SYS;1         (2,2,0)                       2/2        [SYSTEM]                         (RWED,RWED,RE,)
+| CONTIN.SYS;1         (7,7,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| CORIMG.SYS;1         (5,5,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| INDEXF.SYS;1         (1,1,0)                     108/108      [SYSTEM]                         (RWED,RWED,RE,)
+| SECURITY.SYS;1       (10,10,0)                     1/6        [SYSTEM]                         (RWED,RWED,RE,)
+| VOLSET.SYS;1         (6,6,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 12 files, 114/120 blocks.
+|
+| Directory DUA2:[A]
+|
+| A1.TXT;1             (14,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| ACL.TXT;1            (19,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| BIG.DAT;1            (20,1,0)                     60/60       [SYSTEM]                         (RWED,RWED,RE,)
+| NEW.TXT;1            (26,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| SUB.DIR;1            (12,1,0)                      1/1        [SYSTEM]                         (RWE,RWE,RE,E)
+| V.TXT;3              (28,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| V.TXT;2              (18,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| V.TXT;1              (17,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 8 files, 67/67 blocks.
+|
+| Directory DUA2:[A.SUB]
+|
+| S2.TXT;1             (15,3,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 1 file, 1/1 block.
+|
+| Directory DUA2:[B]
+|
+| B1.TXT;1             (22,1,0)                      1/1        [200,201]                        (RWED,RWED,RE,R)
+| CHG.TXT;1            (23,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| NOBAK.TXT;1          (24,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| REN.TXT;1            (16,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 4 files, 4/4 blocks.
+|
+| Grand total of 4 directories, 25 files, 186/192 blocks.
+|
+| Directory DUA2:[000000]
+|
+| 000000.DIR;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| A.DIR;1              22-DEC-2026 14:43:19.77  22-DEC-2026 14:44:05.30
+| B.DIR;1              22-DEC-2026 14:43:19.90  22-DEC-2026 14:44:05.30
+| BACKUP.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| BADBLK.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| BADLOG.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| BITMAP.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| CONTIN.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| CORIMG.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| INDEXF.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| SECURITY.SYS;1       22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| VOLSET.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+|
+| Total of 12 files.
+|
+| Directory DUA2:[A]
+|
+| A1.TXT;1             22-DEC-2026 14:43:19.78  22-DEC-2026 14:43:28.54
+| ACL.TXT;1            22-DEC-2026 14:43:19.80  22-DEC-2026 14:43:28.54
+| BIG.DAT;1            22-DEC-2026 14:43:19.87  22-DEC-2026 14:43:28.54
+| NEW.TXT;1            22-DEC-2026 14:44:00.88  22-DEC-2026 14:44:05.30
+| SUB.DIR;1            22-DEC-2026 14:43:19.77  22-DEC-2026 14:44:05.30
+| V.TXT;3              22-DEC-2026 14:43:54.64  22-DEC-2026 14:43:59.05
+| V.TXT;2              22-DEC-2026 14:43:19.79  22-DEC-2026 14:43:28.54
+| V.TXT;1              22-DEC-2026 14:43:19.79  22-DEC-2026 14:43:28.54
+|
+| Total of 8 files.
+|
+| Directory DUA2:[A.SUB]
+|
+| S2.TXT;1             22-DEC-2026 14:44:00.89  22-DEC-2026 14:44:05.30
+|
+| Total of 1 file.
+|
+| Directory DUA2:[B]
+|
+| B1.TXT;1             22-DEC-2026 14:44:00.89  22-DEC-2026 14:44:05.30
+| CHG.TXT;1            22-DEC-2026 14:43:54.62  22-DEC-2026 14:43:59.05
+| NOBAK.TXT;1          22-DEC-2026 14:43:19.89  22-DEC-2026 14:43:28.54
+| REN.TXT;1            22-DEC-2026 14:43:54.63  22-DEC-2026 14:43:59.05
+|
+| Total of 4 files.
+|
+| Grand total of 4 directories, 25 files.
+: <CR><NUL>$<SP>
+# 258.1.2 SYNC "<NUL>$ " TIMEOUT 300
+# 259 END CASE W03 passed
+# 261 CASE W04 "the week's reel: Monday's and Wednesday's save sets listed"
+# 262 BK "BACKUP/LIST/NOASSIST MUA1:MON.BCK/REWIND"
+# 262.1 TYPE "BACKUP/LIST/NOASSIST MUA1:MON.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:MON.BCK/REWIND
+# 262.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          MON.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              22-DEC-2026 14:43:28.54
+| Command:           BACKUP/IMAGE/RECORD/LOG/NOASSIST DUA2: MUA1:MON.BCK/REWIND/LABEL=WEEK01
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| Image save of volume set
+| Number of volumes: 1
+|
+| Volume attributes
+| Structure level:   2
+| Label:             MS203      <SP>
+| Owner:                        <SP>
+| Owner UIC:         [000001,000004]
+| Creation date:     22-DEC-2026 14:43:18.17
+| Total blocks:      2400
+| Access count:      3
+| Cluster size:      1
+| Data check:        No Read, No Write
+| Extension size:    5
+| File protection:   System:RWED, Owner:RWED, Group:RE, World:
+| Maximum files:     600
+| Volume protection: System:RWCD, Owner:RWCD, Group:RWCD, World:RWCD
+| Windows:           7
+|
+| [000000]000000.DIR;1                                        1  22-DEC-2026 14:43
+| [000000]A.DIR;1                                             1  22-DEC-2026 14:43
+| [A]A1.TXT;1                                                 1  22-DEC-2026 14:43
+| [A]ACL.TXT;1                                                1  22-DEC-2026 14:43
+| [A]BIG.DAT;1                                               60  22-DEC-2026 14:43
+| [A]GONE.TXT;1                                               1  22-DEC-2026 14:43
+| [A]REN.TXT;1                                                1  22-DEC-2026 14:43
+| [A]SUB.DIR;1                                                1  22-DEC-2026 14:43
+| [A.SUB]S1.TXT;1                                             1  22-DEC-2026 14:43
+| [A]V.TXT;2                                                  1  22-DEC-2026 14:43
+| [A]V.TXT;1                                                  1  22-DEC-2026 14:43
+| [000000]B.DIR;1                                             1  22-DEC-2026 14:43
+| [B]B1.TXT;1                                                 1  22-DEC-2026 14:43
+| [B]CHG.TXT;1                                                1  22-DEC-2026 14:43
+| [B]NOBAK.TXT;1                                              1  22-DEC-2026 14:43
+| [000000]BACKUP.SYS;1                                        0  22-DEC-2026 14:43
+| [000000]BADBLK.SYS;1                                        0  22-DEC-2026 14:43
+| [000000]BADLOG.SYS;1                                        0  22-DEC-2026 14:43
+| [000000]BITMAP.SYS;1                                        2  22-DEC-2026 14:43
+| [000000]CONTIN.SYS;1                                        0  22-DEC-2026 14:43
+| [000000]CORIMG.SYS;1                                        0  22-DEC-2026 14:43
+| [000000]INDEXF.SYS;1                                      108  22-DEC-2026 14:43
+| [000000]SECURITY.SYS;1                                      1  22-DEC-2026 14:43
+| [000000]VOLSET.SYS;1                                        0  22-DEC-2026 14:43
+| []LOST.TXT;1                                                1  22-DEC-2026 14:43
+|
+| Total of 25 files, 186 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 262.2.1 WAIT FIRST TIMEOUT 300
+# 262.2.2 WHEN "<NUL>$ "
+# 262.2.26 DCL "SHOW SYMBOL $STATUS"
+# 262.2.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 262.2.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263 BK "BACKUP/LIST/NOASSIST MUA1:WED.BCK/REWIND"
+# 263.1 TYPE "BACKUP/LIST/NOASSIST MUA1:WED.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:WED.BCK/REWIND
+# 263.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          WED.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              22-DEC-2026 14:44:05.30
+| Command:           BACKUP/RECORD/LOG/NOASSIST DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:WED.BCK/LABEL=WEEK01
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [000000]000000.DIR;1                                        1  22-DEC-2026 14:43
+| [000000]A.DIR;1                                             1  22-DEC-2026 14:43
+| [A]NEW.TXT;1                                                1  22-DEC-2026 14:43
+| [A]SUB.DIR;1                                                1  22-DEC-2026 14:43
+| [A.SUB]S2.TXT;1                                             1  22-DEC-2026 14:44
+| [000000]B.DIR;1                                             1  22-DEC-2026 14:43
+| [B]B1.TXT;1                                                 1  22-DEC-2026 14:43
+|
+| Total of 7 files, 7 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 263.2.1 WAIT FIRST TIMEOUT 300
+# 263.2.2 WHEN "<NUL>$ "
+# 263.2.26 DCL "SHOW SYMBOL $STATUS"
+# 263.2.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 263.2.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264 END CASE W04 passed
+# 266 CASE W05 "Thursday: the volume restored to a blank disk from Monday's image, then Wednesday's and Tuesday's incrementals; the volume, its files typed, ANALYZE/DISK_STRUCTURE"
+# 267 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 267.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 267.2 SYNC "<NUL>$ " TIMEOUT 120
+# 268 FOREIGN "DUA3:"
+# 268.1 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 268.1.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 268.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 268.2 DCL "MOUNT/FOREIGN DUA3:" TIMEOUT 120
+# 268.2.1 TYPE "MOUNT/FOREIGN DUA3:"
+| MOUNT/FOREIGN DUA3:
+| <CR>%MOUNT-I-MOUNTED,  mounted on _SIMVAX$DUA3:
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 269 LOADREEL "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 269.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 269.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 269.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 269.2 TAPE_UNLOAD 1
+# 269.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 269.2.2 WAIT "sim> " TIMEOUT 30
+# 269.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 269.2.4 WAIT "sim> " TIMEOUT 30
+# 269.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 269.2.6 SYNC QUIET 1
+# 269.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 269.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 269.3.2 WAIT "sim> " TIMEOUT 30
+# 269.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-week.tap' scanned as SIMH format
+: sim><SP>
+# 269.3.20 WAIT "sim> " TIMEOUT 30
+# 269.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 269.3.22 SYNC QUIET 1
+# 270 BK "BACKUP/IMAGE/LOG/NOASSIST MUA1:MON.BCK/REWIND DUA3:"
+# 270.1 TYPE "BACKUP/IMAGE/LOG/NOASSIST MUA1:MON.BCK/REWIND DUA3:"
+: BACKUP/IMAGE/LOG/NOASSIST MUA1:MON.BCK/REWIND DUA3:
+# 270.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, WEEK01 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-CREATED, created DUA3:[000000]000000.DIR;1
+| %BACKUP-S-CREATED, created DUA3:[000000]A.DIR;1
+| %BACKUP-S-CREATED, created DUA3:[A]A1.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[A]ACL.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[A]BIG.DAT;1
+| %BACKUP-S-CREATED, created DUA3:[A]GONE.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[A]REN.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[A]SUB.DIR;1
+| %BACKUP-S-CREATED, created DUA3:[A.SUB]S1.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[A]V.TXT;2
+| %BACKUP-S-CREATED, created DUA3:[A]V.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[000000]B.DIR;1
+| %BACKUP-S-CREATED, created DUA3:[B]B1.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[B]CHG.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[B]NOBAK.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[000000]BACKUP.SYS;1
+| %BACKUP-S-CREATED, created DUA3:[000000]CONTIN.SYS;1
+| %BACKUP-S-CREATED, created DUA3:[000000]CORIMG.SYS;1
+| %BACKUP-S-CREATED, created DUA3:[000000]SECURITY.SYS;1
+| %BACKUP-S-CREATED, created DUA3:[000000]VOLSET.SYS;1
+| %BACKUP-S-CREATED, created DUA3:[]LOST.TXT;1
+: <CR><NUL>$<SP>
+# 270.2.1 WAIT FIRST TIMEOUT 300
+# 270.2.2 WHEN "<NUL>$ "
+# 270.2.26 DCL "SHOW SYMBOL $STATUS"
+# 270.2.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 270.2.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 271 RESTORED
+# 271.1 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 271.1.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 271.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 271.2 DCL "MOUNT/OVERRIDE=IDENTIFICATION DUA3:" TIMEOUT 120
+# 271.2.1 TYPE "MOUNT/OVERRIDE=IDENTIFICATION DUA3:"
+| MOUNT/OVERRIDE=IDENTIFICATION DUA3:
+| <CR>%MOUNT-I-MOUNTED, MS203 mounted on _SIMVAX$DUA3:
+: <CR><NUL>$<SP>
+# 271.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 272 LOADREEL "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 272.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 272.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 272.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 272.2 TAPE_UNLOAD 1
+# 272.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 272.2.2 WAIT "sim> " TIMEOUT 30
+# 272.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 272.2.4 WAIT "sim> " TIMEOUT 30
+# 272.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 272.2.6 SYNC QUIET 1
+# 272.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 272.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 272.3.2 WAIT "sim> " TIMEOUT 30
+# 272.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-week.tap' scanned as SIMH format
+: sim><SP>
+# 272.3.20 WAIT "sim> " TIMEOUT 30
+# 272.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 272.3.22 SYNC QUIET 1
+# 273 BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:WED.BCK DUA3:"
+# 273.1 TYPE "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:WED.BCK DUA3:"
+: BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:WED.BCK DUA3:
+# 273.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, WEEK01 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-INCDELETE, deleted DUA3:[A]GONE.TXT;1
+| %BACKUP-S-INCDELETE, deleted DUA3:[A]REN.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[A]NEW.TXT;1
+| %BACKUP-S-INCDELETE, deleted DUA3:[A.SUB]S1.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[A.SUB]S2.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[B]B1.TXT;1
+: <CR><NUL>$<SP>
+# 273.2.1 WAIT FIRST TIMEOUT 300
+# 273.2.2 WHEN "<NUL>$ "
+# 273.2.26 DCL "SHOW SYMBOL $STATUS"
+# 273.2.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 273.2.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 274 LOADREEL "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 274.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 274.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 274.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 274.2 TAPE_UNLOAD 1
+# 274.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 274.2.2 WAIT "sim> " TIMEOUT 30
+# 274.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 274.2.4 WAIT "sim> " TIMEOUT 30
+# 274.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 274.2.6 SYNC QUIET 1
+# 274.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-week.tap"
+# 274.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 274.3.2 WAIT "sim> " TIMEOUT 30
+# 274.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-week.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-week.tap' scanned as SIMH format
+: sim><SP>
+# 274.3.20 WAIT "sim> " TIMEOUT 30
+# 274.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 274.3.22 SYNC QUIET 1
+# 275 BK "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:TUE.BCK DUA3:"
+# 275.1 TYPE "BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:TUE.BCK DUA3:"
+: BACKUP/INCREMENTAL/LOG/NOASSIST MUA1:TUE.BCK DUA3:
+# 275.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, WEEK01 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-CREATED, created DUA3:[A]V.TXT;3
+| %BACKUP-S-CREATED, created DUA3:[B]CHG.TXT;1
+| %BACKUP-S-CREATED, created DUA3:[B]REN.TXT;1
+: <CR><NUL>$<SP>
+# 275.2.1 WAIT FIRST TIMEOUT 300
+# 275.2.2 WHEN "<NUL>$ "
+# 275.2.26 DCL "SHOW SYMBOL $STATUS"
+# 275.2.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 275.2.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 276 V "DUA3:"
+# 276.1 DCL "@INC202V DUA3:" TIMEOUT 300
+# 276.1.1 TYPE "@INC202V DUA3:"
+| @INC202V DUA3:
+|
+| Disk SIMVAX$DUA3:, device type RX33, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, shareable, available to cluster,
+|     error logging is enabled.
+|
+|     Error count                    0    Operations completed                207
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|     Total blocks                2400    Sectors per track                    15
+|     Total cylinders               80    Tracks per cylinder                   2
+|
+|     Volume label             "MS203"    Relative volume number                0
+|     Cluster size                   1    Transaction count                     1
+|     Free blocks                 2207    Maximum files allowed               600
+|     Extend quantity                5    Mount count                           1
+|     Mount status             Process    Cache name      "_SIMVAX$DUA0:XQPCACHE"
+|     Extent cache size             64    Maximum blocks in extent cache      220
+|     File ID cache size            64    Blocks currently in extent cache    219
+|     Quota cache size               0    Maximum buffers in FCP cache       1226
+|     Volume owner UIC        [SYSTEM]    Vol Prot    S:RWCD,O:RWCD,G:RWCD,W:RWCD
+|
+|   Volume Status:  subject to mount verification, file high-water marking, write-
+|       back caching enabled.
+|
+|
+| Directory DUA3:[000000]
+|
+| 000000.DIR;1         (4,4,0)                       1/2        [SYSTEM]                         (RWED,RWED,RE,E)
+| A.DIR;1              (11,1,0)                      1/1        [SYSTEM]                         (RWE,RWE,RE,E)
+| B.DIR;1              (13,1,0)                      1/1        [SYSTEM]                         (RWE,RWE,RE,E)
+| BACKUP.SYS;1         (8,8,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| BADBLK.SYS;1         (3,3,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| BADLOG.SYS;1         (9,9,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| BITMAP.SYS;1         (2,2,0)                       2/2        [SYSTEM]                         (RWED,RWED,RE,)
+| CONTIN.SYS;1         (7,7,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| CORIMG.SYS;1         (5,5,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+| INDEXF.SYS;1         (1,1,0)                     108/108      [SYSTEM]                         (RWED,RWED,RE,)
+| SECURITY.SYS;1       (10,10,0)                     1/6        [SYSTEM]                         (RWED,RWED,RE,)
+| VOLSET.SYS;1         (6,6,0)                       0/0        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 12 files, 114/120 blocks.
+|
+| Directory DUA3:[A]
+|
+| A1.TXT;1             (14,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| ACL.TXT;1            (19,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| BIG.DAT;1            (20,1,0)                     60/60       [SYSTEM]                         (RWED,RWED,RE,)
+| NEW.TXT;1            (15,2,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| SUB.DIR;1            (12,1,0)                      1/1        [SYSTEM]                         (RWE,RWE,RE,E)
+| V.TXT;3              (22,2,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| V.TXT;2              (18,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| V.TXT;1              (17,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 8 files, 67/67 blocks.
+|
+| Directory DUA3:[A.SUB]
+|
+| S2.TXT;1             (16,2,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 1 file, 1/1 block.
+|
+| Directory DUA3:[B]
+|
+| B1.TXT;1             (21,2,0)                      1/1        [200,201]                        (RWED,RWED,RE,R)
+| CHG.TXT;1            (26,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| NOBAK.TXT;1          (24,1,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+| REN.TXT;1            (23,2,0)                      1/1        [SYSTEM]                         (RWED,RWED,RE,)
+|
+| Total of 4 files, 4/4 blocks.
+|
+| Grand total of 4 directories, 25 files, 186/192 blocks.
+|
+| Directory DUA3:[000000]
+|
+| 000000.DIR;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:44:05.30
+| A.DIR;1              22-DEC-2026 14:43:19.77  22-DEC-2026 14:44:05.30
+| B.DIR;1              22-DEC-2026 14:43:19.90  22-DEC-2026 14:44:05.30
+| BACKUP.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| BADBLK.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| BADLOG.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| BITMAP.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| CONTIN.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| CORIMG.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| INDEXF.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| SECURITY.SYS;1       22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+| VOLSET.SYS;1         22-DEC-2026 14:43:18.17  22-DEC-2026 14:43:28.54
+|
+| Total of 12 files.
+|
+| Directory DUA3:[A]
+|
+| A1.TXT;1             22-DEC-2026 14:43:19.78  22-DEC-2026 14:43:28.54
+| ACL.TXT;1            22-DEC-2026 14:43:19.80  22-DEC-2026 14:43:28.54
+| BIG.DAT;1            22-DEC-2026 14:43:19.87  22-DEC-2026 14:43:28.54
+| NEW.TXT;1            22-DEC-2026 14:44:00.88  22-DEC-2026 14:44:05.30
+| SUB.DIR;1            22-DEC-2026 14:43:19.77  22-DEC-2026 14:44:05.30
+| V.TXT;3              22-DEC-2026 14:43:54.64  22-DEC-2026 14:43:59.05
+| V.TXT;2              22-DEC-2026 14:43:19.79  22-DEC-2026 14:43:28.54
+| V.TXT;1              22-DEC-2026 14:43:19.79  22-DEC-2026 14:43:28.54
+|
+| Total of 8 files.
+|
+| Directory DUA3:[A.SUB]
+|
+| S2.TXT;1             22-DEC-2026 14:44:00.89  22-DEC-2026 14:44:05.30
+|
+| Total of 1 file.
+|
+| Directory DUA3:[B]
+|
+| B1.TXT;1             22-DEC-2026 14:44:00.89  22-DEC-2026 14:44:05.30
+| CHG.TXT;1            22-DEC-2026 14:43:54.62  22-DEC-2026 14:43:59.05
+| NOBAK.TXT;1          22-DEC-2026 14:43:19.89  22-DEC-2026 14:43:28.54
+| REN.TXT;1            22-DEC-2026 14:43:54.63  22-DEC-2026 14:43:59.05
+|
+| Total of 4 files.
+|
+| Grand total of 4 directories, 25 files.
+: <CR><NUL>$<SP>
+# 276.1.2 SYNC "<NUL>$ " TIMEOUT 300
+# 277 DCL "TYPE DUA3:[A]NEW.TXT,DUA3:[B]CHG.TXT,DUA3:[B]REN.TXT,DUA3:[A.SUB]S2.TXT"
+# 277.1 TYPE "TYPE DUA3:[A]NEW.TXT,DUA3:[B]CHG.TXT,DUA3:[B]REN.TXT,DUA3:[A.SUB]S2.TXT"
+| TYPE DUA3:[A]NEW.TXT,DUA3:[B]CHG.TXT,DUA3:[B]REN.TXT,DUA3:[A.SUB]S2.TXT
+| <CR>NEW1 line 1
+| NEW1 line 2
+| NEW appended in round 2
+| <SP>
+| DUA3:[B]CHG.TXT;1
+| <SP>
+| CHG line 1
+| CHG line 2
+| CHG appended in round 1
+| <SP>
+| DUA3:[B]REN.TXT;1
+| <SP>
+| REN line 1
+| REN line 2
+| <SP>
+| DUA3:[A.SUB]S2.TXT;1
+| <SP>
+| S2 line 1
+: <CR><NUL>$<SP>
+# 277.2 SYNC "<NUL>$ " TIMEOUT 60
+# 278 DCL "ANALYZE/DISK_STRUCTURE DUA3:" TIMEOUT 300
+# 278.1 TYPE "ANALYZE/DISK_STRUCTURE DUA3:"
+| ANALYZE/DISK_STRUCTURE DUA3:
+| <CR>Analyze/Disk_Structure for _SIMVAX$DUA3: started on 22-DEC-2026 14:45:29.83
+|
+| %ANALDISK-I-OPENQUOTA, error opening QUOTA.SYS
+| -SYSTEM-W-NOSUCHFILE, no such file
+| %ANALDISK-I-BADHIGHWATER, file (24,1,1) NOBAK.TXT;1
+| <HT>inconsistent highwater mark and EFBLK
+| %ANALDISK-W-LOSTHEADER, file (25,1,1) LOST.TXT;1
+| <HT>not found in a directory
+: <CR><NUL>$<SP>
+# 278.2 SYNC "<NUL>$ " TIMEOUT 300
+# 279 DCL "DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 279.1 TYPE "DISMOUNT/NOUNLOAD DUA3:"
+| DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 279.2 SYNC "<NUL>$ " TIMEOUT 120
+# 280 END CASE W05 passed
+# 284 CASE M01 "a save set across two blank reels of a million bytes (OVERWRITE each), BACKUP asking for the second at the terminal; the set listed across both"
+# 285 DCL "@BCK201M" TIMEOUT 900
+# 285.1 TYPE "@BCK201M"
+| @BCK201M
+: <CR><NUL>$<SP>
+# 285.2 SYNC "<NUL>$ " TIMEOUT 900
+# 286 LOADSET "/Users/tom/.govax/default_root/exchange/ms203-mv1.tap"
+# 286.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 286.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 286.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 286.2 TAPE_UNLOAD 1
+# 286.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 286.2.2 WAIT "sim> " TIMEOUT 30
+# 286.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 286.2.4 WAIT "sim> " TIMEOUT 30
+# 286.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 286.2.6 SYNC QUIET 1
+# 286.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-mv1.tap" CAPACITY 1
+# 286.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 286.3.2 WAIT "sim> " TIMEOUT 30
+# 286.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 286.3.5 WAIT "sim> " TIMEOUT 30
+# 286.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-mv1.tap' scanned as SIMH format
+: sim><SP>
+# 286.3.20 WAIT "sim> " TIMEOUT 30
+# 286.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 286.3.22 SYNC QUIET 1
+# 287 TYPE "BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001"
+: BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001
+# 288 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 288.1 WAIT FIRST TIMEOUT 300
+# 288.2 WHEN "BACKUP> "
+# 288.3 SYNC QUIET 2
+# 288.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 289 READY "/Users/tom/.govax/default_root/exchange/ms203-mv2.tap"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is MV0001<SP>
+|
+| %MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[MS203]BIG1.DAT;1
+| %BACKUP-I-RESUME, resuming operation on volume 2
+| %MOUNT-F-VOLINV, volume is not software enabled
+| %BACKUP-I-READYWRITE, mount volume 2 on _SIMVAX$MUA1: for writing
+: Enter "YES" when ready
+# 289.1 WAIT "when ready" TIMEOUT 900
+: :<SP>
+# 289.2 SYNC QUIET 2
+# 289.3 TAPE_UNLOAD 1
+# 289.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 289.3.2 WAIT "sim> " TIMEOUT 30
+# 289.3.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 289.3.4 WAIT "sim> " TIMEOUT 30
+# 289.3.5 TYPE "CONTINUE"
+| CONTINUE
+# 289.3.6 SYNC QUIET 1
+# 289.4 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-mv2.tap" CAPACITY 1
+# 289.4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 289.4.2 WAIT "sim> " TIMEOUT 30
+# 289.4.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 289.4.5 WAIT "sim> " TIMEOUT 30
+# 289.4.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-mv2.tap' scanned as SIMH format
+: sim><SP>
+# 289.4.20 WAIT "sim> " TIMEOUT 30
+# 289.4.21 TYPE "CONTINUE"
+| CONTINUE
+# 289.4.22 SYNC QUIET 1
+# 289.5 TYPE "YES"
+: YES
+# 290 FINISH TIMEOUT 900 ANSWER "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 2 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 290.1 WAIT FIRST TIMEOUT 900
+# 290.3 WHEN "BACKUP> "
+# 290.4 NOTE "BACKUP asked a question: OVERWRITE"
+# 290.5 SYNC QUIET 2
+# 290.6 TYPE "OVERWRITE"
+| OVERWRITE
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is MV0002<SP>
+|
+| %BACKUP-W-DENSITY, MUA1:[]MV.BCK; does not support specified density - default used
+| %MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[MS203]BIG2.DAT;1
+: <CR><NUL>$<SP>
+# 290.7 WAIT FIRST TIMEOUT 120
+# 290.8 WHEN "<NUL>$ "
+# 290.26 DCL "SHOW SYMBOL $STATUS"
+# 290.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A38280"
+: <CR><NUL>$<SP>
+# 290.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 291 LOADSET "/Users/tom/.govax/default_root/exchange/ms203-mv1.tap"
+# 291.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 291.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 291.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 291.2 TAPE_UNLOAD 1
+# 291.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 291.2.2 WAIT "sim> " TIMEOUT 30
+# 291.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 291.2.4 WAIT "sim> " TIMEOUT 30
+# 291.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 291.2.6 SYNC QUIET 1
+# 291.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-mv1.tap" CAPACITY 1
+# 291.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 291.3.2 WAIT "sim> " TIMEOUT 30
+# 291.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 291.3.5 WAIT "sim> " TIMEOUT 30
+# 291.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-mv1.tap' scanned as SIMH format
+: sim><SP>
+# 291.3.20 WAIT "sim> " TIMEOUT 30
+# 291.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 291.3.22 SYNC QUIET 1
+# 292 TYPE "BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND
+# 293 READWANTS "/Users/tom/.govax/default_root/exchange/ms203-mv2.tap"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| Save set:          MV.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              22-DEC-2026 14:45:43.40
+| Command:           BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [MS203]BIG1.DAT;1                                        1390  22-DEC-2026 14:45
+| [MS203]BIG2.DAT;1                                        1390  22-DEC-2026 14:45
+| %BACKUP-I-RESUME, resuming operation on volume 2
+| %MOUNT-F-VOLINV, volume is not software enabled
+| %BACKUP-I-READYREAD, mount volume 2 on _SIMVAX$MUA1: for reading
+: Enter "YES" when ready
+# 293.1 WAIT FIRST TIMEOUT 900
+: :<SP>
+# 293.2 WHEN "when ready"
+# 293.3 SYNC QUIET 2
+# 293.4 TAPE_UNLOAD 1
+# 293.4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 293.4.2 WAIT "sim> " TIMEOUT 30
+# 293.4.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 293.4.4 WAIT "sim> " TIMEOUT 30
+# 293.4.5 TYPE "CONTINUE"
+| CONTINUE
+# 293.4.6 SYNC QUIET 1
+# 293.5 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-mv2.tap" CAPACITY 1
+# 293.5.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 293.5.2 WAIT "sim> " TIMEOUT 30
+# 293.5.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 293.5.5 WAIT "sim> " TIMEOUT 30
+# 293.5.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-mv2.tap' scanned as SIMH format
+: sim><SP>
+# 293.5.20 WAIT "sim> " TIMEOUT 30
+# 293.5.21 TYPE "CONTINUE"
+| CONTINUE
+# 293.5.22 SYNC QUIET 1
+# 293.6 TYPE "YES"
+: YES
+# 294 FINISH TIMEOUT 900
+|
+| <CR>%MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+|
+| Save set:          MV.BCK, volume 2
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              22-DEC-2026 14:45:43.40
+| Command:           BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+|
+| Total of 2 files, 2780 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 294.1 WAIT FIRST TIMEOUT 900
+# 294.2 WHEN "<NUL>$ "
+# 294.26 DCL "SHOW SYMBOL $STATUS"
+# 294.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 294.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 295 END CASE M01 passed
+# 297 CASE M02 "the set restored across both reels, and the files compared"
+# 298 LOADSET "/Users/tom/.govax/default_root/exchange/ms203-mv1.tap"
+# 298.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 298.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 298.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 298.2 TAPE_UNLOAD 1
+# 298.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 298.2.2 WAIT "sim> " TIMEOUT 30
+# 298.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 298.2.4 WAIT "sim> " TIMEOUT 30
+# 298.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 298.2.6 SYNC QUIET 1
+# 298.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-mv1.tap" CAPACITY 1
+# 298.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 298.3.2 WAIT "sim> " TIMEOUT 30
+# 298.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 298.3.5 WAIT "sim> " TIMEOUT 30
+# 298.3.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-mv1.tap' scanned as SIMH format
+: sim><SP>
+# 298.3.20 WAIT "sim> " TIMEOUT 30
+# 298.3.21 TYPE "CONTINUE"
+| CONTINUE
+# 298.3.22 SYNC QUIET 1
+# 299 DCL "CREATE/DIRECTORY [.M02]"
+# 299.1 TYPE "CREATE/DIRECTORY [.M02]"
+| CREATE/DIRECTORY [.M02]
+: <CR><NUL>$<SP>
+# 299.2 SYNC "<NUL>$ " TIMEOUT 60
+# 300 TYPE "BACKUP/NOASSIST/LOG MUA1:MV.BCK/REWIND [.M02]"
+: BACKUP/NOASSIST/LOG MUA1:MV.BCK/REWIND [.M02]
+# 301 READWANTS "/Users/tom/.govax/default_root/exchange/ms203-mv2.tap"
+|
+| <CR>%MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-CREATED, created DUA1:[MS203.M02]BIG1.DAT;1
+| %BACKUP-I-RESUME, resuming operation on volume 2
+| %MOUNT-F-VOLINV, volume is not software enabled
+| %BACKUP-I-READYREAD, mount volume 2 on _SIMVAX$MUA1: for reading
+: Enter "YES" when ready
+# 301.1 WAIT FIRST TIMEOUT 900
+: :<SP>
+# 301.2 WHEN "when ready"
+# 301.3 SYNC QUIET 2
+# 301.4 TAPE_UNLOAD 1
+# 301.4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 301.4.2 WAIT "sim> " TIMEOUT 30
+# 301.4.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 301.4.4 WAIT "sim> " TIMEOUT 30
+# 301.4.5 TYPE "CONTINUE"
+| CONTINUE
+# 301.4.6 SYNC QUIET 1
+# 301.5 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/ms203-mv2.tap" CAPACITY 1
+# 301.5.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 301.5.2 WAIT "sim> " TIMEOUT 30
+# 301.5.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 301.5.5 WAIT "sim> " TIMEOUT 30
+# 301.5.17 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/ms203-mv2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-mv2.tap' scanned as SIMH format
+: sim><SP>
+# 301.5.20 WAIT "sim> " TIMEOUT 30
+# 301.5.21 TYPE "CONTINUE"
+| CONTINUE
+# 301.5.22 SYNC QUIET 1
+# 301.6 TYPE "YES"
+: YES
+# 302 FINISH TIMEOUT 900
+|
+| <CR>%MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-CREATED, created DUA1:[MS203.M02]BIG2.DAT;1
+: <CR><NUL>$<SP>
+# 302.1 WAIT FIRST TIMEOUT 900
+# 302.2 WHEN "<NUL>$ "
+# 302.26 DCL "SHOW SYMBOL $STATUS"
+# 302.26.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 302.26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 303 DCL "DIFFERENCES BIG1.DAT [.M02]BIG1.DAT"
+# 303.1 TYPE "DIFFERENCES BIG1.DAT [.M02]BIG1.DAT"
+| DIFFERENCES BIG1.DAT [.M02]BIG1.DAT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[MS203]BIG1.DAT;1-
+|     DUA1:[MS203.M02]BIG1.DAT;1
+: <CR><NUL>$<SP>
+# 303.2 SYNC "<NUL>$ " TIMEOUT 60
+# 304 DCL "DIFFERENCES BIG2.DAT [.M02]BIG2.DAT"
+# 304.1 TYPE "DIFFERENCES BIG2.DAT [.M02]BIG2.DAT"
+| DIFFERENCES BIG2.DAT [.M02]BIG2.DAT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[MS203]BIG2.DAT;1-
+|     DUA1:[MS203.M02]BIG2.DAT;1
+: <CR><NUL>$<SP>
+# 304.2 SYNC "<NUL>$ " TIMEOUT 60
+# 305 END CASE M02 passed
+# 309 CASE G01 "a tape govax wrote: attached with simh's scan, mounted, its files listed in full, typed, copied back, and compared with the files it was made from"
+# 310 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:" TIMEOUT 120
+# 310.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 310.2 SYNC "<NUL>$ " TIMEOUT 120
+# 311 TAPE_UNLOAD 2
+# 311.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 311.2 WAIT "sim> " TIMEOUT 30
+# 311.3 TYPE "DETACH TQ2"
+| DETACH TQ2
+| Unit not attached
+: sim><SP>
+# 311.4 WAIT "sim> " TIMEOUT 30
+# 311.5 TYPE "CONTINUE"
+| CONTINUE
+# 311.6 SYNC QUIET 1
+# 312 TAPE_LOAD 2 "/Users/tom/.govax/default_root/exchange/ms203-govax.tap" SCAN YES
+# 312.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 312.2 WAIT "sim> " TIMEOUT 30
+# 312.15 TYPE "ATTACH -V -L TQ2 /Users/tom/.govax/default_root/exchange/ms203-govax.tap"
+| ATTACH -V -L TQ2 /Users/tom/.govax/default_root/exchange/ms203-govax.tap
+| %SIM-INFO: TQ2: Tape Image '/Users/tom/.govax/default_root/exchange/ms203-govax.tap' scanned as SIMH format
+| %SIM-INFO: contains 4944 bytes of tape data (19 records, 7 tapemarks)
+| %SIM-INFO: Comprising 3 different sized records (in record size order):
+| %SIM-INFO:       17 80 byte records
+| %SIM-INFO:        1 1536 byte record
+| %SIM-INFO:        1 2048 byte record
+: sim><SP>
+# 312.20 WAIT "sim> " TIMEOUT 30
+# 312.21 TYPE "CONTINUE"
+| CONTINUE
+# 312.22 SYNC QUIET 1
+# 313 DCL "MOUNT/NOWRITE MUA2: GOVAX1" TIMEOUT 120
+# 313.1 TYPE "MOUNT/NOWRITE MUA2: GOVAX1"
+| MOUNT/NOWRITE MUA2: GOVAX1
+| <CR>%MOUNT-I-MOUNTED, GOVAX1 mounted on _SIMVAX$MUA2:
+: <CR><NUL>$<SP>
+# 313.2 SYNC "<NUL>$ " TIMEOUT 120
+# 314 DCL "DIRECTORY/FULL MUA2:" TIMEOUT 120
+# 314.1 TYPE "DIRECTORY/FULL MUA2:"
+| DIRECTORY/FULL MUA2:
+|
+| Directory MUA2:[]
+|
+| NOTES.TXT;1                   File ID:  (1,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   22-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0, Version limit: 0
+| Record format:      Variable length, maximum 0 bytes, longest 0 bytes
+| Record attributes:  Carriage return carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| DATA.BIN;1                    File ID:  (2,1,1)           <SP>
+| Size:            1/1          Owner:    [SYSTEM]
+| Created:   22-DEC-2026 00:00:00.00
+| Revised:   <LT>None specified>
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 1, Extend: 0, Global buffer count: 0, Version limit: 0
+| Record format:      Fixed length 512 byte records
+| Record attributes:  No carriage control, Non-spanned
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RWED, World:RWED
+| Access Cntrl List:  None
+|
+| Total of 2 files, 2/2 blocks.
+: <CR><NUL>$<SP>
+# 314.2 SYNC "<NUL>$ " TIMEOUT 120
+# 315 DCL "TYPE MUA2:NOTES.TXT" TIMEOUT 120
+# 315.1 TYPE "TYPE MUA2:NOTES.TXT"
+| TYPE MUA2:NOTES.TXT
+| <CR>Notes written on the host, put on a tape by govax tape build.
+|
+| The tape is labeled GOVAX1. It holds this file, NOTES.TXT, as
+| variable-length records with carriage return carriage control, and
+| DATA.BIN, 1,300 bytes as 512-byte fixed-length records.
+|
+| An empty line comes next.
+|
+| A line of 132 characters follows, for a record longer than a screen:
+: 123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
+| 123456789012
+| <CR>The last line.
+: <CR><NUL>$<SP>
+# 315.2 SYNC "<NUL>$ " TIMEOUT 120
+# 316 DCL "CREATE/DIRECTORY [.G01]"
+# 316.1 TYPE "CREATE/DIRECTORY [.G01]"
+| CREATE/DIRECTORY [.G01]
+: <CR><NUL>$<SP>
+# 316.2 SYNC "<NUL>$ " TIMEOUT 60
+# 317 DCL "COPY/LOG MUA2:*.* [.G01]" TIMEOUT 120
+# 317.1 TYPE "COPY/LOG MUA2:*.* [.G01]"
+| COPY/LOG MUA2:*.* [.G01]
+| <CR>%COPY-S-COPIED, MUA2:[]DATA.BIN;1 copied to DUA1:[MS203.G01]DATA.BIN;1 (3 records)
+| %COPY-S-COPIED, MUA2:[]NOTES.TXT;1 copied to DUA1:[MS203.G01]NOTES.TXT;1 (11 records)
+| %COPY-S-NEWFILES, 2 files created
+: <CR><NUL>$<SP>
+# 317.2 SYNC "<NUL>$ " TIMEOUT 120
+# 318 DCL "DIFFERENCES MS203T.TXT [.G01]NOTES.TXT"
+# 318.1 TYPE "DIFFERENCES MS203T.TXT [.G01]NOTES.TXT"
+| DIFFERENCES MS203T.TXT [.G01]NOTES.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[MS203]MS203T.TXT;1-
+|     DUA1:[MS203.G01]NOTES.TXT;1
+: <CR><NUL>$<SP>
+# 318.2 SYNC "<NUL>$ " TIMEOUT 60
+# 319 DCL "DIFFERENCES MS203B.BIN [.G01]DATA.BIN"
+# 319.1 TYPE "DIFFERENCES MS203B.BIN [.G01]DATA.BIN"
+| DIFFERENCES MS203B.BIN [.G01]DATA.BIN
+| <CR>************
+| File DUA1:[MS203]MS203B.BIN;1
+:     3   <NUL><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{
+| ******
+| File DUA1:[MS203.G01]DATA.BIN;1
+:     3   <NUL><SOH><STX><ETX><EOT><ENQ><ACK><BEL><BS><HT><LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+: <LF>
+|
+: <LF>
+: <LF>
+: <LF>
+: <CR><SO><SI><DLE><DC1><DC2><DC3><DC4><NAK><SYN><ETB><CAN><EM><SUB><ESC><FS><GS><RS><US> !"#$%&'()*+,-./0123456789:;<LT>=
+| >?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{
+| ************
+|
+| Number of difference sections found: 1
+| Number of difference records found: 1
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[MS203]MS203B.BIN;1-
+|     DUA1:[MS203.G01]DATA.BIN;1
+: <CR><NUL>$<SP>
+# 319.2 SYNC "<NUL>$ " TIMEOUT 60
+# 320 DCL "DIRECTORY/FULL [.G01]DATA.BIN"
+# 320.1 TYPE "DIRECTORY/FULL [.G01]DATA.BIN"
+| DIRECTORY/FULL [.G01]DATA.BIN
+|
+| Directory DUA1:[MS203.G01]
+|
+| DATA.BIN;1                    File ID:  (29,1,0)             <SP>
+| Size:            3/3          Owner:    [SYSTEM]
+| Created:   22-DEC-2026 00:00:00.00
+| Revised:   22-DEC-2026 14:54:32.20 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      Fixed length 512 byte records
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 3/3 blocks.
+: <CR><NUL>$<SP>
+# 320.2 SYNC "<NUL>$ " TIMEOUT 60
+# 321 DCL "DISMOUNT/NOUNLOAD MUA2:" TIMEOUT 120
+# 321.1 TYPE "DISMOUNT/NOUNLOAD MUA2:"
+| DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 321.2 SYNC "<NUL>$ " TIMEOUT 120
+# 322 END CASE G01 passed
+# 52 CLEANUP
+# 53 DCL_INTERRUPT
+# 53.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 53.2 SYNC "<NUL>$ " TIMEOUT 60
+# 54 DCL "SET DEFAULT 'HERE'"
+# 54.1 TYPE "SET DEFAULT 'HERE'"
+| SET DEFAULT 'HERE'
+: <CR><NUL>$<SP>
+# 54.2 SYNC "<NUL>$ " TIMEOUT 60
+# 55 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 55.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 55.2 SYNC "<NUL>$ " TIMEOUT 120
+# 56 DCL "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:" TIMEOUT 120
+# 56.1 TYPE "IF F$GETDVI(""MUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA2:"
+| IF F$GETDVI("MUA2:","MNT") THEN DISMOUNT/NOUNLOAD MUA2:
+: <CR><NUL>$<SP>
+# 56.2 SYNC "<NUL>$ " TIMEOUT 120
+# 57 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 57.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 57.2 SYNC "<NUL>$ " TIMEOUT 120
+# 58 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 58.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 58.2 SYNC "<NUL>$ " TIMEOUT 120
+# 59 DCL "DELETE/NOLOG [.F02]*.*;*,[.M02]*.*;*,[.G01]*.*;*"
+# 59.1 TYPE "DELETE/NOLOG [.F02]*.*;*,[.M02]*.*;*,[.G01]*.*;*"
+| DELETE/NOLOG [.F02]*.*;*,[.M02]*.*;*,[.G01]*.*;*
+: <CR><NUL>$<SP>
+# 59.2 SYNC "<NUL>$ " TIMEOUT 60
+# 60 DCL "SET PROTECTION=(O:RWED) F02.DIR;*,M02.DIR;*,G01.DIR;*"
+# 60.1 TYPE "SET PROTECTION=(O:RWED) F02.DIR;*,M02.DIR;*,G01.DIR;*"
+| SET PROTECTION=(O:RWED) F02.DIR;*,M02.DIR;*,G01.DIR;*
+: <CR><NUL>$<SP>
+# 60.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61 DCL "DELETE/NOLOG F02.DIR;*,M02.DIR;*,G01.DIR;*"
+# 61.1 TYPE "DELETE/NOLOG F02.DIR;*,M02.DIR;*,G01.DIR;*"
+| DELETE/NOLOG F02.DIR;*,M02.DIR;*,G01.DIR;*
+: <CR><NUL>$<SP>
+# 61.2 SYNC "<NUL>$ " TIMEOUT 60
+# 62 DCL "DELETE/NOLOG MID.DAT;*,BIG%.DAT;*"
+# 62.1 TYPE "DELETE/NOLOG MID.DAT;*,BIG%.DAT;*"
+| DELETE/NOLOG MID.DAT;*,BIG%.DAT;*
+: <CR><NUL>$<SP>
+# 62.2 SYNC "<NUL>$ " TIMEOUT 60
+# 63 TAPE_UNLOAD 1
+# 63.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 63.2 WAIT "sim> " TIMEOUT 30
+# 63.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 63.4 WAIT "sim> " TIMEOUT 30
+# 63.5 TYPE "CONTINUE"
+| CONTINUE
+# 63.6 SYNC QUIET 1
+# 64 TAPE_UNLOAD 2
+# 64.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 64.2 WAIT "sim> " TIMEOUT 30
+# 64.3 TYPE "DETACH TQ2"
+| DETACH TQ2
+: sim><SP>
+# 64.4 WAIT "sim> " TIMEOUT 30
+# 64.5 TYPE "CONTINUE"
+| CONTINUE
+# 64.6 SYNC QUIET 1
+# 65 DISK_UNLOAD 2
+# 65.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 65.2 WAIT "sim> " TIMEOUT 30
+# 65.3 TYPE "DETACH RQ2"
+| DETACH RQ2
+: sim><SP>
+# 65.4 WAIT "sim> " TIMEOUT 30
+# 65.5 TYPE "CONTINUE"
+| CONTINUE
+# 65.6 SYNC QUIET 1
+# 66 DISK_UNLOAD 3
+# 66.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 66.2 WAIT "sim> " TIMEOUT 30
+# 66.3 TYPE "DETACH RQ3"
+| DETACH RQ3
+: sim><SP>
+# 66.4 WAIT "sim> " TIMEOUT 30
+# 66.5 TYPE "CONTINUE"
+| CONTINUE
+# 66.6 SYNC QUIET 1
+# 67 END CLEANUP
+# ms203.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ms203.probe:6 PROBE_DONE
+# ms203.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# ms203.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# ms203.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# ms203.probe:6.2.2 WHEN "<NUL>$ "
+# ms203.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# ms203.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# ms203.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# ms203.probe:6.4.2 WHEN "<NUL>$ "
+# ms203.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# ms203.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# ms203.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# ms203.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# ms203.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# ms203.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   14:55:17<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:55:17.24  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               22-DEC-2026 14:55:17.24
+| PID:                      00000214       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  22-DEC-2026 14:55:17.34  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use con
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| sole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/ms203/ms203.probe ended, 0 failures
+# 11 cases: 11 passed

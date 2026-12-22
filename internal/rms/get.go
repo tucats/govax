@@ -91,6 +91,16 @@ func SysGet(ctx *Context, argv []uint32) (uint32, error) {
 		return ctx.relativeLocate(rabAddr, handle, false)
 	}
 
+	// An undefined-format record is as long as the buffer (undefinedAt).
+	if handle.undefinedRecords() {
+		usz, err := ctx.loadWord(rabAddr + rabUSZ)
+		if err != nil {
+			return 0, err
+		}
+
+		handle.stream.udfSize = int(usz)
+	}
+
 	// A file on a volume: the record the stream's context and RAB$B_RAC
 	// choose (stream.go), locked if the stream locks records.
 	found, r0, err := ctx.locate(rabAddr, handle, false)

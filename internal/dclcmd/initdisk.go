@@ -114,7 +114,12 @@ func IsDiskDensity(text string) bool {
 // label, from o's qualifiers and the caller's defaults.
 func (c *Context) diskInit(label string, o InitializeOptions) (rms.DiskInit, error) {
 	d := o.Disk
-	in := rms.DiskInit{Label: label, Owner: c.processUIC(), OwnerName: c.userName()}
+	// The owner name is blank unless /USER_NAME gives one: VMS 7.1's
+	// INITIALIZE DUA2: MS203, by SYSTEM with no qualifiers, left the home
+	// block's HM2$T_OWNERNAME blank (testdata/ms203's source.dsk, and its
+	// image save's volume record), though the DCL Dictionary says the
+	// default is your user name.
+	in := rms.DiskInit{Label: label, Owner: c.processUIC()}
 
 	if o.HasDensity {
 		// A tape's density on a disk.
@@ -165,15 +170,6 @@ func (c *Context) diskInit(label string, o InitializeOptions) (rms.DiskInit, err
 	switch {
 	case o.HasOwner:
 		in.Owner = o.Owner
-
-		// An owner given leaves the owner name blank unless /USER_NAME
-		// gives one: VMS 7.1's INITIALIZE/OWNER_UIC=[200,201] did
-		// (testdata/inc202's source.dsk, its home block and its image
-		// save's volume record). Unconfirmed for /SYSTEM and /GROUP,
-		// which keep the user's name.
-		if !d.HasUserName {
-			in.OwnerName = ""
-		}
 	case d.System:
 		in.Owner = 1<<16 | 1
 	case d.Group:
@@ -359,13 +355,4 @@ func (c *Context) systemVolumePrivilege() error {
 	}
 
 	return nil
-}
-
-// userName is the caller's user name, or SYSTEM's without a process.
-func (c *Context) userName() string {
-	if c.RTL != nil && c.RTL.Process != nil && c.RTL.Process.Username != "" {
-		return strings.ToUpper(strings.TrimSpace(c.RTL.Process.Username))
-	}
-
-	return "SYSTEM"
 }

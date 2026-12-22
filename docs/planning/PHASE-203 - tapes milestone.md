@@ -115,7 +115,7 @@ What the phases before it left (2026-12-22):
    terminal under the host lock, `containers.json` and stepping, the
    decoders' fuzzing. (done 2026-12-22)
 8. `TestMS203Oracle`, after the author's run, and the reels VMS wrote
-   read on govax.
+   read on govax. (done 2026-12-22)
 9. Close-out: PLAN.md's summary, CLAUDE.md, the follow-up list, the
    author's hands-on check.
 
@@ -127,9 +127,9 @@ multitest's `TestMS203Oracle`.
 
 ## Where things stand
 
-Subtasks 1 to 7 done 2026-12-22. Subtask 8 waits for the author's run
-of `testdata/ms203` on the simh VAX (`govax probe --connection simh
-testdata/ms203`); subtask 9, the close-out, follows it.
+Subtasks 1 to 8 done 2026-12-22: the author's run of `testdata/ms203`
+passed on VMS 7.1, and govax matches it in every case. Subtask 9, the
+close-out, is next.
 
 Follow-ups, to carry into the close-out's list:
 
@@ -142,13 +142,56 @@ Follow-ups, to carry into the close-out's list:
   with the reel's own VOL1 label when reading; at most 8 refused reels
   a wait; at most 99 blank reels a series); COPY of an empty labeled
   tape as SEARCHFAIL over `RMS$_FNF`; INITIALIZE of another user's
-  mounted tape as `DEVMOUNT` rather than `DEVALLOC`.
-- VMS reading a reel that govax wrote is ms203's G01, the first such
-  run.
+  mounted tape as `DEVMOUNT` rather than `DEVALLOC`; CONVERT's buffer
+  for an undefined-format input (the longest record, else the maximum,
+  as DIFFERENCES's).
+- DEVIATIONS.md's Phase 203 entry: a vertical tab's four line feeds past
+  the one run that fits them, a record's LF sent alone by VMS, and the
+  form feed's CR.
+- VMS read a reel govax wrote (ms203's G01), and govax read every reel
+  VMS wrote in ms203, a volume restored from one held to VMS's own
+  restore.
 
 ## Progress log
 
 ### 2026-12-22
+
+- Subtask 8: the oracle. The author's run of `testdata/ms203` on simh
+  passed all 11 cases. Their simh connection needed TAPE_LOAD's SCAN
+  (subtask 1's) added to their copy; simh's scan of the GOVAX reel found
+  it clean (19 records of 80, 1,536, and 2,048 bytes, 7 tape marks).
+  `TestMS203Oracle` now holds govax's run to VMS's capture, case by
+  case after inc202's masks, and govax's reels to VMS's by shape;
+  `TestMS203VMSReels` restores VMS's WEEK at govax and holds the volume
+  to VMS's own restore with BACKUP/IMAGE/COMPARE, restores MV.BCK across
+  both reels through a stacker, and reads FILES on the host. Seven of
+  the ten cases matched at once; the other three showed three gaps,
+  fixed here:
+  - INITIALIZE's owner name (W04). VMS 7.1's `INITIALIZE DUA2: MS203`
+    by SYSTEM, no qualifiers, left the home block's owner name blank
+    (source.dsk at offset 0x1E4, and the image save's volume record),
+    though the DCL Dictionary says the default is your user name.
+    govax now writes no owner name unless /USER_NAME gives one; the
+    rule for /OWNER_UIC (Phase 202's) is the same rule. HELP
+    INITIALIZE and USERS-GUIDE.md say so.
+  - `$GET` of undefined records (F02, G01). The RMS manual's $GET says
+    an undefined-format record is as long as the buffer, RAB$W_USZ.
+    govax read such a file as records of its maximum record size, the
+    last padded to it from the block. `$GET` now reads USZ bytes, the
+    last record short at the end of file (`undefinedAt`); a `$FIND`
+    reads the maximum record size. DIFFERENCES' and CONVERT's reader
+    gives as its buffer the file's longest record, or its maximum
+    record size when it records no longest: VMS's DIFFERENCES read the
+    file of 1,300 bytes (maximum 512, no longest) as 512, 512, and 276,
+    and its copy from tape (longest 2,048) as one record. Unconfirmed
+    for CONVERT, which no probe has given an undefined-format file.
+  - A vertical tab at the terminal (F02, G01). VMS 7.1 turned a VT in a
+    written record into line feeds; govax sent it as it was. govax now
+    sends four, each a row counted toward the page (`ttVerticalTabLines`),
+    which fits the one run where the LF and VT crossed a page (29 line
+    feeds, the form feed's a whole 24). DEVIATIONS.md's new Phase 203
+    entry has what the records leave open: the count past that run, the
+    record's LF sent alone by VMS, and the form feed's CR.
 
 - The follow-up from COPY's quoted lists, done: concatenating host
   files. `COPY "/a","/b" ALL.TXT` copied the first by its name as

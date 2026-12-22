@@ -92,6 +92,24 @@ govax connection, which ignores SCAN. Run a copy outside the tree, with
 
 ## The oracle
 
-Not yet written: multitest's `TestMS203Oracle` replays the capture
-once the author's run has brought back `vax/`, and reads the reels VMS
-wrote (FILES, WEEK, MV1 and MV2) on govax.
+The author's run on 2026-12-22, VMS 7.1 on simh, passed all 11 cases,
+and simh's scan of the GOVAX reel found it a clean image (19 records, 7
+tape marks). `vax/` holds its capture and the disks and reels it
+brought back. Two tests in multitest hold govax to the run:
+
+- `TestMS203Oracle` runs the probe at govax, a multiuser system named
+  SIMVAX and dated as the run was. It compares each case but S00 with
+  VMS's capture after Phase 202's masks (`inc202Masks`), and the reels
+  govax wrote with VMS's, their labels and tape marks byte for byte and
+  each save set block by its shape. It reads FILES on the host and
+  checks that GOVAX came back unchanged. Every case matches.
+- `TestMS203VMSReels` reads the reels VMS wrote at a govax. FILES is
+  read on the host. WEEK's save sets are restored as W05 restored them,
+  to a blank disk, and BACKUP/IMAGE/COMPARE holds the volume to VMS's
+  own restore, `target.dsk`. MV.BCK is restored across MV1 and MV2,
+  with a stacker loading the second, and BIG1.DAT and BIG2.DAT are
+  compared with the records BCK201M.COM writes.
+
+`MS203_DUMP`, `MS203_CASES`, and `MS203_ONLY` write govax's capture,
+write each case's masked text beside VMS's, and choose the cases to
+run.

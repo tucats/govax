@@ -895,7 +895,8 @@ difference comes from earlier and is masked in every tape oracle.
   `VolumeCharacteristics` and `WindowSize` (tagged and pushed). /ERASE
   writes zeros over the drive and sets the volume's ERASE attribute.
   The home block's owner name is now the user's name unless /USER_NAME
-  gives one, as the Dictionary says. /SYSTEM asks a system UIC, then
+  gives one, as the Dictionary says. *(Resolved in Phase 203: VMS 7.1
+  leaves it blank unless /USER_NAME gives one, testdata/ms203's W04.)* /SYSTEM asks a system UIC, then
   the new rule `INITIALIZE/SYSTEM` (SYSPRV). /STRUCTURE=1 and
   /BADBLOCKS are refused with govax's new `%GOVAX-E-NOTYET, ... is not
   yet supported`. Unconfirmed, to be checked against inc202 where it

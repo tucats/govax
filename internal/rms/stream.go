@@ -75,6 +75,10 @@ type streamContext struct {
 	// changes records in place.
 	fresh bool
 
+	// udfSize is how many bytes a $GET of an undefined-format file reads:
+	// the RAB's RAB$W_USZ, which SysGet sets before each (undefinedAt).
+	udfSize int
+
 	// cut is set when the record just read was a stream record longer
 	// than maxStreamRecord, cut there (nextRecord).
 	cut bool
@@ -126,6 +130,10 @@ func (s *streamContext) lost() {
 // offset just past it, or the status for why not: RMS$_EOF at (or past)
 // the end of the file.
 func (h *FileHandle) recordAt(off int64) ([]byte, int64, uint32) {
+	if h.undefinedRecords() {
+		return h.undefinedAt(off)
+	}
+
 	if h.stream.fresh || h.Reader.Offset() != off {
 		h.Reader.SeekTo(off)
 	}
@@ -136,6 +144,52 @@ func (h *FileHandle) recordAt(off int64) ([]byte, int64, uint32) {
 	}
 
 	return record, h.Reader.Offset(), 0
+}
+
+// undefinedRecords reports whether h is a sequential file of undefined
+// records, which have no length or delimiter of their own.
+func (h *FileHandle) undefinedRecords() bool {
+	return h.File != nil && h.File.Header.RecordAttributes.Format == ondisk.RecordFormatUndefined
+}
+
+// undefinedAt reads the undefined-format record of h's file at byte
+// offset off: as many bytes as the $GET's buffer holds (RAB$W_USZ,
+// h.stream.udfSize), as the RMS manual's $GET says of undefined-format
+// files, or the file's maximum record size for a $FIND, which names no
+// buffer. The last record is short, ending at the end of the file:
+// VMS 7.1's DIFFERENCES read a file of 1,300 bytes, maximum 512, as
+// records of 512, 512, and 276 bytes (testdata/ms203, G01).
+func (h *FileHandle) undefinedAt(off int64) ([]byte, int64, uint32) {
+	h.stream.cut = false
+
+	end := h.endOfFile()
+	if off >= end {
+		return nil, 0, rmsEOF
+	}
+
+	size := h.stream.udfSize
+	if size <= 0 {
+		size = int(h.File.Header.RecordAttributes.MaxRecordSize)
+	}
+
+	if size <= 0 {
+		size = ondisk.BlockSize
+	}
+
+	n := int(min(int64(size), end-off))
+	out := make([]byte, n)
+	block := make([]byte, ondisk.BlockSize)
+
+	for got := 0; got < n; {
+		at := off + int64(got)
+		if err := h.File.ReadBlock(uint32(at/ondisk.BlockSize)+1, block); err != nil {
+			return nil, 0, rmsDeviceError
+		}
+
+		got += copy(out[got:], block[at%ondisk.BlockSize:])
+	}
+
+	return out, off + int64(n), 0
 }
 
 // validRFA reports whether r can name a record of h's file: a byte in

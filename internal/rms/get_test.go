@@ -3,8 +3,11 @@ package rms
 import (
 	"bufio"
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/tucats/ods2/ondisk"
 )
 
 // openAndConnectForRead performs the SYS$OPEN (for GET access) + SYS$CONNECT
@@ -524,4 +527,110 @@ func readByte(t *testing.T, ctx *Context, addr uint32) byte {
 	}
 
 	return v
+}
+
+// TestSysGet_undefinedRecords: $GET of an undefined-format file reads as
+// many bytes as the buffer holds (RAB$W_USZ), as the RMS manual's $GET
+// says, the last record ending at the end of the file, short, not
+// padded: VMS 7.1's DIFFERENCES read a file of 1,300 bytes, maximum
+// 512, as records of 512, 512, and 276 bytes, and the same bytes in a
+// file whose longest record was 2,048 as one record (testdata/ms203,
+// F02 and G01).
+func TestSysGet_undefinedRecords(t *testing.T) {
+	data := make([]byte, 1300)
+	for i := range data {
+		data[i] = byte(i)
+	}
+
+	for _, c := range []struct {
+		usz  uint16
+		want []int
+	}{
+		{512, []int{512, 512, 276}},
+		{2048, []int{1300}},
+		{1000, []int{1000, 300}},
+	} {
+		f := newCreateFixture(t, true)
+		writeUndefinedFile(t, f.ctx, "U.BIN", data)
+		openAndConnectForRead(t, f.ctx, "U.BIN")
+
+		putByte(t, f.ctx, testRabAddr+rabRAC, racSeq)
+		putLongwordAt(t, f.ctx, testRabAddr+rabUBF, testUserBufAddr)
+		putWord(t, f.ctx, testRabAddr+rabUSZ, c.usz)
+
+		var got []int
+
+		var read []byte
+
+		for {
+			r0, err := SysGet(f.ctx, []uint32{testRabAddr})
+			if err != nil {
+				t.Fatalf("SysGet: %v", err)
+			}
+
+			if r0 == rmsEOF {
+				break
+			}
+
+			if r0 != rmsNormal {
+				t.Fatalf("USZ %d: r0 = %#x after %v", c.usz, r0, got)
+			}
+
+			rsz := readWord(t, f.ctx, testRabAddr+rabRSZ)
+			got = append(got, int(rsz))
+
+			for i := range uint32(rsz) {
+				read = append(read, readByte(t, f.ctx, testUserBufAddr+i))
+			}
+		}
+
+		if fmt.Sprint(got) != fmt.Sprint(c.want) {
+			t.Errorf("USZ %d: records of %v bytes, want %v", c.usz, got, c.want)
+		}
+
+		if !bytes.Equal(read, data) {
+			t.Errorf("USZ %d: the records together are %d bytes, not the file", c.usz, len(read))
+		}
+	}
+}
+
+// writeUndefinedFile makes name on the fixture's DUA0, undefined records
+// of at most 512 bytes and no longest, holding data.
+func writeUndefinedFile(t *testing.T, ctx *Context, name string, data []byte) {
+	t.Helper()
+
+	vol, _ := ctx.Mounts.Lookup("DUA0")
+
+	dir, err := vol.OpenDirectory(ondisk.MasterFileDirectoryFid)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bm, err := dir.Device.Bitmap()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ib, err := dir.Device.IndexBitmap()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f, err := vol.CreateFile(dir, name, ondisk.RecAttr{Format: ondisk.RecordFormatUndefined, MaxRecordSize: 512}, bm, ib)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for vbn := uint32(1); int(vbn-1)*ondisk.BlockSize < len(data); vbn++ {
+		block := make([]byte, ondisk.BlockSize)
+		copy(block, data[(vbn-1)*ondisk.BlockSize:])
+
+		if err := f.WriteBlock(vbn, block); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := f.CloseWithFinalByte(uint16(len(data) % ondisk.BlockSize)); err != nil {
+		t.Fatal(err)
+	}
 }

@@ -1001,3 +1001,7 @@ func (env *Environment) writeConsole(s string) {
 		env.terminal.write(s)
 	}
 }
+
+// ttVerticalTabLines is how many line feeds a vertical tab becomes in a
+// formatted write at a terminal without MECHFORM.
+const ttVerticalTabLines = 4

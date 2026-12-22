@@ -7069,7 +7069,7 @@ Dictionary describes them:
 | `/PROTECTION=code` | The volume's protection, with R, W, C, and D; categories you omit come from your default protection |
 | `/[NO]SHARE` | All access to everyone (`/SHARE`, the default), or none to the group and the world |
 | `/SYSTEM` | A system volume, owned by [1,1]; requires a system UIC or SYSPRV |
-| `/USER_NAME=name` | The home block's user name, 1 to 12 letters and digits (yours, or none with `/OWNER_UIC`) |
+| `/USER_NAME=name` | The home block's user name, 1 to 12 letters and digits (none unless given) |
 | `/WINDOWS=n` | Mapping pointers in a file window, 7 to 80 (7) |
 
 `/ACCESSED`, `/VERIFIED`, and a diskette's `/DENSITY` (`SINGLE`,

@@ -4251,6 +4251,28 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     132-column form. Unconfirmed.
 - **Status**: open.
 
+### [Phase 203] A vertical tab and a line feed in a written record
+
+- **Where**: `internal/corevms/outq.go`'s `format` (`ttVerticalTabLines`);
+  `docs/planning/PHASE-203 - tapes milestone.md`, subtask 8, from `testdata/ms203`'s F02
+  and G01, where DIFFERENCES showed records holding every byte, LF, VT, FF, and CR one
+  after another. Held to ms203 by multitest's `TestMS203Oracle`, which compares a run
+  of line ends as one.
+- **What**: what the records settle govax now does; these parts they don't:
+  - **A vertical tab**: govax sends four line feeds for a VT at a /NOFORM terminal, each
+    a row counted, as the I/O User's Reference Manual doesn't say. The records fit four
+    where one crossed a page: 29 line feeds for the LF, VT, and FF, the form feed's 24
+    a whole page, so the LF and VT had reached its top. The other runs give no count
+    (a form feed within a page goes to the same top whatever the VT added).
+    Unconfirmed past that one run.
+  - **A record's LF**: VMS 7.1 sent the record's LF byte as a line feed alone, the
+    cursor's column kept; govax's formatted write sends a newline as CR LF, its Go
+    callers' text being lines. The screen differs only for text after an LF in the
+    middle of a record.
+  - **The form feed's CR**: these runs put it 4, 2, 2, 4, 2, and 4 line feeds before
+    the last, as the Phase 178 entry's did by no rule.
+- **Status**: open.
+
 ### [Phase 179] The web terminal's units and the server's rules
 
 - **Where**: `internal/corevms/interactive.go` (`WebController`, `SetWebUnits`, `freeUnit`,

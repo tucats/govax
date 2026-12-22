@@ -107,6 +107,37 @@ func TestFormatFormFeed(t *testing.T) {
 	}
 }
 
+// TestFormatVerticalTab: a vertical tab at a terminal without MECHFORM is
+// four line feeds, each a row counted toward the page, as VMS 7.1's
+// DIFFERENCES showed a record holding LF, VT, FF, and CR (testdata/
+// ms203, F02: 29 line feeds where the LF and VT reached the top of a
+// page, the form feed then a whole page). With MECHFORM, or unformatted,
+// the vertical tab is sent.
+func TestFormatVerticalTab(t *testing.T) {
+	page24 := outFormat{wrap: true, width: 80, page: 24}
+
+	cases := []struct {
+		name string
+		in   string
+		line int
+		f    outFormat
+		want string
+		end  int
+	}{
+		{"four rows", "a\vb", 2, page24, "a\n\n\n\nb", 6},
+		{"F02", "\n\v\f\r", 19, page24, "\n" + strings.Repeat("\n", 4) + strings.Repeat("\n", 24) + "\r\r", 0},
+		{"MECHFORM", "\v", 5, outFormat{mechForm: true, page: 24}, "\v", 5},
+		{"raw", "\v", 5, outFormat{raw: true, page: 24}, "\v", 5},
+	}
+
+	for _, c := range cases {
+		out, st := format([]byte(c.in), cursorState{line: c.line, afterCR: true}, c.f)
+		if string(out) != c.want || st.line != c.end {
+			t.Errorf("%s: %q, line %d; want %q, line %d", c.name, out, st.line, c.want, c.end)
+		}
+	}
+}
+
 // TestFormatOwedCR: the carriage return a line read's end leaves owed
 // (cursorState.crOwed) starts the next formatted write, unless that
 // starts with its own, as VMS wrote "MK\r\n\rENDMARK" and

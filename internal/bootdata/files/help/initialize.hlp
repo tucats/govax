@@ -181,8 +181,7 @@
       /USER_NAME=name
 
    The user name recorded in the volume's home block, 1 to 12 letters
-   and digits.  The default is your user name, or no name when
-   /OWNER_UIC is given.
+   and digits.  Without /USER_NAME, the volume has no user name.
 
 /VERIFIED
 
