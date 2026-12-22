@@ -187,7 +187,8 @@ func TestBackupOperationFor(t *testing.T) {
 		{"save", files, &set, false, false, BackupSave, nil},
 		{"save and list", files, &set, true, false, BackupSave, nil},
 		{"two save sets", set, &set, false, false, 0, ErrBothSaveSets},
-		{"no save set", files, &files, false, false, 0, ErrNoSaveSet},
+		{"copy", files, &files, false, false, BackupCopy, nil},
+		{"compare of files", files, &files, false, true, BackupCompareFiles, nil},
 		{"compare to a save set", files, &set, false, true, 0, ErrCompareToSaveSet},
 	} {
 		got, err := BackupOperationFor(c.input, c.output, c.list, c.compare)

@@ -405,7 +405,11 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 
 	switch {
 	case noBackup:
-		s.message(vmsdef.BackupNoBackup, f.Name)
+		// A compare of files with files copies nothing, and says nothing
+		// of a file it won't copy (backupcopy.go; unconfirmed).
+		if !s.cmd.Compare {
+			s.message(vmsdef.BackupNoBackup, f.Name)
+		}
 	case headerOnly:
 	default:
 		read, conflict, err := f.Read(s.cmd.IgnoreInterlock)

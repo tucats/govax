@@ -6023,12 +6023,14 @@ a VAX by binary FTP. An image save (`/IMAGE`) saves a whole volume, and
 an image restore puts it back (see **Image saves** and **Image
 restores** below). An incremental restore brings that volume up to date
 from later incremental saves (see **Incremental restores** below).
-Image copies and physical operations are not yet supported.
+BACKUP also copies files, and volumes, without a save set (see
+**Copies** below). Physical operations are not yet supported.
 
 The position of the `/SAVE_SET` qualifier determines the operation.
 When the input specifier is a save set, BACKUP restores files (or, with
 `/COMPARE`, compares them). When the output specifier is a save set,
-BACKUP saves files.
+BACKUP saves files. When neither is, BACKUP copies the files to the
+output (or, with `/COMPARE`, compares them with the output's).
 
 As on VMS, the *position* of every qualifier is significant:
 
@@ -6379,6 +6381,33 @@ files deleted first, named under its parent's path
 (`DUA3:[000000.C]C1.TXT;1`, then `DUA3:[000000]C.DIR;1`). The restore
 requires write access to the volume's INDEXF.SYS, and `/INCREMENTAL`
 with `/IMAGE` is refused (`%BACKUP-F-INCONQUALS`).
+
+**Copies.** With no save set, BACKUP copies the input's files to the
+output, a save and a restore in one command, with the messages of both:
+`NOBACKUP` for each file marked NOBACKUP as it reads the files, then,
+with `/LOG`, `CREDIR` and `CREATED` as it makes them. The output names a
+directory, as a restore's does. `/RECORD` and `/DELETE` act on the input
+files once they're copied:
+
+```text
+$ BACKUP/RECORD/LOG DUA2:[B]*.TXT;* [.C02R]
+%BACKUP-I-NOBACKUP, DUA2:[B]NOBAK.TXT;1 data not copied, file marked NOBACKUP
+%BACKUP-S-CREDIR, created directory DUA0:[INC202.C02R]
+%BACKUP-S-CREATED, created DUA0:[INC202.C02R]B1.TXT;1
+%BACKUP-S-CREATED, created DUA0:[INC202.C02R]CHG.TXT;1
+%BACKUP-S-CREATED, created DUA0:[INC202.C02R]NOBAK.TXT;1
+%BACKUP-S-CREATED, created DUA0:[INC202.C02R]REN.TXT;1
+%BACKUP-I-STARTRECORD, starting backup date recording pass
+```
+
+`BACKUP/COMPARE` with no save set compares the input's files with the
+files of the same names in the output: with `/LOG`, `COMPARED` names
+each file of the output, and `VERIFYERR` reports each block that
+differs. `BACKUP/IMAGE DUA2: DUA3:` copies the volume on `DUA2:` onto
+the disk in `DUA3:`, mounted foreign, as an image save and an image
+restore at once, and `BACKUP/IMAGE/COMPARE DUA2: DUA3:` compares the two
+volumes' files, the second mounted as usual (one mounted foreign is
+`%BACKUP-F-MOUNTF11`).
 
 **Confirming and deleting.** `/CONFIRM` asks about each file before a
 save takes it. Only `Y` or `YES` saves the file; any other answer
@@ -14726,8 +14755,7 @@ elsewhere in this guide:
   states. The minimum working set of a process is smaller than on VMS
   because of differences in the process and system memory layouts
   (section 15.5).
-- BACKUP doesn't yet support image copies, physical operations, or
-  copying files to files. Like VMS, it
+- BACKUP doesn't yet support physical operations. Like VMS, it
   refuses a save set that is stored as 512-byte records, such as one
   downloaded from a web site and copied in with COPY/BINARY. Unlike VMS,
   it then names the SET FILE/ATTRIBUTE command that repairs it.

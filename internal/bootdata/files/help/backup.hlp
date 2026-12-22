@@ -21,8 +21,11 @@
      BACKUP save-set/SAVE_SET output-specifier
      BACKUP/COMPARE save-set/SAVE_SET filespec
      BACKUP filespec[,...] save-set/SAVE_SET
+     BACKUP filespec[,...] output-specifier
+     BACKUP/COMPARE filespec[,...] filespec
      BACKUP/IMAGE device: save-set/SAVE_SET
      BACKUP/IMAGE save-set/SAVE_SET device:
+     BACKUP/IMAGE device: device:
      BACKUP/INCREMENTAL save-set/SAVE_SET device:
 
 2 Parameters
@@ -34,10 +37,10 @@
 
  output-specifier
 
-   The save set to write, followed by /SAVE_SET.  For a restore, it is
-   the directory that the files go to (see Description).  For a
-   compare, it is the files to compare with the files of the save set.
-   /LIST alone requires no output specifier.
+   The save set to write, followed by /SAVE_SET.  For a restore or a
+   copy, it is the directory that the files go to (see Description).
+   For a compare, it is the files to compare with the files of the save
+   set, or of the input.  /LIST alone requires no output specifier.
 
 2 Description
 
@@ -46,14 +49,16 @@
    An image save (/IMAGE) saves a whole volume, and an image restore
    puts it back on a disk mounted foreign.  An incremental restore
    (/INCREMENTAL) brings that volume up to date from the save sets of
-   later incremental saves.  Physical operations, and copies of files
-   to files, are not yet supported.
+   later incremental saves.  Physical operations are not yet supported.
 
    A save set on a disk requires /SAVE_SET.  A specifier on a tape drive
    is always a save set, with or without /SAVE_SET.  The position of the
    save set determines the operation.  As the input, the save set is
    restored (or, with /COMPARE, compared).  As the output, the files are
-   saved into it.  /LIST alone lists the input save set.  As in VMS, the
+   saved into it.  With no save set, BACKUP copies the files to the
+   output, as a save and a restore at once (with /COMPARE, it compares
+   them with the output's files).  /LIST alone lists the input save
+   set.  As in VMS, the
    position of a qualifier determines what it applies to.  After
    BACKUP, it is a command qualifier.  After the input specifier, it is
    an input save-set or input file-selection qualifier.  After the
@@ -81,6 +86,16 @@
    (*.*, not *.TXT).  Each element of an input list starts in a new save
    set block.  An element that names no device and directory takes them
    from the element before it.
+
+   A copy saves the input's files and restores them to the output in
+   one command, with the messages of both: NOBACKUP as it reads the
+   files, then CREDIR and CREATED as it makes them, and /RECORD's and
+   /DELETE's passes last.  The output names a directory, as a restore's
+   does:
+
+     $ BACKUP/LOG DUA2:[A]*.TXT;* [.C02]
+     %BACKUP-S-CREDIR, created directory DUA1:[INC202.C02]
+     %BACKUP-S-CREATED, created DUA1:[INC202.C02]A1.TXT;1
 
    A restored file keeps its saved attributes: record format, dates,
    revision count, protection, characteristics, version limit,
@@ -340,8 +355,12 @@
      to accommodate restored files
 
    With /COMPARE, the files of an image save set are compared with the
-   files of the same names on a volume mounted as usual.  An image copy
-   is not yet supported.
+   files of the same names on a volume mounted as usual.
+
+   An image copy, as in BACKUP/IMAGE DUA2: DUA3:, copies the volume in
+   one drive onto the disk in the other, mounted foreign, as an image
+   save and an image restore at once.  BACKUP/IMAGE/COMPARE DUA2: DUA3:
+   compares the files of the two volumes, the second mounted as usual.
 
 /INCREMENTAL
 

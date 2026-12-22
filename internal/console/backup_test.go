@@ -181,7 +181,6 @@ func TestBackupMessages(t *testing.T) {
 
 		// govax's messages (their codes too).
 		{"BACKUP PI.BCK/SAVE_SET OTHER.BCK/SAVE_SET", "BACKUP-F-BOTHSAVSET, input and output cannot both be save sets", 0x10A3FFC4},
-		{"BACKUP *.MAR [R1]", "BACKUP-F-NOSAVESET, input or output must be a save set", 0x10A3FFBC},
 		{"BACKUP/COMPARE *.MAR OTHER.BCK/SAVE_SET", "BACKUP-F-CMPINPSAV, /COMPARE requires save set as input", 0x10A3FFB4},
 
 		// The save set is read first.

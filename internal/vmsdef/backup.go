@@ -65,7 +65,6 @@ var (
 
 	// govax's texts and codes.
 	BackupBothSaveSets = backupCode(0x1FF8, 4)
-	BackupNoSaveSet    = backupCode(0x1FF7, 4)
 	BackupCmpInpSav    = backupCode(0x1FF6, 4)
 
 	// A save's (subtask 11; 0x1FF5 was NOTYET, for a save before it):
@@ -228,7 +227,6 @@ func init() {
 		BackupXorErrs: {"XORERRS", "!UL error!%S recovered by redundancy group in !AS"},
 
 		BackupBothSaveSets: {"BOTHSAVSET", "input and output cannot both be save sets"},
-		BackupNoSaveSet:    {"NOSAVESET", "input or output must be a save set"},
 		BackupCmpInpSav:    {"CMPINPSAV", "/COMPARE requires save set as input"},
 
 		BackupSearchFail:  {"SEARCHFAIL", "error searching for !AS"},

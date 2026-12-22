@@ -49,6 +49,14 @@ const (
 
 	// BackupSave saves files into the output save set.
 	BackupSave
+
+	// BackupCopy copies files, or with /IMAGE a volume, to the output
+	// (backupcopy.go).
+	BackupCopy
+
+	// BackupCompareFiles compares files, or with /IMAGE a volume, with
+	// the output's.
+	BackupCompareFiles
 )
 
 // The errors of the /SAVE_SET rule.
@@ -60,10 +68,6 @@ var (
 	// ErrBothSaveSets is both specifiers save sets, which the manual
 	// says BACKUP refuses (its message unconfirmed).
 	ErrBothSaveSets = errors.New("input and output cannot both be save sets")
-
-	// ErrNoSaveSet is neither specifier a save set: a copy or compare of
-	// files to files, which govax's BACKUP doesn't do (the Goal).
-	ErrNoSaveSet = errors.New("neither specifier is a save set")
 
 	// ErrCompareToSaveSet is /COMPARE with a save set as the output
 	// specifier; Table 7-1's compares take a save set only as input.
@@ -96,9 +100,11 @@ func BackupOperationFor(input BackupSpecifier, output *BackupSpecifier, list, co
 		return 0, ErrCompareToSaveSet
 	case output.SaveSet:
 		return BackupSave, nil
+	case compare:
+		return BackupCompareFiles, nil
 	}
 
-	return 0, ErrNoSaveSet
+	return BackupCopy, nil
 }
 
 // SaveSetInput is an input save set, read.

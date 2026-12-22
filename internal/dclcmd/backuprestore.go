@@ -78,8 +78,22 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 		return err
 	}
 
-	in := ins[0]
+	r := &backupRestore{c: c, log: cmd.Log}
+	selection := newBackupSelection(cmd.Select, cmd.Selection.Exclude)
 
+	if err := c.restoreFrom(cmd, ins[0], r, selection.selected); err != nil {
+		return err
+	}
+
+	return r.finish(ins[0])
+}
+
+// restoreFrom restores the files of the save set in that selected
+// chooses to the output specifier, reporting through r: a restore's
+// work, and a copy's second half (backupcopy.go).
+// selected gives the part of a file's directory a [dir...] output
+// carries below dir.
+func (c *Context) restoreFrom(cmd BackupCommand, in *SaveSetInput, r *backupRestore, selected func(string) ([]string, bool)) error {
 	target, err := c.restoreTarget(*cmd.Output)
 	if denied := hostDenied(err); denied != nil {
 		return backupMessageWith(vmsdef.BackupOpenOut, []uint32{rmsPRV}, denied.MessageName())
@@ -94,9 +108,6 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 		return err
 	}
 
-	r := &backupRestore{c: c, log: cmd.Log}
-	selection := newBackupSelection(cmd.Select, cmd.Selection.Exclude)
-
 	var created []verifyTarget
 
 	r.note(in.warning)
@@ -106,7 +117,7 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 	// 7.1's restore of MV.BCK made BIG1.DAT before asking for the second
 	// reel (testdata/bck201's M03).
 	err = in.walkFiles(true, func(f *backup.File) {
-		carried, ok := selection.selected(f.Name)
+		carried, ok := selected(f.Name)
 		if !ok {
 			return
 		}
@@ -127,7 +138,7 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 		r.verify(created)
 	}
 
-	return r.finish(in)
+	return nil
 }
 
 // finish ends a restore or a compare of the save set in: XORERRS for the

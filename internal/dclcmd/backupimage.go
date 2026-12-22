@@ -1,7 +1,6 @@
 package dclcmd
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/tucats/govax/internal/backup"
@@ -79,24 +78,51 @@ func (c *Context) imageCommand(cmd *BackupCommand) error {
 	return nil
 }
 
-// imageCopyOutput checks an image copy's output device. One with no
-// volume mounted ends the command as VMS 7.1's did (I03), naming the
-// device with the input volume's label as its directory:
+// imageCopyOutput checks the output device of an image copy, or of an
+// image compare of two disks, before the input is read. A copy's must be
+// a disk the caller's job mounted foreign: one with no volume mounted
+// ends the command as VMS 7.1's did (I03), naming the device with the
+// input volume's label as its directory, and one mounted Files-11 is
+// MOUNTFOR (unconfirmed), as an image restore's is:
 //
 //	%BACKUP-F-PARSE, error opening DUA3:[INC202].;
 //	-RMS-E-DNR, device not ready, not mounted, or unavailable
+//
+// A compare's must be mounted Files-11, or it is MOUNTF11, as VMS 7.1's
+// was (C01):
+//
+//	%BACKUP-F-MOUNTF11, DUA3:[INC202]*.*;* must be mounted Files-11
 func (c *Context) imageCopyOutput(cmd *BackupCommand) error {
-	_, err := c.ContainerSession.ImageVolume(cmd.Output.Text)
+	shown := strings.ToUpper(strings.TrimSpace(cmd.Output.Text))
 
-	var notMounted *rms.NotMountedError
-	if errors.As(err, &notMounted) {
-		return backupParse(rms.FileCondition{
-			Name:   strings.ToUpper(strings.TrimSpace(cmd.Output.Text)) + "[" + cmd.image.Label + "].;",
-			Status: rmsDNR,
-		})
+	foreign, mounted := false, false
+
+	if physical, err := c.mountDevice(c.ResolveUnit(shown)); err == nil {
+		m, ok := c.Mounts.ForeignDiskMounted(physical)
+		foreign = ok && (c.RTL == nil || m.Owner.MountsBy(c.RTL.JobMaster()) != 0 || m.Owner.Kind == rms.MountSystem)
+		_, mounted = c.Mounts.Lookup(physical)
 	}
 
-	return nil
+	if cmd.Compare {
+		if foreign {
+			return backupMessage(vmsdef.BackupMountF11, shown+"["+cmd.image.Label+"]*.*;*")
+		}
+
+		return nil
+	}
+
+	if foreign {
+		return nil
+	}
+
+	if mounted {
+		return backupMessage(vmsdef.BackupMountFor, shown)
+	}
+
+	return backupParse(rms.FileCondition{
+		Name:   shown + "[" + cmd.image.Label + "].;",
+		Status: rmsDNR,
+	})
 }
 
 // imageRecords writes what an image save set has after its summary: the

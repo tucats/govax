@@ -287,7 +287,7 @@ The program's are Phase 197's Part B. This phase's own:
 9. BACKUP/IMAGE restore, /INITIALIZE and /NOINITIALIZE; files restored
    selectively from an image save set; image compare. (done 2026-12-22)
 10. BACKUP/INCREMENTAL restore. (done 2026-12-22)
-11. Copy and compare between disks, files and volumes.
+11. Copy and compare between disks, files and volumes. (done 2026-12-22)
 12. /PHYSICAL.
 13. The remaining qualifiers VMS 7.1 has (Q01's answer), and the
     refusals of their combinations.
@@ -331,6 +331,38 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 11: BACKUP's copy and its compare of files with files
+  (`dclcmd/backupcopy.go`), held to C01 and C02 byte for byte, and
+  C01's volume file by file. Neither specifier a save set is now a copy
+  (`BackupCopy`), or with /COMPARE a compare (`BackupCompareFiles`);
+  govax's NOSAVESET is gone.
+  - **A copy is a save and a restore at once**, as VMS's messages show:
+    NOBACKUP for NOBAK.TXT came before the CREDIR of the first file
+    (C02's /RECORD copy) and before every CREATED (C01). So the input
+    is saved into a save set in memory, saying only what a save says
+    without /LOG, and restored from it with the command's /LOG
+    (`restoreFrom` and `imageRestoreFrom`, split out of the restores);
+    /RECORD's and /DELETE's passes come last, and NOFILES is the
+    save's. A [dir...] output carries what the input's "..." matched
+    (unconfirmed; C02 copied to [dir]).
+  - **The image copy** saves the volume as an image save and restores
+    it as an image restore onto the output mounted foreign: C01's
+    CREATED list and its volume came out as VMS's (BADBLK.SYS the
+    known difference). The output is checked before the input is read
+    (`imageCopyOutput`): a copy's mounted Files-11 is MOUNTFOR
+    (unconfirmed), not mounted PARSE with DNR (I03); a compare's
+    mounted foreign is MOUNTF11, VMS's C01, naming the input's label.
+  - **The compare of files** saves the input the same way and holds
+    each file up against the output's (`compare`): COMPARED names the
+    output's file, VERIFYERR its differing blocks (C02). It says no
+    NOBACKUP (unconfirmed: "data not copied" is a copy's). The image
+    compare of two disks is `imageCompareFrom`, silent on a match.
+  - Tests: `TestBackupImageCopy`, `TestBackupFileCopy` (VMS's
+    DUA1:[INC202] as DUA0:[INC202]); the operation table's copy and
+    compare rows. backup.hlp (the formats, the Description, /IMAGE) and
+    USERS-GUIDE.md's "Copies"; the limitations bullet now names only
+    physical operations.
 
 - Subtask 10: BACKUP/INCREMENTAL's restore (`rms/increstore.go`,
   `dclcmd/backupincrestore.go`), held to R03 (oldest first) and R02

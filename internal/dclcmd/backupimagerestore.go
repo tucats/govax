@@ -45,6 +45,19 @@ func (c *Context) imageRestore(cmd BackupCommand) error {
 		return backupMessage(vmsdef.BackupNotImgSet, in.Expanded)
 	}
 
+	r := &backupRestore{c: c, log: cmd.Log}
+
+	if err := c.imageRestoreFrom(cmd, in, r); err != nil {
+		return err
+	}
+
+	return r.finish(in)
+}
+
+// imageRestoreFrom puts the volume of the image save set in onto the disk
+// the output names, reporting through r: an image restore's work, and an
+// image copy's second half (backupcopy.go).
+func (c *Context) imageRestoreFrom(cmd BackupCommand, in *SaveSetInput, r *backupRestore) error {
 	shown := strings.ToUpper(strings.TrimSpace(cmd.Output.Text))
 	label := strings.TrimRight(in.Set.Volumes[0].Label, " ")
 
@@ -81,7 +94,6 @@ func (c *Context) imageRestore(cmd BackupCommand) error {
 		return backupMessageWith(vmsdef.BackupOpenOut, []uint32{vmsdef.Symbols["SS$_BADPARAM"]}, shown)
 	}
 
-	r := &backupRestore{c: c, log: cmd.Log}
 	r.note(in.warning)
 
 	if target.Extended {
@@ -116,11 +128,7 @@ func (c *Context) imageRestore(cmd BackupCommand) error {
 		err = ferr
 	}
 
-	if err != nil {
-		return err
-	}
-
-	return r.finish(in)
+	return err
 }
 
 // An image compare (subtask 9): an image save set's files held up
@@ -149,6 +157,19 @@ func (c *Context) imageCompare(cmd BackupCommand) error {
 		return backupMessage(vmsdef.BackupNotImgSet, in.Expanded)
 	}
 
+	r := &backupRestore{c: c, log: cmd.Log}
+
+	if err := c.imageCompareFrom(cmd, in, r); err != nil {
+		return err
+	}
+
+	return r.finish(in)
+}
+
+// imageCompareFrom holds the files of the image save set in up against the
+// volume the output names, reporting through r: an image compare's work,
+// and the second half of an image compare of two disks (backupcopy.go).
+func (c *Context) imageCompareFrom(cmd BackupCommand, in *SaveSetInput, r *backupRestore) error {
 	shown := strings.ToUpper(strings.TrimSpace(cmd.Output.Text))
 	label := strings.TrimRight(in.Set.Volumes[0].Label, " ")
 
@@ -163,10 +184,9 @@ func (c *Context) imageCompare(cmd BackupCommand) error {
 		return backupParse(rms.FileCondition{Name: shown + "[" + label + "].;", Status: rmsDNR})
 	}
 
-	r := &backupRestore{c: c, log: cmd.Log}
 	r.note(in.warning)
 
-	err = in.walkFiles(true, func(f *backup.File) {
+	return in.walkFiles(true, func(f *backup.File) {
 		if imageHeaderOnly(f) || strings.HasPrefix(f.Name, "[]") {
 			return
 		}
@@ -175,11 +195,6 @@ func (c *Context) imageCompare(cmd BackupCommand) error {
 
 		r.compareFile(f, target.location(parseSavedName(f.Name), nil))
 	}, nil, nil)
-	if err != nil {
-		return err
-	}
-
-	return r.finish(in)
 }
 
 // imageHeaderOnly reports whether f is one of the reserved files an image

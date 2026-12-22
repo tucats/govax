@@ -247,6 +247,10 @@ func (c *Context) backup(cmd BackupCommand) error {
 		return c.restoreSaveSet(cmd)
 	case BackupCompare:
 		return c.compareSaveSet(cmd)
+	case BackupCopy:
+		return c.backupCopy(cmd)
+	case BackupCompareFiles:
+		return c.backupCompareFiles(cmd)
 	}
 
 	return c.saveSaveSet(cmd)
@@ -299,7 +303,6 @@ var backupOperationErrors = []struct {
 }{
 	{ErrListNeedsSaveSet, vmsdef.BackupLisInpSav},
 	{ErrBothSaveSets, vmsdef.BackupBothSaveSets},
-	{ErrNoSaveSet, vmsdef.BackupNoSaveSet},
 	{ErrCompareToSaveSet, vmsdef.BackupCmpInpSav},
 }
 
