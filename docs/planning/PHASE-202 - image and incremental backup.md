@@ -260,6 +260,14 @@ The program's are Phase 197's Part B. This phase's own:
    DUA3:) at sim>, as reels go in the TQ. Are RQ2 and RQ3 free in your
    simh configuration?
 
+## The author's answers (2026-12-22)
+
+1. Copy and disk-to-disk compare: in scope (Decision 6).
+2. /PHYSICAL: in scope (Decision 7).
+3. ods2 may be tagged and pushed for the new API (Decision 4).
+4. The subtasks that don't depend on the probe go ahead while the
+   author runs it on simh.
+
 ## Subtasks
 
 1. The survey, decisions, and subtasks; the probe inc202 written. (done
@@ -278,9 +286,8 @@ The program's are Phase 197's Part B. This phase's own:
 9. BACKUP/IMAGE restore, /INITIALIZE and /NOINITIALIZE; files restored
    selectively from an image save set; image compare.
 10. BACKUP/INCREMENTAL restore.
-11. Copy and compare between disks, files and volumes (if Question 1
-    says so).
-12. /PHYSICAL (if Question 2 says so).
+11. Copy and compare between disks, files and volumes.
+12. /PHYSICAL.
 13. The remaining qualifiers VMS 7.1 has (Q01's answer), and the
     refusals of their combinations.
 14. `TestINC202Oracle`, held to the probe's captures, reels, and disks.
