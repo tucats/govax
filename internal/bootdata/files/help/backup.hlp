@@ -145,6 +145,8 @@
    one that /BACKUP, /CREATED, /EXPIRED, or /MODIFIED (the default)
    selects.
 
+   Journal listing: lists only the save sets made before the time.
+
 /BLOCK_SIZE
 
       /BLOCK_SIZE=n
@@ -260,6 +262,8 @@
    Input file-selection: excludes the files that these names match.  A
    directory file that the file name matches is never excluded.
 
+   Journal listing: leaves out the files that these names match.
+
 /EXPIRED
 
    Input file-selection: /SINCE and /BEFORE test the expiration date of
@@ -315,6 +319,29 @@
    protection that the save set records for them.  With /LIST,
    /INTERCHANGE changes nothing.
 
+/JOURNAL
+
+      /JOURNAL[=filespec]
+
+   Command: a save records the save set, its volume, and the name of
+   each file that it saves in the journal file, by directory.  The
+   default journal is BACKUP.BJL in your default directory, and the
+   default type is .BJL.  A save adds to the highest version of the
+   journal, or creates it.  Directory files are not recorded.  With
+   /LOG, the save first displays the journal's name:
+
+     %BACKUP-I-JOURNAL, journaling to DUA1:[WORK]BACKUP.BJL;1
+
+   With /LIST and no input specifier, BACKUP lists the journal: each
+   save set with the time it was made, each volume's number and label
+   ("unknown" for a save set on disk), and its files.  A file saved
+   without its data is marked "file header only".  /SELECT and /EXCLUDE
+   choose the files listed, /SINCE and /BEFORE choose the save sets by
+   the time they were made, and a save set with no file chosen is left
+   out.  /JOURNAL with an input specifier and /LIST lists the save set.
+
+     $ BACKUP/LIST/JOURNAL=WEEKLY
+
 /LABEL
 
       /LABEL=(string[,...])
@@ -335,7 +362,8 @@
 
    Command: lists the save set on SYS$OUTPUT, or in the specified file
    (with the default type .LIS).  As in VMS V7.1, a listing displays
-   every file; /SELECT and /EXCLUDE do not change it.
+   every file; /SELECT and /EXCLUDE do not change it.  With /JOURNAL and
+   no input specifier, lists the journal instead (/JOURNAL).
 
 /LOG
 
@@ -433,6 +461,8 @@
    Input save set: restores or compares only the files of the save set
    that these names match.
 
+   Journal listing: lists only the files that these names match.
+
 /SINCE
 
       /SINCE=time
@@ -447,6 +477,8 @@
    everything under the directory, whatever the dates of the files.  A
    directory is changed when it is created, renamed, or its protection
    is changed; adding or removing files does not change it.
+
+   Journal listing: lists only the save sets made on or after the time.
 
 /TAPE_EXPIRATION
 

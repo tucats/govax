@@ -1,6 +1,10 @@
 package dcl
 
-import "github.com/tucats/govax/internal/vmserrors"
+import (
+	"fmt"
+
+	"github.com/tucats/govax/internal/vmserrors"
+)
 
 // validate resolves every named cross-reference a grammar statement could
 // only record as a string at definition time (a verb's /alias=, a
@@ -33,6 +37,14 @@ func (g *Grammar) validate() error {
 				}
 
 				p.typeRef = t
+			}
+
+			// A parameter's /unless= names one of the entry's own
+			// qualifiers, spelled in full.
+			if p.Unless != "" {
+				if q, negated, err := e.qualifier(p.Unless); err != nil || negated || q.Name != p.Unless {
+					return vmserrors.Reason(fmt.Sprintf("parameter %s: /unless=%s isn't a qualifier of %s", p.Name, p.Unless, e.Name))
+				}
 			}
 
 			// A parameter's own private qualifier list (Phase 23's

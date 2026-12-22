@@ -23,7 +23,9 @@ import (
 // "/conflict" after its expression for VMS's CLI$_CONFLICT), and
 // "synonym" statements, and in a verb or syntax "noparameters",
 // "noqualifiers", and "nodisallows" (CLD's NOPARAMETERS, NOQUALIFIERS,
-// NODISALLOWS, which matter to a syntax with /inherit). It supports "!"
+// NODISALLOWS, which matter to a syntax with /inherit). A parameter's
+// /unless=QUALIFIER makes a required one optional when the line gives
+// that qualifier. It supports "!"
 // for line comments, and "-" as a line-continutation operator.
 func ParseGrammar(text string) (*Grammar, error) {
 	var (
@@ -194,6 +196,7 @@ func ParseGrammar(text string) (*Grammar, error) {
 			// without a prompt required too (asked for by its name).
 			_, required := switches[requiredTOKEN]
 			p.Required = required || p.Prompt != "" && !p.Optional
+			p.Unless = upcase(switches[unlessTOKEN])
 
 			if sep, ok := switches[separatorTOKEN]; ok {
 				if len(sep) != 1 {
@@ -546,7 +549,7 @@ var (
 	parameterSwitches = []string{
 		typeTOKEN, defaultTOKEN, promptTOKEN, listTOKEN, joinableTOKEN,
 		singleTOKEN, optionalTOKEN, separatorTOKEN, labelTOKEN, requiredTOKEN,
-		presentTOKEN,
+		presentTOKEN, unlessTOKEN,
 	}
 	qualifierSwitches = []string{
 		typeTOKEN, defaultTOKEN, syntaxTOKEN, aliasTOKEN, nonegatableTOKEN,

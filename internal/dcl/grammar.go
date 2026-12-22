@@ -198,6 +198,13 @@ type Parameter struct {
 	// VALUE(REQUIRED), apart from PROMPT.
 	Required bool
 
+	// Unless names a qualifier of the entry that, given, makes a Required
+	// parameter one the command may leave out (the grammar's
+	// /unless=QUALIFIER): BACKUP/LIST/JOURNAL needs no input, where
+	// BACKUP alone asks "_From:" (docs/planning/PHASE-202 - image and
+	// incremental backup.md, subtask 6). "" for none.
+	Unless string
+
 	// PresentDefault marks a keyword parameter present by default (CLD's
 	// PARAMETER ... DEFAULT, the grammar's /present): left out, its value
 	// is its type's default keywords.

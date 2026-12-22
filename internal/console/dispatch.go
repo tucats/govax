@@ -298,6 +298,7 @@ func (d *Dispatcher) bindGrammar() {
 
 		opts.HasProtection, opts.Protection = given(r, "PROTECTION"), nonEmpty(r.List("PROTECTION"))
 		opts.HasOwner, opts.Owner = given(r, "OWNER_UIC"), r.String("OWNER_UIC")
+		opts.HasNoBackup, opts.NoBackup = r.Present("BACKUP"), r.Negated("BACKUP")
 
 		// VMS 7.1's SET FILE left %X10000001 (testdata/sel139's Z09).
 		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal|stsInhibitMsg)
@@ -1786,7 +1787,10 @@ func (d *Dispatcher) DispatchConsole(line string) error {
 // a subset) from r, for the files named, with the file selection
 // qualifiers it takes.
 func securityOptions(r *dcl.Result, form dclcmd.SecurityForm, files []string) (dclcmd.SecurityOptions, error) {
-	selection, err := selectionQualifiers(verbScope(r), rms.DateCreated)
+	scope := verbScope(r)
+	scope.noBackupDate = form == dclcmd.FormFile
+
+	selection, err := selectionQualifiers(scope, rms.DateCreated)
 	if err != nil {
 		return dclcmd.SecurityOptions{}, err
 	}

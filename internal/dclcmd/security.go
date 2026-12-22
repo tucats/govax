@@ -109,6 +109,14 @@ type SecurityOptions struct {
 	EraseOnDelete    bool
 	HasEraseOnDelete bool
 
+	// NoBackup is SET FILE/NOBACKUP (true) or /BACKUP (false), the
+	// file's NOBACKUP characteristic, HasNoBackup whether either was
+	// given (docs/planning/PHASE-202 - image and incremental backup.md,
+	// subtask 6: the DCL Dictionary's SET FILE, which has no /BACKUP
+	// date).
+	NoBackup    bool
+	HasNoBackup bool
+
 	// Attributes is SET FILE/ATTRIBUTES' keywords, each with its value
 	// (setfileattr.go): the file's record attributes changed.
 	Attributes []dcl.KeywordValue
@@ -819,6 +827,18 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 		changed = true
 
 		if err := o.SetEraseOnDelete(opts.EraseOnDelete); err != nil {
+			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
+
+			return
+		}
+	}
+
+	// /[NO]BACKUP revises the file, as /ERASE_ON_DELETE does
+	// (unconfirmed: inc202 didn't look).
+	if opts.HasNoBackup {
+		changed = true
+
+		if err := o.SetNoBackup(opts.NoBackup); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
 			return

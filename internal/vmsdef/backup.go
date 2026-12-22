@@ -141,6 +141,13 @@ var (
 	// can't delete, is govax's text and code (unconfirmed).
 	BackupStartDelete = backupCode(0x1FE2, 3)
 	BackupDeleteErr   = backupCode(0x1FE1, 2)
+
+	// /JOURNAL (subtask 6): JOURNAL, the journal a save writes, with
+	// /LOG, is VMS 7.1's text (testdata/inc202's J01), govax's code;
+	// WRITEERR, a journal the save can't write, govax's text and code
+	// (unconfirmed).
+	BackupJournal  = backupCode(0x1FE0, 3)
+	BackupWriteErr = backupCode(0x1FDF, 2)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -222,6 +229,8 @@ func init() {
 		BackupReadyRead:   {"READYREAD", "mount volume !UL on !AS for reading"},
 		BackupStartDelete: {"STARTDELETE", "starting file deletion pass"},
 		BackupDeleteErr:   {"DELETEERR", "error deleting !AS"},
+		BackupJournal:     {"JOURNAL", "journaling to !AS"},
+		BackupWriteErr:    {"WRITEERR", "error writing !AS"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

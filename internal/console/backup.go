@@ -18,10 +18,16 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 
 	inputs := r.List(in)
 
+	// BACKUP/LIST/JOURNAL has no input (the grammar's /unless=journal).
+	first := ""
+	if len(inputs) > 0 {
+		first = inputs[0]
+	}
+
 	cmd := dclcmd.BackupCommand{
 		Command: line,
 		Input: dclcmd.BackupSpecifier{
-			Text:    inputs[0],
+			Text:    first,
 			Host:    r.ParamPresent(in, "HOST"),
 			SaveSet: r.ParamPresent(in, "SAVE_SET") && !r.ParamNegated(in, "SAVE_SET"),
 			Label:   r.ParamList(in, "LABEL"),
@@ -40,6 +46,9 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		Confirm:  r.Present("CONFIRM") && !r.Negated("CONFIRM"),
 		Delete:   r.Present("DELETE") && !r.Negated("DELETE"),
 
+		Journal:     r.Present("JOURNAL") && !r.Negated("JOURNAL") && !r.Defaulted("JOURNAL"),
+		JournalFile: r.String("JOURNAL"),
+
 		Interchange: r.Present("INTERCHANGE") && !r.Negated("INTERCHANGE"),
 		ReleaseTape: r.Present("RELEASE_TAPE"),
 		NoAssist:    r.Negated("ASSIST"),
@@ -47,7 +56,7 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		BufferCount: r.Present("BUFFER_COUNT"),
 
 		CheckCRC: r.ParamPresent(in, "CRC") && !r.ParamNegated(in, "CRC"),
-		Select:   r.ParamList(in, "SELECT"),
+		Select:   backupSelect(r, in),
 
 		WriteCRC: r.ParamPresent(out, "CRC") && !r.ParamNegated(out, "CRC"),
 		Comment:  backupComment(r, out),
@@ -98,7 +107,7 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 
 	// The input file-selection qualifiers, BACKUP's default date
 	// /MODIFIED (the manual's /SINCE).
-	selection, err := selectionQualifiers(paramScope(r, in), rms.DateModified)
+	selection, err := selectionQualifiers(backupSelectionScope(r, in), rms.DateModified)
 	if err != nil {
 		return cmd, err
 	}
@@ -146,6 +155,36 @@ func oneOf(r *dcl.Result, param string, names []string) (int, error) {
 	}
 
 	return chosen, nil
+}
+
+// backupSelect is /SELECT's specifications, after the input or, without
+// them there, after the verb.
+func backupSelect(r *dcl.Result, in string) []string {
+	if r.ParamPresent(in, "SELECT") {
+		return r.ParamList(in, "SELECT")
+	}
+
+	return nonEmpty(r.List("SELECT"))
+}
+
+// backupSelectionScope is where the input's file selection qualifiers
+// are: after the input, or, when it gives none of /EXCLUDE, /SINCE, and
+// /BEFORE, after the verb, where a journal's listing, which has no
+// input, gives them (testdata/inc202's J01).
+func backupSelectionScope(r *dcl.Result, in string) qualifierScope {
+	for _, name := range []string{"EXCLUDE", "SINCE", "BEFORE"} {
+		if r.ParamPresent(in, name) {
+			return paramScope(r, in)
+		}
+	}
+
+	for _, name := range []string{"EXCLUDE", "SINCE", "BEFORE"} {
+		if r.Present(name) {
+			return verbScope(r)
+		}
+	}
+
+	return paramScope(r, in)
 }
 
 // backupComment is /COMMENT's text, from the output's qualifier or the

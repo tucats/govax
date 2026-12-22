@@ -130,6 +130,10 @@ type tapeSaveVolumes struct {
 
 	// noted are the warnings the switches gave, for the command's status.
 	noted []uint32
+
+	// journal is /JOURNAL's journal, which records each volume; nil
+	// without it.
+	journal *backupJournal
 }
 
 // Write writes blocks on the reel.
@@ -152,6 +156,10 @@ func (v *tapeSaveVolumes) NextVolume() error {
 
 	v.volume++
 	v.label = nextVolumeLabel(v.cmd.Output.Label, v.label, v.volume)
+
+	if v.journal != nil {
+		v.journal.w.NextVolume(v.label, v.volume)
+	}
 
 	c.Printf("%s\n", BackupLine(vmsdef.BackupResume, v.volume))
 

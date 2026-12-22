@@ -577,14 +577,25 @@ func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Sum
 	// set's HDR1 keeps a blank accessibility (volumeLabels).
 	w.Volume, w.Protection = opts.volumeLabels(p.label)
 
+	// The journal is opened before the save set is begun, so that one
+	// that can't be leaves the reel as it was.
+	journal, err := c.saveJournal(cmd, summary, p.label)
+	if err != nil {
+		return err
+	}
+
 	sw, err := c.Mounts.BeginTapeSaveSet(t.physical, w)
 	if err != nil {
+		if journal != nil {
+			journal.release()
+		}
+
 		return c.tapeWriteFailure(t, err)
 	}
 
-	volumes := &tapeSaveVolumes{c: c, cmd: cmd, t: t, w: sw, opts: opts, label: p.label, volume: 1}
+	volumes := &tapeSaveVolumes{c: c, cmd: cmd, t: t, w: sw, opts: opts, label: p.label, volume: 1, journal: journal}
 
-	s, data, err := c.fillSaveSet(cmd, summary, filter, volumes)
+	s, data, err := c.fillSaveSet(cmd, summary, filter, volumes, journal)
 	if s != nil {
 		for _, code := range volumes.noted {
 			s.note(code)

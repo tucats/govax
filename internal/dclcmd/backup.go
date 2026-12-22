@@ -76,6 +76,12 @@ type BackupCommand struct {
 	// save set is written (backupdelete.go).
 	Confirm, Delete bool
 
+	// Journal is /JOURNAL, JournalFile its file ("" for BACKUP.BJL): a
+	// save records itself in the journal, and /LIST with no input lists
+	// the journal (backupjournal.go).
+	Journal     bool
+	JournalFile string
+
 	// Interchange is /INTERCHANGE: a save writes no file's ACL, and a
 	// restore sets none; the directories a restore creates take the
 	// process's default protection, less delete, not the save set's
@@ -160,6 +166,13 @@ func (c *Context) Backup(cmd BackupCommand) error {
 func (c *Context) backup(cmd BackupCommand) error {
 	// A long command gives the machine up now and then (context.go).
 	defer c.yielding()()
+
+	// BACKUP/LIST/JOURNAL with no input lists the journal; with an
+	// input it lists the save set, the journal ignored, as VMS 7.1's did
+	// (testdata/inc202's J01 and E01).
+	if cmd.List && cmd.Journal && cmd.Input.Text == "" {
+		return c.listJournal(cmd)
+	}
 
 	if cmd.Output == nil && !cmd.List {
 		// VMS's DCL asks for "_To:" at a terminal, as govax's would for a

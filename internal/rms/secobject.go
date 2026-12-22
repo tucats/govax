@@ -412,15 +412,29 @@ func (o *SecurityObject) SetVersionLimit(limit uint16) error {
 // characteristic has them do for every file. It's a change to the file,
 // so the protection must give write access.
 func (o *SecurityObject) SetEraseOnDelete(on bool) error {
+	return o.setCharacteristic(ondisk.FchErase, on)
+}
+
+// SetNoBackup sets or clears the file's NOBACKUP characteristic,
+// FCH$V_NOBACKUP (SET FILE/NOBACKUP and /BACKUP): set, BACKUP saves the
+// file's header and attributes but not its data. It's a change to the
+// file, as SetEraseOnDelete's is.
+func (o *SecurityObject) SetNoBackup(on bool) error {
+	return o.setCharacteristic(ondisk.FchNoBackup, on)
+}
+
+// setCharacteristic sets or clears the file characteristic bit, which
+// the protection must give write access to change.
+func (o *SecurityObject) setCharacteristic(bit uint32, on bool) error {
 	if !o.writable || !unchecked(o.creds) && !may(o.creds, o.vol, &o.file.Header, security.Write) {
 		return ErrNoPrivilege
 	}
 
 	return volume.UpdateHeader(o.file, func(h *ondisk.FileHeader, _ *ondisk.Ident) {
 		if on {
-			h.FileCharacteristics |= ondisk.FchErase
+			h.FileCharacteristics |= bit
 		} else {
-			h.FileCharacteristics &^= ondisk.FchErase
+			h.FileCharacteristics &^= bit
 		}
 	})
 }

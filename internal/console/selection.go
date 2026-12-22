@@ -19,6 +19,11 @@ import (
 type qualifierScope struct {
 	r     *dcl.Result
 	param string
+
+	// noBackupDate leaves /BACKUP out of the date kinds: SET FILE's
+	// /[NO]BACKUP is the file's NOBACKUP mark, not a date (the DCL
+	// Dictionary).
+	noBackupDate bool
 }
 
 // verbScope is the verb's own qualifiers; paramScope those param scopes.
@@ -100,7 +105,7 @@ func selectionQualifiers(q qualifierScope, defaultDate rms.DateKind) (dclcmd.Sel
 	chosen := ""
 
 	for _, d := range selectionDates {
-		if !q.given(d.name) {
+		if !q.given(d.name) || q.noBackupDate && d.kind == rms.DateBackup {
 			continue
 		}
 

@@ -131,7 +131,12 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 	summary.Name = saveSetName(out.Name, loc.Host)
 	summary.Device = c.writtenOn(out.Physical)
 
-	s, data, err := c.fillSaveSet(cmd, summary, filter, nil)
+	journal, err := c.saveJournal(cmd, summary, "")
+	if err != nil {
+		return err
+	}
+
+	s, data, err := c.fillSaveSet(cmd, summary, filter, nil, journal)
 	if err != nil {
 		_ = out.Finish(data)
 
@@ -154,9 +159,11 @@ type saveOutput interface {
 
 // fillSaveSet saves the command's input files into a save set made in
 // memory, its summary summary, its blocks written to out as well when it
-// isn't nil: the save's progress and the save set's bytes, which are nil
-// when the save set couldn't be begun.
-func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter saveFilter, out saveOutput) (*backupSave, []byte, error) {
+// isn't nil, each file recorded in journal when it isn't nil
+// (/JOURNAL): the save's progress and the save set's bytes, which are
+// nil when the save set couldn't be begun. The journal is written once
+// the save set's blocks are, or let go unwritten.
+func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter saveFilter, out saveOutput, journal *backupJournal) (*backupSave, []byte, error) {
 	var data bytes.Buffer
 
 	var dest io.Writer = &data
@@ -166,6 +173,10 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 
 	w, err := backup.NewWriter(dest, summary, cmd.WriteCRC)
 	if err != nil {
+		if journal != nil {
+			journal.release()
+		}
+
 		return nil, nil, err
 	}
 
@@ -173,8 +184,14 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 		w.Volumes = out
 	}
 
-	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: vmsdef.Time(time.Now())}
+	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: vmsdef.Time(time.Now()), journal: journal}
 	w.Saved = s.saved
+
+	// JOURNAL is /LOG's alone (testdata/inc202's J01: the save to
+	// J2.BCK, without /LOG, didn't say it).
+	if journal != nil && cmd.Log {
+		s.message(vmsdef.BackupJournal, journal.name)
+	}
 
 	previous := ""
 
@@ -192,6 +209,14 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 	}
 
 	err = w.Close()
+
+	switch {
+	case journal == nil:
+	case err == nil:
+		journal.finish(s)
+	default:
+		journal.release()
+	}
 
 	return s, data.Bytes(), err
 }
@@ -263,6 +288,9 @@ type backupSave struct {
 	// specifications ("DUA2:[A.SUB]"): everything under one is saved
 	// (backupincremental.go).
 	modified map[string]bool
+
+	// journal is /JOURNAL's journal, nil without it.
+	journal *backupJournal
 }
 
 // isDeniedErr reports whether err is a refusal by the process's
@@ -394,6 +422,13 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 
 	s.queued = append(s.queued, queuedFile{name: f.Name, headerOnly: headerOnly})
 	s.any = true
+
+	// The journal records every file saved but a directory file, as
+	// VMS 7.1's did (testdata/inc202's J01: SUB.DIR copied, not
+	// journaled).
+	if s.journal != nil && !a.Directory() {
+		s.journal.file(f.Name, headerOnly)
+	}
 
 	if s.cmd.Verify {
 		s.written = append(s.written, queuedFile{name: f.Name, headerOnly: headerOnly})

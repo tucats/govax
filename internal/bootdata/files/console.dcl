@@ -1096,9 +1096,12 @@ grammar console
 
     verb backup
 
+        ! BACKUP/LIST/JOURNAL lists the journal, with no input
+        ! (docs/planning/PHASE-202 - image and incremental backup.md,
+        ! subtask 6).
         parameter   input               -
                     /type=$file/list          -
-                    /prompt="From"
+                    /prompt="From"/unless=journal
         qualifier   host/parameter=input
         qualifier   save_set/parameter=input
         qualifier   crc/parameter=input
@@ -1196,6 +1199,24 @@ grammar console
         ! (testdata/inc202's F01), and so govax takes it and changes
         ! nothing, in a restore too, as VMS 7.1 did.
         qualifier   fast
+        ! /JOURNAL[=file]: a save records the save set and each file it
+        ! saves in the journal, BACKUP.BJL by default; /LIST with no
+        ! input lists the journal (subtask 6).
+        qualifier   journal             -
+                    /type=$file                 -
+                    /default=""
+        ! /SELECT, /EXCLUDE, /SINCE, and /BEFORE after the verb, as
+        ! VMS 7.1 took them on a journal's listing, which has no input
+        ! (testdata/inc202's J01); after the verb they stand for the
+        ! input's, as DCL's positional qualifiers do.
+        qualifier   select              -
+                    /type=$string/list
+        qualifier   exclude             -
+                    /type=$string/list
+        qualifier   since               -
+                    /type=$string
+        qualifier   before              -
+                    /type=$string
         disallow    full and brief
         disallow    compare and (record or delete) /conflict
         disallow    delete and record /conflict
@@ -3247,11 +3268,16 @@ grammar console
                     /type=$string/default=TODAY
         qualifier   by_owner -
                     /type=$uic/default=""
-        qualifier   backup/nonegatable
         qualifier   created
         qualifier   modified
         ! /CONFIRM: each file selected is asked about first.
         qualifier   confirm
+        ! /NOBACKUP: BACKUP saves the file's header, not its data;
+        ! /BACKUP takes that away. The DCL Dictionary's SET FILE has
+        ! /CREATED and /MODIFIED as its dates, and /[NO]BACKUP as this
+        ! (docs/planning/PHASE-202 - image and incremental backup.md,
+        ! subtask 6).
+        qualifier   backup
 
     ! SET VOLUME (docs/planning/PHASE-194 - SET VOLUME.md): the
     ! qualifiers VMS 7.1 VAX's SET VOLUME took (testdata/vol194's A01

@@ -79,3 +79,44 @@ func equalStrings(a, b []string) bool {
 
 	return true
 }
+
+// TestParameterUnless checks a parameter's /unless=QUALIFIER: a required
+// parameter is asked for, or missing, only when the line doesn't give the
+// qualifier, as BACKUP/LIST/JOURNAL needs no input where BACKUP alone
+// asks "_From:". The switch must name one of the entry's qualifiers.
+func TestParameterUnless(t *testing.T) {
+	t.Parallel()
+
+	g, err := ParseGrammar(`grammar unless
+    verb save
+        parameter input /type=$file/prompt="From"/unless=journal
+        qualifier journal /type=$file/default=""
+        qualifier list
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	asked := 0
+	ask := func(string) (string, bool) { asked++; return "X.DAT", true }
+
+	if r, err := g.ParsePrompting("SAVE/LIST/JOURNAL", ask); err != nil || asked != 0 || r.Present("INPUT") {
+		t.Errorf("SAVE/LIST/JOURNAL: err %v, asked %d", err, asked)
+	}
+
+	if r, err := g.ParsePrompting("SAVE/LIST", ask); err != nil || asked != 1 || r.String("INPUT") != "X.DAT" {
+		t.Errorf("SAVE/LIST: err %v, asked %d", err, asked)
+	}
+
+	if _, err := g.Parse("SAVE"); err == nil {
+		t.Errorf("SAVE: the missing input wasn't refused")
+	}
+
+	if _, err := ParseGrammar(`grammar unless
+    verb save
+        parameter input /type=$file/prompt="From"/unless=jour
+        qualifier journal
+`); err == nil {
+		t.Errorf("/unless= naming no qualifier was accepted")
+	}
+}

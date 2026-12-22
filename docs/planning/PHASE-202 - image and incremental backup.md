@@ -280,7 +280,7 @@ The program's are Phase 197's Part B. This phase's own:
    the privilege unconfirmed, below)
 4. /CONFIRM and /DELETE. (done 2026-12-22)
 5. /FAST. (done 2026-12-22)
-6. /JOURNAL and BACKUP/LIST/JOURNAL.
+6. /JOURNAL and BACKUP/LIST/JOURNAL. (done 2026-12-22)
 7. Image save sets read and listed: the volume summary record, VMS's
    image save sets from the probe.
 8. BACKUP/IMAGE save, to a disk save set and to tape, with /RECORD.
@@ -325,6 +325,40 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 6: /JOURNAL and BACKUP/LIST/JOURNAL. The journal's format,
+  read from VMS's two (`vax/inc202.bjl`, `vax/backup.bjl`; no manual
+  has it), is `backup/journal.go`: a stream of bytes in a file of
+  fixed-length 512-byte records, its end of file byte mid-block; each
+  save a session of records, a type byte and data, each record after a
+  byte that is its length XORed with the record before's (so the list
+  reads from either end), a length of 0 ending the session; the
+  journal (02 01), the save set (the time and NAME.TYPE), the volume
+  (the 12-byte label, zeros on disk, and its number), and the
+  directory (0 and its name) each opened and closed by the same record,
+  each file (NAME.TYPE;V and a longword, bit 0 header only) inside its
+  directory. The writer makes VMS's two journals byte for byte
+  (`TestJournalAsVMS`); the reader is fuzzed. A save appends its session
+  to the journal's highest version in place (`rms.AppendBytes`: the last
+  block rewritten, the end of file byte moved, the revision date and
+  count advanced, as VMS's showed "(2)") or makes version 1; directory
+  files aren't journaled; JOURNAL is /LOG's alone. The listing
+  (`dclcmd/backupjournal.go`) is J01's: /SELECT and /EXCLUDE choose
+  files, /SINCE and /BEFORE save sets by their time, a save set with no
+  file left out; VMS's INC202.BJL lists at govax as VMS listed it, times
+  and all (`TestBackupJournalFromVMS`). With an input, /LIST/JOURNAL
+  lists the save set (E01). Three gaps closed on the way: the grammar's
+  `/unless=QUALIFIER` on a parameter (BACKUP/LIST/JOURNAL needs no
+  input, BACKUP alone still does); /SELECT, /EXCLUDE, /SINCE, and
+  /BEFORE after BACKUP's verb, standing for the input's, as VMS took
+  them on the listing; and SET FILE/[NO]BACKUP, the file's NOBACKUP
+  mark, which govax lacked (its /BACKUP was a date kind, which the DCL
+  Dictionary's SET FILE hasn't; inc202 and backup69 both set the mark).
+  Unconfirmed: the byte before a directory's name; a file spanning two
+  reels (recorded on the first); what a restore or compare does with
+  /JOURNAL (ignored); the messages for a journal that can't be made,
+  written, or read (OPENOUT, WRITEERR, READERR, govax's codes for
+  JOURNAL and WRITEERR); a record over 255 bytes (cut).
 
 - The author's run of inc202 on simh (the second, with the disks
   dismounted /NOUNLOAD): 23 cases, 23 passed; its output committed in

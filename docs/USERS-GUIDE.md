@@ -4846,9 +4846,10 @@ The following general rules apply, as they do in DCL on VMS:
 Commands that accept a list of files share a set of qualifiers that
 select among the files their specifications match, as the VMS commands
 do. The commands are APPEND, COPY, DELETE, DIRECTORY, PURGE, RENAME,
-SEARCH, SET DIRECTORY, SET FILE (all except `/EXPIRED`), SET SECURITY,
-SHOW SECURITY, SUBMIT, and TYPE. BACKUP also accepts them, after its
-input specifier; see HELP BACKUP.
+SEARCH, SET DIRECTORY, SET FILE (all except `/EXPIRED` and `/BACKUP`,
+which marks a file for BACKUP), SET SECURITY, SHOW SECURITY, SUBMIT,
+and TYPE. BACKUP also accepts them, after its input specifier; see HELP
+BACKUP.
 
 ```text
 /SINCE[=time]  /BEFORE[=time]        files dated on or after, or before, the time
@@ -6243,6 +6244,40 @@ NOBACKUP), are not deleted. DCL refuses `/DELETE` with `/RECORD`, and
 either of them with `/COMPARE` (`%DCL-W-CONFLICT`). In a restore,
 `/DELETE` has no effect.
 
+**Journals.** `/JOURNAL[=file]` records a save in a journal file:
+the save set, its volume, and each file saved, by directory (directory
+files aren't recorded). The journal is `BACKUP.BJL` in your default
+directory unless you name one, its type `.BJL` by default. A save adds
+to the journal's highest version, or creates the journal, a file of
+fixed-length 512-byte records in VMS's format, which VMS's BACKUP reads
+and writes too. With `/LOG` the save first reports
+`%BACKUP-I-JOURNAL, journaling to` and the journal's name.
+`BACKUP/LIST/JOURNAL[=file]`, with no input specifier, lists it:
+
+```text
+$ BACKUP/LIST/JOURNAL=WEEKLY
+Listing of BACKUP journal
+Journal file DUA1:[WORK]WEEKLY.BJL;1 on 22-DEC-2026 06:51:04.83
+
+Save set J1.BCK created on 22-DEC-2026 06:50:55.09
+Volume number 1, volume label FULL01
+    [A]A1.TXT;1
+    [A]BIG.DAT;1
+
+Save set J2.BCK created on 22-DEC-2026 06:50:58.87
+Volume number 1, volume label unknown
+    [B]B1.TXT;1
+    [B]NOBAK.TXT;1 file header only
+
+End of BACKUP journal
+```
+
+A save set on disk has the label "unknown", and a file saved without
+its data is marked "file header only". `/SELECT` and `/EXCLUDE` choose
+the files listed and `/SINCE` and `/BEFORE` the save sets, by the time
+each was made; a save set with no file chosen is left out. With an
+input specifier, `/LIST/JOURNAL` lists the save set.
+
 **Interchange.** `/INTERCHANGE` leaves out what another system might
 not accept. A save writes no access control lists, and a restore sets
 none. The directories that a restore creates get your default
@@ -6394,7 +6429,7 @@ SET SECURITY [/OWNER=uic] [/PROTECTION=(code)] [/ACL[=(ace[,...])]]
              [/LIKE=NAME=file] [/DEFAULT] [/BY_OWNER=uic] [/EXCLUDE=(...)] file
 SET ACL /ACL=(ace[,...]) file                 ! SET SECURITY/ACL's older form
 SET FILE /OWNER_UIC[=uic] /PROTECTION[=(code)] /[NO]EXPIRATION_DATE[=time]
-         /VERSION_LIMIT[=n] /[NO]ERASE_ON_DELETE
+         /VERSION_LIMIT[=n] /[NO]ERASE_ON_DELETE /[NO]BACKUP
          /ATTRIBUTES=(keyword:value[,...]) file[,...]
 SET PROTECTION[=(code)] file
 SET PROTECTION[=(code)]/DEFAULT
@@ -6516,8 +6551,10 @@ value of 0 means no limit, and omitting the value sets the limit to
 32,767. Existing versions are kept. `SET FILE/ERASE_ON_DELETE` marks a
 file to have its blocks erased whenever it is deleted, as DELETE/ERASE
 erases them once, and `DIRECTORY/FULL` shows the mark as "Erase before
-deletion". `/NOERASE_ON_DELETE` removes the mark. Either requires write
-access to the file.
+deletion". `/NOERASE_ON_DELETE` removes the mark. `SET FILE/NOBACKUP`
+marks a file so that BACKUP saves its header and attributes but not its
+data, with a `%BACKUP-I-NOBACKUP` message; `/BACKUP` removes the mark.
+Each requires write access to the file.
 
 `SET FILE/ATTRIBUTES=(keyword:value[,...])` rewrites the record
 attributes in a file's header: the values that tell RMS how the file's
@@ -11596,7 +11633,8 @@ its image is missing:
 
 The grammar's entries correspond to the clauses of a command
 definition file. A parameter's name serves as its label, `/prompt=`
-makes a parameter required, and `/label=`, `/required`,
+makes a parameter required (`/unless=qualifier` lets a command that
+gives the qualifier leave it out), and `/label=`, `/required`,
 `/placement=`, `/negatable`, `/present`, `/batch`, and `disallow`
 correspond to their command definition clauses. The existing entries
 in `CONSOLE.DCL` are examples. If govax can't read the edited grammar,

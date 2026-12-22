@@ -1494,7 +1494,7 @@ func (g *Grammar) resolveList(typ ValueType, typeName string, tokens []string, o
 // true (disallow.go).
 func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error) {
 	for _, p := range active.Parameters {
-		if p.required() && !r.Present(p.Name) {
+		if p.required() && !r.Present(p.Name) && (p.Unless == "" || !r.Present(p.Unless)) {
 			return p, vmserrors.New(vmserrors.CLI_MISSINGPARAMETER, p.Name)
 		}
 	}

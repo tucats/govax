@@ -788,7 +788,7 @@
    of a file, you need control access to it.  To give it another owner,
    you need a privilege (HELP SET SECURITY).
 
-   The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER, /CREATED,
+   The file selection qualifiers (/BEFORE, /BY_OWNER, /CREATED,
    /EXCLUDE, /MODIFIED, /SINCE) select among the files found.  Only the
    files that they select are changed.  A specification that finds files
    but selects none displays nothing.
@@ -846,9 +846,13 @@
 
 /BACKUP
 
-   /BEFORE and /SINCE test the backup date of each file.  You must
-   specify one of them.  Neither one selects a file that has never been
-   backed up.
+      /BACKUP
+      /NOBACKUP
+
+   /NOBACKUP marks each file so that BACKUP saves its header and
+   attributes but not its data, as for a file whose contents don't
+   matter; BACKUP displays a NOBACKUP message for it.  /BACKUP removes
+   the mark.  You need write access to the file.
 
 /BEFORE
 
@@ -857,7 +861,7 @@
    Changes only the files dated before the time.  The time is an absolute
    time, a combination of an absolute and a delta time, or BOOT, LOGIN,
    TODAY (the default), TOMORROW, or YESTERDAY.  The date tested is the
-   one that /BACKUP, /CREATED (the default), or /MODIFIED selects.
+   one that /CREATED (the default) or /MODIFIED selects.
 
 /BY_OWNER
 
@@ -964,7 +968,7 @@
    Changes only the files dated on or after the time.  The time is an
    absolute time, a combination of an absolute and a delta time, or BOOT,
    LOGIN, TODAY (the default), TOMORROW, or YESTERDAY.  The date tested
-   is the one that /BACKUP, /CREATED (the default), or /MODIFIED selects.
+   is the one that /CREATED (the default) or /MODIFIED selects.
 
 /VERSION_LIMIT
 
