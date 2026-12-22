@@ -127,7 +127,24 @@ multitest's `TestMS203Oracle`.
 
 ## Where things stand
 
-Started 2026-12-22.
+Subtasks 1 to 7 done 2026-12-22. Subtask 8 waits for the author's run
+of `testdata/ms203` on the simh VAX (`govax probe --connection simh
+testdata/ms203`); subtask 9, the close-out, follows it.
+
+Follow-ups, to carry into the close-out's list:
+
+- Not yet supported: DCL's READ of a file across a volume set; `$MOUNT`
+  of a tape or a volume set (MOUNT's own path does both); user labels
+  (UHL and UTL).
+- Unconfirmed, govax's own rules: the stacker's (it serves only forward
+  requests, `stackerServes`; a blank reel answered as REPLY/BLANK_TAPE;
+  a request with no label labelled by `NextVolumeLabel`, or answered
+  with the reel's own VOL1 label when reading; at most 8 refused reels
+  a wait; at most 99 blank reels a series); COPY of an empty labeled
+  tape as SEARCHFAIL over `RMS$_FNF`; INITIALIZE of another user's
+  mounted tape as `DEVMOUNT` rather than `DEVALLOC`.
+- VMS reading a reel that govax wrote is ms203's G01, the first such
+  run.
 
 ## Progress log
 
