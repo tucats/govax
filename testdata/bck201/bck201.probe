@@ -3,7 +3,8 @@
 ! MUA1:, BACKUP's questions at the terminal and through OPCOM, a damaged
 ! block, and a save set across two reels. "govax probe" sends the data
 ! maker, the batch job, the queue cleaner, and tp197's files, makes the
-! reels (all blank but NONANSI and DAMAGED, copies of fixtures), runs
+! reels (all blank but NONANSI, NEWREEL, and DAMAGED, copies of
+! fixtures), runs
 ! bck201.script, and brings the reels VMS wrote back into vax/. The
 ! connection must define TAPE_LOAD (with CAPACITY) and TAPE_UNLOAD (the
 ! built-in simh connection's do).
@@ -19,7 +20,7 @@ PROBE bck201
     SEND "../tp197/tp197b.bin" AS "TP197B.BIN" BINARY
     TAPE BLANK1 AS "vax/blank1.tap"
     TAPE NAMED AS "vax/named.tap"
-    TAPE NEWREEL AS "vax/newreel.tap"
+    TAPE NEWREEL FROM "../tp197/fixtures/notansi.tap" AS "vax/newreel.tap"
     TAPE EXPIRY AS "vax/expiry.tap"
     TAPE PROT AS "vax/prot.tap"
     TAPE BLOCKS AS "vax/blocks.tap"

@@ -9,11 +9,13 @@
 ! SYSTEM at OPA0:, the operator's terminal; its default directory is
 ! the probe's. Every case uses MUA1:.
 !
-! The reels (bck201.probe), all blank but two:
+! The reels (bck201.probe), all blank but three:
 !
 !   BLANK1    W01, W02, W09, R01, R02: BCK001, several save sets
 !   NAMED     W03: labelled from the save set's name; NEW asked for
-!   NEWREEL   W03: the reel loaded after NEW
+!   NEWREEL   W03: the reel loaded after NEW, tp197's fixture as
+!             NONANSI is, since simh fails at BACKUP's OVERWRITE
+!             without /REWIND on an empty reel (the third run)
 !   EXPIRY    W04: an expiration date in the future
 !   PROT      W05: the volume's protection and owner, the density
 !   BLOCKS    W06: block and group sizes
@@ -169,7 +171,7 @@ END PROCEDURE
 ! BACKUP says nothing then (the second run waited two minutes for a
 ! "when ready" that didn't come), so the reel is loaded at once, and
 ! what BACKUP asks next is answered: YES for a request for the volume,
-! OVERWRITE for a blank reel's question.
+! OVERWRITE for the question about a reel that isn't BACKUP's.
 PROCEDURE AFTERNEW reel
     SYNC QUIET 5
     TAPE_UNLOAD 1

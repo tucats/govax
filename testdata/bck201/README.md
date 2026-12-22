@@ -37,7 +37,7 @@ save set across two reels.
 |------|------|-------|
 | BLANK1 | blank | W01, W02, W09, R01, R02: label BCK001, several save sets |
 | NAMED | blank | W03: labelled from the save set's name |
-| NEWREEL | blank | W03: loaded after NEW |
+| NEWREEL | tp197's `fixtures/notansi.tap` | W03: loaded after NEW (an empty reel there halts simh) |
 | EXPIRY | blank | W04: an expiration date in the future |
 | PROT | blank | W05: protection, owner, density |
 | BLOCKS | blank | W06: block and group sizes |
