@@ -7745,6 +7745,21 @@ reel that the stacker loaded already in the drive, so it doesn't ask
 you to load it. BACKUP still checks the reel's label, and for a blank
 reel asks whether to overwrite it.
 
+A stacker loads reels only in order, as a DEC loader in sequential
+mode does. It can't load a volume before the one in the drive, and it
+never initializes a blank reel for reading. The operators are asked in
+the following cases, as for a drive without a stacker:
+
+- A command needs an earlier volume of the set (a `REMOUNT` request).
+  For example, after a file is written across two reels, `DIRECTORY`
+  searches the set from its first volume.
+- A file is read across the set, and the stacker loads a blank reel.
+
+At a single-user govax nobody can answer, so the command fails with
+`-RMS-E-FND` and `-SYSTEM-F-ABORT`. Each later command asks for the
+volume again. To read the set from its start, dismount it, detach the
+reel, and attach the first reel of the series again.
+
 Without `/CREATE` (or with `--attach-step` rather than
 `--attach-step-create`), the series ends at the first file that
 doesn't exist. The drive stays empty, and the operators are told. With

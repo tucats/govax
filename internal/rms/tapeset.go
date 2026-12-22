@@ -108,6 +108,11 @@ type TapeVolumeNeeded struct {
 	// Refused is the label of the reel refused (TapeTroubleWrongVolume),
 	// "" for none.
 	Refused string
+
+	// Write says the volume is wanted for a file written on past the
+	// end of a reel, so a blank reel may be initialized for it; a read
+	// or a search needs a volume already written.
+	Write bool
 }
 
 func (e *TapeVolumeNeeded) Error() string {
@@ -237,7 +242,7 @@ func (t *MountTable) TapeAbandonSwitch(device string) {
 		acp.open = nil
 	}
 
-	acp.pending, acp.walk = nil, nil
+	acp.pending, acp.walk, acp.lost = nil, nil, true
 }
 
 // endVolume ends the volume f is being written on, where the tape is
@@ -265,7 +270,9 @@ func (f *TapeFile) endVolume(u *TapeUnit, acp *tapeACP, m *TapeMount) error {
 		return err
 	}
 
-	acp.pending = &volumeSwitch{kind: switchWrite, file: f, need: m.nextRequest(f.key, m.Relative+1)}
+	need := m.nextRequest(f.key, m.Relative+1)
+	need.Write = true
+	acp.pending = &volumeSwitch{kind: switchWrite, file: f, need: need}
 
 	return nil
 }
@@ -380,6 +387,8 @@ func (t *MountTable) TapeNextVolume(device string, a TapeVolumeAnswer) error {
 			return again(trouble, refused)
 		}
 
+		acp.lost = false
+
 		return p.file.continueOn(u, acp, m, vol1, p.need.Relative)
 	case switchRead:
 		h, vol1, trouble, refused, err := t.readableSection(device, m, u, label, p.file)
@@ -393,7 +402,7 @@ func (t *MountTable) TapeNextVolume(device string, a TapeVolumeAnswer) error {
 
 		m.arrive(vol1, p.need.Relative)
 		p.file.hdrs, p.file.blocks, p.file.atEnd, p.file.info.Index = h, 0, false, 1
-		acp.pending = nil
+		acp.pending, acp.lost = nil, false
 		acp.at(1)
 
 		return nil
@@ -418,7 +427,7 @@ func (t *MountTable) TapeNextVolume(device string, a TapeVolumeAnswer) error {
 		}
 
 		m.arrive(*labels.Volume, p.need.Relative)
-		acp.pending, acp.nextVolume = nil, 0
+		acp.pending, acp.nextVolume, acp.lost = nil, 0, false
 
 		if was != m.Relative {
 			acp.nextVolume = was
@@ -449,8 +458,12 @@ func (m *TapeMount) arrive(vol1 ansilabel.Volume1, n int) {
 // isn't known.
 func (t *MountTable) askVolume(device string, m *TapeMount, u *TapeUnit, acp *tapeACP, n int) error {
 	if acp.pending == nil {
-		if _, err := u.Unload(); err != nil {
-			return err
+		// A reel that isn't the set's (lost) stays for the operator to
+		// take out; the set's own is unloaded.
+		if !acp.lost {
+			if _, err := u.Unload(); err != nil {
+				return err
+			}
 		}
 
 		need := m.nextRequest(normalizeDeviceName(device), n)
@@ -527,7 +540,7 @@ type setListing struct {
 // Without fresh, a walk of every file that has been made from from
 // before is given again (setListing).
 func (t *MountTable) walkSet(device, key string, from tapePlace, stop func(TapeEntry) bool, fresh bool) ([]TapeEntry, error) {
-	m, acp, u, err := t.labeledMount(device)
+	m, acp, u, err := t.readyMount(device)
 	if err != nil {
 		return nil, err
 	}

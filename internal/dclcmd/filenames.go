@@ -574,6 +574,44 @@ var secondaryShown = map[uint32]bool{
 	vmsdef.Symbols["RMS$_DNF"]: true,
 	vmsdef.Symbols["RMS$_CRE"]: true,
 	vmsdef.Symbols["RMS$_DNR"]: true,
+
+	// VMS 7.1's DIRECTORY after a tape volume's REMOUNT aborted:
+	// "-RMS-E-FND, ACP file or directory lookup failed", then
+	// "-SYSTEM-F-ABORT, abort" (testdata/rms200b's third run).
+	vmsdef.Symbols["RMS$_FND"]: true,
+}
+
+// tapeVolumeAborted is the name of the file a command looked for on a
+// labeled tape (specText, wildcards for the name and type it leaves out
+// with wild) and the condition when the volume of the set that it
+// needed was refused or no one could load it: RMS$_FND over SS$_ABORT.
+// ok is false for an err that isn't such a failure.
+func (c *Context) tapeVolumeAborted(err error, specText string, wild bool) (cond rms.FileCondition, ok bool) {
+	if !errors.Is(err, rms.ErrTapeVolumeAborted) {
+		return rms.FileCondition{}, false
+	}
+
+	name := strings.ToUpper(specText)
+
+	if tn, isTape := c.ContainerSession.TapeNameOf(specText); isTape {
+		file, typ, version := tn.Name, tn.Type, tn.Version
+		if wild {
+			file, typ, version = orWild(file), orWild(typ), orWild(version)
+		}
+
+		name = tn.Shown + "[]" + file + "." + typ + ";" + version
+	}
+
+	return rms.FileCondition{Name: name, Status: vmsdef.Symbols["RMS$_FND"], STV: vmsdef.Symbols["SS$_ABORT"]}, true
+}
+
+// orWild is s, or "*" when s is empty.
+func orWild(s string) string {
+	if s == "" {
+		return "*"
+	}
+
+	return s
 }
 
 // lockedOpenIn is a utility's OPENIN for a file another opener kept it

@@ -465,11 +465,14 @@ MESSAGE.RMS_STV = RMS_VALUE;
 IF RMS_STATUS = RMS$_PRV & RMS_VALUE = SS$_NOPRIV THEN
     MESSAGE.RMS_STV = 0;
 
-/* The status value is shown under three statuses only, as VMS 7.1's
+/* The status value is shown under four statuses only, as VMS 7.1's
  * utilities showed it (testdata/msg157): RMS$_DNF's (SS$_NOSUCHFILE),
- * RMS$_CRE's (why the file wasn't made), and RMS$_DNR's (why the device
- * can't be used). Under RMS$_DEV, SS$_NOSUCHDEV says the same again. */
-IF RMS_STATUS ^= RMS$_DNF & RMS_STATUS ^= RMS$_CRE & RMS_STATUS ^= RMS$_DNR THEN
+ * RMS$_CRE's (why the file wasn't made), RMS$_DNR's (why the device
+ * can't be used), and RMS$_FND's (why the lookup failed: SS$_ABORT for
+ * a tape volume no one loaded, testdata/rms200b's third run). Under
+ * RMS$_DEV, SS$_NOSUCHDEV says the same again. */
+IF RMS_STATUS ^= RMS$_DNF & RMS_STATUS ^= RMS$_CRE & RMS_STATUS ^= RMS$_DNR &
+   RMS_STATUS ^= RMS$_FND THEN
     MESSAGE.RMS_STV = 0;
 
 PUTMSG_STATUS = SYS$PUTMSG(MESSAGE);

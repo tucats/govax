@@ -88,7 +88,9 @@ What the phases before it left (2026-12-22):
    answers. *(As built: a blank reel is answered as REPLY/BLANK_TAPE,
    which doesn't read it; a request with no label gets BACKUP's next
    label rule; and BACKUP, finding the next reel loaded, asks nothing
-   but its label check. See the log.)*
+   but its label check. The stacker serves only forward requests: a
+   REMOUNT, and a blank reel for a read, go to the operators. See the
+   log.)*
 4. **`docs/USING-TAPES.md`** is a user's manual, following
    STYLE-GUIDE.md, citing no phase numbers: tapes from a user's view,
    every part, and the `.tap` format told for a user.
@@ -131,6 +133,26 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- A stacker bug, found writing USING-TAPES.md's examples: after a file
+  was written across two stacked reels, DIRECTORY's search wrapped
+  around to the set's first volume (REMOUNT), and the stacker answered
+  by stepping forward, taking each blank reel as a new volume to
+  initialize for a read, which failed ("I/O error initializing
+  volume", "parity error"): ten blank reels were made before the
+  operators were asked. The stacker now serves only what a sequential
+  loader can: no REMOUNT, and a blank reel only for a volume wanted
+  for writing (`TapeVolumeNeeded.Write`, set for a write's switch;
+  corevms's `stackerServes`). Unconfirmed, govax's own rule.
+  After a switch given up, the drive held a reel that wasn't the
+  mount's volume, and the next TYPE or COPY failed with RMS-F-DEV or
+  BADFILESPEC: the ACP now marks the mount lost (`tapeACP.lost`), and
+  the next function asks for its volume again (`readyMount`), leaving
+  the stranger's reel in the drive. DIRECTORY, TYPE (TYPE.EXE,
+  DCLSHR.EXE rebuilt), and COPY report the failure as VMS 7.1's
+  DIRECTORY did after a REMOUNT aborted, RMS$_FND over SS$_ABORT, the
+  file named `MUA0:[]NAME.TYPE;`: RMS$_FND joins the statuses whose
+  STV the utilities show (`secondaryShown`, dclfiles.pli).
+  `TestContainerStepBackward`; USERS-GUIDE.md's stacker paragraphs.
 - `govax tape extract` creates its directory when it doesn't exist
   (it failed with rms's "destination must be a directory"), and a
   missing reel, a missing file to add, and a `--select` that matches

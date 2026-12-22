@@ -123,18 +123,7 @@ func TestContainerStepVolumeSet(t *testing.T) {
 	s, _, _ := containerSystem(t)
 	root := s.Console.HostRoot
 	first := filepath.Join(root, "set_01.tap")
-
-	// 15,000 lines of 80 characters: 1.2 million bytes, more than a
-	// reel of /CAPACITY=1 holds.
-	var text bytes.Buffer
-	for i := range 15000 {
-		fmt.Fprintf(&text, "%-79s\n", fmt.Sprintf("line %d of the file that is copied across two reels", i+1))
-	}
-
-	big := filepath.Join(root, "big.txt")
-	if err := os.WriteFile(big, text.Bytes(), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	big, text := bigTextFile(t, root)
 
 	session(t, s, fmt.Sprintf(`CONTAINER ATTACH/STEP/CREATE/CAPACITY=1 MUA0: "%s"`, first))
 
@@ -168,5 +157,73 @@ func TestContainerStepVolumeSet(t *testing.T) {
 
 	if got, _ := os.ReadFile(back); !bytes.Equal(got, text.Bytes()) {
 		t.Errorf("the file copied back is %d bytes, want %d:\n%s", len(got), text.Len(), out)
+	}
+}
+
+// bigTextFile writes big.txt in root, 15,000 lines of 80 characters:
+// 1.2 million bytes, more than a reel of /CAPACITY=1 holds. It returns
+// the file's path and its text.
+func bigTextFile(t *testing.T, root string) (string, *bytes.Buffer) {
+	t.Helper()
+
+	var text bytes.Buffer
+	for i := range 15000 {
+		fmt.Fprintf(&text, "%-79s\n", fmt.Sprintf("line %d of the file that is copied across two reels", i+1))
+	}
+
+	big := filepath.Join(root, "big.txt")
+	if err := os.WriteFile(big, text.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return big, &text
+}
+
+// TestContainerStepBackward: a stacker loads reels in order, so a
+// request for a volume before the one loaded (a search of the set
+// wrapping around to its start: REMOUNT) and a read that finds a blank
+// reel are asked of the operators, as with no stacker; at a single-user
+// govax nobody answers, and DIRECTORY, TYPE, and COPY fail as VMS 7.1's
+// DIRECTORY did after a REMOUNT aborted, RMS$_FND over SS$_ABORT. No
+// blank reel is initialized for a read, and no reel is made but the one
+// the unload stepped to.
+func TestContainerStepBackward(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := containerSystem(t)
+	root := s.Console.HostRoot
+	big, _ := bigTextFile(t, root)
+
+	session(t, s, fmt.Sprintf(`CONTAINER ATTACH/STEP/CREATE/CAPACITY=1 MUA0: "%s"`, filepath.Join(root, "set_01.tap")))
+
+	out := runLines(s, "INITIALIZE MUA0: SET1", "MOUNT MUA0: SET1", fmt.Sprintf(`COPY "%s" MUA0:BIG.TXT`, big))
+	if strings.Contains(out, "Request ") {
+		t.Fatalf("the operators were asked for a volume writing:\n%s", out)
+	}
+
+	for _, c := range []struct{ cmd, want string }{
+		{"DIRECTORY MUA0:BIG.TXT", "%DIRECT-E-OPENIN, error opening MUA0:[]BIG.TXT;* as input\n" +
+			"-RMS-E-FND, ACP file or directory lookup failed\n-SYSTEM-F-ABORT, abort\n"},
+		{"TYPE MUA0:BIG.TXT", "%TYPE-W-SEARCHFAIL, error searching for MUA0:[]BIG.TXT;\n" +
+			"-RMS-E-FND, ACP file or directory lookup failed\n-SYSTEM-F-ABORT, abort\n"},
+		{"COPY MUA0:BIG.TXT SYS$SYSDEVICE:[000000]", "%COPY-E-SEARCHFAIL, error searching for MUA0:[]BIG.TXT;\n" +
+			"-RMS-E-FND, ACP file or directory lookup failed\n-SYSTEM-F-ABORT, abort\n"},
+	} {
+		if got := s.Run(c.cmd); !strings.HasSuffix(got, c.want) {
+			t.Errorf("%s\n%s\nwant it to end\n%s", c.cmd, got, c.want)
+		}
+	}
+
+	if out := s.Run("DIRECTORY MUA0:BIG.TXT"); !strings.Contains(out, "REMOUNT relative volume 1 (SET1)") &&
+		!strings.Contains(out, "MOUNT relative volume 2 (SET102)") {
+		t.Errorf("no request for the set's volume:\n%s", out)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "set_04.tap")); err == nil {
+		t.Error("the stacker made a fourth reel for a read")
+	}
+
+	if info, err := os.Stat(filepath.Join(root, "set_03.tap")); err != nil || info.Size() != 0 {
+		t.Errorf("set_03.tap, the reel the unload stepped to, should be blank: %v, %v", info, err)
 	}
 }

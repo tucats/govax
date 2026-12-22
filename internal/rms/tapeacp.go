@@ -111,6 +111,12 @@ type tapeACP struct {
 	// (tapeset.go); a file created forgets both.
 	walk    *setWalk
 	listing *setListing
+
+	// lost says the reel in the drive isn't the volume the mount names:
+	// a switch of volumes was given up after the volume's reel was
+	// unloaded (TapeAbandonSwitch). The next function that reads or
+	// writes the tape asks for the mount's volume again (readyMount).
+	lost bool
 }
 
 // at makes the file index of the volume loaded the place a lookup from
@@ -310,6 +316,19 @@ func (t *MountTable) labeledMount(device string) (*TapeMount, *tapeACP, *TapeUni
 	}
 
 	return m, m.acp, t.TapeUnit(key), nil
+}
+
+// readyMount is labeledMount for a function that reads or writes the
+// tape: when the reel in the drive isn't the mount's volume (lost), a
+// *TapeVolumeNeeded for that volume, as askVolume asks for one, the
+// function called again once the volume is there.
+func (t *MountTable) readyMount(device string) (*TapeMount, *tapeACP, *TapeUnit, error) {
+	m, acp, u, err := t.labeledMount(device)
+	if err != nil || !acp.lost || acp.open != nil {
+		return m, acp, u, err
+	}
+
+	return nil, nil, nil, t.askVolume(device, m, u, acp, m.Relative)
 }
 
 // tapeFailure is the error for a unit operation that ended as r with
@@ -524,7 +543,7 @@ func (l TapeLookup) matcher() (func(tapeHeaders) bool, error) {
 // wildcard lookup that goes on), ErrACPAccessConflict while a file is
 // accessed, and the name's error (TapeLookup's Name).
 func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, error) {
-	m, acp, u, err := t.labeledMount(device)
+	m, acp, u, err := t.readyMount(device)
 	if err != nil {
 		return TapeFileInfo{}, err
 	}
@@ -608,7 +627,7 @@ func (t *MountTable) TapeACPLookup(device string, l TapeLookup) (TapeFileInfo, e
 // after its end reads its trailer for its block count and leaves the
 // tape before the tape mark that ends its data.
 func (t *MountTable) TapeACPAccess(device string, info TapeFileInfo, a TapeAccess) (*TapeFile, error) {
-	m, acp, u, err := t.labeledMount(device)
+	m, acp, u, err := t.readyMount(device)
 	if err != nil {
 		return nil, err
 	}
@@ -706,7 +725,7 @@ func (f *TapeFile) toDataEnd(u *TapeUnit) error {
 // once, empty. Its sequence number is one more than the file before
 // it's, 1 for the first.
 func (t *MountTable) TapeACPCreate(device string, c TapeCreate, open bool) (*TapeFile, TapeFileInfo, error) {
-	m, acp, u, err := t.labeledMount(device)
+	m, acp, u, err := t.readyMount(device)
 	if err != nil {
 		return nil, TapeFileInfo{}, err
 	}
@@ -1158,7 +1177,7 @@ func (f *TapeFile) Attributes() ACPAttributes { return tapeAttributes(f.hdrs) }
 // TapeACPAttributes are the attributes of the file info names, which
 // TapeACPLookup has just found.
 func (t *MountTable) TapeACPAttributes(device string, info TapeFileInfo) (ACPAttributes, error) {
-	_, _, u, err := t.labeledMount(device)
+	_, _, u, err := t.readyMount(device)
 	if err != nil {
 		return ACPAttributes{}, err
 	}

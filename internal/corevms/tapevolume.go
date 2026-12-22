@@ -97,7 +97,7 @@ func (env *Environment) TapeVolume(need *rms.TapeVolumeNeeded) *TapeVolumeWait {
 		w = &TapeVolumeWait{env: env, device: need.Device}
 		env.tapeWaits[need.Device] = w
 
-		if stacked, _ := env.Mounts.ReelStacked(need.Device); stacked {
+		if w.stackerServes(*need) {
 			w.need, w.stacked = *need, true
 		} else {
 			w.ask(*need)
@@ -105,6 +105,20 @@ func (env *Environment) TapeVolume(need *rms.TapeVolumeNeeded) *TapeVolumeWait {
 	}
 
 	return w
+}
+
+// stackerServes reports whether the reel that the drive's stacker
+// loaded answers need. A stacker loads reels in order, as a DEC loader
+// in sequential mode does, so it can't answer a REMOUNT, a volume
+// before the one that was loaded (a search wrapping around to the
+// start of the set); and a blank reel answers only a volume wanted for
+// writing, never a read, which needs a volume already written. Either
+// is asked of the operators, as with no stacker (unconfirmed: govax's
+// choice for its stacker).
+func (w *TapeVolumeWait) stackerServes(need rms.TapeVolumeNeeded) bool {
+	stacked, blank := w.env.Mounts.ReelStacked(need.Device)
+
+	return stacked && need.Request != rms.TapeRemountVolume && (need.Write || !blank)
 }
 
 // stackerAnswer is the answer a reel the stacker loaded gives: the
@@ -245,8 +259,7 @@ func (w *TapeVolumeWait) take(a rms.TapeVolumeAnswer) (bool, error) {
 		// why the last was refused, as they are before a request.
 		w.stackerRefused++
 
-		stacked, _ := env.Mounts.ReelStacked(w.device)
-		if stacked && need.Trouble != rms.TapeTroubleWriteLocked && w.stackerRefused <= maxStackerRefused {
+		if w.stackerServes(*need) && need.Trouble != rms.TapeTroubleWriteLocked && w.stackerRefused <= maxStackerRefused {
 			w.tellTrouble(*need)
 			w.need, w.stacked = *need, true
 

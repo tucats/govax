@@ -142,7 +142,7 @@ type TapeEntry struct {
 // count; INITIALIZE's empty file isn't one. The tape is left at the end
 // of the volume.
 func (t *MountTable) TapeACPFiles(device string) ([]TapeEntry, error) {
-	m, acp, u, err := t.labeledMount(device)
+	m, acp, u, err := t.readyMount(device)
 	if err != nil {
 		return nil, err
 	}

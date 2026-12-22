@@ -674,6 +674,12 @@ func (c *Context) copyFailure(err error, sourceText, destText string) error {
 		}
 	}
 
+	// A volume of a tape set that couldn't be loaded: SEARCHFAIL, as
+	// TYPE's, over RMS$_FND and SS$_ABORT.
+	if cond, ok := c.tapeVolumeAborted(err, sourceText, false); ok {
+		return fileConditionMessage("COPY-E", "SEARCHFAIL", cond)
+	}
+
 	return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, sourceText)
 }
 

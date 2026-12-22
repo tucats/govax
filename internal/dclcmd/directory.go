@@ -157,6 +157,13 @@ func (c *Context) DirectoryTo(specText string, opts rms.DirectoryOptions, output
 			return directoryOpenFailure(c.ContainerSession.DirectoryName(specText), rmsPRV, 0)
 		}
 
+		// A volume of a tape set that the operators refused, or that no
+		// one could load: RMS$_FND over SS$_ABORT, as VMS 7.1's DIRECTORY
+		// reported after a REMOUNT aborted (testdata/rms200b's third run).
+		if cond, ok := c.tapeVolumeAborted(err, specText, true); ok {
+			return directoryOpenFailure(cond.Name, cond.Status, cond.STV)
+		}
+
 		return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, specText)
 	}
 
