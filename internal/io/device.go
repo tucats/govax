@@ -719,3 +719,20 @@ func splitDeviceName(name string) (letters string, unit uint64, numbered bool) {
 
 	return name[:end], n, true
 }
+
+// removableMedia are the disk types whose medium leaves the drive: the
+// diskettes and DECtape II, and the removable packs and cartridges.
+var removableMedia = map[string]bool{
+	"RX01": true, "RX02": true, "RX04": true, "RX33": true, "RX50": true, "TU58": true,
+	"RK06": true, "RK07": true, "RL01": true, "RL02": true, "RP04": true, "RP05": true,
+	"RP06": true, "RM03": true, "RM05": true, "RA60": true,
+}
+
+// RemovableMedia reports whether a disk of type name (DiskTypeForBlocks's
+// names) has a removable medium, one that a dismount unloads: VMS 7.1's
+// DISMOUNT left an RX33's drive empty and an RD53's disk in its drive
+// (govax's testdata/inc202, U01, and testdata/mnt191, Z01). The other
+// types are DEC's catalog, unconfirmed.
+func RemovableMedia(name string) bool {
+	return removableMedia[strings.ToUpper(name)]
+}

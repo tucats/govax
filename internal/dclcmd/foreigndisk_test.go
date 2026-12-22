@@ -53,7 +53,7 @@ func TestDiskForeignMount(t *testing.T) {
 		t.Error("Detach of a disk mounted foreign succeeded")
 	}
 
-	if got := s.Run(`DISMOUNT DUA3:`); got != "" {
+	if got := s.Run(`DISMOUNT/NOUNLOAD DUA3:`); got != "" {
 		t.Errorf("DISMOUNT: %q", got)
 	}
 
@@ -65,7 +65,7 @@ func TestDiskForeignMount(t *testing.T) {
 		t.Errorf("MOUNT after DISMOUNT: %q", got)
 	}
 
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 
 	if got := s.Run(`MOUNT/FOREIGN/NOWRITE DUA3:`); !strings.Contains(got, "mounted") {
 		t.Errorf("MOUNT/FOREIGN/NOWRITE: %q", got)
@@ -75,7 +75,7 @@ func TestDiskForeignMount(t *testing.T) {
 		t.Errorf("F$GETDVI, /NOWRITE: %q, want %q", got, want)
 	}
 
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 
 	if err := s.Console.RTL.Mounts.Detach("DUA3"); err != nil {
 		t.Fatal(err)
@@ -85,7 +85,7 @@ func TestDiskForeignMount(t *testing.T) {
 		t.Errorf("MOUNT/FOREIGN/CONTAINER: %q", got)
 	}
 
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 
 	if _, attached := s.Console.RTL.Mounts.AttachmentOf("DUA3"); attached {
 		t.Error("MOUNT/CONTAINER's container is still in the drive after DISMOUNT")

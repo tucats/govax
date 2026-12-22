@@ -141,7 +141,7 @@ func TestBackupImageRestore(t *testing.T) {
 		t.Errorf("SHOW DEVICE:\n%s", got)
 	}
 
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 	s.Run(`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`)
 	compareVolume(t, s, "R01", nil)
 
@@ -198,7 +198,7 @@ func TestBackupImageNoInitialize(t *testing.T) {
 		t.Errorf("the restore:\n%s\nVMS's:\n%s", got, want)
 	}
 
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 	s.Run(`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`)
 
 	vms := inc202Output(t, "R03", "SHOW DEVICE/FULL DUA3:")
@@ -241,7 +241,7 @@ func TestBackupImageRestoreRefusals(t *testing.T) {
 			"%BACKUP-F-PARSE, error opening DUA3:[INC202].;\n-RMS-E-DNR, device not ready, not mounted, or unavailable\n"},
 		{`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`, `BACKUP/IMAGE "` + set + `"/SAVE_SET DUA3:`,
 			"%BACKUP-F-MOUNTFOR, DUA3: must be mounted /FOREIGN\n"},
-		{`DISMOUNT DUA3:`, ``, ``},
+		{`DISMOUNT/NOUNLOAD DUA3:`, ``, ``},
 		{`MOUNT/FOREIGN DUA3:`, `BACKUP/IMAGE/COMPARE "` + set + `"/SAVE_SET DUA3:`,
 			"%BACKUP-F-MOUNTF11, DUA3:[INC202]*.*;* must be mounted Files-11\n"},
 	} {

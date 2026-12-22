@@ -306,13 +306,20 @@ The program's are Phase 197's Part B. This phase's own:
     afterwards (INITIALIZE's MEDOFL, MOUNT's operator request) until the
     disk is put back; /NOUNLOAD leaves it online. Held to inc202's U01.
     (The first run on simh, stopped at P01, found VMS's unload; govax's
-    DISMOUNT left the drive online.)
+    DISMOUNT left the drive online.) (done 2026-12-22)
 19. SET FILE/REMOVE and SET FILE/ENTER, as the DCL Dictionary gives
     them: a directory entry removed with the file left (VMS's clears the
     header's back link: vax/source.dsk's LOST.TXT, (25,1), back link
     (0,0,0)), and one entered for a file. govax has neither; inc202's
     INC202M.COM makes its lost file with /REMOVE, which the oracle needs
     (found in subtask 8). (done 2026-12-22)
+20. SET MAGTAPE, as the DCL Dictionary gives it (the author's request,
+    2026-12-22): a foreign tape positioned from DCL, /SKIP=(BLOCK:n,
+    FILES:n, RECORD:n, END_OF_TAPE), /REWIND, /UNLOAD, /END_OF_FILE, and
+    /DENSITY, /LOG, /[NO]LOGSOFT, /MEDIA_FORMAT, /RETENSION, and
+    /FAST_SKIP as VMS 7.1 takes them on a TU81, over Phase 198's driver
+    functions. A probe, `testdata/mag202`, settles its messages and
+    refusals on the author's simh VAX.
 
 ## Probe
 
@@ -325,11 +332,11 @@ Decision 11).
 ## Where things stand
 
 Started 2026-12-22. The probe inc202 ran on the author's simh VAX (23
-cases, 23 passed), and `TestINC202Oracle` holds govax to it. Subtasks 1
-to 17 and 19 are done. Subtask 18, a plain DISMOUNT unloading a disk as
-VMS 7.1's does (U01, listed in `inc202Differ`), waits on the author's
-decision. Then PLAN.md's summary, CLAUDE.md's phase list, and the
-author's hands-on check close the phase.
+cases, 23 passed), and `TestINC202Oracle` holds govax to it, every
+case. Subtasks 1 to 19 are done. Subtask 20, SET MAGTAPE, was added at
+the author's request; its probe mag202 goes to the author's simh. Then
+PLAN.md's summary, CLAUDE.md's phase list, and the author's hands-on
+check close the phase.
 
 Follow-ups found on the way: govax's volume dates come from the host's
 clock, not the system's (ods2 stamps with time.Now); VMS's allocator
@@ -341,6 +348,30 @@ blocks, VMS 7.1 now 10).
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 18 (the author's decision: match VMS): a plain DISMOUNT, or
+  `$DISMOU` without DMT$M_NOUNLOAD, of a removable disk takes its
+  container out of the drive once the volume is dismounted
+  (`dclcmd/mount.go`'s `unloadDisk`, from `volumeGone`, a marked
+  volume's last close, and a foreign disk's dismount), as simh let go
+  of the RX33's file; the drive is then on line and available, no
+  volume, and INITIALIZE and MOUNT are MEDOFL until a container is
+  attached again, as U01 showed. DISMOUNT/NOUNLOAD, or a mount made
+  /NOUNLOAD (SET VOLUME/NOUNLOAD too), leaves it. A fixed disk stays:
+  mnt191's Z01 mounted an RD53 again after a plain DISMOUNT. Which
+  types are removable is `iodev.RemovableMedia`: the RX33 confirmed, the
+  RD53 confirmed fixed, the rest DEC's catalog (RX01, RX02, RX04, RX50,
+  TU58, RK06, RK07, RL01, RL02, RP04 to RP06, RM03, RM05, RA60;
+  unconfirmed), and a foreign disk's unload is unconfirmed. U01 left
+  `inc202Differ`; the oracle passes with every case. Tests that remount
+  an RX33-size container after DISMOUNT (dclcmd's, multitest's
+  override191 and assist191, standing in for VMS's RD53, and cmd/govax's
+  `TestRun_attach`) now dismount /NOUNLOAD, as inc202 did; the new
+  `TestDismountUnloads` holds the rule. USERS-GUIDE.md, HELP DISMOUNT,
+  and HELP MOUNT say so, and the image restore examples remount with
+  /NOUNLOAD.
+
+- Subtask 20 added at the author's request: SET MAGTAPE.
 
 - Subtask 15: the documents. USERS-GUIDE.md's BACKUP section had each
   subtask's part already; now a save from [000000...] is described as

@@ -419,10 +419,10 @@
 
       /[NO]UNLOAD
 
-   Controls whether DISMOUNT unloads the reel of a tape.  By default,
-   DISMOUNT unloads the reel, which leaves the drive empty.  /NOUNLOAD
-   leaves the reel in the drive, rewound.  For a disk, /UNLOAD and
-   /NOUNLOAD have no effect.
+   Controls whether DISMOUNT unloads the volume.  By default, DISMOUNT
+   unloads a tape's reel or a removable disk, which leaves the drive
+   empty.  /NOUNLOAD leaves the volume in the drive, a reel rewound.  A
+   fixed disk stays in its drive either way.
 
 /WRITE
 

@@ -1167,11 +1167,18 @@ func (c *Context) DismountVolume(device string, abort, noUnload, overrideChecks 
 		mounted bool
 	)
 
+	keep := noUnload
+
 	if physical, err := c.mountDevice(device); err == nil {
 		volume, mounted = c.mountedVolumeOn(physical)
+
+		if state, ok := c.Mounts.MountState(physical); ok && state.NoUnload {
+			keep = true
+		}
 	}
 
-	c.overrideChecks, c.noUnload = overrideChecks, noUnload
+	c.overrideChecks, c.noUnload, c.unload = overrideChecks, noUnload, !keep
+	defer func() { c.unload = false }()
 
 	err := c.dismountCommand(device, abort)
 
@@ -1501,6 +1508,30 @@ func (c *Context) dropBase(physical string, o rms.Ownership) error {
 func (c *Context) volumeGone(physical string, o rms.Ownership, name string, labeled bool, base string) {
 	c.forgetVolumeNames(o, physical, name, labeled, base)
 	c.releaseDevice(physical, o)
+
+	if c.unload {
+		c.unloadDisk(physical)
+	}
+}
+
+// unloadDisk is a dismount's unload of the disk in physical's drive, its
+// volume dismounted: a removable medium's container leaves the drive
+// (iodev.RemovableMedia), as simh let go of the RX33's file when VMS
+// 7.1's DISMOUNT unloaded it, and the drive answers MEDOFL until a
+// container is attached again (testdata/inc202's U01). A fixed disk
+// stays in its drive (testdata/mnt191's Z01: an RD53 mounted again after
+// DISMOUNT). A mount's own container is gone already (rms's endMount).
+func (c *Context) unloadDisk(physical string) {
+	a, ok := c.Mounts.AttachmentOf(physical)
+	if !ok || a.Tape {
+		return
+	}
+
+	if name, known := iodev.DiskTypeForBlocks(a.Blocks); !known || !iodev.RemovableMedia(name) {
+		return
+	}
+
+	_ = c.Mounts.Detach(physical) // a volume mounted again meanwhile keeps its container
 }
 
 // forgetVolumeNames deletes the names of the volume o on physical whose
@@ -1704,7 +1735,15 @@ func (m markedForDismount) Unwrap() error { return m.ConditionError }
 // waits for the dismount itself, at the last file's close. It writes
 // MARKEDDMT and returns it.
 func (c *Context) markVolume(physical string, o rms.Ownership, name string, labeled bool, base string) error {
-	c.Mounts.MarkForDismount(physical, c.noUnload, func() { c.releaseDevice(physical, o) })
+	unload := c.unload
+
+	c.Mounts.MarkForDismount(physical, c.noUnload, func() {
+		c.releaseDevice(physical, o)
+
+		if unload {
+			c.unloadDisk(physical)
+		}
+	})
 	c.forgetVolumeNames(o, physical, name, labeled, base)
 
 	text := vmserrors.New(vmserrors.DISM_MARKEDDMT, physical+":").Error()

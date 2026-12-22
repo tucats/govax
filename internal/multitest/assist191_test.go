@@ -178,7 +178,7 @@ func TestMountAssistReplies191(t *testing.T) {
 	c.Type("REPLY/TO=" + second + ` "s dua2"`)
 	runUntil(t, s, "mounted on _", a, c)
 
-	a.Type("SHOW SYMBOL $STATUS", "SHOW LOGICAL WORK191", "DISMOUNT DUA2:")
+	a.Type("SHOW SYMBOL $STATUS", "SHOW LOGICAL WORK191", "DISMOUNT/NOUNLOAD DUA2:")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, a.Transcript())
@@ -302,7 +302,7 @@ func TestMountAssistTroubles191(t *testing.T) {
 	runUntil(t, s, "device _GOVAX$DUA2: is not available for mounting.", c, a)
 
 	// The drive given up wakes ALICE's mount.
-	c.Type("DISMOUNT DUA2:")
+	c.Type("DISMOUNT/NOUNLOAD DUA2:")
 	runUntil(t, s, "RQSTDON", a, c)
 
 	want := "%MOUNT-I-OPRQST, device _GOVAX$DUA2: contains the wrong volume\n" +
@@ -352,7 +352,7 @@ func TestMountAssistNoOperator191(t *testing.T) {
 		t.Errorf("ALICE: no %q:\n%s", want, a.Transcript())
 	}
 
-	a.Type("DISMOUNT DUA3:", "MOUNT/NOMESSAGE DUA2: SCR191")
+	a.Type("DISMOUNT/NOUNLOAD DUA3:", "MOUNT/NOMESSAGE DUA2: SCR191")
 
 	if err := s.RunUntil(func() bool { return strings.Contains(a.Transcript(), "MOUNT/NOMESSAGE DUA2: SCR191\n") }); err != nil {
 		t.Fatal(err)

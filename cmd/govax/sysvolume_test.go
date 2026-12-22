@@ -209,7 +209,7 @@ func TestRun_mountNextUnit(t *testing.T) {
 // standing attachments (docs/planning/PHASE-191 - containers and
 // devices.md, Decision 9): --attach puts a container in its drive and
 // mounts nothing, so MOUNT by label finds it; --attach-nowrite's drive is
-// write-locked; --mount's container stays in its drive after DISMOUNT,
+// write-locked; --mount's container stays in its drive after DISMOUNT/NOUNLOAD,
 // which MOUNT by label mounts again. None is looked up in the root's
 // containers.json, here a list that names nothing.
 func TestRun_attach(t *testing.T) {
@@ -242,7 +242,7 @@ func TestRun_attach(t *testing.T) {
 		"$ SHOW DEVICES DUA2",
 		"$ MOUNT/NOASSIST DUA2: WORKA",
 		"$ MOUNT/NOASSIST DUA3: WORKB",
-		"$ DISMOUNT DUA1:",
+		"$ DISMOUNT/NOUNLOAD DUA1:",
 		"$ MOUNT/NOASSIST DUA1: WORKC",
 		"$ D = \"DUA1\"",
 		"$ LOOP:",

@@ -18,16 +18,11 @@ var inc202Dir = filepath.Join("..", "..", "testdata", "inc202")
 
 // inc202Differ are the cases govax doesn't yet run as VMS 7.1 did, each
 // with the reason; the oracle checks the list for stale entries.
-var inc202Differ = map[string]string{
-	"U01": "a plain DISMOUNT of a disk doesn't yet unload it: VMS 7.1's left the drive answering MEDOFL to INITIALIZE and MOUNT until the disk was loaded again (subtask 18)",
-}
+var inc202Differ = map[string]string{}
 
 // inc202Failing are the probe's failures that a case govax doesn't yet
 // run as VMS did brings, by a piece of the reason, with the case.
-var inc202Failing = map[string]string{
-	// The disk U01 unloads is still in the drive, mounted.
-	"the container can't be taken out of DUA3:": "U01",
-}
+var inc202Failing = map[string]string{}
 
 // inc202Reels are the reels the probe brings back.
 var inc202Reels = []string{"full.tap", "phys.tap"}

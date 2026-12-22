@@ -147,7 +147,7 @@ func TestBackupPhysicalRestore(t *testing.T) {
 	physicalStatus(t, s, command, "%X10A38144")
 
 	// The volume restored mounts as VMS's.
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 
 	if got := s.Run(`MOUNT DUA3: INC202`); !strings.Contains(got, "INC202 mounted") {
 		t.Errorf("MOUNT of the restored volume:\n%s", got)

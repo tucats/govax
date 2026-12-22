@@ -114,6 +114,10 @@ type Context struct {
 	// a volume marked for dismount keeps.
 	noUnload bool
 
+	// unload is set while a dismount that unloads its disk runs: no
+	// /NOUNLOAD on the dismount or the mount (unloadDisk).
+	unload bool
+
 	// AskConfirm asks /CONFIRM's question about one file (confirm.go): it
 	// shows prompt at the terminal and reads the reply, ok false at the
 	// terminal's end of file (Ctrl/Z). Unlike AskParameter, it asks in a

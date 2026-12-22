@@ -6171,7 +6171,7 @@ $ BACKUP/IMAGE/NOINITIALIZE/LOG FULL.BCK/SAVE_SET DUA3:
 %BACKUP-S-CREATED, created DUA3:[000000]SECURITY.SYS;1
 %BACKUP-S-CREATED, created DUA3:[000000]VOLSET.SYS;1
 %BACKUP-S-CREATED, created DUA3:[]LOST.TXT;1
-$ DISMOUNT DUA3:
+$ DISMOUNT/NOUNLOAD DUA3:
 $ MOUNT/OVERRIDE=IDENTIFICATION DUA3:
 %MOUNT-I-MOUNTED, OTHER mounted on _GOVAX$DUA3:
 ```
@@ -6373,7 +6373,7 @@ $ MOUNT/FOREIGN DUA3:
 %MOUNT-I-MOUNTED, INC202 mounted on _GOVAX$DUA3:
 $ BACKUP/IMAGE MUA1:FULL.BCK DUA3:
 %MOUNT-I-MOUNTED, FULL01 mounted on _GOVAX$MUA1:
-$ DISMOUNT DUA3:
+$ DISMOUNT/NOUNLOAD DUA3:
 $ MOUNT/OVERRIDE=IDENTIFICATION DUA3:
 %MOUNT-I-MOUNTED, INC202 mounted on _GOVAX$DUA3:
 $ BACKUP/INCREMENTAL/LOG MUA1:INC2.BCK/REWIND DUA3:
@@ -7193,10 +7193,22 @@ unit that hasn't been defined is `%MOUNT-F-NOSUCHDEV`. `DISMOUNT` of a
 device that doesn't exist is `%SYSTEM-W-NOSUCHDEV`, and of a device
 with nothing mounted, `%SYSTEM-F-DEVNOTMOUNT`.
 
-`DISMOUNT` leaves a container that an operator attached in its drive,
-so that `MOUNT` can mount the volume again; a container that
-`MOUNT/CONTAINER` attached is taken out. For a disk, `/UNLOAD` and
-`/NOUNLOAD` change neither.
+`DISMOUNT` unloads a removable disk, as VMS does: a container the
+size of a diskette or a removable pack (an RX33, RX50, RL02, RK07, or
+RA60, for example) is taken out of its drive, and the drive answers
+`INITIALIZE` and `MOUNT` with `%INIT-F-MEDOFL` or `%MOUNT-F-MEDOFL`
+until a container is attached again (SYSMAN's `CONTAINER ATTACH`).
+`DISMOUNT/NOUNLOAD`, or a mount made with `/NOUNLOAD`, leaves it in the
+drive, so that `MOUNT` can mount the volume again:
+
+```text
+$ DISMOUNT DUA2:
+$ MOUNT/NOASSIST DUA2: SCR191
+%MOUNT-F-MEDOFL, medium is offline
+```
+
+A fixed disk, such as an RD53 or RA81, stays in its drive either way.
+A container that `MOUNT/CONTAINER` attached is always taken out.
 
 `/PROCESSOR` selects a disk volume's ancillary control process (ACP)
 on VMS. govax has no ACPs, so `/PROCESSOR` requires `OPER` and has no

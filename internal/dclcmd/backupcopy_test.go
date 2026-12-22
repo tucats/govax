@@ -39,7 +39,7 @@ func TestBackupImageCopy(t *testing.T) {
 		t.Errorf("MOUNTF11's $STATUS: %s", got)
 	}
 
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 	s.Run(`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`)
 	compareVolume(t, s, "C01", nil)
 

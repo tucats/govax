@@ -99,12 +99,13 @@
 
       /[NO]UNLOAD
 
-   Controls whether DISMOUNT unloads the reel of a tape that is
-   mounted with /FOREIGN.  /UNLOAD (the default) unloads the reel,
-   which leaves the tape drive empty.  /NOUNLOAD leaves the reel in the
-   drive, rewound, as MOUNT/NOUNLOAD does.  For a disk, /UNLOAD and
-   /NOUNLOAD have no effect.  The drive keeps the container that an
-   operator attached either way.
+   Controls whether DISMOUNT unloads the volume.  /UNLOAD (the
+   default) unloads a tape's reel, which leaves the tape drive empty,
+   and a removable disk, such as an RX33 or RX50 diskette: its
+   container is taken out of the drive, and INITIALIZE and MOUNT of the
+   drive fail with MEDOFL until a container is attached again.  A fixed
+   disk, such as an RD53, stays in its drive.  /NOUNLOAD leaves the
+   volume in the drive, a reel rewound, as MOUNT/NOUNLOAD does.
 
 2 Examples
 

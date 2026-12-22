@@ -41,7 +41,7 @@ func TestMountOverride191(t *testing.T) {
 
 	a.Type("MOUNT/NOASSIST/OVERRIDE=LOCK DUA2: SCR191", "DISMOUNT/NOUNLOAD DUA2:",
 		"MOUNT/NOASSIST/SHARE/OVERRIDE=LOCK DUA2: SCR191",
-		"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "DISMOUNT DUA2:",
+		"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "DISMOUNT/NOUNLOAD DUA2:",
 		`MOUNT/CONTAINER="x.dsk" DUA3:`)
 
 	if err := s.Run(); err != nil {
@@ -53,7 +53,7 @@ func TestMountOverride191(t *testing.T) {
 		[2]string{"DISMOUNT/NOUNLOAD DUA2:", ""},
 		[2]string{"MOUNT/NOASSIST/SHARE/OVERRIDE=LOCK DUA2: SCR191", "%MOUNT-F-NOPRIV, insufficient privilege or object protection violation"},
 		[2]string{"MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2:", "%MOUNT-I-MOUNTED, SCR191 mounted on _"},
-		[2]string{"DISMOUNT DUA2:", ""},
+		[2]string{"DISMOUNT/NOUNLOAD DUA2:", ""},
 		[2]string{`MOUNT/CONTAINER="x.dsk" DUA3:`, "%MOUNT-F-NOOPER, /CONTAINER requires OPER privilege"})
 
 	if _, ok := s.C.RTL.Mounts.AttachmentOf("DUA3"); ok {
@@ -88,8 +88,8 @@ func TestMountQuota191(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a.Type("MOUNT/NOASSIST/QUOTA DUA2: SCR191", "DISMOUNT DUA2:",
-		"MOUNT/NOASSIST/NOQUOTA DUA2: SCR191", "DISMOUNT DUA2:",
+	a.Type("MOUNT/NOASSIST/QUOTA DUA2: SCR191", "DISMOUNT/NOUNLOAD DUA2:",
+		"MOUNT/NOASSIST/NOQUOTA DUA2: SCR191", "DISMOUNT/NOUNLOAD DUA2:",
 		"MOUNT/NOASSIST/SHARE/QUOTA DUA2: SCR191", "MOUNT/NOASSIST/SHARE/NOQUOTA DUA2: SCR191",
 		"MOUNT/NOASSIST/SHARE DUA2: SCR191")
 
@@ -101,9 +101,9 @@ func TestMountQuota191(t *testing.T) {
 
 	wantAfter(t, "ALICE", a.Transcript(),
 		[2]string{"MOUNT/NOASSIST/QUOTA DUA2: SCR191", "%MOUNT-W-QUOTAFNF, quota file not found on volume"},
-		[2]string{"DISMOUNT DUA2:", ""},
+		[2]string{"DISMOUNT/NOUNLOAD DUA2:", ""},
 		[2]string{"MOUNT/NOASSIST/NOQUOTA DUA2: SCR191", "%MOUNT-I-MOUNTED, SCR191 mounted on _"},
-		[2]string{"DISMOUNT DUA2:", ""},
+		[2]string{"DISMOUNT/NOUNLOAD DUA2:", ""},
 		[2]string{"MOUNT/NOASSIST/SHARE/QUOTA DUA2: SCR191", noPriv},
 		[2]string{"MOUNT/NOASSIST/SHARE/NOQUOTA DUA2: SCR191", noPriv},
 		[2]string{"MOUNT/NOASSIST/SHARE DUA2: SCR191", "%MOUNT-I-MOUNTED, SCR191 mounted on _"})

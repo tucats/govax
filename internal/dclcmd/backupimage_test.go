@@ -348,7 +348,7 @@ func TestBackupImagePrivilege(t *testing.T) {
 		t.Errorf("without write access to INDEXF.SYS:\n%s", got)
 	}
 
-	s.Quietly("SET PROCESS/PRIVILEGES=ALL", "DISMOUNT DUA2:")
+	s.Quietly("SET PROCESS/PRIVILEGES=ALL", "DISMOUNT/NOUNLOAD DUA2:")
 	s.Run(`MOUNT/NOWRITE/CONTAINER="` + path + `" DUA2: INC202`)
 	s.Quietly("SET PROCESS/PRIVILEGES=NOALL")
 

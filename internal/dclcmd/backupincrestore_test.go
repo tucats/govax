@@ -122,7 +122,7 @@ func TestBackupIncrementalOldestFirst(t *testing.T) {
 	s.Quietly(`INITIALIZE/CLUSTER_SIZE=3/MAXIMUM_FILES=100 DUA3: OTHER`)
 	s.Run(`MOUNT/FOREIGN DUA3:`)
 	s.Run(`BACKUP/IMAGE/NOINITIALIZE "` + fullSaveSet(t) + `"/SAVE_SET DUA3:`)
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 	s.Run(`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`)
 
 	restoreIncremental(t, s, "R03", "INC1.BCK")
@@ -148,7 +148,7 @@ func TestBackupIncrementalNewestFirst(t *testing.T) {
 
 	s.Run(`MOUNT/FOREIGN DUA3:`)
 	s.Run(`BACKUP/IMAGE "` + fullSaveSet(t) + `"/SAVE_SET DUA3:`)
-	s.Quietly(`DISMOUNT DUA3:`)
+	s.Quietly(`DISMOUNT/NOUNLOAD DUA3:`)
 	s.Run(`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`)
 
 	restoreIncremental(t, s, "R02", "INC2.BCK")
@@ -206,7 +206,7 @@ func TestBackupIncrementalRefusals(t *testing.T) {
 		t.Errorf("without write access to INDEXF.SYS:\n%s", got)
 	}
 
-	s.Quietly("SET PROCESS/PRIVILEGES=ALL", "SET UIC [1,4]", "DISMOUNT DUA3:")
+	s.Quietly("SET PROCESS/PRIVILEGES=ALL", "SET UIC [1,4]", "DISMOUNT/NOUNLOAD DUA3:")
 	s.Run(`MOUNT/FOREIGN DUA3:`)
 
 	if got, want := s.Run(`BACKUP/INCREMENTAL MUA1:INC1.BCK DUA3:`), "%BACKUP-F-MOUNTF11, DUA3: must be mounted Files-11\n"; got != want {

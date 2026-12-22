@@ -76,7 +76,7 @@ func TestMountLabel(t *testing.T) {
 	}
 
 	// The attachment stays when the volume is dismounted.
-	s.Quietly("DISMOUNT DUA2:")
+	s.Quietly("DISMOUNT/NOUNLOAD DUA2:")
 
 	if _, attached := s.Console.Mounts.AttachmentOf("DUA2"); !attached {
 		t.Errorf("DUA2's container went with DISMOUNT")
@@ -98,7 +98,7 @@ func TestMountLogicalName(t *testing.T) {
 		t.Errorf("SHOW LOGICAL/FULL WORK191:\n%s", got)
 	}
 
-	s.Quietly("DISMOUNT DUA2:")
+	s.Quietly("DISMOUNT/NOUNLOAD DUA2:")
 
 	if got := s.Run("SHOW LOGICAL/FULL WORK191"); !strings.Contains(got, "NOTRAN") {
 		t.Errorf("WORK191 after DISMOUNT:\n%s", got)
@@ -180,7 +180,7 @@ func TestMountOverrideIdentification(t *testing.T) {
 			t.Errorf("%s: DISK$SCR191:\n%s", line, got)
 		}
 
-		s.Quietly("DISMOUNT DUA2:")
+		s.Quietly("DISMOUNT/NOUNLOAD DUA2:")
 	}
 
 	got := s.Run("MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION DUA2: X WORK191")
@@ -192,7 +192,7 @@ func TestMountOverrideIdentification(t *testing.T) {
 		t.Errorf("SHOW LOGICAL/FULL WORK191:\n%s", got)
 	}
 
-	s.Quietly("DISMOUNT DUA2:")
+	s.Quietly("DISMOUNT/NOUNLOAD DUA2:")
 
 	for _, kind := range []string{"SYSTEM", "GROUP", "SHARE"} {
 		line := "MOUNT/NOASSIST/OVERRIDE=IDENTIFICATION/" + kind + " DUA2:"

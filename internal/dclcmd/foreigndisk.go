@@ -119,6 +119,12 @@ func (c *Context) dismountForeignDisk(physical string) error {
 
 	_ = c.Mounts.DismountForeignDisk(physical)
 
+	// A removable medium is unloaded as a Files-11 volume's is
+	// (unconfirmed for a foreign mount).
+	if c.unload {
+		c.unloadDisk(physical)
+	}
+
 	if d, found := c.Devices.Find(physical); found {
 		d.DevChar &^= devCharMounted | devCharForeign | devCharSWL
 		d.VolName = ""
