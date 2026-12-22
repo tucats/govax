@@ -6181,6 +6181,26 @@ its directory files included, with the save set. A restore compares
 each file that it created. With `/LOG`, each file compared is reported
 with `%BACKUP-S-COMPARED`.
 
+**Incremental saves.** `/SINCE=BACKUP`, an input file-selection
+qualifier, saves the files changed since each was last saved with
+`/RECORD`, and the files never saved with it. `/RECORD` gives each file
+that a save takes, directory files included, the time that the save
+began as its backup date, after
+`%BACKUP-I-STARTRECORD, starting backup date recording pass`. A full
+save with `/RECORD`, followed by saves with `/RECORD` and
+`/SINCE=BACKUP`, is VMS's incremental backup:
+
+```text
+$ BACKUP/RECORD DUA2:[000000...]*.*;* FULL.BCK/SAVE_SET
+$ BACKUP/RECORD DUA2:[000000...]*.*;*/SINCE=BACKUP INC1.BCK/SAVE_SET
+```
+
+As in VMS V7.1, a directory whose file passes `/SINCE` brings in
+everything under it, whatever the dates of the files. A directory file
+is changed when the directory is created or renamed or its protection
+changes; adding or removing files doesn't change it. The directories
+that the search walks are always saved.
+
 **Confirming and deleting.** `/CONFIRM` asks about each file before a
 save takes it. Only `Y` or `YES` saves the file; any other answer
 passes it over and goes on to the next file:

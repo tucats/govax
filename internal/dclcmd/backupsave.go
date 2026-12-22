@@ -258,6 +258,11 @@ type backupSave struct {
 
 	// toDelete are the files /DELETE's pass deletes (backupdelete.go).
 	toDelete []string
+
+	// modified are the directories found modified, by their
+	// specifications ("DUA2:[A.SUB]"): everything under one is saved
+	// (backupincremental.go).
+	modified map[string]bool
 }
 
 // isDeniedErr reports whether err is a refusal by the process's
@@ -323,7 +328,13 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 		a.ACL = nil
 	}
 
-	if !f.Walked && !s.filter.takes(a) {
+	taken := f.Walked || s.filter.takes(a) || s.underModified(f.Name) && s.filter.selects(a, false)
+
+	if a.Directory() {
+		s.noteDirectory(f.Name, a)
+	}
+
+	if !taken {
 		return nil
 	}
 
@@ -388,7 +399,7 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 		s.written = append(s.written, queuedFile{name: f.Name, headerOnly: headerOnly})
 	}
 
-	if s.cmd.Record && !a.Directory() {
+	if s.cmd.Record {
 		s.savedFiles = append(s.savedFiles, f)
 	}
 
@@ -698,17 +709,28 @@ func recordedCommand(line string) string {
 
 // saveFilter is a save's input file-selection qualifiers, the DCL
 // commands' file selection (rms.FileSelection) with BACKUP's default
-// date, /MODIFIED.
+// date, /MODIFIED, and /SINCE=BACKUP (backupincremental.go).
 type saveFilter struct {
 	sel rms.FileSelection
+
+	// sinceBackup is /SINCE=BACKUP: each file's date tested against its
+	// own backup date.
+	sinceBackup bool
 }
 
 // saveFilter reads cmd's input file-selection qualifiers.
 func (c *Context) saveFilter(cmd BackupCommand) (saveFilter, error) {
-	sel, err := c.FileSelection(cmd.Selection)
+	q := cmd.Selection
+
+	sinceBackup := strings.EqualFold(strings.TrimSpace(q.Since), "BACKUP")
+	if sinceBackup {
+		q.Since = ""
+	}
+
+	sel, err := c.FileSelection(q)
 	sel.NeverSetBefore = true
 
-	return saveFilter{sel: sel}, err
+	return saveFilter{sel: sel, sinceBackup: sinceBackup}, err
 }
 
 // takes reports whether the selection saves a file with attributes a. A
@@ -716,6 +738,13 @@ func (c *Context) saveFilter(cmd BackupCommand) (saveFilter, error) {
 // be. /BACKUP's /BEFORE also takes a file never backed up, and its
 // /SINCE never does (the manual's /BACKUP): BACKUP's NeverSetBefore.
 func (f saveFilter) takes(a backup.Attributes) bool {
+	return f.selects(a, true)
+}
+
+// selects is takes, the dates tested only when dated is true (a file
+// under a modified directory is taken whatever its dates:
+// backupincremental.go).
+func (f saveFilter) selects(a backup.Attributes, dated bool) bool {
 	dir, rest, _ := rms.SplitDirectory(a.Name)
 	name, version, _ := strings.Cut(rest, ";")
 	name, typ, _ := strings.Cut(name, ".")
@@ -728,6 +757,16 @@ func (f saveFilter) takes(a backup.Attributes) bool {
 	sel := f.sel
 	if a.Directory() {
 		sel.Exclude = nil
+	}
+
+	if !dated {
+		sel.Since, sel.Before = 0, 0
+
+		return sel.Selects(file)
+	}
+
+	if f.sinceBackup && !changedSinceBackup(file, sel.Date) {
+		return false
 	}
 
 	return sel.Selects(file)

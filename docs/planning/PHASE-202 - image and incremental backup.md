@@ -276,7 +276,8 @@ The program's are Phase 197's Part B. This phase's own:
    and DISK_UNLOAD in the built-in connections; inc202 checked with
    `govax probe --check` and run at govax. (done 2026-12-22)
 3. /SINCE=BACKUP and the incremental save's selection (VMS 7.1's rule
-   for modified directories); /RECORD's privilege.
+   for modified directories); /RECORD's privilege. (done 2026-12-22;
+   the privilege unconfirmed, below)
 4. /CONFIRM and /DELETE. (done 2026-12-22)
 5. /FAST.
 6. /JOURNAL and BACKUP/LIST/JOURNAL.
@@ -323,6 +324,28 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 3: the incremental save (`dclcmd/backupincremental.go`), from
+  the first run's N01 to N04. /SINCE=BACKUP takes a file whose date
+  (the revision date by default) is later than its own backup date, or
+  that has none. VMS 7.1's rule for modified directories, the manual's
+  /NOINCREMENTAL text: a directory file the search finds whose date
+  passes /SINCE brings in everything under the directory, the dates of
+  its files not tested (N04: [F]A1.TXT, just recorded, saved again,
+  F.DIR and the MFD having no backup date). VMS didn't revise a
+  directory file when entries were added (N01: A.DIR's revision date
+  stayed put when NEW.TXT was made), nor does govax; RENAME and SET
+  SECURITY revise a file on both. /RECORD now records directory files
+  too (N02's DIRECTORY/DATE=BACKUP: A.DIR's backup date INC2's); govax
+  had left them out. The walked directories are saved whatever their
+  dates, as before (N03: 000000.DIR, A.DIR, SUB.DIR, B.DIR with nothing
+  changed). Unconfirmed: the rule with /CREATED, /EXPIRED, or /BACKUP
+  dates (govax applies it with /MODIFIED only), and /RECORD without
+  SYSPRV, which the manual says it requires: inc202 ran as SYSTEM, and
+  govax keeps its rule, write access to each file recorded. A later
+  probe's batch job as TESTER can settle it. ods2's RENAME clears the
+  backup date, as a revision; inc202 neither confirms nor contradicts
+  it.
 
 - Subtask 4: BACKUP/CONFIRM and /DELETE on a save
   (`dclcmd/backupdelete.go`), from the first run's D01, K01, and E01.

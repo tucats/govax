@@ -379,8 +379,13 @@
 
      %BACKUP-I-STARTRECORD, starting backup date recording pass
 
-   The revision date of a file is not changed.  /BACKUP selects files by
-   the backup date, both here and in the DCL commands.
+   Directory files are recorded too.  The revision date of a file is
+   not changed.  /BACKUP selects files by the backup date, both here and
+   in the DCL commands, and /SINCE=BACKUP compares each file's date with
+   it.
+
+     $ BACKUP/RECORD DUA2:[000000...]*.*;* MUA0:FULL.BCK/LABEL=WEEK01
+     $ BACKUP/RECORD DUA2:[000000...]*.*;*/SINCE=BACKUP MUA0:INC1.BCK
 
 /RELEASE_TAPE
 
@@ -424,9 +429,17 @@
 /SINCE
 
       /SINCE=time
+      /SINCE=BACKUP
 
    Input file-selection: saves only the files dated since the time,
-   which has the same form as for /BEFORE.
+   which has the same form as for /BEFORE.  /SINCE=BACKUP saves the
+   files changed since each was last saved with /RECORD, and the files
+   never saved with it: an incremental save.
+
+   As in VMS V7.1, a directory file whose date passes /SINCE brings in
+   everything under the directory, whatever the dates of the files.  A
+   directory is changed when it is created, renamed, or its protection
+   is changed; adding or removing files does not change it.
 
 /TAPE_EXPIRATION
 
