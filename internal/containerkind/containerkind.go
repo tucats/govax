@@ -235,3 +235,27 @@ type readOnly struct {
 var errReadOnly = errors.New("containerkind: the file is only read")
 
 func (readOnly) WriteAt([]byte, int64) (int, error) { return 0, errReadOnly }
+
+// simhFooterSignature begins the block of metadata simh writes after a
+// disk image's last block: "simh", then the simulator's name, the
+// drive's type ("RX33"), and its sizes, as the probe's containers had
+// them (testdata/inc202's source.dsk and target.dsk, 2401 blocks of
+// which the disk's are 2400).
+const simhFooterSignature = "simh"
+
+// HasSimhFooter reports whether the disk image r of size bytes ends with
+// simh's block of metadata, which isn't one of the disk's blocks.
+func HasSimhFooter(r io.ReaderAt, size int64) bool {
+	const block = 512
+
+	if size < 2*block || size%block != 0 {
+		return false
+	}
+
+	buf := make([]byte, len(simhFooterSignature))
+	if _, err := r.ReadAt(buf, size-block); err != nil {
+		return false
+	}
+
+	return string(buf) == simhFooterSignature
+}

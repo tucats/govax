@@ -44,6 +44,7 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		Record:       r.Present("RECORD") && !r.Negated("RECORD"),
 		Image:        r.Present("IMAGE") && !r.Negated("IMAGE"),
 		Incremental:  r.Present("INCREMENTAL") && !r.Negated("INCREMENTAL"),
+		Physical:     r.Present("PHYSICAL") && !r.Negated("PHYSICAL"),
 		NoInitialize: r.Negated("INITIALIZE") || r.ParamNegated(out, "INITIALIZE"),
 		Verify:       r.Present("VERIFY") && !r.Negated("VERIFY"),
 		Confirm:      r.Present("CONFIRM") && !r.Negated("CONFIRM"),

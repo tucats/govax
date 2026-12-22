@@ -288,7 +288,7 @@ The program's are Phase 197's Part B. This phase's own:
    selectively from an image save set; image compare. (done 2026-12-22)
 10. BACKUP/INCREMENTAL restore. (done 2026-12-22)
 11. Copy and compare between disks, files and volumes. (done 2026-12-22)
-12. /PHYSICAL.
+12. /PHYSICAL. (done 2026-12-22)
 13. The remaining qualifiers VMS 7.1 has (Q01's answer), and the
     refusals of their combinations.
 14. `TestINC202Oracle`, held to the probe's captures, reels, and disks.
@@ -332,6 +332,52 @@ with the author.
 
 ### 2026-12-22 (the phase starts)
 
+- Subtask 12: BACKUP/PHYSICAL (`dclcmd/backupphysical.go`), held to
+  P01. The physical save set (`backup/physical.go`): after the summary,
+  a physical volume record (type 5), attributes 58 to 65: sectors per
+  track, tracks, cylinders, total blocks, the media ID (%X25658021, an
+  RX33 of type DU, packed as DVI$_MEDIA_ID: the packing moved from
+  corevms to `io/mediaid.go`), the serial number (0), the device name,
+  and the label blank-padded to 12; then logical block records (type
+  6), every block from LBN 0, as many in a record as its block has room
+  for (14 in the first block, 15 after). Written again from what was
+  read, PHYS.BCK is VMS's byte for byte, redundancy blocks too
+  (`TestPhysicalWriterAsVMS`). The listing adds "Physical save of
+  volume" and its four lines; /FULL is the same, as VMS's was.
+  - The save reads the disk through `rms.PhysicalInput` (a volume
+    mounted Files-11, read under the file system, as P01's DUA2: was;
+    or a foreign disk) records' worth at a time (`Writer.AddDisk`), and
+    says COPIED for the disk once the save set is written. The restore
+    and copy write through `rms.PhysicalOutput` (a foreign disk), then
+    name the foreign mount for the volume now on it (`Restored`), and
+    say CREATED for the disk. The compare is silent, as VMS's;
+    a difference is VERIFYERR "for block n of DUA3:" (unconfirmed).
+  - VMS's refusals, their codes from P01's $STATUS: INCONQUALS for
+    /RECORD and /IMAGE (and govax's for /DELETE, /INCREMENTAL,
+    /JOURNAL, the manual's list), PHYFILSPE %X10A380BC, PHYSET
+    %X10A38144 (a restore of a physical save set without /PHYSICAL,
+    checked in `saveSetInputs`), NONPHYSET %X10A3814C.
+  - Unconfirmed, govax's: PHYSAMEDEV (one drive both input and output)
+    and PHYSIZE (an output of another size than the disk saved or
+    copied, the manual's "same type of device"); an output mounted
+    Files-11 MOUNTFOR, as an image restore's; an input mounted Files-11
+    without LOG_IO or PHY_IO OPENIN with NOPRIV (`MayDoLogicalIO`, the
+    manual's rule); a disk another job mounted foreign OPENIN or
+    OPENOUT with DEVALLOC, whatever the privileges; a save set on the
+    input disk itself isn't refused; /VERIFY on a physical restore or
+    copy compares again after STARTVERIFY; a copy's /LOG is CREATED for
+    the output; the volume record's device name is ":" alone, as VMS
+    7.1 wrote it.
+  - A gap found: simh's disk images end with a block of metadata
+    ("simh", the simulator, the drive type RX33, its sizes), so
+    source.dsk and target.dsk are 2401 blocks of an RX33's 2400. govax
+    counted the footer as the disk's last block: a physical restore saw
+    a disk of the wrong size, and an image restore's INITIALIZE gave
+    BADBLK.SYS two blocks where VMS's gave none, the known difference
+    of subtasks 9 to 11. `containerkind.HasSimhFooter` finds it and the
+    attach leaves it out, so it is never written; the restores' volumes
+    now match VMS's BADBLK.SYS too.
+
 - Subtask 11: BACKUP's copy and its compare of files with files
   (`dclcmd/backupcopy.go`), held to C01 and C02 byte for byte, and
   C01's volume file by file. Neither specifier a save set is now a copy
@@ -349,7 +395,7 @@ with the author.
   - **The image copy** saves the volume as an image save and restores
     it as an image restore onto the output mounted foreign: C01's
     CREATED list and its volume came out as VMS's (BADBLK.SYS the
-    known difference). The output is checked before the input is read
+    known difference; *resolved in subtask 12*: simh's footer). The output is checked before the input is read
     (`imageCopyOutput`): a copy's mounted Files-11 is MOUNTFOR
     (unconfirmed), not mounted PARSE with DNR (I03); a compare's
     mounted foreign is MOUNTF11, VMS's C01, naming the input's label.
@@ -438,8 +484,9 @@ with the author.
     with the saved owner, protection, and dates, and the other reserved
     files are overlaid. CREATED, in the save set's order, matches R01
     and R03 byte for byte; the volumes match VMS's INC202V listings but
-    for BADBLK.SYS (govax's INITIALIZE gives it two blocks, VMS's none)
-    and the extent positions (BIG.DAT at LBN 86, VMS's 80); ANALYZE
+    for BADBLK.SYS (govax's INITIALIZE gives it two blocks, VMS's none;
+    *resolved in subtask 12*: the container's last block was simh's
+    footer, counted as the disk's) and the extent positions (BIG.DAT at LBN 86, VMS's 80); ANALYZE
     gives VMS's two findings. /INITIALIZE is a command and an output
     qualifier. Unconfirmed: the /NOINITIALIZE pack's headers
     (INITIALIZE's default, not its old index file's); MOUNTFOR, its

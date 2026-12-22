@@ -3447,7 +3447,9 @@ it exits, so you don't need to dismount volumes yourself.
 
 A container created elsewhere (on SIMH, for example, or one that holds
 the files of a VMS distribution) is mounted the same way. Mount a volume
-with `/NOWRITE` if you don't want it changed.
+with `/NOWRITE` if you don't want it changed. A SIMH disk image ends
+with a block of SIMH's own information after the disk's last block;
+govax leaves that block out of the disk and never writes it.
 
 #### Containers in drives
 
@@ -6024,7 +6026,8 @@ an image restore puts it back (see **Image saves** and **Image
 restores** below). An incremental restore brings that volume up to date
 from later incremental saves (see **Incremental restores** below).
 BACKUP also copies files, and volumes, without a save set (see
-**Copies** below). Physical operations are not yet supported.
+**Copies** below), and saves, restores, copies, and compares whole
+disks block by block (see **Physical operations** below).
 
 The position of the `/SAVE_SET` qualifier determines the operation.
 When the input specifier is a save set, BACKUP restores files (or, with
@@ -6408,6 +6411,46 @@ the disk in `DUA3:`, mounted foreign, as an image save and an image
 restore at once, and `BACKUP/IMAGE/COMPARE DUA2: DUA3:` compares the two
 volumes' files, the second mounted as usual (one mounted foreign is
 `%BACKUP-F-MOUNTF11`).
+
+**Physical operations.** `/PHYSICAL` works with a disk's logical
+blocks, every block from 0 to the last, without regard to its files. A
+physical save writes a physical save set, and a physical restore writes
+it back to a disk of the same type (as many blocks), mounted foreign:
+
+```text
+$ INITIALIZE MUA1: PHYS01
+$ BACKUP/PHYSICAL/LOG DUA2: MUA1:PHYS.BCK/LABEL=PHYS01
+%MOUNT-I-MOUNTED, PHYS01 mounted on _GOVAX$MUA1:
+%BACKUP-S-COPIED, copied DUA2:
+$ MOUNT/FOREIGN DUA3:
+%MOUNT-I-MOUNTED, FRESH mounted on _GOVAX$DUA3:
+$ BACKUP/PHYSICAL/LOG MUA1:PHYS.BCK/REWIND DUA3:
+%BACKUP-S-CREATED, created DUA3:
+$ BACKUP/PHYSICAL/COMPARE MUA1:PHYS.BCK/REWIND DUA3:
+```
+
+Each specifier that isn't a save set is a device name alone
+(`%BACKUP-F-PHYFILSPE` otherwise). The input disk is mounted foreign, or
+mounted as usual if you have the `LOG_IO` or `PHY_IO` privilege. The
+output disk is mounted foreign, on another drive than the input.
+`BACKUP/PHYSICAL DUA2: DUA3:` copies one disk to the other, and
+`BACKUP/PHYSICAL/COMPARE` compares a physical save set or a disk with a
+disk, the second mounted foreign; each block that differs is
+`%BACKUP-E-VERIFYERR, verification error for block n of DUA3:`. A
+listing of a physical save set shows the disk after the summary:
+
+```text
+Physical save of volume
+Device:            :
+Device type:       RX33
+Label:             INC202
+Total blocks:      2400
+```
+
+A physical save set is restored or compared only with `/PHYSICAL`
+(`%BACKUP-F-PHYSET` otherwise), and `/PHYSICAL` takes only a physical
+save set (`%BACKUP-F-NONPHYSET`). `/PHYSICAL` with `/DELETE`, `/IMAGE`,
+`/INCREMENTAL`, `/JOURNAL`, or `/RECORD` is `%BACKUP-F-INCONQUALS`.
 
 **Confirming and deleting.** `/CONFIRM` asks about each file before a
 save takes it. Only `Y` or `YES` saves the file; any other answer
@@ -14755,10 +14798,10 @@ elsewhere in this guide:
   states. The minimum working set of a process is smaller than on VMS
   because of differences in the process and system memory layouts
   (section 15.5).
-- BACKUP doesn't yet support physical operations. Like VMS, it
-  refuses a save set that is stored as 512-byte records, such as one
-  downloaded from a web site and copied in with COPY/BINARY. Unlike VMS,
-  it then names the SET FILE/ATTRIBUTE command that repairs it.
+- Like VMS, BACKUP refuses a save set that is stored as 512-byte
+  records, such as one downloaded from a web site and copied in with
+  COPY/BINARY. Unlike VMS, it then names the SET FILE/ATTRIBUTE command
+  that repairs it.
 - The console has commands that VMS DCL doesn't have
   (`INITIALIZE/MEMORY`, `DEBUG` without an image, ...) and lacks some
   commands that VMS has (section 7).

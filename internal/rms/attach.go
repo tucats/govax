@@ -346,6 +346,10 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 
 		return nil, &NotVolumeError{Path: path, Device: key,
 			Err: fmt.Errorf("%d bytes is not a whole number of %d-byte blocks", size, diskimage.BlockSize)}
+	case containerkind.HasSimhFooter(f, size):
+		// simh's block of metadata after the disk's last block is no
+		// block of the disk's, and is never written.
+		a.Blocks = uint32(size/diskimage.BlockSize) - 1
 	default:
 		a.Blocks = uint32(size / diskimage.BlockSize)
 	}

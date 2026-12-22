@@ -169,6 +169,17 @@ var (
 	// An incremental restore's deletions (subtask 10): VMS 7.1's text and
 	// severity (testdata/inc202's R02 and R03), govax's code.
 	BackupIncDelete = backupCode(0x1FDC, 1)
+
+	// /PHYSICAL's refusals (subtask 12): VMS 7.1's texts and codes, their
+	// $STATUS %X10A380BC, %X10A38144, and %X10A3814C (testdata/inc202's
+	// P01). PHYSAMEDEV, an input and output on one drive, and PHYSIZE,
+	// an output of another size than the disk saved, are govax's texts
+	// and codes: the manual refuses both, the probe didn't (unconfirmed).
+	BackupPhyFilSpe  = backupCode(0x1017, 4)
+	BackupPhySet     = backupCode(0x1028, 4)
+	BackupNonPhySet  = backupCode(0x1029, 4)
+	BackupPhySameDev = backupCode(0x1FDB, 4)
+	BackupPhySize    = backupCode(0x1FDA, 4)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -210,6 +221,11 @@ func init() {
 		BackupNoFiles:    {"NOFILES", "no files selected from !AS"},
 		BackupParse:      {"PARSE", "error opening !AS"},
 		BackupImgFilSpe:  {"IMGFILSPE", "/IMAGE specification must have only device name"},
+		BackupPhyFilSpe:  {"PHYFILSPE", "/PHYSICAL specification must have only device name"},
+		BackupPhySet:     {"PHYSET", "physical save set supplied to nonphysical operation"},
+		BackupNonPhySet:  {"NONPHYSET", "nonphysical save set supplied to physical operation"},
+		BackupPhySameDev: {"PHYSAMEDEV", "input and output are both !AS"},
+		BackupPhySize:    {"PHYSIZE", "!AS has !UL blocks, not the !UL of the disk saved"},
 		BackupIncFilSpe:  {"INCFILSPE", "/INCREMENTAL specification must have only device name"},
 		BackupMountF11:   {"MOUNTF11", "!AS must be mounted Files-11"},
 		BackupMountFor:   {"MOUNTFOR", "!AS must be mounted /FOREIGN"},

@@ -128,7 +128,7 @@ func TestBackupIncrementalOldestFirst(t *testing.T) {
 	restoreIncremental(t, s, "R03", "INC1.BCK")
 	restoreIncremental(t, s, "R03", "INC2.BCK")
 
-	compareVolume(t, s, "R03", map[string]bool{"DUA3:[000000]BADBLK.SYS;1": true})
+	compareVolume(t, s, "R03", nil)
 	compareDates(t, s, "R03")
 }
 
@@ -154,7 +154,7 @@ func TestBackupIncrementalNewestFirst(t *testing.T) {
 	restoreIncremental(t, s, "R02", "INC2.BCK")
 	restoreIncremental(t, s, "R02", "INC1.BCK")
 
-	compareVolume(t, s, "R02", map[string]bool{"DUA3:[000000]BADBLK.SYS;1": true})
+	compareVolume(t, s, "R02", nil)
 	compareDates(t, s, "R02")
 
 	typed := s.Run(`TYPE DUA3:[A]NEW.TXT,DUA3:[B]CHG.TXT,DUA3:[B]REN.TXT,DUA3:[A.SUB]S2.TXT`)

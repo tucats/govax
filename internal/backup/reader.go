@@ -47,6 +47,12 @@ type SaveSet struct {
 	// in order.
 	FileIDs []FileIDTable
 
+	// Physical is a physical save set's volume record, and LBNs its
+	// logical block records in order (physical.go); nil and none for
+	// any other.
+	Physical *PhysicalVolume
+	LBNs     []LBNRun
+
 	// Recovered lists the numbers of the damaged blocks rebuilt from
 	// their redundancy groups (BACKUP's XORERRS, which VMS reports when
 	// it reaches the group's redundancy block). Lost lists the numbers
@@ -75,6 +81,11 @@ type File struct {
 // memory (Data), so a data record past it is dropped, as a damaged one
 // is, and Data and Missing count no further.
 const maxFileBlocks = 1 << 21
+
+// maxPhysicalBlocks bounds the logical blocks a physical save set's
+// records are read for, as maxFileBlocks bounds a file's: 2^31 blocks,
+// a terabyte, the most a disk's LBN addresses.
+const maxPhysicalBlocks = 1 << 31
 
 // run is one data record: the virtual blocks from vbn on.
 type run struct {
@@ -484,6 +495,19 @@ func (s *SaveSet) decode(blocks [][]byte, lost map[int]bool) error {
 				}
 
 				s.Volumes = append(s.Volumes, v)
+
+			case RecordPhysVolume:
+				p, err := parsePhysicalVolume(r.Body)
+				if err != nil {
+					return fmt.Errorf("block %d: %w", i+1, err)
+				}
+
+				s.Physical = &p
+
+			case RecordLBN:
+				if uint64(r.Address)+uint64(len(r.Body)/LBNSize) <= maxPhysicalBlocks {
+					s.LBNs = append(s.LBNs, LBNRun{LBN: r.Address, Data: r.Body[:len(r.Body)/LBNSize*LBNSize]})
+				}
 
 			case RecordFileID:
 				t, err := parseFileIDs(r.Body)

@@ -194,3 +194,34 @@ func record(n int) []byte {
 
 	return binary.LittleEndian.AppendUint32(b, uint32(n))
 }
+
+// TestSimhFooter: the probe's simh disk images end with simh's block of
+// metadata, which isn't the disk's (testdata/inc202's target.dsk: 2401
+// blocks, the RX33's 2400 and the footer); a disk with none, and a reel,
+// haven't one.
+func TestSimhFooter(t *testing.T) {
+	t.Parallel()
+
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "inc202", "vax", "target.dsk"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !HasSimhFooter(bytes.NewReader(data), int64(len(data))) {
+		t.Error("target.dsk's footer not found")
+	}
+
+	bare := data[:2400*512]
+	if HasSimhFooter(bytes.NewReader(bare), int64(len(bare))) {
+		t.Error("a footer found in the disk's blocks alone")
+	}
+
+	reel, err := os.ReadFile(filepath.Join("..", "..", "testdata", "inc202", "vax", "phys.tap"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if HasSimhFooter(bytes.NewReader(reel), int64(len(reel))) {
+		t.Error("a footer found on a reel")
+	}
+}

@@ -41,7 +41,7 @@ func TestBackupImageCopy(t *testing.T) {
 
 	s.Quietly(`DISMOUNT DUA3:`)
 	s.Run(`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`)
-	compareVolume(t, s, "C01", map[string]bool{"DUA3:[000000]BADBLK.SYS;1": true})
+	compareVolume(t, s, "C01", nil)
 
 	if got := s.Run(`BACKUP/IMAGE/COMPARE DUA2: DUA3:`); got != "" {
 		t.Errorf("the compare with the copy mounted:\n%s", got)

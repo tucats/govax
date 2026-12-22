@@ -128,6 +128,13 @@ func (env *Environment) MayShareDevice() bool {
 	return env.privilegeGranted(ruleShareDevice, dclMode)
 }
 
+// MayDoLogicalIO reports whether the process holds LOG_IO or PHY_IO,
+// asked by BACKUP/PHYSICAL of an input disk that isn't mounted foreign,
+// as the System Management Utilities manual's /PHYSICAL requires.
+func (env *Environment) MayDoLogicalIO() bool {
+	return env.privilegeGranted(ruleDiskLogical, dclMode)
+}
+
 // dismountJobVolumes is process deletion's step 7 (the Internals book,
 // chapter 22: "all process private volumes" are dismounted), as govax
 // keeps volumes by job (Decision 7). It runs after the process's files

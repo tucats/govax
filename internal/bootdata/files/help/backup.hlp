@@ -27,6 +27,9 @@
      BACKUP/IMAGE save-set/SAVE_SET device:
      BACKUP/IMAGE device: device:
      BACKUP/INCREMENTAL save-set/SAVE_SET device:
+     BACKUP/PHYSICAL device: save-set/SAVE_SET
+     BACKUP/PHYSICAL save-set/SAVE_SET device:
+     BACKUP/PHYSICAL device: device:
 
 2 Parameters
 
@@ -49,7 +52,9 @@
    An image save (/IMAGE) saves a whole volume, and an image restore
    puts it back on a disk mounted foreign.  An incremental restore
    (/INCREMENTAL) brings that volume up to date from the save sets of
-   later incremental saves.  Physical operations are not yet supported.
+   later incremental saves.  A physical operation (/PHYSICAL) saves,
+   restores, copies, or compares a disk block by block, without regard
+   to its files.
 
    A save set on a disk requires /SAVE_SET.  A specifier on a tape drive
    is always a save set, with or without /SAVE_SET.  The position of the
@@ -499,6 +504,41 @@
 /OVERLAY
 
    Output file (a restore): writes over an existing file, in place.
+
+/PHYSICAL
+
+   Command: works with a disk's logical blocks, every block from 0 to
+   the last, without regard to the files on it.  A physical save writes
+   a physical save set, a physical restore writes one back to a disk, a
+   physical copy copies one disk to another, and with /COMPARE, BACKUP
+   compares a physical save set, or a disk, with a disk.  Each
+   specifier that is not a save set must be a device name and nothing
+   more.  Otherwise, BACKUP reports:
+
+     %BACKUP-F-PHYFILSPE, /PHYSICAL specification must have only device name
+
+   The input disk must be mounted foreign, or you must have the LOG_IO
+   or PHY_IO privilege to read a disk mounted as usual.  The output
+   disk must be mounted foreign, as must the second disk of a compare
+   of two disks.  The output must be a different drive from the input,
+   and it must have as many blocks as the disk that was saved or
+   copied: the same type of disk.  After a restore or a copy, the
+   output holds the volume that was saved; dismount it and mount it as
+   usual to use its files.
+
+     $ BACKUP/PHYSICAL/LOG DUA2: MUA0:PHYS.BCK/LABEL=PHYS01
+     %MOUNT-I-MOUNTED, PHYS01 mounted on _GOVAX$MUA0:
+     %BACKUP-S-COPIED, copied DUA2:
+     $ MOUNT/FOREIGN DUA3:
+     %MOUNT-I-MOUNTED, FRESH mounted on _GOVAX$DUA3:
+     $ BACKUP/PHYSICAL/LOG MUA0:PHYS.BCK/REWIND DUA3:
+     %BACKUP-S-CREATED, created DUA3:
+
+   A listing of a physical save set shows the device type, label, and
+   size of the disk after the summary.  A physical save set can be
+   restored or compared only with /PHYSICAL, and /PHYSICAL takes only a
+   physical save set.  /PHYSICAL with /DELETE, /IMAGE, /INCREMENTAL,
+   /JOURNAL, or /RECORD is refused.
 
 /PROTECTION
 

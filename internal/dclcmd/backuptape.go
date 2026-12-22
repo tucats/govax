@@ -727,7 +727,28 @@ func (t backupTape) shownName() string {
 // sets on tape the input names (tapeInputs), every one that matches for
 // a listing (all), the first for the others. Its error is BACKUP's
 // message.
+//
+// A restore or a compare takes a physical save set only with /PHYSICAL,
+// and with it only a physical save set: PHYSET and NONPHYSET, as VMS
+// 7.1's were (testdata/inc202's P01). A listing lists either.
 func (c *Context) saveSetInputs(cmd BackupCommand, all bool) ([]*SaveSetInput, error) {
+	ins, err := c.readSaveSetInputs(cmd, all)
+	if err != nil || all {
+		return ins, err
+	}
+
+	switch physical := ins[0].Set.Physical != nil; {
+	case physical && !cmd.Physical:
+		return nil, backupMessage(vmsdef.BackupPhySet)
+	case !physical && cmd.Physical:
+		return nil, backupMessage(vmsdef.BackupNonPhySet)
+	}
+
+	return ins, nil
+}
+
+// readSaveSetInputs reads saveSetInputs' save sets.
+func (c *Context) readSaveSetInputs(cmd BackupCommand, all bool) ([]*SaveSetInput, error) {
 	t, onTape := c.tapeSpecifier(cmd.Input)
 	if !onTape {
 		in, err := c.ReadSaveSet(cmd.Input, backup.Options{CheckCRC: cmd.CheckCRC})

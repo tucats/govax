@@ -87,6 +87,7 @@ func (c *Context) listSaveSet(cmd BackupCommand) error {
 
 		if in.volume <= 1 {
 			writeImageSummary(l, in.Set.Volumes)
+			writePhysicalSummary(l, in.Set.Physical)
 		}
 
 		var (
@@ -276,6 +277,30 @@ func writeImageSummary(l *backupListing, volumes []backup.VolumeSummary) {
 		field("Windows", fmt.Sprint(v.Windows))
 		l.line("")
 	}
+}
+
+// writePhysicalSummary writes a physical save set's volume record after
+// the save set's summary, as VMS 7.1 listed PHYS.BCK (testdata/inc202's
+// P01; /FULL the same): "Physical save of volume", then the device's
+// name, its type (named from the media ID), the volume's label as
+// written, blank-padded to 12, and its blocks, each label padded to 19
+// columns, and a blank line. Nothing for a save set that isn't a
+// physical save's.
+func writePhysicalSummary(l *backupListing, p *backup.PhysicalVolume) {
+	if p == nil {
+		return
+	}
+
+	field := func(label, value string) {
+		l.line(fmt.Sprintf("%-19s%s", label+":", value))
+	}
+
+	l.line("Physical save of volume")
+	field("Device", p.Device)
+	field("Device type", backup.MediaName(p.MediaID))
+	field("Label", p.Label)
+	field("Total blocks", fmt.Sprint(p.TotalBlocks))
+	l.line("")
 }
 
 // dataCheckText is a volume's data check characteristics as the listing

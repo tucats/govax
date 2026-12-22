@@ -75,6 +75,13 @@ type BackupCommand struct {
 	// over the volume its output names (backupincrestore.go).
 	Incremental bool
 
+	// Physical is /PHYSICAL: the operation takes a disk's logical
+	// blocks, without regard to its files (backupphysical.go); physical
+	// is a save's or a copy's input disk, opened when the command
+	// begins.
+	Physical bool
+	physical *physicalInput
+
 	// NoInitialize is /NOINITIALIZE: an image restore initializes its
 	// output from the output's own home block rather than the save
 	// set's volume summary (backupimagerestore.go).
@@ -215,6 +222,11 @@ func (c *Context) backup(cmd BackupCommand) error {
 
 			defer c.updateTapeDevice(t.physical)
 		}
+	}
+
+	// /PHYSICAL's operations (backupphysical.go).
+	if handled, err := c.physicalCommand(&cmd); handled {
+		return err
 	}
 
 	// /INCREMENTAL's specifiers (backupincrestore.go).

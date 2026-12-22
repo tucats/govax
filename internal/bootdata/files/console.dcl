@@ -1213,6 +1213,9 @@ grammar console
         ! volume, its output a device alone (docs/planning/PHASE-202 -
         ! image and incremental backup.md, subtask 10).
         qualifier   incremental
+        ! /PHYSICAL: a disk's logical blocks, without regard to its
+        ! files, each specification a device alone (subtask 12).
+        qualifier   physical
         ! /JOURNAL[=file]: a save records the save set and each file it
         ! saves in the journal, BACKUP.BJL by default; /LIST with no
         ! input lists the journal (subtask 6).

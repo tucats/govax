@@ -209,8 +209,13 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 		s.imageSearch()
 	}
 
+	// A physical save's blocks (backupphysical.go).
+	if cmd.physical != nil {
+		s.physicalSave()
+	}
+
 	for i, input := range cmd.Inputs {
-		if cmd.image != nil {
+		if cmd.image != nil || cmd.physical != nil {
 			break
 		}
 
@@ -227,6 +232,12 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 	}
 
 	err = w.Close()
+
+	// A physical save says COPIED for its disk once the save set is
+	// written, as VMS 7.1's did (testdata/inc202's P01).
+	if err == nil && cmd.physical != nil && cmd.Log {
+		s.message(vmsdef.BackupCopied, cmd.physical.shown)
+	}
 
 	switch {
 	case journal == nil:

@@ -115,8 +115,7 @@ func compareVolume(t *testing.T, s *consoletest.System, id string, known map[str
 // headers only; the volume's label, cluster size, owner, protection,
 // extension, and INITIALIZE's maximum files; every file at its file ID
 // with its sizes, owner, and protection; ANALYZE/DISK_STRUCTURE's
-// findings; and a silent image compare, as VMS's. BADBLK.SYS differs:
-// govax's INITIALIZE gives it two blocks where VMS's gives it none.
+// findings; and a silent image compare, as VMS's.
 func TestBackupImageRestore(t *testing.T) {
 	t.Parallel()
 
@@ -144,7 +143,7 @@ func TestBackupImageRestore(t *testing.T) {
 
 	s.Quietly(`DISMOUNT DUA3:`)
 	s.Run(`MOUNT/OVERRIDE=IDENTIFICATION DUA3:`)
-	compareVolume(t, s, "R01", map[string]bool{"DUA3:[000000]BADBLK.SYS;1": true})
+	compareVolume(t, s, "R01", nil)
 
 	analyze := s.Run(`ANALYZE/DISK_STRUCTURE DUA3:`)
 	for _, want := range []string{"BADHIGHWATER, file (24,1,1) NOBAK.TXT;1", "LOSTHEADER, file (25,1,1) LOST.TXT;1"} {
