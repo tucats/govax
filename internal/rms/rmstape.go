@@ -80,7 +80,9 @@ func (ctx *Context) tapeDevice(p parsedName) (string, bool) {
 
 	key := normalizeDeviceName(p.Lookup)
 
-	m, ok := ctx.Session.Mounts.TapeMounted(key)
+	// Another job's private tape isn't found: the name goes on to the
+	// volume lookup, whose refusal is RMS$_DNR (lookupVolume).
+	m, ok := ctx.Session.lookupTape(key)
 	if !ok || !m.Labeled() {
 		return "", false
 	}
@@ -245,7 +247,7 @@ var ssDataOverrun = vmsConst("SS$_DATAOVERUN")
 // opens a file of the name that is there instead. Its FAB, NAM, and
 // XABs report it as VMS 7.1's did (the phase doc's "The R cases").
 func (ctx *Context) createTape(fab, nam uint32, p parsedName, key string, fac byte, fop uint32, chain []xabEntry) (uint32, error) {
-	m, _ := ctx.Session.Mounts.TapeMounted(key)
+	m, _ := ctx.Session.lookupTape(key)
 	n := tapeNameOf(p, key)
 
 	org, err := ctx.loadByte(fab + fabORG)
@@ -426,7 +428,7 @@ func (ctx *Context) tapeOwner(key string, f *TapeFile) uint32 {
 		return o
 	}
 
-	if m, ok := ctx.Session.Mounts.TapeMounted(key); ok && m.VolumeOwner != 0 {
+	if m, ok := ctx.Session.lookupTape(key); ok && m.VolumeOwner != 0 {
 		return m.VolumeOwner
 	}
 

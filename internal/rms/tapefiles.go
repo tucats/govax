@@ -92,7 +92,7 @@ func (s *Session) TapeNameOf(text string) (TapeName, bool) {
 
 	key := normalizeDeviceName(f.Dev)
 
-	m, ok := s.Mounts.TapeMounted(key)
+	m, ok := s.lookupTape(key)
 	if !ok || !m.Labeled() {
 		return TapeName{}, false
 	}
@@ -233,6 +233,10 @@ func (n TapeName) matchesVersion(v int) bool {
 // a *NotFoundError; a volume of the set needed is a *TapeVolumeNeeded,
 // and TapeFiles is called again once it is there.
 func (s *Session) TapeFiles(n TapeName) ([]TapeEntry, error) {
+	if err := s.reachTape(n.Device); err != nil {
+		return nil, err
+	}
+
 	start := s.Mounts.tapeNext(n.Device)
 
 	chosen, err := s.tapeFilesFrom(n, start, n.Search(), true)
@@ -378,6 +382,10 @@ func (t *MountTable) setTapeNext(device string, p tapePlace) {
 // RMS's $GET gives them (TapeStream.Get). On a volume set, each volume
 // it needs is waited for (commandVolume).
 func (s *Session) ReadTapeFile(device string, e TapeEntry) (_ [][]byte, err error) {
+	if err := s.reachTape(device); err != nil {
+		return nil, err
+	}
+
 	var f *TapeFile
 
 	err = s.commandVolume(func() (err error) {
@@ -456,7 +464,11 @@ func (e *TapeCreateError) Unwrap() error { return e.Err }
 // *TapeCreateError; a record the file's blocks can't hold is
 // ErrTapeRecordSize, the file left as written so far.
 func (s *Session) WriteTapeFile(device string, w TapeWrite, records [][]byte) (_ TapeFileInfo, err error) {
-	m, ok := s.Mounts.TapeMounted(device)
+	if err := s.reachTape(device); err != nil {
+		return TapeFileInfo{}, err
+	}
+
+	m, ok := s.lookupTape(device)
 	if !ok || !m.Labeled() {
 		return TapeFileInfo{}, ErrTapeNotLabeled
 	}

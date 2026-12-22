@@ -103,7 +103,7 @@ func (s *Session) tapeFileAttributes(n TapeName) (FileAttributes, error) {
 // tapeVolumeOwner is the owner the files on the labeled tape on device
 // are shown with: the volume's owner, else the process's UIC.
 func (s *Session) tapeVolumeOwner(device string) uint32 {
-	if m, ok := s.Mounts.TapeMounted(device); ok && m.VolumeOwner != 0 {
+	if m, ok := s.lookupTape(device); ok && m.VolumeOwner != 0 {
 		return m.VolumeOwner
 	}
 

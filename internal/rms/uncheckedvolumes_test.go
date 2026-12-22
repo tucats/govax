@@ -78,7 +78,7 @@ func mountsLookupCallers(t *testing.T, name string) []string {
 			}
 
 			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || sel.Sel.Name != "Lookup" {
+			if !ok || !volumeLookup(sel.Sel.Name) {
 				return true
 			}
 
@@ -97,9 +97,38 @@ func mountsLookupCallers(t *testing.T, name string) []string {
 	return callers
 }
 
+// volumeLookup reports whether a MountTable method finds a volume for
+// its caller: Lookup, a disk's, and a tape's lookups (TapeMounted,
+// labeledMount, readyMount, and the tape ACP's functions, TapeACP...).
+func volumeLookup(method string) bool {
+	switch method {
+	case "Lookup", "TapeMounted", "labeledMount", "readyMount":
+		return true
+	}
+
+	return strings.HasPrefix(method, "TapeACP")
+}
+
 // checkedVolumes are the functions allowed the call, by file and name,
 // each with why.
 var checkedVolumes = map[string]string{
 	"reach.go:lookupVolume":       "the check itself, Session's and Context's",
+	"reach.go:lookupTape":         "the check itself, for a tape",
 	"location.go:DefaultOnVolume": "whether SET DEFAULT is on a volume or the host: a use of the volume is checked when it is made",
+
+	// A program's RMS on a tape: the tape found by tapeDevice, through
+	// lookupTape, or a file open on it.
+	"rmstape.go:createTapeRecords": "the tape key from tapeDevice",
+	"rmstape.go:openTapeRecords":   "the tape key from tapeDevice",
+	"rmstape.go:closeTape":         "a file the process has open on the tape",
+	"rmstape.go:rewindTape":        "a file the process has open on the tape",
+	"rmstape.go:spaceTape":         "a file the process has open on the tape",
+
+	// The Session's tape methods: each asks reachTape first, or takes a
+	// name from TapeNameOf, which asks lookupTape.
+	"tapefiles.go:TapeFiles":              "after reachTape",
+	"tapefiles.go:TapeLookups":            "the name from TapeNameOf",
+	"tapefiles.go:ReadTapeFile":           "after reachTape",
+	"tapefiles.go:WriteTapeFile":          "after reachTape",
+	"tapedirectory.go:tapeFileAttributes": "the file found by TapeFiles, which asks reachTape",
 }

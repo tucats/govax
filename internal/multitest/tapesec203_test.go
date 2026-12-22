@@ -156,21 +156,45 @@ func TestTapeSecurity203Private(t *testing.T) {
 	openDrives(t, s, "MUA1")
 
 	carol := secLogin(t, s, "CAROL", "OPER")
-	carol.Type("INITIALIZE MUA1: PRIV1", "MOUNT MUA1: PRIV1", `COPY SYS$LOGIN:LOGIN.COM MUA1:`)
+	carol.Type("INITIALIZE MUA1: PRIV1", "MOUNT MUA1: PRIV1",
+		"OPEN/WRITE F SECRET.TXT", `WRITE F "CAROL'S"`, "CLOSE F", "COPY SECRET.TXT MUA1:")
 	secRun(t, s, carol)
 
-	if out := after(carol.Transcript(), "MOUNT MUA1: PRIV1"); !strings.Contains(out, "PRIV1 mounted") {
+	if out := after(carol.Transcript(), "MOUNT MUA1: PRIV1"); !strings.Contains(out, "PRIV1 mounted") ||
+		strings.Contains(after(carol.Transcript(), "COPY SECRET.TXT MUA1:"), "%COPY-") {
 		t.Fatalf("CAROL's mount: %q\n%s", out, carol.Transcript())
 	}
 
-	alice := []string{"DIRECTORY MUA1:", "TYPE MUA1:LOGIN.COM", "MOUNT MUA1: PRIV1", "MOUNT/FOREIGN MUA1:"}
-	a.Type(alice...)
+	// Each of ALICE's tries, and what refuses it: RMS doesn't find
+	// another job's private tape (RMS$_DNR, as for a private disk), and
+	// the commands that need the drive itself find it mounted or
+	// allocated. Before Survey 3, DIRECTORY listed the tape and TYPE
+	// typed CAROL's file (S3-3).
+	tries := []struct{ cmd, want string }{
+		{"DIRECTORY MUA1:", "-RMS-E-DNR"},
+		{"TYPE MUA1:SECRET.TXT", "-SYSTEM-W-DEVALLOC"},
+		{"COPY MUA1:SECRET.TXT []", "-SYSTEM-W-DEVALLOC"},
+		{"COPY SYS$LOGIN:LOGIN.COM MUA1:", "-SYSTEM-W-DEVALLOC"},
+		{"OPEN/READ F MUA1:SECRET.TXT", "-RMS-E-DNR"},
+		{`WRITE SYS$OUTPUT "<", F$SEARCH("MUA1:*.*"), ">"`, "<>"},
+		{`WRITE SYS$OUTPUT "<", F$FILE_ATTRIBUTES("MUA1:SECRET.TXT","RFM"), ">"`, "-SYSTEM-W-DEVALLOC"},
+		{"BACKUP MUA1:SECRET.TXT []", "DEVMOUNT"},
+		{"INITIALIZE MUA1: PRIV2", "DEVMOUNT"},
+		{"SET MAGTAPE MUA1:/REWIND", "DEVNOTFOR"},
+		{"MOUNT MUA1: PRIV1", "DEVALLOC"},
+		{"MOUNT/FOREIGN MUA1:", "DEVALLOC"},
+	}
+
+	for _, try := range tries {
+		a.Type(try.cmd)
+	}
+
 	secRun(t, s, a)
 
-	for _, cmd := range alice {
-		out := after(a.Transcript(), cmd)
-		if !strings.Contains(out, "-E-") && !strings.Contains(out, "-F-") && !strings.Contains(out, "-W-") {
-			t.Errorf("ALICE's %s on CAROL's tape: %q", cmd, out)
+	for _, try := range tries {
+		out := after(a.Transcript(), try.cmd)
+		if !strings.Contains(out, try.want) || strings.Contains(out, "CAROL'S") {
+			t.Errorf("ALICE's %s on CAROL's tape: %q, want %s", try.cmd, out, try.want)
 		}
 	}
 }

@@ -133,6 +133,26 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 7: another job's private tape. The private-tape probe at
+  first had an empty tape, so ALICE's DIRECTORY found nothing and the
+  check passed. Once CAROL's tape held a file, ALICE listed it and typed
+  it: MOUNT refused ALICE the drive (`DEVALLOC`), but DCL's file
+  commands, F$SEARCH, F$FILE_ATTRIBUTES, and a program's RMS reached
+  the files. The reach rule of Phase 148 (`Environment.VolumeReach`)
+  asked only disks' mounts, and rms's tape lookups never asked it. Now
+  `VolumeReach` rules a tape's mount by its owner too. rms finds a tape
+  for a process only through `lookupTape`, as it finds a disk through
+  `lookupVolume`, and the Session's tape methods that take a device ask
+  `reachTape`. `TestNoUncheckedVolumes` holds rms to it: a tape lookup
+  (`TapeMounted`, `labeledMount`, `readyMount`, `TapeACP...`) outside
+  the check is named with its reason. ALICE's tries now end as a private
+  disk's do: `-RMS-E-DNR`, with `-SYSTEM-W-DEVALLOC` where the utility
+  shows the STV. The probe's twelve tries are each held to their
+  refusal; without the fix, seven of them reach CAROL's file. The
+  channel paths (`$QIO` to the drive, the tape ACP's functions) were
+  already closed, since `$ASSIGN` refuses another job's allocated drive.
+  INITIALIZE says `DEVMOUNT` where VMS may say `DEVALLOC` first
+  (unconfirmed: no probe had two users at one drive).
 - Subtask 7, the review's fixes and probes. A reel's file had no
   physical end: a drive with a capacity wrote on past its EOT for as
   long as a program went on writing, so a user who could mount a drive

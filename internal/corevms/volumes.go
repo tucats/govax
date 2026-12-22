@@ -101,6 +101,10 @@ var ssDevAllocated = vmsdef.Symbols["SS$_DEVALLOC"]
 // (testdata/vol148's J03 and K01). A device with nothing mounted is 0:
 // what the caller does with an unmounted device is its own affair.
 //
+// A tape's mount is ruled the same way: a tape mounted privately is its
+// mounter's, and another job's RMS doesn't find it (docs/SECURITY.md,
+// S3-3).
+//
 // Volume and file protection apply after this, to the processes it lets
 // through. Every RMS lookup of a volume asks it (internal/rms's
 // Session.VolumeReach, set by UseSession), and so does the disk driver.
@@ -110,6 +114,11 @@ func (env *Environment) VolumeReach(device string) uint32 {
 	}
 
 	o, mounted := env.Mounts.Ownership(device)
+	if !mounted {
+		if m, tape := env.Mounts.TapeMounted(device); tape {
+			o, mounted = m.Owner, true
+		}
+	}
 	if !mounted || o.Kind != rms.MountPrivate || env.InTreeOf(o.Owner) {
 		return 0
 	}

@@ -50,6 +50,30 @@ func (s *Session) lookupVolume(device string) (*volume.Volume, bool) {
 	return vol, true
 }
 
+// lookupTape is the session's one way to look up the tape mounted on
+// device: MountTable.TapeMounted, except that a tape the session's
+// process may not reach (another job's private mount) isn't found, as
+// lookupVolume doesn't find such a disk (docs/SECURITY.md, S3-3).
+func (s *Session) lookupTape(device string) (TapeMount, bool) {
+	m, ok := s.Mounts.TapeMounted(device)
+	if !ok || s.reach(device) != 0 {
+		return TapeMount{}, false
+	}
+
+	return m, true
+}
+
+// reachTape is nil if the session's process may reach the tape on
+// device, else the refusal, a *NotMountedError: the check for a
+// Session method that a caller hands a tape's device directly.
+func (s *Session) reachTape(device string) error {
+	if s.reach(device) != 0 {
+		return s.notMounted(device)
+	}
+
+	return nil
+}
+
 // notMounted is the error for a device lookupVolume didn't find: a
 // *NotMountedError, with the refusal's status if a volume is mounted
 // there that the process may not reach.
@@ -66,6 +90,10 @@ func (ctx *Context) lookupVolume(device string) (*volume.Volume, bool) {
 
 	vol, ok := ctx.Mounts.Lookup(device)
 	if !ok {
+		// No disk, but another job's private tape may be mounted there,
+		// which the process doesn't reach either (lookupTape).
+		ctx.unreachable = ctx.Session.reach(device)
+
 		return nil, false
 	}
 
