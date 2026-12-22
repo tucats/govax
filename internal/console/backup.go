@@ -76,6 +76,14 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 
 	cmd.OutputOwner = paramOwner(r, out)
 
+	if r.ParamPresent(out, "TAPE_EXPIRATION") {
+		cmd.TapeExpiration = r.ParamString(out, "TAPE_EXPIRATION")
+	}
+
+	if r.ParamPresent(out, "DENSITY") {
+		cmd.Density = r.ParamString(out, "DENSITY")
+	}
+
 	for _, size := range []struct {
 		name string
 		to   **int

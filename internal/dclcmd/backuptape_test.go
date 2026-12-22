@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -359,4 +360,159 @@ func TestBackupTapeQuestions(t *testing.T) {
 	if len(hdr1s) != 2 || !strings.HasPrefix(hdr1s[1], "HDR1EX3.BCK          EXP0020001") {
 		t.Errorf("after /EXACT_ORDER: %q", hdr1s)
 	}
+}
+
+// TestBackupTapeOptions: the tape qualifiers on a save to tape, as VMS
+// 7.1 carried them out (testdata/bck201's W04 to W06 and W09;
+// docs/planning/PHASE-201 - BACKUP on tape.md, subtask 4).
+//
+//   - /TAPE_EXPIRATION is HDR1's expiration date, and a /REWIND over the
+//     save set before then is asked about without OVERWRITE.
+//   - /PROTECTION makes a volume begun anew a protected one, VOL1's
+//     protected form and a VOL2 with /BY_OWNER's UIC; /BY_OWNER is the
+//     drive's owner UIC while BACKUP's mount stands; /DENSITY is taken,
+//     6250 and 1600 alike, and a density that isn't one is INVQUAVAL.
+//   - /BLOCK_SIZE is rounded up to a whole number of 512-byte blocks, at
+//     most 65024; 2047 and 65536 are INVQUAVAL, %X10A38064.
+//   - /RELEASE_TAPE dismounts the tape and unloads the reel after the
+//     save, the drive deallocated.
+func TestBackupTapeOptions(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[T201]")
+	s.WriteText("[T201]A.TXT", "alpha")
+	s.Quietly("SET DEFAULT SYS$SYSDEVICE:[T201]")
+
+	status := func() string {
+		return strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$FAO("!XL",$STATUS)`))
+	}
+
+	// run types line, answering its questions with typed, and checks that
+	// its output has want in it and its $STATUS is wantStatus.
+	run := func(line, typed, want, wantStatus string) {
+		t.Helper()
+
+		s.Console.In = strings.NewReader(typed)
+
+		if got := s.Run(line); !strings.Contains(got, want) {
+			t.Errorf("%s:\n%q\nwant it to have\n%q", line, got, want)
+		}
+
+		s.Console.In = nil
+
+		if st := status(); st != wantStatus {
+			t.Errorf("%s: $STATUS %s, want %s", line, st, wantStatus)
+		}
+	}
+
+	// /TAPE_EXPIRATION, in MUA0:.
+	expiry := loadReel(t, s, "MUA0", false)
+
+	run("BACKUP A.TXT MUA0:EXP.BCK/REWIND/LABEL=EXP001/TAPE_EXPIRATION=31-DEC-2030", "OVERWRITE\n", "LBLOVRWRITE", "10000001")
+
+	if labels := reelLabels(t, expiry); len(labels) < 2 || labels[1][47:53] != "030365" {
+		t.Errorf("HDR1's expiration: %q", labels)
+	}
+
+	run("BACKUP A.TXT MUA0:EXP2.BCK/REWIND/LABEL=EXP001", "QUIT\n",
+		"its expiration date is in the future\n specify option (QUIT or NEW tape)\nBACKUP> ", "10A3819C")
+
+	// /PROTECTION, /BY_OWNER, and /DENSITY, in MUA1:.
+	prot := loadReel(t, s, "MUA1", false)
+
+	run("BACKUP A.TXT MUA1:PROT.BCK/REWIND/LABEL=PROT01/PROTECTION=(S:RWED,O:RWED,G:RE,W)/BY_OWNER=[200,201]/DENSITY=6250",
+		"OVERWRITE\n", "new label is PROT01 \n", "10000001")
+	run("BACKUP A.TXT MUA1:PROT2.BCK/LABEL=PROT01/DENSITY=1600", "", "", "10000001")
+
+	if got := tapeDVI(s, "MUA1", "OWNUIC"); got != "[200,201]" {
+		t.Errorf("OWNUIC %s, want [200,201]", got)
+	}
+
+	labels := reelLabels(t, prot)
+	if len(labels) < 3 || labels[0] != "VOL1PROT011             DECFILE11A                                             4" ||
+		!strings.HasPrefix(labels[1], "VOL2D%C000200A00201 ") || labels[2][53] != ' ' {
+		t.Errorf("the protected volume's labels: %q", labels)
+	}
+
+	run("BACKUP A.TXT MUA1:PROT3.BCK/LABEL=PROT01/DENSITY=999", "",
+		"%BACKUP-F-INVQUAVAL, value '999' invalid for /DENSITY qualifier", "10A38064")
+
+	// /BLOCK_SIZE, in MUA2:.
+	blocks := loadReel(t, s, "MUA2", false)
+
+	run("BACKUP A.TXT MUA2:B1.BCK/REWIND/LABEL=BLK001/BLOCK_SIZE=10000", "OVERWRITE\n", "LBLOVRWRITE", "10000001")
+	run("BACKUP A.TXT MUA2:B3.BCK/LABEL=BLK001/BLOCK_SIZE=65535/GROUP_SIZE=0/NOCRC", "", "", "10000001")
+
+	for _, n := range []string{"2047", "65536"} {
+		run("BACKUP A.TXT MUA2:B4.BCK/LABEL=BLK001/BLOCK_SIZE="+n, "",
+			"%BACKUP-F-INVQUAVAL, value '"+n+"' invalid for /BLOCK_SIZE qualifier", "10A38064")
+	}
+
+	var hdr2s []string
+
+	for _, l := range allReelLabels(t, blocks) {
+		if strings.HasPrefix(l, "HDR2") {
+			hdr2s = append(hdr2s, l[:15])
+		}
+	}
+
+	if want := []string{"HDR2F1024010240", "HDR2F6502465024"}; !slices.Equal(hdr2s, want) {
+		t.Errorf("the block sizes: %q, want %q", hdr2s, want)
+	}
+
+	// /RELEASE_TAPE, in MUA3:.
+	release := loadReel(t, s, "MUA3", false)
+
+	run("BACKUP/RELEASE_TAPE A.TXT MUA3:R.BCK/REWIND/LABEL=REL001", "OVERWRITE\n", "LBLOVRWRITE", "10000001")
+
+	for item, want := range map[string]string{"MNT": "FALSE", "ALL": "FALSE"} {
+		if got := tapeDVI(s, "MUA3", item); got != want {
+			t.Errorf("after /RELEASE_TAPE: %s %s, want %s", item, got, want)
+		}
+	}
+
+	if _, loaded := s.Console.RTL.Mounts.Tape("MUA3"); loaded {
+		t.Error("after /RELEASE_TAPE: the reel is still loaded")
+	}
+
+	if labels := reelLabels(t, release); len(labels) < 2 || !strings.HasPrefix(labels[1], "HDR1R.BCK ") {
+		t.Errorf("after /RELEASE_TAPE: %q", labels)
+	}
+}
+
+// allReelLabels is every label on the reel in path, past its tape marks
+// (reelLabels stops at the first): each 80-byte record that begins with
+// VOL, HDR, EOF, or EOV.
+func allReelLabels(t *testing.T, path string) []string {
+	t.Helper()
+
+	image, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var labels []string
+
+	for len(image) >= 4 {
+		n := int(image[0]) | int(image[1])<<8 | int(image[2])<<16
+		if n == 0 {
+			image = image[4:] // a tape mark
+
+			continue
+		}
+
+		if len(image) < 8+n {
+			break
+		}
+
+		if r := string(image[4 : 4+n]); n == 80 && strings.ContainsAny(r[:1], "VHE") {
+			labels = append(labels, r)
+		}
+
+		image = image[8+n+n&1:]
+	}
+
+	return labels
 }

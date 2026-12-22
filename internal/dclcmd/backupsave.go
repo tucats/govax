@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -545,10 +546,16 @@ func (c *Context) saveSummary(cmd BackupCommand, onTape bool) (backup.Summary, e
 	if cmd.BlockSize != nil {
 		n := *cmd.BlockSize
 		if n < backup.MinBlockSize || n > backup.MaxBlockSize {
-			return backup.Summary{}, backupMessage(vmsdef.BackupBlockSize)
+			return backup.Summary{}, backupMessage(vmsdef.BackupInvQuaVal, strconv.Itoa(n), "/BLOCK_SIZE")
 		}
 
 		blockSize = min((n+511)&^511, backup.MaxBlockSize)
+
+		// On tape, a whole number of 512-byte blocks: VMS 7.1 wrote 10240
+		// for 10000 and 65024 for 65535 (testdata/bck201's W06).
+		if onTape {
+			blockSize = min(blockSize, maxTapeSaveSetBlockSize)
+		}
 	}
 
 	groupSize := backup.DefaultGroupSize

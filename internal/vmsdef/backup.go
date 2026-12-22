@@ -68,8 +68,8 @@ var (
 	// and govax's codes; the block and group sizes' texts are govax's.
 	BackupSearchFail  = backupCode(0x1FF4, 2)
 	BackupAccConflict = backupCode(0x1FF3, 0)
-	BackupBlockSize   = backupCode(0x1FF2, 4)
-	BackupGroupSize   = backupCode(0x1FF1, 4)
+	// 0x1FF2 was BLOCKSIZE, govax's, before VMS's INVQUAVAL was known.
+	BackupGroupSize = backupCode(0x1FF1, 4)
 
 	// /RECORD's (docs/planning/PHASE-139 - file selection qualifiers.md,
 	// subtask 9d): VMS 7.1's text (testdata/sel139), govax's code.
@@ -121,6 +121,10 @@ var (
 	// is its $STATUS's, %X10A3810C, NOTANSI's govax's.
 	BackupLabelErr = backupCode(0x1021, 4)
 	BackupNotANSI  = backupCode(0x1FE6, 4)
+
+	// A qualifier's value BACKUP refuses (W06's /BLOCK_SIZE=2047 and
+	// 65536): VMS 7.1's text and code, %X10A38064.
+	BackupInvQuaVal = backupCode(0x100C, 4)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -173,7 +177,6 @@ func init() {
 
 		BackupSearchFail:  {"SEARCHFAIL", "error searching for !AS"},
 		BackupAccConflict: {"ACCONFLICT", "!AS is open for write by another user"},
-		BackupBlockSize:   {"BLOCKSIZE", "block size must be from 2048 to 65535 bytes"},
 		BackupGroupSize:   {"GROUPSIZE", "group size must be from 0 to 100"},
 		BackupStartRecord: {"STARTRECORD", "starting backup date recording pass"},
 		BackupReadErr:     {"READERR", "error reading !AS"},
@@ -191,6 +194,7 @@ func init() {
 		BackupOpReply:     {"OPREPLY", "operator reply is \"!AS\""},
 		BackupLabelErr:    {"LABELERR", "error in tape label processing on !AS"},
 		BackupNotANSI:     {"NOTANSI", "tape is not valid ANSI format"},
+		BackupInvQuaVal:   {"INVQUAVAL", "value '!AS' invalid for !AS qualifier"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

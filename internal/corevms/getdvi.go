@@ -556,10 +556,11 @@ const systemUIC = 0o1<<16 | 0o4
 func (env *Environment) deviceOwner(d *iodev.Device) owner {
 	o := owner{d.PID, d.OwnUIC}
 
-	// A labeled tape's owner UIC is its volume's while it is mounted,
-	// when the volume has an owner (VOL2's, or MOUNT/OWNER_UIC's), as
-	// VMS 7.1 gave [200,200] (testdata/ans199's P01).
-	if m, mounted := env.tapeMount(d); mounted && m.Labeled() && m.VolumeOwner != 0 {
+	// A tape's owner UIC is its volume's while it is mounted, when the
+	// volume has an owner (VOL2's, or MOUNT/OWNER_UIC's), as VMS 7.1 gave
+	// [200,200] (testdata/ans199's P01); a foreign mount's only from
+	// /OWNER_UIC, BACKUP/BY_OWNER's [200,201] (testdata/bck201's W05).
+	if m, mounted := env.tapeMount(d); mounted && m.VolumeOwner != 0 {
 		o.uic = m.VolumeOwner
 	}
 

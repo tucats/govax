@@ -264,6 +264,14 @@ func (c *Context) mountTape(d *iodev.Device, physical, label, logical string, q 
 	}
 
 	m := rms.TapeMount{Writable: q.Write, NoUnload: q.NoUnload, Owner: o, Label: strings.ToUpper(label)}
+
+	// /OWNER_UIC (MNT$_OWNER) is the volume's owner while it is mounted,
+	// foreign too: VMS 7.1 gave OWNUIC [200,201] for the foreign mount of
+	// a BACKUP/BY_OWNER=[200,201] to tape (testdata/bck201's W05).
+	if q.HasOwner {
+		m.VolumeOwner = uint32(q.Owner)
+	}
+
 	if err := c.Mounts.MountTapeForeign(physical, m); err != nil {
 		var none *rms.NoMediumError
 		if errors.As(err, &none) {

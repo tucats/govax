@@ -53,8 +53,11 @@ type TapeSaveSetWrite struct {
 	Blocks    []byte
 	BlockSize int
 
-	// Today is the date the save set is created and expires.
-	Today ansilabel.Date
+	// Today is the date the save set is created, and Expires the date
+	// it expires (/TAPE_EXPIRATION), Today when zero, as VMS 7.1 wrote it
+	// (testdata/tp197's saveset.tap).
+	Today   ansilabel.Date
+	Expires ansilabel.Date
 }
 
 // TapeSaveSetFile is a save set on a reel, as a scan finds it.
@@ -132,10 +135,15 @@ func (t *MountTable) WriteTapeSaveSet(device string, w TapeSaveSetWrite) (*ansil
 		return nil, err
 	}
 
+	expires := w.Expires
+	if expires.IsZero() {
+		expires = w.Today
+	}
+
 	hdr1 := &ansilabel.Header1{
 		Kind: ansilabel.KindHeader, FileID: w.Name, FileSet: fileSet,
 		Section: 1, Sequence: sequence, Generation: 1,
-		Created: w.Today, Expires: w.Today, System: BackupSystemCode,
+		Created: w.Today, Expires: expires, System: BackupSystemCode,
 	}
 
 	hdr2 := &ansilabel.Header2{

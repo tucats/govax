@@ -77,12 +77,17 @@ type BackupCommand struct {
 	// (backupRestore.restore, rms.RestoreOptions.Interchange).
 	Interchange bool
 
-	// ReleaseTape is /RELEASE_TAPE, which a disk save set refuses
-	// (BADQUAL); BufferCount is /BUFFER_COUNT, obsolete and ignored
-	// (BUFFQUAL). The other tape qualifiers change nothing and aren't
-	// carried (docs/planning/PHASE-196 - save sets from elsewhere.md,
-	// Decision 6).
+	// ReleaseTape is /RELEASE_TAPE, a save to tape's (the tape dismounted
+	// and unloaded after it), which anything else refuses (BADQUAL);
+	// BufferCount is /BUFFER_COUNT, obsolete and ignored (BUFFQUAL).
 	ReleaseTape, BufferCount bool
+
+	// The output's tape qualifiers (backuptape.go): TapeExpiration is
+	// /TAPE_EXPIRATION's date, the save set's expiration, and Density
+	// /DENSITY's value, each "" when not given. A disk save set ignores
+	// them (docs/planning/PHASE-196 - save sets from elsewhere.md,
+	// Decision 6).
+	TapeExpiration, Density string
 
 	IgnoreInterlock bool
 
@@ -176,7 +181,7 @@ func (c *Context) backup(cmd BackupCommand) error {
 		return err
 	}
 
-	if err := c.tapeQualifiers(cmd); err != nil {
+	if err := c.tapeQualifiers(cmd, op); err != nil {
 		return err
 	}
 
@@ -192,13 +197,20 @@ func (c *Context) backup(cmd BackupCommand) error {
 	return c.saveSaveSet(cmd)
 }
 
-// tapeQualifiers reports the tape qualifiers a disk save set doesn't
-// take, as VMS 7.1 did (testdata/bck196's F07, F08): /RELEASE_TAPE ends
-// the command with BADQUAL, severity F, before anything is done;
-// /BUFFER_COUNT is BUFFQUAL, an informational message that leaves the
-// command's status as it was. The rest are accepted and change nothing.
-func (c *Context) tapeQualifiers(cmd BackupCommand) error {
-	if cmd.ReleaseTape {
+// tapeQualifiers reports the tape qualifiers op doesn't take, as VMS
+// 7.1 did (testdata/bck196's F07, F08): /RELEASE_TAPE, but on a save to
+// tape, ends the command with BADQUAL, severity F, before anything is
+// done (that a restore or listing from tape refuses it too is
+// unconfirmed: the manual gives it to a save); /BUFFER_COUNT is
+// BUFFQUAL, an informational message that leaves the command's status as
+// it was. The rest are accepted, and a disk save set ignores them.
+func (c *Context) tapeQualifiers(cmd BackupCommand, op BackupOperation) error {
+	toTape := false
+	if op == BackupSave && cmd.Output != nil {
+		_, toTape = c.tapeSpecifier(*cmd.Output)
+	}
+
+	if cmd.ReleaseTape && !toTape {
 		c.Printf("%s\n", BackupLine(vmsdef.BackupBadQual, "/RELEASE_TAPE"))
 
 		return vmserrors.InhibitMessage(vmserrors.ConditionError{

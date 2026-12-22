@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/ansilabel"
@@ -10,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -38,6 +40,11 @@ import (
 // (testdata/tp197's saveset.tap).
 const tapeSaveSetBlockSize = 8192
 
+// maxTapeSaveSetBlockSize is the largest block a save set on tape has:
+// 65024, 127 blocks of 512 bytes, what VMS 7.1 wrote for
+// /BLOCK_SIZE=65535 (testdata/bck201's W06).
+const maxTapeSaveSetBlockSize = 65024
+
 // backupTape is a BACKUP specifier on a tape drive.
 type backupTape struct {
 	// physical is the drive's name ("MUA1"), drive its device record.
@@ -47,6 +54,11 @@ type backupTape struct {
 	// name is the save set's name, upper case, without a directory or a
 	// version ("A1.BCK"); "" when the specifier gives none.
 	name string
+
+	// owner is the output's /BY_OWNER UIC, the volume's owner while
+	// BACKUP's mount stands, when hasOwner.
+	owner    uint32
+	hasOwner bool
 }
 
 // tapeSpecifier is spec's tape drive and save set name, when spec names
@@ -119,6 +131,9 @@ func (c *Context) mountForBackup(t backupTape, label, shown string, wait bool) e
 	}
 
 	q := MountQualifiers{Write: true, Foreign: true, Assist: true}
+	if t.hasOwner {
+		q.Owner, q.HasOwner = security.UIC(t.owner), true
+	}
 
 	err := c.mountTape(t.drive, t.physical, label, "", q, rms.MountPrivate)
 	if err != nil && wait {
@@ -414,12 +429,21 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 }
 
 // saveToTape is a save to the save set on tape t, its summary and
-// filter made: the tape mounted, the reel checked (settleReel), the save
-// set filled and written.
+// filter made: the tape qualifiers checked (tapeOptions), the tape
+// mounted, the reel checked (settleReel), the save set filled and
+// written, and with /RELEASE_TAPE the tape dismounted and the reel
+// unloaded, as VMS 7.1's did (testdata/bck201's W09).
 func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Summary, filter saveFilter) error {
 	if cmd.ExactOrder && cmd.IgnoreLabel {
 		return backupMessage(vmsdef.BackupInconQuals, "/EXACT_ORDER", "/IGNORE=LABEL_PROCESSING")
 	}
+
+	opts, err := c.tapeOptions(cmd)
+	if err != nil {
+		return err
+	}
+
+	t.owner, t.hasOwner = opts.owner, opts.hasOwner
 
 	p := tapePlace{label: t.label(*cmd.Output), rewind: cmd.Output.Rewind}
 
@@ -458,13 +482,113 @@ func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Sum
 		Blocks:    data,
 		BlockSize: int(summary.BlockSize),
 		Today:     c.today(),
+		Expires:   opts.expires,
+	}
+
+	// A volume begun anew under /PROTECTION is a protected one, VOL1's
+	// protected form and a VOL2 with the owner and protection, as VMS
+	// 7.1 wrote PROT01 (W05) and as INITIALIZE/PROTECTION writes one;
+	// the save set's HDR1 keeps a blank accessibility.
+	if opts.protected {
+		w.Volume.Accessibility = ansilabel.ProtectedAccessibility
+		w.Volume.Implementation = ansilabel.Implementation
+		w.Volume.Version = ansilabel.ProtectedVersion
+		w.Protection = &ansilabel.Volume2{Owner: opts.volumeOwner, Protection: opts.protection}
 	}
 
 	if _, err := c.Mounts.WriteTapeSaveSet(t.physical, w); err != nil {
 		return c.tapeWriteFailure(t, err)
 	}
 
-	return s.after(data)
+	err = s.after(data)
+
+	if cmd.ReleaseTape {
+		_ = c.dismountTape(t.drive, t.physical, false)
+	}
+
+	return err
+}
+
+// tapeSaveOptions are a save to tape's qualifiers, read and checked.
+type tapeSaveOptions struct {
+	// expires is /TAPE_EXPIRATION's date, zero for none (today).
+	expires ansilabel.Date
+
+	// owner is /BY_OWNER's UIC, when hasOwner.
+	owner    uint32
+	hasOwner bool
+
+	// protected says /PROTECTION was given: a volume begun anew gets a
+	// VOL2 with volumeOwner (/BY_OWNER's UIC, else the process's) and
+	// protection, a VMS protection mask.
+	protected   bool
+	volumeOwner uint32
+	protection  uint16
+}
+
+// tapeOptions reads cmd's tape qualifiers for a save to tape. A value
+// BACKUP can't use is INVQUAVAL, as W06's block sizes were; for
+// /DENSITY and /TAPE_EXPIRATION that is unconfirmed. /DENSITY is DEFAULT
+// or one of MOUNT's densities, 800, 1600, or 6250, and changes nothing
+// more: simh's TU81 reports GCR 6250 after any write at BOT whatever
+// was asked (rms.TapeDensity), and VMS 7.1 took /DENSITY=1600 for a save
+// set appended without a word (W05).
+func (c *Context) tapeOptions(cmd BackupCommand) (tapeSaveOptions, error) {
+	var o tapeSaveOptions
+
+	if d := strings.ToUpper(strings.TrimSpace(cmd.Density)); d != "" && d != "DEFAULT" {
+		n, err := strconv.ParseUint(d, 10, 32)
+		if _, known := tapeDensityCodes[uint32(n)]; err != nil || !known {
+			return o, backupMessage(vmsdef.BackupInvQuaVal, cmd.Density, "/DENSITY")
+		}
+	}
+
+	if text := strings.TrimSpace(cmd.TapeExpiration); text != "" {
+		when, ok := c.parseTime(text)
+		if !ok {
+			return o, backupMessage(vmsdef.BackupInvQuaVal, cmd.TapeExpiration, "/TAPE_EXPIRATION")
+		}
+
+		o.expires = ansilabel.DateOf(vmsdef.GoTime(when))
+	}
+
+	// /BY_OWNER with a UIC makes it the volume's owner, OWNUIC [200,201]
+	// while BACKUP's mount stood (W05).
+	if cmd.OutputOwner != nil && strings.TrimSpace(*cmd.OutputOwner) != "" {
+		uic, err := c.saveSetOwner(cmd)
+		if err != nil {
+			return o, err
+		}
+
+		o.owner, o.hasOwner = uint32(uic.Group)<<16|uint32(uic.Member), true
+	}
+
+	if code, _ := qualifierProtection(cmd.Protection, backupSyntax); code != "" {
+		base := security.Protection(security.NoAccess)
+		if c.RTL != nil && c.RTL.Process != nil {
+			base = security.Protection(c.RTL.Process.DefaultProtection)
+		}
+
+		p, err := security.ParseProtection(code, base)
+		if err != nil {
+			return o, backupSyntax(code)
+		}
+
+		// The system and the owner always have read and write access to a
+		// tape, as INITIALIZE/PROTECTION gives them (tapeinit.go).
+		for _, cat := range []security.Category{security.System, security.Owner} {
+			p = p.With(cat, p.Allows(cat)|security.Read|security.Write)
+		}
+
+		o.protected, o.protection = true, uint16(p)
+
+		o.volumeOwner = c.processUIC()
+		if o.hasOwner {
+			o.volumeOwner = o.owner
+		}
+	}
+
+	return o, nil
 }
 
 // notANSI is BACKUP's failure for a save set to be appended to t's

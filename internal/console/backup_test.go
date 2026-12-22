@@ -83,7 +83,7 @@ func TestBackupCommandParse(t *testing.T) {
 	}
 
 	cmd = parse(`BACKUP/COMMENT=VERB/RELEASE_TAPE/BUFFER_COUNT=3 A.TXT/REWIND B.BCK/SAVE_SET/COMMENT=OUT/DENSITY=1600/NOREWIND/TAPE_EXPIRATION=1-JAN-2030/MEDIA_FORMAT=COMPACTION/INITIALIZE/EXACT_ORDER`)
-	if cmd.Comment != "OUT" || !cmd.ReleaseTape || !cmd.BufferCount {
+	if cmd.Comment != "OUT" || !cmd.ReleaseTape || !cmd.BufferCount || cmd.Density != "1600" || cmd.TapeExpiration != "1-JAN-2030" {
 		t.Errorf("the tape qualifiers: %+v", cmd)
 	}
 
@@ -191,8 +191,8 @@ func TestBackupMessages(t *testing.T) {
 			"BACKUP-F-OPENIN, error opening DUA0:[000000]NONE.BCK; as input\n-RMS-E-FNF, file not found", 0x10A3800C},
 
 		// A save's sizes are checked before anything is made.
-		{"BACKUP *.MAR OTHER.BCK/SAVE_SET/BLOCK_SIZE=100", "BACKUP-F-BLOCKSIZE, block size must be from 2048 to 65535 bytes", 0x10A3FF94},
-		{"BACKUP *.MAR OTHER.BCK/SAVE_SET/BLOCK_SIZE=70000", "BACKUP-F-BLOCKSIZE, block size must be from 2048 to 65535 bytes", 0x10A3FF94},
+		{"BACKUP *.MAR OTHER.BCK/SAVE_SET/BLOCK_SIZE=100", "BACKUP-F-INVQUAVAL, value '100' invalid for /BLOCK_SIZE qualifier", 0x10A38064},
+		{"BACKUP *.MAR OTHER.BCK/SAVE_SET/BLOCK_SIZE=70000", "BACKUP-F-INVQUAVAL, value '70000' invalid for /BLOCK_SIZE qualifier", 0x10A38064},
 		{"BACKUP *.MAR OTHER.BCK/SAVE_SET/GROUP_SIZE=101", "BACKUP-F-GROUPSIZE, group size must be from 0 to 100", 0x10A3FF8C},
 	}
 

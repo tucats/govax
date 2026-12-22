@@ -194,7 +194,8 @@ satisfied when the reel is loaded. bck201 asks each.
    (done 2026-12-21)
 4. The tape qualifiers: /LABEL lists, /TAPE_EXPIRATION, /PROTECTION and
    /BY_OWNER in VOL1, /DENSITY, /BLOCK_SIZE's rounding and limits on
-   tape, /RELEASE_TAPE.
+   tape, /RELEASE_TAPE. (done 2026-12-21; /LABEL's later labels are the
+   continuation volumes', subtask 6)
 5. Restore, /LIST, and /COMPARE from tape: a save set found by name,
    the drive alone and wildcards, /REWIND and /NOREWIND on input,
    /SELECT; the damaged block repaired.
@@ -222,15 +223,51 @@ and its oracle compares both (Phase 197, Decision 11).
 
 Started 2026-12-21: the survey, decisions, and subtasks written; the
 probe bck201 written and run three times on the author's simh (a
-fourth run under way). Subtasks 2 and 3 are done: BACKUP saves to
-tape, mounting it foreign, with /REWIND or after the last save set,
-and asks about a reel that won't do, at the terminal with /NOASSIST,
-else through the TAPES operators. Subtask 4, the tape qualifiers, is
-next.
+fourth passing all 18 cases, its record committed). Subtasks 2 to 4
+are done: BACKUP saves to tape, mounting it foreign, with /REWIND or
+after the last save set; asks about a reel that won't do, at the
+terminal with /NOASSIST, else through the TAPES operators; and carries
+out the tape qualifiers. Subtask 5, restore, /LIST, and /COMPARE from
+tape, is next. HELP BACKUP still describes /RELEASE_TAPE as refused and
+the other tape qualifiers as changing nothing, until subtask 8.
 
 ## Progress log
 
 ### 2026-12-21 (the phase starts)
+
+- Subtask 4: the tape qualifiers on a save to tape (`backuptape.go`'s
+  `tapeOptions`), held to W04 to W06 and W09 by dclcmd's
+  `TestBackupTapeOptions`.
+  - /BLOCK_SIZE: a value outside 2048 to 65535 is VMS's INVQUAVAL,
+    "value '2047' invalid for /BLOCK_SIZE qualifier", %X10A38064, for
+    disk and tape alike (govax's own BLOCKSIZE message is gone); on
+    tape the size is rounded up to a whole number of 512-byte blocks,
+    at most 65024 (10000 gave 10240, 65535 gave 65024).
+  - /TAPE_EXPIRATION is HDR1's and EOF1's expiration date
+    (`rms.TapeSaveSetWrite.Expires`). Run 2's $STATUS of %X00030001
+    after that save wasn't repeated in run 4 (%X10000001), so it was
+    chance and govax gives the usual status. A value DCL's time can't
+    read is INVQUAVAL (unconfirmed).
+  - /PROTECTION on a volume begun anew writes VOL1's protected form
+    (accessibility "1", DECFILE11A, standard 4) and a VOL2 with the
+    owner (/BY_OWNER's UIC, else the process's) and protection, the
+    system and owner always read and write, as INITIALIZE/PROTECTION
+    does; the save set's HDR1 keeps a blank accessibility (W05's
+    prot.tap). The mount's VPROT stays the device's, as VMS's did.
+  - /BY_OWNER with a UIC is the volume's owner while BACKUP's mount
+    stands: OWNUIC [200,201]. A foreign mount now keeps /OWNER_UIC
+    (MNT$_OWNER) as its volume owner (`mountTape`), and DVI reports a
+    tape's volume owner foreign or labeled (`deviceOwner`).
+  - /DENSITY is DEFAULT, 800, 1600, or 6250, else INVQUAVAL
+    (unconfirmed), and changes nothing more: VMS took /DENSITY=1600 on
+    an appended save set without a word, and simh's TU81 reports 6250
+    after any write at BOT.
+  - /RELEASE_TAPE dismounts the tape and unloads the reel after the
+    save, the drive deallocated (W09: MNT and ALL FALSE, simh's DETACH
+    found the unit empty). VMS's SHOW DEVICE still said "is online" and
+    "no-unload on dismount" there, its state not yet caught up: for the
+    oracle (subtask 7). Any other operation, or a disk save set, is
+    BADQUAL still (a restore or listing from tape unconfirmed).
 
 - The fourth run of bck201 at the simh VAX passed all 18 cases; its
   capture and reels are committed in `testdata/bck201/vax` (kept also
