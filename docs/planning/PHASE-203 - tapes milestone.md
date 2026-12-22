@@ -133,6 +133,21 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- The follow-up from COPY's quoted lists, done: concatenating host
+  files. `COPY "/a","/b" ALL.TXT` copied the first by its name as
+  messages show it, in quotes, which COPY then took for a VMS name
+  (`RMS-F-FNM`). After that, the append had no output's name, since a
+  host input's result names its output in `Dest` alone (`RMS-F-RER`).
+  rms's `SearchedFile` now carries a host file's path (`Host`,
+  `CopySource`), which both the concatenation and `/NOCONCATENATE`
+  copy from, and the output's name falls back to `Dest`. The DCL
+  reader took `V.TXT,"/path" X` as a qualifier at the slash inside the
+  quotes: a bare token that stops inside quotes now runs on past the
+  closing quote, as quotes inside a DCL parameter protect what they
+  hold (`NODE"USER PASS"::F` too). The split at a separator comes
+  first, so `PROMPT="vax$ "` is still a keyword and its value. dclcmd's
+  `TestCopyConcatenateHostFiles`, dcl's `TestReadTypedValueQuotedList`'s
+  new cases; USERS-GUIDE.md's COPY concatenation paragraph.
 - Subtask 7 done: SECURITY.md's Appendix D, Survey 3, "tapes in a
   multiuser system", seven findings numbered by severity. S3-1 (High),
   another job's private tape. S3-2 (Medium), a reel's physical end.

@@ -25,10 +25,26 @@ type SearchedFile struct {
 	Name    string
 	Records [][]byte
 
+	// Host is the host file's path for a host file, whose Name is the
+	// path in quotes as messages show it; "" for a file on a volume or
+	// a tape.
+	Host string
+
 	// Format and Attributes are the file's record format and record
 	// attributes (FAB$B_RFM, FAB$B_RAT), which APPEND compares with its
 	// output's.
 	Format, Attributes uint8
+}
+
+// CopySource is f as a copy's input: its host path and true for a host
+// file, else its name and false. A host file's Name is quoted for the
+// messages, and would be taken as a VMS name.
+func (f SearchedFile) CopySource() (string, bool) {
+	if f.Host != "" {
+		return f.Host, true
+	}
+
+	return f.Name, false
 }
 
 // SearchFiles calls visit with each file specText finds that sel takes,
@@ -195,7 +211,7 @@ func (s *Session) readSelectedHostFile(loc FileLocation, specText string, sel Fi
 		return err
 	}
 
-	if err := visit(SearchedFile{Name: name, Records: records, Format: hostRecordFormat}); err != nil {
+	if err := visit(SearchedFile{Name: name, Host: loc.Name, Records: records, Format: hostRecordFormat}); err != nil {
 		return err
 	}
 

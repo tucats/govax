@@ -203,6 +203,9 @@ func TestReadTypedValueQuotedList(t *testing.T) {
 		{` "/x y/a",B.TXT/LOG`, 0, `"/x y/a",B.TXT`, "/LOG"},
 		{`"a, b","c""d" X`, 0, `"a, b","c""d"`, " X"},
 		{`"a"=B`, '=', "a", "=B"},
+		{`A.TXT,"/x y/b" []`, 0, `A.TXT,"/x y/b"`, " []"},
+		{`NODE"USER PASS"::F.TXT/LOG`, 0, `NODE"USER PASS"::F.TXT`, "/LOG"},
+		{`A.TXT,B.TXT/LOG`, 0, "A.TXT,B.TXT", "/LOG"},
 	}
 
 	for _, c := range cases {

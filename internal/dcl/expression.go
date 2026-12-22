@@ -62,16 +62,24 @@ func readTypedValue(s string, typ ValueType, sep byte) (token, rest string, err 
 		return readQuotedRun(trimmed)
 	}
 
-	if sep == 0 {
-		return token, rest, err
+	s = strings.TrimLeft(s, " \t")
+	if strings.HasPrefix(s, `"`) {
+		return token, rest, nil
 	}
 
 	// A bare token runs to its first separator ("PC=200" is "PC" and
-	// "=200"); a quoted one has already ended at its closing quote.
-	if s = strings.TrimLeft(s, " \t"); !strings.HasPrefix(s, `"`) {
+	// "=200"; PROMPT="vax$ " is PROMPT and the quoted value after it).
+	if sep != 0 {
 		if i := strings.IndexByte(token, sep); i >= 0 {
 			return token[:i], s[i:], nil
 		}
+	}
+
+	// A bare token that stopped inside quotes, A.TXT,"/tmp/b c" or
+	// NODE"USER PASS"::F, runs on to the blank or "/" after the closing
+	// quote: in DCL, quotes inside a parameter protect what they hold.
+	if strings.Count(token, `"`)%2 == 1 {
+		return readQuotedRun(s)
 	}
 
 	return token, rest, nil

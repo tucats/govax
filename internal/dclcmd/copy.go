@@ -313,14 +313,22 @@ func (run *copyRun) concatenate(specs []string, destText string, sel rms.FileSel
 				opts := run.opts
 				opts.Selection = rms.FileSelection{}
 
-				results, err := c.ContainerSession.Copy(f.Name, false, destText, false, opts)
+				source, host := f.CopySource()
+
+				results, err := c.ContainerSession.Copy(source, host, destText, false, opts)
 				if err != nil {
 					return copyOutputError{c.copyFailure(err, f.Name, destText)}
 				}
 
 				for _, r := range results {
 					c.printCopyResult(r, run.opts)
+
+					// A host input's result names its output in Dest
+					// alone.
 					outName = r.FullDest
+					if outName == "" {
+						outName = r.Dest
+					}
 				}
 
 				loc, err := c.ContainerSession.LocateOutput(outName, false)
@@ -388,7 +396,9 @@ func (run *copyRun) separate(specs []string, destText string, sel rms.FileSelect
 			opts := run.opts
 			opts.Selection = rms.FileSelection{}
 
-			results, err := c.ContainerSession.Copy(f.Name, false, withVersionOf(destText, f.Name), false, opts)
+			source, host := f.CopySource()
+
+			results, err := c.ContainerSession.Copy(source, host, withVersionOf(destText, f.Name), false, opts)
 			if err != nil {
 				return copyOutputError{c.copyFailure(err, f.Name, destText)}
 			}

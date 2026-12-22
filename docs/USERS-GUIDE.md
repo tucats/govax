@@ -5321,9 +5321,10 @@ VMS COPY does:
 **Concatenation.** When several source files (a list, `A+B`, or a
 wildcard) are copied to a destination that names a single file, they
 are concatenated: the first file is copied, and the records of the
-others are appended (`%COPY-S-APPENDED`). With `/NOCONCATENATE`, each
-source file is instead copied to the destination name as a separate
-version.
+others are appended (`%COPY-S-APPENDED`). The list may include host
+files in quotation marks, such as `COPY "./a.txt",B.TXT ALL.TXT`. With
+`/NOCONCATENATE`, each source file is instead copied to the destination
+name as a separate version.
 
 **Contiguity.** A copy between volume locations preserves the
 contiguity of the source. `/CONTIGUOUS` writes the output file as a
