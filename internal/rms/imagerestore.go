@@ -122,6 +122,10 @@ func (t *MountTable) BeginImageRestore(device string, opts ImageRestoreOptions) 
 		}
 	}
 
+	if err := r.releaseSecurityFile(); err != nil {
+		return nil, fmt.Errorf("rms: restoring the image on %s: %w", key, err)
+	}
+
 	// The pack's name for the rest of its foreign mount.
 	m.Label = r.dev.Home.VolumeName
 
@@ -257,6 +261,24 @@ func (r *ImageTarget) holdHeaders(last uint32) error {
 			h.RecordAttributes.FirstFreeByte = 0
 		}
 	})
+}
+
+// securityFileNumber is SECURITY.SYS's file number.
+const securityFileNumber = 10
+
+// releaseSecurityFile gives back the blocks initialization gave
+// SECURITY.SYS, which the restore allocates again when the save set's
+// copy comes, among the last files: VMS 7.1's restore put the volume's
+// first files straight after the index file and SECURITY.SYS after the
+// others (testdata/inc202's R01: BIG.DAT at LBN 80 of the restored
+// volume, 98 on the source, whose SECURITY.SYS INITIALIZE put at 74).
+func (r *ImageTarget) releaseSecurityFile() error {
+	sec, err := r.vol.OpenFID(ondisk.Fid{Num: securityFileNumber, Seq: securityFileNumber})
+	if err != nil {
+		return err
+	}
+
+	return volume.Truncate(sec, r.bm, 0)
 }
 
 // savedFid is a saved file's ID as a header holds it.

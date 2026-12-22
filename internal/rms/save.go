@@ -57,7 +57,10 @@ type SaveFile struct {
 	// says. One the pattern doesn't match is gone into without being
 	// found (VMS 7.1: [.T196...]*.TXT saved no directory file,
 	// [.T196...]*.*;* SUB1.DIR and SUB2.DIR, testdata/bck196's D01 to
-	// D04).
+	// D04). The MFD's entry for itself is one too, though the search
+	// doesn't go into it twice (VMS 7.1: [000000...]*.*;*/SINCE=BACKUP
+	// saved [000000]000000.DIR;1 with nothing changed, testdata/inc202's
+	// N03).
 	Walked bool
 
 	// HeaderOnly is a reserved file an image save keeps only the header
@@ -371,12 +374,16 @@ func (s *saveSearch) directory(path []string, dir *volume.Directory) error {
 		saved := &SaveFile{
 			Name:       s.name.shownDir(path) + dottedName(e.Name) + fmt.Sprintf(";%d", e.Version),
 			Attributes: savedAttributes(f, dir, s.name.name.belowRoot(path), e),
-			Walked:     sub != nil,
+			Walked:     sub != nil || s.recursive && e.Fid.Equal(dir.Header.Fid),
 			mounts:     s.mounts,
 			device:     s.device,
 			vol:        s.vol,
 			fid:        e.Fid,
 			creds:      s.creds,
+			// A file save keeps only the headers of the reserved files an
+			// image save does (VMS 7.1: [000000...]*.*;* with and without
+			// /FAST, testdata/inc202's F01 and N04).
+			HeaderOnly: e.Fid.Nmx == 0 && e.Fid.Num == e.Fid.Seq && headerOnlyFiles[e.Fid.Num],
 		}
 
 		if err := s.visit(saved); err != nil {
@@ -504,6 +511,9 @@ type SaveSetOptions struct {
 	// over the protection a volume file would otherwise get
 	// (MergedProtection); "" for none.
 	Protection string
+
+	// Extend is the file's default extension quantity, 0 for none.
+	Extend uint16
 }
 
 // SaveSetOutput is a save set's file, made and waiting for its blocks.
@@ -583,6 +593,7 @@ func (s *Session) CreateSaveSet(loc FileLocation, opts SaveSetOptions) (*SaveSet
 		Format:        ondisk.RecordFormatFixed,
 		RecordSize:    uint16(opts.BlockSize),
 		MaxRecordSize: uint16(opts.BlockSize),
+		DefaultExtend: opts.Extend,
 	}
 
 	var explicit ExplicitProfile

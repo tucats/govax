@@ -29,8 +29,8 @@ import (
 // their data ("%BACKUP-S-HEADCOPIED"): an image restore makes them anew.
 // The other reserved files are saved whole.
 
-// headerOnlyFiles are the reserved files an image save keeps only the
-// headers of, by file number: INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, and
+// headerOnlyFiles are the reserved files an image or file save keeps
+// only the headers of, by file number: INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, and
 // BADLOG.SYS (VMS 7.1: testdata/inc202's I01).
 var headerOnlyFiles = map[uint16]bool{1: true, 2: true, 3: true, 9: true}
 

@@ -110,4 +110,17 @@ at the unload, so U01's DISK_UNLOAD found the unit not attached).
 
 ## The oracle
 
-To come: `TestINC202Oracle` (Phase 202, subtask 14).
+multitest's `TestINC202Oracle` (`internal/multitest/inc202oracle_test.go`)
+runs the probe at govax, a multiuser system dated as this run was, and
+compares each case but S00 with `vax/inc202.capture` after its masks,
+and the reels govax writes with `vax/full.tap` and `vax/phys.tap`: the
+labels and tape marks byte for byte, each save set block by its
+records' shape. `inc202Differ` lists the cases govax doesn't yet run as
+VMS did, each with its reason. With `INC202_CASES` naming a directory,
+each case's masked text is written there as ID.vms and ID.govax, with
+the reels and disks govax wrote; `INC202_DUMP` names a file for govax's
+capture; `INC202_ONLY` runs only the cases it names.
+
+VMS's capture lost some bytes in I01's full listing (B.DIR's record
+format through B1.TXT's record attributes); the oracle leaves that
+stretch out of both sides.

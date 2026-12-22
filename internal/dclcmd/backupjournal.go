@@ -96,7 +96,9 @@ func (c *Context) openJournal(cmd BackupCommand, summary backup.Summary, label s
 	case len(found) > 0:
 		j.name, j.loc = found[0], rms.FileLocation{Name: found[0]}
 	default:
-		out, err := s.CreateSaveSet(loc, rms.SaveSetOptions{BlockSize: 512})
+		// A new journal extends by a block at a time (VMS 7.1's:
+		// "Extend: 1", testdata/inc202's J01).
+		out, err := s.CreateSaveSet(loc, rms.SaveSetOptions{BlockSize: 512, Extend: 1})
 		if err != nil {
 			return nil, j.openFailure(err, spec)
 		}
@@ -249,6 +251,12 @@ func (c *Context) listJournal(cmd BackupCommand) error {
 			Status: vmsdef.BackupReadErr | stsInhibitMsg,
 			Text:   vmsdef.FormatMessage(vmsdef.BackupReadErr, name),
 		})
+	}
+
+	// Success is %X10000001, as BACKUP's other ends give it (VMS 7.1:
+	// testdata/inc202's J01).
+	if c.SetStatus != nil {
+		c.SetStatus(ssNormal | stsInhibitMsg)
 	}
 
 	return nil

@@ -165,6 +165,15 @@ func (c *Context) diskInit(label string, o InitializeOptions) (rms.DiskInit, err
 	switch {
 	case o.HasOwner:
 		in.Owner = o.Owner
+
+		// An owner given leaves the owner name blank unless /USER_NAME
+		// gives one: VMS 7.1's INITIALIZE/OWNER_UIC=[200,201] did
+		// (testdata/inc202's source.dsk, its home block and its image
+		// save's volume record). Unconfirmed for /SYSTEM and /GROUP,
+		// which keep the user's name.
+		if !d.HasUserName {
+			in.OwnerName = ""
+		}
 	case d.System:
 		in.Owner = 1<<16 | 1
 	case d.Group:

@@ -296,6 +296,9 @@ type backupSave struct {
 	// any is set once a file is written.
 	any bool
 
+	// lostBegun is set once a file no directory holds is written.
+	lostBegun bool
+
 	// refused is set once a file is passed over for the process's
 	// protection: NOFILES still ends a save that saved nothing, as VMS
 	// 7.1's did after OPENIN.
@@ -486,6 +489,23 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 	dataFlags := flags
 	if f.Root {
 		dataFlags = 0
+	}
+
+	// /RECORD's backup date is in the save set already: each file's
+	// record holds the date the pass gives it (VMS 7.1's FULL.BCK,
+	// testdata/inc202's I01).
+	if s.cmd.Record {
+		a.Backup = s.began
+	}
+
+	// The files no directory holds, which an image save finds last,
+	// start a block (backup.Writer.EndBlock).
+	if a.Lost && !s.lostBegun {
+		s.lostBegun = true
+
+		if err := s.w.EndBlock(); err != nil {
+			return err
+		}
 	}
 
 	return s.w.AddFile(a, flags, dataFlags, data)

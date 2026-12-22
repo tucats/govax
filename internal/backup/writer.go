@@ -198,7 +198,8 @@ func (w *Writer) AddFile(attrs Attributes, flags, dataFlags RecordFlag, data []b
 
 // EndBlock ends the block being filled, so the next file starts a new
 // one, as VMS's BACKUP starts each element of an input list in a block
-// of its own (testdata/backup69's LIST.BCK).
+// of its own (testdata/backup69's LIST.BCK), and an image save's files
+// no directory holds (testdata/inc202's FULL.BCK, LOST.TXT).
 func (w *Writer) EndBlock() error {
 	if w.block != nil {
 		w.endBlock()

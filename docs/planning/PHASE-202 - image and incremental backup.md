@@ -292,6 +292,7 @@ The program's are Phase 197's Part B. This phase's own:
 13. The remaining qualifiers VMS 7.1 has (Q01's answer), and the
     refusals of their combinations. (done 2026-12-22)
 14. `TestINC202Oracle`, held to the probe's captures, reels, and disks.
+    (done 2026-12-22)
 15. The documents.
 16. INITIALIZE of a disk with the volume's parameters: /CLUSTER_SIZE,
     /MAXIMUM_FILES, /HEADERS, /EXTENSION, /DIRECTORIES, /INDEX,
@@ -331,6 +332,61 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 14: multitest's `TestINC202Oracle` runs the whole probe at
+  govax, a multiuser system dated as VMS's run was, and holds each case
+  but S00 to VMS's capture, and the reels govax wrote (full.tap,
+  phys.tap) to VMS's, their labels and tape marks byte for byte, each
+  save set block by its records' shape. It passes, with U01 listed as
+  differing (subtask 18, the author's decision) and the probe's failure
+  there, the disk still mounted when DISK_UNLOAD comes, expected with it
+  (`inc202Failing`). Masked as the system's, not govax's: the XQP's
+  extent and FCP cache figures in SHOW DEVICE/FULL; a disk save set's
+  buffer count (10 at 32256-byte blocks here, 8 in the probes before
+  the simh VAX's rebuild: the process's quotas, as bck196's oracle
+  masks it); the journal's file ID on the login disk; a full listing's
+  dates and DUMP/HEADER's checksum, govax's volume dates being the
+  host's clock (below); and one stretch of I01's listing that VMS's
+  capture lost (the serial line dropped B.DIR's record format through
+  B1.TXT's record attributes). What the oracle found, fixed:
+  - INITIALIZE/HEADERS=60 left INDEXF.SYS 70/70 on VMS 7.1, govax's
+    19/70: an index file with more than the default 16 initial headers
+    now ends at its allocation (ods2 v0.1.46, tagged and pushed); with
+    16 the end of file still follows the reserved files' headers, as
+    err113's RD51 showed. The rule fitting both is unconfirmed.
+  - DIRECTORY's file ID column is 22 wide on a disk (19 on a tape).
+  - A file save of [000000...] saves [000000]000000.DIR;1 whatever the
+    selection, as the walked subdirectories are (N01, N03:
+    `rms.SaveFile.Walked`).
+  - A file save keeps only the headers of INDEXF.SYS, BITMAP.SYS,
+    BADBLK.SYS, and BADLOG.SYS, as an image save does (F01, N04,
+    HEADCOPIED); a restore of such a file (`backup.HeaderOnlyFile`)
+    makes it with its allocation and no data, saying nothing, as VMS's
+    restore of FAST.BCK did. console's `TestBackupSaveUnreadableFile`
+    became `TestBackupSaveReservedHeaders`: BADBLK.SYS isn't read now.
+  - /RECORD's backup date is in the save set: each file's record holds
+    the date the pass gives it (I01's full listing).
+  - BACKUP/LIST/JOURNAL ends with %X10000001 (J01); a new journal's
+    default extension is 1 block (`rms.SaveSetOptions.Extend`).
+  - INITIALIZE with /OWNER_UIC and no /USER_NAME leaves the volume's
+    owner name blank, as VMS 7.1's home block and image save showed
+    (source.dsk; I01, I02, Q01's "Owner:"); unconfirmed for /SYSTEM and
+    /GROUP, which keep the user's name, as the Dictionary's default.
+  - An image restore gives back the blocks initialization gave
+    SECURITY.SYS and allocates them when its saved copy comes, among the
+    last files: VMS 7.1's restored volume had A.DIR straight after the
+    index file and BIG.DAT at LBN 80 (R01; govax's was 86, SECURITY.SYS
+    in the way).
+  - An image save's files no directory holds start a block of their own
+    (FULL.BCK's LOST.TXT: block 7 on VMS's reel, govax packed it in 6).
+  Found and left: govax's volume dates come from the host's clock, not
+  the system's (ods2 stamps with time.Now, and BACKUP's backup date
+  follows it so the two compare); VMS's allocator put two files the
+  change rounds made past the last allocation (source.dsk: S2.TXT at LBN
+  158 and V.TXT;3 at 182, govax's first-fit 88 and 172), the rest of the
+  source volume matching block for block; the target can't be compared
+  until U01's unload is decided, since govax's INITIALIZE DUA3: GONE
+  succeeds there.
 
 - Subtask 13: Q01's qualifiers, held to its answers byte for byte
   (`TestBackupLaterQualifiers`). VMS 7.1 took /TRUNCATE, /ALIAS,

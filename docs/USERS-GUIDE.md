@@ -853,11 +853,9 @@ $ BACKUP DUA1:[*...]*.*;* "/Users/me/backups/users.bck"/SAVE_SET
 ```
 
 `[*...]` names every directory below the master directory. A save that
-starts at `[000000...]` also tries to save the volume's reserved files,
-and BADBLK.SYS can't be read when the volume's size isn't a multiple of
-its cluster size; BACKUP reports `%BACKUP-E-READERR` for it and saves
-the rest. Restore files from the save set with BACKUP (see
-[BACKUP](#backup)).
+starts at `[000000...]` also saves the master directory and the
+volume's reserved files, four of them as headers only. Restore files
+from the save set with BACKUP (see [BACKUP](#backup)).
 
 Shut govax down cleanly rather than killing it. govax writes a volume's
 allocation bitmaps as it allocates, but it writes freed blocks and file
@@ -6091,16 +6089,27 @@ $ BACKUP/LOG [.PROJ...]*.TXT;0 "./proj.bck"/SAVE_SET/CRC/BLOCK_SIZE=8192
 ```
 
 A file that can't be read is reported with `%BACKUP-E-READERR` and the
-reason, and the save continues with the next file. On a volume whose
-size isn't a multiple of its cluster size, the reserved file
-BADBLK.SYS is such a file: as on VMS, it maps the partial cluster at
-the end of the volume, and the blocks past the end can't be read. A
-save from `[000000...]` reports it:
+reason, and the save continues with the next file.
+
+A save from `[000000...]` takes the master file directory,
+`[000000]000000.DIR;1`, and the volume's reserved files. As on VMS, it
+saves only the headers of INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, and
+BADLOG.SYS, which `/LOG` reports with `%BACKUP-S-HEADCOPIED`:
 
 ```text
-$ BACKUP DUA1:[000000...]*.*;* "/Users/me/backups/users.bck"/SAVE_SET
-%BACKUP-E-READERR, error reading DUA1:[000000]BADBLK.SYS;1
--SYSTEM-F-IVADDR, invalid media address
+$ BACKUP/LOG DUA2:[000000...]*.*;* FILES.BCK/SAVE_SET
+%BACKUP-S-COPIED, copied DUA2:[000000]000000.DIR;1
+%BACKUP-S-COPIED, copied DUA2:[000000]A.DIR;1
+   ...
+%BACKUP-S-COPIED, copied DUA2:[000000]BACKUP.SYS;1
+%BACKUP-S-HEADCOPIED, copied DUA2:[000000]BADBLK.SYS;1 header
+%BACKUP-S-HEADCOPIED, copied DUA2:[000000]BADLOG.SYS;1 header
+%BACKUP-S-HEADCOPIED, copied DUA2:[000000]BITMAP.SYS;1 header
+%BACKUP-S-COPIED, copied DUA2:[000000]CONTIN.SYS;1
+%BACKUP-S-COPIED, copied DUA2:[000000]CORIMG.SYS;1
+%BACKUP-S-HEADCOPIED, copied DUA2:[000000]INDEXF.SYS;1 header
+%BACKUP-S-COPIED, copied DUA2:[000000]SECURITY.SYS;1
+%BACKUP-S-COPIED, copied DUA2:[000000]VOLSET.SYS;1
 ```
 
 To save every user's files without the reserved files, start from

@@ -3241,7 +3241,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the device's end is `-SYSTEM-F-IVADDR, invalid media address`. govax's choices, all
     unconfirmed: READERR's severity and condition value; IVADDR as the reason; and whether
     VMS's BACKUP reads BADBLK.SYS's blocks at all, or saves only the reserved files' headers.
-    A probe would save `[000000...]` of such a volume on the simh VAX. Open.
+    A probe would save `[000000...]` of such a volume on the simh VAX. *(Resolved in Phase
+    202: VMS 7.1 saved only the headers of INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, and BADLOG.SYS
+    in a file save too, testdata/inc202's F01 and N04; govax does, so BADBLK.SYS isn't read.
+    READERR's severity and IVADDR stay unconfirmed, for a file that truly can't be read.)*
   - **For a probe round with several logins.** The author's VAX permits one login, so the
     program's probes (tt143, usr144, vol148, opr150, mu151) ran at one console, with batch
     jobs as a second job. These rules, from the manuals' examples or govax's reading of

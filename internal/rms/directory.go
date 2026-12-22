@@ -767,8 +767,15 @@ func writeColumnsEntry(b *strings.Builder, name, fid string, a FileAttributes, c
 	// and broke the line before it when it began at 80 (C02).
 	joined := func(field string) { line.WriteString(field) }
 
+	// The file ID's field is 22 wide on a disk and 19 on a tape, as in
+	// /FULL (VMS 7.1: testdata/inc202's INC202V listings, rms200's C02).
 	if cols.File {
-		add(fmt.Sprintf("  %-19s", fid))
+		fidWidth := 22
+		if a.Tape {
+			fidWidth = 19
+		}
+
+		add(fmt.Sprintf("  %-*s", fidWidth, fid))
 	}
 
 	if cols.Size {

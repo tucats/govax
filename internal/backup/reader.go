@@ -100,9 +100,25 @@ type Range struct {
 
 // HeaderOnly reports whether the save set holds only the file's header:
 // a file marked NOBACKUP, saved without /IGNORE=NOBACKUP, has no data
-// records (a restore says HEADCOPIED).
+// records (a restore says HEADCOPIED), and neither has a reserved file a
+// save keeps only the header of (HeaderOnlyFile; VMS 7.1 restored
+// FAST.BCK's INDEXF.SYS and BITMAP.SYS saying nothing, testdata/inc202's
+// F01).
 func (f *File) HeaderOnly() bool {
-	return f.NoBackup() && len(f.runs) == 0
+	return len(f.runs) == 0 && (f.NoBackup() || HeaderOnlyFile(f.FID))
+}
+
+// HeaderOnlyFile reports whether fid is one of the reserved files a save
+// keeps only the header of: INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, and
+// BADLOG.SYS, file numbers 1, 2, 3, and 9, each its own sequence number
+// (the third word's high byte, the number's extension, zero).
+func HeaderOnlyFile(fid [3]uint16) bool {
+	switch fid[0] {
+	case 1, 2, 3, 9:
+		return fid[1] == fid[0] && fid[2]&0xFF00 == 0
+	}
+
+	return false
 }
 
 // Data is the file's data, its used blocks in VBN order (Attributes.Used,

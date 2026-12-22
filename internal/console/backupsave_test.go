@@ -291,12 +291,14 @@ func TestBackupSaveMessages(t *testing.T) {
 	}
 }
 
-// TestBackupSaveUnreadableFile saves a volume from its MFD down. Its size,
-// 20,000 blocks, isn't a multiple of its cluster of 3, so BADBLK.SYS maps
-// the partial last cluster, as VMS's INIT does, and its blocks past the
-// end of the device can't be read. The save reports READERR for that file
-// and saves the rest, rather than ending the search there.
-func TestBackupSaveUnreadableFile(t *testing.T) {
+// TestBackupSaveReservedHeaders saves a volume from its MFD down. Its
+// size, 20,000 blocks, isn't a multiple of its cluster of 3, so BADBLK.SYS
+// maps the partial last cluster, as VMS's INIT does, whose blocks past
+// the end of the device can't be read. A file save keeps only the headers
+// of BADBLK.SYS, BITMAP.SYS, BADLOG.SYS, and INDEXF.SYS, as VMS 7.1's did
+// (testdata/inc202's F01 and N04), so it reads none of them and saves the
+// rest.
+func TestBackupSaveReservedHeaders(t *testing.T) {
 	t.Parallel()
 	d, c, buf := newCommandDispatcher(t)
 
@@ -332,16 +334,17 @@ func TestBackupSaveUnreadableFile(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"%BACKUP-E-READERR, error reading DUA1:[000000]BADBLK.SYS;1\n-SYSTEM-F-IVADDR, invalid media address\n",
+		"%BACKUP-S-HEADCOPIED, copied DUA1:[000000]BADBLK.SYS;1 header",
 		"%BACKUP-S-COPIED, copied DUA1:[U]A.TXT;1",
-		"%BACKUP-S-COPIED, copied DUA1:[000000]BITMAP.SYS;1",
+		"%BACKUP-S-HEADCOPIED, copied DUA1:[000000]BITMAP.SYS;1 header",
+		"%BACKUP-S-HEADCOPIED, copied DUA1:[000000]INDEXF.SYS;1 header",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("BACKUP's output lacks %q:\n%s", want, out)
 		}
 	}
 
-	if strings.Contains(out, "SEARCHFAIL") {
-		t.Errorf("the search ended at BADBLK.SYS:\n%s", out)
+	if strings.Contains(out, "SEARCHFAIL") || strings.Contains(out, "READERR") {
+		t.Errorf("the save read BADBLK.SYS:\n%s", out)
 	}
 }
