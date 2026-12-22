@@ -293,7 +293,7 @@ The program's are Phase 197's Part B. This phase's own:
     refusals of their combinations. (done 2026-12-22)
 14. `TestINC202Oracle`, held to the probe's captures, reels, and disks.
     (done 2026-12-22)
-15. The documents.
+15. The documents. (done 2026-12-22)
 16. INITIALIZE of a disk with the volume's parameters: /CLUSTER_SIZE,
     /MAXIMUM_FILES, /HEADERS, /EXTENSION, /DIRECTORIES, /INDEX,
     /FILE_PROTECTION, and the rest of the DCL Dictionary's disk
@@ -324,14 +324,36 @@ Decision 11).
 
 ## Where things stand
 
-Started 2026-12-22. The survey, decisions, and subtasks are written;
-probes have disks (DISK lines); the probe inc202 is written, checked,
-and run at govax, ready for the author's run on simh. The questions are
-with the author.
+Started 2026-12-22. The probe inc202 ran on the author's simh VAX (23
+cases, 23 passed), and `TestINC202Oracle` holds govax to it. Subtasks 1
+to 17 and 19 are done. Subtask 18, a plain DISMOUNT unloading a disk as
+VMS 7.1's does (U01, listed in `inc202Differ`), waits on the author's
+decision. Then PLAN.md's summary, CLAUDE.md's phase list, and the
+author's hands-on check close the phase.
+
+Follow-ups found on the way: govax's volume dates come from the host's
+clock, not the system's (ods2 stamps with time.Now); VMS's allocator
+places a new file after the last allocation where govax's takes the
+first fit (source.dsk's S2.TXT and V.TXT;3); the disk save set's buffer
+count follows the process's quotas on VMS (govax: 8 at 32256-byte
+blocks, VMS 7.1 now 10).
 
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 15: the documents. USERS-GUIDE.md's BACKUP section had each
+  subtask's part already; now a save from [000000...] is described as
+  VMS's (the MFD saved, four reserved files as headers, the READERR
+  example for BADBLK.SYS gone), the incremental save names the MFD and
+  the recorded backup date, and INITIALIZE's /USER_NAME default is "none
+  with /OWNER_UIC". HELP BACKUP has the same rule for [000000...] and
+  examples of an image save with /RECORD, an incremental save, the
+  image and incremental restores, and a physical save; HELP INITIALIZE
+  the owner name. DEVIATIONS.md's "BACKUP of a file it can't read" has
+  its question resolved in place (VMS saves only the headers).
+  testdata/inc202's README describes the oracle. PLAN.md's summary and
+  CLAUDE.md's phase list wait for the phase's end (subtask 18).
 
 - Subtask 14: multitest's `TestINC202Oracle` runs the whole probe at
   govax, a multiuser system dated as VMS's run was, and holds each case

@@ -90,7 +90,10 @@
    directory file itself is saved only when the file name matches it
    (*.*, not *.TXT).  Each element of an input list starts in a new save
    set block.  An element that names no device and directory takes them
-   from the element before it.
+   from the element before it.  A save from [000000...] also saves the
+   master file directory, [000000]000000.DIR;1, and the volume's
+   reserved files; it saves only the headers of INDEXF.SYS, BITMAP.SYS,
+   BADBLK.SYS, and BADLOG.SYS (HEADCOPIED), as an image save does.
 
    A copy saves the input's files and restores them to the output in
    one command, with the messages of both: NOBACKUP as it reads the
@@ -717,3 +720,24 @@
    6.$ BACKUP/LIST MUA0:*.BCK/REWIND
 
      Lists every save set on the tape in MUA0:.
+
+   7.$ BACKUP/IMAGE/RECORD DUA2: MUA1:FULL.BCK/REWIND/LABEL=FULL01
+
+     Saves the whole volume on DUA2: to a new tape volume, and gives
+     every file the save's time as its backup date.
+
+   8.$ BACKUP/RECORD DUA2:[000000...]*.*;*/SINCE=BACKUP MUA1:INC1.BCK
+
+     An incremental save: the files changed since their last backup,
+     and every directory, after the image save on the same tape.
+
+   9.$ MOUNT/FOREIGN DUA3:
+     $ BACKUP/IMAGE MUA1:FULL.BCK/REWIND DUA3:
+     $ BACKUP/INCREMENTAL MUA1:INC1.BCK DUA3:
+
+     Restores the volume to DUA3:, then brings it up to date from the
+     incremental save set.
+
+  10.$ BACKUP/PHYSICAL DUA2: MUA1:PHYS.BCK/REWIND/LABEL=PHYS01
+
+     Saves DUA2: block by block, without regard to its files.

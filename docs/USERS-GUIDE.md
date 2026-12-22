@@ -6353,7 +6353,9 @@ As in VMS V7.1, a directory whose file passes `/SINCE` brings in
 everything under it, whatever the dates of the files. A directory file
 is changed when the directory is created or renamed or its protection
 changes; adding or removing files doesn't change it. The directories
-that the search walks are always saved.
+that the search walks are always saved, and so is the master
+directory, `[000000]000000.DIR;1`, in a save from `[000000...]`. The
+save set records the backup date that `/RECORD` gives each file.
 
 **Incremental restores.** `BACKUP/INCREMENTAL` restores an incremental
 save set onto the volume it was saved from, mounted as usual. The input
@@ -7012,7 +7014,7 @@ Dictionary describes them:
 | `/PROTECTION=code` | The volume's protection, with R, W, C, and D; categories you omit come from your default protection |
 | `/[NO]SHARE` | All access to everyone (`/SHARE`, the default), or none to the group and the world |
 | `/SYSTEM` | A system volume, owned by [1,1]; requires a system UIC or SYSPRV |
-| `/USER_NAME=name` | The home block's user name, 1 to 12 letters and digits (yours) |
+| `/USER_NAME=name` | The home block's user name, 1 to 12 letters and digits (yours, or none with `/OWNER_UIC`) |
 | `/WINDOWS=n` | Mapping pointers in a file window, 7 to 80 (7) |
 
 `/ACCESSED`, `/VERIFIED`, and a diskette's `/DENSITY` (`SINGLE`,
