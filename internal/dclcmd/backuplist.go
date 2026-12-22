@@ -8,6 +8,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
+	"github.com/tucats/ods2/ondisk"
 )
 
 // BACKUP/LIST (docs/planning/PHASE-69 - backup save sets.md, subtask 7): a save
@@ -83,6 +84,10 @@ func (c *Context) listSaveSet(cmd BackupCommand) error {
 		}
 
 		writeSaveSetSummary(l, in.Set.Summary, in.volume)
+
+		if in.volume <= 1 {
+			writeImageSummary(l, in.Set.Volumes)
+		}
 
 		var (
 			blocks uint32
@@ -229,6 +234,64 @@ func writeSaveSetSummary(l *backupListing, s backup.Summary, volume int) {
 	l.line("")
 }
 
+// writeImageSummary writes an image save set's volume summaries after
+// the save set's, as VMS 7.1 listed FULL.BCK (testdata/inc202's I01 and
+// I02): "Image save of volume set", the number of volumes, and for each
+// volume its attributes, each label padded to 19 columns, and a blank
+// line. Nothing for a save set that isn't an image save's.
+//
+// Unconfirmed: the number of volumes is the count of volume summaries
+// (VMS's was 1, as were both its count and the summary's volume
+// number); a volume set's further volumes, each under its own "Volume
+// attributes"; the words for data check READ or WRITE set ("Read",
+// "Write").
+func writeImageSummary(l *backupListing, volumes []backup.VolumeSummary) {
+	if len(volumes) == 0 {
+		return
+	}
+
+	field := func(label, value string) {
+		l.line(fmt.Sprintf("%-19s%s", label+":", value))
+	}
+
+	l.line("Image save of volume set")
+	field("Number of volumes", fmt.Sprint(len(volumes)))
+	l.line("")
+
+	for _, v := range volumes {
+		l.line("Volume attributes")
+		field("Structure level", fmt.Sprint(v.StructureLevel>>8))
+		field("Label", v.Label)
+		field("Owner", v.OwnerName)
+		field("Owner UIC", listingUIC(v.OwnerUIC))
+		field("Creation date", listingTime(v.Created, false))
+		field("Total blocks", fmt.Sprint(v.TotalBlocks))
+		field("Access count", fmt.Sprint(v.AccessCount))
+		field("Cluster size", fmt.Sprint(v.ClusterSize))
+		field("Data check", dataCheckText(v.Characteristics))
+		field("Extension size", fmt.Sprint(v.Extension))
+		field("File protection", listingProtection(v.FileProtection))
+		field("Maximum files", fmt.Sprint(v.MaxFiles))
+		field("Volume protection", listingProtectionWith(v.Protection, "RWCD"))
+		field("Windows", fmt.Sprint(v.Windows))
+		l.line("")
+	}
+}
+
+// dataCheckText is a volume's data check characteristics as the listing
+// writes them: "No Read, No Write" with neither set.
+func dataCheckText(characteristics uint16) string {
+	words := func(bit uint16, word string) string {
+		if characteristics&bit != 0 {
+			return word
+		}
+
+		return "No " + word
+	}
+
+	return words(ondisk.VchReadCheck, "Read") + ", " + words(ondisk.VchWriteCheck, "Write")
+}
+
 // operatingSystemName is the summary's operating system code as the
 // listing names it. VMS V7.1 showed only its own ("OpenVMS VAX"); the
 // others' names are unconfirmed.
@@ -339,6 +402,13 @@ func listingFileID(id [3]uint16) string {
 // "System:RWED, Owner:RWED, Group:RE, World:". Each category has four
 // bits, read, write, execute, and delete, a bit set denying.
 func listingProtection(mask uint16) string {
+	return listingProtectionWith(mask, "RWED")
+}
+
+// listingProtectionWith is listingProtection with letters the names of
+// the four bits: "RWCD" for a volume's (VMS's "Volume protection:
+// System:RWCD, Owner:RWCD, Group:RC, World:RC").
+func listingProtectionWith(mask uint16, letters string) string {
 	categories := []string{"System", "Owner", "Group", "World"}
 	parts := make([]string, len(categories))
 
@@ -346,7 +416,7 @@ func listingProtection(mask uint16) string {
 		bits := mask >> (4 * i)
 		access := ""
 
-		for j, letter := range "RWED" {
+		for j, letter := range letters {
 			if bits&(1<<j) == 0 {
 				access += string(letter)
 			}

@@ -282,7 +282,7 @@ The program's are Phase 197's Part B. This phase's own:
 5. /FAST. (done 2026-12-22)
 6. /JOURNAL and BACKUP/LIST/JOURNAL. (done 2026-12-22)
 7. Image save sets read and listed: the volume summary record, VMS's
-   image save sets from the probe.
+   image save sets from the probe. (done 2026-12-22)
 8. BACKUP/IMAGE save, to a disk save set and to tape, with /RECORD.
 9. BACKUP/IMAGE restore, /INITIALIZE and /NOINITIALIZE; files restored
    selectively from an image save set; image compare.
@@ -325,6 +325,33 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 7: image save sets read and listed. The volume summary record
+  (type 2, after the summary in block 1) is an attribute list
+  (`backup/volsummary.go`), its types read from VMS's FULL.BCK (disk
+  and reel, the same 22 attributes) against vax/source.dsk's home
+  block: 20 structure level, 21 label, 22 owner name, 23 format
+  ("DECFILE11B  "), 25 owner UIC, 26 volume protection, 27 file
+  protection, 28 record protection (0xFE00), 29 characteristics, 30
+  creation date, 31 windows, 32 the directory pre-access limit (the
+  listing's "Access count", INITIALIZE's /ACCESSED, 3), 33 extension,
+  34 cluster size, 35 reserved files (10), 36 total blocks, 39 maximum
+  files, 40 the index file's header blocks (61: INDEXF.SYS's 70 blocks
+  less the 9 before them; /HEADERS=60 rounded to the cluster), 41 the
+  serial number, 67 a longword of 10 (the index bitmap's LBN, likely;
+  unconfirmed), 76 and 77 the retention times, 88 a word of 1 (the
+  volume's number; unconfirmed). The listing's image section
+  (`writeImageSummary`) is I01's and I02's; govax lists VMS's FULL.BCK
+  byte for byte as VMS did (`TestBackupListImage`). The incrementals on
+  the reel have no volume record. What the probe showed of an image
+  save, for subtask 8: the files in plain alphabetical order, depth
+  first (000000.DIR, A.DIR and [A], B.DIR and [B], then BACKUP.SYS to
+  VOLSET.SYS, since "." sorts before letters), 000000.DIR not walked
+  again, a lost file last as "[]LOST.TXT;1"; INDEXF.SYS, BITMAP.SYS,
+  BADBLK.SYS, and BADLOG.SYS saved header only (HEADCOPIED, no NOBACKUP
+  notice), the other reserved files whole; file IDs with RVN 1;
+  /SINCE and /EXCLUDE on an image save ignored (I03: everything saved,
+  status 1); a file specification IMGFILSPE (%X10A380C4).
 
 - Subtask 6: /JOURNAL and BACKUP/LIST/JOURNAL. The journal's format,
   read from VMS's two (`vax/inc202.bjl`, `vax/backup.bjl`; no manual

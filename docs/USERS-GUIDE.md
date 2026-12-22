@@ -6125,6 +6125,31 @@ End of save set
 As on VMS V7.1, a listing always shows every file in the save set.
 `/SELECT` and `/EXCLUDE` don't shorten it.
 
+A listing of an image save set (one that `BACKUP/IMAGE` wrote, on VMS
+or on govax) shows the saved volume's attributes after the save set
+summary, as VMS's does:
+
+```text
+Image save of volume set
+Number of volumes: 1
+
+Volume attributes
+Structure level:   2
+Label:             INC202
+Owner:
+Owner UIC:         [000200,000201]
+Creation date:     22-DEC-2026 06:47:59.39
+Total blocks:      2400
+Access count:      3
+Cluster size:      2
+Data check:        No Read, No Write
+Extension size:    8
+File protection:   System:RWED, Owner:RWED, Group:RE, World:
+Maximum files:     300
+Volume protection: System:RWCD, Owner:RWCD, Group:RC, World:RC
+Windows:           7
+```
+
 **Restoring.** The output specifier determines where the files are
 restored:
 
