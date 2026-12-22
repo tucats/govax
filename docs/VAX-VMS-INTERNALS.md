@@ -5756,6 +5756,34 @@ goroutine of its own, and may not touch the machine, so it posts the
 attach as a *host task* (`corevms/hosttask.go`), which the machine runs
 the next time it looks at its events, between two processes' turns.
 
+**Stackers.** A drive attached with `/STEP` has a *stepper*, a function
+that the attachment carries (`rms/reelstep.go`). When the drive unloads
+a reel, which DISMOUNT, `SET MAGTAPE/UNLOAD`, and a volume set's switch
+all do through `TapeUnit.Unload`, the stepper attaches the next file of
+the series in its place (`dclcmd/reelstep.go`): the same name with its
+last number increased, checked against `containers.json` again if the
+first reel came from there, and created blank with `/CREATE`. The
+volume wait then takes the reel that the stacker loaded as an
+operator's reply, with no request made (`corevms/tapevolume.go`). Only
+a forward request is served (`stackerServes`): a REMOUNT, for a volume
+before the one loaded, goes to the operators, and so does a read that
+finds a blank reel, since a blank reel may be initialized only for a
+write. A reel that the wait refuses is unloaded, which steps again, up
+to eight times before the operators are asked. When a switch is given
+up (an aborted REMOUNT, or one that no one can answer), the drive may
+hold a reel that isn't the mount's volume. The ACP marks the mount
+*lost*, and the next function that reads or writes the tape asks for
+its volume again (`readyMount`), leaving the other reel in the drive.
+
+**Tapes on the host.** `govax tape files`, `extract`, `build`, and
+`add` read and write labeled tapes without a machine
+(`internal/tapehost`). Each mounts the reel in a mount table of its
+own, in a drive that no system has, and runs rms's DIRECTORY and COPY
+on it, so the tape is read and written by the same code as at DCL.
+tapehost opens the host files that the host user names on govax's
+command line, without the host gate that a VAX process's file access
+asks, so no package but `cmd/govax` may import it.
+
 ### 8.10 What's VMS's and what isn't
 
 - **No I/O hardware and no interrupts.** No device interrupts, IRPs, fork

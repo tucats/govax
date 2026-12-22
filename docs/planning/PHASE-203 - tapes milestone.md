@@ -110,7 +110,7 @@ What the phases before it left (2026-12-22):
    VAX. (done 2026-12-22; the author's run to come)
 5. `docs/USING-TAPES.md`. (done 2026-12-22)
 6. USERS-GUIDE.md's chapters pointed at it, HELP, VAX-VMS-INTERNALS.md's
-   section 8.9 finished, MACRO32-MANUAL.md's tape examples checked.
+   section 8.9 finished, MACRO32-MANUAL.md's tape examples checked. (done 2026-12-22)
 7. The security review, SECURITY.md's Survey 3: tapes at a remote
    terminal under the host lock, `containers.json` and stepping, the
    decoders' fuzzing.
@@ -133,6 +133,17 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 6: USERS-GUIDE.md points to USING-TAPES.md beside its list of
+  manuals, at the tape bullet of "Containers in drives", and at "Files
+  on a tape"; HELP GOVAX has a Tapes topic (the help library
+  regenerated); VAX-VMS-INTERNALS.md's section 8.9 has two new
+  paragraphs, stackers (the stepper, `stackerServes`, a lost mount)
+  and tapes on the host (`internal/tapehost`, imported only by
+  cmd/govax). MACRO32-MANUAL.md's two tape examples, TAPES and SQUARES,
+  ran at govax exactly as printed, and now stay so: dclcmd's
+  `TestManualTapeExamples` reads each program and its session from the
+  manual, types the session, and holds every command's output to the
+  manual's.
 - Subtask 5: `docs/USING-TAPES.md`, the user's manual for tapes, written
   to STYLE-GUIDE.md and citing no phases: tapes in govax, tape images
   told for a user (records, tape marks, the end of the data, capacity,

@@ -41,7 +41,9 @@ that `vax.node.name` gives (see [The node name](#the-node-name)).
 MACRO-32, FORTRAN, and PL/I are each documented in a separate manual:
 the [govax MACRO-32 User's Manual](MACRO32-MANUAL.md), the [govax
 FORTRAN User's Manual](FORTRAN-MANUAL.md), and the [govax PL/I User's
-Manual](PLI-MANUAL.md).
+Manual](PLI-MANUAL.md). Tapes have a manual of their own, [Using
+tapes](USING-TAPES.md), which shows each task with an example and links
+back to the commands in this guide.
 
 ---
 
@@ -3532,7 +3534,8 @@ Container "project.dsk" detached from _GOVAX$DUA2:
   the container's size. A container is in one drive at a time.
 - A tape drive accepts a reel in the same way. A reel is a host file in
   the SIMH tape image format (`.tap`), which the SIMH VAX emulator also
-  reads and writes. An empty file is a blank reel.
+  reads and writes. An empty file is a blank reel. [Using
+  tapes](USING-TAPES.md) describes tapes task by task.
   - `STARTUP.COM` defines the tape drives, TU81s named `MUA0:` to
     `MUA3:`. The configuration key `vax.tape.drives` specifies how many
     (0 for none).
@@ -7580,9 +7583,9 @@ mount count of 1.
 
 When a labeled tape is mounted, you can use its files with the DCL
 commands, the DCL file I/O commands, and the RMS services, as on VMS
-7.1. A
-program in MACRO, FORTRAN, or PL/I uses the same calls that it uses for
-a sequential file on a disk. A tape has no directories: VMS shows its
+7.1. A program in MACRO, FORTRAN, or PL/I uses the same calls that it
+uses for a sequential file on a disk. [Using tapes](USING-TAPES.md)
+shows the tasks with examples. A tape has no directories: VMS shows its
 files in the directory `[]`, and ignores any other directory in a file
 specification for a new file.
 

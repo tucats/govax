@@ -131,6 +131,29 @@
    show it is the other kind is refused, and so is one that
    containers.json gives the other class.
 
+2 Tapes
+
+   A tape reel is a host file in the SIMH tape image format (.tap), and
+   the tape drives are MUA0:, MUA1:, and so on, four by default.  The
+   configuration key vax.tape.drives specifies how many there are.  An
+   empty file is a blank reel.
+
+   To load a reel, use SYSMAN's CONTAINER ATTACH, or govax's
+   --attach MUA0=FILE option when the system starts.  CONTAINER
+   ATTACH/CREATE creates a blank reel, and /STEP gives the drive a
+   stacker, which loads the next reel of a series when the drive
+   unloads one.  DISMOUNT unloads the reel.
+
+   INITIALIZE writes the label of a labeled tape, and MOUNT mounts it.
+   COPY, DIRECTORY, TYPE, BACKUP, and the RMS services then use its
+   files.  MOUNT/FOREIGN mounts a tape for block I/O, and SET MAGTAPE
+   positions it.
+
+   From the host shell, govax tape files, extract, build, and add read
+   and write labeled tapes without starting a VAX.
+
+   See docs/USING-TAPES.md in the source repository.
+
 2 Host_files
 
    A file name with a "/" or "\" in it, or one given /HOST, is a host
