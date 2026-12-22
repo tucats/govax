@@ -371,7 +371,12 @@ blocks, VMS 7.1 now 10).
   and HELP MOUNT say so, and the image restore examples remount with
   /NOUNLOAD.
 
-- Subtask 20 added at the author's request: SET MAGTAPE.
+- Subtask 20 added at the author's request: SET MAGTAPE. Its probe,
+  `testdata/mag202` (README.md), is written and runs through at govax
+  (every SET MAGTAPE IVKEYW there): SCRATCH mounted foreign with three
+  files DRV198 writes, each SET MAGTAPE followed by a read of the next
+  block, every qualifier, the refusals, a labeled tape, and /UNLOAD.
+  `TestMAG202Oracle` runs it; it goes to the author's simh VAX next.
 
 - Subtask 15: the documents. USERS-GUIDE.md's BACKUP section had each
   subtask's part already; now a save from [000000...] is described as

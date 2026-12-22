@@ -1,0 +1,19 @@
+! mag202.probe: Phase 202's SET MAGTAPE probe (README.md), VMS 7.1's
+! SET MAGTAPE on a TU81's foreign tape, each positioning checked by
+! DRV198's read of the next block. "govax probe" sends the program and
+! its procedure to the probe's directory on the exchange volume, makes
+! two blank reels, loads SCRATCH in MUA0:, runs mag202.script there, and
+! brings the reels back into vax/. The connection must define TAPE_LOAD
+! and TAPE_UNLOAD (the built-in simh connection's do).
+!
+!     govax probe --connection simh testdata/mag202
+PROBE mag202
+    SCRIPT "mag202.script"
+    SEND "DRV198.MAR"
+    SEND "DRV198D.COM"
+    TAPE SCRATCH AS "vax/scratch.tap"
+    TAPE LABELED AS "vax/labeled.tap"
+    LOAD SCRATCH ON "MUA0:"
+    CAPTURE "vax/mag202.capture"
+    ACCOUNT SYSTEM
+END PROBE

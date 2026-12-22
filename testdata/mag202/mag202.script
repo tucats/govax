@@ -1,0 +1,285 @@
+! mag202.script - Phase 202's SET MAGTAPE probe (README.md): VMS 7.1's
+! SET MAGTAPE on a foreign tape in a TU81, each qualifier, and where
+! each leaves the tape, which DRV198 (drv198's program, sent again)
+! shows by reading the next block. "govax probe --connection simh
+! testdata/mag202" runs it, logged in as SYSTEM at OPA0:; its default
+! directory is the probe's.
+!
+! The reels (mag202.probe):
+!
+!   SCRATCH  blank, in MUA0: from the start. W01 writes three files on
+!            it, each record 16 bytes, byte i of it its seed plus i, so
+!            a read's first longword names the record:
+!              file 1: seeds %X10, %X11, %X12, then a tape mark
+!              file 2: seeds %X20, %X21, then a tape mark
+!              file 3: seed %X30, then two tape marks (the logical end)
+!   LABELED  blank, loaded in MUA1: for X02, initialized there with a
+!            label: SET MAGTAPE on a tape that isn't foreign
+!
+! After each SET MAGTAPE, WHERE runs DRV198 and reads one block of 16
+! bytes (READLBLK 16): its BUF= line names the record read, and a tape
+! mark reads as SS$_ENDOFFILE. The read moves the tape on by a block,
+! which each case allows for. Every MOUNT is /NOASSIST, and a DISMOUNT
+! /NOUNLOAD but in U01.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+CLEANUP
+    DCL_INTERRUPT
+    DCL "SET PROCESS/PRIVILEGES=ALL"
+    DCL "IF F$GETDVI(""MUA0:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA0:"
+    DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+    DCL "DEALLOCATE/ALL"
+END CLEANUP
+
+! DEFS defines D, a drive's look (DRV198D.COM).
+PROCEDURE DEFS
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    DCL "D :== @'HERE'DRV198D"
+END PROCEDURE
+
+PROCEDURE RUNDRV
+    TYPE "RUN DRV198"
+    SYNC "DRV> " TIMEOUT 60
+END PROCEDURE
+
+PROCEDURE DRV command
+    TYPE "<$command>"
+    SYNC "DRV> " TIMEOUT 120
+END PROCEDURE
+
+PROCEDURE ENDDRV
+    TYPE "EXIT"
+    SYNC "<NUL>$ " TIMEOUT 60
+END PROCEDURE
+
+! WHERE reads the next block of MUA0: and senses the drive: the record
+! the tape was at, and DEVDEPEND's BOT, EOF, and EOT.
+PROCEDURE WHERE
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "READLBLK 16"
+    DRV "SENSEMODE 12"
+    DRV "DEASSIGN"
+    ENDDRV
+END PROCEDURE
+
+! MT runs SET MAGTAPE MUA0: with qualifiers, then shows $STATUS.
+PROCEDURE MT quals
+    DCL_STATUS "SET MAGTAPE MUA0:<$quals>" TIMEOUT 120
+END PROCEDURE
+
+SETUP
+    DEFS
+    DCL "MACRO DRV198"
+    DCL "LINK DRV198"
+END SETUP
+
+CASE S00 "the starting point: VMS's version, the tape drives"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+    DCL "SHOW DEVICE MU"
+END CASE
+
+CASE W01 "SCRATCH mounted foreign, its three files written; read back from BOT"
+    DCL "MOUNT/NOASSIST/FOREIGN MUA0:"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "REWIND"
+    DRV "WRITELBLK 16 %X10"
+    DRV "WRITELBLK 16 %X11"
+    DRV "WRITELBLK 16 %X12"
+    DRV "WRITEOF"
+    DRV "WRITELBLK 16 %X20"
+    DRV "WRITELBLK 16 %X21"
+    DRV "WRITEOF"
+    DRV "WRITELBLK 16 %X30"
+    DRV "WRITEOF"
+    DRV "WRITEOF"
+    DRV "REWIND"
+    DRV "READLBLK 16"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE R01 "/REWIND, alone and with /LOG; at BOT already"
+    MT "/REWIND"
+    WHERE
+    MT "/REWIND/LOG"
+    MT "/REWIND/LOG"
+    WHERE
+END CASE
+
+CASE K01 "/SKIP=FILES:n forward: 1, 0, 2 more, past the logical end"
+    MT "/REWIND"
+    MT "/SKIP=FILES:1/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=FILES:0/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=FILES:2"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=FILES:3/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=FILES:10/LOG"
+    WHERE
+END CASE
+
+CASE K02 "/SKIP=FILES:-n: back over tape marks, at a tape mark and inside a file, to BOT"
+    MT "/REWIND"
+    MT "/SKIP=FILES:2"
+    MT "/SKIP=FILES:-1/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=FILES:2"
+    MT "/SKIP=FILES:-2/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=BLOCK:4"
+    MT "/SKIP=FILES:-1/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=FILES:1"
+    MT "/SKIP=FILES:-5/LOG"
+    WHERE
+END CASE
+
+CASE K03 "/SKIP=BLOCK:n and RECORD:n: forward, across a tape mark, back, 0, the limit"
+    MT "/REWIND"
+    MT "/SKIP=BLOCK:2/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=RECORD:2/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=BLOCK:5"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=BLOCK:4"
+    MT "/SKIP=BLOCK:-2/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=RECORD:3"
+    MT "/SKIP=RECORD:-1/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=RECORD:0/LOG"
+    MT "/SKIP=RECORD:32767/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=RECORD:32768"
+    MT "/SKIP=BLOCK:-5/LOG"
+    WHERE
+END CASE
+
+CASE K04 "/SKIP=END_OF_TAPE; /SKIP and /REWIND together; two /SKIP options; a bad option"
+    MT "/REWIND"
+    MT "/SKIP=END_OF_TAPE/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=FILES:1/REWIND/LOG"
+    WHERE
+    MT "/REWIND"
+    MT "/SKIP=(FILES:1,BLOCK:1)/LOG"
+    WHERE
+    MT "/SKIP=FILES"
+    MT "/SKIP=BLOCKS:1"
+    MT "/SKIP=FILES:X"
+    MT "/SKIP"
+    MT ""
+END CASE
+
+CASE E01 "/END_OF_FILE: a tape mark written after file 3's, then read back from file 3"
+    MT "/REWIND"
+    MT "/SKIP=FILES:3/LOG"
+    MT "/END_OF_FILE/LOG"
+    MT "/REWIND"
+    MT "/SKIP=FILES:2"
+    RUNDRV
+    DRV "ASSIGN MUA0:"
+    DRV "READLBLK 16"
+    DRV "READLBLK 16"
+    DRV "READLBLK 16"
+    DRV "READLBLK 16"
+    DRV "READLBLK 16"
+    DRV "DEASSIGN"
+    ENDDRV
+END CASE
+
+CASE D01 "/DENSITY: away from BOT and at it; the TU81's 1600 and 6250, DEFAULT, 800, others"
+    MT "/REWIND"
+    MT "/SKIP=FILES:1"
+    MT "/DENSITY=6250/LOG"
+    MT "/REWIND"
+    MT "/DENSITY=6250/LOG"
+    DCL "D MUA0:"
+    MT "/DENSITY=1600"
+    MT "/DENSITY=DEFAULT"
+    MT "/DENSITY=800"
+    MT "/DENSITY=TK50"
+    MT "/DENSITY=BOGUS"
+    MT "/DENSITY=16"
+    MT "/DENSITY"
+    DCL "D MUA0:"
+END CASE
+
+CASE Q01 "/LOGSOFT, /MEDIA_FORMAT, /RETENSION, /FAST_SKIP, /LOG alone"
+    MT "/LOGSOFT"
+    MT "/NOLOGSOFT"
+    MT "/MEDIA_FORMAT=COMPACTION"
+    MT "/MEDIA_FORMAT=NOCOMPACTION"
+    MT "/RETENSION"
+    MT "/RETENSION/REWIND/LOG"
+    MT "/FAST_SKIP=ALWAYS"
+    MT "/LOG"
+    MT "/NOLOG/REWIND"
+    WHERE
+END CASE
+
+! MUA1: is empty here: a $QIO to an empty drive waits for a reel
+! (drv198's Y01), so X01 doesn't name it; X02 has it loaded.
+CASE X01 "refusals: no privileges; a disk; a drive the system hasn't; a logical name not a device"
+    MT "/REWIND"
+    DCL "SET PROCESS/PRIVILEGES=(NOALL,TMPMBX,NETMBX)"
+    MT "/SKIP=FILES:1"
+    MT "/REWIND"
+    DCL "SET PROCESS/PRIVILEGES=ALL"
+    DCL_STATUS "SET MAGTAPE SYS$SYSDEVICE:/REWIND"
+    DCL_STATUS "SET MAGTAPE MUA9:/REWIND"
+    DCL_STATUS "SET MAGTAPE NOSUCH:/REWIND"
+END CASE
+
+TAPE_LOAD 1 "<$TAPE_LABELED>"
+
+CASE X02 "a labeled tape mounted, and one loaded but not mounted"
+    DCL_STATUS "SET MAGTAPE MUA1:/REWIND"
+    DCL "INITIALIZE MUA1: LBL202" TIMEOUT 120
+    DCL "MOUNT/NOASSIST MUA1: LBL202" TIMEOUT 120
+    DCL_STATUS "SET MAGTAPE MUA1:/REWIND"
+    DCL_STATUS "SET MAGTAPE MUA1:/SKIP=FILES:1/LOG"
+    DCL_STATUS "SET MAGTAPE MUA1:/DENSITY=6250"
+    DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+END CASE
+
+TAPE_UNLOAD 1
+
+CASE U01 "/UNLOAD: the drive and the mount after it, and DISMOUNT"
+    MT "/UNLOAD/LOG"
+    DCL "D MUA0:"
+    DCL "SHOW DEVICE MUA0:"
+    DCL_STATUS "SET MAGTAPE MUA0:/REWIND"
+    DCL_STATUS "DISMOUNT MUA0:"
+END CASE
