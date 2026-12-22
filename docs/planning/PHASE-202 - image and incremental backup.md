@@ -1,62 +1,310 @@
 # Phase 202 — Image and incremental backup
 
-**Status:** drafted 2026-12-20 with the tape program's plan, to reserve
-the number; not started. The program's plan, decisions, and the
-author's review are in
+**Status:** started 2026-12-22: the survey, decisions, and subtasks
+written; the probe inc202 written, for the author's run on simh. The
+tape program's plan, its decisions, and the author's review are in
 [Phase 197](PHASE-197%20-%20tapes%20plan%20and%20containers.md) (Parts A
-to C). When this phase starts, its survey and decisions are written
-here, and the subtasks below are revised from what the phases before it
-found.
+to C); its Decision 12 is this phase's charge.
 
 ## Goal
 
-BACKUP complete for a volume and its schedule: BACKUP/IMAGE save and
-restore, /SINCE=BACKUP with /RECORD, BACKUP/INCREMENTAL restore, and the
-other qualifiers the manual's incremental examples use (/DELETE, /FAST,
-/JOURNAL), to tape and to disk save sets (the author's item 6; Phase
-197, Decision 12).
+BACKUP complete for a volume and its schedule (the author's item 6;
+Phase 197, Decision 12, "let's try to be complete"):
+
+- BACKUP/IMAGE: a volume saved whole, to tape or to a disk save set;
+  restored to a disk mounted foreign, initialized from the save set
+  (or, with /NOINITIALIZE, from its own home block); compared.
+- Incremental backup in the manual's form: BACKUP/RECORD
+  .../SINCE=BACKUP saves, and BACKUP/INCREMENTAL restores of them over
+  an image restore, newest first, files deleted since left out.
+- The other qualifiers the manual's examples use, and every qualifier of
+  VMS 7.1's BACKUP that a tape or a volume touches: /DELETE, /FAST,
+  /JOURNAL (and BACKUP/LIST/JOURNAL), /CONFIRM, /PHYSICAL, and the
+  rest the probe finds VMS 7.1 has.
 
 ## Survey
 
-To be written when the phase starts, from the probe and the fixtures
-the phases before it left.
+### What the manual says
+
+The *HP OpenVMS System Management Utilities Reference Manual A–L*,
+chapter 7 (`VMS SYSAdmin I.txt`), is the reference. It describes
+OpenVMS 8.x's BACKUP; what VMS 7.1's BACKUP (V6.2) lacks of it is for
+the probe to find (Q01).
+
+**The kinds of operation (7.1).** An image backup saves every file of a
+volume; the first backup of a disk must be one. An image restore
+initializes the output disk and restores the whole volume; an image
+copy initializes the output disk and copies a volume; an image compare
+compares whole volumes. An incremental backup saves the files created
+or modified since the last /RECORD backup; an incremental restore,
+`/INCREMENTAL`, restores one. A physical operation copies, saves,
+restores, or compares a volume's logical blocks, ignoring its
+structure. File-selection qualifiers aren't allowed in an image save
+or copy; files may be restored selectively from an image save set.
+
+**/IMAGE (7–51).**
+
+- Needs write access to INDEXF.SYS and BITMAP.SYS, or a write-locked
+  input, and read access to every file. BACKUP opens the index file to
+  synchronize with the file system.
+- The input and output devices must differ, except that an image save
+  may write a save set to a disk.
+- A save takes every file, those marked for delete and lost files (no
+  directory entry) too. A NOBACKUP file's attributes are saved but not
+  its contents, unless /IGNORE=NOBACKUP. A file open for write by
+  another user is left out, attributes and all, unless
+  /IGNORE=INTERLOCK.
+- A restore or copy initializes the output from the save set's volume
+  summary record, unless /NOINITIALIZE, which keeps the output's own
+  initialization data. Every file is restored. The output is mounted
+  /FOREIGN. Files are stored contiguously, so their placement changes.
+  The structure level can't change.
+- With a volume set, the output must have as many volumes as the
+  input.
+- The example's /LOG lines are CREATED for each file, the reserved
+  files among them ([000000]000000.DIR, BACKUP.SYS, CONTIN.SYS,
+  CORIMG.SYS, VOLSET.SYS, ...).
+
+**/INITIALIZE (7–55).** Valid only with /IMAGE in a restore or copy (and
+for sequential-disk save sets, which govax hasn't). /INITIALIZE is the
+default for an image restore. /NOINITIALIZE uses the data on the
+output volume, which must be a Files-11 volume of the save set's
+structure level. The storage bitmap is sized for the whole physical
+volume.
+
+**/INCREMENTAL (7–53).**
+
+- Only a restore. The output names a device only. No input save-set
+  qualifiers. /BY_OWNER=ORIGINAL is assumed. ODS-2 only.
+- The procedure: an image restore of the newest image save set (which
+  must have been written /IMAGE/RECORD); then the volume mounted
+  file-structured; then the incremental save sets since, newest first.
+  The manual says the result is right in any order, newest first being
+  the quickest.
+
+**/SINCE=BACKUP (7–87) and /BACKUP (7–17).** `/BACKUP` selects by the
+backup date that /RECORD writes, and also takes files that have none.
+`/SINCE=BACKUP` compares each file with its own backup date. Do an
+image backup with /RECORD first; without one, an incremental saves
+more than it must, to make a restore work. /NOINCREMENTAL's entry
+(7–70) adds the version history: VMS 6.2 didn't save the files and
+subdirectories under a modified directory, VMS 7.0 and 7.1 save all of
+them, and /NOINCREMENTAL (7.2 on) turns that off.
+
+**/RECORD (7–77).** Only in a save or copy, on ODS-2 or ODS-5. SYSPRV is
+needed "to use the /RECORD qualifier on files". The date written is
+the save set's creation time. /VERIFY failures aren't recorded. Not
+with /DELETE, /COMPARE, or /PHYSICAL.
+
+**/DELETE (7–33).** Only in a save or copy. The selected files are
+deleted after every file has been processed. Files the user may not
+delete aren't. With /VERIFY, files that fail aren't deleted. Not with
+/PHYSICAL, /RECORD, or /COMPARE.
+
+**/FAST (7–41).** A save's input is found by scanning the index file
+for files that match, not by walking directories. It needs write
+access to INDEXF.SYS, or a write-locked input. Ignored with /IMAGE,
+which scans so anyway. Not in a restore.
+
+**/JOURNAL (7–59).**
+
+- A save writes a journal, SYS$DISK:[]BACKUP.BJL by default, file type
+  .BJL. A journal that exists is appended to; an empty file starts it
+  anew.
+- `BACKUP/LIST/JOURNAL[=file]`, with no specifiers, lists it, to
+  SYS$OUTPUT or /LIST's file. /BEFORE, /SINCE (the save set's creation
+  time), /EXCLUDE, and /SELECT pick its files.
+- The example's listing: "Listing of BACKUP journal", "Journal file
+  _DB1:[SYSMGR]ARCH.BJL;1 ON 7-OCT-2002 00:45:43.01", "Save set
+  WKLY.BCK, created on ...", "Volume number 1, volume label WKL101",
+  then the files, indented.
+- Not with /PHYSICAL.
+
+**/PHYSICAL (7–73).**
+
+- The specifiers are devices, and must differ.
+- Fatal with /DELETE, /IMAGE, /INCREMENTAL, /JOURNAL, and /RECORD.
+- The output disk is mounted /FOREIGN. The input is mounted /FOREIGN,
+  or the user has LOG_IO or PHY_IO.
+- Tapes are mounted foreign by BACKUP itself.
+- A physical save set is read only by a physical operation, and a file
+  save set only by a file operation.
+
+**/CONFIRM (7–28).** An input file-selection qualifier. Each file is
+asked about ("DISK$DEFAULT:[WONDER]CRE.LIS;1, copy? (Y or N): ", a
+space after the colon), Y or YES processing it.
+
+**The rest of the 8.x list.** /ALIAS, /CONVERT, /FILES_SELECTED,
+/HEADER_ONLY, /INPUT_FILES, /NOINCREMENTAL, and /TRUNCATE are later
+than VMS 7.1, or concern what govax hasn't (ODS-5, shelving).
+/OWNER_UIC is /BY_OWNER's old name. /VOLUME picks one volume of a disk
+volume set, which govax hasn't. The probe asks VMS 7.1 which of them
+it takes (Q01).
+
+### What govax has
+
+- Phases 69, 139, 196, and 201: BACKUP saves, restores, lists, and
+  compares files and save sets, on disk and tape.
+  - /RECORD writes each saved file's backup date
+    (`backupSave.record`).
+  - /BACKUP is a date kind for /SINCE and /BEFORE
+    (`dclcmd/selection.go`), with TODAY, TOMORROW, and YESTERDAY but
+    no BACKUP keyword.
+- No /IMAGE, /INCREMENTAL, /INITIALIZE, /DELETE, /FAST, /JOURNAL,
+  /CONFIRM, or /PHYSICAL in console.dcl's BACKUP.
+- `BackupOperationFor` refuses a command with no save set on either
+  side (govax's NOSAVESET): BACKUP has no copy and no file-to-file
+  compare.
+- `internal/backup` reads records of type 1 (summary), 3 (file), and 4
+  (VBN), and skips the rest. Types 2 (volume summary), 5 (physical
+  volume attributes), and 6 (logical blocks) are an image or physical
+  save's: named, never seen.
+- ods2 v0.1.43:
+  - `Initialize` takes `InitializeOptions` (label, owner, protections,
+    cluster, maximum files, extension, headers, directories, index
+    position).
+  - `CreateHeader` takes the next free header. There's no way to give
+    a file the number it had, which an image restore needs if VMS
+    keeps file IDs (the probe will tell).
+- `govax probe` gives VMS reels (TAPE) but no disks. An image restore
+  needs a scratch disk on simh's VAX, mounted foreign.
+
+### What the probe settles
+
+- The image save set: the volume summary record's attributes, which
+  files are saved and in what order (the reserved files, a lost file, a
+  NOBACKUP file), and the listing of one (/LIST, /FULL).
+- The image restore: the volume's parameters taken from the summary
+  (label, cluster size, maximum files, headers, owner, protection) and
+  with /NOINITIALIZE from the target; the file IDs, the placement
+  (contiguous), the order of the files, the reserved files' sizes, and
+  /LOG's lines.
+- The incremental save: which files /SINCE=BACKUP takes in 7.1
+  (directories modified, the files under them), with /RECORD on the
+  image before it and without, and what its listing shows.
+- The incremental restore: files deleted since the image taken away,
+  renamed files, new directories, the order rule, and its messages.
+- /DELETE, /FAST (the order of the files), /CONFIRM's prompt and
+  answers, /JOURNAL's file (fetched as bytes) and its listing,
+  /PHYSICAL's save set and its restore and compare, BACKUP copy and
+  compare between disks (file and image), and the refusals of the
+  qualifiers' combinations.
+- Which of the 8.x qualifiers VMS 7.1 takes.
 
 ## Decisions
 
-The program's are Phase 197's Part B. This phase's own are written here
-when it starts.
+The program's are Phase 197's Part B. This phase's own:
 
-## Subtasks (draft)
+1. **The probe first.** inc202 settles the formats that nothing else
+   shows: the volume summary record, the image save's files, the
+   journal file, the physical save set. The code that depends on them
+   waits for its run. The selection rules, /CONFIRM, and /DELETE
+   don't, and come first.
+2. **A probe's disks.** A probe file gets DISK lines, as it has TAPE
+   lines: `DISK name [FROM "fixture.dsk"] [AS "host.dsk"] [BLOCKS n]`,
+   a blank disk of n blocks (zeros) or a copy of a fixture, brought back
+   with AS. The connection loads one with DISK_LOAD unit file TYPE and
+   takes it out with DISK_UNLOAD unit:
+   - simh's: `SET RQn type` and `ATTACH RQn file` at sim>;
+   - govax's: a new statement, `ATTACH DISK "DUA2:" "file" WRITE` (and
+     `DETACH DISK`), out of band like ATTACH REEL.
 
-1. `/SINCE=BACKUP` (each file's revision date against its own backup
-   date), with /RECORD as it is.
-2. BACKUP/IMAGE save of a volume, to tape or a disk save set, with
-   /RECORD.
-3. BACKUP/IMAGE restore to an attached container: the volume
-   initialized from the save set (and /NOINITIALIZE), its files and
-   directories as saved.
-4. BACKUP/INCREMENTAL restore: an image save set and its incrementals,
-   newest first, files deleted since the image left out, as VMS does.
-5. The qualifiers the manual's incremental examples use and govax lacks:
-   /DELETE after a save, /FAST, /JOURNAL (and BACKUP/LIST of a
-   journal), and any other qualifier of VMS 7.1's BACKUP that a tape or
-   a volume set touches (the review: "let's try to be complete").
-6. The probe inc202 (an image, two incrementals, a restore) and its
-   oracle.
-7. The documents.
+   inc202's disks are RX33s, 2400 blocks (1.2 MB), small enough to
+   commit as VMS left them (Phase 197, Decision 10), as DUA2: and
+   DUA3: (simh's RQ2 and RQ3).
+3. **The image save set as VMS writes it.** The volume summary record,
+   the reserved files' records, and the order of the files follow the
+   probe's save sets, read from their bytes as Phase 69's were.
+4. **Image restore through ods2.** The target is initialized with
+   ods2's `Initialize` from the volume summary (or its own home block),
+   then the files are created contiguously in the save set's order.
+   File IDs and placement follow what the probe shows. New ods2 API
+   (a header given its file number, contiguous allocation) needs an
+   ods2 tag, which needs the author's leave (Question 3).
+5. **/INCREMENTAL as VMS does it.** The rule for deleted and renamed
+   files comes from the probe's restores. The working guess: an
+   incremental save set holds every directory whole, and a restore
+   removes the files a restored directory no longer lists.
+6. **Copy and file-to-file compare** (Question 1). An image copy is
+   one of /IMAGE's four operations, and /DELETE, /RECORD, and
+   /INITIALIZE apply to copies. So BACKUP's copy (files to files,
+   volume to volume) and compare (files with files, volume with
+   volume) are proposed for this phase. govax's NOSAVESET goes.
+7. **/PHYSICAL** (Question 2): save, restore, copy, and compare of a
+   volume's logical blocks, to tape or a disk save set, in VMS's
+   physical save set format.
+8. **The qualifiers VMS 7.1 hasn't.** Those the probe finds VMS 7.1
+   doesn't take stay out of the grammar, so DCL refuses them as
+   VMS's does (IVQUAL). /VOLUME, if VMS 7.1 takes it, is accepted and
+   refused for want of disk volume sets ("not yet supported").
+9. **The journal in VMS's format.** A BJL file is written as VMS's
+   are, from the probe's fetched journals, so that VMS's BACKUP lists
+   govax's journal and the reverse.
+10. **Privileges as the manual gives them.** /IMAGE and /FAST need
+    write access to the input's INDEXF.SYS (or a write-locked
+    volume). /RECORD needs SYSPRV. /PHYSICAL's input needs a foreign
+    mount, LOG_IO, or PHY_IO. The output of an image restore, image
+    copy, or physical restore is a volume mounted foreign. The probe
+    runs as SYSTEM, so the refusals' messages are govax's choice
+    where it doesn't show them (unconfirmed).
+
+## Questions for the author
+
+1. **Copy operations.** Is BACKUP's copy (files to files, `BACKUP/IMAGE
+   DUA2: DUA3:`) and disk-to-disk compare in this phase's scope
+   (Decision 6), or a later one?
+2. **/PHYSICAL.** In scope (Decision 7)?
+3. **ods2.** May I tag and push ods2 for the image restore's new API
+   (Decision 4), as earlier phases did?
+4. **simh's disks.** inc202 puts RX33 disks in RQ2 and RQ3 (DUA2: and
+   DUA3:) at sim>, as reels go in the TQ. Are RQ2 and RQ3 free in your
+   simh configuration?
+
+## Subtasks
+
+1. The survey, decisions, and subtasks; the probe inc202 written.
+2. A probe's disks: DISK lines, ATTACH DISK and DETACH DISK, DISK_LOAD
+   and DISK_UNLOAD in the built-in connections; inc202 checked with
+   `govax probe --check` and run at govax.
+3. /SINCE=BACKUP and the incremental save's selection (VMS 7.1's rule
+   for modified directories); /RECORD's privilege.
+4. /CONFIRM and /DELETE.
+5. /FAST.
+6. /JOURNAL and BACKUP/LIST/JOURNAL.
+7. Image save sets read and listed: the volume summary record, VMS's
+   image save sets from the probe.
+8. BACKUP/IMAGE save, to a disk save set and to tape, with /RECORD.
+9. BACKUP/IMAGE restore, /INITIALIZE and /NOINITIALIZE; files restored
+   selectively from an image save set; image compare.
+10. BACKUP/INCREMENTAL restore.
+11. Copy and compare between disks, files and volumes (if Question 1
+    says so).
+12. /PHYSICAL (if Question 2 says so).
+13. The remaining qualifiers VMS 7.1 has (Q01's answer), and the
+    refusals of their combinations.
+14. `TestINC202Oracle`, held to the probe's captures, reels, and disks.
+15. The documents.
 
 ## Probe
 
-`inc202`, run on the author's simh VAX by `govax probe` (Phase 197,
-subtask 6) before the code it settles; its captures and its `.tap` files
-are committed in `testdata/inc202`, and its oracle compares both (Phase
-197, Decision 11).
+`inc202` (`testdata/inc202`, its README.md), run on the author's simh
+VAX by `govax probe` before the code it settles. Its captures, `.tap`
+files, disks, and fetched save set and journal files are committed in
+`testdata/inc202/vax`, and its oracle compares them (Phase 197,
+Decision 11).
 
 ## Where things stand
 
-Drafted; not started.
+Started 2026-12-22. The survey, decisions, and subtasks are written,
+and the questions are with the author.
 
 ## Progress log
+
+### 2026-12-22 (the phase starts)
+
+- Subtask 1: the survey (the manual's chapter 7, govax's BACKUP and
+  ods2), ten decisions, four questions for the author, and fifteen
+  subtasks.
 
 ### 2026-12-20
 
