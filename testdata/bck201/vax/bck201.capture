@@ -1,0 +1,4001 @@
+# probe testdata/bck201/bck201.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/bck201.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/bck201.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 21-DEC-2026 21:13:00.27
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.81  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.81  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.81  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;30<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.81  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;30
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.87  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.88  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:02.89  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               21-DEC-2026 21:13:02.89
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 21-DEC-2026 21:13:02.95
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     667
+|   Direct I/O count:               649         Peak page file size:      4267
+|   Page faults:                   4237         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.15   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.69<CR>
+# simh.connection:27 SYNC QUIET 2
+# bck201.probe:1 LOGIN SYSTEM
+# bck201.probe:1.2 LOGIN_DIALOG SYSTEM
+# bck201.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# bck201.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# bck201.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# bck201.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# bck201.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 21-DEC-2026 17:39
+:     Last non-interactive login on Monday, 21-DEC-2026 17:08<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# bck201.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# bck201.probe:1.2.7 WHEN "<NUL>"
+# bck201.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/bck201.dsk"
+# bck201.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# bck201.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# bck201.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# bck201.probe:2.2.2 WHEN "<NUL>$ "
+# bck201.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# bck201.probe:4 PROBE_DIRECTORY "DUA1:[BCK201]"
+# bck201.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[BCK201]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[BCK201]
+# bck201.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# bck201.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# bck201.probe:4.2.2 WHEN "<NUL>$ "
+# bck201.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# bck201.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[BCK201]"
+|
+: <CR><NUL>$<SP>
+# bck201.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# bck201.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/bck201/bck201.script started
+# 39 SET SIZE 80 24
+# 40 SET TIMEOUT 60
+# 45 SET KEYDELAY 50
+# 47 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 398 SETUP
+# 399 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 399.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 399.2 SYNC "<NUL>$ " TIMEOUT 60
+# 400 DCL "D :== @'HERE'TP197D"
+# 400.1 TYPE "D :== @'HERE'TP197D"
+| D :== @'HERE'TP197D
+: <CR><NUL>$<SP>
+# 400.2 SYNC "<NUL>$ " TIMEOUT 60
+# 401 DCL "@BCK201M" TIMEOUT 900
+# 401.1 TYPE "@BCK201M"
+| @BCK201M
+: <CR><NUL>$<SP>
+# 401.2 SYNC "<NUL>$ " TIMEOUT 900
+# 407 DCL "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+# 407.1 TYPE "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+| QM = F$SEARCH("SYS$SYSTEM:QMAN$MASTER.DAT")
+: <CR><NUL>$<SP>
+# 407.2 SYNC "<NUL>$ " TIMEOUT 60
+# 408 DCL "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+# 408.1 TYPE "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+| IF QM .EQS. "" THEN START/QUEUE/MANAGER/NEW_VERSION
+: <CR><NUL>$<SP>
+# 408.2 SYNC "<NUL>$ " TIMEOUT 60
+# 410 QUEUE_GONE
+# 410.1 DCL "@BCK201Q BCK201"
+# 410.1.1 TYPE "@BCK201Q BCK201"
+| @BCK201Q BCK201
+: <CR><NUL>$<SP>
+# 410.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 410.2 DCL "STOP/QUEUE/RESET BCK201"
+# 410.2.1 TYPE "STOP/QUEUE/RESET BCK201"
+| STOP/QUEUE/RESET BCK201
+: <CR><NUL>$<SP>
+# 410.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 410.3 DCL "DELETE/QUEUE BCK201"
+# 410.3.1 TYPE "DELETE/QUEUE BCK201"
+| DELETE/QUEUE BCK201
+: <CR><NUL>$<SP>
+# 410.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 411 DCL "INITIALIZE/QUEUE/BATCH BCK201"
+# 411.1 TYPE "INITIALIZE/QUEUE/BATCH BCK201"
+| INITIALIZE/QUEUE/BATCH BCK201
+: <CR><NUL>$<SP>
+# 411.2 SYNC "<NUL>$ " TIMEOUT 60
+# 412 DCL "START/QUEUE BCK201"
+# 412.1 TYPE "START/QUEUE BCK201"
+| START/QUEUE BCK201
+: <CR><NUL>$<SP>
+# 412.2 SYNC "<NUL>$ " TIMEOUT 60
+# 413 DCL "REPLY/ENABLE"
+# 413.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:13:27.70  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 413.2 SYNC "<NUL>$ " TIMEOUT 60
+# 414 END SETUP
+# 416 CASE S00 "the starting point: VMS's version, the files the save sets hold, the drive"
+# 417 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+# 417.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION")
+| <CR>V7.1   <SP>
+: <CR><NUL>$<SP>
+# 417.2 SYNC "<NUL>$ " TIMEOUT 60
+# 418 DCL "DIRECTORY/SIZE=ALL/DATE TP197T.TXT,TP197B.BIN,MID.DAT,BIG%.DAT"
+# 418.1 TYPE "DIRECTORY/SIZE=ALL/DATE TP197T.TXT,TP197B.BIN,MID.DAT,BIG%.DAT"
+| DIRECTORY/SIZE=ALL/DATE TP197T.TXT,TP197B.BIN,MID.DAT,BIG%.DAT
+|
+| Directory DUA1:[BCK201]
+|
+| TP197T.TXT;1               1/3        21-DEC-2026 21:12:48.49
+| TP197B.BIN;1               4/6        21-DEC-2026 21:12:48.49
+| MID.DAT;1                 80/81       21-DEC-2026 21:13:13.89
+| BIG1.DAT;1              1390/1392     21-DEC-2026 21:13:13.98
+| BIG2.DAT;1              1390/1392     21-DEC-2026 21:13:15.49
+|
+| Total of 5 files, 2865/2874 blocks.
+: <CR><NUL>$<SP>
+# 418.2 SYNC "<NUL>$ " TIMEOUT 60
+# 419 DCL "D MUA1:"
+# 419.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X000004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000000
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000000
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                2048
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 419.2 SYNC "<NUL>$ " TIMEOUT 60
+# 420 END CASE S00 passed
+# 424 CASE W01 "a blank reel: BACKUP's own mount refused (QUIT unloads it), then OVERWRITE with /REWIND and a label; the drive after it; the listing"
+# 425 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 425.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 425.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 425.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 425.2 TAPE_UNLOAD 1
+# 425.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 425.2.2 WAIT "sim> " TIMEOUT 30
+# 425.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 425.2.4 WAIT "sim> " TIMEOUT 30
+# 425.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 425.2.6 SYNC QUIET 1
+# 425.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 425.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 425.3.2 WAIT "sim> " TIMEOUT 30
+# 425.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blank1.tap' scanned as SIMH format
+: sim><SP>
+# 425.3.12 WAIT "sim> " TIMEOUT 30
+# 425.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 425.3.14 SYNC QUIET 1
+# 426 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:A0.BCK/LABEL=BCK001" "QUIT"
+# 426.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:A0.BCK/LABEL=BCK001"
+: BACKUP/NOASSIST TP197T.TXT MUA1:A0.BCK/LABEL=BCK001
+# 426.2 ASK "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, BCK001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 426.2.1 WAIT FIRST TIMEOUT 300
+# 426.2.2 WHEN "BACKUP> "
+# 426.2.3 SYNC QUIET 2
+# 426.2.4 TYPE "QUIT"
+: QUIT
+# 426.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-ABORT, operator requested abort on fatal error
+: <CR><NUL>$<SP>
+# 426.3.1 WAIT FIRST TIMEOUT 300
+# 426.3.2 WHEN "<NUL>$ "
+# 426.3.34 DCL "SHOW SYMBOL $STATUS"
+# 426.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3819C"
+: <CR><NUL>$<SP>
+# 426.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 427 DCL "D MUA1:"
+# 427.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000018
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000011
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 17
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                8192
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 427.2 SYNC "<NUL>$ " TIMEOUT 60
+# 428 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 428.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 428.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 428.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 428.2 TAPE_UNLOAD 1
+# 428.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 428.2.2 WAIT "sim> " TIMEOUT 30
+# 428.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 428.2.4 WAIT "sim> " TIMEOUT 30
+# 428.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 428.2.6 SYNC QUIET 1
+# 428.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 428.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 428.3.2 WAIT "sim> " TIMEOUT 30
+# 428.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blank1.tap' scanned as SIMH format
+: sim><SP>
+# 428.3.12 WAIT "sim> " TIMEOUT 30
+# 428.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 428.3.14 SYNC QUIET 1
+# 429 ASKED "BACKUP/NOASSIST/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/LABEL=BCK001" "OVERWRITE"
+# 429.1 TYPE "BACKUP/NOASSIST/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/LABEL=BCK001"
+: BACKUP/NOASSIST/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/LABEL=BCK001
+# 429.2 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, BCK001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 429.2.1 WAIT FIRST TIMEOUT 300
+# 429.2.2 WHEN "BACKUP> "
+# 429.2.3 SYNC QUIET 2
+# 429.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 429.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is BCK00
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, BCK001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[BCK201]TP197T.TXT;1
+| %BACKUP-S-COPIED, copied DUA1:[BCK201]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 429.3.1 WAIT FIRST TIMEOUT 300
+# 429.3.2 WHEN "<NUL>$ "
+# 429.3.34 DCL "SHOW SYMBOL $STATUS"
+# 429.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 429.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 430 DCL "D MUA1:"
+# 430.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000047
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020F
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = BCK001
+| #  LOGVOLNAM = TAPE$BCK001
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                 71
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                8192
+|
+|     Volume label            "BCK001"    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 430.2 SYNC "<NUL>$ " TIMEOUT 60
+# 431 BK "BACKUP/LIST/NOASSIST MUA1:A1.BCK/REWIND"
+# 431.1 TYPE "BACKUP/LIST/NOASSIST MUA1:A1.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:A1.BCK/REWIND
+# 431.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          A1.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:14:03.69
+| Command:           BACKUP/NOASSIST/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/
+| LABEL=BCK001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+| <CR>[BCK201]TP197B.BIN;1                                        4  21-DEC-2026 21:12
+|
+| Total of 2 files, 5 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 431.2.1 WAIT FIRST TIMEOUT 300
+# 431.2.2 WHEN "<NUL>$ "
+# 431.2.34 DCL "SHOW SYMBOL $STATUS"
+# 431.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 431.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 432 END CASE W01 passed
+# 434 CASE W02 "save sets appended: the label given, the label taken from the name, and a name that matches no label (QUIT)"
+# 435 BK "BACKUP/NOASSIST/LOG MID.DAT MUA1:A2.BCK/LABEL=BCK001"
+# 435.1 TYPE "BACKUP/NOASSIST/LOG MID.DAT MUA1:A2.BCK/LABEL=BCK001"
+: BACKUP/NOASSIST/LOG MID.DAT MUA1:A2.BCK/LABEL=BCK001
+# 435.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK201]MID.DAT;1
+: <CR><NUL>$<SP>
+# 435.2.1 WAIT FIRST TIMEOUT 300
+# 435.2.2 WHEN "<NUL>$ "
+# 435.2.34 DCL "SHOW SYMBOL $STATUS"
+# 435.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 435.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 436 BK "BACKUP/NOASSIST/LOG TP197B.BIN MUA1:BCK001X.BCK"
+# 436.1 TYPE "BACKUP/NOASSIST/LOG TP197B.BIN MUA1:BCK001X.BCK"
+: BACKUP/NOASSIST/LOG TP197B.BIN MUA1:BCK001X.BCK
+# 436.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK201]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 436.2.1 WAIT FIRST TIMEOUT 300
+# 436.2.2 WHEN "<NUL>$ "
+# 436.2.34 DCL "SHOW SYMBOL $STATUS"
+# 436.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 436.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 437 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:OTHER.BCK" "QUIT"
+# 437.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:OTHER.BCK"
+: BACKUP/NOASSIST TP197T.TXT MUA1:OTHER.BCK
+# 437.2 ASK "QUIT"
+|
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 437.2.1 WAIT FIRST TIMEOUT 300
+# 437.2.2 WHEN "BACKUP> "
+# 437.2.3 SYNC QUIET 2
+# 437.2.4 TYPE "QUIT"
+: QUIT
+# 437.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-ABORT, operator requested abort on fatal error
+: <CR><NUL>$<SP>
+# 437.3.1 WAIT FIRST TIMEOUT 300
+# 437.3.2 WHEN "<NUL>$ "
+# 437.3.34 DCL "SHOW SYMBOL $STATUS"
+# 437.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3819C"
+: <CR><NUL>$<SP>
+# 437.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 438 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 438.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 438.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 438.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 438.2 TAPE_UNLOAD 1
+# 438.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 438.2.2 WAIT "sim> " TIMEOUT 30
+# 438.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 438.2.4 WAIT "sim> " TIMEOUT 30
+# 438.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 438.2.6 SYNC QUIET 1
+# 438.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 438.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 438.3.2 WAIT "sim> " TIMEOUT 30
+# 438.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blank1.tap' scanned as SIMH format
+: sim><SP>
+# 438.3.12 WAIT "sim> " TIMEOUT 30
+# 438.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 438.3.14 SYNC QUIET 1
+# 439 DCL "D MUA1:"
+# 439.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000018
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000088
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                136
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                8192
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 439.2 SYNC "<NUL>$ " TIMEOUT 60
+# 440 END CASE W02 passed
+# 442 CASE W03 "a blank reel labelled from the save set's name, one appended; another label, NEW, and a blank reel for it; OVERWRITE of a labelled reel"
+# 443 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-named.tap"
+# 443.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 443.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 443.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 443.2 TAPE_UNLOAD 1
+# 443.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 443.2.2 WAIT "sim> " TIMEOUT 30
+# 443.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 443.2.4 WAIT "sim> " TIMEOUT 30
+# 443.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 443.2.6 SYNC QUIET 1
+# 443.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-named.tap"
+# 443.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 443.3.2 WAIT "sim> " TIMEOUT 30
+# 443.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-named.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-named.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-named.tap' scanned as SIMH format
+: sim><SP>
+# 443.3.12 WAIT "sim> " TIMEOUT 30
+# 443.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 443.3.14 SYNC QUIET 1
+# 444 ASKED "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:WEEKLY.BCK/REWIND" "OVERWRITE"
+# 444.1 TYPE "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:WEEKLY.BCK/REWIND"
+: BACKUP/NOASSIST/LOG TP197T.TXT MUA1:WEEKLY.BCK/REWIND
+# 444.2 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, WEEKLY mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 444.2.1 WAIT FIRST TIMEOUT 300
+# 444.2.2 WHEN "BACKUP> "
+# 444.2.3 SYNC QUIET 2
+# 444.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 444.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is WEEKL
+| Y<SP>
+|
+| %MOUNT-I-MOUNTED, WEEKLY mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[BCK201]TP197T.TXT;1
+: <CR><NUL>$<SP>
+# 444.3.1 WAIT FIRST TIMEOUT 300
+# 444.3.2 WHEN "<NUL>$ "
+# 444.3.34 DCL "SHOW SYMBOL $STATUS"
+# 444.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 444.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 445 BK "BACKUP/NOASSIST/LOG TP197B.BIN MUA1:WEEKLY2.BCK"
+# 445.1 TYPE "BACKUP/NOASSIST/LOG TP197B.BIN MUA1:WEEKLY2.BCK"
+: BACKUP/NOASSIST/LOG TP197B.BIN MUA1:WEEKLY2.BCK
+# 445.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-COPIED, copied DUA1:[BCK201]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 445.2.1 WAIT FIRST TIMEOUT 300
+# 445.2.2 WHEN "<NUL>$ "
+# 445.2.34 DCL "SHOW SYMBOL $STATUS"
+# 445.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 445.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 446 TYPE "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:MONTHLY.BCK"
+: BACKUP/NOASSIST/LOG TP197T.TXT MUA1:MONTHLY.BCK
+# 447 ASK "NEW"
+|
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 447.1 WAIT FIRST TIMEOUT 300
+# 447.2 WHEN "BACKUP> "
+# 447.3 SYNC QUIET 2
+# 447.4 TYPE "NEW"
+: NEW
+# 448 AFTERNEW "/Users/tom/.govax/default_root/exchange/bck201-newreel.tap"
+|
+# 448.1 SYNC QUIET 5
+# 448.2 TAPE_UNLOAD 1
+# 448.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 448.2.2 WAIT "sim> " TIMEOUT 30
+# 448.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 448.2.4 WAIT "sim> " TIMEOUT 30
+# 448.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 448.2.6 SYNC QUIET 1
+# 448.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-newreel.tap"
+# 448.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 448.3.2 WAIT "sim> " TIMEOUT 30
+# 448.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-newreel.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-newreel.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-newreel.tap' scanned as SIMH format
+: sim><SP>
+# 448.3.12 WAIT "sim> " TIMEOUT 30
+# 448.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 448.3.14 SYNC QUIET 1
+| <CR>%MOUNT-I-MOUNTED, MONTHL mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 448.4 WAIT FIRST TIMEOUT 120
+# 448.10 WHEN "BACKUP> "
+# 448.11 NOTE "BACKUP asked about the reel: OVERWRITE"
+# 448.12 SYNC QUIET 2
+# 448.13 TYPE "OVERWRITE"
+: OVERWRITE
+# 448.14 FINISH
+|
+| <CR>%BACKUP-F-LABELERR, error in tape label processing on MUA1:[000000]MONTHLY.BCK;
+| -BACKUP-F-NOTANSI, tape is not valid ANSI format
+: <CR><NUL>$<SP>
+# 448.14.1 WAIT FIRST TIMEOUT 300
+# 448.14.2 WHEN "<NUL>$ "
+# 448.14.34 DCL "SHOW SYMBOL $STATUS"
+# 448.14.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3810C"
+: <CR><NUL>$<SP>
+# 448.14.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 449 DCL "D MUA1:"
+# 449.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008004C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X000000ED
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020F
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = MONTHL
+| #  LOGVOLNAM = TAPE$WEEKLY
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                237
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                8192
+|
+|     Volume label            "MONTHL"    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     1600    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 449.2 SYNC "<NUL>$ " TIMEOUT 60
+# 450 ASKED "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:OTHER.BCK/REWIND" "OVERWRITE"
+# 450.1 TYPE "BACKUP/NOASSIST/LOG TP197T.TXT MUA1:OTHER.BCK/REWIND"
+: BACKUP/NOASSIST/LOG TP197T.TXT MUA1:OTHER.BCK/REWIND
+# 450.2 ASK "OVERWRITE"
+|
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 450.2.1 WAIT FIRST TIMEOUT 300
+# 450.2.2 WHEN "BACKUP> "
+# 450.2.3 SYNC QUIET 2
+# 450.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 450.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is OTHER
+|  <SP>
+|
+| %MOUNT-I-MOUNTED, OTHER mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[BCK201]TP197T.TXT;1
+: <CR><NUL>$<SP>
+# 450.3.1 WAIT FIRST TIMEOUT 300
+# 450.3.2 WHEN "<NUL>$ "
+# 450.3.34 DCL "SHOW SYMBOL $STATUS"
+# 450.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 450.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 451 DCL "D MUA1:"
+# 451.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X00000117
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020F
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = OTHER
+| #  LOGVOLNAM = TAPE$WEEKLY
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                279
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                8192
+|
+|     Volume label            "OTHER "    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 451.2 SYNC "<NUL>$ " TIMEOUT 60
+# 452 END CASE W03 passed
+# 454 CASE W04 "an unexpired reel: /TAPE_EXPIRATION, a /REWIND over it (QUIT), /IGNORE=LABEL_PROCESSING"
+# 455 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-expiry.tap"
+# 455.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 455.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 455.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 455.2 TAPE_UNLOAD 1
+# 455.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 455.2.2 WAIT "sim> " TIMEOUT 30
+# 455.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 455.2.4 WAIT "sim> " TIMEOUT 30
+# 455.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 455.2.6 SYNC QUIET 1
+# 455.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-expiry.tap"
+# 455.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 455.3.2 WAIT "sim> " TIMEOUT 30
+# 455.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-expiry.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-expiry.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-expiry.tap' scanned as SIMH format
+: sim><SP>
+# 455.3.12 WAIT "sim> " TIMEOUT 30
+# 455.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 455.3.14 SYNC QUIET 1
+# 456 DCL "Q = ""/REWIND/LABEL=EXP001/TAPE_EXPIRATION=31-DEC-2030"""
+# 456.1 TYPE "Q = ""/REWIND/LABEL=EXP001/TAPE_EXPIRATION=31-DEC-2030"""
+| Q = "/REWIND/LABEL=EXP001/TAPE_EXPIRATION=31-DEC-2030"
+: <CR><NUL>$<SP>
+# 456.2 SYNC "<NUL>$ " TIMEOUT 60
+# 457 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EXP.BCK'Q'" "OVERWRITE"
+# 457.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:EXP.BCK'Q'"
+: BACKUP/NOASSIST TP197T.TXT MUA1:EXP.BCK'Q'
+# 457.2 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, EXP001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 457.2.1 WAIT FIRST TIMEOUT 300
+# 457.2.2 WHEN "BACKUP> "
+# 457.2.3 SYNC QUIET 2
+# 457.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 457.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is EXP00
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, EXP001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 457.3.1 WAIT FIRST TIMEOUT 300
+# 457.3.2 WHEN "<NUL>$ "
+# 457.3.34 DCL "SHOW SYMBOL $STATUS"
+# 457.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 457.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 458 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EXP2.BCK/REWIND/LABEL=EXP001" "QUIT"
+# 458.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:EXP2.BCK/REWIND/LABEL=EXP001"
+: BACKUP/NOASSIST TP197T.TXT MUA1:EXP2.BCK/REWIND/LABEL=EXP001
+# 458.2 ASK "QUIT"
+|
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its expiration date is in the future
+|  specify option (QUIT or NEW tape)
+: BACKUP><SP>
+# 458.2.1 WAIT FIRST TIMEOUT 300
+# 458.2.2 WHEN "BACKUP> "
+# 458.2.3 SYNC QUIET 2
+# 458.2.4 TYPE "QUIT"
+: QUIT
+# 458.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-ABORT, operator requested abort on fatal error
+: <CR><NUL>$<SP>
+# 458.3.1 WAIT FIRST TIMEOUT 300
+# 458.3.2 WHEN "<NUL>$ "
+# 458.3.34 DCL "SHOW SYMBOL $STATUS"
+# 458.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3819C"
+: <CR><NUL>$<SP>
+# 458.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 459 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-expiry.tap"
+# 459.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 459.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 459.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 459.2 TAPE_UNLOAD 1
+# 459.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 459.2.2 WAIT "sim> " TIMEOUT 30
+# 459.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 459.2.4 WAIT "sim> " TIMEOUT 30
+# 459.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 459.2.6 SYNC QUIET 1
+# 459.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-expiry.tap"
+# 459.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 459.3.2 WAIT "sim> " TIMEOUT 30
+# 459.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-expiry.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-expiry.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-expiry.tap' scanned as SIMH format
+: sim><SP>
+# 459.3.12 WAIT "sim> " TIMEOUT 30
+# 459.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 459.3.14 SYNC QUIET 1
+# 460 BK "BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EXP3.BCK/REWIND/LABEL=EXP002"
+# 460.1 TYPE "BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EXP3.BCK/REWIND/LABEL=EXP002"
+: BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EXP3.BCK/REWIND/LABEL=EXP002
+# 460.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, EXP001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 460.2.1 WAIT FIRST TIMEOUT 300
+# 460.2.2 WHEN "<NUL>$ "
+# 460.2.34 DCL "SHOW SYMBOL $STATUS"
+# 460.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 460.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 461 BK "BACKUP/LIST/NOASSIST MUA1:EXP3.BCK/REWIND"
+# 461.1 TYPE "BACKUP/LIST/NOASSIST MUA1:EXP3.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:EXP3.BCK/REWIND
+# 461.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          EXP3.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:17:11.75
+| Command:           BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EXP3.BCK/REWIND/
+| LABEL=EXP002
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 461.2.1 WAIT FIRST TIMEOUT 300
+# 461.2.2 WHEN "<NUL>$ "
+# 461.2.34 DCL "SHOW SYMBOL $STATUS"
+# 461.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 461.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 462 END CASE W04 passed
+# 464 CASE W05 "the volume's protection and owner, and the density, with /REWIND and without"
+# 465 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-prot.tap"
+# 465.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 465.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 465.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 465.2 TAPE_UNLOAD 1
+# 465.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 465.2.2 WAIT "sim> " TIMEOUT 30
+# 465.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 465.2.4 WAIT "sim> " TIMEOUT 30
+# 465.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 465.2.6 SYNC QUIET 1
+# 465.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-prot.tap"
+# 465.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 465.3.2 WAIT "sim> " TIMEOUT 30
+# 465.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-prot.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-prot.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-prot.tap' scanned as SIMH format
+: sim><SP>
+# 465.3.12 WAIT "sim> " TIMEOUT 30
+# 465.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 465.3.14 SYNC QUIET 1
+# 468 DCL "Q = ""/PROTECTION=(S:RWED,O:RWED,G:RE,W)/BY_OWNER=[200,201]/DENSITY=6250"""
+# 468.1 TYPE "Q = ""/PROTECTION=(S:RWED,O:RWED,G:RE,W)/BY_OWNER=[200,201]/DENSITY=6250"""
+| Q = "/PROTECTION=(S:RWED,O:RWED,G:RE,W)/BY_OWNER=[200,201]/DENSITY=6250"
+: <CR><NUL>$<SP>
+# 468.2 SYNC "<NUL>$ " TIMEOUT 60
+# 469 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:PROT.BCK/REWIND/LABEL=PROT01'Q'" "OVERWRITE"
+# 469.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:PROT.BCK/REWIND/LABEL=PROT01'Q'"
+: BACKUP/NOASSIST TP197T.TXT MUA1:PROT.BCK/REWIND/LABEL=PROT01'Q'
+# 469.2 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 469.2.1 WAIT FIRST TIMEOUT 300
+# 469.2.2 WHEN "BACKUP> "
+# 469.2.3 SYNC QUIET 2
+# 469.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 469.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is PROT0
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 469.3.1 WAIT FIRST TIMEOUT 300
+# 469.3.2 WHEN "<NUL>$ "
+# 469.3.34 DCL "SHOW SYMBOL $STATUS"
+# 469.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 469.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 470 DCL "D MUA1:"
+# 470.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X000001C0
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [200,201]
+| #  PID = 0000020F
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = PROT01
+| #  LOGVOLNAM = TAPE$PROT01
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                448
+|     Owner process           "SYSTEM"    Owner UIC                     [200,201]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                8192
+|
+|     Volume label            "PROT01"    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 470.2 SYNC "<NUL>$ " TIMEOUT 60
+# 471 BK "BACKUP/NOASSIST TP197T.TXT MUA1:PROT2.BCK/LABEL=PROT01/DENSITY=1600"
+# 471.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:PROT2.BCK/LABEL=PROT01/DENSITY=1600"
+: BACKUP/NOASSIST TP197T.TXT MUA1:PROT2.BCK/LABEL=PROT01/DENSITY=1600
+# 471.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+: <CR><NUL>$<SP>
+# 471.2.1 WAIT FIRST TIMEOUT 300
+# 471.2.2 WHEN "<NUL>$ "
+# 471.2.34 DCL "SHOW SYMBOL $STATUS"
+# 471.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 471.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 472 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-prot.tap"
+# 472.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 472.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 472.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 472.2 TAPE_UNLOAD 1
+# 472.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 472.2.2 WAIT "sim> " TIMEOUT 30
+# 472.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 472.2.4 WAIT "sim> " TIMEOUT 30
+# 472.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 472.2.6 SYNC QUIET 1
+# 472.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-prot.tap"
+# 472.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 472.3.2 WAIT "sim> " TIMEOUT 30
+# 472.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-prot.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-prot.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-prot.tap' scanned as SIMH format
+: sim><SP>
+# 472.3.12 WAIT "sim> " TIMEOUT 30
+# 472.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 472.3.14 SYNC QUIET 1
+# 473 BK "BACKUP/LIST/NOASSIST MUA1:PROT.BCK/REWIND"
+# 473.1 TYPE "BACKUP/LIST/NOASSIST MUA1:PROT.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:PROT.BCK/REWIND
+# 473.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, PROT01 mounted on _SIMVAX$MUA1:
+| Save set:          PROT.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:17:43.48
+| Command:           BACKUP/NOASSIST TP197T.TXT MUA1:PROT.BCK/REWIND/LABEL=PROT01/
+| PROTECTION=(S:RWED,O:RWED,G:RE,W)/BY_OWNER=[200,201]/DENSITY=6250
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 473.2.1 WAIT FIRST TIMEOUT 300
+# 473.2.2 WHEN "<NUL>$ "
+# 473.2.34 DCL "SHOW SYMBOL $STATUS"
+# 473.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 473.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 474 END CASE W05 passed
+# 476 CASE W06 "block and group sizes: 10000, 2048 in groups of 3, 65535 without groups or CRCs, 2047, 65536"
+# 477 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blocks.tap"
+# 477.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 477.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 477.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 477.2 TAPE_UNLOAD 1
+# 477.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 477.2.2 WAIT "sim> " TIMEOUT 30
+# 477.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 477.2.4 WAIT "sim> " TIMEOUT 30
+# 477.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 477.2.6 SYNC QUIET 1
+# 477.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blocks.tap"
+# 477.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 477.3.2 WAIT "sim> " TIMEOUT 30
+# 477.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blocks.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blocks.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blocks.tap' scanned as SIMH format
+: sim><SP>
+# 477.3.12 WAIT "sim> " TIMEOUT 30
+# 477.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 477.3.14 SYNC QUIET 1
+# 478 ASKED "BACKUP/NOASSIST MID.DAT MUA1:B1.BCK/REWIND/LABEL=BLK001/BLOCK_SIZE=10000" "OVERWRITE"
+# 478.1 TYPE "BACKUP/NOASSIST MID.DAT MUA1:B1.BCK/REWIND/LABEL=BLK001/BLOCK_SIZE=10000"
+: BACKUP/NOASSIST MID.DAT MUA1:B1.BCK/REWIND/LABEL=BLK001/BLOCK_SIZE=10000
+# 478.2 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, BLK001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 478.2.1 WAIT FIRST TIMEOUT 300
+# 478.2.2 WHEN "BACKUP> "
+# 478.2.3 SYNC QUIET 2
+# 478.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 478.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is BLK00
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, BLK001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 478.3.1 WAIT FIRST TIMEOUT 300
+# 478.3.2 WHEN "<NUL>$ "
+# 478.3.34 DCL "SHOW SYMBOL $STATUS"
+# 478.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 478.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 479 DCL "Q = ""/LABEL=BLK001/BLOCK_SIZE=2048/GROUP_SIZE=3"""
+# 479.1 TYPE "Q = ""/LABEL=BLK001/BLOCK_SIZE=2048/GROUP_SIZE=3"""
+| Q = "/LABEL=BLK001/BLOCK_SIZE=2048/GROUP_SIZE=3"
+: <CR><NUL>$<SP>
+# 479.2 SYNC "<NUL>$ " TIMEOUT 60
+# 480 BK "BACKUP/NOASSIST MID.DAT MUA1:B2.BCK'Q'"
+# 480.1 TYPE "BACKUP/NOASSIST MID.DAT MUA1:B2.BCK'Q'"
+: BACKUP/NOASSIST MID.DAT MUA1:B2.BCK'Q'
+# 480.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+: <CR><NUL>$<SP>
+# 480.2.1 WAIT FIRST TIMEOUT 300
+# 480.2.2 WHEN "<NUL>$ "
+# 480.2.34 DCL "SHOW SYMBOL $STATUS"
+# 480.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 480.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 481 DCL "Q = ""/LABEL=BLK001/BLOCK_SIZE=65535/GROUP_SIZE=0/NOCRC"""
+# 481.1 TYPE "Q = ""/LABEL=BLK001/BLOCK_SIZE=65535/GROUP_SIZE=0/NOCRC"""
+| Q = "/LABEL=BLK001/BLOCK_SIZE=65535/GROUP_SIZE=0/NOCRC"
+: <CR><NUL>$<SP>
+# 481.2 SYNC "<NUL>$ " TIMEOUT 60
+# 482 BK "BACKUP/NOASSIST MID.DAT MUA1:B3.BCK'Q'"
+# 482.1 TYPE "BACKUP/NOASSIST MID.DAT MUA1:B3.BCK'Q'"
+: BACKUP/NOASSIST MID.DAT MUA1:B3.BCK'Q'
+# 482.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+: <CR><NUL>$<SP>
+# 482.2.1 WAIT FIRST TIMEOUT 300
+# 482.2.2 WHEN "<NUL>$ "
+# 482.2.34 DCL "SHOW SYMBOL $STATUS"
+# 482.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 482.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 483 BK "BACKUP/NOASSIST MID.DAT MUA1:B4.BCK/LABEL=BLK001/BLOCK_SIZE=2047"
+# 483.1 TYPE "BACKUP/NOASSIST MID.DAT MUA1:B4.BCK/LABEL=BLK001/BLOCK_SIZE=2047"
+: BACKUP/NOASSIST MID.DAT MUA1:B4.BCK/LABEL=BLK001/BLOCK_SIZE=2047
+# 483.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-INVQUAVAL, value '2047' invalid for /BLOCK_SIZE qualifier
+: <CR><NUL>$<SP>
+# 483.2.1 WAIT FIRST TIMEOUT 300
+# 483.2.2 WHEN "<NUL>$ "
+# 483.2.34 DCL "SHOW SYMBOL $STATUS"
+# 483.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A38064"
+: <CR><NUL>$<SP>
+# 483.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 484 BK "BACKUP/NOASSIST MID.DAT MUA1:B5.BCK/LABEL=BLK001/BLOCK_SIZE=65536"
+# 484.1 TYPE "BACKUP/NOASSIST MID.DAT MUA1:B5.BCK/LABEL=BLK001/BLOCK_SIZE=65536"
+: BACKUP/NOASSIST MID.DAT MUA1:B5.BCK/LABEL=BLK001/BLOCK_SIZE=65536
+# 484.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-INVQUAVAL, value '65536' invalid for /BLOCK_SIZE qualifier
+: <CR><NUL>$<SP>
+# 484.2.1 WAIT FIRST TIMEOUT 300
+# 484.2.2 WHEN "<NUL>$ "
+# 484.2.34 DCL "SHOW SYMBOL $STATUS"
+# 484.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A38064"
+: <CR><NUL>$<SP>
+# 484.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 485 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blocks.tap"
+# 485.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 485.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 485.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 485.2 TAPE_UNLOAD 1
+# 485.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 485.2.2 WAIT "sim> " TIMEOUT 30
+# 485.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 485.2.4 WAIT "sim> " TIMEOUT 30
+# 485.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 485.2.6 SYNC QUIET 1
+# 485.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blocks.tap"
+# 485.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 485.3.2 WAIT "sim> " TIMEOUT 30
+# 485.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blocks.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blocks.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blocks.tap' scanned as SIMH format
+: sim><SP>
+# 485.3.12 WAIT "sim> " TIMEOUT 30
+# 485.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 485.3.14 SYNC QUIET 1
+# 486 BK "BACKUP/LIST/NOASSIST MUA1:B2.BCK/REWIND"
+# 486.1 TYPE "BACKUP/LIST/NOASSIST MUA1:B2.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:B2.BCK/REWIND
+# 486.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, BLK001 mounted on _SIMVAX$MUA1:
+| Save set:          B2.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:19:09.80
+| Command:           BACKUP/NOASSIST MID.DAT MUA1:B2.BCK/LABEL=BLK001/BLOCK_SIZE=2
+| 048/GROUP_SIZE=3
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        2048
+| Group size:        3
+| Buffer count:      149
+|
+| [BCK201]MID.DAT;1                                          80  21-DEC-2026 21:13
+|
+| Total of 1 file, 80 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 486.2.1 WAIT FIRST TIMEOUT 300
+# 486.2.2 WHEN "<NUL>$ "
+# 486.2.34 DCL "SHOW SYMBOL $STATUS"
+# 486.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 486.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 487 BK "BACKUP/LIST/NOASSIST MUA1:B3.BCK"
+# 487.1 TYPE "BACKUP/LIST/NOASSIST MUA1:B3.BCK"
+: BACKUP/LIST/NOASSIST MUA1:B3.BCK
+# 487.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          B3.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:19:15.51
+| Command:           BACKUP/NOASSIST MID.DAT MUA1:B3.BCK/LABEL=BLK001/BLOCK_SIZE=6
+| 5535/GROUP_SIZE=0/NOCRC
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        65024
+| Buffer count:      5
+|
+| [BCK201]MID.DAT;1                                          80  21-DEC-2026 21:13
+|
+| Total of 1 file, 80 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 487.2.1 WAIT FIRST TIMEOUT 300
+# 487.2.2 WHEN "<NUL>$ "
+# 487.2.34 DCL "SHOW SYMBOL $STATUS"
+# 487.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 487.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 488 END CASE W06 passed
+# 490 CASE W07 "a reel that isn't ANSI: /NOREWIND (QUIT), then /REWIND (OVERWRITE, if asked); the listing"
+# 491 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-nonansi.tap"
+# 491.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 491.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 491.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 491.2 TAPE_UNLOAD 1
+# 491.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 491.2.2 WAIT "sim> " TIMEOUT 30
+# 491.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 491.2.4 WAIT "sim> " TIMEOUT 30
+# 491.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 491.2.6 SYNC QUIET 1
+# 491.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-nonansi.tap"
+# 491.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 491.3.2 WAIT "sim> " TIMEOUT 30
+# 491.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-nonansi.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-nonansi.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-nonansi.tap' scanned as SIMH format
+: sim><SP>
+# 491.3.12 WAIT "sim> " TIMEOUT 30
+# 491.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 491.3.14 SYNC QUIET 1
+# 492 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/LABEL=NA0001" "QUIT"
+# 492.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/LABEL=NA0001"
+: BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/LABEL=NA0001
+# 492.2 ASK "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, NA0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 492.2.1 WAIT FIRST TIMEOUT 300
+# 492.2.2 WHEN "BACKUP> "
+# 492.2.3 SYNC QUIET 2
+# 492.2.4 TYPE "QUIT"
+: QUIT
+# 492.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-ABORT, operator requested abort on fatal error
+: <CR><NUL>$<SP>
+# 492.3.1 WAIT FIRST TIMEOUT 300
+# 492.3.2 WHEN "<NUL>$ "
+# 492.3.34 DCL "SHOW SYMBOL $STATUS"
+# 492.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3819C"
+: <CR><NUL>$<SP>
+# 492.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 493 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-nonansi.tap"
+# 493.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 493.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 493.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 493.2 TAPE_UNLOAD 1
+# 493.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 493.2.2 WAIT "sim> " TIMEOUT 30
+# 493.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 493.2.4 WAIT "sim> " TIMEOUT 30
+# 493.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 493.2.6 SYNC QUIET 1
+# 493.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-nonansi.tap"
+# 493.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 493.3.2 WAIT "sim> " TIMEOUT 30
+# 493.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-nonansi.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-nonansi.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-nonansi.tap' scanned as SIMH format
+: sim><SP>
+# 493.3.12 WAIT "sim> " TIMEOUT 30
+# 493.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 493.3.14 SYNC QUIET 1
+# 494 BK "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/REWIND/LABEL=NA0001" ANSWER "OVERWRITE"
+# 494.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/REWIND/LABEL=NA0001"
+: BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/REWIND/LABEL=NA0001
+# 494.2 FINISH TIMEOUT 300 ANSWER "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, NA0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 494.2.1 WAIT FIRST TIMEOUT 300
+# 494.2.3 WHEN "BACKUP> "
+# 494.2.4 NOTE "BACKUP asked a question: OVERWRITE"
+# 494.2.5 SYNC QUIET 2
+# 494.2.6 TYPE "OVERWRITE"
+| OVERWRITE
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is NA000
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, NA0001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 494.2.7 WAIT FIRST TIMEOUT 120
+# 494.2.8 WHEN "<NUL>$ "
+# 494.2.34 DCL "SHOW SYMBOL $STATUS"
+# 494.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 494.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 495 BK "BACKUP/LIST/NOASSIST MUA1:NA.BCK/REWIND"
+# 495.1 TYPE "BACKUP/LIST/NOASSIST MUA1:NA.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:NA.BCK/REWIND
+# 495.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          NA.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:20:12.46
+| Command:           BACKUP/NOASSIST TP197T.TXT MUA1:NA.BCK/REWIND/LABEL=NA0001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 495.2.1 WAIT FIRST TIMEOUT 300
+# 495.2.2 WHEN "<NUL>$ "
+# 495.2.34 DCL "SHOW SYMBOL $STATUS"
+# 495.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 495.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 496 END CASE W07 passed
+# 498 CASE W08 "a reel the user mounted: labelled (refused?), then foreign; the drive after it"
+# 499 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-labelled.tap"
+# 499.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 499.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 499.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 499.2 TAPE_UNLOAD 1
+# 499.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 499.2.2 WAIT "sim> " TIMEOUT 30
+# 499.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 499.2.4 WAIT "sim> " TIMEOUT 30
+# 499.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 499.2.6 SYNC QUIET 1
+# 499.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-labelled.tap"
+# 499.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 499.3.2 WAIT "sim> " TIMEOUT 30
+# 499.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-labelled.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-labelled.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-labelled.tap' scanned as SIMH format
+: sim><SP>
+# 499.3.12 WAIT "sim> " TIMEOUT 30
+# 499.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 499.3.14 SYNC QUIET 1
+# 500 DCL "INITIALIZE MUA1: LAB001" TIMEOUT 120
+# 500.1 TYPE "INITIALIZE MUA1: LAB001"
+| INITIALIZE MUA1: LAB001
+: <CR><NUL>$<SP>
+# 500.2 SYNC "<NUL>$ " TIMEOUT 120
+# 501 DCL "MOUNT/NOASSIST MUA1: LAB001"
+# 501.1 TYPE "MOUNT/NOASSIST MUA1: LAB001"
+| MOUNT/NOASSIST MUA1: LAB001
+| <CR>%MOUNT-I-MOUNTED, LAB001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 501.2 SYNC "<NUL>$ " TIMEOUT 60
+# 502 BK "BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/LABEL=LAB001"
+# 502.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/LABEL=LAB001"
+: BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/LABEL=LAB001
+# 502.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000028, PC
+| =00000000, PSL=00000000
+: <CR><NUL>$<SP>
+# 502.2.1 WAIT FIRST TIMEOUT 300
+# 502.2.2 WHEN "<NUL>$ "
+# 502.2.34 DCL "SHOW SYMBOL $STATUS"
+# 502.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1000000C"
+: <CR><NUL>$<SP>
+# 502.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 503 DCL "D MUA1:"
+# 503.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = %X7FFEC96C
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0CCC4038
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000800
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = TRUE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X0000036F
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020F
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=RWED, WORLD=RWED
+| #  RECSIZ = %X00000000
+| #  VOLNAM = LAB001
+| #  LOGVOLNAM = TAPE$LAB001
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted, file-oriented device, available to cluster, error logging
+| <CR>    is enabled.
+|
+|     Error count                    0    Operations completed                879
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot    S:RWPL,O:RWPL,G:RWPL,W:RWPL
+|     Reference count                2    Default buffer size                2048
+|
+|     Volume label            "LAB001"    Relative volume no.                   1
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name      "MUA1AACP"
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  subject to mount verification, odd parity.
+|
+: <CR><NUL>$<SP>
+# 503.2 SYNC "<NUL>$ " TIMEOUT 60
+# 504 DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 504.1 TYPE "DISMOUNT/NOUNLOAD MUA1:"
+| DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 504.2 SYNC "<NUL>$ " TIMEOUT 120
+# 505 DCL "MOUNT/NOASSIST/FOREIGN MUA1:"
+# 505.1 TYPE "MOUNT/NOASSIST/FOREIGN MUA1:"
+| MOUNT/NOASSIST/FOREIGN MUA1:
+| <CR>%MOUNT-I-MOUNTED, LAB001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 505.2 SYNC "<NUL>$ " TIMEOUT 60
+# 506 BK "BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/REWIND/LABEL=LAB001"
+# 506.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/REWIND/LABEL=LAB001"
+: BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/REWIND/LABEL=LAB001
+# 506.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+: <CR><NUL>$<SP>
+# 506.2.1 WAIT FIRST TIMEOUT 300
+# 506.2.2 WHEN "<NUL>$ "
+# 506.2.34 DCL "SHOW SYMBOL $STATUS"
+# 506.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 506.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 507 DCL "D MUA1:"
+# 507.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00000200
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X0000039A
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020F
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = LAB001
+| #  LOGVOLNAM = TAPE$LAB001
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                922
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                 512
+|
+|     Volume label            "LAB001"    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 507.2 SYNC "<NUL>$ " TIMEOUT 60
+# 508 BK "BACKUP/LIST/NOASSIST MUA1:LAB.BCK/REWIND"
+# 508.1 TYPE "BACKUP/LIST/NOASSIST MUA1:LAB.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:LAB.BCK/REWIND
+# 508.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          LAB.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:21:26.20
+| Command:           BACKUP/NOASSIST TP197T.TXT MUA1:LAB.BCK/REWIND/LABEL=LAB001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 508.2.1 WAIT FIRST TIMEOUT 300
+# 508.2.2 WHEN "<NUL>$ "
+# 508.2.34 DCL "SHOW SYMBOL $STATUS"
+# 508.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 508.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 509 DCL "DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 509.1 TYPE "DISMOUNT/NOUNLOAD MUA1:"
+| DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 509.2 SYNC "<NUL>$ " TIMEOUT 120
+# 510 END CASE W08 passed
+# 512 CASE W09 "/RELEASE_TAPE: the reel unloaded after the save"
+# 513 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 513.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 513.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 513.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 513.2 TAPE_UNLOAD 1
+# 513.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 513.2.2 WAIT "sim> " TIMEOUT 30
+# 513.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 513.2.4 WAIT "sim> " TIMEOUT 30
+# 513.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 513.2.6 SYNC QUIET 1
+# 513.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 513.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 513.3.2 WAIT "sim> " TIMEOUT 30
+# 513.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blank1.tap' scanned as SIMH format
+: sim><SP>
+# 513.3.12 WAIT "sim> " TIMEOUT 30
+# 513.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 513.3.14 SYNC QUIET 1
+# 514 BK "BACKUP/NOASSIST/LOG/RELEASE_TAPE TP197T.TXT MUA1:A3.BCK/LABEL=BCK001"
+# 514.1 TYPE "BACKUP/NOASSIST/LOG/RELEASE_TAPE TP197T.TXT MUA1:A3.BCK/LABEL=BCK001"
+: BACKUP/NOASSIST/LOG/RELEASE_TAPE TP197T.TXT MUA1:A3.BCK/LABEL=BCK001
+# 514.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, BCK001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[BCK201]TP197T.TXT;1
+: <CR><NUL>$<SP>
+# 514.2.1 WAIT FIRST TIMEOUT 300
+# 514.2.2 WHEN "<NUL>$ "
+# 514.2.34 DCL "SHOW SYMBOL $STATUS"
+# 514.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 514.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 515 DCL "D MUA1:"
+# 515.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0C444021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000018
+| #  STS = %X00000010
+| #  AVL = TRUE
+| #  MNT = FALSE
+| #  FOR = FALSE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = FALSE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X000003CF
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000000
+| #  TRANSCNT = %X00000000
+| #  MOUNTCNT = %X00000000
+| #  OWNUIC = [SYSTEM]
+| #  PID =<SP>
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM =<SP>
+| #  LOGVOLNAM =<SP>
+| #  VOLNUMBER = %X00000000
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, record-oriented device, file-
+| <CR>    oriented device, available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed                975
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                0    Default buffer size                8192
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  no-unload on dismount, odd parity.
+|
+: <CR><NUL>$<SP>
+# 515.2 SYNC "<NUL>$ " TIMEOUT 60
+# 516 END CASE W09 passed
+# 518 CASE W10 "/EXACT_ORDER: a label out of order (QUIT), the tape's own label kept, and with /IGNORE=LABEL_PROCESSING"
+# 519 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+# 519.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 519.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 519.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 519.2 TAPE_UNLOAD 1
+# 519.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 519.2.2 WAIT "sim> " TIMEOUT 30
+# 519.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 519.2.4 WAIT "sim> " TIMEOUT 30
+# 519.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 519.2.6 SYNC QUIET 1
+# 519.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+# 519.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 519.3.2 WAIT "sim> " TIMEOUT 30
+# 519.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-exact.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-exact.tap' scanned as SIMH format
+: sim><SP>
+# 519.3.12 WAIT "sim> " TIMEOUT 30
+# 519.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 519.3.14 SYNC QUIET 1
+# 520 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EX.BCK/REWIND/LABEL=EXA001" "OVERWRITE"
+# 520.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:EX.BCK/REWIND/LABEL=EXA001"
+: BACKUP/NOASSIST TP197T.TXT MUA1:EX.BCK/REWIND/LABEL=EXA001
+# 520.2 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, EXA001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 520.2.1 WAIT FIRST TIMEOUT 300
+# 520.2.2 WHEN "BACKUP> "
+# 520.2.3 SYNC QUIET 2
+# 520.2.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 520.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is EXA00
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, EXA001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 520.3.1 WAIT FIRST TIMEOUT 300
+# 520.3.2 WHEN "<NUL>$ "
+# 520.3.34 DCL "SHOW SYMBOL $STATUS"
+# 520.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 520.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 521 ASKED "BACKUP/NOASSIST TP197T.TXT MUA1:EX2.BCK/LABEL=EXB001/EXACT_ORDER" "QUIT"
+# 521.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:EX2.BCK/LABEL=EXB001/EXACT_ORDER"
+: BACKUP/NOASSIST TP197T.TXT MUA1:EX2.BCK/LABEL=EXB001/EXACT_ORDER
+# 521.2 ASK "QUIT"
+|
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 521.2.1 WAIT FIRST TIMEOUT 300
+# 521.2.2 WHEN "BACKUP> "
+# 521.2.3 SYNC QUIET 2
+# 521.2.4 TYPE "QUIT"
+: QUIT
+# 521.3 FINISH ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-ABORT, operator requested abort on fatal error
+: <CR><NUL>$<SP>
+# 521.3.1 WAIT FIRST TIMEOUT 300
+# 521.3.2 WHEN "<NUL>$ "
+# 521.3.34 DCL "SHOW SYMBOL $STATUS"
+# 521.3.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3819C"
+: <CR><NUL>$<SP>
+# 521.3.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 522 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+# 522.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 522.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 522.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 522.2 TAPE_UNLOAD 1
+# 522.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 522.2.2 WAIT "sim> " TIMEOUT 30
+# 522.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 522.2.4 WAIT "sim> " TIMEOUT 30
+# 522.2.5 TYPE "CONTINUE"
+| CCONTINUE
+# 522.2.6 SYNC QUIET 1
+# 522.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+# 522.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 522.3.2 WAIT "sim> " TIMEOUT 30
+# 522.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-exact.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-exact.tap' scanned as SIMH format
+: sim><SP>
+# 522.3.12 WAIT "sim> " TIMEOUT 30
+# 522.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 522.3.14 SYNC QUIET 1
+# 523 BK "BACKUP/NOASSIST TP197T.TXT MUA1:EX3.BCK/EXACT_ORDER"
+# 523.1 TYPE "BACKUP/NOASSIST TP197T.TXT MUA1:EX3.BCK/EXACT_ORDER"
+: BACKUP/NOASSIST TP197T.TXT MUA1:EX3.BCK/EXACT_ORDER
+# 523.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, EXA001 mounted on _SIMVAX$MUA1:
+: <CR><NUL>$<SP>
+# 523.2.1 WAIT FIRST TIMEOUT 300
+# 523.2.2 WHEN "<NUL>$ "
+# 523.2.34 DCL "SHOW SYMBOL $STATUS"
+# 523.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 523.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 524 BK "BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EX4.BCK/EXACT_ORDER"
+# 524.1 TYPE "BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EX4.BCK/EXACT_ORDER"
+: BACKUP/NOASSIST/IGNORE=LABEL TP197T.TXT MUA1:EX4.BCK/EXACT_ORDER
+# 524.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-F-INCONQUALS, qualifier /EXACT_ORDER contradicts qualifier /IGNORE=LABEL
+| _PROCESSING
+: <CR><NUL>$<SP>
+# 524.2.1 WAIT FIRST TIMEOUT 300
+# 524.2.2 WHEN "<NUL>$ "
+# 524.2.34 DCL "SHOW SYMBOL $STATUS"
+# 524.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A380E4"
+: <CR><NUL>$<SP>
+# 524.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 525 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+# 525.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 525.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 525.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 525.2 TAPE_UNLOAD 1
+# 525.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 525.2.2 WAIT "sim> " TIMEOUT 30
+# 525.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 525.2.4 WAIT "sim> " TIMEOUT 30
+# 525.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 525.2.6 SYNC QUIET 1
+# 525.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+# 525.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 525.3.2 WAIT "sim> " TIMEOUT 30
+# 525.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-exact.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-exact.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-exact.tap' scanned as SIMH format
+: sim><SP>
+# 525.3.12 WAIT "sim> " TIMEOUT 30
+# 525.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 525.3.14 SYNC QUIET 1
+# 526 BK "BACKUP/LIST/NOASSIST MUA1:EX3.BCK/REWIND"
+# 526.1 TYPE "BACKUP/LIST/NOASSIST MUA1:EX3.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:EX3.BCK/REWIND
+# 526.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, EXA001 mounted on _SIMVAX$MUA1:
+| Save set:          EX3.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:22:46.74
+| Command:           BACKUP/NOASSIST TP197T.TXT MUA1:EX3.BCK/EXACT_ORDER
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 526.2.1 WAIT FIRST TIMEOUT 300
+# 526.2.2 WHEN "<NUL>$ "
+# 526.2.34 DCL "SHOW SYMBOL $STATUS"
+# 526.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 526.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 527 END CASE W10 passed
+# 531 CASE R01 "listings: every save set on the reel, a wildcard, by name, from the tape's position, and one not there"
+# 532 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 532.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 532.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 532.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 532.2 TAPE_UNLOAD 1
+# 532.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 532.2.2 WAIT "sim> " TIMEOUT 30
+# 532.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 532.2.4 WAIT "sim> " TIMEOUT 30
+# 532.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 532.2.6 SYNC QUIET 1
+# 532.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 532.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 532.3.2 WAIT "sim> " TIMEOUT 30
+# 532.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blank1.tap' scanned as SIMH format
+: sim><SP>
+# 532.3.12 WAIT "sim> " TIMEOUT 30
+# 532.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 532.3.14 SYNC QUIET 1
+# 533 BK "BACKUP/LIST/NOASSIST MUA1:/REWIND"
+# 533.1 TYPE "BACKUP/LIST/NOASSIST MUA1:/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:/REWIND
+# 533.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, BCK001 mounted on _SIMVAX$MUA1:
+| Save set:          A1.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:14:03.69
+| Command:           BACKUP/NOASSIST/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/
+| LABEL=BCK001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+| <CR>[BCK201]TP197B.BIN;1                                        4  21-DEC-2026 21:12
+|
+| Total of 2 files, 5 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 533.2.1 WAIT FIRST TIMEOUT 300
+# 533.2.2 WHEN "<NUL>$ "
+# 533.2.34 DCL "SHOW SYMBOL $STATUS"
+# 533.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 533.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 534 BK "BACKUP/LIST/NOASSIST MUA1:*.BCK/REWIND"
+# 534.1 TYPE "BACKUP/LIST/NOASSIST MUA1:*.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:*.BCK/REWIND
+# 534.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          A1.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:14:03.69
+| Command:           BACKUP/NOASSIST/LOG TP197T.TXT,TP197B.BIN MUA1:A1.BCK/REWIND/
+| LABEL=BCK001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+| <CR>[BCK201]TP197B.BIN;1                                        4  21-DEC-2026 21:12
+|
+| Total of 2 files, 5 blocks
+| End of save set
+|
+| Save set:          A2.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:14:39.06
+| Command:           BACKUP/NOASSIST/LOG MID.DAT MUA1:A2.BCK/LABEL=BCK001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]MID.DAT;1                                          80  21-DEC-2026 21:13
+|
+| Total of 1 file, 80 blocks
+| End of save set
+|
+| Save set:          BCK001X.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:14:42.73
+| Command:           BACKUP/NOASSIST/LOG TP197B.BIN MUA1:BCK001X.BCK
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197B.BIN;1                                        4  21-DEC-2026 21:12
+|
+| Total of 1 file, 4 blocks
+| End of save set
+|
+| Save set:          A3.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:21:50.10
+| Command:           BACKUP/NOASSIST/LOG/RELEASE_TAPE TP197T.TXT MUA1:A3.BCK/LABEL
+| =BCK001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]TP197T.TXT;1                                        1  21-DEC-2026 21:12
+|
+| Total of 1 file, 1 block
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 534.2.1 WAIT FIRST TIMEOUT 300
+# 534.2.2 WHEN "<NUL>$ "
+# 534.2.34 DCL "SHOW SYMBOL $STATUS"
+# 534.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 534.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 535 BK "BACKUP/LIST/NOASSIST MUA1:A2.BCK/REWIND"
+# 535.1 TYPE "BACKUP/LIST/NOASSIST MUA1:A2.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:A2.BCK/REWIND
+# 535.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          A2.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:14:39.06
+| Command:           BACKUP/NOASSIST/LOG MID.DAT MUA1:A2.BCK/LABEL=BCK001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]MID.DAT;1                                          80  21-DEC-2026 21:13
+|
+| Total of 1 file, 80 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 535.2.1 WAIT FIRST TIMEOUT 300
+# 535.2.2 WHEN "<NUL>$ "
+# 535.2.34 DCL "SHOW SYMBOL $STATUS"
+# 535.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 535.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 536 BK "BACKUP/LIST/NOASSIST MUA1:A1.BCK"
+# 536.1 TYPE "BACKUP/LIST/NOASSIST MUA1:A1.BCK"
+: BACKUP/LIST/NOASSIST MUA1:A1.BCK
+# 536.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %BACKUP-F-OPENIN, error opening MUA1:[000000]A1.BCK; as input
+| -SYSTEM-W-NOSUCHFILE, no such file
+: <CR><NUL>$<SP>
+# 536.2.1 WAIT FIRST TIMEOUT 300
+# 536.2.2 WHEN "<NUL>$ "
+# 536.2.34 DCL "SHOW SYMBOL $STATUS"
+# 536.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3800C"
+: <CR><NUL>$<SP>
+# 536.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 537 BK "BACKUP/LIST/NOASSIST MUA1:NOSUCH.BCK/REWIND"
+# 537.1 TYPE "BACKUP/LIST/NOASSIST MUA1:NOSUCH.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:NOSUCH.BCK/REWIND
+# 537.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %BACKUP-F-OPENIN, error opening MUA1:[000000]NOSUCH.BCK; as input
+| -SYSTEM-W-NOSUCHFILE, no such file
+: <CR><NUL>$<SP>
+# 537.2.1 WAIT FIRST TIMEOUT 300
+# 537.2.2 WHEN "<NUL>$ "
+# 537.2.34 DCL "SHOW SYMBOL $STATUS"
+# 537.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A3800C"
+: <CR><NUL>$<SP>
+# 537.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 538 END CASE R01 passed
+# 540 CASE R02 "a save set restored (whole, and /SELECT) and compared from tape, the last against a changed copy"
+# 541 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 541.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 541.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 541.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 541.2 TAPE_UNLOAD 1
+# 541.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 541.2.2 WAIT "sim> " TIMEOUT 30
+# 541.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 541.2.4 WAIT "sim> " TIMEOUT 30
+# 541.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 541.2.6 SYNC QUIET 1
+# 541.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+# 541.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 541.3.2 WAIT "sim> " TIMEOUT 30
+# 541.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-blank1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-blank1.tap' scanned as SIMH format
+: sim><SP>
+# 541.3.12 WAIT "sim> " TIMEOUT 30
+# 541.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 541.3.14 SYNC QUIET 1
+# 542 DCL "CREATE/DIRECTORY [.R02]"
+# 542.1 TYPE "CREATE/DIRECTORY [.R02]"
+| CREATE/DIRECTORY [.R02]
+: <CR><NUL>$<SP>
+# 542.2 SYNC "<NUL>$ " TIMEOUT 60
+# 543 BK "BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND [.R02]"
+# 543.1 TYPE "BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND [.R02]"
+: BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND [.R02]
+# 543.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%MOUNT-I-MOUNTED, BCK001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-CREATED, created DUA1:[BCK201.R02]TP197T.TXT;1
+| %BACKUP-S-CREATED, created DUA1:[BCK201.R02]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 543.2.1 WAIT FIRST TIMEOUT 300
+# 543.2.2 WHEN "<NUL>$ "
+# 543.2.34 DCL "SHOW SYMBOL $STATUS"
+# 543.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 543.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 544 DCL "DIFFERENCES [.R02]TP197T.TXT TP197T.TXT"
+# 544.1 TYPE "DIFFERENCES [.R02]TP197T.TXT TP197T.TXT"
+| DIFFERENCES [.R02]TP197T.TXT TP197T.TXT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[BCK201.R02]TP197T.TXT;1-
+|     DUA1:[BCK201.R02]TP197T.TXT;1
+: <CR><NUL>$<SP>
+# 544.2 SYNC "<NUL>$ " TIMEOUT 60
+# 545 DCL "DIFFERENCES [.R02]TP197B.BIN TP197B.BIN"
+# 545.1 TYPE "DIFFERENCES [.R02]TP197B.BIN TP197B.BIN"
+| DIFFERENCES [.R02]TP197B.BIN TP197B.BIN
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[BCK201.R02]TP197B.BIN;1-
+|     DUA1:[BCK201.R02]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 545.2 SYNC "<NUL>$ " TIMEOUT 60
+# 546 DCL "CREATE/DIRECTORY [.R02B]"
+# 546.1 TYPE "CREATE/DIRECTORY [.R02B]"
+| CREATE/DIRECTORY [.R02B]
+: <CR><NUL>$<SP>
+# 546.2 SYNC "<NUL>$ " TIMEOUT 60
+# 547 BK "BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND/SELECT=TP197B.BIN [.R02B]"
+# 547.1 TYPE "BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND/SELECT=TP197B.BIN [.R02B]"
+: BACKUP/NOASSIST/LOG MUA1:A1.BCK/REWIND/SELECT=TP197B.BIN [.R02B]
+# 547.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-CREATED, created DUA1:[BCK201.R02B]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 547.2.1 WAIT FIRST TIMEOUT 300
+# 547.2.2 WHEN "<NUL>$ "
+# 547.2.34 DCL "SHOW SYMBOL $STATUS"
+# 547.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 547.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 548 DCL "DIRECTORY [.R02B]"
+# 548.1 TYPE "DIRECTORY [.R02B]"
+| DIRECTORY [.R02B]
+|
+| Directory DUA1:[BCK201.R02B]
+|
+| TP197B.BIN;1       <SP>
+|
+| Total of 1 file.
+: <CR><NUL>$<SP>
+# 548.2 SYNC "<NUL>$ " TIMEOUT 60
+# 549 BK "BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND []"
+# 549.1 TYPE "BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND []"
+: BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND []
+# 549.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-COMPARED, compared DUA1:[BCK201]TP197T.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK201]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 549.2.1 WAIT FIRST TIMEOUT 300
+# 549.2.2 WHEN "<NUL>$ "
+# 549.2.34 DCL "SHOW SYMBOL $STATUS"
+# 549.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 549.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 550 DCL "OPEN/APPEND F [.R02]TP197T.TXT"
+# 550.1 TYPE "OPEN/APPEND F [.R02]TP197T.TXT"
+| OPEN/APPEND F [.R02]TP197T.TXT
+: <CR><NUL>$<SP>
+# 550.2 SYNC "<NUL>$ " TIMEOUT 60
+# 551 DCL "WRITE F ""a line added"""
+# 551.1 TYPE "WRITE F ""a line added"""
+| WRITE F "a line added"
+: <CR><NUL>$<SP>
+# 551.2 SYNC "<NUL>$ " TIMEOUT 60
+# 552 DCL "CLOSE F"
+# 552.1 TYPE "CLOSE F"
+| CLOSE F
+: <CR><NUL>$<SP>
+# 552.2 SYNC "<NUL>$ " TIMEOUT 60
+# 553 DCL "PURGE [.R02]TP197T.TXT"
+# 553.1 TYPE "PURGE [.R02]TP197T.TXT"
+| PURGE [.R02]TP197T.TXT
+: <CR><NUL>$<SP>
+# 553.2 SYNC "<NUL>$ " TIMEOUT 60
+# 554 BK "BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND [.R02]"
+# 554.1 TYPE "BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND [.R02]"
+: BACKUP/NOASSIST/COMPARE/LOG MUA1:A1.BCK/REWIND [.R02]
+# 554.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-E-VERIFYERR, verification error for block 1 of DUA1:[BCK201.R02]TP197T.T
+| XT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK201.R02]TP197T.TXT;1
+| %BACKUP-S-COMPARED, compared DUA1:[BCK201.R02]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 554.2.1 WAIT FIRST TIMEOUT 300
+# 554.2.2 WHEN "<NUL>$ "
+# 554.2.34 DCL "SHOW SYMBOL $STATUS"
+# 554.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A38272"
+: <CR><NUL>$<SP>
+# 554.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 555 END CASE R02 passed
+# 557 CASE R03 "a damaged block: the listing, a restore repaired from its XOR group, and one with /NOCRC"
+# 558 LOADREEL "/Users/tom/.govax/default_root/exchange/bck201-damaged.tap"
+# 558.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 558.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 558.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 558.2 TAPE_UNLOAD 1
+# 558.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 558.2.2 WAIT "sim> " TIMEOUT 30
+# 558.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 558.2.4 WAIT "sim> " TIMEOUT 30
+# 558.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 558.2.6 SYNC QUIET 1
+# 558.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-damaged.tap"
+# 558.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 558.3.2 WAIT "sim> " TIMEOUT 30
+# 558.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-damaged.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-damaged.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-damaged.tap' scanned as SIMH format
+: sim><SP>
+# 558.3.12 WAIT "sim> " TIMEOUT 30
+# 558.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 558.3.14 SYNC QUIET 1
+# 559 BK "BACKUP/LIST/NOASSIST MUA1:TP197.BCK/REWIND"
+# 559.1 TYPE "BACKUP/LIST/NOASSIST MUA1:TP197.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:TP197.BCK/REWIND
+# 559.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, SAVE01 mounted on _SIMVAX$MUA1:
+| Save set:          TP197.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 14:55:51.72
+| Command:           BACKUP/LOG TP197T.TXT,TP197B.BIN MUA0:TP197.BCK/SAVE_SET/REWI
+| ND/LABEL=SAVE01
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA0:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [TP197]TP197T.TXT;1                                         1  20-DEC-2026 14:52
+| <CR>[TP197]TP197B.BIN;1                                         4  20-DEC-2026 14:52
+|
+| Total of 2 files, 5 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 559.2.1 WAIT FIRST TIMEOUT 300
+# 559.2.2 WHEN "<NUL>$ "
+# 559.2.34 DCL "SHOW SYMBOL $STATUS"
+# 559.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 559.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 560 DCL "CREATE/DIRECTORY [.R03]"
+# 560.1 TYPE "CREATE/DIRECTORY [.R03]"
+| CREATE/DIRECTORY [.R03]
+: <CR><NUL>$<SP>
+# 560.2 SYNC "<NUL>$ " TIMEOUT 60
+# 561 BK "BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND [.R03]"
+# 561.1 TYPE "BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND [.R03]"
+: BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND [.R03]
+# 561.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-CREATED, created DUA1:[BCK201.R03]TP197T.TXT;1
+| %BACKUP-S-CREATED, created DUA1:[BCK201.R03]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 561.2.1 WAIT FIRST TIMEOUT 300
+# 561.2.2 WHEN "<NUL>$ "
+# 561.2.34 DCL "SHOW SYMBOL $STATUS"
+# 561.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 561.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 562 DCL "DIFFERENCES [.R03]TP197B.BIN TP197B.BIN"
+# 562.1 TYPE "DIFFERENCES [.R03]TP197B.BIN TP197B.BIN"
+| DIFFERENCES [.R03]TP197B.BIN TP197B.BIN
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[BCK201.R03]TP197B.BIN;1-
+|     DUA1:[BCK201.R03]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 562.2 SYNC "<NUL>$ " TIMEOUT 60
+# 563 DCL "CREATE/DIRECTORY [.R03B]"
+# 563.1 TYPE "CREATE/DIRECTORY [.R03B]"
+| CREATE/DIRECTORY [.R03B]
+: <CR><NUL>$<SP>
+# 563.2 SYNC "<NUL>$ " TIMEOUT 60
+# 564 BK "BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND/NOCRC [.R03B]"
+# 564.1 TYPE "BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND/NOCRC [.R03B]"
+: BACKUP/NOASSIST/LOG MUA1:TP197.BCK/REWIND/NOCRC [.R03B]
+# 564.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>%BACKUP-S-CREATED, created DUA1:[BCK201.R03B]TP197T.TXT;1
+| %BACKUP-S-CREATED, created DUA1:[BCK201.R03B]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 564.2.1 WAIT FIRST TIMEOUT 300
+# 564.2.2 WHEN "<NUL>$ "
+# 564.2.34 DCL "SHOW SYMBOL $STATUS"
+# 564.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 564.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 565 DCL "DIFFERENCES [.R03B]TP197B.BIN TP197B.BIN"
+# 565.1 TYPE "DIFFERENCES [.R03B]TP197B.BIN TP197B.BIN"
+| DIFFERENCES [.R03B]TP197B.BIN TP197B.BIN
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[BCK201.R03B]TP197B.BIN;1-
+|     DUA1:[BCK201.R03B]TP197B.BIN;1
+: <CR><NUL>$<SP>
+# 565.2 SYNC "<NUL>$ " TIMEOUT 60
+# 566 BK "BACKUP/LIST/NOASSIST MUA1:TP197B.BCK"
+# 566.1 TYPE "BACKUP/LIST/NOASSIST MUA1:TP197B.BCK"
+: BACKUP/LIST/NOASSIST MUA1:TP197B.BCK
+# 566.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| Save set:          TP197B.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              20-DEC-2026 14:56:06.78
+| Command:           BACKUP/LOG TPVAL.OBJ MUA0:TP197B.BCK/SAVE_SET/LABEL=SAVE01
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA0:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [TP197]TPVAL.OBJ;1                                          4  20-DEC-2026 14:52
+|
+| Total of 1 file, 4 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 566.2.1 WAIT FIRST TIMEOUT 300
+# 566.2.2 WHEN "<NUL>$ "
+# 566.2.34 DCL "SHOW SYMBOL $STATUS"
+# 566.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 566.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 567 END CASE R03 passed
+# 571 CASE M01 "a save set across two blank reels of a million bytes (OVERWRITE each), BACKUP asking for the next at the terminal"
+# 572 LOADSET "/Users/tom/.govax/default_root/exchange/bck201-mv1.tap"
+# 572.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 572.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 572.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 572.2 TAPE_UNLOAD 1
+# 572.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 572.2.2 WAIT "sim> " TIMEOUT 30
+# 572.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 572.2.4 WAIT "sim> " TIMEOUT 30
+# 572.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 572.2.6 SYNC QUIET 1
+# 572.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-mv1.tap" CAPACITY 1
+# 572.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 572.3.2 WAIT "sim> " TIMEOUT 30
+# 572.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 572.3.5 WAIT "sim> " TIMEOUT 30
+# 572.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-mv1.tap' scanned as SIMH format
+: sim><SP>
+# 572.3.12 WAIT "sim> " TIMEOUT 30
+# 572.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 572.3.14 SYNC QUIET 1
+# 573 TYPE "BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001"
+: BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABEL=MV0001
+# 574 ASK "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 574.1 WAIT FIRST TIMEOUT 300
+# 574.2 WHEN "BACKUP> "
+# 574.3 SYNC QUIET 2
+# 574.4 TYPE "OVERWRITE"
+: OVERWRITE
+# 575 READY "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+|
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is MV000
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[BCK201]BIG1.DAT;1
+| %BACKUP-I-RESUME, resuming operation on volume 2
+| %MOUNT-F-VOLINV, volume is not software enabled
+| %BACKUP-I-READYWRITE, mount volume 2 on _SIMVAX$MUA1: for writing
+: Enter "YES" when ready
+# 575.1 WAIT "when ready" TIMEOUT 900
+: :<SP>
+# 575.2 SYNC QUIET 2
+# 575.3 TAPE_UNLOAD 1
+# 575.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 575.3.2 WAIT "sim> " TIMEOUT 30
+# 575.3.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 575.3.4 WAIT "sim> " TIMEOUT 30
+# 575.3.5 TYPE "CONTINUE"
+| CONTINUE
+# 575.3.6 SYNC QUIET 1
+# 575.4 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap" CAPACITY 1
+# 575.4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 575.4.2 WAIT "sim> " TIMEOUT 30
+# 575.4.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 575.4.5 WAIT "sim> " TIMEOUT 30
+# 575.4.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-mv2.tap' scanned as SIMH format
+: sim><SP>
+# 575.4.12 WAIT "sim> " TIMEOUT 30
+# 575.4.13 TYPE "CONTINUE"
+| CONTINUE
+# 575.4.14 SYNC QUIET 1
+# 575.5 TYPE "YES"
+: YES
+# 576 FINISH TIMEOUT 900 ANSWER "OVERWRITE"
+|
+| <CR>%MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 2 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+|  specify option (QUIT, NEW tape or OVERWRITE tape)
+: BACKUP><SP>
+# 576.1 WAIT FIRST TIMEOUT 900
+# 576.3 WHEN "BACKUP> "
+# 576.4 NOTE "BACKUP asked a question: OVERWRITE"
+# 576.5 SYNC QUIET 2
+# 576.6 TYPE "OVERWRITE"
+| OVERWRITE
+| <CR>%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is MV000
+| 2<SP>
+|
+| %BACKUP-W-DENSITY, MUA1:[]MV.BCK; does not support specified density - default u
+| sed
+| %MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DUA1:[BCK201]BIG2.DAT;1
+: <CR><NUL>$<SP>
+# 576.7 WAIT FIRST TIMEOUT 120
+# 576.8 WHEN "<NUL>$ "
+# 576.34 DCL "SHOW SYMBOL $STATUS"
+# 576.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A38280"
+: <CR><NUL>$<SP>
+# 576.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 577 DCL "D MUA1:"
+# 577.1 TYPE "D MUA1:"
+| D MUA1:
+| <CR>#DEV MUA1:
+| #  FULLDEVNAM = _SIMVAX$MUA1:
+| #  DEVNAM = _MUA1:
+| #  ALLDEVNAM = _SIMVAX$MUA1:
+| #  DEVLOCKNAM = 3A3141554D245841564D49535F
+| #  UNIT = %X00000001
+| #  DEVCLASS = %X00000002
+| #  DEVTYPE = %X00000008
+| #  DEVCHAR = %X0DCC4021
+| #  DEVCHAR2 = %X00002221
+| #  DEVDEPEND = %X008005C0
+| #  DEVDEPEND2 = %X00000104
+| #  DEVBUFSIZ = %X00002000
+| #  DEVSTS = %X00000038
+| #  STS = %X00001C10
+| #  AVL = TRUE
+| #  MNT = TRUE
+| #  FOR = TRUE
+| #  FOD = TRUE
+| #  SQD = TRUE
+| #  RND = FALSE
+| #  IDV = TRUE
+| #  ODV = TRUE
+| #  SHR = FALSE
+| #  ALL = TRUE
+| #  SPL = FALSE
+| #  DIR = FALSE
+| #  ELG = TRUE
+| #  RCK = FALSE
+| #  WCK = FALSE
+| #  OPCNT = %X0000070C
+| #  ERRCNT = %X00000000
+| #  REFCNT = %X00000002
+| #  TRANSCNT = %X00000001
+| #  MOUNTCNT = %X00000001
+| #  OWNUIC = [SYSTEM]
+| #  PID = 0000020F
+| #  VPROT = SYSTEM=RWED, OWNER=RWED, GROUP=R, WORLD
+| #  RECSIZ = %X00000000
+| #  VOLNAM = MV0002
+| #  LOGVOLNAM = TAPE$MV0002
+| #  VOLNUMBER = %X00000001
+| #  VOLCOUNT = %X00000000
+| #  MAXBLOCK = %X00000000
+| #  MEDIA_NAME = TU81
+| #  MEDIA_TYPE = MU
+| #  MEDIA_ID = %X6D695051
+| #  SERIALNUM = %X00000000
+|
+| Magtape SIMVAX$MUA1:, device type TU81, is online, allocated, deallocate on
+|     dismount, mounted foreign, record-oriented device, file-oriented device,
+|     available to cluster, error logging is enabled.
+|
+|     Error count                    0    Operations completed               1804
+|     Owner process           "SYSTEM"    Owner UIC                      [SYSTEM]
+|     Owner process ID        0000020F    Dev Prot            S:RWPL,O:RWPL,G:R,W
+|     Reference count                2    Default buffer size                8192
+|
+|     Volume label            "MV0002"    Relative volume no.                   0
+|     Record size                    0    Transaction count                     1
+|     Mount status             Process    Mount count                           1
+|     ACP process name              ""
+|     Density                     6250    Format                        Normal-11
+|
+|   Volume status:  odd parity.
+|
+: <CR><NUL>$<SP>
+# 577.2 SYNC "<NUL>$ " TIMEOUT 60
+# 578 END CASE M01 passed
+# 580 CASE M02 "the set listed from its second reel (NOT1STVOL, that volume alone), then from the first across both"
+# 581 LOADSET "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+# 581.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 581.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 581.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 581.2 TAPE_UNLOAD 1
+# 581.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 581.2.2 WAIT "sim> " TIMEOUT 30
+# 581.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 581.2.4 WAIT "sim> " TIMEOUT 30
+# 581.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 581.2.6 SYNC QUIET 1
+# 581.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap" CAPACITY 1
+# 581.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 581.3.2 WAIT "sim> " TIMEOUT 30
+# 581.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 581.3.5 WAIT "sim> " TIMEOUT 30
+# 581.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-mv2.tap' scanned as SIMH format
+: sim><SP>
+# 581.3.12 WAIT "sim> " TIMEOUT 30
+# 581.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 581.3.14 SYNC QUIET 1
+# 582 BK "BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND"
+# 582.1 TYPE "BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND
+# 582.2 FINISH TIMEOUT 300 ANSWER "QUIT"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-NOT1STVOL, MUA1:[000000]MV.BCK; is not the start of a save set
+|
+| Save set:          MV.BCK, volume 2
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:25:41.03
+| Command:           BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABE
+| L=MV0001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+|
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 582.2.1 WAIT FIRST TIMEOUT 300
+# 582.2.2 WHEN "<NUL>$ "
+# 582.2.34 DCL "SHOW SYMBOL $STATUS"
+# 582.2.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10A383F8"
+: <CR><NUL>$<SP>
+# 582.2.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 583 LOADSET "/Users/tom/.govax/default_root/exchange/bck201-mv1.tap"
+# 583.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 583.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 583.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 583.2 TAPE_UNLOAD 1
+# 583.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 583.2.2 WAIT "sim> " TIMEOUT 30
+# 583.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 583.2.4 WAIT "sim> " TIMEOUT 30
+# 583.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 583.2.6 SYNC QUIET 1
+# 583.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-mv1.tap" CAPACITY 1
+# 583.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 583.3.2 WAIT "sim> " TIMEOUT 30
+# 583.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 583.3.5 WAIT "sim> " TIMEOUT 30
+# 583.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-mv1.tap' scanned as SIMH format
+: sim><SP>
+# 583.3.12 WAIT "sim> " TIMEOUT 30
+# 583.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 583.3.14 SYNC QUIET 1
+# 584 TYPE "BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND"
+: BACKUP/LIST/NOASSIST MUA1:MV.BCK/REWIND
+# 585 READWANTS "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+|
+| <CR>Listing of save set(s)
+|
+| %MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| Save set:          MV.BCK
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:25:41.03
+| Command:           BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABE
+| L=MV0001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+| [BCK201]BIG1.DAT;1                                       1390  21-DEC-2026 21:13
+| <CR>[BCK201]BIG2.DAT;1                                       1390  21-DEC-2026 21:13
+| <CR>%BACKUP-I-RESUME, resuming operation on volume 2
+| %MOUNT-F-VOLINV, volume is not software enabled
+| %BACKUP-I-READYREAD, mount volume 2 on _SIMVAX$MUA1: for reading
+: Enter "YES" when ready
+# 585.1 WAIT FIRST TIMEOUT 900
+: :<SP>
+# 585.2 WHEN "when ready"
+# 585.3 SYNC QUIET 2
+# 585.4 TAPE_UNLOAD 1
+# 585.4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 585.4.2 WAIT "sim> " TIMEOUT 30
+# 585.4.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 585.4.4 WAIT "sim> " TIMEOUT 30
+# 585.4.5 TYPE "CONTINUE"
+| CONTINUE
+# 585.4.6 SYNC QUIET 1
+# 585.5 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap" CAPACITY 1
+# 585.5.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 585.5.2 WAIT "sim> " TIMEOUT 30
+# 585.5.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 585.5.5 WAIT "sim> " TIMEOUT 30
+# 585.5.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-mv2.tap' scanned as SIMH format
+: sim><SP>
+# 585.5.12 WAIT "sim> " TIMEOUT 30
+# 585.5.13 TYPE "CONTINUE"
+| CONTINUE
+# 585.5.14 SYNC QUIET 1
+# 585.6 TYPE "YES"
+: YES
+# 586 FINISH TIMEOUT 900
+|
+| <CR>%MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+|
+| Save set:          MV.BCK, volume 2
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:25:41.03
+| Command:           BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA1:MV.BCK/REWIND/LABE
+| L=MV0001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+|
+| Total of 2 files, 2780 blocks
+| End of save set
+|
+: <CR><NUL>$<SP>
+# 586.1 WAIT FIRST TIMEOUT 900
+# 586.2 WHEN "<NUL>$ "
+# 586.34 DCL "SHOW SYMBOL $STATUS"
+# 586.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 586.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 587 END CASE M02 passed
+# 589 CASE M03 "the set restored across both reels, and the files compared"
+# 590 LOADSET "/Users/tom/.govax/default_root/exchange/bck201-mv1.tap"
+# 590.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 590.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 590.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 590.2 TAPE_UNLOAD 1
+# 590.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 590.2.2 WAIT "sim> " TIMEOUT 30
+# 590.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 590.2.4 WAIT "sim> " TIMEOUT 30
+# 590.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 590.2.6 SYNC QUIET 1
+# 590.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-mv1.tap" CAPACITY 1
+# 590.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 590.3.2 WAIT "sim> " TIMEOUT 30
+# 590.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 590.3.5 WAIT "sim> " TIMEOUT 30
+# 590.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-mv1.tap' scanned as SIMH format
+: sim><SP>
+# 590.3.12 WAIT "sim> " TIMEOUT 30
+# 590.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 590.3.14 SYNC QUIET 1
+# 591 DCL "CREATE/DIRECTORY [.M03]"
+# 591.1 TYPE "CREATE/DIRECTORY [.M03]"
+| CREATE/DIRECTORY [.M03]
+: <CR><NUL>$<SP>
+# 591.2 SYNC "<NUL>$ " TIMEOUT 60
+# 592 TYPE "BACKUP/NOASSIST/LOG MUA1:MV.BCK/REWIND [.M03]"
+: BACKUP/NOASSIST/LOG MUA1:MV.BCK/REWIND [.M03]
+# 593 READWANTS "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+|
+| <CR>%MOUNT-I-MOUNTED, MV0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-CREATED, created DUA1:[BCK201.M03]BIG1.DAT;1
+| %BACKUP-I-RESUME, resuming operation on volume 2
+| %MOUNT-F-VOLINV, volume is not software enabled
+| %BACKUP-I-READYREAD, mount volume 2 on _SIMVAX$MUA1: for reading
+: Enter "YES" when ready
+# 593.1 WAIT FIRST TIMEOUT 900
+: :<SP>
+# 593.2 WHEN "when ready"
+# 593.3 SYNC QUIET 2
+# 593.4 TAPE_UNLOAD 1
+# 593.4.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F5B (BBS R1,@#80004EC0,80590F47)
+: sim><SP>
+# 593.4.2 WAIT "sim> " TIMEOUT 30
+# 593.4.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 593.4.4 WAIT "sim> " TIMEOUT 30
+# 593.4.5 TYPE "CONTINUE"
+| CONTINUE
+# 593.4.6 SYNC QUIET 1
+# 593.5 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-mv2.tap" CAPACITY 1
+# 593.5.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 593.5.2 WAIT "sim> " TIMEOUT 30
+# 593.5.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 593.5.5 WAIT "sim> " TIMEOUT 30
+# 593.5.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-mv2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-mv2.tap' scanned as SIMH format
+: sim><SP>
+# 593.5.12 WAIT "sim> " TIMEOUT 30
+# 593.5.13 TYPE "CONTINUE"
+| CONTINUE
+# 593.5.14 SYNC QUIET 1
+# 593.6 TYPE "YES"
+: YES
+# 594 FINISH TIMEOUT 900
+|
+| <CR>%MOUNT-I-MOUNTED, MV0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-CREATED, created DUA1:[BCK201.M03]BIG2.DAT;1
+: <CR><NUL>$<SP>
+# 594.1 WAIT FIRST TIMEOUT 900
+# 594.2 WHEN "<NUL>$ "
+# 594.34 DCL "SHOW SYMBOL $STATUS"
+# 594.34.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 594.34.2 SYNC "<NUL>$ " TIMEOUT 60
+# 595 DCL "DIFFERENCES [.M03]BIG1.DAT BIG1.DAT"
+# 595.1 TYPE "DIFFERENCES [.M03]BIG1.DAT BIG1.DAT"
+| DIFFERENCES [.M03]BIG1.DAT BIG1.DAT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[BCK201.M03]BIG1.DAT;1-
+|     DUA1:[BCK201.M03]BIG1.DAT;1
+: <CR><NUL>$<SP>
+# 595.2 SYNC "<NUL>$ " TIMEOUT 60
+# 596 DCL "DIFFERENCES [.M03]BIG2.DAT BIG2.DAT"
+# 596.1 TYPE "DIFFERENCES [.M03]BIG2.DAT BIG2.DAT"
+| DIFFERENCES [.M03]BIG2.DAT BIG2.DAT
+| <CR>Number of difference sections found: 0
+| Number of difference records found: 0
+|
+| DIFFERENCES /IGNORE=()/MERGED=1-
+|     DUA1:[BCK201.M03]BIG2.DAT;1-
+|     DUA1:[BCK201.M03]BIG2.DAT;1
+: <CR><NUL>$<SP>
+# 596.2 SYNC "<NUL>$ " TIMEOUT 60
+# 597 END CASE M03 passed
+# 599 CASE M04 "/ASSIST in a batch job: the save set across two reels and its listing, the operator loading each"
+# 600 LOADSET "/Users/tom/.govax/default_root/exchange/bck201-as1.tap"
+# 600.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 600.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 600.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 600.2 TAPE_UNLOAD 1
+# 600.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 600.2.2 WAIT "sim> " TIMEOUT 30
+# 600.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+: sim><SP>
+# 600.2.4 WAIT "sim> " TIMEOUT 30
+# 600.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 600.2.6 SYNC QUIET 1
+# 600.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-as1.tap" CAPACITY 1
+# 600.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 600.3.2 WAIT "sim> " TIMEOUT 30
+# 600.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 600.3.5 WAIT "sim> " TIMEOUT 30
+# 600.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-as1.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-as1.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-as1.tap' scanned as SIMH format
+: sim><SP>
+# 600.3.12 WAIT "sim> " TIMEOUT 30
+# 600.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 600.3.14 SYNC QUIET 1
+# 601 DCL "SUBMIT/QUEUE=BCK201/NOPRINTER/NOTIFY/LOG='HERE'BCK201J.LOG BCK201J"
+# 601.1 TYPE "SUBMIT/QUEUE=BCK201/NOPRINTER/NOTIFY/LOG='HERE'BCK201J.LOG BCK201J"
+| SUBMIT/QUEUE=BCK201/NOPRINTER/NOTIFY/LOG='HERE'BCK201J.LOG BCK201J
+| <CR>Job BCK201J (queue BCK201, entry 1) started on BCK201
+: <CR><NUL>$<SP>
+# 601.2 SYNC "<NUL>$ " TIMEOUT 60
+# 602 SERVE
+# 602.1 SERVE1
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:34:35.29  %%%%%%%%%%%
+: Request<SP>
+# 602.1.1 WAIT FIRST TIMEOUT 900
+: 1,<SP>
+# 602.1.2 WHEN "Request "
+# 602.1.3 WANTS
+# 602.1.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+| from user SYSTEM on SIMVAX
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+:  specify option
+# 602.1.3.2 WAIT FIRST TIMEOUT 30
+# 602.1.3.3 WHEN "specify option"
+# 602.1.3.4 NOTE "BACKUP asked the operator about the reel: OVERWRITE"
+:  (QUIT, NEW tape or OVERWRITE tape)<LF>
+|
+: <CR><NUL>$<SP>
+# 602.1.3.5 SYNC QUIET 2
+# 602.1.3.6 OPREPLY "/TO=<$req>" "OVERWRITE"
+# 602.1.3.6.1 TYPE "REPLY/TO=<$req> ""OVERWRITE"""
+| REPLY/TO=1 "OVERWRITE"
+| <CR><BEL>OVERWRITE
+: 21:34:38.41, request 1 was completed by operator<SP>
+# 602.1.3.6.2 WAIT FIRST TIMEOUT 60
+: _SIMVA
+# 602.1.3.6.3 WHEN " by operator "
+# 602.1.4 SERVE2
+: X$OPA0:<LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:36:57.32  %%%%%%%%%%%
+: Request<SP>
+# 602.1.4.1 WAIT FIRST TIMEOUT 900
+: 2, fro
+# 602.1.4.2 WHEN "Request "
+# 602.1.4.3 WANTS
+# 602.1.4.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+| m user SYSTEM on SIMVAX
+: Please mount volume AS0002
+# 602.1.4.3.2 WAIT FIRST TIMEOUT 30
+# 602.1.4.3.7 WHEN "AS0002"
+# 602.1.4.3.8 LOADANSWER "/Users/tom/.govax/default_root/exchange/bck201-as2.tap" "AS0002"
+:  i
+# 602.1.4.3.8.1 SLEEP 5
+| n device _SIMVAX$MUA1:
+: BACKUP requests: Saveset AS.BCK, Volume number 02, write ENABLED<LF>
+|
+: <CR><NUL>$<SP>
+# 602.1.4.3.8.2 LOADSET "/Users/tom/.govax/default_root/exchange/bck201-as2.tap"
+# 602.1.4.3.8.2.1 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 602.1.4.3.8.2.1.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+| IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+: <CR><NUL>$<SP>
+# 602.1.4.3.8.2.1.2 SYNC "<NUL>$ " TIMEOUT 120
+# 602.1.4.3.8.2.2 TAPE_UNLOAD 1
+# 602.1.4.3.8.2.2.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 602.1.4.3.8.2.2.2 WAIT "sim> " TIMEOUT 30
+# 602.1.4.3.8.2.2.3 TYPE "DETACH TQ1"
+| DETACH TQ1
+| Unit not attached
+: sim><SP>
+# 602.1.4.3.8.2.2.4 WAIT "sim> " TIMEOUT 30
+# 602.1.4.3.8.2.2.5 TYPE "CONTINUE"
+| CONTINUE
+# 602.1.4.3.8.2.2.6 SYNC QUIET 1
+# 602.1.4.3.8.2.3 TAPE_LOAD 1 "/Users/tom/.govax/default_root/exchange/bck201-as2.tap" CAPACITY 1
+# 602.1.4.3.8.2.3.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 602.1.4.3.8.2.3.2 WAIT "sim> " TIMEOUT 30
+# 602.1.4.3.8.2.3.4 TYPE "SET TQ1 CAPACITY=1"
+| SET TQ1 CAPACITY=1
+: sim><SP>
+# 602.1.4.3.8.2.3.5 WAIT "sim> " TIMEOUT 30
+# 602.1.4.3.8.2.3.10 TYPE "ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-as2.tap"
+| ATTACH TQ1 /Users/tom/.govax/default_root/exchange/bck201-as2.tap
+| %SIM-INFO: TQ1: Tape Image '/Users/tom/.govax/default_root/exchange/bck201-as2.tap' scanned as SIMH format
+: sim><SP>
+# 602.1.4.3.8.2.3.12 WAIT "sim> " TIMEOUT 30
+# 602.1.4.3.8.2.3.13 TYPE "CONTINUE"
+| CONTINUE
+# 602.1.4.3.8.2.3.14 SYNC QUIET 1
+|
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:37:15.26  %%%%%%%%%%%
+: Request 2 was satisfied
+# 602.1.4.3.8.3 WAIT FIRST TIMEOUT 60
+: .<LF>
+|
+# 602.1.4.3.8.4 WHEN "was satisfied"
+# 602.1.4.3.8.5 NOTE "BACKUP went on when the reel was loaded"
+# 602.1.4.4 SERVE3
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:37:15.26  %%%%%%%%%%%
+: Request<SP>
+# 602.1.4.4.1 WAIT FIRST TIMEOUT 900
+: 3,
+# 602.1.4.4.2 WHEN "Request "
+# 602.1.4.4.3 WANTS
+# 602.1.4.4.3.1 WAIT MATCH "^\s*(\d+)\D" INTO req TIMEOUT 10
+|  from user SYSTEM on SIMVAX
+| %BACKUP-W-MOUNTERR, volume 2 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+:  specify option
+# 602.1.4.4.3.2 WAIT FIRST TIMEOUT 30
+:  (
+# 602.1.4.4.3.3 WHEN "specify option"
+# 602.1.4.4.3.4 NOTE "BACKUP asked the operator about the reel: OVERWRITE"
+: QUIT, NEW tape or OVERWRITE tape)<LF>
+|
+: <CR><NUL>$<SP>
+# 602.1.4.4.3.5 SYNC QUIET 2
+# 602.1.4.4.3.6 OPREPLY "/TO=<$req>" "OVERWRITE"
+# 602.1.4.4.3.6.1 TYPE "REPLY/TO=<$req> ""OVERWRITE"""
+| REPLY/TO=3 "OVERWRITE"
+| <CR><BEL>OVERWRITE
+: 21:37:18.39, request 3 was completed by operator<SP>
+# 602.1.4.4.3.6.2 WAIT FIRST TIMEOUT 60
+: _
+# 602.1.4.4.3.6.3 WHEN " by operator "
+# 602.1.4.4.4 SERVE4
+: SIMVAX$OPA0:<LF>
+|
+| <CR><NUL>$<SP>
+|
+: <BEL><BEL>Job BCK201J (queue BCK201, entry 1) completed
+# 602.1.4.4.4.1 WAIT FIRST TIMEOUT 900
+: <CR>
+# 602.1.4.4.4.5 WHEN ") completed"
+# 603 DCL "TYPE BCK201J.LOG" TIMEOUT 120
+# 603.1 TYPE "TYPE BCK201J.LOG"
+: <LF>
+: <CR><NUL>$<SP>
+# 603.2 SYNC "<NUL>$ " TIMEOUT 120
+: TYPE BCK201J.LOG
+# 604 DCL "DELETE BCK201J.LOG;*"
+# 604.1 TYPE "DELETE BCK201J.LOG;*"
+|
+| <CR>%MOUNT-I-MOUNTED, AS0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+| %BACKUP-I-OPERASSIST, operator assistance has been requested
+| %BACKUP-I-OPREPLY, operator reply is "OVERWRITE"
+| %BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is AS000
+| 1<SP>
+|
+| %MOUNT-I-MOUNTED, AS0001 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DISK$PROBES:[BCK201]BIG1.DAT;1
+| %BACKUP-I-RESUME, resuming operation on volume 2
+| %MOUNT-I-OPRQST, Please mount volume AS0002 in device _SIMVAX$MUA1:
+| BACKUP requests: Saveset AS.BCK, Volume number 02, write ENABLED
+| %MOUNT-I-MOUNTED, AS0002 mounted on _SIMVAX$MUA1:
+| %MOUNT-I-RQSTDON, operator request canceled; mount completed successfully
+| %BACKUP-W-MOUNTERR, volume 2 on _SIMVAX$MUA1 was not mounted because<SP>
+|  its label does not match the one requested
+| %BACKUP-I-OPERASSIST, operator assistance has been requested
+| %BACKUP-I-OPREPLY, operator reply is "OVERWRITE"
+| %BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is AS000
+| 2<SP>
+|
+| %BACKUP-W-DENSITY, MUA1:[]AS.BCK; does not support specified density - default u
+| sed
+| %MOUNT-I-MOUNTED, AS0002 mounted on _SIMVAX$MUA1:
+| %BACKUP-S-COPIED, copied DISK$PROBES:[BCK201]BIG2.DAT;1
+|   $STATUS == "%X10A38280"
+| Listing of save set(s)
+|
+| %BACKUP-W-NOT1STVOL, MUA1:[000000]AS.BCK; is not the start of a save set
+|
+| Save set:          AS.BCK, volume 2
+| Written by:        SYSTEM     <SP>
+| UIC:               [000001,000004]
+| Date:              21-DEC-2026 21:34:27.34
+| Command:           BACKUP/LOG BIG1.DAT,BIG2.DAT MUA1:AS.BCK/REWIND/LABEL=AS0001
+| Operating system:  OpenVMS VAX version V7.1
+| BACKUP version:    V6.2
+| CPU ID register:   040704D2
+| Written on:        _SIMVAX$MUA1:
+| Block size:        8192
+| Group size:        10
+| Buffer count:      39
+|
+|
+| End of save set
+|
+|   $STATUS == "%X10A383F8"
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+| <CR> Name                   Status           Count     Label        Blocks Count Cnt
+| <CR>SIMVAX$MUA1:            Mounted alloc        0     AS0002            0     1   1
+| <CR>                        foreign        <SP>
+|   SYSTEM       job terminated at 21-DEC-2026 21:37:36.31
+|
+|   Accounting information:
+|   Buffered I/O count:             292         Peak working set size:    1474
+|   Direct I/O count:               561         Peak page file size:      6909
+|   Page faults:                   1933         Mounted volumes:             4
+|   Charged CPU time:           0 00:00:00.05   Elapsed time:     0 00:03:09.01
+: <CR><NUL>$<SP>
+# 604.2 SYNC "<NUL>$ " TIMEOUT 60
+: DELETE BCK201J.LOG;*
+# 605 END CASE M04 passed
+# 57 CLEANUP
+# 58 DCL_INTERRUPT
+# 58.1 KEY CTRL/Y
+|
+: <CR><NUL>$<SP>
+# 58.2 SYNC "<NUL>$ " TIMEOUT 60
+# 59 DCL "SET DEFAULT 'HERE'"
+# 59.1 TYPE "SET DEFAULT 'HERE'"
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 59.2 SYNC "<NUL>$ " TIMEOUT 60
+: SET DEFAULT 'HERE'
+# 60 DCL "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:" TIMEOUT 120
+# 60.1 TYPE "IF F$GETDVI(""MUA1:"",""MNT"") THEN DISMOUNT/NOUNLOAD MUA1:"
+|
+: <CR><NUL>$<SP>
+# 60.2 SYNC "<NUL>$ " TIMEOUT 120
+: IF F$GETDVI("MUA1:","MNT") THEN DISMOUNT/NOUNLOAD MUA1:
+# 61 DCL "DELETE/NOLOG [.R0*]*.*;*"
+# 61.1 TYPE "DELETE/NOLOG [.R0*]*.*;*"
+|
+: <CR><NUL>$<SP>
+# 61.2 SYNC "<NUL>$ " TIMEOUT 60
+: DELETE/NOLOG [.R0*]*.*;*
+# 62 DCL "DELETE/NOLOG [.M03]*.*;*"
+# 62.1 TYPE "DELETE/NOLOG [.M03]*.*;*"
+|
+: <CR><NUL>$<SP>
+# 62.2 SYNC "<NUL>$ " TIMEOUT 60
+: DELETE/NOLOG [.M03]*.*;*
+# 63 DCL "SET PROTECTION=(O:RWED) R0*.DIR;*,M03.DIR;*"
+# 63.1 TYPE "SET PROTECTION=(O:RWED) R0*.DIR;*,M03.DIR;*"
+|
+: <CR><NUL>$<SP>
+# 63.2 SYNC "<NUL>$ " TIMEOUT 60
+: SET PROTECTION=(O:RWED) R0*.DIR;*,M03.DIR;*
+# 64 DCL "DELETE/NOLOG R0*.DIR;*,M03.DIR;*"
+# 64.1 TYPE "DELETE/NOLOG R0*.DIR;*,M03.DIR;*"
+|
+: <CR><NUL>$<SP>
+# 64.2 SYNC "<NUL>$ " TIMEOUT 60
+: DELETE/NOLOG R0*.DIR;*,M03.DIR;*
+# 65 DCL "DELETE/NOLOG MID.DAT;*,BIG%.DAT;*"
+# 65.1 TYPE "DELETE/NOLOG MID.DAT;*,BIG%.DAT;*"
+|
+: <CR><NUL>$<SP>
+# 65.2 SYNC "<NUL>$ " TIMEOUT 60
+: DELETE/NOLOG MID.DAT;*,BIG%.DAT;*
+# 66 QUEUE_GONE
+# 66.1 DCL "@BCK201Q BCK201"
+# 66.1.1 TYPE "@BCK201Q BCK201"
+|
+: <CR><NUL>$<SP>
+# 66.1.2 SYNC "<NUL>$ " TIMEOUT 60
+: @BCK201Q BCK201
+# 66.2 DCL "STOP/QUEUE/RESET BCK201"
+# 66.2.1 TYPE "STOP/QUEUE/RESET BCK201"
+|
+: <CR><NUL>$<SP>
+# 66.2.2 SYNC "<NUL>$ " TIMEOUT 60
+: STOP/QUEUE/RESET BCK201
+# 66.3 DCL "DELETE/QUEUE BCK201"
+# 66.3.1 TYPE "DELETE/QUEUE BCK201"
+|
+: <CR><NUL>$<SP>
+# 66.3.2 SYNC "<NUL>$ " TIMEOUT 60
+: DELETE/QUEUE BCK201
+# 67 END CLEANUP
+# bck201.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# bck201.probe:6 PROBE_DONE
+# bck201.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+|
+: <CR><NUL>$ SET DEFAULT SYS$LOGIN
+# bck201.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+# bck201.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# bck201.probe:6.2.2 WHEN "<NUL>$ "
+# bck201.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+|
+: <CR><NUL>$ DEASSIGN/SYSTEM PROBE_DIR
+# bck201.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+# bck201.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# bck201.probe:6.4.2 WHEN "<NUL>$ "
+# bck201.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# bck201.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# bck201.probe:8.1 TYPE "DISMOUNT DUA1:"
+|
+: <CR><NUL>$ DISMOUNT DUA1:
+# bck201.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+# bck201.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# bck201.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <CR><NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+| <NUL>$ MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   21:37:59<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:38:02.89  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               21-DEC-2026 21:38:02.89
+| PID:                      00000212       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  21-DEC-2026 21:38:02.99  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use c
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| onsole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/bck201/bck201.probe ended, 0 failures
+# 18 cases: 18 passed

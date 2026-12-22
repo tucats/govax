@@ -232,6 +232,29 @@ next.
 
 ### 2026-12-21 (the phase starts)
 
+- The fourth run of bck201 at the simh VAX passed all 18 cases; its
+  capture and reels are committed in `testdata/bck201/vax` (kept also
+  in the exchange's `bck201-run4`), the record the oracle (subtask 7)
+  holds govax to. What it adds:
+  - W03: OVERWRITE without /REWIND doesn't begin the reel anew. On the
+    non-ANSI reel loaded after NEW, MONTHLY.BCK's OVERWRITE was
+    followed by `%BACKUP-F-LABELERR, error in tape label processing on
+    MUA1:[000000]MONTHLY.BCK;` and `-BACKUP-F-NOTANSI, tape is not
+    valid ANSI format`, $STATUS %X10A3810C, with no LBLOVRWRITE: the
+    answer lets BACKUP go on past the label, appending, and the append
+    found no ANSI volume. That append's search is what halted simh on
+    an empty reel in the first and third runs. The drive stayed
+    mounted foreign, MONTHL, density 1600.
+  - W03's OTHER.BCK/REWIND: LBLOVRWRITE pads the new label to six
+    characters, "new label is OTHER  " (the label's space, then the
+    message's).
+  - M02: a listing from volume 2 alone (MOUNTED MV0002, NOT1STVOL,
+    "Save set: MV.BCK, volume 2", no files, $STATUS %X10A383F8), and
+    from volume 1 across both: the files, then RESUME, `%MOUNT-F-VOLINV,
+    volume is not software enabled`, `%BACKUP-I-READYREAD, mount volume
+    2 on _SIMVAX$MUA1: for reading`, `Enter "YES" when ready: `, then
+    MOUNTED MV0002 and volume 2's summary. Subtask 6's.
+
 - Subtask 3, second part: /ASSIST, the default, puts BACKUP's question
   to the operators (`backuptape.go`'s `askOperators`), held to M04's
   record by multitest's `TestBackupAssist201`,
