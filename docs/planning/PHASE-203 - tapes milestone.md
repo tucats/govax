@@ -98,6 +98,7 @@ What the phases before it left (2026-12-22):
 1. The survey, decisions, and subtasks; TAPE_LOAD's SCAN in every
    connection. (done 2026-12-22)
 2. `internal/tapehost` and `govax tape files`, `extract`, and `build`.
+   (done 2026-12-22)
 3. Reel stepping (Decision 3).
 4. The milestone probe `testdata/ms203` written, its fixture built by
    `govax tape build`, run at govax; handed to the author for the simh
@@ -127,6 +128,23 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 2: `internal/tapehost` opens a reel on the host in a tape
+  drive of its own mount table (MUA0:), acknowledges it as PACKACK
+  does, and mounts its labeled volume as MOUNT does with the volume's
+  own label; `Build` initializes a new reel first (a file replaced is
+  emptied, since a write leaves what was after it). Listing is
+  `Session.Directory`, copying `Session.CopyTape`, so nothing about
+  tapes is new code. `govax tape files [--full]`, `extract [--select]
+  FILE [DIR]`, `build [--binary] [--replace] FILE LABEL [HOST...]`, and
+  `add` (not in the plan, but `build` alone can't make a tape of text
+  and binary files) are `cmd/govax/tapehost.go`. Tested by building,
+  adding, listing, and extracting, and by reading tp197's FILES1, the
+  reel VMS 7.1's COPY wrote: its six files listed and TP197T.TXT
+  extracted as the file sent. A gap fixed in COPY on the way: a copy
+  from a tape to a host file named its source `NAME.TYPE;n`; it is
+  `MUA0:[]NAME.TYPE;n` now, as VMS's COPY/LOG names a tape file
+  (rms200's capture). USERS-GUIDE.md's command table, synopsis, and an
+  example run on govax.
 - Subtask 1: the survey, the decisions, and the subtasks. TAPE_LOAD
   takes SCAN YES in every connection: simh's attaches the reel with
   `-V -L`, so its attach scan lists the reel's records and tape marks

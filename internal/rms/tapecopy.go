@@ -548,7 +548,7 @@ func (s *Session) copyInputsToHost(inputs []tapeCopyInput, destPath string, opts
 		}
 
 		if opts.Test {
-			r := CopyResult{Kind: CopyTested, Source: in.source, Dest: out, DestHost: true}
+			r := CopyResult{Kind: CopyTested, Source: in.shown, Dest: out, DestHost: true}
 			results = append(results, r)
 			opts.Selection.Confirm.acted(r)
 
@@ -575,7 +575,9 @@ func (s *Session) copyInputsToHost(inputs []tapeCopyInput, destPath string, opts
 			return results, fmt.Errorf("copy: %w", err)
 		}
 
-		r := CopyResult{Kind: CopyCopied, Source: in.source, Dest: out, DestHost: true}
+		// The tape's file is named in full, MUA0:[]NAME.TYPE;n, as COPY/LOG
+		// names a tape file it copies to a disk (testdata/rms200).
+		r := CopyResult{Kind: CopyCopied, Source: in.shown, Dest: out, DestHost: true}
 		results = append(results, r)
 		opts.Selection.Confirm.acted(r)
 	}

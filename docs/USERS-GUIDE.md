@@ -973,6 +973,10 @@ quotes its file names for you, which preserves their case.
 | `govax tape check FILE...` | | Check that tape images are well-formed; the exit status is 1 if one isn't. |
 | `govax tape create FILE...` | | Make blank tape images (`--replace` to replace a file that exists). |
 | `govax tape trim FILE...` | | Remove the stale bytes after the end of a tape image's data. |
+| `govax tape files FILE...` | `DIRECTORY MUA0:` | List the files on labeled tapes (`--full` for `DIRECTORY/FULL`'s form). |
+| `govax tape extract FILE [DIR]` | `COPY MUA0:*.* DIR` | Copy the files on a labeled tape to a host directory (`--select NAME` to copy only some). |
+| `govax tape build FILE LABEL [HOST...]` | `INITIALIZE`, then `COPY` | Make a labeled tape and copy host files to it (`--binary` for 512-byte records, `--replace` to replace a file that exists). |
+| `govax tape add FILE HOST...` | `COPY HOST MUA0:` | Copy host files to the end of a labeled tape (`--binary` as for `build`). |
 | `govax script --command CMD FILE` | | Run the terminal script `FILE` against a host program, `CMD`, on a pseudo-terminal, not against govax (macOS and Linux; see [Terminal scripts](#14-terminal-scripts)). |
 | `govax config ...` | | View and change the configuration (section 4). |
 | `govax help` | | Show the command-line help. |
@@ -1032,6 +1036,10 @@ govax tape list [--all] FILE...
 govax tape check FILE...
 govax tape create [--replace] FILE...
 govax tape trim FILE...
+govax tape files [--full] FILE...
+govax tape extract [--select NAME] FILE [DIRECTORY]
+govax tape build [--binary] [--replace] FILE LABEL [HOST-FILE...]
+govax tape add [--binary] FILE HOST-FILE...
 ```
 
 For example:
@@ -1072,6 +1080,42 @@ reel.tap: 6977 bytes
 $ govax tape trim reel.tap
 reel.tap: 9 bytes trimmed after an end-of-medium marker at offset 6968; now 6968 bytes
 ```
+
+The other four subcommands work with the files on a labeled tape, the
+kind that `INITIALIZE` writes and `MOUNT` mounts without `/FOREIGN`.
+They use the same code as `DIRECTORY` and `COPY` on the VAX. A tape
+that `build` writes is the tape that `COPY` would write. A tape that
+VMS wrote reads the same way here as it does on VMS.
+
+`build` makes a new tape with the volume label you give, then copies
+each host file to it. A text file becomes variable-length records, one
+line each, with carriage return carriage control. With `--binary`, each
+file's bytes become 512-byte fixed-length records, and the last record
+is padded with zeros. An object file (`.OBJ`) keeps its records. `add` copies
+more host files to the end of a tape. `files` lists the tape's files.
+`extract` copies them to a host directory, and each file is named
+`NAME.TYPE` as it is on the tape:
+
+```text
+$ govax tape build week1.tap WEEK1 notes.txt report.txt
+week1.tap: volume WEEK1 initialized
+"notes.txt" copied to MUA0:[]NOTES.TXT;1
+"report.txt" copied to MUA0:[]REPORT.TXT;1
+$ govax tape files week1.tap
+week1.tap: volume WEEK1
+
+Directory MUA0:[]
+
+NOTES.TXT;1         REPORT.TXT;1
+
+Total of 2 files.
+$ govax tape extract week1.tap restored --select 'N*.*'
+MUA0:[]NOTES.TXT;1 copied to "restored/NOTES.TXT"
+```
+
+The device name `MUA0:` in the listing is the drive that the tape is
+in while the command runs. These commands run no VAX, so the tape is
+in a drive of their own.
 
 ### Global options
 

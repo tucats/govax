@@ -23,10 +23,15 @@ import (
 //	govax tape create FILE...  make blank tapes
 //	govax tape trim  FILE...   drop the stale bytes after a tape's data
 //
-// They are the host's view of a tape, as simh's "ATTACH -V -L" is simh's:
-// records and tape marks, not the labels and files VMS writes in them
-// (which later phases add to list). The tape's content is read through
-// internal/tapeimage alone.
+// Those four are the host's view of a tape, as simh's "ATTACH -V -L" is
+// simh's: records and tape marks, read through internal/tapeimage alone.
+// Four more see the labels and files VMS writes in them (Phase 203,
+// tapehost.go, through internal/tapehost and so rms's own tape code):
+//
+//	govax tape files FILE...                 a labeled tape's files
+//	govax tape extract FILE [DIR]            its files copied to DIR
+//	govax tape build FILE LABEL [HOST...]    a labeled tape made of host files
+//	govax tape add FILE HOST...              host files added at its end
 //
 // # A note for a reader new to Go
 //
@@ -40,8 +45,11 @@ import (
 
 // tapeOptions are the tape subcommands' options.
 type tapeOptions struct {
-	all     bool // list --all: every object, no runs collapsed
-	replace bool // create --replace: replace a file that exists
+	all     bool   // list --all: every object, no runs collapsed
+	replace bool   // create and build --replace: replace a file that exists
+	full    bool   // files --full: DIRECTORY/FULL's listing
+	binary  bool   // build and add --binary: host files as 512-byte records
+	pattern string // extract --select: the tape's files to copy
 }
 
 // tapeOpts holds the options the command line gave.
@@ -98,12 +106,95 @@ var tapeGrammar = []cli.Option{
 		},
 	},
 	{
+		LongName:             "files",
+		Description:          "List the files on labeled tapes, as DIRECTORY lists them",
+		OptionType:           cli.Subcommand,
+		Action:               tapeFilesCmd,
+		ParametersExpected:   -99,
+		ParameterDescription: "file...",
+		Value: []cli.Option{
+			{
+				LongName:    "full",
+				Description: "List each file's attributes, as DIRECTORY/FULL does",
+				OptionType:  cli.BooleanType,
+				Action: func(c *cli.Context) error {
+					tapeOpts.full = true
+
+					return nil
+				},
+			},
+		},
+	},
+	{
+		LongName:             "extract",
+		Description:          "Copy the files on a labeled tape to a host directory (the current one by default)",
+		OptionType:           cli.Subcommand,
+		Action:               tapeExtractCmd,
+		ParametersExpected:   -2,
+		ParameterDescription: "file [directory]",
+		Value: []cli.Option{
+			{
+				LongName:             "select",
+				Description:          "Copy only the files that match a name, such as *.TXT",
+				ParameterDescription: "name",
+				OptionType:           cli.StringType,
+				Action: func(c *cli.Context) error {
+					tapeOpts.pattern, _ = c.String("select")
+
+					return nil
+				},
+			},
+		},
+	},
+	{
+		LongName:             "build",
+		Description:          "Create a labeled tape and copy host files to it",
+		OptionType:           cli.Subcommand,
+		Action:               tapeBuildCmd,
+		ParametersExpected:   -99,
+		ParameterDescription: "file label [host-file...]",
+		Value: []cli.Option{
+			tapeBinaryOption,
+			{
+				LongName:    "replace",
+				Description: "Replace a file that exists with the new tape",
+				OptionType:  cli.BooleanType,
+				Action: func(c *cli.Context) error {
+					tapeOpts.replace = true
+
+					return nil
+				},
+			},
+		},
+	},
+	{
+		LongName:             "add",
+		Description:          "Copy host files to the end of a labeled tape",
+		OptionType:           cli.Subcommand,
+		Action:               tapeAddCmd,
+		ParametersExpected:   -99,
+		ParameterDescription: "file host-file...",
+		Value:                []cli.Option{tapeBinaryOption},
+	},
+	{
 		LongName:             "trim",
 		Description:          "Remove the stale bytes after the end of a tape image's data",
 		OptionType:           cli.Subcommand,
 		Action:               tapeTrimCmd,
 		ParametersExpected:   -99,
 		ParameterDescription: "file...",
+	},
+}
+
+// tapeBinaryOption is build's and add's --binary.
+var tapeBinaryOption = cli.Option{
+	LongName:    "binary",
+	Description: "Copy host files as 512-byte fixed-length records, not lines of text",
+	OptionType:  cli.BooleanType,
+	Action: func(c *cli.Context) error {
+		tapeOpts.binary = true
+
+		return nil
 	},
 }
 
@@ -120,6 +211,22 @@ func tapeCheckCmd(c *cli.Context) error {
 
 func tapeCreateCmd(c *cli.Context) error {
 	return tapeCreate(c.FindGlobal().Parameters, tapeOpts.replace, os.Stdout)
+}
+
+func tapeFilesCmd(c *cli.Context) error {
+	return tapeFiles(c.FindGlobal().Parameters, tapeOpts.full, os.Stdout)
+}
+
+func tapeExtractCmd(c *cli.Context) error {
+	return tapeExtract(c.FindGlobal().Parameters, tapeOpts.pattern, os.Stdout)
+}
+
+func tapeBuildCmd(c *cli.Context) error {
+	return tapeBuild(c.FindGlobal().Parameters, tapeOpts.binary, tapeOpts.replace, os.Stdout)
+}
+
+func tapeAddCmd(c *cli.Context) error {
+	return tapeAdd(c.FindGlobal().Parameters, tapeOpts.binary, os.Stdout)
 }
 
 func tapeTrimCmd(c *cli.Context) error {

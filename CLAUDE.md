@@ -517,6 +517,10 @@ this is the map.
   byte offset, the attach scan's end of data (`Open`, `Walk`), reads and
   spaces both ways, writes of records, tape marks, and end-of-medium
   markers, capacity and EOT. A leaf (`TestLeaf`), fuzzed.
+- `internal/tapehost` — a labeled tape on the host (Phase 203): a reel
+  mounted in a drive of its own mount table, its files listed, copied
+  off, or a new one built, through rms's DIRECTORY and COPY; `govax
+  tape files`, `extract`, `build`, and `add` (`cmd/govax/tapehost.go`).
 - `internal/ansilabel` — ANSI tape labels (Phase 199): VOL1, VMS's
   VOL2, HDR1 to HDR4 and their EOF and EOV trailers, each parsed from
   and formatted to 80 bytes as VMS 7.1 writes them (`testdata/tp197`,
