@@ -125,6 +125,15 @@ var (
 	// A qualifier's value BACKUP refuses (W06's /BLOCK_SIZE=2047 and
 	// 65536): VMS 7.1's text and code, %X10A38064.
 	BackupInvQuaVal = backupCode(0x100C, 4)
+
+	// A save set across reels (M01 to M04): VMS 7.1's texts. DENSITY's
+	// and NOT1STVOL's codes are their $STATUS's, %X10A38280 and
+	// %X10A383F8; the others are govax's, their severities VMS's.
+	BackupDensity    = backupCode(0x1050, 0)
+	BackupNot1stVol  = backupCode(0x107F, 0)
+	BackupResume     = backupCode(0x1FE5, 3)
+	BackupReadyWrite = backupCode(0x1FE4, 3)
+	BackupReadyRead  = backupCode(0x1FE3, 3)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -138,6 +147,10 @@ const (
 
 	// BackupPrompt is the question's prompt.
 	BackupPrompt = "BACKUP> "
+
+	// BackupReadyPrompt is the prompt after READYWRITE and READYREAD,
+	// for the next reel of a save set across reels (M01, M02).
+	BackupReadyPrompt = `Enter "YES" when ready: `
 
 	// BackupNonANSI is LBLOVRWRITE's name for the label of a reel that
 	// has none: VMS 7.1 wrote five spaces after it, the name padded to
@@ -195,6 +208,11 @@ func init() {
 		BackupLabelErr:    {"LABELERR", "error in tape label processing on !AS"},
 		BackupNotANSI:     {"NOTANSI", "tape is not valid ANSI format"},
 		BackupInvQuaVal:   {"INVQUAVAL", "value '!AS' invalid for !AS qualifier"},
+		BackupDensity:     {"DENSITY", "!AS does not support specified density - default used"},
+		BackupNot1stVol:   {"NOT1STVOL", "!AS is not the start of a save set"},
+		BackupResume:      {"RESUME", "resuming operation on volume !UL"},
+		BackupReadyWrite:  {"READYWRITE", "mount volume !UL on !AS for writing"},
+		BackupReadyRead:   {"READYREAD", "mount volume !UL on !AS for reading"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

@@ -102,8 +102,9 @@ func TestWriterSaved(t *testing.T) {
 		t.Errorf("saved %v, want %v", order, names)
 	}
 
-	// With one buffer, a file is reported when its block is written: the
-	// second block's start pushes the first out.
+	// With one buffer, a file is reported when the block after its own
+	// is written: every block goes out as it is made, and the second
+	// pushes the first's files out of the buffer.
 	s.Summary.Buffers = 1
 
 	var (
@@ -129,7 +130,7 @@ func TestWriterSaved(t *testing.T) {
 	}
 
 	// ACL.TXT is in block 1, CONTIG.DAT ends in block 2, EMPTY.DAT too.
-	want := []string{"[B69]ACL.TXT;1@1", "[B69]CONTIG.DAT;1@2", "[B69]EMPTY.DAT;1@2"}
+	want := []string{"[B69]ACL.TXT;1@2", "[B69]CONTIG.DAT;1@3", "[B69]EMPTY.DAT;1@3"}
 	if !slices.Equal(events, want) {
 		t.Errorf("events %v, want %v", events, want)
 	}

@@ -89,10 +89,16 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 
 	var created []verifyTarget
 
-	for _, f := range in.Set.Files {
+	r.note(in.warning)
+
+	// A save set across reels is restored a volume at a time
+	// (walkFiles): each file once the reels read hold it whole, as VMS
+	// 7.1's restore of MV.BCK made BIG1.DAT before asking for the second
+	// reel (testdata/bck201's M03).
+	err = in.walkFiles(true, func(f *backup.File) {
 		carried, ok := selection.selected(f.Name)
 		if !ok {
-			continue
+			return
 		}
 
 		// Between two files the machine may be given up (context.go).
@@ -102,6 +108,9 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 		if r.restore(f, loc, opts) {
 			created = append(created, verifyTarget{file: f, loc: loc})
 		}
+	}, nil, nil)
+	if err != nil {
+		return err
 	}
 
 	if cmd.Verify {

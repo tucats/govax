@@ -7,6 +7,7 @@ import (
 	"github.com/tucats/govax/internal/backup"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // BACKUP/LIST (docs/planning/PHASE-69 - backup save sets.md, subtask 7): a save
@@ -66,15 +67,29 @@ func (c *Context) listSaveSet(cmd BackupCommand) error {
 	}
 
 	// Each save set's listing ends with a blank line, which separates it
-	// from the next's (R01's MUA1:*.BCK).
+	// from the next's (R01's MUA1:*.BCK). A save set across reels is
+	// listed a volume at a time (walkFiles): the files the reel read
+	// holds, then, the next read, its volume's summary after a blank
+	// line, "Save set: MV.BCK, volume 2", as VMS 7.1 listed MV.BCK
+	// (testdata/bck201's M02). A listing of no files has no Total line,
+	// as VMS's of a later volume alone had none (M02's NOT1STVOL).
+	var warning uint32
+
 	for _, in := range ins {
-		set := in.Set
+		warning = max(warning, in.warning)
 
-		writeSaveSetSummary(l, set.Summary)
+		if in.volume > 1 {
+			l.line("")
+		}
 
-		var blocks uint32
+		writeSaveSetSummary(l, in.Set.Summary, in.volume)
 
-		for _, f := range set.Files {
+		var (
+			blocks uint32
+			files  int
+		)
+
+		list := func(f *backup.File) {
 			if cmd.Full {
 				writeFullListingEntry(l, f)
 			} else {
@@ -82,14 +97,36 @@ func (c *Context) listSaveSet(cmd BackupCommand) error {
 			}
 
 			blocks += f.Used()
+			files++
 		}
 
-		if n := len(set.Recovered); n > 0 {
+		between := func() {
+			if !l.toFile {
+				_ = l.flush("")
+			}
+		}
+
+		after := func(volume int) {
+			l.line("")
+			writeSaveSetSummary(l, in.Set.Summary, volume)
+		}
+
+		if err := in.walkFiles(false, list, between, after); err != nil {
+			_ = l.flush(cmd.ListFile)
+
+			return err
+		}
+
+		if n := len(in.Set.Recovered); n > 0 {
 			l.message(BackupLine(vmsdef.BackupXorErrs, n, in.Name))
 		}
 
 		l.line("")
-		l.line(fmt.Sprintf("Total of %d file%s, %d block%s", len(set.Files), plural(len(set.Files)), blocks, plural(blocks)))
+
+		if files > 0 {
+			l.line(fmt.Sprintf("Total of %d file%s, %d block%s", files, plural(files), blocks, plural(blocks)))
+		}
+
 		l.line("End of save set\r\n")
 	}
 
@@ -98,7 +135,13 @@ func (c *Context) listSaveSet(cmd BackupCommand) error {
 	}
 
 	// BACKUP's status for a listing that worked (testdata/backup69's
-	// log: %X10000001).
+	// log: %X10000001), or NOT1STVOL's (M02: %X10A383F8).
+	if warning != 0 {
+		return vmserrors.InhibitMessage(vmserrors.ConditionError{
+			Status: warning | stsInhibitMsg, Text: vmsdef.FormatMessage(warning),
+		})
+	}
+
 	if c.SetStatus != nil {
 		c.SetStatus(ssNormal | stsInhibitMsg)
 	}
@@ -148,15 +191,21 @@ func (l *backupListing) flush(name string) error {
 }
 
 // writeSaveSetSummary writes the summary's lines and the blank after
-// them. Each label is padded to 19 columns. "Group size" is left out for
+// them, for the save set's volume volume. Each label is padded to 19 columns. "Group size" is left out for
 // a save set with no redundancy groups (B69G0); the comment is never
 // shown (B69COM).
-func writeSaveSetSummary(l *backupListing, s backup.Summary) {
+func writeSaveSetSummary(l *backupListing, s backup.Summary, volume int) {
 	field := func(label, value string) {
 		l.line(fmt.Sprintf("%-19s%s", label+":", value))
 	}
 
-	field("Save set", s.Name)
+	// A later volume of a save set across reels is named, "MV.BCK,
+	// volume 2" (testdata/bck201's M02).
+	if volume > 1 {
+		field("Save set", fmt.Sprintf("%s, volume %d", s.Name, volume))
+	} else {
+		field("Save set", s.Name)
+	}
 	field("Written by", s.UserName)
 	field("UIC", listingUIC(s.UserUIC))
 	field("Date", listingTime(s.Date, false))

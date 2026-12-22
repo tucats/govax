@@ -111,8 +111,18 @@ type SaveSetInput struct {
 	Name     string
 	Expanded string
 
-	// Set is what it holds.
+	// Set is what it holds: on tape, what the reels read so far hold
+	// of it.
 	Set *backup.SaveSet
+
+	// next, for a save set on tape that goes on on another volume, asks
+	// for the next reel and reads its section of the save set, Set made
+	// anew from every section read and volume its number; nil once Set
+	// is the whole save set (walkFiles uses it). warning is NOT1STVOL's
+	// code for a save set read from a later volume alone, 0 otherwise.
+	next    func() error
+	volume  int
+	warning uint32
 }
 
 // SaveSetOpenError is BACKUP's OPENIN for an input save set that can't

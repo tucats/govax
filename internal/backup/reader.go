@@ -31,6 +31,11 @@ type SaveSet struct {
 	BlockSize int
 	Blocks    int
 
+	// Volume is the volume number in the first block's header: 1, or
+	// that of a later volume of a save set across reels read alone
+	// (BACKUP's NOT1STVOL).
+	Volume int
+
 	Summary Summary
 	Files   []*File
 
@@ -224,7 +229,59 @@ func Read(r io.ReaderAt, size int64, opts Options) (*SaveSet, error) {
 		}
 	}
 
+	s.Volume = int(header.Volume)
 	lost := s.repair(blocks, opts)
+
+	return s, s.decode(blocks, lost)
+}
+
+// ReadVolumes reads a save set from its volumes, as read off reels one
+// after another: volumes[0] the first read (volume 1, or a later one
+// read alone), each the bytes of its blocks, whole blocks only. Each
+// volume's damaged blocks are rebuilt from its own redundancy groups,
+// which begin anew on each volume (Writer's nextVolume); the records are
+// read across them as one save set, a later volume's summary block
+// passed over.
+func ReadVolumes(volumes [][]byte, opts Options) (*SaveSet, error) {
+	if len(volumes) == 0 || len(volumes[0]) < HeaderSize {
+		return nil, ErrNotSaveSet
+	}
+
+	header := ParseHeader(volumes[0])
+	if !header.Plausible() {
+		return nil, ErrNotSaveSet
+	}
+
+	s := &SaveSet{BlockSize: int(header.BlockSize), Volume: int(header.Volume)}
+
+	var (
+		blocks [][]byte
+		lost   = map[int]bool{}
+	)
+
+	for _, v := range volumes {
+		first := len(blocks)
+
+		var own [][]byte
+		for at := 0; at+s.BlockSize <= len(v); at += s.BlockSize {
+			own = append(own, v[at:at+s.BlockSize:at+s.BlockSize])
+		}
+
+		if len(own) == 0 {
+			continue
+		}
+
+		for i := range s.repairVolume(own, opts, first) {
+			lost[i] = true
+		}
+
+		blocks = append(blocks, own...)
+	}
+
+	s.Blocks = len(blocks)
+	if s.Blocks == 0 {
+		return nil, ErrNotSaveSet
+	}
 
 	return s, s.decode(blocks, lost)
 }
@@ -246,6 +303,13 @@ func intact(block []byte, opts Options) bool {
 // back. The last group may be short; GroupSize 0 writes no redundancy
 // blocks, and nothing can be rebuilt.
 func (s *SaveSet) repair(blocks [][]byte, opts Options) map[int]bool {
+	return s.repairVolume(blocks, opts, 0)
+}
+
+// repairVolume is repair for one volume's blocks, the save set's from
+// index first on: the set of indexes it returns, and the block numbers
+// it records, are the save set's.
+func (s *SaveSet) repairVolume(blocks [][]byte, opts Options, first int) map[int]bool {
 	lost := map[int]bool{}
 
 	var bad []int
@@ -263,10 +327,10 @@ func (s *SaveSet) repair(blocks [][]byte, opts Options) map[int]bool {
 	group := s.groupSize(blocks, opts)
 
 	for _, i := range bad {
-		if !s.rebuild(blocks, i, group, opts) {
-			lost[i] = true
+		if !s.rebuild(blocks, i, group, opts, first) {
+			lost[first+i] = true
 
-			s.Lost = append(s.Lost, i+1)
+			s.Lost = append(s.Lost, first+i+1)
 		}
 	}
 
@@ -294,9 +358,10 @@ func (s *SaveSet) groupSize(blocks [][]byte, opts Options) int {
 	return 0
 }
 
-// rebuild rebuilds blocks[i] from its group, reporting whether it could.
-// A damaged redundancy block holds no data, so losing it loses nothing.
-func (s *SaveSet) rebuild(blocks [][]byte, i, group int, opts Options) bool {
+// rebuild rebuilds blocks[i] from its group, reporting whether it could,
+// blocks the save set's from index first on. A damaged redundancy block
+// holds no data, so losing it loses nothing.
+func (s *SaveSet) rebuild(blocks [][]byte, i, group int, opts Options, first int) bool {
 	if group == 0 {
 		return false
 	}
@@ -339,7 +404,7 @@ func (s *SaveSet) rebuild(blocks [][]byte, i, group int, opts Options) bool {
 	le.PutUint16(rebuilt[bhdOpSys:], p.OpSys)
 	le.PutUint16(rebuilt[bhdSubsystem:], p.Subsystem)
 	le.PutUint16(rebuilt[bhdApplication:], ApplicationData)
-	le.PutUint32(rebuilt[bhdNumber:], uint32(i+1))
+	le.PutUint32(rebuilt[bhdNumber:], uint32(first+i+1))
 	le.PutUint32(rebuilt[bhdFlags:], p.Flags)
 	le.PutUint32(rebuilt[bhdCRC:], 0)
 
@@ -350,8 +415,8 @@ func (s *SaveSet) rebuild(blocks [][]byte, i, group int, opts Options) bool {
 	le.PutUint16(rebuilt[bhdChecksum:], HeaderChecksum(rebuilt))
 
 	blocks[i] = rebuilt
-	
-	s.Recovered = append(s.Recovered, i+1)
+
+	s.Recovered = append(s.Recovered, first+i+1)
 
 	return true
 }

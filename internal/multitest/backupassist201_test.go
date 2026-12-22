@@ -255,3 +255,95 @@ func TestBackupAssistNew201(t *testing.T) {
 		t.Errorf("the next reel: %d bytes, %v", len(data), err)
 	}
 }
+
+// TestBackupAssistVolumes201: a save set longer than ALICE's reel goes on
+// on the next, which BACKUP asks the TAPES operators for, MOUNT's way,
+// as VMS 7.1's batch job did (testdata/bck201's M04): RESUME, OPRQST
+// with BACKUP's line, MOUNTED and RQSTDON once CAROL loads the reel,
+// "Request n was satisfied." to her; then the reel asked about through
+// her in turn, DENSITY's warning, and its code the command's status.
+func TestBackupAssistVolumes201(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, c, reel := backupAssistSystem(t)
+
+	load := func(path string) {
+		t.Helper()
+
+		if _, err := s.C.RTL.Mounts.Attach("MUA1", rms.AttachOptions{Name: path, Path: path, Kind: rms.AttachStanding,
+			Tape: true, Capacity: 200000}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The blank reel again, a reel of 200,000 bytes.
+	if err := s.C.RTL.Mounts.Detach("MUA1"); err != nil {
+		t.Fatal(err)
+	}
+
+	load(reel)
+
+	text := strings.Repeat("the quick brown fox jumps over the lazy dog 0123456789\n", 1800)
+	s.WriteFile("DUA1:[ALICE]BIG1.DAT", text)
+	s.WriteFile("DUA1:[ALICE]BIG2.DAT", strings.ToUpper(text))
+
+	a.Type("BACKUP/LOG BIG1.DAT,BIG2.DAT MUA1:AS.BCK/REWIND/LABEL=AS0001")
+	runUntil(t, s, "specify option", c, a)
+	c.Type("REPLY/TO=" + lastRequest(c.Transcript()) + ` "OVERWRITE"`)
+	runUntil(t, s, "Please mount volume AS0002", c, a)
+
+	asked := lastRequest(c.Transcript())
+
+	wantRequest := "Request " + asked + ", from user ALICE on GOVAX\n" +
+		"Please mount volume AS0002 in device _GOVAX$MUA1:\n" +
+		"BACKUP requests: Saveset AS.BCK, Volume number 02, write ENABLED\n"
+	if !strings.Contains(c.Transcript(), wantRequest) {
+		t.Errorf("CAROL: no %q:\n%s", wantRequest, c.Transcript())
+	}
+
+	if _, loaded := s.C.RTL.Mounts.Tape("MUA1"); loaded {
+		t.Fatal("the first reel is still in MUA1:")
+	}
+
+	second := filepath.Join(t.TempDir(), "as2.tap")
+	if err := os.WriteFile(second, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	load(second)
+	runUntil(t, s, "Request "+asked+" was satisfied.", c, a)
+	runUntilRequest(t, s, c, asked)
+	c.Type("REPLY/TO=" + lastRequest(c.Transcript()) + ` "OVERWRITE"`)
+	runUntil(t, s, "BIG2.DAT", a, c)
+
+	a.Type("SHOW SYMBOL $STATUS")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	want := "%BACKUP-I-RESUME, resuming operation on volume 2\n" +
+		"%MOUNT-I-OPRQST, Please mount volume AS0002 in device _GOVAX$MUA1:\n" +
+		"BACKUP requests: Saveset AS.BCK, Volume number 02, write ENABLED\n" +
+		"%MOUNT-I-MOUNTED, AS0002 mounted on _GOVAX$MUA1:\n" +
+		"%MOUNT-I-RQSTDON, operator request canceled; mount completed successfully\n" +
+		"%BACKUP-W-MOUNTERR, volume 2 on _GOVAX$MUA1 was not mounted because \n" +
+		" its label does not match the one requested\n" +
+		"%BACKUP-I-OPERASSIST, operator assistance has been requested\n" +
+		"%BACKUP-I-OPREPLY, operator reply is \"OVERWRITE\"\n" +
+		"%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is AS000\n2 \n\n" +
+		"%BACKUP-W-DENSITY, MUA1:[]AS.BCK; does not support specified density - default u\nsed\n" +
+		"%MOUNT-I-MOUNTED, AS0002 mounted on _GOVAX$MUA1:\n" +
+		"%BACKUP-S-COPIED, copied "
+	if !strings.Contains(a.Transcript(), want) {
+		t.Errorf("ALICE: no %q:\n%s", want, a.Transcript())
+	}
+
+	if i, j := strings.Index(a.Transcript(), "BIG1.DAT;1"), strings.Index(a.Transcript(), "%BACKUP-I-RESUME"); i < 0 || i > j {
+		t.Errorf("ALICE: BIG1.DAT not copied before RESUME:\n%s", a.Transcript())
+	}
+
+	wantAfter(t, "ALICE", a.Transcript(), [2]string{"SHOW SYMBOL $STATUS", `$STATUS == "%X10A38280"`})
+}

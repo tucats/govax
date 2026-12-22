@@ -114,22 +114,63 @@ func (t *MountTable) ScanTapeSaveSets(device string) (TapeSaveSetVolume, error) 
 // with ErrTapeNotLoaded for an empty drive, ErrTapeWriteLocked for a
 // reel without its write ring, and ErrSaveSetBlocks for bytes that
 // aren't whole blocks. The caller has checked the volume's label (or
-// decided to write over it).
+// decided to write over it). The save set goes on one volume whatever
+// its size; BeginTapeSaveSet writes one that goes on from reel to reel.
 func (t *MountTable) WriteTapeSaveSet(device string, w TapeSaveSetWrite) (*ansilabel.Header1, error) {
 	if w.BlockSize <= 0 || len(w.Blocks)%w.BlockSize != 0 {
 		return nil, ErrSaveSetBlocks
 	}
 
-	tape, ok := t.Tape(device)
-	if !ok {
-		return nil, ErrTapeNotLoaded
+	sw, err := t.BeginTapeSaveSet(device, w)
+	if err != nil {
+		return nil, err
 	}
 
-	if tape.WriteLocked() {
-		return nil, ErrTapeWriteLocked
+	if _, err := sw.Write(w.Blocks); err != nil {
+		return nil, err
 	}
 
-	u := t.TapeUnit(device)
+	return sw.Close()
+}
+
+// TapeSaveSetWriter is a save set being written on tape a block at a
+// time (BeginTapeSaveSet), from volume to volume as each reel reaches
+// its end-of-tape marker, as VMS 7.1's BACKUP wrote MV.BCK across two
+// reels (testdata/bck201's mv1.tap and mv2.tap):
+//
+//	VOL1 HDR1 HDR2 TM  block ... block  TM  EOV1 EOV2 TM TM
+//	VOL1 HDR1 HDR2 TM  block ... block  TM  EOF1 EOF2 TM TM
+//
+// Each volume's HDR1 is the first's but for its section number, 1 on
+// the first volume, 2 on the second, and so on, the file set identifier
+// the first volume's label; EOV1 and EOF1 give the blocks on their own
+// volume. A volume's blocks go on past its end-of-tape marker until
+// the save set's writer ends it (EndVolume), as BACKUP's did.
+type TapeSaveSetWriter struct {
+	t      *MountTable
+	device string
+
+	hdr1      ansilabel.Header1
+	hdr2      ansilabel.Header2
+	blockSize int
+
+	// blocks counts the blocks written on this volume.
+	blocks int
+}
+
+// BeginTapeSaveSet begins the save set w (its Blocks unused) on the reel
+// in device's drive: the volume's labels with /REWIND, else the reel
+// moved past the volume's last file, then the save set's header labels
+// and their tape mark. Its refusals are WriteTapeSaveSet's.
+func (t *MountTable) BeginTapeSaveSet(device string, w TapeSaveSetWrite) (*TapeSaveSetWriter, error) {
+	if w.BlockSize <= 0 {
+		return nil, ErrSaveSetBlocks
+	}
+
+	u, err := t.writableReel(device)
+	if err != nil {
+		return nil, err
+	}
 
 	sequence, fileSet, err := t.saveSetPlace(device, u, w)
 	if err != nil {
@@ -141,44 +182,147 @@ func (t *MountTable) WriteTapeSaveSet(device string, w TapeSaveSetWrite) (*ansil
 		expires = w.Today
 	}
 
-	hdr1 := &ansilabel.Header1{
-		Kind: ansilabel.KindHeader, FileID: w.Name, FileSet: fileSet,
-		Section: 1, Sequence: sequence, Generation: 1,
-		Created: w.Today, Expires: expires, System: BackupSystemCode,
+	sw := &TapeSaveSetWriter{
+		t: t, device: device, blockSize: w.BlockSize,
+		hdr1: ansilabel.Header1{
+			Kind: ansilabel.KindHeader, FileID: w.Name, FileSet: fileSet,
+			Section: 1, Sequence: sequence, Generation: 1,
+			Created: w.Today, Expires: expires, System: BackupSystemCode,
+		},
+		hdr2: ansilabel.Header2{
+			Kind: ansilabel.KindHeader, RecordFormat: ansilabel.FormatFixed,
+			BlockLength: w.BlockSize, RecordLength: w.BlockSize,
+			FormControl: ansilabel.FormControlNone,
+		},
 	}
 
-	hdr2 := &ansilabel.Header2{
-		Kind: ansilabel.KindHeader, RecordFormat: ansilabel.FormatFixed,
-		BlockLength: w.BlockSize, RecordLength: w.BlockSize,
-		FormControl: ansilabel.FormControlNone,
+	return sw, sw.beginSection(u)
+}
+
+// writableReel is the unit of device's drive when it holds a reel that
+// takes writes: ErrTapeNotLoaded or ErrTapeWriteLocked otherwise.
+func (t *MountTable) writableReel(device string) (*TapeUnit, error) {
+	tape, ok := t.Tape(device)
+	if !ok {
+		return nil, ErrTapeNotLoaded
 	}
 
-	eof1, eof2 := *hdr1, *hdr2
-	eof1.Kind, eof2.Kind = ansilabel.KindEOF, ansilabel.KindEOF
-	eof1.BlockCount = len(w.Blocks) / w.BlockSize
-
-	steps := []func() error{
-		writeLabels(u, hdr1, hdr2),
-		writeMarks(u, 1),
-		writeSaveSetBlocks(u, w.Blocks, w.BlockSize),
-		writeMarks(u, 1),
-		writeLabels(u, &eof1, &eof2),
-		writeMarks(u, 2),
+	if tape.WriteLocked() {
+		return nil, ErrTapeWriteLocked
 	}
 
-	for _, step := range steps {
+	return t.TapeUnit(device), nil
+}
+
+// beginSection writes the header labels of the volume's section of the
+// save set, and their tape mark.
+func (s *TapeSaveSetWriter) beginSection(u *TapeUnit) error {
+	hdr1, hdr2 := s.hdr1, s.hdr2
+	s.blocks = 0
+
+	for _, step := range []func() error{writeLabels(u, &hdr1, &hdr2), writeMarks(u, 1)} {
 		if err := step(); err != nil {
-			return nil, err
+			return err
 		}
 	}
 
-	// Before the tape mark that ends the volume, where the next save set
-	// goes.
-	if r, err := u.SkipRecords(-1); err != nil || r.Outcome != TapeMark {
+	return nil
+}
+
+// Write writes data, whole blocks, a block a record, at the tape's
+// position: ErrSaveSetBlocks for bytes that aren't whole blocks.
+func (s *TapeSaveSetWriter) Write(data []byte) (int, error) {
+	if len(data)%s.blockSize != 0 {
+		return 0, ErrSaveSetBlocks
+	}
+
+	if err := writeSaveSetBlocks(s.t.TapeUnit(s.device), data, s.blockSize)(); err != nil {
+		return 0, err
+	}
+
+	s.blocks += len(data) / s.blockSize
+
+	return len(data), nil
+}
+
+// AtEnd reports whether the tape is at or past its end-of-tape marker:
+// the volume's end, which the save set's writer ends when it will.
+func (s *TapeSaveSetWriter) AtEnd() bool {
+	tape, ok := s.t.Tape(s.device)
+
+	return ok && tape.EOT()
+}
+
+// EndVolume ends the volume's section of the save set, which goes on on
+// the next volume: a tape mark, EOV1 and EOV2, and the two tape marks
+// that end the volume. Unloading the reel is the caller's.
+func (s *TapeSaveSetWriter) EndVolume() error {
+	return s.end(ansilabel.KindEOV)
+}
+
+// BeginVolume begins the save set's next section on the reel now in the
+// drive, which BACKUP has checked or decided to write over: the reel
+// rewound, the volume labels volume and, if given, protection (VOL2),
+// and the section's header labels, its number one more than the last.
+func (s *TapeSaveSetWriter) BeginVolume(volume ansilabel.Volume1, protection *ansilabel.Volume2) error {
+	u, err := s.t.writableReel(s.device)
+	if err != nil {
+		return err
+	}
+
+	u.PackAck()
+
+	if r := u.Rewind(); r.Outcome != TapeOK {
+		return tapeFailure(r, nil)
+	}
+
+	labels := []ansilabel.Label{&volume}
+	if protection != nil {
+		labels = append(labels, protection)
+	}
+
+	if err := writeLabels(u, labels...)(); err != nil {
+		return err
+	}
+
+	s.hdr1.Section++
+
+	return s.beginSection(u)
+}
+
+// Close ends the save set: a tape mark, EOF1 and EOF2, and the two tape
+// marks that end the volume, the reel left before the second, where the
+// next save set goes. It returns the last section's HDR1 label.
+func (s *TapeSaveSetWriter) Close() (*ansilabel.Header1, error) {
+	if err := s.end(ansilabel.KindEOF); err != nil {
+		return nil, err
+	}
+
+	if r, err := s.t.TapeUnit(s.device).SkipRecords(-1); err != nil || r.Outcome != TapeMark {
 		return nil, tapeFailure(r, err)
 	}
 
-	return hdr1, nil
+	hdr1 := s.hdr1
+
+	return &hdr1, nil
+}
+
+// end writes the section's trailer labels of kind (EOF or EOV) between
+// their tape marks, and the volume's closing tape mark.
+func (s *TapeSaveSetWriter) end(kind ansilabel.Kind) error {
+	u := s.t.TapeUnit(s.device)
+
+	trailer1, trailer2 := s.hdr1, s.hdr2
+	trailer1.Kind, trailer2.Kind = kind, kind
+	trailer1.BlockCount = s.blocks
+
+	for _, step := range []func() error{writeMarks(u, 1), writeLabels(u, &trailer1, &trailer2), writeMarks(u, 2)} {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // saveSetPlace positions u's reel where w goes, writing the volume's
@@ -237,12 +381,20 @@ func writeSaveSetBlocks(u *TapeUnit, data []byte, size int) func() error {
 }
 
 // TapeSaveSetRead is a save set read from a reel: its header labels and
-// its blocks, as written.
+// its blocks, as written. Continues says the reel's section of it ended
+// at EOV labels: the save set goes on on the next volume
+// (ReadTapeSaveSetSection).
 type TapeSaveSetRead struct {
-	Header ansilabel.Header1
-	Record *ansilabel.Header2
-	Blocks []byte
+	Header    ansilabel.Header1
+	Record    *ansilabel.Header2
+	Blocks    []byte
+	Continues bool
 }
+
+// ErrTapeWrongSection is a reel loaded for a save set's next section
+// that doesn't begin with it: unlabeled, or its first file not the save
+// set's next section.
+var ErrTapeWrongSection = errors.New("rms: the reel doesn't hold the save set's next section")
 
 // ReadTapeSaveSets reads the save sets on the reel in device's drive
 // whose names (HDR1's file identifiers) want accepts, the first only
@@ -252,8 +404,10 @@ type TapeSaveSetRead struct {
 // R01: a save set before the tape's position isn't found). The tape is
 // left past the last save set read, after its trailer labels' tape mark,
 // where the next file's header labels begin; with none read, at the
-// volume's end. A reel with no ANSI volume labels is ErrTapeNotANSI, an
-// empty drive ErrTapeNotLoaded.
+// volume's end. A save set that goes on on another volume (its section
+// ends at EOV labels) is the last read, Continues set, the tape left
+// past its trailer labels. A reel with no ANSI volume labels is
+// ErrTapeNotANSI, an empty drive ErrTapeNotLoaded.
 func (t *MountTable) ReadTapeSaveSets(device string, rewind bool, want func(name string) bool, all bool) ([]TapeSaveSetRead, error) {
 	tape, ok := t.Tape(device)
 	if !ok {
@@ -294,22 +448,76 @@ func (t *MountTable) ReadTapeSaveSets(device string, rewind bool, want func(name
 			continue
 		}
 
-		blocks, err := readFileData(u)
+		read, err := readSaveSetSection(u, h)
 		if err != nil {
 			return sets, err
 		}
 
-		// Past the trailer labels and their tape mark.
-		if err := skipMarks(u, 1); err != nil {
-			return sets, err
-		}
+		sets = append(sets, read)
 
-		sets = append(sets, TapeSaveSetRead{Header: h.h1, Record: h.h2, Blocks: blocks})
-
-		if !all {
+		if !all || read.Continues {
 			return sets, nil
 		}
 	}
+}
+
+// readSaveSetSection reads the section of a save set whose header labels
+// h were just read: its blocks, then its trailer labels, passed, which
+// say whether it goes on on the next volume.
+func readSaveSetSection(u *TapeUnit, h tapeHeaders) (TapeSaveSetRead, error) {
+	read := TapeSaveSetRead{Header: h.h1, Record: h.h2}
+
+	blocks, err := readFileData(u)
+	if err != nil {
+		return read, err
+	}
+
+	read.Blocks = blocks
+
+	if read.Continues, err = sectionEnded(u); err != nil {
+		return read, err
+	}
+
+	// Past the trailer labels and their tape mark.
+	return read, skipMarks(u, 1)
+}
+
+// ReadTapeSaveSetSection reads the next section of the save set whose
+// last section's HDR1 was last, from the reel now in device's drive: its
+// first file, which must be that save set's section after last's, of the
+// same file set (ErrTapeWrongSection otherwise; unconfirmed what VMS's
+// BACKUP checks). An empty drive is ErrTapeNotLoaded.
+func (t *MountTable) ReadTapeSaveSetSection(device string, last ansilabel.Header1) (TapeSaveSetRead, error) {
+	if _, ok := t.Tape(device); !ok {
+		return TapeSaveSetRead{}, ErrTapeNotLoaded
+	}
+
+	u := t.TapeUnit(device)
+	u.PackAck()
+
+	labels, err := t.ReadTapeLabels(device)
+	if err != nil {
+		return TapeSaveSetRead{}, err
+	}
+
+	if !labels.Labeled() {
+		return TapeSaveSetRead{}, ErrTapeWrongSection
+	}
+
+	if err := seekFile(u, 1); err != nil {
+		return TapeSaveSetRead{}, err
+	}
+
+	h, end, err := readHeaders(u)
+	if err != nil {
+		return TapeSaveSetRead{}, err
+	}
+
+	if end || h.h1.FileID != last.FileID || h.h1.FileSet != last.FileSet || h.h1.Section != last.Section+1 {
+		return TapeSaveSetRead{}, ErrTapeWrongSection
+	}
+
+	return readSaveSetSection(u, h)
 }
 
 // readFileData reads a file's data records, from just past its header

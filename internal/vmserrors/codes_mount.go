@@ -165,6 +165,12 @@ const (
 	// unconfirmed).
 	MOUNT_NOTLABELMT = vmsMountFacility<<16 | 0x01DC
 
+	// MOUNT_VOLINV is what BACKUP's mount of a save set's next volume
+	// said of the drive it had just unloaded, SS$_VOLINV at severity F
+	// under MOUNT's facility, as VMS 7.1 wrote it (testdata/bck201's M01
+	// to M03; the value, by MEDOFL's rule, is unconfirmed).
+	MOUNT_VOLINV = vmsMountFacility<<16 | 0x0254
+
 	// MOUNT_CONFQUAL is /OVERRIDE=IDENTIFICATION with /SYSTEM, /GROUP, or
 	// /SHARE (%X1072802C: testdata/mnt191's D04 to D06).
 	MOUNT_CONFQUAL = vmsMountFacility<<16 | 0x802C
@@ -265,6 +271,7 @@ func init() {
 	DefineMessage(MOUNT_INCVOLLABEL, MOUNTFacility, "INCVOLLABEL", "incorrect volume label")
 	DefineMessage(MOUNT_MEDOFL, MOUNTFacility, "MEDOFL", "medium is offline")
 	DefineMessage(MOUNT_NOTLABELMT, MOUNTFacility, "NOTLABELMT", "tape is not labeled")
+	DefineMessage(MOUNT_VOLINV, MOUNTFacility, "VOLINV", "volume is not software enabled")
 
 	for ident, text := range map[string]string{
 		"NOOPER":     "/CONTAINER requires OPER privilege",

@@ -1,7 +1,6 @@
 package dclcmd
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"strconv"
@@ -161,7 +160,16 @@ type tapePlace struct {
 	label   string
 	rewind  bool
 	fileSet string
+
+	// volume is the save set's volume the reel is for, from 1 (0 is 1),
+	// and next, for a volume after the first, how NEW's next reel is
+	// waited for (loadNextReel).
+	volume int
+	next   func() error
 }
+
+// number is p's volume number.
+func (p tapePlace) number() int { return max(p.volume, 1) }
 
 // tapeReply is an answer to BACKUP's question about a reel.
 type tapeReply int
@@ -197,14 +205,15 @@ func tapeAnswer(text string, overwrite bool) (tapeReply, bool) {
 }
 
 // reelTrouble is MOUNTERR's reason the reel won't do for p, "" when it
-// will: its label isn't p's (an unlabeled reel's never is), or, to begin
+// will: its label isn't p's (backupLabelMatches; an unlabeled reel's
+// never is), or, to begin
 // it anew, its first file hasn't expired, as VMS 7.1 checked it
 // (testdata/bck201's W01, W04). /IGNORE=LABEL_PROCESSING checks neither.
 func (c *Context) reelTrouble(cmd BackupCommand, labels rms.TapeLabels, p tapePlace) string {
 	switch {
 	case cmd.IgnoreLabel:
 		return ""
-	case !labels.Labeled() || labels.Volume.ID != p.label:
+	case !labels.Labeled() || !labelWanted(cmd, labels.Volume.ID, p):
 		return vmsdef.BackupLabelMismatch
 	case p.rewind && labels.First != nil && c.today().Before(labels.First.Expires):
 		return vmsdef.BackupUnexpired
@@ -213,8 +222,28 @@ func (c *Context) reelTrouble(cmd BackupCommand, labels rms.TapeLabels, p tapePl
 	return ""
 }
 
-// askAboutReel is MOUNTERR for the reel in t's drive, volume 1 of the
-// save set, with its reason, and the question after it: "specify option
+// labelWanted reports whether a reel labeled volume will do for p: its
+// label matches p's (backupLabelMatches), or, for the save set's first
+// volume, any label /LABEL's list gives, as the manual says (unconfirmed:
+// the probe gave lists of one).
+func labelWanted(cmd BackupCommand, volume string, p tapePlace) bool {
+	if backupLabelMatches(volume, p.label) {
+		return true
+	}
+
+	if p.number() == 1 && cmd.Output != nil {
+		for _, label := range cmd.Output.Label {
+			if backupLabelMatches(volume, strings.TrimSpace(label)) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// askAboutReel is MOUNTERR for the reel in t's drive, the save set's
+// volume volume, with its reason, and the question after it: "specify option
 // (QUIT, NEW tape or OVERWRITE tape)", without OVERWRITE for a reel not
 // yet expired. With /ASSIST, the default, the operators are asked
 // (askOperators) when one is enabled for TAPES; otherwise the question
@@ -222,9 +251,9 @@ func (c *Context) reelTrouble(cmd BackupCommand, labels rms.TapeLabels, p tapePl
 // isn't one gets the question again (unconfirmed). With no terminal to
 // ask at (a batch job no operator can answer) or at the terminal's end
 // of file (Ctrl/Z) the answer is QUIT (unconfirmed).
-func (c *Context) askAboutReel(cmd BackupCommand, t backupTape, reason string) (tapeReply, error) {
+func (c *Context) askAboutReel(cmd BackupCommand, t backupTape, reason string, volume int) (tapeReply, error) {
 	device := strings.TrimSuffix(c.driveName(t.physical), ":")
-	mountErr := BackupLine(vmsdef.BackupMountErr, 1, device)
+	mountErr := BackupLine(vmsdef.BackupMountErr, volume, device)
 
 	overwrite := reason == vmsdef.BackupLabelMismatch
 
@@ -377,10 +406,12 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 				p.fileSet = labels.Volume.ID
 			}
 
+			c.densityWarning(t, *p)
+
 			return nil
 		}
 
-		reply, err := c.askAboutReel(cmd, t, reason)
+		reply, err := c.askAboutReel(cmd, t, reason, p.number())
 		if err != nil {
 			return err
 		}
@@ -409,6 +440,7 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 			}
 
 			c.Printf("%s\n\n", BackupLine(vmsdef.BackupLblOvrwrite, old, fmt.Sprintf("%-6s", p.label)))
+			c.densityWarning(t, *p)
 			c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_MOUNTED, p.label, c.driveName(t.physical)))
 
 			p.rewind, p.fileSet = true, p.label
@@ -416,6 +448,14 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 			return nil
 		case tapeNew:
 			_ = c.dismountTape(t.drive, t.physical, false)
+
+			if p.next != nil {
+				if err := p.next(); err != nil {
+					return err
+				}
+
+				continue
+			}
 
 			mountAs := p.label
 			if ownLabel {
@@ -426,6 +466,14 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 				return err
 			}
 		}
+	}
+}
+
+// densityWarning is DENSITY's warning for a volume of the save set
+// after its first, about to be begun (backupvolumes.go).
+func (c *Context) densityWarning(t backupTape, p tapePlace) {
+	if p.number() > 1 {
+		c.Printf("%s\n", BackupLine(vmsdef.BackupDensity, t.densityName()))
 	}
 }
 
@@ -470,34 +518,38 @@ func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Sum
 	summary.Name = t.name
 	summary.Device = c.writtenOn(t.physical)
 
-	s, data, err := c.fillSaveSet(cmd, summary, filter)
-	if err != nil {
-		return err
-	}
-
 	w := rms.TapeSaveSetWrite{
 		Name:      t.name,
 		Rewind:    p.rewind,
-		Volume:    ansilabel.Volume1{ID: p.label, Version: ansilabel.StandardVersion},
 		FileSet:   p.fileSet,
-		Blocks:    data,
 		BlockSize: int(summary.BlockSize),
 		Today:     c.today(),
 		Expires:   opts.expires,
 	}
 
-	// A volume begun anew under /PROTECTION is a protected one, VOL1's
-	// protected form and a VOL2 with the owner and protection, as VMS
-	// 7.1 wrote PROT01 (W05) and as INITIALIZE/PROTECTION writes one;
-	// the save set's HDR1 keeps a blank accessibility.
-	if opts.protected {
-		w.Volume.Accessibility = ansilabel.ProtectedAccessibility
-		w.Volume.Implementation = ansilabel.Implementation
-		w.Volume.Version = ansilabel.ProtectedVersion
-		w.Protection = &ansilabel.Volume2{Owner: opts.volumeOwner, Protection: opts.protection}
+	// A volume begun anew under /PROTECTION is a protected one; the save
+	// set's HDR1 keeps a blank accessibility (volumeLabels).
+	w.Volume, w.Protection = opts.volumeLabels(p.label)
+
+	sw, err := c.Mounts.BeginTapeSaveSet(t.physical, w)
+	if err != nil {
+		return c.tapeWriteFailure(t, err)
 	}
 
-	if _, err := c.Mounts.WriteTapeSaveSet(t.physical, w); err != nil {
+	volumes := &tapeSaveVolumes{c: c, cmd: cmd, t: t, w: sw, opts: opts, label: p.label, volume: 1}
+
+	s, data, err := c.fillSaveSet(cmd, summary, filter, volumes)
+	if s != nil {
+		for _, code := range volumes.noted {
+			s.note(code)
+		}
+	}
+
+	if err != nil {
+		return c.tapeWriteFailure(t, err)
+	}
+
+	if _, err := sw.Close(); err != nil {
 		return c.tapeWriteFailure(t, err)
 	}
 
@@ -674,21 +726,51 @@ func (c *Context) tapeInputs(cmd BackupCommand, t backupTape, all bool) ([]*Save
 	ins := make([]*SaveSetInput, 0, len(read))
 
 	for _, r := range read {
-		name := t.physical + ":[000000]" + strings.TrimSpace(r.Header.FileID) + ";"
-
-		set, err := backup.Read(bytes.NewReader(r.Blocks), int64(len(r.Blocks)), backup.Options{CheckCRC: cmd.CheckCRC})
-		if errors.Is(err, backup.ErrNotSaveSet) {
-			return nil, backupMessage(vmsdef.BackupNotSaveSet, name)
-		}
-
+		in, err := c.tapeInput(cmd, t, r)
 		if err != nil {
 			return nil, err
 		}
 
-		ins = append(ins, &SaveSetInput{Name: name, Expanded: name, Set: set})
+		ins = append(ins, in)
 	}
 
 	return ins, nil
+}
+
+// tapeInput is the save set whose section r was read from t's reel. One
+// that goes on on another volume reads it when its user is ready
+// (SaveSetInput's next, readNextSection). One read from a later volume
+// alone is NOT1STVOL's warning, "MUA1:[000000]MV.BCK; is not the start
+// of a save set", as VMS 7.1 gave it (testdata/bck201's M02 and M04);
+// what the volume holds of files whose attributes were on an earlier
+// one is passed over.
+func (c *Context) tapeInput(cmd BackupCommand, t backupTape, r rms.TapeSaveSetRead) (*SaveSetInput, error) {
+	name := t.physical + ":[000000]" + strings.TrimSpace(r.Header.FileID) + ";"
+	opts := backup.Options{CheckCRC: cmd.CheckCRC}
+	sections := [][]byte{r.Blocks}
+
+	set, err := backup.ReadVolumes(sections, opts)
+	if errors.Is(err, backup.ErrNotSaveSet) {
+		return nil, backupMessage(vmsdef.BackupNotSaveSet, name)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	in := &SaveSetInput{Name: name, Expanded: name, Set: set, volume: max(set.Volume, 1)}
+
+	if in.volume > 1 {
+		c.Printf("%s\n", BackupLine(vmsdef.BackupNot1stVol, name))
+		in.warning = vmsdef.BackupNot1stVol
+	}
+
+	if r.Continues {
+		last := r.Header
+		in.next = func() error { return c.readNextSection(cmd, t, in, &sections, &last) }
+	}
+
+	return in, nil
 }
 
 // tapeWriteFailure is BACKUP's OPENOUT for a save set on t that can't be

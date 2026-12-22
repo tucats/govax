@@ -56,16 +56,23 @@ func (c *Context) compareSaveSet(cmd BackupCommand) error {
 	r := &backupRestore{c: c, log: cmd.Log}
 	selection := newBackupSelection(cmd.Select, cmd.Selection.Exclude)
 
-	for _, f := range in.Set.Files {
+	r.note(in.warning)
+
+	// A save set across reels is compared a volume at a time, each file
+	// once the reels read hold it whole (walkFiles).
+	err = in.walkFiles(true, func(f *backup.File) {
 		carried, ok := selection.selected(f.Name)
 		if !ok {
-			continue
+			return
 		}
 
 		// Between two files the machine may be given up (context.go).
 		c.yieldPoint()
 
 		r.compare(f, target.location(parseSavedName(f.Name), carried))
+	}, nil, nil)
+	if err != nil {
+		return err
 	}
 
 	return r.finish(in)

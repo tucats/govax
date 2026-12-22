@@ -3,6 +3,7 @@ package dclcmd
 import (
 	"bytes"
 	"errors"
+	"io"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -130,7 +131,7 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 	summary.Name = saveSetName(out.Name, loc.Host)
 	summary.Device = c.writtenOn(out.Physical)
 
-	s, data, err := c.fillSaveSet(cmd, summary, filter)
+	s, data, err := c.fillSaveSet(cmd, summary, filter, nil)
 	if err != nil {
 		_ = out.Finish(data)
 
@@ -144,15 +145,32 @@ func (c *Context) saveSaveSet(cmd BackupCommand) error {
 	return s.after(data)
 }
 
+// saveOutput is where a save set's blocks go as they're made, besides
+// memory: a reel, which may end before the save set does.
+type saveOutput interface {
+	io.Writer
+	backup.VolumeOutput
+}
+
 // fillSaveSet saves the command's input files into a save set made in
-// memory, its summary summary: the save's progress and the save set's
-// bytes, which are nil when the save set couldn't be begun.
-func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter saveFilter) (*backupSave, []byte, error) {
+// memory, its summary summary, its blocks written to out as well when it
+// isn't nil: the save's progress and the save set's bytes, which are nil
+// when the save set couldn't be begun.
+func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter saveFilter, out saveOutput) (*backupSave, []byte, error) {
 	var data bytes.Buffer
 
-	w, err := backup.NewWriter(&data, summary, cmd.WriteCRC)
+	var dest io.Writer = &data
+	if out != nil {
+		dest = io.MultiWriter(&data, out)
+	}
+
+	w, err := backup.NewWriter(dest, summary, cmd.WriteCRC)
 	if err != nil {
 		return nil, nil, err
+	}
+
+	if out != nil {
+		w.Volumes = out
 	}
 
 	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: vmsdef.Time(time.Now())}
@@ -396,10 +414,11 @@ func (s *backupSave) messageWith(code uint32, causes []uint32, args ...any) {
 	}
 }
 
-// note counts code toward the command's status without showing it.
-func (s *backupSave) note(code uint32) {
-	if backupSeverityRank(code) > backupSeverityRank(s.status) {
-		s.status = code
+// note counts code toward the command's status without showing it;
+// 0 counts for nothing.
+func (r *backupRestore) note(code uint32) {
+	if code != 0 && backupSeverityRank(code) > backupSeverityRank(r.status) {
+		r.status = code
 	}
 }
 
@@ -558,6 +577,13 @@ func (c *Context) saveSummary(cmd BackupCommand, onTape bool) (backup.Summary, e
 		}
 	}
 
+	// A save set on tape records more buffers than one on disk, VMS
+	// 7.1's 39 for 8192-byte blocks (backup.TapeBuffersFor).
+	buffers := backup.BuffersFor(blockSize)
+	if onTape {
+		buffers = backup.TapeBuffersFor(blockSize)
+	}
+
 	groupSize := backup.DefaultGroupSize
 	if cmd.GroupSize != nil {
 		groupSize = *cmd.GroupSize
@@ -593,7 +619,7 @@ func (c *Context) saveSummary(cmd BackupCommand, onTape bool) (backup.Summary, e
 		BackupVersion: backupVersion,
 		BlockSize:     uint32(blockSize),
 		GroupSize:     uint16(groupSize),
-		Buffers:       uint16(backup.BuffersFor(blockSize)),
+		Buffers:       uint16(buffers),
 	}, nil
 }
 

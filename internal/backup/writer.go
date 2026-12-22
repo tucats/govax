@@ -58,6 +58,32 @@ func BuffersFor(blockSize int) int {
 	return max(BufferBytes/blockSize, 1)
 }
 
+// TapeBufferBytes and TapeBufferOverhead give a save set's buffer count
+// on tape: TapeBufferBytes over the block size and TapeBufferOverhead,
+// 39 for 8192-byte blocks, 31 for 10240, 149 for 2048, and 5 for 65024,
+// as VMS 7.1's BACKUP recorded them (testdata/tp197's and
+// testdata/bck201's reels). The rule is govax's, fitted to those four:
+// any overhead from 137 to 151 bytes fits them (unconfirmed).
+const (
+	TapeBufferBytes    = 320 * 1024
+	TapeBufferOverhead = 144
+)
+
+// TapeBuffersFor is the buffer count a save set of blockSize-byte blocks
+// on tape records.
+func TapeBuffersFor(blockSize int) int {
+	return max(TapeBufferBytes/(blockSize+TapeBufferOverhead), 1)
+}
+
+// VolumeOutput is a save set's output that may end before the save set
+// does, as a reel does at its end-of-tape marker: Writer asks AtEnd
+// after each block it writes, and when it says so, has NextVolume end
+// the volume and begin the next before it writes another.
+type VolumeOutput interface {
+	AtEnd() bool
+	NextVolume() error
+}
+
 // StructureLevel is the word that starts every attribute list, and the
 // structure level of every block.
 const StructureLevel = 0x0101
@@ -80,6 +106,10 @@ type Writer struct {
 	// Name) once the block holding the file's last record is written.
 	Saved func(name string)
 
+	// Volumes, if set, is the output's volumes (VolumeOutput): a save
+	// set on tape that goes on from reel to reel.
+	Volumes VolumeOutput
+
 	block   []byte   // the block being filled, nil before one starts
 	at      int      // where its next record goes
 	done    []string // the files whose last record is in it
@@ -89,14 +119,16 @@ type Writer struct {
 	parity  []byte // the XOR of the group's blocks so far
 	inGroup int
 
-	pending []pendingBlock
-	err     error
-}
+	// volume is the volume being written, from 1, and atEnd is set
+	// when a block written has reached its end (Volumes): the next block
+	// made is carried to the next volume (carry).
+	volume uint16
+	atEnd  bool
 
-// pendingBlock is a block waiting in BACKUP's buffers.
-type pendingBlock struct {
-	data []byte
-	done []string
+	// pending are the files each block in BACKUP's buffers finishes,
+	// oldest first.
+	pending [][]string
+	err     error
 }
 
 // NewWriter starts a save set on out with summary s: its name, the
@@ -111,6 +143,7 @@ func NewWriter(out io.Writer, s Summary, crc bool) (*Writer, error) {
 	w := &Writer{
 		out: out, summary: s, crc: crc,
 		blockSize: int(s.BlockSize), group: int(s.GroupSize), buffers: max(int(s.Buffers), 1),
+		volume: 1,
 	}
 
 	w.put(RecordSummary, 0, 0, EncodeSummary(s))
@@ -167,13 +200,16 @@ func (w *Writer) EndBlock() error {
 }
 
 // Close ends the last block and its group, and writes every block still
-// held.
+// held. A save set's last volume after its first ends with no
+// redundancy block for a short last group, as both of VMS 7.1's save
+// sets across two reels ended (testdata/bck201's mv2.tap and as2.tap:
+// 6 data blocks after the last redundancy block); why is unconfirmed.
 func (w *Writer) Close() error {
 	if w.block != nil {
 		w.endBlock()
 	}
 
-	if w.inGroup > 0 {
+	if w.inGroup > 0 && w.volume == 1 {
 		w.endGroup()
 	}
 
@@ -246,7 +282,7 @@ func (w *Writer) writeHeader(block []byte, application uint16) {
 	le.PutUint16(block[bhdApplication:], application)
 	le.PutUint32(block[bhdNumber:], w.number)
 	le.PutUint16(block[bhdStrucLev:], StructureLevel)
-	le.PutUint16(block[bhdVolume:], 1)
+	le.PutUint16(block[bhdVolume:], w.volume)
 	le.PutUint32(block[bhdBlockSize:], uint32(w.blockSize))
 	le.PutUint32(block[bhdFlags:], w.flags())
 	putCounted(block[bhdSaveSetName:bhdSaveSetName+32], w.summary.Name)
@@ -289,7 +325,8 @@ func (w *Writer) seal(block []byte) {
 }
 
 // endBlock closes the current block with its null record, seals it, adds
-// it to its group, and queues it.
+// it to its group, and queues it; or, once an earlier block has reached
+// the volume's end, carries it to the next volume (carry).
 func (w *Writer) endBlock() {
 	block := w.block
 	le := binary.LittleEndian
@@ -297,13 +334,25 @@ func (w *Writer) endBlock() {
 	le.PutUint16(block[w.at+brhType:], uint16(RecordNull))
 	w.seal(block)
 
-	w.queue(block, w.done)
+	done := w.done
 	w.block, w.done = nil, nil
 
-	if w.group == 0 {
+	if w.atEnd {
+		w.carry(block, done)
+
 		return
 	}
 
+	w.queue(block, done)
+
+	if w.group > 0 {
+		w.addToGroup(block)
+	}
+}
+
+// addToGroup adds block to its redundancy group's XOR, and ends the
+// group when it is full.
+func (w *Writer) addToGroup(block []byte) {
 	if w.parity == nil {
 		w.parity = make([]byte, w.blockSize)
 	}
@@ -314,6 +363,70 @@ func (w *Writer) endBlock() {
 
 	if w.inGroup++; w.inGroup == w.group {
 		w.endGroup()
+	}
+}
+
+// carry takes block, made after a block reached the volume's end, to the
+// next volume, as VMS 7.1's BACKUP went on from reel to reel
+// (testdata/bck201's mv1.tap and mv2.tap): it had made the next block
+// already, which went into the group, ended early, its redundancy block
+// written past the end and numbered as the carried block was; then every
+// file whose blocks were written was reported saved, and the volume
+// ended and the next begun (Volumes). The next volume begins with a
+// block of the summary record alone, its volume's number in its header
+// and no file named there, which begins a new group; then comes the
+// carried block, numbered after it, its header given the new volume.
+func (w *Writer) carry(block []byte, done []string) {
+	w.number--
+
+	if w.group > 0 {
+		if w.parity == nil {
+			w.parity = make([]byte, w.blockSize)
+		}
+
+		for i, b := range block {
+			w.parity[i] ^= b
+		}
+
+		w.endGroup()
+	}
+
+	w.atEnd = false
+	w.flush(0)
+
+	if w.err == nil {
+		w.err = w.Volumes.NextVolume()
+	}
+
+	if w.err != nil {
+		return
+	}
+
+	w.volume++
+
+	current := w.current
+	w.current = CurrentFile{}
+	w.put(RecordSummary, 0, 0, EncodeSummary(w.summary))
+	w.current = current
+
+	w.endBlock()
+
+	w.number++
+	le := binary.LittleEndian
+	le.PutUint32(block[bhdNumber:], w.number)
+	le.PutUint16(block[bhdVolume:], w.volume)
+	w.seal(block)
+
+	w.endCarried(block, done)
+}
+
+// endCarried queues the carried block on its new volume and adds it to
+// the volume's first group, as endBlock does any other.
+func (w *Writer) endCarried(block []byte, done []string) {
+	w.queue(block, done)
+
+	if w.group > 0 {
+		w.addToGroup(block)
 	}
 }
 
@@ -335,26 +448,32 @@ func (w *Writer) endGroup() {
 	w.queue(block, nil)
 }
 
-// queue holds block in a buffer, writing the oldest when every buffer is
-// in use.
+// queue writes block, and holds the files it finishes in a buffer,
+// reporting the oldest buffer's when every buffer is in use. A block's
+// bytes go out at once, so that an output with volumes knows its end
+// before the next block is made; only the reports wait.
 func (w *Writer) queue(block []byte, done []string) {
-	w.pending = append(w.pending, pendingBlock{data: block, done: done})
+	if w.err == nil {
+		_, w.err = w.out.Write(block)
+	}
+
+	if w.err == nil && w.Volumes != nil && w.Volumes.AtEnd() {
+		w.atEnd = true
+	}
+
+	w.pending = append(w.pending, done)
 	w.flush(w.buffers)
 }
 
-// flush writes the oldest held blocks until keep are left, and reports
-// the files they finish.
+// flush reports the files the oldest buffers finish until keep buffers
+// are left.
 func (w *Writer) flush(keep int) {
 	for len(w.pending) > keep {
-		b := w.pending[0]
+		done := w.pending[0]
 		w.pending = w.pending[1:]
 
-		if w.err == nil {
-			_, w.err = w.out.Write(b.data)
-		}
-
 		if w.Saved != nil {
-			for _, name := range b.done {
+			for _, name := range done {
 				w.Saved(name)
 			}
 		}

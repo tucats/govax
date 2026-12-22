@@ -198,3 +198,121 @@ func TestReadTapeSaveSets(t *testing.T) {
 		t.Errorf("a blank reel: %v, want ErrTapeNotANSI", err)
 	}
 }
+
+// TestTapeSaveSetAcrossReels: VMS 7.1's MV.BCK across two reels of a
+// million bytes (testdata/bck201's mv1.tap and mv2.tap, M01 on
+// 21-DEC-2026), written again a block at a time from their blocks, makes
+// the same two reels byte for byte: the end of tape reached by block 122
+// of the first, which BACKUP followed with one more; EOV1 and EOV2 there;
+// the second volume's HDR1 section 2 of the same file set. Each reel
+// then reads back: the first's section going on, the second's read as
+// its next, and the second alone read as a section that doesn't.
+func TestTapeSaveSetAcrossReels(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join("..", "..", "testdata", "bck201", "vax")
+	sections := [][]byte{saveSetBlocks(t, filepath.Join(dir, "mv1.tap"))[0], saveSetBlocks(t, filepath.Join(dir, "mv2.tap"))[0]}
+
+	const size = 8192
+
+	reels := []string{blankReel(t), filepath.Join(t.TempDir(), "mv2.tap")}
+	if err := os.WriteFile(reels[1], nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	mt, _ := loadedUnit(t, reels[0], false, 1000000)
+
+	sw, err := mt.BeginTapeSaveSet("MUA0:", TapeSaveSetWrite{
+		Name: "MV.BCK", Rewind: true, BlockSize: size,
+		Volume: ansilabel.Volume1{ID: "MV0001", Version: ansilabel.StandardVersion},
+		Today:  ansilabel.Date{Year: 2026, Day: 355},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	first := sections[0]
+	for b := 0; b < len(first)/size; b++ {
+		if _, err := sw.Write(first[b*size : (b+1)*size]); err != nil {
+			t.Fatal(err)
+		}
+
+		if want := b+1 >= 122; sw.AtEnd() != want {
+			t.Fatalf("after block %d AtEnd = %t, want %t", b+1, sw.AtEnd(), want)
+		}
+	}
+
+	if err := sw.EndVolume(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := mt.Detach("MUA0:"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := mt.Attach("MUA0:", AttachOptions{Path: reels[1], Tape: true, Capacity: 1000000}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sw.BeginVolume(ansilabel.Volume1{ID: "MV0002", Version: ansilabel.StandardVersion}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sw.Write(sections[1]); err != nil {
+		t.Fatal(err)
+	}
+
+	h1, err := sw.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if h1.Section != 2 || h1.FileSet != "MV0001" {
+		t.Errorf("the last HDR1: section %d, file set %q", h1.Section, h1.FileSet)
+	}
+
+	// The second reel reads as the first's next section, then alone.
+	whole, err := mt.ReadTapeSaveSetSection("MUA0:", ansilabel.Header1{FileID: "MV.BCK", FileSet: "MV0001", Section: 1})
+	if err != nil || whole.Continues || !bytes.Equal(whole.Blocks, sections[1]) {
+		t.Errorf("the next section: continues %t, %d bytes, %v", whole.Continues, len(whole.Blocks), err)
+	}
+
+	if _, err := mt.ReadTapeSaveSetSection("MUA0:", ansilabel.Header1{FileID: "MV.BCK", FileSet: "MV0001", Section: 2}); !errors.Is(err, ErrTapeWrongSection) {
+		t.Errorf("section 3 asked for: %v, want ErrTapeWrongSection", err)
+	}
+
+	alone, err := mt.ReadTapeSaveSets("MUA0:", true, func(string) bool { return true }, true)
+	if err != nil || len(alone) != 1 || alone[0].Continues || alone[0].Header.Section != 2 {
+		t.Errorf("the second reel alone: %+v, %v", alone, err)
+	}
+
+	if err := mt.Detach("MUA0:"); err != nil {
+		t.Fatal(err)
+	}
+
+	for i, name := range []string{"mv1.tap", "mv2.tap"} {
+		want, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := os.ReadFile(reels[i])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !bytes.Equal(got, want) {
+			t.Errorf("%s: %d bytes written, VMS's %d", name, len(got), len(want))
+		}
+	}
+
+	// The first reel reads as a section that goes on.
+	if _, err := mt.Attach("MUA0:", AttachOptions{Path: reels[0], Tape: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := mt.ReadTapeSaveSets("MUA0:", true, func(string) bool { return true }, true)
+	if err != nil || len(read) != 1 || !read[0].Continues || !bytes.Equal(read[0].Blocks, first) {
+		t.Errorf("the first reel: %d sets, %v", len(read), err)
+	}
+}

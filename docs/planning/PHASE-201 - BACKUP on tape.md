@@ -207,7 +207,7 @@ satisfied when the reel is loaded. bck201 asks each.
    block went unnoticed, the save set having no CRCs: see the log)
 6. Multivolume save sets: EOT, EOV labels, RESUME and READYWRITE, the
    continuation's label and checks, the reel change at the terminal and
-   through OPCOM, a set read across volumes.
+   through OPCOM, a set read across volumes. (done 2026-12-21)
 7. `TestBCK201Oracle`: the probe run at govax, its captures and reels
    held to VMS's with masks.
 8. The documents: USERS-GUIDE.md's BACKUP section, HELP BACKUP,
@@ -234,12 +234,103 @@ and 5 are done: BACKUP saves to tape, mounting it foreign, with
 /REWIND or after the last save set; asks about a reel that won't do,
 at the terminal with /NOASSIST, else through the TAPES operators;
 carries out the tape qualifiers; and lists, restores, and compares save
-sets on tape. Subtask 6, multivolume save sets, is next. HELP BACKUP still describes /RELEASE_TAPE as refused and
-the other tape qualifiers as changing nothing, until subtask 8.
+sets on tape. Subtask 6 is done too: a save set goes on from reel to
+reel, written and read, the next reel asked for at the terminal or
+through OPCOM. Subtask 7, the oracle, is next. HELP BACKUP still
+describes /RELEASE_TAPE as refused and the other tape qualifiers as
+changing nothing, until subtask 8.
+
+Follow-ups found on the way: VMS splits a file's data records where
+its extents meet (MV.BCK's block 68, at BIG1.DAT's VBN 922), which a
+save from govax's volumes doesn't; a /CRC save set fixture to test the
+repair of a damaged block (Decision 5); in a single-user system the
+next reel can't be loaded while BACKUP waits at its prompt, nothing
+else running, but by a script's ATTACH REEL.
 
 ## Progress log
 
 ### 2026-12-21 (the phase starts)
+
+- Subtask 6: save sets across reels, held to VMS's M01 to M04: their
+  reels by backup's `TestVolumesAcrossReels` (MV.BCK read across
+  mv1.tap and mv2.tap and written again, every block VMS's but the
+  extent split below) and rms's `TestTapeSaveSetAcrossReels` (both
+  reels again byte for byte), their transcripts by dclcmd's
+  `TestBackupAcrossReels` (the save, both listings, the restore, and
+  the compare at the terminal) and multitest's
+  `TestBackupAssistVolumes201` (the switch through OPCOM).
+  - **Where a volume ends.** The reels were a million bytes; block 122
+    was the first write past that (the end-of-tape marker), and VMS
+    wrote one more, block 123, a redundancy block ending its short
+    group early: the XOR of block 122 and of the block BACKUP had made
+    after it, which it then wrote on volume 2 as block 125, its header
+    given volume 2 and its new number. Volume 2 begins with block 124,
+    the summary record alone, the volume's number in its header and no
+    file named there, which begins a new group (124 to 133, XOR 134).
+    Its short last group, 201 to 206, has no redundancy block, in both
+    VMS's save sets across reels (MV.BCK and AS.BCK), where every
+    single-volume save set's does: `backup.Writer`'s `carry` and
+    `Close` do the same (why, unconfirmed). Blocks now go out as
+    they're made, only the COPIED reports waiting for the buffers, and
+    every report is made as a volume ends: BIG1.DAT's COPIED came
+    before RESUME.
+  - **The labels.** Volume 1 ends `TM EOV1 EOV2 TM TM`, its block count
+    the volume's; volume 2's HDR1 is section 2 of the same file set
+    (MV0001), sequence 1, and its EOF1 counts its own 83 blocks
+    (`rms.TapeSaveSetWriter`, `BeginTapeSaveSet`, `EndVolume`,
+    `BeginVolume`; `WriteTapeSaveSet` is over it).
+  - **The switch at the terminal** (M01): RESUME, `%MOUNT-F-VOLINV,
+    volume is not software enabled` for the drive BACKUP had just
+    unloaded, READYWRITE, `Enter "YES" when ready: `; after YES,
+    MOUNTED MV0002, MOUNTERR for volume 2 and its question, and after
+    OVERWRITE, LBLOVRWRITE, a blank line, `%BACKUP-W-DENSITY,
+    MUA1:[]MV.BCK; does not support specified density - default used`,
+    and MOUNTED again; $STATUS DENSITY's, %X10A38280. govax gives
+    DENSITY for any volume after the first (the probe gave no
+    /DENSITY; why VMS warned, unconfirmed). Any answer at the prompt
+    tries the mount again; Ctrl/Z is ABORT (unconfirmed, both).
+  - **Through OPCOM** (M04): `%MOUNT-I-OPRQST, Please mount volume
+    AS0002 in device _SIMVAX$MUA1:` with `BACKUP requests: Saveset
+    AS.BCK, Volume number 02, write ENABLED`, the same two lines to the
+    operators; when the reel was loaded, MOUNTED, then RQSTDON, and the
+    operators told "Request 2 was satisfied."; then volume 2's question
+    through them as volume 1's. A read's request says "write DISABLED"
+    (unconfirmed: the probe's read in the batch job began at volume 2).
+  - **The next label** is /LABEL's next, else the last label's first
+    four characters and the volume's number (MV0001, MV0002), the
+    manual's rule. The manual's match rule is carried out too
+    (`backupLabelMatches`: MARK12 for MARK, MAR_ for MAR, the digits of
+    the fifth and sixth not compared), and any label of a /LABEL list
+    takes the first volume; no case of the probe tells either from an
+    exact match (unconfirmed for 7.1).
+  - **Reading across reels** (M02, M03): a section ending at EOV labels
+    goes on. What the reel held is used first, a listing's files (BIG2's
+    line too, its attributes on volume 1) and the files a restore or a
+    compare has whole (BIG1.DAT's CREATED before RESUME); then RESUME,
+    VOLINV, READYREAD, the prompt, MOUNTED as the reel's own label, and
+    a listing shows a blank line and the volume's summary, `Save set:
+    MV.BCK, volume 2`. A reel that doesn't begin with the save set's
+    next section is unloaded and asked for again (unconfirmed). Each
+    volume's damaged blocks are rebuilt from its own groups
+    (`backup.ReadVolumes`).
+  - **A later volume alone** (M02, M04's job): `%BACKUP-W-NOT1STVOL,
+    MUA1:[000000]MV.BCK; is not the start of a save set`, a blank line,
+    the summary of volume 2, no files, and no Total line; $STATUS
+    %X10A383F8. A listing of no files leaves out its Total line.
+  - **The buffer count** a save set on tape records is VMS's: 39 for
+    8192-byte blocks, 31 for 10240, 149 for 2048, 5 for 65024 (every
+    reel of tp197 and bck201), where govax wrote the disk's rule, 32 for
+    8192. `backup.TapeBuffersFor` is 327,680 bytes over the block size
+    and 144, a rule fitted to the four (any overhead from 137 to 151
+    fits).
+  - **The extent split.** MV.BCK's block 68 holds BIG1.DAT's VBNs 915
+    to 929 in two records, split at 922, where VMS's other blocks hold
+    one: presumably where the file's extents met on the simh disk. A
+    save set doesn't record extents, and govax's save writes one
+    record; a follow-up.
+  - Two leftovers of Phase 200 that golangci-lint found in
+    `tapevolume.go` are gone: `onTapeVolume`, no longer called, and an
+    unused wait result.
 
 - Subtask 5: listings, restores, and compares of save sets on tape
   (`backuptape.go`'s `saveSetInputs` and `tapeInputs` over
