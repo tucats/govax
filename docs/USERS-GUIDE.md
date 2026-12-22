@@ -6006,7 +6006,8 @@ As on VMS, the *position* of every qualifier is significant:
 
 - After `BACKUP`, a qualifier is a command qualifier: `/LIST`, `/FULL`,
   `/LOG`, `/COMPARE`, `/VERIFY`, `/INTERCHANGE`, `/RECORD`, `/CONFIRM`,
-  `/DELETE`.
+  `/DELETE`, `/FAST`. (`/FAST` is accepted and has no effect: the files
+  that a save takes, and their order, are the same with it.)
 - After the input specifier, a qualifier applies to the input:
   `/SELECT`, `/EXCLUDE`, and `/CRC` for a save set, or `/SINCE`,
   `/BEFORE`, `/BY_OWNER`, and `/EXCLUDE` for the files being saved.

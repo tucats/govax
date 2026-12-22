@@ -1184,6 +1184,11 @@ grammar console
         ! (testdata/inc202's D01 and E01).
         qualifier   confirm
         qualifier   delete
+        ! /FAST: VMS's BACKUP scans the index file rather than the
+        ! directories; the files saved and their order are the same
+        ! (testdata/inc202's F01), and so govax takes it and changes
+        ! nothing, in a restore too, as VMS 7.1 did.
+        qualifier   fast
         disallow    full and brief
         disallow    compare and (record or delete) /conflict
         disallow    delete and record /conflict

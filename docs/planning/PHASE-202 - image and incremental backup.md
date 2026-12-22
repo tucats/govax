@@ -279,7 +279,7 @@ The program's are Phase 197's Part B. This phase's own:
    for modified directories); /RECORD's privilege. (done 2026-12-22;
    the privilege unconfirmed, below)
 4. /CONFIRM and /DELETE. (done 2026-12-22)
-5. /FAST.
+5. /FAST. (done 2026-12-22)
 6. /JOURNAL and BACKUP/LIST/JOURNAL.
 7. Image save sets read and listed: the volume summary record, VMS's
    image save sets from the probe.
@@ -324,6 +324,14 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 5: /FAST, from the first run's F01. VMS 7.1's /FAST save of
+  the volume saved the same files in the same order as one without it
+  (alphabetical in each directory, each subdirectory walked at its
+  entry), its NOBACKUP note before the COPIED lines as in any save of
+  a small volume; with /SINCE=BACKUP the same as N03; and a restore took
+  /FAST silently. govax takes /FAST and changes nothing
+  (`TestBackupFast`). With /IMAGE (E01) it is image save's, subtask 8.
 
 - Subtask 3: the incremental save (`dclcmd/backupincremental.go`), from
   the first run's N01 to N04. /SINCE=BACKUP takes a file whose date

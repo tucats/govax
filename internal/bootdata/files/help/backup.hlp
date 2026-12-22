@@ -265,6 +265,13 @@
    Input file-selection: /SINCE and /BEFORE test the expiration date of
    each file.
 
+/FAST
+
+   Command (a save): on VMS, finds the files by scanning the volume's
+   index file instead of its directories, which is faster when most
+   files are saved.  The files saved, and their order, are the same.
+   Accepted, and has no effect; in a restore, it has no effect either.
+
 /FULL
 
    Command: a listing displays a block for each file, with its dates,

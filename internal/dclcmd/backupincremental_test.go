@@ -91,3 +91,34 @@ func TestBackupSinceBackup(t *testing.T) {
 		t.Errorf("a file unchanged outside the new directory was saved:\n%s", got)
 	}
 }
+
+// TestBackupFast: /FAST saves what the same save without it saves, in
+// the same order, with /SINCE=BACKUP too, and a restore takes it, as
+// VMS 7.1's did (testdata/inc202's F01).
+func TestBackupFast(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[F202.SUB]")
+	s.WriteText("[F202]A.TXT", "a")
+	s.WriteText("[F202.SUB]B.TXT", "b")
+	s.Quietly("SET DEFAULT SYS$SYSDEVICE:[000000]")
+
+	for _, since := range []string{"", "/SINCE=BACKUP"} {
+		plain := s.Run("BACKUP/LOG [F202...]*.*;*" + since + " P.BCK/SAVE_SET")
+		fast := s.Run("BACKUP/FAST/LOG [F202...]*.*;*" + since + " F.BCK/SAVE_SET")
+
+		if plain != fast || plain == "" {
+			t.Errorf("%s: /FAST saved\n%s\nwithout it\n%s", since, fast, plain)
+		}
+	}
+
+	if got := s.Run("BACKUP/FAST F.BCK/SAVE_SET [R202...]"); got != "" {
+		t.Errorf("a restore with /FAST: %q", got)
+	}
+
+	if got := s.Run("DIRECTORY/NOHEADING/NOTRAILING [R202...]*.TXT"); !strings.Contains(got, "B.TXT;1") {
+		t.Errorf("the restore with /FAST restored %q", got)
+	}
+}
