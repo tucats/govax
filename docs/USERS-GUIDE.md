@@ -3548,7 +3548,10 @@ Container "project.dsk" detached from _GOVAX$DUA2:
     ring.
   - `/CAPACITY=m` gives the reel an end of tape after m million bytes
     of its file, and 0 gives it none. Writes past the end of tape
-    continue, with the end-of-tape warning. Without `/CAPACITY`, the
+    continue, with the end-of-tape warning, up to the reel's physical
+    end: a tenth of the capacity further, and at least 1 million bytes.
+    A write past the physical end fails with `SS$_ENDOFTAPE`, and
+    nothing is written. Without `/CAPACITY`, the
     configuration key `vax.tape.capacity` sets the capacity, and if it
     isn't set, a reel has the capacity of a TU81 reel, 188,743,680
     bytes.
@@ -7766,7 +7769,10 @@ reel, and attach the first reel of the series again.
 Without `/CREATE` (or with `--attach-step` rather than
 `--attach-step-create`), the series ends at the first file that
 doesn't exist. The drive stays empty, and the operators are told. With
-`/CREATE`, each missing file is created as a blank reel. `CONTAINER
+`/CREATE`, each missing file is created as a blank reel, up to 99 in
+one series. After the 99th, the series ends as if the next file didn't
+exist, and the operators are told why. To go on, attach the next reel
+with `/STEP/CREATE` again. `CONTAINER
 DETACH` takes the reel out of the drive and ends the series. `CONTAINER
 SHOW` adds `stepping` to the status of a drive with a stacker.
 

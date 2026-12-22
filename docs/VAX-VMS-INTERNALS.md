@@ -5503,7 +5503,11 @@ does. Reads, spaces, and writes move the position; a read past the end
 of data is end of medium; a write ending past it moves it. A *capacity*
 in bytes of file position plays EOT: past it, a write still succeeds
 and reports the end of the tape, as a drive warns that the reel is
-nearly out. A reel opened write-locked refuses writes, as a reel without
+nearly out. A tenth of the capacity further, and at least a megabyte,
+is the reel's *physical end* (`PhysicalEnd`): a write that would pass
+it fails with nothing written, which the driver gives as
+`SS$_ENDOFTAPE` with a count of 0. Without it, a program writing in a
+loop would grow the host file until the host's disk was full. A reel opened write-locked refuses writes, as a reel without
 its write ring does. The package imports nothing of govax's, and its
 reader is fuzzed.
 
@@ -5762,7 +5766,8 @@ a reel, which DISMOUNT, `SET MAGTAPE/UNLOAD`, and a volume set's switch
 all do through `TapeUnit.Unload`, the stepper attaches the next file of
 the series in its place (`dclcmd/reelstep.go`): the same name with its
 last number increased, checked against `containers.json` again if the
-first reel came from there, and created blank with `/CREATE`. The
+first reel came from there, and created blank with `/CREATE`, at most
+99 times in one series (`maxStackerCreated`). The
 volume wait then takes the reel that the stacker loaded as an
 operator's reply, with no request made (`corevms/tapevolume.go`). Only
 a forward request is served (`stackerServes`): a REMOUNT, for a volume
@@ -6110,6 +6115,10 @@ The decisions are corevms's and dclcmd's, which know about processes:
   outside the owner's process tree unless it holds SHARE, and RMS turns
   the refusal into `RMS$_DNR`, "device not ready, not mounted, or
   unavailable", with `SS$_DEVALLOC` as its STV (`rms/reach.go`). A
+  tape's mount is ruled the same way: rms finds a tape for a process
+  only through `lookupTape`, as it finds a disk only through
+  `lookupVolume`, and `TestNoUncheckedVolumes` holds every other lookup
+  of either to a named reason. A
   shared volume that the caller's job hasn't mounted is reached as a
   system volume is: the job table's `DISK$` name is a convenience, not a
   key, and the files' protection decides the rest (9.13).

@@ -873,7 +873,7 @@ func TestHostFile(t *testing.T) {
 // would pass it isn't made (StatusEOM, the position and the file as
 // they were), so a program writing on past EOT can't grow the file
 // without limit. A tape with no capacity has no end (docs/SECURITY.md,
-// S3-1).
+// S3-2).
 func TestPhysicalEnd(t *testing.T) {
 	t.Parallel()
 

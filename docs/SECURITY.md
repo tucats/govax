@@ -23,6 +23,8 @@ Contents:
 - [7. The risks that remain](#7-the-risks-that-remain)
 - [Appendix A. Surveys: the index and the method](#appendix-a-surveys-the-index-and-the-method)
 - [Appendix B. Survey 1: external threats to a multiuser system (2026-12-15)](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15)
+- [Appendix C. Survey 2: sizes in what govax's Go code reads (2026-12-15)](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15)
+- [Appendix D. Survey 3: tapes in a multiuser system (2026-12-22)](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22)
 
 The user's guide has the commands and configuration keys in full. Its
 sections [Running a multiuser system](USERS-GUIDE.md#running-a-multiuser-system),
@@ -126,6 +128,23 @@ messages name a listed container by its name, and show a host path only
 to a process that the host gate allows; the operator log, the host
 user's, records each attach with its user, drive, and host file,
 MOUNT/CONTAINER's too.
+
+Tape reels follow the same rules. A reel that the list names has the
+class `tape`, and goes only in a tape drive. A drive's stacker
+(`CONTAINER ATTACH/STEP`) loads each next reel by the rules of the
+attach that started the series:
+
+- A series from the list stays in it. Each step reads the list again,
+  and a name that the list doesn't have ends the series.
+- A series by host path reaches only the next numbered files in the same
+  directory, which its first attach was let through the host gate to
+  reach.
+- With `/CREATE`, a series creates at most 99 blank reels (S3-3).
+
+A series goes on after the operator who started it logs out, since the
+stacker belongs to the drive (S3-4). `govax tape`, which reads and
+builds reels on the host, is a command that the host user types, and no
+VAX process reaches it.
 
 ---
 
@@ -235,6 +254,13 @@ MACRO-32 included. They can:
   instead, and while it is marked no one opens a new file on it or
   mounts it, the open files are read and closed as before, and the last
   close dismounts it.
+- **Use the tape drives.** A user outside the system group can't mount
+  a tape until the operator opens a drive (S3-5). A tape that a user
+  mounts is that user's alone: another user can't list it, read or
+  write its files, or mount it, as for a private disk (S3-1). A user
+  who may mount a drive can write a reel up to its physical end, a
+  tenth of its capacity past its end of tape, and no further (S3-2). A
+  reel attached with `/CAPACITY=0` has no end (S3-6).
 - **Change a volume.** SET VOLUME rewrites a mounted volume's home
   block: its label, owner, protection, default file protection,
   extension, retention, and the rest. Only the volume's owner and a
@@ -299,7 +325,8 @@ its owner with every container the list names.
 
 Every device has a security profile, as on VMS, made from its class's
 template (`SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE`): a disk drive's
-owner is [SYSTEM] and its protection `S:RWPL,O:RWPL,G:R,W`; a terminal's
+and a tape drive's owner is [SYSTEM] and its protection
+`S:RWPL,O:RWPL,G:R,W`; a terminal's
 and a printer's `S:RWPL,O:RWPL,G,W`. `SET SECURITY/CLASS=DEVICE` (or `SET
 PROTECTION/DEVICE`) changes one, with control access to it. A new
 mount, and INITIALIZE, need read or control access to the drive, so a
@@ -372,7 +399,8 @@ value to use for a system that people outside your own account reach.
 | `vax.sysprv.fconfig` | true in a multiuser system, false otherwise | **true** | False lets every user read the configuration, which names host paths, the editor and printer commands, and anything else in the profile (S1-10). |
 | `vax.multiuser.maxusers` | 8 | What your users need | One account with no `/MAXJOBS` can take every unit. |
 | `vax.multiuser.idle` | 0 (no limit) | **15 to 60 minutes** | A session left open stays logged in for ever, for whoever finds the terminal (S1-10). A system that listens warns of 0 at its start. |
-| `containers.json` (a file, not a key) | none | **A list, or none** | A list lets an `OPER` user attach each container it names, through the host lock. Name in it only the containers you would hand to every operator. Without it, a host path needs the host. |
+| `containers.json` (a file, not a key) | none | **A list, or none** | A list lets an `OPER` user attach each container and reel it names, through the host lock. Name in it only the containers and reels you would hand to every operator. Without it, a host path needs the host. |
+| `vax.tape.capacity` | unset: a TU81 reel, 188,743,680 bytes | **Unset, or a capacity** | 0 gives every reel attached without `/CAPACITY` no end, so a user who may mount its drive can fill the host's disk (S3-6). |
 | `vax.ramdisk.limit` | 512000 blocks (250 MB) | Lower on a small host | Users can define RAM disks, which take host memory, up to this total. |
 | `vax.editor.command`, `vax.printer.*.command` | per host | Commands you trust | govax runs these on the host: the editor for a user allowed `EDIT/HOST`, the printer command for any print job. |
 
@@ -448,6 +476,7 @@ root; a multiuser system tightens it at its start (section 4.3).
 | System volume | `govax-system.dsk` in the root | 0600 (before Survey 1, 0644) | Every file on the system disk: users' home directories, logs, mail. |
 | System volume's refresh stamp | `govax-system.dsk.refreshed`, beside the container | 0600; written to a temporary file and renamed | Which govax executable last brought the system volume up to date (its version, path, size, and time), and the container's size and time then. A forged stamp can only make a start skip that comparison, and anyone who can write it beside the container can usually write the container too. |
 | Other containers | where you name them | 0600, a default volume's directory 0700 (before Survey 1, 0644 and 0755) | The files on that volume. |
+| Tape reels | where you name them | 0600 (`CONTAINER ATTACH/CREATE`, a stacker's blank reels, `govax tape create`) | The records on that reel: a labeled tape's files, or save sets. |
 | Page file | the root | 0600 | Pages of processes' memory. |
 | SSH host key | the root, or `vax.multiuser.hostkey` | 0600, refused at start if group or others may use it | The server's identity. |
 | Web certificate key | the root, or `vax.web.key` | 0600, refused at start if group or others may read it | The web server's identity. |
@@ -785,8 +814,8 @@ minute or two after it changes, and reports `%GOVAX-I-CERTRELOADED`
 
 ## 7. The risks that remain
 
-After Survey 1's fixes, these risks remain for a system open to the
-internet. Each is an open finding in Appendix B with a recommendation.
+After the surveys' fixes, these risks remain for a system open to the
+internet. Each is an open or accepted finding in Appendix B or D.
 
 - **Some failures can't be caught.** A panic in a command now ends
   only that command, but Go can't recover from running out of memory.
@@ -804,6 +833,10 @@ internet. Each is an open finding in Appendix B with a recommendation.
   user-mode code to run the system service vectors there. It shows
   where things are, not other users' data (S1-12).
 - **Nothing is encrypted at rest** (section 5).
+- **A reel without a capacity has no end.** A reel attached with
+  `/CAPACITY=0`, or with `vax.tape.capacity` set to 0, grows its host
+  file for as long as a program writes to it (S3-6). Give remote users'
+  drives reels with a capacity.
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
 - **Operators' messages can come in a flood.** A user can send
@@ -823,6 +856,7 @@ internet. Each is an open finding in Appendix B with a recommendation.
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
 | [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
+| [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 
 ### A.2 How a survey is done
 
@@ -1651,3 +1685,163 @@ sizes against the bytes that hold them, or is bounded by a 16-bit field:
 
 The fuzz targets S1-7 added found S1-7's three. Random bytes rarely make
 a cycle, which is why S2-1 and S2-2 needed a probe written for them.
+
+---
+
+## Appendix D. Survey 3: tapes in a multiuser system (2026-12-22)
+
+### D.1 Scope
+
+govax's tape drives, `MUA0:` to `MUA3:` by default, hold reels that are
+host files in simh's tape image format. A user mounts a reel as a
+labeled volume, whose files RMS and DCL read and write, or foreign, for
+the driver's functions. A drive can have a stacker, which attaches the
+next reel of a series each time the drive unloads one.
+
+The survey asked what a user at a remote terminal can do with these
+while the host is locked (`vax.multiuser.host` false, the default):
+
+- Which reels can they attach, create, or reach through a stacker?
+- Can they make govax write to the host without limit?
+- Can they reach a tape that another user has mounted?
+- Can a reel's bytes, or a label's, harm the readers?
+
+It builds on the security reviews of containers in drives, `$MOUNT`,
+and SET VOLUME (multitest's `containersec191_test.go`,
+`mountsec193_test.go`, and `volsec194_test.go`), and doesn't repeat
+them.
+
+### D.2 What was looked at
+
+- **Attaching reels.** SYSMAN's `CONTAINER ATTACH` of a reel, with
+  `/CREATE`, `/STEP`, and `/CAPACITY`, by a name from `containers.json`
+  and by a host path. The probes ran as a remote operator (`OPER`, and
+  `OPER` with `SYSPRV`) under the host lock.
+- **Stackers.** Each step is an attach that the stepper makes when the
+  drive unloads a reel (`dclcmd/reelstep.go`). The questions were:
+  - Does a step reach anything that the first attach couldn't?
+  - Does it still work, and still check the list, after the operator
+    who started the series logs out?
+  - How many reels can one series create?
+- **Writing a reel.** The driver's write functions, a labeled tape's
+  files, and BACKUP to tape. The question was how large a user can make
+  a reel's host file.
+- **Mounted tapes among users.** An unprivileged user tried every route
+  to a labeled tape that another user had mounted: DIRECTORY, TYPE,
+  COPY in both directions, DCL's OPEN, F$SEARCH, F$FILE_ATTRIBUTES,
+  BACKUP, INITIALIZE, SET MAGTAPE, and MOUNT. The channel paths
+  (`$ASSIGN` and `$QIO` to the drive) were read in the code.
+- **The host side.** `govax tape` (`internal/tapehost`), which reads and
+  builds reels, and the terminal scripts' `ATTACH REEL`, which loads a
+  drive out of band. The modes of the reel files govax creates.
+- **The readers.** The tape image reader (`tapeimage`), the ANSI label
+  parser (`ansilabel`), and the save set reader on tape (`backup`).
+  Each fuzz target ran for 20 seconds.
+
+### D.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S3-1 | High | Any user could list and read the files on a labeled tape that another user had mounted | Fixed |
+| S3-2 | Medium | A reel had no physical end: writes past its end of tape grew its host file without limit | Fixed |
+| S3-3 | Low | A stacker series with `/CREATE` created blank reels without limit | Fixed |
+| S3-4 | Info | A stacker's steps keep the authority of the attach that started the series | — |
+| S3-5 | Info | Tape drives are closed to users outside the system group | — |
+| S3-6 | Info | A reel attached with `/CAPACITY=0` has no end | Accepted |
+| S3-7 | Info | The host-side tools and the readers found sound | — |
+
+**S3-1. Another user's tape (High, fixed).** A labeled tape that one
+user mounts is that user's alone, as a disk mounted without `/SHARE`
+is. MOUNT refused a second user the drive (`DEVALLOC`), and `$ASSIGN`
+refused them a channel. RMS, though, found the tape for any process.
+The rule of who reaches a mounted volume (`Environment.VolumeReach`)
+looked only at disks' mounts, and rms's tape lookups never asked it.
+With no privilege, a user could list another user's tape with
+DIRECTORY, type its files, copy them off, and write files to it. The
+probe first used an empty tape, where DIRECTORY found nothing, so the
+hole showed only once the tape held a file.
+*Fixed:* `VolumeReach` rules a tape's mount by its owner, as it rules a
+disk's. rms finds a tape for a process only through `lookupTape`, and
+the Session methods that take a tape's device ask `reachTape` first.
+`TestNoUncheckedVolumes` holds rms to this: every tape lookup outside
+the check is named, with its reason. A second user's tries now end as
+they do for a private disk, with `RMS$_DNR` and `SS$_DEVALLOC`.
+
+**S3-2. A reel's physical end (Medium, fixed).** A reel has a capacity,
+188,743,680 bytes unless the attach gives another. At the capacity the
+drive reports end of tape, and writes go on, as a real reel has tape
+past its end-of-tape marker. Nothing ended them. A program that wrote
+records in a loop to a tape mounted foreign grew the reel's host file
+until the host's disk was full. Any user who may mount a drive can do
+this.
+*Fixed:* a reel has a physical end, a tenth of its capacity past it,
+and at least 1 million bytes (`tapeimage`'s `PhysicalEnd`). A write
+that would pass it fails with nothing written. The driver gives
+`SS$_ENDOFTAPE` with a byte count of 0, as a real drive does when the
+tape runs off its reel.
+
+**S3-3. A stacker's blank reels (Low, fixed).** With `/CREATE`, a
+stacker creates each next reel of its series that doesn't exist. Every
+DISMOUNT steps the drive, so a user who may mount it could create one
+blank reel after another, without limit. Past 99, the number in the
+name widened (`set_100.tap`). Only a series that an operator started by
+host path, or that the host user started on the command line, could do
+this. A series from the container list ends at the first name that the
+list doesn't have.
+*Fixed:* a series creates at most 99 blank reels. The step after the
+99th ends the series, and the operators are told why. To go on, the
+operator attaches the next reel with `/STEP/CREATE` again.
+
+**S3-4. A stacker's authority (Info).** Each step is decided by the
+rules of the attach that started the series:
+- A series from the container list stays in it. Each step reads the
+  list again, and a name that the list doesn't have, or a list that
+  can't be used, ends the series.
+- A series by host path was let through the host gate by its first
+  attach. A step changes only the number in the file name, so it
+  reaches only a file in the same directory.
+- A series from the command line (`--attach-step`) is the host user's.
+
+A series goes on after the operator who started it logs out, since the
+stacker belongs to the drive. The probe confirmed this: the next step
+read the list again, loaded the next listed reel, and ended the series
+at a name that the list lacks.
+
+**S3-5. Tape drives' protection (Info).** The tape drives' template is
+a disk drive's, `S:RWPL,O:RWPL,G:R,W`, with the owner [SYSTEM]. A user
+outside the system group, without `SYSPRV`, can't mount or initialize a
+tape until the operator opens a drive. A user who may mount a drive may
+write a reel up to its physical end (S3-2).
+
+**S3-6. A reel without an end (Info, accepted).** `/CAPACITY=0`, or
+`vax.tape.capacity` set to 0, gives a reel no end of tape and so no
+physical end, as simh's `CAPACITY=0` does. Its writes grow its host
+file without limit. That is the operator's choice, made at the attach.
+Don't give a drive with such a reel to users you don't trust with the
+host's disk.
+
+**S3-7. The host-side tools and the readers (Info).** These were found
+sound:
+- `govax tape` is a command that the host user types. No VAX process
+  reaches `internal/tapehost`: only `cmd/govax` imports it
+  (`TestOnlyCommandLine`).
+- The terminal scripts' `ATTACH REEL` loads a drive through a host
+  task. Only the script engine posts one, in a script that the host
+  user runs (`govax --script`). Nothing a VAX process does posts a
+  host task.
+- govax creates reel files 0600: `CONTAINER ATTACH/CREATE`, a stacker's
+  blank reels, and `govax tape create`.
+- The fuzz targets of `tapeimage`, `ansilabel`, and `backup` found no
+  fault in the code. `FuzzFileSpec`'s own check was out of date: it
+  refused a relative version (`;-1`), which a file specification for a
+  tape may have. The check was corrected.
+
+### D.4 Actions taken
+
+| Finding | Change | Tests |
+| --- | --- | --- |
+| S3-1 | `VolumeReach` rules tape mounts; rms's `lookupTape` and `reachTape`; the guard covers tape lookups | multitest's `TestTapeSecurity203Private`, rms's `TestNoUncheckedVolumes` |
+| S3-2 | `tapeimage`'s `PhysicalEnd`; rms's `TapeEOT` outcome for a refused write; the driver's `SS$_ENDOFTAPE` with a count of 0 | tapeimage's `TestPhysicalEnd`, rms's `TestTapeUnit_physicalEnd` |
+| S3-3 | `maxStackerCreated`, 99 blank reels a series | sysman's `TestContainerStepCreateLimit` |
+| S3-4 | None needed | multitest's `TestTapeSecurity203StepAfterLogout`, `TestTapeSecurity203HostLocked` |
+| S3-7 | `FuzzFileSpec`'s check | the fuzz targets |

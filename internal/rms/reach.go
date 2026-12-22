@@ -53,7 +53,7 @@ func (s *Session) lookupVolume(device string) (*volume.Volume, bool) {
 // lookupTape is the session's one way to look up the tape mounted on
 // device: MountTable.TapeMounted, except that a tape the session's
 // process may not reach (another job's private mount) isn't found, as
-// lookupVolume doesn't find such a disk (docs/SECURITY.md, S3-3).
+// lookupVolume doesn't find such a disk (docs/SECURITY.md, S3-1).
 func (s *Session) lookupTape(device string) (TapeMount, bool) {
 	m, ok := s.Mounts.TapeMounted(device)
 	if !ok || s.reach(device) != 0 {

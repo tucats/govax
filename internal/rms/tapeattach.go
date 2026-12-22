@@ -32,7 +32,8 @@ import (
 // the 188,743,680 bytes of file position, metadata included, that simh
 // gives a TU81's reel (Decision 5). At or past it the drive reports the
 // end of the tape (EOT), and writes go on, as a real reel has tape past
-// its EOT marker.
+// its EOT marker, up to the reel's physical end
+// (tapeimage.Tape.PhysicalEnd).
 const DefaultTapeCapacity = 188_743_680
 
 // NoTapeCapacity is AttachOptions.Capacity for a reel with no capacity:

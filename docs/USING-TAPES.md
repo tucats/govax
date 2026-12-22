@@ -86,6 +86,14 @@ another one ([section 4](#4-loading-and-unloading-reels)). When a write
 passes the capacity, the drive reports end of tape. A labeled tape then
 continues on the next reel ([section 7](#7-volume-sets)).
 
+A real reel has a little tape after its end-of-tape marker, and so
+does a reel in govax. Writes continue past the capacity for a tenth of
+the capacity, and at least 1 million bytes. That point is the reel's
+*physical end*. A write that would pass it fails with the status
+`SS$_ENDOFTAPE`, and nothing is written. The physical end keeps a
+program that writes without stopping from filling the host's disk. A
+reel with no capacity has no physical end either.
+
 Four commands look at tape images directly, without starting a VAX:
 
 | Command | Effect |
@@ -256,8 +264,11 @@ INITIALIZE, with their tape qualifiers (`/BLOCKSIZE`, `/OVERRIDE`,
 `/NOUNLOAD`, and others), are described in
 [MOUNT and DISMOUNT](USERS-GUIDE.md#mount-and-dismount).
 
-A labeled tape is mounted for one process only, as on VMS. MOUNT
-defines the logical name `TAPE$label` for the drive.
+A labeled tape is mounted for one process only, as on VMS. In a
+multiuser system, other users can't list the tape, read or write its
+files, or mount it while it is mounted. Their commands fail with
+`-RMS-E-DNR` and `-SYSTEM-W-DEVALLOC`, as for a disk that another user
+has mounted. MOUNT defines the logical name `TAPE$label` for the drive.
 
 ## 6. Programs and files on a tape
 
@@ -339,8 +350,9 @@ You give a drive a stacker when you load its first reel, with
 *series*. The name of each reel is the name of the reel before it,
 with the last number in the file name increased by one, and the number
 keeps its width: `set_01.tap`, `set_02.tap`, and so on. With `/CREATE`,
-each reel that doesn't exist is created blank. Without it, the series
-ends at the first file that doesn't exist.
+each reel that doesn't exist is created blank, up to 99 blank reels in
+one series. Without it, the series ends at the first file that doesn't
+exist.
 
 In the following example, a reel holds 1 million bytes, and COPY
 writes a file of 1.2 million bytes. The stacker loads the second reel,

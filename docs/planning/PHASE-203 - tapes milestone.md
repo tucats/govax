@@ -113,7 +113,7 @@ What the phases before it left (2026-12-22):
    section 8.9 finished, MACRO32-MANUAL.md's tape examples checked. (done 2026-12-22)
 7. The security review, SECURITY.md's Survey 3: tapes at a remote
    terminal under the host lock, `containers.json` and stepping, the
-   decoders' fuzzing.
+   decoders' fuzzing. (done 2026-12-22)
 8. `TestMS203Oracle`, after the author's run, and the reels VMS wrote
    read on govax.
 9. Close-out: PLAN.md's summary, CLAUDE.md, the follow-up list, the
@@ -133,6 +133,20 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 7 done: SECURITY.md's Appendix D, Survey 3, "tapes in a
+  multiuser system", seven findings numbered by severity. S3-1 (High),
+  another job's private tape. S3-2 (Medium), a reel's physical end.
+  S3-3 (Low), a series' blank reels. Four Info findings: a stacker's
+  authority, the drives' protection, a reel with no capacity
+  (accepted), and the host-side tools and readers. The code's
+  citations were renumbered to match. The guide carries the results in
+  sections 1.3 (reels and stackers through the host lock), 2.2 (the
+  tape drives), 2.3 (the tape template), 3.2 (`containers.json`'s
+  reels, `vax.tape.capacity`), 4.1 (reel files 0600), and 7 (a reel
+  without a capacity). The index and the contents list Appendix C,
+  which the contents had lacked, and D. USERS-GUIDE.md, USING-TAPES.md,
+  HELP CONFIGURATION KEYS, and VAX-VMS-INTERNALS.md describe the
+  physical end, the series limit, and a private tape's refusals.
 - Subtask 7: another job's private tape. The private-tape probe at
   first had an empty tape, so ALICE's DIRECTORY found nothing and the
   check passed. Once CAROL's tape held a file, ALICE listed it and typed

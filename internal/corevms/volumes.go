@@ -103,7 +103,7 @@ var ssDevAllocated = vmsdef.Symbols["SS$_DEVALLOC"]
 //
 // A tape's mount is ruled the same way: a tape mounted privately is its
 // mounter's, and another job's RMS doesn't find it (docs/SECURITY.md,
-// S3-3).
+// S3-1).
 //
 // Volume and file protection apply after this, to the processes it lets
 // through. Every RMS lookup of a volume asks it (internal/rms's

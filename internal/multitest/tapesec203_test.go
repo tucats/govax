@@ -169,7 +169,7 @@ func TestTapeSecurity203Private(t *testing.T) {
 	// another job's private tape (RMS$_DNR, as for a private disk), and
 	// the commands that need the drive itself find it mounted or
 	// allocated. Before Survey 3, DIRECTORY listed the tape and TYPE
-	// typed CAROL's file (S3-3).
+	// typed CAROL's file (S3-1).
 	tries := []struct{ cmd, want string }{
 		{"DIRECTORY MUA1:", "-RMS-E-DNR"},
 		{"TYPE MUA1:SECRET.TXT", "-SYSTEM-W-DEVALLOC"},

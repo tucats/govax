@@ -442,7 +442,7 @@ func TestTapeUnit_eot(t *testing.T) {
 
 // TestTapeUnit_physicalEnd: a write that would pass the reel's physical
 // end, past EOT, isn't made, TapeEOT with no count, and the position
-// stays (docs/SECURITY.md, S3-1).
+// stays (docs/SECURITY.md, S3-2).
 func TestTapeUnit_physicalEnd(t *testing.T) {
 	t.Parallel()
 

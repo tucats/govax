@@ -206,7 +206,7 @@ func (t *Tape) EOT() bool { return t.capacity > 0 && t.pos >= t.capacity }
 // it, and at least a mebibyte, room for software warned by EOT to end
 // the volume. 0 means no end, for a tape with no capacity. Without it, a
 // program that wrote on past EOT would grow the host's file without
-// limit (docs/SECURITY.md, S3-1). simh's reels have no physical end;
+// limit (docs/SECURITY.md, S3-2). simh's reels have no physical end;
 // where govax's lies is its own choice.
 func (t *Tape) PhysicalEnd() int64 {
 	if t.capacity <= 0 {

@@ -231,7 +231,7 @@ func TestContainerStepBackward(t *testing.T) {
 // TestContainerStepCreateLimit: a series with /CREATE creates at most 99
 // blank reels; the step after the 99th ends the series, the drive empty
 // and no file made, and the operators are told why (docs/SECURITY.md,
-// S3-2).
+// S3-3).
 func TestContainerStepCreateLimit(t *testing.T) {
 	t.Parallel()
 

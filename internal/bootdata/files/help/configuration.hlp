@@ -698,8 +698,12 @@
                                      when CONTAINER ATTACH has no
                                      /CAPACITY qualifier.  Writes past
                                      the capacity continue, with the
-                                     end-of-tape warning.  0 means that
-                                     a reel has no end.  If the key is
+                                     end-of-tape warning, for a tenth
+                                     of the capacity more (at least 1
+                                     million bytes).  A write past that
+                                     point fails with SS$_ENDOFTAPE.
+                                     0 means that a reel has no end.
+                                     If the key is
                                      not set, a reel has the capacity
                                      of a TU81 reel, 188,743,680 bytes.
 

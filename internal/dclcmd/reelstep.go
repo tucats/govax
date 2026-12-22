@@ -41,7 +41,7 @@ import (
 // maxStackerCreated is the most blank reels one series creates with
 // Create. Each DISMOUNT steps the drive, so without a limit anyone who
 // may mount the drive could make host files, each up to the reel's
-// capacity, without end (docs/SECURITY.md, S3-2). An operator who wants
+// capacity, without end (docs/SECURITY.md, S3-3). An operator who wants
 // more attaches the series again.
 const maxStackerCreated = 99
 
