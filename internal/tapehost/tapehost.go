@@ -54,6 +54,10 @@ var ErrNotLabeled = errors.New("the tape has no ANSI volume label")
 // Open opens the tape image at path and mounts its labeled volume, for
 // reading only unless write.
 func Open(path string, write bool) (*Reel, error) {
+	if err := readable(path); err != nil {
+		return nil, err
+	}
+
 	r, err := attach(path, write, false)
 	if err != nil {
 		return nil, err
@@ -168,9 +172,18 @@ func (r *Reel) Directory(full bool) (string, error) {
 // Extract copies the tape's files that pattern names (NAME.TYPE, with
 // wildcards; "*.*" for all) to dir, a host directory, as COPY copies
 // them: a file of variable-length records becomes a text file of lines,
-// one of fixed-length records its records' bytes. It returns what was
-// copied.
+// one of fixed-length records its records' bytes. A dir that doesn't
+// exist is created; one that names a file that isn't a directory is
+// refused. It returns what was copied.
 func (r *Reel) Extract(pattern, dir string) ([]rms.CopyResult, error) {
+	if info, err := os.Stat(dir); err == nil && !info.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory", dir)
+	} else if errors.Is(err, os.ErrNotExist) {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, fmt.Errorf("cannot create directory %s", dir)
+		}
+	}
+
 	source := drive + ":" + pattern
 
 	from, err := r.session.Locate(source, false)
@@ -183,7 +196,30 @@ func (r *Reel) Extract(pattern, dir string) ([]rms.CopyResult, error) {
 		return nil, err
 	}
 
-	return r.session.CopyTape(source, from, dir+string(filepath.Separator), to, rms.CopyOptions{Quiet: true})
+	results, err := r.session.CopyTape(source, from, dir+string(filepath.Separator), to, rms.CopyOptions{Quiet: true})
+
+	var notFound *rms.NotFoundError
+	if errors.As(err, &notFound) {
+		err = fmt.Errorf("%w: %s", ErrNoMatch, pattern)
+	}
+
+	return results, err
+}
+
+// ErrNoMatch is Extract's error when no file on the tape matches its
+// pattern.
+var ErrNoMatch = errors.New("no file on the tape matches")
+
+// readable returns the host's error for a file at path that can't be
+// opened to read, open path: no such file or directory, before the
+// mount table or COPY would report it in words of its own.
+func readable(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+
+	return f.Close()
 }
 
 // Add copies the host file at path to the end of the tape, as COPY
@@ -191,6 +227,10 @@ func (r *Reel) Extract(pattern, dir string) ([]rms.CopyResult, error) {
 // return carriage control, or with binary its bytes as 512-byte
 // fixed-length records.
 func (r *Reel) Add(path string, binary bool) ([]rms.CopyResult, error) {
+	if err := readable(path); err != nil {
+		return nil, err
+	}
+
 	from, err := r.session.Locate(path, true)
 	if err != nil {
 		return nil, err

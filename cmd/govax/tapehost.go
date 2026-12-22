@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"strings"
 
 	"github.com/tucats/govax/internal/rms"
@@ -75,6 +76,10 @@ func tapeExtract(params []string, pattern string, w io.Writer) error {
 	results, err := r.Extract(pattern, dir)
 	reportCopies(w, results)
 
+	if errors.Is(err, tapehost.ErrNoMatch) {
+		return fmt.Errorf("tape: no file on %s matches %s", params[0], pattern)
+	}
+
 	if err != nil {
 		return fmt.Errorf("tape: %w", err)
 	}
@@ -144,6 +149,12 @@ func openReel(path string, write bool) (*tapehost.Reel, error) {
 	r, err := tapehost.Open(path, write)
 	if errors.Is(err, tapehost.ErrNotLabeled) {
 		return nil, fmt.Errorf("tape: %s has no ANSI volume label (govax tape list shows its records)", path)
+	}
+
+	// The host's own error names the file already.
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return nil, fmt.Errorf("tape: %w", err)
 	}
 
 	if err != nil {

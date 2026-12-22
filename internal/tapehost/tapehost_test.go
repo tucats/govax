@@ -88,6 +88,20 @@ func TestBuildAndRead(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(out, "DATA.BIN")); !bytes.Equal(got, want) {
 		t.Errorf("data.bin extracted as %d bytes, want %d", len(got), len(want))
 	}
+
+	// A directory that doesn't exist is created; a file isn't one.
+	deeper := filepath.Join(out, "new", "dir")
+	if _, err := r.Extract("NOTES.TXT", deeper); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := os.Stat(filepath.Join(deeper, "NOTES.TXT")); err != nil {
+		t.Errorf("NOTES.TXT not extracted to a new directory: %v", err)
+	}
+
+	if _, err := r.Extract("NOTES.TXT", filepath.Join(out, "DATA.BIN")); err == nil || !strings.Contains(err.Error(), "is not a directory") {
+		t.Errorf("Extract to a file: %v", err)
+	}
 }
 
 // TestReadVMSTape: a tape VMS 7.1 wrote (testdata/tp197's FILES, six

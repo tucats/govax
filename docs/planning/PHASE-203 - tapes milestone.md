@@ -131,6 +131,11 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- `govax tape extract` creates its directory when it doesn't exist
+  (it failed with rms's "destination must be a directory"), and a
+  missing reel, a missing file to add, and a `--select` that matches
+  nothing are reported in plain words, the host's own error for a
+  file (`TestTapeHostFailures`).
 - Two gaps in COPY, found gathering USING-TAPES.md's examples. A
   wildcard COPY from a labeled tape with no files reported a disk's
   name over `RMS$_DNR` (`MUA1:[SYSMGR]*.*;`); it is now SEARCHFAIL

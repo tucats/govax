@@ -92,3 +92,33 @@ func TestTapeFilesBlank(t *testing.T) {
 		t.Errorf("files of a blank tape: %v", err)
 	}
 }
+
+// TestTapeHostFailures: a reel or a file to add that doesn't exist is
+// the host's own error, and an extract whose name matches no file says
+// so, none in the words of govax's packages.
+func TestTapeHostFailures(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	tape := filepath.Join(dir, "kit.tap")
+
+	var out bytes.Buffer
+	if err := tapeBuild([]string{tape, "KIT001"}, false, false, &out); err != nil {
+		t.Fatal(err)
+	}
+
+	missing := filepath.Join(dir, "nosuch.tap")
+	for _, c := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"files", tapeFiles([]string{missing}, false, &out), "tape: open " + missing + ": "},
+		{"add", tapeAdd([]string{tape, filepath.Join(dir, "nosuch.txt")}, false, &out), "tape: open " + filepath.Join(dir, "nosuch.txt") + ": "},
+		{"extract", tapeExtract([]string{tape, dir}, "NOSUCH.TXT", &out), "tape: no file on " + tape + " matches NOSUCH.TXT"},
+	} {
+		if c.err == nil || !strings.HasPrefix(c.err.Error(), c.want) || strings.Contains(c.err.Error(), "rms:") {
+			t.Errorf("%s: %v, want %q...", c.name, c.err, c.want)
+		}
+	}
+}
