@@ -156,6 +156,14 @@ func NewWriter(out io.Writer, s Summary, crc bool) (*Writer, error) {
 // zeros). A file saved without its data (NOBACKUP) has none. flags are
 // the records' flags: RecordDirectory for a directory file.
 func (w *Writer) Add(attrs Attributes, flags RecordFlag, data []byte) error {
+	return w.AddFile(attrs, flags, flags, data)
+}
+
+// AddFile is Add with the file record's flags and its data records'
+// given apart: an image save's master file directory has
+// RecordDirectory on its file record and not on its data's, as VMS
+// 7.1's had (testdata/inc202's FULL.BCK; why is unconfirmed).
+func (w *Writer) AddFile(attrs Attributes, flags, dataFlags RecordFlag, data []byte) error {
 	if w.err != nil {
 		return w.err
 	}
@@ -178,7 +186,7 @@ func (w *Writer) Add(attrs Attributes, flags RecordFlag, data []byte) error {
 		}
 
 		n := min(blocks*VBNSize, len(data))
-		w.put(RecordVBN, flags, vbn, data[:n])
+		w.put(RecordVBN, dataFlags, vbn, data[:n])
 		vbn += uint32(n / VBNSize)
 		data = data[n:]
 	}
@@ -589,6 +597,16 @@ func EncodeSummary(s Summary) []byte {
 	a.word(AttrGroupSize, s.GroupSize)
 	a.word(AttrBuffers, s.Buffers)
 
+	if s.VolumeCount > 0 {
+		name := s.VolumeSetName
+		for len(name) < userNameSize {
+			name += " "
+		}
+
+		a.text(AttrVolumeSetName, name)
+		a.word(AttrVolumeCount, s.VolumeCount)
+	}
+
 	return a.b
 }
 
@@ -617,11 +635,14 @@ func EncodeAttributes(f Attributes) []byte {
 	a.quad(AttrRevised, f.Revised)
 	a.quad(AttrExpires, f.Expires)
 	a.quad(AttrBackedUp, f.Backup)
-	a.long(AttrDirOwner, f.DirOwner)
-	a.word(AttrDirProtection, f.DirProtection)
-	a.word(AttrDirVersionLimit, f.DirVersionLimit)
 
-	if f.Directory() {
+	if !f.Lost {
+		a.long(AttrDirOwner, f.DirOwner)
+		a.word(AttrDirProtection, f.DirProtection)
+		a.word(AttrDirVersionLimit, f.DirVersionLimit)
+	}
+
+	if f.Directory() && f.DirStatus != 0 {
 		a.byte1(AttrDirStatus, uint8(f.DirStatus))
 	}
 

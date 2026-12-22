@@ -67,6 +67,14 @@ type BackupCommand struct {
 	// the time the save began (backupSave.record).
 	Record bool
 
+	// Image is /IMAGE: a save takes the whole volume its input names,
+	// every file and the volume's parameters (backupimage.go).
+	Image bool
+
+	// image is what an image save keeps of its input volume, read when
+	// the command begins (imageInput).
+	image *rms.ImageVolume
+
 	// Verify is /VERIFY: a save or a restore compares what it wrote once
 	// it has written it (backupverify.go).
 	Verify bool
@@ -198,6 +206,11 @@ func (c *Context) backup(cmd BackupCommand) error {
 
 			defer c.updateTapeDevice(t.physical)
 		}
+	}
+
+	// /IMAGE's specifiers, and an image save's volume (backupimage.go).
+	if err := c.imageCommand(&cmd); err != nil {
+		return err
 	}
 
 	op, err := BackupOperationFor(cmd.Input, cmd.Output, cmd.List, cmd.Compare)

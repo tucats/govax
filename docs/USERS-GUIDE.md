@@ -6010,6 +6010,7 @@ BACKUP [/LOG] save-set/SAVE_SET output-spec           restore files
 BACKUP/COMPARE [/LOG] save-set/SAVE_SET file-spec     compare
 BACKUP [/LOG] file-spec[,...] save-set/SAVE_SET       save files
 BACKUP [/LOG] file-spec[,...] MUAn:name[/REWIND]      save files to a tape
+BACKUP/IMAGE [/LOG] device: save-set/SAVE_SET         save a whole volume
 ```
 
 Works with VMS BACKUP save sets in the same way as BACKUP on VMS V7.1.
@@ -6018,8 +6019,9 @@ them. A save set can be a file on a mounted volume (VMS stores a save
 set as fixed-length records the size of its block), a file on a tape in
 one of the drives `MUA0:` to `MUA3:` (see **Tapes** below), or a host
 file that contains the same bytes, such as a save set transferred from
-a VAX by binary FTP. Image, physical, and incremental operations are
-not supported.
+a VAX by binary FTP. An image save (`/IMAGE`) saves a whole volume (see
+**Image saves** below). Image restores, compares, and copies, physical
+operations, and incremental restores are not yet supported.
 
 The position of the `/SAVE_SET` qualifier determines the operation.
 When the input specifier is a save set, BACKUP restores files (or, with
@@ -6030,8 +6032,9 @@ As on VMS, the *position* of every qualifier is significant:
 
 - After `BACKUP`, a qualifier is a command qualifier: `/LIST`, `/FULL`,
   `/LOG`, `/COMPARE`, `/VERIFY`, `/INTERCHANGE`, `/RECORD`, `/CONFIRM`,
-  `/DELETE`, `/FAST`. (`/FAST` is accepted and has no effect: the files
-  that a save takes, and their order, are the same with it.)
+  `/DELETE`, `/FAST`, `/IMAGE`, `/JOURNAL`. (`/FAST` is accepted and has
+  no effect: the files that a save takes, and their order, are the same
+  with it.)
 - After the input specifier, a qualifier applies to the input:
   `/SELECT`, `/EXCLUDE`, and `/CRC` for a save set, or `/SINCE`,
   `/BEFORE`, `/BY_OWNER`, and `/EXCLUDE` for the files being saved.
@@ -6090,6 +6093,39 @@ $ BACKUP DUA1:[000000...]*.*;* "/Users/me/backups/users.bck"/SAVE_SET
 
 To save every user's files without the reserved files, start from
 `[*...]` instead.
+
+**Image saves.** `/IMAGE` saves a whole volume: its input specifier is
+a device name and nothing more. The save set records the volume's
+parameters, which a listing shows after the save set summary (see
+**Listing**), and every file on the volume. The directories are saved
+from the master file directory down, as a save from `[000000...]`
+saves them, and then any file that no directory holds, which is named
+as in `[]LOST.TXT;1`. INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, and
+BADLOG.SYS are saved without their data, since an image restore makes
+them anew:
+
+```text
+$ BACKUP/IMAGE/LOG DUA2: FULL.BCK/SAVE_SET
+%BACKUP-I-NOBACKUP, DUA2:[B]NOBAK.TXT;1 data not copied, file marked NOBACKUP
+%BACKUP-S-COPIED, copied DUA2:[000000]000000.DIR;1
+%BACKUP-S-COPIED, copied DUA2:[000000]A.DIR;1
+%BACKUP-S-COPIED, copied DUA2:[A]A1.TXT;1
+   ...
+%BACKUP-S-HEADCOPIED, copied DUA2:[000000]BITMAP.SYS;1 header
+%BACKUP-S-COPIED, copied DUA2:[000000]CONTIN.SYS;1
+%BACKUP-S-COPIED, copied DUA2:[000000]CORIMG.SYS;1
+%BACKUP-S-HEADCOPIED, copied DUA2:[000000]INDEXF.SYS;1 header
+%BACKUP-S-COPIED, copied DUA2:[000000]SECURITY.SYS;1
+%BACKUP-S-COPIED, copied DUA2:[000000]VOLSET.SYS;1
+%BACKUP-S-COPIED, copied DUA2:[]LOST.TXT;1
+```
+
+As on VMS, an image save ignores the input file-selection qualifiers
+(`/SINCE`, `/BEFORE`, `/EXCLUDE`, and the rest) and saves every file. A
+specifier that names more than a device is refused with
+`%BACKUP-F-IMGFILSPE, /IMAGE specification must have only device name`.
+With `/RECORD`, every file's backup date is set, the reserved files'
+included. `/IMAGE` with `/DELETE` is refused.
 
 **Listing.** `/LIST` displays the summary of the save set and its
 files, with the size in blocks and the creation date of each file.

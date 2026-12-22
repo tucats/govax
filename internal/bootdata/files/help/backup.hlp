@@ -21,6 +21,7 @@
      BACKUP save-set/SAVE_SET output-specifier
      BACKUP/COMPARE save-set/SAVE_SET filespec
      BACKUP filespec[,...] save-set/SAVE_SET
+     BACKUP/IMAGE device: save-set/SAVE_SET
 
 2 Parameters
 
@@ -40,8 +41,9 @@
 
    BACKUP follows BACKUP V6.2 of VMS V7.1.  The save sets that it writes
    have the same layout as that version writes, and VMS can read them.
-   Image, physical, and incremental operations, and copies of files to
-   files, are not supported.
+   An image save (/IMAGE) saves a whole volume.  Image restores and
+   compares, physical and incremental operations, and copies of files to
+   files are not yet supported.
 
    A save set on a disk requires /SAVE_SET.  A specifier on a tape drive
    is always a save set, with or without /SAVE_SET.  The position of the
@@ -302,6 +304,25 @@
    that another process has open for writing, in its current state.
    Otherwise, such a file is not saved.  LABEL_PROCESSING writes on a
    tape without checking its label or its expiration date.
+
+/IMAGE
+
+   Command: a save takes the whole volume that the input specifier
+   names, which must be a device name and nothing more, as in
+   BACKUP/IMAGE DUA2: FULL.BCK/SAVE_SET.  The save set records the
+   volume's parameters (its label, owner, protection, cluster size,
+   maximum files, and the rest), which a listing displays after the save
+   set summary, and every file on the volume: the directories from the
+   master file directory down, then any file that no directory holds,
+   named as in []LOST.TXT;1.  INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, and
+   BADLOG.SYS are saved without their data.  The input file-selection
+   qualifiers (/SINCE, /BEFORE, /EXCLUDE, and the rest) are ignored.  A
+   specifier that names more than a device is refused:
+
+     %BACKUP-F-IMGFILSPE, /IMAGE specification must have only device name
+
+   /IMAGE with /DELETE is refused.  An image restore, compare, or copy
+   is not yet supported.
 
 /INITIALIZE
 

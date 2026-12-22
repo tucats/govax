@@ -60,6 +60,11 @@ type SaveFile struct {
 	// D04).
 	Walked bool
 
+	// HeaderOnly is a reserved file an image save keeps only the header
+	// of (image.go), and Root the master file directory in an image
+	// save, whose data records have no directory flag.
+	HeaderOnly, Root bool
+
 	mounts *MountTable
 	device string
 	vol    *volume.Volume
@@ -303,6 +308,7 @@ type saveSearch struct {
 	vol       *volume.Volume
 	name      resolvedSpec
 	recursive bool
+	all       bool // every file found, as an image save takes them
 	visit     func(*SaveFile) error
 	matched   map[string]bool
 	creds     security.Credentials
@@ -334,7 +340,7 @@ func (s *saveSearch) directory(path []string, dir *volume.Directory) error {
 	}
 
 	for _, e := range entries {
-		matched := s.matched[matchKey(path, e.Name, e.Version)]
+		matched := s.all || s.matched[matchKey(path, e.Name, e.Version)]
 
 		var sub *volume.Directory
 
@@ -389,7 +395,8 @@ func (s *saveSearch) directory(path []string, dir *volume.Directory) error {
 }
 
 // savedAttributes are what a save set keeps of f, found in dir through
-// entry e, path being dir's path below any root in the name that found it: its header's fields, its version limit (both VERLIMIT
+// entry e (dir nil for a lost file, which has no directory's attributes),
+// path being dir's path below any root in the name that found it: its header's fields, its version limit (both VERLIMIT
 // and DIR_VERLIM, which VMS wrote alike for every file: 3 for VERLIM.TXT,
 // 5 for [B69.SUB1]'s files, 32767 for none; the directory entry's, or the
 // one govax keeps in a file's header when it has one), and dir's owner
@@ -421,9 +428,12 @@ func savedAttributes(f *volume.File, dir *volume.Directory, path []string, e ond
 		Journal:         h.Journaling,
 		RUActive:        h.RecoveryUnitActive,
 		Highwater:       h.HighWaterMark,
-		DirOwner:        uicValue(dir.Header.Owner),
-		DirProtection:   dir.Header.FileProtection,
 		DirVersionLimit: limit,
+	}
+
+	if dir != nil {
+		a.DirOwner = uicValue(dir.Header.Owner)
+		a.DirProtection = dir.Header.FileProtection
 	}
 
 	copy(a.RecordAttributes[:], h.Raw()[fatOffset:fatOffset+len(a.RecordAttributes)])

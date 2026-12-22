@@ -184,6 +184,16 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 		w.Volumes = out
 	}
 
+	if cmd.image != nil {
+		if err := imageRecords(w, cmd.image); err != nil {
+			if journal != nil {
+				journal.release()
+			}
+
+			return nil, nil, err
+		}
+	}
+
 	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: vmsdef.Time(time.Now()), journal: journal}
 	w.Saved = s.saved
 
@@ -195,7 +205,15 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 
 	previous := ""
 
+	if cmd.image != nil {
+		s.imageSearch()
+	}
+
 	for i, input := range cmd.Inputs {
+		if cmd.image != nil {
+			break
+		}
+
 		if i > 0 {
 			if err := w.EndBlock(); err != nil {
 				break
@@ -356,7 +374,9 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 		a.ACL = nil
 	}
 
-	taken := f.Walked || s.filter.takes(a) || s.underModified(f.Name) && s.filter.selects(a, false)
+	// An image save takes every file, its selection ignored
+	// (backupimage.go).
+	taken := s.cmd.image != nil || f.Walked || s.filter.takes(a) || s.underModified(f.Name) && s.filter.selects(a, false)
 
 	if a.Directory() {
 		s.noteDirectory(f.Name, a)
@@ -375,13 +395,19 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 		flags = backup.RecordDirectory
 	}
 
-	headerOnly := a.NoBackup() && !s.cmd.IgnoreNoBackup
+	// An image save keeps only the header of INDEXF.SYS, BITMAP.SYS,
+	// BADBLK.SYS, and BADLOG.SYS, saying nothing of it until
+	// HEADCOPIED (rms's image.go).
+	noBackup := a.NoBackup() && !s.cmd.IgnoreNoBackup
+	headerOnly := noBackup || f.HeaderOnly
 
 	var data []byte
 
-	if headerOnly {
+	switch {
+	case noBackup:
 		s.message(vmsdef.BackupNoBackup, f.Name)
-	} else {
+	case headerOnly:
+	default:
 		read, conflict, err := f.Read(s.cmd.IgnoreInterlock)
 
 		switch {
@@ -442,7 +468,12 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 		s.toDelete = append(s.toDelete, f.Name)
 	}
 
-	return s.w.Add(a, flags, data)
+	dataFlags := flags
+	if f.Root {
+		dataFlags = 0
+	}
+
+	return s.w.AddFile(a, flags, dataFlags, data)
 }
 
 // saved is the Writer's report that a file's last record is written.
@@ -665,7 +696,7 @@ func (c *Context) saveSummary(cmd BackupCommand, onTape bool) (backup.Summary, e
 		date = vmsdef.Time(time.Now())
 	}
 
-	return backup.Summary{
+	summary := backup.Summary{
 		Command:       recordedCommand(cmd.Command),
 		Comment:       cmd.Comment,
 		UserName:      user,
@@ -678,7 +709,14 @@ func (c *Context) saveSummary(cmd BackupCommand, onTape bool) (backup.Summary, e
 		BlockSize:     uint32(blockSize),
 		GroupSize:     uint16(groupSize),
 		Buffers:       uint16(buffers),
-	}, nil
+	}
+
+	if cmd.image != nil {
+		summary.VolumeSetName = cmd.image.SetName
+		summary.VolumeCount = 1
+	}
+
+	return summary, nil
 }
 
 // saveSetOwner is the save set file's owner: the output's /BY_OWNER UIC,

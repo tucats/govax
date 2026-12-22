@@ -283,7 +283,7 @@ The program's are Phase 197's Part B. This phase's own:
 6. /JOURNAL and BACKUP/LIST/JOURNAL. (done 2026-12-22)
 7. Image save sets read and listed: the volume summary record, VMS's
    image save sets from the probe. (done 2026-12-22)
-8. BACKUP/IMAGE save, to a disk save set and to tape, with /RECORD.
+8. BACKUP/IMAGE save, to a disk save set and to tape, with /RECORD. (done 2026-12-22)
 9. BACKUP/IMAGE restore, /INITIALIZE and /NOINITIALIZE; files restored
    selectively from an image save set; image compare.
 10. BACKUP/INCREMENTAL restore.
@@ -306,6 +306,12 @@ The program's are Phase 197's Part B. This phase's own:
     disk is put back; /NOUNLOAD leaves it online. Held to inc202's U01.
     (The first run on simh, stopped at P01, found VMS's unload; govax's
     DISMOUNT left the drive online.)
+19. SET FILE/REMOVE and SET FILE/ENTER, as the DCL Dictionary gives
+    them: a directory entry removed with the file left (VMS's clears the
+    header's back link: vax/source.dsk's LOST.TXT, (25,1), back link
+    (0,0,0)), and one entered for a file. govax has neither; inc202's
+    INC202M.COM makes its lost file with /REMOVE, which the oracle needs
+    (found in subtask 8).
 
 ## Probe
 
@@ -325,6 +331,52 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 8: BACKUP/IMAGE's save, to a disk save set and to tape, with
+  /RECORD (`dclcmd/backupimage.go`, `rms/image.go`). The save set's
+  first block has the summary, the volume summary, and the file ID
+  record, then the files. What VMS 7.1's FULL.BCK showed, held to by
+  `TestImageRecordsAsVMS` (VMS's three records written again from what
+  was read, byte for byte) and `TestBackupImageSave` (govax's image save
+  of vax/source.dsk: E01's log line for line, its volume summary
+  FULL.BCK's byte for byte, and each file's records laid out as VMS laid
+  out the same file's, flags and attribute types and sizes):
+  - The summary of an image save has two attributes more: 16, the
+    volume set's name (twelve blanks for a volume of its own; the home
+    block's structure name), and 17, the number of volumes (1).
+  - The file ID record (type 7) is the headers' sequence numbers by file
+    number: two bytes of 1, a word of 1, a word of 1, a word of the
+    header count (61), then the words (`backup.FileIDTable`). That the
+    first byte is the RVN and the word before the count the first file
+    number, and how a table too big for a block is divided (govax: by
+    the block's room, a multiple of 8), are unconfirmed; so is a deleted
+    header's number (govax gives the one its slot keeps).
+  - The master file directory's record has no DIR_STATUS, and its data
+    record no directory flag (its file record has one); a lost file's
+    record has no directory attributes (71, 72, 74) and version limit 0
+    (`Attributes.Lost`, `Writer.AddFile`).
+  - Total blocks is the storage control block's volume size (2400;
+    the container holds 2401 blocks); attribute 67 is the index
+    bitmap's LBN (10, confirmed against the home block).
+  - The walk is a [000000...]*.*;* save's (govax's already gave VMS's
+    order); the lost files follow, found in the index file (in use, a
+    primary header, not marked for delete, not found by the walk).
+  - I03 at govax: IMGFILSPE for an input or output naming more than a
+    device; /SINCE and /EXCLUDE ignored; an image copy to a drive with
+    nothing mounted is PARSE over DNR, "DUA3:[INC202].;", the input's
+    label as the directory (`TestBackupImageRefusals`). Image copies
+    themselves are subtask 11's.
+  - govax's choices, unconfirmed: /IMAGE with /DELETE is INCONQUALS
+    (the probe didn't ask; a save would otherwise delete the volume);
+    the manual's privilege rule (write access to INDEXF.SYS, or the
+    volume mounted /NOWRITE) is asked first, and a refusal is OPENIN
+    naming INDEXF.SYS over NOPRIV (`TestBackupImagePrivilege`); an
+    input list of more than one device is IMGFILSPE.
+  - VMS's SET FILE/REMOVE clears the header's back link (source.dsk's
+    LOST.TXT); govax has no SET FILE/REMOVE, which inc202's procedures
+    use: subtask 19.
+  - Found: govax has no foreign mount of a disk, which image restores
+    and copies need for their output (subtasks 9 and 11).
 
 - Subtask 7: image save sets read and listed. The volume summary record
   (type 2, after the summary in block 1) is an attribute list

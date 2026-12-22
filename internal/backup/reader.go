@@ -43,6 +43,10 @@ type SaveSet struct {
 	// none for any other.
 	Volumes []VolumeSummary
 
+	// FileIDs are an image save set's file ID records (volsummary.go),
+	// in order.
+	FileIDs []FileIDTable
+
 	// Recovered lists the numbers of the damaged blocks rebuilt from
 	// their redundancy groups (BACKUP's XORERRS, which VMS reports when
 	// it reaches the group's redundancy block). Lost lists the numbers
@@ -480,6 +484,14 @@ func (s *SaveSet) decode(blocks [][]byte, lost map[int]bool) error {
 				}
 
 				s.Volumes = append(s.Volumes, v)
+
+			case RecordFileID:
+				t, err := parseFileIDs(r.Body)
+				if err != nil {
+					return fmt.Errorf("block %d: %w", i+1, err)
+				}
+
+				s.FileIDs = append(s.FileIDs, t)
 
 			case RecordFile:
 				attributes, err := parseAttributes(r.Body)

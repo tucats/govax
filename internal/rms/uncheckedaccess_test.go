@@ -199,6 +199,10 @@ var checkedAccess = map[string]string{
 	"save.go:Read":                     "BACKUP's save: R checked inline",
 	"save.go:saveTops":                 "BACKUP's save: directories globChecked found",
 	"save.go:directory":                "BACKUP's save: the walk, needList on each subdirectory",
+	"image.go:ImageSearch":             "BACKUP/IMAGE: the master file directory, the walk's start; ImageVolume checked INDEXF.SYS's W first",
+	"image.go:lostFiles":               "BACKUP/IMAGE: the headers of the files no directory holds; each file's R checked when it's read (save.go:Read)",
+	"image.go:volumeSize":              "BACKUP/IMAGE: BITMAP.SYS's storage control block, the volume's size",
+	"image.go:mayImage":                "BACKUP/IMAGE: INDEXF.SYS's header, its W checked (may)",
 	"save.go:writeSaveSet":             "BACKUP's save: the save set it made",
 	"shareable.go:findVersion":         "LINK and RUN finding a shareable image: its read is checked (readRaw, AccessImage)",
 

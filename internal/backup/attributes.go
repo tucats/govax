@@ -33,6 +33,8 @@ const (
 	AttrBlockSize     AttributeType = 13 // the block size
 	AttrGroupSize     AttributeType = 14 // the redundancy group's size
 	AttrBuffers       AttributeType = 15 // the buffer count
+	AttrVolumeSetName AttributeType = 16 // an image save's volume set name, blank-padded to 12
+	AttrVolumeCount   AttributeType = 17 // an image save's number of volumes
 )
 
 // A file record's attribute types.
@@ -139,6 +141,14 @@ type Summary struct {
 	GroupSize     uint16
 	Buffers       uint16
 
+	// VolumeSetName and VolumeCount are an image save's (BACKUP/IMAGE):
+	// the saved volume set's name (the home block's structure name,
+	// blank for a volume of its own) and how many volumes it has. A save
+	// of files has neither, VolumeCount 0 (VMS 7.1: testdata/inc202's
+	// FULL.BCK against testdata/backup69's B69.BCK).
+	VolumeSetName string
+	VolumeCount   uint16
+
 	// List is every attribute as read, in order.
 	List []Attribute
 }
@@ -182,6 +192,10 @@ func parseSummary(body []byte) (Summary, error) {
 			s.GroupSize = uint16(unsigned(v))
 		case AttrBuffers:
 			s.Buffers = uint16(unsigned(v))
+		case AttrVolumeSetName:
+			s.VolumeSetName = string(v)
+		case AttrVolumeCount:
+			s.VolumeCount = uint16(unsigned(v))
 		}
 	}
 
@@ -219,11 +233,18 @@ type Attributes struct {
 	Created, Revised, Expires, Backup uint64
 
 	// The directory's owner, protection, and version limit, which every
-	// file record carries; DirStatus a directory file's own status.
+	// file record carries but a lost file's (Lost); DirStatus a directory
+	// file's own status, which the master file directory hasn't in an
+	// image save (0: not written).
 	DirOwner        uint32
 	DirProtection   uint16
 	DirVersionLimit uint16
 	DirStatus       uint32
+
+	// Lost is a file no directory holds, which an image save finds in
+	// the index file: its record has no directory attributes, as VMS
+	// 7.1's image save wrote "[]LOST.TXT;1" (testdata/inc202's FULL.BCK).
+	Lost bool
 
 	VersionLimit uint16
 	Highwater    uint32
@@ -244,7 +265,7 @@ func parseAttributes(body []byte) (Attributes, error) {
 
 	for _, a := range list {
 		v := a.Value
-		
+
 		switch a.Type {
 		case AttrFileName:
 			f.Name = string(v)

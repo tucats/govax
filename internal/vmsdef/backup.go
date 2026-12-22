@@ -48,6 +48,12 @@ var (
 	// and O17): %X10A38074.
 	BackupParse = backupCode(0x100E, 4)
 
+	// An image or incremental operation's specification that names more
+	// than a device (testdata/inc202's I03 and R04): %X10A380C4 and
+	// %X10A380CC.
+	BackupImgFilSpe = backupCode(0x1018, 4)
+	BackupIncFilSpe = backupCode(0x1019, 4)
+
 	// VMS's texts, govax's codes.
 	BackupCreated    = backupCode(0x1FFF, 1)
 	BackupCreDir     = backupCode(0x1FFE, 1)
@@ -188,6 +194,8 @@ func init() {
 		BackupVerifyErr:  {"VERIFYERR", "verification error for block !UL of !AS"},
 		BackupNoFiles:    {"NOFILES", "no files selected from !AS"},
 		BackupParse:      {"PARSE", "error opening !AS"},
+		BackupImgFilSpe:  {"IMGFILSPE", "/IMAGE specification must have only device name"},
+		BackupIncFilSpe:  {"INCFILSPE", "/INCREMENTAL specification must have only device name"},
 
 		BackupCreated:    {"CREATED", "created !AS"},
 		BackupCreDir:     {"CREDIR", "created directory !AS"},

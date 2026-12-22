@@ -1199,6 +1199,10 @@ grammar console
         ! (testdata/inc202's F01), and so govax takes it and changes
         ! nothing, in a restore too, as VMS 7.1 did.
         qualifier   fast
+        ! /IMAGE: the whole volume, its every file and its parameters
+        ! (docs/planning/PHASE-202 - image and incremental backup.md,
+        ! subtask 8).
+        qualifier   image
         ! /JOURNAL[=file]: a save records the save set and each file it
         ! saves in the journal, BACKUP.BJL by default; /LIST with no
         ! input lists the journal (subtask 6).
