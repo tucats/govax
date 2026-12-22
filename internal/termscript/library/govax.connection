@@ -37,11 +37,14 @@ END CONNECTION
 !   CAPACITY the reel's capacity in millions of bytes, where the drive
 !            reports the end of the tape; unless given, the capacity the
 !            configuration gives
+!   SCAN     accepted for simh's TAPE_LOAD, whose attach scan reports a
+!            reel's structure; govax's attach scans every reel and
+!            reports nothing, so it changes nothing here
 !
 ! Examples:
 !   TAPE_LOAD 0 "<$TAPE_SCRATCH>"
 !   TAPE_LOAD 3 "<$TAPE_SHORT>" CAPACITY 1
-PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY=""
+PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY="" SCAN=NO
     IF "<$CAPACITY>" EQ ""
         IF "<$LOCKED>" EQ "YES"
             ATTACH REEL "MUA<$unit>:" "<$file>" NOWRITE

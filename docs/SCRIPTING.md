@@ -1347,7 +1347,7 @@ procedures, called at DCL's prompt and ending there:
 
 | Procedure | What it does |
 | --------- | ------------ |
-| `TAPE_LOAD unit file [LOCKED YES] [CAPACITY m]` | Puts the reel `file` in drive `unit` (0 for MUA0:), write-locked with LOCKED YES. With CAPACITY, the drive reports the end of the tape after m million bytes |
+| `TAPE_LOAD unit file [LOCKED YES] [CAPACITY m] [SCAN YES]` | Puts the reel `file` in drive `unit` (0 for MUA0:), write-locked with LOCKED YES. With CAPACITY, the drive reports the end of the tape after m million bytes. With SCAN YES, simh attaches the reel with `-V -L`, and its attach scan lists the records and tape marks of the reel and reports anything malformed. The other connections accept SCAN and ignore it |
 | `TAPE_UNLOAD unit` | Takes the reel out of drive `unit`, closing its host file. VMS should have dismounted the tape first |
 
 A LOAD line is a `TAPE_LOAD` in the probe's own steps, after probe in's

@@ -48,7 +48,9 @@ END CONNECTION
 !   LOCKED   YES to have it loaded write-locked; NO unless given
 !   CAPACITY the reel's capacity in millions of bytes, to be set on the
 !            drive first; the drive's own unless given
-PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY=""
+!   SCAN     accepted for simh's TAPE_LOAD; the person loading the reel
+!            checks it as they like
+PROCEDURE TAPE_LOAD unit file LOCKED=NO CAPACITY="" SCAN=NO
     IF "<$CAPACITY>" NE ""
         INTERACT "Set MUA<$unit>:'s capacity to <$CAPACITY> million bytes, then press Ctrl/\"
     END IF
