@@ -1209,6 +1209,10 @@ grammar console
         ! (docs/planning/PHASE-202 - image and incremental backup.md,
         ! subtask 8).
         qualifier   image
+        ! /INCREMENTAL: a restore lays an incremental save set over a
+        ! volume, its output a device alone (docs/planning/PHASE-202 -
+        ! image and incremental backup.md, subtask 10).
+        qualifier   incremental
         ! /JOURNAL[=file]: a save records the save set and each file it
         ! saves in the journal, BACKUP.BJL by default; /LIST with no
         ! input lists the journal (subtask 6).

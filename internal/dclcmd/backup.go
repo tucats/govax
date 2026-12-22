@@ -71,6 +71,10 @@ type BackupCommand struct {
 	// every file and the volume's parameters (backupimage.go).
 	Image bool
 
+	// Incremental is /INCREMENTAL: a restore lays an incremental save set
+	// over the volume its output names (backupincrestore.go).
+	Incremental bool
+
 	// NoInitialize is /NOINITIALIZE: an image restore initializes its
 	// output from the output's own home block rather than the save
 	// set's volume summary (backupimagerestore.go).
@@ -211,6 +215,11 @@ func (c *Context) backup(cmd BackupCommand) error {
 
 			defer c.updateTapeDevice(t.physical)
 		}
+	}
+
+	// /INCREMENTAL's specifiers (backupincrestore.go).
+	if err := incrementalCommand(cmd); err != nil {
+		return err
 	}
 
 	// /IMAGE's specifiers, and an image save's volume (backupimage.go).

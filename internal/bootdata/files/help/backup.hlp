@@ -23,6 +23,7 @@
      BACKUP filespec[,...] save-set/SAVE_SET
      BACKUP/IMAGE device: save-set/SAVE_SET
      BACKUP/IMAGE save-set/SAVE_SET device:
+     BACKUP/INCREMENTAL save-set/SAVE_SET device:
 
 2 Parameters
 
@@ -43,8 +44,10 @@
    BACKUP follows BACKUP V6.2 of VMS V7.1.  The save sets that it writes
    have the same layout as that version writes, and VMS can read them.
    An image save (/IMAGE) saves a whole volume, and an image restore
-   puts it back on a disk mounted foreign.  Physical and incremental
-   operations, and copies of files to files, are not yet supported.
+   puts it back on a disk mounted foreign.  An incremental restore
+   (/INCREMENTAL) brings that volume up to date from the save sets of
+   later incremental saves.  Physical operations, and copies of files
+   to files, are not yet supported.
 
    A save set on a disk requires /SAVE_SET.  A specifier on a tape drive
    is always a save set, with or without /SAVE_SET.  The position of the
@@ -339,6 +342,47 @@
    With /COMPARE, the files of an image save set are compared with the
    files of the same names on a volume mounted as usual.  An image copy
    is not yet supported.
+
+/INCREMENTAL
+
+   Command (a restore): restores an incremental save set, one that a
+   save with /RECORD and /SINCE=BACKUP wrote, onto the volume that it
+   was saved from, as an image restore put it back.  The input must be
+   a save set, and the output a device name and nothing more, for a
+   disk mounted as usual.  Otherwise, BACKUP reports:
+
+     %BACKUP-F-INCFILSPE, /INCREMENTAL specification must have only device name
+
+   An incremental save set holds every directory of the volume, each
+   with the list of files that it held, and the files that changed.
+   BACKUP deletes the files that a directory no longer lists, creates
+   the directories that were made, and creates or replaces the files
+   that changed.  Each restored file keeps its saved owner.  With /LOG,
+   BACKUP displays each file that it deletes, each directory, and each
+   file that it creates:
+
+     %BACKUP-S-INCDELETE, deleted DUA3:[A]GONE.TXT;1
+     %BACKUP-S-CREDIR, created directory DUA3:[C]
+     %BACKUP-S-CREATED, created DUA3:[A]NEW.TXT;1
+
+   To rebuild a volume, restore the last image save set (/IMAGE), mount
+   the disk, and then restore the incremental save sets made since that
+   image save set, newest first:
+
+     $ MOUNT/FOREIGN DUA3:
+     $ BACKUP/IMAGE MUA0:FULL.BCK DUA3:
+     $ DISMOUNT DUA3:
+     $ MOUNT DUA3: INC202
+     $ BACKUP/INCREMENTAL MUA0:INC2.BCK DUA3:
+     $ BACKUP/INCREMENTAL MUA0:INC1.BCK DUA3:
+
+   The order does not change the result, because an older save set does
+   not undo what a newer one did.  BACKUP deletes a directory's files
+   and creates its subdirectories only from a save set at least as new
+   as the last one restored to it, and it replaces a file only with a
+   newer copy.  The restore requires write access to the volume's
+   INDEXF.SYS.
+   /INCREMENTAL with /IMAGE is refused.
 
 /INITIALIZE
 

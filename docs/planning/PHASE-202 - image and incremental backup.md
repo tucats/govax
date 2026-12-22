@@ -286,7 +286,7 @@ The program's are Phase 197's Part B. This phase's own:
 8. BACKUP/IMAGE save, to a disk save set and to tape, with /RECORD. (done 2026-12-22)
 9. BACKUP/IMAGE restore, /INITIALIZE and /NOINITIALIZE; files restored
    selectively from an image save set; image compare. (done 2026-12-22)
-10. BACKUP/INCREMENTAL restore.
+10. BACKUP/INCREMENTAL restore. (done 2026-12-22)
 11. Copy and compare between disks, files and volumes.
 12. /PHYSICAL.
 13. The remaining qualifiers VMS 7.1 has (Q01's answer), and the
@@ -331,6 +331,52 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 10: BACKUP/INCREMENTAL's restore (`rms/increstore.go`,
+  `dclcmd/backupincrestore.go`), held to R03 (oldest first) and R02
+  (newest first) byte for byte, and the volumes after them file by
+  file: file IDs, sizes, owners, protections, revision and backup
+  dates, and R02's files typed.
+  - **The rule** (unconfirmed as VMS's method; it gives both orders'
+    results): a saved directory is applied when its backup date, the
+    time of its save, is at least the volume's directory's backup date.
+    An applied directory takes the saved backup date, deletes the
+    entries the saved list lacks (INCDELETE), a subdirectory's files
+    first, named under the parent's path ("DUA3:[000000.C]C1.TXT;1"),
+    and creates a saved subdirectory missing from the volume (CREDIR).
+    A missing directory under a directory not applied was deleted
+    later: it and its files are passed over silently (R02's [C] and
+    C1). A file missing from its directory is created; one there is
+    replaced if its backup date is older (INC1's NEW.TXT was left after
+    INC2's). A replacement's header is made before the old file is
+    deleted, so it takes a new file ID: R02's CHG.TXT (26,1), then
+    REN.TXT (23,2), and R03's file IDs all came out as VMS's with
+    ods2's lowest-free allocation. I first read R02's MFD as left at
+    the image's backup date and built a subtree-date rule for it; the
+    listing I had read was the source's, and R02's MFD has INC2's date
+    like the rest.
+  - **Unsettled**, logged: a missing file in a directory that wasn't
+    applied is created here; VMS may decide it by the newer directory's
+    list, which govax doesn't keep. A directory made new gets new
+    creation and revision dates (R03's [C] was deleted before the
+    listing). No NOFILES when nothing is done. DELETEERR and OPENOUT
+    with their reasons for a file that can't be deleted or made, the
+    restore going on. The restore needs INDEXF.SYS's write access, as
+    an image save does, else OPENOUT over NOPRIV naming it; checked
+    before the save set is read. A disk mounted foreign is MOUNTF11.
+    /INCREMENTAL with /LIST is ignored.
+  - **The checks** (`incrementalCommand`): an output that isn't a
+    device alone, or an input that isn't a save set, is INCFILSPE
+    (R04, E01); with /IMAGE, INCONQUALS (E01). /REWIND on the input is
+    taken. INCDELETE is VMS 7.1's text and severity, govax's code
+    (0x1FDC). The grammar gained `/INCREMENTAL`.
+  - Tests: `TestBackupIncrementalOldestFirst`,
+    `TestBackupIncrementalNewestFirst` (with a third, silent restore of
+    INC1.BCK, R04), `TestBackupIncrementalRefusals`, over VMS's reel
+    `vax/full.tap`. backup.hlp's /INCREMENTAL, and USERS-GUIDE.md's
+    "Incremental restores" (its example run on govax); its stale
+    limitations bullet now names only image copies, physical
+    operations, and file copies.
 
 - Subtask 9: the image restore and compare, and MOUNT/FOREIGN of a
   disk, which the restore's output needs and govax refused (Phase 193's

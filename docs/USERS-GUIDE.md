@@ -6021,8 +6021,9 @@ one of the drives `MUA0:` to `MUA3:` (see **Tapes** below), or a host
 file that contains the same bytes, such as a save set transferred from
 a VAX by binary FTP. An image save (`/IMAGE`) saves a whole volume, and
 an image restore puts it back (see **Image saves** and **Image
-restores** below). Image copies, physical operations, and incremental
-restores are not yet supported.
+restores** below). An incremental restore brings that volume up to date
+from later incremental saves (see **Incremental restores** below).
+Image copies and physical operations are not yet supported.
 
 The position of the `/SAVE_SET` qualifier determines the operation.
 When the input specifier is a save set, BACKUP restores files (or, with
@@ -6334,6 +6335,50 @@ everything under it, whatever the dates of the files. A directory file
 is changed when the directory is created or renamed or its protection
 changes; adding or removing files doesn't change it. The directories
 that the search walks are always saved.
+
+**Incremental restores.** `BACKUP/INCREMENTAL` restores an incremental
+save set onto the volume it was saved from, mounted as usual. The input
+must be a save set and the output a device name alone, or the command
+is refused with `%BACKUP-F-INCFILSPE`. An incremental save set holds
+every directory of the volume, each with the list of files it held,
+and the files that changed. BACKUP deletes the files that a directory
+no longer lists, creates the directories that were made, and creates or
+replaces the files that changed, each with its saved owner. To rebuild
+a volume, restore the last image save set, then the incremental save
+sets made since, newest first, as the VMS manual has it:
+
+```text
+$ MOUNT/FOREIGN DUA3:
+%MOUNT-I-MOUNTED, INC202 mounted on _GOVAX$DUA3:
+$ BACKUP/IMAGE MUA1:FULL.BCK DUA3:
+%MOUNT-I-MOUNTED, FULL01 mounted on _GOVAX$MUA1:
+$ DISMOUNT DUA3:
+$ MOUNT/OVERRIDE=IDENTIFICATION DUA3:
+%MOUNT-I-MOUNTED, INC202 mounted on _GOVAX$DUA3:
+$ BACKUP/INCREMENTAL/LOG MUA1:INC2.BCK/REWIND DUA3:
+%BACKUP-S-INCDELETE, deleted DUA3:[A]GONE.TXT;1
+%BACKUP-S-INCDELETE, deleted DUA3:[A]REN.TXT;1
+%BACKUP-S-CREATED, created DUA3:[A]NEW.TXT;1
+%BACKUP-S-INCDELETE, deleted DUA3:[A.SUB]S1.TXT;1
+%BACKUP-S-CREATED, created DUA3:[A.SUB]S2.TXT;1
+%BACKUP-S-CREATED, created DUA3:[B]B1.TXT;1
+$ BACKUP/INCREMENTAL/LOG MUA1:INC1.BCK/REWIND DUA3:
+%BACKUP-S-CREATED, created DUA3:[A]V.TXT;3
+%BACKUP-S-CREATED, created DUA3:[B]CHG.TXT;1
+%BACKUP-S-CREATED, created DUA3:[B]REN.TXT;1
+```
+
+The order doesn't change the result: an older save set doesn't undo
+what a newer one did. Each directory takes the backup date of the save
+set restored to it. BACKUP deletes a directory's files, and creates the
+subdirectories missing from it, only from a save set at least as new as
+that date: above, `INC1.BCK` didn't recreate the directory `[C]` that a
+later save had deleted. It replaces a file only with a newer copy, and
+creates a file that is missing. A subdirectory that is deleted has its
+files deleted first, named under its parent's path
+(`DUA3:[000000.C]C1.TXT;1`, then `DUA3:[000000]C.DIR;1`). The restore
+requires write access to the volume's INDEXF.SYS, and `/INCREMENTAL`
+with `/IMAGE` is refused (`%BACKUP-F-INCONQUALS`).
 
 **Confirming and deleting.** `/CONFIRM` asks about each file before a
 save takes it. Only `Y` or `YES` saves the file; any other answer
@@ -14681,9 +14726,8 @@ elsewhere in this guide:
   states. The minimum working set of a process is smaller than on VMS
   because of differences in the process and system memory layouts
   (section 15.5).
-- BACKUP works only with save sets of files. It doesn't support image,
-  physical, or incremental operations, tapes, or copying files to
-  files; its tape qualifiers are accepted and do nothing. Like VMS, it
+- BACKUP doesn't yet support image copies, physical operations, or
+  copying files to files. Like VMS, it
   refuses a save set that is stored as 512-byte records, such as one
   downloaded from a web site and copied in with COPY/BINARY. Unlike VMS,
   it then names the SET FILE/ATTRIBUTE command that repairs it.

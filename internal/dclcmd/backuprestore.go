@@ -68,6 +68,11 @@ func (c *Context) restoreSaveSet(cmd BackupCommand) error {
 		return c.imageRestore(cmd)
 	}
 
+	// An incremental save set over a volume (backupincrestore.go).
+	if cmd.Incremental {
+		return c.incrementalRestore(cmd)
+	}
+
 	ins, err := c.saveSetInputs(cmd, false)
 	if err != nil {
 		return err

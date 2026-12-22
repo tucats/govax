@@ -166,6 +166,10 @@ var (
 	BackupMountFor  = backupCode(0x101B, 4)
 	BackupExtIndexF = backupCode(0x1FDE, 3)
 	BackupNotImgSet = backupCode(0x1FDD, 4)
+
+	// An incremental restore's deletions (subtask 10): VMS 7.1's text and
+	// severity (testdata/inc202's R02 and R03), govax's code.
+	BackupIncDelete = backupCode(0x1FDC, 1)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -212,6 +216,7 @@ func init() {
 		BackupMountFor:   {"MOUNTFOR", "!AS must be mounted /FOREIGN"},
 		BackupExtIndexF:  {"EXTINDEXF", "INDEXF.SYS on device !AS has been extended to accommodate restored files"},
 		BackupNotImgSet:  {"NOTIMGSET", "!AS is not an image save set"},
+		BackupIncDelete:  {"INCDELETE", "deleted !AS"},
 
 		BackupCreated:    {"CREATED", "created !AS"},
 		BackupCreDir:     {"CREDIR", "created directory !AS"},
