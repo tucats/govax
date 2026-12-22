@@ -50,7 +50,19 @@ func readTypedValue(s string, typ ValueType, sep byte) (token, rest string, err 
 	}
 
 	token, rest, err = readValueToken(s)
-	if err != nil || sep == 0 {
+	if err != nil {
+		return token, rest, err
+	}
+
+	// A quoted string with a comma after it is the first element of a
+	// list in one value, COPY "a","b" []: the value runs on to the next
+	// blank or "/" outside quotes, its quotes kept, for the command to
+	// split ("a","b" is one parameter in DCL, as a,b is).
+	if trimmed := strings.TrimLeft(s, " \t"); strings.HasPrefix(trimmed, `"`) && strings.HasPrefix(rest, ",") {
+		return readQuotedRun(trimmed)
+	}
+
+	if sep == 0 {
 		return token, rest, err
 	}
 
@@ -63,6 +75,24 @@ func readTypedValue(s string, typ ValueType, sep byte) (token, rest string, err 
 	}
 
 	return token, rest, nil
+}
+
+// readQuotedRun reads s up to the first blank or "/" outside double
+// quotes, the quotes kept, and returns that text and what follows.
+func readQuotedRun(s string) (token, rest string, err error) {
+	quoted := false
+
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == '"':
+			quoted = !quoted
+		case quoted:
+		case c == ' ' || c == '\t' || c == '/':
+			return s[:i], s[i:], nil
+		}
+	}
+
+	return s, "", nil
 }
 
 // skipSeparator skips one sep character, and the blanks before it, from

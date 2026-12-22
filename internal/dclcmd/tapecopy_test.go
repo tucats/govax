@@ -125,3 +125,23 @@ func TestTapeCopyRecordTooLong(t *testing.T) {
 		t.Errorf("DIRECTORY MUA0:\n%s", got)
 	}
 }
+
+// TestTapeCopyEmpty: a wildcard COPY from a labeled tape with no files
+// is SEARCHFAIL naming the tape's file, MUA0:[]*.*;, over RMS$_FNF, as
+// TYPE's is, not a disk's name over RMS$_DNR.
+func TestTapeCopyEmpty(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+	initializedReel(t, s, "MUA0", "EMPTY1", "")
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[R203]", "SET DEFAULT SYS$SYSDEVICE:[R203]")
+
+	if got := s.Run("MOUNT/NOASSIST MUA0: EMPTY1"); !strings.Contains(got, "MOUNTED") {
+		t.Fatalf("MOUNT\n%s", got)
+	}
+
+	want := "%COPY-E-SEARCHFAIL, error searching for MUA0:[]*.*;\n-RMS-E-FNF, file not found\n"
+	if got := s.Run("COPY MUA0:*.* []"); got != want {
+		t.Errorf("COPY MUA0:*.* []\n%s\nwant\n%s", got, want)
+	}
+}

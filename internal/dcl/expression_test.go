@@ -188,3 +188,27 @@ func TestBadSeparator(t *testing.T) {
 		t.Error("assignment to a missing syntax accepted")
 	}
 }
+
+// TestReadTypedValueQuotedList: a quoted string with a comma after it
+// starts a list in one value, kept with its quotes for the command to
+// split (COPY "a","b" []); one alone is unquoted as before.
+func TestReadTypedValueQuotedList(t *testing.T) {
+	cases := []struct {
+		in        string
+		sep       byte
+		tok, rest string
+	}{
+		{`"a" []`, 0, "a", " []"},
+		{`"a","b" []`, 0, `"a","b"`, " []"},
+		{` "/x y/a",B.TXT/LOG`, 0, `"/x y/a",B.TXT`, "/LOG"},
+		{`"a, b","c""d" X`, 0, `"a, b","c""d"`, " X"},
+		{`"a"=B`, '=', "a", "=B"},
+	}
+
+	for _, c := range cases {
+		tok, rest, err := readTypedValue(c.in, TypeFile, c.sep)
+		if err != nil || tok != c.tok || rest != c.rest {
+			t.Errorf("readTypedValue(%q) = %q, %q, %v; want %q, %q", c.in, tok, rest, err, c.tok, c.rest)
+		}
+	}
+}

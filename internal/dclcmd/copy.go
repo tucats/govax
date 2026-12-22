@@ -454,7 +454,7 @@ func withVersionOf(spec, file string) string {
 func splitConcatenation(text string) []string {
 	var out []string
 
-	for _, part := range splitList(text) {
+	for _, part := range splitListQuoted(text) {
 		var (
 			quoted bool
 			start  int
@@ -473,7 +473,7 @@ func splitConcatenation(text string) []string {
 		out = append(out, part[start:])
 	}
 
-	return out
+	return unquoteElements(out)
 }
 
 // copyFailure is the error COPY reports for the failure, err, of a copy
@@ -508,6 +508,12 @@ func (c *Context) copyFailure(err error, sourceText, destText string) error {
 
 	if errors.As(err, &notFound) {
 		missing := c.ContainerSession.NotFound(sourceText)
+
+		// A tape's search names its file as the tape does, MUA0:[]*.*;,
+		// with RMS$_FNF, as TYPE's does; the name isn't a disk's.
+		if notFound.Tape {
+			missing = &rms.DCLFileError{Name: notFound.Spec, Status: vmsdef.Symbols["RMS$_FNF"]}
+		}
 
 		text := "COPY-E-SEARCHFAIL, error searching for " + missing.Name + "\n" + StatusLines(missing.Status, missing.STV)
 
@@ -686,8 +692,30 @@ func (c *Context) onDevice(spec, device string) bool {
 	return trim(name[:i]) == trim(device)
 }
 
-// splitList splits text at its commas, those outside quotes.
+// splitList splits text at its commas, those outside quotes, each
+// element unquoted.
 func splitList(text string) []string {
+	return unquoteElements(splitListQuoted(text))
+}
+
+// unquoteElements removes the quotes around each of elements that a
+// whole element is in, "a" as a, two inside standing for one, as DCL
+// unquotes a value of its own: COPY "a","b" [] is a and b, as
+// COPY "a" [] is a.
+func unquoteElements(elements []string) []string {
+	for i, e := range elements {
+		t := strings.TrimSpace(e)
+		if len(t) >= 2 && t[0] == '"' && t[len(t)-1] == '"' {
+			elements[i] = strings.ReplaceAll(t[1:len(t)-1], `""`, `"`)
+		}
+	}
+
+	return elements
+}
+
+// splitListQuoted splits text at its commas, those outside quotes,
+// leaving each element as it is.
+func splitListQuoted(text string) []string {
 	var (
 		out    []string
 		quoted bool

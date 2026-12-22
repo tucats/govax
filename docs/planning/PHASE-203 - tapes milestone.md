@@ -131,6 +131,19 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Two gaps in COPY, found gathering USING-TAPES.md's examples. A
+  wildcard COPY from a labeled tape with no files reported a disk's
+  name over `RMS$_DNR` (`MUA1:[SYSMGR]*.*;`); it is now SEARCHFAIL
+  naming `MUA0:[]*.*;` over `RMS$_FNF`, as TYPE's search
+  (`TestTapeCopyEmpty`; unconfirmed, VMS's COPY of an empty tape not
+  probed). And `COPY "a","b" []`, a list of quoted host files, was
+  MAXPARM or IVQUAL: the DCL reader ended the value at the closing
+  quote. A quoted string with a comma after it now continues the value,
+  its quotes kept, and COPY unquotes each element as DCL unquotes one
+  value (`dcl`'s `TestReadTypedValueQuotedList`, dclcmd's
+  `TestCopyQuotedHostList`). Concatenating host files into one output
+  (`COPY "/a","/b" ALL.TXT`) still searches them as volume files, as
+  it did unquoted: a follow-up.
 - Subtask 4: the milestone probe, `testdata/ms203`. Eleven cases in
   four parts (README.md): F01 and F02, files to a labeled reel and
   back; W01 to W05, a week of backups on one reel (inc202's volume
