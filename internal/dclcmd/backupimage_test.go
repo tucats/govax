@@ -93,18 +93,28 @@ func TestBackupListImage(t *testing.T) {
 func sourceVolume(t *testing.T, s *consoletest.System) string {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join(inc202, "vax", "source.dsk"))
+	path := inc202Disk(t, "source.dsk")
+
+	if got := s.Run(`MOUNT/CONTAINER="` + path + `" DUA2: INC202`); !strings.Contains(got, "MOUNTED") {
+		t.Fatalf("MOUNT:\n%s", got)
+	}
+
+	return path
+}
+
+// inc202Disk copies the probe's container name (source.dsk, VMS's
+// volume, or target.dsk) to a temporary file, and gives its path.
+func inc202Disk(t *testing.T, name string) string {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join(inc202, "vax", name))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	path := filepath.Join(t.TempDir(), "source.dsk")
+	path := filepath.Join(t.TempDir(), name)
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
-	}
-
-	if got := s.Run(`MOUNT/CONTAINER="` + path + `" DUA2: INC202`); !strings.Contains(got, "MOUNTED") {
-		t.Fatalf("MOUNT:\n%s", got)
 	}
 
 	return path

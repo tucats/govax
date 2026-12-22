@@ -255,8 +255,14 @@
    Without /FOREIGN, MOUNT mounts an ANSI labeled tape.  See the Tapes
    subtopic.
 
-   /FOREIGN applies only to tapes.  A disk mounted with /FOREIGN causes
-   %MOUNT-F-ILLOPT.
+   On a disk drive, /FOREIGN mounts the pack as blocks, not as a
+   Files-11 volume, for an image restore (HELP BACKUP /IMAGE).  The
+   label is optional.  MOUNT names the mount with the label that you
+   specify, or else with the label in the pack's home block, if it has
+   one.  No file on the pack can be opened while it is mounted foreign.
+   The mount is private.  DISMOUNT leaves the container in the drive,
+   unless /CONTAINER put it there.  A RAM disk mounted with /FOREIGN
+   causes %MOUNT-F-ILLOPT.
 
 /GROUP
 

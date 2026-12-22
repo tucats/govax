@@ -22,6 +22,7 @@
      BACKUP/COMPARE save-set/SAVE_SET filespec
      BACKUP filespec[,...] save-set/SAVE_SET
      BACKUP/IMAGE device: save-set/SAVE_SET
+     BACKUP/IMAGE save-set/SAVE_SET device:
 
 2 Parameters
 
@@ -41,9 +42,9 @@
 
    BACKUP follows BACKUP V6.2 of VMS V7.1.  The save sets that it writes
    have the same layout as that version writes, and VMS can read them.
-   An image save (/IMAGE) saves a whole volume.  Image restores and
-   compares, physical and incremental operations, and copies of files to
-   files are not yet supported.
+   An image save (/IMAGE) saves a whole volume, and an image restore
+   puts it back on a disk mounted foreign.  Physical and incremental
+   operations, and copies of files to files, are not yet supported.
 
    A save set on a disk requires /SAVE_SET.  A specifier on a tape drive
    is always a save set, with or without /SAVE_SET.  The position of the
@@ -321,15 +322,38 @@
 
      %BACKUP-F-IMGFILSPE, /IMAGE specification must have only device name
 
-   /IMAGE with /DELETE is refused.  An image restore, compare, or copy
+   /IMAGE with /DELETE is refused.
+
+   A restore from an image save set, as in BACKUP/IMAGE FULL.BCK/SAVE_SET
+   DUA3:, puts the volume back on the disk in that drive, which must be
+   mounted foreign (MOUNT/FOREIGN DUA3:).  The disk is initialized (see
+   /INITIALIZE), and each file is created with the file identification
+   that it was saved with, so the directories restored with it name it.
+   With /LOG, BACKUP displays each file that it creates.  The reserved
+   files saved without their data keep the new volume's.  If the index
+   file must grow to hold the files, BACKUP says so first:
+
+     %BACKUP-I-EXTINDEXF, INDEXF.SYS on device DUA3: has been extended
+     to accommodate restored files
+
+   With /COMPARE, the files of an image save set are compared with the
+   files of the same names on a volume mounted as usual.  An image copy
    is not yet supported.
 
 /INITIALIZE
 
       /[NO]INITIALIZE
 
-   Output save set: initializes a tape before writing.  It is accepted
-   and changes nothing.  On a tape, /REWIND begins a new volume.
+   Command or output: for an image restore, /INITIALIZE (the default)
+   initializes the disk with the parameters that the save set records:
+   its label, owner, protection, cluster size, extension, and the rest,
+   with the default maximum files of INITIALIZE for its size.
+   /NOINITIALIZE initializes it with its own parameters, so it keeps
+   its label, cluster size, maximum files, owner, and protection.
+   Either way, the disk's earlier files are gone.
+
+   For a save to tape, /INITIALIZE is accepted and changes nothing.  On
+   a tape, /REWIND begins a new volume.
 
 /INTERCHANGE
 

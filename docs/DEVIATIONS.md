@@ -4619,7 +4619,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   `docs/planning/PHASE-193 - mount services.md`.
 - **What** (govax's own choices, against VMS 7.1's probe):
   - **Foreign mounts**: VMS 7.1 mounts a disk with MNT$M_FOREIGN, with or without a label;
-    govax refuses it with MOUNT's ILLOPT. A candidate phase.
+    govax refuses it with MOUNT's ILLOPT. A candidate phase. *(Resolved in Phase 202: a
+    disk mounts foreign, for an image restore; a RAM disk is still ILLOPT.)*
   - **USERFILES' count**: with an image installed from the volume, VMS's DISM-W-USERFILES
     counts 65535 files, the open files less the installed images wrapping below zero; govax's
     count stops at zero.

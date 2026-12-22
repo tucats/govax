@@ -285,7 +285,7 @@ The program's are Phase 197's Part B. This phase's own:
    image save sets from the probe. (done 2026-12-22)
 8. BACKUP/IMAGE save, to a disk save set and to tape, with /RECORD. (done 2026-12-22)
 9. BACKUP/IMAGE restore, /INITIALIZE and /NOINITIALIZE; files restored
-   selectively from an image save set; image compare.
+   selectively from an image save set; image compare. (done 2026-12-22)
 10. BACKUP/INCREMENTAL restore.
 11. Copy and compare between disks, files and volumes.
 12. /PHYSICAL.
@@ -331,6 +331,48 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 9: the image restore and compare, and MOUNT/FOREIGN of a
+  disk, which the restore's output needs and govax refused (Phase 193's
+  deviation, resolved).
+  - **The foreign mount** (`rms/foreigndisk.go`,
+    `dclcmd/foreigndisk.go`): a table of its own beside the volumes'
+    mounts, so nothing that expects an open Files-11 volume finds one
+    without; `$MOUNT` takes FOREIGN for a disk with no label. The mount
+    is named for the label given or the home block's, as VMS's "OTHER
+    mounted on _SIMVAX$DUA3:" (R03); it's private, DEV$M_MNT and
+    DEV$M_FOR, DEV$M_SWL when read-only; SHOW DEVICE shows it as a
+    foreign tape (unconfirmed for a disk); its files are DNR
+    (unconfirmed); DISMOUNT leaves the container unless
+    MOUNT/CONTAINER put it in. A RAM disk is ILLOPT (govax's).
+  - **The restore** (`rms/imagerestore.go`,
+    `dclcmd/backupimagerestore.go`): the pack initialized, from the
+    volume summary with /INITIALIZE (the default; the maximum files
+    INITIALIZE's default, VMS's 400 for the saved 300, R01), else from
+    its own home block (R03), the creation date, record protection,
+    access count, and retention set afterwards; the index file grown
+    for every file number the file ID records cover, its end of file
+    after the last one's header (R03's 74/75, R01's 70/70), EXTINDEXF
+    when it grew; each file made at its saved file ID and sequence
+    (ods2 v0.1.45's `NewFileHeader.Fid` and `GrowIndexFileFor`), its
+    data as saved, so the directories restored verbatim name their
+    files; the four header-only reserved files keep the new volume's,
+    with the saved owner, protection, and dates, and the other reserved
+    files are overlaid. CREATED, in the save set's order, matches R01
+    and R03 byte for byte; the volumes match VMS's INC202V listings but
+    for BADBLK.SYS (govax's INITIALIZE gives it two blocks, VMS's none)
+    and the extent positions (BIG.DAT at LBN 86, VMS's 80); ANALYZE
+    gives VMS's two findings. /INITIALIZE is a command and an output
+    qualifier. Unconfirmed: the /NOINITIALIZE pack's headers
+    (INITIALIZE's default, not its old index file's); MOUNTFOR, its
+    text and code (0x101B, beside MOUNTF11's confirmed 0x101A);
+    NOTIMGSET (govax's); another job's foreign disk refused as one
+    with nothing mounted.
+  - **The compare**: each saved file against the file of its name on a
+    volume mounted Files-11, silent on a match (R01), directory files
+    too; header-only and lost files skipped (unconfirmed). Foreign is
+    MOUNTF11, VMS's text and code from C01.
+  - R04's selective restores from an image save set already matched.
 
 - Subtask 19: SET FILE/REMOVE and SET FILE/ENTER (`rms/fileentry.go`,
   `dclcmd/setfileentry.go`), in SET FILE's file loop, so wildcards, the

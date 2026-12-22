@@ -3586,7 +3586,11 @@ their own, not yet planned.
   SHOW DEVICE's forms for it (Mounted foreign), DISMOUNT's, and the
   rules for FOREIGN's privilege (VOLPRO, or the volume's ownership, by
   the manual), from a probe of VMS 7.1. It would let a program such as
-  BACKUP/IMAGE or a volume checker read a whole container.
+  BACKUP/IMAGE or a volume checker read a whole container. *(Partly
+  done in Phase 202, subtask 9: the mounted state, `$GETDVI`'s and SHOW
+  DEVICE's forms, DISMOUNT, and BACKUP/IMAGE's restore onto it; `$QIO`'s
+  block functions on a foreign disk and FOREIGN's privilege rules
+  remain.)*
 - **`$INIT_VOL`** (left by Phase 193, 2026-12-19, Question 6). VMS puts
   INITIALIZE's work in a service, `SYS$INIT_VOL`, in INIT$SHR.EXE
   (`^X0`, with `$INIT_VOL_EXEC` and `$INIT_VOL_CLEANUP` beside it, its

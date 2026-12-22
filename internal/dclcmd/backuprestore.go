@@ -63,6 +63,11 @@ import (
 // restoreSaveSet is a BACKUP restore: the input save set's files to the
 // output specifier.
 func (c *Context) restoreSaveSet(cmd BackupCommand) error {
+	// An image save set's volume onto a disk (backupimagerestore.go).
+	if cmd.Image {
+		return c.imageRestore(cmd)
+	}
+
 	ins, err := c.saveSetInputs(cmd, false)
 	if err != nil {
 		return err

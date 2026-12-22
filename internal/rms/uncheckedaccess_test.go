@@ -207,6 +207,10 @@ var checkedAccess = map[string]string{
 	"image.go:lostFiles":               "BACKUP/IMAGE: the headers of the files no directory holds; each file's R checked when it's read (save.go:Read)",
 	"image.go:volumeSize":              "BACKUP/IMAGE: BITMAP.SYS's storage control block, the volume's size",
 	"image.go:mayImage":                "BACKUP/IMAGE: INDEXF.SYS's header, its W checked (may)",
+	"imagerestore.go:Restore":           "BACKUP/IMAGE's restore: the files of a volume it has just initialized on a disk the caller's job mounted foreign (dclcmd's imageRestore); none is anyone's until restored",
+	"imagerestore.go:holdHeaders":       "BACKUP/IMAGE's restore: INDEXF.SYS of the volume it has just initialized, on the caller's foreign disk",
+	"imagerestore.go:keepDirectory":     "BACKUP/IMAGE's restore: a directory file it has just made, on the caller's foreign disk",
+	"imagerestore.go:restoreHeaderOnly": "BACKUP/IMAGE's restore: a reserved file of the volume it has just initialized, on the caller's foreign disk",
 	"save.go:writeSaveSet":             "BACKUP's save: the save set it made",
 	"shareable.go:findVersion":         "LINK and RUN finding a shareable image: its read is checked (readRaw, AccessImage)",
 

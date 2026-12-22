@@ -206,6 +206,10 @@ func (c *Context) mountRefusal(physical string) error {
 		return mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
+	if _, mounted := c.Mounts.ForeignDiskMounted(physical); mounted {
+		return mountFailure(vmserrors.MOUNT_DEVMOUNT)
+	}
+
 	return nil
 }
 

@@ -325,6 +325,26 @@ func (c *Context) showDeviceLine(d *iodev.Device, disk bool) {
 		return
 	}
 
+	// A disk mounted foreign (foreigndisk.go) is shown as a foreign
+	// tape is (unconfirmed for a disk).
+	if m, foreign := c.Mounts.ForeignDiskMounted(d.Name); foreign {
+		label := ""
+		if m.Label != "" {
+			label = "   " + m.Label
+		}
+
+		c.Printf("%-24s%s  %-12s %9d %5d %3d\n", name, statusAndCount("Mounted"+alloc, d.ErrCnt), label, 0, 1, 1)
+
+		more := "foreign"
+		if !m.Writable {
+			more += " wrtlck"
+		}
+
+		c.Printf("%-24s%-16s\n", "", more)
+
+		return
+	}
+
 	stats, mounted, err := c.Mounts.VolumeSpace(d.Name)
 	if !mounted || err != nil {
 		c.Printf("%-24s%s\n", name, statusAndCount("Online"+alloc, d.ErrCnt))

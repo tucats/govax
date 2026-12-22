@@ -361,6 +361,7 @@ What this settles or changes:
      volume sets in ods2), NOLABEL (ILLOPT), and FOREIGN. VMS mounts a
      disk foreign; govax refuses it (Answer 3: foreign mounts are a
      candidate phase) with ILLOPT, a deviation in DEVIATIONS.md.
+     *(Resolved in Phase 202: a disk mounts foreign.)*
    - The codes `$MNTDEF` doesn't name get what mnt193b's N01 shows.
    A buffer too short is truncated, as the manual says. A FLAGS item of
    four bytes is taken.

@@ -284,7 +284,10 @@ func checkMountItems(items corevms.MountItems, needLabel, tapeDrive bool) uint32
 
 	var shadowName, shadowMember, tape, illQual, confQual bool
 
-	if tapeDrive && flag("FOREIGN") {
+	// A foreign mount needs no label, a tape's or a disk's
+	// (docs/planning/PHASE-202 - image and incremental backup.md,
+	// subtask 9).
+	if flag("FOREIGN") {
 		needLabel = false
 	}
 
@@ -335,10 +338,6 @@ func checkMountItems(items corevms.MountItems, needLabel, tapeDrive bool) uint32
 		return vmserrors.MOUNT_ILLOPT
 	case illQual:
 		return vmserrors.MOUNT_ILLQUAL
-	case flag("FOREIGN") && !tapeDrive:
-		// VMS 7.1 mounts a disk foreign; govax refuses it (the author's
-		// answer 3: a candidate phase), a deviation in DEVIATIONS.md.
-		return vmserrors.MOUNT_ILLOPT
 	}
 
 	return 0

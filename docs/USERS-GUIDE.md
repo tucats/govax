@@ -6019,9 +6019,10 @@ them. A save set can be a file on a mounted volume (VMS stores a save
 set as fixed-length records the size of its block), a file on a tape in
 one of the drives `MUA0:` to `MUA3:` (see **Tapes** below), or a host
 file that contains the same bytes, such as a save set transferred from
-a VAX by binary FTP. An image save (`/IMAGE`) saves a whole volume (see
-**Image saves** below). Image restores, compares, and copies, physical
-operations, and incremental restores are not yet supported.
+a VAX by binary FTP. An image save (`/IMAGE`) saves a whole volume, and
+an image restore puts it back (see **Image saves** and **Image
+restores** below). Image copies, physical operations, and incremental
+restores are not yet supported.
 
 The position of the `/SAVE_SET` qualifier determines the operation.
 When the input specifier is a save set, BACKUP restores files (or, with
@@ -6126,6 +6127,53 @@ specifier that names more than a device is refused with
 `%BACKUP-F-IMGFILSPE, /IMAGE specification must have only device name`.
 With `/RECORD`, every file's backup date is set, the reserved files'
 included. `/IMAGE` with `/DELETE` is refused.
+
+**Image restores.** `BACKUP/IMAGE` from an image save set to a device
+restores the whole volume onto the disk in that drive, which must be
+mounted foreign (see [MOUNT and DISMOUNT](#mount-and-dismount)). The
+disk is initialized first, and its earlier files are gone. Each file is
+then created with the file identification that it was saved with, so
+the directories restored with it name it, and a file that no directory
+held is restored in none. The reserved files saved without their data
+keep the new volume's, with the saved owner, protection, and dates.
+With `/LOG`, BACKUP displays each file that it creates, in the order of
+the save set:
+
+```text
+$ MOUNT/FOREIGN DUA3:
+%MOUNT-I-MOUNTED, OTHER mounted on _GOVAX$DUA3:
+$ BACKUP/IMAGE/NOINITIALIZE/LOG FULL.BCK/SAVE_SET DUA3:
+%BACKUP-I-EXTINDEXF, INDEXF.SYS on device DUA3: has been extended to accommodate restored files
+%BACKUP-S-CREATED, created DUA3:[000000]000000.DIR;1
+%BACKUP-S-CREATED, created DUA3:[000000]A.DIR;1
+%BACKUP-S-CREATED, created DUA3:[A]A1.TXT;1
+   ...
+%BACKUP-S-CREATED, created DUA3:[000000]SECURITY.SYS;1
+%BACKUP-S-CREATED, created DUA3:[000000]VOLSET.SYS;1
+%BACKUP-S-CREATED, created DUA3:[]LOST.TXT;1
+$ DISMOUNT DUA3:
+$ MOUNT/OVERRIDE=IDENTIFICATION DUA3:
+%MOUNT-I-MOUNTED, OTHER mounted on _GOVAX$DUA3:
+```
+
+With `/INITIALIZE`, the default, the disk takes the parameters that the
+save set records: its label, owner, protection, cluster size,
+extension, and the rest, with `INITIALIZE`'s default maximum files for
+its size, as on VMS. With `/NOINITIALIZE`, it is initialized with its
+own: it keeps its label, cluster size, maximum files, owner, and
+protection, and each file's allocation is rounded to its clusters.
+Before it creates any file, BACKUP grows the index file to hold every
+file identification that the save set records, and displays
+`%BACKUP-I-EXTINDEXF` when the index file must grow. An output disk
+with nothing mounted is refused (`%BACKUP-F-PARSE`, with
+`-RMS-E-DNR`), and so is one mounted as a Files-11 volume
+(`%BACKUP-F-MOUNTFOR`). A selective restore from an image save set,
+without `/IMAGE`, restores files as from any save set.
+
+`BACKUP/IMAGE/COMPARE` compares the files of an image save set with the
+files of the same names on a volume mounted as usual. It displays
+nothing when they match, as VMS does. The reserved files saved without
+their data, and a file that no directory holds, aren't compared.
 
 **Listing.** `/LIST` displays the summary of the save set and its
 files, with the size in blocks and the creation date of each file.
@@ -6911,6 +6959,8 @@ first mount creates ([RAM disks](#ram-disks)). In a tape drive,
 `MOUNT` mounts the ANSI labeled volume on the reel (see **Labeled
 tapes**, below), and `MOUNT/FOREIGN` mounts the reel for a program to
 read and write block by block (see **Tapes mounted foreign**).
+`MOUNT/FOREIGN` of a disk mounts its pack for an image restore (see
+**Disks mounted foreign**).
 
 As on VMS, `MOUNT` and `DISMOUNT` are programs, `SYS$SYSTEM:VMOUNT.EXE`
 and `SYS$SYSTEM:DISMOUNT.EXE`, which call the system services `$MOUNT`
@@ -7076,6 +7126,26 @@ The following rules apply to a foreign tape, as they did on VMS 7.1:
   and at the console of a single-user govax, where nothing can attach a
   reel while `MOUNT` waits, the mount fails at once with
   `%MOUNT-F-MEDOFL`.
+
+**Disks mounted foreign.** `MOUNT/FOREIGN` of a disk drive mounts the
+pack in it as blocks, not as a Files-11 volume, for `BACKUP/IMAGE` to
+restore a volume onto (see [BACKUP](#backup)). `MOUNT` asks for no
+label. It names the mount with the label you give, or else the label
+in the pack's home block, if it has one:
+
+```text
+$ MOUNT/FOREIGN DUA3:
+%MOUNT-I-MOUNTED, OTHER mounted on _GOVAX$DUA3:
+```
+
+Nothing reaches the pack's files while it is mounted foreign:
+`DIRECTORY DUA3:` fails with `-RMS-E-DNR`. The mount is private, as a
+foreign tape's is, and `SHOW DEVICE` displays `foreign` under it.
+`/NOWRITE`, or a container attached `/NOWRITE`, makes the pack
+read-only. `DISMOUNT` ends the mount and leaves the container in the
+drive, unless `MOUNT/CONTAINER` put it there, in which case it goes
+with the mount. A RAM disk can't be mounted foreign
+(`%MOUNT-F-ILLOPT`).
 
 **Labeled tapes.** Without `/FOREIGN`, `MOUNT` mounts the ANSI
 labeled volume on the reel, which `INITIALIZE` wrote, here or on VMS.

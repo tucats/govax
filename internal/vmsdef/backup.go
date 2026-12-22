@@ -154,6 +154,18 @@ var (
 	// (unconfirmed).
 	BackupJournal  = backupCode(0x1FE0, 3)
 	BackupWriteErr = backupCode(0x1FDF, 2)
+
+	// An image restore's and compare's output (subtask 9). MOUNTF11 is
+	// VMS 7.1's text and code, its $STATUS %X10A380D4 for an image
+	// compare with a disk mounted foreign (testdata/inc202's C01);
+	// MOUNTFOR, an image restore's output mounted Files-11, is the
+	// message beside it, its text and code unconfirmed. EXTINDEXF is VMS
+	// 7.1's text (R03), govax's code; NOTIMGSET, a restore with /IMAGE
+	// from a save set that isn't an image save's, govax's text and code.
+	BackupMountF11  = backupCode(0x101A, 4)
+	BackupMountFor  = backupCode(0x101B, 4)
+	BackupExtIndexF = backupCode(0x1FDE, 3)
+	BackupNotImgSet = backupCode(0x1FDD, 4)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -196,6 +208,10 @@ func init() {
 		BackupParse:      {"PARSE", "error opening !AS"},
 		BackupImgFilSpe:  {"IMGFILSPE", "/IMAGE specification must have only device name"},
 		BackupIncFilSpe:  {"INCFILSPE", "/INCREMENTAL specification must have only device name"},
+		BackupMountF11:   {"MOUNTF11", "!AS must be mounted Files-11"},
+		BackupMountFor:   {"MOUNTFOR", "!AS must be mounted /FOREIGN"},
+		BackupExtIndexF:  {"EXTINDEXF", "INDEXF.SYS on device !AS has been extended to accommodate restored files"},
+		BackupNotImgSet:  {"NOTIMGSET", "!AS is not an image save set"},
 
 		BackupCreated:    {"CREATED", "created !AS"},
 		BackupCreDir:     {"CREDIR", "created directory !AS"},

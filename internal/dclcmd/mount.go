@@ -469,6 +469,12 @@ func (c *Context) mountCommand(req MountRequest) error {
 	}
 
 	if unit, ok := RAMDiskName(physical); ok {
+		// A RAM disk's volume is the device's memory, never mounted
+		// foreign (govax's own; RAM disks are).
+		if q.Foreign {
+			return mountFailure(vmserrors.MOUNT_ILLOPT)
+		}
+
 		if err := c.mayOverride(q, o.Kind, nil); err != nil {
 			return err
 		}
@@ -498,7 +504,8 @@ func (c *Context) mountCommand(req MountRequest) error {
 // asks before MOUNT runs. A mount that fails for want of the volume asks
 // the operators for it, unless /NOASSIST (assistedMount).
 func (c *Context) mountFromDrive(physical, label, logical string, anyLabel bool, q MountQualifiers, kind rms.MountKind) error {
-	if label == "" && !anyLabel {
+	// A foreign mount asks for no label (foreigndisk.go).
+	if label == "" && !anyLabel && !q.Foreign {
 		// A service's mount names no label for a drive the system
 		// hasn't: the drive's NOSUCHDEV, as VMOUNT.EXE asks for a label
 		// only for a drive there is (MountNeedsLabel).
@@ -572,6 +579,10 @@ func (c *Context) mountDrive(physical, label, logical string, anyLabel bool, q M
 
 	if _, attached := c.Mounts.AttachmentOf(physical); !attached {
 		return mountFailure(vmserrors.MOUNT_MEDOFL)
+	}
+
+	if q.Foreign {
+		return c.mountForeignDisk(physical, label, logical, q, o)
 	}
 
 	return c.mountInDrive(physical, label, logical, anyLabel, q, o)
@@ -743,6 +754,16 @@ func (c *Context) mountContainer(physical, label, logical string, q MountQualifi
 	}
 
 	anyLabel := label == "" || q.overrides("IDENTIFICATION")
+
+	// A container mounted foreign (foreigndisk.go) goes with its mount.
+	if q.Foreign {
+		err := c.mountForeignDisk(physical, label, logical, q, o)
+		if _, mounted := c.Mounts.ForeignDiskMounted(physical); err != nil && !mounted {
+			_ = c.Mounts.Detach(physical)
+		}
+
+		return err
+	}
 
 	if err := c.mountInDrive(physical, label, logical, anyLabel, q, o); err != nil {
 		if _, mounted := c.Mounts.Lookup(physical); !mounted {
@@ -1180,6 +1201,13 @@ func (c *Context) dismountCommand(device string, abort bool) error {
 	if physical, err := c.mountDevice(device); err == nil {
 		if d, tape := c.tapeDrive(physical); tape {
 			return c.dismountTape(d, physical, c.noUnload)
+		}
+	}
+
+	// A disk mounted foreign (foreigndisk.go), /ABORT or not.
+	if physical, err := c.mountDevice(device); err == nil {
+		if _, foreign := c.Mounts.ForeignDiskMounted(physical); foreign {
+			return c.dismountForeignDisk(physical)
 		}
 	}
 

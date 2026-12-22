@@ -71,6 +71,11 @@ type BackupCommand struct {
 	// every file and the volume's parameters (backupimage.go).
 	Image bool
 
+	// NoInitialize is /NOINITIALIZE: an image restore initializes its
+	// output from the output's own home block rather than the save
+	// set's volume summary (backupimagerestore.go).
+	NoInitialize bool
+
 	// image is what an image save keeps of its input volume, read when
 	// the command begins (imageInput).
 	image *rms.ImageVolume

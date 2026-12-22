@@ -37,6 +37,11 @@ import (
 // compareSaveSet is BACKUP/COMPARE: the input save set's files against
 // the files the output specifier names.
 func (c *Context) compareSaveSet(cmd BackupCommand) error {
+	// An image save set against a volume (backupimagerestore.go).
+	if cmd.Image {
+		return c.imageCompare(cmd)
+	}
+
 	ins, err := c.saveSetInputs(cmd, false)
 	if err != nil {
 		return err

@@ -222,6 +222,10 @@ func (t *MountTable) Attach(device string, o AttachOptions) (Attachment, error) 
 		return Attachment{}, &VolumeMountedError{Device: key}
 	}
 
+	if _, mounted := t.foreignDisks[key]; mounted {
+		return Attachment{}, &VolumeMountedError{Device: key}
+	}
+
 	path := o.Path
 	if path == "" {
 		path = o.Name
@@ -392,6 +396,10 @@ func (t *MountTable) Detach(device string) error {
 	}
 
 	if _, mounted := t.mounts[key]; mounted {
+		return &VolumeMountedError{Device: key}
+	}
+
+	if _, mounted := t.foreignDisks[key]; mounted {
 		return &VolumeMountedError{Device: key}
 	}
 

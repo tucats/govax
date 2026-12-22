@@ -1181,6 +1181,12 @@ grammar console
                     /type=$string
         ! A tape's operator assistance: accepted, changing nothing.
         qualifier   assist
+        ! /INITIALIZE (the default) or /NOINITIALIZE: an image restore's
+        ! output initialized from the save set or from its own home block
+        ! (docs/planning/PHASE-202 - image and incremental backup.md,
+        ! subtask 9); another operation takes it and changes nothing, as
+        ! VMS 7.1's did (testdata/inc202's E01).
+        qualifier   initialize
         ! /RELEASE_TAPE is BADQUAL on a disk save set, /BUFFER_COUNT
         ! BUFFQUAL (Decision 6); the handler reports them.
         qualifier   release_tape
