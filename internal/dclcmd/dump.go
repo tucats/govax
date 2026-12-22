@@ -82,6 +82,12 @@ type DumpOptions struct {
 	// Width is /WIDTH, 80 or 132, 0 when not given: then 80 when
 	// SYS$OUTPUT is a terminal narrower than 132 columns, else 132.
 	Width int
+
+	// Header is /HEADER: the file's header first, interpreted
+	// (dumpheader.go), or with NoFormatted (/NOFORMATTED) in
+	// hexadecimal. FileHeader is /FILE_HEADER: each block that is a
+	// valid file header shown interpreted.
+	Header, NoFormatted, FileHeader bool
 }
 
 // dumpPager writes a dump's lines in pages (this file's opening
@@ -137,6 +143,10 @@ func (p *dumpPager) item(title string, data []byte) {
 // first block or record to show (from 1), and the last, 0 for the end.
 type DumpRange struct {
 	Start, End uint32
+
+	// None is COUNT:0, no blocks at all: DUMP/HEADER/BLOCKS=COUNT:0
+	// shows the header alone.
+	None bool
 }
 
 // ParseDumpRange reads /BLOCK's or /RECORD's value: "", or keywords
@@ -172,6 +182,7 @@ func ParseDumpRange(value string) (DumpRange, error) {
 			r.End = uint32(n)
 		case "COUNT":
 			count = uint32(n)
+			r.None = n == 0
 		default:
 			return r, vmserrors.NewSegment(vmserrors.CLI_IVKEYW, key)
 		}
@@ -304,11 +315,19 @@ func (c *Context) dumpFile(file *rms.DumpFile, opts DumpOptions, width int) erro
 		file.Name, now, file.FID, file.EndBlock, file.Allocated)
 	p.page()
 
+	if opts.Header {
+		c.dumpHeader(file.HeaderBlock(), opts.NoFormatted, p)
+	}
+
 	if opts.Records {
 		return c.dumpRecords(file, opts.Span, p)
 	}
 
-	return c.dumpBlocks(file, opts.Span, p)
+	if opts.Span.None {
+		return nil
+	}
+
+	return c.dumpBlocks(file, opts.Span, opts.FileHeader, p)
 }
 
 // writeDump writes text, a dump of the file dumped, to /OUTPUT's file,
@@ -377,7 +396,7 @@ func (c *Context) now() uint64 {
 
 // dumpBlocks shows the file's virtual blocks in span, up to its
 // end-of-file block when span has no end, each after a blank line.
-func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange, p *dumpPager) error {
+func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange, headers bool, p *dumpPager) error {
 	last := span.End
 	if last == 0 {
 		last = file.EndBlock
@@ -391,7 +410,17 @@ func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange, p *dumpPager) e
 			return vmserrors.Wrap(vmserrors.CLI_BADFILESPEC, err, file.Name)
 		}
 
-		p.item(fmt.Sprintf("Virtual block number %d (%08X), %d (%04X) bytes", vbn, vbn, len(block), len(block)), block)
+		title := fmt.Sprintf("Virtual block number %d (%08X), %d (%04X) bytes", vbn, vbn, len(block), len(block))
+
+		if headers && validHeader(block) {
+			p.line("")
+			p.line(title)
+			c.dumpHeader(block, false, p)
+
+			continue
+		}
+
+		p.item(title, block)
 	}
 
 	return nil

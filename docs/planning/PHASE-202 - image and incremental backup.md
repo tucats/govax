@@ -300,6 +300,7 @@ The program's are Phase 197's Part B. This phase's own:
     had them only on INITIALIZE/CONTAINER). (done 2026-12-22)
 17. DUMP/HEADER (and /FILE_HEADER), a file's header as VMS's DUMP shows
     it, held to inc202's V01 and R01 (govax's DUMP has no /HEADER).
+    (done 2026-12-22)
 18. DISMOUNT of a disk unloads it, as VMS's does: the drive offline
     afterwards (INITIALIZE's MEDOFL, MOUNT's operator request) until the
     disk is put back; /NOUNLOAD leaves it online. Held to inc202's U01.
@@ -324,6 +325,25 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- The author's run of inc202 on simh (the second, with the disks
+  dismounted /NOUNLOAD): 23 cases, 23 passed; its output committed in
+  `testdata/inc202/vax`. U01: after a plain DISMOUNT, SHOW DEVICE still
+  said Online and F$GETDVI's AVL TRUE, but INITIALIZE and
+  MOUNT/NOASSIST were each MEDOFL; at sim>, DETACH RQ3 found the unit
+  not attached: simh let go of the disk's file at VMS's unload, as its
+  TQ does a reel's.
+- Subtask 17: DUMP/HEADER, /FILE_HEADER, and /[NO]FORMATTED
+  (`dclcmd/dumpheader.go`), and /BLOCKS=COUNT:0 for no blocks. The
+  layout is VMS 7.1's (V01, R01): each value in column 43, the offsets
+  in words, the name the identification area's 86 columns blank-padded.
+  "Highest block written" is the header's high-water mark less one:
+  BIG.DAT's header on VMS's own source.dsk holds 61, and VMS showed 60.
+  govax's dump of target.dsk's BIG.DAT matches R01's line for line but
+  the time of the dump. Unconfirmed: the words for the other record
+  types, attributes, characteristics, and journal flags; the ACL's place
+  and form; an extension header (only the primary is shown); and
+  /NOFORMATTED's form.
 
 - Subtask 5: /FAST, from the first run's F01. VMS 7.1's /FAST save of
   the volume saved the same files in the same order as one without it

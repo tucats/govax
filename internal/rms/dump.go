@@ -39,6 +39,12 @@ type DumpFile struct {
 	file *volume.File
 }
 
+// HeaderBlock is the file's primary header as the index file holds it,
+// its 512 bytes, for DUMP/HEADER.
+func (d *DumpFile) HeaderBlock() []byte {
+	return d.file.Header.Raw()
+}
+
 // Block reads the file's virtual block vbn (from 1), whole.
 func (d *DumpFile) Block(vbn uint32) ([]byte, error) {
 	buf := make([]byte, ondisk.BlockSize)

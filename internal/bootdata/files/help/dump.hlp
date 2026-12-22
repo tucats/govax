@@ -45,7 +45,30 @@
      COUNT:n    How many blocks to show.
 
    START=n, END=n, and COUNT=n are also accepted.  /BLOCKS is the
-   default.
+   default.  COUNT:0 shows no blocks, for /HEADER alone.
+
+/FILE_HEADER
+
+   Displays each block that is a valid Files-11 file header in the
+   form /HEADER uses, rather than in hexadecimal: for example, the
+   blocks of INDEXF.SYS that hold headers.
+
+/FORMATTED
+
+      /FORMATTED (default)
+      /NOFORMATTED
+
+   With /HEADER, /FORMATTED displays the file header interpreted, field
+   by field; /NOFORMATTED displays its 512 bytes in hexadecimal.
+
+/HEADER
+
+   Displays the file header before the blocks: the header area with the
+   file's record attributes, the identification area with its name and
+   dates, the map area's retrieval pointers, and the access control
+   list.  To display the header alone, also specify /BLOCKS=COUNT:0.
+
+     $ DUMP/HEADER/BLOCKS=COUNT:0 [A]BIG.DAT
 
 /OUTPUT
 

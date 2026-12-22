@@ -1277,7 +1277,12 @@ func (d *Dispatcher) bindGrammar() {
 			width = int(r.Int("WIDTH"))
 		}
 
-		return d.Console.cmd().Dump(r.String("SPEC"), dclcmd.DumpOptions{Records: records, Span: span, Output: output, Width: width})
+		return d.Console.cmd().Dump(r.String("SPEC"), dclcmd.DumpOptions{
+			Records: records, Span: span, Output: output, Width: width,
+			Header:      r.Present("HEADER") && !r.Negated("HEADER"),
+			NoFormatted: r.Present("FORMATTED") && r.Negated("FORMATTED"),
+			FileHeader:  r.Present("FILE_HEADER") && !r.Negated("FILE_HEADER"),
+		})
 	})
 
 	// Phase 23 (docs/planning/PHASE-23.md, subtask 6): DELETE reclaims a file's

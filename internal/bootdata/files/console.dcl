@@ -1066,6 +1066,13 @@ grammar console
                     /type=$file/default=""
         qualifier   width/nonegatable   -
                     /type=$integer
+        ! /HEADER: the file's header first, interpreted unless
+        ! /NOFORMATTED; /FILE_HEADER: each block that is a file header
+        ! interpreted (docs/planning/PHASE-202 - image and incremental
+        ! backup.md, subtask 17; internal/dclcmd/dumpheader.go).
+        qualifier   header
+        qualifier   file_header
+        qualifier   formatted
 
     !
     ! docs/PHASE-69 - backup save sets.md: BACKUP lists, restores, compares,

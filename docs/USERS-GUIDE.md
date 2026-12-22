@@ -5497,7 +5497,8 @@ everything in it.
 #### DUMP
 
 ```text
-DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] [/[NO]OUTPUT[=file]] [/WIDTH=n] file-spec
+DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] [/HEADER] [/[NO]FORMATTED] [/FILE_HEADER]
+     [/[NO]OUTPUT[=file]] [/WIDTH=n] file-spec
 ```
 
 Displays a volume file in hexadecimal and ASCII, one block or one
@@ -5505,6 +5506,28 @@ record at a time, in the same format as VMS DUMP, in pages of 60 lines.
 `/WIDTH=80` shows 16 bytes a line, `/WIDTH=132` 32; by default the form
 fits SYS$OUTPUT: 80 columns at a terminal narrower than 132, 132
 otherwise.
+
+`/HEADER` shows the file's header first, field by field, as VMS's DUMP
+lays it out: the header area with the record attributes, the
+identification area with the name and dates, the retrieval pointers,
+and the checksum (`/NOFORMATTED` shows its 512 bytes in hexadecimal
+instead). `/BLOCKS=COUNT:0` leaves out the blocks, for the header
+alone. `/FILE_HEADER` shows each block that is a valid file header in
+the same form, as in a dump of `INDEXF.SYS`:
+
+```text
+$ DUMP/HEADER/BLOCKS=COUNT:0 [A]BIG.DAT
+...
+Header area
+    Identification area offset:           40
+    Map area offset:                      100
+...
+Map area
+    Retrieval pointers
+        Count:         60        LBN:         98
+
+Checksum:                                 557
+```
 
 `/OUTPUT` writes the dump to a file instead. The file's name takes the
 parts you leave out from the dumped file's name and the type `.DMP`, in
