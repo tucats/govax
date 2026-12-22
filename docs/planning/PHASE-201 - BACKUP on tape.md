@@ -173,6 +173,11 @@ satisfied when the reel is loaded. bck201 asks each.
    bck201's damaged reel has a changed byte, which BACKUP's CRC finds.
    govax also repairs a block read with the error flag (a data error),
    which can't be held to VMS: unconfirmed.
+   *(The fourth run showed the fixture tests nothing: tp197's save set
+   was written without block CRCs, so neither VMS nor govax notices the
+   changed byte, and R03's DIFFERENCES of a file of undefined record
+   format compared no records. A fixture from a save set written /CRC
+   would test the repair; a follow-up.)*
 6. **CHECKSUM** is not this phase's: VMS 7.1 has the command but the
    7.3-1 DCL Dictionary doesn't document it, so its algorithm would need
    a probe of its own. Found while writing bck201; a candidate phase
@@ -198,7 +203,8 @@ satisfied when the reel is loaded. bck201 asks each.
    continuation volumes', subtask 6)
 5. Restore, /LIST, and /COMPARE from tape: a save set found by name,
    the drive alone and wildcards, /REWIND and /NOREWIND on input,
-   /SELECT; the damaged block repaired.
+   /SELECT; the damaged block repaired. (done 2026-12-21; the damaged
+   block went unnoticed, the save set having no CRCs: see the log)
 6. Multivolume save sets: EOT, EOV labels, RESUME and READYWRITE, the
    continuation's label and checks, the reel change at the terminal and
    through OPCOM, a set read across volumes.
@@ -224,16 +230,44 @@ and its oracle compares both (Phase 197, Decision 11).
 Started 2026-12-21: the survey, decisions, and subtasks written; the
 probe bck201 written and run three times on the author's simh (a
 fourth passing all 18 cases, its record committed). Subtasks 2 to 4
-are done: BACKUP saves to tape, mounting it foreign, with /REWIND or
-after the last save set; asks about a reel that won't do, at the
-terminal with /NOASSIST, else through the TAPES operators; and carries
-out the tape qualifiers. Subtask 5, restore, /LIST, and /COMPARE from
-tape, is next. HELP BACKUP still describes /RELEASE_TAPE as refused and
+and 5 are done: BACKUP saves to tape, mounting it foreign, with
+/REWIND or after the last save set; asks about a reel that won't do,
+at the terminal with /NOASSIST, else through the TAPES operators;
+carries out the tape qualifiers; and lists, restores, and compares save
+sets on tape. Subtask 6, multivolume save sets, is next. HELP BACKUP still describes /RELEASE_TAPE as refused and
 the other tape qualifiers as changing nothing, until subtask 8.
 
 ## Progress log
 
 ### 2026-12-21 (the phase starts)
+
+- Subtask 5: listings, restores, and compares of save sets on tape
+  (`backuptape.go`'s `saveSetInputs` and `tapeInputs` over
+  `rms.ReadTapeSaveSets`), held to R01, R02, and the first run's blank
+  reel by dclcmd's `TestBackupFromTape`, and to tp197's reel by rms's
+  `TestReadTapeSaveSets`.
+  - An input on a tape drive is a save set, /SAVE_SET or not. BACKUP
+    mounts the tape foreign as the reel's own label (`MOUNTED BCK001`,
+    `MOUNTED  mounted` for a blank reel), unless it is mounted, and
+    leaves it mounted; a listing's heading goes out before the MOUNTED.
+  - /REWIND searches from the volume's first file, no /REWIND from
+    where the tape is, forward only: R01's A1.BCK after A2.BCK's
+    listing was `%BACKUP-F-OPENIN, error opening MUA1:[000000]A1.BCK; as
+    input`, `-SYSTEM-W-NOSUCHFILE, no such file`, %X10A3800C, as
+    NOSUCH.BCK was. The tape is left past the save set read.
+  - The drive alone or a wildcard lists every save set that matches,
+    each listing ending with its blank line; a name lists the first by
+    it. A restore or a compare takes the first that matches (for a
+    wildcard unconfirmed). The input's /LABEL isn't checked
+    (unconfirmed).
+  - A blank reel is LABELERR and NOTANSI, a blank name shown as ".",
+    "MUA1:[000000].;" (the first run).
+  - R03's damaged block: VMS said nothing, listing or restoring, /NOCRC
+    or not. The save set (tp197's) has no block CRCs, its headers' CRC
+    field 0, so nothing could notice the changed byte, which govax reads
+    into TP197B.BIN's data; R03's DIFFERENCES found no difference only
+    because the file's record format is undefined. govax says nothing
+    either. Decision 5's note has the follow-up.
 
 - Subtask 4: the tape qualifiers on a save to tape (`backuptape.go`'s
   `tapeOptions`), held to W04 to W06 and W09 by dclcmd's

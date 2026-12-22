@@ -516,3 +516,117 @@ func allReelLabels(t *testing.T, path string) []string {
 
 	return labels
 }
+
+// TestBackupFromTape: listings, restores, and compares of save sets on
+// tape, as VMS 7.1's BACKUP read them (testdata/bck201's R01 and R02,
+// and its first run's listing of a blank reel; docs/planning/PHASE-201 -
+// BACKUP on tape.md, subtask 5). BACKUP mounts the reel as its own
+// label, the listing's heading first; the drive alone lists every save
+// set, a name the one by it; without /REWIND the search goes forward
+// from where the tape is, so a save set already passed is OPENIN and
+// NOSUCHFILE, as one that isn't there is; a restore and a compare take
+// the save set named; and a blank reel is LABELERR and NOTANSI.
+func TestBackupFromTape(t *testing.T) {
+	t.Parallel()
+
+	s := consoletest.NewSystem(t, nil)
+
+	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[T201]")
+	s.WriteText("[T201]A.TXT", "alpha")
+	s.WriteText("[T201]B.TXT", "bravo")
+	s.Quietly("SET DEFAULT SYS$SYSDEVICE:[T201]")
+
+	status := func() string {
+		return strings.TrimSpace(s.Run(`WRITE SYS$OUTPUT F$FAO("!XL",$STATUS)`))
+	}
+
+	// run types line and checks that its output has each of wants, in
+	// order, and that its $STATUS is wantStatus.
+	run := func(line, wantStatus string, wants ...string) string {
+		t.Helper()
+
+		got := s.Run(line)
+		rest := got
+
+		for _, w := range wants {
+			i := strings.Index(rest, w)
+			if i < 0 {
+				t.Errorf("%s:\n%s\nwant it to have\n%q", line, got, w)
+
+				break
+			}
+
+			rest = rest[i+len(w):]
+		}
+
+		if st := status(); st != wantStatus {
+			t.Errorf("%s: $STATUS %s, want %s", line, st, wantStatus)
+		}
+
+		return got
+	}
+
+	loadReel(t, s, "MUA0", false)
+
+	s.Console.In = strings.NewReader("OVERWRITE\n")
+	run("BACKUP A.TXT,B.TXT MUA0:A1.BCK/REWIND/LABEL=BCK001", "10000001", "LBLOVRWRITE")
+	s.Console.In = nil
+	run("BACKUP B.TXT MUA0:A2.BCK/LABEL=BCK001", "10000001")
+	run("DISMOUNT/NOUNLOAD MUA0:", "00000001")
+
+	heading := "Listing of save set(s)\n\n"
+
+	got := run("BACKUP/LIST MUA0:/REWIND", "10000001",
+		heading+"%MOUNT-I-MOUNTED, BCK001 mounted on _GOVAX$MUA0:\nSave set:          A1.BCK\n",
+		"[T201]A.TXT;1", "[T201]B.TXT;1", "Total of 2 files", "End of save set\r\n\nSave set:          A2.BCK\n",
+		"Total of 1 file", "End of save set\r\n\n")
+
+	if strings.Count(got, "Save set:") != 2 {
+		t.Errorf("the drive's listing:\n%s", got)
+	}
+
+	got = run("BACKUP/LIST MUA0:A2.BCK/REWIND", "10000001", heading+"Save set:          A2.BCK\n")
+	if strings.Contains(got, "A1.BCK") || strings.Contains(got, "MOUNTED") {
+		t.Errorf("A2.BCK's listing:\n%s", got)
+	}
+
+	openIn := func(name string) string {
+		return heading + "%BACKUP-F-OPENIN, error opening MUA0:[000000]" + name + "; as input\n" +
+			"-SYSTEM-W-NOSUCHFILE, no such file\n"
+	}
+
+	run("BACKUP/LIST MUA0:A1.BCK", "10A3800C", openIn("A1.BCK"))
+	run("BACKUP/LIST MUA0:NOSUCH.BCK/REWIND", "10A3800C", openIn("NOSUCH.BCK"))
+	run("BACKUP/LIST MUA0:*.BCK/REWIND", "10000001", "Save set:          A1.BCK\n", "Save set:          A2.BCK\n")
+
+	// A restore, whole and with /SELECT, and compares.
+	s.Quietly("CREATE/DIRECTORY [.R]")
+	run("BACKUP/LOG MUA0:A1.BCK/REWIND [.R]", "10000001",
+		"%BACKUP-S-CREATED, created SYS$SYSDEVICE:[T201.R]A.TXT;1\n", "%BACKUP-S-CREATED, created SYS$SYSDEVICE:[T201.R]B.TXT;1\n")
+
+	if got := s.Run("TYPE [.R]A.TXT"); !strings.Contains(got, "alpha") {
+		t.Errorf("the restored A.TXT: %q", got)
+	}
+
+	s.Quietly("CREATE/DIRECTORY [.RB]")
+	got = run("BACKUP/LOG MUA0:A1.BCK/REWIND/SELECT=B.TXT [.RB]", "10000001", "created SYS$SYSDEVICE:[T201.RB]B.TXT;1\n")
+	if strings.Contains(got, "A.TXT") {
+		t.Errorf("/SELECT=B.TXT restored more:\n%s", got)
+	}
+
+	run("BACKUP/COMPARE/LOG MUA0:A1.BCK/REWIND []", "10000001",
+		"%BACKUP-S-COMPARED, compared SYS$SYSDEVICE:[T201]A.TXT;1\n", "%BACKUP-S-COMPARED, compared SYS$SYSDEVICE:[T201]B.TXT;1\n")
+
+	// A copy changed, the old version purged, as R02 changed it.
+	s.WriteText("[T201.R]A.TXT", "changed")
+	s.Quietly("PURGE [.R]A.TXT")
+	s.Quietly("RENAME [.R]A.TXT;* [.R]A.TXT;1")
+	run("BACKUP/COMPARE MUA0:A1.BCK/REWIND [.R]", "10A38272", "%BACKUP-E-VERIFYERR, verification error for block 1 of SYS$SYSDEVICE:[T201.R]A.TXT;")
+
+	// A blank reel.
+	loadReel(t, s, "MUA1", false)
+	run("BACKUP/LIST MUA1:/REWIND", "10A3810C",
+		heading+"%MOUNT-I-MOUNTED,  mounted on _GOVAX$MUA1:\n"+
+			"%BACKUP-F-LABELERR, error in tape label processing on MUA1:[000000].;\n"+
+			"-BACKUP-F-NOTANSI, tape is not valid ANSI format\n")
+}

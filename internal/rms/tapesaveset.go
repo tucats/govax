@@ -3,6 +3,7 @@ package rms
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/tucats/govax/internal/ansilabel"
 )
@@ -232,5 +233,103 @@ func writeSaveSetBlocks(u *TapeUnit, data []byte, size int) func() error {
 		}
 
 		return nil
+	}
+}
+
+// TapeSaveSetRead is a save set read from a reel: its header labels and
+// its blocks, as written.
+type TapeSaveSetRead struct {
+	Header ansilabel.Header1
+	Record *ansilabel.Header2
+	Blocks []byte
+}
+
+// ReadTapeSaveSets reads the save sets on the reel in device's drive
+// whose names (HDR1's file identifiers) want accepts, the first only
+// unless all. With rewind, or with the tape at its beginning, the search
+// starts at the volume's first file; otherwise it starts where the tape
+// is, and goes forward only, as VMS 7.1's BACKUP's did (testdata/bck201's
+// R01: a save set before the tape's position isn't found). The tape is
+// left past the last save set read, after its trailer labels' tape mark,
+// where the next file's header labels begin; with none read, at the
+// volume's end. A reel with no ANSI volume labels is ErrTapeNotANSI, an
+// empty drive ErrTapeNotLoaded.
+func (t *MountTable) ReadTapeSaveSets(device string, rewind bool, want func(name string) bool, all bool) ([]TapeSaveSetRead, error) {
+	tape, ok := t.Tape(device)
+	if !ok {
+		return nil, ErrTapeNotLoaded
+	}
+
+	u := t.TapeUnit(device)
+	u.PackAck()
+
+	if rewind || tape.AtBOT() {
+		labels, err := t.ReadTapeLabels(device)
+		if err != nil {
+			return nil, err
+		}
+
+		if !labels.Labeled() {
+			return nil, ErrTapeNotANSI
+		}
+
+		if err := seekFile(u, 1); err != nil {
+			return nil, err
+		}
+	}
+
+	var sets []TapeSaveSetRead
+
+	for {
+		h, end, err := readHeaders(u)
+		if err != nil || end {
+			return sets, err
+		}
+
+		if !want(strings.TrimSpace(h.h1.FileID)) {
+			if err := skipToNext(u); err != nil {
+				return sets, err
+			}
+
+			continue
+		}
+
+		blocks, err := readFileData(u)
+		if err != nil {
+			return sets, err
+		}
+
+		// Past the trailer labels and their tape mark.
+		if err := skipMarks(u, 1); err != nil {
+			return sets, err
+		}
+
+		sets = append(sets, TapeSaveSetRead{Header: h.h1, Record: h.h2, Blocks: blocks})
+
+		if !all {
+			return sets, nil
+		}
+	}
+}
+
+// readFileData reads a file's data records, from just past its header
+// labels' tape mark to the tape mark that ends them, which it passes.
+func readFileData(u *TapeUnit) ([]byte, error) {
+	var data []byte
+
+	for {
+		r, err := u.Read(false, MaxTapeRead)
+		if err != nil {
+			return data, err
+		}
+
+		switch r.Outcome {
+		case TapeOK:
+			data = append(data, r.Data...)
+		case TapeMark:
+			return data, nil
+		default:
+			return data, tapeFailure(r, nil)
+		}
 	}
 }

@@ -48,38 +48,50 @@ func (c *Context) listSaveSet(cmd BackupCommand) error {
 	l.line("Listing of save set(s)")
 	l.line("")
 
-	in, err := c.ReadSaveSet(cmd.Input, backup.Options{CheckCRC: cmd.CheckCRC})
+	// On SYS$OUTPUT the heading goes out before a tape is mounted, its
+	// MOUNTED after it, as VMS 7.1 showed them (testdata/bck201's R01).
+	if !l.toFile {
+		if err := l.flush(""); err != nil {
+			return err
+		}
+	}
+
+	ins, err := c.saveSetInputs(cmd, true)
 	if err != nil {
 		if flushErr := l.flush(cmd.ListFile); flushErr != nil {
 			return flushErr
 		}
 
-		return c.backupOpenFailure(err)
+		return err
 	}
 
-	set := in.Set
+	// Each save set's listing ends with a blank line, which separates it
+	// from the next's (R01's MUA1:*.BCK).
+	for _, in := range ins {
+		set := in.Set
 
-	writeSaveSetSummary(l, set.Summary)
+		writeSaveSetSummary(l, set.Summary)
 
-	var blocks uint32
+		var blocks uint32
 
-	for _, f := range set.Files {
-		if cmd.Full {
-			writeFullListingEntry(l, f)
-		} else {
-			l.line(briefListingLine(f))
+		for _, f := range set.Files {
+			if cmd.Full {
+				writeFullListingEntry(l, f)
+			} else {
+				l.line(briefListingLine(f))
+			}
+
+			blocks += f.Used()
 		}
 
-		blocks += f.Used()
-	}
+		if n := len(set.Recovered); n > 0 {
+			l.message(BackupLine(vmsdef.BackupXorErrs, n, in.Name))
+		}
 
-	if n := len(set.Recovered); n > 0 {
-		l.message(BackupLine(vmsdef.BackupXorErrs, n, in.Name))
+		l.line("")
+		l.line(fmt.Sprintf("Total of %d file%s, %d block%s", len(set.Files), plural(len(set.Files)), blocks, plural(blocks)))
+		l.line("End of save set\r\n")
 	}
-
-	l.line("")
-	l.line(fmt.Sprintf("Total of %d file%s, %d block%s", len(set.Files), plural(len(set.Files)), blocks, plural(blocks)))
-	l.line("End of save set\r\n")
 
 	if err := l.flush(cmd.ListFile); err != nil {
 		return err

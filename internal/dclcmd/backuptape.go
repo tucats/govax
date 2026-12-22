@@ -1,6 +1,7 @@
 package dclcmd
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"strconv"
@@ -597,7 +598,97 @@ func (c *Context) tapeOptions(cmd BackupCommand) (tapeSaveOptions, error) {
 //	%BACKUP-F-LABELERR, error in tape label processing on MUA1:[000000]MONTHLY.BCK;
 //	-BACKUP-F-NOTANSI, tape is not valid ANSI format
 func (c *Context) notANSI(t backupTape) error {
-	return backupMessageWith(vmsdef.BackupLabelErr, []uint32{vmsdef.BackupNotANSI}, t.physical+":[000000]"+t.name+";")
+	return backupMessageWith(vmsdef.BackupLabelErr, []uint32{vmsdef.BackupNotANSI}, t.shownName())
+}
+
+// shownName is t's save set as BACKUP's messages name it,
+// "MUA1:[000000]A1.BCK;", a blank name "." ("MUA1:[000000].;", as VMS
+// 7.1 named a listing of the drive alone, testdata/bck201's first run).
+func (t backupTape) shownName() string {
+	name := t.name
+	if name == "" {
+		name = "."
+	}
+
+	return t.physical + ":[000000]" + name + ";"
+}
+
+// saveSetInputs are the input save sets of a listing, a restore, or a
+// compare: the one file a disk save set is (ReadSaveSet), or the save
+// sets on tape the input names (tapeInputs), every one that matches for
+// a listing (all), the first for the others. Its error is BACKUP's
+// message.
+func (c *Context) saveSetInputs(cmd BackupCommand, all bool) ([]*SaveSetInput, error) {
+	t, onTape := c.tapeSpecifier(cmd.Input)
+	if !onTape {
+		in, err := c.ReadSaveSet(cmd.Input, backup.Options{CheckCRC: cmd.CheckCRC})
+		if err != nil {
+			return nil, c.backupOpenFailure(err)
+		}
+
+		return []*SaveSetInput{in}, nil
+	}
+
+	return c.tapeInputs(cmd, t, all)
+}
+
+// tapeInputs reads the save sets on tape t that its name matches, as VMS
+// 7.1's BACKUP read them (testdata/bck201's R01 to R03).
+//
+//   - BACKUP mounts the tape foreign as the reel's own label, unless it
+//     is mounted already, and leaves it mounted, as a save does
+//     (mountForBackup).
+//   - With /REWIND the search starts at the volume's first file, without
+//     it where the tape is, forward only (rms.ReadTapeSaveSets): a save
+//     set the tape has passed is "%BACKUP-F-OPENIN, error opening
+//     MUA1:[000000]A1.BCK; as input", "-SYSTEM-W-NOSUCHFILE, no such
+//     file", as one that isn't there is.
+//   - A listing of the drive alone, "MUA1:", or of a wildcard, "*.BCK",
+//     lists every save set that matches; a name lists the first by it.
+//     A restore or a compare takes the first that matches (unconfirmed
+//     for a wildcard).
+//   - A reel with no ANSI volume labels is LABELERR and NOTANSI.
+//   - The input's /LABEL isn't checked (unconfirmed: the probe gave it
+//     none).
+func (c *Context) tapeInputs(cmd BackupCommand, t backupTape, all bool) ([]*SaveSetInput, error) {
+	if err := c.mountForBackup(t, "", "", false); err != nil {
+		return nil, err
+	}
+
+	wild := t.name == "" || strings.ContainsAny(t.name, "*%")
+	want := func(name string) bool { return t.name == "" || rms.WildMatch(t.name, strings.ToUpper(name)) }
+
+	read, err := c.Mounts.ReadTapeSaveSets(t.physical, cmd.Input.Rewind, want, all && wild)
+
+	switch {
+	case errors.Is(err, rms.ErrTapeNotANSI):
+		return nil, c.notANSI(t)
+	case errors.Is(err, rms.ErrTapeNotLoaded):
+		return nil, backupMessageWith(vmsdef.BackupOpenIn, []uint32{ssMedOfl}, t.shownName())
+	case err != nil:
+		return nil, err
+	case len(read) == 0:
+		return nil, backupMessageWith(vmsdef.BackupOpenIn, []uint32{ssNoSuchFile}, t.shownName())
+	}
+
+	ins := make([]*SaveSetInput, 0, len(read))
+
+	for _, r := range read {
+		name := t.physical + ":[000000]" + strings.TrimSpace(r.Header.FileID) + ";"
+
+		set, err := backup.Read(bytes.NewReader(r.Blocks), int64(len(r.Blocks)), backup.Options{CheckCRC: cmd.CheckCRC})
+		if errors.Is(err, backup.ErrNotSaveSet) {
+			return nil, backupMessage(vmsdef.BackupNotSaveSet, name)
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		ins = append(ins, &SaveSetInput{Name: name, Expanded: name, Set: set})
+	}
+
+	return ins, nil
 }
 
 // tapeWriteFailure is BACKUP's OPENOUT for a save set on t that can't be

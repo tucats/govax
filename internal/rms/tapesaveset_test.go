@@ -3,6 +3,7 @@ package rms
 import (
 	"bytes"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -132,5 +133,68 @@ func TestWriteTapeSaveSetRefusals(t *testing.T) {
 
 	if v.Labels.Protection == nil || len(v.Files) != 1 || v.Files[0].Header.FileSet != "PROT01" {
 		t.Errorf("protected volume %+v", v)
+	}
+}
+
+// TestReadTapeSaveSets: the save sets on tp197's saveset.tap, which VMS
+// 7.1 wrote, read back by name as BACKUP reads them (testdata/bck201's
+// R01 and R03): from the volume's first file with /REWIND; from where the
+// tape is without it, forward only, so a save set already passed isn't
+// found and the one after it is; every one at once; and a blank reel
+// isn't ANSI.
+func TestReadTapeSaveSets(t *testing.T) {
+	t.Parallel()
+
+	vms := filepath.Join("..", "..", "testdata", "tp197", "vax", "saveset.tap")
+	sets := saveSetBlocks(t, vms)
+	data, err := os.ReadFile(vms)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	reel := filepath.Join(t.TempDir(), "saveset.tap")
+	if err := os.WriteFile(reel, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	mt, _ := loadedUnit(t, reel, true, 0)
+
+	named := func(name string) func(string) bool { return func(s string) bool { return s == name } }
+	everything := func(string) bool { return true }
+
+	steps := []struct {
+		rewind bool
+		want   func(string) bool
+		all    bool
+		got    []int // the indexes in sets of the save sets read
+	}{
+		{true, named("TP197.BCK"), false, []int{0}},
+		{false, named("TP197.BCK"), false, nil},
+		{true, named("TP197.BCK"), false, []int{0}},
+		{false, named("TP197B.BCK"), false, []int{1}},
+		{true, everything, true, []int{0, 1}},
+		{true, named("NOSUCH.BCK"), false, nil},
+	}
+
+	for i, s := range steps {
+		read, err := mt.ReadTapeSaveSets("MUA0:", s.rewind, s.want, s.all)
+		if err != nil {
+			t.Fatalf("step %d: %v", i, err)
+		}
+
+		if len(read) != len(s.got) {
+			t.Fatalf("step %d: %d save sets, want %d", i, len(read), len(s.got))
+		}
+
+		for j, k := range s.got {
+			if !bytes.Equal(read[j].Blocks, sets[k]) || read[j].Header.FileSet != "SAVE01" {
+				t.Errorf("step %d: save set %d isn't %d (%s)", i, j, k, read[j].Header.FileID)
+			}
+		}
+	}
+
+	blank, _ := loadedUnit(t, blankReel(t), false, 0)
+	if _, err := blank.ReadTapeSaveSets("MUA0:", true, everything, true); !errors.Is(err, ErrTapeNotANSI) {
+		t.Errorf("a blank reel: %v, want ErrTapeNotANSI", err)
 	}
 }

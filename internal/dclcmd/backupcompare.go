@@ -37,10 +37,12 @@ import (
 // compareSaveSet is BACKUP/COMPARE: the input save set's files against
 // the files the output specifier names.
 func (c *Context) compareSaveSet(cmd BackupCommand) error {
-	in, err := c.ReadSaveSet(cmd.Input, backup.Options{CheckCRC: cmd.CheckCRC})
+	ins, err := c.saveSetInputs(cmd, false)
 	if err != nil {
-		return c.backupOpenFailure(err)
+		return err
 	}
+
+	in := ins[0]
 
 	target, err := c.restoreTarget(*cmd.Output)
 	if denied := hostDenied(err); denied != nil {
