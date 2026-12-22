@@ -299,6 +299,8 @@ func (d *Dispatcher) bindGrammar() {
 		opts.HasProtection, opts.Protection = given(r, "PROTECTION"), nonEmpty(r.List("PROTECTION"))
 		opts.HasOwner, opts.Owner = given(r, "OWNER_UIC"), r.String("OWNER_UIC")
 		opts.HasNoBackup, opts.NoBackup = r.Present("BACKUP"), r.Negated("BACKUP")
+		opts.Remove = r.Present("REMOVE")
+		opts.HasEnter, opts.Enter = r.Present("ENTER"), r.String("ENTER")
 
 		// VMS 7.1's SET FILE left %X10000001 (testdata/sel139's Z09).
 		return d.utilityStatus(d.Console.cmd().SetSecurity(opts), ssNormal|stsInhibitMsg)

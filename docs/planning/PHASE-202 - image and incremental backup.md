@@ -311,7 +311,7 @@ The program's are Phase 197's Part B. This phase's own:
     header's back link: vax/source.dsk's LOST.TXT, (25,1), back link
     (0,0,0)), and one entered for a file. govax has neither; inc202's
     INC202M.COM makes its lost file with /REMOVE, which the oracle needs
-    (found in subtask 8).
+    (found in subtask 8). (done 2026-12-22)
 
 ## Probe
 
@@ -331,6 +331,28 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 19: SET FILE/REMOVE and SET FILE/ENTER (`rms/fileentry.go`,
+  `dclcmd/setfileentry.go`), in SET FILE's file loop, so wildcards, the
+  file selection, and /CONFIRM work as for the other changes. /REMOVE
+  needs R and W on the directory, as the ACP's IO$_DELETE does; a
+  reserved file's entry is refused. The ACP itself now clears a file's
+  back link when the entry removed (IO$_DELETE without IO$M_DELETE) is
+  in the directory it names, as VMS 7.1's left LOST.TXT, and an enter
+  gives a file with no back link the directory it's entered in
+  (unconfirmed). That changed TestLib58Oracle's ORPHAN.TXT, removed with
+  IO$_DELETE: VMS's LIB$FID_TO_NAME named it "[]ORPHAN.TXT;1" with
+  SS$_NORMAL, so a file with no back link is now "[]" and its header's
+  name, no error (ACPFileSpec; librtl's TestFidToNameBrokenBacklink,
+  which held govax's own earlier choice, the name alone with NOSUCHFILE,
+  follows). govax's choices, unconfirmed: the /LOG messages
+  (SET-I-REMOVED, SET-I-ENTERED) and the failures' (SET-E-REMERR,
+  SET-E-ENTERERR, each over its condition), SET's own numbers 150 to
+  153; an alias's omitted name and type are the file's, its device and
+  directory the default's; DCL's CONFLICT for /REMOVE with /ENTER or
+  with a change to the file. Held by `TestSetFileRemoveEnter` and
+  `TestSetFileRemoveLost` (the file removed is an image save's lost
+  file, back link (0,0,0)).
 
 - Subtask 8: BACKUP/IMAGE's save, to a disk save set and to tape, with
   /RECORD (`dclcmd/backupimage.go`, `rms/image.go`). The save set's

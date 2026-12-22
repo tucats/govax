@@ -162,6 +162,14 @@ func (t *MountTable) ACPDelete(device string, req ACPDeleteRequest) (ACPDeleted,
 		if err := dir.Remove(entry.name, entry.version, bm, ib); err != nil {
 			return result, err
 		}
+
+		// The file left behind loses its back link to this directory, as
+		// VMS 7.1's ACP cleared it (fileentry.go).
+		if !req.DeleteFile {
+			if err := clearBacklink(vol, result.FID.toOds2(), dir.Header.Fid); err != nil {
+				return result, err
+			}
+		}
 	}
 
 	// An accessed file (by IO$_ACCESS or an RMS open) is only marked

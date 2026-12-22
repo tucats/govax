@@ -117,6 +117,13 @@ type SecurityOptions struct {
 	NoBackup    bool
 	HasNoBackup bool
 
+	// Remove is SET FILE/REMOVE: each file's directory entry taken away,
+	// the file left; Enter is SET FILE/ENTER's alias, HasEnter whether
+	// it was given: the file given another name (setfileentry.go).
+	Remove   bool
+	Enter    string
+	HasEnter bool
+
 	// Attributes is SET FILE/ATTRIBUTES' keywords, each with its value
 	// (setfileattr.go): the file's record attributes changed.
 	Attributes []dcl.KeywordValue
@@ -327,6 +334,18 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 		return vmserrors.NewSegment(vmserrors.CLI_IVKEYW, strings.ToUpper(opts.Class))
 	}
 
+	// /REMOVE and /ENTER change no attribute: a negated change
+	// (/NOBACKUP, /NOERASE_ON_DELETE, /NOEXPIRATION_DATE), which the
+	// grammar's DISALLOW doesn't see, conflicts as a given one does.
+	if (opts.Remove || opts.HasEnter) && (opts.HasNoBackup || opts.HasEraseOnDelete || opts.HasExpiration || opts.NoExpiration) {
+		segment := "REMOVE"
+		if !opts.Remove {
+			segment = "ENTER"
+		}
+
+		return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, segment)
+	}
+
 	ch := &securityChange{opts: opts, creds: c.ContainerSession.Identity(), names: rightsNames{c}}
 	if err := ch.read(c); err != nil {
 		return err
@@ -367,7 +386,13 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 
 			// /CONFIRM, asked before the file's access is checked, in
 			// each command's words (confirmQuestionFor).
-			if ch.selection.Confirm.Confirm(ch.confirmQuestionFor(o)) {
+			if !ch.selection.Confirm.Confirm(ch.confirmQuestionFor(o)) {
+				continue
+			}
+
+			if opts.Remove || opts.HasEnter {
+				c.changeEntry(ch, report, o)
+			} else {
 				ch.change(report, o)
 			}
 		}

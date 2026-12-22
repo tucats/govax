@@ -6617,6 +6617,24 @@ marks a file so that BACKUP saves its header and attributes but not its
 data, with a `%BACKUP-I-NOBACKUP` message; `/BACKUP` removes the mark.
 Each requires write access to the file.
 
+`SET FILE/ENTER=alias file` gives a file another name: an entry for it
+in a directory of the same volume, under which it can be reached as
+well. `SET FILE/REMOVE file` removes the entry that a file is found by
+and leaves the file. Use both with care, as the DCL Dictionary warns:
+remove an alias with `SET FILE/REMOVE`, not `DELETE`, which deletes the
+file. A file whose only name is removed can't be reached by name any
+more. An image backup saves it as a file with no directory
+(`[]LOST.TXT;1`), and `ANALYZE/DISK_STRUCTURE` reports it with
+`%ANALDISK-W-LOSTHEADER`. Each requires read and write access to the
+directory. The entries of a volume's reserved files can't be removed.
+
+```text
+$ SET FILE/ENTER=[PROJ]NOTES.TXT/LOG [SMITH]NOTES.TXT
+%SET-I-ENTERED, DUA1:[SMITH]NOTES.TXT;1 entered as DUA1:[PROJ]NOTES.TXT;1
+$ SET FILE/REMOVE/LOG [PROJ]NOTES.TXT;1
+%SET-I-REMOVED, DUA1:[PROJ]NOTES.TXT;1 removed
+```
+
 `SET FILE/ATTRIBUTES=(keyword:value[,...])` rewrites the record
 attributes in a file's header: the values that tell RMS how the file's
 bytes make records. It repairs a file whose bytes are right but whose

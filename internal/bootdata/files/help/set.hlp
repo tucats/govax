@@ -798,6 +798,8 @@
      SET FILE/PROTECTION[=(code)] file[,...]
      SET FILE/OWNER_UIC[=uic] file[,...]
      SET FILE/ATTRIBUTES=(keyword:value[,...]) file[,...]
+     SET FILE/REMOVE file[,...]
+     SET FILE/ENTER=alias file
 
 3 Qualifiers
 /ATTRIBUTES
@@ -895,6 +897,20 @@
 
    /BEFORE and /SINCE test the creation date of each file (the default).
 
+/ENTER
+
+      /ENTER=alias
+
+   Use with caution.  Enters the file in a directory under another name,
+   its alias.  The file then has both names, and either one reaches it.
+   The alias must be on the same volume as the file.  An omitted name or
+   type in the alias is the file's, and an omitted device or directory
+   is the default's.  Keep the alias and the original name in different
+   directories: DELETE, PURGE, and version limits treat two names of one
+   file in the same directory unpredictably.  To take the alias away,
+   use SET FILE/REMOVE on it, not DELETE, which deletes the file.  /ENTER
+   cannot be used with /REMOVE or with a change to the file.
+
 /ERASE_ON_DELETE
 
       /ERASE_ON_DELETE
@@ -960,6 +976,17 @@
    Merges the code into the protection of the file: a category that the
    code does not name keeps its current access.  With no code, the file
    receives the default protection of the process (SHOW PROTECTION).
+
+/REMOVE
+
+   Use with caution.  Removes the directory entry that each file is
+   found by, without deleting the file.  For a file with another name
+   (SET FILE/ENTER), the file can still be reached by that name.  A file
+   whose only name is removed can no longer be reached by name: an image
+   backup saves it as a file with no directory (HELP BACKUP /IMAGE), and
+   ANALYZE/DISK_STRUCTURE reports it.  The entries of the volume's
+   reserved files cannot be removed.  /REMOVE cannot be used with /ENTER
+   or with a change to the file.
 
 /SINCE
 

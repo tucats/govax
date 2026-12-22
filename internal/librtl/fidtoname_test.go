@@ -217,7 +217,7 @@ func TestFidToNameDirectoryID(t *testing.T) {
 // TestFidToNameBrokenBacklink names files whose back links don't reach
 // the master file directory: the file's name alone, acp-status
 // SS$_NOSUCHFILE, and the routine still succeeds. A file its directory
-// has no entry for is "[]" and its name.
+// has no entry for, or with no back link, is "[]" and its name.
 func TestFidToNameBrokenBacklink(t *testing.T) {
 	env := fidFixture(t)
 	vol, _ := env.Mounts.Lookup("DUA0")
@@ -233,12 +233,14 @@ func TestFidToNameBrokenBacklink(t *testing.T) {
 		}
 	}
 
-	// No back link: the name its header records.
+	// No back link, as a file whose entry was removed has (rms's
+	// fileentry.go): "[]" and the name its header records, as VMS 7.1
+	// named testdata/lib58's ORPHAN.TXT.
 	d := fileOf(t, env, "D.TXT", "SUB")
 	relink(d.Fid, ondisk.Fid{})
 
 	st, name, _, acp := fidToName(t, env, "DUA0:", d.Fid, 80)
-	if st != ssNormal || !strings.HasPrefix(name, "DISK$LIBCRD:D.TXT") || acp != ssNoSuchFileTest {
+	if st != ssNormal || !strings.HasPrefix(name, "DISK$LIBCRD:[]D.TXT") || acp != ssNormal {
 		t.Errorf("no back link: status %#x, %q, acp-status %#x", st, name, acp)
 	}
 

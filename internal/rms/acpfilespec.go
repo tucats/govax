@@ -37,8 +37,11 @@ const maxBacklinks = 64
 // directory its back link names, so a renamed file has its new name and
 // its version. As VMS 7.1 names them (testdata/lib58):
 //
-//   - a file its back link's directory has no entry for is "[]" and the
-//     name its header records ("[]ORPHAN.TXT;1"), with no error;
+//   - a file its back link's directory has no entry for, or with no
+//     back link, is "[]" and the name its header records
+//     ("[]ORPHAN.TXT;1"), with no error: lib58 removed ORPHAN.TXT's
+//     entry with IO$_DELETE, which leaves the back link 0 (VMS's
+//     SET FILE/REMOVE left testdata/inc202's LOST.TXT so);
 //   - did, when it isn't nil, is the directory to look for the file in,
 //     in place of the back link (even a file ID of 0); a file it has no
 //     entry for is ErrACPNoSuchFile;
@@ -48,9 +51,10 @@ const maxBacklinks = 64
 //     ErrACPBadHeader (SS$_FILESTRUCT).
 //
 // err is ErrACPNotMounted or one of the above. When the back links
-// don't reach the master file directory (a back link of 0, or to a file
-// that's gone or isn't a directory), spec is the file's name alone
-// ("NAME.TYP;3", no directory) and broken is ErrBrokenBacklink.
+// don't reach the master file directory (a directory's back link of 0,
+// or one to a file that's gone or isn't a directory), spec is the file's
+// name alone ("NAME.TYP;3", no directory) and broken is
+// ErrBrokenBacklink.
 func (t *MountTable) ACPFileSpec(device string, fid FileID, did *FileID) (spec string, broken, err error) {
 	vol, ok := t.Lookup(device)
 	if !ok {
@@ -85,7 +89,13 @@ func (t *MountTable) ACPFileSpec(device string, fid FileID, did *FileID) (spec s
 	switch {
 	case !entered && did != nil:
 		return "", nil, ErrACPNoSuchFile
-	case !entered && !parent.IsZero():
+
+	// A file with no back link is one whose entry was removed
+	// (fileentry.go: the ACP clears it), as lib58's ORPHAN.TXT was on
+	// VMS 7.1: "[]" and its header's name.
+	case !entered && parent.IsZero():
+		return "[]" + name, nil, nil
+	case !entered:
 		if _, err := vol.OpenDirectory(parent); err == nil {
 			return "[]" + name, nil, nil
 		}

@@ -3282,6 +3282,15 @@ grammar console
         ! (docs/planning/PHASE-202 - image and incremental backup.md,
         ! subtask 6).
         qualifier   backup
+        ! /REMOVE: each file's directory entry taken away, the file left;
+        ! /ENTER=alias: the file entered under another name, as the DCL
+        ! Dictionary gives them (subtask 19). VMS's DCL refuses them
+        ! together (unconfirmed), and each with a change to the file.
+        qualifier   remove/nonegatable
+        qualifier   enter/nonegatable   -
+                    /type=$file
+        disallow    remove and enter /conflict
+        disallow    (remove or enter) and (protection or owner_uic or attributes or expiration_date or version_limit or erase_on_delete or backup) /conflict
 
     ! SET VOLUME (docs/planning/PHASE-194 - SET VOLUME.md): the
     ! qualifiers VMS 7.1 VAX's SET VOLUME took (testdata/vol194's A01

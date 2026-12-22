@@ -440,6 +440,12 @@ func (t *MountTable) ACPEnterAs(creds security.Credentials, device string, did F
 		return "", err
 	}
 
+	// A file with no back link gets the directory it's entered in
+	// (fileentry.go; unconfirmed).
+	if err := setMissingBacklink(vol, fid.toOds2(), dir.Header.Fid); err != nil {
+		return "", err
+	}
+
 	return fmt.Sprintf("%s;%d", base, version), flushBitmaps(bm, ib)
 }
 
