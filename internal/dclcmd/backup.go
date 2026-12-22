@@ -82,6 +82,12 @@ type BackupCommand struct {
 	Physical bool
 	physical *physicalInput
 
+	// Truncate is /TRUNCATE: a restore or a copy gives a sequential file
+	// the blocks its data uses, not the saved allocation. Volume is
+	// /VOLUME, a disk volume set's volume: refused (backupVolume).
+	Truncate bool
+	Volume   bool
+
 	// NoInitialize is /NOINITIALIZE: an image restore initializes its
 	// output from the output's own home block rather than the save
 	// set's volume summary (backupimagerestore.go).
@@ -224,6 +230,10 @@ func (c *Context) backup(cmd BackupCommand) error {
 		}
 	}
 
+	if err := c.backupVolume(cmd); err != nil {
+		return err
+	}
+
 	// /PHYSICAL's operations (backupphysical.go).
 	if handled, err := c.physicalCommand(&cmd); handled {
 		return err
@@ -282,12 +292,7 @@ func (c *Context) tapeQualifiers(cmd BackupCommand, op BackupOperation) error {
 	}
 
 	if cmd.ReleaseTape && !toTape {
-		c.Printf("%s\n", BackupLine(vmsdef.BackupBadQual, "/RELEASE_TAPE"))
-
-		return vmserrors.InhibitMessage(vmserrors.ConditionError{
-			Status: vmsdef.BackupBadQual | stsInhibitMsg,
-			Text:   vmsdef.FormatMessage(vmsdef.BackupBadQual, "/RELEASE_TAPE"),
-		})
+		return c.badQual("/RELEASE_TAPE")
 	}
 
 	if cmd.BufferCount {
@@ -295,6 +300,33 @@ func (c *Context) tapeQualifiers(cmd BackupCommand, op BackupOperation) error {
 	}
 
 	return nil
+}
+
+// badQual ends the command with BADQUAL for the qualifier name, "qualifier
+// /RELEASE_TAPE is inconsistent with the operation type", severity F.
+func (c *Context) badQual(name string) error {
+	c.Printf("%s\n", BackupLine(vmsdef.BackupBadQual, name))
+
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{
+		Status: vmsdef.BackupBadQual | stsInhibitMsg,
+		Text:   vmsdef.FormatMessage(vmsdef.BackupBadQual, name),
+	})
+}
+
+// backupVolume refuses /VOLUME, a volume of a disk volume set: on a
+// listing BADQUAL, as VMS 7.1 refused it (testdata/inc202's Q01:
+// %X10A380EC), and in an image operation, which would take it, as not
+// yet supported, since govax has no disk volume sets; in another
+// operation BADQUAL (unconfirmed).
+func (c *Context) backupVolume(cmd BackupCommand) error {
+	switch {
+	case !cmd.Volume:
+		return nil
+	case cmd.Image && !cmd.List:
+		return vmserrors.New(vmserrors.GOVAX_NOTYET, "BACKUP/VOLUME")
+	}
+
+	return c.badQual("/VOLUME")
 }
 
 // backupSyntax is BACKUP's refusal of a /PROTECTION code's letters,

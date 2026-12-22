@@ -67,6 +67,12 @@ type RestoreOptions struct {
 	// rather than what its parent passes on (VMS 7.1's probe
 	// testdata/bck196, D09: (RWE,RWE,RE,) from (RWED,RWED,RE,)).
 	Interchange bool
+
+	// Truncate is BACKUP's /TRUNCATE: a sequential file is given the
+	// blocks its data uses rather than the saved file's allocation, as
+	// the System Management Utilities manual describes it (rounded up
+	// to the volume's cluster, as any allocation is).
+	Truncate bool
 }
 
 // ExistingFile is what a restore does with a file that's already there:
@@ -206,7 +212,7 @@ func (s *Session) restoreToVolume(text string, file *backup.File, opts RestoreOp
 		file = &bare
 	}
 
-	w := &volumeRestore{vol: vol, dev: dev, bm: bm, ib: ib, name: r, file: file, who: s.creator(ExplicitProfile{})}
+	w := &volumeRestore{vol: vol, dev: dev, bm: bm, ib: ib, name: r, file: file, who: s.creator(ExplicitProfile{}), truncate: opts.Truncate}
 	result, restoreErr := w.restore(spec, version, opts)
 
 	// The bitmaps are written whatever happened: directories made before
@@ -236,6 +242,9 @@ type volumeRestore struct {
 	name resolvedSpec // the output name, which says how a file is shown
 	file *backup.File
 	who  creator // the restoring process, whose files and directories they are until the saved profile is laid over them
+
+	// truncate is RestoreOptions.Truncate.
+	truncate bool
 }
 
 // outputExists gives an *OutputExistsError in err out's name as the user
@@ -475,7 +484,14 @@ func (w *volumeRestore) fill(f *volume.File, saved ondisk.RecAttr, owner ondisk.
 	file := w.file
 	blocks := file.Blocks()
 
-	if allocation := max(file.Allocated, blocks); allocation > f.Blocks() {
+	allocation := max(file.Allocated, blocks)
+	truncated := w.truncate && fresh && byte(saved.Format)&0xF0 == orgSeq
+
+	if truncated {
+		allocation = blocks
+	}
+
+	if allocation > f.Blocks() {
 		if fresh && file.Characteristics&ondisk.FchContig != 0 && !w.contiguousRoom(allocation) {
 			return ErrNoContiguousSpace
 		}
@@ -491,6 +507,8 @@ func (w *volumeRestore) fill(f *volume.File, saved ondisk.RecAttr, owner ondisk.
 		return err
 	}
 
+	allocated := f.Blocks()
+
 	// Close records how far the data was written (the high-water mark);
 	// the saved end of file replaces its own below.
 	if err := f.Close(); err != nil {
@@ -500,6 +518,11 @@ func (w *volumeRestore) fill(f *volume.File, saved ondisk.RecAttr, owner ondisk.
 	err := volume.UpdateHeader(f, func(h *ondisk.FileHeader, id *ondisk.Ident) {
 		h.RecordAttributes = saved
 		h.RecordAttributes.VersionLimit = fileVersionLimit(file.VersionLimit)
+
+		// A truncated file's highest block is its own allocation.
+		if truncated {
+			h.RecordAttributes.HighestBlock = allocated
+		}
 
 		// The characteristics are the saved file's, but for the two that
 		// describe this header's state rather than the file: a file

@@ -147,6 +147,12 @@
    drive alone lists the first save set that the search finds.
 
 2 Qualifiers
+/ALIAS
+
+      /[NO]ALIAS
+
+   Command: accepted and has no effect.
+
 /ASSIST
 
       /[NO]ASSIST
@@ -302,6 +308,10 @@
    files are saved.  The files saved, and their order, are the same.
    Accepted, and has no effect; in a restore, it has no effect either.
 
+/FILES_SELECTED
+
+   Command: accepted and has no effect.
+
 /FULL
 
    Command: a listing displays a block for each file, with its dates,
@@ -328,6 +338,7 @@
    that another process has open for writing, in its current state.
    Otherwise, such a file is not saved.  LABEL_PROCESSING writes on a
    tape without checking its label or its expiration date.
+   ACCESSIBILITY is accepted and has no effect.
 
 /IMAGE
 
@@ -505,6 +516,14 @@
 
    Output file (a restore): writes over an existing file, in place.
 
+/OWNER_UIC
+
+      /OWNER_UIC[=option]
+
+   Output file (a restore) or command: the owner of the restored files,
+   as the output's /BY_OWNER gives it.  The option is DEFAULT, ORIGINAL,
+   PARENT, or a UIC.
+
 /PHYSICAL
 
    Command: works with a disk's logical blocks, every block from 0 to
@@ -638,6 +657,15 @@
    qualifier with a save set on a disk, it is accepted and changes
    nothing there.
 
+/TRUNCATE
+
+      /[NO]TRUNCATE
+
+   Output file (a restore or a copy) or command: gives each sequential
+   file that is restored only the blocks that its data uses, rounded up
+   to the cluster size of the volume, instead of the allocation that was
+   saved.  /NOTRUNCATE, the default, keeps the saved allocation.
+
 /VERIFY
 
    Command (a save or a restore): once everything is written, compares
@@ -652,6 +680,16 @@
    As with /COMPARE, a block that differs is %BACKUP-E-VERIFYERR, and
    /LOG reports each file compared.  With /LIST, /VERIFY changes
    nothing.
+
+/VOLUME
+
+      /VOLUME=n
+
+   Command: a volume of a disk volume set.  Disk volume sets are not
+   yet supported, so an image operation with /VOLUME is refused.  In
+   any other operation, BACKUP reports:
+
+     %BACKUP-F-BADQUAL, qualifier /VOLUME is inconsistent with the operation type
 
 2 Examples
 

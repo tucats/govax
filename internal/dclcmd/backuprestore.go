@@ -183,6 +183,7 @@ func (c *Context) restoreOptions(cmd BackupCommand) (rms.RestoreOptions, error) 
 	}[cmd.Existing]}
 
 	opts.Interchange = cmd.Interchange
+	opts.Truncate = cmd.Truncate
 
 	option := "DEFAULT"
 	if cmd.OutputOwner != nil {

@@ -35,16 +35,19 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		},
 		Inputs: inputs,
 
-		List:         r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
-		ListFile:     r.String("LIST"),
-		Full:         r.Present("FULL") && !r.Negated("FULL"),
-		Brief:        r.Present("BRIEF") && !r.Negated("BRIEF"),
-		Log:          r.Present("LOG") && !r.Negated("LOG"),
-		Compare:      r.Present("COMPARE") && !r.Negated("COMPARE"),
-		Record:       r.Present("RECORD") && !r.Negated("RECORD"),
-		Image:        r.Present("IMAGE") && !r.Negated("IMAGE"),
-		Incremental:  r.Present("INCREMENTAL") && !r.Negated("INCREMENTAL"),
-		Physical:     r.Present("PHYSICAL") && !r.Negated("PHYSICAL"),
+		List:        r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
+		ListFile:    r.String("LIST"),
+		Full:        r.Present("FULL") && !r.Negated("FULL"),
+		Brief:       r.Present("BRIEF") && !r.Negated("BRIEF"),
+		Log:         r.Present("LOG") && !r.Negated("LOG"),
+		Compare:     r.Present("COMPARE") && !r.Negated("COMPARE"),
+		Record:      r.Present("RECORD") && !r.Negated("RECORD"),
+		Image:       r.Present("IMAGE") && !r.Negated("IMAGE"),
+		Incremental: r.Present("INCREMENTAL") && !r.Negated("INCREMENTAL"),
+		Physical:    r.Present("PHYSICAL") && !r.Negated("PHYSICAL"),
+		Truncate: r.Present("TRUNCATE") && !r.Negated("TRUNCATE") ||
+			r.ParamPresent(out, "TRUNCATE") && !r.ParamNegated(out, "TRUNCATE"),
+		Volume:       r.Present("VOLUME"),
 		NoInitialize: r.Negated("INITIALIZE") || r.ParamNegated(out, "INITIALIZE"),
 		Verify:       r.Present("VERIFY") && !r.Negated("VERIFY"),
 		Confirm:      r.Present("CONFIRM") && !r.Negated("CONFIRM"),
@@ -89,7 +92,15 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		}
 	}
 
-	cmd.OutputOwner = paramOwner(r, out)
+	cmd.OutputOwner = paramOwner(r, out, "BY_OWNER")
+	if cmd.OutputOwner == nil {
+		cmd.OutputOwner = paramOwner(r, out, "OWNER_UIC")
+	}
+
+	if cmd.OutputOwner == nil && r.Present("OWNER_UIC") && !r.Defaulted("OWNER_UIC") && !r.Negated("OWNER_UIC") {
+		owner := r.String("OWNER_UIC")
+		cmd.OutputOwner = &owner
+	}
 
 	if r.ParamPresent(out, "TAPE_EXPIRATION") {
 		cmd.TapeExpiration = r.ParamString(out, "TAPE_EXPIRATION")
@@ -128,14 +139,15 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 	return cmd, nil
 }
 
-// paramOwner is /BY_OWNER on param: nil when it isn't given, else its
-// value ("" when it has none).
-func paramOwner(r *dcl.Result, param string) *string {
-	if !r.ParamPresent(param, "BY_OWNER") || r.ParamDefaulted(param, "BY_OWNER") || r.ParamNegated(param, "BY_OWNER") {
+// paramOwner is the qualifier name (/BY_OWNER, or the output's
+// /OWNER_UIC) on param: nil when it isn't given, else its value (""
+// when it has none).
+func paramOwner(r *dcl.Result, param, name string) *string {
+	if !r.ParamPresent(param, name) || r.ParamDefaulted(param, name) || r.ParamNegated(param, name) {
 		return nil
 	}
 
-	owner := r.ParamString(param, "BY_OWNER")
+	owner := r.ParamString(param, name)
 
 	return &owner
 }

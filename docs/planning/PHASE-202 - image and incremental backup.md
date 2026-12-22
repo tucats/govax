@@ -290,7 +290,7 @@ The program's are Phase 197's Part B. This phase's own:
 11. Copy and compare between disks, files and volumes. (done 2026-12-22)
 12. /PHYSICAL. (done 2026-12-22)
 13. The remaining qualifiers VMS 7.1 has (Q01's answer), and the
-    refusals of their combinations.
+    refusals of their combinations. (done 2026-12-22)
 14. `TestINC202Oracle`, held to the probe's captures, reels, and disks.
 15. The documents.
 16. INITIALIZE of a disk with the volume's parameters: /CLUSTER_SIZE,
@@ -331,6 +331,27 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 13: Q01's qualifiers, held to its answers byte for byte
+  (`TestBackupLaterQualifiers`). VMS 7.1 took /TRUNCATE, /ALIAS,
+  /NOINCREMENTAL, /IGNORE=ACCESSIBILITY, /OWNER_UIC, /INCREMENTAL,
+  /INITIALIZE, and /PHYSICAL on a listing, and refused /CONVERT,
+  /HEADER_ONLY, and /INPUT_FILES (IVQUAL), /FILES_SELECTED=X.LIS
+  (NOVALU: the name is 7.1's, without a value), and /VOLUME=1 (BADQUAL,
+  %X10A380EC). govax now has each in the grammar:
+  - /TRUNCATE (the output's, or after the verb) is carried out: a
+    restored sequential file gets the blocks its data uses, rounded to
+    the volume's cluster, its highest block its own allocation
+    (`rms.RestoreOptions.Truncate`); a directory keeps its own, and an
+    overlaid file isn't shrunk. A copy takes it through its restore.
+  - /OWNER_UIC is the output's /BY_OWNER by its later name.
+  - /ALIAS, /FILES_SELECTED, and /IGNORE=ACCESSIBILITY are accepted,
+    changing nothing (unconfirmed what each does in 7.1).
+  - /VOLUME is BADQUAL on a listing, as VMS's, and in any operation but
+    an image one (unconfirmed); an image operation's is GOVAX-E-NOTYET,
+    for want of disk volume sets (Decision 8).
+  E01's combinations were held by subtasks 4 to 11's tests already; the
+  oracle (subtask 14) replays them.
 
 - Subtask 12: BACKUP/PHYSICAL (`dclcmd/backupphysical.go`), held to
   P01. The physical save set (`backup/physical.go`): after the summary,

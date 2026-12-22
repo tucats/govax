@@ -6039,25 +6039,30 @@ As on VMS, the *position* of every qualifier is significant:
 
 - After `BACKUP`, a qualifier is a command qualifier: `/LIST`, `/FULL`,
   `/LOG`, `/COMPARE`, `/VERIFY`, `/INTERCHANGE`, `/RECORD`, `/CONFIRM`,
-  `/DELETE`, `/FAST`, `/IMAGE`, `/JOURNAL`. (`/FAST` is accepted and has
-  no effect: the files that a save takes, and their order, are the same
-  with it.)
+  `/DELETE`, `/FAST`, `/IMAGE`, `/INCREMENTAL`, `/PHYSICAL`,
+  `/JOURNAL`. (`/FAST` is accepted and has no effect: the files that a
+  save takes, and their order, are the same with it. So are `/ALIAS`
+  and `/FILES_SELECTED`.)
 - After the input specifier, a qualifier applies to the input:
   `/SELECT`, `/EXCLUDE`, and `/CRC` for a save set, or `/SINCE`,
   `/BEFORE`, `/BY_OWNER`, and `/EXCLUDE` for the files being saved.
 - After the output specifier, a qualifier applies to the output:
   `/BLOCK_SIZE`, `/GROUP_SIZE`, `/CRC`, `/COMMENT`, and `/PROTECTION`
-  for a new save set, or `/NEW_VERSION`, `/OVERLAY`, `/REPLACE`, and
-  `/BY_OWNER` for restored files.
+  for a new save set, or `/NEW_VERSION`, `/OVERLAY`, `/REPLACE`,
+  `/BY_OWNER` (or `/OWNER_UIC`), and `/TRUNCATE` for restored files.
+  `/TRUNCATE` gives each restored sequential file only the blocks that
+  its data uses, rounded up to the volume's cluster size, instead of the
+  saved allocation.
 
 `HELP BACKUP` lists all of the qualifiers. The tape qualifiers
 (`/LABEL`, `/[NO]ASSIST`, `/[NO]REWIND`, `/DENSITY`, `/MEDIA_FORMAT`,
-`/TAPE_EXPIRATION`, `/INITIALIZE`, `/EXACT_ORDER`, and
-`/IGNORE=LABEL_PROCESSING`) are accepted with a save set on a disk and
+`/TAPE_EXPIRATION`, `/INITIALIZE`, `/EXACT_ORDER`,
+`/IGNORE=LABEL_PROCESSING`, and `/IGNORE=ACCESSIBILITY`) are accepted with a save set on a disk and
 change nothing, as on VMS, so a command written for a tape runs
 unchanged. `/RELEASE_TAPE` is refused with `%BACKUP-F-BADQUAL` for any
 operation but a save to a tape, and `/BUFFER_COUNT` is ignored with
-`%BACKUP-I-BUFFQUAL`.
+`%BACKUP-I-BUFFQUAL`. `/VOLUME`, a volume of a disk volume set, is
+refused: disk volume sets are not yet supported.
 
 **Saving.** A save operation processes each directory in order. It
 saves every version of each file unless the specifier names a version,

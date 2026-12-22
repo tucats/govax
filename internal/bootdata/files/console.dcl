@@ -1093,6 +1093,9 @@ grammar console
         ! A tape's labels, which a disk save set hasn't (Phase 196,
         ! Decision 6): accepted, changing nothing.
         keyword label_processing
+        ! A tape's accessibility character (testdata/inc202's Q01):
+        ! accepted, changing nothing.
+        keyword accessibility
 
     verb backup
 
@@ -1139,6 +1142,13 @@ grammar console
                     /type=$string
         qualifier   by_owner/parameter=output -
                     /type=$uic/default=""
+        ! /OWNER_UIC, the output's /BY_OWNER by its later name, and
+        ! /TRUNCATE, a restored sequential file's allocation its used
+        ! blocks (docs/planning/PHASE-202 - image and incremental
+        ! backup.md, subtask 13; VMS 7.1 took both: Q01).
+        qualifier   owner_uic/parameter=output -
+                    /type=$uic/default=""
+        qualifier   truncate/parameter=output
         qualifier   new_version/parameter=output
         qualifier   overlay/parameter=output
         qualifier   replace/parameter=output
@@ -1234,6 +1244,18 @@ grammar console
                     /type=$string
         qualifier   before              -
                     /type=$string
+        ! The qualifiers VMS 7.1 takes that a later VMS's manual gives
+        ! (testdata/inc202's Q01): /TRUNCATE and /OWNER_UIC after the
+        ! verb stand for the output's; /ALIAS and /FILES_SELECTED are
+        ! accepted, changing nothing; /VOLUME is refused by BACKUP
+        ! (BADQUAL on a listing, a disk volume set's not yet supported).
+        qualifier   truncate
+        qualifier   owner_uic           -
+                    /type=$uic/default=""
+        qualifier   alias
+        qualifier   files_selected
+        qualifier   volume              -
+                    /type=$integer
         disallow    full and brief
         disallow    compare and (record or delete) /conflict
         disallow    delete and record /conflict
