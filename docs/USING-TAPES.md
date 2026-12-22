@@ -1,0 +1,607 @@
+# Using tapes
+
+This manual describes magnetic tapes in govax from a user's point of
+view. It covers the following tasks:
+
+- loading reels into tape drives
+- writing and reading files on labeled tapes
+- continuing a tape on several reels
+- positioning a tape with SET MAGTAPE
+- backing up to tape
+- looking at a tape from the host
+- exchanging tapes with a VMS system that runs on SIMH
+
+Each section shows a task with a short example, and links to the
+user's guide (`USERS-GUIDE.md`) for every command and qualifier. The
+examples were run on govax, on a node named GOVAX.
+
+## Contents
+
+1. [Tapes in govax](#1-tapes-in-govax)
+2. [Tape images](#2-tape-images)
+3. [Tape drives](#3-tape-drives)
+4. [Loading and unloading reels](#4-loading-and-unloading-reels)
+5. [Labeled tapes](#5-labeled-tapes)
+6. [Programs and files on a tape](#6-programs-and-files-on-a-tape)
+7. [Volume sets](#7-volume-sets)
+8. [Stackers](#8-stackers)
+9. [Foreign tapes and SET MAGTAPE](#9-foreign-tapes-and-set-magtape)
+10. [Backups on tape](#10-backups-on-tape)
+11. [Tapes on the host](#11-tapes-on-the-host)
+12. [Exchanging tapes with SIMH](#12-exchanging-tapes-with-simh)
+13. [Features not yet supported](#13-features-not-yet-supported)
+
+## 1. Tapes in govax
+
+A VAX running VMS 7.1 stored data on reels of magnetic tape. A reel
+went in a tape drive, an operator loaded it, and the drive read or
+wrote it from start to end. govax works the same way, except that a
+reel is a file on the host:
+
+- A **tape image** is a host file that holds everything recorded on a
+  reel. It is the same format that the SIMH emulator uses, usually
+  with the extension `.tap`.
+- A **tape drive** is a device named `MUA0:`, `MUA1:`, and so on.
+  Each one behaves like a TU81 drive on a VAX.
+- **Loading a reel** attaches a tape image to a drive. Unloading it
+  detaches the image, and the drive is empty again.
+
+Once a reel is in a drive, VMS commands use it as they do on VMS 7.1.
+INITIALIZE and MOUNT prepare and mount a labeled tape. COPY, DIRECTORY,
+TYPE, and the RMS services read and write its files. BACKUP writes
+save sets to it. A program can also read and write a tape block by
+block, with the `$QIO` functions of the magnetic tape driver.
+
+govax was checked against VMS 7.1 on the SIMH VAX. The same commands
+were run on both systems, and the tape images that they wrote were
+compared record by record. A tape image that govax writes can be
+loaded on the SIMH VAX, and one that VMS writes there can be loaded on
+govax ([section 12](#12-exchanging-tapes-with-simh)).
+
+## 2. Tape images
+
+A tape image records the same things that a reel records, in order:
+
+- **Records.** A record (a *block* to VMS) is a run of bytes that the
+  drive reads or writes in one operation. VMS writes records of up to
+  65,535 bytes. The image stores each record with its length before
+  and after it, so that the tape can be read in both directions.
+- **Tape marks.** A tape mark separates files. Two tape marks in a row
+  mark the end of the recorded data.
+
+An image has no header, label, or size of its own. An empty file is a
+blank reel, which you can initialize and write on. A labeled tape holds
+its own labels as 80-byte records, which INITIALIZE and COPY write
+([section 5](#5-labeled-tapes)).
+
+When a tape is written from the start again, the image is not
+shortened. The old bytes after the new end of the data stay in the
+file, where nothing reads them, as on a real reel. The command `govax
+tape trim` removes them.
+
+A reel also has a *capacity*, the point where a real reel reaches its
+end-of-tape marker. The image doesn't record it. govax gives each reel
+the capacity of a TU81 reel, 188,743,680 bytes, unless you specify
+another one ([section 4](#4-loading-and-unloading-reels)). When a write
+passes the capacity, the drive reports end of tape. A labeled tape then
+continues on the next reel ([section 7](#7-volume-sets)).
+
+Four commands look at tape images directly, without starting a VAX:
+
+| Command | Effect |
+| --- | --- |
+| `govax tape list FILE...` | Lists the records and tape marks, and where the data ends |
+| `govax tape check FILE...` | Checks that images are well-formed. The exit status is 1 if one isn't |
+| `govax tape create FILE...` | Creates blank reels (`--replace` replaces a file that exists) |
+| `govax tape trim FILE...` | Removes the old bytes after the end of the data |
+
+For example, `govax tape list` shows the reel that
+[section 5](#5-labeled-tapes) writes. The 80-byte records are the
+labels, and each 2,048-byte record is a block of a file:
+
+```text
+$ govax tape list work.tap
+work.tap: 5636 bytes
+      Offset  Object
+           0  5 records of 80 bytes
+         440  tape mark
+         444  record of 2048 bytes
+        2500  tape mark
+        2504  4 records of 80 bytes
+        2856  tape mark
+        2860  4 records of 80 bytes
+        3212  tape mark
+        3216  record of 2048 bytes
+        5272  tape mark
+        5276  4 records of 80 bytes
+        5628  tape mark
+        5632  tape mark
+        5636  end of data: the end of the file
+
+  19 records (5456 bytes of data), 7 tape marks
+  Record sizes: 80 (17), 2048 (2)
+```
+
+The format is described in full in [TAPE-FORMAT.md](planning/TAPE-FORMAT.md), for
+readers who write their own tools.
+
+## 3. Tape drives
+
+`STARTUP.COM` defines the tape drives, four by default, `MUA0:` to
+`MUA3:`. The configuration key `vax.tape.drives` specifies how many
+drives there are, from 0 (no tape drives) to 16:
+
+```text
+$ SHOW DEVICES MUA
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+GOVAX$MUA0:             Online               0
+GOVAX$MUA1:             Online               0
+GOVAX$MUA2:             Online               0
+GOVAX$MUA3:             Online               0
+```
+
+`SHOW DEVICES/FULL` displays the density, the format, and the status
+that the drive reports, such as beginning-of-tape, end-of-tape, and
+write-locked. Each drive has a security profile, like any other
+device, which `SHOW SECURITY/CLASS=DEVICE` displays.
+
+## 4. Loading and unloading reels
+
+You load a reel in one of two ways:
+
+- **From the host shell**, when you start govax. The option
+  `--attach MUA0=FILE` loads a reel before anything else happens.
+  `--attach-nowrite` loads it write-locked, and `--attach-create`
+  creates a blank reel if the file doesn't exist. These options are
+  the host user's choices, so they require no privilege.
+- **From DCL**, with the SYSMAN command `CONTAINER ATTACH`, which
+  requires the `OPER` privilege, as loading a drive is an operator's
+  job. Each attach and detach is reported to the operators through
+  OPCOM.
+
+The following example creates a blank reel and loads it in `MUA1:`:
+
+```text
+$ MCR SYSMAN CONTAINER ATTACH/CREATE MUA1 "work.tap"
+%%%%%%%%%%%  OPCOM  22-DEC-2026 11:29:49.22  %%%%%%%%%%%
+Message from user SYSTEM on GOVAX
+Container "work.tap" attached to _GOVAX$MUA1:
+
+$ MCR SYSMAN CONTAINER SHOW
+
+Containers on node GOVAX
+
+Device               Container                Volume       Status
+_GOVAX$DUA0:         govax-system.dsk         GOVAXSYS     mounted, static
+_GOVAX$MUA1:         work.tap                 (none)       not mounted, static
+```
+
+`CONTAINER ATTACH` accepts the following qualifiers for a reel:
+
+| Qualifier | Effect |
+| --- | --- |
+| `/CREATE` | Creates a blank reel if the file doesn't exist. Without it, a missing file is an error, so that a mistyped name doesn't become a blank tape |
+| `/NOWRITE` | Write-locks the drive, like a reel without its write ring. Every mount is read-only |
+| `/CAPACITY=m` | Gives the reel a capacity of m million bytes. 0 gives it none. Without it, the configuration key `vax.tape.capacity` applies |
+| `/STEP` | Gives the drive a stacker ([section 8](#8-stackers)) |
+
+A tape drive accepts only a reel. A disk container in a tape drive is
+refused, so that INITIALIZE can't write tape labels over a disk. An
+empty file, which could be either, goes in either kind of drive.
+
+On a multiuser system, an administrator can list the containers that
+operators may load in the file `containers.json`, in the root
+directory of the profile. A name in the list then stands for a host
+file, and the entry `"class": "tape"` holds a container to tape drives.
+The user's guide describes the list in
+[Containers in drives](USERS-GUIDE.md#containers-in-drives).
+
+`DISMOUNT` unloads the reel, as it does on VMS, and the drive is empty
+again. `DISMOUNT/NOUNLOAD`, or a mount made with `/NOUNLOAD`, rewinds
+the tape and leaves the reel in the drive. `CONTAINER DETACH` takes out
+a reel whose volume isn't mounted.
+
+## 5. Labeled tapes
+
+A *labeled tape* holds files, each one with ANSI labels that name it
+and record its attributes, as VMS writes them. A labeled tape has a
+volume label of up to 6 characters. INITIALIZE writes the label, and
+MOUNT checks it:
+
+```text
+$ INITIALIZE MUA1: WORK01
+$ MOUNT MUA1: WORK01
+%MOUNT-I-MOUNTED, WORK01 mounted on _GOVAX$MUA1:
+$ COPY/LOG STOCK.TXT MUA1:
+%COPY-S-COPIED, SYS$SYSROOT:[SYSMGR]STOCK.TXT;1 copied to MUA1:[]STOCK.TXT;1 (3 records)
+$ COPY/LOG "./report.txt" MUA1:
+%COPY-S-COPIED, "./report.txt" copied to MUA1:[]REPORT.TXT;0 (2 records)
+$ DIRECTORY MUA1:
+
+Directory MUA1:[]
+
+STOCK.TXT;1         REPORT.TXT;1
+
+Total of 2 files.
+$ TYPE MUA1:STOCK.TXT
+Stock check, week 1
+widgets 40
+gadgets 12
+$ DISMOUNT MUA1:
+```
+
+A tape has no directories. VMS shows its files in the directory `[]`.
+The second COPY copies a host file, which has no version. The message
+names the output with version 0, as VMS does when the input has no
+version for the output to take. The file on the tape is version 1.
+
+A tape is read and written in order, so a file on a tape differs from
+a file on a disk:
+
+- A new file is written after the last file on the tape.
+- A file can't be deleted, renamed, or changed in place. DELETE,
+  RENAME, and SET FILE refuse it with the messages of VMS 7.1.
+- Appending to a file loses any files after it on the tape.
+- A search, such as DIRECTORY, starts at the position of the tape and
+  wraps around to the beginning. Files are listed in the order of the
+  tape, not in alphabetical order.
+
+`DIRECTORY/FULL` shows each file's attributes from its labels. The
+user's guide lists the commands that accept a file on a tape, and the
+messages for the ones that don't, in
+[Files on a tape](USERS-GUIDE.md#files-on-a-tape). MOUNT and
+INITIALIZE, with their tape qualifiers (`/BLOCKSIZE`, `/OVERRIDE`,
+`/NOUNLOAD`, and others), are described in
+[MOUNT and DISMOUNT](USERS-GUIDE.md#mount-and-dismount).
+
+A labeled tape is mounted for one process only, as on VMS. MOUNT
+defines the logical name `TAPE$label` for the drive.
+
+## 6. Programs and files on a tape
+
+A program reads and writes a file on a labeled tape with the same RMS
+services that it uses for a sequential file on a disk: `$CREATE`,
+`$OPEN`, `$GET`, `$PUT`, `$CLOSE`, and the rest. The FORTRAN and PL/I
+run-time libraries use these services, so an `OPEN` of a file on a tape
+works in either language. The following rules apply:
+
+- A file on a tape is always sequential.
+- A new file has blocks of 2,048 bytes, unless MOUNT/BLOCKSIZE or the
+  program specifies another size. A record must fit in a block.
+- `$UPDATE`, `$DELETE`, and the other services that change a file in
+  place return an error.
+
+The MACRO-32 manual has two complete examples:
+[A file on a tape with RMS](MACRO32-MANUAL.md#a-file-on-a-tape-with-rms)
+writes and reads a file through RMS, and
+[Reading and writing a tape](MACRO32-MANUAL.md#reading-and-writing-a-tape)
+uses the `$QIO` functions of the driver on a foreign tape
+([section 9](#9-foreign-tapes-and-set-magtape)).
+
+## 7. Volume sets
+
+A *volume set* is a labeled tape that continues on several reels, its
+volumes numbered from 1. You mount a set by naming its labels in
+order, with the first reel in the drive:
+
+```text
+$ MOUNT MUA1: RMS201,RMS202
+```
+
+When a file that is being written reaches the end of a reel, govax
+finishes the volume and unloads the reel, and OPCOM asks the operators
+for the next one:
+
+```text
+%%%%%%%%%%%  OPCOM  21-DEC-2026 09:13:00.98  %%%%%%%%%%%
+Request 1, from user SYSTEM on GOVAX
+MOUNT relative volume 2 (RMS202) on _GOVAX$MUA1:
+```
+
+An operator who is enabled for the TAPES class loads the reel with
+`CONTAINER ATTACH` and answers with REPLY:
+
+```text
+$ REPLY/TO=1 "RMS202"
+```
+
+The program waits until the reel is loaded, and then continues. A file
+that is read across the set, and DIRECTORY, COPY, and TYPE of the set,
+ask for each volume they need in the same way. The operator's answers
+are the following:
+
+| Answer | Effect |
+| --- | --- |
+| `REPLY/TO=n "label"` | The reel in the drive is the volume asked for |
+| `REPLY/INITIALIZE_TAPE=n "label"` | Initializes the reel in the drive with the label, for a new volume |
+| `REPLY/BLANK_TAPE=n "label"` | Initializes a blank reel with the label without reading it. Requires the `VOLPRO` privilege |
+| `REPLY/ABORT=n` | Refuses the request |
+
+A reel with the wrong label is unloaded, and the operators are asked
+again. On a single-user govax, nobody can answer a request, so the
+command fails at once, unless the drive has a stacker
+([section 8](#8-stackers)). The user's guide describes the rules in
+full in [Files on a tape](USERS-GUIDE.md#files-on-a-tape) and
+[REPLY](USERS-GUIDE.md#reply).
+
+## 8. Stackers
+
+A *stacker* loads reels in a drive one after another, like a DEC tape
+loader that loads the next cartridge when the drive unloads one. A
+stacker lets a volume set continue without an operator, even on a
+single-user govax.
+
+You give a drive a stacker when you load its first reel, with
+`CONTAINER ATTACH/STEP`, or with `--attach-step MUA0=FILE` (or
+`--attach-step-create`) from the host shell. The reels form a
+*series*. The name of each reel is the name of the reel before it,
+with the last number in the file name increased by one, and the number
+keeps its width: `set_01.tap`, `set_02.tap`, and so on. With `/CREATE`,
+each reel that doesn't exist is created blank. Without it, the series
+ends at the first file that doesn't exist.
+
+In the following example, a reel holds 1 million bytes, and COPY
+writes a file of 1.2 million bytes. The stacker loads the second reel,
+which is blank, and the file continues on it as volume `SET102`:
+
+```text
+$ MCR SYSMAN CONTAINER ATTACH/STEP/CREATE/CAPACITY=1 MUA2 "set_01.tap"
+%%%%%%%%%%%  OPCOM  22-DEC-2026 11:33:59.32  %%%%%%%%%%%
+Message from user SYSTEM on GOVAX
+Container "set_01.tap" attached to _GOVAX$MUA2:
+
+$ INITIALIZE MUA2: SET1
+$ MOUNT MUA2: SET1
+%MOUNT-I-MOUNTED, SET1 mounted on _GOVAX$MUA2:
+$ COPY/LOG "./big.txt" MUA2:
+%%%%%%%%%%%  OPCOM  22-DEC-2026 11:34:00.58  %%%%%%%%%%%
+Message from user SYSTEM on GOVAX
+Container "set_02.tap" loaded in _GOVAX$MUA2: by its stacker
+
+%COPY-S-COPIED, "./big.txt" copied to MUA2:[]BIG.TXT;0 (15000 records)
+$ SHOW DEVICES MUA2:
+
+Device                  Device           Error    Volume         Free  Trans Mnt
+ Name                   Status           Count     Label        Blocks Count Cnt
+GOVAX$MUA2:             Mounted alloc        0     SET102            0     1   1
+```
+
+A blank reel that the stacker loads for writing is initialized with
+the label that is asked for. If no label is asked for, the label is
+the first four characters of the label of the volume before it,
+followed by the volume number in two digits. A reel with another label
+is unloaded, and the stacker loads the next one.
+
+A stacker loads reels only in order. It can't load a volume before the
+one in the drive, and it never initializes a blank reel for reading.
+The operators are asked in these cases, as for a drive without a
+stacker. For example, after the COPY above, `DIRECTORY MUA2:` searches
+the set from its first volume. To read the set from the start,
+dismount it, detach the reel, and load the first reel of the series
+again with `/STEP`. Reading forward from the first reel needs no
+operator: the stacker loads each volume in turn.
+
+`CONTAINER SHOW` adds `stepping` to the status of a drive with a
+stacker. `CONTAINER DETACH` ends the series.
+
+## 9. Foreign tapes and SET MAGTAPE
+
+A tape mounted with `MOUNT/FOREIGN` is read and written block by block,
+without labels or files. A program uses the `$QIO` functions of the
+magnetic tape driver to read, write, skip, and rewind it. VMS reads
+tapes from other systems this way, and BACKUP mounts its tapes foreign
+([section 10](#10-backups-on-tape)).
+
+`SET MAGTAPE` positions a foreign tape from DCL. Each qualifier issues
+one function of the driver. In the following example, the reel from
+[section 5](#5-labeled-tapes) is mounted foreign and write-locked. A
+skip of one file moves past the first tape mark, to the first block of
+`STOCK.TXT`. A skip of one block moves past that block. A skip of 5
+more blocks meets the tape mark after it and stops there:
+
+```text
+$ MOUNT/FOREIGN MUA1:
+%MOUNT-I-WRITELOCK, volume is write locked
+%MOUNT-I-MOUNTED, WORK01 mounted on _GOVAX$MUA1:
+$ SET MAGTAPE MUA1:/SKIP=FILES:1/LOG
+%SET-I-DEVSET2, MUA1: set to /SKIP_FILES = 1
+$ SET MAGTAPE MUA1:/SKIP=BLOCK:1/LOG
+%SET-I-DEVSET2, MUA1: set to /SKIP_RECORDS = 1
+$ SET MAGTAPE MUA1:/SKIP=BLOCK:5
+%SET-E-NOTSET, error modifying MUA1:
+-SYSTEM-W-ENDOFFILE, end of file
+$ SET MAGTAPE MUA1:/REWIND/LOG
+%SET-I-DEVSET1, MUA1: set to /REWIND
+$ DISMOUNT MUA1:
+```
+
+A foreign mount of a labeled tape keeps the volume label. DIRECTORY
+and COPY can't use a foreign tape. The qualifiers of SET MAGTAPE are
+listed in [SET MAGTAPE](USERS-GUIDE.md#set-magtape), and MOUNT/FOREIGN
+in [MOUNT and DISMOUNT](USERS-GUIDE.md#mount-and-dismount).
+
+## 10. Backups on tape
+
+BACKUP writes a save set to a tape when you name the drive and the
+save set, as in `MUA0:MON.BCK`. BACKUP mounts the tape itself, foreign,
+and writes the save set as a file of the tape volume, so that the tape
+holds several save sets one after another. With `/REWIND`, the save set
+is the first file of a new volume. Without it, the save set follows the
+last one on the tape.
+
+Before it writes, BACKUP checks the label of the tape. The label is the
+one that `/LABEL` specifies, or else the first six characters of the
+save set name. If the tape doesn't match, BACKUP asks whether to quit,
+use a new tape, or overwrite the tape. Give `/LABEL` with each save to
+a tape that holds several save sets.
+
+The following example is a week of backups on one reel. On Monday,
+`/RECORD` saves every file of a directory and records the date of the
+backup in each file. On Tuesday, `/SINCE=BACKUP` saves only the files
+that changed since their last backup, here a new file. The restore
+reads Tuesday's save set into another directory:
+
+```text
+$ INITIALIZE MUA0: WEEK01
+$ BACKUP/RECORD/LOG SYS$SYSDEVICE:[PROJ]*.* MUA0:MON.BCK/LABEL=WEEK01/REWIND
+%MOUNT-I-MOUNTED, WEEK01 mounted on _GOVAX$MUA0:
+%BACKUP-S-COPIED, copied SYS$SYSDEVICE:[PROJ]REPORT.TXT;1
+%BACKUP-S-COPIED, copied SYS$SYSDEVICE:[PROJ]STOCK.TXT;1
+%BACKUP-I-STARTRECORD, starting backup date recording pass
+$ COPY "./notes.txt" SYS$SYSDEVICE:[PROJ]
+$ BACKUP/SINCE=BACKUP/RECORD/LOG SYS$SYSDEVICE:[PROJ]*.* MUA0:TUE.BCK/LABEL=WEEK01
+%BACKUP-S-COPIED, copied SYS$SYSDEVICE:[PROJ]NOTES.TXT;1
+%BACKUP-I-STARTRECORD, starting backup date recording pass
+$ BACKUP/LIST MUA0:MON.BCK/REWIND
+Listing of save set(s)
+
+Save set:          MON.BCK
+Written by:        SYSTEM
+UIC:               [000001,000004]
+Date:              22-DEC-2026 11:32:31.51
+Command:           BACKUP/RECORD/LOG SYS$SYSDEVICE:[PROJ]*.* MUA0:MON.BCK/LABEL=WEEK01/REWIND
+Operating system:  OpenVMS VAX version V7.3
+BACKUP version:    V6.2
+Written on:        _GOVAX$MUA0:
+Block size:        8192
+Group size:        10
+Buffer count:      39
+
+[PROJ]REPORT.TXT;1                                          1  22-DEC-2026 11:32
+[PROJ]STOCK.TXT;1                                           1  22-DEC-2026 11:32
+
+Total of 2 files, 2 blocks
+End of save set
+
+$ BACKUP/LOG MUA0:TUE.BCK SYS$SYSDEVICE:[RESTORED]
+%BACKUP-S-CREDIR, created directory SYS$SYSDEVICE:[RESTORED]
+%BACKUP-S-CREATED, created SYS$SYSDEVICE:[RESTORED]NOTES.TXT;1
+$ DISMOUNT MUA0:
+```
+
+BACKUP leaves the tape mounted when it ends, so the next BACKUP of the
+same drive continues from where the last one stopped. The restore
+finds `TUE.BCK` after the listing of `MON.BCK` because the search
+starts at the position of the tape.
+
+BACKUP can also do the following with a tape:
+
+- **Save an entire disk.** `BACKUP/IMAGE` saves a whole volume, and
+  restores it to another disk as a copy of the volume.
+  `BACKUP/INCREMENTAL` then restores the save sets of `/SINCE=BACKUP`
+  on top of the image restore.
+- **Save across reels.** A save set that reaches the end of a reel
+  continues on the next one. BACKUP asks for each reel at the terminal,
+  or through OPCOM, and checks its label. With a stacker, the next reel
+  is already in the drive, so BACKUP checks its label without asking.
+- **Compare.** `BACKUP/COMPARE` checks the files on a disk against a
+  save set.
+
+The qualifiers, and the tape qualifiers `/LABEL`, `/REWIND`,
+`/[NO]ASSIST`, `/TAPE_EXPIRATION`, and others, are described in
+[BACKUP](USERS-GUIDE.md#backup).
+
+## 11. Tapes on the host
+
+Four commands read and write labeled tapes on the host, without
+starting a VAX. Each one mounts the reel in a tape drive of its own and
+uses the same code as the VMS commands, so the result is the same as
+on govax:
+
+| Command | VMS equivalent | Effect |
+| --- | --- | --- |
+| `govax tape files FILE...` | `DIRECTORY MUA0:` | Lists the files on labeled tapes. `--full` lists them as `DIRECTORY/FULL` does |
+| `govax tape extract FILE [DIR]` | `COPY MUA0:*.* DIR` | Copies the files on a tape to a host directory, which is created if it doesn't exist. `--select NAME` copies only the files that NAME matches |
+| `govax tape build FILE LABEL [HOST...]` | `INITIALIZE`, then `COPY` | Creates a labeled tape and copies host files to it. `--replace` replaces a file that exists |
+| `govax tape add FILE HOST...` | `COPY HOST MUA0:` | Copies host files to the end of a labeled tape |
+
+For example, the following commands list the reel that
+[section 5](#5-labeled-tapes) wrote, copy its files to the host, and
+build a new tape:
+
+```text
+$ govax tape files work.tap
+work.tap: volume WORK01
+
+Directory MUA0:[]
+
+STOCK.TXT;1         REPORT.TXT;1
+
+Total of 2 files.
+$ govax tape extract work.tap out
+MUA0:[]STOCK.TXT;1 copied to "out/STOCK.TXT"
+MUA0:[]REPORT.TXT;1 copied to "out/REPORT.TXT"
+$ govax tape build kit.tap KIT001 stock.txt report.txt
+kit.tap: volume KIT001 initialized
+"stock.txt" copied to MUA0:[]STOCK.TXT;1
+"report.txt" copied to MUA0:[]REPORT.TXT;1
+$ govax tape add --binary kit.tap notes.txt
+"notes.txt" copied to MUA0:[]NOTES.TXT;1
+```
+
+A text file becomes a file of variable-length records, one record for
+each line. With `--binary`, a file is copied as fixed-length records
+of 512 bytes, its last record filled with zeros. Copied back to the
+host, a file of variable-length records becomes a text file, and a file
+of fixed-length records becomes its bytes. The file names on the host
+are in uppercase, as COPY names them. These commands read only labeled
+tapes. For any other image, `govax tape list` shows the records.
+
+The user's guide lists the options in
+[Subcommands](USERS-GUIDE.md#subcommands).
+
+## 12. Exchanging tapes with SIMH
+
+A tape image is the same file on govax and on the SIMH VAX, so you can
+move files between govax and a VMS system that runs on SIMH by moving
+reels. On a SIMH VAX with a TMSCP tape controller, the device `TQ0` is
+the drive `MUA0:`, `TQ1` is `MUA1:`, and so on.
+
+To load a reel on the SIMH VAX, stop the simulator with Ctrl/E, attach
+the image at the `sim>` prompt, and continue:
+
+```text
+$ <Ctrl/E>
+sim> ATTACH TQ0 kit.tap
+sim> CONTINUE
+$ MOUNT MUA0: KIT001
+```
+
+`ATTACH -R` loads a reel write-locked, and `SET TQ0 CAPACITY=m` sets
+the capacity of a drive in millions of bytes. `DETACH TQ0` unloads the
+reel, after VMS has dismounted it. The following rules keep an image
+intact:
+
+- **Detach the reel in SIMH**, or at least stop the simulator, before
+  govax reads an image that SIMH wrote. SIMH writes through buffers
+  that reach the file only when the simulator stops or the reel is
+  detached.
+- **Don't load an image in both** at the same time. Neither system
+  locks the file.
+- **Attach again** in SIMH after govax changes an image. SIMH looks for
+  the end of the data only when it attaches a reel.
+
+A labeled tape that VMS writes on SIMH reads on govax with DIRECTORY,
+COPY, and BACKUP, or on the host with `govax tape files` and `govax
+tape extract`. The reels that govax writes match, record for record,
+the reels that VMS 7.1 writes with the same commands.
+
+If you write terminal scripts, a *probe* can load reels on SIMH and on
+govax for you, and bring the reels that VMS wrote back to the host.
+See [Tapes](SCRIPTING.md#tapes) in the scripting manual.
+
+## 13. Features not yet supported
+
+The following features of VMS 7.1 are not yet supported:
+
+- DCL's `READ` of a file across the volumes of a set. A `READ` that
+  needs the next volume fails.
+- The `$MOUNT` system service for a labeled tape or a volume set. The
+  MOUNT command supports both.
+- User labels on a tape file (the UHL and UTL labels of the ANSI
+  standard).
+
+govax supports one kind of tape drive, the TU81, and one image format,
+the SIMH format described in [section 2](#2-tape-images).

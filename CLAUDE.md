@@ -289,6 +289,10 @@ entry), with its message, before moving on: the list of suspects to run to groun
   numbers in its prose.
 - `docs/FORTRAN-INTERNALS.md` and `docs/PLI-INTERNALS.md` — guided tours of each
   compiler and its run-time library, a section per phase.
+- `docs/USING-TAPES.md` — tapes from a user's view: tape images, the drives,
+  loading reels, labeled tapes, volume sets, stackers, SET MAGTAPE, BACKUP on
+  tape, `govax tape` on the host, exchanging reels with SIMH. Update it as
+  USERS-GUIDE.md, and cite no phase numbers in its prose.
 - `docs/VAX-VMS-INTERNALS.md` — a standalone tutorial on how govax is a VAX and gives
   a program VMS. It never cites a phase doc; when a change alters a mechanism it
   describes, update it too.

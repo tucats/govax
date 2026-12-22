@@ -108,7 +108,7 @@ What the phases before it left (2026-12-22):
 4. The milestone probe `testdata/ms203` written, its fixture built by
    `govax tape build`, run at govax; handed to the author for the simh
    VAX. (done 2026-12-22; the author's run to come)
-5. `docs/USING-TAPES.md`.
+5. `docs/USING-TAPES.md`. (done 2026-12-22)
 6. USERS-GUIDE.md's chapters pointed at it, HELP, VAX-VMS-INTERNALS.md's
    section 8.9 finished, MACRO32-MANUAL.md's tape examples checked.
 7. The security review, SECURITY.md's Survey 3: tapes at a remote
@@ -133,6 +133,21 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 5: `docs/USING-TAPES.md`, the user's manual for tapes, written
+  to STYLE-GUIDE.md and citing no phases: tapes in govax, tape images
+  told for a user (records, tape marks, the end of the data, capacity,
+  `govax tape list` of a labeled reel), the drives, loading and
+  unloading, labeled tapes, programs, volume sets and REPLY, stackers,
+  foreign tapes and SET MAGTAPE, a week of backups on one reel, `govax
+  tape` on the host, exchanging reels with SIMH (from the simh
+  connection's TAPE_LOAD and TAPE-FORMAT.md's section 10.3), and what
+  is not yet supported (DCL's READ across a set, `$MOUNT` of a tape,
+  user labels). Every example was run at govax (node GOVAX) but SIMH's
+  `sim>` commands. Gathering them found the gaps fixed above (COPY of an
+  empty tape and of a quoted list, `govax tape extract`'s directory and
+  messages, the stacker's backward requests). Each link resolves. It
+  says only that govax's reels match VMS's record for record: VMS
+  mounting a reel govax wrote is ms203's G01, still to run.
 - A stacker bug, found writing USING-TAPES.md's examples: after a file
   was written across two stacked reels, DIRECTORY's search wrapped
   around to the set's first volume (REMOUNT), and the stacker answered
