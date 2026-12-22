@@ -80,6 +80,7 @@ I02 writes on disk (`full.bck`) and the journals J01 writes
 | R01 | an image restore from FULL, initialized from the save set; the volume; BIG.DAT's header; an image compare |
 | R02 | the incrementals newest first over R01's restore; the volume; its changed files typed; ANALYZE/DISK_STRUCTURE |
 | R04 | files restored selectively from the image save set, on the reel and on disk; /INCREMENTAL refused with a file specification, /REWIND, files |
+| U01 | DISMOUNT unloads a disk: the drive offline afterwards (SHOW DEVICE, F$GETDVI's AVL and MNT), INITIALIZE's MEDOFL and MOUNT/NOASSIST's; the disk put back and mounted again |
 
 /INCREMENTAL takes no input save-set qualifier, /REWIND among them, so
 the script loads FULL again before each incremental restore, to start
@@ -95,7 +96,9 @@ The connection must define TAPE_LOAD, TAPE_UNLOAD, DISK_LOAD, and
 DISK_UNLOAD (SCRIPTING.md's "Disks"), and simh's RQ2 and RQ3 must be
 free.
 
-Not yet run on VMS.
+Not yet run on VMS. Every disk is dismounted `/NOUNLOAD` but in U01:
+VMS's DISMOUNT unloads a disk, and the drive stays offline until the
+disk is put back (the first run, stopped at P01, found it).
 
 ## The oracle
 
