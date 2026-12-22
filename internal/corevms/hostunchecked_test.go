@@ -168,6 +168,7 @@ var hostAccessReasons = map[string]string{
 	"containerlist/containerlist.go:Load":        "the administrator's containers.json in the profile's root (Phase 191): read, never written, for the names an operator may attach",
 	"rms/attach_other.go:openContainerFile":      "the same, where there is no O_NONBLOCK",
 	"rms/initialize.go:createOwnerOnly":          "a new container's file, made owner-only before ods2 writes it: INITIALIZE/CONTAINER asks hostCommandPrivilege first; the system and default volumes are the configuration's, an exchange a probe run's",
+	"tapehost/tapehost.go:readable":              "govax tape's reels and files (Phase 203), named on the host user's own command line; no VAX process reaches tapehost",
 	"buildver/buildver.go:CurrentFrom":           "build tooling (Phase 195): the repository's cmd/govax/tools/buildver.txt, read by the generators go generate runs; govax calls only buildver's names",
 	"buildver/buildver.go:generate":              "build tooling (Phase 195): a committed image beside its sources, written by a generator go generate runs; govax calls only buildver's names",
 	"multitest/multitest.go:System.WriteFile":    "test support: a test's own file in its TempDir",
