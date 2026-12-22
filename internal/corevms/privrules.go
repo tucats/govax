@@ -361,6 +361,12 @@ var (
 	ruleInitVolume = newRule("INITIALIZE a volume another owns", "VOLPRO",
 		"DCL Dictionary INITIALIZE; testdata/mnt191's O01")
 
+	// INITIALIZE/SYSTEM: a system UIC or SYSPRV, by the DCL Dictionary
+	// (the UIC is asked first, by dclcmd; docs/planning/PHASE-202 -
+	// image and incremental backup.md, subtask 16).
+	ruleInitSystemVolume = newRule("INITIALIZE/SYSTEM without a system UIC", "SYSPRV",
+		"DCL Dictionary INITIALIZE /SYSTEM")
+
 	// INSTALL's ADD and REMOVE change the known file list every process's
 	// image activator reads (Decision 9); LIST needs nothing. VMS 7.1
 	// refused ADD with SS$_NOCMKRNL (PRIV94U, the INSTALLED sections).

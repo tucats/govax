@@ -616,6 +616,10 @@ grammar console
         keyword expiration
         keyword owner_identifier
 
+    type initialize_data_check
+        keyword read
+        keyword write
+
     type mount_initialize
         keyword continuation
 
@@ -782,7 +786,9 @@ grammar console
         ! or 6250), /ERASE, /INTERCHANGE (no VOL2), /LABEL=
         ! (OWNER_IDENTIFIER:"id",VOLUME_ACCESSIBILITY:"c"), /OVERRIDE=
         ! (ACCESSIBILITY,EXPIRATION,OWNER_IDENTIFIER), and /PROTECTION
-        ! with /OWNER_UIC (VOL2). A disk's INITIALIZE ignores them.
+        ! with /OWNER_UIC (VOL2). /OWNER_UIC, /PROTECTION, and /ERASE are
+        ! a disk's too, and /DENSITY a diskette's (accepted, changing
+        ! nothing).
         qualifier   density              -
                     /type=$any
         qualifier   erase
@@ -795,6 +801,42 @@ grammar console
                     /type=$uic
         qualifier   protection           -
                     /type=$protection
+        ! A disk's qualifiers (docs/planning/PHASE-202 - image and
+        ! incremental backup.md, subtask 16): the volume's parameters, as
+        ! the DCL Dictionary gives them. /ACCESSED (ODS-1's) and
+        ! /VERIFIED are accepted, changing nothing; /BADBLOCKS and
+        ! /STRUCTURE=1 are refused as not yet supported.
+        qualifier   accessed             -
+                    /type=$integer
+        qualifier   badblocks            -
+                    /type=$any/list
+        qualifier   cluster_size         -
+                    /type=$integer
+        qualifier   data_check           -
+                    /type=initialize_data_check/list/optional_value
+        qualifier   directories          -
+                    /type=$integer
+        qualifier   extension            -
+                    /type=$integer
+        qualifier   file_protection      -
+                    /type=$protection
+        qualifier   group
+        qualifier   headers              -
+                    /type=$integer
+        qualifier   highwater
+        qualifier   index                -
+                    /type=$any
+        qualifier   maximum_files        -
+                    /type=$integer
+        qualifier   share
+        qualifier   structure            -
+                    /type=$integer
+        qualifier   system
+        qualifier   user_name            -
+                    /type=$any
+        qualifier   verified
+        qualifier   windows              -
+                    /type=$integer
         qualifier   vax/syntax=initialize_vax
         qualifier   container/syntax=initialize_container
         qualifier   memory/syntax=initialize_memory

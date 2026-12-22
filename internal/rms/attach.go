@@ -732,13 +732,53 @@ var ErrDriveWriteLocked = errors.New("the drive is write-locked")
 
 // InitializeAttached writes a new, empty volume labeled label, owned by
 // owner (group<<16 | member), over the container attached to device's
-// drive, which keeps its size: VMS's INITIALIZE device label
-// (docs/planning/PHASE-191 - containers and devices.md, Decision 16). The
-// volume is written through the attachment's own open file, so a host
-// path renamed or replaced since the attach changes nothing. It fails
-// with a *NoMediumError for an empty drive, ErrMounted for a drive with a
-// volume mounted, and ErrDriveWriteLocked for a write-locked one.
+// drive, with INITIALIZE's defaults: InitializeAttachedWith with only
+// the label and the owner.
 func (t *MountTable) InitializeAttached(device, label string, owner uint32) error {
+	return t.InitializeAttachedWith(device, DiskInit{Label: label, Owner: owner})
+}
+
+// DiskInit is a disk volume's parameters, INITIALIZE's qualifiers for a
+// disk (docs/planning/PHASE-202 - image and incremental backup.md,
+// subtask 16). A zero field takes INITIALIZE's default.
+type DiskInit struct {
+	Label     string
+	Owner     uint32 // group<<16 | member
+	OwnerName string // /USER_NAME
+
+	VolumeProtection uint16 // /PROTECTION, the mask as the home block keeps it
+	FileProtection   uint16 // /FILE_PROTECTION
+
+	ClusterSize uint16 // /CLUSTER_SIZE
+	MaxFiles    uint32 // /MAXIMUM_FILES
+	Headers     uint32 // /HEADERS
+	Directories uint32 // /DIRECTORIES
+	Extension   uint16 // /EXTENSION
+	Windows     uint8  // /WINDOWS
+
+	// Index is /INDEX: volume.IndexMiddle (the default), IndexBeginning,
+	// IndexEnd, or IndexAtLBN at IndexLBN.
+	Index    volume.IndexPosition
+	IndexLBN uint32
+
+	// Characteristics are the home block's ondisk.Vch* bits: /DATA_CHECK,
+	// /ERASE, /NOHIGHWATER.
+	Characteristics uint16
+
+	// Erase is /ERASE's data security erase: every block of the drive
+	// written with zeros before the volume is.
+	Erase bool
+}
+
+// InitializeAttachedWith writes a new, empty volume with the parameters
+// in, over the container attached to device's drive, which keeps its
+// size: VMS's INITIALIZE device label (docs/planning/PHASE-191 -
+// containers and devices.md, Decision 16). The volume is written through
+// the attachment's own open file, so a host path renamed or replaced
+// since the attach changes nothing. It fails with a *NoMediumError for an
+// empty drive, ErrMounted for a drive with a volume mounted, and
+// ErrDriveWriteLocked for a write-locked one.
+func (t *MountTable) InitializeAttachedWith(device string, in DiskInit) error {
 	key := normalizeDeviceName(device)
 
 	a, ok := t.attached[key]
@@ -758,11 +798,47 @@ func (t *MountTable) InitializeAttached(device, label string, owner uint32) erro
 		return ErrDriveWriteLocked
 	}
 
-	opts := initializeOptions(label, 0)
-	opts.Owner = ondisk.Uic{Group: uint16(owner >> 16), Member: uint16(owner)}
+	image := writableHeldImage{heldImage{a}}
 
-	if err := volume.Initialize(writableHeldImage{heldImage{a}}, opts); err != nil {
+	if in.Erase {
+		if err := eraseBlocks(image); err != nil {
+			return fmt.Errorf("rms: erasing %s: %w", key, err)
+		}
+	}
+
+	opts := volume.InitializeOptions{
+		Label:                 in.Label,
+		Owner:                 ondisk.Uic{Group: uint16(in.Owner >> 16), Member: uint16(in.Owner)},
+		OwnerName:             in.OwnerName,
+		VolumeProtection:      in.VolumeProtection,
+		FileProtection:        in.FileProtection,
+		ClusterSize:           in.ClusterSize,
+		MaxFiles:              in.MaxFiles,
+		Headers:               in.Headers,
+		Directories:           in.Directories,
+		Extension:             in.Extension,
+		WindowSize:            in.Windows,
+		Index:                 in.Index,
+		IndexLBN:              in.IndexLBN,
+		VolumeCharacteristics: in.Characteristics,
+	}
+
+	if err := volume.Initialize(image, opts); err != nil {
 		return fmt.Errorf("rms: initializing %s: %w", key, err)
+	}
+
+	return nil
+}
+
+// eraseBlocks writes zeros over every block of image: INITIALIZE/ERASE's
+// data security erase of a disk.
+func eraseBlocks(image writableHeldImage) error {
+	zero := make([]byte, ondisk.BlockSize)
+
+	for lbn := range image.Blocks() {
+		if err := image.WriteBlock(lbn, zero); err != nil {
+			return err
+		}
 	}
 
 	return nil

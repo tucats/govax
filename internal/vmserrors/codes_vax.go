@@ -260,6 +260,11 @@ const (
 	// A probe's reel not brought back (docs/planning/PHASE-197 - tapes
 	// plan and containers.md, subtask 6).
 	vaxProbeReel
+
+	// A qualifier or value govax plans but hasn't yet
+	// (docs/planning/PHASE-202 - image and incremental backup.md,
+	// subtask 16).
+	vaxNotYet
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -611,6 +616,11 @@ const (
 	// the exchange directory, its reason on a REASON line.
 	GOVAX_PROBEREEL = GOVAXFacility<<FacilityPosition | vaxProbeReel<<MessagePosition | StatusError
 
+	// GOVAX_NOTYET is a qualifier or value govax plans but doesn't yet
+	// carry out (INITIALIZE/STRUCTURE=1, /BADBLOCKS), which ends the
+	// command.
+	GOVAX_NOTYET = GOVAXFacility<<FacilityPosition | vaxNotYet<<MessagePosition | StatusError
+
 	// A profile's root directory (docs/planning/PHASE-173 - profile
 	// roots.md): GOVAX_ROOT is a root govax has just made; GOVAX_ROOTFAIL
 	// one it couldn't make, which stops it; GOVAX_ROOTMOVED a file moved
@@ -805,6 +815,7 @@ func init() {
 	DefineMessage(GOVAX_PROBESEL, GOVAXFacility, "PROBESEL", "cases can't be chosen from probe !S")
 	DefineMessage(GOVAX_PROBESRUN, GOVAXFacility, "PROBESRUN", "!S run: !S passed, !S failed")
 	DefineMessage(GOVAX_PROBEPWD, GOVAXFacility, "PROBEPWD", "probe !S can't be run without its passwords")
+	DefineMessage(GOVAX_NOTYET, GOVAXFacility, "NOTYET", "!S is not yet supported")
 	DefineMessage(GOVAX_PROBEREEL, GOVAXFacility, "PROBEREEL", "probe !S's reels and disks can't all be brought back; each is kept in !S")
 	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")
 	DefineMessage(GOVAX_ROOTFAIL, GOVAXFacility, "ROOTFAIL", "host root directory !S can't be made")

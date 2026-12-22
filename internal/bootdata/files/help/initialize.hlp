@@ -29,8 +29,174 @@
 
      $ INITIALIZE DUA2: SCRATCH
 
+   The qualifiers in the Qualifiers subtopic set the new volume's
+   parameters: its owner and protection, cluster size, number of files,
+   and the rest.
+
    In a tape drive, INITIALIZE writes a new ANSI-labeled volume over the
    reel; see the Tapes subtopic.
+
+2 Qualifiers
+/ACCESSED
+
+      /ACCESSED=n
+
+   Applies to Files-11 Structure Level 1 disks only.  Accepted, and has
+   no effect.
+
+/BADBLOCKS
+
+      /BADBLOCKS=(area[,...])
+
+   Not yet supported (%GOVAX-E-NOTYET).
+
+/CLUSTER_SIZE
+
+      /CLUSTER_SIZE=n
+
+   The volume's allocation unit, in blocks, at most 16382 and at most
+   1/50 of the volume's size.  The default is 1 for a disk of up to
+   50,000 blocks; for a larger disk it is 3, or the disk's size divided
+   by 255 * 4096 and rounded up, whichever is greater.
+
+/DATA_CHECK
+
+      /DATA_CHECK[=(option[,...])]
+
+   Records that reads (READ), writes (WRITE), or both are to be checked.
+   /DATA_CHECK alone is /DATA_CHECK=WRITE.  SHOW DEVICE/FULL displays
+   the setting.  The default is no checks.
+
+/DENSITY
+
+      /DENSITY=density
+
+   A diskette's density: SINGLE, DOUBLE, DD, HD, or ED.  Accepted, and
+   has no effect.  A tape's density on a disk is %SYSTEM-F-BADPARAM.
+
+/DIRECTORIES
+
+      /DIRECTORIES=n
+
+   Creates the master file directory, [000000], with room for n entries,
+   16 to a block: 16 to 16000.  The default is 16.
+
+/ERASE
+
+   Writes zeros over the whole disk before INITIALIZE writes the volume,
+   and sets the volume's erase attribute, so that each file is erased
+   when it is deleted.  INITIALIZE/ERASE takes longer than INITIALIZE.
+
+/EXTENSION
+
+      /EXTENSION=n
+
+   The volume's default extension quantity in blocks, 0 to 65535.  The
+   default is 5.
+
+/FILE_PROTECTION
+
+      /FILE_PROTECTION=(category[:access][,...])
+
+   The default file protection recorded in the volume's home block,
+   which only Structure Level 1 systems use.  A category you omit takes
+   its access from your default protection.
+
+/GROUP
+
+   Makes a group volume, with /NOSHARE.  The owner is your UIC group
+   with member number 0, and the protection is
+   (S:RWCD,O:RWCD,G:RWCD,W).
+
+/HEADERS
+
+      /HEADERS=n
+
+   Creates the index file with n file headers, at least 16.  The default
+   is 16.  The index file grows when it needs more.
+
+/HIGHWATER
+
+      /HIGHWATER (default)
+      /NOHIGHWATER
+
+   Turns file high-water marking on or off for the volume.
+
+/INDEX
+
+      /INDEX=position
+
+   Places the index file: BEGINNING, MIDDLE (the default), or END of the
+   volume, or BLOCK:n, at logical block n.
+
+/MAXIMUM_FILES
+
+      /MAXIMUM_FILES=n
+
+   The most files the volume can ever hold, at most its size divided by
+   the cluster size plus 1.  The default is half that.
+
+/OWNER_UIC
+
+      /OWNER_UIC=uic
+
+   The volume's owner.  The default is your UIC, [1,1] with /SYSTEM, or
+   your group with member number 0 with /GROUP.
+
+/PROTECTION
+
+      /PROTECTION=(category[:access][,...])
+
+   The volume's protection.  The access types are read (R), write (W),
+   create (C), and delete (D); execute (E) is taken as create.  A
+   category you omit takes its access from your default protection.
+   Without /PROTECTION, the volume gives all access to every category,
+   unless /GROUP or /NOSHARE says otherwise.
+
+/SHARE
+
+      /SHARE (default)
+      /NOSHARE
+
+   /SHARE gives every category all access to the volume.  /NOSHARE
+   denies access to the group and the world, or only to the world with
+   /GROUP.
+
+/STRUCTURE
+
+      /STRUCTURE=level
+
+   The Files-11 structure level.  Level 2 is the default and the only
+   level supported; level 1 is not yet supported (%GOVAX-E-NOTYET), and
+   level 5, which a VAX does not support, is %SYSTEM-F-BADPARAM.
+
+/SYSTEM
+
+   Makes a system volume, owned by [1,1] unless /OWNER_UIC says
+   otherwise, with all access to every category.  Requires a system UIC
+   or the SYSPRV privilege (%INIT-F-NOPRIV).
+
+/USER_NAME
+
+      /USER_NAME=name
+
+   The user name recorded in the volume's home block, 1 to 12 letters
+   and digits.  The default is your user name.
+
+/VERIFIED
+
+      /VERIFIED
+      /NOVERIFIED
+
+   Says whether the disk carries bad block data.  Accepted, and has no
+   effect.
+
+/WINDOWS
+
+      /WINDOWS=n
+
+   The number of mapping pointers in each file window, 7 to 80.  The
+   default is 7.
 
 2 Tapes
 

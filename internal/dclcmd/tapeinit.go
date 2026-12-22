@@ -74,6 +74,10 @@ type InitializeOptions struct {
 	HasOwner      bool
 	Protection    string
 	HasProtection bool
+
+	// Disk is the qualifiers only a disk takes (initdisk.go); a tape's
+	// INITIALIZE ignores them, as it ignores a diskette's density.
+	Disk DiskInitializeOptions
 }
 
 // initializeOperations are the operations VMS 7.1's INITIALIZE counted

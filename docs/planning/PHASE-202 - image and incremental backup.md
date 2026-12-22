@@ -296,7 +296,7 @@ The program's are Phase 197's Part B. This phase's own:
     /MAXIMUM_FILES, /HEADERS, /EXTENSION, /DIRECTORIES, /INDEX,
     /FILE_PROTECTION, and the rest of the DCL Dictionary's disk
     qualifiers (inc202's V01 at govax: IVQUAL on /CLUSTER_SIZE; govax
-    had them only on INITIALIZE/CONTAINER).
+    had them only on INITIALIZE/CONTAINER). (done 2026-12-22)
 17. DUMP/HEADER (and /FILE_HEADER), a file's header as VMS's DUMP shows
     it, held to inc202's V01 and R01 (govax's DUMP has no /HEADER).
 
@@ -318,6 +318,31 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 16: INITIALIZE of a disk takes the DCL Dictionary's disk
+  qualifiers (`dclcmd/initdisk.go`): /CLUSTER_SIZE, /DATA_CHECK,
+  /DIRECTORIES, /ERASE, /EXTENSION, /FILE_PROTECTION, /GROUP, /HEADERS,
+  /[NO]HIGHWATER, /INDEX, /MAXIMUM_FILES, /OWNER_UIC, /PROTECTION,
+  /[NO]SHARE, /STRUCTURE, /SYSTEM, /USER_NAME, /WINDOWS; /ACCESSED,
+  /VERIFIED, and a diskette's /DENSITY are taken and change nothing.
+  Before, a disk's INITIALIZE ignored /OWNER_UIC, /PROTECTION, and
+  /ERASE, which only a tape's used. rms's `InitializeAttachedWith` takes
+  an `rms.DiskInit`; ods2 v0.1.44's `InitializeOptions` gained
+  `VolumeCharacteristics` and `WindowSize` (tagged and pushed). /ERASE
+  writes zeros over the drive and sets the volume's ERASE attribute.
+  The home block's owner name is now the user's name unless /USER_NAME
+  gives one, as the Dictionary says. /SYSTEM asks a system UIC, then
+  the new rule `INITIALIZE/SYSTEM` (SYSPRV). /STRUCTURE=1 and
+  /BADBLOCKS are refused with govax's new `%GOVAX-E-NOTYET, ... is not
+  yet supported`. Unconfirmed, to be checked against inc202 where it
+  reaches them: the statuses for a value out of range or a bad user
+  name (govax: BADPARAM) and for /SYSTEM refused (INIT-F-NOPRIV);
+  whether /GROUP's protection applies without /NOSHARE (govax: always);
+  /SYSTEM's MFD, which the Dictionary says lets only system processes
+  make top-level directories (govax leaves the MFD as INITIALIZE always
+  makes it); /FILE_PROTECTION's all-access code, which ods2 takes as
+  its default (FA00). Tests: `dclcmd/initdisk_test.go`; HELP INITIALIZE's
+  new Qualifiers subtopic and USERS-GUIDE.md's table.
 
 - Subtasks 1 and 2: the probe inc202 (`testdata/inc202`, its
   README.md), 22 cases. A small volume made on a blank RX33 in DUA2:

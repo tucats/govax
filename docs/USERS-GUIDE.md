@@ -6634,6 +6634,39 @@ $ MOUNT DUA2: SCRATCH
 %MOUNT-I-MOUNTED, SCRATCH mounted on _GOVAX$DUA2:
 ```
 
+The disk qualifiers set the new volume's parameters, as the DCL
+Dictionary describes them:
+
+| Qualifier | Sets |
+| --- | --- |
+| `/CLUSTER_SIZE=n` | The allocation unit, in blocks (at most 16382, and 1/50 of the volume) |
+| `/DATA_CHECK[=(READ,WRITE)]` | Checks on reads, writes, or both; `WRITE` alone by default |
+| `/DIRECTORIES=n` | Room in the MFD for n entries, 16 to 16000 |
+| `/ERASE` | Zeros over the whole disk first, and the volume's erase attribute |
+| `/EXTENSION=n` | The default extension quantity, 0 to 65535 blocks (5) |
+| `/FILE_PROTECTION=code` | The home block's default file protection, which only Structure Level 1 systems use |
+| `/GROUP` | A group volume: owner [group,0], protection (S:RWCD,O:RWCD,G:RWCD,W) |
+| `/HEADERS=n` | The index file's initial headers, at least 16 |
+| `/[NO]HIGHWATER` | File high-water marking (on) |
+| `/INDEX=position` | The index file at the `BEGINNING`, `MIDDLE` (the default), or `END`, or at `BLOCK:n` |
+| `/MAXIMUM_FILES=n` | The most files the volume can hold |
+| `/OWNER_UIC=uic` | The owner (your UIC) |
+| `/PROTECTION=code` | The volume's protection, with R, W, C, and D; categories you omit come from your default protection |
+| `/[NO]SHARE` | All access to everyone (`/SHARE`, the default), or none to the group and the world |
+| `/SYSTEM` | A system volume, owned by [1,1]; requires a system UIC or SYSPRV |
+| `/USER_NAME=name` | The home block's user name, 1 to 12 letters and digits (yours) |
+| `/WINDOWS=n` | Mapping pointers in a file window, 7 to 80 (7) |
+
+`/ACCESSED`, `/VERIFIED`, and a diskette's `/DENSITY` (`SINGLE`,
+`DOUBLE`, `DD`, `HD`, or `ED`) are accepted and have no effect.
+`/STRUCTURE=2` is the default; `/STRUCTURE=1` and `/BADBLOCKS` are not
+yet supported (`%GOVAX-E-NOTYET`). A value out of its range is
+`%SYSTEM-F-BADPARAM`.
+
+```text
+$ INITIALIZE/CLUSTER_SIZE=2/MAXIMUM_FILES=300/NOHIGHWATER DUA2: SCRATCH
+```
+
 **A tape.** Given a tape drive (`MUA0:` to `MUA3:`), `INITIALIZE`
 writes a new ANSI labeled volume over the reel in it, as VMS 7.1 writes
 one: a VOL1 label with the volume's label, a VOL2 label with its owner

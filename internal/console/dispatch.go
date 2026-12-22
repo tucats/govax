@@ -2123,7 +2123,9 @@ func splitValueList(value string) []string {
 }
 
 // initializeOptions are INITIALIZE device label's qualifiers, a tape's
-// (docs/planning/PHASE-199 - ANSI tape volumes.md, subtask 2).
+// (docs/planning/PHASE-199 - ANSI tape volumes.md, subtask 2) and a
+// disk's (docs/planning/PHASE-202 - image and incremental backup.md,
+// subtask 16).
 func initializeOptions(r *dcl.Result) (dclcmd.InitializeOptions, error) {
 	asserted := func(name string) bool { return r.Present(name) && !r.Negated(name) }
 
@@ -2133,12 +2135,20 @@ func initializeOptions(r *dcl.Result) (dclcmd.InitializeOptions, error) {
 	}
 
 	if asserted("DENSITY") {
-		density, ok := dclcmd.ParseTapeDensity(r.String("DENSITY"))
-		if !ok {
+		text := r.String("DENSITY")
+
+		switch density, ok := dclcmd.ParseTapeDensity(text); {
+		case ok && !strings.EqualFold(strings.TrimSpace(text), "DEFAULT"):
+			o.Density, o.HasDensity = density, true
+		case dclcmd.IsDiskDensity(text):
+			o.Disk.Density = strings.ToUpper(strings.TrimSpace(text))
+		default:
 			return o, vmserrors.New(vmserrors.SS_BADPARAM)
 		}
+	}
 
-		o.Density, o.HasDensity = density, true
+	if err := diskInitializeOptions(r, &o.Disk); err != nil {
+		return o, err
 	}
 
 	if asserted("LABEL") {
@@ -2163,4 +2173,64 @@ func initializeOptions(r *dcl.Result) (dclcmd.InitializeOptions, error) {
 	}
 
 	return o, nil
+}
+
+// diskInitializeOptions reads INITIALIZE's disk qualifiers into d
+// (dclcmd/initdisk.go). A negative count is %SYSTEM-F-BADPARAM.
+func diskInitializeOptions(r *dcl.Result, d *dclcmd.DiskInitializeOptions) error {
+	asserted := func(name string) bool { return r.Present(name) && !r.Negated(name) }
+
+	counts := []struct {
+		name  string
+		value *uint32
+		has   *bool
+	}{
+		{"CLUSTER_SIZE", &d.ClusterSize, nil},
+		{"DIRECTORIES", &d.Directories, nil},
+		{"EXTENSION", &d.Extension, &d.HasExtension},
+		{"HEADERS", &d.Headers, nil},
+		{"MAXIMUM_FILES", &d.MaxFiles, &d.HasMaxFiles},
+		{"WINDOWS", &d.Windows, nil},
+		{"STRUCTURE", &d.Structure, &d.HasStructure},
+	}
+
+	for _, q := range counts {
+		if !asserted(q.name) {
+			continue
+		}
+
+		n := r.Int(q.name)
+		if n < 0 || n > 1<<32-1 {
+			return vmserrors.New(vmserrors.SS_BADPARAM)
+		}
+
+		*q.value = uint32(n)
+		if q.has != nil {
+			*q.has = true
+		}
+	}
+
+	if asserted("FILE_PROTECTION") {
+		d.FileProtection, d.HasFileProtection = strings.Join(r.List("FILE_PROTECTION"), ","), true
+	}
+
+	d.Group = asserted("GROUP")
+	d.System = asserted("SYSTEM")
+	d.NoShare = r.Present("SHARE") && r.Negated("SHARE")
+	d.NoHighWater = r.Present("HIGHWATER") && r.Negated("HIGHWATER")
+	d.BadBlocks = asserted("BADBLOCKS")
+
+	if asserted("DATA_CHECK") {
+		d.DataCheck, d.HasDataCheck = r.List("DATA_CHECK"), true
+	}
+
+	if asserted("INDEX") {
+		d.Index = r.String("INDEX")
+	}
+
+	if asserted("USER_NAME") {
+		d.UserName, d.HasUserName = r.String("USER_NAME"), true
+	}
+
+	return nil
 }

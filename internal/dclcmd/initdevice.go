@@ -108,8 +108,9 @@ func (c *Context) deviceExists(physical string) bool {
 //
 // INIT's statuses carry STS$M_INHIB_MSG, the message shown, as MOUNT's do.
 //
-// A tape drive's reel gets an ANSI volume instead (tapeinit.go), with
-// o's qualifiers, which a disk's INITIALIZE doesn't take.
+// A disk's volume takes o's disk qualifiers (initdisk.go); a tape
+// drive's reel gets an ANSI volume instead (tapeinit.go), with o's
+// tape qualifiers.
 func (c *Context) InitializeDevice(device, label string, o InitializeOptions) error {
 	label = strings.ToUpper(strings.TrimSpace(label))
 	for label == "" {
@@ -169,7 +170,12 @@ func (c *Context) InitializeDevice(device, label string, o InitializeOptions) er
 		return mountFailure(vmserrors.INIT_WRITLCK)
 	}
 
-	if err := c.Mounts.InitializeAttached(physical, label, c.processUIC()); err != nil {
+	in, err := c.diskInit(label, o)
+	if err != nil {
+		return err
+	}
+
+	if err := c.Mounts.InitializeAttachedWith(physical, in); err != nil {
 		return vmserrors.Wrap(vmserrors.CLI_INITFAIL, rms.ExplainOwn(err, true), device)
 	}
 
