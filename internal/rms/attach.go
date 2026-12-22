@@ -93,6 +93,11 @@ type AttachOptions struct {
 	// may go in (containerkind.Disk or Tape), or Unknown when no list
 	// gives one.
 	Class containerkind.Kind
+
+	// Step, for a reel, is its series' stepper, called when the reel is
+	// unloaded (reelstep.go); Stacked marks a reel the stepper loaded.
+	Step    ReelStepper
+	Stacked bool
 }
 
 // Attachment describes one drive's container.
@@ -116,6 +121,11 @@ type Attachment struct {
 
 	// Tape is set for a reel in a tape drive (tapeattach.go).
 	Tape bool
+
+	// Stepping is set for a reel with a stepper, which loads the next
+	// reel of its series when this one is unloaded; Stacked for a reel
+	// the stepper loaded (reelstep.go).
+	Stepping, Stacked bool
 }
 
 // attachment is an Attachment with its open file.
@@ -138,6 +148,9 @@ type attachment struct {
 	// tape is a reel's open tape image, over file; nil for a disk's
 	// container.
 	tape *tapeimage.Tape
+
+	// step is a reel's stepper (reelstep.go), nil for none.
+	step ReelStepper
 }
 
 // AttachedError is an attach to a drive that has a container already:

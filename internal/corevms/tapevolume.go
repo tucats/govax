@@ -67,7 +67,22 @@ type TapeVolumeWait struct {
 	// abandoned says a MOUNT was aborted: the process waits for a reel
 	// loaded in the drive, asking nothing.
 	abandoned bool
+
+	// stacked says the drive's stacker loaded a reel when the last was
+	// unloaded, which is taken as REPLY/TO's answer, nobody asked
+	// (docs/planning/PHASE-203 - tapes milestone.md, Decision 3).
+	stacked bool
+
+	// stackerRefused counts the reels the stacker loaded that the wait
+	// refused: past maxStackerRefused, the operators are asked, so that
+	// a series of wrong reels, or blank ones made for a write-locked
+	// drive, can't go on without end.
+	stackerRefused int
 }
+
+// maxStackerRefused is how many reels the stacker loads for one wait
+// that are refused before the operators are asked instead.
+const maxStackerRefused = 8
 
 // TapeVolume is env's process's wait for the volume need asks for: the
 // one under way on need's drive, or a new one, which asks the TAPES
@@ -81,15 +96,67 @@ func (env *Environment) TapeVolume(need *rms.TapeVolumeNeeded) *TapeVolumeWait {
 	if w == nil {
 		w = &TapeVolumeWait{env: env, device: need.Device}
 		env.tapeWaits[need.Device] = w
-		w.ask(*need)
+
+		if stacked, _ := env.Mounts.ReelStacked(need.Device); stacked {
+			w.need, w.stacked = *need, true
+		} else {
+			w.ask(*need)
+		}
 	}
 
 	return w
 }
 
+// stackerAnswer is the answer a reel the stacker loaded gives: the
+// reel taken as REPLY/TO takes it, or, for a blank one, initialized
+// with the label asked for (newLabel) without being read, as
+// REPLY/BLANK_TAPE initializes one: a blank reel has nothing to read,
+// which REPLY/INITIALIZE_TAPE's read would report as an error.
+func (w *TapeVolumeWait) stackerAnswer() rms.TapeVolumeAnswer {
+	if _, blank := w.env.Mounts.ReelStacked(w.device); blank {
+		return rms.TapeVolumeAnswer{Label: w.newLabel(), Blank: true}
+	}
+
+	// The reply's text is the label asked for, or, for a request with
+	// none (a set mounted with one label, read past its first volume),
+	// the reel's own, as an operator would read it from the reel and
+	// reply with it; the set's identifier is still checked.
+	label := w.need.Label
+	if label == "" {
+		if labels, err := w.env.Mounts.ReadTapeLabels(w.device); err == nil && labels.Labeled() {
+			label = labels.Volume.ID
+		}
+	}
+
+	return rms.TapeVolumeAnswer{Label: label}
+}
+
+// newLabel is the label a blank reel the stacker loaded is initialized
+// with: the label asked for, or, for a request with none (a new volume
+// written past the end of a set mounted with one label), the label
+// BACKUP would give the volume (rms.NextVolumeLabel), from the label of
+// the volume before it. Where VMS's operator replies with a label of
+// their choosing, this choice is govax's (unconfirmed).
+func (w *TapeVolumeWait) newLabel() string {
+	if w.need.Label != "" {
+		return w.need.Label
+	}
+
+	last := ""
+	if m, ok := w.env.Mounts.TapeMounted(w.device); ok {
+		last = m.Volume.ID
+	}
+
+	return rms.NextVolumeLabel(last, w.need.Relative)
+}
+
 // Ready reports whether w's wait is over: an operator has answered, or,
 // after a MOUNT aborted, a reel is in the drive.
 func (w *TapeVolumeWait) Ready() bool {
+	if w.stacked {
+		return true
+	}
+
 	if w.abandoned {
 		_, loaded := w.env.Mounts.Tape(w.device)
 
@@ -107,6 +174,12 @@ func (w *TapeVolumeWait) Ready() bool {
 // Otherwise the process waits on (Ready), the operators perhaps asked
 // again.
 func (w *TapeVolumeWait) Step() (done bool, err error) {
+	if w.stacked {
+		w.stacked = false
+
+		return w.take(w.stackerAnswer())
+	}
+
 	if w.abandoned {
 		if !w.Ready() {
 			return false, nil
@@ -166,6 +239,20 @@ func (w *TapeVolumeWait) take(a rms.TapeVolumeAnswer) (bool, error) {
 
 	if need := rms.AsTapeVolumeNeeded(err); need != nil {
 		w.abandoned = false
+
+		// The reel refused was unloaded, and the stacker may have loaded
+		// the next, which is taken in its turn; the operators are told
+		// why the last was refused, as they are before a request.
+		w.stackerRefused++
+
+		stacked, _ := env.Mounts.ReelStacked(w.device)
+		if stacked && need.Trouble != rms.TapeTroubleWriteLocked && w.stackerRefused <= maxStackerRefused {
+			w.tellTrouble(*need)
+			w.need, w.stacked = *need, true
+
+			return w.Step()
+		}
+
 		w.ask(*need)
 
 		return false, nil
@@ -195,19 +282,7 @@ func (w *TapeVolumeWait) ask(need rms.TapeVolumeNeeded) {
 	env := w.env
 	name := env.tapeDriveName(need.Device)
 
-	switch need.Trouble {
-	case rms.TapeTroubleWrongVolume:
-		env.tapeNotice(fmt.Sprintf("%s not on %s", need.Label, name))
-	case rms.TapeTroubleBlank:
-		env.tapeNotice("I/O error initializing volume on " + name)
-		env.tapeNotice("parity error")
-	case rms.TapeTroubleNotExpired:
-		// Unconfirmed: VMS's words.
-		env.tapeNotice(fmt.Sprintf("volume %s on %s has not expired", need.Refused, name))
-	case rms.TapeTroubleWriteLocked:
-		// Unconfirmed: VMS's words.
-		env.tapeNotice(fmt.Sprintf("%s is write locked", name))
-	}
+	w.tellTrouble(need)
 
 	if w.request != nil {
 		env.EndMountRequest(w.request, false)
@@ -221,6 +296,27 @@ func (w *TapeVolumeWait) ask(need rms.TapeVolumeNeeded) {
 	env.newOperatorRequest(opcClassTapes, text, w.request.r)
 }
 
+// tellTrouble tells the TAPES operators why the last reel was refused,
+// if one was.
+func (w *TapeVolumeWait) tellTrouble(need rms.TapeVolumeNeeded) {
+	env := w.env
+	name := env.tapeDriveName(need.Device)
+
+	switch need.Trouble {
+	case rms.TapeTroubleWrongVolume:
+		env.tapeNotice(fmt.Sprintf("%s not on %s", need.Label, name))
+	case rms.TapeTroubleBlank:
+		env.tapeNotice("I/O error initializing volume on " + name)
+		env.tapeNotice("parity error")
+	case rms.TapeTroubleNotExpired:
+		// Unconfirmed: VMS's words.
+		env.tapeNotice(fmt.Sprintf("volume %s on %s has not expired", need.Refused, name))
+	case rms.TapeTroubleWriteLocked:
+		// Unconfirmed: VMS's words.
+		env.tapeNotice(fmt.Sprintf("%s is write locked", name))
+	}
+}
+
 // Unanswerable reports whether no one can answer w: in a single-user
 // system the console's own process waits with nothing else running, so
 // that no REPLY can be typed, as for MOUNT's operator-assisted mount
@@ -228,6 +324,10 @@ func (w *TapeVolumeWait) ask(need rms.TapeVolumeNeeded) {
 // request made (the console, an operator terminal, sees it) and then
 // canceled.
 func (w *TapeVolumeWait) Unanswerable() bool {
+	if w.stacked {
+		return false
+	}
+
 	return !w.env.Multiuser() && w.env.JobModeName() == "INTERACTIVE"
 }
 
@@ -282,6 +382,14 @@ func (env *Environment) awaitTapeVolume(need *rms.TapeVolumeNeeded) error {
 		}
 
 		return nil
+	}
+
+	// A reel the stacker loaded, refused, leaves a request that no one
+	// may be able to answer either.
+	if w.Unanswerable() {
+		w.Cancel()
+
+		return &rms.TapeVolumeFailure{Err: rms.ErrTapeVolumeAborted}
 	}
 
 	return env.waitOn(sched.StateLEF, sched.ResourceNone, eventFlagBoost, w.Ready)

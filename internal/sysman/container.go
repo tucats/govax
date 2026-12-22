@@ -18,7 +18,7 @@ import (
 // SYSMAN's own ATTACH is DCL's process ATTACH, so these are a component
 // with functions, as DISKQUOTA's are.
 //
-//	CONTAINER ATTACH device container [/NOWRITE] [/CREATE] [/CAPACITY=m]
+//	CONTAINER ATTACH device container [/NOWRITE] [/CREATE] [/CAPACITY=m] [/STEP]
 //	CONTAINER DETACH device
 //	CONTAINER SHOW [device]
 //
@@ -54,6 +54,11 @@ type AttachRequest struct {
 	Device, Name        string
 	WriteLocked, Create bool
 	Capacity            string
+
+	// Step is /STEP: the reel the first of a series the drive's
+	// stacker loads in turn (docs/planning/PHASE-203 - tapes
+	// milestone.md, Decision 3).
+	Step bool
 }
 
 // containerAttach is CONTAINER ATTACH.
@@ -69,6 +74,7 @@ func (u *Utility) containerAttach(r *dcl.Result) error {
 		Name:        strings.TrimSpace(r.String("CONTAINER")),
 		WriteLocked: r.Negated("WRITE"),
 		Create:      r.Present("CREATE") && !r.Negated("CREATE"),
+		Step:        r.Present("STEP") && !r.Negated("STEP"),
 	}
 
 	if r.Present("CAPACITY") {
@@ -239,7 +245,8 @@ func (u *Utility) containerLabel(a rms.Attachment) string {
 // containerStatus is a's state: mounted or not, write-locked, and
 // static, an attachment that outlives its volume's mounts (CONTAINER
 // ATTACH's, the command line's), or dynamic, one that DISMOUNT ends
-// (MOUNT/CONTAINER's).
+// (MOUNT/CONTAINER's); and stepping, a reel of a series that the
+// drive's stacker follows with the next.
 func (u *Utility) containerStatus(a rms.Attachment) string {
 	var words []string
 
@@ -258,6 +265,10 @@ func (u *Utility) containerStatus(a rms.Attachment) string {
 		words = append(words, "dynamic")
 	} else {
 		words = append(words, "static")
+	}
+
+	if a.Stepping {
+		words = append(words, "stepping")
 	}
 
 	return strings.Join(words, ", ")

@@ -62,6 +62,35 @@ func (env *Environment) ContainerDetached(device, name, path string) {
 	env.containerNews("Container "+shownContainer(name, path)+" detached from "+env.fullDeviceName(device), path)
 }
 
+// ContainerStepped tells the operators that device's stacker loaded the
+// next reel of its series, the container name (host file path), after
+// an unload (docs/planning/PHASE-203 - tapes milestone.md, Decision 3):
+// the TAPES operators too, whose volume requests it answers.
+func (env *Environment) ContainerStepped(device, name, path string, writeLocked bool) {
+	how := "loaded in"
+	if writeLocked {
+		how = "loaded write-locked in"
+	}
+
+	env.stackerNews("Container "+shownContainer(name, path)+" "+how+" "+env.fullDeviceName(device)+" by its stacker", path)
+}
+
+// ContainerSeriesEnded tells the operators that device's stacker has no
+// reel to load after the container name (host file path): the drive is
+// left empty, and why is the reason.
+func (env *Environment) ContainerSeriesEnded(device, name, path, reason string) {
+	env.stackerNews("The stacker of "+env.fullDeviceName(device)+" has no reel after "+shownContainer(name, path), path)
+
+	if reason != "" {
+		env.stackerNews(reason, "")
+	}
+}
+
+// stackerNews is containerNews to the tape operators as well.
+func (env *Environment) stackerNews(text, path string) {
+	env.newsTo(containerClasses|opcClassTapes, text, path)
+}
+
 // ContainerNotice tells the operators text, a container's news that
 // isn't an attach or a detach: a list that can't be used.
 func (env *Environment) ContainerNotice(text string) {
@@ -71,6 +100,11 @@ func (env *Environment) ContainerNotice(text string) {
 // containerNews sends text as a message from env's user; the log adds
 // the host file, path, when it isn't the name already in text.
 func (env *Environment) containerNews(text, path string) {
+	env.newsTo(containerClasses, text, path)
+}
+
+// newsTo sends text to the operator classes, as containerNews does.
+func (env *Environment) newsTo(classes uint32, text, path string) {
 	if env.System == nil || env.System.Operator == nil || env.Process == nil {
 		return
 	}
@@ -82,7 +116,7 @@ func (env *Environment) containerNews(text, path string) {
 		logLines = append(append([]string(nil), lines...), "Host file "+path)
 	}
 
-	env.opcomSendLogged(containerClasses, nil, lines, logLines)
+	env.opcomSendLogged(classes, nil, lines, logLines)
 }
 
 // fullDeviceName is device (DUA1) as OPCOM names a device,

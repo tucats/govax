@@ -80,6 +80,9 @@ func openTapeAttachment(key, path string, o AttachOptions, a *attachment, locked
 	a.WriteLocked = locked
 	a.Kind = o.Kind
 	a.Tape = true
+	a.step = o.Step
+	a.Stepping = o.Step != nil
+	a.Stacked = o.Stacked
 
 	if a.Name == "" {
 		a.Name = path

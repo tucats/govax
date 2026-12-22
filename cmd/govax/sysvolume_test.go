@@ -322,6 +322,7 @@ func TestRun_attachTape(t *testing.T) {
 	mountRequests = []mountRequest{
 		{device: "MUA0", path: blank, write: true, attachOnly: true},
 		{device: "MUA3:", path: made, write: true, attachOnly: true, create: true},
+		{device: "MUA1", path: filepath.Join(dir, "step_01.tap"), write: true, attachOnly: true, create: true, step: true},
 	}
 
 	var buf bytes.Buffer
@@ -333,6 +334,7 @@ func TestRun_attachTape(t *testing.T) {
 	for _, want := range []*regexp.Regexp{
 		regexp.MustCompile(`(?m)^_[A-Z0-9_]+\$MUA0: +blank\.tap +\(none\) +not mounted, static$`),
 		regexp.MustCompile(`(?m)^_[A-Z0-9_]+\$MUA3: +made\.tap +\(none\) +not mounted, static$`),
+		regexp.MustCompile(`(?m)^_[A-Z0-9_]+\$MUA1: +step_01\.tap +\(none\) +not mounted, static, stepping$`),
 	} {
 		if !want.MatchString(buf.String()) {
 			t.Errorf("no line matching %s:\n%s", want, buf.String())
@@ -349,5 +351,14 @@ func TestRun_attachTape(t *testing.T) {
 	err := run(nil, 0, 0, &buf, emptyStdin(), []string{"SHOW DEVICE MU"})
 	if err == nil || !strings.Contains(err.Error(), "NOSUCHDEV") {
 		t.Errorf("--attach MUA4: run = %v, want NOSUCHDEV\n%s", err, buf.String())
+	}
+
+	// --attach-step of a disk drive is refused.
+	mountRequests = []mountRequest{{device: "DUA2", path: blank, write: true, attachOnly: true, step: true}}
+	buf.Reset()
+
+	err = run(nil, 0, 0, &buf, emptyStdin(), []string{"SHOW DEVICE MU"})
+	if err == nil || !strings.Contains(err.Error(), "STEPDISK") {
+		t.Errorf("--attach-step DUA2: run = %v, want STEPDISK\n%s", err, buf.String())
 	}
 }

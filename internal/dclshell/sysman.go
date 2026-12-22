@@ -202,7 +202,7 @@ func (c *Interpreter) sysmanAttach(req sysman.AttachRequest) (rms.Attachment, er
 	}
 
 	a, err := cmd.AttachContainer(dclcmd.ContainerRequest{Device: req.Device, Name: req.Name,
-		WriteLocked: req.WriteLocked, Kind: rms.AttachStanding, Create: req.Create, Capacity: capacity})
+		WriteLocked: req.WriteLocked, Kind: rms.AttachStanding, Create: req.Create, Capacity: capacity, Step: req.Step})
 
 	return a, sysmanContainerFailure(cmd, err)
 }

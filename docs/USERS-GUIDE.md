@@ -1128,6 +1128,8 @@ Global options precede the subcommand or command.
 | `--attach DEV=FILE` | Put the container `FILE` in drive `DEV` and leave its volume unmounted, as SYSMAN's `CONTAINER ATTACH` does, so that a `MOUNT DEV: label` in a command procedure finds it ([Containers in drives](#containers-in-drives)). The container stays in the drive across `DISMOUNT`. Like `--mount`, it needs no privilege and ignores `containers.json`. This option can be repeated. |
 | `--attach-nowrite DEV=FILE` | The same, with the drive write-locked: every mount of the volume is read-only. |
 | `--attach-create DEV=FILE` | Put the reel `FILE` in tape drive `DEV`, making it blank (an empty file) if it doesn't exist. `--attach` and `--attach-nowrite` take tape drives too; a reel goes in after `STARTUP.COM` has defined the tape drives ([Containers in drives](#containers-in-drives)). |
+| `--attach-step DEV=FILE` | Put the reel `FILE` in tape drive `DEV` as the first reel of a series that the drive's stacker loads in turn, as `CONTAINER ATTACH/STEP` does ([Files on a tape](#files-on-a-tape)). |
+| `--attach-step-create DEV=FILE` | The same, with each reel of the series made blank if its file doesn't exist. |
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, `--user` (or the `GOVAX_DEFAULT_USER` environment variable) names an account to log in at the console at boot, without it the console waits for a login, and `vax.default.user` is ignored; `--user` then needs a console with a terminal, and when `vax.console.logout.shutdown` is true, the account must be authorized SYSPRV or SETPRV. |
@@ -6644,7 +6646,9 @@ volume. The label of the next volume is the next one that `/LABEL`
 specifies, or else the first four characters of the label before it
 followed by the volume number (MV0002 follows MV0001). Load the next
 reel (another user can run SYSMAN's CONTAINER ATTACH, or a script can
-use ATTACH REEL) and answer YES:
+use ATTACH REEL) and answer YES. A drive with a stacker has the next
+reel loaded already, so BACKUP doesn't ask ([Files on a
+tape](#files-on-a-tape)):
 
 ```text
 $ BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA0:MV.BCK/REWIND/LABEL=MV0001
@@ -7705,7 +7709,48 @@ before the one loaded. The rules:
   nothing, until a reel is loaded.
 - SHOW DEVICE names the volume now in the drive.
 - At a single-user govax's terminal nobody can answer, so the operation
-  fails at once.
+  fails at once, unless the drive has a stacker.
+
+A tape drive can have a *stacker*, like a DEC tape loader that loads
+the next cartridge when the drive unloads one. You give a drive a
+stacker when you attach its first reel, with `CONTAINER ATTACH/STEP` in
+SYSMAN or `--attach-step DEV=FILE` on the command line. The reels form
+a series. The name of each reel is the name of the reel before it,
+with the last number in the file name increased by one, and the number
+keeps its width: `WEEK_01.TAP`, `WEEK_02.TAP`, and so on.
+
+When the drive unloads a reel, the stacker loads the next reel of the
+series. `DISMOUNT`, `SET MAGTAPE/UNLOAD`, and a volume set's switch to
+its next volume all unload the reel. The operators are told of each
+reel that the stacker loads:
+
+```text
+$ MOUNT MUA0: WEEK1
+%MOUNT-I-MOUNTED, WEEK1 mounted on _GOVAX$MUA0:
+$ DISMOUNT MUA0:
+%%%%%%%%%%%  OPCOM  22-DEC-2026 11:12:18.00  %%%%%%%%%%%
+Message from user SYSTEM on GOVAX
+Container "week_02.tap" loaded in _GOVAX$MUA0: by its stacker
+```
+
+When a volume set needs its next volume, the reel that the stacker
+loaded is used, and nobody is asked for it. This works at a single-user
+govax too. If the reel is blank, it is initialized with the label that
+is asked for. If no label is asked for, the label is the first four
+characters of the label of the volume before it, and the volume's
+number in two digits: `SET1` is followed by `SET102`. A reel with
+another label is unloaded, and the stacker loads the next. A save set
+that continues on the next reel works the same way: BACKUP finds the
+reel that the stacker loaded already in the drive, so it doesn't ask
+you to load it. BACKUP still checks the reel's label, and for a blank
+reel asks whether to overwrite it.
+
+Without `/CREATE` (or with `--attach-step` rather than
+`--attach-step-create`), the series ends at the first file that
+doesn't exist. The drive stays empty, and the operators are told. With
+`/CREATE`, each missing file is created as a blank reel. `CONTAINER
+DETACH` takes the reel out of the drive and ends the series. `CONTAINER
+SHOW` adds `stepping` to the status of a drive with a stacker.
 
 #### SET MAGTAPE
 

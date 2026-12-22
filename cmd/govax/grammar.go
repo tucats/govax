@@ -189,6 +189,11 @@ type mountRequest struct {
 	// its file doesn't exist (docs/planning/PHASE-197 - tapes plan and
 	// containers.md, Decision 6).
 	create bool
+
+	// step is --attach-step's and --attach-step-create's: the reel the
+	// first of a series the drive's stacker loads in turn
+	// (docs/planning/PHASE-203 - tapes milestone.md, Decision 3).
+	step bool
 }
 
 // systemFlags are the system volume's options. An empty string is an
@@ -333,6 +338,20 @@ var grammar = []cli.Option{
 		ParameterDescription: "device=file",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach-create", true) },
+	},
+	{
+		LongName:             "attach-step",
+		Description:          "Put the first reel of a series in a tape drive, the next loaded when one is unloaded (DEVICE=file; repeatable)",
+		ParameterDescription: "device=file",
+		OptionType:           cli.StringType,
+		Action:               func(c *cli.Context) error { return addAttach(c, "attach-step", true) },
+	},
+	{
+		LongName:             "attach-step-create",
+		Description:          "The same as --attach-step, each reel made blank if its file doesn't exist (DEVICE=file; repeatable)",
+		ParameterDescription: "device=file",
+		OptionType:           cli.StringType,
+		Action:               func(c *cli.Context) error { return addAttach(c, "attach-step-create", true) },
 	},
 	{
 		LongName:             "user",
@@ -1381,8 +1400,9 @@ func addMount(c *cli.Context, name string, write bool) error {
 	return nil
 }
 
-// addAttach records one --attach or --attach-nowrite option, as addMount
-// records --mount.
+// addAttach records one --attach, --attach-nowrite, --attach-create,
+// --attach-step, or --attach-step-create option, as addMount records
+// --mount.
 func addAttach(c *cli.Context, name string, write bool) error {
 	text, _ := c.String(name)
 
@@ -1392,7 +1412,8 @@ func addAttach(c *cli.Context, name string, write bool) error {
 	}
 
 	mountRequests = append(mountRequests, mountRequest{device: device, path: path, write: write, attachOnly: true,
-		create: name == "attach-create"})
+		create: name == "attach-create" || name == "attach-step-create",
+		step:   strings.HasPrefix(name, "attach-step")})
 
 	return nil
 }

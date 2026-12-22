@@ -501,7 +501,8 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		}
 
 		if m.attachOnly {
-			if err := c.Commands().AttachStanding(device, m.path, m.write, m.create); err != nil {
+			if err := c.Commands().AttachStandingWith(device, m.path, dclcmd.StandingAttach{
+				Write: m.write, Create: m.create, Step: m.step}); err != nil {
 				return err
 			}
 
@@ -560,7 +561,8 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// defined; a drive it didn't define is NOSUCHDEV, which ends govax
 	// as any other --attach's failure does.
 	for _, m := range tapeRequests {
-		if err := c.Commands().AttachStanding(c.Commands().ResolveUnit(m.device), m.path, m.write, m.create); err != nil {
+		if err := c.Commands().AttachStandingWith(c.Commands().ResolveUnit(m.device), m.path, dclcmd.StandingAttach{
+			Write: m.write, Create: m.create, Step: m.step}); err != nil {
 			return err
 		}
 	}

@@ -401,7 +401,9 @@ func (u *TapeUnit) Unload() (TapeResult, error) {
 
 // detachReel takes the reel out of device's drive whatever is mounted
 // there, as an unload does: a reel's foreign mount can't stop the tape
-// from leaving its drive. err is a host failure closing the file.
+// from leaving its drive. A reel of a series is followed by the next,
+// which its stepper loads (reelstep.go). err is a host failure closing
+// the file.
 func (t *MountTable) detachReel(device string) error {
 	a, ok := t.attached[device]
 	if !ok || a.tape == nil {
@@ -409,8 +411,11 @@ func (t *MountTable) detachReel(device string) error {
 	}
 
 	t.removeAttachment(device, a)
+	err := a.file.Close()
 
-	return a.file.Close()
+	t.stepReel(device, a)
+
+	return err
 }
 
 // Read reads the next record, forward or (reverse) backward, for a

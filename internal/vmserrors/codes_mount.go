@@ -46,6 +46,11 @@ const (
 	// drive (rms's WrongKindError).
 	mountIsTape
 	mountIsDisk
+
+	// Phase 203: STEPDISK and NOSERIES, a stepping attach of a disk
+	// drive or of a name with no number (dclcmd's containers.go).
+	mountStepDisk
+	mountNoSeries
 )
 
 // MountContainerCodes are MOUNT/CONTAINER's refusals, by ident, the same
@@ -65,6 +70,8 @@ var MountContainerCodes = map[string]uint32{
 	"CREATEDISK": MOUNTFacility<<FacilityPosition | mountCreateDisk<<MessagePosition | StatusSevere,
 	"ISTAPE":     MOUNTFacility<<FacilityPosition | mountIsTape<<MessagePosition | StatusSevere,
 	"ISDISK":     MOUNTFacility<<FacilityPosition | mountIsDisk<<MessagePosition | StatusSevere,
+	"STEPDISK":   MOUNTFacility<<FacilityPosition | mountStepDisk<<MessagePosition | StatusSevere,
+	"NOSERIES":   MOUNTFacility<<FacilityPosition | mountNoSeries<<MessagePosition | StatusSevere,
 }
 
 // MOUNT facility status codes.
@@ -287,6 +294,8 @@ func init() {
 		"CREATEDISK": "!S is not a tape drive - omit /CREATE",
 		"ISTAPE":     "container !S is a tape reel, not a disk",
 		"ISDISK":     "container !S is a disk, not a tape reel",
+		"STEPDISK":   "!S is not a tape drive - omit /STEP",
+		"NOSERIES":   "container !S has no number to step to the next reel",
 	} {
 		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
 	}

@@ -85,7 +85,10 @@ What the phases before it left (2026-12-22):
    answer without asking the operators, and initializes a blank one it
    made with the label asked for, as REPLY/INITIALIZE_TAPE would;
    BACKUP still asks its question, which the user at the terminal
-   answers.
+   answers. *(As built: a blank reel is answered as REPLY/BLANK_TAPE,
+   which doesn't read it; a request with no label gets BACKUP's next
+   label rule; and BACKUP, finding the next reel loaded, asks nothing
+   but its label check. See the log.)*
 4. **`docs/USING-TAPES.md`** is a user's manual, following
    STYLE-GUIDE.md, citing no phase numbers: tapes from a user's view,
    every part, and the `.tap` format told for a user.
@@ -99,7 +102,7 @@ What the phases before it left (2026-12-22):
    connection. (done 2026-12-22)
 2. `internal/tapehost` and `govax tape files`, `extract`, and `build`.
    (done 2026-12-22)
-3. Reel stepping (Decision 3).
+3. Reel stepping (Decision 3). (done 2026-12-22)
 4. The milestone probe `testdata/ms203` written, its fixture built by
    `govax tape build`, run at govax; handed to the author for the simh
    VAX.
@@ -128,6 +131,49 @@ Started 2026-12-22.
 
 ### 2026-12-22
 
+- Subtask 3: reel stepping. rms carries a stepper on a reel's
+  attachment (`rms/reelstep.go`, `AttachOptions.Step`), called by
+  `detachReel` once the reel is out, so every unload steps: IO$_UNLOAD,
+  DISMOUNT, SET MAGTAPE/UNLOAD, and a volume set's switch.
+  `NextReelName` counts up the last run of digits in the file's name,
+  its width kept (not the directory's or the type's digits). dclcmd
+  makes the stepper (`dclcmd/reelstep.go`) in `AttachContainer`, the
+  one place, from the attach that asked: a trusted series stays
+  trusted, a listed one looks each next name up in the list read again
+  (failing closed), and a path series, having passed OPER and the host
+  gate once, only changes the number in the file's name. Without
+  Create a missing file ends the series. The operators (DISKS,
+  DEVICES, and TAPES) are told of each reel loaded and of a series'
+  end (`ContainerStepped`, `ContainerSeriesEnded`, govax's words).
+  SYSMAN's CONTAINER ATTACH/STEP, SHOW's "stepping", STEPDISK and
+  NOSERIES in both facilities; `--attach-step` and
+  `--attach-step-create`, refused for a disk drive too.
+  `TapeVolumeWait` takes a stacker's reel (`ReelStacked`) at once,
+  nobody asked, which works in a single-user govax. Three things the
+  decision didn't foresee, settled while testing (unconfirmed, govax's
+  own choices): a blank reel is answered as REPLY/BLANK_TAPE (the
+  INITIALIZE_TAPE answer reads the reel first, and a blank one reads
+  as an I/O error); a request with no label (a set mounted with one
+  label, written past its end) labels the blank reel by BACKUP's rule,
+  now `rms.NextVolumeLabel`, shared (SET1, SET102); and a request with
+  no label read past the first volume replies with the reel's own VOL1
+  label, as an operator reads it off the reel, the set's identifier
+  still checked. A refused stacker reel is unloaded and the next taken,
+  at most 8 times a wait, and never past a write-locked refusal, so a
+  /CREATE series on a write-locked drive can't make reels without end.
+  A gap fixed on the way: a wait whose stacker reel was refused asked
+  the operators and then waited forever in a single-user govax, since
+  the "nobody can answer" check came only before the first step; both
+  waits (dclcmd's and corevms's) check after each step now. BACKUP
+  across reels needs no prompt with a stacker: its mount of the next
+  volume finds the reel loaded (checked at a scratch govax; the label
+  check still asks OVERWRITE of a blank reel). Tests: sysman's
+  `TestContainerStepRefused`, `TestContainerStepDismount`,
+  `TestContainerStepVolumeSet` (1.2 MB copied to a /CAPACITY=1 series
+  and back, no operator asked either way), rms's `TestNextReelName`
+  and `TestNextVolumeLabel`, cmd/govax's `TestRun_attachTape`.
+  USERS-GUIDE.md (the options table, "Files on a tape"'s stacker
+  paragraphs, BACKUP's), SYSMAN's HELP.
 - Subtask 2: `internal/tapehost` opens a reel on the host in a tape
   drive of its own mount table (MUA0:), acknowledges it as PACKACK
   does, and mounts its labeled volume as MOUNT does with the volume's

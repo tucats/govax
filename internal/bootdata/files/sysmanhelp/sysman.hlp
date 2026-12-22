@@ -116,6 +116,40 @@
    /CREATE applies only to tape drives.  For a disk drive, it reports
    -SYSMAN-E-CREATEDISK.  Create a disk container with
    INITIALIZE/CONTAINER instead.
+
+   With /STEP, /CREATE also applies to each reel that the stacker
+   loads.
+/STEP
+
+      /STEP
+      /NOSTEP (default)
+
+   Gives the tape drive a stacker, like a DEC tape loader that loads
+   the next cartridge when the drive unloads one.  The reel that you
+   attach is the first of a series of reels.  The name of each reel in
+   the series is the name of the one before it, with the last number
+   in the file name increased by one.  The number keeps its width, so
+   WEEKLY_01.TAP is followed by WEEKLY_02.TAP.
+
+   When the drive unloads a reel, the stacker loads the next reel of
+   the series.  A reel is unloaded by DISMOUNT, by SET MAGTAPE/UNLOAD,
+   and by a program that unloads the drive.  When a file or a BACKUP
+   save set continues on another reel, the reel that the stacker
+   loaded is used, and the operators are not asked for it.  If that
+   reel is blank, it is initialized with the label of the volume that
+   is needed.
+
+   Without /CREATE, the series ends at the first file that doesn't
+   exist, and the drive stays empty.  With /CREATE, each missing file
+   is created as a blank reel.  For a container that containers.json
+   lists, the next reel must be in the list too.  The operators are
+   told of each reel that the stacker loads, and of a series that
+   ends.  CONTAINER DETACH takes the reel out of the drive and ends the
+   series.
+
+   /STEP applies only to tape drives.  For a disk drive, it reports
+   -SYSMAN-E-STEPDISK.  A name with no number in it reports
+   -SYSMAN-E-NOSERIES.
 /WRITE
 
       /WRITE (default)
@@ -133,6 +167,7 @@
      SYSMAN> CONTAINER ATTACH DUA2: REFERENCE/NOWRITE
      SYSMAN> CONTAINER ATTACH/CREATE MUA0: "/home/vms/tapes/backup.tap"
      SYSMAN> CONTAINER ATTACH/CREATE/CAPACITY=20 MUA1: "/home/vms/small.tap"
+     SYSMAN> CONTAINER ATTACH/STEP/CREATE MUA0: "/home/vms/tapes/weekly_01.tap"
 
 2 DETACH
 

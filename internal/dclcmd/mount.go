@@ -670,8 +670,20 @@ func (c *Context) driveMounted(physical string) {
 // create is --attach-create's: a tape drive's reel made, empty, if its
 // file doesn't exist.
 func (c *Context) AttachStanding(device, path string, write, create bool) error {
-	req := ContainerRequest{Device: device, Name: path, WriteLocked: !write, Kind: rms.AttachStanding, Trusted: true,
-		Create: create}
+	return c.AttachStandingWith(device, path, StandingAttach{Write: write, Create: create})
+}
+
+// StandingAttach is a command line attach's choices: for writing,
+// creating a reel that doesn't exist, and stepping (--attach-step,
+// docs/planning/PHASE-203 - tapes milestone.md, Decision 3).
+type StandingAttach struct {
+	Write, Create, Step bool
+}
+
+// AttachStandingWith is AttachStanding with o's choices.
+func (c *Context) AttachStandingWith(device, path string, o StandingAttach) error {
+	req := ContainerRequest{Device: device, Name: path, WriteLocked: !o.Write, Kind: rms.AttachStanding, Trusted: true,
+		Create: o.Create, Step: o.Step}
 	if _, err := c.AttachContainer(req); err != nil {
 		return c.mountContainerFailure(err)
 	}

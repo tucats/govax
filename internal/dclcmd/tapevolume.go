@@ -57,6 +57,14 @@ func (c *Context) awaitTapeVolume(need *rms.TapeVolumeNeeded) error {
 			return nil
 		}
 
+		// A reel the stacker loaded, refused, leaves a request that no
+		// one may be able to answer either.
+		if w.Unanswerable() {
+			w.Cancel()
+
+			return &rms.TapeVolumeFailure{Err: rms.ErrTapeVolumeAborted}
+		}
+
 		// A wait that ends with no answer (assistWait passed) goes on.
 		_, interrupted := c.Wait(w.Ready, assistWait)
 

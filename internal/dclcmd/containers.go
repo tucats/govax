@@ -76,6 +76,13 @@ type ContainerRequest struct {
 	// (SYSMAN's /CAPACITY, ParseTapeCapacity's): 0 for vax.tape.capacity's,
 	// or else rms's default. A disk drive's attach ignores it.
 	Capacity int64
+
+	// Step makes the reel the first of a series that the drive's
+	// stacker loads in turn, each when the one before is unloaded
+	// (SYSMAN's /STEP, the command line's --attach-step; reelstep.go):
+	// for a tape drive only (ContainerStepDisk otherwise), and a name
+	// with a number to count up (ContainerNoSeries otherwise).
+	Step bool
 }
 
 // ContainerProblem is the kind of a refusal.
@@ -105,6 +112,13 @@ const (
 	// ContainerCreateDisk: Create asked of a disk drive, whose
 	// container an attach can't make (it has a size).
 	ContainerCreateDisk
+
+	// ContainerStepDisk: Step asked of a disk drive.
+	ContainerStepDisk
+
+	// ContainerNoSeries: Step asked for a container whose name has no
+	// number to count up to the next reel's.
+	ContainerNoSeries
 
 	// ContainerFile: rms refused the file or the drive (Err: an
 	// *rms.AttachedError, *rms.InUseError, *rms.NotRegularError,
@@ -376,6 +390,10 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 		return rms.Attachment{}, &ContainerError{Problem: ContainerCreateDisk, Device: device}
 	}
 
+	if req.Step && !tape {
+		return rms.Attachment{}, &ContainerError{Problem: ContainerStepDisk, Device: device}
+	}
+
 	opts := rms.AttachOptions{Name: req.Name, Path: req.Name, WriteLocked: req.WriteLocked, Kind: req.Kind,
 		Tape: tape, Create: req.Create, Capacity: req.Capacity}
 
@@ -421,6 +439,14 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 	// A host file that can't be written is a write-protected pack: the
 	// drive is write-locked, not refused.
 	opts.LockIfReadOnly = true
+
+	if req.Step {
+		if _, ok := rms.NextReelName(opts.Name); !ok {
+			return rms.Attachment{}, &ContainerError{Problem: ContainerNoSeries, Device: device, Name: opts.Name, Listed: listed}
+		}
+
+		opts.Step = c.reelStepper(req, listed, opts.Capacity)
+	}
 
 	a, err := c.Mounts.Attach(device, opts)
 	if err != nil {
@@ -578,6 +604,8 @@ func (c *Context) ExplainContainer(err error) (ContainerMessage, bool) {
 //	VOLMOUNTED   a volume is mounted on !AS - dismount it first
 //	ISTAPE       container !AS is a tape reel, not a disk
 //	ISDISK       container !AS is a disk, not a tape reel
+//	STEPDISK     !AS is not a tape drive - omit /STEP
+//	NOSERIES     container !AS has no number to step to the next reel
 
 // message is e as a message, devices named as on node (_NODE$DUA1:,
 // or _DUA1: with no node).
@@ -612,6 +640,10 @@ func (e *ContainerError) message(node string) ContainerMessage {
 		return ContainerMessage{Ident: "NODISK", Args: []string{dev(e.Device)}}
 	case ContainerCreateDisk:
 		return ContainerMessage{Ident: "CREATEDISK", Args: []string{dev(e.Device)}}
+	case ContainerStepDisk:
+		return ContainerMessage{Ident: "STEPDISK", Args: []string{dev(e.Device)}}
+	case ContainerNoSeries:
+		return ContainerMessage{Ident: "NOSERIES", Args: []string{name}}
 	}
 
 	var (

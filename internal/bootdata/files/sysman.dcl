@@ -99,10 +99,11 @@ grammar sysman
         keyword     show                /syntax=container_show
 
     ! CONTAINER ATTACH device container [/NOWRITE] [/CREATE]
-    ! [/CAPACITY=m]: the container a host path, or a name
+    ! [/CAPACITY=m] [/STEP]: the container a host path, or a name
     ! containers.json gives; /CREATE makes a tape drive's reel, empty,
     ! when its file doesn't exist; /CAPACITY gives a reel's capacity in
-    ! millions of bytes.
+    ! millions of bytes; /STEP makes the reel the first of a series the
+    ! drive's stacker loads in turn.
     syntax container_attach
         parameter   device              -
                     /type=$any                   -
@@ -114,6 +115,7 @@ grammar sysman
         qualifier   create
         qualifier   capacity            -
                     /type=$number/nonegatable
+        qualifier   step
 
     ! CONTAINER DETACH device.
     syntax container_detach

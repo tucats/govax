@@ -98,6 +98,11 @@ var utilityFacilities = []struct {
 		// WrongKindError, internal/containerkind).
 		{"ISTAPE", 'E', "container !AS is a tape reel, not a disk", 0},
 		{"ISDISK", 'E', "container !AS is a disk, not a tape reel", 0},
+		// CONTAINER ATTACH/STEP of a disk drive, or of a reel whose name
+		// has no number to count up (docs/planning/PHASE-203 - tapes
+		// milestone.md, Decision 3).
+		{"STEPDISK", 'E', "!AS is not a tape drive - omit /STEP", 0},
+		{"NOSERIES", 'E', "container !AS has no number to step to the next reel", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

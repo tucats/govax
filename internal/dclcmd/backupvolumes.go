@@ -57,7 +57,10 @@ import (
 // In a single-user system nothing else runs while BACKUP waits at its
 // prompt, so the next reel can be loaded only by a reel loaded out of
 // band (a script's ATTACH REEL); the prompt is asked all the same, as
-// VMS's was.
+// VMS's was. A drive with a stacker (docs/planning/PHASE-203 - tapes
+// milestone.md, Decision 3) has loaded the next reel by the time BACKUP
+// asks for it, so its mount succeeds and no prompt is needed, as with a
+// DEC tape loader; the reel's label is checked as any other's.
 
 // backupLabelMatches reports whether a reel labeled volume will do for
 // BACKUP's label requested, by the manual's rules for /LABEL: both
@@ -92,9 +95,8 @@ func backupLabelMatches(volume, requested string) bool {
 }
 
 // nextVolumeLabel is the label of a save set's volume, from 2: labels'
-// entry for it (/LABEL's), else the first four characters of last, the
-// volume before's label, padded with underscores, and the volume's
-// number in two digits.
+// entry for it (/LABEL's), else rms.NextVolumeLabel's from last, the
+// volume before's label.
 func nextVolumeLabel(labels []string, last string, volume int) string {
 	if volume-1 < len(labels) {
 		label := strings.ToUpper(strings.TrimSpace(labels[volume-1]))
@@ -102,14 +104,7 @@ func nextVolumeLabel(labels []string, last string, volume int) string {
 		return label[:min(len(label), 6)]
 	}
 
-	stem := strings.ToUpper(last)
-	stem = stem[:min(len(stem), 4)]
-
-	for len(stem) < 4 {
-		stem += "_"
-	}
-
-	return fmt.Sprintf("%s%02d", stem, volume%100)
+	return rms.NextVolumeLabel(last, volume)
 }
 
 // tapeSaveVolumes is a save to tape's output, a backup.VolumeOutput: the
