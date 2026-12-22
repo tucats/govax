@@ -319,6 +319,50 @@ func (c *Context) DetachReel(device string) error {
 	return err
 }
 
+// AttachDisk puts the container at path in the disk drive device for
+// the host, out of band, as AttachReel puts a reel in a tape drive (a
+// terminal script's ATTACH DISK; docs/planning/PHASE-202 - image and
+// incremental backup.md, Decision 2): a standing attachment, nothing
+// checked but the drive and the file, no operator told. writeLocked
+// puts it in write-locked.
+func (c *Context) AttachDisk(device, path string, writeLocked bool) error {
+	physical, tape, err := c.containerDrive(device)
+	if err != nil {
+		return err
+	}
+
+	if tape {
+		return fmt.Errorf("%s is not a disk drive", physical)
+	}
+
+	_, err = c.AttachContainer(ContainerRequest{Device: physical, Name: path, WriteLocked: writeLocked, Kind: rms.AttachStanding, Trusted: true})
+
+	return err
+}
+
+// DetachDisk takes the container out of the disk drive device for the
+// host, out of band (DETACH DISK). A mounted volume must be dismounted
+// first; an empty drive is left as it is, as DetachReel leaves one.
+func (c *Context) DetachDisk(device string) error {
+	physical, tape, err := c.containerDrive(device)
+	if err != nil {
+		return err
+	}
+
+	if tape {
+		return fmt.Errorf("%s is not a disk drive", physical)
+	}
+
+	err = c.Mounts.Detach(physical)
+
+	var empty *rms.NoMediumError
+	if errors.As(err, &empty) {
+		return nil
+	}
+
+	return err
+}
+
 // AttachContainer puts req's container in its drive, as the rules above
 // allow, making the drive's device if there's none, and tells the
 // operators. It returns the attachment, or a *ContainerError.

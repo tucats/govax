@@ -182,8 +182,9 @@ func (ps *probeSession) run() (passed, failed int) {
 func (ps *probeSession) build() error {
 	ps.volumes = make([]string, len(ps.probes))
 
-	// Each probe's reels (its TAPE lines), blank or copies of fixtures, in
-	// the root's exchange directory beside the volumes.
+	// Each probe's reels and disks (its TAPE and DISK lines), blank or
+	// copies of fixtures, in the root's exchange directory beside the
+	// volumes.
 	for _, lp := range ps.probes {
 		if err := lp.Probe.MakeReels(); err != nil {
 			return fmt.Errorf("probe %s: %w", lp.Probe.File, err)
@@ -420,7 +421,7 @@ func (ps *probeSession) report() (passed, failed int) {
 
 		if rerr != nil {
 			fmt.Fprintln(ps.messages, "%"+vmserrors.Wrap(vmserrors.GOVAX_PROBEREEL, vmserrors.Reason(rerr.Error()),
-				lp.Probe.File, filepath.Dir(lp.Probe.Tapes[0].Work)).Error())
+				lp.Probe.File, lp.Probe.WorkDir()).Error())
 
 			if err == nil {
 				err = rerr

@@ -179,3 +179,47 @@ PROCEDURE TAPE_UNLOAD unit
     TYPE "CONTINUE"
     SYNC QUIET 1
 END PROCEDURE
+
+
+! A probe's disks ("govax probe", a probe file's DISK lines) go in
+! simh's disk drives the same way: RQ2 and RQ3, which VMS sees as DUA2:
+! and DUA3: (RQ0 holds the system disk and RQ1 the exchange). SET RQn
+! gives the drive its type before the ATTACH, so that VMS sees a disk of
+! the container's size: RX33 for 2400 blocks, RX50 for 800, RD51 for
+! 21600, RD54 for 311200.
+
+! DISK_LOAD puts a disk in a disk drive: simh's SET and ATTACH, at sim>.
+!
+!   unit   the drive's number: 2 for DUA2: (simh's RQ2)
+!   file   the disk's host path: a probe's <$DISK_name>
+!   type   the drive's type, simh's name for it: RX33 for 2400 blocks
+!
+! Example:
+!   DISK_LOAD 2 "<$DISK_SOURCE>" RX33
+PROCEDURE DISK_LOAD unit file type
+    KEY CTRL/E
+    WAIT "sim> " TIMEOUT 30
+    TYPE "SET RQ<$unit> <$type>"
+    WAIT "sim> " TIMEOUT 30
+    TYPE "ATTACH RQ<$unit> <$file>"
+    WAIT "sim> " TIMEOUT 30
+    TYPE "CONTINUE"
+    SYNC QUIET 1
+END PROCEDURE
+
+! DISK_UNLOAD takes the disk out of a disk drive: simh's DETACH, at
+! sim>, which closes the disk's host file. VMS should have dismounted
+! it first.
+!
+!   unit   the drive's number: 2 for DUA2: (simh's RQ2)
+!
+! Example:
+!   DISK_UNLOAD 2
+PROCEDURE DISK_UNLOAD unit
+    KEY CTRL/E
+    WAIT "sim> " TIMEOUT 30
+    TYPE "DETACH RQ<$unit>"
+    WAIT "sim> " TIMEOUT 30
+    TYPE "CONTINUE"
+    SYNC QUIET 1
+END PROCEDURE

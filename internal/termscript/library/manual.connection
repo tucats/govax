@@ -65,3 +65,19 @@ END PROCEDURE
 PROCEDURE TAPE_UNLOAD unit
     INTERACT "Unload MUA<$unit>:, then press Ctrl/\"
 END PROCEDURE
+
+! DISK_LOAD asks for a disk to be put in a disk drive.
+!
+!   unit   the drive's number: 2 for DUA2:
+!   file   the disk's host path
+!   type   the drive's type, as simh names it (RX33)
+PROCEDURE DISK_LOAD unit file type
+    INTERACT "Load <$file> as an <$type> on DUA<$unit>:, then press Ctrl/\"
+END PROCEDURE
+
+! DISK_UNLOAD asks for the disk to be taken out of a disk drive.
+!
+!   unit   the drive's number: 2 for DUA2:
+PROCEDURE DISK_UNLOAD unit
+    INTERACT "Unload DUA<$unit>:, then press Ctrl/\"
+END PROCEDURE

@@ -113,3 +113,58 @@ func wantReasons(t *testing.T, r *Result, want ...string) {
 		t.Errorf("failures %q, want %q", got, want)
 	}
 }
+
+// diskTerm is a fake terminal that loads disk drives itself (a
+// DiskLoader), recording each call.
+type diskTerm struct {
+	*fakeTerm
+	calls []string
+}
+
+func (d *diskTerm) AttachDisk(device, file string, writeLocked bool) error {
+	how := "WRITE"
+	if writeLocked {
+		how = "NOWRITE"
+	}
+
+	d.calls = append(d.calls, "ATTACH "+device+" "+file+" "+how)
+
+	return nil
+}
+
+func (d *diskTerm) DetachDisk(device string) error {
+	d.calls = append(d.calls, "DETACH "+device)
+
+	return nil
+}
+
+// TestDiskStatements: ATTACH DISK and DETACH DISK reach a DiskLoader,
+// nothing typed; a terminal that isn't one fails both (docs/planning/
+// PHASE-202 - image and incremental backup.md, Decision 2).
+func TestDiskStatements(t *testing.T) {
+	t.Parallel()
+
+	term := &diskTerm{fakeTerm: newFake("$ ", true)}
+
+	r := runScript(t, term, Options{}, `ATTACH DISK "DUA2:" "/tmp/source.dsk" WRITE
+ATTACH DISK "DUA3:" "/tmp/fixture.dsk" NOWRITE
+DETACH DISK "DUA2:"
+`)
+	wantFailures(t, r)
+
+	want := []string{"ATTACH DUA2: /tmp/source.dsk WRITE", "ATTACH DUA3: /tmp/fixture.dsk NOWRITE", "DETACH DUA2:"}
+	if !slices.Equal(term.calls, want) {
+		t.Errorf("calls %q, want %q", term.calls, want)
+	}
+
+	if len(term.fed) != 0 {
+		t.Errorf("keys typed: %q", term.fed)
+	}
+
+	r = runScript(t, newFake("$ ", true), Options{}, `SET FAILURE CONTINUE
+ATTACH DISK "DUA2:" "/tmp/source.dsk" WRITE
+DETACH DISK "DUA2:"
+`)
+	wantReasons(t, r, "this terminal can't load a disk drive itself (ATTACH DISK is govax's)",
+		"this terminal can't unload a disk drive itself (DETACH DISK is govax's)")
+}

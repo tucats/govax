@@ -617,6 +617,7 @@ failure.
 | `SLEEP secs` | Waits that many seconds |
 | `CAPTURE OFF`, `CAPTURE ON` | Leaves the output between them out of the capture, noting how many bytes |
 | `ATTACH REEL`, `DETACH REEL` | Load and unload one of govax's tape drives, out of band (section 13) |
+| `ATTACH DISK`, `DETACH DISK` | Load and unload one of govax's disk drives, out of band (section 13) |
 
 ### Settings
 
@@ -1215,6 +1216,7 @@ END PROBE
 | `ACCOUNT name` | The account the files are put in place and taken away as; SYSTEM if none |
 | `TAPE name [FROM "file"] [AS "file"]` | A reel the run makes for VMS: blank, or a copy of the tape image FROM names, so the image itself is never written; with AS, the reel is brought back there, as VMS left it ([Tapes](#tapes)) |
 | `LOAD name ON "MUAn:" [LOCKED]` | The reel put in a tape drive before the scripts run (write-locked, as a reel without its write ring, with LOCKED), and taken out after them |
+| `DISK name [FROM "file"] [BLOCKS n] [AS "file"]` | A disk the run makes for VMS: n blocks of zeros, or a copy of the container FROM names; with AS, it is brought back there, as VMS left it ([Disks](#disks)) |
 
 Host paths are from the probe's directory, unless they are absolute or
 begin with `~`, a home directory as at a shell (`"~/reels/blank.tap"`).
@@ -1392,6 +1394,43 @@ which only a terminal that can load a drive itself accepts (govax's, a
 | `ATTACH REEL "device" "file" WRITE` | Puts the reel `file` in the tape drive `device` (`"MUA2:"`). `NOWRITE` in place of `WRITE` puts it in write-locked, a reel without its write ring. `CAPACITY m` after either gives the reel an end of tape after m million bytes of its file, 0 for none |
 | `DETACH REEL "device"` | Takes the reel out of the drive, closing its host file. A mounted tape must be dismounted first |
 
+### Disks
+
+A probe that needs a scratch disk on the VAX, say to restore an image
+backup into, names it in a DISK line. The run makes it beside the
+reels, `exchange/PROBE-NAME.dsk`: BLOCKS n blocks of zeros, a blank
+disk, or a copy of a fixture, which is never written itself. After the
+run, a disk with an AS is copied there as VMS left it, and every disk
+is deleted.
+
+```text
+PROBE inc202
+    DISK source BLOCKS 2400 AS "vax/source.dsk"
+    DISK target BLOCKS 2400 AS "vax/target.dsk"
+END PROBE
+```
+
+A script names a disk's host path as `<$DISK_name>`, and loads it with
+two procedures of the connection's, called at DCL's prompt:
+
+| Procedure | What it does |
+| --------- | ------------ |
+| `DISK_LOAD unit file type` | Puts the disk `file` in drive `unit` (2 for DUA2:). `type` is simh's name for the drive's type, which gives VMS the disk's size: RX33 for 2400 blocks, RX50 for 800, RD51 for 21600 |
+| `DISK_UNLOAD unit` | Takes the disk out of drive `unit`, closing its host file. VMS should have dismounted it first |
+
+The built-in connections:
+
+- `simh`: Ctrl/E stops the VAX at `sim>`, then `SET RQn type` and
+  `ATTACH RQn file`, or `DETACH RQn`, then `CONTINUE`. simh's RQ2 and
+  RQ3 are VMS's DUA2: and DUA3: (RQ0 is the system disk and RQ1 the
+  exchange).
+- `govax`: `ATTACH DISK "DUAn:" "file" WRITE` and `DETACH DISK
+  "DUAn:"`, carried out by govax itself, out of band, as ATTACH REEL
+  is (`NOWRITE` puts the disk in write-locked). The disk's size is the
+  file's; the type is ignored.
+- `manual`: each asks you to load or unload the disk, and waits for
+  Ctrl/\.
+
 ### Options, and several probes
 
 | Option | What it does |
@@ -1417,7 +1456,7 @@ A probe that fails doesn't stop the run; at its end:
 | `%GOVAX-I-PROBECHECKED, probe F checked, ...` | `--check`'s summary |
 | `%GOVAX-I-PROBEFETCHED, probe F fetched N files` | The files brought back |
 | `%GOVAX-E-PROBEFETCH, probe F's files can't all be fetched; the exchange volume V is kept` | A fetch failed (its reason follows); the probe counts as failed |
-| `%GOVAX-E-PROBEREEL, probe F's reels can't all be brought back; each is kept in D` | A reel couldn't be copied to its AS path (the reason follows); the probe counts as failed |
+| `%GOVAX-E-PROBEREEL, probe F's reels and disks can't all be brought back; each is kept in D` | A reel or disk couldn't be copied to its AS path (the reason follows); the probe counts as failed |
 | `%GOVAX-I-PROBEEND, probe F ended, N failures` | A probe's end, its cases counted after it |
 | `%GOVAX-F-PROBESEL, cases can't be chosen from probe F` | `--case` or `--from` names no case of its scripts |
 | `%GOVAX-I-PROBESRUN, N probes run: P passed, F failed` | The end of a run of several |

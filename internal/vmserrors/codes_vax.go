@@ -606,9 +606,9 @@ const (
 	GOVAX_PROBESRUN    = GOVAXFacility<<FacilityPosition | vaxProbesRun<<MessagePosition | StatusInfo
 	GOVAX_PROBEPWD     = GOVAXFacility<<FacilityPosition | vaxProbePwd<<MessagePosition | StatusSevere
 
-	// GOVAX_PROBEREEL is a probe's reels (its TAPE lines) that couldn't
-	// all be copied to their AS paths, each kept in the exchange
-	// directory, its reason on a REASON line.
+	// GOVAX_PROBEREEL is a probe's reels and disks (its TAPE and DISK
+	// lines) that couldn't all be copied to their AS paths, each kept in
+	// the exchange directory, its reason on a REASON line.
 	GOVAX_PROBEREEL = GOVAXFacility<<FacilityPosition | vaxProbeReel<<MessagePosition | StatusError
 
 	// A profile's root directory (docs/planning/PHASE-173 - profile
@@ -805,7 +805,7 @@ func init() {
 	DefineMessage(GOVAX_PROBESEL, GOVAXFacility, "PROBESEL", "cases can't be chosen from probe !S")
 	DefineMessage(GOVAX_PROBESRUN, GOVAXFacility, "PROBESRUN", "!S run: !S passed, !S failed")
 	DefineMessage(GOVAX_PROBEPWD, GOVAXFacility, "PROBEPWD", "probe !S can't be run without its passwords")
-	DefineMessage(GOVAX_PROBEREEL, GOVAXFacility, "PROBEREEL", "probe !S's reels can't all be brought back; each is kept in !S")
+	DefineMessage(GOVAX_PROBEREEL, GOVAXFacility, "PROBEREEL", "probe !S's reels and disks can't all be brought back; each is kept in !S")
 	DefineMessage(GOVAX_ROOT, GOVAXFacility, "ROOT", "host root directory is !S")
 	DefineMessage(GOVAX_ROOTFAIL, GOVAXFacility, "ROOTFAIL", "host root directory !S can't be made")
 	DefineMessage(GOVAX_ROOTMOVED, GOVAXFacility, "ROOTMOVED", "moved !S from !S")

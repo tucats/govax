@@ -118,6 +118,8 @@ var statements = []*stmtDef{
 	typeFileDef,
 	attachReelDef,
 	detachReelDef,
+	attachDiskDef,
+	detachDiskDef,
 	{words: []string{"WAIT", "END"}, quals: timeoutQual, orElse: true, run: func(s *Session, st *Statement) error {
 		return s.WaitEnd(st.timeout(s))
 	}},

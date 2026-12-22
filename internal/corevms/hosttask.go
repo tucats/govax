@@ -58,7 +58,8 @@ func (sys *System) runHostTasks() {
 	}
 }
 
-// HostReels loads and unloads tape drives for the host, out of band, as
+// HostReels loads and unloads tape and disk drives for the host, out of
+// band, as
 // the command line's --attach does: nothing checked but the drive and
 // the file, no operator told. The console sets it (System.Reels).
 type HostReels interface {
@@ -69,6 +70,13 @@ type HostReels interface {
 
 	// DetachReel takes the reel out of device's drive.
 	DetachReel(device string) error
+
+	// AttachDisk puts the container file in the disk drive device,
+	// write-locked if writeLocked (a script's ATTACH DISK).
+	AttachDisk(device, file string, writeLocked bool) error
+
+	// DetachDisk takes the container out of device's drive.
+	DetachDisk(device string) error
 }
 
 // errNoReels is a reel to load in a system with no HostReels.
@@ -120,4 +128,30 @@ func (s *ScriptTerminal) DetachReel(device string) error {
 	defer s.signal()
 
 	return sys.runOnMachine(func() error { return sys.Reels.DetachReel(device) })
+}
+
+// AttachDisk is termscript's DiskLoader: the container put in the disk
+// drive by the System's HostReels, on the machine.
+func (s *ScriptTerminal) AttachDisk(device, file string, writeLocked bool) error {
+	sys := s.sys.Load()
+	if sys == nil || sys.Reels == nil {
+		return errNoReels
+	}
+
+	defer s.signal()
+
+	return sys.runOnMachine(func() error { return sys.Reels.AttachDisk(device, file, writeLocked) })
+}
+
+// DetachDisk is termscript's DiskLoader: the container taken out of the
+// disk drive.
+func (s *ScriptTerminal) DetachDisk(device string) error {
+	sys := s.sys.Load()
+	if sys == nil || sys.Reels == nil {
+		return errNoReels
+	}
+
+	defer s.signal()
+
+	return sys.runOnMachine(func() error { return sys.Reels.DetachDisk(device) })
 }

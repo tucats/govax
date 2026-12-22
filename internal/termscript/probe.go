@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -30,6 +31,8 @@ import (
 //	    TAPE LABELLED FROM "ansi.tap"     (a working copy of a fixture)
 //	    LOAD SCRATCH ON "MUA0:"           (in a drive before the scripts run)
 //	    LOAD LABELLED ON "MUA1:" LOCKED   (write-locked)
+//	    DISK SOURCE BLOCKS 2400 AS "vax/source.dsk" (a blank disk of 2400 blocks)
+//	    DISK RESTORED FROM "image.dsk"    (a working copy of a fixture)
 //	END PROBE
 //
 // A TAPE is a reel the run gives VMS (Phase 197): a host file in the
@@ -44,6 +47,13 @@ import (
 // are reached (simh's ATTACH at sim>, govax's SYSMAN CONTAINER ATTACH),
 // so a probe with a LOAD needs a connection that defines TAPE_LOAD and
 // TAPE_UNLOAD.
+//
+// A DISK is a disk the run gives VMS (Phase 202): a host file of 512-byte
+// blocks, made before the run as a TAPE is, of zeros (BLOCKS n, a blank
+// disk) or a copy of a fixture, and copied to AS afterwards. A script
+// names its host path as <$DISK_name>, and puts it in a drive with the
+// connection's DISK_LOAD procedure and takes it out with DISK_UNLOAD:
+// simh's ATTACH at sim>, govax's ATTACH DISK.
 //
 // The probe's name is its directory's, as a connection's is its file's.
 // Host paths are from the probe's directory. A SEND or FETCH marked
@@ -83,6 +93,33 @@ type Probe struct {
 	// probe's own steps put them in.
 	Tapes []ProbeTape
 	Loads []ProbeLoad
+
+	// Disks are the disks the run makes.
+	Disks []ProbeDisk
+}
+
+// A ProbeDisk is one DISK: a disk the run makes, named in capitals, as
+// a ProbeTape is a reel: From is the fixture it starts as a copy of, or
+// "" for a blank disk of Blocks blocks, As where it is copied to after
+// the run, and Work the working copy VMS is given, a file in
+// LoadOptions.TapeDir.
+type ProbeDisk struct {
+	Name     string
+	From, As string
+	Blocks   uint32
+	Work     string
+	Line     int
+}
+
+// Disk is the probe's disk of the name given, in any case, or nil.
+func (p *Probe) Disk(name string) *ProbeDisk {
+	for i := range p.Disks {
+		if strings.EqualFold(p.Disks[i].Name, name) {
+			return &p.Disks[i]
+		}
+	}
+
+	return nil
 }
 
 // A ProbeTape is one TAPE: a reel the run makes, named in capitals. From
@@ -178,7 +215,7 @@ func (p *Probe) Fetched(dir string) []string {
 }
 
 // probeWords are the lines a PROBE block may hold, for its error.
-const probeWords = "SCRIPT, SEND, FETCH, CAPTURE, ACCOUNT, TAPE, and LOAD"
+const probeWords = "SCRIPT, SEND, FETCH, CAPTURE, ACCOUNT, TAPE, LOAD, and DISK"
 
 // ParseProbe reads a probe file. An error is a SyntaxError at the line it
 // was found on.
@@ -334,6 +371,18 @@ func readProbe(pf ProbeFile, block []srcLine) (*Probe, error) {
 
 			p.Tapes = append(p.Tapes, tp)
 
+		case "DISK":
+			d, err := readDisk(ln, toks)
+			if err != nil {
+				return nil, err
+			}
+
+			if o := p.Disk(d.Name); o != nil {
+				return nil, errAt(ln, "the PROBE has a DISK %s already, at line %d", d.Name, o.Line)
+			}
+
+			p.Disks = append(p.Disks, d)
+
 		case "LOAD":
 			ld, err := readLoad(ln, toks)
 			if err != nil {
@@ -472,6 +521,52 @@ func readTape(ln srcLine, toks []lexeme) (ProbeTape, error) {
 	}
 
 	return tp, nil
+}
+
+// maxProbeDisk is the most blocks a blank probe disk may have: a million,
+// half a gigabyte, more than any probe needs.
+const maxProbeDisk = 1 << 20
+
+// readDisk reads DISK name [FROM "host"] [AS "host"] [BLOCKS n], in any
+// order, FROM or BLOCKS but not both.
+func readDisk(ln srcLine, toks []lexeme) (ProbeDisk, error) {
+	const form = `DISK is written DISK name [FROM "fixture.dsk"] [AS "host.dsk"] [BLOCKS n], the name letters, digits, and _, and FROM or BLOCKS given`
+
+	if len(toks) < 2 || toks[1].string || !isTapeName(toks[1].text) {
+		return ProbeDisk{}, errAt(ln, form)
+	}
+
+	d := ProbeDisk{Name: strings.ToUpper(toks[1].text), Line: ln.line}
+
+	for rest := toks[2:]; len(rest) > 0; rest = rest[2:] {
+		if len(rest) < 2 {
+			return ProbeDisk{}, errAt(ln, form)
+		}
+
+		switch {
+		case isWord(rest[0], "BLOCKS") && d.Blocks == 0 && !rest[1].string:
+			n, err := strconv.ParseUint(rest[1].text, 10, 32)
+			if err != nil || n == 0 || n > maxProbeDisk {
+				return ProbeDisk{}, errAt(ln, "a blank disk has 1 to %d blocks, not %s", maxProbeDisk, rest[1].text)
+			}
+
+			d.Blocks = uint32(n)
+		case !rest[1].string || strings.TrimSpace(rest[1].text) == "":
+			return ProbeDisk{}, errAt(ln, form)
+		case isWord(rest[0], "FROM") && d.From == "":
+			d.From = rest[1].text
+		case isWord(rest[0], "AS") && d.As == "":
+			d.As = rest[1].text
+		default:
+			return ProbeDisk{}, errAt(ln, form)
+		}
+	}
+
+	if (d.From == "") == (d.Blocks == 0) {
+		return ProbeDisk{}, errAt(ln, form)
+	}
+
+	return d, nil
 }
 
 // readLoad reads LOAD name ON "MUAn:" [LOCKED].
@@ -699,6 +794,23 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 		if tp.From != "" {
 			if _, err := os.Stat(fromProbeDir(pf.Name, tp.From)); err != nil {
 				return nil, &SyntaxError{Script: pf.Name, Line: tp.Line, Reason: fmt.Sprintf("the tape %s can't be read", tp.From)}
+			}
+		}
+	}
+
+	// Each disk likewise, in the same directory.
+	if len(p.Disks) > 0 {
+		opts.disks = map[string]string{}
+	}
+
+	for i := range p.Disks {
+		d := &p.Disks[i]
+		d.Work = filepath.Join(opts.TapeDir, strings.ToLower(p.Name+"-"+d.Name)+".dsk")
+		opts.disks[d.Name] = d.Work
+
+		if d.From != "" {
+			if _, err := os.Stat(fromProbeDir(pf.Name, d.From)); err != nil {
+				return nil, &SyntaxError{Script: pf.Name, Line: d.Line, Reason: fmt.Sprintf("the disk %s can't be read", d.From)}
 			}
 		}
 	}

@@ -222,12 +222,13 @@ func TestParseLineEnds(t *testing.T) {
 // TestKeywords checks the statement table's keywords against Decision 2's
 // list, with Phase 170's SET KEYNAMES, Phase 176's WATCH, SYNC, and TYPE FILE,
 // Phase 177's FAIL and TYPE PASSWORD, Phase 178's RECEIVE FILE, and
-// Phase 198's ATTACH REEL and DETACH REEL.
+// Phase 198's ATTACH REEL and DETACH REEL, and Phase 202's ATTACH DISK
+// and DETACH DISK.
 func TestKeywords(t *testing.T) {
 	t.Parallel()
 
 	want := []string{
-		"ATTACH REEL", "CAPTURE OFF", "CAPTURE ON", "DETACH REEL", "EXIT", "EXPECT", "EXPECT CURSOR", "EXPECT SCREEN",
+		"ATTACH DISK", "ATTACH REEL", "CAPTURE OFF", "CAPTURE ON", "DETACH DISK", "DETACH REEL", "EXIT", "EXPECT", "EXPECT CURSOR", "EXPECT SCREEN",
 		"FAIL", "HANGUP", "INTERACT", "KEY", "NOTE", "PAUSE", "RECEIVE FILE", "SAY", "SCREEN", "SEND", "SET FAILURE CONTINUE",
 		"SET FAILURE STOP", "SET KEYDELAY", "SET KEYNAMES EDT", "SET KEYNAMES VT100", "SET SIZE", "SET TIMEOUT",
 		"SET TRACE CALLS", "SET TRACE STATEMENTS", "SLEEP", "SYNC", "SYNC QUIET", "TYPE", "TYPE FILE", "TYPE PASSWORD", "WAIT",

@@ -101,6 +101,10 @@ type LoadOptions struct {
 	// name, for <$TAPE_name>.
 	tapes map[string]string
 
+	// disks, set by LoadProbe, are the probe's disks' host paths by
+	// name, for <$DISK_name>.
+	disks map[string]string
+
 	// probe, set by LoadProbe, has the probe's own lists expanded with
 	// the script: probe in and probe out (probe.go).
 	probe *probeSteps
@@ -273,6 +277,10 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 	// A probe's reels are <$TAPE_name> (probe.go).
 	for name, path := range opts.tapes {
 		x.globals["TAPE_"+name] = path
+	}
+
+	for name, path := range opts.disks {
+		x.globals["DISK_"+name] = path
 	}
 
 	var (

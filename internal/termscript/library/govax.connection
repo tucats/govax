@@ -68,3 +68,31 @@ END PROCEDURE
 PROCEDURE TAPE_UNLOAD unit
     DETACH REEL "MUA<$unit>:"
 END PROCEDURE
+
+
+! A probe's disks (a probe file's DISK lines) go in govax's disk drives
+! the same way, out of band: ATTACH DISK and DETACH DISK. The drive's
+! size is the container's, so the type simh is given is ignored.
+
+! DISK_LOAD puts a disk in a disk drive.
+!
+!   unit   the drive's number: 2 for DUA2:
+!   file   the disk's host path: a probe's <$DISK_name>
+!   type   simh's name for the drive's type, ignored here
+!
+! Example:
+!   DISK_LOAD 2 "<$DISK_SOURCE>" RX33
+PROCEDURE DISK_LOAD unit file type
+    ATTACH DISK "DUA<$unit>:" "<$file>" WRITE
+END PROCEDURE
+
+! DISK_UNLOAD takes the disk out of a disk drive, which closes its host
+! file. It must be dismounted first; an empty drive is left as it is.
+!
+!   unit   the drive's number: 2 for DUA2:
+!
+! Example:
+!   DISK_UNLOAD 2
+PROCEDURE DISK_UNLOAD unit
+    DETACH DISK "DUA<$unit>:"
+END PROCEDURE

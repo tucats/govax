@@ -21,10 +21,14 @@ import (
 // end of data, and the copy keeps it, as the file VMS left. `govax tape
 // list` shows such a tail and `govax tape trim` drops it.
 
-// MakeReels makes the probe's reels: each a copy of its fixture, from
-// the probe's directory, or an empty file, a blank tape. A reel left by
-// an earlier run is made anew. The files are the user's alone (0600):
-// what a VAX writes on a tape is its own business.
+// A probe's disks (DISK, Phase 202) are made and copied back with its
+// reels: a blank disk is a file of zeros its BLOCKS long.
+
+// MakeReels makes the probe's reels and disks: each a copy of its
+// fixture, from the probe's directory, or else an empty file, a blank
+// tape, or a file of zeros, a blank disk. One left by an earlier run is
+// made anew. The files are the user's alone (0600): what a VAX writes on
+// a tape or a disk is its own business.
 func (p *Probe) MakeReels() error {
 	for _, tp := range p.Tapes {
 		if err := os.MkdirAll(filepath.Dir(tp.Work), 0o755); err != nil {
@@ -49,12 +53,44 @@ func (p *Probe) MakeReels() error {
 		}
 	}
 
+	for _, d := range p.Disks {
+		if err := makeDisk(p.File, d); err != nil {
+			return fmt.Errorf("the disk %s can't be made: %w", d.Work, err)
+		}
+	}
+
 	return nil
 }
 
-// FetchReels copies each reel that has an AS to its host path, from dir
-// (the probe's directory, or LoadOptions.FetchDir), and removes every
-// reel the run made. It returns the host paths written; a reel whose
+// makeDisk makes the disk d of the probe file probeFile: a copy of its
+// fixture, or Blocks blocks of zeros.
+func makeDisk(probeFile string, d ProbeDisk) error {
+	if err := os.MkdirAll(filepath.Dir(d.Work), 0o755); err != nil {
+		return err
+	}
+
+	if d.From != "" {
+		f, err := os.Open(fromProbeDir(probeFile, d.From))
+		if err != nil {
+			return err
+		}
+
+		defer f.Close()
+
+		return writeReel(d.Work, f)
+	}
+
+	if err := writeReel(d.Work, nil); err != nil {
+		return err
+	}
+
+	// Truncate lengthens the file with zeros, as a blank disk is.
+	return os.Truncate(d.Work, int64(d.Blocks)*512)
+}
+
+// FetchReels copies each reel and disk that has an AS to its host path,
+// from dir (the probe's directory, or LoadOptions.FetchDir), and removes
+// every one the run made. It returns the host paths written; a reel whose
 // copy fails is kept, and its error is among those returned, joined.
 func (p *Probe) FetchReels(dir string) ([]string, error) {
 	var (
@@ -81,7 +117,39 @@ func (p *Probe) FetchReels(dir string) ([]string, error) {
 		_ = os.Remove(tp.Work)
 	}
 
+	for _, d := range p.Disks {
+		if d.As == "" {
+			_ = os.Remove(d.Work)
+
+			continue
+		}
+
+		dest := hostFrom(dir, d.As)
+
+		if err := copyReel(d.Work, dest); err != nil {
+			errs = append(errs, fmt.Errorf("the disk %s can't be copied to %s (it is kept): %w", d.Work, dest, err))
+
+			continue
+		}
+
+		written = append(written, dest)
+		_ = os.Remove(d.Work)
+	}
+
 	return written, errors.Join(errs...)
+}
+
+// WorkDir is the directory the probe's reels and disks are made in, ""
+// when it has none.
+func (p *Probe) WorkDir() string {
+	switch {
+	case len(p.Tapes) > 0:
+		return filepath.Dir(p.Tapes[0].Work)
+	case len(p.Disks) > 0:
+		return filepath.Dir(p.Disks[0].Work)
+	}
+
+	return ""
 }
 
 // copyReel copies the reel at work to dest, its directory made first.

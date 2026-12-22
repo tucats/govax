@@ -86,7 +86,8 @@ func (s *System) runProbe(probeFile, fetchInto string, cf *termscript.Connection
 	p := lp.Probe
 	dir := filepath.Dir(probeFile)
 
-	// The probe's reels (its TAPE lines), made beside the exchange volume
+	// The probe's reels and disks (its TAPE and DISK lines), made beside
+	// the exchange volume
 	// and brought back into fetchInto after the run, each AS path from
 	// there, as the FETCHes are.
 	if err := p.MakeReels(); err != nil {
