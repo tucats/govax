@@ -3,8 +3,9 @@
    Works with VMS BACKUP save sets.  BACKUP lists a save set, restores
    files from a save set, compares a save set with the files that it was
    made from, and saves files into a new save set.  A save set can be a
-   file on a mounted volume, as on VMS, or a host file that holds the
-   same bytes (for example, one copied from a VAX by binary FTP, or with
+   file on a mounted volume, as on VMS, a file on a tape in one of the
+   drives MUA0: to MUA3:, or a host file that holds the same bytes
+   (for example, one copied from a VAX by binary FTP, or with
    COPY/BINARY).  On a volume, a save set is a file of fixed-length
    records as long as its blocks.  A save set copied in byte for byte,
    as 512-byte records, is refused, and BACKUP names the SET
@@ -39,10 +40,11 @@
 
    BACKUP follows BACKUP V6.2 of VMS V7.1.  The save sets that it writes
    have the same layout as that version writes, and VMS can read them.
-   Image, physical, and incremental operations, tapes, and copies of
-   files to files are not supported.
+   Image, physical, and incremental operations, and copies of files to
+   files, are not supported.
 
-   A save set on a disk requires /SAVE_SET, and the position of the
+   A save set on a disk requires /SAVE_SET.  A specifier on a tape drive
+   is always a save set, with or without /SAVE_SET.  The position of the
    save set determines the operation.  As the input, the save set is
    restored (or, with /COMPARE, compared).  As the output, the files are
    saved into it.  /LIST alone lists the input save set.  As in VMS, the
@@ -80,13 +82,54 @@
    part of a file, the missing blocks are restored as zeros
    (VBNMISSING).
 
+3 Tapes
+
+   A save set on a tape is named by the drive and the name of the save
+   set, as in MUA0:WEEKLY.BCK.  BACKUP mounts the tape itself, foreign,
+   and leaves it mounted when the command ends.  A save writes the save
+   set as a file of the tape volume, with the ANSI labels that VMS
+   BACKUP writes.  With /REWIND, the save set is the first file of a new
+   volume.  Without it, the save set follows the last file on the tape.
+
+   Before it writes, BACKUP checks the label of the tape against the one
+   that it requires: the first label that /LABEL specifies, or else the
+   first six characters of the save set name.  The rules for a match are
+   those of the VMS manual.  When the tape does not match, or when a
+   /REWIND would write over a file that has not expired, BACKUP reports
+
+     %BACKUP-W-MOUNTERR, volume 1 on _NODE$MUA0 was not mounted because
+      its label does not match the one requested
+
+   and asks what to do: QUIT ends the command and unloads the tape, NEW
+   unloads it and waits for another, and OVERWRITE writes the save set
+   on the tape anyway.  With /NOASSIST, BACKUP asks at your terminal,
+   at the prompt BACKUP>.  With /ASSIST (the default), it asks the
+   operators who are enabled for TAPES (HELP REPLY), when there are any.
+
+   A save set that does not fit on its tape continues on the next.
+   BACKUP unloads the full tape and asks for the next volume, at your
+   terminal (answer YES when the tape is loaded) or through the
+   operators.  The label of the next volume is the next one that /LABEL
+   specifies, or else the first four characters of the label before it
+   and the volume number, as MV0002 follows MV0001.  BACKUP reads such
+   a save set the same way, asking for each volume in turn.
+
+   A listing, a restore, or a compare finds the save set on the tape by
+   name.  With /REWIND, the search starts at the beginning of the tape.
+   Without it, the search starts where the tape is.  A listing of a
+   wildcard lists every save set that matches, and a listing of the
+   drive alone lists the first save set that the search finds.
+
 2 Qualifiers
 /ASSIST
 
       /[NO]ASSIST
 
-   Command: asks the operator to load a tape.  As every tape qualifier
-   with a save set on a disk, it is accepted and changes nothing.
+   Command: asks the operators who are enabled for TAPES to answer
+   BACKUP's questions about a tape and to load the next one.  This is
+   the default.  With /NOASSIST, or with no operator enabled, BACKUP
+   asks at your terminal.  With a save set on a disk, the qualifier is
+   accepted and changes nothing.
 
 /BACKUP
 
@@ -107,7 +150,9 @@
       /BLOCK_SIZE=n
 
    Output save set: the block size of the save set in bytes, 2048 to
-   65535, rounded up to a multiple of 512.  The default is 32256.
+   65535, rounded up to a multiple of 512.  The default is 32256 on a
+   disk and 8192 on a tape.  On a tape the largest block is 65024
+   bytes.
 
 /BRIEF
 
@@ -131,7 +176,9 @@
    Input file-selection: saves only the files with this owner, a UIC
    (your own if you omit it).
 
-   Output save set: the owner of the save set file, a UIC.
+   Output save set: the owner of the save set file, a UIC.  On a tape,
+   the owner of the volume while BACKUP has it mounted, and the owner
+   that /PROTECTION records.
 
    Output file (a restore): the owner of the restored files.  The option
    is DEFAULT (your own UIC, the default without /BY_OWNER), ORIGINAL
@@ -169,15 +216,18 @@
 
       /DENSITY=n
 
-   Output save set: a tape's recording density.  As every tape qualifier
-   with a save set on a disk, it is accepted and changes nothing.
+   Output save set: the recording density of the tape, 800, 1600, or
+   6250 (or DEFAULT).  The simulated TU81 drive records at 6250
+   regardless.  Another value is refused.  As every tape qualifier with
+   a save set on a disk, it is accepted and changes nothing there.
 
 /EXACT_ORDER
 
-   Output save set: writes a tape's volumes in the order that /LABEL
-   gives.  It follows only the output; after the verb it is DCL's
+   Output save set: writes the volumes of a tape in the order that
+   /LABEL gives.  Without /LABEL, the label of the tape is the label of
+   the volume.  It follows only the output; after the verb it is DCL's
    IVQLOC.  As every tape qualifier with a save set on a disk, it is
-   accepted and changes nothing.
+   accepted and changes nothing there.
 
 /EXCLUDE
 
@@ -218,16 +268,15 @@
    Command: NOBACKUP also saves the data of files marked NOBACKUP, for
    which otherwise only the header is saved.  INTERLOCK saves a file
    that another process has open for writing, in its current state.
-   Otherwise, such a file is not saved.  LABEL_PROCESSING, for a tape's
-   labels, is accepted and changes nothing.
+   Otherwise, such a file is not saved.  LABEL_PROCESSING writes on a
+   tape without checking its label or its expiration date.
 
 /INITIALIZE
 
       /[NO]INITIALIZE
 
-   Output save set: initializes a tape before writing.  As every tape
-   qualifier with a save set on a disk, it is accepted and changes
-   nothing.
+   Output save set: initializes a tape before writing.  It is accepted
+   and changes nothing.  On a tape, /REWIND begins a new volume.
 
 /INTERCHANGE
 
@@ -242,9 +291,15 @@
 
       /LABEL=(string[,...])
 
-   Input or output save set: a tape's volume labels.  As every tape
-   qualifier with a save set on a disk, it is accepted and changes
-   nothing.
+   Output save set: the volume labels of the tapes, one to six
+   characters each.  The first is the label of the first tape, and each
+   label after it is the label of the next volume.  Without /LABEL, the
+   label is the first six characters of the save set name.  As every
+   tape qualifier with a save set on a disk, it is accepted and changes
+   nothing there.
+
+   Input save set: accepted.  BACKUP does not check the labels of the
+   tapes that it reads.
 
 /LIST
 
@@ -263,8 +318,8 @@
 
       /MEDIA_FORMAT=[NO]COMPACTION
 
-   Output save set: a tape's data compaction.  As every tape qualifier
-   with a save set on a disk, it is accepted and changes nothing.
+   Output save set: the data compaction of a tape.  It is accepted and
+   changes nothing.
 
 /MODIFIED
 
@@ -292,6 +347,10 @@
    default protection.  Restored files keep the protection that they
    were saved with.
 
+   On a tape, the protection of a volume that the save begins
+   (/REWIND), which BACKUP writes in its labels as INITIALIZE/PROTECTION
+   does.  The system and the owner always have read and write access.
+
 /RECORD
 
    Command (a save): once the save set is written, sets the backup date
@@ -304,8 +363,9 @@
 
 /RELEASE_TAPE
 
-   Command: unloads a tape when the save is done.  With a save set on a
-   disk, BACKUP refuses the command:
+   Command: dismounts and unloads the tape when the save is done.  With
+   any other operation, or a save set on a disk, BACKUP refuses the
+   command:
 
      %BACKUP-F-BADQUAL, qualifier /RELEASE_TAPE is inconsistent with
      the operation type
@@ -319,9 +379,15 @@
 
       /[NO]REWIND
 
-   Input or output save set: rewinds a tape first.  As every tape
-   qualifier with a save set on a disk, it is accepted and changes
-   nothing.
+   Input save set: searches for the save set from the beginning of the
+   tape.  Without it, the search starts where the tape is.
+
+   Output save set: rewinds the tape and begins a new volume, the save
+   set its first file.  Without it, the save set follows the last file
+   on the tape.
+
+   As every tape qualifier with a save set on a disk, it is accepted and
+   changes nothing there.
 
 /SAVE_SET
 
@@ -345,9 +411,11 @@
 
       /TAPE_EXPIRATION=date
 
-   Output save set: the date when a tape's file expires.  As every tape
+   Output save set: the date when the save set file on a tape expires.
+   The default is the day of the save.  A later save with /REWIND asks
+   before it writes over a file that has not expired.  As every tape
    qualifier with a save set on a disk, it is accepted and changes
-   nothing.
+   nothing there.
 
 /VERIFY
 
@@ -381,3 +449,12 @@
    4.$ BACKUP [WORK...]*.* DUA1:[SETS]WORK.BCK/SAVE_SET
 
      Saves [WORK] and everything below it in WORK.BCK.
+
+   5.$ BACKUP/LOG [WORK...]*.* MUA0:WEEKLY.BCK/REWIND/LABEL=WEEK01
+
+     Saves [WORK] in WEEKLY.BCK, the first file of a new tape volume
+     labeled WEEK01.
+
+   6.$ BACKUP/LIST MUA0:*.BCK/REWIND
+
+     Lists every save set on the tape in MUA0:.

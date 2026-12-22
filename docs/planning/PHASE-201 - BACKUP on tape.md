@@ -213,6 +213,7 @@ satisfied when the reel is loaded. bck201 asks each.
    BACKUP having failed with an ACCVIO)
 8. The documents: USERS-GUIDE.md's BACKUP section, HELP BACKUP,
    VAX-VMS-INTERNALS.md's tape section, PLAN.md, CLAUDE.md.
+   (done 2026-12-21)
 
 ## Probe
 
@@ -228,29 +229,44 @@ and its oracle compares both (Phase 197, Decision 11).
 
 ## Where things stand
 
-Started 2026-12-21: the survey, decisions, and subtasks written; the
-probe bck201 written and run three times on the author's simh (a
-fourth passing all 18 cases, its record committed). Subtasks 2 to 4
-and 5 are done: BACKUP saves to tape, mounting it foreign, with
+Done 2026-12-21. BACKUP saves to tape, mounting it foreign, with
 /REWIND or after the last save set; asks about a reel that won't do,
 at the terminal with /NOASSIST, else through the TAPES operators;
-carries out the tape qualifiers; and lists, restores, and compares save
-sets on tape. Subtask 6 is done too: a save set goes on from reel to
-reel, written and read, the next reel asked for at the terminal or
-through OPCOM. Subtask 7 is done: multitest's `TestBCK201Oracle`
-holds govax to every case but W08 (VMS's BACKUP failed with an ACCVIO
-there) and to every reel. Subtask 8, the documents, is next.
+carries out the tape qualifiers; lists, restores, and compares save
+sets on tape; and runs a save set from reel to reel, written and read,
+the next reel asked for at the terminal or through OPCOM. The probe
+bck201 (four runs on the author's simh, the fourth passing all 18
+cases) holds govax by multitest's `TestBCK201Oracle`, every case but
+W08 (VMS's BACKUP failed with an ACCVIO there) and every reel. HELP
+BACKUP, USERS-GUIDE.md's BACKUP section, and VAX-VMS-INTERNALS.md's
+section 8.9 describe it. The author's hands-on check is to come.
 
-Follow-ups found on the way: VMS splits a file's data records where
-its extents meet (MV.BCK's block 68, at BIG1.DAT's VBN 922), which a
-save from govax's volumes doesn't; a /CRC save set fixture to test the
-repair of a damaged block (Decision 5); in a single-user system the
-next reel can't be loaded while BACKUP waits at its prompt, nothing
-else running, but by a script's ATTACH REEL.
+Follow-ups:
+
+- VMS splits a file's data records where its extents meet (MV.BCK's
+  block 68, at BIG1.DAT's VBN 922), which a save from govax's volumes
+  doesn't.
+- A /CRC save set fixture, to test the repair of a damaged block
+  (Decision 5).
+- In a single-user system the next reel can't be loaded while BACKUP
+  waits at its prompt, nothing else running, but by a script's ATTACH
+  REEL.
+- Unconfirmed rules, each a probe case: the buffer size of BACKUP's
+  own mount for a read; the density after an appended save; /LABEL on
+  the input; the loose label match past the first volume.
 
 ## Progress log
 
 ### 2026-12-21 (the phase starts)
+
+- Subtask 8: the documents. HELP BACKUP (a "Tapes" subtopic under
+  Description, and each tape qualifier as it now works, /RELEASE_TAPE
+  no longer refused for a save to tape; two examples), USERS-GUIDE.md's
+  BACKUP section (a **Tapes** passage: naming, the label check and its
+  questions, a save set across reels with a transcript from
+  `TestBackupAcrossReels`, reading), VAX-VMS-INTERNALS.md's 8.9 (BACKUP
+  on a tape: its own labels and blocks, the carried block, the reel
+  check), PLAN.md's summary, and CLAUDE.md. The phase is done.
 
 - Subtask 7: `TestBCK201Oracle` (multitest), the whole probe run at
   govax in some 15 seconds, every case but S00 compared with VMS's

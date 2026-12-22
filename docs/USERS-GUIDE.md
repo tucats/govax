@@ -5985,15 +5985,17 @@ BACKUP/LIST[=file] [/FULL] save-set/SAVE_SET          list a save set
 BACKUP [/LOG] save-set/SAVE_SET output-spec           restore files
 BACKUP/COMPARE [/LOG] save-set/SAVE_SET file-spec     compare
 BACKUP [/LOG] file-spec[,...] save-set/SAVE_SET       save files
+BACKUP [/LOG] file-spec[,...] MUAn:name[/REWIND]      save files to a tape
 ```
 
 Works with VMS BACKUP save sets in the same way as BACKUP on VMS V7.1.
 The save sets that govax writes have the VMS layout, and VMS can read
 them. A save set can be a file on a mounted volume (VMS stores a save
-set as fixed-length records the size of its block) or a host file that
-contains the same bytes, such as a save set transferred from a VAX by
-binary FTP. Image, physical, and incremental operations are not
-supported, and neither are tapes.
+set as fixed-length records the size of its block), a file on a tape in
+one of the drives `MUA0:` to `MUA3:` (see **Tapes** below), or a host
+file that contains the same bytes, such as a save set transferred from
+a VAX by binary FTP. Image, physical, and incremental operations are
+not supported.
 
 The position of the `/SAVE_SET` qualifier determines the operation.
 When the input specifier is a save set, BACKUP restores files (or, with
@@ -6017,8 +6019,9 @@ As on VMS, the *position* of every qualifier is significant:
 `/TAPE_EXPIRATION`, `/INITIALIZE`, `/EXACT_ORDER`, and
 `/IGNORE=LABEL_PROCESSING`) are accepted with a save set on a disk and
 change nothing, as on VMS, so a command written for a tape runs
-unchanged. `/RELEASE_TAPE` is refused with `%BACKUP-F-BADQUAL`, and
-`/BUFFER_COUNT` is ignored with `%BACKUP-I-BUFFQUAL`.
+unchanged. `/RELEASE_TAPE` is refused with `%BACKUP-F-BADQUAL` for any
+operation but a save to a tape, and `/BUFFER_COUNT` is ignored with
+`%BACKUP-I-BUFFQUAL`.
 
 **Saving.** A save operation processes each directory in order. It
 saves every version of each file unless the specifier names a version,
@@ -6211,6 +6214,103 @@ KIT.BCK`. If you don't know the block size, `BACKUP/LIST
 "./kit.bck"/SAVE_SET` reads the host file directly and shows it in the
 summary. A save set repaired this way can be copied to a VAX by binary
 FTP or on an exchanged container, and VMS's BACKUP reads it there.
+
+**Tapes.** A save set on a tape is named by the drive and the save
+set's name, as in `MUA0:WEEKLY.BCK`, with or without `/SAVE_SET`. Put a
+reel in the drive first (see [Containers in drives](#containers-in-drives)).
+BACKUP mounts the tape itself, foreign, and leaves it mounted when the
+command ends. A save writes the save set as a file of the tape volume,
+with the ANSI labels that VMS BACKUP writes, in blocks of 8192 bytes
+unless `/BLOCK_SIZE` specifies another size (at most 65024 on a tape).
+With `/REWIND` the save set is the first file of a new volume. Without
+it, the save set follows the last file on the tape.
+
+Before it writes, BACKUP checks the label of the tape. The label that
+it requires is the first one that `/LABEL` specifies, or else the first
+six characters of the save set name. When the tape does not match, as a
+blank reel never does, or when `/REWIND` would write over a file that
+has not expired (`/TAPE_EXPIRATION`), BACKUP reports why and asks what
+to do. With `/NOASSIST` it asks at your terminal:
+
+```text
+$ BACKUP/NOASSIST A.TXT MUA0:A0.BCK/LABEL=BCK001/REWIND
+%MOUNT-I-MOUNTED, BCK001 mounted on _GOVAX$MUA0:
+%BACKUP-W-MOUNTERR, volume 1 on _GOVAX$MUA0 was not mounted because
+ its label does not match the one requested
+ specify option (QUIT, NEW tape or OVERWRITE tape)
+BACKUP> OVERWRITE
+%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is BCK001
+
+%MOUNT-I-MOUNTED, BCK001 mounted on _GOVAX$MUA0:
+```
+
+QUIT ends the command and unloads the tape. NEW unloads it and waits
+for another reel. OVERWRITE writes the save set on the tape anyway:
+with `/REWIND` it begins a new volume with the label, and without it
+the save set is added after the last file. With `/ASSIST` (the
+default), the question goes to the operators who are enabled for
+TAPES (see REPLY), and BACKUP reports
+`%BACKUP-I-OPERASSIST, operator assistance has been requested` and
+then the reply. If no operator is enabled, or at the console of a
+single-user system, BACKUP asks at your terminal.
+
+A save set that does not fit on its reel continues on the next one.
+BACKUP finishes the volume, unloads the reel, and asks for the next
+volume. The label of the next volume is the next one that `/LABEL`
+specifies, or else the first four characters of the label before it
+followed by the volume number (MV0002 follows MV0001). Load the next
+reel (another user can run SYSMAN's CONTAINER ATTACH, or a script can
+use ATTACH REEL) and answer YES:
+
+```text
+$ BACKUP/NOASSIST/LOG BIG1.DAT,BIG2.DAT MUA0:MV.BCK/REWIND/LABEL=MV0001
+%MOUNT-I-MOUNTED, MV0001 mounted on _GOVAX$MUA0:
+%BACKUP-W-MOUNTERR, volume 1 on _GOVAX$MUA0 was not mounted because
+ its label does not match the one requested
+ specify option (QUIT, NEW tape or OVERWRITE tape)
+BACKUP> OVERWRITE
+%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is MV0001
+
+%MOUNT-I-MOUNTED, MV0001 mounted on _GOVAX$MUA0:
+%BACKUP-S-COPIED, copied SYS$SYSDEVICE:[WORK]BIG1.DAT;1
+%BACKUP-I-RESUME, resuming operation on volume 2
+%MOUNT-F-VOLINV, volume is not software enabled
+%BACKUP-I-READYWRITE, mount volume 2 on _GOVAX$MUA0: for writing
+Enter "YES" when ready: YES
+%MOUNT-I-MOUNTED, MV0002 mounted on _GOVAX$MUA0:
+%BACKUP-W-MOUNTERR, volume 2 on _GOVAX$MUA0 was not mounted because
+ its label does not match the one requested
+ specify option (QUIT, NEW tape or OVERWRITE tape)
+BACKUP> OVERWRITE
+%BACKUP-I-LBLOVRWRITE, volume label NON-ANSI     overwritten, new label is MV0002
+
+%BACKUP-W-DENSITY, MUA0:[]MV.BCK; does not support specified density - default used
+%MOUNT-I-MOUNTED, MV0002 mounted on _GOVAX$MUA0:
+%BACKUP-S-COPIED, copied SYS$SYSDEVICE:[WORK]BIG2.DAT;1
+```
+
+BACKUP checks each new reel as it checked the first; here, both reels
+were blank. As on VMS V7.1, each volume after the first is reported
+with `%BACKUP-W-DENSITY`, and the warning becomes the status of the
+command.
+With `/ASSIST`, the operators are asked for the next reel, as MOUNT
+asks them for a volume. In a single-user system, nothing else runs
+while BACKUP waits, so you can't load the next reel there.
+
+A listing, a restore, or a compare finds the save set on the tape by
+name. With `/REWIND` on the input specifier, the search starts at the
+beginning of the tape. Without it, the search starts where the tape is
+and moves forward only. A listing of a wildcard (`BACKUP/LIST
+MUA0:*.BCK/REWIND`) lists every save set that matches, and a listing of
+the drive alone lists the first save set that the search finds. A
+save set across reels is read in the same way as it was written: BACKUP
+asks for each volume in turn (`%BACKUP-I-READYREAD`), and a listing
+shows the summary of each volume. A listing that starts at a later
+volume reports `%BACKUP-W-NOT1STVOL` and lists no files.
+
+`/PROTECTION` and `/BY_OWNER` set the protection and the owner of a new
+volume, as INITIALIZE does. `/RELEASE_TAPE` dismounts and unloads the
+tape when the save is done.
 
 **Damaged save sets.** Every block of a save set carries a checksum of
 its header and, if you specified `/CRC` on the output specifier when

@@ -5721,6 +5721,31 @@ asking for each, and a file ID's third part is the volume the file
 starts on. The ACP's own `$QIO` functions stay on the reel that is
 loaded; only RMS switches.
 
+**BACKUP on a tape.** VMS's BACKUP doesn't use RMS or the ACP for a
+tape. It mounts the tape foreign and writes the labels and the save
+set's blocks itself, and govax does the same. `rms/tapesaveset.go`
+writes a save set as one file of a volume (the labels that BACKUP
+writes, then the blocks, each a record of the block size) and reads
+one back by name. The save set's blocks are the same as on a disk
+(`internal/backup`), with one difference: the writer hands each block to
+the tape as soon as it is made, and asks the tape after each whether it
+has passed the EOT marker (`backup.VolumeOutput`). When it has, the
+writer ends the redundancy group early and carries the block that it has
+already made over to the next volume, after a block that holds only the
+save set's summary, as VMS does. The command
+(`dclcmd/backupvolumes.go`) ends the volume, unloads the reel, and asks
+for the next one, at the terminal or through OPCOM, before the writer
+continues. Reading is the reverse: each volume's blocks are repaired
+from their groups apart (`backup.ReadVolumes`), and a save set whose
+trailer labels are EOV, not EOF, asks for the next section.
+
+Before writing, BACKUP checks the reel (`dclcmd/backuptape.go`): its
+label against the one required, and the expiration date of a file that
+`/REWIND` would write over. Any trouble becomes a question with three
+answers, QUIT, NEW, and OVERWRITE, asked at the terminal or of the TAPES
+operators. The rules for a match, the next volume's label, and the
+order of the messages are VMS 7.1's (testdata/bck201).
+
 The labels that RMS writes are dated by the system's clock, not the
 host's (`MountTable.Clock`), so that a test's run, whose clock starts
 where VMS's did, writes the same reel as VMS.

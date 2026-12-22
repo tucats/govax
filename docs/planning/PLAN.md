@@ -250,7 +250,7 @@ questions, and a progress log extended as that phase is worked.
 | 198 | [PHASE-198 - magtape driver](PHASE-198%20-%20magtape%20driver.md) | The magtape driver: `$QIO`'s logical and physical functions on a tape, EOT and capacity, position lost, who may issue each; MOUNT/FOREIGN of a tape, DISMOUNT/UNLOAD; the probe `testdata/drv198`, three runs on simh, and `TestDRV198Oracle`; `testdata/simh`, reproducers of two simh TQ defects — planned and done 2026-12-20 |
 | 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probes `testdata/ans199` and `ans199b` (VOL2 as VMS encodes it), `TestANS199Oracle` and `TestANS199bProbe` — planned and done 2026-12-20 |
 | 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (`rms.TapeStream`, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, DCL's file I/O, a program's RMS services, the refusals, FORTRAN and PL/I; volume sets (the switch in rms, the operator through OPCOM, REPLY/INITIALIZE_TAPE and /BLANK_TAPE); the probes `testdata/rms200` and `rms200b`, `TestRMS200Oracle` and `TestRMS200bOracle` — planned 2026-12-20, done 2026-12-21 |
-| 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — started 2026-12-21 |
+| 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — done 2026-12-21 |
 | 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL; the probe `testdata/inc202` — drafted 2026-12-20 |
 | 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone on govax and simh, `docs/USING-TAPES.md`, `govax tape` finished, the security review, close-out — drafted 2026-12-20 |
 
@@ -3465,8 +3465,30 @@ as services do and a command in `Context.Wait`; REPLY gained
 `rms200b` (the set, five runs on the author's simh) hold govax by
 multitest's `TestRMS200Oracle` and `TestRMS200bOracle`, every case and
 reel byte matching but rms200's C08 and B03, where VMS hung, and
-rms200b's R02, a job's final status after STOP/QUEUE/ENTRY. Phase 201,
-BACKUP on tape, is next.
+rms200b's R02, a job's final status after STOP/QUEUE/ENTRY.
+
+Phase 201, BACKUP on tape, was done 2026-12-21. BACKUP mounts a tape
+foreign itself and writes a save set as a file of the volume, with the
+labels VMS's BACKUP writes (`rms/tapesaveset.go`): at the start of a
+new volume with /REWIND, else after the last file. It checks the reel's
+label (the manual's match rule, the default label from the save set's
+name) and expiration first, and asks QUIT, NEW, or OVERWRITE at the
+terminal or of the TAPES operators (/ASSIST). The tape qualifiers are
+carried out (/LABEL, /TAPE_EXPIRATION, /PROTECTION and /BY_OWNER in
+VOL1 and VOL2, /BLOCK_SIZE's limits on tape, /RELEASE_TAPE,
+/EXACT_ORDER, /IGNORE=LABEL_PROCESSING), and save sets are listed,
+restored, and compared from tape, found by name forward from the
+tape's position or from its start. A save set runs across reels: the
+writer asks the tape after each block whether it has passed EOT
+(`backup.VolumeOutput`), ends the volume with EOV labels as VMS does
+(its last redundancy group closed early, the block already made
+carried to the next volume after a summary block), and BACKUP asks for
+the next reel at the terminal or through OPCOM, for writing and for
+reading (`dclcmd/backupvolumes.go`). The probe `testdata/bck201`, four
+runs on the author's simh, holds govax by multitest's
+`TestBCK201Oracle`, every case and reel but W08, where VMS's BACKUP
+failed with an ACCVIO. Phase 202, image and incremental backup, is
+next.
 
 ## Candidate phases
 

@@ -235,8 +235,15 @@ switch a retry in rms and the operator asked through OPCOM,
 `corevms/tapevolume.go`, `dclcmd/tapevolume.go`; held to
 `testdata/rms200` and `rms200b` by multitest's `TestRMS200Oracle` and
 `TestRMS200bOracle`) was planned 2026-12-20 and done 2026-12-21; its
-doc's "Where things stand" is the follow-up list, and Phase 201, BACKUP
-on tape, is next.
+doc's "Where things stand" is the follow-up list.
+Phase 201 (BACKUP on tape: `rms/tapesaveset.go`, a save set as a file
+of a volume BACKUP mounts foreign; the label checks and QUIT, NEW, and
+OVERWRITE at the terminal or through OPCOM, `dclcmd/backuptape.go`; the
+tape qualifiers; list, restore, and compare from tape; save sets across
+reels, `dclcmd/backupvolumes.go`, `backup.VolumeOutput`; held to
+`testdata/bck201` by multitest's `TestBCK201Oracle`) was done
+2026-12-21; its doc's "Where things stand" is the follow-up list, and
+Phase 202, image and incremental backup, is next.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -522,7 +529,9 @@ this is the map.
   and DISKQUOTA, the disk quota utilities, run in place of their images as
   AUTHORIZE is (Phase 164). `internal/jobqueue` — the
   queue database.
-- `internal/backup` — BACKUP save sets. `internal/diff` — DIFFERENCES' engine.
+- `internal/backup` — BACKUP save sets (on tape, Phase 201: the writer's
+  `VolumeOutput` ends a volume at EOT; `ReadVolumes` reads a set across
+  reels). `internal/diff` — DIFFERENCES' engine.
   `internal/sumslp` — SUMSLP's engine. `internal/anl` — ANALYZE/OBJECT, /IMAGE,
   /RMS_FILE reports. `internal/anldisk` — ANALYZE/DISK_STRUCTURE's checks and repairs, a
   volume's stages as findings with VMS's ANALDISK messages (Phase 163);
@@ -724,7 +733,9 @@ this is the map.
   console package (`NewSystem`, `Run`, `Quietly`, `WriteText`, `WriteFile`).
 - `internal/multitest` — several users logged in at once, each at a driven virtual
   terminal, with scripts typed when the terminal reads (Phase 144).
-  Its `RunScript`, `Drive`, and `CompareCapture` run terminal scripts (Phase 165).
+  Its `RunScript`, `Drive`, and `CompareCapture` run terminal scripts (Phase 165);
+  `GOVAX_LIVE_CAPTURE=FILE` writes each script's capture as it goes, to
+  watch a long probe oracle or find where one stalls.
   `Options.ConsoleLogout` lets the console's LOGOUT shut a system down
   (`vax.console.logout.shutdown`), for the tests of that LOGOUT.
   `Options.ConsoleDialog` gives the console its login dialog, no one
