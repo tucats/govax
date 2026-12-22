@@ -6005,7 +6005,8 @@ BACKUP saves files.
 As on VMS, the *position* of every qualifier is significant:
 
 - After `BACKUP`, a qualifier is a command qualifier: `/LIST`, `/FULL`,
-  `/LOG`, `/COMPARE`, `/VERIFY`, `/INTERCHANGE`.
+  `/LOG`, `/COMPARE`, `/VERIFY`, `/INTERCHANGE`, `/RECORD`, `/CONFIRM`,
+  `/DELETE`.
 - After the input specifier, a qualifier applies to the input:
   `/SELECT`, `/EXCLUDE`, and `/CRC` for a save set, or `/SINCE`,
   `/BEFORE`, `/BY_OWNER`, and `/EXCLUDE` for the files being saved.
@@ -6179,6 +6180,24 @@ it wrote, as `/COMPARE` does. A save compares each file that it saved,
 its directory files included, with the save set. A restore compares
 each file that it created. With `/LOG`, each file compared is reported
 with `%BACKUP-S-COMPARED`.
+
+**Confirming and deleting.** `/CONFIRM` asks about each file before a
+save takes it. Only `Y` or `YES` saves the file; any other answer
+passes it over and goes on to the next file:
+
+```text
+$ BACKUP/CONFIRM [WORK]*.TXT;* WORK.BCK/SAVE_SET
+SYS$SYSDEVICE:[WORK]A.TXT;1, copy? (Y or N): Y
+SYS$SYSDEVICE:[WORK]B.TXT;1, copy? (Y or N): N
+```
+
+`/DELETE` deletes each file that a save took, once the save set is
+written and, with `/VERIFY`, checked. BACKUP reports
+`%BACKUP-I-STARTDELETE, starting file deletion pass` and nothing for
+each file. Directory files, and files saved without their data (marked
+NOBACKUP), are not deleted. DCL refuses `/DELETE` with `/RECORD`, and
+either of them with `/COMPARE` (`%DCL-W-CONFLICT`). In a restore,
+`/DELETE` has no effect.
 
 **Interchange.** `/INTERCHANGE` leaves out what another system might
 not accept. A save writes no access control lists, and a restore sets

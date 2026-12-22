@@ -195,7 +195,17 @@
 /COMPARE
 
    Command: compares the files of the save set with the specified
-   files.
+   files.  /COMPARE cannot be used with /RECORD or /DELETE
+   (%DCL-W-CONFLICT).
+
+/CONFIRM
+
+   Command (a save): asks about each file before saving it:
+
+     DUA2:[A]A1.TXT;1, copy? (Y or N):
+
+   Only Y or YES saves the file; any other answer passes it over and
+   goes on to the next file.
 
 /CRC
 
@@ -211,6 +221,17 @@
 
    Input file-selection: /SINCE and /BEFORE test the creation date of
    each file.
+
+/DELETE
+
+   Command (a save): once the save set is written, and checked if
+   /VERIFY is given, deletes each file saved, after reporting
+
+     %BACKUP-I-STARTDELETE, starting file deletion pass
+
+   Directory files, and files whose data was not saved (marked
+   NOBACKUP), are not deleted.  /DELETE cannot be used with /RECORD or
+   /COMPARE (%DCL-W-CONFLICT).  In a restore, it has no effect.
 
 /DENSITY
 

@@ -1176,7 +1176,17 @@ grammar console
         qualifier   release_tape
         qualifier   buffer_count        -
                     /type=$integer
+        ! /CONFIRM: a save asks about each file it would take; /DELETE:
+        ! a save deletes the files it saved, once the save set is written
+        ! (docs/planning/PHASE-202 - image and incremental backup.md,
+        ! subtask 4). DCL refuses /DELETE with /RECORD, and either with
+        ! /COMPARE, naming the first in this order, as VMS 7.1's did
+        ! (testdata/inc202's D01 and E01).
+        qualifier   confirm
+        qualifier   delete
         disallow    full and brief
+        disallow    compare and (record or delete) /conflict
+        disallow    delete and record /conflict
 
     verb purge
 

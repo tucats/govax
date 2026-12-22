@@ -204,6 +204,7 @@ func (s *backupSave) after(data []byte) error {
 	}
 
 	s.record()
+	s.deleteSaved()
 
 	return s.finish()
 }
@@ -254,6 +255,9 @@ type backupSave struct {
 	// written are the files written to the save set, in order, for
 	// /VERIFY's pass (verifySave).
 	written []queuedFile
+
+	// toDelete are the files /DELETE's pass deletes (backupdelete.go).
+	toDelete []string
 }
 
 // isDeniedErr reports whether err is a refusal by the process's
@@ -323,6 +327,10 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 		return nil
 	}
 
+	if s.cmd.Confirm && !s.confirmed(f.Name) {
+		return nil
+	}
+
 	var flags backup.RecordFlag
 	if a.Directory() {
 		flags = backup.RecordDirectory
@@ -382,6 +390,10 @@ func (s *backupSave) file(f *rms.SaveFile) error {
 
 	if s.cmd.Record && !a.Directory() {
 		s.savedFiles = append(s.savedFiles, f)
+	}
+
+	if s.cmd.Delete && !a.Directory() && !headerOnly {
+		s.toDelete = append(s.toDelete, f.Name)
 	}
 
 	return s.w.Add(a, flags, data)

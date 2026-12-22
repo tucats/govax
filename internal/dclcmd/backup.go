@@ -71,6 +71,11 @@ type BackupCommand struct {
 	// it has written it (backupverify.go).
 	Verify bool
 
+	// Confirm is /CONFIRM: a save asks about each file before it takes
+	// it; Delete is /DELETE: a save deletes the files it saved once the
+	// save set is written (backupdelete.go).
+	Confirm, Delete bool
+
 	// Interchange is /INTERCHANGE: a save writes no file's ACL, and a
 	// restore sets none; the directories a restore creates take the
 	// process's default protection, less delete, not the save set's

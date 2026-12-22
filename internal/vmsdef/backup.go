@@ -134,6 +134,13 @@ var (
 	BackupResume     = backupCode(0x1FE5, 3)
 	BackupReadyWrite = backupCode(0x1FE4, 3)
 	BackupReadyRead  = backupCode(0x1FE3, 3)
+
+	// /DELETE's pass after a save (docs/planning/PHASE-202 - image and
+	// incremental backup.md, subtask 4): STARTDELETE is VMS 7.1's text
+	// (testdata/inc202's D01), govax's code; DELETEERR, a file the pass
+	// can't delete, is govax's text and code (unconfirmed).
+	BackupStartDelete = backupCode(0x1FE2, 3)
+	BackupDeleteErr   = backupCode(0x1FE1, 2)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -213,6 +220,8 @@ func init() {
 		BackupResume:      {"RESUME", "resuming operation on volume !UL"},
 		BackupReadyWrite:  {"READYWRITE", "mount volume !UL on !AS for writing"},
 		BackupReadyRead:   {"READYREAD", "mount volume !UL on !AS for reading"},
+		BackupStartDelete: {"STARTDELETE", "starting file deletion pass"},
+		BackupDeleteErr:   {"DELETEERR", "error deleting !AS"},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

@@ -277,7 +277,7 @@ The program's are Phase 197's Part B. This phase's own:
    `govax probe --check` and run at govax. (done 2026-12-22)
 3. /SINCE=BACKUP and the incremental save's selection (VMS 7.1's rule
    for modified directories); /RECORD's privilege.
-4. /CONFIRM and /DELETE.
+4. /CONFIRM and /DELETE. (done 2026-12-22)
 5. /FAST.
 6. /JOURNAL and BACKUP/LIST/JOURNAL.
 7. Image save sets read and listed: the volume summary record, VMS's
@@ -323,6 +323,22 @@ with the author.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- Subtask 4: BACKUP/CONFIRM and /DELETE on a save
+  (`dclcmd/backupdelete.go`), from the first run's D01, K01, and E01.
+  /CONFIRM asks "spec, copy? (Y or N): " of each file the save would
+  take, NOBACKUP files too, before reading it; only Y or YES takes it,
+  and Q and ALL are no, as VMS 7.1 took them (Q didn't end the save,
+  nor ALL take the rest). The questions all come before the COPIED
+  lines, as the Writer reports files when their blocks are written.
+  /DELETE's pass follows /VERIFY's: STARTDELETE (VMS's text, govax's
+  code), then each file deleted silently, even with /LOG. DCL refuses
+  /DELETE/RECORD (\DELETE\) and /RECORD or /DELETE with /COMPARE
+  (\COMPARE\), by two DISALLOW clauses with /conflict, as VMS 7.1's
+  %X00038258. In a restore /DELETE is taken and changes nothing.
+  Unconfirmed: directory files and NOBACKUP files are not deleted;
+  DELETEERR, govax's message for a file the pass can't delete; /CONFIRM
+  with no terminal takes nothing.
 
 - The author's first run of inc202 on simh stopped at P01: N04's plain
   DISMOUNT DUA3: unloaded the disk, simh's drive stayed offline, and

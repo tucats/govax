@@ -37,6 +37,8 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		Compare:  r.Present("COMPARE") && !r.Negated("COMPARE"),
 		Record:   r.Present("RECORD") && !r.Negated("RECORD"),
 		Verify:   r.Present("VERIFY") && !r.Negated("VERIFY"),
+		Confirm:  r.Present("CONFIRM") && !r.Negated("CONFIRM"),
+		Delete:   r.Present("DELETE") && !r.Negated("DELETE"),
 
 		Interchange: r.Present("INTERCHANGE") && !r.Negated("INTERCHANGE"),
 		ReleaseTape: r.Present("RELEASE_TAPE"),
