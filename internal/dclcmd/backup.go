@@ -131,6 +131,23 @@ type BackupCommand struct {
 
 // Backup runs a BACKUP command.
 func (c *Context) Backup(cmd BackupCommand) error {
+	err := c.backup(cmd)
+
+	// A wait for a reel or an operator that a Ctrl/Y ended leaves
+	// $STATUS as it was, as MOUNT's does (unconfirmed for BACKUP).
+	if errors.Is(err, errMountCanceled) {
+		if c.KeepStatus != nil {
+			c.KeepStatus()
+		}
+
+		return nil
+	}
+
+	return err
+}
+
+// backup is Backup's command, carried out.
+func (c *Context) backup(cmd BackupCommand) error {
 	// A long command gives the machine up now and then (context.go).
 	defer c.yielding()()
 

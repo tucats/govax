@@ -111,3 +111,40 @@ func (env *Environment) withdrawMountRequests() {
 		}
 	}
 }
+
+// BACKUP's operator requests (docs/planning/PHASE-201 - BACKUP on
+// tape.md): with /ASSIST, the default, BACKUP puts its question about a
+// reel to the operators rather than the user. In VMS 7.1's words
+// (testdata/bck201's M04), the operators see
+//
+//	Request 1, from user SYSTEM on SIMVAX
+//	%BACKUP-W-MOUNTERR, volume 1 on _SIMVAX$MUA1 was not mounted because
+//	 its label does not match the one requested
+//	 specify option (QUIT, NEW tape or OVERWRITE tape)
+//
+// and answer with REPLY/TO=n "OVERWRITE". The request goes to the TAPES
+// operators, as a tape set's requests do (tapevolume.go; unconfirmed:
+// the probe's operator terminal had every class). It is answered and
+// ended as MOUNT's are (EndMountRequest when BACKUP gives it up).
+
+// TapeRequestCovered reports whether an operator terminal is enabled for
+// BACKUP's requests.
+func (env *Environment) TapeRequestCovered() bool {
+	return env.System.operatorCovered(opcClassTapes)
+}
+
+// TapeRequest is BACKUP's request, lines under its "Request n" line, to
+// the TAPES operators; nil when no operator terminal is enabled for
+// them. A request still outstanding when its process is deleted is
+// canceled (withdrawMountRequests).
+func (env *Environment) TapeRequest(lines ...string) *OperatorRequest {
+	if !env.TapeRequestCovered() {
+		return nil
+	}
+
+	q := &OperatorRequest{}
+	q.r = &operatorRequest{dcl: q, owner: env}
+	env.newOperatorRequest(opcClassTapes, strings.Join(lines, "\n"), q.r)
+
+	return q
+}

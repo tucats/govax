@@ -6,6 +6,7 @@ import (
 
 	"github.com/tucats/govax/internal/ansilabel"
 	"github.com/tucats/govax/internal/backup"
+	"github.com/tucats/govax/internal/corevms"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -196,15 +197,17 @@ func (c *Context) reelTrouble(cmd BackupCommand, labels rms.TapeLabels, p tapePl
 }
 
 // askAboutReel is MOUNTERR for the reel in t's drive, volume 1 of the
-// save set, with its reason, and the question after it, asked at the
-// terminal: "specify option (QUIT, NEW tape or OVERWRITE tape)", without
-// OVERWRITE for a reel not yet expired, at the prompt "BACKUP> ". An
-// answer that isn't one gets the question again (unconfirmed). With no
-// terminal to ask at (a batch job) or at the terminal's end of file
-// (Ctrl/Z) the answer is QUIT (unconfirmed).
-func (c *Context) askAboutReel(t backupTape, reason string) tapeReply {
+// save set, with its reason, and the question after it: "specify option
+// (QUIT, NEW tape or OVERWRITE tape)", without OVERWRITE for a reel not
+// yet expired. With /ASSIST, the default, the operators are asked
+// (askOperators) when one is enabled for TAPES; otherwise the question
+// is asked at the terminal, at the prompt "BACKUP> ". An answer that
+// isn't one gets the question again (unconfirmed). With no terminal to
+// ask at (a batch job no operator can answer) or at the terminal's end
+// of file (Ctrl/Z) the answer is QUIT (unconfirmed).
+func (c *Context) askAboutReel(cmd BackupCommand, t backupTape, reason string) (tapeReply, error) {
 	device := strings.TrimSuffix(c.driveName(t.physical), ":")
-	c.Printf("%s\n%s\n", BackupLine(vmsdef.BackupMountErr, 1, device), reason)
+	mountErr := BackupLine(vmsdef.BackupMountErr, 1, device)
 
 	overwrite := reason == vmsdef.BackupLabelMismatch
 
@@ -213,22 +216,116 @@ func (c *Context) askAboutReel(t backupTape, reason string) tapeReply {
 		question = vmsdef.BackupAskOverwrite
 	}
 
+	c.Printf("%s\n%s\n", mountErr, reason)
+
+	if c.assistBackup(cmd) {
+		return c.askOperators([]string{mountErr, reason, question}, overwrite)
+	}
+
 	for {
 		c.Printf("%s\n", question)
 
 		if c.AskConfirm == nil {
-			return tapeQuit
+			return tapeQuit, nil
 		}
 
 		text, ok := c.AskConfirm(vmsdef.BackupPrompt)
 		if !ok {
-			return tapeQuit
+			return tapeQuit, nil
 		}
 
 		if reply, ok := tapeAnswer(text, overwrite); ok {
-			return reply
+			return reply, nil
 		}
 	}
+}
+
+// assistBackup reports whether BACKUP's question goes to the operators:
+// /ASSIST, the default, a process that can wait for them (Context.Wait),
+// and an operator enabled for TAPES. The console of a single-user system
+// asks at the terminal, as nothing else runs there to answer, and so
+// does an interactive process no operator can answer (unconfirmed: what
+// VMS's BACKUP does with no operator).
+func (c *Context) assistBackup(cmd BackupCommand) bool {
+	switch {
+	case cmd.NoAssist, c.RTL == nil, c.Wait == nil:
+		return false
+	case !c.RTL.Multiuser() && c.interactive():
+		return false
+	}
+
+	return c.RTL.TapeRequestCovered()
+}
+
+// askOperators puts BACKUP's question, lines (MOUNTERR, its reason, and
+// the question), to the TAPES operators and waits, the other processes
+// running, for the answer, as VMS 7.1's BACKUP did (testdata/bck201's
+// M04): the user is told OPERASSIST, then the operator's reply,
+// OPREPLY, "operator reply is "OVERWRITE"". REPLY/PENDING waits on;
+// REPLY/ABORT is QUIT; a reply that isn't an answer asks anew
+// (unconfirmed, both). A Ctrl/Y gives the request up (errMountCanceled,
+// $STATUS left as it was), and a forced exit ends BACKUP with the exit's
+// status.
+func (c *Context) askOperators(lines []string, overwrite bool) (tapeReply, error) {
+	c.Printf("%s\n", BackupLine(vmsdef.BackupOperAssist))
+
+	for {
+		request := c.RTL.TapeRequest(lines...)
+		if request == nil {
+			return tapeQuit, nil
+		}
+
+		reply, answered, err := c.awaitTapeReply(request, overwrite)
+		if err != nil || answered {
+			return reply, err
+		}
+	}
+}
+
+// awaitTapeReply waits for request's answer: answered is false when the
+// operator's reply wasn't one, and the question is to be asked anew.
+func (c *Context) awaitTapeReply(request *corevms.OperatorRequest, overwrite bool) (reply tapeReply, answered bool, err error) {
+	for {
+		_, interrupted := c.Wait(request.Answered, assistWait)
+		if interrupted {
+			c.RTL.EndMountRequest(request, false)
+
+			if c.ForcedExit != nil {
+				if st, forced := c.ForcedExit(); forced {
+					return tapeQuit, true, c.forcedBackupEnd(st)
+				}
+			}
+
+			return tapeQuit, true, errMountCanceled
+		}
+
+		for _, ans := range request.TakeAnswers() {
+			if ans.Kind == corevms.OperatorPending {
+				continue
+			}
+
+			c.Printf("%s\n", BackupLine(vmsdef.BackupOpReply, ans.Reply))
+
+			if ans.Kind == corevms.OperatorAbort {
+				return tapeQuit, true, nil
+			}
+
+			reply, ok := tapeAnswer(ans.Reply, overwrite)
+
+			return reply, ok, nil
+		}
+	}
+}
+
+// forcedBackupEnd ends a BACKUP a forced exit ended while it waited for
+// an operator, as MOUNT's assisted mount ends (assistance.forced): the
+// exit's status shown and made $STATUS, without STS$M_INHIB_MSG.
+func (c *Context) forcedBackupEnd(status uint32) error {
+	text := strings.TrimPrefix(ConditionLine(status), "-")
+	c.Printf("%%%s\n", text)
+	c.setStatus(status)
+
+	return vmserrors.InhibitMessage(vmserrors.ConditionError{Status: status, Text: text})
 }
 
 // settleReel checks the reel in t's drive for p, asking what to do when
@@ -260,7 +357,12 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 			return nil
 		}
 
-		switch c.askAboutReel(t, reason) {
+		reply, err := c.askAboutReel(cmd, t, reason)
+		if err != nil {
+			return err
+		}
+
+		switch reply {
 		case tapeQuit:
 			_ = c.dismountTape(t.drive, t.physical, false)
 

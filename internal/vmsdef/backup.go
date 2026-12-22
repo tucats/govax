@@ -111,6 +111,10 @@ var (
 	BackupInconQuals  = backupCode(0x101C, 4)
 	BackupMountErr    = backupCode(0x1FEA, 0)
 	BackupLblOvrwrite = backupCode(0x1FE9, 3)
+
+	// /ASSIST's (testdata/bck201's M04): VMS 7.1's texts, govax's codes.
+	BackupOperAssist = backupCode(0x1FE8, 3)
+	BackupOpReply    = backupCode(0x1FE7, 3)
 )
 
 // MOUNTERR's reasons, each on the line after it, and its questions, on
@@ -177,6 +181,8 @@ func init() {
 		BackupMountErr:    {"MOUNTERR", "volume !UL on !AS was not mounted because "},
 		BackupInconQuals:  {"INCONQUALS", "qualifier !AS contradicts qualifier !AS"},
 		BackupLblOvrwrite: {"LBLOVRWRITE", "volume label !AS overwritten, new label is !AS "},
+		BackupOperAssist:  {"OPERASSIST", "operator assistance has been requested"},
+		BackupOpReply:     {"OPREPLY", "operator reply is \"!AS\""},
 	} {
 		backupMessages[code&messageKeyMask] = Message{
 			Facility: "BACKUP", Ident: m.ident, Text: m.text, FAOCount: strings.Count(m.text, "!") - strings.Count(m.text, "!%S"),

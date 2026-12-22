@@ -160,6 +160,11 @@ satisfied when the reel is loaded. bck201 asks each.
    request is satisfied when the reel is loaded or the operator
    replies. Where no one can answer (no operator, no terminal), the
    command fails as VMS's does (from the probe).
+   *(As carried out: the request goes to the TAPES operators alone, as
+   Phase 200's do; with none enabled, an interactive BACKUP asks at the
+   terminal and a batch job's quits (ABORT). The probe had an operator
+   for every request, so both are unconfirmed. A request ends when the
+   operator replies; a reel loaded meanwhile doesn't answer it.)*
 4. **The label rules are the manual's**, carried out in one place (the
    match, the default from the save set's name, the continuation's
    label, the expiration check), unit tested from the manual's table.
@@ -186,6 +191,7 @@ satisfied when the reel is loaded. bck201 asks each.
 3. The label checks and BACKUP's questions: the match rule, the default
    label, expiration, QUIT, NEW, OVERWRITE, a blank or non-ANSI reel,
    /IGNORE=LABEL_PROCESSING, /EXACT_ORDER, /NOASSIST and OPCOM.
+   (done 2026-12-21)
 4. The tape qualifiers: /LABEL lists, /TAPE_EXPIRATION, /PROTECTION and
    /BY_OWNER in VOL1, /DENSITY, /BLOCK_SIZE's rounding and limits on
    tape, /RELEASE_TAPE.
@@ -215,15 +221,40 @@ and its oracle compares both (Phase 197, Decision 11).
 ## Where things stand
 
 Started 2026-12-21: the survey, decisions, and subtasks written; the
-probe bck201 written and run twice on the author's simh (a third run
-under way). Subtask 2 is done: BACKUP saves to tape, mounting it
-foreign, with /REWIND or after the last save set; a reel labeled
-otherwise ends in MOUNTERR and ABORT until subtask 3 asks the
-question.
+probe bck201 written and run three times on the author's simh (a
+fourth run under way). Subtasks 2 and 3 are done: BACKUP saves to
+tape, mounting it foreign, with /REWIND or after the last save set,
+and asks about a reel that won't do, at the terminal with /NOASSIST,
+else through the TAPES operators. Subtask 4, the tape qualifiers, is
+next.
 
 ## Progress log
 
 ### 2026-12-21 (the phase starts)
+
+- Subtask 3, second part: /ASSIST, the default, puts BACKUP's question
+  to the operators (`backuptape.go`'s `askOperators`), held to M04's
+  record by multitest's `TestBackupAssist201`,
+  `TestBackupAssistCancel201`, and `TestBackupAssistNew201`.
+  - The user is told MOUNTERR and its reason, then `%BACKUP-I-OPERASSIST,
+    operator assistance has been requested`; the request, to TAPES
+    (corevms's `TapeRequest`), carries MOUNTERR, the reason, and the
+    question. The reply is shown, `%BACKUP-I-OPREPLY, operator reply is
+    "OVERWRITE"`, and acted on as the terminal's answer is: QUIT, NEW,
+    OVERWRITE, or an abbreviation.
+  - Govax's choices (unconfirmed): REPLY/PENDING waits on; REPLY/ABORT
+    is QUIT (OPREPLY with its text, then ABORT); a reply that isn't an
+    answer is shown and the question asked anew, a new request; Ctrl/Y
+    and EXIT give the request up, "Request n was canceled", and leave
+    $STATUS as it was, as MOUNT's does (`Backup` now keeps $STATUS for
+    `errMountCanceled`, which NEW's wait for a reel could already
+    return); a forced exit ends BACKUP with its status. With no TAPES
+    operator, an interactive BACKUP asks at the terminal, and a batch
+    job's quits; the single-user console always asks at the terminal.
+  - OPERASSIST's and OPREPLY's texts are VMS 7.1's (M04), their codes
+    govax's (0x1FE8, 0x1FE7).
+  - A test showed LBLOVRWRITE wrapping at 80 columns as VMS's did, and
+    $STATUS %X10000001 after the save, as W03's.
 
 - The third run of bck201 at the simh VAX (kept in the exchange's
   `bck201-run3`) stopped in W03, at simh's empty-reel defect again.
