@@ -253,7 +253,7 @@ questions, and a progress log extended as that phase is worked.
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — done 2026-12-21 |
 | 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copy and compare between disks; INITIALIZE's disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable disk, SET MAGTAPE; the probes `testdata/inc202` and `mag202` — planned 2026-12-20, done 2026-12-22, with the author's hands-on check |
 | 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone: `govax tape files`, `extract`, `build`, and `add` (`internal/tapehost`); reel stepping, a stacker; `docs/USING-TAPES.md`; SECURITY.md's Survey 3; the probe `testdata/ms203` on simh, `TestMS203Oracle` and `TestMS203VMSReels` — drafted 2026-12-20, done 2026-12-22, with the author's hands-on check, which finished the tape program |
-| 204 | [PHASE-204 - tape vault](PHASE-204%20-%20tape%20vault.md) | The vault: `--vault PATH` and `vax.vault.*`, a host directory of each user's reels and an automated operator that answers MOUNT's, BACKUP's, and RMS's requests for them, creating reels for writes; the VAULT command; disks in the vault; `SYS$EXAMPLES:VAULT_BACKUP.COM`, a weekly image and daily incremental backups run unattended — planned 2026-12-22 |
+| 204 | [PHASE-204 - tape vault](PHASE-204%20-%20tape%20vault.md) | The vault: `--vault PATH` and `vax.vault.*`, a host directory of each user's reels and an automated operator that answers MOUNT's, BACKUP's, and RMS's requests for them, creating reels for writes; the VAULT command; disks in the vault; `SYS$EXAMPLES:VAULT_BACKUP.COM`, a weekly image and daily incremental backups run unattended; SECURITY.md's Survey 4 — planned and done 2026-12-22, the author's hands-on check pending |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3542,6 +3542,35 @@ unless /USER_NAME gives one), `$GET` of undefined records (as long as
 the buffer, the last short), and a vertical tab at the terminal (four
 line feeds). The phase doc's "Where things stand" is the follow-up
 list.
+
+## The vault (Phase 204, done 2026-12-22)
+
+Phase 204 gave govax an automated operator for tapes. With `--vault
+DIR` or `vax.vault.path`, a host directory holds each user's reels
+(and disks) in a subdirectory of their own, named by label
+(`internal/vault`, a leaf, its names fuzzed). MOUNT's assisted mounts,
+BACKUP's first and later volumes, and RMS's volume sets now say what
+they need (`corevms/vaultneed.go`: the user, the drive, the label, a
+read or a write), with nothing VMS shows changed; a tape drive's
+silent wait says it too, and BACKUP waits for its first reel as MOUNT
+does. The vault (`corevms/vault.go`, among the system's events and
+timers, after `vax.vault.delay`) loads the user's reel of that label,
+or creates and initializes one for a write, through the trusted
+attach the console gives it (`dclcmd/vault.go`), and answers as the
+operator `_NODE$VAULT:` with REPLY's own replies; its messages come
+from user VAULT. A reel whose first file is another save set isn't
+used for a later volume (the collision guard). What it can't serve
+goes to a person enabled as an operator, else is aborted
+(`vax.vault.fallback`). Reels are the user's alone, in drives they may
+use; `vax.vault.limit` and `vax.vault.capacity` bound the host's disk.
+The VAULT command (`dclcmd/vaultcmd.go`) shows, creates, and deletes a
+user's reels. `SYS$EXAMPLES:VAULT_BACKUP.COM`, the sample procedure, a
+weekly image and daily incrementals that resubmit themselves, ran a
+week unattended in multitest's `TestVaultBackupWeek204`, the disk then
+rebuilt from the reels and compared. `docs/USING-TAPES.md`'s section 9
+is the user's account; SECURITY.md's Survey 4 (Appendix E) reviewed the
+vault and made sure every reel has an end. The phase doc's "Where
+things stand" is the follow-up list.
 
 ## Candidate phases
 

@@ -260,6 +260,16 @@ SECURITY.md's Survey 3, tapes in a multiuser system; the probe
 govax) was done 2026-12-22, with the author's hands-on check, which
 finished the tape program; its doc's
 "Where things stand" is the follow-up list.
+Phase 204 (the vault: `--vault` and `vax.vault.*`, a host directory of
+each user's reels and disks, `internal/vault`; an automated operator,
+`corevms/vault.go`, that answers MOUNT's, BACKUP's, and RMS's requests
+by loading or creating the reel, from the needs requests carry,
+`corevms/vaultneed.go`; the VAULT command; `SYS$EXAMPLES:VAULT_BACKUP.COM`,
+a week of backups run unattended in multitest's
+`TestVaultBackupWeek204`; SECURITY.md's Survey 4) was planned and done
+2026-12-22, the author's hands-on check pending; its doc is
+`docs/planning/PHASE-204 - tape vault.md`, its "Where things stand"
+the follow-up list.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -315,7 +325,8 @@ entry), with its message, before moving on: the list of suspects to run to groun
   results are folded into the guide. Survey 1 (2026-12-15) is external threats
   to a multiuser system; Survey 2 (Appendix C, the same day) is the sizes,
   counts, and links in the binary formats and arguments Go code reads; Survey 3
-  (Appendix D, 2026-12-22) is tapes in a multiuser system. Their open findings
+  (Appendix D, 2026-12-22) is tapes in a multiuser system; Survey 4
+  (Appendix E, the same day) is the vault. Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`
@@ -534,6 +545,15 @@ this is the map.
   mounted in a drive of its own mount table, its files listed, copied
   off, or a new one built, through rms's DIRECTORY and COPY; `govax
   tape files`, `extract`, `build`, and `add` (`cmd/govax/tapehost.go`).
+- `internal/vault` — the vault's directory on the host (Phase 204): a
+  user's reels (`.TAP`) and disks (`.DSK`) by label, the name rules
+  (fuzzed, every path inside the user's subdirectory), listing,
+  counting against `vax.vault.limit`, and a reel's first file by its
+  HDR1. A leaf. corevms's `vault.go` is the operator (its looks among
+  the system's events and timers, its replies as `_NODE$VAULT:`),
+  `vaultneed.go` what a request needs; dclcmd's `vault.go` loads and
+  creates reels (the console's `VaultLoader`), `vaultcmd.go` is the
+  VAULT command.
 - `internal/ansilabel` — ANSI tape labels (Phase 199): VOL1, VMS's
   VOL2, HDR1 to HDR4 and their EOF and EOV trailers, each parsed from
   and formatted to 80 bytes as VMS 7.1 writes them (`testdata/tp197`,

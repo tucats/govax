@@ -3,6 +3,8 @@
 **Status:** planned 2026-12-22, from a design discussion with the
 author, who accepted its recommendations ("go with your
 recommendations") and asked for a sample backup procedure besides.
+Subtasks 1 to 11 done 2026-12-22; the author's hands-on check is
+pending.
 
 ## Goal
 
@@ -292,11 +294,70 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
     (the options, the keys, VAULT), HELP VAULT, VAX-VMS-INTERNALS.md;
     the security review, SECURITY.md's Survey 4. (done 2026-12-22)
 12. Close-out: PLAN.md, CLAUDE.md, the follow-up list, the author's
-    hands-on check.
+    hands-on check. (done 2026-12-22, but for the hands-on check)
 
 ## Where things stand
 
-Planned 2026-12-22.
+Done 2026-12-22, all but the author's hands-on check (below). The
+vault serves MOUNT's assisted mounts of tapes and disks, BACKUP's
+first and later volumes for saves, restores, listings, and compares,
+and RMS's volume sets. It creates reels for writes, guards against a
+save set running onto another, leaves what it can't serve to a person
+or aborts it, and has the VAULT command. The sample procedure runs a
+week of backups unattended (`TestVaultBackupWeek204`).
+
+Follow-ups:
+
+- **S4-2, a shared drive.** The vault takes out a reel it loaded that
+  is idle in the drive, so a second user's request in that moment can
+  unload the first user's reel before its mount. A fix would keep a
+  reel the vault loaded for a request until the request is answered
+  and the mount done, or the request ends.
+- **Privileged reach** (Decision 10): a way for a privileged process
+  (SYSTEM restoring another user's tape) to name whose reel it means.
+- **Disks the vault creates** (Decision 12): a size and a type would
+  have to come from somewhere (VAULT CREATE/DISK, say, as govax's own
+  verb may take qualifiers).
+- **VAULT for operators**: `VAULT DELETE` and `VAULT CREATE` of another
+  user's reels with OPER, as SHOW has; removing a departed user's
+  reels (S4-4) is now a host task.
+- **Unconfirmed rules**: how VMS 7.1's BACKUP waits for its first reel
+  on an empty drive (Decision 16); the wrong-volume message naming the
+  refused reel when a set is mounted with one label (subtask 7).
+- **The MNT193 flake** came back in subtask 10's full run (case G03,
+  COM where VMS has LEF) and passed alone; FLAKY-TESTS.md has it.
+
+### The author's hands-on check
+
+On a scratch profile (`govax --profile vaulttest ...`), with
+`vax.vault.path` set or `--vault DIR`, `vax.vault.delay` left at 1:
+
+1. As a user with access to MUA0: (SYSTEM, or after `SET SECURITY
+   /CLASS=DEVICE/PROTECTION=W:RWLP MUA0:`): `VAULT CREATE TST001/LOG`,
+   then `VAULT SHOW`. The reel is listed, 456 bytes, no first file.
+2. `MOUNT MUA0: TST001` with the drive empty: after about a second the
+   vault loads it, the console shows the vault's message, and MOUNT
+   mounts it. Copy a file there, `DISMOUNT MUA0:`, `VAULT SHOW` again:
+   the first file is named.
+3. `BACKUP [...]*.*;* MUA0:BIG.BCK/SAVE_SET/REWIND/LABEL=BIG` with
+   `vax.vault.capacity` small (say 1000000) and enough files to need
+   two reels: BIG and BIG02 are created and listed by `VAULT SHOW`;
+   `BACKUP/LIST MUA0:BIG.BCK/REWIND` reads both back without anyone
+   loading a reel.
+4. On a single-user console, `MOUNT MUA0: NOSUCH`: no one else could
+   answer, so the vault aborts it ("VAULT has no reel NOSUCH for user
+   ..." and OPRABORT). On a multiuser system, logged in at the console
+   (an operator for every class) and by SSH or the web as another
+   user, the same MOUNT from the second login stays for the console,
+   with the vault's message saying why, and the console's `REPLY/ABORT`
+   ends it. With `vax.vault.fallback` abort, it ends at once.
+5. Submit `SYS$EXAMPLES:VAULT_BACKUP.COM` to a batch queue as a
+   privileged user (it resubmits itself for 01:00 tomorrow) and read its
+   log, `VAULT_BACKUP.LOG` in the account's login directory, after it
+   runs: one backup, its reel in `VAULT SHOW`. Delete the next job
+   (`SHOW QUEUE`, `DELETE/ENTRY`) when done.
+6. On the host, the vault's directory: a subdirectory per user, mode
+   0700, the reels 0600.
 
 ## Progress log
 
@@ -494,3 +555,6 @@ Planned 2026-12-22.
   `TestVaultDriveProtection204`: a drive the user may not use refuses
   MOUNT and BACKUP before any request); S4-7, subtask 7's fix of a
   refused reel loaded again.
+- Subtask 12: the close-out. PLAN.md's summary and index row, CLAUDE.md's
+  phase list and architecture map, the follow-up list above, and the
+  author's hands-on checklist; `build -i`.
