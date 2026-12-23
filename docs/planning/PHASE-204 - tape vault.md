@@ -222,7 +222,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
 2. `internal/vault`, a leaf: the directory's layout and name rules
    (fuzzed), finding, listing, and counting a user's reels and disks,
    the limit, and a reel's first file (by its HDR1, through
-   `ansilabel`).
+   `ansilabel`). (done 2026-12-22)
 3. The configuration: `--vault`, `vax.vault.path`, `.create`, `.delay`,
    `.limit`, `.capacity` (`audit.go`, HELP CONFIGURATION KEYS), the
    console giving the System its vault.
@@ -263,3 +263,11 @@ Planned 2026-12-22.
   answer, owner-only reels, the collision guard in this phase, drives'
   protection left to the site, and existing disks served. The author
   also asked for a sample backup procedure (Decision 15).
+- Subtask 2: `internal/vault`. `Vault` over the directory: `UserDir`,
+  `Path`, `Find`, `Prepare` (directories made 0700), `List`, `Users`,
+  `Room` (the limit), and `Delete` (regular files only). `ValidUser` and
+  `ValidLabel` are Decision 3's rules; `FuzzPath` holds every path that
+  `Path` gives to the user's subdirectory and one file of the kind's
+  type. `FirstFile` reads a reel's VOL1, HDR1, and HDR4 for the volume's
+  label, its first file's name, and its file set. `TestLeaf` allows only
+  `tapeimage` and `ansilabel` among govax's packages.
