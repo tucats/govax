@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/tucats/govax/internal/backup"
 	"github.com/tucats/govax/internal/corevms"
@@ -194,7 +193,7 @@ func (c *Context) fillSaveSet(cmd BackupCommand, summary backup.Summary, filter 
 		}
 	}
 
-	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: vmsdef.Time(time.Now()), journal: journal}
+	s := &backupSave{backupRestore: backupRestore{c: c, log: cmd.Log}, cmd: cmd, filter: filter, w: w, began: c.systemNow(), journal: journal}
 	w.Saved = s.saved
 
 	// JOURNAL is /LOG's alone (testdata/inc202's J01: the save to
@@ -726,10 +725,7 @@ func (c *Context) saveSummary(cmd BackupCommand, onTape bool) (backup.Summary, e
 		cpuID = c.RTL.SystemID()
 	}
 
-	date := c.now()
-	if date == 0 {
-		date = vmsdef.Time(time.Now())
-	}
+	date := c.systemNow()
 
 	summary := backup.Summary{
 		Command:       recordedCommand(cmd.Command),

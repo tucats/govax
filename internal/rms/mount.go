@@ -343,6 +343,10 @@ func (t *MountTable) mountContainer(key string, container diskimage.Container, w
 		return err
 	}
 
+	// The volume dates what is written on it by the system's time
+	// (volclock.go).
+	vol.SetClock(t.volumeClock())
+
 	entry := &mountedVolume{Volume: vol, Writable: writable, state: VolumeState{MountVerification: true}}
 	t.mounts[key] = entry
 	t.markUsed(key)

@@ -111,6 +111,9 @@ func (c *Context) InitializeContainerCommand(path string, blocks uint32, label s
 		}
 	}
 
+	// The volume is dated by the system's time.
+	space.Clock = c.systemNow
+
 	if err := rms.InitializeContainerWith(path, blocks, label, clusterSize, devType, space); err != nil {
 		return c.initFailure(err, path)
 	}

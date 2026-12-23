@@ -592,4 +592,6 @@ On a scratch profile (`govax --profile vaulttest ...`), with
   clock, so `/BACKUP/SINCE=TOMORROW` takes files backed up today.
   Not this phase's: govax's file dates should follow the system's
   clock, which needs ods2 API; offered to the author as a task of its
-  own.
+  own. *(Done 2026-12-23: a volume's dates follow the system's clock,
+  `rms/volclock.go` over ods2's `volume.Clock`; `TestINC202Oracle`
+  passes on any day.)*

@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/tucats/govax/internal/console/consoletest"
 )
@@ -64,8 +63,12 @@ func TestBackupSinceBackup(t *testing.T) {
 	save("BACKUP/LOG [N202...]*.*;*/SINCE=BACKUP I2.BCK/SAVE_SET", "[N202]SUB.DIR;1")
 
 	// A new directory, a file renamed away, a protection changed, a new
-	// file in [N202.SUB]: the changed ones, and the new directory.
-	time.Sleep(20 * time.Millisecond)
+	// file in [N202.SUB]: the changed ones, and the new directory. They
+	// change after a WAIT: a file's dates are the system's time, which
+	// counts instructions here and stands still through a command govax
+	// carries out in Go, and a file revised at its backup date itself
+	// isn't later than it.
+	s.Quietly("WAIT 00:00:00.05")
 	s.Quietly("CREATE/DIRECTORY SYS$SYSDEVICE:[N202.NEWD]", "RENAME [N202]R.TXT [N202Y]R.TXT",
 		"SET SECURITY/PROTECTION=(W:R) [N202]P.TXT")
 	s.WriteText("[N202.SUB]T.TXT", "new")

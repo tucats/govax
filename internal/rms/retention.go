@@ -1,8 +1,6 @@
 package rms
 
 import (
-	"time"
-
 	"github.com/tucats/ods2/ondisk"
 	"github.com/tucats/ods2/vmstime"
 	"github.com/tucats/ods2/volume"
@@ -70,11 +68,12 @@ func retainRevised(f *volume.File, id *ondisk.Ident, now vmstime.VMSTime) {
 }
 
 // retainRead moves the expiration date of f, just accessed for reading
-// on a volume mounted for writing, to now plus the maximum retention
-// when its date falls within the minimum of now. A volume without
-// retention, or a file whose date is far enough off, is left untouched,
-// so an ordinary read writes nothing.
-func retainRead(f *volume.File, now time.Time) error {
+// on a volume mounted for writing, to now (the system's time, the
+// volume's clock) plus the maximum retention when its date falls within
+// the minimum of now. A volume without retention, or a file whose date
+// is far enough off, is left untouched, so an ordinary read writes
+// nothing.
+func retainRead(f *volume.File) error {
 	if f.Device == nil {
 		return nil
 	}
@@ -86,7 +85,7 @@ func retainRead(f *volume.File, now time.Time) error {
 		return nil
 	}
 
-	at := vmstime.FromTime(now)
+	at := f.Device.Now()
 
 	ident, err := f.Header.Ident()
 	if err != nil || ident.ExpirationDate >= at+vmstime.VMSTime(minimum) {

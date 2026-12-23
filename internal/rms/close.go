@@ -1,11 +1,5 @@
 package rms
 
-import (
-	"time"
-
-	"github.com/tucats/ods2/vmstime"
-)
-
 // SysClose implements SYS$CLOSE: given a FAB's VAX address (argv[0] — like
 // SYS$CREATE, and unlike SYS$CONNECT/SYS$PUT, SYS$CLOSE operates on a FAB
 // directly rather than a RAB), finalizes whatever file that FAB's
@@ -124,7 +118,7 @@ func SysClose(ctx *Context, argv []uint32) (uint32, error) {
 				return nil
 			}
 
-			return applyCloseXABs(handle.File, in, vmstime.FromTime(time.Now()))
+			return applyCloseXABs(handle.File, in, handle.File.Device.Now())
 		}
 
 		handle.locks.release()

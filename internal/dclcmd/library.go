@@ -5,12 +5,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/rms"
-	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -184,7 +182,7 @@ func (c *Context) Library(opts LibraryOptions) (err error) {
 	// OPENOUT, VMS 7.1's, an input named without its version (openFailure).
 	defer func() { err = c.openFailure(err, "LIBRAR-F", true) }()
 
-	l := &library{c: c, opts: opts, now: vmsdef.Time(time.Now())}
+	l := &library{c: c, opts: opts, now: c.systemNow()}
 
 	defer l.releaseHolds("")
 

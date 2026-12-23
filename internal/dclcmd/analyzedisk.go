@@ -3,7 +3,6 @@ package dclcmd
 import (
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/tucats/govax/internal/anldisk"
 	iodev "github.com/tucats/govax/internal/io"
@@ -96,7 +95,7 @@ func (c *Context) AnalyzeDiskStructure(opts AnalyzeDiskOptions) (err error) {
 		}
 	}
 
-	now := vmstime.FromTime(time.Now())
+	now := vmstime.VMSTime(c.systemNow())
 	creds := c.credentials()
 
 	// VMS 7.1 began with the device and the time, but not with /LIST nor

@@ -3,7 +3,6 @@ package dclcmd
 import (
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/security"
@@ -162,7 +161,7 @@ func (c *Context) changeDirectory(report *securityReport, obj *rms.SecurityObjec
 	// A change revises the directory file, once, as VMS 7.1's SET
 	// DIRECTORY did (testdata/sel139's G01, G04 to G07).
 	if o.HasVersionLimit || o.HasOwner {
-		if err := obj.Revise(vmsdef.Time(time.Now())); err != nil {
+		if err := obj.Revise(c.systemNow()); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+name, ssNOPRIV)
 
 			return

@@ -1,10 +1,7 @@
 package rms
 
 import (
-	"time"
-
 	"errors"
-	"github.com/tucats/ods2/vmstime"
 
 	"github.com/tucats/govax/internal/lnm"
 	odsrms "github.com/tucats/ods2/rms"
@@ -460,7 +457,7 @@ func (h *FileHandle) closeRevision() error {
 		return nil
 	}
 
-	return applyCloseXABs(h.File, xabInputs{}, vmstime.FromTime(time.Now()))
+	return applyCloseXABs(h.File, xabInputs{}, h.File.Device.Now())
 }
 
 // arm connects h's record stream for access fac, as $CONNECT does: at

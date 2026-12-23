@@ -6049,6 +6049,23 @@ holds it), and has no locking: one goroutine runs every process, switching
 only between instructions (section 7), so no two operations on it ever
 overlap.
 
+**Dates.** A file's dates on a volume are the system's time, as on VMS:
+the creation and revision dates in its header, a rename's revision, the
+expiration date that retention sets, and INITIALIZE's dates. The
+system's time is the table's `Clock` (`corevms` gives it `System.Clock`),
+which runs apart from the host's under SET TIME, on the clock that
+counts instructions, or in a test that starts its clock where a VMS run
+did. `ods2` writes most of these dates itself, so each volume the table
+mounts or initializes is given the clock (`rms/volclock.go`,
+`volume.Volume.SetClock`), and what rms writes on a file is dated by the
+file's device (`volume.Device.Now`). The commands that date what they
+write, such as BACKUP's save sets and records, SET's revisions, and
+LIBRARY, ask the process's clock (`dclcmd`'s `systemNow`). On the clock
+that counts instructions, time stands still while govax carries out a
+command in Go, so two commands in a row can give a file the same date,
+where VMS's clock would have moved on; a file revised at the very time
+of its backup is not "since" it, so a test lets time pass with WAIT.
+
 **Containers in drives.** A container is to govax what a pack is to a
 disk drive. The mount table keeps, beside the mounted volumes, each
 drive's *attachment* (`rms/attach.go`): the container's name and host

@@ -869,6 +869,7 @@ func (t *MountTable) InitializeAttachedWith(device string, in DiskInit) error {
 		Index:                 in.Index,
 		IndexLBN:              in.IndexLBN,
 		VolumeCharacteristics: in.Characteristics,
+		Clock:                 t.volumeClock(),
 	}
 
 	if err := volume.Initialize(image, opts); err != nil {

@@ -103,11 +103,13 @@ func (t *MountTable) BeginImageRestore(device string, opts ImageRestoreOptions) 
 		return nil, fmt.Errorf("rms: restoring the image on %s: %w", key, err)
 	}
 
+	init.Clock = t.volumeClock()
+
 	if err := volume.Initialize(image, init); err != nil {
 		return nil, fmt.Errorf("rms: restoring the image on %s: initializing: %w", key, err)
 	}
 
-	r, err := openImageTarget(image)
+	r, err := openImageTarget(image, t.volumeClock())
 	if err != nil {
 		return nil, fmt.Errorf("rms: restoring the image on %s: %w", key, err)
 	}
@@ -203,12 +205,15 @@ func packHome(image writableHeldImage) (ondisk.HomeBlock, error) {
 	return home, vol.Dismount()
 }
 
-// openImageTarget opens the new volume on image for the restore.
-func openImageTarget(image writableHeldImage) (*ImageTarget, error) {
+// openImageTarget opens the new volume on image for the restore, dated
+// by clock (volclock.go).
+func openImageTarget(image writableHeldImage, clock volume.Clock) (*ImageTarget, error) {
 	vol, err := volume.Mount(image)
 	if err != nil {
 		return nil, err
 	}
+
+	vol.SetClock(clock)
 
 	dev := vol.Devices[0]
 

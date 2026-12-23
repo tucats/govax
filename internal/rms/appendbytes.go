@@ -2,12 +2,10 @@ package rms
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/ondisk"
-	"github.com/tucats/ods2/vmstime"
 	"github.com/tucats/ods2/volume"
 )
 
@@ -77,7 +75,7 @@ func (s *Session) AppendBytes(loc FileLocation, data []byte) (FileLocation, erro
 	}
 
 	if err := volume.UpdateHeader(f, func(_ *ondisk.FileHeader, id *ondisk.Ident) {
-		now := vmstime.FromTime(time.Now())
+		now := f.Device.Now()
 		id.RevisionDate = now
 		id.Revision++
 

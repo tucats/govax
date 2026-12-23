@@ -240,6 +240,7 @@ func (t *MountTable) MountMemory(device string, writable bool, opts MemoryVolume
 		}
 
 		init.VolumeProtection = opts.Protection
+		init.Clock = t.volumeClock()
 
 		view := disk.image.View()
 		err := volume.Initialize(view, init)

@@ -90,6 +90,10 @@ type ContainerSpace struct {
 	// default extension quantity; zero is the default for each.
 	MaxFiles  uint32
 	Extension uint16
+
+	// Clock is the system's time in VMS's format, which the volume's
+	// dates are taken from; nil is the host's (volclock.go).
+	Clock func() uint64
 }
 
 // InitializeContainerWith is InitializeContainer with the index file's and
@@ -148,6 +152,7 @@ func InitializeContainerWith(path string, blocks uint32, label string, clusterSi
 	opts := initializeOptions(label, clusterSize)
 	opts.Headers, opts.Directories = space.Headers, space.Directories
 	opts.MaxFiles, opts.Extension = space.MaxFiles, space.Extension
+	opts.Clock = clockFrom(space.Clock)
 
 	if err := volume.Initialize(c, opts); err != nil {
 		return fmt.Errorf("rms: initializing %s: %w", path, err)

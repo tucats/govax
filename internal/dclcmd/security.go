@@ -277,6 +277,10 @@ type securityChange struct {
 	// selection is the file selection qualifiers, read.
 	selection rms.FileSelection
 
+	// now is the system's time, which a revised file is dated by
+	// (Context.systemNow); nil is the host's.
+	now func() uint64
+
 	// expires is /EXPIRATION_DATE's time, read (0 for
 	// /NOEXPIRATION_DATE).
 	expires uint64
@@ -346,7 +350,7 @@ func (c *Context) SetSecurity(opts SecurityOptions) error {
 		return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, segment)
 	}
 
-	ch := &securityChange{opts: opts, creds: c.ContainerSession.Identity(), names: rightsNames{c}}
+	ch := &securityChange{opts: opts, creds: c.ContainerSession.Identity(), names: rightsNames{c}, now: c.systemNow}
 	if err := ch.read(c); err != nil {
 		return err
 	}
@@ -724,6 +728,16 @@ func (ch *securityChange) selected(o *rms.SecurityObject) bool {
 	return ch.selection.Empty() || ch.selection.Selects(o.SelectFile())
 }
 
+// revisedAt is when a file the change revises is revised: the system's
+// time, else the host's.
+func (ch *securityChange) revisedAt() uint64 {
+	if ch.now != nil {
+		return ch.now()
+	}
+
+	return vmsdef.Time(time.Now())
+}
+
 // change makes one file's change, or reports why it couldn't.
 func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) {
 	opts := ch.opts
@@ -884,7 +898,7 @@ func (ch *securityChange) change(report *securityReport, o *rms.SecurityObject) 
 	// The change revises the file, once, as VMS 7.1's SET did
 	// (testdata/sel139's round 2, C.3).
 	if changed {
-		if err := o.Revise(vmsdef.Time(time.Now())); err != nil {
+		if err := o.Revise(ch.revisedAt()); err != nil {
 			report.message(setWriteErr, "SET-F-WRITEERR, error writing "+o.Name, ssNOPRIV)
 
 			return

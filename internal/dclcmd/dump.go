@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -385,13 +387,25 @@ func (c *Context) writeDump(name, dumped, text string) error {
 	return nil
 }
 
-// now is the system time, in VMS's format.
+// now is the system time, in VMS's format, or 0 with no process to ask.
 func (c *Context) now() uint64 {
 	if c.RTL != nil && c.RTL.Clock != nil {
 		return c.RTL.Clock()
 	}
 
 	return 0
+}
+
+// systemNow is the system time, in VMS's format: the date VMS gives what a
+// command writes (a revision, a save set's, a library's), which a SET TIME
+// or a test's clock sets apart from the host's. With no process to ask,
+// it is the host's time.
+func (c *Context) systemNow() uint64 {
+	if now := c.now(); now != 0 {
+		return now
+	}
+
+	return vmsdef.Time(time.Now())
 }
 
 // dumpBlocks shows the file's virtual blocks in span, up to its

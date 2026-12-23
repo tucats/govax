@@ -122,7 +122,7 @@ func (c *Context) ShowACL(spec string) error {
 	}
 
 	return c.eachShownObject(spec, rms.FileSelection{}, func(o *rms.SecurityObject) {
-		c.Printf("Object type: FILE,  Object name: %s,  on %s\n", o.Name, vmsTimeText(time.Now()))
+		c.Printf("Object type: FILE,  Object name: %s,  on %s\n", o.Name, vmsTimeText(vmsdef.GoTime(c.systemNow())))
 
 		entries, _ := security.DecodeACL(o.ACL())
 		for _, e := range entries {
