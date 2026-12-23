@@ -461,6 +461,7 @@ func (sys *System) completeBatchJob(env *Environment) {
 
 	env.batch = nil
 	delete(sys.batch, run.entry)
+	sys.jobsCompleted++
 
 	status := env.Process.ExitStatus
 	if run.forced != 0 {
@@ -865,6 +866,11 @@ func (env *Environment) SetRestartValue(value string) error {
 // ExecutingJobs is how many batch jobs this session runs now: those whose
 // processes its System has.
 func (sys *System) ExecutingJobs() int { return len(sys.batch) }
+
+// CompletedJobs is how many batch jobs this System has run to their end:
+// a test's mark for a job that may start and end between two of its
+// looks, as a short one does (a job's DCL and its commands are Go).
+func (sys *System) CompletedJobs() uint64 { return sys.jobsCompleted }
 
 // EndSessionJobs is what a session's end does with the batch jobs it runs
 // (Decision 11): each is ended as VMS's shutdown ends a job (the probe's

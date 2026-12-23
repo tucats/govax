@@ -266,6 +266,10 @@ func Files() []File {
 		})
 	}
 
+	// The vault's sample backup procedure (docs/planning/PHASE-204 -
+	// tape vault.md, Decision 15).
+	files = append(files, File{Directory: Examples, Name: "VAULT_BACKUP.COM", Format: Text, read: boot("examples/vault_backup.com")})
+
 	// WHAT's sources, its command definition, help, build procedure,
 	// and WHAT.TXT, in SYS$EXAMPLES itself.
 	for _, name := range what.ExampleFiles() {

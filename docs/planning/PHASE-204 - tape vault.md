@@ -287,7 +287,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
 9. Disks in the vault. (done 2026-12-22)
 10. The sample backup procedure and the milestone: a week of backups
     in a batch queue with no operator, on reels small enough to need
-    second volumes, restored and compared (a multitest).
+    second volumes, restored and compared (a multitest). (done 2026-12-22)
 11. Documents: USING-TAPES.md's section on the vault, USERS-GUIDE.md
     (the options, the keys, VAULT), HELP VAULT, VAX-VMS-INTERNALS.md;
     the security review, SECURITY.md's Survey 4.
@@ -440,3 +440,34 @@ Planned 2026-12-22.
   ("VAULT has no disk NODISK for user ALICE"), with no operator the
   request aborted, MOUNT ending with OPRABORT, and no disk created;
   VAULT SHOW lists the disk, its first file "-".
+- Subtask 10: the sample backup procedure and the milestone.
+  `SYS$EXAMPLES:VAULT_BACKUP.COM` (`bootdata/files/examples`, shipped
+  by sysvol): P1 the disk, P2 the drive, P3 the queue. In batch it first
+  submits itself for TOMORROW+01:00, so a failed night doesn't end the
+  cycle. Sundays are BACKUP/IMAGE/RECORD to FUL1 to FUL5 (the Sunday's
+  number in the month), other nights BACKUP/RECORD/SINCE=BACKUP to IMON
+  to ISAT, each with /REWIND and /LABEL=set01, the save set named for
+  its first reel (FUL401.BCK), so that a restore's BACKUP asks the vault
+  for that reel by default (BACKUP's label is the save set name's first
+  six characters). /IGNORE=INTERLOCK saves files open for writing, the
+  job's own log among them, which BACKUP otherwise leaves out with
+  ACCONFLICT (the milestone's first run found it). A warning's status
+  is not a failure: the procedure tests the severity. Its comments
+  teach the rotation (grandfather-father-son), how the vault serves
+  it, the labels, and a rebuild.
+  The milestone, multitest's `TestVaultBackupWeek204`: the procedure
+  submitted as BACKUPS (BYPASS, OPER, VOLPRO, LOG_IO, SYSPRV) to a
+  batch queue, eight nights with no operator, the day's changes made
+  between them (files written, NOTE.TXT replaced, GONE.TXT deleted, a
+  second big file), reels of a million bytes; each night's log
+  complete, a reel for every set and a second for the first night's
+  save and the image; then, as BACKUPS, the last image restored to a
+  new disk in DUA2 and the incrementals since it, newest first, and
+  ALICE's directory and files compared with DUA1's. A night's job runs
+  between two of RunUntil's looks (its DCL and BACKUP are Go), so the
+  first run saw about 72 nights for each one it waited for:
+  `System.CompletedJobs`, the count of batch jobs ended, is the mark,
+  and RunUntil looks before an idle system's clock moves on to the next
+  job, so the day's work falls between nights. The week starts on the
+  host's weekday; any start holds one Sunday and reuses the first
+  night's set on the eighth.

@@ -84,6 +84,10 @@ type System struct {
 	// jobEnds each job's last end, numbered by endSeq, for SYNCHRONIZE;
 	// syncWaits the $SNDJBC SYNCHRONIZE_JOBs not yet complete (batch.go).
 	batch     map[int]*batchRun
+
+	// jobsCompleted counts the batch jobs whose processes this System
+	// has ended (CompletedJobs).
+	jobsCompleted uint64
 	jobEnds   map[int]jobEnd
 	endSeq    uint64
 	syncWaits []*syncWait
