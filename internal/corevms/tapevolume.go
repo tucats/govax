@@ -310,15 +310,23 @@ func (w *TapeVolumeWait) ask(need rms.TapeVolumeNeeded) {
 }
 
 // vaultNeed is what w's request needs (vaultneed.go): the volume asked
-// for, its label, or, for a volume written past the end of a set mounted
-// with one label, the label the stacker would give it (newLabel). A
+// for, its label, or, for a set mounted with one label, the label the
+// stacker would give the volume (newLabel), the label the vault gave it
+// when it was written, so that a set the vault made can be read back. A
 // volume wanted for writing may be a new one, unless it is a REMOUNT, a
 // volume of the set already written.
+//
+// A request made again because a reel was refused has no need: the
+// vault, which would load the same reel again, leaves it to a person
+// (Decision 7), so that a wrong guess can't go round without end.
 func (w *TapeVolumeWait) vaultNeed() *VaultNeed {
 	need := w.need
+	if need.Trouble != rms.TapeTroubleNone {
+		return nil
+	}
 
 	label := need.Label
-	if label == "" && need.Write {
+	if label == "" {
 		label = w.newLabel()
 	}
 
@@ -337,7 +345,16 @@ func (w *TapeVolumeWait) tellTrouble(need rms.TapeVolumeNeeded) {
 
 	switch need.Trouble {
 	case rms.TapeTroubleWrongVolume:
-		env.tapeNotice(fmt.Sprintf("%s not on %s", need.Label, name))
+		// A request that named no label (a set mounted with one, read or
+		// written past its first volume) names the reel refused instead,
+		// so that the notice isn't " not on" with nothing before it
+		// (unconfirmed: VMS's words for such a request).
+		label := need.Label
+		if label == "" {
+			label = need.Refused
+		}
+
+		env.tapeNotice(fmt.Sprintf("%s not on %s", label, name))
 	case rms.TapeTroubleBlank:
 		env.tapeNotice("I/O error initializing volume on " + name)
 		env.tapeNotice("parity error")

@@ -280,7 +280,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
 6. BACKUP through the vault: first and later volumes saved, created
    when missing, restored and listed across volumes; the collision
    guard; the limit. (done 2026-12-22)
-7. RMS volume sets through the vault.
+7. RMS volume sets through the vault. (done 2026-12-22)
 8. The VAULT command.
 9. Disks in the vault.
 10. The sample backup procedure and the milestone: a week of backups
@@ -395,3 +395,18 @@ Planned 2026-12-22.
   (`%BACKUP-F-ABORT`, the vault's text the reply it shows, December 2's
   reel untouched). At `vax.vault.limit` a new save's first reel isn't
   created and the mount fails with MEDOFL.
+- Subtask 7: RMS's volume sets through the vault. multitest's
+  `TestVaultVolumeSet204`: a set mounted as RMS201,RMS202, a file copied
+  past the end of RMS201, the vault creating RMS202 blank and answering
+  as REPLY/BLANK_TAPE does, then the file copied back, a REMOUNT of
+  RMS201 and a MOUNT of RMS202 each answered with the label, the file
+  as it was. A set mounted with one label, RMS301, asks for its second
+  volume with none ("MOUNT new relative volume 2 ()"): `vaultNeed` now
+  gives a read the label `newLabel` gives a write, BACKUP's rule, so
+  that the vault reads back the RMS302 it made (govax's choice, as the
+  write's was). A request made again because a reel was refused has no
+  need (`need.Trouble`), so the vault, which would load the same reel,
+  leaves it to a person: the test's wrong RMS402 is loaded once, and
+  CAROL loads the right reel and replies. The refusal's notice, for a
+  request with no label, names the reel refused ("RMS402 not on
+  _GOVAX$MUA1:", unconfirmed) where it had named nothing.

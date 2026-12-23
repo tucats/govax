@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"os"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -456,3 +457,133 @@ func TestVaultBackupGuards204(t *testing.T) {
 		t.Error("a reel past the limit was created")
 	}
 }
+
+// TestVaultVolumeSet204: RMS's volume sets through the vault, with no
+// operator. A file copied past the end of RMS201, the set mounted as
+// RMS201,RMS202, gets the next volume from the vault, which creates
+// RMS202 blank and answers as REPLY/BLANK_TAPE does; a copy back goes
+// to RMS201 again (a REMOUNT, answered with its label) and on to
+// RMS202. The user sees none of it, as with a person at OPA0:; CAROL,
+// an operator, sees each request and the vault's answer to it.
+func TestVaultVolumeSet204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, c, dir := vaultSystem(t, corevms.VaultConfig{Create: true, Capacity: 1_000_000, Limit: 10}, true)
+	vaultReel(t, dir, "ALICE", "RMS201")
+	s.WriteFile("DUA1:[ALICE]BIG.DAT", vaultLines(15000)...)
+
+	got := runUntilPrompt(t, s, a, "MOUNT MUA1: RMS201,RMS202")
+	if !strings.Contains(got, "%MOUNT-I-MOUNTED, RMS201 mounted on _GOVAX$MUA1:") {
+		t.Fatalf("the set's mount:\n%s", got)
+	}
+
+	if got := runUntilPrompt(t, s, a, "COPY BIG.DAT MUA1:BIG.DAT"); strings.Contains(got, "%COPY-") {
+		t.Errorf("the copy to the set:\n%s", got)
+	}
+
+	if info, err := vault.FirstFile(filepath.Join(dir, "ALICE", "RMS202.TAP")); err != nil || info.Volume != "RMS202" || info.FirstFile != "BIG.DAT" {
+		t.Errorf("the reel RMS202: %+v, %v", info, err)
+	}
+
+	runUntilPrompt(t, s, a, "CREATE/DIRECTORY [.R]")
+
+	if got := runUntilPrompt(t, s, a, "COPY MUA1:BIG.DAT [.R]BIG.DAT"); strings.Contains(got, "%COPY-") {
+		t.Errorf("the copy from the set:\n%s", got)
+	}
+
+	if got := runUntilPrompt(t, s, a, "DIFFERENCES BIG.DAT [.R]BIG.DAT"); !strings.Contains(got, "Number of difference sections found: 0") {
+		t.Errorf("the file read back differs:\n%s", got)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+
+	log := c.Transcript()
+	for _, want := range []string{
+		"MOUNT relative volume 2 (RMS202) on _GOVAX$MUA1:",
+		"VAULT created reel RMS202 for user ALICE in _GOVAX$MUA1:",
+		"REMOUNT relative volume 1 (RMS201) on _GOVAX$MUA1:",
+		"VAULT loaded reel RMS201 of user ALICE in _GOVAX$MUA1:",
+	} {
+		if !strings.Contains(log, want) {
+			t.Errorf("CAROL, an operator: no %q:\n%s", want, log)
+		}
+	}
+
+	// A set mounted with one label: the volume written past its end is
+	// RMS302 by BACKUP's rule, and read back by the same rule.
+	vaultReel(t, dir, "ALICE", "RMS301")
+	runUntilPrompt(t, s, a, "MOUNT MUA1: RMS301")
+
+	if got := runUntilPrompt(t, s, a, "COPY BIG.DAT MUA1:BIG.DAT"); strings.Contains(got, "%COPY-") {
+		t.Errorf("the copy to RMS301:\n%s", got)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+	runUntilPrompt(t, s, a, "MOUNT MUA1: RMS301")
+
+	if got := runUntilPrompt(t, s, a, "COPY MUA1:BIG.DAT [.R]BIG3.DAT"); strings.Contains(got, "%COPY-") {
+		t.Errorf("the copy from RMS301:\n%s", got)
+	}
+
+	if got := runUntilPrompt(t, s, a, "DIFFERENCES BIG.DAT [.R]BIG3.DAT"); !strings.Contains(got, "Number of difference sections found: 0") {
+		t.Errorf("the file read back from RMS301 differs:\n%s", got)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+
+	if !strings.Contains(c.Transcript(), "VAULT loaded reel RMS302 of user ALICE in _GOVAX$MUA1:") {
+		t.Errorf("CAROL: RMS302 wasn't loaded:\n%s", c.Transcript())
+	}
+
+	// A wrong reel under the label guessed, RMS402 of no set: the vault
+	// loads it once, and when it is refused the request made again is
+	// CAROL's, who loads the right reel and replies with its label.
+	vaultReel(t, dir, "ALICE", "RMS401")
+	runUntilPrompt(t, s, a, "MOUNT MUA1: RMS401")
+
+	if got := runUntilPrompt(t, s, a, "COPY BIG.DAT MUA1:BIG.DAT"); strings.Contains(got, "%COPY-") {
+		t.Errorf("the copy to RMS401:\n%s", got)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+
+	right := filepath.Join(t.TempDir(), "RMS402.TAP")
+	if err := os.Rename(filepath.Join(dir, "ALICE", "RMS402.TAP"), right); err != nil {
+		t.Fatal(err)
+	}
+
+	vaultReel(t, dir, "ALICE", "RMS402")
+	runUntilPrompt(t, s, a, "MOUNT MUA1: RMS401")
+
+	before := strings.Count(c.Transcript(), "VAULT loaded reel RMS402")
+	requests := strings.Count(c.Transcript(), "MOUNT new relative volume 2 ()")
+
+	a.Type("COPY MUA1:BIG.DAT [.R]BIG4.DAT")
+	runUntil(t, s, "RMS402 not on _GOVAX$MUA1:", c, a)
+
+	if err := s.RunUntil(func() bool {
+		return strings.Count(c.Transcript(), "MOUNT new relative volume 2 ()") >= requests+2
+	}); err != nil {
+		t.Fatalf("%v: no second request\n%s", err, c.Transcript())
+	}
+
+	if _, err := s.C.RTL.Mounts.Attach("MUA1", rms.AttachOptions{Name: right, Path: right, Kind: rms.AttachStanding, Tape: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	c.Type("REPLY/TO=" + lastRequest(c.Transcript()) + ` "RMS402"`)
+	runUntil(t, s, "$ COPY MUA1:BIG.DAT [.R]BIG4.DAT\n$ ", a, c)
+
+	if got := runUntilPrompt(t, s, a, "DIFFERENCES BIG.DAT [.R]BIG4.DAT"); !strings.Contains(got, "Number of difference sections found: 0") {
+		t.Errorf("the file read back from RMS401 differs:\n%s", got)
+	}
+
+	if n := strings.Count(c.Transcript(), "VAULT loaded reel RMS402") - before; n != 1 {
+		t.Errorf("the vault loaded RMS402 %d times:\n%s", n, c.Transcript())
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+}
+
