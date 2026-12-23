@@ -67,7 +67,7 @@ func TestReadVaultConfigDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if cfg.Dir != filepath.Join(root, "vault") || !cfg.Create || cfg.Delay != time.Second || cfg.Limit != DefaultVaultLimit || cfg.Capacity != 0 {
+	if cfg.Dir != filepath.Join(root, "vault") || !cfg.Create || cfg.Delay != time.Second || cfg.Limit != DefaultVaultLimit || cfg.Capacity != 0 || cfg.AbortAlways {
 		t.Errorf("defaults: %+v", cfg)
 	}
 
@@ -92,13 +92,14 @@ func TestReadVaultConfigKeys(t *testing.T) {
 	settings.Set(VaultDelaySetting, "0")
 	settings.Set(VaultLimitSetting, "7")
 	settings.Set(VaultCapacitySetting, "2")
+	settings.Set(VaultFallbackSetting, "abort")
 
 	cfg, err := ReadVaultConfig("", false, root)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if cfg.Dir != abs || cfg.Create || cfg.Delay != 0 || cfg.Limit != 7 || cfg.Capacity != 2_000_000 {
+	if cfg.Dir != abs || cfg.Create || cfg.Delay != 0 || cfg.Limit != 7 || cfg.Capacity != 2_000_000 || !cfg.AbortAlways {
 		t.Errorf("the keys: %+v", cfg)
 	}
 

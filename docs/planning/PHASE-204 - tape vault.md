@@ -170,11 +170,27 @@ What govax has (2026-12-22):
    Because the vault covers the requests it might serve, a batch job's
    MOUNT no longer fails at once with BATCHNOOPR. The abort keeps such a
    job from waiting forever.
+
+   *(Refined in subtask 5.)* The console is an operator for every class
+   by default, so "a person enabled" would almost always be true. A
+   person is an operator terminal enabled for the classes with someone
+   logged in at it, other than the requester's own terminal, whose
+   process is the one waiting (`vaultPerson`): an idle multiuser
+   console, a headless system's, and a single-user console's own MOUNT
+   have none. And `vax.vault.fallback` chooses: `operator`, the
+   default, as above; `abort`, every request the vault can't serve
+   aborted, for a system meant to run unattended with people logged
+   in.
 8. **What the vault looks like.** Its replies come from the operator
    `_NODE$VAULT:` ("request 3 was completed by operator _SIMVAX$VAULT:").
-   Its messages come "from user VAULT on NODE", with its loads ("Reel
-   VBG035 of user SYSTEM loaded in _SIMVAX$MUA0:") and creations among
-   them. Every message and reply goes to OPERATOR.LOG, as any
+   Its messages come "from user VAULT on NODE", with its loads ("VAULT
+   loaded reel VBG035 of user SYSTEM in _SIMVAX$MUA0:") and creations
+   ("VAULT created reel W52F02 for user SYSTEM in _SIMVAX$MUA0:") among
+   them. Its answers: REPLY/TO with no text for MOUNT's request (any
+   text would be BADREPLY), with the label for BACKUP's next reel
+   (shown as "operator reply is "W52F02"") and a volume set's, and
+   REPLY/BLANK_TAPE with the label for a volume set's new reel; a
+   silent wait gets no answer, the drive's change waking it. Every message and reply goes to OPERATOR.LOG, as any
    operator's does. REPLY/STATUS doesn't list the vault: it's no
    terminal. The vault waits `vax.vault.delay` seconds (1 by default) on
    the system's clock before it acts, so that a program sees a request
@@ -211,7 +227,9 @@ What govax has (2026-12-22):
     may have in the vault (100 by default; 0 for no limit), bounds what
     the vault creates on the host's disk, as S3-3 bounded the stacker's
     blank reels. `vax.vault.capacity` is a created reel's capacity (by
-    default `vax.tape.capacity`'s).
+    default `vax.tape.capacity`'s), and the capacity the vault loads
+    each of its reels with, created or not, so that a reel's end of
+    tape is where it was when it was written.
 14. **The vault's reels are marked** (`rms.Attachment`'s `Vault`).
     Before loading a reel, the vault unloads a reel it loaded earlier
     that is in the drive and not mounted. A reel anyone else loaded is
@@ -258,6 +276,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
    timers, the loader the console gives it (attach, unload, create and
    initialize), its replies and messages, coverage and single-user
    waits, and Decision 7's fallback; MOUNT of a reel in the vault.
+   (done 2026-12-22)
 6. BACKUP through the vault: first and later volumes saved, created
    when missing, restored and listed across volumes; the collision
    guard; the limit.
@@ -328,3 +347,35 @@ Planned 2026-12-22.
   `TestVaultNeeds204` holds each need: BACKUP's save and listing, MOUNT
   of a tape, given up and failing with MEDOFL, and a disk's assisted
   mount with its request.
+- Subtask 5: the vault. `corevms/vault.go`: `pollVault`, run among
+  `pollEvents`' looks, sees each request with a need and each silent
+  wait, and serves it once `vax.vault.delay` has passed on the system's
+  clock since it was seen; `nextVaultTime` joins `nextTimer`, so an idle
+  machine's quantum clock moves on to it (a one-second delay costs a
+  test nothing). `vaultServe` finds the user's container
+  (`internal/vault`), refuses a busy drive, creates a reel for a write
+  that may have one (`vaultCreate`: the limit, the user's directory,
+  then the loader), applies the collision guard (`vaultGuard`, over
+  `vault.FirstFile`), loads, tells the operators, and answers
+  (Decision 8). `vaultRefuse` is Decision 7, as refined: `vaultPerson`
+  and `AbortAlways`. Answers go through `answerRequestBy`, REPLY's
+  `answerRequest` with the operator's name given. The loader is the
+  console's (`vaultLoader`, `machine.Hooks.Vault`, `System.VaultLoader`)
+  over dclcmd's `vault.go`: `VaultDriveState`, `VaultLoad`, and
+  `VaultCreateReel`, each a trusted `AttachContainer` marked
+  `Vault` (`rms.AttachOptions.Vault`, `Attachment.Vault`), the reel
+  created and initialized by `MountTable.InitializeTape`, or left blank
+  for a volume set, and deleted again if it can't be made whole. Each of the vault's reels is loaded with `vax.vault.capacity`, as it
+  was created with it (Decision 13).
+  Coverage: `MountRequestCoveredFor` and `TapeRequestCoveredFor` count
+  the vault for a need it serves (`VaultServes`); the single-user
+  refusals (`assist.go`'s `ask`, `waitForReel`, `TapeVolumeWait.
+  Unanswerable`) and BACKUP's choice of prompt or request
+  (`loadNextReel`) let such a request be made. `vax.vault.fallback`
+  (`operator` or `abort`) joins the keys. multitest's `Options.Vault`
+  boots a system with one. Tests: multitest's `TestVaultMount204`
+  (MOUNT served, the message, DISMOUNT returning the reel, another
+  user's reel refused), `TestVaultFallback204` (left to CAROL, who
+  loads it; given up with no one; `abort`), and dclcmd's
+  `TestVaultConsoleMount` (the single-user console's MOUNT served, with
+  a one-second delay; a missing reel given up at once).

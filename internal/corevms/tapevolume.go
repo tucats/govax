@@ -361,6 +361,11 @@ func (w *TapeVolumeWait) Unanswerable() bool {
 		return false
 	}
 
+	// The vault answers what it serves, whoever else is there.
+	if w.request != nil && w.env.VaultServes(w.request.r.need) {
+		return false
+	}
+
 	return !w.env.Multiuser() && w.env.JobModeName() == "INTERACTIVE"
 }
 

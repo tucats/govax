@@ -737,9 +737,22 @@
                                      creates no reel past it.  0 means
                                      no limit.  Default 100.
 
-       vax.vault.capacity            The capacity of a reel the vault
-                                     creates, in millions of bytes, as
-                                     for vax.tape.capacity.  Default
+       vax.vault.fallback            What the vault does with a
+                                     request it cannot serve, such as
+                                     one for a reel the user doesn't
+                                     have.  "operator" (the default):
+                                     it tells the operators, and leaves
+                                     the request to a person logged in
+                                     at an operator terminal, if there
+                                     is one, and otherwise aborts it.
+                                     "abort": it always aborts it, so
+                                     that a batch job ends instead of
+                                     waiting.
+
+       vax.vault.capacity            The capacity of each reel the
+                                     vault creates or loads, in
+                                     millions of bytes, as for
+                                     vax.tape.capacity.  Default
                                      vax.tape.capacity's.
 
    The node name

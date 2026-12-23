@@ -111,6 +111,11 @@ type Options struct {
 	// ends; 0 for a minute.
 	Budget time.Duration
 
+	// Vault is the vault's configuration (docs/planning/PHASE-204 - tape
+	// vault.md), as cmd/govax makes it from --vault and vax.vault.*: the
+	// zero value is no vault.
+	Vault corevms.VaultConfig
+
 	// System boots as a multiuser govax does: process 1 becomes the
 	// job controller, JOB_CONTROL, with no terminal
 	// (console.BecomeJobController), and Run steps the machine with the
@@ -237,6 +242,7 @@ func New(t testing.TB, opts Options) *System {
 	}
 
 	c.Paths = respath.New(nil, bootdata.FS)
+	c.Vault = opts.Vault
 
 	if err := c.SetConsoleDevice(ConsoleDevice); err != nil {
 		t.Fatal(err)

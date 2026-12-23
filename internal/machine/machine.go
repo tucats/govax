@@ -367,6 +367,10 @@ type Hooks struct {
 	// given to the System; nil for none.
 	Reels corevms.HostReels
 
+	// Vault loads drives for the vault (corevms.VaultLoader), given to
+	// the System; nil for none.
+	Vault corevms.VaultLoader
+
 	// Input is the terminal's input, for XFC$CONSOLE_READ.
 	Input func() io.Reader
 
@@ -611,6 +615,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	sys.Volumes = m.Hooks.Volumes
 	sys.Reels = m.Hooks.Reels
 	sys.VaultConfig = m.Vault
+	sys.VaultLoader = m.Hooks.Vault
 
 	// An interrupt key typed at a terminal other than the console (the
 	// engine's key is the console's) is offered as the console's is.

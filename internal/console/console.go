@@ -98,5 +98,9 @@ func New(out io.Writer) *Console {
 	// drives as the host's --attach does (hostReels).
 	m.Hooks.Reels = hostReels{c}
 
+	// The vault loads drives through the console's commands, as the
+	// host's --attach does (vaultLoader).
+	m.Hooks.Vault = vaultLoader{c}
+
 	return c
 }

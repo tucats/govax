@@ -451,6 +451,13 @@ type System struct {
 	// (vaultneed.go), which the vault serves.
 	volumeWaits []*VolumeWait
 
+	// VaultLoader loads drives for the vault (vault.go): the console's.
+	// Nil, with no vault, until the console sets it.
+	VaultLoader VaultLoader
+
+	// vault is the vault's state (vault.go): what it has seen and when.
+	vault vaultState
+
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took
 	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).

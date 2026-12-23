@@ -294,3 +294,24 @@ func (h hostReels) DetachDisk(device string) error {
 
 	return cmd.DetachDisk(cmd.ResolveUnit(device))
 }
+
+// vaultLoader loads drives for the vault (corevms.VaultLoader;
+// docs/planning/PHASE-204 - tape vault.md), run on the machine, through
+// dclcmd's vault.go: trusted attaches, as the command line's are, each
+// marked as the vault's.
+type vaultLoader struct{ c *Console }
+
+// DriveState is what device's drive holds.
+func (v vaultLoader) DriveState(device string) corevms.VaultDriveState {
+	return v.c.cmd().VaultDriveState(device)
+}
+
+// Load puts the container at path in device's drive.
+func (v vaultLoader) Load(device, path string, disk bool, capacity int64) error {
+	return v.c.cmd().VaultLoad(device, path, disk, capacity)
+}
+
+// CreateReel creates the reel at path in device's drive.
+func (v vaultLoader) CreateReel(device, path, label string, capacity int64, initialize bool) error {
+	return v.c.cmd().VaultCreateReel(device, path, label, capacity, initialize)
+}

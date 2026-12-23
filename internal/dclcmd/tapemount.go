@@ -170,7 +170,7 @@ func (c *Context) waitForReel(d *iodev.Device, physical, label, logical string, 
 	switch {
 	case failure == nil, troubleOf(failure) != troubleEmpty, !q.Assist,
 		c.RTL == nil, c.Wait == nil && !c.Service,
-		!c.RTL.Multiuser() && c.interactive():
+		!c.RTL.Multiuser() && c.interactive() && !c.RTL.VaultServes(need):
 		return failure
 	}
 

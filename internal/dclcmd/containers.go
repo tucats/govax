@@ -77,6 +77,10 @@ type ContainerRequest struct {
 	// or else rms's default. A disk drive's attach ignores it.
 	Capacity int64
 
+	// Vault marks the container as the vault's (vault.go): loaded by the
+	// vault, which may take it out again to load another.
+	Vault bool
+
 	// Step makes the reel the first of a series that the drive's
 	// stacker loads in turn, each when the one before is unloaded
 	// (SYSMAN's /STEP, the command line's --attach-step; reelstep.go):
@@ -395,7 +399,7 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 	}
 
 	opts := rms.AttachOptions{Name: req.Name, Path: req.Name, WriteLocked: req.WriteLocked, Kind: req.Kind,
-		Tape: tape, Create: req.Create, Capacity: req.Capacity}
+		Tape: tape, Create: req.Create, Capacity: req.Capacity, Vault: req.Vault}
 
 	if tape && opts.Capacity == 0 {
 		opts.Capacity = defaultTapeCapacity()

@@ -98,6 +98,11 @@ type AttachOptions struct {
 	// unloaded (reelstep.go); Stacked marks a reel the stepper loaded.
 	Step    ReelStepper
 	Stacked bool
+
+	// Vault marks a container the vault loaded (docs/planning/PHASE-204 -
+	// tape vault.md, Decision 14), which the vault may unload again to
+	// load another.
+	Vault bool
 }
 
 // Attachment describes one drive's container.
@@ -126,6 +131,9 @@ type Attachment struct {
 	// reel of its series when this one is unloaded; Stacked for a reel
 	// the stepper loaded (reelstep.go).
 	Stepping, Stacked bool
+
+	// Vault is set for a container the vault loaded (AttachOptions').
+	Vault bool
 }
 
 // attachment is an Attachment with its open file.
@@ -372,6 +380,7 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 	a.Path = path
 	a.WriteLocked = locked
 	a.Kind = o.Kind
+	a.Vault = o.Vault
 
 	if a.Name == "" {
 		a.Name = path

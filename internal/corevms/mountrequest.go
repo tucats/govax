@@ -28,6 +28,13 @@ func (env *Environment) MountRequestCovered() bool {
 	return env.System.operatorCovered(containerClasses)
 }
 
+// MountRequestCoveredFor reports whether a MOUNT request with need
+// would be answered: an operator terminal is enabled for it, or the
+// vault serves it (VaultServes).
+func (env *Environment) MountRequestCoveredFor(need *VaultNeed) bool {
+	return env.MountRequestCovered() || env.VaultServes(need)
+}
+
 // MountRequest is MOUNT's request, lines under its "Request n" line, to
 // the DISKS and DEVICES operators, need what it needs (nil for a request
 // no vault can serve); nil when no operator terminal is enabled for
@@ -36,7 +43,7 @@ func (env *Environment) MountRequestCovered() bool {
 // request still outstanding when its process is deleted is canceled
 // (withdrawMountRequests).
 func (env *Environment) MountRequest(need *VaultNeed, lines ...string) *OperatorRequest {
-	if !env.MountRequestCovered() {
+	if !env.MountRequestCoveredFor(need) {
 		return nil
 	}
 
@@ -134,13 +141,20 @@ func (env *Environment) TapeRequestCovered() bool {
 	return env.System.operatorCovered(opcClassTapes)
 }
 
+// TapeRequestCoveredFor reports whether BACKUP's request with need
+// would be answered: an operator terminal is enabled for TAPES, or the
+// vault serves it (VaultServes).
+func (env *Environment) TapeRequestCoveredFor(need *VaultNeed) bool {
+	return env.TapeRequestCovered() || env.VaultServes(need)
+}
+
 // TapeRequest is BACKUP's request, lines under its "Request n" line, to
 // the TAPES operators, need what it needs (nil for BACKUP's question,
 // which no vault answers); nil when no operator terminal is enabled for
 // them. A request still outstanding when its process is deleted is
 // canceled (withdrawMountRequests).
 func (env *Environment) TapeRequest(need *VaultNeed, lines ...string) *OperatorRequest {
-	if !env.TapeRequestCovered() {
+	if !env.TapeRequestCoveredFor(need) {
 		return nil
 	}
 

@@ -24,6 +24,11 @@ type VaultConfig struct {
 	// (vax.vault.limit); 0 is no limit.
 	Limit int
 
+	// AbortAlways says the vault aborts every request it can't serve
+	// (vax.vault.fallback's "abort"); false ("operator") leaves such a
+	// request to a person at an operator terminal, when there is one.
+	AbortAlways bool
+
 	// Capacity is a reel's capacity when the vault creates one, as
 	// rms.AttachOptions takes it (vax.vault.capacity); 0 is the default,
 	// vax.tape.capacity's.

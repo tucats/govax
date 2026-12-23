@@ -233,6 +233,7 @@ func (sys *System) pollEvents() {
 	sys.pollSyncWaits()
 	sys.serviceLogins()
 	sys.runHostTasks()
+	sys.pollVault()
 	sys.serviceIdle()
 
 	// A volume marked for dismount goes when its last file has closed

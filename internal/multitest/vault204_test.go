@@ -1,12 +1,16 @@
 package multitest_test
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
+	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/tapehost"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vault"
 )
 
 // The vault (docs/planning/PHASE-204 - tape vault.md).
@@ -117,3 +121,166 @@ func TestVaultNeeds204(t *testing.T) {
 	c.Type("REPLY/ABORT=" + lastRequest(c.Transcript()))
 	runUntil(t, s, "OPRABORT", a, c)
 }
+
+// vaultReel builds user's reel labeled label in the vault at dir, as
+// INITIALIZE would make it, and returns its path.
+func vaultReel(t *testing.T, dir, user, label string) string {
+	t.Helper()
+
+	path, err := vault.New(dir).Path(user, label, vault.Reel)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := vault.New(dir).Prepare(user); err != nil {
+		t.Fatal(err)
+	}
+
+	r, err := tapehost.Build(path, label, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	return path
+}
+
+// vaultSystem is a system with a vault (no delay) holding ALICE's reel
+// VBG035, ALICE and CAROL logged in, CAROL an operator for TAPES (when
+// oper), and MUA1: open to the world.
+func vaultSystem(t *testing.T, cfg corevms.VaultConfig, oper bool) (s *multitest.System, a, c *multitest.Line, dir string) {
+	t.Helper()
+
+	dir = filepath.Join(t.TempDir(), "vault")
+	cfg.Dir = dir
+
+	s = multitest.New(t, multitest.Options{System: true, Homes: true, Vault: cfg,
+		Accounts: []corevms.UserAccount{alice, operAccount(t)}})
+	openDrives(t, s, "MUA1")
+
+	vaultReel(t, dir, "ALICE", "VBG035")
+
+	var err error
+
+	if a, err = s.Login("ALICE"); err != nil {
+		t.Fatal(err)
+	}
+
+	if c, err = s.Login("CAROL"); err != nil {
+		t.Fatal(err)
+	}
+
+	if oper {
+		c.Type("SET PROCESS/PRIVILEGE=OPER", "REPLY/ENABLE=TAPES")
+	}
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, c.Transcript())
+	}
+
+	return s, a, c, dir
+}
+
+// TestVaultMount204: MOUNT of a tape on an empty drive waits silently,
+// and the vault loads ALICE's reel of the label: the mount is made, and
+// the operators are told in a message from the vault. DISMOUNT unloads
+// the reel, which goes back to the vault, and a second MOUNT loads it
+// again. Another user's reel isn't ALICE's.
+func TestVaultMount204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, c, dir := vaultSystem(t, corevms.VaultConfig{Create: true}, true)
+
+	a.Type("MOUNT MUA1: VBG035")
+	runUntil(t, s, "%MOUNT-I-MOUNTED, VBG035 mounted on _GOVAX$MUA1:", a, c)
+	runUntil(t, s, "VAULT loaded reel VBG035 of user ALICE in _GOVAX$MUA1:", c, a)
+
+	if !strings.Contains(c.Transcript(), "Message from user VAULT on GOVAX\nVAULT loaded reel VBG035 of user ALICE in _GOVAX$MUA1:") {
+		t.Errorf("CAROL: no message from the vault:\n%s", c.Transcript())
+	}
+
+	if att, ok := s.C.RTL.Mounts.AttachmentOf("MUA1"); !ok || !att.Vault {
+		t.Errorf("MUA1's attachment: %+v, %v", att, ok)
+	}
+
+	a.Type("DISMOUNT MUA1:")
+	runUntil(t, s, "$ DISMOUNT MUA1:\n$ ", a)
+
+	if _, loaded := s.C.RTL.Mounts.Tape("MUA1"); loaded {
+		t.Error("the reel is still in MUA1: after DISMOUNT")
+	}
+
+	a.Type("MOUNT MUA1: VBG035")
+	runUntil(t, s, "VAULT loaded reel VBG035 of user ALICE in _GOVAX$MUA1:\n", c, a)
+	runUntil(t, s, "$ MOUNT MUA1: VBG035\n%MOUNT-I-MOUNTED, VBG035 mounted on _GOVAX$MUA1:\n$ ", a)
+
+	a.Type("DISMOUNT MUA1:")
+	runUntil(t, s, "VBG035 mounted on _GOVAX$MUA1:\n$ DISMOUNT MUA1:\n$ ", a)
+
+	// CAROL's reel of the same label is no help to ALICE.
+	vaultReel(t, dir, "CAROL", "CAROL1")
+	c.Type("REPLY/DISABLE=TAPES")
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MUA1: CAROL1")
+	runUntil(t, s, "%MOUNT-F-MEDOFL", a, c)
+}
+
+// TestVaultFallback204: a reel the vault doesn't have, with CAROL an
+// operator for TAPES, is left to her, with the vault's message; she
+// loads it herself. With no operator logged in, the vault gives the
+// silent wait up, and the mount fails as it would have without waiting,
+// MEDOFL. vax.vault.fallback "abort" gives the wait up even with CAROL
+// there.
+func TestVaultFallback204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, c, dir := vaultSystem(t, corevms.VaultConfig{Create: true}, true)
+
+	a.Type("MOUNT MUA1: NOSUCH")
+	runUntil(t, s, "VAULT has no reel NOSUCH for user ALICE", c, a)
+
+	if waits := s.C.RTL.System.VolumeWaits(); len(waits) != 1 {
+		t.Fatalf("the mount isn't waiting: %d waits\n%s", len(waits), a.Transcript())
+	}
+
+	// CAROL loads a reel labeled NOSUCH herself.
+	reel := vaultReel(t, t.TempDir(), "X", "NOSUCH")
+	if _, err := s.C.RTL.Mounts.Attach("MUA1", rms.AttachOptions{Name: reel, Path: reel, Kind: rms.AttachStanding, Tape: true}); err != nil {
+		t.Fatal(err)
+	}
+	runUntil(t, s, "%MOUNT-I-MOUNTED, NOSUCH mounted on _GOVAX$MUA1:", a, c)
+
+	a.Type("DISMOUNT MUA1:")
+	c.Type("REPLY/DISABLE=TAPES")
+
+	if err := s.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("MOUNT MUA1: NOSUCH")
+	runUntil(t, s, "%MOUNT-F-MEDOFL, medium is offline", a, c)
+
+	_ = dir
+
+	// "abort": given up with CAROL enabled too.
+	s2, a2, c2, _ := vaultSystem(t, corevms.VaultConfig{AbortAlways: true}, true)
+
+	a2.Type("MOUNT MUA1: NOSUCH")
+	runUntil(t, s2, "%MOUNT-F-MEDOFL, medium is offline", a2, c2)
+
+	if !strings.Contains(c2.Transcript(), "VAULT has no reel NOSUCH for user ALICE") {
+		t.Errorf("CAROL wasn't told:\n%s", c2.Transcript())
+	}
+}
+

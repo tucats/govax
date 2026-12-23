@@ -34,6 +34,11 @@ const (
 	// in the vault, 0 for no limit; DefaultVaultLimit by default.
 	VaultLimitSetting = "vax.vault.limit"
 
+	// VaultFallbackSetting is "operator" (the default), a request the
+	// vault can't serve left to a person at an operator terminal when one
+	// is there, or "abort", every such request aborted.
+	VaultFallbackSetting = "vax.vault.fallback"
+
 	// VaultCapacitySetting is a reel's capacity, in millions of bytes,
 	// when the vault creates one, as vax.tape.capacity is read
 	// (ParseTapeCapacity); vax.tape.capacity's by default.
@@ -60,7 +65,7 @@ const (
 
 // VaultKeys are the vault's configuration keys.
 func VaultKeys() []string {
-	return []string{VaultPathSetting, VaultCreateSetting, VaultDelaySetting, VaultLimitSetting, VaultCapacitySetting}
+	return []string{VaultPathSetting, VaultCreateSetting, VaultDelaySetting, VaultLimitSetting, VaultFallbackSetting, VaultCapacitySetting}
 }
 
 // ParseVaultCreate reads vax.vault.create's value: true for "write",
@@ -70,6 +75,19 @@ func ParseVaultCreate(text string) (create, ok bool) {
 	case "write":
 		return true, true
 	case "never":
+		return false, true
+	}
+
+	return false, false
+}
+
+// ParseVaultFallback reads vax.vault.fallback's value: true for
+// "abort", false for "operator", in any case.
+func ParseVaultFallback(text string) (abort, ok bool) {
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "abort":
+		return true, true
+	case "operator":
 		return false, true
 	}
 
@@ -143,6 +161,7 @@ func ReadVaultConfig(path string, given bool, root string) (corevms.VaultConfig,
 		read(VaultCreateSetting, func(v string) (ok bool) { cfg.Create, ok = ParseVaultCreate(v); return ok }),
 		read(VaultDelaySetting, func(v string) (ok bool) { cfg.Delay, ok = ParseVaultDelay(v); return ok }),
 		read(VaultLimitSetting, func(v string) (ok bool) { cfg.Limit, ok = ParseVaultLimit(v); return ok }),
+		read(VaultFallbackSetting, func(v string) (ok bool) { cfg.AbortAlways, ok = ParseVaultFallback(v); return ok }),
 		read(VaultCapacitySetting, func(v string) (ok bool) { cfg.Capacity, ok = ParseTapeCapacity(v); return ok }),
 	)
 

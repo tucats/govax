@@ -375,13 +375,26 @@ func (a *assistance) ask(device string, trouble mountTrouble, failure error) err
 		lines = append(lines, a.q.Comment)
 	}
 
+	// What the request needs, for the vault: the volume in the drive
+	// asked, unless the drive is another job's, which no vault can give.
+	var need *corevms.VaultNeed
+
+	if a.need != nil && trouble != troubleUnavailable {
+		n := *a.need
+		n.Device = device
+		need = &n
+	}
+
+	// A request the vault serves is answered whoever else is there.
+	served := c.RTL.VaultServes(need)
+
 	switch {
-	case !c.RTL.Multiuser() && c.interactive():
+	case !c.RTL.Multiuser() && c.interactive() && !served:
 		a.say(vmserrors.MOUNT_OPRQST, strings.Join(lines, "\n"))
 		a.say(vmserrors.MOUNT_NOOPR)
 
 		return failure
-	case !c.RTL.MountRequestCovered():
+	case !c.RTL.MountRequestCoveredFor(need):
 		a.say(vmserrors.MOUNT_OPRQST, strings.Join(lines, "\n"))
 
 		if !c.interactive() {
@@ -391,16 +404,6 @@ func (a *assistance) ask(device string, trouble mountTrouble, failure error) err
 		a.say(vmserrors.MOUNT_NOOPR)
 
 		return nil
-	}
-
-	// What the request needs, for the vault: the volume in the drive
-	// asked, unless the drive is another job's, which no vault can give.
-	var need *corevms.VaultNeed
-
-	if a.need != nil && trouble != troubleUnavailable {
-		n := *a.need
-		n.Device = device
-		need = &n
 	}
 
 	a.request = c.RTL.MountRequest(need, lines...)

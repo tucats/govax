@@ -199,6 +199,13 @@ func (env *Environment) CancelRequest(q *OperatorRequest) {
 // operator is shown: BEL and the text, the line saying what was done, and
 // a blank line, or nothing for /PENDING.
 func (env *Environment) answerRequest(r *operatorRequest, kind OperatorReplyKind, status uint32, text string) []string {
+	return env.answerRequestBy(r, kind, status, text, env.operatorName())
+}
+
+// answerRequestBy is answerRequest by the operator named operator: the
+// operator at env's terminal, or the vault (vault.go), whose answers
+// env, the requester's, carries.
+func (env *Environment) answerRequestBy(r *operatorRequest, kind OperatorReplyKind, status uint32, text, operator string) []string {
 	verb := "was completed by"
 
 	switch kind {
@@ -208,7 +215,7 @@ func (env *Environment) answerRequest(r *operatorRequest, kind OperatorReplyKind
 		verb = "was aborted by"
 	}
 
-	line := fmt.Sprintf("%s, request %d %s operator %s", env.opcomTimeOfDay(), r.number, verb, env.operatorName())
+	line := fmt.Sprintf("%s, request %d %s operator %s", env.opcomTimeOfDay(), r.number, verb, operator)
 
 	if kind != OperatorPending {
 		env.withdrawRequest(r)

@@ -206,8 +206,16 @@ func (c *Context) loadNextReel(cmd BackupCommand, t backupTape, label string, vo
 			return err
 		}
 
-		if c.assistBackup(cmd) {
-			return c.requestReel(t, mountAs, label, volume, write)
+		need := &corevms.VaultNeed{
+			Kind: corevms.VaultBackupVolume, Device: t.physical, Label: label,
+			Write: write, Create: write, SaveSet: t.name, Volume: volume,
+		}
+
+		// The vault serves the request when it can, whoever else is
+		// there; else the operators answer it, or the user at the
+		// prompt.
+		if c.assistBackup(cmd) || !cmd.NoAssist && c.Wait != nil && c.RTL.VaultServes(need) {
+			return c.requestReel(t, mountAs, label, volume, need)
 		}
 
 		c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_VOLINV))
@@ -232,20 +240,15 @@ func (c *Context) loadNextReel(cmd BackupCommand, t backupTape, label string, vo
 // is still empty (unconfirmed, both, and the request's "write DISABLED"
 // for a read). A Ctrl/Y gives the request up (errMountCanceled), and a
 // forced exit ends BACKUP with the exit's status.
-func (c *Context) requestReel(t backupTape, mountAs, label string, volume int, write bool) error {
+func (c *Context) requestReel(t backupTape, mountAs, label string, volume int, need *corevms.VaultNeed) error {
 	access := "ENABLED"
-	if !write {
+	if !need.Write {
 		access = "DISABLED"
 	}
 
 	lines := []string{
 		fmt.Sprintf("Please mount volume %s in device %s", label, c.driveName(t.physical)),
 		fmt.Sprintf("BACKUP requests: Saveset %s, Volume number %02d, write %s", t.name, volume%100, access),
-	}
-
-	need := &corevms.VaultNeed{
-		Kind: corevms.VaultBackupVolume, Device: t.physical, Label: label,
-		Write: write, Create: write, SaveSet: t.name, Volume: volume,
 	}
 
 	for {

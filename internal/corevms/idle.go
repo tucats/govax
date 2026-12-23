@@ -111,6 +111,11 @@ func (sys *System) nextTimer() (uint64, bool) {
 		next, found = d, true
 	}
 
+	// The vault's next action (vault.go).
+	if d, ok := sys.nextVaultTime(); ok && d < next {
+		next, found = d, true
+	}
+
 	return next, found
 }
 

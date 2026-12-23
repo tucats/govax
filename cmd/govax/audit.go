@@ -193,6 +193,7 @@ var configKeys = func() []settings.Key {
 			fmt.Sprintf("must be a number of seconds from 0 to %d", dclcmd.MaxVaultDelay))},
 		settings.Key{Name: dclcmd.VaultLimitSetting, Kind: settings.Int, Validate: parsed(dclcmd.ParseVaultLimit,
 			fmt.Sprintf("must be a number from 0 to %d", dclcmd.MaxVaultLimit))},
+		settings.Key{Name: dclcmd.VaultFallbackSetting, Validate: parsed(dclcmd.ParseVaultFallback, `must be "operator" or "abort"`)},
 		settings.Key{Name: dclcmd.VaultCapacitySetting, Kind: settings.Int, Validate: parsed(dclcmd.ParseTapeCapacity,
 			fmt.Sprintf("must be a number of millions of bytes from 0 to %d", dclcmd.MaxTapeCapacity))})
 
