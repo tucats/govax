@@ -251,8 +251,8 @@ questions, and a progress log extended as that phase is worked.
 | 199 | [PHASE-199 - ANSI tape volumes](PHASE-199%20-%20ANSI%20tape%20volumes.md) | ANSI volumes: the labels (`internal/ansilabel`), INITIALIZE and MOUNT of a labeled tape, the tape ACP's file and positioning functions; the probes `testdata/ans199` and `ans199b` (VOL2 as VMS encodes it), `TestANS199Oracle` and `TestANS199bProbe` — planned and done 2026-12-20 |
 | 200 | [PHASE-200 - RMS and DCL on tape](PHASE-200%20-%20RMS%20and%20DCL%20on%20tape.md) | RMS's sequential files on tape (`rms.TapeStream`, HDR3, `$SEARCH`), COPY, DIRECTORY, TYPE, DCL's file I/O, a program's RMS services, the refusals, FORTRAN and PL/I; volume sets (the switch in rms, the operator through OPCOM, REPLY/INITIALIZE_TAPE and /BLANK_TAPE); the probes `testdata/rms200` and `rms200b`, `TestRMS200Oracle` and `TestRMS200bOracle` — planned 2026-12-20, done 2026-12-21 |
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — done 2026-12-21 |
-| 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copy and compare between disks; INITIALIZE's disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable disk, SET MAGTAPE; the probes `testdata/inc202` and `mag202` — planned 2026-12-20, done 2026-12-22 |
-| 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone: `govax tape files`, `extract`, `build`, and `add` (`internal/tapehost`); reel stepping, a stacker; `docs/USING-TAPES.md`; SECURITY.md's Survey 3; the probe `testdata/ms203` on simh, `TestMS203Oracle` and `TestMS203VMSReels` — drafted 2026-12-20, done 2026-12-22, which finished the tape program |
+| 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copy and compare between disks; INITIALIZE's disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable disk, SET MAGTAPE; the probes `testdata/inc202` and `mag202` — planned 2026-12-20, done 2026-12-22, with the author's hands-on check |
+| 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone: `govax tape files`, `extract`, `build`, and `add` (`internal/tapehost`); reel stepping, a stacker; `docs/USING-TAPES.md`; SECURITY.md's Survey 3; the probe `testdata/ms203` on simh, `TestMS203Oracle` and `TestMS203VMSReels` — drafted 2026-12-20, done 2026-12-22, with the author's hands-on check, which finished the tape program |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3489,7 +3489,8 @@ runs on the author's simh, holds govax by multitest's
 `TestBCK201Oracle`, every case and reel but W08, where VMS's BACKUP
 failed with an ACCVIO.
 
-Phase 202, image and incremental backup, was done 2026-12-22. BACKUP
+Phase 202, image and incremental backup, was done 2026-12-22, with
+the author's hands-on check. BACKUP
 saves a volume whole (/IMAGE, to tape or a disk save set, with the
 volume summary record VMS writes), restores it to a disk mounted
 foreign, initialized from the save set or with /NOINITIALIZE from its
@@ -3513,8 +3514,8 @@ DCL, each qualifier a function of the magtape driver. The probes
 author's simh, hold govax by multitest's `TestINC202Oracle` and
 `TestMAG202Oracle`, every case, reel, and disk.
 
-Phase 203, the tapes milestone, was done 2026-12-22, which finished the
-tape program. `govax tape` gained `files`, `extract`, `build`, and
+Phase 203, the tapes milestone, was done 2026-12-22, with the author's
+hands-on check, which finished the tape program. `govax tape` gained `files`, `extract`, `build`, and
 `add`, a labeled reel opened on the host as a drive of its own mount
 table (`internal/tapehost`), so the rules for records, text, and binary
 are COPY's and DIRECTORY's. A reel attached with stepping (SYSMAN's

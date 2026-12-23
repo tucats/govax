@@ -117,7 +117,7 @@ What the phases before it left (2026-12-22):
 8. `TestMS203Oracle`, after the author's run, and the reels VMS wrote
    read on govax. (done 2026-12-22)
 9. Close-out: PLAN.md's summary, CLAUDE.md, the follow-up list, the
-   author's hands-on check. (done 2026-12-22; the hands-on check to come)
+   author's hands-on check. (done 2026-12-22)
 
 ## Probe
 
@@ -130,8 +130,8 @@ multitest's `TestMS203Oracle`.
 The phase is done (2026-12-22), and with it the tape program (Phases
 197–203): the author's run of `testdata/ms203` passed on VMS 7.1,
 govax matches it in every case, and each side reads the other's reels.
-PLAN.md's summary and CLAUDE.md are written; the author's hands-on
-check of Phases 202 and 203 is to come.
+PLAN.md's summary and CLAUDE.md are written, and the author's hands-on
+check of Phases 202 and 203 passed (2026-12-22).
 
 Follow-ups, to carry into the close-out's list:
 
@@ -158,6 +158,12 @@ Follow-ups, to carry into the close-out's list:
 
 ### 2026-12-22
 
+- The author's hands-on check of Phases 202 and 203 passed: `govax
+  tape build`, `files --full`, `add`, and `extract`, the reel then read
+  on govax; a stacker carrying a BACKUP across reels without the
+  operator, and DISMOUNT loading the next reel; another user's private
+  tape refused (`RMS-E-DNR`, `DEVALLOC`); COPY of quoted host files
+  into one; USING-TAPES.md and SECURITY.md's Appendix D read.
 - Subtask 9: the close-out. PLAN.md's summary of the phase and its
   index row, CLAUDE.md's phase list and SECURITY.md's surveys, and
   "Where things stand" as the follow-up list. The author's hands-on

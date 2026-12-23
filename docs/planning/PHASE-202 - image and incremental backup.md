@@ -340,8 +340,8 @@ cases, 23 passed), and `TestINC202Oracle` holds govax to it, every
 case. Subtasks 1 to 20 are done; subtask 20, SET MAGTAPE, added at the
 author's request, is held to its probe mag202 (13 cases) by
 `TestMAG202Oracle`, every case and both reels. PLAN.md's summary and
-CLAUDE.md's phase list are written (done 2026-12-22); the author's
-hands-on check is what remains.
+CLAUDE.md's phase list are written (done 2026-12-22), and the
+author's hands-on check passed (2026-12-22): the phase is done.
 
 Follow-ups found on the way: govax's volume dates come from the host's
 clock, not the system's (ods2 stamps with time.Now); VMS's allocator
@@ -364,6 +364,12 @@ difference comes from earlier and is masked in every tape oracle.
 ## Progress log
 
 ### 2026-12-22 (the phase starts)
+
+- The author's hands-on check passed: SET MAGTAPE's /SKIP, /REWIND,
+  and /UNLOAD on a foreign tape; DISMOUNT unloading a disk (MEDOFL
+  until it is attached again) and /NOUNLOAD keeping it; an image save
+  with /RECORD, an incremental save with /SINCE=BACKUP, and both
+  restored to a blank disk.
 
 - Subtask 20: SET MAGTAPE (`dclcmd/setmagtape.go`, `corevms/magtape.go`,
   CONSOLE.DCL's `set_magtape`, HELP SET MAGTAPE, USERS-GUIDE.md's "SET

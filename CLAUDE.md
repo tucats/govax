@@ -250,14 +250,15 @@ disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT
 unloading a removable disk; SET MAGTAPE, `dclcmd/setmagtape.go` over
 `corevms/magtape.go`; held to `testdata/inc202` and `mag202` by
 multitest's `TestINC202Oracle` and `TestMAG202Oracle`) was done
-2026-12-22; its doc's "Where things stand" is the follow-up list.
+2026-12-22, with the author's hands-on check; its doc's "Where things stand" is the follow-up list.
 Phase 203 (the tapes milestone: `govax tape files`, `extract`, `build`,
 and `add` over `internal/tapehost`; reel stepping, a stacker, SYSMAN's
 CONTAINER ATTACH/STEP and `--attach-step`; `docs/USING-TAPES.md`;
 SECURITY.md's Survey 3, tapes in a multiuser system; the probe
 `testdata/ms203`, run on the author's simh, held to by multitest's
 `TestMS203Oracle`, with `TestMS203VMSReels` reading VMS's reels at
-govax) was done 2026-12-22, which finished the tape program; its doc's
+govax) was done 2026-12-22, with the author's hands-on check, which
+finished the tape program; its doc's
 "Where things stand" is the follow-up list.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
