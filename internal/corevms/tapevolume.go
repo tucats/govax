@@ -303,10 +303,30 @@ func (w *TapeVolumeWait) ask(need rms.TapeVolumeNeeded) {
 
 	w.need = need
 	w.request = &OperatorRequest{}
-	w.request.r = &operatorRequest{dcl: w.request, owner: env}
+	w.request.r = &operatorRequest{dcl: w.request, owner: env, need: w.vaultNeed()}
 
 	text := fmt.Sprintf("%s relative volume %d (%s) on %s", need.Request.Verb(), need.Relative, need.Label, name)
 	env.newOperatorRequest(opcClassTapes, text, w.request.r)
+}
+
+// vaultNeed is what w's request needs (vaultneed.go): the volume asked
+// for, its label, or, for a volume written past the end of a set mounted
+// with one label, the label the stacker would give it (newLabel). A
+// volume wanted for writing may be a new one, unless it is a REMOUNT, a
+// volume of the set already written.
+func (w *TapeVolumeWait) vaultNeed() *VaultNeed {
+	need := w.need
+
+	label := need.Label
+	if label == "" && need.Write {
+		label = w.newLabel()
+	}
+
+	return &VaultNeed{
+		Kind: VaultVolumeSet, Device: need.Device, Label: label, Volume: need.Relative,
+		Write: need.Write, Create: need.Write && need.Request != rms.TapeRemountVolume,
+		Remount: need.Request == rms.TapeRemountVolume,
+	}
 }
 
 // tellTrouble tells the TAPES operators why the last reel was refused,

@@ -29,18 +29,19 @@ func (env *Environment) MountRequestCovered() bool {
 }
 
 // MountRequest is MOUNT's request, lines under its "Request n" line, to
-// the DISKS and DEVICES operators; nil when no operator terminal is
-// enabled for them. Its answers come as REQUEST/REPLY's do
+// the DISKS and DEVICES operators, need what it needs (nil for a request
+// no vault can serve); nil when no operator terminal is enabled for
+// them. Its answers come as REQUEST/REPLY's do
 // (OperatorRequest.TakeAnswers), each with its Kind, Reply, and Line. A
 // request still outstanding when its process is deleted is canceled
 // (withdrawMountRequests).
-func (env *Environment) MountRequest(lines ...string) *OperatorRequest {
+func (env *Environment) MountRequest(need *VaultNeed, lines ...string) *OperatorRequest {
 	if !env.MountRequestCovered() {
 		return nil
 	}
 
 	q := &OperatorRequest{}
-	q.r = &operatorRequest{dcl: q, owner: env}
+	q.r = &operatorRequest{dcl: q, owner: env, need: need}
 	env.newOperatorRequest(containerClasses, strings.Join(lines, "\n"), q.r)
 
 	return q
@@ -134,16 +135,17 @@ func (env *Environment) TapeRequestCovered() bool {
 }
 
 // TapeRequest is BACKUP's request, lines under its "Request n" line, to
-// the TAPES operators; nil when no operator terminal is enabled for
+// the TAPES operators, need what it needs (nil for BACKUP's question,
+// which no vault answers); nil when no operator terminal is enabled for
 // them. A request still outstanding when its process is deleted is
 // canceled (withdrawMountRequests).
-func (env *Environment) TapeRequest(lines ...string) *OperatorRequest {
+func (env *Environment) TapeRequest(need *VaultNeed, lines ...string) *OperatorRequest {
 	if !env.TapeRequestCovered() {
 		return nil
 	}
 
 	q := &OperatorRequest{}
-	q.r = &operatorRequest{dcl: q, owner: env}
+	q.r = &operatorRequest{dcl: q, owner: env, need: need}
 	env.newOperatorRequest(opcClassTapes, strings.Join(lines, "\n"), q.r)
 
 	return q

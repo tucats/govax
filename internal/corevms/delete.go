@@ -78,6 +78,7 @@ func (sys *System) DeleteProcess(env *Environment) {
 	env.processRundown()
 	env.abandonTapeWaits()
 	env.withdrawMountRequests()
+	env.endVolumeWaits()
 	sys.returnQuotas(env)
 	sys.sendTerminationMessage(env)
 	sys.returnTerminal(env)

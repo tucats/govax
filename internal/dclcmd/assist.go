@@ -106,6 +106,12 @@ type assistance struct {
 	// label is the volume asked for.
 	label string
 
+	// need is what the mount needs, for the vault (corevms's
+	// vaultneed.go): given with the request it makes, or, for a tape's
+	// silent wait, with volumeWait; nil for a mount no vault can serve.
+	need       *corevms.VaultNeed
+	volumeWait *corevms.VolumeWait
+
 	// device and trouble are what was last asked for; asked is false
 	// before the first request, and after an answer that ends one.
 	device  string
@@ -135,8 +141,10 @@ func (c *Context) assistedMount(physical, label, logical string, anyLabel bool, 
 		return err
 	}
 
+	need := &corevms.VaultNeed{Kind: corevms.VaultMount, Device: physical, Disk: true, Label: label}
+
 	m := &MountWait{
-		a:        &assistance{c: c, q: q, label: label},
+		a:        &assistance{c: c, q: q, label: label, need: need},
 		c:        c,
 		physical: physical, label: label, logical: logical,
 		anyLabel: anyLabel, q: q, kind: kind, failure: failure,
@@ -226,8 +234,13 @@ func (m *MountWait) prepare() (done bool, err error) {
 		return true, m.failure
 	}
 
-	// A tape's mount waits for its reel without a word to anyone.
+	// A tape's mount waits for its reel without a word to anyone, but
+	// says what it needs for the vault.
 	if m.tape != nil {
+		if m.a.volumeWait == nil && m.a.need != nil {
+			m.a.volumeWait = m.c.RTL.WaitForVolume(*m.a.need)
+		}
+
 		m.before = m.c.driveState(m.physical)
 
 		return false, nil
@@ -250,7 +263,8 @@ func (m *MountWait) prepare() (done bool, err error) {
 // Ready reports whether the wait is over: an operator has answered, or
 // the drive has changed.
 func (m *MountWait) Ready() bool {
-	return (m.a.request != nil && m.a.request.Answered()) || m.c.driveState(m.physical) != m.before
+	return (m.a.request != nil && m.a.request.Answered()) || m.c.driveState(m.physical) != m.before ||
+		m.a.volumeWait.GivenUp()
 }
 
 // Next takes the mount up again after Ready: the answers acted on
@@ -259,6 +273,14 @@ func (m *MountWait) Ready() bool {
 // nil when it was made (RQSTDON, the operators told the request was
 // satisfied).
 func (m *MountWait) Next() (done bool, err error) {
+	// The vault gave a tape's silent wait up: the mount fails as it
+	// would have without waiting.
+	if m.a.volumeWait.GivenUp() {
+		m.a.end(false)
+
+		return true, m.failure
+	}
+
 	next, err := m.a.takeAnswers(m.physical)
 	if err != nil {
 		return true, err
@@ -275,8 +297,9 @@ func (m *MountWait) Next() (done bool, err error) {
 	if m.failure == nil {
 		if m.a.request != nil {
 			m.a.say(vmserrors.MOUNT_RQSTDON)
-			m.a.end(true)
 		}
+
+		m.a.end(true)
 
 		return true, nil
 	}
@@ -370,7 +393,17 @@ func (a *assistance) ask(device string, trouble mountTrouble, failure error) err
 		return nil
 	}
 
-	a.request = c.RTL.MountRequest(lines...)
+	// What the request needs, for the vault: the volume in the drive
+	// asked, unless the drive is another job's, which no vault can give.
+	var need *corevms.VaultNeed
+
+	if a.need != nil && trouble != troubleUnavailable {
+		n := *a.need
+		n.Device = device
+		need = &n
+	}
+
+	a.request = c.RTL.MountRequest(need, lines...)
 	a.say(vmserrors.MOUNT_OPRQST, strings.Join(lines, "\n"))
 
 	return nil
@@ -451,6 +484,9 @@ func (a *assistance) end(satisfied bool) {
 		a.c.RTL.EndMountRequest(a.request, satisfied)
 		a.request = nil
 	}
+
+	a.volumeWait.End()
+	a.volumeWait = nil
 }
 
 // say shows the requester one of the assisted mount's messages, unless

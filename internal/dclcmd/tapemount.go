@@ -7,6 +7,7 @@ import (
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -162,7 +163,10 @@ func (c *Context) tapeDrive(physical string) (*iodev.Device, bool) {
 //
 // A batch job's mount waits, as an interactive one does (unconfirmed),
 // until STOP/QUEUE/ENTRY ends it.
-func (c *Context) waitForReel(d *iodev.Device, physical, label, logical string, q MountQualifiers, kind rms.MountKind, failure error) error {
+//
+// need is what the mount needs, for the vault (corevms's vaultneed.go):
+// MOUNT's, the label and nothing else, or BACKUP's.
+func (c *Context) waitForReel(d *iodev.Device, physical, label, logical string, q MountQualifiers, kind rms.MountKind, failure error, need *corevms.VaultNeed) error {
 	switch {
 	case failure == nil, troubleOf(failure) != troubleEmpty, !q.Assist,
 		c.RTL == nil, c.Wait == nil && !c.Service,
@@ -171,7 +175,7 @@ func (c *Context) waitForReel(d *iodev.Device, physical, label, logical string, 
 	}
 
 	m := &MountWait{
-		a:        &assistance{c: c, q: q, label: label},
+		a:        &assistance{c: c, q: q, label: label, need: need},
 		c:        c,
 		physical: physical, label: label, logical: logical,
 		q: q, kind: kind, failure: failure, tape: d,

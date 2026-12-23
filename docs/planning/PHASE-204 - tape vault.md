@@ -26,13 +26,17 @@ What govax has (2026-12-22):
 
 - **Every request for a volume is made in Go**, by code that knows
   exactly what it wants. There are four kinds:
-  1. MOUNT's operator-assisted mount (`dclcmd/assist.go`, Phase 191):
-     "Please mount volume LABEL in device _NODE$MUA0:", sent to the
-     DISKS and DEVICES operators (`containerClasses`). Answers:
-     REPLY/TO with no text (anything but SUBSTITUTE is BADREPLY), or
-     any change in the drive, which retries the mount ("Request n was
-     satisfied."). BACKUP's mount of its first reel is this path too
-     (`dclcmd/tapemount.go`'s `waitForReel`, from `mountForBackup`).
+  1. MOUNT's operator-assisted mount of a disk (`dclcmd/assist.go`,
+     Phase 191): "Please mount volume LABEL in device _NODE$DUA3:",
+     sent to the DISKS and DEVICES operators (`containerClasses`).
+     Answers: REPLY/TO with no text (anything but SUBSTITUTE is
+     BADREPLY), or any change in the drive, which retries the mount
+     ("Request n was satisfied."). *A tape's mount makes no request*
+     (found in subtask 4): an empty tape drive is waited on silently,
+     as VMS 7.1's MOUNT waited on simh (`dclcmd/tapemount.go`'s
+     `waitForReel`, testdata/drv198's Y02), until the drive changes. A
+     BACKUP mount of a reel that waits (`mountForBackup`) is that wait
+     too.
   2. BACKUP's next reel (`dclcmd/backupvolumes.go`'s `requestReel`,
      Phase 201): the same first line, then "BACKUP requests: Saveset
      AS.BCK, Volume number 02, write ENABLED" (DISABLED for a read), to
@@ -121,7 +125,13 @@ What govax has (2026-12-22):
    and the save set and volume, for BACKUP. The vault reads that, never
    the text, and the requester is the process that made the request. A
    request with no need (REQUEST, `$SNDOPR`, BACKUP's question) is
-   never the vault's.
+   never the vault's. *(Added in subtask 4.)* A tape's mount, which
+   asks no operator, says its need as a silent wait instead
+   (`corevms.VolumeWait`): the vault serves the waits as it serves
+   requests, and, where Decision 7 would abort a request, gives a wait
+   up, so that the mount fails with MEDOFL as it would have without
+   waiting. With a person enabled for TAPES, the vault tells them about
+   a wait it can't serve, and leaves it.
 5. **What the vault does:**
 
    | Request | The reel is in the vault | No such reel |
@@ -213,6 +223,19 @@ What govax has (2026-12-22):
     submits itself again for the next day, and runs unattended through
     the vault. Its comments teach the strategy.
 
+16. **BACKUP's first reel is waited for** *(added in subtask 4)*: a
+    save, restore, listing, or compare on an empty tape drive waits for
+    the reel as MOUNT/FOREIGN does (`waitForReel`), where it failed at
+    once (OPENOUT and MEDOFL). The DCL Dictionary's BACKUP /ASSIST
+    "allows operator or user intervention if a request to mount a
+    magnetic tape fails"; how VMS 7.1's BACKUP waits is unconfirmed (no
+    probe loaded an empty drive), and govax's waits as its MOUNT does.
+    The console of a single-user system still fails at once, as MOUNT
+    does there, unless the vault is on (subtask 5). A read's wait names
+    the label BACKUP would write the save set under (/LABEL, else the
+    save set name's first six characters), which a read's mount doesn't
+    check.
+
 No probe of VMS: the vault is govax's, and the requests and replies it
 uses are the ones VMS's were held to in Phases 191, 200, and 201.
 
@@ -228,7 +251,9 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
    console giving the System its vault. (done 2026-12-22)
 4. Requests carry their needs (Decision 4): MOUNT's assisted mount,
    BACKUP's first and later volumes, RMS's volume sets, with no change
-   in what anyone sees; tests that each path's need is right.
+   in what anyone sees; tests that each path's need is right; a tape's
+   silent wait (`VolumeWait`) and BACKUP's first reel waited for
+   (Decision 16). (done 2026-12-22)
 5. The vault in corevms: its delayed actions among the system's
    timers, the loader the console gives it (attach, unload, create and
    initialize), its replies and messages, coverage and single-user
@@ -281,3 +306,25 @@ Planned 2026-12-22.
   the run rather than being ignored. The keys are in `audit.go`'s
   `configKeys` with validators and under HELP CONFIGURATION KEYS' new
   "The vault".
+- Subtask 4: needs. `corevms.VaultNeed` (Kind: VaultMount,
+  VaultBackupVolume, VaultVolumeSet; the drive, the label, Write,
+  Create, the save set and volume, Remount) rides on the request
+  (`operatorRequest.need`): `MountRequest` and `TapeRequest` take it,
+  BACKUP's question passing nil; RMS's volume-set request computes its
+  own (`TapeVolumeWait.vaultNeed`, an empty label for a write given
+  `newLabel`'s, as the stacker gives one). `System.OutstandingRequests`
+  lists the requests with their needs and users. Found on the way: a
+  tape's MOUNT asks no operator at all; it waits silently, as VMS
+  7.1's did on simh. So the silent wait says its need too
+  (`Environment.WaitForVolume`, a `VolumeWait` that `MountWait` holds
+  in its `assistance` and ends with it, or that a process's deletion
+  ends), and the vault can give one up (`GiveUp`), the mount failing as
+  it would have (Decision 4's addition). And BACKUP's first mount of a
+  reel didn't wait at all: a save to an empty drive failed with OPENOUT
+  and MEDOFL, so no vault could have served a first volume. It now
+  waits as MOUNT/FOREIGN does (Decision 16); `mountForBackup` takes the
+  need in place of its `wait` flag (`backupTape.backupNeed`). The
+  vault's reel reader joins corevms's `hostAccessReasons`. Multitest's
+  `TestVaultNeeds204` holds each need: BACKUP's save and listing, MOUNT
+  of a tape, given up and failing with MEDOFL, and a disk's assisted
+  mount with its request.

@@ -105,6 +105,10 @@ type operatorRequest struct {
 	// owner is the process whose MOUNT made the request, which its
 	// deletion withdraws (withdrawMountRequests); nil for the rest.
 	owner *Environment
+
+	// need is what a request for a volume needs (vaultneed.go), which
+	// the vault reads; nil for any other request.
+	need *VaultNeed
 }
 
 // serviceSysSndopr is SYS$SNDOPR:

@@ -166,6 +166,7 @@ var hostAccessReasons = map[string]string{
 	"rms/pagefile.go:openHostPageFile":           "the page file, vax.sysgen.paging.file",
 	"rms/attach_unix.go:openContainerFile":       "a container put in a drive (Phase 191): its attacher asks first, SYSMAN's CONTAINER ATTACH and MOUNT/CONTAINER OPER and the gate or containers.json; the command line's and configuration's are the host user's",
 	"containerlist/containerlist.go:Load":        "the administrator's containers.json in the profile's root (Phase 191): read, never written, for the names an operator may attach",
+	"vault/reel.go:FirstFile":                    "a reel in the vault's directory, the host user's configuration (Phase 204, Decision 2), read for its labels; the path made from a checked username and label",
 	"rms/attach_other.go:openContainerFile":      "the same, where there is no O_NONBLOCK",
 	"rms/initialize.go:createOwnerOnly":          "a new container's file, made owner-only before ods2 writes it: INITIALIZE/CONTAINER asks hostCommandPrivilege first; the system and default volumes are the configuration's, an exchange a probe run's",
 	"tapehost/tapehost.go:readable":              "govax tape's reels and files (Phase 203), named on the host user's own command line; no VAX process reaches tapehost",

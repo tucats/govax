@@ -135,12 +135,13 @@ func (t backupTape) label(spec BackupSpecifier) string {
 // mountForBackup mounts the tape in t's drive foreign for BACKUP, as
 // label, or as the reel's own label when label is "", unless it is
 // mounted foreign already, and says MOUNTED: the label it was mounted
-// as, else shown (a reel with no label of its own). With wait, an empty
-// drive is waited on until a reel is loaded, as MOUNT/FOREIGN waits
-// (waitForReel). A labeled mount, the user's own, is refused
+// as, else shown (a reel with no label of its own). With a need, an
+// empty drive is waited on until a reel is loaded, as MOUNT/FOREIGN
+// waits (waitForReel), the need saying what the vault is to load
+// (backupNeed); with none, an empty drive fails the mount. A labeled mount, the user's own, is refused
 // (unconfirmed: VMS 7.1's BACKUP failed with an access violation
 // writing to one, testdata/bck201's W08).
-func (c *Context) mountForBackup(t backupTape, label, shown string, wait bool) error {
+func (c *Context) mountForBackup(t backupTape, label, shown string, need *corevms.VaultNeed) error {
 	if m, mounted := c.Mounts.TapeMounted(t.physical); mounted {
 		if !m.Foreign {
 			return mountFailure(vmserrors.MOUNT_DEVMOUNT)
@@ -155,8 +156,8 @@ func (c *Context) mountForBackup(t backupTape, label, shown string, wait bool) e
 	}
 
 	err := c.mountTape(t.drive, t.physical, label, t.logical, q, rms.MountPrivate)
-	if err != nil && wait {
-		err = c.waitForReel(t.drive, t.physical, label, t.logical, q, rms.MountPrivate, err)
+	if err != nil && need != nil {
+		err = c.waitForReel(t.drive, t.physical, label, t.logical, q, rms.MountPrivate, err, need)
 	}
 
 	if err != nil {
@@ -170,6 +171,17 @@ func (c *Context) mountForBackup(t backupTape, label, shown string, wait bool) e
 	c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_MOUNTED, shown, c.driveName(t.physical)))
 
 	return nil
+}
+
+// backupNeed is what BACKUP's wait for a reel in t's drive needs, for
+// the vault (corevms's vaultneed.go): the volume labeled label, the save
+// set's volume volume, to be written (a save, which may begin a new
+// reel) or read (a restore, a listing, or a compare).
+func (t backupTape) backupNeed(label string, volume int, write bool) *corevms.VaultNeed {
+	return &corevms.VaultNeed{
+		Kind: corevms.VaultMount, Device: t.physical, Label: label,
+		Write: write, Create: write, SaveSet: t.name, Volume: volume,
+	}
 }
 
 // tapePlace is where and as what a save set goes on a reel: the volume's
@@ -335,7 +347,7 @@ func (c *Context) askOperators(lines []string, overwrite bool) (tapeReply, error
 	c.Printf("%s\n", BackupLine(vmsdef.BackupOperAssist))
 
 	for {
-		request := c.RTL.TapeRequest(lines...)
+		request := c.RTL.TapeRequest(nil, lines...)
 		if request == nil {
 			return tapeQuit, nil
 		}
@@ -507,7 +519,7 @@ func (c *Context) settleReel(cmd BackupCommand, t backupTape, p *tapePlace, ownL
 				mountAs = ""
 			}
 
-			if err := c.mountForBackup(t, mountAs, p.label, true); err != nil {
+			if err := c.mountForBackup(t, mountAs, p.label, t.backupNeed(p.label, p.number(), true)); err != nil {
 				return err
 			}
 		}
@@ -553,7 +565,7 @@ func (c *Context) saveToTape(cmd BackupCommand, t backupTape, summary backup.Sum
 		mountAs = ""
 	}
 
-	if err := c.mountForBackup(t, mountAs, p.label, false); err != nil {
+	if err := c.mountForBackup(t, mountAs, p.label, t.backupNeed(p.label, 1, true)); err != nil {
 		return err
 	}
 
@@ -781,7 +793,7 @@ func (c *Context) readSaveSetInputs(cmd BackupCommand, all bool) ([]*SaveSetInpu
 //   - The input's /LABEL isn't checked (unconfirmed: the probe gave it
 //     none).
 func (c *Context) tapeInputs(cmd BackupCommand, t backupTape, all bool) ([]*SaveSetInput, error) {
-	if err := c.mountForBackup(t, "", "", false); err != nil {
+	if err := c.mountForBackup(t, "", "", t.backupNeed(t.label(cmd.Input), 1, false)); err != nil {
 		return nil, err
 	}
 

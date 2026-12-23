@@ -410,7 +410,8 @@ func (c *Context) mountCommand(req MountRequest) error {
 
 		err := c.mountTape(d, physical, label, logical, q, kind)
 
-		return c.waitForReel(d, physical, label, logical, q, kind, err)
+		return c.waitForReel(d, physical, label, logical, q, kind, err,
+			&corevms.VaultNeed{Kind: corevms.VaultMount, Device: physical, Label: label})
 	}
 
 	// A device the system has that holds no volume: NOTFILEDEV for a

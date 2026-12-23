@@ -447,6 +447,10 @@ type System struct {
 	// zero value, no vault, until the machine sets it from cmd/govax's.
 	VaultConfig VaultConfig
 
+	// volumeWaits are the processes' silent waits for volumes in drives
+	// (vaultneed.go), which the vault serves.
+	volumeWaits []*VolumeWait
+
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took
 	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).

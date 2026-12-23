@@ -201,7 +201,7 @@ func (c *Context) loadNextReel(cmd BackupCommand, t backupTape, label string, vo
 	}
 
 	for {
-		err := c.mountForBackup(t, mountAs, label, false)
+		err := c.mountForBackup(t, mountAs, label, nil)
 		if err == nil || troubleOf(err) != troubleEmpty {
 			return err
 		}
@@ -243,8 +243,13 @@ func (c *Context) requestReel(t backupTape, mountAs, label string, volume int, w
 		fmt.Sprintf("BACKUP requests: Saveset %s, Volume number %02d, write %s", t.name, volume%100, access),
 	}
 
+	need := &corevms.VaultNeed{
+		Kind: corevms.VaultBackupVolume, Device: t.physical, Label: label,
+		Write: write, Create: write, SaveSet: t.name, Volume: volume,
+	}
+
 	for {
-		request := c.RTL.TapeRequest(lines...)
+		request := c.RTL.TapeRequest(need, lines...)
 		if request == nil {
 			return backupMessage(vmsdef.BackupAbort)
 		}
@@ -297,7 +302,7 @@ func (c *Context) awaitReel(t backupTape, request *corevms.OperatorRequest, moun
 
 		before = c.driveState(t.physical)
 
-		err := c.mountForBackup(t, mountAs, label, false)
+		err := c.mountForBackup(t, mountAs, label, nil)
 		if err == nil {
 			c.Printf("%%%s\n", vmserrors.New(vmserrors.MOUNT_RQSTDON))
 			c.RTL.EndMountRequest(request, true)
