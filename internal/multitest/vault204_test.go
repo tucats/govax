@@ -689,3 +689,29 @@ func TestVaultDisk204(t *testing.T) {
 		t.Errorf("VAULT SHOW SCR191:\n%s", got)
 	}
 }
+
+// TestVaultDriveProtection204: the vault serves only requests the
+// requester may make. A drive whose protection gives ALICE nothing
+// (MUA2:, VMS's default for a tape drive) refuses her MOUNT before any
+// request, so the vault loads nothing there.
+func TestVaultDriveProtection204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, _, _ := vaultSystem(t, corevms.VaultConfig{Create: true}, false)
+
+	got := runUntilPrompt(t, s, a, "MOUNT MUA2: VBG035")
+	if !strings.Contains(got, "NOPRIV") {
+		t.Errorf("MOUNT MUA2: VBG035:\n%s", got)
+	}
+
+	if _, ok := s.C.RTL.Mounts.AttachmentOf("MUA2"); ok {
+		t.Error("the vault loaded a reel in MUA2:")
+	}
+
+	got = runUntilPrompt(t, s, a, "BACKUP NL: MUA2:NEW001.BCK/SAVE_SET/LABEL=NEW001")
+	if _, ok := s.C.RTL.Mounts.AttachmentOf("MUA2"); ok {
+		t.Errorf("the vault loaded a reel in MUA2: for BACKUP:\n%s", got)
+	}
+}

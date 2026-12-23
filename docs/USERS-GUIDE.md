@@ -1132,6 +1132,7 @@ Global options precede the subcommand or command.
 | `--attach-create DEV=FILE` | Put the reel `FILE` in tape drive `DEV`, making it blank (an empty file) if it doesn't exist. `--attach` and `--attach-nowrite` take tape drives too; a reel goes in after `STARTUP.COM` has defined the tape drives ([Containers in drives](#containers-in-drives)). |
 | `--attach-step DEV=FILE` | Put the reel `FILE` in tape drive `DEV` as the first reel of a series that the drive's stacker loads in turn, as `CONTAINER ATTACH/STEP` does ([Files on a tape](#files-on-a-tape)). |
 | `--attach-step-create DEV=FILE` | The same, with each reel of the series made blank if its file doesn't exist. |
+| `--vault DIR` | Turn on the vault, govax's automated operator for tapes, with its directory `DIR`, for this run (see **The vault** in [Files on a tape](#files-on-a-tape)). A relative path is from the root directory of the profile. It overrides the `vax.vault.path` configuration key, and `--vault none` turns the vault off. |
 | `--system-file FILE` | Use `FILE` as the system volume's container for this run, instead of the one named by `vax.default.system.file` (by default, `govax-system.dsk` in the root directory of the profile). A relative path is from the current directory. The value `none` starts govax with no system volume, using its built-in files. |
 | `--system-device DEV` | Mount the system volume on device `DEV` (by default, `DUA0`). |
 | `--user NAME`, `-u` | Log process 1 in to the account `NAME` instead of SYSTEM ([Accounts and logging in](#accounts-and-logging-in)). govax doesn't ask for the account's password. With `--multiuser`, `--user` (or the `GOVAX_DEFAULT_USER` environment variable) names an account to log in at the console at boot, without it the console waits for a login, and `vax.default.user` is ignored; `--user` then needs a console with a terminal, and when `vax.console.logout.shutdown` is true, the account must be authorized SYSPRV or SETPRV. |
@@ -3121,6 +3122,21 @@ govax starts. govax reads the keys each time it prints a file
 | `vax.printer.lpaN.queue` | The host directory in which the printer's files wait to print. govax creates it, readable only by you. A relative path is from the root directory. | `govax-PROFILE-lpaN-queue` in the host's temporary directory, where `PROFILE` is the name of the profile |
 | `vax.printer.lpaN.command` | The host command that prints a file, run in the queue directory by `/bin/sh` (PowerShell on Windows). `%FILE%` stands for the host file's path, quoted for the shell; without `%FILE%`, the path is placed last. | `lp %FILE%`; on Windows, `Get-Content -Path "%FILE%" \| Out-Printer` |
 | `vax.printer.lpaN.banner` | The banner line on the flag and trailer pages, up to 100 characters. | `govax - OpenVMS VAX Version` and the version |
+
+#### The vault
+
+The vault is govax's automated operator for tapes (see **The vault** in
+[Files on a tape](#files-on-a-tape)). It is on when `vax.vault.path`
+names its directory, or the command line's `--vault` does.
+
+| Key | Meaning | Default |
+| --- | --- | --- |
+| `vax.vault.path` | The vault's directory, which holds a subdirectory for each user, or `none`. A relative path is from the root directory. | `none` |
+| `vax.vault.create` | `write` lets the vault create a reel that a save or a write asks for, when the user has none of that label; `never` doesn't. | `write` |
+| `vax.vault.delay` | The seconds, from 0 to 60, that the vault waits before it acts on a request. | 1 |
+| `vax.vault.limit` | The most reels and disks each user can have in the vault; 0 for no limit. | 100 |
+| `vax.vault.capacity` | The capacity, in millions of bytes, of each reel the vault creates or loads, from 1. A reel in the vault always has an end. | `vax.tape.capacity`'s, or a TU81's if that is 0 |
+| `vax.vault.fallback` | What happens to a request the vault can't serve: `operator` leaves it to a person who could answer it, if there is one, and otherwise aborts it; `abort` always aborts it. | `operator` |
 
 #### A multiuser system
 
@@ -7200,7 +7216,9 @@ VMS. Ctrl/Y ends the wait. With no operator enabled, an interactive
 and waits for the drive to change; in a batch job, it fails with
 `%MOUNT-F-BATCHNOOPR`. On a single-user govax, the console is the only
 terminal, so a request it makes itself can't be answered there: `MOUNT`
-shows the request and `NOOPR`, then fails as with `/NOASSIST`. `/ASSIST` also asks for help
+shows the request and `NOOPR`, then fails as with `/NOASSIST`, unless
+the vault holds the volume (see **The vault** in
+[Files on a tape](#files-on-a-tape)). `/ASSIST` also asks for help
 with a wrong label and a drive another job has allocated. An empty tape
 drive is different: `MOUNT/FOREIGN` waits for a reel without asking
 the operators (see **Tapes mounted foreign**, below).
@@ -7326,7 +7344,7 @@ The following rules apply to a foreign tape, as they did on VMS 7.1:
   gives the wait up, and leaves `$STATUS` as it was. With `/NOASSIST`,
   and at the console of a single-user govax, where nothing can attach a
   reel while `MOUNT` waits, the mount fails at once with
-  `%MOUNT-F-MEDOFL`.
+  `%MOUNT-F-MEDOFL`, unless the vault holds the reel.
 
 **Disks mounted foreign.** `MOUNT/FOREIGN` of a disk drive mounts the
 pack in it as blocks, not as a Files-11 volume, for `BACKUP/IMAGE` to
@@ -7716,7 +7734,8 @@ before the one loaded. The rules:
   nothing, until a reel is loaded.
 - SHOW DEVICE names the volume now in the drive.
 - At a single-user govax's terminal nobody can answer, so the operation
-  fails at once, unless the drive has a stacker.
+  fails at once, unless the drive has a stacker or the vault holds the
+  volume.
 
 A tape drive can have a *stacker*, like a DEC tape loader that loads
 the next cartridge when the drive unloads one. You give a drive a
@@ -7776,6 +7795,28 @@ exist, and the operators are told why. To go on, attach the next reel
 with `/STEP/CREATE` again. `CONTAINER
 DETACH` takes the reel out of the drive and ends the series. `CONTAINER
 SHOW` adds `stepping` to the status of a drive with a stacker.
+
+**The vault.** The vault is govax's automated operator for tapes: a
+host directory that holds each user's reels, named for their labels,
+and loads them for the requests that name them. It is on when the
+configuration key `vax.vault.path` or the command line's `--vault`
+names its directory ([The vault](#the-vault) lists its keys). When
+MOUNT, BACKUP, or a volume set asks for a reel by its label, the vault
+loads the user's reel of that label in the drive, or creates it for a
+save or a write, and answers the request, about a second after it is
+made. The operators are told in a message from the user VAULT
+(`VAULT loaded reel DATA01 of user SYSTEM in _GOVAX$MUA0:`), and a
+request's answer comes from the operator `_GOVAX$VAULT:`. DISMOUNT
+returns the reel to the vault. A disk in the vault answers MOUNT's
+request for a volume on an empty disk drive. When the vault can't
+serve a request, it tells the operators why and leaves the request to
+a person who could answer it, or aborts it when there is none
+(`vax.vault.fallback`). The vault works at a single-user govax too, and
+in batch jobs, so a save set can continue across reels with no one
+there. The VAULT command (below) lists, creates, and deletes your
+reels. [The vault](USING-TAPES.md#9-the-vault) in the tapes manual
+describes it with examples, and `SYS$EXAMPLES:VAULT_BACKUP.COM` is a
+nightly backup procedure that uses it.
 
 #### SET MAGTAPE
 
@@ -7997,6 +8038,51 @@ $ SHOW QUOTA/DISK=DUA2:/USER=[200,1]
 A usage over the quota is shown as `n OVERDRAWN` in place of the blocks
 available. A volume whose quotas are off is `%SYSTEM-F-QFNOTACT`, and an
 owner with no entry `%SYSTEM-F-NODISKQUOTA`.
+
+#### VAULT
+
+```text
+VAULT SHOW [label] [/USER=username | /ALL]
+VAULT CREATE label [/LOG]
+VAULT DELETE label [/LOG]
+```
+
+govax's own command, not a VMS command, for your reels and disks in
+the vault (see **The vault** in [Files on a tape](#files-on-a-tape)).
+Each acts on your own containers. You need no privilege for them, since
+the vault, not you, owns the host files. With no vault, each fails with
+`%GOVAX-E-NOVAULT, this system has no vault`.
+
+- `VAULT SHOW` lists your reels and disks, or the one that the label
+  names: each one's label, kind, size in bytes, when it was last
+  written, and for a reel its first file (`(no files)` for an
+  initialized reel with none, `(not labeled)` for a blank one). A
+  container in a drive shows the drive. `/USER=username` lists another
+  user's and `/ALL` everyone's; both require OPER, and they can't be
+  used together.
+- `VAULT CREATE label` creates a reel, its label 1 to 6 characters,
+  and initializes it with the label, as INITIALIZE does, leaving it in
+  no drive. A MOUNT of the label then has the vault load it. The reel
+  counts toward `vax.vault.limit` (`%GOVAX-E-VAULTLIMIT`), and a reel
+  of the label that exists already is `%GOVAX-E-VAULTEXISTS`. Every
+  reel has the vault's capacity, `vax.vault.capacity`.
+- `VAULT DELETE label` deletes your reel, or else your disk, of that
+  label, and its host file. A container in a drive is not deleted
+  (`%GOVAX-E-VAULTLOADED`): dismount it first.
+- `/LOG` reports the reel created or deleted.
+
+```text
+$ VAULT CREATE WEEK02/LOG
+%GOVAX-S-VAULTCREATED, reel WEEK02 created in the vault for user SYSTEM
+$ VAULT SHOW
+Vault of user SYSTEM
+
+Label        Kind        Bytes  Last written       First file
+DATA01       Reel         2864  22-DEC-2026 23:22  NOTES.TXT
+WEEK02       Reel          456  22-DEC-2026 23:25  (no files)
+
+Total of 2 reels and disks, 3320 bytes
+```
 
 #### DEFINE/DEVICE
 

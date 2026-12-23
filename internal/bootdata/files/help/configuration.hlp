@@ -751,9 +751,11 @@
 
        vax.vault.capacity            The capacity of each reel the
                                      vault creates or loads, in
-                                     millions of bytes, as for
-                                     vax.tape.capacity.  Default
-                                     vax.tape.capacity's.
+                                     millions of bytes, from 1.
+                                     Default vax.tape.capacity's, or
+                                     a TU81's if vax.tape.capacity is
+                                     0: a reel in the vault always
+                                     has an end.
 
    The node name
 

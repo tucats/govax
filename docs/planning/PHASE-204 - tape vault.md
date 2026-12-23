@@ -290,7 +290,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
     second volumes, restored and compared (a multitest). (done 2026-12-22)
 11. Documents: USING-TAPES.md's section on the vault, USERS-GUIDE.md
     (the options, the keys, VAULT), HELP VAULT, VAX-VMS-INTERNALS.md;
-    the security review, SECURITY.md's Survey 4.
+    the security review, SECURITY.md's Survey 4. (done 2026-12-22)
 12. Close-out: PLAN.md, CLAUDE.md, the follow-up list, the author's
     hands-on check.
 
@@ -471,3 +471,26 @@ Planned 2026-12-22.
   job, so the day's work falls between nights. The week starts on the
   host's weekday; any start holds one Sunday and reuses the first
   night's set on the eighth.
+- Subtask 11: the documents and the security review. USING-TAPES.md's
+  new section 9, "The vault" (the later sections renumbered): turning
+  it on and its keys, a MOUNT served, a save across two created reels,
+  the listing, VAULT SHOW, volume sets, whose reels, the fallback,
+  disks, and the sample procedure, its examples from a run at a
+  single-user console. USERS-GUIDE.md: `--vault` among the global
+  options, "The vault" among the configuration keys, a paragraph in
+  "Files on a tape", `#### VAULT` in 6.2, and the places that said a
+  single-user console's request could never be answered.
+  VAX-VMS-INTERNALS.md's 8.9 gained "The vault" (needs, volume waits,
+  `pollVault` among the events and timers, the loader, coverage).
+  SECURITY.md's Survey 4 (Appendix E), folded into 3.2, 4.1, and 7:
+  S4-1, a reel in the vault could have no end (`vax.tape.capacity` 0),
+  fixed: `vax.vault.capacity` takes 1 or more, and `VaultReelCapacity`
+  gives every load and create a finite capacity, a TU81's at the last;
+  the limit times the capacity is guidance. S4-2, on a shared drive
+  one user's request can take out another's freshly loaded reel, open
+  (labels keep data from crossing). S4-3, an account named VAULT,
+  accepted; S4-4, a departed user's name, accepted; S4-5 and S4-6, the
+  host files and whose reels, sound (multitest's
+  `TestVaultDriveProtection204`: a drive the user may not use refuses
+  MOUNT and BACKUP before any request); S4-7, subtask 7's fix of a
+  refused reel loaded again.

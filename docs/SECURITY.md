@@ -401,6 +401,8 @@ value to use for a system that people outside your own account reach.
 | `vax.multiuser.idle` | 0 (no limit) | **15 to 60 minutes** | A session left open stays logged in for ever, for whoever finds the terminal (S1-10). A system that listens warns of 0 at its start. |
 | `containers.json` (a file, not a key) | none | **A list, or none** | A list lets an `OPER` user attach each container and reel it names, through the host lock. Name in it only the containers and reels you would hand to every operator. Without it, a host path needs the host. |
 | `vax.tape.capacity` | unset: a TU81 reel, 188,743,680 bytes | **Unset, or a capacity** | 0 gives every reel attached without `/CAPACITY` no end, so a user who may mount its drive can fill the host's disk (S3-6). |
+| `vax.vault.path` | none | **None, or a directory of its own** | The vault creates and loads reels for users' requests, through the host lock, in its directory alone, each user's in a subdirectory of their own (Survey 4). |
+| `vax.vault.limit`, `vax.vault.capacity` | 100 reels and disks; a TU81 reel | **What your host's disk holds** | Each user can make up to the limit's reels, each up to the capacity: 100 TU81 reels are about 19 GB a user. Lower either for many users (S4-1). |
 | `vax.ramdisk.limit` | 512000 blocks (250 MB) | Lower on a small host | Users can define RAM disks, which take host memory, up to this total. |
 | `vax.editor.command`, `vax.printer.*.command` | per host | Commands you trust | govax runs these on the host: the editor for a user allowed `EDIT/HOST`, the printer command for any print job. |
 
@@ -477,6 +479,7 @@ root; a multiuser system tightens it at its start (section 4.3).
 | System volume's refresh stamp | `govax-system.dsk.refreshed`, beside the container | 0600; written to a temporary file and renamed | Which govax executable last brought the system volume up to date (its version, path, size, and time), and the container's size and time then. A forged stamp can only make a start skip that comparison, and anyone who can write it beside the container can usually write the container too. |
 | Other containers | where you name them | 0600, a default volume's directory 0700 (before Survey 1, 0644 and 0755) | The files on that volume. |
 | Tape reels | where you name them | 0600 (`CONTAINER ATTACH/CREATE`, a stacker's blank reels, `govax tape create`) | The records on that reel: a labeled tape's files, or save sets. |
+| The vault's reels and disks | `vax.vault.path`, a subdirectory a user | directories 0700, reels 0600 | Each user's reels, as the vault created them or as you put them there, and any disks you put there. |
 | Page file | the root | 0600 | Pages of processes' memory. |
 | SSH host key | the root, or `vax.multiuser.hostkey` | 0600, refused at start if group or others may use it | The server's identity. |
 | Web certificate key | the root, or `vax.web.key` | 0600, refused at start if group or others may read it | The web server's identity. |
@@ -815,7 +818,7 @@ minute or two after it changes, and reports `%GOVAX-I-CERTRELOADED`
 ## 7. The risks that remain
 
 After the surveys' fixes, these risks remain for a system open to the
-internet. Each is an open or accepted finding in Appendix B or D.
+internet. Each is an open or accepted finding in Appendix B, D, or E.
 
 - **Some failures can't be caught.** A panic in a command now ends
   only that command, but Go can't recover from running out of memory.
@@ -837,6 +840,11 @@ internet. Each is an open or accepted finding in Appendix B or D.
   `/CAPACITY=0`, or with `vax.tape.capacity` set to 0, grows its host
   file for as long as a program writes to it (S3-6). Give remote users'
   drives reels with a capacity.
+- **The vault holds what users write.** Each user can fill up to
+  `vax.vault.limit` reels of `vax.vault.capacity` bytes on the host's
+  disk (S4-1). Size both to the host. On a drive that users share, one
+  user's request can take out another's reel before it is mounted, so
+  the other's operation fails (S4-2).
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
 - **Operators' messages can come in a flood.** A user can send
@@ -857,6 +865,7 @@ internet. Each is an open or accepted finding in Appendix B or D.
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
 | [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
+| [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 2 |
 
 ### A.2 How a survey is done
 
@@ -1845,3 +1854,128 @@ sound:
 | S3-3 | `maxStackerCreated`, 99 blank reels a series | sysman's `TestContainerStepCreateLimit` |
 | S3-4 | None needed | multitest's `TestTapeSecurity203StepAfterLogout`, `TestTapeSecurity203HostLocked` |
 | S3-7 | `FuzzFileSpec`'s check | the fuzz targets |
+
+## Appendix E. Survey 4: the vault (2026-12-22)
+
+### E.1 Scope
+
+The vault (`--vault`, `vax.vault.*`; `docs/USING-TAPES.md`, section 9)
+is govax's automated operator for tapes. When MOUNT, BACKUP, or a
+volume set asks for a volume by its label, the vault creates or loads
+the user's container of that label from a host directory and answers
+the request. It writes host files for users whose processes the host
+lock (`vax.multiuser.host` false) keeps from the host. The survey
+asked:
+
+- Can a user make the vault create, read, or write a host file outside
+  its directory, or another user's?
+- Can a user reach another user's reels through it?
+- How much of the host's disk can a user make it fill?
+- Can its actions or its name be used to mislead the operators?
+- Does the VAULT command show or change more than the user's own?
+
+It builds on Survey 3, whose findings for reels and drives apply to the
+vault's reels too, and doesn't repeat them.
+
+### E.2 What was looked at
+
+- **Names and paths.** `internal/vault` turns a username and a label
+  into a path: names of A to Z, 0 to 9, `_`, `$`, and `-` only, upper
+  case, a reel's label up to 6 characters and a disk's up to 12, a
+  username up to 12. Every path was checked to stay inside the user's
+  subdirectory (`TestPathStaysInside`), and `FuzzPath` ran for 10
+  seconds. Listing and deletion take regular files only, never a link.
+- **Whose reels.** The vault looks only in the requesting process's
+  user's subdirectory, and the VAULT command only in the user's own.
+  `VAULT SHOW/USER` and `/ALL` were tried without OPER.
+- **Drives.** A request for a drive that the user may not use was
+  tried with MOUNT and BACKUP (multitest's
+  `TestVaultDriveProtection204`). The vault's loading was read for which
+  reels it takes out of a drive (`dclcmd/vault.go`'s `vaultMakeRoom`).
+- **The host's disk.** The limit, the capacity of the reels the vault
+  creates and loads, and `VAULT CREATE`, which creates reels at a
+  user's word.
+- **As an operator.** The vault's messages and answers, and an account
+  named VAULT. A wrong reel under a guessed label, and a request made
+  again after it is refused.
+- **The files' modes.** The directories and reels the vault creates.
+
+### E.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S4-1 | Medium | A reel in the vault could have no end, and the limit times the capacity is large by default | Fixed, and guidance |
+| S4-2 | Low | On a shared drive, one user's request can take out another's reel before it is mounted | Open |
+| S4-3 | Low | An account named VAULT would send messages that look like the vault's | Accepted |
+| S4-4 | Info | A new account with a departed user's name gets their reels | Accepted |
+| S4-5 | Info | The vault's host files stay in its directory and are owner-only | — |
+| S4-6 | Info | A user reaches only their own reels, and only in drives they may use | — |
+| S4-7 | Info | A refused reel isn't loaded again for the same wait | Fixed |
+
+**S4-1. The host's disk (Medium, fixed, and guidance).** The vault
+gave its reels `vax.vault.capacity`, or by default the capacity that a
+reel attached without `/CAPACITY` gets. With `vax.tape.capacity` set to
+0, that is none, and a reel in the vault grew its host file for as long
+as a program wrote to it. The vault now never gives a reel no end:
+`vax.vault.capacity` takes 1 or more, and with it unset, a reel gets
+`vax.tape.capacity`'s capacity, or a TU81's when that is 0
+(`VaultReelCapacity`). A user can still fill `vax.vault.limit` reels,
+100 by default, of that capacity: 100 TU81 reels are about 19 GB. On a
+host with many users, lower the limit or the capacity, as section 3.2
+says.
+
+**S4-2. A shared drive (Low, open).** When the vault loads a reel for
+one user's request, the reel is idle in the drive until that user's
+process mounts it. Another user's request for the same drive, served
+in that moment, takes it out and loads their own. The first user's
+MOUNT or BACKUP then finds the other reel, refuses it by its label,
+and asks again or fails. No data crosses: every path checks the
+label, and a BACKUP asks before it writes over a reel with another
+label. The remedy is to give users drives of their own, as Survey 3's
+S3-5 advises for tapes in general. A fix would have the vault keep a
+reel it loaded for a request until that request ends; it is on the
+phase's follow-up list.
+
+**S4-3. An account named VAULT (Low, accepted).** The vault's messages
+to the operators say "Message from user VAULT". An account named VAULT,
+sending `REQUEST`s, would show the same words. The vault's answers to
+requests come from the operator `_NODE$VAULT:`, which is no terminal,
+and its messages begin with the word VAULT. Don't create an account
+named VAULT.
+
+**S4-4. A departed user's reels (Info, accepted).** The vault knows a
+user by name. If an account is removed and another made with the same
+name, the new account owns the old one's reels. When you remove an
+account, remove its subdirectory of the vault too, or keep its reels
+elsewhere.
+
+**S4-5. The vault's host files (Info).** The vault makes each user's
+subdirectory 0700 and each reel 0600, and writes nowhere but its
+directory. A user names only a label, which the vault checks against
+its rules, never a host path. The host lock is not weakened: a user
+can put no file on the host but a reel in their own subdirectory, of
+the vault's capacity, and read none but their own reels, through
+the drive.
+
+**S4-6. Whose reels, which drives (Info).** The vault serves a request
+only from the requesting process's user's subdirectory, and the VAULT
+command acts only on the user's own, except `SHOW/USER` and `/ALL`,
+which need OPER. A drive's protection is checked before any request is
+made, so the vault loads nothing in a drive the user may not use. A
+reel that someone else loaded is never taken out.
+
+**S4-7. A wrong reel loaded again and again (Info, fixed).** For a set
+mounted with one label, the vault names a later volume by BACKUP's
+rule. If the reel of that name is not the set's volume, the tape ACP
+refuses it and asks again. The vault would have loaded the same reel
+for each request, without end. It now leaves a request made again
+after a refused reel to a person (`vaultNeed`).
+
+### E.4 Actions taken
+
+| Finding | Change | Tests |
+| --- | --- | --- |
+| S4-1 | `ParseVaultCapacity` (1 or more), `VaultReelCapacity` for every load and create | dclcmd's `TestParseVaultValues`, `TestVaultReelCapacity` |
+| S4-5 | None needed | vault's `TestPathStaysInside`, `FuzzPath` |
+| S4-6 | None needed | multitest's `TestVaultDriveProtection204`, `TestVaultCommand204`, `TestVaultMount204` |
+| S4-7 | `vaultNeed` gives no need after a refused reel | multitest's `TestVaultVolumeSet204` |

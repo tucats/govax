@@ -10,6 +10,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/hfs"
 )
 
@@ -39,9 +40,11 @@ const (
 	// is there, or "abort", every such request aborted.
 	VaultFallbackSetting = "vax.vault.fallback"
 
-	// VaultCapacitySetting is a reel's capacity, in millions of bytes,
-	// when the vault creates one, as vax.tape.capacity is read
-	// (ParseTapeCapacity); vax.tape.capacity's by default.
+	// VaultCapacitySetting is the capacity of each reel the vault
+	// creates or loads, in millions of bytes, from 1 (ParseVaultCapacity):
+	// a vault's reel always has an end (docs/SECURITY.md, S4-1). By
+	// default vax.tape.capacity's, or a TU81's when that gives none
+	// (VaultReelCapacity).
 	VaultCapacitySetting = "vax.vault.capacity"
 )
 
@@ -105,6 +108,35 @@ func ParseVaultDelay(text string) (time.Duration, bool) {
 	return time.Duration(seconds * float64(time.Second)), true
 }
 
+// ParseVaultCapacity reads vax.vault.capacity's value, a number of
+// millions of bytes from 1 to MaxTapeCapacity: unlike vax.tape.capacity,
+// it has no 0 for a reel with no end.
+func ParseVaultCapacity(text string) (int64, bool) {
+	n, ok := ParseTapeCapacity(text)
+	if !ok || n <= 0 {
+		return 0, false
+	}
+
+	return n, true
+}
+
+// VaultReelCapacity is the capacity of a reel the vault creates or
+// loads, given vax.vault.capacity's (0 when unset): that, else
+// vax.tape.capacity's, else a TU81's when vax.tape.capacity gives a
+// reel no end, so that no reel of the vault can grow its host file
+// without limit (docs/SECURITY.md, S4-1).
+func VaultReelCapacity(configured int64) int64 {
+	if configured > 0 {
+		return configured
+	}
+
+	if t := defaultTapeCapacity(); t > 0 {
+		return t
+	}
+
+	return rms.DefaultTapeCapacity
+}
+
 // ParseVaultLimit reads vax.vault.limit's value, a number from 0 to
 // MaxVaultLimit.
 func ParseVaultLimit(text string) (int, bool) {
@@ -162,7 +194,7 @@ func ReadVaultConfig(path string, given bool, root string) (corevms.VaultConfig,
 		read(VaultDelaySetting, func(v string) (ok bool) { cfg.Delay, ok = ParseVaultDelay(v); return ok }),
 		read(VaultLimitSetting, func(v string) (ok bool) { cfg.Limit, ok = ParseVaultLimit(v); return ok }),
 		read(VaultFallbackSetting, func(v string) (ok bool) { cfg.AbortAlways, ok = ParseVaultFallback(v); return ok }),
-		read(VaultCapacitySetting, func(v string) (ok bool) { cfg.Capacity, ok = ParseTapeCapacity(v); return ok }),
+		read(VaultCapacitySetting, func(v string) (ok bool) { cfg.Capacity, ok = ParseVaultCapacity(v); return ok }),
 	)
 
 	if err != nil {

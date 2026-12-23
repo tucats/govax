@@ -8,6 +8,7 @@ view. It covers the following tasks:
 - continuing a tape on several reels
 - positioning a tape with SET MAGTAPE
 - backing up to tape
+- backing up unattended, with the vault as the operator
 - looking at a tape from the host
 - exchanging tapes with a VMS system that runs on SIMH
 
@@ -25,11 +26,12 @@ examples were run on govax, on a node named GOVAX.
 6. [Programs and files on a tape](#6-programs-and-files-on-a-tape)
 7. [Volume sets](#7-volume-sets)
 8. [Stackers](#8-stackers)
-9. [Foreign tapes and SET MAGTAPE](#9-foreign-tapes-and-set-magtape)
-10. [Backups on tape](#10-backups-on-tape)
-11. [Tapes on the host](#11-tapes-on-the-host)
-12. [Exchanging tapes with SIMH](#12-exchanging-tapes-with-simh)
-13. [Features not yet supported](#13-features-not-yet-supported)
+9. [The vault](#9-the-vault)
+10. [Foreign tapes and SET MAGTAPE](#10-foreign-tapes-and-set-magtape)
+11. [Backups on tape](#11-backups-on-tape)
+12. [Tapes on the host](#12-tapes-on-the-host)
+13. [Exchanging tapes with SIMH](#13-exchanging-tapes-with-simh)
+14. [Features not yet supported](#14-features-not-yet-supported)
 
 ## 1. Tapes in govax
 
@@ -56,7 +58,7 @@ govax was checked against VMS 7.1 on the SIMH VAX. The same commands
 were run on both systems, and the tape images that they wrote were
 compared record by record. A tape image that govax writes can be
 loaded on the SIMH VAX, and one that VMS writes there can be loaded on
-govax ([section 12](#12-exchanging-tapes-with-simh)).
+govax ([section 13](#13-exchanging-tapes-with-simh)).
 
 ## 2. Tape images
 
@@ -289,7 +291,7 @@ The MACRO-32 manual has two complete examples:
 writes and reads a file through RMS, and
 [Reading and writing a tape](MACRO32-MANUAL.md#reading-and-writing-a-tape)
 uses the `$QIO` functions of the driver on a foreign tape
-([section 9](#9-foreign-tapes-and-set-magtape)).
+([section 10](#10-foreign-tapes-and-set-magtape)).
 
 ## 7. Volume sets
 
@@ -398,13 +400,216 @@ operator: the stacker loads each volume in turn.
 `CONTAINER SHOW` adds `stepping` to the status of a drive with a
 stacker. `CONTAINER DETACH` ends the series.
 
-## 9. Foreign tapes and SET MAGTAPE
+## 9. The vault
+
+The *vault* is govax's automated operator for tapes. It plays the part
+of a virtual tape library: a directory on the host that holds every
+user's reels, and a robot that loads them. When MOUNT, BACKUP, or a
+volume set asks for a reel by its label, the vault finds your reel of
+that label, loads it in the drive, and answers the request, about a
+second after it is made. No one has to be at a terminal, so a batch
+job can back up a disk across several reels at night.
+
+### Turning the vault on
+
+The vault is off until you name its directory, with the configuration
+key `vax.vault.path` or with the command line's `--vault` option, which
+takes precedence. `--vault none` turns the vault off for one session. A
+relative path is relative to the profile's root directory:
+
+```text
+$ govax config set vax.vault.path=vault
+$ govax --vault ~/tapes/vault
+```
+
+The vault keeps each user's reels in a subdirectory named for the
+user, each reel a tape image named for its label: `SMITH/WEEK01.TAP`.
+The vault creates the directories it needs.
+
+| Key | Meaning |
+| --- | --- |
+| `vax.vault.path` | The vault's directory, or `none` |
+| `vax.vault.create` | `write` (the default) creates a reel that a save asks for, if the user has none of that label; `never` doesn't |
+| `vax.vault.delay` | Seconds the vault waits before it acts, from 0 to 60 (1 by default) |
+| `vax.vault.limit` | The most reels and disks each user can have in the vault (100 by default; 0 for no limit) |
+| `vax.vault.capacity` | The capacity of each reel the vault creates or loads, in millions of bytes, from 1 (`vax.tape.capacity` by default, or a TU81's if that is 0: a reel in the vault always has an end) |
+| `vax.vault.fallback` | What happens to a request the vault can't serve: `operator` (the default) leaves it to a person, `abort` aborts it |
+
+### Mounting a reel from the vault
+
+The `VAULT` command, govax's own, lists, creates, and deletes your
+reels in the vault. In the following example, `VAULT CREATE` makes and
+initializes a reel, and MOUNT asks for it. The drive is empty, so
+MOUNT waits, and the vault loads the reel. The operators see what the
+vault did in a message from the user VAULT, as an operator's terminal
+and the operator log show it:
+
+```text
+$ VAULT CREATE DATA01
+$ MOUNT MUA0: DATA01
+%%%%%%%%%%%  OPCOM  22-DEC-2026 23:22:34.20  %%%%%%%%%%%
+Message from user VAULT on GOVAX
+VAULT loaded reel DATA01 of user SYSTEM in _GOVAX$MUA0:
+
+%MOUNT-I-MOUNTED, DATA01 mounted on _GOVAX$MUA0:
+$ COPY NOTES.TXT MUA0:
+$ DISMOUNT MUA0:
+```
+
+DISMOUNT unloads the reel, and it goes back to the vault. A reel the
+vault loaded is the vault's to take out again: before it loads another
+reel in the same drive, it unloads one of its own that isn't mounted.
+It never takes out a reel that someone else loaded.
+
+### Backing up through the vault
+
+A save to a label that you don't have in the vault creates the reel,
+initialized with the label. When the save set fills the reel, BACKUP
+asks for the next volume, and the vault creates that reel too and
+answers with its label. In the following example, each reel holds a
+million bytes, so the save set takes two:
+
+```text
+$ BACKUP [WORK]*.*;* MUA0:WORK01.BCK/SAVE_SET/REWIND/LABEL=WORK01
+%%%%%%%%%%%  OPCOM  22-DEC-2026 23:22:34.30  %%%%%%%%%%%
+Message from user VAULT on GOVAX
+VAULT created reel WORK01 for user SYSTEM in _GOVAX$MUA0:
+
+%MOUNT-I-MOUNTED, WORK01 mounted on _GOVAX$MUA0:
+%BACKUP-I-RESUME, resuming operation on volume 2
+%%%%%%%%%%%  OPCOM  22-DEC-2026 23:22:34.30  %%%%%%%%%%%
+Request 1, from user SYSTEM on GOVAX
+Please mount volume WORK02 in device _GOVAX$MUA0:
+BACKUP requests: Saveset WORK01.BCK, Volume number 02, write ENABLED
+
+%MOUNT-I-OPRQST, Please mount volume WORK02 in device _GOVAX$MUA0:
+BACKUP requests: Saveset WORK01.BCK, Volume number 02, write ENABLED
+%%%%%%%%%%%  OPCOM  22-DEC-2026 23:22:34.30  %%%%%%%%%%%
+Message from user VAULT on GOVAX
+VAULT created reel WORK02 for user SYSTEM in _GOVAX$MUA0:
+
+%BACKUP-I-OPREPLY, operator reply is "WORK02"
+%MOUNT-I-MOUNTED, WORK02 mounted on _GOVAX$MUA0:
+%MOUNT-I-RQSTDON, operator request canceled; mount completed successfully
+%BACKUP-W-DENSITY, MUA0:[]WORK01.BCK; does not support specified density - default used
+$ DISMOUNT MUA0:
+```
+
+BACKUP labels each later volume with the first four characters of the
+label and the volume's number: WORK02, WORK03. Give each save set a
+first label whose first four characters no other save set's label
+shares, so that one save set's later volumes can never be another's
+reels. The vault checks this too: before it loads a reel as a later
+volume of a save set, it reads the reel's first file, and refuses a
+reel that holds a different save set.
+
+To restore or list the save set, name it as it was written. BACKUP
+asks for the reel whose label is the first six characters of the save
+set's name, unless `/LABEL` gives one, and the vault loads each volume
+in turn. A save set named for its first reel, as `WORK01.BCK` is, needs
+no `/LABEL`:
+
+```text
+$ BACKUP MUA0:WORK01.BCK/SAVE_SET/LIST
+```
+
+`VAULT SHOW` lists your reels, with each reel's size, when it was last
+written, and its first file:
+
+```text
+$ VAULT SHOW
+Vault of user SYSTEM
+
+Label        Kind        Bytes  Last written       First file
+DATA01       Reel         2864  22-DEC-2026 23:22  NOTES.TXT
+WORK01       Reel      1009056  22-DEC-2026 23:22  WORK01.BCK
+WORK02       Reel       451456  22-DEC-2026 23:22  WORK01.BCK
+
+Total of 3 reels and disks, 1463376 bytes
+```
+
+`VAULT DELETE label` deletes a reel that isn't in a drive. The
+complete command is described in [VAULT](USERS-GUIDE.md#vault).
+
+### Volume sets
+
+A volume set's next volume is served the same way. A file written past
+the end of a reel gets its next volume from the vault, which creates
+the reel blank and initializes it with the label, as an operator's
+`REPLY/BLANK_TAPE` does. Reading the set back, the vault loads each
+volume as it is asked for. For a set mounted with only its first
+label, the vault names the later volumes as BACKUP does, from the
+first four characters of the first label.
+
+### Your reels and other users'
+
+The vault loads only your own reels for your requests, and the VAULT
+command shows and changes only your own. You need no privilege for
+either, since the vault, not you, owns the host files. `VAULT
+SHOW/USER=name` and `VAULT SHOW/ALL` show other users' reels, and
+require OPER. The drives' protection still applies: a user who may not
+use a drive can't mount a reel in it, from the vault or not.
+
+### When the vault can't serve a request
+
+The vault can't serve a request for a reel you don't have (when it may
+not create one), for a drive that holds a reel someone else loaded, or
+when you have reached `vax.vault.limit`. It then tells the operators
+why, in a message from VAULT. If a person could answer the request (a
+terminal enabled for TAPES, or for DISKS for a disk, with someone
+logged in at it, other than the terminal that is waiting), the request
+is left to them. Otherwise, the vault aborts it, and the command ends
+as it would after an operator's `REPLY/ABORT`. A MOUNT that made no
+request, the tape drive being empty, fails at once:
+
+```text
+$ MOUNT MUA0: NOSUCH
+%%%%%%%%%%%  OPCOM  22-DEC-2026 23:22:35.70  %%%%%%%%%%%
+Message from user VAULT on GOVAX
+VAULT has no reel NOSUCH for user SYSTEM
+
+%MOUNT-F-MEDOFL, medium is offline
+```
+
+With `vax.vault.fallback` set to `abort`, the vault aborts every
+request it can't serve, even when a person could answer it.
+
+### Disks in the vault
+
+A disk can be kept in the vault too, as a container file named for
+its label: `SMITH/PROJECT.DSK`. When MOUNT finds a disk drive empty
+and asks the operators for the volume, the vault loads the disk, as it
+loads a reel in a tape drive. The vault never creates a disk. To put
+one in the vault, copy a container file there, named for the volume's
+label.
+
+### Unattended backups
+
+`SYS$EXAMPLES:VAULT_BACKUP.COM` is a complete example of a nightly
+backup through the vault, ready to submit to a batch queue. Every
+Sunday it makes an image backup of a disk, and every other night an
+incremental backup of the files changed since the night before. Each
+run submits the next night's run first. Each weekday's reels are
+reused a week later, and each Sunday's about a month later. Its
+comments describe the strategy, the labels, and how to rebuild the disk
+from the save sets:
+
+```text
+$ SUBMIT/NOPRINTER/AFTER="TOMORROW+01:00" -
+_$ /PARAMETERS=(DUA1:,MUA0:,SYS$BATCH) SYS$EXAMPLES:VAULT_BACKUP.COM
+```
+
+The job's reels belong to the user that the job runs as. Run it as an
+account with the privileges to read and record every file of the disk
+(BYPASS or SYSPRV) and to make an image backup (LOG_IO).
+
+## 10. Foreign tapes and SET MAGTAPE
 
 A tape mounted with `MOUNT/FOREIGN` is read and written block by block,
 without labels or files. A program uses the `$QIO` functions of the
 magnetic tape driver to read, write, skip, and rewind it. VMS reads
 tapes from other systems this way, and BACKUP mounts its tapes foreign
-([section 10](#10-backups-on-tape)).
+([section 11](#11-backups-on-tape)).
 
 `SET MAGTAPE` positions a foreign tape from DCL. Each qualifier issues
 one function of the driver. In the following example, the reel from
@@ -434,7 +639,7 @@ and COPY can't use a foreign tape. The qualifiers of SET MAGTAPE are
 listed in [SET MAGTAPE](USERS-GUIDE.md#set-magtape), and MOUNT/FOREIGN
 in [MOUNT and DISMOUNT](USERS-GUIDE.md#mount-and-dismount).
 
-## 10. Backups on tape
+## 11. Backups on tape
 
 BACKUP writes a save set to a tape when you name the drive and the
 save set, as in `MUA0:MON.BCK`. BACKUP mounts the tape itself, foreign,
@@ -515,7 +720,7 @@ The qualifiers, and the tape qualifiers `/LABEL`, `/REWIND`,
 `/[NO]ASSIST`, `/TAPE_EXPIRATION`, and others, are described in
 [BACKUP](USERS-GUIDE.md#backup).
 
-## 11. Tapes on the host
+## 12. Tapes on the host
 
 Four commands read and write labeled tapes on the host, without
 starting a VAX. Each one mounts the reel in a tape drive of its own and
@@ -564,7 +769,7 @@ tapes. For any other image, `govax tape list` shows the records.
 The user's guide lists the options in
 [Subcommands](USERS-GUIDE.md#subcommands).
 
-## 12. Exchanging tapes with SIMH
+## 13. Exchanging tapes with SIMH
 
 A tape image is the same file on govax and on the SIMH VAX, so you can
 move files between govax and a VMS system that runs on SIMH by moving
@@ -604,7 +809,7 @@ If you write terminal scripts, a *probe* can load reels on SIMH and on
 govax for you, and bring the reels that VMS wrote back to the host.
 See [Tapes](SCRIPTING.md#tapes) in the scripting manual.
 
-## 13. Features not yet supported
+## 14. Features not yet supported
 
 The following features of VMS 7.1 are not yet supported:
 

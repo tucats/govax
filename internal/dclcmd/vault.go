@@ -75,7 +75,7 @@ func (c *Context) VaultLoad(device, path string, disk bool, capacity int64) erro
 	}
 
 	_, err := c.AttachContainer(ContainerRequest{Device: device, Name: path, Kind: rms.AttachStanding, Trusted: true, Vault: true,
-		Capacity: capacity})
+		Capacity: VaultReelCapacity(capacity)})
 
 	return err
 }
@@ -95,7 +95,7 @@ func (c *Context) VaultCreateReel(device, path, label string, capacity int64, in
 	}
 
 	req := ContainerRequest{Device: device, Name: path, Kind: rms.AttachStanding, Trusted: true, Vault: true,
-		Create: true, Capacity: capacity}
+		Create: true, Capacity: VaultReelCapacity(capacity)}
 
 	if _, err := c.AttachContainer(req); err != nil {
 		return err

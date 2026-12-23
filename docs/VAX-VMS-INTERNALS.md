@@ -5780,6 +5780,42 @@ hold a reel that isn't the mount's volume. The ACP marks the mount
 *lost*, and the next function that reads or writes the tape asks for
 its volume again (`readyMount`), leaving the other reel in the drive.
 
+**The vault.** The vault is an operator made of Go, not a VAX process:
+OPCOM is Go-side, so the vault reads the requests outstanding and
+answers them there (`corevms/vault.go`). Each request for a volume
+carries what it needs (`corevms.VaultNeed`): the drive, the label,
+whether the volume is a disk, whether it will be written, and whether
+a new reel may be made for it. MOUNT's assisted mount
+(`dclcmd/assist.go`), BACKUP's first and later volumes
+(`dclcmd/backuptape.go`, `backupvolumes.go`), and a volume set's
+switch (`corevms/tapevolume.go`) each fill one in. A wait that makes no
+request, MOUNT's for a reel in an empty tape drive, registers a
+*volume wait* with its need instead (`corevms/vaultneed.go`), which the
+vault can serve or give up, the mount then failing with MEDOFL.
+
+The vault acts among the machine's events: `pollEvents` calls
+`pollVault` between two processes' turns, which notes each request and
+wait the first time it sees it, and serves it once `vax.vault.delay`
+has passed on the system's clock. The next of those moments is one of
+the timers that `nextTimer` gives an idle machine, so with
+instruction-count time the clock moves on to it, as to any timer. To
+serve a need, the vault finds the user's container
+(`internal/vault`, which knows only the directory's layout and name
+rules), creates a reel when the need allows, checks a later volume of
+a save set against the reel's first file, and has the console load it
+(`System.VaultLoader`, over `dclcmd/vault.go`). A load is a trusted
+attach, as the command line's are, marked as the vault's
+(`rms.Attachment.Vault`), so that the vault later takes out only its
+own idle reels. It then answers the request as REPLY would, from the
+operator `_NODE$VAULT:` (`answerRequestBy`), or, for a wait, simply
+lets the waiting MOUNT see the reel. A request it can't serve stays for
+a person when one could answer it (`vaultPerson`), or is aborted.
+
+Requests that the vault serves count as covered: a single-user
+console's MOUNT, which would otherwise refuse to wait for an operator
+who can't exist, makes its request when the vault would serve it
+(`MountRequestCoveredFor`, `Environment.VaultServes`).
+
 **Tapes on the host.** `govax tape files`, `extract`, `build`, and
 `add` read and write labeled tapes without a machine
 (`internal/tapehost`). Each mounts the reel in a mount table of its
