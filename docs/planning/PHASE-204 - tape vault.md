@@ -1,0 +1,265 @@
+# Phase 204 — The vault: an automated operator for tapes
+
+**Status:** planned 2026-12-22, from a design discussion with the
+author, who accepted its recommendations ("go with your
+recommendations") and asked for a sample backup procedure besides.
+
+## Goal
+
+A vault: a host directory of reels, and an operator that answers
+govax's requests for them. With the vault on, a weekly image backup and
+daily incremental backups in a batch queue run unattended. BACKUP, MOUNT,
+and RMS make their requests through OPCOM as they do now. The vault
+reads each one and loads the reel from the vault's directory into the
+drive, or creates a new reel when the requester is writing. It then
+answers the request as an operator would, and the vault's directory
+slowly grows with the reels the backups wrote.
+
+To the VAX's software, the vault is just an operator. It loads reels
+with the same attach that SYSMAN's CONTAINER ATTACH uses, and it
+answers with the replies that REPLY gives. No VMS command gets a new
+qualifier.
+
+## Survey
+
+What govax has (2026-12-22):
+
+- **Every request for a volume is made in Go**, by code that knows
+  exactly what it wants. There are four kinds:
+  1. MOUNT's operator-assisted mount (`dclcmd/assist.go`, Phase 191):
+     "Please mount volume LABEL in device _NODE$MUA0:", sent to the
+     DISKS and DEVICES operators (`containerClasses`). Answers:
+     REPLY/TO with no text (anything but SUBSTITUTE is BADREPLY), or
+     any change in the drive, which retries the mount ("Request n was
+     satisfied."). BACKUP's mount of its first reel is this path too
+     (`dclcmd/tapemount.go`'s `waitForReel`, from `mountForBackup`).
+  2. BACKUP's next reel (`dclcmd/backupvolumes.go`'s `requestReel`,
+     Phase 201): the same first line, then "BACKUP requests: Saveset
+     AS.BCK, Volume number 02, write ENABLED" (DISABLED for a read), to
+     the TAPES operators. A change in the drive satisfies it. A reply
+     is shown, and the mount is tried again.
+  3. RMS's volume sets (`corevms/tapevolume.go`, Phase 200): "MOUNT
+     relative volume 2 (RMS202) on _NODE$MUA1:", "REMOUNT ...", "MOUNT
+     new ...", to TAPES. These need a reply: REPLY/TO (with the label as
+     its text for a REMOUNT or a MOUNT NEW), REPLY/INITIALIZE_TAPE, or
+     REPLY/BLANK_TAPE. The label may be empty, for a set mounted with
+     one label.
+  4. BACKUP's question about a reel (`dclcmd/backuptape.go`'s
+     `askAboutReel`): MOUNTERR when the label is wrong or the reel
+     hasn't expired, then "specify option (QUIT, NEW tape or OVERWRITE
+     tape)". This takes judgment.
+- **The stacker** (Phase 203; `rms/reelstep.go`, `dclcmd/reelstep.go`)
+  is already a simple automated operator: it loads the next reel of a
+  series when one is unloaded, and a volume set's switch takes that reel
+  as the operator's answer. The vault does the same, except that it
+  chooses the reel by label and owner, on request.
+- **An unload ends the attachment** (`rms.TapeUnit.Unload`,
+  `detachReel`): the reel's file is closed and the drive is empty. A
+  reel goes back to the vault when it is unloaded (DISMOUNT, a volume
+  set's switch, BACKUP's next volume), with nothing more to do.
+- **Host tasks and the system's timers.** `System.pollEvents` runs
+  between processes' turns, during a command's wait too
+  (`dclshell.CommandWait`'s `waitUntil` calls `PollEvents`), and it runs
+  the host tasks and the job controller's `/AFTER` times. The idle loop
+  moves the quantum clock to the next timer `nextTimer` knows of. A
+  vault action due at a time is one more such timer, which keeps the
+  tests deterministic.
+- **Single-user govax** refuses requests that nobody could answer: the
+  console's assisted mount fails at once ("OPRQST" and "NOOPR";
+  `assist.go`'s `ask`, `tapemount.go`'s `waitForReel`), a volume set's
+  wait is `Unanswerable`, and BACKUP asks at the terminal. With the
+  vault on, a request it can serve is answerable.
+- **Coverage.** `operatorCovered(classes)` asks whether a terminal is
+  enabled for the classes. Without one, MOUNT says NOOPR (BATCHNOOPR in
+  a batch job, which fails), BACKUP asks at the terminal, and
+  `TapeRequest` makes no request.
+- **Creating a reel.** `rms.MountTable.InitializeTape` writes a new
+  ANSI volume over the reel in a drive (INITIALIZE's engine). An attach
+  with `Create` makes an empty reel file (SYSMAN's /CREATE).
+  `internal/tapehost` mounts a reel on the host in a mount table of its
+  own, with no VAX.
+- **BACKUP's next label** is the first four characters of the last
+  label and the volume's number in two digits (`rms.NextVolumeLabel`):
+  a daily `DY1222` that runs onto a second reel asks for `DY1202`, the
+  label of the reel from December 2. Real VMS does the same; an operator
+  would notice.
+- **Industry terms.** A disk-backed store that presents its files as
+  tapes is a *virtual tape library* (VTL), whose *robot* mounts them. A
+  *vault* in the backup trade is offsite storage, and DEC's SLS and
+  MDMS used the word that way. "Library" is heavily used in govax
+  already (`vax.library`, LIBRARY, LBR, the RTLs), so the name here is
+  "vault".
+
+## Decisions
+
+1. **The name is the vault.** The command line's `--vault PATH` and
+   the configuration key `vax.vault.path` turn it on. With neither, or
+   with the value `none`, there is no vault. The command line wins over
+   the key: `--vault none` turns off a vault the key gives, and any
+   other value is the vault for this run only. A relative path is from
+   the profile's root (`hfs.FromRoot`), as other keys' paths are.
+2. **The vault is govax's, not a VAX process.** OPCOM is Go-side in
+   govax, and the vault needs the host's files, which belong to the host
+   user's configuration, as `--attach`'s do. The vault's loads are
+   trusted attaches in that sense: neither the requester's privileges
+   nor `containers.json` nor the host lock is asked. The requester
+   never names a host path; the vault makes the path from the
+   requester's username and a label it has checked (Decision 3).
+3. **The directory has one subdirectory for each user**:
+   `PATH/SYSTEM/VBG035.TAP` (and `.DSK` for a disk, Decision 12), in
+   upper case. Neither a username nor a label may be split at `_`,
+   since both can contain one. The vault serves only labels and
+   usernames made of A–Z, 0–9, `_`, `$`, and `-`. A label with any other
+   character (ANSI's a-characters include `/`, `:`, `<`, `*`) is left to
+   a human operator. The suffixes are govax's own, `.TAP` and `.DSK`;
+   `containerkind` tells a reel from a disk by the file's bytes in any
+   case. Directories are made when first needed, readable only by the
+   host user.
+4. **A request carries what it needs** (`corevms.VaultNeed`) alongside
+   its text: the drive, the label, whether the requester will write,
+   whether a missing reel may be created, how the vault is to answer,
+   and the save set and volume, for BACKUP. The vault reads that, never
+   the text, and the requester is the process that made the request. A
+   request with no need (REQUEST, `$SNDOPR`, BACKUP's question) is
+   never the vault's.
+5. **What the vault does:**
+
+   | Request | The reel is in the vault | No such reel |
+   |---|---|---|
+   | MOUNT, labeled or /FOREIGN | load it, REPLY/TO with no text | left to a human |
+   | BACKUP save, first volume | load it | create it, initialized with the label |
+   | BACKUP save, a later volume | load it, unless it holds another save set (Decision 9) | create it |
+   | BACKUP restore, list, or compare, any volume | load it | left to a human |
+   | RMS MOUNT or REMOUNT | load it, REPLY/TO with the label | create it when the set is written, answered by REPLY/BLANK_TAPE with the label |
+   | BACKUP's QUIT, NEW, or OVERWRITE question | never the vault's | — |
+
+   A reel the vault creates is initialized as `INITIALIZE MUAn: label`
+   would initialize it, so BACKUP's label check passes, and the reel has
+   no file to be unexpired. The vault never answers OVERWRITE: whether
+   to overwrite a reel that hasn't expired is a person's decision. A
+   label that is empty (a set mounted with one label) is
+   `rms.NextVolumeLabel`'s from the volume before it, as the stacker
+   does.
+6. **Creating reels** is governed by `vax.vault.create`: `write`, the
+   default, creates reels only for the writes the table names, and
+   `never` creates none. MOUNT never creates a reel, since the request
+   doesn't say whether the requester will write. The VAULT command
+   creates one on purpose (Decision 11).
+7. **When the vault can't serve a request** (no such reel, a label it
+   doesn't serve, a reel attached elsewhere, the user's limit reached,
+   a drive holding a reel that the vault didn't load):
+   - with a person enabled as an operator for the request's classes,
+     the request is left for them, and the vault tells them why in a
+     message ("Message from user VAULT on NODE", then "VAULT has no reel
+     VBG035 for user SYSTEM");
+   - with no person enabled, the vault aborts the request, REPLY/ABORT
+     with the same text. MOUNT then fails with OPRABORT, BACKUP with
+     ABORT, and an RMS service with SS$_ABORT. A batch job ends cleanly,
+     and the log says why.
+
+   Because the vault covers the requests it might serve, a batch job's
+   MOUNT no longer fails at once with BATCHNOOPR. The abort keeps such a
+   job from waiting forever.
+8. **What the vault looks like.** Its replies come from the operator
+   `_NODE$VAULT:` ("request 3 was completed by operator _SIMVAX$VAULT:").
+   Its messages come "from user VAULT on NODE", with its loads ("Reel
+   VBG035 of user SYSTEM loaded in _SIMVAX$MUA0:") and creations among
+   them. Every message and reply goes to OPERATOR.LOG, as any
+   operator's does. REPLY/STATUS doesn't list the vault: it's no
+   terminal. The vault waits `vax.vault.delay` seconds (1 by default) on
+   the system's clock before it acts, so that a program sees a request
+   answered after a moment, not at once. Tests set the delay to 0.
+9. **The collision guard.** For a save set's volume after the first,
+   the vault refuses a reel in the vault whose first file is another
+   save set: the label rule above would otherwise have BACKUP begin
+   December 2's reel anew. The vault treats the refusal as Decision 7
+   does ("VAULT reel DY1202 of user SYSTEM holds save set DY1202.BCK").
+   This is the operator's judgment, not BACKUP's, so nothing VMS shows
+   changes. A first volume isn't guarded: a weekly rotation that reuses
+   labels is normal, and the expiration date protects those reels.
+10. **Who may use a reel.** Only the user whose subdirectory holds it.
+    A privileged process (a SYSTEM batch job restoring another user's
+    tape) gets no other user's reel in this phase: labels collide across
+    users, and which user's reel was meant needs a way to say so.
+    Privileged reach is a follow-up. A drive's own protection (S3-5,
+    tape drives closed to users outside the system group) is still the
+    site's to open.
+11. **The VAULT command**, govax's own verb (not a VMS command, so it
+    adds no qualifier to one): `VAULT SHOW [label]` lists the user's
+    reels (label, size, the first file, when it was last written),
+    `VAULT CREATE label [/CAPACITY=n]` creates and initializes a reel,
+    and `VAULT DELETE label` deletes one that isn't loaded. Each acts on
+    the user's own reels. `VAULT SHOW/USER=name` and `/ALL` need OPER.
+    No other privilege is needed, since the vault, not the user, owns
+    the host files. A procedure that MOUNTs a new tape creates it first
+    with VAULT CREATE.
+12. **Disks**: a disk in the vault (`.DSK`) answers MOUNT's assisted
+    mount on a disk drive, as a reel answers one on a tape drive. The
+    vault never creates a disk, since no request asks for one and a disk
+    needs a size and a type. Creating disks is a follow-up.
+13. **Limits.** `vax.vault.limit`, the most reels or disks each user
+    may have in the vault (100 by default; 0 for no limit), bounds what
+    the vault creates on the host's disk, as S3-3 bounded the stacker's
+    blank reels. `vax.vault.capacity` is a created reel's capacity (by
+    default `vax.tape.capacity`'s).
+14. **The vault's reels are marked** (`rms.Attachment`'s `Vault`).
+    Before loading a reel, the vault unloads a reel it loaded earlier
+    that is in the drive and not mounted. A reel anyone else loaded is
+    left there, and the request goes to Decision 7.
+15. **A sample backup procedure**, `SYS$EXAMPLES:VAULT_BACKUP.COM`, at
+    the author's request: a weekly image backup with /RECORD and daily
+    incremental backups with /SINCE=BACKUP. Its labels never collide:
+    a set name of four characters and the volume's number of two. It
+    submits itself again for the next day, and runs unattended through
+    the vault. Its comments teach the strategy.
+
+No probe of VMS: the vault is govax's, and the requests and replies it
+uses are the ones VMS's were held to in Phases 191, 200, and 201.
+
+## Subtasks
+
+1. The survey, decisions, and subtasks. (done 2026-12-22)
+2. `internal/vault`, a leaf: the directory's layout and name rules
+   (fuzzed), finding, listing, and counting a user's reels and disks,
+   the limit, and a reel's first file (by its HDR1, through
+   `ansilabel`).
+3. The configuration: `--vault`, `vax.vault.path`, `.create`, `.delay`,
+   `.limit`, `.capacity` (`audit.go`, HELP CONFIGURATION KEYS), the
+   console giving the System its vault.
+4. Requests carry their needs (Decision 4): MOUNT's assisted mount,
+   BACKUP's first and later volumes, RMS's volume sets, with no change
+   in what anyone sees; tests that each path's need is right.
+5. The vault in corevms: its delayed actions among the system's
+   timers, the loader the console gives it (attach, unload, create and
+   initialize), its replies and messages, coverage and single-user
+   waits, and Decision 7's fallback; MOUNT of a reel in the vault.
+6. BACKUP through the vault: first and later volumes saved, created
+   when missing, restored and listed across volumes; the collision
+   guard; the limit.
+7. RMS volume sets through the vault.
+8. The VAULT command.
+9. Disks in the vault.
+10. The sample backup procedure and the milestone: a week of backups
+    in a batch queue with no operator, on reels small enough to need
+    second volumes, restored and compared (a multitest).
+11. Documents: USING-TAPES.md's section on the vault, USERS-GUIDE.md
+    (the options, the keys, VAULT), HELP VAULT, VAX-VMS-INTERNALS.md;
+    the security review, SECURITY.md's Survey 4.
+12. Close-out: PLAN.md, CLAUDE.md, the follow-up list, the author's
+    hands-on check.
+
+## Where things stand
+
+Planned 2026-12-22.
+
+## Progress log
+
+### 2026-12-22
+
+- The design discussed with the author and the survey above made.
+  The author accepted the recommendations: the name "vault",
+  `--vault PATH|none` and `vax.vault.*`, the needs read rather than the
+  texts, reels created only for writes, an abort when no person can
+  answer, owner-only reels, the collision guard in this phase, drives'
+  protection left to the site, and existing disks served. The author
+  also asked for a sample backup procedure (Decision 15).
