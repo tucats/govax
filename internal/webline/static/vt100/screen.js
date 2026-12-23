@@ -151,6 +151,16 @@ export class Screen {
     this.tabs = [];
     /** @type {Modes} */
     this.modes = powerUpModes();
+    /**
+     * Told of each line that scrolls off the top of the whole screen
+     * (scrollUp), for the page's scrollback; null when nobody listens.
+     * The Row given is no longer the screen's, so the listener may keep
+     * it. Nothing a VT100 does depends on it: vtscreen has no such
+     * listener, and the cross-check never sets one.
+     *
+     * @type {((row: Row) => void) | null}
+     */
+    this.scrolledOff = null;
     this.reset();
   }
 
@@ -479,10 +489,19 @@ export class Screen {
 
   // --- Scrolling and erasing ---
 
-  /** The region's lines up one: the top one lost, a blank line at the bottom. */
+  /**
+   * The region's lines up one: the top one lost, a blank line at the
+   * bottom. When the region is the whole screen, the line lost is handed
+   * to scrolledOff, if anyone listens. A smaller region's lines (EDT's
+   * text between its status lines, say) are not: they are a program
+   * redrawing part of its screen, not text leaving it.
+   */
   scrollUp() {
-    this.grid.splice(this.top, 1);
+    const [gone] = this.grid.splice(this.top, 1);
     this.grid.splice(this.bottom, 0, new Row(this.cols));
+    if (this.scrolledOff !== null && this.top === 0 && this.bottom === this.rows - 1) {
+      this.scrolledOff(gone);
+    }
   }
 
   /** The region's lines down one: the bottom one lost, a blank line at the top. */

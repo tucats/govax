@@ -59,6 +59,8 @@
 //	CLICK "selector"    clicks the page's element a CSS selector finds:
 //	                    "#keypad-button" shows the on-screen keypad,
 //	                    "#settings-button" opens the settings
+//	SCROLL lines        turns the wheel over the screen: lines back
+//	                    through the scrollback, or forward if negative
 package main
 
 import (
@@ -196,6 +198,7 @@ var argCounts = map[string][2]int{
 	"SHOT":   {1, 1},
 	"LOGOUT": {0, 0},
 	"CLICK":  {1, 1},
+	"SCROLL": {1, 1},
 }
 
 // parseScript reads a script's statements.
@@ -606,6 +609,18 @@ func (s *session) do(st statement) error {
 	case "CLICK":
 		js := fmt.Sprintf(`(() => { const e = document.querySelector(%q); if (e === null) { throw new Error("no element " + %q); } e.click(); })()`,
 			st.args[0], st.args[0])
+
+		return s.b.Evaluate(js, nil)
+
+	case "SCROLL":
+		lines, err := strconv.Atoi(st.args[0])
+		if err != nil {
+			return err
+		}
+
+		// A wheel turned toward the person (deltaY negative) is back.
+		js := fmt.Sprintf(`document.querySelector("#area").dispatchEvent(
+			new WheelEvent("wheel", {deltaY: %d, deltaMode: 1, bubbles: true, cancelable: true}))`, -lines)
 
 		return s.b.Evaluate(js, nil)
 

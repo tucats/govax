@@ -285,6 +285,76 @@ body {
   min-height: 11px;
 }
 
+/* The scrollback's scroll bar (scrollbar.js): a narrow column at the
+   screen's right, dark as the screen, its thumb a dim bar of the
+   screen's phosphor color, brighter under the pointer and while
+   dragged. With nothing kept yet the thumb fills the track, fainter
+   still. The bar is the page's own, so it looks the same in every
+   browser. */
+#scrollbar {
+  flex: none;
+  position: relative;
+  width: 12px;
+  background: #0b0b0b;
+  border-left: 1px solid #262626;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+#scrollbar[hidden] {
+  display: none;
+}
+
+#scrollbar .thumb {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--fg);
+  opacity: 0.4;
+  transition: opacity 0.12s, left 0.12s, right 0.12s;
+}
+
+#scrollbar:hover .thumb {
+  left: 2px;
+  right: 2px;
+  opacity: 0.55;
+}
+
+#scrollbar .thumb:hover,
+#scrollbar.dragging .thumb {
+  opacity: 0.75;
+}
+
+/* Scrolled back, the thumb is amber, as the LEDs and the status bar's
+   note: the screen isn't the live one. */
+#scrollbar.back .thumb {
+  background: #f5a623;
+  opacity: 0.7;
+}
+
+#scrollbar.back:hover .thumb,
+#scrollbar.back.dragging .thumb {
+  opacity: 0.9;
+}
+
+#scrollbar.empty .thumb {
+  opacity: 0.14;
+}
+
+/* The status bar's note while the view is back. */
+#scrolled {
+  color: #f5a623;
+}
+
+#scrolled[hidden] {
+  display: none;
+}
+
 /* The keyboard's text area: focused, unseen, and kept at the cursor
    (main.js moves it), where an input method shows what it composes. */
 #input {
@@ -426,6 +496,19 @@ body {
   background: #111;
   border: 1px solid #555;
   padding: 2px 4px;
+}
+
+#settings input[type="number"] {
+  font: 13px Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  width: 7ch;
+  color: #e0e0e0;
+  background: #111;
+  border: 1px solid #555;
+  padding: 2px 4px;
+}
+
+#settings .unit {
+  color: #999;
 }
 
 #settings .buttons {

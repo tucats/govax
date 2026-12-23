@@ -2026,13 +2026,15 @@ refused there for a while, with the same `User authorization failure`.
 **The page.** The terminal's screen fills the browser's window, less a
 status bar at its foot. The bar shows where the connection is
 (`Connected`, `Logged out`, ...), the four lights a VT100's keyboard
-has, L1 to L4, which a program may light, and the screen's size in
-columns and rows. Its buttons show the on-screen keypad, take the page
-to full screen, and open the settings.
+has, L1 to L4, which a program may light, the screen's size in
+columns and rows, and, while you are scrolled back, how far. Its
+buttons show the on-screen keypad, take the page to full screen, and
+open the settings. At the screen's right is a scroll bar, for scrolling
+back to lines that have left the screen.
 
 Resizing the window resizes the terminal, as SHOW TERMINAL then shows
 (its `Width` and `Page`), as an SSH client's window does; so do showing
-the keypad and changing the font's size. A program that switches a
+the keypad or the scroll bar and changing the font's size. A program that switches a
 VT100 between 80 and 132 columns (DECCOLM), as EDT's SET SCREEN 132
 does at a window 80 or 132 columns wide, gets them. The
 characters are scaled to fit the window's width, on the same lines, the
@@ -2051,7 +2053,7 @@ otherwise:
 | F1 to F4 | PF1 to PF4 too, for a keyboard without a keypad |
 | The keypad's `-` and `+` | minus and comma, where they are on a VT100's keypad |
 | The keypad's digits, `.`, and Enter | the VT100 keypad's |
-| Home, Insert, Delete (fn+delete on a Mac), End, Page Up, Page Down | FIND, INSERT HERE, REMOVE, SELECT, PREV SCREEN, NEXT SCREEN (a VT220's editing keys) |
+| Home, Insert, Delete (fn+delete on a Mac), End, Page Up, Page Down | FIND, INSERT HERE, REMOVE, SELECT, PREV SCREEN, NEXT SCREEN (a VT220's editing keys); with Shift, Page Up, Page Down, Home, and End scroll back instead (see below) |
 | F6 to F20 (F15 is HELP, F16 DO) | a VT220's function keys |
 | Ctrl with a key | its control character: Ctrl+C is Ctrl/C, Ctrl+Y is Ctrl/Y, Ctrl+Z is Ctrl/Z |
 
@@ -2075,6 +2077,24 @@ below the line its function after GOLD (PF1), as EDT's keypad diagram
 does. The keypad stays shown, or hidden, the next time the page is
 opened.
 
+**Scrolling back.** Lines that scroll off the top of the screen, as
+when TYPE shows a file longer than the screen, are kept, the last 1,000
+unless the settings say otherwise, and you can scroll back to read
+them as in a terminal window on your computer: turn the mouse's wheel
+or drag two fingers on a trackpad over the screen, drag the scroll
+bar's thumb, or press the scroll bar's track above or below the thumb
+for a screenful at a time (hold it to keep going). From the keyboard,
+Shift+Page Up and Shift+Page Down move a screenful back and forward,
+Shift+Home goes to the oldest line kept, and Shift+End comes back to
+the screen (on a Mac keyboard without these keys, add fn: fn+Shift+up
+arrow is Shift+Page Up). While you are scrolled back, the thumb is
+amber and the status bar says how many lines back you are; output that
+arrives meanwhile doesn't move what you are reading. Typing a key, or
+pasting, comes back to the screen. Only lines that leave the top of the
+whole screen are kept: a program such as EDT that scrolls part of the
+screen, between its status lines, is redrawing its screen, and keeps
+nothing; nor does clearing the screen.
+
 **Paste and copy.** A paste (Cmd+V, Ctrl+Shift+V, or the browser's
 Edit menu) is typed as if at the keyboard, about 4,000 characters a
 second, so that a program busy elsewhere doesn't lose what it hasn't
@@ -2087,7 +2107,8 @@ copy as usual; each line's trailing blanks are left out.
 
 **The settings.** **Settings** opens a panel with the font's size (a
 larger font is a screen of fewer columns and rows in the same window;
-the browser's zoom does the same), the bell, and the answerback. The
+the browser's zoom does the same), the bell, the answerback, and the
+scrollback. The
 bell flashes the screen unless you choose a sound or nothing. The
 answerback is the text, at most 20 characters, that the terminal sends
 when a program asks for it (ENQ, Ctrl/E), as a VT100's answerback
@@ -2096,8 +2117,13 @@ VT100, it can hold control characters: write one by its name in angle
 brackets, as terminal scripts do (`docs/SCRIPTING.md`, section 9):
 `<CR>` for a carriage return, `<LF>`, `<ESC>`, `<^X>` for Ctrl/X, and
 `<LT>` for `<` itself. `GOVAX<CR>` sends GOVAX and a Return, which ends
-a READ of the terminal. Each name counts as one of the 20 characters. The
-settings are kept by the browser, for this server's address.
+a READ of the terminal. Each name counts as one of the 20 characters.
+The scrollback is how many lines are kept to scroll back to, from 0 to
+10,000 (1,000 unless you change it); type the number and press Return.
+At 0 nothing is kept and there is no scroll bar, and the screen is that
+much wider. **Clear** forgets the lines kept, at once, as you might on
+a shared computer; beside it is how many there are. The settings are
+kept by the browser, for this server's address.
 
 **Logging out, and in again.** After LOGOUT, the screen stays as it
 was, and the status bar says `Logged out: press Return to log in`:
@@ -2114,14 +2140,18 @@ the browser keeps the page to go back to: going back finds the
 connection closed, and Return logs in again.
 
 **What the browser keeps.** The page keeps only its settings (the
-font's size, the bell, the answerback, and whether the keypad is shown)
-in the browser's storage for the server's address. It sets no cookies,
+font's size, the bell, the answerback, whether the keypad is shown, and
+how many lines to scroll back to) in the browser's storage for the
+server's address. It sets no cookies,
 and it loads nothing from anywhere but the server: its scripts and its
 style are the server's own files, and the server tells the browser to
 run no others. What the terminal has sent and received, the password
 typed at `Password:` among it, stays in the page's memory while the
 tab is open, as a terminal's screen does, and goes when the tab is
-closed.
+closed. So do the lines kept to scroll back to: they are never stored
+or sent anywhere, and they last through a logout and the next login in
+the same tab, as the screen's text does. On a shared computer, close
+the tab when you are done, or press **Clear** in the settings.
 
 **Behind a proxy.** To reach the web terminal at a name of your own,
 with a certificate from a certificate authority, you can put a web

@@ -14,8 +14,10 @@ modules beside it, Phases 182 and 183) is tested in a real browser by
 here too: `keyboard.test.js` (a key event's decoding), `render.test.js`
 (a line's runs and classes), `keypad.test.js` (the on-screen keypad's
 table), `paste.test.js` (a paste's bytes and pace, a copy's text),
-`settings.test.js` (the settings' checks), and `bytelog.test.js` (the
-test hook's bounded record).
+`settings.test.js` (the settings' checks), `scrollback.test.js` (the
+lines kept when they scroll off the screen, the view's place, the
+scroll bar's arithmetic), and `bytelog.test.js` (the test hook's
+bounded record).
 
 This directory holds its tests. (This README isn't beside the core
 because everything under `static/` is served to browsers.)

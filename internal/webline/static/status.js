@@ -6,14 +6,15 @@
 // The bar shows where the connection is (connecting, connected, logged
 // out, lost), the four programmable LEDs a VT100's keyboard has, which
 // the host lights with DECLL (ESC [ Ps q), and the screen's size in
-// columns and rows. Its buttons open the settings, and (later subtasks)
-// show the on-screen keypad and take the page to full screen.
+// columns and rows, and while the view is scrolled back, how far.
+// Its buttons open the settings, show the on-screen keypad, and take the
+// page to full screen.
 //
-// The settings panel changes the font's size, how the bell rings, and
-// the answerback message (control characters written by name: <CR>);
-// each change takes effect at once and is kept
-// (settings.js). Keys typed in the panel are the panel's: main.js sends
-// none of them to the host.
+// The settings panel changes the font's size, how the bell rings, the
+// answerback message (control characters written by name: <CR>), and how
+// many lines the scrollback keeps, and clears the scrollback; each
+// change takes effect at once and is kept (settings.js). Keys typed in
+// the panel are the panel's: main.js sends none of them to the host.
 
 import {
   BELL_KINDS,
@@ -21,7 +22,9 @@ import {
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
   cleanAnswerback,
+  cleanScrollback,
 } from "./settings.js";
+import { MAX_SCROLLBACK } from "./scrollback.js";
 
 /**
  * The words the bar shows for each of the connection's states
@@ -78,6 +81,10 @@ export class StatusBar {
     this.shownLEDs = "";
     /** @private */
     this.shownSize = "";
+    /** @private */
+    this.scrolled = byId("scrolled");
+    /** @private */
+    this.shownScrolled = "";
   }
 
   /**
@@ -121,6 +128,21 @@ export class StatusBar {
       this.size.textContent = text;
     }
   }
+
+  /**
+   * Shows how far back the view is, or nothing when it is the live
+   * screen.
+   *
+   * @param {number} offset lines above the screen
+   */
+  showScrolled(offset) {
+    const text = offset === 0 ? "" : `Scrolled back ${offset} ${offset === 1 ? "line" : "lines"}`;
+    if (text !== this.shownScrolled) {
+      this.shownScrolled = text;
+      this.scrolled.textContent = text;
+      this.scrolled.hidden = text === "";
+    }
+  }
 }
 
 /**
@@ -132,8 +154,9 @@ export class SettingsPanel {
    * @param {import("./settings.js").Settings} settings what the panel starts showing
    * @param {(s: import("./settings.js").Settings) => void} onChange
    * @param {() => void} onClose the panel closed: the terminal takes the keys again
+   * @param {() => void} onClearScrollback the Clear button pressed: forget the lines kept
    */
-  constructor(settings, onChange, onClose) {
+  constructor(settings, onChange, onClose, onClearScrollback) {
     /** @private */
     this.settings = { ...settings };
     /** @private */
@@ -148,6 +171,12 @@ export class SettingsPanel {
     this.fontSize = byId("font-size");
     /** @private */
     this.answerback = /** @type {HTMLInputElement} */ (byId("answerback"));
+    /** @private */
+    this.scrollback = /** @type {HTMLInputElement} */ (byId("scrollback-lines"));
+    /** @private */
+    this.kept = byId("scrollback-kept");
+    /** @private */
+    this.shownKept = "";
 
     this.button.addEventListener("click", () => (this.isOpen() ? this.close() : this.open()));
     byId("settings-close").addEventListener("click", () => this.close());
@@ -172,10 +201,20 @@ export class SettingsPanel {
       this.change({ answerback: clean });
     });
 
-    // Escape, or Return in the answerback, closes the panel.
+    // The scrollback's size is taken when it is settled (Return, or the
+    // field left), not at each digit typed: each change shows or hides
+    // the scroll bar or drops lines, and a field emptied on the way to a
+    // new number would be 0.
+    this.scrollback.max = String(MAX_SCROLLBACK);
+    this.scrollback.addEventListener("change", () => this.takeScrollback());
+    byId("scrollback-clear").addEventListener("click", () => onClearScrollback());
+
+    // Escape, or Return in a text field, closes the panel.
     this.panel.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" || (e.key === "Enter" && e.target === this.answerback)) {
+      const field = e.target === this.answerback || e.target === this.scrollback;
+      if (e.key === "Escape" || (e.key === "Enter" && field)) {
         e.preventDefault();
+        this.takeScrollback();
         this.close();
       }
     });
@@ -206,6 +245,35 @@ export class SettingsPanel {
   }
 
   /**
+   * Shows how many lines the scrollback keeps, beside its Clear button.
+   *
+   * @param {number} lines
+   */
+  showKept(lines) {
+    const text = `${lines} kept`;
+    if (text !== this.shownKept) {
+      this.shownKept = text;
+      this.kept.textContent = text;
+    }
+  }
+
+  /**
+   * Takes the scrollback's size from its field: a number made sound, or
+   * the size there was if the field holds none.
+   *
+   * @private
+   */
+  takeScrollback() {
+    const typed = this.scrollback.value.trim();
+    const n = typed === "" ? NaN : Number(typed);
+    const lines = Number.isFinite(n) ? cleanScrollback(n) : this.settings.scrollback;
+    this.scrollback.value = String(lines);
+    if (lines !== this.settings.scrollback) {
+      this.change({ scrollback: lines });
+    }
+  }
+
+  /**
    * @private
    * @param {number} size
    */
@@ -231,6 +299,9 @@ export class SettingsPanel {
     }
     if (document.activeElement !== this.answerback) {
       this.answerback.value = this.settings.answerback;
+    }
+    if (document.activeElement !== this.scrollback) {
+      this.scrollback.value = String(this.settings.scrollback);
     }
   }
 }

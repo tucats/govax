@@ -17,11 +17,13 @@ import {
   answerbackBytes,
   checkSettings,
   cleanAnswerback,
+  cleanScrollback,
   defaultSettings,
   lineHeightFor,
   loadSettings,
   saveSettings,
 } from "../static/settings.js";
+import { MAX_SCROLLBACK } from "../static/scrollback.js";
 
 /** A storage held in a Map, as a browser's localStorage behaves. */
 class MapStorage {
@@ -60,13 +62,14 @@ test("a first visit has the defaults", () => {
     bell: "flash",
     answerback: "",
     keypad: false,
+    scrollback: 1000,
   });
   assert.deepEqual(loadSettings(null), defaultSettings());
 });
 
 test("settings kept are read back", () => {
   const st = new MapStorage();
-  const s = { fontSize: 20, bell: /** @type {const} */ ("sound"), answerback: "VT100 #7", keypad: true };
+  const s = { fontSize: 20, bell: /** @type {const} */ ("sound"), answerback: "VT100 #7", keypad: true, scrollback: 250 };
   saveSettings(st, s);
   assert.deepEqual(loadSettings(st), s);
   assert.equal(typeof st.getItem(STORAGE_KEY), "string");
@@ -74,15 +77,23 @@ test("settings kept are read back", () => {
 
 test("what was kept is checked", () => {
   // Each field wrong in its own way.
-  assert.deepEqual(checkSettings({ fontSize: 2, bell: "trumpet", answerback: 7, keypad: "yes" }), {
+  assert.deepEqual(checkSettings({ fontSize: 2, bell: "trumpet", answerback: 7, keypad: "yes", scrollback: "lots" }), {
     fontSize: MIN_FONT_SIZE,
     bell: "flash",
     answerback: "",
     keypad: false,
+    scrollback: 1000,
   });
   assert.equal(checkSettings({ fontSize: 99 }).fontSize, MAX_FONT_SIZE);
   assert.equal(checkSettings({ fontSize: 12.6 }).fontSize, 13);
   assert.equal(checkSettings({ fontSize: NaN }).fontSize, 15);
+  // The scrollback: a whole number of lines from none to MAX_SCROLLBACK.
+  assert.equal(checkSettings({ scrollback: 0 }).scrollback, 0);
+  assert.equal(checkSettings({ scrollback: -5 }).scrollback, 0);
+  assert.equal(checkSettings({ scrollback: 99999 }).scrollback, MAX_SCROLLBACK);
+  assert.equal(checkSettings({ scrollback: 500.4 }).scrollback, 500);
+  assert.equal(checkSettings({ scrollback: Infinity }).scrollback, 1000);
+  assert.equal(cleanScrollback(10001), 10000);
   assert.deepEqual(checkSettings("not an object"), defaultSettings());
   assert.deepEqual(checkSettings(null), defaultSettings());
 });

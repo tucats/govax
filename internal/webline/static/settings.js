@@ -3,11 +3,13 @@
 // settings.js: the page's settings, kept in the browser.
 //
 // A person's choices (the font's size, how the bell rings, the
-// answerback message, whether the on-screen keypad shows) are kept in the
+// answerback message, whether the on-screen keypad shows, how many lines
+// the scrollback keeps) are kept in the
 // browser's local storage for the server's address, so the next visit
 // finds them as they were left. Nothing is kept on the server, and
 // nothing kept here is secret: local storage is the page's own, and no
-// other site can read it.
+// other site can read it. (The scrollback's lines themselves are never
+// kept: only how many there may be.)
 //
 // Everything is checked when it is read back, since what is stored may
 // have been written by an older page, or by hand in the browser's
@@ -16,6 +18,8 @@
 //
 // This file touches no web page (the storage is given to it), so node
 // tests it (jstest/settings.test.js).
+
+import { DEFAULT_SCROLLBACK, MAX_SCROLLBACK } from "./scrollback.js";
 
 /** The key the settings are kept under, as one JSON object. */
 export const STORAGE_KEY = "govax.settings";
@@ -56,11 +60,25 @@ export const BELL_KINDS = ["flash", "sound", "none"];
  * @property {string} answerback what ENQ is answered with, as written
  *   (answerbackBytes gives the bytes)
  * @property {boolean} keypad whether the on-screen keypad shows
+ * @property {number} scrollback how many lines that scroll off the
+ *   screen are kept to scroll back to (scrollback.js); 0 keeps none and
+ *   shows no scroll bar
  */
 
 /** @returns {Settings} the settings a first visit has */
 export function defaultSettings() {
-  return { fontSize: 15, bell: "flash", answerback: "", keypad: false };
+  return { fontSize: 15, bell: "flash", answerback: "", keypad: false, scrollback: DEFAULT_SCROLLBACK };
+}
+
+/**
+ * A scrollback size made sound: a whole number of lines from 0 to
+ * MAX_SCROLLBACK.
+ *
+ * @param {number} lines
+ * @returns {number}
+ */
+export function cleanScrollback(lines) {
+  return Math.min(Math.max(Math.round(lines), 0), MAX_SCROLLBACK);
 }
 
 /**
@@ -174,6 +192,9 @@ export function checkSettings(raw) {
   }
   if (typeof raw.keypad === "boolean") {
     s.keypad = raw.keypad;
+  }
+  if (typeof raw.scrollback === "number" && Number.isFinite(raw.scrollback)) {
+    s.scrollback = cleanScrollback(raw.scrollback);
   }
   return s;
 }

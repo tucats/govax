@@ -22,6 +22,7 @@ DCL "WRITE SYS$OUTPUT \"a # b\""
 SIZE 640 480
 SHOT after-resize
 CLICK "#keypad-button"
+SCROLL 10
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -35,13 +36,14 @@ CLICK "#keypad-button"
 		{7, "SIZE", []string{"640", "480"}},
 		{8, "SHOT", []string{"after-resize"}},
 		{9, "CLICK", []string{"#keypad-button"}},
+		{10, "SCROLL", []string{"10"}},
 	}
 
 	if !reflect.DeepEqual(script, want) {
 		t.Errorf("the script:\n%+v\nwant:\n%+v", script, want)
 	}
 
-	for _, bad := range []string{"JUMP", "TYPE", "SIZE 1", `TYPE "no end`, "LOGOUT now", "CLICK"} {
+	for _, bad := range []string{"JUMP", "TYPE", "SIZE 1", `TYPE "no end`, "LOGOUT now", "CLICK", "SCROLL"} {
 		if _, err := parseScript(bad); err == nil {
 			t.Errorf("%q was taken", bad)
 		}

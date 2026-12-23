@@ -4420,6 +4420,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **The on-screen keypad**: a held key repeats after 500 ms, every 50 ms, unless DECARM
     is reset; while DECKPAM is set the keys show EDT's functions and GOLD functions.
   - **BREAK** is never sent: govax's terminal lines have no break condition.
+  - **Scrollback** (added 2026-12-23): a VT100 keeps nothing that leaves its screen; the
+    page keeps the last 1,000 lines (0 to 10,000 in the settings) that scroll off the top
+    of the screen while the scrolling region is the whole screen, as xterm's and
+    Terminal's scrollback do. A smaller region (EDT's) keeps nothing, nor do ED, RI, or a
+    resize. The view is moved by the wheel, the page's own scroll bar, and Shift with Page
+    Up, Page Down, Home, and End (without Shift these are PREV, NEXT, FIND, SELECT); a key
+    typed or a paste returns it to the screen, and output while it is back leaves it on
+    what it showed. The lines live in the page's memory only, and survive a reconnection.
   - The answerback is empty until set in the settings, printable ASCII up to 20 characters.
     *(Resolved in Phase 189: control characters too, as a VT100's SET-UP takes them, each
     written by its name in angle brackets, `<CR>`, as terminal scripts write one.)*

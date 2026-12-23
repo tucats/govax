@@ -23,6 +23,13 @@
     <textarea id="input" aria-label="terminal keyboard" autocomplete="off" autocorrect="off"
       autocapitalize="off" spellcheck="false" rows="1" cols="1"></textarea>
   </div>
+  <!-- The scrollback's scroll bar (scrollbar.js), at the screen's right
+       while the settings keep any lines. -->
+  <div id="scrollbar" role="scrollbar" aria-label="Scrollback" aria-controls="screen"
+    aria-orientation="vertical" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"
+    title="Scroll back through the lines that have left the screen (Shift+Page Up, Shift+Page Down)" hidden>
+    <div class="thumb"></div>
+  </div>
   <!-- The on-screen keypad (keypad.js), docked at the right when shown. -->
   <div id="keypad" role="group" aria-label="On-screen keypad" hidden></div>
 </div>
@@ -34,6 +41,7 @@
     <span class="led">L1</span><span class="led">L2</span><span class="led">L3</span><span class="led">L4</span>
   </span>
   <span id="size" title="The screen's columns and rows"></span>
+  <span id="scrolled" title="The screen shows lines that have scrolled off it. Type a key, or press Shift+End, to go back to the screen." hidden></span>
   <span id="keyinfo" hidden></span>
   <span class="spacer"></span>
   <button id="keypad-button" type="button" aria-pressed="false" aria-controls="keypad"
@@ -62,6 +70,14 @@
     <input id="answerback" type="text" autocomplete="off" spellcheck="false"
            placeholder="text, &lt;CR&gt;, &lt;^X&gt;"
            title="What the terminal sends for ENQ, at most 20 characters. Write a control character by its name in angle brackets: &lt;CR&gt;, &lt;LF&gt;, &lt;ESC&gt;, &lt;^X&gt; for Ctrl/X, &lt;LT&gt; for &lt;.">
+  </div>
+  <div class="setting">
+    <label class="name" for="scrollback-lines">Scrollback</label>
+    <input id="scrollback-lines" type="number" min="0" step="100" inputmode="numeric"
+           title="How many lines that scroll off the screen are kept to scroll back to, from 0 to 10000. 0 keeps none and shows no scroll bar. The lines are kept only while this page is open.">
+    <span class="unit">lines</span>
+    <button id="scrollback-clear" type="button" title="Forget the lines kept, as on a shared browser">Clear</button>
+    <span id="scrollback-kept" class="unit"></span>
   </div>
   <div class="setting buttons">
     <button id="settings-close" type="button">Close</button>

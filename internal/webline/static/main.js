@@ -5,6 +5,8 @@
 //   vt100/         the VT100 itself (the core): the host's bytes in, the
 //                  screen and the answers out, a key's name to its bytes
 //   render.js      the screen drawn, a row element per line
+//   scrollback.js  the lines scrolled off the screen, kept to scroll back to
+//   scrollbar.js   the scroll bar beside the screen, for the scrollback
 //   keyboard.js    a browser's key event to the VT100 key it is
 //   connection.js  the WebSocket to govax
 //   status.js      the status bar and the settings panel
@@ -17,7 +19,11 @@
 // govax's output goes to the core, and the screen is drawn at the next
 // frame; keys go to govax as a VT100 sends them; the screen's size is
 // what fits in the page's area, in character cells of the terminal's
-// font, sent to govax when it changes.
+// font, sent to govax when it changes. Lines that scroll off the top of
+// the screen are kept (as many as the settings say) and the view can be
+// scrolled back to them, by the scroll bar, the wheel, or Shift with
+// Page Up, Page Down, Home, and End; a key typed brings it back to the
+// screen.
 //
 // window.govaxTerminal is the test hook, which internal/browsertest's
 // tests and tools/look read through the browser's driver; nothing on the
@@ -30,6 +36,8 @@ import { decodeKey, isMac, keyDescription, textBytes } from "./keyboard.js";
 import { Connection } from "./connection.js";
 import { STATE_HINTS, SettingsPanel, StatusBar } from "./status.js";
 import { answerbackBytes, lineHeightFor, loadSettings, saveSettings } from "./settings.js";
+import { Scrollback, wheelLines } from "./scrollback.js";
+import { ScrollBar } from "./scrollbar.js";
 import { Bell } from "./bell.js";
 import { Keypad } from "./keypad.js";
 import { Paster, copyText } from "./paste.js";
@@ -130,7 +138,12 @@ let [columns, rows] = fit();
 const terminal = new Terminal(columns, rows);
 terminal.answerback = answerbackBytes(settings.answerback);
 
-const renderer = new Renderer(screenElement, terminal);
+// The scrollback: each line that scrolls off the top of the screen, kept
+// in the page's memory only, as many as the settings say.
+const scrollback = new Scrollback(settings.scrollback);
+terminal.screen.scrolledOff = (row) => scrollback.push(row);
+
+const renderer = new Renderer(screenElement, terminal, scrollback);
 const status = new StatusBar();
 const bell = new Bell(screenElement);
 bell.kind = settings.bell;
@@ -225,6 +238,7 @@ window.addEventListener("pagehide", () => connection.close());
  */
 function reconnect(firstKey) {
   paster.cancel();
+  toScreen();
   terminal.softReset();
   refit();
   renderer.invalidate();
@@ -296,7 +310,10 @@ function render() {
 
   const size = terminal.screen.size();
   status.showSize(size.columns, size.rows, scale === null ? "" : "DECCOLM");
+  status.showScrolled(scrollback.offset);
   status.showLEDs(terminal.leds);
+  scrollBar.update(size.rows, scrollback.length, scrollback.offset);
+  panel.showKept(scrollback.length);
   keypad.showMode(terminal.screen.modes.keypadApplication);
 }
 
@@ -348,12 +365,67 @@ function refit() {
   draw();
 }
 
+/**
+ * Moves the view to the live screen, if it is back: a key typed or text
+ * pasted goes to the screen, and the person sees what it does there.
+ */
+function toScreen() {
+  if (scrollback.scrollTo(0)) {
+    draw();
+  }
+}
+
+/**
+ * Moves the view lines back (up) or, if lines is negative, forward.
+ *
+ * @param {number} lines
+ */
+function scrollView(lines) {
+  if (scrollback.scrollBy(lines)) {
+    draw();
+  }
+}
+
+/** A screenful's lines, as a page of the scrollback: the screen's rows less one, kept in view. */
+function pageLines() {
+  return Math.max(terminal.screen.rows - 1, 1);
+}
+
+const scrollBar = new ScrollBar(byId("scrollbar"), {
+  scrollTo(offset) {
+    if (scrollback.scrollTo(offset)) {
+      draw();
+    }
+  },
+  page(pages) {
+    scrollView(pages * pageLines());
+  },
+});
+
+/**
+ * Shows the scroll bar when the scrollback keeps lines, and hides it when
+ * it keeps none; the screen's area, and so the terminal, is narrower
+ * while it shows (the ResizeObserver below sees it), as with the keypad.
+ */
+function showScrollBar() {
+  scrollBar.show(scrollback.limit > 0);
+}
+
+showScrollBar();
+
 const panel = new SettingsPanel(
   settings,
   (changed) => {
     const fontChanged = changed.fontSize !== settings.fontSize;
+    const scrollbackChanged = changed.scrollback !== settings.scrollback;
     // The panel's own settings; the keypad's is the keypad button's.
-    settings = { ...settings, fontSize: changed.fontSize, bell: changed.bell, answerback: changed.answerback };
+    settings = {
+      ...settings,
+      fontSize: changed.fontSize,
+      bell: changed.bell,
+      answerback: changed.answerback,
+      scrollback: changed.scrollback,
+    };
     saveSettings(storage(), settings);
     terminal.answerback = answerbackBytes(settings.answerback);
     bell.kind = settings.bell;
@@ -364,10 +436,20 @@ const panel = new SettingsPanel(
       refit();
       draw();
     }
+    if (scrollbackChanged) {
+      scrollback.setLimit(settings.scrollback);
+      showScrollBar();
+      draw();
+    }
   },
   () => {
     // The panel's field had the keys: the terminal takes them back.
     focusTerminal();
+  },
+  () => {
+    // Clear: the lines kept forgotten, and the view back on the screen.
+    scrollback.clear();
+    draw();
   },
 );
 
@@ -388,8 +470,10 @@ function typeKey(k) {
     }
     return;
   }
-  // A key typed during a paste ends the paste.
+  // A key typed during a paste ends the paste, and the view goes back to
+  // the screen.
   paster.cancel();
+  toScreen();
   if ("text" in k) {
     send(textBytes(k.text));
     return;
@@ -427,7 +511,7 @@ function showKeypad(shown) {
 }
 
 showKeypad(settings.keypad);
-refit(); // the screen first fitted the area without the keypad
+refit(); // the screen first fitted the area without the keypad and the scroll bar
 
 keypadButton.addEventListener("click", () => {
   const shown = !keypad.isShown();
@@ -444,9 +528,44 @@ byId("status").addEventListener("click", () => {
   }
 });
 
+/**
+ * The scrollback's keys: Shift with Page Up and Page Down a screenful
+ * back and forward, with Home the oldest line kept, with End the screen
+ * again, as xterm's. Without Shift these keys are the LK201's PREV, NEXT,
+ * FIND, and SELECT, which EDT and other programs use; with it they are
+ * the page's while it keeps lines.
+ *
+ * @type {Record<string, () => void>}
+ */
+const SCROLL_KEYS = {
+  PageUp: () => scrollView(pageLines()),
+  PageDown: () => scrollView(-pageLines()),
+  Home: () => scrollView(scrollback.length),
+  End: () => toScreen(),
+};
+
+/**
+ * Whether a key event is one of the scrollback's, carried out if it is.
+ *
+ * @param {KeyboardEvent} e
+ * @returns {boolean}
+ */
+function scrollKey(e) {
+  const action = SCROLL_KEYS[e.code];
+  if (action === undefined || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || scrollback.limit === 0) {
+    return false;
+  }
+  e.preventDefault();
+  action();
+  return true;
+}
+
 document.addEventListener("keydown", (e) => {
   // The settings panel's keys are its own.
   if (e.target instanceof Element && e.target.closest("#settings")) {
+    return;
+  }
+  if (scrollKey(e)) {
     return;
   }
   const k = decodeKey(e, mac);
@@ -481,6 +600,9 @@ document.addEventListener("keydown", (e) => {
 function takeInput() {
   const text = inputElement.value;
   inputElement.value = "";
+  if (text !== "") {
+    toScreen();
+  }
   paster.paste(text);
 }
 
@@ -491,9 +613,35 @@ document.addEventListener("paste", (e) => {
     return;
   }
   e.preventDefault();
+  toScreen();
   paster.paste(e.clipboardData?.getData("text/plain") ?? "");
   focusTerminal();
 });
+
+// The wheel, or two fingers on a trackpad, over the screen or the scroll
+// bar: the view back and forward through the scrollback, a line for each
+// line's height the wheel turns (a trackpad's small turns adding up).
+// The page itself never scrolls, so the wheel is always the terminal's.
+let wheelCarry = 0;
+
+/** @param {WheelEvent} e */
+function wheel(e) {
+  if (e.ctrlKey) {
+    return; // Ctrl with the wheel (a trackpad's pinch) is the browser's zoom
+  }
+  e.preventDefault();
+  if (scrollback.limit === 0) {
+    return;
+  }
+  const w = wheelLines(e.deltaY, e.deltaMode, wheelCarry, cell.height, terminal.screen.rows);
+  wheelCarry = w.carry;
+  if (w.lines !== 0) {
+    scrollView(w.lines);
+  }
+}
+
+areaElement.addEventListener("wheel", wheel, { passive: false });
+byId("scrollbar").addEventListener("wheel", wheel, { passive: false });
 
 // A copy of the screen's text: the browser's selection, each line's
 // trailing blanks (the screen's empty cells) dropped.
@@ -570,6 +718,7 @@ new ResizeObserver(() => {
   if (now === areaSize) {
     return;
   }
+  draw(); // the scroll bar's track is the area's height
   areaSize = now;
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(refit, RESIZE_DELAY_MS);
@@ -638,6 +787,18 @@ Object.defineProperty(window, "govaxTerminal", {
     settingsOpen: () => panel.isOpen(),
     /** the id of the element with the keyboard's focus ("input" is the terminal's) */
     focus: () => (document.activeElement instanceof Element ? document.activeElement.id : ""),
+    /**
+     * the scrollback: the most lines kept, the lines kept, the view's
+     * place (lines above the screen), whether the scroll bar shows, and
+     * the kept lines' text (oldest first)
+     */
+    scrollback: () => ({
+      limit: scrollback.limit,
+      lines: scrollback.length,
+      offset: scrollback.offset,
+      bar: scrollBar.isShown(),
+      text: Array.from({ length: scrollback.length }, (_, i) => scrollback.line(i).chars.join("").trimEnd()),
+    }),
     /** whether the page is full screen, and the browser's keys are the page's */
     fullScreen: () => ({ full: document.fullscreenElement !== null, keyboardLocked }),
   }),

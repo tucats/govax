@@ -4237,8 +4237,11 @@ with no build step. Its VT100 (`static/vt100/`) takes the host's bytes
 to a screen and its modes, and the keys to the codes a VT100 would
 send; it is held to `internal/vtscreen`, Go's VT100 model, byte for
 byte (`TestVT100CrossCheck`). The rest draws the screen, reads the
-keyboard and the on-screen keypad, pastes, and keeps the settings in
-the browser's storage. The server's Content Security Policy lets the
+keyboard and the on-screen keypad, pastes, keeps the lines that scroll
+off the screen's top to scroll back to (the page's, not the VT100's:
+the core hands each one over, `Screen.scrolledOff`, and the view draws
+kept lines in the screen's rows), and keeps the settings in the
+browser's storage. The server's Content Security Policy lets the
 page run only its own files. Leaving the page closes its WebSocket
 (`pagehide`), which govax sees as the line's hang-up (7.17), even when
 the browser keeps the page to go back to.

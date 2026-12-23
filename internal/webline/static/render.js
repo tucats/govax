@@ -25,10 +25,16 @@
 // 50 screen takes under half a millisecond (the phase doc's survey), so
 // nothing cleverer is needed.
 //
-// rowRuns and rowKey touch no web page, so node tests them
+// With a scrollback (scrollback.js) the screen's element shows the view:
+// the screen's rows when the view is the live screen, and when it is
+// back, kept lines above the screen's top ones, as many rows in all. A
+// kept line has no cursor, and is drawn as wide as it was when it left
+// the screen, or the screen's width if that is less.
+//
+// rowRuns, rowKey, and viewRow touch no web page, so node tests them
 // (jstest/render.test.js); the Renderer needs a document.
 
-import { Attr } from "./vt100/screen.js";
+import { Attr, LineSize } from "./vt100/screen.js";
 
 /**
  * A run of characters with the same renditions, and whether it is the
@@ -120,6 +126,35 @@ export function renditionClasses(attr) {
   return names.join(" ");
 }
 
+/**
+ * The width to draw a kept line at: its own columns, or the screen's if
+ * the screen is narrower now, halved for a doubled line (as
+ * Screen.width).
+ *
+ * @param {RowLike} row
+ * @param {number} columns the screen's width now
+ * @returns {number}
+ */
+export function keptWidth(row, columns) {
+  const w = Math.min(row.chars.length, columns);
+  return row.size === LineSize.SINGLE_WIDTH ? w : Math.floor(w / 2);
+}
+
+/**
+ * What the view's row r (counted from 0) shows, offset lines above the
+ * live screen: a kept line ({kept: index}, 0 the oldest) or one of the
+ * screen's ({screen: index}).
+ *
+ * @param {number} r
+ * @param {number} offset
+ * @param {number} kept how many lines the scrollback keeps
+ * @returns {{kept: number} | {screen: number}}
+ */
+export function viewRow(r, offset, kept) {
+  const screen = r - offset;
+  return screen >= 0 ? { screen } : { kept: kept + screen };
+}
+
 /** The class on a row for its line size. */
 const SIZE_CLASSES = ["row", "row dw", "row dht", "row dhb"];
 
@@ -130,12 +165,15 @@ export class Renderer {
   /**
    * @param {HTMLElement} element the screen's element, emptied and filled with rows
    * @param {import("./vt100/terminal.js").Terminal} terminal
+   * @param {import("./scrollback.js").Scrollback | null} [scrollback] the lines kept, and the view's place
    */
-  constructor(element, terminal) {
+  constructor(element, terminal, scrollback = null) {
     /** @private */
     this.element = element;
     /** @private */
     this.terminal = terminal;
+    /** @private */
+    this.scrollback = scrollback;
     /** @private @type {HTMLElement[]} the row elements, top to bottom */
     this.rows = [];
     /** @private @type {string[]} each row element's key as last drawn */
@@ -144,9 +182,9 @@ export class Renderer {
   }
 
   /**
-   * Draws what changed since the last draw: rows whose key changed, the
-   * screen's reverse video, and the number of rows if the screen's
-   * height changed.
+   * Draws what changed since the last draw: rows whose key changed (the
+   * view's, if it is back), the screen's reverse video, and the number of
+   * rows if the screen's height changed.
    */
   draw() {
     const s = this.terminal.screen;
@@ -163,10 +201,20 @@ export class Renderer {
       this.keys.pop();
     }
 
+    const offset = this.scrollback?.offset ?? 0;
+    const kept = this.scrollback?.length ?? 0;
     for (let r = 0; r < s.rows; r++) {
-      const row = s.grid[r];
-      const width = s.width(r);
-      const cursorCol = cursor.row === r + 1 ? Math.min(cursor.col - 1, width - 1) : -1;
+      const at = viewRow(r, offset, kept);
+      let row, width, cursorCol;
+      if ("screen" in at) {
+        row = s.grid[at.screen];
+        width = s.width(at.screen);
+        cursorCol = cursor.row === at.screen + 1 ? Math.min(cursor.col - 1, width - 1) : -1;
+      } else {
+        row = /** @type {import("./scrollback.js").Scrollback} */ (this.scrollback).line(at.kept);
+        width = keptWidth(row, s.cols);
+        cursorCol = -1;
+      }
       const key = rowKey(row, width, cursorCol);
       if (key !== this.keys[r]) {
         this.keys[r] = key;

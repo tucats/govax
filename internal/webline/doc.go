@@ -178,7 +178,15 @@
 //	             area's size settles), keys and text in, the test hook
 //	render.js    the screen as a div per line, a span per run of one
 //	             rendition, a line rebuilt only when it changes; the
-//	             line sizes (DECDWL, DECDHL) and reverse screen as classes
+//	             line sizes (DECDWL, DECDHL) and reverse screen as classes;
+//	             the view, kept lines above the screen's when scrolled back
+//	scrollback.js the lines scrolled off the whole screen's top
+//	             (Screen.scrolledOff), as many as the settings keep, in
+//	             the page's memory only; the view's place among them; the
+//	             scroll bar's and the wheel's arithmetic
+//	scrollbar.js the page's own scroll bar at the screen's right, shown
+//	             while the settings keep lines: a thumb to drag, the
+//	             track pressed for a screenful
 //	keyboard.js  a key event to a VT100 key's name (the keypad by its
 //	             code, Ctrl with a key, a printing key's character),
 //	             which the core turns into bytes in its modes
@@ -186,7 +194,8 @@
 //	             EDT's functions shown while the keypad is in
 //	             application mode
 //	paste.js     a paste as the bytes typed, sent paced; a copy's text
-//	status.js    the status bar (state, LEDs, size) and the settings panel
+//	status.js    the status bar (state, LEDs, size, how far back the view
+//	             is) and the settings panel
 //	settings.js  the settings kept in the browser's localStorage
 //	bell.js      the bell: a flash, a beep, or nothing
 //	bytelog.js   the test hook's record of the bytes each way, bounded
@@ -195,7 +204,8 @@
 // The page holds no script or style of its own, which the Content
 // Security Policy wouldn't run. window.govaxTerminal is its test hook
 // (the screen's picture, its size, the connection's state, the bytes
-// each way, the settings, the bell, the keypad). browser_test.go drives
+// each way, the settings, the bell, the keypad, the scrollback).
+// browser_test.go drives
 // the page in a real browser through internal/browsertest, before a
 // fake host and before a whole system, skipped where there is no
 // browser; the modules that touch no page are tested by node too
