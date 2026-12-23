@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -284,3 +285,174 @@ func TestVaultFallback204(t *testing.T) {
 	}
 }
 
+// vaultLines are n lines of 100 characters, about n hundred bytes of a
+// file, each line its own number.
+func vaultLines(n int) []string {
+	lines := make([]string, n)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("%08d %s", i, strings.Repeat("x", 91))
+	}
+
+	return lines
+}
+
+// runUntilPrompt types command at l and runs s until l's transcript
+// ends at the DCL prompt after command's output, which it returns.
+func runUntilPrompt(t *testing.T, s *multitest.System, l *multitest.Line, command string) string {
+	t.Helper()
+
+	l.Type(command)
+
+	err := s.RunUntil(func() bool {
+		text := l.Transcript()
+		at := strings.LastIndex(text, "$ "+command+"\n")
+
+		return at >= 0 && strings.HasSuffix(text, "\n$ ") && len(text) > at+len(command)+3
+	})
+	if err != nil {
+		t.Fatalf("%v: waiting for %s to end\n%s", err, command, l.Transcript())
+	}
+
+	text := l.Transcript()
+
+	return text[strings.LastIndex(text, "$ "+command+"\n"):]
+}
+
+// TestVaultBackup204: BACKUP through the vault with no operator, as a
+// batch job's would be. A save to a label the vault hasn't creates the
+// reel, initialized with it; a save that runs past the end of the reel
+// gets its next volumes created too, each asked for by BACKUP's request
+// and answered by the vault with the label; a listing reads the save set
+// back across its reels, each loaded in turn. The reels are in ALICE's
+// directory of the vault.
+func TestVaultBackup204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, c, dir := vaultSystem(t, corevms.VaultConfig{Create: true, Capacity: 1_000_000, Limit: 10}, false)
+	s.WriteFile("DUA1:[ALICE]X.TXT", "the file BACKUP saves")
+	s.WriteFile("DUA1:[ALICE]BIG.DAT", vaultLines(22000)...)
+
+	got := runUntilPrompt(t, s, a, "BACKUP X.TXT MUA1:W52F01.BCK/REWIND/LABEL=W52F01")
+	if !strings.Contains(got, "%MOUNT-I-MOUNTED, W52F01 mounted on _GOVAX$MUA1:") || strings.Contains(got, "-F-") {
+		t.Errorf("the first save:\n%s", got)
+	}
+
+	if info, err := vault.FirstFile(filepath.Join(dir, "ALICE", "W52F01.TAP")); err != nil || info.Volume != "W52F01" || info.FirstFile != "W52F01.BCK" {
+		t.Errorf("the reel W52F01: %+v, %v", info, err)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+
+	// Across three reels of a million bytes.
+	got = runUntilPrompt(t, s, a, "BACKUP BIG.DAT MUA1:W52G01.BCK/REWIND/LABEL=W52G01")
+
+	for _, want := range []string{
+		"%MOUNT-I-MOUNTED, W52G01 mounted on _GOVAX$MUA1:",
+		"%BACKUP-I-RESUME, resuming operation on volume 2",
+		"%MOUNT-I-OPRQST, Please mount volume W52G02 in device _GOVAX$MUA1:",
+		"%BACKUP-I-OPREPLY, operator reply is \"W52G02\"",
+		"%MOUNT-I-MOUNTED, W52G02 mounted on _GOVAX$MUA1:",
+		"%BACKUP-I-RESUME, resuming operation on volume 3",
+		"%MOUNT-I-MOUNTED, W52G03 mounted on _GOVAX$MUA1:",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the save across reels: no %q:\n%s", want, got)
+		}
+	}
+
+	if strings.Contains(got, "-F-") || strings.Contains(got, "Enter \"YES\"") {
+		t.Errorf("the save across reels:\n%s", got)
+	}
+
+	entries, err := vault.New(dir).List("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var labels []string
+	for _, e := range entries {
+		labels = append(labels, e.Label)
+	}
+
+	if want := "VBG035 W52F01 W52G01 W52G02 W52G03"; strings.Join(labels, " ") != want {
+		t.Errorf("ALICE's reels: %v, want %s", labels, want)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+
+	got = runUntilPrompt(t, s, a, "BACKUP MUA1:W52G01.BCK/SAVE_SET/LIST")
+	if !strings.Contains(got, "BIG.DAT;1") || strings.Contains(got, "-F-") || strings.Contains(got, "-E-") {
+		t.Errorf("the listing across reels:\n%s", got)
+	}
+
+	if !strings.Contains(got, "W52G03") && !strings.Contains(got, "volume 3") {
+		t.Errorf("the listing didn't reach the third reel:\n%s", got)
+	}
+
+	// And restored from them, the file as it was.
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+	runUntilPrompt(t, s, a, "CREATE/DIRECTORY [.R]")
+
+	got = runUntilPrompt(t, s, a, "BACKUP MUA1:W52G01.BCK/SAVE_SET [.R]")
+	if strings.Contains(got, "-F-") || strings.Contains(got, "-E-") {
+		t.Errorf("the restore across reels:\n%s", got)
+	}
+
+	if got := runUntilPrompt(t, s, a, "DIFFERENCES BIG.DAT [.R]BIG.DAT"); !strings.Contains(got, "Number of difference sections found: 0") {
+		t.Errorf("the restored file differs:\n%s", got)
+	}
+
+	if strings.Contains(c.Transcript(), "VAULT") {
+		t.Errorf("CAROL, not an operator, heard from the vault:\n%s", c.Transcript())
+	}
+}
+
+// TestVaultBackupGuards204: the collision guard refuses a reel that
+// holds another save set as a save set's next volume, and with no
+// operator the request is aborted, BACKUP ending with ABORT as at a
+// person's REPLY/ABORT, the vault's text the reply it shows; the limit
+// keeps the vault from creating a reel past it.
+func TestVaultBackupGuards204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, _, dir := vaultSystem(t, corevms.VaultConfig{Create: true, Capacity: 1_000_000, Limit: 3}, false)
+	s.WriteFile("DUA1:[ALICE]X.TXT", "the file BACKUP saves")
+	s.WriteFile("DUA1:[ALICE]BIG.DAT", vaultLines(15000)...)
+
+	// December 2's daily, on its own reel.
+	runUntilPrompt(t, s, a, "BACKUP X.TXT MUA1:DY1202.BCK/REWIND/LABEL=DY1202")
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+
+	// December 22's runs onto a second reel, DY1202 by BACKUP's rule.
+	got := runUntilPrompt(t, s, a, "BACKUP BIG.DAT MUA1:DY1222.BCK/REWIND/LABEL=DY1222")
+
+	for _, want := range []string{
+		"%MOUNT-I-OPRQST, Please mount volume DY1202 in device _GOVAX$MUA1:",
+		"%BACKUP-I-OPREPLY, operator reply is \"VAULT reel DY1202 of user ALICE holds save",
+		"%BACKUP-F-ABORT, operator requested abort",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the guarded save: no %q:\n%s", want, got)
+		}
+	}
+
+	if info, err := vault.FirstFile(filepath.Join(dir, "ALICE", "DY1202.TAP")); err != nil || info.FirstFile != "DY1202.BCK" {
+		t.Errorf("December 2's reel was written: %+v, %v", info, err)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
+
+	// ALICE has VBG035, DY1202, DY1222: at the limit of 3.
+	got = runUntilPrompt(t, s, a, "BACKUP X.TXT MUA1:W52F01.BCK/REWIND/LABEL=W52F01")
+	if !strings.Contains(got, "MEDOFL") {
+		t.Errorf("a save past the limit:\n%s", got)
+	}
+
+	if _, found, _ := vault.New(dir).Find("ALICE", "W52F01", vault.Reel); found {
+		t.Error("a reel past the limit was created")
+	}
+}

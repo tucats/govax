@@ -279,7 +279,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
    (done 2026-12-22)
 6. BACKUP through the vault: first and later volumes saved, created
    when missing, restored and listed across volumes; the collision
-   guard; the limit.
+   guard; the limit. (done 2026-12-22)
 7. RMS volume sets through the vault.
 8. The VAULT command.
 9. Disks in the vault.
@@ -379,3 +379,19 @@ Planned 2026-12-22.
   loads it; given up with no one; `abort`), and dclcmd's
   `TestVaultConsoleMount` (the single-user console's MOUNT served, with
   a one-second delay; a missing reel given up at once).
+- Subtask 6: BACKUP through the vault, with no operator. What subtask 5
+  built carried it: no code changed, only tests. multitest's
+  `TestVaultBackup204` saves to a label the vault hasn't (the reel
+  created and initialized), then saves a file of 2.2 million bytes on
+  reels of a million, the vault creating W52G02 and W52G03 in answer to
+  BACKUP's requests (`%BACKUP-I-OPREPLY, operator reply is "W52G02"`,
+  then `%MOUNT-I-RQSTDON`, as a person's answer gives, and the DENSITY
+  warning VMS gave for each new reel in bck201), lists the save set
+  across the three reels and restores from them, DIFFERENCES finding the
+  file as it was. `TestVaultBackupGuards204`: December 22's daily run
+  onto a second volume, DY1202 by BACKUP's rule, finds December 2's
+  reel of that label and the guard refuses it; with no operator the
+  request is aborted, and BACKUP ends as at a person's REPLY/ABORT
+  (`%BACKUP-F-ABORT`, the vault's text the reply it shows, December 2's
+  reel untouched). At `vax.vault.limit` a new save's first reel isn't
+  created and the mount fails with MEDOFL.
