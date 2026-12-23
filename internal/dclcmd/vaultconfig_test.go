@@ -57,7 +57,7 @@ func TestReadVaultConfigDefaults(t *testing.T) {
 	}
 
 	for _, key := range VaultKeys() {
-		settings.Delete(key)
+		_ = settings.Delete(key)
 	}
 
 	root := t.TempDir()
