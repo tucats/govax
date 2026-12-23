@@ -284,7 +284,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
    guard; the limit. (done 2026-12-22)
 7. RMS volume sets through the vault. (done 2026-12-22)
 8. The VAULT command. (done 2026-12-22)
-9. Disks in the vault.
+9. Disks in the vault. (done 2026-12-22)
 10. The sample backup procedure and the milestone: a week of backups
     in a batch queue with no operator, on reels small enough to need
     second volumes, restored and compared (a multitest).
@@ -431,3 +431,12 @@ Planned 2026-12-22.
   a file copied to it, SHOW, DELETE refused and done, the limit, names,
   no vault) and multitest's `TestVaultCommand204` (OPER for /USER and
   /ALL, CAROL's own subdirectory).
+- Subtask 9: disks in the vault. What subtask 4 wired (the disk's need
+  in `assistedMount`) and subtask 5 served carried it, with no code
+  changed. multitest's `TestVaultDisk204`: MOUNT DUA3: SCR191, the drive
+  empty, is the assisted mount, and the vault loads ALICE's SCR191.DSK;
+  DISMOUNT unloads it (the vault's disks go back as its reels do), and
+  a second MOUNT loads it again; a label the vault hasn't is refused
+  ("VAULT has no disk NODISK for user ALICE"), with no operator the
+  request aborted, MOUNT ending with OPRABORT, and no disk created;
+  VAULT SHOW lists the disk, its first file "-".

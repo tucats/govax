@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/anldisk/damage"
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/rms"
@@ -621,5 +622,70 @@ func TestVaultCommand204(t *testing.T) {
 	got := runUntilPrompt(t, s, c, "VAULT SHOW/ALL")
 	if !strings.Contains(got, "Vault of user ALICE\n") || !strings.Contains(got, "Vault of user CAROL\n") {
 		t.Errorf("CAROL's VAULT SHOW/ALL:\n%s", got)
+	}
+}
+
+// TestVaultDisk204: a disk in the vault answers MOUNT's assisted mount
+// on an empty disk drive, as a reel answers one on a tape drive. The
+// vault never creates a disk: a label it hasn't is refused, and with no
+// operator the request is aborted.
+func TestVaultDisk204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, _, dir := vaultSystem(t, corevms.VaultConfig{Create: true}, false)
+	openDrives(t, s, "DUA3")
+
+	path, err := vault.New(dir).Path("ALICE", "SCR191", vault.Disk)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := damage.BuildSample(path, "SCR191"); err != nil {
+		t.Fatal(err)
+	}
+
+	got := runUntilPrompt(t, s, a, "MOUNT DUA3: SCR191")
+	if !strings.Contains(got, "%MOUNT-I-MOUNTED, SCR191 mounted on _GOVAX$DUA3:") {
+		t.Fatalf("MOUNT DUA3: SCR191:\n%s", got)
+	}
+
+	if att, ok := s.C.RTL.Mounts.AttachmentOf("DUA3"); !ok || !att.Vault {
+		t.Errorf("DUA3's attachment: %+v, %v", att, ok)
+	}
+
+	// DISMOUNT unloads it, and it goes back to the vault; a MOUNT loads
+	// it again.
+	runUntilPrompt(t, s, a, "DISMOUNT DUA3:")
+
+	if att, ok := s.C.RTL.Mounts.AttachmentOf("DUA3"); ok {
+		t.Errorf("after DISMOUNT, DUA3 holds %+v", att)
+	}
+
+	got = runUntilPrompt(t, s, a, "MOUNT DUA3: SCR191")
+	if !strings.Contains(got, "%MOUNT-I-MOUNTED, SCR191 mounted on _GOVAX$DUA3:") {
+		t.Errorf("the second MOUNT DUA3: SCR191:\n%s", got)
+	}
+
+	runUntilPrompt(t, s, a, "DISMOUNT DUA3:")
+
+	got = runUntilPrompt(t, s, a, "MOUNT DUA3: NODISK")
+	for _, want := range []string{
+		"%MOUNT-I-OPREPLY, VAULT has no disk NODISK for user ALICE",
+		"was aborted by operator _GOVAX$VAULT:",
+		"%MOUNT-F-OPRABORT, mount aborted by operator",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("MOUNT DUA3: NODISK: no %q:\n%s", want, got)
+		}
+	}
+
+	if _, found, _ := vault.New(dir).Find("ALICE", "NODISK", vault.Disk); found {
+		t.Error("the vault created a disk")
+	}
+
+	if got := runUntilPrompt(t, s, a, "VAULT SHOW SCR191"); !strings.Contains(got, "SCR191       Disk ") || !strings.Contains(got, "  -\n") {
+		t.Errorf("VAULT SHOW SCR191:\n%s", got)
 	}
 }
