@@ -253,7 +253,7 @@ questions, and a progress log extended as that phase is worked.
 | 201 | [PHASE-201 - BACKUP on tape](PHASE-201%20-%20BACKUP%20on%20tape.md) | BACKUP to and from tape: its labels and blocks, the tape qualifiers, restore, list, and compare from tape, XOR repair, multivolume save sets; the probe `testdata/bck201` — done 2026-12-21 |
 | 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copy and compare between disks; INITIALIZE's disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable disk, SET MAGTAPE; the probes `testdata/inc202` and `mag202` — planned 2026-12-20, done 2026-12-22, with the author's hands-on check |
 | 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone: `govax tape files`, `extract`, `build`, and `add` (`internal/tapehost`); reel stepping, a stacker; `docs/USING-TAPES.md`; SECURITY.md's Survey 3; the probe `testdata/ms203` on simh, `TestMS203Oracle` and `TestMS203VMSReels` — drafted 2026-12-20, done 2026-12-22, with the author's hands-on check, which finished the tape program |
-| 204 | [PHASE-204 - tape vault](PHASE-204%20-%20tape%20vault.md) | The vault: `--vault PATH` and `vax.vault.*`, a host directory of each user's reels and an automated operator that answers MOUNT's, BACKUP's, and RMS's requests for them, creating reels for writes; the VAULT command; disks in the vault; `SYS$EXAMPLES:VAULT_BACKUP.COM`, a weekly image and daily incremental backups run unattended; SECURITY.md's Survey 4 — planned and done 2026-12-22, the author's hands-on check pending |
+| 204 | [PHASE-204 - tape vault](PHASE-204%20-%20tape%20vault.md) | The vault: `--vault PATH` and `vax.vault.*`, a host directory of each user's reels and an automated operator that answers MOUNT's, BACKUP's, and RMS's requests for them, creating reels for writes; the VAULT command; disks in the vault; `SYS$EXAMPLES:VAULT_BACKUP.COM`, a weekly image and daily incremental backups run unattended; SECURITY.md's Survey 4 — planned and done 2026-12-22, with the author's hands-on check; S4-2 fixed 2026-12-23 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3569,8 +3569,12 @@ weekly image and daily incrementals that resubmit themselves, ran a
 week unattended in multitest's `TestVaultBackupWeek204`, the disk then
 rebuilt from the reels and compared. `docs/USING-TAPES.md`'s section 9
 is the user's account; SECURITY.md's Survey 4 (Appendix E) reviewed the
-vault and made sure every reel has an end. The phase doc's "Where
-things stand" is the follow-up list.
+vault and made sure every reel has an end. The author's hands-on check
+went well on 2026-12-23, and S4-2 was fixed the same day: a reel the
+vault loads for a request is held for that process until it is
+mounted, so another user's request or waiting mount on a shared drive
+no longer takes it. The phase doc's "Where things stand" is the
+follow-up list.
 
 ## Candidate phases
 

@@ -345,6 +345,7 @@ func (t *MountTable) mountContainer(key string, container diskimage.Container, w
 
 	entry := &mountedVolume{Volume: vol, Writable: writable, state: VolumeState{MountVerification: true}}
 	t.mounts[key] = entry
+	t.markUsed(key)
 
 	// VMS reads the volume's security profile when it mounts it
 	// (setvolume.go).

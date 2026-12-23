@@ -84,6 +84,7 @@ func (t *MountTable) MountForeignDisk(device string, m ForeignDisk) error {
 	}
 
 	t.foreignDisks[key] = &m
+	t.markUsed(key)
 
 	return nil
 }

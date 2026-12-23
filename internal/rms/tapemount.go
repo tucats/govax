@@ -212,6 +212,7 @@ func (t *MountTable) recordTapeMount(key string, m TapeMount) error {
 	}
 
 	t.tapeMounts[key] = &m
+	t.markUsed(key)
 
 	return nil
 }

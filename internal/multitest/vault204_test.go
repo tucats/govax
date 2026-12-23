@@ -1,11 +1,12 @@
 package multitest_test
 
 import (
-	"os"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/anldisk/damage"
 	"github.com/tucats/govax/internal/corevms"
@@ -588,7 +589,6 @@ func TestVaultVolumeSet204(t *testing.T) {
 	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
 }
 
-
 // TestVaultCommand204: VAULT SHOW/USER of someone else and SHOW/ALL need
 // OPER; a user's own needs nothing; VAULT CREATE makes a reel in the
 // user's own subdirectory.
@@ -713,5 +713,117 @@ func TestVaultDriveProtection204(t *testing.T) {
 	got = runUntilPrompt(t, s, a, "BACKUP NL: MUA2:NEW001.BCK/SAVE_SET/LABEL=NEW001")
 	if _, ok := s.C.RTL.Mounts.AttachmentOf("MUA2"); ok {
 		t.Errorf("the vault loaded a reel in MUA2: for BACKUP:\n%s", got)
+	}
+}
+
+// TestVaultSharedDrive204 (SECURITY.md's S4-2): ALICE's and CAROL's
+// MOUNTs of their own reels wait on the same empty drive. ALICE is
+// suspended once hers waits, so the reel the vault loads for her sits in
+// the drive unused. The vault holds it for her: CAROL's MOUNT doesn't
+// wake for it (it would fail on ALICE's label), and CAROL's request,
+// due meanwhile, is put off rather than taking ALICE's reel out.
+// Resumed, ALICE mounts it, and CAROL's MOUNT fails, the drive in use.
+// With the drive free, CAROL's next MOUNT is served. A hold runs out:
+// with ALICE suspended past the hold's time (here 5 seconds, a minute by
+// default), CAROL's request is
+// served, and ALICE's MOUNT, resumed, fails rather than mounting
+// CAROL's reel.
+func TestVaultSharedDrive204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	const hold = 5 * time.Second
+
+	s, a, c, dir := vaultSystem(t, corevms.VaultConfig{Delay: time.Second, Hold: hold}, false)
+	vaultReel(t, dir, "CAROL", "CAROL1")
+	sys := s.C.RTL.System
+
+	// A second login of ALICE's, whose WAIT is a moment on the clock
+	// between CAROL's request and the hold running out.
+	x, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	holds := func(label string) bool {
+		att, ok := s.C.RTL.Mounts.AttachmentOf("MUA1")
+
+		return ok && strings.Contains(att.Path, label)
+	}
+
+	// loadSuspended has ALICE's MOUNT wait, suspends her, has CAROL's
+	// MOUNT wait too, and runs until the vault has loaded ALICE's reel;
+	// it returns when.
+	loadSuspended := func() time.Time {
+		t.Helper()
+
+		a.Type("MOUNT MUA1: VBG035")
+		runUntilWait(t, s, a)
+
+		if out := s.Dispatch(fmt.Sprintf("SET PROCESS/SUSPEND/IDENTIFICATION=%08X", a.Env.Process.PID)); out != "" {
+			t.Fatalf("SET PROCESS/SUSPEND: %s", out)
+		}
+
+		c.Type("MOUNT MUA1: CAROL1")
+
+		if err := s.RunUntil(func() bool { return len(sys.VolumeWaits()) == 2 }); err != nil {
+			t.Fatalf("%v: CAROL's MOUNT isn't waiting\n%s", err, c.Transcript())
+		}
+
+		if err := s.RunUntil(func() bool { return holds("VBG035") }); err != nil {
+			t.Fatalf("%v: the vault didn't load VBG035, or took it out again\n%s\n-----\n%s", err, a.Transcript(), c.Transcript())
+		}
+
+		return sys.Now()
+	}
+
+	resume := func() {
+		t.Helper()
+
+		if out := s.Dispatch(fmt.Sprintf("SET PROCESS/RESUME/IDENTIFICATION=%08X", a.Env.Process.PID)); out != "" {
+			t.Fatalf("SET PROCESS/RESUME: %s", out)
+		}
+	}
+
+	loadSuspended()
+	runUntilPrompt(t, s, x, "WAIT 00:00:02")
+
+	if !holds("VBG035") {
+		t.Fatalf("CAROL's request took ALICE's reel out of the drive:\n%s", c.Transcript())
+	}
+
+	if out := c.Transcript(); strings.Contains(out, "%MOUNT-") {
+		t.Fatalf("CAROL's MOUNT woke for ALICE's reel:\n%s", out)
+	}
+
+	resume()
+	runUntil(t, s, "%MOUNT-I-MOUNTED, VBG035 mounted on _GOVAX$MUA1:", a, c)
+	runUntil(t, s, "%MOUNT-F-", c, a)
+
+	a.Type("DISMOUNT MUA1:")
+	runUntil(t, s, "$ DISMOUNT MUA1:\n$ ", a)
+
+	c.Type("MOUNT MUA1: CAROL1")
+	runUntil(t, s, "%MOUNT-I-MOUNTED, CAROL1 mounted on _GOVAX$MUA1:", c, a)
+
+	c.Type("DISMOUNT MUA1:")
+	runUntil(t, s, "CAROL1 mounted on _GOVAX$MUA1:\n$ DISMOUNT MUA1:\n$ ", c)
+
+	// The hold runs out.
+	loaded := loadSuspended()
+
+	runUntil(t, s, "%MOUNT-I-MOUNTED, CAROL1 mounted on _GOVAX$MUA1:\n$ DISMOUNT MUA1:\n$ MOUNT MUA1: CAROL1\n%MOUNT-I-MOUNTED, CAROL1", c, a)
+
+	// loaded was read a moment after the load.
+	if held := sys.Now().Sub(loaded); held < hold-time.Second {
+		t.Errorf("CAROL's request was served %v after ALICE's reel was loaded, within the hold", held)
+	}
+
+	resume()
+	runUntil(t, s, "%MOUNT-F-", a, c)
+
+	if strings.Count(a.Transcript(), "%MOUNT-I-MOUNTED") != 1 {
+		t.Errorf("ALICE's MOUNT mounted another reel:\n%s", a.Transcript())
 	}
 }

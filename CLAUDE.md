@@ -267,7 +267,8 @@ by loading or creating the reel, from the needs requests carry,
 `corevms/vaultneed.go`; the VAULT command; `SYS$EXAMPLES:VAULT_BACKUP.COM`,
 a week of backups run unattended in multitest's
 `TestVaultBackupWeek204`; SECURITY.md's Survey 4) was planned and done
-2026-12-22, the author's hands-on check pending; its doc is
+2026-12-22, with the author's hands-on check (S4-2, a shared drive,
+fixed 2026-12-23 by the vault's holds); its doc is
 `docs/planning/PHASE-204 - tape vault.md`, its "Where things stand"
 the follow-up list.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,

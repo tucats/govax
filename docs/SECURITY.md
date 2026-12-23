@@ -842,9 +842,7 @@ internet. Each is an open or accepted finding in Appendix B, D, or E.
   drives reels with a capacity.
 - **The vault holds what users write.** Each user can fill up to
   `vax.vault.limit` reels of `vax.vault.capacity` bytes on the host's
-  disk (S4-1). Size both to the host. On a drive that users share, one
-  user's request can take out another's reel before it is mounted, so
-  the other's operation fails (S4-2).
+  disk (S4-1). Size both to the host.
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
 - **Operators' messages can come in a flood.** A user can send
@@ -865,7 +863,7 @@ internet. Each is an open or accepted finding in Appendix B, D, or E.
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
 | [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
-| [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 2 |
+| [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 
 ### A.2 How a survey is done
 
@@ -1905,7 +1903,7 @@ vault's reels too, and doesn't repeat them.
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
 | S4-1 | Medium | A reel in the vault could have no end, and the limit times the capacity is large by default | Fixed, and guidance |
-| S4-2 | Low | On a shared drive, one user's request can take out another's reel before it is mounted | Open |
+| S4-2 | Low | On a shared drive, one user's request or mount could take another's reel before it was mounted | Fixed |
 | S4-3 | Low | An account named VAULT would send messages that look like the vault's | Accepted |
 | S4-4 | Info | A new account with a departed user's name gets their reels | Accepted |
 | S4-5 | Info | The vault's host files stay in its directory and are owner-only | — |
@@ -1924,17 +1922,30 @@ as a program wrote to it. The vault now never gives a reel no end:
 host with many users, lower the limit or the capacity, as section 3.2
 says.
 
-**S4-2. A shared drive (Low, open).** When the vault loads a reel for
-one user's request, the reel is idle in the drive until that user's
-process mounts it. Another user's request for the same drive, served
-in that moment, takes it out and loads their own. The first user's
-MOUNT or BACKUP then finds the other reel, refuses it by its label,
-and asks again or fails. No data crosses: every path checks the
-label, and a BACKUP asks before it writes over a reel with another
-label. The remedy is to give users drives of their own, as Survey 3's
-S3-5 advises for tapes in general. A fix would have the vault keep a
-reel it loaded for a request until that request ends; it is on the
-phase's follow-up list.
+**S4-2. A shared drive (Low, fixed).** When the vault loaded a reel
+for one user's request, the reel was idle in the drive until that
+user's process mounted it. In that moment, two things could take it
+from them:
+
+- Another user's request for the same drive, served then, took the
+  reel out and loaded their own. The first user's MOUNT or BACKUP then
+  found the other reel, refused it by its label, and asked again or
+  failed.
+- Another user's mount already waiting on the drive woke for the new
+  reel. A MOUNT failed on its label (INCVOLLABEL), and a BACKUP's
+  first reel, mounted foreign, was mounted, leaving the first user's
+  MOUNT refused (DEVMOUNT).
+
+No data crossed: every path checks the label, and a BACKUP asks before
+it writes over a reel with another label. Now the vault holds a reel
+it loaded for a request for that process (a hold) until a volume is
+mounted from it, the process ends, or a minute passes. Another user's
+request for the drive waits for the hold to end, and another user's
+mount waiting on the drive doesn't wake for a reel held for someone
+else. Once the first user's volume is mounted, the others are refused
+as for any drive in use. The minute is for a requester that never
+mounts; a drive for each user remains the better arrangement, as
+Survey 3's S3-5 advises for tapes in general.
 
 **S4-3. An account named VAULT (Low, accepted).** The vault's messages
 to the operators say "Message from user VAULT". An account named VAULT,
@@ -1976,6 +1987,7 @@ after a refused reel to a person (`vaultNeed`).
 | Finding | Change | Tests |
 | --- | --- | --- |
 | S4-1 | `ParseVaultCapacity` (1 or more), `VaultReelCapacity` for every load and create | dclcmd's `TestParseVaultValues`, `TestVaultReelCapacity` |
+| S4-2 | The vault's holds (`vaultHold`, `VaultHeldForAnother`), a container marked when a volume is mounted from it (`rms.Attachment`'s `Used`) | multitest's `TestVaultSharedDrive204` |
 | S4-5 | None needed | vault's `TestPathStaysInside`, `FuzzPath` |
 | S4-6 | None needed | multitest's `TestVaultDriveProtection204`, `TestVaultCommand204`, `TestVaultMount204` |
 | S4-7 | `vaultNeed` gives no need after a refused reel | multitest's `TestVaultVolumeSet204` |

@@ -33,7 +33,20 @@ type VaultConfig struct {
 	// rms.AttachOptions takes it (vax.vault.capacity); 0 is the default,
 	// vax.tape.capacity's.
 	Capacity int64
+
+	// Hold is how long the vault holds a reel it loaded for a request
+	// for its requester at most (vault.go's vaultHold); 0 is
+	// DefaultVaultHold. No key sets it: it is for tests, whose clock
+	// runs in real time.
+	Hold time.Duration
 }
+
+// DefaultVaultHold is how long the vault holds a reel it loaded for a
+// request for its requester at most: a minute. A requester mounts the
+// reel at its next turn; the limit is for one that never does (its MOUNT
+// failed for another reason, or was interrupted), so that the drive
+// isn't kept from other users for long.
+const DefaultVaultHold = time.Minute
 
 // On reports whether c is a vault: it has a directory.
 func (c VaultConfig) On() bool { return c.Dir != "" }

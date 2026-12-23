@@ -461,6 +461,12 @@ vault loaded is the vault's to take out again: before it loads another
 reel in the same drive, it unloads one of its own that isn't mounted.
 It never takes out a reel that someone else loaded.
 
+When users share a drive, a reel the vault has just loaded for you is
+held for you until you mount it. Another user's request for that
+drive waits meanwhile, and once your volume is mounted it fails as for
+any drive in use. The hold ends after a minute if you never mount the
+reel, for example when your MOUNT was interrupted.
+
 ### Backing up through the vault
 
 A save to a label that you don't have in the vault creates the reel,

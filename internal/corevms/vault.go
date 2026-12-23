@@ -40,6 +40,15 @@ import (
 // otherwise the vault aborts the request, or gives a silent wait up,
 // so that a batch job ends rather than waiting for no one.
 //
+// A reel the vault loads for a request is held for the requester (a
+// vaultHold) until a volume is mounted from it, the requesting process
+// ends, or its time passes (VaultConfig's Hold, a minute by default). Between the vault's answer and the
+// requester's mount, the reel is idle in the drive. Another user's
+// request for the drive waits for the hold to end rather than taking
+// the reel out from under the first, and another user's mount waiting
+// for the drive doesn't wake for it (VaultHeldForAnother; SECURITY.md's
+// S4-2).
+//
 // The vault does its work between processes' turns (pollEvents), on the
 // machine; what it loads, it loads through the console's VaultLoader,
 // the one place that decides attaches.
@@ -53,11 +62,22 @@ const (
 	VaultDriveEmpty VaultDriveState = iota
 
 	// VaultDriveIdle: a container the vault loaded, no volume mounted
-	// from it; the vault may take it out to load another.
+	// from it now, one mounted earlier; the vault may take it out to
+	// load another.
 	VaultDriveIdle
 
-	// VaultDriveBusy: anything else, which the vault leaves alone.
+	// VaultDriveBusy: a container the vault didn't load, which the vault
+	// leaves alone.
 	VaultDriveBusy
+
+	// VaultDriveFresh: a container the vault loaded, no volume mounted
+	// from it yet. The vault takes it out only for the process it was
+	// loaded for, or once its hold has ended (vaultHold).
+	VaultDriveFresh
+
+	// VaultDriveMounted: a container the vault loaded, a volume mounted
+	// from it, which the vault leaves alone.
+	VaultDriveMounted
 )
 
 // VaultLoader loads drives for the vault: the console's, over dclcmd's
@@ -67,8 +87,8 @@ type VaultLoader interface {
 	DriveState(device string) VaultDriveState
 
 	// Load puts the container at path, a reel or (disk) a disk, in
-	// device's drive, taking out an idle container the vault loaded
-	// first. capacity is a reel's capacity, as CreateReel's: the vault
+	// device's drive, taking out an idle or fresh container the vault
+	// loaded first. capacity is a reel's capacity, as CreateReel's: the vault
 	// loads each of its reels with the capacity it creates them with, so
 	// that a reel's end of tape is where it was when it was written.
 	Load(device, path string, disk bool, capacity int64) error
@@ -94,12 +114,55 @@ const vaultUser = "VAULT"
 // ends, so that the vault acts on each once.
 type vaultState struct {
 	seen map[any]*vaultSeen
+
+	// held are the reels the vault loaded and holds for their
+	// requesters, by drive.
+	held map[string]*vaultHold
 }
 
 // vaultSeen is one request or wait the vault has seen.
 type vaultSeen struct {
 	at   uint64 // when, on the system's clock
 	done bool   // the vault has acted on it
+
+	// waiting is set while the request or wait is put off for another
+	// process's hold on its drive, until is when that hold runs out.
+	waiting bool
+	until   uint64
+}
+
+// vaultHold is a container the vault loaded for a process's request,
+// held for that process until a volume is mounted from it (the drive no
+// longer VaultDriveFresh), the process ends, or until passes.
+type vaultHold struct {
+	device string       // the drive, as the loader takes it
+	env    *Environment // the process it was loaded for
+	pid    uint32       // its PID, which a later process doesn't share
+	until  uint64       // when the hold runs out, on the system's clock
+}
+
+// vaultHoldTime is how long the vault holds a reel it loaded for its
+// requester at most (VaultConfig's Hold), in the system clock's units,
+// 100 nanoseconds.
+func (sys *System) vaultHoldTime() uint64 {
+	hold := sys.VaultConfig.Hold
+	if hold <= 0 {
+		hold = DefaultVaultHold
+	}
+
+	return uint64(hold / (100 * time.Nanosecond))
+}
+
+// live reports whether h still holds its drive: the container is fresh,
+// the process it was loaded for is there, and its time hasn't run out.
+func (h *vaultHold) live(sys *System, now uint64) bool {
+	if now >= h.until || sys.VaultLoader.DriveState(h.device) != VaultDriveFresh {
+		return false
+	}
+
+	env, ok := sys.FindProcess(h.pid)
+
+	return ok && env == h.env
 }
 
 // vaultJob is one request or silent wait for the vault to serve: what
@@ -147,7 +210,12 @@ func (sys *System) pollVault() {
 	now := sys.now()
 	live := map[any]bool{}
 
-	var due []vaultJob
+	type dueJob struct {
+		job  vaultJob
+		seen *vaultSeen
+	}
+
+	var due []dueJob
 
 	look := func(key any, job vaultJob) {
 		live[key] = true
@@ -159,8 +227,7 @@ func (sys *System) pollVault() {
 		}
 
 		if !s.done && now >= s.at+sys.vaultDelay() {
-			s.done = true
-			due = append(due, job)
+			due = append(due, dueJob{job: job, seen: s})
 		}
 	}
 
@@ -182,9 +249,63 @@ func (sys *System) pollVault() {
 		}
 	}
 
-	for _, job := range due {
-		sys.vaultServe(job)
+	for drive, h := range st.held {
+		if !h.live(sys, now) {
+			delete(st.held, drive)
+		}
 	}
+
+	for _, d := range due {
+		// A request for a drive another process's hold keeps waits,
+		// looked at again each time, until the hold ends.
+		if h := sys.vaultHolder(d.job); h != nil {
+			d.seen.waiting, d.seen.until = true, h.until
+
+			continue
+		}
+
+		d.seen.done, d.seen.waiting = true, false
+		sys.vaultServe(d.job)
+	}
+}
+
+// vaultHolder is the hold that keeps job's drive from it: another
+// process's, still live; nil when there is none.
+func (sys *System) vaultHolder(job vaultJob) *vaultHold {
+	h := sys.vault.held[job.env.tapeDriveName(job.need.Device)]
+	if h == nil || job.env.Process == nil || h.pid == job.env.Process.PID {
+		return nil
+	}
+
+	return h
+}
+
+// VaultHeldForAnother reports whether the container in device's drive
+// is one the vault loaded for another process's request and holds for
+// it. A mount waiting for its volume in that drive doesn't take the
+// change in the drive as its own (dclcmd's MountWait): it waits on,
+// until the other process has mounted its volume or the hold has ended,
+// rather than failing on the other's label or mounting the other's reel
+// foreign.
+func (env *Environment) VaultHeldForAnother(device string) bool {
+	h := env.System.vault.held[env.tapeDriveName(device)]
+
+	return h != nil && env.Process != nil && h.pid != env.Process.PID
+}
+
+// vaultHoldFor records that the vault loaded the container in drive's
+// device for job's process, and holds it for that process.
+func (sys *System) vaultHoldFor(job vaultJob, drive string) {
+	if job.env.Process == nil {
+		return
+	}
+
+	if sys.vault.held == nil {
+		sys.vault.held = map[string]*vaultHold{}
+	}
+
+	sys.vault.held[drive] = &vaultHold{device: job.need.Device, env: job.env, pid: job.env.Process.PID,
+		until: sys.now() + sys.vaultHoldTime()}
 }
 
 // nextVaultTime is when the vault next has something to do: the first
@@ -198,7 +319,15 @@ func (sys *System) nextVaultTime() (uint64, bool) {
 	next, found := uint64(0), false
 
 	for _, s := range sys.vault.seen {
-		if at := s.at + sys.vaultDelay(); !s.done && (!found || at < next) {
+		at := s.at + sys.vaultDelay()
+		if s.waiting {
+			// A wait for another's hold: the mount that ends it comes
+			// with that process's turn; on an idle machine, the hold
+			// runs out.
+			at = max(at, s.until)
+		}
+
+		if !s.done && (!found || at < next) {
 			next, found = at, true
 		}
 	}
@@ -271,8 +400,13 @@ func (sys *System) vaultServe(job vaultJob) {
 		return
 	}
 
-	if sys.VaultLoader.DriveState(need.Device) == VaultDriveBusy {
+	switch sys.VaultLoader.DriveState(need.Device) {
+	case VaultDriveBusy:
 		sys.vaultRefuse(job, fmt.Sprintf("VAULT cannot load %s, which holds a volume the vault did not load", drive))
+
+		return
+	case VaultDriveMounted:
+		sys.vaultRefuse(job, fmt.Sprintf("VAULT cannot load %s, where a volume is mounted", drive))
 
 		return
 	}
@@ -305,6 +439,8 @@ func (sys *System) vaultServe(job vaultJob) {
 			return
 		}
 	}
+
+	sys.vaultHoldFor(job, drive)
 
 	if need.Kind == VaultVolumeSet || need.Disk {
 		env.UpdateTapeDevice(need.Device)

@@ -134,6 +134,12 @@ type Attachment struct {
 
 	// Vault is set for a container the vault loaded (AttachOptions').
 	Vault bool
+
+	// Used is set once a volume has been mounted from the container, as
+	// a volume, foreign, or a tape's, since it was attached. The vault
+	// keeps a reel it loaded for a request, and not yet used, for the
+	// requester (corevms's vault.go).
+	Used bool
 }
 
 // attachment is an Attachment with its open file.
@@ -517,6 +523,14 @@ func (t *MountTable) MountAttached(device string, writable bool) error {
 	t.mounts[key].path = a.Path
 
 	return nil
+}
+
+// markUsed records that a volume has been mounted from the drive key's
+// container (Attachment's Used).
+func (t *MountTable) markUsed(key string) {
+	if a, ok := t.attached[key]; ok {
+		a.Used = true
+	}
 }
 
 // endMount is what a dismount of device leaves its attachment: a

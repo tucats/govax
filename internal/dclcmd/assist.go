@@ -263,8 +263,19 @@ func (m *MountWait) prepare() (done bool, err error) {
 // Ready reports whether the wait is over: an operator has answered, or
 // the drive has changed.
 func (m *MountWait) Ready() bool {
-	return (m.a.request != nil && m.a.request.Answered()) || m.c.driveState(m.physical) != m.before ||
-		m.a.volumeWait.GivenUp()
+	return (m.a.request != nil && m.a.request.Answered()) || m.driveChanged() || m.a.volumeWait.GivenUp()
+}
+
+// driveChanged reports whether the drive has changed since the mount
+// began to wait: not when the change is a container the vault loaded for
+// another process and holds for it (corevms's VaultHeldForAnother),
+// which the mount waits out.
+func (m *MountWait) driveChanged() bool {
+	if m.c.driveState(m.physical) == m.before {
+		return false
+	}
+
+	return m.c.RTL == nil || !m.c.RTL.VaultHeldForAnother(m.physical)
 }
 
 // Next takes the mount up again after Ready: the answers acted on

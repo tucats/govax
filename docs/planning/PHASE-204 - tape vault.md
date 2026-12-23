@@ -3,8 +3,8 @@
 **Status:** planned 2026-12-22, from a design discussion with the
 author, who accepted its recommendations ("go with your
 recommendations") and asked for a sample backup procedure besides.
-Subtasks 1 to 11 done 2026-12-22; the author's hands-on check is
-pending.
+Done 2026-12-22; the author's hands-on check went well 2026-12-23,
+and S4-2 was fixed the same day.
 
 ## Goal
 
@@ -294,11 +294,12 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
     (the options, the keys, VAULT), HELP VAULT, VAX-VMS-INTERNALS.md;
     the security review, SECURITY.md's Survey 4. (done 2026-12-22)
 12. Close-out: PLAN.md, CLAUDE.md, the follow-up list, the author's
-    hands-on check. (done 2026-12-22, but for the hands-on check)
+    hands-on check. (done 2026-12-22; the hands-on check 2026-12-23)
 
 ## Where things stand
 
-Done 2026-12-22, all but the author's hands-on check (below). The
+Done 2026-12-22, with the author's hands-on check (below) on
+2026-12-23. The
 vault serves MOUNT's assisted mounts of tapes and disks, BACKUP's
 first and later volumes for saves, restores, listings, and compares,
 and RMS's volume sets. It creates reels for writes, guards against a
@@ -308,11 +309,7 @@ week of backups unattended (`TestVaultBackupWeek204`).
 
 Follow-ups:
 
-- **S4-2, a shared drive.** The vault takes out a reel it loaded that
-  is idle in the drive, so a second user's request in that moment can
-  unload the first user's reel before its mount. A fix would keep a
-  reel the vault loaded for a request until the request is answered
-  and the mount done, or the request ends.
+- **S4-2, a shared drive.** *(Done 2026-12-23: the vault's holds.)*
 - **Privileged reach** (Decision 10): a way for a privileged process
   (SYSTEM restoring another user's tape) to name whose reel it means.
 - **Disks the vault creates** (Decision 12): a size and a type would
@@ -558,3 +555,41 @@ On a scratch profile (`govax --profile vaulttest ...`), with
 - Subtask 12: the close-out. PLAN.md's summary and index row, CLAUDE.md's
   phase list and architecture map, the follow-up list above, and the
   author's hands-on checklist; `build -i`.
+
+### 2026-12-23
+
+- The author's hands-on check (the checklist above) went well.
+- S4-2 fixed, at the author's request. The survey had it half right:
+  besides another user's request taking out a reel the vault had just
+  loaded, another user's MOUNT already waiting on the drive woke for
+  the new reel and failed on its label (INCVOLLABEL), and a BACKUP's
+  first-reel wait would have mounted it foreign. Now a reel the vault
+  loads for a request is held for that process (`vaultHold`, by drive)
+  until a volume is mounted from it, the process ends, or the hold's
+  time passes (`VaultConfig.Hold`, a minute by default; no key sets it,
+  it is for tests, whose clock is real time). A request for a held
+  drive from another process is put off, looked at each time and due
+  on an idle machine when the hold runs out; a waiting mount ignores a
+  change that is a reel held for another (`VaultHeldForAnother`,
+  asked by dclcmd's `MountWait`). rms marks a container once a volume
+  is mounted from it (`Attachment.Used`), so the loader's drive states
+  tell fresh (loaded, never mounted) from idle (mounted and dismounted)
+  and mounted, a foreign disk mount now counted as mounted (it was
+  idle, so the vault could have taken a disk mounted foreign out of
+  its drive). A request refused because the vault's own reel is
+  mounted says so ("VAULT cannot load _NODE$MUA1:, where a volume is
+  mounted"). multitest's `TestVaultSharedDrive204` suspends ALICE once
+  her MOUNT waits, so her reel sits unused, with CAROL's MOUNT waiting
+  on the same drive: CAROL's MOUNT keeps waiting and her request is
+  put off until ALICE, resumed, mounts; then CAROL's fails. With ALICE
+  suspended past the hold, CAROL is served and ALICE's MOUNT fails
+  rather than mounting CAROL's reel. Without either half of the fix
+  the test fails. SECURITY.md's S4-2 is fixed; USING-TAPES.md and
+  VAX-VMS-INTERNALS.md say how the hold works.
+- Found on the way: multitest's `TestINC202Oracle` fails at N03 on any
+  day but 2026-12-22, on the committed code too. Its clock starts at
+  VMS's run (2026-12-22 06:47) while volume dates are the host's
+  clock, so `/BACKUP/SINCE=TOMORROW` takes files backed up today.
+  Not this phase's: govax's file dates should follow the system's
+  clock, which needs ods2 API; offered to the author as a task of its
+  own.

@@ -5806,7 +5806,12 @@ a save set against the reel's first file, and has the console load it
 (`System.VaultLoader`, over `dclcmd/vault.go`). A load is a trusted
 attach, as the command line's are, marked as the vault's
 (`rms.Attachment.Vault`), so that the vault later takes out only its
-own idle reels. It then answers the request as REPLY would, from the
+own idle reels. A reel loaded for a request is held for the requesting
+process (`vaultHold`) until a volume is mounted from it
+(`rms.Attachment.Used`), the process ends, or a minute passes: another
+process's request for the drive is put off meanwhile, and another
+process's mount waiting on the drive doesn't take the new reel as its
+own (`VaultHeldForAnother`, which dclcmd's `MountWait` asks). It then answers the request as REPLY would, from the
 operator `_NODE$VAULT:` (`answerRequestBy`), or, for a wait, simply
 lets the waiting MOUNT see the reel. A request it can't serve stays for
 a person when one could answer it (`vaultPerson`), or is aborted.

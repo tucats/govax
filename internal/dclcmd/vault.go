@@ -21,9 +21,11 @@ import (
 // with no volume mounted from it, is taken out again for another.
 
 // VaultDriveState is what device's drive holds, as the vault sees it:
-// empty; a container the vault loaded with nothing mounted from it
-// (idle); or anything else (busy). A tape drive that a volume set's
-// switch emptied is empty, though the set is still mounted there.
+// empty; a container the vault loaded, with a volume mounted from it
+// (mounted), with none mounted yet (fresh), or with none mounted now
+// (idle); or a container someone else loaded (busy). A tape drive that
+// a volume set's switch emptied is empty, though the set is still
+// mounted there.
 func (c *Context) VaultDriveState(device string) corevms.VaultDriveState {
 	a, ok := c.Mounts.AttachmentOf(device)
 
@@ -32,30 +34,41 @@ func (c *Context) VaultDriveState(device string) corevms.VaultDriveState {
 		return corevms.VaultDriveEmpty
 	case !a.Vault:
 		return corevms.VaultDriveBusy
-	}
-
-	if a.Tape {
-		if _, mounted := c.Mounts.TapeMounted(device); mounted {
-			return corevms.VaultDriveBusy
-		}
-
-		return corevms.VaultDriveIdle
-	}
-
-	if _, mounted := c.Mounts.Lookup(device); mounted {
-		return corevms.VaultDriveBusy
+	case c.vaultVolumeMounted(device, a.Tape):
+		return corevms.VaultDriveMounted
+	case !a.Used:
+		return corevms.VaultDriveFresh
 	}
 
 	return corevms.VaultDriveIdle
 }
 
-// vaultMakeRoom takes an idle container the vault loaded out of device's
-// drive; any other is refused (corevms's vault asks DriveState first).
+// vaultVolumeMounted reports whether a volume is mounted in device's
+// drive: a tape's, or a disk's as a volume or foreign.
+func (c *Context) vaultVolumeMounted(device string, tape bool) bool {
+	if tape {
+		_, mounted := c.Mounts.TapeMounted(device)
+
+		return mounted
+	}
+
+	if _, mounted := c.Mounts.Lookup(device); mounted {
+		return true
+	}
+
+	_, foreign := c.Mounts.ForeignDiskMounted(device)
+
+	return foreign
+}
+
+// vaultMakeRoom takes an idle or fresh container the vault loaded out of
+// device's drive; any other is refused. corevms's vault asks DriveState
+// first, and decides whether a fresh one may go (its hold).
 func (c *Context) vaultMakeRoom(device string) error {
 	switch c.VaultDriveState(device) {
 	case corevms.VaultDriveEmpty:
 		return nil
-	case corevms.VaultDriveIdle:
+	case corevms.VaultDriveIdle, corevms.VaultDriveFresh:
 		return c.Mounts.Detach(device)
 	}
 
