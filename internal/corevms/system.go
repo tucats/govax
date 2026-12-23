@@ -443,6 +443,10 @@ type System struct {
 	// until the console sets it.
 	Reels HostReels
 
+	// VaultConfig is the vault's configuration (vaultconfig.go): the
+	// zero value, no vault, until the machine sets it from cmd/govax's.
+	VaultConfig VaultConfig
+
 	// TerminalAttention, if set, is offered an interrupt key typed at a
 	// terminal t (Terminal.Interrupt): it returns true if something took
 	// it (a process's Ctrl/C or Ctrl/Y AST, or a command interpreter).

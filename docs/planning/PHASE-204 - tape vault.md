@@ -225,7 +225,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
    `ansilabel`). (done 2026-12-22)
 3. The configuration: `--vault`, `vax.vault.path`, `.create`, `.delay`,
    `.limit`, `.capacity` (`audit.go`, HELP CONFIGURATION KEYS), the
-   console giving the System its vault.
+   console giving the System its vault. (done 2026-12-22)
 4. Requests carry their needs (Decision 4): MOUNT's assisted mount,
    BACKUP's first and later volumes, RMS's volume sets, with no change
    in what anyone sees; tests that each path's need is right.
@@ -271,3 +271,13 @@ Planned 2026-12-22.
   type. `FirstFile` reads a reel's VOL1, HDR1, and HDR4 for the volume's
   label, its first file's name, and its file set. `TestLeaf` allows only
   `tapeimage` and `ansilabel` among govax's packages.
+- Subtask 3: the configuration. `corevms.VaultConfig` (the directory,
+  Create, Delay, Limit, Capacity) is what a System carries
+  (`System.VaultConfig`), from the machine's `Vault`, which cmd/govax
+  sets from `dclcmd.ReadVaultConfig`: `--vault` when given, else
+  `vax.vault.path`, either from the profile's root; "none" or empty is
+  no vault. The other keys are read with their defaults (write, 1
+  second, 100, vax.tape.capacity's), and a value that isn't valid stops
+  the run rather than being ignored. The keys are in `audit.go`'s
+  `configKeys` with validators and under HELP CONFIGURATION KEYS' new
+  "The vault".

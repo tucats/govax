@@ -354,6 +354,18 @@ var grammar = []cli.Option{
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach-step-create", true) },
 	},
 	{
+		LongName:             "vault",
+		Description:          "The vault's directory, from which an automated operator loads reels the VAX asks for; \"none\" for no vault (overrides vax.vault.path)",
+		ParameterDescription: "path",
+		OptionType:           cli.StringType,
+		Action: func(c *cli.Context) error {
+			vaultPath, _ = c.String("vault")
+			vaultGiven = true
+
+			return nil
+		},
+	},
+	{
 		LongName:             "user",
 		ShortName:            "u",
 		Description:          "The account to log in as (default SYSTEM); with --multiuser, the account logged in at the console at boot",

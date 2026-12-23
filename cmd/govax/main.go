@@ -314,6 +314,14 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// and 8).
 	c.HostRoot = hostRoot
 	c.Profile = profileFileName(settings.ProfileName)
+	// The vault (docs/planning/PHASE-204 - tape vault.md, Decision 1):
+	// --vault's directory, else vax.vault.path's, each from the root.
+	vault, err := dclcmd.ReadVaultConfig(vaultPath, vaultGiven, hostRoot)
+	if err != nil {
+		return err
+	}
+
+	c.Vault = vault
 	// The node's name when vax.node.name gives none: the host's short
 	// name (docs/planning/PHASE-188 - node name.md).
 	c.NodeName = corevms.HostNodeName()

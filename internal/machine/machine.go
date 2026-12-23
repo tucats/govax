@@ -101,6 +101,13 @@ type Machine struct {
 	// creates. "" (every test's) names no version.
 	BuildVersion string
 
+	// Vault is the vault's configuration (docs/planning/PHASE-204 - tape
+	// vault.md), which each System the machine makes carries
+	// (corevms.System.VaultConfig): cmd/govax's, from --vault and the
+	// vax.vault.* keys. The zero value (every test's that doesn't set
+	// it) is no vault.
+	Vault corevms.VaultConfig
+
 	Engine *cpu.Engine
 	CPU    *registers.CPU
 	Mem    *vm.Memory
@@ -603,6 +610,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	// console's mount engine (docs/planning/PHASE-193 - mount services.md).
 	sys.Volumes = m.Hooks.Volumes
 	sys.Reels = m.Hooks.Reels
+	sys.VaultConfig = m.Vault
 
 	// An interrupt key typed at a terminal other than the console (the
 	// engine's key is the console's) is offered as the console's is.

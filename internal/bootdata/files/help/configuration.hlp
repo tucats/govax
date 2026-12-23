@@ -707,6 +707,41 @@
                                      not set, a reel has the capacity
                                      of a TU81 reel, 188,743,680 bytes.
 
+   The vault
+
+       The vault is a host directory of reels, with one subdirectory
+       for each user, and an automated operator that loads them.  When
+       MOUNT, BACKUP, or a volume set asks the operators for a reel,
+       the vault loads the user's reel of that label into the drive and
+       answers the request.  For a write, it creates a reel the user
+       doesn't have.  The command line's --vault option gives the
+       directory for one run, and --vault none turns the vault off.
+
+       vax.vault.path                The vault's directory, a host
+                                     path, relative to the profile's
+                                     root unless it is absolute.  Not
+                                     set, or "none", means no vault.
+
+       vax.vault.create              "write" (the default): the vault
+                                     creates a reel that BACKUP or a
+                                     volume set asks for to write on,
+                                     when the user has no reel of that
+                                     label.  "never": it creates none.
+
+       vax.vault.delay               How many seconds the vault waits
+                                     before it acts on a request, from
+                                     0 to 60.  Default 1.
+
+       vax.vault.limit               The most reels and disks each user
+                                     may have in the vault.  The vault
+                                     creates no reel past it.  0 means
+                                     no limit.  Default 100.
+
+       vax.vault.capacity            The capacity of a reel the vault
+                                     creates, in millions of bytes, as
+                                     for vax.tape.capacity.  Default
+                                     vax.tape.capacity's.
+
    The node name
 
        The node name is the system's name: F$GETSYI("NODENAME") and

@@ -183,6 +183,19 @@ var configKeys = func() []settings.Key {
 		Validate: parsed(dclcmd.ParseTapeCapacity,
 			fmt.Sprintf("must be a number of millions of bytes from 0 to %d", dclcmd.MaxTapeCapacity))})
 
+	// The vault (docs/planning/PHASE-204 - tape vault.md, Decisions 1,
+	// 6, 8, and 13), read by internal/dclcmd's ReadVaultConfig. Its path
+	// is any text: a host path, or "none".
+	keys = append(keys,
+		settings.Key{Name: dclcmd.VaultPathSetting},
+		settings.Key{Name: dclcmd.VaultCreateSetting, Validate: parsed(dclcmd.ParseVaultCreate, `must be "write" or "never"`)},
+		settings.Key{Name: dclcmd.VaultDelaySetting, Validate: parsed(dclcmd.ParseVaultDelay,
+			fmt.Sprintf("must be a number of seconds from 0 to %d", dclcmd.MaxVaultDelay))},
+		settings.Key{Name: dclcmd.VaultLimitSetting, Kind: settings.Int, Validate: parsed(dclcmd.ParseVaultLimit,
+			fmt.Sprintf("must be a number from 0 to %d", dclcmd.MaxVaultLimit))},
+		settings.Key{Name: dclcmd.VaultCapacitySetting, Kind: settings.Int, Validate: parsed(dclcmd.ParseTapeCapacity,
+			fmt.Sprintf("must be a number of millions of bytes from 0 to %d", dclcmd.MaxTapeCapacity))})
+
 	// RAM disks (docs/planning/PHASE-96 - RAM disk.md): internal/dclcmd's
 	// ramdisk.go reads them.
 	for _, key := range dclcmd.RAMDiskKeys() {
