@@ -265,6 +265,18 @@ const (
 	// (docs/planning/PHASE-202 - image and incremental backup.md,
 	// subtask 16).
 	vaxNotYet
+
+	// The vault and the VAULT command (docs/planning/PHASE-204 - tape
+	// vault.md, Decision 11).
+	vaxNoVault
+	vaxVaultNone
+	vaxVaultExists
+	vaxVaultNotFound
+	vaxVaultLoaded
+	vaxVaultLimit
+	vaxVaultName
+	vaxVaultCreated
+	vaxVaultDeleted
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -621,6 +633,25 @@ const (
 	// command.
 	GOVAX_NOTYET = GOVAXFacility<<FacilityPosition | vaxNotYet<<MessagePosition | StatusError
 
+	// The VAULT command's (docs/planning/PHASE-204 - tape vault.md,
+	// Decision 11): GOVAX_NOVAULT is a system with no vault;
+	// GOVAX_VAULTNONE a user with nothing in it; GOVAX_VAULTEXISTS a
+	// reel VAULT CREATE would make that is there already, and
+	// GOVAX_VAULTNOTFOUND one VAULT SHOW or DELETE names that isn't;
+	// GOVAX_VAULTLOADED one in a drive, which VAULT DELETE leaves;
+	// GOVAX_VAULTLIMIT a user at vax.vault.limit; GOVAX_VAULTNAME a
+	// label or username the vault can't hold; GOVAX_VAULTCREATED and
+	// GOVAX_VAULTDELETED are /LOG's.
+	GOVAX_NOVAULT       = GOVAXFacility<<FacilityPosition | vaxNoVault<<MessagePosition | StatusError
+	GOVAX_VAULTNONE     = GOVAXFacility<<FacilityPosition | vaxVaultNone<<MessagePosition | StatusInfo
+	GOVAX_VAULTEXISTS   = GOVAXFacility<<FacilityPosition | vaxVaultExists<<MessagePosition | StatusError
+	GOVAX_VAULTNOTFOUND = GOVAXFacility<<FacilityPosition | vaxVaultNotFound<<MessagePosition | StatusError
+	GOVAX_VAULTLOADED   = GOVAXFacility<<FacilityPosition | vaxVaultLoaded<<MessagePosition | StatusError
+	GOVAX_VAULTLIMIT    = GOVAXFacility<<FacilityPosition | vaxVaultLimit<<MessagePosition | StatusError
+	GOVAX_VAULTNAME     = GOVAXFacility<<FacilityPosition | vaxVaultName<<MessagePosition | StatusError
+	GOVAX_VAULTCREATED  = GOVAXFacility<<FacilityPosition | vaxVaultCreated<<MessagePosition | StatusSuccess
+	GOVAX_VAULTDELETED  = GOVAXFacility<<FacilityPosition | vaxVaultDeleted<<MessagePosition | StatusSuccess
+
 	// A profile's root directory (docs/planning/PHASE-173 - profile
 	// roots.md): GOVAX_ROOT is a root govax has just made; GOVAX_ROOTFAIL
 	// one it couldn't make, which stops it; GOVAX_ROOTMOVED a file moved
@@ -830,4 +861,13 @@ func init() {
 	DefineMessage(GOVAX_KEYSET, GOVAXFacility, "KEYSET", "the same system needs !S")
 	DefineMessage(GOVAX_OBJECTS, GOVAXFacility, "OBJECTS", "!S not !S")
 	DefineMessage(GOVAX_NOJOURNAL, GOVAXFacility, "NOJOURNAL", "audit settings kept, but no audit journal is written")
+	DefineMessage(GOVAX_NOVAULT, GOVAXFacility, "NOVAULT", "this system has no vault")
+	DefineMessage(GOVAX_VAULTNONE, GOVAXFacility, "VAULTNONE", "user !S has nothing in the vault")
+	DefineMessage(GOVAX_VAULTEXISTS, GOVAXFacility, "VAULTEXISTS", "reel !S of user !S is already in the vault")
+	DefineMessage(GOVAX_VAULTNOTFOUND, GOVAXFacility, "VAULTNOTFOUND", "user !S has no reel or disk !S in the vault")
+	DefineMessage(GOVAX_VAULTLOADED, GOVAXFacility, "VAULTLOADED", "!S of user !S is in drive !S")
+	DefineMessage(GOVAX_VAULTLIMIT, GOVAXFacility, "VAULTLIMIT", "user !S has !UL reels and disks in the vault, its limit")
+	DefineMessage(GOVAX_VAULTNAME, GOVAXFacility, "VAULTNAME", "the vault cannot hold the !S !S")
+	DefineMessage(GOVAX_VAULTCREATED, GOVAXFacility, "VAULTCREATED", "reel !S created in the vault for user !S")
+	DefineMessage(GOVAX_VAULTDELETED, GOVAXFacility, "VAULTDELETED", "!S deleted from the vault for user !S")
 }

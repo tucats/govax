@@ -77,3 +77,90 @@ func TestVaultConsoleMount(t *testing.T) {
 		t.Errorf("MOUNT MUA0: NOSUCH:\n%s", got)
 	}
 }
+
+// TestVaultCommand: VAULT CREATE makes and initializes a reel, which
+// MOUNT then mounts through the vault; VAULT SHOW lists the reels, the
+// drive one is in, a reel's first file; VAULT DELETE leaves one in a
+// drive and deletes one that isn't; the limit; names the vault can't
+// hold; and a system with no vault.
+func TestVaultCommand(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, dir := vaultConsole(t, corevms.VaultConfig{Limit: 3})
+
+	if got := s.Run("VAULT SHOW"); !strings.Contains(got, "%GOVAX-I-VAULTNONE, user SYSTEM has nothing in the vault") {
+		t.Errorf("VAULT SHOW, empty:\n%s", got)
+	}
+
+	if got := s.Run("VAULT CREATE DAY01/LOG"); !strings.Contains(got, "%GOVAX-S-VAULTCREATED, reel DAY01 created in the vault for user SYSTEM") {
+		t.Errorf("VAULT CREATE DAY01/LOG:\n%s", got)
+	}
+
+	if info, err := vault.FirstFile(filepath.Join(dir, "SYSTEM", "DAY01.TAP")); err != nil || !info.Labeled || info.Volume != "DAY01" {
+		t.Errorf("DAY01: %+v, %v", info, err)
+	}
+
+	if got := s.Run("VAULT CREATE day01"); !strings.Contains(got, "%GOVAX-E-VAULTEXISTS, reel DAY01 of user SYSTEM is already in the vault") {
+		t.Errorf("VAULT CREATE day01 again:\n%s", got)
+	}
+
+	if got := s.Run("VAULT CREATE TOOLONG"); !strings.Contains(got, "%GOVAX-E-VAULTNAME, the vault cannot hold the label TOOLONG") {
+		t.Errorf("VAULT CREATE TOOLONG:\n%s", got)
+	}
+
+	// Written by a user, as a procedure would: mounted from the vault.
+	if got := s.Run("MOUNT MUA0: DAY01"); !strings.Contains(got, "%MOUNT-I-MOUNTED, DAY01 mounted on _GOVAX$MUA0:") {
+		t.Fatalf("MOUNT MUA0: DAY01:\n%s", got)
+	}
+
+	s.Quietly("CREATE/DIRECTORY DUA0:[V204]")
+	s.WriteText("[V204]X.TXT", "a line")
+	s.Quietly("COPY DUA0:[V204]X.TXT MUA0:X.TXT")
+
+	got := s.Run("VAULT SHOW")
+	for _, want := range []string{
+		"Vault of user SYSTEM\n\nLabel        Kind        Bytes  Last written       First file\n",
+		"DAY01        Reel ",
+		"  X.TXT  in _GOVAX$MUA0:\n",
+		"\nTotal of 1 reel or disk, ",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("VAULT SHOW: no %q:\n%s", want, got)
+		}
+	}
+
+	if got := s.Run("VAULT DELETE DAY01"); !strings.Contains(got, "%GOVAX-E-VAULTLOADED, DAY01 of user SYSTEM is in drive _GOVAX$MUA0:") {
+		t.Errorf("VAULT DELETE of a loaded reel:\n%s", got)
+	}
+
+	s.Run("DISMOUNT MUA0:")
+	s.Quietly("VAULT CREATE DAY02", "VAULT CREATE DAY03")
+
+	if got := s.Run("VAULT CREATE DAY04"); !strings.Contains(got, "%GOVAX-E-VAULTLIMIT, user SYSTEM has 3 reels and disks in the vault, its limit") {
+		t.Errorf("VAULT CREATE past the limit:\n%s", got)
+	}
+
+	if got := s.Run("VAULT SHOW DAY02"); !strings.Contains(got, "DAY02        Reel ") || strings.Contains(got, "DAY01") || !strings.Contains(got, "(no files)") {
+		t.Errorf("VAULT SHOW DAY02:\n%s", got)
+	}
+
+	if got := s.Run("VAULT DELETE DAY01/LOG"); !strings.Contains(got, "%GOVAX-S-VAULTDELETED, DAY01 deleted from the vault for user SYSTEM") {
+		t.Errorf("VAULT DELETE DAY01/LOG:\n%s", got)
+	}
+
+	if got := s.Run("VAULT DELETE DAY01"); !strings.Contains(got, "%GOVAX-E-VAULTNOTFOUND, user SYSTEM has no reel or disk DAY01 in the vault") {
+		t.Errorf("VAULT DELETE of no reel:\n%s", got)
+	}
+
+	if got := s.Run("VAULT SHOW/ALL"); !strings.Contains(got, "Total of 2 reels and disks, ") {
+		t.Errorf("VAULT SHOW/ALL:\n%s", got)
+	}
+
+	s.Console.Commands().RTL.System.VaultConfig = corevms.VaultConfig{}
+
+	if got := s.Run("VAULT SHOW"); !strings.Contains(got, "%GOVAX-E-NOVAULT, this system has no vault") {
+		t.Errorf("VAULT SHOW with no vault:\n%s", got)
+	}
+}

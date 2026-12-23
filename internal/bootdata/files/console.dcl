@@ -2457,6 +2457,41 @@ grammar console
     ! one, DELETE/ENTRY deletes one, SHOW ENTRY shows them. SUBMIT's files
     ! are a list, "," between jobs' files and "+" within one, which VMS
     ! takes alike: every file is one job's.
+    ! VAULT (docs/planning/PHASE-204 - tape vault.md, Decision 11):
+    ! govax's own verb, not a VMS command, for the user's reels and disks
+    ! in the vault (internal/dclcmd/vaultcmd.go). SHOW lists them, CREATE
+    ! makes and initializes a reel, DELETE deletes one not in a drive.
+    ! SHOW/USER of another user and SHOW/ALL need OPER.
+    type vault_actions
+        keyword     show                /syntax=vault_show
+        keyword     create              /syntax=vault_create
+        keyword     delete              /syntax=vault_delete
+
+    verb vault
+        parameter   action              -
+                    /type=vault_actions -
+                    /prompt="Action"
+
+        syntax      vault_show
+            parameter   label           -
+                        /type=$name
+            qualifier   user            -
+                        /type=$any
+            qualifier   all
+            disallow    any2(user, all)
+
+        syntax      vault_create
+            parameter   label           -
+                        /type=$name     -
+                        /prompt="Label"
+            qualifier   log
+
+        syntax      vault_delete
+            parameter   label           -
+                        /type=$name     -
+                        /prompt="Label"
+            qualifier   log
+
     ! SYNCHRONIZE [job-name] [/ENTRY=n] [/QUEUE=name] (Phase 98, subtask 8;
     ! internal/dclshell/dclsync.go): wait for a job to end, its status the
     ! command's.

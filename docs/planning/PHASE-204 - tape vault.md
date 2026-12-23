@@ -213,8 +213,10 @@ What govax has (2026-12-22):
 11. **The VAULT command**, govax's own verb (not a VMS command, so it
     adds no qualifier to one): `VAULT SHOW [label]` lists the user's
     reels (label, size, the first file, when it was last written),
-    `VAULT CREATE label [/CAPACITY=n]` creates and initializes a reel,
-    and `VAULT DELETE label` deletes one that isn't loaded. Each acts on
+    `VAULT CREATE label [/LOG]` creates and initializes a reel, and
+    `VAULT DELETE label [/LOG]` deletes one that isn't loaded. *(Subtask
+    8: no /CAPACITY, since every load gives a reel the vault's capacity,
+    Decision 13, so a reel's own would not last past its first load.)* Each acts on
     the user's own reels. `VAULT SHOW/USER=name` and `/ALL` need OPER.
     No other privilege is needed, since the vault, not the user, owns
     the host files. A procedure that MOUNTs a new tape creates it first
@@ -281,7 +283,7 @@ uses are the ones VMS's were held to in Phases 191, 200, and 201.
    when missing, restored and listed across volumes; the collision
    guard; the limit. (done 2026-12-22)
 7. RMS volume sets through the vault. (done 2026-12-22)
-8. The VAULT command.
+8. The VAULT command. (done 2026-12-22)
 9. Disks in the vault.
 10. The sample backup procedure and the milestone: a week of backups
     in a batch queue with no operator, on reels small enough to need
@@ -410,3 +412,22 @@ Planned 2026-12-22.
   CAROL loads the right reel and replies. The refusal's notice, for a
   request with no label, names the reel refused ("RMS402 not on
   _GOVAX$MUA1:", unconfirmed) where it had named nothing.
+- Subtask 8: the VAULT command, `dclcmd/vaultcmd.go`, CONSOLE.DCL's
+  `verb vault` with the keywords SHOW, CREATE, and DELETE
+  (`vault_actions`), bound in console's dispatch.go. VAULT SHOW's table
+  gives each reel's or disk's label, kind, bytes, when it was last
+  written, a reel's first file ("(no files)", "(not labeled)"), and the
+  drive it is in (`MountTable.AttachedTo`); /USER of another user and
+  /ALL need OPER (SS$_NOPRIV). VAULT CREATE initializes the reel in a
+  drive of a mount table of its own (`createVaultReel`), as tapehost
+  builds one (only cmd/govax may import tapehost), so no drive of the
+  system's is used; it counts toward the limit but needs no
+  `vax.vault.create`, the user naming the reel. VAULT DELETE leaves a
+  reel in a drive. govax's messages NOVAULT, VAULTNONE, VAULTEXISTS,
+  VAULTNOTFOUND, VAULTLOADED, VAULTLIMIT, VAULTNAME, VAULTCREATED, and
+  VAULTDELETED (`vmserrors/codes_vax.go`). HELP VAULT
+  (`help/vault.hlp`), its example's sizes from a run. Tests: dclcmd's
+  `TestVaultCommand` (single-user: CREATE, a MOUNT of the new reel and
+  a file copied to it, SHOW, DELETE refused and done, the limit, names,
+  no vault) and multitest's `TestVaultCommand204` (OPER for /USER and
+  /ALL, CAROL's own subdirectory).

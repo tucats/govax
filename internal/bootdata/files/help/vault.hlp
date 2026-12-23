@@ -1,0 +1,125 @@
+1 VAULT
+
+   Lists, creates, and deletes your reels and disks in the vault.  The
+   vault is govax's automated operator for tapes: a directory on the
+   host that holds a container file for each user's reels and disks.
+   When a MOUNT, a BACKUP, or a volume set asks for a volume by its
+   label, the vault loads your container of that label into the drive
+   and answers the request, so that the job goes on with no operator.
+   VAULT is govax's own command, not a VMS command.
+
+   The vault is on when the vax.vault.path configuration key or the
+   command line's --vault option names its directory.  HELP
+   CONFIGURATION KEYS describes the vault's keys.
+
+   Format
+
+     VAULT SHOW [label]
+
+     VAULT CREATE label
+
+     VAULT DELETE label
+
+2 Description
+
+   Each user's reels and disks are kept apart in the vault.  The vault
+   loads only your own containers for your requests, and the VAULT
+   command acts on your own containers.  You need no privilege to use
+   them, since the vault, not you, owns their host files.  To see
+   another user's containers, you need OPER.
+
+   A reel's label is 1 to 6 characters, and a disk's label is 1 to 12
+   characters.  Each character is a letter, a digit, an underscore
+   (_), a dollar sign ($), or a hyphen (-).
+
+   When a save writes to a label that the vault doesn't hold, the vault
+   creates the reel, unless vax.vault.create is NEVER.  For a MOUNT of
+   a new tape, create the reel first with VAULT CREATE.  The vault
+   never creates a disk.
+
+   vax.vault.limit is the most reels and disks each user can have in
+   the vault, and vax.vault.capacity is the capacity of each of its
+   reels.
+
+2 SHOW
+
+   Lists your reels and disks in the vault, or the one that the label
+   names.  For each container, VAULT SHOW shows its label, whether it
+   is a reel or a disk, its size in bytes, and when it was last
+   written.  For a reel, VAULT SHOW also shows the name of its first
+   file, "(no files)" for an initialized reel with none, or "(not
+   labeled)" for a blank reel.  A container that is in a drive shows
+   the drive's name.
+
+   Format
+
+     VAULT SHOW [label]
+
+3 Qualifiers
+/ALL
+
+   Lists every user's reels and disks.  Requires OPER.  /ALL and /USER
+   can't be used together.
+
+/USER
+
+   /USER=username
+
+   Lists that user's reels and disks.  Requires OPER, unless the user
+   is you.
+
+2 CREATE
+
+   Creates a reel in the vault and initializes it with the label, as
+   INITIALIZE does.  The reel is in no drive afterwards.  A MOUNT of the
+   label, or a BACKUP to it, has the vault load it.  VAULT CREATE fails
+   if you already have a reel of that label (%GOVAX-E-VAULTEXISTS) or
+   if you have reached vax.vault.limit (%GOVAX-E-VAULTLIMIT).
+
+   Format
+
+     VAULT CREATE label
+
+3 Qualifiers
+/LOG
+
+   Shows a message for the reel created.
+
+2 DELETE
+
+   Deletes your reel or disk of that label from the vault, and its host
+   file.  A container that is in a drive is not deleted
+   (%GOVAX-E-VAULTLOADED): dismount it first.
+
+   Format
+
+     VAULT DELETE label
+
+3 Qualifiers
+/LOG
+
+   Shows a message for the container deleted.
+
+2 Examples
+
+   1.$ VAULT CREATE WEEK01
+     $ MOUNT MUA0: WEEK01
+
+     Creates the reel WEEK01, then mounts it.  The vault loads the reel
+     into MUA0: for the MOUNT.
+
+   2.$ VAULT SHOW
+     Vault of user SMITH
+
+     Label        Kind        Bytes  Last written       First file
+     WEEK01       Reel       524288  22-DEC-2026 23:01  WEEK01.BCK
+     WEEK02       Reel          456  22-DEC-2026 23:05  (no files)
+
+     Total of 2 reels and disks, 524744 bytes
+
+     Lists your reels in the vault.
+
+   3.$ VAULT DELETE WEEK02/LOG
+     %GOVAX-S-VAULTDELETED, WEEK02 deleted from the vault for user SMITH
+
+     Deletes the reel WEEK02.

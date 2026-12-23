@@ -587,3 +587,39 @@ func TestVaultVolumeSet204(t *testing.T) {
 	runUntilPrompt(t, s, a, "DISMOUNT MUA1:")
 }
 
+
+// TestVaultCommand204: VAULT SHOW/USER of someone else and SHOW/ALL need
+// OPER; a user's own needs nothing; VAULT CREATE makes a reel in the
+// user's own subdirectory.
+func TestVaultCommand204(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, a, c, dir := vaultSystem(t, corevms.VaultConfig{}, false)
+
+	if got := runUntilPrompt(t, s, a, "VAULT SHOW/USER=ALICE"); !strings.Contains(got, "VBG035       Reel ") {
+		t.Errorf("ALICE's VAULT SHOW/USER=ALICE:\n%s", got)
+	}
+
+	for _, command := range []string{"VAULT SHOW/USER=CAROL", "VAULT SHOW/ALL"} {
+		if got := runUntilPrompt(t, s, a, command); !strings.Contains(got, "%SYSTEM-F-NOPRIV") {
+			t.Errorf("ALICE's %s:\n%s", command, got)
+		}
+	}
+
+	if got := runUntilPrompt(t, s, c, "VAULT CREATE CAROL1"); strings.Contains(got, "%") {
+		t.Errorf("CAROL's VAULT CREATE CAROL1:\n%s", got)
+	}
+
+	if _, found, _ := vault.New(dir).Find("CAROL", "CAROL1", vault.Reel); !found {
+		t.Error("CAROL1 isn't in CAROL's subdirectory")
+	}
+
+	runUntilPrompt(t, s, c, "SET PROCESS/PRIVILEGE=OPER")
+
+	got := runUntilPrompt(t, s, c, "VAULT SHOW/ALL")
+	if !strings.Contains(got, "Vault of user ALICE\n") || !strings.Contains(got, "Vault of user CAROL\n") {
+		t.Errorf("CAROL's VAULT SHOW/ALL:\n%s", got)
+	}
+}

@@ -735,6 +735,20 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.cmd().ShowPrinter(opts)
 	})
 
+	// VAULT (docs/planning/PHASE-204 - tape vault.md, Decision 11):
+	// govax's own verb for the user's reels and disks in the vault.
+	g.Bind("VAULT_SHOW", func(r *dcl.Result) error {
+		return d.Console.cmd().VaultShow(dclcmd.VaultShowOptions{
+			Label: r.String("LABEL"), User: r.String("USER"), All: r.Present("ALL") && !r.Negated("ALL"),
+		})
+	})
+	g.Bind("VAULT_CREATE", func(r *dcl.Result) error {
+		return d.Console.cmd().VaultCreate(r.String("LABEL"), r.Present("LOG") && !r.Negated("LOG"))
+	})
+	g.Bind("VAULT_DELETE", func(r *dcl.Result) error {
+		return d.Console.cmd().VaultDelete(r.String("LABEL"), r.Present("LOG") && !r.Negated("LOG"))
+	})
+
 	// SHOW QUOTA (docs/planning/PHASE-164 - disk quotas.md, Decision 8):
 	// /DISK with no value is SYS$DISK's device, as no /DISK is.
 	g.Bind("SHOW_QUOTA", func(r *dcl.Result) error {
