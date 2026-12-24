@@ -2,8 +2,11 @@ package opt
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/pli/ir"
 )
 
 // TestRegisters: a loop's variables are register cells, and AOBLEQ closes
@@ -360,4 +363,83 @@ func TestRegistersAddresses(t *testing.T) {
 	if strings.Contains(text, "T.INNER.$LINK(FP)") {
 		t.Errorf("INNER stores its link:\n%s", text)
 	}
+}
+
+// TestRegistersFloats: floating values in registers, a FLOAT BINARY(53)
+// one in two. The loop's sum S never touches the frame inside the loop;
+// its frame slot is written once, before SQRT, which is given S's
+// address; SQRT's value is used from R0 and R1, where it came back, and
+// the function's own value is computed there, with no move before RET.
+// With /DEBUG's symbols the declared variables stay in the frame (the
+// debugger is told only of longwords in registers), and the temporaries
+// still have registers.
+func TestRegistersFloats(t *testing.T) {
+	t.Parallel()
+
+	lines := []string{
+		"T: PROCEDURE(X, Y) RETURNS(FLOAT BINARY(53));",
+		"    DECLARE (X, Y) FLOAT BINARY(53);",
+		"    DECLARE (S, D) FLOAT BINARY(53), I FIXED BINARY(31);",
+		"    S = 0;",
+		"    DO I = 1 TO 10;",
+		"        S = S + X * Y + I;",
+		"    END;",
+		"    D = SQRT(S) + X;",
+		"    RETURN(D / 3);",
+		"END T;",
+	}
+
+	prog := lowerWith(t, true, lines...)
+	Optimize(prog.Program)
+
+	where := map[string]*ir.Slot{}
+	for _, cell := range routineNamed(t, prog, "T").Registers {
+		where[cell.Name] = cell
+	}
+
+	if s := where["S"]; s == nil || s.Size != 8 || s.Register < 2 {
+		t.Errorf("S's cell %+v: want two registers that a call leaves alone", s)
+	}
+
+	if d := where["D"]; d == nil || d.Register != 0 {
+		t.Errorf("D's cell %+v: want R0 and R1, where SQRT's value arrives and the function's leaves", d)
+	}
+
+	code := generate(t, prog, true)
+	text := strings.Join(code, "\n")
+
+	loop := text[strings.Index(text, "T.$1:"):strings.Index(text, "AOBLEQ")]
+	if strings.Contains(loop, "(FP)") {
+		t.Errorf("the loop uses the frame:\n%s", loop)
+	}
+
+	s := register(where["S"])
+	for _, want := range []string{
+		"CLRQ " + s,
+		"MOVQ " + s + ",T.S(FP)\nPUSHAB T.S(FP)\nCALLS #1,G^MTH$DSQRT\nADDD3 R0,",
+		",R0\nRET",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+
+	prog = lowerWith(t, true, lines...)
+	prog.DebugSymbols = true
+	Optimize(prog.Program)
+
+	for _, cell := range routineNamed(t, prog, "T").Registers {
+		if cell.Size == 8 && cell.Sym != nil {
+			t.Errorf("with /DEBUG, the variable %s is in a register", cell.Name)
+		}
+	}
+}
+
+// register is a cell's register as MACRO writes it.
+func register(cell *ir.Slot) string {
+	if cell == nil {
+		return "?"
+	}
+
+	return "R" + strconv.Itoa(cell.Register)
 }

@@ -306,7 +306,7 @@ what it changed:
    - (b) R0 to R5, with the code generator told which are busy. (done
      2026-12-24)
    - (c) FIXED BINARY(15) and (7) variables, kept as longwords.
-   - (d) floating values, D and G in pairs.
+   - (d) floating values, D and G in pairs. (done 2026-12-24)
    - (e) addresses: a parameter's, the static link. (done 2026-12-24,
      before (c) and (d): PCALC's small procedures are mostly uses of
      their parameters)
@@ -681,3 +681,32 @@ opportunities not mentioned so far, feel free to add them"):
     R1; the corpus and 1,600 random programs both ways; the saved
     registers checked again over the kernels, the corpus, and PCALC;
     `go test ./...`. The images written in PL/I are rebuilt.
+- **2026-12-24, subtask 6(d): floating values in registers.** Against
+  the baseline: the kernels -11.6% instructions and -10.1% references
+  (`newton` -12.9% and -85.5%, `fmatrix` -37.9% and -61.6%); the corpus
+  -2.2% and -3.5%; PCALC -4.8% and -37.2% (70,846,586 instructions,
+  116,373,274 references).
+  - **A floating slot is a candidate** (`floatCandidates`) if every
+    reference to it is a floating operand of its whole size and one
+    format: FLOAT BINARY(24) in one register, FLOAT BINARY(53) in two
+    side by side. A web has a width, and coloring asks everything of
+    both registers (`units`): what a neighbor has, what is forbidden,
+    what the statements' own values need, what the entry mask gains.
+  - **Values that arrive in R0 and R1** stay there: a function's, a
+    mathematical routine's, a power's. A function's own floating value
+    is computed in R0 and R1 and returned with no move.
+  - **A mathematical routine's arguments** are passed by reference, so a
+    value given to one has its frame slot written before the call, as a
+    PLIGRTL call's have; it is a candidate all the same (first written
+    without: a loop's sum passed to SQRT once after the loop stayed in
+    memory throughout).
+  - **The pass's own copies are of bits** (`MOVL`, `MOVQ`), since a
+    floating move faults on a variable never set. A floating value moved
+    to its own register, which a coalesced copy is, is taken out only
+    just after the floating instruction that made it (`tests.go`).
+  - **With `/DEBUG`'s symbols** declared floating variables stay in the
+    frame: the debugger's table knows longwords in registers.
+  - **Tests:** `TestRegistersFloats`; the corpus and 1,600 random
+    programs both ways; the saved registers checked again; `go test
+    ./...` (the multiuser tests by themselves first, the host being a
+    smaller one today). The images written in PL/I are rebuilt.

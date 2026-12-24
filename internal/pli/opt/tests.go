@@ -121,7 +121,16 @@ func (t *tester) improve(i int) {
 	case (it.Opcode == "BBS" || it.Opcode == "BBC") && ops[0] == "#0" && isRegister(ops[1]):
 		it.Opcode, it.Operands = map[string]string{"BBS": "BLBS", "BBC": "BLBC"}[it.Opcode], ops[1:]
 
-	case it.Opcode == "MOVL" && isRegister(ops[0]) && ops[0] == ops[1] && t.unread(i+1):
+	case (it.Opcode == "MOVL" || it.Opcode == "MOVQ") && isRegister(ops[0]) && ops[0] == ops[1] && t.unread(i+1):
+		t.c.Items[i] = nil
+
+	case len(it.Opcode) == 4 && strings.HasPrefix(it.Opcode, "MOV") && strings.Contains("FDG", it.Opcode[3:]) &&
+		isRegister(ops[0]) && ops[0] == ops[1] && t.unread(i+1) && t.floatJustMade(i, ops[0]):
+		// A floating value moved to its own register: nothing, when the
+		// instruction before it is the floating one that put the value
+		// there. (After anything else the move stays: it faults on bits
+		// that are no floating number, and the program as written moves
+		// them from one variable to another.)
 		t.c.Items[i] = nil
 
 	case it.Opcode == "PUSHL" && ops[0] == "#0":
@@ -342,6 +351,36 @@ func (t *tester) unread(i int) bool {
 	}
 
 	return true
+}
+
+// floatJustMade reports whether the instruction before item i, with no
+// label between, is a floating instruction of two or three operands that
+// wrote the register: an operation's result or a moved value, which is a
+// floating number or the instruction would have faulted.
+func (t *tester) floatJustMade(i int, reg string) bool {
+	for k := i - 1; k >= 0; k-- {
+		before := t.c.Items[k]
+
+		switch {
+		case before == nil || before.Kind == macgen.Text:
+			continue
+		case before.Kind != macgen.Instruction || len(before.Operands) < 2 || before.Operands[len(before.Operands)-1] != reg:
+			return false
+		}
+
+		name := strings.TrimRight(before.Opcode, "23")
+		last := name[len(name)-1:]
+
+		for _, op := range []string{"ADD", "SUB", "MUL", "DIV", "MOV", "MNEG", "CVT"} {
+			if strings.HasPrefix(name, op) && strings.Contains("FDG", last) && !strings.HasPrefix(name, "MOVA") {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	return false
 }
 
 // isRegister reports whether an operand is a general register by itself:

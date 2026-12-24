@@ -1060,6 +1060,12 @@ func (g *routineGen) mask() string {
 	var cells [12]bool
 	for _, s := range g.r.Registers {
 		cells[s.Register] = true
+
+		// A cell of eight bytes (a FLOAT BINARY(53) value) is in its
+		// register and the next.
+		if s.Size == 8 {
+			cells[s.Register+1] = true
+		}
 	}
 
 	for r := 2; r < len(cells); r++ {

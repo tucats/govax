@@ -158,6 +158,36 @@ import (
 // (touches): so a web's life reaches to the PUT that prints it, and GET
 // begins a new one.
 //
+// # Floating values
+//
+// A floating value is a candidate too (floatCandidates): the VAX's
+// floating instructions take a register as an operand as readily as
+// memory. A FLOAT BINARY(24) value, four bytes, is in one register. A
+// FLOAT BINARY(53) value, eight bytes, is in two that follow each other,
+// which the instruction names by the first: ADDD3 R2,R4,R6 adds the value
+// in R2 and R3 to the one in R4 and R5 and leaves the sum in R6 and R7.
+// So such a web has a width of two: it takes two registers side by side,
+// it is in the way of any neighbor that wants either, and everything the
+// pass asks about a register it asks about both (units).
+//
+//	S = S + X(I) * Y(I);     MULD3  X[R6],Y[R6],T.$F1(FP)      before
+//	                         ADDD2  T.$F1(FP),T.S(FP)
+//
+//	                         MULD3  X[R6],Y[R6],R0             after
+//	                         ADDD2  R0,R8
+//
+// A function's floating value comes back in R0 and R1, and so does a
+// mathematical routine's (SQRT): the web that receives it may stay there,
+// as a call's longword result stays in R0. A mathematical routine is
+// given its arguments' addresses, so a value passed to one has its frame
+// slot written before the call (touches), as PLIGRTL's have.
+//
+// Where the pass itself copies a floating value between its register and
+// its frame slot, it copies the bits (MOVL, MOVQ), not the number: a
+// floating move faults on bits that are no number, which is what a
+// variable not yet set may hold, and the program as written wouldn't have
+// moved it.
+//
 // # Addresses
 //
 // Two kinds of slot hold an address that doesn't change while the routine
@@ -297,6 +327,12 @@ type allocator struct {
 	// PLIGRTL is given, which keep a home in the frame.
 	slots, synced map[*ir.Slot]bool
 
+	// byRef are the floating candidates that some mathematical routine
+	// is given the address of (a MathCall's argument): at that call the
+	// frame slot must hold the value, as at a PLIGRTL call for a synced
+	// slot.
+	byRef map[*ir.Slot]bool
+
 	// args are the candidates that are parameters' addresses in the
 	// argument list, and homed those whose frame slot is written at
 	// every store though a register holds the value too (the file's
@@ -334,8 +370,14 @@ type allocator struct {
 	// references weighted by loops, less what keeping its home costs.
 	saving []int
 
-	// register is each web's register, -1 for none.
+	// register is each web's register, -1 for none: for a web that takes
+	// two (width), the first of them.
 	register []int
+
+	// width is how many registers each web takes: one, or two for a
+	// floating value of eight bytes (the file's comment, "Floating
+	// values"), which is in a register and the one after it.
+	width []int
 
 	// What the scratch registers' sharing needs (the file's comment,
 	// "The scratch registers"), each by the statement's or terminator's
@@ -372,8 +414,12 @@ type copyPair struct {
 // calls a PLIGRTL routine reads every slot whose address PLIGRTL may
 // hold, and stores into it unless the routine only reads (onlyReads).
 func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
+	// A mathematical routine reads its arguments through their
+	// addresses: SQRT(S) is given S's frame slot.
+	reads = a.passed(b.Stmts[i])
+
 	if len(a.synced) == 0 {
-		return nil, nil
+		return reads, nil
 	}
 
 	touched, written := false, false
@@ -386,13 +432,15 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 	}
 
 	if !touched {
-		return nil, nil
+		return reads, nil
 	}
 
 	// In the frame's order, so that the webs come out the same each time.
 	for _, slot := range a.r.Slots {
 		if a.synced[slot] {
-			reads = append(reads, slot)
+			if !slices.Contains(reads, slot) {
+				reads = append(reads, slot)
+			}
 
 			if written {
 				stores = append(stores, slot)
@@ -403,12 +451,43 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 	return reads, stores
 }
 
+// passed are the candidate slots a statement passes by reference to a
+// mathematical routine: a MathCall's arguments.
+func (a *allocator) passed(st ir.Stmt) []*ir.Slot {
+	call, ok := st.(*ir.MathCall)
+	if !ok {
+		return nil
+	}
+
+	var list []*ir.Slot
+
+	for _, arg := range call.Args {
+		if slot := arg.At.Slot; slot != nil && a.slots[slot] && a.byRef[slot] && !slices.Contains(list, slot) {
+			list = append(list, slot)
+		}
+	}
+
+	return list
+}
+
 // findCandidates finds the candidate slots and their webs, and reports
 // whether there are any.
 func (a *allocator) findCandidates() bool {
 	a.slots, a.synced = map[*ir.Slot]bool{}, map[*ir.Slot]bool{}
 
 	for slot := range cellCandidates(a.r, a.s) {
+		a.slots[slot] = true
+
+		if a.s.sum.rtl[slot] {
+			a.synced[slot] = true
+		}
+	}
+
+	// The floating values (the file's comment, "Floating values").
+	floats, byRef := floatCandidates(a.r, a.s)
+	a.byRef = byRef
+
+	for slot := range floats {
 		a.slots[slot] = true
 
 		if a.s.sum.rtl[slot] {
@@ -471,6 +550,15 @@ func (a *allocator) findCandidates() bool {
 		if len(w.reads) > 0 || len(w.stores) > 0 {
 			a.number[w] = len(a.webs)
 			a.webs = append(a.webs, w)
+		}
+	}
+
+	a.width = make([]int, len(a.webs))
+
+	for n, w := range a.webs {
+		a.width[n] = 1
+		if w.slot.Size == 8 {
+			a.width[n] = 2
 		}
 	}
 
@@ -605,6 +693,13 @@ func (a *allocator) interferences() {
 						}
 					}
 				}
+
+				// And a floating value moved to another of its format.
+				if c, ok := b.Stmts[i].(*ir.FloatMove); ok && c.From.Format == c.To.Format && plainSlot(c.To.At) && plainSlot(c.From.At) {
+					if w := a.ws.read[siteSlot{site{b, i}, c.From.At.Slot}]; w != nil {
+						from = a.number[w]
+					}
+				}
 			}
 
 			for _, x := range stored {
@@ -719,8 +814,8 @@ func (a *allocator) scratch() {
 			// have the registers the call changes.
 			result := -1
 
-			if call, ok := node.(*ir.Call); ok && call.Result != nil && !call.Quad {
-				if w := a.ws.stored[siteSlot{here, call.Result.Slot}]; w != nil && plainSlot(*call.Result) {
+			if slot := arrivesInR0(node); slot != nil {
+				if w := a.ws.stored[siteSlot{here, slot}]; w != nil {
 					// (Not one the call also reads: that value must
 					// come through the pushing of the arguments.)
 					if x, ok := a.number[w]; ok && !slices.Contains(a.readsAt[here], x) {
@@ -793,7 +888,7 @@ func (a *allocator) survey() map[any]codegen.Scratch {
 	for w, x := range a.webs {
 		if _, done := was[x.slot]; !done && a.saving[w] > 0 {
 			was[x.slot] = *x.slot
-			x.slot.InRegister, x.slot.Register, x.slot.Arg = true, numRegs-1, 0
+			x.slot.InRegister, x.slot.Register, x.slot.Arg = true, numRegs-a.width[w], 0
 		}
 	}
 
@@ -825,7 +920,37 @@ func (a *allocator) hints(here site, node any) {
 				a.hint[a.number[w]] = 0
 			}
 		}
+
+		// A function's value in R0 and R1 (a floating one).
+		if x.Result != nil && plainSlot(*x.Result) {
+			if w := a.ws.read[siteSlot{here, x.Result.Slot}]; w != nil {
+				a.hint[a.number[w]] = 0
+			}
+		}
 	}
+}
+
+// arrivesInR0 is the slot a statement stores the value a routine left in
+// R0 (and R1) into, as the last thing it does: a call's result, and the
+// result of a MathCall or a Power that comes back in registers. nil for
+// any other statement.
+func arrivesInR0(node any) *ir.Slot {
+	switch x := node.(type) {
+	case *ir.Call:
+		if x.Result != nil && plainSlot(*x.Result) {
+			return x.Result.Slot
+		}
+	case *ir.MathCall:
+		if plainSlot(x.To.At) && x.To.Size() <= 8 {
+			return x.To.At.Slot
+		}
+	case *ir.Power:
+		if plainSlot(x.To.At) && x.To.Size() <= 8 {
+			return x.To.At.Slot
+		}
+	}
+
+	return nil
 }
 
 // fits reports whether web w may have scratch register reg: at every
@@ -838,13 +963,15 @@ func (a *allocator) hints(here site, node any) {
 func (a *allocator) fits(w, reg int) (ok bool, pushed int) {
 	var added [numScratch]bool
 
+	mine := a.units(w, reg)
+
 	for _, here := range a.sitesOf[w] {
 		need := a.need[here]
 		if need == 0 {
 			continue
 		}
 
-		taken := a.scratchAt[here] | 1<<reg
+		taken := a.scratchAt[here] | uint8(mine)
 
 		if room := numScratch - bits.OnesCount8(taken); room < max(need, 2) {
 			return false, 0
@@ -881,14 +1008,20 @@ func (a *allocator) fits(w, reg int) (ok bool, pushed int) {
 func (a *allocator) choose(w int, taken uint16, copy int) int {
 	best, bestCost, bestRank := -1, 0, 0
 
-	for reg := numRegs - 1; reg >= 0; reg-- {
-		if (taken|a.forbid[w])&(1<<reg) != 0 {
+	for reg := numRegs - a.width[w]; reg >= 0; reg-- {
+		mine := a.units(w, reg)
+		if (taken|a.forbid[w])&mine != 0 {
 			continue
 		}
 
+		// Each of the web's registers that the entry mask doesn't have
+		// yet is one more to save.
 		cost := 0
-		if free&(1<<reg) == 0 && !a.inMask[reg] {
-			cost = 1
+
+		for unit := reg; unit < reg+a.width[w]; unit++ {
+			if free&(1<<unit) == 0 && !a.inMask[unit] {
+				cost++
+			}
 		}
 
 		if reg < numScratch {
@@ -919,22 +1052,32 @@ func (a *allocator) choose(w int, taken uint16, copy int) int {
 	return best
 }
 
+// units is the registers web w has if its register is reg, a bit each:
+// reg, and for a web two registers wide the one after it.
+func (a *allocator) units(w, reg int) uint16 {
+	return (1<<a.width[w] - 1) << reg
+}
+
 // take gives web w register reg: the places it is busy at know of it,
 // and the entry mask has it, with any register the statements' values
 // are pushed up into.
 func (a *allocator) take(w, reg int) {
 	a.register[w] = reg
 
-	if reg >= 2 {
-		a.inMask[reg] = true
+	for unit := reg; unit < reg+a.width[w]; unit++ {
+		if unit >= 2 {
+			a.inMask[unit] = true
+		}
 	}
 
 	if reg >= numScratch {
 		return
 	}
 
+	mine := uint8(a.units(w, reg))
+
 	for _, here := range a.sitesOf[w] {
-		a.scratchAt[here] |= 1 << reg
+		a.scratchAt[here] |= mine
 
 		taken, top := a.scratchAt[here], 0
 
@@ -1001,10 +1144,17 @@ func (a *allocator) weigh() {
 				times = readCounts(nil, b.End, a.slots)
 			}
 
+			// What the statement passes by reference is read from its
+			// frame slot whatever register holds it: nothing saved.
+			var passed []*ir.Slot
+			if i < len(b.Stmts) {
+				passed = a.passed(b.Stmts[i])
+			}
+
 			// Each read the statement makes of the slot is a read from
 			// memory saved: four subscripts of J are four.
 			for _, slot := range named {
-				if w := a.ws.read[siteSlot{here, slot}]; w != nil {
+				if w := a.ws.read[siteSlot{here, slot}]; w != nil && !slices.Contains(passed, slot) {
 					a.saving[a.number[w]] += useSaving * weight * times[slot]
 				}
 			}
@@ -1017,7 +1167,7 @@ func (a *allocator) weigh() {
 			read, stored := a.touches(b, i)
 
 			for _, slot := range read {
-				if w := a.ws.read[siteSlot{here, slot}]; w != nil && !slices.Contains(named, slot) {
+				if w := a.ws.read[siteSlot{here, slot}]; w != nil && (!slices.Contains(named, slot) || slices.Contains(passed, slot)) {
 					a.saving[a.number[w]] -= syncCost * weight
 				}
 			}
@@ -1061,10 +1211,12 @@ func (a *allocator) color() {
 
 	joined := a.coalesce(in)
 
+	// A web's degree is the registers its neighbors take: one that takes
+	// two counts twice.
 	in.each(func(w int) {
 		a.neighbors[w].each(func(x int) {
 			if in.has(x) {
-				degree[w]++
+				degree[w] += a.width[x]
 			}
 		})
 	})
@@ -1080,8 +1232,11 @@ func (a *allocator) color() {
 		left.each(func(w int) {
 			switch {
 			case easy:
-			case degree[w] < numRegs-bits.OnesCount16(a.forbid[w]):
+			case degree[w]*a.width[w] < numRegs-bits.OnesCount16(a.forbid[w]):
 				// Sure of a color: the first such, in the webs' order.
+				// (A web that takes two registers needs two side by
+				// side, and each register a neighbor has can spoil two
+				// such places.)
 				next, easy = w, true
 			case next < 0 || a.saving[w]*(degree[next]+1) < a.saving[next]*(degree[w]+1):
 				// Else the least saving for each neighbor it would free
@@ -1099,7 +1254,7 @@ func (a *allocator) color() {
 
 		a.neighbors[next].each(func(x int) {
 			if left.has(x) {
-				degree[x]--
+				degree[x] -= a.width[next]
 			}
 		})
 	}
@@ -1119,7 +1274,7 @@ func (a *allocator) color() {
 
 		a.neighbors[w].each(func(x int) {
 			if reg := a.register[x]; reg >= 0 {
-				taken |= 1 << reg
+				taken |= a.units(x, reg)
 			}
 		})
 
@@ -1129,7 +1284,7 @@ func (a *allocator) color() {
 		copy := -1
 
 		for _, x := range a.copies[w] {
-			if reg := a.register[x]; reg >= 0 && taken&(1<<reg) == 0 {
+			if reg := a.register[x]; reg >= 0 && taken&a.units(w, reg) == 0 {
 				copy = reg
 
 				break
@@ -1144,17 +1299,20 @@ func (a *allocator) color() {
 	// A register that doesn't save more than its save and restore cost
 	// is given back. R0 and R1 aren't saved, and a register the routine's
 	// code changes whatever the webs do (base) is saved anyway.
+	// (A web in two registers saves through both: half through each.)
 	var saved [numRegs]int
 
 	for w, reg := range a.register {
-		if reg >= 0 {
-			saved[reg] += a.saving[w]
+		for unit := reg; reg >= 0 && unit < reg+a.width[w]; unit++ {
+			saved[unit] += a.saving[w] / a.width[w]
 		}
 	}
 
 	for w, reg := range a.register {
-		if reg >= 2 && !base[reg] && saved[reg] <= saveCost {
-			a.register[w] = -1
+		for unit := reg; reg >= 0 && unit < reg+a.width[w]; unit++ {
+			if unit >= 2 && !base[unit] && saved[unit] <= saveCost {
+				a.register[w] = -1
+			}
 		}
 	}
 
@@ -1219,7 +1377,7 @@ func (a *allocator) coalesce(in bitset) []int {
 
 	for _, p := range pairs {
 		x, y := find(p.to), find(p.from)
-		if x == y || !in.has(x) || !in.has(y) || a.neighbors[x].has(y) {
+		if x == y || !in.has(x) || !in.has(y) || a.neighbors[x].has(y) || a.width[x] != a.width[y] {
 			continue
 		}
 
@@ -1232,11 +1390,11 @@ func (a *allocator) coalesce(in bitset) []int {
 		both.addAll(a.neighbors[y])
 		both.each(func(z int) {
 			if in.has(z) {
-				count++
+				count += a.width[z]
 			}
 		})
 
-		if count >= numRegs-bits.OnesCount16(forbid) {
+		if count*a.width[x] >= numRegs-bits.OnesCount16(forbid) {
 			continue
 		}
 
@@ -1286,7 +1444,7 @@ func (a *allocator) rewrite() {
 		k := key{home, reg}
 
 		if cells[k] == nil {
-			cells[k] = &ir.Slot{Name: home.Name, Kind: home.Kind, Size: 4, Sym: home.Sym, Note: home.Note,
+			cells[k] = &ir.Slot{Name: home.Name, Kind: home.Kind, Size: home.Size, Sym: home.Sym, Note: home.Note,
 				Routine: a.r, Indirect: home.Indirect, InRegister: true, Register: reg}
 			a.r.Registers = append(a.r.Registers, cells[k])
 		}
@@ -1351,15 +1509,18 @@ func (a *allocator) rewrite() {
 	holdAt := func(here site) ir.Hold {
 		var h ir.Hold
 
+		// (The scratch registers are the low six bits of a web's.)
+		const scratch = 1<<numScratch - 1
+
 		for _, w := range a.busyAt[here] {
-			if reg := a.register[w]; reg >= 0 && reg < numScratch {
-				h.Busy |= 1 << reg
+			if reg := a.register[w]; reg >= 0 {
+				h.Busy |= uint8(a.units(w, reg) & scratch)
 			}
 		}
 
 		for _, w := range a.keptAt[here] {
-			if reg := a.register[w]; reg >= 0 && reg < numScratch {
-				h.Kept |= 1 << reg
+			if reg := a.register[w]; reg >= 0 {
+				h.Kept |= uint8(a.units(w, reg) & scratch)
 			}
 		}
 
@@ -1381,8 +1542,20 @@ func (a *allocator) rewrite() {
 		for i := 0; i <= len(b.Stmts); i++ {
 			here := site{b, i}
 
+			// What the statement passes by reference (a mathematical
+			// routine's arguments) stays the frame slot, which is made
+			// current before it.
+			var passed []*ir.Slot
+			if i < len(b.Stmts) {
+				passed = a.passed(b.Stmts[i])
+			}
+
 			rw := &rewriter{
 				mem: func(m ir.Mem) ir.Mem {
+					if slices.Contains(passed, m.Slot) {
+						return m
+					}
+
 					if w := a.ws.read[siteSlot{here, m.Slot}]; w != nil && m.Frame == nil {
 						if cell := cellOf[a.number[w]]; cell != nil {
 							m.Slot = cell
@@ -1407,11 +1580,11 @@ func (a *allocator) rewrite() {
 			// add puts a statement of the pass's own beside the one
 			// here: a store of a home or a load of a cell, which needs
 			// no register of its own and changes none but the cell it
-			// loads (loaded, -1 for a store).
+			// loads (the web loaded's, -1 for a store).
 			add := func(sync ir.Stmt, loaded int) {
 				h := ir.Hold{Busy: hold.Busy, Kept: hold.Busy}
-				if loaded >= 0 && loaded < numScratch {
-					h.Kept &^= 1 << loaded
+				if loaded >= 0 {
+					h.Kept &^= uint8(a.units(loaded, a.register[loaded]) & (1<<numScratch - 1))
 				}
 
 				a.r.Held[sync] = h
@@ -1427,7 +1600,7 @@ func (a *allocator) rewrite() {
 
 				for w, x := range a.webs {
 					if a.args[x.slot] && cellOf[w] != nil {
-						add(&ir.Assign{To: ir.Mem{Slot: cellOf[w]}, Value: &ir.Load{From: ir.Mem{Slot: x.slot}, W: ir.Long}}, a.register[w])
+						add(&ir.Assign{To: ir.Mem{Slot: cellOf[w]}, Value: &ir.Load{From: ir.Mem{Slot: x.slot}, W: ir.Long}}, w)
 					}
 				}
 			}
@@ -1453,7 +1626,7 @@ func (a *allocator) rewrite() {
 					continue
 				}
 
-				add(&ir.Assign{To: ir.Mem{Slot: slot}, Value: &ir.Load{From: ir.Mem{Slot: cellOf[a.number[w]]}, W: ir.Long}}, -1)
+				add(bitCopy(slot, cellOf[a.number[w]]), -1)
 				current[a.number[w]] = true
 			}
 
@@ -1475,7 +1648,7 @@ func (a *allocator) rewrite() {
 			// names.
 			if named != nil && a.homed[named] {
 				if w := a.ws.stored[siteSlot{here, named}]; w != nil && cellOf[a.number[w]] != nil {
-					add(&ir.Assign{To: ir.Mem{Slot: named}, Value: &ir.Load{From: ir.Mem{Slot: cellOf[a.number[w]]}, W: ir.Long}}, -1)
+					add(bitCopy(named, cellOf[a.number[w]]), -1)
 					current[a.number[w]] = true
 				}
 			}
@@ -1489,13 +1662,217 @@ func (a *allocator) rewrite() {
 					continue
 				}
 
-				add(&ir.Assign{To: ir.Mem{Slot: cellOf[a.number[w]]}, Value: &ir.Load{From: ir.Mem{Slot: slot}, W: ir.Long}}, a.register[a.number[w]])
+				add(bitCopy(cellOf[a.number[w]], slot), a.number[w])
 				current[a.number[w]] = true
 			}
 		}
 
 		b.Stmts = out
 	}
+}
+
+// bitCopy is a statement that copies a slot's bytes to another of its
+// size, a home's to its register cell or back: a longword's as a longword
+// (MOVL), a quadword's as a quadword (MOVQ). A floating value is copied as
+// those bits too, not by a floating move, which would fault on a value
+// that is no floating number (a variable never set), where the program as
+// written moves nothing at all.
+func bitCopy(to, from *ir.Slot) ir.Stmt {
+	if to.Size == 8 {
+		return &ir.Move{To: ir.Text{At: ir.Mem{Slot: to}, Length: 8}, From: ir.Text{At: ir.Mem{Slot: from}, Length: 8}, Apart: true}
+	}
+
+	return &ir.Assign{To: ir.Mem{Slot: to}, Value: &ir.Load{From: ir.Mem{Slot: from}, W: ir.Long}}
+}
+
+// floatCandidates are the slots that hold a floating value and may be
+// kept in registers (the file's comment, "Floating values"): a slot of
+// four bytes (FLOAT BINARY(24), one register) or eight (FLOAT BINARY(53),
+// two), every reference to which, in the routine, is a floating operand
+// of the slot's whole size and one format, read or stored where it is.
+//
+// That leaves out a slot some statement reaches in parts or as something
+// else (a complex value's half, its bytes as a string) and one whose
+// address is taken. A mathematical routine takes its arguments by
+// reference: a slot passed to one may still be a candidate (byRef says
+// which are passed), its frame slot written before the call. As for
+// longwords, a slot an ON-unit or a nested
+// routine could reach is left out, and so, with /DEBUG's symbols, is a
+// variable the program declares: the debugger is told only of longwords
+// in registers.
+func floatCandidates(r *ir.Routine, s *Storage) (candidates, byRef map[*ir.Slot]bool) {
+	// Every reference to each slot, of any kind; an address taken.
+	refs := map[*ir.Slot]int{}
+	bad := map[*ir.Slot]bool{}
+
+	all := &rewriter{
+		inner: true,
+		value: func(v ir.Value) ir.Value {
+			if a, ok := v.(*ir.Addr); ok && a.Of.Slot != nil {
+				bad[a.Of.Slot] = true
+			}
+
+			return v
+		},
+		mem: func(m ir.Mem) ir.Mem {
+			if m.Slot != nil {
+				refs[m.Slot]++
+			}
+
+			return m
+		},
+		stored: func(m ir.Mem) ir.Mem {
+			if m.Slot != nil {
+				refs[m.Slot]++
+			}
+
+			return m
+		},
+	}
+
+	// The references that are whole floating operands, and their format.
+	whole := map[*ir.Slot]int{}
+	format := map[*ir.Slot]ir.Floating{}
+
+	use := func(f ir.Floating) {
+		slot := f.At.Slot
+		if slot == nil {
+			return
+		}
+
+		if !plainSlot(f.At) || f.Complex || f.Size() != slot.Size {
+			bad[slot] = true
+
+			return
+		}
+
+		if old, seen := format[slot]; seen && old.Format != f.Format {
+			bad[slot] = true
+		}
+
+		format[slot] = f
+		whole[slot]++
+	}
+
+	byRef = map[*ir.Slot]bool{}
+
+	var cond func(ir.Cond)
+
+	cond = func(c ir.Cond) {
+		switch c := c.(type) {
+		case *ir.FloatCmp:
+			use(c.Left)
+			use(c.Right)
+		case *ir.And:
+			cond(c.Left)
+			cond(c.Right)
+		case *ir.Or:
+			cond(c.Left)
+			cond(c.Right)
+		case *ir.Not:
+			cond(c.Of)
+		}
+	}
+
+	for _, b := range r.Blocks {
+		all.stmts(b.Stmts)
+		all.term(b.End)
+
+		for _, st := range b.Stmts {
+			switch x := st.(type) {
+			case *ir.Float:
+				use(x.Left)
+				use(x.Right)
+				use(x.To)
+			case *ir.FloatMove:
+				use(x.From)
+				use(x.To)
+			case *ir.LongToFloat:
+				use(x.To)
+			case *ir.FloatToLong:
+				use(x.From)
+			case *ir.Power:
+				use(x.Base)
+				use(x.Real)
+				use(x.To)
+			case *ir.MathCall:
+				// The arguments are passed by reference: read from the
+				// frame slot, which the allocator keeps up at the call
+				// (touches).
+				for _, arg := range x.Args {
+					use(arg)
+
+					if arg.At.Slot != nil {
+						byRef[arg.At.Slot] = true
+					}
+				}
+
+				// A result too long for R0 and R1 is written through
+				// its address.
+				if x.To.Size() > 8 {
+					if x.To.At.Slot != nil {
+						bad[x.To.At.Slot] = true
+					}
+				} else {
+					use(x.To)
+				}
+			case *ir.Call:
+				// A function's value from R0 and R1.
+				if x.Quad && x.Result != nil && plainSlot(*x.Result) && x.Result.Slot.Size == 8 {
+					whole[x.Result.Slot]++
+				}
+			}
+		}
+
+		switch t := b.End.(type) {
+		case *ir.Branch:
+			cond(t.If)
+		case *ir.Return:
+			// The function's own value, moved to R0 and R1.
+			if t.Result != nil && plainSlot(*t.Result) && t.Result.Slot.Size == 8 {
+				whole[t.Result.Slot]++
+			}
+		}
+	}
+
+	touched := touchedInCondition(r, s)
+	candidates = map[*ir.Slot]bool{}
+
+	for _, slot := range r.Slots {
+		switch {
+		case slot.Size != 4 && slot.Size != 8,
+			bad[slot] || whole[slot] == 0 || whole[slot] != refs[slot] || touched[slot],
+			format[slot].At.Slot == nil && slot.Size == 4,
+			slot.Kind != ir.Variable && slot.Kind != ir.Temporary && slot.Kind != ir.FloatTemporary,
+			s.sum.taken[slot] || s.sum.escaped[slot] || s.reachedByNested(slot),
+			s.sum.wholeVariables && slot.Sym != nil:
+			continue
+		}
+
+		candidates[slot] = true
+	}
+
+	return candidates, byRef
+}
+
+// touchedInCondition are the slots PLIGRTL may touch from inside a
+// branch's condition: a home can't be written and read back around such a
+// call (the pass keeps homes up around statements), so the slot stays in
+// memory.
+func touchedInCondition(r *ir.Routine, s *Storage) map[*ir.Slot]bool {
+	touched := map[*ir.Slot]bool{}
+
+	for _, b := range r.Blocks {
+		for _, c := range s.TermEffects(b.End).Calls {
+			for _, slot := range r.Slots {
+				if s.sum.rtl[slot] && c.rtl() && s.CallTouches(c, whole(slot)) {
+					touched[slot] = true
+				}
+			}
+		}
+	}
+
+	return touched
 }
 
 // arrives reports whether a statement only takes in what the caller left
@@ -1645,17 +2022,8 @@ func cellCandidates(r *ir.Routine, s *Storage) map[*ir.Slot]int {
 		count.term(b.End)
 	}
 
-	// A home PLIGRTL may touch from inside a branch's condition
-	// can't be written and read back around the call (syncHome works on
-	// statements): its slot stays in memory.
-	for _, b := range r.Blocks {
-		for _, c := range s.TermEffects(b.End).Calls {
-			for _, slot := range r.Slots {
-				if s.sum.rtl[slot] && c.rtl() && s.CallTouches(c, whole(slot)) {
-					bad[slot] = true
-				}
-			}
-		}
+	for slot := range touchedInCondition(r, s) {
+		bad[slot] = true
 	}
 
 	candidates := map[*ir.Slot]int{}

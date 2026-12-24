@@ -159,9 +159,12 @@ func (ws *webSet) join(pick func(*ir.Slot) bool) {
 	}
 }
 
-// definesSlot is the slot a statement stores the whole of, a longword,
-// directly: nil if it stores none that way. These are the stores
-// registers.go's cellCandidates allows a candidate.
+// definesSlot is the slot a statement stores the whole of, nil if it
+// stores none so: a longword slot stored as a longword (an assignment, a
+// call's value, a conversion to a longword), or a floating slot stored as
+// a floating value of its size (definesFloat). Which slots these are
+// asked of is the caller's business: the register allocator's candidates
+// are slots that are only ever read and stored whole.
 func definesSlot(st ir.Stmt) *ir.Slot {
 	var to *ir.Mem
 
@@ -171,13 +174,17 @@ func definesSlot(st ir.Stmt) *ir.Slot {
 			to = &x.To
 		}
 	case *ir.Call:
-		if !x.Quad {
+		// The value from R0, or with Quad from R0 and R1: a longword
+		// slot's whole, or a quadword slot's.
+		if x.Result != nil && plainSlot(*x.Result) && (x.Result.Slot.Size == 8) == x.Quad {
 			to = x.Result
 		}
 	case *ir.PackedToLong:
 		to = &x.To
 	case *ir.FloatToLong:
 		to = &x.To
+	default:
+		return definesFloat(st)
 	}
 
 	if to == nil || !plainSlot(*to) {
@@ -185,6 +192,36 @@ func definesSlot(st ir.Stmt) *ir.Slot {
 	}
 
 	return to.Slot
+}
+
+// definesFloat is the slot a statement stores a floating value into, the
+// whole of the slot: the result of a floating operation, a move, a
+// conversion from a longword, or a routine's value that comes back in R0
+// (and R1). nil for any other statement, and for a result of another size
+// than its slot (a complex value, half of one).
+func definesFloat(st ir.Stmt) *ir.Slot {
+	var to ir.Floating
+
+	switch x := st.(type) {
+	case *ir.Float:
+		to = x.To
+	case *ir.FloatMove:
+		to = x.To
+	case *ir.LongToFloat:
+		to = x.To
+	case *ir.Power:
+		to = x.To
+	case *ir.MathCall:
+		to = x.To
+	default:
+		return nil
+	}
+
+	if !plainSlot(to.At) || to.Complex || to.Size() != to.At.Slot.Size {
+		return nil
+	}
+
+	return to.At.Slot
 }
 
 // readsOfSlots are the slots among those given that a statement or a

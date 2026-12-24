@@ -186,7 +186,12 @@ func (g *routineGen) writeMap(w *macgen.Writer) {
 	// docs/planning/PHASE-131 - PLI optimizer.md): where to look for them
 	// in a debugger.
 	for _, s := range g.r.Registers {
-		rows = append(rows, []string{s.Name, s.Note + ", kept in a register", register(s.Register), ""})
+		where := register(s.Register)
+		if s.Size == 8 {
+			where += ":" + register(s.Register+1)
+		}
+
+		rows = append(rows, []string{s.Name, s.Note + ", kept in a register", where, ""})
 	}
 
 	for _, s := range g.r.Statics {

@@ -59,7 +59,9 @@ type Pass struct {
 //     byte offset stepped with its loop rather than multiplied on each
 //     reference;
 //
-//   - registers (registers.go): the longwords used most kept in R6 to R11.
+//   - registers (registers.go): each value's separate lives given
+//     registers, R0 to R11, where that saves more than it costs:
+//     longwords, floating values, parameters' addresses, the static link.
 //
 // Forward runs again after linkage, for what the returns leave, and after
 // each round of loop invariants: a computation hoisted leaves a copy of
