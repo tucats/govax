@@ -72,8 +72,8 @@ func numbered(from, n int) string {
 // lines; new output leaves the view on what it showed; a key typed
 // brings it back to the screen; a scrollback of 0 hides the bar and
 // widens the screen, and the host hears of the new size; Clear forgets
-// the lines kept; and the size is a setting kept in the browser, the
-// lines are not.
+// the lines kept, and so does a logout, the screen's text kept; and the
+// size is a setting kept in the browser, the lines are not.
 func TestBrowserScrollback(t *testing.T) {
 	t.Parallel()
 
@@ -243,6 +243,38 @@ func TestBrowserScrollback(t *testing.T) {
 	}
 
 	eventually(t, keptText, func() bool { return keptText() == "0 kept" })
+
+	// A logout, with the view scrolled back: the lines forgotten, the
+	// view on the screen, and the screen's text kept.
+	_, _ = s.line.Write([]byte(numbered(1, 100)))
+	eventually(t, func() string { return "lines kept before the logout" },
+		func() bool { return scrollbackOf(t, b).Lines == 20 })
+	pageClick(t, b, "#settings-button")
+	pageEval(t, b, `document.querySelector("#area").dispatchEvent(
+		new WheelEvent("wheel", {deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true}))`)
+
+	if got := scrollbackOf(t, b).Offset; got != 3 {
+		t.Fatalf("before the logout the view is %d back, not 3", got)
+	}
+
+	s.line.HangUp()
+	eventually(t, func() string { return fmt.Sprintf("after the logout: %+v", scrollbackOf(t, b)) },
+		func() bool { sb := scrollbackOf(t, b); return sb.Lines == 0 && sb.Offset == 0 })
+
+	if got := pageString(t, b, "govaxTerminal.connection()"); got != "loggedout" {
+		t.Errorf("the connection's state: %s, want loggedout", got)
+	}
+
+	if !strings.Contains(pageString(t, b, "govaxTerminal.picture()"), "L100") {
+		t.Errorf("the logout cleared the screen:\n%s", pageString(t, b, "govaxTerminal.picture()"))
+	}
+
+	// Return: a new session, which the next step's reload ends.
+	if err := b.Key("RETURN"); err != nil {
+		t.Fatal(err)
+	}
+
+	s = h.session(t)
 
 	// Loaded again: the size kept, the lines not.
 	_, _ = s.line.Write([]byte(numbered(1, 100)))

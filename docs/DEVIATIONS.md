@@ -4427,7 +4427,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     resize. The view is moved by the wheel, the page's own scroll bar, and Shift with Page
     Up, Page Down, Home, and End (without Shift these are PREV, NEXT, FIND, SELECT); a key
     typed or a paste returns it to the screen, and output while it is back leaves it on
-    what it showed. The lines live in the page's memory only, and survive a reconnection.
+    what it showed. The lines live in the page's memory only; a logout forgets them, and a
+    lost connection or a shutdown keeps them.
   - The answerback is empty until set in the settings, printable ASCII up to 20 characters.
     *(Resolved in Phase 189: control characters too, as a VT100's SET-UP takes them, each
     written by its name in angle brackets, `<CR>`, as terminal scripts write one.)*

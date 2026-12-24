@@ -211,6 +211,15 @@ function connect(firstKey) {
     state(s) {
       status.showState(s, STATE_HINTS[s] ?? "");
       document.title = s === "connected" ? "govax" : `govax (${s})`;
+      // A logout forgets the lines kept, so that on a shared browser the
+      // next person to log in can't scroll back through the session
+      // before theirs. The screen keeps its text, as a VMS terminal's
+      // does. A lost connection or a shutdown keeps them: the session
+      // ended without its user, who may want to see what came last.
+      if (s === "loggedout") {
+        scrollback.clear();
+        draw();
+      }
     },
   });
   return c;

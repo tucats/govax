@@ -2149,9 +2149,12 @@ run no others. What the terminal has sent and received, the password
 typed at `Password:` among it, stays in the page's memory while the
 tab is open, as a terminal's screen does, and goes when the tab is
 closed. So do the lines kept to scroll back to: they are never stored
-or sent anywhere, and they last through a logout and the next login in
-the same tab, as the screen's text does. On a shared computer, close
-the tab when you are done, or press **Clear** in the settings.
+or sent anywhere, and LOGOUT forgets them, so the next person to log in
+at the tab can't scroll back through your session. The screen's text
+stays after LOGOUT, as a terminal's does, and the lines stay when the
+connection is lost or the system shuts down. On a shared computer,
+close the tab when you are done; **Clear** in the settings forgets the
+lines at any time.
 
 **Behind a proxy.** To reach the web terminal at a name of your own,
 with a certificate from a certificate authority, you can put a web
