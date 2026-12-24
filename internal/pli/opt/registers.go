@@ -158,6 +158,35 @@ import (
 // (touches): so a web's life reaches to the PUT that prints it, and GET
 // begins a new one.
 //
+// # Addresses
+//
+// Two kinds of slot hold an address that doesn't change while the routine
+// runs, and each use of one is a memory reference that a register would
+// save:
+//
+//   - A parameter is passed by reference: the argument list has its
+//     address, at 4(AP), 8(AP), ... Every use of the parameter reads that
+//     address and then what it points to (the operand @4(AP) is two
+//     memory references). With the address in a register it is one:
+//
+//     Q.ROWS = 1;         MOVL  #1,@8(AP)        MOVL  8(AP),R1    once
+//     Q.COLS = 1;         MOVL  8(AP),R0         MOVL  #1,(R1)
+//     MOVL  #1,4(R0)         MOVL  #1,4(R1)
+//
+//     Such a web has no store: its value is what the argument list holds.
+//     If it gets a register, the pass loads the register at the routine's
+//     entry; if it doesn't, nothing changes, and each use reads the
+//     argument list as before. (That a web without a register costs
+//     nothing is why this is done here and not by a statement added
+//     beforehand, which would be a loss whenever no register was free.)
+//   - The static link, the enclosing block's frame address, which a
+//     nested procedure reaches that block's variables through, arrives in
+//     R1 and is stored in the frame at entry. If other code reads it from
+//     the frame (a procedure nested deeper that reaches past this one; an
+//     ON-unit's condition built-ins), that copy stays, written as before,
+//     and only this routine's own reads use the register (homed).
+//     Otherwise it is a value like any other, and often stays in R1.
+//
 // # Ways in by an unwind
 //
 // A block a nested routine's GOTO reaches is entered with R2 to R11 as
@@ -224,8 +253,8 @@ func Registers(r *ir.Routine, s *Storage) {
 
 	a.liveness()
 	a.interferences()
-	a.scratch()
 	a.weigh()
+	a.scratch()
 	a.color()
 	a.rewrite()
 }
@@ -267,6 +296,12 @@ type allocator struct {
 	// slots are the candidates; synced those of them whose address
 	// PLIGRTL is given, which keep a home in the frame.
 	slots, synced map[*ir.Slot]bool
+
+	// args are the candidates that are parameters' addresses in the
+	// argument list, and homed those whose frame slot is written at
+	// every store though a register holds the value too (the file's
+	// comment, "Addresses").
+	args, homed map[*ir.Slot]bool
 
 	// ws are the candidates' webs; webs those of them that the routine
 	// reads or stores, numbered from 0 (number).
@@ -378,6 +413,38 @@ func (a *allocator) findCandidates() bool {
 
 		if a.s.sum.rtl[slot] {
 			a.synced[slot] = true
+		}
+	}
+
+	// The addresses (the file's comment, "Addresses"): the parameters'
+	// in the argument list, and the static link. And the slots whose
+	// frame copy is kept up whatever register holds the value: the link,
+	// and those the debugger finds a place through.
+	a.args, a.homed = map[*ir.Slot]bool{}, map[*ir.Slot]bool{}
+
+	args, link := addressSlots(a.r, a.s)
+
+	for _, slot := range args {
+		a.slots[slot], a.args[slot] = true, true
+	}
+
+	if link != nil {
+		a.slots[link] = true
+
+		// The frame's copy of the link is read by the routines nested in
+		// this one that reach past it, an ON-unit's by the condition
+		// built-ins, and any routine's by the debugger, which finds an
+		// enclosing block's variables through it (/DEBUG's table gives
+		// the link's place in the frame); otherwise by nothing, and the
+		// register is enough.
+		if a.r.OnUnit || a.s.reachedByNested(link) || a.s.sum.wholeVariables {
+			a.homed[link] = true
+		}
+	}
+
+	for slot := range a.slots {
+		if a.s.sum.debugged[slot] {
+			a.homed[slot] = true
 		}
 	}
 
@@ -569,6 +636,24 @@ func (a *allocator) interferences() {
 			join(x, y)
 		}
 	})
+
+	// The webs live where the routine is entered hold their values from
+	// the start, with no store to draw their interferences at: each
+	// interferes with the others. (These are the parameters' addresses,
+	// loaded at entry; a variable read before it is ever stored is such a
+	// web too, and its value is whatever was there.)
+	for _, b := range a.g.Order {
+		if b != a.r.Blocks[0] && !slices.ContainsFunc(a.r.Entries, func(e *ir.Entry) bool { return e.First == b }) {
+			continue
+		}
+
+		live := slices.Clone(a.liveOut[b])
+		a.up(b, live, nil)
+
+		live.each(func(x int) {
+			live.each(func(y int) { join(x, y) })
+		})
+	}
 }
 
 // scratch finds what the scratch registers' sharing with the code
@@ -591,7 +676,7 @@ func (a *allocator) scratch() {
 	// leaves R0 and R1 as it likes.
 	a.everywhere.each(func(w int) { a.forbid[w] |= free })
 
-	survey := codegen.Survey(a.r)
+	survey := a.survey()
 
 	for _, b := range a.g.Order {
 		a.up(b, slices.Clone(a.liveOut[b]), func(i int, stored []int, live bitset) {
@@ -674,6 +759,51 @@ func (a *allocator) scratch() {
 			}
 		}
 	}
+}
+
+// survey asks the code generator what each statement's code needs of the
+// scratch registers and changes in them (codegen.Survey), with the slots
+// that are likely to get registers written as if they had them.
+//
+// That matters because a value in a register is one the statement no
+// longer needs a register of its own for. A store through a parameter's
+// address, Q.COLS = 1, first loads the address:
+//
+//	MOVL  8(AP),R0          one register needed
+//	MOVL  #1,4(R0)
+//
+// but with the address in a register already it needs none:
+//
+//	MOVL  #1,4(R1)
+//
+// Asked about the code as it is before any register is given out, the
+// code generator would say the statement needs a register, and the pass
+// would think the address couldn't have R1 without pushing that need
+// into R2. So each slot with a web that a register would save something
+// for is, for the length of the survey, marked as a register cell (in a
+// register the code generator's own values never use). The answer is
+// then right for the webs that do get registers, which is most of them,
+// and a little low for a statement whose web doesn't; the code generator
+// counts again as it writes the real code (codegen's fit.go), so a low
+// answer costs at most a value computed into the frame, never a wrong
+// program.
+func (a *allocator) survey() map[any]codegen.Scratch {
+	was := map[*ir.Slot]ir.Slot{}
+
+	for w, x := range a.webs {
+		if _, done := was[x.slot]; !done && a.saving[w] > 0 {
+			was[x.slot] = *x.slot
+			x.slot.InRegister, x.slot.Register, x.slot.Arg = true, numRegs-1, 0
+		}
+	}
+
+	survey := codegen.Survey(a.r)
+
+	for slot, old := range was {
+		*slot = old
+	}
+
+	return survey
 }
 
 // hints notes the webs whose value comes from, or goes to, a particular
@@ -859,9 +989,9 @@ func (a *allocator) weigh() {
 				times = readCounts(b.Stmts[i], nil, a.slots)
 
 				// A store into a register saves a write to memory, but
-				// for a slot the debugger reads from the frame, which is
-				// written all the same (rewrite).
-				if slot := definesSlot(b.Stmts[i]); slot != nil && a.slots[slot] && !a.s.sum.debugged[slot] {
+				// for a slot whose frame copy is kept up (homed), which
+				// is written all the same (rewrite).
+				if slot := definesSlot(b.Stmts[i]); slot != nil && a.slots[slot] && !a.homed[slot] {
 					if w := a.ws.stored[siteSlot{here, slot}]; w != nil {
 						a.saving[a.number[w]] += useSaving * weight
 					}
@@ -900,6 +1030,17 @@ func (a *allocator) weigh() {
 		}
 	}
 
+	// A parameter's address in a register is loaded there once, at the
+	// routine's entry: a memory reference, and an instruction that the
+	// routine otherwise doesn't have at all (@4(AP) is an operand, not
+	// an instruction), counted here as much as a reference. So a
+	// parameter must be used three times, or in a loop, to have a
+	// register: twice would save one reference for one instruction more.
+	for w, x := range a.webs {
+		if a.args[x.slot] {
+			a.saving[w] -= 2 * useSaving
+		}
+	}
 }
 
 // color gives the webs their registers (the file's comment, "Coloring"
@@ -1187,7 +1328,12 @@ func (a *allocator) rewrite() {
 		switch {
 		case mixed[k.slot] || whole[k.slot] != cell:
 			cell.Partial = true
-		case a.s.sum.debugged[k.slot]:
+		case a.args[k.slot]:
+			// A parameter's address is in the argument list as long as
+			// the routine runs, and in a register only from its first
+			// use to its last: the debugger's table says the first.
+			cell.Partial = true
+		case a.homed[k.slot]:
 			// The debugger finds this one in the frame, which is kept
 			// up (below): a register holds a value only while the
 			// routine still has a use for it, and the debugger may ask
@@ -1219,6 +1365,10 @@ func (a *allocator) rewrite() {
 
 		return h
 	}
+
+	// loaded is whether the parameters' addresses have been loaded
+	// (below).
+	loaded := false
 
 	for _, b := range a.g.Order {
 		var out []ir.Stmt
@@ -1268,6 +1418,20 @@ func (a *allocator) rewrite() {
 				out = append(out, sync)
 			}
 
+			// The parameters' addresses that have registers are loaded
+			// at the routine's entry, after the statements that read
+			// what the caller left in registers (the static link, in
+			// R1), which a load might otherwise overwrite.
+			if b == a.r.Blocks[0] && !loaded && (i == len(b.Stmts) || !arrives(b.Stmts[i])) {
+				loaded = true
+
+				for w, x := range a.webs {
+					if a.args[x.slot] && cellOf[w] != nil {
+						add(&ir.Assign{To: ir.Mem{Slot: cellOf[w]}, Value: &ir.Load{From: ir.Mem{Slot: x.slot}, W: ir.Long}}, a.register[w])
+					}
+				}
+			}
+
 			if i == len(b.Stmts) {
 				rw.term(b.End)
 				a.r.Held[b.End] = hold
@@ -1305,10 +1469,11 @@ func (a *allocator) rewrite() {
 				delete(current, w)
 			}
 
-			// But a slot the debugger reads from the frame
-			// (Summary.debugged) has its home written with every store
-			// the statement names.
-			if named != nil && a.s.sum.debugged[named] {
+			// But a slot whose frame copy others read (homed: the
+			// static link, and what the debugger finds a place through)
+			// has its home written with every store the statement
+			// names.
+			if named != nil && a.homed[named] {
 				if w := a.ws.stored[siteSlot{here, named}]; w != nil && cellOf[a.number[w]] != nil {
 					add(&ir.Assign{To: ir.Mem{Slot: named}, Value: &ir.Load{From: ir.Mem{Slot: cellOf[a.number[w]]}, W: ir.Long}}, -1)
 					current[a.number[w]] = true
@@ -1331,6 +1496,108 @@ func (a *allocator) rewrite() {
 
 		b.Stmts = out
 	}
+}
+
+// arrives reports whether a statement only takes in what the caller left
+// in a register, or marks a source line: what a routine's entry block
+// begins with.
+func arrives(st ir.Stmt) bool {
+	switch x := st.(type) {
+	case *ir.Line:
+		return true
+	case *ir.Assign:
+		_, ok := x.Value.(*ir.Register)
+
+		return ok
+	}
+
+	return false
+}
+
+// addressSlots are the slots that hold an address the routine never
+// changes, which may be in registers by rules of their own (the file's
+// comment, "Addresses"): args, the parameters' addresses in the argument
+// list (ir.Slot.Arg), and link, the static link's slot, nil if it is no
+// candidate.
+//
+// Each must be read only as a longword or as the address of what it
+// points to, and by this routine's own code; an argument's slot is never
+// written, and the link's only where the routine is entered, from the
+// register the caller passed it in.
+func addressSlots(r *ir.Routine, s *Storage) (args []*ir.Slot, link *ir.Slot) {
+	mine := map[*ir.Slot]bool{}
+	for _, slot := range r.Params {
+		mine[slot] = true
+	}
+
+	if r.Link != nil {
+		mine[r.Link] = true
+	}
+
+	if len(mine) == 0 {
+		return nil, nil
+	}
+
+	bad := map[*ir.Slot]bool{}
+	reads, plain, longs := map[*ir.Slot]int{}, map[*ir.Slot]int{}, map[*ir.Slot]int{}
+
+	count := eachRead(func(v ir.Value, m *ir.Mem) {
+		if m != nil && mine[m.Slot] {
+			reads[m.Slot]++
+
+			switch {
+			case m.Frame != nil:
+				bad[m.Slot] = true
+			case m.Deferred:
+			case m.Index == nil && m.Bit == nil && m.Offset == 0:
+				plain[m.Slot]++
+			default:
+				bad[m.Slot] = true
+			}
+		}
+
+		if load, ok := v.(*ir.Load); ok && plainSlot(load.From) && load.W == ir.Long {
+			longs[load.From.Slot]++
+		}
+	})
+
+	for _, b := range r.Blocks {
+		for _, st := range b.Stmts {
+			count.stmt(st)
+
+			for _, p := range s.StmtEffects(st).Writes {
+				// (A store through a parameter's address writes what
+				// the address points to, not the slot that holds it.)
+				if p.Kind != InFrame || p.Slot == nil || !mine[p.Slot] {
+					continue
+				}
+
+				// The link, taken from the register it arrives in, is
+				// the one store allowed.
+				if x, ok := st.(*ir.Assign); !ok || p.Slot != r.Link || !plainSlot(x.To) || !arrives(st) {
+					bad[p.Slot] = true
+				}
+			}
+		}
+
+		count.term(b.End)
+	}
+
+	ok := func(slot *ir.Slot) bool {
+		return slot.Size == 4 && !bad[slot] && reads[slot] > 0 && plain[slot] == longs[slot]
+	}
+
+	for _, slot := range r.Params {
+		if ok(slot) {
+			args = append(args, slot)
+		}
+	}
+
+	if r.Link != nil && ok(r.Link) {
+		link = r.Link
+	}
+
+	return args, link
 }
 
 // cellCandidates are the slots that may be register cells, with their

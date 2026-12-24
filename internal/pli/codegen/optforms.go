@@ -462,9 +462,17 @@ func (g *routineGen) base(m ir.Mem) (string, int) {
 
 	switch {
 	case m.Frame != nil:
-		// The other activation's frame pointer in a register.
-		fr := g.compute(m.Frame, "")
+		// The other activation's frame pointer in a register: the one a
+		// register cell holds it in (the static link, kept in a
+		// register), or one it is computed into.
 		at := g.slotSymbol(m.Slot)
+
+		var fr operand
+		if cell, ok := cellOf(m.Frame); ok {
+			fr = operand{text: register(cell), reg: -1}
+		} else {
+			fr = g.compute(m.Frame, "")
+		}
 
 		if !m.Deferred {
 			return withOffset(at, m.Offset) + "(" + fr.text + ")", fr.reg
@@ -475,10 +483,17 @@ func (g *routineGen) base(m ir.Mem) (string, int) {
 		}
 
 		// At an offset from an address held in that frame: the address
-		// takes the frame pointer's place in the register.
-		g.emit("MOVL", "", at+"("+fr.text+")", fr.text)
+		// takes the frame pointer's place in the register, or a register
+		// of its own if the frame pointer's is a cell's.
+		to := fr
+		if fr.reg < 0 {
+			r := g.alloc()
+			to = operand{text: register(r), reg: r}
+		}
 
-		return strconv.Itoa(m.Offset) + "(" + fr.text + ")", fr.reg
+		g.emit("MOVL", "", at+"("+fr.text+")", to.text)
+
+		return strconv.Itoa(m.Offset) + "(" + to.text + ")", to.reg
 
 	case m.Deferred && m.Offset != 0 && m.Slot != nil:
 		if m.Slot.InRegister {

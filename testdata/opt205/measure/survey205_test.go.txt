@@ -119,6 +119,10 @@ func TestSurvey205(t *testing.T) {
 	}
 	_, r1, w1, mr1, mw1 := c.Engine.Memory().Stats()
 
+	if bad := cpu.SavedReport(); bad != "" {
+		t.Errorf("SAVED CHECK PCALC:\n%s", bad)
+	}
+
 	f, _ := os.Create(filepath.Join(out, "pcalc.prof"))
 	defer f.Close()
 	w := bufio.NewWriter(f)
@@ -186,6 +190,21 @@ func TestSurvey205(t *testing.T) {
 		}
 	}
 	fmt.Fprintln(w, "pcalc total", total, "main", nm, "rtl", nr, "reads", r1-r0+mr1-mr0, "writes", w1-w0+mw1-mw0, "bytes", hi-lo)
+	if want := os.Getenv("SURVEY_ROUTINE"); want != "" {
+		// each instruction of the routines named: its offset, name, times run, and references
+		df, _ := os.Create(filepath.Join(out, "pcalc.detail"))
+		var pcs []uint32
+		for pc := range counts {
+			if pc >= lo && pc < hi && strings.Contains(" "+want+" ", " "+find(main, pc)+" ") {
+				pcs = append(pcs, pc)
+			}
+		}
+		sort.Slice(pcs, func(i, j int) bool { return pcs[i] < pcs[j] })
+		for _, pc := range pcs {
+			fmt.Fprintf(df, "%-22s %06X %-8s %9d %9d\n", find(main, pc), pc, names[pc], counts[pc], refs[pc])
+		}
+		df.Close()
+	}
 	{
 		rf, _ := os.Create(filepath.Join(out, "pcalc.refs"))
 		rw := bufio.NewWriter(rf)

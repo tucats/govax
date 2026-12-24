@@ -7,8 +7,10 @@ import (
 
 // TestLinkage: linkage.go's FIB, its parameter read through AP, no static
 // link saved or passed, and its value returned in R0; and a procedure
-// whose parameter a nested one reads keeps the parameter's copy, as one
-// whose link the nested one walks keeps its link.
+// whose parameter a nested one reads keeps the parameter's copy. The
+// nested one keeps the link it is given, but where it arrived, in R1 (the
+// register allocator's doing): nothing reads its frame's copy, so there
+// is none.
 func TestLinkage(t *testing.T) {
 	t.Parallel()
 
@@ -45,14 +47,14 @@ func TestLinkage(t *testing.T) {
 		"CMPL @4(AP),#2",
 		"MOVL @4(AP),R0\nRET",
 		"MOVL 4(AP),R.OUTER.K(FP)", // INNER reads K through OUTER's frame
-		"MOVL R1,R.OUTER.INNER.$LINK(FP)",
+		"MULL3 @R.OUTER.K(R1),#2,R0",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
 	}
 
-	for _, unwanted := range []string{"R.FIB.$LINK", "R.FIB.N(FP)", "R.FIB.$$RESULT"} {
+	for _, unwanted := range []string{"R.FIB.$LINK", "R.FIB.N(FP)", "R.FIB.$$RESULT", "R.OUTER.INNER.$LINK(FP)"} {
 		if strings.Contains(text, unwanted) {
 			t.Errorf("%q is left in\n%s", unwanted, text)
 		}

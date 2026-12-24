@@ -304,10 +304,12 @@ what it changed:
    - (a) webs colored over R6 to R11, a register's save weighed. (done
      2026-12-24)
    - (b) R0 to R5, with the code generator told which are busy. (done
-     2026-12-25)
+     2026-12-24)
    - (c) FIXED BINARY(15) and (7) variables, kept as longwords.
    - (d) floating values, D and G in pairs.
-   - (e) addresses: a parameter's, the static link.
+   - (e) addresses: a parameter's, the static link. (done 2026-12-24,
+     before (c) and (d): PCALC's small procedures are mostly uses of
+     their parameters)
 7. **Common values across blocks**, addresses among them, and reachable
    storage read once in a statement.
 8. **Loops**: induction variables of any linear subscript, element
@@ -565,7 +567,7 @@ opportunities not mentioned so far, feel free to add them"):
   - **Tests:** `TestMoves`, rewritten for the rule; the corpus and 1,600
     random programs both ways; `go test ./...`. The images written in
     PL/I are rebuilt.
-- **2026-12-25, subtask 6(b): the scratch registers.** Against the
+- **2026-12-24, subtask 6(b): the scratch registers.** Against the
   baseline: the kernels -11.1% instructions and -8.3% references
   (`reassoc` -34.4% and -52.9%, `hashtab` -26.8% and -22.4%, `nested`
   -22.3% and -6.6%, `recurse` -5.6% and -3.7%, which had been +0.7%); the
@@ -623,3 +625,59 @@ opportunities not mentioned so far, feel free to add them"):
     block with values in registers); the corpus and 1,600 random
     programs both ways; `go test ./...`. The images written in PL/I are
     rebuilt.
+- **2026-12-24, how it is measured, again.** REAL_VALUE's code didn't
+  change with subtask 6(e) and its references rose by one a call. The
+  engine reads the instruction stream through a window on the current
+  page, and each time execution enters another page the first read goes
+  through the counted path: one "reference" for every call into, and
+  return to, code on another page, about 8 million of PCALC's 193
+  million, moving whenever a routine before it grows or shrinks. The
+  measuring clone leaves those out too (`measure205.patch`, with a
+  per-instruction listing of the routines `SURVEY_ROUTINE` names, which
+  is how this was found). Everything measured again by the new count,
+  against the baseline (instructions, references):
+
+  | Step | Kernels | Corpus | PCALC |
+  |---|---|---|---|
+  | The baseline | 8,473,689, 12,271,987 | 1,510,193, 4,222,473 | 74,393,117, 185,443,272 |
+  | 3, blocks and cheap forms | -7.3%, -5.0% | -0.9%, -1.9% | -3.0%, -12.7% |
+  | 4, expressions | -10.2%, -7.3% | -1.4%, -1.9% | -3.8%, -12.7% |
+  | 6(a), live ranges | -10.8%, -8.0% | -1.5%, -2.2% | -4.6%, -13.7% |
+  | whole variables in pieces | -10.8%, -8.0% | -1.5%, -2.2% | -1.9%, -30.7% |
+  | 6(b), scratch registers | -11.1%, -8.5% | -1.5%, -2.3% | -3.2%, -31.9% |
+  | 6(e), addresses | -12.0%, -9.3% | -2.1%, -2.5% | -3.1%, -34.1% |
+
+  (The corpus is 159 programs now, `unwindreg` among them.) The earlier
+  entries' figures are by the count of their day.
+- **2026-12-24, subtask 6(e): addresses in registers.** PCALC is
+  72,067,887 instructions and 122,137,590 references; `eightq` -53.0%
+  and -32.9%, `fmatrix` -50.6% and -23.6%, `nested` -23.2% and -8.2%.
+  - **A parameter's address** (`registers.go`'s "Addresses"). After
+    Phase 131's linkage pass a parameter is the argument list's longword,
+    and each use reads it and then what it points to. The web of those
+    reads has no store; if it gets a register the allocator loads it at
+    the routine's entry, and if not, nothing changes, which is why it is
+    done in the allocator and not by a statement added beforehand. A
+    parameter must be used three times, or in a loop: at two uses the
+    load's instruction buys one reference, and PCALC came out worse on
+    both counts (procedures that return early pay for loads they don't
+    use).
+  - **The static link** stays in a register, often R1, where it arrived.
+    Its frame copy is written only where something reads it: a routine
+    nested deeper that reaches past this one, an ON-unit's built-ins.
+    The code generator reaches another frame through a register cell
+    without copying it.
+  - **The survey supposes likely webs are in registers**
+    (`allocator.survey`): a store through a parameter needs a register
+    for the address only if the address isn't in one, and the count
+    taken before any register was given out charged the address's own
+    register for pushing that need into R2.
+  - **Webs live at the routine's entry interfere with each other.** They
+    have no store to draw the interference at; two parameters' addresses
+    were given one register (the corpus's `args` printed 10 for 6).
+    Before this step such webs were only variables read before being
+    set, whose values are whatever was there.
+  - **Tests:** `TestRegistersAddresses`, `TestLinkage` for the link in
+    R1; the corpus and 1,600 random programs both ways; the saved
+    registers checked again over the kernels, the corpus, and PCALC;
+    `go test ./...`. The images written in PL/I are rebuilt.

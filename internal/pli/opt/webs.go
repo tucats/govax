@@ -304,8 +304,10 @@ func findWebs(r *ir.Routine, g *Graph, slots map[*ir.Slot]bool, touches touching
 	)
 
 	// In the frame's order, so that the numbering, and with it the names
-	// Split gives, are the same every time a program is compiled.
-	for _, slot := range r.Slots {
+	// Split gives, are the same every time a program is compiled; then
+	// the parameters' slots in the argument list (ir.Slot.Arg), which are
+	// in no frame, and which the register allocator asks about too.
+	for _, slot := range slices.Concat(r.Slots, r.Params) {
 		if slots[slot] {
 			bySlot[slot] = []int{len(stores)}
 			stores = append(stores, store{slot: slot})

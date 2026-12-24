@@ -310,7 +310,12 @@ func (g *routineGen) shape(m ir.Mem, size int) (peak, keeps int) {
 		// register; anything else is an operand as it is.
 		basePeak, base := 0, 0
 
-		switch {
+		switch _, inCell := cellOf(m.Frame); {
+		case m.Frame != nil && inCell && !(m.Deferred && m.Offset != 0):
+			// The frame's address is in a register cell, used where it
+			// is.
+		case m.Frame != nil && inCell:
+			basePeak, base = 1, 1
 		case m.Frame != nil:
 			basePeak, base = g.computePeak(m.Frame), 1
 		case needsAddress(m):

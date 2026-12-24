@@ -1,8 +1,8 @@
 diff --git a/internal/cpu/engine.go b/internal/cpu/engine.go
-index 33163fbdd..0b56bb46a 100644
+index 33163fbdd..b0d4fa932 100644
 --- a/internal/cpu/engine.go
 +++ b/internal/cpu/engine.go
-@@ -495,6 +495,10 @@ func (e *Engine) Step() error {
+@@ -495,6 +495,14 @@ func (e *Engine) Step() error {
  
  	e.current = next
  
@@ -10,10 +10,14 @@ index 33163fbdd..0b56bb46a 100644
 +		SurveyProfile(e.instructionPC, dec)
 +	}
 +
++	if savedCheck {
++		e.savedStep(e.instructionPC, dec)
++	}
++
  	// Advance PC past the instruction before dispatching, matching
  	// decode_opcode.c leaving registers.PC there on a successful decode — a
  	// branch/jump Handler expects PC to already be "the next sequential
-@@ -631,3 +635,6 @@ func (e *Engine) Run() error {
+@@ -631,3 +639,6 @@ func (e *Engine) Run() error {
  
  	return ErrHalted
  }
@@ -38,6 +42,43 @@ index d47a2ab48..72562c96a 100644
 +func linkIt(inputs []Input, opts Options) (*Image, error) {
  	if opts.Time.IsZero() {
  		opts.Time = time.Now()
+ 	}
+diff --git a/internal/vm/fetch.go b/internal/vm/fetch.go
+index 59a2f72c7..3fd2dcd5a 100644
+--- a/internal/vm/fetch.go
++++ b/internal/vm/fetch.go
+@@ -174,7 +174,10 @@ func (m *Memory) TryFetchByte(addr uint32) (b byte, ok bool) {
+ // translates addr (faulting exactly as any read would), followed by
+ // pointing the window at addr's page so that the following fetches hit.
+ func (m *Memory) fetchByteSlow(cpu *registers.CPU, addr uint32) (byte, error) {
++	// (measuring: the instruction stream isn't the program's data)
++	sb, mb := m.singlebyteReadCount, m.multibyteReadCount
+ 	b, err := m.LoadByte(cpu, addr)
++	m.singlebyteReadCount, m.multibyteReadCount = sb, mb
+ 	if err != nil {
+ 		return 0, err
+ 	}
+@@ -210,7 +213,10 @@ func (m *Memory) FetchWord(cpu *registers.CPU, addr uint32) (uint16, error) {
+ // fetchWordSlow is FetchWord's slow path: LoadWord, which handles a word
+ // that crosses a page boundary, then a window refill for addr's page.
+ func (m *Memory) fetchWordSlow(cpu *registers.CPU, addr uint32) (uint16, error) {
++	// (measuring: the instruction stream isn't the program's data)
++	sb, mb := m.singlebyteReadCount, m.multibyteReadCount
+ 	w, err := m.LoadWord(cpu, addr)
++	m.singlebyteReadCount, m.multibyteReadCount = sb, mb
+ 	if err != nil {
+ 		return 0, err
+ 	}
+@@ -237,7 +243,10 @@ func (m *Memory) FetchLongword(cpu *registers.CPU, addr uint32) (uint32, error)
+ // fetchLongwordSlow is FetchLongword's slow path: LoadLongword, then a
+ // window refill for addr's page.
+ func (m *Memory) fetchLongwordSlow(cpu *registers.CPU, addr uint32) (uint32, error) {
++	// (measuring: the instruction stream isn't the program's data)
++	sb, mb := m.singlebyteReadCount, m.multibyteReadCount
+ 	v, err := m.LoadLongword(cpu, addr)
++	m.singlebyteReadCount, m.multibyteReadCount = sb, mb
+ 	if err != nil {
+ 		return 0, err
  	}
 diff --git a/internal/vm/memory.go b/internal/vm/memory.go
 index 88a13e5e8..4df95fb20 100644

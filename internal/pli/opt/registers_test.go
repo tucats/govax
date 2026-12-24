@@ -282,3 +282,82 @@ func TestRegistersScratch(t *testing.T) {
 		t.Errorf("U saves a register, uses its frame, or moves its value:\n%s", u)
 	}
 }
+
+// TestRegistersAddresses: the addresses a routine never changes, kept in
+// registers. In SQ, Q is used four times: its address is loaded once from
+// the argument list and each use is a displacement from the register,
+// where each was a read of the argument list first; V, used once, is
+// still read through the argument list. In SUMUP both parameters' and
+// the loop's variable have registers, each one of its own (two webs live
+// from the routine's entry have no store to tell them apart by). In
+// INNER the static link stays in R1, where it arrived, and is stored
+// nowhere, since nothing reads INNER's frame for it.
+func TestRegistersAddresses(t *testing.T) {
+	t.Parallel()
+
+	prog := lowerWith(t, true,
+		"T: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE 1 V, 2 (RE, IM) FLOAT BINARY(53), 2 ERR FIXED BINARY(31);",
+		"    DECLARE 1 Q, 2 (ROWS, COLS) FIXED BINARY(31), 2 S LIKE V, 2 E POINTER;",
+		"    DECLARE A(3) FIXED BINARY(31), (J, K) FIXED BINARY(31);",
+		"    GET LIST(K);",
+		"    CALL SQ(V, Q);",
+		"    CALL SUMUP(A, J);",
+		"    PUT SKIP LIST(J, INNER());",
+		"SQ: PROCEDURE(V, Q);",
+		"    DECLARE 1 V, 2 (RE, IM) FLOAT BINARY(53), 2 ERR FIXED BINARY(31);",
+		"    DECLARE 1 Q, 2 (ROWS, COLS) FIXED BINARY(31), 2 S LIKE V, 2 E POINTER;",
+		"    Q.ROWS = 1;",
+		"    Q.COLS = 1;",
+		"    Q.S = V;",
+		"    Q.E = NULL();",
+		"END SQ;",
+		"SUMUP: PROCEDURE(B, TOTAL);",
+		"    DECLARE B(3) FIXED BINARY(31), (TOTAL, I) FIXED BINARY(31);",
+		"    TOTAL = 0;",
+		"    DO I = 1 TO 3;",
+		"        TOTAL = TOTAL + B(I);",
+		"    END;",
+		"END SUMUP;",
+		"INNER: PROCEDURE RETURNS(FIXED BINARY(31));",
+		"    RETURN(K * 2 + A(1));",
+		"END INNER;",
+		"END T;")
+	Optimize(prog.Program)
+
+	where := func(routine string) map[string]int {
+		at := map[string]int{}
+		for _, cell := range routineNamed(t, prog, routine).Registers {
+			at[cell.Name] = cell.Register
+		}
+
+		return at
+	}
+
+	if sq := where("T.SQ"); len(sq) != 1 || sq["Q"] > 1 {
+		t.Errorf("SQ's cells %v: want Q's address alone, in R0 or R1", sq)
+	}
+
+	sum := where("T.SUMUP")
+	if len(sum) != 3 || sum["B"] == sum["TOTAL"] || sum["B"] == sum["I"] || sum["TOTAL"] == sum["I"] {
+		t.Errorf("SUMUP's cells %v: want B's and TOTAL's addresses and I, each in a register of its own", sum)
+	}
+
+	text := strings.Join(generate(t, prog, true), "\n")
+
+	for _, want := range []string{
+		// Q's address, once, and its members from it.
+		"MOVL 8(AP),R1\nMOVL #1,(R1)\nMOVL #1,4(R1)\nMOVL 4(AP),R0\nMOVQ (R0),8(R1)",
+		"CLRL 28(R1)",
+		// The link used from R1.
+		"MULL3 T.K(R1),#2,R0",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+
+	if strings.Contains(text, "T.INNER.$LINK(FP)") {
+		t.Errorf("INNER stores its link:\n%s", text)
+	}
+}
