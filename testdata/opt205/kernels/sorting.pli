@@ -1,0 +1,69 @@
+/* Sorting FIXED BINARY(15) and (31) arrays: a Shell sort of a STATIC array
+   and a recursive quicksort of an outer block's array, the indexes FIXED
+   BINARY(15) as PL/I programs mostly write them. */
+SORTING: PROCEDURE OPTIONS(MAIN);
+    DECLARE KEYS(500) FIXED BINARY(15) STATIC;
+    DECLARE TABLE(500) FIXED BINARY(31);
+    DECLARE (I, J, GAP, T) FIXED BINARY(15);
+    DECLARE (SEED, CHECK, BAD) FIXED BINARY(31);
+
+    SEED = 4711;
+    DO I = 1 TO 500;
+        SEED = MOD(SEED * 1103 + 12345, 32749);
+        KEYS(I) = SEED;
+        TABLE(I) = MOD(SEED * 7, 10007);
+    END;
+
+    GAP = 250;
+    DO WHILE (GAP > 0);
+        DO I = GAP + 1 TO 500;
+            T = KEYS(I);
+            J = I - GAP;
+            DO WHILE (J > 0);
+                IF KEYS(J) <= T THEN GOTO PLACED;
+                KEYS(J + GAP) = KEYS(J);
+                J = J - GAP;
+            END;
+PLACED:     KEYS(J + GAP) = T;
+        END;
+        GAP = DIVIDE(GAP, 2, 15);
+    END;
+
+    CALL QUICK(1, 500);
+
+    BAD = 0;
+    CHECK = 0;
+    DO I = 2 TO 500;
+        IF KEYS(I - 1) > KEYS(I) THEN BAD = BAD + 1;
+        IF TABLE(I - 1) > TABLE(I) THEN BAD = BAD + 1;
+        CHECK = MOD(CHECK * 3 + KEYS(I) + TABLE(I), 99991);
+    END;
+    PUT SKIP LIST(BAD, CHECK, KEYS(1), KEYS(500), TABLE(250));
+
+QUICK: PROCEDURE(LOW, HIGH) RECURSIVE;
+    DECLARE (LOW, HIGH) FIXED BINARY(15);
+    DECLARE (L, H) FIXED BINARY(15);
+    DECLARE (PIVOT, SWAP) FIXED BINARY(31);
+    IF LOW >= HIGH THEN RETURN;
+    L = LOW;
+    H = HIGH;
+    PIVOT = TABLE(DIVIDE(L + H, 2, 15));
+    DO WHILE (L <= H);
+        DO WHILE (TABLE(L) < PIVOT);
+            L = L + 1;
+        END;
+        DO WHILE (TABLE(H) > PIVOT);
+            H = H - 1;
+        END;
+        IF L <= H THEN DO;
+            SWAP = TABLE(L);
+            TABLE(L) = TABLE(H);
+            TABLE(H) = SWAP;
+            L = L + 1;
+            H = H - 1;
+        END;
+    END;
+    CALL QUICK((LOW), H);
+    CALL QUICK(L, (HIGH));
+END QUICK;
+END SORTING;

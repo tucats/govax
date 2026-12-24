@@ -102,7 +102,7 @@ func TestBoundsHold(t *testing.T) {
 
 	var files []string
 
-	for _, pattern := range []string{"../../../testdata/pli/*.pli", "../../../testdata/opt131/kernels/*.pli"} {
+	for _, pattern := range []string{"../../../testdata/pli/*.pli", "../../../testdata/opt*/kernels/*.pli"} {
 		found, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)

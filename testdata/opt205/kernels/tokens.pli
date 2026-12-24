@@ -1,0 +1,42 @@
+/* Splitting an expression's text into tokens with the string built-in
+   functions, as a compiler or PCALC does: INDEX, VERIFY, SUBSTR of a
+   VARYING string, a SELECT on one character, numbers evaluated. */
+TOKENS: PROCEDURE OPTIONS(MAIN);
+    DECLARE TEXT CHARACTER(120) VARYING;
+    DECLARE WORD CHARACTER(20) VARYING;
+    DECLARE C CHARACTER(1);
+    DECLARE (AT, STOP, PASS, NAMES, NUMBERS, MARKS, VALUE, D) FIXED BINARY(31);
+
+    NAMES, NUMBERS, MARKS, VALUE = 0;
+    TEXT = 'alpha + 125*(beta - 37) / gamma_2 ** 4 - delta(9, 81) + omega';
+    DO PASS = 1 TO 60;
+        AT = 1;
+        DO WHILE (AT <= LENGTH(TEXT));
+            C = SUBSTR(TEXT, AT, 1);
+            SELECT;
+                WHEN (C = ' ') AT = AT + 1;
+                WHEN (C >= 'a' & C <= 'z') DO;
+                    STOP = VERIFY(SUBSTR(TEXT, AT), 'abcdefghijklmnopqrstuvwxyz_0123456789');
+                    IF STOP = 0 THEN STOP = LENGTH(TEXT) - AT + 2;
+                    WORD = SUBSTR(TEXT, AT, STOP - 1);
+                    NAMES = NAMES + LENGTH(WORD);
+                    AT = AT + STOP - 1;
+                END;
+                WHEN (C >= '0' & C <= '9') DO;
+                    D = 0;
+                    DO WHILE (AT <= LENGTH(TEXT) & INDEX('0123456789', SUBSTR(TEXT, AT, 1)) > 0);
+                        D = D * 10 + RANK(SUBSTR(TEXT, AT, 1)) - 48;
+                        AT = AT + 1;
+                    END;
+                    NUMBERS = NUMBERS + 1;
+                    VALUE = VALUE + D;
+                END;
+                OTHERWISE DO;
+                    MARKS = MARKS + 1;
+                    AT = AT + 1;
+                END;
+            END;
+        END;
+    END;
+    PUT SKIP LIST(NAMES, NUMBERS, MARKS, VALUE);
+END TOKENS;

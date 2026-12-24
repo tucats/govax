@@ -1,0 +1,47 @@
+/* A business program's inner loop: an array of structures of mixed
+   members, FIXED DECIMAL money, a rate chosen by SELECT, totals by
+   department in another array of structures. */
+PAYREC: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 STAFF(80),
+              2 NUMBER FIXED BINARY(31),
+              2 DEPT FIXED BINARY(15),
+              2 GRADE CHARACTER(1),
+              2 HOURS FIXED DECIMAL(5, 1),
+              2 RATE FIXED DECIMAL(5, 2),
+              2 GROSS FIXED DECIMAL(9, 2);
+    DECLARE 1 TOTALS(6),
+              2 HEADS FIXED BINARY(31),
+              2 MONEY FIXED DECIMAL(11, 2);
+    DECLARE (I, WEEK) FIXED BINARY(31);
+    DECLARE EXTRA FIXED DECIMAL(9, 2);
+
+    DO I = 1 TO 80;
+        NUMBER(I) = 1000 + I;
+        DEPT(I) = MOD(I, 6) + 1;
+        GRADE(I) = SUBSTR('ABCD', MOD(I, 4) + 1, 1);
+        HOURS(I) = 35 + DECIMAL(MOD(I, 9), 5);
+        RATE(I) = 4.25 + DECIMAL(MOD(I, 5), 3);
+    END;
+    DO I = 1 TO 6;
+        HEADS(I) = 0;
+        MONEY(I) = 0;
+    END;
+    DO WEEK = 1 TO 12;
+        DO I = 1 TO 80;
+            GROSS(I) = HOURS(I) * RATE(I);
+            SELECT (GRADE(I));
+                WHEN ('A') EXTRA = 25.50;
+                WHEN ('B') EXTRA = 12.25;
+                WHEN ('C') EXTRA = GROSS(I) * 0.05;
+                OTHERWISE EXTRA = 0;
+            END;
+            IF HOURS(I) > 40 THEN EXTRA = EXTRA + (HOURS(I) - 40) * RATE(I);
+            GROSS(I) = GROSS(I) + EXTRA;
+            HEADS(DEPT(I)) = HEADS(DEPT(I)) + 1;
+            MONEY(DEPT(I)) = MONEY(DEPT(I)) + GROSS(I);
+        END;
+    END;
+    DO I = 1 TO 6;
+        PUT SKIP LIST(HEADS(I), MONEY(I));
+    END;
+END PAYREC;

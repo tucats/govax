@@ -219,7 +219,7 @@ func TestAnalysesOnCorpus(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	kernels, _ := filepath.Glob("../../../testdata/opt131/kernels/*.pli")
+	kernels, _ := filepath.Glob("../../../testdata/opt*/kernels/*.pli")
 	files = append(files, kernels...)
 
 	programs, routines, loops := 0, 0, 0

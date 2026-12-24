@@ -1,0 +1,42 @@
+/* Floating scalars: square roots by Newton's method, a polynomial by
+   Horner's rule, and an integral by Simpson's rule, all in FLOAT
+   BINARY(53) variables a register pair can hold. */
+NEWTON: PROCEDURE OPTIONS(MAIN);
+    DECLARE (X, Y, SUM, H, T, P) FLOAT BINARY(53);
+    DECLARE COEF(0:7) FLOAT BINARY(53);
+    DECLARE (I, J, N) FIXED BINARY(31);
+
+    SUM = 0;
+    DO I = 1 TO 200;
+        X = I;
+        Y = X;
+        DO J = 1 TO 12;
+            Y = (Y + X / Y) * 0.5E0;
+        END;
+        SUM = SUM + Y;
+    END;
+    PUT SKIP LIST(FIXED(SUM * 1000, 15));
+
+    DO I = 0 TO 7;
+        COEF(I) = I + 1;
+    END;
+    SUM = 0;
+    DO I = 1 TO 300;
+        X = I / 256E0;
+        P = COEF(7);
+        DO J = 6 TO 0 BY -1;
+            P = P * X + COEF(J);
+        END;
+        SUM = SUM + P;
+    END;
+    PUT SKIP LIST(FIXED(SUM * 100, 15));
+
+    N = 1000;
+    H = 1E0 / N;
+    SUM = 0;
+    DO I = 1 TO N;
+        T = (I - 0.5E0) * H;
+        SUM = SUM + 4E0 / (1E0 + T * T);
+    END;
+    PUT SKIP LIST(FIXED(SUM * H * 100000, 15));
+END NEWTON;

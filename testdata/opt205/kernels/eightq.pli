@@ -1,0 +1,38 @@
+/* The queens of a 7 by 7 board, counted by a recursive procedure that
+   marks rows and diagonals in its parent's arrays: calls, up-level
+   references, and BIT(1) ALIGNED flags. */
+EIGHTQ: PROCEDURE OPTIONS(MAIN);
+    DECLARE N FIXED BINARY(31) INITIAL(7);
+    DECLARE ROW(7) BIT(1) ALIGNED;
+    DECLARE UP(-6:6) BIT(1) ALIGNED;
+    DECLARE DOWN(2:14) BIT(1) ALIGNED;
+    DECLARE (FOUND, TRIED) FIXED BINARY(31);
+
+    ROW = '0'B;
+    UP = '0'B;
+    DOWN = '0'B;
+    FOUND = 0;
+    TRIED = 0;
+    CALL PLACE(1);
+    PUT SKIP LIST(FOUND, TRIED);
+
+PLACE: PROCEDURE(COL) RECURSIVE;
+    DECLARE COL FIXED BINARY(31);
+    DECLARE R FIXED BINARY(31);
+    DO R = 1 TO N;
+        TRIED = TRIED + 1;
+        IF ^ROW(R) & ^UP(R - COL) & ^DOWN(R + COL) THEN DO;
+            IF COL = N THEN FOUND = FOUND + 1;
+            ELSE DO;
+                ROW(R) = '1'B;
+                UP(R - COL) = '1'B;
+                DOWN(R + COL) = '1'B;
+                CALL PLACE(COL + 1);
+                ROW(R) = '0'B;
+                UP(R - COL) = '0'B;
+                DOWN(R + COL) = '0'B;
+            END;
+        END;
+    END;
+END PLACE;
+END EIGHTQ;

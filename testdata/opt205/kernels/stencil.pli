@@ -1,0 +1,68 @@
+/* A relaxation over a grid, each point from its four neighbours, then
+   Conway's Life on a 32 by 32 torus kept in FIXED BINARY(15): subscripts
+   that differ by constants, and conditions on their sums. */
+STENCIL: PROCEDURE OPTIONS(MAIN);
+    DECLARE (GRID, NEXT)(0:33, 0:33) FIXED BINARY(31);
+    DECLARE (CELL, NEW)(0:33, 0:33) FIXED BINARY(15);
+    DECLARE (I, J, STEP, SUM, LIVE) FIXED BINARY(31);
+    DECLARE N FIXED BINARY(15);
+
+    GRID = 0;
+    DO J = 0 TO 33;
+        GRID(0, J) = 1000 * J;
+    END;
+    DO STEP = 1 TO 6;
+        DO I = 1 TO 32;
+            DO J = 1 TO 32;
+                NEXT(I, J) = DIVIDE(GRID(I - 1, J) + GRID(I + 1, J) + GRID(I, J - 1) + GRID(I, J + 1), 4, 31);
+            END;
+        END;
+        DO I = 1 TO 32;
+            DO J = 1 TO 32;
+                GRID(I, J) = NEXT(I, J);
+            END;
+        END;
+    END;
+    SUM = 0;
+    DO I = 1 TO 32;
+        DO J = 1 TO 32;
+            SUM = SUM + GRID(I, J);
+        END;
+    END;
+    PUT SKIP LIST(SUM, GRID(1, 1), GRID(6, 20));
+
+    CELL = 0;
+    DO I = 1 TO 32;
+        DO J = 1 TO 32;
+            IF MOD(I * 5 + J * J, 3) = 0 THEN CELL(I, J) = 1;
+        END;
+    END;
+    DO STEP = 1 TO 5;
+        DO I = 1 TO 32;
+            CELL(I, 0) = CELL(I, 32);
+            CELL(I, 33) = CELL(I, 1);
+        END;
+        DO J = 0 TO 33;
+            CELL(0, J) = CELL(32, J);
+            CELL(33, J) = CELL(1, J);
+        END;
+        LIVE = 0;
+        DO I = 1 TO 32;
+            DO J = 1 TO 32;
+                N = CELL(I - 1, J - 1) + CELL(I - 1, J) + CELL(I - 1, J + 1) + CELL(I, J - 1)
+                    + CELL(I, J + 1) + CELL(I + 1, J - 1) + CELL(I + 1, J) + CELL(I + 1, J + 1);
+                IF N = 3 | (N = 2 & CELL(I, J) = 1) THEN DO;
+                    NEW(I, J) = 1;
+                    LIVE = LIVE + 1;
+                END;
+                ELSE NEW(I, J) = 0;
+            END;
+        END;
+        DO I = 1 TO 32;
+            DO J = 1 TO 32;
+                CELL(I, J) = NEW(I, J);
+            END;
+        END;
+    END;
+    PUT SKIP LIST(LIVE);
+END STENCIL;

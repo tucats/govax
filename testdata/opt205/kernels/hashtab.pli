@@ -1,0 +1,61 @@
+/* A symbol table: names of eight characters hashed a character at a time,
+   chains of based structures searched by pointer, a count kept in each. */
+HASHTAB: PROCEDURE OPTIONS(MAIN);
+    DECLARE 1 ENTRY BASED(P),
+              2 LINK POINTER,
+              2 NAME CHARACTER(8),
+              2 USES FIXED BINARY(31);
+    DECLARE HEADS(0:30) POINTER;
+    DECLARE (P, Q) POINTER;
+    DECLARE KEY CHARACTER(8);
+    DECLARE (I, N, H, MADE, LONGEST, LENGTH_NOW) FIXED BINARY(31);
+
+    DO I = 0 TO 30;
+        HEADS(I) = NULL();
+    END;
+    MADE = 0;
+    N = 17;
+    DO I = 1 TO 1500;
+        N = MOD(N * 57 + 91, 211);
+        KEY = 'SYM';
+        SUBSTR(KEY, 4, 1) = BYTE(65 + MOD(N, 26));
+        SUBSTR(KEY, 5, 1) = BYTE(48 + MOD(N, 10));
+        Q = LOOKUP(KEY);
+        Q->USES = Q->USES + 1;
+    END;
+
+    LONGEST = 0;
+    N = 0;
+    DO I = 0 TO 30;
+        LENGTH_NOW = 0;
+        DO P = HEADS(I) REPEAT(LINK) WHILE (P ^= NULL());
+            LENGTH_NOW = LENGTH_NOW + 1;
+            N = N + USES;
+        END;
+        IF LENGTH_NOW > LONGEST THEN LONGEST = LENGTH_NOW;
+    END;
+    PUT SKIP LIST(MADE, LONGEST, N);
+
+LOOKUP: PROCEDURE(WORD) RETURNS(POINTER);
+    DECLARE WORD CHARACTER(8);
+    DECLARE (T, PLACE) FIXED BINARY(31);
+    DECLARE R POINTER;
+    PLACE = 0;
+    DO T = 1 TO 8;
+        PLACE = PLACE * 2 + RANK(SUBSTR(WORD, T, 1));
+    END;
+    PLACE = MOD(PLACE, 31);
+    R = HEADS(PLACE);
+    DO WHILE (R ^= NULL());
+        IF R->NAME = WORD THEN RETURN(R);
+        R = R->LINK;
+    END;
+    ALLOCATE ENTRY SET(R);
+    R->LINK = HEADS(PLACE);
+    R->NAME = WORD;
+    R->USES = 0;
+    HEADS(PLACE) = R;
+    MADE = MADE + 1;
+    RETURN(R);
+END LOOKUP;
+END HASHTAB;

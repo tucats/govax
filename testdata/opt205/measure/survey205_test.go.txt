@@ -1,0 +1,144 @@
+package console
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/cpu"
+	"github.com/tucats/govax/internal/link"
+	"github.com/tucats/govax/internal/plirtl"
+	plirtlbuild "github.com/tucats/govax/internal/plirtl/build"
+)
+
+type sym struct {
+	at   uint32
+	name string
+}
+
+var symPair = regexp.MustCompile(`([0-9A-F]{8})\s+(?:[A-Z]*-)?([A-Z$_][A-Z0-9$_.]*)`)
+
+func mapSymbols(lines []string) []sym {
+	var out []sym
+	on := false
+	for _, l := range lines {
+		if strings.Contains(l, "Symbols By Value") {
+			on = true
+			continue
+		}
+		if strings.Contains(l, "Image Synopsis") {
+			on = false
+		}
+		if !on {
+			continue
+		}
+		if m := symPair.FindStringSubmatch(l); m != nil {
+			v, _ := strconv.ParseUint(m[1], 16, 32)
+			out = append(out, sym{uint32(v), m[2]})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].at < out[j].at })
+	return out
+}
+
+// TestSurvey205 profiles PCALC on fcalc's scripts by routine.
+func TestSurvey205(t *testing.T) {
+	out := os.Getenv("SURVEY_OUT")
+	if out == "" {
+		t.Skip()
+	}
+	link.SurveyMap = nil
+	link.SurveyHook = func(lines []string) { link.SurveyMap = lines }
+	if _, err := plirtlbuild.Build(plirtl.Files, ""); err != nil {
+		t.Fatal(err)
+	}
+	rtl := mapSymbols(link.SurveyMap)
+	link.SurveyHook = nil
+
+	d, c, buf := fcalcConsole(t, false)
+	order, _ := pcalcOrder(t)
+	link.SurveyHook = func(lines []string) { link.SurveyMap = lines }
+	buildPcalc(t, d, c, buf, order, os.Getenv("SURVEY_QUALS"))
+	link.SurveyHook = nil
+	main := mapSymbols(link.SurveyMap)
+
+	scripts, _ := filepath.Glob(filepath.Join(fcalcDirectory, "*.in"))
+	counts := map[uint32]int64{}
+	names := map[uint32]string{}
+	var lo, hi, rlo, rhi uint32
+	_, r0, w0, mr0, mw0 := c.Engine.Memory().Stats()
+	for _, script := range scripts {
+		input, _ := os.ReadFile(script)
+		c.In = strings.NewReader(string(input))
+		cpu.SurveyProfile = func(pc uint32, dec *cpu.Decoded) {
+			if counts[pc] == 0 {
+				names[pc] = dec.Instruction.Name
+			}
+			counts[pc]++
+		}
+		shareRun(t, d, buf, "PCALC")
+		cpu.SurveyProfile = nil
+		for _, icb := range c.ImageState(nil).ICBList {
+			if icb.Name == "<MAIN>" {
+				lo, hi = icb.Base, icb.End
+			}
+			if strings.Contains(icb.Name, "PLIGRTL") {
+				rlo, rhi = icb.Base, icb.End
+			}
+		}
+	}
+	_, r1, w1, mr1, mw1 := c.Engine.Memory().Stats()
+
+	f, _ := os.Create(filepath.Join(out, "pcalc.prof"))
+	defer f.Close()
+	w := bufio.NewWriter(f)
+	defer w.Flush()
+	by := map[string]int64{}
+	ops := map[string]int64{}
+	hot := map[string]int64{}
+	var total, nm, nr int64
+	find := func(l []sym, at uint32) string {
+		i := sort.Search(len(l), func(i int) bool { return l[i].at > at })
+		if i == 0 {
+			return "?"
+		}
+		return l[i-1].name
+	}
+	for pc, n := range counts {
+		total += n
+		switch {
+		case pc >= lo && pc < hi:
+			nm += n
+			by["M "+find(main, pc)] += n
+			ops["M "+names[pc]] += n
+		case pc >= rlo && pc < rhi:
+			nr += n
+			by["R "+find(rtl, pc-rlo)] += n
+			ops["R "+names[pc]] += n
+			hot[fmt.Sprintf("R %s %X %s", find(rtl, pc-rlo), pc-rlo, names[pc])] += n
+		default:
+			by["O"] += n
+		}
+	}
+	fmt.Fprintln(w, "pcalc total", total, "main", nm, "rtl", nr, "reads", r1-r0+mr1-mr0, "writes", w1-w0+mw1-mw0, "bytes", hi-lo)
+	for _, m := range []map[string]int64{by, ops, hot} {
+		var ks []string
+		for k := range m {
+			ks = append(ks, k)
+		}
+		sort.Slice(ks, func(i, j int) bool { return m[ks[i]] > m[ks[j]] })
+		for i, k := range ks {
+			if i == 50 {
+				break
+			}
+			fmt.Fprintf(w, "%9d %5.1f%% %s\n", m[k], 100*float64(m[k])/float64(total), k)
+		}
+		fmt.Fprintln(w)
+	}
+}

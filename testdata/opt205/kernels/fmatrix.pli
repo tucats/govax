@@ -1,0 +1,59 @@
+/* A FLOAT BINARY(53) matrix product and a dot product in internal
+   procedures whose arrays are parameters, so that every element is reached
+   through an argument's address, and the sums are floating scalars. The
+   values are small integers, so every result is exact. */
+FMATRIX: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B, C)(24, 24) FLOAT BINARY(53);
+    DECLARE (V, W)(200) FLOAT BINARY(24);
+    DECLARE (I, J, PASS) FIXED BINARY(31);
+    DECLARE TOTAL FLOAT BINARY(53);
+
+    DO I = 1 TO 24;
+        DO J = 1 TO 24;
+            A(I, J) = I + J;
+            B(I, J) = I - J;
+        END;
+    END;
+    CALL PRODUCT(A, B, C);
+    TOTAL = 0;
+    DO I = 1 TO 24;
+        TOTAL = TOTAL + C(I, I);
+    END;
+    PUT SKIP LIST(FIXED(C(1, 1), 15), FIXED(C(24, 24), 15), FIXED(C(5, 19), 15), FIXED(TOTAL, 15));
+
+    DO I = 1 TO 200;
+        V(I) = MOD(I, 7);
+        W(I) = MOD(I, 5) - 2;
+    END;
+    TOTAL = 0;
+    DO PASS = 1 TO 20;
+        TOTAL = TOTAL + DOT(V, W);
+    END;
+    PUT SKIP LIST(FIXED(TOTAL, 15));
+
+PRODUCT: PROCEDURE(X, Y, Z);
+    DECLARE (X, Y, Z)(24, 24) FLOAT BINARY(53);
+    DECLARE (I, J, K) FIXED BINARY(31);
+    DECLARE S FLOAT BINARY(53);
+    DO I = 1 TO 24;
+        DO J = 1 TO 24;
+            S = 0;
+            DO K = 1 TO 24;
+                S = S + X(I, K) * Y(K, J);
+            END;
+            Z(I, J) = S;
+        END;
+    END;
+END PRODUCT;
+
+DOT: PROCEDURE(X, Y) RETURNS(FLOAT BINARY(24));
+    DECLARE (X, Y)(200) FLOAT BINARY(24);
+    DECLARE I FIXED BINARY(31);
+    DECLARE S FLOAT BINARY(24);
+    S = 0;
+    DO I = 1 TO 200;
+        S = S + X(I) * Y(I);
+    END;
+    RETURN(S);
+END DOT;
+END FMATRIX;

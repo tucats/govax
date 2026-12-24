@@ -1,0 +1,20 @@
+/* Stream output's per-item cost: lines edited into a string, whose
+   characters are then summed, and a table written to the terminal. */
+EDITING: PROCEDURE OPTIONS(MAIN);
+    DECLARE LINE CHARACTER(80) VARYING;
+    DECLARE (I, J, SUM) FIXED BINARY(31);
+    DECLARE MONEY FIXED DECIMAL(9, 2);
+
+    SUM = 0;
+    DO I = 1 TO 150;
+        MONEY = DECIMAL(I, 5) * 3.25;
+        PUT STRING(LINE) EDIT('Item', I, ' costs', MONEY, '.') (A, F(5), A, F(11, 2), A);
+        DO J = 1 TO LENGTH(LINE) BY 5;
+            SUM = SUM + RANK(SUBSTR(LINE, J, 1));
+        END;
+    END;
+    PUT SKIP LIST(SUM, LINE);
+    DO I = 1 TO 12;
+        PUT SKIP EDIT(I, I * I, I * I * I, 'end') (F(4), X(2), F(6), X(2), F(8), X(1), A);
+    END;
+END EDITING;

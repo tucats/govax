@@ -46,8 +46,12 @@ var pliPagingPrograms = []string{"arealloc", "areas", "args", "arith", "arrays",
 // optimizer.md, Part A): small programs that spend their instructions in
 // their own loops, as the corpus's programs don't, so that what /OPTIMIZE
 // gains on them means something. Their expected output was computed
-// outside govax.
-var pliKernels = filepath.Join("..", "..", "testdata", "opt131", "kernels")
+// outside govax. Phase 205's add what those don't show: words, floating
+// values, parameters, static data, and stream output.
+var pliKernels = []string{
+	filepath.Join("..", "..", "testdata", "opt131", "kernels"),
+	filepath.Join("..", "..", "testdata", "opt205", "kernels"),
+}
 
 // TestPLIPrograms runs the PL/I corpus, and the optimizer's kernels, in
 // shards of corpusShardSize programs, each shard a subtest in a process of
@@ -64,12 +68,15 @@ func TestPLIPrograms(t *testing.T) {
 		t.Fatalf("no programs in %s (%v)", pliPrograms, err)
 	}
 
-	kernels, err := filepath.Glob(filepath.Join(pliKernels, "*.pli"))
-	if err != nil || len(kernels) == 0 {
-		t.Fatalf("no kernels in %s (%v)", pliKernels, err)
+	for _, dir := range pliKernels {
+		kernels, err := filepath.Glob(filepath.Join(dir, "*.pli"))
+		if err != nil || len(kernels) == 0 {
+			t.Fatalf("no kernels in %s (%v)", dir, err)
+		}
+
+		sources = append(sources, kernels...)
 	}
 
-	sources = append(sources, kernels...)
 	slices.SortFunc(sources, func(a, b string) int {
 		return strings.Compare(filepath.Base(a), filepath.Base(b))
 	})

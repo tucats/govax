@@ -271,6 +271,10 @@ a week of backups run unattended in multitest's
 fixed 2026-12-23 by the vault's holds); its doc is
 `docs/planning/PHASE-204 - tape vault.md`, its "Where things stand"
 the follow-up list.
+Phase 205 (PL/I performance: `/OPTIMIZE` again, constants regrouped,
+live ranges colored over R0 to R11, common values across blocks,
+PLIGRTL's hot paths; the kernels `testdata/opt205`) was planned
+2026-12-24; its doc is `docs/planning/PHASE-205 - PLI performance.md`.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
