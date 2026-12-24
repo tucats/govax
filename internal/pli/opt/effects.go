@@ -113,6 +113,12 @@ type Summary struct {
 	// other.
 	rtl map[*ir.Slot]bool
 
+	// rtlWritten are those of rtl whose address goes to a PLIGRTL
+	// routine that may store through it (GET's targets), not only read
+	// (PUT's items): a slot in rtl and not here still holds only what the
+	// routine's own statements stored.
+	rtlWritten map[*ir.Slot]bool
+
 	// byName are the routines by their names.
 	byName map[string]*ir.Routine
 
@@ -124,19 +130,21 @@ type Summary struct {
 // Summarize finds a program's Summary.
 func Summarize(prog *ir.Program) *Summary {
 	s := &Summary{
-		reaches:   map[*ir.Routine]map[*ir.Slot]bool{},
-		unknown:   map[*ir.Routine]bool{},
-		escaped:   map[*ir.Slot]bool{},
-		taken:     map[*ir.Slot]bool{},
-		rtl:       map[*ir.Slot]bool{},
-		byName:    map[string]*ir.Routine{},
-		needsLink: map[*ir.Routine]bool{},
+		reaches:    map[*ir.Routine]map[*ir.Slot]bool{},
+		unknown:    map[*ir.Routine]bool{},
+		escaped:    map[*ir.Slot]bool{},
+		taken:      map[*ir.Slot]bool{},
+		rtl:        map[*ir.Slot]bool{},
+		rtlWritten: map[*ir.Slot]bool{},
+		byName:     map[string]*ir.Routine{},
+		needsLink:  map[*ir.Routine]bool{},
 	}
 
 	// Where addresses go, for taken and rtl: a descriptor slot's are
 	// wherever the descriptor goes.
 	stored := map[*ir.Slot]map[*ir.Slot]bool{}
 	descToRTL, descOut := map[*ir.Slot]bool{}, map[*ir.Slot]bool{}
+	descToWriter := map[*ir.Slot]bool{}
 
 	for _, r := range prog.Routines {
 		s.byName[r.Name] = r
@@ -190,6 +198,14 @@ func Summarize(prog *ir.Program) *Summary {
 			s.rtl[slot] = true
 		}
 
+		for slot := range w.toWriter {
+			s.rtlWritten[slot] = true
+		}
+
+		for d := range w.descToWriter {
+			descToWriter[d] = true
+		}
+
 		for d, slots := range w.stored {
 			if stored[d] == nil {
 				stored[d] = map[*ir.Slot]bool{}
@@ -217,6 +233,10 @@ func Summarize(prog *ir.Program) *Summary {
 
 			if descToRTL[d] {
 				s.rtl[slot] = true
+			}
+
+			if descToWriter[d] {
+				s.rtlWritten[slot] = true
 			}
 		}
 	}
@@ -384,6 +404,11 @@ type walker struct {
 	taken, toRTL       map[*ir.Slot]bool
 	stored             map[*ir.Slot]map[*ir.Slot]bool
 	descToRTL, descOut map[*ir.Slot]bool
+
+	// toWriter and descToWriter are the slots and descriptor slots of
+	// toRTL and descToRTL that go to a PLIGRTL routine that may store
+	// through what it is given (Summary.rtlWritten).
+	toWriter, descToWriter map[*ir.Slot]bool
 }
 
 // mark adds slot to a set, making it first if it is nil.
@@ -590,6 +615,11 @@ func (w *walker) call(name string, args []ir.Value) {
 			w.value(a)
 		case slot.Kind == ir.DescriptorSlot && c.rtl():
 			mark(&w.descToRTL, slot)
+
+			if !onlyReads(c.Name) {
+				mark(&w.descToWriter, slot)
+			}
+
 			w.mem(a.(*ir.Addr).Of)
 			w.outerAddress(a.(*ir.Addr).Of)
 		case slot.Kind == ir.DescriptorSlot:
@@ -597,6 +627,11 @@ func (w *walker) call(name string, args []ir.Value) {
 			w.value(a)
 		case c.rtl():
 			mark(&w.toRTL, slot)
+
+			if !onlyReads(c.Name) {
+				mark(&w.toWriter, slot)
+			}
+
 			w.mem(a.(*ir.Addr).Of)
 			w.outerAddress(a.(*ir.Addr).Of)
 		default:

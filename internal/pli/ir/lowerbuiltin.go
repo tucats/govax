@@ -210,6 +210,20 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 		l.when(&Cmp{Rel: extremeRelation(e.Fn), Left: y, Right: result}, func() { set(y) }, nil)
 	case sema.FnMod:
 		u, w := l.stable(l.binaryAt(e.Args[0], q)), l.stable(l.binaryAt(e.Args[1], q))
+
+		// Under /OPTIMIZE, MOD by a power of two above zero is the
+		// dividend's low bits: MOD(X, 8) is X & 7, one BICL3. That is
+		// right for a negative X too: MOD's value for a positive divisor
+		// is never negative (MOD(-1, 8) is 7), and in two's complement
+		// the low three bits of -1 are 7. The form below, which this
+		// replaces, never traps for such a divisor, and neither does
+		// this.
+		if k, ok := w.(*Const); ok && l.ctx.opts.Optimize && k.Value > 0 && k.Value&(k.Value-1) == 0 {
+			set(&Op{Kind: BitAnd, Left: u, Right: &Const{Value: k.Value - 1, W: Long}})
+
+			break
+		}
+
 		l.when(cmp(w, Eq), func() { set(u) }, func() {
 			set(&Op{Kind: Sub, Left: u, Right: &Op{Kind: Mul, Left: &Op{Kind: Div, Left: u, Right: w}, Right: w}})
 			l.when(oppositeSigns[Value](result, w, cmp), func() { set(&Op{Kind: Add, Left: result, Right: w}) }, nil)

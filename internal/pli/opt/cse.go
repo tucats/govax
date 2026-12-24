@@ -64,7 +64,16 @@ func exprKey(v ir.Value) string {
 			return ""
 		}
 
-		return fmt.Sprintf("L%p+%d.%d", v.From.Slot, v.From.Offset, v.W)
+		// The slot is named by where it is, which no other slot of the
+		// routine shares: its place in the frame, or in the argument
+		// list, or its register. (Never by its address in the compiler's
+		// own memory, %p: that differs from one compilation to the next,
+		// and the order of two keys decides which of two computations is
+		// taken first, so the same program would compile to different
+		// code on different days.)
+		slot := v.From.Slot
+
+		return fmt.Sprintf("L%d/%d/%d+%d.%d", slot.Offset, slot.Arg, slot.Register, v.From.Offset, v.W)
 	case *ir.Op:
 		l, r := exprKey(v.Left), ""
 		if v.Right != nil {
@@ -86,6 +95,24 @@ func exprKey(v ir.Value) string {
 	}
 
 	return ""
+}
+
+// sizeOf is how large a value's tree is: its operations, constants, and
+// loads counted.
+func sizeOf(v ir.Value) int {
+	switch v := v.(type) {
+	case *ir.Op:
+		n := 1 + sizeOf(v.Left)
+		if v.Right != nil {
+			n += sizeOf(v.Right)
+		}
+
+		return n
+	case *ir.Convert:
+		return 1 + sizeOf(v.From)
+	}
+
+	return 1
 }
 
 // isComputation reports whether a value is one worth a temporary: an
@@ -160,6 +187,7 @@ func computations(st ir.Stmt, t ir.Terminator, f func(ir.Value)) {
 func commonOnce(r *ir.Routine, b *ir.Block, s *Storage) bool {
 	type window struct {
 		key   string
+		size  int
 		uses  []occurrence
 		slots []*ir.Slot
 	}
@@ -197,7 +225,7 @@ func commonOnce(r *ir.Routine, b *ir.Block, s *Storage) bool {
 			w := open[key]
 
 			if w == nil {
-				w = &window{key: key, slots: slotsOf(v)}
+				w = &window{key: key, size: sizeOf(v), slots: slotsOf(v)}
 				open[key] = w
 			}
 
@@ -223,8 +251,8 @@ func commonOnce(r *ir.Routine, b *ir.Block, s *Storage) bool {
 	best := found[0]
 	for _, w := range found[1:] {
 		switch {
-		case len(w.key) != len(best.key):
-			if len(w.key) > len(best.key) {
+		case w.size != best.size:
+			if w.size > best.size {
 				best = w
 			}
 		case w.uses[0].at != best.uses[0].at:

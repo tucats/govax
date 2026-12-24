@@ -21,6 +21,12 @@ type rewriter struct {
 	// writes makes mem see every place written too, not only those
 	// reached through an address: for a pass that moves a slot.
 	writes bool
+
+	// stored, if it isn't nil, is given each place a statement stores
+	// into directly (not through an address), in place of mem: for a
+	// pass that must tell a slot's value being read from its being
+	// replaced, as in I = I + 1, which does both (webs.go).
+	stored func(ir.Mem) ir.Mem
 }
 
 // val rewrites a value tree.
@@ -84,6 +90,10 @@ func (rw *rewriter) readMem(m ir.Mem) ir.Mem {
 // itself only if it is reached through an address.
 func (rw *rewriter) writeMem(m ir.Mem) ir.Mem {
 	m = rw.positionOf(m)
+
+	if rw.stored != nil && !m.Deferred {
+		return rw.stored(m)
+	}
 
 	if rw.mem != nil && (m.Deferred || rw.writes) {
 		m = rw.mem(m)

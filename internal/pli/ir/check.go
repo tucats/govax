@@ -489,7 +489,19 @@ func (c *checker) place(m Mem, n int) error {
 // from a place without an index (Text's rule).
 func (c *checker) texts(ts ...Text) error {
 	for _, t := range ts {
-		if err := c.place(t.At, t.Length); err != nil {
+		// A string whose length is known only when the program runs has
+		// Length as the most it can be, which needn't fit where this one
+		// starts: SUBSTR(S, 24) of a 30-character S is at most 30 long by
+		// its type and 7 by its place. Only its start is checked. (As
+		// lowered, such a place has an index, which isn't checked at all;
+		// /OPTIMIZE's simplify pass makes the index of a known subscript
+		// part of the offset.)
+		room := t.Length
+		if t.Len != nil {
+			room = 0
+		}
+
+		if err := c.place(t.At, room); err != nil {
 			return err
 		}
 

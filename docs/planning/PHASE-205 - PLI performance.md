@@ -276,7 +276,7 @@ what it changed:
    `BLBC`; an index on any base register. (done 2026-12-24)
 4. **Expressions**: constants regrouped and folded with ranges,
    identities, MOD's forms, a subscript's constant part moved into the
-   displacement.
+   displacement. (done 2026-12-24)
 5. **What a call can reach**: confined slots, and STATIC variables no
    routine an AST could be reaches.
 6. **The register allocator**, in Decision 4's steps.
@@ -353,3 +353,54 @@ what it changed:
     1,600 random programs both ways; `go test ./...`, which found
     `TestPLI137Oracle`'s addresses (Where things stand). The images
     written in PL/I are rebuilt.
+- **2026-12-24, subtask 4.** Against the baseline: the kernels -10.2%
+  instructions and -7.2% references (`stencil` -32.6% and -31.6%,
+  `reassoc` -34.4% and -7.6%, `hashtab` -19.8% and -12.0%); the corpus
+  -1.4% and -1.8%; PCALC -3.8% and -12.8%.
+  - **`simplify`** (`opt/simplify.go`) folds constant operations, drops
+    identities, and gathers a sum's or a product's constants. Each rule
+    is marked exact (the new form overflows for exactly the old form's
+    values) or by range (it first proves the operations it removes or
+    adds can't overflow): Decision 3. A place's index is split freely
+    into what varies and a constant, which goes into the displacement;
+    `stencil`'s five subscripts of one element's neighbours are five
+    displacements on one index. Tests that ranges settle become jumps.
+  - **Ranges** (`opt/ranges.go`): an interval for each value, from
+    constants, widths, bit fields, masks, and arithmetic, and for each
+    variable from everything stored into it, worked out together with
+    widening. They are of webs, not slots (below), and a web that may be
+    read before it is stored has none.
+  - **Webs** (`opt/webs.go`), a slot's separate lives, by reaching
+    definitions and union-find. Lowering reuses one temporary for
+    unrelated values, and a range over the slot said nothing: `MOD(K * 7,
+    13)` kept its test for a negative remainder because the same slot had
+    held a call's result. The pass that gives each web of a temporary its
+    own slot (`Split`) is written and tested but not in the pass list:
+    Phase 131's allocator gives a register to a slot for the whole
+    routine, so eight webs want eight registers where one slot wanted one
+    (`arrays` +20,000 instructions). It goes in with subtask 6's
+    allocator, which is built on webs.
+  - **MOD by a power of two** is a mask, in lowering; any other MOD of a
+    value that can't be negative loses its correction, by ranges.
+  - **A BY loop's step and test** are left whole though the step's range
+    settles half the test: the code generator makes the whole shape one
+    `ACBL` (`sieve` was +32% without this).
+  - **Found on the way:**
+    - Phase 131's common-subexpression pass chose between two
+      computations of one size by their keys, which had the slots'
+      addresses in the compiler's own memory (`%p`), so the same program
+      could compile to different code from run to run
+      (`TestCommonSubexpressionsSameEveryTime` had only constants'
+      keys). The keys name a slot by its place now.
+    - `ir.Check` held a string of a run-time length to its longest at a
+      place without an index; as lowered such a place always had one.
+      Only its start is checked.
+    - The run-time library's reads of a slot are told from its stores
+      (`Summary.rtlWritten`): a variable a PUT statement prints still
+      holds only what the program stored.
+  - **`TestGet190Oracle`** failed in the full run, and alone, on its
+    reads' times: the host was going to sleep while the test waited
+    (FLAKY-TESTS.md). Full runs are under `caffeinate -i` from here on.
+  - **Tests:** `TestSimplifyConstants`, `TestSimplifySubscripts`,
+    `TestSimplifyMod`, `TestRanges`, `TestWebs`, `TestSplit`; the corpus
+    and 1,600 random programs both ways; `go test ./...`.

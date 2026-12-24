@@ -45,7 +45,7 @@ func TestCommonSubexpressions(t *testing.T) {
 	prog := lowerWith(t, true,
 		"T: PROCEDURE OPTIONS(MAIN);",
 		"    DECLARE (A, B)(100) FIXED BINARY(31), (I, J) FIXED BINARY(31);",
-		"    I = 3; J = 4;",
+		"    GET LIST(I, J);",
 		"    A(I * J + 1) = B(I * J + 1) + A(I * J + 1);",
 		"    PUT SKIP LIST(A(13));",
 		"END T;")
@@ -68,7 +68,7 @@ func TestCommonSubexpressionsSameEveryTime(t *testing.T) {
 	source := []string{
 		"T: PROCEDURE OPTIONS(MAIN);",
 		"    DECLARE (A, B)(100) FIXED BINARY(31), (I, J, K, L) FIXED BINARY(31);",
-		"    I = 3; J = 4; K = 5; L = 6;",
+		"    GET LIST(I, J, K, L);",
 		"    A(I * J) = B(K * L) + A(I * J) + B(K * L);",
 		"    PUT SKIP LIST(A(12));",
 		"END T;",
@@ -98,7 +98,7 @@ func TestLoopInvariants(t *testing.T) {
 	prog := lowerWith(t, true,
 		"T: PROCEDURE OPTIONS(MAIN);",
 		"    DECLARE X(10) FIXED BINARY(31), (I, J, K, M, Y) FIXED BINARY(31);",
-		"    J = 3; K = 5; M = 0; Y = 0;",
+		"    GET LIST(J, K, M); Y = 0;",
 		"    DO I = 1 TO 10;",
 		"        X(I) = J * K + I;",
 		"        IF I > 50 THEN Y = Y + 100 / M;",

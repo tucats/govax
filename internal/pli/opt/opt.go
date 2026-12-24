@@ -34,6 +34,12 @@ type Pass struct {
 //     leaves unreachable taken out, a temporary read once given its value
 //     there, and stores into temporaries nothing reads taken out.
 //
+//   - simplify (simplify.go, ranges.go): arithmetic on constants done when
+//     compiling, the constants of a sum gathered where that changes no
+//     overflow, a subscript's constant part moved into its element's
+//     displacement, and tests settled by what is known of their operands'
+//     ranges;
+//
 //   - linkage (linkage.go): parameters read through the argument list,
 //     the static link saved and passed only where something reads it, and
 //     a longword function's value returned straight in R0.
@@ -65,7 +71,11 @@ var Passes = []Pass{
 	{"rotate", func(r *ir.Routine, _ *Storage) { Rotate(r) }},
 	{"flatten", Flatten},
 	{"forward", Forward},
+	{"simplify", Simplify},
+	{"forward", Forward},
 	{"linkage", Linkage},
+	{"forward", Forward},
+	{"simplify", Simplify},
 	{"forward", Forward},
 	{"moves", Moves},
 	{"common subexpressions", CommonSubexpressions},
