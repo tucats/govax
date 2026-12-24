@@ -507,9 +507,10 @@ func (g *routineGen) move(m *ir.Move) {
 	same := ir.SameLength(m.To, m.From)
 
 	// Under /OPTIMIZE a longer string goes in pieces too, if the optimizer
-	// found that the two can't overlap (ir.Move.Apart): MOVC3 would make
-	// the routine save R2 to R5.
-	pieces := m.To.Length <= 16 || (g.opts.Optimize && m.Apart && m.To.Length <= ir.MaxPieceMove)
+	// found that the two can't overlap (ir.Move.Apart) or the language
+	// says they don't (ir.Move.Whole): MOVC3 would make the routine save
+	// R2 to R5.
+	pieces := m.To.Length <= 16 || (g.opts.Optimize && (m.Apart || m.Whole) && m.To.Length <= ir.MaxPieceMove)
 
 	if same && m.To.Len == nil && pieces {
 		g.shortMove(m)

@@ -197,7 +197,7 @@ func (l *lowerer) copyArray(to, from *sema.Ref) {
 			return
 		}
 
-		l.add(&Move{To: Text{At: at[0], Length: size}, From: Text{At: at[1], Length: size}})
+		l.add(&Move{To: Text{At: at[0], Length: size}, From: Text{At: at[1], Length: size}, Whole: true})
 	})
 }
 

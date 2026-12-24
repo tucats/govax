@@ -313,7 +313,27 @@ func (l *lowerer) storeString(target, e sema.Expr) {
 		return
 	}
 
+	// One fixed-length string variable assigned to another: a move the
+	// language says is of storage that doesn't overlap (Move.Whole).
+	if t := target.Type(); !t.Varying && !t.Star && isVariable(target) && isVariable(e) {
+		l.add(&Move{To: Text{At: l.placeOf(target), Length: t.Length}, From: from, Whole: true})
+
+		return
+	}
+
 	l.storeText(l.placeOf(target), target.Type(), from)
+}
+
+// isVariable reports whether an expression is a reference to a variable,
+// a member, or an element: storage the program names, not a value it
+// computes.
+func isVariable(e sema.Expr) bool {
+	switch e.(type) {
+	case *sema.Ref, *sema.Elem:
+		return true
+	}
+
+	return false
 }
 
 // maxLength is a VARYING string variable's maximum length, a longword: its

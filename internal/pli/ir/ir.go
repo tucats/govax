@@ -665,6 +665,19 @@ type Move struct {
 	// writes one for a string longer than a quadword only where this is
 	// set.
 	Apart bool
+
+	// Whole says the move is the assignment of one variable to another
+	// like it, whole: a structure to a structure, an array's element to
+	// the other array's, a character-string variable to another. Of each
+	// of those the language says the two variables' storage must not
+	// overlap, "unless the arrays are identical" (Programming in VAX-11
+	// PL/I, the chapters on assignment). So under /OPTIMIZE such a move
+	// may be made of several smaller ones too, as an Apart one is, going
+	// up from the lowest address, which is also right for a variable
+	// assigned to itself. A move whose source is an expression's value
+	// (SUBSTR(S, 2), which programs do assign to S itself) is never
+	// marked.
+	Whole bool
 }
 
 // MaxPieceMove is the longest string the code generator copies or fills a

@@ -7,9 +7,12 @@ import (
 
 // TestMoves: moves.go's examples. A structure copied to another variable
 // goes by MOVQ and MOVL, so the routine saves no register; a constant
-// assigned to a longer string is padded when compiling; and a copy
-// between two parameters, which may be the same storage or overlap, stays
-// a MOVC3.
+// assigned to a longer string is padded when compiling. A structure
+// assigned to another between two parameters goes in pieces too: the two
+// may be the same storage, which pieces copy rightly, and the language
+// says they don't overlap otherwise (ir.Move.Whole). But a string
+// assigned a part of what may be itself, an expression's value, stays a
+// MOVC3, which is right however the two overlap.
 func TestMoves(t *testing.T) {
 	t.Parallel()
 
@@ -26,18 +29,23 @@ func TestMoves(t *testing.T) {
 		"    DECLARE 1 A, 2 X FLOAT BINARY(53), 2 Y FLOAT BINARY(53), 2 N FIXED BINARY(31);",
 		"    DECLARE 1 B LIKE A;",
 		"    B = A;",
-		"END U;")
+		"END U;",
+		"W: PROCEDURE(S, R);",
+		"    DECLARE (S, R) CHARACTER(40);",
+		"    SUBSTR(S, 9, 20) = SUBSTR(R, 1, 20);",
+		"    S = SUBSTR(R, 2);",
+		"END W;")
 
 	Optimize(prog.Program)
 	code := generate(t, prog, true)
 	text := strings.Join(code, "\n")
 
-	at := strings.Index(text, ".ENTRY U,")
-	if at < 0 {
-		t.Fatalf("no U in\n%s", text)
+	atU, atW := strings.Index(text, ".ENTRY U,"), strings.Index(text, ".ENTRY W,")
+	if atU < 0 || atW < atU {
+		t.Fatalf("no U and W in\n%s", text)
 	}
 
-	first, second := text[:at], text[at:]
+	first, second, third := text[:atU], text[atU:atW], text[atW:]
 
 	if strings.Contains(first, "MOVC") || strings.Contains(first, "R2") {
 		t.Errorf("T moves by a character instruction, or saves R2:\n%s", first)
@@ -47,8 +55,12 @@ func TestMoves(t *testing.T) {
 		t.Errorf("T's 20 bytes and its padded constant aren't moved by quadwords:\n%s", first)
 	}
 
-	if !strings.Contains(second, "MOVC3 #20,") {
-		t.Errorf("U's parameters, which may overlap, aren't copied by MOVC3:\n%s", second)
+	if strings.Contains(second, "MOVC") || strings.Contains(second, "R2") || strings.Count(second, "MOVQ") != 2 {
+		t.Errorf("U's structures, one assigned to the other whole, aren't moved by quadwords:\n%s", second)
+	}
+
+	if strings.Count(third, "MOVC") != 2 {
+		t.Errorf("W's strings, which may overlap, aren't each moved by a character instruction:\n%s", third)
 	}
 }
 

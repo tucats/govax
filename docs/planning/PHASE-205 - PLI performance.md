@@ -320,7 +320,8 @@ Found since the plan, each a subtask's size or less, done where it fits
 (the author, 2026-12-24: "If you find additional optimization
 opportunities not mentioned so far, feel free to add them"):
 
-- **A whole variable assigned to another in pieces.** *Programming in
+- **A whole variable assigned to another in pieces.** (done 2026-12-24)
+  *Programming in
   VAX-11 PL/I* says of an assignment of one structure, array, or
   character-string variable to another that their storage "must not
   overlap" (its chapter on assignment; "unless the arrays are identical",
@@ -542,3 +543,24 @@ opportunities not mentioned so far, feel free to add them"):
     1,600 random programs both ways, every compilation with the
     register check on; `go test ./...` under `caffeinate -i`. The images
     written in PL/I are rebuilt.
+- **2026-12-24, a whole variable assigned to another** (the subtasks'
+  "found since the plan"). Against the baseline: PCALC -1.9% instructions
+  and -30.0% references (135,301,491; it was -13.8%); the corpus -1.5%
+  and -2.1%; the kernels unchanged.
+  - Lowering marks the move of a structure assigned to a structure, an
+    array's element to the other array's, and one fixed-length string
+    variable to another (`ir.Move.Whole`), and the code generator copies
+    one of up to 64 bytes in `MOVQ`s and `MOVL`s, as it does a move
+    subtask 3 proved apart. The manual's rule is the license: such
+    variables' storage "must not overlap", and pieces going up from the
+    lowest address are right for the one overlap it allows, a variable
+    assigned to itself. A string assigned an expression's value
+    (`S = SUBSTR(S, 2)`) is still `MOVC3` or `MOVC5`.
+  - PCALC's instructions rose (it was -4.6%): a `MOVC3 #20` is one
+    instruction and its pieces three, with the addresses loaded first.
+    By Decision 9 the references decide, and the routines that held a
+    `MOVC3` no longer save R2 to R5 on every call: SCALAR_QUANTITY went
+    from 15.9 million references to 5.4 million.
+  - **Tests:** `TestMoves`, rewritten for the rule; the corpus and 1,600
+    random programs both ways; `go test ./...`. The images written in
+    PL/I are rebuilt.

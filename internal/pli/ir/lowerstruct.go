@@ -45,7 +45,7 @@ func (l *lowerer) copyAggregate(to, from sema.Expr) {
 		return
 	}
 
-	l.add(&Move{To: Text{At: l.placeOf(to), Length: size}, From: Text{At: l.placeOf(from), Length: size}})
+	l.add(&Move{To: Text{At: l.placeOf(to), Length: size}, From: Text{At: l.placeOf(from), Length: size}, Whole: true})
 }
 
 // sameStorage reports whether two references to whole variables are the

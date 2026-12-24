@@ -49,7 +49,15 @@ import (
 // constant and a variable, or different parts of one variable; and where
 // a parameter or a based variable is one side, only if the other side is
 // storage no address can reach (Storage.Conflict has the rules). A move
-// it can't prove apart stays a MOVC3.
+// it can't prove apart stays a MOVC3, with one exception that lowering
+// marks, not this pass (ir.Move.Whole): the assignment of one variable to
+// another like it, whole. Of structures, arrays, and character-string
+// variables alike, the language says the two must not overlap
+// (Programming in VAX-11 PL/I's chapters on assignment), and pieces are
+// right for the one overlap it allows, a variable assigned to itself.
+// That is what a structure assigned between two parameters is, the most
+// common move in a program of small procedures: PCALC's references fell
+// by a fifth with it.
 //
 // # Constants padded when compiling
 //
