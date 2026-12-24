@@ -1,0 +1,108 @@
+package cpu
+
+import (
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/tucats/govax/internal/registers"
+)
+
+// A measuring aid of the scratch clone (Phase 205): with SAVED_CHECK set, every
+// CALLS and CALLG is remembered with R2 to R11 as they were, and at the matching
+// RET they must be the same, as the calling standard says. What isn't is reported by
+// SavedReport, by the routine called and the register.
+
+var savedCheck = os.Getenv("SAVED_CHECK") != ""
+
+type savedFrame struct {
+	regs       [10]uint32
+	fp, ret    uint32
+	call, into uint32
+}
+
+type savedState struct {
+	stack   []savedFrame
+	pending bool
+	called  bool
+}
+
+var (
+	savedMu     sync.Mutex
+	savedStates = map[*Engine]*savedState{}
+	savedBad    = map[string]int{}
+)
+
+func (e *Engine) savedStep(pc uint32, dec *Decoded) {
+	savedMu.Lock()
+	st := savedStates[e]
+	if st == nil {
+		st = &savedState{}
+		savedStates[e] = st
+	}
+	savedMu.Unlock()
+
+	if st.called {
+		st.called = false
+		st.stack[len(st.stack)-1].into = pc
+	}
+
+	if st.pending {
+		st.pending = false
+		fp := e.cpu.GPR(registers.FP)
+
+		for k := len(st.stack) - 1; k >= 0 && k >= len(st.stack)-12; k-- {
+			f := st.stack[k]
+			if f.ret != pc || f.fp != fp {
+				continue
+			}
+
+			for r := 2; r <= 11; r++ {
+				if got := e.cpu.GPR(registers.Reg(r)); got != f.regs[r-2] {
+					savedMu.Lock()
+					savedBad[fmt.Sprintf("routine at %08X (called from %08X) changed R%d", f.into, f.call, r)]++
+					savedMu.Unlock()
+				}
+			}
+
+			st.stack = st.stack[:k]
+
+			break
+		}
+	}
+
+	switch dec.Instruction.Name {
+	case "CALLS", "CALLG":
+		f := savedFrame{fp: e.cpu.GPR(registers.FP), ret: dec.NextPC, call: pc}
+		for r := 2; r <= 11; r++ {
+			f.regs[r-2] = e.cpu.GPR(registers.Reg(r))
+		}
+
+		if len(st.stack) > 4096 {
+			st.stack = st.stack[len(st.stack)-2048:]
+		}
+
+		st.stack = append(st.stack, f)
+		st.called = true
+	case "RET":
+		st.pending = true
+	}
+}
+
+// SavedReport is what the check found since the last report, "" for nothing.
+func SavedReport() string {
+	savedMu.Lock()
+	defer savedMu.Unlock()
+
+	var lines []string
+	for k, n := range savedBad {
+		lines = append(lines, fmt.Sprintf("%s, %d times", k, n))
+	}
+
+	sort.Strings(lines)
+	savedBad = map[string]int{}
+
+	return strings.Join(lines, "\n")
+}

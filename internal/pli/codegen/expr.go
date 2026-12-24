@@ -8,11 +8,13 @@ import (
 )
 
 // numRegisters is how many registers expressions use: R0 to R5 (Part A's
-// A.6). They are the registers the character instructions (MOVC3, CMPC5)
-// change anyway, so a routine that moves strings saves them already, and
-// R6 to R11 are left for Phase 131's optimizer to keep variables in. A
-// routine's entry mask saves the ones from R2 up that it uses or that an
-// instruction it runs changes.
+// A.6), the scratch registers. They are the registers the character
+// instructions (MOVC3, CMPC5) change anyway, so a routine that moves
+// strings saves them already. A routine's entry mask saves the ones from
+// R2 up that it uses or that an instruction it runs changes. /OPTIMIZE's
+// register allocator keeps variables in R6 to R11, which expressions never
+// use, and in the scratch registers too where a statement leaves them
+// free (scratch.go).
 const numRegisters = 6
 
 // operand is an instruction's operand as MACRO writes it (SQUARES.I(FP),
@@ -142,7 +144,7 @@ func (g *routineGen) mem(m ir.Mem) string {
 			return "@" + strconv.Itoa(4*m.Slot.Arg) + "(AP)"
 		}
 
-		if m.Slot.Register > 0 {
+		if m.Slot.InRegister {
 			return "(" + register(m.Slot.Register) + ")"
 		}
 
@@ -153,7 +155,7 @@ func (g *routineGen) mem(m ir.Mem) string {
 		return strconv.Itoa(4*m.Slot.Arg+m.Offset) + "(AP)"
 	}
 
-	if m.Slot != nil && m.Slot.Register > 0 {
+	if m.Slot != nil && m.Slot.InRegister {
 		if m.Offset != 0 {
 			panic("codegen: an offset from a register cell")
 		}
@@ -220,7 +222,7 @@ func (g *routineGen) place(m ir.Mem, size int) operand {
 
 	// An index a register cell holds, which needs no scaling, is used
 	// where it is.
-	if load, ok := m.Index.(*ir.Load); ok && load.W == ir.Long && load.From.Slot != nil && load.From.Slot.Register > 0 &&
+	if load, ok := m.Index.(*ir.Load); ok && load.W == ir.Long && load.From.Slot != nil && load.From.Slot.InRegister &&
 		load.From.Index == nil && !load.From.Deferred && (m.Scale == size || (size == 1 && m.Scale == 1)) {
 		return operand{text: g.mem(base) + "[" + register(load.From.Slot.Register) + "]", reg: -1}
 	}

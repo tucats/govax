@@ -54,8 +54,19 @@ type routineGen struct {
 	used  [numRegisters]bool
 
 	// high is the most registers in use at once since it was last set,
-	// kept for the check of fit.go's counts (VerifyRegisters).
+	// kept for the check of fit.go's counts (VerifyRegisters) and for
+	// Survey.
 	high int
+
+	// What scratch.go keeps for the statement being written: held, how
+	// many scratch registers hold register cells in it; fixed, the
+	// registers its instructions change by themselves (clobber); mark,
+	// where its code begins in the list. survey, when it isn't nil, is
+	// where Survey's notes go: the code is being written only for them.
+	held   int
+	fixed  uint8
+	mark   int
+	survey map[any]Scratch
 
 	// spills are the spill slots made ($Xn); spillFree those no statement
 	// is using, spillTaken those the current statement is.
@@ -314,24 +325,44 @@ func (g *routineGen) block(b *ir.Block, first bool) {
 	}
 
 	for i, s := range stmts {
+		line, isLine := s.(*ir.Line)
+
+		// Survey's code is thrown away: no source lines in it.
+		if isLine && g.survey != nil {
+			continue
+		}
+
 		// The source lines up to the PROCEDURE statement come before the
 		// entry point, as the head.
-		if line, ok := s.(*ir.Line); ok && first && i == 0 {
+		if isLine && first && i == 0 {
 			g.head = g.source.statement(g.r, line.Pos)
 
 			continue
 		}
 
+		// Each statement's code begins with the scratch registers that
+		// hold register cells marked in use, and ends with scratch.go's
+		// notes and checks.
+		g.begin(s)
 		g.statement(s)
+		g.finish(s)
 	}
 
 	if acbl {
+		// The BY loop's step, its block's last statement, and the test
+		// that ends the block are one piece of code.
+		step := b.Stmts[len(b.Stmts)-1]
+
+		g.begin(step, b.End)
 		g.writeACBL(b)
+		g.finish(step, b.End)
 
 		return
 	}
 
+	g.begin(b.End)
 	g.terminator(b.End)
+	g.finish(b.End)
 }
 
 // statement writes one statement of a block. The registers and spill
@@ -377,6 +408,7 @@ func (g *routineGen) statement(s ir.Stmt) {
 		at := g.address(g.fitMem(s.To, g.room()))
 		g.emit("MOVAB", "a LABEL value: the statement", g.labels[s.Block], "("+at.text+")")
 		g.emit("MOVL", "and this activation's frame", "FP", "4("+at.text+")")
+		g.free(at)
 
 	case *ir.SetEntry:
 		at := g.address(g.fitMem(s.To, g.room()))
@@ -535,7 +567,7 @@ func (g *routineGen) move(m *ir.Move) {
 	from := g.at(m.From.At, 1, 1+lengths)
 	to := g.at(m.To.At, 1, lengths)
 	toLen := g.length(m.To, lengths-1)
-	g.uses(0, 1, 2, 3, 4, 5)
+	g.clobber(0, 1, 2, 3, 4, 5)
 
 	if same {
 		g.free(from, to, toLen)
@@ -632,7 +664,7 @@ func (g *routineGen) pieces(p ir.Mem, held *[]operand) func(int) string {
 	// parameter, P->X): the address, in the register cell that holds it
 	// or loaded into a register, and offsets from it.
 	if g.opts.Optimize && p.Index == nil && p.Frame == nil && p.Slot != nil {
-		if p.Slot.Register > 0 {
+		if p.Slot.InRegister {
 			return through(register(p.Slot.Register), p.Offset)
 		}
 
@@ -689,7 +721,7 @@ func (g *routineGen) constantPiece(at ir.Mem, k, size int) (string, bool) {
 func (g *routineGen) fill(s *ir.Fill) {
 	if !g.opts.Optimize || s.Length > ir.MaxPieceMove {
 		to := g.mem(s.To)
-		g.uses(0, 1, 2, 3, 4, 5)
+		g.clobber(0, 1, 2, 3, 4, 5)
 		g.emit("MOVC5", "", "#0", to, immediate(int64(int8(s.Byte))), immediate(int64(s.Length)), to)
 
 		return
@@ -734,7 +766,7 @@ func (g *routineGen) fill(s *ir.Fill) {
 // longMove copies a whole array of more than 65,535 bytes in pieces, each a
 // MOVC3. A whole array's place has no index.
 func (g *routineGen) longMove(m *ir.Move) {
-	g.uses(0, 1, 2, 3, 4, 5)
+	g.clobber(0, 1, 2, 3, 4, 5)
 
 	from, to := m.From.At, m.To.At
 
@@ -768,16 +800,17 @@ func (g *routineGen) call(c *ir.Call) {
 		}
 	}
 
-	g.uses(0, 1)
+	g.clobber(0, 1)
 
 	routine := "G^" + c.Routine
 
 	if c.Via != nil {
 		// Through an ENTRY value: its routine's address in a register
 		// other than R1, which the link goes in after.
+		was := g.inUse[1]
 		g.inUse[1] = true
 		at := g.compute(g.fit(&ir.Load{From: *c.Via, W: ir.Long}), "")
-		g.inUse[1] = false
+		g.inUse[1] = was
 		routine = "(" + at.text + ")"
 
 		defer g.free(at)
@@ -844,6 +877,7 @@ func (g *routineGen) terminator(t ir.Terminator) {
 			// The main procedure's RETURN or END: FINISH first (Table
 			// 15-1), while its frame and ON-units are there.
 			g.emit("CALLS", "FINISH, at the main procedure's end", "#0", "G^"+ir.FinishRtn)
+			g.clobber(0, 1)
 		}
 
 		if t.Result != nil {
@@ -987,7 +1021,7 @@ func (g *routineGen) compareText(c *ir.TextCmp) {
 		g.statement(s)
 	}
 
-	g.uses(0, 1, 2, 3)
+	g.clobber(0, 1, 2, 3)
 
 	l, r := c.Left, c.Right
 	lengths := 2
@@ -1017,25 +1051,21 @@ func (g *routineGen) compareText(c *ir.TextCmp) {
 func (g *routineGen) mask() string {
 	parts := []string{"IV", "DV"}
 
-	for r := 2; r < numRegisters; r++ {
-		if g.used[r] {
+	// The registers from R2 up that the code's own values used, and the
+	// register cells', which a CALLS gives back to the caller only
+	// because the mask names them. (R0 and R1 are never saved: a routine
+	// returns its value in them, and no caller expects them back.)
+	saved := g.used[:]
+
+	var cells [12]bool
+	for _, s := range g.r.Registers {
+		cells[s.Register] = true
+	}
+
+	for r := 2; r < len(cells); r++ {
+		if cells[r] || (r < len(saved) && saved[r]) {
 			parts = append(parts, register(r))
 		}
-	}
-
-	// The register cells, R6 to R11, which a CALLS gives back to the
-	// caller only because the mask names them.
-	var cells []int
-	for _, s := range g.r.Registers {
-		if !slices.Contains(cells, s.Register) {
-			cells = append(cells, s.Register)
-		}
-	}
-
-	slices.Sort(cells)
-
-	for _, n := range cells {
-		parts = append(parts, register(n))
 	}
 
 	return "^M<" + strings.Join(parts, ",") + ">"
@@ -1101,4 +1131,5 @@ func (g *routineGen) jumpVia(t *ir.JumpVia) {
 	g.emit("CALLS", "", immediate(2), "G^"+ir.GotoRtn)
 	g.code.AddLabel(local, "", false)
 	g.emit("JMP", "", "@0("+at.text+")")
+	g.free(at)
 }

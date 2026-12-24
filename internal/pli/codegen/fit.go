@@ -162,7 +162,7 @@ func (g *routineGen) memNeed(m ir.Mem) int {
 // first: 8(R1) after MOVL P,R1. (At no offset it is @P, and an address a
 // register cell holds is used where it is.)
 func needsAddress(m ir.Mem) bool {
-	return m.Deferred && m.Offset != 0 && m.Slot != nil && m.Slot.Register == 0
+	return m.Deferred && m.Offset != 0 && m.Slot != nil && !m.Slot.InRegister
 }
 
 // needPair is need of an operation on two operands.
@@ -340,7 +340,7 @@ func (g *routineGen) shape(m ir.Mem, size int) (peak, keeps int) {
 	}
 
 	// A member a register cell's pointer addresses (memberPlace).
-	if m.Deferred && m.Offset != 0 && m.Index == nil && m.Frame == nil && m.Slot != nil && m.Slot.Register > 0 {
+	if m.Deferred && m.Offset != 0 && m.Index == nil && m.Frame == nil && m.Slot != nil && m.Slot.InRegister {
 		return 0, 0
 	}
 

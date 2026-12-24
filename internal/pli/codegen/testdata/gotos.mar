@@ -71,9 +71,9 @@ GOTOS.$8:				; a label array's element that labels nothing
 	MOVAB	GOTOS.$11,(R0)		; a LABEL value: the statement
 	MOVL	FP,4(R0)		; and this activation's frame
 ;   14      LL(I) = L;
-	MOVL	GOTOS.I(FP),R1
-	MOVAQ	GOTOS.LL-8(FP)[R1],R1
-	MOVQ	GOTOS.L(FP),(R1)
+	MOVL	GOTOS.I(FP),R0
+	MOVAQ	GOTOS.LL-8(FP)[R0],R0
+	MOVQ	GOTOS.L(FP),(R0)
 ;   15      IF L ^= LL(1) THEN GOTO L;
 	CMPL	GOTOS.L(FP),GOTOS.LL(FP)
 	BEQL	GOTOS.$17
@@ -84,14 +84,14 @@ GOTOS.$17:
 	BRW	GOTOS.$10
 GOTOS.$18:
 GOTOS.$16:
-	MOVAB	GOTOS.L(FP),R1
-	CMPL	4(R1),FP		; a LABEL value of this activation?
+	MOVAB	GOTOS.L(FP),R0
+	CMPL	4(R0),FP		; a LABEL value of this activation?
 	BEQL	GOTOS.$19
-	PUSHL	4(R1)			; no: a non-local GOTO, to its frame
-	PUSHL	0(R1)			; and its statement
+	PUSHL	4(R0)			; no: a non-local GOTO, to its frame
+	PUSHL	0(R0)			; and its statement
 	CALLS	#2,G^PLIG$GOTO
 GOTOS.$19:
-	JMP	@0(R1)
+	JMP	@0(R0)
 GOTOS.$10:				; after the IF
 GOTOS.$11:				; TOP:
 ;   16  TOP:

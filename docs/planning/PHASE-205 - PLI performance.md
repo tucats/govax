@@ -303,7 +303,8 @@ what it changed:
 6. **The register allocator**, in Decision 4's steps:
    - (a) webs colored over R6 to R11, a register's save weighed. (done
      2026-12-24)
-   - (b) R0 to R5, with the code generator told which are busy.
+   - (b) R0 to R5, with the code generator told which are busy. (done
+     2026-12-25)
    - (c) FIXED BINARY(15) and (7) variables, kept as longwords.
    - (d) floating values, D and G in pairs.
    - (e) addresses: a parameter's, the static link.
@@ -564,3 +565,61 @@ opportunities not mentioned so far, feel free to add them"):
   - **Tests:** `TestMoves`, rewritten for the rule; the corpus and 1,600
     random programs both ways; `go test ./...`. The images written in
     PL/I are rebuilt.
+- **2026-12-25, subtask 6(b): the scratch registers.** Against the
+  baseline: the kernels -11.1% instructions and -8.3% references
+  (`reassoc` -34.4% and -52.9%, `hashtab` -26.8% and -22.4%, `nested`
+  -22.3% and -6.6%, `recurse` -5.6% and -3.7%, which had been +0.7%); the
+  corpus -1.4% and -2.0%; PCALC -3.2% and -31.3% (72,035,690
+  instructions, 132,862,465 references).
+  - **Webs in R0 to R5.** R0 and R1 are never saved, so a value that
+    isn't needed across a call lives there for nothing: a small
+    function's variable is computed in R0 and returned where it is, with
+    no frame traffic and an empty entry mask. R2 to R5 are as good as R6
+    to R11, and free in a routine that saves them anyway.
+  - **How the two share them** (`codegen/scratch.go`, and the
+    allocator's "The scratch registers"). The allocator has the code
+    generator write the routine once beforehand and say of each
+    statement how many registers its own values need and which its
+    instructions change by themselves (`codegen.Survey`; the code is
+    thrown away), so no second description of the code generator's
+    choices has to be kept true. A web busy at a statement can't have a
+    register the statement changes; the webs in scratch registers and
+    the statement's need must fit in the six; and since the code
+    generator takes the lowest free register, a web that would push a
+    statement's values up into a register the entry mask doesn't have is
+    charged for it. The allocator leaves the code generator each
+    statement's busy registers (`ir.Routine.Held`).
+  - **A call's result stays in R0** when nothing else needs R0 before
+    its use: `TSTL R0` after `CALLS`, with no move.
+  - **Copies are coalesced** before coloring (Briggs's conservative
+    test): the two webs of `X = T` are one, with both webs' constraints,
+    where coloring alone often gave the first a register the second
+    couldn't have.
+  - **A function's longword value is received as a longword**
+    (`lowercall.go`, under `/OPTIMIZE`): it was stored as the quadword of
+    R0 and R1 in the frame and read back, once for each use.
+  - **A slot is a register cell by `ir.Slot.InRegister`**, not by a
+    register number that isn't 0, so that R0 can be one.
+  - **Checks.** `codegen.VerifyRegisters` reads each statement's
+    instructions back and panics at one that changes a register the
+    allocator said must come through the statement (`ir.Hold.Kept`). And
+    once, in the measuring clone (`testdata/opt205/measure`): every
+    `CALLS` in the kernels, the corpus, and PCALC's run was remembered
+    with R2 to R11 and compared at its `RET`. Nothing a compiled program
+    calls, PLIGRTL's routines among them, gives back a changed register,
+    but for the three routines that return a complex value in R0 to R3
+    (`OTS$DIVCD_R3` and its kind), which the code generator already
+    counts as changing R2 and R3.
+  - **Found on the way:** a statement that assigns a LABEL value, or goes
+    to one, kept the register it reached the value through for the rest
+    of the routine, with or without `/OPTIMIZE`: the seventh such
+    statement of a procedure found none left, and the compiler stopped
+    ("out of registers"). They give it back (`TestLabelRegisters`).
+    `codegen`'s golden `gotos.mar` changed with it: the statements after
+    a label assignment use R0 where they used R1.
+  - **Tests:** `TestRegistersScratch`, `TestLongResults`,
+    `TestLabelRegisters`, the earlier allocator tests rewritten for free
+    registers; `unwindreg` joins the corpus (a non-local GOTO back into a
+    block with values in registers); the corpus and 1,600 random
+    programs both ways; `go test ./...`. The images written in PL/I are
+    rebuilt.

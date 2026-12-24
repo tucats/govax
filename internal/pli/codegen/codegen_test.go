@@ -292,3 +292,29 @@ func TestFarBranches(t *testing.T) {
 		t.Errorf("a JMP in a short routine:\n%s", text)
 	}
 }
+
+// TestLabelRegisters checks that a statement that assigns a LABEL value,
+// or goes to one, gives back the register it reached the value through:
+// each used to keep it for the rest of the routine, so the seventh such
+// statement of a procedure found none left of R0 to R5, and the compiler
+// stopped ("out of registers").
+func TestLabelRegisters(t *testing.T) {
+	t.Parallel()
+
+	lines := []string{
+		"T: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE (L1, L2, L3, L4, L5, L6, L7) LABEL, I FIXED BINARY(31);",
+	}
+
+	for _, v := range []string{"L1", "L2", "L3", "L4", "L5", "L6", "L7"} {
+		lines = append(lines, "    "+v+" = TOP;", "    IF I = 0 THEN GOTO "+v+";")
+	}
+
+	out := generateLines(t, append(lines, "TOP:", "    I = 2;", "END T;")...)
+	assemble(t, out)
+
+	// Every statement starts with R0 free.
+	if text := strings.Join(out, "\n"); strings.Contains(text, "R1") {
+		t.Errorf("a register past R0 used:\n%s", text)
+	}
+}

@@ -1,0 +1,43 @@
+/* A non-local GOTO into a block whose values are in registers that the
+   procedure it comes out of uses too (/OPTIMIZE keeps variables in the
+   registers expressions are computed in, where a statement leaves them
+   free): the unwinding must give the block its values back. Each trip
+   computes an expression that holds four values at once, calls a
+   procedure that computes another like it and leaves by GOTO to a label
+   of the main procedure, and goes on from there with what it had. */
+UNWINDREG: PROCEDURE OPTIONS(MAIN);
+    DECLARE (A, B)(4) FIXED BINARY(31);
+    DECLARE (I, J, K, N, X, TRIPS) FIXED BINARY(31);
+
+    DO I = 1 TO 4;
+        A(I) = I;
+        B(I) = 10 * I;
+    END;
+
+    N = 0;
+    TRIPS = 0;
+    K = 1;
+AGAIN:
+    J = 5 - K;
+    X = (A(K) + B(J)) * (A(J) + B(K)) + (A(K) * B(K) + A(J) * B(J));
+    N = N + X;
+    CALL LEAVE(K);
+    PUT SKIP LIST('not reached');
+BACK:
+    TRIPS = TRIPS + 1;
+    K = K + 1;
+    IF K <= 3 THEN GOTO AGAIN;
+
+    /* 744 + 866 + 866, three trips, and the last trip's values. */
+    IF N = 2476 & TRIPS = 3 & K = 4 & J = 2 & X = 866
+        THEN PUT SKIP LIST('the values came back');
+        ELSE PUT SKIP LIST('a value was lost');
+
+LEAVE: PROCEDURE(M);
+    DECLARE (M, Y) FIXED BINARY(31);
+
+    Y = (A(M) + B(M)) * (A(1) + B(2)) + (A(2) * B(M) + A(M) * B(1));
+    IF Y > 0 THEN GOTO BACK;
+    PUT SKIP LIST('not reached');
+END LEAVE;
+END UNWINDREG;

@@ -57,6 +57,23 @@ type DebugSlots struct {
 	Arg int
 }
 
+// Hold is a statement's entry in Routine.Held: sets of the registers R0
+// to R5, bit n for Rn.
+type Hold struct {
+	// Busy are the registers that hold a register cell's value the
+	// statement reads, stores, or must leave as it is: none of them is
+	// free for the code generator's own values in this statement.
+	Busy uint8
+
+	// Kept are those of Busy whose value must be the same after the
+	// statement as before it: a cell that is wanted later and that the
+	// statement doesn't store. (The others the statement may change: it
+	// stores the cell, or the cell's value is not wanted after the
+	// statement's last read of it.) The code generator's check of its
+	// own work (VerifyRegisters) holds each statement's code to it.
+	Kept uint8
+}
+
 // Routine is one block of the program, lowered: its frame, its constant
 // data, and its code as basic blocks. An external procedure's Parent is
 // nil; a nested block's (Phase 125) will be the block it is in, whose frame
@@ -121,9 +138,17 @@ type Routine struct {
 	// among the Blocks, after the body.
 	Entries []*Entry
 
-	// Registers are the routine's register cells (Slot.Register), for the
-	// storage map; /OPTIMIZE's register allocator makes them.
+	// Registers are the routine's register cells (Slot.InRegister), for
+	// the storage map; /OPTIMIZE's register allocator makes them.
 	Registers []*Slot
+
+	// Held says, for a statement or a terminator of the routine (the
+	// map's key), which of the scratch registers R0 to R5 hold register
+	// cells' values while its code runs. The code generator computes
+	// expressions in those registers, and must keep its own values out
+	// of the ones named here. Only /OPTIMIZE's register allocator sets
+	// it; a statement not in the map has none.
+	Held map[any]Hold
 
 	// OnTable is the frame's ON-unit table, at its top: nil for a block
 	// with no ON statements (lowercondition.go). ArgList is an ON-unit's
@@ -234,13 +259,14 @@ type Slot struct {
 	// linkage.go). Such a slot is in no routine's Slots.
 	Arg int
 
-	// Register, when it isn't 0, makes the slot a register cell: one of
-	// R6 to R11, which /OPTIMIZE's register allocator keeps a longword in
-	// for the routine's whole run (internal/pli/opt's registers.go). Such
-	// a slot is in the routine's Registers, not its Slots: a plain place
-	// of it is the register, Rn, and a place through it (a pointer kept
-	// in a register) is (Rn).
-	Register int
+	// InRegister makes the slot a register cell: a longword that
+	// /OPTIMIZE's register allocator keeps in a register, Register (R0
+	// to R11), for one of its variable's lives or for several
+	// (internal/pli/opt's registers.go). Such a slot is in the routine's
+	// Registers, not its Slots: a plain place of it is the register, Rn,
+	// and a place through it (a pointer kept in a register) is (Rn).
+	InRegister bool
+	Register   int
 
 	// Cell is the register cell the allocator moved a frame slot's uses
 	// to, for /DEBUG's table: where the slot's value is while the

@@ -196,7 +196,7 @@ func (g *routineGen) memberPlace(m ir.Mem) (operand, bool) {
 	}
 
 	// A pointer a register cell holds: the offset from it.
-	if m.Slot.Register > 0 {
+	if m.Slot.InRegister {
 		return operand{text: strconv.Itoa(m.Offset) + "(" + register(m.Slot.Register) + ")", reg: -1}, true
 	}
 
@@ -447,7 +447,7 @@ func (g *routineGen) placeOptimized(m ir.Mem, size int) operand {
 // which register.
 func cellOf(v ir.Value) (int, bool) {
 	load, ok := v.(*ir.Load)
-	if !ok || load.W != ir.Long || load.From.Slot == nil || load.From.Slot.Register == 0 ||
+	if !ok || load.W != ir.Long || load.From.Slot == nil || !load.From.Slot.InRegister ||
 		load.From.Index != nil || load.From.Deferred || load.From.Frame != nil || load.From.Offset != 0 {
 		return 0, false
 	}
@@ -481,7 +481,7 @@ func (g *routineGen) base(m ir.Mem) (string, int) {
 		return strconv.Itoa(m.Offset) + "(" + fr.text + ")", fr.reg
 
 	case m.Deferred && m.Offset != 0 && m.Slot != nil:
-		if m.Slot.Register > 0 {
+		if m.Slot.InRegister {
 			return strconv.Itoa(m.Offset) + "(" + register(m.Slot.Register) + ")", -1
 		}
 

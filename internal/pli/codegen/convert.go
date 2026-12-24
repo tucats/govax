@@ -21,7 +21,7 @@ func (g *routineGen) longToPacked(s *ir.LongToPacked) {
 	from := g.operand(g.fit(s.From))
 	to := g.at(s.To.At, 1, 0)
 	g.free(from, to)
-	g.uses(0, 1, 2, 3)
+	g.clobber(0, 1, 2, 3)
 	g.emit("CVTLP", "", from.text, digits(s.To), to.text)
 }
 
@@ -30,7 +30,7 @@ func (g *routineGen) packedToLong(s *ir.PackedToLong) {
 	ops := g.packedOperands(s.From)
 	to := g.at(s.To, int(ir.Long), 0)
 	g.free(ops[0], to)
-	g.uses(0, 1, 2, 3)
+	g.clobber(0, 1, 2, 3)
 	g.emit("CVTPL", "", digits(s.From), ops[0].text, to.text)
 }
 

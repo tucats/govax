@@ -58,3 +58,54 @@ func TestLinkage(t *testing.T) {
 		}
 	}
 }
+
+// TestLongResults: a function's longword value is received as a longword,
+// not as the quadword R0 and R1 are, so it can stay in a register: the
+// caller of a FIXED BINARY(31) function and of a POINTER function stores
+// no quadword in its frame. A FLOAT BINARY(53) function's value is all
+// of R0 and R1, and is still stored as one.
+func TestLongResults(t *testing.T) {
+	t.Parallel()
+
+	prog := lowerWith(t, true,
+		"T: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE (N, K) FIXED BINARY(31), X FLOAT BINARY(53);",
+		"    DECLARE 1 CELL BASED(P), 2 NEXT POINTER, 2 COUNT FIXED BINARY(31);",
+		"    DECLARE P POINTER;",
+		"    GET LIST(N);",
+		"    K = TWICE(N) + 1;",
+		"    P = FIND(K);",
+		"    P->COUNT = P->COUNT + K;",
+		"    X = HALF(N);",
+		"    PUT LIST(K, X);",
+		"TWICE: PROCEDURE(A) RETURNS(FIXED BINARY(31));",
+		"    DECLARE A FIXED BINARY(31);",
+		"    RETURN(A + A);",
+		"END TWICE;",
+		"FIND: PROCEDURE(A) RETURNS(POINTER);",
+		"    DECLARE A FIXED BINARY(31), Q POINTER;",
+		"    ALLOCATE CELL SET(Q);",
+		"    Q->COUNT = A;",
+		"    RETURN(Q);",
+		"END FIND;",
+		"HALF: PROCEDURE(A) RETURNS(FLOAT BINARY(53));",
+		"    DECLARE A FIXED BINARY(31);",
+		"    RETURN(A / 2.0E0);",
+		"END HALF;",
+		"END T;")
+	Optimize(prog.Program)
+
+	text := strings.Join(generate(t, prog, true), "\n")
+
+	main, _, _ := strings.Cut(text, ".ENTRY T.TWICE,")
+
+	if n := strings.Count(main, "MOVQ R0,"); n != 1 {
+		t.Errorf("T stores %d functions' values as quadwords: want HALF's alone:\n%s", n, main)
+	}
+
+	for _, want := range []string{"CALLS #1,G^T.TWICE\nADDL3 R0,#1,", "CALLS #1,G^T.FIND\nMOVL R0,"} {
+		if !strings.Contains(main, want) {
+			t.Errorf("no %q in T: a longword value isn't used from R0:\n%s", want, main)
+		}
+	}
+}

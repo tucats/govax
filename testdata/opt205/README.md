@@ -28,3 +28,13 @@ What `docs/planning/PHASE-205 - PLI performance.md` measures with.
     PCALC's MACRO files into `DUMP_OUT`; `kdump_test.go.txt` (as
     `internal/pli/kdump_test.go`) the MACRO of the files `KDUMP_SRC`
     names into `KDUMP_OUT`.
+  - `savedcheck.go.txt` (as `internal/cpu/savedcheck.go`) checks the
+    calling standard as programs run: with `SAVED_CHECK` set, every
+    `CALLS` and `CALLG` is remembered with R2 to R11, and at its `RET`
+    they must be what they were. `Engine.Step` calls it beside the
+    patch's hook (`if savedCheck { e.savedStep(e.instructionPC, dec) }`),
+    and a test reports what `cpu.SavedReport()` gives after a run. The
+    allocator keeps variables in R2 to R5 across calls from subtask
+    6(b) on, which is only right if every routine called gives them
+    back; this is how that was checked over the kernels, the corpus,
+    and PCALC.

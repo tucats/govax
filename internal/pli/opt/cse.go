@@ -73,7 +73,7 @@ func exprKey(v ir.Value) string {
 		// code on different days.)
 		slot := v.From.Slot
 
-		return fmt.Sprintf("L%d/%d/%d+%d.%d", slot.Offset, slot.Arg, slot.Register, v.From.Offset, v.W)
+		return fmt.Sprintf("L%d/%d/%v%d+%d.%d", slot.Offset, slot.Arg, slot.InRegister, slot.Register, v.From.Offset, v.W)
 	case *ir.Op:
 		l, r := exprKey(v.Left), ""
 		if v.Right != nil {

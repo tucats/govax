@@ -90,6 +90,24 @@ func (l *lowerer) funcCall(e *sema.FuncCall) Mem {
 
 	switch e.Sig.ResultBy {
 	case sema.ResultInRegisters:
+		// Under /OPTIMIZE a value of four bytes or fewer (FIXED BINARY, a
+		// POINTER, a short bit string, FLOAT BINARY(24)) is received as
+		// the longword R0 alone: R1 holds nothing of it, and a longword
+		// temporary is one the register allocator can leave in R0, where
+		// the value arrived, or join with the variable it is assigned to.
+		// The quadword of R0 and R1, in the frame, is neither.
+		//
+		//	P = LOOKUP(KEY);      MOVQ  R0,T.$T4(FP)      without
+		//	                      MOVL  T.$T4(FP),R6
+		//
+		//	                      MOVL  R0,R6             with
+		if l.ctx.opts.Optimize && t.Size() <= 4 {
+			at := Mem{Slot: l.temporary(Temporary, 4, "a function's value, from R0")}
+			l.add(&Call{Routine: name, Via: via, Args: args, Link: link, Result: &at})
+
+			return at
+		}
+
 		at := Mem{Slot: l.temporary(Temporary, 8, "a function's value, from R0:R1")}
 		l.add(&Call{Routine: name, Via: via, Args: args, Link: link, Result: &at, Quad: true})
 

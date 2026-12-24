@@ -1,9 +1,11 @@
 package opt
 
 import (
+	"math/bits"
 	"slices"
 	"strings"
 
+	"github.com/tucats/govax/internal/pli/codegen"
 	"github.com/tucats/govax/internal/pli/ir"
 )
 
@@ -17,12 +19,25 @@ import (
 // memory reference at all. This pass decides which values live in which
 // registers (a compiler's register allocation).
 //
-// The code generator computes expressions in R0 to R5, which the
-// character and packed decimal instructions also change. R6 to R11 it
-// never touches, and a routine's entry mask can name them, which makes
-// CALLS save them and RET restore them: so a value in R6 survives any
-// call the routine makes, and the routine's caller gets its own R6 back.
-// Those six are what this pass gives out.
+// Twelve registers can hold values, R0 to R11, and they differ in what
+// keeping a value in one costs:
+//
+//   - R6 to R11 nothing but this pass uses. A routine's entry mask can
+//     name them, which makes CALLS save them and RET restore them: so a
+//     value in R6 survives any call the routine makes, and the routine's
+//     caller gets its own R6 back. Each one named costs two memory
+//     references every time the routine is called.
+//   - R2 to R5 are saved the same way, but the code generator also
+//     computes expressions in them, and some instructions change them by
+//     themselves (MOVC3, the packed decimal ones).
+//   - R0 and R1 are never saved: a routine returns its value in them, and
+//     any routine called may change them. They cost nothing, and they are
+//     the code generator's first two registers for expressions.
+//
+// So a value that isn't needed across a call can often live in R0 or R1
+// for nothing, which is what makes a small procedure cheap to call; the
+// section "The scratch registers" below is how the pass shares R0 to R5
+// with the code generator.
 //
 // # Lives, not variables
 //
@@ -55,20 +70,20 @@ import (
 //
 // # Coloring
 //
-// What is left is a puzzle with a famous name: give each web one of six
+// What is left is a puzzle with a famous name: give each web one of the
 // colors (registers) so that no two webs that interfere have the same
 // one. The method is Chaitin's, with Briggs's improvement:
 //
-//   - A web with fewer than six neighbors can always be colored, whatever
-//     its neighbors get: at most five colors are taken. So set it aside
-//     and forget its interferences; that may leave others with fewer
-//     than six. Repeat.
-//   - If every web left has six or more, set aside the one that is
-//     cheapest to leave in memory for its number of neighbors (it may
-//     still get a color: its neighbors may not use all six).
-//   - Then take the webs back in the reverse order, giving each the
-//     lowest-numbered register none of its neighbors has. A web for which
-//     none is left stays in the frame.
+//   - A web with fewer neighbors than there are registers it may have can
+//     always be colored, whatever its neighbors get. So set it aside and
+//     forget its interferences; that may leave others with few enough.
+//     Repeat.
+//   - If every web left has too many, set aside the one that is cheapest
+//     to leave in memory for its number of neighbors (it may still get a
+//     color: its neighbors may not use them all).
+//   - Then take the webs back in the reverse order, giving each a
+//     register none of its neighbors has, the cheapest there is for it
+//     (choose). A web for which none is left stays in the frame.
 //
 // "Cheapest" is by what a register would save: each read or store of the
 // web is a memory reference saved, counted eight times for each loop it
@@ -78,10 +93,47 @@ import (
 //
 // Naming a register in the entry mask costs two memory references on
 // every call of the routine: CALLS pushes it and RET pops it. So after
-// coloring, the references each register saves are added up, and a
-// register that saves no more than it costs is given back: its webs stay
-// in the frame. (A loop's variables always earn it; two uses in a
-// procedure's straight-line code don't.)
+// coloring, the references each register from R2 up saves are added up,
+// and a register that saves no more than it costs is given back: its
+// webs stay in the frame. (A loop's variables always earn it; two uses in
+// a procedure's straight-line code don't.) A register the routine's code
+// changes anyway, for an expression or by a MOVC3, is in the mask
+// already and costs nothing more, and R0 and R1 never cost anything.
+//
+// # The scratch registers
+//
+// R0 to R5 are also where the code generator computes each statement's
+// expressions, and what some instructions change as a side effect. Before
+// giving any register out, the pass has the code generator write the
+// routine once and say, for each statement (codegen.Survey):
+//
+//   - how many registers the statement's own values need at once (its
+//     need), and
+//   - which registers its instructions change by themselves (its fixed
+//     registers): R0 and R1 for any call, R0 to R5 for a MOVC3, R0 to R3
+//     for a CMPC3 or a packed decimal instruction.
+//
+// A web is busy at a statement if the statement reads or stores it or it
+// is live after it. From that:
+//
+//   - A web busy at a statement can't have one of the statement's fixed
+//     registers (forbid). One exception: a call's own result, which the
+//     call leaves in R0, may stay there.
+//   - At every statement, the webs in scratch registers and the
+//     statement's need must fit in the six together (fits): otherwise the
+//     code generator would have to compute parts of an expression into
+//     the frame, which costs more than the web's register saves.
+//   - The code generator takes the lowest free register for each value.
+//     A web in R0 pushes a statement's values up to R1 and R2, and R2 is
+//     then one more register for the entry mask to save. choose counts
+//     that as part of what a register costs a web.
+//
+// A web a non-local GOTO may come back to (below) can't be in R0 or R1,
+// which the unwinding doesn't restore.
+//
+// What the pass decided it leaves for the code generator in the
+// routine's Held: for each statement, the scratch registers that hold
+// webs there, which it keeps its own values out of.
 //
 // # Which slots
 //
@@ -108,26 +160,33 @@ import (
 //
 // # Ways in by an unwind
 //
-// A block a nested routine's GOTO reaches is entered with R6 to R11 as
+// A block a nested routine's GOTO reaches is entered with R2 to R11 as
 // they were at the call the GOTO came out of (the unwinding of the stack
-// restores them). Nothing in the graph says which call that was, so a
-// web that is live at such a block is taken to be live everywhere, and
+// restores them from the frames it removes), and R0 and R1 as the
+// unwinding left them. Nothing in the graph says which call that was, so
+// a web that is live at such a block is taken to be live everywhere, and
 // so to interfere with every other web: it has one register throughout,
-// as under Phase 131's allocator.
+// as under Phase 131's allocator, and not R0 or R1.
 //
 // # After the pass
 //
-// A web with a register is a register cell (ir.Slot.Register): a slot
+// A web with a register is a register cell (ir.Slot.InRegister): a slot
 // that isn't in the frame, which the code generator writes as the
 // register (R7), or (R7) for a place reached through an address the
 // register holds. The routine's Registers list them, for the entry mask
 // and the storage map.
 
-// numCells is how many registers the allocator gives out, R6 to R11.
-const numCells = 6
+// numRegs is how many registers the allocator gives out, R0 to R11, and
+// numScratch how many of them, from R0, the code generator computes
+// expressions in too.
+const (
+	numRegs    = 12
+	numScratch = 6
+)
 
-// firstCell is the first of them.
-const firstCell = 6
+// free are the registers that cost nothing to use: R0 and R1, which no
+// entry mask saves.
+const free = 0b11
 
 // What things cost and save, in the units weigh adds up: half a memory
 // reference, so that an instruction can be counted as half of one. The
@@ -165,6 +224,7 @@ func Registers(r *ir.Routine, s *Storage) {
 
 	a.liveness()
 	a.interferences()
+	a.scratch()
 	a.weigh()
 	a.color()
 	a.rewrite()
@@ -231,12 +291,46 @@ type allocator struct {
 	neighbors []bitset
 	copies    [][]int
 
+	// pairs are the copies again, each with how often it runs (a weight
+	// of 8 for each loop it is in), for coalesce.
+	pairs []copyPair
+
 	// saving is what each web's being in a register saves, in memory
 	// references weighted by loops, less what keeping its home costs.
 	saving []int
 
-	// register is each web's register, 0 for none.
+	// register is each web's register, -1 for none.
 	register []int
+
+	// What the scratch registers' sharing needs (the file's comment,
+	// "The scratch registers"), each by the statement's or terminator's
+	// place: busyAt the webs busy there and keptAt those of them whose
+	// value must come through unchanged; need and fixed what
+	// codegen.Survey said of its code.
+	busyAt, keptAt map[site][]int
+	need           map[site]int
+	fixed          map[site]uint8
+
+	// sitesOf are the places each web is busy at. forbid are the
+	// registers each web can't have, a bit each. hint is the register a
+	// web's value arrives in or leaves by (a call's result is in R0, a
+	// function's value goes back in R0, the static link comes in R1),
+	// which costs an instruction less if the web has it; -1 for none.
+	sitesOf [][]site
+	forbid  []uint16
+	hint    []int
+
+	// While coloring: scratchAt are the scratch registers given to webs
+	// so far that are busy at each place, and inMask the registers from
+	// R2 up that the routine's entry mask will name whatever else is
+	// decided.
+	scratchAt map[site]uint8
+	inMask    [numRegs]bool
+}
+
+// copyPair is a plain assignment of one web to another, X = Y.
+type copyPair struct {
+	to, from, weight int
 }
 
 // touches is findWebs's touching for the synced slots: a statement that
@@ -456,6 +550,15 @@ func (a *allocator) interferences() {
 				if from >= 0 && from != x {
 					a.copies[x] = append(a.copies[x], from)
 					a.copies[from] = append(a.copies[from], x)
+
+					weight := 1
+					if l := a.g.LoopOf(b); l != nil {
+						for range min(l.Depth, 8) {
+							weight *= 8
+						}
+					}
+
+					a.pairs = append(a.pairs, copyPair{to: x, from: from, weight: weight})
 				}
 			}
 		})
@@ -466,6 +569,255 @@ func (a *allocator) interferences() {
 			join(x, y)
 		}
 	})
+}
+
+// scratch finds what the scratch registers' sharing with the code
+// generator needs (the file's comment, "The scratch registers"): where
+// each web is busy, what each statement's code needs and changes, and
+// from those the registers each web can't have.
+func (a *allocator) scratch() {
+	n := len(a.webs)
+	a.busyAt, a.keptAt = map[site][]int{}, map[site][]int{}
+	a.need, a.fixed = map[site]int{}, map[site]uint8{}
+	a.sitesOf = make([][]site, n)
+	a.forbid = make([]uint16, n)
+	a.hint = make([]int, n)
+
+	for w := range a.hint {
+		a.hint[w] = -1
+	}
+
+	// A web live everywhere may be come back to by an unwind, which
+	// leaves R0 and R1 as it likes.
+	a.everywhere.each(func(w int) { a.forbid[w] |= free })
+
+	survey := codegen.Survey(a.r)
+
+	for _, b := range a.g.Order {
+		a.up(b, slices.Clone(a.liveOut[b]), func(i int, stored []int, live bitset) {
+			here := site{b, i}
+
+			var node any = b.End
+			if i < len(b.Stmts) {
+				node = b.Stmts[i]
+			}
+
+			use := survey[node]
+			a.need[here], a.fixed[here] = use.Need, use.Fixed
+
+			// Busy: live after the statement, stored by it, or read by
+			// it; and every web that is live everywhere. Kept: those of
+			// them live after it that it doesn't store.
+			busy := newBitset(n)
+			busy.addAll(live)
+			busy.addAll(a.everywhere)
+
+			for _, w := range a.readsAt[here] {
+				busy.add(w)
+			}
+
+			kept := slices.Clone(busy)
+
+			for _, w := range a.readsAt[here] {
+				if !live.has(w) && !a.everywhere.has(w) {
+					kept.remove(w)
+				}
+			}
+
+			for _, w := range stored {
+				busy.add(w)
+				kept.remove(w)
+			}
+
+			// A call leaves its result in R0, and the code after it
+			// reads nothing else: the web that is only the result may
+			// have the registers the call changes.
+			result := -1
+
+			if call, ok := node.(*ir.Call); ok && call.Result != nil && !call.Quad {
+				if w := a.ws.stored[siteSlot{here, call.Result.Slot}]; w != nil && plainSlot(*call.Result) {
+					// (Not one the call also reads: that value must
+					// come through the pushing of the arguments.)
+					if x, ok := a.number[w]; ok && !slices.Contains(a.readsAt[here], x) {
+						result = x
+						a.hint[x] = 0
+					}
+				}
+			}
+
+			busy.each(func(w int) {
+				a.busyAt[here] = append(a.busyAt[here], w)
+				a.sitesOf[w] = append(a.sitesOf[w], here)
+
+				if w != result {
+					a.forbid[w] |= uint16(use.Fixed)
+				}
+			})
+
+			kept.each(func(w int) { a.keptAt[here] = append(a.keptAt[here], w) })
+
+			a.hints(here, node)
+		})
+	}
+
+	// The registers from R2 up that the routine's code changes without
+	// any web in a scratch register: its statements' own values, which
+	// take the lowest registers, and their instructions' fixed ones.
+	for here, need := range a.need {
+		for reg := 2; reg < need; reg++ {
+			a.inMask[reg] = true
+		}
+
+		for reg := 2; reg < numScratch; reg++ {
+			if a.fixed[here]&(1<<reg) != 0 {
+				a.inMask[reg] = true
+			}
+		}
+	}
+}
+
+// hints notes the webs whose value comes from, or goes to, a particular
+// register at a statement or terminator: a web copied from R1 (the static
+// link, at the routine's entry) would do well to be in R1, and a function
+// whose value is a web returns it in R0.
+func (a *allocator) hints(here site, node any) {
+	switch x := node.(type) {
+	case *ir.Assign:
+		if reg, ok := x.Value.(*ir.Register); ok && reg.N < numRegs && plainSlot(x.To) {
+			if w := a.ws.stored[siteSlot{here, x.To.Slot}]; w != nil {
+				a.hint[a.number[w]] = reg.N
+			}
+		}
+
+	case *ir.Return:
+		if load, ok := x.Status.(*ir.Load); ok && plainSlot(load.From) && load.W == ir.Long {
+			if w := a.ws.read[siteSlot{here, load.From.Slot}]; w != nil {
+				a.hint[a.number[w]] = 0
+			}
+		}
+	}
+}
+
+// fits reports whether web w may have scratch register reg: at every
+// place w is busy, the webs in scratch registers there, with w, must
+// leave the statement's own values the registers they need, and two at
+// least if they need any (the code generator's floor, codegen's fit.go).
+// It also counts, in pushed, the registers from R2 up that would be new
+// to the entry mask because the statements' values, which take the lowest
+// registers free, would be pushed up into them.
+func (a *allocator) fits(w, reg int) (ok bool, pushed int) {
+	var added [numScratch]bool
+
+	for _, here := range a.sitesOf[w] {
+		need := a.need[here]
+		if need == 0 {
+			continue
+		}
+
+		taken := a.scratchAt[here] | 1<<reg
+
+		if room := numScratch - bits.OnesCount8(taken); room < max(need, 2) {
+			return false, 0
+		}
+
+		// The statement's values take the lowest free registers: the
+		// highest of them is what may be new to the mask.
+		top := 0
+
+		for left := need; left > 0; top++ {
+			if taken&(1<<top) == 0 {
+				left--
+			}
+		}
+
+		for r := 2; r < top; r++ {
+			if taken&(1<<r) == 0 && !a.inMask[r] && !added[r] {
+				added[r] = true
+				pushed++
+			}
+		}
+	}
+
+	return true, pushed
+}
+
+// choose is the register for web w, none of whose neighbors has one of
+// taken: the one that adds the fewest registers to the entry mask, and
+// among those the one the web's value arrives in or leaves by (hint), then
+// the one a web it is copied to or from has (copy), then a register above
+// the scratch ones that is in the mask already, then the highest scratch
+// register, which leaves the low ones to the statements' own values. -1
+// if it may have none.
+func (a *allocator) choose(w int, taken uint16, copy int) int {
+	best, bestCost, bestRank := -1, 0, 0
+
+	for reg := numRegs - 1; reg >= 0; reg-- {
+		if (taken|a.forbid[w])&(1<<reg) != 0 {
+			continue
+		}
+
+		cost := 0
+		if free&(1<<reg) == 0 && !a.inMask[reg] {
+			cost = 1
+		}
+
+		if reg < numScratch {
+			ok, pushed := a.fits(w, reg)
+			if !ok {
+				continue
+			}
+
+			cost += pushed
+		}
+
+		rank := 0
+
+		switch {
+		case reg == a.hint[w]:
+			rank = 3
+		case reg == copy:
+			rank = 2
+		case reg >= numScratch:
+			rank = 1
+		}
+
+		if best < 0 || cost < bestCost || (cost == bestCost && rank > bestRank) {
+			best, bestCost, bestRank = reg, cost, rank
+		}
+	}
+
+	return best
+}
+
+// take gives web w register reg: the places it is busy at know of it,
+// and the entry mask has it, with any register the statements' values
+// are pushed up into.
+func (a *allocator) take(w, reg int) {
+	a.register[w] = reg
+
+	if reg >= 2 {
+		a.inMask[reg] = true
+	}
+
+	if reg >= numScratch {
+		return
+	}
+
+	for _, here := range a.sitesOf[w] {
+		a.scratchAt[here] |= 1 << reg
+
+		taken, top := a.scratchAt[here], 0
+
+		for left := a.need[here]; left > 0 && top < numScratch; top++ {
+			if taken&(1<<top) == 0 {
+				left--
+
+				if top >= 2 {
+					a.inMask[top] = true
+				}
+			}
+		}
+	}
 }
 
 // weigh finds what each web's register would save.
@@ -547,6 +899,7 @@ func (a *allocator) weigh() {
 			}
 		}
 	}
+
 }
 
 // color gives the webs their registers (the file's comment, "Coloring"
@@ -564,6 +917,8 @@ func (a *allocator) color() {
 			in.add(w)
 		}
 	}
+
+	joined := a.coalesce(in)
 
 	in.each(func(w int) {
 		a.neighbors[w].each(func(x int) {
@@ -584,7 +939,7 @@ func (a *allocator) color() {
 		left.each(func(w int) {
 			switch {
 			case easy:
-			case degree[w] < numCells:
+			case degree[w] < numRegs-bits.OnesCount16(a.forbid[w]):
 				// Sure of a color: the first such, in the webs' order.
 				next, easy = w, true
 			case next < 0 || a.saving[w]*(degree[next]+1) < a.saving[next]*(degree[w]+1):
@@ -609,44 +964,161 @@ func (a *allocator) color() {
 	}
 
 	// Take them back, last first, each getting a register no neighbor
-	// has: the one a web it is a copy of has, if that is free (the copy
-	// then costs nothing), else the lowest, so that the routine uses as
-	// few registers as it can.
+	// has, the cheapest there is for it (choose).
+	for w := range a.register {
+		a.register[w] = -1
+	}
+
+	a.scratchAt = map[site]uint8{}
+	base := a.inMask
+
 	for k := len(aside) - 1; k >= 0; k-- {
 		w := aside[k]
+		taken := uint16(0)
 
-		var taken [firstCell + numCells]bool
+		a.neighbors[w].each(func(x int) {
+			if reg := a.register[x]; reg >= 0 {
+				taken |= 1 << reg
+			}
+		})
 
-		a.neighbors[w].each(func(x int) { taken[a.register[x]] = true })
+		// The register of a web this one is copied to or from, if this
+		// one may have it: the copy is then an instruction that does
+		// nothing, and goes.
+		copy := -1
 
 		for _, x := range a.copies[w] {
-			if reg := a.register[x]; reg != 0 && !taken[reg] {
-				a.register[w] = reg
+			if reg := a.register[x]; reg >= 0 && taken&(1<<reg) == 0 {
+				copy = reg
 
 				break
 			}
 		}
 
-		for reg := firstCell; reg < firstCell+numCells && a.register[w] == 0; reg++ {
-			if !taken[reg] {
-				a.register[w] = reg
-			}
+		if reg := a.choose(w, taken, copy); reg >= 0 {
+			a.take(w, reg)
 		}
 	}
 
 	// A register that doesn't save more than its save and restore cost
-	// is given back.
-	var saved [firstCell + numCells]int
+	// is given back. R0 and R1 aren't saved, and a register the routine's
+	// code changes whatever the webs do (base) is saved anyway.
+	var saved [numRegs]int
 
 	for w, reg := range a.register {
-		saved[reg] += a.saving[w]
-	}
-
-	for w, reg := range a.register {
-		if reg != 0 && saved[reg] <= saveCost {
-			a.register[w] = 0
+		if reg >= 0 {
+			saved[reg] += a.saving[w]
 		}
 	}
+
+	for w, reg := range a.register {
+		if reg >= 2 && !base[reg] && saved[reg] <= saveCost {
+			a.register[w] = -1
+		}
+	}
+
+	// A web that was joined to another has the other's register.
+	// (Through however many joins: a web may stand for one that was
+	// itself joined into another later.)
+	for w := range a.register {
+		last := w
+		for joined[last] != last {
+			last = joined[last]
+		}
+
+		a.register[w] = a.register[last]
+	}
+}
+
+// coalesce joins webs that a copy connects and that don't interfere, so
+// that they get one register and the copy is no instruction at all:
+//
+//	T = A + B;        ADDL3  A,B,R0
+//	X = T;            MOVL   R0,R6      gone, if T and X are one web:
+//	                                    ADDL3 A,B,R6
+//
+// (Two webs that are both wanted at some point interfere, and can't be
+// joined: after PREV = P in a loop that then moves P on, PREV and P are
+// different values. The copies that go are those where one web's life
+// ends as the other's begins, which is what a copy usually is.)
+//
+// Coloring alone gets this by luck: the second of the two to be colored
+// asks for the first one's register (choose), which it can't have if
+// something else took it, or if the first was put in a register the
+// second may not have (one a CMPC3 changes, when the second lives across
+// the CMPC3). Joined beforehand, the two are one web to the coloring,
+// with both webs' neighbors and both webs' forbidden registers.
+//
+// Joining can make coloring harder: the joined web has more neighbors
+// than either. So two webs are joined only if the result is still sure
+// of a register (Briggs's conservative test: it has fewer neighbors than
+// registers it may have). The copies that run most often are tried
+// first.
+//
+// in are the webs being colored; a web joined into another leaves it. The
+// result says, for each web, the web that stands for it (itself, if it
+// wasn't joined into another).
+func (a *allocator) coalesce(in bitset) []int {
+	joined := make([]int, len(a.webs))
+	for w := range joined {
+		joined[w] = w
+	}
+
+	// find is the web that stands for w now.
+	find := func(w int) int {
+		for joined[w] != w {
+			w = joined[w]
+		}
+
+		return w
+	}
+
+	pairs := slices.Clone(a.pairs)
+	slices.SortStableFunc(pairs, func(x, y copyPair) int { return y.weight - x.weight })
+
+	for _, p := range pairs {
+		x, y := find(p.to), find(p.from)
+		if x == y || !in.has(x) || !in.has(y) || a.neighbors[x].has(y) {
+			continue
+		}
+
+		forbid := a.forbid[x] | a.forbid[y]
+
+		// The joined web's neighbors, among the webs being colored.
+		count := 0
+
+		both := slices.Clone(a.neighbors[x])
+		both.addAll(a.neighbors[y])
+		both.each(func(z int) {
+			if in.has(z) {
+				count++
+			}
+		})
+
+		if count >= numRegs-bits.OnesCount16(forbid) {
+			continue
+		}
+
+		// y goes into x.
+		joined[y] = x
+		in.remove(y)
+
+		a.neighbors[y].each(func(z int) {
+			a.neighbors[x].add(z)
+			a.neighbors[z].add(x)
+		})
+
+		a.forbid[x] = forbid
+		a.saving[x] += a.saving[y]
+		a.sitesOf[x] = append(a.sitesOf[x], a.sitesOf[y]...)
+		a.copies[x] = append(a.copies[x], a.copies[y]...)
+
+		if a.hint[x] < 0 {
+			a.hint[x] = a.hint[y]
+		}
+	}
+
+	return joined
 }
 
 // rewrite makes each web that has a register a register cell: its reads
@@ -665,7 +1137,7 @@ func (a *allocator) rewrite() {
 	cellOf := make([]*ir.Slot, len(a.webs))
 
 	for w, reg := range a.register {
-		if reg == 0 {
+		if reg < 0 {
 			continue
 		}
 
@@ -674,7 +1146,7 @@ func (a *allocator) rewrite() {
 
 		if cells[k] == nil {
 			cells[k] = &ir.Slot{Name: home.Name, Kind: home.Kind, Size: 4, Sym: home.Sym, Note: home.Note,
-				Routine: a.r, Indirect: home.Indirect, Register: reg}
+				Routine: a.r, Indirect: home.Indirect, InRegister: true, Register: reg}
 			a.r.Registers = append(a.r.Registers, cells[k])
 		}
 
@@ -725,6 +1197,29 @@ func (a *allocator) rewrite() {
 		}
 	}
 
+	// What the code generator is told of each statement (ir.Hold): the
+	// scratch registers that hold webs busy there, and those of them it
+	// must leave as they are.
+	a.r.Held = map[any]ir.Hold{}
+
+	holdAt := func(here site) ir.Hold {
+		var h ir.Hold
+
+		for _, w := range a.busyAt[here] {
+			if reg := a.register[w]; reg >= 0 && reg < numScratch {
+				h.Busy |= 1 << reg
+			}
+		}
+
+		for _, w := range a.keptAt[here] {
+			if reg := a.register[w]; reg >= 0 && reg < numScratch {
+				h.Kept |= 1 << reg
+			}
+		}
+
+		return h
+	}
+
 	for _, b := range a.g.Order {
 		var out []ir.Stmt
 
@@ -757,13 +1252,31 @@ func (a *allocator) rewrite() {
 				},
 			}
 
+			hold := holdAt(here)
+
+			// add puts a statement of the pass's own beside the one
+			// here: a store of a home or a load of a cell, which needs
+			// no register of its own and changes none but the cell it
+			// loads (loaded, -1 for a store).
+			add := func(sync ir.Stmt, loaded int) {
+				h := ir.Hold{Busy: hold.Busy, Kept: hold.Busy}
+				if loaded >= 0 && loaded < numScratch {
+					h.Kept &^= 1 << loaded
+				}
+
+				a.r.Held[sync] = h
+				out = append(out, sync)
+			}
+
 			if i == len(b.Stmts) {
 				rw.term(b.End)
+				a.r.Held[b.End] = hold
 
 				break
 			}
 
 			st := b.Stmts[i]
+			a.r.Held[st] = hold
 			read, stored := a.touches(b, i)
 
 			// Before the call, each home PLIGRTL may read is made
@@ -776,7 +1289,7 @@ func (a *allocator) rewrite() {
 					continue
 				}
 
-				out = append(out, &ir.Assign{To: ir.Mem{Slot: slot}, Value: &ir.Load{From: ir.Mem{Slot: cellOf[a.number[w]]}, W: ir.Long}})
+				add(&ir.Assign{To: ir.Mem{Slot: slot}, Value: &ir.Load{From: ir.Mem{Slot: cellOf[a.number[w]]}, W: ir.Long}}, -1)
 				current[a.number[w]] = true
 			}
 
@@ -797,7 +1310,7 @@ func (a *allocator) rewrite() {
 			// the statement names.
 			if named != nil && a.s.sum.debugged[named] {
 				if w := a.ws.stored[siteSlot{here, named}]; w != nil && cellOf[a.number[w]] != nil {
-					out = append(out, &ir.Assign{To: ir.Mem{Slot: named}, Value: &ir.Load{From: ir.Mem{Slot: cellOf[a.number[w]]}, W: ir.Long}})
+					add(&ir.Assign{To: ir.Mem{Slot: named}, Value: &ir.Load{From: ir.Mem{Slot: cellOf[a.number[w]]}, W: ir.Long}}, -1)
 					current[a.number[w]] = true
 				}
 			}
@@ -811,7 +1324,7 @@ func (a *allocator) rewrite() {
 					continue
 				}
 
-				out = append(out, &ir.Assign{To: ir.Mem{Slot: cellOf[a.number[w]]}, Value: &ir.Load{From: ir.Mem{Slot: slot}, W: ir.Long}})
+				add(&ir.Assign{To: ir.Mem{Slot: cellOf[a.number[w]]}, Value: &ir.Load{From: ir.Mem{Slot: slot}, W: ir.Long}}, a.register[a.number[w]])
 				current[a.number[w]] = true
 			}
 		}

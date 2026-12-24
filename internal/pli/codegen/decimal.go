@@ -31,7 +31,7 @@ func (g *routineGen) decimal(s *ir.Decimal) {
 	if (s.Kind == ir.Add || s.Kind == ir.Sub) && samePacked(s.To, s.Left) {
 		ops := g.packedOperands(s.Right, s.To)
 		g.free(ops...)
-		g.uses(0, 1, 2, 3)
+		g.clobber(0, 1, 2, 3)
 
 		name := map[ir.OpKind]string{ir.Add: "ADDP4", ir.Sub: "SUBP4"}[s.Kind]
 		g.emit(name, "", digits(s.Right), ops[0].text, digits(s.To), ops[1].text)
@@ -47,7 +47,7 @@ func (g *routineGen) decimal(s *ir.Decimal) {
 
 	ops := g.packedOperands(first, second, s.To)
 	g.free(ops...)
-	g.uses(0, 1, 2, 3, 4, 5)
+	g.clobber(0, 1, 2, 3, 4, 5)
 
 	name := map[ir.OpKind]string{ir.Add: "ADDP6", ir.Sub: "SUBP6", ir.Mul: "MULP", ir.Div: "DIVP"}[s.Kind]
 	g.emit(name, "", digits(first), ops[0].text, digits(second), ops[1].text, digits(s.To), ops[2].text)
@@ -57,7 +57,7 @@ func (g *routineGen) decimal(s *ir.Decimal) {
 func (g *routineGen) shift(s *ir.Shift) {
 	ops := g.packedOperands(s.From, s.To)
 	g.free(ops...)
-	g.uses(0, 1, 2, 3)
+	g.clobber(0, 1, 2, 3)
 
 	if s.Count == 0 && s.From.Digits == s.To.Digits {
 		g.emit("MOVP", "", digits(s.From), ops[0].text, ops[1].text)
@@ -82,7 +82,7 @@ func (g *routineGen) compareDecimal(c *ir.DecimalCmp) {
 
 	ops := g.packedOperands(c.Left, c.Right)
 	g.free(ops...)
-	g.uses(0, 1, 2, 3)
+	g.clobber(0, 1, 2, 3)
 
 	if c.Left.Digits == c.Right.Digits {
 		g.emit("CMPP3", "", digits(c.Left), ops[0].text, ops[1].text)

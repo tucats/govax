@@ -48,8 +48,7 @@ func TestRegisters(t *testing.T) {
 
 // TestRegistersShared: variables whose lives don't overlap share a
 // register. Eight loops in a row, each with a DO variable of its own, and
-// a sum that lives across them all, take two registers, not nine: the
-// routine saves and restores only those (its entry mask).
+// a sum that lives across them all, take two registers, not nine.
 func TestRegistersShared(t *testing.T) {
 	t.Parallel()
 
@@ -67,25 +66,37 @@ func TestRegistersShared(t *testing.T) {
 	prog := lowerWith(t, true, append(lines, "    PUT LIST(S);", "END T;")...)
 	Optimize(prog.Program)
 
-	cells := cellsOf(routineNamed(t, prog, "T"))
-	for _, v := range append(names, "S") {
-		if !slices.Contains(cells, v) {
-			t.Errorf("cells %v: no %s", cells, v)
+	// The register of each variable's cell, and the registers in all.
+	where := map[string]int{}
+	registers := map[int]bool{}
+
+	for _, cell := range routineNamed(t, prog, "T").Registers {
+		if cell.Sym != nil {
+			where[cell.Name] = cell.Register
+			registers[cell.Register] = true
 		}
 	}
 
-	code := generate(t, prog, true)
+	for _, v := range append(names, "S") {
+		if _, ok := where[v]; !ok {
+			t.Errorf("cells %v: no %s", where, v)
+		}
+	}
 
-	if entry := code[0]; !strings.Contains(entry, "R6,R7>") || strings.Contains(entry, "R8") {
-		t.Errorf("the entry mask %q: want R6 and R7 the only cells' registers", entry)
+	if len(registers) != 2 || where["I"] == where["S"] {
+		t.Errorf("cells %v: want the loops' variables in one register and S in another", where)
 	}
 }
 
-// TestRegistersEarnTheirSave: a register from R6 up is saved and restored
-// on every call of the routine that uses it, two memory references. A
-// variable used twice in a routine with no loop saves no more than that
-// in a register, and stays in memory; the same variable in a loop gets
-// one.
+// TestRegistersEarnTheirSave: a register from R2 up is saved and restored
+// on every call of the routine that uses it, two memory references, so a
+// variable used twice in a routine with no loop isn't worth one. But R0
+// and R1 are never saved: such a variable goes there if the statements it
+// lives across leave one free, and F's entry mask stays empty. A
+// function's value that is a variable is computed in R0, where it is
+// returned: G's B, with no move at its end. G's loop has three values
+// and needs a register for I * I besides, so two of the four are saved,
+// where each of the three had one of its own to save.
 func TestRegistersEarnTheirSave(t *testing.T) {
 	t.Parallel()
 
@@ -109,12 +120,41 @@ func TestRegistersEarnTheirSave(t *testing.T) {
 		"END T;")
 	Optimize(prog.Program)
 
-	if cells := cellsOf(routineNamed(t, prog, "T.F")); len(cells) != 0 {
-		t.Errorf("F's cells %v: want none, B being used twice", cells)
+	where := func(routine string) map[string]int {
+		at := map[string]int{}
+		for _, cell := range routineNamed(t, prog, routine).Registers {
+			at[cell.Name] = cell.Register
+		}
+
+		return at
 	}
 
-	if cells := cellsOf(routineNamed(t, prog, "T.G")); !slices.Contains(cells, "B") || !slices.Contains(cells, "I") {
-		t.Errorf("G's cells %v: want B and I, used in its loop", cells)
+	if f := where("T.F"); len(f) != 1 || f["B"] > 1 {
+		t.Errorf("F's cells %v: want B alone, in R0 or R1", f)
+	}
+
+	if g := where("T.G"); len(g) != 3 || g["B"] != 0 {
+		t.Errorf("G's cells %v: want B in R0, I, and the loop's limit", g)
+	}
+
+	code := generate(t, prog, true)
+	text := strings.Join(code, "\n")
+
+	if !strings.Contains(text, ".ENTRY T.F,^M<IV,DV>") {
+		t.Errorf("F saves a register:\n%s", text)
+	}
+
+	at := strings.Index(text, ".ENTRY T.G,")
+	if at < 0 {
+		t.Fatalf("no G in\n%s", text)
+	}
+
+	if entry, _, _ := strings.Cut(text[at:], "\n"); strings.Count(entry, ",R") != 2 {
+		t.Errorf("G's entry %q: want two registers saved", entry)
+	}
+
+	if strings.Contains(text[at:], "MOVL R") {
+		t.Errorf("G moves a register: its value isn't computed where it is returned:\n%s", text[at:])
 	}
 }
 
@@ -163,5 +203,82 @@ func TestRegistersForTheDebugger(t *testing.T) {
 
 	if len(registers) != 4 {
 		t.Errorf("the variables' registers %v: want one each for I, J, K, and S", registers)
+	}
+}
+
+// TestRegistersScratch: variables in R0 to R5, the registers the code
+// generator computes expressions in and that some instructions change by
+// themselves. In T, the loop's variable and its limit are in two of R2 to
+// R5, which the routine saves anyway (its MOVC3 changes them) and which
+// nothing needs once the loop is done; M, which is wanted after the
+// MOVC3, the CMPC3, and the call, is in none of R0 to R5. In U, B is in
+// R0, which costs nothing and is where the function's value is returned:
+// U touches no memory but its argument. And the code generator is told,
+// for each statement, which of the registers hold variables (Held).
+func TestRegistersScratch(t *testing.T) {
+	t.Parallel()
+
+	prog := lowerWith(t, true,
+		"T: PROCEDURE(S, R, N) RETURNS(FIXED BINARY(31));",
+		"    DECLARE (S, R) CHARACTER(100), (N, I, K, M) FIXED BINARY(31);",
+		"    K = N * 2;",
+		"    M = N + 7;",
+		"    DO I = 1 TO N;",
+		"        K = K + I * M;",
+		"    END;",
+		"    S = R;",
+		"    IF S < R THEN K = K + M;",
+		"    K = K + U(K);",
+		"    RETURN(K + M);",
+		"U: PROCEDURE(A) RETURNS(FIXED BINARY(31));",
+		"    DECLARE (A, B) FIXED BINARY(31);",
+		"    B = A * A;",
+		"    IF B > 100 THEN B = B - 100;",
+		"    RETURN(B);",
+		"END U;",
+		"END T;")
+	Optimize(prog.Program)
+
+	main := routineNamed(t, prog, "T")
+	where := map[string]int{}
+
+	for _, cell := range main.Registers {
+		where[cell.Name] = cell.Register
+	}
+
+	if i, ok := where["I"]; !ok || i < 2 || i > 5 {
+		t.Errorf("T's cells %v: want I in one of R2 to R5", where)
+	}
+
+	if m, ok := where["M"]; !ok || m < 6 {
+		t.Errorf("T's cells %v: want M above R5, since it lives across a MOVC3 and a call", where)
+	}
+
+	// Some statement of the loop is told that I's register is taken.
+	told := false
+
+	for _, hold := range main.Held {
+		if hold.Busy&(1<<where["I"]) != 0 {
+			told = true
+		}
+	}
+
+	if !told {
+		t.Errorf("no statement of T has I's register, R%d, among those held: %v", where["I"], main.Held)
+	}
+
+	if u := routineNamed(t, prog, "T.U").Registers; len(u) != 1 || u[0].Name != "B" || u[0].Register != 0 {
+		t.Errorf("U's cells: want B alone, in R0")
+	}
+
+	text := strings.Join(generate(t, prog, true), "\n")
+
+	at := strings.Index(text, ".ENTRY T.U,")
+	if at < 0 {
+		t.Fatalf("no U in\n%s", text)
+	}
+
+	if u := text[at:]; !strings.Contains(u, ".ENTRY T.U,^M<IV,DV>") || strings.Contains(u, "(FP)") || strings.Contains(u, "MOVL") {
+		t.Errorf("U saves a register, uses its frame, or moves its value:\n%s", u)
 	}
 }

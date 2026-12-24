@@ -36,10 +36,10 @@ func (g *routineGen) power(s *ir.Power) {
 
 	words += g.pushFloat(s.Base)
 
-	g.uses(0, 1)
+	g.clobber(0, 1)
 
 	if s.To.Size() > 8 {
-		g.uses(2, 3)
+		g.clobber(2, 3)
 	}
 
 	g.emit("CALLS", "", immediate(int64(words)), "G^"+s.Routine)
@@ -54,6 +54,8 @@ func (g *routineGen) storeResult(f ir.Floating) {
 	size := f.Size()
 	held := size / 4
 
+	was := g.inUse
+
 	for r := range held {
 		g.inUse[r] = true
 	}
@@ -61,7 +63,7 @@ func (g *routineGen) storeResult(f ir.Floating) {
 	to := g.at(f.At, size, 0)
 
 	for r := range held {
-		g.inUse[r] = false
+		g.inUse[r] = was[r]
 	}
 
 	g.free(to)
@@ -121,7 +123,7 @@ func (g *routineGen) mathCall(s *ir.MathCall) {
 		count++
 	}
 
-	g.uses(0, 1)
+	g.clobber(0, 1)
 	g.emit("CALLS", "", immediate(int64(count)), "G^"+s.Routine)
 
 	if !h {
