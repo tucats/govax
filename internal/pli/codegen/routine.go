@@ -346,11 +346,7 @@ func (g *routineGen) statement(s ir.Stmt) {
 		g.move(s)
 
 	case *ir.Fill:
-		// MOVC5 with nothing to copy: all fill. Its source's address is
-		// never read, but must be an address; the fill's own will do.
-		to := g.mem(s.To)
-		g.uses(0, 1, 2, 3, 4, 5)
-		g.emit("MOVC5", "", "#0", to, immediate(int64(int8(s.Byte))), immediate(int64(s.Length)), to)
+		g.fill(s)
 
 	case *ir.Insert:
 		g.insert(s)
@@ -506,7 +502,12 @@ func (g *routineGen) move(m *ir.Move) {
 
 	same := ir.SameLength(m.To, m.From)
 
-	if same && m.To.Len == nil && m.To.Length <= 16 {
+	// Under /OPTIMIZE a longer string goes in pieces too, if the optimizer
+	// found that the two can't overlap (ir.Move.Apart): MOVC3 would make
+	// the routine save R2 to R5.
+	pieces := m.To.Length <= 16 || (g.opts.Optimize && m.Apart && m.To.Length <= ir.MaxPieceMove)
+
+	if same && m.To.Len == nil && pieces {
 		g.shortMove(m)
 
 		return
@@ -555,39 +556,20 @@ func (g *routineGen) length(t ir.Text, regs int) operand {
 	return g.place(g.fitMem(from, regs), 2)
 }
 
-// shortMove copies 16 bytes or fewer by MOVQ, MOVL, MOVW, and MOVB. An
-// element, whose place has an index, is reached through its address in a
-// register, so each part is an offset from it.
+// shortMove copies a short string by MOVQ, MOVL, MOVW, and MOVB: 16 bytes
+// or fewer, or under /OPTIMIZE up to ir.MaxPieceMove where the two strings
+// are apart (move). An element, whose place has an index, is reached
+// through its address in a register, so each part is an offset from it.
+//
+// Under /OPTIMIZE a piece of a character constant shorter than a quadword
+// is written into the instruction (MOVL #^X20202020, four blanks), which
+// reads nothing from memory.
 func (g *routineGen) shortMove(m *ir.Move) {
 	var held []operand
 
 	defer func() { g.free(held...) }()
 
-	at := func(p ir.Mem) func(int) string {
-		// A place reached through an address or in another frame can't
-		// take the pieces' offsets: its address is made in a register.
-		if p.Index == nil && p.Frame == nil && !p.Deferred {
-			return func(k int) string {
-				p := p
-				p.Offset += k
-
-				return g.mem(p)
-			}
-		}
-
-		a := g.address(g.fitMem(p, numRegisters-len(held)))
-		held = append(held, a)
-
-		return func(k int) string {
-			if k == 0 {
-				return "(" + a.text + ")"
-			}
-
-			return strconv.Itoa(k) + "(" + a.text + ")"
-		}
-	}
-
-	from, to := at(m.From.At), at(m.To.At)
+	from, to := g.pieces(m.From.At, &held), g.pieces(m.To.At, &held)
 
 	for k, n := 0, m.To.Length; n > 0; {
 		size := 8
@@ -595,7 +577,141 @@ func (g *routineGen) shortMove(m *ir.Move) {
 			size /= 2
 		}
 
-		g.emit(map[int]string{8: "MOVQ", 4: "MOVL", 2: "MOVW", 1: "MOVB"}[size], "", from(k), to(k))
+		opcode := map[int]string{8: "MOVQ", 4: "MOVL", 2: "MOVW", 1: "MOVB"}[size]
+
+		if value, ok := g.constantPiece(m.From.At, k, size); ok {
+			g.emit(opcode, "", value, to(k))
+		} else {
+			g.emit(opcode, "", from(k), to(k))
+		}
+
+		k += size
+		n -= size
+	}
+}
+
+// pieces is how shortMove and fill name the parts of a place: a function
+// that gives the operand for the bytes k past its start. The registers it
+// holds while the parts are used are added to held, for the caller to
+// free.
+func (g *routineGen) pieces(p ir.Mem, held *[]operand) func(int) string {
+	// A variable or a constant: its symbol and an offset.
+	if p.Index == nil && p.Frame == nil && !p.Deferred {
+		return func(k int) string {
+			p := p
+			p.Offset += k
+
+			return g.mem(p)
+		}
+	}
+
+	through := func(reg string, offset int) func(int) string {
+		return func(k int) string {
+			if offset+k == 0 {
+				return "(" + reg + ")"
+			}
+
+			return strconv.Itoa(offset+k) + "(" + reg + ")"
+		}
+	}
+
+	// Under /OPTIMIZE, a place reached through an address in a slot (a
+	// parameter, P->X): the address, in the register cell that holds it
+	// or loaded into a register, and offsets from it.
+	if g.opts.Optimize && p.Index == nil && p.Frame == nil && p.Slot != nil {
+		if p.Slot.Register > 0 {
+			return through(register(p.Slot.Register), p.Offset)
+		}
+
+		r := g.alloc()
+		g.emit("MOVL", "", g.mem(ir.Mem{Slot: p.Slot}), register(r))
+		*held = append(*held, operand{text: register(r), reg: r})
+
+		return through(register(r), p.Offset)
+	}
+
+	// Any other place (an element, a place in another frame): its address
+	// made in a register.
+	a := g.address(g.fitMem(p, numRegisters-len(*held)))
+	*held = append(*held, a)
+
+	return through(a.text, 0)
+}
+
+// constantPiece is the size bytes k past the start of a character
+// constant as an immediate operand, under /OPTIMIZE, for a piece shorter
+// than a quadword (MACRO-32 takes no quadword immediate longer than a
+// longword's value). The VAX stores a number's lowest byte first, so the
+// first character is the value's lowest byte.
+func (g *routineGen) constantPiece(at ir.Mem, k, size int) (string, bool) {
+	d := at.Datum
+	if !g.opts.Optimize || d == nil || d.Kind != ir.TextDatum || at.Index != nil || size > 4 ||
+		at.Offset+k < 0 || at.Offset+k+size > len(d.Text) {
+		return "", false
+	}
+
+	value := int64(0)
+	for i := size - 1; i >= 0; i-- {
+		value = value<<8 | int64(d.Text[at.Offset+k+i])
+	}
+
+	// Signed, of the piece's width, as MACRO takes an immediate.
+	switch size {
+	case 1:
+		value = int64(int8(value))
+	case 2:
+		value = int64(int16(value))
+	default:
+		value = int64(int32(value))
+	}
+
+	return immediate(value), true
+}
+
+// fill writes a Fill. Under /OPTIMIZE a short one is stores of the byte
+// repeated (CLRQ and CLRL for zeros), which change no register; any other
+// is MOVC5 with nothing to copy, so that all of it is fill. MOVC5's
+// source address is never read, but must be an address; the fill's own
+// will do.
+func (g *routineGen) fill(s *ir.Fill) {
+	if !g.opts.Optimize || s.Length > ir.MaxPieceMove {
+		to := g.mem(s.To)
+		g.uses(0, 1, 2, 3, 4, 5)
+		g.emit("MOVC5", "", "#0", to, immediate(int64(int8(s.Byte))), immediate(int64(s.Length)), to)
+
+		return
+	}
+
+	var held []operand
+
+	defer func() { g.free(held...) }()
+
+	to := g.pieces(s.To, &held)
+
+	// The byte repeated through a longword: ^XFFFFFFFF for a bit array
+	// set to ones.
+	pattern := int64(int32(uint32(s.Byte) * 0x01010101))
+
+	for k, n := 0, s.Length; n > 0; {
+		size := 8
+		for size > n {
+			size /= 2
+		}
+
+		switch {
+		case s.Byte == 0:
+			g.emit(map[int]string{8: "CLRQ", 4: "CLRL", 2: "CLRW", 1: "CLRB"}[size], "", to(k))
+		case size == 8:
+			// No quadword immediate: two longwords.
+			g.emit("MOVL", "", immediate(pattern), to(k))
+			g.emit("MOVL", "", immediate(pattern), to(k+4))
+		case size == 4:
+			g.emit("MOVL", "", immediate(pattern), to(k))
+		case size == 2:
+			g.emit("MOVW", "", immediate(int64(int16(pattern))), to(k))
+		default:
+			g.emit("MOVB", "", immediate(int64(int8(pattern))), to(k))
+		}
 
 		k += size
 		n -= size

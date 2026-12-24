@@ -18,9 +18,15 @@ const numRegisters = 6
 // operand is an instruction's operand as MACRO writes it (SQUARES.I(FP),
 // #5, R0), with the register it holds, -1 for none, to be given back once
 // the instruction that uses it is written.
+//
+// An operand may hold a second register: /OPTIMIZE's 8(R1)[R0] has a base
+// address in one and an index in the other (placeOptimized). It is kept as
+// the register's number plus one in also, so that the zero value, which
+// every operand written as operand{text: ..., reg: ...} has, means none.
 type operand struct {
 	text string
 	reg  int
+	also int
 }
 
 // register is the name of register n: R0.
@@ -62,61 +68,74 @@ func immediate(v int64) string {
 // more when they need as many each, since the first's value is held while
 // the second is computed. Computing the harder operand first is what makes
 // that the least: with a value held, the easier one still has room.
-func need(v ir.Value) int {
+func (g *routineGen) need(v ir.Value) int {
 	switch v := v.(type) {
 	case *ir.Addr:
-		return max(memNeed(v.Of), 1)
+		return max(g.memNeed(v.Of), 1)
 	case *ir.Load:
 		// An element's index is in a register while the instruction that
 		// reads the element runs: A(FP)[R0]; so is another activation's
 		// frame, reached through the static link: I(R1).
-		return memNeed(v.From)
+		return g.memNeed(v.From)
 	case *ir.Convert:
-		return max(need(v.From), 1)
+		return max(g.need(v.From), 1)
 	case *ir.Op:
 		if v.Right == nil {
-			return max(need(v.Left), 1)
+			return max(g.need(v.Left), 1)
 		}
 
 		// & complements its right operand into a register of its own
 		// first, while the left one is held.
 		if v.Kind == ir.BitAnd {
-			return needPair(v.Left, v.Right) + 1
+			return g.needPair(v.Left, v.Right) + 1
 		}
 
-		return needPair(v.Left, v.Right)
+		return g.needPair(v.Left, v.Right)
 	case *ir.Wide:
-		return needPair(v.Left, v.Right)
+		return g.needPair(v.Left, v.Right)
 	case *ir.Field:
 		// Its position and size are leaves (fitIn), and its place's index
 		// is held while EXTZV runs.
-		return max(memNeed(v.At), 1)
+		return max(g.memNeed(v.At), 1)
 	case *ir.BitOrder:
-		return needPair(v.Left, v.Right) + 1
+		return g.needPair(v.Left, v.Right) + 1
 	}
 
 	return 0
 }
 
 // memNeed is the registers a place holds while an instruction uses it:
-// its index's and its frame's, each at least one.
-func memNeed(m ir.Mem) int {
+// its index's and its frame's, each at least one. Under /OPTIMIZE a place
+// at an offset from an address in memory (a parameter's member, P->X) has
+// the address in a register too (placeOptimized's base).
+func (g *routineGen) memNeed(m ir.Mem) int {
 	n := 0
 
 	if m.Index != nil {
-		n += max(need(m.Index), 1)
+		n += max(g.need(m.Index), 1)
 	}
 
-	if m.Frame != nil {
-		n += max(need(m.Frame), 1)
+	switch {
+	case m.Frame != nil:
+		n += max(g.need(m.Frame), 1)
+	case g.opts.Optimize && m.Index != nil && needsAddress(m):
+		n++
 	}
 
 	return n
 }
 
+// needsAddress reports whether a place is at an offset from an address
+// held in memory, so that reaching it takes the address in a register
+// first: 8(R1) after MOVL P,R1. (At no offset it is @P, and an address a
+// register cell holds is used where it is.)
+func needsAddress(m ir.Mem) bool {
+	return m.Deferred && m.Offset != 0 && m.Slot != nil && m.Slot.Register == 0
+}
+
 // needPair is need of an operation on two operands.
-func needPair(left, right ir.Value) int {
-	a, b := need(left), need(right)
+func (g *routineGen) needPair(left, right ir.Value) int {
+	a, b := g.need(left), g.need(right)
 	if a == b {
 		return a + 1
 	}
@@ -213,16 +232,20 @@ func (g *routineGen) fitMem(m ir.Mem, n int) ir.Mem {
 		// Another activation's frame, held in a register while the place
 		// is used: its static link's walk spilled if it needs too many.
 		m.Frame = g.fitIn(m.Frame, max(n-1, 1))
-		for need(m.Frame) > max(n-1, 1) {
+		for g.need(m.Frame) > max(n-1, 1) {
 			m.Frame = g.spill(m.Frame)
 		}
 
 		n--
+	} else if g.opts.Optimize && m.Index != nil && needsAddress(m) {
+		// The address the place is reached through is in a register while
+		// its index is computed (placeOptimized).
+		n = max(n-1, 1)
 	}
 
 	if m.Index != nil {
 		m.Index = g.fitIn(m.Index, n)
-		for need(m.Index) > n {
+		for g.need(m.Index) > n {
 			m.Index = g.spill(m.Index)
 		}
 	}
@@ -245,8 +268,8 @@ func (g *routineGen) fitOp(v *ir.Op, limit int) ir.Value {
 		n.Right = g.fitIn(v.Right, limit)
 	}
 
-	for need(n) > limit {
-		if n.Right == nil || need(n.Left) >= need(n.Right) {
+	for g.need(n) > limit {
+		if n.Right == nil || g.need(n.Left) >= g.need(n.Right) {
 			n.Left = g.spill(n.Left)
 		} else {
 			n.Right = g.spill(n.Right)
@@ -312,6 +335,10 @@ func (g *routineGen) free(ops ...operand) {
 		if o.reg >= 0 {
 			g.inUse[o.reg] = false
 		}
+
+		if o.also > 0 {
+			g.inUse[o.also-1] = false
+		}
 	}
 }
 
@@ -371,6 +398,10 @@ func (g *routineGen) mem(m ir.Mem) string {
 // other reached through the element's address, MOVAB ...[R0],R0 and (R0).
 // The register is held until the operand is freed.
 func (g *routineGen) place(m ir.Mem, size int) operand {
+	if g.opts.Optimize {
+		return g.placeOptimized(m, size)
+	}
+
 	if p, ok := g.memberPlace(m); ok {
 		return p
 	}
@@ -505,7 +536,7 @@ func (g *routineGen) operand(v ir.Value) operand {
 // pair computes an operation's two operands, the one needing more
 // registers first (need).
 func (g *routineGen) pair(left, right ir.Value) (operand, operand) {
-	if need(right) > need(left) {
+	if g.need(right) > g.need(left) {
 		r := g.operand(right)
 		l := g.operand(left)
 

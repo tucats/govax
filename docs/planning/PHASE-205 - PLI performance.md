@@ -29,7 +29,16 @@ The largest overall gain in the speed of compiled PL/I programs that
 
 ## Where things stand
 
-See the progress log. This section is written at the close-out.
+In progress; the progress log has each subtask's gains. Left for the
+author, as found:
+
+- **A VMS round with today's compiler.** `TestPLI137Oracle` holds govax's
+  log to VMS 7.1's of Phase 137's round 3, code addresses and all. The
+  `/NOOPTIMIZE` builds still match to the last address. `/OPTIMIZE`'s code
+  is no longer what VMS assembled then, so those builds are now compared
+  without their code addresses (the messages' PCs and the tracebacks' last
+  two columns). Real MACRO hasn't assembled this phase's forms. A round 4
+  (`testdata/pli137/README.md`) would settle both.
 
 # Part A — the survey (2026-12-24)
 
@@ -140,24 +149,37 @@ function's value) 17%. `editing` spends 90% in PLIGRTL.
    reached once the call returns: it is *confined*, and only those calls
    touch it. This keeps answer 3's rule and applies it with better
    knowledge.
-3. **Regrouping never adds a condition.** FIXEDOVERFLOW is raised by any
-   intermediate that overflows, so `(X + 1) + 2` may become `X + 3`, which
-   overflows exactly when it did, but `(X - 5) + Y` may not become `(X +
-   Y) - 5`, whose first sum may overflow when nothing did before. The
-   second kind is done only where the operands' ranges prove that no
-   intermediate can overflow (constants, FIXED BINARY(15) loads, MOD by a
-   constant, DO variables with constant limits), or in a subscript, as
-   Phase 131's Decision 6 has it. A regrouping may remove an overflow of
-   an intermediate whose final value fits. Floating and decimal
-   expressions aren't regrouped, since rounding and truncation make the
-   grouping part of the answer; their constant operations are folded only
-   where the result is exact.
+3. **Regrouping neither adds nor removes a condition.** FIXEDOVERFLOW is
+   raised by any intermediate that overflows, so `(X + 1) + 2` may become
+   `X + 3`, which overflows exactly when it did (both constants push the
+   same way, so the first sum fits whenever the second does). `(X + 5) -
+   3` may not become `X + 2` unless X's range is known: for X near the
+   largest longword the first form overflows and the second doesn't, and
+   a program compiled both ways must raise the same conditions. A
+   regrouping is done only where the regrouped form overflows for exactly
+   the values the written form does, which the pass proves from the
+   operands' ranges (constants, FIXED BINARY(15) loads, MOD by a constant,
+   DO variables with constant limits), or in a subscript, which Phase
+   131's Decision 6 lets move freely. Floating and decimal expressions
+   aren't regrouped, since rounding and truncation make the grouping part
+   of the answer; their constant operations are folded only where the
+   result is exact.
 4. **Live ranges, not variables, get registers.** A variable's uses are
-   split into webs, each web a candidate of its own, colored by an
-   interference graph over R0 to R11. What an instruction changes (R0 to
-   R5 for `MOVC3`, R0 and R1 for `CALLS`) interferes with what is live
-   across it, and the code generator's own temporaries take what is free
-   at each statement.
+   split into webs (each the stores and loads that can reach one another),
+   each web a candidate of its own, colored by an interference graph over
+   R0 to R11. What an instruction changes (R0 to R5 for `MOVC3`, R0 and
+   R1 for `CALLS`) interferes with what is live across it. The code
+   generator's own temporaries take what is free at each statement: the
+   allocator tells it which of R0 to R5 hold values there, and it keeps
+   to the rest, spilling a part of an expression to the frame when too
+   few are left, as it always has past six. A value that must be in
+   memory at some statements (one whose address a call is given) keeps
+   its frame slot as its home, written before such a statement and read
+   back after it, as Phase 131 does around PLIGRTL's calls. The allocator
+   is built in steps, each measured: webs in R6 to R11; then R0 to R5;
+   then FIXED BINARY(15) and (7) variables, kept as longwords; then
+   floating values, D and G in pairs of registers; then addresses (a
+   parameter's, the static link) read once from where they stay.
 5. **A register must earn its save.** Each of R2 to R11 in the entry mask
    is a write and a read on every call, which matters more than anything
    else in a small procedure. The allocator weighs it.
@@ -169,36 +191,103 @@ function's value) 17%. `editing` spends 90% in PLIGRTL.
 7. **`/DEBUG` with `/OPTIMIZE`**: the debugger's table can say one register
    for a variable. A variable with several webs is given its register only
    if they all got the same one; otherwise the table says its frame slot,
-   as for a variable the optimizer took out.
+   as for a variable the optimizer took out. Nothing goes in line with
+   `/DEBUG`'s symbols: the debugger steps by calls and names variables by
+   their procedures.
 8. **The images written in PL/I** (PCALC, TYPE, WHAT, MOUNT, and
    DISMOUNT) are rebuilt with each subtask that changes the compiler's
    code, so that the tree is always consistent.
+9. **A memory reference is one read or write of data**, of any size,
+   which is what govax's engine counts (`vm.Memory.Stats`): `@4(AP)` is
+   two, `(R0)` one, a register or a constant in the instruction none. A
+   `MOVC3` counts a read and a write for each byte, a `CALLS` and its
+   `RET` twelve and two more for each register the entry mask saves. The
+   instruction stream isn't counted, so a floating constant written as an
+   immediate operand costs nothing where one in `$PDATA` costs a read.
+   Passes are judged by references first, instructions second, as the
+   author asked.
+10. **Tracebacks keep their rows.** The corpus holds a traceback to a row
+    for each active block, named as VAX-11 PL/I names it (`blktrace`,
+    `deeptrace`), with `/OPTIMIZE` as without. A procedure put in line has
+    no frame, so inlining (subtask 9) comes with a record of each inlined
+    region in the traceback records, from which the traceback writes the
+    rows the frames would have given. If that can't be made exact,
+    nothing goes in line.
+11. **The passes are written to be read** by someone who hasn't written a
+    compiler (the author's request, 2026-12-24): each file opens with
+    what the optimization is, a PL/I example with the code before and
+    after, why it is safe and what it refuses, and its terms are defined
+    where they're first used.
+
+# The plan's review (2026-12-24)
+
+The author changed the model the work runs under after subtask 2 and asked
+for the plan to be reviewed before going on. What the review measured, and
+what it changed:
+
+- **Where PCALC's references go.** PCALC makes 3,366,506 calls in its
+  74 million instructions, one every 22. A call and its return are at
+  least twelve references, so calls are about a third of PCALC's 198
+  million. Of the calls, 1,997,262 (59%) are of a procedure in the same
+  compilation, 1,186,633 of one in another module, and 182,611 of the
+  run-time libraries. The most called: COMPLEX_VALUE (264,825),
+  SCALAR_QUANTITY (177,503), IS_ARRAY (147,720), R_ADD, R_MUL. So the
+  cost of a call matters more than the first plan said: block moves that
+  make an entry mask save R2 to R5 (`MOVC3 #20` in COMPLEX_VALUE and
+  SCALAR_QUANTITY), values returned through the frame, registers saved
+  that earn nothing, and, most of all, the calls themselves.
+- **Inlining** would take out about a million of those calls. But a
+  procedure in line has no frame, and the corpus tests a traceback's rows
+  (Decision 10). So it moves to the end, with the record that keeps the
+  rows, where it can't hold up or unsettle the passes the author asked
+  for by name.
+- **Regrouping** was allowed to remove an overflow; it no longer is
+  (Decision 3). The measure of fidelity is the same program compiled
+  without `/OPTIMIZE`, conditions included.
+- **The allocator comes before the passes that feed it** (common values,
+  loops), not after: a common value's temporary left in memory costs more
+  than computing the value twice (Part A's 9), so those passes can only
+  be judged once their temporaries can have registers. It is built in
+  steps (Decision 4).
+- **Reading reachable storage once in a statement.** The author's answer
+  3 of Phase 131 lets a statement read storage an AST could reach once
+  ("local CSE within a statement is still allowed"). Phase 131 never used
+  it: its common values are of the routine's own slots. `ABS(X)` of a
+  parameter reads X three times, through its address each time. Subtask 7
+  uses the answer, within one source statement and never across a loop's
+  back edge.
+- **Lowering's tests inside statements** (`When`, a comparison's
+  `Before`) hide control flow from every pass: ABS, MAX, MIN, and MOD
+  are written with them. A new first step makes them blocks (subtask 3),
+  so each pass sees all of a routine's paths.
+- **The draft inliner** written before the review handled a parameter's
+  address read as a value wrongly (it gave the argument's first longword).
+  It was set aside, to be written again in its subtask.
 
 # Subtasks
 
 1. **Survey**: the kernels, the baseline, this Part A. (done 2026-12-24)
 2. **Random programs both ways**: the generator and its test, first, so
    that every later pass is held to it. (done 2026-12-24)
-3. **Instruction selection**: indexed modes on any base register, tests
-   the condition codes make needless, `BLBS`/`BLBC`, floating zeros and
-   short literals, no empty frames.
-4. **Expressions**: regrouping and folding with ranges, identities, MOD's
-   forms, constants in subscripts moved into displacements.
-5. **What a call can reach**: confined slots, and parameters' points-to
-   sets.
-6. **Words widened**: FIXED BINARY(15) and (7) variables kept as
-   longwords.
-7. **Common values across blocks**, addresses and the static link among
-   them.
-8. **The register allocator**: webs, coloring, floating values and pairs,
-   R0 to R5, the cost of saves.
-9. **Loops**: induction variables of any linear subscript, element
-   addresses as invariants.
-10. **Linkage**: FLOAT and BIT values returned in registers; small
-    internal procedures expanded in line, if the measurements still call
-    for it.
-11. **PLIGRTL**: the string routines' loops and the stream output path.
-12. **Close-out**: the final table, the manuals, PLAN.md.
+3. **Blocks only, and the cheap forms**: lowering's inner tests made
+   blocks; block moves that can't overlap done by `MOVQ` and `MOVL`; a
+   BIT function's value returned in R0; floating zeros, short literals,
+   and immediates; tests the condition codes make needless; `BLBS` and
+   `BLBC`; an index on any base register. (done 2026-12-24)
+4. **Expressions**: constants regrouped and folded with ranges,
+   identities, MOD's forms, a subscript's constant part moved into the
+   displacement.
+5. **What a call can reach**: confined slots, and STATIC variables no
+   routine an AST could be reaches.
+6. **The register allocator**, in Decision 4's steps.
+7. **Common values across blocks**, addresses among them, and reachable
+   storage read once in a statement.
+8. **Loops**: induction variables of any linear subscript, element
+   addresses stepped.
+9. **Inlining**: small procedures of the compilation and begin blocks,
+   with the traceback's record of them (Decision 10).
+10. **PLIGRTL**: the string routines' loops and the stream output path.
+11. **Close-out**: the final table, the manuals, PLAN.md.
 
 # Progress log
 
@@ -212,3 +301,55 @@ function's value) 17%. `editing` spends 90% in PLIGRTL.
   bound kept as it is written so nothing overflows but where it's meant
   to. 64 run in a plain `go test` (2 seconds); `GOVAX_PLI_RANDOM=1600` runs
   that many in 30. Phase 131's optimizer passes 1,600.
+- **2026-12-24, the review** (above): the subtasks reordered, Decisions 3
+  and 4 rewritten, Decisions 9 to 11 added.
+- **2026-12-24, how it is measured.** govax's counters also count a page
+  table entry's read on a translation miss, and count a quadword that
+  crosses a page as eight reads, both of which change with where the code
+  and data happen to lie, by more than a pass gains. The scratch clone
+  that measures (Phase 84's hook, `testdata/opt205/measure`) leaves page
+  table reads out and counts any access once. The baseline again, by
+  that count: the seventeen kernels together 8,473,689 instructions and
+  12,748,845 references; PCALC 74,393,117 and 193,331,530.
+- **2026-12-24, subtask 3.** Each step against the baseline, kernels and
+  PCALC (instructions, references):
+
+  | Step | Kernels | PCALC |
+  |---|---|---|
+  | `flatten` (`opt/flatten.go`) and the addressing forms (`codegen`'s `placeOptimized`) | -4.1%, -1.6% | -0.2%, -0.1% |
+  | facts carried across blocks (`forward.go`'s `forwardFacts`) | -6.7%, -4.7% | -0.5%, -0.7% |
+  | `moves` (`opt/moves.go`), pieces and fills in `codegen` | -6.7%, -4.7% | +0.8%, -7.7% |
+  | floating zeros and short literals; `tests` (`opt/tests.go`) | -7.3%, -4.9% | -2.0%, -11.5% |
+  | a BIT function's value in R0 (`linkage.go`) | -7.3%, -4.9% | -3.0%, -12.8% |
+
+  - **Flattening** alone moved nothing, as it should; it lost forwarding
+    some constants, which a `When` used to sit beside in one block, so
+    forwarding was made to work across blocks, by a dataflow over the
+    graph. A copy is carried across a block only if what it copies could
+    itself be in a register: `nested`'s loop limit, copied from a variable
+    a nested procedure reads, would otherwise be read from memory on each
+    trip.
+  - **The addressing forms**: a place's base may be a displacement from
+    any register, with an index on it, so an element of a parameter's
+    array or of an outer block's is one operand (`fmatrix` -33%
+    instructions, `eightq` -21%). A statement may now hold more registers
+    at once than before (`ADDL3 T-4(R2)[R3],J(R4),T-4(R0)[R1]`), which
+    costs a save of R2 to R4 in a small procedure: `recurse`'s references
+    are up 0.7%. The static link loaded three times there is the
+    allocator's to mend (subtask 6).
+  - **Moves.** PCALC's values are structures of 20 and 32 bytes copied
+    whole. `MOVC3` reads and writes a byte at a time and made COMPLEX_VALUE
+    and SCALAR_QUANTITY, called 440,000 times, save R2 to R5. Up to 64
+    bytes now go by `MOVQ` and `MOVL` where the two can't overlap, and a
+    character constant is padded when compiling.
+  - **`tests`** is PL/I's own instruction pass, between macgen's two,
+    which FORTRAN shares and which are unchanged.
+  - **Not done:** the status an internal procedure returns in R0, which no
+    caller reads (an instruction a call); a floating constant with no
+    short literal as an immediate (MACRO would have to convert the same
+    decimal text to the same bits everywhere).
+  - **Tests:** `TestFlatten`, `TestForwardAcrossBlocks`, `TestMoves`,
+    `TestFloatLiterals`, `TestTests`; the corpus, modules, PCALC, and
+    1,600 random programs both ways; `go test ./...`, which found
+    `TestPLI137Oracle`'s addresses (Where things stand). The images
+    written in PL/I are rebuilt.

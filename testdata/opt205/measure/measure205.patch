@@ -1,0 +1,123 @@
+diff --git a/internal/cpu/engine.go b/internal/cpu/engine.go
+index 33163fbdd..0b56bb46a 100644
+--- a/internal/cpu/engine.go
++++ b/internal/cpu/engine.go
+@@ -495,6 +495,10 @@ func (e *Engine) Step() error {
+ 
+ 	e.current = next
+ 
++	if SurveyProfile != nil {
++		SurveyProfile(e.instructionPC, dec)
++	}
++
+ 	// Advance PC past the instruction before dispatching, matching
+ 	// decode_opcode.c leaving registers.PC there on a successful decode — a
+ 	// branch/jump Handler expects PC to already be "the next sequential
+@@ -631,3 +635,6 @@ func (e *Engine) Run() error {
+ 
+ 	return ErrHalted
+ }
++
++// SurveyProfile is a temporary measuring hook (Phase 84's survey).
++var SurveyProfile func(pc uint32, d *Decoded)
+diff --git a/internal/link/link.go b/internal/link/link.go
+index d47a2ab48..72562c96a 100644
+--- a/internal/link/link.go
++++ b/internal/link/link.go
+@@ -227,6 +227,14 @@ func (l *linker) origin() uint32 {
+ // address, as VMS 7.1's LINK made one from an empty object file
+ // (testdata/msg157's K01); the command checks that it was given a file.
+ func Link(inputs []Input, opts Options) (*Image, error) {
++	img, err := linkIt(inputs, opts)
++	if err == nil && SurveyHook != nil {
++		SurveyHook(img.Map(MapOptions{Full: true}))
++	}
++	return img, err
++}
++
++func linkIt(inputs []Input, opts Options) (*Image, error) {
+ 	if opts.Time.IsZero() {
+ 		opts.Time = time.Now()
+ 	}
+diff --git a/internal/vm/memory.go b/internal/vm/memory.go
+index 88a13e5e8..4df95fb20 100644
+--- a/internal/vm/memory.go
++++ b/internal/vm/memory.go
+@@ -345,7 +345,7 @@ func (m *Memory) readPhysLongword(addr uint32) (uint32, error) {
+ 		return 0, err
+ 	}
+ 
+-	m.multibyteReadCount++
++	// (measuring: a page table entry's read isn't the program's data)
+ 
+ 	return binary.LittleEndian.Uint32(b), nil
+ }
+@@ -356,8 +356,6 @@ func (m *Memory) writePhysLongword(addr uint32, v uint32) error {
+ 		return err
+ 	}
+ 
+-	m.multibyteWriteCount++
+-
+ 	binary.LittleEndian.PutUint32(b, v)
+ 
+ 	return nil
+diff --git a/internal/vm/storage.go b/internal/vm/storage.go
+index 6290e2d63..28fa24f50 100644
+--- a/internal/vm/storage.go
++++ b/internal/vm/storage.go
+@@ -165,6 +165,7 @@ func (m *Memory) LoadWord(cpu *registers.CPU, addr uint32) (uint16, error) {
+ 	}
+ 
+ 	// Nope, value spans pages so we must read byte-at-a-time.
++	m.singlebyteReadCount -= int64(len(buf)) - 1 // (measuring: one access)
+ 	if err := m.Load(cpu, addr, buf[:]); err != nil {
+ 		return 0, err
+ 	}
+@@ -199,6 +200,7 @@ func (m *Memory) StoreWord(cpu *registers.CPU, addr uint32, v uint16) error {
+ 	// Nope, value spans pages so we must write byte-at-a-time.
+ 	binary.LittleEndian.PutUint16(buf[:], v)
+ 
++	m.singlebyteWriteCount -= int64(len(buf)) - 1 // (measuring: one access)
+ 	return m.Store(cpu, addr, buf[:])
+ }
+ 
+@@ -227,6 +229,7 @@ func (m *Memory) LoadLongword(cpu *registers.CPU, addr uint32) (uint32, error) {
+ 	// Nope, it splits pages, so read a byte-at-a-time, which is much slower
+ 	// but handles the page translations correctly across page boundaries for
+ 	// the addresses occupied by this value.
++	m.singlebyteReadCount -= int64(len(buf)) - 1 // (measuring: one access)
+ 	if err := m.Load(cpu, addr, buf[:]); err != nil {
+ 		return 0, err
+ 	}
+@@ -261,6 +264,7 @@ func (m *Memory) StoreLongword(cpu *registers.CPU, addr uint32, v uint32) error
+ 	// Nope, value spans pages so we must write byte-at-a-time.
+ 	binary.LittleEndian.PutUint32(buf[:], v)
+ 
++	m.singlebyteWriteCount -= int64(len(buf)) - 1 // (measuring: one access)
+ 	return m.Store(cpu, addr, buf[:])
+ }
+ 
+@@ -293,6 +297,7 @@ func (m *Memory) LoadQuadword(cpu *registers.CPU, addr uint32) (uint64, error) {
+ 	}
+ 
+ 	// Nope, value spans pages so we must read byte-at-a-time.
++	m.singlebyteReadCount -= int64(len(buf)) - 1 // (measuring: one access)
+ 	if err := m.Load(cpu, addr, buf[:]); err != nil {
+ 		return 0, err
+ 	}
+@@ -327,6 +332,7 @@ func (m *Memory) StoreQuadword(cpu *registers.CPU, addr uint32, v uint64) error
+ 	// Nope, value spans pages so we must write byte-at-a-time.
+ 	binary.LittleEndian.PutUint64(buf[:], v)
+ 
++	m.singlebyteWriteCount -= int64(len(buf)) - 1 // (measuring: one access)
+ 	return m.Store(cpu, addr, buf[:])
+ }
+ 
+@@ -385,6 +391,7 @@ func (m *Memory) LoadRegister(cpu *registers.CPU, reg registers.Reg, addr uint32
+ 		m.multibyteReadCount++
+ 	} else {
+ 		// Nope, can't do a page read, so read byte-by-byte
++		m.singlebyteReadCount -= int64(count) - 1 // (measuring: one access)
+ 		err := m.Load(cpu, addr, buf[:count])
+ 		if err != nil {
+ 			return err

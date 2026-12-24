@@ -639,7 +639,20 @@ type Assign struct {
 // overlap (the VAX Architecture), so S = SUBSTR(S,2) needs no temporary.
 type Move struct {
 	To, From Text
+
+	// Apart says the two strings share no byte, which /OPTIMIZE's moves
+	// pass has proved (internal/pli/opt's moves.go). MOVC3 copies strings
+	// that overlap correctly whichever comes first in memory; a copy made
+	// of several smaller moves (MOVQ, MOVL) doesn't, so the code generator
+	// writes one for a string longer than a quadword only where this is
+	// set.
+	Apart bool
 }
+
+// MaxPieceMove is the longest string the code generator copies or fills a
+// piece at a time, by MOVQ and MOVL, under /OPTIMIZE: eight quadwords.
+// Past that the one instruction of a MOVC3 is the better bargain.
+const MaxPieceMove = 64
 
 // Fill stores Byte in each of the Length bytes at To: MOVC5 with nothing
 // to copy, so all of it is fill. Lowering writes it only under /OPTIMIZE,

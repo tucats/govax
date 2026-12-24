@@ -71,14 +71,16 @@ func (g *routineGen) storeResult(f ir.Floating) {
 // pushFloat pushes a floating value onto the stack, an argument by value,
 // and returns how many longwords it took.
 func (g *routineGen) pushFloat(f ir.Floating) int {
-	ops := g.floatOperands(f)
-	g.free(ops...)
+	// The value's bits, moved as integers: never a floating literal, which
+	// an integer instruction would read as a small integer.
+	from := g.place(g.fitMem(f.At, numRegisters), f.Size())
+	g.free(from)
 
 	size := f.Size()
 	if size == 4 {
-		g.emit("PUSHL", "", ops[0].text)
+		g.emit("PUSHL", "", from.text)
 	} else {
-		g.emit(moves[size], "", ops[0].text, "-(SP)")
+		g.emit(moves[size], "", from.text, "-(SP)")
 	}
 
 	return size / 4

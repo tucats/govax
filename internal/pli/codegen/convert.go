@@ -44,7 +44,7 @@ func (g *routineGen) longToFloat(s *ir.LongToFloat) {
 
 // floatToLong writes a FloatToLong: CVTxL.
 func (g *routineGen) floatToLong(s *ir.FloatToLong) {
-	ops := g.floatOperands(s.From)
+	ops := g.floatOperands(0, s.From)
 	to := g.place(g.fitMem(s.To, numRegisters-1), int(ir.Long))
 	g.free(ops[0], to)
 	g.emit("CVT"+s.From.Format.String()+"L", "", ops[0].text, to.text)

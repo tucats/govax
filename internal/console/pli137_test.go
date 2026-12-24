@@ -606,13 +606,30 @@ func checkPLI137Oracle(t *testing.T) {
 
 		_, expected := pli137VMSDifferences[base]
 		mine := pli137Compared(ftn86Lines(withoutTraceLines(text)))
-		same := mine == pli137Compared(vmsText)
+		theirs := pli137Compared(vmsText)
+
+		// VMS's log is of the MACRO the compiler wrote when the round was
+		// run. /NOOPTIMIZE's code is the same today, so a /NOOPTIMIZE
+		// build's messages and tracebacks are held to VMS's to the last
+		// address. /OPTIMIZE's code has changed since (Phase 205's passes),
+		// and where its code lies has changed with it, so an /OPTIMIZE
+		// build (a section whose /NOOPTIMIZE twin, NAMEN, is in the log
+		// too) is compared without its code addresses, as the corpus
+		// compares the two builds (maskCodeAddresses), until a new round
+		// is run on VMS with today's compiler
+		// (docs/planning/PHASE-205 - PLI performance.md, "Where things
+		// stand").
+		if _, optimized := got[name+"N"]; optimized {
+			mine, theirs = maskCodeAddresses(mine), maskCodeAddresses(theirs)
+		}
+
+		same := mine == theirs
 
 		switch {
 		case expected:
 			seen[base] = seen[base] || !same
 		case !same:
-			t.Errorf("%s printed:\n%s\nVMS's:\n%s", name, mine, pli137Compared(vmsText))
+			t.Errorf("%s printed:\n%s\nVMS's:\n%s", name, mine, theirs)
 		}
 	}
 

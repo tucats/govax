@@ -41,7 +41,7 @@ func TestOptimizeForms(t *testing.T) {
 	optimized, plain := formsCode(t, true), formsCode(t, false)
 
 	for _, c := range []struct{ what, prefix string }{
-		{"the bit array filled by bytes", "MOVC5 #0,FORMS.F(FP),#-1,#2,FORMS.F(FP)"},
+		{"the bit array filled by bytes, a short one by a store that changes no register", "MOVW #-1,FORMS.F(FP)"},
 		{"and its last bits by one INSV", "INSV #31,#0,#5,FORMS.F+2(FP)"},
 		{"a bit tested where it is", "BBC #0,FORMS.B(FP),"},
 		{"a constant bit stored by its mask", "BISB2 #1,FORMS.B(FP)"},

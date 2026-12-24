@@ -1,0 +1,35 @@
+package build
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/pcalc"
+)
+
+// TestDump writes PCALC's MACRO files into DUMP_OUT, for looking at what
+// the compiler made of them (a measuring aid, not part of the tree).
+func TestDump(t *testing.T) {
+	out := os.Getenv("DUMP_OUT")
+	if out == "" {
+		t.Skip()
+	}
+
+	order, err := pcalc.Sources(pcalc.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range order {
+		macro, err := compile(pcalc.Files, name, "X")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(filepath.Join(out, strings.ToLower(name)+".mar"), []byte(strings.Join(macro, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

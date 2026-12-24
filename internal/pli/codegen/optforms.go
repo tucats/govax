@@ -342,3 +342,154 @@ func (g *routineGen) writeACBL(b *ir.Block) {
 
 	g.release()
 }
+
+// placeOptimized is place under /OPTIMIZE: the operand for a place an
+// instruction reads or writes size bytes at.
+//
+// The VAX's addressing modes can do most of the arithmetic of finding an
+// element, and place (without /OPTIMIZE) uses only some of them. An operand
+// has two parts:
+//
+//   - a base, which is one of: a symbol from FP or a static symbol
+//     (T.A(FP)); the longword there used as an address (@T.P(FP)); a
+//     displacement from any register (8(R1)); or a register's address
+//     alone ((R1));
+//   - and optionally an index in square brackets ([R0]), a register the
+//     machine multiplies by the operand's size (1, 2, 4, or 8 bytes) and
+//     adds to the base.
+//
+// So the member at offset 8 of the element I of an array of longwords that
+// a parameter addresses, which place reaches in four instructions,
+//
+//	MULL3   #4,I,R0         the element's offset in bytes
+//	ADDL2   #8,R0           and the member's
+//	MOVAB   @4(AP)[R0],R0   the address
+//	...     (R0)
+//
+// is one load of the parameter's address and an operand:
+//
+//	MOVL    4(AP),R1
+//	...     8(R1)[R0]       R0 holding I
+//
+// The cases, by the base:
+//
+//   - a place in another activation's frame (m.Frame): the frame's address
+//     goes in a register, the static link walked, and the base is the
+//     slot's symbol from it, T.A(R1);
+//   - a place at an offset from an address held in a slot (a parameter's
+//     member, P->X): the address goes in a register, and the base is the
+//     offset from it, 8(R1). An address a register cell holds is used
+//     where it is, 8(R6);
+//   - any other: what mem writes (T.A(FP), @T.P(FP), T.K, (R6)).
+//
+// and then, if the place has an index: where its scale is the operand's
+// size, the index register in brackets, a register cell's own register if
+// a cell holds it; otherwise the index is multiplied to bytes, and either
+// indexes a byte operand or, for a wider one (whose index the machine
+// would multiply again), is made the element's address, as place does.
+//
+// The registers the operand holds, at most two, are free again when the
+// operand is freed.
+func (g *routineGen) placeOptimized(m ir.Mem, size int) operand {
+	base, held := g.base(m)
+
+	if m.Index == nil {
+		return operand{text: base, reg: held}
+	}
+
+	second := func(o operand) operand {
+		if held >= 0 {
+			o.also = held + 1
+		}
+
+		return o
+	}
+
+	// What the machine multiplies the index by is the operand's size: an
+	// index of that scale is used as it is.
+	scaled := m.Scale == size || (size == 1 && m.Scale == 1)
+
+	if cell, ok := cellOf(m.Index); ok && scaled {
+		return operand{text: base + "[" + register(cell) + "]", reg: held}
+	}
+
+	if scaled {
+		idx := g.compute(m.Index, "")
+
+		return second(operand{text: base + "[" + idx.text + "]", reg: idx.reg})
+	}
+
+	// The index in bytes, the multiplication written as part of the
+	// index's own value so that it is one instruction with it (MULL3
+	// I,#12,R0) where the index is a variable.
+	bytes := m.Index
+	if m.Scale != 1 {
+		bytes = &ir.Op{Kind: ir.Mul, Left: m.Index, Right: &ir.Const{Value: int64(m.Scale), W: ir.Long}}
+	}
+
+	idx := g.compute(bytes, "")
+
+	if size == 1 {
+		return second(operand{text: base + "[" + idx.text + "]", reg: idx.reg})
+	}
+
+	// An operand wider than a byte, at an offset in bytes: its address.
+	g.emit("MOVAB", "", base+"["+idx.text+"]", idx.text)
+
+	if held >= 0 {
+		g.inUse[held] = false
+	}
+
+	return operand{text: "(" + idx.text + ")", reg: idx.reg}
+}
+
+// cellOf reports whether a value is a longword a register cell holds, and
+// which register.
+func cellOf(v ir.Value) (int, bool) {
+	load, ok := v.(*ir.Load)
+	if !ok || load.W != ir.Long || load.From.Slot == nil || load.From.Slot.Register == 0 ||
+		load.From.Index != nil || load.From.Deferred || load.From.Frame != nil || load.From.Offset != 0 {
+		return 0, false
+	}
+
+	return load.From.Slot.Register, true
+}
+
+// base is the first part of placeOptimized's operand, the place without
+// its index, and the register it holds, -1 for none.
+func (g *routineGen) base(m ir.Mem) (string, int) {
+	m.Index, m.Bit = nil, nil
+
+	switch {
+	case m.Frame != nil:
+		// The other activation's frame pointer in a register.
+		fr := g.compute(m.Frame, "")
+		at := g.slotSymbol(m.Slot)
+
+		if !m.Deferred {
+			return withOffset(at, m.Offset) + "(" + fr.text + ")", fr.reg
+		}
+
+		if m.Offset == 0 {
+			return "@" + at + "(" + fr.text + ")", fr.reg
+		}
+
+		// At an offset from an address held in that frame: the address
+		// takes the frame pointer's place in the register.
+		g.emit("MOVL", "", at+"("+fr.text+")", fr.text)
+
+		return strconv.Itoa(m.Offset) + "(" + fr.text + ")", fr.reg
+
+	case m.Deferred && m.Offset != 0 && m.Slot != nil:
+		if m.Slot.Register > 0 {
+			return strconv.Itoa(m.Offset) + "(" + register(m.Slot.Register) + ")", -1
+		}
+
+		r := g.alloc()
+		g.emit("MOVL", "", g.mem(ir.Mem{Slot: m.Slot}), register(r))
+
+		return strconv.Itoa(m.Offset) + "(" + register(r) + ")", r
+	}
+
+	return g.mem(m), -1
+}

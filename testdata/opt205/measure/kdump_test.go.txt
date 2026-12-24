@@ -1,0 +1,36 @@
+package pli
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestKDump compiles each file of KDUMP_SRC (blank-separated) with
+// /OPTIMIZE and writes its MACRO into KDUMP_OUT: a measuring aid.
+func TestKDump(t *testing.T) {
+	out := os.Getenv("KDUMP_OUT")
+	if out == "" {
+		t.Skip()
+	}
+
+	for _, path := range strings.Fields(os.Getenv("KDUMP_SRC")) {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		name := strings.ToUpper(strings.TrimSuffix(filepath.Base(path), ".pli"))
+		result := Compile(Options{Version: "X", Optimize: os.Getenv("KDUMP_NOOPT") == "", GFloat: os.Getenv("KDUMP_G") != ""},
+			[]File{{Spec: name + ".PLI", Name: name, Lines: strings.Split(strings.TrimRight(string(text), "\n"), "\n")}})
+
+		for _, m := range result.Messages {
+			t.Log(path, m.String())
+		}
+
+		if err := os.WriteFile(filepath.Join(out, strings.ToLower(name)+".mar"), []byte(strings.Join(result.MACRO, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

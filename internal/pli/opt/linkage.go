@@ -43,7 +43,10 @@ import (
 //   - A function whose value is a longword, the store just before a
 //     RETURN is the RETURN's value, computed into R0 (returnInR0). The
 //     slot's other longword was never written, so the caller, which reads
-//     only the first, sees the same value.
+//     only the first, sees the same value. A function whose value is a
+//     bit string of 32 bits or fewer is the same: its RETURN stores the
+//     bits in the slot with an INSV, and the caller reads only those
+//     bits, so the value they came from goes in R0 as it is.
 //
 // After them, FIB is
 //
@@ -233,8 +236,39 @@ func (s *Summary) linkRead(r *ir.Routine) bool {
 	return reads > 0
 }
 
-// returnInR0 makes a RETURN of a longword function's value, stored just
-// before it, a RETURN of that value in R0.
+// returnInR0 makes a RETURN of a function's value, stored just before it,
+// a RETURN of that value in R0.
+//
+// As lowered, a function whose value comes back in R0 and R1 keeps the
+// value in a quadword slot of its frame ($RESULT): RETURN(x) stores x
+// there, and the return loads R0 and R1 from the slot. For
+//
+//	IS_ARRAY: PROCEDURE(Q) RETURNS(BIT(1) ALIGNED);
+//	    RETURN(Q.ROWS * Q.COLS > 1);
+//
+// that is three instructions and two memory references that do nothing
+// but carry a 0 or a 1 through the frame:
+//
+//	INSV    IS_ARRAY.$T1(FP),#0,#1,IS_ARRAY.$$RESULT(FP)
+//	MOVQ    IS_ARRAY.$$RESULT(FP),R0
+//	RET
+//
+// and it becomes
+//
+//	MOVL    IS_ARRAY.$T1(FP),R0
+//	RET
+//
+// This is right only because of what the caller reads. A longword
+// function's caller reads R0 and never R1; a bit string function's reads
+// only the string's bits of R0. Whatever else is in R0 and R1 was never
+// defined (the slot's other bytes were never written), so it may as well
+// be what the value's computation left there.
+//
+// The stores it understands are a longword stored at the slot's start,
+// and a bit field stored at its first bit; a function whose slot is
+// written any other way (a FLOAT value, a structure) is left alone, as is
+// one whose slot something else could read: a nested routine, or anything
+// through an address.
 func returnInR0(r *ir.Routine, s *Storage) {
 	var result *ir.Slot
 
@@ -252,11 +286,11 @@ func returnInR0(r *ir.Routine, s *Storage) {
 		return
 	}
 
-	// Every store into the slot is a longword at its start.
+	// Every store into the slot is one of the two kinds.
 	for _, b := range r.Blocks {
 		for _, st := range b.Stmts {
 			for _, p := range s.StmtEffects(st).Writes {
-				if p.Kind == InFrame && p.Slot == result && !isLongStore(st, result) {
+				if p.Kind == InFrame && p.Slot == result && returnedValue(st, result) == nil {
 					return
 				}
 			}
@@ -269,12 +303,40 @@ func returnInR0(r *ir.Routine, s *Storage) {
 			continue
 		}
 
-		last := b.Stmts[len(b.Stmts)-1]
-		if !isLongStore(last, result) {
-			continue
+		// Only a store that is the last thing before the RETURN: after an
+		// earlier one, something may still read the slot.
+		if value := returnedValue(b.Stmts[len(b.Stmts)-1], result); value != nil {
+			b.End = &ir.Return{Status: value}
+			b.Stmts = b.Stmts[:len(b.Stmts)-1]
+		}
+	}
+}
+
+// returnedValue is the longword a statement stores as a function's value
+// in its result slot, nil if the statement isn't such a store: a longword
+// stored at the slot's start, or a bit field of a constant size stored at
+// its first bit (whose value's low bits are the field).
+func returnedValue(st ir.Stmt, result *ir.Slot) ir.Value {
+	switch x := st.(type) {
+	case *ir.Assign:
+		if isLongStore(st, result) {
+			return x.Value
 		}
 
-		b.End = &ir.Return{Status: last.(*ir.Assign).Value}
-		b.Stmts = b.Stmts[:len(b.Stmts)-1]
+	case *ir.Insert:
+		at := x.To
+		first := at.Bit == nil
+
+		if k, ok := at.Bit.(*ir.Const); ok && k.Value == 0 {
+			first = true
+		}
+
+		at.Bit = nil
+
+		if size, ok := x.Size.(*ir.Const); ok && first && plainSlot(at) && at.Slot == result && size.Value >= 1 && size.Value <= 32 {
+			return x.Value
+		}
 	}
+
+	return nil
 }

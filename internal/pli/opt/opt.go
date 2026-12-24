@@ -22,6 +22,12 @@ type Pass struct {
 //
 //   - rotate (rotate.go): a loop's test moved from its top to its bottom,
 //     so each trip takes one branch, not two;
+//
+//   - flatten (flatten.go): the tests lowering writes inside a statement
+//     or a comparison (ABS, MAX, MIN, MOD; the right side of & and |)
+//     made blocks and branches, so that every pass after it sees all of a
+//     routine's paths;
+//
 //   - forward (forward.go, deadcode.go): constants and copies carried from
 //     where they're stored to where they're read, across blocks for a
 //     slot stored once, branches they settle made jumps, the blocks that
@@ -31,13 +37,22 @@ type Pass struct {
 //   - linkage (linkage.go): parameters read through the argument list,
 //     the static link saved and passed only where something reads it, and
 //     a longword function's value returned straight in R0.
+//
+//   - moves (moves.go): a short string or structure whose source and
+//     target can't overlap marked to be copied by MOVQ and MOVL, which
+//     change no register, and a character constant padded when
+//     compiling;
+//
 //   - common subexpressions (cse.go): a value a block computes twice
 //     computed once, into a temporary;
+//
 //   - loop invariants (invariant.go): what every trip of a loop computes
 //     the same computed once, before the loop;
+//
 //   - strength reduction (strength.go): a packed or character element's
 //     byte offset stepped with its loop rather than multiplied on each
 //     reference;
+//
 //   - registers (registers.go): the longwords used most kept in R6 to R11.
 //
 // Forward runs again after linkage, for what the returns leave, and after
@@ -48,9 +63,11 @@ type Pass struct {
 // way in is there for forward to settle.
 var Passes = []Pass{
 	{"rotate", func(r *ir.Routine, _ *Storage) { Rotate(r) }},
+	{"flatten", Flatten},
 	{"forward", Forward},
 	{"linkage", Linkage},
 	{"forward", Forward},
+	{"moves", Moves},
 	{"common subexpressions", CommonSubexpressions},
 	{"loop invariants", LoopInvariants},
 	{"forward", Forward},
@@ -67,15 +84,20 @@ type CodePass struct {
 	Run  func(*macgen.Code)
 }
 
-// CodePasses are the instruction passes, in the order they run, both in
-// internal/macgen, which the FORTRAN compiler shares: peephole
+// CodePasses are the instruction passes, in the order they run. Peephole
 // (macgen.Peephole), single instructions made shorter (MOVL #0,R0 is CLRL
-// R0); and branches (macgen.Branches), short branch forms where the
+// R0), and branches (macgen.Branches), short branch forms where the
 // target is near, jumps to jumps threaded, and loops closed with SOBGTR,
-// AOBLEQ, or ACBL. What they know of PL/I's variables is the code
-// generator's facts, by PL/I's rules (codegen's describeVariables).
+// AOBLEQ, or ACBL, are in internal/macgen, which the FORTRAN compiler
+// shares. Tests (tests.go), between them, is PL/I's own: a test of what
+// the condition codes already say taken out, and a few shorter forms. It
+// comes before branches because it leaves DECL and a branch side by side,
+// which branches makes one SOBGEQ. What they know of PL/I's variables is
+// the code generator's facts, by PL/I's rules (codegen's
+// describeVariables).
 var CodePasses = []CodePass{
 	{"peephole", macgen.Peephole},
+	{"tests", Tests},
 	{"branches", macgen.Branches},
 }
 

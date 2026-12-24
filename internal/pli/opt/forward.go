@@ -32,14 +32,16 @@ import (
 //
 // with the loop closed by AOBLEQ #64. The pass's steps:
 //
-//   - In a block (forwardBlock): after a store of a constant, or a copy of
-//     a variable, into a slot, a load of the slot reads the constant or
-//     the variable instead, until something may change either: a store
-//     that overlaps it, a call that may touch it (effects.go), or for an
-//     ON-visible one, anything that can raise a condition, since an
-//     ON-unit may change it. A place reached through a pointer copied
-//     into a temporary (Q->NEXT is lowered through a copy of Q) is reached
-//     through the pointer's own slot.
+//   - What a store said (forwardFacts): after a store of a constant, or a
+//     copy of a variable, into a slot, a load of the slot reads the
+//     constant or the variable instead, until something may change
+//     either: a store that overlaps it, a call that may touch it
+//     (effects.go), or for an ON-visible one, anything that can raise a
+//     condition, since an ON-unit may change it. A place reached through
+//     a pointer copied into a temporary (Q->NEXT is lowered through a copy
+//     of Q) is reached through the pointer's own slot. What is known at
+//     the end of a block is known at the start of the next, if every way
+//     into that block agrees (see forwardFacts).
 //   - Across blocks (constantSlots): a slot of this frame given a constant
 //     by one store and changed by nothing else is that constant wherever
 //     that store dominates.
@@ -65,9 +67,7 @@ func Forward(r *ir.Routine, s *Storage) {
 		return
 	}
 
-	for _, b := range r.Blocks {
-		forwardBlock(b, s)
-	}
+	forwardFacts(r, s)
 
 	constantSlots(r, s)
 	settle(r)
@@ -99,10 +99,241 @@ type fact struct {
 	width ir.Width
 }
 
-// forwardBlock forwards within block b (see the top of the file).
-func forwardBlock(b *ir.Block, s *Storage) {
-	facts := map[*ir.Slot]fact{}
+// forwardFacts carries what stores said to the loads after them, through
+// the whole routine.
+//
+// # How it works, for a reader new to this
+//
+// A fact is "slot T holds the constant 5" or "slot T holds a copy of slot
+// Q". A store makes one; anything that may change T (or Q) unmakes it
+// (kill). Inside one block that is all there is to it: walk the
+// statements in order, keeping the facts that hold.
+//
+// Between blocks, a fact holds at the top of a block only if it holds at
+// the bottom of every block that can come before it. If one path stored
+// 5 in T and another stored 6, or nothing, T isn't known. So for each
+// block the pass needs the facts at its bottom, which depend on the facts
+// at its top, which depend on the blocks before it. Where the routine has
+// a loop, that is circular: a loop's first block comes after the loop's
+// last.
+//
+// The standard way round the circle is to guess and correct. Each block's
+// facts at its bottom start as "not worked out yet", which stands for
+// every possible fact. Blocks are visited in an order that takes a block
+// after the blocks leading to it (loops aside), and each visit works a
+// block's bottom facts out from what is known of the blocks before it,
+// leaving out the ones not worked out yet. The visits are repeated until
+// a whole round changes nothing. A fact can only be lost from one round
+// to the next, never gained, so the rounds end, and what is left is true
+// on every path: a fact that some path round a loop unmakes is gone by
+// the time the rounds settle. (This is a forward dataflow analysis, and
+// the facts are "available": compiler texts call it constant and copy
+// propagation.)
+//
+// A fact crosses from one block to the next only for a slot no address
+// reaches (Storage.Reachable). The author's rule for storage an AST
+// routine could change (answer 3 of docs/planning/PHASE-131 - PLI
+// optimizer.md) is that its value is never carried round a loop, and a
+// block boundary may be a loop's.
+//
+// The routine's ways in (its first block, an ENTRY's, a block a nested
+// routine's GOTO reaches) start with no facts: nothing is known of what
+// ran before them.
+func forwardFacts(r *ir.Routine, s *Storage) {
+	g := NewGraph(r)
 
+	// A statement's effects are asked for on every round; they don't
+	// change while the facts are being worked out, since nothing is
+	// rewritten until the end.
+	effects := map[ir.Stmt]Effects{}
+	effectsOf := func(st ir.Stmt) Effects {
+		e, ok := effects[st]
+		if !ok {
+			e = s.StmtEffects(st)
+			effects[st] = e
+		}
+
+		return e
+	}
+
+	// out are the facts at each block's bottom; a block not in it hasn't
+	// been worked out yet.
+	out := map[*ir.Block]map[*ir.Slot]fact{}
+
+	top := func(b *ir.Block) map[*ir.Slot]fact {
+		facts := map[*ir.Slot]fact{}
+
+		if g.IsEntry(b) {
+			return facts
+		}
+
+		first := true
+
+		for _, p := range g.Preds(b) {
+			before, done := out[p]
+			if !done {
+				continue
+			}
+
+			if first {
+				for slot, f := range before {
+					if crosses(s, slot, f) {
+						facts[slot] = f
+					}
+				}
+
+				first = false
+
+				continue
+			}
+
+			for slot, f := range facts {
+				if other, ok := before[slot]; !ok || !sameFact(f, other) {
+					delete(facts, slot)
+				}
+			}
+		}
+
+		return facts
+	}
+
+	for changed := true; changed; {
+		changed = false
+
+		for _, b := range g.Order {
+			facts := top(b)
+
+			for _, st := range b.Stmts {
+				step(facts, s, st, effectsOf(st))
+			}
+
+			// A terminator stores nothing itself, but a test may still
+			// carry statements where flatten.go hasn't run.
+			kill(facts, s, s.TermEffects(b.End))
+
+			if before, done := out[b]; !done || !sameFacts(before, facts) {
+				out[b] = facts
+				changed = true
+			}
+		}
+	}
+
+	// The facts are settled: now each block's loads are rewritten, from
+	// the facts at its top.
+	for _, b := range r.Blocks {
+		facts := map[*ir.Slot]fact{}
+		if g.Reachable(b) {
+			facts = top(b)
+		}
+
+		forwardBlock(b, s, facts)
+	}
+}
+
+// crosses reports whether a fact may be carried from one block to the
+// next.
+//
+// Its slot must not be storage an address reaches (forwardFacts says
+// why). A fact that the slot is a copy of another slot is carried only if
+// that other slot is one the register allocator can keep in a register:
+// no address reaches it, and no nested routine, ON-unit, or PLIGRTL
+// call reads it from the frame. Otherwise carrying the fact would undo
+// what the copy was made for:
+//
+//	DO I = 1 TO LIMIT;
+//
+// copies LIMIT into a temporary before the loop, which a register then
+// holds for the loop's test. If LIMIT itself must stay in the frame
+// (a nested procedure reads it), reading "the copy of LIMIT" as LIMIT
+// would put a memory reference back into every trip.
+func crosses(s *Storage, slot *ir.Slot, f fact) bool {
+	if s.Reachable(whole(slot)) {
+		return false
+	}
+
+	if load, ok := f.value.(*ir.Load); ok {
+		from := load.From.Slot
+
+		if s.Reachable(whole(from)) || s.sum.escaped[from] || s.sum.rtl[from] || s.reachedByNested(from) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// sameFact reports whether two facts say the same.
+func sameFact(a, b fact) bool {
+	if a.width != b.width {
+		return false
+	}
+
+	switch x := a.value.(type) {
+	case *ir.Const:
+		y, ok := b.value.(*ir.Const)
+
+		return ok && x.Value == y.Value && x.W == y.W
+	case *ir.Load:
+		y, ok := b.value.(*ir.Load)
+
+		return ok && x.From.Slot == y.From.Slot && x.W == y.W
+	}
+
+	return false
+}
+
+// sameFacts reports whether two sets of facts are the same.
+func sameFacts(a, b map[*ir.Slot]fact) bool {
+	if len(a) != len(b) {
+		return false
+	}
+
+	for slot, f := range a {
+		if other, ok := b[slot]; !ok || !sameFact(f, other) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// step changes facts to what holds after statement st, whose effects are
+// e: the facts it may make untrue go, and if it is a store of a constant
+// or a copy into a slot of this routine's, that is a new fact. A store of
+// a slot whose own value is known stores that value: after T = 5, U = T
+// says U is 5.
+func step(facts map[*ir.Slot]fact, s *Storage, st ir.Stmt, e Effects) {
+	// What the statement stores is looked at with the facts before it.
+	var (
+		slot *ir.Slot
+		made fact
+	)
+
+	if a, ok := st.(*ir.Assign); ok && plainSlot(a.To) && a.To.Slot.Routine == s.r {
+		switch v := a.Value.(type) {
+		case *ir.Const:
+			slot, made = a.To.Slot, fact{v, a.Value.Width()}
+		case *ir.Load:
+			if plainSlot(v.From) && v.From.Slot != a.To.Slot && v.From.Slot.Routine == s.r {
+				slot, made = a.To.Slot, fact{v, v.W}
+
+				if known, ok := facts[v.From.Slot]; ok && known.width == v.W {
+					made = known
+				}
+			}
+		}
+	}
+
+	kill(facts, s, e)
+
+	if slot != nil {
+		facts[slot] = made
+	}
+}
+
+// forwardBlock rewrites block b's loads from the facts that hold at its
+// top, and those its own statements make as it goes (forwardFacts).
+func forwardBlock(b *ir.Block, s *Storage, facts map[*ir.Slot]fact) {
 	rw := &rewriter{
 		value: func(v ir.Value) ir.Value {
 			load, ok := v.(*ir.Load)
@@ -133,18 +364,7 @@ func forwardBlock(b *ir.Block, s *Storage) {
 
 	for _, st := range b.Stmts {
 		rw.stmt(st)
-		kill(facts, s, s.StmtEffects(st))
-
-		if a, ok := st.(*ir.Assign); ok && plainSlot(a.To) && a.To.Slot.Routine == s.r {
-			switch v := a.Value.(type) {
-			case *ir.Const:
-				facts[a.To.Slot] = fact{v, a.Value.Width()}
-			case *ir.Load:
-				if plainSlot(v.From) && v.From.Slot != a.To.Slot && v.From.Slot.Routine == s.r {
-					facts[a.To.Slot] = fact{v, v.W}
-				}
-			}
-		}
+		step(facts, s, st, s.StmtEffects(st))
 	}
 
 	rw.term(b.End)
