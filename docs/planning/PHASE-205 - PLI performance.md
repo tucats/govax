@@ -178,7 +178,7 @@ function's value) 17%. `editing` spends 90% in PLIGRTL.
 
 1. **Survey**: the kernels, the baseline, this Part A. (done 2026-12-24)
 2. **Random programs both ways**: the generator and its test, first, so
-   that every later pass is held to it.
+   that every later pass is held to it. (done 2026-12-24)
 3. **Instruction selection**: indexed modes on any base register, tests
    the condition codes make needless, `BLBS`/`BLBC`, floating zeros and
    short literals, no empty frames.
@@ -206,3 +206,9 @@ function's value) 17%. `editing` spends 90% in PLIGRTL.
   values computed in Python before their output was compared, and all ten
   agreed. PCALC profiled by routine. The kernels join
   `TestPLIPrograms`.
+- **2026-12-24, subtask 2:** `TestPLIOptimizerRandom`
+  (`internal/console/plirandom_test.go`): programs of loops, subscripts,
+  aliased parameters, up-level variables, ON-units, and GOTOs, a value's
+  bound kept as it is written so nothing overflows but where it's meant
+  to. 64 run in a plain `go test` (2 seconds); `GOVAX_PLI_RANDOM=1600` runs
+  that many in 30. Phase 131's optimizer passes 1,600.
