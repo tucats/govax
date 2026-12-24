@@ -45,7 +45,7 @@ func (g *routineGen) bitTest(c *ir.Cmp, sense bool, target string) bool {
 	}
 
 	fitted := g.fit(field).(*ir.Field)
-	pos := g.operand(g.bitPosition(fitted.At.Bit, 0))
+	pos := g.operand(g.bitPosition(fitted.At.Bit, g.room()))
 	base := g.place(byteMem(fitted.At), 1)
 	g.free(base, pos)
 
@@ -114,8 +114,8 @@ func (g *routineGen) oneCharacter(c *ir.TextCmp) bool {
 		g.statement(s)
 	}
 
-	left := g.charOperand(c.Left.At, numRegisters)
-	right := g.charOperand(c.Right.At, numRegisters-1)
+	left := g.charOperand(c.Left.At)
+	right := g.charOperand(c.Right.At)
 	g.free(left, right)
 	g.emit("CMPB", "", left.text, right.text)
 
@@ -124,13 +124,13 @@ func (g *routineGen) oneCharacter(c *ir.TextCmp) bool {
 
 // charOperand is a one-character string's byte as an operand: a
 // constant's as an immediate, any other's place.
-func (g *routineGen) charOperand(at ir.Mem, regs int) operand {
+func (g *routineGen) charOperand(at ir.Mem) operand {
 	if d := at.Datum; d != nil && d.Kind == ir.TextDatum && at.Index == nil && at.Offset < len(d.Text) {
 		// A byte's immediate, from -128 to 127 as MACRO takes one.
 		return operand{text: immediate(int64(int8(d.Text[at.Offset]))), reg: -1}
 	}
 
-	return g.place(g.fitMem(at, regs), 1)
+	return g.at(at, 1, 1)
 }
 
 // constantBit writes an Insert of a constant into one bit at a constant
@@ -159,7 +159,7 @@ func (g *routineGen) constantBit(s *ir.Insert) bool {
 	to.Offset += int(bit / 8)
 	mask := immediate(1 << (bit % 8))
 
-	base := g.place(g.fitMem(to, numRegisters), 1)
+	base := g.at(to, 1, 0)
 	g.free(base)
 
 	if value.Value&1 != 0 {
@@ -178,8 +178,8 @@ func (g *routineGen) oneByteMove(m *ir.Move) bool {
 		return false
 	}
 
-	from := g.charOperand(m.From.At, numRegisters)
-	to := g.place(g.fitMem(m.To.At, numRegisters-1), 1)
+	from := g.charOperand(m.From.At)
+	to := g.at(m.To.At, 1, 0)
 	g.free(from, to)
 	g.emit("MOVB", "", from.text, to.text)
 

@@ -158,7 +158,7 @@ func newRanges(r *ir.Routine, s *Storage) *ranges {
 		return rg
 	}
 
-	rg.ws = findWebs(r, NewGraph(r), private)
+	rg.ws = findWebs(r, NewGraph(r), private, nil)
 
 	// Every store into a web that has a range, with the value stored
 	// (nil for a store whose value isn't a longword expression: a call's

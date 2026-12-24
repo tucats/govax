@@ -76,7 +76,7 @@ func (g *routineGen) float(s *ir.Float) {
 // no constant from memory.
 func (g *routineGen) floatMove(s *ir.FloatMove) {
 	if s.From.Format == s.To.Format && g.floatZero(s.From) {
-		to := g.place(g.fitMem(s.To.At, numRegisters), s.To.Size())
+		to := g.at(s.To.At, s.To.Size(), 0)
 		g.free(to)
 		g.emit(clears[s.To.Size()], "a floating zero", to.text)
 
@@ -137,7 +137,7 @@ func (g *routineGen) floatOperands(written int, fs ...ir.Floating) []operand {
 			continue
 		}
 
-		ops[i] = g.place(g.fitMem(f.At, numRegisters-i), f.Size())
+		ops[i] = g.at(f.At, f.Size(), len(fs)-1-i)
 	}
 
 	return ops

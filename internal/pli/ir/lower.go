@@ -51,11 +51,15 @@ type Options struct {
 	// SUBSTR's start and length is checked when the program runs
 	// (lowercheck.go).
 	CheckBounds bool
+
+	// Debug is /DEBUG with symbols: the program is to have the debugger's
+	// table of its variables (Program.DebugSymbols).
+	Debug bool
 }
 
 // LowerWith is Lower, with the choices given.
 func LowerWith(p *sema.Program, opts Options) *Program {
-	prog := &Program{}
+	prog := &Program{DebugSymbols: opts.Debug}
 	ctx := &lowering{prog: prog, opts: opts, statics: newStatics(p, prog), vars: map[*sema.Symbol]*Slot{}, routines: map[*sema.Block]*Routine{}, lowerers: map[*sema.Block]*lowerer{}}
 
 	for _, b := range p.Procedures {

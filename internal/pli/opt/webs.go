@@ -113,6 +113,52 @@ type siteSlot struct {
 	slot *ir.Slot
 }
 
+// join makes one web of all the webs of each slot that pick accepts: the
+// slot's stores and reads, whichever of its lives they were in, become one
+// life. (What is given up is the reason webs are found at all: the one web
+// must have one register, for all of the routine.)
+func (ws *webSet) join(pick func(*ir.Slot) bool) {
+	first := map[*ir.Slot]*web{}
+	into := map[*web]*web{}
+
+	kept := ws.webs[:0]
+
+	for _, w := range ws.webs {
+		if !pick(w.slot) {
+			kept = append(kept, w)
+
+			continue
+		}
+
+		one := first[w.slot]
+		if one == nil {
+			first[w.slot] = w
+			kept = append(kept, w)
+
+			continue
+		}
+
+		one.stores = append(one.stores, w.stores...)
+		one.reads = append(one.reads, w.reads...)
+		one.entry = one.entry || w.entry
+		into[w] = one
+	}
+
+	ws.webs = kept
+
+	for at, w := range ws.read {
+		if one := into[w]; one != nil {
+			ws.read[at] = one
+		}
+	}
+
+	for at, w := range ws.stored {
+		if one := into[w]; one != nil {
+			ws.stored[at] = one
+		}
+	}
+}
+
 // definesSlot is the slot a statement stores the whole of, a longword,
 // directly: nil if it stores none that way. These are the stores
 // registers.go's cellCandidates allows a candidate.
@@ -165,11 +211,85 @@ func readsOfSlots(st ir.Stmt, t ir.Terminator, slots map[*ir.Slot]bool) []*ir.Sl
 	return list
 }
 
+// readCounts is how many times a statement or a terminator reads each of
+// the slots given: readsOfSlots, with each read counted. An assignment
+// that reads J in four subscripts reads it four times, and J in a register
+// saves a read from memory at each.
+func readCounts(st ir.Stmt, t ir.Terminator, slots map[*ir.Slot]bool) map[*ir.Slot]int {
+	counts := map[*ir.Slot]int{}
+
+	rw := eachRead(func(_ ir.Value, m *ir.Mem) {
+		if m != nil && slots[m.Slot] && m.Frame == nil {
+			counts[m.Slot]++
+		}
+	})
+
+	// A store's own target isn't a read of it.
+	rw.stored = func(m ir.Mem) ir.Mem { return m }
+
+	if st != nil {
+		rw.stmt(st)
+	} else {
+		rw.term(t)
+	}
+
+	return counts
+}
+
+// touching says which of the slots a statement reads or stores without
+// naming them: a call that is given a slot's address reads the slot's
+// storage, and may store into it. nil for a set of slots nothing is given
+// the addresses of. Such a read comes before the statement's own stores,
+// and such a store with them.
+type touching func(b *ir.Block, i int) (reads, stores []*ir.Slot)
+
 // findWebs finds the webs of the slots given, which must be slots that
 // only the routine's own statements read and store, whole (registers.go's
-// cellCandidates), in a routine with no statements inside statements
-// (flatten.go).
-func findWebs(r *ir.Routine, g *Graph, slots map[*ir.Slot]bool) *webSet {
+// cellCandidates), but for what touches says, in a routine with no
+// statements inside statements (flatten.go).
+func findWebs(r *ir.Routine, g *Graph, slots map[*ir.Slot]bool, touches touching) *webSet {
+	// storedAt and readAt are every slot of the set a statement stores
+	// and reads, by naming it or by touching it.
+	storedAt := func(b *ir.Block, i int) []*ir.Slot {
+		var list []*ir.Slot
+
+		if slot := definesSlot(b.Stmts[i]); slot != nil && slots[slot] {
+			list = append(list, slot)
+		}
+
+		if touches != nil {
+			_, stored := touches(b, i)
+
+			for _, slot := range stored {
+				if !slices.Contains(list, slot) {
+					list = append(list, slot)
+				}
+			}
+		}
+
+		return list
+	}
+
+	readAt := func(b *ir.Block, i int) []*ir.Slot {
+		if i == len(b.Stmts) {
+			return readsOfSlots(nil, b.End, slots)
+		}
+
+		list := readsOfSlots(b.Stmts[i], nil, slots)
+
+		if touches != nil {
+			read, _ := touches(b, i)
+
+			for _, slot := range read {
+				if !slices.Contains(list, slot) {
+					list = append(list, slot)
+				}
+			}
+		}
+
+		return list
+	}
+
 	// The stores, numbered. Each slot's first number is its value at
 	// entry, which no statement stores.
 	type store struct {
@@ -193,8 +313,8 @@ func findWebs(r *ir.Routine, g *Graph, slots map[*ir.Slot]bool) *webSet {
 	}
 
 	for _, b := range r.Blocks {
-		for i, st := range b.Stmts {
-			if slot := definesSlot(st); slot != nil && slots[slot] {
+		for i := range b.Stmts {
+			for _, slot := range storedAt(b, i) {
 				at := site{b, i}
 				atSite[siteSlot{at, slot}] = len(stores)
 				bySlot[slot] = append(bySlot[slot], len(stores))
@@ -213,16 +333,13 @@ func findWebs(r *ir.Routine, g *Graph, slots map[*ir.Slot]bool) *webSet {
 	// that reach the one after it: a store into a slot replaces every
 	// other store into it.
 	step := func(reaching []uint64, b *ir.Block, i int) {
-		slot := definesSlot(b.Stmts[i])
-		if slot == nil || !slots[slot] {
-			return
-		}
+		for _, slot := range storedAt(b, i) {
+			for _, n := range bySlot[slot] {
+				reaching[n/64] &^= 1 << (n % 64)
+			}
 
-		for _, n := range bySlot[slot] {
-			reaching[n/64] &^= 1 << (n % 64)
+			put(reaching, atSite[siteSlot{site{b, i}, slot}])
 		}
-
-		put(reaching, atSite[siteSlot{site{b, i}, slot}])
 	}
 
 	// What reaches each block's top and bottom.
@@ -305,15 +422,7 @@ func findWebs(r *ir.Routine, g *Graph, slots map[*ir.Slot]bool) *webSet {
 		reaching := slices.Clone(in[b])
 
 		for i := 0; i <= len(b.Stmts); i++ {
-			var read []*ir.Slot
-
-			if i < len(b.Stmts) {
-				read = readsOfSlots(b.Stmts[i], nil, slots)
-			} else {
-				read = readsOfSlots(nil, b.End, slots)
-			}
-
-			for _, slot := range read {
+			for _, slot := range readAt(b, i) {
 				first := -1
 
 				for _, n := range bySlot[slot] {
@@ -399,7 +508,7 @@ func Split(r *ir.Routine, s *Storage) {
 	}
 
 	g := NewGraph(r)
-	ws := findWebs(r, g, slots)
+	ws := findWebs(r, g, slots, nil)
 
 	// The first web of each slot keeps the slot: the one that may be read
 	// before it is stored, if there is one, since that reads the slot's

@@ -160,10 +160,15 @@ func (g *routineGen) generate() {
 		g.source(body[len(body)-1])
 	}
 
+	// A routine longer than a branch reaches has its long jumps made JMPs
+	// (macgen.Far), which like the instruction passes goes by what facts
+	// tells the list of the routine's symbols.
+	g.facts()
+	macgen.Far(&g.code)
+
 	// Under /OPTIMIZE, the instruction passes (opt.Improve) rework the list
 	// of instructions just made, before Generate writes it.
 	if g.improve != nil {
-		g.facts()
 		g.improve(&g.code)
 	}
 }

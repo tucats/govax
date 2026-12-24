@@ -255,3 +255,40 @@ func TestEmptySwitch(t *testing.T) {
 		t.Errorf("an empty Switch: a CASEL, or no BRW, in\n%s", text)
 	}
 }
+
+// TestFarBranches checks that a routine longer than a BRW reaches (32,767
+// bytes) assembles: the jump from the end of its long loop back to the
+// start, and the one past its long IF, are JMPs (macgen.Far), and a
+// routine that isn't that long has none.
+func TestFarBranches(t *testing.T) {
+	t.Parallel()
+
+	program := func(statements int) []string {
+		lines := []string{
+			"FAR: PROCEDURE OPTIONS(MAIN);",
+			"    DECLARE (I, J, K) FIXED BINARY(31), A(10) FIXED BINARY(31);",
+			"    DO I = 1 TO 3;",
+			"    IF J > K THEN DO;",
+		}
+
+		for range statements {
+			lines = append(lines, "        A(I) = A(J) + A(K) * (I + J);")
+		}
+
+		return append(lines, "    END;", "    END;", "END FAR;")
+	}
+
+	out := generateLines(t, program(2500)...)
+	assemble(t, out)
+
+	if text := strings.Join(out, "\n"); !strings.Contains(text, "JMP\tL^") {
+		t.Error("no JMP in a routine longer than a BRW reaches")
+	}
+
+	out = generateLines(t, program(25)...)
+	assemble(t, out)
+
+	if text := strings.Join(out, "\n"); strings.Contains(text, "JMP") {
+		t.Errorf("a JMP in a short routine:\n%s", text)
+	}
+}

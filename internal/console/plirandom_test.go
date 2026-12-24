@@ -81,7 +81,11 @@ func TestPLIOptimizerRandom(t *testing.T) {
 					buf.Reset()
 
 					for _, command := range []string{"PLI" + mode.qualifier + " ", "LINK "} {
-						shareFindRun(t, d, command+name)
+						// A command that fails has written its messages, and
+						// its error is only that it did.
+						if err := d.Dispatch(command + name); err != nil {
+							t.Fatalf("%s%s failed (%v):\n%s", command, name, err, buf.String())
+						}
 
 						if out := buf.String(); out != "" {
 							t.Fatalf("%s%s said:\n%s\nof:\n%s", command, name, out, source)
@@ -170,6 +174,7 @@ type pliWriter struct {
 	onUnit bool // the program has an ON-unit, so a statement may raise
 	calls  bool // an expression may call a function
 	budget int  // how many more statements this procedure may have groups in
+	deeps  int  // how many deep expressions (deep) the program has
 }
 
 func (w *pliWriter) n(n int) int          { return w.r.IntN(n) }
@@ -589,6 +594,22 @@ func (w *pliWriter) long(depth int, bound int64) string {
 	return e
 }
 
+// deep is an integer expression that is a balanced tree of sums and
+// differences levels deep, each leaf a small expression of its own, at
+// most 1,000: one that holds a value in a register at every level while
+// the other side is computed, so that the deepest have more values waiting
+// than there are registers and the compiler must compute parts of them
+// into the frame first (codegen's fit.go). Its value is at most 64,000.
+// A program has two at most (deeps): each is a few hundred instructions,
+// and a block of them would be farther across than a branch reaches.
+func (w *pliWriter) deep(levels int) string {
+	if levels == 0 {
+		return w.long(w.n(2), 1000)
+	}
+
+	return "(" + w.deep(levels-1) + [...]string{" + ", " - "}[w.n(2)] + w.deep(levels-1) + ")"
+}
+
 // float is a floating expression and a bound on it.
 func (w *pliWriter) float(k pliKind, depth int) (string, float64) {
 	if depth <= 0 || w.one(5) {
@@ -679,7 +700,10 @@ func (w *pliWriter) assign() {
 
 	switch k {
 	case pliLong:
-		if w.one(3) {
+		if w.deeps < 2 && w.one(8) {
+			w.deeps++
+			w.line("%s = MOD(%s, %d);", to, w.deep(3+w.n(4)), pliLongBound-3)
+		} else if w.one(3) {
 			w.line("%s = MOD(%s + %s, %d);", to, to, w.long(2, pliLongBound), pliLongBound-3)
 		} else {
 			w.line("%s = %s;", to, w.long(3, pliLongBound))

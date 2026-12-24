@@ -58,7 +58,7 @@ func (g *routineGen) storeResult(f ir.Floating) {
 		g.inUse[r] = true
 	}
 
-	to := g.place(g.fitMem(f.At, numRegisters-held), size)
+	to := g.at(f.At, size, 0)
 
 	for r := range held {
 		g.inUse[r] = false
@@ -73,7 +73,7 @@ func (g *routineGen) storeResult(f ir.Floating) {
 func (g *routineGen) pushFloat(f ir.Floating) int {
 	// The value's bits, moved as integers: never a floating literal, which
 	// an integer instruction would read as a small integer.
-	from := g.place(g.fitMem(f.At, numRegisters), f.Size())
+	from := g.at(f.At, f.Size(), 0)
 	g.free(from)
 
 	size := f.Size()
@@ -98,7 +98,7 @@ func (g *routineGen) pushFloat(f ir.Floating) int {
 //	MOVQ    R0,R              (an H routine: PUSHAB R before the CALLS instead)
 func (g *routineGen) mathCall(s *ir.MathCall) {
 	push := func(m ir.Mem) {
-		of, letter := g.addressOf(g.fitMem(m, numRegisters))
+		of, letter := g.addressOf(g.fitMem(m, g.room()))
 		g.free(of)
 		g.emit("PUSHA"+letter, "", of.text)
 	}

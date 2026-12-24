@@ -65,6 +65,12 @@ func (g *routineGen) writeTable(w *macgen.Writer, prog *ir.Program) {
 			continue
 		}
 
+		// A register that holds the variable in only some places isn't
+		// where the debugger should look for it.
+		if s.Partial {
+			continue
+		}
+
 		kind := dbgtable.InRegister
 		if s.Indirect {
 			kind = dbgtable.ThroughRegister

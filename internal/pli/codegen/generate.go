@@ -44,6 +44,11 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 		g.opts = opts
 		g.generate()
 
+		// A routine longer than a branch reaches has its long jumps made
+		// JMPs, before the instruction passes choose short branches from
+		// what they find in reach (macgen.Far).
+		macgen.Far(&g.code)
+
 		if opts.Improve != nil {
 			opts.Improve(&g.code)
 		}

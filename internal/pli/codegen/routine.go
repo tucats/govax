@@ -53,6 +53,10 @@ type routineGen struct {
 	inUse [numRegisters]bool
 	used  [numRegisters]bool
 
+	// high is the most registers in use at once since it was last set,
+	// kept for the check of fit.go's counts (VerifyRegisters).
+	high int
+
 	// spills are the spill slots made ($Xn); spillFree those no statement
 	// is using, spillTaken those the current statement is.
 	spills, spillFree, spillTaken []*ir.Slot
@@ -362,26 +366,26 @@ func (g *routineGen) statement(s ir.Stmt) {
 
 	case *ir.SetLabel:
 		if s.Routine != nil {
-			at := g.address(g.fitMem(s.To, numRegisters-2))
+			at := g.address(g.fitMem(s.To, g.room()))
 			g.emit("MOVAB", "a LABEL value: an outer block's statement", exportedLabel(g.module.Routine(s.Routine.Name), s.Block), "("+at.text+")")
-			g.compute(g.fitIn(s.Frame, numRegisters-1), "4("+at.text+")")
+			g.compute(g.fit(s.Frame), "4("+at.text+")")
 			g.free(at)
 
 			break
 		}
 
-		at := g.address(g.fitMem(s.To, numRegisters-1))
+		at := g.address(g.fitMem(s.To, g.room()))
 		g.emit("MOVAB", "a LABEL value: the statement", g.labels[s.Block], "("+at.text+")")
 		g.emit("MOVL", "and this activation's frame", "FP", "4("+at.text+")")
 
 	case *ir.SetEntry:
-		at := g.address(g.fitMem(s.To, numRegisters-1))
+		at := g.address(g.fitMem(s.To, g.room()))
 		g.emit("MOVAB", "an ENTRY value: the routine", "G^"+s.Routine, "("+at.text+")")
 
 		if s.Link == nil {
 			g.emit("CLRL", "and no static link", "4("+at.text+")")
 		} else {
-			g.compute(g.fitIn(s.Link, numRegisters-1), "4("+at.text+")")
+			g.compute(g.fit(s.Link), "4("+at.text+")")
 		}
 
 		g.free(at)
@@ -470,8 +474,8 @@ func (g *routineGen) release() {
 }
 
 // assign writes an Assign: the value computed straight into its place.
-// An element's index is computed first and held in a register, so the
-// value has one register fewer to use.
+// An element's index is computed first and held in a register (or two,
+// placeOptimized), so the value has that many fewer to use.
 func (g *routineGen) assign(s *ir.Assign) {
 	if direct(s.To) {
 		g.compute(g.fit(s.Value), g.mem(s.To))
@@ -479,8 +483,8 @@ func (g *routineGen) assign(s *ir.Assign) {
 		return
 	}
 
-	to := g.place(g.fitMem(s.To, numRegisters), int(s.Value.Width()))
-	g.compute(g.fitIn(s.Value, numRegisters-1), to.text)
+	to := g.at(s.To, int(s.Value.Width()), 1)
+	g.compute(g.fit(s.Value), to.text)
 	g.free(to)
 }
 
@@ -519,10 +523,17 @@ func (g *routineGen) move(m *ir.Move) {
 		return
 	}
 
-	fromAt, toAt := g.fitMem(m.From.At, numRegisters), g.fitMem(m.To.At, numRegisters-1)
-	from := g.place(fromAt, 1)
-	to := g.place(toAt, 1)
-	toLen := g.length(m.To, numRegisters-2)
+	// Up to four operands that may each hold registers: the two strings
+	// and, where a length is read from memory, the lengths (at narrows an
+	// operand that would leave the later ones short).
+	lengths := 1
+	if !same {
+		lengths = 2
+	}
+
+	from := g.at(m.From.At, 1, 1+lengths)
+	to := g.at(m.To.At, 1, lengths)
+	toLen := g.length(m.To, lengths-1)
 	g.uses(0, 1, 2, 3, 4, 5)
 
 	if same {
@@ -532,7 +543,7 @@ func (g *routineGen) move(m *ir.Move) {
 		return
 	}
 
-	fromLen := g.length(m.From, numRegisters-3)
+	fromLen := g.length(m.From, 0)
 	g.free(from, to, toLen, fromLen)
 	g.emit("MOVC5", "", fromLen.text, from.text, blank, toLen.text, to.text)
 }
@@ -541,9 +552,10 @@ func (g *routineGen) move(m *ir.Move) {
 // an immediate, or the word or longword it is read from (a longword's low
 // word is its value, a length being at most 32767). A length word reached
 // through an address at an offset (a VARYING member of a based
-// structure's) has that address in a register, from the regs free, which
-// the caller frees with the instruction's other operands.
-func (g *routineGen) length(t ir.Text, regs int) operand {
+// structure's) has that address in a register, which the caller frees
+// with the instruction's other operands; more is how many operands that
+// may hold registers come after it (at).
+func (g *routineGen) length(t ir.Text, more int) operand {
 	if t.Len == nil {
 		return operand{text: immediate(int64(t.Length)), reg: -1}
 	}
@@ -553,7 +565,7 @@ func (g *routineGen) length(t ir.Text, regs int) operand {
 		return operand{text: g.mem(from), reg: -1}
 	}
 
-	return g.place(g.fitMem(from, regs), 2)
+	return g.at(from, 2, more)
 }
 
 // shortMove copies a short string by MOVQ, MOVL, MOVW, and MOVB: 16 bytes
@@ -632,7 +644,7 @@ func (g *routineGen) pieces(p ir.Mem, held *[]operand) func(int) string {
 
 	// Any other place (an element, a place in another frame): its address
 	// made in a register.
-	a := g.address(g.fitMem(p, numRegisters-len(*held)))
+	a := g.address(g.fitMem(p, g.room()))
 	*held = append(*held, a)
 
 	return through(a.text, 0)
@@ -741,7 +753,7 @@ func (g *routineGen) call(c *ir.Call) {
 	for i := len(c.Args) - 1; i >= 0; i-- {
 		switch a := c.Args[i].(type) {
 		case *ir.Addr:
-			of, letter := g.addressOf(g.fitMem(a.Of, numRegisters))
+			of, letter := g.addressOf(g.fitMem(a.Of, g.room()))
 			g.free(of)
 			g.emit("PUSHA"+letter, "", of.text)
 		case *ir.GlobalAddr:
@@ -793,9 +805,12 @@ func (g *routineGen) insert(s *ir.Insert) {
 		return
 	}
 
-	pos, size := g.bitPosition(s.To.Bit, numRegisters), g.leaf(s.Size, numRegisters)
+	pos, size := g.bitPosition(s.To.Bit, g.room()), g.leaf(s.Size, g.room())
 	value := g.operand(g.fit(s.Value))
-	base := g.place(g.fitMem(byteMem(s.To), numRegisters-1), 1)
+
+	// The position and the size, made last, may each take a register (a
+	// variable of an enclosing block's): the place leaves them one each.
+	base := g.at(byteMem(s.To), 1, 1)
 	p, n := g.operand(pos), g.operand(size)
 	g.free(value, base, p, n)
 	g.emit("INSV", "", value.text, p.text, n.text, base.text)
@@ -974,9 +989,14 @@ func (g *routineGen) compareText(c *ir.TextCmp) {
 	g.uses(0, 1, 2, 3)
 
 	l, r := c.Left, c.Right
-	leftAt, rightAt := g.fitMem(l.At, numRegisters), g.fitMem(r.At, numRegisters-1)
-	left, right := g.place(leftAt, 1), g.place(rightAt, 1)
-	leftLen := g.length(l, numRegisters-2)
+	lengths := 2
+	if ir.SameLength(l, r) {
+		lengths = 1
+	}
+
+	left := g.at(l.At, 1, 1+lengths)
+	right := g.at(r.At, 1, lengths)
+	leftLen := g.length(l, lengths-1)
 
 	if ir.SameLength(l, r) {
 		g.free(left, right, leftLen)
@@ -985,7 +1005,7 @@ func (g *routineGen) compareText(c *ir.TextCmp) {
 		return
 	}
 
-	rightLen := g.length(r, numRegisters-3)
+	rightLen := g.length(r, 0)
 	g.free(left, right, leftLen, rightLen)
 	g.emit("CMPC5", "", leftLen.text, left.text, blank, rightLen.text, right.text)
 }
@@ -1023,7 +1043,7 @@ func (g *routineGen) mask() string {
 // stackAlloc writes a StackAlloc: the size rounded up to longwords in a
 // register, subtracted from SP, and SP, the room's address, stored.
 func (g *routineGen) stackAlloc(s *ir.StackAlloc) {
-	size := g.compute(g.fitIn(s.Size, numRegisters), "")
+	size := g.compute(g.fit(s.Size), "")
 	g.free(size)
 
 	r := g.alloc()
@@ -1070,7 +1090,7 @@ func (g *routineGen) switchTable(t *ir.Switch) {
 // the program through PLIG$ERROR until Phase 127; then JMP to the
 // statement.
 func (g *routineGen) jumpVia(t *ir.JumpVia) {
-	at := g.address(g.fitMem(t.At, numRegisters-1))
+	at := g.address(g.fitMem(t.At, g.room()))
 	local := g.newLabel()
 
 	g.emit("CMPL", "a LABEL value of this activation?", "4("+at.text+")", "FP")

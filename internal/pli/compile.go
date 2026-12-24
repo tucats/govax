@@ -279,7 +279,7 @@ func lowerProgram(prog *sema.Program, opts Options, messages *diag.List, stats *
 		}
 	}()
 
-	lowered = ir.LowerWith(prog, ir.Options{Optimize: opts.Optimize, CheckBounds: opts.CheckBounds})
+	lowered = ir.LowerWith(prog, ir.Options{Optimize: opts.Optimize, CheckBounds: opts.CheckBounds, Debug: opts.Debug.Symbols})
 
 	for _, r := range lowered.Routines {
 		if err := ir.Check(r); err != nil {

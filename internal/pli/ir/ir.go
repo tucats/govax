@@ -25,6 +25,16 @@ type Program struct {
 	// Debug is what /DEBUG's table needs to find a name whose place the
 	// program works out when it runs, by symbol (DebugSlots).
 	Debug map[*sema.Symbol]*DebugSlots
+
+	// DebugSymbols is whether the program is compiled with /DEBUG's
+	// symbols, so that the debugger will be told where each variable is.
+	// The table says one place for a variable, for as long as its
+	// routine runs; /OPTIMIZE's register allocator, which otherwise gives
+	// each of a variable's separate lives a register of its own and uses
+	// a register again once a value is no longer wanted, keeps a variable
+	// in one register for the whole routine when this is set
+	// (internal/pli/opt's registers.go).
+	DebugSymbols bool
 }
 
 // DebugSlots are the slots a name's place is found through when its
@@ -234,8 +244,16 @@ type Slot struct {
 
 	// Cell is the register cell the allocator moved a frame slot's uses
 	// to, for /DEBUG's table: where the slot's value is while the
-	// routine runs.
+	// routine runs. It is set only if one register holds the value
+	// wherever the routine uses it.
 	Cell *Slot
+
+	// Partial is set on a register cell that holds its variable in only
+	// some of the places the routine uses it (the variable has other
+	// lives in other registers, or in the frame): the storage map shows
+	// it, and /DEBUG's table, which can say one place for a variable,
+	// says the frame slot.
+	Partial bool
 }
 
 // DatumKind is what a datum holds.

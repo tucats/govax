@@ -39,6 +39,11 @@ author, as found:
   without their code addresses (the messages' PCs and the tracebacks' last
   two columns). Real MACRO hasn't assembled this phase's forms. A round 4
   (`testdata/pli137/README.md`) would settle both.
+- **A GOTO to a label array's element, in a routine longer than 32,767
+  bytes.** Such a routine's long jumps are `JMP`s now (the progress log's
+  subtask 6, "Found on the way"), but a `CASEL`'s table holds word
+  distances, and one whose targets are farther than that from the table
+  still doesn't assemble. Nothing in the corpus is that long.
 
 # Part A — the survey (2026-12-24)
 
@@ -188,12 +193,23 @@ function's value) 17%. `editing` spends 90% in PLIGRTL.
    the passes work on, each run with and without `/OPTIMIZE`, and the two
    must print the same. The corpus alone can't cover the interactions of
    this many passes.
-7. **`/DEBUG` with `/OPTIMIZE`**: the debugger's table can say one register
-   for a variable. A variable with several webs is given its register only
-   if they all got the same one; otherwise the table says its frame slot,
-   as for a variable the optimizer took out. Nothing goes in line with
-   `/DEBUG`'s symbols: the debugger steps by calls and names variables by
-   their procedures.
+7. **`/DEBUG` with `/OPTIMIZE`**: the debugger's table can say one place
+   for a variable, for as long as its routine runs, and the debugger may
+   ask at any statement. So with `/DEBUG`'s symbols each variable the
+   program declares is one web, live for the whole routine: one register,
+   which nothing else is given, as before this phase. (First written
+   otherwise: a variable in several registers was to be shown from its
+   frame slot, which holds nothing. `TestPLIReach` showed what that looks
+   like at the debugger, a variable in use reported as 0.) The compiler's
+   temporaries keep their webs, and without `/DEBUG` so does everything:
+   compiling with `/DEBUG` changes which registers hold what, not what
+   the passes do. A slot the debugger finds another name's place through
+   (the address past a member whose size is computed) keeps its frame
+   copy written, wherever else its value is held. The author's word on
+   it (2026-12-24): a debugger misled by optimized code is the custom on
+   a real VAX too; mitigate it where that costs the optimizer nothing,
+   and accept the rest. Nothing goes in line with `/DEBUG`'s symbols: the
+   debugger steps by calls and names variables by their procedures.
 8. **The images written in PL/I** (PCALC, TYPE, WHAT, MOUNT, and
    DISMOUNT) are rebuilt with each subtask that changes the compiler's
    code, so that the tree is always consistent.
@@ -277,9 +293,20 @@ what it changed:
 4. **Expressions**: constants regrouped and folded with ranges,
    identities, MOD's forms, a subscript's constant part moved into the
    displacement. (done 2026-12-24)
-5. **What a call can reach**: confined slots, and STATIC variables no
-   routine an AST could be reaches.
-6. **The register allocator**, in Decision 4's steps.
+5. **What a call can reach**: confined slots. (STATIC variables that no
+   routine an AST could be reaches were to be held in registers too. They
+   are dropped: the author's answer 3 of Phase 131 names STATIC storage
+   among what is never held, and a STATIC variable of an external
+   procedure outlives the call, so the next call's ON-units and callees
+   see it. A recommendation for the author, not a subtask.) Done after
+   the allocator, whose home-and-register form it needs.
+6. **The register allocator**, in Decision 4's steps:
+   - (a) webs colored over R6 to R11, a register's save weighed. (done
+     2026-12-24)
+   - (b) R0 to R5, with the code generator told which are busy.
+   - (c) FIXED BINARY(15) and (7) variables, kept as longwords.
+   - (d) floating values, D and G in pairs.
+   - (e) addresses: a parameter's, the static link.
 7. **Common values across blocks**, addresses among them, and reachable
    storage read once in a statement.
 8. **Loops**: induction variables of any linear subscript, element
@@ -288,6 +315,26 @@ what it changed:
    with the traceback's record of them (Decision 10).
 10. **PLIGRTL**: the string routines' loops and the stream output path.
 11. **Close-out**: the final table, the manuals, PLAN.md.
+
+Found since the plan, each a subtask's size or less, done where it fits
+(the author, 2026-12-24: "If you find additional optimization
+opportunities not mentioned so far, feel free to add them"):
+
+- **A whole variable assigned to another in pieces.** *Programming in
+  VAX-11 PL/I* says of an assignment of one structure, array, or
+  character-string variable to another that their storage "must not
+  overlap" (its chapter on assignment; "unless the arrays are identical",
+  it says of arrays once). Subtask 3 moves in `MOVQ`s and `MOVL`s only
+  what it can prove apart; `Q.S = V` between two parameters is still
+  `MOVC3 #20`, 40 references by Decision 9 and R2 to R5 saved by every
+  call of the routine. SCALAR_QUANTITY, PCALC's costliest routine by
+  references (9.5%), is that statement and three stores.
+- **A value computed into a temporary and then assigned** (`$T4 =
+  cvt($P1)`, `K = $T4`, each GET LIST item) computed into the variable.
+- **Which PLIGRTL calls touch a variable.** Every PLIGRTL call is taken
+  to read every variable any of them is given, and to store into each a
+  GET could: a variable printed once is written to the frame before, and
+  read back after, calls that never see it.
 
 # Progress log
 
@@ -404,3 +451,94 @@ what it changed:
   - **Tests:** `TestSimplifyConstants`, `TestSimplifySubscripts`,
     `TestSimplifyMod`, `TestRanges`, `TestWebs`, `TestSplit`; the corpus
     and 1,600 random programs both ways; `go test ./...`.
+- **2026-12-24, subtask 6(a): live ranges colored, R6 to R11.** Against
+  the baseline: the kernels -10.8% instructions and -7.8% references
+  (`stencil` -36.3% and -48.8%, `reassoc` -34.4% and -22.7%, `hashtab`
+  -24.2% and -17.4%, `sorting` -18.0% and -7.5%); the corpus -1.5% and
+  -2.1%; PCALC -4.6% and -13.8% (70,943,622 instructions, 166,723,706
+  references).
+  - **`registers.go` is new.** A candidate slot's *webs* (subtask 4's)
+    are what get registers. Liveness says which webs hold a wanted value
+    at each statement; two that do at once *interfere* and need different
+    registers; the registers are given by Chaitin's and Briggs's
+    coloring (set aside the webs sure of a register, then the cheapest
+    to leave out, and take them back last first). A copy between two
+    webs is a hint to give both one register, which makes the copy
+    nothing. A web live where an unwind comes in (a block a non-local
+    GOTO reaches) is taken to be live everywhere. A slot PLIGRTL is
+    given the address of keeps its frame slot as its home, written
+    before a call that may read it and read back after one that may
+    store it.
+  - **A register earns its save** (Decision 5): each use in a register is
+    weighed 2 (one reference saved), eight times that for each loop it
+    is in, a home's store or load 3, and a register whose webs together
+    save no more than 8 is given back. A statement's every read of a
+    variable counts (first written, one per statement: four subscripts
+    of J counted as one).
+  - **`Split`** stays out of the pass list: the allocator works on webs
+    itself.
+  - **What the kernels say.** Most kernels' references hardly moved in
+    this step, because Phase 131 already had their loops' variables in
+    registers; `sieve`, `eightq`, `editing`, `tokens`, and `interest`
+    are within 0.3% of the baseline's references. What is left in them
+    is calls and their saves, array elements, floating values, and
+    PLIGRTL. PCALC's two costliest routines by references are
+    SCALAR_QUANTITY (15.9 million, about 80 a call) and EVALUATE_FRAME
+    (15.2 million): the first is four statements, one a `MOVC3 #20`
+    between two parameters. The subtasks' "found since the plan" list
+    came of this.
+  - **`/DEBUG`** (Decision 7, rewritten): `TestPLIReach` failed, the
+    debugger reading a sized member's place from a register that held
+    something else by then, and a variable in two registers from its
+    frame slot, which held nothing. With `/DEBUG`'s symbols a declared
+    variable is one web live everywhere (`webSet.join`,
+    `ir.Program.DebugSymbols`), and a slot the debugger finds a place
+    through keeps its frame copy written (`Summary.debugged`).
+  - **Found on the way:**
+    - **The code generator's count of registers was wrong three ways.**
+      It keeps an expression within R0 to R5 by counting, before writing
+      any code, how many registers the expression will hold at once, and
+      computing a part into the frame first if that is over six. The
+      count (Sethi and Ullman's) supposes an operand holds one register
+      or none. (1) Subtask 3's operands with a base and an index in two
+      registers (`T.X-4(R1)[R2]`) hold two: a statement of seven
+      up-level array elements panicked, "out of registers". (2) From
+      before this phase, a member through a pointer (`P->M`) holds a
+      register the count left out: a balanced tree of 64 of them would
+      have panicked. (3) From before this phase, a subscript nested
+      seven deep in up-level arrays left its innermost part no registers
+      at all, and the loop that spills until a value fits never ended:
+      the compiler hung, with and without `/OPTIMIZE` (the phase's first
+      commit does, on `TestRegistersFit`'s second program). `codegen/fit.go` is the
+      accounting now, in one place: what an operand *holds* and the
+      *peak* while it is made, each case following the function that
+      writes the code; the old count is kept to order an operation's
+      operands, so `/NOOPTIMIZE`'s code is the same instruction for
+      instruction (the goldens and `TestPLI137Oracle` hold it); every
+      statement asks for registers by how many are free
+      (`routineGen.room`), not by a constant; a part left fewer than two
+      is spilled whole (`sub`); and an instruction with several memory
+      operands narrows each to one register where the later ones would
+      be short (`at`, `single`). `codegen.VerifyRegisters`, which the
+      tests set, checks every operand the code generator makes against
+      the count. `TestRegistersFit` has the statements;
+      `TestPLIOptimizerRandom` writes deep expressions now, two a
+      program.
+    - **A routine longer than 32,767 bytes didn't compile**, in PL/I or
+      FORTRAN, with or without `/OPTIMIZE`: a `BRW` from one end of its
+      longest loop or IF to the other doesn't reach, and MACRO said so
+      (`BRANCHRANGE`, reported as COMPILERBUG). The random programs'
+      deep expressions made one. `macgen.Far` makes a `JMP` of each `BRW`
+      that might not reach, by the passes' upper bounds, in a routine
+      over that length and no other, before `macgen.Branches`.
+      `TestFar`, both code generators' `TestFarBranches`, and
+      `TestFarBranchesOptimized`. A `CASEL`'s table is left (Where
+      things stand).
+    - `TestPLIOptimizerRandom` printed nothing of a compilation that
+      failed (the command's error is only that it failed; its messages
+      were in the buffer). It prints them.
+  - **Tests:** `TestRegistersShared`, `TestRegistersEarnTheirSave`,
+    `TestRegistersForTheDebugger`, and those above; the corpus and
+    1,600 random programs both ways, every compilation with the
+    register check on; `go test ./...` under `caffeinate -i`. The images
+    written in PL/I are rebuilt.

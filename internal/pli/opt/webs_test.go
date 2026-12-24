@@ -95,7 +95,7 @@ func TestWebs(t *testing.T) {
 
 	r := routineNamed(t, prog, "T")
 	v := slotNamed(t, r, "V")
-	ws := findWebs(r, NewGraph(r), map[*ir.Slot]bool{v: true})
+	ws := findWebs(r, NewGraph(r), map[*ir.Slot]bool{v: true}, nil)
 
 	var lives []*web
 

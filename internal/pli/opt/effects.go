@@ -119,6 +119,18 @@ type Summary struct {
 	// routine's own statements stored.
 	rtlWritten map[*ir.Slot]bool
 
+	// debugged are the slots /DEBUG's table finds a name's place through
+	// when the place is worked out as the program runs (ir.DebugSlots:
+	// the address past a member whose size is computed, say). The
+	// debugger reads them from the frame at any time, so the frame's
+	// copy is kept up wherever else the value is held (registers.go).
+	debugged map[*ir.Slot]bool
+
+	// wholeVariables is whether each of the program's variables must be
+	// in one place for the whole of its routine's run, for the debugger
+	// (ir.Program.DebugSymbols).
+	wholeVariables bool
+
 	// byName are the routines by their names.
 	byName map[string]*ir.Routine
 
@@ -136,8 +148,19 @@ func Summarize(prog *ir.Program) *Summary {
 		taken:      map[*ir.Slot]bool{},
 		rtl:        map[*ir.Slot]bool{},
 		rtlWritten: map[*ir.Slot]bool{},
-		byName:     map[string]*ir.Routine{},
-		needsLink:  map[*ir.Routine]bool{},
+		debugged:   map[*ir.Slot]bool{},
+
+		wholeVariables: prog.DebugSymbols,
+		byName:         map[string]*ir.Routine{},
+		needsLink:      map[*ir.Routine]bool{},
+	}
+
+	for _, d := range prog.Debug {
+		for _, slot := range []*ir.Slot{d.Descriptor, d.Past, d.Place} {
+			if slot != nil {
+				s.debugged[slot] = true
+			}
+		}
 	}
 
 	// Where addresses go, for taken and rtl: a descriptor slot's are

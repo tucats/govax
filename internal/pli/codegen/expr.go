@@ -61,224 +61,6 @@ func immediate(v int64) string {
 	return "#" + strconv.FormatInt(v, 10)
 }
 
-// need is how many registers computing v takes, by Sethi and Ullman's
-// rule. A constant or a variable needs none, since a VAX instruction takes
-// it where it is (#5, SQUARES.I(FP)). An operation needs one for its value;
-// if both its operands need registers, as many as the harder one, or one
-// more when they need as many each, since the first's value is held while
-// the second is computed. Computing the harder operand first is what makes
-// that the least: with a value held, the easier one still has room.
-func (g *routineGen) need(v ir.Value) int {
-	switch v := v.(type) {
-	case *ir.Addr:
-		return max(g.memNeed(v.Of), 1)
-	case *ir.Load:
-		// An element's index is in a register while the instruction that
-		// reads the element runs: A(FP)[R0]; so is another activation's
-		// frame, reached through the static link: I(R1).
-		return g.memNeed(v.From)
-	case *ir.Convert:
-		return max(g.need(v.From), 1)
-	case *ir.Op:
-		if v.Right == nil {
-			return max(g.need(v.Left), 1)
-		}
-
-		// & complements its right operand into a register of its own
-		// first, while the left one is held.
-		if v.Kind == ir.BitAnd {
-			return g.needPair(v.Left, v.Right) + 1
-		}
-
-		return g.needPair(v.Left, v.Right)
-	case *ir.Wide:
-		return g.needPair(v.Left, v.Right)
-	case *ir.Field:
-		// Its position and size are leaves (fitIn), and its place's index
-		// is held while EXTZV runs.
-		return max(g.memNeed(v.At), 1)
-	case *ir.BitOrder:
-		return g.needPair(v.Left, v.Right) + 1
-	}
-
-	return 0
-}
-
-// memNeed is the registers a place holds while an instruction uses it:
-// its index's and its frame's, each at least one. Under /OPTIMIZE a place
-// at an offset from an address in memory (a parameter's member, P->X) has
-// the address in a register too (placeOptimized's base).
-func (g *routineGen) memNeed(m ir.Mem) int {
-	n := 0
-
-	if m.Index != nil {
-		n += max(g.need(m.Index), 1)
-	}
-
-	switch {
-	case m.Frame != nil:
-		n += max(g.need(m.Frame), 1)
-	case g.opts.Optimize && m.Index != nil && needsAddress(m):
-		n++
-	}
-
-	return n
-}
-
-// needsAddress reports whether a place is at an offset from an address
-// held in memory, so that reaching it takes the address in a register
-// first: 8(R1) after MOVL P,R1. (At no offset it is @P, and an address a
-// register cell holds is used where it is.)
-func needsAddress(m ir.Mem) bool {
-	return m.Deferred && m.Offset != 0 && m.Slot != nil && m.Slot.Register == 0
-}
-
-// needPair is need of an operation on two operands.
-func (g *routineGen) needPair(left, right ir.Value) int {
-	a, b := g.need(left), g.need(right)
-	if a == b {
-		return a + 1
-	}
-
-	return max(a, b, 1)
-}
-
-// fit returns v with any part that would take it past the registers there
-// are computed first into a spill slot in the frame ($Xn) and loaded from
-// there. The code computing those parts is written now, before the code
-// that uses them: a value has no side effects, so the order doesn't
-// matter. Only a deeply nested expression needs this: one needing seven
-// registers has at least 64 leaves.
-func (g *routineGen) fit(v ir.Value) ir.Value {
-	return g.fitIn(v, numRegisters)
-}
-
-// fitIn is fit with only n registers to use: one fewer while an indexed
-// target's index is held (routine.go's statement).
-func (g *routineGen) fitIn(v ir.Value, n int) ir.Value {
-	switch v := v.(type) {
-	case *ir.Load:
-		return &ir.Load{From: g.fitMem(v.From, n), W: v.W}
-
-	case *ir.Addr:
-		return &ir.Addr{Of: g.fitMem(v.Of, n)}
-
-	case *ir.Convert:
-		return &ir.Convert{To: v.To, From: g.fitIn(v.From, n)}
-
-	case *ir.Op:
-		return g.fitOp(v, n)
-
-	case *ir.Wide:
-		// A Wide fits as an operation of its two operands does.
-		op := g.fitOp(&ir.Op{Kind: ir.Mul, Left: v.Left, Right: v.Right}, n).(*ir.Op)
-
-		return &ir.Wide{Kind: v.Kind, Left: op.Left, Right: op.Right, Shift: v.Shift}
-
-	case *ir.Field:
-		at := g.fitMem(byteMem(v.At), n)
-		at.Bit = g.bitPosition(v.At.Bit, n)
-
-		return &ir.Field{At: at, Size: g.leaf(v.Size, n), Signed: v.Signed}
-
-	case *ir.BitOrder:
-		// A BitOrder fits as an operation of its two operands does, with a
-		// register more for its result.
-		op := g.fitOp(&ir.Op{Kind: ir.Add, Left: v.Left, Right: v.Right}, n-1).(*ir.Op)
-
-		return &ir.BitOrder{Left: op.Left, Right: op.Right}
-	}
-
-	return v
-}
-
-// leaf is v as an operand that takes no register: a constant, a symbol's
-// value, or a load from a place without an index, as it is; anything else
-// computed into a spill slot first, fitted into n registers.
-func (g *routineGen) leaf(v ir.Value, n int) ir.Value {
-	switch x := v.(type) {
-	case *ir.Const, *ir.Symbolic:
-		return v
-	case *ir.Load:
-		if x.From.Index == nil {
-			return v
-		}
-	}
-
-	return g.spill(g.fitIn(v, n))
-}
-
-// bitPosition is a bit field's position as an operand that takes no
-// register (leaf): #0 for none.
-func (g *routineGen) bitPosition(bit ir.Value, n int) ir.Value {
-	if bit == nil {
-		return &ir.Const{Value: 0, W: ir.Long}
-	}
-
-	return g.leaf(bit, n)
-}
-
-// byteMem is a place without its bit position: the byte a bit field is
-// counted from.
-func byteMem(m ir.Mem) ir.Mem {
-	m.Bit = nil
-
-	return m
-}
-
-// fitMem is a place with its index fitted into n registers.
-func (g *routineGen) fitMem(m ir.Mem, n int) ir.Mem {
-	if m.Frame != nil {
-		// Another activation's frame, held in a register while the place
-		// is used: its static link's walk spilled if it needs too many.
-		m.Frame = g.fitIn(m.Frame, max(n-1, 1))
-		for g.need(m.Frame) > max(n-1, 1) {
-			m.Frame = g.spill(m.Frame)
-		}
-
-		n--
-	} else if g.opts.Optimize && m.Index != nil && needsAddress(m) {
-		// The address the place is reached through is in a register while
-		// its index is computed (placeOptimized).
-		n = max(n-1, 1)
-	}
-
-	if m.Index != nil {
-		m.Index = g.fitIn(m.Index, n)
-		for g.need(m.Index) > n {
-			m.Index = g.spill(m.Index)
-		}
-	}
-
-	return m
-}
-
-// direct reports whether a place is an operand as it is (mem), with no
-// index or frame to compute first, nor an offset past an address (a
-// structure parameter's member), which becomes an index.
-func direct(m ir.Mem) bool {
-	return m.Index == nil && m.Frame == nil && !(m.Deferred && m.Offset != 0)
-}
-
-// fitOp fits an operation into n registers, spilling its harder operand
-// until it fits.
-func (g *routineGen) fitOp(v *ir.Op, limit int) ir.Value {
-	n := &ir.Op{Kind: v.Kind, Left: g.fitIn(v.Left, limit)}
-	if v.Right != nil {
-		n.Right = g.fitIn(v.Right, limit)
-	}
-
-	for g.need(n) > limit {
-		if n.Right == nil || g.need(n.Left) >= g.need(n.Right) {
-			n.Left = g.spill(n.Left)
-		} else {
-			n.Right = g.spill(n.Right)
-		}
-	}
-
-	return n
-}
-
 // spill computes v, a longword, into a spill slot and returns the load of
 // it. A slot the statement isn't using is used again; each statement gives
 // its slots back at its end (statement).
@@ -312,12 +94,13 @@ func (g *routineGen) alloc() int {
 		if !g.inUse[i] {
 			g.inUse[i] = true
 			g.uses(i)
+			g.high = max(g.high, numRegisters-g.room())
 
 			return i
 		}
 	}
 
-	// fit keeps every value within the registers there are.
+	// fit keeps every value within the registers there are (fit.go).
 	panic(fmt.Sprintf("codegen: %s: out of registers", g.r.Name))
 }
 
@@ -517,6 +300,15 @@ func withOffset(sym string, offset int) string {
 // operand is v as an operand: a constant or a variable as it stands,
 // anything else computed into a register.
 func (g *routineGen) operand(v ir.Value) operand {
+	if VerifyRegisters {
+		return g.verified(v, func() operand { return g.makeOperand(v) })
+	}
+
+	return g.makeOperand(v)
+}
+
+// makeOperand is operand's work.
+func (g *routineGen) makeOperand(v ir.Value) operand {
 	switch v := v.(type) {
 	case *ir.Const:
 		return operand{text: immediate(v.Value), reg: -1}
@@ -534,9 +326,9 @@ func (g *routineGen) operand(v ir.Value) operand {
 }
 
 // pair computes an operation's two operands, the one needing more
-// registers first (need).
+// registers first (rightFirst, fit.go).
 func (g *routineGen) pair(left, right ir.Value) (operand, operand) {
-	if g.need(right) > g.need(left) {
+	if g.rightFirst(left, right) {
 		r := g.operand(right)
 		l := g.operand(left)
 
@@ -557,8 +349,8 @@ func (g *routineGen) store(m ir.Mem, v ir.Value) {
 		return
 	}
 
-	to := g.place(m, int(v.Width()))
-	g.compute(v, to.text)
+	to := g.place(g.fitMem(m, g.room()), int(v.Width()))
+	g.compute(g.fitIn(v, g.room()), to.text)
 	g.free(to)
 }
 
@@ -708,7 +500,7 @@ func (g *routineGen) compute(v ir.Value, dst string) operand {
 		return t
 
 	case *ir.Field:
-		pos, size := g.operand(g.bitPosition(v.At.Bit, 0)), g.operand(v.Size)
+		pos, size := g.operand(g.bitPosition(v.At.Bit, g.room())), g.operand(v.Size)
 		base := g.place(byteMem(v.At), 1)
 		g.free(base, pos, size)
 		t := target()

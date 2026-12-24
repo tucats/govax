@@ -95,12 +95,14 @@ func (g *routineGen) compareDecimal(c *ir.DecimalCmp) {
 
 // packedOperands places packed operands for one instruction: each a byte
 // address, an element's index in a register held until the operands are
-// freed, so each later one has a register fewer to compute its index in.
+// freed, so each later one has fewer to compute its index in (at). (A
+// conversion, which places one of these and then its other side, has
+// room for both whatever the first holds.)
 func (g *routineGen) packedOperands(ps ...ir.Packed) []operand {
 	ops := make([]operand, len(ps))
 
 	for i, p := range ps {
-		ops[i] = g.place(g.fitMem(p.At, numRegisters-i), 1)
+		ops[i] = g.at(p.At, 1, len(ps)-1-i)
 	}
 
 	return ops
