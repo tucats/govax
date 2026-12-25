@@ -863,7 +863,7 @@ instructions, which a different interface (one call per statement) would
 be needed to cut. `planning/PHASE-131 - PLI optimizer.md` has the
 measurements.
 
-## Study: compiled PL/I's memory references (Phase 205, 2026-12-24)
+## Study: compiled PL/I's memory references (Phase 205, 2026-12-25)
 
 Phase 205 measured compiled PL/I programs by their own data references
 (one for each read or write, of any size) as well as by instructions,
@@ -884,10 +884,23 @@ quadwords (-17 points of PCALC's references), calls expanded in line
 step (-13), floating values, addresses, and live ranges in registers (-8
 together), and the string functions' tables (-2).
 
-The result: the kernels -13.4% instructions and -14.3% references, the
-corpus -3.0% and -4.2% (it spends most of its time in PLIGRTL's stream
-output, which the earlier study below describes), PCALC -16.4% and
--53.6%. `planning/PHASE-205 - PLI performance.md` has each step's
+A second round the next day took what was left of the kernels' and the
+corpus's: a variable passed by reference to a procedure that only uses
+the address while it runs, kept in a register between the calls
+(`sorting` -62% references); a variable that is printed, in the frame
+only for the statement that prints it (the kernels -3 points); words in
+registers; subscripts stepped with their loops (`matmul` -15%
+instructions); and in PLIGRTL, the 96-byte state block every GET and PUT
+statement cleared with a `MOVC5`, a byte a reference and R2 to R5 saved
+for it, cleared by twelve `CLRQ`s (the corpus -5 points). One thing was
+measured and left: the blocks cleared at a file's opening, where a loop
+of quadwords would make fewer references and take longer by any clock.
+The count is the measure, not the goal.
+
+The result: the kernels -15.3% instructions and -19.4% references, the
+corpus -3.0% and -9.9% (it spends most of its time in PLIGRTL's stream
+output, which the earlier study below describes), PCALC -18.1% and
+-54.8%. `planning/PHASE-205 - PLI performance.md` has each step's
 figures and what is left.
 
 ## Study: response time with eight users (Phase 151, 2026-12-07)

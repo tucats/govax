@@ -1,0 +1,39 @@
+# lowest.py BASE,BASE2,... NOW,NOW2,... [k]: the kernels' and the corpus's totals from
+# measure.sh's results of those names, each program's references the lowest of the runs
+# given for its compiler. The first RUN on each of the test's consoles pays 13,136
+# writes of its own, so a program that happens to be first is counted without them only
+# in a run where another program is (measure.sh's DUMMY=1 puts one in front of all).
+# With a third argument, each kernel's change too.
+import re,sys
+import os
+S=os.environ['S']  # the scratch directory, as measure.sh's
+def rows(d):
+    t=open(S+'/meas/'+d+'/kern.log').read()
+    out={}
+    for m in re.finditer(r'pliprograms_test.go:\d+: (\w+)\s+instructions\s+(\d+) to\s+(\d+) \([^)]*\), reads\s+(\d+) to\s+(\d+), writes\s+(\d+) to\s+(\d+)',t):
+        out.setdefault(m[1],[]).append((int(m[3]),int(m[5])+int(m[7])))
+    return out
+def best(runs):
+    out={}; odd=[]
+    for d in runs:
+        for k,v in rows(d).items():
+            for x in v:
+                if k not in out: out[k]=x
+                else:
+                    if x[0]!=out[k][0]: odd.append((k,d,x,out[k]))
+                    elif (x[1]-out[k][1])%13136: odd.append((k,d,x,out[k]))
+                    out[k]=(out[k][0],min(out[k][1],x[1])) if x[0]==out[k][0] else out[k]
+    return out,odd
+K="interest matmul nested sieve textk recurse stacktests editing eightq fmatrix hashtab newton payrec reassoc sorting stencil tokens".split()
+b,ob=best(sys.argv[1].split(','))
+a,oa=best(sys.argv[2].split(','))
+print('odd in base:',ob[:6]); print('odd now:',oa[:6])
+def tot(r,names): return sum(r[k][0] for k in names), sum(r[k][1] for k in names)
+kb,ka=tot(b,K),tot(a,K)
+common=[k for k in b if k in a and k not in K and k!='aaaa']
+cb,ca=tot(b,common),tot(a,common)
+pct=lambda n,o: f"{100*(n-o)/o:+.1f}%"
+print(f"kernels  {kb[0]:,}, {kb[1]:,} -> {ka[0]:,}, {ka[1]:,}  {pct(ka[0],kb[0])}, {pct(ka[1],kb[1])}")
+print(f"corpus ({len(common)})  {cb[0]:,}, {cb[1]:,} -> {ca[0]:,}, {ca[1]:,}  {pct(ca[0],cb[0])}, {pct(ca[1],cb[1])}")
+if len(sys.argv)>3:
+    for k in K: print(f"  {k:11} {pct(a[k][0],b[k][0])} {pct(a[k][1],b[k][1])}")

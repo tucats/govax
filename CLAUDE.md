@@ -276,12 +276,15 @@ references: constants regrouped, live ranges colored over R0 to R11,
 small procedures expanded in line with their traceback rows kept
 (`opt/inline.go`, `dbgsym/inline.go`), an array element held in a
 register through its loop, TRANSLATE's and VERIFY's tables made when
-compiling; the kernels and the measuring build,
+compiling; words in registers, ranges by place, variables whose
+addresses are given away kept in registers between the calls
+(`opt/confined.go`, `opt/descriptors.go`), common values across blocks,
+subscripts stepped with their loops; the kernels and the measuring build,
 `testdata/opt205`; `TestPLIOptimizerRandom`, programs compiled both ways
-at random) was planned and done 2026-12-24; its doc is
+at random) was planned 2026-12-24 and done 2026-12-25; its doc is
 `docs/planning/PHASE-205 - PLI performance.md`, its "Where things stand"
-the follow-up list (words in registers, loops, common values across
-blocks).
+the follow-up list (calls between modules, a VMS round for the forms
+real MACRO hasn't assembled).
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

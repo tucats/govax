@@ -4096,9 +4096,27 @@ Lowering builds each descriptor just before the call that takes it, and
 reuses the descriptor slot for the next statement, so `descriptorsHeld`
 reads from a block's own statements which addresses a descriptor holds
 at each call. A call other than stream I/O touches only what it is
-given. Stream I/O calls share a statement's state block, and are taken
-to touch whatever any stream I/O call is given. `storesThrough` says
-which arguments a routine may store through.
+given. Stream I/O calls share a statement's state block, which
+`PLIG$IO_BEGIN` clears and which is the only place PLIGRTL keeps a
+program's address between calls. A stream I/O call is therefore taken to
+touch what the calls of its own statement were given, up to and
+including itself (`allocator.ioGivenAt`, read from the block: every such
+call names the state block as its first argument). Where a statement's
+calls are spread over several blocks (an item with a loop or a test in
+it), the calls outside the first block fall back on the old rule:
+whatever any stream I/O call of the routine is given. `storesThrough`
+says which arguments a routine may store through. In weighing a
+register, a run of calls that read one home costs one store, as it does
+in the code (`weigh`'s `current`).
+
+**Floating values whose addresses are given away** (`floatCandidates`).
+A floating slot was refused a register if its address was an operand
+anywhere, so one `PUT LIST(TOTAL)` kept TOTAL in the frame through every
+loop of its routine. A floating slot whose address goes only to PLIGRTL
+or to procedures it is confined to (`Summary.given`) is now a candidate
+like a longword: the allocator's home-keeping is the same for both, and
+copies a floating home as bits (`MOVQ`, `MOVL`), so that a value that is
+no floating number moves without a fault.
 
 **PLIGRTL's stream statements.** Every GET and PUT statement begins with
 `PLIG$IO_BEGIN` and ends with `PLIG$IO_END`. IO_BEGIN cleared its
@@ -4136,13 +4154,14 @@ compiler as Phase 131 left it, with `/OPTIMIZE`:
 
 | | Instructions | References |
 | --- | ---: | ---: |
-| The 17 kernels | −13.4% | −14.3% |
-| The corpus (159 programs) | −3.0% | −4.2% |
-| PCALC's test session | −16.4% | −53.6% |
+| The 17 kernels | −15.3% | −19.4% |
+| The corpus (159 programs) | −3.0% | −9.9% |
+| PCALC's test session | −18.1% | −54.8% |
 
 The corpus changes least because its programs spend most of their time
-in PLIGRTL. PCALC changes most because it is made of small procedures
-that pass structures by reference.
+in PLIGRTL; most of its gain in references is PLIGRTL's own (the stream
+statements, above). PCALC changes most because it is made of small
+procedures that pass structures by reference.
 
 ## 16. Listings and the debugger
 

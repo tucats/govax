@@ -10,6 +10,9 @@ for d in pli macgen plirtl pcalc flow dbgtable asm dbgsym corevms machine; do /u
 /usr/bin/rsync -a --delete $R/testdata/opt205/ $S/prof/testdata/opt205/
 /usr/bin/rsync -a --delete $R/testdata/pli/ $S/prof/testdata/pli/
 /bin/cp $R/internal/console/pliprograms_test.go $S/prof/internal/console/
+# DUMMY=1: a program that sorts before every other, so that each console's first RUN
+# (which pays 13,136 writes of its own) falls on other programs than without it.
+if [ -n "$DUMMY" ]; then /bin/cp $R/testdata/pli/squares.pli $S/prof/testdata/pli/aaaa.pli; /bin/cp $R/testdata/pli/squares.out $S/prof/testdata/pli/aaaa.out; fi
 /bin/cp $S/draft/dump_test.go.txt $S/prof/internal/pcalc/build/dump_test.go
 cd $S/prof && go test -c -o $S/survey.test ./internal/console || exit 1
 (cd $S/prof/internal/console && $S/survey.test -test.run '^TestPLIPrograms$' -test.v > $O/kern.log 2>&1) &

@@ -1,12 +1,13 @@
 # Phase 205 — PL/I performance
 
-**Status:** reopened 2026-12-25, at the author's request, to finish
-what "Where things stand" listed: subtasks 12 on. Done 2026-12-24:
-subtasks 1 to 4, 6 (but its step (c)), 8's held elements, 9, and 10's
-string routines. Planned 2026-12-24, at the author's request. Needs
-Phase 131 (the PL/I optimizer), whose decisions stand here unless a
-decision below says otherwise. No PL/I compiler on VMS is available to
-compare with, so govax is measured against itself.
+**Status:** done 2026-12-25. Planned 2026-12-24, at the author's
+request; closed that day with subtasks 1 to 4, 6 (but its step (c)), 8's
+held elements, 9, and 10's string routines done; reopened 2026-12-25, at
+the author's request, to finish what "Where things stand" then listed
+(subtasks 12 to 21). Needs Phase 131 (the PL/I optimizer), whose
+decisions stand here unless a decision below says otherwise. No PL/I
+compiler on VMS is available to compare with, so govax is measured
+against itself.
 
 ## Goal
 
@@ -32,52 +33,71 @@ The largest overall gain in the speed of compiled PL/I programs that
 
 ## Where things stand
 
-Closed 2026-12-24. Against the compiler as Phase 131 left it, with
-`/OPTIMIZE` both times (instructions, references):
+Closed 2026-12-25, every subtask done. Against the compiler as Phase
+131 left it, with `/OPTIMIZE` both times (instructions, references):
 
 | | Before | After | Change |
 |---|---|---|---|
-| The 17 kernels | 8,473,689, 12,271,987 | 7,339,315, 10,520,529 | -13.4%, -14.3% |
-| The corpus, 159 programs | 1,510,193, 4,222,473 | 1,465,182, 4,046,911 | -3.0%, -4.2% |
-| PCALC's session | 74,393,117, 185,443,272 | 62,226,879, 86,009,924 | -16.4%, -53.6% |
+| The 17 kernels | 8,473,689, 12,271,987 | 7,173,124, 9,893,623 | -15.3%, -19.4% |
+| The corpus, 159 programs | 1,510,193, 4,077,973 | 1,464,575, 3,674,752 | -3.0%, -9.9% |
+| PCALC's session | 74,393,117, 185,443,272 | 60,954,594, 83,892,447 | -18.1%, -54.8% |
 
-The progress log has each subtask's share. The subtasks not done, each
-still worth doing, in the order of what they would give:
+(At the first close, 2026-12-24: the kernels -13.4% and -14.3%, the
+corpus -3.0% and -4.2%, PCALC -16.4% and -53.6%.) The progress log has
+each subtask's share. The corpus's references here are each program's
+lowest of several runs, which leaves out what a test console's first
+RUN costs (the progress log's last entry); the log's earlier figures
+for the corpus have it in, on both sides, and are right to within a
+point.
 
-- **The rest of subtask 8, loops.** A subscript's `K * 40` is still a
-  multiplication on each trip, and an array walked by a loop isn't
-  reached through a stepped address: `sieve` has hardly moved in this
-  phase. An element is held through a loop only where each use of it is
-  written the same way; `C(I, J)` computed into two different
-  temporaries in two blocks of a loop is taken for two elements (a
-  pass that numbered values would know better).
-- **Subtask 6(c), FIXED BINARY(15) and (7) in registers.** `I = I + 1`
-  on a word is still three instructions and two references.
-- **Subtask 7, common values across blocks**, and the two smaller items
-  of "Found since the plan" (a temporary's value computed into its
-  variable; which PLIGRTL calls touch a variable, of which only the
-  position functions were done).
-- **Subtask 5, confined slots**: a variable passed by reference to a
-  procedure that isn't expanded stays in memory for the whole routine.
+Looked at and not done, each with its reason in the progress log:
+
+- **Calls between modules** aren't expanded (1.19 million of PCALC's
+  2.2 million calls): the compiler sees one module at a time.
+- **A string or an array given by descriptor to a procedure that
+  confines it** is still taken to be reachable from anywhere (subtask
+  13). Neither could be in a register; what is lost is an element of
+  such an array held through a loop (`elements.go` wants the array's
+  address not taken).
+- **What a PLIGRTL call touches, for the passes before the allocator**
+  (`Storage.CallTouches`), is still decided by the routine's name alone:
+  subtask 20's rule, a stream statement's calls reach only what that
+  statement was given, is the allocator's. And a statement whose calls
+  are spread over several blocks (an item with a loop or a test in it,
+  a GET LIST of several items) is taken the old way there too.
+- **An array walked by a stepped address** (subtask 15): with the
+  subscript in a register an indexed operand is one reference and no
+  instruction more.
+- **PLIGRTL's clears and copies at a file's opening** (subtask 18):
+  fewer references by the count as a loop of quadwords, and slower by
+  any clock.
+- **Two smaller ideas, not tried.** A constant argument of a procedure
+  that only reads its parameter could be the address of a constant
+  instead of a temporary stored at each call. A descriptor is built by
+  copying a twelve-byte prototype and then storing the address; the
+  two constant longwords as immediate operands would be two references
+  fewer and no instruction more, a gain by the count that a VAX would
+  hardly see.
 
 Left for the author, as found:
 
 - **A VMS round with today's compiler.** `TestPLI137Oracle` holds govax's
   log to VMS 7.1's of Phase 137's round 3, code addresses and all. The
   `/NOOPTIMIZE` builds still match to the last address. `/OPTIMIZE`'s code
-  is no longer what VMS assembled then, so those builds are now compared
+  is no longer what VMS assembled then, so those builds are compared
   without their code addresses (the messages' PCs and the tracebacks' last
-  two columns). Real MACRO hasn't assembled this phase's forms. A round 4
+  two columns). Real MACRO hasn't assembled this phase's forms (among
+  them subtask 19's local labels beside a `CASEL`'s table). A round 4
   (`testdata/pli137/README.md`) would settle both.
 - **What a call expanded in line can't hide** (subtask 9). A handler
   that reads the mechanism array's depth sees a condition raised in an
   expanded procedure one frame nearer. A program that uses ONARGSLIST, or
   calls LIB$ESTABLISH or LIB$REVERT, is compiled with nothing expanded;
   a handler in another module (MACRO's or FORTRAN's, established around
-  a PL/I routine) still sees the difference. PLI-MANUAL.md's chapter 15
-  must say so at the close-out. There is no qualifier to turn expansion
-  off by itself (`/NOOPTIMIZE` turns everything off): a
-  `/OPTIMIZE=NOINLINE`, if the author wants one, is a small change.
+  a PL/I routine) still sees the difference; PLI-MANUAL.md's chapter 15
+  says so. There is no qualifier to turn expansion off by itself
+  (`/NOOPTIMIZE` turns everything off): a `/OPTIMIZE=NOINLINE`, if the
+  author wants one, is a small change.
 - **PLIGRTL's GOTO to a label of the condition's own block, on VMS**
   (subtask 9's first bug). For an exception the handler's change of the
   signal array's PC is by the Internals book; for a condition signaled
@@ -86,29 +106,16 @@ Left for the author, as found:
   a RET through its own frame when a handler continues. govax's does;
   VMS's is unconfirmed. A case for round 4 (`testdata/pli/ongoto.pli` is
   the program).
-- **Procedures that aren't expanded and could be:** one that makes a
-  string of a computed length on the stack within a statement (75 of
-  PCALC's call sites: the room is given back by the statement itself,
-  so only block-long room need refuse), and calls between modules,
-  which a compiler of one module at a time can't expand (1.19 million of
-  PCALC's 2.2 million calls).
-- **READONLY strings as TRANSLATE's and VERIFY's constants** (subtask
-  10). The compiler builds the table of TRANSLATE, SEARCH, and VERIFY
-  where the deciding arguments are literal constants. PCALC names its
-  sets (`UPPER`, `LOWER`, `BLANK_TAB`, STATIC with INITIAL), so its calls
-  still build the table as the program runs: 2.9 million instructions,
-  4.6% of the session. A `STATIC READONLY INITIAL` string is as good as a
-  literal, and the compiler could take it for one, were PCALC's sets
-  declared so; a set that is STATIC and never assigned needs the whole
-  compilation looked at.
-- **The stream output path** (subtask 10's other half) wasn't looked at:
-  the corpus spends most of its time there, and it is where a typical
-  program's gain would be.
-- **A GOTO to a label array's element, in a routine longer than 32,767
-  bytes.** Such a routine's long jumps are `JMP`s now (the progress log's
-  subtask 6, "Found on the way"), but a `CASEL`'s table holds word
-  distances, and one whose targets are farther than that from the table
-  still doesn't assemble. Nothing in the corpus is that long.
+- **The debugger and `/OPTIMIZE`** (PLI-MANUAL.md's 15.3). Without
+  `/DEBUG`, a variable may be in several registers in turn and its
+  frame slot may not hold its value. With `/DEBUG` each declared
+  variable kept in a register has one register for the whole of its
+  routine, which the debugger is told; FLOAT variables stay in the
+  frame, words keep their size, no element is held through a loop, and
+  nothing is expanded in line. The debugger can still show a value the
+  program hasn't stored yet. The author, 2026-12-25: on VMS too the
+  custom is not to debug optimized code, and that much is acceptable;
+  `/NOOPTIMIZE` is the build to debug.
 
 # Part A — the survey (2026-12-24)
 
@@ -413,8 +420,11 @@ complete all optimizer tasks"). Each is one of that list's items:
 19. **A `CASEL` whose targets are far.** (done 2026-12-25)
 20. **Floating variables whose addresses are given away** (found
     2026-12-25): one printed, read by a GET, or passed to a procedure
-    that confines it, in a register between those statements.
-21. **Close-out again**: the final table, the manuals, PLAN.md.
+    that confines it, in a register between those statements; and a
+    PUT or GET statement taken to touch only what its own calls are
+    given. (done 2026-12-25)
+21. **Close-out again**: the final table, the manuals, PLAN.md. (done
+    2026-12-25)
 
 Found since the plan, each a subtask's size or less, done where it fits
 (the author, 2026-12-24: "If you find additional optimization
@@ -1333,3 +1343,90 @@ opportunities not mentioned so far, feel free to add them"):
     and opt's `TestFarTableOptimized` (a label array across 2,500 and
     3,000 statements, assembled), and a program of that shape run both
     ways, which goes to each element in turn; `go test ./...`.
+- **2026-12-25, subtask 20: floating variables whose addresses are
+  given away, and stream statements taken one at a time.** The kernels
+  are -19.4% of the baseline's references (they had been -16.1%), with
+  the instructions as they were (-15.3%); the corpus and PCALC are
+  unchanged to a tenth of a percent (-9.2%, -54.8%). `stacktests` is
+  400,000 references fewer of 7.6 million.
+  - **Found** reading a kernel's code for something else: `S = S + A(I)
+    * 2` in a loop was `ADDD2 R0,S(FP)`, because the statement after the
+    loop was `PUT LIST(S)`.
+  - **A floating slot whose address is an operand** was refused a
+    register outright (subtask 13's "not done"). One whose address goes
+    only to PLIGRTL, or to procedures it is confined to, is a candidate
+    now (`floatCandidates`, one condition): the allocator's keeping of a
+    home, written before a call that reads it and read back after one
+    that may store through it, never asked what kind of value the slot
+    holds, and copies a floating home as bits.
+  - **That alone gave nothing**, which is the second half. Every stream
+    I/O call was taken to read every variable any stream I/O call of
+    the routine is given (subtask 14 made every other PLIGRTL routine
+    precise and left this family as it was, since its calls share a
+    state block). A printed variable's life then ran through every PUT
+    of its routine, with a store charged at each, and it rarely earned
+    a register; a longword's too. But the state block is the only place
+    PLIGRTL keeps a program's address between calls, and
+    `PLIG$IO_BEGIN` clears it: a call can reach only what a call of its
+    own statement was given. `allocator.ioGivenAt` reads that from a
+    block (each call's first argument names its statement's state
+    block): from a `PLIG$IO_BEGIN` on, each call is taken to touch what
+    the statement's calls so far were given. A call whose statement
+    began in another block (an item with a loop or a test in it) is
+    taken the old way.
+  - **Weighing** (`weigh`) charged a store for each call of a run that
+    reads one home, where the code stores once before the first. It
+    counts one now.
+  - **What it doesn't do.** The other passes still ask what a PLIGRTL
+    routine touches by its name alone (`Storage.CallTouches`), not by
+    the statement, so a GET in a loop still stops a value given to
+    another GET from being carried across it. And a variable given to a
+    procedure on every trip of a loop with one use beside it stays in
+    the frame, rightly: the store and the read back cost more than the
+    register saves.
+  - **Tests:** `TestIOGivenAt` (what each call of four statements is
+    taken to have been given), `TestIOStatementsApart`,
+    `TestFloatGiven` (each fails without its change); the corpus's new
+    `floatgiven.pli`, twelve cases, the same with D_floating,
+    G_floating, and without `/OPTIMIZE`; 4,800 random programs both
+    ways; `go test ./...`. The images written in PL/I are rebuilt.
+- **2026-12-25, subtask 21: closed.** Measured once more
+  (`testdata/opt205/measure`): the table in "Where things stand". Since
+  the first close, by subtask: words and ranges by place (12), confined
+  slots (13, `sorting` -62% references), common values across blocks
+  and a guarded value kept guarded, a bug older than this phase (14),
+  subscripts stepped (15, `matmul` -15% instructions), procedures that
+  make a statement's room on the stack expanded (16), a STATIC string
+  nothing changes taken for a constant set (17, PCALC's sets), what a
+  GET or PUT statement paid before it did anything (18, the corpus
+  -9% references), a `CASEL`'s far targets (19), and floating variables
+  whose addresses are given away, with stream statements taken one at a
+  time (20, the kernels -19% references). PLI-MANUAL.md's chapter 15,
+  PLI-INTERNALS.md's 15.6, PERFORMANCE.md's study, PLAN.md, and
+  CLAUDE.md are brought up to date. Checked at the end: `go vet`, `go
+  test ./...` (the console suite, multitest, and the other packages),
+  7,200 random programs both ways (seeds 1 to 4,800 and 5,001 to
+  7,400), the committed images' checks.
+  - **How it is measured, a last time.** Two runs of one tree gave the
+    corpus -9.2% and -9.5%, with every instruction count the same. The
+    counters are the whole machine's from a RUN's start to its end, and
+    the first RUN on each of the test's consoles (a shard of 16
+    programs, each loader, each way of compiling) makes 13,136 writes
+    that aren't the program's, setting up. Which program is first in
+    its shard changes whenever a program is added to the corpus, as
+    subtask 20's was between the two runs; a program this phase added
+    isn't one of the 159 compared, so the cost came and went with the
+    shards' edges. Nothing random, and nothing the compiler does. The
+    baseline's numbers had it too: about nine programs' worth, 3% of
+    the corpus's references. The table in "Where things stand" is each
+    program's lowest count over several runs of each compiler, some
+    with one more program in front of all so that every program has a
+    run where it isn't first (`testdata/opt205/measure`:
+    `lowest.py.txt`, and `DUMMY=1` of `measure.sh.txt`). The kernels'
+    totals and PCALC's (which is counted by the instruction, in its own
+    code only) don't change by it. The baseline compiler was run again
+    for this from a scratch worktree of its commit, on today's corpus
+    less the eight programs written since: one of them (`words.pli`)
+    never ends there, with or without `/OPTIMIZE`, since it leaves an
+    ON-unit by a GOTO to a label of the condition's own block, which
+    the baseline's PLIGRTL loses (subtask 9's first bug).

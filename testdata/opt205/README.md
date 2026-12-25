@@ -33,6 +33,15 @@ What `docs/planning/PHASE-205 - PLI performance.md` measures with.
     repository into the clone, runs the kernels, the corpus, and PCALC
     there, and prints each against the baseline's run (`$S/meas/base`):
     the phase doc's tables are its output.
+  - `lowest.py.txt` gives the kernels' and the corpus's totals from
+    several runs of `measure.sh`, each program at its lowest count. The
+    first RUN on each of the test's consoles makes 13,136 writes of its
+    own (setting up, not the program's), and which program is first in
+    its shard changes whenever the corpus grows; `DUMMY=1 measure.sh
+    NAME` runs with one more program in front of all, so that every
+    program has a run in which it isn't first. The phase doc's last
+    table is `lowest.py` over runs with and without it, of both
+    compilers.
   - `savedcheck.go.txt` (as `internal/cpu/savedcheck.go`) checks the
     calling standard as programs run: with `SAVED_CHECK` set, every
     `CALLS` and `CALLG` is remembered with R2 to R11, and at its `RET`
