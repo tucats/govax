@@ -1,0 +1,82 @@
+/* Character sets kept in STATIC variables and given to TRANSLATE,
+   SEARCH, and VERIFY. /OPTIMIZE takes one that nothing in the program
+   changes for the constant it is, and makes the function's table when
+   compiling; one that something does change must stay a variable. Each
+   case prints its line only if the functions gave what the set's value
+   at that moment calls for: sets nothing changes, READONLY and not; a
+   set used a character at a time in a loop; a part of a set; a set
+   assigned between two uses; one a nested procedure assigns; one
+   changed a character at a time; one changed through a pointer; one a
+   procedure is given and changes; and TRANSLATE's two sets, one of them
+   changed. */
+NAMEDSETS: PROCEDURE OPTIONS(MAIN);
+    DECLARE LOWER CHARACTER(26) STATIC INITIAL('abcdefghijklmnopqrstuvwxyz');
+    DECLARE UPPER CHARACTER(26) STATIC INITIAL('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    DECLARE DIGITS CHARACTER(10) STATIC READONLY INITIAL('0123456789');
+    DECLARE VOWELS CHARACTER(5) STATIC INITIAL('aeiou');
+    DECLARE MARKS CHARACTER(3) STATIC INITIAL('.,;');
+    DECLARE FOUR CHARACTER(4) STATIC INITIAL('0123');
+    DECLARE POKED CHARACTER(2) STATIC INITIAL('ab');
+    DECLARE GIVEN CHARACTER(3) STATIC INITIAL('xyz');
+    DECLARE CODE CHARACTER(3) STATIC INITIAL('123');
+    DECLARE P POINTER, OVER CHARACTER(2) BASED(P);
+    DECLARE TEXT CHARACTER(16), SHOUT CHARACTER(12);
+    DECLARE (I, N, BEFORE, AFTER) FIXED BINARY(31);
+
+    SHOUT = TRANSLATE('Hello, World', UPPER, LOWER);
+    IF SHOUT = 'HELLO, WORLD' & VERIFY('12a4', DIGITS) = 3 & SEARCH('xyZ', UPPER) = 3
+        THEN PUT SKIP LIST('sets nothing changes');
+
+    /* H, W, A, B, and C. */
+    TEXT = 'Hello World, ABC';
+    N = 0;
+    DO I = 1 TO 16;
+        IF VERIFY(SUBSTR(TEXT, I, 1), UPPER) = 0 THEN N = N + 1;
+    END;
+    IF N = 5 THEN PUT SKIP LIST('a character at a time');
+
+    /* A to F: G isn't one. */
+    IF VERIFY('CAB', SUBSTR(UPPER, 1, 6)) = 0 & VERIFY('CAG', SUBSTR(UPPER, 1, 6)) = 3
+        THEN PUT SKIP LIST('a part of a set');
+
+    BEFORE = VERIFY('aei', VOWELS);
+    VOWELS = 'xyz';
+    AFTER = VERIFY('aei', VOWELS);
+    IF BEFORE = 0 & AFTER = 1 THEN PUT SKIP LIST('a set assigned between two uses');
+
+    BEFORE = SEARCH('a;b', MARKS);
+    CALL NO_MARKS;
+    AFTER = SEARCH('a;b', MARKS);
+    IF BEFORE = 2 & AFTER = 0 THEN PUT SKIP LIST('a set a nested procedure assigns');
+
+    BEFORE = VERIFY('4', FOUR);
+    SUBSTR(FOUR, 1, 1) = '4';
+    AFTER = VERIFY('4', FOUR);
+    IF BEFORE = 1 & AFTER = 0 THEN PUT SKIP LIST('a set changed a character at a time');
+
+    BEFORE = SEARCH('zz', POKED);
+    P = ADDR(POKED);
+    OVER = 'yz';
+    AFTER = SEARCH('zz', POKED);
+    IF BEFORE = 0 & AFTER = 1 THEN PUT SKIP LIST('a set changed through a pointer');
+
+    BEFORE = VERIFY('q', GIVEN);
+    CALL REFILL(GIVEN);
+    AFTER = VERIFY('q', GIVEN);
+    IF BEFORE = 1 & AFTER = 0 THEN PUT SKIP LIST('a set a procedure is given');
+
+    /* a, b, and c become 1, 2, and 3; then, the code changed, 9, 8, 7. */
+    SHOUT = TRANSLATE('cab', CODE, 'abc');
+    CODE = '987';
+    IF SHOUT = '312' & TRANSLATE('cab', CODE, 'abc') = '798' THEN PUT SKIP LIST('a code changed between two uses');
+
+NO_MARKS: PROCEDURE;
+    MARKS = ' ';
+END NO_MARKS;
+
+REFILL: PROCEDURE(SET);
+    DECLARE SET CHARACTER(3);
+
+    SET = 'pqr';
+END REFILL;
+END NAMEDSETS;

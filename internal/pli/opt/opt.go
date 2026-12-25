@@ -28,6 +28,12 @@ type Pass struct {
 //     made blocks and branches, so that every pass after it sees all of a
 //     routine's paths;
 //
+//   - constant sets (constsets.go; not in the list, since it works on
+//     the whole program: Optimize runs it here): a STATIC string that
+//     nothing in the compilation changes, used as TRANSLATE's, SEARCH's,
+//     or VERIFY's set, taken for a constant, so that the function's
+//     table is made when compiling;
+//
 //   - inline (inline.go; not in the list, since it works on the whole
 //     program and not a routine at a time: Optimize runs it here): a call
 //     of a small procedure, or of one called from a single place,
@@ -168,6 +174,11 @@ func Optimize(prog *ir.Program) {
 	}
 
 	run(prog, Passes[:split])
+
+	// On the code as lowering wrote it, with every statement a
+	// statement of a block (constsets.go).
+	ConstantSets(prog)
+
 	Inline(prog)
 	run(prog, Passes[split:])
 }
@@ -215,11 +226,11 @@ func check(r *ir.Routine, by string) {
 
 // Names are the names of the passes that run, in order.
 func Names() []string {
-	names := make([]string, 0, len(Passes)+len(CodePasses)+1)
+	names := make([]string, 0, len(Passes)+len(CodePasses)+2)
 
 	for i, p := range Passes {
 		if i == inlineAfter() {
-			names = append(names, "inline")
+			names = append(names, "constant sets", "inline")
 		}
 
 		names = append(names, p.Name)

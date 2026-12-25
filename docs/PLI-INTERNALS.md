@@ -3906,10 +3906,10 @@ following order (`opt.Passes`, with `opt.Optimize` running `inline`
 between two of them):
 
 ```text
-rotate, flatten, inline, words, forward, simplify, forward, linkage,
-forward, simplify, forward, moves, common subexpressions, common values,
-loop invariants, forward, loop invariants, forward, strength reduction,
-loop elements, registers
+rotate, flatten, constant sets, inline, words, forward, simplify, forward,
+linkage, forward, simplify, forward, moves, common subexpressions, common
+values, loop invariants, forward, loop invariants, forward, strength
+reduction, loop elements, registers
 ```
 
 followed by the instruction passes `peephole`, `tests`, and `branches`.
@@ -4066,6 +4066,15 @@ lowering now builds it at compile time (`ir/lowerstringfns.go`, by the
 definitions in `internal/pli/strfn`) and calls a `_T` entry that is
 given the table's address. The routines' own table building also became
 cheaper: a quadword at a time, not a byte.
+
+A program usually names its sets (`UPPER`, `DIGITS`) in STATIC variables
+with INITIAL values, which lowering cannot take for constants. A step on
+the whole program, `constant sets` (`constsets.go`), finds the INTERNAL
+STATIC character variables that no statement stores into and whose
+address goes nowhere but to PLIGRTL arguments that cannot be stored
+through. A call of `PLIG$TRANSLATE`, `PLIG$SEARCH`, or `PLIG$VERIFY`
+whose set is such a variable is rewritten to the `_T` form with the
+table that lowering would have made.
 
 **Confined slots** (`confined.go`). A slot passed by reference used to
 be *taken*: in memory for its whole routine. The Summary now reads each

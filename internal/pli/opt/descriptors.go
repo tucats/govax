@@ -1,6 +1,7 @@
 package opt
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/tucats/govax/internal/pli/ir"
@@ -59,9 +60,48 @@ import (
 func descriptorsHeld(b *ir.Block) map[*ir.Call]map[*ir.Slot][]*ir.Slot {
 	var held map[*ir.Call]map[*ir.Slot][]*ir.Slot
 
-	// now is what each descriptor slot holds, for those the block has
-	// shown being built.
-	now := map[*ir.Slot][]*ir.Slot{}
+	for call, descriptors := range descriptorsBuilt(b) {
+		if held == nil {
+			held = map[*ir.Call]map[*ir.Slot][]*ir.Slot{}
+		}
+
+		held[call] = map[*ir.Slot][]*ir.Slot{}
+
+		for d, x := range descriptors {
+			slots := []*ir.Slot{}
+
+			for _, m := range x.places {
+				if m.Slot != nil && !m.Deferred {
+					slots = append(slots, m.Slot)
+				}
+			}
+
+			held[call][d] = slots
+		}
+	}
+
+	return held
+}
+
+// built is a descriptor as a block's statements have built it by the
+// time of a call: the prototype moved in, the places whose addresses
+// were assigned into it since, whether anything else was (a length, a
+// count), and the statements that did all that.
+type built struct {
+	proto  *ir.Datum
+	places []ir.Mem
+	other  bool
+	stmts  []ir.Stmt
+}
+
+// descriptorsBuilt finds, for each call statement of block b and each
+// descriptor slot among its arguments, how the block's statements built
+// the descriptor, where they show it (the file's comment).
+func descriptorsBuilt(b *ir.Block) map[*ir.Call]map[*ir.Slot]built {
+	var at map[*ir.Call]map[*ir.Slot]built
+
+	// now is each descriptor slot the block has shown being built.
+	now := map[*ir.Slot]built{}
 
 	isDescriptor := func(m ir.Mem) bool {
 		return m.Slot != nil && m.Slot.Kind == ir.DescriptorSlot && !m.Deferred && m.Frame == nil
@@ -82,7 +122,7 @@ func descriptorsHeld(b *ir.Block) map[*ir.Call]map[*ir.Slot][]*ir.Slot {
 			delete(now, d)
 
 			if plainSlot(x.To.At) && x.From.At.Datum != nil && x.To.Length == d.Size {
-				now[d] = []*ir.Slot{}
+				now[d] = built{proto: x.From.At.Datum, stmts: []ir.Stmt{st}}
 			}
 
 		case *ir.Assign:
@@ -92,15 +132,8 @@ func descriptorsHeld(b *ir.Block) map[*ir.Call]map[*ir.Slot][]*ir.Slot {
 
 			d := x.To.Slot
 
-			list, known := now[d]
-			if !known {
-				break
-			}
-
-			// An address assigned: one more thing the descriptor holds,
-			// if it is a slot's. Any other value (a length, a count)
-			// changes nothing asked about here.
-			if _, isAddr := x.Value.(*ir.Addr); !isAddr {
+			known, ok := now[d]
+			if !ok {
 				break
 			}
 
@@ -112,9 +145,16 @@ func descriptorsHeld(b *ir.Block) map[*ir.Call]map[*ir.Slot][]*ir.Slot {
 				break
 			}
 
-			if slot := addressed(x.Value); slot != nil {
-				now[d] = append(list, slot)
+			// An address assigned: one more place the descriptor
+			// holds. Any other value is a length or a count.
+			if addr, isAddr := x.Value.(*ir.Addr); isAddr {
+				known.places = append(slices.Clone(known.places), addr.Of)
+			} else {
+				known.other = true
 			}
+
+			known.stmts = append(slices.Clone(known.stmts), st)
+			now[d] = known
 
 		case *ir.Call:
 			for _, arg := range x.Args {
@@ -123,16 +163,16 @@ func descriptorsHeld(b *ir.Block) map[*ir.Call]map[*ir.Slot][]*ir.Slot {
 					continue
 				}
 
-				if list, known := now[d]; known {
-					if held == nil {
-						held = map[*ir.Call]map[*ir.Slot][]*ir.Slot{}
+				if known, ok := now[d]; ok {
+					if at == nil {
+						at = map[*ir.Call]map[*ir.Slot]built{}
 					}
 
-					if held[x] == nil {
-						held[x] = map[*ir.Slot][]*ir.Slot{}
+					if at[x] == nil {
+						at[x] = map[*ir.Slot]built{}
 					}
 
-					held[x][d] = list
+					at[x][d] = known
 				}
 
 				// Given to anything but PLIGRTL, it may come back
@@ -152,12 +192,12 @@ func descriptorsHeld(b *ir.Block) map[*ir.Call]map[*ir.Slot][]*ir.Slot {
 		}
 	}
 
-	return held
+	return at
 }
 
 // forgetStored takes out of now each descriptor slot statement st names
 // as a place it stores into.
-func forgetStored(st ir.Stmt, now map[*ir.Slot][]*ir.Slot) {
+func forgetStored(st ir.Stmt, now map[*ir.Slot]built) {
 	if len(now) == 0 {
 		return
 	}
@@ -188,7 +228,8 @@ func forgetStored(st ir.Stmt, now map[*ir.Slot][]*ir.Slot) {
 // string) isn't taken to have been changed by the conversion. The two
 // that convert from characters (PLIG$CVT_FROM_TEXT and
 // PLIG$CVT_TEXT_BITS) are left out of that: they raise CONVERSION, and
-// an ON-unit's ONSOURCE pseudovariable then stores into the source. Any
+// an ON-unit's ONSOURCE pseudovariable then stores into the source.
+// TRANSLATE stores through its last argument, where its value goes. Any
 // other routine may store through any argument.
 func storesThrough(name string, n int) bool {
 	if onlyReads(name) {
@@ -198,6 +239,13 @@ func storesThrough(name string, n int) bool {
 	switch name {
 	case "PLIG$CVT_PF", "PLIG$CVT_FP", "PLIG$CVT_TEXT", "PLIG$CVT_BITS_TEXT", "PLIG$CVT_L_TO_BITS":
 		return n == 1
+
+	// TRANSLATE(string, to, from, result) and its form with a table
+	// made when compiling: the result alone.
+	case ir.StringTranslate:
+		return n == 3
+	case ir.StringTranslateTable:
+		return n == 2
 	}
 
 	if strings.HasPrefix(name, "PLIG$CVT_BITS_TO_L") {

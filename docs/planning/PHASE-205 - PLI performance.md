@@ -407,6 +407,7 @@ complete all optimizer tasks"). Each is one of that list's items:
 16. **Calls expanded that weren't:** a procedure that makes room on the
     stack within a statement. (done 2026-12-25)
 17. **Strings that never change as TRANSLATE's and VERIFY's constants.**
+    (done 2026-12-25)
 18. **The stream output path** of PLIGRTL (subtask 10's other half).
 19. **A `CASEL` whose targets are far.**
 20. **Close-out again**: the final table, the manuals, PLAN.md.
@@ -1249,3 +1250,30 @@ opportunities not mentioned so far, feel free to add them"):
     run the stack out if the copy kept 124 bytes a trip; 4,800 random
     programs both ways; `go test ./...`. The images written in PL/I are
     rebuilt.
+- **2026-12-25, subtask 17: a STATIC string nothing changes, taken for
+  a constant set.** PCALC is 1,184,000 instructions and 738,000
+  references fewer: -18.1% and -54.2% of the baseline (PLIGRTL's share
+  of its instructions 5.74 million, from 6.91).
+  - **The step** (`opt/constsets.go`, "constant sets", on the whole
+    program, after `flatten` and before calls are expanded). An INTERNAL
+    STATIC variable with characters for its INITIAL value is constant if
+    no statement of any routine stores into any part of it, and its
+    address appears nowhere but as an argument of a PLIGRTL routine that
+    can't store through that argument, or in a descriptor that goes only
+    to such arguments. A call of `PLIG$TRANSLATE`, `PLIG$SEARCH`, or
+    `PLIG$VERIFY` whose set is described, at the call, as the whole or a
+    fixed part of such a variable becomes the routine's `_T` form, with
+    the table lowering would have made of the constant; the statements
+    that built the set's descriptor go.
+  - **For this,** `descriptorsBuilt` (subtask 14's, made to say what a
+    descriptor was built from: its prototype, every place, the building
+    statements), and `storesThrough` knows that TRANSLATE stores only
+    through its result.
+  - **READONLY** is taken the same way (a store into one faults when it
+    runs); PCALC's sets aren't declared so and needn't be.
+  - **Tests:** `TestConstantSets`; `TestConstantSetsRefusals`, a variable
+    assigned, a part of it assigned, read into, passed to a procedure,
+    its address taken, assigned in a nested procedure, EXTERNAL;
+    `namedsets.pli`, nine cases, six of them sets that change between
+    two uses; 4,800 random programs both ways; `go test ./...`. The
+    images written in PL/I are rebuilt.

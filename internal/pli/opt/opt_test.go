@@ -174,9 +174,9 @@ func TestOptimizeKeepsRoutinesCorrect(t *testing.T) {
 	}
 }
 
-// TestNames: the names are the passes', IR passes first, with "inline",
-// which works on the whole program, where Optimize runs it: after
-// flatten.
+// TestNames: the names are the passes', IR passes first, with the two
+// steps that work on the whole program where Optimize runs them:
+// "constant sets" and "inline", after flatten.
 func TestNames(t *testing.T) {
 	t.Parallel()
 
@@ -186,7 +186,7 @@ func TestNames(t *testing.T) {
 		want = append(want, p.Name)
 
 		if p.Name == "flatten" {
-			want = append(want, "inline")
+			want = append(want, "constant sets", "inline")
 		}
 	}
 

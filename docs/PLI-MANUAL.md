@@ -5559,9 +5559,9 @@ its output. `/NOOPTIMIZE` disables it. The header of the MACRO file
 names the passes that ran:
 
 ```text
-; Optimized by /OPTIMIZE's passes: rotate, flatten, inline, words, forward, simplify, forward, linkage, forward, simplify, forward,
-; moves, common subexpressions, common values, loop invariants, forward, loop invariants, forward, strength reduction, loop
-; elements, registers, peephole, tests, branches
+; Optimized by /OPTIMIZE's passes: rotate, flatten, constant sets, inline, words, forward, simplify, forward, linkage, forward,
+; simplify, forward, moves, common subexpressions, common values, loop invariants, forward, loop invariants, forward, strength
+; reduction, loop elements, registers, peephole, tests, branches
 ```
 
 ### 15.1 Optimizations performed
@@ -5678,6 +5678,17 @@ The optimizer performs the following optimizations:
   assignment of one structure, array element, or character variable to
   another of up to 64 bytes is made with `MOVQ` and `MOVL`, which change
   no register.
+- **The tables of TRANSLATE, SEARCH, and VERIFY are made when
+  compiling** where the set of characters is a constant, or a STATIC
+  variable with an INITIAL value that nothing in the source file can
+  change: no statement assigns to it or to a part of it, and it is not
+  passed to a procedure, named in ADDR, or declared EXTERNAL. A set
+  declared this way costs no more than a literal:
+
+  ```pli
+  DECLARE UPPER CHARACTER(26) STATIC INITIAL('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  ```
+
 - **PL/I-specific forms are shortened:**
   - a whole bit array assigned `'1'B` is filled a byte at a time;
   - a `BIT(1)` test is a single `BBS` or `BBC`;
