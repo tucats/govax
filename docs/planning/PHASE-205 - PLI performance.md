@@ -410,8 +410,11 @@ complete all optimizer tasks"). Each is one of that list's items:
     (done 2026-12-25)
 18. **The stream output path** of PLIGRTL (subtask 10's other half).
     (done 2026-12-25)
-19. **A `CASEL` whose targets are far.**
-20. **Close-out again**: the final table, the manuals, PLAN.md.
+19. **A `CASEL` whose targets are far.** (done 2026-12-25)
+20. **Floating variables whose addresses are given away** (found
+    2026-12-25): one printed, read by a GET, or passed to a procedure
+    that confines it, in a register between those statements.
+21. **Close-out again**: the final table, the manuals, PLAN.md.
 
 Found since the plan, each a subtask's size or less, done where it fits
 (the author, 2026-12-24: "If you find additional optimization
@@ -1303,3 +1306,30 @@ opportunities not mentioned so far, feel free to add them"):
   - **Tests:** the corpus both ways (every program's output is PLIGRTL's
     stream output); `go test ./...`. PLIGRTL is rebuilt (no entry added:
     GSMATCH stays 1,47), and the images written in PL/I.
+- **2026-12-25, subtask 19: a `CASEL` whose targets are far.** No
+  count changes: a correction of what assembles, in `/NOOPTIMIZE` too
+  (the one change this phase makes there, and only to a program that
+  didn't compile).
+  - **What was wrong.** A GOTO to a label array's element, a SELECT of
+    FORTRAN's, and a computed GO TO are a `CASEL` and a table of words,
+    each the distance from the table to a target. `macgen.Far` already
+    makes a `BRW` whose target is past a word's reach a `JMP`; a
+    table's entry it left, and a routine with an element more than
+    32,767 bytes from its table failed in MACRO ("value doesn't fit").
+  - **Now** (`macgen/far.go`, "A CASEL's table") such an entry names a
+    `JMP L^target` put right after the table and its default's branch,
+    under a local label (`30000$` on, numbered within the routine: a
+    local label is known between the routine's own labels, and the
+    table's label and the code after the table are in one such
+    stretch). One `JMP` for a target however many entries name it.
+    Where the default is not a branch but the code that follows the
+    table, a `BRW` around the `JMP`s goes first. The pass's rounds
+    settle as before: a `JMP` added moves what follows it, which the
+    next round measures.
+  - **FORTRAN** runs the same pass, so its long routines gain the same.
+  - **Tests:** macgen's `TestFarTable` (a short routine untouched; two
+    lines of one table; one `JMP` for two entries; the default after
+    the table; a second run changes nothing), codegen's `TestFarTable`
+    and opt's `TestFarTableOptimized` (a label array across 2,500 and
+    3,000 statements, assembled), and a program of that shape run both
+    ways, which goes to each element in turn; `go test ./...`.

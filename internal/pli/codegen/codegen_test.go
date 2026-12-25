@@ -293,6 +293,34 @@ func TestFarBranches(t *testing.T) {
 	}
 }
 
+// TestFarTable checks that a GOTO to a label array's element assembles
+// when an element's statement is farther from the CASEL's table than a
+// word's distance: the table's entry is a JMP beside the table
+// (macgen.Far's "A CASEL's table"), under a local label.
+func TestFarTable(t *testing.T) {
+	t.Parallel()
+
+	lines := []string{
+		"FAR: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE (I, J, K) FIXED BINARY(31), A(10) FIXED BINARY(31);",
+		"    GOTO STEP(I);",
+		"STEP(1):",
+	}
+
+	for range 2500 {
+		lines = append(lines, "    A(I) = A(J) + A(K) * (I + J);")
+	}
+
+	out := generateLines(t, append(lines, "STEP(2):", "    A(1) = 2;", "STEP(3):", "    A(1) = 3;", "END FAR;")...)
+	assemble(t, out)
+
+	text := strings.Join(out, "\n")
+
+	if !strings.Contains(text, "30000$:") || !strings.Contains(text, "30001$:") || strings.Contains(text, "30002$:") {
+		t.Error("not two JMPs beside the table, for the two elements past the long statements")
+	}
+}
+
 // TestLabelRegisters checks that a statement that assigns a LABEL value,
 // or goes to one, gives back the register it reached the value through:
 // each used to keep it for the rest of the routine, so the seventh such
