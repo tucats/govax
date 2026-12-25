@@ -863,6 +863,33 @@ instructions, which a different interface (one call per statement) would
 be needed to cut. `planning/PHASE-131 - PLI optimizer.md` has the
 measurements.
 
+## Study: compiled PL/I's memory references (Phase 205, 2026-12-24)
+
+Phase 205 measured compiled PL/I programs by their own data references
+(one for each read or write, of any size) as well as by instructions,
+with a measuring build that leaves out what isn't the program's: page
+table reads, the second half of a value that crosses a page, and the
+instruction stream's own reads (`testdata/opt205/measure`, a patch over
+Phase 84's per-instruction hook). The workloads were 17 kernels, the
+PL/I corpus, and a session of PCALC, each compared with what Phase 131's
+`/OPTIMIZE` made of it.
+
+Where the references were, in PCALC: 2 million calls of procedures of a
+few statements each, at a dozen references and more a call; structures
+copied by `MOVC3`, a byte a reference; parameters read through the
+argument list at every use; floating values that never left the frame.
+What took them away, in order of gain: whole variables copied by
+quadwords (-17 points of PCALC's references), calls expanded in line
+(-14), lowering's tests made blocks with the cheap forms of the first
+step (-13), floating values, addresses, and live ranges in registers (-8
+together), and the string functions' tables (-2).
+
+The result: the kernels -13.4% instructions and -13.3% references, the
+corpus -3.0% and -3.8% (it spends most of its time in PLIGRTL's stream
+output, which the earlier study below describes), PCALC -16.4% and
+-53.6%. `planning/PHASE-205 - PLI performance.md` has each step's
+figures and what is left.
+
 ## Study: response time with eight users (Phase 151, 2026-12-07)
 
 A multiuser govax should feel like VMS to the person at a terminal while

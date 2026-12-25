@@ -14,6 +14,14 @@
 ;	PLIG$TRANSLATE(s, c, d, result)	s translated, d 0 for COLLATE()
 ;	PLIG$TRIM(s, e, f, length)	TRIM, e and f 0 for blanks
 ;
+; and three for a program compiled with /OPTIMIZE, where the second
+; argument (and TRANSLATE's third) is a constant, so that the compiler has
+; made the table already and passes its address:
+;
+;	PLIG$TRANSLATE_T(s, table, result)	TRANSLATE through table
+;	PLIG$SEARCH_T(s, table)			SEARCH: 1 for c's characters
+;	PLIG$VERIFY_T(s, table)			VERIFY: the same table
+;
 ; and IBM's, govax extensions (docs/planning/PHASE-135 - Errata.md,
 ; subtask 10), of character strings only:
 ;
@@ -144,7 +152,10 @@ TABLE_OF:
 	.WORD	^M<R2,R3,R4,R5,R6>
 	MOVL	12(FP),R6		; the caller's FP
 	MOVAB	TABLE(R6),R6		; its table
-	MOVC5	#0,(R6),#0,#256,(R6)
+	MOVL	R6,R0			; cleared, a quadword at a time, with
+	.REPEAT	32			;  no loop to count them
+	CLRQ	(R0)+
+	.ENDR
 	MOVL	4(AP),R2		; c's descriptor
 	MOVZWL	DSC$W_LENGTH(R2),R3
 	MOVL	DSC$A_POINTER(R2),R2
@@ -218,10 +229,12 @@ TABLE_OF:
 	BLEQ	5$
 	MOVL	#256,R8
 5$:	MOVC5	R8,@DSC$A_POINTER(R7),#^A/ /,#256,(R6)
-	BRB	30$
-10$:	CLRL	R0			; each code itself
-12$:	MOVB	R0,(R6)[R0]
-	AOBLSS	#256,R0,12$
+	BRW	30$
+10$:	MOVAB	IDENTITY,R1		; each code itself: IDENTITY's 256
+	MOVL	R6,R0			;  bytes, a quadword at a time, with
+	.REPEAT	32			;  no loop to count them
+	MOVQ	(R1)+,(R0)+
+	.ENDR
 	MOVZWL	DSC$W_LENGTH(R9),R2	; k, from d's length back
 20$:	DECL	R2
 	BLSS	30$
@@ -240,6 +253,53 @@ TABLE_OF:
 	MOVTC	R0,@DSC$A_POINTER(R7),#^A/ /,(R6),R0,@DSC$A_POINTER(R9)
 	MOVL	#SS$_NORMAL,R0
 	RET
+
+;
+; IDENTITY: the 256 character codes in order, TRANSLATE's table before d's
+; characters are given their replacements.
+;
+IDENTITY:
+CODE = 0
+	.REPEAT	256
+	.BYTE	CODE
+CODE = CODE + 1
+	.ENDR
+
+;
+; PLIG$TRANSLATE_T(s, table, result)
+;
+; TRANSLATE(s, c, d) with c and d constants: table is the address of the
+; 256 bytes PLIG$TRANSLATE would have made of them, which the compiler
+; made instead, each code's replacement. One MOVTC. Returns SS$_NORMAL in
+; R0.
+;
+	.ENTRY	PLIG$TRANSLATE_T,^M<R2,R3,R4,R5,R6,R7>
+	MOVL	4(AP),R6		; s's descriptor
+	MOVL	12(AP),R7		; the result's
+	MOVZWL	DSC$W_LENGTH(R6),R0
+	MOVTC	R0,@DSC$A_POINTER(R6),#^A/ /,@8(AP),R0,@DSC$A_POINTER(R7)
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; PLIG$SEARCH_T(s, table) and PLIG$VERIFY_T(s, table)
+;
+; SEARCH(s, c) and VERIFY(s, c) with c a constant: table is the address of
+; the 256 bytes TABLE_OF would have made of c, 1 for each of its
+; characters, which the compiler made instead. SCANC or SPANC, and the
+; position as PLIG$SEARCH and PLIG$VERIFY reckon it (FOUND).
+;
+	.ENTRY	PLIG$SEARCH_T,^M<R2,R3,R4,R5,R6>
+	MOVL	4(AP),R6		; s's descriptor
+	MOVZWL	DSC$W_LENGTH(R6),R0
+	SCANC	R0,@DSC$A_POINTER(R6),@8(AP),#1
+	BRW	FOUND
+
+	.ENTRY	PLIG$VERIFY_T,^M<R2,R3,R4,R5,R6>
+	MOVL	4(AP),R6
+	MOVZWL	DSC$W_LENGTH(R6),R0
+	SPANC	R0,@DSC$A_POINTER(R6),@8(AP),#1
+	BRW	FOUND
 
 ;
 ; PLIG$TRIM(s, e, f, length)

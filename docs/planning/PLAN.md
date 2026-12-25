@@ -254,7 +254,7 @@ questions, and a progress log extended as that phase is worked.
 | 202 | [PHASE-202 - image and incremental backup](PHASE-202%20-%20image%20and%20incremental%20backup.md) | BACKUP/IMAGE save and restore, /SINCE=BACKUP, BACKUP/INCREMENTAL, /DELETE, /FAST, /JOURNAL, /CONFIRM, /PHYSICAL, copy and compare between disks; INITIALIZE's disk qualifiers, DUMP/HEADER, SET FILE/REMOVE and /ENTER, DISMOUNT unloading a removable disk, SET MAGTAPE; the probes `testdata/inc202` and `mag202` — planned 2026-12-20, done 2026-12-22, with the author's hands-on check |
 | 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone: `govax tape files`, `extract`, `build`, and `add` (`internal/tapehost`); reel stepping, a stacker; `docs/USING-TAPES.md`; SECURITY.md's Survey 3; the probe `testdata/ms203` on simh, `TestMS203Oracle` and `TestMS203VMSReels` — drafted 2026-12-20, done 2026-12-22, with the author's hands-on check, which finished the tape program |
 | 204 | [PHASE-204 - tape vault](PHASE-204%20-%20tape%20vault.md) | The vault: `--vault PATH` and `vax.vault.*`, a host directory of each user's reels and an automated operator that answers MOUNT's, BACKUP's, and RMS's requests for them, creating reels for writes; the VAULT command; disks in the vault; `SYS$EXAMPLES:VAULT_BACKUP.COM`, a weekly image and daily incremental backups run unattended; SECURITY.md's Survey 4 — planned and done 2026-12-22, with the author's hands-on check; S4-2 fixed 2026-12-23 |
-| 205 | [PHASE-205 - PLI performance](PHASE-205%20-%20PLI%20performance.md) | `/OPTIMIZE` again: constants regrouped, live ranges colored over R0 to R11 with words, floating values, and addresses among them, common values across blocks, linear subscripts stepped, and PLIGRTL's hot paths — planned 2026-12-24; in progress |
+| 205 | [PHASE-205 - PLI performance](PHASE-205%20-%20PLI%20performance.md) | `/OPTIMIZE` again, for fewer memory references: constants regrouped, live ranges colored over R0 to R11 (longwords, floating values, addresses), small procedures expanded in line with their traceback rows kept, whole variables copied in pieces, TRANSLATE's and VERIFY's tables made when compiling; PCALC -16.4% instructions and -53.6% references; two older bugs found by random programs and fixed (PLIGRTL's GOTO to a label of the condition's block, far branches) — planned and done 2026-12-24; words in registers, loops, and common values across blocks left |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3576,6 +3576,47 @@ vault loads for a request is held for that process until it is
 mounted, so another user's request or waiting mount on a shared drive
 no longer takes it. The phase doc's "Where things stand" is the
 follow-up list.
+
+
+## PL/I performance (Phase 205, done 2026-12-24)
+
+Phase 205 went back to PL/I's `/OPTIMIZE` (Phase 131's) with memory
+references as the first measure and instructions as the second, govax
+measured against itself (a measuring build counts a program's own data
+reads and writes; `testdata/opt205`). Against Phase 131's compiler the
+17 kernels execute 13.4% fewer instructions and make 13.3% fewer
+references, the corpus 3.0% and 3.8%, and PCALC's session 16.4% and
+53.6%.
+
+- **Lowering's hidden tests are blocks** (flatten), constants are
+  regrouped and folded with ranges (simplify), and a whole variable
+  assigned to another is copied by `MOVQ` and `MOVL` (moves).
+- **The register allocator colors live ranges** (webs) over R0 to R11:
+  longwords, floating values (D and G in pairs), parameters' addresses,
+  the static link. The scratch registers are shared with the code
+  generator, which is told what is busy at each statement
+  (`ir.Routine.Held`) and counts its own needs exactly
+  (`codegen/fit.go`). A register must earn its save.
+- **Small procedures and begin blocks are expanded in line**
+  (`opt/inline.go`), a parameter becoming its argument where it can.
+  The traceback keeps its rows: marks in the MACRO file become records
+  in the traceback table, which `dbgsym` reads back. Nothing is expanded
+  under `/DEBUG`, or in a program that uses ONARGSLIST or calls
+  LIB$ESTABLISH or LIB$REVERT.
+- **PLIGRTL**: TRANSLATE's, SEARCH's, and VERIFY's tables are made by
+  the compiler where constants decide them (three `_T` entries, GSMATCH
+  1,47).
+- **A program compiled both ways at random** (`TestPLIOptimizerRandom`)
+  is the phase's main test, with the code generator checking the
+  allocator's word at every statement. It found what the corpus
+  couldn't, two of them older than the phase: PLIGRTL lost a GOTO out of
+  an ON-unit to a label of the block the condition was raised in
+  (`$UNWIND` does nothing for a depth of 0), and a routine longer than
+  32,767 bytes didn't assemble, in PL/I or FORTRAN (`macgen.Far`).
+- **Left** (the phase doc's "Where things stand"): FIXED BINARY(15) in
+  registers, array elements held in registers through a loop and
+  subscripts stepped, common values across blocks, confined slots, the
+  stream output path; a VMS round for the forms real MACRO hasn't seen.
 
 ## Candidate phases
 

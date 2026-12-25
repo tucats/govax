@@ -1,0 +1,51 @@
+#!/bin/bash
+# measure.sh NAME [SRCROOT] (with S and R set; dump_test.go.txt is expected in $S/draft): the kernels and PCALC as SRCROOT's compiler (default: the
+# working tree) compiles them, run in the scratch clone, whose engine counts only the
+# program's own data references; compared with meas/base.
+S=${S:?the scratch directory: the clone is $S/prof, results go in $S/meas}
+R=${R:?the repository}
+SRC=${2:-$R}
+O=$S/meas/$1; /bin/mkdir -p $O/pcalc
+for d in pli macgen plirtl pcalc flow dbgtable asm dbgsym corevms machine; do /usr/bin/rsync -a --delete $SRC/internal/$d/ $S/prof/internal/$d/; done
+/usr/bin/rsync -a --delete $R/testdata/opt205/ $S/prof/testdata/opt205/
+/usr/bin/rsync -a --delete $R/testdata/pli/ $S/prof/testdata/pli/
+/bin/cp $R/internal/console/pliprograms_test.go $S/prof/internal/console/
+/bin/cp $S/draft/dump_test.go.txt $S/prof/internal/pcalc/build/dump_test.go
+cd $S/prof && go test -c -o $S/survey.test ./internal/console || exit 1
+(cd $S/prof/internal/console && $S/survey.test -test.run '^TestPLIPrograms$' -test.v > $O/kern.log 2>&1) &
+(cd $S/prof/internal/console && SURVEY_OUT=$O/pcalc $S/survey.test -test.run '^TestSurvey205$' > $O/pcalc.log 2>&1) &
+wait
+/usr/bin/python3 - $O $S/meas/base <<'PY'
+import re,sys
+def kern(d):
+    r={}
+    try: t=open(d+'/kern.log').read()
+    except: return r
+    for m in re.finditer(r'pliprograms_test.go:\d+: (\w+)\s+instructions\s+(\d+) to\s+(\d+) \([^)]*\), reads\s+(\d+) to\s+(\d+), writes\s+(\d+) to\s+(\d+)',t):
+        r.setdefault(m[1],(int(m[3]),int(m[5])+int(m[7]),int(m[2]),int(m[4])+int(m[6])))
+    if '--- FAIL' in t: print('KERNEL/CORPUS FAILURES', sorted(set(re.findall(r'--- FAIL: (\S+)',t)))[:12])
+    return r
+def pc(d):
+    try: f=open(d+'/pcalc/pcalc.prof').readline().split()
+    except: return None
+    return dict(zip(f[1::2],map(int,f[2::2])))
+a,b=kern(sys.argv[1]),kern(sys.argv[2])
+K="interest matmul nested sieve textk recurse stacktests editing eightq fmatrix hashtab newton payrec reassoc sorting stencil tokens".split()
+ti=tm=bi=bm=0
+for k in K:
+    if k in a:
+        n=a[k]; o=b.get(k,n)
+        # the same program without /OPTIMIZE has the image's activation in it too: what both spend outside the program's own loops cancels roughly
+        print(f"{k:11} instr {n[0]:9} ({100*(n[0]-o[0])/o[0]:+6.1f}%)  refs {n[1]:9} ({100*(n[1]-o[1])/max(o[1],1):+6.1f}%)")
+        ti+=n[0]; tm+=n[1]; bi+=o[0]; bm+=o[1]
+if bi: print(f"{'kernels':11} instr {ti:9} ({100*(ti-bi)/bi:+6.1f}%)  refs {tm:9} ({100*(tm-bm)/bm:+6.1f}%)")
+c={k:v for k,v in a.items() if k not in K}; d={k:v for k,v in b.items() if k not in K}
+if c and d:
+    both=[k for k in c if k in d]
+    ci=sum(c[k][0] for k in both); cm=sum(c[k][1] for k in both); di=sum(d[k][0] for k in both); dm=sum(d[k][1] for k in both)
+    print(f"{'corpus':11} instr {ci:9} ({100*(ci-di)/max(di,1):+6.1f}%)  refs {cm:9} ({100*(cm-dm)/max(dm,1):+6.1f}%)  ({len(both)} programs in both; {len(c)-len(both)} new)")
+x,y=pc(sys.argv[1]),pc(sys.argv[2])
+if x and y:
+    xr=x['reads']+x['writes']; yr=y['reads']+y['writes']
+    print(f"{'PCALC':11} instr {x['total']:9} ({100*(x['total']-y['total'])/y['total']:+6.1f}%)  refs {xr:9} ({100*(xr-yr)/yr:+6.1f}%)  rtl instr {x['rtl']}  bytes {x['bytes']}")
+PY

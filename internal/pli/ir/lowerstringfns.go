@@ -2,6 +2,7 @@ package ir
 
 import (
 	"fmt"
+	"github.com/tucats/govax/internal/pli/strfn"
 
 	"github.com/tucats/govax/internal/pli/sema"
 )
@@ -35,8 +36,17 @@ const (
 	StringCopy      = "PLIG$COPY"
 	StringTranslate = "PLIG$TRANSLATE"
 	StringTrim      = "PLIG$TRIM"
-	DateRtn         = "PLIG$DATE"
-	TimeRtn         = "PLIG$TIME"
+
+	// PLIG$TRANSLATE_T(s, table, result), PLIG$SEARCH_T(s, table), and
+	// PLIG$VERIFY_T(s, table): TRANSLATE, SEARCH, and VERIFY given the
+	// table of 256 bytes that the plain routines make of their other
+	// arguments at every call, where those are constants and /OPTIMIZE
+	// has made the table when compiling (tableCall).
+	StringTranslateTable = "PLIG$TRANSLATE_T"
+	StringSearchTable    = "PLIG$SEARCH_T"
+	StringVerifyTable    = "PLIG$VERIFY_T"
+	DateRtn              = "PLIG$DATE"
+	TimeRtn              = "PLIG$TIME"
 
 	// IBM's, govax extensions (sema's ibmstrings.go):
 	// PLIG$REVERSE(s, result), PLIG$INDEXR(s, c, n), PLIG$SEARCHR(s, c,
@@ -64,12 +74,102 @@ func (l *lowerer) stringPosition(e *sema.BuiltinCall) Value {
 		sema.FnTally: StringTally,
 	}[e.Fn]
 
+	if table, ok := l.memberTable(e); ok {
+		byTable := StringSearchTable
+		if e.Fn == sema.FnVerify {
+			byTable = StringVerifyTable
+		}
+
+		return l.callValue(byTable, l.stringDesc(e.Args[0]), table)
+	}
+
 	args := []Value{l.stringDesc(e.Args[0]), l.stringDesc(e.Args[1])}
 	if len(e.Args) == 3 {
 		args = append(args, l.long(e.Args[2]))
 	}
 
 	return l.callValue(routine, args...)
+}
+
+// The tables of TRANSLATE, SEARCH, and VERIFY, made when compiling.
+//
+// PLIGRTL does these three with the VAX's table instructions: MOVTC
+// replaces each character of a string by the byte a table of 256 has at
+// its code, and SCANC and SPANC find the first character whose table byte
+// has, or lacks, a bit. The instructions are fast; making the table is
+// not. For
+//
+//	UPPER = TRANSLATE(NAME, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
+//	IF VERIFY(TEXT, '0123456789') = 0 THEN ...
+//
+// PLIG$TRANSLATE and PLIG$VERIFY fill 256 bytes on the stack and then go
+// through the constants a character at a time, at every call, to produce
+// the same table every time. Under /OPTIMIZE, when the arguments that
+// decide the table are character constants, the compiler makes the table
+// itself (by the functions' one definition, internal/pli/strfn), puts it
+// in the routine's constant data, and calls the routine's _T entry, which
+// is the table instruction and little else.
+
+// constText is a character constant's characters.
+func constText(e sema.Expr) (string, bool) {
+	c, ok := e.(*sema.Const)
+	if !ok || c.T.Kind != sema.Character {
+		return "", false
+	}
+
+	return c.Text, true
+}
+
+// tableAddr is the address of a table of 256 bytes among the routine's
+// constants.
+func (l *lowerer) tableAddr(table []byte) Value {
+	return &Addr{Of: Mem{Datum: l.text(string(table))}}
+}
+
+// memberTable is the address of SEARCH's or VERIFY's table, 1 at each
+// character code that is in the second argument, if /OPTIMIZE is on and
+// the call is one of those two, of character strings, with a constant for
+// that argument; false otherwise.
+func (l *lowerer) memberTable(e *sema.BuiltinCall) (Value, bool) {
+	if !l.ctx.opts.Optimize || (e.Fn != sema.FnSearch && e.Fn != sema.FnVerify) || e.Args[0].Type().Kind != sema.Character {
+		return nil, false
+	}
+
+	c, ok := constText(e.Args[1])
+	if !ok {
+		return nil, false
+	}
+
+	table := make([]byte, 256)
+	for i := 0; i < len(c); i++ {
+		table[c[i]] = 1
+	}
+
+	return l.tableAddr(table), true
+}
+
+// translateTable is the address of TRANSLATE's table, each character
+// code's replacement, if /OPTIMIZE is on and the second argument, and the
+// third if there is one, are character constants; false otherwise. The
+// table is what TRANSLATE makes of the 256 characters in order.
+func (l *lowerer) translateTable(e *sema.BuiltinCall) (Value, bool) {
+	if !l.ctx.opts.Optimize || e.Args[0].Type().Kind != sema.Character {
+		return nil, false
+	}
+
+	c, ok := constText(e.Args[1])
+	if !ok {
+		return nil, false
+	}
+
+	d, hasD := "", len(e.Args) == 3
+	if hasD {
+		if d, ok = constText(e.Args[2]); !ok {
+			return nil, false
+		}
+	}
+
+	return l.tableAddr([]byte(strfn.Translate(strfn.Collate(), c, d, hasD))), true
 }
 
 // stringDesc is a character or bit string's descriptor's address.
@@ -124,6 +224,12 @@ func (l *lowerer) stringCall(e *sema.BuiltinCall) Text {
 	case sema.FnTranslate:
 		s := l.textOf(e.Args[0])
 		dst := Text{At: l.room(s.Length, lengthValue(s), "a TRANSLATE value"), Length: s.Length, Len: s.Len}
+
+		if table, ok := l.translateTable(e); ok {
+			l.add(&Call{Routine: StringTranslateTable, Args: []Value{&Addr{Of: l.textItem(s)}, table, &Addr{Of: l.textItem(dst)}}})
+
+			return dst
+		}
 
 		var d Value = &Const{Value: 0, W: Long}
 		if len(e.Args) == 3 {

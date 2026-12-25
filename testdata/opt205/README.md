@@ -28,6 +28,11 @@ What `docs/planning/PHASE-205 - PLI performance.md` measures with.
     PCALC's MACRO files into `DUMP_OUT`; `kdump_test.go.txt` (as
     `internal/pli/kdump_test.go`) the MACRO of the files `KDUMP_SRC`
     names into `KDUMP_OUT`.
+  - `measure.sh.txt` is the script the phase ran after each change: it
+    copies the compiler's and the traceback's packages from the
+    repository into the clone, runs the kernels, the corpus, and PCALC
+    there, and prints each against the baseline's run (`$S/meas/base`):
+    the phase doc's tables are its output.
   - `savedcheck.go.txt` (as `internal/cpu/savedcheck.go`) checks the
     calling standard as programs run: with `SAVED_CHECK` set, every
     `CALLS` and `CALLG` is remembered with R2 to R11, and at its `RET`

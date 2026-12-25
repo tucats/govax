@@ -1,6 +1,8 @@
 # Phase 205 — PL/I performance
 
-**Status:** in progress. Planned 2026-12-24, at the author's request. Needs
+**Status:** done 2026-12-24, as far as it went: subtasks 1 to 4, 6
+(but its step (c)), 9, and 10's string routines; "Where things stand"
+has what is left. Planned 2026-12-24, at the author's request. Needs
 Phase 131 (the PL/I optimizer), whose decisions stand here unless a
 decision below says otherwise. No PL/I compiler on VMS is available to
 compare with, so govax is measured against itself.
@@ -29,8 +31,34 @@ The largest overall gain in the speed of compiled PL/I programs that
 
 ## Where things stand
 
-In progress; the progress log has each subtask's gains. Left for the
-author, as found:
+Closed 2026-12-24. Against the compiler as Phase 131 left it, with
+`/OPTIMIZE` both times (instructions, references):
+
+| | Before | After | Change |
+|---|---|---|---|
+| The 17 kernels | 8,473,689, 12,271,987 | 7,336,115, 10,645,327 | -13.4%, -13.3% |
+| The corpus, 159 programs | 1,510,193, 4,222,473 | 1,465,264, 4,060,087 | -3.0%, -3.8% |
+| PCALC's session | 74,393,117, 185,443,272 | 62,226,879, 86,009,924 | -16.4%, -53.6% |
+
+The progress log has each subtask's share. The subtasks not done, each
+still worth doing, in the order of what they would give:
+
+- **Subtask 8, loops.** An array element that a loop adds into (`C(I,
+  J)` in `matmul`'s inner loop) is read and written in memory on every
+  trip; held in a register for the loop, with its address fixed, it
+  would halve `matmul`'s references. A subscript's `K * 40` is still a
+  multiplication on each trip. `matmul` and `sieve` have hardly moved in
+  this phase.
+- **Subtask 6(c), FIXED BINARY(15) and (7) in registers.** `I = I + 1`
+  on a word is still three instructions and two references.
+- **Subtask 7, common values across blocks**, and the two smaller items
+  of "Found since the plan" (a temporary's value computed into its
+  variable; which PLIGRTL calls touch a variable, of which only the
+  position functions were done).
+- **Subtask 5, confined slots**: a variable passed by reference to a
+  procedure that isn't expanded stays in memory for the whole routine.
+
+Left for the author, as found:
 
 - **A VMS round with today's compiler.** `TestPLI137Oracle` holds govax's
   log to VMS 7.1's of Phase 137's round 3, code addresses and all. The
@@ -62,6 +90,18 @@ author, as found:
   so only block-long room need refuse), and calls between modules,
   which a compiler of one module at a time can't expand (1.19 million of
   PCALC's 2.2 million calls).
+- **READONLY strings as TRANSLATE's and VERIFY's constants** (subtask
+  10). The compiler builds the table of TRANSLATE, SEARCH, and VERIFY
+  where the deciding arguments are literal constants. PCALC names its
+  sets (`UPPER`, `LOWER`, `BLANK_TAB`, STATIC with INITIAL), so its calls
+  still build the table as the program runs: 2.9 million instructions,
+  4.6% of the session. A `STATIC READONLY INITIAL` string is as good as a
+  literal, and the compiler could take it for one, were PCALC's sets
+  declared so; a set that is STATIC and never assigned needs the whole
+  compilation looked at.
+- **The stream output path** (subtask 10's other half) wasn't looked at:
+  the corpus spends most of its time there, and it is where a typical
+  program's gain would be.
 - **A GOTO to a label array's element, in a routine longer than 32,767
   bytes.** Such a routine's long jumps are `JMP`s now (the progress log's
   subtask 6, "Found on the way"), but a `CASEL`'s table holds word
@@ -339,8 +379,11 @@ what it changed:
    addresses stepped.
 9. **Inlining**: small procedures of the compilation and begin blocks,
    with the traceback's record of them (Decision 10). (done 2026-12-24)
-10. **PLIGRTL**: the string routines' loops and the stream output path.
-11. **Close-out**: the final table, the manuals, PLAN.md.
+10. **PLIGRTL**: the string routines' loops (done 2026-12-24) and the
+    stream output path (not done: "Where things stand").
+11. **Close-out**: the final table, the manuals, PLAN.md. (done
+    2026-12-24, with subtasks 5, 6(c), 7, and 8 not done: "Where things
+    stand")
 
 Found since the plan, each a subtask's size or less, done where it fits
 (the author, 2026-12-24: "If you find additional optimization
@@ -671,6 +714,7 @@ opportunities not mentioned so far, feel free to add them"):
   | 6(e), addresses | -12.0%, -9.3% | -2.1%, -2.5% | -3.1%, -34.1% |
   | 6(d), floating values | -11.6%, -10.1% | -2.2%, -3.5% | -4.8%, -37.2% |
   | 9, calls expanded in line | -12.7%, -12.4% | -2.6%, -3.6% | -14.8%, -51.1% |
+  | 10, string tables | -13.4%, -13.3% | -3.0%, -3.8% | -16.4%, -53.6% |
 
   (The corpus is 159 programs now, `unwindreg` among them.) The earlier
   entries' figures are by the count of their day.
@@ -880,4 +924,31 @@ opportunities not mentioned so far, feel free to add them"):
     ways; the saved registers checked again; `go test ./...` (the
     multiuser tests first, by themselves). PLIGRTL (no new entry) and
     the images written in PL/I are rebuilt.
+- **2026-12-24, subtask 10: TRANSLATE's, SEARCH's, and VERIFY's
+  tables.** Against the baseline: the kernels -13.4% and -13.3%
+  (`tokens` -49.1% and -54.5%); the corpus -3.0% and -3.8%; PCALC -16.4%
+  and -53.6% (62,226,879 instructions, 86,009,924 references).
+  - **What they cost.** PLIGRTL does the three with `MOVTC`, `SCANC`,
+    and `SPANC`, through a table of 256 bytes that it built at every
+    call: TRANSLATE's by a loop of 512 instructions, before anything was
+    translated.
+  - **The table made when compiling** (`ir/lowerstringfns.go`). Where
+    the arguments that decide it are character constants, lowering
+    makes the table under `/OPTIMIZE`, by the functions' own definition
+    (`internal/pli/strfn`), and calls one of three new entries with its
+    address: `PLIG$TRANSLATE_T`, `PLIG$SEARCH_T`, `PLIG$VERIFY_T` (696 to
+    712; GSMATCH 1,47). Each is the table instruction and little else.
+  - **The routines' own tables** are filled a quadword at a time, with
+    no loop: TRANSLATE's from a table of the 256 codes in order (34
+    instructions for 512, 64 references for 256), SEARCH's and VERIFY's
+    cleared by 32 `CLRQ`s where a `MOVC5` wrote 256 bytes (31
+    instructions more, 224 references fewer: references come first,
+    Decision 9).
+  - **The position functions only read** (`onlyReads`): a variable
+    given to INDEX, SEARCH, VERIFY, or TALLY isn't read back from its
+    home afterwards.
+  - **Tests:** `TestStringTables`; the corpus's string programs both
+    ways; 1,600 random programs; `go test ./...`. PLIGRTL (three new
+    entries) and the images written in PL/I are rebuilt; PLI-MANUAL.md's
+    and PLI-INTERNALS.md's tables of the entries have them.
 

@@ -2215,10 +2215,14 @@ func checkWrites(st ir.Stmt, s *Storage, bad map[*ir.Slot]bool, weight map[*ir.S
 }
 
 // onlyReads reports whether a PLIGRTL routine changes nothing its
-// arguments address but its own state: the stream output routines.
+// arguments address but its own state: the stream output routines, and
+// the string functions whose value is a position or a count, which they
+// return in R0.
 func onlyReads(name string) bool {
 	switch name {
-	case "PLIG$IO_BEGIN", "PLIG$IO_PUT", "PLIG$IO_END":
+	case "PLIG$IO_BEGIN", "PLIG$IO_PUT", "PLIG$IO_END",
+		ir.StringIndex, ir.StringSearch, ir.StringVerify, ir.StringSearchTable, ir.StringVerifyTable,
+		ir.StringIndexr, ir.StringSearchr, ir.StringVerifyr, ir.StringTally:
 		return true
 	}
 

@@ -244,7 +244,7 @@ routines can move as the library grows, while every entry stays where it
 was. This, together with `GSMATCH=LEQUAL` in the options file, is what
 lets a program linked today run with a later version of the library.
 
-The vector holds 87 entries, at offsets 0 to 688. Chapter 14 of
+The vector holds 90 entries, at offsets 0 to 712. Chapter 14 of
 PLI-MANUAL.md lists every entry with its arguments. The entries are
 grouped as follows:
 
@@ -270,6 +270,7 @@ grouped as follows:
 | 496, 504 | DATE and TIME | `plirtl_control.mar` | Errata (section 19) |
 | 512 to 584 | The IBM string, DATETIME, and CONVERSION built-in functions | `plirtl_string.mar`, `plirtl_control.mar`, `plirtl_condition.mar` | Errata (section 19) |
 | 592 to 688 | Complex arithmetic | `plirtl_complex.mar` | Complex data (section 20) |
+| 696 to 712 | `PLIG$TRANSLATE_T` (696), `PLIG$SEARCH_T` (704), `PLIG$VERIFY_T` (712) | `plirtl_string.mar` | TRANSLATE, SEARCH, and VERIFY with a table made by the compiler (section 15.6) |
 
 Some routines in one module are called from another module without being
 part of the interface; for example, PUT LIST calls `PLIG$$EDIT_NUMBER`.
@@ -4002,6 +4003,15 @@ through four layers:
    keeps the stretches of addresses (`dbgsym/inline.go`).
 4. The traceback shows a PC inside a stretch as the callee's row,
    followed by a row for each expanded call (`TraceName.Callers`).
+
+**String functions with constant tables.** PLIGRTL does TRANSLATE,
+SEARCH, and VERIFY with `MOVTC`, `SCANC`, and `SPANC`, which look each
+character up in a table of 256 bytes. The routines build that table at
+every call. Where the arguments that decide the table are constants,
+lowering now builds it at compile time (`ir/lowerstringfns.go`, by the
+definitions in `internal/pli/strfn`) and calls a `_T` entry that is
+given the table's address. The routines' own table building also became
+cheaper: a quadword at a time, not a byte.
 
 **The storage analysis** (`effects.go`) gained one rule for inlined
 code: a descriptor that a routine's own statements read, or whose

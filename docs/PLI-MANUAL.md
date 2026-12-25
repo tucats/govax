@@ -5517,6 +5517,7 @@ its offset in the vector:
 | `PLIG$DIVCH(r, x, y)` | 624 | `x / y` of complex H_floating values. |
 | `PLIG$CHABS(r, z)`, `PLIG$CHSQRT`, `PLIG$CHEXP`, `PLIG$CHLOG`, `PLIG$CHSIN`, `PLIG$CHCOS` | 632 to 672 | ABS, SQRT, EXP, LOG, SIN, and COS of a complex H_floating value, which MTHRTL does not provide, built from the MTHRTL H_floating real functions. |
 | `PLIG$CHPOWJ(r, x, n)`, `PLIG$CHPOW(r, x, y)` | 680, 688 | A complex H_floating value raised to an integer (a longword passed by reference) and to a complex value. |
+| `PLIG$TRANSLATE_T(s, table, result)`, `PLIG$SEARCH_T(s, table)`, `PLIG$VERIFY_T(s, table)` | 696, 704, 712 | TRANSLATE, SEARCH, and VERIFY for a program compiled with `/OPTIMIZE`, where the arguments that decide the function's table of 256 bytes are constants: the compiler builds the table and passes its address. TRANSLATE's table holds the replacement of each character code; SEARCH's and VERIFY's holds 1 for each character of the second argument. |
 
 The conversions of a complex value, and complex LIST and DATA items, use
 a descriptor of a class defined by govax, 192 (a class that the calling

@@ -271,10 +271,16 @@ a week of backups run unattended in multitest's
 fixed 2026-12-23 by the vault's holds); its doc is
 `docs/planning/PHASE-204 - tape vault.md`, its "Where things stand"
 the follow-up list.
-Phase 205 (PL/I performance: `/OPTIMIZE` again, constants regrouped,
-live ranges colored over R0 to R11, common values across blocks,
-PLIGRTL's hot paths; the kernels `testdata/opt205`) was planned
-2026-12-24; its doc is `docs/planning/PHASE-205 - PLI performance.md`.
+Phase 205 (PL/I performance: `/OPTIMIZE` again, for fewer memory
+references: constants regrouped, live ranges colored over R0 to R11,
+small procedures expanded in line with their traceback rows kept
+(`opt/inline.go`, `dbgsym/inline.go`), TRANSLATE's and VERIFY's tables
+made when compiling; the kernels and the measuring build,
+`testdata/opt205`; `TestPLIOptimizerRandom`, programs compiled both ways
+at random) was planned and done 2026-12-24; its doc is
+`docs/planning/PHASE-205 - PLI performance.md`, its "Where things stand"
+the follow-up list (words in registers, loops, common values across
+blocks).
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
