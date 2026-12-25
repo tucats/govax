@@ -1,0 +1,95 @@
+/* A GOTO out of an ON-unit to a label of the very block the condition was
+   raised in (14.6; the User's Guide's 17.3.3). No activation ends, so
+   there is nothing to unwind: the block must go on at the label, and not
+   after the statement that raised the condition. A divide by zero in the
+   main procedure; a fixed overflow in a loop, which the GOTO leaves at
+   the trip that overflowed; the same in a begin block and in a procedure,
+   each with its own ON-unit and label; a condition raised in a procedure
+   that has neither, called from the block that has both (under /OPTIMIZE
+   the procedure's code is put where it is called, and is that block's);
+   a condition signaled by a call of LIB$SIGNAL in the block itself; and
+   a GOTO through a LABEL value of the block the condition was in, from
+   an ON-unit of the block around it. */
+ONGOTO: PROCEDURE OPTIONS(MAIN);
+    %INCLUDE LIB$SIGNAL;
+    %INCLUDE $SSDEF;
+    DECLARE (I, K, N, PASSES) FIXED BINARY(31);
+    DECLARE W FIXED BINARY(15);
+    DECLARE L LABEL;
+
+    N = 0;
+    ON ZERODIVIDE GOTO DIVIDED;
+    K = 1 / N;
+    PUT SKIP LIST('not reached');
+DIVIDED:
+    PUT SKIP LIST('the division went on at its label');
+    REVERT ZERODIVIDE;
+
+    /* 3**10 is past a FIXED BINARY(15) variable's 32767. */
+    PASSES = 0;
+    W = 1;
+    ON FIXEDOVERFLOW BEGIN;
+        PASSES = PASSES + 1;
+        GOTO OVERFLOWED;
+    END;
+    DO I = 1 TO 20;
+        W = W * 3;
+    END;
+    PUT SKIP LIST('not reached');
+OVERFLOWED:
+    IF I = 10 & PASSES = 1 THEN
+        PUT SKIP LIST('the overflow left the loop at its tenth trip');
+    REVERT FIXEDOVERFLOW;
+
+    BEGIN;
+        DECLARE J FIXED BINARY(31);
+        ON ZERODIVIDE GOTO INNER;
+        J = 1 / N;
+        PUT SKIP LIST('not reached');
+INNER:  PUT SKIP LIST('a begin block''s own label');
+    END;
+
+    CALL OWN;
+    CALL OWN;
+
+    ON ZERODIVIDE GOTO CALLED;
+    CALL DIVIDE;
+    PUT SKIP LIST('not reached');
+CALLED:
+    PUT SKIP LIST('out of a called procedure');
+    REVERT ZERODIVIDE;
+
+    ON VAXCONDITION(SS$_ABORT) GOTO SIGNALED;
+    CALL LIB$SIGNAL(SS$_ABORT);
+    PUT SKIP LIST('not reached');
+SIGNALED:
+    PUT SKIP LIST('a condition signaled by a call of LIB$SIGNAL');
+    REVERT VAXCONDITION(SS$_ABORT);
+
+    ON ZERODIVIDE GOTO L;
+    CALL LABELED;
+    PUT SKIP LIST('the end');
+
+OWN: PROCEDURE;
+    DECLARE J FIXED BINARY(31);
+    ON ZERODIVIDE GOTO MINE;
+    J = 1 / N;
+    PUT SKIP LIST('not reached');
+MINE:
+    PUT SKIP LIST('a procedure''s own label');
+END OWN;
+
+DIVIDE: PROCEDURE;
+    K = 1 / N;
+    PUT SKIP LIST('not reached');
+END DIVIDE;
+
+LABELED: PROCEDURE;
+    DECLARE J FIXED BINARY(31);
+    L = HERE;
+    J = 1 / N;
+    PUT SKIP LIST('not reached');
+HERE:
+    PUT SKIP LIST('through a LABEL value of the block the condition was in');
+END LABELED;
+END ONGOTO;

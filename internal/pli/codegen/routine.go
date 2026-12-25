@@ -53,6 +53,14 @@ type routineGen struct {
 	inUse [numRegisters]bool
 	used  [numRegisters]bool
 
+	// now is the statement whose code is being written, nil for a
+	// block's end: for the message if the code can't be written.
+	now ir.Stmt
+
+	// scope is the Inline of the block whose code was written last: what
+	// the marks in the MACRO file say is open (enter).
+	scope *ir.Inline
+
 	// high is the most registers in use at once since it was last set,
 	// kept for the check of fit.go's counts (VerifyRegisters) and for
 	// Survey.
@@ -212,6 +220,10 @@ func (g *routineGen) generate() {
 		g.block(b, i == 0)
 	}
 
+	// The routine's end ends whatever code expanded in line was still
+	// going on (inline.go).
+	g.enter(nil)
+
 	for _, e := range entryItems {
 		e.Operands = append(e.Operands, g.mask())
 	}
@@ -310,6 +322,8 @@ func (g *routineGen) block(b *ir.Block, first bool) {
 		g.code.AddLabel(label, b.Note, false)
 	}
 
+	g.enter(b.Inline)
+
 	stmts := b.Stmts
 
 	// A BY loop's step and test, as one ACBL (optforms.go).
@@ -332,6 +346,13 @@ func (g *routineGen) block(b *ir.Block, first bool) {
 			continue
 		}
 
+		// A line of code expanded in line is only named, by its number.
+		if isLine && line.Inlined {
+			g.code.AddText(g.source.mark(g.r, line.Pos))
+
+			continue
+		}
+
 		// The source lines up to the PROCEDURE statement come before the
 		// entry point, as the head.
 		if isLine && first && i == 0 {
@@ -344,9 +365,12 @@ func (g *routineGen) block(b *ir.Block, first bool) {
 		// hold register cells marked in use, and ends with scratch.go's
 		// notes and checks.
 		g.begin(s)
+		g.now = s
 		g.statement(s)
 		g.finish(s)
 	}
+
+	g.now = nil
 
 	if acbl {
 		// The BY loop's step, its block's last statement, and the test

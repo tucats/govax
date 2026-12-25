@@ -111,6 +111,97 @@ func PLILine(record string) (number int, ok bool) {
 	return repeatedLine(record)
 }
 
+// Code expanded in line (/OPTIMIZE's inlining, internal/pli/opt's
+// inline.go) is another routine's code written where the routine was
+// called, with no call. A traceback has a row for each call on the stack,
+// so by itself such code would be shown as the routine it was expanded
+// in, at one of the other routine's lines, and the row for the routine it
+// came from would be missing.
+//
+// So the PL/I compiler brackets each stretch of such code with two
+// comments, InlineBegin and InlineEnd, which nest as the expansions do.
+// govax's MACRO turns each pair into two records of the object's traceback
+// table: routine begin records, of the kind MACRO writes for a routine
+// entered without a call (DST$V_RTNBEG_NO_CALL), named
+//
+//	NAME%INLINE%31      where the stretch starts: NAME's code, expanded
+//	                    at the call on line 31
+//	%ENDINLINE          where it ends
+//
+// which the reader of the table (internal/dbgsym) takes back out of the
+// routines (InlineName, InlineEndName) and keeps as stretches of
+// addresses, and the traceback shows a place inside one as two rows: NAME
+// at its own line, then the enclosing routine at line 31. A reader that
+// knows nothing of them sees routines with odd names.
+
+// inlineMark begins both comments.
+const inlineMark = "; TBT$ PLI INLINE "
+
+// InlineEndName is the name of the record that ends a stretch of code
+// expanded in line.
+const InlineEndName = "%ENDINLINE"
+
+// InlineBegin is the comment that begins a stretch of code expanded in
+// line: routine's code (its MACRO symbol), for the call on the line
+// numbered line (0 if unknown).
+func InlineBegin(routine string, line int) string {
+	return inlineMark + routine + " " + strconv.Itoa(line)
+}
+
+// InlineEnd is the comment that ends the stretch the last InlineBegin
+// still open began.
+func InlineEnd() string {
+	return inlineMark + "END"
+}
+
+// InlineComment reports whether a line of a MACRO file is one of those
+// comments, and which: end, or a beginning with its routine and line.
+func InlineComment(record string) (routine string, line int, end, ok bool) {
+	rest, ok := strings.CutPrefix(strings.TrimRight(record, " \t\r"), inlineMark)
+	if !ok {
+		return "", 0, false, false
+	}
+
+	if rest == "END" {
+		return "", 0, true, true
+	}
+
+	routine, number, ok := strings.Cut(rest, " ")
+	if !ok || routine == "" {
+		return "", 0, false, false
+	}
+
+	line, err := strconv.Atoi(number)
+	if err != nil {
+		return "", 0, false, false
+	}
+
+	return routine, line, false, true
+}
+
+// InlineRecordName is the name of the record that begins a stretch of
+// code expanded in line: the routine's name as a traceback shows it, and
+// the line of the call.
+func InlineRecordName(routine string, line int) string {
+	return routine + "%INLINE%" + strconv.Itoa(line)
+}
+
+// InlineName reports whether a routine record's name is InlineRecordName's,
+// and gives the routine and the line it was made from.
+func InlineName(name string) (routine string, line int, ok bool) {
+	at := strings.LastIndex(name, "%INLINE%")
+	if at <= 0 {
+		return "", 0, false
+	}
+
+	line, err := strconv.Atoi(name[at+len("%INLINE%"):])
+	if err != nil {
+		return "", 0, false
+	}
+
+	return name[:at], line, true
+}
+
 // PLIRoutine is the name a traceback gives a PL/I routine whose MACRO name is
 // name. The compiler names a nested routine for its parents
 // (OUTER.INNER.BEGIN$21), since two blocks may have internal procedures of

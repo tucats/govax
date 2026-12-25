@@ -65,10 +65,11 @@
 	BEQL	90$
 	TSTL	8(R3)			; our own condition?
 	BNEQ	90$
+	PUSHL	R2			; the signal array
 	PUSHL	12(R2)			; the label's address
 	PUSHL	16(R2)			; its frame
 	PUSHL	R3
-	CALLS	#3,G^PLIG$$UNWIND_TO
+	CALLS	#4,G^PLIG$$UNWIND_TO
 	BLBC	R0,90$			; not on the stack: LIB$STOP's message
 	MOVL	#SS$_CONTINUE,R0	; (ignored: the unwind follows)
 	RET

@@ -202,6 +202,9 @@ func (a *Assembler) traceback(b *obj.Builder) error {
 		routines = append(routines, obj.DSTRoutineBeginRecord(a.routineName(s.name), uint16(s.sect.index), s.value))
 	}
 
+	// A PL/I program's code expanded in line (compilerline.go).
+	routines = append(routines, a.inlineRecords()...)
+
 	if len(routines) > 0 {
 		if err := b.Traceback(routines...); err != nil {
 			return err

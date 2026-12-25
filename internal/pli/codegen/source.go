@@ -110,8 +110,10 @@ func (s *sourceLines) own(prog *ir.Program) {
 	for ri, r := range prog.Routines {
 		for _, b := range r.Blocks {
 			for _, st := range b.Stmts {
+				// (A line expanded in line here is still its own
+				// routine's to show.)
 				line, ok := st.(*ir.Line)
-				if !ok || line.Pos.Line == nil {
+				if !ok || line.Pos.Line == nil || line.Inlined {
 					continue
 				}
 
@@ -172,6 +174,20 @@ func (s *sourceLines) statement(r *ir.Routine, pos source.Pos) []string {
 	}
 
 	return w.Lines()
+}
+
+// mark is the comment for a statement whose code is here but whose lines
+// are shown elsewhere: one of another routine's, expanded in line in
+// routine r. Only the repeat mark that names its line, so that the last
+// comment before its instructions is its own.
+func (s *sourceLines) mark(r *ir.Routine, pos source.Pos) []string {
+	if pos.Line == nil || pos.Line.Listing <= 0 || s.shown[r] == pos.Line.Listing {
+		return nil
+	}
+
+	s.shown[r] = pos.Line.Listing
+
+	return []string{dbgtable.RepeatLine(pos.Line.Listing)}
 }
 
 // rest is the comment lines for every line not yet written: those after

@@ -223,6 +223,49 @@ func TestTracebackDump_frames(t *testing.T) {
 	}
 }
 
+// TestTracebackDump_inlined checks the rows of a PC in code expanded in
+// line (PL/I's /OPTIMIZE): its own, then one for each call that was
+// expanded around it (TraceName.Callers), each with the same PC, since no
+// call was made; then the frames go on as ever.
+func TestTracebackDump_inlined(t *testing.T) {
+	const condFrameC = 0x12000 // the image startup's frame
+
+	env, out, d, argv := tracebackFixture(t, vmsdef.Symbols["SS$_ROPRAND"])
+
+	// The condition's frame, A, was called from 1111 in frame B's
+	// routine, which the image startup called.
+	putLongword(t, env, condFrameA+16, 0x1111)
+	putLongword(t, env, condFrameB+12, condFrameC)
+	putLongword(t, env, condFrameB+16, 0x2222)
+	putLongword(t, env, condFrameC+12, consoleCallSentinel)
+	putLongword(t, env, d.mech+4, condFrameC)
+
+	env.TraceName = func(_ *Environment, pc uint32, _ bool) TraceName {
+		if pc != 0x3000 {
+			return TraceName{Module: "MAIN", Routine: "MAIN", Rel: pc - 0x1000, Line: 6}
+		}
+
+		return TraceName{Module: "MAIN", Routine: "BEGIN%12", Rel: 0x4, Line: 13, Callers: []TraceName{
+			{Module: "MAIN", Routine: "OUTER", Rel: 0x10, Line: 12},
+			{Module: "MAIN", Routine: "SUB", Rel: 0x30, Line: 10},
+		}}
+	}
+
+	if _, err := shimTraceback(env, argv); err == nil {
+		t.Fatal("a severe condition was continued")
+	}
+
+	want := "%TRACE-F-TRACEBACK, symbolic stack dump follows\n" + tracebackHeading + "\r\n\n" +
+		"MAIN            BEGIN%12                           13      00000004  00003000\n" +
+		"MAIN            OUTER                              12      00000010  00003000\n" +
+		"MAIN            SUB                                10      00000030  00003000\n" +
+		"MAIN            MAIN                                6      00000111  00001111\n"
+
+	if got := out.String(); !strings.HasSuffix(got, "\n"+want) {
+		t.Errorf("output:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // TestExit_exiting checks that $EXIT marks the image exiting, and image
 // rundown clears it.
 func TestExit_exiting(t *testing.T) {

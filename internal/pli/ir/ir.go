@@ -35,6 +35,15 @@ type Program struct {
 	// in one register for the whole routine when this is set
 	// (internal/pli/opt's registers.go).
 	DebugSymbols bool
+
+	// SeesFrames is set when the program uses ONARGSLIST. The argument
+	// list that built-in gives an ON-unit has the mechanism array in it,
+	// which says how many calls lie between the block the ON-unit is
+	// established in and the code that raised the condition. A program
+	// that reads that can tell a procedure that was called from one whose
+	// code /OPTIMIZE put in its caller, so nothing is expanded in line in
+	// it (internal/pli/opt's inline.go).
+	SeesFrames bool
 }
 
 // DebugSlots are the slots a name's place is found through when its
@@ -612,6 +621,33 @@ type Block struct {
 	// GOTO or a LABEL value: its label is a symbol the other routine can
 	// name (CodeAddr, SetLabel's Routine).
 	Exported bool
+
+	// Inline is set on a block whose code was written for another
+	// routine and expanded here in place of a call of it (/OPTIMIZE's
+	// inlining, internal/pli/opt's inline.go): which routine, and where
+	// the call was. nil for the routine's own code.
+	Inline *Inline
+}
+
+// Inline says that a block's code is another routine's, expanded in line
+// where the routine was called. A traceback names a place in a program by
+// the routines on the stack, one row for each call; code expanded in line
+// has no call, so these are what keep its rows: the code generator marks
+// each stretch of such code in the MACRO file, and the traceback shows a
+// place inside one as a row for the routine it came from and then a row
+// for the place of the call (internal/dbgtable's InlineBegin).
+type Inline struct {
+	// Routine is the name of the routine the code came from (its MACRO
+	// symbol, as its entry point is named).
+	Routine string
+
+	// Line is the line of the statement that called it, as the listing
+	// numbers lines; 0 if it isn't known.
+	Line int
+
+	// Parent is the code the call itself was in, when that was expanded
+	// in line too: nil when the call was the routine's own.
+	Parent *Inline
 }
 
 // Stmt is a statement of a block.
@@ -623,6 +659,13 @@ type Stmt interface {
 // writes the statement's source lines there.
 type Line struct {
 	Pos source.Pos
+
+	// Inlined is set on the mark of a statement of another routine whose
+	// code was expanded here (Block.Inline), and on the mark that comes
+	// back to the calling statement after it: the code generator writes
+	// only the line's number, so that a traceback names the right line,
+	// and leaves the line's text where the routine it is in shows it.
+	Inlined bool
 }
 
 // SaveSP stores the stack pointer at To, a longword: where a statement that

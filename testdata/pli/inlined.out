@@ -1,0 +1,16 @@
+an argument changed twice
+the element chosen at the call
+a parameter and its variable, one storage
+a parameter passed on
+copies changed, and nothing else
+a function with three RETURNs
+twice in an expression
+a function of its own value
+a floating function
+a character function
+a bit function
+a begin block left by RETURN
+INITIAL at each call
+a procedure that calls itself
+an external procedure
+  $STATUS == "%X00000001"

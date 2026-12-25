@@ -103,7 +103,14 @@ func (g *routineGen) alloc() int {
 	}
 
 	// fit keeps every value within the registers there are (fit.go).
-	panic(fmt.Sprintf("codegen: %s: out of registers", g.r.Name))
+	// If this is reached, the message names the statement, to find the
+	// mistake by.
+	at := "a block's end"
+	if g.now != nil {
+		at = ir.Statement(g.now)
+	}
+
+	panic(fmt.Sprintf("codegen: %s: out of registers at %q", g.r.Name, at))
 }
 
 // uses notes that the routine changes registers, so that the entry mask

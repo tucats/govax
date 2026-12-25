@@ -1,0 +1,10 @@
+the division went on at its label
+the overflow left the loop at its tenth trip
+a begin block's own label
+a procedure's own label
+a procedure's own label
+out of a called procedure
+a condition signaled by a call of LIB$SIGNAL
+through a LABEL value of the block the condition was in
+the end
+  $STATUS == "%X00000001"

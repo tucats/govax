@@ -53,3 +53,52 @@ func TestPLIRoutine(t *testing.T) {
 		}
 	}
 }
+
+// TestInlineMarks holds the comments that bracket code expanded in line and
+// the names of the records made from them: each read back as written, and
+// nothing else taken for one.
+func TestInlineMarks(t *testing.T) {
+	routine, line, end, ok := InlineComment(InlineBegin("MAIN.OUTER.BEGIN$21", 34))
+	if !ok || end || routine != "MAIN.OUTER.BEGIN$21" || line != 34 {
+		t.Errorf("InlineComment(InlineBegin) = %q, %d, %v, %v", routine, line, end, ok)
+	}
+
+	// The line isn't always known.
+	if routine, line, end, ok = InlineComment(InlineBegin("SQ", 0) + " \t"); !ok || end || routine != "SQ" || line != 0 {
+		t.Errorf("with no line and blanks after: %q, %d, %v, %v", routine, line, end, ok)
+	}
+
+	if _, _, end, ok = InlineComment(InlineEnd()); !ok || !end {
+		t.Errorf("InlineComment(InlineEnd) = %v, %v", end, ok)
+	}
+
+	for _, record := range []string{
+		";   12      I = I + 1;",
+		RepeatLine(12),
+		PLIMarker,
+		inlineMark,
+		inlineMark + "SQ",
+		inlineMark + "SQ twelve",
+		inlineMark + " 12",
+		"\tMOVL\t#1,R0",
+	} {
+		if _, _, _, ok := InlineComment(record); ok {
+			t.Errorf("%q is taken for a mark", record)
+		}
+	}
+
+	name := InlineRecordName("BEGIN%21", 34)
+	if name != "BEGIN%21%INLINE%34" {
+		t.Errorf("InlineRecordName = %q", name)
+	}
+
+	if routine, line, ok := InlineName(name); !ok || routine != "BEGIN%21" || line != 34 {
+		t.Errorf("InlineName(%q) = %q, %d, %v", name, routine, line, ok)
+	}
+
+	for _, other := range []string{"SQ", "BEGIN%21", "%INLINE%3", "SQ%INLINE%", "SQ%INLINE%X", InlineEndName} {
+		if _, _, ok := InlineName(other); ok {
+			t.Errorf("InlineName(%q): taken for a mark's name", other)
+		}
+	}
+}

@@ -90,6 +90,10 @@ type builder struct {
 	// known.
 	labels  []symtab.Symbol
 	entries []symtab.Symbol
+
+	// inlines are the module's marks of code expanded in line, in the
+	// order read (inline.go).
+	inlines []inlineMark
 }
 
 func (b *builder) record(r record) error {
@@ -187,6 +191,12 @@ func (b *builder) routineBegin(r record) error {
 	flags, addr, name, _, err := addrNameRecord(r)
 	if err != nil {
 		return err
+	}
+
+	// A mark of code expanded in line is written as a routine, and
+	// isn't one (inline.go).
+	if b.inlineRecord(flags, addr+b.base, name) {
+		return nil
 	}
 
 	b.mod.Routines = append(b.mod.Routines, &Routine{Name: name, Address: addr + b.base, NoCall: flags&0x80 != 0})
@@ -361,6 +371,8 @@ func descriptor(b []byte, at int) (*Descriptor, error) {
 // source correlation programs.
 func (b *builder) finishModule() error {
 	m := b.mod
+
+	b.finishInlines()
 
 	sort.SliceStable(m.Routines, func(i, j int) bool { return m.Routines[i].Address < m.Routines[j].Address })
 

@@ -1,0 +1,172 @@
+/* Procedures and begin blocks small enough for /OPTIMIZE to put their
+   code where they are called, in the ways that would show if the copy
+   weren't the call's equal (13.1, 13.2, 14.2): an argument passed by
+   reference and changed; an array element as an argument, whose
+   subscript the procedure changes after it has the element; a variable
+   passed as an argument and changed through its own name by the
+   procedure, each seeing the other's change; a parameter passed on to a
+   second procedure and by it to a third; an expression and a constant as
+   arguments, which the procedure may change without changing anything
+   else; functions of each kind of value, one with several RETURNs, one
+   called twice in an expression, one called with its own value; a begin
+   block left by RETURN, which returns from the procedure around it; a
+   procedure's variables with INITIAL, set again at each call; a
+   procedure that calls itself; and an external procedure of the same
+   file. */
+INLINED: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J, K, TOTAL) FIXED BINARY(31);
+    DECLARE A(5) FIXED BINARY(31);
+    DECLARE X FLOAT BINARY(53);
+    DECLARE C CHARACTER(6);
+    DECLARE B BIT(1);
+    DECLARE SCALE ENTRY(FIXED BINARY(31), FIXED BINARY(31)) RETURNS(FIXED BINARY(31));
+
+    /* By reference: the argument itself is changed. */
+    I = 5;
+    CALL BUMP(I);
+    CALL BUMP(I);
+    IF I = 7 THEN PUT SKIP LIST('an argument changed twice');
+
+    /* The element is chosen at the call: A(2), though NEXT moves J on. */
+    DO K = 1 TO 5; A(K) = 10 * K; END;
+    J = 2;
+    CALL NEXT(A(J));
+    IF J = 3 & A(2) = 21 & A(3) = 30 THEN PUT SKIP LIST('the element chosen at the call');
+
+    /* I is the parameter and the outer variable both. */
+    I = 1;
+    CALL BOTH(I);
+    IF I = 112 THEN PUT SKIP LIST('a parameter and its variable, one storage');
+
+    /* Passed on, twice. */
+    I = 3;
+    CALL FIRST(I);
+    IF I = 12 THEN PUT SKIP LIST('a parameter passed on');
+
+    /* A copy is what an expression or a constant passes. */
+    I = 4;
+    CALL BUMP(I + 1);
+    CALL BUMP(100);
+    CALL BUMP((I));
+    IF I = 4 THEN PUT SKIP LIST('copies changed, and nothing else');
+
+    /* Functions. */
+    IF SIGN_OF(-9) = -1 & SIGN_OF(0) = 0 & SIGN_OF(12) = 1 THEN
+        PUT SKIP LIST('a function with three RETURNs');
+    I = 6;
+    IF TWICE(I) + TWICE(I + 1) = 26 THEN PUT SKIP LIST('twice in an expression');
+    IF TWICE(TWICE(TWICE(1))) = 8 THEN PUT SKIP LIST('a function of its own value');
+    X = HALF(5.0E0) + HALF(0.5E0);
+    IF X = 2.75E0 THEN PUT SKIP LIST('a floating function');
+    C = SHOUT('ab');
+    IF C = 'ab!   ' THEN PUT SKIP LIST('a character function');
+    B = EVEN(10) & ^EVEN(7);
+    IF B THEN PUT SKIP LIST('a bit function');
+
+    /* A begin block's RETURN returns from the procedure it is in. */
+    TOTAL = 0;
+    CALL BLOCKS(1);
+    CALL BLOCKS(2);
+    IF TOTAL = 111 THEN PUT SKIP LIST('a begin block left by RETURN');
+
+    /* INITIAL is done again at each call. */
+    TOTAL = 0;
+    DO K = 1 TO 3; CALL COUNTED; END;
+    IF TOTAL = 33 THEN PUT SKIP LIST('INITIAL at each call');
+
+    /* Recursion: each activation its own N. */
+    IF FACTORIAL(6) = 720 THEN PUT SKIP LIST('a procedure that calls itself');
+
+    /* An external procedure of this file. */
+    IF SCALE(7, 3) = 21 THEN PUT SKIP LIST('an external procedure');
+
+BUMP: PROCEDURE(N);
+    DECLARE N FIXED BINARY(31);
+    N = N + 1;
+END BUMP;
+
+NEXT: PROCEDURE(E);
+    DECLARE E FIXED BINARY(31);
+    J = J + 1;
+    E = E + 1;
+END NEXT;
+
+BOTH: PROCEDURE(P);
+    DECLARE P FIXED BINARY(31);
+    I = I + 10;         /* P is 11 now */
+    P = P * 10;         /* and I is 110 */
+    I = I + 2;
+END BOTH;
+
+FIRST: PROCEDURE(P);
+    DECLARE P FIXED BINARY(31);
+    CALL SECOND(P);
+    P = P + 1;
+END FIRST;
+
+SECOND: PROCEDURE(Q);
+    DECLARE Q FIXED BINARY(31);
+    CALL THIRD(Q);
+    Q = Q + 1;
+END SECOND;
+
+THIRD: PROCEDURE(R);
+    DECLARE R FIXED BINARY(31);
+    R = R * 3 + 1;
+END THIRD;
+
+SIGN_OF: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    IF N < 0 THEN RETURN(-1);
+    IF N = 0 THEN RETURN(0);
+    RETURN(1);
+END SIGN_OF;
+
+TWICE: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    RETURN(N + N);
+END TWICE;
+
+HALF: PROCEDURE(F) RETURNS(FLOAT BINARY(53));
+    DECLARE F FLOAT BINARY(53);
+    RETURN(F / 2);
+END HALF;
+
+SHOUT: PROCEDURE(S) RETURNS(CHARACTER(3));
+    DECLARE S CHARACTER(2);
+    RETURN(S || '!');
+END SHOUT;
+
+EVEN: PROCEDURE(N) RETURNS(BIT(1));
+    DECLARE N FIXED BINARY(31);
+    RETURN(MOD(N, 2) = 0);
+END EVEN;
+
+BLOCKS: PROCEDURE(WHICH);
+    DECLARE WHICH FIXED BINARY(31);
+    BEGIN;
+        TOTAL = TOTAL + 1;
+        IF WHICH = 1 THEN RETURN;
+        TOTAL = TOTAL + 9;
+    END;
+    TOTAL = TOTAL + 100;
+END BLOCKS;
+
+COUNTED: PROCEDURE;
+    DECLARE N FIXED BINARY(31) INITIAL(10);
+    N = N + 1;
+    TOTAL = TOTAL + N;
+    N = N + 1000;
+END COUNTED;
+
+FACTORIAL: PROCEDURE(N) RETURNS(FIXED BINARY(31)) RECURSIVE;
+    DECLARE N FIXED BINARY(31);
+    IF N <= 1 THEN RETURN(1);
+    RETURN(N * FACTORIAL(N - 1));
+END FACTORIAL;
+END INLINED;
+
+SCALE: PROCEDURE(N, BY) RETURNS(FIXED BINARY(31));
+    DECLARE (N, BY) FIXED BINARY(31);
+    RETURN(N * BY);
+END SCALE;

@@ -498,10 +498,12 @@ UNIT_RETURN:
 UNIT_GOTO:
 	MOVL	16(AP),R0		; the handler's mechanism array
 	BEQL	10$
+	MOVL	4(AP),R1		; the handler's argument list:
+	PUSHL	4(R1)			;  its signal array
 	PUSHL	-12(FP)			; the label
 	PUSHL	-16(FP)			; its frame
 	PUSHL	R0
-	CALLS	#3,G^PLIG$$UNWIND_TO
+	CALLS	#4,G^PLIG$$UNWIND_TO
 	BLBC	R0,10$
 	MOVL	#SS$_CONTINUE,R0	; (the unwind follows the handler's return)
 	RET
@@ -510,22 +512,31 @@ UNIT_GOTO:
 	CALLS	#2,G^PLIG$GOTO		; no return
 
 ;
-; PLIG$$UNWIND_TO(mechanism array, frame, label)
+; PLIG$$UNWIND_TO(mechanism array, frame, label, signal array)
 ;
 ; Asks $UNWIND to end the activations out to frame, which goes on at
-; label, for the condition being handled, whose mechanism array is given;
-; it is called while that condition's handler runs (or from a routine it
-; called), and the unwind happens when the handler returns. The depth is
-; counted as VMS counts it, from the frame the condition happened in: the
-; mechanism array's establisher's depth, and one more for each frame from
-; the establisher out to frame (or one less for each from frame out to the
-; establisher, when frame is inside it).
+; label, for the condition being handled, whose mechanism and signal
+; arrays are given; it is called while that condition's handler runs (or
+; from a routine it called), and the unwind happens when the handler
+; returns. The depth is counted as VMS counts it, from the frame the
+; condition happened in: the mechanism array's establisher's depth, and
+; one more for each frame from the establisher out to frame (or one less
+; for each from frame out to the establisher, when frame is inside it).
 ;
 ; An ON-unit's CALL_UNIT on the way (a frame whose handler is
 ; NESTED_HANDLER and that has no GOTO of its own under way) ends the
 ; count there: the unwind stops in it, at UNIT_GOTO, with the label and
 ; frame stored in its frame, and it goes on from there (CALL_UNIT's
 ; comment says why).
+;
+; A depth of 0 is the frame the condition happened in: a divide by zero
+; in the block whose ON-unit goes to a label of that same block, say.
+; There is no activation to end, and $UNWIND does nothing for a depth of
+; 0, whatever PC it is given (the System Services manual: "no unwind
+; occurs and $UNWIND returns a successful condition value"); the handler
+; would return, and the program go on after the instruction that raised
+; the condition, the GOTO lost. So the condition itself is made to go on
+; at the label (HERE), which is all that is left to do.
 ;
 ; It returns $UNWIND's status, or 0 if frame isn't on the stack.
 ;
@@ -566,12 +577,53 @@ UNIT_GOTO:
 	MOVAB	UNIT_GOTO,R2
 	BRB	50$
 40$:	MOVL	12(AP),R2		; the label
+	TSTL	R3			; in the frame the condition happened
+	BEQL	HERE			;  in: nothing to unwind
 50$:	MOVL	R3,-4(FP)
 	PUSHL	R2			; the new PC
 	PUSHAL	-4(FP)			; the depth's address
 	CALLS	#2,G^SYS$UNWIND
 	RET
 90$:	CLRL	R0
+	RET
+;
+; The label, R2, is in the frame the condition happened in, R4: the
+; condition goes on there when its handler returns SS$_CONTINUE, which
+; the callers return after this.
+;
+; How a condition goes on depends on how it was raised, and both ways
+; are made to lead to the label:
+;
+;   - An exception (a trap or a fault: integer overflow, a divide by
+;     zero) goes on at the PC in its signal array, the last longword but
+;     one, which a handler may change (VAX/VMS Internals and Data
+;     Structures, 4.4.3). The label is put there.
+;
+;   - A condition signaled by a call of LIB$SIGNAL in that frame goes on
+;     by LIB$SIGNAL returning to its caller, with a RET through its own
+;     call frame: the frame on the stack whose saved FP is the condition's
+;     frame. The label replaces that frame's return address. (For an
+;     exception the frame found so is the handler's own, which VMS's
+;     dispatcher called on the stack of the code it interrupted; its
+;     return address is in the dispatcher, outside the program's region,
+;     P0, and is left alone.)
+;
+HERE:	MOVL	16(AP),R0		; the signal array
+	MOVL	(R0),R1			; the PC's place: longword n-1
+	MOVL	R2,-4(R0)[R1]		; an exception goes on at the label
+	MOVL	FP,R1			; the frame called from the
+60$:	MOVL	12(R1),R0		;  condition's, R4
+	BEQL	80$			; (the stack's end: none)
+	BITL	#3,R0
+	BNEQ	80$
+	CMPL	R0,R4
+	BEQL	70$
+	MOVL	R0,R1
+	BRB	60$
+70$:	CMPL	16(R1),#^X40000000	; returning into the program: a call
+	BGEQU	80$			;  of LIB$SIGNAL
+	MOVL	R2,16(R1)		; which returns to the label
+80$:	MOVL	#SS$_NORMAL,R0
 	RET
 
 ;

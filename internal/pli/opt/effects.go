@@ -248,9 +248,12 @@ func Summarize(prog *ir.Program) *Summary {
 		}
 	}
 
+	// (A descriptor whose own address the program keeps, in a slot, is
+	// out as well: whatever reads through that address reads what the
+	// descriptor holds.)
 	for d, slots := range stored {
 		for slot := range slots {
-			if descOut[d] {
+			if descOut[d] || s.taken[d] {
 				s.taken[slot] = true
 			}
 
@@ -453,7 +456,21 @@ func addressed(v ir.Value) *ir.Slot {
 	return nil
 }
 
-func (w *walker) read(p Place)  { w.collect.Reads = append(w.collect.Reads, p) }
+// read notes a place read. A descriptor slot's is noted for the Summary
+// too (descOut): lowering only builds descriptors and gives their
+// addresses to calls, but the code of a procedure expanded in line
+// (inline.go) reads the descriptor its caller built, as the procedure read
+// its parameter's: the address the descriptor holds is then in the hands
+// of this routine's own statements, which may store through it, exactly
+// as a routine given the descriptor could.
+func (w *walker) read(p Place) {
+	w.collect.Reads = append(w.collect.Reads, p)
+
+	if p.Kind == InFrame && p.Slot != nil && p.Slot.Kind == ir.DescriptorSlot {
+		mark(&w.descOut, p.Slot)
+	}
+}
+
 func (w *walker) write(p Place) { w.collect.Writes = append(w.collect.Writes, p) }
 
 // mem reads the values a place's position depends on.

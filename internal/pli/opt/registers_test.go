@@ -1,6 +1,7 @@
 package opt
 
 import (
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -121,7 +122,7 @@ func TestRegistersEarnTheirSave(t *testing.T) {
 		"    RETURN(B);",
 		"END G;",
 		"END T;")
-	Optimize(prog.Program)
+	optimizeCalls(prog)
 
 	where := func(routine string) map[string]int {
 		at := map[string]int{}
@@ -240,7 +241,7 @@ func TestRegistersScratch(t *testing.T) {
 		"    RETURN(B);",
 		"END U;",
 		"END T;")
-	Optimize(prog.Program)
+	optimizeCalls(prog)
 
 	main := routineNamed(t, prog, "T")
 	where := map[string]int{}
@@ -326,7 +327,7 @@ func TestRegistersAddresses(t *testing.T) {
 		"    RETURN(K * 2 + A(1));",
 		"END INNER;",
 		"END T;")
-	Optimize(prog.Program)
+	optimizeCalls(prog)
 
 	where := func(routine string) map[string]int {
 		at := map[string]int{}
@@ -432,6 +433,30 @@ func TestRegistersFloats(t *testing.T) {
 		if cell.Size == 8 && cell.Sym != nil {
 			t.Errorf("with /DEBUG, the variable %s is in a register", cell.Name)
 		}
+	}
+}
+
+// TestRegistersSettle: a statement keeps the scratch registers its code
+// needs when a web the survey took for a register gets none (settle).
+// testdata/settle.pli is a program whose main procedure, with its
+// procedures expanded in line, had a floating addition of two array
+// elements left with no register to load a subscript into; compiling it
+// is the test, since the code generator stops ("out of registers") if it
+// is left short, and checks every statement's registers as it goes
+// (verify_test.go).
+func TestRegistersSettle(t *testing.T) {
+	t.Parallel()
+
+	text, err := os.ReadFile("testdata/settle.pli")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	prog := lowerWith(t, true, strings.Split(strings.TrimRight(string(text), "\n"), "\n")...)
+	Optimize(prog.Program)
+
+	if code := generate(t, prog, true); len(code) == 0 {
+		t.Error("no code")
 	}
 }
 

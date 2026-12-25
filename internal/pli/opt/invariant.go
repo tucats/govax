@@ -174,7 +174,7 @@ func canRaise(v ir.Value) bool {
 // loop l from outside it, laid out just before the header.
 func preheader(r *ir.Routine, g *Graph, l *Loop, stmts []ir.Stmt) {
 	header := l.Header
-	pre := &ir.Block{Name: header.Name + "P", Note: "a loop's invariants", Stmts: stmts, End: &ir.Jump{To: header}}
+	pre := &ir.Block{Name: header.Name + "P", Note: "a loop's invariants", Stmts: stmts, End: &ir.Jump{To: header}, Inline: header.Inline}
 
 	for _, p := range g.Preds(header) {
 		if l.Contains(p) {

@@ -29,6 +29,13 @@ import (
 // symbol OUTER.B, and BEGIN%13 for a begin block. The symbols themselves
 // are unchanged.
 //
+// PL/I's /OPTIMIZE expands some calls in line: a routine's code written
+// where it was called, with no call. The compiler's comments say where
+// each such stretch of code begins and ends (dbgtable.InlineBegin and
+// InlineEnd), and each becomes a record among the routine begin records
+// (inlineRecords), from which the traceback shows the rows the calls would
+// have had (dbgsym.Program.TraceName).
+//
 // Without a marker nothing changes, so any other MACRO file assembles to
 // what VMS's MACRO makes of it; with it, only the traceback records differ.
 // Under /DEBUG the MACRO file's own table, in the DBG records, is the one
@@ -60,6 +67,22 @@ func (a *Assembler) noteCompilerLine(raw string) {
 		return
 	}
 
+	// Code expanded in line begins or ends here, at the location
+	// counter: the comment makes no code, so that is the address of the
+	// next instruction.
+	if a.pliNames {
+		if routine, line, end, ok := dbgtable.InlineComment(raw); ok {
+			name := dbgtable.InlineEndName
+			if !end {
+				name = dbgtable.InlineRecordName(dbgtable.PLIRoutine(routine), line)
+			}
+
+			a.inlineMarks = append(a.inlineMarks, inlineMark{name: name, sect: a.cur, loc: a.cur.loc})
+
+			return
+		}
+	}
+
 	n, ok := fortrantable.FortranLine(raw)
 	if a.pliNames {
 		n, ok = dbgtable.PLILine(raw)
@@ -68,6 +91,37 @@ func (a *Assembler) noteCompilerLine(raw string) {
 	if ok {
 		a.compilerLine = n
 	}
+}
+
+// inlineMark is one end of a stretch of code expanded in line: the name
+// its record will have (dbgtable.InlineRecordName, or InlineEndName), and
+// where it is.
+type inlineMark struct {
+	name string
+	sect *section
+	loc  uint32
+}
+
+// inlineRecords are the records for the program's code expanded in line,
+// in the order the compiler's comments came, which is the order of their
+// addresses and, where two share an address, the order they nest in. Each
+// is a routine begin record of the kind MACRO writes for a routine entered
+// without a call, which is what the code is. None under /DEBUG: the PL/I
+// compiler expands nothing then, and the debugger's records are MACRO's.
+func (a *Assembler) inlineRecords() []obj.DSTRecord {
+	if !a.pliNames || a.debugSeen {
+		return nil
+	}
+
+	var records []obj.DSTRecord
+
+	for _, m := range a.inlineMarks {
+		if m.sect != nil {
+			records = append(records, obj.DSTNoCallRoutineRecord(m.name, uint16(m.sect.index), m.loc))
+		}
+	}
+
+	return records
 }
 
 // routineName is the name a routine begin record gives the routine whose

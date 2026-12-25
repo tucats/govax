@@ -52,6 +52,11 @@ type Module struct {
 	// its extent worked out (see Read).
 	Routines []*Routine
 
+	// Inlines are the stretches of the module's code that are a routine
+	// expanded in line where it was called (PL/I's /OPTIMIZE), an outer
+	// one before those inside it (inline.go).
+	Inlines []Inline
+
 	// Data are the module's data symbols and constants, sorted by name.
 	Data []*Datum
 

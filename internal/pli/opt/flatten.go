@@ -119,6 +119,10 @@ type flattener struct {
 	// made are the blocks made so far from the block being flattened, in
 	// the order they go in the layout.
 	made []*ir.Block
+
+	// scope is the block being flattened's Inline: its pieces are code
+	// of the same routine, expanded at the same call.
+	scope *ir.Inline
 }
 
 // nextBlockNumber is a number higher than any in the routine's blocks'
@@ -145,7 +149,7 @@ func nextBlockNumber(r *ir.Routine) int {
 // newBlock makes a block that isn't in the layout yet: the caller appends
 // it to f.made at its place.
 func (f *flattener) newBlock(note string, stmts []ir.Stmt, end ir.Terminator) *ir.Block {
-	b := &ir.Block{Name: "B" + strconv.Itoa(f.next), Note: note, Stmts: stmts, End: end}
+	b := &ir.Block{Name: "B" + strconv.Itoa(f.next), Note: note, Stmts: stmts, End: end, Inline: f.scope}
 	f.next++
 
 	return b
@@ -168,6 +172,8 @@ func (f *flattener) newBlock(note string, stmts []ir.Stmt, end ir.Terminator) *i
 //
 // with "other" being rest itself when the When has no Else.
 func (f *flattener) block(b *ir.Block) {
+	f.scope = b.Inline
+
 	for i, st := range b.Stmts {
 		w, ok := st.(*ir.When)
 		if !ok {

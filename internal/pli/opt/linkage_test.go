@@ -31,7 +31,7 @@ func TestLinkage(t *testing.T) {
 		"END OUTER;",
 		"END R;")
 
-	Optimize(prog.Program)
+	optimizeCalls(prog)
 	var code []string
 
 	// The instructions only: the storage map still names the slots.
@@ -95,7 +95,7 @@ func TestLongResults(t *testing.T) {
 		"    RETURN(A / 2.0E0);",
 		"END HALF;",
 		"END T;")
-	Optimize(prog.Program)
+	optimizeCalls(prog)
 
 	text := strings.Join(generate(t, prog, true), "\n")
 

@@ -5558,8 +5558,9 @@ its output. `/NOOPTIMIZE` disables it. The header of the MACRO file
 names the passes that ran:
 
 ```text
-; Optimized by /OPTIMIZE's passes: rotate, forward, linkage, forward, common subexpressions, loop invariants, forward, loop
-; invariants, forward, strength reduction, registers, peephole, branches
+; Optimized by /OPTIMIZE's passes: rotate, flatten, inline, forward, simplify, forward, linkage, forward, simplify, forward, moves,
+; common subexpressions, loop invariants, forward, loop invariants, forward, strength reduction, registers, peephole, tests,
+; branches
 ```
 
 ### 15.1 Optimizations performed
@@ -5585,12 +5586,12 @@ instructions:
 
 ```text
 MATMUL.$3:
-        ADDL3   R9,R6,R0                ; I*40 + K, I*40 kept in R9
-        MULL3   R6,#40,R1               ; K*40 + J
-        ADDL2   R7,R1
+        ADDL3   R9,R10,R0               ; I*40 + K, I*40 kept in R9
+        MULL3   R10,#40,R1              ; K*40 + J
+        ADDL2   R8,R1
         MULL3   MATMUL.A-164(FP)[R0],MATMUL.B-164(FP)[R1],R0
-        ADDL2   R0,MATMUL.C-164(FP)[R8] ; C(I, J), its subscript in R8
-        AOBLEQ  #40,R6,MATMUL.$3
+        ADDL2   R0,MATMUL.C-164(FP)[R11] ; C(I, J), its subscript in R11
+        AOBLEQ  #40,R10,MATMUL.$3
 ```
 
 The optimizer performs the following optimizations:
@@ -5603,24 +5604,45 @@ The optimizer performs the following optimizations:
   variable is used directly instead of being read back from the
   variable. A branch whose outcome is then known becomes an unconditional
   jump, and unreachable code is removed.
+- **Constants are gathered.** `1 + X + 2` is computed as `X + 3`, where
+  doing so cannot change whether the expression overflows. The constant
+  part of a subscript becomes part of the element's address, so `A(I + 1)`
+  costs no more than `A(I)`. A test whose result follows from what is
+  known of its operands (the sign of a loop's variable, say, in `ABS` or
+  `MOD`) is not made.
+- **Small procedures are expanded in line.** A call of a small procedure
+  or begin block is replaced by the procedure's own statements, with no
+  call (section 15.4).
 - **Procedure calls are cheaper.** A parameter is read through the
   argument list (`@4(AP)`), the static link is saved and passed only
-  where something uses it, and the value of a longword function is
-  placed directly in R0.
+  where something uses it, and the value of a function is placed
+  directly in R0 (and R1).
 - **Common subexpressions are computed once**, and a value that is the
   same on every iteration of a loop is computed before the loop.
 - **Element offsets are stepped with their loops.** The byte offset of a
   packed decimal or character element is incremented with the loop
   instead of being computed by multiplication at every reference.
-- **The variables that loops use most are kept in registers**, R6 to
-  R11.
+- **Values are kept in registers, R0 to R11.** Each separate use of a
+  variable (from an assignment to the last reference to that value) is
+  given a register of its own where that saves more than it costs, so
+  one register serves several variables in turn and a variable can be in
+  different registers at different places. Longword values, FLOAT
+  values (a FLOAT BINARY(53) value in two adjacent registers), the
+  addresses of parameters, and the static link are all kept this way.
+  A register from R2 to R11 must be saved at the routine's entry, and is
+  used only where the saving is worth that.
+- **Short strings and structures are copied without `MOVC3`.** An
+  assignment of one structure, array element, or character variable to
+  another of up to 64 bytes is made with `MOVQ` and `MOVL`, which change
+  no register.
 - **PL/I-specific forms are shortened:**
   - a whole bit array assigned `'1'B` is filled a byte at a time;
   - a `BIT(1)` test is a single `BBS` or `BBC`;
   - a one-character comparison is a `CMPB`;
   - `S = S || C` appends to S in place.
-- **Branches use short forms where they reach**, and single
-  instructions are given their short forms.
+- **Branches use short forms where they reach**, single instructions are
+  given their short forms, and a test of what the condition codes
+  already show is removed.
 
 ### 15.2 What the optimizer preserves
 
@@ -5649,15 +5671,95 @@ same output either way, including its conditions. In particular:
   that an AST routine makes to it is seen. The one case that requires
   care is a variable that only an AST changes and that the program never
   passes or names in ADDR. Pass its address where the AST is set up, as
-  the AST parameter of a $QIO does, and it is safe.
+  the AST parameter of a $QIO does, and it is safe. (A variable passed
+  only to a procedure that was expanded in line is not passed by
+  reference to anything, and can be kept in a register.)
+- **A traceback shows the same routines and lines.** A procedure that
+  was expanded in line still has its row in a traceback, at its own line,
+  followed by the row of the routine that called it, at the line of the
+  call.
 
 ### 15.3 Debugging optimized code
 
 A variable kept in a register appears in the routine's storage map with
 its register and the note `kept in a register`, and its frame slot
-might not hold its value. The code for a statement might have been moved
-into a loop's preheader. To follow a program one statement at a time,
-compile it with `/NOOPTIMIZE`.
+might not hold its value. A variable can be listed more than once, in
+different registers, because each separate use of it has a register of
+its own. The code for a statement might have been moved into a loop's
+preheader, or into the routine that called its procedure.
+
+Compiled with `/DEBUG` as well, a program is easier for the debugger to
+follow: each declared variable that is kept in a register has that one
+register for the whole of its routine, which is where the debugger looks
+for it; FLOAT variables stay in the frame; and no procedure is expanded
+in line. The debugger can still show a value that the program has not
+yet stored, or step through statements in an unexpected order. To follow
+a program one statement at a time, compile it with `/NOOPTIMIZE`.
+
+### 15.4 Procedures expanded in line
+
+A call costs far more than the few instructions of a small procedure:
+the arguments' addresses are pushed, `CALLS` builds a frame, the
+procedure reads each parameter through its address, and `RET` removes
+the frame. With `/OPTIMIZE`, the compiler replaces the call of a small
+procedure with the procedure's own statements:
+
+```pli
+    DO I = 1 TO 10;
+        S = S + SQ(I);
+    END;
+    ...
+SQ: PROCEDURE(N) RETURNS(FIXED BINARY(31));
+    DECLARE N FIXED BINARY(31);
+    RETURN(N * N);
+END SQ;
+```
+
+The loop is compiled as if it read `S = S + I * I`: no call is made,
+N is I itself, and I and S stay in registers. A procedure's variables
+are given places in the frame of the routine that it is expanded in.
+
+The compiler expands the following calls:
+
+- a call of a procedure or begin block of up to 64 statements (as the
+  compiler counts them, after its own expansion of each PL/I statement),
+  wherever it is called;
+- the one call of a larger internal procedure or begin block, of up to
+  600 statements, that is called from a single place.
+
+An internal procedure whose every call was expanded is left out of the
+program. An external procedure is kept, because another module can call
+it, and it is expanded only where the same source file calls it.
+
+A call is not expanded if the procedure:
+
+- is the main procedure or an ON-unit, or has ENTRY statements;
+- has ON statements of its own;
+- contains a procedure or begin block that was not itself expanded;
+- allocates storage whose size is known only when the program runs (a
+  string or an array with computed extents, or a string expression
+  whose length has no fixed limit, as with a `CHARACTER(*)` parameter);
+- assigns a label to a LABEL variable, uses GOTO with one, or leaves by
+  a GOTO to a label of an outer block;
+- has `OPTIONS(UNDERFLOW)` where its caller does not, or the reverse;
+- is called through an ENTRY variable;
+- calls itself, directly or through other procedures (its first call
+  from outside can be expanded; the calls it makes of itself are calls).
+
+A program compiled with `/DEBUG` has no calls expanded.
+
+**Conditions.** A condition raised in a procedure that was expanded in
+line is raised in the block that called it. ON-units are found exactly
+as before, and a traceback shows the same rows. One thing differs: the
+depth that VMS reports to a condition handler, the number of calls
+between the handler's block and the condition, is one less for each
+expanded call. A program can see that number only through ONARGSLIST
+(the mechanism array) or in a handler it establishes with LIB$ESTABLISH,
+so a source file that uses ONARGSLIST, or that calls LIB$ESTABLISH or
+LIB$REVERT, is compiled with no calls expanded. A handler in another
+module (a MACRO or FORTRAN routine that calls the PL/I program inside its
+own handler) that examines the depth can see the difference. Compile
+such a program with `/NOOPTIMIZE`.
 
 ## 16. Listings and debugging
 

@@ -111,11 +111,16 @@ func shimTraceback(env *Environment, argv []uint32) (uint32, error) {
 // columns, the PC relative to what names it (the PC itself when nothing
 // does), and its listing line, 0 for none (internal/dbgsym's TraceName
 // has the rules).
+//
+// Callers are more rows for the same PC, shown after it: the calls that
+// PL/I's /OPTIMIZE expanded in line around the code the PC is in, which
+// a traceback shows as if they had been made (dbgsym's TraceName).
 type TraceName struct {
 	Module  string
 	Routine string
 	Rel     uint32
 	Line    int
+	Callers []TraceName
 }
 
 // The traceback dump's heading lines (testdata/tb70's VMS log).
@@ -185,15 +190,25 @@ func (env *Environment) tracebackDump(d *conditionDispatch, cond, startup uint32
 		return TraceName{Rel: pc}
 	}
 
-	show := func(pc uint32, exact bool) {
-		n := name(pc, exact)
-
+	row := func(n TraceName, pc uint32) {
 		line := ""
 		if n.Line > 0 {
 			line = fmt.Sprint(n.Line)
 		}
 
 		lines = append(lines, fmt.Sprintf("%-15.15s %-31s%6s      %08X  %08X", n.Module, n.Routine, line, n.Rel, pc))
+	}
+
+	// A PC in code expanded in line has a row for each call that was
+	// expanded, after its own (TraceName.Callers): the same PC each
+	// time, since no call was made.
+	show := func(pc uint32, exact bool) {
+		n := name(pc, exact)
+		row(n, pc)
+
+		for _, caller := range n.Callers {
+			row(caller, pc)
+		}
 	}
 
 	load := func(addr uint32) (uint32, bool) {

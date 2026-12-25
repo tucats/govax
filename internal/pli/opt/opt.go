@@ -28,6 +28,11 @@ type Pass struct {
 //     made blocks and branches, so that every pass after it sees all of a
 //     routine's paths;
 //
+//   - inline (inline.go; not in the list, since it works on the whole
+//     program and not a routine at a time: Optimize runs it here): a call
+//     of a small procedure, or of one called from a single place,
+//     replaced by the procedure's own code;
+//
 //   - forward (forward.go, deadcode.go): constants and copies carried from
 //     where they're stored to where they're read, across blocks for a
 //     slot stored once, branches they settle made jumps, the blocks that
@@ -131,13 +136,40 @@ func improve(c *macgen.Code, passes []CodePass) {
 	}
 }
 
-// Optimize runs every pass on each routine of the program.
+// Optimize runs every pass on each routine of the program, and between
+// two of them the one step that works on the program as a whole: calls
+// expanded in line (Inline, inline.go). That comes after flatten, which
+// leaves every call a statement of a block where it can be replaced, and
+// before the rest, which then improve the expanded code as part of the
+// routine it is in.
 func Optimize(prog *ir.Program) {
-	run(prog, Passes)
+	split := inlineAfter()
+
+	// The passes change values in place, which is only right if no two
+	// statements hold the same one (unshare.go).
+	for _, r := range prog.Routines {
+		unshare(r)
+	}
+
+	run(prog, Passes[:split])
+	Inline(prog)
+	run(prog, Passes[split:])
+}
+
+// inlineAfter is how many of Passes run before calls are expanded in
+// line: those up to flatten.
+func inlineAfter() int {
+	for i, p := range Passes {
+		if p.Name == "flatten" {
+			return i + 1
+		}
+	}
+
+	return 0
 }
 
 // run runs the given passes on each routine, checking each routine first
-// and after each pass. A routine that fails the check is a mistake of the
+// (what lowering made, or what Inline left) and after each pass. A routine that fails the check is a mistake of the
 // compiler's and can't be compiled, so that is a panic, which the driver
 // reports as COMPILERBUG: a message naming the pass is better than a
 // program that silently goes wrong. Each pass runs on every routine before
@@ -145,7 +177,7 @@ func Optimize(prog *ir.Program) {
 // change what a routine reaches.
 func run(prog *ir.Program, passes []Pass) {
 	for _, r := range prog.Routines {
-		check(r, "lowering")
+		check(r, "lowering or inlining")
 	}
 
 	for _, p := range passes {
@@ -167,9 +199,13 @@ func check(r *ir.Routine, by string) {
 
 // Names are the names of the passes that run, in order.
 func Names() []string {
-	names := make([]string, 0, len(Passes)+len(CodePasses))
+	names := make([]string, 0, len(Passes)+len(CodePasses)+1)
 
-	for _, p := range Passes {
+	for i, p := range Passes {
+		if i == inlineAfter() {
+			names = append(names, "inline")
+		}
+
 		names = append(names, p.Name)
 	}
 

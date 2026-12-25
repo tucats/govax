@@ -231,6 +231,10 @@ type Assembler struct {
 	compilerLines bool
 	compilerLine  int
 	pliNames      bool
+	// inlineMarks are where the PL/I compiler's comments said code
+	// expanded in line begins and ends (compilerline.go), in the order
+	// they came.
+	inlineMarks []inlineMark
 	// packedDigits is the digit count of the .PACKED just assembled.
 	packedDigits int
 
@@ -486,6 +490,7 @@ func (a *Assembler) Assemble(source string) ([]byte, error) {
 	a.compilerLines = false
 	a.compilerLine = 0
 	a.pliNames = false
+	a.inlineMarks = nil
 	a.fileLines = strings.Count(source, "\n")
 
 	if source != "" && !strings.HasSuffix(source, "\n") {

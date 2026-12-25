@@ -3895,6 +3895,151 @@ The OPEN, CLOSE, and number editing routines of PLIGRTL were tuned by
 hand in the same phase. That made the corpus 4% faster, both with and
 without `/OPTIMIZE`.
 
+### 15.6 The second round: fewer memory references
+
+Phase 205 (`planning/PHASE-205 - PLI performance.md`) went back to the
+optimizer with memory references as its first measure and instructions
+as its second. Sections 15.1 to 15.5 describe the optimizer as Phase 131
+left it; this section describes what changed. The passes now run in the
+following order (`opt.Passes`, with `opt.Optimize` running `inline`
+between two of them):
+
+```text
+rotate, flatten, inline, forward, simplify, forward, linkage, forward,
+simplify, forward, moves, common subexpressions, loop invariants, forward,
+loop invariants, forward, strength reduction, registers
+```
+
+followed by the instruction passes `peephole`, `tests`, and `branches`.
+Every pass file opens with a plain-language account written for a
+reader who has not studied compilers: what the pass is for, a PL/I
+example with its code before and after, why the change is safe, and
+what the pass refuses to do.
+
+**Value trees are unshared first** (`unshare.go`). Lowering uses one
+`ir.Value` node in several statements where that is convenient (the
+operand of ABS is one node in the test, the negation, and the use). The
+passes change nodes in place, which is wrong as soon as a change is
+right for one statement and not for another. Each statement therefore
+gets a copy of its trees before the passes run, and again before the
+register allocator.
+
+**New and changed passes:**
+
+- **flatten** (`flatten.go`). Lowering hides tests inside statements
+  (`ir.When`, for ABS, MAX, MIN, and MOD) and inside comparisons (a
+  `Before` list). This pass makes each one an ordinary block and branch,
+  so that every later pass sees all of a routine's paths. No later pass
+  meets a `When` or a `Before`.
+- **simplify** (`simplify.go`, `ranges.go`). Arithmetic on constants is
+  done at compile time, the constants of a sum are gathered where that
+  cannot change an overflow, the constant part of a subscript moves into
+  the element's displacement, and a test is settled where the ranges of
+  its operands decide it.
+- **moves** (`moves.go`). A short string or structure whose source and
+  target cannot overlap is marked to be copied with `MOVQ` and `MOVL`,
+  which change no register. An assignment of one whole variable to
+  another is marked in lowering (`ir.Move.Whole`), because the language
+  forbids such variables to overlap.
+- **inline** (`inline.go`), described below.
+- **tests** (`tests.go`), an instruction pass of PL/I's own: a test of
+  what the condition codes already show is removed.
+
+**The register allocator** (`registers.go`, `webs.go`) was rewritten. A
+slot is no longer one candidate for the whole routine. Its stores and
+loads are divided into *webs*, each the stores and loads that can reach
+one another, and each web is a candidate of its own:
+
+- Webs are colored by an interference graph (Chaitin and Briggs) over
+  R0 to R11, with conservative coalescing of copies. A FLOAT BINARY(53)
+  web takes two adjacent registers. Candidates include longwords,
+  floating values, the addresses of parameters (loaded once at entry),
+  and the static link.
+- A register from R2 to R11 costs a save and a restore on every call, so
+  a web is given one only if its saving exceeds that cost.
+- The scratch registers R0 to R5 are shared with the code generator. The
+  allocator asks the code generator what each statement needs
+  (`codegen.Survey`, a dry run), and tells it which scratch registers
+  hold webs at each statement (`ir.Routine.Held`). The code generator
+  counts its own needs exactly (`codegen/fit.go`), and computes part of
+  an expression into the frame when too few registers are free.
+- The survey is taken with likely webs assumed to be in registers. After
+  coloring, `settle` finds the statements for which that assumption was
+  wrong and takes a scratch register back wherever fewer than two would
+  be free.
+- A slot whose address a run-time routine is given keeps its frame slot
+  as a home, written before the call and read back after it.
+- With `/DEBUG`, each declared variable is one web that is live
+  everywhere, so the debugger's table can name one place for it.
+
+**Inlining** (`inline.go`) replaces a call with a copy of the callee's
+blocks:
+
+- It runs on the whole program, callees first, after flatten.
+- Every slot of the callee becomes a new slot of the caller's frame. The
+  copy is made by reflection (`copier`), so that no field of any
+  statement type can be missed.
+- A read of the static link becomes the link that the call passed. A
+  parameter becomes its argument where the argument is a place that
+  cannot move during the call; otherwise the argument's address is
+  stored in the parameter's new slot, as a call would compute it.
+- Each expansion is checked with `ir.Check` and undone if the check
+  fails.
+- Nothing is expanded under `/DEBUG`, or in a program that uses
+  ONARGSLIST or calls LIB$ESTABLISH or LIB$REVERT (such a program can
+  see how many frames lie between a condition and its handler).
+
+A traceback must still show a row for the procedure. Each copied block
+records whose code it is (`ir.Block.Inline`), and the record travels
+through four layers:
+
+1. The code generator brackets each stretch of copied code with two
+   comments (`dbgtable.InlineBegin`, `InlineEnd`).
+2. govax's MACRO writes each comment as a routine begin record of the
+   no-call kind, named `NAME%INLINE%line` or `%ENDINLINE`
+   (`asm/compilerline.go`).
+3. The debug symbol reader removes those records from the routines and
+   keeps the stretches of addresses (`dbgsym/inline.go`).
+4. The traceback shows a PC inside a stretch as the callee's row,
+   followed by a row for each expanded call (`TraceName.Callers`).
+
+**The storage analysis** (`effects.go`) gained one rule for inlined
+code: a descriptor that a routine's own statements read, or whose
+address the routine keeps, gives away the addresses stored in it, as a
+descriptor passed to a call does.
+
+**Testing** added three things to section 15.4:
+
+- **Random programs.** `TestPLIOptimizerRandom` (`internal/console`)
+  generates programs of the shapes the passes work on, and runs each
+  with and without `/OPTIMIZE`. The two outputs must match.
+- **The code generator checks the allocator.** With
+  `codegen.VerifyRegisters` set, as the tests set it, every statement's
+  code is checked against what the allocator said it must leave
+  unchanged.
+- **Saved registers.** A check in the measuring build confirms at every
+  `RET` that R2 to R11 are restored (`testdata/opt205/measure`).
+
+The random programs found faults that the corpus could not, including
+one in PLIGRTL that predates the optimizer: a GOTO out of an ON-unit to
+a label of the block in which the condition was raised was lost, because
+`$UNWIND` does nothing for a depth of 0. `testdata/pli/ongoto.pli` now
+tests that case.
+
+**Results.** References are data reads and writes, counted by a
+measuring build (`testdata/opt205/README.md`). The baseline is the
+compiler as Phase 131 left it, with `/OPTIMIZE`:
+
+| | Instructions | References |
+| --- | ---: | ---: |
+| The 17 kernels | −12.7% | −12.4% |
+| The corpus (159 programs) | −2.6% | −3.6% |
+| PCALC's test session | −14.8% | −51.1% |
+
+The corpus changes least because its programs spend most of their time
+in PLIGRTL. PCALC changes most because it is made of small procedures
+that pass structures by reference.
+
 ## 16. Listings and the debugger
 
 Phase 132 (`planning/PHASE-132 - PLI compiler usability.md`) gave the

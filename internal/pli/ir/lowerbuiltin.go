@@ -136,6 +136,9 @@ func (l *lowerer) binaryBuiltin(e *sema.BuiltinCall) Value {
 	case sema.FnPageno:
 		return l.callValue(PagenoRtn, l.long(e.Args[0]))
 	case sema.FnOnargslist:
+		// The program can see the mechanism array: Program.SeesFrames.
+		l.ctx.prog.SeesFrames = true
+
 		return l.onArgs()
 	case sema.FnAddr:
 		// ADDR(x): x's address, a POINTER (9.5); a whole controlled

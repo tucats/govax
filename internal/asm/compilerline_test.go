@@ -294,3 +294,111 @@ func TestPLITracebackTable(t *testing.T) {
 		t.Errorf("under /DEBUG, %d line-number records in the traceback records", len(got))
 	}
 }
+
+// pliInlineSource is a MACRO file as the PL/I compiler writes one under
+// /OPTIMIZE when calls were expanded in line: MAIN, with MAIN.OUTER's code
+// in it for the call on line 3, and MAIN.OUTER.BEGIN$8's inside that for the
+// call on line 9, each stretch between the compiler's two comments; the
+// marker at the top unless marker is false, and .ENABLE DEBUG if debug.
+func pliInlineSource(marker, debug bool) string {
+	var b strings.Builder
+
+	b.WriteString("\t.TITLE\tMAIN\n\t.IDENT\t/01/\n")
+
+	if marker {
+		b.WriteString(plitable.PLIMarker + "\n")
+	}
+
+	if debug {
+		b.WriteString("\t.ENABLE\tDEBUG\n")
+	}
+
+	b.WriteString("\t.PSECT\t$CODE,PIC,CON,REL,LCL,SHR,EXE,RD,NOWRT,LONG\n" +
+		";    1  MAIN: PROCEDURE OPTIONS(MAIN);\n" +
+		"\t.ENTRY\tMAIN,^M<>\n" + // 0: the mask, 2 bytes
+		";    3      CALL OUTER;\n" +
+		"\tCLRL\tR0\n" + // 2
+		plitable.InlineBegin("MAIN.OUTER", 3) + "\n" + // 4
+		plitable.RepeatLine(7) + "\n" +
+		"\tCLRL\tR1\n" + // 4
+		plitable.InlineBegin("MAIN.OUTER.BEGIN$8", 9) + "\n" + // 6
+		plitable.RepeatLine(8) + "\n" +
+		"\tCLRL\tR2\n" + // 6
+		plitable.InlineEnd() + "\n" + // 8
+		plitable.InlineEnd() + "\n" + // 8
+		plitable.RepeatLine(3) + "\n" +
+		"\tRET\n" + // 8
+		"\t.END\tMAIN\n")
+
+	return b.String()
+}
+
+// TestPLIInlineRecords holds the records govax's MACRO writes for code a
+// PL/I program's /OPTIMIZE expanded in line (compilerline.go): after the
+// routines' begin records, a begin record of a routine entered without a
+// call where each stretch starts, named for the routine the code came from
+// (as a traceback names it) and the line of the call, and one where it
+// ends, in the order of the compiler's comments. None without the marker
+// or under /DEBUG.
+func TestPLIInlineRecords(t *testing.T) {
+	type mark struct {
+		name   string
+		noCall bool
+		offset uint32
+	}
+
+	marks := func(m *obj.Module) []mark {
+		var groups [][]obj.Command
+
+		for _, r := range m.Records {
+			if tir, ok := r.(*obj.TIR); ok && tir.Type == obj.RecTBT {
+				groups = append(groups, tir.Commands)
+			}
+		}
+
+		recs, _, err := obj.DecodeDST(groups)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var list []mark
+
+		for _, r := range recs {
+			if r.Type != obj.DSTRoutineBegin || len(r.Addresses) != 1 || len(r.Addresses[0].Commands) == 0 {
+				continue
+			}
+
+			list = append(list, mark{r.Name(), r.Data[0]&0x80 != 0, r.Addresses[0].Commands[0].Value})
+		}
+
+		return list
+	}
+
+	want := []mark{
+		{"MAIN", false, 0},
+		{"OUTER%INLINE%3", true, 4},
+		{"BEGIN%8%INLINE%9", true, 6},
+		{"%ENDINLINE", true, 8},
+		{"%ENDINLINE", true, 8},
+	}
+
+	if got := marks(fortranLineObject(t, pliInlineSource(true, false))); !slices.Equal(got, want) {
+		t.Errorf("the routine records are %+v, want %+v", got, want)
+	}
+
+	// The names come back apart.
+	if routine, line, ok := plitable.InlineName(want[2].name); !ok || routine != "BEGIN%8" || line != 9 {
+		t.Errorf("InlineName(%q) = %q, %d, %v", want[2].name, routine, line, ok)
+	}
+
+	for what, src := range map[string]string{
+		"without the marker": pliInlineSource(false, false),
+		"under /DEBUG":       pliInlineSource(true, true),
+	} {
+		for _, m := range marks(fortranLineObject(t, src)) {
+			if m.noCall && m.name != "" {
+				t.Errorf("%s, there is a record %+v", what, m)
+			}
+		}
+	}
+}

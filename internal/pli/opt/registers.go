@@ -275,6 +275,10 @@ func Registers(r *ir.Routine, s *Storage) {
 		return
 	}
 
+	// Each read is rewritten for the web it belongs to, in place: so no
+	// two statements may hold the same value node (unshare.go).
+	unshare(r)
+
 	a := &allocator{r: r, s: s, g: NewGraph(r)}
 
 	if !a.findCandidates() {
@@ -286,6 +290,7 @@ func Registers(r *ir.Routine, s *Storage) {
 	a.weigh()
 	a.scratch()
 	a.color()
+	a.settle()
 	a.rewrite()
 }
 
@@ -403,6 +408,11 @@ type allocator struct {
 	// decided.
 	scratchAt map[site]uint8
 	inMask    [numRegs]bool
+
+	// assumed are the slots the survey of the statements' needs took to
+	// be in registers (survey), which settle checks against what the
+	// coloring gave.
+	assumed map[*ir.Slot]bool
 }
 
 // copyPair is a plain assignment of one web to another, X = Y.
@@ -878,16 +888,17 @@ func (a *allocator) scratch() {
 // for is, for the length of the survey, marked as a register cell (in a
 // register the code generator's own values never use). The answer is
 // then right for the webs that do get registers, which is most of them,
-// and a little low for a statement whose web doesn't; the code generator
-// counts again as it writes the real code (codegen's fit.go), so a low
-// answer costs at most a value computed into the frame, never a wrong
-// program.
+// and too low for a statement whose web doesn't. Which slots were taken
+// for registers is kept (assumed), and once the coloring is done settle
+// goes over the statements the guess was wrong for.
 func (a *allocator) survey() map[any]codegen.Scratch {
 	was := map[*ir.Slot]ir.Slot{}
+	a.assumed = map[*ir.Slot]bool{}
 
 	for w, x := range a.webs {
 		if _, done := was[x.slot]; !done && a.saving[w] > 0 {
 			was[x.slot] = *x.slot
+			a.assumed[x.slot] = true
 			x.slot.InRegister, x.slot.Register, x.slot.Arg = true, numRegs-a.width[w], 0
 		}
 	}
@@ -1326,6 +1337,113 @@ func (a *allocator) color() {
 		}
 
 		a.register[w] = a.register[last]
+	}
+}
+
+// settle makes sure, now that the webs' registers are decided, that every
+// statement's code still has the scratch registers it needs, and takes
+// registers back from webs where it doesn't.
+//
+// While coloring, a web is given a scratch register only if every
+// statement it is busy at keeps the registers its code needs (fits). But
+// what a statement needs was asked of the code generator with every
+// promising slot written as a register (survey), and not every web gets
+// one: some lose out in the coloring, and some are given a register and
+// then lose it because it wouldn't earn its place in the entry mask. For
+//
+//	A(I) = A(J) + 1
+//
+// with I and J taken to be in registers the answer is "no register
+// needed": ADDL3 #1,A[R7],A[R6]. With J in the frame after all, the code
+// must load J to index by it, and needs one. If by then webs hold all six
+// scratch registers across the statement, which a need of none allowed,
+// there is nowhere to load it: the code generator would stop the
+// compilation ("out of registers").
+//
+// The code generator can write any statement with two scratch registers
+// free, computing parts of it into the frame if it must (codegen's
+// fit.go). So the rule here: a statement that touches a web the survey
+// took to be in a register and that has none must have two free. Where it
+// hasn't, the web that would lose least gives up its scratch register
+// and stays in the frame (which is always possible: the frame slot is
+// where the value was before this pass). That web is then itself one the
+// survey was wrong about, so the check starts again; each round takes a
+// register from one web, so it ends.
+func (a *allocator) settle() {
+	// The webs a statement or terminator reads or stores, by place.
+	touched := func(here site) []int {
+		return slices.Concat(a.readsAt[here], a.storesAt[here])
+	}
+
+	// The scratch registers the webs busy at a place hold.
+	taken := func(here site) uint8 {
+		const scratch = 1<<numScratch - 1
+
+		var mask uint8
+
+		for _, w := range a.busyAt[here] {
+			if reg := a.register[w]; reg >= 0 {
+				mask |= uint8(a.units(w, reg) & scratch)
+			}
+		}
+
+		return mask
+	}
+
+	// Whether the code at a place may be short of registers.
+	short := func(here site) bool {
+		room := numScratch - bits.OnesCount8(taken(here))
+		if room >= 2 {
+			return false
+		}
+
+		if a.need[here] > room {
+			return true
+		}
+
+		for _, w := range touched(here) {
+			if a.register[w] < 0 && a.assumed[a.webs[w].slot] {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	// The places in a fixed order, so that the same program always
+	// compiles to the same code.
+	var places []site
+
+	for _, b := range a.g.Order {
+		for i := range len(b.Stmts) + 1 {
+			places = append(places, site{b, i})
+		}
+	}
+
+	for again := true; again; {
+		again = false
+
+		for _, here := range places {
+			if !short(here) {
+				continue
+			}
+
+			// The web in a scratch register here that saves least.
+			loser := -1
+
+			for _, w := range a.busyAt[here] {
+				if reg := a.register[w]; reg >= 0 && reg < numScratch && (loser < 0 || a.saving[w] < a.saving[loser]) {
+					loser = w
+				}
+			}
+
+			if loser < 0 {
+				break
+			}
+
+			a.register[loser] = -1
+			again = true
+		}
 	}
 }
 

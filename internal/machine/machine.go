@@ -671,8 +671,16 @@ func (m *Machine) newRTL() *corevms.Environment {
 
 		n := icbs[0].Debug.TraceName(pc, exact)
 		routine, line := m.compilerTraceName(pc, exact, n)
+		name := corevms.TraceName{Module: n.Module, Routine: routine, Rel: n.Rel, Line: line}
 
-		return corevms.TraceName{Module: n.Module, Routine: routine, Rel: n.Rel, Line: line}
+		// The rows of the calls PL/I's /OPTIMIZE expanded in line
+		// around the PC, which the table names as they are to be
+		// shown.
+		for _, c := range n.Callers {
+			name.Callers = append(name.Callers, corevms.TraceName{Module: c.Module, Routine: c.Routine, Rel: c.Rel, Line: c.Line})
+		}
+
+		return name
 	}
 
 	// LIB$FIND_IMAGE_SYMBOL activates a shareable image during a run

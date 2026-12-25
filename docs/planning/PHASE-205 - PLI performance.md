@@ -39,6 +39,29 @@ author, as found:
   without their code addresses (the messages' PCs and the tracebacks' last
   two columns). Real MACRO hasn't assembled this phase's forms. A round 4
   (`testdata/pli137/README.md`) would settle both.
+- **What a call expanded in line can't hide** (subtask 9). A handler
+  that reads the mechanism array's depth sees a condition raised in an
+  expanded procedure one frame nearer. A program that uses ONARGSLIST, or
+  calls LIB$ESTABLISH or LIB$REVERT, is compiled with nothing expanded;
+  a handler in another module (MACRO's or FORTRAN's, established around
+  a PL/I routine) still sees the difference. PLI-MANUAL.md's chapter 15
+  must say so at the close-out. There is no qualifier to turn expansion
+  off by itself (`/NOOPTIMIZE` turns everything off): a
+  `/OPTIMIZE=NOINLINE`, if the author wants one, is a small change.
+- **PLIGRTL's GOTO to a label of the condition's own block, on VMS**
+  (subtask 9's first bug). For an exception the handler's change of the
+  signal array's PC is by the Internals book; for a condition signaled
+  by a call of LIB$SIGNAL in that block, PLIGRTL replaces the return
+  address in LIB$SIGNAL's frame, which rests on LIB$SIGNAL returning by
+  a RET through its own frame when a handler continues. govax's does;
+  VMS's is unconfirmed. A case for round 4 (`testdata/pli/ongoto.pli` is
+  the program).
+- **Procedures that aren't expanded and could be:** one that makes a
+  string of a computed length on the stack within a statement (75 of
+  PCALC's call sites: the room is given back by the statement itself,
+  so only block-long room need refuse), and calls between modules,
+  which a compiler of one module at a time can't expand (1.19 million of
+  PCALC's 2.2 million calls).
 - **A GOTO to a label array's element, in a routine longer than 32,767
   bytes.** Such a routine's long jumps are `JMP`s now (the progress log's
   subtask 6, "Found on the way"), but a `CASEL`'s table holds word
@@ -315,7 +338,7 @@ what it changed:
 8. **Loops**: induction variables of any linear subscript, element
    addresses stepped.
 9. **Inlining**: small procedures of the compilation and begin blocks,
-   with the traceback's record of them (Decision 10).
+   with the traceback's record of them (Decision 10). (done 2026-12-24)
 10. **PLIGRTL**: the string routines' loops and the stream output path.
 11. **Close-out**: the final table, the manuals, PLAN.md.
 
@@ -646,6 +669,8 @@ opportunities not mentioned so far, feel free to add them"):
   | whole variables in pieces | -10.8%, -8.0% | -1.5%, -2.2% | -1.9%, -30.7% |
   | 6(b), scratch registers | -11.1%, -8.5% | -1.5%, -2.3% | -3.2%, -31.9% |
   | 6(e), addresses | -12.0%, -9.3% | -2.1%, -2.5% | -3.1%, -34.1% |
+  | 6(d), floating values | -11.6%, -10.1% | -2.2%, -3.5% | -4.8%, -37.2% |
+  | 9, calls expanded in line | -12.7%, -12.4% | -2.6%, -3.6% | -14.8%, -51.1% |
 
   (The corpus is 159 programs now, `unwindreg` among them.) The earlier
   entries' figures are by the count of their day.
@@ -710,3 +735,149 @@ opportunities not mentioned so far, feel free to add them"):
     programs both ways; the saved registers checked again; `go test
     ./...` (the multiuser tests by themselves first, the host being a
     smaller one today). The images written in PL/I are rebuilt.
+- **2026-12-24, subtask 9: calls expanded in line.** Against the
+  baseline: the kernels -12.7% instructions and -12.4% references
+  (`nested` -43.5% and -77.6%, `hashtab` -34.9% and -43.6%, `sorting`
+  -22.9% and -16.3%, `stencil` -36.3% and -53.2%, `fmatrix` -51.5% and
+  -70.9%); the corpus -2.6% and -3.6%; PCALC -14.8% and -51.1%
+  (63,383,671 instructions, 90,628,128 references; its code 221,183
+  bytes, from 161,279).
+  - **The pass** (`opt/inline.go`, whose opening comment is the full
+    account) works on the whole program, after rotate and flatten and
+    before everything else, callees first. A call is replaced by a copy
+    of the callee's blocks, its slots new slots of the caller's frame,
+    its constants copied once for each caller. The entry code's save of
+    the static link goes, every read of it the link the call passed
+    (the caller's own frame pointer, where the caller is the block the
+    callee is declared in: an outer block's variable is then the
+    caller's own). Each RETURN is a jump to what followed the call, the
+    function's value in the place the call wanted it, which stands for
+    the callee's result slot unless an argument names it.
+  - **A parameter becomes its argument** where the argument is a place
+    that stays put (a variable, a temporary, a STATIC, an outer block's
+    variable, the caller's own parameter passed on): then nothing takes
+    the variable's address, and it can have a register. An element
+    chosen by a subscript is found once into the parameter's slot, as a
+    call finds it, since the callee may change the subscript. An
+    external procedure of the same file keeps every parameter an
+    address: the caller's declaration of it needn't agree with it.
+  - **The copier works by reflection.** A copy that missed one field of
+    one statement type would leave copied code storing into the
+    callee's frame; by reflection every field is copied, of statement
+    types not yet written too. It is also how the pass looks through
+    code.
+  - **Each expansion is checked** (`ir.Check`) and undone if it left
+    the caller incorrect: tried again with every parameter an address
+    and the value copied, then left a call. None of PCALC's 574 needed
+    the second try.
+  - **What is expanded:** a routine of 64 statements or fewer, at every
+    call; an internal one of up to 600 at its only call, the original
+    then taken out, as is any internal routine whose every call was
+    expanded (45 of PCALC's). 40 was the first limit: 64 took PCALC from
+    -47.0% of the baseline's references to -51.2%, with COMPLEX_VALUE,
+    R_ADD, and R_DIV, called 400,000 times; 100 and 160 added 0.1 and
+    0.9 points more for 5% and 14% more code. PCALC's procedures are
+    external ones, several to a file, so the single-call rule finds
+    little there.
+  - **What isn't** (`examine`, `refusal`): the main procedure, ON-units,
+    procedures with ENTRY or ON statements, with blocks of their own
+    still called, that make room on the stack, that make or go through
+    LABEL values or leave by a GOTO, or whose OPTIONS(UNDERFLOW) differs
+    from the caller's; calls through ENTRY variables; a routine into
+    itself. Nothing under `/DEBUG`. And nothing in a program that can
+    see frames: one that uses ONARGSLIST (the corpus's `oncode` prints
+    "depth 1: one call away from its establisher", which an expanded
+    DIVIDE would make depth 0) or calls LIB$ESTABLISH or LIB$REVERT
+    (`handlers`: a begin block's LIB$ESTABLISH, expanded, replaced the
+    main procedure's own handler, and its ON-units stopped working).
+  - **Tracebacks keep their rows** (Decision 10, made exact). Each copied
+    block says whose code it is and for the call on which line
+    (`ir.Block.Inline`, nested where a copy holds a copy); the code
+    generator brackets each stretch with two comments
+    (`dbgtable.InlineBegin`, `InlineEnd`); govax's MACRO writes each as
+    a routine begin record of the kind for a routine entered without a
+    call, named `NAME%INLINE%line` and `%ENDINLINE`
+    (`asm/compilerline.go`); the debug symbol reader takes them back out
+    of the routines and keeps the stretches (`dbgsym/inline.go`); and
+    the traceback shows a PC in one as the callee's row at its own line
+    and then a row for each call that was expanded, at the call's line,
+    with the same PC (`TraceName.Callers`). `blktrace` and `deeptrace`
+    print the same rows both ways. Source lines' text is still written
+    once: a copied line's mark is only its number (`ir.Line.Inlined`).
+    A reader that knows nothing of the records sees routines with odd
+    names; VMS's own tools haven't been shown them (a case for round 4).
+  - **Found on the way, four bugs,** fixing each of which the author's
+    word of 2026-12-24 put in scope (two older than the phase, two of
+    its own making).
+    1. **PLIGRTL lost a GOTO out of an ON-unit to a label of the block
+       the condition was raised in** (before this phase, with or
+       without `/OPTIMIZE`):
+
+           ON ZERODIVIDE GOTO RECOVER;
+           I = 1 / N;
+           PUT SKIP LIST('not reached');     /* was reached */
+           RECOVER:
+
+       PLIG$$UNWIND_TO asked `$UNWIND` for a depth of 0, and for that
+       depth "no unwind occurs and $UNWIND returns a successful
+       condition value" (the System Services manual), new PC or not:
+       the handler returned and the program went on after the divide.
+       The random programs' ON-units all end in such a GOTO, and both
+       builds went wrong alike, so the comparison passed; `nonlocal`'s
+       case falls into its label anyway. Expanding a begin block made
+       its conditions the procedure's own, depth 0 where they had been
+       depth 1, and the two builds parted. Now, at depth 0, PLIGRTL
+       makes the condition go on at the label: an exception's PC in the
+       signal array is the label, and a call of LIB$SIGNAL returns to it
+       (`plirtl_condition.mar`'s HERE; "Where things stand" has what is
+       unconfirmed). `testdata/pli/ongoto.pli` holds eight such GOTOs;
+       before the fix it printed "not reached" six times.
+    2. **The register allocator could leave a statement no register**
+       (this phase's, subtask 6(e)'s survey): "codegen: out of
+       registers", one random program in 1,600 once procedures were
+       expanded. What a statement needs is asked with likely webs
+       written as registers; a web that then got none (or got one and
+       lost it for not earning its save) left the answer too low, and
+       an answer of "none" let webs take all six scratch registers
+       across the statement. `settle`, after the coloring, takes a
+       scratch register back from the web that saves least wherever a
+       statement touching such a web has fewer than two free
+       (`TestRegistersSettle`, with the program). The message now names
+       the statement.
+    3. **Lowering uses one value node in several statements, and the
+       register allocator rewrote one in place** (this phase's
+       allocator met lowering's habit): ABS's operand is one node in
+       the test, the negation, and the use, and rewriting the
+       negation's read to the first life's register changed the use's
+       read with it, which belonged to the second life. One random
+       program in 4,800, and HEAD's compiler had it too. Every
+       statement now gets value trees of its own before the passes run
+       and again before the allocator (`opt/unshare.go`, `TestUnshare`).
+    4. **An address read out of a descriptor wasn't known to be in
+       use** (new with expansion; a PCALC module's test driver, PPARSE,
+       printed a line short and then took an access violation). A
+       function of a VARYING value is given a descriptor of the place
+       for it, which the caller builds in its frame. The storage
+       analysis counts an address put in a descriptor as taken only
+       where the descriptor is handed to a call. Expanded, the function's
+       code reads the address out of the caller's descriptor itself and
+       stores through it, and with no call left the analysis took the
+       place for private: a length read before the store was used after
+       it. A descriptor the routine's own statements read, or whose
+       address it keeps, now gives its addresses away as one passed to a
+       call does (`effects.go`'s `read`, `Summarize`).
+  - **The corpus is 161 programs:** `ongoto`, and `inlined`, fifteen
+    ways an expanded call could differ from a call (an argument changed,
+    an element chosen at the call, a parameter and its variable as one
+    storage, parameters passed on, copies, functions of each kind,
+    begin blocks left by RETURN, INITIAL at each call, recursion, an
+    external procedure).
+  - **Tests:** `TestInline`, `TestInlineArguments`, `TestInlineRefusals`,
+    `TestInlineSizes`, `TestInlineKeepsWholeRoutines`, `TestInlineMarks`,
+    `TestInlineDescriptors`, `TestCopier`; `TestPLIInlineRecords` (asm), `TestInlines` and
+    `TestTraceNameInlined` (dbgsym), `TestTracebackDump_inlined`
+    (corevms), `TestInlineMarks` (dbgtable); 4,800 random programs both
+    ways; the saved registers checked again; `go test ./...` (the
+    multiuser tests first, by themselves). PLIGRTL (no new entry) and
+    the images written in PL/I are rebuilt.
+

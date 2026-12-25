@@ -1,6 +1,7 @@
 package opt
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -100,6 +101,14 @@ func generate(t *testing.T, prog compiled, optimize bool) []string {
 	return code
 }
 
+// optimizeCalls runs every pass on a program but the expansion of calls
+// in line: for a test of the code a call and a called routine get
+// (linkage, the registers around a call), whose small procedures Optimize
+// would expand, leaving no call to look at.
+func optimizeCalls(prog compiled) {
+	run(prog.Program, Passes)
+}
+
 const squares = `SQUARES: PROCEDURE OPTIONS(MAIN);
     DECLARE (I, S) FIXED BINARY(31);
     S = 0;
@@ -165,18 +174,27 @@ func TestOptimizeKeepsRoutinesCorrect(t *testing.T) {
 	}
 }
 
-// TestNames: the names are the passes', IR passes first.
+// TestNames: the names are the passes', IR passes first, with "inline",
+// which works on the whole program, where Optimize runs it: after
+// flatten.
 func TestNames(t *testing.T) {
 	t.Parallel()
 
-	names := Names()
-	if len(names) != len(Passes)+len(CodePasses) {
-		t.Fatalf("Names() = %q, want %d names", names, len(Passes)+len(CodePasses))
+	var want []string
+
+	for _, p := range Passes {
+		want = append(want, p.Name)
+
+		if p.Name == "flatten" {
+			want = append(want, "inline")
+		}
 	}
 
-	for i, p := range Passes {
-		if names[i] != p.Name {
-			t.Errorf("Names()[%d] = %q, want %q", i, names[i], p.Name)
-		}
+	for _, p := range CodePasses {
+		want = append(want, p.Name)
+	}
+
+	if names := Names(); !slices.Equal(names, want) {
+		t.Errorf("Names() = %q, want %q", names, want)
 	}
 }
