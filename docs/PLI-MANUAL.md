@@ -5560,8 +5560,8 @@ names the passes that ran:
 
 ```text
 ; Optimized by /OPTIMIZE's passes: rotate, flatten, inline, forward, simplify, forward, linkage, forward, simplify, forward, moves,
-; common subexpressions, loop invariants, forward, loop invariants, forward, strength reduction, registers, peephole, tests,
-; branches
+; common subexpressions, loop invariants, forward, loop invariants, forward, strength reduction, loop elements, registers, peephole,
+; tests, branches
 ```
 
 ### 15.1 Optimizations performed
@@ -5582,17 +5582,21 @@ Without `/OPTIMIZE`, each iteration of the inner loop executes 14
 instructions: four subscripts computed from I, J, and K in memory, plus
 the loop's own test, branch, increment, and jump. With `/OPTIMIZE`, the
 inner loop is six instructions, with its variables in registers and a
-single `AOBLEQ` to close it, and the program executes 57% fewer
-instructions:
+single `AOBLEQ` to close it. C(I, J), which is the same element on
+every iteration, is loaded into R11 before the loop and stored after it.
+The program executes 57% fewer instructions and makes 86% fewer
+references to memory:
 
 ```text
+        MOVL    MATMUL.C-164(FP)[R10],R11 ; C(I, J), held in R11
 MATMUL.$3:
-        ADDL3   R9,R10,R0               ; I*40 + K, I*40 kept in R9
-        MULL3   R10,#40,R1              ; K*40 + J
-        ADDL2   R8,R1
+        ADDL3   R8,R9,R0                ; I*40 + K, I*40 kept in R8
+        MULL3   R9,#40,R1               ; K*40 + J
+        ADDL2   R7,R1
         MULL3   MATMUL.A-164(FP)[R0],MATMUL.B-164(FP)[R1],R0
-        ADDL2   R0,MATMUL.C-164(FP)[R11] ; C(I, J), its subscript in R11
-        AOBLEQ  #40,R10,MATMUL.$3
+        ADDL2   R0,R11
+        AOBLEQ  #40,R9,MATMUL.$3
+        MOVL    R11,MATMUL.C-164(FP)[R10]
 ```
 
 The optimizer performs the following optimizations:
@@ -5623,6 +5627,12 @@ The optimizer performs the following optimizations:
 - **Element offsets are stepped with their loops.** The byte offset of a
   packed decimal or character element is incremented with the loop
   instead of being computed by multiplication at every reference.
+- **An array element used throughout a loop is held in a register.** An
+  element whose subscripts do not change in a loop, and that the loop
+  reads or stores on every iteration, is loaded before the loop and
+  stored after it, provided nothing else in the loop can reach the
+  array (no call that could, no second element of the same array, and
+  the array's address not taken).
 - **Values are kept in registers, R0 to R11.** Each separate use of a
   variable (from an assignment to the last reference to that value) is
   given a register of its own where that saves more than it costs, so
@@ -5692,8 +5702,8 @@ preheader, or into the routine that called its procedure.
 Compiled with `/DEBUG` as well, a program is easier for the debugger to
 follow: each declared variable that is kept in a register has that one
 register for the whole of its routine, which is where the debugger looks
-for it; FLOAT variables stay in the frame; and no procedure is expanded
-in line. The debugger can still show a value that the program has not
+for it; FLOAT variables stay in the frame; no array element is held in a
+register through a loop; and no procedure is expanded in line. The debugger can still show a value that the program has not
 yet stored, or step through statements in an unexpected order. To follow
 a program one statement at a time, compile it with `/NOOPTIMIZE`.
 

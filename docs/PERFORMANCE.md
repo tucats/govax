@@ -884,8 +884,8 @@ quadwords (-17 points of PCALC's references), calls expanded in line
 step (-13), floating values, addresses, and live ranges in registers (-8
 together), and the string functions' tables (-2).
 
-The result: the kernels -13.4% instructions and -13.3% references, the
-corpus -3.0% and -3.8% (it spends most of its time in PLIGRTL's stream
+The result: the kernels -13.4% instructions and -14.3% references, the
+corpus -3.0% and -4.2% (it spends most of its time in PLIGRTL's stream
 output, which the earlier study below describes), PCALC -16.4% and
 -53.6%. `planning/PHASE-205 - PLI performance.md` has each step's
 figures and what is left.

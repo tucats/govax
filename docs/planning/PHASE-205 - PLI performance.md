@@ -1,7 +1,7 @@
 # Phase 205 — PL/I performance
 
 **Status:** done 2026-12-24, as far as it went: subtasks 1 to 4, 6
-(but its step (c)), 9, and 10's string routines; "Where things stand"
+(but its step (c)), 8's held elements, 9, and 10's string routines; "Where things stand"
 has what is left. Planned 2026-12-24, at the author's request. Needs
 Phase 131 (the PL/I optimizer), whose decisions stand here unless a
 decision below says otherwise. No PL/I compiler on VMS is available to
@@ -36,19 +36,20 @@ Closed 2026-12-24. Against the compiler as Phase 131 left it, with
 
 | | Before | After | Change |
 |---|---|---|---|
-| The 17 kernels | 8,473,689, 12,271,987 | 7,336,115, 10,645,327 | -13.4%, -13.3% |
-| The corpus, 159 programs | 1,510,193, 4,222,473 | 1,465,264, 4,060,087 | -3.0%, -3.8% |
+| The 17 kernels | 8,473,689, 12,271,987 | 7,339,315, 10,520,529 | -13.4%, -14.3% |
+| The corpus, 159 programs | 1,510,193, 4,222,473 | 1,465,182, 4,046,911 | -3.0%, -4.2% |
 | PCALC's session | 74,393,117, 185,443,272 | 62,226,879, 86,009,924 | -16.4%, -53.6% |
 
 The progress log has each subtask's share. The subtasks not done, each
 still worth doing, in the order of what they would give:
 
-- **Subtask 8, loops.** An array element that a loop adds into (`C(I,
-  J)` in `matmul`'s inner loop) is read and written in memory on every
-  trip; held in a register for the loop, with its address fixed, it
-  would halve `matmul`'s references. A subscript's `K * 40` is still a
-  multiplication on each trip. `matmul` and `sieve` have hardly moved in
-  this phase.
+- **The rest of subtask 8, loops.** A subscript's `K * 40` is still a
+  multiplication on each trip, and an array walked by a loop isn't
+  reached through a stepped address: `sieve` has hardly moved in this
+  phase. An element is held through a loop only where each use of it is
+  written the same way; `C(I, J)` computed into two different
+  temporaries in two blocks of a loop is taken for two elements (a
+  pass that numbered values would know better).
 - **Subtask 6(c), FIXED BINARY(15) and (7) in registers.** `I = I + 1`
   on a word is still three instructions and two references.
 - **Subtask 7, common values across blocks**, and the two smaller items
@@ -376,7 +377,8 @@ what it changed:
 7. **Common values across blocks**, addresses among them, and reachable
    storage read once in a statement.
 8. **Loops**: induction variables of any linear subscript, element
-   addresses stepped.
+   addresses stepped. (Of this, only an element held in a register
+   through its loop, done 2026-12-24: the progress log's last entry.)
 9. **Inlining**: small procedures of the compilation and begin blocks,
    with the traceback's record of them (Decision 10). (done 2026-12-24)
 10. **PLIGRTL**: the string routines' loops (done 2026-12-24) and the
@@ -715,6 +717,7 @@ opportunities not mentioned so far, feel free to add them"):
   | 6(d), floating values | -11.6%, -10.1% | -2.2%, -3.5% | -4.8%, -37.2% |
   | 9, calls expanded in line | -12.7%, -12.4% | -2.6%, -3.6% | -14.8%, -51.1% |
   | 10, string tables | -13.4%, -13.3% | -3.0%, -3.8% | -16.4%, -53.6% |
+  | 8, elements held in loops | -13.4%, -14.3% | -3.0%, -4.2% | -16.4%, -53.6% |
 
   (The corpus is 159 programs now, `unwindreg` among them.) The earlier
   entries' figures are by the count of their day.
@@ -951,4 +954,31 @@ opportunities not mentioned so far, feel free to add them"):
     ways; 1,600 random programs; `go test ./...`. PLIGRTL (three new
     entries) and the images written in PL/I are rebuilt; PLI-MANUAL.md's
     and PLI-INTERNALS.md's tables of the entries have them.
+- **2026-12-24, subtask 8, in part: an element held through its loop**
+  (after the close-out, there being room for one more; the documents are
+  brought up to it). `matmul` is -47.4% of the baseline's references
+  (it had been -1.2%), the kernels -13.4% instructions and -14.3%
+  references; PCALC is unchanged.
+  - **The pass** (`opt/elements.go`, "loop elements", before the
+    register allocator). `C(I, J) = C(I, J) + A(I, K) * B(K, J)` reads
+    and writes one element on every trip of the K loop. The element is
+    loaded into a new temporary in a preheader, every access in the loop
+    becomes the temporary's, and a block on each edge out of the loop
+    stores it back; the allocator gives the temporary a register.
+    Innermost loops first; what a loop leaves at its edges is an access
+    for the loop around it.
+  - **When:** every mention of the slot in the loop is one element,
+    written one way, a longword or a floating value; the subscript's
+    slots unchanged in the loop; nothing else in the loop able to touch
+    the slot (`Storage.Touches`); the slot's address not taken, not
+    reached by a nested routine, not ON-visible; an access on every
+    trip; no block of the routine a non-local GOTO comes into. A
+    floating element is moved by floating moves, so that its temporary
+    can have a register, and so only where the loop reads it on every
+    trip (the load would otherwise fault on an element never set, where
+    the program wouldn't). Nothing under `/DEBUG`.
+  - **Tests:** `TestLoopElements`, `TestLoopElementsRefusals`; the
+    corpus's new `held.pli`, ten ways it could go wrong, each with the
+    value the loop must leave; 4,800 random programs both ways; `go test
+    ./...`. The images written in PL/I are rebuilt.
 

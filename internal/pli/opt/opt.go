@@ -64,6 +64,10 @@ type Pass struct {
 //     byte offset stepped with its loop rather than multiplied on each
 //     reference;
 //
+//   - loop elements (elements.go): an array element a loop reads or adds
+//     into on every trip, its subscript fixed there, held in a temporary
+//     for the loop, loaded before it and stored after;
+//
 //   - registers (registers.go): each value's separate lives given
 //     registers, R0 to R11, where that saves more than it costs:
 //     longwords, floating values, parameters' addresses, the static link.
@@ -91,6 +95,7 @@ var Passes = []Pass{
 	{"loop invariants", LoopInvariants},
 	{"forward", Forward},
 	{"strength reduction", StrengthReduction},
+	{"loop elements", LoopElements},
 	{"registers", Registers},
 }
 

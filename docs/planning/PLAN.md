@@ -3584,8 +3584,8 @@ Phase 205 went back to PL/I's `/OPTIMIZE` (Phase 131's) with memory
 references as the first measure and instructions as the second, govax
 measured against itself (a measuring build counts a program's own data
 reads and writes; `testdata/opt205`). Against Phase 131's compiler the
-17 kernels execute 13.4% fewer instructions and make 13.3% fewer
-references, the corpus 3.0% and 3.8%, and PCALC's session 16.4% and
+17 kernels execute 13.4% fewer instructions and make 14.3% fewer
+references, the corpus 3.0% and 4.2%, and PCALC's session 16.4% and
 53.6%.
 
 - **Lowering's hidden tests are blocks** (flatten), constants are
@@ -3603,6 +3603,9 @@ references, the corpus 3.0% and 3.8%, and PCALC's session 16.4% and
   in the traceback table, which `dbgsym` reads back. Nothing is expanded
   under `/DEBUG`, or in a program that uses ONARGSLIST or calls
   LIB$ESTABLISH or LIB$REVERT.
+- **An array element a loop keeps using** is held in a register for
+  the loop (`opt/elements.go`): a matrix product's inner loop makes half
+  the references.
 - **PLIGRTL**: TRANSLATE's, SEARCH's, and VERIFY's tables are made by
   the compiler where constants decide them (three `_T` entries, GSMATCH
   1,47).
@@ -3614,8 +3617,8 @@ references, the corpus 3.0% and 3.8%, and PCALC's session 16.4% and
   (`$UNWIND` does nothing for a depth of 0), and a routine longer than
   32,767 bytes didn't assemble, in PL/I or FORTRAN (`macgen.Far`).
 - **Left** (the phase doc's "Where things stand"): FIXED BINARY(15) in
-  registers, array elements held in registers through a loop and
-  subscripts stepped, common values across blocks, confined slots, the
+  registers, subscripts stepped with their loops, common values across
+  blocks, confined slots, the
   stream output path; a VMS round for the forms real MACRO hasn't seen.
 
 ## Candidate phases

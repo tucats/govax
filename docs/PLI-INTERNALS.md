@@ -3908,7 +3908,7 @@ between two of them):
 ```text
 rotate, flatten, inline, forward, simplify, forward, linkage, forward,
 simplify, forward, moves, common subexpressions, loop invariants, forward,
-loop invariants, forward, strength reduction, registers
+loop invariants, forward, strength reduction, loop elements, registers
 ```
 
 followed by the instruction passes `peephole`, `tests`, and `branches`.
@@ -3942,6 +3942,13 @@ register allocator.
   which change no register. An assignment of one whole variable to
   another is marked in lowering (`ir.Move.Whole`), because the language
   forbids such variables to overlap.
+- **loop elements** (`elements.go`). An array element with subscripts
+  that are fixed in a loop, and that the loop uses on every iteration,
+  is held in a new temporary for the loop: loaded in a preheader, and
+  stored back on each edge that leaves the loop. The allocator then
+  gives the temporary a register. The pass refuses a slot with a second
+  element in the loop, a slot whose address is taken, and a routine that
+  a non-local GOTO can enter.
 - **inline** (`inline.go`), described below.
 - **tests** (`tests.go`), an instruction pass of PL/I's own: a test of
   what the condition codes already show is removed.
@@ -4042,9 +4049,9 @@ compiler as Phase 131 left it, with `/OPTIMIZE`:
 
 | | Instructions | References |
 | --- | ---: | ---: |
-| The 17 kernels | −12.7% | −12.4% |
-| The corpus (159 programs) | −2.6% | −3.6% |
-| PCALC's test session | −14.8% | −51.1% |
+| The 17 kernels | −13.4% | −14.3% |
+| The corpus (159 programs) | −3.0% | −4.2% |
+| PCALC's test session | −16.4% | −53.6% |
 
 The corpus changes least because its programs spend most of their time
 in PLIGRTL. PCALC changes most because it is made of small procedures

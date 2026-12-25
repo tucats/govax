@@ -274,8 +274,9 @@ the follow-up list.
 Phase 205 (PL/I performance: `/OPTIMIZE` again, for fewer memory
 references: constants regrouped, live ranges colored over R0 to R11,
 small procedures expanded in line with their traceback rows kept
-(`opt/inline.go`, `dbgsym/inline.go`), TRANSLATE's and VERIFY's tables
-made when compiling; the kernels and the measuring build,
+(`opt/inline.go`, `dbgsym/inline.go`), an array element held in a
+register through its loop, TRANSLATE's and VERIFY's tables made when
+compiling; the kernels and the measuring build,
 `testdata/opt205`; `TestPLIOptimizerRandom`, programs compiled both ways
 at random) was planned and done 2026-12-24; its doc is
 `docs/planning/PHASE-205 - PLI performance.md`, its "Where things stand"

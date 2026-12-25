@@ -1,0 +1,129 @@
+/* An array element that a loop uses on every trip, its subscripts fixed
+   in the loop: /OPTIMIZE keeps it in a register for the loop, loading it
+   before and storing it after. The ways that could go wrong, each with
+   the value the loop must leave: a sum into an element, in a nest of
+   loops; a loop left early by LEAVE and by GOTO, the element stored on
+   the way out; two elements of one array that are the same element; a
+   subscript that moves in the loop; a floating element; a procedure
+   called in the loop that changes the element by its own name; an
+   element stored on some trips and read on all; a function that returns
+   from inside the loop; and an element passed to a procedure in the
+   loop. */
+HELD: PROCEDURE OPTIONS(MAIN);
+    DECLARE C(3, 3) FIXED BINARY(31), F(4) FLOAT BINARY(53), D(2) FIXED BINARY(31);
+    DECLARE (I, J, K, N) FIXED BINARY(31);
+
+    DO I = 1 TO 3;
+        DO J = 1 TO 3;
+            C(I, J) = 0;
+        END;
+    END;
+
+    /* C(I, J) is the sum of I * K + J for K from 1 to 4: 10 * I + 4 * J. */
+    DO I = 1 TO 3;
+        DO J = 1 TO 3;
+            DO K = 1 TO 4;
+                C(I, J) = C(I, J) + I * K + J;
+            END;
+        END;
+    END;
+    IF C(1, 1) = 14 & C(2, 3) = 32 & C(3, 1) = 34 THEN PUT SKIP LIST('a sum into an element');
+
+    /* 1 + 2 + ... + 6 is 21. */
+    C(1, 1) = 0;
+    DO K = 1 TO 10;
+        C(1, 1) = C(1, 1) + K;
+        IF C(1, 1) > 20 THEN LEAVE;
+    END;
+    IF C(1, 1) = 21 & K = 6 THEN PUT SKIP LIST('left by LEAVE');
+
+    /* 100 less 1, 2, 3, 4, and 5 is 85. */
+    C(2, 2) = 100;
+    DO K = 1 TO 10;
+        C(2, 2) = C(2, 2) - K;
+        IF C(2, 2) < 90 THEN GOTO OUT;
+    END;
+    PUT SKIP LIST('not reached');
+OUT:
+    IF C(2, 2) = 85 & K = 5 THEN PUT SKIP LIST('left by GOTO');
+
+    /* C(I, J) and C(J, I) are one element here: 1, then 4, 10, 22. */
+    I = 2;
+    J = 2;
+    C(2, 2) = 1;
+    DO K = 1 TO 3;
+        C(I, J) = C(I, J) + 1;
+        C(J, I) = C(J, I) * 2;
+    END;
+    IF C(2, 2) = 22 THEN PUT SKIP LIST('two names for one element');
+
+    /* The subscript moves: each element is added to once. */
+    DO I = 1 TO 3;
+        C(1, I) = I;
+    END;
+    J = 1;
+    DO K = 1 TO 3;
+        C(1, J) = C(1, J) + 10;
+        J = J + 1;
+    END;
+    IF C(1, 1) = 11 & C(1, 2) = 12 & C(1, 3) = 13 THEN PUT SKIP LIST('a subscript that moves');
+
+    /* 0.5 and 1 + 2 + 3 + 4. */
+    F(2) = 0.5E0;
+    DO K = 1 TO 4;
+        F(2) = F(2) + K;
+    END;
+    IF F(2) = 10.5E0 THEN PUT SKIP LIST('a floating element');
+
+    /* TWICE doubles C(3, 3) by its own name: 2, then 6, then 14. */
+    C(3, 3) = 0;
+    I = 3;
+    DO K = 1 TO 3;
+        C(I, I) = C(I, I) + 1;
+        CALL TWICE;
+    END;
+    IF C(3, 3) = 14 THEN PUT SKIP LIST('changed by a procedure in the loop');
+
+    /* N adds 5, 5, 6, 6, 7, 7; the element goes up on the even trips. */
+    C(1, 2) = 5;
+    N = 0;
+    DO K = 1 TO 6;
+        N = N + C(1, 2);
+        IF MOD(K, 2) = 0 THEN C(1, 2) = C(1, 2) + 1;
+    END;
+    IF N = 36 & C(1, 2) = 8 THEN PUT SKIP LIST('stored on some trips');
+
+    /* 1, 3, 6, 10, 15: past 10 on the fifth trip. */
+    IF FIRST_OVER(10) = 5 THEN PUT SKIP LIST('a RETURN in the loop');
+
+    /* 1 and BUMP's 1 are 2; 2 more and BUMP's 1 are 5. (D, not C: an
+       array whose element's address is passed anywhere has none of its
+       elements kept in a register.) */
+    D(2) = 0;
+    I = 2;
+    DO K = 1 TO 2;
+        D(I) = D(I) + K;
+        CALL BUMP(D(I));
+    END;
+    IF D(2) = 5 THEN PUT SKIP LIST('passed to a procedure in the loop');
+
+TWICE: PROCEDURE;
+    C(3, 3) = C(3, 3) * 2;
+END TWICE;
+
+BUMP: PROCEDURE(E);
+    DECLARE E FIXED BINARY(31);
+    E = E + 1;
+END BUMP;
+
+FIRST_OVER: PROCEDURE(LIMIT) RETURNS(FIXED BINARY(31));
+    DECLARE LIMIT FIXED BINARY(31);
+    DECLARE T(2) FIXED BINARY(31), K FIXED BINARY(31);
+    T(1) = 0;
+    DO K = 1 TO 100;
+        T(1) = T(1) + K;
+        IF T(1) > LIMIT THEN RETURN(K);
+    END;
+    RETURN(0);
+END FIRST_OVER;
+END HELD;
