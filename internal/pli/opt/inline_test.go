@@ -714,3 +714,59 @@ func TestInlineDescriptors(t *testing.T) {
 		t.Error("no code")
 	}
 }
+
+// TestInlineStackRoom: a procedure that makes room on the stack for a
+// statement's string and gives it back at the statement's end is
+// expanded (stackBalanced); one whose room lasts as long as its block,
+// an array with computed bounds, which its RET gives back, stays a call.
+func TestInlineStackRoom(t *testing.T) {
+	t.Parallel()
+
+	calls := func(body ...string) []string {
+		lines := slices.Concat([]string{
+			"T: PROCEDURE OPTIONS(MAIN);",
+			"    DECLARE (V, W) CHARACTER(60), (I, N) FIXED BINARY(31);",
+			"    GET LIST(V, W, N);",
+			"    DO I = 1 TO 3;",
+			"        N = N + P(V, W, N);",
+			"    END;",
+			"    PUT SKIP LIST(N);",
+			"P: PROCEDURE(LEFT, RIGHT, SIZE) RETURNS(FIXED BINARY(31));",
+			"    DECLARE (LEFT, RIGHT) CHARACTER(*), SIZE FIXED BINARY(31);",
+		}, body, []string{
+			"END P;",
+			"END T;",
+		})
+
+		prog := lowerWith(t, true, lines...)
+		Optimize(prog.Program)
+
+		var internal []string
+
+		for _, name := range callsOf(routineNamed(t, prog, "T")) {
+			if !strings.HasPrefix(name, "PLIG$") {
+				internal = append(internal, name)
+			}
+		}
+
+		return internal
+	}
+
+	// (LEFT and RIGHT are CHARACTER(*): what joins them is as long as
+	// the program finds them to be.)
+	if got := calls(
+		"    DECLARE BOTH CHARACTER(200) VARYING;",
+		"    BOTH = LEFT || '-' || RIGHT;",
+		"    RETURN(LENGTH(BOTH));",
+	); len(got) != 0 {
+		t.Errorf("a statement's room on the stack: T still calls %v", got)
+	}
+
+	if got := calls(
+		"    DECLARE ROOM(SIZE) FIXED BINARY(31);",
+		"    ROOM(1) = LENGTH(LEFT) + LENGTH(RIGHT);",
+		"    RETURN(ROOM(1));",
+	); len(got) != 1 {
+		t.Errorf("a block's room on the stack: T calls %v, want P alone", got)
+	}
+}

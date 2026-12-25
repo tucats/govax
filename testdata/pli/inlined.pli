@@ -11,13 +11,15 @@
    called twice in an expression, one called with its own value; a begin
    block left by RETURN, which returns from the procedure around it; a
    procedure's variables with INITIAL, set again at each call; a
-   procedure that calls itself; and an external procedure of the same
-   file. */
+   procedure that makes room on the stack for a string and gives it
+   back, called forty thousand times; a procedure that calls itself; and
+   an external procedure of the same file. */
 INLINED: PROCEDURE OPTIONS(MAIN);
     DECLARE (I, J, K, TOTAL) FIXED BINARY(31);
     DECLARE A(5) FIXED BINARY(31);
     DECLARE X FLOAT BINARY(53);
     DECLARE C CHARACTER(6);
+    DECLARE (V, W) CHARACTER(60);
     DECLARE B BIT(1);
     DECLARE SCALE ENTRY(FIXED BINARY(31), FIXED BINARY(31)) RETURNS(FIXED BINARY(31));
 
@@ -73,6 +75,20 @@ INLINED: PROCEDURE OPTIONS(MAIN);
     TOTAL = 0;
     DO K = 1 TO 3; CALL COUNTED; END;
     IF TOTAL = 33 THEN PUT SKIP LIST('INITIAL at each call');
+
+    /* JOINED's parameters are CHARACTER(*), so it makes room on the
+       stack for LEFT || '-' || RIGHT, 121 characters here, and gives it
+       back at the statement's end. Its code in line, in a
+       loop of 40,000 trips, must do the same: if it kept the room, as a
+       procedure that leaves it to its RET may, the stack would run
+       out. */
+    V = COPY('v', 60);
+    W = COPY('w', 60);
+    TOTAL = 0;
+    DO I = 1 TO 40000;
+        TOTAL = TOTAL + JOINED(V, W);
+    END;
+    IF TOTAL = 4840000 THEN PUT SKIP LIST('room on the stack given back');
 
     /* Recursion: each activation its own N. */
     IF FACTORIAL(6) = 720 THEN PUT SKIP LIST('a procedure that calls itself');
@@ -158,6 +174,12 @@ COUNTED: PROCEDURE;
     TOTAL = TOTAL + N;
     N = N + 1000;
 END COUNTED;
+
+JOINED: PROCEDURE(LEFT, RIGHT) RETURNS(FIXED BINARY(31));
+    DECLARE (LEFT, RIGHT) CHARACTER(*), BOTH CHARACTER(200) VARYING;
+    BOTH = LEFT || '-' || RIGHT;
+    RETURN(LENGTH(BOTH));
+END JOINED;
 
 FACTORIAL: PROCEDURE(N) RETURNS(FIXED BINARY(31)) RECURSIVE;
     DECLARE N FIXED BINARY(31);

@@ -3,6 +3,7 @@ package opt
 import (
 	"fmt"
 	"io"
+	"maps"
 	"reflect"
 	"slices"
 	"strconv"
@@ -135,9 +136,11 @@ import (
 //     and where a condition raised in it is looked for;
 //   - still has blocks or procedures of its own that weren't expanded
 //     into it: they reach its variables through its frame;
-//   - makes room on the stack as it runs (a string of a length computed
-//     at run time, an array with computed bounds): its RET is what gives
-//     that room back;
+//   - makes room on the stack that it doesn't give back itself (an
+//     array with computed bounds, a string of a length computed when the
+//     block is entered): its RET is what gives that room back. Room a
+//     statement makes for its own strings and gives back at its end is
+//     no reason (stackBalanced);
 //   - makes or uses LABEL values, or leaves by a GOTO to an outer block:
 //     those name an activation's frame;
 //   - is compiled with OPTIONS(UNDERFLOW) when the caller isn't, or the
@@ -781,6 +784,10 @@ func (in *inliner) examine(c *ir.Routine, sh *shape) string {
 		},
 	}
 
+	// Whether every way out of c has given back the room c made on the
+	// stack.
+	balanced := stackBalanced(c)
+
 	// lastArg is the last statement of the entry block that reads an
 	// argument.
 	lastArg := -1
@@ -797,7 +804,9 @@ func (in *inliner) examine(c *ir.Routine, sh *shape) string {
 			case *ir.SetHandler:
 				return "it sets a condition handler"
 			case *ir.SaveSP, *ir.RestoreSP, *ir.StackAlloc:
-				return "it makes room on the stack as it runs"
+				if !balanced {
+					return "it makes room on the stack as it runs"
+				}
 			case *ir.SetLabel:
 				return "it makes a LABEL value"
 			case *ir.Assign:
@@ -878,6 +887,131 @@ func (in *inliner) examine(c *ir.Routine, sh *shape) string {
 	sh.fixed = in.fixedArgs(c)
 
 	return ""
+}
+
+// stackBalanced reports whether routine c gives back, before each of its
+// returns, all the room it makes on the stack.
+//
+// A statement that builds a string whose length is known only when the
+// program runs (A || B of VARYING strings, say) makes room for it on the
+// stack, and gives the room back when it is done:
+//
+//	savesp  $T1              where the stack was
+//	alloc   $T2 = n bytes    room for the string
+//	...                      the statement's work
+//	restoresp $T1            and the stack is where it was
+//
+// A procedure that does only that leaves the stack as it found it, and
+// can be expanded in line like any other: the caller's stack is where it
+// was when the copy is done. One that makes room and keeps it (an array
+// whose bounds are computed when its block is entered) counts on its RET
+// to give the room back, and a copy of it in a caller has no RET: called
+// in a loop, it would use more stack on every trip.
+//
+// The check follows the routine's paths. On each it keeps whether room
+// is outstanding (made and not yet given back), and which slots hold a
+// stack pointer saved while none was outstanding; restoring from such a
+// slot gives everything back. Where paths meet, the worse of the two is
+// taken: room outstanding if it is on either, a slot good only if it is
+// on both. It repeats until nothing changes (a loop's bottom leads back
+// to its top), and then every return must have nothing outstanding.
+func stackBalanced(c *ir.Routine) bool {
+	type state struct {
+		reached     bool
+		outstanding bool
+		saved       map[*ir.Slot]bool
+	}
+
+	in := map[*ir.Block]*state{}
+
+	for _, b := range c.Blocks {
+		in[b] = &state{}
+	}
+
+	if len(c.Blocks) == 0 {
+		return true
+	}
+
+	in[c.Blocks[0]] = &state{reached: true, saved: map[*ir.Slot]bool{}}
+
+	// through takes a state from a block's top to its bottom.
+	through := func(b *ir.Block, at state) state {
+		saved := maps.Clone(at.saved)
+
+		for _, st := range b.Stmts {
+			switch x := st.(type) {
+			case *ir.SaveSP:
+				if plainSlot(x.To) {
+					saved[x.To.Slot] = !at.outstanding
+				}
+			case *ir.StackAlloc:
+				at.outstanding = true
+			case *ir.RestoreSP:
+				if plainSlot(x.From) && saved[x.From.Slot] {
+					at.outstanding = false
+				}
+			case *ir.Assign:
+				// (A slot that held a saved stack pointer and is given
+				// something else holds one no longer.)
+				if x.To.Slot != nil && !x.To.Deferred {
+					delete(saved, x.To.Slot)
+				}
+			}
+		}
+
+		at.saved = saved
+
+		return at
+	}
+
+	for changed := true; changed; {
+		changed = false
+
+		for _, b := range c.Blocks {
+			if !in[b].reached {
+				continue
+			}
+
+			out := through(b, *in[b])
+
+			for _, next := range ir.Successors(b.End) {
+				to := in[next]
+				if to == nil {
+					return false
+				}
+
+				switch {
+				case !to.reached:
+					*to = state{reached: true, outstanding: out.outstanding, saved: maps.Clone(out.saved)}
+					changed = true
+				default:
+					if out.outstanding && !to.outstanding {
+						to.outstanding = true
+						changed = true
+					}
+
+					for slot, good := range to.saved {
+						if good && !out.saved[slot] {
+							to.saved[slot] = false
+							changed = true
+						}
+					}
+				}
+			}
+		}
+	}
+
+	for _, b := range c.Blocks {
+		if !in[b].reached {
+			continue
+		}
+
+		if _, returns := b.End.(*ir.Return); returns && through(b, *in[b]).outstanding {
+			return false
+		}
+	}
+
+	return true
 }
 
 // isLinkSave reports whether s is routine c's entry code's save of its

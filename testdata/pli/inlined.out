@@ -11,6 +11,7 @@ a character function
 a bit function
 a begin block left by RETURN
 INITIAL at each call
+room on the stack given back
 a procedure that calls itself
 an external procedure
   $STATUS == "%X00000001"

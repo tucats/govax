@@ -5790,9 +5790,11 @@ A call is not expanded if the procedure:
 - is the main procedure or an ON-unit, or has ENTRY statements;
 - has ON statements of its own;
 - contains a procedure or begin block that was not itself expanded;
-- allocates storage whose size is known only when the program runs (a
-  string or an array with computed extents, or a string expression
-  whose length has no fixed limit, as with a `CHARACTER(*)` parameter);
+- declares a variable whose size is known only when the program runs
+  (a string or an array with computed extents). A string expression
+  whose length has no fixed limit, as with a `CHARACTER(*)` parameter,
+  does not prevent expansion: the storage it uses is released at the
+  end of its statement;
 - assigns a label to a LABEL variable, uses GOTO with one, or leaves by
   a GOTO to a label of an outer block;
 - has `OPTIONS(UNDERFLOW)` where its caller does not, or the reverse;

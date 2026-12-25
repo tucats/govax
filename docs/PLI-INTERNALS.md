@@ -4035,6 +4035,9 @@ blocks:
   parameter becomes its argument where the argument is a place that
   cannot move during the call; otherwise the argument's address is
   stored in the parameter's new slot, as a call would compute it.
+- A callee that makes room on the stack is expanded only if every
+  return finds the room given back (`stackBalanced`): a statement's
+  strings of run-time length are, an array of computed bounds is not.
 - Each expansion is checked with `ir.Check` and undone if the check
   fails.
 - Nothing is expanded under `/DEBUG`, or in a program that uses

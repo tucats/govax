@@ -405,7 +405,7 @@ complete all optimizer tasks"). Each is one of that list's items:
     loops, and an element written two ways taken for one. (done
     2026-12-25)
 16. **Calls expanded that weren't:** a procedure that makes room on the
-    stack within a statement.
+    stack within a statement. (done 2026-12-25)
 17. **Strings that never change as TRANSLATE's and VERIFY's constants.**
 18. **The stream output path** of PLIGRTL (subtask 10's other half).
 19. **A `CASEL` whose targets are far.**
@@ -1229,3 +1229,23 @@ opportunities not mentioned so far, feel free to add them"):
   - **Tests:** `TestSteppedSubscripts`, `TestSubscriptsLeaveLoops`; 4,800
     random programs both ways; `go test ./...`. The images written in
     PL/I are rebuilt.
+- **2026-12-25, subtask 16: procedures that make room on the stack
+  within a statement, expanded.** PCALC is 42,000 instructions and
+  185,000 references fewer (-16.5% and -53.8% of the baseline), and
+  6,144 bytes longer (227,327).
+  - **The rule** (`inline.go`'s `stackBalanced`). A procedure with a
+    `SaveSP`, `StackAlloc`, or `RestoreSP` was refused: "its RET is what
+    gives that room back". That is true of room that lasts as long as
+    the block (an array of computed bounds). Room a statement makes for
+    a string of a length known only when the program runs (`A || B` of
+    CHARACTER(*) parameters) is given back by the statement's own
+    `RestoreSP`, and the copy in line gives it back the same. The check
+    follows the routine's paths with whether room is outstanding and
+    which slots hold a stack pointer saved while none was; every return
+    must be reached with none outstanding.
+  - **Tests:** `TestInlineStackRoom` (the statement's room expanded, the
+    block's refused); `inlined.pli`'s new case, a procedure that joins
+    two CHARACTER(*) strings, called 40,000 times in a loop, which would
+    run the stack out if the copy kept 124 bytes a trip; 4,800 random
+    programs both ways; `go test ./...`. The images written in PL/I are
+    rebuilt.
