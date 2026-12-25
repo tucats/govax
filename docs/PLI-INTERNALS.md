@@ -3906,9 +3906,10 @@ following order (`opt.Passes`, with `opt.Optimize` running `inline`
 between two of them):
 
 ```text
-rotate, flatten, inline, forward, simplify, forward, linkage, forward,
-simplify, forward, moves, common subexpressions, loop invariants, forward,
-loop invariants, forward, strength reduction, loop elements, registers
+rotate, flatten, inline, words, forward, simplify, forward, linkage,
+forward, simplify, forward, moves, common subexpressions, loop invariants,
+forward, loop invariants, forward, strength reduction, loop elements,
+registers
 ```
 
 followed by the instruction passes `peephole`, `tests`, and `branches`.
@@ -3932,11 +3933,28 @@ register allocator.
   `Before` list). This pass makes each one an ordinary block and branch,
   so that every later pass sees all of a routine's paths. No later pass
   meets a `When` or a `Before`.
-- **simplify** (`simplify.go`, `ranges.go`). Arithmetic on constants is
-  done at compile time, the constants of a sum are gathered where that
-  cannot change an overflow, the constant part of a subscript moves into
-  the element's displacement, and a test is settled where the ranges of
-  its operands decide it.
+- **words** (`words.go`). A FIXED BINARY(15) or (7) variable that only
+  whole reads and stores touch is given a longword slot, which always
+  holds the value sign-extended. A read becomes the longword. A store
+  keeps its conversion to the declared width, so that FIXEDOVERFLOW is
+  still raised, and widens the result again (`cvt.L(cvt.W(x))`). Every
+  later pass then treats the variable as a longword. The pass refuses a
+  variable that PLIGRTL stores through, that an ON-unit or a nested
+  routine reaches, or that some path reads before assigning
+  (`unassigned`): a longword of storage, unlike a word, need not hold a
+  word's value.
+- **simplify** (`simplify.go`, `ranges.go`, `flowranges.go`). Arithmetic
+  on constants is done at compile time, the constants of a sum are
+  gathered where that cannot change an overflow, the constant part of a
+  subscript moves into the element's displacement, and a test is settled
+  where the ranges of its operands decide it. A range is now known by
+  place as well as by web: each block has a range for each variable at
+  its top, an assignment changes it, and each way out of a test learns
+  what the test says. The ranges are found by rounds that widen, in
+  which an end that keeps moving jumps to the next value its variable is
+  compared with, and then two rounds that narrow. `cvt.L(cvt.W(x))` is
+  `x` where the range of x fits a word, which is how the counter of a
+  word loop to a constant limit steps with `AOBLEQ`.
 - **moves** (`moves.go`). A short string or structure whose source and
   target cannot overlap is marked to be copied with `MOVQ` and `MOVL`,
   which change no register. An assignment of one whole variable to

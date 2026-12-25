@@ -5559,9 +5559,9 @@ its output. `/NOOPTIMIZE` disables it. The header of the MACRO file
 names the passes that ran:
 
 ```text
-; Optimized by /OPTIMIZE's passes: rotate, flatten, inline, forward, simplify, forward, linkage, forward, simplify, forward, moves,
-; common subexpressions, loop invariants, forward, loop invariants, forward, strength reduction, loop elements, registers, peephole,
-; tests, branches
+; Optimized by /OPTIMIZE's passes: rotate, flatten, inline, words, forward, simplify, forward, linkage, forward, simplify, forward,
+; moves, common subexpressions, loop invariants, forward, loop invariants, forward, strength reduction, loop elements, registers,
+; peephole, tests, branches
 ```
 
 ### 15.1 Optimizations performed
@@ -5614,7 +5614,19 @@ The optimizer performs the following optimizations:
   part of a subscript becomes part of the element's address, so `A(I + 1)`
   costs no more than `A(I)`. A test whose result follows from what is
   known of its operands (the sign of a loop's variable, say, in `ABS` or
-  `MOD`) is not made.
+  `MOD`) is not made. What is known includes what the program's own
+  tests show: inside `DO I = 1 TO 500`, I is from 1 to 500, and inside
+  `IF N > 0 THEN`, N is positive.
+- **FIXED BINARY(15) and FIXED BINARY(7) variables are kept as
+  longwords.** A word or byte variable that the routine only reads and
+  assigns as a whole is given a longword, which can be kept in a
+  register and used as a subscript without conversion. An assignment to
+  it still checks that the value fits the declared precision, and raises
+  FIXEDOVERFLOW if it does not, except where the value is known to fit,
+  as the counter of a loop to a constant limit is. The variable keeps
+  its declared size if its address is passed to a procedure or to GET,
+  if an ON-unit or a nested procedure refers to it, or if some path
+  through the routine reads it before assigning it.
 - **Small procedures are expanded in line.** A call of a small procedure
   or begin block is replaced by the procedure's own statements, with no
   call (section 15.4).
@@ -5638,8 +5650,9 @@ The optimizer performs the following optimizations:
   given a register of its own where that saves more than it costs, so
   one register serves several variables in turn and a variable can be in
   different registers at different places. Longword values, FLOAT
-  values (a FLOAT BINARY(53) value in two adjacent registers), the
-  addresses of parameters, and the static link are all kept this way.
+  values (a FLOAT BINARY(53) value in two adjacent registers), word
+  and byte integers, the addresses of parameters, and the static link
+  are all kept this way.
   A register from R2 to R11 must be saved at the routine's entry, and is
   used only where the saving is worth that.
 - **Short strings and structures are copied without `MOVC3`.** An
@@ -5674,6 +5687,12 @@ same output either way, including its conditions. In particular:
   in a branch that is not taken, is still not performed. A computation
   that the program requests twice might be performed once, and therefore
   raise its condition once.
+- **The target of an assignment that raises FIXEDOVERFLOW is
+  undefined**, as PL/I says. If the ON-unit returns, the target holds
+  the low-order bits of the value either way. If the ON-unit leaves with
+  a GOTO, a variable kept in a register might still hold the value it had
+  before the assignment, where the same program compiled with
+  `/NOOPTIMIZE` holds the low-order bits.
 - **Storage that something else can access stays in memory.** This
   includes a variable whose address the program takes (by passing it by
   reference to another procedure or a system service, or by naming it in
@@ -5702,7 +5721,8 @@ preheader, or into the routine that called its procedure.
 Compiled with `/DEBUG` as well, a program is easier for the debugger to
 follow: each declared variable that is kept in a register has that one
 register for the whole of its routine, which is where the debugger looks
-for it; FLOAT variables stay in the frame; no array element is held in a
+for it; FLOAT variables stay in the frame; a FIXED BINARY(15) or (7)
+variable keeps its declared size; no array element is held in a
 register through a loop; and no procedure is expanded in line. The debugger can still show a value that the program has not
 yet stored, or step through statements in an unexpected order. To follow
 a program one statement at a time, compile it with `/NOOPTIMIZE`.

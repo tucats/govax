@@ -91,7 +91,9 @@ func TestCommonSubexpressionsSameEveryTime(t *testing.T) {
 
 // TestLoopInvariants: a computation the loop doesn't change is computed
 // before it; a division in a block that doesn't run on every trip stays,
-// so that a loop whose trips never reach it doesn't divide by zero.
+// so that a loop whose trips never reach it doesn't divide by zero. (The
+// test is one the loop's bounds don't settle: I > 50 here would be known
+// never to hold, flowranges.go, and the division would be gone.)
 func TestLoopInvariants(t *testing.T) {
 	t.Parallel()
 
@@ -101,7 +103,7 @@ func TestLoopInvariants(t *testing.T) {
 		"    GET LIST(J, K, M); Y = 0;",
 		"    DO I = 1 TO 10;",
 		"        X(I) = J * K + I;",
-		"        IF I > 50 THEN Y = Y + 100 / M;",
+		"        IF I > 5 THEN Y = Y + 100 / M;",
 		"    END;",
 		"    PUT SKIP LIST(X(2), Y);",
 		"END T;")

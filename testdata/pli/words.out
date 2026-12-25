@@ -1,0 +1,17 @@
+a word counts to 100
+a byte counts to 100
+a word counts down by 3
+a word stepped past 32767
+a byte stepped past 127
+a store that overflows
+negative words
+the ends of a byte
+copies
+a word too big for a byte
+a word changed through a parameter
+   -12345
+    -99
+a sort with word subscripts
+left by LEAVE
+a word from the trip before
+  $STATUS == "%X00000001"

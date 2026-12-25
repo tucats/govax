@@ -33,6 +33,11 @@ type Pass struct {
 //     of a small procedure, or of one called from a single place,
 //     replaced by the procedure's own code;
 //
+//   - words (words.go): a FIXED BINARY(15) or (7) variable that only
+//     whole reads and stores touch made a longword, so that it can be
+//     held in a register and the passes below, which work on longwords,
+//     see it;
+//
 //   - forward (forward.go, deadcode.go): constants and copies carried from
 //     where they're stored to where they're read, across blocks for a
 //     slot stored once, branches they settle made jumps, the blocks that
@@ -81,6 +86,7 @@ type Pass struct {
 var Passes = []Pass{
 	{"rotate", func(r *ir.Routine, _ *Storage) { Rotate(r) }},
 	{"flatten", Flatten},
+	{"words", Words},
 	{"forward", Forward},
 	{"simplify", Simplify},
 	{"forward", Forward},

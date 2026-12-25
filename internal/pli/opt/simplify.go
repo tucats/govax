@@ -83,7 +83,7 @@ func Simplify(r *ir.Routine, s *Storage) {
 		// The ranges are told where each value is read (ranges.at): one
 		// slot may hold unrelated values in different places.
 		for i, st := range b.Stmts {
-			sp.rg.at = site{b, i}
+			sp.rg.moveTo(b, i)
 			rw.stmt(st)
 
 			if w, ok := st.(*ir.When); ok {
@@ -91,7 +91,7 @@ func Simplify(r *ir.Routine, s *Storage) {
 			}
 		}
 
-		sp.rg.at = site{b, len(b.Stmts)}
+		sp.rg.moveTo(b, len(b.Stmts))
 		rw.term(b.End)
 
 		if branch, ok := b.End.(*ir.Branch); ok && !stepAndTest(b) {
@@ -257,6 +257,16 @@ func (sp *simplifier) convert(v *ir.Convert) ir.Value {
 	// itself: the narrowing can't fail. Exact.
 	if inner, ok := v.From.(*ir.Convert); ok && inner.From.Width() == v.To && inner.To > v.To {
 		return inner.From
+	}
+
+	// A longword narrowed and then widened back is itself if it fits the
+	// narrower width (the narrowing is there to trap when it doesn't):
+	// what words.go leaves at each store into a word it made a longword,
+	// taken out where the value's range shows it can't trap.
+	if inner, ok := v.From.(*ir.Convert); ok && v.To == ir.Long && inner.From.Width() == ir.Long {
+		if known := sp.rg.of(inner.From); !known.empty() && known.within(widthRange(inner.To)) {
+			return inner.From
+		}
 	}
 
 	return v

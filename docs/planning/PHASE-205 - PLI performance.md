@@ -1,8 +1,9 @@
 # Phase 205 — PL/I performance
 
-**Status:** done 2026-12-24, as far as it went: subtasks 1 to 4, 6
-(but its step (c)), 8's held elements, 9, and 10's string routines; "Where things stand"
-has what is left. Planned 2026-12-24, at the author's request. Needs
+**Status:** reopened 2026-12-25, at the author's request, to finish
+what "Where things stand" listed: subtasks 12 on. Done 2026-12-24:
+subtasks 1 to 4, 6 (but its step (c)), 8's held elements, 9, and 10's
+string routines. Planned 2026-12-24, at the author's request. Needs
 Phase 131 (the PL/I optimizer), whose decisions stand here unless a
 decision below says otherwise. No PL/I compiler on VMS is available to
 compare with, so govax is measured against itself.
@@ -386,6 +387,27 @@ what it changed:
 11. **Close-out**: the final table, the manuals, PLAN.md. (done
     2026-12-24, with subtasks 5, 6(c), 7, and 8 not done: "Where things
     stand")
+
+The second round (2026-12-25; the author: "continue working on the
+incomplete tasks in the 'where things stand' ... The goal is to try to
+complete all optimizer tasks"). Each is one of that list's items:
+
+12. **Words in registers** (subtask 6(c)), and with it **ranges that
+    depend on the place**, which let a word's overflow checks go where a
+    loop's test bounds the value. (done 2026-12-25)
+13. **Confined slots** (subtask 5): a variable passed by reference to a
+    procedure that isn't expanded, in a register between the calls.
+14. **Common values across blocks** (subtask 7), a temporary's value
+    computed into its variable, and which PLIGRTL calls touch a
+    variable.
+15. **Loops** (the rest of subtask 8): subscripts stepped with their
+    loops, and an element written two ways taken for one.
+16. **Calls expanded that weren't:** a procedure that makes room on the
+    stack within a statement.
+17. **Strings that never change as TRANSLATE's and VERIFY's constants.**
+18. **The stream output path** of PLIGRTL (subtask 10's other half).
+19. **A `CASEL` whose targets are far.**
+20. **Close-out again**: the final table, the manuals, PLAN.md.
 
 Found since the plan, each a subtask's size or less, done where it fits
 (the author, 2026-12-24: "If you find additional optimization
@@ -981,4 +1003,57 @@ opportunities not mentioned so far, feel free to add them"):
     corpus's new `held.pli`, ten ways it could go wrong, each with the
     value the loop must leave; 4,800 random programs both ways; `go test
     ./...`. The images written in PL/I are rebuilt.
-
+- **2026-12-25, subtask 12: words in registers, and ranges by place.**
+  `sorting` is -47.2% instructions and -47.8% references of the baseline
+  (it had been -22.9% and -16.3%); the kernels -14.1% and -14.8%; the
+  corpus and PCALC are unchanged (PCALC's words are the lengths of
+  VARYING strings, parameters, and members of structures, none of which
+  is a variable of a frame).
+  - **The pass** (`opt/words.go`, "words", the first after calls are
+    expanded). A FIXED BINARY(15) or (7) variable that nothing but whole
+    reads and stores touches gets a longword slot, which always holds
+    the word's value sign-extended. A read is the longword. A store
+    keeps its conversion to the word, so that FIXEDOVERFLOW is raised as
+    before, and widens the result: `CVTLW x,R0`, `CVTWL R0,Rn`. From
+    there the variable is a longword like any other: the register
+    allocator, the range analysis, and the loop passes see it.
+  - **When:** the allocator's own test of a longword (every use a whole
+    read or store, the address not taken, not reached by a nested
+    routine or an ON-unit), and besides: PLIGRTL doesn't store through
+    its address (a GET's target would get a word, the upper half left
+    stale); no path reads it before a statement assigns it (two bytes of
+    storage are always a word's value, four needn't be; `unassigned`, a
+    must-be-assigned analysis); and with `/DEBUG`, only the compiler's
+    temporaries (a DEPOSIT would change the low word alone).
+  - **Ranges by place** (`opt/flowranges.go`). The ranges of Phase 131
+    and subtask 4 are one per web, everything stored into it, which says
+    of a loop's counter only "1 or more". Now each block has a range for
+    each variable at its top, an assignment changes it, and each way out
+    of a test learns what the test says: in `DO I = 1 TO 500`'s body, I
+    is 1 to 500. Found by rounds that widen, an end that keeps moving
+    jumping to the next of the values the variable is compared with (its
+    marks), then two rounds that narrow. A read's range is the web's and
+    the place's both. `simplify` takes `cvt.L(cvt.W(x))` for `x` where
+    x's range fits the word, so `I = I + 1` in a loop to a constant is
+    `INCL` again, and with its test `AOBLEQ`.
+  - **What else the ranges found:** tests a loop's bounds settle (`IF I
+    > 50` in a loop to 10) go with their code; `stencil` -8.4% of its
+    references and `reassoc` -18.2% since the last entry, from constants
+    regrouped where a subscript's range now shows no overflow.
+    `TestLoopInvariants`' guarded division was such a test, and now
+    tests `I > 5`.
+  - **Unconfirmed, and accepted:** after a FIXEDOVERFLOW at a store into
+    a word, an ON-unit that leaves by GOTO finds the variable with its
+    old value where `/NOOPTIMIZE` leaves the low 16 bits (the trap is
+    taken at the check, before the widening). PL/I says the value is
+    undefined; an ON-unit that returns finds the same value both ways
+    (`words.pli` has that case). A variable an ON-unit reads isn't
+    widened at all.
+  - **Not done:** a word given to PUT LIST by name in a routine that
+    also has a GET stays a word, because one descriptor slot serves both
+    and the summary takes every address it held as stored through.
+  - **Tests:** `TestWords`, `TestWordsRefusals`, `TestWordsDebug`,
+    `TestWordsKeepOverflow`, `TestUnassigned`, `TestFlowRanges`,
+    `TestFlowRangesEntries`, `TestFlowRangesSettle`, `TestMarks`; the
+    corpus's new `words.pli`, sixteen cases; 4,800 random programs both
+    ways; `go test ./...`. The images written in PL/I are rebuilt.

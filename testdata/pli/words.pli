@@ -1,0 +1,173 @@
+/* FIXED BINARY(15) and FIXED BINARY(7) variables, which /OPTIMIZE keeps
+   as longwords in registers where nothing else can reach them. Each case
+   prints its line only if the values are what the word or the byte must
+   hold: counters of loops whose limits are constants, with the value
+   left after the loop; a loop that steps its counter past the word's
+   and the byte's largest value, which raises FIXEDOVERFLOW at the step
+   after the last trip; a store that overflows, with an ON-unit that
+   returns, which leaves the low 16 bits; negative values through
+   arithmetic, division, and MOD; a word copied to a word, to a byte that
+   holds it and one that doesn't, and to elements of arrays of words and
+   bytes; a word a procedure changes through its parameter; a word
+   printed by its own name; a sort whose subscripts are words; a loop
+   left by LEAVE; and a word set in a loop from the trip before. */
+WORDS: PROCEDURE OPTIONS(MAIN);
+    DECLARE (I, J, W, V, GAP, T) FIXED BINARY(15);
+    DECLARE (B, C) FIXED BINARY(7);
+    DECLARE (S, N, RAISED, TRIPS) FIXED BINARY(31);
+    DECLARE KEYS(12) FIXED BINARY(15), SMALL(4) FIXED BINARY(7);
+
+    /* 1 + 2 + ... + 100 is 5050, and the counter is left at 101. */
+    S = 0;
+    DO I = 1 TO 100;
+        S = S + I;
+    END;
+    IF S = 5050 & I = 101 THEN PUT SKIP LIST('a word counts to 100');
+
+    S = 0;
+    DO B = 1 TO 100;
+        S = S + B;
+    END;
+    IF S = 5050 & B = 101 THEN PUT SKIP LIST('a byte counts to 100');
+
+    /* Downward, by 3: 100, 97, ... 1 are 34 trips, and the counter is
+       left at -2. */
+    TRIPS = 0;
+    DO I = 100 TO 1 BY -3;
+        TRIPS = TRIPS + 1;
+    END;
+    IF TRIPS = 34 & I = -2 THEN PUT SKIP LIST('a word counts down by 3');
+
+    /* The limit is the word's largest value: every trip runs, and the
+       step after the last overflows. */
+    TRIPS = 0;
+    RAISED = 0;
+    ON FIXEDOVERFLOW BEGIN;
+        RAISED = RAISED + 1;
+        GOTO PAST_WORD;
+    END;
+    N = 32767;
+    DO I = 32760 TO N;
+        TRIPS = TRIPS + 1;
+    END;
+    PUT SKIP LIST('the loop ended without FIXEDOVERFLOW');
+PAST_WORD:
+    IF TRIPS = 8 & RAISED = 1 THEN PUT SKIP LIST('a word stepped past 32767');
+
+    TRIPS = 0;
+    ON FIXEDOVERFLOW BEGIN;
+        RAISED = RAISED + 1;
+        GOTO PAST_BYTE;
+    END;
+    DO B = 120 TO 127;
+        TRIPS = TRIPS + 1;
+    END;
+    PUT SKIP LIST('the loop ended without FIXEDOVERFLOW');
+PAST_BYTE:
+    IF TRIPS = 8 & RAISED = 2 THEN PUT SKIP LIST('a byte stepped past 127');
+
+    /* 32000 + 1000 is 33000, which no word holds. The ON-unit returns,
+       and the word has the sum's low 16 bits: 33000 - 65536. */
+    ON FIXEDOVERFLOW RAISED = RAISED + 1;
+    W = 32000;
+    N = 1000;
+    W = W + N;
+    IF RAISED = 3 & W = -32536 THEN PUT SKIP LIST('a store that overflows');
+    REVERT FIXEDOVERFLOW;
+
+    /* -7 * 3 is -21; -21 / 4 is -5, toward zero; MOD(-21, 4) is 3. */
+    W = -7;
+    W = W * 3;
+    V = W / 4;
+    T = MOD(W, 4);
+    IF W = -21 & V = -5 & T = 3 THEN PUT SKIP LIST('negative words');
+
+    C = -100;
+    C = C - 28;
+    B = -C - 1;
+    IF C = -128 & B = 127 THEN PUT SKIP LIST('the ends of a byte');
+
+    /* A word to a word, to a byte, and to elements. */
+    W = 99;
+    V = W;
+    B = V;
+    KEYS(3) = V;
+    SMALL(2) = B;
+    W = KEYS(3) + SMALL(2);
+    IF V = 99 & B = 99 & W = 198 THEN PUT SKIP LIST('copies');
+
+    /* 300 fits no byte. */
+    RAISED = 0;
+    ON FIXEDOVERFLOW BEGIN;
+        RAISED = RAISED + 1;
+        GOTO NO_BYTE;
+    END;
+    W = 300;
+    B = 5;
+    B = W;
+    PUT SKIP LIST('300 was stored in a byte');
+NO_BYTE:
+    IF RAISED = 1 THEN PUT SKIP LIST('a word too big for a byte');
+    REVERT FIXEDOVERFLOW;
+
+    /* TWICE doubles the word it is given: 21, 42, 84. */
+    W = 21;
+    CALL TWICE(W);
+    V = W;
+    CALL TWICE(W);
+    IF V = 42 & W = 84 THEN PUT SKIP LIST('a word changed through a parameter');
+
+    /* By its own name: PLIGRTL reads the word where it is. */
+    V = -12345;
+    PUT SKIP LIST(V);
+    B = -99;
+    PUT SKIP LIST(B);
+
+    /* Keys 12, 11, ... 1 with every other one negated, sorted: the
+       even ones negated first, -12 to -2, then 1 to 11. */
+    DO I = 1 TO 12;
+        IF MOD(I, 2) = 0 THEN KEYS(13 - I) = -I;
+        ELSE KEYS(13 - I) = I;
+    END;
+    GAP = 6;
+    DO WHILE (GAP > 0);
+        DO I = GAP + 1 TO 12;
+            T = KEYS(I);
+            J = I - GAP;
+            DO WHILE (J > 0);
+                IF KEYS(J) <= T THEN GOTO PLACED;
+                KEYS(J + GAP) = KEYS(J);
+                J = J - GAP;
+            END;
+PLACED:     KEYS(J + GAP) = T;
+        END;
+        GAP = DIVIDE(GAP, 2, 15);
+    END;
+    S = 0;
+    DO I = 1 TO 11;
+        IF KEYS(I) < KEYS(I + 1) THEN S = S + 1;
+    END;
+    IF S = 11 & KEYS(1) = -12 & KEYS(6) = -2 & KEYS(7) = 1 & KEYS(12) = 11
+        THEN PUT SKIP LIST('a sort with word subscripts');
+
+    /* The first square over 1000 is 32 * 32. */
+    DO I = 1 TO 200;
+        IF I * I > 1000 THEN LEAVE;
+    END;
+    IF I = 32 THEN PUT SKIP LIST('left by LEAVE');
+
+    /* Each trip adds the trip before's number: 0 + 1 + ... + 9. */
+    S = 0;
+    W = 0;
+    DO I = 1 TO 10;
+        S = S + W;
+        W = I;
+    END;
+    IF S = 45 & W = 10 THEN PUT SKIP LIST('a word from the trip before');
+
+TWICE: PROCEDURE(X);
+    DECLARE X FIXED BINARY(15);
+
+    X = X + X;
+END TWICE;
+END WORDS;

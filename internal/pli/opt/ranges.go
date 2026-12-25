@@ -68,9 +68,10 @@ import (
 // range is its own web's, so asking for a range means saying where the
 // read is (ranges.at).
 //
-// The ranges don't otherwise depend on where a value is read: "I is at
-// most 40 inside this loop" is not found, only what holds of the web
-// everywhere.
+// A web's range holds wherever the web is read. What holds only in some
+// places ("I is at most 500 inside this loop", which the loop's test
+// says) is flowranges.go's, and a read's range is the part the two
+// share.
 //
 // # Variables read before they are given a value
 //
@@ -147,6 +148,15 @@ type ranges struct {
 	// at is where the value being asked about is read: a variable's
 	// range is that of the web the read there belongs to.
 	at site
+
+	// flow are the ranges by place (flowranges.go), nil if there are
+	// none, and env the ranges of flow's variables where at says, nil
+	// if nothing is known there. envBlock and envAt are how far moveTo
+	// has brought env.
+	flow     *flowRanges
+	env      []interval
+	envBlock *ir.Block
+	envAt    int
 }
 
 // newRanges works out routine r's ranges.
@@ -158,7 +168,11 @@ func newRanges(r *ir.Routine, s *Storage) *ranges {
 		return rg
 	}
 
-	rg.ws = findWebs(r, NewGraph(r), private, nil)
+	g := NewGraph(r)
+	rg.ws = findWebs(r, g, private, nil)
+
+	// The ranges by place are found last, from the ranges by web.
+	defer rg.findFlow(r, g, private)
 
 	// Every store into a web that has a range, with the value stored
 	// (nil for a store whose value isn't a longword expression: a call's
@@ -268,9 +282,24 @@ func (rg *ranges) of(v ir.Value) interval {
 		}
 
 		if plainSlot(v.From) {
-			if known, ok := rg.ofSlot(v.From.Slot); ok {
-				return known
+			known, ok := rg.ofSlot(v.From.Slot)
+			if !ok {
+				known = wholeLong
 			}
+
+			// What is known of the variable just here (flowranges.go),
+			// if that narrows it. (The two can only fail to overlap in
+			// code that is never reached.)
+			if rg.env != nil {
+				if n, ok := rg.flow.slots[v.From.Slot]; ok {
+					here := rg.env[n]
+					if both := (interval{max(known.lo, here.lo), min(known.hi, here.hi)}); !known.empty() && !both.empty() {
+						known = both
+					}
+				}
+			}
+
+			return known
 		}
 
 	case *ir.Convert:
@@ -281,8 +310,7 @@ func (rg *ranges) of(v ir.Value) interval {
 			return from
 		}
 
-		bits := uint(8 * v.To)
-		to := interval{-(int64(1) << (bits - 1)), int64(1)<<(bits-1) - 1}
+		to := widthRange(v.To)
 
 		return interval{max(from.lo, to.lo), min(from.hi, to.hi)}
 
@@ -309,6 +337,14 @@ func (rg *ranges) of(v ir.Value) interval {
 	}
 
 	return wholeLong
+}
+
+// widthRange is every value a signed integer of width w can hold: a
+// byte's -128 to 127, a word's -32768 to 32767, a longword's.
+func widthRange(w ir.Width) interval {
+	bits := uint(8 * w)
+
+	return interval{-(int64(1) << (bits - 1)), int64(1)<<(bits-1) - 1}
 }
 
 // ofOp is the range of an operation's result.
