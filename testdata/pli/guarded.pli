@@ -1,0 +1,80 @@
+/* The right-hand side of & and | in a test, which is looked at only if
+   the left side didn't settle the test: a value computed there, even
+   twice, isn't computed when the left side guards it. /OPTIMIZE computes
+   a repeated value once and a loop's unchanging values before the loop,
+   and must not do either to these. Each case prints its line only if no
+   condition was raised and the test came out as it must: a division
+   guarded by a test for zero, false and then true; one that | settles
+   without dividing; guarded divisions in loops that never divide; a
+   pointer tested for NULL before what it points to is read, twice; a
+   product that would overflow; a quotient computed before the test and
+   again in its guarded part; and a parameter, read through its address,
+   as the divisor. The values come from STATIC variables, so that the
+   compiler can't work the tests out itself. */
+GUARDED: PROCEDURE OPTIONS(MAIN);
+    DECLARE (ZERO, TWENTY, HUGE, FOUR) FIXED BINARY(31) STATIC;
+    DECLARE (N, M, I, S, T, BIG, D, Q) FIXED BINARY(31);
+    DECLARE P POINTER, 1 NODE BASED(P), 2 V FIXED BINARY(31), 2 NEXT POINTER;
+
+    ZERO = 0;
+    TWENTY = 20;
+    HUGE = 2000000000;
+    FOUR = 4;
+
+    N = ZERO;
+    IF N ^= 0 & 100 / N > 3 & 100 / N < 9 THEN PUT SKIP LIST('divided by zero, and went on');
+    ELSE PUT SKIP LIST('guarded by &');
+
+    /* 100 / 20 is 5. */
+    N = TWENTY;
+    IF N ^= 0 & 100 / N > 3 & 100 / N < 9 THEN PUT SKIP LIST('in range');
+
+    N = ZERO;
+    IF N = 0 | 1000 / N > 5 | 1000 / N < 2 THEN PUT SKIP LIST('settled by |');
+
+    /* M is 0 on every trip: S is 1 + ... + 10, and T counts the trips. */
+    M = ZERO;
+    S = 0;
+    DO I = 1 TO 10;
+        IF M ^= 0 & 100 / M > 3 THEN S = S + 1000;
+        S = S + I;
+    END;
+    T = 0;
+    DO I = 1 TO 10;
+        IF M = 0 | 1000 / M > I THEN T = T + 1;
+    END;
+    IF S = 55 & T = 10 THEN PUT SKIP LIST('guarded in a loop');
+
+    P = NULL();
+    IF TWENTY < 0 THEN ALLOCATE NODE;
+    IF P ^= NULL() & V > 0 & V < 9 THEN PUT SKIP LIST('read through NULL, and went on');
+    ELSE PUT SKIP LIST('no node');
+
+    ALLOCATE NODE;
+    V = 5;
+    IF P ^= NULL() & V > 0 & V < 9 THEN PUT SKIP LIST('a node');
+    FREE NODE;
+
+    /* 2,000,000,000 times 3 fits no longword. */
+    BIG = HUGE;
+    IF BIG < 1000 & BIG * 3 > 5 & BIG * 3 < 9 THEN PUT SKIP LIST('overflowed, and went on');
+    ELSE PUT SKIP LIST('no overflow');
+
+    /* 100 / 4 is 25, computed before the test and in it. */
+    D = FOUR;
+    Q = 100 / D;
+    IF D > 0 & 100 / D > Q - 1 & 100 / D < Q + 1 THEN PUT SKIP LIST('already computed');
+
+    IF IN_RANGE(ZERO, 2) = 0 & IN_RANGE(TWENTY, 2) = 2 THEN PUT SKIP LIST('a parameter as the divisor');
+
+/* How many of DEPTH calls find 100 / X between 3 and 9: none of them if X
+   is 0, which is never divided by. */
+IN_RANGE: PROCEDURE(X, DEPTH) RETURNS(FIXED BINARY(31)) RECURSIVE;
+    DECLARE (X, DEPTH, HERE) FIXED BINARY(31);
+
+    IF DEPTH <= 0 THEN RETURN(0);
+    HERE = 0;
+    IF X ^= 0 & 100 / X > 3 & 100 / X < 9 THEN HERE = 1;
+    RETURN(HERE + IN_RANGE(X, DEPTH - 1));
+END IN_RANGE;
+END GUARDED;

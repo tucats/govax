@@ -400,7 +400,7 @@ complete all optimizer tasks"). Each is one of that list's items:
     (done 2026-12-25)
 14. **Common values across blocks** (subtask 7), a temporary's value
     computed into its variable, and which PLIGRTL calls touch a
-    variable.
+    variable. (done 2026-12-25)
 15. **Loops** (the rest of subtask 8): subscripts stepped with their
     loops, and an element written two ways taken for one.
 16. **Calls expanded that weren't:** a procedure that makes room on the
@@ -1120,4 +1120,76 @@ opportunities not mentioned so far, feel free to add them"):
     two procedures that read it, no longer escapes; a variable given to
     an external procedure does); the corpus's new `confined.pli`,
     fourteen cases; 4,800 random programs both ways; `go test ./...`.
+    The images written in PL/I are rebuilt.
+- **2026-12-25, subtask 14: common values across blocks, and three
+  smaller things.** The kernels are -14.5% instructions and -15.8%
+  references of the baseline (`stacktests` -10.6% references, from
+  -9.4%; `stencil` -39.1% instructions, from -36.3%; `payrec` -15.0%,
+  from -9.6%); the corpus -3.2% and -4.3%; PCALC 52,000 instructions
+  and 27,000 references fewer than after subtask 13.
+  - **A pre-existing fault, found here** (Phase 131's, in every build
+    since). `IF N ^= 0 & 100 / N > 3 & 100 / N < 9` divided by zero with
+    `/OPTIMIZE` when N was 0: the right side of `&` is looked at only if
+    the left side held, but the test is one terminator of one block, and
+    `cse.go` computed the repeated `100 / N` once "before the statement
+    of its first use", which every way through the test passes.
+    `invariant.go` did the same with a guarded value a loop doesn't
+    change, before the loop. `guardedValues` (`cse.go`) now says which
+    values of a test are in the right-hand side of an `&` or an `|`: such
+    a use may read a temporary the value was given earlier, and is never
+    where the value is first computed; `invariant.go` leaves it;
+    `elements.go` doesn't count an element such a test reads as read on
+    every trip. `testdata/pli/guarded.pli`, nine cases, which the
+    compiler of the commit before fails at its first.
+  - **Common values across blocks** (`opt/commonvalues.go`, "common
+    values", after `common subexpressions`). A value is available at a
+    point if every path there computed it and nothing it reads changed
+    since: found block by block, by rounds, everything supposed
+    available but at the entries and taken away where a block shows
+    otherwise. A value some use finds available gets a temporary `$Gn`;
+    each computation of it reads the temporary where the value is
+    available, and elsewhere computes it into the temporary first. No
+    computation is added to a path or moved. A variable's own step (`I =
+    I + 1`) keeps its shape, for `AOBLEQ` and the loop passes.
+  - **Storage reached through an address, read once in a statement**
+    (the review's reading of answer 3). In the same pass, with its own
+    rule: such a value is lost at every source line's mark, block's top,
+    call, possible condition, and store that might be into it. Measured
+    on PCALC with two reads it traded two instructions for each
+    reference saved (the address is in a register already, so a read
+    is one reference); with reuse across the blocks of one statement it
+    saved 79 references more for 7,000 instructions. So it is done only
+    for three reads or more, within one block, which is rare:
+    `TestReadOnce`.
+  - **Which PLIGRTL calls touch a variable** (`descriptors.go`,
+    `allocator.rtlTouches`). Every PLIGRTL call was taken to read every
+    slot any of them is given, and to store into each unless it only
+    reads. Now: a call that isn't stream I/O touches only what it is
+    given, by an address or in a descriptor; what a descriptor holds at
+    a call is read from the block's own statements (the prototype moved
+    in, then the addresses assigned), since one descriptor slot serves
+    statement after statement; a stream I/O call (`PLIG$IO_`...) is
+    taken to touch whatever any stream I/O call is given, since they
+    work together through a statement's state block; and a routine
+    stores only through the arguments it may store through
+    (`storesThrough`: the target alone, for the conversions of numbers).
+    A variable printed once is no longer written to the frame before
+    each string operation of a loop; a number converted to characters
+    isn't taken to have been stored into, which makes it one whose
+    ranges are known (`privateLongs`) and, if a word, a longword
+    (subtask 12).
+  - **A conversion's value stored into its variable** (`direct.go`, in
+    `forward`). `$T4 = cvt($P1)`, `N = $T4`, each GET LIST item, is
+    `CVTPL` into N. (CVTPL changes R0 to R3, so the temporary couldn't
+    have a register.)
+  - **Tried and taken out:** putting a common value back where it was
+    used when its temporary got no register (Part A's 9). No temporary
+    in PCALC, the corpus, or the kernels was in that state and in one
+    block: the allocator gives such short lives a scratch register.
+  - **Tests:** `TestCommonValues`, `TestCommonValuesRefusals`,
+    `TestGuardedValues`, `TestGuardedValuesOf`, `TestReadOnce`,
+    `TestDescriptorsHeld`, `TestRTLTouches`, `TestStoresThrough`,
+    `TestStoreDirect`; two of `TestWordsRefusals`' cases, whose words
+    were refused for the old reason (a shared descriptor), restated;
+    `guarded.pli`; 4,800 random programs both ways; `go test ./...`.
     The images written in PL/I are rebuilt.

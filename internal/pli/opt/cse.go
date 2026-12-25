@@ -181,6 +181,69 @@ func computations(st ir.Stmt, t ir.Terminator, f func(ir.Value)) {
 	}
 }
 
+// guardedValues are the values a branch's test computes only on some of
+// the ways through it: every value in the right-hand side of an & or an
+// |, at any depth.
+//
+//	IF N ^= 0 & 100 / N > 3 & 100 / N < 9 THEN ...
+//
+// The right side of & is looked at only if the left side held (and of |,
+// only if it didn't), so 100 / N is never computed when N is 0. The test
+// is one terminator of one block all the same, and "before the test" is
+// a place that every way through it passes. A pass that computes a value
+// once, before the statement that first uses it, must not take one of
+// these for that first use: the program above would divide by zero. (It
+// did, from Phase 131 until Phase 205 found it.) Such a value may still
+// be read from a temporary that was given it earlier, on every way
+// there.
+//
+// The leftmost comparison of a test is always made; what it computes
+// isn't guarded. nil for a terminator that isn't a branch, or a test
+// with no & or |.
+func guardedValues(t ir.Terminator) map[ir.Value]bool {
+	branch, ok := t.(*ir.Branch)
+	if !ok {
+		return nil
+	}
+
+	var guarded map[ir.Value]bool
+
+	// (The rewriter changes nothing: it is given back each value as it
+	// is.)
+	mark := &rewriter{inner: true, value: func(v ir.Value) ir.Value {
+		if guarded == nil {
+			guarded = map[ir.Value]bool{}
+		}
+
+		guarded[v] = true
+
+		return v
+	}}
+
+	var walk func(c ir.Cond, sometimes bool)
+
+	walk = func(c ir.Cond, sometimes bool) {
+		switch c := c.(type) {
+		case *ir.And:
+			walk(c.Left, sometimes)
+			walk(c.Right, true)
+		case *ir.Or:
+			walk(c.Left, sometimes)
+			walk(c.Right, true)
+		case *ir.Not:
+			walk(c.Of, sometimes)
+		default:
+			if sometimes {
+				mark.cond(c)
+			}
+		}
+	}
+
+	walk(branch.If, false)
+
+	return guarded
+}
+
 // commonOnce finds the largest computation block b makes twice with
 // nothing between changing what it reads, gives it a temporary, and
 // reports whether it found one.
@@ -220,11 +283,22 @@ func commonOnce(r *ir.Routine, b *ir.Block, s *Storage) bool {
 			t = b.End
 		}
 
+		guarded := guardedValues(t)
+
 		computations(st, t, func(v ir.Value) {
 			key := exprKey(v)
 			w := open[key]
 
 			if w == nil {
+				// The value's temporary is given its value before the
+				// statement of the first use. A use that a test only
+				// gets to some of the time (guardedValues) can't be
+				// that first one: the value would then be computed
+				// every time.
+				if guarded[v] {
+					return
+				}
+
 				w = &window{key: key, size: sizeOf(v), slots: slotsOf(v)}
 				open[key] = w
 			}

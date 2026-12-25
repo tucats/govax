@@ -308,6 +308,31 @@ func (b bitset) addAll(c bitset) {
 }
 func (b bitset) same(c bitset) bool { return slices.Equal(b, c) }
 
+// clone is a copy of the set.
+func (b bitset) clone() bitset { return slices.Clone(b) }
+
+// removeAll takes out of b every member of c.
+func (b bitset) removeAll(c bitset) {
+	for i := range b {
+		b[i] &^= c[i]
+	}
+}
+
+// keepOnly takes out of b every member that isn't one of c's, and
+// reports whether it took any.
+func (b bitset) keepOnly(c bitset) bool {
+	changed := false
+
+	for i := range b {
+		if kept := b[i] & c[i]; kept != b[i] {
+			b[i] = kept
+			changed = true
+		}
+	}
+
+	return changed
+}
+
 // each calls f on each number in the set, in order.
 func (b bitset) each(f func(int)) {
 	for i, w := range b {
@@ -332,6 +357,10 @@ type allocator struct {
 	// PLIGRTL is given, or a procedure they are confined to
 	// (confined.go), which keep a home in the frame.
 	slots, synced map[*ir.Slot]bool
+
+	// held is heldAt's: what each descriptor holds at each call of a
+	// block.
+	held map[*ir.Block]map[*ir.Call]map[*ir.Slot][]*ir.Slot
 
 	// byRef are the floating candidates that some mathematical routine
 	// is given the address of (a MathCall's argument): at that call the
@@ -426,8 +455,8 @@ type copyPair struct {
 }
 
 // touches is findWebs's touching for the synced slots: a statement that
-// calls a PLIGRTL routine reads every slot whose address PLIGRTL may
-// hold, and stores into it unless the routine only reads (onlyReads);
+// calls a PLIGRTL routine reads the slots that call may hold the address
+// of, and stores into them unless the routine only reads (rtlTouches);
 // and a call of a procedure of the compilation reads each confined slot
 // it is given the address of, and stores into it if the procedure may
 // store through its parameter (confined.go).
@@ -440,16 +469,9 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 		return reads, nil
 	}
 
-	// touched and written: a PLIGRTL routine is called, and one that may
-	// store.
-	touched, written := false, false
-
-	for _, c := range a.s.StmtEffects(b.Stmts[i]).Calls {
-		if c.rtl() {
-			touched = true
-			written = written || !onlyReads(c.Name)
-		}
-	}
+	// What PLIGRTL may read (rtlRead) and store (rtlStored) of the
+	// slots it is given, at this statement (rtlTouches).
+	rtlRead, rtlStored := a.rtlTouches(b, b.Stmts[i])
 
 	// given are the slots this statement gives a procedure of the
 	// compilation the address of, each with what the procedure may do
@@ -468,7 +490,7 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 		}
 	}
 
-	if !touched && len(given) == 0 {
+	if rtlRead == nil && len(given) == 0 {
 		return reads, nil
 	}
 
@@ -478,8 +500,8 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 			continue
 		}
 
-		read := touched && a.s.sum.rtl[slot] || given[slot] != unconfined
-		stored := touched && written && a.s.sum.rtl[slot] || given[slot] == confinedWrite
+		read := rtlRead != nil && rtlRead(slot) || given[slot] != unconfined
+		stored := rtlStored != nil && rtlStored(slot) || given[slot] == confinedWrite
 
 		if read && !slices.Contains(reads, slot) {
 			reads = append(reads, slot)
@@ -491,6 +513,116 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 	}
 
 	return reads, stores
+}
+
+// rtlTouches says which slots PLIGRTL may read and which it may store
+// into at a statement: two tests of a slot, both nil if the statement
+// calls none of PLIGRTL's routines.
+//
+// A slot is PLIGRTL's to touch only through an address the program gave
+// it (Summary.rtl). Which call can use which address:
+//
+//   - A routine that isn't one of the stream I/O family (ioFamily) uses
+//     only what this call gives it: the slots whose addresses are its
+//     arguments, and those a descriptor among its arguments holds
+//     (descriptors.go; where the block doesn't show what the descriptor
+//     holds, any slot it is ever given, Summary.described).
+//   - A stream I/O routine may also use what an earlier call of its
+//     statement was given (GET STRING's source, kept from PLIG$IO_BEGIN
+//     on), so it is taken to touch every slot any stream I/O call is
+//     given (Summary.rtlIO).
+//
+// A routine stores only through the arguments it may store through
+// (storesThrough: none for one that only reads, the target alone for a
+// conversion), and no routine stores into a slot that no storing routine
+// was ever given (Summary.rtlWritten).
+//
+// Before this, every call of PLIGRTL was taken to touch every slot
+// PLIGRTL is given anywhere in the routine: a variable printed once at
+// the end was written to the frame before, and read back after, each
+// string operation in a loop that never saw it.
+func (a *allocator) rtlTouches(b *ir.Block, st ir.Stmt) (read, stored func(*ir.Slot) bool) {
+	var callees []Callee
+
+	for _, c := range a.s.StmtEffects(st).Calls {
+		if c.rtl() {
+			callees = append(callees, c)
+		}
+	}
+
+	if len(callees) == 0 {
+		return nil, nil
+	}
+
+	sum := a.s.sum
+
+	// A call statement of one PLIGRTL routine is all that lowering
+	// writes. Anything else is taken the old way: every slot.
+	call, ok := st.(*ir.Call)
+	if !ok || call.Via != nil || len(callees) != 1 || call.Routine != callees[0].Name {
+		return func(slot *ir.Slot) bool { return sum.rtl[slot] },
+			func(slot *ir.Slot) bool { return sum.rtl[slot] }
+	}
+
+	// What this call is given: read, and stored if the routine may store
+	// through that argument (storesThrough).
+	ownRead, ownStored := map[*ir.Slot]bool{}, map[*ir.Slot]bool{}
+
+	own := func(slot *ir.Slot, n int) {
+		ownRead[slot] = true
+
+		if storesThrough(call.Routine, n) {
+			ownStored[slot] = true
+		}
+	}
+
+	for n, arg := range call.Args {
+		slot := addressed(arg)
+
+		switch {
+		case slot == nil:
+		case slot.Kind == ir.DescriptorSlot:
+			if held, known := a.heldAt(b)[call][slot]; known {
+				for _, of := range held {
+					own(of, n)
+				}
+			} else {
+				for of := range sum.described[slot] {
+					own(of, n)
+				}
+			}
+		default:
+			own(slot, n)
+		}
+	}
+
+	io, writes := ioFamily(call.Routine), !onlyReads(call.Routine)
+
+	read = func(slot *ir.Slot) bool {
+		return sum.rtl[slot] && (ownRead[slot] || io && sum.rtlIO[slot])
+	}
+
+	stored = func(slot *ir.Slot) bool {
+		return sum.rtlWritten[slot] && (ownStored[slot] || io && writes && sum.rtlIO[slot])
+	}
+
+	return read, stored
+}
+
+// heldAt is what each descriptor holds at each call of block b, where
+// that is known (descriptors.go), found once for each block.
+func (a *allocator) heldAt(b *ir.Block) map[*ir.Call]map[*ir.Slot][]*ir.Slot {
+	if held, done := a.held[b]; done {
+		return held
+	}
+
+	if a.held == nil {
+		a.held = map[*ir.Block]map[*ir.Call]map[*ir.Slot][]*ir.Slot{}
+	}
+
+	a.held[b] = descriptorsHeld(b)
+
+	return a.held[b]
 }
 
 // passed are the candidate slots a statement passes by reference to a

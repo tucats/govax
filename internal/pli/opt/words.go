@@ -58,8 +58,10 @@ import "github.com/tucats/govax/internal/pli/ir"
 //   - that a nested procedure or an ON-unit reaches;
 //   - that is STATIC, EXTERNAL, BASED, or a parameter, none of which is
 //     a slot of this routine's frame;
-//   - that PLIGRTL stores into (GET LIST's target), or a procedure
-//     given its address does (confined.go): it would store a word, and
+//   - that PLIGRTL stores into through its address (a READ's INTO
+//     variable; not GET LIST's target, which the statement's own code
+//     assigns), or a procedure given its address does (confined.go): it
+//     would store a word, and
 //     leave the upper half stale. One that is only read through its
 //     address (a PUT LIST item) is taken: the VAX keeps a number's low
 //     bytes first, so the word read at the slot's address is the low

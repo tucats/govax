@@ -128,12 +128,18 @@ func hoist(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 
 		raising := everyTrip(b) && !visible
 
+		// What the block's test computes only some of the time (the
+		// right-hand side of an & or an |: cse.go's guardedValues)
+		// isn't computed on every trip, whatever its block is: IF M ^= 0
+		// & 100 / M > 3 must not divide before the loop.
+		guarded := guardedValues(b.End)
+
 		rw := &rewriter{value: func(v ir.Value) ir.Value {
 			if !isComputation(v) || !invariant(v) {
 				return v
 			}
 
-			if canRaise(v) && !raising {
+			if canRaise(v) && (!raising || guarded[v]) {
 				return v
 			}
 

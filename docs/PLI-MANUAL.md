@@ -5560,8 +5560,8 @@ names the passes that ran:
 
 ```text
 ; Optimized by /OPTIMIZE's passes: rotate, flatten, inline, words, forward, simplify, forward, linkage, forward, simplify, forward,
-; moves, common subexpressions, loop invariants, forward, loop invariants, forward, strength reduction, loop elements, registers,
-; peephole, tests, branches
+; moves, common subexpressions, common values, loop invariants, forward, loop invariants, forward, strength reduction, loop
+; elements, registers, peephole, tests, branches
 ```
 
 ### 15.1 Optimizations performed
@@ -5635,7 +5635,12 @@ The optimizer performs the following optimizations:
   where something uses it, and the value of a function is placed
   directly in R0 (and R1).
 - **Common subexpressions are computed once**, and a value that is the
-  same on every iteration of a loop is computed before the loop.
+  same on every iteration of a loop is computed before the loop. A value
+  is reused from one statement to another, and across an IF or a loop,
+  wherever every path to the second computation made the first and
+  changed none of its operands. A value in the right-hand operand of `&`
+  or `|` in a test is still computed only if the left operand did not
+  settle the test.
 - **Element offsets are stepped with their loops.** The byte offset of a
   packed decimal or character element is incremented with the loop
   instead of being computed by multiplication at every reference.
@@ -5655,6 +5660,10 @@ The optimizer performs the following optimizations:
   are all kept this way.
   A register from R2 to R11 must be saved at the routine's entry, and is
   used only where the saving is worth that.
+- **A variable that is printed or converted stays in a register
+  elsewhere.** A variable given to PUT, or converted to a character
+  string, is stored in memory for those statements only. Other calls of
+  the run-time library do not force it to memory.
 - **A variable passed to a procedure of the same compilation can still
   be kept in a register.** Where the compiler can see that the procedure
   only reads and assigns its parameter (or passes it on to procedures

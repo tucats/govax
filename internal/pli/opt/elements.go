@@ -311,6 +311,14 @@ func holdElement(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 				effects = append(effects, s.TermEffects(t))
 			}
 
+			// A test with an & or an | reads some of its operands only
+			// some of the time (cse.go's guardedValues): what it reads
+			// isn't taken to be read on every trip.
+			every := every
+			if t != nil && guardedValues(t) != nil {
+				every = false
+			}
+
 			named = append(named, here)
 
 			eachAccess(st, t, func(m *ir.Mem, float bool, format vaxfloat.Format, store bool) {

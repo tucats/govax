@@ -85,6 +85,16 @@ func (c Callee) rtl() bool {
 	return strings.HasPrefix(c.Name, "PLIG$")
 }
 
+// ioFamily reports whether a PLIGRTL routine is one of the stream I/O
+// routines, which work together through a statement's state block: an
+// address one of them is given (GET STRING's source, PUT STRING's target,
+// a GET DATA item) may be used by another, up to the statement's
+// PLIG$IO_END. Every other PLIGRTL routine reads and stores only through
+// what that one call gives it.
+func ioFamily(name string) bool {
+	return strings.HasPrefix(name, "PLIG$IO_") || strings.HasPrefix(name, "PLIG$PUT_") || strings.HasPrefix(name, "PLIG$GET_")
+}
+
 // Summary is what each routine of a compilation can reach of the others'
 // storage, found for the whole program at once.
 type Summary struct {
@@ -118,6 +128,15 @@ type Summary struct {
 	// (PUT's items): a slot in rtl and not here still holds only what the
 	// routine's own statements stored.
 	rtlWritten map[*ir.Slot]bool
+
+	// rtlIO are those of rtl whose address goes to one of PLIGRTL's
+	// stream I/O routines (ioFamily), which may keep it from one call to
+	// another of a statement. described are, for each descriptor slot,
+	// the slots whose addresses it is ever given. With them the register
+	// allocator works out which of PLIGRTL's calls can touch a slot
+	// (allocator.touches).
+	rtlIO     map[*ir.Slot]bool
+	described map[*ir.Slot]map[*ir.Slot]bool
 
 	// confined are the slots whose address goes, besides to PLIGRTL,
 	// only to procedures of the compilation that can't keep it
@@ -156,6 +175,7 @@ func Summarize(prog *ir.Program) *Summary {
 		taken:      map[*ir.Slot]bool{},
 		rtl:        map[*ir.Slot]bool{},
 		rtlWritten: map[*ir.Slot]bool{},
+		rtlIO:      map[*ir.Slot]bool{},
 		confined:   map[*ir.Slot]map[*ir.Routine]confinement{},
 		debugged:   map[*ir.Slot]bool{},
 
@@ -176,7 +196,8 @@ func Summarize(prog *ir.Program) *Summary {
 	// wherever the descriptor goes.
 	stored := map[*ir.Slot]map[*ir.Slot]bool{}
 	descToRTL, descOut := map[*ir.Slot]bool{}, map[*ir.Slot]bool{}
-	descToWriter := map[*ir.Slot]bool{}
+	descToWriter, descToIO := map[*ir.Slot]bool{}, map[*ir.Slot]bool{}
+	descRTL, descWriter := map[*ir.Slot]bool{}, map[*ir.Slot]bool{}
 
 	for _, r := range prog.Routines {
 		s.byName[r.Name] = r
@@ -204,6 +225,7 @@ func Summarize(prog *ir.Program) *Summary {
 
 		for _, b := range r.Blocks {
 			w.collect = &Effects{}
+			w.held = descriptorsHeld(b)
 			w.block(b)
 
 			for _, p := range append(w.collect.Reads, w.collect.Writes...) {
@@ -246,6 +268,22 @@ func Summarize(prog *ir.Program) *Summary {
 			descToWriter[d] = true
 		}
 
+		for slot := range w.toIO {
+			s.rtlIO[slot] = true
+		}
+
+		for d := range w.descRTL {
+			descRTL[d] = true
+		}
+
+		for d := range w.descWriter {
+			descWriter[d] = true
+		}
+
+		for d := range w.descToIO {
+			descToIO[d] = true
+		}
+
 		for d, slots := range w.stored {
 			if stored[d] == nil {
 				stored[d] = map[*ir.Slot]bool{}
@@ -268,7 +306,7 @@ func Summarize(prog *ir.Program) *Summary {
 	// The addresses given to the compilation's own procedures: confined
 	// where the procedure can't keep what it is given, taken where it
 	// might (confined.go).
-	s.settleGiven(prog, given, descToRTL, descOut, descToWriter)
+	s.settleGiven(prog, given, descRTL, descOut, descWriter)
 
 	// (A descriptor whose own address the program keeps, in a slot, is
 	// out as well: whatever reads through that address reads what the
@@ -286,8 +324,14 @@ func Summarize(prog *ir.Program) *Summary {
 			if descToWriter[d] {
 				s.rtlWritten[slot] = true
 			}
+
+			if descToIO[d] {
+				s.rtlIO[slot] = true
+			}
 		}
 	}
+
+	s.described = stored
 
 	// To their end: a routine reaches what its callees reach (but its own
 	// slots), and calls unknown routines if they do.
@@ -463,6 +507,25 @@ type walker struct {
 	// toRTL and descToRTL that go to a PLIGRTL routine that may store
 	// through what it is given (Summary.rtlWritten).
 	toWriter, descToWriter map[*ir.Slot]bool
+
+	// descRTL and descWriter are every descriptor slot that goes to a
+	// PLIGRTL call, and to one that may store through it. (descToRTL and
+	// descToWriter are only those whose contents weren't known at the
+	// call, so that every slot they are ever given must be taken to go
+	// along.)
+	descRTL, descWriter map[*ir.Slot]bool
+
+	// toIO and descToIO are the slots and descriptor slots of toRTL and
+	// descToRTL that go to one of PLIGRTL's stream I/O routines
+	// (Summary.rtlIO).
+	toIO, descToIO map[*ir.Slot]bool
+
+	// held is what each descriptor holds at each call of the block being
+	// walked, where that is known (descriptors.go), and now the call
+	// statement being walked. Only Summarize, which walks whole blocks,
+	// has them.
+	held map[*ir.Call]map[*ir.Slot][]*ir.Slot
+	now  *ir.Call
 
 	// given are the routine's own slots whose addresses are arguments of
 	// calls of the compilation's procedures, for Summarize to settle
@@ -687,10 +750,38 @@ func (w *walker) call(name string, args []ir.Value) {
 		case slot == nil:
 			w.value(a)
 		case slot.Kind == ir.DescriptorSlot && c.rtl():
-			mark(&w.descToRTL, slot)
+			// (For confined.go, which asks where a descriptor goes.)
+			mark(&w.descRTL, slot)
 
-			if !onlyReads(c.Name) {
-				mark(&w.descToWriter, slot)
+			if storesThrough(c.Name, i) {
+				mark(&w.descWriter, slot)
+			}
+
+			// What the descriptor holds goes to PLIGRTL: the slots it
+			// holds at this call, where the block shows them
+			// (descriptors.go), else whatever it is ever given.
+			if held, known := w.held[w.now][slot]; known {
+				for _, of := range held {
+					mark(&w.toRTL, of)
+
+					if storesThrough(c.Name, i) {
+						mark(&w.toWriter, of)
+					}
+
+					if ioFamily(c.Name) {
+						mark(&w.toIO, of)
+					}
+				}
+			} else {
+				mark(&w.descToRTL, slot)
+
+				if storesThrough(c.Name, i) {
+					mark(&w.descToWriter, slot)
+				}
+
+				if ioFamily(c.Name) {
+					mark(&w.descToIO, slot)
+				}
 			}
 
 			w.mem(a.(*ir.Addr).Of)
@@ -701,8 +792,12 @@ func (w *walker) call(name string, args []ir.Value) {
 		case c.rtl():
 			mark(&w.toRTL, slot)
 
-			if !onlyReads(c.Name) {
+			if storesThrough(c.Name, i) {
 				mark(&w.toWriter, slot)
+			}
+
+			if ioFamily(c.Name) {
+				mark(&w.toIO, slot)
 			}
 
 			w.mem(a.(*ir.Addr).Of)
@@ -765,7 +860,9 @@ func (w *walker) stmt(st ir.Stmt) {
 			w.collect.Unknown = true
 			w.collect.Raises = true
 		} else {
+			w.now = s
 			w.call(s.Routine, s.Args)
+			w.now = nil
 		}
 
 		w.value(s.Link)

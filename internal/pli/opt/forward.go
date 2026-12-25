@@ -56,6 +56,9 @@ import (
 //     order they did.
 //   - A store into a temporary that nothing reads afterward goes
 //     (deadTemporaries), unless computing its value can raise a condition.
+//   - A conversion from packed decimal or floating point into a temporary
+//     that is only copied to a variable stores into the variable
+//     (storeDirect, direct.go).
 //
 // Only the compiler's temporaries are taken out. A variable's store stays,
 // whatever reads it: a nested block, an ON-unit, a GOTO out of a block, or
@@ -74,6 +77,7 @@ func Forward(r *ir.Routine, s *Storage) {
 	Unreachable(r)
 	moveSingleUses(r, s)
 	deadTemporaries(r, s)
+	storeDirect(r, s)
 }
 
 // Unreachable takes out the blocks no way into the routine reaches.

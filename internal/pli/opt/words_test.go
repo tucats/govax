@@ -89,8 +89,8 @@ func TestWordsRefusals(t *testing.T) {
 		name  string
 		lines []string
 	}{
-		// GET LIST stores a word through W's address.
-		{"PLIGRTL stores into it", []string{
+		// GET LIST assigns W only if the input has a field for it.
+		{"a GET that may leave it unassigned", []string{
 			"    DECLARE (W, OK) FIXED BINARY(15);",
 			"    GET LIST(W);",
 			"    OK = 5;",
@@ -121,7 +121,10 @@ func TestWordsRefusals(t *testing.T) {
 			"    PUT SKIP LIST(W + OK / N);",
 		}},
 		// A label reached from the ON-unit: W holds whatever it held
-		// when the condition was raised.
+		// when the condition was raised. (W + 1, a read of W by the
+		// routine's own code: PUT LIST(W) alone would read the word
+		// through its address, which is right whatever the longword's
+		// upper half holds.)
 		{"read after a label an ON-unit goes to", []string{
 			"    DECLARE (W, OK) FIXED BINARY(15), N FIXED BINARY(31);",
 			"    ON ZERODIVIDE GOTO OUT;",
@@ -129,7 +132,7 @@ func TestWordsRefusals(t *testing.T) {
 			"    W = 3; OK = 5;",
 			"    OK = OK / N;",
 			"    PUT SKIP LIST(OK + N);",
-			"OUT: PUT SKIP LIST(W);",
+			"OUT: PUT SKIP LIST(W + 1);",
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

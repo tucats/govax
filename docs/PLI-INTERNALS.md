@@ -3907,9 +3907,9 @@ between two of them):
 
 ```text
 rotate, flatten, inline, words, forward, simplify, forward, linkage,
-forward, simplify, forward, moves, common subexpressions, loop invariants,
-forward, loop invariants, forward, strength reduction, loop elements,
-registers
+forward, simplify, forward, moves, common subexpressions, common values,
+loop invariants, forward, loop invariants, forward, strength reduction,
+loop elements, registers
 ```
 
 followed by the instruction passes `peephole`, `tests`, and `branches`.
@@ -3960,6 +3960,25 @@ register allocator.
   which change no register. An assignment of one whole variable to
   another is marked in lowering (`ir.Move.Whole`), because the language
   forbids such variables to overlap.
+- **common values** (`commonvalues.go`). `common subexpressions` works
+  inside one block. This pass finds a value that is *available* where it
+  is computed again: every path there computed it, and nothing it reads
+  has changed since (the textbook's available expressions, found block
+  by block until nothing changes). Such a value gets a temporary `$Gn`.
+  Each computation reads the temporary where the value is available, and
+  elsewhere computes the value into the temporary first. No computation
+  is added to a path or moved. Storage reached through an address is
+  handled by the same pass under a stricter rule (never from one
+  statement or block to the next), and only where a statement reads it
+  three times.
+- **Guarded values** (`cse.go`'s `guardedValues`). The right-hand
+  operand of `&` or `|` in a test is evaluated only if the left operand
+  did not settle the test, but the whole test is one terminator. A pass
+  that computes a value "before the statement" must not take a value
+  from a right-hand operand as the place it is first computed. Three
+  passes ask: `common subexpressions`, `common values`, and `loop
+  invariants`. Before this, `IF N ^= 0 & 100 / N > 3 & 100 / N < 9`
+  divided by zero under `/OPTIMIZE`.
 - **loop elements** (`elements.go`). An array element with subscripts
   that are fixed in a loop, and that the loop uses on every iteration,
   is held in a new temporary for the loop: loaded in a preheader, and
@@ -4050,6 +4069,17 @@ back after one that may store through it, exactly as for a slot given to
 PLIGRTL. A life of such a slot that is live at a label a non-local GOTO
 reaches gets no register, because a call that leaves that way skips the
 read back.
+
+**Which run-time calls touch a slot** (`descriptors.go`,
+`allocator.rtlTouches`). A slot given to PLIGRTL keeps a home in the
+frame. Every PLIGRTL call used to be taken to read every such slot.
+Lowering builds each descriptor just before the call that takes it, and
+reuses the descriptor slot for the next statement, so `descriptorsHeld`
+reads from a block's own statements which addresses a descriptor holds
+at each call. A call other than stream I/O touches only what it is
+given. Stream I/O calls share a statement's state block, and are taken
+to touch whatever any stream I/O call is given. `storesThrough` says
+which arguments a routine may store through.
 
 **The storage analysis** (`effects.go`) gained one rule for inlined
 code: a descriptor that a routine's own statements read, or whose

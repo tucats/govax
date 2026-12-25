@@ -62,6 +62,10 @@ type Pass struct {
 //   - common subexpressions (cse.go): a value a block computes twice
 //     computed once, into a temporary;
 //
+//   - common values (commonvalues.go): a value one block computes and
+//     a later one computes again, nothing it reads having changed on any
+//     way between them, computed once, into a temporary;
+//
 //   - loop invariants (invariant.go): what every trip of a loop computes
 //     the same computed once, before the loop;
 //
@@ -96,6 +100,7 @@ var Passes = []Pass{
 	{"forward", Forward},
 	{"moves", Moves},
 	{"common subexpressions", CommonSubexpressions},
+	{"common values", CommonValues},
 	{"loop invariants", LoopInvariants},
 	{"forward", Forward},
 	{"loop invariants", LoopInvariants},
