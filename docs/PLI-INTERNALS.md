@@ -4100,6 +4100,13 @@ given. Stream I/O calls share a statement's state block, and are taken
 to touch whatever any stream I/O call is given. `storesThrough` says
 which arguments a routine may store through.
 
+**PLIGRTL's stream statements.** Every GET and PUT statement begins with
+`PLIG$IO_BEGIN` and ends with `PLIG$IO_END`. IO_BEGIN cleared its
+96-byte state block with `MOVC5`, which also put R2 to R5 in its entry
+mask, and both routines called `PLIG$$FIELD_FILE` to clear one longword.
+The block is now cleared with twelve `CLRQ`s and the longword directly:
+about 100 fewer references for each statement.
+
 **The storage analysis** (`effects.go`) gained one rule for inlined
 code: a descriptor that a routine's own statements read, or whose
 address the routine keeps, gives away the addresses stored in it, as a

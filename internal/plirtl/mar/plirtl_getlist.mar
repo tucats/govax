@@ -54,6 +54,7 @@ FIELD_SIZE	= 65536			; the field buffer's size
 
 	.PSECT	$PLIG_DATA,NOEXE,WRT,PIC,NOSHR,LONG
 
+PLIG$$FIELD_FCB::			; (PLIRTL_STREAM clears it itself)
 FIELD_FCB:	.LONG	0		; the FCB of the field PLIG$IO_GET gave
 					;  last, until the statement's next
 					;  call or its end, or 0 (FIELD_FILE)

@@ -409,6 +409,7 @@ complete all optimizer tasks"). Each is one of that list's items:
 17. **Strings that never change as TRANSLATE's and VERIFY's constants.**
     (done 2026-12-25)
 18. **The stream output path** of PLIGRTL (subtask 10's other half).
+    (done 2026-12-25)
 19. **A `CASEL` whose targets are far.**
 20. **Close-out again**: the final table, the manuals, PLAN.md.
 
@@ -1277,3 +1278,28 @@ opportunities not mentioned so far, feel free to add them"):
     `namedsets.pli`, nine cases, six of them sets that change between
     two uses; 4,800 random programs both ways; `go test ./...`. The
     images written in PL/I are rebuilt.
+- **2026-12-25, subtask 18: PLIGRTL's stream statements.** The corpus is
+  -9.2% of the baseline's references (it had been -4.0%), for 0.3% more
+  instructions (-3.0%); PCALC -54.8% (from -54.2%); the kernels -16.1%.
+  - **What a statement paid before it did anything.** Every GET and PUT
+    statement is `PLIG$IO_BEGIN`, a call an item, `PLIG$IO_END`.
+    IO_BEGIN cleared its 96-byte state block with a `MOVC5`: 96
+    references by Decision 9, and R2 to R5 in its entry mask, pushed and
+    popped by every statement, since `MOVC5` changes them. And IO_BEGIN
+    and IO_END each called `PLIG$$FIELD_FILE` to clear one longword.
+  - **Now** the block is cleared by twelve `CLRQ`s, IO_BEGIN saves R3,
+    R6, and R11, and the longword (`PLIG$$FIELD_FCB`, made global) is
+    cleared where it is wanted. About 100 references fewer for each
+    statement, and an instruction more.
+  - **Left as it was:** the clears and copies at a file's opening (its
+    control block, RMS's blocks from their prototypes, the ENVIRONMENT
+    values: about 1,200 bytes, by `MOVC5` and `MOVC3`). A loop of
+    quadwords would be 150 references and 300 instructions for each;
+    that is fewer references by the count, and slower by any clock (a
+    VAX's, and govax's, where `MOVC5` is one instruction). The count is
+    the measure, not the goal. Nor was the interface changed (one call
+    for a statement): what is left in a statement is its own work, a
+    line's characters placed and a number edited.
+  - **Tests:** the corpus both ways (every program's output is PLIGRTL's
+    stream output); `go test ./...`. PLIGRTL is rebuilt (no entry added:
+    GSMATCH stays 1,47), and the images written in PL/I.
