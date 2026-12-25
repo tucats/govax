@@ -47,9 +47,11 @@ func slotNamed(t *testing.T, r *ir.Routine, name string) *ir.Slot {
 
 const nestedProgram = `OUTER: PROCEDURE OPTIONS(MAIN);
     DECLARE (I, SUM, STEP, LIMIT, J) FIXED BINARY(31), TABLE(10) FIXED BINARY(31);
-    DECLARE (SEEN, QUIET) FIXED BINARY(31);
+    DECLARE (SEEN, QUIET, OUT) FIXED BINARY(31);
+    DECLARE ELSEWHERE ENTRY(FIXED BINARY(31));
     ON ENDFILE(SYSIN) SEEN = 1;
-    STEP = 3; LIMIT = 10; SUM = 0; QUIET = 0;
+    STEP = 3; LIMIT = 10; SUM = 0; QUIET = 0; OUT = 0;
+    CALL ELSEWHERE(OUT);
     DO I = 1 TO LIMIT;
         CALL FILL(I);
         SUM = SUM + LARGER(TABLE(I), I);
@@ -89,8 +91,9 @@ func TestSummary(t *testing.T) {
 		{fill, "STEP", true}, {fill, "LIMIT", true}, {fill, "J", true}, {fill, "TABLE", true},
 		{fill, "SUM", false}, {fill, "QUIET", false},
 		{larger, "SUM", false}, {larger, "STEP", false},
-		{larger, "I", true},     // passed by reference: address-taken
+		{larger, "I", true},     // passed by reference, to a procedure that reads it
 		{larger, "TABLE", true}, // an element passed by reference
+		{larger, "OUT", true},   // its address went to an external procedure: anyone has it
 		{fill, "SEEN", true},    // the ON-unit sets it, and any callee may raise
 		{nil, "QUIET", false},   // nothing that escapes reaches it
 		{nil, "STEP", false},    // FILL reaches it, but FILL's address doesn't go out
@@ -119,8 +122,17 @@ func TestSummary(t *testing.T) {
 		t.Error("SUM, written by PUT LIST, isn't PLIGRTL's alone")
 	}
 
-	if !s.Escaping(slot("I")) || s.Escaping(slot("SUM")) {
-		t.Errorf("escaping: I %v, SUM %v; want true and false", s.Escaping(slot("I")), s.Escaping(slot("SUM")))
+	// OUT's address went to a procedure the compilation doesn't have. I's
+	// went only to FILL and LARGER, which read through their parameters
+	// and keep nothing: it is confined to their calls (confined.go).
+	if !s.Escaping(slot("OUT")) || s.Escaping(slot("I")) || s.Escaping(slot("SUM")) {
+		t.Errorf("escaping: OUT %v, I %v, SUM %v; want true, false, and false",
+			s.Escaping(slot("OUT")), s.Escaping(slot("I")), s.Escaping(slot("SUM")))
+	}
+
+	i := slotNamed(t, outer, "I")
+	if sum.confined[i][fill] != confinedRead || sum.confined[i][larger] != confinedRead || sum.givenWritten(i) {
+		t.Errorf("I is confined to FILL as %d and to LARGER as %d, want read for both", sum.confined[i][fill], sum.confined[i][larger])
 	}
 }
 

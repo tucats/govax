@@ -58,7 +58,7 @@ func temporaries(r *ir.Routine, s *Storage) map[*ir.Slot]bool {
 		case slot == r.Link || slot == r.ArgList || slot == r.OnTable || s.reachedByNested(slot),
 			slot.Kind != ir.Temporary && slot.Kind != ir.Control,
 			slot.Size != 4 || slot.Indirect || odd[slot] || reads[slot] != loads[slot],
-			s.sum.taken[slot] || s.sum.rtl[slot]:
+			s.sum.taken[slot] || s.sum.given(slot):
 			continue
 		}
 

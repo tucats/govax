@@ -93,7 +93,8 @@ func inductions(l *Loop, s *Storage) []induction {
 	var list []induction
 
 	for _, ind := range found {
-		if writes[ind.slot] == 1 && !s.Reachable(whole(ind.slot)) && !s.sum.escaped[ind.slot] && !s.reachedByNested(ind.slot) {
+		if writes[ind.slot] == 1 && !s.Reachable(whole(ind.slot)) && !s.sum.escaped[ind.slot] && !s.reachedByNested(ind.slot) &&
+			!s.sum.givenWritten(ind.slot) {
 			list = append(list, ind)
 		}
 	}

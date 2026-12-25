@@ -4038,6 +4038,19 @@ definitions in `internal/pli/strfn`) and calls a `_T` entry that is
 given the table's address. The routines' own table building also became
 cheaper: a quadword at a time, not a byte.
 
+**Confined slots** (`confined.go`). A slot passed by reference used to
+be *taken*: in memory for its whole routine. The Summary now reads each
+procedure of the compilation to see what it does with each argument's
+address. If it only loads and stores through the address, passes it on
+to a procedure that does the same or to PLIGRTL, the argument is
+*confined*: when the call returns, nobody has the address. A slot given
+only to such procedures is not taken. The allocator keeps its frame slot
+as a home, written before a call that is passed the address and read
+back after one that may store through it, exactly as for a slot given to
+PLIGRTL. A life of such a slot that is live at a label a non-local GOTO
+reaches gets no register, because a call that leaves that way skips the
+read back.
+
 **The storage analysis** (`effects.go`) gained one rule for inlined
 code: a descriptor that a routine's own statements read, or whose
 address the routine keeps, gives away the addresses stored in it, as a

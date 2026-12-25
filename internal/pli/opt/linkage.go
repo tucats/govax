@@ -94,7 +94,7 @@ func paramsViaAP(r *ir.Routine, s *Storage) {
 		slot := a.To.Slot
 
 		if !ok || !slot.Indirect || slot.Size != 4 || writes[slot] != 1 || slot == r.Link || slot == r.ArgList ||
-			s.reachedByNested(slot) || s.sum.taken[slot] || s.sum.rtl[slot] {
+			s.reachedByNested(slot) || s.sum.taken[slot] || s.sum.given(slot) {
 			return false
 		}
 
@@ -282,7 +282,7 @@ func returnInR0(r *ir.Routine, s *Storage) {
 		}
 	}
 
-	if result == nil || s.reachedByNested(result) || s.Reachable(whole(result)) {
+	if result == nil || s.reachedByNested(result) || s.Reachable(whole(result)) || s.sum.given(result) {
 		return
 	}
 

@@ -510,7 +510,9 @@ func privateLongs(r *ir.Routine, s *Storage) map[*ir.Slot]bool {
 		// around those calls, but its value is no longer only what the
 		// routine's statements stored. One that PLIGRTL only reads (a
 		// PUT LIST item) is.
-		if !s.sum.rtlWritten[slot] {
+		// The same of a slot given to a procedure it is confined to
+		// (confined.go) that may store through its parameter.
+		if !s.sum.givenWritten(slot) {
 			private[slot] = true
 		}
 	}

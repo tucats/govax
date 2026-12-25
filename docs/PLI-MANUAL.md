@@ -5655,6 +5655,12 @@ The optimizer performs the following optimizations:
   are all kept this way.
   A register from R2 to R11 must be saved at the routine's entry, and is
   used only where the saving is worth that.
+- **A variable passed to a procedure of the same compilation can still
+  be kept in a register.** Where the compiler can see that the procedure
+  only reads and assigns its parameter (or passes it on to procedures
+  that do the same), the variable is stored in memory just before the
+  call and read back just after it, and is in a register the rest of the
+  time.
 - **Short strings and structures are copied without `MOVC3`.** An
   assignment of one structure, array element, or character variable to
   another of up to 64 bytes is made with `MOVQ` and `MOVL`, which change
@@ -5695,7 +5701,9 @@ same output either way, including its conditions. In particular:
   `/NOOPTIMIZE` holds the low-order bits.
 - **Storage that something else can access stays in memory.** This
   includes a variable whose address the program takes (by passing it by
-  reference to another procedure or a system service, or by naming it in
+  reference to an external procedure or a system service, by passing it
+  to a procedure of the compilation that does anything with its
+  parameter's address but read and assign through it, or by naming it in
   ADDR), STATIC and EXTERNAL data, and based storage. Such storage is
   never kept in a register or read once for a whole loop, so a change
   that an AST routine makes to it is seen. The one case that requires
@@ -5703,7 +5711,9 @@ same output either way, including its conditions. In particular:
   passes or names in ADDR. Pass its address where the AST is set up, as
   the AST parameter of a $QIO does, and it is safe. (A variable passed
   only to a procedure that was expanded in line is not passed by
-  reference to anything, and can be kept in a register.)
+  reference to anything, and a variable passed only to procedures of the
+  compilation that cannot keep its address is in memory only while they
+  run. Either can be kept in a register.)
 - **A traceback shows the same routines and lines.** A procedure that
   was expanded in line still has its row in a traceback, at its own line,
   followed by the row of the routine that called it, at the line of the

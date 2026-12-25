@@ -1,0 +1,15 @@
+added to by a procedure
+read by a procedure
+one variable as two arguments
+an element
+a floating variable
+a word read by a procedure
+a word added to by a procedure
+an address a procedure keeps
+stored, then left by a GOTO
+stored, then a condition
+read by one and stored by another
+an expression as an argument
+assigned once, and by a procedure
+a variable of each depth
+  $STATUS == "%X00000001"

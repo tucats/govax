@@ -397,6 +397,7 @@ complete all optimizer tasks"). Each is one of that list's items:
     loop's test bounds the value. (done 2026-12-25)
 13. **Confined slots** (subtask 5): a variable passed by reference to a
     procedure that isn't expanded, in a register between the calls.
+    (done 2026-12-25)
 14. **Common values across blocks** (subtask 7), a temporary's value
     computed into its variable, and which PLIGRTL calls touch a
     variable.
@@ -1057,3 +1058,66 @@ opportunities not mentioned so far, feel free to add them"):
     `TestFlowRangesEntries`, `TestFlowRangesSettle`, `TestMarks`; the
     corpus's new `words.pli`, sixteen cases; 4,800 random programs both
     ways; `go test ./...`. The images written in PL/I are rebuilt.
+- **2026-12-25, subtask 13: confined slots** (Decision 2). `sorting` is
+  -52.9% instructions and -61.8% references of the baseline; the
+  kernels -14.3% and -15.0%; PCALC 50,000 references fewer of 86
+  million, since nearly all its calls that pass a variable are of a
+  procedure in another module, which may keep what it is given.
+  - **The analysis** (`opt/confined.go`, part of the Summary, so found
+    again before each pass). Argument n of a procedure of the
+    compilation is confined if the procedure's code uses the address it
+    is given only to load or store what it points to, to pass it on
+    (itself, or the address of a part) to a procedure that confines that
+    argument or to PLIGRTL, or to put it in a descriptor only PLIGRTL is
+    given. The address's holder, the frame slot it is copied to at entry
+    or the argument list's own slot after the linkage pass, must be
+    nothing but that: stored once, never read as a value, not reached by
+    a nested routine. The answers are found together, each as bad as the
+    worst of where its argument is passed on, and say whether anything
+    stores through the address or only reads. A procedure with ENTRY
+    statements confines nothing.
+  - **What a confined slot is.** Not taken: no pointer reaches it, and
+    of all calls only those of the procedures it is given to touch it
+    (`Storage.CallTouches`). The register allocator keeps its frame slot
+    as its home, as it does for a slot PLIGRTL is given: written before
+    a call that is passed its address, and read back after one that may
+    store through it. Only the call statement that passes the address
+    counts (every call of the procedure did at first, which tied all of
+    a variable's lives into one).
+  - **A call that doesn't return.** A procedure that stores through its
+    parameter and then leaves by a GOTO to a label of the caller, or
+    raises a condition whose ON-unit does, skips the read back. A life
+    of a slot calls may store through that is live at such a label gets
+    no register (`allocator.unwound`). The rule covers a GET's target
+    too, where it was missing: no program was found that showed it,
+    since a GET's value is stored by the statement's own code.
+  - **Found by the random programs:** 8 of 4,800 printed a stale value.
+    Two passes take a slot "stored once by the routine's statements" for
+    one that never changes afterwards (`forward.go`'s constants across
+    blocks, `strength.go`'s induction variables), and left out only a
+    slot whose address is taken. A slot a procedure stores through is
+    stored by no statement of the caller's. Both now leave out any slot
+    a call may store through (`Summary.givenWritten`), which covers a
+    slot PLIGRTL stores through as well, where the hole was already
+    (none of PLIGRTL's routines the corpus uses stores a longword
+    through an address the program then reads as a constant, so nothing
+    showed it). `confined.pli` has the case.
+  - **Found by the corpus:** `variants/checks.pli`, built with `/CHECK`,
+    stores into a BIT(1) array of 8 at subscript 9 on purpose. Its I,
+    passed to a procedure, used to stay out of the constants carried
+    forward; confined, its 9 reached the bit position, and a constant
+    position outside its variable is one `ir.Check` refuses
+    (COMPILERBUG). A byte subscript had a guard for this
+    (`simplify.go`'s `mem`); a bit position has one now
+    (`rewrite.go`'s `keepBit`, `TestKeepBit`), for every pass.
+  - **Words:** one a procedure only reads through is still widened
+    (subtask 12); one a procedure may store through stays a word.
+  - **Not done:** a floating variable given to a procedure stays in the
+    frame (`floatCandidates` refuses any slot whose address is an
+    operand), and so does a string or an array given by descriptor.
+  - **Tests:** `TestConfined` (each rule, as lowered and after the
+    linkage pass), `TestConfinedInRegisters`, `TestSummary` (I, given to
+    two procedures that read it, no longer escapes; a variable given to
+    an external procedure does); the corpus's new `confined.pli`,
+    fourteen cases; 4,800 random programs both ways; `go test ./...`.
+    The images written in PL/I are rebuilt.

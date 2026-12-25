@@ -119,6 +119,14 @@ type Summary struct {
 	// routine's own statements stored.
 	rtlWritten map[*ir.Slot]bool
 
+	// confined are the slots whose address goes, besides to PLIGRTL,
+	// only to procedures of the compilation that can't keep it
+	// (confined.go): for each such slot, the procedures it is given to,
+	// and whether each only reads through the address (confinedRead) or
+	// may store through it (confinedWrite). Only a call of one of those
+	// procedures can touch the slot, and only while it runs.
+	confined map[*ir.Slot]map[*ir.Routine]confinement
+
 	// debugged are the slots /DEBUG's table finds a name's place through
 	// when the place is worked out as the program runs (ir.DebugSlots:
 	// the address past a member whose size is computed, say). The
@@ -148,6 +156,7 @@ func Summarize(prog *ir.Program) *Summary {
 		taken:      map[*ir.Slot]bool{},
 		rtl:        map[*ir.Slot]bool{},
 		rtlWritten: map[*ir.Slot]bool{},
+		confined:   map[*ir.Slot]map[*ir.Routine]confinement{},
 		debugged:   map[*ir.Slot]bool{},
 
 		wholeVariables: prog.DebugSymbols,
@@ -178,6 +187,12 @@ func Summarize(prog *ir.Program) *Summary {
 	// or establishes, and whose addresses go out.
 	callees := map[*ir.Routine][]*ir.Routine{}
 	escaping := map[*ir.Routine]bool{}
+
+	// given are the addresses of slots passed to procedures of the
+	// compilation, each with the procedure and the argument: taken or
+	// confined, which is settled below, when every routine has been
+	// looked at.
+	var given []givenArg
 
 	for _, r := range prog.Routines {
 		if r.OnUnit {
@@ -217,6 +232,8 @@ func Summarize(prog *ir.Program) *Summary {
 			s.taken[slot] = true
 		}
 
+		given = append(given, w.given...)
+
 		for slot := range w.toRTL {
 			s.rtl[slot] = true
 		}
@@ -247,6 +264,11 @@ func Summarize(prog *ir.Program) *Summary {
 			descOut[d] = true
 		}
 	}
+
+	// The addresses given to the compilation's own procedures: confined
+	// where the procedure can't keep what it is given, taken where it
+	// might (confined.go).
+	s.settleGiven(prog, given, descToRTL, descOut, descToWriter)
 
 	// (A descriptor whose own address the program keeps, in a slot, is
 	// out as well: whatever reads through that address reads what the
@@ -327,6 +349,12 @@ func (s *Storage) CallTouches(c Callee, p Place) bool {
 	}
 
 	callee := c.Routine
+
+	// A procedure given the slot's address (and unable to keep it:
+	// confined.go) reads or stores through it.
+	if callee != nil && s.sum.confined[p.Slot][callee] != unconfined {
+		return true
+	}
 
 	// What an ON-unit reaches, any call may touch: the callee can raise a
 	// condition, and an ON-unit an active block established runs.
@@ -435,6 +463,11 @@ type walker struct {
 	// toRTL and descToRTL that go to a PLIGRTL routine that may store
 	// through what it is given (Summary.rtlWritten).
 	toWriter, descToWriter map[*ir.Slot]bool
+
+	// given are the routine's own slots whose addresses are arguments of
+	// calls of the compilation's procedures, for Summarize to settle
+	// (Summary.confined, or taken).
+	given []givenArg
 }
 
 // mark adds slot to a set, making it first if it is nil.
@@ -647,7 +680,7 @@ func (w *walker) call(name string, args []ir.Value) {
 
 	w.collect.Raises = true
 
-	for _, a := range args {
+	for i, a := range args {
 		slot := addressed(a)
 
 		switch {
@@ -674,6 +707,12 @@ func (w *walker) call(name string, args []ir.Value) {
 
 			w.mem(a.(*ir.Addr).Of)
 			w.outerAddress(a.(*ir.Addr).Of)
+		case c.Routine != nil && slot.Routine == w.s.r && a.(*ir.Addr).Of.Frame == nil:
+			// One of the routine's own slots, to a procedure of the
+			// compilation: whether the address can go further is the
+			// Summary's to find.
+			w.given = append(w.given, givenArg{slot, c.Routine, i + 1})
+			w.mem(a.(*ir.Addr).Of)
 		default:
 			w.value(a)
 		}

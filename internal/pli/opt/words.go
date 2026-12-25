@@ -58,10 +58,11 @@ import "github.com/tucats/govax/internal/pli/ir"
 //   - that a nested procedure or an ON-unit reaches;
 //   - that is STATIC, EXTERNAL, BASED, or a parameter, none of which is
 //     a slot of this routine's frame;
-//   - that PLIGRTL stores into (GET LIST's target): it would store a
-//     word, and leave the upper half stale. One that PLIGRTL only reads
-//     (a PUT LIST item) is taken: the VAX keeps a number's low bytes
-//     first, so the word PLIGRTL reads at the slot's address is the low
+//   - that PLIGRTL stores into (GET LIST's target), or a procedure
+//     given its address does (confined.go): it would store a word, and
+//     leave the upper half stale. One that is only read through its
+//     address (a PUT LIST item) is taken: the VAX keeps a number's low
+//     bytes first, so the word read at the slot's address is the low
 //     half of the longword, which is the word's value.
 //
 // It also refuses a variable that some path reads before any statement
@@ -399,7 +400,7 @@ func narrowCandidates(r *ir.Routine, s *Storage) map[*ir.Slot]bool {
 			slot.Kind != ir.Variable && slot.Kind != ir.Temporary && slot.Kind != ir.Control,
 			slot.Indirect || slot.Described != nil,
 			s.sum.taken[slot] || s.sum.escaped[slot] || s.reachedByNested(slot),
-			s.sum.rtlWritten[slot],
+			s.sum.givenWritten(slot),
 			s.sum.wholeVariables && slot.Sym != nil:
 			continue
 		}

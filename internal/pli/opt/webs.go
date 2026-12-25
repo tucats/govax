@@ -532,12 +532,13 @@ func Split(r *ir.Routine, s *Storage) {
 	}
 
 	// The temporaries among the slots only the routine's statements
-	// touch. One whose address goes to PLIGRTL has readers and writers
-	// that aren't statements here.
+	// touch. One whose address goes to PLIGRTL, or to a procedure it is
+	// confined to (confined.go), has readers and writers that aren't
+	// statements here.
 	slots := map[*ir.Slot]bool{}
 
 	for slot := range cellCandidates(r, s) {
-		if (slot.Kind == ir.Temporary || slot.Kind == ir.Control) && !s.sum.rtl[slot] {
+		if (slot.Kind == ir.Temporary || slot.Kind == ir.Control) && !s.sum.given(slot) {
 			slots[slot] = true
 		}
 	}

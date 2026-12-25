@@ -52,8 +52,10 @@ func (rw *rewriter) val(v ir.Value) ir.Value {
 	case *ir.Convert:
 		x.From = rw.val(x.From)
 	case *ir.Field:
+		was := x.At.Bit
 		x.At = rw.readMem(x.At)
 		x.Size = rw.val(x.Size)
+		x.At = keepBit(x.At, was, x.Size)
 	case *ir.BitOrder:
 		x.Left = rw.val(x.Left)
 		x.Right = rw.val(x.Right)
@@ -64,6 +66,54 @@ func (rw *rewriter) val(v ir.Value) ir.Value {
 	}
 
 	return v
+}
+
+// keepBit is a bit field's place m after a rewrite, with the bit position
+// it had before, was, put back if the rewrite made the position a
+// constant that lies outside the place's storage. size is the field's
+// size in bits.
+//
+// That happens to a program with a mistake in it:
+//
+//	DECLARE B(8) BIT(1);
+//	I = 9;
+//	B(I) = '1'B;
+//
+// Carrying the 9 forward makes the bit position the constant 8, the
+// ninth bit of a variable that has eight. The program is wrong either
+// way and stores outside B either way (/CHECK reports it when it runs).
+// But a place whose position is a constant is held to be inside its
+// storage (ir.Check), because for the compiler to make such a place is
+// usually the compiler's mistake; so the position stays a value worked
+// out when the program runs, as the program wrote it. simplify.go's mem
+// does the same for a byte subscript.
+func keepBit(m ir.Mem, was, size ir.Value) ir.Mem {
+	now, isConst := m.Bit.(*ir.Const)
+	if _, wasConst := was.(*ir.Const); !isConst || wasConst || was == nil {
+		return m
+	}
+
+	// A place chosen by an index, reached through an address, or in
+	// another frame has no storage to be outside of here.
+	if m.Index != nil {
+		return m
+	}
+
+	// The field's bytes: from the byte its first bit is in, as many as
+	// its bits reach into (ir.Check's own reckoning).
+	bytes := 0
+	if n, ok := size.(*ir.Const); ok && now.Value >= 0 {
+		bytes = int((now.Value%8 + n.Value + 7) / 8)
+	}
+
+	first := m.Offset + int(now.Value/8)
+
+	if now.Value < 0 || !inStorage(m, first) && !(bytes == 0 && inStorage(m, first-1)) ||
+		bytes > 0 && !inStorage(m, first+bytes-1) {
+		m.Bit = was
+	}
+
+	return m
 }
 
 // positionOf rewrites the values a place's position depends on.
@@ -208,9 +258,10 @@ func (rw *rewriter) stmt(st ir.Stmt) {
 	case *ir.Fill:
 		s.To = rw.writeMem(s.To)
 	case *ir.Insert:
+		was := s.To.Bit
 		s.Value = rw.val(s.Value)
 		s.Size = rw.val(s.Size)
-		s.To = rw.writeMem(s.To)
+		s.To = keepBit(rw.writeMem(s.To), was, s.Size)
 	case *ir.Call:
 		for i := range s.Args {
 			s.Args[i] = rw.val(s.Args[i])

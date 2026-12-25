@@ -329,7 +329,8 @@ type allocator struct {
 	g *Graph
 
 	// slots are the candidates; synced those of them whose address
-	// PLIGRTL is given, which keep a home in the frame.
+	// PLIGRTL is given, or a procedure they are confined to
+	// (confined.go), which keep a home in the frame.
 	slots, synced map[*ir.Slot]bool
 
 	// byRef are the floating candidates that some mathematical routine
@@ -360,6 +361,10 @@ type allocator struct {
 	// an unwind").
 	liveOut    map[*ir.Block]bitset
 	everywhere bitset
+
+	// unwound are those of everywhere that are live where a non-local
+	// GOTO comes in (the others are /DEBUG's whole variables).
+	unwound bitset
 
 	// neighbors are each web's interferences; copies the webs each is
 	// copied to or from by a plain assignment, which would do well to
@@ -422,7 +427,10 @@ type copyPair struct {
 
 // touches is findWebs's touching for the synced slots: a statement that
 // calls a PLIGRTL routine reads every slot whose address PLIGRTL may
-// hold, and stores into it unless the routine only reads (onlyReads).
+// hold, and stores into it unless the routine only reads (onlyReads);
+// and a call of a procedure of the compilation reads each confined slot
+// it is given the address of, and stores into it if the procedure may
+// store through its parameter (confined.go).
 func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 	// A mathematical routine reads its arguments through their
 	// addresses: SQRT(S) is given S's frame slot.
@@ -432,6 +440,8 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 		return reads, nil
 	}
 
+	// touched and written: a PLIGRTL routine is called, and one that may
+	// store.
 	touched, written := false, false
 
 	for _, c := range a.s.StmtEffects(b.Stmts[i]).Calls {
@@ -441,20 +451,42 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 		}
 	}
 
-	if !touched {
+	// given are the slots this statement gives a procedure of the
+	// compilation the address of, each with what the procedure may do
+	// through it (confined.go). Only such a call touches a confined
+	// slot: no other statement, and no other call of the same
+	// procedure, has its address.
+	given := map[*ir.Slot]confinement{}
+
+	if call, ok := b.Stmts[i].(*ir.Call); ok && call.Via == nil {
+		if callee := a.s.sum.byName[call.Routine]; callee != nil {
+			for _, arg := range call.Args {
+				if slot := addressed(arg); slot != nil && a.synced[slot] {
+					given[slot] = max(given[slot], a.s.sum.confined[slot][callee])
+				}
+			}
+		}
+	}
+
+	if !touched && len(given) == 0 {
 		return reads, nil
 	}
 
 	// In the frame's order, so that the webs come out the same each time.
 	for _, slot := range a.r.Slots {
-		if a.synced[slot] {
-			if !slices.Contains(reads, slot) {
-				reads = append(reads, slot)
-			}
+		if !a.synced[slot] {
+			continue
+		}
 
-			if written {
-				stores = append(stores, slot)
-			}
+		read := touched && a.s.sum.rtl[slot] || given[slot] != unconfined
+		stored := touched && written && a.s.sum.rtl[slot] || given[slot] == confinedWrite
+
+		if read && !slices.Contains(reads, slot) {
+			reads = append(reads, slot)
+		}
+
+		if stored {
+			stores = append(stores, slot)
 		}
 	}
 
@@ -488,7 +520,7 @@ func (a *allocator) findCandidates() bool {
 	for slot := range cellCandidates(a.r, a.s) {
 		a.slots[slot] = true
 
-		if a.s.sum.rtl[slot] {
+		if a.s.sum.given(slot) {
 			a.synced[slot] = true
 		}
 	}
@@ -500,7 +532,7 @@ func (a *allocator) findCandidates() bool {
 	for slot := range floats {
 		a.slots[slot] = true
 
-		if a.s.sum.rtl[slot] {
+		if a.s.sum.given(slot) {
 			a.synced[slot] = true
 		}
 	}
@@ -629,13 +661,12 @@ func (a *allocator) liveness() {
 	}
 
 	// A web live where an unwind comes in is live everywhere.
-	a.everywhere = newBitset(n)
+	a.everywhere, a.unwound = newBitset(n), newBitset(n)
 
 	for _, b := range a.g.Order {
-		started := b == a.r.Blocks[0] || slices.ContainsFunc(a.r.Entries, func(e *ir.Entry) bool { return e.First == b })
-
-		if a.g.IsEntry(b) && !started {
+		if unwoundInto(a.r, a.g, b) {
 			a.everywhere.addAll(liveIn[b])
+			a.unwound.addAll(liveIn[b])
 		}
 	}
 
@@ -780,6 +811,23 @@ func (a *allocator) scratch() {
 	// A web live everywhere may be come back to by an unwind, which
 	// leaves R0 and R1 as it likes.
 	a.everywhere.each(func(w int) { a.forbid[w] |= free })
+
+	// And if some call may store through the slot's address (a GET's
+	// target, a variable given to a procedure that assigns to its
+	// parameter: confined.go), the web gets no register at all. The
+	// register of such a slot is brought up to date after each of those
+	// calls (rewrite). A call that doesn't return skips that: the
+	// procedure stores through its parameter and then leaves by a GOTO
+	// to a label of this routine, or raises a condition whose ON-unit
+	// does. At the label the register would hold what the variable was
+	// before the call, and nothing in the graph says which call a GOTO
+	// came out of. (A slot that calls only read through needs nothing:
+	// its register is never behind its home.)
+	a.unwound.each(func(w int) {
+		if a.s.sum.givenWritten(a.webs[w].slot) {
+			a.forbid[w] = 1<<numRegs - 1
+		}
+	})
 
 	survey := a.survey()
 
@@ -1973,17 +2021,17 @@ func floatCandidates(r *ir.Routine, s *Storage) (candidates, byRef map[*ir.Slot]
 	return candidates, byRef
 }
 
-// touchedInCondition are the slots PLIGRTL may touch from inside a
-// branch's condition: a home can't be written and read back around such a
-// call (the pass keeps homes up around statements), so the slot stays in
-// memory.
+// touchedInCondition are the slots PLIGRTL, or a procedure a slot is
+// confined to, may touch from inside a branch's condition: a home can't
+// be written and read back around such a call (the pass keeps homes up
+// around statements), so the slot stays in memory.
 func touchedInCondition(r *ir.Routine, s *Storage) map[*ir.Slot]bool {
 	touched := map[*ir.Slot]bool{}
 
 	for _, b := range r.Blocks {
 		for _, c := range s.TermEffects(b.End).Calls {
 			for _, slot := range r.Slots {
-				if s.sum.rtl[slot] && c.rtl() && s.CallTouches(c, whole(slot)) {
+				if s.sum.given(slot) && s.CallTouches(c, whole(slot)) {
 					touched[slot] = true
 				}
 			}
@@ -1991,6 +2039,15 @@ func touchedInCondition(r *ir.Routine, s *Storage) map[*ir.Slot]bool {
 	}
 
 	return touched
+}
+
+// unwoundInto reports whether block b is entered other than by the
+// routine's own paths and its calls: by a GOTO from a nested routine, or
+// through a LABEL value.
+func unwoundInto(r *ir.Routine, g *Graph, b *ir.Block) bool {
+	started := b == r.Blocks[0] || slices.ContainsFunc(r.Entries, func(e *ir.Entry) bool { return e.First == b })
+
+	return g.IsEntry(b) && !started
 }
 
 // arrives reports whether a statement only takes in what the caller left

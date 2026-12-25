@@ -254,7 +254,7 @@ func crosses(s *Storage, slot *ir.Slot, f fact) bool {
 	if load, ok := f.value.(*ir.Load); ok {
 		from := load.From.Slot
 
-		if s.Reachable(whole(from)) || s.sum.escaped[from] || s.sum.rtl[from] || s.reachedByNested(from) {
+		if s.Reachable(whole(from)) || s.sum.escaped[from] || s.sum.given(from) || s.reachedByNested(from) {
 			return false
 		}
 	}
@@ -430,7 +430,10 @@ func constantSlots(r *ir.Routine, s *Storage) {
 	known := map[*ir.Slot]constantDef{}
 
 	for slot, d := range defs {
-		if writes[slot] != 1 || slot.Routine != r || s.Reachable(whole(slot)) || s.sum.escaped[slot] || s.reachedByNested(slot) {
+		// (givenWritten: a call may store through the slot's address,
+		// which no statement here shows as a store.)
+		if writes[slot] != 1 || slot.Routine != r || s.Reachable(whole(slot)) || s.sum.escaped[slot] || s.reachedByNested(slot) ||
+			s.sum.givenWritten(slot) {
 			continue
 		}
 
