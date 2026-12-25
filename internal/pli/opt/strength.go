@@ -1,6 +1,9 @@
 package opt
 
 import (
+	"maps"
+	"slices"
+
 	"github.com/tucats/govax/internal/pli/ir"
 )
 
@@ -27,6 +30,42 @@ import (
 //	        ...
 //	        ADDL2   #6,R7
 //	        AOBLEQ  #200,R6,...
+//
+// # Any subscript with a multiplication in it
+//
+// The same is done for a longword element whose subscript multiplies:
+//
+//	DO K = 1 TO N;
+//	    C(I, J) = C(I, J) + A(I, K) * B(K, J);
+//
+// B is 40 by 40, so B(K, J)'s element number is K*40 + J, and the loop
+// computes it on every trip:
+//
+//	        MULL3   R9,#40,R1               ; K*40
+//	        ADDL2   R7,R1                   ; + J
+//	        ...B-164(FP)[R1]...
+//
+// K steps by 1, and nothing in the loop changes J, so K*40 + J steps by
+// 40. A temporary set to K*40 + J before the loop and stepped by 40
+// where K is stepped is the subscript, with no multiplication and no
+// addition:
+//
+//	        ...B-164(FP)[R6]...
+//	        ADDL2   #40,R6
+//
+// What is replaced is the largest part of a subscript that is a constant
+// times the loop's variable, plus or minus values the loop doesn't
+// change (compiler texts call such a value a "linear function of the
+// induction variable"), if it has a multiplication in it: without one,
+// the temporary would only trade one addition for another and take a
+// register to do it.
+//
+// A subscript's arithmetic may be moved (Decision 6 of
+// docs/planning/PHASE-131 - PLI optimizer.md): the temporary's first
+// value is computed on the way into the loop, and its last step, like
+// the variable's own, makes a value no trip uses.
+//
+// # When
 //
 // It applies to a loop's induction variable, a slot the loop changes only
 // by adding a constant to it once, and to the places a packed decimal
@@ -150,6 +189,20 @@ func reduce(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 		}
 	}
 
+	// The slots the loop stores into: a subscript's other parts must
+	// read none of them.
+	changed := map[*ir.Slot]bool{}
+
+	for _, b := range l.Blocks {
+		for _, st := range b.Stmts {
+			for _, p := range s.StmtEffects(st).Writes {
+				if p.Kind == InFrame && p.Slot != nil {
+					changed[p.Slot] = true
+				}
+			}
+		}
+	}
+
 	for _, ind := range inductions(l, s) {
 		scales := map[int]*ir.Slot{}
 
@@ -161,15 +214,23 @@ func reduce(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 			byteMems(nil, b.End, func(m *ir.Mem) { reduceMem(r, m, ind, scales) })
 		}
 
-		if len(scales) == 0 {
+		// The subscripts that multiply (the file's comment, "Any
+		// subscript with a multiplication in it").
+		lin := &linearParts{r: r, s: s, ind: ind, changed: changed, temps: map[string]*ir.Slot{}}
+		lin.reduce(l)
+
+		if len(scales) == 0 && len(lin.first) == 0 {
 			continue
 		}
 
-		var first []ir.Stmt
+		first := lin.first
+		steps := slices.Clone(lin.steps)
 
-		steps := make([]ir.Stmt, 0, len(scales))
+		// (In the scales' order, so that the same program compiles to
+		// the same code every time.)
+		for _, scale := range slices.Sorted(maps.Keys(scales)) {
+			temp := scales[scale]
 
-		for scale, temp := range scales {
 			first = append(first, &ir.Assign{To: ir.Mem{Slot: temp}, Value: &ir.Op{Kind: ir.Mul,
 				Left: &ir.Load{From: ir.Mem{Slot: ind.slot}, W: ir.Long}, Right: &ir.Const{Value: int64(scale), W: ir.Long}}})
 			steps = append(steps, &ir.Assign{To: ir.Mem{Slot: temp}, Value: &ir.Op{Kind: ir.Add,
@@ -187,6 +248,159 @@ func reduce(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 	}
 
 	return false
+}
+
+// linearParts finds, in a loop's subscripts, the parts that are a
+// constant times the loop's variable plus what the loop doesn't change,
+// and replaces each with a temporary stepped with the variable.
+type linearParts struct {
+	r   *ir.Routine
+	s   *Storage
+	ind induction
+
+	// changed are the slots the loop stores into.
+	changed map[*ir.Slot]bool
+
+	// temps are the temporaries made, by the key of the value each
+	// stands for (one value in two subscripts has one temporary). first
+	// are the assignments that give them their first values, for the
+	// loop's preheader, and steps those that step them.
+	temps        map[string]*ir.Slot
+	first, steps []ir.Stmt
+}
+
+// mostStepped is how many subscripts' parts one loop variable has
+// stepped for it: each wants a register for the whole loop.
+const mostStepped = 4
+
+// reduce goes through every place of loop l.
+func (x *linearParts) reduce(l *Loop) {
+	places := &rewriter{inner: true, writes: true}
+	places.mem = func(m ir.Mem) ir.Mem {
+		if m.Index != nil {
+			m.Index = x.replace(m.Index)
+		}
+
+		return m
+	}
+
+	for _, b := range l.Blocks {
+		// (The variable's own step is left as it is.)
+		for i, st := range b.Stmts {
+			if b != x.ind.block || i != x.ind.at {
+				places.stmt(st)
+			}
+		}
+
+		places.term(b.End)
+	}
+}
+
+// replace is subscript value v with its largest such parts replaced by
+// reads of their temporaries.
+func (x *linearParts) replace(v ir.Value) ir.Value {
+	if coef, multiplies, ok := x.linear(v); ok && coef != 0 && multiplies {
+		key := exprKey(v)
+
+		temp := x.temps[key]
+		if temp == nil {
+			if key == "" || len(x.temps) >= mostStepped || !fits(coef*x.ind.step) {
+				return v
+			}
+
+			temp = newTemporary(x.r, "$S", "a subscript's part, stepped with its loop")
+			x.temps[key] = temp
+
+			x.first = append(x.first, &ir.Assign{To: ir.Mem{Slot: temp}, Value: ir.CloneValue(v)})
+			x.steps = append(x.steps, &ir.Assign{To: ir.Mem{Slot: temp}, Value: &ir.Op{Kind: ir.Add,
+				Left: &ir.Load{From: ir.Mem{Slot: temp}, W: ir.Long}, Right: &ir.Const{Value: coef * x.ind.step, W: ir.Long}}})
+		}
+
+		return &ir.Load{From: ir.Mem{Slot: temp}, W: ir.Long}
+	}
+
+	// Not the whole of it: its operands, then.
+	if op, isOp := v.(*ir.Op); isOp {
+		op.Left = x.replace(op.Left)
+
+		if op.Right != nil {
+			op.Right = x.replace(op.Right)
+		}
+	}
+
+	return v
+}
+
+// linear reports whether value v is coef times the loop's variable, plus
+// or minus values the loop doesn't change, and whether it has a
+// multiplication in it. coef is 0 for a value the loop doesn't change at
+// all.
+func (x *linearParts) linear(v ir.Value) (coef int64, multiplies, ok bool) {
+	switch v := v.(type) {
+	case *ir.Const:
+		return 0, false, v.W == ir.Long
+
+	case *ir.Load:
+		if v.W != ir.Long || !plainSlot(v.From) {
+			return 0, false, false
+		}
+
+		slot := v.From.Slot
+
+		if slot == x.ind.slot {
+			return 1, false, true
+		}
+
+		// A slot of this routine's that nothing in the loop changes:
+		// the loop's own statements don't, and nothing else can (no
+		// call is made in such a loop, and what an ON-unit or an
+		// address could reach is left out).
+		p := whole(slot)
+
+		if x.changed[slot] || slot.Routine != x.r || x.s.OnVisible(p) || x.s.Escaping(p) || x.s.reachedByNested(slot) ||
+			x.s.sum.given(slot) {
+			return 0, false, false
+		}
+
+		return 0, false, true
+
+	case *ir.Op:
+		a, am, okA := x.linear(v.Left)
+		if !okA {
+			return 0, false, false
+		}
+
+		if v.Kind == ir.Neg {
+			return -a, am, true
+		}
+
+		b, bm, okB := x.linear(v.Right)
+		if !okB {
+			return 0, false, false
+		}
+
+		switch v.Kind {
+		case ir.Add:
+			return a + b, am || bm, fits(a + b)
+		case ir.Sub:
+			return a - b, am || bm, fits(a - b)
+		case ir.Mul:
+			// By a constant: the other side's multiple, that many
+			// times. (A product of two values the loop doesn't change
+			// is one more such value.)
+			if k, isConst := v.Right.(*ir.Const); isConst && a != 0 {
+				return a * k.Value, true, fits(a * k.Value)
+			}
+
+			if k, isConst := v.Left.(*ir.Const); isConst && b != 0 {
+				return b * k.Value, true, fits(b * k.Value)
+			}
+
+			return 0, false, a == 0 && b == 0
+		}
+	}
+
+	return 0, false, false
 }
 
 // reduceMem makes a place indexed by the induction variable times a scale

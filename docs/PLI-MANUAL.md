@@ -5581,22 +5581,22 @@ END;
 Without `/OPTIMIZE`, each iteration of the inner loop executes 14
 instructions: four subscripts computed from I, J, and K in memory, plus
 the loop's own test, branch, increment, and jump. With `/OPTIMIZE`, the
-inner loop is six instructions, with its variables in registers and a
+inner loop is five instructions, with its variables in registers and a
 single `AOBLEQ` to close it. C(I, J), which is the same element on
-every iteration, is loaded into R11 before the loop and stored after it.
-The program executes 57% fewer instructions and makes 86% fewer
+every iteration, is loaded into R11 before the loop and stored after it,
+and B's subscript, K*40 + J, is kept in R10 and stepped by 40.
+The program executes 63% fewer instructions and makes 86% fewer
 references to memory:
 
 ```text
-        MOVL    MATMUL.C-164(FP)[R10],R11 ; C(I, J), held in R11
+        MOVL    MATMUL.C-164(FP)[R1],R11 ; C(I, J), held in R11
 MATMUL.$3:
         ADDL3   R8,R9,R0                ; I*40 + K, I*40 kept in R8
-        MULL3   R9,#40,R1               ; K*40 + J
-        ADDL2   R7,R1
-        MULL3   MATMUL.A-164(FP)[R0],MATMUL.B-164(FP)[R1],R0
+        MULL3   MATMUL.A-164(FP)[R0],MATMUL.B-164(FP)[R10],R0
         ADDL2   R0,R11
+        ADDL2   #40,R10                 ; K*40 + J, stepped with K
         AOBLEQ  #40,R9,MATMUL.$3
-        MOVL    R11,MATMUL.C-164(FP)[R10]
+        MOVL    R11,MATMUL.C-164(FP)[R1]
 ```
 
 The optimizer performs the following optimizations:
@@ -5641,9 +5641,13 @@ The optimizer performs the following optimizations:
   changed none of its operands. A value in the right-hand operand of `&`
   or `|` in a test is still computed only if the left operand did not
   settle the test.
-- **Element offsets are stepped with their loops.** The byte offset of a
-  packed decimal or character element is incremented with the loop
-  instead of being computed by multiplication at every reference.
+- **Subscripts are stepped with their loops.** A subscript that
+  multiplies the loop's variable, as `B(K, J)` does in a loop on K, is
+  kept in a register and incremented with the loop instead of being
+  computed by multiplication on every iteration. The byte offset of a
+  packed decimal or character element is treated the same way. A
+  subscript that does not change in a loop is computed before the loop,
+  even where it is used in only one branch of an IF.
 - **An array element used throughout a loop is held in a register.** An
   element whose subscripts do not change in a loop, and that the loop
   reads or stores on every iteration, is loaded before the loop and

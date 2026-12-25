@@ -402,7 +402,8 @@ complete all optimizer tasks"). Each is one of that list's items:
     computed into its variable, and which PLIGRTL calls touch a
     variable. (done 2026-12-25)
 15. **Loops** (the rest of subtask 8): subscripts stepped with their
-    loops, and an element written two ways taken for one.
+    loops, and an element written two ways taken for one. (done
+    2026-12-25)
 16. **Calls expanded that weren't:** a procedure that makes room on the
     stack within a statement.
 17. **Strings that never change as TRANSLATE's and VERIFY's constants.**
@@ -1193,3 +1194,38 @@ opportunities not mentioned so far, feel free to add them"):
     were refused for the old reason (a shared descriptor), restated;
     `guarded.pli`; 4,800 random programs both ways; `go test ./...`.
     The images written in PL/I are rebuilt.
+- **2026-12-25, subtask 15: loops.** `matmul` is -14.8% instructions of
+  the baseline (it had been +0.4%), `fmatrix` -57.3% (from -51.5%); the
+  kernels -15.3% instructions and -15.8% references. No reference is
+  saved: the subscripts were in registers already.
+  - **Subscripts stepped** (`strength.go`, "Any subscript with a
+    multiplication in it"). The pass stepped a packed or character
+    element's byte offset. Now also the largest part of any subscript
+    that is a constant times the loop's variable plus values the loop
+    doesn't change, if it multiplies: `B(K, J)`'s `K*40 + J` is a
+    temporary set before the loop and stepped by 40 beside K's own
+    step. `matmul`'s inner loop is five instructions (six; fourteen
+    without `/OPTIMIZE`). Four such temporaries at most for a loop
+    variable: each wants a register for the loop. Without a
+    multiplication nothing is stepped (an addition for an addition, and
+    a register).
+  - **A subscript's arithmetic out of a loop from any block**
+    (`invariant.go`, Phase 131's Decision 6, which lets "integer adds
+    and multiplies of subscripts" move freely and which the pass hadn't
+    used). `IF A(K) > 0 THEN C(I, J) = ...; ELSE C(I, J) = ...` computed
+    `I*8 + J` in each arm on each trip, since neither arm runs on every
+    trip; it is computed before the loop. A temporary only subscripts
+    read counts as a subscript's arithmetic (`subscriptTemporaries`),
+    since `cse.go` has put the value in one by then.
+  - **An element written two ways** (`$H2` here, `$C1` there, for one
+    subscript) is what subtask 14's common values and the item above
+    take care of: the two are one temporary now. `elements.go` still
+    wants an access in a block that runs on every trip, so the example
+    above keeps C(I, J) in memory.
+  - **Not done:** an array walked by a stepped address (`(Rn)+`). With
+    the subscript in a register, `A-4(FP)[Rn]` is one reference and no
+    instruction more than `(Rn)+` would be; `sieve`'s inner loop is one
+    `INSV` and one `ACBL` and has nothing to give.
+  - **Tests:** `TestSteppedSubscripts`, `TestSubscriptsLeaveLoops`; 4,800
+    random programs both ways; `go test ./...`. The images written in
+    PL/I are rebuilt.

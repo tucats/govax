@@ -1,6 +1,7 @@
 package opt
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -143,5 +144,78 @@ func TestLoopElementsRefusals(t *testing.T) {
 
 	if got := heldElements(prog); got != 0 {
 		t.Errorf("under /DEBUG, %d elements held", got)
+	}
+}
+
+// TestSubscriptsLeaveLoops: a subscript's arithmetic moves out of a loop
+// from blocks that don't run on every trip (invariant.go's "a
+// subscript's own arithmetic"): neither arm of the IF computes I*8 + J.
+// A division in the same place stays where it is.
+func TestSubscriptsLeaveLoops(t *testing.T) {
+	t.Parallel()
+
+	inLoop := func(statement string, kind ir.OpKind) bool {
+		prog := lowerWith(t, true,
+			"T: PROCEDURE OPTIONS(MAIN);",
+			"    DECLARE C(8, 8) FIXED BINARY(31), A(100) FIXED BINARY(31), (I, J, K, N, M) FIXED BINARY(31);",
+			"    GET LIST(N, I, J, M, A, C);",
+			"    DO K = 1 TO N;",
+			"        IF A(K) > 0 THEN "+statement,
+			"        ELSE C(I, J) = C(I, J) - 1;",
+			"    END;",
+			"    PUT SKIP LIST(C(I, J));",
+			"END T;")
+
+		Optimize(prog.Program)
+
+		return loopOfComputation(t, routineNamed(t, prog, "T"), kind)
+	}
+
+	if inLoop("C(I, J) = C(I, J) + A(K);", ir.Mul) {
+		t.Errorf("I*8 is still computed in the loop")
+	}
+
+	if !inLoop("C(I, J) = C(I, J) + 100 / M;", ir.Div) {
+		t.Errorf("100 / M was moved out of the arm that guards it")
+	}
+}
+
+// TestSteppedSubscripts: strength.go's "any subscript with a
+// multiplication in it". B(K, J)'s element number, K*40 + J, is stepped
+// by 40 with K: the inner loop has no multiplication but the product
+// itself, and the stepping is an addition of 40 beside K's own step.
+func TestSteppedSubscripts(t *testing.T) {
+	t.Parallel()
+
+	prog := lowerWith(t, true,
+		"T: PROCEDURE OPTIONS(MAIN);",
+		"    DECLARE (A, B)(40, 40) FIXED BINARY(31), (J, K, N, S) FIXED BINARY(31);",
+		"    GET LIST(A, B, J, N);",
+		"    S = 0;",
+		"    DO K = 1 TO N;",
+		"        S = S + B(K, J);",
+		"    END;",
+		"    PUT SKIP LIST(S);",
+		"END T;")
+
+	Optimize(prog.Program)
+
+	code := generate(t, prog, true)
+
+	// The loop: from its label back to the instruction that closes it.
+	end := slices.IndexFunc(code, func(line string) bool { return strings.HasPrefix(line, "AOBLEQ ") })
+	if end < 0 {
+		t.Fatalf("no loop closed by AOBLEQ in\n%s", strings.Join(code, "\n"))
+	}
+
+	start := end
+	for start > 0 && !strings.HasSuffix(code[start], ":") {
+		start--
+	}
+
+	loop := strings.Join(code[start:end+1], "\n")
+
+	if strings.Contains(loop, "MULL") || !strings.Contains(loop, "ADDL2 #40,R") {
+		t.Errorf("the loop multiplies, or doesn't step by 40:\n%s", loop)
 	}
 }

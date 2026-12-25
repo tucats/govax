@@ -37,6 +37,24 @@ import (
 // after the test that the loop runs at all (rotate.go). And it may move
 // only if nothing in the loop changes what an ON-unit can see, so that an
 // ON-unit entered for it sees what it would have (Decision 5).
+//
+// A subscript's own arithmetic is the exception the same decision makes:
+// "integer adds and multiplies of subscripts and addresses, which are
+// within bounds sema has checked or which /CHECK tests", may move
+// freely. So the additions and multiplications inside a place's
+// subscript move from any block of the loop, one that runs on only some
+// trips too:
+//
+//	DO K = 1 TO N;
+//	    IF A(K) > 0 THEN C(I, J) = C(I, J) + A(K);
+//	    ELSE C(I, J) = C(I, J) - 1;
+//	END;
+//
+// Neither arm of the IF runs on every trip, and each computed I*8 + J
+// for itself on each of its trips. (subscriptParts says which values
+// those are. cse.go has usually put such a value in a temporary by now,
+// $C1 = I*8 + J, so a temporary that is read nowhere but in subscripts
+// counts as one: subscriptTemporaries.)
 
 // LoopInvariants is the pass.
 func LoopInvariants(r *ir.Routine, s *Storage) {
@@ -44,13 +62,17 @@ func LoopInvariants(r *ir.Routine, s *Storage) {
 		return
 	}
 
+	// The temporaries only subscripts read, found once: hoist adds those
+	// it makes of a subscript's value.
+	temps := subscriptTemporaries(r)
+
 	for {
 		g := NewGraph(r)
 		moved := false
 
 		// Innermost first: Loops has outer loops before inner ones.
 		for i := len(g.Loops) - 1; i >= 0 && !moved; i-- {
-			moved = hoist(r, g, g.Loops[i], s)
+			moved = hoist(r, g, g.Loops[i], s, temps)
 		}
 
 		if !moved {
@@ -61,7 +83,7 @@ func LoopInvariants(r *ir.Routine, s *Storage) {
 
 // hoist moves loop l's invariant computations into a preheader, reporting
 // whether it moved any.
-func hoist(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
+func hoist(r *ir.Routine, g *Graph, l *Loop, s *Storage, temps map[*ir.Slot]bool) bool {
 	if g.IsEntry(l.Header) {
 		return false
 	}
@@ -116,6 +138,7 @@ func hoist(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 	var (
 		hoisted []ir.Stmt
 		keys    = map[string]*ir.Slot{}
+		seen    = map[*ir.Slot]bool{}
 	)
 
 	for _, b := range l.Blocks {
@@ -134,12 +157,16 @@ func hoist(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 		// & 100 / M > 3 must not divide before the loop.
 		guarded := guardedValues(b.End)
 
+		// And what is a subscript's own arithmetic, which may move from
+		// any block (the file's comment).
+		subscript := subscriptParts(b, temps)
+
 		rw := &rewriter{value: func(v ir.Value) ir.Value {
 			if !isComputation(v) || !invariant(v) {
 				return v
 			}
 
-			if canRaise(v) && (!raising || guarded[v]) {
+			if canRaise(v) && (!raising || guarded[v]) && (visible || !subscript[v]) {
 				return v
 			}
 
@@ -151,6 +178,17 @@ func hoist(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 				keys[key] = temp
 				hoisted = append(hoisted, &ir.Assign{To: ir.Mem{Slot: temp}, Value: ir.CloneValue(v)})
 			}
+
+			// (Still a subscript's arithmetic, for the loop around
+			// this one. A temporary shared with a use that isn't a
+			// subscript's stops being one.)
+			if subscript[v] && (!seen[temp] || temps[temp]) {
+				temps[temp] = true
+			} else {
+				delete(temps, temp)
+			}
+
+			seen[temp] = true
 
 			return &ir.Load{From: ir.Mem{Slot: temp}, W: ir.Long}
 		}}
@@ -166,6 +204,152 @@ func hoist(r *ir.Routine, g *Graph, l *Loop, s *Storage) bool {
 	preheader(r, g, l, hoisted)
 
 	return true
+}
+
+// subscriptParts are the values in block b's places' subscripts that are
+// only additions, subtractions, and multiplications of longwords: the
+// arithmetic Decision 6 lets move freely. (A division or a conversion to
+// a narrower width in a subscript is not among them.)
+func subscriptParts(b *ir.Block, temps map[*ir.Slot]bool) map[ir.Value]bool {
+	parts := map[ir.Value]bool{}
+
+	// plain reports whether v is such arithmetic, a constant, or a
+	// longword read, marking the arithmetic as it goes.
+	var plain func(v ir.Value) bool
+
+	plain = func(v ir.Value) bool {
+		switch v := v.(type) {
+		case *ir.Const:
+			return v.W == ir.Long
+		case *ir.Load:
+			return v.W == ir.Long
+		case *ir.Convert:
+			// To a longword from a word or a byte: no condition.
+			return v.To == ir.Long && plain(v.From)
+		case *ir.Op:
+			switch v.Kind {
+			case ir.Add, ir.Sub, ir.Mul:
+				l, r := plain(v.Left), plain(v.Right)
+				if !l || !r {
+					return false
+				}
+			case ir.Neg:
+				if !plain(v.Left) {
+					return false
+				}
+			default:
+				return false
+			}
+
+			parts[v] = true
+
+			return true
+		}
+
+		return false
+	}
+
+	places := &rewriter{inner: true, writes: true, mem: func(m ir.Mem) ir.Mem {
+		if m.Index != nil {
+			plain(m.Index)
+		}
+
+		return m
+	}}
+
+	places.stmts(b.Stmts)
+	places.term(b.End)
+
+	// And the value of a temporary that only subscripts read.
+	for _, st := range b.Stmts {
+		if a, ok := st.(*ir.Assign); ok && plainSlot(a.To) && temps[a.To.Slot] {
+			plain(a.Value)
+		}
+	}
+
+	return parts
+}
+
+// subscriptTemporaries are the routine's longword temporaries that are
+// read nowhere but in subscripts: directly, or in the value of another
+// such temporary ($C2 = I*8, $C1 = $C2 + J, and C($C1)).
+func subscriptTemporaries(r *ir.Routine) map[*ir.Slot]bool {
+	// Every read of each temporary, and those of them in a subscript.
+	reads := map[*ir.Slot]int{}
+
+	isTemp := func(v ir.Value) *ir.Slot {
+		load, ok := v.(*ir.Load)
+		if !ok || load.W != ir.Long || !plainSlot(load.From) || load.From.Slot.Kind != ir.Temporary || load.From.Slot.Size != 4 {
+			return nil
+		}
+
+		return load.From.Slot
+	}
+
+	all := &rewriter{inner: true, writes: true, value: func(v ir.Value) ir.Value {
+		if slot := isTemp(v); slot != nil {
+			reads[slot]++
+		}
+
+		return v
+	}}
+
+	for _, b := range r.Blocks {
+		all.stmts(b.Stmts)
+		all.term(b.End)
+	}
+
+	// inside counts the reads of temporaries in value v.
+	inside := func(v ir.Value, into map[*ir.Slot]int) {
+		(&rewriter{value: func(x ir.Value) ir.Value {
+			if slot := isTemp(x); slot != nil {
+				into[slot]++
+			}
+
+			return x
+		}}).val(ir.CloneValue(v))
+	}
+
+	// Round after round: a temporary is one of these if its reads in
+	// subscripts and in the values of those already found are all the
+	// reads it has. It ends when a round finds no more.
+	temps := map[*ir.Slot]bool{}
+
+	for {
+		subscripts := map[*ir.Slot]int{}
+
+		places := &rewriter{inner: true, writes: true, mem: func(m ir.Mem) ir.Mem {
+			if m.Index != nil {
+				inside(m.Index, subscripts)
+			}
+
+			return m
+		}}
+
+		for _, b := range r.Blocks {
+			places.stmts(b.Stmts)
+			places.term(b.End)
+
+			for _, st := range b.Stmts {
+				if a, ok := st.(*ir.Assign); ok && plainSlot(a.To) && temps[a.To.Slot] {
+					inside(a.Value, subscripts)
+				}
+			}
+		}
+
+		found := false
+
+		for slot, n := range subscripts {
+			if !temps[slot] && n == reads[slot] {
+				temps[slot] = true
+				found = true
+			}
+		}
+
+		if !found {
+			return temps
+		}
+	}
 }
 
 // canRaise reports whether computing a value can raise a condition.

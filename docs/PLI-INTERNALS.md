@@ -3979,6 +3979,13 @@ register allocator.
   passes ask: `common subexpressions`, `common values`, and `loop
   invariants`. Before this, `IF N ^= 0 & 100 / N > 3 & 100 / N < 9`
   divided by zero under `/OPTIMIZE`.
+- **strength reduction** (`strength.go`) and **loop invariants**
+  (`invariant.go`) do more for subscripts. The largest part of a
+  subscript that is a constant times the loop's variable plus values the
+  loop does not change, if it multiplies, becomes a temporary stepped
+  beside the variable's own step. And a subscript's additions and
+  multiplications now leave a loop from any block, as Phase 131's
+  Decision 6 allows, not only from a block that runs on every iteration.
 - **loop elements** (`elements.go`). An array element with subscripts
   that are fixed in a loop, and that the loop uses on every iteration,
   is held in a new temporary for the loop: loaded in a preheader, and
