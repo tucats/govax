@@ -1,0 +1,16 @@
+  10100.00
+   2.0
+   4.0
+ 1.6000000E+01
+read by a procedure
+stored by a procedure
+read by a GET
+stored, then left by a GOTO
+stored between loops
+ 16.0
+given to a mathematical routine
+given on one trip
+exchanged by a procedure
+one variable as two arguments
+converted from characters
+  $STATUS == "%X00000001"

@@ -1,6 +1,7 @@
 package opt
 
 import (
+	"maps"
 	"math/bits"
 	"slices"
 	"strings"
@@ -362,6 +363,10 @@ type allocator struct {
 	// block.
 	held map[*ir.Block]map[*ir.Call]map[*ir.Slot][]*ir.Slot
 
+	// ioGiven is what each stream I/O call's statement has been given
+	// by then, block by block (ioGivenAt), found when first asked for.
+	ioGiven map[*ir.Block]map[*ir.Call]map[*ir.Slot]bool
+
 	// byRef are the floating candidates that some mathematical routine
 	// is given the address of (a MathCall's argument): at that call the
 	// frame slot must hold the value, as at a PLIGRTL call for a synced
@@ -529,8 +534,10 @@ func (a *allocator) touches(b *ir.Block, i int) (reads, stores []*ir.Slot) {
 //     holds, any slot it is ever given, Summary.described).
 //   - A stream I/O routine may also use what an earlier call of its
 //     statement was given (GET STRING's source, kept from PLIG$IO_BEGIN
-//     on), so it is taken to touch every slot any stream I/O call is
-//     given (Summary.rtlIO).
+//     on): the slots its statement's calls were given so far
+//     (ioGivenAt), or, where the block doesn't show the statement from
+//     its start, every slot any stream I/O call is given
+//     (Summary.rtlIO).
 //
 // A routine stores only through the arguments it may store through
 // (storesThrough: none for one that only reads, the target alone for a
@@ -598,15 +605,120 @@ func (a *allocator) rtlTouches(b *ir.Block, st ir.Stmt) (read, stored func(*ir.S
 
 	io, writes := ioFamily(call.Routine), !onlyReads(call.Routine)
 
+	// kept says whether a stream I/O routine may still have a slot's
+	// address from an earlier call: one of its own statement's calls
+	// was given it (ioGivenAt), or, where the block doesn't show the
+	// statement from its start, any stream I/O call was.
+	kept := func(slot *ir.Slot) bool { return sum.rtlIO[slot] }
+
+	if io {
+		if given, known := a.ioGivenAt(b)[call]; known {
+			kept = func(slot *ir.Slot) bool { return given[slot] }
+		}
+	}
+
 	read = func(slot *ir.Slot) bool {
-		return sum.rtl[slot] && (ownRead[slot] || io && sum.rtlIO[slot])
+		return sum.rtl[slot] && (ownRead[slot] || io && kept(slot))
 	}
 
 	stored = func(slot *ir.Slot) bool {
-		return sum.rtlWritten[slot] && (ownStored[slot] || io && writes && sum.rtlIO[slot])
+		return sum.rtlWritten[slot] && (ownStored[slot] || io && writes && kept(slot))
 	}
 
 	return read, stored
+}
+
+// ioGivenAt is, for each stream I/O call of block b whose statement the
+// block shows from its start, the slots the statement's calls have been
+// given the addresses of up to and including that call. It is found once
+// for each block.
+//
+// A GET or PUT statement is a PLIG$IO_BEGIN, a call for each item, and a
+// PLIG$IO_END, and every one of them is given the address of the
+// statement's state block as its first argument. PLIG$IO_BEGIN clears
+// that block, and the block is the only place PLIGRTL keeps a program's
+// address from one call to the next (GET STRING's source, PUT STRING's
+// target, a GET DATA item's name and place). So a call can reach only
+// what a call of its own statement was given, at or before it:
+//
+//	PUT LIST(TOTAL);        the calls of this statement read TOTAL
+//	PUT LIST('done');       those of this one can't: its PLIG$IO_BEGIN
+//	                        cleared the state they share
+//
+// Without this, every PUT and GET of a routine was taken to read every
+// variable any of them prints, and a variable printed once had to have
+// its frame copy right at each of them: a life that ran through them
+// all, and a cost at each that often left it no register.
+//
+// A statement whose calls are spread over several blocks (an item with
+// a test or a loop in it) shows only some of them here; a call met
+// before its statement's PLIG$IO_BEGIN in this block has no entry, and
+// the caller falls back on every slot any stream I/O call is given.
+func (a *allocator) ioGivenAt(b *ir.Block) map[*ir.Call]map[*ir.Slot]bool {
+	if given, done := a.ioGiven[b]; done {
+		return given
+	}
+
+	if a.ioGiven == nil {
+		a.ioGiven = map[*ir.Block]map[*ir.Call]map[*ir.Slot]bool{}
+	}
+
+	out := map[*ir.Call]map[*ir.Slot]bool{}
+
+	// open are the statements begun in this block and what their calls
+	// have been given so far, by their state blocks.
+	open := map[*ir.Slot]map[*ir.Slot]bool{}
+
+	for _, st := range b.Stmts {
+		call, ok := st.(*ir.Call)
+		if !ok || call.Via != nil || !ioFamily(call.Routine) || len(call.Args) == 0 {
+			continue
+		}
+
+		state := addressed(call.Args[0])
+		if state == nil {
+			continue
+		}
+
+		if call.Routine == ir.IOBegin {
+			open[state] = map[*ir.Slot]bool{}
+		}
+
+		before, known := open[state]
+		if !known {
+			continue
+		}
+
+		// A set of its own for each call: an earlier call's must not
+		// grow with what a later one is given.
+		given := maps.Clone(before)
+
+		for _, arg := range call.Args {
+			slot := addressed(arg)
+
+			switch {
+			case slot == nil:
+			case slot.Kind == ir.DescriptorSlot:
+				if held, shown := a.heldAt(b)[call][slot]; shown {
+					for _, of := range held {
+						given[of] = true
+					}
+				} else {
+					for of := range a.s.sum.described[slot] {
+						given[of] = true
+					}
+				}
+			default:
+				given[slot] = true
+			}
+		}
+
+		open[state], out[call] = given, given
+	}
+
+	a.ioGiven[b] = out
+
+	return out
 }
 
 // heldAt is what each descriptor holds at each call of block b, where
@@ -1310,6 +1422,10 @@ func (a *allocator) weigh() {
 			}
 		}
 
+		// current are the webs whose home is known to hold the
+		// register's value at this point of the block.
+		current := map[int]bool{}
+
 		for i := 0; i <= len(b.Stmts); i++ {
 			here := site{b, i}
 
@@ -1355,17 +1471,30 @@ func (a *allocator) weigh() {
 			}
 
 			// The home kept up: stored before the call, loaded after.
+			// A home that is right already isn't stored again (current,
+			// as where the stores are made, at the end of this file):
+			// a PUT's PLIG$IO_BEGIN, PLIG$IO_PUT, and PLIG$IO_END cost
+			// a printed variable one store, not three.
 			read, stored := a.touches(b, i)
 
 			for _, slot := range read {
 				if w := a.ws.read[siteSlot{here, slot}]; w != nil && (!slices.Contains(named, slot) || slices.Contains(passed, slot)) {
-					a.saving[a.number[w]] -= syncCost * weight
+					if n := a.number[w]; !current[n] {
+						a.saving[n] -= syncCost * weight
+						current[n] = true
+					}
 				}
+			}
+
+			// A store into the register leaves the home behind.
+			for _, n := range a.storesAt[here] {
+				delete(current, n)
 			}
 
 			for _, slot := range stored {
 				if w := a.ws.stored[siteSlot{here, slot}]; w != nil {
 					a.saving[a.number[w]] -= syncCost * weight
+					current[a.number[w]] = true
 				}
 			}
 		}
@@ -2007,7 +2136,15 @@ func floatCandidates(r *ir.Routine, s *Storage) (candidates, byRef map[*ir.Slot]
 		inner: true,
 		value: func(v ir.Value) ir.Value {
 			if a, ok := v.(*ir.Addr); ok && a.Of.Slot != nil {
-				bad[a.Of.Slot] = true
+				// An address given only to calls that use it while
+				// they run (Summary.given: PLIGRTL's, and those of
+				// procedures the slot is confined to) leaves the slot
+				// a candidate: the allocator keeps the frame slot up
+				// around each such call (touches). Any other address
+				// taken, or the address of a part, refuses it.
+				if !plainSlot(a.Of) || !s.sum.given(a.Of.Slot) {
+					bad[a.Of.Slot] = true
+				}
 			}
 
 			return v

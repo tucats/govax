@@ -1,0 +1,175 @@
+/* Floating variables whose addresses are given away, to PLIGRTL by a
+   PUT or a GET and to procedures that /OPTIMIZE doesn't expand in line
+   (each calls itself), which it may still keep in registers between
+   those statements: the frame's copy is brought up to date before the
+   statement and read back after one that may store through the
+   address. The cases: a sum printed after its loop; a single-precision
+   value printed on some trips of its loop and after it; a variable a
+   procedure only reads, changed between the calls; one a procedure
+   stores through; one a GET reads on each trip; a procedure that stores
+   through its parameter and leaves by a GOTO to a label of the caller;
+   one a procedure stores through between loops that add to it;
+   a printed variable given to a mathematical routine; a variable given
+   to a procedure on one trip of a loop only; two variables a procedure
+   exchanges; one variable given as two arguments; and a variable
+   converted from characters on each trip. */
+FLOATGIVEN: PROCEDURE OPTIONS(MAIN);
+    DECLARE (S, X, R, Y, U, U2, P, R2, X1, X2) FLOAT BINARY(53);
+    DECLARE (T, G) FLOAT BINARY(24), (I, J) FIXED BINARY(31), W FLOAT BINARY(53);
+    DECLARE A(100) FLOAT BINARY(53), NUMS(3) CHARACTER(4), C FLOAT BINARY(53);
+
+    DO I = 1 TO 100;
+        A(I) = I;
+    END;
+
+    /* Twice 1 + ... + 100. */
+    S = 0;
+    DO I = 1 TO 100;
+        S = S + A(I) * 2;
+    END;
+    PUT SKIP EDIT(S) (F(10,2));
+
+    /* A half added on each trip: 2 after four, 4 after eight; squared. */
+    T = 0;
+    DO I = 1 TO 8;
+        T = T + 0.5E0;
+        IF MOD(I, 4) = 0 THEN PUT SKIP EDIT(T) (F(6,1));
+    END;
+    T = T * T;
+    PUT SKIP LIST(T);
+
+    /* X is 1, 3, 6, 10, 15; twice each is 70. */
+    X = 0;
+    R = 0;
+    DO I = 1 TO 5;
+        X = X + I;
+        CALL SUM_TO(X, 2, R);
+    END;
+    IF R = 70 & X = 15 THEN PUT SKIP LIST('read by a procedure');
+
+    /* One more and then four times: 10, 44, 180. */
+    G = 1.5E0;
+    DO I = 1 TO 3;
+        G = G + 1;
+        CALL SCALE(G, 2);
+    END;
+    IF G = 180 THEN PUT SKIP LIST('stored by a procedure');
+
+    /* 1.5 + 2 * 2.5 + 3 * 4, and the last value read. */
+    NUMS(1) = '1.5';
+    NUMS(2) = '2.5';
+    NUMS(3) = '4';
+    R = 0;
+    DO I = 1 TO 3;
+        GET STRING(NUMS(I)) LIST(X);
+        R = R + X * I;
+    END;
+    IF R = 18.5E0 & X = 4 THEN PUT SKIP LIST('read by a GET');
+
+    /* 1 and 1 + ... + 10, and a quarter added at each of three depths. */
+    Y = 1;
+    DO J = 1 TO 10;
+        Y = Y + J;
+    END;
+    CALL LEAVE_WITH(Y, 3);
+    Y = -1;
+OUT:
+    IF Y = 56.75E0 THEN PUT SKIP LIST('stored, then left by a GOTO');
+
+    /* 55 more and then a quarter of it: 13.75, 17.1875, 18.046875. */
+    W = 0;
+    DO I = 1 TO 3;
+        DO J = 1 TO 10;
+            W = W + J;
+        END;
+        CALL HALVE(W, 2);
+    END;
+    IF W = 18.046875E0 THEN PUT SKIP LIST('stored between loops');
+
+    /* Printed, and then its square root taken. */
+    U = 0;
+    DO I = 1 TO 4;
+        U = U + 4;
+    END;
+    PUT SKIP EDIT(U) (F(5,1));
+    U2 = SQRT(U);
+    IF U2 = 4 THEN PUT SKIP LIST('given to a mathematical routine');
+
+    /* 7.5 at the fifth trip, 15 after the tenth. */
+    P = 0;
+    R2 = 0;
+    DO I = 1 TO 10;
+        P = P + 1.5E0;
+        IF I = 5 THEN CALL SUM_TO(P, 1, R2);
+    END;
+    IF P = 15 & R2 = 7.5E0 THEN PUT SKIP LIST('given on one trip');
+
+    /* (1, 2): (2, 1), (12, 1); (1, 12), (11, 12); (12, 11), (22, 11). */
+    X1 = 1;
+    X2 = 2;
+    DO I = 1 TO 3;
+        CALL EXCHANGE(X1, X2, 2);
+        X1 = X1 + 10;
+    END;
+    IF X1 = 22 & X2 = 11 THEN PUT SKIP LIST('exchanged by a procedure');
+
+    /* Added to itself: 44. */
+    CALL SUM_TO(X1, 1, X1);
+    IF X1 = 44 THEN PUT SKIP LIST('one variable as two arguments');
+
+    /* Twice 1.5, 2.5, and 4, and the last one converted. */
+    R = 0;
+    DO I = 1 TO 3;
+        C = FLOAT(NUMS(I), 15);
+        R = R + C * 2;
+        C = C + 1;
+    END;
+    IF R = 16 & C = 5 THEN PUT SKIP LIST('converted from characters');
+
+/* ACC has V added to it N times. */
+SUM_TO: PROCEDURE(V, N, ACC);
+    DECLARE (V, ACC) FLOAT BINARY(53), N FIXED BINARY(31);
+
+    ACC = ACC + V;
+    IF N > 1 THEN CALL SUM_TO(V, N - 1, ACC);
+END SUM_TO;
+
+/* V is doubled N times. */
+SCALE: PROCEDURE(V, N);
+    DECLARE V FLOAT BINARY(24), N FIXED BINARY(31);
+
+    V = V * 2;
+    IF N > 1 THEN CALL SCALE(V, N - 1);
+END SCALE;
+
+/* V has a quarter added at each of N depths; the deepest call leaves
+   for the main procedure's label. */
+LEAVE_WITH: PROCEDURE(V, N);
+    DECLARE V FLOAT BINARY(53), N FIXED BINARY(31);
+
+    V = V + 0.25E0;
+    IF N > 1 THEN CALL LEAVE_WITH(V, N - 1);
+    GOTO OUT;
+END LEAVE_WITH;
+
+/* V is halved N times. */
+HALVE: PROCEDURE(V, N);
+    DECLARE V FLOAT BINARY(53), N FIXED BINARY(31);
+
+    V = V / 2;
+    IF N > 1 THEN CALL HALVE(V, N - 1);
+END HALVE;
+
+/* V and W change places, once, at the deepest of N depths. */
+EXCHANGE: PROCEDURE(V, W, N);
+    DECLARE (V, W, KEPT) FLOAT BINARY(53), N FIXED BINARY(31);
+
+    IF N > 1 THEN DO;
+        CALL EXCHANGE(V, W, N - 1);
+        RETURN;
+    END;
+    KEPT = V;
+    V = W;
+    W = KEPT;
+END EXCHANGE;
+END FLOATGIVEN;

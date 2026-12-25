@@ -5666,14 +5666,17 @@ The optimizer performs the following optimizations:
   used only where the saving is worth that.
 - **A variable that is printed or converted stays in a register
   elsewhere.** A variable given to PUT, or converted to a character
-  string, is stored in memory for those statements only. Other calls of
-  the run-time library do not force it to memory.
+  string, is stored in memory for that statement only. Other calls of
+  the run-time library, and other PUT and GET statements that do not
+  name it, do not force it to memory. This applies to FLOAT variables as
+  well as to integers: a sum accumulated in a loop and printed after it
+  is in a register throughout the loop.
 - **A variable passed to a procedure of the same compilation can still
   be kept in a register.** Where the compiler can see that the procedure
   only reads and assigns its parameter (or passes it on to procedures
-  that do the same), the variable is stored in memory just before the
-  call and read back just after it, and is in a register the rest of the
-  time.
+  that do the same), the variable, integer or FLOAT, is stored in memory
+  just before the call and read back just after it, and is in a register
+  the rest of the time.
 - **Short strings and structures are copied without `MOVC3`.** An
   assignment of one structure, array element, or character variable to
   another of up to 64 bytes is made with `MOVQ` and `MOVL`, which change
