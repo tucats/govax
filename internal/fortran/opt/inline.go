@@ -36,11 +36,10 @@ import (
 //
 //	as lowered                       with the call expanded
 //
-//	B4:  call SQ(ref I) -> $T1       B4:  jump X1
-//	     S = S + $T1                 X1:  $X1.SQ = I * I    ; SQ's code
-//	                                      $T1 = $X1.SQ
-//	                                      jump X2
-//	                                 X2:  S = S + $T1
+//	B4:  call SQ(ref I) -> $T1       B4:  jump X2
+//	     S = S + $T1                 X2:  $T1 = I * I       ; SQ's code
+//	                                      jump X1
+//	                                 X1:  S = S + $T1
 //
 // No call, no frame, no argument list. N has become I itself, so I can stay
 // in a register, and every later pass sees SQ's statements as part of the
@@ -81,7 +80,8 @@ import (
 //     - a dummy argument becomes the actual argument (below).
 //
 //  3. Each RETURN of the callee becomes a jump to the continuation, after
-//     storing the function's value where the call wanted it.
+//     storing the function's value where the call wanted it (or with the
+//     value there already: shareResult).
 //
 // # Dummy arguments
 //

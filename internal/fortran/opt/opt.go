@@ -183,9 +183,18 @@ func check(r *ir.Routine, by string) {
 	}
 }
 
-// Names are the names of the passes that run, in order.
-func Names() []string {
-	names := make([]string, 0, len(Passes)+len(CodePasses))
+// InlineName is what the MACRO file's header calls the expansion of calls
+// in line, which is no Pass: it works on a file's routines together.
+const InlineName = "calls in line"
+
+// Names are the names of the passes that run, in order: for a file whose
+// calls are expanded in line (Optimize's expand), that first.
+func Names(expand bool) []string {
+	names := make([]string, 0, len(Passes)+len(CodePasses)+1)
+
+	if expand {
+		names = append(names, InlineName)
+	}
 
 	for _, p := range Passes {
 		names = append(names, p.Name)

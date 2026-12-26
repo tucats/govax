@@ -255,7 +255,7 @@ questions, and a progress log extended as that phase is worked.
 | 203 | [PHASE-203 - tapes milestone](PHASE-203%20-%20tapes%20milestone.md) | The tape program's milestone: `govax tape files`, `extract`, `build`, and `add` (`internal/tapehost`); reel stepping, a stacker; `docs/USING-TAPES.md`; SECURITY.md's Survey 3; the probe `testdata/ms203` on simh, `TestMS203Oracle` and `TestMS203VMSReels` — drafted 2026-12-20, done 2026-12-22, with the author's hands-on check, which finished the tape program |
 | 204 | [PHASE-204 - tape vault](PHASE-204%20-%20tape%20vault.md) | The vault: `--vault PATH` and `vax.vault.*`, a host directory of each user's reels and an automated operator that answers MOUNT's, BACKUP's, and RMS's requests for them, creating reels for writes; the VAULT command; disks in the vault; `SYS$EXAMPLES:VAULT_BACKUP.COM`, a weekly image and daily incremental backups run unattended; SECURITY.md's Survey 4 — planned and done 2026-12-22, with the author's hands-on check; S4-2 fixed 2026-12-23 |
 | 205 | [PHASE-205 - PLI performance](PHASE-205%20-%20PLI%20performance.md) | `/OPTIMIZE` again, for fewer memory references: constants regrouped, live ranges colored over R0 to R11 (longwords, floating values, addresses), small procedures expanded in line with their traceback rows kept, whole variables copied in pieces, TRANSLATE's and VERIFY's tables made when compiling; words in registers and ranges by place, confined slots, common values across blocks, subscripts stepped with their loops, STATIC strings nothing changes as constant sets, PLIGRTL's stream statements made cheaper; PCALC -18.1% instructions and -54.8% references, the kernels -15.3% and -19.4%; three older bugs found and fixed (PLIGRTL's GOTO to a label of the condition's block, far branches and far `CASEL` tables, a guarded value computed before its guard) — planned 2026-12-24, done 2026-12-25 |
-| 206 | [PHASE-206 - FORTRAN performance](PHASE-206%20-%20FORTRAN%20performance.md) | FORTRAN's `/OPTIMIZE` again, as Phase 205 did PL/I's, for fewer memory references: a function's value built where it is assigned, records moved in pieces, variables nothing reads after RETURN kept in registers, registers that earn their save, constants regrouped, calls expanded in line; ten new kernels (`testdata/opt206`) and FCALC as the measures — planned 2026-12-25, in progress |
+| 206 | [PHASE-206 - FORTRAN performance](PHASE-206%20-%20FORTRAN%20performance.md) | FORTRAN's `/OPTIMIZE` again, as Phase 205 did PL/I's, for fewer memory references: a function's value built where it is assigned, records moved by quadwords, variables nothing reads after RETURN kept in registers with each of their lives a register of its own, registers that earn their save, a function's value read from R0, calls of a file's small procedures expanded in line with their traceback rows kept, FTNRTL's VERIFY and SCAN; ten new kernels (`testdata/opt206`) and FCALC as the measures: FCALC -12.0% instructions and -69.8% references, the kernels -6.0% and -36.2%; programs compiled both ways at random (`TestFortranOptimizerRandom`); two older bugs found and fixed (a variable named as a statement's label is, Phase 205's kernels' expected outputs left out of the tree) — planned 2026-12-25, done 2026-12-26 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3638,6 +3638,46 @@ references, the corpus 3.0% and 9.9%, and PCALC's session 18.1% and
 - **Left** (the phase doc's "Where things stand"): calls between
   modules, arrays and strings given by descriptor, a VMS round for the
   forms real MACRO hasn't seen.
+
+## FORTRAN performance (Phase 206, done 2026-12-26)
+
+Phase 206 went back to FORTRAN's `/OPTIMIZE` (Phase 84's) as Phase 205
+went back to PL/I's: memory references the first measure, instructions
+the second, govax measured against itself (`testdata/opt206`). Against
+the compiler as it was, the fifteen kernels execute 6.0% fewer
+instructions and make 36.2% fewer references, the corpora 0.1% and 0.9%
+(their time is FTNRTL's), and FCALC's nine scripts 12.0% and 69.8%.
+
+- **A function's value of a derived type is built where it is assigned**
+  (`opt/results.go`), and a record assigned to another is moved by `MOVQ`
+  (`opt/moves.go`): FCALC's references fell by 60% from these alone.
+- **A variable keeps a home in memory only where a program can tell**
+  (Decision 2): one read before it is set on some path, or with SAVE,
+  STATIC, or an initial value. The rest die at RETURN, each of a
+  variable's separate lives a cell of its own (`opt/webs.go`), and a
+  register must earn the two references its save costs each call
+  (`opt/registers.go`'s `earnSaves`).
+- **A function's value is read from R0** where the next statement can
+  (`opt/callvalues.go`), lowering's temporaries split by their uses first.
+- **Calls of a file's small procedures are expanded in line**
+  (`opt/inline.go`, before the passes): a dummy argument becomes the
+  argument where that is at a fixed address; a callee is expanded only if
+  none of its variables can be read before it is assigned. The traceback
+  keeps its rows by Phase 205's records, which MACRO now reads for
+  FORTRAN too. Nothing is expanded with `/DEBUG`'s symbols, or in a file
+  that calls LIB$ESTABLISH or LIB$REVERT.
+- **FTNRTL:** `FTN$VERIFY` and `FTN$SCAN` clear their table by quadwords.
+- **Programs compiled both ways at random** (`TestFortranOptimizerRandom`)
+  are the phase's main test beside the corpora. They found a compiler bug
+  older than the phase (a variable `L40` and a statement labeled 40 were
+  one symbol) and an ordering mistake of the phase's own; a mistake they
+  missed (liveness taking a store to an element for an overwrite of its
+  whole record) was found by a kernel, and they now cover it.
+- **Left** (the phase doc's "Where things stand"): constants regrouped,
+  common values across blocks, an array element held in a register
+  through its loop, a local passed to a procedure of the file kept in a
+  register between the calls, expansion across files, a VMS round for the
+  four new corpus programs.
 
 ## Candidate phases
 

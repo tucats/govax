@@ -1,6 +1,7 @@
 # Phase 206 — FORTRAN performance
 
-**Status:** in progress. Planned 2026-12-25, at the author's request: do
+**Status:** done 2026-12-26 (subtasks 1 to 5, 11, and 13; 7 and 12 in
+part; 6, 8, 9, and 10 not done: "Where things stand"). Planned 2026-12-25, at the author's request: do
 for the FORTRAN compiler what Phase 205 did for PL/I, with that phase as
 the template. Needs Phase 84 (the FORTRAN optimizer), whose decisions
 stand here unless a decision below says otherwise. No FORTRAN compiler on
@@ -30,9 +31,79 @@ The largest overall gain in the speed of compiled FORTRAN programs that
 
 ## Where things stand
 
-In progress. The survey (Part A) is done and the kernels are in the
-tree; the subtasks below are worked in order, each committed when it is
-complete and tested.
+Done 2026-12-26. Against the compiler as the phase found it
+(instructions, references):
+
+| | Before | After | |
+|---|---:|---:|---:|
+| The fifteen kernels, instructions | 16,532,837 | 15,541,703 | -6.0% |
+| The fifteen kernels, references | 17,516,690 | 11,172,093 | -36.2% |
+| The corpora, instructions | 52,025,501 | | -0.1% |
+| The corpora, references | 71,730,071 | | -0.9% |
+| FCALC, instructions | 73,353,651 | 64,587,280 | -12.0% |
+| FCALC, references | 329,686,472 | 99,500,515 | -69.8% |
+| FCALC.EXE, bytes | 262,655 | 299,007 | +13.8% |
+
+(The corpora's programs changed in number as the phase added four, and a
+first RUN's setup moves from one program to another with the shards, so
+they are compared program by program and given as percentages.) By
+kernel, references: `dtypes` -86.1%, `leaves` -73.5%, `intmix` -57.5%,
+`chartext` -37.2%, `arrayops` -34.7%, `whet` -18.2%, `recurs` -6.4%,
+`subs` -2.6%, `chains` -2.4%, and the rest (`matmul`, `sieve`, `textk`,
+`dnewton`, `fmtio`, `stencil`) under 1%: Phase 84 had those.
+
+**What was done:** subtasks 1 to 5 and 11 whole; of 7, a register weighed
+against its save (with subtask 4); of 12, VERIFY's and SCAN's table; 13.
+
+**What wasn't, and why.** After subtask 11 FCALC's references are a third
+`CALLS` and `RET`, nearly all of them calls from one module to another,
+which a compiler that has one file's routines can't expand; none of the
+subtasks below reaches those. Each is still worth doing for the kernels
+it was written for.
+
+- **6, expressions** (constants regrouped and folded, `MOD` by a power of
+  two where the range allows): `intmix` is its kernel. Not started.
+- **7, the rest:** *R0 to R5 for values no call crosses* was a mistake of
+  the survey's: the calling standard has a routine preserve R2 to R11, so
+  R2 to R5 cost an entry mask bit exactly as R6 to R11 do, and R0 and R1
+  are the expressions'. Nothing to do. *A dummy argument's address
+  outside loops:* real, and now the largest thing in FCALC's own code
+  that isn't a call (`MOVL #1,R0` and `@Q(AP)[R0]` for each field of a
+  record dummy, where `4(R6)` would do). The allocator's address
+  candidates are per loop (`findAddresses`); one for the whole routine
+  needs its conflicts worked out with the cell candidates'.
+- **8, what a call can reach:** a local passed to a procedure of the file
+  that only reads and stores through its dummy stays "taken for good"
+  (Phase 84's Decision 7). Expansion took the commonest cases, since an
+  expanded call passes nothing. Not started.
+- **9, common values across blocks,** and **10, an array element held in
+  a register through its loop:** Phase 205 has both for PL/I
+  (`pli/opt/commonvalues.go`, `elements.go`) to work from. Not started.
+- **12, the rest:** a table made when compiling for a constant SET of
+  VERIFY and SCAN (a new entry point; FCALC's sets are constants), and
+  what a formatted I/O statement pays before it moves a character
+  (`fmtio` is unchanged by the phase).
+
+**Follow-ups found on the way:**
+
+- **Expansion across files.** A module's file would have to carry its
+  small procedures' code for the files that use the module. This is the
+  one thing left that would move FCALC much.
+- **A callee's record filled field by field** isn't expanded:
+  `usedUnassigned` wants a variable assigned whole before any use, and a
+  store to a field is a use of the rest. Following ranges of bytes would
+  let such functions in.
+- **Straight-line blocks aren't joined** after an expansion, so a logical
+  function's value is still made 0 or -1 in one block and tested in the
+  next (`CLRL`, `MNEGL`, `BLBC`, where the comparison's own branch would
+  do). The blocks differ in their `Inline`, which is a block's; joining
+  them wants that told by statement.
+- **A VMS round** for the four corpus programs the phase added
+  (`optlives`, `optcalls`, `optinline`, and Fortran 90's `optmoves`:
+  `ftn86AwaitingVMS`, `f90rAwaitingVMS`), and to compare optimized
+  builds' code addresses again, which the oracles now mask.
+- **Question 5** below, for the author: `/DEBUG` with `/OPTIMIZE` expands
+  no call.
 
 # Part A — the survey (2026-12-25)
 
@@ -274,7 +345,7 @@ Of FCALC's own code, `MOVL` is 16% of the instructions, `MOVG` 10%,
     expanded, as Phase 205's Decision 7 has it for PL/I: the debugger
     steps by calls, and a breakpoint at a routine must stop every call of
     it. This is the one thing `/DEBUG` changes in the code of a program
-    compiled `/OPTIMIZE`; Phase 110's rule that it changes nothing
+    compiled `/OPTIMIZE`; Phase 85's rule that it changes nothing
     (`TestDebugChangesNoCode`) is kept for everything else, by comparing
     with a compilation that expands nothing. (Tried the other way first,
     the calls expanded under `/DEBUG` too: the debugger's
@@ -331,22 +402,29 @@ changes the subtask named. **The author reviewed the first four on
    returned without a read. (done 2026-12-26; a constant subscript of a
    dummy argument is subtask 7's, the address in a register)
 6. **Expressions:** constants regrouped and folded, identities, MOD's
-   forms, with ranges of values where a rule needs them.
+   forms, with ranges of values where a rule needs them. *(Not done:
+   "Where things stand".)*
 7. **Registers that earn their save:** a register's cost in the entry
    mask weighed against its uses; R0 to R5 for values that no call or
    string instruction crosses; a dummy argument's address outside loops.
+   *(The first done 2026-12-25, with subtask 4; the second withdrawn, the
+   third not done: "Where things stand".)*
 8. **What a call can reach:** arguments confined to procedures of the
    compilation; an I/O statement taken to touch only what it is given.
-9. **Common values across blocks.**
+   *(Not done.)*
+9. **Common values across blocks.** *(Not done.)*
 10. **Loops:** an array element held in a register through its loop.
+    *(Not done.)*
 11. **Calls expanded in line:** module procedures, internal procedures,
     and external procedures of the same file, with the traceback's record
     of them. (done 2026-12-26)
 12. **FTNRTL:** VERIFY's and SCAN's loops, and what each formatted I/O
     statement pays before it moves a character. (VERIFY's and SCAN's
-    table done 2026-12-26)
-13. **Close-out:** the final table, FORTRAN-INTERNALS.md's section 16,
-    FORTRAN-MANUAL.md, PERFORMANCE.md, PLAN.md, CLAUDE.md.
+    table done 2026-12-26; the rest not done)
+13. **Close-out:** the final table, FORTRAN-INTERNALS.md's section 41 (a
+    section of the phase's own, as the later phases have, not section
+    16), FORTRAN-MANUAL.md, PERFORMANCE.md, PLAN.md, CLAUDE.md. (done
+    2026-12-26)
 
 # Progress log
 
@@ -749,3 +827,17 @@ changes the subtask named. **The author reviewed the first four on
     -0.1% and -0.9%; FCALC 64,587,280 instructions (-12.0%) and
     99,500,515 references (-69.8%), its image 299,007 bytes (13.6% over
     what it was before calls were expanded).
+- **2026-12-26, subtask 13: the close-out.** The MACRO file's header
+  names the expansion among the passes ("calls in line", first, when
+  calls were expanded: `opt.Names`). FORTRAN-MANUAL.md's section 9 has
+  the table's present figures and two new rows, `MEAN`'s code as it is
+  now compiled (I in a register for the whole routine, with no home),
+  when a variable keeps a place in memory, registers and their saves,
+  records moved by quadwords and built in place, a function's value from
+  R0, and calls expanded in line, with what a traceback and the debugger
+  see of them; its traceback example was run again (OUTER is expanded in
+  it now, and the rows' PCs show it). FORTRAN-INTERNALS.md has section
+  41; PERFORMANCE.md the study; PLAN.md the row and the summary;
+  CLAUDE.md the phase and `opt`'s shape. The subtasks not done are listed
+  with their reasons in "Where things stand", one of them (R0 to R5) as a
+  mistake of the survey's.

@@ -363,7 +363,7 @@ func writeHeader(w *macgen.Writer, opts Options, files []File, module, ident str
 	}
 
 	if opts.Optimize {
-		w.Comment("Optimized by /OPTIMIZE's passes: " + strings.Join(opt.Names(), ", "))
+		w.Comment("Optimized by /OPTIMIZE's passes: " + strings.Join(opt.Names(!opts.Debug.Symbols && !opts.noExpand), ", "))
 	}
 
 	w.Comment("")

@@ -163,6 +163,7 @@ each topic to the files that implement it.
 - [38. Errata: findings of a second review](#38-errata-findings-of-a-second-review-phase-113)
 - [39. Foreign number formats: CONVERT=](#39-foreign-number-formats-convert-phase-114)
 - [40. Writing the object directly](#40-writing-the-object-directly-phase-138)
+- [41. Fewer memory references](#41-fewer-memory-references-phase-206)
 
 ## 1. The shape of the compiler
 
@@ -9808,3 +9809,205 @@ A traceback needs no file: the `; TBT$ FORTRAN` marker puts the FORTRAN lines
 in the traceback records of the object itself (section 35). `/NOOBJECT`
 writes no object, and without `/MACRO`, the command only compiles, which the
 tests that check only messages use.
+
+## 41. Fewer memory references (Phase 206)
+
+Phase 84 built the optimizer (section 16) and measured it in instructions.
+Phase 205 then taught the PL/I compiler to count something else: a memory
+reference, one read or write of data. A register operand costs none,
+`@4(AP)` costs two, and a `MOVC3` of 96 bytes costs 192. Phase 206 applied
+the same measure to FORTRAN (`planning/PHASE-206 - FORTRAN performance.md`).
+The rule of section 16 still holds: a correct program must print the same
+output.
+
+### Measuring first, again
+
+The kernels of Phase 84 are loops over arrays, and they had little left to
+give. FCALC (section 36) is the realistic program: 11,000 lines in sixteen
+modules, with values of derived types that small functions return. Its
+profile decided the order of the work:
+
+- 57% of its 330 million references were `MOVC3`, copying records of 96
+  and 32 bytes one byte at a time.
+- 20% were `CALLS` and `RET`. A call costs twelve references, and two more
+  for each register that the entry mask saves.
+
+Ten more kernels were written for the shapes that FCALC has and the old
+kernels lack (`testdata/opt206/kernels`): derived types, small procedures,
+chains of calls, character work, and recursion. Their expected output came
+from an independent model in Python, not from a run.
+
+Each step was measured against the same baseline:
+
+| Step | FCALC instructions | FCALC references |
+|---|---:|---:|
+| Baseline | 73,353,651 | 329,686,472 |
+| Block moves | 74,106,547 | 132,668,520 |
+| Variables without a home | 73,318,798 | 130,943,625 |
+| Call values and temporaries | 72,764,890 | 129,890,564 |
+| The table of VERIFY in FTNRTL | 73,240,900 | 126,272,888 |
+| Calls expanded in line | 68,611,093 | 108,013,845 |
+| Records built in place through an expansion | 64,587,280 | 99,500,515 |
+
+The fifteen kernels together went from 17,516,690 references to
+11,172,093, and the corpora, which spend their time in FTNRTL, changed by
+less than 1%.
+
+### Random programs
+
+The corpus cannot cover the interactions of this many passes, so the first
+subtask after the survey was a generator
+(`internal/console/fortranrandom_test.go`, `TestFortranOptimizerRandom`).
+It writes a module and a main program with module procedures, internal
+procedures, a recursive function, derived types, arrays, CHARACTER values,
+pointers, and EQUIVALENCE. Each program is compiled with and without
+`/OPTIMIZE`, and the two must print the same output. A program is its
+number, so a failure can be written again (`GOVAX_FTN_SEED`).
+
+The generator earned its place more than once. It found a compiler bug
+that was older than the phase (a variable named `L40` and a statement
+labeled 40 both became the symbol `UNIT.L40`), and it found an ordering
+mistake within minutes of its being made (below).
+
+It also showed its own limit. Every generated program printed every
+record, which takes the address of every record, and the optimizer leaves
+such a variable alone. A mistake in liveness that needed a record whose
+address is never taken went unnoticed until a kernel printed a wrong
+total. The generator now has such a record, and every program stores to it
+in the pattern that failed. A random test covers only what its programs
+can express.
+
+### Block moves
+
+Three changes removed most of the copying:
+
+- **Results** (`opt/results.go`). A function whose value is longer than a
+  quadword receives a hidden first argument, the address of a place for
+  the value. Lowering always passed a temporary and copied it afterwards.
+  The pass passes the address of the variable itself, when the function
+  cannot see the variable by any other route: the variable is a local or a
+  dummy argument, it is not VOLATILE or a TARGET, no internal procedure
+  reaches it, and no argument of the call overlaps it.
+- **Moves** (`opt/moves.go`). A record assigned to another of its type is
+  the same record or shares no storage with it, unless EQUIVALENCE or a
+  union says otherwise. Lowering marks such a move (`ir.CharMove.Whole`),
+  and the pass asks for it to be done a quadword at a time, up to 128
+  bytes (`ir.MaxPieces`). Past that, the instructions cost more than the
+  references that they save.
+- **Entry masks.** A routine with no `MOVC` left no longer saves R2 to R5.
+
+### Variables without a home
+
+Phase 84 kept every variable up to date in memory, because VAX FORTRAN
+keeps variables in static storage and a program can read a value that an
+earlier call left. That promise costs a store for every assignment.
+Phase 206 keeps it only where a program can observe it (Decision 2 of the
+phase): a variable that is live when its routine is entered, because some
+path reads it before assigning it, keeps its home. So does a variable with
+SAVE, STATIC, or an initial value. Any other static scalar can die at
+RETURN, as a temporary of the compiler does (`findDying` in
+`opt/deadcode.go`).
+
+A variable that can die is a candidate for a register for the whole
+routine. That turned out worse than the loop registers of Phase 84 for
+two kernels, because one register then held a variable through code that
+never used it. The fix is the `webs` pass (`opt/webs.go`). It finds the
+separate lives of a variable, by reaching definitions and a union of the
+definitions that reach a common use, and gives each life a cell of its
+own. The allocator then colors each one separately.
+
+A register is no longer free. Each of R6 to R11 that a routine uses costs
+two references at every call, so `earnSaves` (`opt/registers.go`) adds up
+the gain of the candidates in each register and gives back a register
+that saves no more than it costs.
+
+### Calls expanded in line
+
+`opt/inline.go` copies a small procedure into its caller. It is the only
+step that looks at more than one routine, so it runs before the list of
+passes, on all the routines of a file (`opt.Optimize`). The file opens
+with a long comment for a reader who is new to the idea. In outline:
+
+- The block that holds the call is split. A copy of each block of the
+  callee goes between the halves, and each RETURN becomes a jump to the
+  second half.
+- A cell of the callee becomes a new cell of the caller (`$Xn.NAME`), and a
+  variable in COMMON or in a module becomes the cell of the caller for the
+  same bytes.
+- A dummy argument becomes the argument itself when the argument is at a
+  fixed address. Otherwise its address is computed once, into a temporary,
+  as the call would have computed it.
+
+Three points deserve a note, because each was a mistake first or nearly
+one:
+
+- **The values that a callee keeps.** A copy of a variable is a different
+  cell in each caller. So a callee is expanded only if every variable is
+  assigned, whole, before any other use on every path
+  (`usedUnassigned`, a must-analysis over the blocks). A counter that
+  relies on its value from the last call stays a call.
+- **Common blocks.** Each unit has its own record of a common block, and
+  the optimizer distinguishes blocks by the record. A copied cell takes
+  the record that the caller already uses for that block. Without that
+  rule, the caller would see one block as two and carry a stale value
+  across a store.
+- **The order of the passes.** Results recognizes a function by its call,
+  so it must run before the calls are expanded as well as after
+  (`opt.BeforeInline`). Running the `temporaries` pass early too looked
+  natural and was wrong: that pass renames cells that the record of a DO
+  loop still names, so it must follow `do limits`. The random programs
+  failed at once.
+
+The size limit came from measurement. The references of FCALC fall as the
+limit rises to 48 statements and blocks, and no further, while its image
+grows all the way. The compiler has the code of one file only, so the
+calls of FCALC from one module to another stay calls. They are most of
+what remains.
+
+### Tracebacks through expanded code
+
+A traceback has a row for each call, and expanded code has no call.
+Phase 205 solved this for PL/I, and FORTRAN uses the same mechanism:
+
+- Each copied block names its expansion (`ir.Block.Inline`).
+- The code generator brackets each stretch with `; TBT$ INLINE` comments
+  (`internal/dbgtable`), and writes a repeat mark, `;   12=`, where a
+  statement of the callee begins. The source lines of the callee are
+  elsewhere in the file, so they cannot be written again.
+- The govax MACRO assembler turns the comments into records of the
+  traceback table (`internal/asm/compilerline.go`), and `dbgsym` turns the
+  records into the missing rows.
+
+`/DEBUG` posed a choice. The compiler has held from the start of its
+debugger support that `/DEBUG` changes no instruction (section 18).
+Expanding calls under `/DEBUG` kept that rule,
+and a test of the debugger then ran past its breakpoint, because the only
+call of the routine was gone. The phase followed the PL/I precedent
+instead: with `/DEBUG`, no call is expanded, and `TestDebugChangesNoCode`
+compares against a compilation that expands none.
+
+### A mistake that the phase made and found
+
+Since variables without a home can be whole records, liveness
+(`opt/deadcode.go`) must know when a store overwrites a variable. It asked
+whether the place of the store covers the place of the variable. But the
+place of `Q%MARK(I) = 0` is "somewhere in Q", which is all the bytes of Q
+(`opt/places.go`), although the store changes one element. A store to
+another field of Q before that statement appeared to have no reader, and
+dead code removed it.
+
+An effect now lists separately the writes that are certain to store every
+byte of their place (`Effects.Overwrites` in `opt/effects.go`), and only
+those end a life. The general lesson is that a place answers "what might
+this touch?", which is the right question for a conflict and the wrong
+one for an overwrite.
+
+### What the phase left
+
+The phase doc lists what was planned and not done, with the reason for
+each: regrouping constants in expressions, common values across blocks, an
+array element held in a register through its loop, and treating a local
+that is passed to a procedure of the same file as touched only during the
+call. For FCALC, the next large gain is expansion across files, which
+needs a module file that carries the code of small procedures.
+

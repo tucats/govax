@@ -7,7 +7,7 @@ S=${S:?the scratch directory: the clone is $S/prof, results go in $S/meas}
 R=${R:?the repository}
 SRC=${2:-$R}
 O=$S/meas/$1; /bin/mkdir -p $O/fcalc
-for d in fortran macgen ftnrtl fcalc flow asm dbgsym corevms machine; do /usr/bin/rsync -a --delete --exclude dump_test.go $SRC/internal/$d/ $S/prof/internal/$d/; done
+for d in fortran macgen ftnrtl fcalc flow asm dbgsym dbgtable corevms machine; do /usr/bin/rsync -a --delete --exclude dump_test.go $SRC/internal/$d/ $S/prof/internal/$d/; done
 /usr/bin/rsync -a --delete $R/testdata/opt206/ $S/prof/testdata/opt206/
 /usr/bin/rsync -a --delete $R/testdata/opt84/ $S/prof/testdata/opt84/
 /usr/bin/rsync -a --delete $R/testdata/fortran/ $S/prof/testdata/fortran/

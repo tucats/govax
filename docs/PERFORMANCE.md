@@ -903,6 +903,50 @@ output, which the earlier study below describes), PCALC -18.1% and
 -54.8%. `planning/PHASE-205 - PLI performance.md` has each step's
 figures and what is left.
 
+## Study: compiled FORTRAN's memory references (Phase 206, 2026-12-26)
+
+Phase 206 did for FORTRAN what Phase 205 did for PL/I, with the same
+measure (a reference for each read or write of the program's own data)
+and the same measuring build (`testdata/opt206/measure`). The workloads
+were fifteen kernels (Phase 84's five and ten new ones,
+`testdata/opt206/kernels`), the two FORTRAN corpora, and FCALC run on its
+nine scripts, each compared with what the compiler made of it before the
+phase.
+
+Where the references were, in FCALC: 57% in `MOVC3`, copying values of
+derived types of 32 and 96 bytes a byte at a time, most of them a
+function's value copied from a temporary to the variable it was assigned
+to; 20% in `CALLS` and `RET`, 3.4 million calls at twelve references and
+two more for each register saved. What took them away, as points of
+FCALC's references at the start:
+
+| Step | Points |
+|---|---:|
+| A function's value built where it is assigned, records moved by quadwords, entry masks without R2 to R5 | 59.8 |
+| Variables that need no home in memory, each of a variable's lives in its own register, a register weighed against its save | 0.5 |
+| A function's value read from R0, temporaries split by use | 0.3 |
+| `FTN$VERIFY`'s table of 256 bytes cleared by 32 `CLRQ`s, not a `MOVC5` | 1.1 |
+| Calls of a file's small procedures expanded in line | 5.5 |
+| A record built in place through an expansion | 2.6 |
+
+The second and third steps did little for FCALC and more for the kernels
+(`arrayops` -34.7% references after them). Expansion did the most for the
+kernels (`leaves` -73.5%, `intmix` -57.5%), and `dtypes`, FCALC's shape
+in small, went from -59.9% after the first step to -86.1% at the end.
+
+The result: the kernels -6.0% instructions and -36.2% references; the
+corpora -0.1% and -0.9% (they spend their time in FTNRTL's formatted
+I/O); FCALC -12.0% and -69.8%, its image 13.8% larger for the expanded
+calls. What is left of FCALC's references is mostly calls from one module
+to another, each module a file of its own, which a compiler that sees one
+file can't expand. `planning/PHASE-206 - FORTRAN performance.md` has each
+step's figures and what is left.
+
+One number worth keeping from the limit on expansion: FCALC's references
+fell as the largest callee expanded went from 12 statements and blocks to
+48 (121.2 million to 108.0) and not at all from 48 to 64, while its image
+grew at every step.
+
 ## Study: response time with eight users (Phase 151, 2026-12-07)
 
 A multiuser govax should feel like VMS to the person at a terminal while

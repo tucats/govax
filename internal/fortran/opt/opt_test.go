@@ -72,7 +72,14 @@ func TestNames(t *testing.T) {
 		want = append(want, p.Name)
 	}
 
-	if got := strings.Join(Names(), " "); got != strings.Join(want, " ") {
+	if got := strings.Join(Names(false), " "); got != strings.Join(want, " ") {
 		t.Errorf("the names are %s, want %s", got, strings.Join(want, " "))
+	}
+
+	// With calls expanded in line, that is named first.
+	want = append([]string{InlineName}, want...)
+
+	if got := strings.Join(Names(true), "; "); got != strings.Join(want, "; ") {
+		t.Errorf("the names are %s, want %s", got, strings.Join(want, "; "))
 	}
 }

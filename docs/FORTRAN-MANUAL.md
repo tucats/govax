@@ -1241,7 +1241,9 @@ A list of keywords means only what it names, as with the `/DEBUG`
 qualifier of MACRO, and `NOSYMBOLS` or `NOTRACEBACK` alone removes that
 item from the default. `/DEBUG` does not turn off the optimizer, so under
 `/OPTIMIZE`, the default, it issues `%FORT-I-DEBUGOPTIMIZE`: a variable can
-be held in a register, and its location in memory can be out of date. To
+be held in a register, and its location in memory can be out of date.
+`/DEBUG` does prevent the optimizer from expanding calls in line, so that
+a breakpoint at a routine stops every call of the routine. To
 debug, specify both `/DEBUG` and `/NOOPTIMIZE`, as the examples in the DCL
 Dictionary do, and link with `/DEBUG` too, as
 [section 10](#10-debugging-a-compiled-program) shows.
@@ -1255,19 +1257,27 @@ another, the line of the call. VAX FORTRAN tracebacks did the same:
 %TRACE-F-TRACEBACK, symbolic stack dump follows
 module name     routine name                     line       rel PC    abs PC
 
-TRACED          INNER                              14      00000047  00000673
-TRACED          OUTER                               9      00000018  0000062B
-TRACED          TRACED                              3      0000000F  0000060F
+TRACED          INNER                              14      00000047  0000067B
+TRACED          OUTER                               9      00000015  00000617
+TRACED          TRACED                              3      00000017  00000617
 ```
+
+In this example, `/OPTIMIZE` expanded the call of OUTER in line
+([section 9](#9-the-optimizer-optimize)), so the code of OUTER is part of
+TRACED and both rows show the same PC. The traceback still has a row for
+OUTER, at its own line.
 
 The traceback records of MACRO carry no line numbers, so the compiler marks
 its MACRO file with a comment, `; TBT$ FORTRAN`. When the govax MACRO
 assembler sees the comment, it writes a table of the FORTRAN lines into the
 traceback records of the object module. Any other MACRO assembler treats
-the comment as a comment. Under `/DEBUG`, the table in the object module
-is the table of the MACRO file, for the debugger, and a traceback
-(`RUN/NODEBUG`) finds the FORTRAN line through the comments in the MACRO
-file. An object module compiled with `/DEBUG` and linked without it has no
+the comment as a comment. Two more comments mark the code of a call that
+was expanded in line: `; TBT$ INLINE` begins and ends the code, and a
+repeat mark, a line number followed by an equal sign (`;   12=`), names the
+line that the following instructions came from. Under `/DEBUG`, the table
+in the object module is the table of the MACRO file, for the debugger, and
+a traceback (`RUN/NODEBUG`) finds the FORTRAN line through the comments in
+the MACRO file. An object module compiled with `/DEBUG` and linked without it has no
 line numbers. `/DEBUG=NOTRACEBACK` writes no traceback records at all.
 
 **FORTRAN-66.** `/NOF77` reads a program as FORTRAN-66 did where
@@ -2568,18 +2578,22 @@ meet:
 
 `/OPTIMIZE` is the default. An optimized program prints what it would have
 printed without optimization, but it executes fewer instructions and makes
-fewer references to memory, and its image is smaller:
+fewer references to memory. Its image is usually smaller. A program with
+many small procedures can grow instead, because the calls of those
+procedures are expanded in line:
 
 | Program | `/NOOPTIMIZE` | `/OPTIMIZE` | Instructions | Data reads, before and after |
 |---|---:|---:|---:|---|
-| Matrix multiply, 60 by 60 | 3,101,599 | 696,690 | −77.5% | 2,976,136 to 563,788 |
-| Sieve, ten times | 5,785,872 | 3,051,278 | −47.3% | 3,544,696 to 317,074 |
-| Sort and dot product on dummy arguments | 6,876,884 | 1,856,936 | −73.0% | 6,797,633 to 1,356,287 |
-| A game of DUNGEON | 6,167,851 | 4,073,361 | −34.0% | 5,150,508 to 2,945,233 |
+| Matrix multiply, 60 by 60 | 3,101,670 | 696,635 | −77.5% | 3,034,069 to 579,193 |
+| Sieve, ten times | 5,785,941 | 3,051,303 | −47.3% | 3,611,524 to 340,200 |
+| Sort and dot product on dummy arguments | 6,876,958 | 1,842,988 | −73.2% | 7,592,672 to 1,327,295 |
+| Small procedures called in loops | 2,272,426 | 1,329,607 | −41.5% | 2,532,844 to 694,487 |
+| Records built, copied, and returned by functions | 719,708 | 372,820 | −48.2% | 1,958,181 to 420,347 |
+| A game of DUNGEON | 6,575,149 | 4,168,163 | −36.6% | 6,157,539 to 3,241,669 |
 
 A program that spends its time in input and output gains less, since that
 time is spent in FTNRTL. Except for DUNGEON, these programs are in
-`testdata/opt84/kernels`.
+`testdata/opt84/kernels` and `testdata/opt206/kernels`.
 
 `MEAN`, from [section 1](#1-a-first-program), compiled with `/NOOPTIMIZE`,
 executes six instructions in each iteration of its loop:
@@ -2623,16 +2637,14 @@ By default, it executes two:
 	CLRF	R7
 ;   11        DO 10 I = 1, N
 	MOVL	@MEAN.N(AP),R9		; DO 10's limit
-	MOVL	#1,MEAN.I
+	MOVL	#1,R6
 	CMPL	#1,R9
 	BGTR	MEAN.$1
-	MOVL	MEAN.I,R6
 	MOVL	MEAN.A(AP),R8
 ;   12     10 MEAN = MEAN + A(I)
 MEAN.L10:				; DO 10's body
 	ADDF2	-4(R8)[R6],R7
 	AOBLEQ	R9,R6,MEAN.L10
-	MOVL	R6,MEAN.I
 MEAN.$1:
 ;   13        MEAN = MEAN / N
 ;   14        END
@@ -2644,32 +2656,122 @@ MEAN.$1:
 The header of the MACRO file names each optimization pass. The passes did
 the following:
 
-- **The storage map shows where each value is.** `MEAN` is in R7
-  throughout. I is in R6, and the address of A is in R8, only during the
-  loop, and the map says so:
+- **The storage map shows where each value is.** `MEAN` is in R7 and I is
+  in R6 throughout, and neither has a place in memory. The address of A is
+  in R8 during the loop. The map says so:
 
   ```text
   ; Storage map for MEAN, a REAL function
   ;   A     REAL (*)  argument 1  @MEAN.A(AP)
   ;   N     INTEGER   argument 2  @MEAN.N(AP)
   ;   MEAN  REAL      R7          R7
-  ;   I     INTEGER   $LOCAL+4    MEAN.I
+  ;   I     INTEGER   R6          R6
   ;   R9 is $L1: DO 10's limit
-  ;   R6 is $R1: I, during a loop
-  ;   R8 is $R2: A's address
+  ;   R8 is $R1: A's address
   ;
   ```
 
   The compiler adds these names: `$Ln`, the limit of a DO loop; `$Hn`, a
-  value computed before a loop; `$Un`, a value that a block uses twice; and
-  `$Rn`, the contents of a register.
-- **A variable held in a register is out of date in memory** until the loop
+  value computed before a loop; `$Un`, a value that a block uses twice;
+  `$Rn`, the contents of a register; `$Wn`, one of the separate uses of a
+  variable; and `$Xn.NAME`, a variable of a procedure whose call was
+  expanded in line.
+- **A variable has a place in memory only if it needs one.** VAX FORTRAN
+  keeps every variable in static storage, so a variable keeps its value
+  from one call of a routine to the next, and some programs depend on
+  that. The optimizer preserves that behavior wherever a program can
+  observe it. A variable keeps its place in memory if any of the following
+  is true:
+  - The variable is named in SAVE or STATIC, or the routine has a SAVE
+    statement with no list.
+  - The variable has an initial value.
+  - The variable is in COMMON, is VOLATILE, or shares storage through
+    EQUIVALENCE.
+  - The address of the variable is passed to a routine or to an I/O
+    statement.
+  - Some path through the routine can read the variable before assigning
+    it, so a later call can read the value that an earlier call left.
+
+  Any other variable is held in registers only, and the storage map shows
+  the register in place of an address. When such a variable is assigned in
+  several places that have nothing to do with one another, each use can
+  have a register of its own. The map then lists the others as `$Wn`, with
+  the name of the variable.
+- **A variable can be held in a register during a loop.** A variable that
+  keeps its place in memory is then out of date in memory until the loop
   ends, when it is written back on each exit path. This matters in the
-  debugger. During the loop, `EXAMINE MEAN.I` shows the value that I had
-  before the loop, and `EXAMINE R6` shows its current value. The source
-  lines stay in order in the file, so an instruction that was moved before
-  a loop or to its bottom says where it came from: `; from line 17`. To
+  debugger. During the loop, `EXAMINE` of the variable shows the value
+  that it had before the loop, and the register that the storage map names
+  (`R7 is $R1: S, during a loop`) holds its current value. The source lines
+  stay in order in the file, so an instruction that was moved before a
+  loop or to its bottom says where it came from: `; from line 17`. To
   debug a routine by its variables, compile it with `/NOOPTIMIZE`.
+- **A routine saves only the registers that are worth saving.** CALLS
+  saves each of R6 to R11 that the entry mask names, and RET restores it,
+  which costs two memory references at every call. A routine uses a
+  register only if the values in it save more than that. A small routine
+  often uses none, and its entry mask is `^M<>`.
+- **Records are moved in quadwords.** An assignment of one record to
+  another of up to 128 bytes is a series of `MOVQ` instructions, not a
+  `MOVC3`, which moves one byte at a time. A function that returns a
+  record or a COMPLEX\*16 value builds the value in the variable that the
+  value is assigned to, with no temporary and no copy, where no other name
+  can reach that variable during the call.
+- **The value of a function is used where the call leaves it.** In
+  `IF (ODD(I)) N = N + 1`, the branch tests R0 directly after the call.
+  `K = TWICE(I) + 1` adds to R0 and stores the sum.
+- **Calls of small procedures are expanded in line.** The code of the
+  procedure is written where the call was, with the arguments of the call
+  in place of its dummy arguments, and no call is made. In AVERAGE, from
+  [section 1](#1-a-first-program), the call of MEAN becomes the following:
+
+  ```text
+  ; MEAN's code, in place of the call on line 5:
+  ; TBT$ INLINE MEAN 5
+  ;   10=
+  	CLRF	R7
+  ;   11=
+  	MOVL	#1,R6
+  AVERAGE.$2:				; DO 10's body
+  ;   12=
+  	ADDF2	AVERAGE.V-4[R6],R7
+  	AOBLEQ	#4,R6,AVERAGE.$2
+  ;   13=
+  	CVTLF	#4,R0
+  	DIVF3	R0,R7,AVERAGE.$T1
+  ;   14=
+  ; TBT$ INLINE END
+  ;    5=
+  ```
+
+  A is the array V itself, and N is the constant 4. A comment that ends
+  with an equal sign names the line that the following instructions came
+  from, because the lines of MEAN are elsewhere in the file. The
+  `; TBT$ INLINE` comments let a traceback show a row for MEAN
+  ([section 3](#3-the-fortran-command)). MEAN itself is still compiled,
+  so a routine in another file can call it.
+
+  A call is expanded only if the procedure is in the same source file and
+  is small. A module procedure qualifies only in the file of its module.
+  A procedure is never expanded if any of the following is true:
+  - It has an ENTRY statement, an alternate return, or an internal
+    procedure.
+  - It has an I/O statement, or another statement that passes a descriptor
+    to FTNRTL.
+  - It is RECURSIVE, or it has an AUTOMATIC variable.
+  - One of its dummy arguments is CHARACTER, an assumed-shape or
+    adjustable array, OPTIONAL, a POINTER, a TARGET, VOLATILE, or a
+    procedure.
+  - One of its variables must keep its value from one call to the next:
+    a variable with SAVE, STATIC, or an initial value, or a variable that
+    some path can read before assigning it.
+  - It is compiled with `/CHECK` options that differ from those of the
+    caller.
+
+  No call is expanded in a file that calls `LIB$ESTABLISH` or
+  `LIB$REVERT`, because a condition handler belongs to the frame of one
+  routine. No call is expanded under `/DEBUG`
+  ([section 10](#10-debugging-a-compiled-program)).
 - **DO loops close with `AOBLEQ`**, `ACBL`, or `SOBGTR` on the variable. A
   test at the top of a loop moves to its bottom, and an index that a
   multiplication computes is kept in a register and incremented. So is the
@@ -2748,7 +2850,11 @@ floating operand moves out of a loop only if the first iteration was
 certain to reach it. So a fault can only occur sooner, before a store in
 that first iteration. Two identical operations in a statement can become
 one, so a handler can be called once where it would have been called
-twice. A store whose value can fault stays, even if nothing reads it.
+twice. A store whose value can fault stays, even if nothing reads it. A
+function that builds a record in the variable that receives its value
+stores the fields as it computes them. If a condition handler unwinds the
+function before it returns, the variable holds the fields that the
+function had stored, not its previous value.
 
 Real VAX MACRO does not lengthen a branch that does not reach its target,
 and the optimizer holds its branch lengths to those of the govax MACRO
@@ -2940,8 +3046,11 @@ WIDGETS    14.50000
   what the MACRO records provide: `EXAMINE SQUARES.I` shows a longword, and
   the symbol of a dummy argument is its position in the argument list.
 - **The optimizer.** `/DEBUG` changes no instruction, so a bug does not
-  disappear when you debug it. Under `/OPTIMIZE`, however, a variable can
-  be in a register. A variable that is in a register throughout is read
+  disappear when you debug it. There is one exception: under `/OPTIMIZE`,
+  `/DEBUG` leaves every call a call, where the optimizer would otherwise
+  expand the calls of small procedures in line
+  ([section 9](#9-the-optimizer-optimize)). Under `/OPTIMIZE`, a variable
+  can also be in a register. A variable that is in a register throughout is read
   from the register. For a variable that is in a register only during a
   loop, the debugger shows an extra line that names the register and its
   contents, since the debugger cannot tell whether the program is in that

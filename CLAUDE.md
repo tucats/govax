@@ -285,6 +285,20 @@ at random) was planned 2026-12-24 and done 2026-12-25; its doc is
 `docs/planning/PHASE-205 - PLI performance.md`, its "Where things stand"
 the follow-up list (calls between modules, a VMS round for the forms
 real MACRO hasn't assembled).
+Phase 206 (FORTRAN performance: `/OPTIMIZE` again, as Phase 205 did
+PL/I's, for fewer memory references: a function's value of a derived type
+built where it is assigned (`opt/results.go`), records moved by quadwords
+(`opt/moves.go`), variables nothing reads after RETURN kept in registers,
+each of a variable's lives a cell of its own (`opt/webs.go`), a register
+weighed against its save, a function's value read from R0
+(`opt/callvalues.go`), calls of a file's small procedures expanded in
+line with their traceback rows kept (`opt/inline.go`; nothing with
+`/DEBUG`'s symbols), FTNRTL's VERIFY and SCAN; the kernels and the
+measuring build, `testdata/opt206`; `TestFortranOptimizerRandom`,
+programs compiled both ways at random) was planned 2026-12-25 and done
+2026-12-26; its doc is `docs/planning/PHASE-206 - FORTRAN performance.md`,
+its "Where things stand" the follow-up list (the subtasks not done,
+expansion across files, a VMS round for four corpus programs).
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -747,7 +761,12 @@ this is the map.
 
 - `internal/fortran` — the FORTRAN compiler, a package per pass (`source`, `lex`,
   `parse`/`ast`, `sema`, `ir`, `opt`, `codegen`, plus `format`, `listing`,
-  `dbgtable`, `sysdef`); MACRO-32 out. `internal/ftnrtl` — FTNRTL.EXE in MACRO-32.
+  `dbgtable`, `sysdef`); MACRO-32 out. `opt` is `/OPTIMIZE` (the default):
+  `opt.Optimize` expands a file's small procedures' calls in line
+  (`inline.go`, all the file's routines together), then runs `opt.Passes` on
+  each routine; a pass added to the list is held by `TestPassesOnCorpus` and
+  by programs compiled both ways (the corpora, `TestFortranOptimizerRandom`).
+  `internal/ftnrtl` — FTNRTL.EXE in MACRO-32.
 - `internal/pli` — the PL/I compiler, a package per pass (`source`, `prep`, `lex`,
   `parse`/`ast`, `sema`, `ir`, `opt`, `codegen`, `diag`); plain Go, knowing nothing of the
   machine. `opt` is `/OPTIMIZE` (the default), its passes over the IR and `macgen`'s. `strfn`, a leaf, is the string built-ins' one definition, which the
