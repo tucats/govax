@@ -182,9 +182,9 @@ func (l *lowerer) recordStore(target, value sema.Expr, own bool) {
 	switch {
 	case vt.Kind == sema.Character && text == nil:
 		text := l.chars(value)
-		l.emit(&CharMove{l.origin(), Text{slot, &Load{r.entryField(8)}}, text})
+		l.emit(&CharMove{origin: l.origin(), Dst: Text{slot, &Load{r.entryField(8)}}, Src: text})
 	case vt.Kind == sema.Character:
-		l.emit(&CharMove{l.origin(), Text{slot, &Load{r.entryField(8)}}, *text})
+		l.emit(&CharMove{origin: l.origin(), Dst: Text{slot, &Load{r.entryField(8)}}, Src: *text})
 	default:
 		v := l.slotSymbol(vt, slot, nil)
 		l.assign(&sema.Assign{Target: sema.NewVar(v, l.here()), Value: value})
@@ -368,7 +368,7 @@ func (l *lowerer) playRecords(r *recorder, start Expr, store sema.Stmt) {
 		default:
 			// A pointer's storage: its bytes.
 			n := &Load{&Mem{Cell: vlen, T: Long}}
-			l.emit(&CharMove{l.origin(), Text{&Mem{Ptr: address, T: Byte}, n}, Text{&Mem{Ptr: &Load{r.next}, Offset: recordHeader, T: Byte}, n}})
+			l.emit(&CharMove{origin: l.origin(), Dst: Text{&Mem{Ptr: address, T: Byte}, n}, Src: Text{&Mem{Ptr: &Load{r.next}, Offset: recordHeader, T: Byte}, n}})
 		}
 
 		l.emit(&Assign{origin: l.origin(), Dst: r.next, Src: arith(Add, Long, &Load{r.next}, rounded(&Load{&Mem{Cell: vlen, T: Long}}))})

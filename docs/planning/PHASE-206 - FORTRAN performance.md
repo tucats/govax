@@ -299,6 +299,7 @@ changes the subtask named.
    that every later pass is held to it. (done 2026-12-25)
 3. **Block moves:** a function's value built where it is assigned; a
    record moved in pieces; entry masks that no longer save R2 to R5.
+   (done 2026-12-25)
 4. **Variables nothing reads after RETURN** (Decision 2): their stores
    dead, and registers for the whole routine.
 5. **The cheap forms:** a call's value used from R0; floating zeros and
@@ -356,3 +357,75 @@ changes the subtask named.
     digests are added here (the plan's commit left them out, and the test
     failed until this one). Each later subtask that changes `/OPTIMIZE`'s
     code rewrites the file, and its `noopt` lines must not change.
+- **2026-12-25, subtask 3: block moves.** Against the baseline
+  (instructions, references): FCALC +1.0% and -59.8% (74,106,547 and
+  132,668,520; its image 265,727 bytes, from 262,655); the kernels +0.5%
+  and -13.3% (`dtypes` +4.9% and -59.9%, `chartext` +6.7% and -33.2%,
+  `chains` +0.9% and -2.4%); the corpora unchanged in instructions and
+  -0.1%.
+  - **`results`** (`opt/results.go`, after `one character`). A call whose
+    function returns through a hidden first argument (`ir.Call.Hidden`,
+    which lowering now sets) and whose value is then copied from the
+    temporary (a record's `CharMove`, a COMPLEX\*16's load and store) is
+    given the target's address instead, and the copy goes, by Decision
+    3's rules. A temporary serves many statements, so the pass first
+    finds the temporaries that no block reads before a statement of that
+    block has set them (`resultTemporaries`), and then looks ahead in the
+    block from the copy to the temporary's next use. Decision 3 named
+    only the caller's own value among dummy arguments; any dummy argument
+    is taken, since by Phase 84's answer 1 no other name reaches what a
+    dummy points at while the routine runs. An element is built in place
+    only if finding it reads nothing a call may change (the address is
+    found before the call now).
+  - **`moves`** (`opt/moves.go`, after `dead code`, since `forward`
+    makes lengths constants) marks a `CharMove` of one constant length,
+    2 to 128 bytes, `Pieces` where the two places share nothing
+    (`Conflict`), or where lowering marked it a whole record's assignment
+    (`CharMove.Whole`) and the two are in one variable whose type has no
+    union, or are plainly the same bytes. CHARACTER moves of a known
+    length go the same way (`T = WORDS(J)`, 12 bytes: 4 references for
+    24). The code generator's `movePieces` writes `MOVQ`s, then a `MOVL`,
+    `MOVW`, and `MOVB` for what is left, a place with a subscript or
+    behind a dummy argument having its address computed once.
+  - **Decision 4, made exact.** First written as "the same offset, or
+    offsets a record's length apart" for two places in one array. That
+    is wrong for a union: `RA(I).S2 = RA(J).S1`, two fields laid over
+    each other four bytes apart, are at offsets that say nothing once
+    the subscripts are added. Two places in one variable with a
+    subscript are taken for the same or separate records only if the
+    variable's type has no union at any depth (`hasUnion`).
+  - **What is left of FCALC's references:** calls are now 40% of them
+    (`CALLS` 31.4 million, `RET` 21.7 million), `MOVL` 7.7%, `MOVG` 6.2%.
+    The entry masks lost R2 to R5 where a `MOVC3` was the only reason
+    for them: a `CALLS` averages 9.3 references, from 11.2.
+  - **Tests:** `TestResults` (each of Decision 3's rules, as a call that
+    builds in place or keeps its temporary), `TestResultsRecursive`,
+    `TestResultsCode`, `TestMoves`, `TestMovesCode`; each of eleven guards
+    was then broken on purpose, and each failed a test. The corpus's new
+    `optmoves.f90`, worked by hand, which matched on its first run, all
+    four ways: functions that read, while building their values, the
+    variable assigned (an argument, a module's variable, a pointer's
+    target, the host's variable, a recursive function's static variable),
+    and moves that overlap in part (a union's fields, a string moved up
+    over itself). 1,600 random programs both ways; `TestPassesOnCorpus`
+    holds a second run to no change. FCALC.EXE is rebuilt, and
+    `nof90.sum` rewritten: 352 digests change, none of them `noopt`.
+  - **The VMS rounds' tests** (`go test ./...`, in a second worktree):
+    - `TestF90RProcedure` wants every Fortran 90 corpus program in the
+      round's procedure: `go run testdata/f90r/gen.go` adds `optmoves`,
+      and `f90rAwaitingVMS` lists it for the next round. The generator
+      still wrote MOUNT with the container as its second parameter,
+      which Phase 191 changed in the files it writes but not in it; it
+      writes `/CONTAINER` now. `testdata/ftn86/gen.go` has the same old
+      form and wasn't run: left for whoever next adds a FORTRAN-77
+      program.
+    - `TestFTN86Oracle` holds govax's run to VMS's log, and `OPTFORWARDR`
+      (`optforward` compiled `/RECURSIVE`) prints what the stack holds
+      where a function's value was never set, which isn't what it held
+      under the compiler whose code VMS ran. It joins
+      `ftn86VMSDifferences`, as `OPTFLOWR` is there for the same reason.
+  - **Found by that run, older than the phase:** Phase 205's kernels'
+    expected outputs (`testdata/opt205/kernels/*.out`) were never
+    committed, the repository ignoring `*.out`, so `TestPLIPrograms`
+    failed in any fresh clone. They are committed, in a commit of their
+    own.

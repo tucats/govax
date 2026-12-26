@@ -1,0 +1,16 @@
+another   3   4   1   2
+itself   1   2   3   4
+module  41  11  21  31
+target   8   5   6   7
+host  11   5   7   9
+elements   3   6   9  12
+twice   1   2   3 104
+deep   2   3   4   5
+dummy   3   4   1   2
+records   1   2   3   4   3   6   9  12
+union   1   1   2   3   4
+unions  11  21  21  22  23  21  21  22  23  24
+ABCABCDEFGHIJKLPQRST
+DEFGHIJKLMNOMNOPQRST
+DEFGHIJKtwelve chars
+  $STATUS == "%X00000001"

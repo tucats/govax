@@ -22,11 +22,16 @@ type Pass struct {
 //     the limit (AOBLEQ) rather than by counting trips down as well;
 //   - one character (onechar.go): a one-character string's move or
 //     comparison made a byte's, MOVB or CMPB, not MOVC3 or CMPC3;
+//   - results (results.go): a function's value of a derived type built in
+//     the variable it is assigned to, not in a temporary and copied;
 //   - forward (forward.go): constants carried from where they're stored to
 //     where they're used, even across blocks, and branches whose outcome
 //     that settles made jumps;
 //   - unreachable (unreachable.go): blocks nothing can reach taken out;
 //   - dead code (deadcode.go): stores whose value nothing reads taken out;
+//   - moves (moves.go): a record or a string of a known length moved a
+//     quadword at a time, MOVQ, where MOVC3's care for overlapping places
+//     isn't needed;
 //   - deferred indexes (deferred.go): an adjustable array's element reached
 //     through its address in memory, @X[R1], without loading it first;
 //   - loop invariants (invariant.go): what every trip of a loop computes the
@@ -39,15 +44,19 @@ type Pass struct {
 //     each trip takes one branch, not two.
 //
 // The order matters: earlier passes simplify what later ones look at (do
-// limits must see lowering's loops as written; registers comes after the
+// limits must see lowering's loops as written; results comes before dead
+// code, which takes out the temporaries it leaves unused; moves comes after
+// forward, which makes lengths constants; registers comes after the
 // passes that recognize places by their form in memory, which a place
 // moved to a register no longer has).
 var Passes = []Pass{
 	{"do limits", DoLimits},
 	{"one character", OneCharacter},
+	{"results", Results},
 	{"forward", Forward},
 	{"unreachable", Unreachable},
 	{"dead code", DeadCode},
+	{"moves", Moves},
 	{"deferred indexes", DeferredIndexes},
 	{"loop invariants", LoopInvariants},
 	{"common subexpressions", CommonSubexpressions},

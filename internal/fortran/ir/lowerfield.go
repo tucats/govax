@@ -212,6 +212,14 @@ func (l *lowerer) moveRecord(s *sema.Assign) {
 	}
 
 	l.moveBytes(l.mem(s.Target), l.mem(s.Value), s.Target.Type().Size)
+
+	// The move just written is of one whole record to another (a longer
+	// record's pieces, through computed addresses, aren't marked).
+	if n := len(l.cur.Stmts); n > 0 && s.Target.Type().Size <= maxWordLength {
+		if m, ok := l.cur.Stmts[n-1].(*CharMove); ok {
+			m.Whole = true
+		}
+	}
 }
 
 // moveBytes moves size bytes from src to dst, two Byte places, in pieces of
@@ -219,7 +227,7 @@ func (l *lowerer) moveRecord(s *sema.Assign) {
 func (l *lowerer) moveBytes(dst, src *Mem, size int) {
 	if size <= maxWordLength {
 		n := LongConst(int32(size))
-		l.emit(&CharMove{l.origin(), Text{dst, n}, Text{src, n}})
+		l.emit(&CharMove{origin: l.origin(), Dst: Text{dst, n}, Src: Text{src, n}})
 
 		return
 	}
@@ -235,10 +243,6 @@ func (l *lowerer) moveBytes(dst, src *Mem, size int) {
 
 	for done := 0; done < size; done += maxWordLength {
 		n := LongConst(int32(min(size-done, maxWordLength)))
-		l.emit(&CharMove{
-			l.origin(),
-			Text{&Mem{Ptr: to, Offset: done, T: Byte}, n},
-			Text{&Mem{Ptr: from, Offset: done, T: Byte}, n},
-		})
+		l.emit(&CharMove{origin: l.origin(), Dst: Text{&Mem{Ptr: to, Offset: done, T: Byte}, n}, Src: Text{&Mem{Ptr: from, Offset: done, T: Byte}, n}})
 	}
 }

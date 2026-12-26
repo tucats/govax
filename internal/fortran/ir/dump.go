@@ -322,7 +322,12 @@ func StmtText(s Stmt) string {
 		return text
 
 	case *CharMove:
-		return "move " + TextText(s.Dst) + " = " + TextText(s.Src)
+		text := "move " + TextText(s.Dst) + " = " + TextText(s.Src)
+		if s.Pieces {
+			text += " in pieces"
+		}
+
+		return text
 
 	case *Call:
 		args := make([]string, len(s.Args))

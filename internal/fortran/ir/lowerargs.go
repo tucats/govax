@@ -279,6 +279,7 @@ func (l *lowerer) callee(s *sema.Symbol) (name string, local bool, through *Mem)
 // CHARACTER value a descriptor of it).
 func (l *lowerer) callFunction(f *sema.FuncRef, result *Mem) {
 	args, backs := l.args(f.Args)
+	hidden := false
 
 	switch {
 	case f.T.Kind == sema.Character:
@@ -289,10 +290,10 @@ func (l *lowerer) callFunction(f *sema.FuncRef, result *Mem) {
 
 	case f.T.HiddenResult():
 		args = append([]Arg{{Ref: result}}, args...)
-		result = nil
+		result, hidden = nil, true
 	}
 
-	l.callWith(f, args, result, backs)
+	l.callWith(f, args, result, backs).Hidden = hidden
 }
 
 // callArrayFunction calls the array-valued function f refers to, its value
@@ -307,13 +308,13 @@ func (l *lowerer) callArrayFunction(f *sema.FuncRef, temp *sema.ArrayRef) {
 		hidden = l.charArg(sema.Arg{Expr: temp})
 	}
 
-	l.callWith(f, append([]Arg{hidden}, args...), nil, backs)
+	_ = l.callWith(f, append([]Arg{hidden}, args...), nil, backs)
 }
 
 // callWith calls the function f refers to with the argument list args, its
 // value to result if it comes back in registers, then copies back what args
-// said to.
-func (l *lowerer) callWith(f *sema.FuncRef, args []Arg, result *Mem, backs []func()) {
+// said to. It returns the call's statement.
+func (l *lowerer) callWith(f *sema.FuncRef, args []Arg, result *Mem, backs []func()) *Call {
 	call := &Call{origin: l.origin(), Args: args, Result: result}
 	call.Routine, call.Local, call.Through = l.callee(f.Fn)
 
@@ -322,4 +323,6 @@ func (l *lowerer) callWith(f *sema.FuncRef, args []Arg, result *Mem, backs []fun
 	}
 	l.emit(call)
 	copyBack(backs)
+
+	return call
 }

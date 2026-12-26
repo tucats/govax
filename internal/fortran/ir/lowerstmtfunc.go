@@ -74,7 +74,7 @@ func (l *lowerer) actualPlace(d *sema.Symbol, actual sema.Expr) *Mem {
 
 	if char {
 		place := Text{l.textTemp(d.Type.Size), LongConst(int32(d.Type.Size))}
-		l.emit(&CharMove{l.origin(), place, l.chars(actual)})
+		l.emit(&CharMove{origin: l.origin(), Dst: place, Src: l.chars(actual)})
 
 		return place.Mem
 	}
@@ -115,7 +115,7 @@ func (l *lowerer) stmtFuncText(e *sema.StmtFuncRef) Text {
 	}
 
 	place := Text{l.textTemp(e.T.Size), LongConst(int32(e.T.Size))}
-	l.emit(&CharMove{l.origin(), place, value})
+	l.emit(&CharMove{origin: l.origin(), Dst: place, Src: value})
 
 	return place
 }

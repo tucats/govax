@@ -554,12 +554,12 @@ func (l *lowerer) mergeText(e *sema.IntrinsicRef) Text {
 	n := LongConst(int32(e.T.Size))
 	v := Text{l.textTemp(e.T.Size), n}
 
-	l.emit(&CharMove{l.origin(), v, l.chars(e.Args[1])})
+	l.emit(&CharMove{origin: l.origin(), Dst: v, Src: l.chars(e.Args[1])})
 
 	set, next := l.newBlock(), l.newBlock()
 	l.divert(l.cond(e.Args[2]), set, next)
 	l.begin(set)
-	l.emit(&CharMove{l.origin(), v, l.chars(e.Args[0])})
+	l.emit(&CharMove{origin: l.origin(), Dst: v, Src: l.chars(e.Args[0])})
 	l.begin(next)
 
 	return v

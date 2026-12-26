@@ -895,9 +895,20 @@ type (
 	// types.md): every operand is computed before the instruction runs, so
 	// none is held across it. A Dst that overlaps Src is right, as the
 	// instructions move characters as though Src were read first.
+	//
+	// Whole, lowering's, says the statement assigns one whole record to
+	// another of its type (section 3.4): by the language's rule the two are
+	// the same record or share no storage, unless an EQUIVALENCE or a union
+	// lays one over part of the other. Pieces, an optimizer's, asks the code
+	// generator to move the bytes a quadword at a time, lowest address first
+	// (MOVQ, then MOVL, MOVW, and MOVB for what is left), which is right only
+	// where the two places are the same place or share nothing, and where
+	// both lengths are the same constant, no more than MaxPieces.
 	CharMove struct {
 		origin
 		Dst, Src Text
+		Whole    bool
+		Pieces   bool
 	}
 
 	// Call is a call of an external routine, by CALLS: the arguments
@@ -911,6 +922,12 @@ type (
 	//
 	// Local says Routine is an internal procedure of this module, called at its
 	// local label (Routine.Local), not by a global name.
+	//
+	// Hidden says the function's value goes through a hidden first argument:
+	// Args[0] is the address of the place the function builds a record's or a
+	// COMPLEX*16's value in (not a CHARACTER or an array function's, whose
+	// first argument is a descriptor or an array). The function only stores
+	// there; an optimizer may make it the place the value is assigned to.
 	Call struct {
 		origin
 		Routine string
@@ -918,8 +935,15 @@ type (
 		Through *Mem
 		Args    []Arg
 		Result  *Mem
+		Hidden  bool
 	}
 )
+
+// MaxPieces is the longest block move the code generator makes in pieces
+// (CharMove.Pieces): sixteen quadwords. Past that the instructions cost more
+// than the memory references they save (docs/planning/PHASE-206 - FORTRAN
+// performance.md, Decision 4).
+const MaxPieces = 128
 
 // The statements that move SP, making and giving back storage on the stack whose
 // size is known only when the program runs (docs/planning/PHASE-104 - Fortran 90

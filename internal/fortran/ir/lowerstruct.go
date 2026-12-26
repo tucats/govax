@@ -44,7 +44,7 @@ func (l *lowerer) buildRecord(dst *Mem, v *sema.StructValue) {
 
 		case v.Bytes[i] != nil:
 			n := LongConst(int32(len(v.Bytes[i])))
-			l.emit(&CharMove{l.origin(), Text{&place, n}, Text{l.text(string(v.Bytes[i])), n}})
+			l.emit(&CharMove{origin: l.origin(), Dst: Text{&place, n}, Src: Text{l.text(string(v.Bytes[i])), n}})
 
 		case f.Dims != nil:
 			l.fillComponent(&place, f, value)
@@ -59,7 +59,7 @@ func (l *lowerer) buildRecord(dst *Mem, v *sema.StructValue) {
 			l.moveBytes(&place, l.mem(value), f.Struct.Size)
 
 		case f.Type.Kind == sema.Character:
-			l.emit(&CharMove{l.origin(), Text{&place, LongConst(int32(f.Type.Size))}, l.chars(value)})
+			l.emit(&CharMove{origin: l.origin(), Dst: Text{&place, LongConst(int32(f.Type.Size))}, Src: l.chars(value)})
 
 		default:
 			place.T = l.typeOf(f.Type)

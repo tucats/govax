@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/tucats/govax/internal/fortran/ir"
 )
@@ -80,6 +81,12 @@ func constantLength(e ir.Expr) (int, bool) {
 //	MOVC3   #8,PROG.T,PROG.S
 //	MOVC5   #3,PROG.$K1,#^A/ /,#8,PROG.S
 func (g *routineGen) charMove(s *ir.CharMove) {
+	if s.Pieces {
+		g.movePieces(s)
+
+		return
+	}
+
 	srcLen, srcOK := constantLength(s.Src.Len)
 	dstLen, dstOK := constantLength(s.Dst.Len)
 	same := ir.ExprText(s.Src.Len) == ir.ExprText(s.Dst.Len)
@@ -105,6 +112,90 @@ func (g *routineGen) charMove(s *ir.CharMove) {
 
 	g.free(ops...)
 	g.changes(5)
+}
+
+// movePieces writes Dst = Src for a move an optimizer marked Pieces (opt's
+// moves.go): the bytes a quadword at a time from the lowest address up, then
+// a longword, a word, and a byte for what is left. The two places are known
+// to be the same place or to share nothing, and the length is a constant.
+//
+//	MOVQ    PROG.B,PROG.A
+//	MOVQ    PROG.B+8,PROG.A+8
+//	MOVL    PROG.B+16,PROG.A+16
+//
+// Unlike MOVC3 these change no register, so the routine needn't save R2 to
+// R5 for them. A place whose address isn't a plain symbol (an element chosen
+// by a subscript, what a dummy argument points at) has its address computed
+// once into a register, and each piece is a displacement from it:
+//
+//	MOVAB   PROG.HELD[R0],R1
+//	MOVQ    PROG.Q,(R1)
+//	MOVQ    PROG.Q+8,8(R1)
+func (g *routineGen) movePieces(s *ir.CharMove) {
+	n, _ := constantLength(s.Dst.Len)
+
+	src, srcRegs := g.pieceBase(g.fitMem(s.Src.Mem))
+	dst, dstRegs := g.pieceBase(g.fitMem(s.Dst.Mem))
+
+	for at := 0; at < n; {
+		t := ir.Byte
+
+		switch left := n - at; {
+		case left >= 8:
+			t = ir.Quad
+		case left >= 4:
+			t = ir.Long
+		case left >= 2:
+			t = ir.Word
+		}
+
+		g.emit("MOV"+t.String(), ir.None, src(at, t), dst(at, t))
+		at += t.Size()
+	}
+
+	g.free(srcRegs, dstRegs)
+}
+
+// pieceBase prepares the place m, a Byte place, for movePieces: it returns a
+// function giving the operand for a piece of type t that is off bytes into
+// the place, and the registers the place holds meanwhile, as an operand to
+// free afterwards.
+func (g *routineGen) pieceBase(m *ir.Mem) (func(off int, t ir.Type) string, operand) {
+	// A cell or a datum with no subscript is a symbol and an offset, or a
+	// displacement from FP: each piece names its own.
+	if m.Ptr == nil && m.Param == nil && m.Index == nil && !(m.Cell != nil && m.Cell.Register != 0) {
+		return func(off int, t ir.Type) string {
+			piece := *m
+			piece.Offset += off
+			piece.T = t
+
+			return g.mem(&piece).text
+		}, operand{}
+	}
+
+	// A place at an address a register cell holds, with no subscript: the
+	// pieces are displacements from that register.
+	if l, ok := m.Ptr.(*ir.Load); ok && m.Index == nil && inCell(l) {
+		base := register(l.Mem.Cell.Register)
+
+		return func(off int, _ ir.Type) string { return displaced(m.Offset+off, base) }, operand{}
+	}
+
+	// Anything else: the address computed once.
+	a := g.eval(&ir.Addr{Mem: m})
+	base := a.text
+
+	return func(off int, _ ir.Type) string { return displaced(off, base) }, a
+}
+
+// displaced is the operand for the place off bytes past the address in the
+// register named base: (R1), 8(R1).
+func displaced(off int, base string) string {
+	if off == 0 {
+		return "(" + base + ")"
+	}
+
+	return strconv.Itoa(off) + "(" + base + ")"
 }
 
 // charCompare writes the CMPC3 (for two lengths known to be the same) or

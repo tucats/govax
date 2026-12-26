@@ -160,7 +160,7 @@ func (l *lowerer) build(parts []Text, n int, known bool) Text {
 	at := place
 
 	for _, p := range parts {
-		l.emit(&CharMove{l.origin(), Text{at, p.Len}, p})
+		l.emit(&CharMove{origin: l.origin(), Dst: Text{at, p.Len}, Src: p})
 
 		v, k := split(p.Len)
 		next := *at

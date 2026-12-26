@@ -156,6 +156,17 @@ func (c *checker) block(b *Block) error {
 				err = c.text(s.Src)
 			}
 
+			// Pieces are of a length known when compiling, the same for both
+			// places, and short enough.
+			if err == nil && s.Pieces {
+				n, ok := s.Dst.Len.(*Const)
+				m, same := s.Src.Len.(*Const)
+
+				if !ok || !same || n.Int() != m.Int() || n.Int() < 1 || n.Int() > MaxPieces {
+					err = fmt.Errorf("%s can't be moved in pieces", StmtText(s))
+				}
+			}
+
 		case *Call:
 			if s.Through != nil {
 				err = c.mem(s.Through)

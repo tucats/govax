@@ -338,7 +338,7 @@ func (l *lowerer) assignScalar(target, value sema.Expr) {
 	}
 
 	if target.Type().Kind == sema.Character {
-		l.emit(&CharMove{l.origin(), l.chars(target), l.chars(value)})
+		l.emit(&CharMove{origin: l.origin(), Dst: l.chars(target), Src: l.chars(value)})
 
 		return
 	}

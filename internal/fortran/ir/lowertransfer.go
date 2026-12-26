@@ -255,10 +255,10 @@ func (l *lowerer) moveFilled(dst, src Text) {
 		switch {
 		case d == 0:
 		case s >= d:
-			l.emit(&CharMove{l.origin(), dst, Text{src.Mem, dst.Len}})
+			l.emit(&CharMove{origin: l.origin(), Dst: dst, Src: Text{src.Mem, dst.Len}})
 		default:
 			if s > 0 {
-				l.emit(&CharMove{l.origin(), Text{dst.Mem, src.Len}, src})
+				l.emit(&CharMove{origin: l.origin(), Dst: Text{dst.Mem, src.Len}, Src: src})
 			}
 
 			l.clearBytes(offsetBy(dst.Mem, s), d-s)

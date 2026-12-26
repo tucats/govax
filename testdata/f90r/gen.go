@@ -110,7 +110,7 @@ func main() {
 !     govax console < testdata/f90r/exchange.cmd
 !
 INITIALIZE/CONTAINER "%[1]s" /DEVICE=RD54 /HEADERS=%[4]d /DIRECTORIES=%[5]d F90R
-MOUNT/WRITE %[2]s "%[1]s"
+MOUNT/CONTAINER="%[1]s"/WRITE %[2]s
 SET DEFAULT %[2]s[000000]
 COPY/QUIET "%[3]s/f90r.com"/HOST F90R.COM
 CREATE/DIRECTORY %[2]s[FTNRTL]
@@ -265,7 +265,7 @@ $ ENDSUBROUTINE
 !     mkdir -p %[3]s/mar %[3]s/fcalc
 !     govax console < testdata/f90r/copyout.cmd
 !
-MOUNT/NOWRITE %[1]s "%[2]s"
+MOUNT/CONTAINER="%[2]s"/NOWRITE %[1]s
 COPY/QUIET %[1]s[000000]F90R.LOG "%[3]s/f90r.log"/HOST
 COPY/QUIET %[1]s[FTNRTL]FTNRTL.MAP "%[3]s/ftnrtl.map"/HOST
 COPY/QUIET/BINARY %[1]s[FTNRTL]FTNRTL.EXE "%[3]s/ftnrtl.exe"/HOST
