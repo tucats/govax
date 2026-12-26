@@ -24,9 +24,11 @@ func beforeRegisters() []Pass {
 	return Passes[:registersAt()]
 }
 
-// registersAt is where the register allocator is in the list of passes.
+// registersAt is where the register allocator starts in the list of passes: at
+// webs, its first step, which gives a variable's separate lives cells of their
+// own, with names of the compiler's.
 func registersAt() int {
-	return slices.IndexFunc(Passes, func(p Pass) bool { return p.Name == "registers" })
+	return slices.IndexFunc(Passes, func(p Pass) bool { return p.Name == "webs" })
 }
 
 // codeText is a routine's statements and terminators, a line each, as the dump
@@ -88,7 +90,9 @@ func TestConstantSubscript(t *testing.T) {
 		"A = B(K)",
 		"END")
 
-	expect(t, r, []string{"assign K = 3", "assign B+8 = 1.0", "assign @A = 1.0"}, []string{"call NEVER()"})
+	// K's store goes too: every use of K was given its 3, and no call of S
+	// reads K before setting it (Phase 206's Decision 2).
+	expect(t, r, []string{"assign B+8 = 1.0", "assign @A = 1.0"}, []string{"call NEVER()", "assign K = 3"})
 
 	if strings.Contains(codeText(r), "branch") {
 		t.Errorf("a branch is left:\n%s", codeText(r))
@@ -203,10 +207,11 @@ func TestVolatileStays(t *testing.T) {
 }
 
 // TestRepeatedStore checks that a store of what's there goes, and one of something
-// else doesn't.
+// else doesn't. K is in COMMON, so that its stores can't die for want of a reader.
 func TestRepeatedStore(t *testing.T) {
 	r := improved(t, "S",
 		"SUBROUTINE S(IA)",
+		"COMMON /C/ K",
 		"K = 1",
 		"K = 1",
 		"K = 2",
@@ -356,16 +361,86 @@ func TestDeadValueThatFaults(t *testing.T) {
 	expect(t, r, []string{"assign F = div.L(5, @K)", "return 8"}, []string{"assign F = add.L(@J, 1)", "assign F = 8"})
 }
 
-// TestVariablesKeepStores checks Decision 6: a variable's store stays with no reader
-// in the routine, since the next call may read it.
+// TestVariablesKeepStores checks which variables' stores stay with no reader in
+// the routine (Phase 84's Decision 6, as Phase 206's Decision 2 narrows it): one
+// that a later call may read before setting it, one in COMMON, and one whose
+// address has been given away; and that a variable every call sets before
+// reading it loses its stores, having no reader anywhere.
 func TestVariablesKeepStores(t *testing.T) {
 	r := improved(t, "S",
-		"SUBROUTINE S",
-		"K = 1",
-		"K = 2",
+		"SUBROUTINE S(N)",
+		"COMMON /C/ KC",
+		"IF (N .GT. 0) N = KEPT",
+		"KEPT = 1",
+		"KEPT = 2",
+		"GONE = 1",
+		"GONE = 2",
+		"KC = 3",
+		"CALL T(KT)",
+		"KT = 4",
 		"END")
 
-	expect(t, r, []string{"assign K = 2"}, nil)
+	expect(t, r, []string{"assign KEPT = 2", "assign KC = 3", "assign KT = 4"}, []string{"assign GONE = 1.0", "assign GONE = 2.0", "assign KEPT = 1"})
+}
+
+// TestAskedForStaysStatic checks that a variable the program asks to have kept
+// keeps its last store, though no path reads it first: one named in a SAVE
+// statement, one named in a STATIC statement, and any variable of a unit with a
+// SAVE of everything.
+func TestAskedForStaysStatic(t *testing.T) {
+	for _, declaration := range []string{"SAVE K", "STATIC K", "SAVE"} {
+		r := improved(t, "S",
+			"SUBROUTINE S(N)",
+			declaration,
+			"K = N",
+			"K = N + 1",
+			"END")
+
+		expect(t, r, []string{"assign K = add.L(@N, 1)"}, nil)
+	}
+}
+
+// TestRecursiveStaticStays checks that a RECURSIVE unit's static variable (here
+// one with an initial value) keeps its stores: every activation shares it, so a
+// call in the middle of the routine may read what this one stored.
+func TestRecursiveStaticStays(t *testing.T) {
+	r := improved(t, "S",
+		"RECURSIVE SUBROUTINE S(N)",
+		"DATA K /5/",
+		"K = N",
+		"K = N + 1",
+		"END")
+
+	expect(t, r, []string{"assign K = add.L(@N, 1)"}, nil)
+}
+
+// TestDeadStoresInTurn checks that a store whose only reader is itself a dead
+// store goes with it: J's value is read only to set K, which nothing reads.
+func TestDeadStoresInTurn(t *testing.T) {
+	r := improved(t, "S",
+		"SUBROUTINE S(N)",
+		"J = N + 1",
+		"IF (N .GT. 0) THEN",
+		"K = J",
+		"END IF",
+		"END")
+
+	if text := codeText(r); strings.Contains(text, "assign") {
+		t.Errorf("a store is left:\n%s", text)
+	}
+}
+
+// TestDeadStoreOfVolatile checks that a store nothing reads stays if computing
+// its value reads something VOLATILE, which the program asked to have read.
+func TestDeadStoreOfVolatile(t *testing.T) {
+	r := improved(t, "S",
+		"SUBROUTINE S",
+		"VOLATILE W",
+		"INTEGER W",
+		"J = W",
+		"END")
+
+	expect(t, r, []string{"assign J = W{volatile}"}, nil)
 }
 
 // TestDeadCount checks that a count is removed from a loop that can't run, and its

@@ -200,6 +200,11 @@ type ftnWriter struct {
 	budget int  // how many more compound statements this unit may have
 	boxes  bool // the unit has the BOX variables BX1 and BX2
 
+	// subs is how deep in subscripts the expression being written is: a
+	// subscript's own subscripts are constants past the second level, so
+	// that a line stays within free form's 132 columns.
+	subs int
+
 	// args says an actual argument is being written: it names no variable
 	// the procedure called could reach by another name (noPass), which a
 	// dummy argument must not be associated with if either name changes it.
@@ -331,20 +336,23 @@ func writeFortranProgram(seed uint64) string {
 		}
 	}
 
-	// A pointer and its target, two arrays that share storage, and two
-	// records of records.
+	// A pointer and its target, two arrays that share storage, a scalar that
+	// is also an array's element, and two records of records.
 	w.line("integer, target :: it1")
 	w.line("integer, pointer :: ip1")
 	w.line("type(rec), target :: tt1")
 	w.line("type(rec), pointer :: tp1")
 	w.line("integer :: e1(8), e2(8)")
 	w.line("equivalence (e1(3), e2(1))")
+	w.line("integer :: es1, es2(2)")
+	w.line("equivalence (es1, es2(2))")
 	w.line("type(box) :: bx1, bx2")
 	w.line("integer :: zi1, zi2, zi3, zk1, zk2, zk3, zi, zj")
 	w.scope = append(w.scope,
 		ftnVar{name: "it1", kind: ftnInt, noPass: true}, ftnVar{name: "ip1", kind: ftnInt, noPass: true},
 		ftnVar{name: "tt1", kind: ftnRec, noPass: true}, ftnVar{name: "tp1", kind: ftnRec, noPass: true},
-		ftnVar{name: "e1", kind: ftnInt, dims: []int{8}, noPass: true}, ftnVar{name: "e2", kind: ftnInt, dims: []int{8}, noPass: true})
+		ftnVar{name: "e1", kind: ftnInt, dims: []int{8}, noPass: true}, ftnVar{name: "e2", kind: ftnInt, dims: []int{8}, noPass: true},
+		ftnVar{name: "es1", kind: ftnInt, noPass: true}, ftnVar{name: "es2", kind: ftnInt, dims: []int{2}, noPass: true})
 	w.boxes = true
 	globals := append([]ftnVar(nil), w.scope...)
 
@@ -413,7 +421,7 @@ func (w *ftnWriter) declare(k ftnKind, dims []int) ftnVar {
 // initialize gives every variable a value.
 func (w *ftnWriter) initialize(vars []ftnVar) {
 	for _, v := range vars {
-		if v.name == "ip1" || v.name == "tp1" || v.name == "e2" {
+		if v.name == "ip1" || v.name == "tp1" || v.name == "e2" || v.name == "es1" {
 			continue // set through what it points at or shares storage with
 		}
 
@@ -520,6 +528,14 @@ func (w *ftnWriter) ref(v *ftnVar) string {
 
 // subscript is an expression from 1 to n.
 func (w *ftnWriter) subscript(n int) string {
+	w.subs++
+
+	defer func() { w.subs-- }()
+
+	if w.subs > 2 {
+		return strconv.Itoa(1 + w.n(n))
+	}
+
 	if v := w.pick(ftnInt, func(v ftnVar) bool { return v.fixed && v.bound > 0 && v.bound <= int64(n) }); v != nil && !w.one(4) {
 		// A DO variable, alone or moved by a constant, kept in bounds.
 		switch {

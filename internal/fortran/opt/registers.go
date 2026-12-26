@@ -79,8 +79,25 @@ import (
 // live with already has. What's left stays in memory: that is why a pass before this one
 // needn't know how it came out (invariant.go, cse.go).
 //
-// Using a register at all costs the routine a push and a pop per call, in its entry mask,
-// so a candidate must gain more than that.
+// # A register must earn its save
+//
+// Using a register costs the routine a push and a pop on every call: each of R6 to R11 it
+// touches is in its entry mask, and CALLS saves what the mask names and RET restores it.
+// That is two memory references a call for each register, however little the register is
+// used. A candidate's gain is in the same coin, references saved a call (a use in a loop
+// counted as ten), so the two can be weighed (Decision 5 of docs/planning/PHASE-206 -
+// FORTRAN performance.md):
+//
+// So once every candidate has its register, the allocator adds up, for each register, the
+// gains of all the candidates that share it (a REAL*8 value's gain half to each of its
+// two), and a register whose candidates together gain no more than the two references of
+// its save is given back: they stay in memory. The least useful register goes first, and
+// the sums are taken again, since giving back one register of a REAL*8's pair takes the
+// value out of the other. A small function whose variables are each used once or twice
+// keeps them in memory and saves nothing.
+//
+// Where there is a choice a candidate takes registers others already use, so that the
+// registers in use are as few as can be.
 //
 // # Registers the expressions need
 //
@@ -144,8 +161,13 @@ const (
 	lastCellRegister  = 11
 )
 
-// enoughGain is the least a candidate must gain: more than the entry mask's push and pop.
-const enoughGain = 3
+// enoughGain is the least a candidate that is copied into its register and back must
+// gain to be listed at all. saveCost is what each register a routine uses costs it on
+// every call, in memory references: one to save it, one to restore it.
+const (
+	enoughGain = 3
+	saveCost   = 2
+)
 
 // leavingLoop is the note on a block that gives a variable back on the way out of a loop.
 const leavingLoop = "leaving the loop"
@@ -370,7 +392,9 @@ func (a *allocator) findTemporaries() {
 			}
 		}
 
-		if !whole || gain < enoughGain {
+		// Any gain will do for a cell: colour weighs it against what its
+		// register costs.
+		if !whole || gain < 1 {
 			continue
 		}
 
@@ -825,10 +849,18 @@ func (a *allocator) isCellCandidate(c *ir.Cell) bool {
 
 // overlapsAnother reports whether any other cell shares storage with c.
 func (a *allocator) overlapsAnother(c *ir.Cell) bool {
-	whole := a.s.Whole(&ir.Mem{Cell: c, T: c.T})
+	return a.s.overlapsAnother(c)
+}
 
-	for _, o := range a.r.Cells {
-		if o != c && Conflict(whole, a.s.Whole(&ir.Mem{Cell: o, T: o.T})) {
+// overlapsAnother reports whether any other cell of the routine shares storage
+// with c, as EQUIVALENCE makes two variables do. A store into the other cell
+// then changes c's value without naming c, so c can't be moved to a register
+// or to another cell.
+func (s *Storage) overlapsAnother(c *ir.Cell) bool {
+	whole := s.Whole(&ir.Mem{Cell: c, T: c.T})
+
+	for _, o := range s.r.Cells {
+		if o != c && Conflict(whole, s.Whole(&ir.Mem{Cell: o, T: o.T})) {
 			return true
 		}
 	}
@@ -1072,8 +1104,12 @@ func (a *allocator) colour(busy [12]bool) bool {
 
 	assigned := false
 
+	// opened are the registers a candidate has been given so far: the ones
+	// the entry mask will save whatever else is decided.
+	var opened [12]bool
+
 	for i, c := range a.candidates {
-		if c.gain < enoughGain {
+		if c.gain < 1 {
 			continue
 		}
 
@@ -1091,23 +1127,96 @@ func (a *allocator) colour(busy [12]bool) bool {
 
 		w := c.t.Width()
 
+		// The free run of registers that opens the fewest new ones, the
+		// lowest such run.
+		best, bestNew := 0, 0
+
 		for r := firstCellRegister; r+w-1 <= lastCellRegister; r++ {
-			free := true
+			free, fresh := true, 0
 
 			for k := r; k < r+w; k++ {
 				free = free && !taken[k] && !busy[k]
+
+				if !opened[k] {
+					fresh++
+				}
 			}
 
-			if free {
-				c.register = r
-				assigned = true
+			if free && (best == 0 || fresh < bestNew) {
+				best, bestNew = r, fresh
+			}
+		}
 
-				break
+		if best == 0 {
+			continue
+		}
+
+		c.register = best
+		assigned = true
+
+		for k := best; k < best+w; k++ {
+			opened[k] = true
+		}
+	}
+
+	if !assigned {
+		return false
+	}
+
+	return a.earnSaves()
+}
+
+// earnSaves gives back each register whose candidates together don't gain more than the
+// register's save costs ("A register must earn its save", at the top of the file), and
+// reports whether any candidate still has a register.
+func (a *allocator) earnSaves() bool {
+	for {
+		// What each register's candidates gain together, twice over, so that a
+		// two-register value's gain can be halved without fractions.
+		var gain [12]int
+
+		var used [12]bool
+
+		for _, c := range a.candidates {
+			if c.register == 0 {
+				continue
+			}
+
+			w := c.t.Width()
+
+			for k := c.register; k < c.register+w; k++ {
+				gain[k] += 2 * c.gain / w
+				used[k] = true
+			}
+		}
+
+		// The register that earns least, if it doesn't earn its save.
+		worst := 0
+
+		for r := firstCellRegister; r <= lastCellRegister; r++ {
+			if used[r] && gain[r] <= 2*saveCost && (worst == 0 || gain[r] < gain[worst]) {
+				worst = r
+			}
+		}
+
+		if worst == 0 {
+			break
+		}
+
+		for _, c := range a.candidates {
+			if c.register != 0 && c.register <= worst && worst < c.register+c.t.Width() {
+				c.register = 0
 			}
 		}
 	}
 
-	return assigned
+	for _, c := range a.candidates {
+		if c.register != 0 {
+			return true
+		}
+	}
+
+	return false
 }
 
 // apply rewrites the routine for every candidate that got a register.

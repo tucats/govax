@@ -87,7 +87,10 @@ func TestWhatGetsARegister(t *testing.T) {
 		{"a dummy across a call", []string{"DO 10 I = 1, N", "J = J + IB", "CALL NEXT", "10:CONTINUE"}, []string{"IB's address"}, []string{"IB"}},
 		{"an array's address", []string{"DO 10 I = 1, N", "J = J + A(I)", "10:CONTINUE"}, []string{"A's address"}, nil},
 		{"a CHARACTER dummy's text", []string{"DO 10 I = 1, N", "IF (CH(I:I) .EQ. 'X') J = J + 1", "10:CONTINUE"}, []string{"an address in "}, nil},
-		{"an assigned GO TO", []string{"ASSIGN 10 TO K", "DO 10 I = 1, N", "J = J + 1", "GO TO K", "10:CONTINUE"}, nil, []string{"I", "J"}},
+		// A loop with an assigned GO TO can't have a variable copied in and given
+		// back around it (J, which the next call reads), but one that needs no
+		// home in memory is in a register for the whole routine (I).
+		{"an assigned GO TO", []string{"ASSIGN 10 TO K", "DO 10 I = 1, N", "J = J + 1", "GO TO K", "10:CONTINUE"}, []string{"I"}, []string{"J"}},
 	}
 
 	for _, c := range cases {
@@ -378,5 +381,34 @@ func TestSharedResultsStayInMemory(t *testing.T) {
 
 	if got := inRegisters(r); len(got) != 0 {
 		t.Errorf("in registers: %v", got)
+	}
+}
+
+// TestRegistersEarnTheirSave checks that a register is used only where what
+// it saves is more than the two references its place in the entry mask costs
+// on every call: a variable used twice outside any loop stays in memory, a
+// REAL*8 one (two registers, four references) needs more uses than an
+// INTEGER, and a variable used in a loop earns its register easily.
+func TestRegistersEarnTheirSave(t *testing.T) {
+	cases := []struct {
+		name  string
+		lines []string
+		has   bool // whether K (or X) is in a register
+		want  string
+	}{
+		{"an INTEGER used twice", []string{"K = N + 1", "R = K"}, false, "K"},
+		{"an INTEGER used four times", []string{"K = N + 1", "R = K", "R = R + K*K"}, true, "K"},
+		{"a REAL*8 used four times", []string{"X = N + 1", "D = X", "D = D + X*X"}, false, "X"},
+		{"a REAL*8 used six times", []string{"X = N + 1", "D = X", "D = D + X*X", "D = D + X*X"}, true, "X"},
+		{"an INTEGER in a loop", []string{"K = 0", "DO 10 I = 1, N", "10:K = K + I", "R = K"}, true, "K"},
+	}
+
+	for _, c := range cases {
+		lines := append([]string{"SUBROUTINE S(N, R, D)", "INTEGER R, K", "DOUBLE PRECISION D, X"}, c.lines...)
+		r := allocated(t, "S", append(lines, "END")...)
+
+		if got := slices.Contains(inRegisters(r), c.want); got != c.has {
+			t.Errorf("%s: %s in a register: %v, want %v (in registers: %v)\n%s", c.name, c.want, got, c.has, inRegisters(r), codeText(r))
+		}
 	}
 }

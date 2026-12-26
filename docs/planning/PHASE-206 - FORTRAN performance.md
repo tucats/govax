@@ -212,7 +212,10 @@ Of FCALC's own code, `MOVL` is 16% of the instructions, `MOVG` 10%,
    an internal procedure doesn't reach it, it has no initial value that a
    path reads, and it isn't VOLATILE), the value it has at RETURN is
    unobservable: such a variable is treated as the compiler's own cells
-   are. This is the rule `deadcode.go` already states ("a place live on
+   are. A variable the program names in a SAVE or STATIC statement, or
+   one of a unit with a SAVE of everything, is left as it was: the
+   declaration asks for the storage (added in subtask 4, for a program
+   that calls itself through a dummy procedure and counts on it). This is the rule `deadcode.go` already states ("a place live on
    entry is live at every exit"), applied to the program's variables. A
    debugger at the `.MAR` level sees it in the storage map, as it sees
    Phase 84's register cells.
@@ -301,7 +304,9 @@ changes the subtask named.
    record moved in pieces; entry masks that no longer save R2 to R5.
    (done 2026-12-25)
 4. **Variables nothing reads after RETURN** (Decision 2): their stores
-   dead, and registers for the whole routine.
+   dead, and registers for the whole routine; each of such a variable's
+   separate lives a cell of its own; a register weighed against its save
+   (the first step of subtask 7, needed here). (done 2026-12-25)
 5. **The cheap forms:** a call's value used from R0; floating zeros and
    short literals; a constant subscript of a dummy argument; tests the
    condition codes make needless.
@@ -429,3 +434,95 @@ changes the subtask named.
     committed, the repository ignoring `*.out`, so `TestPLIPrograms`
     failed in any fresh clone. They are committed, in a commit of their
     own.
+- **2026-12-25, subtask 4: variables nothing reads after RETURN.**
+  Against the baseline: the kernels -0.0% instructions and -15.9%
+  references (`arrayops` -16.6%, `intmix` -14.8%, `leaves` -5.1%, `whet`
+  -3.4%, `recurs` -3.0%; they were -13.3% after subtask 3); the corpora
+  -0.0% and -0.4%; FCALC -0.0% and -60.3% (73,318,798 and 130,943,625;
+  it was +1.0% and -59.8%).
+  - **The rule** is one line of `findDying` (`deadcode.go`): a static
+    scalar variable may die as a frame one may. What keeps a variable
+    that a later call reads was there already, written for a function's
+    value: a place live where the routine starts is live at every exit.
+    A RECURSIVE unit's static variables stay out (every activation
+    shares them), and so does a TARGET.
+  - **Dead stores in turn.** With only the compiler's cells able to die,
+    one sweep found every dead store. Now `K = J` goes and leaves `J = 5`
+    with no reader, in another block, which the sweep's liveness (worked
+    out before anything was removed) still showed as read. `DeadCode`
+    goes round until a sweep removes nothing.
+  - **A store nothing reads stays if its value reads something
+    VOLATILE.** `J = W`, W VOLATILE and J never read, lost its read of W.
+    Phase 84's rule (VOLATILE is never moved, merged, or removed) was
+    kept before only because no variable's store could die.
+  - **SAVE and STATIC are honored** (Decision 2, amended). The corpus's
+    `automatic.for` has a function that calls itself through a dummy
+    procedure, which section 6.2 forbids, to show that a STATIC variable
+    is one variable for every activation ("Frames: 120 1"). In a
+    register it was each activation's own, and the line read 120 120. A
+    variable named in SAVE or STATIC, or any variable of a unit with a
+    bare SAVE, keeps its storage up to date (`sema.Symbol.AsksStatic`,
+    `sema.Unit.SaveAll`). An undeclared local in such a program is still
+    each activation's own under `/OPTIMIZE`, as a constant carried across
+    the call already was under Phase 84.
+  - **`webs`** (`opt/webs.go`, the allocator's first step). Letting
+    variables die made them candidates for a register for the whole
+    routine, in place of one for a loop, and at first that was a loss:
+    `dnewton` +38% references, `stencil` +7%. SUM, used in three loops,
+    needed one pair of registers free through all three and got none,
+    where each loop had given it one before. A variable's separate lives
+    (webs: the stores that reach a common read, by reaching definitions
+    and union-find) are now cells of their own, `$W1` and on, named for
+    the variable in the storage map (`ir.Cell.Of`), each a candidate by
+    itself. A variable that shares storage by EQUIVALENCE is left alone:
+    `optchar.for` caught the first version giving a new cell to a life of
+    an INTEGER that a CHARACTER variable overlays ("OVERLAP 66", for 65).
+    The random programs now have such a pair too.
+  - **A register must earn its save** (Decision 5; subtask 7's first
+    step, done here because more cells now ask for registers). The old
+    test was a candidate's gain of 3 or more. Now, after every candidate
+    has its register, each register's candidates' gains are added (a
+    REAL\*8's half to each of its two), and a register that gains no
+    more than the two references of its save is given back, least
+    useful first (`earnSaves`). A candidate also takes registers already
+    in use before opening another. Tried first one candidate at a time
+    (a candidate must gain more than the registers it opens cost), which
+    turned away each of a variable's short lives though together they
+    paid for the register: FCALC was 0.5 million references worse.
+  - **Found by the random programs' first long run:** nothing in the
+    optimizer; the generator itself wrote a line past column 132 (a
+    subscript's subscripts, with no blank to break at), and bounds their
+    depth now.
+  - **Running `webs` earlier would do more**, and isn't done: with a
+    variable's lives apart, `forward` carries a constant further (a
+    second run of the passes on `optchar.for` showed it). The passes
+    before the allocator read the program's variables by their names,
+    and their tests do; left for subtask 6, which reworks expressions.
+  - **Tests:** `TestVariablesKeepStores` (rewritten for the rule),
+    `TestDeadStoresInTurn`, `TestDeadStoreOfVolatile`, `TestWebs`,
+    `TestWebsChain`, `TestWebsJoined`, `TestWebsLeftAlone`,
+    `TestRegistersEarnTheirSave`; three older tests restated
+    (`TestConstantSubscript` and `TestRepeatedStore`, whose K now dies,
+    and `TestWhatGetsARegister`'s assigned GO TO, whose I needs no home).
+    The corpus's new `optlives.for`, worked by hand, which matched on its
+    first run both ways: a counter, a value set on some calls only, one
+    read through an ENTRY, one with an initial value, one in SAVE, one
+    that shares storage, and variables with two lives. Compiled
+    `/RECURSIVE` it reads its frame before setting it, on purpose, and is
+    in `recursiveDifferences`. It joins the FORTRAN round's procedure
+    (`go run testdata/ftn86/gen.go`, whose MOUNT lines are brought up to
+    Phase 191's form, as the Fortran 90 round's were) and
+    `ftn86AwaitingVMS`. 1,600 random programs both ways. Each of nine
+    rules was then broken on purpose, and each failed a unit test (two
+    had none at first: a RECURSIVE unit's static variable, and SAVE,
+    which only the corpus caught; a tenth guard, for a TARGET, couldn't
+    be reached, since a pointer made to point at a variable takes its
+    address, and was taken out).
+  - **`TestFTN86Oracle`** (`go test ./...`, in the second worktree)
+    holds govax's run of the FORTRAN round to VMS's log, addresses and
+    all, and `DIRECTIVES` and `DIALOG` print a PC in an error's message.
+    The optimizer's code is no longer what VMS assembled, so a build
+    compiled `/OPTIMIZE` (one whose program has an N build too) is now
+    compared without its code addresses, as Phase 205 did for
+    `TestPLI137Oracle`; the `/NOOPTIMIZE` builds still match to the last
+    address. A VMS round with today's compiler would restore the rest.

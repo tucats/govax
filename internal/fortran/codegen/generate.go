@@ -1088,11 +1088,21 @@ func (g *routineGen) registerNote(c *ir.Cell) string {
 		return c.Name + ": " + c.Holds
 	}
 
+	// One of a variable's separate lives (opt's webs.go).
+	if c.Of != "" {
+		return c.Name + ": " + c.Of
+	}
+
 	return c.Name + ": " + g.cellNote(c)
 }
 
 // cellNote says what a cell holds, for its comment.
 func (g *routineGen) cellNote(c *ir.Cell) string {
+	// One of a variable's separate lives, left in memory (opt's webs.go).
+	if c.Of != "" {
+		return c.Of + ", for part of the routine"
+	}
+
 	switch c.Kind {
 	case ir.VariableCell:
 		return c.Sym.Name

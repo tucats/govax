@@ -18,14 +18,27 @@ import (
 //
 // # Which places can die
 //
-// A static variable can't, as VAX FORTRAN keeps every such variable's value from one
-// call to the next (Decision 6 of docs/planning/PHASE-84 - FORTRAN optimizer.md, from the note to
-// SAVE in section 4.14). The compiler's own temporaries, DO counts, and DO steps can, and
-// a function's value, which the RETURN hands over. So can a scalar variable in the frame
-// area, AUTOMATIC or a RECURSIVE unit's local: it is undefined at each call (Decision 9
-// of docs/planning/PHASE-89 - reentrant FORTRAN.md), so its value ends with the activation, and
-// a store nothing reads before the RETURN goes. Anything whose address has been let out
-// can't, nor anything VOLATILE (findDying).
+// VAX FORTRAN keeps a static variable's value from one call to the next (the note to
+// SAVE in section 4.14), and Phase 84 took that to mean no static variable's value
+// could ever die (its Decision 6). But the promise can only be seen by a call that
+// reads the variable before storing into it. A variable that every path through the
+// routine sets before reading, and that nothing outside the routine can reach, ends
+// each call holding a value no one will ever read. So such a variable can die like
+// the compiler's own cells (Decision 2 of docs/planning/PHASE-206 - FORTRAN
+// performance.md), and "A place live on entry" below is what tells the two kinds of
+// variable apart: one that some path reads first is live where the routine starts,
+// and stays as it was.
+//
+// So what can die is the compiler's own temporaries, DO counts, and DO steps; a
+// function's value, which the RETURN hands over; and a scalar variable, static or in
+// the frame area (AUTOMATIC, or a RECURSIVE unit's local, which is undefined at each
+// call: Decision 9 of docs/planning/PHASE-89 - reentrant FORTRAN.md). Not anything
+// whose address has been let out, since whoever has the address may read it later;
+// nor anything VOLATILE, or in COMMON or a module; nor a
+// RECURSIVE unit's static variable, which every activation shares, so that a call
+// in the middle of the routine may change it; nor a static variable the program
+// names in a SAVE or STATIC statement, which asks for its storage to be kept
+// (findDying).
 //
 // # Liveness
 //
@@ -79,22 +92,43 @@ func DeadCode(r *ir.Routine) {
 		return
 	}
 
-	d := newLiveness(r)
-	d.solve()
-	d.remove()
+	// Removing a store can leave another with no reader: after K = J goes,
+	// nothing may read J, and J = 5 can go too. Liveness is worked out
+	// before anything is removed, so each round finds only the stores that
+	// were dead then, and the rounds go on until one removes nothing.
+	for {
+		d := newLiveness(r)
+		d.solve()
+
+		if !d.remove() {
+			break
+		}
+	}
+
 	removeUnusedCells(r)
 }
 
 // findDying lists the cells that can die: a compiler's cell that holds values, a
-// function's value, or a scalar variable in the frame area, whose address hasn't been
-// let out and that isn't VOLATILE. A function's names may share one place with each
-// other, but with nothing else.
+// function's value, or a scalar variable, whose address hasn't been let out and that
+// isn't VOLATILE or in COMMON. (A TARGET that a pointer is ever made to point at has
+// had its address let out by that statement.) A function's names may share one place
+// with each other, but with nothing else.
 func (s *Storage) findDying() {
 	for _, c := range s.r.Cells {
 		switch c.Kind {
 		case ir.TempCell, ir.CountCell, ir.LimitCell, ir.StepCell, ir.IndexCell, ir.ResultCell:
 		case ir.VariableCell:
-			if !c.Frame {
+			// Every activation of a RECURSIVE unit shares its static
+			// variables: a call may change one though it is never given
+			// its address (ChangedByCall).
+			if !c.Frame && s.r.Reentrant {
+				continue
+			}
+
+			// A static variable the program asked to have kept, by SAVE or
+			// STATIC, keeps its storage up to date whether or not anything
+			// could read it.
+			if !c.Frame && (c.Sym == nil || c.Sym.AsksStatic() || (s.r.Unit != nil && s.r.Unit.SaveAll)) {
 				continue
 			}
 		default:
@@ -286,10 +320,14 @@ func (d *liveness) through(e Effects, live liveSet) {
 }
 
 // remove takes out each store whose value isn't read, and puts a value's last store
-// into the RETURN that reads it.
-func (d *liveness) remove() {
+// into the RETURN that reads it. It reports whether it changed anything.
+func (d *liveness) remove() bool {
+	changed := false
+
 	for _, b := range d.g.Order {
-		d.sink(b)
+		if d.sink(b) {
+			changed = true
+		}
 
 		live := d.atEnd(b)
 		d.through(d.s.TermEffects(b.End), live)
@@ -300,6 +338,8 @@ func (d *liveness) remove() {
 			st := b.Stmts[j]
 
 			if a, ok := st.(*ir.Assign); ok && d.dead(a, live) {
+				changed = true
+
 				continue
 			}
 
@@ -313,6 +353,8 @@ func (d *liveness) remove() {
 
 		b.Stmts = kept
 	}
+
+	return changed
 }
 
 // dead reports whether a stores what nothing will read, and can go.
@@ -334,52 +376,66 @@ func (d *liveness) dead(a *ir.Assign, live liveSet) bool {
 		}
 	}
 
+	if !found {
+		return false
+	}
+
+	// Reading something VOLATILE is an act the program asked for, whatever
+	// becomes of the value read.
+	for _, read := range d.s.StmtEffects(a).Reads {
+		if d.s.Volatile(read) {
+			return false
+		}
+	}
+
 	overflow := d.r.Checks.Overflow
 
-	return found && !mayFault(a.Src, overflow) && !memMayFault(a.Dst, overflow)
+	return !mayFault(a.Src, overflow) && !memMayFault(a.Dst, overflow)
 }
 
 // sink makes a RETURN of what the statement before it just stored a RETURN of the
-// expression, if the place then dies.
-func (d *liveness) sink(b *ir.Block) {
+// expression, if the place then dies. It reports whether it did.
+func (d *liveness) sink(b *ir.Block) bool {
 	ret, ok := b.End.(*ir.Return)
 	if !ok || ret.Value == nil || len(b.Stmts) == 0 {
-		return
+		return false
 	}
 
 	load, ok := ret.Value.(*ir.Load)
 	if !ok {
-		return
+		return false
 	}
 
 	a, ok := b.Stmts[len(b.Stmts)-1].(*ir.Assign)
 	if !ok || a.Dst.Cell == nil || a.Dst.Index != nil || a.Dst.Ptr != nil || load.Mem.Index != nil || load.Mem.Ptr != nil || load.Mem.Cell == nil {
-		return
+		return false
 	}
 
 	// A CHARACTER comparison or an index must be the whole of an Assign's value.
 	switch a.Src.(type) {
 	case *ir.CharCmp, *ir.CharIndex:
-		return
+		return false
 	}
 
 	p := d.s.Place(a.Dst)
 	if p != d.s.Place(load.Mem) || a.Dst.T != load.Mem.T {
-		return
+		return false
 	}
 
 	for i, q := range d.places {
 		if Conflict(p, q) {
 			if d.exit[i] {
-				return
+				return false
 			}
 
 			ret.Value = a.Src
 			b.Stmts = b.Stmts[:len(b.Stmts)-1]
 
-			return
+			return true
 		}
 	}
+
+	return false
 }
 
 // mayFault reports whether computing e can fault, by Decision 8's list: a division,

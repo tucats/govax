@@ -267,8 +267,9 @@ var ftn86VMSDifferences = map[string]string{
 }
 
 // ftn86AwaitingVMS are corpus programs newer than VMS's last run of the procedure, which
-// the next VMS round is to run. Round 7, Phase 114's, ran them all.
-var ftn86AwaitingVMS = []string{}
+// the next VMS round is to run. Round 7, Phase 114's, ran them all; OPTLIVES is Phase
+// 206's, written since.
+var ftn86AwaitingVMS = []string{"OPTLIVES"}
 
 // ftn86NewModules are FTNRTL's modules newer than VMS's last run of the procedure, each a
 // MACRO command, and a success in $STATUS, more in govax's FTNRTL section than in VMS's
@@ -399,7 +400,19 @@ func TestFTN86Oracle(t *testing.T) {
 		}
 
 		_, expected := ftn86VMSDifferences[base]
-		same := ftn86Lines(withoutTraceLines(got[name])) == text
+		mine, theirs := ftn86Lines(withoutTraceLines(got[name])), text
+
+		// A build compiled /OPTIMIZE (every one whose program also has an N
+		// build, compiled /NOOPTIMIZE) is compared without its code addresses,
+		// as the corpus compares the two builds (maskCodeAddresses): the
+		// optimizer's code isn't what VMS assembled when the round was run
+		// (Phase 206 changed it), so a message's PC is elsewhere. The N builds
+		// are still held to VMS's addresses.
+		if _, optimized := want[strings.TrimSuffix(name, "R")+"N"]; optimized && !strings.HasSuffix(name, "N") {
+			mine, theirs = maskCodeAddresses(mine), maskCodeAddresses(theirs)
+		}
+
+		same := mine == theirs
 
 		switch {
 		case same && expected:
@@ -407,7 +420,7 @@ func TestFTN86Oracle(t *testing.T) {
 		case !same && expected:
 			seen[base] = true
 		case !same:
-			t.Errorf("%s printed:\n%s\nVMS's:\n%s", name, ftn86Lines(withoutTraceLines(got[name])), text)
+			t.Errorf("%s printed:\n%s\nVMS's:\n%s", name, mine, theirs)
 		}
 	}
 

@@ -330,6 +330,12 @@ type Cell struct {
 	// is in, whichever part of that place it reaches.
 	Points *Mem
 
+	// Of, in a temporary an optimizer made for one of a variable's separate
+	// lives (opt's webs.go), is the variable's name, for the storage map. Unlike
+	// a cell with Holds, such a cell has storage of its own unless it is given
+	// a register.
+	Of string
+
 	// Reached says an internal procedure of the routine reaches the cell, by host
 	// association: any call may read or change it (lowerinternal.go).
 	Reached bool

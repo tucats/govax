@@ -407,3 +407,13 @@ func RecordRoom(t Type) int {
 
 	return 8
 }
+
+// AsksStatic reports whether the program itself asks for the name's storage to
+// be static and kept: a SAVE statement or attribute names it, it has an initial
+// value in a Fortran 90 declaration (which implies SAVE), or a STATIC statement
+// names it. An optimizer that would otherwise let a variable's last value go
+// unstored, when no later call could read it, keeps such a variable's storage
+// up to date: the declaration says someone is counting on it.
+func (s *Symbol) AsksStatic() bool {
+	return s.saved || (s.storageStmt != nil && s.storageStmt.Kind == lex.Static)
+}

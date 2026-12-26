@@ -29,7 +29,7 @@ var fortranPrograms = filepath.Join("..", "..", "testdata", "fortran")
 
 // fortranPagingPrograms are the programs also run with paging on
 // (the plan's Decision 20: both paging modes for a subset).
-var fortranPagingPrograms = []string{"adjust", "aggregates", "align", "altreturns", "args", "astrace", "asts", "automatic", "callback", "chars", "checks", "complex", "complexg", "convert", "data", "dialog", "direct", "directives", "entries", "exits", "floatedit", "flow", "formats", "funcs", "funcsg", "handlers", "inquire", "intedit", "internal", "intrinsics", "inventory", "iostmt", "itemlist", "jumps", "ledger", "lengths", "loops", "mathfns", "mathfnsg", "mixed", "mixedg", "numeric", "overlay", "parts", "positions", "powers", "relative", "procs", "reals", "realsg", "recdyn", "records", "recurast", "recurcalc", "recurio", "recurrtl", "recursion", "recurtree", "recurvfe", "rtlcalls", "rtlchars", "runformat", "optalias", "optasts", "optbranch", "optcse", "optchar", "optinvar", "optloop", "optrecur", "optfaults", "optflow", "services", "shared", "stmtfuncs", "stopdo", "stops", "strings", "strmath", "strrtl", "sysdef", "sysown", "sysroutines", "tables", "text", "typeless", "unformatted", "useropen", "vfe", "vmstour"}
+var fortranPagingPrograms = []string{"adjust", "aggregates", "align", "altreturns", "args", "astrace", "asts", "automatic", "callback", "chars", "checks", "complex", "complexg", "convert", "data", "dialog", "direct", "directives", "entries", "exits", "floatedit", "flow", "formats", "funcs", "funcsg", "handlers", "inquire", "intedit", "internal", "intrinsics", "inventory", "iostmt", "itemlist", "jumps", "ledger", "lengths", "loops", "mathfns", "mathfnsg", "mixed", "mixedg", "numeric", "overlay", "parts", "positions", "powers", "relative", "procs", "reals", "realsg", "recdyn", "records", "recurast", "recurcalc", "recurio", "recurrtl", "recursion", "recurtree", "recurvfe", "rtlcalls", "rtlchars", "runformat", "optalias", "optasts", "optbranch", "optcse", "optchar", "optinvar", "optlives", "optloop", "optrecur", "optfaults", "optflow", "services", "shared", "stmtfuncs", "stopdo", "stops", "strings", "strmath", "strrtl", "sysdef", "sysown", "sysroutines", "tables", "text", "typeless", "unformatted", "useropen", "vfe", "vmstour"}
 
 // fortranKernels are the optimizer's kernels (docs/planning/PHASE-84 - FORTRAN
 // optimizer.md), compute programs that spend their time in their own loops, as
@@ -78,6 +78,9 @@ var recursiveDifferences = map[string]string{
 		"prints its own 10 rather than the 20 the AST stored: what the frame is for",
 	"optflow": "WALK's ENTRY AGAIN reads P, which WALK's last call set: an unsaved local " +
 		"keeping its value, undefined in FORTRAN-77 (section 4.12)",
+	"optlives": "TALLY's CALLS, CARRY's HELD, and PUT's KEPT are unsaved locals read before " +
+		"they are set, to show that a call sees what the last one left: undefined in " +
+		"FORTRAN-77 (section 4.12), and whatever the stack holds in a frame",
 	"optforward": "KEEP returns what its last call stored in its value, undefined in " +
 		"FORTRAN-77, which deadcode.go keeps working only for static storage",
 	"optreg": "E1's ENTRY E2 reads L, which E1's last call set: an unsaved local keeping " +

@@ -1,0 +1,11 @@
+TALLY    30     5
+CARRY    22
+ENTRY    16
+LIVES    55    55     6
+CHAIN     4     8
+TWICE   125
+SHARE   515
+SAVED    42    44
+EXIT     6    21
+HALF  4.50
+  $STATUS == "%X00000001"

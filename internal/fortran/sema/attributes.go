@@ -164,6 +164,7 @@ func (a *analyzer) saves() {
 			}
 
 			a.saveAll = true
+			a.unit.SaveAll = true
 		}
 
 		for _, item := range st.Items {

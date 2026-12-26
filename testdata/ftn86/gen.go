@@ -74,8 +74,8 @@ func main() {
 !     govax console < testdata/ftn86/exchange.cmd
 !
 INITIALIZE/CONTAINER "%s" /DEVICE=RD54 FTN86
-MOUNT/WRITE %s "%s"
-SET DEFAULT %s[000000]
+MOUNT/CONTAINER="%[3]s"/WRITE %[2]s
+SET DEFAULT %[4]s[000000]
 COPY/QUIET "%s/ftn86.com"/HOST FTN86.COM
 CREATE/DIRECTORY %s[FTN86]
 COPY/QUIET "internal/ftnrtl/ftnrtl.opt"/HOST %s[FTN86]FTNRTL.OPT
@@ -203,7 +203,7 @@ $ ENDSUBROUTINE
 !
 ! A run goes to vax/%[1]s, beside the one the tests read in vax/, until it's checked;
 ! its mar/ is the sources it built, for TestFTN86Objects.
-MOUNT/NOWRITE %[2]s "%[3]s"
+MOUNT/CONTAINER="%[3]s"/NOWRITE %[2]s
 COPY/QUIET %[2]s[000000]FTN86.LOG "%[4]s/ftn86.log"/HOST
 COPY/QUIET %[2]s[FTN86]FTNRTL.MAP "%[4]s/ftnrtl.map"/HOST
 COPY/QUIET/BINARY %[2]s[FTN86]FTNRTL.EXE "%[4]s/ftnrtl.exe"/HOST
@@ -241,7 +241,7 @@ func writeDungeon(write func(name, text string)) {
 !
 !     govax console < testdata/ftn86/exchanged.cmd
 !
-MOUNT/WRITE %[1]s "%[2]s"
+MOUNT/CONTAINER="%[2]s"/WRITE %[1]s
 SET DEFAULT %[1]s[000000]
 COPY/QUIET "%[3]s/ftn86d.com"/HOST FTN86D.COM
 `, device, volume, dir)
@@ -323,7 +323,7 @@ $ WRITE SYS$OUTPUT "==== END"
 !
 !     govax console < testdata/ftn86/copyoutd.cmd
 !
-MOUNT/NOWRITE %[1]s "%[2]s"
+MOUNT/CONTAINER="%[2]s"/NOWRITE %[1]s
 COPY/QUIET %[1]s[000000]FTN86D.LOG "testdata/disks/ftn86d-%[3]s.log"/HOST
 DISMOUNT %[1]s
 EXIT

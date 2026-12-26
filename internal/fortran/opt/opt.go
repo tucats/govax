@@ -38,6 +38,9 @@ type Pass struct {
 //     same moved to before the loop;
 //   - common subexpressions (cse.go): a value a block computes twice computed
 //     once;
+//   - webs (webs.go): each separate life of a variable that needs no home
+//     in memory given a cell of its own, so that each can have its own
+//     register;
 //   - registers (registers.go): variables and the compiler's cells kept in
 //     R6 to R11 rather than memory;
 //   - rotate (rotate.go): a loop's test moved from its top to its bottom, so
@@ -60,6 +63,7 @@ var Passes = []Pass{
 	{"deferred indexes", DeferredIndexes},
 	{"loop invariants", LoopInvariants},
 	{"common subexpressions", CommonSubexpressions},
+	{"webs", Webs},
 	{"registers", Registers},
 	{"rotate", Rotate},
 }

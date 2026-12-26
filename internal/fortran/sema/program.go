@@ -73,6 +73,10 @@ type Unit struct {
 	// INTENT(OUT) dummies, and its value.
 	Defaults []*Default
 
+	// SaveAll is set by a SAVE statement with no list, which asks that every
+	// variable of the unit keep its value from one call to the next.
+	SaveAll bool
+
 	// Recursive is set for a function or subroutine that may be active more
 	// than once at a time: its header says RECURSIVE, or /RECURSIVE or an
 	// OPTIONS statement's says so (the HP Fortran manual's 8.5.1.1;
