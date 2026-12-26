@@ -307,9 +307,10 @@ changes the subtask named.
    dead, and registers for the whole routine; each of such a variable's
    separate lives a cell of its own; a register weighed against its save
    (the first step of subtask 7, needed here). (done 2026-12-25)
-5. **The cheap forms:** a call's value used from R0; floating zeros and
-   short literals; a constant subscript of a dummy argument; tests the
-   condition codes make needless.
+5. **The cheap forms:** a call's value used from R0, with lowering's
+   temporaries split into their separate uses first; a floating zero
+   returned without a read. (done 2026-12-26; a constant subscript of a
+   dummy argument is subtask 7's, the address in a register)
 6. **Expressions:** constants regrouped and folded, identities, MOD's
    forms, with ranges of values where a rule needs them.
 7. **Registers that earn their save:** a register's cost in the entry
@@ -526,3 +527,54 @@ changes the subtask named.
     compared without its code addresses, as Phase 205 did for
     `TestPLI137Oracle`; the `/NOOPTIMIZE` builds still match to the last
     address. A VMS round with today's compiler would restore the rest.
+- **2026-12-26, subtask 5: the cheap forms.** Against the baseline: the
+  kernels -0.2% instructions and -17.0% references (`arrayops` -34.7%
+  references, from -16.6%; `recurs` -2.9% and -6.4%; `leaves` -3.0% and
+  -6.3%); the corpora -0.1% and -0.9%; FCALC -0.8% and -60.6% (72,764,890
+  and 129,890,564).
+  - **`call values`** (`opt/callvalues.go`, before `webs`). Of FCALC's
+    2,772 calls, 572 moved an INTEGER or LOGICAL value out of R0 and 302
+    a REAL\*8 one, and 314 of those moves were followed at once by the
+    `BLBS` or `BLBC` that tested the value. Where a function's value has
+    one reader, the statement right after the call, the call now stores
+    it straight into the variable (`K = F(X)`: the call's Result is K),
+    or the statement reads it from R0: a branch on it, on its opposite,
+    on a comparison of it with a constant or a plain variable, the first
+    test of an .AND. or .OR., an arithmetic IF, or an assignment to a
+    plain variable of the value converted, added to, subtracted, or
+    multiplied. `ir.CallValue`, which a subroutine's alternate return
+    already used, has a type now (R0 and R1 hold a REAL\*8). The forms
+    are the ones whose code reads R0 before it could take a register:
+    the code generator takes R0 first.
+  - **`temporaries`** (`opt/webs.go`'s `Temporaries`, the second pass,
+    and again after `unreachable`). `call values` alone did little
+    (`dtypes` not at all): lowering uses one temporary for a function's
+    value in one statement and for an argument passed by reference, or
+    an I/O list's item, in another, and a cell whose address is ever
+    given away can't die or be followed. The webs analysis of subtask 4
+    is taught that a call given a temporary's address reads it and
+    stores into it, the same cell both times, and lowering's temporaries
+    (`$Tn`) are split into their separate uses before any other pass
+    looks at them. One that an I/O item's descriptor in `$PDATA` names is
+    followed too (FTNRTL reads or stores an item during `FTN$IO_ITEM` and
+    keeps nothing, by its source), every use through the descriptor
+    staying in the cell the descriptor names. It runs again after
+    `forward` has settled branches, which can part two uses (MAX's
+    temporary, set twice with a test between that came out constant).
+    `results` gains by it too, and now runs after it.
+  - **A floating zero returned** is `CLRD R0` or `CLRG R0`, not a move
+    from `$PDATA` (the code generator's `Return`; a constant reaches a
+    RETURN only under `/OPTIMIZE`, and no `noopt` digest changes).
+  - **Not done:** short floating literals were there already (`S^#0.5`);
+    a move followed by a test is left out by the code generator already
+    (Phase 84). A computed GO TO on a function's value keeps its
+    temporary: the code generator's note for a `CASEL` on R0 says it is
+    an alternate return's number.
+  - **Tests:** `TestCallValues` (ten forms), `TestCallValuesKept` (seven
+    uses that keep the temporary), `TestCallValuesCode`, `TestTemporaries`,
+    `TestTemporariesJoined`, `TestTemporariesDescribed`; nine guards
+    broken on purpose, each failing a test (a tenth, a count of the
+    value's reads in an assignment, was implied by another and is gone).
+    The corpus's new `optcalls.for`, worked by hand, which matched on its
+    first run every way; it joins the FORTRAN round's procedure and
+    `ftn86AwaitingVMS`. 1,600 random programs both ways.

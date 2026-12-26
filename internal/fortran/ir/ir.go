@@ -1285,10 +1285,14 @@ type (
 		Name string
 	}
 
-	// CallValue is the Long a Call just left in R0, which nothing has
-	// changed since: a subroutine's alternate return number (section 5.9),
-	// in the Switch that follows the Call.
-	CallValue struct{}
+	// CallValue is what a Call just left in R0 (and R1, for a value of two
+	// registers), which nothing has changed since: a subroutine's alternate
+	// return number (section 5.9), in the Switch that follows the Call, or a
+	// function's value read where the function left it (opt's
+	// callvalues.go). T is the value's type; None, lowering's, is a Long.
+	CallValue struct {
+		T Type
+	}
 
 	// FramePointer is the routine's own FP, a Long: what a host whose storage is
 	// in its stack frame passes its internal procedures as their hidden last
@@ -1394,8 +1398,16 @@ func (*ArgPointer) Type() Type { return Long }
 func (*LabelAddr) Type() Type { return Long }
 
 func (*RoutineAddr) Type() Type  { return Long }
-func (*CallValue) Type() Type    { return Long }
 func (*FramePointer) Type() Type { return Long }
+
+// Type is the type of the value the call left: a Long unless T says otherwise.
+func (c *CallValue) Type() Type {
+	if c.T == None {
+		return Long
+	}
+
+	return c.T
+}
 
 // Type is the operation's type.
 func (o *Op) Type() Type { return o.T }

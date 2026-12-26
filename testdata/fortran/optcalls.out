@@ -1,0 +1,11 @@
+TESTS    33
+COMPARE  4213
+ARITHMETIC   272   14.00
+SIGNS   212
+DOUBLE    5.00
+KEPT    42    42
+ITEM     2     3
+ITEM     4     5
+ITEM     6     7
+SHOW     5
+  $STATUS == "%X00000001"

@@ -3,6 +3,7 @@ package opt
 import (
 	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/tucats/govax/internal/fortran/ir"
 )
@@ -132,11 +133,99 @@ func Webs(r *ir.Routine) {
 	}
 }
 
+// Temporaries: the same for lowering's temporaries, before any other pass
+// looks at them.
+//
+//	IF (IS_REAL(V)) N = N + 1
+//	CALL SHOW(K + 1)
+//
+// Lowering keeps a function's value in a temporary, and passes an
+// expression's value by reference in a temporary, and it uses one
+// temporary, $T1, for both statements here. A cell whose address is ever
+// given away can't be in a register, and can't have its stores followed
+// (effects.go's "taken"), so the second statement spoils the first: the
+// function's value is stored in memory and read back, because some other
+// statement passed that cell to a routine.
+//
+// The two uses are different webs, as SUM's are in the example at the top
+// of the file, and this pass gives each a temporary of its own. It differs
+// from Webs in one thing: it follows a temporary into a call it is passed
+// to by reference. The call may read the temporary and may store into it,
+// and both are of the cell it was given, so the call's store belongs to the
+// web of what the call read. (A routine can't keep the address for later:
+// the temporary holds an expression's value for the length of the call.)
+// The same goes for a temporary passed by a descriptor in the read-only
+// data, as an I/O list's item is passed to FTNRTL, which reads or stores the
+// item during the call and keeps nothing; but the descriptor names one cell
+// for every statement that uses it, so all of those uses are one web, the
+// one that keeps the temporary itself. A temporary whose address goes
+// anywhere else, into a descriptor built when the program runs, say, is
+// left alone.
+//
+// It takes only the temporaries lowering made, $T1 and on, and names the
+// new ones the same way. The optimizer's own temporaries are made later,
+// one for each value, and Webs sees to them.
+func Temporaries(r *ir.Routine) {
+	if len(r.Blocks) == 0 {
+		return
+	}
+
+	g := NewGraph(r)
+	expressions := ir.ExpressionBlocks(r)
+	named := highestNamed(r, "$T")
+
+	// A temporary that read-only data points at in some way other than as a
+	// descriptor's whole target (uses sees to those) is read by whatever is
+	// given that data, which no statement shows.
+	hidden := map[*ir.Cell]bool{}
+
+	for _, d := range r.Data {
+		if d.Desc == nil || d.Desc.Target == nil || d.Desc.Target.Cell == nil {
+			continue
+		}
+
+		if d.Kind != ir.DescriptorDatum || !wholeCell(d.Desc.Target) {
+			hidden[d.Desc.Target.Cell] = true
+		}
+	}
+
+	// The cells as they are now: the loop adds to r.Cells.
+	for _, c := range append([]*ir.Cell(nil), r.Cells...) {
+		if c.Kind != ir.TempCell || !strings.HasPrefix(c.Name, "$T") || c.Sym != nil || hidden[c] {
+			continue
+		}
+
+		if c.Register != 0 || c.Common != nil || c.Reached || c.Size != c.T.Size() || c.T == ir.None {
+			continue
+		}
+
+		w := &webs{r: r, g: g, cell: c, byReference: true}
+		if !w.find(expressions) || w.count < 2 {
+			continue
+		}
+
+		cells := make([]*ir.Cell, w.count)
+		cells[0] = c
+
+		for n := 1; n < w.count; n++ {
+			named++
+			cells[n] = newTemporary(r, "$T"+strconv.Itoa(named), c.T)
+		}
+
+		w.rewrite(cells)
+	}
+}
+
 // webs is the analysis of one cell.
 type webs struct {
 	r    *ir.Routine
 	g    *Graph
 	cell *ir.Cell
+
+	// byReference says the cell may be passed to a call by reference
+	// (Temporaries): the call may read it and may store into it, and both
+	// are of the cell it was given.
+	byReference bool
 
 	// defs are the statements that store into the cell, each with its block
 	// and its place in the block, in the order of the code. A store's
@@ -166,9 +255,12 @@ type webs struct {
 	count int
 }
 
-// webUse is what one statement does with the cell.
+// webUse is what one statement does with the cell. given says a call was
+// given the cell's address, so that what it stores goes into the same cell
+// it reads; described says it was given it through a descriptor in the
+// read-only data, which names one cell for every statement that uses it.
 type webUse struct {
-	reads, writes bool
+	reads, writes, given, described bool
 }
 
 // webPoint is a statement's place: its block, and its number among the
@@ -179,11 +271,20 @@ type webPoint struct {
 }
 
 // uses reports what the statement or terminator at b's place at does with
-// the cell: whether it reads it, whether it stores into it, and whether
-// every mention is of the whole cell as a value (ok).
-func (w *webs) uses(b *ir.Block, at int) (reads, writes, ok bool) {
+// the cell: whether it reads it, whether it stores into it, whether a call is
+// given its address, and whether every mention is one the pass follows (ok):
+// of the whole cell as a value, or, with byReference, as an argument passed
+// by reference.
+func (w *webs) uses(b *ir.Block, at int) (use webUse, ok bool) {
 	ok = true
 	walk := memWalker{visit: func(m *ir.Mem, role memRole, _ bool) {
+		// A descriptor of the cell used any way but as a call's argument
+		// (which is seen to below) lets the cell's address go somewhere
+		// the pass can't follow.
+		if d := m.Datum; d != nil && d.Desc != nil && d.Desc.Target != nil && d.Desc.Target.Cell == w.cell {
+			ok = false
+		}
+
 		if m.Cell != w.cell {
 			return
 		}
@@ -192,9 +293,9 @@ func (w *webs) uses(b *ir.Block, at int) (reads, writes, ok bool) {
 		case !exact(m, w.cell.T) || role == roleAddress || role == roleText:
 			ok = false
 		case role == roleWrite:
-			writes = true
+			use.writes = true
 		default:
-			reads = true
+			use.reads = true
 		}
 	}}
 
@@ -202,11 +303,51 @@ func (w *webs) uses(b *ir.Block, at int) (reads, writes, ok bool) {
 		if b.End != nil {
 			walk.terminator(b.End)
 		}
-	} else {
-		walk.stmt(b.Stmts[at])
+
+		return use, ok
 	}
 
-	return reads, writes, ok
+	call, isCall := b.Stmts[at].(*ir.Call)
+	if !isCall || !w.byReference {
+		walk.stmt(b.Stmts[at])
+
+		return use, ok
+	}
+
+	// A call: the arguments that are the cell itself, passed by reference,
+	// are looked at here, and the rest of the call by the walker.
+	rest := *call
+	rest.Args = nil
+
+	for n, a := range call.Args {
+		switch {
+		case a.Ref != nil && describes(a.Ref, w.cell):
+			// A descriptor of the cell, in the read-only data: the routine
+			// reads or stores the cell while it runs (FTNRTL, an I/O list's
+			// item), and keeps nothing.
+			use.reads, use.writes, use.given, use.described = true, true, true, true
+		case a.Ref == nil || !wholeCell(a.Ref) || a.Ref.Cell != w.cell:
+			rest.Args = append(rest.Args, a)
+		case call.Hidden && n == 0:
+			// The place a function builds its value in: only stored into.
+			use.writes = true
+		default:
+			use.reads, use.writes, use.given = true, true, true
+		}
+	}
+
+	walk.stmt(&rest)
+
+	return use, ok
+}
+
+// describes reports whether m is a descriptor in the read-only data whose
+// address is the whole of the cell c.
+func describes(m *ir.Mem, c *ir.Cell) bool {
+	d := m.Datum
+
+	return d != nil && d.Kind == ir.DescriptorDatum && m.Offset == 0 && m.Index == nil && m.Ptr == nil &&
+		d.Desc != nil && d.Desc.Target != nil && wholeCell(d.Desc.Target) && d.Desc.Target.Cell == c
 }
 
 // find works out the cell's webs, and reports whether it could: false if
@@ -223,14 +364,14 @@ func (w *webs) find(expressions map[*ir.Block]bool) bool {
 		w.does[b] = make([]webUse, len(b.Stmts)+1)
 
 		for at := 0; at <= len(b.Stmts); at++ {
-			reads, writes, ok := w.uses(b, at)
-			if !ok || ((reads || writes) && expressions[b]) {
+			use, ok := w.uses(b, at)
+			if !ok || ((use.reads || use.writes) && expressions[b]) {
 				return false
 			}
 
-			w.does[b][at] = webUse{reads, writes}
+			w.does[b][at] = use
 
-			if writes {
+			if use.writes {
 				w.lastDef[b] = len(w.defs)
 				w.defAt[webPoint{b, at}] = len(w.defs)
 				w.defs = append(w.defs, webPoint{b, at})
@@ -243,10 +384,16 @@ func (w *webs) find(expressions map[*ir.Block]bool) bool {
 	}
 
 	// Which stores reach each block's start: round and round until
-	// nothing changes.
+	// nothing changes. One more member than there are stores stands for
+	// "no store yet": it reaches every way into the routine, and where it
+	// reaches a read, the read may see what an earlier call left.
 	w.in = map[*ir.Block][]bool{}
 	for _, b := range w.g.Order {
-		w.in[b] = make([]bool, len(w.defs))
+		w.in[b] = make([]bool, len(w.defs)+1)
+	}
+
+	for _, b := range w.g.Entries {
+		w.in[b][len(w.defs)] = true
 	}
 
 	for changed := true; changed; {
@@ -283,6 +430,10 @@ func (w *webs) find(expressions map[*ir.Block]bool) bool {
 		w.parent[n] = n
 	}
 
+	// anchor is a store of the web that read-only data's descriptors name,
+	// if there is one; -1 otherwise.
+	anchor := -1
+
 	for _, b := range w.g.Order {
 		for at := 0; at <= len(b.Stmts); at++ {
 			if !w.does[b][at].reads {
@@ -290,21 +441,43 @@ func (w *webs) find(expressions map[*ir.Block]bool) bool {
 			}
 
 			reaching := w.reaching(b, at)
-			if len(reaching) == 0 {
-				// A read no store reaches: the cell's value from before the
-				// routine began, which liveness said can't be. Leave it.
+			if len(reaching) == 0 || reaching[len(reaching)-1] == len(w.defs) {
+				// A read that no store reaches on some path: the cell's value
+				// from before the routine began. It has one home; leave it.
 				return false
 			}
 
 			for _, n := range reaching[1:] {
 				w.parent[w.group(n)] = w.group(reaching[0])
 			}
+
+			// What a call stores through the address it is given goes into
+			// the cell it read: the same web.
+			if w.does[b][at].given {
+				w.parent[w.group(w.defAt[webPoint{b, at}])] = w.group(reaching[0])
+			}
+
+			// Every use through a descriptor in the read-only data is of the
+			// one cell the descriptor names: all one web.
+			if w.does[b][at].described {
+				if anchor < 0 {
+					anchor = reaching[0]
+				}
+
+				w.parent[w.group(reaching[0])] = w.group(anchor)
+			}
 		}
 	}
 
-	// Number the groups in the order of their first stores.
+	// Number the groups in the order of their first stores, but for the web
+	// a descriptor names, which is the first: it keeps the cell itself.
 	w.web = make([]int, len(w.defs))
 	number := map[int]int{}
+
+	if anchor >= 0 {
+		number[w.group(anchor)] = 0
+		w.count = 1
+	}
 
 	for n := range w.defs {
 		root := w.group(n)
@@ -409,7 +582,9 @@ func (w *webs) rewrite(cells []*ir.Cell) {
 				// into, which is what InPlace says.
 				st.InPlace = false
 			case *ir.Call:
-				st.Result = in(st.Result, written)
+				if st.Result != nil {
+					st.Result = in(st.Result, written)
+				}
 			case *ir.StackAllocate:
 				st.Dst = in(st.Dst, written)
 			case *ir.StackMark:

@@ -659,8 +659,10 @@ func (g *routineGen) terminator(t ir.Terminator, next *ir.Block) {
 				g.note = "the function's value"
 			}
 
-			if c, ok := t.Value.(*ir.Const); ok && c.T == ir.Long && c.Bits == 0 {
-				g.emit("CLRL", ir.Long, "R0")
+			// A zero of any type is cleared, which reads nothing: CLRL R0, or
+			// CLRD R0 for a REAL*8's 0.0 (R0 and R1), not a move from $PDATA.
+			if c, ok := t.Value.(*ir.Const); ok && c.IsZero() && clearable(c.T) {
+				g.emit("CLR"+c.T.String(), c.T, "R0")
 			} else {
 				v := g.eval(g.fit(t.Value))
 				g.move(t.Value.Type(), v.text, "R0")
@@ -877,4 +879,15 @@ func containsStatement(u *ast.Unit) *ast.StmtBase {
 	}
 
 	return nil
+}
+
+// clearable reports whether a value of type t in registers is set to zero by
+// one CLR instruction: CLRB, CLRW, CLRL, CLRQ, CLRF, CLRD, CLRG.
+func clearable(t ir.Type) bool {
+	switch t {
+	case ir.Byte, ir.Word, ir.Long, ir.Quad, ir.Float, ir.Double, ir.GFloat:
+		return true
+	}
+
+	return false
 }

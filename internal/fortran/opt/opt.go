@@ -22,12 +22,18 @@ type Pass struct {
 //     the limit (AOBLEQ) rather than by counting trips down as well;
 //   - one character (onechar.go): a one-character string's move or
 //     comparison made a byte's, MOVB or CMPB, not MOVC3 or CMPC3;
+//   - temporaries (webs.go): each separate use lowering makes of one of
+//     its temporaries given a temporary of its own, so that one passed by
+//     reference in one statement doesn't keep another statement's value in
+//     memory;
 //   - results (results.go): a function's value of a derived type built in
 //     the variable it is assigned to, not in a temporary and copied;
 //   - forward (forward.go): constants carried from where they're stored to
 //     where they're used, even across blocks, and branches whose outcome
 //     that settles made jumps;
 //   - unreachable (unreachable.go): blocks nothing can reach taken out;
+//   - temporaries again: a branch forward settled may have parted two of
+//     a temporary's uses, one of which dead code can then take out;
 //   - dead code (deadcode.go): stores whose value nothing reads taken out;
 //   - moves (moves.go): a record or a string of a known length moved a
 //     quadword at a time, MOVQ, where MOVC3's care for overlapping places
@@ -38,6 +44,9 @@ type Pass struct {
 //     same moved to before the loop;
 //   - common subexpressions (cse.go): a value a block computes twice computed
 //     once;
+//   - call values (callvalues.go): a function's value read from R0, where
+//     the call left it, by the statement right after the call, or stored
+//     straight into the variable it is assigned to;
 //   - webs (webs.go): each separate life of a variable that needs no home
 //     in memory given a cell of its own, so that each can have its own
 //     register;
@@ -47,7 +56,8 @@ type Pass struct {
 //     each trip takes one branch, not two.
 //
 // The order matters: earlier passes simplify what later ones look at (do
-// limits must see lowering's loops as written; results comes before dead
+// limits must see lowering's loops as written; temporaries comes before
+// every pass that follows a temporary's value; results comes before dead
 // code, which takes out the temporaries it leaves unused; moves comes after
 // forward, which makes lengths constants; registers comes after the
 // passes that recognize places by their form in memory, which a place
@@ -55,14 +65,17 @@ type Pass struct {
 var Passes = []Pass{
 	{"do limits", DoLimits},
 	{"one character", OneCharacter},
+	{"temporaries", Temporaries},
 	{"results", Results},
 	{"forward", Forward},
 	{"unreachable", Unreachable},
+	{"temporaries again", Temporaries},
 	{"dead code", DeadCode},
 	{"moves", Moves},
 	{"deferred indexes", DeferredIndexes},
 	{"loop invariants", LoopInvariants},
 	{"common subexpressions", CommonSubexpressions},
+	{"call values", CallValues},
 	{"webs", Webs},
 	{"registers", Registers},
 	{"rotate", Rotate},
