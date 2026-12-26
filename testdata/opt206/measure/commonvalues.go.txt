@@ -1,0 +1,1106 @@
+// This file is not part of the compiler. It is the pass that Phase 206's
+// subtask 9 built, measured, and did not adopt: "common values across
+// blocks", kept here with the phase's other measuring aids so that the
+// experiment can be made again (docs/planning/PHASE-206 - FORTRAN
+// performance.md, the progress log's entry for subtask 9, says what was
+// measured and why the pass was left out).
+//
+// To try it: copy it to internal/fortran/opt/commonvalues.go, add
+// {"common values", CommonValues} to opt.Passes just before "registers",
+// and give "$G" cells a note in codegen's cellNote. It was written against
+// the tree as of 2026-12-26 and is not kept up with it.
+
+package opt
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/tucats/govax/internal/fortran/ast"
+	"github.com/tucats/govax/internal/fortran/codegen"
+	"github.com/tucats/govax/internal/fortran/ir"
+)
+
+// Common values: a value computed in one block and again in another,
+// computed once.
+//
+// # The idea
+//
+// cse.go finds a value that one block computes twice. A block is a run of
+// statements with no branch in it, so cse.go stops at every IF and at every
+// loop's edge:
+//
+//	      IF (G(I,J) .GT. BIG(J)) BIG(J) = G(I,J)
+//
+// The test is one block and the assignment another. G(I,J) is read in the
+// test, and read again in the assignment, with its subscript worked out
+// again. cse.go sees one use in each block and does nothing. This pass can:
+// whichever way control went from the test, nothing has changed G, I, or J
+// by the time the assignment runs.
+//
+//	      $G1 = G(I,J)
+//	      IF ($G1 .GT. BIG(J)) BIG(J) = $G1
+//
+// $G1 is a temporary of the compiler's, which the allocator (registers.go)
+// most likely puts in a register: the element is then read once, and the
+// second use is a register.
+//
+// # When a value is still there
+//
+// A value is "available" at a point of the routine if, on every path from
+// the routine's entry to that point, it was computed, and nothing it reads
+// was changed afterwards. Every path: if one way to the point computed
+// G(I,J) and another didn't, the value isn't there to be used again.
+//
+// It is found block by block, as forward.go's facts are. Going through a
+// block's statements in order:
+//
+//   - a statement that computes a value makes it available;
+//   - a statement that may change something the value reads takes it away
+//     again: a store that Conflict says can touch one of those places, or a
+//     call that may change one (Storage.ChangedByCall). A statement computes
+//     its value before it stores it, so I = A(I) computes A(I) and then, by
+//     changing I, takes it away.
+//
+// What is available at the top of a block is what is available at the end
+// of every block that leads to it; and nothing at all, at a place where
+// the routine is entered (its first block, an ENTRY statement's, a label an
+// assigned GO TO may come to). Loops make the blocks depend on one another,
+// so the answer is found by rounds: every value is supposed available
+// everywhere except at the entries, and each round takes away what some
+// block shows isn't, until a round takes nothing away. (Compiler texts call
+// this analysis "available expressions".)
+//
+// # What is done with it
+//
+// A value that some statement computes where it is already available from
+// another block gets a temporary, $Gn. Then every statement of the routine
+// that computes it is one of two kinds:
+//
+//   - the value is available there: the statement reads the temporary;
+//   - it isn't: the value is computed into the temporary just before the
+//     statement, and the statement reads the temporary.
+//
+// So wherever the value is available, the temporary holds it, because each
+// of the computations that made it available stored it there. No
+// computation is ever added to a path that had none, and none is moved. A
+// division or a floating operation happens exactly where and when it did,
+// or, for one that is reused, not at all: two uses of a value that can
+// fault fault once (Decision 8 of docs/planning/PHASE-84 - FORTRAN
+// optimizer.md, the rule cse.go has).
+//
+// # A value that is already somewhere
+//
+// Often no new temporary is needed. cse.go runs first, and where a block
+// computed the value twice it has left
+//
+//	      $U1 = I + $H1
+//
+// in that block. If that statement is the only one in the routine that
+// makes the value (everywhere else it is computed, it is available), and
+// nothing else ever stores into $U1, then $U1 holds the value wherever the
+// value is available, and the other statements read $U1. Nothing is added
+// at all. The place must be a temporary of the compiler's that is stored
+// into once in the whole routine, so that it can't have been changed
+// between the statement that made the value and the one that reads it.
+//
+// The pass looks again after each round of changes: a subscript read from
+// $U1 in two blocks can make the two elements it finds the same value,
+// where they were written differently before.
+//
+// # What is left alone
+//
+// The second operand of a branch's .AND. or .OR., where the value isn't
+// available: that operand runs only some of the time, so "just before the
+// statement" would compute it on paths that never did (IF (N .NE. 0 .AND.
+// M/N .GT. 2): the walker's "maybe"). Such a use reads the temporary if the
+// value is already there, and otherwise is left to compute it where it
+// stands.
+//
+// A variable's own step, I = I + 1, even if I + 1 is computed elsewhere too
+// (as a subscript, A(I+1)). Written I = $G1 the statement would no longer
+// be a step to the code generator, which closes a loop with AOBLEQ, or to
+// the allocator, which steps an index along with it (induction.go).
+//
+// A statement that reads what a call has just left in R0
+// (callvalues.go's ir.CallValue) is never where a value is made: computing
+// it "just before the statement" would come between the call and the read,
+// and may use R0. Such a statement can read a temporary like any other.
+//
+// A variable format expression's blocks, which run under FTNRTL in the
+// middle of another block's I/O statement.
+//
+// # Where it runs
+//
+// Last before the allocator, after webs.go has given each life of a
+// variable its own cell. What a temporary is worth depends on whether it
+// will have a register (below), and that is asked of the allocator for the
+// routine as the allocator will find it.
+//
+// # What it's worth
+//
+// A temporary is worth having only in the right place, and the two places
+// it can be are counted differently.
+//
+// Outside loops a temporary is in memory, as cse.go takes it to be: it
+// costs a store where the value is made and a read at each use, against
+// the instructions and reads that each reuse saves. Most values lose by
+// that. A value that takes two references to read, a dummy argument's, and
+// is read in four blocks, wins.
+//
+// In a loop the allocator (registers.go) puts what the loop uses most in
+// registers, and a temporary there costs nothing to read. But it has six
+// registers at most, and a temporary that gets none is in memory after all,
+// where the loop's other operands are in registers: every use is then a
+// read the loop didn't have. So a value all of whose uses are in one loop
+// is counted as in a register only if the allocator would have a register
+// left over through that loop. To know, the pass asks it: it has the
+// allocator list its candidates and choose registers for the routine as it
+// stands, changing nothing (spareRegisters), and looks at what no candidate
+// in the loop was given. A value that needs a register the loop can't
+// spare is counted as in memory, and almost always left alone.
+//
+// What a use saves is counted as the allocator will leave the loop: an
+// operation is an instruction, an array's element is a read, and a
+// subscript I is neither, being in a register already (costInLoop).
+//
+// One more rule, for the register case: the temporary must cost no
+// instructions. In
+//
+//	      IF (A(J) .GT. A(J+1)) THEN
+//	         T = A(J)
+//
+// reading A(J) into a register for the test is an instruction more on
+// every iteration, and saves a read only when the test comes out true. How
+// often that is isn't known, so a saving that is only sometimes had isn't
+// bought at a cost that always is. With a subscript to work out, as in the
+// first example, the reuse saves an instruction too, and the value is
+// taken.
+
+// CommonValues is the pass.
+func CommonValues(r *ir.Routine) {
+	if len(r.Blocks) == 0 {
+		return
+	}
+
+	// Nothing to do once the allocator has run: a value's cost is counted
+	// for a routine whose registers aren't chosen yet.
+	for _, c := range r.Cells {
+		if c.Register != 0 {
+			return
+		}
+	}
+
+	c := &commoner{r: r, named: highestNamed(r, commonPrefix)}
+
+	// Each round takes what is worth it; the next, what that has made the
+	// same that wasn't, and what is still repeated inside a value taken.
+	// Values are a few operations deep.
+	for range commonRounds {
+		if !c.round() {
+			return
+		}
+	}
+}
+
+// commonPrefix begins the name of a temporary that holds a common value,
+// $G1. commonRounds is how many times the pass looks at a routine at most,
+// and mostCommonValues how many different values one round follows: enough
+// for any routine a person writes, and a bound on the work for one that a
+// program writes.
+const (
+	commonPrefix     = "$G"
+	commonRounds     = 6
+	mostCommonValues = 512
+)
+
+// commoner is the pass's state for one routine.
+type commoner struct {
+	r     *ir.Routine
+	named int
+}
+
+// commonSite is one statement that computes a value: its block, and its
+// place there, the terminator's being the number of statements.
+type commonSite struct {
+	block *ir.Block
+	at    int
+
+	// uses are how many times the statement computes the value, by what it
+	// does with it (useKind). sure says one of them, at least, runs every
+	// time the statement does.
+	uses [useKinds]int
+	sure bool
+
+	// into is where the statement stores the value, if the value is all
+	// that the statement stores: a place that may hold it for the others
+	// ("A value that is already somewhere").
+	into *ir.Mem
+
+	// available says the value is there already when the statement starts.
+	// across says it has been there since the top of the statement's block:
+	// it was computed in another block, and nothing since has changed it.
+	available, across bool
+}
+
+// useKind is what a statement does with a value it computes, which decides
+// what the value costs there, and so what a temporary would save.
+type useKind int
+
+// The kinds of use.
+const (
+	// useOperand is a value used as an operand: a place read where it is
+	// (CMPF A[R1],R2), or an operation whose result the next takes from R0.
+	useOperand useKind = iota
+
+	// useIndexed is a value wanted in a register, as an index is: a place
+	// is loaded into one first (MOVL J,R0).
+	useIndexed
+
+	// useStored is the whole of what a statement stores or returns: an
+	// operation computes straight into the destination (ADDL3 A,B,X), and
+	// a place is moved there (MOVL A[R1],X).
+	useStored
+
+	useKinds
+)
+
+// commonValue is a value some statement computes: its key (exprKey), one of
+// the expressions that compute it, the places it reads, and where it is
+// computed. index is its place in the sets of the analysis.
+type commonValue struct {
+	key   string
+	e     ir.Expr
+	reads []Place
+	sites []*commonSite
+	index int
+
+	// holder is the place that already holds the value wherever it is
+	// available, if there is one; register says the value's temporary, or
+	// its holder, is counted as in a register, and loop is the loop that
+	// has all of its uses, for a temporary counted so.
+	holder   *ir.Mem
+	register bool
+	loop     *Loop
+}
+
+// round finds the values available where they are computed again, has the
+// ones worth it read from one place, and reports whether there were any.
+func (c *commoner) round() bool {
+	g := NewGraph(c.r)
+	s := NewStorage(c.r)
+	expressions := ir.ExpressionBlocks(c.r)
+
+	values := findCommonValues(g, &cse{r: c.r, s: s}, expressions)
+	if len(values) == 0 {
+		return false
+	}
+
+	markAvailable(g, s, values)
+
+	// The largest first, and in the keys' order among equals, so that the
+	// same program compiles to the same code every time.
+	slices.SortFunc(values, func(a, b *commonValue) int {
+		if len(a.key) != len(b.key) {
+			return len(b.key) - len(a.key)
+		}
+
+		return strings.Compare(a.key, b.key)
+	})
+
+	var (
+		taken []*commonValue
+		spare = &spareRegisters{r: c.r}
+		once  = storedOnce(c.r)
+	)
+
+	for _, v := range values {
+		v.holder = holderOf(v, once)
+
+		if !worthCommon(g, v, spare) {
+			continue
+		}
+
+		// A value inside one already taken this round, or around one, is
+		// left for the next: replacing either changes where the other is
+		// computed.
+		inside := slices.ContainsFunc(taken, func(t *commonValue) bool {
+			return strings.Contains(t.key, v.key) || strings.Contains(v.key, t.key)
+		})
+
+		if inside {
+			continue
+		}
+
+		taken = append(taken, v)
+
+		if v.register && v.holder == nil {
+			spare.promised = append(spare.promised, promise{v.loop, v.e.Type().Width()})
+		}
+	}
+
+	if len(taken) == 0 {
+		return false
+	}
+
+	c.rewrite(taken)
+
+	return true
+}
+
+// storedOnce lists the compiler's temporaries that one statement of the
+// routine stores into and no other, and that are never used in part or by
+// address: places that hold what that statement put there for as long as
+// the value is good.
+func storedOnce(r *ir.Routine) map[*ir.Cell]bool {
+	stores := map[*ir.Cell]int{}
+	spoiled := map[*ir.Cell]bool{}
+
+	w := memWalker{visit: func(m *ir.Mem, role memRole, _ bool) {
+		c := m.Cell
+
+		switch {
+		case c == nil:
+		case !exact(m, c.T) || role == roleAddress || role == roleText:
+			spoiled[c] = true
+		case role == roleWrite:
+			stores[c]++
+		}
+	}}
+
+	for _, b := range r.Blocks {
+		for _, st := range b.Stmts {
+			w.stmt(st)
+		}
+
+		w.terminator(b.End)
+	}
+
+	once := map[*ir.Cell]bool{}
+
+	for c, n := range stores {
+		if n == 1 && !spoiled[c] && c.Kind == ir.TempCell && c.Size == c.T.Size() {
+			once[c] = true
+		}
+	}
+
+	return once
+}
+
+// holderOf is the place that already holds value v wherever v is
+// available: where the one statement that makes it stores it, if that is a
+// temporary nothing else stores into. nil if there is none.
+func holderOf(v *commonValue, once map[*ir.Cell]bool) *ir.Mem {
+	var maker *commonSite
+
+	for _, site := range v.sites {
+		if site.available || !site.sure {
+			continue
+		}
+
+		if maker != nil {
+			return nil
+		}
+
+		maker = site
+	}
+
+	if maker == nil || maker.into == nil || maker.count() != 1 || !once[maker.into.Cell] || maker.into.T != v.e.Type() {
+		return nil
+	}
+
+	return maker.into
+}
+
+// findCommonValues lists every value that the routine's statements compute
+// twice or more, in the order first met, with each statement that computes
+// it. (A value computed once is never there to be used again.)
+func findCommonValues(g *Graph, c *cse, expressions map[*ir.Block]bool) []*commonValue {
+	var (
+		byKey = map[string]*commonValue{}
+		all   []*commonValue
+	)
+
+	for _, b := range g.Order {
+		if expressions[b] {
+			continue
+		}
+
+		for i := 0; i <= len(b.Stmts); i++ {
+			// own is the value of a statement that steps its own
+			// destination, I = I + 1: not one to share (see the top of
+			// the file). whole is the expression that is all of what the
+			// statement stores or returns.
+			own := ""
+
+			var (
+				whole ir.Expr
+				into  *ir.Mem
+
+				// here are the statement's sites, and callValue whether
+				// it reads what a call left in R0.
+				here      []*commonSite
+				callValue bool
+			)
+
+			walk := walker{visit: func(e ir.Expr, moved, maybe bool) bool {
+				if _, ok := e.(*ir.CallValue); ok {
+					callValue = true
+				}
+
+				if !c.candidate(e) {
+					return true
+				}
+
+				key := exprKey(e)
+				if key == own {
+					return true
+				}
+
+				v := byKey[key]
+				if v == nil {
+					v = &commonValue{key: key, e: e, reads: c.readsOf(e)}
+					byKey[key] = v
+					all = append(all, v)
+				}
+
+				var site *commonSite
+
+				if n := len(v.sites); n > 0 && v.sites[n-1].block == b && v.sites[n-1].at == i {
+					site = v.sites[n-1]
+				} else {
+					site = &commonSite{block: b, at: i}
+					v.sites = append(v.sites, site)
+					here = append(here, site)
+				}
+
+				site.sure = site.sure || !maybe
+
+				switch {
+				case e == whole:
+					site.uses[useStored]++
+					site.into = into
+				case moved:
+					site.uses[useIndexed]++
+				default:
+					site.uses[useOperand]++
+				}
+
+				return true
+			}}
+
+			if i == len(b.Stmts) {
+				if ret, ok := b.End.(*ir.Return); ok {
+					whole = ret.Value
+				}
+
+				walk.terminator(b.End)
+			} else {
+				if a, ok := b.Stmts[i].(*ir.Assign); ok && !a.InPlace {
+					whole = a.Src
+
+					if a.Dst.Cell != nil && exact(a.Dst, a.Dst.Cell.T) {
+						into = a.Dst
+					}
+
+					if ir.InPlaceOperand(a) != nil {
+						own = exprKey(a.Src)
+					}
+				}
+
+				walk.stmt(b.Stmts[i])
+			}
+
+			// Nothing can be computed between a call and the statement
+			// that reads its value from R0.
+			if callValue {
+				for _, site := range here {
+					site.sure = false
+				}
+			}
+		}
+	}
+
+	var repeated []*commonValue
+
+	for _, v := range all {
+		times := 0
+		for _, site := range v.sites {
+			times += site.count()
+		}
+
+		if times >= 2 && len(repeated) < mostCommonValues {
+			v.index = len(repeated)
+			repeated = append(repeated, v)
+		}
+	}
+
+	return repeated
+}
+
+// markAvailable works out, for each statement that computes one of the
+// values, whether the value is available when the statement starts: the
+// analysis at the top of the file.
+func markAvailable(g *Graph, s *Storage, values []*commonValue) {
+	n := len(values)
+
+	// made and lost are, for each statement of each block (the terminator
+	// last), the values it computes for sure, and those it may change
+	// something read by.
+	type change struct{ made, lost []int }
+
+	changes := map[*ir.Block][]change{}
+
+	for _, b := range g.Order {
+		list := make([]change, len(b.Stmts)+1)
+
+		for i, st := range b.Stmts {
+			e := s.StmtEffects(st)
+			if len(e.Writes) == 0 && !e.Call {
+				continue
+			}
+
+			for _, v := range values {
+				for _, p := range v.reads {
+					if overlapsAny(p, e.Writes) || (e.Call && s.ChangedByCall(p)) {
+						list[i].lost = append(list[i].lost, v.index)
+
+						break
+					}
+				}
+			}
+		}
+
+		changes[b] = list
+	}
+
+	for _, v := range values {
+		for _, site := range v.sites {
+			if site.sure {
+				list := changes[site.block]
+				list[site.at].made = append(list[site.at].made, v.index)
+			}
+		}
+	}
+
+	// through is what is available at the end of block b, given what is at
+	// its top; each, if given, is told what is available as each statement
+	// starts, and which of those values have been since the block's top.
+	through := func(b *ir.Block, top []bool, each func(at int, now, since []bool)) []bool {
+		now, since := slices.Clone(top), slices.Clone(top)
+
+		for at, ch := range changes[b] {
+			if each != nil {
+				each(at, now, since)
+			}
+
+			// Computed, then stored: what a statement makes it may lose
+			// by its own store.
+			for _, i := range ch.made {
+				now[i] = true
+			}
+
+			for _, i := range ch.lost {
+				now[i], since[i] = false, false
+			}
+		}
+
+		return now
+	}
+
+	// top is what is available at the top of block b: nothing at a way into
+	// the routine, else what every block leading to it ends with.
+	end := map[*ir.Block][]bool{}
+
+	top := func(b *ir.Block) []bool {
+		in := make([]bool, n)
+		if g.IsEntry(b) {
+			return in
+		}
+
+		for i := range in {
+			in[i] = true
+		}
+
+		for _, p := range g.Preds(b) {
+			for i, there := range end[p] {
+				in[i] = in[i] && there
+			}
+		}
+
+		return in
+	}
+
+	// Everything supposed available at every block's end, to begin with.
+	for _, b := range g.Order {
+		all := make([]bool, n)
+		for i := range all {
+			all[i] = true
+		}
+
+		end[b] = all
+	}
+
+	for changed := true; changed; {
+		changed = false
+
+		for _, b := range g.Order {
+			if now := through(b, top(b), nil); !slices.Equal(now, end[b]) {
+				end[b] = now
+				changed = true
+			}
+		}
+	}
+
+	// What that says at each statement that computes a value.
+	sitesIn := map[*ir.Block][]*commonSite{}
+	indexOf := map[*commonSite]int{}
+
+	for _, v := range values {
+		for _, site := range v.sites {
+			sitesIn[site.block] = append(sitesIn[site.block], site)
+			indexOf[site] = v.index
+		}
+	}
+
+	for _, b := range g.Order {
+		sites := sitesIn[b]
+		if len(sites) == 0 {
+			continue
+		}
+
+		through(b, top(b), func(at int, now, since []bool) {
+			for _, site := range sites {
+				if site.at == at {
+					site.available, site.across = now[indexOf[site]], since[indexOf[site]]
+				}
+			}
+		})
+	}
+}
+
+// count is how many times the statement computes the value.
+func (s *commonSite) count() int {
+	return s.uses[useOperand] + s.uses[useIndexed] + s.uses[useStored]
+}
+
+// saving is what is saved: instructions, and memory references (a read or a
+// write). Either may be negative, a cost.
+type saving struct {
+	instructions, references int
+}
+
+// add is s and what t saves, n times over.
+func (s saving) add(t saving, n int) saving {
+	return saving{s.instructions + n*t.instructions, s.references + n*t.references}
+}
+
+// reused is what one use of a value saves when the value is read from its
+// temporary instead of being computed: cost is what computing it takes,
+// loaded says it is a place read where it is, not an operation, and
+// register that the temporary is in a register, not memory.
+//
+// With the temporary in a register, the use saves everything the value
+// cost. An operation that was computed straight into its destination leaves
+// a move there (ADDL3 A,B,X becomes MOVL R6,X); a place that was loaded
+// into a register for an index needs no load at all.
+//
+// With the temporary in memory, the use reads the temporary, one reference
+// where there were cost.reads; and an operation's result, which was in R0
+// for the next instruction to use, has to be moved from the temporary where
+// it is wanted in a register or in a destination.
+func reused(kind useKind, cost price, loaded, register bool) saving {
+	s := saving{cost.instructions, cost.reads}
+
+	switch {
+	case register && loaded && kind == useIndexed:
+		s.instructions++
+	case register && !loaded && kind == useStored:
+		s.instructions--
+	case !register:
+		s.references--
+
+		if !loaded && kind != useOperand {
+			s.instructions--
+		}
+	}
+
+	return s
+}
+
+// made is what it costs, as a saving below zero, to compute a value into
+// its temporary just before a statement that then reads the temporary for
+// one use of the kind given.
+//
+// In a register: nothing, for an operation an operand or an index takes
+// (it is computed into the register and used from there), and for a place
+// wanted in a register anyway; a move, for a place used where it was, and
+// for anything stored (the value goes to the register and then on). In
+// memory: the store, a read of the temporary by the use, and the same
+// moves, with one more for an operation's result wanted in a register.
+func made(kind useKind, loaded, register bool) saving {
+	var s saving
+
+	switch {
+	case register && loaded && kind != useIndexed, register && !loaded && kind == useStored:
+		s.instructions--
+	case !register:
+		s.references -= 2
+
+		if loaded || kind != useOperand {
+			s.instructions--
+		}
+	}
+
+	return s
+}
+
+// costInLoop is what computing e takes in a loop, where the allocator has
+// most likely put the variables, the temporaries, and the addresses that
+// the loop uses in registers: an instruction for each operation, and a
+// read for each place that is in memory whatever the allocator does (an
+// array's element, a dummy argument's value, what an address reaches).
+// costOf, cse.go's, is the same sum with everything in memory, which is how
+// it is outside loops; counted that way in a loop, a subscript I looks like
+// a load and a read that a temporary would save, and it is neither.
+func costInLoop(e ir.Expr) price {
+	switch e := e.(type) {
+	case *ir.Load:
+		m := e.Mem
+
+		var p price
+
+		if m.Index != nil {
+			p = costInLoop(m.Index)
+		}
+
+		if m.Index != nil || m.Offset != 0 || m.Param != nil || m.Ptr != nil || m.Datum != nil ||
+			(m.Cell != nil && m.Cell.Size != m.T.Size()) {
+			p.reads++
+		}
+
+		return p
+
+	case *ir.Op:
+		p := costInLoop(e.X).add(price{1, 0})
+		if e.Y != nil {
+			p = p.add(costInLoop(e.Y))
+		}
+
+		return p
+
+	case *ir.Field:
+		return costInLoop(e.X).add(costInLoop(e.Pos)).add(costInLoop(e.Size)).add(price{1, 0})
+
+	case *ir.InRange:
+		return costInLoop(e.X).add(costInLoop(e.Low)).add(costInLoop(e.High)).add(price{1, 0})
+
+	case *ir.Guard:
+		// The test and its branch.
+		p := costInLoop(e.X).add(price{2, 0})
+		if e.Test != nil {
+			p = p.add(costInLoop(e.Test))
+		}
+
+		return p
+	}
+
+	return costOf(e)
+}
+
+// spareRegisters says how many registers the allocator would have left over
+// through a loop: "What it's worth", at the top of the file.
+type spareRegisters struct {
+	r *ir.Routine
+
+	// a is an allocator that has listed its candidates and chosen their
+	// registers, for the routine as it is, and changed nothing; busy are
+	// the registers the routine's expressions need. Both are made at the
+	// first question, since most routines ask none.
+	a    *allocator
+	busy [12]bool
+
+	// promised are the registers counted on so far for values taken this
+	// round, each with the loop it is for.
+	promised []promise
+}
+
+// ask has the allocator choose, the first time anything is asked.
+func (s *spareRegisters) ask() {
+	if s.a != nil {
+		return
+	}
+
+	s.a = newAllocator(s.r)
+	s.a.findTemporaries()
+	s.a.findStepped()
+	s.a.findBases()
+	s.a.findPointers()
+	s.a.findVariables()
+	s.a.findAddresses()
+
+	s.busy = codegen.ExpressionRegisters(s.r)
+	s.a.colour(s.busy)
+}
+
+// promise is a number of registers counted on through a loop.
+type promise struct {
+	loop  *Loop
+	width int
+}
+
+// through is the longest run of registers, one after another, that no
+// candidate of the allocator's in loop l was given and no value taken this
+// round counts on. (A REAL*8 value needs two in a row.)
+func (s *spareRegisters) through(l *Loop) int {
+	s.ask()
+
+	used := s.busy
+
+	for _, c := range s.a.candidates {
+		if c.register == 0 {
+			continue
+		}
+
+		// A compiler's cell has its register wherever it holds a value;
+		// anything else has one for a loop, this one, one around it, or
+		// one inside it.
+		in := false
+		if c.cell != nil {
+			in = occupies(l, c.blocks)
+		} else {
+			in = c.loop.Contains(l.Header) || l.Contains(c.loop.Header)
+		}
+
+		if in {
+			for k := range c.t.Width() {
+				used[c.register+k] = true
+			}
+		}
+	}
+
+	longest, run := 0, 0
+
+	for r := firstCellRegister; r <= lastCellRegister; r++ {
+		if used[r] {
+			run = 0
+
+			continue
+		}
+
+		run++
+		longest = max(longest, run)
+	}
+
+	for _, p := range s.promised {
+		if p.loop.Contains(l.Header) || l.Contains(p.loop.Header) {
+			longest -= p.width
+		}
+	}
+
+	return longest
+}
+
+// has reports whether the allocator would give cell c a register.
+func (s *spareRegisters) has(c *ir.Cell) bool {
+	s.ask()
+
+	for _, cand := range s.a.candidates {
+		if cand.cell == c {
+			return cand.register != 0
+		}
+	}
+
+	return false
+}
+
+// commonLoop is the smallest loop that has every one of the blocks, nil if
+// no loop has them all.
+func commonLoop(g *Graph, blocks []*ir.Block) *Loop {
+	var common *Loop
+
+	for i, b := range blocks {
+		l := g.LoopOf(b)
+
+		if i == 0 {
+			common = l
+
+			continue
+		}
+
+		for common != nil && !common.Contains(b) {
+			common = common.Parent
+		}
+	}
+
+	return common
+}
+
+// worthCommon reports whether value v is available, from another block, at
+// one of the statements that compute it, and reading it from one place
+// saves more than it costs: "What it's worth", at the top of the file. It
+// notes in v whether that place is counted as a register. A value that is
+// only ever repeated inside one block is cse.go's, which knows more about a
+// block than this does (an operation done in place).
+func worthCommon(g *Graph, v *commonValue, spare *spareRegisters) bool {
+	var (
+		across = false
+		loaded = !computed(v.e)
+		blocks []*ir.Block
+	)
+
+	for _, site := range v.sites {
+		if site.available || site.sure {
+			across = across || site.across
+			blocks = append(blocks, site.block)
+		}
+	}
+
+	if !across {
+		return false
+	}
+
+	// In a register: a holder that the allocator gives one; a new
+	// temporary, if one loop has every use and the allocator can spare the
+	// registers through it.
+	if v.holder != nil {
+		v.register = spare.has(v.holder.Cell)
+	} else {
+		v.loop = commonLoop(g, blocks)
+		v.register = v.loop != nil && spare.through(v.loop) >= v.e.Type().Width()
+	}
+
+	// What it saves: each statement's uses, counted ten times for each
+	// loop the statement is in.
+	var saved saving
+
+	for _, site := range v.sites {
+		if !site.available && !site.sure {
+			continue
+		}
+
+		w, cost := 1, costOf(v.e)
+
+		if l := g.LoopOf(site.block); l != nil {
+			w, cost = loopWeight(l.Depth), costInLoop(v.e)
+		}
+
+		uses := site.uses
+
+		if !site.available {
+			// The statement that makes the value: one that already stores
+			// it in its holder does so as before. Otherwise it is made
+			// for whichever of the statement's uses that costs least: an
+			// index, an operand, then a store.
+			first := useStored
+
+			for _, kind := range []useKind{useIndexed, useOperand} {
+				if uses[kind] > 0 {
+					first = kind
+
+					break
+				}
+			}
+
+			uses[first]--
+
+			if v.holder == nil {
+				saved = saved.add(made(first, loaded, v.register), w)
+			}
+		}
+
+		for kind, n := range uses {
+			saved = saved.add(reused(useKind(kind), cost, loaded, v.register), w*n)
+		}
+	}
+
+	// It must cost no references and save something overall; and in a
+	// register it must cost no instructions either (the top of the file
+	// says why).
+	return saved.references >= 0 && saved.instructions+saved.references >= 1 && !(v.register && saved.instructions < 0)
+}
+
+// rewrite has every statement that computes one of the values read it from
+// one place. For a value with a holder, that is the holder, and the
+// statement that stores it there stays as it is. For any other it is a new
+// temporary, made just before each statement that computes the value where
+// it isn't available.
+func (c *commoner) rewrite(taken []*commonValue) {
+	// step is one statement's change for one value; make says the value is
+	// computed there, into place.
+	type step struct {
+		at    int
+		key   string
+		e     ir.Expr
+		place *ir.Mem
+		make  bool
+	}
+
+	steps := map[*ir.Block][]step{}
+
+	var blocks []*ir.Block
+
+	for _, v := range taken {
+		place := v.holder
+
+		if place == nil {
+			c.named++
+
+			temp := newTemporary(c.r, commonPrefix+strconv.Itoa(c.named), v.e.Type())
+			place = &ir.Mem{Cell: temp, T: temp.T}
+		}
+
+		for _, site := range v.sites {
+			if !site.available && (!site.sure || v.holder != nil) {
+				continue
+			}
+
+			if steps[site.block] == nil {
+				blocks = append(blocks, site.block)
+			}
+
+			steps[site.block] = append(steps[site.block], step{site.at, v.key, v.e, place, !site.available})
+		}
+	}
+
+	for _, b := range blocks {
+		list := steps[b]
+
+		// From the block's end, so that a statement put in doesn't move
+		// one still to be changed.
+		slices.SortStableFunc(list, func(x, y step) int { return y.at - x.at })
+
+		for first := 0; first < len(list); {
+			// The steps of one statement: it is changed for each value,
+			// and then the values made there go in before it.
+			last := first
+			for last < len(list) && list[last].at == list[first].at {
+				last++
+			}
+
+			at := list[first].at
+
+			var from ast.Stmt
+			if at < len(b.Stmts) {
+				from = b.Stmts[at].Source()
+			} else {
+				from = b.End.Source()
+			}
+
+			var made []ir.Stmt
+
+			for _, st := range list[first:last] {
+				rep := &replacer{key: st.key, with: &ir.Load{Mem: st.place}}
+				rep.rewrite(b, at, at)
+
+				if st.make {
+					made = append(made, ir.NewAssign(from, st.place, st.e))
+				}
+			}
+
+			b.Stmts = slices.Insert(b.Stmts, at, made...)
+			first = last
+		}
+	}
+}

@@ -1,8 +1,9 @@
 # Phase 206 — FORTRAN performance
 
 **Status:** done 2026-12-26 (subtasks 1 to 6, 10, 11, and 13; 7 and 12 in
-part; 8 and 9 not done: "Where things stand"; subtasks 6 and 10 were taken
-up after the close-out, at the author's word). Planned 2026-12-25, at the author's request: do
+part; 8 not done; 9 tried, measured, and not adopted: "Where things
+stand"; subtasks 6, 9, and 10 were taken up after the close-out, at the
+author's word). Planned 2026-12-25, at the author's request: do
 for the FORTRAN compiler what Phase 205 did for PL/I, with that phase as
 the template. Needs Phase 84 (the FORTRAN optimizer), whose decisions
 stand here unless a decision below says otherwise. No FORTRAN compiler on
@@ -91,8 +92,16 @@ it was written for.
   that only reads and stores through its dummy stays "taken for good"
   (Phase 84's Decision 7). Expansion took the commonest cases, since an
   expanded call passes nothing. Not started.
-- **9, common values across blocks:** Phase 205 has it for PL/I
-  (`pli/opt/commonvalues.go`) to work from. Not started.
+- **9, common values across blocks:** built after the close-out,
+  measured four ways, and not adopted (the log's last entry). Made safe,
+  it saves 0.03% of FCALC's instructions and nothing in the kernels;
+  made bolder, it trades instructions for references in the two kernels
+  it changes and upsets the allocator's choices in others. The pass as
+  it was tried is `testdata/opt206/measure/commonvalues.go.txt`. What
+  would change the answer: more registers for a loop than six, or an
+  element whose subscript changes with the loop held through one
+  iteration (a store and the reads after it in other blocks:
+  `stencil`'s `N(I,J)`), which is a different pass.
 - **10, an array element held in a register through its loop:** done
   after the close-out (the log's last entry). What it left: an element
   is held only where the loop's first iteration is sure to use it before
@@ -450,7 +459,8 @@ changes the subtask named. **The author reviewed the first four on
 8. **What a call can reach:** arguments confined to procedures of the
    compilation; an I/O statement taken to touch only what it is given.
    *(Not done.)*
-9. **Common values across blocks.** *(Not done.)*
+9. **Common values across blocks.** *(Tried 2026-12-26, after the
+   close-out, and not adopted: the log's last entry.)*
 10. **Loops:** an array element held in a register through its loop.
     (done 2026-12-26, after the close-out)
 11. **Calls expanded in line:** module procedures, internal procedures,
@@ -1062,3 +1072,90 @@ changes the subtask named. **The author reviewed the first four on
     were (three programs hold an element, for 44 references). FCALC is
     unchanged to the instruction: its loops' elements are records of 32
     and 96 bytes, changed by calls.
+- **2026-12-26, subtask 9: common values across blocks, tried and not
+  adopted** (with subtask 10, at the author's word).
+  - **What was built.** A pass on the textbook plan, as Phase 205's
+    `pli/opt/commonvalues.go` is: for each value cse.go would take (an
+    operation, an element, a dummy argument's value), which statements
+    compute it; "available expressions" by block (a statement that
+    computes a value makes it available, a store or call that may change
+    what it reads takes it away, a block starts with what every block
+    before it ends with, nothing at an entry); and for a value computed
+    where it is already available from another block, a temporary `$G1`,
+    made before each statement that computes the value where it isn't
+    available and read by every other. Nothing is computed on a path
+    that didn't compute it. The corpora and the kernels printed the same
+    both ways in each form below; the random programs weren't run with
+    it, and it has no tests of its own, which adopting it would have
+    needed.
+  - **What it measured,** against the tree after subtask 10. Four forms,
+    each a correction of the one before:
+    1. *After loop invariants, a temporary in a loop counted as in a
+       register, costs by cse.go's `costOf`.* `subs` +32.4% instructions
+       and -24.8% references, `textk` +16.1% and -16.2%, `elemloop`
+       +1.2% and -6.6%; of the corpora, `solver` 10,029 references more
+       and `sorter` 9,302. The bubble sort shows why:
+       `IF (A(J) .GT. A(J+1))` and then the swap. The test was one
+       `CMPF` of two elements; with both in temporaries it is two loads
+       and a `CMPF`, on every iteration, to save two reads when the
+       elements are swapped.
+    2. *Costs counted as the allocator leaves a loop, and no temporary
+       that costs an instruction.* `costOf` counts a subscript `J` as a
+       load and a read, which in a loop it isn't, so a reuse looked as if
+       it saved an instruction. With that right the sort and `textk` are
+       left alone: the kernels -0.1% instructions and -0.3% references
+       (`elemloop` -6.6% references). But `solver` still 6,021 references
+       more: its temporaries, REAL\*8, got no registers, and a temporary
+       in memory is a read at every use where the loop's own operands
+       are in registers.
+    3. *The allocator asked.* The pass had the allocator list its
+       candidates and choose (changing nothing), and counted a temporary
+       as in a register only where a loop had one to spare. That answer
+       changes once webs has run, so a second run of the passes differed
+       (`TestPassesOnCorpus`), and the pass moved to just before the
+       allocator, with a rule for a value cse.go had already put in a
+       temporary (read it from there). `elemloop` then -0.8%
+       instructions and +5.8% references: sharing `I + $H7` took away
+       one of the two uses of `$H7` (J\*60) in the inner loop, the
+       allocator weighed J above it, and `$H7` was read from memory 60
+       times for each time J is used. The allocator counts ten
+       iterations a loop; this one has sixty. `sieve` (Fortran 90's)
+       10,200 references more, `solver` 2,010; FCALC 21,901 instructions
+       fewer (0.03%).
+    4. *A register to spare beyond the one needed, and no reuse of a
+       block's temporary in a loop.* The kernels unchanged to the
+       instruction; FCALC 64,535,113 instructions (21,786 fewer, 0.03%)
+       and 99,491,827 references (8,489 fewer), its image 512 bytes
+       larger; `solver` 2,010 references more.
+  - **Why it doesn't pay here,** where it did for PL/I. Phase 205's
+    allocator colours every temporary's life over R0 to R11, and a
+    shared value nearly always has a register. FORTRAN's has R6 to R11,
+    given by weight to the loop's variables, bases, and stepped indexes
+    first; a new temporary gets one only if one is left, and takes one
+    from something else if its weight says so, rightly or not. The
+    commonest case in a loop is a value in a test that the statement
+    under the test uses again, which saves only when the test is true.
+    And outside loops, where a temporary is in memory, a value has to be
+    read in four blocks to earn its store. Phase 84's survey said the
+    same of its corpus ("across blocks the survey found no case worth
+    the machinery", cse.go), and this phase's Part A listed the waste
+    without measuring it.
+  - **Not adopted.** A pass of 1,000 lines that saves 0.03% where it is
+    safe and loses where it isn't is a cost to every later change of the
+    optimizer. The tree is as subtask 10 left it. The pass in its third
+    form, the fullest, is `testdata/opt206/measure/commonvalues.go.txt`,
+    with how to put it back.
+  - **Worth keeping from it:**
+    - `costInLoop` (in that file): what an expression costs in a loop
+      once the allocator has run. cse.go decides what is worth a
+      temporary in a loop with `costOf`, which counts every scalar as a
+      read from memory; whether that makes it take values it shouldn't
+      wasn't measured.
+    - The allocator's weight of ten for each loop is a guess that a
+      loop of sixty iterations makes wrong by six times. A DO loop with
+      constant limits says how many it runs.
+    - What cross-block sharing can't do, and `stencil` and the bubble
+      sort want, is an element held through one iteration from its
+      first use to its last, stores included (`N(I,J) = 0`, then
+      `N(I,J) = 1` under a test, then `LIVE + N(I,J)`): subtask 10 for
+      a subscript that changes with the loop.

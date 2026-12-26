@@ -10116,8 +10116,16 @@ its loops update are records of 32 and 96 bytes, and calls change them.
 ### What the phase left
 
 The phase doc lists what was planned and not done, with the reason for
-each: common values across blocks, and treating a local
-that is passed to a procedure of the same file as touched only during the
-call. For FCALC, the next large gain is expansion across files, which
+each. Treating a local that is passed to a procedure of the same file as
+touched only during the call was not started. Sharing a value that two
+blocks compute (common values across blocks) was built and measured, and
+was not adopted. A shared value needs a register for its temporary. The
+allocator has six registers for a loop, and the loop's own variables and
+array addresses usually take them. A temporary that gets no register is
+read from memory at every use, which costs more than computing the value
+again from operands that are in registers. Where the pass was made safe,
+it saved 0.03% of the instructions of FCALC and changed no kernel. The
+phase doc has the four forms that were measured, and
+`testdata/opt206/measure/commonvalues.go.txt` is the pass. For FCALC, the next large gain is expansion across files, which
 needs a module file that carries the code of small procedures.
 

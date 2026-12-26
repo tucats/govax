@@ -36,6 +36,10 @@ What `docs/planning/PHASE-206 - FORTRAN performance.md` measures with.
     FCALC's MACRO files into `DUMP_OUT`; `kdump_test.go.txt` (as
     `internal/fortran/kdump_test.go`) the MACRO of the files `KDUMP_SRC`
     names into `KDUMP_OUT`.
+  - `commonvalues.go.txt` is not a measuring aid but a pass that was
+    measured: subtask 9's "common values across blocks", which the phase
+    built and did not adopt (the phase doc's log says why). Its first
+    lines say how to put it back to measure it again.
   - `measure.sh.txt` is the script the phase runs after each change: it
     copies the compiler's packages from the repository into the clone,
     runs the kernels, the corpora, and FCALC there, and prints each

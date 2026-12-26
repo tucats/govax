@@ -3686,7 +3686,8 @@ instructions and make 42.3% fewer references, the corpora 0.1% and 0.9%
   missed (liveness taking a store to an element for an overwrite of its
   whole record) was found by a kernel, and they now cover it.
 - **Left** (the phase doc's "Where things stand"):
-  common values across blocks, a local passed to a procedure of the file kept in a
+  common values across blocks (built, measured, and not adopted: 0.03%
+  of FCALC's instructions where it is safe), a local passed to a procedure of the file kept in a
   register between the calls, expansion across files, a VMS round for the
   six new corpus programs.
 
