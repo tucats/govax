@@ -375,6 +375,34 @@ func TestLongNames(t *testing.T) {
 	}
 }
 
+// TestLabelNamedAsVariable checks that a statement label and a variable
+// whose name is the label's symbol (L10 and 10) get different symbols: both
+// were unit.L10, which MACRO refused.
+func TestLabelNamedAsVariable(t *testing.T) {
+	out := generate(t, "T.FOR",
+		"      SUBROUTINE S(L20)",
+		"      INTEGER L10, L20",
+		"      L10 = 0",
+		"   10 L10 = L10 + 1",
+		"      IF (L10 .LT. 5) GO TO 10",
+		"   20 L20 = L10",
+		"      IF (L20 .LT. 3) GO TO 20",
+		"   30 CONTINUE",
+		"      IF (L20 .LT. 2) GO TO 30",
+		"      END")
+	assemble(t, "a label named as a variable", out)
+
+	text := strings.Join(out, "\n")
+
+	// The variables keep their names, the labels that would collide get a
+	// period, and a label with no such variable is as it always was.
+	for _, want := range []string{"S.L10:\t.BLKL", "S.L.10:", "S.L.20:", "S.L30:", "BRW\tS.L.10", "S.L20 = 4"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in:\n%s", want, text)
+		}
+	}
+}
+
 // TestTexts checks character constants' .ASCII operands: a delimiter
 // the text doesn't hold, a character that doesn't print as its code,
 // long texts on several lines; and that MACRO assembles each into the

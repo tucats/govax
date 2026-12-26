@@ -365,6 +365,11 @@ func (g *routineGen) noteRotated(b *ir.Block) {
 
 // blockLabel is the label of block b: unit.Ln for the block that starts
 // at FORTRAN label n, the compiler's unit.$n for another.
+//
+// A routine may have a variable named L10 as well as a statement labeled
+// 10, and both would be unit.L10. The label is then unit.L.10: a period
+// can't be part of a FORTRAN name, so nothing else of the routine's is
+// named that.
 func (g *routineGen) blockLabel(b *ir.Block) string {
 	if l, ok := g.labels[b]; ok {
 		return l
@@ -373,7 +378,12 @@ func (g *routineGen) blockLabel(b *ir.Block) string {
 	var l string
 
 	if b.Label != 0 {
-		l = g.names.symbol("L" + strconv.Itoa(b.Label))
+		name := "L" + strconv.Itoa(b.Label)
+		if g.variableNamed(name) {
+			name = "L." + strconv.Itoa(b.Label)
+		}
+
+		l = g.names.symbol(name)
 	} else {
 		l = g.newLabel()
 	}
@@ -381,6 +391,24 @@ func (g *routineGen) blockLabel(b *ir.Block) string {
 	g.labels[b] = l
 
 	return l
+}
+
+// variableNamed reports whether the routine has a variable or a dummy
+// argument named name, whose symbol a label must keep clear of.
+func (g *routineGen) variableNamed(name string) bool {
+	for _, c := range g.r.Cells {
+		if c.Name == name {
+			return true
+		}
+	}
+
+	for _, p := range g.r.Params {
+		if p.Name == name {
+			return true
+		}
+	}
+
+	return false
 }
 
 // descriptorFieldNote is the comment for storing what the compiler knows of a

@@ -296,7 +296,7 @@ changes the subtask named.
 
 1. **Survey:** the kernels, the baseline, this Part A. (done 2026-12-25)
 2. **Random programs both ways:** the generator and its test, first, so
-   that every later pass is held to it.
+   that every later pass is held to it. (done 2026-12-25)
 3. **Block moves:** a function's value built where it is assigned; a
    record moved in pieces; entry masks that no longer save R2 to R5.
 4. **Variables nothing reads after RETURN** (Decision 2): their stores
@@ -328,3 +328,31 @@ changes the subtask named.
   agreed on the first run, compiled both ways. FCALC profiled by routine
   and by instruction in a scratch clone with Phase 205's measuring patch.
   The kernels join `TestFortranPrograms`.
+- **2026-12-25, subtask 2:** `TestFortranOptimizerRandom`
+  (`internal/console/fortranrandom_test.go`): a module and a main program
+  in free form, with module procedures that take arguments by reference,
+  internal procedures that change the main program's variables by host
+  association, a recursive function, derived types assigned whole and
+  returned by functions (to variables, elements, and a function's own
+  argument), arrays and overlapping sections, CHARACTER substrings that
+  overlap, a pointer and its target, two arrays that share storage, and
+  procedure variables that carry a value from one call to the next. A
+  value's bound is kept as it is written, so nothing overflows, and the
+  programs keep the standard's rules for arguments, which the optimizer
+  relies on. 64 run in a plain `go test` (2 seconds); `GOVAX_FTN_RANDOM=800`
+  runs that many in 13. Phase 84's optimizer passes 800; with one of its
+  rules broken on purpose (a local whose address is taken, not reread
+  after a call), 8 of 200 programs print something else.
+  - **Found on the way, a bug older than the phase:** a variable named
+    `L40` and a statement labeled 40 in one program unit were both the
+    MACRO symbol `unit.L40`, and the program didn't assemble (COMPILERBUG),
+    with or without `/OPTIMIZE`. The third random program had both. The
+    label is `unit.L.40` where a variable or a dummy argument has its
+    name (`codegen`'s `blockLabel`, `TestLabelNamedAsVariable`); no other
+    program's code changes.
+  - **`TestNoF90Unchanged`** holds every fixed-form source under
+    `testdata` to a digest of what the compiler makes of it, each way of
+    compiling (`internal/fortran/testdata/nof90.sum`). The new kernels'
+    digests are added here (the plan's commit left them out, and the test
+    failed until this one). Each later subtask that changes `/OPTIMIZE`'s
+    code rewrites the file, and its `noopt` lines must not change.
