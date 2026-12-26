@@ -83,3 +83,27 @@ func TestIOCount_null(t *testing.T) {
 		t.Errorf("buffered %d, direct %d; want 0, 1", env.Process.BufferedIO, env.Process.DirectIO)
 	}
 }
+
+// TestIOCount_kinds: which devices' I/O is direct. A tape's is, as a
+// disk's is (unconfirmed against VMS: no probe measured a tape's counts);
+// a terminal's and a mailbox's are buffered.
+func TestIOCount_kinds(t *testing.T) {
+	cases := []struct {
+		name   string
+		device *iodev.Device
+		direct bool
+	}{
+		{"no device", nil, false},
+		{"terminal", &iodev.Device{DevClass: iodev.DeviceClassTT}, false},
+		{"mailbox", &iodev.Device{DevClass: iodev.DeviceClassMailbox}, false},
+		{"null", &iodev.Device{DevClass: iodev.DeviceClassMailbox, DevType: iodev.DeviceTypeNull}, true},
+		{"disk", &iodev.Device{DevClass: iodev.DeviceClassDisk}, true},
+		{"tape", &iodev.Device{DevClass: iodev.DeviceClassTape}, true},
+	}
+
+	for _, c := range cases {
+		if got := isDirectIO(c.device); got != c.direct {
+			t.Errorf("%s: direct %v, want %v", c.name, got, c.direct)
+		}
+	}
+}

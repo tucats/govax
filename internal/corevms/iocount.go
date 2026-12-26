@@ -15,7 +15,8 @@ import iodev "github.com/tucats/govax/internal/io"
 // Which kind a request is depends on its device's driver. A disk's
 // transfers are direct I/O, and so, on VMS 7.3, is a write to the null
 // device (testdata/probe49, step 8); a terminal's and a mailbox's are
-// buffered.
+// buffered. A tape's are direct too, as a VMS magtape driver's
+// transfers are; no probe has measured a tape's counts (unconfirmed).
 //
 // govax counts:
 //
@@ -67,7 +68,18 @@ func (env *Environment) countIO(direct bool) {
 }
 
 // isDirectIO reports whether I/O to d is direct, not buffered: a disk,
-// or the null device.
+// a tape, or the null device.
 func isDirectIO(d *iodev.Device) bool {
-	return d != nil && (d.DevClass == iodev.DeviceClassDisk || d.DevType == iodev.DeviceTypeNull && d.DevClass == iodev.DeviceClassMailbox)
+	if d == nil {
+		return false
+	}
+
+	switch d.DevClass {
+	case iodev.DeviceClassDisk, iodev.DeviceClassTape:
+		return true
+	case iodev.DeviceClassMailbox:
+		return d.DevType == iodev.DeviceTypeNull
+	}
+
+	return false
 }

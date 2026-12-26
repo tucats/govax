@@ -22,13 +22,13 @@ import (
 //     (a field both the program and the translation give is an error);
 //  2. the default name (FAB$L_DNA), translated the same way;
 //  3. the related file's resultant string (NAM$L_RLF), for the device,
-//     directory, name, and type (with FAB$V_OFP, the directory, name,
-//     and type only);
+//     directory, name, and type (with FAB$V_OFP, the name and type
+//     only);
 //  4. the process defaults: SYS$DISK's device and the default directory.
 //
-// A relative directory ("[.SUB]", "[-]") is applied to the directory the
-// later sources give. A field no source gives is empty: no name, a type
-// of ".", and a version of ";".
+// A relative directory ("[.SUB]", "[-]") is applied to the process's
+// default directory, not to a directory a later source gives. A field
+// no source gives is empty: no name, a type of ".", and a version of ";".
 //
 // A device can bring a root with it: a directory ending in a period,
 // "_DUA1:[USERS.SMITH.]", which then looks like the volume's master file
