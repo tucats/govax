@@ -918,12 +918,18 @@ type (
 	// Moved, also an optimizer's, is the statement a value was taken from when it
 	// was moved out of a loop, whose line the MACRO file's comment names; Source is
 	// then where the code now is.
+	//
+	// Steps, lowering's, says the statement steps a DO loop's variable, a
+	// Long, by a constant: I = I + 1. An optimizer that follows the ranges of
+	// values (opt's ranges.go) takes that sum not to overflow, the
+	// language's rule for a DO variable, where any other sum may wrap.
 	Assign struct {
 		origin
 		Dst     *Mem
 		Src     Expr
 		InPlace bool
 		Moved   ast.Stmt
+		Steps   bool
 	}
 
 	// CharMove is Dst = Src for CHARACTER values (section 3.3 of the

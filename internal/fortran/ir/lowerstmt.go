@@ -589,6 +589,10 @@ func (l *lowerer) countedLoop(name string, v *sema.Symbol, start, limit, step se
 
 	// The optimizer's loop forms take a loop's end to say when its count runs out, or a
 	// test for no trips to have kept it from starting: not so for a one-trip loop.
+	if _, ok := by.(*Const); ok && t == Long {
+		advance.Steps = true
+	}
+
 	if c, ok := by.(*Const); ok && t == Long && last.Type() == Long && !oneTrip {
 		l.r.Counted = append(l.r.Counted, &CountedLoop{
 			Var: place, Limit: last, Step: c.Int(), Count: count,

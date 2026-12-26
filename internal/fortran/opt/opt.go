@@ -36,6 +36,10 @@ type Pass struct {
 //   - temporaries again: a branch forward settled may have parted two of
 //     a temporary's uses, one of which dead code can then take out;
 //   - dead code (deadcode.go): stores whose value nothing reads taken out;
+//   - ranges (ranges.go): what follows from knowing between which numbers
+//     an integer lies: MOD by a power of two made a mask, a test that can
+//     only come out one way made a jump, a subscript check that can't fail
+//     taken away;
 //   - moves (moves.go): a record or a string of a known length moved a
 //     quadword at a time, MOVQ, where MOVC3's care for overlapping places
 //     isn't needed;
@@ -60,7 +64,9 @@ type Pass struct {
 // limits must see lowering's loops as written; temporaries comes before
 // every pass that follows a temporary's value; results comes before dead
 // code, which takes out the temporaries it leaves unused; moves comes after
-// forward, which makes lengths constants; registers comes after the
+// forward, which makes lengths constants; ranges comes after forward and
+// dead code, whose constants it reads, and runs them again where it finds
+// something; registers comes after the
 // passes that recognize places by their form in memory, which a place
 // moved to a register no longer has).
 var Passes = []Pass{
@@ -72,6 +78,7 @@ var Passes = []Pass{
 	{"unreachable", Unreachable},
 	{"temporaries again", Temporaries},
 	{"dead code", DeadCode},
+	{"ranges", Ranges},
 	{"moves", Moves},
 	{"deferred indexes", DeferredIndexes},
 	{"loop invariants", LoopInvariants},

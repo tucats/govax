@@ -10002,10 +10002,54 @@ those end a life. The general lesson is that a place answers "what might
 this touch?", which is the right question for a conflict and the wrong
 one for an overwrite.
 
+### Ranges of integers
+
+MOD has no instruction on a VAX, so lowering writes its definition: a
+division, a multiplication, and a subtraction. For a value that is not
+negative, MOD by a power of two is one `BICL3`. The difficulty is in
+knowing that the value is not negative.
+
+`opt/ranges.go` finds, for each longword variable at each block, an
+interval that holds its value. The analysis is the textbook one, and the
+file explains it for a reader who has not met it:
+
+- An assignment gives its variable the interval of the value assigned,
+  computed from the intervals of the operands.
+- A test narrows the interval of what it tested on each exit.
+- Where two paths meet, a variable has the smallest interval that holds
+  both.
+- A loop is solved by iteration. A bound that keeps moving is widened to
+  the end of the range of a longword, and two more passes without
+  widening then narrow it again by the tests of the loop.
+
+Three points took care:
+
+- **Overflow.** VAX FORTRAN does not trap integer overflow, and programs
+  depend on the wrap. So an interval that can pass either end of a
+  longword is no interval at all. The one exception is the statement that
+  increments a DO variable, which lowering marks (`ir.Assign.Steps`):
+  without that exception, a loop to a limit N would reveal nothing about
+  I, because I + 1 can wrap when N is the largest longword.
+- **Where to widen.** The first version widened at any block whose
+  intervals kept growing. A block inside a loop holds what the test of
+  the loop left of the widened interval, and widening it again discarded
+  the work of the test. Widening now happens only at the blocks that a
+  path returns to.
+- **The second run.** The passes must find nothing to do when they run a
+  second time (`TestPassesOnCorpus`). The pass reads the constants that
+  `forward` found, and it leaves `forward` and `dead code` new work when
+  it settles a test. Neither position in the list satisfies the rule, so
+  the pass runs those passes again itself after a round that changed
+  something, and then runs again.
+
+The pass saves instructions and no memory references, so FCALC hardly
+changed. The `intmix` kernel, which is integer arithmetic throughout,
+executes 27% fewer instructions.
+
 ### What the phase left
 
 The phase doc lists what was planned and not done, with the reason for
-each: regrouping constants in expressions, common values across blocks, an
+each: common values across blocks, an
 array element held in a register through its loop, and treating a local
 that is passed to a procedure of the same file as touched only during the
 call. For FCALC, the next large gain is expansion across files, which

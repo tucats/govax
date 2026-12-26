@@ -2584,13 +2584,15 @@ procedures are expanded in line:
 
 | Program | `/NOOPTIMIZE` | `/OPTIMIZE` | Instructions | Data reads, before and after |
 |---|---:|---:|---:|---|
-| Matrix multiply, 60 by 60 | 3,101,670 | 696,635 | −77.5% | 3,034,069 to 579,193 |
-| Sieve, ten times | 5,785,941 | 3,051,303 | −47.3% | 3,611,524 to 340,200 |
-| Sort and dot product on dummy arguments | 6,876,958 | 1,842,988 | −73.2% | 7,592,672 to 1,327,295 |
-| Small procedures called in loops | 2,272,426 | 1,329,607 | −41.5% | 2,532,844 to 694,487 |
-| Records built, copied, and returned by functions | 719,708 | 372,820 | −48.2% | 1,958,181 to 420,347 |
-| A game of DUNGEON | 6,575,149 | 4,168,163 | −36.6% | 6,157,539 to 3,241,669 |
+| Matrix multiply, 60 by 60 | 3,101,670 | 696,635 | −77.5% | 2,860,141 to 447,727 |
+| Sieve, ten times | 5,785,941 | 3,051,303 | −47.3% | 3,428,764 to 201,120 |
+| Sort and dot product on dummy arguments | 6,876,958 | 1,842,988 | −73.2% | 5,871,618 to 1,210,542 |
+| Small procedures called in loops | 2,272,426 | 1,329,607 | −41.5% | 2,216,185 to 537,831 |
+| Records built, copied, and returned by functions | 719,708 | 366,819 | −49.0% | 1,751,288 to 243,102 |
+| A game of DUNGEON | 6,575,149 | 4,164,427 | −36.7% | 5,179,940 to 2,672,781 |
 
+The data reads are the reads that the instructions of the program make
+of their operands. They do not include the fetching of the instructions.
 A program that spends its time in input and output gains less, since that
 time is spent in FTNRTL. Except for DUNGEON, these programs are in
 `testdata/opt84/kernels` and `testdata/opt206/kernels`.
@@ -2720,6 +2722,34 @@ the following:
 - **The value of a function is used where the call leaves it.** In
   `IF (ODD(I)) N = N + 1`, the branch tests R0 directly after the call.
   `K = TWICE(I) + 1` adds to R0 and stores the sum.
+- **The range of each integer is followed.** The optimizer works out, for
+  each INTEGER\*4 variable at each statement, the lowest and the highest
+  value that the variable can have there. A DO variable that starts at 1
+  is never negative. A value that `IAND` masks has an upper limit. A test
+  narrows the range on each of its exits, so K is at most 100 in the body
+  of a loop that begins `IF (K .GT. 100) GO TO 20`. The optimizer uses the
+  ranges as follows:
+  - `MOD(I, 8)` is one instruction that keeps the low three bits
+    (`BICL3 #-8`), in place of a division, a multiplication, and a
+    subtraction, when I cannot be negative and the divisor is a power of
+    two. When the value is already smaller than the divisor, MOD
+    disappears.
+  - `MOD(N, 2) .EQ. 0` is a test of the low bit (`BLBS` or `BLBC`),
+    whatever the sign of N. So is a test of `MOD(N, 8)` against 0.
+  - A test that can have only one outcome is removed, with the statements
+    that can then never run. `IABS` of a value that is not negative costs
+    nothing.
+  - Under `/CHECK=BOUNDS`, the check of a subscript that is certain to be
+    within its dimension is omitted.
+  - Constants that are multiplied in turn are multiplied once: `2*T*4` is
+    `T*8`.
+
+  An integer sum or product that can pass the largest or smallest
+  INTEGER\*4 value wraps, with or without `/OPTIMIZE`, unless
+  `/CHECK=OVERFLOW` is specified. The optimizer therefore assumes nothing
+  about the result of such an operation. A variable that is in COMMON, is
+  VOLATILE, shares storage through EQUIVALENCE, or has its address passed
+  to a routine has no known range.
 - **Calls of small procedures are expanded in line.** The code of the
   procedure is written where the call was, with the arguments of the call
   in place of its dummy arguments, and no call is made. In AVERAGE, from
@@ -2836,6 +2866,12 @@ program that breaks these rules can print something different with
   way: `/OPTIMIZE` runs the loop as the formula of the language manual
   specifies, but the count of `/NOOPTIMIZE` overflows, so the loop does not
   run.
+- **A DO variable that does not overflow.** The optimizer assumes that
+  incrementing the control variable of a DO loop never wraps, although any
+  other sum can. In the loop of the previous item that never ends, I
+  wraps to a negative value, and the optimizer still computes an
+  expression such as `MOD(I, 8)` as it would for a value that is not
+  negative.
 
 **Changes that only VOLATILE can declare.** The optimizer cannot anticipate
 an AST routine or a condition handler. A variable that an AST routine

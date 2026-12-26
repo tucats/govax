@@ -1,0 +1,11 @@
+UP     346    1047
+LIMIT    1955      38
+SIGNED       0     162
+PARITY      17       9      18       5
+DOWN      18       0       0
+GOTO    3679     103
+WRAP     -22     802
+MASK  116428
+SETTLED      31
+CHANGED      -1      -1      -1
+  $STATUS == "%X00000001"

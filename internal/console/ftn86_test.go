@@ -268,8 +268,8 @@ var ftn86VMSDifferences = map[string]string{
 
 // ftn86AwaitingVMS are corpus programs newer than VMS's last run of the procedure, which
 // the next VMS round is to run. Round 7, Phase 114's, ran them all; OPTCALLS,
-// OPTINLINE, and OPTLIVES are Phase 206's, written since.
-var ftn86AwaitingVMS = []string{"OPTCALLS", "OPTINLINE", "OPTLIVES"}
+// OPTINLINE, OPTLIVES, and OPTRANGES are Phase 206's, written since.
+var ftn86AwaitingVMS = []string{"OPTCALLS", "OPTINLINE", "OPTLIVES", "OPTRANGES"}
 
 // ftn86NewModules are FTNRTL's modules newer than VMS's last run of the procedure, each a
 // MACRO command, and a success in $STATUS, more in govax's FTNRTL section than in VMS's

@@ -934,9 +934,13 @@ The second and third steps did little for FCALC and more for the kernels
 kernels (`leaves` -73.5%, `intmix` -57.5%), and `dtypes`, FCALC's shape
 in small, went from -59.9% after the first step to -86.1% at the end.
 
-The result: the kernels -6.0% instructions and -36.2% references; the
+A last step, the ranges of integers (MOD by a power of two made a mask,
+tests settled), takes instructions and no references: `intmix` went from
+-1.6% instructions to -27.3%, and FCALC lost 30,000 of its 64 million.
+
+The result: the kernels -8.6% instructions and -36.2% references; the
 corpora -0.1% and -0.9% (they spend their time in FTNRTL's formatted
-I/O); FCALC -12.0% and -69.8%, its image 13.8% larger for the expanded
+I/O); FCALC -12.0% and -69.8%, its image 13.6% larger for the expanded
 calls. What is left of FCALC's references is mostly calls from one module
 to another, each module a file of its own, which a compiler that sees one
 file can't expand. `planning/PHASE-206 - FORTRAN performance.md` has each

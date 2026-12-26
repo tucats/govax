@@ -937,7 +937,7 @@ func (c *copier) stmt(st ir.Stmt) ir.Stmt {
 		c.stores(st.Dst)
 
 		n := ir.NewAssign(st.Source(), c.mem(st.Dst), c.expr(st.Src))
-		n.InPlace, n.Moved = st.InPlace, st.Moved
+		n.InPlace, n.Moved, n.Steps = st.InPlace, st.Moved, st.Steps
 
 		if c.assigns != nil {
 			c.assigns[st] = n

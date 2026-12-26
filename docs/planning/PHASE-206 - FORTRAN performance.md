@@ -1,7 +1,8 @@
 # Phase 206 — FORTRAN performance
 
-**Status:** done 2026-12-26 (subtasks 1 to 5, 11, and 13; 7 and 12 in
-part; 6, 8, 9, and 10 not done: "Where things stand"). Planned 2026-12-25, at the author's request: do
+**Status:** done 2026-12-26 (subtasks 1 to 6, 11, and 13; 7 and 12 in
+part; 8, 9, and 10 not done: "Where things stand"; subtask 6 was taken up
+after the close-out, at the author's word). Planned 2026-12-25, at the author's request: do
 for the FORTRAN compiler what Phase 205 did for PL/I, with that phase as
 the template. Needs Phase 84 (the FORTRAN optimizer), whose decisions
 stand here unless a decision below says otherwise. No FORTRAN compiler on
@@ -36,23 +37,25 @@ Done 2026-12-26. Against the compiler as the phase found it
 
 | | Before | After | |
 |---|---:|---:|---:|
-| The fifteen kernels, instructions | 16,532,837 | 15,541,703 | -6.0% |
+| The fifteen kernels, instructions | 16,532,837 | 15,103,586 | -8.6% |
 | The fifteen kernels, references | 17,516,690 | 11,172,093 | -36.2% |
 | The corpora, instructions | 52,025,501 | | -0.1% |
 | The corpora, references | 71,730,071 | | -0.9% |
-| FCALC, instructions | 73,353,651 | 64,587,280 | -12.0% |
-| FCALC, references | 329,686,472 | 99,500,515 | -69.8% |
-| FCALC.EXE, bytes | 262,655 | 299,007 | +13.8% |
+| FCALC, instructions | 73,353,651 | 64,556,899 | -12.0% |
+| FCALC, references | 329,686,472 | 99,500,316 | -69.8% |
+| FCALC.EXE, bytes | 262,655 | 298,495 | +13.6% |
 
-(The corpora's programs changed in number as the phase added four, and a
+(The corpora's programs changed in number as the phase added five, and a
 first RUN's setup moves from one program to another with the shards, so
 they are compared program by program and given as percentages.) By
 kernel, references: `dtypes` -86.1%, `leaves` -73.5%, `intmix` -57.5%,
 `chartext` -37.2%, `arrayops` -34.7%, `whet` -18.2%, `recurs` -6.4%,
 `subs` -2.6%, `chains` -2.4%, and the rest (`matmul`, `sieve`, `textk`,
-`dnewton`, `fmtio`, `stencil`) under 1%: Phase 84 had those.
+`dnewton`, `fmtio`, `stencil`) under 1%: Phase 84 had those. By
+instructions the largest are `dtypes` -39.1%, `leaves` -33.8%, and
+`intmix` -27.3%, the last of them subtask 6's.
 
-**What was done:** subtasks 1 to 5 and 11 whole; of 7, a register weighed
+**What was done:** subtasks 1 to 6 and 11 whole; of 7, a register weighed
 against its save (with subtask 4); of 12, VERIFY's and SCAN's table; 13.
 
 **What wasn't, and why.** After subtask 11 FCALC's references are a third
@@ -61,8 +64,15 @@ which a compiler that has one file's routines can't expand; none of the
 subtasks below reaches those. Each is still worth doing for the kernels
 it was written for.
 
-- **6, expressions** (constants regrouped and folded, `MOD` by a power of
-  two where the range allows): `intmix` is its kernel. Not started.
+- **6, expressions:** done after the close-out (the log's last entry).
+  What it left: only longwords have ranges (not INTEGER\*2 or BYTE); a
+  division by a power of two, or a multiplication by one, of a number
+  that isn't negative could be a shift, which is the same number of
+  instructions and references and so wasn't made; an arithmetic IF with
+  one way ruled out keeps all three; the index of an array statement's
+  own loop isn't marked as a DO variable's step is, so its range is
+  unknown past a limit that isn't constant; and the ranges are used only
+  by the pass that finds them (the allocator and `forward` could ask).
 - **7, the rest:** *R0 to R5 for values no call crosses* was a mistake of
   the survey's: the calling standard has a routine preserve R2 to R11, so
   R2 to R5 cost an entry mask bit exactly as R6 to R11 do, and R0 and R1
@@ -98,8 +108,8 @@ it was written for.
   next (`CLRL`, `MNEGL`, `BLBC`, where the comparison's own branch would
   do). The blocks differ in their `Inline`, which is a block's; joining
   them wants that told by statement.
-- **A VMS round** for the four corpus programs the phase added
-  (`optlives`, `optcalls`, `optinline`, and Fortran 90's `optmoves`:
+- **A VMS round** for the five corpus programs the phase added
+  (`optlives`, `optcalls`, `optinline`, `optranges`, and Fortran 90's `optmoves`:
   `ftn86AwaitingVMS`, `f90rAwaitingVMS`), and to compare optimized
   builds' code addresses again, which the oracles now mask.
 - **Question 5** below, for the author: `/DEBUG` with `/OPTIMIZE` expands
@@ -352,6 +362,17 @@ Of FCALC's own code, `MOVL` is 16% of the instructions, `MOVG` 10%,
     `TestFortranLoopRegister` then ran past its breakpoint at a routine
     whose only call was gone.) A question for the author, 5 below.
 
+12. **A range that could pass either end of a longword is no range**
+    *(added 2026-12-26, subtask 6)*. Integer overflow isn't trapped
+    (Decision 10's premise), so a sum or a product that could overflow
+    has wrapped, and programs rely on it (a random number generator's
+    `SEED*1103515245 + 12345`). The one sum taken not to wrap is the
+    step of a DO variable (`ir.Assign.Steps`): the language forbids its
+    overflow, `do limits` already takes a program at its word there
+    (FORTRAN-MANUAL.md's section 9, "A DO limit equal to the largest
+    integer"), and without it a DO loop to a limit that isn't constant
+    would say nothing of its variable.
+
 ## Questions for the author
 
 The work goes on with the recommended answer to each; a different answer
@@ -402,8 +423,8 @@ changes the subtask named. **The author reviewed the first four on
    returned without a read. (done 2026-12-26; a constant subscript of a
    dummy argument is subtask 7's, the address in a register)
 6. **Expressions:** constants regrouped and folded, identities, MOD's
-   forms, with ranges of values where a rule needs them. *(Not done:
-   "Where things stand".)*
+   forms, with ranges of values where a rule needs them. (done
+   2026-12-26, after the close-out)
 7. **Registers that earn their save:** a register's cost in the entry
    mask weighed against its uses; R0 to R5 for values that no call or
    string instruction crosses; a dummy argument's address outside loops.
@@ -841,3 +862,79 @@ changes the subtask named. **The author reviewed the first four on
   CLAUDE.md the phase and `opt`'s shape. The subtasks not done are listed
   with their reasons in "Where things stand", one of them (R0 to R5) as a
   mistake of the survey's.
+- **2026-12-26, subtask 6: expressions, by the ranges of values**
+  (`opt/ranges.go`, the pass `ranges`, after `dead code`), taken up after
+  the close-out at the author's word.
+  - **What the survey's two items came to.** *Constants regrouped:*
+    lowering's `arith` already gathers the constants of a sum (`S + 1 +
+    T + 2` is `S + T + 3`: the survey read that wrong, or read code from
+    before `linear`); what it didn't do is a product's, and `2*T*4` is
+    now `T*8`, except under `/CHECK=OVERFLOW`. *MOD by a power of two:*
+    the rest of the subtask.
+  - **The analysis.** For each longword cell whose every change the
+    routine's own statements show (each use the whole of it, its address
+    never out, not in COMMON, not VOLATILE, not sharing storage), an
+    interval at the start of each block: forward over the flow graph,
+    assignments evaluated by interval arithmetic, each test narrowing
+    what it tested on each way out, ways joined by the smallest interval
+    that holds both. Loops are settled by widening, at the tops of loops
+    only, and two passes of narrowing afterwards. Decision 12 is what an
+    overflow means to it.
+  - **What is made of it:** `MOD(X, M)` for a constant M is X where X is
+    within M of zero, and X's low bits where M is a power of two and X
+    isn't negative; `MOD(X, M) = 0` for a power of two is a test of X's
+    low bits whatever its sign, and for 2 a `BLBC` or `BLBS` on X
+    itself; a test the ranges settle is a jump (ABS, MIN, and MAX are
+    tests in the IR), and an arithmetic IF whose value is surely
+    negative, zero, or positive; a subscript check (`/CHECK=BOUNDS`) of
+    a subscript surely within its dimension goes.
+  - **The pass list's rule.** `TestPassesOnCorpus` holds the passes to
+    changing nothing on a second run. `ranges` reads `forward`'s
+    constants and leaves `forward` and `dead code` more to do (a test
+    settled, a store nothing reads), so placed before them a second run
+    found more ranges, and placed after them it left them work. It is
+    after them, and when it has changed something it runs `forward`,
+    `unreachable`, `temporaries`, and `dead code` again and then itself,
+    up to four rounds.
+  - **A mistake caught by its first test.** Widening was first done at
+    any block whose intervals kept growing. A block inside a loop has
+    what the loop's test left of the widened interval (`[1, 100]` of K
+    after `IF (K .GT. 100) GO TO 20`), and widening that threw the
+    test's work away: K + 3 could then overflow, and K's lower bound
+    went with it. Widening is at the blocks a way comes back to
+    (`findHeads`), and nowhere else.
+  - **Tests:** `ranges_test.go`: `TestRangesMod`, `TestRangesParity`,
+    `TestRangesLoop`, `TestRangesValues`, `TestRangesUnknown` (eight
+    variables nothing may be known of), `TestRangesPartStore`,
+    `TestRangesNotMod`, `TestRangesTests` (ten tests, what each says on
+    the way taken), `TestRangesSettle`, `TestRangesSubscript`,
+    `TestRangesProducts`. 44 rules broken on purpose, each failing a
+    test; five checks no test could reach were taken out (a cell's kind,
+    its type and size, COMMON, a constant's `Raw`, an entry block in
+    `arrive`: each implied by another rule). The corpus's new
+    `optranges.for`, its expected output from an independent model in
+    Python, which matched on its first run every way; it joins the
+    FORTRAN round's procedure and `ftn86AwaitingVMS`. The random
+    programs' conditions now test parity and multiples of powers of two
+    of numbers of both signs; 1,600 both ways.
+  - **Measured** (against the baseline): `intmix` 1,219,531 instructions
+    (-27.3%; it was -1.6%), its references as they were; the kernels
+    15,103,586 instructions (-8.6%, from -6.0%) and 11,172,093
+    references (-36.2%); the corpora -0.1% and -0.9%; FCALC 64,556,899
+    instructions and 99,500,316 references (-12.0% and -69.8%: 30,000
+    instructions fewer), its image 298,495 bytes. A MOD made a mask
+    saves two instructions and no reference, and FCALC has few.
+  - **DUNGEON's reads, and the manual's table.** `TestFortranDungeonBothWays`
+    logged 3,444,819 reads where it had logged 3,241,669, with 3,736
+    instructions fewer. The measuring build, which counts only data
+    references, has the game's reads 23 fewer with the pass than without
+    (2,672,781; 2,672,804): the 203,000 are the fetch window's refills,
+    a loop having moved across a page's end, which the working tree's
+    counts take in (`runCounts`'s comment). FORTRAN-MANUAL.md's table
+    is headed "Data reads" and had the working tree's counts, so a move
+    of that kind would have shown as a loss there; its column is now the
+    measuring build's, for all six rows, and a sentence under it says
+    what is counted. To bring the table up to date, run the kernels and
+    `TestFortranDungeonBothWays` in the measuring build
+    (`testdata/opt206/measure`).
+  - **The whole suite** (131 packages) passed on a copy of the tree.

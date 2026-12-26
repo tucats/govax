@@ -806,7 +806,18 @@ func (w *ftnWriter) logical(depth int) string {
 		return "(.not. " + w.logical(depth-1) + ")"
 	}
 
-	switch w.n(8) {
+	switch w.n(9) {
+	case 7:
+		// Whether a number, of either sign, is even, odd, or a multiple of a
+		// power of two: tests the optimizer makes of the number's low bits
+		// (opt's ranges.go), and must make only where they say the same.
+		a, _ := w.integer(1)
+
+		return [...]string{
+			"mod(" + a + ", 2) == 0", "mod(" + a + ", 2) /= 0", "mod(" + a + ", 2) == 1", "mod(" + a + ", 2) /= 1",
+			"mod(" + a + ", 8) == 0", "mod(" + a + ", 16) /= 0", "mod(abs(" + a + "), 2) == 1", "mod(" + a + ", -4) == 0",
+			"iand(" + a + ", 1) == 1", "iand(" + a + ", 1) /= 0", "mod(" + a + ", 2) == -1", "mod(abs(" + a + "), 64) < 32",
+		}[w.n(12)]
 	case 0, 1, 2:
 		a, _ := w.integer(1)
 		b, _ := w.integer(1)
