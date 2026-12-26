@@ -294,13 +294,14 @@ weighed against its save, a function's value read from R0
 (`opt/callvalues.go`), calls of a file's small procedures expanded in
 line with their traceback rows kept (`opt/inline.go`; nothing with
 `/DEBUG`'s symbols), the ranges of integers followed (`opt/ranges.go`:
-MOD by a power of two a mask, tests settled), FTNRTL's VERIFY and SCAN;
+MOD by a power of two a mask, tests settled), an array element held in a
+register through its loop (`opt/elements.go`), FTNRTL's VERIFY and SCAN;
 the kernels and the
 measuring build, `testdata/opt206`; `TestFortranOptimizerRandom`,
 programs compiled both ways at random) was planned 2026-12-25 and done
 2026-12-26; its doc is `docs/planning/PHASE-206 - FORTRAN performance.md`,
 its "Where things stand" the follow-up list (the subtasks not done,
-expansion across files, a VMS round for five corpus programs).
+expansion across files, a VMS round for six corpus programs).
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

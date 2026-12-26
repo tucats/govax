@@ -1,0 +1,13 @@
+HELD     554      53      57     554     475     100
+SAME       4      13      40       0
+APART     132      45     225
+NAMES     560     560
+CALLS      17     350     687
+EXITS      17      55       5
+FIRST      23      -9
+NEVER      22
+NEST       7       4       1      12      13
+MOVES     604    1513      11     134      48     229       5
+REAL       4     554     229
+ABCGGFGHIJ ABCGFFGHIJ
+  $STATUS == "%X00000001"

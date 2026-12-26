@@ -1294,11 +1294,77 @@ func (w *ftnWriter) doLoop() {
 	w.trips *= count
 	w.loops++
 	w.dos++
-	w.nested(1 + w.n(4))
+	w.indent++
+
+	if w.one(2) {
+		w.elementStep(v.name)
+	}
+
+	w.block(1 + w.n(4))
+
+	if w.one(4) {
+		w.elementStep(v.name)
+	}
+
+	w.indent--
 	w.dos--
 	w.loops--
 	w.scope, w.trips = scope, trips
 	w.line("end do")
+}
+
+// elementStep writes, in a loop, a statement that steps one element of an
+// array, its subscripts things the loop doesn't change: constants, and the
+// variables of the DO loops around this one (current is this loop's own
+// variable, "" if it has none). That is the element the optimizer holds in a
+// register through the loop (opt's elements.go), when nothing else in the
+// loop could be the same element. The statements around it are the writer's
+// usual ones, which name the same arrays with subscripts of every kind, so
+// some programs have an element that may be held and some one that may not;
+// now and then a second statement here steps an element of the same array
+// by a subscript that is computed, and so may or may not be the first.
+func (w *ftnWriter) elementStep(current string) {
+	k := [...]ftnKind{ftnInt, ftnInt, ftnInt, ftnDouble, ftnDouble, ftnReal, ftnWord}[w.n(7)]
+
+	v := w.pick(k, func(v ftnVar) bool { return !v.fixed && len(v.dims) > 0 })
+	if v == nil {
+		return
+	}
+
+	var subs []string
+
+	for _, d := range v.dims {
+		outer := w.pick(ftnInt, func(o ftnVar) bool { return o.fixed && o.name != current && o.bound > 0 && o.bound <= int64(d) })
+
+		if outer != nil && w.one(2) {
+			subs = append(subs, outer.name)
+		} else {
+			subs = append(subs, strconv.Itoa(1+w.n(d)))
+		}
+	}
+
+	step := func(dst string) {
+		w.work += w.trips
+
+		test := ""
+		if w.one(5) {
+			test = "if (" + w.logical(1) + ") "
+		}
+
+		if k == ftnInt || k == ftnWord {
+			e, b := w.integer(1)
+			w.line("%s%s = %s", test, dst, w.bounded(k, "("+dst+" + "+e+")", float64(b)+ftnIntBound))
+		} else {
+			e, b := w.float(1, k)
+			w.line("%s%s = %s", test, dst, w.bounded(k, "("+dst+" + "+e+")", b+ftnFloatBound))
+		}
+	}
+
+	step(v.name + "(" + strings.Join(subs, ", ") + ")")
+
+	if w.one(4) {
+		step(w.ref(v))
+	}
 }
 
 // whileLoop writes a loop that counts its own trips: a DO WHILE, or a loop
@@ -1321,7 +1387,14 @@ func (w *ftnWriter) whileLoop() {
 		w.line("do while (%s < %d .and. %s)", k, count, w.logical(1))
 		w.line("  %s = %s + 1", k, k)
 		w.dos++
-		w.nested(1 + w.n(3))
+		w.indent++
+
+		if w.one(2) {
+			w.elementStep("")
+		}
+
+		w.block(1 + w.n(3))
+		w.indent--
 		w.dos--
 		w.line("end do")
 	} else {
@@ -1331,7 +1404,14 @@ func (w *ftnWriter) whileLoop() {
 		label := w.label
 		w.out.WriteString(strconv.Itoa(label) + " continue\n")
 		w.line("%s = %s + 1", k, k)
-		w.nested(1 + w.n(3))
+		w.indent++
+
+		if w.one(2) {
+			w.elementStep("")
+		}
+
+		w.block(1 + w.n(3))
+		w.indent--
 		w.line("if (%s < %d) go to %d", k, count, label)
 	}
 

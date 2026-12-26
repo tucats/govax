@@ -40,6 +40,10 @@ type Pass struct {
 //     an integer lies: MOD by a power of two made a mask, a test that can
 //     only come out one way made a jump, a subscript check that can't fail
 //     taken away;
+//   - loop elements (elements.go): an array element or a record's field
+//     that a loop keeps using, its address the same on every iteration,
+//     held in a temporary for the loop, which the allocator gives a
+//     register;
 //   - moves (moves.go): a record or a string of a known length moved a
 //     quadword at a time, MOVQ, where MOVC3's care for overlapping places
 //     isn't needed;
@@ -66,7 +70,9 @@ type Pass struct {
 // code, which takes out the temporaries it leaves unused; moves comes after
 // forward, which makes lengths constants; ranges comes after forward and
 // dead code, whose constants it reads, and runs them again where it finds
-// something; registers comes after the
+// something; loop elements comes there too, for the same reason: an
+// element in a temporary is a value forward and ranges can follow;
+// registers comes after the
 // passes that recognize places by their form in memory, which a place
 // moved to a register no longer has).
 var Passes = []Pass{
@@ -78,6 +84,7 @@ var Passes = []Pass{
 	{"unreachable", Unreachable},
 	{"temporaries again", Temporaries},
 	{"dead code", DeadCode},
+	{"loop elements", LoopElements},
 	{"ranges", Ranges},
 	{"moves", Moves},
 	{"deferred indexes", DeferredIndexes},

@@ -2,7 +2,8 @@
 
 What `docs/planning/PHASE-206 - FORTRAN performance.md` measures with.
 
-- `kernels/` are ten small FORTRAN programs, some in fixed form (`.for`)
+- `kernels/` are eleven small FORTRAN programs (the eleventh, `elemloop`,
+  written for subtask 10, after the phase's survey), some in fixed form (`.for`)
   and some in free form (`.f90`), each spending its instructions in a kind
   of code `testdata/opt84/kernels` doesn't have (the phase doc's Part A
   lists them). `TestFortranPrograms` runs them with the corpus, compiled

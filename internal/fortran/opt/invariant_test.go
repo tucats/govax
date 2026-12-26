@@ -43,7 +43,11 @@ func inLoop(lines ...string) []string {
 	return append(append(all, lines...), "END")
 }
 
-// TestInvariants checks what moves out of a loop and what stays.
+// TestInvariants checks what moves out of a loop and what stays. (Where a
+// case's element has a subscript that doesn't change, the statement reads
+// K(1) too, which may be that element: without it the element is held in a
+// temporary through the loop, elements.go, and its subscript is computed
+// after the loop, not moved.)
 func TestInvariants(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -51,9 +55,9 @@ func TestInvariants(t *testing.T) {
 		want  []string
 	}{
 		{"an index's part", []string{"DO 10 I = 1, N", "K(J*M+I) = I", "10:CONTINUE"}, []string{"mul.L(J, M)"}},
-		{"an index alone, for a register", []string{"DO 10 I = 1, N", "K(J*5) = I", "10:CONTINUE"}, []string{"mul.L(J, 5)"}},
-		{"an index alone that saves a read", []string{"DO 10 I = 1, N", "K(J*M) = I", "10:CONTINUE"}, []string{"mul.L(J, M)"}},
-		{"an index with two operations", []string{"DO 10 I = 1, N", "K(J*M+N) = I", "10:CONTINUE"}, []string{"add.L(mul.L(J, M), N)"}},
+		{"an index alone, for a register", []string{"DO 10 I = 1, N", "K(J*5) = I + K(1)", "10:CONTINUE"}, []string{"mul.L(J, 5)"}},
+		{"an index alone that saves a read", []string{"DO 10 I = 1, N", "K(J*M) = I + K(1)", "10:CONTINUE"}, []string{"mul.L(J, M)"}},
+		{"an index with two operations", []string{"DO 10 I = 1, N", "K(J*M+N) = I + K(1)", "10:CONTINUE"}, []string{"add.L(mul.L(J, M), N)"}},
 		{"used twice, moved once", []string{"DO 10 I = 1, N", "K(J*M+I) = K(J*M+I+1)", "10:CONTINUE"}, []string{"mul.L(J, M)"}},
 		{"what the loop changes stays", []string{"DO 10 I = 1, N", "K(J*M+I) = I", "J = J + 1", "10:CONTINUE"}, nil},
 		{"the DO variable stays", []string{"DO 10 I = 1, N", "K(I*M+1) = I", "10:CONTINUE"}, nil},

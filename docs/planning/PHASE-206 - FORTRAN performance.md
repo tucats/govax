@@ -1,8 +1,8 @@
 # Phase 206 — FORTRAN performance
 
-**Status:** done 2026-12-26 (subtasks 1 to 6, 11, and 13; 7 and 12 in
-part; 8, 9, and 10 not done: "Where things stand"; subtask 6 was taken up
-after the close-out, at the author's word). Planned 2026-12-25, at the author's request: do
+**Status:** done 2026-12-26 (subtasks 1 to 6, 10, 11, and 13; 7 and 12 in
+part; 8 and 9 not done: "Where things stand"; subtasks 6 and 10 were taken
+up after the close-out, at the author's word). Planned 2026-12-25, at the author's request: do
 for the FORTRAN compiler what Phase 205 did for PL/I, with that phase as
 the template. Needs Phase 84 (the FORTRAN optimizer), whose decisions
 stand here unless a decision below says otherwise. No FORTRAN compiler on
@@ -37,26 +37,31 @@ Done 2026-12-26. Against the compiler as the phase found it
 
 | | Before | After | |
 |---|---:|---:|---:|
-| The fifteen kernels, instructions | 16,532,837 | 15,103,586 | -8.6% |
-| The fifteen kernels, references | 17,516,690 | 11,172,093 | -36.2% |
+| The fifteen kernels, instructions | 16,532,837 | 15,003,586 | -9.2% |
+| The fifteen kernels, references | 17,516,690 | 10,109,157 | -42.3% |
 | The corpora, instructions | 52,025,501 | | -0.1% |
 | The corpora, references | 71,730,071 | | -0.9% |
 | FCALC, instructions | 73,353,651 | 64,556,899 | -12.0% |
 | FCALC, references | 329,686,472 | 99,500,316 | -69.8% |
 | FCALC.EXE, bytes | 262,655 | 298,495 | +13.6% |
 
-(The corpora's programs changed in number as the phase added five, and a
+(The corpora's programs changed in number as the phase added six, and a
 first RUN's setup moves from one program to another with the shards, so
 they are compared program by program and given as percentages.) By
-kernel, references: `dtypes` -86.1%, `leaves` -73.5%, `intmix` -57.5%,
-`chartext` -37.2%, `arrayops` -34.7%, `whet` -18.2%, `recurs` -6.4%,
+kernel, references: `dtypes` -86.1%, `whet` -77.5%, `leaves` -73.9%,
+`intmix` -57.5%, `chartext` -37.2%, `arrayops` -34.7%, `recurs` -6.4%,
 `subs` -2.6%, `chains` -2.4%, and the rest (`matmul`, `sieve`, `textk`,
 `dnewton`, `fmtio`, `stencil`) under 1%: Phase 84 had those. By
 instructions the largest are `dtypes` -39.1%, `leaves` -33.8%, and
-`intmix` -27.3%, the last of them subtask 6's.
+`intmix` -27.3%, the last of them subtask 6's. `whet` is subtask 10's (it
+was -18.2%), and so is a sixteenth kernel written for it, `elemloop`,
+which isn't in the table since the baseline never ran it: against the
+compiler before that subtask, 47.8% fewer references and 2.9% more
+instructions.
 
-**What was done:** subtasks 1 to 6 and 11 whole; of 7, a register weighed
-against its save (with subtask 4); of 12, VERIFY's and SCAN's table; 13.
+**What was done:** subtasks 1 to 6, 10, and 11 whole; of 7, a register
+weighed against its save (with subtask 4); of 12, VERIFY's and SCAN's
+table; 13.
 
 **What wasn't, and why.** After subtask 11 FCALC's references are a third
 `CALLS` and `RET`, nearly all of them calls from one module to another,
@@ -86,9 +91,21 @@ it was written for.
   that only reads and stores through its dummy stays "taken for good"
   (Phase 84's Decision 7). Expansion took the commonest cases, since an
   expanded call passes nothing. Not started.
-- **9, common values across blocks,** and **10, an array element held in
-  a register through its loop:** Phase 205 has both for PL/I
-  (`pli/opt/commonvalues.go`, `elements.go`) to work from. Not started.
+- **9, common values across blocks:** Phase 205 has it for PL/I
+  (`pli/opt/commonvalues.go`) to work from. Not started.
+- **10, an array element held in a register through its loop:** done
+  after the close-out (the log's last entry). What it left: an element
+  is held only where the loop's first iteration is sure to use it before
+  any call, so a loop that begins with a call holds nothing; a REAL
+  element that the loop only stores into isn't held (its load would be a
+  floating move of what may be no number); an element read in a loop
+  that stores into the same array by a subscript that changes
+  (`A(I,J) = A(I,J) - A(I,K)*A(K,J)`, J the loop's) stays in memory,
+  since the ranges of the two subscripts aren't compared; a store just
+  before the loop isn't joined to the load (`S(J) = 0` and then
+  `$E1 = S(J)`: a read that needn't be); and the loop pays two moves each
+  time it starts, which a loop of one or two iterations doesn't earn
+  back in instructions (`elemloop`'s 2.9%).
 - **12, the rest:** a table made when compiling for a constant SET of
   VERIFY and SCAN (a new entry point; FCALC's sets are constants), and
   what a formatted I/O statement pays before it moves a character
@@ -108,8 +125,8 @@ it was written for.
   next (`CLRL`, `MNEGL`, `BLBC`, where the comparison's own branch would
   do). The blocks differ in their `Inline`, which is a block's; joining
   them wants that told by statement.
-- **A VMS round** for the five corpus programs the phase added
-  (`optlives`, `optcalls`, `optinline`, `optranges`, and Fortran 90's `optmoves`:
+- **A VMS round** for the six corpus programs the phase added
+  (`optlives`, `optcalls`, `optinline`, `optranges`, `optelem`, and Fortran 90's `optmoves`:
   `ftn86AwaitingVMS`, `f90rAwaitingVMS`), and to compare optimized
   builds' code addresses again, which the oracles now mask.
 - **Question 5** below, for the author: `/DEBUG` with `/OPTIMIZE` expands
@@ -122,7 +139,7 @@ it was written for.
 | Set | What it is |
 |---|---|
 | `testdata/opt84/kernels` | Phase 84's five kernels |
-| `testdata/opt206/kernels` | ten new ones, for what those don't show (below) |
+| `testdata/opt206/kernels` | ten new ones, for what those don't show (below), and `elemloop`, written for subtask 10 |
 | `testdata/fortran`, `testdata/fortran90` | the corpora: the correctness test, and the cost of short programs |
 | FCALC | 11,000 lines of Fortran 90 in sixteen modules, run on its nine scripts: the one realistic program |
 
@@ -435,7 +452,7 @@ changes the subtask named. **The author reviewed the first four on
    *(Not done.)*
 9. **Common values across blocks.** *(Not done.)*
 10. **Loops:** an array element held in a register through its loop.
-    *(Not done.)*
+    (done 2026-12-26, after the close-out)
 11. **Calls expanded in line:** module procedures, internal procedures,
     and external procedures of the same file, with the traceback's record
     of them. (done 2026-12-26)
@@ -938,3 +955,110 @@ changes the subtask named. **The author reviewed the first four on
     `TestFortranDungeonBothWays` in the measuring build
     (`testdata/opt206/measure`).
   - **The whole suite** (131 packages) passed on a copy of the tree.
+- **2026-12-26, subtask 10: an array element held through its loop**
+  (after the close-out, at the author's word: "outstanding issue 9, with
+  a particular focus on array elements held in registers"; the two
+  subtasks share a line of "Where things stand", and this one is the
+  focus named).
+  - **What there was.** The allocator holds a variable in a register for
+    a loop (Phase 84), a whole scalar only. `C(I,J) = C(I,J) + A(I,K)*B(K,J)`
+    with K the inner loop's read and wrote C's element in memory on every
+    iteration, and so did every accumulator that is an element:
+    `S(J) = S(J) + G(I,J)`, `CNT(K) = CNT(K) + 1`, `TOT(3)`, a record's
+    field. None of the fifteen kernels has the first form (Phase 84's
+    `matmul` has I innermost), so a sixteenth was written, `elemloop`,
+    its expected output from `model.py`: the matrix product with K
+    innermost, in the program and through dummy arguments, sums and
+    largest values by column, counts by bucket in loops of one to five
+    iterations, elements of an array in COMMON, REAL\*8 sums.
+  - **The pass,** `opt/elements.go`, `LoopElements`, after dead code and
+    before ranges. For a loop and a place that isn't a whole scalar (an
+    element by a subscript or a constant, a field, of a longword, word,
+    byte, REAL, or REAL\*8): if the place's address is the same on every
+    iteration, nothing else the loop names could be the same storage, no
+    call in the loop could reach it, and the first iteration is sure to
+    use it, then a temporary `$E1` is loaded from it in the block before
+    the loop, every use in the loop is of the temporary, and a block on
+    each edge out of the loop stores it back. The allocator gives a
+    temporary a loop uses a register before anything else. It is Phase
+    205's `pli/opt/elements.go` in what it does; what is FORTRAN's is
+    places (`Conflict`), so a dummy argument's element, one in COMMON,
+    an allocatable array's, and what a pointer points at are all held by
+    the one rule.
+  - **Why a pass, and not the allocator.** The allocator's own
+    candidates for a loop cost nothing unless they win a register; a
+    temporary made here is in memory if it loses, which costs the loop a
+    read and a write each time it starts. Against that, an element
+    candidate inside the allocator would have to be found before the
+    array bases and stepped indexes that name the same places, and
+    rewritten in the right order with them. A temporary that a loop uses
+    on every iteration is the allocator's first choice, and no program of
+    the corpora got slower.
+  - **Where in the list.** First after loop invariants, so that an
+    element's load and store could share a subscript that pass had put in
+    a temporary. But forward then follows the new temporary on a second
+    run of the list (a constant stored into the element reaches its
+    uses), and `TestPassesOnCorpus` holds the list to changing nothing
+    the second time. So it runs where ranges does, after dead code, and
+    like ranges runs forward, unreachable, temporaries, and dead code
+    again itself after a round that held something. Dead code then takes
+    out the load of an element the loop stores before it reads.
+  - **Two elements a constant apart.** A subscripted place is "somewhere
+    in the array" to `Conflict`, so `A(J)` and `A(J+1)` conflicted, and so
+    did the two halves of a COMPLEX element. Lowering writes each pair
+    with one index and two offsets, and two such places a value's size
+    apart are never one (`distinctElements`): both are held.
+  - **Which loop.** The outermost loop that allows it, narrowed to the
+    smallest loop inside that has every use (the allocator's
+    `placeInLoops` rule), so the register is free in the rest of the
+    outer loop. The load and store written for an inner loop are uses of
+    the element in the outer one, and alone are no reason to hold it
+    there too (`isElementCopy`).
+  - **Decisions,** each following one already made: the load is a
+    floating move for a floating element, so the loop must be sure to
+    *read* it (invariant.go's Decision 8: a fault only where the program
+    would have had one); storage that may be read-only, a dummy
+    argument's or a pointer's target, must be sure to be *stored* into
+    (the allocator's rule for a dummy argument's value); a handler that
+    looks at an array in COMMON after a fault in the loop sees the
+    element as it was when the loop began (Phase 84's Decision 9:
+    VOLATILE says otherwise).
+  - **Tests:** `elements_test.go`: `TestElementsHeld` (46 loops, what
+    each holds), `TestElementsMore`, and one test each for the shape
+    written, an element stored first, every way out, which loop, storage
+    shared by EQUIVALENCE, `/CHECK=BOUNDS`, RECURSIVE, Fortran 90's
+    places, pointers and TARGETs, descriptors, CHARACTER text, NOWRT
+    common blocks, storage that isn't the program's, and
+    `distinctElements`. `TestElementsAgreeWithEffects` asks, for every
+    element a loop of the corpus could hold, that the uses the pass
+    counted are all that `effects.go` says the loop's statements touch.
+    37 rules broken on purpose: 36 fail a test. The one that doesn't is
+    the check that the smaller loop an element is narrowed to allows it
+    too; it follows from the outer loop's allowing it as far as can be
+    seen, and is kept because it is the pass's own rule asked of the
+    loop that is rewritten. Six checks no test could reach were taken
+    out, each implied by another rule (a VOLATILE flag on the place, a
+    register or located cell, a variable format expression's blocks, a
+    call's value in a subscript, a CHARACTER or pointer dummy's own
+    longword, and the comparison with `effects.go`, which became the
+    test above). The corpus's new `optelem.for`, its expected output
+    from an independent model in Python, matched on its first run every
+    way; it joins the FORTRAN round's procedure and `ftn86AwaitingVMS`.
+    The random programs' loops now step an element whose subscripts the
+    loop doesn't change, with now and then a second element of the same
+    array by a computed subscript: two programs in three hold an
+    element; 2,400 both ways. Three cases of `TestInvariants` stored
+    into an element with a fixed subscript, which is now held, so the
+    subscript they watched for was no longer moved; each reads `K(1)`
+    too now.
+  - **Measured** (against the baseline; `elemloop` against the compiler
+    before the subtask): `whet` 397,440 references (-77.5%; it was
+    -18.2%) and 1,561,159 instructions (-9.3%, from -3.5%): Whetstone's
+    `E1(1)` to `E1(4)` are in R6 to R9 through its loops. `elemloop`
+    536,278 references from 1,028,243 (-47.8%), 1,337,604 instructions
+    from 1,299,936 (+2.9%: the loads and stores of loops that run one to
+    five times). The fifteen kernels 15,003,586 instructions (-9.2%) and
+    10,109,157 references (-42.3%, from -36.2%). The corpora as they
+    were (three programs hold an element, for 44 references). FCALC is
+    unchanged to the instruction: its loops' elements are records of 32
+    and 96 bytes, changed by calls.

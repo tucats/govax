@@ -10046,11 +10046,77 @@ The pass saves instructions and no memory references, so FCALC hardly
 changed. The `intmix` kernel, which is integer arithmetic throughout,
 executes 27% fewer instructions.
 
+### Array elements held through loops
+
+Phase 84's allocator keeps a variable in a register for the length of a
+loop. It takes whole scalar variables only. The inner loop of a matrix
+product with K innermost, `C(I,J) = C(I,J) + A(I,K)*B(K,J)`, adds into
+one element on every iteration, and that element stayed in memory.
+
+`opt/elements.go` (`LoopElements`) treats such an element as a scalar for
+the length of the loop. It loads the element into a temporary, `$E1`, in
+the block before the loop. It replaces every use in the loop with the
+temporary. It stores the temporary back in a new block on each edge out
+of the loop. The allocator then gives the temporary a register, as it
+does for any temporary that a loop uses. The same is done for an element
+with a constant subscript and for a field of a record, which the
+allocator does not take either.
+
+The pass holds an element only if all of these are true:
+
+- **The address is fixed.** Nothing that the loop writes, and nothing
+  that a call in the loop can change, is read to compute the address.
+- **Nothing else in the loop can be the element.** This is the question
+  that `Conflict` answers for every pass (section 16). To `Conflict`, a
+  subscripted place is "somewhere in the array", so `A(J)` and `A(K)`
+  conflict, and a loop that uses both holds neither. One refinement is
+  the pass's own: lowering writes `A(J)` and `A(J+1)` with one index and
+  two offsets, and two such places are never the same storage. The two
+  halves of a COMPLEX element are the same case.
+- **No call can reach it.** A local array whose address was never given
+  to a routine is held through a call. An array in COMMON or a dummy
+  argument is not.
+- **The first iteration is certain to use it.** The load happens before
+  the loop, so it must be a load that the program was going to make.
+  A floating element is loaded with a floating move, which faults on
+  storage that holds no floating number, so the certain use must be a
+  read. Storage that may be read-only (a dummy argument, the target of a
+  pointer) must be certain to be stored into, because the store on the
+  way out is unconditional.
+
+Two decisions took thought:
+
+- **A pass, not a kind of candidate in the allocator.** A candidate in
+  the allocator costs nothing if it loses. A temporary that this pass
+  makes stays in memory if it gets no register, and the loop then pays a
+  read and a write each time it starts. But inside the allocator, an
+  element candidate would compete for the same places with the array
+  bases and stepped indexes, and the rewrites would have to be ordered
+  with theirs. A temporary used on every iteration is the first choice
+  of the allocator, and no program of the corpora got slower.
+- **The position in the list.** The pass runs after `dead code` and runs
+  `forward` and `dead code` again itself, as the ranges pass does. An
+  element in a temporary is a value that those passes can follow, and a
+  second run of the list must find nothing to do. One useful result:
+  `dead code` removes the load of an element that the loop stores before
+  it reads.
+
+The pass counts the uses of an element with the same walker that
+rewrites them. `TestElementsAgreeWithEffects` checks, for every element
+that a loop of the corpus can hold, that this count equals the number of
+times that `effects.go` says the statements of the loop touch the
+storage. If the two ever differ, some statement reaches the element in a
+way that the pass would not rewrite.
+
+Whetstone is the kernel that gains: `E1(1)` to `E1(4)` are in R6 to R9
+through its loops, and the kernel makes 72% fewer memory references than
+it did before the pass. FCALC does not change at all. The elements that
+its loops update are records of 32 and 96 bytes, and calls change them.
+
 ### What the phase left
 
 The phase doc lists what was planned and not done, with the reason for
-each: common values across blocks, an
-array element held in a register through its loop, and treating a local
+each: common values across blocks, and treating a local
 that is passed to a procedure of the same file as touched only during the
 call. For FCALC, the next large gain is expansion across files, which
 needs a module file that carries the code of small procedures.

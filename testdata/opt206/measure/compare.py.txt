@@ -3,7 +3,7 @@
 # each program's references the lowest of its runs (paging on and off, and whichever
 # run wasn't a console's first, which pays for setting up).
 import re, sys
-K = "matmul sieve subs whet textk arrayops chains chartext dnewton dtypes fmtio intmix leaves recurs stencil".split()
+K = "matmul sieve subs whet textk arrayops chains chartext dnewton dtypes fmtio intmix leaves recurs stencil elemloop".split()
 def kern(d):
     r = {}
     try: t = open(d + '/kern.log').read()

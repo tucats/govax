@@ -912,6 +912,7 @@ func corpusFiles(t *testing.T) [][]*ir.Routine {
 		"../../../testdata/fortran/*.for",
 		"../../../testdata/fortran/modules/*/*.for",
 		"../../../testdata/opt84/kernels/*.for",
+		"../../../testdata/opt206/kernels/*.for",
 	} {
 		found, err := filepath.Glob(pattern)
 		if err != nil {

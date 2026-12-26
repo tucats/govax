@@ -1312,21 +1312,7 @@ func bitsOf(m *ir.Mem, t ir.Type) *ir.Mem {
 // before is the block just before loop l, which every way in goes through: the one that's
 // there if it does nothing else, or a new one.
 func (a *allocator) before(g *Graph, l *Loop) *ir.Block {
-	var outside []*ir.Block
-
-	for _, p := range g.Preds(l.Header) {
-		if !l.Contains(p) {
-			outside = append(outside, p)
-		}
-	}
-
-	if len(outside) == 1 && l.Header != a.r.Blocks[0] {
-		if _, jumps := outside[0].End.(*ir.Jump); jumps {
-			return outside[0]
-		}
-	}
-
-	return a.mover.preheader(g, l)
+	return blockBefore(g, l, a.mover)
 }
 
 // writeBack gives a variable's value back to its home on each way out of loop l. Each way
@@ -1367,22 +1353,7 @@ func (a *allocator) writeBack(g *Graph, l *Loop, c *candidate, cell *ir.Cell) {
 
 // place lays out a way out's block.
 func (a *allocator) place(e Edge, out *ir.Block) {
-	blocks := a.r.Blocks
-
-	for i, b := range blocks {
-		if b != e.From {
-			continue
-		}
-
-		_, jumps := b.End.(*ir.Jump)
-		if jumps || (i+1 < len(blocks) && blocks[i+1] == e.To) {
-			a.r.Blocks = append(blocks[:i+1:i+1], append([]*ir.Block{out}, blocks[i+1:]...)...)
-
-			return
-		}
-	}
-
-	a.r.Blocks = append(blocks, out)
+	layOutExit(a.r, e, out)
 }
 
 // closeUpRegisters takes the compiler's cells that became registers out of $LOCAL. A

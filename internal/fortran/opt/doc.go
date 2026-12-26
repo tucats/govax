@@ -41,7 +41,9 @@
 // Unreachable (unreachable.go) takes out what can't run after that; DeadCode
 // (deadcode.go) takes out the stores nothing reads; Moves (moves.go) moves a record
 // or a string a quadword at a time where it can; Ranges (ranges.go) follows the
-// range of each integer's values and makes MOD a mask, a test a jump, where the range allows; DeferredIndexes (deferred.go) reaches
+// range of each integer's values and makes MOD a mask, a test a jump, where the range allows;
+// LoopElements (elements.go) holds in a temporary, for the allocator to give a
+// register, an array element that a loop keeps using with its subscript fixed; DeferredIndexes (deferred.go) reaches
 // an adjustable array's element through its A0 where that is; LoopInvariants
 // (invariant.go) computes before a loop what every trip computes the same;
 // CommonSubexpressions (cse.go) computes once what a block computes several times, and
@@ -73,7 +75,7 @@
 // right is that every program of the compiler's corpus runs both ways, with
 // /OPTIMIZE and /NOOPTIMIZE, and must print the same
 // (internal/console/fortranprograms_test.go, TestFortranPrograms); some of those
-// programs (optalias.for, optasts.for, optfaults.for, optflow.for, optbranch.for, optforward.for, optcse.for, optinvar.for, optchar.for, optreg.for, optloop.for, optlives.for, optcalls.for, optinline.for, optranges.for, and Fortran 90's optmoves.f90) are there to
+// programs (optalias.for, optasts.for, optfaults.for, optflow.for, optbranch.for, optforward.for, optcse.for, optinvar.for, optchar.for, optreg.for, optloop.for, optlives.for, optcalls.for, optinline.for, optranges.for, optelem.for, and Fortran 90's optmoves.f90) are there to
 // catch an optimizer that breaks the rules above; and programs written at random are
 // compiled both ways too (TestFortranOptimizerRandom). Without /OPTIMIZE this package isn't
 // run at all, and the compiler's output is what it always was.

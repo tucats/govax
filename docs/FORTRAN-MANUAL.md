@@ -2589,6 +2589,7 @@ procedures are expanded in line:
 | Sort and dot product on dummy arguments | 6,876,958 | 1,842,988 | −73.2% | 5,871,618 to 1,210,542 |
 | Small procedures called in loops | 2,272,426 | 1,329,607 | −41.5% | 2,216,185 to 537,831 |
 | Records built, copied, and returned by functions | 719,708 | 366,819 | −49.0% | 1,751,288 to 243,102 |
+| Sums into one array element in inner loops | 3,345,309 | 1,337,604 | −60.0% | 3,033,501 to 500,122 |
 | A game of DUNGEON | 6,575,149 | 4,164,427 | −36.7% | 5,179,940 to 2,672,781 |
 
 The data reads are the reads that the instructions of the program make
@@ -2708,6 +2709,37 @@ the following:
   stay in order in the file, so an instruction that was moved before a
   loop or to its bottom says where it came from: `; from line 17`. To
   debug a routine by its variables, compile it with `/NOOPTIMIZE`.
+- **An array element can be held in a register during a loop.** In the
+  following loop, `C(I,J)` is the same element in every iteration, because
+  the loop changes neither I nor J:
+
+  ```
+        DO 30 K = 1, N
+           C(I,J) = C(I,J) + A(I,K)*B(K,J)
+     30 CONTINUE
+  ```
+
+  The optimizer reads the element into a register before the loop, uses
+  the register in the loop, and stores the register in the element on each
+  exit path. The storage map lists the register as
+  `R8 is $E1: an element held through a loop`. An element with a constant
+  subscript and a field of a record are held in the same way. The
+  optimizer holds an element only when all of the following are true:
+  - The loop does not change the subscripts of the element.
+  - The loop refers to no other element of the same array that might be
+    the same element. `A(J)` and `A(K)` might be the same element. `A(J)`
+    and `A(J+1)` are never the same element, so a loop can hold both of
+    them.
+  - No call in the loop can read or change the element. An element of a
+    local array that is never passed to a routine can be held in a loop
+    that contains a call. An element of an array in COMMON or of a dummy
+    argument cannot.
+  - The first iteration is certain to refer to the element. A REAL or
+    REAL\*8 element must be read in the first iteration, because the
+    optimizer loads the element with a floating-point move.
+
+  As with a variable, `EXAMINE` of the element during the loop shows the
+  value that the element had before the loop.
 - **A routine saves only the registers that are worth saving.** CALLS
   saves each of R6 to R11 that the entry mask names, and RET restores it,
   which costs two memory references at every call. A routine uses a
@@ -2876,8 +2908,9 @@ program that breaks these rules can print something different with
 **Changes that only VOLATILE can declare.** The optimizer cannot anticipate
 an AST routine or a condition handler. A variable that an AST routine
 changes needs VOLATILE, or must be in COMMON and be read across a call. The
-same applies to a variable that a condition handler reads after a fault in
-a loop, and to a variable read after an unwind from a call in a loop. A
+same applies to a variable or an array element that a condition handler
+reads after a fault in a loop, and to a variable read after an unwind from
+a call in a loop. A
 loop with no call in it that waits for an AST to change a variable never
 ends without VOLATILE (section 4.16 of the language manual).
 

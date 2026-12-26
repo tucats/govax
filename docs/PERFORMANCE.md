@@ -938,7 +938,15 @@ A last step, the ranges of integers (MOD by a power of two made a mask,
 tests settled), takes instructions and no references: `intmix` went from
 -1.6% instructions to -27.3%, and FCALC lost 30,000 of its 64 million.
 
-The result: the kernels -8.6% instructions and -36.2% references; the
+After it, an array element that a loop keeps using, its subscript fixed
+there, is held in a register through the loop as a variable is
+(`opt/elements.go`): `whet`, whose `E1(1)` to `E1(4)` are such elements,
+went from -18.2% references to -77.5%. A sixteenth kernel written for the
+step, `elemloop`, makes 47.8% fewer references than before it and
+executes 2.9% more instructions, the loads and stores of inner loops
+that run only a few times.
+
+The result: the kernels -9.2% instructions and -42.3% references; the
 corpora -0.1% and -0.9% (they spend their time in FTNRTL's formatted
 I/O); FCALC -12.0% and -69.8%, its image 13.6% larger for the expanded
 calls. What is left of FCALC's references is mostly calls from one module

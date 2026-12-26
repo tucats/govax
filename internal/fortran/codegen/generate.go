@@ -1189,6 +1189,10 @@ func (g *routineGen) cellNote(c *ir.Cell) string {
 		return "a value computed before a loop"
 	}
 
+	if strings.HasPrefix(c.Name, "$E") {
+		return "an element held through a loop"
+	}
+
 	return "temporary"
 }
 

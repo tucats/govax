@@ -315,3 +315,68 @@ for i in range(1, n + 1):
     sm += 4 / (1 + t * t)
 v = sm * h * 100000
 print(int(v), "margin %.3g" % margin(v))
+
+print("== elemloop")
+n = 36
+a = [[tmod(i * j, 7) - 3 for j in range(n + 1)] for i in range(n + 1)]
+b = [[tmod(i + 2 * j, 5) - 2 for j in range(n + 1)] for i in range(n + 1)]
+c = [[0] * (n + 1) for i in range(n + 1)]
+d = [[1] * (n + 1) for i in range(n + 1)]
+for j in range(1, n + 1):
+    for i in range(1, n + 1):
+        p = sum(a[i][k] * b[k][j] for k in range(1, n + 1))
+        c[i][j] += p
+        d[i][j] += p
+        # Every partial sum is a whole number far below 2**24, exact in
+        # F_floating.
+        assert abs(p) + 1 < 2**20
+t = u = 0
+for j in range(1, n + 1):
+    for i in range(1, n + 1):
+        t += c[i][j] * (tmod(i + j, 3) + 1)
+        u += d[i][j] * (tmod(i * j, 4) + 1)
+print(t, u)
+g = [[tmod(i * 37 + j * j * 11, 1009) for j in range(51)] for i in range(61)]
+t = u = 0
+for l in range(1, 13):
+    s = [0] * 51
+    m = [0] * 51
+    for j in range(1, 51):
+        s[j] = l
+        m[j] = -1
+        for i in range(1, 61):
+            s[j] += g[i][j]
+            if g[i][j] > m[j] and tmod(i + l, 4) != 0:
+                m[j] = g[i][j]
+    for j in range(1, 51):
+        t += s[j] * tmod(j, 3)
+        u += m[j]
+print(t, u)
+cnt = [0] * 16
+for i in range(1, 9001):
+    k = tmod(i * 7, 16)
+    for j in range(1, tmod(i, 5) + 2):
+        cnt[k] += j
+print(sum(cnt[k] * (k + 1) for k in range(16)), cnt[0], cnt[15])
+tot = [0, 0, 0, 0]
+for i in range(1, 20001):
+    tot[0] += tmod(i, 11)
+    if tmod(i, 3) == 0:
+        tot[1] += 1
+    if tmod(i * 3, 977) > tot[2]:
+        tot[2] = tmod(i * 3, 977)
+for i in range(1, 100001):
+    tot[3] += i
+    if i >= 1500:
+        break
+tot[3] -= 1
+print(*tot)
+v = [i for i in range(121)]
+w = [tmod(i, 9) - 4 for i in range(121)]
+r = [0] * 9
+for l in range(30):
+    for j in range(1, 9):
+        for i in range(1, 121):
+            r[j] += v[i] * w[i] * j
+            assert abs(r[j]) < 2**53  # exact in D and G
+print(r[1], r[8])
