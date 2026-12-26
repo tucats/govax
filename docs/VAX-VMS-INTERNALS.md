@@ -5290,7 +5290,8 @@ Devices are created in the following ways:
   devices:
 
   ```text
-  $ define/device tta0/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540 -
+  $ console_device = f$trnlnm("TT") - "_" - ":"
+  $ define/device 'console_device'/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540 -
           /devdepend=402690992/devdepend2=2030047232
   $ define/device nla0/devclass=mailbox/devtype=null/devchar=202702849/ownuic=65537/devbufsiz=512
   ```
@@ -5302,10 +5303,10 @@ Devices are created in the following ways:
   (`^X180093B0`, `^X79001000`). On VMS 7.1, the null device is of class
   mailbox (160) and type 3. STARTUP.COM defines it that way for that reason,
   and `$QIO` therefore selects its driver by its type (section 8.3).
-  STARTUP.COM obtains the name of the terminal from the logical name TT,
-  which is TTA0 in single-user govax and OPA0 in a multiuser system. It also
-  defines the line printers (section 11.8) and the tape drives, which are
-  described below.
+  The first line obtains the name of the terminal from the logical name TT,
+  which translates to TTA0 in single-user govax and to OPA0 in a multiuser
+  system. STARTUP.COM also defines the line printers (section 11.8) and the
+  tape drives, which are described below.
 - **A disk drive** exists once a container is put in it (section 9.2). Every
   disk controller has 8 units, 0 to 7, from the start, and one of those
   drives also exists once it is named (`Environment.FindDrive`,
@@ -5558,13 +5559,14 @@ var ioDrivers = map[iodev.DeviceClass]map[uint32]ioFunc{
 	iodev.DeviceClassTT:      terminalFunctions,
 	iodev.DeviceClassMailbox: mailboxFunctions,
 	iodev.DeviceClassDisk:    diskFunctions,
+	iodev.DeviceClassTape:    tapeFunctions,
 }
 ```
 
-The table in `qio.go` also has an entry for the tape class, `tapeFunctions`
-(section 8.9). There is one exception, in `driverFor`: a device of class
-mailbox and type 3 is the null device, which has its own table,
-`nullFunctions`. To add a function, add a line to the table of its driver.
+Section 8.9 describes the tape driver. There is one exception to the table,
+in `driverFor`: a device of class mailbox and type 3 is the null device,
+which has its own table, `nullFunctions`. To add a function, add a line to
+the table of its driver.
 
 A driver function returns one of 4 answers:
 
@@ -5600,8 +5602,9 @@ A request completes either during the call or later. In both cases,
 1. It counts the operation. It increments the `OpCnt` of the device
    (UCB$L_OPCNT, "Operations completed" in SHOW DEVICE/FULL) and the
    buffered or direct I/O count of the requester (`JPI$_BUFIO`,
-   `JPI$_DIRIO`). I/O to a disk or to the null device is direct, and I/O to
-   a terminal or a mailbox is buffered (`corevms/iocount.go`). Terminal I/O
+   `JPI$_DIRIO`). I/O to a disk, a tape, or the null device is direct, and
+   I/O to a terminal or a mailbox is buffered (`corevms/iocount.go`).
+   Terminal I/O
    that doesn't go through `$QIO` is counted where it happens, as one
    buffered I/O per line, because VMS would issue a `$QIO` for each such
    line. The following are counted this way:
@@ -6303,7 +6306,9 @@ supplies the data lines of the procedure.
 
 ### 8.8 The host side
 
-Everything that a govax session shows and reads passes through `cmd/govax`.
+Everything that a session at the console shows and reads passes through
+`cmd/govax`. A session over SSH or from a browser has a line of its own
+(sections 7.19 and 7.20).
 
 **Input at a terminal.** The terminal of the host is the line of the
 console, and it is a driven line (section 8.5, `hostKeyLine` in
@@ -7435,7 +7440,8 @@ supplies. A field that no source supplies stays empty: no name, a type of
 `.`, and a version of `;`. Each field is checked as it is scanned
 (`scanFields`). A field may contain letters, digits, `$`, `_`, `-`, and the
 wildcards. A name or a type has at most 39 characters, and a directory has
-at most 8 levels. Each kind of error has its own status (`RMS$_DEV`,
+at most 8 levels. A root may have 7 levels, and the directory below a root
+may have 8 more. Each kind of error has its own status (`RMS$_DEV`,
 `RMS$_DIR`, `RMS$_FNM`, `RMS$_TYP`, `RMS$_VER`, `RMS$_SYN`).
 
 **Logical names.** Only the leftmost part of a name is a candidate for
@@ -7629,12 +7635,13 @@ A `$GET` from the program in section 9.3 therefore follows this path:
 **`$PUT`** (`rms/put.go`) writes RAB$W_RSZ bytes from RAB$L_RBF. On a
 sequential file, a record can be written only at the end, when the next
 record is the end of the file. Anywhere else, `$PUT` returns `RMS$_NEF`,
-unless RAB$V_TPT truncates the file at that point first. The Writer frames
-the record according to the record format. It keeps a partial block in
-memory and writes each block when the block fills. A file that other openers
-also have open is written through: each record is on the disk, with the end
-of file moved past it, before `$PUT` returns, so that the other streams see
-the record.
+unless RAB$V_TPT truncates the file at that point first. Truncation needs
+FAB$V_TRN access, and without it `$PUT` returns `RMS$_FAC`. The Writer
+frames the record according to the record format. It keeps a partial block
+in memory and writes each block when the block fills. A file that other
+openers also have open is written through: each record is on the disk, with
+the end of file moved past it, before `$PUT` returns, so that the other
+streams see the record.
 
 The other record services work on the stream and its current record:
 
@@ -7810,9 +7817,9 @@ A program that wants the blocks of a file can reach them in 3 ways:
 
 RMS reaches 3 things that aren't files:
 
-- **The terminal** (`rms/terminal.go`, `rms/termrecord.go`), named TT:,
-  TTA0:, or through a logical name. A `$GET` is one terminal read, and the
-  options of the RAB are its modifiers:
+- **The terminal** (`rms/terminal.go`, `rms/termrecord.go`), named TT:, by
+  its device name (such as TTA0:), or through a logical name. A `$GET` is
+  one terminal read, and the options of the RAB are its modifiers:
   - RAB$V_PMT writes the prompt, which is RAB$B_PSZ bytes at RAB$L_PBF. The
     prompt is written at the left margin, with no carriage return of its
     own.
@@ -7867,7 +7874,8 @@ RMS reaches 3 things that aren't files:
   in the same way, through its logical name. A `$GET` continues from where
   the DCL READ command stopped, and the fixed control of a VFC record goes
   to RAB$L_RHB, as for any VFC file. An `$OPEN` of an indexed file that DCL
-  holds returns `RMS$_ORG`, as TYPE of such a file showed on VMS 7.1.
+  holds returns `RMS$_ORG`, as TYPE of such a file showed on VMS 7.1. govax
+  refuses a relative file in the same way, which was not checked on VMS.
 
 ### 9.12 Host files
 
@@ -8328,7 +8336,9 @@ be mounted. Lost files are entered in [SYSLOST] last.
   that was fitted to one VMS run (`rms/iocount.go`).
 - **Operations complete during the call**, with or without ASY, except for a
   `$PUT` to a mailbox. The status of a pending `$PUT`, and its completion
-  routine, are delivered at the `$WAIT`, not when the message is read.
+  routine, are delivered at the `$WAIT`, not when the message is read. An
+  operation on a tape file can also wait, for the operator, when a volume of
+  a volume set ends (section 8.9).
   FAB$V_SYNCSTS and RAB$V_SYNCSTS (`RMS$_SYNCH`), which come from a later
   OpenVMS, are not supported.
 - **The status of a second operation on a RAB that has one pending** is
@@ -9619,13 +9629,20 @@ a logical name that is not defined at that point. If there is no system
 volume, it runs the copy that is built into govax. `STARTUP.COM` is an
 ordinary DCL procedure. A command that fails ends it, as the DCL default
 `ON ERROR THEN EXIT` specifies, and its lines without a `$` are data for the
-program that reads its input. The procedure does the following, in order
-(`SET VERIFY` and a second run of the procedure displayed these lines):
+program that reads its input.
+
+The following listing shows the commands of the procedure that act on the
+system. `SET VERIFY` displayed them when the procedure was run a second time
+in single-user govax with the default settings. The listing omits the
+comments and the DCL that chooses values and tests conditions. A line that
+begins with `...` stands for commands like the one above it, one for each
+name that the line lists:
 
 ```text
 $ define/system/executive_mode sys$system  sys$sysroot:[sysexe]
    ...                         sys$manager, sys$help, sys$library,
-                               sys$share, sys$sources
+                               sys$share, sys$sources, sys$examples
+$ define/system/executive_mode sys$sylogin "SYS$MANAGER:SYLOGIN"
 $ init/vax ^d16384
 $ initialize/memory /p0=16384 /p1=8192 /s0=8192 -
      /ksp=20 /esp=8 /ssp=8 /isp=4
@@ -9638,26 +9655,79 @@ go exe$initialize
 exit
 $ set debug nouserhalt
 $ set radix dec
-$ define/device tta0/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540
+$ define/device TTA0/devclass=term/devtype=vt100/devbufsiz=80/devchar=201588743/ownuic=65540 -
+        /devdepend=402690992/devdepend2=2030047232
 $ define/device nla0/devclass=mailbox/devtype=null/devchar=202702849/ownuic=65537/devbufsiz=512
+$ define/device lpa0/devclass=lp/devtype=lp11/devbufsiz=132 -
+        /devchar=134479875/devchar2=512/devdepend=1107296418/ownuic=65540
+$ define/device mua0/devclass=tape/devtype=tu81/devbufsiz=2048 -
+        /devchar=205799480/devchar2=8737/devdepend=1216/devdepend2=260 -
+        /ownuic=65540/medianame=TU81/mediatype=MU
+   ...                         mua1, mua2, mua3
+$ install add sys$share:librtl/open/header_resident/shared
+   ...                         librtl2
+$ define/system/executive_mode mthrtl sys$share:mthrtl.exe
+$ install add sys$share:mthrtl/open/header_resident/shared
+   ...                         lbrshr, secureshrp, secureshr, mountshr,
+                               dismntshr, hfsrtl, decc$shr, cma$tis_shr,
+                               ftnrtl, pligrtl, dclshr
 $ if f$search("SYS$MANAGER:SYSTARTUP_VMS.COM") .nes. "" then -
         @sys$manager:systartup_vms
 ```
 
-The listing shows the main steps. The rest of the file is comments, the DCL
-that chooses the values, and commands that the listing does not show: the
-definitions of `SYS$EXAMPLES` and `SYS$SYLOGIN`, the `DEFINE/DEVICE`
-commands for the line printers and the tape drives (section 11.8), and the
-`INSTALL ADD` commands that install the shareable images of SYS$SHARE. The
-system names are defined only when `SYS$SYSDEVICE` indicates that there is a
-system volume. The microkernel is assembled from the file on the volume, so
-an edited `KERNEL.ASM` is the one that runs. Without a volume, it is the
-`kernel.asm` that is built into govax. The memory sizes are the defaults in
-the procedure unless the `vax.memory.*` settings name other sizes. The
-procedure reads the settings with `F$CONFIG`, a lexical function that only
-govax has. When `vax.sysgen.paging.enable` is true, P0, P1, and S0 are 0
-unless they are configured, and `INITIALIZE/MEMORY` treats 0 as a request
-for its paging defaults. The following sections describe the steps in turn.
+The procedure has the following parts:
+
+- **The system names.** The procedure defines the system names only when
+  `SYS$SYSDEVICE` indicates that there is a system volume. `SYS$SYLOGIN`
+  names the system login procedure, which DCL runs first at each login
+  (section 7.15).
+- **The machine.** The memory sizes are the defaults in the procedure unless
+  the `vax.memory.*` settings name other sizes. The procedure reads the
+  settings with `F$CONFIG`, a lexical function that only govax has. When
+  `vax.sysgen.paging.enable` is true, P0, P1, and S0 are 0 unless they are
+  configured, and `INITIALIZE/MEMORY` treats 0 as a request for its paging
+  defaults. The microkernel is assembled from the file on the volume, so an
+  edited `KERNEL.ASM` is the one that runs. Without a volume, it is the
+  `kernel.asm` that is built into govax. Sections 11.5 to 11.7 describe
+  these steps.
+- **The devices** (section 11.8). The procedure defines the console terminal
+  under the name that the logical name `TT` translates to, which is `OPA0`
+  in a multiuser system. It then defines the null device, the line printer
+  `LPA0:`, and the tape drives. It defines each of `LPA1:` to `LPA7:` only
+  when the printer is configured, and as many tape drives as the
+  `vax.tape.drives` setting specifies.
+- **The installed images.** `INSTALL ADD` installs each shareable image that
+  govax supplies in `SYS$SHARE`, if the image is on the volume. The VMS
+  startup procedure installs the VMS libraries in the same way, and each VMS
+  library has the qualifiers that the VMS procedure uses for it, so the
+  qualifiers differ from one command to the next. The images must be
+  installed because an image that is installed with privileges may use only
+  installed shareable images (section 7.14). `MTHRTL` has a logical name as
+  well, as on VMS, where a system with a vector processor may define the
+  name as another image.
+- **The site procedure.** `SYS$MANAGER:SYSTARTUP_VMS.COM` runs last. govax
+  creates this file once and never replaces it, so it is the place for the
+  commands of a site.
+
+The `SYSTARTUP_VMS.COM` that govax creates has these commands:
+
+```text
+$ set noon
+$ define/device/nolog mda0 /maxblock=40000
+$ if $status then mount/nolog mda0: scratch
+$ if f$getdvi("MDA0","MNT") then -
+      set security/protection=(s:rwe,o:rwe,g:rwe,w:rwe) mda0:[000000]000000.dir
+$ set on
+```
+
+They create a RAM disk, `MDA0:`, of 40,000 blocks (section 9.2), mount it
+with the label SCRATCH, and make its top directory writable by every
+account. The system login procedure, `SYLOGIN.COM`, then creates a directory
+on that volume for each account that logs in, and defines `SYS$SCRATCH` as
+that directory in the job table. The file also holds, as comments, the
+commands that start the queue manager with a batch queue (`SYS$BATCH`) and a
+print queue on `LPA0:` (`SYS$PRINT`), and the command that installs WHAT. A
+site enables each group by removing the comment marks.
 
 ### 11.5 INIT/VAX: a new machine
 
