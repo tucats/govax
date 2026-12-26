@@ -69,6 +69,15 @@ type Effects struct {
 	// Writes are the places it writes.
 	Writes []Place
 
+	// Overwrites are those of Writes that it is sure to store every byte of:
+	// a place at a known address, of a known length. A store to an element
+	// chosen by a subscript, Q%MARK(I) = 0, isn't one, though its place is
+	// "somewhere in Q", the whole of Q's bytes (places.go): it leaves the
+	// rest of Q as it was. What reads a place asks Writes; what asks whether
+	// a place's old value is gone for good (liveness, deadcode.go) must ask
+	// this.
+	Overwrites []Place
+
 	// Addressed are the places whose addresses it lets out, each the whole of what
 	// the address reaches.
 	Addressed []Place
@@ -352,6 +361,7 @@ func (s *Storage) BlockEffects(b *ir.Block) Effects {
 	add := func(e Effects) {
 		all.Reads = append(all.Reads, e.Reads...)
 		all.Writes = append(all.Writes, e.Writes...)
+		all.Overwrites = append(all.Overwrites, e.Overwrites...)
 		all.Addressed = append(all.Addressed, e.Addressed...)
 		all.Labels = append(all.Labels, e.Labels...)
 		all.Call = all.Call || e.Call
@@ -435,7 +445,13 @@ func (c *collector) read(m *ir.Mem) {
 
 // write gathers writing m.
 func (c *collector) write(m *ir.Mem) {
-	c.e.Writes = append(c.e.Writes, c.s.Place(m))
+	place := c.s.Place(m)
+	c.e.Writes = append(c.e.Writes, place)
+
+	if m.Index == nil && m.Ptr == nil {
+		c.e.Overwrites = append(c.e.Overwrites, place)
+	}
+
 	c.address(m)
 }
 
@@ -448,7 +464,13 @@ func (c *collector) textRead(t ir.Text) {
 
 // textWrite gathers writing a CHARACTER value.
 func (c *collector) textWrite(t ir.Text) {
-	c.e.Writes = append(c.e.Writes, c.s.TextPlace(t))
+	place := c.s.TextPlace(t)
+	c.e.Writes = append(c.e.Writes, place)
+
+	if _, known := t.Len.(*ir.Const); known && t.Mem.Index == nil && t.Mem.Ptr == nil {
+		c.e.Overwrites = append(c.e.Overwrites, place)
+	}
+
 	c.address(t.Mem)
 	c.expr(t.Len)
 }

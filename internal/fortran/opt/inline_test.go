@@ -764,6 +764,62 @@ func TestInlineMarks(t *testing.T) {
 
 }
 
+// TestInlineRecordInPlace checks that a function's record value is built
+// where it is assigned though the function's call is expanded: Results runs
+// before the expansion (BeforeInline), has the call pass the variable's
+// address, and the function's statements then store into the variable. Run
+// only afterwards, as it once was, it finds no call, and the value is built
+// in a temporary and copied, once for each expansion.
+func TestInlineRecordInPlace(t *testing.T) {
+	var routines []*ir.Routine
+
+	for _, r := range lowered90(t,
+		"module m",
+		"  type big",
+		"    integer :: n(24)",
+		"  end type",
+		"contains",
+		"  function inner(k) result(v)",
+		"    integer :: k",
+		"    type(big) :: v",
+		"    v%n(1) = k",
+		"    v%n(24) = k + 1",
+		"  end function",
+		"  function outer(k) result(v)",
+		"    integer :: k",
+		"    type(big) :: v",
+		"    v = inner(k)",
+		"  end function",
+		"  subroutine s(d, k)",
+		"    type(big) :: d",
+		"    integer :: k",
+		"    d = outer(k)",
+		"  end subroutine",
+		"end module") {
+		routines = append(routines, r)
+	}
+
+	Optimize(routines, true)
+
+	for _, r := range routines {
+		if r.Name != "M.S" {
+			continue
+		}
+
+		if left := calls(r); len(left) != 0 {
+			t.Errorf("still calls %v", left)
+		}
+
+		for _, b := range r.Blocks {
+			for _, st := range b.Stmts {
+				if _, moves := st.(*ir.CharMove); moves {
+					t.Errorf("a record is copied: %s, in:\n%s", ir.StmtText(st), codeText(r))
+				}
+			}
+		}
+	}
+}
+
 // TestInlineNotForDebugger checks that Optimize expands nothing when told
 // the file is compiled with /DEBUG's symbols.
 func TestInlineNotForDebugger(t *testing.T) {

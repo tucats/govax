@@ -302,7 +302,10 @@ func (d *liveness) through(e Effects, live liveSet) {
 	//
 	// A write kills a place only if it covers the whole of it (Lo to Hi):
 	// writing one byte of a longword leaves the rest's old value to be read.
-	for _, p := range e.Writes {
+	// And only if it is sure to (Effects.Overwrites): a store to an element
+	// that a subscript chooses has the whole array for its place, and
+	// changes one element of it.
+	for _, p := range e.Overwrites {
 		for i, q := range d.places {
 			if p.Region == q.Region && p.Cell == q.Cell && p.Lo <= q.Lo && p.Hi >= q.Hi {
 				live[i] = false

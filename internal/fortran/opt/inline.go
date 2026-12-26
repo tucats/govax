@@ -51,9 +51,9 @@ import (
 // only a small procedure is expanded (inlineSize), and a caller grows by no
 // more than inlineGrowth.
 //
-// This runs first, before any other pass has looked at any routine: it needs
-// every routine as lowering left it, and it is the only pass that looks at
-// more than one routine at a time.
+// This runs before the passes, on every routine as lowering left it but for
+// what Results did to its calls (BeforeInline, opt.go), and it is the only
+// step that looks at more than one routine at a time.
 //
 // # How a call is expanded
 //

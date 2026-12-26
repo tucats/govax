@@ -347,6 +347,11 @@ func writeFortranProgram(seed uint64) string {
 	w.line("integer :: es1, es2(2)")
 	w.line("equivalence (es1, es2(2))")
 	w.line("type(box) :: bx1, bx2")
+
+	// A record nothing ever takes the address of: its values leave it only
+	// by a copy of the whole of it (recordStatement). The optimizer may
+	// drop its stores that nothing reads, and must keep the rest.
+	w.line("type(rec) :: hd1, hd2")
 	w.line("integer :: zi1, zi2, zi3, zk1, zk2, zk3, zi, zj")
 	w.scope = append(w.scope,
 		ftnVar{name: "it1", kind: ftnInt, noPass: true}, ftnVar{name: "ip1", kind: ftnInt, noPass: true},
@@ -370,6 +375,15 @@ func writeFortranProgram(seed uint64) string {
 	w.line("end do")
 	w.line("bx1%%tag = 5")
 	w.line("bx2 = bx1")
+	w.line("hd1 = rec(4, 2.5d0, 'HIDDEN', (/ 9, 8, 7 /))")
+	w.line("hd2 = hd1")
+
+	// Every program has this once: a field stored, then an element a
+	// subscript chooses, then the record copied. (Liveness once took the
+	// second store to overwrite the whole record, and dropped the first.)
+	w.line("hd1%%n = hd2%%n + gi1")
+	w.line("hd1%%m(mod(gi1, 3) + 1) = hd2%%m(2) + 1")
+	w.line("hd2 = hd1")
 	opening := w.out.String()
 	w.out.Reset()
 
@@ -391,6 +405,8 @@ func writeFortranProgram(seed uint64) string {
 
 	w.show(globals[len(module):])
 	w.line("print *, 'BX', bx1%%tag, bx2%%tag, bx1%%r(2)%%n, bx2%%r(3)%%x, bx2%%r(1)%%c, bx1%%r(3)%%m")
+	w.line("hd2 = hd1")
+	w.line("print *, 'HD', hd2%%n, hd2%%x, hd2%%c, hd2%%m")
 	w.line("call show")
 	w.line("print *, 'THE END'")
 	body := w.out.String()
@@ -1363,13 +1379,27 @@ func (w *ftnWriter) recordStatement() {
 		if w.boxes {
 			s := w.subscript(3)
 
-			switch w.n(4) {
+			switch w.n(7) {
 			case 0:
 				w.line("bx1%%r(%s) = %s", s, w.record())
 			case 1:
 				w.line("%s = bx2%%r(%s)", dst, s)
 			case 2:
 				w.line("bx2 = bx1")
+			case 3:
+				// A field of the hidden record, then an element of its
+				// array chosen by a subscript, with no read of the record
+				// between: the second store changes one element, and the
+				// first must still be there.
+				w.line("hd1%%n = mod(hd2%%n + %d, 1000)", 1+w.n(9))
+				w.line("hd1%%m(%s) = hd2%%m(1) + %d", s, w.n(5))
+			case 4:
+				w.line("hd1%%x = hd2%%x + 0.5d0")
+				w.line("hd1%%m(%s) = mod(hd2%%m(%s) + %d, 1000)", s, w.subscript(3), 1+w.n(9))
+			case 5:
+				w.line("hd2 = hd1")
+				w.line("hd1%%c(%d:%d) = 'Q'", 1+w.n(6), 6)
+				w.line("hd1%%m(%s) = hd2%%n", s)
 			default:
 				w.line("bx1%%r(%s) = bx2%%r(%s)", s, w.subscript(3))
 			}

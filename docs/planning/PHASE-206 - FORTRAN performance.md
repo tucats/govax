@@ -710,3 +710,42 @@ changes the subtask named. **The author reviewed the first four on
     (-6.5%) and 108,013,845 references (-67.2%), its calls 3.31 million
     to 2.60, its image 315,903 bytes (263,167 before this subtask,
     +20.0%).
+- **2026-12-26, subtask 11 again: a record built in place through an
+  expansion, and a mistake of subtask 4's found by it.**
+  - **`results` before the expansion** (`opt.BeforeInline`). The busiest
+    routine of FCALC after the first cut, `RELEASE`, showed a record of
+    96 bytes built in a temporary and copied twice: `results` knows a
+    function by its call, and ran after the calls were gone. It now runs
+    on every routine before `Inline` as well, so the call passes the
+    variable's address and the expansion stores straight into it.
+    `temporaries` can't come along, though it comes before `results` in
+    the list: it renames cells that a DO loop's record still names, so it
+    must follow `do limits`, and `do limits` does better after the
+    expansion, when a loop's variable is no longer passed to a call.
+    (Tried with both first: 1,600 random programs found the stale
+    record, a loop ending on another temporary's value, at once.)
+    `TestInlineRecordInPlace`.
+  - **An element store overwrites nothing else** (`Effects.Overwrites`,
+    `effects.go`; liveness, `deadcode.go`). With that order the kernel
+    `dtypes` printed a wrong total, compiled `/OPTIMIZE`. The cause was
+    older: since subtask 4 a whole record variable can die, and liveness
+    took any write whose place is the whole variable to overwrite it. But
+    the place of `Q%MARK(I) = 0`, an element a subscript chooses, is "
+    somewhere in Q", all of Q's bytes (`places.go`), and so are a
+    substring's of a length not known when compiling. A store to
+    `Q%ROWS` before such a statement was taken to have no reader and
+    removed. **Programs compiled since subtask 4's commit could lose
+    such a store**; nothing in the tree did (FCALC's code is the same
+    with the correction, instruction for instruction). An effect now says
+    which of its writes are sure to store every byte of their place, and
+    only those end a place's life. `TestElementStoreKillsNothing`,
+    `TestSubstringStoreKillsNothing`; and the random programs, which
+    printed every record and so took every record's address, now each
+    have a record whose values leave it only by a copy of the whole
+    (`hd1`), with this pattern once in every program: with the old rule
+    put back, the 64 of a plain `go test` fail.
+  - **Measured** (against the baseline): kernels 15,541,703 instructions
+    (-6.0%) and 11,172,093 references (-36.2%; `dtypes` -86.1%); corpora
+    -0.1% and -0.9%; FCALC 64,587,280 instructions (-12.0%) and
+    99,500,515 references (-69.8%), its image 299,007 bytes (13.6% over
+    what it was before calls were expanded).

@@ -215,3 +215,52 @@ func TestResultsCode(t *testing.T) {
 		t.Errorf("F's value isn't built in A:\n%s", s)
 	}
 }
+
+// TestElementStoreKillsNothing checks that a store to an element a subscript
+// chooses isn't taken to overwrite the whole of the record or array it is in.
+// Its place is "somewhere in Q", all of Q's bytes, and liveness once read that
+// as "Q is overwritten here", so that the store to Q%A before the loop had
+// nothing to read it and was taken out: H%A came out 0.
+func TestElementStoreKillsNothing(t *testing.T) {
+	p := lowered90(t,
+		"program p",
+		"  type t",
+		"    integer :: a, m(3)",
+		"  end type",
+		"  type(t) :: q, h",
+		"  integer :: i",
+		"  q%a = 7",
+		"  do i = 1, 3",
+		"    q%m(i) = i",
+		"  end do",
+		"  h = q",
+		"  print *, h%a, h%m(2)",
+		"end")["P"]
+
+	run([]*ir.Routine{p}, beforeRegisters())
+	expect(t, p, []string{"assign Q = 7", "assign Q[I] = I"}, nil)
+}
+
+// TestSubstringStoreKillsNothing is the same for a substring of a length
+// known only when the program runs: C(1:N) = ... has all of C for its place,
+// and stores N characters of it. The character stored before it stays.
+func TestSubstringStoreKillsNothing(t *testing.T) {
+	s := improved(t, "S",
+		"SUBROUTINE S(N)",
+		"CHARACTER*10 C, D",
+		"C(9:9) = 'Z'",
+		"C(1:N) = 'ABCDEFGHIJ'",
+		"D = C",
+		"CALL OUT(D)",
+		"END")
+
+	found := false
+
+	for _, line := range strings.Split(codeText(s), "\n") {
+		found = found || strings.HasPrefix(line, "assign C+8 = ")
+	}
+
+	if !found {
+		t.Errorf("the store to C(9:9) is gone:\n%s", codeText(s))
+	}
+}

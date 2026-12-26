@@ -82,6 +82,27 @@ var Passes = []Pass{
 	{"rotate", Rotate},
 }
 
+// BeforeInline is what runs on each routine before calls are expanded in
+// line: Results, which runs again in its place in Passes afterwards.
+//
+// Results makes a function build a record's value in the variable it is
+// assigned to, by passing the variable's address where lowering passed a
+// temporary's, and it knows the function by its call. Once the call is
+// expanded there is no call to find: the function's statements store into the
+// temporary, and the temporary is copied, 96 bytes in FCALC's commonest case,
+// and copied again for each expansion the function was itself inside. Run
+// first, it has the call pass the variable, and the expansion then stores
+// straight into it.
+//
+// It runs here without Temporaries before it, which finds it more to do in
+// Passes: Temporaries renames cells that a DO loop's record (ir.CountedLoop)
+// still names, so it can't come before DoLimits, which reads those records;
+// and DoLimits does better after the expansion, when a loop's variable is no
+// longer passed to a call (it then ends the loop on the variable's limit).
+var BeforeInline = []Pass{
+	{"results", Results},
+}
+
 // CodePass is one optimization of a routine's instructions, after the code
 // generator has chosen them and before they are written: its name, for the same
 // purposes, and the function that improves them.
@@ -128,10 +149,8 @@ func improve(c *macgen.Code, passes []CodePass) {
 // FORTRAN performance.md, as Phase 205's Decision 7 for PL/I).
 func Optimize(routines []*ir.Routine, expand bool) {
 	if expand {
-		for _, r := range routines {
-			check(r, "lowering")
-		}
-
+		// One pass first, while the calls are still calls (BeforeInline).
+		run(routines, BeforeInline)
 		Inline(routines)
 
 		for _, r := range routines {
