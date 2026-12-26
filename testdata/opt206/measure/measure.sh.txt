@@ -1,0 +1,23 @@
+#!/bin/bash
+# measure.sh NAME [SRCROOT] (with S and R set): the kernels, the corpora, and FCALC as
+# SRCROOT's compiler (default: the working tree) compiles them, run in the scratch
+# clone, whose engine counts only the program's own data references; compared with
+# meas/base. FAST=1 leaves the corpora out (the kernels and FCALC only).
+S=${S:?the scratch directory: the clone is $S/prof, results go in $S/meas}
+R=${R:?the repository}
+SRC=${2:-$R}
+O=$S/meas/$1; /bin/mkdir -p $O/fcalc
+for d in fortran macgen ftnrtl fcalc flow asm dbgsym corevms machine; do /usr/bin/rsync -a --delete --exclude dump_test.go $SRC/internal/$d/ $S/prof/internal/$d/; done
+/usr/bin/rsync -a --delete $R/testdata/opt206/ $S/prof/testdata/opt206/
+/usr/bin/rsync -a --delete $R/testdata/opt84/ $S/prof/testdata/opt84/
+/usr/bin/rsync -a --delete $R/testdata/fortran/ $S/prof/testdata/fortran/
+/usr/bin/rsync -a --delete $R/testdata/fortran90/ $S/prof/testdata/fortran90/
+/bin/cp $R/internal/console/fortranprograms_test.go $S/prof/internal/console/
+/bin/cp $S/draft/dump_test.go.txt $S/prof/internal/fcalc/build/dump_test.go
+cd $S/prof && go test -c -o $S/survey.test ./internal/console || exit 1
+RUN='^(TestFortranPrograms|TestFortran90Programs)$'
+if [ -n "$FAST" ]; then RUN='^TestFortranPrograms$/^(a|c|d|f|i|l|m|r|s|t|w)'; fi
+(cd $S/prof/internal/console && $S/survey.test -test.run "$RUN" -test.v > $O/kern.log 2>&1) &
+(cd $S/prof/internal/console && SURVEY_OUT=$O/fcalc $S/survey.test -test.run '^TestSurvey206$' > $O/fcalc.log 2>&1) &
+wait
+/usr/bin/python3 $S/draft/compare.py  # compare.py.txt $O $S/meas/base

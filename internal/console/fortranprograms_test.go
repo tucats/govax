@@ -38,6 +38,14 @@ var fortranPagingPrograms = []string{"adjust", "aggregates", "align", "altreturn
 // by hand) must print the same both ways.
 var fortranKernels = filepath.Join("..", "..", "testdata", "opt84", "kernels")
 
+// fortranKernels206 are the kernels of the optimizer's second round
+// (docs/planning/PHASE-206 - FORTRAN performance.md), for what the first
+// five don't show: derived types, small functions, array operations,
+// CHARACTER work, recursion, pointers, and formatted I/O. Some are in fixed
+// form (.for) and some in free form (.f90); each has an expected output,
+// which testdata/opt206/model.py computes by independent means.
+var fortranKernels206 = filepath.Join("..", "..", "testdata", "opt206", "kernels")
+
 // optimizerModes are the two ways every program is compiled, each on a console of
 // its own, since a program may leave files behind it.
 var optimizerModes = []struct{ name, qualifier string }{
@@ -138,7 +146,19 @@ func TestFortranPrograms(t *testing.T) {
 		t.Fatalf("no kernels in %s (%v)", fortranKernels, err)
 	}
 
-	runFortranCorpus(t, append(sources, kernels...), fortranPagingPrograms)
+	sources = append(sources, kernels...)
+
+	// The second round's kernels, of either source form.
+	for _, pattern := range []string{"*.for", "*.f90"} {
+		more, err := filepath.Glob(filepath.Join(fortranKernels206, pattern))
+		if err != nil || len(more) == 0 {
+			t.Fatalf("no %s kernels in %s (%v)", pattern, fortranKernels206, err)
+		}
+
+		sources = append(sources, more...)
+	}
+
+	runFortranCorpus(t, sources, fortranPagingPrograms)
 }
 
 // fortran90Programs is the Fortran 90 corpus (docs/planning/PHASE-99 - Fortran

@@ -1,0 +1,330 @@
+# Phase 206 — FORTRAN performance
+
+**Status:** in progress. Planned 2026-12-25, at the author's request: do
+for the FORTRAN compiler what Phase 205 did for PL/I, with that phase as
+the template. Needs Phase 84 (the FORTRAN optimizer), whose decisions
+stand here unless a decision below says otherwise. No FORTRAN compiler on
+VMS is available to compare with, so govax is measured against itself.
+
+## Goal
+
+The largest overall gain in the speed of compiled FORTRAN programs that
+`/OPTIMIZE` can give, in this order:
+
+1. **Fewer memory references:** block moves that copy less or copy
+   nothing, more values in registers, and registers that cost a routine
+   less to save.
+2. **Fewer instructions:** constant parts of expressions regrouped and
+   folded, common values computed once, shorter instruction sequences,
+   calls expanded in line.
+3. **A faster FTNRTL**, where programs spend their time in it.
+
+`/NOOPTIMIZE`'s code doesn't change.
+
+## Non-goals
+
+- Changing what a correct program prints, or which conditions it raises.
+- The PL/I compiler. What the two compilers share (`internal/macgen`,
+  `internal/flow`) changes only in ways PL/I's tests hold.
+- Modelling a real VAX's instruction timing.
+
+## Where things stand
+
+In progress. The survey (Part A) is done and the kernels are in the
+tree; the subtasks below are worked in order, each committed when it is
+complete and tested.
+
+# Part A — the survey (2026-12-25)
+
+## The benchmarks
+
+| Set | What it is |
+|---|---|
+| `testdata/opt84/kernels` | Phase 84's five kernels |
+| `testdata/opt206/kernels` | ten new ones, for what those don't show (below) |
+| `testdata/fortran`, `testdata/fortran90` | the corpora: the correctness test, and the cost of short programs |
+| FCALC | 11,000 lines of Fortran 90 in sixteen modules, run on its nine scripts: the one realistic program |
+
+The new kernels, with expected output from an independent model in Python
+(`testdata/opt206/model.py`). Each matched its expected output on its
+first run, compiled both ways:
+
+| Kernel | What it shows |
+|---|---|
+| `dtypes` | derived-type values returned by small functions and assigned: FCALC's shape |
+| `leaves` | small REAL\*8 functions that call nothing, their work in local variables |
+| `stencil` | subscripts that differ by constants |
+| `arrayops` | whole arrays, sections, WHERE, and the array functions |
+| `chartext` | CHARACTER substrings, INDEX, comparisons, concatenation |
+| `recurs` | RECURSIVE procedures, whose variables are in the frame |
+| `chains` | pointers, chains of nodes, SELECT CASE |
+| `intmix` | integers in straight lines and GO TO loops, constants scattered through expressions, MOD |
+| `fmtio` | formatted records written and read in memory: FTNRTL's format interpreter |
+| `dnewton` | REAL\*8 scalars in loops |
+
+`testdata/opt206/measure` has what measures: Phase 205's patch for the
+engine's counters, a profiler for FCALC that names routines from the
+link map, and the script that compares a tree with the baseline.
+
+## How it is measured
+
+As Phase 205 settled it (its Decision 9 and its three "how it is
+measured" entries). A **memory reference** is one read or write of data,
+of any size: `@4(AP)` is two, `(R0)` one, a register or a constant in the
+instruction none. A `MOVC3` counts a read and a write for each byte. A
+`CALLS` and its `RET` are twelve, and two more for each register the
+entry mask saves. The measuring clone leaves out what depends on where
+code and data happen to lie (page table reads, a value that crosses a
+page, the instruction stream). Passes are judged by references first and
+instructions second.
+
+A corpus program's references are the lowest of its runs (paging on and
+off), because the first RUN on each of the test's consoles pays for
+setting up.
+
+## The baseline
+
+With `/OPTIMIZE`, as Phase 84 left it (and Phases 85 to 114 extended it
+to the whole of Fortran 90):
+
+| Program | Instructions | References |
+|---|---:|---:|
+| `matmul` | 696,761 | 680,134 |
+| `sieve` | 3,051,347 | 881,484 |
+| `subs` | 1,857,010 | 1,663,766 |
+| `whet` | 1,722,167 | 1,768,248 |
+| `textk` | 249,126 | 123,739 |
+| `arrayops` | 595,724 | 512,552 |
+| `chains` | 692,266 | 574,787 |
+| `chartext` | 588,144 | 1,182,844 |
+| `dnewton` | 270,107 | 52,073 |
+| `dtypes` | 601,941 | 3,222,909 |
+| `fmtio` | 1,369,722 | 1,872,618 |
+| `intmix` | 1,677,659 | 121,763 |
+| `leaves` | 2,009,604 | 3,298,742 |
+| `recurs` | 604,008 | 1,180,533 |
+| `stencil` | 547,251 | 380,498 |
+| The fifteen kernels | 16,532,837 | 17,516,690 |
+| The corpora, 240 programs | 52,025,501 | 71,730,071 |
+| FCALC, nine scripts | 73,353,651 | 329,686,472 |
+
+FCALC spends 80% of its instructions in its own code and 19% in FTNRTL
+(14.0 million). Its image is 262,655 bytes.
+
+## Where FCALC's references go
+
+FCALC makes 4.5 references for each instruction, where PCALC (the same
+program in PL/I) made 2.5 before Phase 205. Two things account for
+three quarters of them:
+
+- **Block moves: 57%.** `MOVC3` makes 187 million of the 330 million
+  references. FCALC's values are derived types, `VALUE` of 32 bytes and
+  `QUANTITY` of 96, assigned whole: 705,000 moves of 96 bytes (192
+  references each, 41% of all references) and 727,000 of 32 bytes (14%).
+  Most are a function's value copied from the temporary the function
+  built it in:
+
+  ```
+  ;   93      q = scalar_quantity(real_value(x))
+          PUSHAG  @FCARRAYS.REAL_QUANTITY.X(AP)
+          PUSHAB  FCARRAYS.REAL_QUANTITY.$T2
+          CALLS   #2,G^FCVALUES.REAL_VALUE
+          PUSHAB  FCARRAYS.REAL_QUANTITY.$T2
+          PUSHAB  FCARRAYS.REAL_QUANTITY.$T1
+          CALLS   #2,G^FCARRAYS.SCALAR_QUANTITY
+          MOVC3   #96,FCARRAYS.REAL_QUANTITY.$T1,@FCARRAYS.REAL_QUANTITY.Q(AP)
+  ```
+
+  `SCALAR_QUANTITY` could have built its value in Q. And a routine with
+  one `MOVC3` anywhere saves R2 to R5 on every call, since the
+  instruction changes them.
+- **Calls: 20%.** 3,394,189 calls in 73 million instructions, one every
+  22, as in PCALC. A `CALLS` averages 11.2 references and a `RET` 9.0:
+  the entry masks save 4.2 registers a call on average. Of FCALC's 337
+  routines, 45 save all of R2 to R11 and another 87 save six or more.
+  `R_ADD`, a leaf called 140,000 times, saves eight registers to hold
+  three REAL\*8 values.
+
+Of FCALC's own code, `MOVL` is 16% of the instructions, `MOVG` 10%,
+`PUSHAB` 6%, and the linkage (`CALLS`, `RET`) 11%.
+
+## What the generated code wastes
+
+1. **A function's value of a derived type is built in a temporary and
+   copied** (above), though the function reaches its value through an
+   address it is given, which could be the target's.
+2. **Records are moved a byte at a time.** `MOVC3 #32` is 64 references;
+   four `MOVQ`s are 8.
+3. **Every variable has a home in memory that is kept up**, by Phase 84's
+   Decision 6 (VAX FORTRAN keeps a variable's value from one call to the
+   next). But most locals are set before they are read on every path,
+   and nothing outside the routine can reach them: the value such a
+   variable has at RETURN is one nothing ever reads. `CLEAN`'s X and Y,
+   `R_ADD`'s S, and `LEAVES`' locals are stored and read back each time.
+4. **Registers that cost more than they save.** Each of R2 to R11 in an
+   entry mask is a write and a read on every call. The allocator has only
+   R6 to R11, which are always saved, and never R0 and R1, which cost
+   nothing in a routine that calls nothing while the value is wanted.
+5. **A local passed to any routine is in memory for good**, in every
+   loop with a call (Decision 7's "address-taken is for the whole unit").
+   `dtypes`' I is passed once, in a branch taken 6 times in 3,000, and is
+   read from memory five times a trip; a DO loop whose variable is passed
+   keeps its count as well.
+6. **A call's value goes through a move:** `MOVL R0,R7` then `ADDL2
+   R7,K`; a LOGICAL function's value is stored in memory and tested there
+   (`MOVL R0,$T5`, `BLBC $T5`).
+7. **A dummy argument's address is read at each use** outside a loop:
+   `MOVL Q(AP),R0` three times in four statements of `SCALAR_QUANTITY`,
+   and `MOVL #1,R0`, `MOVG @Z(AP)[R0],Y` for a constant subscript.
+8. **Constants aren't regrouped.** `S + 1 + T + 2` is three additions;
+   `2*T*4 + T*1 + 0` four instructions.
+9. **`MOD(I, 8)`** is `DIVL3`, `MULL2`, `SUBL3` even where I can't be
+   negative (a DO variable from 1); for a power of two it is one `BICL3`.
+10. **Floating constants read from memory** that an instruction can hold:
+    `MOVG $KF5,R0` for 0, where `CLRG R0` reads nothing; the VAX's short
+    literals (0.5, 1.0, 100.0).
+11. **Common values only within a block.**
+12. **A stepped index copied before each use:** `MOVL R8,R7` then three
+    uses of R7.
+13. **Small procedures called for a few instructions' work.**
+    `IS_REAL` is five instructions and costs twelve references to call;
+    `REAL_VALUE`, `SCALAR_QUANTITY`, and `IS_ARRAY` are called 150,000 to
+    280,000 times each from their own modules.
+14. **FTNRTL's byte loops and per-statement work.** `FTN$VERIFY` is a
+    loop of six instructions a character (1.45 million instructions of
+    FCALC's run; the VAX has `SPANC`), and `fmtio` gains nothing from
+    `/OPTIMIZE` because all its time is in the format interpreter.
+
+# Decisions
+
+1. **Phase 84's decisions stand** except as said here: its Decision 7
+   (what may change a place), Decision 8 (faults aren't moved onto paths
+   that had none), Decision 9 (ASTs and handlers: VOLATILE is how a
+   program says a variable must be right at every moment), and its
+   answer 1 (dummy arguments don't alias).
+2. **A variable's value is kept from one call to the next only where a
+   later call could read it.** Phase 84's Decision 6 keeps every
+   variable's memory home up to date at RETURN, because VAX FORTRAN
+   retains values. A later call reads the old value only if some path
+   from an entry point reads the variable before storing it. Where no
+   path does, and nothing else can reach the storage (its address isn't
+   taken, it isn't in COMMON or a module, it shares storage with nothing,
+   an internal procedure doesn't reach it, it has no initial value that a
+   path reads, and it isn't VOLATILE), the value it has at RETURN is
+   unobservable: such a variable is treated as the compiler's own cells
+   are. This is the rule `deadcode.go` already states ("a place live on
+   entry is live at every exit"), applied to the program's variables. A
+   debugger at the `.MAR` level sees it in the storage map, as it sees
+   Phase 84's register cells.
+3. **A function's value is built where it is assigned**, when the
+   function can't see the target by another name: the target is a local
+   of the caller that isn't among the call's arguments (by Decision 7's
+   extents), isn't in COMMON or a module, isn't a pointer's target
+   (TARGET) or VOLATILE, and isn't reached by an internal procedure; or
+   it is the caller's own value, which the caller itself was given the
+   address of. The function stores its value's parts as it computes them,
+   so a caller that reads the target after a fault or an unwind out of
+   the call finds it partly assigned, where `/NOOPTIMIZE` leaves it
+   unchanged until the call returns. As with Phase 84's register cells,
+   VOLATILE is how a program asks otherwise.
+4. **A record moved whole is moved in pieces where the pieces can't
+   differ from the whole.** `MOVC3` moves as though the source were read
+   first, so pieces are right only where the two places are the same
+   place or share nothing. The standard requires that of an assignment
+   of one variable to another of the same type, and Decision 7's extents
+   say when two places could partly overlap (EQUIVALENCE, a union's
+   maps): those keep `MOVC3`. Up to 128 bytes go by `MOVQ`, `MOVL`,
+   `MOVW`, and `MOVB`, low addresses first. The limit is a judgment: 96
+   bytes are twelve `MOVQ`s for one `MOVC3`, 24 references for 192, and
+   the routine no longer saves R2 to R5; past 128 the instructions cost
+   more than the references they save by any clock.
+5. **A register must earn its save** (Phase 205's Decision 5): each of R2
+   to R11 in the entry mask is two references on every call. R0 and R1
+   are free where no call and no instruction that changes them comes
+   while the value is wanted.
+6. **A program compiled both ways at random** (`TestFortranOptimizerRandom`)
+   joins the corpora as a test, as Phase 205's Decision 6: a generator
+   writes programs of the shapes the passes work on, each run with and
+   without `/OPTIMIZE`, and the two must print the same.
+7. **FCALC.EXE is rebuilt with each subtask that changes the compiler's
+   code**, so that the tree is always consistent (`go generate
+   ./internal/fcalc`; its `TestCommittedImage` holds the image to the
+   sources).
+8. **Each commit leaves the tree working** (the author's rule for this
+   phase): a subtask is committed only when it is complete and its tests,
+   the corpora both ways, and the random programs pass.
+9. **The passes are written to be read** by someone who hasn't written a
+   compiler, as Phase 205's Decision 11: each file opens with what the
+   optimization is, a FORTRAN example with the code before and after, why
+   it is safe and what it refuses, and its terms are defined where
+   they're first used.
+10. **Integer arithmetic may be regrouped freely** unless the unit is
+    compiled `/CHECK=OVERFLOW`: FORTRAN's integer overflow isn't enabled
+    otherwise (Phase 84's Decision 8), so `(X + 1) + 2` and `X + 3` are
+    the same value for every X. With `/CHECK=OVERFLOW` only regroupings
+    that overflow for exactly the same values are made. Floating
+    expressions aren't regrouped: rounding makes the grouping part of the
+    answer.
+11. **Tracebacks keep their rows** when a call is expanded in line, by
+    Phase 205's records (`dbgsym/inline.go`), or nothing is expanded.
+
+## Questions for the author
+
+The work goes on with the recommended answer to each; a different answer
+changes the subtask named.
+
+1. **Decision 2** (subtask 4) gives up a memory home that Phase 84
+   promised for every variable. Nothing a conforming program can do reads
+   it, but a person looking at `$LOCAL` in the debugger after a routine
+   returns finds the old contents. **Recommended:** as decided; the
+   storage map says which variables these are.
+2. **Decision 3** (subtask 3): a target partly assigned if the function
+   faults. **Recommended:** as decided.
+3. **Decision 4's limit** of 128 bytes trades instructions for
+   references: FCALC runs about 10% more instructions for about 45% fewer
+   references. **Recommended:** as decided, by the measure the author set
+   for Phase 205.
+4. **A local given to a call** (subtask 8) is "taken for good" by Phase
+   84's Decision 7, because a routine may keep an address
+   (ASSOCIATEVARIABLE, an IOSB, an AST's argument). **Recommended:** keep
+   that for routines the compiler can't see, and for a procedure of the
+   same compilation that only reads and stores through its dummy
+   argument (or passes it on to others that do), take the variable to be
+   touched only during those calls, as Phase 205's Decision 2.
+
+# Subtasks
+
+1. **Survey:** the kernels, the baseline, this Part A. (done 2026-12-25)
+2. **Random programs both ways:** the generator and its test, first, so
+   that every later pass is held to it.
+3. **Block moves:** a function's value built where it is assigned; a
+   record moved in pieces; entry masks that no longer save R2 to R5.
+4. **Variables nothing reads after RETURN** (Decision 2): their stores
+   dead, and registers for the whole routine.
+5. **The cheap forms:** a call's value used from R0; floating zeros and
+   short literals; a constant subscript of a dummy argument; tests the
+   condition codes make needless.
+6. **Expressions:** constants regrouped and folded, identities, MOD's
+   forms, with ranges of values where a rule needs them.
+7. **Registers that earn their save:** a register's cost in the entry
+   mask weighed against its uses; R0 to R5 for values that no call or
+   string instruction crosses; a dummy argument's address outside loops.
+8. **What a call can reach:** arguments confined to procedures of the
+   compilation; an I/O statement taken to touch only what it is given.
+9. **Common values across blocks.**
+10. **Loops:** an array element held in a register through its loop.
+11. **Calls expanded in line:** module procedures, internal procedures,
+    and external procedures of the same file, with the traceback's record
+    of them.
+12. **FTNRTL:** VERIFY's and SCAN's loops, and what each formatted I/O
+    statement pays before it moves a character.
+13. **Close-out:** the final table, FORTRAN-INTERNALS.md's section 16,
+    FORTRAN-MANUAL.md, PERFORMANCE.md, PLAN.md, CLAUDE.md.
+
+# Progress log
+
+- **2026-12-25:** Planned. Subtask 1: ten kernels written, their expected
+  values computed in Python before their output was compared, and all ten
+  agreed on the first run, compiled both ways. FCALC profiled by routine
+  and by instruction in a scratch clone with Phase 205's measuring patch.
+  The kernels join `TestFortranPrograms`.

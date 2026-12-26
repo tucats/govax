@@ -1,0 +1,47 @@
+# compare.py NOW BASE: the kernels', the corpora's, and FCALC's counts in measure.sh's
+# results NOW against those in BASE: instructions and data references (reads and writes),
+# each program's references the lowest of its runs (paging on and off, and whichever
+# run wasn't a console's first, which pays for setting up).
+import re, sys
+K = "matmul sieve subs whet textk arrayops chains chartext dnewton dtypes fmtio intmix leaves recurs stencil".split()
+def kern(d):
+    r = {}
+    try: t = open(d + '/kern.log').read()
+    except OSError: return r
+    for m in re.finditer(r'fortranprograms_test.go:\d+: (\w+)\s+instructions\s+(\d+) to\s+(\d+) \([^)]*\), reads\s+(\d+) to\s+(\d+), writes\s+(\d+) to\s+(\d+)', t):
+        # Two programs may share a name (the kernel sieve and Fortran 90's): the
+        # count without /OPTIMIZE tells them apart, and a kernel is the larger.
+        key = (m[1], int(m[2]))
+        v = (int(m[3]), int(m[5]) + int(m[7]))
+        r[key] = (v[0], min(v[1], r[key][1])) if key in r else v
+    if '--- FAIL' in t: print('FAILURES', sorted(set(re.findall(r'--- FAIL: (\S+)', t)))[:12])
+    return r
+def split(r):
+    kernels, corpus = {}, {}
+    for (name, before), v in r.items():
+        if name in K and (name != 'sieve' or before > 1000000): kernels[name] = v
+        else: corpus[(name, before)] = v
+    return kernels, corpus
+def fc(d):
+    try: f = open(d + '/fcalc/fcalc.prof').readline().split()
+    except OSError: return None
+    return dict(zip(f[1::2], map(int, f[2::2])))
+pct = lambda n, o: f"{100 * (n - o) / max(o, 1):+6.1f}%"
+(ak, ac), (bk, bc) = split(kern(sys.argv[1])), split(kern(sys.argv[2]))
+ti = tm = bi = bm = 0
+for k in K:
+    if k in ak:
+        n = ak[k]; o = bk.get(k, n)
+        print(f"{k:9} instr {n[0]:9} ({pct(n[0], o[0])})  refs {n[1]:9} ({pct(n[1], o[1])})")
+        ti += n[0]; tm += n[1]; bi += o[0]; bm += o[1]
+if bi: print(f"{'kernels':9} instr {ti:9} ({pct(ti, bi)})  refs {tm:9} ({pct(tm, bm)})")
+both = [k for k in ac if k in bc]
+if both:
+    ci = sum(ac[k][0] for k in both); cm = sum(ac[k][1] for k in both); di = sum(bc[k][0] for k in both); dm = sum(bc[k][1] for k in both)
+    print(f"{'corpora':9} instr {ci:9} ({pct(ci, di)})  refs {cm:9} ({pct(cm, dm)})  ({len(both)} programs in both; {len(ac) - len(both)} others)")
+    worse = sorted(((ac[k][1] - bc[k][1], k[0]) for k in both if ac[k][1] > bc[k][1] + 200 or ac[k][0] > bc[k][0] + 50), reverse=True)[:8]
+    if worse: print('  worse:', worse)
+x, y = fc(sys.argv[1]), fc(sys.argv[2])
+if x and y:
+    xr = x['reads'] + x['writes']; yr = y['reads'] + y['writes']
+    print(f"{'FCALC':9} instr {x['total']:9} ({pct(x['total'], y['total'])})  refs {xr:9} ({pct(xr, yr)})  rtl instr {x['rtl']}  bytes {x['bytes']}")

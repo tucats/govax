@@ -1,0 +1,44 @@
+package fortran
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestKDump writes into KDUMP_OUT the MACRO of each file KDUMP_SRC names
+// (a list of .for and .f90 files, separated by blanks), compiled /OPTIMIZE,
+// or /NOOPTIMIZE with KDUMP_NOOPT set: a measuring aid, for looking at what
+// the compiler made of a kernel (not part of the tree).
+func TestKDump(t *testing.T) {
+	out := os.Getenv("KDUMP_OUT")
+	if out == "" {
+		t.Skip()
+	}
+
+	for _, file := range strings.Fields(os.Getenv("KDUMP_SRC")) {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ext := filepath.Ext(file)
+		name := strings.ToUpper(strings.TrimSuffix(filepath.Base(file), ext))
+
+		result := CompileAll(Options{Optimize: os.Getenv("KDUMP_NOOPT") == "", GFloating: os.Getenv("KDUMP_G") != ""}, []File{{
+			Spec:  name + strings.ToUpper(ext),
+			Name:  name,
+			Lines: strings.Split(strings.TrimSuffix(string(text), "\n"), "\n"),
+			Free:  ext == ".f90",
+		}})
+
+		for _, m := range result.Messages {
+			t.Errorf("%s: %s", file, m.String())
+		}
+
+		if err := os.WriteFile(filepath.Join(out, strings.ToLower(name)+".mar"), []byte(strings.Join(result.MACRO, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

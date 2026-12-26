@@ -1,0 +1,259 @@
+package console
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/tucats/govax/internal/cpu"
+	"github.com/tucats/govax/internal/link"
+	"github.com/tucats/govax/internal/ftnrtl"
+	ftnrtlbuild "github.com/tucats/govax/internal/ftnrtl/build"
+)
+
+type sym struct {
+	at   uint32
+	name string
+}
+
+var symPair = regexp.MustCompile(`([0-9A-F]{8})\s+(?:[A-Z]*-)?([A-Z$_][A-Z0-9$_.]*)`)
+
+func mapSymbols(lines []string) []sym {
+	var out []sym
+	on := false
+	for _, l := range lines {
+		if strings.Contains(l, "Symbols By Value") {
+			on = true
+			continue
+		}
+		if strings.Contains(l, "Image Synopsis") {
+			on = false
+		}
+		if !on {
+			continue
+		}
+		if m := symPair.FindStringSubmatch(l); m != nil {
+			v, _ := strconv.ParseUint(m[1], 16, 32)
+			out = append(out, sym{uint32(v), m[2]})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].at < out[j].at })
+	return out
+}
+
+// TestSurvey206 profiles PCALC on fcalc's scripts by routine.
+func TestSurvey206(t *testing.T) {
+	out := os.Getenv("SURVEY_OUT")
+	if out == "" {
+		t.Skip()
+	}
+	link.SurveyMap = nil
+	link.SurveyHook = func(lines []string) { link.SurveyMap = lines }
+	if _, err := ftnrtlbuild.Build(ftnrtl.Files, ""); err != nil {
+		t.Fatal(err)
+	}
+	rtl := mapSymbols(link.SurveyMap)
+	link.SurveyHook = nil
+
+	d, c, buf := fcalcConsole(t, false)
+	
+	link.SurveyHook = func(lines []string) { link.SurveyMap = lines }
+	buildFcalc(t, d, c, buf, os.Getenv("SURVEY_QUALS"))
+	link.SurveyHook = nil
+	main := mapSymbols(link.SurveyMap)
+
+	scripts, _ := filepath.Glob(filepath.Join(fcalcDirectory, "*.in"))
+	counts := map[uint32]int64{}
+	names := map[uint32]string{}
+	callPairs := map[[2]uint32]int64{}
+	var lastCall uint32
+	// refs are the data reads and writes each instruction made, by its PC:
+	// the counters' change from one instruction's start to the next's.
+	refs := map[uint32]int64{}
+	var lastPC uint32
+	var lastRefs int64
+	refsNow := func() int64 {
+		_, r, w, mr, mw := c.Engine.Memory().Stats()
+		return r + w + mr + mw
+	}
+	var lo, hi, rlo, rhi uint32
+	_, r0, w0, mr0, mw0 := c.Engine.Memory().Stats()
+	for _, script := range scripts {
+		input, _ := os.ReadFile(script)
+		c.In = strings.NewReader(string(input))
+		lastPC, lastRefs = 0, refsNow()
+		cpu.SurveyProfile = func(pc uint32, dec *cpu.Decoded) {
+			now := refsNow()
+			if lastPC != 0 {
+				refs[lastPC] += now - lastRefs
+			}
+			lastPC, lastRefs = pc, now
+			if counts[pc] == 0 {
+				names[pc] = dec.Instruction.Name
+			}
+			counts[pc]++
+			if lastCall != 0 {
+				callPairs[[2]uint32{lastCall, pc}]++
+				lastCall = 0
+			}
+			if dec.Instruction.Name == "CALLS" || dec.Instruction.Name == "CALLG" {
+				lastCall = pc
+			}
+		}
+		shareRun(t, d, buf, "FCALC")
+		cpu.SurveyProfile = nil
+		for _, icb := range c.ImageState(nil).ICBList {
+			if icb.Name == "<MAIN>" {
+				lo, hi = icb.Base, icb.End
+			}
+			if strings.Contains(icb.Name, "FTNRTL") {
+				rlo, rhi = icb.Base, icb.End
+			}
+		}
+	}
+	_, r1, w1, mr1, mw1 := c.Engine.Memory().Stats()
+
+
+	f, _ := os.Create(filepath.Join(out, "fcalc.prof"))
+	defer f.Close()
+	w := bufio.NewWriter(f)
+	defer w.Flush()
+	by := map[string]int64{}
+	rby := map[string]int64{}
+	rops := map[string]int64{}
+	ops := map[string]int64{}
+	hot := map[string]int64{}
+	var total, nm, nr int64
+	find := func(l []sym, at uint32) string {
+		i := sort.Search(len(l), func(i int) bool { return l[i].at > at })
+		if i == 0 {
+			return "?"
+		}
+		return l[i-1].name
+	}
+	{
+		cf, _ := os.Create(filepath.Join(out, "fcalc.calls"))
+		cw := bufio.NewWriter(cf)
+		pairs := map[string]int64{}
+		for k, n := range callPairs {
+			from, to := "O", "O"
+			if k[0] >= lo && k[0] < hi {
+				from = "M " + find(main, k[0])
+			} else if k[0] >= rlo && k[0] < rhi {
+				from = "R " + find(rtl, k[0]-rlo)
+			}
+			if k[1] >= lo && k[1] < hi {
+				to = "M " + find(main, k[1])
+			} else if k[1] >= rlo && k[1] < rhi {
+				to = "R " + find(rtl, k[1]-rlo)
+			}
+			pairs[from+" -> "+to] += n
+		}
+		var ks []string
+		for k := range pairs {
+			ks = append(ks, k)
+		}
+		sort.Slice(ks, func(i, j int) bool { return pairs[ks[i]] > pairs[ks[j]] })
+		for _, k := range ks {
+			fmt.Fprintf(cw, "%9d %s\n", pairs[k], k)
+		}
+		cw.Flush()
+		cf.Close()
+	}
+	for pc, n := range counts {
+		total += n
+		switch {
+		case pc >= lo && pc < hi:
+			nm += n
+			by["M "+find(main, pc)] += n
+			ops["M "+names[pc]] += n
+			rby["M "+find(main, pc)] += refs[pc]
+			rops["M "+names[pc]] += refs[pc]
+		case pc >= rlo && pc < rhi:
+			nr += n
+			rby["R "+find(rtl, pc-rlo)] += refs[pc]
+			rops["R "+names[pc]] += refs[pc]
+			by["R "+find(rtl, pc-rlo)] += n
+			ops["R "+names[pc]] += n
+			hot[fmt.Sprintf("R %s %X %s", find(rtl, pc-rlo), pc-rlo, names[pc])] += n
+		default:
+			by["O"] += n
+		}
+	}
+	fmt.Fprintln(w, "fcalc total", total, "main", nm, "rtl", nr, "reads", r1-r0+mr1-mr0, "writes", w1-w0+mw1-mw0, "bytes", hi-lo)
+	if want := os.Getenv("SURVEY_ROUTINE"); want != "" {
+		// each instruction of the routines named: its offset, name, times run, and references
+		df, _ := os.Create(filepath.Join(out, "fcalc.detail"))
+		var pcs []uint32
+		for pc := range counts {
+			if pc >= lo && pc < hi && strings.Contains(" "+want+" ", " "+find(main, pc)+" ") {
+				pcs = append(pcs, pc)
+			}
+		}
+		sort.Slice(pcs, func(i, j int) bool { return pcs[i] < pcs[j] })
+		for _, pc := range pcs {
+			fmt.Fprintf(df, "%-22s %06X %-8s %9d %9d\n", find(main, pc), pc, names[pc], counts[pc], refs[pc])
+		}
+		df.Close()
+	}
+	if want := os.Getenv("SURVEY_OP"); want != "" {
+		// each instruction of the opcodes named, most references first: its routine, offset, times run, and references
+		df, _ := os.Create(filepath.Join(out, "fcalc.ops"))
+		var pcs []uint32
+		for pc := range counts {
+			if pc >= lo && pc < hi && strings.Contains(" "+want+" ", " "+names[pc]+" ") {
+				pcs = append(pcs, pc)
+			}
+		}
+		sort.Slice(pcs, func(i, j int) bool { return refs[pcs[i]] > refs[pcs[j]] })
+		for _, pc := range pcs {
+			fmt.Fprintf(df, "%-28s %06X %-8s %9d %10d %6.1f\n", find(main, pc), pc-lo, names[pc], counts[pc], refs[pc], float64(refs[pc])/float64(counts[pc]))
+		}
+		df.Close()
+	}
+	{
+		rf, _ := os.Create(filepath.Join(out, "fcalc.refs"))
+		rw := bufio.NewWriter(rf)
+		var all int64
+		for _, n := range refs {
+			all += n
+		}
+		fmt.Fprintln(rw, "refs", all)
+		for _, m := range []map[string]int64{rby, rops} {
+			var ks []string
+			for k := range m {
+				ks = append(ks, k)
+			}
+			sort.Slice(ks, func(i, j int) bool { return m[ks[i]] > m[ks[j]] })
+			for i, k := range ks {
+				if i == 70 {
+					break
+				}
+				fmt.Fprintf(rw, "%9d %5.1f%% %s\n", m[k], 100*float64(m[k])/float64(all), k)
+			}
+			fmt.Fprintln(rw)
+		}
+		rw.Flush()
+		rf.Close()
+	}
+	for _, m := range []map[string]int64{by, ops, hot} {
+		var ks []string
+		for k := range m {
+			ks = append(ks, k)
+		}
+		sort.Slice(ks, func(i, j int) bool { return m[ks[i]] > m[ks[j]] })
+		for i, k := range ks {
+			if i == 50 {
+				break
+			}
+			fmt.Fprintf(w, "%9d %5.1f%% %s\n", m[k], 100*float64(m[k])/float64(total), k)
+		}
+		fmt.Fprintln(w)
+	}
+}
