@@ -29,7 +29,7 @@ import (
 // symbol OUTER.B, and BEGIN%13 for a begin block. The symbols themselves
 // are unchanged.
 //
-// PL/I's /OPTIMIZE expands some calls in line: a routine's code written
+// Each compiler's /OPTIMIZE expands some calls in line: a routine's code written
 // where it was called, with no call. The compiler's comments say where
 // each such stretch of code begins and ends (dbgtable.InlineBegin and
 // InlineEnd), and each becomes a record among the routine begin records
@@ -69,23 +69,25 @@ func (a *Assembler) noteCompilerLine(raw string) {
 
 	// Code expanded in line begins or ends here, at the location
 	// counter: the comment makes no code, so that is the address of the
-	// next instruction.
-	if a.pliNames {
-		if routine, line, end, ok := dbgtable.InlineComment(raw); ok {
-			name := dbgtable.InlineEndName
-			if !end {
-				name = dbgtable.InlineRecordName(dbgtable.PLIRoutine(routine), line)
-			}
-
-			a.inlineMarks = append(a.inlineMarks, inlineMark{name: name, sect: a.cur, loc: a.cur.loc})
-
-			return
+	// next instruction. The routine is named as its own routine begin
+	// record names it (routineName).
+	if routine, line, end, ok := dbgtable.InlineComment(raw); ok {
+		name := dbgtable.InlineEndName
+		if !end {
+			name = dbgtable.InlineRecordName(a.routineName(routine), line)
 		}
+
+		a.inlineMarks = append(a.inlineMarks, inlineMark{name: name, sect: a.cur, loc: a.cur.loc})
+
+		return
 	}
 
+	// A FORTRAN source line's comment, or either compiler's repeat mark.
 	n, ok := fortrantable.FortranLine(raw)
 	if a.pliNames {
 		n, ok = dbgtable.PLILine(raw)
+	} else if !ok {
+		n, ok = dbgtable.RepeatedLine(raw)
 	}
 
 	if ok {
@@ -106,10 +108,10 @@ type inlineMark struct {
 // in the order the compiler's comments came, which is the order of their
 // addresses and, where two share an address, the order they nest in. Each
 // is a routine begin record of the kind MACRO writes for a routine entered
-// without a call, which is what the code is. None under /DEBUG: the PL/I
-// compiler expands nothing then, and the debugger's records are MACRO's.
+// without a call, which is what the code is. None under /DEBUG: the
+// debugger's records are MACRO's then.
 func (a *Assembler) inlineRecords() []obj.DSTRecord {
-	if !a.pliNames || a.debugSeen {
+	if !a.compilerLines || a.debugSeen {
 		return nil
 	}
 

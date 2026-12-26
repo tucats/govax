@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tucats/govax/internal/dbgtable"
 	"github.com/tucats/govax/internal/fortran/ast"
 	"github.com/tucats/govax/internal/fortran/ir"
 	"github.com/tucats/govax/internal/fortran/sema"
@@ -47,6 +48,10 @@ type routineGen struct {
 
 	// improve, if not nil, is an optimizer's instruction passes (Options).
 	improve func(*macgen.Code)
+
+	// scope is the expansion the block being written belongs to (enter);
+	// nil in the routine's own code.
+	scope *ir.Inline
 
 	// labels are the blocks' labels, made when first needed; targets
 	// are the blocks some branch goes to, which need one.
@@ -152,6 +157,7 @@ func (g *routineGen) generate() {
 		g.block(b, next)
 	}
 
+	g.enter(nil)
 	g.frameBase = "FP"
 
 	// The rest of the unit's lines, its END among them when nothing came
@@ -226,7 +232,22 @@ func ExpressionRegisters(r *ir.Routine) [numRegisters]bool {
 }
 
 // source adds to the code the source lines up to the end of the statement stmt.
+//
+// The lines are written once, in order, and MACRO numbers each instruction,
+// for a traceback, by the line whose comment came last before it
+// (internal/asm's compilerline.go). Code expanded in line (enter) is another
+// routine's, whose lines are elsewhere in the file, written already or yet to
+// come: its statements get a repeat mark instead, ";   12=", which gives the
+// line's number without its text. Once such a mark is written, the routine's
+// own statements need one too wherever no line of theirs is written before
+// their code, or their instructions would be numbered as the other routine's.
 func (g *routineGen) source(stmt ast.Stmt) {
+	if g.scope != nil {
+		g.repeatLine(stmt)
+
+		return
+	}
+
 	var w macgen.Writer
 
 	before := g.src.next
@@ -237,6 +258,72 @@ func (g *routineGen) source(stmt ast.Stmt) {
 	}
 
 	g.code.AddText(w.Lines())
+
+	switch {
+	case g.src.next != before:
+		g.src.marked = 0
+	case g.src.marked != 0:
+		g.repeatLine(stmt)
+	}
+}
+
+// repeatLine writes a repeat mark for the statement stmt's line, unless the
+// last one written was for that line.
+func (g *routineGen) repeatLine(stmt ast.Stmt) {
+	if n, ok := g.src.number(stmt); ok && n != g.src.marked {
+		g.code.AddText([]string{dbgtable.RepeatLine(n)})
+		g.src.marked = n
+	}
+}
+
+// enter writes, before a block's code, the comments that tell a traceback
+// whose code it is (ir.Block's Inline, internal/dbgtable's InlineBegin): the
+// stretches of code expanded in line that end where the block before it
+// ended, and those that begin with this block.
+//
+// The blocks are written one after another, each either the routine's own
+// code (scope nil) or inside one or more expansions, each within the one
+// before: OUTER's call of MIDDLE expanded, and in it MIDDLE's call of INNER.
+// Going from one block to the next, the expansions both are in stay open;
+// the rest of the last block's are ended, innermost first, and the rest of
+// this block's begun, outermost first.
+func (g *routineGen) enter(scope *ir.Inline) {
+	if scope == g.scope {
+		return
+	}
+
+	// The chains, outermost first.
+	chain := func(s *ir.Inline) []*ir.Inline {
+		var list []*ir.Inline
+		for ; s != nil; s = s.Parent {
+			list = append([]*ir.Inline{s}, list...)
+		}
+
+		return list
+	}
+
+	was, now := chain(g.scope), chain(scope)
+
+	same := 0
+	for same < len(was) && same < len(now) && was[same] == now[same] {
+		same++
+	}
+
+	var lines []string
+
+	for range was[same:] {
+		lines = append(lines, dbgtable.InlineEnd())
+	}
+
+	for _, s := range now[same:] {
+		line, _ := g.src.number(s.Call)
+		lines = append(lines,
+			"; "+s.Routine+"'s code, in place of the call on line "+strconv.Itoa(line)+":",
+			dbgtable.InlineBegin(s.Routine, line))
+	}
+
+	g.code.AddText(lines)
+	g.scope = scope
 }
 
 // findTargets notes the blocks a jump or branch goes to: all but those
@@ -300,6 +387,8 @@ func (g *routineGen) findTargets() {
 // the statement, for someone reading the file or debugging); a block
 // other blocks branch to gets a compiler label.
 func (g *routineGen) block(b *ir.Block, next *ir.Block) {
+	g.enter(b.Inline)
+
 	for _, e := range g.r.Entries {
 		if e.First == b {
 			g.source(e.Source)

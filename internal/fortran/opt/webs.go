@@ -122,7 +122,7 @@ func Webs(r *ir.Routine) {
 		for n := 1; n < w.count; n++ {
 			named++
 			cells[n] = newTemporary(r, "$W"+strconv.Itoa(named), c.T)
-			cells[n].Of = c.Name
+			cells[n].Of, cells[n].From = c.Name, c.From
 
 			if c.Of != "" {
 				cells[n].Of = c.Of

@@ -1088,8 +1088,9 @@ func (g *routineGen) registerNote(c *ir.Cell) string {
 		return c.Name + ": " + c.Holds
 	}
 
-	// One of a variable's separate lives (opt's webs.go).
-	if c.Of != "" {
+	// One of a variable's separate lives (opt's webs.go), unless it came
+	// with another routine's code, which cellNote says.
+	if c.Of != "" && c.From == "" {
 		return c.Name + ": " + c.Of
 	}
 
@@ -1098,6 +1099,19 @@ func (g *routineGen) registerNote(c *ir.Cell) string {
 
 // cellNote says what a cell holds, for its comment.
 func (g *routineGen) cellNote(c *ir.Cell) string {
+	// A cell another routine's code brought with it, when a call of the
+	// routine was expanded in line (opt's inline.go): what it was there.
+	if c.From != "" {
+		if c.Of != "" {
+			return c.Of + " of " + c.From + ", whose call is expanded in line"
+		}
+
+		from := *c
+		from.From = ""
+
+		return g.cellNote(&from) + ", of " + c.From + ", whose call is expanded in line"
+	}
+
 	// One of a variable's separate lives, left in memory (opt's webs.go).
 	if c.Of != "" {
 		return c.Of + ", for part of the routine"

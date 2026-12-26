@@ -115,6 +115,10 @@ func dumpRoutine(b *strings.Builder, r *Routine) {
 			note += ", reached by an internal procedure"
 		}
 
+		if c.From != "" {
+			note += ", of " + c.From + ", expanded in line"
+		}
+
 		fmt.Fprintf(b, "  cell  %-7s %-2s %s+%-4d %s\n", c.Name, c.T, section, c.Offset, note)
 	}
 

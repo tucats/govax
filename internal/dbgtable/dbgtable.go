@@ -86,6 +86,13 @@ func RepeatLine(number int) string {
 	return ";" + s + "="
 }
 
+// RepeatedLine reports whether a line of a MACRO file is a repeat mark, and
+// for which line. The FORTRAN compiler writes them too, for code expanded in
+// line.
+func RepeatedLine(record string) (number int, ok bool) {
+	return repeatedLine(record)
+}
+
 // repeatedLine reports whether a line of a MACRO file is a repeat mark, and
 // for which line.
 func repeatedLine(record string) (number int, ok bool) {
@@ -111,8 +118,9 @@ func PLILine(record string) (number int, ok bool) {
 	return repeatedLine(record)
 }
 
-// Code expanded in line (/OPTIMIZE's inlining, internal/pli/opt's
-// inline.go) is another routine's code written where the routine was
+// Code expanded in line (/OPTIMIZE's inlining: internal/pli/opt's
+// inline.go, and the FORTRAN compiler's, internal/fortran/opt's inline.go,
+// which writes the same comments) is another routine's code written where the routine was
 // called, with no call. A traceback has a row for each call on the stack,
 // so by itself such code would be shown as the routine it was expanded
 // in, at one of the other routine's lines, and the row for the routine it
@@ -135,7 +143,7 @@ func PLILine(record string) (number int, ok bool) {
 // knows nothing of them sees routines with odd names.
 
 // inlineMark begins both comments.
-const inlineMark = "; TBT$ PLI INLINE "
+const inlineMark = "; TBT$ INLINE "
 
 // InlineEndName is the name of the record that ends a stretch of code
 // expanded in line.

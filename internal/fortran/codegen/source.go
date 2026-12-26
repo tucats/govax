@@ -25,6 +25,26 @@ type sourceLines struct {
 	// code is made, its CONTAINS statement's, so that its internal procedures'
 	// lines and its END come with the code after them (routineGen.generate).
 	limit int
+
+	// marked is the line the last repeat mark named (dbgtable.RepeatLine),
+	// if no source line has been written since; 0 otherwise. See
+	// routineGen.source.
+	marked int
+}
+
+// number is the listing's number of the last line of the statement stmt, the
+// line a traceback gives for its code.
+func (s *sourceLines) number(stmt ast.Stmt) (int, bool) {
+	if stmt == nil || stmt.Base().Source == nil {
+		return 0, false
+	}
+
+	last := stmt.Base().Source.Last
+	if last < 0 || last >= len(s.lines) {
+		return 0, false
+	}
+
+	return s.lines[last].Number, true
 }
 
 // through writes the lines up to and including the last line of the

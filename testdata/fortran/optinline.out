@@ -1,0 +1,10 @@
+SQUARES    81
+TOTAL   114
+STEP     3    13     4
+MIXED    17
+NEXT     1     2     3
+TWICE    72    50
+NOTED     2     2
+HALF   4.500
+KEEP    10    16     0
+  $STATUS == "%X00000001"

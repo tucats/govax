@@ -83,6 +83,10 @@ func TestDebugDirectives(t *testing.T) {
 // TestDebugChangesNoCode: /DEBUG adds its directive, its table, and its labels on the
 // source's lines, and nothing else, for every program in the corpus, both ways. An
 // instruction it moved or changed would make a bug that went away when debugged.
+//
+// One thing /DEBUG does change, with /OPTIMIZE: no call is expanded in line, so that
+// the debugger can stop at a routine and step by calls (opt.Optimize). The code is
+// compared with a compilation that expands none either.
 func TestDebugChangesNoCode(t *testing.T) {
 	files, err := filepath.Glob("../../testdata/fortran/*.for")
 	if err != nil || len(files) == 0 {
@@ -100,7 +104,7 @@ func TestDebugChangesNoCode(t *testing.T) {
 		source := File{Spec: path, Name: "T", Lines: strings.Split(strings.TrimRight(string(data), "\n"), "\n")}
 
 		for _, optimize := range []bool{false, true} {
-			plain := Compile(Options{Optimize: optimize, Includes: includes{}}, source)
+			plain := Compile(Options{Optimize: optimize, Includes: includes{}, noExpand: true}, source)
 			debug := Compile(Options{Optimize: optimize, Includes: includes{}, Debug: Debug{Symbols: true}}, source)
 
 			kept := slices.DeleteFunc(slices.Clone(debug.MACRO), func(line string) bool {

@@ -15,8 +15,9 @@ type Pass struct {
 }
 
 // Passes are the optimizer's passes, in the order they run (docs/planning/PHASE-84 -
-// FORTRAN optimizer.md). Each pass's file opens with a FORTRAN example and
-// the code before and after; in a line each:
+// FORTRAN optimizer.md), on each routine, after the calls of a file's small
+// procedures have been expanded in line (inline.go; Optimize). Each pass's file
+// opens with a FORTRAN example and the code before and after; in a line each:
 //
 //   - do limits (dolimit.go): a DO loop ended by comparing its variable with
 //     the limit (AOBLEQ) rather than by counting trips down as well;
@@ -117,8 +118,27 @@ func improve(c *macgen.Code, passes []CodePass) {
 	}
 }
 
-// Optimize runs every pass on each routine.
-func Optimize(routines []*ir.Routine) {
+// Optimize improves the routines of one source file: calls of its small
+// procedures are expanded in line first (inline.go), which looks at all the
+// routines together, and then every pass runs on each routine.
+//
+// expand is false for a file compiled with /DEBUG's symbols, and then no call
+// is expanded: the debugger steps by calls, and a breakpoint at a routine
+// must stop each call of it (Decision 11 of docs/planning/PHASE-206 -
+// FORTRAN performance.md, as Phase 205's Decision 7 for PL/I).
+func Optimize(routines []*ir.Routine, expand bool) {
+	if expand {
+		for _, r := range routines {
+			check(r, "lowering")
+		}
+
+		Inline(routines)
+
+		for _, r := range routines {
+			check(r, "inline")
+		}
+	}
+
 	run(routines, Passes)
 }
 

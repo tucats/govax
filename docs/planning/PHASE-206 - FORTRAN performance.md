@@ -270,11 +270,22 @@ Of FCALC's own code, `MOVL` is 16% of the instructions, `MOVG` 10%,
     answer.
 11. **Tracebacks keep their rows** when a call is expanded in line, by
     Phase 205's records (`dbgsym/inline.go`), or nothing is expanded.
+    *(Added 2026-12-26, subtask 11.)* With `/DEBUG`'s symbols no call is
+    expanded, as Phase 205's Decision 7 has it for PL/I: the debugger
+    steps by calls, and a breakpoint at a routine must stop every call of
+    it. This is the one thing `/DEBUG` changes in the code of a program
+    compiled `/OPTIMIZE`; Phase 110's rule that it changes nothing
+    (`TestDebugChangesNoCode`) is kept for everything else, by comparing
+    with a compilation that expands nothing. (Tried the other way first,
+    the calls expanded under `/DEBUG` too: the debugger's
+    `TestFortranLoopRegister` then ran past its breakpoint at a routine
+    whose only call was gone.) A question for the author, 5 below.
 
 ## Questions for the author
 
 The work goes on with the recommended answer to each; a different answer
-changes the subtask named.
+changes the subtask named. **The author reviewed the first four on
+2026-12-26 and agreed with the recommended answer to each.**
 
 1. **Decision 2** (subtask 4) gives up a memory home that Phase 84
    promised for every variable. Nothing a conforming program can do reads
@@ -294,6 +305,14 @@ changes the subtask named.
    same compilation that only reads and stores through its dummy
    argument (or passes it on to others that do), take the variable to be
    touched only during those calls, as Phase 205's Decision 2.
+
+5. **`/DEBUG` with `/OPTIMIZE`** (subtask 11, asked 2026-12-26, after
+   the author's review of the four above): calls aren't expanded in line
+   with `/DEBUG`'s symbols, so a program debugged that way runs code that
+   differs from its `/OPTIMIZE` build by those calls. The other choice
+   keeps the code the same and has a breakpoint at a small routine never
+   reached. **Recommended, and followed:** as Decision 11 says, by Phase
+   205's precedent. One argument changes it (`opt.Optimize`'s `expand`).
 
 # Subtasks
 
@@ -322,7 +341,7 @@ changes the subtask named.
 10. **Loops:** an array element held in a register through its loop.
 11. **Calls expanded in line:** module procedures, internal procedures,
     and external procedures of the same file, with the traceback's record
-    of them.
+    of them. (done 2026-12-26)
 12. **FTNRTL:** VERIFY's and SCAN's loops, and what each formatted I/O
     statement pays before it moves a character. (VERIFY's and SCAN's
     table done 2026-12-26)
@@ -594,3 +613,100 @@ changes the subtask named.
   (FCALC's sets are constants), at the price of a new entry and its
   vector; left for a later round, the call itself being most of what
   remains.
+- **2026-12-26, subtask 11, calls expanded in line** (`opt/inline.go`,
+  `Inline`, run by `Optimize` on a file's routines together, before the
+  passes). After subtask 5, 42% of FCALC's references were CALLS and RET,
+  and 2.0 of its 3.4 million calls were of a routine in the caller's own
+  file.
+  - **How.** The caller's block is split at the call, and a copy of each
+    of the callee's blocks goes between the halves. A cell of the
+    callee's becomes a new cell of the caller's (`$Xn.NAME` for the nth
+    expansion; one of lowering's temporaries another `$Tn`, so that
+    `temporaries` follows it); a constant gets a copy in the caller's
+    `$PDATA`; a variable in a common block or a module becomes the
+    caller's cell for the same bytes; each RETURN becomes a jump to the
+    second half, after the function's value is stored where the call
+    wanted it. A callee's own calls are expanded before it is copied.
+  - **Dummy arguments.** An argument at a fixed address (a cell, a
+    constant, the caller's own dummy or a field of its record dummy) is
+    the dummy, at whatever offset the callee reached into it; a constant
+    read whole is its value. An argument whose address takes computing,
+    `A(J)` or a pointer's target, has the address computed once into a
+    temporary, as the call would, whose cell says where it points
+    (`ir.Cell.Points`, the allocator's own device), so the other passes
+    know what a store through it may change. The copy's places are the
+    caller's real ones: nothing leans on the rule that two dummies don't
+    overlap.
+  - **A callee's variables.** Decision 2 keeps a variable's value from
+    call to call where a later call could read it, and a copy's variables
+    are a different cell in each caller. So a callee is expanded only if
+    each of its variables is assigned, whole, before any other use on
+    every path from its entry (`usedUnassigned`, a must-analysis over the
+    blocks), and none has SAVE, STATIC, DATA, or shares storage. A record
+    or an array filled in piece by piece fails that test (FCALC's
+    `MK`-style functions that build a small record field by field); a
+    range-by-range test would let them in.
+  - **A function's value** is assigned straight to the place the call
+    named when that is a temporary or a plain variable of the caller's
+    that nothing the callee does could read meanwhile (not in COMMON, not
+    reached by an internal procedure, not VOLATILE or a TARGET, sharing
+    storage with nothing, and no argument); otherwise through the
+    callee's own cell, copied at each RETURN.
+  - **Common blocks.** Each unit has its own record of a block
+    (`sema.CommonBlock`), and the optimizer tells blocks apart by the
+    record. A copy's cells name the record the caller's cells for that
+    block name, so that two units' views of one block are one block in
+    the caller (`TestInlineCommon`).
+  - **What isn't expanded:** a callee over 48 statements and blocks; one
+    with ENTRY, alternate returns, internal procedures, variable format
+    expressions, RECURSIVE, AUTOMATIC variables; a dummy that is
+    CHARACTER, assumed-shape, adjustable, OPTIONAL, a POINTER, a TARGET,
+    VOLATILE, or a procedure; I/O statements and anything else with a
+    descriptor or a block of FTNRTL's; room made on the stack; another
+    `/CHECK` than the caller's; any call in a file that calls
+    LIB$ESTABLISH or LIB$REVERT; a caller that has grown by 400. The
+    compiler has only one file's routines, so FCALC's calls from one
+    module to another (each module a file) stay calls: 2.6 million of
+    them now, most of what is left.
+  - **The limit.** FCALC's references by the size limit: 12, 121.2
+    million; 20, 120.1; 28, 117.5; 40, 111.9; 48, 108.0; 64, 108.0. Its
+    image grows all the way (279,039 bytes at 12, 316,415 at 48, 318,975
+    at 64). 48 it is.
+  - **Tracebacks** (Decision 11). A copied block says which expansion it
+    is in (`ir.Block.Inline`, nested where the callee had expansions of
+    its own); the code generator brackets each stretch with Phase 205's
+    comments (now `; TBT$ INLINE`, for both compilers) and gives the
+    callee's statements repeat marks (`;   12=`) in place of their source
+    lines, which are elsewhere in the file; MACRO, which read both only
+    for PL/I, reads them for FORTRAN (`asm/compilerline.go`). A traceback
+    through two expanded calls shows three rows at one PC, each routine
+    at its own line (`TestFortranTracebackExpanded`). With `/DEBUG`'s
+    symbols nothing is expanded (the decision's addition, and question
+    5).
+  - **Found on the way:** the code generator can name a dummy
+    argument's place only at a whole number of elements from its address
+    (`@N(AP)[Rx]`); a callee reaching into the caller's dummy at another
+    offset goes through the address in the argument list
+    (`ir.ArgPointer`), as a record dummy's fields do. The corpus's
+    `adjust` found it.
+  - **Tests:** `inline_test.go`: `TestInline` (each kind of argument, a
+    loop, a common block), `TestInlineRecords`, `TestInlineResult` and
+    `TestInlineResult90`, `TestInlineRefused` (27 routines, each with its
+    reason), `TestInlineCallKept`, `TestInlineCommon`,
+    `TestInlineKeepsOrder`, `TestInlineConstantWritten`,
+    `TestInlineVolatile`, `TestInlinePointer`, `TestInlineTemporaries`,
+    `TestInlineGrowth`, `TestInlineMarks`, and `TestInlineOnCorpus` (254
+    calls expanded in the corpus, every pass run after). 45 rules broken
+    on purpose, each failing a test, after four that were found to be
+    implied by others were taken out; two are kept though nothing can
+    reach them today (a host's cell the caller can't name, a value of
+    another type than its cell), because the copy would be wrong without
+    them. The corpus's new `optinline.for`, worked by hand, which matched
+    on its first run every way; it joins the FORTRAN round's procedure
+    and `ftn86AwaitingVMS`. 1,600 random programs both ways.
+  - **Measured** (against the baseline): kernels 15,633,301 instructions
+    (-5.4%) and 11,358,715 references (-35.2%; `leaves` -73.5%, `dtypes`
+    -80.3%); corpora -0.1% and -0.9%; FCALC 68,611,093 instructions
+    (-6.5%) and 108,013,845 references (-67.2%), its calls 3.31 million
+    to 2.60, its image 315,903 bytes (263,167 before this subtask,
+    +20.0%).

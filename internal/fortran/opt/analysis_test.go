@@ -886,6 +886,24 @@ func TestEntryWrites(t *testing.T) {
 func corpus(t *testing.T) []*ir.Routine {
 	t.Helper()
 
+	var all []*ir.Routine
+
+	for _, routines := range corpusFiles(t) {
+		all = append(all, routines...)
+	}
+
+	if len(all) < 400 {
+		t.Errorf("only %d routines", len(all))
+	}
+
+	return all
+}
+
+// corpusFiles is the same routines a file at a time, each file's together:
+// what a pass that looks at a whole file is given.
+func corpusFiles(t *testing.T) [][]*ir.Routine {
+	t.Helper()
+
 	var files []string
 
 	for _, pattern := range []string{
@@ -903,7 +921,7 @@ func corpus(t *testing.T) []*ir.Routine {
 		files = append(files, found...)
 	}
 
-	var all []*ir.Routine
+	var all [][]*ir.Routine
 
 	skipped := 0
 
@@ -920,14 +938,10 @@ func corpus(t *testing.T) []*ir.Routine {
 			continue
 		}
 
-		all = append(all, routines...)
+		all = append(all, routines)
 	}
 
-	t.Logf("%d files, %d skipped, %d routines", len(files), skipped, len(all))
-
-	if len(all) < 400 {
-		t.Errorf("only %d routines", len(all))
-	}
+	t.Logf("%d files, %d skipped", len(files), skipped)
 
 	return all
 }

@@ -70,6 +70,10 @@ type Options struct {
 	// Debug is /DEBUG: what MACRO is to write for the debugger (debug.go).
 	Debug Debug
 
+	// noExpand, the tests' own, has /OPTIMIZE expand no call in line, as it
+	// expands none with /DEBUG's symbols: for comparing the two (debug_test.go).
+	noExpand bool
+
 	// Optimize is /OPTIMIZE: run the optimizer's passes on the IR (package opt). The FORTRAN
 	// command sets it unless it was given /NOOPTIMIZE.
 	Optimize bool
@@ -277,7 +281,7 @@ func CompileAll(opts Options, files []File) (result Result) {
 			ident = prog.Ident
 
 			if opts.Optimize {
-				opt.Optimize(routines)
+				opt.Optimize(routines, !opts.Debug.Symbols && !opts.noExpand)
 			}
 		}
 	}

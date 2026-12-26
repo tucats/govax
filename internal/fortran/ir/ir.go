@@ -336,6 +336,12 @@ type Cell struct {
 	// a register.
 	Of string
 
+	// From, in a cell an optimizer made for a call expanded in line (opt's
+	// inline.go), is the routine whose cell it is a copy of, for the storage
+	// map: "M.SQ". Of is then the name of the variable it was there, if it was
+	// one.
+	From string
+
 	// Reached says an internal procedure of the routine reaches the cell, by host
 	// association: any call may read or change it (lowerinternal.go).
 	Reached bool
@@ -824,8 +830,34 @@ type Block struct {
 	// code comes after the source line it's from, which a comment says.
 	Rotated bool
 
+	// Inline, an optimizer's, says the block is another routine's code, copied
+	// here where the routine was called (opt's inline.go); nil for the
+	// routine's own code.
+	Inline *Inline
+
 	Stmts []Stmt
 	End   Terminator
+}
+
+// Inline is one call expanded in line: a stretch of blocks that are the code
+// of the routine called, written where the call was, with no call. The code
+// generator marks where each stretch begins and ends, so that a traceback
+// still shows the row the call would have had (internal/dbgtable's
+// InlineBegin).
+type Inline struct {
+	// Routine is the global name of the routine whose code it is, as its own
+	// .ENTRY names it (an internal procedure has none, and is named for the
+	// routine it is in).
+	Routine string
+
+	// Call is the statement the call was in: the line the routine was called
+	// from.
+	Call ast.Stmt
+
+	// Parent is the expansion this one is inside, when the routine called
+	// had itself been expanded into another; nil for one made in the
+	// routine's own code.
+	Parent *Inline
 }
 
 // CountedLoop is a DO loop or implied-DO list with a Long variable and a constant step,

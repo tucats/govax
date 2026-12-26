@@ -29,6 +29,10 @@
 // breaks a routine is named at once, rather than being found later as a
 // program that prints the wrong thing.
 //
+// Before the list, one step looks at all the routines of a source file together: Inline
+// (inline.go) puts a small procedure's code where it is called, with no call, so that
+// each pass after it sees the caller and what it called as one routine (Optimize).
+//
 // Each subtask of the phase adds to the list. DoLimits (dolimit.go) lets a DO loop's variable
 // end it, in place of a count; OneCharacter (onechar.go) makes a string
 // of one character the byte it is; Results (results.go) has a function build a
@@ -68,7 +72,8 @@
 // right is that every program of the compiler's corpus runs both ways, with
 // /OPTIMIZE and /NOOPTIMIZE, and must print the same
 // (internal/console/fortranprograms_test.go, TestFortranPrograms); some of those
-// programs (optalias.for, optasts.for, optfaults.for, optflow.for, optbranch.for, optforward.for, optcse.for, optinvar.for, optchar.for, optreg.for, optloop.for, and Fortran 90's optmoves.f90) are there to
-// catch an optimizer that breaks the rules above. Without /OPTIMIZE this package isn't
+// programs (optalias.for, optasts.for, optfaults.for, optflow.for, optbranch.for, optforward.for, optcse.for, optinvar.for, optchar.for, optreg.for, optloop.for, optlives.for, optcalls.for, optinline.for, and Fortran 90's optmoves.f90) are there to
+// catch an optimizer that breaks the rules above; and programs written at random are
+// compiled both ways too (TestFortranOptimizerRandom). Without /OPTIMIZE this package isn't
 // run at all, and the compiler's output is what it always was.
 package opt
