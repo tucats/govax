@@ -324,7 +324,8 @@ changes the subtask named.
     and external procedures of the same file, with the traceback's record
     of them.
 12. **FTNRTL:** VERIFY's and SCAN's loops, and what each formatted I/O
-    statement pays before it moves a character.
+    statement pays before it moves a character. (VERIFY's and SCAN's
+    table done 2026-12-26)
 13. **Close-out:** the final table, FORTRAN-INTERNALS.md's section 16,
     FORTRAN-MANUAL.md, PERFORMANCE.md, PLAN.md, CLAUDE.md.
 
@@ -578,3 +579,18 @@ changes the subtask named.
     The corpus's new `optcalls.for`, worked by hand, which matched on its
     first run every way; it joins the FORTRAN round's procedure and
     `ftn86AwaitingVMS`. 1,600 random programs both ways.
+- **2026-12-26, subtask 12, VERIFY's and SCAN's table:** the survey had
+  `FTN$VERIFY` at 4.84 million of FCALC's references in 15,867 calls,
+  about 305 a call, and called it a byte loop. It isn't one: it has used
+  SPANC and SCANC since Phase 103. The references were its table of 256
+  bytes on the stack, cleared at each call by `MOVC5 #0,(SP),#0,#256,(SP)`,
+  which is 256 writes. The table is now pushed as 32 `CLRQ -(SP)`, 32
+  writes, and the two entry masks no longer save R4 and R5, which only
+  MOVC5 changed. No new entry, so FTNRTL's GSMATCH stays; FTNRTL.EXE is
+  rebuilt. **Measured:** FCALC 73,240,900 instructions (31 more at each
+  call: +0.7% on subtask 5's figure, -0.2% on the baseline) and
+  126,272,888 references (-2.8% on subtask 5's, -61.7% on the baseline).
+  A table made when compiling, for a constant SET, would save the rest
+  (FCALC's sets are constants), at the price of a new entry and its
+  vector; left for a later round, the call itself being most of what
+  remains.

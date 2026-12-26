@@ -785,14 +785,21 @@ BAD_REPEAT:
 ; first whose isn't, and from the back a loop looks at each in turn. The
 ; two share SEARCH, told which by R9: 1 for SCAN, 0 for VERIFY.
 ;
-	.ENTRY	FTN$SCAN,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+; The table is cleared by 32 CLRQs, not one MOVC5: a move of 256 bytes is
+; 256 memory writes, a quadword at a time 32 (docs/planning/PHASE-206 -
+; FORTRAN performance.md, subtask 12). SCANC and SPANC change R0 to R3
+; only, and nothing else here needs R4 or R5, so the entry masks no longer
+; save them.
+;
+	.ENTRY	FTN$SCAN,^M<R2,R3,R6,R7,R8,R9>
 	MOVL	#1,R9
 	BRB	SEARCH
 
-	.ENTRY	FTN$VERIFY,^M<R2,R3,R4,R5,R6,R7,R8,R9>
+	.ENTRY	FTN$VERIFY,^M<R2,R3,R6,R7,R8,R9>
 	CLRL	R9
-SEARCH:	SUBL2	#256,SP			; the table
-	MOVC5	#0,(SP),#0,#256,(SP)	; all 0
+SEARCH:	.REPT	32			; the table, all 0: 32 quadwords
+	CLRQ	-(SP)			;  pushed, which clears 256 bytes in 32
+	.ENDR				;  writes where MOVC5 made 256
 	MOVL	8(AP),R2		; SET's descriptor
 	MOVZWL	(R2),R7
 	MOVL	DSC$A_POINTER(R2),R8
