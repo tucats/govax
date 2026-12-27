@@ -245,8 +245,7 @@ will run the Windows check.
    MOUNT/CONTAINER/NOWRITE. (done 2026-12-27)
 5. **The other paths**: INITIALIZE/CONTAINER, `govax analyze`, `govax
    tape`, `govax probe`, the vault, reel stepping. (done 2026-12-27)
-6. **Windows**: `LockFileEx`. (written 2026-12-27; the author's check on
-   Windows to come)
+6. **Windows**: `LockFileEx`. (done 2026-12-27)
 7. **Security review**: what a remote user can learn or cause; a survey
    entry in SECURITY.md.
 8. **Documents**, the author's hands-on check, the close-out.
@@ -352,6 +351,10 @@ corevms, and Phase 87's follow-up marked resolved.
   system volume's replacement, and the profile roots do. It passes `go
   vet` and builds for amd64 and arm64; it hasn't run. The author's check
   is hostlock's tests, then two sessions with one container.
+
+- 2026-12-27: subtask 6 checked by the author on Windows (arm64):
+  hostlock's tests pass, and two sessions with one container behave as
+  on macOS, a killed session's lock gone with it.
 
 ## Where things stand
 
