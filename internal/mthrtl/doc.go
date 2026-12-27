@@ -7,7 +7,7 @@
 // whether it was written in MACRO, compiled by govax, or linked on VMS. The
 // FORTRAN library (internal/ftnrtl) is separate and does not include them.
 //
-// # How a program reaches a routine
+// # Path from a program to a routine
 //
 // A program's image refers to MTHRTL and an offset in its transfer vector, a
 // table at the start of the image with one fixed entry for each routine. The

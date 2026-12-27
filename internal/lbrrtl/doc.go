@@ -11,7 +11,7 @@
 // arguments of a call and keeps the state of each open library. Files are
 // found and opened through internal/rms.
 //
-// # How a program reaches a routine
+// # Path from a program to a routine
 //
 // The program's image refers to LBRSHR and an offset in its transfer vector,
 // a table with one fixed entry for each routine. internal/rtlimage builds the

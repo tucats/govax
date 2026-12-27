@@ -13,7 +13,7 @@
 // condition dispatcher, the call frames, and the RMS session. This package
 // reaches them through the methods in corevms/export.go.
 //
-// # How a program reaches a routine
+// # Path from a program to a routine
 //
 // A program's image refers to LIBRTL and an offset in its transfer vector, a
 // table with one fixed entry for each routine. internal/rtlimage builds the

@@ -39,7 +39,7 @@
 // Process 1 belongs to the console. A process created by $CREPRC, SPAWN, a
 // batch job, or a login has an Environment of its own.
 //
-// # How a system service is called
+// # System service calls
 //
 // A program calls a service at a fixed address in P1 space, the system
 // service vector. The steps from there are these:
@@ -193,7 +193,7 @@
 //   - Host files are guarded by [Environment.HostAllowed] for programs and
 //     [Environment.HostCommandAllowed] for DCL commands (hostaccess.go). The
 //     host lock is tested first. With vax.multiuser.host false, a process
-//     that came from a remote login is refused with SS$_NOPRIV whatever its
+//     that came from a remote login is refused with SS$_NOPRIV regardless of its
 //     privileges. If the lock allows the access, vax.sysprv.host may still
 //     require SYSPRV. TestNoUncheckedHostAccess examines every package under
 //     internal.

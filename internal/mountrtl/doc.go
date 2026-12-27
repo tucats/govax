@@ -18,7 +18,7 @@
 //     and options. It checks every item before it mounts anything.
 //   - SYS$DISMOU (dismount.go) dismounts a volume, or marks it for dismount
 //     while its files are open.
-//   - GOVAX$MOUNT_CONTAINER (container.go) is an entry of govax's own. It
+//   - GOVAX$MOUNT_CONTAINER (container.go) is an entry that only govax has. It
 //     attaches a host file to a drive for one mount, for the MOUNT/CONTAINER
 //     command.
 //   - SYS$VMOUNT is an entry that no manual describes. It signals the NOTIMPL

@@ -60,7 +60,7 @@
 //   - A value in a VMS definition file is merged by gen.
 //   - A value known only from the output of a probe on real VMS belongs in
 //     [ProbedDefinitions] (probeddefs.go), with the probe that shows it.
-//   - A constant of govax's own belongs in GovaxDefinitions.
+//   - A constant that only govax has belongs in GovaxDefinitions.
 //     TestGovaxDefinitionsApart checks that it can't be mistaken for one of
 //     VMS.
 //   - A message seen on real VMS belongs in the message file of its facility.

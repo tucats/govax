@@ -45,7 +45,7 @@
 // Far must run before Branches. Branches relies on distances that only become
 // shorter, and Far makes code longer.
 //
-// # What a pass may assume
+// # Assumptions of a pass
 //
 // A pass that moves or combines references to a variable must know whether that
 // is safe. The compiler states it in a [Variable]: whether the variable is

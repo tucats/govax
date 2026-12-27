@@ -64,6 +64,6 @@
 // With no inputs, gen rewrites the tables as they are. The round-trip tests,
 // such as TestGenerateSymbols_roundTrip, check that the result is the committed
 // file, byte for byte. A generated file that was edited by hand usually fails
-// them. A constant of govax's own does not belong in these tables. See
+// them. A constant that only govax has does not belong in these tables. See
 // govaxdefs.go in internal/vmsdef.
 package main
