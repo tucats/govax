@@ -1,10 +1,12 @@
 package webline
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
 	"net"
+	"net/http"
 	"runtime"
 	"strings"
 	"sync"
@@ -461,5 +463,90 @@ func TestCloseServer(t *testing.T) {
 
 	if _, states, code := drain(t, in); states != "shutdown" || code != websocket.CloseGoingAway {
 		t.Errorf("the session ended after Close: states %q, close code %d", states, code)
+	}
+}
+
+// TestCloseDuringUpgrade: a connection whose upgrade the browser has had
+// the answer to, but which the server hasn't yet made a line it knows
+// when Close comes, is told "shutdown" and given close code 1001 like
+// every other connection in its dialog. Close used to close such a
+// connection outright, and the page took the network to have failed
+// (TestCloseServer's failure on a loaded host, when the server's
+// goroutine was stalled between the two steps).
+//
+// The test takes the server's steps one at a time, as upgrade does them,
+// with Close between the answer and the line's serving.
+func TestCloseDuringUpgrade(t *testing.T) {
+	t.Parallel()
+
+	s, err := New(Config{
+		Dialog: func(l *Line) (string, error) {
+			_, err := l.ReadKeys(0)
+
+			return "", err
+		},
+		Login: func(*Line) error { return nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	server, browser := net.Pipe()
+
+	t.Cleanup(func() { _ = server.Close(); _ = browser.Close() })
+
+	_ = browser.SetDeadline(time.Now().Add(10 * time.Second))
+
+	dialed := make(chan *websocket.Conn, 1)
+
+	go func() {
+		ws, err := websocket.Dial(browser, websocket.DialOptions{Host: "govax", Path: terminalPath}, websocket.Options{})
+		if err != nil {
+			t.Errorf("the browser's upgrade: %v", err)
+		}
+
+		dialed <- ws
+	}()
+
+	br := bufio.NewReader(server)
+
+	req, err := http.ReadRequest(br)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key, err := websocket.CheckUpgrade(req.Method, req.Header)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const address = "192.0.2.1"
+
+	if !s.admit(server, address) {
+		t.Fatal("the connection wasn't admitted")
+	}
+
+	line, ok := s.upgradeLine(server, br, key, address)
+	if !ok {
+		t.Fatal("the upgrade's answer couldn't be written")
+	}
+
+	ws := <-dialed
+	if ws == nil {
+		t.FailNow()
+	}
+
+	_ = s.Close()
+
+	s.serveLine(line)
+
+	if _, states, code := drain(t, ws); states != "shutdown" || code != websocket.CloseGoingAway {
+		t.Errorf("a connection upgraded as Close came: states %q, close code %d", states, code)
+	}
+
+	s.Wait()
+
+	if !line.HungUp() {
+		t.Error("the line wasn't hung up")
 	}
 }

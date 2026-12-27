@@ -1,6 +1,7 @@
 package webline
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/tls"
 	"errors"
@@ -311,7 +312,12 @@ func (s *Server) Close() error {
 		if line, ok := s.pendingLines[conn]; ok {
 			lines = append(lines, line)
 		} else {
-			_ = conn.Close() // not yet a WebSocket: nothing to tell it
+			// Its upgrade isn't finished (upgradeLine): the browser may
+			// have its answer already, so the connection isn't cut off
+			// here. serveLine tells the line of the shutdown once there
+			// is one; until then this limits how long a browser that
+			// won't take the answer can hold the upgrade's write.
+			_ = conn.SetDeadline(time.Now().Add(closeGrace))
 		}
 	}
 	s.mu.Unlock()
@@ -659,22 +665,44 @@ func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if line, ok := s.upgradeLine(conn, rw.Reader, key, address); ok {
+		s.serveLine(line)
+	}
+}
+
+// upgradeLine answers an admitted connection's upgrade, and returns the
+// connection as a terminal line, or false when the answer couldn't be
+// written, the connection closed and its place given up. br is what
+// net/http had read from the connection.
+func (s *Server) upgradeLine(conn net.Conn, br *bufio.Reader, key, address string) (*Line, bool) {
 	line := newLine(address, s.writeLimit())
 
-	ws, err := websocket.Upgrade(conn, rw.Reader, key, websocket.Options{MaxMessage: maxMessage, OnPong: line.pong})
+	ws, err := websocket.Upgrade(conn, br, key, websocket.Options{MaxMessage: maxMessage, OnPong: line.pong})
 	if err != nil {
 		s.release(conn)
 		_ = conn.Close()
 		s.wg.Done()
 
-		return
+		return nil, false
 	}
 
 	line.attach(ws, conn)
 	line.shutdown = &s.down
 
-	// Close tells the line from now on; a Close that came during the
-	// upgrade, too soon to see the line, is told it here.
+	return line, true
+}
+
+// serveLine serves a line upgradeLine made, on a goroutine of its own:
+// its reader (pump) and its session.
+//
+// The browser has had the upgrade's answer by now, and Close may have
+// come since. Close tells of the shutdown each line it knows; one whose
+// upgrade wasn't finished it leaves for here, so that such a page is
+// told "shutdown" as the others are, and isn't cut off as if the network
+// had failed.
+func (s *Server) serveLine(line *Line) {
+	conn := line.conn
+
 	s.mu.Lock()
 	closed := s.closed
 	if !closed {

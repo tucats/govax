@@ -143,6 +143,44 @@ rounds (`netstat -an -p tcp | grep -c TIME_WAIT` shows the count).
 *Found by the way.* One copy in 400 failed `TestCloseServer`, a test not
 on the list: subtask 2b.
 
+### Subtask 2b: webline `TestCloseServer` (done 2026-12-27)
+
+**Verdict: govax.** Not on the list: subtask 2's stress found it, one
+copy in 400.
+
+*The failure.* "the pending connection at Close: states "", close code
+0" (`line_test.go:453`): a connection in its login dialog when the
+server closed was cut off, where it is to be told "shutdown" with close
+code 1001.
+
+*Cause.* `Server.upgrade` admits a connection (it is in `pending` from
+then), writes the upgrade's answer, and only afterwards records the
+connection's line in `pendingLines`. `Server.Close` closed outright each
+pending connection that had no line yet, "not yet a WebSocket: nothing
+to tell it". But the browser may have the answer already: the test's
+does, and has sent a key. With the server's goroutine stalled between
+the answer and the record, Close cut the connection off, and the
+shutdown notice that `upgrade` then sent (it does check for a Close that
+came meanwhile) went to a closed connection. A temporary 50 ms sleep
+before the record brought the failure every time.
+
+*What it meant for a user.* A browser that connected at the instant
+govax shut down showed a lost connection where it should say that the
+system shut down. The window is microseconds on an idle host.
+
+*Fix.* Close leaves such a connection to its upgrade, which tells the
+line of the shutdown, and gives it a deadline of closeGrace (2 s), so
+that a browser that won't take the answer can't hold the upgrade's
+write, and the shutdown's `Wait`, for the login grace.
+`upgrade`'s tail is now two steps, `upgradeLine` and `serveLine`
+(`internal/webline/server.go`).
+
+*Held by.* `TestCloseDuringUpgrade` (`line_test.go`) takes the server's
+steps one at a time with Close between the answer and `serveLine`. It
+fails against the old Close and passes with the fix; `TestCloseServer`
+passes with the temporary sleep in place; 400 copies under load and 100
+with the race detector pass.
+
 ### Noticed in passing
 
 - `internal/sshline/server.go`: `Serve` after `Close` returns
@@ -164,3 +202,5 @@ on the list: subtask 2b.
   `Line.lost`'s order, fixed, and the test's own short grace. The
   author's instruction from here: go from test to test, a commit each,
   and stop when the author is needed.
+- **2026-12-27, subtask 2b.** `TestCloseServer`, found by the stress:
+  a connection in the middle of its upgrade at Close was cut off. Fixed.

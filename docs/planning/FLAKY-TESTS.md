@@ -70,6 +70,15 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`internal/webline` `TestCloseServer`** ("the pending connection at
+  Close: states "", close code 0", `line_test.go:453`; 2026-12-27, one
+  of 400 copies under `tools/flake`, never seen in a full run). govax's
+  fault: `Server.Close` closed outright a connection that was admitted
+  but whose line the server hadn't recorded yet, though the browser
+  could already have the upgrade's answer. Fixed 2026-12-27 (Phase 208
+  subtask 2b): Close leaves it to its upgrade, which tells it
+  "shutdown"; `TestCloseDuringUpgrade` holds the order.
+
 - **`internal/webline` `TestHalfOpenFlood`** ("a half frame's
   connection wasn't closed", `security_test.go:77`; 2026-12-27, Phase
   207's close-out). govax's fault: `Line.lost` told the login dialog
