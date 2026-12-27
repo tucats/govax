@@ -1,9 +1,3 @@
-// Command mkwhat builds WHAT.EXE from its source and writes it to
-// what.exe, beside it; "go generate ./internal/what" runs it.
-//
-// An image is written only when what builds it changed, and is then
-// stamped with the govax version in cmd/govax/tools/buildver.txt
-// (internal/buildver, docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (

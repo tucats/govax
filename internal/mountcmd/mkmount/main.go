@@ -1,10 +1,3 @@
-// Command mkmount builds VMOUNT.EXE and DISMOUNT.EXE from their sources
-// and writes them beside them; "go generate ./internal/mountcmd" runs
-// it.
-//
-// An image is written only when what builds it changed, and is then
-// stamped with the govax version in cmd/govax/tools/buildver.txt
-// (internal/buildver, docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (

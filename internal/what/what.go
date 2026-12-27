@@ -1,30 +1,3 @@
-// Package what is WHAT.EXE, a utility that shows what each user on the
-// system is running (docs/planning/PHASE-159 - WHAT utility.md). It is
-// a PL/I program, compiled with govax's own compiler, that asks VMS about
-// every process with $GETJPIW, and uses nothing govax has that VMS 7.1
-// lacks, so the same program runs on VMS, built there from the MACRO
-// govax's compiler makes of it: the image govax links has govax's own
-// CLI$ routines, which a VAX can't run (testdata/what159's round 3).
-// A system manager turns it on by
-// installing it with the WORLD privilege, so it can see every user's
-// processes, and adding its verb with SET COMMAND (WHAT.TXT says how).
-//
-// The sources are here:
-//
-//	src/what.pli       the program, commented for a reader new to PL/I
-//	                   and to VMS
-//	src/what.cld       the WHAT verb's definition, for SET COMMAND
-//	src/what.hlp       HELP WHAT, for a manager to add to HELPLIB
-//	src/buildwhat.com  the DCL procedure that builds WHAT.EXE on govax
-//	src/what.txt       what the files are, and how a manager turns WHAT
-//	                   on, on govax and on VMS
-//	what.exe           the image, generated from the source and committed
-//
-// "go generate ./internal/what" rebuilds what.exe with govax's own
-// compiler, assembler, and linker (internal/what/build), and a test
-// checks that the committed image is what the sources build. On the
-// system volume (internal/sysvol) the image is SYS$SYSTEM:WHAT.EXE, and
-// the files in src are in SYS$EXAMPLES (ExampleFiles).
 package what
 
 import (

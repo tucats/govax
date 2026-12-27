@@ -1,36 +1,3 @@
-// Package build makes DCLSHR.EXE and TYPE.EXE from their sources
-// (internal/dclshr), with internal/pli, internal/asm, and internal/link,
-// as BUILDDCLSHR.COM's commands would:
-//
-//	$ MACRO DCLSHR_VECTOR
-//	$ PLI DCLFILES
-//	$ LINK/SHAREABLE=DCLSHR DCLSHR/OPTIONS
-//	$ PLI TYPE
-//	$ LINK TYPE/OPTIONS
-//
-// DCLSHR.OPT names DCLSHR's object modules: each is assembled from
-// src/<name>.mar when there is one, and otherwise compiled from
-// src/<name>.pli and its MACRO assembled. TYPE.OPT names TYPE's module
-// and DCLSHR.EXE, which is the image just built, so TYPE is linked
-// against the DCLSHR its sources make.
-//
-// Each PL/I source is compiled /OPTIMIZE (the default), its %INCLUDE
-// files read from the same tree, and its %INCLUDE modules ($FABDEF,
-// SYS$OPEN, ...) from govax's system definitions, as
-// SYS$LIBRARY:PLIGSYSDEF.TLB has them. Everything that would vary from
-// build to build (the compile, assembly, and link times) is fixed, and
-// the tools' names carry the govax version each image is built with, so
-// the same sources and version always make the same image, byte for
-// byte, and the committed images can be checked against them
-// (internal/buildver: each image is stamped by its own version, the one
-// it names unless it changed). The links' other symbols are govax's own
-// (dclcmd.BuiltinSources): PLIGRTL from the image built into govax, and
-// LIBRTL and HFSRTL (hfsrtl.Links, the host file routines) from govax's
-// tables, so the images are the same wherever they are built.
-//
-// It is a package of its own, not part of internal/dclshr, because it
-// needs the LINK command's symbol tables, and dclcmd needs
-// internal/dclshr (through internal/builtinimage) for the image.
 package build
 
 import (

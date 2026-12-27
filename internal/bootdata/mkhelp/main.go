@@ -1,13 +1,3 @@
-// Command mkhelp builds govax's help libraries, HELPLIB.HLB and
-// DBG$HELP.HLB, from their help files in internal/bootdata/files/help and
-// files/dbghelp. It's run by "go generate ./internal/bootdata", from that
-// directory. It first makes files/dbghelp/debug.hlp, the DEBUG module's
-// help, from sysdebug.hlp (bootdata.DebugHelpFromSysDebug).
-//
-// A library is written only when what builds it changed, and is then
-// stamped with the govax version in cmd/govax/tools/buildver.txt, its
-// librarian "GOVAX Librarian V..." (internal/buildver,
-// docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (

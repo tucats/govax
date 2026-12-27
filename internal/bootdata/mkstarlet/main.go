@@ -1,11 +1,3 @@
-// Command mkstarlet builds govax's STARLET.MLB from its sources, all in
-// internal/bootdata/files. It's run by "go generate ./internal/bootdata",
-// from that directory.
-//
-// The library is written only when what builds it changed, and is then
-// stamped with the govax version in cmd/govax/tools/buildver.txt, its
-// librarian "GOVAX Librarian V..." (internal/buildver,
-// docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (

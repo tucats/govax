@@ -1,29 +1,3 @@
-// Package mountcmd is the MOUNT and DISMOUNT commands as programs,
-// SYS$SYSTEM:VMOUNT.EXE and SYS$SYSTEM:DISMOUNT.EXE, as VMS has them
-// (docs/planning/PHASE-193 - mount services.md, Decision 12). Each is a
-// PL/I program, compiled with govax's own compiler, that turns the
-// command DCL has parsed into a call of a system service, $MOUNT or
-// $DISMOU, and exits with the service's status: every check and every
-// message is the service's (internal/mountrtl, over dclcmd's mount
-// engine). Running the commands as programs is how they show that the
-// services do what the commands did. The programs use nothing govax has
-// that VMS 7.1 lacks, but for VMOUNT's /CONTAINER, which calls govax's
-// own GOVAX$MOUNT_CONTAINER, found by name.
-//
-// The sources are here:
-//
-//	src/vmount.pli      MOUNT, commented for a reader new to PL/I and to
-//	                    VMS's item lists
-//	src/dismount.pli    DISMOUNT
-//	src/buildmount.com  the DCL procedure that builds both on govax
-//	vmount.exe          the images, generated from the sources and
-//	dismount.exe        committed
-//
-// "go generate ./internal/mountcmd" rebuilds the images with govax's own
-// compiler, assembler, and linker (internal/mountcmd/build), and a test
-// checks that the committed images are what the sources build. On the
-// system volume (internal/sysvol) the images are in SYS$SYSTEM, and the
-// files in src in SYS$EXAMPLES:[MOUNT] (ExampleFiles).
 package mountcmd
 
 import (

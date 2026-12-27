@@ -1,28 +1,3 @@
-// Package build makes VMOUNT.EXE and DISMOUNT.EXE from their sources
-// (internal/mountcmd), with internal/pli, internal/asm, and
-// internal/link, as BUILDMOUNT.COM's commands would:
-//
-//	$ PLI VMOUNT
-//	$ LINK/NOTRACEBACK VMOUNT
-//
-// and the same for DISMOUNT. Each source is compiled /OPTIMIZE (the
-// default), its %INCLUDE modules ($MNTDEF, SYS$MOUNT, ...) read from
-// govax's system definitions, as SYS$LIBRARY:PLIGSYSDEF.TLB has them,
-// and its MACRO assembled in memory, as the PLI command assembles it.
-// The images are linked /NOTRACEBACK, as VMS's system programs are.
-//
-// Everything that would vary from build to build (the compile, assembly,
-// and link times, and the tools' names, which carry govax's version) is
-// fixed, so the same source always makes the same image, byte for byte,
-// and the committed images can be checked against it. The link's symbols
-// are govax's own (dclcmd.BuiltinSources): PLIGRTL from the image built
-// into govax, LIBRTL from govax's tables, and the services' images,
-// MOUNTSHR and DISMNTSHR, from theirs, so the images are the same
-// wherever they are built.
-//
-// It is a package of its own, not part of internal/mountcmd, because it
-// needs the LINK command's symbol tables, and internal/sysvol, which
-// dclcmd uses, needs internal/mountcmd for the images.
 package build
 
 import (

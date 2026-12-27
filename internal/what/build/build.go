@@ -1,28 +1,3 @@
-// Package build makes WHAT.EXE from its source (internal/what), with
-// internal/pli, internal/asm, and internal/link, as BUILDWHAT.COM's
-// commands would:
-//
-//	$ PLI WHAT
-//	$ LINK/NOTRACEBACK WHAT
-//
-// The source is compiled /OPTIMIZE (the default), its %INCLUDE modules
-// ($JPIDEF, SYS$GETJPIW, ...) read from govax's system definitions, as
-// SYS$LIBRARY:PLIGSYSDEF.TLB has them, and its MACRO assembled in memory,
-// as the PLI command assembles it. The image is linked /NOTRACEBACK: VMS
-// refuses to install an image with traceback /PRIVILEGED (INSTALL's
-// IMGTRACED), and WHAT is meant to be installed with WORLD.
-//
-// Everything that would vary from build to build (the compile, assembly,
-// and link times, and the tools' names, which carry govax's version) is
-// fixed, so the same source always makes the same image, byte for byte,
-// and the committed image can be checked against it. The link's symbols
-// are govax's own (dclcmd.BuiltinSources): PLIGRTL from the image built
-// into govax, and LIBRTL from govax's tables, so the image is the same
-// wherever it is built.
-//
-// It is a package of its own, not part of internal/what, because it
-// needs the LINK command's symbol tables, and internal/sysvol, which
-// dclcmd uses, needs internal/what for the image.
 package build
 
 import (

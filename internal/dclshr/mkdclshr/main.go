@@ -1,10 +1,3 @@
-// Command mkdclshr builds DCLSHR.EXE and TYPE.EXE from their sources and
-// writes them to dclshr.exe and type.exe, beside them; "go generate
-// ./internal/dclshr" runs it.
-//
-// An image is written only when what builds it changed, and is then
-// stamped with the govax version in cmd/govax/tools/buildver.txt
-// (internal/buildver, docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (

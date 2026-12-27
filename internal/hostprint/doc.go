@@ -1,51 +1,69 @@
-// Package hostprint is the host's side of govax's line printers
-// (docs/planning/PHASE-161 - print queues.md, Decisions 4, 5, 6, and 15):
-// where a file to print is put, what it is called, and the host command
-// that prints it.
+// Package hostprint prints files on the host. It is the host side of the line
+// printers that govax emulates, LPA0: to LPA7:.
 //
-// A VAX line printer, LPA0: to LPA7:, prints on the host. When a file is
-// printed, the queue manager's symbiont writes what VMS would have sent
-// the printer into a host file in the printer's queue directory, then
-// runs the printer's host command on it, through the host's shell. When
-// the command succeeds the host file is deleted; when it fails the file
-// stays, for the operator to print again or look at.
+// When a VMS user prints a file, internal/symbiont produces the bytes that a
+// VAX would have sent to the printer, as a text file. The queue manager in
+// internal/corevms (printjobs.go) then uses this package to choose a name and
+// a directory for the text file, and to run the host command that prints it:
+//
+//	PRINT -> queue manager -> symbiont -> host file -> host command
+//	         (corevms)                    (this package)
+//
+// If the command succeeds, the host file is deleted. If it fails, the file
+// stays, so that the operator can examine it or print it again.
+//
+// The package knows nothing of the VAX or VMS. It imports only
+// internal/hostpath, and reads the configuration through a function that its
+// caller supplies ([Settings]).
 //
 // # Configuration
 //
-// Each printer has three settings, each a configuration key:
+// Each printer has three settings (config.go):
 //
-//	vax.printer.lpaN.queue    the queue directory
+//	vax.printer.lpaN.queue    the directory for its files
 //	vax.printer.lpaN.command  the host command, with %FILE% for the file
-//	vax.printer.lpaN.banner   the flag pages' banner line
+//	vax.printer.lpaN.banner   the banner line on its flag pages
 //
-// and each falls back to the same key of vax.printer.default, so that one
-// set of keys configures every printer alike and a printer's own keys
-// fine-tune it. A setting that neither key gives is the platform's
-// default: the directory govax-PROFILE-lpaN-queue in the host's
-// temporary directory, named for the profile (Place) so that two
-// profiles' printers never share one, the command "lp %FILE%" (on Windows, a PowerShell pipeline
-// to Out-Printer), and the banner the symbiont makes itself. The keys are
-// read each time a file is printed (Resolve), so a change takes effect
-// with the next file.
+// If a key is not set, the same key of vax.printer.default applies, for
+// example vax.printer.default.command. If that is not set either, the platform
+// decides:
 //
-// LPA0: always exists; LPA1: to LPA7: exist when one of their own keys is
-// set (Configured). The default keys make no printer exist.
+//   - The directory is govax-PROFILE-lpaN-queue in the temporary directory of
+//     the host. The name of the profile keeps the files of two systems apart.
+//   - The command is "lp %FILE%", or a PowerShell pipeline to Out-Printer on
+//     Windows.
+//   - The banner is the one that the symbiont composes.
 //
-// # The command
+// A relative directory starts at the root directory of the profile ([Place]).
+// [Resolve] reads the keys each time a file is printed, so a change takes
+// effect with the next file.
 //
-// The command runs through the host's shell (/bin/sh -c, or PowerShell on
-// Windows), in the queue directory, with no standard input. %FILE%, in
-// any case, becomes the host file's full path, quoted for the shell
-// (CommandFor); a command without %FILE% gets the quoted path as its last
-// word. Every part of the host file's name is govax's own (HostFileName):
-// the queue's or device's name and the VMS file's name and type, which
-// hold only letters, digits, "_", and "-", so nothing a VMS user types
-// reaches the shell but those.
+// LPA0: always exists. LPA1: to LPA7: exist only if one of their own keys is
+// set ([Configured]). The default keys do not create a printer.
 //
-// A Runner runs the command. ShellRunner runs it on the host; Recorder,
-// for tests, records each command and succeeds or fails as told, so no
-// test prints anything.
+// # Safety of the command
 //
-// The package is a leaf: it knows nothing of the VAX or VMS, and reads
-// the configuration through a function its caller gives it (Settings).
+// The command runs through the shell of the host, so a file name from a VMS
+// user must never be able to add a command. Two rules ensure this, and both
+// must hold:
+//
+//   - A host file name has only letters, digits, "_", "-", and one "." before
+//     the type. [HostFileName] replaces every other character (names.go).
+//   - [Printer.CommandFor] puts the full path into the command with the quoting
+//     that the shell needs at that point (command.go). %FILE% can be in upper
+//     or lower case. A command without %FILE% has the path added at the end.
+//
+// # Running the command
+//
+// A [Runner] runs the command (run.go). [ShellRunner] runs it with /bin/sh, or
+// PowerShell on Windows, in the queue directory and with no input. If the job
+// is canceled, it stops the command and, on Unix, every process that the
+// command started. [Recorder] is the Runner for tests. It records the commands
+// and prints nothing. A test must never use ShellRunner with the default
+// command, because that would print on a real printer.
+//
+// # Testing
+//
+// TestResolve and TestCommandFor cover the configuration and the quoting. The
+// design is in docs/planning/PHASE-161 - print queues.md.
 package hostprint
