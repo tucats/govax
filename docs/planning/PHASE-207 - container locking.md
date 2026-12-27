@@ -1,6 +1,6 @@
 # Phase 207 — Container locking and host diagnostics
 
-**Status:** planned and reviewed 2026-12-27. Nothing is implemented.
+**Status:** planned and reviewed 2026-12-27. Under way.
 
 ## Goal
 
@@ -235,7 +235,7 @@ will run the Windows check.
 ## Subtasks
 
 1. **hostlock**: `TryLockFile`, shared locks, unlock before close, the
-   errors that mean "no locks here"; tests with child processes.
+   errors that mean "no locks here"; tests with child processes. (done 2026-12-27)
 2. **Host diagnostics**: `HostDiagnostic`, the host log, the holders'
    files, the repeat rule.
 3. **The queue manager and the other existing locks** report through it;
@@ -292,6 +292,14 @@ corevms, and Phase 87's follow-up marked resolved.
   and then removed; this plan.
 - 2026-12-27: the author's review: the recommendations accepted, and the
   Windows check to be the author's (subtask 6).
+- 2026-12-27: subtask 1. `TryLockFile`, `Mode`, `Unsupported`. The
+  holders' records (Decision 13) went into hostlock too
+  (`holders.go`: `SetProcess`, `Holders`), and the long wait's report
+  (`OnLongWait`), since every lock passes through it. They are settings
+  of the process, made once by cmd/govax: host locks belong to the
+  process as well. A file is opened for writing to be locked where the
+  host allows it, for the network file systems that want that; none was
+  at hand to check it on.
 
 ## Where things stand
 

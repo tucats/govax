@@ -17,20 +17,36 @@
 // containers that a user attaches or mounts, so nothing stops two sessions
 // from writing to one of them.
 //
-// # The two ways to take a lock
+// # The ways to take a lock
 //
 // The caller chooses according to what it should do when the file is in use:
 //
 //   - [TryLock] returns [ErrLocked] at once. It is for a file that a session
-//     keeps for as long as it runs: the system container
-//     (internal/dclcmd/sysvolume.go), and the lock that makes one session the
-//     queue manager (internal/jobqueue).
+//     keeps for as long as it runs, such as the lock that makes one session
+//     the queue manager (internal/jobqueue).
+//   - [TryLockFile] does the same for a file that the caller already has open
+//     and goes on using, and it can take either kind of lock ([Mode]). Many
+//     readers can hold a [Shared] lock together. An [Exclusive] lock, a
+//     writer's, allows no other lock beside it.
 //   - [Wait] creates the file if necessary and waits for the lock. It is for
 //     a short change that many sessions may make, such as an update of the
 //     authorization file (internal/uaf), the queue file (internal/jobqueue),
 //     or the root directory of a profile (cmd/govax).
 //
-// Both return a [Lock], and [Lock.Close] releases it.
+// Each returns a [Lock], and [Lock.Close] releases it.
+//
+// # Who holds a lock
+//
+// The host does not say which process holds a lock. Each process therefore
+// writes a small record of every lock it takes, in a directory that all the
+// govax processes of one user share, and deletes the record with the lock
+// (holders.go). When a lock is refused, [Holders] reads the records so that
+// the operator can be told which process has the file. The records are only
+// for that message. They never decide whether a file is in use. [SetProcess]
+// says where the records go and what they say, and without it there are none.
+//
+// A [Wait] that lasts 5 seconds is reported to the function that [OnLongWait]
+// was given, because the session does nothing else while it waits.
 //
 // # Rules of the lock
 //
@@ -45,7 +61,10 @@
 // Close unlocks the file explicitly before it closes the file. A child process
 // that is being started holds a copy of every open descriptor for a moment,
 // and closing alone would leave the lock held through that copy.
-// TestCloseWithCopy checks this case.
+// TestCloseWithCopy and TestCloseWhileForking check this case.
+//
+// Some network file systems have no locks. The error of a lock there is one
+// that [Unsupported] reports, and the caller decides whether to go on without.
 //
 // # Host systems
 //
@@ -53,5 +72,6 @@
 // other system, Windows included, the functions succeed and lock nothing
 // (lock_other.go). A lock on Windows is not yet supported.
 //
-// For the design, see Decision 7 in docs/planning/PHASE-87 - system volume.md.
+// For the design, see Decision 7 in docs/planning/PHASE-87 - system volume.md,
+// and docs/planning/PHASE-207 - container locking.md.
 package hostlock
