@@ -249,6 +249,14 @@ func (c *Console) ResumeQueueManager() {
 	}
 }
 
+// showHostReports shows the reports of the host's locks not yet shown
+// (corevms's hostreport.go).
+func (c *Console) showHostReports() {
+	if c.RTL != nil {
+		c.RTL.System.ShowHostReports()
+	}
+}
+
 // EndSession ends the console's use of the machine as govax exits: a
 // LOGOUT command's report is written (WriteLogoutReport), the
 // batch jobs it runs are ended or requeued (EndBatchJobs), an image of
@@ -257,7 +265,7 @@ func (c *Console) ResumeQueueManager() {
 // every file process 1 and DCL's OPEN have open is closed, so that what
 // they wrote reaches the volumes before they're dismounted; so are the
 // operator log, if one was begun (corevms.CloseOperatorLog), and the
-// page file.
+// page file. The queue manager's lock is let go.
 func (c *Console) EndSession() {
 	c.WriteLogoutReport()
 
@@ -265,6 +273,7 @@ func (c *Console) EndSession() {
 		fmt.Fprintf(c.Out, "%%GOVAX-W-QUEUES, batch jobs not ended\n%s\n", rms.CauseLines(err, true))
 	}
 
+	c.showHostReports()
 	c.EndHostJobs()
 	c.RunDownAbandonedImage()
 	c.EndOtherProcesses()
@@ -277,5 +286,9 @@ func (c *Console) EndSession() {
 		if err := c.RTL.ClosePageFile(); err != nil {
 			fmt.Fprintf(c.Out, "%%GOVAX-W-PAGEFILE, page file not closed\n%s\n", rms.CauseLines(err, true))
 		}
+
+		// The manager's lock last, so that its record goes with it
+		// (hostlock's holders.go).
+		c.RTL.System.QueueManager().Close()
 	}
 }

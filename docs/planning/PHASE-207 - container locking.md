@@ -237,9 +237,9 @@ will run the Windows check.
 1. **hostlock**: `TryLockFile`, shared locks, unlock before close, the
    errors that mean "no locks here"; tests with child processes. (done 2026-12-27)
 2. **Host diagnostics**: `HostDiagnostic`, the host log, the holders'
-   files, the repeat rule.
+   files, the repeat rule. (done 2026-12-27)
 3. **The queue manager and the other existing locks** report through it;
-   long waits.
+   long waits. (done 2026-12-27)
 4. **Attachments**: the lock in `openAttachment`, `LockedError`, the BUSY
    messages, the system volume moved to the attachment's lock,
    MOUNT/CONTAINER/NOWRITE.
@@ -300,6 +300,24 @@ corevms, and Phase 87's follow-up marked resolved.
   process as well. A file is opened for writing to be locked where the
   host allows it, for the network file systems that want that; none was
   at hand to check it on.
+- 2026-12-27: subtasks 2 and 3. `internal/hostdiag` makes and logs the
+  reports; `corevms/hostreport.go` shows them (`System.ReportHostLock`
+  and its fellows, in place of one `HostDiagnostic`);
+  `cmd/govax/hostreport.go` sets them up. What differs from the
+  decisions:
+  - A repeat is reported again after five minutes (Decision 14), so that
+    an operator who tries later is told again.
+  - ROOTBUSY names the holder on its own second line: whoever reads it is
+    at the host, and there may be no root to log in.
+  - The holder's line gives the profile and host only when they aren't
+    this session's.
+  - A session's end now lets the queue manager's lock go itself, so that
+    its record goes too.
+  - The author suggested gopackages' logging (2026-12-27). As it is, it
+    can't be the host log: it prints to standard output with no file
+    given, and empties the file it opens, which two sessions share. Its
+    options are used: `--log host` logs every lock taken and released,
+    and `--log-file` gets a copy of the log. Both were hidden before.
 
 ## Where things stand
 

@@ -160,6 +160,7 @@ var hostAccessReasons = map[string]string{
 	"dclcmd/syslib.go:Context.readLibraryFile":   "vax.library's STARLET.MLB, IMAGELIB.OLB, STARLET.OLB",
 	"dclcmd/sysstamp.go:stampCurrent":            "the system volume's refresh stamp beside its container, the configuration's, read at the start before anyone logs in",
 	"dclcmd/sysstamp.go:SystemStamp.Finish":      "the system volume's refresh stamp beside its container, written as the session ends",
+	"hostdiag/log.go:Log.Write":                  "the host log in the profile's root, written for the operator only (Phase 207)",
 	"hostlock/hostlock.go:openToLock":            "a file opened to be locked, nothing read or written: a container, or a lock file beside the system's own files",
 	"hostlock/holders.go:writeRecord":            "govax's record of a lock it holds, in the profile directory's holders (Phase 207)",
 	"hostlock/holders.go:Holders":                "the records of who holds a lock, for the operator only (Phase 207); the locked file is opened for its identity alone",

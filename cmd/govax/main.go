@@ -71,9 +71,10 @@ func main() {
 	// Disable subcommands and options we don't use. (gopackages' logon
 	// command and --insecure option are gone since its v0.1.6.)
 	app.MakePrivate("format")
-	app.MakePrivate("log")
-	app.MakePrivate("log-file")
 	app.MakePrivate("quiet")
+
+	// "--log host" and --log-file (hostreport.go).
+	defineHostLogger()
 
 	// The vax. keys "govax config set" may set, and their values.
 	reserveConfigKeys()
@@ -248,9 +249,13 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 	// The profile's root (root.go), which holds the files below unless
 	// the configuration names others, made the first time.
+	nameHostProcess(sessionCommand())
+
 	if err := ensureRoot(out); err != nil {
 		return err
 	}
+
+	startHostReports(hostRoot, console.CommandLineString != "", os.Stderr)
 
 	// The authorization file, made the first time with the SYSTEM and
 	// DEFAULT accounts (docs/planning/PHASE-95 - authentication.md). One
@@ -427,6 +432,8 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 		stopShutdownSignals := catchShutdownSignals(attn.terminate, forceExit)
 		defer stopShutdownSignals()
 	}
+
+	c.HostReports = hostReports
 
 	if err := c.Init(minimumVAXMemory); err != nil {
 		return vmserrors.Wrap(vmserrors.GOVAX_ALLOCVAX, err)

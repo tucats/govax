@@ -33,6 +33,9 @@ type Lock struct {
 	// record is the file that names this process as the holder
 	// (holders.go), "" for none.
 	record string
+
+	// path is the file's, for the trace.
+	path string
 }
 
 // TryLock takes an exclusive lock on the existing file at path, without
@@ -67,7 +70,7 @@ func TryLockFile(f *os.File, path string, mode Mode) (*Lock, error) {
 		return nil, err
 	}
 
-	return &Lock{f: f, borrowed: true, record: writeRecord(f, path, mode)}, nil
+	return newLock(f, path, mode, true), nil
 }
 
 // Wait takes an exclusive lock on the file at path, creating it (empty,
@@ -97,7 +100,18 @@ func Wait(path string) (*Lock, error) {
 		return nil, err
 	}
 
-	return &Lock{f: f, record: writeRecord(f, path, Exclusive)}, nil
+	return newLock(f, path, Exclusive, false), nil
+}
+
+// newLock is the Lock for the lock just taken on f: recorded and traced.
+func newLock(f *os.File, path string, mode Mode, borrowed bool) *Lock {
+	if mode == Shared {
+		trace("locked, shared,", path)
+	} else {
+		trace("locked", path)
+	}
+
+	return &Lock{f: f, borrowed: borrowed, path: path, record: writeRecord(f, path, mode)}
 }
 
 // openToLock opens the file at path to be locked: for writing where the
@@ -132,6 +146,8 @@ func (l *Lock) Close() error {
 	// session that mounted the volume again at that moment would find it in
 	// use. Unlocking releases it whatever copies there are.
 	unlockErr := unlockFile(f)
+
+	trace("unlocked", l.path)
 
 	if l.borrowed {
 		return unlockErr

@@ -95,7 +95,8 @@ func (s rootSource) hold(files []rootFile) ([]*hostlock.Lock, error) {
 
 	for _, f := range files {
 		for _, suffix := range f.held {
-			lock, err := hostlock.TryLock(filepath.Join(s.dir, f.name+suffix))
+			path := filepath.Join(s.dir, f.name+suffix)
+			lock, err := hostlock.TryLock(path)
 
 			switch {
 			case err == nil:
@@ -109,7 +110,7 @@ func (s rootSource) hold(files []rootFile) ([]*hostlock.Lock, error) {
 			closeLocks(locks)
 
 			if errors.Is(err, hostlock.ErrLocked) {
-				return nil, vmserrors.New(vmserrors.GOVAX_ROOTBUSY, rms.QuoteHost(s.dir))
+				return nil, busyRoot(s.dir, path)
 			}
 
 			return nil, vmserrors.Wrap(vmserrors.GOVAX_ROOTNOTMOVED, rms.Explain(err, false),

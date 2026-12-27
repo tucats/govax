@@ -277,6 +277,14 @@ const (
 	vaxVaultName
 	vaxVaultCreated
 	vaxVaultDeleted
+
+	// The host's locks, told to the console and the host log (docs/
+	// planning/PHASE-207 - container locking.md, Decision 12).
+	vaxHostLock
+	vaxHolder
+	vaxHostFree
+	vaxHostWait
+	vaxNoLock
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -694,6 +702,17 @@ const (
 	// GOVAX_NOJOURNAL is SET AUDIT/AUDIT's word that govax records no
 	// audits: the settings are kept and shown, and no journal written.
 	GOVAX_NOJOURNAL = GOVAXFacility<<FacilityPosition | vaxNoJournal<<MessagePosition | StatusInfo
+
+	// The host's locks (internal/hostdiag), for the console and the host
+	// log only: GOVAX_HOSTLOCK is a file found locked, with GOVAX_HOLDER
+	// for each process that holds it; GOVAX_HOSTFREE one obtained after
+	// that; GOVAX_HOSTWAIT one govax still waits for; GOVAX_NOLOCK one
+	// used without a lock, its file system having none.
+	GOVAX_HOSTLOCK = GOVAXFacility<<FacilityPosition | vaxHostLock<<MessagePosition | StatusInfo
+	GOVAX_HOLDER   = GOVAXFacility<<FacilityPosition | vaxHolder<<MessagePosition | StatusInfo
+	GOVAX_HOSTFREE = GOVAXFacility<<FacilityPosition | vaxHostFree<<MessagePosition | StatusInfo
+	GOVAX_HOSTWAIT = GOVAXFacility<<FacilityPosition | vaxHostWait<<MessagePosition | StatusWarning
+	GOVAX_NOLOCK   = GOVAXFacility<<FacilityPosition | vaxNoLock<<MessagePosition | StatusWarning
 )
 
 func init() {
@@ -861,6 +880,11 @@ func init() {
 	DefineMessage(GOVAX_KEYRETIRED, GOVAXFacility, "KEYRETIRED", "configuration key !S is retired")
 	DefineMessage(GOVAX_KEYSET, GOVAXFacility, "KEYSET", "the same system needs !S")
 	DefineMessage(GOVAX_OBJECTS, GOVAXFacility, "OBJECTS", "!S not !S")
+	DefineMessage(GOVAX_HOSTLOCK, GOVAXFacility, "HOSTLOCK", "!S is locked")
+	DefineMessage(GOVAX_HOLDER, GOVAXFacility, "HOLDER", "held by !S")
+	DefineMessage(GOVAX_HOSTFREE, GOVAXFacility, "HOSTFREE", "!S is no longer locked by another session")
+	DefineMessage(GOVAX_HOSTWAIT, GOVAXFacility, "HOSTWAIT", "waiting for the lock on !S")
+	DefineMessage(GOVAX_NOLOCK, GOVAXFacility, "NOLOCK", "!S is used without a lock")
 	DefineMessage(GOVAX_NOJOURNAL, GOVAXFacility, "NOJOURNAL", "audit settings kept, but no audit journal is written")
 	DefineMessage(GOVAX_NOVAULT, GOVAXFacility, "NOVAULT", "this system has no vault")
 	DefineMessage(GOVAX_VAULTNONE, GOVAXFacility, "VAULTNONE", "user !S has nothing in the vault")

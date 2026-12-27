@@ -33,6 +33,9 @@ const opcClassNetwork uint32 = 1 << 6
 type operatorReport struct {
 	lines    []string
 	fallback func(lines []string)
+
+	// host is a report for the host's console alone (hostreport.go).
+	host bool
 }
 
 // reportQueue is the reports posted. Any goroutine posts to it, under
@@ -50,10 +53,15 @@ type reportQueue struct {
 // (see above); fallback, if not nil, is given them when there is no
 // console to show them. Any goroutine may call it.
 func (sys *System) PostOperatorReport(lines []string, fallback func(lines []string)) {
+	sys.postReport(operatorReport{lines: lines, fallback: fallback})
+}
+
+// postReport puts r in the queue and wakes the machine.
+func (sys *System) postReport(r operatorReport) {
 	q := &sys.reportQueue
 
 	q.mu.Lock()
-	q.reports = append(q.reports, operatorReport{lines: lines, fallback: fallback})
+	q.reports = append(q.reports, r)
 	q.posted.Store(true)
 	q.mu.Unlock()
 
@@ -82,6 +90,12 @@ func (sys *System) sendReports() {
 // sendReport sends one report where the console's state says (see
 // above).
 func (sys *System) sendReport(r operatorReport) {
+	if r.host {
+		sys.showHostReport(r.lines)
+
+		return
+	}
+
 	if sys.operatorConsoleTerminal() != nil {
 		if env := sys.jobController(); env != nil {
 			env.opcomSend(opcClassNetwork, nil, r.lines...)

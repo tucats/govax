@@ -35,6 +35,10 @@ type Process struct {
 	// ("console", "tape", ...). Never the command line, which may hold what
 	// isn't for others.
 	Profile, Command string
+
+	// Trace, if not nil, is told of each lock taken and released, in words.
+	// Any goroutine may call it.
+	Trace func(text string)
 }
 
 // Holder is a process that holds a lock, as its record says.
@@ -90,6 +94,17 @@ func reportLongWait(path string) {
 
 	if told != nil {
 		told(path, Holders(path))
+	}
+}
+
+// trace tells Process.Trace, if there is one, what was done to path.
+func trace(what, path string) {
+	processMu.Lock()
+	told := process.Trace
+	processMu.Unlock()
+
+	if told != nil {
+		told(what + ` "` + path + `"`)
 	}
 }
 

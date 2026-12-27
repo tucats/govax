@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/hfs"
+	"github.com/tucats/govax/internal/hostdiag"
 
 	"github.com/tucats/govax/internal/cpu"
 	iodev "github.com/tucats/govax/internal/io"
@@ -83,14 +84,14 @@ type System struct {
 	// batch are the executing batch jobs' processes, by entry number;
 	// jobEnds each job's last end, numbered by endSeq, for SYNCHRONIZE;
 	// syncWaits the $SNDJBC SYNCHRONIZE_JOBs not yet complete (batch.go).
-	batch     map[int]*batchRun
+	batch map[int]*batchRun
 
 	// jobsCompleted counts the batch jobs whose processes this System
 	// has ended (CompletedJobs).
 	jobsCompleted uint64
-	jobEnds   map[int]jobEnd
-	endSeq    uint64
-	syncWaits []*syncWait
+	jobEnds       map[int]jobEnd
+	endSeq        uint64
+	syncWaits     []*syncWait
 
 	// PrintHost is how the printers reach the host, and printing and
 	// printers the print jobs printing now and each printer queue's
@@ -170,6 +171,10 @@ type System struct {
 	// reportQueue is the operator's reports the listeners posted
 	// (report.go).
 	reportQueue reportQueue
+
+	// HostReports makes the reports of the host's locks (hostreport.go);
+	// nil for none, a test's system unless the test asks.
+	HostReports *hostdiag.Reporter
 
 	// hostTasks is the work the host's goroutines have posted for the
 	// machine to do (hosttask.go).

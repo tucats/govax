@@ -151,6 +151,16 @@ func (m *QueueManager) takeLock() (took bool, status uint32, err error) {
 // (recoverQueues). It returns 0 or JBC$_QMANNOTSTARTED.
 func (sys *System) startHere() (uint32, error) {
 	took, st, err := sys.queues.takeLock()
+
+	// The refusal is VMS's message, which says nothing of a lock; the
+	// console and the host log are told of it (hostreport.go).
+	switch path := jobqueue.ManagerPath(sys.queues.Path()); {
+	case st == jbcQmanNotStarted:
+		sys.ReportHostLock(path, "the queue manager cannot run in this session")
+	case took:
+		sys.ReportHostLockFree(path)
+	}
+
 	if err != nil || st != 0 || !took {
 		return st, err
 	}

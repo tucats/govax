@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/hfsrtl"
+	"github.com/tucats/govax/internal/hostdiag"
 	"github.com/tucats/govax/internal/hostprint"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lbrrtl"
@@ -87,6 +88,10 @@ type Machine struct {
 	// takes a relative path from the working directory and names the
 	// queue directories for no profile.
 	HostRoot string
+
+	// HostReports makes the reports of the host's locks (corevms's
+	// hostreport.go), nil for none. Each System the machine makes has it.
+	HostReports *hostdiag.Reporter
 	Profile  string
 
 	// NodeName is the node's name when the configuration key
@@ -567,6 +572,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 
 	m.nameNode(sys)
 	sys.GovaxVersion = m.BuildVersion
+	sys.HostReports = m.HostReports
 	sys.SetProcessSettings(processSettings())
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)

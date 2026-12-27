@@ -32,6 +32,8 @@ import (
 // its messages shown on out.
 func deleteProfileRoot(out io.Writer) settings.DeleteHook {
 	return func(name string, items map[string]string) error {
+		nameHostProcess("config")
+
 		profileDir, err := profileDirectory()
 		if err != nil {
 			return startupFailure(out, vmserrors.Wrap(vmserrors.GOVAX_ROOTNOTDEL, err, rms.QuoteHost(rootName(name))))
@@ -123,7 +125,7 @@ func holdRoot(root string, items map[string]string) ([]*hostlock.Lock, error) {
 		case errors.Is(err, hostlock.ErrLocked):
 			closeLocks(locks)
 
-			return nil, vmserrors.New(vmserrors.GOVAX_ROOTBUSY, rms.QuoteHost(root))
+			return nil, busyRoot(root, path)
 		}
 	}
 

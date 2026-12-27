@@ -53,6 +53,10 @@ func (c *Console) RunLines(d *Dispatcher, r io.Reader, h PromptHistory, hooks Li
 	var lines lineReader
 
 	for c.Running() && !stop() {
+		// Reading these lines never has the machine look at its events,
+		// which is when it shows the host's reports.
+		c.showHostReports()
+
 		_, mode := c.PromptMode(d)
 
 		// A command RECALL put back is the line's starting text.

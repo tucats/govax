@@ -206,9 +206,9 @@ func (d *Database) Save(path string) error {
 // can't be on the file itself, which Save replaces with a new one.
 func lockPath(path string) string { return path + ".lock" }
 
-// managerPath is the file whose host lock the session running the queue
+// ManagerPath is the file whose host lock the session running the queue
 // manager holds (LockManager).
-func managerPath(path string) string { return path + ".manager" }
+func ManagerPath(path string) string { return path + ".manager" }
 
 // Update reads the file at path, calls change on it, and writes it back
 // if change returns nil, all while holding the file's lock, so that
@@ -286,7 +286,7 @@ func Ensure(path string) error {
 // that session is the batch initiator, and this one may only show queues.
 // The lock goes with Close, or when the session ends however it ends.
 func LockManager(path string) (*hostlock.Lock, error) {
-	name := managerPath(path)
+	name := ManagerPath(path)
 
 	f, err := os.OpenFile(name, os.O_RDONLY|os.O_CREATE, fileMode)
 	if err != nil {
