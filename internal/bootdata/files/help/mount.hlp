@@ -212,7 +212,9 @@
    vax.sysprv.host is true).  A drive that already holds a container
    refuses another (%MOUNT-F-DRIVEFULL).  A tape reel is refused in a
    disk drive (%MOUNT-F-ISTAPE), and a disk container in a tape drive
-   (%MOUNT-F-ISDISK).  With /CONTAINER the volume label is optional,
+   (%MOUNT-F-ISDISK).  A container that another govax session has is
+   refused (%MOUNT-F-BUSY), unless both sessions mount it with /NOWRITE.
+   With /CONTAINER the volume label is optional,
    and is checked when you specify it.
    INITIALIZE/CONTAINER creates a new container.
 

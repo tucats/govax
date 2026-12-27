@@ -98,8 +98,10 @@
 
    Only one govax session at a time can write the volume.  A second
    session mounts it read-only (%MOUNT-I-SYSREADONLY), with no page file
-   on it.  DISMOUNT refuses to dismount the system volume.  If the
-   volume can't be used, %MOUNT-W-NOSYSVOL reports the reason, and govax
+   on it.  The console and the host log, govax-host.log in the root
+   directory of the profile, name the process that has the volume.
+   DISMOUNT refuses to dismount the system volume.  If the volume
+   can't be used, %MOUNT-W-NOSYSVOL reports the reason, and govax
    starts from its built-in files, as it does with the option
    --system-file none.  --system-initialize creates the volume again
    from the files built into govax, and keeps the old container as

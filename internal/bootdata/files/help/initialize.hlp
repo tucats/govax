@@ -297,9 +297,11 @@
    Files-11 volume, which VMS and other emulators such as simh can also
    use.  The volume is not mounted; use MOUNT.  Initializing a container
    that already exists, which writes over its volume, requires the
-   VOLPRO privilege.  When the configuration key vax.sysprv.host is
-   true, initializing any container, which is a host file, requires the
-   SYSPRV privilege (%SYSTEM-F-NOPRIV).
+   VOLPRO privilege.  A container that is in a drive (%INIT-F-INUSE), or
+   that another govax session has (%INIT-F-BUSY), is not overwritten.
+   When the configuration key vax.sysprv.host is true, initializing any
+   container, which is a host file, requires the SYSPRV privilege
+   (%SYSTEM-F-NOPRIV).
 
    Format
 

@@ -42,6 +42,11 @@
    container that was never initialized, goes in either kind of drive,
    unless its entry in containers.json gives it a class.
 
+   A container that another govax session has in a drive is refused
+   (-SYSMAN-E-BUSY), unless both drives are write-locked (/NOWRITE).
+   The console and the host log, govax-host.log in the root directory of
+   the profile, name the process that has it.
+
    ATTACH and DETACH require the OPER privilege, as SYSMAN does.  The
    container is named one of two ways:
 

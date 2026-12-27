@@ -89,7 +89,8 @@
 
    Deletes your reel or disk of that label from the vault, and its host
    file.  A container that is in a drive is not deleted
-   (%GOVAX-E-VAULTLOADED): dismount it first.
+   (%GOVAX-E-VAULTLOADED): dismount it first.  Neither is one that
+   another govax session has (%GOVAX-E-VAULTBUSY).
 
    Format
 

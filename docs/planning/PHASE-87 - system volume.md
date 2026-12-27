@@ -17,9 +17,10 @@ STARTUP and CONFIG KEYS, CLAUDE.md, and PLAN.md.
 
 - **The work volume's lock.** Decision 7 locks the system volume only; a
   default volume two sessions both mount for writing is still unguarded.
+  *(Resolved in Phase 207.)*
 - **Locking on Windows** (`LockFileEx`): `internal/hostlock` locks nothing
   outside Unix (`lock_other.go`), so there two sessions may both write the
-  system volume.
+  system volume. *(Resolved in Phase 207.)*
 - **Rooted directories.** RMS pastes a logical name's equivalence in as
   text, so `SYS$SYSROOT` is a plain name and `SYS$SYSROOT:[SYSLIB]` isn't
   `[SYSTEM.SYSLIB]` (subtask 5). Doing it as VMS does means placing the

@@ -1152,6 +1152,8 @@ Global options precede the subcommand or command.
 | `--instruction-limit N`, `-i` | Stop a program after it has executed `N` VAX instructions. |
 | `--time-limit D`, `-t` | Stop a run after the elapsed time `D` (`10s`, `2m`, ...). |
 | `--stats`, `-s` | When govax exits, display statistics: instructions executed, the CPU time charged to processes and the null process's time (the rest of the uptime), memory accesses, paging statistics, and Go host memory use. |
+| `--log host` | Log each lock that govax takes on its host files (see [the host log](#which-session-has-a-file-the-host-log)). |
+| `--log-file FILE` | Also write the lines of the host log to `FILE`, in place of anything that it holds. |
 | `--cpu-profile FILE` | Write a Go CPU profile of govax itself. This option is for govax developers; see `docs/PERFORMANCE.md`. |
 | `--version`, `-v` | Show the version. |
 | `--help`, `-h` | Show help. |
@@ -2950,7 +2952,7 @@ Configuration big deleted
 ```
 
 If a govax session is still running with the profile, nothing is
-deleted (`%GOVAX-F-ROOTBUSY`). If the root directory can't be deleted
+deleted (`%GOVAX-F-ROOTBUSY`, with the process ID of the session). If the root directory can't be deleted
 (`%GOVAX-E-ROOTNOTDEL`, with the reason), the profile isn't deleted
 either, so that you can remove it again once you have fixed the
 problem.
@@ -3012,6 +3014,7 @@ when the other session has ended:
 
 ```text
 %GOVAX-F-ROOTBUSY, another govax session is using "/Users/me/.govax" - end it first
+-GOVAX-I-HOLDER, held by process 38191 (console), since 27-DEC-2026 16:16
 ```
 
 If a file can't be moved, govax reports it with `%GOVAX-W-ROOTNOTMOVED`
@@ -3677,6 +3680,73 @@ The line below the error gives the reason:
 The class counts wherever the container is attached, including by its
 path from the command line (`--attach`, `--mount`), when the list names
 the same file.
+
+#### Containers and other govax sessions
+
+A container that is in a drive is locked on the host, so that two govax
+sessions can't write to it at the same time and damage it:
+
+- A drive that can write locks the container for itself. No other
+  session can use the container, even to read it.
+- A write-locked drive shares the container with the write-locked drives
+  of other sessions. To read a container in several sessions at once,
+  use `/NOWRITE` with `CONTAINER ATTACH` or `MOUNT/CONTAINER` in each of
+  them, or `--mount` on the command line.
+
+A container that another session has is refused:
+
+```text
+$ MOUNT/CONTAINER="project.dsk" DUA2: PROJECT
+%MOUNT-F-BUSY, container "project.dsk" is in use by another govax session
+```
+
+The error is `-SYSMAN-E-BUSY` for `CONTAINER ATTACH`, `%INIT-F-BUSY` for
+`INITIALIZE/CONTAINER`, and `%GOVAX-E-VAULTBUSY` for `VAULT DELETE`. The
+commands that work on containers from the host (`govax tape`,
+`govax analyze --disk-structure`) refuse one in the same way. The lock
+ends when the container is taken out of its drive, or when the session
+ends for any reason, including a crash.
+
+The system volume is an exception: a second session reads it while the
+first writes it (see
+[Multiple sessions and recovery](#multiple-sessions-and-recovery)).
+
+The locks bind only govax. Don't copy, move, or delete a container with
+the host's own commands, or use it in another emulator, while it is in a
+drive. Some network file systems have no locks. govax still uses a
+container there, and warns you with `%GOVAX-W-NOLOCK`.
+
+#### Which session has a file: the host log
+
+When a lock on the host keeps govax from doing something, the console
+shows which host file is locked and which process has it:
+
+```text
+%GOVAX-I-HOSTLOCK, "/Users/me/disks/project.dsk" is locked
+-GOVAX-I-REASON, the container cannot be attached to _GOVAX$DUA2:
+-GOVAX-I-HOLDER, held by process 38191 (console), since 27-DEC-2026 16:16
+```
+
+Only the console shows this, OPA0: on a multiuser system. Users at other
+terminals see only the error from their own command, because the host's
+paths and processes are not theirs to know. The same lines go to the
+*host log*, `govax-host.log` in the root directory of the profile, each
+with the time and the process ID of the session that wrote it. A file
+is reported again after five minutes, or sooner if another process has
+taken it. When the log passes 1 MB, govax renames it to
+`govax-host.log.old` and starts a new one.
+
+The holder is known if it is a govax session of the same host user.
+Otherwise, the last line says that the holder is not known.
+
+A session that waits more than five seconds for another to finish
+changing a shared file, such as the authorization file, reports that
+too, with `%GOVAX-W-HOSTWAIT`.
+
+To look into a problem with locks, start govax with `--log host`, which
+also logs each lock that the session takes and releases. `--log-file FILE`
+writes a copy of these lines to a file of your choice, in place of
+anything that the file holds.
 
 From the host shell, `--attach DEV=FILE` and `--attach-nowrite DEV=FILE`
 put containers in drives before anything else happens, with their
@@ -4865,6 +4935,11 @@ read-only:
 %MOUNT-I-SYSREADONLY, system volume /Users/me/.govax/default_root/govax-system.dsk in use by another govax session, mounted read-only
 %MOUNT-I-MOUNTED, GOVAXSYS mounted on _GOVAX$DUA0:
 ```
+
+The console and the host log also name the process that has the volume
+(see [Which session has a file](#which-session-has-a-file-the-host-log)).
+Any other container is refused to a second session, rather than mounted
+read-only.
 
 A read-only session doesn't update the volume's files and doesn't keep
 a page file on the volume; `SHOW MEMORY` reports the reason. `DISMOUNT`
@@ -7068,7 +7143,9 @@ be created (the utility's message is followed by
 this can happen long before the volume is full. If a volume will hold
 many files, allocate headers for them when you create it.
 
-Overwriting an existing container requires the `VOLPRO` privilege.
+Overwriting an existing container requires the `VOLPRO` privilege. A
+container that is in one of this session's drives (`%INIT-F-INUSE`), or
+in use by another session (`%INIT-F-BUSY`), is not overwritten.
 When `vax.sysprv.host` is true, creating any container requires
 `SYSPRV` ([Who may use host files](#who-may-use-host-files)).
 
@@ -8101,7 +8178,8 @@ the vault, not you, owns the host files. With no vault, each fails with
   reel has the vault's capacity, `vax.vault.capacity`.
 - `VAULT DELETE label` deletes your reel, or else your disk, of that
   label, and its host file. A container in a drive is not deleted
-  (`%GOVAX-E-VAULTLOADED`): dismount it first.
+  (`%GOVAX-E-VAULTLOADED`): dismount it first. One that another govax
+  session has is not deleted either (`%GOVAX-E-VAULTBUSY`).
 - `/LOG` reports the reel created or deleted.
 
 ```text
@@ -9611,7 +9689,9 @@ when. After you start it, the queue manager starts automatically in
 every session, after STARTUP.COM, until you enter `STOP/QUEUE/MANAGER`.
 Only one govax session at a time can run the queue manager. A second
 session that uses the same database can display the queues, but any
-command that changes them fails with `%JBC-E-QMANNOTSTARTED`.
+command that changes them fails with `%JBC-E-QMANNOTSTARTED`. The
+console and the [host log](#which-session-has-a-file-the-host-log) name
+the process that runs the queue manager.
 
 On VMS, the queue manager and the job controller are separate
 processes. In govax they are Go code within the session, which is why

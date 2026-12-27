@@ -216,10 +216,12 @@
    vax.queue.file, by default qman.json in the root directory of the
    profile), which the first start creates.  The manager runs in one
    govax session at a time.  Another session can display the queues but
-   not change them.  Once started,
-   the manager starts again with each session until you enter
-   STOP/QUEUE/MANAGER.  START/QUEUE/MANAGER requires the OPER and SYSNAM
-   privileges (%JBC-E-NOPRIV).
+   not change them (%JBC-E-QMANNOTSTARTED).  The console and the host
+   log, govax-host.log in the root directory of the profile, name the
+   process that runs the manager.  Once started, the manager starts again
+   with each session until you enter STOP/QUEUE/MANAGER.
+   START/QUEUE/MANAGER requires the OPER and SYSNAM privileges
+   (%JBC-E-NOPRIV).
 
    Format
 

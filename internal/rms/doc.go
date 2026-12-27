@@ -114,7 +114,8 @@
 //   - A container is attached to a drive as a disk pack is put in one
 //     (attach.go). One file may be in only one drive, and a tape image is
 //     refused in a disk drive. internal/dclcmd/containers.go decides who may
-//     attach a container.
+//     attach a container. The attachment holds a lock on the host file
+//     (internal/hostlock), so that no other govax writes the container.
 //   - The volume is then mounted. The mount has a kind, which is system, group,
 //     shared, or private (mountkind.go), and the kind determines which
 //     processes reach the volume (reach.go).

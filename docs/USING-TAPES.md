@@ -208,6 +208,12 @@ file, and the entry `"class": "tape"` holds a container to tape drives.
 The user's guide describes the list in
 [Containers in drives](USERS-GUIDE.md#containers-in-drives).
 
+A reel in a drive is locked against other govax sessions. Another
+session, or `govax tape` on the host, can't use the reel
+(`-SYSMAN-E-BUSY`), unless both only read it, with `/NOWRITE`. The user's
+guide has the details in
+[Containers and other govax sessions](USERS-GUIDE.md#containers-and-other-govax-sessions).
+
 `DISMOUNT` unloads the reel, as it does on VMS, and the drive is empty
 again. `DISMOUNT/NOUNLOAD`, or a mount made with `/NOUNLOAD`, rewinds
 the tape and leaves the reel in the drive. `CONTAINER DETACH` takes out
@@ -397,6 +403,9 @@ dismount it, detach the reel, and load the first reel of the series
 again with `/STEP`. Reading forward from the first reel needs no
 operator: the stacker loads each volume in turn.
 
+If another govax session has the next reel, the series ends there, and
+the operators are told the reason.
+
 `CONTAINER SHOW` adds `stepping` to the status of a drive with a
 stacker. `CONTAINER DETACH` ends the series.
 
@@ -559,8 +568,9 @@ use a drive can't mount a reel in it, from the vault or not.
 ### When the vault can't serve a request
 
 The vault can't serve a request for a reel you don't have (when it may
-not create one), for a drive that holds a reel someone else loaded, or
-when you have reached `vax.vault.limit`. It then tells the operators
+not create one), for a reel that another govax session has, for a drive
+that holds a reel someone else loaded, or when you have reached
+`vax.vault.limit`. It then tells the operators
 why, in a message from VAULT. If a person could answer the request (a
 terminal enabled for TAPES, or for DISKS for a disk, with someone
 logged in at it, other than the terminal that is waiting), the request
@@ -731,7 +741,8 @@ The qualifiers, and the tape qualifiers `/LABEL`, `/REWIND`,
 Four commands read and write labeled tapes on the host, without
 starting a VAX. Each one mounts the reel in a tape drive of its own and
 uses the same code as the VMS commands, so the result is the same as
-on govax:
+on govax. A reel that is in a drive of a running govax is refused,
+unless the drive is write-locked and the command only reads:
 
 | Command | VMS equivalent | Effect |
 | --- | --- | --- |
@@ -801,8 +812,8 @@ intact:
   govax reads an image that SIMH wrote. SIMH writes through buffers
   that reach the file only when the simulator stops or the reel is
   detached.
-- **Don't load an image in both** at the same time. Neither system
-  locks the file.
+- **Don't load an image in both** at the same time. SIMH doesn't lock
+  the file, and it doesn't respect the lock that govax holds.
 - **Attach again** in SIMH after govax changes an image. SIMH looks for
   the end of the data only when it attaches a reel.
 

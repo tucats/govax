@@ -302,6 +302,14 @@ programs compiled both ways at random) was planned 2026-12-25 and done
 2026-12-26; its doc is `docs/planning/PHASE-206 - FORTRAN performance.md`,
 its "Where things stand" the follow-up list (the subtasks not done,
 expansion across files, a VMS round for six corpus programs).
+Phase 207 (container locking: one govax process at a time writes a
+container, each attachment holding a host lock on its open file, on Windows
+too; `hostlock.Guard` around whatever else changes one; host diagnostics,
+`internal/hostdiag` and `corevms/hostreport.go`, which host file is locked
+and by which process, told only to the console and `govax-host.log`;
+SECURITY.md's Survey 5) was planned and carried out 2026-12-27; its doc is
+`docs/planning/PHASE-207 - container locking.md`, its "Where things stand"
+the follow-up list.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -358,7 +366,8 @@ entry), with its message, before moving on: the list of suspects to run to groun
   to a multiuser system; Survey 2 (Appendix C, the same day) is the sizes,
   counts, and links in the binary formats and arguments Go code reads; Survey 3
   (Appendix D, 2026-12-22) is tapes in a multiuser system; Survey 4
-  (Appendix E, the same day) is the vault. Their open findings
+  (Appendix E, the same day) is the vault; Survey 5 (Appendix F, 2026-12-27)
+  is the host's locks. Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`
@@ -560,6 +569,14 @@ this is the map.
   host error's RMS condition. Knows nothing of the VAX (imports only
   `vmsdef` and `hostpath`). A host file's content is reached only through it
   (`corevms`'s `TestNoUncheckedHostAccess` lists the exceptions).
+- `internal/hostlock` — locks on host files against other govax processes
+  (flock, `LockFileEx`): `TryLock`, `TryLockShared`, `TryLockFile` on the
+  caller's open file, `Wait`, and `Guard`, a change of a whole file under its
+  lock; the records of who holds one, `~/.govax/holders`. A leaf. New code
+  that opens a container by path takes its lock (rms's `lockContainer`).
+- `internal/hostdiag` — the reports of a refused lock and the host log
+  (Phase 207). A user's message never names a host process, a profile, or a
+  path they didn't type; that goes to `System.ReportHostLock`.
 - `internal/hostpath` — a host path as a person writes one: a leading
   `~` a home directory by each host's rules (`~name` on macOS and Linux,
   `~\` on Windows), a relative path from a given directory (`From`),

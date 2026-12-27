@@ -7081,10 +7081,28 @@ file also goes only in its own kind of drive. `internal/containerkind` reads
 the first bytes of the file for a Files-11 home block or for the records of
 a tape image, and the attach refuses a file of the other kind, or of the
 other class that `containers.json` assigns to the file (`WrongKindError`).
+The attachment also holds a lock on the open file (`internal/hostlock`),
+exclusive if the drive can write and shared if it is write-locked, so that no
+other govax process writes the container. A lock belongs to an open file, so
+it lasts exactly as long as the attachment and ends if the process dies. The
+code that changes a container that is in no drive (INITIALIZE/CONTAINER, the
+repair of a volume, `govax tape`, VAULT DELETE) holds the same lock while it
+works.
+
 One place decides who may attach which container, `dclcmd/containers.go`
 (OPER, the `containers.json` file in the root directory of the profile, the
 host gate), and each attach and detach produces an OPCOM message
 (`corevms/containernotice.go`).
+
+**Reports to the host.** A lock that is refused concerns two people. The user
+gets a message that says the container is in use, and nothing about the host.
+The person who runs govax needs to know which file it is and which process has
+it. The host does not say who holds a lock, so each govax process writes a
+record of every lock it takes in `~/.govax/holders` and deletes it with the
+lock. `System.ReportHostLock` (`corevms/hostreport.go`) has `internal/hostdiag`
+make a report from those records. The report goes to the host log,
+`govax-host.log` in the root of the profile, and to the console alone. It is
+not an OPCOM message, which operators at remote terminals would also receive.
 
 **The services and the engine.** Every mount is performed by `$MOUNT`, and
 every dismount by `$DISMOU`, regardless of who asks. MOUNT and DISMOUNT are
@@ -9496,7 +9514,9 @@ function works in this order:
    system volume.
 2. It acquires a host lock on the container (`internal/hostlock`). A second
    govax session finds the lock held and mounts the volume read-only
-   (`%MOUNT-I-SYSREADONLY`), so two sessions never write to one volume.
+   (`%MOUNT-I-SYSREADONLY`), so two sessions never write to one volume. This
+   is the one container that is read without a lock while another session
+   writes it.
 3. It mounts the volume on its device, checks the label, and marks the
    volume as the system volume in the mount table (`MountTable.SetSystem`),
    so that `DISMOUNT` refuses it. The device is the one that

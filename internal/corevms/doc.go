@@ -237,6 +237,13 @@
 // requester. A request that the vault can't answer goes to a human operator
 // or is aborted, as the vault's configuration directs.
 //
+// # Reports to the host
+//
+// When a lock on a host file makes govax refuse something, the user's message
+// says no more than VMS would. hostreport.go shows the console, and only the
+// console, which file is locked and which process has it. internal/hostdiag
+// makes the reports and logs them.
+//
 // # Other files
 //
 //   - Process creation and deletion are in creprc.go, startup.go, delete.go,

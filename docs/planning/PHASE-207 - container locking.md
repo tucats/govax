@@ -248,7 +248,8 @@ will run the Windows check.
 6. **Windows**: `LockFileEx`. (done 2026-12-27)
 7. **Security review**: what a remote user can learn or cause; a survey
    entry in SECURITY.md. (done 2026-12-27)
-8. **Documents**, the author's hands-on check, the close-out.
+8. **Documents**, the author's hands-on check, the close-out. (documents
+   done 2026-12-27; the check to come)
 
 Subtasks 2 and 3 don't depend on container locks and could be done alone.
 
@@ -364,6 +365,22 @@ corevms, and Phase 87's follow-up marked resolved.
   path. Both are fixed. multitest's `TestLockSecurity207` holds what two
   remote users see.
 
+- 2026-12-27: subtask 8, the documents: USERS-GUIDE.md ("Containers and
+  other govax sessions" and the host log, in section 4), USING-TAPES.md,
+  VAX-VMS-INTERNALS.md, SECURITY.md, HELP and SYSMAN's HELP, the `doc.go`
+  files, CLAUDE.md, and PLAN.md. DISK-DEVICES.md needed nothing.
+
 ## Where things stand
 
-Planned and reviewed; subtask 1 is next.
+All eight subtasks are done but for the author's hands-on check. What is
+left for later:
+
+- **A network file system** was never at hand: that one without locks is
+  used with `NOLOCK`'s warning, and that NFS grants an exclusive lock on a
+  file open for writing, are by the code and the manuals only.
+- **The locks bind govax alone.** SIMH, `cp`, and `rm` don't ask for them.
+- **A second session can't read a container beside its writer**, the
+  system volume excepted. `AttachOptions.BesideWriter` would allow it, at
+  the risk of reading a volume that is changing; no one has asked for it.
+- **Other systems than macOS, Linux, the BSDs, and Windows** lock nothing
+  (`lock_other.go`), and don't say so.
