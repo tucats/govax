@@ -1,70 +1,100 @@
-// Package logindialog is VMS's login dialog at a terminal, as plain Go: a
-// state machine from the keys a user types to the bytes the terminal
-// shows, with a clock for its timeouts (docs/planning/PHASE-180 - web
-// login dialog.md, S.6 and Decisions 7 to 10). The web terminal's line
-// (internal/webline) runs one for each browser that connects.
+// Package logindialog implements the VMS login dialog as a state machine. Its
+// input is the keys that a user types and the time. Its output is the bytes
+// that the terminal displays, and the points at which a username and password
+// must be checked.
 //
-// When nobody is logged in at a VMS terminal, the terminal still
-// listens: a Return there starts LOGINOUT, which shows the system's
-// announcement (the logical name SYS$ANNOUNCE), asks "Username: " and
-// "Password: ", and checks them against the authorization file. This
-// package is that conversation, byte for byte as VMS 7.1 had it at a
-// terminal (testdata/web180 and testdata/web180b, two probes run on a
-// real VMS): what each key echoes, what each failure writes, when the
-// dialog gives up. It knows nothing of networks, goroutines, or the
-// authorization file: its caller gives it each key and the time, writes
-// what it returns to the terminal, and checks each username and
-// password itself (Step.Check), telling the dialog the verdict.
+// When no one is logged in at a VMS terminal, the system still listens to it.
+// A Return there starts LOGINOUT, the VMS program that logs users in and out.
+// LOGINOUT displays the announcement of the system (the logical name
+// SYS$ANNOUNCE), prompts for a username and a password, and checks them
+// against the authorization file. This package reproduces that conversation
+// byte for byte as VMS 7.1 has it: the echo of each key, the text of each
+// failure, and the moment at which the dialog ends.
+//
+// Two packages use it. internal/webline runs a [Dialog] for each browser that
+// connects to the web terminal, and internal/consoledialog runs one at the
+// console of a multiuser govax. An SSH login does not use it, because the SSH
+// client asks for the password itself.
+//
+// The package is a leaf (TestLeaf). It knows nothing of networks, goroutines,
+// or the authorization file.
+//
+// # Using a dialog
+//
+// The caller creates a Dialog with [New] and passes it each key ([Dialog.Key])
+// together with the current time. Each call returns a [Step], which tells the
+// caller what to do:
+//
+//   - Output is written to the terminal.
+//   - Check is a username and password to check. The caller reports the result
+//     with [Dialog.Verdict].
+//   - LoggedIn reports that the login succeeded, and TypeAhead holds the keys
+//     that were typed during the check. They belong to the new session.
+//   - Ended reports that the dialog ended without a login, and why.
+//
+// The dialog never reads a clock. [Dialog.Deadline] returns the time of the
+// next timeout. The caller waits for a key or for that time, whichever is
+// first, and then calls Key or [Dialog.Tick]. The tests can therefore run
+// through every timeout with invented times and no delay.
+//
+// A Dialog is used for one dialog only. After it ends, or after a session
+// ends, the caller creates another. A Dialog is not safe for use by several
+// goroutines at once.
 //
 // # The conversation
 //
-//	(no dialog)  Return, Ctrl/C, Ctrl/Y, or Ctrl/Z starts one: a bell,
-//	             the announcement between blank lines, "Username: ".
-//	             Any other key is dropped.
-//	Username:    echoed as typed, and edited as on a hardcopy terminal
-//	             (hardcopy.go). Empty, it is asked again. Blanks around
-//	             it are dropped, and it is uppercased. A "/" after it is
-//	             a qualifier, which govax doesn't take. Ctrl/Z ends the
-//	             dialog; Ctrl/C and Ctrl/Y do nothing.
-//	Password:    not echoed. Return asks the caller to check the pair
-//	             (Step.Check). Ctrl/C, Ctrl/Y, and Ctrl/Z fail it.
-//	(failure)    "User authorization failure", then the line waits for
-//	             Return, which asks "Username: " again. The RetryLimit'th
-//	             failure in a row ends the dialog.
+// A [State] records how far the dialog has come:
 //
-// Each prompt left unanswered RetryTimeout ends the dialog with "Timeout
-// period expired"; a failure's wait for Return left that long ends it
-// silently. VMS's LGI_RETRY_TMO times them all (web180b: the prompts
-// timed out at LGI_RETRY_TMO, not LGI_PWD_TMO, which times neither).
+//   - Idle: no dialog has started. Return, Ctrl/C, Ctrl/Y, or Ctrl/Z starts
+//     one, which sounds the bell, displays the announcement, and prompts for
+//     the username. Any other key is ignored.
+//   - AtUsername: the username is echoed and can be edited. An empty one is
+//     prompted for again. Blanks around the username are removed, and it is
+//     converted to upper case. LOGINOUT accepts qualifiers after a "/", but
+//     this package does not support them. Ctrl/Z ends the dialog. Ctrl/C and
+//     Ctrl/Y have no effect.
+//   - AtPassword: nothing is echoed. Return requests the check. Ctrl/C and
+//     Ctrl/Y count as a failure. Ctrl/Z also counts as one, and ends the
+//     dialog.
+//   - Checking: the dialog waits for the verdict. Keys that are typed
+//     meanwhile are kept if the login succeeds and dropped if it fails.
+//   - AtRetry: "User authorization failure" was displayed. A Return prompts
+//     for the username again. After Config.RetryLimit failures the dialog ends
+//     instead.
+//   - LoggedIn and Ended: the dialog is over.
 //
-// A dialog that ends without a login ends for good (Step.Ended): at a
-// VMS console the terminal goes back to having no dialog, but a remote
-// line hangs up, and a web line is a remote line (Decision 7).
+// The username is edited as on a hardcopy terminal, a terminal that prints on
+// paper and cannot erase. LOGINOUT does this because it does not yet know what
+// kind of terminal it has. DEL prints each erased character between
+// backslashes, so that typing ABC, DEL, B prints "ABC\C\B". hardcopy.go
+// implements this.
 //
-// # At the console
+// Each prompt, and the wait after a failure, lasts at most
+// Config.RetryTimeout. A prompt that times out displays "Timeout period
+// expired". The wait after a failure ends silently. The VMS system parameter
+// LGI_RETRY_TMO sets all of these times. LGI_PWD_TMO sets none of them,
+// in spite of its name.
 //
-// A multiuser govax's console runs a dialog too, between its sessions
-// (docs/planning/PHASE-185 - console logins.md; testdata/opa185, a
-// probe run at a VMS console). There:
+// # Additions for the console
 //
-//   - An open account is asked no password (Config.NeedsPassword).
-//   - The caller may refuse a login with a text of its own (Refuse):
-//     "Logins are currently disabled; try again later".
-//   - Messages arrive while no one is logged in: a broadcast, an
-//     operator's message. Message shows one on rows of its own, and
-//     "Username: " and the letters typed again after it.
-//   - The dialog notes where its output leaves the cursor
-//     (LineStart), and is told where a session left it
-//     (SetLineStart), since a dialog started after text on a row
-//     begins with a carriage return.
+// The console needs some things that a remote line does not:
 //
-// The caller makes a new Dialog for each one, after a session or a
-// dialog that ended.
+//   - Config.NeedsPassword can report that an account has no password, and
+//     then none is prompted for.
+//   - [Dialog.Refuse] ends a login that the system does not allow, with a
+//     text that the caller supplies.
+//   - [Dialog.Message] displays a message that arrives during a dialog, and
+//     then displays the prompt and the typed letters again.
+//   - [Dialog.SetLineStart] tells a new dialog whether the cursor is at the
+//     start of a row, and [Dialog.LineStart] reports that at its end. A dialog
+//     that starts after text on a row begins with a carriage return.
 //
-// # The clock
+// # Testing and further reading
 //
-// The dialog never reads the time itself: every call takes now, and
-// Deadline says when the next timeout falls, so that its caller can wait
-// for the next key or that time, whichever comes first, and then call
-// Key or Tick. A test drives it with made-up times.
+// The expected results come from sessions that were recorded on a real VMS
+// system: testdata/web180, testdata/web180b, and testdata/opa185. A change to
+// an output must agree with them. TestWeb180Oracle in internal/webline and
+// TestOPA185Oracle in internal/multitest replay the recordings. The design is
+// in docs/planning/PHASE-180 - web login dialog.md and
+// docs/planning/PHASE-185 - console logins.md.
 package logindialog

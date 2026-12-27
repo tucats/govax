@@ -1,47 +1,71 @@
-// Package credential holds the passwords a terminal script's run logs in
-// with (docs/planning/PHASE-177 - connections.md, Decision 5): asked once
-// when the run starts, kept encrypted in memory, opened only for the
-// moment a login dialog types one, and never written anywhere.
+// Package credential holds the passwords that a run of a terminal script
+// logs in with. It asks the operator for each password once, when the run
+// starts. It keeps the passwords encrypted in memory, opens one only for the
+// moment when a login dialog types it, and never writes one anywhere.
+//
+// A terminal script (docs/SCRIPTING.md) types at a VMS system as a person
+// does, and its LOGIN statement needs the password of an account. cmd/govax
+// creates a [Store] for each run and fills it with [Ask]. The script engine,
+// internal/termscript, uses the Store when a login dialog reaches its TYPE
+// PASSWORD statement. The engine sees only an interface and does not import
+// this package. The package itself is a leaf: it imports no other package of
+// govax (TestLeaf).
 //
 // # The store
 //
-// A Store is made when a run starts (New), with a key of 32 random bytes
-// from crypto/rand that exists nowhere else: no file, no setting, no
-// environment variable. Put seals an account's password with AES-GCM
-// (AES, the block cipher, in Galois/Counter Mode, which both encrypts and
-// authenticates: a sealed password changed in any way fails to open), the
-// account's name bound to it as GCM's "additional data", so one account's
-// sealed password can't be opened as another's. Put then clears the plain
-// bytes it was given. Use opens a password into a buffer of its own,
-// calls a function with it, and clears the buffer when the function
-// returns, even by a panic. Forget drops every password and the cipher
-// with them; a run calls it at its end, and the passwords are gone when
-// govax exits whether it does or not.
+// [New] creates a Store with a key of 32 random bytes. The key exists only in
+// the Store. The methods do the following:
 //
-// Account names are VMS user names, which are not case-sensitive: "system"
-// and "SYSTEM" are one account.
+//   - [Store.Put] seals the password of an account and then clears the plain
+//     bytes that it was given.
+//   - [Store.Use] opens a password into a buffer, calls a function with it,
+//     and clears the buffer when the function returns or panics. The function
+//     must not keep the bytes.
+//   - [Store.Forget] drops every password and the cipher. A run calls it at
+//     its end.
 //
-// # What the encryption is for
+// The seal is AES-GCM. AES is a block cipher, and Galois/Counter Mode (GCM)
+// both encrypts the data and authenticates it, so a sealed password that has
+// been changed in any way does not open. GCM also accepts "additional data",
+// which is authenticated but not encrypted. The Store passes the name of the
+// account there, so the sealed password of one account cannot be opened as
+// that of another.
 //
-// It is against a password lying plain in memory that ends up somewhere
-// it can be read later: a core dump, a swap file, a crash report. It is
-// not against someone who can read the process's memory while it runs,
-// who can read the key as easily as the password. Nor can Go promise that
-// no copy of a password is ever left: its garbage collector doesn't move
-// what is on the heap, but a conversion to a string, or a copy the
-// compiler makes on a stack, can't be ruled out, and the cipher keeps its
-// expanded key for as long as the Store lives. The package keeps the
-// copies it makes itself few and clears each one; it does what it can,
-// and says so.
+// Account names are VMS usernames, which are not case-sensitive: "system"
+// and "SYSTEM" are the same account. The methods of a Store may be called
+// from several goroutines.
 //
-// # Asking
+// # Limits of the protection
 //
-// Ask asks the operator, at the host terminal govax runs at (Operator),
-// for each account's password: "Password for SYSTEM on simh: ", the
-// answer unechoed. With no terminal to ask at (standard input a file or a
-// pipe), it asks nothing and refuses the run before it starts
-// (NoTerminalError): no environment variable, file, or option carries a
-// password instead.
+// The encryption protects against a password that lies in memory as plain
+// text and later reaches a place where it can be read, such as a core dump, a
+// swap file, or a crash report. It does not protect against someone who can
+// read the memory of the running process, because that person can read the
+// key as easily as the password.
 //
-// The package is a leaf: it imports nothing of govax's.
+// Go also cannot guarantee that no copy of a password remains. The garbage
+// collector does not move objects on the heap, but a conversion to a string
+// or a copy that the compiler makes on a stack cannot be ruled out. The
+// cipher keeps its expanded key for as long as the Store holds it. The
+// package makes few copies and clears each one. New code must do the same:
+// keep a password in a []byte, never in a string, and clear it when done.
+//
+// # Asking the operator
+//
+// [Ask] prompts at the host terminal ([Operator]) for each account that the
+// Store does not yet hold, and does not echo the answer:
+//
+//	Password for SYSTEM on simh:
+//
+// If standard input is not a terminal, Ask prompts for nothing and returns a
+// [NoTerminalError], which refuses the run before it starts. No environment
+// variable, file, or option of govax can supply a password instead. That is
+// deliberate, because each of those leaves the password where others can read
+// it.
+//
+// # Testing and further reading
+//
+// Tests supply their own [Terminal] in place of the operator's. The design is
+// Decision 5 of docs/planning/PHASE-177 - connections.md, and section 12 of
+// docs/SCRIPTING.md describes passwords for the author of a script.
 package credential

@@ -1,56 +1,111 @@
-// Package breakin is a multiuser govax's break-in detection and evasion,
-// shared by every listener that checks passwords: SSH's (internal/sshline)
-// and the web terminal's (internal/webline). It was sshline's own until
-// the web terminal came (docs/planning/PHASE-180 - web login dialog.md,
-// Decision 4, from Phase 147's Decision 5), and moved here so that a
-// guesser gets no more tries by switching from one listener to the other.
+// Package breakin implements break-in detection and evasion for a multiuser
+// govax. Every place that checks a password shares one [Checker]: the SSH
+// listener (internal/sshline), the web terminal (internal/webline), and the
+// login dialog at the console (internal/consoledialog). Because they share
+// it, a guesser gets no additional tries by switching from one to another.
 //
-// Someone who wants into an account they have no password for can guess,
-// over and over. VMS slows them with *break-in evasion* (the Guide to
-// System Security, section 5.7.9): it counts failed logins by their
-// source, and when one source fails too often, it refuses every login
-// from it for a while, even with the right password, so that guessing
-// right does the guesser no good. The rules, with the SYSGEN parameters
-// that set them:
+// cmd/govax creates the Checker when the system starts and supplies the
+// function that checks a password against the authorization file. The package
+// is a leaf: it knows nothing of the machine, the authorization file, or the
+// protocol of a listener (TestLeaf).
 //
-//   - A failure's source, for a network login, is the remote node and the
-//     remote username: here, the client's address and the username.
-//   - A source's first failure is remembered for LGI_BRK_TMO; each further
-//     failure extends that by LGI_BRK_TMO again. If the time runs out with
-//     no new failure, the source is forgiven. A successful login doesn't
-//     reset the count.
-//   - A source whose failures exceed LGI_BRK_LIM is refused for
-//     LGI_HID_TIM times a random number from 1 to 1.5: evasion. The random
-//     part keeps the guesser from timing it exactly. The source is an
-//     intruder now, and is forgotten when its evasion ends (the DCL
-//     Dictionary's SHOW INTRUSION, and VMS 7.1's records).
+// # Break-in evasion
 //
+// Someone who wants to use an account without knowing its password can guess
+// repeatedly. VMS slows such a guesser with break-in evasion (section 5.7.9
+// of the Guide to System Security). It counts failed logins by their source.
+// When one source fails too often, VMS refuses every login from that source
+// for a while, even one with the right password. A guesser who finds the
+// password during that time therefore does not learn it.
+//
+// For a network login, the source is the address of the client together with
+// the username that was tried. Three VMS system parameters, which SYSGEN
+// sets, control the rules:
+//
+//   - LGI_BRK_TMO is the time for which a first failure is remembered. Each
+//     further failure extends that time by the same amount. If the time ends
+//     with no new failure, the source is forgiven. A successful login does
+//     not reset the count.
+//   - LGI_BRK_LIM is the number of failures that a source may have. A source
+//     that exceeds it is an intruder, and evasion begins. Until then the
+//     source is a suspect.
+//   - LGI_HID_TIM is the length of the evasion. It is multiplied by a random
+//     number from 1 to 1.5, so that a guesser cannot predict its end. The
+//     source is forgotten when the evasion ends.
+//
+// [Rules] holds these values, and database.go applies them. The DCL commands
 // SHOW INTRUSION and DELETE/INTRUSION_RECORD reach the database through
-// the Checker's Records and Delete (docs/planning/PHASE-184 - web
-// terminal milestone.md, Decision 2).
+// [Checker.Records] and [Checker.Delete].
 //
-// VMS counts the failures for usernames that don't exist together, per
-// terminal (the guide says for alarms only, but VMS 7.1 made such a
-// terminal an intruder past LGI_BRK_LIM: testdata/web180). A network
-// listener meets lists of usernames tried in turn, so govax counts them
-// toward evasion: one source per address, whose evasion refuses the
-// whole address. An account that may not log in (DISUSER, say) is a
-// failure of its pair as a wrong password is, as VMS counted it.
+// # Sources counted together
 //
-// # The Checker
+// Some failures are counted under a source that is wider than one address
+// and one username:
 //
-// A listener asks a Checker about each try (Check): a source in evasion
-// is refused at once, without its password being looked at; otherwise
-// Config.Authenticate gives the verdict, one try at a time across every
-// listener (each check is an Argon2id hash, which takes much memory and
-// time, so that a flood of tries can't exhaust the host), and a failure
-// is counted against its source. Every refusal, whatever its reason,
-// waits Config.Delay before it is reported, and the listener tells the
-// client only that it may not log in, so that the client learns nothing
-// from the reply or its timing. The Checker tells Config.Event what
-// happened, and Config.Alarm of an evasion's start and of each login
-// refused under one (OPCOM's security alarms, Phase 150).
+//   - Usernames that have no account are counted together, as one source per
+//     address with an empty username. An evasion of that source refuses the
+//     whole address. This stops a client that tries a list of usernames in
+//     turn.
+//   - An IPv6 address is counted as its /64 network ([SourceAddress]). One
+//     IPv6 host usually controls a whole /64 network, so it could otherwise
+//     use a new address for every few tries. The listeners apply the same
+//     function to their limits on connections that have not logged in.
+//   - If Rules.AccountLimit is set, the failures of an account from every
+//     address are also counted together, under the address [AnyAddress].
+//     This limit belongs to govax, not to VMS. It is off by default, because
+//     it lets anyone who knows the name of an account block remote logins to
+//     that account for a while.
 //
-// The package is a leaf: it knows nothing of the machine, the
-// authorization file, or a listener's protocol (TestLeaf).
+// An account that may not log in, such as one with the DISUSER flag, counts
+// as a failure in the same way as a wrong password does. VMS counts it so
+// (testdata/web180).
+//
+// # A login attempt
+//
+// A listener calls [Checker.Check] for each attempt, which does the
+// following:
+//
+//  1. It replaces unprintable bytes in the username and truncates a long
+//     one ([SafeUsername]). An SSH client can send any bytes at all, and an
+//     escape sequence must not reach the operator's terminal or a log.
+//  2. If the source is in evasion, it refuses the attempt without looking at
+//     the password.
+//  3. Otherwise it calls Config.Authenticate. Only one such call runs at a
+//     time across every listener. Each check is an Argon2id hash, which
+//     deliberately uses much memory and time, so a flood of simultaneous
+//     checks could exhaust the host.
+//  4. If the password is refused, it counts the failure and waits
+//     Config.Delay before it returns.
+//
+// The listener must tell the client only that the login failed. The reason
+// goes to Config.Event, and Config.Alarm receives the start of each evasion
+// and each login refused under one. cmd/govax turns those into the security
+// alarms of OPCOM, the VMS operator communication process.
+//
+// # The console
+//
+// The console uses [Checker.CheckConsole], which follows the different rules
+// that VMS has there (testdata/opa185):
+//
+//   - An evasion refuses only the username that caused it. Failures with
+//     unknown usernames do not block other accounts.
+//   - The account that Config.ConsoleExempt names (SYSTEM) is never refused
+//     under evasion, so a guesser cannot lock out the system manager.
+//   - An attempt that is refused under evasion is itself counted.
+//
+// # Maintenance rules
+//
+// The methods of a Checker are safe to call from any goroutine. Config.Event
+// and Config.Alarm are called on the goroutines of the listeners, so they
+// must be safe for that too. A new way to log in must use the shared Checker
+// and must not make one of its own. A new kind of refusal is a new [Result]
+// with a case in the authenticate method.
+//
+// # Testing and further reading
+//
+// The tests drive the database with a clock and random numbers of their own,
+// so they do not wait for real time. docs/SECURITY.md describes the threats
+// (findings S1-6, S1-8, and S1-9). The design is in
+// docs/planning/PHASE-147 - SSH.md, PHASE-180 - web login dialog.md, and
+// PHASE-185 - console logins.md.
 package breakin

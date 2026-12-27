@@ -1,129 +1,150 @@
-// Package browsertest drives a real web browser at govax's web terminal
-// (docs/planning/PHASE-182 - web browser under test.md): headless Chrome
-// over the DevTools protocol (CDP), spoken over internal/websocket's
-// client, and Safari over W3C WebDriver, with no chromedriver, npm,
-// Selenium, or Playwright. Tests use it to load the page, log in, type
-// keys, resize the window, read the emulator's screen, and take
-// screenshots; tools/look uses it to leave screenshots for a person, or
-// Claude, to look at.
+// Package browsertest drives a real web browser, so that tests can use the web
+// terminal of govax as a person does. It loads the page, types keys, resizes
+// the window, reads the screen of the emulator, and takes screenshots.
 //
-// It is a test harness: govax's tests and tools/look import it, and no
-// package of govax does (TestNotInGovax), so it is never in govax's
-// binary. That is why it may import net/http, for Safari's WebDriver,
-// which otherwise only internal/webline may (webline's TestOnlyImporter).
+// It controls headless Chrome through the Chrome DevTools Protocol (CDP), and
+// Safari through W3C WebDriver. It speaks both protocols itself, and so needs
+// no chromedriver, npm, Selenium, or Playwright.
 //
-// # The interface
+// This is a test harness. The tests of internal/webline, internal/multitest,
+// and internal/sshline use it, and so does the program tools/look. No package
+// that is part of the govax program may import it (TestNotInGovax). It may
+// therefore import net/http, which WebDriver requires. In govax itself, only
+// internal/webline may do that.
 //
-// A Browser shows one page: Open, Key, Type, Paste, Resize, Evaluate,
-// Screenshot, Errors, Close. Keys are named as govax's terminal scripts
-// name them (RETURN, PF1, KP7, UP, CTRL/Z, FIND, ...: vtscreen's
-// KeyNames), so that Phase 184 can run a terminal script through the
-// browser; keys.go says which browser key each name is (Enter, the
-// keypad's NumLock or Clear, Numpad7, ArrowUp, Ctrl with KeyZ, Home, ...),
-// and the page's keyboard.js turns the key back into the name. Type types
-// text as a US keyboard types it, a carriage return as RETURN.
+// # Writing a browser test
 //
-// Start starts the browser GOVAX_BROWSER names (chrome, the default, or
-// safari); ForTest starts it for a test, closes it when the test ends,
-// and skips the test, saying why, when there is no browser. NoErrors
-// fails a test whose page had errors.
+// A [Browser] displays one page. The body of a test usually has this
+// form:
 //
-// # Running the browser tests
+//	b := browsertest.ForTest(t, browsertest.Options{})
+//	if err := b.Open(url); err != nil {
+//		t.Fatal(err)
+//	}
+//	if err := b.Key("RETURN"); err != nil {
+//		t.Fatal(err)
+//	}
+//	var picture string
+//	if err := b.Evaluate("govaxTerminal.picture()", &picture); err != nil {
+//		t.Fatal(err)
+//	}
+//	browsertest.NoErrors(t, b)
 //
-// The tests that use a browser are browsertest's own (against a page of
-// their own) and internal/webline's browser_test.go (the page itself,
-// before a fake host and before a whole system). They run with "go test"
-// wherever the browser is, and skip where it isn't, so the suite passes
-// on a machine with no browser:
+// [ForTest] starts the browser and closes it when the test ends. If the
+// browser is not available, it skips the test and gives the reason.
+// [NoErrors] fails the test if the page reported an error.
+//
+// Keys have the names that terminal scripts use, such as RETURN, PF1, KP7,
+// and CTRL/Z (vtscreen.KeyNames). The table in keys.go maps each name to a key
+// of the browser: PF1, for example, is the key above the 7 on a numeric
+// keypad. The page maps the key back to a name in its own table,
+// internal/webline/static/keyboard.js. A change to one table must be made in
+// the other. The browser tests of webline press every key to compare them.
+//
+// # The test hook of the page
+//
+// The page has a JavaScript object for tests, window.govaxTerminal
+// (internal/webline/static/main.js). Its functions include these:
+//
+//   - picture() returns the screen in the form of vtscreen.Screen.Picture.
+//   - size() returns the columns and rows, and connection() the state of the
+//     WebSocket.
+//   - received(from) and sent(from) return the bytes in each direction. The
+//     page keeps the last 8 MiB.
+//   - drawn() returns a promise that is fulfilled when the screen has been
+//     drawn. Evaluate waits for a promise.
+//
+// # Running the tests
+//
+// The tests run with "go test" wherever a browser is installed:
 //
 //	go test ./internal/browsertest ./internal/webline        Chrome, if installed
 //	GOVAX_CHROME=/path/to/chrome go test ...                 a Chrome elsewhere
 //	GOVAX_BROWSER=none go test ./...                         no browser tests
 //	GOVAX_BROWSER=safari go test -p 1 ./internal/browsertest ./internal/webline -run Browser
 //
-// Chrome is found at GOVAX_CHROME or where it is usually installed on
-// macOS, Linux, and Windows (FindChrome). Each test starts its own
-// headless Chrome with a scratch profile, removed when it ends; Chrome
-// starts in well under a second.
+// [FindChrome] looks where Chrome is usually installed on macOS, Linux, and
+// Windows. Each test starts a Chrome of its own with a temporary profile, so
+// tests can run in parallel.
 //
-// Safari needs its user to have run "safaridriver --enable" once (an
-// administrator's password) and to have turned on Develop > Allow Remote
-// Automation (Settings > Advanced > Show features for web developers
-// shows the Develop menu). Quit Safari before the tests start: a Safari
-// already running is under its user's control, and it refuses the
-// driver's sessions. Leave its window uncovered while they run: a
-// window macOS doesn't draw runs no requestAnimationFrame, and a test
-// fails at "starting the browser" with a timeout, or with a screenshot
-// of the wrong size. Its window is visible, and it allows one
-// automation session at a time, so its sessions take turns
-// (lockSafari), across test processes too. Its WebDriver can't press
-// F13 to F20 (HELP and DO among them), and gives its keypad's = to the
-// page as the main keyboard's, so PF2 is pressed as F2; nor can it see a
-// page's console: its Errors are what a hook in the page after its load
-// records. If Safari refuses a session ("session not created", after
-// 30 seconds), its automation is off: the rest of the test process's
-// Safari tests fail at once with the same error (refusedBefore), and the
-// cure is to run "safaridriver --enable" again (an update may undo it),
-// quit Safari, and try one test with -v.
+// # Safari
+//
+// Safari needs some preparation, and a person must do it:
+//
+//  1. Run "safaridriver --enable" once, which requires the password of an
+//     administrator.
+//  2. In the settings of Safari, on the Advanced page, select "Show features
+//     for web developers". Then turn on Develop > Allow Remote Automation.
+//  3. Quit Safari before the tests start. A Safari that is already running
+//     refuses the sessions of the driver.
+//  4. Leave its window uncovered while the tests run. macOS does not draw a
+//     covered window, and the page then never runs requestAnimationFrame. A
+//     test fails with a timeout at "starting the browser" or with a screenshot
+//     of the wrong size.
+//
+// Safari allows one automation session at a time. A lock makes the sessions
+// take turns, even between test processes. If Safari refuses a session
+// ("session not created", after 30 seconds), automation is off, and the other
+// Safari tests of the process fail at once with the same error. Run
+// "safaridriver --enable" again, because an update of Safari can undo it.
+//
+// WebDriver has some limits. It cannot press F13 to F20, which include HELP
+// and DO. It reports the = of the keypad as the one on the main keyboard, so
+// PF2 is pressed as F2. It cannot read the console of the page, so
+// Browser.Errors returns only what a hook in the page records after the page
+// has loaded.
 //
 // # Chrome
 //
-// chrome.go starts Chrome with --headless=new and --remote-debugging-port=0
-// in a scratch profile, whose DevToolsActivePort file then names the port
-// and the browser's WebSocket path. One WebSocket (a CDP, cdp.go) carries
-// the browser's commands and the page's: the page is attached with
-// Target.attachToTarget's flatten, and its commands and events carry the
-// session id that gave. The page's errors come from Runtime's
-// exceptionThrown and consoleAPICalled events and Log's entryAdded (a
-// resource that didn't load, a Content Security Policy violation).
+// chrome.go starts Chrome with a debugging port that Chrome chooses, and reads
+// the port from the file DevToolsActivePort in the profile. One WebSocket
+// ([CDP]) carries the commands for both the browser and the page. A session
+// id distinguishes those for the page.
 //
-// Two lessons are in the code. A key event's nativeVirtualKeyCode is the
-// operating system's own code, not Windows', and giving Windows' codes on
-// a Mac made some keys browser commands (typing SYSTEM hid the page, which
-// then drew no frames); the field is left out. Even a headless window's
-// bounds include the browser's bar, so the frame is measured once and a
-// resize is the page's size and the frame, in one step: the page sees no
-// size between, which it would report to govax.
+// Two details of the code are deliberate:
+//
+//   - A key event omits nativeVirtualKeyCode. That field is the key code of
+//     the host operating system. When it held a Windows code on a Mac, some
+//     keys became commands of the browser, and typing SYSTEM hid the page.
+//   - Even a headless window includes the bar of the browser in its size. The
+//     code measures that frame once and sets the window and the page
+//     together. The page would otherwise see an intermediate size and report
+//     it to govax.
 //
 // # Looking at the page
 //
-// A test reads the emulator's screen through the page's test hook,
-// window.govaxTerminal (internal/webline/static/main.js): picture() is
-// the screen in vtscreen's picture form, size() its columns and rows,
-// connection() the WebSocket's state, received(from) and sent(from) the
-// bytes each way (the last 8 MiB, with their offsets), drawn() a promise
-// kept once the screen is drawn, and more for the page's parts (the
-// settings, the bell, the keypad, a paste under way).
-// Evaluate("govaxTerminal.picture()", &s) gives the text.
-//
-// To see the page as a person does, take a screenshot:
+// tools/look starts a fresh system in a temporary directory, runs a session
+// at the page, and writes screenshots (NN-name.png) with the text of the
+// screen beside them (NN-name.txt):
 //
 //	go run ./tools/look -out /tmp/look              the default session
 //	go run ./tools/look -out /tmp/look SCRIPT       a session of your own
 //	go run ./tools/look -script FILE                a terminal script
 //
-// tools/look makes a fresh system in a scratch directory, logs in, runs
-// the script's keys and waits, and leaves NN-name.png (the window) and
-// NN-name.txt (the screen's text) for each SHOT. Claude looks at a PNG
-// with its file reader, as it would read any image; the text beside it
-// says exactly what the emulator holds. tools/README.md describes the
-// script.
+// Use it after a change to the appearance of the page, which no test can
+// judge. tools/README.md describes the statements of SCRIPT.
 //
-// # Terminal scripts at the page
+// # Terminal scripts in a browser
 //
-// terminal.go's Terminal is a termscript.Terminal at the page (Phase
-// 184): a script's keys go in as key events, its output is what the page
-// received. Feed decodes the bytes a KEY or TYPE gives back into key
-// presses (keySteps), by the modes the page's emulator is in, followed
-// from the bytes it received in a vtscreen of its own: the cursor keys
-// in DECCKM, the keypad in DECKPAM. The page answers a host's request
-// (a DA, a cursor report) itself, so the Terminal is a SelfAnswerer and
-// drops the replies its model makes. Given a Host, the line's far end
-// (multitest's Web), it knows when govax waits for input: a read armed,
-// output drained, the machine idle, and the keys and bytes counted at
-// both ends the same, so nothing is in flight. Without one (tools/look
-// -script, govax in another process), a SYNC waits for its text. Resize
-// makes the screen columns by rows, the window sized by the page's cell
-// (ResizeScreen). A script reaches it by the library's web-govax
-// connection (TRANSPORT BROWSER).
+// A [Terminal] lets a terminal script (internal/termscript) run at the page.
+// It implements the Terminal interface of that package without importing it. A
+// script reaches it through the connection web-govax.
+//
+// The script engine works in bytes and the browser in keys, so
+// [Terminal.Feed] converts the bytes back to key presses. The same key has
+// different bytes in different modes. The Terminal therefore follows the
+// modes with a vtscreen.Screen of its own, to which it writes all that the
+// page receives. It discards the replies of that Screen, because the page
+// answers the host itself.
+//
+// A script often waits until govax is ready for input. If the Terminal has a
+// [Host], which is the far end of the connection, it can tell exactly: a read
+// is waiting, and both ends have counted the same number of bytes, so none is
+// on its way. Without a Host, as when govax is another process, a script must
+// wait for text.
+//
+// # Further reading
+//
+// The designs are in docs/planning/PHASE-182 - web browser under test.md and
+// docs/planning/PHASE-184 - web terminal milestone.md.
 package browsertest

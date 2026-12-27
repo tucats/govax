@@ -1,213 +1,212 @@
-// Package webline is a multiuser govax's web listener
-// (docs/planning/PHASE-179 - web terminal plan and server.md, Decision
-// 1): the HTTP server a browser connects to, which gives it govax's
-// VT100 emulator (a page of plain JavaScript, embedded from static/) and
-// then carries a terminal session over a WebSocket, as internal/sshline
-// carries one over SSH.
+// Package webline is the web listener of a multiuser govax. It lets a user log
+// in from a web browser. It is an HTTP server that sends the browser a VT100
+// terminal emulator, written in JavaScript, and then carries a terminal
+// session to that emulator over a WebSocket. internal/sshline is the
+// equivalent for SSH.
 //
-// The package knows nothing of the machine. A Server is given (Config)
-// a break-in Checker (internal/breakin), which checks each username and
-// password its login dialog is given, the announcement and the dialog's
-// timers, and a Login function, which logs the line in. cmd/govax
-// supplies them. It is
-// the only package in govax that imports net/http or crypto/tls
-// (TestOnlyImporter), so the HTTP server, and the size it adds to the
-// binary, stay in one place a security review can read whole.
+// cmd/govax starts a [Server] for the --web option of --multiuser. The Server
+// knows nothing of the machine. Its [Config] supplies what it needs: the
+// Checker that checks each password (internal/breakin, shared with every
+// other listener), the announcement, and a Login function that starts a VMS
+// session on a connected line.
+//
+// webline is the only package of govax that may import net/http or crypto/tls
+// (TestOnlyImporter). A security review can therefore find the whole HTTP
+// server in one place.
+//
+// # Parts of the package
+//
+// The Go files are the server:
+//
+//   - server.go: the listener, the checks on each request, the limits, and
+//     the course of a session.
+//   - dialog.go: the login dialog at a new connection.
+//   - line.go: a WebSocket as a VMS terminal line.
+//   - certificate.go, reload.go, and redirect.go: HTTPS.
+//   - problem.go: refusals that suggest a mistake in the configuration.
+//   - embed_files.go and embed_zip.go: the files of the page, embedded as they
+//     are or compressed, depending on the build (internal/embedzip).
+//
+// The directory static holds the page, and static/vt100 holds the emulator.
+// jstest holds the tests of the JavaScript, with a README.md that introduces
+// the language for a reader new to it. Everything in static is served to
+// browsers, so nothing else may be put there.
 //
 // # Requests
 //
-// The server answers GET (and HEAD) for the page's files, "/" being
-// index.html, and nothing else: no directory listings, no other method
-// (405), no other path (404). GET /terminal with a WebSocket's upgrade
-// headers (internal/websocket's CheckUpgrade) becomes a terminal
-// session: the server takes the connection over from net/http
-// ("hijacks" it), answers the handshake, and serves it on a goroutine
-// of its own until the session ends.
+// The server answers GET and HEAD for the files of the page, with "/" as
+// index.html. Any other path returns 404 and any other method 405. GET
+// /terminal with the headers of a WebSocket upgrade starts a terminal session.
+// The server then takes the TCP connection over from net/http ("hijacks" it),
+// completes the handshake (internal/websocket), and serves the connection on a
+// goroutine of its own.
 //
-// # What a browser is allowed
+// # Protection against other web sites
 //
-// Every reply carries headers that keep other web sites out
-// (securityHeaders): a Content-Security-Policy allowing only this
-// server's own files and its own WebSocket, no framing by another page
-// (a page that framed the terminal could read the keys typed into it),
-// no MIME sniffing, no referrer.
+// The user of a terminal has a browser that also visits other sites. A page of
+// such a site must not be able to use the terminal. Several checks prevent
+// that:
 //
-// A WebSocket isn't covered by the browser's same-origin rules: any web
-// page can open one to any server, and the browser sends the page's
-// origin along in the Origin header. So the upgrade is refused (403)
-// unless Origin is the server's own (the scheme and host the request
-// came to) or one the operator named (Config.Origins). A request with no
-// Origin isn't from a browser, so no page can be behind it, and it is
-// allowed: it still has to log in through the dialog. (net/http's
-// CrossOriginProtection doesn't help here: it lets every GET through,
-// and an upgrade is a GET.)
-//
-// Every request's Host must be an IP address, "localhost", or a name in
-// Config.Hosts: otherwise a web page on a domain its owner points at
-// 127.0.0.1 ("DNS rebinding") would be of the same origin as the server
-// in the browser's eyes, and could open a terminal from the user's own
-// browser.
+//   - Origin. A browser lets any page open a WebSocket to any server, and only
+//     sends the origin of the page (its scheme and host) in the Origin header.
+//     The server refuses an upgrade (403) unless the origin is its own or is
+//     in Config.Origins. A request without the header does not come from a
+//     page in a browser. It is allowed, and must still log in.
+//   - Host. The host name of each request must be an IP address, "localhost",
+//     or a name in Config.Hosts. This prevents DNS rebinding, in which the
+//     owner of a hostile domain points its name at 127.0.0.1. The browser
+//     would then treat the hostile page and this server as the same origin.
+//   - Headers of each reply (securityHeaders). The Content-Security-Policy
+//     lets the page load only files of this server and connect only to its
+//     WebSocket. It also forbids a script or a style inside the HTML. Other
+//     headers prevent another page from framing the terminal, where it could
+//     capture keys, and prevent a browser from guessing the type of a file.
 //
 // # HTTPS
 //
-// With Config.Certificate (LoadCertificate: the operator's, or one
-// govax makes and keeps), the server speaks HTTPS: TLS 1.2 or later, and
-// HTTP/1.1 only, since a WebSocket's upgrade is HTTP/1.1's. Each reply
-// then carries Strict-Transport-Security for a host name (not an IP
-// address, nor localhost, where it would bind every other server on the
-// user's computer), and the policy names wss: rather than ws:. With no
-// certificate, plain HTTP: cmd/govax gives one to a server off the
-// loopback. A certificate renewed in its files, or govax's own near its
-// end, is taken up as the server runs (reload.go). Plain HTTP at an
-// HTTPS server, a browser given an address
-// with no scheme, is answered with a redirect to https:// at the same
-// host, port, and path (redirect.go).
+// With Config.Certificate, the server uses HTTPS. It accepts TLS 1.2 and later,
+// and only HTTP/1.1, which the WebSocket upgrade requires. [LoadCertificate]
+// loads the certificate of the operator, or creates and keeps a self-signed
+// one. cmd/govax always supplies a certificate if the server listens on
+// anything but the loopback address.
 //
-// # Behind a proxy
+// The server also does the following:
 //
-// A proxy in front of the server (one that speaks HTTPS to browsers, or
-// serves several sites at one address) connects from its own address, so
-// every browser would seem to be one client, at the proxy's address, to
-// the pending limits and to break-in detection. Proxies say whom they
-// forward for in X-Forwarded-For, a list each proxy adds the address it
-// heard from to, and how the browser reached them in X-Forwarded-Proto.
-// Anyone can send those headers, so the server believes them only from
-// the proxies the operator names (Config.Proxies): from one of those, the
-// client is X-Forwarded-For's last address that isn't a proxy's, and the
-// scheme is X-Forwarded-Proto's last. A proxy may give the server its own
-// Host, not the one the browser used; the browser's origin is then named
-// in Config.Origins.
+//   - It loads a renewed certificate while it runs. It looks at the files at
+//     most once per Config.CertificateInterval (reload.go).
+//   - It redirects plain HTTP that arrives at the HTTPS port (redirect.go). A
+//     user who types an address without https:// causes this.
+//   - It sends Strict-Transport-Security for a host name, but not for an IP
+//     address or localhost, where the header would affect other servers on
+//     the computer of the user.
+//
+// # Proxies
+//
+// If a proxy forwards the connections, they all come from the address of the
+// proxy. The limits and the break-in detection would then treat every user as
+// one. Proxies report the real address of the client in the header
+// X-Forwarded-For, and the scheme in X-Forwarded-Proto. Anyone can send those
+// headers, so the server believes them only from the addresses in
+// Config.Proxies. The client is the last address in X-Forwarded-For that is
+// not itself a proxy.
 //
 // # Limits before login
 //
-// As sshline's: a connection that has upgraded but not logged in costs
-// the server and has proved nothing, so it has Config.LoginGrace to log
-// in, and only Config.MaxPending of them may wait at once, and
-// Config.MaxPendingPerAddress from one address; an upgrade over either
-// limit is refused (503). HTTP itself is bounded by net/http's header
-// timeout and size limit.
+// A connection that has not logged in has proved nothing. As in sshline, the
+// configuration limits how long it may last before the dialog starts
+// (LoginGrace), how many may exist (MaxPending), and how many may come from one
+// address (MaxPendingPerAddress). An IPv6 address counts as its /64 network.
+// An upgrade over a limit is refused with 503.
 //
-// # Refusals and events
+// # The life of a session
 //
-// Config.Event is told of what happens to a terminal connection: its
-// start, its login or the refusal of one, and its end. The refusals that
-// usually mean the configuration needs fixing (an unknown Host, an
-// origin not allowed, a failed TLS handshake, the limits above) are
-// Problems (problem.go), told to Config.Problem, or as Event lines with
-// none. net/http's own log is read for the failed handshakes alone.
+//  1. The page opens the WebSocket and sends the size of its screen.
+//  2. The login dialog runs (internal/logindialog). It waits for a Return,
+//     prompts as VMS does, and passes each attempt to Config.Checker. Each
+//     prompt has a time limit, and the whole dialog may last five minutes.
+//  3. Config.Login starts the session. Keys that were typed during the last
+//     check are given to it as type-ahead.
+//  4. The VMS terminal driver reads the keys and writes the output. The server
+//     pings the browser at intervals, and ends a session whose browser no
+//     longer answers.
+//
+// The messages on the WebSocket are:
+//
+//	binary, page to server   keys, as the bytes that a VT100 sends
+//	binary, server to page   output, as the bytes that a VT100 receives
+//	text, page to server     {"size":[columns,rows]} or {"type":"vt100"}
+//	text, server to page     {"state":"loggedout"}, {"state":"refused"},
+//	                         or {"state":"shutdown"}
+//
+// A session ends in one of these ways. The numbers are WebSocket close codes:
+//
+//   - LOGOUT: "loggedout" is sent, then 1000.
+//   - A login that is refused, or a dialog that ends without one: the text
+//     that explains it, "refused", and 1008.
+//   - A shutdown of the system: "shutdown", then 1001. [Server.Close] ends the
+//     connections that have not logged in. The others end when the system
+//     hangs up their lines.
+//   - A lost browser: the line hangs up, and the processes of the user are
+//     deleted, as with a dropped SSH connection.
+//
+// The page displays the end in its status bar, and a Return there connects
+// again.
 //
 // # The line
 //
-// Each WebSocket is a Line, a terminal line as corevms sees one (a
-// KeyLine, which pushes its keys to the terminal driver as they come).
-// Its unit is on a controller of its own, TTW (Line.Controller): TTW0:,
-// TTW1:, ..., numbered as SSH's TTA0: to TTV7: are, from one pool of
-// logins that vax.multiuser.maxusers limits.
+// A [Line] implements the KeyLine interface of internal/corevms, as the Line
+// of sshline does. Its VMS device is on the controller TTW: TTW0:, TTW1:, and
+// so on. The size that the page sends sets the width and page length of the
+// device, up to the VMS limits of 511 columns and 255 rows.
 //
-// What the page and the server send each other:
+// [Line.HangUp] must never wait for the browser, because the machine calls it
+// (TestSlowReader).
 //
-//	binary message, page to server   keys typed, as a VT100 sends them
-//	binary message, server to page   what the session writes, a VT100's bytes
-//	text message, page to server     control: {"size":[columns,rows]},
-//	                                 {"type":"vt100"}
-//	text message, server to page     the session's state: {"state":"loggedout"},
-//	                                 {"state":"refused"}, or {"state":"shutdown"}
+// # The emulator
 //
-// A size is clamped to VMS's largest terminal, 511 columns by 255 rows,
-// and the unit's width and page follow it (what SHOW TERMINAL and
-// F$GETDVI report).
+// static/vt100 is a VT100 in JavaScript, written from the DEC VT100 User Guide:
+// parser.js, terminal.js, screen.js, charsets.js, reports.js, keys.js, and
+// picture.js. It uses nothing of a web page, so that node can run its tests.
 //
-// A session goes like this (Server.session): the page opens the
-// WebSocket and sends its size; the login dialog runs (dialog.go:
-// internal/logindialog's, VMS's, fed the keys with Line.ReadKeys, each
-// try checked by Config.Checker), and gives back the keys typed during
-// the last check (Line.UnreadKeys), which go to DCL as type-ahead, as
-// VMS keeps what is typed ahead of a login; Config.Login logs the line
-// in. From then on the driver reads the keys. Every KeepAliveInterval
-// the server pings the browser, and a browser that misses KeepAliveMax
-// pings in a row is gone.
-//
-// The dialog: Return (or Ctrl/C, Ctrl/Y, Ctrl/Z) starts it, and until
-// one comes the connection has only LoginGrace, after which it is closed
-// with nothing written; once begun, each prompt has Config.RetryTimeout
-// (LGI_RETRY_TMO), and the whole at most maxDialog. A dialog that ends
-// without a login (Config.RetryLimit failures, LGI_RETRY_LIM; a
-// timeout; Ctrl/Z) hangs the line up, as VMS hangs up a remote line
-// (docs/planning/PHASE-180 - web login dialog.md, Decisions 2 and 7).
-// A test may give Config.Dialog, which runs in its place.
-//
-// How a session ends, and the WebSocket close code (RFC 6455, 7.4.1) the
-// page sees:
-//
-//   - LOGOUT: "loggedout", then 1000.
-//   - A refused login (Config.Login's error, its text written to the
-//     screen; or the dialog's end, its own text written): "refused", then
-//     1008.
-//   - The browser gone (the tab closed, the network lost, the pings
-//     unanswered): the line hangs up, and the user's processes are deleted,
-//     as a dropped SSH connection's are.
-//   - The server's Close (a shutdown's first step): each connection not
-//     yet logged in is told "shutdown", then 1001, the server going away;
-//     those logged in end with the system's shutdown, which hangs their
-//     lines up after Close, telling each page the same.
-//
-// The page shows each end in its status bar, and Return there opens a
-// new connection, whose dialog that Return begins.
-//
-// # The page's VT100
-//
-// The page's terminal is JavaScript of govax's own, in static/vt100/
-// (docs/planning/PHASE-181 - web emulator core.md): a VT100 with the
-// advanced video option, written from DEC's VT100 User Guide as
-// internal/vtscreen is, touching no web page so node can test it. Its
-// tests are jstest/*.test.js, which TestVT100Core runs where node 22 or
-// later is installed (GOVAX_NODE, or node on PATH), and
-// TestVT100CrossCheck holds it to vtscreen over every capture in
-// testdata, testdata/vt181's streams, and random ones.
-// jstest/README.md says how it is built and tested.
+// It is the second VT100 of govax. internal/vtscreen is the first, in Go, for
+// tests. TestVT100CrossCheck sends the same bytes to both and compares them
+// after each step. The bytes come from every recording in testdata and from
+// random streams. A change to one emulator must be made in the other.
 //
 // # The page
 //
-// The page (docs/planning/PHASE-182 - web browser under test.md, its
-// first one, and PHASE-183 - web terminal in the browser.md, the whole)
-// is static/index.html and its modules, each a part of the page:
+// index.html loads main.js, which connects the other modules of static:
 //
-//	main.js      ties them together: the core, its screen drawn at the
-//	             window's size in character cells of the font (sent as
-//	             the size message when the socket opens and when the
-//	             area's size settles), keys and text in, the test hook
-//	render.js    the screen as a div per line, a span per run of one
-//	             rendition, a line rebuilt only when it changes; the
-//	             line sizes (DECDWL, DECDHL) and reverse screen as classes;
-//	             the view, kept lines above the screen's when scrolled back
-//	scrollback.js the lines scrolled off the whole screen's top
-//	             (Screen.scrolledOff), as many as the settings keep, in
-//	             the page's memory only; the view's place among them; the
-//	             scroll bar's and the wheel's arithmetic
-//	scrollbar.js the page's own scroll bar at the screen's right, shown
-//	             while the settings keep lines: a thumb to drag, the
-//	             track pressed for a screenful
-//	keyboard.js  a key event to a VT100 key's name (the keypad by its
-//	             code, Ctrl with a key, a printing key's character),
-//	             which the core turns into bytes in its modes
-//	keypad.js    the on-screen keypad, arrows, and control keys, with
-//	             EDT's functions shown while the keypad is in
-//	             application mode
-//	paste.js     a paste as the bytes typed, sent paced; a copy's text
-//	status.js    the status bar (state, LEDs, size, how far back the view
-//	             is) and the settings panel
-//	settings.js  the settings kept in the browser's localStorage
-//	bell.js      the bell: a flash, a beep, or nothing
-//	bytelog.js   the test hook's record of the bytes each way, bounded
-//	connection.js the WebSocket and its states
+//	render.js      draws the screen: a div for each line, and a span for each
+//	               run of one rendition. It rebuilds a line only if it changed.
+//	scrollback.js  the lines that scrolled off the top, in memory only. A
+//	               LOGOUT clears them.
+//	scrollbar.js   the scroll bar beside the screen
+//	keyboard.js    converts a key event to the name of a VT100 key
+//	keypad.js      the keypad on the screen, with the names of the EDT
+//	               functions while a program uses the keypad
+//	paste.js       sends a paste as typed keys, in small pieces, and
+//	               prepares the text of a copy
+//	status.js      the status bar and the settings panel
+//	settings.js    the settings, kept in the localStorage of the browser
+//	bell.js        the bell: a flash, a beep, or nothing
+//	connection.js  the WebSocket and its states
+//	bytelog.js     a record of the bytes in each direction, for tests
+//	terminal.css   the style of the page
 //
-// The page holds no script or style of its own, which the Content
-// Security Policy wouldn't run. window.govaxTerminal is its test hook
-// (the screen's picture, its size, the connection's state, the bytes
-// each way, the settings, the bell, the keypad, the scrollback).
-// browser_test.go drives
-// the page in a real browser through internal/browsertest, before a
-// fake host and before a whole system, skipped where there is no
-// browser; the modules that touch no page are tested by node too
-// (jstest).
+// main.js also defines window.govaxTerminal, the object through which tests
+// read the screen and the state of the page (internal/browsertest).
+//
+// # Maintenance rules
+//
+//   - The JavaScript is served exactly as it is written. Do not add npm, a
+//     build step, or a library from elsewhere.
+//   - Keep scripts and styles out of index.html. The Content-Security-Policy
+//     stops them from running (TestPageFiles).
+//   - Keep the files of the emulator in ASCII (TestVT100CoreASCII).
+//   - A change to the keys in keyboard.js needs the same change in the table
+//     of internal/browsertest/keys.go.
+//   - The functions Event, Problem, and CertificateReloaded of Config are
+//     called on the goroutines of connections. They must be safe for that.
+//   - A new kind of request, header, or option is a change to the security of
+//     the server. Read docs/SECURITY.md first, and add a test to
+//     security_test.go.
+//
+// # Testing
+//
+//   - "go test" runs the JavaScript tests (TestVT100Core) if node 22 or later
+//     is installed. GOVAX_NODE can name it.
+//   - browser_test.go uses the page in a real browser, and is skipped if there
+//     is none. Run "go run ./tools/look" to see the page itself.
+//   - system_test.go logs in to a whole system. TestWeb180Oracle and
+//     TestWeb180bOracle replay logins that were recorded on a real VMS system
+//     (testdata/web180 and testdata/web180b).
+//   - security_test.go, pagefiles_test.go, and unprivileged_test.go hold the
+//     tests of the security reviews.
+//
+// # Further reading
+//
+// The designs are in docs/planning: PHASE-179 - web terminal plan and
+// server.md, PHASE-180 - web login dialog.md, PHASE-181 - web emulator
+// core.md, and PHASE-183 - web terminal in the browser.md.
 package webline

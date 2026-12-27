@@ -1,80 +1,135 @@
-// Package ttline is the VMS terminal driver's line editing, as plain Go:
-// a state machine from the keys typed at a terminal to an edited line and
-// the bytes to echo (docs/planning/PHASE-143 - terminal line editing.md,
-// subtask 2, and its Decisions 2 to 6 and 17).
+// Package ttline implements the line editing of the VMS terminal driver as a
+// state machine. Its input is the keys that are typed at a terminal, one at a
+// time. Its output is the edited line and the bytes to echo.
 //
-// On VMS the editing of a line belongs to the terminal driver, not to the
-// program that reads it. When a program (DCL, or an image doing a $QIO
-// read, an RMS $GET, or LIB$GET_INPUT) reads a line from a terminal, the
-// driver echoes each key as it is typed, lets the user move the cursor,
-// insert, overstrike, erase, and recall the last line, and hands the
-// program the finished line only when a terminator (usually RETURN) is
-// typed. So every program gets the same editing for free.
+// On many systems, each program or shell edits its own command line. On VMS,
+// that work belongs to the terminal driver, the part of the operating system
+// that controls terminals. A program asks for a line, with the $QIO system
+// service, the $GET service of RMS (the VMS record and file services), or a
+// run-time library routine. The driver then echoes each key, lets the user
+// move the cursor, insert, erase, and recall an earlier line, and returns the
+// line only when a terminator such as Return is typed. Every program
+// therefore has the same editing without any code of its own.
 //
-// govax is the terminal driver for the terminals it drives itself (a
-// network connection, or a test's virtual line), and this package is the
-// editing part of that driver. It knows nothing of terminals, goroutines,
-// or I/O: its caller (corevms's Terminal) gives it one key at a time and
-// writes the echo it returns to the line. That keeps it testable key by
-// key: for a line and a key, the line after and the echo are fixed.
+// govax is the terminal driver for the terminals that it controls: the
+// console, SSH and web connections, and the virtual terminals of the tests.
+// The caller is internal/corevms, which reads the keys, writes the echo, and
+// wakes the process that is waiting. This package knows nothing of
+// goroutines, I/O, or processes. For a given line and key, the new line and
+// the echo are always the same, so each key can be tested alone.
 //
-// # A line's life
+// # Reading a line
 //
-// New starts a line with the read's parameters (Params): the prompt, the
-// most characters the program's buffer takes, the terminators, whether to
-// echo, whether line editing is on, and so on. It returns the first echo,
-// the prompt and any starting text. Key takes each key; it returns what
-// to echo and whether the line has ended. Once it has, Result is the
-// line, the terminator that ended it (if any), and why it ended.
+// [New] starts a read. [Params] describes it: the prompt, the size of the
+// buffer of the program, the terminators, and the settings of the terminal.
+// New returns an [Editor] and the first echo, which is the prompt and any
+// text that the line starts with. [Editor.Key] accepts each key and returns
+// its echo and whether the read has ended. [Editor.Result] then returns the
+// line, its terminator, and a [Reason]:
 //
-// The keys that act at once whether or not a line is being read (Ctrl/C,
-// Ctrl/Y, Ctrl/O, Ctrl/S, Ctrl/Q, and Ctrl/T when DCL has enabled it) are
-// the caller's: they never reach an Editor. If one does, it is an ordinary
-// control key here. Ctrl/X reaches it after the caller has emptied the
-// type-ahead, and erases as Ctrl/U does.
+//   - Terminated: a terminator was typed.
+//   - Full: the line filled the buffer, which ends a read without a
+//     terminator.
+//   - BadEscape and PartEscape: an escape sequence was malformed, or did not
+//     fit in the buffer.
+//   - Interrupt: the key F6 was typed, which acts as Ctrl/C.
 //
-// # The keys
+// A read can end before any key is typed, because its starting text already
+// fills the buffer. The caller must test [Editor.Done] after New.
 //
-// With line editing on (SET TERMINAL/LINE_EDITING, and a read with
-// neither IO$M_NOECHO nor IO$M_NOFILTR), the keys are those of the
-// OpenVMS User's Manual's tables 2-1 to 2-5 and the I/O User's Reference
-// Manual's table 5.1:
+// Some keys act at once, even when no program is reading: Ctrl/C, Ctrl/Y,
+// Ctrl/O, Ctrl/S, Ctrl/Q, and Ctrl/T. The caller handles those, and they do
+// not reach an Editor. Ctrl/X does reach it, after the caller has discarded
+// the keys that were typed ahead.
 //
-//	DEL            erase the character left of the cursor
+// # Editing keys
+//
+// The keys are those of tables 2-1 to 2-5 of the OpenVMS User's Manual and
+// chapter 5 of the I/O User's Reference Manual:
+//
+//	DEL            erase the character to the left of the cursor
 //	Ctrl/A, F14    switch between insert and overstrike, for this line
 //	Ctrl/B, Up     recall the previous line
 //	Down           recall the next line
-//	Ctrl/D, Left   cursor left
-//	Ctrl/F, Right  cursor right
-//	Ctrl/E         cursor to the end of the line
-//	Ctrl/H, F12    cursor to the start of the line
-//	Ctrl/J, F13    erase the word left of the cursor
-//	Ctrl/R         show the prompt and the line again
-//	Ctrl/U         erase from the start of the line to the cursor
-//	Ctrl/V         the next key loses its editing meaning
-//	Ctrl/X         as Ctrl/U (the caller empties the type-ahead)
-//	Return, Ctrl/Z end the line; so does an escape sequence that is not
-//	               one of the keys above
+//	Ctrl/D, Left   move the cursor left
+//	Ctrl/F, Right  move the cursor right
+//	Ctrl/E         move the cursor to the end of the line
+//	Ctrl/H, F12    move the cursor to the start of the line
+//	Ctrl/J, F13    erase the word to the left of the cursor
+//	Ctrl/R         display the prompt and the line again
+//	Ctrl/U, Ctrl/X erase from the start of the line to the cursor
+//	Ctrl/V         insert the next key without its editing meaning
+//	Return         end the line
+//	Ctrl/Z, F10    end the line, usually as the end of the input
 //
-// Every other control key is ignored, unless the read gave its own
-// terminator mask that names it. F6 is Ctrl/C and F10 Ctrl/Z.
+// Ctrl/V does not affect DEL, Ctrl/U, or Ctrl/X. Any other control key is
+// ignored.
 //
-// With line editing off, only DEL (erase the last character), Ctrl/U
-// (cancel the line), Ctrl/R, and Ctrl/X edit; every other key is data or,
-// if it is in the read's terminator set, ends the line. IO$M_NOFILTR makes
-// DEL, Ctrl/U, and Ctrl/R data as well.
+// An escape sequence that is not an editing key is normally dropped. It ends
+// the line if Params.Escape is set, which a program requests, or if the read
+// belongs to a command language interpreter such as DCL (Params.CLIRecall),
+// unless Params.DropSequences is set.
+//
+// # Reads without line editing
+//
+// Line editing is on only if the terminal has it (Params.Editing) and the
+// read permits it. NoEcho, NoFilter, PassAll, Key, and Verify each turn it
+// off. In a plain read without line editing, only DEL, Ctrl/U, Ctrl/R, and
+// Ctrl/X still edit. NoFilter makes the first three data as well.
+//
+// A program can also supply its own set of terminators ([Set]). That set
+// replaces the default one completely, so Return is ordinary data unless the
+// set contains it.
+//
+// # Special reads
+//
+//   - A key read (Params.Key) ends at the first key, whatever it is. EDT, the
+//     VMS text editor, uses it when it controls the whole screen.
+//   - An item-list read is the extended form of $QIO read. It can supply
+//     starting text (Initial, Preloaded, and EchoFrom), additional room for
+//     an escape sequence (EscapeRoom), and NoRecall.
+//   - A read-verify read (Params.Verify) fills in a field of a form. A picture
+//     gives the kinds of character that each position accepts, and marks the
+//     positions that hold fixed punctuation, such as the hyphens of a date.
+//     The driver moves over those. A character that a position does not accept
+//     is not echoed, and ends the read as its terminator. verify.go implements
+//     such reads and explains their modifiers.
 //
 // # The screen
 //
-// The Editor keeps track of where on the screen each character of the
-// line is, so that it can move the cursor with backspaces and redraw the
-// rest of a line after an insert or a delete. With SET TERMINAL/WRAP, a
-// line that reaches the terminal's width continues on the next row, and,
-// as on VMS, the cursor can never move back to a row the line has left:
-// every edit happens on the line's last row. An insert that would push the
-// row past the width is refused with a bell.
+// To redraw part of a line, the Editor must know where each character is on
+// the screen. screen.go calculates that from the width of the terminal, the
+// tabs, and the prompt. With SET TERMINAL/WRAP, a line that reaches the width
+// continues on the next row. As on VMS, the cursor then cannot move back to a
+// row that the line has left, so every edit is on the last row. There is one
+// exception: DEL at the start of a row, with the cursor at the end of the
+// line, returns to the previous row. An insertion that does not fit on the
+// row sounds the bell instead.
 //
-// The bytes each edit echoes are in one table (echo.go), so that a probe
-// of a real VMS terminal's echo can be matched by changing the table, not
-// the logic.
+// # Files
+//
+//   - editor.go: Params, Editor, and the action of each key.
+//   - keys.go: terminator sets, and the recognition of escape sequences.
+//   - echo.go: the bytes that each kind of edit sends to the screen.
+//   - screen.go: the position of each character.
+//   - verify.go: read-verify fields.
+//
+// # Maintenance rules
+//
+//   - Keep the bytes of an echo in the table in echo.go. When a recording
+//     from VMS differs, the table usually changes and the logic does not.
+//   - Keep a UTF-8 character whole. The host terminal can send characters of
+//     several bytes, although VMS has only single-byte ones.
+//   - Match VMS, not intuition. Many details are surprising, and the comments
+//     name the recording that shows each one.
+//
+// # Testing and further reading
+//
+// The tests here type keys and compare the line and the echo. Tests elsewhere
+// replay recordings of a real VMS system: TestProbe143_dcl and
+// TestProbe143_qio in internal/corevms (testdata/tt143), and
+// TestRead189Oracle, TestGet190Oracle, and TestGet190bOracle in
+// internal/multitest. The designs are in docs/planning:
+// PHASE-143 - terminal line editing.md, PHASE-189 - READ time out.md, and
+// PHASE-190 - terminal GET.md.
 package ttline

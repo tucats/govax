@@ -1,173 +1,156 @@
-// Package edt is VMS's EDT editor, which DCL's EDIT/EDT runs in place of
-// SYS$SYSTEM:EDT.EXE (docs/planning/PHASE-166 - EDT plan and core.md and
-// the phases after it, 167 to 172).
+// Package edt implements EDT, the text editor that the DCL command EDIT/EDT
+// runs. It reproduces EDT V3.12, the version in VMS 7.1, as a Go package that
+// replaces the image SYS$SYSTEM:EDT.EXE.
 //
-// EDT edits text in buffers. A session starts with MAIN, which holds the
-// input file's lines, and PASTE; naming another buffer makes it. EDT has
-// three ways of taking commands, which share the buffers and one search
-// state:
+// The package knows nothing of the emulated machine, DCL, or RMS, the VMS
+// record and file services. Its caller, internal/dclcmd, supplies a [Terminal]
+// and a [FileSystem] and calls [Run], which returns a VMS status when the
+// session ends. Within govax, the package imports only its buffer model
+// (internal/edt/buffer) and internal/help, which reads help libraries.
 //
-//   - line mode, the one it starts in: a "*" prompt, and commands with
-//     ranges (TYPE 6 THRU 8, DELETE "afternoon", SUBSTITUTE/a/b/ WHOLE);
-//   - nokeypad mode, a screen with terse commands typed at its foot
-//     (CUT2PAR=EXTRA, 3(V D+EL)), and hardcopy change mode, the same
-//     commands at a C* prompt for a terminal that isn't a screen;
-//   - keypad mode, the same screen driven by the VT100's keypad, each key
-//     a stored string of nokeypad commands.
+// # The editor
 //
-// The package is plain Go, knowing nothing of the machine, DCL, or RMS. Its
-// caller (internal/dclcmd/edt.go) gives it a Terminal, which reads the
-// user's lines and writes EDT's output, and the options the command was
-// given, and runs it with Run. What it shows is VMS 7.1's EDT V3.12 as the
-// phases' probes (testdata/edt166 and on) recorded it, and the OpenVMS EDT
-// Reference Manual where no probe has looked; it is never written from
-// EDT's code or help text.
+// EDT edits text in buffers. The buffer MAIN receives the lines of the input
+// file, PASTE holds text that was cut, and a command creates any other by
+// naming it. EDT accepts commands in three ways. All of them work on the same
+// buffers, settings, and search string:
 //
-// # The terminal
+//   - Line mode is where a session starts. It prints a "*" prompt and accepts
+//     commands that apply to a range of lines, such as TYPE 6 THRU 8, DELETE
+//     "afternoon", and SUBSTITUTE/a/b/ WHOLE. EXIT writes the file, and QUIT
+//     does not.
+//   - Nokeypad mode fills the screen with the text. The user types terse
+//     commands at the bottom, such as D+W, which deletes a word, or 3L, which
+//     moves down three lines.
+//   - Keypad mode displays the same screen. Letters insert themselves, and the
+//     keys of the numeric keypad of a VT100 are the commands. This is the mode
+//     that most users of EDT know. The key PF1, called GOLD, gives the next
+//     key a second meaning.
 //
-// A Terminal reads a line after a prompt (ReadLine) and writes EDT's
-// output as it is (Write), line mode's CRs and escape sequences included
-// (output.go has its rules). At a terminal that can, it reads a key at a
-// time (KeyReader), and writes the screen unformatted (RawWriter). At a terminal the
-// prompt is written and the line typed is read; in a command procedure
-// the line is the procedure's next one, and no prompt is written. A read
-// can end five ways (InputKind): a line; the input's end (Ctrl/Z at a
-// terminal); cancelled by Ctrl/C, or resumed by DCL's CONTINUE after a
-// Ctrl/Y, either of which EDT takes as an empty line (the phase doc's
-// Decision 18), saying "CTRL/C ignored" after a Ctrl/C; or stopped, by
-// Ctrl/Y and then any other way out of DCL's Ctrl/Y level, or by the
-// terminal hanging up, which ends EDT at once, writing nothing.
-// Options.Terminal is the kind of terminal EDT starts at: a VT100, a
-// VT52, or a hardcopy terminal, where CHANGE is hardcopy change mode.
+// The line-mode command CHANGE enters keypad mode, or nokeypad mode after SET
+// NOKEYPAD. On a hardcopy terminal, which prints on paper, CHANGE instead
+// accepts nokeypad commands at a "C*" prompt. CHANGE on a VT52 is not
+// supported.
 //
-// # This phase
+// One fact explains much of the code: a keypad key is only a stored string of
+// nokeypad commands. The key 1, for example, is defined as "W." and moves by a
+// word. There is therefore a single engine for all of change mode, and
+// DEFINE KEY lets a user change any key.
 //
-// Phase 166's subtask 2 gives the package its frame: the Terminal, the
-// options, and a line-mode loop that knows QUIT alone. Subtask 3 gives it
-// the buffer model, package internal/edt/buffer: buffers, their lines and
-// EDT line numbers, and the operations every mode shares. Subtask 4 gives
-// it its files (files.go): a FileSystem the caller gives it, which reads
-// the input when the session starts and makes the file EXIT writes, and
-// what EDT says of each. Subtask 5 gives line mode its frame (line.go):
-// the parser, the range specifier as far as the probe went, TYPE and the
-// implied TYPE, INSERT, EXIT, QUIT, and SET and SHOW SUMMARY, with
-// VMS's bytes at a terminal (output.go). Subtask 6 holds it to the
-// probe: internal/multitest's TestEDT166Oracle types the probe's keys at
-// govax and compares what EDT shows with what VMS's did, case by case;
-// this package's tests hold line mode's bytes to the probe's exactly.
-// Phase 167 gives line mode the rest of its commands, a file each:
-// ranges.go has the range specifier in every form, a range being a list
-// of lines every command shares, and line.go the command line, its null
-// command, and its tables of least letters; buffers.go has =name and
-// BUFFER name, FIND, CLEAR, and SHOW BUFFER; copy.go COPY, MOVE, DELETE,
-// REPLACE, RESEQUENCE, and /QUERY's questions; search.go SET SEARCH's
-// matchings, the search state, SUBSTITUTE, and SUBSTITUTE NEXT;
-// filecmds.go WRITE, INCLUDE, and PRINT; fill.go FILL and TAB ADJUST;
-// settings.go every SET and SHOW word, held in one Settings value;
-// help.go HELP, over the help library SET HELP names; keys.go DEFINE KEY and SHOW KEY; output.go the display,
-// with Appendix A's symbols for control and 8-bit codes.
-// internal/multitest's TestEDT167Oracle holds line mode to
-// testdata/edt167's captures.
+// # The course of a session
 //
-// Phase 168 gives the nokeypad commands, an engine with no screen, and
-// hardcopy change mode, a loop over it at a C* prompt:
+// Run does the following:
 //
-//   - nokeypad.go reads a command line one command at a time, each run
-//     before the next is read: counts and signs, verbs and entities,
-//     strings, repeat groups, I's text, S's delimiters, ^c, and the
-//     read buffer that a "^" at a line's end takes a byte from;
-//   - cursor.go is the cursor, a line and a column, and the entities'
-//     motions as a table (each row a forward and a backward motion, and
-//     whether it follows the direction and the sign);
-//   - nkrun.go runs a command: moves, the verbs by table (nkVerbTable),
-//     case changes as the cursor passes (DUPC), string searches from a
-//     column, and the cursor's column across line mode;
-//   - verbs.go is the verbs that change text (D, R, I, ^c, ASC, DATE, the
-//     case changes) and the delete buffers, splitting and joining lines
-//     at a column, numbered by the buffer model's rules; select.go the
-//     select range, CUT, APPEND, PASTE, KS, S, and SN; tabs.go TAB, TC,
-//     TD, TI, TADJ, and FILL;
-//   - change.go is line mode's CHANGE and hardcopy change mode's loop,
-//     with EX, QUIT, EXT, and the verbs that reach past the engine (BELL,
-//     DEFK, HELP); output.go's cursorText shows the line with the
-//     cursor's character in brackets.
+//  1. It opens the input file. Lines are read only as commands need them.
+//  2. It opens the journal, a file that records what the user types. EXIT and
+//     QUIT delete the journal, and a lost session leaves it behind. With
+//     /RECOVER, Run opens an existing journal instead.
+//  3. It runs the startup file. This is the file that /COMMAND names, or
+//     SYS$LIBRARY:EDTSYS.EDT, or EDTINI.EDT in the default directory. It runs
+//     only the first one that exists. The logical names EDTSYS and EDTINI can
+//     specify other files.
+//  4. With /RECOVER, it replays the keys of the journal.
+//  5. It displays the first line of the text and reads commands until one ends
+//     the session.
 //
-// This package's TestProbeSessions replays testdata/edt168's captures
-// through Run, byte for byte, and internal/multitest's TestEDT168Oracle
-// holds the whole system to them.
+// # The terminal and the files
 //
-// Phase 169 gives nokeypad mode its screen, which CHANGE starts at a
-// VT100 under SET NOKEYPAD (keypad mode, the default, is below):
+// The caller implements small interfaces. The required ones are Terminal,
+// which reads a line and writes text, and FileSystem, which opens and writes
+// files. A terminal or a file system that can do more also implements some of
+// these, and the package tests for each one:
 //
-//   - screen.go is the screen manager: the window over the buffer's
-//     screen rows (its top a buffer.Mark), the rules that move it after
-//     each command line (and after each command while TOP holds it), the
-//     frame with the command and message rows, and drawing by the rows
-//     that differ, written unformatted where the Terminal is a RawWriter;
-//     screenrows.go lays a line out as the screen shows it, truncated
-//     with the diamond or wrapped;
-//   - screenmode.go is the loop: the command line read a key at a time
-//     from a KeyReader and echoed on the command row, the arrows, the
-//     insert state of I and R, EXT's output and "Press return to
-//     continue", Ctrl/C and Ctrl/Y, and the ways out (EX, QUIT, EXT
-//     EXIT). Line mode's output during a command line is kept by write
-//     and shown as the message row or a page of output.
+//   - [KeyReader] reads one key at a time, which the screen needs.
+//   - [RawWriter] writes the screen without formatting by the terminal driver.
+//   - [Interrupter] reports that Ctrl/C was typed during a long command.
+//   - [HelpReader] and [HelpLocator] find and read a help library.
+//   - [Journaler] creates a journal, and [Recoverer] reads one back.
 //
-// internal/multitest's TestEDT169Oracle holds the screens to
-// testdata/edt169's pictures; screenmode_test.go takes the probe's cases
-// through Run.
+// The terminal of dclcmd is in dclcmd/edt.go. Its file system is in
+// dclcmd/edtfiles.go, over rms/edtfile.go. Input need not come from a person:
+// in a command procedure, the lines of the procedure are the commands, and
+// EDT displays no prompt ([Terminal].Interactive returns false).
 //
-// Phase 170 gives the screen keypad mode, CHANGE's at a VT100 under SET
-// KEYPAD, the default; SET KEYPAD and NOKEYPAD switch between the two
-// loops at once (screenMode):
+// # Files of line mode
 //
-//   - keys.go is the key table: every preset definition, by the names
-//     DEFINE KEY uses (keypad keys by number, GOLD forms, CONTROL keys,
-//     DELETE), a definition being a nokeypad command string; keypad.go
-//     decodes a VT100's bytes into those names;
-//   - keypadmode.go is the loop: a key read, its definition run through
-//     the engine as a nokeypad command line is, typed text put in with
-//     SET WRAP's break, GOLD and its counts on the message row, a
-//     definition with no period waiting for the next key's, RESET;
-//   - prompts.go asks a definition's ?'text' prompts (FIND's "Search
-//     for:", COMMAND's "Command:") on the command row before it runs;
-//   - defk.go is Ctrl/K's dialogue (DEFK on the screen), and
-//     keypadhelp.go HELP's keypad diagram and pages, read from the help
-//     library (EDTHELP.HLB's KEYPAD topic), their text govax's own
-//     words.
+//   - edt.go: Run, the session, and the interfaces of the terminal.
+//   - line.go: the command line, its scanner, and the table of commands.
+//   - ranges.go: ranges. Every form becomes a list of lines, which all commands
+//     share.
+//   - buffers.go, copy.go, search.go, filecmds.go, and fill.go: the commands,
+//     by subject. search.go also holds SUBSTITUTE.
+//   - files.go: the input file and the output file.
+//   - settings.go: the words of SET and SHOW, and the Settings that hold them.
+//   - output.go: how text and control characters are displayed.
+//   - help.go: the HELP command.
+//   - startup.go and macro.go: commands that come from a startup file or from
+//     a macro, which is a buffer whose lines are commands.
+//   - journal.go and recover.go: the journal and its replay.
 //
-// internal/multitest's TestEDT170Oracle holds the screens to
-// testdata/edt170's pictures; keypadmode_test.go and keys_test.go test
-// the parts.
+// # Files of change mode
 //
-// Phase 171 gives EDT what it reads besides the terminal and the input:
+//   - nokeypad.go: parses nokeypad commands, which consist of a count, a verb,
+//     and an entity (a unit of text such as W, a word).
+//   - nkrun.go: runs one command, and holds the table of verbs.
+//   - cursor.go: the cursor, and the motion for each entity.
+//   - verbs.go, select.go, and tabs.go: the verbs, by subject.
+//   - change.go: CHANGE, and the C* prompt of a hardcopy terminal.
+//   - screen.go and screenrows.go: the window over the text. After a command,
+//     only the rows that changed are written.
+//   - screenmode.go: the loop of nokeypad mode.
+//   - keypadmode.go: the loop of keypad mode, with GOLD and repeat counts.
+//   - keypad.go: converts the bytes of a key to the name that EDT has for it.
+//   - keys.go: the definition of every key, DEFINE KEY, and SHOW KEY.
+//   - prompts.go: definitions that prompt the user, such as "Search for: ".
+//   - defk.go: Ctrl/K, which defines a key from the screen.
+//   - keypadhelp.go: the HELP key and its diagram of the keypad.
 //
-//   - startup.go finds and runs the startup file (/COMMAND, EDTSYS, then
-//     EDTINI), its lines read as commands through a lineSource that
-//     stands in for the terminal; SET COMMAND transfers to another file,
-//     and SET VERIFY writes each line as it is read (on the screen, on
-//     the command row);
-//   - macro.go is DEFINE MACRO and running a macro, a lineSource over
-//     its buffer, read through the buffer's current line, 64 deep at
-//     most;
-//   - journal.go writes the journal, VMS's form: a record for each line
-//     line mode reads, and for each key the screen reads; recover.go
-//     replays one for /RECOVER, after the startup file;
-//   - help.go is line mode's HELP over the library that the FileSystem
-//     opens (a HelpReader), in EDT's layout, and keypadhelp.go reads the
-//     keypad's diagram and pages from the same library.
+// # Adding to the editor
 //
-// internal/multitest's TestEDT171Oracle holds the four probe parts of
-// testdata/edt171 to VMS (HELP by its layout, its text govax's own),
-// and TestEDTJournal and TestEDTRecover lose a session and recover it.
+// Commands are entries in tables, so an addition starts with one:
 //
-// # Files
+//   - A line-mode command is a row of lineCommands in line.go: its name, the
+//     fewest letters that identify it, and its function.
+//   - A word of SET or SHOW is a row of setWords in settings.go.
+//   - A nokeypad verb needs two entries: its syntax in nkVerbs (nokeypad.go)
+//     and its function in nkVerbTable (nkrun.go).
+//   - An entity needs its word in nkEntities (nokeypad.go) and its motions in
+//     entityTable (cursor.go).
+//   - The initial definition of a key is an entry of defaultKeys in keys.go.
 //
-// The FileSystem is RMS's, in internal/dclcmd/edtfiles.go and
-// internal/rms/edtfile.go. A session starts by reading its input into
-// MAIN and showing the first line, or "Input file does not exist" and
-// [EOB] (with /NOCREATE, ending there). EXIT writes MAIN to the file it
-// names, or /OUTPUT's, or a new version of the input, what the name
-// leaves out taken from the input's, and shows the file's full name and
-// its count of lines; a file it can't make or write leaves EDT running.
+// # Maintenance rules
+//
+//   - Match what VMS displays, including its odd cases. A rule comes from a
+//     recording of a real EDT, or from the OpenVMS EDT Reference Manual where
+//     there is no recording. Mark any other choice as unconfirmed.
+//   - Never use the code of EDT or the text of its help library. The help
+//     sources of govax, in internal/bootdata/files/edthelp, are original text.
+//   - Text is bytes in the DEC Multinational Character Set, not UTF-8.
+//   - A command that is refused must change nothing. In particular, it must not
+//     create a buffer that it names (see internal/edt/buffer).
+//   - A file that cannot be written must leave the session running, so that the
+//     user does not lose the text.
+//
+// # Testing
+//
+// The recordings are in testdata/edt166 to testdata/edt172, and comments
+// refer to their cases by labels such as B02. Three groups of tests use them:
+//
+//   - The tests here run sessions through Run with a substitute terminal.
+//     TestProbeSessions replays the sessions of testdata/edt168 and compares
+//     every byte.
+//   - TestEDT166Oracle to TestEDT171Oracle in internal/multitest type the same
+//     keys at a whole govax system and compare the results with those of VMS.
+//     Each test lists the cases that are known to differ, and fails if a
+//     listed case no longer does.
+//   - TestEDT172Milestone in the same package edits a FORTRAN program from
+//     start to finish.
+//
+// # Further reading
+//
+// The chapter "The EDT editor" of docs/USERS-GUIDE.md describes the editor for
+// its users, and is the best place for a new maintainer to start. The design
+// is in docs/planning/PHASE-166 - EDT plan and core.md. The phase documents
+// 167 to 172 beside it cover line mode, nokeypad commands, the screen, keypad
+// mode, startup files and journals, and the final tests.
 package edt

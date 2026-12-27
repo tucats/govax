@@ -1,84 +1,110 @@
-// Package vtscreen is a model of a VT100's screen: it takes the bytes a
-// host sends a terminal and keeps the grid of characters, the cursor, and
-// the modes a real VT100 would have after receiving them
-// (docs/planning/PHASE-165 - terminal scripts.md, subtask 3 and Decision 7).
+// Package vtscreen models the screen and the keyboard of a VT100, the DEC
+// video terminal that most VMS software expects. It accepts the bytes that a
+// host sends to a terminal, and maintains the characters, the cursor, and the
+// modes that a real VT100 would then have. It also converts the name of a key
+// to the bytes that the key sends.
 //
-// govax uses it to script and check full-screen programs (EDIT/EDT, in a
-// later phase). A full-screen program seldom sends its text as lines: it
-// moves the cursor, writes a few characters, erases to the end of a line,
-// and moves on. To know what is on row 24, a script has to apply all of
-// that the way the terminal does, which is what a Screen does.
+// govax uses the model to test programs that fill the screen, such as EDT,
+// the VMS text editor. Such a program seldom sends its text as whole lines.
+// It moves the cursor, writes a few characters, and erases the rest of a
+// line. These bytes, for example, write "Hi" at line 5, column 10, in bold
+// (ESC is the byte 1B hexadecimal):
 //
-// It is a leaf package: it imports nothing of govax.
+//	ESC [ 5 ; 10 H  ESC [ 1 m  H i  ESC [ 0 m
+//
+// To know what a user sees on line 5, a test must apply all of that as the
+// terminal does.
+//
+// The package is a leaf and imports nothing of govax. These packages use it:
+//
+//   - internal/termscript, the terminal script engine, follows the screen of
+//     the session and encodes the keys that a script names.
+//   - internal/browsertest presses the keys that it names in a real browser.
+//   - The tests of internal/webline and internal/edt compare screens with it.
+//
+// No terminal of a govax user depends on it.
 //
 // # The specification
 //
-// The behavior follows DEC's VT100 User Guide (EK-VT100-UG), chapter 3,
-// "Programmer Information": the control characters of table 3-10, the
-// ANSI-mode escape and control sequences, the modes set and reset by SM
-// and RM, the character sets of SCS and table 3-9, the VT52-mode
-// sequences, and the reports a VT100 sends back. A copy is in the VMS
-// documents folder (VT100_User_Guide_EK-VT100-UG-003_vt100net.txt). The
-// model is of a VT100 with the advanced video option (AVO), so bold,
-// underline, blink, and reverse can be combined, and 132 columns are
-// allowed. Where the guide leaves a point open, the choice made is
-// recorded in the phase doc's progress log as unconfirmed.
+// The behavior follows chapter 3 of the DEC VT100 User Guide (EK-VT100-UG),
+// "Programmer Information". The model is a VT100 with the advanced video
+// option, which adds combined renditions (bold, underline, blink, and
+// reverse) and 132 columns with full height. It has a few abilities that a
+// VT100 did not, because VMS uses them with later terminals:
 //
-// # How bytes are read
+//   - the 8-bit forms of some control sequences, such as the byte 9B
+//     hexadecimal for ESC [
+//   - the bytes A0 to FF hexadecimal as Latin-1 characters
+//   - the keys of the LK201 keyboard, such as FIND and F10
+//   - any screen size, set by [New] and [Screen.Resize]
 //
-// The host's bytes come through Write, in pieces of any size. A small
-// state machine (parse.go) sorts them:
+// If the guide leaves a point open, the choice that the model makes is
+// recorded as unconfirmed in docs/planning/PHASE-165 - terminal scripts.md.
 //
-//   - a printable character is put on the screen at the cursor, through
-//     the character set in use (charset.go);
-//   - a control character (0x00 to 0x1F, and DEL) acts at once, even in
-//     the middle of an escape sequence, as the guide says; ESC starts a new
-//     sequence, abandoning one in progress, and CAN or SUB abandons it;
-//   - an escape sequence (ESC, intermediates, a final character) or a
-//     control sequence (ESC [, parameters, a final character) is
-//     collected and then carried out (screen.go).
+// # Reading the bytes
 //
-// # Coordinates
+// [Screen.Write] accepts the bytes of the host in pieces of any size. The
+// state machine in parse.go sorts them into three kinds:
 //
-// The guide numbers lines and columns from 1, with the home position at
-// line 1, column 1, and so does this package's API (Cursor, Row, Cell).
-// Inside, rows and columns are counted from 0, as Go's slices are.
+//   - A printable character is written at the cursor, through the character
+//     set that is in use (charset.go). The line-drawing set, for example,
+//     turns the letter q into a horizontal line.
+//   - A control character acts at once, even in the middle of an escape
+//     sequence. ESC begins a new sequence, and CAN and SUB abandon one.
+//   - An escape sequence is collected to its final character and then
+//     dispatched to the method that carries it out. A sequence that a VT100
+//     does not know is ignored.
 //
-// # Replies
+// Some sequences ask the terminal a question, such as what kind it is or
+// where its cursor is. The Screen keeps its answers until
+// [Screen.TakeReplies] collects them, and the caller sends them to the host.
 //
-// Some sequences ask the terminal about itself: DA and DECID (what are
-// you?), DSR (status, and the cursor position report), and DECREQTPARM.
-// A Screen answers as a VT100 with AVO would, and keeps its answers until
-// TakeReplies collects them: the script engine types them at the line, as
-// the terminal's own keys.
+// # Looking at the screen
+//
+// [Screen.Row] and [Screen.Text] return plain text. [Screen.Picture] returns a
+// form for comparison in tests: the rows, with the cursor and the renditions
+// described around them. [Screen.State] describes what a picture omits, such
+// as the tab stops, the saved cursor, and the character sets.
+//
+// Lines and columns in the interface start at 1, as in the guide. The code
+// inside counts from 0.
 //
 // # Keys
 //
-// The other direction is the keyboard (keys.go). KeyCode gives the bytes
-// a VT100 sends for a named key (RETURN, UP, PF1, KP7, CTRL/Z, FIND, ...)
-// in a given set of modes, and a Screen's Key uses the modes the host has
-// set on it, so a script's KEY DOWN sends ESC [ B or ESC O B as the
-// program on the other end expects. The codes are the guide's tables 3-4
-// to 3-8; the LK201's keys send a VT220's ESC [ n ~.
+// [KeyCode] returns the bytes that a named key sends, such as RETURN, UP, PF1,
+// KP7, or CTRL/Z. Some keys depend on the modes that the host has set. The
+// cursor key UP sends ESC [ A, but ESC O A in cursor key mode (DECCKM).
+// [Screen.Key] uses the current modes of the Screen.
 //
-// A name becomes bytes through the keys table: each entry has a kind
-// saying which modes matter (a cursor key looks at DECCKM, a keypad key at
-// DECKPAM, every key at VT52 mode) and the code's parts, which keyDef's
-// code puts together for the modes given. CTRL/x isn't in the table:
-// ctrlCode works it out from the character. To add a key, add its entry
-// (and a kind, if no kind sends its codes), a case in keys_test.go for
-// each mode it depends on, and its name in SCRIPTING.md's list (its
-// section 9).
+// The table in keys.go gives each key a kind, which determines the modes that
+// matter, and the parts of its code. To add a key:
+//
+//  1. Add its entry to the table, and a new kind if no existing one fits.
+//  2. Add a case to keys_test.go for each mode that affects it.
+//  3. Add its name to section 9 of docs/SCRIPTING.md.
 //
 // # Adding an escape sequence
 //
-// parse.go collects a sequence and dispatches it: escDispatch for ESC
-// and a final character (with intermediates, as for SCS and DECALN),
-// csiDispatch for a control sequence. Add a case there that calls a
-// method in screen.go carrying it out on the grid, the cursor, or the
-// modes. Test it in screen_test.go with a screen worked out by hand from
-// the guide, never one copied from a run, and log a point the guide
-// leaves open as unconfirmed. If the sequence moves the cursor or
-// erases, add it to termscript's movesCursor too, so a capture breaks
-// its line before it.
+//  1. Add a case to the function that dispatches the form of the sequence.
+//     Control sequences (ESC [ ...) are in csiDispatch, and their private
+//     modes (ESC [ ? ...) in setPrivateMode. escDispatch has ESC with a final
+//     character, escInterByte and lineDispatch have the forms with another
+//     character between, and vt52Dispatch has VT52 mode.
+//  2. Write the method that carries it out, in screen.go.
+//  3. Test it against a screen that you worked out by hand from the guide.
+//     Never copy the expected screen from a run.
+//  4. If the sequence moves the cursor or erases, add it to movesCursor in
+//     internal/termscript, so that a capture starts a new line there.
+//  5. Make the same change to the emulator of the web terminal, in
+//     internal/webline/static/vt100. That emulator is JavaScript, and
+//     TestVT100CrossCheck in internal/webline fails if the two models differ
+//     in any picture, state, or reply. TestVT100CrossCheckKeys compares the
+//     keys.
+//
+// # Limits
+//
+// A Screen is not safe for use by several goroutines at once. Its smallest
+// size is 2 by 2. BREAK is not a character but a condition of the line, so
+// KeyCode returns ErrBreak for it. FuzzScreen writes random bytes to a Screen
+// to check that no input causes a panic.
 package vtscreen
