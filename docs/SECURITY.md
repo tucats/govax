@@ -25,6 +25,8 @@ Contents:
 - [Appendix B. Survey 1: external threats to a multiuser system (2026-12-15)](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15)
 - [Appendix C. Survey 2: sizes in what govax's Go code reads (2026-12-15)](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15)
 - [Appendix D. Survey 3: tapes in a multiuser system (2026-12-22)](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22)
+- [Appendix E. Survey 4: the vault (2026-12-22)](#appendix-e-survey-4-the-vault-2026-12-22)
+- [Appendix F. Survey 5: the host's locks (2026-12-27)](#appendix-f-survey-5-the-hosts-locks-2026-12-27)
 
 The user's guide has the commands and configuration keys in full. Its
 sections [Running a multiuser system](USERS-GUIDE.md#running-a-multiuser-system),
@@ -486,6 +488,8 @@ root; a multiuser system tightens it at its start (section 4.3).
 | Command histories (`*history.txt`) | the root, and users' own volumes | 0600 (an older govax made the console's 0644) | The commands SYSTEM and the host's account typed at the console. |
 | Print queue directories | `vax.printer.*.queue` | 0700, files 0600 | Print jobs waiting for the host's print command. |
 | Container list (`containers.json`) | the root | yours to make; refused if group or others may write it | The containers an operator may attach by name, and their host files (section 1.3). |
+| Host log (`govax-host.log`, and the one before it, `.old`) | the root | 0600 | Which host file was locked, what govax couldn't do for it, and which process held it. |
+| Lock records | `~/.govax/holders` | directory 0700, records 0600 | A record for each lock a running govax holds: the host file, the process, the profile. Read only to tell the operator who holds a file; a false one misleads that message and nothing else. |
 
 ### 4.2 Could someone damage these files?
 
@@ -504,6 +508,8 @@ root; a multiuser system tightens it at its start (section 4.3).
   - A **root that already existed** when govax first used it (one you
     made for `vax.root`) keeps the mode it had until a multiuser system
     starts.
+- **Two govax programs** at once can't damage a container or these
+  files: each locks what it writes (section 4.4).
 - **A damaged authorization or queue file** stops govax at start rather
   than being guessed at. Keep a backup of the root.
 
@@ -542,6 +548,27 @@ or a web key that others may read, and tells you the `chmod` to fix it.
 
 Single-user govax checks nothing at its start: its only user is the host
 account.
+
+### 4.4 The locks on govax's files
+
+A container in a drive is locked on the host for as long as it is there,
+so that no two govax programs write it at once. A program that can write
+it keeps every other govax away from it, and programs that only read it
+share it. INITIALIZE/CONTAINER, `govax tape`, `govax analyze`, and VAULT
+DELETE respect the same locks.
+
+- The locks bind only govax. Another program, `cp` or `rm` among them,
+  can still read, change, or delete a container that is in use.
+- Another host account that may read a container can lock it too, and
+  so keep govax from using it. Keep containers 0600.
+- Some network file systems have no locks. govax uses a container there
+  all the same, and says so on the console and in the host log
+  (`%GOVAX-W-NOLOCK`). Be sure that only one govax uses it.
+
+A user whose command is refused because of a lock is told only that the
+container is in use, or that the queue manager can't start. The host file
+and the process that holds it are told to the console, OPA0:, and to the
+host log, never to a remote terminal, an operator's included.
 
 ---
 
@@ -818,7 +845,7 @@ minute or two after it changes, and reports `%GOVAX-I-CERTRELOADED`
 ## 7. The risks that remain
 
 After the surveys' fixes, these risks remain for a system open to the
-internet. Each is an open or accepted finding in Appendix B, D, or E.
+internet. Each is an open or accepted finding in an appendix.
 
 - **Some failures can't be caught.** A panic in a command now ends
   only that command, but Go can't recover from running out of memory.
@@ -843,6 +870,8 @@ internet. Each is an open or accepted finding in Appendix B, D, or E.
 - **The vault holds what users write.** Each user can fill up to
   `vax.vault.limit` reels of `vax.vault.capacity` bytes on the host's
   disk (S4-1). Size both to the host.
+- **Nothing protects a container on a file system without locks** from
+  a second govax (S5-5). Keep containers on a local disk.
 - **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
   can halt govax. That is the trust `CMKRNL` means on VMS too.
 - **Operators' messages can come in a flood.** A user can send
@@ -864,6 +893,7 @@ internet. Each is an open or accepted finding in Appendix B, D, or E.
 | [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
+| [5](#appendix-f-survey-5-the-hosts-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
 
 ### A.2 How a survey is done
 
@@ -1991,3 +2021,111 @@ after a refused reel to a person (`vaultNeed`).
 | S4-5 | None needed | vault's `TestPathStaysInside`, `FuzzPath` |
 | S4-6 | None needed | multitest's `TestVaultDriveProtection204`, `TestVaultCommand204`, `TestVaultMount204` |
 | S4-7 | `vaultNeed` gives no need after a refused reel | multitest's `TestVaultVolumeSet204` |
+
+---
+
+## Appendix F. Survey 5: the host's locks (2026-12-27)
+
+### F.1 Scope
+
+govax locks each container in a drive, and its other host files, against
+other govax programs on the host, and tells the console and a host log
+when a lock keeps it from something (section 4.4). The survey asked:
+
+- What can a remote user learn of the host from a refusal?
+- Can a user cause a refusal for others, or fill the console or the host's
+  disk with reports?
+- Can a container still be written by two programs, or written over while
+  it is in use?
+- Can the records of who holds a lock, or the log, be used against govax?
+
+It is not about the host account itself, which can do anything to these
+files (section 2.4).
+
+### F.2 What was looked at
+
+- **What the user is told.** Every message made from a refused lock was
+  traced from its source. A container was held by another program, and
+  the queue manager's lock too, while two remote users, an operator and
+  SYSTEM with every privilege, asked for them five times each with every
+  operator class enabled. Their terminals and `OPERATOR.LOG` were searched
+  for the host's paths, the process ID, and the profile
+  (`TestLockSecurity207`).
+- **Every opener of a container**: attaching, mounting, INITIALIZE, the
+  analyses, the tape commands, the probes' exchange volumes, the vault,
+  and the stackers, each run against a container that was held.
+- **The reports.** How often they repeat, what decides that two are the
+  same, and what a file's name can write to the console or the log.
+- **The records and the log**: their modes, their sizes, what is done with
+  a damaged record or one left by a crash.
+- **Waits.** Where govax waits for a lock instead of being refused.
+
+### F.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S5-1 | Medium | Two govax programs could write one container, and INITIALIZE/CONTAINER could write over one in use | Fixed |
+| S5-2 | Low | A file spelled in many ways was reported each time | Fixed |
+| S5-3 | Low | A host account that may read a container can lock it | Accepted, guidance |
+| S5-4 | Info | A wait for a lock stops the whole system | Accepted |
+| S5-5 | Info | A file system without locks protects nothing | Accepted, reported |
+| S5-6 | Info | A remote user learns that a file is in use by another govax | Accepted |
+| S5-7 | Info | Nothing else of the host reaches a remote user | — |
+| S5-8 | Info | The records and the log are owner-only, bounded, and decide nothing | — |
+
+**S5-1. Two writers (Medium, fixed).** Only the system volume was
+locked. Any other container could be mounted for writing by two govax
+programs, each writing its own picture of the volume, which damaged it
+within a few files. INITIALIZE/CONTAINER wrote over a container that was
+mounted, in the same session or another, and VAULT DELETE and the `govax
+tape` commands changed one another program had. Each now takes the
+container's lock first and is refused if it is held. INITIALIZE also asks
+its own session's drives, which holds where the host has no locks.
+
+**S5-2. Many reports (Low, fixed).** A repeated refusal is reported once
+in five minutes, so that a user can't fill the console. The rule compared
+the path as it was typed, so a user allowed to name host files could have
+one file reported any number of times, as `./A`, `././A`, and so on. It
+now compares the full path. The log starts anew past 1 MB and keeps one
+old copy.
+
+**S5-3. A lock from another account (Low, accepted).** On macOS and Linux
+a file that a program can open for reading can be locked by it. Another
+host account that may read a container could hold its lock and keep govax
+from mounting it. govax makes containers 0600, and a multiuser system
+checks them at its start (section 4.3), so this needs a container that
+was shared on purpose.
+
+**S5-4. Waits (Info, accepted).** A change to the authorization or queue
+file waits for another govax's change to end, and nothing else in the
+system runs meanwhile. Only a program of the host account can hold those
+locks for long. A wait of five seconds is reported to the host log and to
+standard error, with the process that holds the lock.
+
+**S5-5. No locks (Info, accepted, reported).** Refusing a container on a
+file system that has no locks would make it unusable, so govax goes on
+and reports it.
+
+**S5-6. That a file is in use (Info, accepted).** The user's message says
+"in use by another govax session". It is about a container the user may
+name already, by a host path or a name in the container list, and without
+it the refusal would make no sense.
+
+**S5-7. What a remote user sees (Info).** No path, process ID, or profile
+reached either remote user. The reports are not operator messages, so no
+operator class and no `OPERATOR.LOG` has them.
+
+**S5-8. The records and the log (Info).** Both are made owner-only. A
+record is read only after a lock is refused, to a limited size. A damaged
+one is passed over, and one whose process has ended is deleted. Control
+characters in what they name are shown as `?`, so that a file's name can't
+write to the console's terminal or make a false line in the log.
+
+### F.4 Actions taken
+
+| Finding | Change | Tests |
+| --- | --- | --- |
+| S5-1 | A lock held by each attachment (`rms.MountTable.claim`), `hostlock.Guard` | rms's `TestContainerLock`, dclcmd's `TestMountContainerBusy`, `TestInitializeContainerBusy`, `TestVaultBusy`, sysman's `TestContainerStepBusy`, cmd/govax's `TestHostCommandsBusy` |
+| S5-2 | Reports compared by full path (`hostdiag`'s `full`) | hostdiag's `TestLocked`, `TestLockedSpellings` |
+| S5-7 | None needed | multitest's `TestLockSecurity207` |
+| S5-8 | None needed | hostlock's `TestHolders`, `TestHoldersDamaged` |

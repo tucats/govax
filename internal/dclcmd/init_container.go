@@ -44,6 +44,14 @@ import (
 //
 // A failure is reported by initFailure.
 func (c *Context) InitializeContainer(path string, blocks uint32, label string, clusterSize uint16, devType string) error {
+	return c.initializeContainer(path, blocks, label, clusterSize, devType, rms.ContainerSpace{})
+}
+
+// initializeContainer is InitializeContainer with space, the one way to
+// rms's from the commands.
+func (c *Context) initializeContainer(path string, blocks uint32, label string, clusterSize uint16, devType string,
+	space rms.ContainerSpace,
+) error {
 	// Asked before the lock is tried, for a file system without locks.
 	if c.Mounts != nil {
 		if _, ok := c.Mounts.AttachedTo(path); ok {
@@ -51,7 +59,7 @@ func (c *Context) InitializeContainer(path string, blocks uint32, label string, 
 		}
 	}
 
-	if err := rms.InitializeContainer(path, blocks, label, clusterSize, devType); err != nil {
+	if err := rms.InitializeContainerWith(path, blocks, label, clusterSize, devType, space); err != nil {
 		return c.initFailure(err, path)
 	}
 
@@ -145,9 +153,5 @@ func (c *Context) InitializeContainerCommand(path string, blocks uint32, label s
 	// The volume is dated by the system's time.
 	space.Clock = c.systemNow
 
-	if err := rms.InitializeContainerWith(path, blocks, label, clusterSize, devType, space); err != nil {
-		return c.initFailure(err, path)
-	}
-
-	return nil
+	return c.initializeContainer(path, blocks, label, clusterSize, devType, space)
 }

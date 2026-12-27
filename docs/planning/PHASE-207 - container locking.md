@@ -247,7 +247,7 @@ will run the Windows check.
    tape`, `govax probe`, the vault, reel stepping. (done 2026-12-27)
 6. **Windows**: `LockFileEx`. (done 2026-12-27)
 7. **Security review**: what a remote user can learn or cause; a survey
-   entry in SECURITY.md.
+   entry in SECURITY.md. (done 2026-12-27)
 8. **Documents**, the author's hands-on check, the close-out.
 
 Subtasks 2 and 3 don't depend on container locks and could be done alone.
@@ -355,6 +355,14 @@ corevms, and Phase 87's follow-up marked resolved.
 - 2026-12-27: subtask 6 checked by the author on Windows (arm64):
   hostlock's tests pass, and two sessions with one container behave as
   on macOS, a killed session's lock gone with it.
+
+- 2026-12-27: subtask 7, SECURITY.md's Survey 5 (Appendix F) and
+  section 4.4. It found that a report was compared with the last by the
+  path as typed, so one file could be reported any number of times by
+  spelling it in new ways, and that INITIALIZE/CONTAINER's look at its
+  own session's drives, for a host without locks, wasn't on the command's
+  path. Both are fixed. multitest's `TestLockSecurity207` holds what two
+  remote users see.
 
 ## Where things stand
 

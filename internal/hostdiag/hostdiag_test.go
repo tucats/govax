@@ -156,3 +156,19 @@ func TestNil(t *testing.T) {
 		t.Error("a nil Reporter reported")
 	}
 }
+
+// TestLockedSpellings: a file spelled another way is no new one to
+// report, and the report names it in full.
+func TestLockedSpellings(t *testing.T) {
+	r := &Reporter{}
+	path := file(t, "w.dsk")
+	dir, name := filepath.Split(path)
+
+	if got := r.Locked(dir+"././"+name, "x"); len(got) == 0 || !strings.Contains(got[0], `"`+path+`"`) {
+		t.Errorf("the report: %q", got)
+	}
+
+	if got := r.Locked(dir+"./"+name, "x"); got != nil {
+		t.Errorf("reported again: %q", got)
+	}
+}

@@ -3,6 +3,7 @@ package hostdiag
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -60,6 +61,7 @@ func (r *Reporter) Locked(path, why string) []string {
 		return nil
 	}
 
+	path = full(path)
 	holders := hostlock.Holders(path)
 	lines := append([]string{"%" + vmserrors.New(vmserrors.GOVAX_HOSTLOCK, quote(path)).Error(), reason(why)}, r.holderLines(holders)...)
 
@@ -79,6 +81,8 @@ func (r *Reporter) Obtained(path string) {
 		return
 	}
 
+	path = full(path)
+
 	r.mu.Lock()
 	t := r.told["lock "+path]
 	delete(r.told, "lock "+path)
@@ -95,6 +99,8 @@ func (r *Reporter) NoLocks(path string) []string {
 	if r == nil {
 		return nil
 	}
+
+	path = full(path)
 
 	return r.report("none "+path, "", []string{
 		"%" + vmserrors.New(vmserrors.GOVAX_NOLOCK, quote(path)).Error(),
@@ -208,6 +214,16 @@ func (r *Reporter) holder(h hostlock.Holder) string {
 	}
 
 	return text + ", since " + vmsTime(h.Since.Local(), "15:04")
+}
+
+// full is path in full, so that the log says which file it was, and a file
+// spelled another way is no new one to report.
+func full(path string) string {
+	if abs, err := filepath.Abs(path); err == nil {
+		return abs
+	}
+
+	return path
 }
 
 func reason(why string) string { return "-GOVAX-I-REASON, " + why }
