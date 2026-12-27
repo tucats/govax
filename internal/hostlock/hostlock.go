@@ -1,24 +1,3 @@
-// Package hostlock takes an advisory lock on a host file, so that two
-// govax sessions don't both write one ODS-2 container (docs/planning/PHASE-87 -
-// system volume.md, Decision 7).
-//
-// A container is a volume's blocks in a host file. A session that mounts
-// it keeps its own picture of the volume in memory (the allocation
-// bitmap, file headers, directories), and writes it back as it goes. Two
-// sessions writing one container would each overwrite what the other
-// wrote, and the volume would soon be damaged. So a session that mounts a
-// container for writing first takes this lock on it; a second session
-// finds it taken, and mounts the container read-only instead.
-//
-// The lock is "advisory": it stops only programs that ask for it, which
-// govax always does, and it doesn't stop a read. It belongs to the open
-// file it was taken through, so it goes when Close is called or when the
-// process ends, however it ends: a session that crashes leaves no lock
-// behind. Two Locks on one file conflict even within one process, so a
-// test can play two sessions.
-//
-// On Unix (macOS, Linux, the BSDs) it is flock(2). On other systems
-// TryLock always succeeds and locks nothing (lock_other.go).
 package hostlock
 
 import (

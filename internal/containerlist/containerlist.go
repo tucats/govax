@@ -1,34 +1,3 @@
-// Package containerlist reads containers.json, the administrator's list
-// of the container files an operator may attach to a disk drive by name
-// (docs/planning/PHASE-191 - containers and devices.md, Decision 6).
-//
-// The file lives in the profile's root. Without it, SYSMAN's CONTAINER
-// ATTACH and MOUNT/CONTAINER take a host path, and need host access to
-// do so; with it, they take only a name the list gives, and the list
-// says which host file that is. It is a JSON object from names to
-// entries:
-//
-//	{
-//	    "mydata.dsk": "disks/mydata.dsk",
-//	    "reference":  {"path": "/srv/vms/ref.dsk", "write": false},
-//	    "weekly":     {"path": "tapes/weekly.tap", "class": "tape"}
-//	}
-//
-// An entry is a path, relative to the root unless absolute (or starting
-// with ~/), or an object with that path, "write", false for a container
-// always attached write-locked, and "class", "disk" or "tape" in any
-// case, for a container that may go only in that kind of drive
-// (internal/containerkind). Names are compared without regard to case,
-// as DCL upper-cases a parameter not quoted.
-//
-// The list fails closed: one that can't be read, isn't such an object,
-// names a container twice (in any case), has an entry it doesn't know
-// or a class that is neither,
-// or that another host account may write, is an error, and the caller
-// refuses every name rather than taking paths. It is read at each use,
-// so that an administrator's change counts at once.
-//
-// A leaf: it imports only hfs's path rule and containerkind's classes.
 package containerlist
 
 import (

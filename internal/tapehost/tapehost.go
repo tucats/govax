@@ -1,21 +1,3 @@
-// Package tapehost is a labeled tape on the host (docs/planning/PHASE-203
-// - tapes milestone.md, Decision 2): a tape image, a .tap file in simh's
-// format, opened with no VAX running, its ANSI files listed, copied off
-// to host files, and a new labeled tape built from host files. It is
-// what "govax tape files", "extract", and "build" do.
-//
-// It writes no tape code of its own. A reel is attached to a tape drive
-// of a mount table of its own, as SYSMAN's CONTAINER ATTACH would attach
-// it, and from then on every operation is rms's: INITIALIZE's
-// (MountTable.InitializeTape), MOUNT's labeled mount
-// (MountTable.MountTapeLabeled), DIRECTORY's listing (Session.Directory),
-// and COPY's copy to and from a tape (Session.CopyTape). So the labels,
-// record formats, and blocks are the ones the VAX side writes, and a
-// tape built here is the tape COPY would have written.
-//
-// A note for a reader new to Go: a package's doc comment, like this
-// one, comes before its package clause; the functions a package exports
-// are the ones whose names start with a capital letter (Open, Build).
 package tapehost
 
 import (

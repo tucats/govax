@@ -1,29 +1,3 @@
-// Package damage makes the problems ANALYZE/DISK_STRUCTURE finds, on
-// purpose, in a govax volume's container: a header whose checksum is
-// wrong, a storage bitmap that disagrees with the files, a directory entry
-// naming a file that isn't there, a file no directory names, and the rest
-// (docs/planning/PHASE-163 - ANALYZE DISK_STRUCTURE.md, subtask 2). The
-// tests of internal/anldisk and the ANALYZE command use it, and so does the
-// Phase 163 probe's generator (testdata/ana163), which damages volumes for
-// VMS's own ANALYZE/DISK_STRUCTURE to judge.
-//
-// It works on the container's raw blocks, as a crash or a failing disk
-// would, never through RMS or ods2's volume package: the point is to make
-// states the file system itself would never leave. A volume is opened with
-// Open, edited, and closed; it must not be mounted while it is edited.
-//
-// A short tour of what is edited, for a reader new to ODS-2 (Files-11
-// On-Disk Structure Level 2). Block 1 is the home block, which says where
-// the index file, INDEXF.SYS, is. INDEXF.SYS holds the index file bitmap
-// (one bit per file number, set while the number is in use) and then one
-// 512-byte file header per file number. A header names its file (the FID:
-// the file number, a sequence number bumped each time the number is
-// reused, and a relative volume number), and its map area lists the
-// file's extents ("retrieval pointers": a count of blocks and the logical
-// block, LBN, where they start). Its ident area holds the name and the
-// dates. BITMAP.SYS, the storage bitmap, has a bit per cluster of blocks,
-// set when the cluster is free. A directory is a file of 512-byte blocks
-// of records, each a name and its versions' FIDs.
 package damage
 
 import (

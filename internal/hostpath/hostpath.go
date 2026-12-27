@@ -1,28 +1,3 @@
-// Package hostpath is the one place govax reads a host path the way a
-// person writes one: a leading "~" for a home directory, as a shell
-// expands it, and a relative path from a directory the caller names.
-//
-// Every place a host file is named goes through it: a DCL file name RMS
-// places on the host (rms.Session.Side, which HFSRTL and every command
-// share), a container or reel put in a drive (rms.MountTable.Attach,
-// for CONTAINER ATTACH, MOUNT/CONTAINER, --attach, and a script's ATTACH
-// REEL), a configuration key's path (hfs.FromRoot), the files a terminal
-// script or probe names (termscript), and govax's own command line
-// (ExpandArgs, from cmd/govax's main).
-//
-// The rules, by host:
-//
-//   - "~" alone, or followed by a separator, is the user's home
-//     directory (os.UserHomeDir: $HOME on macOS and Linux, %USERPROFILE%
-//     on Windows). The separator is "/" everywhere, and "\" too on
-//     Windows, where both separate a path.
-//   - On macOS and Linux, "~name" (alone or before a "/") is the home
-//     directory of the user called name, as the shells have it. Windows'
-//     shells have no such form, so there it is an ordinary name.
-//   - Anything else is left as it is: a "~" later in a path (Windows'
-//     short names, PROGRA~1) means nothing special.
-//
-// It is a leaf: it imports nothing of govax's (TestLeaf).
 package hostpath
 
 import (

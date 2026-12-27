@@ -1,36 +1,3 @@
-// Package containerkind tells a disk container from a tape reel: what a
-// host file holds, read from its first bytes, and the class an
-// administrator gives a container in containers.json.
-//
-// A container is a host file that govax puts in a drive (rms's
-// attach.go). A disk drive's holds a Files-11 volume, 512-byte blocks
-// with a home block in the second; a tape drive's is a reel in the SIMH
-// tape image format (docs/planning/TAPE-FORMAT.md), records and tape
-// marks each framed by length words. Put one in the other kind of drive
-// and the first write ruins it: INITIALIZE of a tape writes its label
-// over a disk's boot and home blocks, and INITIALIZE of a disk writes a
-// volume over a tape's records.
-//
-// Identify looks at a file and says which it is when the bytes leave no
-// doubt, and Unknown otherwise:
-//
-//   - a disk: "DECFILE11" (ODS-1's DECFILE11A or ODS-2's DECFILE11B) in
-//     the format field of a home block at block 1, where INITIALIZE puts
-//     it, or a raw CD-ROM's sector dump (IsRawCD). The checksums aren't
-//     asked: a disk whose home block is damaged is still a disk, worth
-//     protecting;
-//   - a tape: a record first, and the objects after it, as many as
-//     tapeObjects, well-formed, or ending at the end of the medium. A
-//     disk's first bytes are never that by chance: the length words that
-//     frame a record must agree, object after object.
-//
-// What is neither is Unknown: an empty file, which is a blank reel (and
-// a disk of no blocks, which nothing can use), a container that is all
-// zeros (to a tape drive, nothing but tape marks), or one holding raw
-// data. Nothing in those is lost to a write, so they aren't refused; a
-// container list's class covers them when it matters.
-//
-// A leaf: it imports only tapeimage, for the tape format's walk.
 package containerkind
 
 import (

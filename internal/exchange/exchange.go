@@ -1,17 +1,3 @@
-// Package exchange builds and empties a probe run's container exchange
-// (docs/planning/PHASE-178 - running probes.md, Decision 3): an ODS-2
-// volume in a host file, holding each probe's files in a directory named
-// for the probe, which the run's connection attaches to the VAX and VMS
-// mounts. Before the run govax writes the files a probe sends; after it,
-// with the VAX stopped, govax copies off the files the probe fetches.
-//
-// The volume is read and written through internal/rms, as govax's own
-// MOUNT, COPY, and CREATE/DIRECTORY do, so the files are the ones VMS
-// would make: a text file as variable-length records, a binary one
-// (BINARY in the probe file) byte for byte. Each probe's directory and
-// files give the world every access, so that a script that logs in as
-// another account (Phase 177's LOGIN) can still read and write them;
-// govax's choice, since VMS has no say in it.
 package exchange
 
 import (
