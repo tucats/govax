@@ -152,7 +152,7 @@ func mount(env *corevms.Environment, argv []uint32) (uint32, error) {
 	}
 
 	if env.System == nil || env.System.Volumes == nil {
-		return report(env, 0, vmserrors.MOUNT_BADPARAM), nil
+		return ssUnsupported, nil
 	}
 
 	items, status := decodeMountItems(env, list)

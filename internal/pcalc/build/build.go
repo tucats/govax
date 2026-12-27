@@ -140,14 +140,14 @@ func (i includes) OpenInclude(name string, _ *source.File) (*source.File, error)
 }
 
 // OpenModule reads the system definitions' module, as
-// SYS$LIBRARY:PLISYSDEF.TLB holds it.
+// SYS$LIBRARY:PLIGSYSDEF.TLB holds it.
 func (i includes) OpenModule(module string, _ *source.File) (*source.File, error) {
 	text, ok := sysdef.Module(module)
 	if !ok {
 		return nil, fmt.Errorf("%w %s", source.ErrNoModule, module)
 	}
 
-	return &source.File{Spec: "SYS$LIBRARY:PLISYSDEF.TLB(" + module + ")", Lines: text}, nil
+	return &source.File{Spec: "SYS$LIBRARY:PLIGSYSDEF.TLB(" + module + ")", Lines: text}, nil
 }
 
 // lines is a file's text as its records.
