@@ -42,6 +42,19 @@ is a Go module of its own, since only `internal/rms` may import `ods2`:
 
 Its `main.go` describes the checks and the options.
 
+## flake
+
+`tools/flake` runs one test many times under stress, to reproduce a failure
+that comes only on a loaded host (`docs/planning/PHASE-208 - flaky
+tests.md`):
+
+    go run ./tools/flake -run '^TestName$' -n 200 -p 36 ./internal/webline
+
+`-p` is how many copies run at once, `-stall 300ms` stops each copy at
+random for up to that long, `-procs` sets each copy's GOMAXPROCS, `-race`
+builds with the race detector, and `-first` stops at the first failure. The
+output of every failed copy is kept. It runs on macOS and Linux.
+
 ## ttdriven
 
 `tools/ttdriven` puts the host's terminal on a driven Terminal, govax its
