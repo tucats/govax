@@ -1,28 +1,3 @@
-// Package rtlbuild makes one of govax's run-time libraries, FTNRTL.EXE or
-// PLIGRTL.EXE, from its MACRO-32 sources: it assembles each module with
-// internal/asm and links them into a shareable image with internal/link,
-// as these commands would for FTNRTL:
-//
-//	$ MACRO FTN_VECTOR
-//	$ MACRO FTN_CONTROL
-//	  ... each module the options file names ...
-//	$ LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS
-//
-// The options file names the modules; each comes from <SourceDir>/<name>.mar.
-// Everything that would vary from build to build (the modules' creation
-// time, the link time) is fixed, and the assembler's and linker's names
-// carry the govax version Build is given, so the same sources and version
-// always make the same image, byte for byte, and the committed image can
-// be checked against them (internal/buildver: the generator gives the
-// version the committed image names, unless the image changed). /NOSYSLIB keeps VMS's libraries out of it: the
-// image's references (LIB$PUT_OUTPUT, the system services) resolve
-// through govax's own tables, wherever it's built.
-//
-// Each library's own build package (internal/ftnrtl/build,
-// internal/plirtl/build) describes it with a Library and calls Build. This
-// is a package of its own, not part of either library's package, because it
-// needs the LINK command's symbol tables (dclcmd.GovaxSymbols), and dclcmd
-// needs the libraries' packages to find their images.
 package rtlbuild
 
 import (

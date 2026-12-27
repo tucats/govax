@@ -1,28 +1,3 @@
-// Package embedzip keeps a package's embedded files compressed in the
-// govax executable (docs/planning/PHASE-160 - a smaller image.md).
-//
-// Go's //go:embed stores files as they are: every byte of a help file or
-// a MACRO source is in the binary uncompressed. Go can't compress them
-// while it builds, so a compressed copy has to exist before the build.
-// govax does that with a build tag:
-//
-//   - A package that embeds files keeps its //go:embed of the files
-//     themselves in a file built without the tag ("//go:build
-//     !govax_zip"), so "go build", "go test", and "go install" work from
-//     a fresh clone with no extra step, and are never stale.
-//   - A second file, built with the tag ("//go:build govax_zip"),
-//     embeds one archive, embed.zip, and serves it with Open.
-//   - cmd/govax/build.sh runs "go run ./internal/embedzip/gen", which
-//     writes each package's embed.zip from the package's own files (with
-//     Build), then builds with "-tags govax_zip". The archives are never
-//     committed (.gitignore).
-//
-// Either way the package exports an fs.FS with the same names and the
-// same bytes; gen's test holds every archive to the files it is made
-// from. A file is decompressed each time it is opened, which costs about
-// a millisecond for the largest.
-//
-// The package is a leaf: it imports only the standard library.
 package embedzip
 
 import (

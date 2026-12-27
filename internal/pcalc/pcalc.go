@@ -1,34 +1,3 @@
-// Package pcalc is PCALC.EXE, fcalc's scientific calculator (internal/fcalc)
-// rewritten in VAX-11 PL/I: the PL/I program's milestone
-// (docs/planning/PHASE-133 - PLI milestone.md), which govax ships on its
-// system volume beside fcalc, as a tool and as an example of a whole PL/I
-// program (docs/PLI-MANUAL.md, section 18).
-//
-// Its sources are here, a pair of files for each of fcalc's modules but the
-// last, the main program:
-//
-//	src/*.pli           the external procedures, commented for a reader
-//	                    learning PL/I
-//	src/*.inc           what other files need from each: its constants,
-//	                    structures' templates, ENTRY declarations, and
-//	                    EXTERNAL state, read by %INCLUDE (PL/I has no
-//	                    modules)
-//	src/compiles.txt    the order they are compiled in, fcalc's
-//	buildpcalc.com      the DCL procedure that builds PCALC.EXE on govax
-//	pcalc.exe           the image, generated from the sources and committed
-//
-// "go generate ./internal/pcalc" rebuilds pcalc.exe with govax's own
-// compiler, assembler, and linker (internal/pcalc/build, the code the PLI and
-// LINK commands use), and a test checks that the committed image is what the
-// sources build. The image is committed rather than built as govax starts
-// because compiling PCALC's 15,000 lines takes seconds; on the system volume
-// it is SYS$SYSTEM:PCALC.EXE from the first start (internal/sysvol), and the
-// sources, in SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC], build it again with
-// BUILDPCALC.COM.
-//
-// internal/console's TestPcalcMilestone runs PCALC on fcalc's scripts
-// (testdata/fcalc) in every mode the compiler has; testdata/pcalc holds the
-// twin drivers that held each file to fcalc's module as the port went.
 package pcalc
 
 import (

@@ -1,9 +1,3 @@
-// Command mkfcalc builds FCALC.EXE from its sources and writes it to
-// fcalc.exe, beside them; "go generate ./internal/fcalc" runs it.
-//
-// An image is written only when what builds it changed, and is then
-// stamped with the govax version in cmd/govax/tools/buildver.txt
-// (internal/buildver, docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (

@@ -1,18 +1,3 @@
-// Package build makes govax's run-time library images from their
-// sources (internal/rtlimage) and checks them. Build assembles each MACRO
-// module with the RTLSHIM macros and links them into a shareable image,
-// as a library's build procedure does:
-//
-//	$ LIBRARY/CREATE/MACRO RTLSHIM RTLSHIM
-//	$ MACRO LIB_VECTOR+RTLSHIM/LIBRARY
-//	  ... each module LIBRTL.OPT names ...
-//	$ LINK/SHAREABLE=LIBRTL/NOSYSLIB/NOTRACEBACK LIBRTL/OPTIONS
-//
-// The work is internal/rtlbuild's, which FTNRTL's and PLIGRTL's builds
-// share. Check holds an image to what it must be: VMS's symbols at VMS's
-// offsets, and behind each entry a stub for a routine govax has in Go, or
-// a routine in VAX code for one it doesn't
-// (docs/planning/PHASE-175 - RTL images.md, B.7).
 package build
 
 import (

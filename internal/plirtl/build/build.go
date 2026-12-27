@@ -1,15 +1,3 @@
-// Package build makes PLIGRTL.EXE from its sources (internal/plirtl):
-// it assembles each MACRO module and links them into a shareable image, as
-// these commands would:
-//
-//	$ MACRO PLIRTL_VECTOR
-//	$ MACRO PLIRTL_CONTROL
-//	  ... each module PLIGRTL.OPT names ...
-//	$ LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS
-//
-// The work is internal/rtlbuild's, which FTNRTL's build shares; this
-// package says where the library's sources are and the time its builds
-// record.
 package build
 
 import (

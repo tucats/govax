@@ -1,32 +1,3 @@
-// Package fcalc is FCALC.EXE, a scientific calculator written in Fortran 90:
-// the Fortran 90 program's milestone (docs/planning/PHASE-111 - Fortran 90
-// milestone.md), which govax ships on its system volume as a tool and as an
-// example of a whole program in modules (docs/FORTRAN-MANUAL.md, section 13).
-//
-// Its sources are here, the file a module each but the last, the main
-// program:
-//
-//	src/*.f90           the sources, commented for a reader learning
-//	                    Fortran 90 and numerical programming
-//	src/compiles.txt    the order they are compiled in, a module before
-//	                    any module that USEs it
-//	src/gfortran/       gfortran's twin of FCPLATFORM, the one module that
-//	                    differs between systems (not shipped)
-//	buildfcalc.com      the DCL procedure that builds FCALC.EXE on govax
-//	fcalc.exe           the image, generated from the sources and committed
-//
-// "go generate ./internal/fcalc" rebuilds fcalc.exe with govax's own
-// compiler, assembler, and linker (internal/fcalc/build, the code the
-// FORTRAN, MACRO, and LINK commands use), and a test checks that the
-// committed image is what the sources build. The image is committed rather
-// than built as govax starts because compiling fcalc's 11,000 lines takes
-// seconds; on the system volume it is SYS$SYSTEM:FCALC.EXE from the first
-// start (internal/sysvol), and the sources, in
-// SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC], build it again with BUILDFCALC.COM.
-//
-// testdata/fcalc holds fcalc's scripts and what each prints, which
-// internal/console's TestFcalcMilestone runs fcalc on in every mode the
-// compiler has.
 package fcalc
 
 import (

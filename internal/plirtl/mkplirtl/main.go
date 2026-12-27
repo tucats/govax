@@ -1,9 +1,3 @@
-// Command mkplirtl builds PLIGRTL.EXE from its sources and writes it
-// to plirtl.exe, beside them; "go generate ./internal/plirtl" runs it.
-//
-// An image is written only when what builds it changed, and is then
-// stamped with the govax version in cmd/govax/tools/buildver.txt
-// (internal/buildver, docs/planning/PHASE-195 - build versions.md).
 package main
 
 import (

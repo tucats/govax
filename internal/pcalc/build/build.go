@@ -1,27 +1,3 @@
-// Package build makes PCALC.EXE from its sources (internal/pcalc), with
-// internal/pli, internal/asm, and internal/link, as these commands would
-// (BUILDPCALC.COM's):
-//
-//	$ PLI/G_FLOAT PCPLATFORM
-//	  ... each source in compiles.txt's order ...
-//	$ LINK PCALC,PCPLATFORM,PCMESSAGES,...,PCSTATE
-//
-// Each source is compiled /OPTIMIZE (the default) and /G_FLOAT (PCALC's
-// FLOAT BINARY(53) is G_floating, as fcalc's REAL(8) is), its %INCLUDE
-// files read from the same tree, and its %INCLUDE modules (LIB$FIND_FILE,
-// SYS$NUMTIM) from govax's system definitions, as SYS$LIBRARY:PLISYSDEF.TLB
-// has them. Its MACRO is assembled in memory, as the PLI command assembles
-// it. Everything that would vary from build to build (the compile, assembly,
-// and link times, and the tools' names, which carry govax's version) is
-// fixed, so the same sources always make the same image, byte for byte, and
-// the committed image can be checked against them. The link's symbols are
-// govax's own (dclcmd.BuiltinSources): PLIGRTL from the image built
-// into govax, and LIBRTL, MTHRTL, and LBRSHR from govax's tables, so the
-// image is the same wherever it's built.
-//
-// It is a package of its own, not part of internal/pcalc, because it needs
-// the LINK command's symbol tables, and internal/sysvol, which dclcmd uses,
-// needs internal/pcalc for the image.
 package build
 
 import (

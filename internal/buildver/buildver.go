@@ -1,22 +1,3 @@
-// Package buildver names govax's tools with govax's version, in the
-// objects, images, and libraries they make, and lets the generators that
-// build the committed images and libraries ("go generate") record the
-// version too.
-//
-// govax's version ("1.3-1777", MAJOR.MINOR-BUILD) lives in
-// cmd/govax/tools/buildver.txt. The govax program learns it when it is
-// built (cmd/govax/build.sh passes it to Go's linker), and gives it to
-// dclcmd, whose MACRO, FORTRAN, PL/I, SET COMMAND, LINK, and LIBRARY
-// commands name themselves with it, as VMS's tools name theirs ("VAX
-// MACRO V5.4-3", a linker identification "05-13", "VAX-11 Librarian
-// V04-00"), and to the machine, for LBRSHR's routines. A generator is a
-// program of its own, so it reads the file (Current).
-//
-// The committed files are stamped only when they change (Generate,
-// Stamp): a generator rebuilds an image or library with the version the
-// committed one already records (Of), and keeps it if nothing differs. So
-// a file names the govax build that last built it, and raising the build
-// number changes none (docs/planning/PHASE-195 - build versions.md).
 package buildver
 
 import (

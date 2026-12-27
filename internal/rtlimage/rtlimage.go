@@ -1,35 +1,3 @@
-// Package rtlimage is govax's run-time library images: LIBRTL.EXE,
-// MTHRTL.EXE, LBRSHR.EXE, and the others VMS keeps in SYS$SHARE, as
-// shareable images govax links from MACRO-32 sources
-// (docs/planning/PHASE-175 - RTL images.md). Each has VMS's transfer
-// vector, every routine at the offset VMS's image has it, so a program
-// linked against VMS's library runs against govax's. Behind most entries
-// is a stub whose XFC hands the call to the routine's Go version
-// (internal/librtl, internal/mthrtl, ...), by a key naming the library
-// and the offset (corevms/rtlkey.go). A routine moved to VAX code is
-// simply that routine in the sources.
-//
-// The images run only on govax: the XFC means nothing on a real VAX.
-//
-// The package holds, for every library:
-//
-//	src/rtlshim.mar       the macros the sources are made of: the
-//	                      vector's entries and the stubs
-//	src/<prefix>_*.mar    the library's modules (lib_vector.mar,
-//	                      lib_shims.mar, ...)
-//	<name>.opt            the LINK options that make the image
-//	build<name>.com       the DCL procedure that builds it on govax
-//	<name>.exe            the image, built from them and committed
-//
-// "go generate ./internal/rtlimage" rebuilds every image with govax's own
-// assembler and linker (internal/rtlimage/build, over internal/rtlbuild),
-// and a test checks that each committed image is what its sources build
-// and that its vector matches VMS's and govax's Go routines.
-//
-// The package is a leaf: it only embeds the files and finds an image by
-// name, so the image locator (internal/builtinimage) and the system
-// volume (internal/sysvol) can read them without importing the libraries'
-// Go routines.
 package rtlimage
 
 import (

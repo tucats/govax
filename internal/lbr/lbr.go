@@ -1,37 +1,3 @@
-// Package lbr reads and writes VMS librarian files: object libraries
-// (.OLB), shareable image symbol table libraries (IMAGELIB.OLB), macro
-// libraries (.MLB), help libraries (.HLB), and text libraries (.TLB) all
-// share one format (docs/planning/PHASE-30.md, subtask 3; the writer is
-// docs/planning/PHASE-28.md's subtask 6, write.go and input.go, and update.go's
-// Updater changes a library in place for the LBR$ routines, docs/planning/PHASE-90
-// - VMS help.md's subtask 11). It reads a library
-// from its bytes and writes one as bytes; callers find, read, and write
-// the file. It imports only internal/obj, to read object modules' names
-// and symbols, internal/vmsimage, to read a shareable image's global
-// symbol table (shareable.go), and internal/vmsdef, for times.
-//
-// The format comes from VMS 7.3's librarian sources
-// (vmssrc_archive/v73/lbr/lis/lbr.sdl, getput.lis, openclose.lis, subs.lis,
-// and vest_lbr/lis/lbrusr.sdl):
-//
-//   - Block 1 is the library header ($LHDDEF), which ends with one index
-//     descriptor ($IDDDEF) for each of the library's indexes. An object
-//     library has two: module names, and the global symbols the modules
-//     define.
-//   - Each index is a B-tree of 512-byte index blocks ($INDEXDEF). An entry
-//     is an RFA (a VBN and a byte offset) and a key. In an upper-level
-//     block, the RFA's offset is ^XFFFF and its VBN is the child block,
-//     whose highest key the entry's key is. In a leaf block, the RFA is
-//     where the key's module starts.
-//   - Modules are stored as records in a chain of data blocks ($DATADEF):
-//     a record is a length word and its bytes, word-aligned, and may run
-//     on into the next block of the chain. A module starts with the
-//     librarian's module header ($MHDDEF), then its own records, and ends
-//     with a three-byte end-of-text record.
-//   - A data-reduced library (LHD$L_DCXMAPVBN nonzero) keeps every record
-//     after the module header compressed with the DCX facility (dcx.go).
-//
-// The old (VMS V1) library format isn't supported.
 package lbr
 
 import (

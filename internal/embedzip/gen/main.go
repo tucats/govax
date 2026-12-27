@@ -1,15 +1,3 @@
-// Command gen writes each package's embed.zip, the compressed copy of its
-// embedded files that cmd/govax/build.sh's build embeds (internal/embedzip;
-// docs/planning/PHASE-160 - a smaller image.md). Run it from the repository's
-// root, built without the govax_zip tag:
-//
-//	go run ./internal/embedzip/gen
-//
-// It reads each package's files through the package itself: built without
-// the tag, the package's exported file system is its //go:embed of the
-// files themselves, so the archive holds exactly what that directive
-// names, and the patterns live in one place (the package's
-// embed_files.go). An archive is rewritten only when its bytes change.
 package main
 
 import (

@@ -1,39 +1,3 @@
-// Package link is govax's VAX linker: it builds a VMS executable image from
-// object modules, as the VMS LINK command does (docs/planning/PHASE-30.md), or a
-// shareable image, as LINK/SHAREABLE does (shareable.go; docs/planning/PHASE-68 -
-// link shareable images.md). It reads
-// modules through internal/obj, so it links govax's objects and real VAX
-// objects alike.
-//
-// Linking follows the VMS 5.0 Linker Utility Manual's chapter 6:
-//
-//   - Pass 1 reads each module's global symbol directory, cluster by
-//     cluster (cluster.go): its program sections (psects), which modules
-//     contribute to by name, and the global symbols it defines and refers
-//     to.
-//   - Allocation groups each cluster's psects into image sections by their
-//     writability, executability, and vector attributes, gives each
-//     cluster its addresses (from 0x200, or the bases the options give),
-//     and then each psect and image section its own.
-//   - Pass 2 runs each module's text information and relocation (TIR)
-//     commands on the linker's stack machine, which stores the module's
-//     bytes, relocated, into the image sections.
-//   - Last, writable pages nothing was stored in become demand-zero, the
-//     fixup section is added, and the image header is written.
-//
-// With traceback (Options.Traceback, LINK's default), pass 2 also runs
-// each module's traceback (TBT) records, whose bytes go into the image's
-// debug symbol table (DST) instead of its sections: the modules' DST
-// records, in link order, with their addresses resolved. The DST follows
-// the image's other blocks, and the header's IHS block points at it (the
-// Linker manual, 7.7 and 7.8). A module's debugger (DBG) records are
-// skipped, unless the link is LINK/DEBUG (Options.Debug): then they go
-// into the DST too, with the TBT records, in record order (docs/
-// PHASE-29.md, subtasks 16 to 20). A symbol the modules refer to but
-// don't define comes
-// from the symbol sources (source.go): an absolute value, or a routine in
-// a shareable image, which a general mode (G^) operand reaches through a
-// cell in the fixup section that the image activator fills in.
 package link
 
 import (

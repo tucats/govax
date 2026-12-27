@@ -1,32 +1,3 @@
-// Package builtinimage is the table of the shareable images built into
-// govax (docs/planning/PHASE-119 - PLI support.md, Decision 14): the
-// run-time libraries of govax's own compilers, FTNRTL.EXE for FORTRAN and
-// PLIGRTL.EXE for PL/I, and DCLSHR.EXE, the routines of DCL commands
-// written as programs (docs/planning/PHASE-154 - native TYPE.md, D.4), so
-// that SYS$SYSTEM:TYPE.EXE, which uses it, runs even when
-// SYS$SHARE:DCLSHR.EXE is missing.
-//
-// Each library is a shareable image committed in its own package
-// (internal/ftnrtl, internal/plirtl, internal/dclshr), which embeds it:
-// the run-time libraries are written in MACRO-32, DCLSHR in PL/I.
-// Two parts of govax need to find them:
-//
-//   - the image activator (RUN), through rms.ImageLocator's Builtin, its
-//     last place to look for a shareable image a program names, after a
-//     logical name, SYS$SHARE, and the host library directory;
-//   - LINK, which resolves a routine's name from a library's global
-//     symbol table without an options file naming the library, asking a
-//     library only about names with its Prefix (FTN$ for FTNRTL), so a
-//     link that uses neither library is as it would be without them.
-//
-// Both read this one table, so a new library is a new row here and
-// nothing else in the locator or LINK changes.
-//
-// The run-time library images VMS keeps in SYS$SHARE (LIBRTL.EXE,
-// MTHRTL.EXE, ...; internal/rtlimage, docs/planning/PHASE-175 - RTL
-// images.md) are built in too, for a run with no system volume: Find
-// gives them to the locator. LINK finds their symbols as it finds VMS's
-// (dclcmd's GovaxSymbols, or the file), not by a prefix here.
 package builtinimage
 
 import (

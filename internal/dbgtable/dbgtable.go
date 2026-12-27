@@ -1,36 +1,3 @@
-// Package dbgtable holds what govax's compilers write into a MACRO file for
-// the tools that read it afterwards (govax's MACRO, the traceback, the
-// debugger), in the forms both compilers can share (docs/planning/PHASE-132 -
-// PLI compiler usability.md, Decision 7).
-//
-// The compilers write MACRO-32 source, and MACRO's records know nothing of the
-// language a program was written in. So a compiler says what it knows in
-// comments, which real MACRO ignores and govax's tools recognize: a marker at
-// the top of the file, each source line as a comment before the code it
-// starts, and (FORTRAN's, in internal/fortran/dbgtable for now) a table of
-// the program's variables.
-//
-// This package has the PL/I compiler's forms. A source line's comment is the
-// form FORTRAN's compiler writes too (macgen.Writer.SourceLineAt): a
-// semicolon, the line's number in five columns (an included line's depth
-// first), two blanks, and the text.
-//
-//	;   12      I = I + 1;
-//	;1  13      DECLARE X FIXED;
-//
-// A PL/I program's code isn't all in source order: a begin block's or an
-// internal procedure's code is its own routine, and a loop's test may follow
-// its body. So the compiler also writes a repeat mark, the number and an
-// equals sign, where code of a line already shown starts again:
-//
-//	;   12=
-//
-// The marker, PLIMarker, has govax's MACRO number the traceback records'
-// lines by these comments and name the routines as VAX-11 PL/I does
-// (PLIRoutine).
-//
-// A leaf package: the compiler writes these forms and the tools read them,
-// and neither should need the other.
 package dbgtable
 
 import (

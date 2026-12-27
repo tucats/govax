@@ -1,26 +1,3 @@
-// Package build makes FCALC.EXE from its sources (internal/fcalc), with
-// internal/fortran, internal/asm, and internal/link, as these commands
-// would (BUILDFCALC.COM's):
-//
-//	$ FORTRAN/G_FLOATING FCPLATFORM
-//	  ... each module in compiles.txt's order ...
-//	$ MACRO FCPLATFORM
-//	  ... each module ...
-//	$ LINK FCALC,FCPLATFORM,FCKINDS,...,FCSTATE
-//
-// Each module is compiled /OPTIMIZE (the default), its module text, which
-// the FORTRAN command would write as a NAME.F90$MOD file, kept in memory for
-// the next modules' USE statements. Everything that would vary from build to
-// build (the compile, assembly, and link times, and the tools' names, which
-// carry govax's version) is fixed, so the same sources always make the same
-// image, byte for byte, and the committed image can be checked against them.
-// The link's symbols are govax's own (dclcmd.BuiltinSources): FTNRTL from
-// the image built into govax, and LIBRTL, MTHRTL, and LBRSHR from govax's
-// tables, so the image is the same wherever it's built.
-//
-// It is a package of its own, not part of internal/fcalc, because it needs
-// the LINK command's symbol tables, and internal/sysvol, which dclcmd uses,
-// needs internal/fcalc for the image.
 package build
 
 import (
