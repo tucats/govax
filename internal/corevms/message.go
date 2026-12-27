@@ -8,8 +8,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// $GETMSG and $PUTMSG (docs/planning/PHASE-26.md subtask 25): the text of a
-// condition value.
+// $GETMSG and $PUTMSG (docs/planning/PHASE-26 - more system services.md subtask
+// 25): the text of a condition value.
 //
 // # Messages
 //

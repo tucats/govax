@@ -7,10 +7,10 @@ import (
 	"github.com/tucats/govax/internal/sched"
 )
 
-// Common event flags across processes (docs/planning/PHASE-46.md, subtask 4): a
-// flag set in a common cluster, by $SETEF, a timer, or a completing
-// request, ends the CEF waits it satisfies in every process associated
-// with the cluster, at once (postFlag, as VMS's SCH$POSTEF), and a
+// Common event flags across processes (docs/planning/PHASE-46 - interprocess
+// comm.md, subtask 4): a flag set in a common cluster, by $SETEF, a timer, or a
+// completing request, ends the CEF waits it satisfies in every process
+// associated with the cluster, at once (postFlag, as VMS's SCH$POSTEF), and a
 // temporary cluster goes when its last associated process does.
 
 // wantCEFWait calls a wait service in env and checks that it waits in CEF.

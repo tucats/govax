@@ -1,6 +1,6 @@
 # The Phase 55 probe: LIBRTL's jackets, items, resources, and timers
 
-These fixtures are `docs/PHASE-55 - LIB service jackets and resources.md`'s
+These fixtures are `docs/planning/PHASE-55 - LIB service jackets and resources.md`'s
 subtask 8. One MACRO program calls every routine the phase adds, case by
 case, and prints what each returned, signaled, and stored. Run on VMS,
 it settles the choices the phase doc's survey marked unconfirmed, and

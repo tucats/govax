@@ -26,11 +26,9 @@ import (
 // packages loosely coupled: depend on the smallest interface/parameter you
 // actually need, not the whole object.
 //
-// Only main RAM is modeled here. The C source's get_address also resolves
-// console ROM, NVRAM, and a "microvax" special range, and falls through to
-// memory-mapped I/O (load_io/store_io) for anything else — those belong to
-// the console (Phase 08) and I/O (Phase 09) subsystems that own that state,
-// so a physical address outside RAM is simply reported as unbacked for now.
+// Besides main RAM, a Memory can hold a console ROM and NVRAM, each at a
+// physical address of its own. There is no memory-mapped I/O: a physical
+// address outside all three is reported as unbacked.
 //
 // frames/vmValid are the Go equivalent of vm.c's global page_map array and
 // VMVALID macro: the free/claimed state of every physical page (frames.go's
@@ -46,12 +44,8 @@ type Memory struct {
 	// here; ram[n] is physical address n.
 	ram []byte
 
-	// ROM/NVRAM are separate byte buffers outside vm.Memory's main RAM,
-	// matching the C source's own rom/nvram globals (reference/eVAX/eVAX/
-	// Source/CPU/vm.c) — see internal/vm/memory.go's doc comment: physical
-	// resolution beyond RAM belongs to this phase (the file format; see
-	// rom.go) and Phase 09 (mapping them into the address space actually
-	// translated by internal/vm.Translate, not done here).
+	// ROM and NVRAM are separate byte buffers outside main RAM, each found
+	// at its base physical address once it is loaded (internal/machine's rom.go).
 	ROM     []byte
 	ROMBase uint32
 	ROMEnd  uint32
@@ -169,13 +163,13 @@ func (m *Memory) AllocatePage() (pfn uint32, ok bool) {
 
 // FreePage releases physical page pfn, claimed earlier by AllocatePage,
 // so a later AllocatePage can hand it out again: the system services that
-// delete or replace a process's pages ($DELTVA, $CRETVA; docs/planning/PHASE-26.md
-// subtask 35) give their pages back this way. The page's contents are
-// cleared now, because a page handed out again is a "demand-zero" page:
-// the program expects it to read as zeros, and validatePage doesn't clear
-// what it allocates (until pages could be freed, every page it handed out
-// had never been used). Page 0 and a page number beyond physical memory
-// are ignored.
+// delete or replace a process's pages ($DELTVA, $CRETVA;
+// docs/planning/PHASE-26 - more system services.md subtask 35) give their pages
+// back this way. The page's contents are cleared now, because a page handed out
+// again is a "demand-zero" page: the program expects it to read as zeros, and
+// validatePage doesn't clear what it allocates (until pages could be freed,
+// every page it handed out had never been used). Page 0 and a page number
+// beyond physical memory are ignored.
 //
 // With VMS paging on, the page goes to the head of the free list with its
 // contents left as they are: AllocateFrame clears a frame when it hands it

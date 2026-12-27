@@ -19,13 +19,13 @@ import (
 
 // newTestContainer builds a small, freshly initialized ODS-2 container
 // file at a temp path and returns that path — mirroring internal/rms's own
-// mount_test.go helper (newTestVolumeFile) and docs/planning/PHASE-22.md's "Test
-// fixtures" design decision: every automated test in this project builds
-// its own throwaway container with the sibling ods2 module's own
-// diskimage.Create/volume.Initialize calls rather than depending on a
-// binary blob checked into testdata/, so go test ./... stays fully
-// portable (works on a fresh clone, in CI, anywhere) with nothing to
-// commit.
+// mount_test.go helper (newTestVolumeFile) and
+// docs/planning/PHASE-22 - ODS2.md's "Test fixtures" design decision: every
+// automated test in this project builds its own throwaway container with the
+// sibling ods2 module's own diskimage.Create/volume.Initialize calls rather
+// than depending on a binary blob checked into testdata/, so go test ./...
+// stays fully portable (works on a fresh clone, in CI, anywhere) with nothing
+// to commit.
 func newTestContainer(t *testing.T, label string) string {
 	t.Helper()
 
@@ -56,9 +56,9 @@ func newTestContainer(t *testing.T, label string) string {
 // TestConsoleMount_autoCreatesDevice confirms Mount both attaches the
 // container (visible afterward via c.Mounts.Lookup) and, since "DUA0"
 // was never DEFINE/DEVICE'd, auto-creates a disk-class device record for
-// it -- docs/planning/PHASE-22.md's "Device model" design decision, matching how
-// an operator would expect a bare MOUNT command to just work without a
-// separate DEFINE/DEVICE ceremony first.
+// it -- docs/planning/PHASE-22 - ODS2.md's "Device model" design decision,
+// matching how an operator would expect a bare MOUNT command to just work
+// without a separate DEFINE/DEVICE ceremony first.
 func TestConsoleMount_autoCreatesDevice(t *testing.T) {
 	t.Parallel()
 	c, _ := newTestConsole(t)

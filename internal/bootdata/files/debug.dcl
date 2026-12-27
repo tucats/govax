@@ -2,7 +2,7 @@
 !                See LICENSE for applicable MIT license information.
 !
 !   DCLRTL grammar definition for the govax debugger (internal/debugger,
-!   docs/PHASE-42.md). The debugger has its own command set, modeled on
+!   docs/planning/PHASE-42 - debugger package.md). The debugger has its own command set, modeled on
 !   the VMS debugger's, and its own grammar: the VMS command line verbs
 !   (DIRECTORY, MACRO, SET DEFAULT, ...) are in console.dcl and aren't
 !   available at the "DBG> " prompt.

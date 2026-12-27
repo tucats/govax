@@ -4,13 +4,13 @@ import "io"
 
 // DebugFlags is a bitmask of developer/tracing toggles, matching the C
 // source's `vax.debug` field and vax.h's DBG_* #defines (vax.h:320-346).
-// See docs/planning/PHASE-17.md for which flags this port actually wires behavior
-// for, and why several are deliberately settable/showable no-ops (matching
-// the C reference having no consumer for them either).
+// See docs/planning/PHASE-17 - SET and SHOW.md for which flags this port actually
+// wires behavior for, and why several are deliberately settable/showable no-ops
+// (matching the C reference having no consumer for them either).
 type DebugFlags uint32
 
 // DBG_* flag bits, named to match SHOW DEBUG's own display names where one
-// exists (see ShowDebug in internal/console/show.go).
+// exists (see ShowDebug in internal/machine/show.go).
 const (
 	DebugSymbols    DebugFlags = 0x00000001 // DBG_SYMBOLS
 	// 0x00000002 was DBG_DEBUG, the host debugger's switch, which nothing read.

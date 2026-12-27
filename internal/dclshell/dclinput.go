@@ -66,8 +66,8 @@ const maxInputRecord = 32767
 // DELETE/SYMBOL, and @ are DCL's own as well, and never reach the
 // grammar; nor does a command the grammar refuses, or an unknown verb,
 // which run no image. VMS 7.3 agreed for each of these govax has
-// (testdata/dcl50's round 3, section I1), WRITE among them; WAIT and SET
-// SYMBOL, which govax doesn't have yet, were DCL's own there too, and so
+// (testdata/dcl50's round 3, section I1), WRITE among them; WAIT was DCL's own
+// there too, as was SET SYMBOL, which govax doesn't have, and so
 // were OPEN, READ, and CLOSE in round 4 (F8); INQUIRE is taken to be
 // (unconfirmed). VMS 7.1 watched by testdata/what159 (docs/planning/
 // PHASE-159 - WHAT utility.md, V.3) ran no image for ALLOCATE,

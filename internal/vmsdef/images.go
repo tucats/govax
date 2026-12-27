@@ -1,11 +1,12 @@
 package vmsdef
 
 // The symbols LINK finds in VMS's own files, as govax keeps them
-// (docs/planning/PHASE-31.md). LINK reads a shareable image's symbols from the
-// image file (SYS$SHARE:LIBRTL.EXE, say), and adds STARLET.OLB's modules
-// to a link, when it can find those files. When it can't, it uses these:
-// the same facts, captured once from the files by internal/vmsdef/gen, so
-// that a program links as it would with the files there.
+// (docs/planning/PHASE-31 - clean room.md). LINK reads a shareable image's
+// symbols from the image file (SYS$SHARE:LIBRTL.EXE, say), and adds
+// STARLET.OLB's modules to a link, when it can find those files. When it can't,
+// it uses these: the same facts, captured once from the files by
+// internal/vmsdef/gen, so that a program links as it would with the files
+// there.
 //
 // SharedImages and ImageSymbols (images_generated.go) are shareable
 // images' global symbol tables, captured with gen's -image: a program

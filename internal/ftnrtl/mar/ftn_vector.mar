@@ -5,7 +5,7 @@
 ; routines a compiled program calls to do what the instructions it was
 ; compiled into don't (I/O, STOP, ...). It is a shareable image, so a
 ; program links against it rather than copying its routines, and many
-; programs share one copy (docs/PHASE-74 - FORTRAN plan.md, Decision 13).
+; programs share one copy (docs/planning/PHASE-74 - FORTRAN plan.md, Decision 13).
 ;
 ; A program linked against a shareable image refers to each routine by
 ; the image's name and the routine's offset in the image. If the
@@ -413,7 +413,7 @@
 	.MASK	FTN$ERRSNS_W
 	JMP	L^FTN$ERRSNS_W+2
 ;
-; The file statements (FTN_OPEN; docs/PHASE-81 - FORTRAN files.md).
+; The file statements (FTN_OPEN; docs/planning/PHASE-81 - FORTRAN files.md).
 ;
 	.TRANSFER FTN$OPEN	; 392: OPEN
 	.MASK	FTN$OPEN

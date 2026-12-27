@@ -1,5 +1,5 @@
 $!  BUILDHELP.COM - builds govax's help libraries from their help files,
-$!  and installs them in SYS$HELP (docs/PHASE-90 - VMS help.md).
+$!  and installs them in SYS$HELP (docs/planning/PHASE-90 - VMS help.md).
 $!
 $!  SYS$HELP:HELPLIB.HLB, DCL's HELP, is built from the help files in
 $!  SYS$SYSROOT:[SYSHLP.SOURCES], a file for each topic. SYS$HELP:DBG$HELP.HLB, the

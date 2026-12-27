@@ -14,10 +14,7 @@ import (
 // Console is the govax interactive monitor's machine-facing state: the
 // instantiated CPU/Memory/Engine (nil until an INIT command creates them,
 // matching the C source's vax_init flag), the symbol table, the console's
-// own radix/deposit-address/verbosity settings, and breakpoints — the Go
-// equivalent of vax.console's fields in reference/eVAX/eVAX/Headers/vax.h,
-// minus everything owned by a later phase (device state, RTL/microkernel
-// validity, the assembler's own settings).
+// own radix/deposit-address/verbosity settings, and breakpoints.
 type Console struct {
 	// Machine is the emulated system (vaxmachine.go).
 	*machine.Machine

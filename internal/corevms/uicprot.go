@@ -8,10 +8,10 @@ import (
 	"github.com/tucats/govax/internal/security"
 )
 
-// UIC-based protection (docs/planning/PHASE-46.md, subtask 3): the check VMS
-// makes before letting a process use an object that has an owner and a
-// protection mask, such as a mailbox, a global section, or a common event
-// flag cluster.
+// UIC-based protection (docs/planning/PHASE-46 - interprocess comm.md, subtask
+// 3): the check VMS makes before letting a process use an object that has an
+// owner and a protection mask, such as a mailbox, a global section, or a common
+// event flag cluster.
 //
 // The rule itself is internal/security's (Phase 93), the one rule every
 // protected object uses, files included: its package comment explains the

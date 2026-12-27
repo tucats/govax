@@ -18,8 +18,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file implements docs/planning/PHASE-27.md subtask 10's MACRO command, with
-// docs/planning/PHASE-28.md subtask 9's macro libraries:
+// This file implements docs/planning/PHASE-27 - MACRO32 objects.md subtask 10's
+// MACRO command, with docs/planning/PHASE-28 - MACRO32 macros.md subtask 9's
+// macro libraries:
 //
 //	MACRO source[{,|+}...][/HOST] [/[NO]OBJECT[=object]] [/[NO]LIST[=listing]]
 //	      [/[NO]SHOW=(option[,...])] [/[NO]CROSS_REFERENCE[=(option[,...])]]
@@ -50,9 +51,10 @@ import (
 // so a failed assembly never leaves a partial object or replaces a good
 // one.
 //
-// /LIST (docs/planning/PHASE-29.md subtask 5) writes the listing internal/asm lays
-// out, named and placed as the object is but with the type LIS. It's
-// written whether or not the assembly succeeds, as real MACRO's is.
+// /LIST (docs/planning/PHASE-29 - MACRO 32 listings.md subtask 5) writes the
+// listing internal/asm lays out, named and placed as the object is but with the
+// type LIS. It's written whether or not the assembly succeeds, as real MACRO's
+// is.
 
 // BuildVersion is govax's version ("1.0-115"), set by cmd/govax. The
 // object's language processor header names it, as real MACRO's names
@@ -81,8 +83,8 @@ type MacroOptions struct {
 
 	// List is /LIST: write a listing, to ListFile, or by default to the
 	// source's name with the type LIS, in the default directory as the
-	// object is (docs/planning/PHASE-29.md subtask 5; filenames.go's
-	// outputLocation).
+	// object is (docs/planning/PHASE-29 - MACRO 32 listings.md subtask 5;
+	// filenames.go's outputLocation).
 	List     bool
 	ListFile string
 

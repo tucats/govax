@@ -2,7 +2,7 @@
 
 Everything Phases 43–48 still ask VMS, on one exchange volume, run by
 one command procedure (prepared 2026-10-08, at the program's close-out;
-docs/PHASE-48.md; run by the author the same day, its logs audited). Each part has its own directory and README.
+docs/planning/PHASE-48 - LIB_SPAWN.md; run by the author the same day, its logs audited). Each part has its own directory and README.
 
 | Part | Directory | What it asks | Log |
 | ---- | --------- | ------------ | --- |

@@ -13,10 +13,10 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file implements docs/planning/PHASE-34.md's subtask 5: CREATE/DIRECTORY's
-// work below the console. The directory files themselves are laid out by
-// ods2 (volume.CreateDirectory, filespec.CreateDirectoryPath); this file
-// resolves the typed specification as every other console command does
+// This file implements docs/planning/PHASE-34 - CREATE DIR.md's subtask 5:
+// CREATE/DIRECTORY's work below the console. The directory files themselves are
+// laid out by ods2 (volume.CreateDirectory, filespec.CreateDirectoryPath); this
+// file resolves the typed specification as every other console command does
 // (logical names, SET DEFAULT's device and directory, relative directories
 // like [.SUB] and [-.X]) and turns the qualifiers into the options each new
 // directory gets.
@@ -73,8 +73,9 @@ type CreateDirectoryOptions struct {
 	RequireDirectory bool
 
 	// VolumeOnly makes a specification always mean a mounted volume, never
-	// a host directory: a program's LIB$CREATE_DIR (docs/planning/PHASE-34.md,
-	// Decisions 7). One that reaches no volume is ErrNotDirectorySpec.
+	// a host directory: a program's LIB$CREATE_DIR
+	// (docs/planning/PHASE-34 - CREATE DIR.md, Decisions 7). One that reaches
+	// no volume is ErrNotDirectorySpec.
 	VolumeOnly bool
 }
 

@@ -1,6 +1,6 @@
 # The Phase 88 probe: RMS's indexed files
 
-These fixtures are `docs/PHASE-88 - keyed index files.md`'s subtask 2. An RMS program in
+These fixtures are `docs/planning/PHASE-88 - keyed index files.md`'s subtask 2. An RMS program in
 MACRO makes indexed files of every kind on VMS and uses them every way, and VMS's statuses,
 records, and blocks become the requirement for `internal/isam` and `internal/rms`. The
 records are our own data, made from a number, so the files can be kept.

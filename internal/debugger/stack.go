@@ -9,9 +9,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// SHOW STACK (docs/planning/PHASE-42.md, subtask 11, Decision 6), which describes
-// each call frame on the stack in full, as the VMS debugger does
-// (testdata/dbgcmd/vax/exam.dlg):
+// SHOW STACK (docs/planning/PHASE-42 - debugger package.md, subtask 11, Decision
+// 6), which describes each call frame on the stack in full, as the VMS debugger
+// does (testdata/dbgcmd/vax/exam.dlg):
 //
 //	stack frame 0 (7FED5314)
 //

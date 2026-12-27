@@ -17,8 +17,8 @@ import (
 )
 
 // System is the state one emulated VAX/VMS system has once, however many
-// processes run on it (docs/planning/PHASE-43.md): the machine (one CPU, one
-// physical memory), the tables of system services and RTL shims, the
+// processes run on it (docs/planning/PHASE-43 - processes.md): the machine (one
+// CPU, one physical memory), the tables of system services and RTL shims, the
 // devices and mounted volumes, the mailboxes, common event flag clusters,
 // and OPCOM's state, the system's clock, boot time, and node name, and
 // the process table.
@@ -48,10 +48,10 @@ type System struct {
 	// and it outlives an INIT/VMINIT/ZERO.
 	Devices *iodev.DeviceTable
 
-	// Mounts is docs/planning/PHASE-22.md's device-name -> mounted-ODS-2-volume
-	// table (internal/rms.MountTable), injected the same way Devices is:
-	// it's owned by internal/console's Console (constructed once,
-	// alongside Devices — a MOUNT command's effect must still be visible
+	// Mounts is docs/planning/PHASE-22 - ODS2.md's device-name ->
+	// mounted-ODS-2-volume table (internal/rms.MountTable), injected the same
+	// way Devices is: it's owned by internal/console's Console (constructed
+	// once, alongside Devices — a MOUNT command's effect must still be visible
 	// after a later VMInit/Zero rebuilds this System from scratch).
 	Mounts *rms.MountTable
 
@@ -276,8 +276,9 @@ type System struct {
 
 	// Interpreter is the command interpreter a process created to run one
 	// (LIB$SPAWN's, or $CREPRC's of LOGINOUT) runs instead of an image
-	// (cliprocess.go, docs/planning/PHASE-48.md). The console installs it, as it
-	// does ActivateImage; nil means such processes can't start.
+	// (cliprocess.go, docs/planning/PHASE-48 - LIB_SPAWN.md). The console
+	// installs it, as it does ActivateImage; nil means such processes can't
+	// start.
 	Interpreter CommandInterpreter
 
 	// ProcessDeleted, if set, is called when a process has been deleted

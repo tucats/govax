@@ -3,16 +3,17 @@ package cpu
 import "github.com/tucats/govax/internal/registers"
 
 // This file implements the fault/exception event history ring buffer (SET
-// FAULT/HISTORY, and the history half of SHOW FAULT — docs/planning/PHASE-16.md
-// sub-phase 1b split this out from the pending-interrupt-queue half, which
-// landed separately once Phase 14 provided that state). The Go port of
-// interrupt.c's fault_history/store_fault/show_faults/set_fault_history: a
-// fixed-size ring of the most recent faults, recorded unconditionally by
-// set_fault (this port's equivalent: recordFault, called from
-// raise/deliverPendingInterrupt right where set_fault itself would run —
-// before the fault-breakpoint check in faultbreak.go, matching store_fault
-// running inside set_fault *ahead of* vax.c's own BREAK_FAULT check, so a
-// fault a breakpoint intercepts is still recorded).
+// FAULT/HISTORY, and the history half of SHOW FAULT —
+// docs/planning/PHASE-16 - console commands.md sub-phase 1b split this out from
+// the pending-interrupt-queue half, which landed separately once Phase 14
+// provided that state). The Go port of interrupt.c's
+// fault_history/store_fault/show_faults/set_fault_history: a fixed-size ring of
+// the most recent faults, recorded unconditionally by set_fault (this port's
+// equivalent: recordFault, called from raise/deliverPendingInterrupt right
+// where set_fault itself would run — before the fault-breakpoint check in
+// faultbreak.go, matching store_fault running inside set_fault *ahead of*
+// vax.c's own BREAK_FAULT check, so a fault a breakpoint intercepts is still
+// recorded).
 //
 // Not ported: struct FAULT's r0/r1 fields. interrupt.c's set_fault captures
 // them (`vax.fault.r0 = registers.R0; vax.fault.r1 = registers.R1;`), but show_faults —

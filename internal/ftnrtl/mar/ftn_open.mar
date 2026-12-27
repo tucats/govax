@@ -2,7 +2,7 @@
 	.IDENT	/V1.0/
 ;
 ; OPEN and CLOSE (the 1988 VAX FORTRAN Language Reference Manual, 9.1 and 9.2)
-; are one call each, by the compiler (docs/PHASE-81 - FORTRAN files.md,
+; are one call each, by the compiler (docs/planning/PHASE-81 - FORTRAN files.md,
 ; Decision 4):
 ;
 ;	FTN$OPEN(control block, unit, keyword, value, keyword, value, ...)
@@ -23,7 +23,7 @@
 ; as one (#576).
 ;
 ; An indexed file (ORGANIZATION='INDEXED') has fixed-length records unless
-; RECORDTYPE says VARIABLE, and its keys are KEY='s (docs/PHASE-88 - keyed index
+; RECORDTYPE says VARIABLE, and its keys are KEY='s (docs/planning/PHASE-88 - keyed index
 ; files.md, testdata/for88's README). KEY= passes a block: a word no one reads, a
 ; word counting the longwords after it, then for each key its type, first byte,
 ; and last byte. Each key becomes an XABKEY in the FAB's chain, on this routine's

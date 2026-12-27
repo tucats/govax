@@ -15,10 +15,10 @@ import (
 //go:generate go run ./mkstarlet
 
 // govax's own STARLET.MLB, MACRO's system macro library when no real one
-// is found, and the sources it's built from (docs/planning/PHASE-28.md): the
-// hand-written macros, and the $xxxDEF definition macros, which mkdefs
-// generates (docs/planning/PHASE-32.md). The library is generated from the sources
-// and committed beside them; a test rebuilds it and checks that the two
+// is found, and the sources it's built from (docs/planning/PHASE-28 - MACRO32
+// macros.md): the hand-written macros, and the $xxxDEF definition macros, which
+// mkdefs generates (docs/planning, Phase 32). The library is generated from the
+// sources and committed beside them; a test rebuilds it and checks that the two
 // match.
 const (
 	StarletLibrary   = "starlet.mlb"

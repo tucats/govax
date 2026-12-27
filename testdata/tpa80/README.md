@@ -1,6 +1,6 @@
 # The Phase 80 probe: LIB$TPARSE, LIB$TABLE_PARSE, and $FILESCAN
 
-`docs/PHASE-80 - FORTRAN formatted IO.md`'s subtask 10. One MACRO program runs
+`docs/planning/PHASE-80 - FORTRAN formatted IO.md`'s subtask 10. One MACRO program runs
 the parser and the service, case by case, on tables its own macros build, and
 prints what each returned and stored. VMS's run settles what the manuals leave
 open, and govax's macros are held to VMS's tables byte for byte.

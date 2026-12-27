@@ -1,6 +1,6 @@
 # MACRO-32 object module fixtures (Phase 27)
 
-These `.mar` files are the fixture ladder in `docs/PHASE-27.md`. Each step
+These `.mar` files are the fixture ladder in `docs/planning/PHASE-27 - MACRO32 objects.md`. Each step
 adds one feature of the VAX object language, from an empty module (`empty`)
 to a complete program (`hello`). They're assembled by real VAX MACRO on the
 user's simh VAX 8600 running VMS 7.3, and those results are what govax's
@@ -17,7 +17,7 @@ Fixtures 1 to 9 are the ladder. Fixtures 10 to 12 (`modes`, `psects`,
 `general`) were added in subtask 11 for the encoding choices the ladder
 didn't settle.
 
-`forth.mar` (Phase 36, `docs/PHASE-36.md`) is a FORTH interpreter, a
+`forth.mar` (Phase 36, `docs/planning/PHASE-36 - FORTH.md`) is a FORTH interpreter, a
 MACRO-32 port of `testdata/asm/forth.asm`: a larger program for ANALYZE
 and the debugger. It calls system macros ($FAB, $OPEN, ...), so the
 ladder tests assemble it with govax's own STARLET (`usesStarlet` in
@@ -44,7 +44,7 @@ tracebacks, SHOW CALLS, and breakpoints in nested routines.
 (from `testdata/disks/pi-exchange.dsk`, local only): `vax/pi.obj`,
 `.lis`, `.map`, `.exe` (copied out `/BINARY`), `.anl`, and `.ani`.
 govax's object, listing, and map match; its image differs only in the
-order of LIBRTL's fixup cells (docs/PHASE-29.md).
+order of LIBRTL's fixup cells (docs/planning/PHASE-29 - MACRO 32 listings.md).
 
 When the volume also holds `GV_NAME.OBJ`, govax's own object for
 `NAME.MAR` written straight onto the volume by govax's MACRO command, the

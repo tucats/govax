@@ -85,7 +85,7 @@ type Hold struct {
 
 // Routine is one block of the program, lowered: its frame, its constant
 // data, and its code as basic blocks. An external procedure's Parent is
-// nil; a nested block's (Phase 125) will be the block it is in, whose frame
+// nil; a nested block's is the block it is in, whose frame
 // it reaches through a static link.
 type Routine struct {
 	// Name is the procedure's name, the routine's entry point; Main is
@@ -1034,7 +1034,7 @@ type Switch struct {
 // JumpVia goes to the statement the LABEL value at At holds (two
 // longwords, the address and the activation's frame): a GOTO through a
 // LABEL variable. A value of another activation is a nonlocal GOTO, which
-// until Phase 127 stops the program (PLIG$ERROR).
+// unwinds to that activation (GotoRtn).
 type JumpVia struct {
 	At Mem
 }

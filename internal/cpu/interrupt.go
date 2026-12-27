@@ -8,7 +8,8 @@ import (
 
 // This file is the Go port of interrupt.c's interrupt() (device/software
 // interrupt admission) and vax.c's execute_vax's own "quantum" block (the
-// interrupt-queue aging scan and interval-clock tick) -- see docs/planning/PHASE-14.md.
+// interrupt-queue aging scan and interval-clock tick) -- see
+// docs/planning/PHASE-14 - timers and interrupts.md.
 //
 // Design departure from the C source, deliberate and user-directed: the C
 // reference's real driving clock for both the quantum counter and the

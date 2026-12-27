@@ -6,8 +6,9 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// $GETSYI and $GETSYIW (docs/planning/PHASE-26.md subtask 23): information about
-// the system — its VMS version, node name, CPU, boot time, and so on.
+// $GETSYI and $GETSYIW (docs/planning/PHASE-26 - more system services.md subtask
+// 23): information about the system — its VMS version, node name, CPU, boot
+// time, and so on.
 //
 // It is $GETJPI's pattern for the system instead of a process: an item
 // list names what to return, and the request completes with an event

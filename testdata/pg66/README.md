@@ -1,6 +1,6 @@
 # The Phase 66 probe: image activation
 
-These fixtures are `docs/PHASE-66 - mapped image activation.md`'s
+These fixtures are `docs/planning/PHASE-66 - mapped image activation.md`'s
 subtask 7: the VMS run that settles what the phase's survey and progress
 log left unconfirmed (the doc's "The probe's cases" lists the
 questions). One MACRO program, linked twice, reads the process's paging

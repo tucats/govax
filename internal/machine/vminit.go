@@ -180,8 +180,8 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 	// internal/vm.Memory.Translate/AllocatePage), owned by user mode (a
 	// PTE's owner field, bits 23-24, names the access mode a page belongs
 	// to, which $CRETVA/$DELTVA check before replacing or deleting it;
-	// docs/planning/PHASE-26.md subtask 35), and, but for page 0, a no-access
-	// guard, open to every mode.
+	// docs/planning/PHASE-26 - more system services.md subtask 35), and, but
+	// for page 0, a no-access guard, open to every mode.
 	paddr = roundUpPage(paddr)
 	p0br := paddr
 
@@ -439,7 +439,8 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 
 	// Invalidate_tb() plus a reset of its tries/hits/pflushes
 	// counters (tb_flush itself and the STC's own counters are left
-	// alone, same asymmetry as CLEAR TB — see docs/planning/PHASE-21.md).
+	// alone, same asymmetry as CLEAR TB — see docs/planning/PHASE-21 - TB and
+	// STC.md).
 	m.Mem.InvalidateTB()
 	m.Mem.ResetTBCounters()
 	m.asmSession = nil // a fresh address space invalidates any prior ASM session's state

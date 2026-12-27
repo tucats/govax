@@ -9,9 +9,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file implements macro libraries (docs/planning/PHASE-28.md, subtask 5):
-// .MCALL, .LIBRARY, and MACRO's automatic search of its libraries for an
-// undefined opcode.
+// This file implements macro libraries (docs/planning/PHASE-28 - MACRO32
+// macros.md, subtask 5): .MCALL, .LIBRARY, and MACRO's automatic search of its
+// libraries for an undefined opcode.
 //
 // A macro library (.MLB) holds one module per macro, keyed by the macro's
 // name; the module is the macro's source, .MACRO line to .ENDM, one record

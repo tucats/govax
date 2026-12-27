@@ -3,7 +3,7 @@
 This directory is for real `simh`-produced VAX/VMS ODS-2 disk-image containers,
 used to validate `internal/rms`'s `ods2`-backed file-system support against a
 "real" volume rather than only one `govax` created itself — see
-`docs/PHASE-22.md`'s "Container format fidelity / `simh` interoperability"
+`docs/planning/PHASE-22 - ODS2.md`'s "Container format fidelity / `simh` interoperability"
 section.
 
 These containers hold licensed VAX/VMS code and can be large binary blobs, so

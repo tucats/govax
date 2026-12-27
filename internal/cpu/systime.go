@@ -6,10 +6,10 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// The emulated system time (docs/planning/PHASE-26.md subtask 11): the clock the
-// RTL's time services ($GETTIM, $SETIMR, ...) read, in VMS's 64-bit
-// format — 100ns units since 17-Nov-1858 00:00, local time, as VMS keeps
-// it (vmsdef.Time).
+// The emulated system time (docs/planning/PHASE-26 - more system services.md
+// subtask 11): the clock the RTL's time services ($GETTIM, $SETIMR, ...) read,
+// in VMS's 64-bit format — 100ns units since 17-Nov-1858 00:00, local time, as
+// VMS keeps it (vmsdef.Time).
 //
 // With vax.hardware.clock set, the system time simply is the host's local
 // time. Without it (the default), the engine counts instructions into

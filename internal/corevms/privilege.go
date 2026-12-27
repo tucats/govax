@@ -6,9 +6,9 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Privileges (docs/planning/PHASE-26.md subtask 38): the process's privilege
-// masks and $SETPRV. The checks the other services make go through the
-// gate, privrules.go.
+// Privileges (docs/planning/PHASE-26 - more system services.md subtask 38): the
+// process's privilege masks and $SETPRV. The checks the other services make go
+// through the gate, privrules.go.
 //
 // # What a privilege is
 //

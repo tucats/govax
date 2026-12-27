@@ -86,8 +86,8 @@ func Analyze(file *ast.File, mainName string, opts Options, messages *diag.List)
 			continue
 		}
 
-		// A module, or a header in a Fortran 90 form not compiled yet
-		// (INTEGER(4) FUNCTION F), is reported where it starts, and the
+		// A header that can't be compiled (a PendingStmt, which the parser
+		// doesn't make at present) is reported where it starts, and the
 		// unit isn't analyzed (docs/planning/PHASE-99 - Fortran 90.md,
 		// subtask 5).
 		if pending := pendingHeader(au); pending != nil {
@@ -320,7 +320,7 @@ func unitNames(file *ast.File, mainName string, messages *diag.List) map[string]
 		kind := au.Kind()
 
 		if _, pending := au.Header.(*ast.PendingStmt); pending {
-			continue // a header in a Fortran 90 form not compiled yet
+			continue // a header that can't be compiled
 		}
 
 		if kind == ast.MainProgram {

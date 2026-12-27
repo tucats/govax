@@ -6,10 +6,10 @@ import (
 	odsrms "github.com/tucats/ods2/rms"
 )
 
-// A record stream's context (docs/planning/PHASE-49.md, subtasks 2 to 4): what a
-// RAB connected to a sequential file on a volume remembers between
-// record operations, as the Guide to OpenVMS File Applications (section
-// 8.6, Table 8-3) describes it.
+// A record stream's context (docs/planning/PHASE-49 - record updates and
+// locks.md, subtasks 2 to 4): what a RAB connected to a sequential file on a
+// volume remembers between record operations, as the Guide to OpenVMS File
+// Applications (section 8.6, Table 8-3) describes it.
 //
 //   - The *current record* is the record the last successful $GET or
 //     $FIND reached. $UPDATE and $TRUNCATE act on it; any other

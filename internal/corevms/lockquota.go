@@ -5,8 +5,9 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// The lock services' quotas (docs/planning/PHASE-49.md, subtask 7). $ENQ uses
-// two (System Services manual, $ENQ's description):
+// The lock services' quotas (docs/planning/PHASE-49 - record updates and
+// locks.md, subtask 7). $ENQ uses two (System Services manual, $ENQ's
+// description):
 //
 //   - ENQLM, the enqueue limit: how many locks the job's processes may
 //     hold or wait for at once. govax's ENQLM is a pooled job quota

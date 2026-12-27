@@ -2,7 +2,7 @@
 //
 // keys.js: the bytes a VT100 sends for each key.
 //
-// The page (keyboard.js, in a later phase) turns a browser's key event
+// The page (keyboard.js) turns a browser's key event
 // into a key's name (RETURN, UP, PF1, KP7, CTRL/Z, ...), and keyCode
 // here turns the name into the bytes a VT100 sends when that key is
 // pressed. The names are govax's terminal scripts' (SCRIPTING.md's list),

@@ -1,6 +1,6 @@
 # The Phase 83 probe: FORRTL's system subroutines, conditions, and LIBRARY/TEXT
 
-These fixtures are `docs/PHASE-83 - FORTRAN and VMS.md`'s subtask 2. The simh VAX has no
+These fixtures are `docs/planning/PHASE-83 - FORTRAN and VMS.md`'s subtask 2. The simh VAX has no
 FORTRAN compiler, so VMS's own FORRTL.EXE and LIBRTL.EXE are called from MACRO, and what they
 do becomes FTNRTL's and LIBRTL's requirement (only what they do is used, never their code).
 `testdata/str83` is the same volume's other program, the STR$ routines.

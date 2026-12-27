@@ -14,7 +14,7 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file implements docs/planning/PHASE-30.md's LINK command:
+// This file implements docs/planning/PHASE-30 - LINK.md's LINK command:
 //
 //	LINK file[,file...][/HOST] [/EXECUTABLE[=image] | /NOEXECUTABLE | /SHAREABLE[=image]]
 //	     [/[NO]TRACEBACK] [/[NO]DEBUG] [/[NO]SYSLIB] [/[NO]USERLIBRARY[=(table,...)]]

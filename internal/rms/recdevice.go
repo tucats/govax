@@ -1,8 +1,8 @@
 package rms
 
-// RMS on record devices (docs/planning/PHASE-46.md, subtask 6): a file
-// specification that names a mailbox or the null device (NL:) opens a
-// record stream on the device, not a file on a volume.
+// RMS on record devices (docs/planning/PHASE-46 - interprocess comm.md, subtask
+// 6): a file specification that names a mailbox or the null device (NL:) opens
+// a record stream on the device, not a file on a volume.
 //
 // A record-oriented device has no files, no directories, and no
 // attributes; RMS reads and writes it a record at a time, each record

@@ -8,9 +8,9 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file is the NAM block on $OPEN and $CREATE (docs/planning/PHASE-33.md,
-// subtask 4), from the RMS Reference Manual's tables for the two services
-// (RMS-7, RMS-8, RMS-51, RMS-52) and FAB$V_NAM.
+// This file is the NAM block on $OPEN and $CREATE (docs/planning/PHASE-33 - NAM
+// and XAB.md, subtask 4), from the RMS Reference Manual's tables for the two
+// services (RMS-7, RMS-8, RMS-51, RMS-52) and FAB$V_NAM.
 
 // expandFAB runs name processing on a FAB's file name, with its default
 // name and its NAM's related file (nam is 0 when it has none). It returns

@@ -7,7 +7,7 @@
 ;	FTN$INQUIRE(control block, keyword, value, keyword, value, ...)
 ;
 ; A keyword is a longword, its code in bits 0 to 7 and its mechanism in bits 8 to
-; 15, and the codes are VMS's FORTRAN run-time library's (docs/PHASE-81 - FORTRAN
+; 15, and the codes are VMS's FORTRAN run-time library's (docs/planning/PHASE-81 - FORTRAN
 ; files.md, "FOR$OPEN's arguments"):
 ;
 ;	1 UNIT, its value next (mechanism 4)

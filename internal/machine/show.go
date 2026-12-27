@@ -1153,10 +1153,11 @@ func (m *Machine) ShowCallFrames(countExpr string) error {
 
 // ShowCalls implements SHOW CALLS[/[NO]SYMBOLIC] [count]. With symbolic,
 // and the PC in a module of a loaded image's debug symbol table, it's the
-// VMS debugger's table of frames (showDebugCalls; docs/planning/PHASE-41.md,
-// subtask 12), every frame when no count is given, as the debugger shows
-// them. Otherwise it's the console's own dump of the frames at FP
-// (ShowCallFrames), one frame when no count is given.
+// VMS debugger's table of frames (showDebugCalls;
+// docs/planning/PHASE-41 - symbolic disassembly.md, subtask 12), every frame
+// when no count is given, as the debugger shows them. Otherwise it's the
+// console's own dump of the frames at FP (ShowCallFrames), one frame when no
+// count is given.
 func (m *Machine) ShowCalls(countExpr string, symbolic bool) error {
 	if err := m.requireInit(); err != nil {
 		return err
@@ -1596,8 +1597,9 @@ var tbModeNames = [2]string{"READ", "WRITE"}
 // miss/ratio line, whether TBDR has TB caching enabled, the 128-entry
 // translation buffer's own try/hit/miss/ratio/flush/pflush counters, and
 // one line per currently-populated TB slot. Ported as of Phase 21, which
-// added the real cache this command reports on -- see docs/planning/PHASE-21.md
-// (supersedes the "not applicable to this port" stub docs/planning/PHASE-16.md sub-
+// added the real cache this command reports on -- see
+// docs/planning/PHASE-21 - TB and STC.md (supersedes the "not applicable to this
+// port" stub docs/planning/PHASE-16 - console commands.md sub-
 // phase 1f left behind).
 func (m *Machine) ShowTB() error {
 	if err := m.requireInit(); err != nil {
@@ -1706,10 +1708,10 @@ func sizeAbbrev(n int) string {
 // four-per-line opcode/name grid (implemented instructions by default,
 // unimplemented with /UNIMPLEMENTED); with /ALL or an opcode filter, one
 // line per instruction with full operand access/size detail. /MODES and
-// /PROFILE are not implemented — see docs/planning/PHASE-16.md sub-phase 1e (the
-// former needs an addressing-mode legality table this port doesn't
-// expose, the latter needs per-opcode execution counters that don't
-// exist, arguably a developer/instrumentation feature rather than
+// /PROFILE are not implemented — see docs/planning/PHASE-16 - console
+// commands.md sub-phase 1e (the former needs an addressing-mode legality table
+// this port doesn't expose, the latter needs per-opcode execution counters that
+// don't exist, arguably a developer/instrumentation feature rather than
 // emulated VAX behavior worth adding here).
 func (m *Machine) ShowInstructions(modes, profile, unimplemented, all bool, opcodeExpr string) error {
 	if err := m.requireInit(); err != nil {

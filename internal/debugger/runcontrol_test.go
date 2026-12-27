@@ -9,11 +9,12 @@ import (
 	"github.com/tucats/govax/internal/machine"
 )
 
-// The run-control bugs docs/planning/PHASE-42.md fixes in subtask 2, each on
-// Phase 41's probe image DBGDIS (testdata/dbg/vax/dbgdis.exe). Its
-// addresses: SUB2 is at 558, so its first instruction (after the entry
-// mask) is at 55A, DBGSUB\SUB2\%LINE 20; START's CALLS of SUB1 is
-// DBGDIS\START\%LINE 90, and returns to 4FD, the start of line 91.
+// The run-control bugs docs/planning/PHASE-42 - debugger package.md fixes in
+// subtask 2, each on Phase 41's probe image DBGDIS
+// (testdata/dbg/vax/dbgdis.exe). Its addresses: SUB2 is at 558, so its first
+// instruction (after the entry mask) is at 55A, DBGSUB\SUB2\%LINE 20; START's
+// CALLS of SUB1 is DBGDIS\START\%LINE 90, and returns to 4FD, the start of line
+// 91.
 
 // stepBreakpoints counts the one-shot breakpoints STEP/OVER and
 // STEP/RETURN set, which should never outlive their STEP.

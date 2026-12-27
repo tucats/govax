@@ -1,6 +1,6 @@
 # The Phase 91 probe: concealed and rooted logical names
 
-These fixtures are `docs/PHASE-91 - concealed logical names.md`'s
+These fixtures are `docs/planning/PHASE-91 - concealed logical names.md`'s
 subtask 2. They ask VMS what RMS and DCL do with a concealed logical name
 and with a rooted-device logical name (`DEV:[ROOT.]`), where the manuals
 stop or disagree.

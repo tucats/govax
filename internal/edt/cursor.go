@@ -158,7 +158,7 @@ type entityRow struct {
 }
 
 // entityTable is the entities by their words. V is the session's (its
-// column is kept), and a string is a search (strings.go).
+// column is kept), and a string is a search (nkrun.go).
 var entityTable = map[string]entityRow{
 	"C":     {0, charFwd, charBack},
 	"L":     {0, lineFwd, lineBack},

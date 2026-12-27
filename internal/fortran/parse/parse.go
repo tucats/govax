@@ -125,8 +125,8 @@ func init() {
 		lex.Automatic:   parseAttr,
 		lex.Static:      parseAttr,
 
-		// Fortran 90's attribute statements (Phase 100; ALLOCATABLE, Phase
-		// 104); POINTER, PUBLIC, and PRIVATE wait for their phases, below.
+		// Fortran 90's attribute statements; POINTER, PUBLIC, and PRIVATE
+		// are below.
 		lex.Intent:      parseAttr,
 		lex.Optional:    parseAttr,
 		lex.Target:      parseAttr,

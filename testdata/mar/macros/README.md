@@ -1,6 +1,6 @@
 # Macro facility and librarian fixtures (Phase 28)
 
-These are the fixtures for `docs/PHASE-28.md`'s subtask 10. Like the
+These are the fixtures for `docs/planning/PHASE-28 - MACRO32 macros.md`'s subtask 10. Like the
 Phase 27 ladder one directory up, they're assembled by real VAX MACRO on
 the user's simh VAX running VMS 7.3, and those results are what govax is
 checked against.

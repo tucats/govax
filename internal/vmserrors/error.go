@@ -78,8 +78,8 @@ var argFormatters = map[string]func(a any) (string, bool){
 	},
 }
 
-// fixedHex renders a as zero-padded lowercase hex, width hex digits wide
-// (wider values are not truncated, matching Go's own %0*x behavior).
+// fixedHex renders a as zero-padded uppercase hex, width hex digits wide
+// (wider values are not truncated, matching Go's own %0*X behavior).
 func fixedHex(a any, width int) (string, bool) {
 	v, ok := toUint64(a)
 	if !ok {

@@ -158,10 +158,11 @@ func TestInstructionTableDFloatingFixedEntries(t *testing.T) {
 	// SUBD2, CVTDB, CVTDW, CVTDL, CVTRDL, CMPD, TSTD have zeroed-out operand
 	// data in the C reference's own instruction_table.h (confirmed a real
 	// issue in the C source, not a Go transcription issue -- see
-	// docs/planning/PHASE-05.md's design notes and docs/DEVIATIONS.md); the generator
-	// (internal/cpu/gen's knownTableFixes) patches them to mirror their
-	// already-correct F-floating/sibling D-floating rows. This test pins
-	// that fix down at the table level, independent of any handler.
+	// docs/planning/PHASE-05 - floating point.md's design notes and
+	// docs/DEVIATIONS.md); the generator (internal/cpu/gen's knownTableFixes)
+	// patches them to mirror their already-correct F-floating/sibling
+	// D-floating rows. This test pins that fix down at the table level,
+	// independent of any handler.
 	cases := []struct {
 		name   string
 		opcode byte

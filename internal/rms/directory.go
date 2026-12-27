@@ -16,13 +16,14 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file implements docs/planning/PHASE-23.md subtask 5: DIRECTORY, the
-// operator-console command that lists the files on a mounted volume. Its
-// behavioral reference is the sibling ods2 module's own
+// This file implements docs/planning/PHASE-23 - Files-11 console cmds.md
+// subtask 5: DIRECTORY, the operator-console command that lists the files on a
+// mounted volume. Its behavioral reference is the sibling ods2 module's own
 // cmd/ods2/internal/session/directory.go (read-only, per this phase's own
 // "behavioral spec, not code to link against" framing — see docs/
-// PHASE-23.md's "Why this phase looks different from most others"); this
-// implementation follows that file's shape closely (the same grouping-by-
+// PHASE-23 - Files-11 console cmds.md's "Why this phase looks different from
+// most others"); this implementation follows that file's shape closely (the
+// same grouping-by-
 // directory, the same /FULL/FILE/SIZE/DATE qualifier meanings) without
 // being a literal port, since ods2's own session.Session type lives in an
 // internal/ package this module isn't allowed to import.
@@ -63,9 +64,9 @@ type DirectoryOptions struct {
 	// and none, the creation date alone.
 	Dates []DateColumn
 
-	// Owner and Protection (docs/planning/PHASE-34.md) add each file's owner UIC
-	// and protection, as VMS's DIRECTORY/OWNER and /PROTECTION do; /FULL
-	// shows both.
+	// Owner and Protection (docs/planning/PHASE-34 - CREATE DIR.md) add each
+	// file's owner UIC and protection, as VMS's DIRECTORY/OWNER and /PROTECTION
+	// do; /FULL shows both.
 	Owner      bool
 	Protection bool
 

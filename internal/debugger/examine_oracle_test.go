@@ -92,16 +92,16 @@ type oracleImage struct {
 	debug   bool     // linked /DEBUG (else with traceback only)
 }
 
-// TestExamineInstructionOracle (docs/planning/PHASE-41.md, subtask 13, moved to
-// the debugger's EXAMINE/INSTRUCTION by docs/planning/PHASE-42.md, subtask 9):
-// every range the probe's sessions examined under SET MODE SYMBOLIC,
-// run through the debugger's EXAMINE/INSTRUCTION with the session's
-// SET MODE and SET RADIX, prints exactly what VMS's debugger printed: the locations, the instructions with their operands named,
-// CASE tables, and SET RADIX DECIMAL's offsets. Each session is checked
-// on the image VMS's debugger ran (real LINK's, or govax's for GVDBGDIS
-// and GVTRACE) and on govax's LINK of VMS MACRO's objects for the same
-// image, so the oracle covers govax's linker's debug tables as well as
-// its disassembler.
+// TestExamineInstructionOracle (docs/planning/PHASE-41 - symbolic
+// disassembly.md, subtask 13, moved to the debugger's EXAMINE/INSTRUCTION by
+// docs/planning/PHASE-42 - debugger package.md, subtask 9): every range the
+// probe's sessions examined under SET MODE SYMBOLIC, run through the debugger's
+// EXAMINE/INSTRUCTION with the session's SET MODE and SET RADIX, prints exactly what VMS's debugger printed: the locations, the
+// instructions with their operands named, CASE tables, and SET RADIX DECIMAL's
+// offsets. Each session is checked on the image VMS's debugger ran (real
+// LINK's, or govax's for GVDBGDIS and GVTRACE) and on govax's LINK of VMS
+// MACRO's objects for the same image, so the oracle covers govax's linker's
+// debug tables as well as its disassembler.
 //
 // SET MODE NOSYMBOLIC's ranges aren't run here: the numeric layout is
 // checked in internal/dbgsym's TestSymbolicInstructions.

@@ -1,5 +1,5 @@
 ! FTNRTL.OPT - the options that link FTNRTL.EXE, govax's FORTRAN run-time
-! library (docs/PHASE-74 - FORTRAN plan.md, Decision 13). go generate
+! library (docs/planning/PHASE-74 - FORTRAN plan.md, Decision 13). go generate
 ! ./internal/ftnrtl builds the image from these, as
 !
 !	$ MACRO FTN_VECTOR

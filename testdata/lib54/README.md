@@ -1,6 +1,6 @@
 # The Phase 54 probe: LIBRTL's strings, descriptors, and conversion
 
-These fixtures are `docs/PHASE-54 - LIB strings and conversion.md`'s
+These fixtures are `docs/planning/PHASE-54 - LIB strings and conversion.md`'s
 subtask 11. One MACRO program calls every routine the phase adds, case
 by case, and prints what each returned, signaled, and stored. Run on
 VMS, it settled the choices the phase doc's survey had marked

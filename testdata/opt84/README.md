@@ -1,6 +1,6 @@
 # testdata/opt84: Phase 84's survey measurements
 
-What `docs/PHASE-84 - FORTRAN optimizer.md`, Part A, measured with, kept so
+What `docs/planning/PHASE-84 - FORTRAN optimizer.md`, Part A, measured with, kept so
 its numbers can be made again. `go test` runs `kernels/` (below) and uses
 `measure/`'s `game.in`, `mkdtx.for`, and `itime.for`; nothing else here.
 

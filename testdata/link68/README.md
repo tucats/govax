@@ -1,6 +1,6 @@
 # The Phase 68 probe: shareable images
 
-These fixtures are subtask 1 of `docs/PHASE-68 - link shareable
+These fixtures are subtask 1 of `docs/planning/PHASE-68 - link shareable
 images.md`: a VMS run that shows what real MACRO and LINK write for
 shareable images, and what the image activator does with them. The
 doc's "The probe's cases" lists the questions. One command procedure,

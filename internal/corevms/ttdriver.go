@@ -11,13 +11,13 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// The terminal driver (docs/planning/PHASE-26.md subtask 17): the $QIO functions
-// a terminal (device class DC$_TERM, such as TTA0:) supports. A channel
-// reaches its device's Terminal (termobj.go, channelTerminal): reads come
-// from that terminal's input stream (the console's is the same one
-// DECC$GETS reads, input.go) and writes go to its output stream. A
-// terminal device with no Terminal has no line, nobody at it: a write of
-// it completes, the output going nowhere, and a read waits, as VMS's did
+// The terminal driver (docs/planning/PHASE-26 - more system services.md subtask
+// 17): the $QIO functions a terminal (device class DC$_TERM, such as TTA0:)
+// supports. A channel reaches its device's Terminal (termobj.go,
+// channelTerminal): reads come from that terminal's input stream (the console's
+// is the same one DECC$GETS reads, input.go) and writes go to its output
+// stream. A terminal device with no Terminal has no line, nobody at it: a write
+// of it completes, the output going nowhere, and a read waits, as VMS's did
 // (testdata/mu151, case T01; termobj.go's idleTerminal), while its
 // characteristics, kept on the device record, can be sensed and set.
 //

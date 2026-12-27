@@ -7,11 +7,12 @@ import (
 )
 
 // This file implements govax's own -instruction-limit/-time-limit flags
-// (docs/planning/PHASE-15.md's sub-phase 2): an optional, per-run cap on how many
-// instructions Engine.Step will execute and how much wall-clock time it will
-// spend doing so, so a runaway program under development doesn't hang the
-// emulator or the developer's terminal indefinitely. Not a port of any C
-// reference mechanism -- eVAX has no equivalent.
+// (docs/planning/PHASE-15 - host system ux.md's sub-phase 2): an optional,
+// per-run cap on how many instructions Engine.Step will execute and how much
+// wall-clock time it will spend doing so, so a runaway program under
+// development doesn't hang the emulator or the developer's terminal
+// indefinitely. Not a port of any C reference mechanism -- eVAX has no
+// equivalent.
 
 // ErrInstructionLimitExceeded is returned by Engine.Step when the
 // instruction limit configured via SetLimits has been reached for the

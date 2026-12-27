@@ -10,10 +10,10 @@ import (
 )
 
 // The global symbol table (GST) an image linked /DEBUG carries is an
-// object module named for the image (docs/planning/PHASE-29.md, "What real
-// LINK/DEBUG writes"): a main header, the linker's name, a GSD record
-// defining one absolute psect, GSD records of the image's global
-// symbols, each with its final value, and an end of module record. It
+// object module named for the image (docs/planning/PHASE-29 - MACRO 32
+// listings.md, "What real LINK/DEBUG writes"): a main header, the linker's
+// name, a GSD record defining one absolute psect, GSD records of the image's
+// global symbols, each with its final value, and an end of module record. It
 // holds every global the link defined but those in shareable images:
 // the modules' own, and the system services and other symbols the
 // libraries supplied (SYS$OPEN). It's the debugger's fallback where no

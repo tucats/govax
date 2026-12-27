@@ -1,6 +1,6 @@
 # The Phase 32 oracle: real MACRO's RMS macros, observed
 
-These fixtures are `docs/PHASE-32.md`'s subtask 3. govax's own RMS macros
+These fixtures are subtask 3 of Phase 32 (`docs/planning`). govax's own RMS macros
 are written from the RMS Reference Manual (`docs/RMS-MACROS.md`). Where
 the manual leaves a detail open (oracle questions O1–O14), the answer
 comes from what real VAX MACRO makes of these programs: their objects

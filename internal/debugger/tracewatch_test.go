@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-// Tests of SET/SHOW/CANCEL TRACE and WATCH (docs/planning/PHASE-42.md, subtask 13),
-// against the sessions the VMS 7.3 debugger ran on the probe's DBGCMD image
-// (testdata/dbgcmd/vax/trace.dlg and watch.dlg).
+// Tests of SET/SHOW/CANCEL TRACE and WATCH (docs/planning/PHASE-42 - debugger
+// package.md, subtask 13), against the sessions the VMS 7.3 debugger ran on the
+// probe's DBGCMD image (testdata/dbgcmd/vax/trace.dlg and watch.dlg).
 
 // replayLog runs the probe's command file name.dbg under the debugger and
 // compares what each command of a kind the test covers printed with what

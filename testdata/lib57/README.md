@@ -1,6 +1,6 @@
 # The Phase 57 probe: LIBRTL's CLI routines
 
-These fixtures are `docs/PHASE-57 - LIB CLI access.md`'s subtask 10. Most
+These fixtures are `docs/planning/PHASE-57 - LIB CLI access.md`'s subtask 10. Most
 of what the phase chose without a manual to settle it is what DCL does
 around an image, so the probe is a command procedure: `lib57.com` runs a
 program, `lib57.mar`, once per group of cases (a foreign command's

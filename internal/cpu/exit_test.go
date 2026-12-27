@@ -179,8 +179,8 @@ func TestImageExitLoopingChain(t *testing.T) {
 }
 
 // TestXfcShimImageCall: a shim answering with an image's *ServiceCall
-// (the subprocess CLI's RUN, docs/planning/PHASE-48.md) has the image called on a
-// frame whose saved PC and FP are SentinelReturn: the image's $EXIT
+// (the subprocess CLI's RUN, docs/planning/PHASE-48 - LIB_SPAWN.md) has the image
+// called on a frame whose saved PC and FP are SentinelReturn: the image's $EXIT
 // unwinds to that frame and no further, reporting ErrConsoleCallReturned
 // with SP back where it was at the shim's XFC, and the outer frame (the
 // CLI's own CallEntry frame) still on the stack.

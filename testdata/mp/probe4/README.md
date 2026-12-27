@@ -1,6 +1,6 @@
 # Phase 48 probe 4: LIB$SPAWN and DCL's SPAWN
 
-`docs/PHASE-48 - LIB_SPAWN.md` records what govax's `LIB$SPAWN` and its
+`docs/planning/PHASE-48 - LIB_SPAWN.md` records what govax's `LIB$SPAWN` and its
 subprocess CLI guess at. This probe asks VMS. It runs with the phase's
 other VMS work (`../run48/README.md`); `probe4.com` is its part.
 
@@ -27,7 +27,7 @@ govax's statuses, the default name SYSTEM_1, and the event flag cleared
 by `LIB$SPAWN` and set at the end; the subprocess got the user- and
 supervisor-mode process names but not the executive-mode or CONFINE
 ones (step 5), and the parent's symbols unless `CLI$M_NOCLISYM` (steps
-6 and 7). What VMS showed that govax then changed (docs/PHASE-48.md):
+6 and 7). What VMS showed that govax then changed (docs/planning/PHASE-48 - LIB_SPAWN.md):
 
 - Step 4: RUN of a missing image is `-CLI-E-IMAGEFNF, image file not
   found DUA1:[000000]NOSUCH.EXE;` after `%DCL-W-ACTIMAGE`, and the status

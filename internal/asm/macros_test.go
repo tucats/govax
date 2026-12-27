@@ -8,9 +8,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// Tests for macro definitions and calls (docs/planning/PHASE-28.md, subtask 1).
-// Most follow the examples in the VAX MACRO manual's chapter 4, whose
-// expansions the manual prints.
+// Tests for macro definitions and calls (docs/planning/PHASE-28 - MACRO32
+// macros.md, subtask 1). Most follow the examples in the VAX MACRO manual's
+// chapter 4, whose expansions the manual prints.
 
 // macroBytes assembles src in the MACRO dialect and returns the bytes of
 // the psect assembly ended in.

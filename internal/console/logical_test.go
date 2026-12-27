@@ -384,7 +384,7 @@ func TestLogicals_beforeInit(t *testing.T) {
 
 // TestLogical_jobTable: DEFINE/JOB, SHOW LOGICAL/JOB, and DEASSIGN/JOB
 // work on the job table, which LNM$FILE_DEV searches after the process
-// table (docs/planning/PHASE-45.md, subtask 3).
+// table (docs/planning/PHASE-45 - create and delete process.md, subtask 3).
 func TestLogical_jobTable(t *testing.T) {
 	t.Parallel()
 	d, _, buf := logicalDispatcher(t)

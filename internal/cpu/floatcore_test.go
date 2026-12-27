@@ -7,10 +7,10 @@ import (
 	"github.com/tucats/govax/internal/registers"
 )
 
-// Tests for F and D on the floating core (docs/planning/PHASE-35.md, subtask 5).
-// Each would have failed when the CPU held F and D values as float64s.
-// Where VMS's run of the Phase 35 probes (testdata/insn35) has the same
-// case, the expected bits are VMS's.
+// Tests for F and D on the floating core (docs/planning/PHASE-35 - octaword
+// instructions.md, subtask 5). Each would have failed when the CPU held F and D
+// values as float64s. Where VMS's run of the Phase 35 probes (testdata/insn35)
+// has the same case, the expected bits are VMS's.
 
 // runFloat decodes and runs one instruction at base, returning the
 // handler's error (a fault or trap) rather than delivering it, so a test

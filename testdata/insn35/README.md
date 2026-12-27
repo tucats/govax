@@ -1,6 +1,6 @@
 # The Phase 35 oracle: G, H, octaword, and packed decimal instructions
 
-These fixtures are `docs/PHASE-35.md`'s subtask 3. Each instruction this
+These fixtures are `docs/planning/PHASE-35 - octaword instructions.md`'s subtask 3. Each instruction this
 phase adds, and the existing F_floating and D_floating instructions whose
 results the new floating core changes, is written from the *VAX
 Architecture Reference Manual*. Then it's checked against what VMS 7.3

@@ -1,6 +1,6 @@
 # The Phase 72 probe: a VMS V1 image
 
-These fixtures are `docs/PHASE-72 - legacy images.md`'s subtask 2. They
+These fixtures are `docs/planning/PHASE-72 - legacy images.md`'s subtask 2. They
 ask VMS how it handles DUNGEON.EXE, a FORTRAN program linked by VMS V1's
 linker on 7-DEC-1978 (image format 02.01), which runs on VMS V7:
 
@@ -123,6 +123,6 @@ volume.
 
 `vax/legacy72b.log`, `vax/dun72b.dlg`, `vax/global.lis` (INSTALL's
 global sections), and `vax/dungeon-term.log` (both games played at the
-terminal, the author's screen). `docs/PHASE-72 - legacy images.md`,
+terminal, the author's screen). `docs/planning/PHASE-72 - legacy images.md`,
 Part A, answers 8 to 12, says what they show.
 

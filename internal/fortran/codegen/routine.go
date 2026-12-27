@@ -904,8 +904,8 @@ func (g *routineGen) endStatement() {
 
 // entryMask is the routine's register save mask: the registers from R2
 // up that its code uses, which the calling standard says a routine must
-// preserve (R0 and R1 are scratch). Integer overflow isn't enabled (the
-// mask's IV bit), as VAX FORTRAN's /CHECK=NOOVERFLOW leaves it.
+// preserve (R0 and R1 are scratch). Integer overflow is enabled (the
+// mask's IV bit) only with /CHECK=OVERFLOW, as in VAX FORTRAN.
 func (g *routineGen) entryMask() string {
 	var regs []string
 

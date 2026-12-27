@@ -19,15 +19,13 @@ import (
 // ahead, the process that owns it. A process that has a terminal reads
 // and writes it through its channels and its process-permanent files.
 //
-// govax's Terminal is that device's state. Today there is one, the
-// console, and a process's terminal I/O (the DECC$ and EXE$ input shims,
+// govax's Terminal is that device's state. The console is one, and each
+// SSH or web login has another. A process's terminal I/O (the DECC$ and EXE$ input shims,
 // a terminal $QIO, RMS's $GET of the terminal, the console writes of
 // print.go and file.go) goes through the Terminal its Environment points
 // at. A subprocess shares its owner's Terminal, as a job's processes share
 // one terminal on VMS. The System keeps a table of Terminals by device
-// name, so the later steps of the multiuser program can give each user's
-// process a terminal of its own and find a device's Terminal from its
-// name.
+// name, which finds a device's Terminal from its name.
 //
 // A Terminal talks to a Line (line.go): where typed keys come from and
 // what is written to it goes. It keeps the buffer its input is read

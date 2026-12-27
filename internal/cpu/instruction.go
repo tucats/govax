@@ -5,7 +5,8 @@ import (
 	"sync"
 )
 
-// /* disabled unless neede dagian */ go:generate go run ./gen -in ../../reference/eVAX/eVAX/Headers/instruction_table.h -out instructions_table.go
+// instructions_table.go is written by the gen command, which go generate
+// doesn't run; gen's documentation has the command.
 
 // Opcode identifies an instruction: the extended-opcode prefix byte (0 for
 // an ordinary single-byte opcode) and the opcode byte itself. Matches
@@ -20,8 +21,9 @@ type Opcode struct {
 // about an opcode's operands, independent of any particular decode. This is
 // the static-data subset of the C source's struct INSTRUCTION — its
 // `routine` (dispatch handler), `use_count` and `debugdata` fields are
-// runtime/profiling concerns attached separately (see docs/planning/PHASE-03.md's
-// design notes on the dispatch mechanism), not table data.
+// runtime/profiling concerns attached separately (see
+// docs/planning/PHASE-03 - instruction decode.md's design notes on the dispatch
+// mechanism), not table data.
 type Instruction struct {
 	Name         string
 	Opcode       Opcode
@@ -54,7 +56,7 @@ type Instruction struct {
 // index a flat array directly, matching the C source's instruction[]; the
 // far smaller set of extended (two-byte) opcodes use a map instead of the C
 // source's linear scan — same result, O(1) instead of O(n), a pure lookup-
-// strategy improvement (see docs/planning/PHASE-03.md).
+// strategy improvement (see docs/planning/PHASE-03 - instruction decode.md).
 type Table struct {
 	single   [256]*Instruction
 	extended map[uint16]*Instruction

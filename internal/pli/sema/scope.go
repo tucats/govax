@@ -447,9 +447,8 @@ func (a *analyzer) builtin(name *ast.Name) *Symbol {
 
 // apply types a reference with arguments, X(...): an array element
 // (arrays.go's element), a function reference, or a built-in's (13.1.5).
-// An element and the arithmetic built-ins (builtinarith.go) compile; the
-// others are reported, as NOTIMPL naming them or as an error, and their
-// arguments aren't looked at.
+// A name that is none of these, or a form that isn't supported, is reported,
+// as an error or as NOTIMPL naming it.
 func (a *analyzer) apply(e *ast.Apply) Expr {
 	fn, isName := e.Fn.(*ast.Name)
 	if !isName {

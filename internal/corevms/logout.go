@@ -5,9 +5,9 @@ import (
 	"strings"
 )
 
-// LOGOUT's report (docs/planning/PHASE-48.md): what DCL writes on SYS$OUTPUT when
-// a job logs out. A job that isn't interactive (a $CREPRC of LOGINOUT
-// reading a command file) gets the full report, laid out as VMS 7.3
+// LOGOUT's report (docs/planning/PHASE-48 - LIB_SPAWN.md): what DCL writes on
+// SYS$OUTPUT when a job logs out. A job that isn't interactive (a $CREPRC of
+// LOGINOUT reading a command file) gets the full report, laid out as VMS 7.3
 // wrote it in testdata/mp/probe4/vax/probe4.log:
 //
 //	  SYSTEM       job terminated at  8-OCT-2026 12:17:12.53

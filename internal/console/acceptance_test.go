@@ -7,12 +7,12 @@ import (
 	"testing"
 )
 
-// TestPhase23Acceptance_fullOperatorSession is docs/planning/PHASE-23.md subtask
-// 11's end-to-end acceptance pass: a single scripted operator session that
-// dispatches real command lines -- exactly the strings a person would type
-// at the govax console -- through the same Dispatcher/DCL-grammar path
-// cmd/govax itself uses, exercising every command this phase added, in
-// sequence, against one container:
+// TestPhase23Acceptance_fullOperatorSession is docs/planning/PHASE-23 - Files-11
+// console cmds.md subtask 11's end-to-end acceptance pass: a single scripted
+// operator session that dispatches real command lines -- exactly the strings a
+// person would type at the govax console -- through the same
+// Dispatcher/DCL-grammar path cmd/govax itself uses, exercising every command
+// this phase added, in sequence, against one container:
 //
 //	INITIALIZE/CONTAINER -> MOUNT -> SET DEFAULT -> file creation
 //	(COPY/HOST from host fixtures, the design doc's own explicitly offered

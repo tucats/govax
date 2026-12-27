@@ -1,7 +1,7 @@
 # Phase 50's probe
 
 What Phase 50's DCL work chose without a manual to settle it
-(`docs/PHASE-50 - DCL command procedures.md`, and DEVIATIONS.md's
+(`docs/planning/PHASE-50 - DCL command procedures.md`, and DEVIATIONS.md's
 "[Phase 50]" entries). Round 1 covers subtasks 8 and 9: symbol
 substitution and expressions. It also covers some of what comes next:
 the statuses that subtask 10's `$STATUS` and `$SEVERITY` will report, and

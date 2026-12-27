@@ -175,18 +175,18 @@ type Machine struct {
 	// reset by ZERO.
 	Devices *iodev.DeviceTable
 
-	// Mounts is docs/planning/PHASE-22.md's device-name -> mounted-ODS-2-volume
-	// table (internal/rms.MountTable): which VAX device names currently
-	// have a real disk-image container mounted on them, populated by the
-	// console MOUNT/DISMOUNT commands (internal/dclcmd/device.go). Built
-	// once, here, alongside Devices/Logicals rather than by Init/Zero,
-	// since a mounted volume — like a defined device or logical name — is
-	// operator/session state that has nothing to do with the emulated
-	// VAX's own address space, and must survive an INIT/ZERO/VMINIT that
-	// wipes that address space (see RTL's own doc comment below for the
-	// contrast: RTL is recreated on every one of those, Mounts is not).
-	// Injected into each new corevms.Environment the same way Devices/Logicals
-	// already are (init.go, vminit.go).
+	// Mounts is docs/planning/PHASE-22 - ODS2.md's device-name ->
+	// mounted-ODS-2-volume table (internal/rms.MountTable): which VAX device
+	// names currently have a real disk-image container mounted on them,
+	// populated by the console MOUNT/DISMOUNT commands
+	// (internal/dclcmd/device.go). Built once, here, alongside Devices/Logicals
+	// rather than by Init/Zero, since a mounted volume — like a defined device
+	// or logical name — is operator/session state that has nothing to do with
+	// the emulated VAX's own address space, and must survive an
+	// INIT/ZERO/VMINIT that wipes that address space (see RTL's own doc comment
+	// below for the contrast: RTL is recreated on every one of those, Mounts is
+	// not). Injected into each new corevms.Environment the same way
+	// Devices/Logicals already are (init.go, vminit.go).
 	Mounts *rms.MountTable
 
 	// sourceDirs is the debugger's SET SOURCE search list, and
@@ -248,10 +248,11 @@ type Machine struct {
 	// a since-wiped address space.
 	asmSession *asm.Assembler
 
-	// assemblerMode is vax.console.assembler_mode (docs/planning/PHASE-19.md): once a
-	// bare "ASM" command sets this, Dispatcher.Dispatch hands every
-	// subsequent line straight to Console.AssembleInteractiveLine instead of
-	// the normal verb table/DCL grammar. Reset alongside asmSession (see above).
+	// assemblerMode is vax.console.assembler_mode (docs/planning/PHASE-19 - ASM
+	// REPL.md): once a bare "ASM" command sets this, Dispatcher.Dispatch hands
+	// every subsequent line straight to Console.AssembleInteractiveLine instead
+	// of the normal verb table/DCL grammar. Reset alongside asmSession (see
+	// above).
 	assemblerMode bool
 
 	// kernelPlaced is set once ASM has defined EXE$INITIALIZE, the
@@ -268,12 +269,12 @@ type Machine struct {
 	proc1Images *ImageProcess
 	otherImages map[*corevms.Environment]*ImageProcess
 
-	// Paths is the search-path policy (docs/planning/PHASE-15.md) every file-reading
-	// method on Console (Include, Assemble, imageLoad, LoadROM, LoadNVRAM)
-	// resolves an unqualified name through: the name as given, then each of
-	// Paths' own search directories, then its embedded fallback. A nil
-	// Paths (the default for a Console built without main.go's own
-	// startup wiring, e.g. most tests) makes every one of those methods
+	// Paths is the search-path policy (docs/planning/PHASE-15 - host system ux.md)
+	// every file-reading method on Console (Include, Assemble, imageLoad,
+	// LoadROM, LoadNVRAM) resolves an unqualified name through: the name as
+	// given, then each of Paths' own search directories, then its embedded
+	// fallback. A nil Paths (the default for a Console built without main.go's
+	// own startup wiring, e.g. most tests) makes every one of those methods
 	// behave exactly as a plain os.ReadFile/os.Open — see
 	// internal/respath's own doc comment.
 	Paths *respath.Resolver
@@ -551,7 +552,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 
 	sys := corevms.NewSystem(m.CPU, m.Mem, m.Devices, m.Mounts)
 	sys.SetConsoleDevice(m.consoleDevice)
-	librtl.Register(sys.Shims())    // LIBRTL.EXE's routines (docs/planning/PHASE-34.md)
+	librtl.Register(sys.Shims())    // LIBRTL.EXE's routines (docs/planning/PHASE-34 - CREATE DIR.md)
 	mthrtl.Register(sys.Shims())    // MTHRTL.EXE's (docs/planning/PHASE-77 - MTHRTL.md)
 	lbrrtl.Register(sys.Shims())    // LBRSHR.EXE's (docs/planning/PHASE-90 - VMS help.md)
 	securertl.Register(sys.Shims()) // SECURESHR.EXE's (docs/planning/PHASE-93 - file protection.md)
@@ -607,7 +608,8 @@ func (m *Machine) newRTL() *corevms.Environment {
 	}
 
 	// A process $CREPRC creates activates its image with the console's
-	// image activator (docs/planning/PHASE-45.md, subtask 5).
+	// image activator (docs/planning/PHASE-45 - create and delete process.md,
+	// subtask 5).
 	sys.ActivateImage = m.ActivateCreatedImage
 
 	// $MOUNT and $DISMOU (MOUNTSHR's and DISMNTSHR's routines) call the
@@ -627,8 +629,9 @@ func (m *Machine) newRTL() *corevms.Environment {
 		return m.Hooks.StopImage != nil && m.Hooks.StopImage(env, status)
 	}
 
-	// A deleted process's image state goes with it (docs/planning/PHASE-45.md,
-	// subtask 6), and so does whatever the console keeps for it.
+	// A deleted process's image state goes with it
+	// (docs/planning/PHASE-45 - create and delete process.md, subtask 6), and
+	// so does whatever the console keeps for it.
 	sys.ProcessDeleted = func(env *corevms.Environment) {
 		delete(m.otherImages, env)
 
@@ -694,7 +697,8 @@ func (m *Machine) newRTL() *corevms.Environment {
 	sys.ASTExit = m.ASTExit
 
 	// $SETIMR's timers run on the engine's system time, the same time
-	// base as the interval clock (docs/planning/PHASE-26.md subtask 11).
+	// base as the interval clock (docs/planning/PHASE-26 - more system
+	// services.md subtask 11).
 	if m.Engine != nil {
 		sys.Clock = m.Engine.SystemTime
 		sys.BootTime = sys.Clock() // $GETSYI's SYI$_BOOTTIME: now, on that clock
@@ -705,8 +709,8 @@ func (m *Machine) newRTL() *corevms.Environment {
 		sys.SetBusyTime(m.Engine.BusyTime, m.Engine.PauseBusy)
 
 		// With vax.process.scheduler on, the System is the engine's
-		// scheduling hook (docs/planning/PHASE-44.md); off, the engine has none
-		// and never pays for one.
+		// scheduling hook (docs/planning/PHASE-44 - scheduler.md); off, the
+		// engine has none and never pays for one.
 		if sys.ProcessSettings.Scheduler {
 			sys.InstallScheduler(m.Engine)
 		}

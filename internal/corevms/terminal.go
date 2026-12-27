@@ -8,9 +8,9 @@ import (
 	"github.com/tucats/govax/internal/sched"
 )
 
-// The shared terminal (docs/planning/PHASE-46.md, subtask 7): a process reading
-// the terminal waits in the scheduler, not in a host read, so the other
-// processes run while it waits for someone to type.
+// The shared terminal (docs/planning/PHASE-46 - interprocess comm.md, subtask
+// 7): a process reading the terminal waits in the scheduler, not in a host
+// read, so the other processes run while it waits for someone to type.
 //
 // # How a read waits
 //
@@ -37,16 +37,16 @@ import (
 // input stream that is a TerminalSource. Otherwise a read blocks, as it
 // always has: with one process there is nobody else to run.
 //
-// A $QIO read that must wait doesn't make the $QIO wait (docs/planning/PHASE-49.md,
-// subtask 10): as on VMS, the $QIO returns SS$_NORMAL with the read
-// queued, its request in the terminal's queue among the other reads, and
-// the program goes on. When the read's turn comes and its line is there,
-// the scheduler's look at the terminals before each choice
-// (serviceTerminals) reads it into the program's buffer and completes the
-// request: IOSB, event flag, AST. A $QIOW waits for that completion as
-// it waits for any pending request. The other readers (RMS's $GET of the
-// terminal, LIB$GET_INPUT, the input shims) are synchronous calls, so
-// they still wait in their service until their line has come.
+// A $QIO read that must wait doesn't make the $QIO wait
+// (docs/planning/PHASE-49 - record updates and locks.md, subtask 10): as on
+// VMS, the $QIO returns SS$_NORMAL with the read queued, its request in the
+// terminal's queue among the other reads, and the program goes on. When the
+// read's turn comes and its line is there, the scheduler's look at the
+// terminals before each choice (serviceTerminals) reads it into the program's
+// buffer and completes the request: IOSB, event flag, AST. A $QIOW waits for
+// that completion as it waits for any pending request. The other readers (RMS's
+// $GET of the terminal, LIB$GET_INPUT, the input shims) are synchronous calls,
+// so they still wait in their service until their line has come.
 //
 // The System keeps the terminals that have reads in their queues
 // (System.reading), in the order they came to have one, so the scheduler

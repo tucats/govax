@@ -14,7 +14,7 @@ import (
 
 // A file's security profile as the security services reach it
 // (docs/planning/PHASE-93 - file protection.md, subtasks 10 and 13):
-// $CHANGE_ACL now, $GET_SECURITY and $SET_SECURITY later, find a file by
+// $CHANGE_ACL, $GET_SECURITY, and $SET_SECURITY find a file by
 // name or by a channel it is accessed on, read its owner, protection, and
 // ACL, and change them. SecurityObject is that file, in the checked
 // layer: it says what its process may do (MayRead, MayChange) and changes

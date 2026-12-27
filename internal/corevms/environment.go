@@ -25,9 +25,9 @@ import (
 // it runs on, which holds what every process shares (system.go:
 // the machine, the service and shim registries, devices, mounts,
 // mailboxes, common event flag clusters, OPCOM, the clock). See
-// docs/planning/PHASE-43.md. It is created by the console (internal/console), not
-// a package-level singleton, matching this project's state model
-// (docs/planning/PLAN.md).
+// docs/planning/PHASE-43 - processes.md. It is created by the console
+// (internal/console), not a package-level singleton, matching this project's
+// state model (docs/planning/PLAN.md).
 type Environment struct {
 	// *System is embedded: Go "promotes" an embedded struct's fields and
 	// methods, so env.Mailboxes, env.Devices, env.Clock, env.mem, and
@@ -85,15 +85,16 @@ type Environment struct {
 	// table, and the system directory's tables (system, group, and job
 	// tables) every process shares. Process 1's is the console's, injected
 	// so the console's DEFINE and SHOW LOGICAL work on it; a subprocess
-	// gets a new view of its owner's (NewSubprocess, docs/planning/PHASE-45.md).
+	// gets a new view of its owner's (NewSubprocess,
+	// docs/planning/PHASE-45 - create and delete process.md).
 	Logicals *lnm.Database
 
 	// loginUndone says the process's login was taken back (UndoLogin).
 	loginUndone bool
 
 	// Session is the console's rms.Session, whose default directory
-	// SYS$CREATE/SYS$OPEN resolve a spec in (docs/planning/PHASE-25.md); nil means
-	// the master file directory.
+	// SYS$CREATE/SYS$OPEN resolve a spec in (docs/planning/PHASE-25 - logical
+	// names.md); nil means the master file directory.
 	Session *rms.Session
 
 	// securityContexts are the contexts $GET_SECURITY and $SET_SECURITY
@@ -112,9 +113,9 @@ type Environment struct {
 	// RegionSize holds the P0/P1/S0 region high-water marks (index 0/1/2),
 	// the Go-native replacement for get_region_size/set_region_size's
 	// indirection through a VAX memory cell addressed by an EXE$P0_RGN-
-	// style symbol (see docs/planning/PHASE-10.md's open questions) — this phase's
-	// allocator (memory.go) and Phase 13's image loader both read/write it
-	// directly.
+	// style symbol (see docs/planning/PHASE-10 - RTL simulators.md's open
+	// questions) — this phase's allocator (memory.go) and Phase 13's image
+	// loader both read/write it directly.
 	RegionSize [3]uint32
 
 	// Space is the process's address space: its P0 and P1 page tables
@@ -164,7 +165,8 @@ type Environment struct {
 
 	// Process is the emulated VMS process this Environment runs images in:
 	// its PID, username, UIC and quota state (process.go,
-	// docs/planning/PHASE-26.md). Built fresh by NewEnvironment.
+	// docs/planning/PHASE-26 - more system services.md). Built fresh by
+	// NewEnvironment.
 	Process *Process
 
 	// terminal is the process's terminal (termobj.go), or nil if it has
@@ -771,8 +773,8 @@ func (env *Environment) SystemService(pc uint32) (uint32, bool, error) {
 	}
 
 	// DBG_SERVICES: this port's table-driven service dispatch (see
-	// docs/planning/PHASE-17.md sub-phase 4) gives every SYS$ call a single choke
-	// point, unlike the C source's switch-based call_service.
+	// docs/planning/PHASE-17 - SET and SHOW.md sub-phase 4) gives every SYS$ call
+	// a single choke point, unlike the C source's switch-based call_service.
 	if env.cpu.DebugEnabled(registers.DebugServices) && !retry {
 		args := make([]string, len(argv))
 		for i, a := range argv {

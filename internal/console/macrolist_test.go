@@ -13,9 +13,10 @@ import (
 	"github.com/tucats/govax/internal/testproc"
 )
 
-// These test docs/planning/PHASE-29.md subtask 5: MACRO's /LIST qualifier. The
-// listing's layout is internal/asm's (and its tests'); these check where
-// the console writes it and what it hands the assembler for the heading.
+// These test docs/planning/PHASE-29 - MACRO 32 listings.md subtask 5: MACRO's
+// /LIST qualifier. The listing's layout is internal/asm's (and its tests');
+// these check where the console writes it and what it hands the assembler for
+// the heading.
 
 // listingLines reads the listing at loc as its lines.
 func listingLines(t *testing.T, c *Console, loc rms.FileLocation) []string {
@@ -284,9 +285,9 @@ func TestDispatch_macroList(t *testing.T) {
 }
 
 // TestDispatch_macroShow checks MACRO's /SHOW= and /NOSHOW= through the
-// DCL grammar (docs/planning/PHASE-29.md subtask 7): /SHOW=EXPANSIONS lists a
-// macro's expansion, /NOSHOW=CALLS leaves its call out, and an option
-// MACRO doesn't have fails the command.
+// DCL grammar (docs/planning/PHASE-29 - MACRO 32 listings.md subtask 7):
+// /SHOW=EXPANSIONS lists a macro's expansion, /NOSHOW=CALLS leaves its call
+// out, and an option MACRO doesn't have fails the command.
 // TestDispatch_macroCrossReference checks /CROSS_REFERENCE through DCL:
 // symbols and macros by default, the kinds named, none with
 // /NOCROSS_REFERENCE, and an unknown kind refused.

@@ -29,7 +29,7 @@ go.work.sum
 # env file
 .env
 
-# Local-only simh/real-VMS disk containers (docs/planning/PHASE-22.md) — large binary
+# Local-only simh/real-VMS disk containers (docs/planning/PHASE-22 - ODS2.md) — large binary
 # blobs containing licensed VAX/VMS code, symlinked or copied in here for
 # manual cross-simulator validation on this dev machine only, never committed.
 /testdata/disks/*
@@ -40,14 +40,14 @@ go.work.sum
 # text, a reference on this machine only.
 /testdata/msg157/vax/help/
 
-# Licensed VMS 7.3 library files copied from the user's VAX (docs/planning/PHASE-30.md):
+# Licensed VMS 7.3 library files copied from the user's VAX (docs/planning/PHASE-30 - LINK.md):
 # IMAGELIB.OLB, STARLET.OLB, LIBRTL.EXE. Tests that use them skip without them.
 /testdata/vmslib/*
 !/testdata/vmslib/README.md
 
 # Licensed VMS 7.3 definition files (SDL sources, C headers, BLISS and
 # message listings) and DEC's VAX architecture manual, kept on the
-# development machine as a reference (docs/planning/PHASE-31.md). Nothing in the
+# development machine as a reference (docs/planning/PHASE-31 - clean room.md). Nothing in the
 # build or the tests reads them: govax's tables are committed in
 # internal/vmsdef, and internal/vmsdef/gen merges new definitions into them.
 /reference/vms/
@@ -56,7 +56,7 @@ go.work.sum
 # Real VMS 7.3 STARLET.REQ (BLISS symbol definitions) and rmsdef.h (C header),
 # both extracted from a live VMS system, used as a one-time reference for
 # exact $FABDEF/$RABDEF/$RMSDEF values while implementing Phase 22
-# (docs/planning/PHASE-22.md) — never to be committed.
+# (docs/planning/PHASE-22 - ODS2.md) — never to be committed.
 /starlet.req
 /rmsdef.h
 

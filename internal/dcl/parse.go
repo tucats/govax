@@ -1561,7 +1561,7 @@ func (g *Grammar) checkRequirements(active *Entry, r *Result) (*Parameter, error
 // digits, an optional trailing K/M/G multiplier suffix, and any '-'
 // character (not just a leading one) flips the sign of that multiplier —
 // replicated as-is since this is the DCL engine's own tool-input parsing,
-// not VAX ISA behavior (see doc.go).
+// not VAX ISA behavior.
 func parseDCLInteger(token string) (int64, error) {
 	if token == "" {
 		return 0, nil
@@ -1608,12 +1608,13 @@ func parseDCLInteger(token string) (int64, error) {
 // substring. A prior version of this function also truncated the
 // line at an unquoted ';', but the real DCLupcase does no such thing (it
 // only tracks quote state and upcases outside it) -- that truncation was a
-// plain porting bug, found while implementing docs/planning/PHASE-23.md's DELETE
-// (subtask 6): unquoted ';' is exactly how an ODS-2 file version is
-// written (e.g. "FOO.TXT;1"), so it silently ate every file spec's version
-// field before Parse ever saw it. Fixed to match the real C source exactly,
-// per CLAUDE.md's bug-fixing policy (a clear, obvious logic error
-// contradicting this function's own "direct port" doc comment, not an ISA/
+// plain porting bug, found while implementing docs/planning/PHASE-23 - Files-11
+// console cmds.md's DELETE (subtask 6): unquoted ';' is exactly how an ODS-2
+// file version is written (e.g. "FOO.TXT;1"), so it silently ate every file
+// spec's version field before Parse ever saw it. Fixed to match the real C
+// source exactly, per CLAUDE.md's bug-fixing policy (a clear, obvious logic
+// error contradicting this function's own "direct port" doc comment, not an
+// ISA/
 // hardware fidelity question).
 func upcaseOutsideQuotes(s string) string {
 	var b strings.Builder

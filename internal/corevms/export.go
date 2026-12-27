@@ -11,10 +11,11 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// What an RTL package needs from the Environment (docs/planning/PHASE-34.md,
-// subtask 10). The routines of a shareable image like LIBRTL.EXE live in a
-// package of their own (internal/librtl); the process they run in -- its
-// CPU and memory, its call frames and condition dispatcher, its heap --
+// What an RTL package needs from the Environment
+// (docs/planning/PHASE-34 - CREATE DIR.md, subtask 10). The routines of a
+// shareable image like LIBRTL.EXE live in a package of their own
+// (internal/librtl); the process they run in -- its CPU and memory, its call
+// frames and condition dispatcher, its heap --
 // stays here, and these methods are that package's way in. Each is the
 // smallest operation a documented routine is built from, not the routine
 // itself.

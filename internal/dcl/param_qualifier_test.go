@@ -6,10 +6,10 @@ import "testing"
 // internal/bootdata/files/evax.dcl) built specifically to exercise Phase
 // 23 subtask 2's parameter-scoped qualifier feature — the DCL engine
 // capability COPY's own /HOST qualifier will need once it's implemented
-// (docs/planning/PHASE-23.md's "COPY direction and the /HOST qualifier" design
-// section), but which no real command uses yet. Shaped after COPY's own
-// two-parameter design: SOURCE and DESTINATION each declare their own
-// private HOST qualifier via /parameter=, and BINARY is an ordinary
+// (docs/planning/PHASE-23 - Files-11 console cmds.md's "COPY direction and the
+// /HOST qualifier" design section), but which no real command uses yet. Shaped
+// after COPY's own two-parameter design: SOURCE and DESTINATION each declare
+// their own private HOST qualifier via /parameter=, and BINARY is an ordinary
 // entry-level qualifier alongside them, so tests can check that an
 // unrelated qualifier name still falls through to entry-level matching
 // exactly as it always has.
@@ -104,10 +104,10 @@ end
 }
 
 // TestParse_paramScopedQualifier_attachedNoSpace checks the plainest case
-// from docs/planning/PHASE-23.md's COPY examples: "COPY foo.txt/HOST BAR.TXT",
-// where /HOST is written directly against its parameter's value with no
-// intervening space. It must land on SOURCE's own HOST, not DESTINATION's,
-// and not on any flat, unscoped "HOST" value either.
+// from docs/planning/PHASE-23 - Files-11 console cmds.md's COPY examples: "COPY
+// foo.txt/HOST BAR.TXT", where /HOST is written directly against its
+// parameter's value with no intervening space. It must land on SOURCE's own
+// HOST, not DESTINATION's, and not on any flat, unscoped "HOST" value either.
 func TestParse_paramScopedQualifier_attachedNoSpace(t *testing.T) {
 	g := loadParamQualifierTestGrammar(t)
 
@@ -266,23 +266,24 @@ func TestParse_paramScopedQualifier_quotedValueThenQualifier(t *testing.T) {
 // doesn't deliberately use it: every qualifier elsewhere in the file still
 // ends up exactly where it always did, on its enclosing entry, never
 // misattributed to whatever parameter happened to precede it in the file.
-// COPY (subtask 9, docs/planning/PHASE-23.md's "COPY direction and the /HOST
-// qualifier" design section) is excluded from this walk -- it's this
-// feature's first real consumer, with its own dedicated structural check
-// (TestLoadEvaxGrammar_copy, define_test.go). So are MACRO
-// (docs/planning/PHASE-27.md subtask 10), LINK (docs/planning/PHASE-30.md), and LIBRARY
-// (docs/planning/PHASE-28.md subtask 7), whose SOURCE, OBJECTS, LIBRARY, and INPUTS
-// take COPY's /HOST, RUN (docs/planning/PHASE-37.md), whose FILE does, and
-// ANALYZE/OBJECT, ANALYZE/IMAGE, and ANALYZE/RMS_FILE (docs/planning/PHASE-38.md, PHASE-40.md, PHASE-88), whose
-// FILES do, CREATE, whose FILE does, OPEN, whose FILESPEC does,
-// BACKUP (docs/planning/PHASE-69 - backup save sets.md), whose INPUT and OUTPUT
-// carry their own save-set and file qualifiers, and FORTRAN
+// COPY (subtask 9, docs/planning/PHASE-23 - Files-11 console cmds.md's "COPY
+// direction and the /HOST qualifier" design section) is excluded from this walk
+// -- it's this feature's first real consumer, with its own dedicated structural
+// check (TestLoadEvaxGrammar_copy, define_test.go). So are MACRO
+// (docs/planning/PHASE-27 - MACRO32 objects.md subtask 10), LINK
+// (docs/planning/PHASE-30 - LINK.md), and LIBRARY (docs/planning/PHASE-28 - MACRO32
+// macros.md subtask 7), whose SOURCE, OBJECTS, LIBRARY, and INPUTS take COPY's
+// /HOST, RUN (docs/planning/PHASE-37 - DCL grammar.md), whose FILE does, and ANALYZE/OBJECT, ANALYZE/IMAGE, and
+// ANALYZE/RMS_FILE (docs/planning/PHASE-38 - ANALYZE OBJ.md, PHASE-40 - ANALYZE
+// IMAGE.md, PHASE-88), whose FILES do, CREATE, whose FILE does, OPEN, whose
+// FILESPEC does, BACKUP (docs/planning/PHASE-69 - backup save sets.md), whose
+// INPUT and OUTPUT carry their own save-set and file qualifiers, and FORTRAN
 // (docs/planning/PHASE-74 - FORTRAN plan.md), whose SOURCES take /HOST, and
 // DIFFERENCES (docs/planning/PHASE-116 - DIFFERENCES.md), whose files each take
 // /CHANGE_BAR, and EDIT/SUM (docs/planning/PHASE-117 - SUMSLP.md), whose input
 // takes /UPDATE, and PLI (docs/planning/PHASE-119 - PLI support.md), whose
-// SOURCES take /HOST and /LIBRARY, and PRINT (docs/planning/PHASE-161 -
-// print queues.md), whose files each take their own print options.
+// SOURCES take /HOST and /LIBRARY, and PRINT (docs/planning/PHASE-161 - print
+// queues.md), whose files each take their own print options.
 func TestLoadEvaxGrammar_unaffectedByParamQualifierFeature(t *testing.T) {
 	g := loadEvaxGrammar(t)
 

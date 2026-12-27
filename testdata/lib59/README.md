@@ -1,6 +1,6 @@
 # The Phase 59 probe: LIBRTL's memory routines
 
-These fixtures are `docs/PHASE-59 - LIB VM zones.md`'s subtask 10. One
+These fixtures are `docs/planning/PHASE-59 - LIB VM zones.md`'s subtask 10. One
 MACRO program calls every routine the phase adds, case by case, and
 prints what each returned, signaled, and stored, and what it passed the
 routines the program gave it. Run on VMS, it settles the choices the

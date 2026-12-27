@@ -7,12 +7,12 @@ import (
 
 // ErrServiceWait is what SystemService returns when the service has put
 // the process in a wait state that isn't satisfied yet ($WAITFR on a clear
-// event flag, docs/planning/PHASE-26.md). The XFC handler then leaves R0 alone and
-// backs PC up to the XFC instruction, so the next Step calls the service
-// again: the process waits in emulated time (which goes on advancing, so
-// its timers expire), and interrupts and ASTs are still delivered between
-// attempts, as they would be to a waiting VMS process. Console attention
-// and the instruction/time limits still stop it.
+// event flag, docs/planning/PHASE-26 - more system services.md). The XFC handler
+// then leaves R0 alone and backs PC up to the XFC instruction, so the next Step
+// calls the service again: the process waits in emulated time (which goes on
+// advancing, so its timers expire), and interrupts and ASTs are still delivered
+// between attempts, as they would be to a waiting VMS process. Console
+// attention and the instruction/time limits still stop it.
 var ErrServiceWait = errors.New("cpu: system service waiting")
 
 // SystemServices is the hook interface Engine's XFC handler (opcode 0xFC,
@@ -85,17 +85,17 @@ type SystemServices interface { //nolint:interfacebloat
 
 // ServiceCall is what SystemService returns when the service needs a
 // guest procedure called on its behalf before it can go on: $EXIT calling
-// an exit handler (docs/planning/PHASE-26.md subtask 19). The XFC handler calls
-// Routine as CALLG ArgList, Routine would, with the XFC itself as the
-// return address. So when the procedure executes RET, the XFC runs
-// again, calling the service again, which picks up where it left off
+// an exit handler (docs/planning/PHASE-26 - more system services.md subtask
+// 19). The XFC handler calls Routine as CALLG ArgList, Routine would, with the
+// XFC itself as the return address. So when the procedure executes RET, the XFC
+// runs again, calling the service again, which picks up where it left off
 // (the RTL keeps track of how far it got). R0 is left alone.
 //
 // With Image set, the call starts an image instead (the subprocess CLI's
-// RUN, docs/planning/PHASE-48.md): the frame's saved PC and FP are SentinelReturn,
-// as Engine.CallEntry's are, so the image's $EXIT unwinds to this frame
-// and no further, and its return reports ErrConsoleCallReturned rather
-// than returning into the caller. Whoever asked for the call puts the
+// RUN, docs/planning/PHASE-48 - LIB_SPAWN.md): the frame's saved PC and FP are
+// SentinelReturn, as Engine.CallEntry's are, so the image's $EXIT unwinds to
+// this frame and no further, and its return reports ErrConsoleCallReturned
+// rather than returning into the caller. Whoever asked for the call puts the
 // caller's PC, FP, and AP back then: the frame doesn't hold them.
 //
 // With Tail set, the procedure returns to the instruction after the XFC

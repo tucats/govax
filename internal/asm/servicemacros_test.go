@@ -16,12 +16,12 @@ import (
 	"github.com/tucats/govax/internal/obj"
 )
 
-// The Phase 45 system service macro oracle (docs/planning/PHASE-45.md,
-// testdata/mp/macros): programs that call each service's short-form macro
-// in many ways, and the objects real VAX MACRO made of them on VMS. govax's
-// own macros (internal/bootdata/files/starlet.mar), written from the System
-// Services Reference Manual and these objects, must make the same code for
-// every call real MACRO took without an error.
+// The Phase 45 system service macro oracle (docs/planning/PHASE-45 - create and
+// delete process.md, testdata/mp/macros): programs that call each service's
+// short-form macro in many ways, and the objects real VAX MACRO made of them on
+// VMS. govax's own macros (internal/bootdata/files/starlet.mar), written from
+// the System Services Reference Manual and these objects, must make the same
+// code for every call real MACRO took without an error.
 var serviceDir = filepath.Join("..", "..", "testdata", "mp", "macros")
 
 // serviceReloc is a relocated field in a CODE psect stream: where it is,

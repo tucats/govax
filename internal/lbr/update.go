@@ -36,9 +36,6 @@ import (
 //
 // docs/planning/PHASE-90 - VMS help.md's progress log (subtask 11b) has the cases
 // that showed each rule, and which parts are unconfirmed.
-//
-// Only the V3 format's variable-length ASCII keys are changed; binary keys
-// and the V2 format are later work.
 
 // The LBR$ conditions an Updater reports. The LBR$ routines turn each into
 // its status.

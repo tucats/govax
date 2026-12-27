@@ -8,10 +8,10 @@ import (
 )
 
 // This file decides what the object's debugger (DBG) records say
-// (docs/planning/PHASE-29.md, subtask 12): which symbols get a record and what
-// each says of its data, and the line-number table's rows. Object
-// (object.go) writes them; obj builds and packs the records (dbg.go,
-// dbglines.go).
+// (docs/planning/PHASE-29 - MACRO 32 listings.md, subtask 12): which symbols
+// get a record and what each says of its data, and the line-number table's
+// rows. Object (object.go) writes them; obj builds and packs the records
+// (dbg.go, dbglines.go).
 //
 // Debugger records are on from the first point .ENABLE DEBUG (or MACRO's
 // /DEBUG) is in force: real MACRO keeps writing them after a .DISABLE

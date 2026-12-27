@@ -16,12 +16,13 @@ const (
 	neither      = "neither"  // removed, or never a command
 )
 
-// TestGrammarSplit lists the commands that docs/planning/PHASE-42.md's "command
-// split" tables assign to the console and to the debugger, and checks each
-// line parses in exactly the grammar(s) it should: a command that landed in
-// the wrong grammar, or in neither, fails here. The console is the VMS
-// command line (files, logical names, MACRO, LINK, RUN, ...); the debugger
-// is the machine debugger (memory, registers, breakpoints, stepping).
+// TestGrammarSplit lists the commands that docs/planning/PHASE-42 - debugger
+// package.md's "command split" tables assign to the console and to the
+// debugger, and checks each line parses in exactly the grammar(s) it should: a
+// command that landed in the wrong grammar, or in neither, fails here. The
+// console is the VMS command line (files, logical names, MACRO, LINK, RUN,
+// ...); the debugger is the machine debugger (memory, registers, breakpoints,
+// stepping).
 //
 // Only the parse is checked, not what a command does, so a line is written
 // with just enough parameters to be complete.

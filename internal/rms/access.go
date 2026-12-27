@@ -41,8 +41,8 @@ import (
 // header it's about and asks the process's credentials again.
 //
 // A process holding BYPASS may do anything, so its checks are skipped
-// (security.Check would grant them all): that is every process govax has
-// today, SYSTEM, whose work therefore costs nothing more than before.
+// (security.Check would grant them all), and the work of such a process,
+// SYSTEM's for one, costs nothing more.
 // SET DEBUG PROTECTION makes them all the same, so each shows.
 
 

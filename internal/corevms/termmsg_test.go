@@ -8,11 +8,11 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// The termination message (docs/planning/PHASE-45.md, subtask 7): a process
-// $CREPRC gave a termination mailbox writes the accounting message to it
-// when it's deleted. The fixture's processes share one memory; the
-// message reaching another address space is tested with a booted
-// machine, in internal/console's termmsg_test.go.
+// The termination message (docs/planning/PHASE-45 - create and delete
+// process.md, subtask 7): a process $CREPRC gave a termination mailbox writes
+// the accounting message to it when it's deleted. The fixture's processes share
+// one memory; the message reaching another address space is tested with a
+// booted machine, in internal/console's termmsg_test.go.
 
 // termFixture makes a parent with a mailbox (maxmsg and bufquo as
 // $CREMBX takes them) and a subprocess of it whose termination mailbox

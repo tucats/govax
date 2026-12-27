@@ -2,7 +2,7 @@
 
 How the VMS debugger (VMS 7.3, on simh) shows instructions, symbols,
 addresses, and call chains for images with debug data, for govax's
-symbolic disassembler to be checked against (docs/PHASE-41.md, subtask
+symbolic disassembler to be checked against (docs/planning/PHASE-41 - symbolic disassembly.md, subtask
 1). Clean room: what govax does comes from these logs and DIGITAL's
 manuals, never VMS's source.
 
@@ -90,4 +90,4 @@ DBGDIS's and DBGSUB's listings and objects; and nine session logs
   TRLNKDBG's break at SECOND didn't stop (a TBT-only routine); worth a
   look when breakpoints come.
 
-docs/PHASE-41.md's progress log lists what the sessions show.
+docs/planning/PHASE-41 - symbolic disassembly.md's progress log lists what the sessions show.

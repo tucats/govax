@@ -8,7 +8,7 @@ import (
 
 // This file runs the nokeypad commands nokeypad.go reads, against the
 // buffers at the cursor cursor.go keeps: the engine under hardcopy change
-// mode and, in Phase 169, the screen modes (the phase doc's Decision 1).
+// mode and the screen modes (the phase doc's Decision 1).
 // Each verb is a row of nkVerbTable; the move command, an entity alone,
 // is nkMove.
 
@@ -463,7 +463,7 @@ func (s *session) stringTarget(w walker, p pos, str string, n, dir int) (pos, *n
 }
 
 // foundString is where the last string search found its string, which
-// CHGCSR's chart reads (strings.go).
+// CHGCSR's chart reads (verbs.go).
 type foundString struct {
 	buf     *buffer.Buffer
 	at, end pos

@@ -25,9 +25,10 @@ func mustLongword(t *testing.T, cpu *registers.CPU, mem *vm.Memory, addr uint32)
 }
 
 // TestEmulCallsFrameLayout hand-verifies CALLS's stack-frame construction
-// against a fully worked-out address trace (see docs/planning/PHASE-07.md's progress
-// log for the arithmetic), including a deliberately misaligned initial SP to
-// exercise the frame's SPA (saved-SP-alignment) bits.
+// against a fully worked-out address trace (see docs/planning/PHASE-07 - calls and
+// prv instructions.md's progress log for the arithmetic), including a
+// deliberately misaligned initial SP to exercise the frame's SPA
+// (saved-SP-alignment) bits.
 func TestEmulCallsFrameLayout(t *testing.T) {
 	cpu, mem := fixture()
 	e := NewEngine(cpu, mem)
@@ -183,10 +184,11 @@ func TestEmulCallsRoundTrip(t *testing.T) {
 }
 
 // TestEngineCallEntryRunsUntilSentinelReturn exercises the Console-facing
-// CallEntry primitive (docs/planning/PHASE-13.md's Console.Call, built on this): a
-// zero-argument call built directly (no CALLS instruction), stepped through
-// a procedure body that itself CALLS/RETs a nested routine before returning,
-// ending in ErrConsoleCallReturned rather than a fault at the sentinel PC.
+// CallEntry primitive (docs/planning/PHASE-13 - image activation.md's
+// Console.Call, built on this): a zero-argument call built directly (no CALLS
+// instruction), stepped through a procedure body that itself CALLS/RETs a
+// nested routine before returning, ending in ErrConsoleCallReturned rather than
+// a fault at the sentinel PC.
 func TestEngineCallEntryRunsUntilSentinelReturn(t *testing.T) {
 	cpu, mem := fixture()
 	e := NewEngine(cpu, mem)

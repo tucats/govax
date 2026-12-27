@@ -11,9 +11,9 @@ import (
 )
 
 // TestDiskDelete_assembledProgram runs testdata/asm/disk_delete.asm
-// (docs/planning/PHASE-26.md subtask 44): a temporary file used and gone at
-// deaccess, KEEP.TXT renamed by entering a new name and removing the old,
-// and OLD.TXT deleted.
+// (docs/planning/PHASE-26 - more system services.md subtask 44): a temporary
+// file used and gone at deaccess, KEEP.TXT renamed by entering a new name and
+// removing the old, and OLD.TXT deleted.
 func TestDiskDelete_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)

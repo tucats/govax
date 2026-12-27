@@ -340,8 +340,8 @@ func (p *parser) declarator(kind declKind, character bool) *ast.Declarator {
 // 2.2.3.1). Whether the bounds are constants, or a dummy's adjustable
 // bounds, is semantic analysis's question. Fortran 90's bounds with a colon
 // and no upper bound, (:) and (dl:), are read too (Bound.Colon): a
-// deferred-shape or assumed-shape array, which semantic analysis reports
-// NOTIMPL until Phases 104 and 107.
+// deferred-shape or assumed-shape array, which semantic analysis tells
+// apart.
 func (p *parser) dimensions() []ast.Bound {
 	p.expect("(")
 

@@ -1,6 +1,6 @@
 # The Phase 64 probe: the page file
 
-These fixtures are `docs/PHASE-64 - page file.md`'s subtask 9: the VMS
+These fixtures are `docs/planning/PHASE-64 - page file.md`'s subtask 9: the VMS
 run that settles what the phase's survey and progress log left
 unconfirmed (the doc's "The probe's cases" lists the questions). One
 MACRO program reads the process's page file quota and the page file's

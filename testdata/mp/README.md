@@ -51,7 +51,7 @@ terminal (`TT:`), not to the log, as `/OUTPUT` sends only the parent's.
 ## The milestone (Phase 48)
 
 `msparent.mar` and `mschild.mar` are the multiprocessing program's
-milestone (`docs/PHASE-43 - processes.md`, "The milestone"). The parent
+milestone (`docs/planning/PHASE-43 - processes.md`, "The milestone"). The parent
 starts the child by `$CREPRC` or by `LIB$SPAWN` (with `CLI$M_NOWAIT` and
 the command `RUN image`), as its command line says; they exchange eight
 rounds of messages through two mailboxes; both append each round's record

@@ -114,7 +114,8 @@ func (machineTarget) Process() *corevms.Environment { return nil }
 func (machineTarget) System() bool { return true }
 
 // TakeCPU: a run stopped in another process left the CPU there, and the
-// machine debugger runs process 1 (docs/planning/PHASE-44.md, subtask 9).
+// machine debugger runs process 1 (docs/planning/PHASE-44 - scheduler.md,
+// subtask 9).
 func (t machineTarget) TakeCPU() error { return t.m.ReturnToProcessOne() }
 
 func (t machineTarget) BeginRun() func() {
@@ -124,8 +125,9 @@ func (t machineTarget) BeginRun() func() {
 }
 
 // FreezeForStep: a step is of the debugged process alone, no other
-// process running while it does (docs/planning/PHASE-43.md, Decision 11;
-// docs/planning/PHASE-44.md, subtask 8). GO lets them run again.
+// process running while it does (docs/planning/PHASE-43 - processes.md,
+// Decision 11; docs/planning/PHASE-44 - scheduler.md, subtask 8). GO lets them
+// run again.
 func (t machineTarget) FreezeForStep() func() { return t.m.Engine.FreezeScheduling() }
 
 func (t machineTarget) BeginStep() error { return t.m.BeginStep() }

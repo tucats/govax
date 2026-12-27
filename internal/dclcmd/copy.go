@@ -19,16 +19,16 @@ var (
 	rmsFUL = vmsdef.Symbols["RMS$_FUL"]
 )
 
-// This file implements the console COPY command (docs/planning/PHASE-23.md,
-// subtasks 9 and 10) — the operator-facing half of "copy one or more
-// files, between a mounted ODS-2 volume and the host filesystem, or
-// between two locations on mounted volumes". The actual work (the
-// four-direction logic /HOST selects, wildcarded-source-onto-a-directory
-// copying, and every other qualifier's own behavior) already lives in the
-// sibling internal/rms package's Session.Copy (internal/rms/copy.go);
-// this file is a thin, console-specific layer on top of it, mirroring
-// Context.Type/Context.Delete's own "rms computes, console prints"
-// pattern — extended here to a loop over one result per file, matching
+// This file implements the console COPY command
+// (docs/planning/PHASE-23 - Files-11 console cmds.md, subtasks 9 and 10) — the
+// operator-facing half of "copy one or more files, between a mounted ODS-2
+// volume and the host filesystem, or between two locations on mounted volumes".
+// The actual work (the four-direction logic /HOST selects,
+// wildcarded-source-onto-a-directory copying, and every other qualifier's own
+// behavior) already lives in the sibling internal/rms package's Session.Copy
+// (internal/rms/copy.go); this file is a thin, console-specific layer on top of
+// it, mirroring Context.Type/Context.Delete's own "rms computes, console
+// prints" pattern — extended here to a loop over one result per file, matching
 // Context.Delete's own []DeletedFile handling, since a wildcarded COPY
 // can touch several files in one command.
 //

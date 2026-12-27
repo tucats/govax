@@ -238,7 +238,8 @@ func TestZero_reinitializes(t *testing.T) {
 }
 
 // TestClearTB: a full translation-buffer flush plus a tries/hits/pflushes counter reset,
-// leaving the flush counter itself untouched -- see docs/planning/PHASE-21.md.
+// leaving the flush counter itself untouched -- see docs/planning/PHASE-21 - TB
+// and STC.md.
 func TestClearTB(t *testing.T) {
 	t.Parallel()
 	c := newRunnableConsole(t)

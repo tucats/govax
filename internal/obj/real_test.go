@@ -11,9 +11,9 @@ import (
 
 // TestRealObjects reads every object module MACRO produced on the user's
 // VAX (testdata/mar/vax/*.obj, in the host variable-length record layout;
-// see docs/planning/PHASE-27.md) and checks that it decodes, that encoding it again
-// reproduces it byte for byte, and that Check finds nothing wrong. It
-// skips when there are none yet.
+// see docs/planning/PHASE-27 - MACRO32 objects.md) and checks that it decodes, that
+// encoding it again reproduces it byte for byte, and that Check finds nothing
+// wrong. It skips when there are none yet.
 func TestRealObjects(t *testing.T) {
 	paths, err := filepath.Glob(filepath.Join("..", "..", "testdata", "mar", "vax", "*"))
 	if err != nil {

@@ -6,7 +6,7 @@
 ; that name none (PRINT, TYPE, ACCEPT, READ f) and of a unit written *
 ; (WRITE (*,...), READ (*,...)). Each unit is connected to a file through
 ; RMS, with a FAB (the file) and a RAB (the stream of records), which this
-; module keeps (docs/PHASE-81 - FORTRAN files.md, Decisions 2 and 3).
+; module keeps (docs/planning/PHASE-81 - FORTRAN files.md, Decisions 2 and 3).
 ;
 ; The unit table has a longword for each unit from -4 to 119, the address of
 ; the unit's block, made by LIB$GET_VM the first time the unit is named. Any
@@ -50,7 +50,7 @@
 ; image goes. So each block is copied from a prototype with those fields zero,
 ; and the addresses are stored in them when the unit is set up.
 ;
-; A unit's block keeps what a message and ERRSNS report of it (docs/PHASE-80 -
+; A unit's block keeps what a message and ERRSNS report of it (docs/planning/PHASE-80 -
 ; FORTRAN formatted IO.md, subtask 12): the file's name, which the NAM on the
 ; FAB receives (for a process-permanent file VMS's resultant string is the
 ; expanded name, SYS$OUTPUT:.;, as VMS's run showed), or if the file couldn't

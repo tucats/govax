@@ -8,9 +8,9 @@ import (
 )
 
 // Tests for the packed decimal core and MOVP, CMPP3, CMPP4, CVTLP, and
-// CVTPL (docs/planning/PHASE-35.md, subtask 10). Expected results are the
-// manual's, and where marked VMS's run of the Phase 35 probe
-// (testdata/insn35), which settles what the manual leaves UNPREDICTABLE.
+// CVTPL (docs/planning/PHASE-35 - octaword instructions.md, subtask 10).
+// Expected results are the manual's, and where marked VMS's run of the Phase 35
+// probe (testdata/insn35), which settles what the manual leaves UNPREDICTABLE.
 
 const (
 	decSrc  = 0x3000

@@ -48,7 +48,7 @@ func TestVMInit_enablesTranslation(t *testing.T) {
 // TestVMInit_flushesTranslationBuffer matches console_vminit.c's own
 // "Dump the translation buffer" step: invalidate_tb() plus a tries/hits/
 // pflushes counter reset, run right alongside enabling MAPEN --
-// docs/planning/PHASE-21.md.
+// docs/planning/PHASE-21 - TB and STC.md.
 func TestVMInit_flushesTranslationBuffer(t *testing.T) {
 	c := NewMachine(&bytes.Buffer{})
 	if err := c.Init(128 * 512); err != nil {

@@ -15,11 +15,9 @@ import (
 // runs (the probe's cases 1, 2, 26, 49, 98, and 117 to 119).
 //
 // The full report has lines for what govax doesn't keep (the phase
-// doc's A.3): access times, primary and secondary days, the expiration
-// date, the password's minimum length and lifetime, and the login
-// failure count. They are shown as VMS shows an account that has none of
-// them: every day primary but Saturday and Sunday, no access
-// restrictions, no expiration, no minimum or lifetime, no failures.
+// doc's A.3): access times, and primary and secondary days. They are shown
+// as VMS shows an account that has none of them: every day primary but
+// Saturday and Sunday, and no access restrictions.
 
 // briefHeading is the brief report's heading and the blank line after it.
 var briefHeading = []string{

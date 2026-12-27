@@ -4,7 +4,7 @@ import (
 	"github.com/tucats/govax/internal/pli/source"
 )
 
-// The listing is the compiler's (a later phase's, with /LIST and /SHOW),
+// The listing is the compiler's (internal/pli/listing, with /LIST and /SHOW),
 // but only the preprocessor knows what it needs of the source: which
 // lines were used, which passed over, which a procedure's, and where the
 // listing control statements stand (the 1983 manual's Table 3-2, 20.2.3.15

@@ -97,7 +97,7 @@ const (
 	vaxIgnored
 	vaxNotGlobal
 
-	// MACRO-32 macros (docs/planning/PHASE-28.md).
+	// MACRO-32 macros (docs/planning/PHASE-28 - MACRO32 macros.md).
 	vaxNoEndm
 	vaxEndmName
 	vaxNotInDef
@@ -120,8 +120,8 @@ const (
 	vaxBadPacked
 	vaxDirSynx
 
-	// Errors real MACRO reports and assembles past (docs/planning/PHASE-29.md,
-	// subtask 8).
+	// Errors real MACRO reports and assembles past
+	// (docs/planning/PHASE-29 - MACRO 32 listings.md, subtask 8).
 	vaxIndexBase
 	vaxPCRegister
 	vaxOutOfPhase
@@ -380,7 +380,8 @@ const (
 	GOVAX_RELEXPR   = GOVAXFacility<<FacilityPosition | vaxRelExpr<<MessagePosition | StatusError
 	GOVAX_MACROONLY = GOVAXFacility<<FacilityPosition | vaxMACROOnly<<MessagePosition | StatusError
 
-	// MACRO-32 program sections and directives (docs/planning/PHASE-27.md, subtask 6).
+	// MACRO-32 program sections and directives (docs/planning/PHASE-27 - MACRO32
+	// objects.md, subtask 6).
 	GOVAX_PSECTATTR     = GOVAXFacility<<FacilityPosition | vaxPsectAttr<<MessagePosition | StatusError
 	GOVAX_PSECTCONFLICT = GOVAXFacility<<FacilityPosition | vaxPsectConflict<<MessagePosition | StatusError
 	GOVAX_ABSDATA       = GOVAXFacility<<FacilityPosition | vaxAbsData<<MessagePosition | StatusError
@@ -394,7 +395,7 @@ const (
 	// GOVAX_IGNORED is a warning: assembly goes on without the feature.
 	GOVAX_IGNORED = GOVAXFacility<<FacilityPosition | vaxIgnored<<MessagePosition | StatusWarning
 
-	// MACRO-32 macros (docs/planning/PHASE-28.md).
+	// MACRO-32 macros (docs/planning/PHASE-28 - MACRO32 macros.md).
 	GOVAX_NOENDM      = GOVAXFacility<<FacilityPosition | vaxNoEndm<<MessagePosition | StatusError
 	GOVAX_ENDMNAME    = GOVAXFacility<<FacilityPosition | vaxEndmName<<MessagePosition | StatusError
 	GOVAX_NOTINDEF    = GOVAXFacility<<FacilityPosition | vaxNotInDef<<MessagePosition | StatusError

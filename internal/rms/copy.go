@@ -20,10 +20,10 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file implements docs/planning/PHASE-23.md subtask 9 (COPY's core direction
-// logic and its /HOST qualifier, single-match-only) and subtask 10 (the
-// remaining qualifier parity -- /BINARY, /QUIET, /VERBOSE, /TEST, /TIME,
-// /IGNORE, /DIRS, /STREAM, /VFC, /CRLF, /LF -- plus lifting the
+// This file implements docs/planning/PHASE-23 - Files-11 console cmds.md subtask
+// 9 (COPY's core direction logic and its /HOST qualifier, single-match-only)
+// and subtask 10 (the remaining qualifier parity -- /BINARY, /QUIET, /VERBOSE,
+// /TEST, /TIME, /IGNORE, /DIRS, /STREAM, /VFC, /CRLF, /LF -- plus lifting the
 // single-match restriction for a wildcarded source copied onto a directory
 // destination, resolving the design section's own open question in favor
 // of landing it alongside /DIRS) -- the operator-console command that
@@ -32,17 +32,18 @@ import (
 // locations on mounted volumes. Its behavioral reference is the sibling
 // ods2 module's own cmd/ods2/internal/session/copy.go (read-only, per
 // this phase's own "behavioral spec, not code to link against" framing --
-// see docs/planning/PHASE-23.md's "Why this phase looks different from most
-// others"); the functions below follow its shape closely (the same
-// CreateFile-then-reframe-as-text approach, the same Stream_LF default,
-// the same per-qualifier restrictions) without being a literal port.
+// see docs/planning/PHASE-23 - Files-11 console cmds.md's "Why this phase looks
+// different from most others"); the functions below follow its shape closely
+// (the same CreateFile-then-reframe-as-text approach, the same Stream_LF
+// default, the same per-qualifier restrictions) without being a literal port.
 //
 // # A note for a reader new to Go and to this project's COPY design
 //
 // Real VMS's own COPY (and ods2's own version of it) only ever has one
 // "direction switch": is the destination a plain host path, or VMS syntax
 // naming a mounted volume? govax's own COPY works differently -- see docs/
-// PHASE-23.md's "COPY direction and the /HOST qualifier" design section --
+// PHASE-23 - Files-11 console cmds.md's "COPY direction and the /HOST
+// qualifier" design section --
 // SOURCE and SOURCE alone decides whether *it* is a host path (via its own
 // /HOST qualifier, attached to the SOURCE parameter specifically -- see
 // internal/dcl's parameter-scoped-qualifier feature), and
@@ -76,7 +77,8 @@ import (
 // # Qualifier scope, per direction
 //
 // Matching ods2's own cmdCopy/cmdCopyFromHost doc comments almost exactly
-// (see docs/planning/PHASE-23.md's "COPY qualifier parity" design section):
+// (see docs/planning/PHASE-23 - Files-11 console cmds.md's "COPY qualifier
+// parity" design section):
 //
 //   - /BINARY, /QUIET, /VERBOSE, /TEST apply to every direction.
 //   - /TIME, /IGNORE, /DIRS, /STREAM, /CRLF, /LF only have an effect when
@@ -96,12 +98,12 @@ import (
 //     "un-interpreted" text mode /VFC could opt out of. It isn't even
 //     read by Go code here; see CopyOptions' own doc comment.
 
-// CopyOptions collects COPY's own qualifiers (docs/planning/PHASE-23.md subtask
-// 10), gathered into one value rather than a long, easy-to-transpose list
-// of bool parameters -- matching ods2's own copyOptions in spirit, though
-// this one also carries Quiet/Verbose/Test, which ods2's version doesn't
-// (ods2's cmdCopy reads those three straight off its own Qualifiers value
-// instead).
+// CopyOptions collects COPY's own qualifiers (docs/planning/PHASE-23 - Files-11
+// console cmds.md subtask 10), gathered into one value rather than a long,
+// easy-to-transpose list of bool parameters -- matching ods2's own copyOptions
+// in spirit, though this one also carries Quiet/Verbose/Test, which ods2's
+// version doesn't (ods2's cmdCopy reads those three straight off its own
+// Qualifiers value instead).
 //
 // Quiet and Verbose are deliberately never read anywhere in this file:
 // they only affect which lines Console.Copy prints once Session.Copy
@@ -397,9 +399,9 @@ func (o CopyOptions) explicit() ExplicitProfile {
 //   - Both set: rejected with a *HostToHostError -- see its own doc
 //     comment for why.
 //
-// opts carries every qualifier from docs/planning/PHASE-23.md subtask 10 -- see
-// CopyOptions' own doc comment for exactly which ones apply to which
-// direction.
+// opts carries every qualifier from docs/planning/PHASE-23 - Files-11 console
+// cmds.md subtask 10 -- see CopyOptions' own doc comment for exactly which ones
+// apply to which direction.
 func (s *Session) Copy(sourceText string, sourceHost bool, destText string, destHost bool, opts CopyOptions) ([]CopyResult, error) {
 	if sourceHost && destHost {
 		return nil, fmt.Errorf("copy: %w", &HostToHostError{})
@@ -916,9 +918,10 @@ func (c *Confirmer) reportCopy(r CopyResult) []CopyResult {
 // bar.txt/HOST"): sourceText is a VMS file specification naming one or
 // more files on a mounted volume, copied onto destPath, a plain host
 // path. destPath may only receive several matched files if it already
-// names an existing host directory; every qualifier docs/planning/PHASE-23.md
-// subtask 10 added other than /BINARY/QUIET/VERBOSE/TEST only has an
-// effect in this direction -- see CopyOptions' own doc comment.
+// names an existing host directory; every qualifier
+// docs/planning/PHASE-23 - Files-11 console cmds.md subtask 10 added other than
+// /BINARY/QUIET/VERBOSE/TEST only has an effect in this direction -- see
+// CopyOptions' own doc comment.
 func (s *Session) copyToHost(sourceText, destPath string, opts CopyOptions) ([]CopyResult, error) {
 	vol, spec, err := s.resolveVolume(sourceText)
 	if err != nil {

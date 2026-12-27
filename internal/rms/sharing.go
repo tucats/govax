@@ -10,8 +10,9 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// File sharing (docs/planning/PHASE-47.md): how an RMS open's FAB$B_FAC and
-// FAB$B_SHR decide whether it may share a file with its other openers.
+// File sharing (docs/planning/PHASE-47 - RMS and processes.md): how an RMS
+// open's FAB$B_FAC and FAB$B_SHR decide whether it may share a file with its
+// other openers.
 //
 // The rules are the Guide to OpenVMS File Applications' (section 7.1.2,
 // Tables 7-3 and 7-4), per record operation: GET, PUT, UPDATE, and

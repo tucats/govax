@@ -8,8 +8,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Image exit and exit handlers (docs/planning/PHASE-26.md subtask 19): $EXIT,
-// $DCLEXH, and $CANEXH.
+// Image exit and exit handlers (docs/planning/PHASE-26 - more system
+// services.md subtask 19): $EXIT, $DCLEXH, and $CANEXH.
 //
 // # Exit handlers
 //
@@ -62,9 +62,9 @@ import (
 // handlers.
 //
 // Image makes the call an image's start rather than a procedure call
-// that returns to the service: the subprocess CLI (docs/planning/PHASE-48.md)
-// runs each command's image this way, so that the image's $EXIT ends the
-// image and not the CLI (cpu.ServiceCall).
+// that returns to the service: the subprocess CLI
+// (docs/planning/PHASE-48 - LIB_SPAWN.md) runs each command's image this way,
+// so that the image's $EXIT ends the image and not the CLI (cpu.ServiceCall).
 //
 // Tail makes it the service's last act instead: the procedure returns
 // to the instruction after the XFC, so its R0 is the service's result

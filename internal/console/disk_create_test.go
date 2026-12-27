@@ -11,9 +11,9 @@ import (
 )
 
 // TestDiskCreate_assembledProgram runs testdata/asm/disk_create.asm
-// (docs/planning/PHASE-26.md subtask 43): a file created, allocated, written, and
-// given its end of file with the disk's $QIO functions, then entered in
-// the directory under a second name.
+// (docs/planning/PHASE-26 - more system services.md subtask 43): a file created,
+// allocated, written, and given its end of file with the disk's $QIO functions,
+// then entered in the directory under a second name.
 func TestDiskCreate_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)

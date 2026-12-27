@@ -22,11 +22,11 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file is docs/planning/PHASE-27.md subtask 9's record API: reading every
-// record of a file, or creating a file from a list of records, wherever a
-// FileLocation (location.go) says the file is. A command like MACRO reads
-// its source and writes its object through it without caring which side
-// each is on.
+// This file is docs/planning/PHASE-27 - MACRO32 objects.md subtask 9's record
+// API: reading every record of a file, or creating a file from a list of
+// records, wherever a FileLocation (location.go) says the file is. A command
+// like MACRO reads its source and writes its object through it without caring
+// which side each is on.
 //
 // A file on a volume has real record boundaries. A host file doesn't, so
 // the caller says what kind of file it is, and that decides the host

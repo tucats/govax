@@ -161,9 +161,9 @@ func (m *Machine) formatOne(addr uint32, sz ExamSize, v uint32) string {
 // no standalone DEPOSIT command of its own — memory is normally modified
 // through the inline mini-assembler's immediate mode (Phase 11's scope,
 // not ported here) — so this is a small, deliberate Go-native addition
-// implementing the "DEPOSIT" deliverable docs/planning/PHASE-08.md names explicitly,
-// using the same size/register/addressing rules as Examine rather than
-// inventing a different convention.
+// implementing the "DEPOSIT" deliverable docs/planning/PHASE-08 - console.md names
+// explicitly, using the same size/register/addressing rules as Examine rather
+// than inventing a different convention.
 func (m *Machine) Deposit(reg string, addr uint32, sz ExamSize, value uint32) error {
 	if err := m.requireInit(); err != nil {
 		return err

@@ -8,13 +8,13 @@ import (
 )
 
 // This file holds the tools a macro uses to look at its own arguments
-// (docs/planning/PHASE-28.md, subtask 2): the argument attribute directives .NARG,
-// .NCHR, and .NTYPE, and the string operators %LENGTH, %LOCATE, and
-// %EXTRACT. A macro uses them to decide, with conditional assembly, what
-// to generate. For example, VMS's $PUSHADR macro, which every system
-// service macro ($QIOW_S and friends) uses to push an argument's address,
-// uses .NTYPE and %LOCATE to tell "#0" (push a zero) from "BUFFER" (push
-// BUFFER's address) from "(R1)+" (push the address with PUSHAL, not
+// (docs/planning/PHASE-28 - MACRO32 macros.md, subtask 2): the argument attribute
+// directives .NARG, .NCHR, and .NTYPE, and the string operators %LENGTH,
+// %LOCATE, and %EXTRACT. A macro uses them to decide, with conditional
+// assembly, what to generate. For example, VMS's $PUSHADR macro, which every
+// system service macro ($QIOW_S and friends) uses to push an argument's
+// address, uses .NTYPE and %LOCATE to tell "#0" (push a zero) from "BUFFER"
+// (push BUFFER's address) from "(R1)+" (push the address with PUSHAL, not
 // PUSHAB, so R1 steps by a longword).
 //
 // The directives assign a value to a symbol:

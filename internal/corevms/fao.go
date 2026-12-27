@@ -6,7 +6,8 @@ import (
 	"strings"
 )
 
-// $FAO and $FAOL (docs/planning/PHASE-26.md subtask 24): formatted ASCII output.
+// $FAO and $FAOL (docs/planning/PHASE-26 - more system services.md subtask 24):
+// formatted ASCII output.
 //
 // # What $FAO is for
 //

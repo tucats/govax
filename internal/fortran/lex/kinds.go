@@ -7,8 +7,9 @@ import "sort"
 // function that parses it.
 //
 // Every statement of VAX FORTRAN has a kind, not only those the compiler
-// can compile yet, so that a statement it can't is reported by name ("the
-// READ statement is not implemented yet") rather than as a syntax error.
+// can compile, so that a statement it can't is reported by name ("the
+// DICTIONARY statement is not implemented yet") rather than as a syntax
+// error.
 type Kind int
 
 // The kinds of statement. iota is Go's counter for a const block: it is 0

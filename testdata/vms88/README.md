@@ -1,6 +1,6 @@
 # Phase 88's VMS round
 
-`docs/PHASE-88 - keyed index files.md`'s subtask 15. Until now VMS has judged only files it made
+`docs/planning/PHASE-88 - keyed index files.md`'s subtask 15. Until now VMS has judged only files it made
 itself. Here its ANALYZE and RMS get the files govax made, and govax's programs run under VMS's RMS,
 FTNRTL built there from its sources. Everything on the volume is our own data.
 

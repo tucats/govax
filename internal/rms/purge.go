@@ -11,16 +11,17 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file implements docs/planning/PHASE-23.md subtask 7: PURGE, the operator-
+// This file implements docs/planning/PHASE-23 - Files-11 console cmds.md subtask
+// 7: PURGE, the operator-
 // console command that trims every name a file specification matches down
 // to its N most recent surviving versions. Its behavioral reference is the
 // sibling ods2 module's own cmd/ods2/internal/session/purge.go (read-only,
 // per this phase's own "behavioral spec, not code to link against" framing
-// -- see docs/planning/PHASE-23.md's "Why this phase looks different from most
-// others"); Session.Purge below follows that file's shape closely (the
-// same "*.* means everything", the same forced ";*" version override, the
-// same group-by-directory/PurgeVersions loop, the same deferred bitmap
-// flush) without being a literal port, since ods2's own session.Session
+// -- see docs/planning/PHASE-23 - Files-11 console cmds.md's "Why this phase
+// looks different from most others"); Session.Purge below follows that file's
+// shape closely (the same "*.* means everything", the same forced ";*" version
+// override, the same group-by-directory/PurgeVersions loop, the same deferred
+// bitmap flush) without being a literal port, since ods2's own session.Session
 // type lives in an internal/ package this module isn't allowed to import.
 //
 // # A note for a reader new to VMS

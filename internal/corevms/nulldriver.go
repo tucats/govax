@@ -2,10 +2,10 @@ package corevms
 
 import "github.com/tucats/govax/internal/vm"
 
-// The null device (docs/planning/PHASE-45.md, subtask 11): NLA0:, which NL: names.
-// It is VMS's bit bucket. Every write succeeds and the data is thrown
-// away; every read finds the end of the file at once. It is the
-// natural SYS$INPUT, SYS$OUTPUT, and SYS$ERROR for a process that has
+// The null device (docs/planning/PHASE-45 - create and delete process.md, subtask
+// 11): NLA0:, which NL: names. It is VMS's bit bucket. Every write succeeds and
+// the data is thrown away; every read finds the end of the file at once. It is
+// the natural SYS$INPUT, SYS$OUTPUT, and SYS$ERROR for a process that has
 // nothing to talk to ($CREPRC's input, output, and error, and `NL:` in
 // a DEFINE). Any number of processes may have it assigned at once.
 //

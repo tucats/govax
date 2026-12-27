@@ -926,12 +926,12 @@ func (g GenericSpec) String() string {
 }
 
 // PendingStmt is a Fortran 90 statement, or a Fortran 90 form of an older
-// one, that the parser recognizes but doesn't parse yet
+// one, that the parser recognizes but doesn't parse
 // (docs/planning/PHASE-99 - Fortran 90.md, subtask 5): semantic analysis
 // reports it NOTIMPL, naming What ("the :: form of a type declaration"), or
 // the statement by its kind if What is "", at WhatPos (the statement's
-// start if zero). Each later phase replaces some of them with nodes of
-// their own.
+// start if zero). The parser makes none at present, since every statement has
+// a node of its own.
 //
 // Inner holds the statements a derived type definition gathers, its
 // components (up to END TYPE), which would mislead semantic analysis in the

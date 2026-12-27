@@ -7,8 +7,8 @@ import (
 )
 
 // TestRights_assembledProgram runs testdata/asm/rights.asm
-// (docs/planning/PHASE-26.md subtask 40): $ASCTOID, $FAO's !%I, and $IDTOASC,
-// singly and as a listing.
+// (docs/planning/PHASE-26 - more system services.md subtask 40): $ASCTOID,
+// $FAO's !%I, and $IDTOASC, singly and as a listing.
 func TestRights_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)

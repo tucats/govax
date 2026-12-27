@@ -11,9 +11,9 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file is $SEARCH (docs/planning/PHASE-33.md, subtask 3), written from the RMS
-// Reference Manual and checked against VMS 7.3 (testdata/mar/rms3, the
-// SEARCH probe). VMS searches in one of two ways:
+// This file is $SEARCH (docs/planning/PHASE-33 - NAM and XAB.md, subtask 3),
+// written from the RMS Reference Manual and checked against VMS 7.3
+// (testdata/mar/rms3, the SEARCH probe). VMS searches in one of two ways:
 //
 //   - A specification whose directory has no wildcard, and isn't a search
 //     list, keeps no context. NAM$L_WCC holds the position, counting from

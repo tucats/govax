@@ -79,15 +79,15 @@ type Evaluator struct {
 	// label's contents in Value mode. Nil reads a longword with Load.
 	LoadSized func(addr, size uint32) (uint32, error)
 
-	// Builtins resolves the debugger's built-in symbols (docs/planning/PHASE-42.md,
-	// subtask 20): a name with a "%" (%CURLOC, %NEXTLOC, %PREVLOC,
-	// %CURVAL, %DECWINDOWS, %EXC_NUMBER, ...), which it is asked about
-	// before the registers, and the debugger's one-character symbols "."
-	// (the current location, asked about before Here), "^" (the location
-	// before it), and "\\" (the value last shown). ok is false for a name
-	// that isn't one, which the evaluator then treats as it would without
-	// the hook. Nil for none: the console's own expressions have no
-	// built-in symbols.
+	// Builtins resolves the debugger's built-in symbols
+	// (docs/planning/PHASE-42 - debugger package.md, subtask 20): a name with a
+	// "%" (%CURLOC, %NEXTLOC, %PREVLOC, %CURVAL, %DECWINDOWS, %EXC_NUMBER,
+	// ...), which it is asked about before the registers, and the debugger's
+	// one-character symbols "." (the current location, asked about before
+	// Here), "^" (the location before it), and "\\" (the value last shown). ok
+	// is false for a name that isn't one, which the evaluator then treats as it
+	// would without the hook. Nil for none: the console's own expressions have
+	// no built-in symbols.
 	Builtins func(name string) (v uint32, ok bool, err error)
 
 	// Debug resolves the names the console's table doesn't have from the

@@ -120,9 +120,9 @@ func TestCommands_removed(t *testing.T) {
 
 // TestCommands_goIsNotConsole checks that GO and its spellings, and
 // (once the microkernel is in place) ASM are the debugger's commands: the
-// console's grammar has no GO (docs/planning/PHASE-42.md's command split test
-// checks the debugger has them). The console's CALL is DCL's, which calls
-// a procedure's subroutine (dclcall.go), and has no /STEP.
+// console's grammar has no GO (docs/planning/PHASE-42 - debugger package.md's
+// command split test checks the debugger has them). The console's CALL is
+// DCL's, which calls a procedure's subroutine (dclcall.go), and has no /STEP.
 func TestCommands_goIsNotConsole(t *testing.T) {
 	t.Parallel()
 	g := loadEvaxGrammar(t)

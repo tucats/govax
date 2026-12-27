@@ -1,6 +1,6 @@
 # The Phase 34 oracles: CREATE/DIRECTORY and LIB$CREATE_DIR
 
-These fixtures are `docs/PHASE-34.md`'s subtask 1. govax's
+These fixtures are `docs/planning/PHASE-34 - CREATE DIR.md`'s subtask 1. govax's
 `CREATE/DIRECTORY`, and ods2's directory creation under it, are checked
 against what VMS 7.3 writes for the same commands.
 
@@ -41,7 +41,7 @@ masked field is listed, with its reason, in the test.
 
 ## The LIB$CREATE_DIR probe
 
-`docs/PHASE-34.md`'s subtask 13. `gen.go` writes these from one table of
+`docs/planning/PHASE-34 - CREATE DIR.md`'s subtask 13. `gen.go` writes these from one table of
 cases (`go run testdata/credir/gen.go`):
 
 | File | What it holds |

@@ -1,6 +1,6 @@
 # Phase 45 probe 1: a subprocess and its termination message on VMS
 
-`docs/PHASE-45.md` records several things about `$CREPRC` and `$GETJPI` as
+`docs/planning/PHASE-45 - create and delete process.md` records several things about `$CREPRC` and `$GETJPI` as
 unconfirmed. This probe asks VMS for them. (The simh system answers `OpenVMS V7.1` in
 SHOW SYSTEM, not 7.3: the earlier probes' "VMS 7.3" is the version of the
 macro assembler and linker, which may differ from the running system.)

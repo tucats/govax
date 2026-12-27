@@ -17,11 +17,11 @@ import (
 // stdin.
 func emptyStdin() io.ReadCloser { return io.NopCloser(strings.NewReader("")) }
 
-// TestRun_startupBootsFromEmbeddedFilesAlone is docs/planning/PHASE-15.md's own named
-// deliverable: govax with zero -path flags must still boot correctly using
-// only internal/bootdata's embedded copies of console.dcl/startup.com
-// (and, via startup.com's own "asm kernel.asm", kernel.asm/ssdef.asm) — no
-// testdata/ checkout required.
+// TestRun_startupBootsFromEmbeddedFilesAlone is docs/planning/PHASE-15 - host system
+// ux.md's own named deliverable: govax with zero -path flags must still boot
+// correctly using only internal/bootdata's embedded copies of
+// console.dcl/startup.com (and, via startup.com's own "asm kernel.asm",
+// kernel.asm/ssdef.asm) — no testdata/ checkout required.
 func TestRun_startupBootsFromEmbeddedFilesAlone(t *testing.T) {
 	var buf bytes.Buffer
 	if err := run(nil, 0, 0, &buf, emptyStdin(), nil); err != nil {
@@ -62,11 +62,12 @@ func TestRun_helpMountAndDismountFromEmbeddedFile(t *testing.T) {
 }
 
 // TestRun_instructionLimitStopsARunawayProgram exercises govax's own
-// -instruction-limit flag end to end (docs/planning/PHASE-15.md's sub-phase 2):
-// after the embedded startup.com finishes booting, an infinite loop (NOP; BRB
-// back to itself) deposited from the debugger (DEBUG starts a session on
-// the booted machine) must not hang the process when a low instruction
-// limit is configured -- GO should return control to the prompt instead.
+// -instruction-limit flag end to end (docs/planning/PHASE-15 - host system
+// ux.md's sub-phase 2): after the embedded startup.com finishes booting, an
+// infinite loop (NOP; BRB back to itself) deposited from the debugger (DEBUG
+// starts a session on the booted machine) must not hang the process when a low
+// instruction limit is configured -- GO should return control to the prompt
+// instead.
 func TestRun_instructionLimitStopsARunawayProgram(t *testing.T) {
 	script := "DEBUG\nDEPOSIT 200 = 01\nDEPOSIT 201 = 11\nDEPOSIT 202 = 0FD\nGO 200\n"
 	in := io.NopCloser(strings.NewReader(script))
@@ -160,9 +161,9 @@ func TestRun_limitsStopAOneShotRun(t *testing.T) {
 }
 
 // TestRun_pathOverridesEmbeddedForThatFileOnly exercises the per-file search
-// order docs/planning/PHASE-15.md describes: a -path directory holding only a
-// customized startup.com is used for startup.com, while console.dcl
-// still falls through to the embedded copies (never named on
+// order docs/planning/PHASE-15 - host system ux.md describes: a -path directory
+// holding only a customized startup.com is used for startup.com, while
+// console.dcl still falls through to the embedded copies (never named on
 // the command line) — a full replacement set isn't required to override
 // one file. With no system volume (this package's tests have none unless
 // they ask, TestMain) the startup procedure is found this way.
@@ -218,12 +219,12 @@ func TestRun_asGivenPathWinsOverPathFlag(t *testing.T) {
 	}
 }
 
-// TestRun_interactiveAsmRepl exercises docs/planning/PHASE-19.md's own interactive
-// "ASM" mode (a debugger command once the microkernel is in place) end to end through the real reading loop: a bare ASM enters
-// assembler mode, several lines are typed one at a time (matching what a
-// real terminal session would feed the reading loop), and "END <entry>"
-// both exits the mode and auto-CALLs the routine just typed -- confirmed by
-// EXAMINE-ing the register it set afterward from the debugger.
+// TestRun_interactiveAsmRepl exercises docs/planning/PHASE-19 - ASM REPL.md's own
+// interactive "ASM" mode (a debugger command once the microkernel is in place) end to end through the real reading loop: a
+// bare ASM enters assembler mode, several lines are typed one at a time
+// (matching what a real terminal session would feed the reading loop), and "END
+// <entry>" both exits the mode and auto-CALLs the routine just typed --
+// confirmed by EXAMINE-ing the register it set afterward from the debugger.
 func TestRun_interactiveAsmRepl(t *testing.T) {
 	script := strings.Join([]string{
 		"SYSDEBUG",
@@ -250,9 +251,9 @@ func TestRun_interactiveAsmRepl(t *testing.T) {
 }
 
 // TestRun_bareAsmStartsAtX200 checks that, with startup.com no longer setting
-// PC=200 (docs/planning/PHASE-42.md), a bare ASM after boot still assembles at
-// X^200: statements typed with no .ORG land there, which the debugger's
-// EXAMINE/INSTRUCTION then shows.
+// PC=200 (docs/planning/PHASE-42 - debugger package.md), a bare ASM after boot
+// still assembles at X^200: statements typed with no .ORG land there, which the
+// debugger's EXAMINE/INSTRUCTION then shows.
 func TestRun_bareAsmStartsAtX200(t *testing.T) {
 	script := strings.Join([]string{
 		"SYSDEBUG",

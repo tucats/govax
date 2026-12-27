@@ -9,13 +9,13 @@ import (
 )
 
 // This file implements the console INITIALIZE/CONTAINER command
-// (docs/planning/PHASE-23.md, subtask 4) — the operator-facing half of "format a
-// brand-new, empty ODS-2 volume". The actual work (writing the on-disk
-// volume structures) already lives in the sibling internal/rms package's
-// InitializeContainer (initialize.go, this same subtask); this file is a
-// thin, console-specific layer on top of it, mirroring mount.go's own
-// Mount/Dismount wrappers around internal/rms.MountTable and default.go's
-// SetDefault/ShowDefault wrappers around internal/rms.Session.
+// (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 4) — the
+// operator-facing half of "format a brand-new, empty ODS-2 volume". The actual
+// work (writing the on-disk volume structures) already lives in the sibling
+// internal/rms package's InitializeContainer (initialize.go, this same
+// subtask); this file is a thin, console-specific layer on top of it, mirroring
+// mount.go's own Mount/Dismount wrappers around internal/rms.MountTable and
+// default.go's SetDefault/ShowDefault wrappers around internal/rms.Session.
 //
 // # A note for a reader new to Go
 //

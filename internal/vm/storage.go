@@ -14,7 +14,7 @@ const PageMask = 0xFFFFFE00
 // This file is the Go port of storage.c's load_memory/store_memory/
 // load_register primitive layer (get_operand/put_operand stay out of scope
 // here — they belong to Phase 03's operand-decode engine, per
-// docs/planning/PHASE-02.md).
+// docs/planning/PHASE-02 - virtual memory.md).
 //
 // Everything in this file works at the level of *virtual* addresses (as
 // opposed to memory.go's phys/readPhysLongword/writePhysLongword, which

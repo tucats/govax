@@ -40,7 +40,8 @@ func probeObject(t *testing.T, name string) *obj.Module {
 
 // TestLinkProbeImagesMatchRealLINK links the Phase 29 probe's programs as
 // its list.com did, and checks each image is real LINK's byte for byte,
-// debug symbol table and all (docs/planning/PHASE-29.md, subtask 13):
+// debug symbol table and all (docs/planning/PHASE-29 - MACRO 32 listings.md,
+// subtask 13):
 //   - TRACE, three routines and three psects, with traceback and
 //     /NOTRACEBACK;
 //   - TRDBGTRC, TRACE assembled /DEBUG and linked with traceback: its
@@ -156,9 +157,10 @@ var probeRoutines = &TableSource{
 // untraced image has none, from real MACRO's objects and govax's. The
 // two images linked /DEBUG put their objects' debugger records in the
 // DST too: TRDBGLNK's (308 bytes where TRDBGTRC's has 106), and none
-// for TRLNKDBG, whose object has none (docs/planning/PHASE-29.md, subtask 16). Unlike
-// TestLinkProbeImagesMatchRealLINK it needs none of VMS's libraries: the
-// DST describes only the program's own modules, whose psects come first.
+// for TRLNKDBG, whose object has none (docs/planning/PHASE-29 - MACRO 32 listings.md,
+// subtask 16). Unlike TestLinkProbeImagesMatchRealLINK it needs none of VMS's
+// libraries: the DST describes only the program's own modules, whose psects
+// come first.
 func TestLinkProbeDST(t *testing.T) {
 	for _, c := range []struct {
 		image   string

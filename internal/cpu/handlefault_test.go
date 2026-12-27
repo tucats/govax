@@ -247,12 +247,12 @@ func TestHandleFaultNoHandlerVector(t *testing.T) {
 }
 
 // TestHandleFaultNoHandlerVectorCarriesFaultContext checks that the
-// console-handler sentinel case (see docs/planning/PHASE-20.md) returns the richer
-// *ConsoleHandlerFault type carrying everything the Condition Handling
-// Facility port needs -- the faulting instruction's own PC (distinct from
-// whatever decode already advanced the live PC to), PSL, R0/R1, and the
-// original *Fault's code/args -- not just the bare ErrNoExceptionHandler
-// sentinel.
+// console-handler sentinel case (see docs/planning/PHASE-20 - shims and
+// exceptions.md) returns the richer *ConsoleHandlerFault type carrying
+// everything the Condition Handling Facility port needs -- the faulting
+// instruction's own PC (distinct from whatever decode already advanced the live
+// PC to), PSL, R0/R1, and the original *Fault's code/args -- not just the bare
+// ErrNoExceptionHandler sentinel.
 func TestHandleFaultNoHandlerVectorCarriesFaultContext(t *testing.T) {
 	e := newEngine()
 	e.instructionPC = 0x1234
@@ -363,10 +363,10 @@ func TestSetModeStackSameModeNoOp(t *testing.T) {
 }
 
 // TestSetModeStackRealModeChangeInvalidatesProtection matches
-// docs/planning/PHASE-21.md's design decision: a real CurMod transition through
-// setModeStack (fault/interrupt delivery, and Phase 13's RUN) must call
-// Memory.InvalidateProtection, so that nothing cached about what the old
-// mode could do lets the new mode through. The page here is kernel-only
+// docs/planning/PHASE-21 - TB and STC.md's design decision: a real CurMod
+// transition through setModeStack (fault/interrupt delivery, and Phase 13's
+// RUN) must call Memory.InvalidateProtection, so that nothing cached about what
+// the old mode could do lets the new mode through. The page here is kernel-only
 // (PTE$K_KW): kernel mode reads it, which caches its translation, and
 // after the drop to user mode the same read must fault, not be served
 // from the cache. The cached mapping itself survives the mode change
@@ -440,8 +440,8 @@ func (d *dispatchingServices) DispatchException(code uint32, params []uint32, pc
 
 // TestHandleFaultOffersConsoleHandlerFaultToDispatcher checks that a
 // console-handler-sentinel exception goes to an ExceptionDispatcher first
-// (docs/planning/PHASE-26.md subtask 31): accepted, HandleFault is done; declined,
-// the usual *ConsoleHandlerFault follows.
+// (docs/planning/PHASE-26 - more system services.md subtask 31): accepted,
+// HandleFault is done; declined, the usual *ConsoleHandlerFault follows.
 func TestHandleFaultOffersConsoleHandlerFaultToDispatcher(t *testing.T) {
 	for _, accept := range []bool{true, false} {
 		e := newEngine()

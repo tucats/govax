@@ -1,7 +1,7 @@
 # Phase 49's probe
 
 What Phase 49's subtasks chose without a manual to settle it
-(`docs/PHASE-49 - record updates and locks.md`, each subtask's
+(`docs/planning/PHASE-49 - record updates and locks.md`, each subtask's
 "Unconfirmed" items). One program, `probe6.mar`, in one process: two
 streams on one file stand in for two processes where record locks are
 asked about, and a process's lock on itself stands in for a deadlock.

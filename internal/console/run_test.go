@@ -20,8 +20,8 @@ func TestDefaultRunInits(t *testing.T) {
 }
 
 // TestRunOptions_defaultAndOverride checks RUN's qualifiers as the
-// grammar reads them (docs/planning/PHASE-37.md): /INIT and /NOINIT override the
-// default, and the qualifiers combine.
+// grammar reads them (docs/planning/PHASE-37 - DCL grammar.md): /INIT and
+// /NOINIT override the default, and the qualifiers combine.
 func TestRunOptions_defaultAndOverride(t *testing.T) {
 	t.Parallel()
 	g := loadEvaxGrammar(t)

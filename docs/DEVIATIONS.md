@@ -22,12 +22,12 @@ but not perfect. When a suspected ISA/behavior mismatch is found while porting:
 - When it's not obvious which of the above applies, ask before deciding unilaterally.
 
 Entries get resolved (fixed or deliberately kept, with rationale) during Phase 12
-(`planning/PHASE-12.md`) or whenever the relevant subsystem gets a dedicated debugging pass.
+(`planning/PHASE-12 - regression testing.md`) or whenever the relevant subsystem gets a dedicated debugging pass.
 
 
 ## Phase 22 (RMS / `ods2`) findings
 
-Phase 22 (`planning/PHASE-22.md`) has no `reference/eVAX` counterpart at all — its own
+Phase 22 (`planning/PHASE-22 - ODS2.md`) has no `reference/eVAX` counterpart at all — its own
 correctness reference is the real VMS RMS manual (`rms_manual.pdf`) and the
 sibling `github.com/tucats/ods2` module's actual on-disk/record-format
 behavior, not the C source. The entries below are that phase's own findings
@@ -48,7 +48,7 @@ rather than silently guessing at), kept in this file per that phase's own
   (`rms_manual.pdf`'s own `$CREATE`/FAB description) rather than rejecting
   the call outright. This phase's own acceptance-test program and every
   unit-test fixture built so far always sets `FAB$B_RFM` explicitly (per
-  `docs/planning/PHASE-22.md` subtask 5's own progress-log note), so there's no
+  `docs/planning/PHASE-22 - ODS2.md` subtask 5's own progress-log note), so there's no
   concrete calling program yet to motivate *which* default `ods2` should
   pick (Fixed? Stream? something derived from `FAB$B_RAT`?) — a real,
   deliberate gap in what's implemented, not a bug in what is.
@@ -58,7 +58,7 @@ rather than silently guessing at), kept in this file per that phase's own
 
 ## Phase 25 (logical names) findings
 
-Phase 25 (`planning/PHASE-25.md`) replaced eVAX's logical-name support rather than
+Phase 25 (`planning/PHASE-25 - logical names.md`) replaced eVAX's logical-name support rather than
 porting it. That was the user's explicit direction: the existing behavior was
 treated as suspect, and VAX/VMS 7.3 is the target. The references are the VSI
 OpenVMS User's Manual (chapter 11), the VMS 5.0 System Services Reference
@@ -105,7 +105,7 @@ against real VMS.
 
 ## Phase 26 (system services) findings
 
-Phase 26 (`planning/PHASE-26.md`) adds VMS system services eVAX never implemented, so
+Phase 26 (`planning/PHASE-26 - more system services.md`) adds VMS system services eVAX never implemented, so
 there is no C behavior to preserve; the reference is the VMS 5.0 System
 Services Reference Manual. These entries record where govax's version is
 knowingly simpler than real VMS, plus the one existing service whose behavior
@@ -426,7 +426,7 @@ changed as a result.
     termination mailboxes.
   - `$DASSGN` and `$CANCEL` end pending requests with `SS$_CANCEL`;
     whether VMS's mailbox driver says `SS$_ABORT` for requests it holds
-    is an open question (`docs/planning/PHASE-26.md`).
+    is an open question (`docs/planning/PHASE-26 - more system services.md`).
   - INIT/VMINIT/ZERO delete every mailbox, permanent ones included.
 - **Status**: open, by design.
 
@@ -659,7 +659,7 @@ changed as a result.
 
 ## Phase 27 (MACRO-32 object modules) findings
 
-Phase 27 (`planning/PHASE-27.md`) adds a `MACRO` command that writes VAX object
+Phase 27 (`planning/PHASE-27 - MACRO32 objects.md`) adds a `MACRO` command that writes VAX object
 modules. eVAX had no object output, so there is no C behavior to
 preserve. The references are the VAX MACRO manual, the VMS 5.0 Linker
 manual's object language chapter, and objects real VAX MACRO V5.4-3
@@ -827,7 +827,7 @@ choices no fixture has confirmed yet.
   `DIRECTORY/OWNER/PROTECTION` listing.
 - **What**: VMS shows an owner with an identifier name by the name
   (`[SYSTEM]` for `[1,4]`) and lays the columns out its own way; govax
-  shows `[1,4]`, in its own one-file-per-line layout (docs/planning/PHASE-23.md's
+  shows `[1,4]`, in its own one-file-per-line layout (docs/planning/PHASE-23 - Files-11 console cmds.md's
   open question). The protection column, `(RWE,RWE,RE,E)`, is VMS's.
 - **Status**: deferred: govax has no rights database to name UICs from.
 
@@ -909,7 +909,7 @@ choices no fixture has confirmed yet.
   (`session_oracle_test.go`), whose `expectedDifferences` is the
   authoritative list, each entry with its reason.
 - **What**: the commands that still print something other than VMS's log
-  (docs/planning/PHASE-42.md, subtask 16): (1) a `WHEN` condition's `.LABEL` is the
+  (docs/planning/PHASE-42 - debugger package.md, subtask 16): (1) a `WHEN` condition's `.LABEL` is the
   contents at the label, where VMS reads the contents at the address the
   label holds (`condition.go`); (2) at a break on an unhandled exception
   the PC is in the condition dispatcher, not at the fault, so `.PC` and
@@ -933,7 +933,7 @@ choices no fixture has confirmed yet.
 
 ### [Phase 42] Debugger rules chosen without a probe or a manual to settle them
 
-- **Where**: `internal/debugger`, as listed in docs/planning/PHASE-42.md's progress
+- **Where**: `internal/debugger`, as listed in docs/planning/PHASE-42 - debugger package.md's progress
   log under "Unconfirmed".
 - **What**: where neither the *VMS 5.5 Debugger Manual* nor a probe
   session said, govax made a choice and logged it. The ones a later probe

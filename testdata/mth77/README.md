@@ -1,6 +1,6 @@
 # The Phase 77 probe: MTHRTL
 
-These fixtures are `docs/PHASE-77 - MTHRTL.md`'s subtask 10. One MACRO program calls
+These fixtures are `docs/planning/PHASE-77 - MTHRTL.md`'s subtask 10. One MACRO program calls
 MTHRTL's routines, case by case, and prints what each returned and signaled. Run on VMS,
 it settles the questions the phase doc's "Open questions" lists.
 `TestMTH77Oracle` (`internal/console/mth77_test.go`) compares govax's output with VMS's

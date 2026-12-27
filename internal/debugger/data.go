@@ -11,9 +11,10 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file is the debugger's data commands (docs/planning/PHASE-42.md, subtask 10):
-// EXAMINE of data (a register or memory), DEPOSIT, EVALUATE, and SYMBOLIZE.
-// EXAMINE/INSTRUCTION, the other half of EXAMINE, is in examine.go.
+// This file is the debugger's data commands (docs/planning/PHASE-42 - debugger
+// package.md, subtask 10): EXAMINE of data (a register or memory), DEPOSIT,
+// EVALUATE, and SYMBOLIZE. EXAMINE/INSTRUCTION, the other half of EXAMINE, is
+// in examine.go.
 //
 // Background for a reader new to the VMS debugger. The debugger shows a
 // location in memory as

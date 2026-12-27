@@ -10,12 +10,12 @@ import (
 	"github.com/tucats/govax/internal/lnm"
 )
 
-// This file implements the file-name rules of docs/planning/PHASE-27.md's "File
-// specifications: host files and ODS-2 volumes": how a command that takes
-// file names (MACRO now, LINK later) decides whether a name means a file
-// on the host or a file on a mounted ODS-2 volume. The rules live here so
-// every such command agrees, and because only this package can parse and
-// resolve a VMS file specification.
+// This file implements the file-name rules of docs/planning/PHASE-27 - MACRO32
+// objects.md's "File specifications: host files and ODS-2 volumes": how a
+// command that takes file names (MACRO, LINK, COPY) decides whether a name
+// means a file on the host or a file on a mounted ODS-2 volume. The rules live
+// here so every such command agrees, and because only this package can parse
+// and resolve a VMS file specification.
 //
 // A name is classified by its syntax first:
 //

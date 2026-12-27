@@ -1,7 +1,7 @@
 # LINK fixtures (Phase 30)
 
 These fixtures check govax's LINK against real VAX LINK on links of more
-than one module (docs/PHASE-30.md, subtask 4c). `link.com` runs the VMS
+than one module (docs/planning/PHASE-30 - LINK.md, subtask 4c). `link.com` runs the VMS
 side (`@LINK/OUTPUT=LINK.LOG`): it assembles the fixtures, links them with
 maps, analyzes each image with `ANALYZE/IMAGE`, and runs the complete
 programs.

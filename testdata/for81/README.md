@@ -1,6 +1,6 @@
 # The Phase 81 probe: FORRTL's file statements, and RMS's files
 
-These fixtures are `docs/PHASE-81 - FORTRAN files.md`'s subtask 2. The simh VAX has
+These fixtures are `docs/planning/PHASE-81 - FORTRAN files.md`'s subtask 2. The simh VAX has
 no FORTRAN compiler, so VMS's own FORRTL.EXE is called from MACRO, and its behavior
 becomes FTNRTL's requirement (only what it does is used, never its code). An RMS
 program in MACRO does the same for relative and fixed-length files, whose bytes

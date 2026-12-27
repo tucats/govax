@@ -1,8 +1,8 @@
 package link
 
-// This file is docs/planning/PHASE-30.md's "symbol sources": where LINK finds the
-// global symbols the object modules refer to but don't define. A source
-// can be govax's own tables (its shims and the P1 vector), a shareable
+// This file is docs/planning/PHASE-30 - LINK.md's "symbol sources": where LINK
+// finds the global symbols the object modules refer to but don't define. A
+// source can be govax's own tables (its shims and the P1 vector), a shareable
 // image's global symbol table, or an object library; LINK searches its
 // sources in order. The image it writes is the same whichever source
 // resolved a symbol: a routine in a shareable image is referred to by the

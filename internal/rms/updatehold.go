@@ -26,7 +26,7 @@ import (
 // and write it, sharing nothing, so that another updater's hold, a
 // command's read of it, a program's HFS$OPEN or EXE$OPEN of it, and DCL's
 // OPEN of it conflict with it (docs/planning/PHASE-156 - host file system
-// library.md, subtask 7; it was a hold by name until then).
+// library.md, subtask 7).
 //
 // A volume file's access is on the file's ID, and a host file's claim on
 // the file the host has under the name, both of which RewriteRecordFile

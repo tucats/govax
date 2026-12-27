@@ -3,7 +3,7 @@
 **Run 2026-10-08.** Everything worked but probe 3, which stopped at once
 (SS$_MBTOOSML) and left its child waiting; see `../probe3/README.md`,
 which has scripts to run it again by itself. What the rest settled is in
-`docs/PHASE-46 - interprocess comm.md`'s progress log.
+`docs/planning/PHASE-46 - interprocess comm.md`'s progress log.
 
 Everything Phases 45 and 46 left for VMS to answer, on one exchange
 volume, run by one command procedure. Each part has its own directory,
@@ -63,6 +63,6 @@ not macro text), as are the probe 3 and ping-pong logs (program output).
   (`internal/bootdata/mkdefs`).
 - Probe 3: `go test ./internal/console -run TestProbe3 -v` prints govax's
   report, line for line beside VMS's. Each difference settles one of
-  `docs/PHASE-46 - interprocess comm.md`'s unconfirmed items.
+  `docs/planning/PHASE-46 - interprocess comm.md`'s unconfirmed items.
 - Ping-pong: the log should show the same fifteen lines as
   `TestMbxPingPong`.

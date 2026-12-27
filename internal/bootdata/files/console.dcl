@@ -6,9 +6,9 @@
 
 grammar console
 
-    ! Logical names (docs/PHASE-25.md). DEFINE and ASSIGN share one
-    ! handler; /PROCESS, /JOB, /GROUP, /SYSTEM and /TABLE= all select a
-    ! table.
+    ! Logical names (docs/planning/PHASE-25 - logical names.md). DEFINE and
+    ! ASSIGN share one handler; /PROCESS, /JOB, /GROUP, /SYSTEM and /TABLE= all
+    ! select a table.
 
     type lnm_attributes
         keyword concealed
@@ -49,8 +49,9 @@ grammar console
         disallow any2(user_mode, supervisor_mode, executive_mode)
 
     !
-    ! docs/PHASE-34.md: CREATE/DIRECTORY makes a directory on a mounted
-    ! volume, and every missing directory above it (internal/rms.Session.
+    ! docs/planning/PHASE-34 - CREATE DIR.md: CREATE/DIRECTORY makes a directory
+    ! on a mounted volume, and every missing directory above it
+    ! (internal/rms.Session.
     ! CreateDirectory, internal/dclcmd/create.go). OWNER_UIC is a UIC or
     ! PARENT; PROTECTION is a protection code (Phase 93's $UIC and
     ! $PROTECTION: the grammar checks their shape, the command the rest).
@@ -65,7 +66,7 @@ grammar console
 
     !
     ! CREATE/FDL=fdl-file [file] makes an empty file from an FDL file's
-    ! description (docs/PHASE-88 - keyed index files.md, subtask 10b;
+    ! description (docs/planning/PHASE-88 - keyed index files.md, subtask 10b;
     ! internal/dclcmd/createfdl.go). The file is optional: without one, the
     ! FDL file's FILE NAME names it. /FDL takes its value, then switches to
     ! this syntax.
@@ -94,8 +95,8 @@ grammar console
 
     !
     ! CONVERT copies records from up to 10 files to one, changing their
-    ! organization and format (docs/PHASE-88 - keyed index files.md, subtask
-    ! 10c; internal/dclcmd/convert.go).
+    ! organization and format (docs/planning/PHASE-88 - keyed index files.md,
+    ! subtask 10c; internal/dclcmd/convert.go).
     !
     verb convert
         parameter input/type=$file/list/prompt="File"
@@ -357,9 +358,10 @@ grammar console
                     /prompt="Time"
 
     ! DEBUG starts a debugger session on the machine as it stands, with
-    ! nothing running (docs/PHASE-42.md). It is how to look at memory and
-    ! registers now that EXAMINE and SHOW REGISTERS are debugger commands.
-    ! DEBUG/SYSTEM is SYSDEBUG by another name (dclshell's dcldispatch.go).
+    ! nothing running (docs/planning/PHASE-42 - debugger package.md). It is how
+    ! to look at memory and registers now that EXAMINE and SHOW REGISTERS are
+    ! debugger commands. DEBUG/SYSTEM is SYSDEBUG by another name (dclshell's
+    ! dcldispatch.go).
     verb debug
         qualifier   system/nonegatable
 
@@ -379,9 +381,10 @@ grammar console
 
 
     type show_types
-        ! DEFAULT (docs/PHASE-23.md, subtask 3) has no reference/eVAX or
-        ! testdata/dcl/console.dcl counterpart -- see this file's own
-        ! "govax-native extension" comment at MOUNT's definition below.
+        ! DEFAULT (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 3)
+        ! has no reference/eVAX or testdata/dcl/console.dcl counterpart -- see
+        ! this file's own "govax-native extension" comment at MOUNT's definition
+        ! below.
         keyword     memory              /syntax=show_memory
         keyword         default         /syntax=show_default
         keyword		logical		/syntax=show_logical
@@ -391,8 +394,8 @@ grammar console
         keyword         debug           /syntax=show_debug
         keyword         radix           /syntax=show_radix
         keyword         symbols         /syntax=show_sym
-        ! SYSTEM and PROCESS (docs/PHASE-44.md, subtask 10): the process
-        ! table and one process, as VMS's DCL shows them.
+        ! SYSTEM and PROCESS (docs/planning/PHASE-44 - scheduler.md, subtask
+        ! 10): the process table and one process, as VMS's DCL shows them.
         keyword         system          /syntax=show_system
         keyword         process         /syntax=show_process
         ! USERS (docs/planning/PHASE-144 - interactive processes.md,
@@ -438,10 +441,10 @@ grammar console
         keyword         intrusion       /syntax=show_intrusion
                 
 
-    ! SHOW (docs/PHASE-42.md): the console's keywords. The machine's
-    ! (registers, memory, breakpoints, the stack, ...) are the debugger's.
-    ! SHOW ASSEMBLER_FLAGS, COMMAND_ARGS, ERROR, EXPAND, and SHOW
-    ! SYMBOL/TEMPORARY and /UNRESOLVED had no handler, and are gone (EXPAND
+    ! SHOW (docs/planning/PHASE-42 - debugger package.md): the console's
+    ! keywords. The machine's (registers, memory, breakpoints, the stack, ...)
+    ! are the debugger's. SHOW ASSEMBLER_FLAGS, COMMAND_ARGS, ERROR, EXPAND, and
+    ! SHOW SYMBOL/TEMPORARY and /UNRESOLVED had no handler, and are gone (EXPAND
     ! in Phase 113, subtask 11, with an unreachable INSTRUCTIONS syntax: SHOW
     ! INSTRUCTIONS is the debugger's); SHOW SYMBOL/SYSTEM and the
     ! machine's SHOW SYMBOL/ALL are the debugger's now.
@@ -498,9 +501,10 @@ grammar console
             qualifier   user                -
                         /type=$string
 
-        ! DEFAULT (docs/PHASE-23.md, subtask 3) has no reference/eVAX or
-        ! testdata/dcl/console.dcl counterpart -- see this file's own
-        ! "govax-native extension" comment at MOUNT's definition below.
+        ! DEFAULT (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 3)
+        ! has no reference/eVAX or testdata/dcl/console.dcl counterpart -- see
+        ! this file's own "govax-native extension" comment at MOUNT's definition
+        ! below.
         syntax          show_default
 
         ! SHOW SYSTEM [/[NO]BATCH] [/[NO]INTERACTIVE] [/[NO]NETWORK]
@@ -508,10 +512,10 @@ grammar console
         ! [/OWNER_UIC=uic] [/STATE=state] [/NOHEADING] (docs/planning/
         ! PHASE-193 - mount services.md) and SHOW PROCESS [name]
         ! [/IDENTIFICATION=pid]
-        ! [/PRIVILEGES] [/RIGHTS] [/QUOTAS] [/SUBPROCESSES] (docs/PHASE-44.md,
-        ! subtask 10; /RIGHTS and /QUOTAS docs/planning/PHASE-95 -
-        ! authentication.md; /SUBPROCESSES docs/planning/PHASE-174 - RUN
-        ! process.md); internal/dclcmd/showsys.go.
+        ! [/PRIVILEGES] [/RIGHTS] [/QUOTAS] [/SUBPROCESSES]
+        ! (docs/planning/PHASE-44 - scheduler.md, subtask 10; /RIGHTS and
+        ! /QUOTAS docs/planning/PHASE-95 - authentication.md; /SUBPROCESSES
+        ! docs/planning/PHASE-174 - RUN process.md); internal/dclcmd/showsys.go.
         syntax          show_system
             qualifier   batch
             qualifier   interactive
@@ -596,9 +600,9 @@ grammar console
     ! govax-native extension (Phase 22, internal/rms): MOUNT/DISMOUNT have no
     ! reference/eVAX or testdata/dcl/console.dcl counterpart at all -- the C
     ! source never implemented real ODS-2 volume mounting (see
-    ! docs/PHASE-22.md, "Why this phase looks different"). This file and
-    ! testdata/dcl/console.dcl are expected to diverge starting here: if
-    ! upstream eVAX ever changes and testdata/dcl/console.dcl is re-imported
+    ! docs/planning/PHASE-22 - ODS2.md, "Why this phase looks different"). This
+    ! file and testdata/dcl/console.dcl are expected to diverge starting here:
+    ! if upstream eVAX ever changes and testdata/dcl/console.dcl is re-imported
     ! via `git archive`, do NOT copy that import over this file wholesale --
     ! doing so would silently delete this block (and any other govax-native
     ! grammar added below it).
@@ -763,13 +767,14 @@ grammar console
     ! Console.Init -- previously one of dispatch.go's fixedCommands entries,
     ! predating this grammar engine's own existence) and the new
     ! INITIALIZE/CONTAINER (ODS-2 container formatting) under one verb,
-    ! selected by /VAX or /CONTAINER -- see docs/PHASE-23.md's "INITIALIZE:
-    ! unifying INIT and INITIALIZE under one verb" design section. Neither
-    ! qualifier is a default: this top-level entry has no handler of its
-    ! own, so a bare INITIALIZE (or INIT) with no qualifier falls through to
-    ! Grammar.Dispatch's own "no handler bound" error. INIT keeps working as
-    ! DCL's ordinary unambiguous-prefix abbreviation of INITIALIZE
-    ! (Grammar.matchVerb) -- it is not a second, separate verb.
+    ! selected by /VAX or /CONTAINER -- see docs/planning/PHASE-23 - Files-11
+    ! console cmds.md's "INITIALIZE: unifying INIT and INITIALIZE under one
+    ! verb" design section. Neither qualifier is a default: this top-level entry
+    ! has no handler of its own, so a bare INITIALIZE (or INIT) with no
+    ! qualifier falls through to Grammar.Dispatch's own "no handler bound"
+    ! error. INIT keeps working as DCL's ordinary unambiguous-prefix
+    ! abbreviation of INITIALIZE (Grammar.matchVerb) -- it is not a second,
+    ! separate verb.
     !
     verb initialize
 
@@ -847,7 +852,7 @@ grammar console
     ! specific wording, not a formal interactive re-prompt) is preserved by
     ! the INITIALIZE_VAX handler checking Result.Present("PAGES") itself,
     ! rather than letting a formally required parameter produce a different
-    ! message -- see docs/PHASE-23.md.
+    ! message -- see docs/planning/PHASE-23 - Files-11 console cmds.md.
     syntax initialize_vax
 
         parameter   pages                -
@@ -906,7 +911,7 @@ grammar console
                     /type=$integer/default=4
         qualifier   stringpool          -
                     /type=$integer/default=8
-        ! /[NO]PAGING (docs/PHASE-62 - VMS paging.md, Decision 1): VMS
+        ! /[NO]PAGING (docs/planning/PHASE-62 - VMS paging.md, Decision 1): VMS
         ! paging on or off; without it, vax.sysgen.paging.enable.
         qualifier   paging
         qualifier   debug
@@ -922,8 +927,8 @@ grammar console
     ! block continues. No /prompt= on SPEC: an omitted file spec is a
     ! perfectly normal way to run DIRECTORY (it lists the whole current
     ! default directory, "*.*;*"), not a missing required argument -- see
-    ! docs/PHASE-23.md's subtask 5 and internal/rms.Session.Directory's own
-    ! doc comment.
+    ! docs/planning/PHASE-23 - Files-11 console cmds.md's subtask 5 and
+    ! internal/rms.Session.Directory's own doc comment.
     !
     verb directory
 
@@ -995,8 +1000,9 @@ grammar console
     ! required argument. The further rule that the spec name a version
     ! (";3", ";*", or the latest as ";0" or ";", never left out) is
     ! enforced by internal/rms.Session.Delete itself, not by this grammar --
-    ! see docs/PHASE-23.md's subtask 6. SPEC is a list, as VMS's DELETE
-    ! filespec[,...]; internal/dclcmd's Delete splits plus signs too.
+    ! see docs/planning/PHASE-23 - Files-11 console cmds.md's subtask 6. SPEC is
+    ! a list, as VMS's DELETE filespec[,...]; internal/dclcmd's Delete splits
+    ! plus signs too.
     !
     verb delete
 
@@ -1046,7 +1052,8 @@ grammar console
     ! cmdPurge. LIMIT is likewise optional -- absent, internal/rms.Session.
     ! Purge's caller (dispatch.go's own PURGE binding) defaults it to 1,
     ! the same "keep only the single most recent version" default ods2's
-    ! own cmdPurge uses -- see docs/PHASE-23.md's subtask 7.
+    ! own cmdPurge uses -- see docs/planning/PHASE-23 - Files-11 console
+    ! cmds.md's subtask 7.
     !
     ! DUMP shows a volume file in hexadecimal, by block (/BLOCKS, the
     ! default) or by record (/RECORD), each with an optional range,
@@ -1075,8 +1082,8 @@ grammar console
         qualifier   formatted
 
     !
-    ! docs/PHASE-69 - backup save sets.md: BACKUP lists, restores, compares,
-    ! and saves VMS save sets (internal/dclcmd/backup.go). As in VMS's
+    ! docs/planning/PHASE-69 - backup save sets.md: BACKUP lists, restores,
+    ! compares, and saves VMS save sets (internal/dclcmd/backup.go). As in VMS's
     ! BACKUP, where a qualifier stands says what it is about (the System
     ! Management Utilities Reference Manual, 7.2): after the verb, a command
     ! qualifier; after INPUT, an input save-set or input file-selection
@@ -1300,7 +1307,7 @@ grammar console
     ! bare DIRECTORY/PURGE has one). The further rule that the resolved
     ! spec match exactly one file (never a wildcard-matched several) is
     ! enforced by internal/rms.Session.Type itself, not by this grammar --
-    ! see docs/PHASE-23.md's subtask 8.
+    ! see docs/planning/PHASE-23 - Files-11 console cmds.md's subtask 8.
     !
     ! /PAGE shows the file a screenful at a time, waiting for RETURN
     ! between screens (internal/dclcmd/page.go).
@@ -1514,18 +1521,20 @@ grammar console
     ! other verb in this block, SOURCE and DESTINATION each carry their
     ! own private HOST qualifier (via /parameter=, internal/dcl's
     ! new parameter-scoped-qualifier feature added for exactly this --
-    ! docs/PHASE-23.md's subtask 2) rather than one qualifier shared
-    ! across the whole command line -- see docs/PHASE-23.md's "COPY
-    ! direction and the /HOST qualifier" design section for why: either
-    ! argument can independently name a host path instead of a location
-    ! on a mounted volume ("COPY foo.txt/HOST BAR.TXT" is host-to-
+    ! docs/planning/PHASE-23 - Files-11 console cmds.md's subtask 2) rather than
+    ! one qualifier shared across the whole command line -- see
+    ! docs/planning/PHASE-23 - Files-11 console cmds.md's "COPY direction and
+    ! the /HOST qualifier" design section for why: either argument can
+    ! independently name a host path instead of a location on a mounted volume
+    ! ("COPY foo.txt/HOST BAR.TXT" is host-to-
     ! container; "COPY FOO.TXT bar.txt/HOST" is container-to-host).
     ! Subtask 9 implemented the direction logic and /HOST itself,
     ! single-match-only; subtask 10 adds the remaining qualifiers below,
     ! plus lifting that restriction for a wildcarded SOURCE copying onto
     ! a directory destination (either a container directory or an
-    ! existing host directory) -- see docs/PHASE-23.md's "COPY
-    ! qualifier parity" design section and its own subtask 10 progress-
+    ! existing host directory) -- see docs/planning/PHASE-23 - Files-11 console
+    ! cmds.md's "COPY qualifier parity" design section and its own subtask 10
+    ! progress-
     ! log entry for exactly which direction(s) each one applies to
     ! (most only affect a host destination; only /BINARY, /QUIET,
     ! /VERBOSE, and /TEST carry over to a volume destination). /CRLF and
@@ -1632,27 +1641,27 @@ grammar console
         disallow    crlf and lf
 
     !
-    ! govax-native extension (docs/PHASE-27.md subtask 10, internal/console
-    ! + internal/asm + internal/rms): MACRO assembles a MACRO-32 source
-    ! file into a VAX object module. SOURCE carries its own HOST qualifier,
-    ! the same parameter-scoped one COPY uses; without it, the file-name
-    ! rules in internal/rms/location.go decide whether SOURCE is a host
-    ! file or a file on a mounted volume. OBJECT is VMS MACRO's own
+    ! govax-native extension (docs/planning/PHASE-27 - MACRO32 objects.md
+    ! subtask 10, internal/console + internal/asm + internal/rms): MACRO
+    ! assembles a MACRO-32 source file into a VAX object module. SOURCE carries
+    ! its own HOST qualifier, the same parameter-scoped one COPY uses; without
+    ! it, the file-name rules in internal/rms/location.go decide whether SOURCE
+    ! is a host file or a file on a mounted volume. OBJECT is VMS MACRO's own
     ! /[NO]OBJECT[=file]: with no value (the empty default), or no
     ! qualifier at all, the object is the source's name with type OBJ.
-    ! LIBRARY (docs/PHASE-28.md subtask 9) names macro libraries to search
-    ! ahead of STARLET.MLB. It is positional (Phase 113, subtask 5): after
-    ! an element with no value it makes that element a library, VMS's
-    ! "PROG+LIB/LIBRARY"; with a value, after the verb or an element, it
-    ! names the libraries itself, govax's older form.
-    ! LIST (docs/PHASE-29.md subtask 5) is VMS MACRO's /[NO]LIST[=file]:
-    ! off unless given, and with no value (the empty default) the listing
-    ! is the source's name with type LIS. SHOW (subtask 7) is VMS MACRO's
-    ! /SHOW=(option,...) and /NOSHOW=(option,...), the listing options set
-    ! for the whole listing. CROSS_REFERENCE (subtask 9) is VMS MACRO's
-    ! /[NO]CROSS_REFERENCE[=(option,...)]: the listing's cross reference,
-    ! of SYMBOLS and MACROS unless options say which. ENABLE and DISABLE
-    ! (subtask 11) are VMS MACRO's /ENABLE=(function,...) and
+    ! LIBRARY (docs/planning/PHASE-28 - MACRO32 macros.md subtask 9) names macro
+    ! libraries to search ahead of STARLET.MLB. It is positional (Phase 113,
+    ! subtask 5): after an element with no value it makes that element a
+    ! library, VMS's "PROG+LIB/LIBRARY"; with a value, after the verb or an
+    ! element, it names the libraries itself, govax's older form.
+    ! LIST (docs/planning/PHASE-29 - MACRO 32 listings.md subtask 5) is VMS
+    ! MACRO's /[NO]LIST[=file]: off unless given, and with no value (the empty
+    ! default) the listing is the source's name with type LIS. SHOW (subtask 7)
+    ! is VMS MACRO's /SHOW=(option,...) and /NOSHOW=(option,...), the listing
+    ! options set for the whole listing. CROSS_REFERENCE (subtask 9) is VMS
+    ! MACRO's /[NO]CROSS_REFERENCE[=(option,...)]: the listing's cross
+    ! reference, of SYMBOLS and MACROS unless options say which. ENABLE and
+    ! DISABLE (subtask 11) are VMS MACRO's /ENABLE=(function,...) and
     ! /DISABLE=(function,...), .ENABLE's functions at the start, and DEBUG
     ! is /[NO]DEBUG[=(ALL|SYMBOLS|TRACEBACK|NONE)]. UPDATE (Phase 117,
     ! subtask 8) is VMS MACRO's /[NO]UPDATE[=(file,...)]: SUMSLP's update
@@ -1704,7 +1713,7 @@ grammar console
                     /default=""
 
     !
-    ! govax-native extension (docs/PHASE-74 - FORTRAN plan.md, Decision
+    ! govax-native extension (docs/planning/PHASE-74 - FORTRAN plan.md, Decision
     ! 18; internal/console + internal/fortran + internal/rms): FORTRAN
     ! compiles FORTRAN source files into object modules, the compiler's
     ! MACRO-32 assembled in the same command (docs/planning/PHASE-138 -
@@ -1895,15 +1904,15 @@ grammar console
                     /default=""
 
     !
-    ! govax-native extension (docs/PHASE-30.md, internal/console +
-    ! internal/link): LINK links object modules into a VMS executable
+    ! govax-native extension (docs/planning/PHASE-30 - LINK.md, internal/console
+    ! + internal/link): LINK links object modules into a VMS executable
     ! image. OBJECTS is a comma-separated list, and its /HOST applies to
     ! each, as MACRO's does to its source. EXECUTABLE is VMS LINK's own
     ! /[NO]EXECUTABLE[=file] (empty default: the first object's name with
     ! type EXE), and TRACEBACK is on unless /NOTRACEBACK. DEBUG is
-    ! /[NO]DEBUG (docs/PHASE-29.md, subtask 16): the objects' debugger
-    ! records go into the image too; its value, VMS's user-written
-    ! debugger module, is refused. /NOSYSLIB
+    ! /[NO]DEBUG (docs/planning/PHASE-29 - MACRO 32 listings.md, subtask 16):
+    ! the objects' debugger records go into the image too; its value, VMS's
+    ! user-written debugger module, is refused. /NOSYSLIB
     ! skips IMAGELIB.OLB and STARLET.OLB, as VMS LINK's does. MAP is
     ! /[NO]MAP[=file] (empty default: the first object's name with type
     ! MAP), and /BRIEF makes the map brief, /FULL full (docs/PHASE-68,
@@ -1963,10 +1972,10 @@ grammar console
                     /default=""
 
     !
-    ! docs/PHASE-38.md (internal/anl, internal/dclcmd/analyze.go):
-    ! ANALYZE/OBJECT describes object files as VMS's ANALYZE does. Each
-    ! kind of analysis is a qualifier that switches to its own syntax:
-    ! /OBJECT here, /IMAGE below. FILES may
+    ! docs/planning/PHASE-38 - ANALYZE OBJ.md (internal/anl,
+    ! internal/dclcmd/analyze.go): ANALYZE/OBJECT describes object files as
+    ! VMS's ANALYZE does. Each kind of analysis is a qualifier that switches to
+    ! its own syntax: /OBJECT here, /IMAGE below. FILES may
     ! be host files or volume files (HOST forces the host). OUTPUT is
     ! /OUTPUT[=file] (empty default: NAME.ANL beside the input); without
     ! it the report goes to the console. DBG, EOM, GSD, LNK, MHD, TBT,
@@ -1994,9 +2003,9 @@ grammar console
                     /default=""
 
     !
-    ! docs/PHASE-40.md: ANALYZE/IMAGE describes image files. FILES and
-    ! HOST are as ANALYZE/OBJECT's; OUTPUT's empty default is NAME.ANI
-    ! beside the input. HEADER limits the report to the image header;
+    ! docs/planning/PHASE-40 - ANALYZE IMAGE.md: ANALYZE/IMAGE describes image
+    ! files. FILES and HOST are as ANALYZE/OBJECT's; OUTPUT's empty default is
+    ! NAME.ANI beside the input. HEADER limits the report to the image header;
     ! FIXUP_SECTION asks for the fixup section with it (both, without
     ! either).
     !
@@ -2065,10 +2074,10 @@ grammar console
         qualifier disk_structure/syntax=analyze_disk_structure
 
     !
-    ! govax-native extension (docs/PHASE-28.md subtask 7, internal/console
-    ! + internal/lbr): LIBRARY creates, changes, extracts from, and lists
-    ! macro (.MLB) and object (.OLB) libraries, in the style of VMS's
-    ! LIBRARIAN. LIBRARY and INPUTS each carry their own HOST qualifier,
+    ! govax-native extension (docs/planning/PHASE-28 - MACRO32 macros.md subtask
+    ! 7, internal/console + internal/lbr): LIBRARY creates, changes, extracts
+    ! from, and lists macro (.MLB) and object (.OLB) libraries, in the style of
+    ! VMS's LIBRARIAN. LIBRARY and INPUTS each carry their own HOST qualifier,
     ! as COPY's parameters do. With input files and no operation named,
     ! they replace modules of the same names (LIBRARIAN's default
     ! /REPLACE). DELETE and EXTRACT take module names, which may hold * and
@@ -2145,9 +2154,9 @@ grammar console
         disallow    insert and replace
 
     !
-    ! govax-native extension (docs/PHASE-22.md subtask 18, internal/rms +
-    ! internal/console): RENAME is VMS DCL's RENAME -- renames or moves
-    ! files on a mounted volume, never across volumes. INPUTS is a comma-
+    ! govax-native extension (docs/planning/PHASE-22 - ODS2.md subtask 18,
+    ! internal/rms + internal/console): RENAME is VMS DCL's RENAME -- renames or
+    ! moves files on a mounted volume, never across volumes. INPUTS is a comma-
     ! separated list whose device and directory carry over from one item
     ! to the next; OUTPUT's missing fields come from each input file's own
     ! name, and "*" in its name, type, or version means the input's. /LOG
@@ -2183,11 +2192,11 @@ grammar console
         qualifier   confirm
 
     !
-    ! docs/PHASE-37.md: the console's former fixed commands, which until
-    ! then dispatch.go's fixedCommands table matched by their first four
-    ! characters and parsed by hand. Their old spellings are verbs or
-    ! aliases here, so each still works, and an exact spelling wins over
-    ! an abbreviation (S is STEP, D is DEPOSIT). An $expression is a
+    ! docs/planning/PHASE-37 - DCL grammar.md: the console's former fixed
+    ! commands, which until then dispatch.go's fixedCommands table matched by
+    ! their first four characters and parsed by hand. Their old spellings are
+    ! verbs or aliases here, so each still works, and an exact spelling wins
+    ! over an abbreviation (S is STEP, D is DEPOSIT). An $expression is a
     ! console expression, evaluated by the handler (expr.go).
     !
     ! CANCEL cancels the wakeups scheduled for a process ($CANWAK), RUN
@@ -3055,15 +3064,15 @@ grammar console
     ! "@file [p1 ... p8]" runs a command procedure. DCL reads it before
     ! any verb, as the console's dispatcher does (internal/console/
     ! procedure.go): it has no verb here. INCLUDE, eVAX's version of it, is
-    ! gone (docs/PHASE-50 - DCL command procedures.md).
+    ! gone (docs/planning/PHASE-50 - DCL command procedures.md).
 
-    ! SET keyword ...: the keyword picks the syntax. Docs/PHASE-42.md
-    ! moved the machine's keywords (BREAK, STEP, TRACE, PSL, MODE, PTE, VM,
-    ! BASE, ...) to the debugger's SET; VERBOSE takes NO, the rest don't.
-    ! (SET name=value, the console's old symbol and register assignment,
-    ! gave way to DCL's assignments, docs/PHASE-50.)
-    ! SET AUDIT's events (the DCL Dictionary's SET AUDIT): each keyword
-    ! as typed, with its value, goes to internal/corevms/audit.go, which
+    ! SET keyword ...: the keyword picks the syntax.
+    ! docs/planning/PHASE-42 - debugger package.md moved the machine's keywords
+    ! (BREAK, STEP, TRACE, PSL, MODE, PTE, VM, BASE, ...) to the debugger's SET;
+    ! VERBOSE takes NO, the rest don't. (SET name=value, the console's old
+    ! symbol and register assignment, gave way to DCL's assignments,
+    ! docs/PHASE-50.) SET AUDIT's events (the DCL Dictionary's SET AUDIT): each
+    ! keyword as typed, with its value, goes to internal/corevms/audit.go, which
     ! reads the values.
     type audit_events
         keyword all/nonegatable
@@ -3665,7 +3674,7 @@ grammar console
                     /prompt="UIC"
 
     ! SET DEFAULT device:[directory], the default for file names
-    ! (docs/PHASE-23.md).
+    ! (docs/planning/PHASE-23 - Files-11 console cmds.md).
     syntax set_default
         parameter   spec                -
                     /type=$file               -

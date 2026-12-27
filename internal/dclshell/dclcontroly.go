@@ -235,9 +235,9 @@ func (c *Interpreter) attachedCLI() *subprocessCLI {
 // key typed at the terminal t. One typed at the console while a program
 // runs is offered first to the Ctrl/C and Ctrl/Y ASTs enabled on
 // channels to the console, the running process's first
-// (docs/planning/PHASE-26.md, subtask 27). One typed at a session's
-// terminal goes to its ASTs, then to the DCL of the process the terminal
-// is attached to (sessionAttention).
+// (docs/planning/PHASE-26 - more system services.md, subtask 27). One typed at
+// a session's terminal goes to its ASTs, then to the DCL of the process the
+// terminal is attached to (sessionAttention).
 // Otherwise, with SET NOCONTROL=Y in effect, the key is ignored; in a
 // command procedure, it is DCL's Ctrl/Y: with no ON CONTROL_Y at any
 // level, the Ctrl/Y level is read now, with the image paused, and

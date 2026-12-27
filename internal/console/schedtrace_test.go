@@ -11,11 +11,11 @@ import (
 )
 
 // Phase 44's subtask 11: determinism. In quantum-clock mode a run with
-// several processes depends on nothing but its inputs (docs/planning/PHASE-43.md,
-// Part A's rule 4): the same run interleaves its processes the same way,
-// instruction for instruction, every time; and a workload whose outcome
-// doesn't depend on the interleaving comes out the same whatever the
-// quantum.
+// several processes depends on nothing but its inputs
+// (docs/planning/PHASE-43 - processes.md, Part A's rule 4): the same run
+// interleaves its processes the same way, instruction for instruction, every
+// time; and a workload whose outcome doesn't depend on the interleaving comes
+// out the same whatever the quantum.
 
 // pingPongRounds is how many times processes 1 and 2 hand the CPU to
 // each other in the workload.

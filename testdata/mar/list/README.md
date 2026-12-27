@@ -1,6 +1,6 @@
 # Listing, traceback, and debugger probe (Phase 29)
 
-These are the probe for `docs/PHASE-29.md`'s subtask 1. The Phase 27 and
+These are the probe for `docs/planning/PHASE-29 - MACRO 32 listings.md`'s subtask 1. The Phase 27 and
 28 fixtures already give 21 real listings and objects. These sources cover
 what those don't: the listing directives, the binary field's harder cases,
 the symbol table's rules, errors in a listing, the cross reference,
@@ -42,7 +42,7 @@ the results are what govax is checked against.
 
 No source calls a system macro (`failsig.mar` writes out its condition
 values). So no listing here can show STARLET macro text, and the
-clean-room hook doesn't need to hold them back (docs/PHASE-32.md).
+clean-room hook doesn't need to hold them back (docs/planning, Phase 32).
 
 ## The exchange volume
 
@@ -131,6 +131,6 @@ Subtask 8 settled them: real MACRO reports `(R0)+[R0]` (ILLINDXREG) and
 `CLRL PC` (ILLREGHERE), and govax now does too. `.DISABLE GLOBAL`'s
 `NOWHERE` is an external reference to real MACRO, not an error. For
 `errend.mar` there's no reference, so govax keeps its own messages, and
-it now also reports the open conditional (docs/PHASE-29.md, subtask 8's
+it now also reports the open conditional (docs/planning/PHASE-29 - MACRO 32 listings.md, subtask 8's
 log).
 

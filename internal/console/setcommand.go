@@ -9,9 +9,9 @@ import (
 )
 
 // bindSetCommands binds SET's syntaxes (console.dcl's set_types and
-// set_* entries, docs/planning/PHASE-37.md). Each SET keyword redirects the parse
-// into its own syntax, so each form has its own handler; the Console
-// methods that do the work are in set.go.
+// set_* entries, docs/planning/PHASE-37 - DCL grammar.md). Each SET keyword
+// redirects the parse into its own syntax, so each form has its own handler;
+// the Console methods that do the work are in set.go.
 func (d *Dispatcher) bindSetCommands() {
 	g := d.Grammar
 	c := d.Console
@@ -46,9 +46,9 @@ func (d *Dispatcher) bindSetCommands() {
 	// subtask 4): the user's own password (dclshell's setpassword.go).
 	g.Bind("SET_PASSWORD", func(*dcl.Result) error { return c.SetPassword() })
 
-	// SET DEFAULT (docs/planning/PHASE-23.md, subtask 3) establishes the
-	// operator's default device and directory for DIRECTORY, DELETE,
-	// PURGE, COPY, and TYPE; Session.SetDefault checks its syntax.
+	// SET DEFAULT (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask
+	// 3) establishes the operator's default device and directory for DIRECTORY,
+	// DELETE, PURGE, COPY, and TYPE; Session.SetDefault checks its syntax.
 	g.Bind("SET_DEFAULT", func(r *dcl.Result) error { return c.cmd().SetDefault(r.String("SPEC")) })
 
 }

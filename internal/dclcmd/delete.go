@@ -9,11 +9,12 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file implements the console DELETE command (docs/planning/PHASE-23.md,
-// subtask 6) — the operator-facing half of "reclaim a file's storage and
-// remove its directory entry". The actual work (glob-matching, the
-// required-version check, the DeleteFile/bitmap-flush loop) already lives
-// in the sibling internal/rms package's Session.Delete (internal/rms/
+// This file implements the console DELETE command
+// (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 6) — the
+// operator-facing half of "reclaim a file's storage and remove its directory
+// entry". The actual work (glob-matching, the required-version check, the
+// DeleteFile/bitmap-flush loop) already lives in the sibling internal/rms
+// package's Session.Delete (internal/rms/
 // delete.go, this same subtask); this file is a thin, console-specific
 // layer on top of it, mirroring directory.go's own Context.Directory.
 //

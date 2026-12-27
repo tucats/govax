@@ -17,8 +17,9 @@ type DeviceClass int32
 // WORKSTATION=70) is legal to set but has no display name of its own.
 //
 // DeviceClassMailbox (DC$_MAILBOX) was added for the mailboxes $CREMBX
-// creates (docs/planning/PHASE-26.md subtask 29), and DeviceClassLP
-// (DC$_LP) for the line printers LPA0: to LPA7: (docs/planning/PHASE-161
+// creates (docs/planning/PHASE-26 - more system services.md subtask 29), and
+// DeviceClassLP (DC$_LP) for the line printers LPA0: to LPA7:
+// (docs/planning/PHASE-161
 // - print queues.md, Decision 3), and DeviceClassTape (DC$_TAPE) for the
 // tape drives MUA0: to MUA3: (docs/planning/PHASE-197 - tapes plan and
 // containers.md, Decision 4).
@@ -149,7 +150,8 @@ func DeviceTypeCode(name string) (uint32, bool) {
 // fidelity reason to keep the C spelling. PID/OwnUIC are left for a caller
 // to fill in (define_device.c reads OwnUIC from a qualifier and otherwise
 // leaves PID at 0 until SYS$ASSIGN or SYS$ALLOC sets it from the calling
-// process, internal/corevms's emulated Process — docs/planning/PHASE-26.md).
+// process, internal/corevms's emulated Process — docs/planning/PHASE-26 - more
+// system services.md).
 type Device struct {
 	Name string
 
@@ -637,8 +639,9 @@ func (t *DeviceTable) Find(name string) (*Device, bool) {
 }
 
 // Remove takes d out of the table, reporting whether it was there. It is
-// how a deleted mailbox (docs/planning/PHASE-26.md subtask 29) stops being a
-// device; nothing removes the devices DEFINE/DEVICE creates.
+// how a deleted mailbox (docs/planning/PHASE-26 - more system services.md
+// subtask 29) stops being a device; nothing removes the devices DEFINE/DEVICE
+// creates.
 func (t *DeviceTable) Remove(d *Device) bool {
 	for i, e := range t.devices {
 		if e == d {

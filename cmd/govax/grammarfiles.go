@@ -147,8 +147,8 @@ func installConsoleGrammar(c *console.Console, files grammarFiles) (*console.Dis
 
 // installDebuggerGrammar reads the debugger's grammar and
 // installs the debugger on it, as installConsoleGrammar does the
-// console's (docs/planning/PHASE-42.md: the DEBUG command and the DBG> prompt need
-// them).
+// console's (docs/planning/PHASE-42 - debugger package.md: the DEBUG command and
+// the DBG> prompt need them).
 func installDebuggerGrammar(c *console.Console, files grammarFiles) error {
 	grammar, origin, err := files.grammar("debug.dcl")
 	if err != nil {

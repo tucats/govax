@@ -1,6 +1,6 @@
 # FTNRTL under recursion and ASTs
 
-`docs/PHASE-89 - reentrant FORTRAN.md`, subtask 8. The programs here need a MACRO helper or a
+`docs/planning/PHASE-89 - reentrant FORTRAN.md`, subtask 8. The programs here need a MACRO helper or a
 check `testdata/fortran`'s harness can't make, so each has a test of its own in
 `internal/console/rtl89_test.go`. `testdata/fortran/recurrtl.for` is the rest of the subtask:
 statements nested at depth, RECIO_OPE at depth, and unwinding across recursive levels.

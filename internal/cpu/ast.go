@@ -2,7 +2,8 @@ package cpu
 
 import "github.com/tucats/govax/internal/registers"
 
-// AST delivery: the engine's half (docs/planning/PHASE-26.md subtask 15).
+// AST delivery: the engine's half (docs/planning/PHASE-26 - more system
+// services.md subtask 15).
 //
 // # What an AST is
 //

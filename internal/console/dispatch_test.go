@@ -17,9 +17,9 @@ import (
 // 15's embedded-fallback mechanism) -- not testdata/dcl/evax.dcl, a pure,
 // untouched `git archive` import from the upstream C repo that has diverged
 // from the bootdata copy since Phase 22 added MOUNT/DISMOUNT (see
-// docs/planning/PHASE-22.md's "Grammar file" design decision). Dispatch tests exist
-// to exercise the same grammar/handler wiring cmd/govax uses, so they track
-// the bootdata copy exactly like internal/dcl's own grammar-parser
+// docs/planning/PHASE-22 - ODS2.md's "Grammar file" design decision). Dispatch
+// tests exist to exercise the same grammar/handler wiring cmd/govax uses, so
+// they track the bootdata copy exactly like internal/dcl's own grammar-parser
 // tests do.
 func evaxGrammarPathForConsole(t *testing.T) string {
 	t.Helper()
@@ -74,9 +74,9 @@ func TestDispatch_runActivatesImage(t *testing.T) {
 		t.Fatal("expected RUN to have loaded at least the main image")
 	}
 
-	// simple.exe (per docs/planning/PHASE-13.md's own milestone notes) runs to a
-	// clean completion, so a real (non-/NOEXECUTE) RUN can be dispatched
-	// end-to-end here too, via the "R" abbreviation.
+	// simple.exe (per docs/planning/PHASE-13 - image activation.md's own
+	// milestone notes) runs to a clean completion, so a real (non-/NOEXECUTE)
+	// RUN can be dispatched end-to-end here too, via the "R" abbreviation.
 	if err := d.Dispatch(`R "` + exeFixturePath(t, "simple.exe") + `"`); err != nil {
 		t.Fatalf("Dispatch(R): %v", err)
 	}
@@ -133,9 +133,10 @@ func TestDispatch_unboundShowSubformErrors(t *testing.T) {
 	t.Parallel()
 	d, _ := newTestDispatcher(t)
 	// SHOW ASSEMBLER_FLAGS remains unbound -- it needs SET ASSEMBLER's flag
-	// set, not yet implemented (docs/planning/PHASE-16.md sub-phase 1c). SHOW DEBUG,
-	// previously unbound here too, is now implemented -- see
-	// docs/planning/PHASE-17.md and TestDispatch_showDebug.
+	// set, not yet implemented (docs/planning/PHASE-16 - console commands.md
+	// sub-phase 1c). SHOW DEBUG, previously unbound here too, is now
+	// implemented -- see docs/planning/PHASE-17 - SET and SHOW.md and
+	// TestDispatch_showDebug.
 	err := d.Dispatch("SHOW ASSEMBLER_FLAGS")
 	if err == nil {
 		t.Error("expected an error for the unimplemented SHOW ASSEMBLER_FLAGS")
@@ -343,8 +344,8 @@ func TestDispatch_initializeVaxNeedsPages(t *testing.T) {
 
 // TestDispatch_initializeBareErrors checks that a bare INITIALIZE (no /VAX
 // or /CONTAINER) reaches Grammar.Dispatch's own "no handler bound" error --
-// per docs/planning/PHASE-23.md, neither qualifier is a default, so there is no
-// meaningful do-nothing form of this verb.
+// per docs/planning/PHASE-23 - Files-11 console cmds.md, neither qualifier is a
+// default, so there is no meaningful do-nothing form of this verb.
 func TestDispatch_initializeBareErrors(t *testing.T) {
 	t.Parallel()
 	d, _ := newTestDispatcher(t)

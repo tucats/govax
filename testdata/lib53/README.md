@@ -1,6 +1,6 @@
 # The Phase 53 probe: LIBRTL's instruction routines
 
-These fixtures are `docs/PHASE-53 - RTL LIB support.md`'s subtasks 12
+These fixtures are `docs/planning/PHASE-53 - RTL LIB support.md`'s subtasks 12
 and 13. One MACRO program calls every LIBRTL routine the phase adds, case
 by case, and prints what each returned, signaled, and stored. Run on VMS,
 it settled the choices the phase doc had marked unconfirmed, and

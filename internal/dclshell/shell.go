@@ -36,11 +36,11 @@ type Shell struct {
 	// ZERO.
 	Logicals *lnm.Database
 
-	// ContainerSession is docs/planning/PHASE-23.md's operator-console state for
-	// working with an already-mounted ODS-2 container's files: the
-	// current default device/directory (SET DEFAULT/SHOW DEFAULT) a
-	// partial file spec typed at the console resolves against, plus (via
-	// its own Mounts field, set to the console's *rms.MountTable -- see
+	// ContainerSession is docs/planning/PHASE-23 - Files-11 console cmds.md's
+	// operator-console state for working with an already-mounted ODS-2
+	// container's files: the current default device/directory (SET DEFAULT/SHOW
+	// DEFAULT) a partial file spec typed at the console resolves against, plus
+	// (via its own Mounts field, set to the console's *rms.MountTable -- see
 	// NewSession's own doc comment) the shared lookup helper
 	// DIRECTORY/DELETE/PURGE/COPY/TYPE all need. Named "ContainerSession"
 	// rather than "Files" to avoid reading as a collision with

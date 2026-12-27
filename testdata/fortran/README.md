@@ -1,6 +1,6 @@
 # The FORTRAN end-to-end programs
 
-`docs/PHASE-75 - FORTRAN first light.md`'s subtask 8: each `name.for` is
+`docs/planning/PHASE-75 - FORTRAN first light.md`'s subtask 8: each `name.for` is
 a FORTRAN program and `name.out` what running it prints at the terminal,
 followed by SHOW SYMBOL's line for `$STATUS`. `TestFortranPrograms`
 (`internal/console/fortranprograms_test.go`) copies each source to a

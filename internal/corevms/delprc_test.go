@@ -9,11 +9,11 @@ import (
 )
 
 // $DELPRC of another process, and subprocesses deleted with their owner
-// (docs/planning/PHASE-45.md, subtask 8). The fixture has no hardware PCBs, so
-// the scheduler can't switch to a marked process here: these tests mark,
-// wait, and then run each deletion as switchTo would. The deletions in
-// each process's own context, chosen by the scheduler, are tested with a
-// booted machine, in internal/console's delprc_test.go.
+// (docs/planning/PHASE-45 - create and delete process.md, subtask 8). The
+// fixture has no hardware PCBs, so the scheduler can't switch to a marked
+// process here: these tests mark, wait, and then run each deletion as switchTo
+// would. The deletions in each process's own context, chosen by the scheduler,
+// are tested with a booted machine, in internal/console's delprc_test.go.
 
 // delprc calls $DELPRC with the PID pid, by reference.
 func delprc(t *testing.T, env *Environment, a *arena, pid uint32) uint32 {

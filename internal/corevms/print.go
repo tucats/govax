@@ -23,13 +23,13 @@ const formatCodes = "%dxXfsc"
 
 // loadDFloat converts VAX D_floating bits (lo/hi longwords, matching
 // fpu_load's own argument order) to a float64. This is a self-contained
-// copy of internal/cpu's unexported fpuLoad algorithm (docs/planning/PHASE-05.md's
-// design notes explain its derivation) rather than a shared call, since
-// that function isn't exported and this package has no other reason to
-// depend on internal/cpu. A reserved encoding (fpuLoad's own
-// ExcReservedOp case) yields 0 here rather than an error, matching
-// decc_apply_format's own "fpu_load(...); *pos += 2;" — the C source never
-// checks fpu_load's return code at all.
+// copy of internal/cpu's unexported fpuLoad algorithm
+// (docs/planning/PHASE-05 - floating point.md's design notes explain its
+// derivation) rather than a shared call, since that function isn't exported and
+// this package has no other reason to depend on internal/cpu. A reserved
+// encoding (fpuLoad's own ExcReservedOp case) yields 0 here rather than an
+// error, matching decc_apply_format's own "fpu_load(...); *pos += 2;" — the C
+// source never checks fpu_load's return code at all.
 func loadDFloat(lo, hi uint32) float64 {
 	wordSwap := func(v uint32) uint32 { return v<<16 | v>>16 }
 

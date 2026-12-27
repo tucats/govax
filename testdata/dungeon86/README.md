@@ -1,6 +1,6 @@
 # The FORTRAN milestone's own files
 
-DUNGEON V3.2A, the milestone of `docs/PHASE-86 - FORTRAN milestone.md`, stays out of
+DUNGEON V3.2A, the milestone of `docs/planning/PHASE-86 - FORTRAN milestone.md`, stays out of
 this repository: every file of its kit carries a copyright notice forbidding commercial
 use. Its tests (`internal/console/dungeon_test.go`) find it in the author's folder and
 skip without it. Only what govax adds is here, and none of it quotes the game.

@@ -34,8 +34,7 @@ type Home int
 
 // The homes.
 const (
-	// FrameHome is the block's frame: an AUTOMATIC variable (and, until
-	// Phase 125, a parameter's place, which has none of its own).
+	// FrameHome is the block's frame: an AUTOMATIC variable.
 	FrameHome Home = iota
 
 	// StaticHome is INTERNAL STATIC, in $DATA.

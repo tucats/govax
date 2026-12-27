@@ -2,7 +2,7 @@ $!  Copyright (c) 1997-2026 Forest Edge Software
 $!                See LICENSE for applicable MIT license information.
 $!
 $!  STARTUP.COM - govax's startup procedure, SYS$MANAGER:STARTUP.COM on
-$!  the system volume (docs/PHASE-87 - system volume.md). govax runs it at
+$!  the system volume (docs/planning/PHASE-87 - system volume.md). govax runs it at
 $!  command level 1 when it starts, before any of your commands. It is a
 $!  DCL command procedure: each command line starts with "$", and "$!"
 $!  starts a comment. A line without a "$" is data, for whatever reads the

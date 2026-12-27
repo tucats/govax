@@ -1,6 +1,6 @@
 # The Phase 71 probe: process-permanent files
 
-These fixtures are `docs/PHASE-71 - process-permanent files.md`'s
+These fixtures are `docs/planning/PHASE-71 - process-permanent files.md`'s
 subtask 1. They ask VMS how a process-permanent file looks from DCL and
 from an image:
 
@@ -85,7 +85,7 @@ back is a DIGITAL file, so the volume needs no erasing afterward.
 2026-10-21: OpenVMS V7.1 on simh's VAX 8600, the volume on DUA1, from
 the console terminal (OPA0:); every part ran, and step 3's terminal run
 too (`vax/ppf71-term.log`). An interactive LINK writes no map, so there
-is none. `docs/PHASE-71 - process-permanent files.md`'s Part A has the
+is none. `docs/planning/PHASE-71 - process-permanent files.md`'s Part A has the
 answers ("The probe's answers").
 
 ## govax's dry run

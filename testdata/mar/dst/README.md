@@ -1,7 +1,7 @@
 # Phase 29's debugger-record fixtures
 
 Real VAX MACRO's output with debugger (DBG) records, on VMS 7.3 (simh),
-for docs/PHASE-29.md's subtask 12: FORTH, and a probe of sources
+for docs/planning/PHASE-29 - MACRO 32 listings.md's subtask 12: FORTH, and a probe of sources
 written to settle what FORTH leaves open.
 
 ## FORTH

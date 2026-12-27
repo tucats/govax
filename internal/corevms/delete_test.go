@@ -8,10 +8,10 @@ import (
 	"github.com/tucats/govax/internal/registers"
 )
 
-// Process deletion (docs/planning/PHASE-45.md, subtask 6). The fixture has no
-// address spaces or S0 pool, so these tests are of the rundown and the
-// bookkeeping; giving the memory back is tested with a booted machine,
-// in internal/console's deleteprc_test.go.
+// Process deletion (docs/planning/PHASE-45 - create and delete process.md,
+// subtask 6). The fixture has no address spaces or S0 pool, so these tests are
+// of the rundown and the bookkeeping; giving the memory back is tested with a
+// booted machine, in internal/console's deleteprc_test.go.
 
 // TestDeleteProcess_rundown: deleting a subprocess deassigns its
 // channels in every mode (its kernel-mode temporary mailbox, with the

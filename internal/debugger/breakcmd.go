@@ -11,8 +11,8 @@ import (
 )
 
 // SET BREAK, SHOW BREAK, and CANCEL BREAK as the VMS debugger has them
-// (docs/planning/PHASE-42.md, subtask 6; the formats are from
-// testdata/dbgcmd/vax/break.dlg and brkcls.dlg). govax adds one
+// (docs/planning/PHASE-42 - debugger package.md, subtask 6; the formats are
+// from testdata/dbgcmd/vax/break.dlg and brkcls.dlg). govax adds one
 // qualifier, /FAULT, for its own fault breakpoints (faultbreak.go).
 //
 // The command's parameter is the rest of the line, which this file takes

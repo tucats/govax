@@ -1,6 +1,6 @@
 $!  BUILDFTN.COM - builds FTNRTL.EXE, govax's FORTRAN run-time library, from
 $!  its sources in SYS$SOURCES, and installs it as SYS$SHARE:FTNRTL.EXE
-$!  (docs/PHASE-87 - system volume.md).
+$!  (docs/planning/PHASE-87 - system volume.md).
 $!
 $!  RUN and LINK find SYS$SHARE:FTNRTL.EXE before the copy built into
 $!  govax, so the library this builds is the one programs use from then

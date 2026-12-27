@@ -16,7 +16,7 @@ import (
 // images.md, Decision 3 and subtask 10). A program's shareable image
 // list holds only names ("SHR1", "LIBRTL"); the file each names is found
 // the same way by RUN's two loaders (copying and mapping), by LINK for
-// the images it reads, and, later, by LIB$FIND_IMAGE_SYMBOL:
+// the images it reads, and by LIB$FIND_IMAGE_SYMBOL:
 //
 //  1. When govax's shims stand for the image (LIBRTL, LIBRTL2, ...), the
 //     shims, unless a logical name of the image's own name is defined:

@@ -12,7 +12,7 @@ import (
 // are here, reaching the terminal and the console's command line through
 // the machine's Hooks.
 //
-// See services.go's own doc comment on Console.Dispatcher for why
+// See the comment on Console.Dispatcher (internal/console/console.go) for why
 // XFC$CONSOLE_CMD can report "unavailable" even on a fully initialized
 // Console.
 

@@ -12,8 +12,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// $GETDVI and $GETDVIW (docs/planning/PHASE-26.md subtask 28): information about a
-// device.
+// $GETDVI and $GETDVIW (docs/planning/PHASE-26 - more system services.md subtask
+// 28): information about a device.
 //
 // It is the $GETJPI/$GETSYI pattern (getjpi.go, getsyi.go) for a device:
 // the program names the device by a channel or by name, and an item list

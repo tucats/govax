@@ -1,12 +1,12 @@
 package rms
 
-// The process's I/O counts (docs/planning/PHASE-49.md, subtask 11; corevms's
-// iocount.go keeps them): what RMS's own I/O adds to JPI$_BUFIO and
-// JPI$_DIRIO. VMS's RMS reaches the disk through the file system's
-// calls, which are buffered I/O, and moves records through multiblock
-// buffers, one direct I/O per buffer read or written; the file system's
-// own disk transfers (headers, directories, bitmaps) are counted to the
-// process too. govax has neither RMS's buffers nor the file system's
+// The process's I/O counts (docs/planning/PHASE-49 - record updates and
+// locks.md, subtask 11; corevms's iocount.go keeps them): what RMS's own I/O
+// adds to JPI$_BUFIO and JPI$_DIRIO. VMS's RMS reaches the disk through the
+// file system's calls, which are buffered I/O, and moves records through
+// multiblock buffers, one direct I/O per buffer read or written; the file
+// system's own disk transfers (headers, directories, bitmaps) are counted to
+// the process too. govax has neither RMS's buffers nor the file system's
 // I/O, so it counts by a model fitted to VMS 7.3's run
 // (testdata/probe49, step 8):
 //

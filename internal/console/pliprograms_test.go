@@ -28,7 +28,7 @@ import (
 // one that writes files has name.type, the files TYPE shows after it runs
 // (Phase 128).
 //
-// A program a trap ends (FIXEDOVERFLOW, until Phase 127's conditions) has
+// A program that an unhandled condition ends (FIXEDOVERFLOW) has
 // VMS's catch-all message and traceback in its output; their addresses
 // aren't compared (maskCodeAddresses).
 //

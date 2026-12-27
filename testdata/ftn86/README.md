@@ -1,7 +1,7 @@
 # The FORTRAN program's VMS round
 
 Does a FORTRAN program govax's compiler made run on a real VMS, if FTNRTL goes with it?
-(`docs/PHASE-86 - FORTRAN milestone.md`, subtask 4.) There's no VAX FORTRAN on the VAX, and none
+(`docs/planning/PHASE-86 - FORTRAN milestone.md`, subtask 4.) There's no VAX FORTRAN on the VAX, and none
 is needed: the compiler's output is MACRO-32, and FTNRTL is MACRO-32 too, so VMS's MACRO and LINK
 build everything here from source. Nothing of govax's runs on the VAX but its compiler's output.
 

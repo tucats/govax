@@ -148,7 +148,8 @@ var dbg113Differences = map[string][]string{
 	// SYS$LOGIN's translation is the account's directory.
 	"dbg113m": {"= SYS$SYSROOT:[SYSMGR]"},
 	// SHOW CALLS at a break on an exception: govax is paused in the
-	// condition dispatcher (docs/planning/PHASE-42.md, subtask 5).
+	// condition dispatcher (docs/planning/PHASE-42 - debugger package.md,
+	// subtask 5).
 	"dbg113x": {"Saved PC", "module name"},
 }
 

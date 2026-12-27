@@ -6,10 +6,10 @@ import (
 	"github.com/tucats/ods2/ondisk"
 )
 
-// openByNAM is $OPEN with FAB$V_NAM set (docs/planning/PHASE-33.md, subtask 4).
-// From the RMS Reference Manual (FAB$V_NAM, and the $OPEN NAM tables),
-// and VMS 7.3 (the oracle's NAMFID probe): the file is the one on the
-// device NAM$T_DVI names whose ID is NAM$W_FID; or, when FID is zero, the
+// openByNAM is $OPEN with FAB$V_NAM set (docs/planning/PHASE-33 - NAM and
+// XAB.md, subtask 4). From the RMS Reference Manual (FAB$V_NAM, and the $OPEN
+// NAM tables), and VMS 7.3 (the oracle's NAMFID probe): the file is the one on
+// the device NAM$T_DVI names whose ID is NAM$W_FID; or, when FID is zero, the
 // one the FAB's file name names in the directory whose ID is NAM$W_DID.
 // With neither, or no DVI, done is false and $OPEN goes by the file name
 // as usual.

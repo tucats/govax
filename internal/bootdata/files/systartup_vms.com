@@ -1,5 +1,5 @@
 $!  SYSTARTUP_VMS.COM - your own startup commands, SYS$MANAGER:SYSTARTUP_VMS.COM
-$!  on the system volume (docs/PHASE-87 - system volume.md).
+$!  on the system volume (docs/planning/PHASE-87 - system volume.md).
 $!
 $!  SYS$MANAGER:STARTUP.COM runs this procedure last, after the machine is
 $!  started and the system logical names are defined. govax created this

@@ -1,6 +1,6 @@
 # The Phase 83 probe of the STR$ routines
 
-`docs/PHASE-83 - FORTRAN and VMS.md`'s subtask 2 (the author's answer 2). One MACRO program
+`docs/planning/PHASE-83 - FORTRAN and VMS.md`'s subtask 2 (the author's answer 2). One MACRO program
 calls the 26 string routines and STR$UPCASE, case by case (255 cases), and prints what each
 returned, signaled, and stored: every kind of destination, positions at both ends, comparisons,
 the JSB entries with R1 to R6, and `$GETMSG`'s texts for the facility's status codes. It is laid

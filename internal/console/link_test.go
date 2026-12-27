@@ -603,10 +603,10 @@ func vmsdefP1Address(name string) (uint32, bool) {
 }
 
 // TestDispatch_linkDebug runs LINK/DEBUG through the DCL grammar on an
-// object MACRO/DEBUG wrote (docs/planning/PHASE-29.md, subtask 16). The image
-// asks for the debugger (IHD$V_LNKDEBUG) and its debug symbol table holds
-// the debugger records too, so it's longer than a traceback link's.
-// /DEBUG keeps traceback on through /NOTRACEBACK, as VMS LINK's does;
+// object MACRO/DEBUG wrote (docs/planning/PHASE-29 - MACRO 32 listings.md,
+// subtask 16). The image asks for the debugger (IHD$V_LNKDEBUG) and its debug
+// symbol table holds the debugger records too, so it's longer than a traceback
+// link's. /DEBUG keeps traceback on through /NOTRACEBACK, as VMS LINK's does;
 // /DEBUG=file, a user-written debugger module, is refused; and RUN runs
 // the image, since govax has no debugger to start.
 func TestDispatch_linkDebug(t *testing.T) {

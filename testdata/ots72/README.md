@@ -1,6 +1,6 @@
 # The Phase 72 probe: LIBRTL's OTS$ routines
 
-These fixtures are `docs/PHASE-72 - legacy images.md`'s subtask 6. Two
+These fixtures are `docs/planning/PHASE-72 - legacy images.md`'s subtask 6. Two
 MACRO programs:
 
 - **`ots72.mar`** calls the OTS$ routines govax added in subtask 6, case

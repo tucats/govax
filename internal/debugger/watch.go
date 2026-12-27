@@ -11,8 +11,8 @@ import (
 )
 
 // SET WATCH, SHOW WATCH, and CANCEL WATCH as the VMS debugger has them
-// (docs/planning/PHASE-42.md, subtask 13; the formats are from
-// testdata/dbgcmd/vax/watch.dlg).
+// (docs/planning/PHASE-42 - debugger package.md, subtask 13; the formats are
+// from testdata/dbgcmd/vax/watch.dlg).
 //
 // A *watchpoint* stops the program when what is stored at a location
 // changes. The VMS debugger does it by looking at the location after each

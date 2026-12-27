@@ -35,8 +35,8 @@ const (
 
 // RunOptions holds RUN's qualifiers: /[NO]INIT, /[NO]DEBUG (/STEP,
 // /BREAK), /NOEXECUTE, and the file's /HOST. console_run read at most one,
-// leading qualifier; the DCL grammar (docs/planning/PHASE-37.md) reads any
-// combination (commands.go's runOptions).
+// leading qualifier; the DCL grammar (docs/planning/PHASE-37 - DCL grammar.md)
+// reads any combination (commands.go's runOptions).
 type RunOptions struct {
 	RunInits  bool     // /INIT (run each dependency's LIB$INITIALIZE); /NOINIT is the same as the zero value
 	Debug     RunDebug // /[NO]DEBUG: run under the debugger (see RunDebug)
@@ -161,9 +161,9 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 // runsUnderDebugger decides whether RUN starts the debugger on the image
 // main. An image with no debug symbol table (linked /NOTRACEBACK) runs
 // without it, however RUN was asked, as the VMS debugger does for such an
-// image (docs/planning/PHASE-42.md, subtask 1's probe). Otherwise /DEBUG starts it,
-// /NODEBUG doesn't, and with neither it starts for an image linked
-// /DEBUG.
+// image (docs/planning/PHASE-42 - debugger package.md, subtask 1's probe).
+// Otherwise /DEBUG starts it, /NODEBUG doesn't, and with neither it starts for
+// an image linked /DEBUG.
 func (m *Machine) runsUnderDebugger(main *ICB, choice RunDebug) bool {
 	if main.Debug == nil {
 		return false
@@ -542,10 +542,11 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 	code = append(code, recall...)
 
 	// VMS's image activator calls $EXIT with whatever main returned, so
-	// the image's exit handlers run (docs/planning/PHASE-26.md subtask 19). $EXIT
-	// doesn't return: it ends the image by returning from this driver's
-	// own console call frame. It needs the P1 vector's SYS$EXIT stub in
-	// memory; without one, the driver just returns main's status.
+	// the image's exit handlers run (docs/planning/PHASE-26 - more system
+	// services.md subtask 19). $EXIT doesn't return: it ends the image by
+	// returning from this driver's own console call frame. It needs the P1
+	// vector's SYS$EXIT stub in memory; without one, the driver just returns
+	// main's status.
 	if exit, ok := p.p1Stub("SYS$EXIT"); ok {
 		code = append(code, 0xDD, 0x50) // PUSHL R0
 		code = append(code, EncodeCalls(1, exit)...)
@@ -667,10 +668,11 @@ func EncodeCalls(argc, target uint32) []byte {
 }
 
 // ActivateCreatedImage is the System's ActivateImage hook (newRTL): the
-// startup of a process $CREPRC created (docs/planning/PHASE-45.md, subtask 5)
-// activates the process's image into its own P0, as RUN activates one
-// into process 1's, and builds its IMAGE$INIT driver, running
-// LIB$INITIALIZE as RUN does by default. It returns the driver's address.
+// startup of a process $CREPRC created (docs/planning/PHASE-45 - create and
+// delete process.md, subtask 5) activates the process's image into its own P0,
+// as RUN activates one into process 1's, and builds its IMAGE$INIT driver,
+// running LIB$INITIALIZE as RUN does by default. It returns the driver's
+// address.
 //
 // The image is found as RUN finds a main image, by the console's default
 // directory (ReadImage), which is the new process's own when, as always
@@ -728,8 +730,8 @@ func (m *Machine) imageCompletion() error {
 // (User's Manual §11.3.5, §11.4) it deletes the user-mode names in the
 // process table, such as those DEFINE/USER_MODE made for the image that
 // just ended. The RTL's own per-image state (the files the image left
-// open, user-mode device allocations, docs/planning/PHASE-26.md) is cleaned up by
-// Environment.ImageRundown.
+// open, user-mode device allocations, docs/planning/PHASE-26 - more system
+// services.md) is cleaned up by Environment.ImageRundown.
 func (m *Machine) ImageRundown() {
 	if n, err := m.processOneLogicals.Delete(lnm.ProcessTableName, "", lnm.User); err == nil && n > 0 {
 		m.traceLogicals("image rundown deleted %d user-mode name(s)", n)

@@ -1,6 +1,6 @@
 # Phase 45's definition probes
 
-`docs/PHASE-45.md`, subtask 1: the values of the `$CREPRC` definitions
+`docs/planning/PHASE-45 - create and delete process.md`, subtask 1: the values of the `$CREPRC` definitions
 govax didn't have. The System Services Reference Manual names the
 `$CREPRC` status flags (`PRC$M_*`) and quota codes (`PQL$_*`) but gives no
 values, and govax has no clean-room source for them. So these probes ask
@@ -60,7 +60,7 @@ confirm; `$LCKDEF`, `$LKIDEF`, and `$PSLDEF` are new to govax.
 
 `internal/bootdata/mkdefs` can build `$PRCDEF`, `$PQLDEF`, and `$ACCDEF`
 for govax's own macro library from `defined.txt`, when a MACRO
-program needs them (docs/PHASE-45.md, subtask 13); `$CLIDEF` and
+program needs them (docs/planning/PHASE-45 - create and delete process.md, subtask 13); `$CLIDEF` and
 `$LIBDEF` are there since Phase 48. `internal/asm`'s
 `TestDefinitionProbeObjects` assembles every probe here with govax's
 library and checks its object against real MACRO's, record for record.

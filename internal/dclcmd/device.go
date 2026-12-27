@@ -849,8 +849,9 @@ const (
 
 // showRecordDeviceFull prints SHOW DEVICE/FULL of a terminal, a printer,
 // a mailbox, or the null device NLA0: in the layouts VMS 7.1 gave them
-// (testdata/mp/probe2 and the author's notes, docs/planning/PHASE-45.md;
-// testdata/prt161's D01 for a printer), a blank line before and after:
+// (testdata/mp/probe2 and the author's notes, docs/planning/PHASE-45 - create
+// and delete process.md; testdata/prt161's D01 for a printer), a blank line
+// before and after:
 //
 //	Terminal TTA0:, device type unknown, is online, record-oriented device, carriage
 //	    control.

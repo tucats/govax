@@ -26,10 +26,11 @@ import (
 // uses, but that works there because C's single execute_vax loop owns both
 // address- and fault-checking together. This port splits address-breakpoint
 // checking out into Console's own runLoop (between Engine.Step calls,
-// docs/planning/PHASE-08.md's design), which has no opportunity to intercept a fault
-// raised *during* a Step call -- that has to happen synchronously inside
-// Step's own fault-delivery path (raise/deliverPendingInterrupt), which only
-// Engine can do. execute.go's BreakKind doc comment is updated accordingly.
+// docs/planning/PHASE-08 - console.md's design), which has no opportunity to
+// intercept a fault raised *during* a Step call -- that has to happen
+// synchronously inside Step's own fault-delivery path
+// (raise/deliverPendingInterrupt), which only Engine can do. execute.go's
+// BreakKind doc comment is updated accordingly.
 
 // FaultBreak is returned by Engine.Step (via raise/deliverPendingInterrupt)
 // in place of HandleFault's own error when a fault-kind breakpoint's code

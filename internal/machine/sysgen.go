@@ -12,7 +12,7 @@ import (
 // The system parameters' keys (docs/planning/PHASE-62 - VMS paging.md, Decision
 // 11; HELP CONFIG KEYS). Each is vax.sysgen. and the VMS SYSGEN
 // parameter's name in lowercase; the paging ones are govax's own. Each
-// must also be in cmd/govax/main.go's validConfigs.
+// must also be in cmd/govax/audit.go's configKeys.
 const (
 	PagingSetting     = "vax.sysgen.paging.enable"
 	minWSCountSetting = "vax.sysgen.minwscnt"
@@ -71,7 +71,7 @@ var pqlSettings = map[string]string{
 }
 
 // SysgenKeys returns every vax.sysgen.* key the console reads, for
-// cmd/govax's validConfigs and its audit.
+// cmd/govax's configKeys and its audit.
 func SysgenKeys() []string {
 	keys := []string{
 		PagingSetting, minWSCountSetting, tbSkipWSLSetting, growLimSetting,

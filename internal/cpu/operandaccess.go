@@ -22,8 +22,9 @@ var ErrImmutableOperand = vmserrors.New(vmserrors.GOVAX_IMMOPND)
 // LoadOctaword for all of it. This is the Go port of storage.c's
 // get_operand, minus the pointer/scratch-register mechanism it uses to give
 // register, memory, and literal operands a uniform pointer interface — see
-// docs/planning/PHASE-03.md's design notes. Sign-extension, when an instruction
-// needs it, is the caller's job, same as in the C source.
+// docs/planning/PHASE-03 - instruction decode.md's design notes.
+// Sign-extension, when an instruction needs it, is the caller's job, same as in
+// the C source.
 //
 // A register operand sized 8 bytes reads a register pair (op.Reg holds the
 // low-order longword, op.Reg+1 the high-order longword) — the VAX quadword

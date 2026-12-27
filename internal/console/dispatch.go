@@ -58,7 +58,7 @@ func (d *Dispatcher) Dispatch(line string) error {
 	}
 
 	// Check vax.console.assembler_mode before ever reading a verb:
-	// while interactive ASM mode (docs/planning/PHASE-19.md) is on,
+	// while interactive ASM mode (docs/planning/PHASE-19 - ASM REPL.md) is on,
 	// every line -- including one that happens to spell a command name --
 	// is a statement for the assembler, not a console command.
 	if d.Console.InAssemblerMode() {
@@ -132,14 +132,13 @@ func (d *Dispatcher) Continuing() bool { return d.continued != "" }
 func (d *Dispatcher) CancelContinuation() { d.continued = "" }
 
 // bindGrammar binds every DCL verb/syntax this port implements a handler
-// for. Everything else (device/RTL/assembler-dependent SHOW/DEFINE
-// sub-forms) is deliberately left unbound:
-// Grammar.Dispatch's own "no handler bound" error already reports that
-// clearly, so no separate stub code is needed for each one.
+// for. TestNoCommandWithoutHandler fails for a command in the grammar that
+// has none.
 func (d *Dispatcher) bindGrammar() {
 	g := d.Grammar
 
-	// docs/planning/PHASE-37.md: the former fixed commands (commands.go).
+	// docs/planning/PHASE-37 - DCL grammar.md: the former fixed commands
+	// (commands.go).
 	d.bindConsoleCommands()
 	d.Console.BindDCL(g)
 
@@ -180,15 +179,18 @@ func (d *Dispatcher) bindGrammar() {
 	// taking its place, and so is the routine.)
 	g.Bind("SHOW_VERSION", func(r *dcl.Result) error { return d.Console.ShowVersion() })
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtask 3): SHOW DEFAULT displays the
-	// operator's current default device/directory (internal/console/
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 3):
+	// SHOW DEFAULT displays the operator's current default device/directory
+	// (internal/console/
 	// default.go's Console.ShowDefault, backed by internal/rms.Session).
-	// It was a DCL grammar entry before SET DEFAULT was (docs/planning/PHASE-37.md),
-	// since SHOW already has a large family of "syntax show_*" entries
-	// (show_map/show_tb/... above) that DEFAULT slots into the same way.
+	// It was a DCL grammar entry before SET DEFAULT was
+	// (docs/planning/PHASE-37 - DCL grammar.md), since SHOW already has a large
+	// family of "syntax show_*" entries (show_map/show_tb/... above) that
+	// DEFAULT slots into the same way.
 	g.Bind("SHOW_DEFAULT", func(r *dcl.Result) error { return d.Console.cmd().ShowDefault() })
 
-	// SHOW SYSTEM and SHOW PROCESS (docs/planning/PHASE-44.md, subtask 10).
+	// SHOW SYSTEM and SHOW PROCESS (docs/planning/PHASE-44 - scheduler.md,
+	// subtask 10).
 	g.Bind("SHOW_SYSTEM", func(r *dcl.Result) error {
 		return d.Console.cmd().ShowSystem(dclcmd.SystemOptions{
 			HasBatch: r.Present("BATCH"), Batch: !r.Negated("BATCH"),
@@ -1146,14 +1148,14 @@ func (d *Dispatcher) bindGrammar() {
 			slices.Contains(r.List("OVERRIDE"), "CHECKS"))
 	})
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtask 1): INITIALIZE/VAX carries
-	// forward the old fixed-table INIT command's exact behavior (cmdInit,
-	// removed) now that INIT/INITIALIZE are unified onto this grammar as
-	// one verb, redirected by /VAX vs. /CONTAINER. PAGES has no /prompt= in
-	// the grammar (see console.dcl's own comment on initialize_vax), so a
-	// missing page count is checked explicitly here rather than triggering
-	// a formal-requirement error with different wording -- preserving
-	// CLI_NEEDPAGES's exact original message either way.
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 1):
+	// INITIALIZE/VAX carries forward the old fixed-table INIT command's exact
+	// behavior (cmdInit, removed) now that INIT/INITIALIZE are unified onto
+	// this grammar as one verb, redirected by /VAX vs. /CONTAINER. PAGES has no
+	// /prompt= in the grammar (see console.dcl's own comment on
+	// initialize_vax), so a missing page count is checked explicitly here
+	// rather than triggering a formal-requirement error with different wording
+	// -- preserving CLI_NEEDPAGES's exact original message either way.
 	g.Bind("INITIALIZE_VAX", func(r *dcl.Result) error {
 		if !r.Present("PAGES") {
 			return vmserrors.New(vmserrors.CLI_NEEDPAGES)
@@ -1167,11 +1169,12 @@ func (d *Dispatcher) bindGrammar() {
 		return d.Console.Init(v * 512)
 	})
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtask 4): INITIALIZE/CONTAINER formats
-	// a brand-new, empty ODS-2 volume via internal/rms.InitializeContainer
-	// (Console.InitializeContainer, internal/console/initialize.go). PATH
-	// and SIZE both carry /prompt= in the grammar (console.dcl's own
-	// initialize_container syntax), so -- unlike INITIALIZE_VAX's PAGES --
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 4):
+	// INITIALIZE/CONTAINER formats a brand-new, empty ODS-2 volume via
+	// internal/rms.InitializeContainer (Console.InitializeContainer,
+	// internal/console/initialize.go). PATH and SIZE both carry /prompt= in the
+	// grammar (console.dcl's own initialize_container syntax), so -- unlike
+	// INITIALIZE_VAX's PAGES --
 	// Grammar.Dispatch's own prompting/required-parameter machinery already
 	// guarantees they're present by the time this closure runs; LABEL and
 	// CLUSTER are genuinely optional (r.String/r.Int's own zero values --
@@ -1192,14 +1195,14 @@ func (d *Dispatcher) bindGrammar() {
 		)
 	})
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtask 5): DIRECTORY lists the files on
-	// a mounted volume via internal/rms.Session.Directory (Console.
-	// Directory, internal/dclcmd/directory.go). SPEC carries no /prompt=
-	// in the grammar (console.dcl's own directory verb), so a bare DIRECTORY
-	// with nothing typed after it reaches here with r.String("SPEC") == ""
-	// -- exactly the "list the whole current default directory" case
-	// Console.Directory's own doc comment describes, not a missing
-	// argument.
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 5):
+	// DIRECTORY lists the files on a mounted volume via
+	// internal/rms.Session.Directory (Console. Directory,
+	// internal/dclcmd/directory.go). SPEC carries no /prompt= in the grammar
+	// (console.dcl's own directory verb), so a bare DIRECTORY with nothing
+	// typed after it reaches here with r.String("SPEC") == "" -- exactly the
+	// "list the whole current default directory" case Console.Directory's own
+	// doc comment describes, not a missing argument.
 	g.Bind("DIRECTORY", func(r *dcl.Result) error {
 		opts := rms.DirectoryOptions{
 			Full: r.Present("FULL"),
@@ -1339,8 +1342,9 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtask 6): DELETE reclaims a file's
-	// storage via internal/rms.Session.Delete (Console.Delete, internal/
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 6):
+	// DELETE reclaims a file's storage via internal/rms.Session.Delete
+	// (Console.Delete, internal/
 	// console/delete.go). SPEC carries /prompt= in the grammar (console.dcl's
 	// own delete verb), so Grammar.Dispatch's own required-parameter
 	// machinery already guarantees it's present by the time this closure
@@ -1359,15 +1363,16 @@ func (d *Dispatcher) bindGrammar() {
 		return d.utilityStatus(d.Console.cmd().DeleteSelected(r.List("SPEC"), r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal|stsInhibitMsg)
 	})
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtask 7): PURGE trims old versions via
-	// internal/rms.Session.Purge (Console.Purge, internal/dclcmd/purge.go).
-	// An omitted /KEEP (VMS's name) is the default of 1, resolved here
-	// rather than in internal/rms.Session.Purge itself, since r.Int's own
-	// zero value can't be told apart from an explicit, invalid /KEEP=0
-	// (which Session.Purge does reject, as *rms.InvalidLimitError).
-	// docs/planning/PHASE-22.md subtask 18: RENAME renames or moves files on a
-	// mounted volume (Console.Rename, internal/dclcmd/rename.go). A
-	// negated /NONEW_VERSION is the only way to turn NEW_VERSION off.
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 7):
+	// PURGE trims old versions via internal/rms.Session.Purge (Console.Purge,
+	// internal/dclcmd/purge.go). An omitted /KEEP (VMS's name) is the default
+	// of 1, resolved here rather than in internal/rms.Session.Purge itself,
+	// since r.Int's own zero value can't be told apart from an explicit,
+	// invalid /KEEP=0 (which Session.Purge does reject, as
+	// *rms.InvalidLimitError). docs/planning/PHASE-22 - ODS2.md subtask 18:
+	// RENAME renames or moves files on a mounted volume (Console.Rename,
+	// internal/dclcmd/rename.go). A negated /NONEW_VERSION is the only way to
+	// turn NEW_VERSION off.
 	g.Bind("RENAME", func(r *dcl.Result) error {
 		newVersion := !(r.Present("NEW_VERSION") && r.Negated("NEW_VERSION"))
 
@@ -1397,10 +1402,11 @@ func (d *Dispatcher) bindGrammar() {
 		return d.utilityStatus(d.Console.cmd().PurgeSelected(r.String("SPEC"), limit, r.Present("LOG") && !r.Negated("LOG"), selection), ssNormal|stsInhibitMsg)
 	})
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtask 8): TYPE writes one file's
-	// content to the console via internal/rms.Session.Type (Console.Type,
-	// internal/dclcmd/type.go). SPEC carries /prompt= in the grammar
-	// (console.dcl's own type verb), so Grammar.Dispatch's own required-
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 8):
+	// TYPE writes one file's content to the console via
+	// internal/rms.Session.Type (Console.Type, internal/dclcmd/type.go). SPEC
+	// carries /prompt= in the grammar (console.dcl's own type verb), so
+	// Grammar.Dispatch's own required-
 	// parameter machinery already guarantees it's present by the time this
 	// closure runs. /PAGE shows it a screenful at a time; /HOST makes SPEC
 	// a host file name.
@@ -1427,14 +1433,15 @@ func (d *Dispatcher) bindGrammar() {
 		return nil
 	})
 
-	// Phase 23 (docs/planning/PHASE-23.md, subtasks 9-10): COPY moves one or more
-	// files' content between a mounted volume and the host filesystem, or
-	// between two mounted volumes, via internal/rms.Session.Copy
-	// (Console.Copy, internal/dclcmd/copy.go). SOURCE and DESTINATION
-	// each carry their own private HOST qualifier (console.dcl's own copy
-	// verb, using the parameter-scoped-qualifier grammar feature from
-	// subtask 2), read here via r.ParamPresent(paramName, "HOST") rather
-	// than the ordinary entry-level r.Present -- see internal/console/
+	// Phase 23 (docs/planning/PHASE-23 - Files-11 console cmds.md, subtasks
+	// 9-10): COPY moves one or more files' content between a mounted volume and
+	// the host filesystem, or between two mounted volumes, via
+	// internal/rms.Session.Copy (Console.Copy, internal/dclcmd/copy.go). SOURCE
+	// and DESTINATION each carry their own private HOST qualifier
+	// (console.dcl's own copy verb, using the parameter-scoped-qualifier
+	// grammar feature from subtask 2), read here via r.ParamPresent(paramName,
+	// "HOST") rather than the ordinary entry-level r.Present -- see
+	// internal/console/
 	// dcl's parse.go/grammar.go for how that resolution works. Every
 	// other qualifier is entry-level and folds into one rms.CopyOptions,
 	// threaded straight through Console.Copy into Session.Copy unchanged
@@ -1486,12 +1493,12 @@ func (d *Dispatcher) bindGrammar() {
 		), ssNormal)
 	})
 
-	// docs/planning/PHASE-27.md subtask 10: MACRO assembles a MACRO-32 source into
-	// an object module (Console.Macro, internal/dclcmd/macro.go). The
-	// command as typed goes into the object's SRC header, as real MACRO
-	// records its command line.
-	// docs/planning/PHASE-30.md: LINK links object modules into an executable
-	// image (Console.Link, internal/dclcmd/link.go).
+	// docs/planning/PHASE-27 - MACRO32 objects.md subtask 10: MACRO assembles a
+	// MACRO-32 source into an object module (Console.Macro,
+	// internal/dclcmd/macro.go). The command as typed goes into the object's
+	// SRC header, as real MACRO records its command line.
+	// docs/planning/PHASE-30 - LINK.md: LINK links object modules into an
+	// executable image (Console.Link, internal/dclcmd/link.go).
 	g.Bind("LINK", func(r *dcl.Result) error {
 		files := r.List("OBJECTS")
 		items := r.Items("OBJECTS")
@@ -1529,8 +1536,8 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
-	// docs/planning/PHASE-38.md: ANALYZE/OBJECT describes object files
-	// (Console.AnalyzeObject, internal/dclcmd/analyze.go). Each kind of
+	// docs/planning/PHASE-38 - ANALYZE OBJ.md: ANALYZE/OBJECT describes object
+	// files (Console.AnalyzeObject, internal/dclcmd/analyze.go). Each kind of
 	// analysis is a qualifier with its own syntax; a bare ANALYZE names
 	// none.
 	g.Bind("ANALYZE", func(r *dcl.Result) error {
@@ -1581,8 +1588,8 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
-	// docs/planning/PHASE-40.md: ANALYZE/IMAGE describes image files
-	// (Console.AnalyzeImage).
+	// docs/planning/PHASE-40 - ANALYZE IMAGE.md: ANALYZE/IMAGE describes image
+	// files (Console.AnalyzeImage).
 	g.Bind("ANALYZE_IMAGE", func(r *dcl.Result) error {
 		return d.Console.cmd().AnalyzeImage(dclcmd.AnalyzeOptions{
 			Files:       r.List("FILES"),
@@ -1610,8 +1617,9 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
-	// docs/planning/PHASE-28.md subtask 7: LIBRARY creates, changes, extracts
-	// from, and lists libraries (Console.Library, internal/console/
+	// docs/planning/PHASE-28 - MACRO32 macros.md subtask 7: LIBRARY creates,
+	// changes, extracts from, and lists libraries (Console.Library,
+	// internal/console/
 	// library.go).
 	g.Bind("LIBRARY", func(r *dcl.Result) error {
 		modules := make([]string, len(r.Items("INPUTS")))

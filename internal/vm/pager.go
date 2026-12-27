@@ -56,8 +56,8 @@ package vm
 // working sets.md): corevms's pager puts each page it brings in into the
 // process's working set, takes another page out when the set is full
 // (leaving its PTE in transition, for PageIn to find), and resolves a
-// fault on a page in transition by taking its frame back. A page file
-// (Phase 64) will use it the same way.
+// fault on a page in transition by taking its frame back. The page file
+// uses it the same way (internal/corevms's pagefile.go).
 
 // PTE type bits of an invalid page table entry (see above).
 const (

@@ -8,9 +8,9 @@ import (
 	"github.com/tucats/ods2/filespec"
 )
 
-// This file is RMS's name processing (docs/planning/PHASE-33.md, subtask 2): how
-// $PARSE, $OPEN, $CREATE, and the rest turn a FAB's file name into the
-// expanded file specification. Written from the OpenVMS RMS Reference
+// This file is RMS's name processing (docs/planning/PHASE-33 - NAM and XAB.md,
+// subtask 2): how $PARSE, $OPEN, $CREATE, and the rest turn a FAB's file name
+// into the expanded file specification. Written from the OpenVMS RMS Reference
 // Manual (FAB$L_DNA, NAM$L_RLF, FAB$V_OFP, and Table 5-2's NAM$L_FNB).
 // It is the only name processor: the DCL utilities reach it through
 // logicals.go's expandSpec (docs/planning/PHASE-91, Decision 4).

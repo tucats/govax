@@ -7,8 +7,8 @@ import (
 )
 
 // This file is EDT's files (the phase doc's Decision 16): the input read
-// into MAIN when a session starts, and the file EXIT (and, from Phase 167,
-// WRITE) makes. The files themselves are the caller's FileSystem's, which
+// into MAIN when a session starts, and the file that EXIT or WRITE
+// makes. The files themselves are the caller's FileSystem's, which
 // reads and writes them by RMS's rules; what EDT says about them, and the
 // lines and numbers it makes of them, are here.
 

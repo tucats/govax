@@ -10,14 +10,14 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file implements the console DIRECTORY command (docs/planning/PHASE-23.md,
-// subtask 5) — the operator-facing half of "list the files on a mounted
-// volume". The actual listing logic (glob-matching, per-directory
-// grouping, /FULL/FILE/SIZE/DATE formatting) already lives in the sibling
-// internal/rms package's Session.Directory (internal/rms/directory.go,
-// this same subtask); this file is a thin, console-specific layer on top
-// of it, mirroring default.go's SetDefault/ShowDefault wrappers around
-// internal/rms.Session.
+// This file implements the console DIRECTORY command
+// (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 5) — the
+// operator-facing half of "list the files on a mounted volume". The actual
+// listing logic (glob-matching, per-directory grouping, /FULL/FILE/SIZE/DATE
+// formatting) already lives in the sibling internal/rms package's
+// Session.Directory (internal/rms/directory.go, this same subtask); this file
+// is a thin, console-specific layer on top of it, mirroring default.go's
+// SetDefault/ShowDefault wrappers around internal/rms.Session.
 //
 // # A note for a reader new to Go
 //

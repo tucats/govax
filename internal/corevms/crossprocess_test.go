@@ -8,12 +8,12 @@ import (
 	"github.com/tucats/govax/internal/sched"
 )
 
-// The process-control services on other processes (docs/planning/PHASE-45.md,
-// subtask 9): $SCHDWK, $CANWAK, $FORCEX, $SETPRI, $SUSPND, $RESUME.
-// ($WAKE and $DELPRC were earlier.) The scheduler can't switch contexts
-// in this fixture, so these tests look at what each service does to the
-// target's own state; the console's crossprocess_test.go runs them in
-// booted machines.
+// The process-control services on other processes
+// (docs/planning/PHASE-45 - create and delete process.md, subtask 9): $SCHDWK,
+// $CANWAK, $FORCEX, $SETPRI, $SUSPND, $RESUME. ($WAKE and $DELPRC were
+// earlier.) The scheduler can't switch contexts in this fixture, so these tests
+// look at what each service does to the target's own state; the console's
+// crossprocess_test.go runs them in booted machines.
 
 // byPID calls a service with the PID by reference, then extra arguments.
 func byPID(t *testing.T, env *Environment, fn ServiceFunc, a *arena, target *Environment, extra ...uint32) uint32 {
@@ -264,8 +264,8 @@ func (env *Environment) callerTarget(pidadr, prcnam uint32, wildcard bool) uint3
 	return 0
 }
 
-// $GETJPI of other processes and wildcard scans (docs/planning/PHASE-45.md,
-// subtask 10).
+// $GETJPI of other processes and wildcard scans
+// (docs/planning/PHASE-45 - create and delete process.md, subtask 10).
 
 func TestGetjpi_otherProcess(t *testing.T) {
 	parent, _ := fixture()

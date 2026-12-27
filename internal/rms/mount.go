@@ -120,13 +120,14 @@ type mountedVolume struct {
 // "which mounted volume, if any, currently backs it".
 //
 // A MountTable is system state: every VAX process sees the same mounted
-// volumes (internal/corevms.System holds it; docs/planning/PHASE-43.md). It has no
-// concurrency protection of its own (a mutex, for example), and needs
-// none: govax runs all its processes on one engine, in one goroutine,
-// switching between them only between instructions, so two processes
-// never call Mount/Dismount at the same time. This matches every other
-// shared table this project already has (internal/io's DeviceTable and
-// internal/lnm's Database are likewise unsynchronized plain Go maps).
+// volumes (internal/corevms.System holds it;
+// docs/planning/PHASE-43 - processes.md). It has no concurrency protection of
+// its own (a mutex, for example), and needs none: govax runs all its processes
+// on one engine, in one goroutine, switching between them only between
+// instructions, so two processes never call Mount/Dismount at the same time.
+// This matches every other shared table this project already has (internal/io's
+// DeviceTable and internal/lnm's Database are likewise unsynchronized plain Go
+// maps).
 type MountTable struct {
 	// Clock, if set, is the system's time in VMS's 100-nanosecond units,
 	// which dates the labels of the tape files RMS and the utilities
@@ -171,7 +172,7 @@ type MountTable struct {
 	// (tapeunit.go): nil until the first is asked for.
 	tapeUnits map[string]*TapeUnit
 
-	// tapeMounts is the tapes mounted foreign, by normalized device name
+	// tapeMounts is the mounted tapes, foreign and labeled, by normalized device name
 	// (tapemount.go): nil until the first.
 	tapeMounts map[string]*TapeMount
 
@@ -251,8 +252,8 @@ func normalizeDeviceName(name string) string {
 
 // Mount opens the container file at path and mounts it as an ODS-2 volume
 // on device — the Go equivalent of real VMS's MOUNT command, in its
-// simplest single-disk form (docs/planning/PHASE-22.md's grammar section covers
-// what govax's own console MOUNT command exposes on top of this).
+// simplest single-disk form (docs/planning/PHASE-22 - ODS2.md's grammar section
+// covers what govax's own console MOUNT command exposes on top of this).
 //
 // writable selects which of ods2's two container-opening functions is
 // used: diskimage.OpenWritable, so this package's SYS$CREATE/SYS$PUT
@@ -473,8 +474,8 @@ func (t *MountTable) DismountAll() error {
 
 // Lookup returns the *volume.Volume currently mounted on device, and
 // whether one is. This is what this package's SYS$CREATE/SYS$OPEN
-// handlers (added in a later docs/planning/PHASE-22.md subtask) call once they've
-// parsed a file spec's device name out of a FAB, to turn that name into
+// handlers (added in a later docs/planning/PHASE-22 - ODS2.md subtask) call once
+// they've parsed a file spec's device name out of a FAB, to turn that name into
 // the real volume to operate on.
 func (t *MountTable) Lookup(device string) (*volume.Volume, bool) {
 	entry, ok := t.mounts[normalizeDeviceName(device)]
@@ -496,7 +497,8 @@ func (t *MountTable) Lookup(device string) (*volume.Volume, bool) {
 // the sibling ods2 module's own volume/ondisk types just to read one
 // string field — keeping that dependency confined to this package, the
 // one place govax code is allowed to reach into ods2 directly (see
-// mount.go's own package-level design note in docs/planning/PHASE-22.md).
+// mount.go's own package-level design note in
+// docs/planning/PHASE-22 - ODS2.md).
 //
 // A volume set's label lives on every member's home block identically (it
 // describes the logical volume as a whole, not any one member disk), so

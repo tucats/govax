@@ -325,7 +325,7 @@ BIT_TEST:
 ; count = FTN$NWORKERS()
 ;
 ; NWORKERS: the processes running the routine, which is always 1: govax's
-; FORTRAN leaves out the parallel processing directives (docs/PHASE-74 -
+; FORTRAN leaves out the parallel processing directives (docs/planning/PHASE-74 -
 ; FORTRAN plan.md, Decision 1).
 ;
 	.ENTRY	FTN$NWORKERS,^M<>

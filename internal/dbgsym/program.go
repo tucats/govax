@@ -53,7 +53,7 @@ type Module struct {
 	Routines []*Routine
 
 	// Inlines are the stretches of the module's code that are a routine
-	// expanded in line where it was called (PL/I's /OPTIMIZE), an outer
+	// expanded in line where it was called (/OPTIMIZE), an outer
 	// one before those inside it (inline.go).
 	Inlines []Inline
 
@@ -333,7 +333,8 @@ func Path(s *symtab.Symbol) string {
 // DisplayScope is a scope as the debugger writes it: a routine named as
 // its module isn't repeated, so FORTH\FORTH (routine FORTH in module
 // FORTH) is FORTH, as in the VMS debugger's FORTH\F_ABS, FORTH\%LINE 332,
-// and FAILMAIN+0A (docs/planning/PHASE-41.md, subtask 1's results).
+// and FAILMAIN+0A (docs/planning/PHASE-41 - symbolic disassembly.md, subtask
+// 1's results).
 func DisplayScope(scope string) string {
 	parts := strings.Split(scope, `\`)
 	if len(parts) >= 2 && strings.EqualFold(parts[0], parts[1]) {

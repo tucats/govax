@@ -1,6 +1,6 @@
 # The Phase 82 probe: one program section, different attributes
 
-`docs/PHASE-82 - FORTRAN DEC extensions.md`'s subtask 7 left a gap: two
+`docs/planning/PHASE-82 - FORTRAN DEC extensions.md`'s subtask 7 left a gap: two
 separately compiled files can give one common block different CDEC$ PSECT
 attributes, and govax's LINK says nothing. The Linker manual (VMS 5.0, 6.2.1.1
 and 6.3) says only that sections of one name "normally must have the same

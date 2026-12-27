@@ -1,6 +1,6 @@
 # The Phase 69 probe, round 2: VMS reads govax's save sets
 
-Subtask 12 of `docs/PHASE-69 - backup save sets.md`. Round 1
+Subtask 12 of `docs/planning/PHASE-69 - backup save sets.md`. Round 1
 (`testdata/backup69`) had VMS make the probe's tree and save sets, and
 `TestBackup69Oracle` holds govax's run of the same `BACKUP69.COM` to
 VMS's log. This round goes the other way: govax makes the save sets, and

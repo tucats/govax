@@ -3,7 +3,7 @@
 ;
 ; The statements that move a unit's place in its file (the 1988 VAX FORTRAN
 ; Language Reference Manual, 9.4 to 9.6) are one call each, by the compiler
-; (docs/PHASE-81 - FORTRAN files.md, Decision 4):
+; (docs/planning/PHASE-81 - FORTRAN files.md, Decision 4):
 ;
 ;	FTN$REWIND(control block, unit)
 ;	FTN$BACKSPACE(control block, unit)

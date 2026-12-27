@@ -7,12 +7,12 @@ import (
 )
 
 // Where an instruction is, for the instruction trace, STEP, and SHOW
-// CALLS (docs/planning/PHASE-41.md, subtask 12). Inside an image with a debug
-// symbol table, and with symbolic display on (the vax.disassemble.symbolic
-// setting, as for DISASSEMBLE), a PC is shown as the VMS debugger shows
-// it: DBGDIS\START\%LINE 43, FAILSUB\SUB2, TRACE+10. Anywhere else (the
-// kernel, the shims, code the ASM command assembled) the console's own
-// hexadecimal display is unchanged.
+// CALLS (docs/planning/PHASE-41 - symbolic disassembly.md, subtask 12). Inside
+// an image with a debug symbol table, and with symbolic display on (the
+// vax.disassemble.symbolic setting, as for DISASSEMBLE), a PC is shown as the
+// VMS debugger shows it: DBGDIS\START\%LINE 43, FAILSUB\SUB2, TRACE+10.
+// Anywhere else (the kernel, the shims, code the ASM command assembled) the
+// console's own hexadecimal display is unchanged.
 
 // debugImageAt returns the debug symbol table of the loaded image whose
 // address range holds addr, or nil when addr is in no image or its image

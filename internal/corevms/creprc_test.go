@@ -7,12 +7,13 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// $CREPRC's checks (docs/planning/PHASE-45.md, subtask 4). The fixture has no
-// VMINIT, so no S0 pool: a request that passes every check fails at the
-// last step, building the process's memory, with SS$_NOSLOT. That makes
-// it a test of each check before it, and of the clean-up after the last:
-// whatever fails, nothing is left created. Creating a process for real
-// is tested with a booted machine, in internal/console's creprc_test.go.
+// $CREPRC's checks (docs/planning/PHASE-45 - create and delete process.md,
+// subtask 4). The fixture has no VMINIT, so no S0 pool: a request that passes
+// every check fails at the last step, building the process's memory, with
+// SS$_NOSLOT. That makes it a test of each check before it, and of the clean-up
+// after the last: whatever fails, nothing is left created. Creating a process
+// for real is tested with a booted machine, in internal/console's
+// creprc_test.go.
 
 // creprcArgs returns a $CREPRC argument list (12 arguments, pidadr
 // first), all omitted but those set.

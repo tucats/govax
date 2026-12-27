@@ -12,8 +12,8 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file implements docs/planning/PHASE-28.md subtask 7's LIBRARY command, in
-// the style of VMS's LIBRARIAN:
+// This file implements docs/planning/PHASE-28 - MACRO32 macros.md subtask 7's
+// LIBRARY command, in the style of VMS's LIBRARIAN:
 //
 //	LIBRARY library[/HOST] [input[,...][/HOST]]
 //	        [/CREATE[=(option:n,...)]] [/INSERT | /REPLACE] [/DELETE=(module,...)]

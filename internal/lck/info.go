@@ -4,9 +4,9 @@ import (
 	"slices"
 )
 
-// What the lock database tells about itself (docs/planning/PHASE-49.md): the
-// questions $GETLKI asks, and the "who waits for whom" that deadlock
-// detection follows.
+// What the lock database tells about itself (docs/planning/PHASE-49 - record
+// updates and locks.md): the questions $GETLKI asks, and the "who waits for
+// whom" that deadlock detection follows.
 
 // All returns every lock in the database, by ID.
 func (m *Manager) All() []*Lock {

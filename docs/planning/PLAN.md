@@ -51,9 +51,9 @@ questions, and a progress log extended as that phase is worked.
 | Phase | Doc | Summary |
 | --- | --- | --- |
 | 00 | [PHASE-00 - bootstrap](PHASE-00%20-%20bootstrap.md) | Project bootstrap & source import |
-| 01 | [PHASE-01 - vrtual hardware](PHASE-01%20-%20vrtual%20hardware.md) | CPU hardware definition |
+| 01 | [PHASE-01 - virtual hardware](PHASE-01%20-%20virtual%20hardware.md) | CPU hardware definition |
 | 02 | [PHASE-02 - virtual memory](PHASE-02%20-%20virtual%20memory.md) | Virtual memory support |
-| 03 | [PHASE-03 - instructoin decode](PHASE-03%20-%20instructoin%20decode.md) | Instruction decode engine |
+| 03 | [PHASE-03 - instruction decode](PHASE-03%20-%20instruction%20decode.md) | Instruction decode engine |
 | 04 | [PHASE-04 - core instructions](PHASE-04%20-%20core%20instructions.md) | Core instruction families (move/integer/branch) |
 | 05 | [PHASE-05 - floating point](PHASE-05%20-%20floating%20point.md) | Floating point |
 | 06 | [PHASE-06 - strings and bitfields](PHASE-06%20-%20strings%20and%20bitfields.md) | String, bitfield & queue instructions |
@@ -73,7 +73,7 @@ questions, and a progress log extended as that phase is worked.
 | 20 | [PHASE-20 - shims and exceptions](PHASE-20%20-%20shims%20and%20exceptions.md) | RTL shim resolution fix, and console-native exception reporting (CHF) |
 | 21 | [PHASE-21 - TB and STC](PHASE-21%20-%20TB%20and%20STC.md) | Translation buffer / sequential translation cache |
 | 22 | [PHASE-22 - ODS2](PHASE-22%20-%20ODS2.md) | RMS system services backed by `github.com/tucats/ods2` |
-| 23 | [PHASE-23 - Filles-11 console cmds](PHASE-23%20-%20Filles-11%20console%20cmds.md) | Console commands to support using Files-11 containers |
+| 23 | [PHASE-23 - Files-11 console cmds](PHASE-23%20-%20Files-11%20console%20cmds.md) | Console commands to support using Files-11 containers |
 | 24 | [PHASE-24 - RAB and FAB](PHASE-24%20-%20RAB%20and%20FAB.md) | `.RMSDEF`/`.FAB`/`.RAB` assembler pseudo-ops |
 | 25 | [PHASE-25 - logical names](PHASE-25%20-%20logical%20names.md) | VMS-faithful logical names (tables, iterative translation, DEFINE/ASSIGN/SHOW LOGICAL, `$CRELNM`/`$TRNLNM`) |
 | 26 | [PHASE-26 - more system services](PHASE-26%20-%20more%20system%20services.md) | Expanding system services (emulated process record; `$ADJSTK`, `$ADJWSL`, `$ALLOC`, `$ASCEFC`, ...) |

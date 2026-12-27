@@ -20,14 +20,14 @@ var (
 	typeSearchFail = 149<<16 | vmsdef.LibrarySymbols["SHR$_SEARCHFAIL"]
 )
 
-// This file implements the console TYPE command (docs/planning/PHASE-23.md,
-// subtask 8) — the operator-facing half of "write one file's content to
-// the console". The actual work (glob-matching, the exactly-one-match
-// rule, record-format-aware text rendering) already lives in the sibling
-// internal/rms package's Session.Type (internal/rms/type.go, this same
-// subtask); this file is a thin, console-specific layer on top of it,
-// mirroring directory.go's own Context.Directory ("rms computes, console
-// prints").
+// This file implements the console TYPE command
+// (docs/planning/PHASE-23 - Files-11 console cmds.md, subtask 8) — the
+// operator-facing half of "write one file's content to the console". The actual
+// work (glob-matching, the exactly-one-match rule, record-format-aware text
+// rendering) already lives in the sibling internal/rms package's Session.Type
+// (internal/rms/type.go, this same subtask); this file is a thin,
+// console-specific layer on top of it, mirroring directory.go's own
+// Context.Directory ("rms computes, console prints").
 //
 // # A note for a reader new to Go
 //

@@ -10,9 +10,10 @@ import (
 	"github.com/tucats/govax/internal/machine"
 )
 
-// Tests of SET BREAK, SHOW BREAK, and CANCEL BREAK (docs/planning/PHASE-42.md,
-// subtask 6), against the sessions the VMS 7.3 debugger ran on the Phase 42
-// probe's DBGCMD image (testdata/dbgcmd/vax/break.dlg and brkcls.dlg).
+// Tests of SET BREAK, SHOW BREAK, and CANCEL BREAK
+// (docs/planning/PHASE-42 - debugger package.md, subtask 6), against the
+// sessions the VMS 7.3 debugger ran on the Phase 42 probe's DBGCMD image
+// (testdata/dbgcmd/vax/break.dlg and brkcls.dlg).
 //
 // The probe's logs also show the source line after each break, and run
 // SHOW CALLS and EXAMINE, which are later subtasks'; these tests check the

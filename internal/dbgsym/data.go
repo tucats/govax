@@ -8,9 +8,9 @@ import (
 )
 
 // This file is what the debugger's data commands (EXAMINE of a data
-// location, EVALUATE, SYMBOLIZE; docs/planning/PHASE-42.md, subtask 10) ask of the
-// debug symbol table: which datum is at an address, how big its type is,
-// and the names the debugger gives an address.
+// location, EVALUATE, SYMBOLIZE; docs/planning/PHASE-42 - debugger package.md,
+// subtask 10) ask of the debug symbol table: which datum is at an address, how
+// big its type is, and the names the debugger gives an address.
 //
 // A "datum" here is a data symbol the program defined with a data
 // directive after a label (WATCHL: .LONG 0). MACRO records the directive's

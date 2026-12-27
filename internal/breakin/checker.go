@@ -247,7 +247,7 @@ const MaxUsername = 32
 // may hold any bytes at all), and a control character or an escape
 // sequence written to the operator's terminal, OPCOM, or a headless
 // system's log would forge lines there or command the terminal
-// (docs/SECURITY.md, audit 1, finding S1-6). Each byte that isn't a
+// (docs/SECURITY.md, Survey 1, finding S1-6). Each byte that isn't a
 // printable ASCII character becomes "?", and a username longer than
 // MaxUsername is cut to it with "..." added. A VMS username has only
 // letters, digits, "_", and "$", so neither change can make a username

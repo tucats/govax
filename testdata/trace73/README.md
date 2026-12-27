@@ -1,6 +1,6 @@
 # The Phase 73 probe: the trace trap
 
-These fixtures are `docs/PHASE-73 - trace trap.md`'s subtask 4. They ask
+These fixtures are `docs/planning/PHASE-73 - trace trap.md`'s subtask 4. They ask
 VMS how a program that traces itself is traced: it sets PSL<T>, and its
 condition handler takes the `SS$_TBIT` that follows each instruction.
 They answer the phase's open questions (Part B):
@@ -113,7 +113,7 @@ Round 1: 2026-10-25, OpenVMS V7.1 on simh's VAX 8600, the volume on
 DUA1. MACRO and LINK had no messages; every part and session ran; part
 G ended its image early. Round 2: the same day, on the same system and
 volume; every part ran (G and M end their images, as VMS does).
-`docs/PHASE-73 - trace trap.md`'s progress log has the answers.
+`docs/planning/PHASE-73 - trace trap.md`'s progress log has the answers.
 
 `TestTrace73Oracle` (`internal/console/trace73oracle_test.go`) runs
 VMS's images part by part on govax and holds the reports and `$STATUS`

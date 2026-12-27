@@ -11,8 +11,8 @@ import (
 // XFC (opcode 0xFC) selector codes, matching emul_xfc.c's case labels. Not a
 // real VAX ISA instruction — eVAX's own escape hatch into console I/O, DCL
 // parsing, and RTL system-service/shim dispatch. Deferred entirely by Phase
-// 07 (docs/planning/PHASE-07.md's open questions); implemented here per Phase 10's own
-// scope note.
+// 07 (docs/planning/PHASE-07 - calls and prv instructions.md's open questions);
+// implemented here per Phase 10's own scope note.
 const (
 	xfcConsoleWrite = 0x01
 	xfcConsoleRead  = 0x02
@@ -328,13 +328,13 @@ func emulXfcP1Vector(e *Engine) error {
 // code, matching emul_xfc.c's `return shim()`. See emulXfcP1Vector's doc
 // comment on setting R0 even when a handled call also reports an error.
 // A shim that waits (ErrServiceWait: LIB$PUT_OUTPUT to a full mailbox,
-// docs/planning/PHASE-46.md) runs again: the XFC is re-executed, with R0 still
-// selecting it. A shim may also ask for a procedure to be called (a
-// *ServiceCall), as a service may: an image's call, after which the
-// shim's caller puts its own registers back (the subprocess CLI,
-// docs/planning/PHASE-48.md); a tail call, which returns past the XFC
-// (LIB$SHOW_TIMER's action routine, docs/planning/PHASE-55); or a plain call,
-// which returns to this XFC with the procedure's R0, where the services
+// docs/planning/PHASE-46 - interprocess comm.md) runs again: the XFC is
+// re-executed, with R0 still selecting it. A shim may also ask for a procedure
+// to be called (a *ServiceCall), as a service may: an image's call, after which
+// the shim's caller puts its own registers back (the subprocess CLI,
+// docs/planning/PHASE-48 - LIB_SPAWN.md); a tail call, which returns past the
+// XFC (LIB$SHOW_TIMER's action routine, docs/planning/PHASE-55); or a plain
+// call, which returns to this XFC with the procedure's R0, where the services
 // find the shim waiting for it by its frame rather than by R0 (a LIB$
 // routine's callback, docs/planning/PHASE-58; corevms's callback.go). And a
 // shim may end the image, as $EXIT does (ErrImageExit, with r0 its

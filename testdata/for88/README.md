@@ -1,6 +1,6 @@
 # The Phase 88 probe, round 2: FORRTL on indexed files
 
-These fixtures are `docs/PHASE-88 - keyed index files.md`'s round 2, the start of subtask 12.
+These fixtures are `docs/planning/PHASE-88 - keyed index files.md`'s round 2, the start of subtask 12.
 The simh VAX has no FORTRAN compiler, so VMS's own FORRTL.EXE is called from MACRO, and what it
 does becomes FTNRTL's requirement (only what it does is used, never its code). The form of the
 program and its output are `testdata/for81`'s, whose README explains them, and the records are

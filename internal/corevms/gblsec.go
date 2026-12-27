@@ -11,8 +11,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Global sections (docs/planning/PHASE-46.md, subtask 5): $CRMPSC, $MGBLSC, and
-// $DGBLSC, the way VMS processes share memory.
+// Global sections (docs/planning/PHASE-46 - interprocess comm.md, subtask 5):
+// $CRMPSC, $MGBLSC, and $DGBLSC, the way VMS processes share memory.
 //
 // # What a global section is
 //

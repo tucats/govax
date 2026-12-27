@@ -9,7 +9,8 @@ import (
 
 // This file is line mode's commands (the manual's Part III): the parser's
 // frame, TYPE and the implied TYPE, INSERT, EXIT, QUIT, and SET and SHOW
-// SUMMARY; ranges.go is the range specifier. Phase 167 completes the rest.
+// SUMMARY; ranges.go is the range specifier. The other commands are in files
+// of their own.
 //
 // A line holds one command or several, each after a ";" (TYPE 1; TYPE 3).
 // A command is a word, which may be shortened (T, TY, TYP are TYPE), then

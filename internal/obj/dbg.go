@@ -8,9 +8,9 @@ import (
 )
 
 // This file builds the DST records real MACRO's debugger (DBG) records
-// hold (docs/planning/PHASE-29.md, subtask 12): a symbol record for each symbol
-// the module defines, the source file's record, and the line-number
-// table that maps code addresses to source lines.
+// hold (docs/planning/PHASE-29 - MACRO 32 listings.md, subtask 12): a symbol
+// record for each symbol the module defines, the source file's record, and the
+// line-number table that maps code addresses to source lines.
 //
 // The layouts were worked out from real MACRO's objects (FORTH's and the
 // two probes' in testdata/mar/list and testdata/mar/dst), then checked

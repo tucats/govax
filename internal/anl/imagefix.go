@@ -9,8 +9,8 @@ import (
 )
 
 // This file is ANALYZE/IMAGE's report of an image's fixup section
-// (docs/planning/PHASE-40.md): what the image activator patches once it has
-// mapped the shareable images the program uses.
+// (docs/planning/PHASE-40 - ANALYZE IMAGE.md): what the image activator patches
+// once it has mapped the shareable images the program uses.
 
 // refsPerLine is how many references a reference fixup list shows on a
 // line. The fixtures show up to four on one line and never more

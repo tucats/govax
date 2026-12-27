@@ -422,7 +422,7 @@ CTEXT_LEN	= -240			;  and its length so far
 ; The digit buffer, last in the frame. VMS's routine writes whole groups of nine
 ; digits, not stopping at the size it's given, which FORRTL makes the significant
 ; digits and 19 more: 53 for REAL*16's 34 (testdata/ots72's records). So it's more than
-; that, and what's above it is DIGITS_SPARE bytes away (docs/PHASE-86 - FORTRAN
+; that, and what's above it is DIGITS_SPARE bytes away (docs/planning/PHASE-86 - FORTRAN
 ; milestone.md).
 ;
 DIGITS_LEN	= 56

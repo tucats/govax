@@ -102,44 +102,50 @@ const (
 	cliParamNotFound
 	cliBadFileSpec
 
-	// docs/planning/PHASE-23.md subtask 6: DELETE's own "no version specified"
-	// argument-validation failure -- see internal/rms.VersionRequiredError.
+	// docs/planning/PHASE-23 - Files-11 console cmds.md subtask 6: DELETE's own
+	// "no version specified" argument-validation failure -- see
+	// internal/rms.VersionRequiredError.
 	cliNeedVersion
 
-	// docs/planning/PHASE-23.md subtask 7: PURGE's own invalid /LIMIT value -- see
-	// internal/rms.InvalidLimitError.
+	// docs/planning/PHASE-23 - Files-11 console cmds.md subtask 7: PURGE's own
+	// invalid /LIMIT value -- see internal/rms.InvalidLimitError.
 	cliBadLimit
 
-	// docs/planning/PHASE-25.md subtask 5: internal/dcl's list values.
+	// docs/planning/PHASE-25 - logical names.md subtask 5: internal/dcl's list
+	// values.
 	cliEmptyElement
 
-	// docs/planning/PHASE-25.md subtask 6: INITIALIZE/CONTAINER's failure, which
-	// used to borrow SS_BADPARAM's message text.
+	// docs/planning/PHASE-25 - logical names.md subtask 6:
+	// INITIALIZE/CONTAINER's failure, which used to borrow SS_BADPARAM's
+	// message text.
 	cliInitFail
 
-	// docs/planning/PHASE-27.md subtask 10: the MACRO command.
+	// docs/planning/PHASE-27 - MACRO32 objects.md subtask 10: the MACRO
+	// command.
 	_ // cliAsmErrors, retired (MACRO shows its own summary)
 	_ // cliAsmWarning, retired (MACRO shows its own summary)
 	cliObjWrite
 
-	// docs/planning/PHASE-30.md: the LINK command.
+	// docs/planning/PHASE-30 - LINK.md: the LINK command.
 	cliLinking
 
-	// docs/planning/PHASE-28.md subtask 7: the LIBRARY command.
+	// docs/planning/PHASE-28 - MACRO32 macros.md subtask 7: the LIBRARY
+	// command.
 	cliLibrary
 	cliLibWarning
 	cliLibInserted
 	cliLibReplaced
 	cliLibDeleted
 
-	// docs/planning/PHASE-29.md subtask 5: MACRO's listing.
+	// docs/planning/PHASE-29 - MACRO 32 listings.md subtask 5: MACRO's listing.
 	cliLisWrite
 
-	// docs/planning/PHASE-34.md (2026-10-04): DCL symbols and foreign commands.
+	// docs/planning/PHASE-34 - CREATE DIR.md (2026-10-04): DCL symbols and
+	// foreign commands.
 	cliExpSyn
 	cliSymDepth
 
-	// docs/planning/PHASE-38.md: the ANALYZE command.
+	// docs/planning/PHASE-38 - ANALYZE OBJ.md: the ANALYZE command.
 	cliAnalyze
 	_ // cliAnalyzeErrors, retired (ANALYZE's own statuses: dclcmd's anlObjectErrors)
 
@@ -398,10 +404,11 @@ const (
 
 	// CLI_NEEDVERSION is no longer used: since Phase 113, subtask 11, DELETE
 	// with no version says VMS's DELETE-E-DELVER. It reported a DELETE with
-	// no specific version in its file specification (docs/planning/PHASE-23.md
-	// subtask 6) -- real VMS has no exact
-	// equivalent status this project could reuse (the eVAX C source never
-	// implemented ODS-2 volume access at all), so this is a fresh CLI-
+	// no specific version in its file specification
+	// (docs/planning/PHASE-23 - Files-11 console cmds.md subtask 6) -- real VMS
+	// has no exact equivalent status this project could reuse (the eVAX C
+	// source never implemented ODS-2 volume access at all), so this is a fresh
+	// CLI-
 	// facility argument-validation code, matching CLI_BADFILESPEC's own
 	// "console-command-argument validation" framing rather than an actual
 	// file-operation failure state.
@@ -409,22 +416,24 @@ const (
 
 	// CLI_BADLIMIT is no longer used: since Phase 113, subtask 11, PURGE/KEEP=0
 	// is DCL's IVVALU. It reported a PURGE with a /LIMIT value it can't use --
-	// currently just zero (docs/planning/PHASE-23.md subtask 7) -- matching
-	// CLI_NEEDVERSION's own "fresh CLI-facility argument-validation code"
-	// framing, since real VMS has no exact equivalent this project could
-	// reuse.
+	// currently just zero (docs/planning/PHASE-23 - Files-11 console cmds.md
+	// subtask 7) -- matching CLI_NEEDVERSION's own "fresh CLI-facility
+	// argument-validation code" framing, since real VMS has no exact equivalent
+	// this project could reuse.
 	CLI_BADLIMIT = CLIFacility<<FacilityPosition | cliBadLimit<<MessagePosition | StatusError
 
 	// CLI_EMPTYELEMENT reports a comma-separated list value with an empty
-	// element ("A,,B", a trailing comma, or "()") -- docs/planning/PHASE-25.md
-	// subtask 5's list-valued parameters and qualifiers.
+	// element ("A,,B", a trailing comma, or "()") --
+	// docs/planning/PHASE-25 - logical names.md subtask 5's list-valued
+	// parameters and qualifiers.
 	CLI_EMPTYELEMENT = CLIFacility<<FacilityPosition | cliEmptyElement<<MessagePosition | StatusError
 
 	// CLI_INITFAIL reports an INITIALIZE/CONTAINER that couldn't build its
 	// container or volume: a size of zero blocks, a path that can't be
 	// created, a label too long for its on-disk field, or a size too
-	// small for the reserved files (docs/planning/PHASE-23.md). Real VMS reports
-	// these through an INIT facility govax doesn't model.
+	// small for the reserved files (docs/planning/PHASE-23 - Files-11 console
+	// cmds.md). Real VMS reports these through an INIT facility govax doesn't
+	// model.
 	CLI_INITFAIL = CLIFacility<<FacilityPosition | cliInitFail<<MessagePosition | StatusError
 
 	// CLI_OBJWRITE reports a MACRO whose object file couldn't be built or

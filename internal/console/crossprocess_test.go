@@ -141,9 +141,9 @@ func TestNullDevice_defined(t *testing.T) {
 }
 
 // TestShowDeviceFull_nla0: SHOW DEVICE/FULL NLA0: in the layout the VMS 7.1
-// system gives it (docs/planning/PHASE-45.md, probe 2), a blank line before
-// and after, with govax's own counts, and the name taken with or without
-// its colon.
+// system gives it (docs/planning/PHASE-45 - create and delete process.md, probe
+// 2), a blank line before and after, with govax's own counts, and the name
+// taken with or without its colon.
 func TestShowDeviceFull_nla0(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -191,10 +191,10 @@ name:	.ascid	/SHOWBOX/
 
 // TestShowDeviceFull_terminalAndMailbox: SHOW DEVICE/FULL of TTA0: and of
 // a mailbox, in the layouts VMS 7.1 gave a terminal and a mailbox
-// (docs/planning/PHASE-45.md, subtask 14's note): "Terminal" first for a
-// terminal, its sentence wrapped a word at a time at 80 columns, the
-// owner UIC [1,4] as [SYSTEM], and the protection as VMS shows it, the
-// mailbox's from its $CREMBX promsk.
+// (docs/planning/PHASE-45 - create and delete process.md, subtask 14's note):
+// "Terminal" first for a terminal, its sentence wrapped a word at a time at 80
+// columns, the owner UIC [1,4] as [SYSTEM], and the protection as VMS shows it,
+// the mailbox's from its $CREMBX promsk.
 func TestShowDeviceFull_terminalAndMailbox(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

@@ -1,6 +1,6 @@
 # Phase 29's VMS round
 
-docs/PHASE-29.md, subtask 14. Subtask 1's probe (`testdata/mar/list`)
+docs/planning/PHASE-29 - MACRO 32 listings.md, subtask 14. Subtask 1's probe (`testdata/mar/list`)
 gave real MACRO's and real LINK's output for govax to match. This round
 goes the other way: VMS checks what govax makes, and runs it.
 

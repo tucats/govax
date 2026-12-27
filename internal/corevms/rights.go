@@ -11,8 +11,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Rights identifiers (docs/planning/PHASE-26.md subtask 40): $ASCTOID, $IDTOASC,
-// and $FINISH_RDB.
+// Rights identifiers (docs/planning/PHASE-26 - more system services.md subtask
+// 40): $ASCTOID, $IDTOASC, and $FINISH_RDB.
 //
 // # Identifiers
 //

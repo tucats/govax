@@ -1,6 +1,6 @@
 # The Phase 65 probe: sections under the pager
 
-These fixtures are `docs/PHASE-65 - sections and paging.md`'s subtask 7:
+These fixtures are `docs/planning/PHASE-65 - sections and paging.md`'s subtask 7:
 the VMS run that settles what the phase's survey and progress log left
 unconfirmed (the doc's "The probe's cases" lists the questions). One
 MACRO program, in parts, reads the process's paging counts with

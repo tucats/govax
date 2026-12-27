@@ -8,8 +8,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Virtual address space services (docs/planning/PHASE-26.md subtask 35): $CRETVA,
-// $DELTVA, and the obsolete $CNTREG.
+// Virtual address space services (docs/planning/PHASE-26 - more system
+// services.md subtask 35): $CRETVA, $DELTVA, and the obsolete $CNTREG.
 //
 // # A process's address space
 //

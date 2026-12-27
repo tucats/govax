@@ -14,8 +14,9 @@ import (
 //	      SUBROUTINE S           <- lines read as the command said
 //	      END
 //
-// Every other OPTIONS qualifier is read by semantic analysis, the fourth pass, but
-// this one can't wait: where a line's statement ends has to be known to make the
+// /F90, which chooses the source form, is read here too. Every other OPTIONS
+// qualifier is read by semantic analysis, the fourth pass, but
+// these can't wait: where a line's statement ends has to be known to make the
 // statements the later passes read. So this pass recognizes just enough of the
 // language to follow it: an OPTIONS statement, and where a unit starts and ends.
 // It agrees with the parser on those, parse.Parse's doc comment having the rules. The one

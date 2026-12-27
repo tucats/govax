@@ -2,7 +2,7 @@
 
 How the VMS debugger (VMS 7.1, on simh) treats names with periods, and what it makes
 of the MACRO the FORTRAN compiler writes, for govax's debugger to be checked against
-(`docs/PHASE-85 - FORTRAN compiler usability.md`, subtask 2). There's no VAX FORTRAN
+(`docs/planning/PHASE-85 - FORTRAN compiler usability.md`, subtask 2). There's no VAX FORTRAN
 on the VAX, but none is needed: VMS's MACRO and LINK build the compiler's `.MAR` file.
 
 VMS's session logs leave out a command that fails, so `*.dbg` names each case in a

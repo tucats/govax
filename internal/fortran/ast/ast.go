@@ -49,7 +49,7 @@ type Unit struct {
 	// Header is the unit's first statement: a *ProgramStmt, a
 	// *FunctionStmt, a *SubroutineStmt, a *BlockDataStmt, Fortran 90's
 	// *ModuleStmt, a *BadStmt for one of those with an error, a
-	// *PendingStmt for one in a Fortran 90 form not compiled yet, or nil
+	// *PendingStmt for one in a form that can't be compiled, or nil
 	// for a main program without a PROGRAM statement.
 	Header Stmt
 

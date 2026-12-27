@@ -4,8 +4,8 @@ import "github.com/tucats/govax/internal/dbgtable"
 
 // Code expanded in line.
 //
-// PL/I's /OPTIMIZE puts some routines' code where they are called, with
-// no call (internal/pli/opt's inline.go). A traceback has a row for each
+// The compilers' /OPTIMIZE puts some routines' code where they are called,
+// with no call (inline.go in internal/pli/opt and internal/fortran/opt). A traceback has a row for each
 // call on the stack, and such code has none: so the compiler marks each
 // stretch of it, govax's MACRO writes each mark as a routine begin record
 // with a name no routine can have (internal/dbgtable's InlineRecordName

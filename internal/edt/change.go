@@ -37,7 +37,8 @@ var errStop = &nkError{}
 
 // hardcopy reports whether the terminal is a hardcopy one (SET TERMINAL
 // HCPY, or one EDT started at that isn't a VT100 or a VT52), where
-// CHANGE is hardcopy change mode. The screen modes are Phase 169's.
+// CHANGE is hardcopy change mode. The screen modes are
+// in screenmode.go and keypadmode.go.
 func (s *session) hardcopy() bool { return s.set.Terminal.Kind == hardcopyKind }
 
 // hardcopyKind is SHOW TERMINAL's name for a hardcopy terminal.

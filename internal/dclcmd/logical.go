@@ -11,9 +11,10 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file holds the console's logical-name commands (docs/planning/PHASE-25.md):
-// DEFINE and ASSIGN, DEASSIGN, CREATE/NAME_TABLE, SHOW LOGICAL and SHOW
-// TRANSLATION, all working on the shared lnm.Database in c.Logicals.
+// This file holds the console's logical-name commands
+// (docs/planning/PHASE-25 - logical names.md): DEFINE and ASSIGN, DEASSIGN,
+// CREATE/NAME_TABLE, SHOW LOGICAL and SHOW TRANSLATION, all working on the
+// shared lnm.Database in c.Logicals.
 // The DCL bindings that call these are in dispatch.go.
 
 // dclLogicalName is the logical name SHOW LOGICAL and SHOW TRANSLATION

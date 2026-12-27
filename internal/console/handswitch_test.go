@@ -17,8 +17,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Phase 43's closing test (docs/planning/PHASE-43.md, subtask 12): two processes,
-// switched by hand.
+// Phase 43's closing test (docs/planning/PHASE-43 - processes.md, subtask 12):
+// two processes, switched by hand.
 //
 // The test does by hand what Phase 44's scheduler will do: boots as
 // cmd/govax does (STARTUP.COM: VMINIT and the microkernel), runs a little

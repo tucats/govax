@@ -136,8 +136,9 @@ func TestServiceSysAdjstkErrors(t *testing.T) {
 	wantR0(t, callLNM(t, env, serviceSysAdjstk, 3, 0, newadr), ssNormal)
 }
 
-// TestPhase26ServicesRegistered checks each service docs/planning/PHASE-26.md adds
-// is reachable through SystemService, by its real P1-vector address.
+// TestPhase26ServicesRegistered checks each service docs/planning/PHASE-26 - more
+// system services.md adds is reachable through SystemService, by its real
+// P1-vector address.
 func TestPhase26ServicesRegistered(t *testing.T) {
 	env, _ := fixture()
 

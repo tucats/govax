@@ -173,8 +173,9 @@ func TestLockServices(t *testing.T) {
 }
 
 // TestPageProt_assembledProgram runs testdata/asm/pageprot.asm
-// (docs/planning/PHASE-26.md subtask 36): a page made read-only, written (an
-// access violation), made writable again, then locked and unlocked.
+// (docs/planning/PHASE-26 - more system services.md subtask 36): a page made
+// read-only, written (an access violation), made writable again, then locked
+// and unlocked.
 func TestPageProt_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)

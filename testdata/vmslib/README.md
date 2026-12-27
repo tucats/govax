@@ -1,7 +1,7 @@
 # Local-only VMS library files
 
 This directory holds library files copied from a real VAX/VMS 7.3 system, for
-govax's LINK (docs/PHASE-30.md, subtask 3) and MACRO (docs/PHASE-28.md) to
+govax's LINK (docs/planning/PHASE-30 - LINK.md, subtask 3) and MACRO (docs/planning/PHASE-28 - MACRO32 macros.md) to
 read:
 
 - `imagelib.olb`: `SYS$LIBRARY:IMAGELIB.OLB`, the shareable image library,

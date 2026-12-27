@@ -1,6 +1,6 @@
 # The Phase 33 oracle: RMS name blocks and XABs at run time
 
-These fixtures are `docs/PHASE-33.md`'s subtask 1. govax's `$PARSE`,
+These fixtures are `docs/planning/PHASE-33 - NAM and XAB.md`'s subtask 1. govax's `$PARSE`,
 `$SEARCH`, `$DISPLAY`, and the NAM and XAB handling in `$OPEN`, `$CREATE`,
 and `$CLOSE` are written from the RMS Reference Manual, then checked
 against what VMS 7.3's RMS does with these probe programs.

@@ -18,13 +18,13 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// disksDir returns the absolute path of testdata/disks/ (docs/planning/PHASE-22.md's
-// "Container format fidelity / simh interoperability" section), regardless
-// of the directory `go test` happens to be run from. This mirrors
-// internal/console/asm_test.go's own asmFixturePath helper: runtime.Caller
-// gives us this source file's own path on disk, which is a fixed location
-// relative to the repo root even if a test runner's current directory
-// isn't.
+// disksDir returns the absolute path of testdata/disks/
+// (docs/planning/PHASE-22 - ODS2.md's "Container format fidelity / simh
+// interoperability" section), regardless of the directory `go test` happens to
+// be run from. This mirrors internal/console/asm_test.go's own asmFixturePath
+// helper: runtime.Caller gives us this source file's own path on disk, which is
+// a fixed location relative to the repo root even if a test runner's current
+// directory isn't.
 func disksDir(t testing.TB) string {
 	t.Helper()
 
@@ -79,8 +79,8 @@ func copyFile(t *testing.T, src, dst string) {
 	}
 }
 
-// TestSimhInterop_readRealVMSDisk is docs/planning/PHASE-22.md's primary ODS-2
-// read-fidelity check: mount testdata/disks/rq0-ra92.dsk (a full, real
+// TestSimhInterop_readRealVMSDisk is docs/planning/PHASE-22 - ODS2.md's primary
+// ODS-2 read-fidelity check: mount testdata/disks/rq0-ra92.dsk (a full, real
 // VAX/VMS system disk this project had no part in creating, per that
 // file's own doc comment "a full, real VAX/VMS system disk") read-only,
 // list its master file directory (MFD) and at least one subdirectory
@@ -89,12 +89,12 @@ func copyFile(t *testing.T, src, dst string) {
 // sense of a volume built by real VMS software, not just one it wrote
 // itself. Reading a govax-written file back only proves this port is
 // internally consistent; reading a real one proves actual ODS-2 format
-// compatibility, which is this phase's whole point (see PHASE-22.md's
+// compatibility, which is this phase's whole point (see PHASE-22 - ODS2.md's
 // "Container format fidelity / simh interoperability" section).
 //
 // This test goes straight through ods2's own volume/ondisk API rather
 // than through internal/rms's SYS$OPEN/SYS$GET handlers, matching
-// PHASE-22.md subtask 15's own wording ("...or the underlying ods2 calls
+// PHASE-22 - ODS2.md subtask 15's own wording ("...or the underlying ods2 calls
 // directly in an internal/rms test") -- there is no FAB/RAB or file name
 // to hand-encode here at all, since the whole point is discovering real
 // file names from the directory listing itself, not assuming one ahead of
@@ -230,16 +230,17 @@ func TestSimhInterop_readRealVMSDisk(t *testing.T) {
 	}
 }
 
-// TestSimhInterop_directoryListsRealVMSDisk is docs/planning/PHASE-23.md subtask 5's
-// own opt-in interop check: run a real DIRECTORY (Session.Directory, not
-// ods2's lower-level Directory.List that TestSimhInterop_readRealVMSDisk
-// already exercises directly) against testdata/disks/rq0-ra92.dsk's master
-// file directory, mounted read-only exactly the way an operator would MOUNT
-// a real VAX/VMS system disk. This is the one DIRECTORY test in this phase
-// that lists a volume this project never wrote a single byte of, proving
-// the glob/formatting path handles a real system disk's MFD (likely much
-// larger and differently laid out than this package's own small, hermetic
-// test fixtures) rather than only ever exercising its own creations.
+// TestSimhInterop_directoryListsRealVMSDisk is docs/planning/PHASE-23 - Files-11
+// console cmds.md subtask 5's own opt-in interop check: run a real DIRECTORY
+// (Session.Directory, not ods2's lower-level Directory.List that
+// TestSimhInterop_readRealVMSDisk already exercises directly) against
+// testdata/disks/rq0-ra92.dsk's master file directory, mounted read-only
+// exactly the way an operator would MOUNT a real VAX/VMS system disk. This is
+// the one DIRECTORY test in this phase that lists a volume this project never
+// wrote a single byte of, proving the glob/formatting path handles a real
+// system disk's MFD (likely much larger and differently laid out than this
+// package's own small, hermetic test fixtures) rather than only ever exercising
+// its own creations.
 func TestSimhInterop_directoryListsRealVMSDisk(t *testing.T) {
 	path := skipUnlessDiskPresent(t, "rq0-ra92.dsk")
 
@@ -275,9 +276,9 @@ func TestSimhInterop_directoryListsRealVMSDisk(t *testing.T) {
 	t.Logf("DIRECTORY/FULL of a real VAX/VMS system disk's MFD:\n%s", out)
 }
 
-// TestSimhInterop_typeReadsRealVMSFile is docs/planning/PHASE-23.md subtask 11's own
-// opt-in interop check, filling the one gap subtask 5's own
-// TestSimhInterop_directoryListsRealVMSDisk left: that test proves
+// TestSimhInterop_typeReadsRealVMSFile is docs/planning/PHASE-23 - Files-11 console
+// cmds.md subtask 11's own opt-in interop check, filling the one gap subtask
+// 5's own TestSimhInterop_directoryListsRealVMSDisk left: that test proves
 // Session.Directory's glob/formatting path handles a real system disk's
 // MFD, but nothing in this phase's own test suite had yet run
 // Session.Type -- the record-format-aware text-rendering path TYPE and
@@ -374,11 +375,11 @@ func TestSimhInterop_typeReadsRealVMSFile(t *testing.T) {
 	}
 }
 
-// TestSimhInterop_writeThenRereadEmptyDsk is docs/planning/PHASE-22.md's write-path
-// interop check: testdata/disks/empty.dsk is a real container `ods2`
+// TestSimhInterop_writeThenRereadEmptyDsk is docs/planning/PHASE-22 - ODS2.md's
+// write-path interop check: testdata/disks/empty.dsk is a real container `ods2`
 // itself already initialized (a real home block, INDEXF.SYS, BITMAP.SYS,
 // MFD, no user files -- see that file's own role described in
-// PHASE-22.md's "Container format fidelity / simh interoperability"
+// PHASE-22 - ODS2.md's "Container format fidelity / simh interoperability"
 // section), copied to a scratch file so this test can mount it read/write
 // without ever touching the checked-in fixture. It then exercises this
 // package's own real SYS$CREATE/SYS$CONNECT/SYS$PUT/SYS$CLOSE handlers

@@ -2,7 +2,7 @@
 	.IDENT	/V1.0/
 ;
 ; The F, E, D, and G edit descriptors (the 1988 VAX FORTRAN Language
-; Reference Manual, 8.3.6 and 8.3.7; docs/PHASE-80 - FORTRAN formatted
+; Reference Manual, 8.3.6 and 8.3.7; docs/planning/PHASE-80 - FORTRAN formatted
 ; IO.md, subtask 6), both ways, with the scale factor and the signs.
 ; FTN_FORMAT's walk calls FTN$$EDIT_FLOAT with the statement's context,
 ; the descriptor's parsed operation, and the item; a complex value comes
@@ -159,7 +159,7 @@ FRAME_SIZE	= 104
 ; size it's given. FORRTL gives it the significant digits at CVT_SIGNIF and 19 more, w-1
 ; significant digits for F (testdata/ots72's records), and our buffer is at least that:
 ; BUFFER_MORE beyond w, d, and n. BUFFER_SPARE more bytes are between it and the field,
-; where a group that overruns does no harm (docs/PHASE-86 - FORTRAN milestone.md).
+; where a group that overruns does no harm (docs/planning/PHASE-86 - FORTRAN milestone.md).
 ;
 BUFFER_MORE	= 27
 BUFFER_SPARE	= 9

@@ -24,22 +24,24 @@ var stackNames = [4]string{"KSP", "ESP", "SSP", "USP"}
 // ConsoleHandlerFault.Unwrap) while a caller that wants to actually run
 // that search (internal/console, the only place with the "invoke a nested
 // call and run it to completion" primitive that requires -- see
-// docs/planning/PHASE-20.md) can errors.As for the richer type. No state is changed
-// when this is returned -- matching handle_fault's own early return before
-// any stack frame is pushed or mode/stack switch is made.
+// docs/planning/PHASE-20 - shims and exceptions.md) can errors.As for the richer
+// type. No state is changed when this is returned -- matching handle_fault's
+// own early return before any stack frame is pushed or mode/stack switch is
+// made.
 var ErrNoExceptionHandler = vmserrors.New(vmserrors.GOVAX_NOHANDLER)
 
 // ConsoleHandlerFault is Engine.HandleFault's error when the SCB vector is
-// the console-handler sentinel: it carries everything docs/planning/PHASE-20.md's
-// Condition Handling Facility port needs that HandleFault alone has access
-// to (the faulting instruction's own PC, distinct from the live PC which
-// decode has already advanced past the faulting instruction -- see
-// emulXfcP1Vector's doc comment on the same distinction; and the PSL/R0/R1
-// values as they stood at fault time). Reading live CPU state instead would
-// also work here (nothing executes between a fault being raised and
-// HandleFault running), but capturing it explicitly matches interrupt.c's
-// own set_fault snapshot (vax.fault.pc/psl/r0/r1) and documents exactly
-// what the C source's chf()/format_exception() actually consume.
+// the console-handler sentinel: it carries everything
+// docs/planning/PHASE-20 - shims and exceptions.md's Condition Handling
+// Facility port needs that HandleFault alone has access to (the faulting
+// instruction's own PC, distinct from the live PC which decode has already
+// advanced past the faulting instruction -- see emulXfcP1Vector's doc comment
+// on the same distinction; and the PSL/R0/R1 values as they stood at fault
+// time). Reading live CPU state instead would also work here (nothing executes
+// between a fault being raised and HandleFault running), but capturing it
+// explicitly matches interrupt.c's own set_fault snapshot
+// (vax.fault.pc/psl/r0/r1) and documents exactly what the C source's
+// chf()/format_exception() actually consume.
 type ConsoleHandlerFault struct {
 	*Fault
 	PC  uint32
@@ -55,10 +57,10 @@ func (f *ConsoleHandlerFault) Unwrap() error { return ErrNoExceptionHandler }
 
 // ExceptionDispatcher is implemented by SystemServices that can hand an
 // exception to the running program's VMS condition handlers
-// (docs/planning/PHASE-26.md subtask 31): the RTL, through the console. When the
-// SCB vector is the console-handler sentinel, HandleFault offers the
-// exception to DispatchException before falling back to a
-// *ConsoleHandlerFault. code is the exception's SCB offset, params its
+// (docs/planning/PHASE-26 - more system services.md subtask 31): the RTL,
+// through the console. When the SCB vector is the console-handler sentinel,
+// HandleFault offers the exception to DispatchException before falling back to
+// a *ConsoleHandlerFault. code is the exception's SCB offset, params its
 // parameters (Fault.Args), pc the PC the exception frame would hold (the
 // faulting instruction's), and psl the PSL at the time.
 //
@@ -129,7 +131,7 @@ var ErrUnhandledVector = vmserrors.New(vmserrors.GOVAX_UNHANDLED)
 // minus the parts that are console or device-interrupt concerns interleaved
 // with them in the C source (breakpoint-on-fault checking in execute_vax,
 // the DBG_EXCEPTIONS trace printf, format_exception's console fallback) —
-// see docs/planning/PHASE-03.md's design notes.
+// see docs/planning/PHASE-03 - instruction decode.md's design notes.
 func (e *Engine) HandleFault(f *Fault) error {
 	if e.changeModeIllser(f) {
 		return nil
@@ -212,8 +214,8 @@ func (e *Engine) HandleFault(f *Fault) error {
 	// changes it (the access-mode switch, or the IPL update just after).
 	savedPSL := e.cpu.PSL()
 
-	// The IPL privileged register holds the new IPL to take, set by the
-	// (not yet ported — Phase 09) device-interrupt admission logic; for a
+	// The IPL privileged register holds the new IPL to take, set when an
+	// interrupt is admitted (interrupt.go); for a
 	// pure exception/fault raised by decode or an instruction handler it's
 	// already in sync with the current PSL's IPL, making this a no-op.
 	// The handler starts untraced: T and TP are cleared in the new PSL,
@@ -295,10 +297,10 @@ func (e *Engine) HandleFault(f *Fault) error {
 }
 
 // SetModeStack is setModeStack exported for non-fault-handling console
-// callers (see docs/planning/PHASE-13.md's RUN command, which -- like the C source's
-// own console_run.c -- must run image loading and fixups in kernel mode
-// regardless of the mode the console happened to be in, then restore it
-// afterward).
+// callers (see docs/planning/PHASE-13 - image activation.md's RUN command, which --
+// like the C source's own console_run.c -- must run image loading and fixups in
+// kernel mode regardless of the mode the console happened to be in, then
+// restore it afterward).
 func (e *Engine) SetModeStack(newMode registers.AccessMode, interruptStack bool) {
 	e.setModeStack(newMode, interruptStack)
 }
@@ -320,7 +322,7 @@ func (e *Engine) setModeStack(newMode registers.AccessMode, interruptStack bool)
 	// read_psl_bits/write_psl_bits noticing vax.psl.bit.cur_mod !=
 	// vax.pslw.cur_mod and calling invalidate_tb_prot(); this port has no
 	// wide/narrow PSL duality to compare, so the check is against the
-	// real transition itself. See docs/planning/PHASE-21.md.
+	// real transition itself. See docs/planning/PHASE-21 - TB and STC.md.
 	actualNewMode := newMode
 	if interruptStack {
 		actualNewMode = registers.Kernel

@@ -1,6 +1,6 @@
 # The Phase 80 probe of NAMELIST I/O
 
-`docs/PHASE-80 - FORTRAN formatted IO.md`'s subtask 11. One table of cases in
+`docs/planning/PHASE-80 - FORTRAN formatted IO.md`'s subtask 11. One table of cases in
 `gen.go` becomes two programs that print the same lines: `nml80.mar` calls VMS's
 FORRTL.EXE (only what it does is used, never its code, by the author's ruling),
 and `nml80f.for` is the same cases as FORTRAN statements, compiled by govax and

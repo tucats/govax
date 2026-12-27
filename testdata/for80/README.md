@@ -1,6 +1,6 @@
 # The Phase 80 probe: FORRTL's formatted I/O
 
-These fixtures are `docs/PHASE-80 - FORTRAN formatted IO.md`'s subtask 2. VAX
+These fixtures are `docs/planning/PHASE-80 - FORTRAN formatted IO.md`'s subtask 2. VAX
 FORTRAN's User Manual isn't to hand, and the simh VAX has no compiler, so VMS's
 own FORRTL.EXE is called from MACRO and its behavior becomes FTNRTL's requirement
 (the author's ruling; only what it does is used, never its code). A later subtask

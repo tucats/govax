@@ -10,12 +10,12 @@ import (
 
 // Process is the emulated VMS process an Environment runs images in: the
 // identity and quota state system services read and update on behalf of
-// "the calling process" (docs/planning/PHASE-26.md). There is one Process per
-// Environment; what every process shares is in the System (system.go).
-// It holds what VMS keeps in a process's PCB and process header; what a
-// job's processes share (VMS's JIB) is the Job it points to (job.go), and
-// its scheduling state is the scheduler's (schedule.go). It has just the
-// fields some implemented service needs, with a comment naming the VMS
+// "the calling process" (docs/planning/PHASE-26 - more system services.md).
+// There is one Process per Environment; what every process shares is in the
+// System (system.go). It holds what VMS keeps in a process's PCB and process
+// header; what a job's processes share (VMS's JIB) is the Job it points to
+// (job.go), and its scheduling state is the scheduler's (schedule.go). It has
+// just the fields some implemented service needs, with a comment naming the VMS
 // field each one stands in for. Later services that need more process state (quotas,
 // privileges, a process name, ...) add it here rather than as loose
 // Environment fields.
@@ -560,12 +560,12 @@ func (env *Environment) FinishImageRundown() {
 	}
 }
 
-// The small process-control services (docs/planning/PHASE-26.md subtask 30):
-// $SETPRN, $SETPRI, $FORCEX, and $DELPRC. Each names its target process
-// the usual way ([pidadr] ,[prcnam], processTarget). $DELPRC reaches any
-// process (docs/planning/PHASE-45.md, subtask 8), and so do $SETPRI and $FORCEX
-// (subtask 9), with mayAffect's privilege rules; $SETPRN names only the
-// caller.
+// The small process-control services (docs/planning/PHASE-26 - more system
+// services.md subtask 30): $SETPRN, $SETPRI, $FORCEX, and $DELPRC. Each names
+// its target process the usual way ([pidadr] ,[prcnam], processTarget). $DELPRC
+// reaches any process (docs/planning/PHASE-45 - create and delete process.md,
+// subtask 8), and so do $SETPRI and $FORCEX (subtask 9), with mayAffect's
+// privilege rules; $SETPRN names only the caller.
 
 // maxPriority is the highest scheduling priority: 0-15 are ordinary
 // ("normal") priorities, 16-31 real-time ones.
@@ -630,11 +630,12 @@ func (env *Environment) SetProcessName(name string) uint32 {
 // priority becomes the new base, in the scheduler too
 // (sched.SetBasePriority), which then reschedules if that means another
 // process should run: a process that lowers itself below a computable
-// one gives it the CPU at the next instruction (docs/planning/PHASE-44.md,
-// subtask 6). The book's Table 10-3 lists a boost of 2 for "Set
-// Priority"; govax doesn't apply it (unconfirmed). The target is picked
-// by processTarget (SS$_NONEXPR, SS$_IVLOGNAM, SS$_ACCVIO); prvpri that
-// can't be written is SS$_ACCVIO, with the priority unchanged.
+// one gives it the CPU at the next instruction
+// (docs/planning/PHASE-44 - scheduler.md, subtask 6). The book's Table 10-3
+// lists a boost of 2 for "Set Priority"; govax doesn't apply it (unconfirmed).
+// The target is picked by processTarget (SS$_NONEXPR, SS$_IVLOGNAM,
+// SS$_ACCVIO); prvpri that can't be written is SS$_ACCVIO, with the priority
+// unchanged.
 func serviceSysSetpri(env *Environment, argv []uint32) (uint32, error) {
 	target, st := env.processTarget(optArg(argv, 0), optArg(argv, 1), false)
 	if st != 0 {
@@ -723,7 +724,8 @@ func (env *Environment) ForceExit(target *Environment, code uint32) {
 	}
 }
 
-// serviceSysSetrwm is SYS$SETRWM (docs/planning/PHASE-26.md subtask 37):
+// serviceSysSetrwm is SYS$SETRWM (docs/planning/PHASE-26 - more system
+// services.md subtask 37):
 //
 //	SYS$SETRWM [watflg]
 //

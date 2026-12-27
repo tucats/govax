@@ -1,6 +1,6 @@
 # Phase 46 probe 3: mailboxes between processes, global sections, and RMS on a mailbox
 
-`docs/PHASE-46 - interprocess comm.md` records several behaviors as
+`docs/planning/PHASE-46 - interprocess comm.md` records several behaviors as
 govax's guesses. This probe asks VMS for them. It is run with the other
 end-of-Phase-46 runs (`../run46/README.md`); `probe3.com` is its part.
 

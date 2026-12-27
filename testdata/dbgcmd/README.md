@@ -3,7 +3,7 @@
 How the VMS debugger (VMS 7.3, on simh) behaves at its run-control
 commands, and how it words their output: breakpoints, tracepoints,
 watchpoints, STEP, EXAMINE and DEPOSIT, CALL, exceptions, and its error
-messages. govax's debugger (docs/PHASE-42.md) is checked against it.
+messages. govax's debugger (docs/planning/PHASE-42 - debugger package.md) is checked against it.
 Phase 41's probe (`../dbg/`) already shows instructions, symbols,
 `SHOW CALLS`, simple breaks, and steps; this one covers what that one
 doesn't. Clean room: what govax does comes from these logs and DIGITAL's
@@ -44,7 +44,7 @@ same name:
 | `errors.dbg` | unknown symbols, verbs, keywords, and qualifiers; an address with `/CALL`; cancelling what isn't set; DCL commands (`DIRECTORY`, `SET DEFAULT`); conflicting qualifiers; inaccessible addresses; the unhandled warning without `/EXCEPTION`; `GO`, `STEP`, `SHOW CALLS`, and `EXAMINE` after the program has exited |
 
 Ctrl/C can't be scripted, so it isn't probed; the manual's description
-stands for it (docs/PHASE-42.md).
+stands for it (docs/planning/PHASE-42 - debugger package.md).
 
 Some commands are there to find out whether VMS accepts them (`.AP+4`,
 `EVALUATE .R2`, `CALL LIB$PUT_OUTPUT` without `SET IMAGE LIBRTL`, the
@@ -113,4 +113,4 @@ logs (`.dlg`, LF line endings, every line but the first starting with
   needs LIBRTL's symbols (NOSYMBOL); `SET MODE OPERANDS` was shown on a
   RET, which has none.
 
-docs/PHASE-42.md's progress log lists what the sessions show.
+docs/planning/PHASE-42 - debugger package.md's progress log lists what the sessions show.

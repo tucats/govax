@@ -2,8 +2,9 @@ package lck
 
 import "slices"
 
-// Deadlock detection (docs/planning/PHASE-49.md, subtask 8), as the Internals
-// book's section 13.3 describes VMS's lock manager doing it.
+// Deadlock detection (docs/planning/PHASE-49 - record updates and locks.md,
+// subtask 8), as the Internals book's section 13.3 describes VMS's lock manager
+// doing it.
 //
 // A deadlock is a circle of locks each waiting for the next: process A
 // holds resource 1 and waits for 2 while B holds 2 and waits for 1 (a

@@ -11,7 +11,7 @@ import (
 // terminal opens no file: SYS$CREATE and SYS$OPEN bind an IFI to the
 // process's console stream (Context.Console and ConsoleIn), as real,
 // unmodified VAX/VMS software opens "TT:" or "TTA0:" (ordinary VMS
-// behavior, not a govax shortcut; docs/planning/PHASE-22.md's "Why this
+// behavior, not a govax shortcut; docs/planning/PHASE-22 - ODS2.md's "Why this
 // phase looks different"). Which device that is, and whether a device is
 // a terminal at all, are the system's to say (TerminalFinder): this
 // package has no device classes of its own (mount.go's MountTable avoids

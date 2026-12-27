@@ -1,6 +1,6 @@
 # Phase 45 probe 2: process-control edge statuses and the null device on VMS
 
-`docs/PHASE-45.md` records several statuses as govax's guesses. This probe
+`docs/planning/PHASE-45 - create and delete process.md` records several statuses as govax's guesses. This probe
 asks VMS for them. It also captures a few system parameters.
 
 | File | What it holds |
@@ -11,7 +11,7 @@ asks VMS for them. It also captures a few system parameters.
 | `exchange.cmd`, `copyout.cmd` | The govax console scripts that build the exchange volume and copy the log back |
 | `vax/` | The VMS run's log |
 
-The VMS 7.1 run is `vax/probe2.log` (2026-10-07), and `docs/PHASE-45.md`'s
+The VMS 7.1 run is `vax/probe2.log` (2026-10-07), and `docs/planning/PHASE-45 - create and delete process.md`'s
 progress log lists what it settled and what govax changed. The
 experiments (`TestProbe2 -v` prints govax's whole report; the "govax"
 notes below are what govax said *before* the run):

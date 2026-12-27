@@ -10,8 +10,9 @@ import (
 )
 
 // This file is ANALYZE/IMAGE's report of an image's header
-// (docs/planning/PHASE-40.md): the fixed header and its blocks, then each image
-// section descriptor. The fixup section's report is in imagefix.go.
+// (docs/planning/PHASE-40 - ANALYZE IMAGE.md): the fixed header and its blocks,
+// then each image section descriptor. The fixup section's report is in
+// imagefix.go.
 
 // ImageOptions are the ANALYZE/IMAGE choices that change a report.
 type ImageOptions struct {
@@ -151,7 +152,7 @@ var (
 
 // How many lines each kind of heading needs left on a page to be written
 // there (Line.Keep), reconstructed from the fixtures' page breaks
-// (docs/planning/PHASE-40.md, "Page layout").
+// (docs/planning/PHASE-40 - ANALYZE IMAGE.md, "Page layout").
 const (
 	keepImageItem  = 3
 	keepImageFlags = 3

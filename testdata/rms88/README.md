@@ -1,6 +1,6 @@
 # Programs on indexed files, end to end
 
-`docs/PHASE-88 - keyed index files.md`'s subtask 14. `TestIndexedPhones` and
+`docs/planning/PHASE-88 - keyed index files.md`'s subtask 14. `TestIndexedPhones` and
 `TestIndexedLoad` (`internal/console/rms88_test.go`) run these on govax, in both
 paging modes, with FORTRAN's `/NOOPTIMIZE` and `/OPTIMIZE`, and compare what they
 print with the `.out` files, written by hand from the manuals (`make_load_out.py`

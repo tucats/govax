@@ -4,8 +4,8 @@ import (
 	"github.com/tucats/govax/internal/registers"
 )
 
-// $CMKRNL and $CMEXEC (docs/planning/PHASE-26.md subtask 26): call a routine in
-// kernel or executive mode.
+// $CMKRNL and $CMEXEC (docs/planning/PHASE-26 - more system services.md subtask
+// 26): call a routine in kernel or executive mode.
 //
 // # Why a program changes mode
 //

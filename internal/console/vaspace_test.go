@@ -270,8 +270,9 @@ func TestCntreg(t *testing.T) {
 }
 
 // TestVASpace_assembledProgram runs testdata/asm/vaspace.asm
-// (docs/planning/PHASE-26.md subtask 35): pages created, used, deleted (an access
-// violation caught by the program's handler), and created again empty.
+// (docs/planning/PHASE-26 - more system services.md subtask 35): pages created,
+// used, deleted (an access violation caught by the program's handler), and
+// created again empty.
 func TestVASpace_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)

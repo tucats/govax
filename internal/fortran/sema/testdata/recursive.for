@@ -1,4 +1,4 @@
-C     Recursive routines (docs/PHASE-89 - reentrant FORTRAN.md, subtask 2):
+C     Recursive routines (docs/planning/PHASE-89 - reentrant FORTRAN.md, subtask 2):
 C     RECURSIVE before and after the type, a function's name as a call, RESULT
 C     on FUNCTION and ENTRY, entry points called, and OPTIONS /RECURSIVE.
       PROGRAM RECUR

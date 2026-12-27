@@ -7,9 +7,9 @@ import (
 )
 
 // Floating literals, immediates, and directives in each format (docs/
-// PHASE-35.md, subtasks 6 and 7). Each value is rounded once, from its
-// decimal form, to the operand's own format, as VAX MACRO rounds it. The
-// D_floating bits of 1.1 are VAX MACRO's own (the Phase 35 probe's MOVD
+// PHASE-35 - octaword instructions.md, subtasks 6 and 7). Each value is rounded
+// once, from its decimal form, to the operand's own format, as VAX MACRO rounds
+// it. The D_floating bits of 1.1 are VAX MACRO's own (the Phase 35 probe's MOVD
 // #1.1, testdata/insn35); the others follow from the formats: 1.1 is
 // binary 1.000110011001100..., its fraction bits a repeating ^X9 (from
 // the fourth fraction bit on), rounded up in the last place.

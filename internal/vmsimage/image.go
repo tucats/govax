@@ -7,21 +7,21 @@ import (
 )
 
 // This file decodes a VAX/VMS image file, for ANALYZE/IMAGE
-// (docs/planning/PHASE-40.md) and the debug symbol reader (internal/dbgsym,
-// docs/planning/PHASE-41.md). An image starts with one or more 512-byte header
-// blocks: the fixed header ($IHD), which gives the offsets of the
-// activation ($IHA), symbol table and debug ($IHS), identification
-// ($IHI), and patch ($IHP) blocks, then the image section descriptors
-// (ISDs) that say how the rest of the file maps into memory. One of the
-// sections is the image activator's fixup section ($IAF), which lists
-// what must be patched when the shareable images the program uses are
-// mapped.
+// (docs/planning/PHASE-40 - ANALYZE IMAGE.md) and the debug symbol reader
+// (internal/dbgsym, docs/planning/PHASE-41 - symbolic disassembly.md). An image
+// starts with one or more 512-byte header blocks: the fixed header ($IHD),
+// which gives the offsets of the activation ($IHA), symbol table and debug
+// ($IHS), identification ($IHI), and patch ($IHP) blocks, then the image
+// section descriptors (ISDs) that say how the rest of the file maps into
+// memory. One of the sections is the image activator's fixup section ($IAF),
+// which lists what must be patched when the shareable images the program uses
+// are mapped.
 //
 // Every offset here was read off real LINK's images (the fixtures beside
 // VMS's ANALYZE/IMAGE output) and agrees with internal/link/image.go,
 // which writes them. Nothing is taken from VMS's own sources (the project
 // is clean room). The decoder neither runs nor maps the image; the
-// console's image loader (internal/console/image.go) does that through
+// console's image loader (internal/machine/image.go) does that through
 // emulated memory.
 
 // BlockSize is a disk block's size, and a VAX page's.

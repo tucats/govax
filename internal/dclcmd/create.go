@@ -13,11 +13,11 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file implements the console's CREATE/DIRECTORY (docs/planning/PHASE-34.md,
-// subtask 6). The work is internal/rms.Session.CreateDirectory's; this file
-// reads the qualifiers, supplies the process's UIC, and reports each
-// directory as VMS 7.3's CREATE does (checked against its run of the
-// Phase 34 oracle, testdata/credir).
+// This file implements the console's CREATE/DIRECTORY
+// (docs/planning/PHASE-34 - CREATE DIR.md, subtask 6). The work is
+// internal/rms.Session.CreateDirectory's; this file reads the qualifiers,
+// supplies the process's UIC, and reports each directory as VMS 7.3's CREATE
+// does (checked against its run of the Phase 34 oracle, testdata/credir).
 
 // CreateDirectoryRequest is CREATE/DIRECTORY's command line: its
 // directories and qualifiers, as typed.

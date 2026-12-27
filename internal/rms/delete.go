@@ -11,14 +11,15 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// This file implements docs/planning/PHASE-23.md subtask 6: DELETE, the operator-
+// This file implements docs/planning/PHASE-23 - Files-11 console cmds.md subtask
+// 6: DELETE, the operator-
 // console command that reclaims a file's storage and removes its directory
 // entry. Its behavioral reference is the sibling ods2 module's own
 // cmd/ods2/internal/session/delete.go (read-only, per this phase's own
 // "behavioral spec, not code to link against" framing -- see docs/
-// PHASE-23.md's "Why this phase looks different from most others");
-// Session.Delete below follows that file's shape closely (the same
-// required-version rule, the same group-by-directory/DeleteFile loop, the
+// PHASE-23 - Files-11 console cmds.md's "Why this phase looks different from
+// most others"); Session.Delete below follows that file's shape closely (the
+// same required-version rule, the same group-by-directory/DeleteFile loop, the
 // same deferred bitmap flush) without being a literal port, since ods2's own
 // session.Session type lives in an internal/ package this module isn't
 // allowed to import.

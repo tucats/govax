@@ -9,8 +9,8 @@ import (
 
 // Reading a list of values: lines of "NAME = value", such as
 // testdata/mar/rms/defined.txt, which records the names VMS's own
-// definition macros define, as real MACRO assembled them (docs/
-// PHASE-32.md). Any other line (a comment, or "NAME undefined") is
+// definition macros define, as real MACRO assembled them (docs/planning,
+// Phase 32). Any other line (a comment, or "NAME undefined") is
 // skipped. A value is decimal, or hexadecimal with 0x.
 
 var valueRE = regexp.MustCompile(`^\s*([A-Za-z0-9_$.]+)\s*=\s*(0[xX][0-9A-Fa-f]+|[0-9]+)\s*$`)

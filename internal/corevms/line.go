@@ -13,9 +13,9 @@ import (
 // it takes the characters that come in, sends the ones that go out, and
 // hears when the line drops. govax's Terminal is the same: it talks to a
 // Line, which is where its keys come from and its output goes. The host
-// terminal govax was started at is one kind (cmd/govax's hostLine), a
-// network connection will be another (the SSH listener the multiuser
-// program adds), and a test's scripted line, VirtualLine, a third.
+// terminal govax was started at is one kind (cmd/govax's hostLine),
+// a network connection is another (internal/sshline's and
+// internal/webline's), and a test's scripted line, VirtualLine, a third.
 //
 // A Line is used from two sides. The machine's goroutine reads and writes
 // it, through the Terminal. The line's own goroutine (the one reading the

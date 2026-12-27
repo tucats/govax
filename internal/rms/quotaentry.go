@@ -9,8 +9,8 @@ import (
 )
 
 // This file is the quota entries of a mounted volume as rms's callers see
-// them (docs/planning/PHASE-164 - disk quotas.md): SHOW QUOTA today, and
-// SYSMAN's DISKQUOTA commands and IO$_ACPCONTROL's quota functions next.
+// them (docs/planning/PHASE-164 - disk quotas.md): SHOW QUOTA,
+// SYSMAN's DISKQUOTA commands, and IO$_ACPCONTROL's quota functions.
 // Those packages don't import ods2, so an entry is a QuotaEntry here, its
 // owner a plain UIC or identifier value.
 

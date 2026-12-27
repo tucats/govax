@@ -9,8 +9,8 @@ import (
 )
 
 // SET TRACE, SHOW TRACE, and CANCEL TRACE as the VMS debugger has them
-// (docs/planning/PHASE-42.md, subtask 13; the formats are from
-// testdata/dbgcmd/vax/trace.dlg).
+// (docs/planning/PHASE-42 - debugger package.md, subtask 13; the formats are
+// from testdata/dbgcmd/vax/trace.dlg).
 //
 // A *tracepoint* is a breakpoint that doesn't stop the program: when the
 // program reaches it, the debugger says so and the program goes on. SET

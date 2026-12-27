@@ -36,14 +36,14 @@ type Pass struct {
 //   - temporaries again: a branch forward settled may have parted two of
 //     a temporary's uses, one of which dead code can then take out;
 //   - dead code (deadcode.go): stores whose value nothing reads taken out;
-//   - ranges (ranges.go): what follows from knowing between which numbers
-//     an integer lies: MOD by a power of two made a mask, a test that can
-//     only come out one way made a jump, a subscript check that can't fail
-//     taken away;
 //   - loop elements (elements.go): an array element or a record's field
 //     that a loop keeps using, its address the same on every iteration,
 //     held in a temporary for the loop, which the allocator gives a
 //     register;
+//   - ranges (ranges.go): what follows from knowing between which numbers
+//     an integer lies: MOD by a power of two made a mask, a test that can
+//     only come out one way made a jump, a subscript check that can't fail
+//     taken away;
 //   - moves (moves.go): a record or a string of a known length moved a
 //     quadword at a time, MOVQ, where MOVC3's care for overlapping places
 //     isn't needed;

@@ -11,8 +11,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// $QIO, $QIOW, and $CANCEL (docs/planning/PHASE-26.md subtask 17): device I/O
-// through a channel.
+// $QIO, $QIOW, and $CANCEL (docs/planning/PHASE-26 - more system services.md
+// subtask 17): device I/O through a channel.
 //
 // # How VMS device I/O works
 //
@@ -57,12 +57,12 @@ import (
 // difference. Most terminal requests do.
 //
 // A request can also stay *pending*: a mailbox read with no message to
-// read waits for a write (mbxdriver.go, docs/planning/PHASE-26.md subtask 29),
-// and a terminal read waits for its line (terminal.go, docs/planning/PHASE-49.md
-// subtask 10). The driver keeps the request and completes it later with
-// completeIO, which does what completion always does: IOSB, event flag, AST. $QIOW then
-// waits for that, $CANCEL completes a channel's pending requests with
-// SS$_CANCEL, and so does $DASSGN.
+// read waits for a write (mbxdriver.go, docs/planning/PHASE-26 - more system
+// services.md subtask 29), and a terminal read waits for its line (terminal.go,
+// docs/planning/PHASE-49 - record updates and locks.md subtask 10). The driver
+// keeps the request and completes it later with completeIO, which does what completion
+// always does: IOSB, event flag, AST. $QIOW then waits for that, $CANCEL
+// completes a channel's pending requests with SS$_CANCEL, and so does $DASSGN.
 //
 // Which functions a device has is table-driven: ioDrivers maps a device
 // class to its driver's function table, which maps a function code to
@@ -386,10 +386,10 @@ func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 // All of that is the requesting process's (req.owner), not necessarily
 // env's: a write to a mailbox completes the read another process has
 // waiting, and a process being deleted sends its termination message to
-// its creator's (docs/planning/PHASE-43.md, "Touching another process's memory").
-// The IOSB is written through the owner's address space, and the event
-// flag and the AST are Go state of the owner's. The completion is then
-// reported to the scheduler (reportEvent): if the owner was waiting for
+// its creator's (docs/planning/PHASE-43 - processes.md, "Touching another
+// process's memory"). The IOSB is written through the owner's address space,
+// and the event flag and the AST are Go state of the owner's. The completion is
+// then reported to the scheduler (reportEvent): if the owner was waiting for
 // it, the owner becomes computable now, with the request's boost.
 func (env *Environment) completeIO(req *ioRequest, done ioStatus) {
 	if req.done {

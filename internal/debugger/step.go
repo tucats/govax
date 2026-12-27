@@ -10,9 +10,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// STEP as the VMS debugger has it (docs/planning/PHASE-42.md, subtask 7). A step
-// has three independent choices, each with a default that SET STEP changes
-// and that a STEP qualifier overrides for one command:
+// STEP as the VMS debugger has it (docs/planning/PHASE-42 - debugger package.md,
+// subtask 7). A step has three independent choices, each with a default that
+// SET STEP changes and that a STEP qualifier overrides for one command:
 //
 //   - the *unit*: one source line (the default) or one machine instruction
 //     (/LINE, /INSTRUCTION). Where the program has no line-number table (the
@@ -33,7 +33,8 @@ import (
 // it down.
 
 // StepMode selects what a STEP does about routine calls, matching vax.h's
-// STEP_INSTRUCTION/STEP_OVER/STEP_RETURN constants — see docs/planning/PHASE-18.md.
+// STEP_INSTRUCTION/STEP_OVER/STEP_RETURN constants — see
+// docs/planning/PHASE-18 - STEP.md.
 type StepMode int
 
 const (
@@ -284,8 +285,8 @@ func (d *Debugger) addStepBreakpoint(bp *Breakpoint) *Breakpoint {
 // nothing; when the run stopped first somewhere else (a user breakpoint,
 // a fault breakpoint, Ctrl-C, a HALT, an unhandled fault), the STEP is
 // over, and its breakpoint would otherwise stay set and stop a later GO
-// (docs/planning/PHASE-42.md, bugs 2 and 3). A STEP/RETURN is not like this: it is
-// bound to its frame and stays pending (pendingReturn).
+// (docs/planning/PHASE-42 - debugger package.md, bugs 2 and 3). A STEP/RETURN is
+// not like this: it is bound to its frame and stays pending (pendingReturn).
 func (d *Debugger) endStep(bp *Breakpoint) {
 	d.removeBreakpointPtr(bp)
 }

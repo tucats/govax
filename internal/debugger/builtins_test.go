@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// These tests are docs/planning/PHASE-42.md's subtask 20: the debugger's built-in
-// symbols (the VMS 5.5 Debugger Manual's appendix D).
+// These tests are docs/planning/PHASE-42 - debugger package.md's subtask 20: the
+// debugger's built-in symbols (the VMS 5.5 Debugger Manual's appendix D).
 
 // TestLocationSymbols: %CURLOC (and "."), %NEXTLOC, and %PREVLOC (and "^")
 // are the location EXAMINE, DEPOSIT, or EVALUATE/ADDRESS last referred to,

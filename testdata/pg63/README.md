@@ -1,6 +1,6 @@
 # The Phase 63 probe: working sets
 
-These fixtures are `docs/PHASE-63 - working sets.md`'s subtask 10: the
+These fixtures are `docs/planning/PHASE-63 - working sets.md`'s subtask 10: the
 VMS run that settles what the phase's survey and progress log left
 unconfirmed (the doc's "The probe's cases" lists the questions). One
 MACRO program reads the process's working set counts with `$GETJPIW`

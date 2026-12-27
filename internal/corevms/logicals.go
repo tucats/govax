@@ -12,8 +12,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// The logical-name system services (docs/planning/PHASE-25.md subtask 8), all thin
-// wrappers over the shared internal/lnm database in env.Logicals:
+// The logical-name system services (docs/planning/PHASE-25 - logical names.md
+// subtask 8), all thin wrappers over the shared internal/lnm database in
+// env.Logicals:
 //
 //   - $CRELNM, $DELLNM, $TRNLNM and $CRELNT, as the VMS System Services
 //     Reference Manual describes them, item lists (LNM$_CHAIN included)
@@ -22,9 +23,9 @@ import (
 //     whose table numbers 0/1/2 select the system, group and process
 //     tables.
 //
-// Modes (docs/planning/PHASE-26.md subtask 38): $CRELNM, $DELLNM and
-// $CRELNT use an explicitly given access mode as-is only if the caller
-// holds SYSNAM; otherwise they "maximize" it with the caller's mode (the
+// Modes (docs/planning/PHASE-26 - more system services.md subtask 38): $CRELNM,
+// $DELLNM and $CRELNT use an explicitly given access mode as-is only if the
+// caller holds SYSNAM; otherwise they "maximize" it with the caller's mode (the
 // less privileged of the two), without complaint, and an omitted one is
 // the caller's. The old services take their mode by value, where 0 can't
 // be told from "omitted", so they always maximize it; but a name they put

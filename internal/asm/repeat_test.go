@@ -8,9 +8,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// Tests for repeat blocks (docs/planning/PHASE-28.md, subtask 3). The first few
-// are the examples in the VAX MACRO manual's descriptions of .IRP, .IRPC,
-// and .REPEAT, whose expansions the manual prints.
+// Tests for repeat blocks (docs/planning/PHASE-28 - MACRO32 macros.md, subtask
+// 3). The first few are the examples in the VAX MACRO manual's descriptions of
+// .IRP, .IRPC, and .REPEAT, whose expansions the manual prints.
 
 // TestRepeatCopies is the manual's COPIES macro (.REPEAT): the count may
 // be a symbol, and the block's lines get the macro's arguments.

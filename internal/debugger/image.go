@@ -10,9 +10,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// This file is the debugger's side of RUN (docs/planning/PHASE-42.md, subtask 5):
-// starting an image under the debugger, and what the debugger does when
-// that image ends or fails.
+// This file is the debugger's side of RUN (docs/planning/PHASE-42 - debugger
+// package.md, subtask 5): starting an image under the debugger, and what the
+// debugger does when that image ends or fails.
 //
 // A little VMS background for readers new to it. RUN loads an *image* (an
 // executable file, .EXE) into memory and starts it. If the image was linked

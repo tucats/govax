@@ -11,10 +11,10 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Idling (docs/planning/PHASE-44.md, subtask 5; docs/planning/PHASE-145 -
-// the system loop.md, Decision 1). When no process is computable, VMS
-// runs its "null process" until an interrupt makes one computable. What
-// govax does then depends on the clock.
+// Idling (docs/planning/PHASE-44 - scheduler.md, subtask 5;
+// docs/planning/PHASE-145 - the system loop.md, Decision 1). When no process is
+// computable, VMS runs its "null process" until an interrupt makes one
+// computable. What govax does then depends on the clock.
 //
 // With the host's clock (the interactive console's, and always in
 // multiuser mode), the scheduler waits in one place (idleHost): a select

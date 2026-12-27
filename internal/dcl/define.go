@@ -14,19 +14,19 @@ import (
 )
 
 // ParseGrammar parses grammar-definition text. This is
-// loosly based on the Digital Command Language (DCL)
-// grammar specifiction, and is sued by the bootdata
-// files "console.dcl" and "help.dcl".
+// loosely based on the Digital Command Language (DCL)
+// grammar specification, and is used by the bootdata
+// files, such as "console.dcl" and "debug.dcl".
 //
 // The dialect supports "grammar", "verb", "syntax",
-// "type", "keyword", "qualifier, "parameter", "disallow" (with
+// "type", "keyword", "qualifier", "parameter", "disallow" (with
 // "/conflict" after its expression for VMS's CLI$_CONFLICT), and
 // "synonym" statements, and in a verb or syntax "noparameters",
 // "noqualifiers", and "nodisallows" (CLD's NOPARAMETERS, NOQUALIFIERS,
 // NODISALLOWS, which matter to a syntax with /inherit). A parameter's
 // /unless=QUALIFIER makes a required one optional when the line gives
 // that qualifier. It supports "!"
-// for line comments, and "-" as a line-continutation operator.
+// for line comments, and "-" as a line-continuation operator.
 func ParseGrammar(text string) (*Grammar, error) {
 	var (
 		g       *Grammar

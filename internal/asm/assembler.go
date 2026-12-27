@@ -25,7 +25,8 @@ const defaultS0Base = 0x80000000
 // in) shares: the symbol table, output image, and location-counter/region
 // state. Matches the reference tool's vax.assembler/vax.console fields,
 // minus the console-interactive and live-VM-specific pieces Phase 11's
-// batch-oriented Assemble doesn't need (see docs/planning/PHASE-11.md).
+// batch-oriented Assemble doesn't need (see docs/planning/PHASE-11 - ASM and
+// DISASM.md).
 type Assembler struct {
 	// lastLabel is the label most recently defined, and where (noteMaskRoutine).
 	lastLabel     string
@@ -184,8 +185,8 @@ type Assembler struct {
 
 	// errs collects the statement errors of a MACRO-dialect assembly,
 	// which goes on after an error so that one assembly reports them all
-	// (docs/planning/PHASE-27.md, subtask 10). The console dialect stops at the
-	// first error, as eVAX's assembler does.
+	// (docs/planning/PHASE-27 - MACRO32 objects.md, subtask 10). The console
+	// dialect stops at the first error, as eVAX's assembler does.
 	errs []error
 
 	// stop is set by .END to unwind out of the (possibly nested, via
@@ -351,14 +352,14 @@ func (a *Assembler) Deposit() uint32 { return a.pc() }
 // HasUnresolvedSymbols reports whether any symbol assembled so far still has
 // pending forward references, matching check_unresolved_symbols(0) — the
 // reference tool's interactive bare-END warns with this when ASM_WARNFORWARD
-// (on by default) is set; see docs/planning/PHASE-19.md.
+// (on by default) is set; see docs/planning/PHASE-19 - ASM REPL.md.
 func (a *Assembler) HasUnresolvedSymbols() bool { return a.hasUnresolvedSymbols() }
 
 // BeginInteractive prepares the Assembler for a fresh interactive REPL
-// session (the console's bare "ASM" command, docs/planning/PHASE-19.md): clears the
-// "assembly stopped" flag a previous interactive session's own END may have
-// left set, exactly mirroring Assemble's own reset on every top-level call
-// for the same reason — a persistent session (internal/console/asm.go's
+// session (the console's bare "ASM" command, docs/planning/PHASE-19 - ASM REPL.md):
+// clears the "assembly stopped" flag a previous interactive session's own END
+// may have left set, exactly mirroring Assemble's own reset on every top-level
+// call for the same reason — a persistent session (internal/console/asm.go's
 // asmSession) is reused across multiple ASM invocations, batch or
 // interactive, in a row.
 func (a *Assembler) BeginInteractive() {
@@ -369,12 +370,12 @@ func (a *Assembler) BeginInteractive() {
 }
 
 // AssembleLine assembles one interactively-typed statement — the console's
-// bare "ASM" REPL mode (docs/planning/PHASE-19.md) — depositing directly into this
-// Assembler's own image/symbol table exactly like one line of Assemble's own
-// per-line loop. Reports done=true once a bare or dotted END statement has
-// stopped assembly (matching assemble()'s single-statement entry point in
-// the reference tool, which the interactive console prompt calls once per
-// line read instead of pre-splitting a whole file).
+// bare "ASM" REPL mode (docs/planning/PHASE-19 - ASM REPL.md) — depositing
+// directly into this Assembler's own image/symbol table exactly like one line
+// of Assemble's own per-line loop. Reports done=true once a bare or dotted END
+// statement has stopped assembly (matching assemble()'s single-statement entry
+// point in the reference tool, which the interactive console prompt calls once
+// per line read instead of pre-splitting a whole file).
 func (a *Assembler) AssembleLine(line string) (done bool, err error) {
 	// A macro definition typed at the prompt collects the lines that
 	// follow it, up to its .ENDM.

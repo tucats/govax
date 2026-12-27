@@ -164,7 +164,7 @@
 	CALLS	#12,G^SYS$QIOW
 	.ENDM	$QIOW_S
 
-; The process-management and related services (docs/PHASE-45.md, "the
+; The process-management and related services (docs/planning/PHASE-45 - create and delete process.md, "the
 ; process-service macros"), written from the System Services Reference
 ; Manual's argument lists and checked against real MACRO's objects for the
 ; probes in testdata/mp/macros. NAME_S comes first; the argument-list form
@@ -491,7 +491,7 @@
 	.ENDM	$READEF_S
 
 ; The argument-list forms (NAME) and the CALLG forms (NAME_G) of the same
-; services, from the same probes (docs/PHASE-45.md). NAME lays down, in
+; services, from the same probes (docs/planning/PHASE-45 - create and delete process.md). NAME lays down, in
 ; line, a longword count and then every argument as an .ADDRESS, even a
 ; number, an omitted one 0 (BASPRI 2), as real MACRO's objects show: it
 ; makes no check for a required argument, and a value is written without
@@ -795,7 +795,7 @@
 	CALLG	LST,G^SYS$READEF
 	.ENDM	$READEF_G
 
-; The RMS control block initialization macros (docs/PHASE-32.md, subtask
+; The RMS control block initialization macros (docs/planning, Phase 32, subtask
 ; 5), written from the RMS Reference Manual's appendix A and from what
 ; real VAX MACRO assembled for govax's oracle probes (testdata/mar/rms,
 ; docs/RMS-MACROS.md). Each one defines its block's symbols ($xxxDEF),
@@ -1285,7 +1285,7 @@
 	. = $$RMSBLK+XAB$C_TRMLEN
 	.ENDM	$XABTRM
 
-; The RMS control block store macros (docs/PHASE-32.md, subtask 6),
+; The RMS control block store macros (docs/planning, Phase 32, subtask 6),
 ; written from the RMS Reference Manual's appendices A and B and from the
 ; code real VAX MACRO assembled for govax's oracle probes. Each one
 ; defines its block's symbols, takes the block's address from the FAB=,
@@ -1732,7 +1732,7 @@
 	.IIF	NB,<ITMLST_LEN>,	MOVW	ITMLST_LEN,XAB$W_ITMLST_LEN($$B)
 	.ENDM	$$XABTRM_STO
 
-; The RMS service macros (docs/PHASE-32.md, subtask 7), from the RMS
+; The RMS service macros (docs/planning, Phase 32, subtask 7), from the RMS
 ; Reference Manual's appendix B and part III and the code real VAX MACRO
 ; assembled for the oracle's probes. With no arguments, a service macro
 ; calls the service with the argument list AP addresses (CALLG). With
@@ -1753,7 +1753,7 @@
 ; Each service is declared .GLOBL, as the system service macros declare
 ; theirs: real MACRO's listings show the RMS services as global (GX) in
 ; the symbol table, where a symbol that's only referred to is external
-; (X) (docs/PHASE-29.md, subtask 6).
+; (X) (docs/planning/PHASE-29 - MACRO 32 listings.md, subtask 6).
 
 	.MACRO	$$RMSPUSH ARG
 	.NTYPE	$$RMSM,ARG
@@ -1926,7 +1926,7 @@
 	CALLS	#1,G^SYS$WAIT
 	.ENDM	$WAIT
 
-; The other system services (docs/PHASE-45.md, macro probes rounds 3 and 4):
+; The other system services (docs/planning/PHASE-45 - create and delete process.md, macro probes rounds 3 and 4):
 ; each as NAME_S, NAME (an argument list in line) and NAME_G (CALLG), by the
 ; same rules as the process services above. What the probes showed about
 ; these: a keyword that is not one of a macro's own is not an error to MACRO
@@ -3251,7 +3251,7 @@
 	CALLG	LST,G^SYS$ULWSET
 	.ENDM	$ULWSET_G
 
-; $PURGWS inadr (docs/PHASE-63 - working sets.md, subtask 6: written from
+; $PURGWS inadr (docs/planning/PHASE-63 - working sets.md, subtask 6: written from
 ; the manual by the rules above; the _S form checked against real MACRO's
 ; object by testdata/mp/macros's round 8, INADR required)
 	.MACRO	$PURGWS_S INADR
@@ -3421,7 +3421,7 @@
 	CALLG	LST,G^SYS$IDTOASC
 	.ENDM	$IDTOASC_G
 
-; The global section and lock management services (docs/PHASE-46 -
+; The global section and lock management services (docs/planning/PHASE-46 -
 ; interprocess comm.md; macro probe round 6, testdata/mp/macros/r6_*).
 ; By the same rules as the others. Every address argument of the section
 ; services is a quadword (a range, a descriptor, an ident); $CRMPSC pairs
@@ -3538,7 +3538,7 @@
 	CALLG	LST,G^SYS$DGBLSC
 	.ENDM	$DGBLSC_G
 
-; $UPDSEC and $UPDSECW (docs/PHASE-49 - record updates and locks.md,
+; $UPDSEC and $UPDSECW (docs/planning/PHASE-49 - record updates and locks.md,
 ; subtask 9), from the System Services manual's argument list, by the
 ; same rules as the others; no real MACRO object checks them yet, so the
 ; pairing of EFN with UPDFLG, and the required INADR, are unconfirmed.

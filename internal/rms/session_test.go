@@ -93,9 +93,9 @@ func TestSession_defaultStringInitialState(t *testing.T) {
 }
 
 // TestSession_resolveVolume regresses the shared lookup helper every later
-// docs/planning/PHASE-23.md subtask's command (DIRECTORY, DELETE, PURGE, COPY, TYPE)
-// will call: parsing a partial spec against Default and finding its
-// device's mounted volume.
+// docs/planning/PHASE-23 - Files-11 console cmds.md subtask's command (DIRECTORY,
+// DELETE, PURGE, COPY, TYPE) will call: parsing a partial spec against Default
+// and finding its device's mounted volume.
 func TestSession_resolveVolume(t *testing.T) {
 	mounts := NewMountTable()
 	path := newTestVolumeFile(t, "MYVOL")

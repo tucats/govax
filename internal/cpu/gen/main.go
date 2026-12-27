@@ -27,7 +27,7 @@ type field struct {
 
 // entryRE matches one instruction_table.h entry. The table's own header
 // comment says it's machine-generated in a fixed format, and every entry in
-// the file (checked against all ~284 of them) follows this exact field
+// the file (checked against all of them) follows this exact field
 // order, so a single structural regex is more reliable than a hand-rolled
 // tokenizer for a one-off generator like this.
 var entryRE = regexp.MustCompile(`(?s)\{[^{]*?` +
@@ -90,10 +90,10 @@ func parse(src string) []field {
 // SUBD2, zero operand-count-only) scale/access/count columns in the C
 // header, and in most cases no init_emulators.c dispatch entry either — they
 // were never correctly wired up in the C reference at all, confirmed via
-// docs/planning/PHASE-05.md's design notes. Applied here, at generation time, rather
-// than hand-edited into the generated instructions_table.go, so the fix
-// survives a future `go generate` instead of being silently reverted by it.
-// See docs/DEVIATIONS.md for the full writeup.
+// docs/planning/PHASE-05 - floating point.md's design notes. Applied here, at
+// generation time, rather than hand-edited into the generated
+// instructions_table.go, so the fix survives a future `go generate` instead of
+// being silently reverted by it. See docs/DEVIATIONS.md for the full writeup.
 //
 // Each fix mirrors the corresponding already-correct sibling row: SUBD2
 // mirrors MULD2/DIVD2's shape; the CVTDx conversions mirror CVTFB/CVTFW/
@@ -128,11 +128,12 @@ var knownTableFixes = map[string]field{
 		access: [6]string{"OP_RD", "OP_NL", "OP_NL", "OP_NL", "OP_NL", "OP_NL"},
 	},
 	// CRC's C header entry has all-zero operand count/scale/access, matching
-	// emul_crc.c's own empty-stub implementation (see docs/planning/PHASE-06.md's
-	// design notes and docs/DEVIATIONS.md) -- there was never a working
-	// operand shape to preserve. Scale/access below is transcribed directly
-	// from vax_instr_set.pdf's CRC format line: `tbl.ab, inicrc.rl,
-	// strlen.rw, stream.ab`.
+	// emul_crc.c's own empty-stub implementation (see
+	// docs/planning/PHASE-06 - strings and bitfields.md's design notes and
+	// docs/DEVIATIONS.md) -- there was never a working operand shape to
+	// preserve. Scale/access below is transcribed directly from
+	// vax_instr_set.pdf's CRC format line: `tbl.ab, inicrc.rl, strlen.rw,
+	// stream.ab`.
 	"CRC": {
 		scale: [6]int{1, 4, 2, 1, 0, 0}, typ: "OP_TYPE_INT", count: 4,
 		access: [6]string{"OP_AD", "OP_RD", "OP_RD", "OP_AD", "OP_NL", "OP_NL"},

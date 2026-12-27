@@ -6,12 +6,10 @@ import (
 	"github.com/tucats/govax/internal/fortran/lex"
 )
 
-// What semantic analysis can compile so far, and what it says about the
-// rest. The parser builds a node for every statement and form of VAX
-// FORTRAN (Phase 76), and it is here, where analysis reaches one it has
-// no meaning for yet, that it is reported: "the READ statement is not
-// implemented yet" (NOTIMPL). Each later phase moves statements and forms
-// from the "not yet" side to the other.
+// What semantic analysis can compile, and what it says about the rest. The
+// parser builds a node for every statement and form of VAX FORTRAN, and it
+// is here, where analysis reaches one it has no meaning for, that it is
+// reported: "the DICTIONARY statement is not implemented yet" (NOTIMPL).
 
 // handled reports whether semantic analysis compiles statement s. A
 // statement it doesn't is reported where the statement walk reaches it

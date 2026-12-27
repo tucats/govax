@@ -22,13 +22,12 @@ import (
 // symbol table as variables: a PARAMETER statement's value, an array's
 // bounds, a CHARACTER length. An executable statement's expression is
 // analyzed as usual (expr.go), and comes here only for the forms that
-// analysis doesn't compile yet but a constant expression may hold (the
+// analysis doesn't compile but a constant expression may hold (the
 // ** operator, the intrinsic functions, a REAL*8 constant): if the form
 // is constant, its value is a constant like any other (folded).
 //
-// A constant expression whose types the code generator doesn't handle
-// yet still has its value: a PARAMETER statement may define a REAL*8 or
-// COMPLEX constant, which only its uses in expressions find NOTIMPL.
+// A constant expression has its value whatever its type: a PARAMETER
+// statement may define a REAL*8 or COMPLEX constant.
 
 // constKind is what an expression turned out to be, if not a constant.
 type constKind int

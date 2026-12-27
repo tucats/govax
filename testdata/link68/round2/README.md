@@ -1,6 +1,6 @@
 # The Phase 68 probe, round 2: VMS runs govax's images
 
-Subtask 13 of `docs/PHASE-68 - link shareable images.md`. Round 1
+Subtask 13 of `docs/planning/PHASE-68 - link shareable images.md`. Round 1
 (`testdata/link68`) had VMS make the probe's objects, images, maps, and
 library, and `TestLink68Oracle` holds govax's run of the same
 `LINK68.COM` to them. This round goes the other way: govax runs

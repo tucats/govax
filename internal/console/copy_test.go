@@ -379,8 +379,8 @@ func TestDispatch_copyViaDCL(t *testing.T) {
 // TestDispatch_copyHostToContainerAttachedNoSpace exercises COPY's own
 // /HOST-on-SOURCE direction through the real DCL grammar, with /HOST
 // written directly against its parameter's value with no intervening
-// space ("COPY foo.txt/HOST BAR.TXT") -- docs/planning/PHASE-23.md's own first
-// COPY example.
+// space ("COPY foo.txt/HOST BAR.TXT") -- docs/planning/PHASE-23 - Files-11
+// console cmds.md's own first COPY example.
 func TestDispatch_copyHostToContainerAttachedNoSpace(t *testing.T) {
 	t.Parallel()
 	d, c := newTestDispatcher(t)
@@ -416,12 +416,13 @@ func TestDispatch_copyHostToContainerAttachedNoSpace(t *testing.T) {
 	}
 }
 
-// TestDispatch_copyHostToContainerQuoted regresses docs/planning/PHASE-23.md's own
-// "Quoting" design section end to end, through the real DCL grammar and
-// dispatch path: a host path that needs quoting because it contains an
-// embedded '/' (an ordinary absolute path, exactly the motivating example
-// in the design doc), with /HOST trailing it space-separated rather than
-// attached directly -- "COPY "/tmp/.../foo.txt" /HOST BAR.TXT".
+// TestDispatch_copyHostToContainerQuoted regresses
+// docs/planning/PHASE-23 - Files-11 console cmds.md's own "Quoting" design
+// section end to end, through the real DCL grammar and dispatch path: a host
+// path that needs quoting because it contains an embedded '/' (an ordinary
+// absolute path, exactly the motivating example in the design doc), with /HOST
+// trailing it space-separated rather than attached directly -- "COPY
+// "/tmp/.../foo.txt" /HOST BAR.TXT".
 func TestDispatch_copyHostToContainerQuoted(t *testing.T) {
 	t.Parallel()
 	d, c := newTestDispatcher(t)
@@ -450,7 +451,8 @@ func TestDispatch_copyHostToContainerQuoted(t *testing.T) {
 // the parser's "most recently filled parameter" tracking correctly
 // attaches a trailing /HOST to DESTINATION rather than SOURCE. The
 // destination here is an absolute host path (a t.TempDir() path, starting
-// with '/'), so -- per docs/planning/PHASE-23.md's own "Quoting" design section --
+// with '/'), so -- per docs/planning/PHASE-23 - Files-11 console cmds.md's own
+// "Quoting" design section --
 // it has to be quoted (an unquoted leading '/' would otherwise be
 // misread as introducing a qualifier immediately), with /HOST trailing it
 // space-separated, exactly like the design doc's own quoted SOURCE

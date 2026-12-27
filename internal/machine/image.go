@@ -20,8 +20,8 @@ import (
 // This handles image_load/image_fixup and the IHD/IHI/ISD/IAF struct definitions:
 // read each struct's fields directly at their documented byte
 // offsets -- matching the precedent already set by internal/rms's own port
-// of FAB/RAB field access (docs/planning/PHASE-22.md), which has the same
-// "declarative offset table in C, direct typed reads in Go" relationship.
+// of FAB/RAB field access (docs/planning/PHASE-22 - ODS2.md), which has the
+// same "declarative offset table in C, direct typed reads in Go" relationship.
 
 // ICB flag bits, matching imgdef.h's ICB_* constants.
 const (

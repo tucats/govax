@@ -17,7 +17,7 @@ import (
 // 10), so a LABEL variable is a LabelValue of 8 bytes. GOTO goes to a
 // label constant, to an element of a label array by a computed subscript
 // (a CASEL table), or through a LABEL variable; a GOTO out of the block it
-// is in must unwind the blocks between, Phase 127's (NOTIMPL here).
+// is in unwinds the blocks between when the program runs (PLIG$GOTO).
 
 // labelType is a LABEL value's type.
 var labelType = Type{Kind: LabelValue}

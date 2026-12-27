@@ -5,10 +5,10 @@
 //
 // The system volume (docs/planning/PHASE-87 - system volume.md) holds STARTUP.COM,
 // the grammars and help files, the kernel's sources, and the libraries.
-// Without one, the files are found as docs/planning/PHASE-15.md describes: the
-// name exactly as given, then the directories of the repeatable --path
-// flag, in order; an embedded copy of the required startup files
-// (internal/bootdata) is always the last, implicit search location, so
+// Without one, the files are found as docs/planning/PHASE-15 - host system
+// ux.md describes: the name exactly as given, then the directories of the
+// repeatable --path flag, in order; an embedded copy of the required startup
+// files (internal/bootdata) is always the last, implicit search location, so
 // "govax" still boots correctly with no testdata/ checkout nearby.
 package main
 
@@ -150,10 +150,10 @@ func isLimitStop(err error) bool {
 // in place of the real os.Stdin, as a pipe is — tests pass a
 // controlled reader so startup can be exercised deterministically without
 // depending on the test process's own stdin. instructionLimit/timeLimit are
-// -instruction-limit/-time-limit (docs/planning/PHASE-15.md's sub-phase 2), applied
-// only once STARTUP.COM's own startup script has finished running — a limit
-// meant to catch a runaway *user* program shouldn't also cut short the
-// emulator's own boot sequence.
+// -instruction-limit/-time-limit (docs/planning/PHASE-15 - host system ux.md's
+// sub-phase 2), applied only once STARTUP.COM's own startup script has finished
+// running — a limit meant to catch a runaway *user* program shouldn't also cut
+// short the emulator's own boot sequence.
 func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.Writer, in io.ReadCloser, args []string) error {
 	// Squirrel away the command line arguments.
 	argText := strings.Builder{}

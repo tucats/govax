@@ -9,7 +9,8 @@ import (
 // (Terminal.reader), kept so successive reads don't lose bytes already
 // buffered ahead. Every process reading the same terminal shares its
 // one buffer, so what one process's read took ahead is there for the next
-// process's (docs/planning/PHASE-46.md, subtask 7). A process with no terminal reads the end of the input.
+// process's (docs/planning/PHASE-46 - interprocess comm.md, subtask 7). A process with no terminal reads
+// the end of the input.
 func (env *Environment) consoleReader() *bufio.Reader {
 	if env.terminal == nil {
 		return bufio.NewReader(strings.NewReader(""))

@@ -5,11 +5,11 @@ import (
 	"os"
 )
 
-// Host file sharing (docs/planning/PHASE-49.md, subtask 11, moved here
-// from internal/rms in Phase 156): the arbitration RMS applies to a
-// volume's files, for the host files programs open. The rule is the File
-// Applications guide's per-operation one (section 7.1.2, Tables 7-3 and
-// 7-4): an open asks for the record operations its access names and lets
+// Host file sharing (docs/planning/PHASE-49 - record updates and locks.md,
+// subtask 11, moved here from internal/rms in Phase 156): the arbitration RMS
+// applies to a volume's files, for the host files programs open. The rule is
+// the File Applications guide's per-operation one (section 7.1.2, Tables 7-3
+// and 7-4): an open asks for the record operations its access names and lets
 // others do those its sharing names, and may join the file's other
 // openers only if each allows the other's; otherwise RMS$_FLK. A host
 // file has no file ID, so a file is known by its identity on the host

@@ -2,9 +2,10 @@ package asm
 
 import "strings"
 
-// This file records what a MACRO listing (MACRO/LIST, docs/planning/PHASE-29.md)
-// shows for each source line, as the line is assembled. A later step lays
-// the recorded lines out as the listing's pages.
+// This file records what a MACRO listing (MACRO/LIST,
+// docs/planning/PHASE-29 - MACRO 32 listings.md) shows for each source line, as
+// the line is assembled. A later step lays the recorded lines out as the
+// listing's pages.
 //
 // The assembler makes one pass, and finishes a forward reference only
 // once its symbol is defined (often lines later), or at the end of the

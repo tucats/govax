@@ -1,6 +1,6 @@
 # The Phase 56 probe: LIBRTL's date and time routines
 
-These fixtures are `docs/PHASE-56 - LIB date and time.md`'s subtask 8.
+These fixtures are `docs/planning/PHASE-56 - LIB date and time.md`'s subtask 8.
 One MACRO program calls every routine the phase adds, case by case, and
 prints what each returned, signaled, and stored. Run on VMS, it settles
 the choices the phase doc's survey and progress log marked unconfirmed.

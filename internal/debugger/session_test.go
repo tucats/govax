@@ -10,9 +10,10 @@ import (
 	"github.com/tucats/govax/internal/registers"
 )
 
-// Tests of the session's lifetime under run control (docs/planning/PHASE-42.md,
-// Decision 2): a run that ends by itself leaves the console prompt; a run
-// the debugger stops opens a session, whose commands are the debugger's.
+// Tests of the session's lifetime under run control
+// (docs/planning/PHASE-42 - debugger package.md, Decision 2): a run that ends
+// by itself leaves the console prompt; a run the debugger stops opens a
+// session, whose commands are the debugger's.
 
 // newRoutedSession is a console with both grammars and a debugger, whose
 // lines go through the console dispatcher's routing, as the front end's do.

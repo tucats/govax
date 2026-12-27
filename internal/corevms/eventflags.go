@@ -8,11 +8,11 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// Event flags (docs/planning/PHASE-26.md). A process has 128 event flags in four
-// 32-flag clusters: clusters 0 and 1 (flags 0-63) are local to the process
-// (Process.LocalEventFlags), and clusters 2 and 3 (flags 64-127) are
-// common event flag clusters, named and shared by the processes in a UIC
-// group, that the process reaches only after associating one with the
+// Event flags (docs/planning/PHASE-26 - more system services.md). A process has
+// 128 event flags in four 32-flag clusters: clusters 0 and 1 (flags 0-63) are
+// local to the process (Process.LocalEventFlags), and clusters 2 and 3 (flags
+// 64-127) are common event flag clusters, named and shared by the processes in
+// a UIC group, that the process reaches only after associating one with the
 // cluster number through $ASCEFC.
 
 // Status codes the event-flag services return.

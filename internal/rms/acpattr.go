@@ -10,7 +10,8 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// File attributes through the ACP (docs/planning/PHASE-26.md subtask 42).
+// File attributes through the ACP (docs/planning/PHASE-26 - more system
+// services.md subtask 42).
 //
 // # What "attributes" are
 //

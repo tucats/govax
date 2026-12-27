@@ -22,13 +22,13 @@ const (
 	Facility = 0x1FF << FacilityPosition
 	Reserved = 0x7 << ReservedPosition
 
-	// Well known faciity codes.
+	// Well known facility codes.
 	SYSFacility   = 0  // System and system service facility
 	RMSFacility   = 1  // RMS (file I/O) facility
 	CLIFacility   = 2  // Command line or DCL errors
 	DBGFacility   = 3  // Messages from the debugger
-	LIBFacility   = 6  // MEssages from the LIBRTL shims and runtimes
-	CREFacility   = 7  // The CREATE command (docs/planning/PHASE-34.md)
+	LIBFacility   = 6  // Messages from the LIBRTL shims and runtimes
+	CREFacility   = 7  // The CREATE command (docs/planning/PHASE-34 - CREATE DIR.md)
 	MOUNTFacility = 8  // The MOUNT command and the startup default volume
 	LIBRFacility  = 9  // The LIBRARY command, as VMS's LIBRARIAN names itself
 	EDITFacility  = 10 // The EDIT command and SET EDITOR
@@ -49,7 +49,7 @@ const (
 )
 
 const (
-	// Constant descriptive names for the severify field.
+	// Constant descriptive names for the severity field.
 	SYS_Warning = "WARNING"
 	SYS_Success = "SUCCESS"
 	SYS_Error   = "ERROR"
@@ -59,7 +59,7 @@ const (
 
 // Well known error codes are constructed from a facility, message, and
 // severity, and are catalogued by facility in codes_*.go (codes_sys.go,
-// codes_cli.go, codes_vax.go, codes_lib.go, codes_rms.go). Each of those
+// codes_rms.go, codes_mount.go, and so on). Each of those
 // files defines its own private (lower-case) block of sequential message
 // ID numbers -- an implementation detail used only to build the composite
 // codes below and to call DefineMessage -- plus the exported, fully
@@ -78,7 +78,7 @@ const (
 // encodes the severity, facility, and message ID of the error. The arguments are a list of
 // 32-bit values that provide additional context for the error. The error string will indicate
 // if the argument value is a hex constant ("!X"), a decimal constant ("!D"), or a string ("!S").
-// String vlaues are addresses of a value in memory, which is expected to be a null-terminated
+// String values are addresses of a value in memory, which is expected to be a null-terminated
 // string.
 //
 // The string representation of the error will include the facility name, message name, and

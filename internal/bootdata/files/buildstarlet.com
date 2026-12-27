@@ -1,6 +1,6 @@
 $!  BUILDSTARLET.COM - builds STARLET.MLB, govax's system macro library, from
 $!  its sources in SYS$SOURCES, and installs it as SYS$LIBRARY:STARLET.MLB
-$!  (docs/PHASE-87 - system volume.md).
+$!  (docs/planning/PHASE-87 - system volume.md).
 $!
 $!  STARLET.MAR holds the system service and RMS macros, STARLETDEF.MAR
 $!  the $xxxDEF definition macros. MACRO looks in SYS$LIBRARY:STARLET.MLB

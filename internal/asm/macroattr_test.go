@@ -6,9 +6,9 @@ import (
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
-// Tests for docs/planning/PHASE-28.md subtask 2: created local labels, \symbol
-// values, .NARG, .NCHR, .NTYPE, and the string operators. Most follow the
-// VAX MACRO manual's own examples.
+// Tests for docs/planning/PHASE-28 - MACRO32 macros.md subtask 2: created local
+// labels, \symbol values, .NARG, .NCHR, .NTYPE, and the string operators. Most
+// follow the VAX MACRO manual's own examples.
 
 // TestCreatedLocalLabels is §4.7's POSITIVE: a blank ?L1 gets 30000$,
 // then 30001$, and a given one is used as it is.

@@ -254,9 +254,9 @@ func TestEmulMtprSirrDeliversImmediatelyWhenAboveCurrentIPL(t *testing.T) {
 
 // TestEmulMtprTbiaInvalidatesTB matches emul_procreg.c's own TBIA case
 // (invalidate_tb()): a real full flush of the translation buffer, wired up
-// as of Phase 21 (see docs/planning/PHASE-21.md) -- TBIA/TBIS are not stored into
-// the register array either way (the C source's switch case has no
-// fallthrough to its default `vax.preg[reg] = value`), which this test
+// as of Phase 21 (see docs/planning/PHASE-21 - TB and STC.md) -- TBIA/TBIS are
+// not stored into the register array either way (the C source's switch case has
+// no fallthrough to its default `vax.preg[reg] = value`), which this test
 // keeps checking alongside the real invalidation.
 func TestEmulMtprTbiaInvalidatesTB(t *testing.T) {
 	e := kernelEngine()

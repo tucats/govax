@@ -1,6 +1,6 @@
 # The Phase 67 probe: the address space
 
-These fixtures are `docs/PHASE-67 - address space under paging.md`'s
+These fixtures are `docs/planning/PHASE-67 - address space under paging.md`'s
 subtask 9: the VMS run that settles what the phase's progress log left
 unconfirmed (the doc's "The probe's cases" lists the questions). One
 MACRO program, linked twice, reads the process's address space items

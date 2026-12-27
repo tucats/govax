@@ -7,10 +7,10 @@ import (
 	"github.com/tucats/ods2/volume"
 )
 
-// The record operations past $GET and $PUT (docs/planning/PHASE-49.md, subtasks
-// 2 and 3): $FIND, $UPDATE, $TRUNCATE, $DELETE, and $REWIND, on the
-// stream context stream.go keeps. Their rules are the RMS Reference
-// Manual's and the Guide to OpenVMS File Applications' (sections 8.2
+// The record operations past $GET and $PUT (docs/planning/PHASE-49 - record
+// updates and locks.md, subtasks 2 and 3): $FIND, $UPDATE, $TRUNCATE, $DELETE,
+// and $REWIND, on the stream context stream.go keeps. Their rules are the RMS
+// Reference Manual's and the Guide to OpenVMS File Applications' (sections 8.2
 // and 8.6); the phase doc's survey lists them, and which of govax's
 // choices VMS hasn't confirmed.
 

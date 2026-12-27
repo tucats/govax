@@ -45,9 +45,9 @@ func runFixture(t *testing.T, c *Console, name string) func(string) uint32 {
 }
 
 // TestConditions_assembledProgram runs testdata/asm/conditions.asm
-// (docs/planning/PHASE-26.md subtask 31): an access violation that one frame's
-// handler resignals and its caller's continues, and a subscript range
-// trap.
+// (docs/planning/PHASE-26 - more system services.md subtask 31): an access
+// violation that one frame's handler resignals and its caller's continues, and
+// a subscript range trap.
 func TestConditions_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)
@@ -84,8 +84,9 @@ func TestConditions_assembledProgram(t *testing.T) {
 }
 
 // TestConditionExit_assembledProgram runs testdata/asm/condition_exit.asm
-// (docs/planning/PHASE-26.md subtask 31): an access violation no handler takes is
-// reported by the catch-all and ends the image through $EXIT.
+// (docs/planning/PHASE-26 - more system services.md subtask 31): an access
+// violation no handler takes is reported by the catch-all and ends the image
+// through $EXIT.
 func TestConditionExit_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)
@@ -113,9 +114,9 @@ func TestConditionExit_assembledProgram(t *testing.T) {
 }
 
 // TestExceptionVectors_assembledProgram runs
-// testdata/asm/exception_vectors.asm (docs/planning/PHASE-26.md subtask 32):
-// primary, secondary, and last-chance vectors set and cleared by
-// $SETEXV.
+// testdata/asm/exception_vectors.asm (docs/planning/PHASE-26 - more system
+// services.md subtask 32): primary, secondary, and last-chance vectors set and
+// cleared by $SETEXV.
 func TestExceptionVectors_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)
@@ -148,9 +149,9 @@ func TestExceptionVectors_assembledProgram(t *testing.T) {
 }
 
 // TestSignals_assembledProgram runs testdata/asm/signals.asm
-// (docs/planning/PHASE-26.md subtask 33): LIB$SIGNAL continued by a handler and
-// by the catch-all, LIB$ESTABLISH/LIB$REVERT, LIB$MATCH_COND, and a
-// LIB$STOP a handler can't continue.
+// (docs/planning/PHASE-26 - more system services.md subtask 33): LIB$SIGNAL
+// continued by a handler and by the catch-all, LIB$ESTABLISH/LIB$REVERT,
+// LIB$MATCH_COND, and a LIB$STOP a handler can't continue.
 func TestSignals_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)
@@ -191,8 +192,8 @@ func TestSignals_assembledProgram(t *testing.T) {
 }
 
 // TestUnwind_assembledProgram runs testdata/asm/unwind.asm
-// (docs/planning/PHASE-26.md subtask 34): LIB$SIG_TO_RET, and $UNWIND with a depth
-// and a new PC past a LIB$STOP.
+// (docs/planning/PHASE-26 - more system services.md subtask 34): LIB$SIG_TO_RET,
+// and $UNWIND with a depth and a new PC past a LIB$STOP.
 func TestUnwind_assembledProgram(t *testing.T) {
 	t.Parallel()
 	c := newBootableConsole(t)

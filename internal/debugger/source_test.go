@@ -8,8 +8,9 @@ import (
 )
 
 // Tests of the source lines the debugger shows below a break or a step
-// (docs/planning/PHASE-42.md, subtask 8). The expected text is what the VMS 7.3
-// debugger showed in the probe's logs (testdata/dbgcmd/vax/*.dlg).
+// (docs/planning/PHASE-42 - debugger package.md, subtask 8). The expected text
+// is what the VMS 7.3 debugger showed in the probe's logs
+// (testdata/dbgcmd/vax/*.dlg).
 
 // sourceSession is the probe session with SET SOURCE pointing at the
 // directory that holds DBGCMD.MAR, which the image's debug symbols name

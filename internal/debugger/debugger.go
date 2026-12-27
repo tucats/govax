@@ -359,7 +359,7 @@ func (d *Debugger) Prompt() string {
 }
 
 // Start begins a session, or runs what the activation names under the
-// debugger (docs/planning/PHASE-42.md, Decision 2).
+// debugger (docs/planning/PHASE-42 - debugger package.md, Decision 2).
 //
 //   - ActivateAttach just opens the session: the DBG> prompt on the
 //     machine as it stands.

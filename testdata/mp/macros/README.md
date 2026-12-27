@@ -119,7 +119,7 @@ real MACRO assembled without error, in both rounds.
 
 `r8_purgws.mar` (gen.go's `r8Services`, round 4's method): `$PURGWS`, the
 one working set service govax's STARLET had no macro for
-(`docs/PHASE-63 - working sets.md`). It ran on 2026-10-16 from Phase 63's
+(`docs/planning/PHASE-63 - working sets.md`). It ran on 2026-10-16 from Phase 63's
 probe volume (`../../pg63`, whose `pg63.com` runs `MACROS8.COM`), on VMS
 V7.1; its log (`vax/macros8.log`, audited by the author) shows errors only
 for the two calls without INADR, which is required, and govax's

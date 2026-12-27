@@ -1,6 +1,6 @@
 # The Phase 90 probe: VMS help
 
-These fixtures are `docs/PHASE-90 - VMS help.md`'s probe (subtask 2). They
+These fixtures are `docs/planning/PHASE-90 - VMS help.md`'s probe (subtask 2). They
 ask VMS 7.1 how LIBRARY/HELP builds help libraries, how HELP finds and shows
 topics and prompts for more, how the debugger's HELP finds its library, and
 what the LBR$ routines do. Every question is asked of **help modules written

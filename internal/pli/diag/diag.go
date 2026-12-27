@@ -85,7 +85,7 @@ func (p Position) fileName() string {
 // Message is one reported problem.
 type Message struct {
 	Severity Severity
-	Ident    string // the message's identifier: UNDECLARED
+	Ident    string // the message's identifier: UNDECLCALL
 	Text     string // its text, with the arguments filled in
 	Pos      Position
 }

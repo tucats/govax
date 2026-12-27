@@ -10,10 +10,10 @@ import (
 	"github.com/tucats/ods2/filespec"
 )
 
-// This file is RMS's use of the logical-name database (docs/planning/PHASE-25.md
-// subtask 7): translating a file specification's logical names, applying
-// the default device (SYS$DISK) and directory, and fanning a search list
-// out into the specs it stands for.
+// This file is RMS's use of the logical-name database
+// (docs/planning/PHASE-25 - logical names.md subtask 7): translating a file
+// specification's logical names, applying the default device (SYS$DISK) and
+// directory, and fanning a search list out into the specs it stands for.
 //
 // How the fields of a name are filled in is name processing's own affair
 // (name.go); this file is its face toward the DCL utilities, which take Go

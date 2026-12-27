@@ -36,11 +36,11 @@ type Field struct {
 // reserved/padding fields (fabdef$$_fill_*) are omitted, since they have no
 // real name a program could set by keyword.
 //
-// Verified two independent ways during docs/planning/PHASE-24.md's planning (neither
-// aware of the other's numbers until compared): once by hand, once by a
-// research agent working from the same header — both derivations agree on
-// every field, and both running totals land exactly on the header's own
-// documented FAB$K_BLN/FAB$C_BLN (80). Both also reproduce every offset
+// Verified two independent ways during docs/planning/PHASE-24 - RAB and FAB.md's
+// planning (neither aware of the other's numbers until compared): once by hand,
+// once by a research agent working from the same header — both derivations
+// agree on every field, and both running totals land exactly on the header's
+// own documented FAB$K_BLN/FAB$C_BLN (80). Both also reproduce every offset
 // internal/rms/fab.go's own pre-existing, separately-verified (against a
 // real VMS 7.3 system) subset exactly, which is itself strong independent
 // confirmation of the alignment-derivation method.

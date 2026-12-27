@@ -8,10 +8,11 @@ import (
 	"github.com/tucats/govax/internal/symtab"
 )
 
-// Names from the loaded images' debug symbol tables (docs/planning/PHASE-41.md,
-// subtask 11): imageNames resolves a typed name to an address for the
-// expression evaluator, and consoleSymbolizer names an address for the
-// disassembler, as the VMS debugger names them.
+// Names from the loaded images' debug symbol tables
+// (docs/planning/PHASE-41 - symbolic disassembly.md, subtask 11): imageNames
+// resolves a typed name to an address for the expression evaluator, and
+// consoleSymbolizer names an address for the disassembler, as the VMS debugger
+// names them.
 
 // imageNames is the evaluator's DebugNames: the debug symbol tables of
 // every image RUN loaded (ICB.Debug), main image first.

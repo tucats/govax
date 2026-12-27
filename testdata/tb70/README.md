@@ -1,6 +1,6 @@
 # The Phase 70 probe: traceback
 
-These fixtures are `docs/PHASE-70 - traceback.md`'s subtask 1. They ask
+These fixtures are `docs/planning/PHASE-70 - traceback.md`'s subtask 1. They ask
 VMS what an unhandled condition prints, and when:
 
 - the traceback facility's symbolic stack dump
@@ -40,7 +40,7 @@ further.
 
 `tb70.com` takes an optional P1, the list of parts to run (`"S,A,O"`);
 VMS's run gives none. govax's own dry run left part H out
-(`docs/PHASE-70 - traceback.md`'s side findings: govax looped on it,
+(`docs/planning/PHASE-70 - traceback.md`'s side findings: govax looped on it,
 until subtask 3).
 
 ## The VAX run
@@ -94,7 +94,7 @@ writing nothing to SYS$OUTPUT first, then a line). On the same volume:
 Round 1: 2026-10-21, OpenVMS V7.1 on simh's VAX 8600, the volume on
 DUA1. MACRO and LINK had no messages; every part ran. Round 2: the same
 day, on the same system and volume; every part ran.
-`docs/PHASE-70 - traceback.md`'s Part A has the answers ("The probe's
+`docs/planning/PHASE-70 - traceback.md`'s Part A has the answers ("The probe's
 answers").
 
 `TestTB70Oracle` (`internal/console/tb70oracle_test.go`) does on govax

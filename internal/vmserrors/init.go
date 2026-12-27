@@ -3,8 +3,8 @@ package vmserrors
 // Messages maps a fully constructed status code to its VMS-style message
 // text (including the "FAC$NAME, " prefix), as registered by DefineMessage.
 // Populated by each codes_*.go file's own init(), grouped by facility for
-// ease of locating a particular message (codes_sys.go, codes_cli.go,
-// codes_vax.go, codes_lib.go, codes_rms.go).
+// ease of locating a particular message (codes_sys.go, codes_rms.go,
+// codes_mount.go, and so on).
 var Messages = map[uint32]string{}
 
 // DefineMessage registers the display text for a status code: fac is the

@@ -1147,9 +1147,8 @@ func (g *routineGen) switchTable(t *ir.Switch) {
 }
 
 // jumpVia writes a JumpVia: the LABEL value's address into a register; its
-// frame compared with FP, a nonlocal GOTO (another activation's) stopping
-// the program through PLIG$ERROR until Phase 127; then JMP to the
-// statement.
+// frame compared with FP, a nonlocal GOTO (another activation's) made by
+// the run-time library (ir.GotoRtn); then JMP to the statement.
 func (g *routineGen) jumpVia(t *ir.JumpVia) {
 	at := g.address(g.fitMem(t.At, g.room()))
 	local := g.newLabel()

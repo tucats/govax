@@ -8,11 +8,11 @@ import (
 )
 
 // Tests of STEP and SET/SHOW STEP as the VMS debugger has them
-// (docs/planning/PHASE-42.md, subtask 7), against the session the VMS 7.3 debugger
-// ran on the probe's DBGCMD image (testdata/dbgcmd/vax/step.dlg). The
-// log also shows the source line after each step (subtask 8) and SHOW
-// CALLS and EXAMINE (later subtasks); these tests check the lines STEP
-// itself prints.
+// (docs/planning/PHASE-42 - debugger package.md, subtask 7), against the session
+// the VMS 7.3 debugger ran on the probe's DBGCMD image
+// (testdata/dbgcmd/vax/step.dlg). The log also shows the source line after each
+// step (subtask 8) and SHOW CALLS and EXAMINE (later subtasks); these tests
+// check the lines STEP itself prints.
 
 // stepStep is one command of the session and the exact output it prints.
 type stepStep struct{ command, want string }

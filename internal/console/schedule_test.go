@@ -9,10 +9,11 @@ import (
 )
 
 // TestScheduler_oneProcessRun runs the FORTH interpreter with the
-// scheduler installed (vax.process.scheduler on, docs/planning/PHASE-44.md) and a
-// short quantum, so its one process meets many quantum ends, and checks
-// that the session is the same as without the scheduler, and that the
-// scheduler charged the run's instructions to process 1.
+// scheduler installed (vax.process.scheduler on,
+// docs/planning/PHASE-44 - scheduler.md) and a short quantum, so its one
+// process meets many quantum ends, and checks that the session is the same as
+// without the scheduler, and that the scheduler charged the run's instructions
+// to process 1.
 func TestScheduler_oneProcessRun(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

@@ -14,8 +14,8 @@ import (
 )
 
 // This file implements the console MOUNT/DISMOUNT commands
-// (docs/planning/PHASE-22.md, subtask 12) — the operator-facing half of "attach a
-// disk-image container file to a device name". The interesting work
+// (docs/planning/PHASE-22 - ODS2.md, subtask 12) — the operator-facing half of
+// "attach a disk-image container file to a device name". The interesting work
 // (actually opening the container and reading its ODS-2 volume structure)
 // already lives in the sibling internal/rms package's MountTable
 // (mount.go, built in subtask 4); this file is a thin, console-specific
@@ -51,7 +51,7 @@ import (
 //     normally populated by an explicit DEFINE/DEVICE command), Mount
 //     auto-creates one classed as a disk, matching real VMS's own
 //     "MOUNT is how a lot of operators first make a device exist at all"
-//     workflow — see docs/planning/PHASE-22.md's "Device model" design decision.
+//     workflow — see docs/planning/PHASE-22 - ODS2.md's "Device model" design decision.
 //     This only happens after the mount itself succeeds, so a failed
 //     MOUNT (bad path, corrupt volume, ...) never leaves a phantom disk
 //     device behind for a device name nothing is actually attached to.
@@ -73,9 +73,9 @@ import (
 // itself instead of guessing from a string.
 //
 // device may be a logical name ("DISK:") and is translated first; a
-// leading "_" suppresses that (docs/planning/PHASE-25.md). Once mounted, the
-// volume's label is defined as the logical name DISK$label, as VMS's
-// MOUNT does, so DISK$label:[DIR]FILE reaches it: in the system table for
+// leading "_" suppresses that (docs/planning/PHASE-25 - logical names.md). Once
+// mounted, the volume's label is defined as the logical name DISK$label, as
+// VMS's MOUNT does, so DISK$label:[DIR]FILE reaches it: in the system table for
 // a system volume, as Mount's are (volumeNameTable).
 func (c *Context) Mount(device, path string, write bool) error {
 	return c.mountAs(device, path, write, rms.Ownership{})

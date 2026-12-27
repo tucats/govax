@@ -757,10 +757,10 @@ func (s *sharer) startSearch(spec string) {
 	}
 }
 
-// TestSharing_searchNewSubdirectory (docs/planning/PHASE-49.md, subtask 11): a
-// wildcard directory search sees a subdirectory made after it began, if
-// the subdirectory comes later in its walk, and not one made behind its
-// place; no directory is searched twice.
+// TestSharing_searchNewSubdirectory (docs/planning/PHASE-49 - record updates
+// and locks.md, subtask 11): a wildcard directory search sees a subdirectory
+// made after it began, if the subdirectory comes later in its walk, and not one
+// made behind its place; no directory is searched twice.
 func TestSharing_searchNewSubdirectory(t *testing.T) {
 	p, mounts := newSharers(t, 1)
 	a := p[0]

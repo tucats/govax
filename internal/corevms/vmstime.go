@@ -10,10 +10,10 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// The VMS time services (docs/planning/PHASE-26.md subtasks 12, 13, and 20):
-// $GETTIM reads the system clock, $ASCTIM/$BINTIM convert between binary
-// times and the text forms VMS prints and accepts, and $NUMTIM breaks a
-// binary time into numbers.
+// The VMS time services (docs/planning/PHASE-26 - more system services.md
+// subtasks 12, 13, and 20): $GETTIM reads the system clock, $ASCTIM/$BINTIM
+// convert between binary times and the text forms VMS prints and accepts, and
+// $NUMTIM breaks a binary time into numbers.
 //
 // A VMS time is a signed 64-bit count of 100-nanosecond "ticks":
 //

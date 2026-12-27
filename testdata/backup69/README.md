@@ -1,6 +1,6 @@
 # Phase 69's save sets
 
-`docs/PHASE-69 - backup save sets.md` is the phase; its Part A describes
+`docs/planning/PHASE-69 - backup save sets.md` is the phase; its Part A describes
 the save set format as these files show it.
 
 ## The probe (subtask 2)

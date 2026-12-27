@@ -141,8 +141,7 @@ func (d *Dispatcher) Dispatch(line string) error {
 // so the front end doesn't print the first one again.
 //
 // An error that isn't a bad word (a missing parameter, say) is returned
-// unchanged, for now; the subtasks that add commands choose their
-// messages.
+// unchanged.
 func (d *Dispatcher) parseError(line string, err error) error {
 	if !errors.Is(err, vmserrors.New(vmserrors.CLI_UNRECOGNIZED)) &&
 		!errors.Is(err, vmserrors.New(vmserrors.CLI_AMBIGUOUS)) {

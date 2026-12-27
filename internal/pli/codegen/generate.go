@@ -117,8 +117,8 @@ func Generate(w *macgen.Writer, prog *ir.Program, source []*source.Line, joined 
 type Options struct {
 	// Improve, when it isn't nil, is run on each routine's instructions
 	// before they are written: /OPTIMIZE's instruction passes (package
-	// opt's Improve). It is a function value because opt imports codegen's
-	// neighbours, and the driver, not codegen, knows whether to optimize.
+	// opt's Improve). It is a function value because opt imports codegen,
+	// and the driver, not codegen, knows whether to optimize.
 	Improve func(*macgen.Code)
 
 	// Optimize is /OPTIMIZE: the code generator may choose the shorter
@@ -217,8 +217,7 @@ func (g *routineGen) writeMap(w *macgen.Writer) {
 }
 
 // writeData writes the routine's constant data in $PDATA, the longword
-// items first (descriptors, PUT control blocks, binary and floating
-// constants) and the
+// items first (descriptors, binary and floating constants) and the
 // byte strings after them, so the longwords are aligned. size is the
 // section's size before the routine's data, and the size after is
 // returned: a routine's data starts on a longword, by .ALIGN if the one

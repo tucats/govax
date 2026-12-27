@@ -2,7 +2,7 @@
 	.IDENT	/V1.0/
 ;
 ; The I, O, Z, and L edit descriptors (the 1988 VAX FORTRAN Language
-; Reference Manual, 8.3.3 to 8.3.5 and 8.3.9; docs/PHASE-80 - FORTRAN
+; Reference Manual, 8.3.3 to 8.3.5 and 8.3.9; docs/planning/PHASE-80 - FORTRAN
 ; formatted IO.md, subtask 5), both ways, and Fortran 90's B, which is O and
 ; Z in binary (the standard's 10.5.1.1; docs/planning/PHASE-109 - Fortran 90
 ; IO.md), its width always given. FTN_FORMAT's walk finds the data

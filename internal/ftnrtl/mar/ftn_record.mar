@@ -3,7 +3,7 @@
 ;
 ; Two statements on a file's records that move no data (the 1988 VAX FORTRAN
 ; Language Reference Manual, 9.7 and 9.8) are one call each, by the compiler
-; (docs/PHASE-81 - FORTRAN files.md, Decision 4):
+; (docs/planning/PHASE-81 - FORTRAN files.md, Decision 4):
 ;
 ;	FTN$DELETE(control block, unit)		DELETE (u): the current record
 ;	FTN$DELETE_D(control block, unit, record) DELETE (u,REC=r), DELETE (u'r)

@@ -31,7 +31,7 @@ import (
 // it was defined.
 
 // The configuration keys for RAM disks (HELP CONFIGURATION KEYS); each is
-// in cmd/govax's validConfigs.
+// in cmd/govax's configKeys.
 const (
 	// RAMDiskSizeSetting is a disk's size, in blocks, when DEFINE/DEVICE
 	// gives no /MAXBLOCK.
@@ -54,7 +54,7 @@ const (
 	DefaultRAMDiskUser  = 65536
 )
 
-// RAMDiskKeys returns the RAM disk keys, for cmd/govax's validConfigs and
+// RAMDiskKeys returns the RAM disk keys, for cmd/govax's configKeys and
 // its audit, which checks each with ParseRAMDiskBlocks.
 func RAMDiskKeys() []string {
 	return []string{RAMDiskSizeSetting, RAMDiskLimitSetting, RAMDiskUserSetting}

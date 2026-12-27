@@ -6,9 +6,10 @@ import (
 	"github.com/tucats/ods2/ondisk"
 )
 
-// SysParse implements SYS$PARSE (docs/planning/PHASE-33.md, subtask 2): it runs
-// name processing on a FAB's file name (name.go) and reports the expanded
-// specification in the FAB's NAM block, without looking for the file.
+// SysParse implements SYS$PARSE (docs/planning/PHASE-33 - NAM and XAB.md,
+// subtask 2): it runs name processing on a FAB's file name (name.go) and
+// reports the expanded specification in the FAB's NAM block, without looking
+// for the file.
 //
 // From the RMS Reference Manual's $PARSE description. The inputs are the
 // FAB's FNA/FNS, DNA/DNS, FOP's OFP bit, and NAM,

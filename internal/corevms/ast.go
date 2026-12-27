@@ -7,7 +7,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// AST delivery: the RTL's half (docs/planning/PHASE-26.md subtask 15).
+// AST delivery: the RTL's half (docs/planning/PHASE-26 - more system
+// services.md subtask 15).
 //
 // # ASTs in brief
 //
@@ -98,12 +99,12 @@ import (
 // # Changing mode
 //
 // Each access mode has its own stack. When the AST's mode is more
-// privileged than the CPU's (docs/planning/PHASE-26.md subtask 22), NextAST first
-// switches the CPU into it, as VMS does: the current stack pointer is
-// saved in the current mode's stack-pointer register (USP, SSP, ESP),
-// PSL<CUR_MOD> becomes the AST's mode, PSL<PRV_MOD> the interrupted one,
-// and SP the AST mode's saved stack pointer (KSP, ...). The frame then goes
-// on that stack, holding the interrupted, less privileged PSL. The AST
+// privileged than the CPU's (docs/planning/PHASE-26 - more system services.md
+// subtask 22), NextAST first switches the CPU into it, as VMS does: the current
+// stack pointer is saved in the current mode's stack-pointer register (USP,
+// SSP, ESP), PSL<CUR_MOD> becomes the AST's mode, PSL<PRV_MOD> the interrupted
+// one, and SP the AST mode's saved stack pointer (KSP, ...). The frame then
+// goes on that stack, holding the interrupted, less privileged PSL. The AST
 // exit sees that PSL's mode and switches back the same way, the
 // equivalent of REI. An AST exit never switches to a *more* privileged
 // mode than the AST's: a routine that forges its frame can't gain

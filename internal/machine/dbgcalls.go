@@ -7,10 +7,11 @@ import (
 	"github.com/tucats/govax/internal/registers"
 )
 
-// SHOW CALLS as the VMS debugger shows it (docs/planning/PHASE-41.md, subtask 12,
-// Decision 6): one row per call frame, naming the module, routine, and
-// line each frame's PC is in, from the loaded images' debug symbol
-// tables. The probe's sessions (testdata/dbg/vax/*.dlg) show the layout:
+// SHOW CALLS as the VMS debugger shows it (docs/planning/PHASE-41 - symbolic
+// disassembly.md, subtask 12, Decision 6): one row per call frame, naming the
+// module, routine, and line each frame's PC is in, from the loaded images'
+// debug symbol tables. The probe's sessions (testdata/dbg/vax/*.dlg) show the
+// layout:
 //
 //	 module name     routine name      line                rel PC           abs PC
 //	*FAILSUB         SUB2                12               00000005         0000021C

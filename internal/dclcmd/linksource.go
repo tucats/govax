@@ -18,8 +18,8 @@ import (
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
-// This file is where LINK's symbols come from (docs/planning/PHASE-30.md, "Where
-// external symbols come from"). The sources are searched in real LINK's
+// This file is where LINK's symbols come from (docs/planning/PHASE-30 - LINK.md,
+// "Where external symbols come from"). The sources are searched in real LINK's
 // order:
 //
 //  0. govax's CLI$INTERFACE module (clirtn.go), for the CLI$ routines,
@@ -34,7 +34,7 @@ import (
 //  3. govax's own tables, which need no VMS files: the shareable images'
 //     global symbol tables captured in vmsdef.SharedImages and
 //     vmsdef.ImageSymbols, and STARLET.OLB's definition modules' symbols
-//     captured in vmsdef.LibrarySymbols (docs/planning/PHASE-31.md), and
+//     captured in vmsdef.LibrarySymbols (docs/planning/PHASE-31 - clean room.md), and
 //     govax's own constants (vmsdef.GovaxDefinitions); the routines
 //     the shims stand for (shimTable) in images not captured; and the
 //     system services at their addresses in the P1 vector. Before them,

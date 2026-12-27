@@ -17,8 +17,8 @@ import (
 )
 
 // analyzeFlags are the analyze subcommand's options, which become the
-// ANALYZE/OBJECT command's qualifiers (docs/planning/PHASE-38.md), or with --image
-// ANALYZE/IMAGE's (docs/planning/PHASE-40.md).
+// ANALYZE/OBJECT command's qualifiers (docs/planning/PHASE-38 - ANALYZE OBJ.md),
+// or with --image ANALYZE/IMAGE's (docs/planning/PHASE-40 - ANALYZE IMAGE.md).
 type analyzeFlags struct {
 	output     bool     // --output, or --output-file
 	outputFile string   // --output-file

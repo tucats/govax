@@ -9,8 +9,8 @@ import (
 )
 
 // This file is the debugger's EXAMINE command in its /INSTRUCTION form
-// (docs/planning/PHASE-42.md, subtask 9; the data forms are subtask 10's, in
-// data.go), and the display modes and radix it follows.
+// (docs/planning/PHASE-42 - debugger package.md, subtask 9; the data forms are
+// subtask 10's, in data.go), and the display modes and radix it follows.
 //
 // The VMS debugger's EXAMINE shows what is at a location. With
 // /INSTRUCTION that is the machine instruction there, laid out as

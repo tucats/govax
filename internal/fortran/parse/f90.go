@@ -7,13 +7,8 @@ import (
 )
 
 // Fortran 90's statements (docs/planning/PHASE-99 - Fortran 90.md, subtask 5).
-// The lexer recognizes every one. The parser made those not compiled yet a
-// PendingStmt, which semantic analysis reports NOTIMPL by name, so a program
-// using WHERE heard "the WHERE statement is not implemented yet" where it
-// was, not a syntax error, and each later phase gave its statements real
-// parsers; since Phase 107's pointer statements every one has its own, and a
-// PendingStmt is left only for the semantic NOTIMPLs that still use one. What
-// this file parses:
+// The lexer recognizes every one, and each has a parser of its own. What this
+// file parses:
 //
 //   - MODULE name, a unit's header, so a module is one unit;
 //   - END PROGRAM name and the rest, checked against the unit they end

@@ -7,7 +7,8 @@ import (
 	"github.com/tucats/govax/internal/registers"
 )
 
-// The null device (docs/planning/PHASE-45.md, subtask 11).
+// The null device (docs/planning/PHASE-45 - create and delete process.md,
+// subtask 11).
 
 func TestNull_qio(t *testing.T) {
 	env, out := fixture()

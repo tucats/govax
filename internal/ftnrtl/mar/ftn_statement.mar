@@ -1,8 +1,8 @@
 	.TITLE	FTN_STATEMENT - FTNRTL's I/O statements
 	.IDENT	/V1.0/
 ;
-; Every FORTRAN I/O statement becomes a call per part (docs/PHASE-74 -
-; FORTRAN plan.md, Decision 12; docs/PHASE-80 - FORTRAN formatted IO.md):
+; Every FORTRAN I/O statement becomes a call per part (docs/planning/PHASE-74 -
+; FORTRAN plan.md, Decision 12; docs/planning/PHASE-80 - FORTRAN formatted IO.md):
 ;
 ;	WRITE (6,10) I, X	CALLS #3,G^FTN$WRITE_SF	(the begin call)
 ;				CALLS #1,G^FTN$IO_ITEM	(I)

@@ -1,7 +1,7 @@
 package rms
 
-// SysDisplay implements SYS$DISPLAY (docs/planning/PHASE-33.md, subtask 5): it
-// reports an open file's attributes again, as $OPEN did.
+// SysDisplay implements SYS$DISPLAY (docs/planning/PHASE-33 - NAM and XAB.md,
+// subtask 5): it reports an open file's attributes again, as $OPEN did.
 //
 // From the RMS Reference Manual's $DISPLAY description. The file is the
 // one FAB$W_IFI names (RMS$_IFI if none). Its attributes go into the FAB

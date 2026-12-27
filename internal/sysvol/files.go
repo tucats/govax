@@ -33,7 +33,7 @@ const (
 const (
 	Root    = "[SYSTEM]"
 	Rooted  = "[SYSTEM.]"        // Root as SYS$SYSROOT's equivalence has it, the root of the names below
-	SysExe  = "[SYSTEM.SYSEXE]"  // SYS$SYSTEM: the page file, the console ROM
+	SysExe  = "[SYSTEM.SYSEXE]"  // SYS$SYSTEM: the page file, the images
 	SysMgr  = "[SYSTEM.SYSMGR]"  // SYS$MANAGER: the startup procedures, the grammars
 	SysHlp  = "[SYSTEM.SYSHLP]"  // SYS$HELP: the help libraries
 	SysLib  = "[SYSTEM.SYSLIB]"  // SYS$LIBRARY and SYS$SHARE: libraries, FTNRTL.EXE, PLIGRTL.EXE

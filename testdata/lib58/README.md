@@ -1,6 +1,6 @@
 # The Phase 58 probe: LIBRTL's file routines and callbacks
 
-These fixtures are `docs/PHASE-58 - LIB callbacks and files.md`'s
+These fixtures are `docs/planning/PHASE-58 - LIB callbacks and files.md`'s
 subtask 8. One MACRO program calls every routine the phase adds, case by
 case, and prints what each returned, signaled, and stored, and what it
 passed the routines the program gave it. Run on VMS, it settles the

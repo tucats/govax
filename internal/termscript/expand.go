@@ -118,8 +118,8 @@ type LoadOptions struct {
 var blockWords = []string{"CASE", "CLEANUP", "FOR", "IF", "PROCEDURE", "RECOVER", "REPEAT", "SETUP", "WAIT"}
 
 // reservedWords may not name a procedure: the block words, the words
-// that close or divide blocks, and the words later phases' statements
-// take (cases and recovery, connections and logins, Decision 17).
+// that close or divide blocks, and the words that the statements for
+// cases, recovery, connections, and logins take (Decision 17).
 var reservedWords = []string{
 	"CALL", "CASE", "CLEANUP", "CONNECT", "CONNECTION", "DISCONNECT", "ELSE", "END",
 	"FOR", "IF", "INCLUDE", "LOGIN", "LOGOUT", "PROCEDURE", "RECOVER", "REPEAT",
