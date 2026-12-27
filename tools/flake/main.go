@@ -104,14 +104,15 @@ func stress(pkg string) (int, error) {
 
 	for range *hogs {
 		go func() {
-			for {
+			// A hog's whole purpose is to take a processor.
+			for { //nolint:staticcheck // SA5002: the loop is meant to spin
 			}
 		}()
 	}
 
 	var (
 		mu               sync.Mutex
-		ran, failed      int
+		ran, failures    int
 		longest          time.Duration
 		wg               sync.WaitGroup
 		ctx, stopRunning = context.WithCancel(context.Background())
@@ -148,7 +149,7 @@ func stress(pkg string) (int, error) {
 				return
 			}
 
-			failed++
+			failures++
 
 			file := filepath.Join(*outDir, fmt.Sprintf("fail-%04d.log", i))
 			_ = os.WriteFile(file, output, 0o644)
@@ -162,9 +163,9 @@ func stress(pkg string) (int, error) {
 
 	wg.Wait()
 	fmt.Printf("%d run, %d failed, the longest %v, %v in all\n",
-		ran, failed, longest.Round(time.Millisecond), time.Since(start).Round(time.Second))
+		ran, failures, longest.Round(time.Millisecond), time.Since(start).Round(time.Second))
 
-	return failed, nil
+	return failures, nil
 }
 
 // runCopy runs the test binary once in its package's directory, in a
@@ -233,15 +234,37 @@ func runCopy(ctx context.Context, binary, dir string) ([]byte, time.Duration, er
 	}
 }
 
-// message matches the line of a failure that says what went wrong.
+// message matches a line of a test's log, a panic, or the race
+// detector's report.
 var message = regexp.MustCompile(`(?m)^\s+\w+_test\.go:\d+: .*$|^panic: .*$|^WARNING: DATA RACE$`)
 
-// failure is the first message of a failed copy's output.
+// failedTest matches the line that names a failed test.
+var failedTest = regexp.MustCompile(`(?m)^\s*--- FAIL: (\S+)`)
+
+// failure is what a failed copy's output says went wrong: the failed
+// test's name and the last message logged before the line that names it
+// (a test's log is written just above that line), or with no such line
+// the first message of all (a panic, a race).
 func failure(output []byte) string {
-	m := message.Find(output)
+	text, name := output, ""
+
+	if at := failedTest.FindSubmatchIndex(output); at != nil {
+		text, name = output[:at[0]], string(output[at[2]:at[3]])+": "
+	}
+
+	var m []byte
+
+	if all := message.FindAll(text, -1); len(all) > 0 {
+		m = all[0]
+
+		if name != "" {
+			m = all[len(all)-1]
+		}
+	}
+
 	if len(m) > 300 {
 		m = m[:300]
 	}
 
-	return string(bytes.TrimSpace(m))
+	return name + string(bytes.TrimSpace(m))
 }

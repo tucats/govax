@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/breakin"
+	"github.com/tucats/govax/internal/forksafe"
 	"github.com/tucats/govax/internal/websocket"
 )
 
@@ -241,6 +242,10 @@ func (s *Server) event(format string, args ...any) {
 // calls it started late) closes l at once and returns nil, as a Serve
 // that Close ended does.
 func (s *Server) Serve(l net.Listener) error {
+	// No host program started as a connection is accepted may inherit it
+	// (internal/forksafe).
+	l = forksafe.Listener(l)
+
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()

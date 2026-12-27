@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/breakin"
+	"github.com/tucats/govax/internal/forksafe"
 
 	"golang.org/x/crypto/ssh"
 )
@@ -309,6 +310,10 @@ func hostOf(addr net.Addr) string {
 // Serve accepts connections on l until Close, each served on a goroutine
 // of its own. It returns nil after Close, or the listener's error.
 func (s *Server) Serve(l net.Listener) error {
+	// No host program started as a connection is accepted may inherit it
+	// (internal/forksafe).
+	l = forksafe.Listener(l)
+
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()

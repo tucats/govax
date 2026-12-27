@@ -889,7 +889,7 @@ internet. Each is an open or accepted finding in an appendix.
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
-| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 16 | 12, and 2 mitigated |
+| [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 17 | 13, and 2 mitigated |
 | [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
@@ -1002,6 +1002,7 @@ detects and repairs bad permissions on its own files.
 | S1-14 | Info | Nothing is encrypted at rest | Accepted |
 | S1-15 | Info | Kernel mode (`CMKRNL`) can still halt or end govax and write to the console | Accepted |
 | S1-16 | High | Built with go1.26.0, govax calls 32 known vulnerabilities in Go's standard library, several of them crashes or exhaustion of its HTTPS server from the network | Fixed |
+| S1-17 | Low | On macOS, a host program started as a connection was accepted could inherit the connection, and keep it open after govax closed it | Fixed |
 
 **S1-1. The console's command line, open to every program (Critical, fixed).**
 `XFC #3`, `XFC$CONSOLE_CMD`, takes a counted string and runs it as a
@@ -1293,6 +1294,24 @@ installed (unless `GOTOOLCHAIN` says otherwise; a `go.work` needs the
 same line). A Go release later than govax's line still needs a rebuild
 (section 6, step 8).
 
+**S1-17. A connection inherited by a host program (Low, fixed; found
+2026-12-27, after the survey).** On macOS, Go accepts a connection and
+marks it close-on-exec in two steps, with no lock against a process
+being started between them. A host program that govax started in that
+moment (an editor for EDIT, a print queue's command) inherited the
+connection of whoever was connecting just then, and so did everything
+the program started. Two things followed. When govax closed the
+connection (a logout, a refused login, a connection past the pending
+limit), the far end wasn't told until the program ended, which for an
+editor may be hours. And the program held an open descriptor of another
+user's connection, which it could read and write. The programs are the
+ones the operator configured, not the attacker's choice, and the moment
+is a few instructions long, though a busy host stretches it. It was
+found as tests that waited for a server's close and saw it only when a
+`sleep 5` started beside them ended. Linux marks the connection in the
+accepting call, and Windows gives a child no handle it isn't told to, so
+neither had the fault.
+
 **What held.** Checked and found sound:
 
 - The VAX's own boundaries: HALT and MTPR in user mode (`SS$_OPCDEC`), REI
@@ -1333,7 +1352,8 @@ same line). A Go release later than govax's line still needs a rebuild
 
 Most fixes are in effect only in a multiuser system: the single-user
 console, where the console's user is the host user, is unchanged. The
-exceptions apply everywhere: the toolchain (S1-16), a new container's
+exceptions apply everywhere: the toolchain (S1-16), the listeners'
+accepts (S1-17), a new container's
 mode (S1-11), and the bounds on the readers' sizes (S1-7). The probes
 became regression tests, and each fails without its fix.
 
@@ -1351,6 +1371,7 @@ became regression tests, and each fails without its fix.
 | S1-12 | `Machine.CloseStringPool`, called by `console.BecomeJobController` (and again after a VMINIT): the pool's pages cleared and made KW, the evaluator's `NoStrings`, SHOW STRING_POOL and CANCEL STRINGS refused (`CLI_POOLCLOSED`). `XFC$VMR` and `XFC$VMW` join the selectors kernel-only in such a system (`cpu/xfc.go`). | multitest's `TestSecurity1StringPool` |
 | S1-13 | `--allow-root` (`cmd/govax/asroot.go`): a multiuser system, by `--multiuser` or a profile's `vax.multiuser.default`, refuses to start with an effective user id of 0 without it. The option has no configuration key, so it is never left on by accident. | cmd/govax's `TestCheckRunAsRoot` |
 | S1-16 | `go.mod`'s `toolchain go1.26.12`: govax is built with the Go release that fixes every vulnerability govulncheck found. | `go test ./...` under go1.26.12; `govulncheck ./...` clean |
+| S1-17 | `internal/forksafe`: both listeners accept through `forksafe.Listener`, which accepts and marks the connection while holding `syscall.ForkLock` for reading, so no fork comes between (`sshline`'s and `webline`'s `Serve`). | forksafe's `TestNoChildInherits` (connections closed at once while child processes are started; it fails with Go's own listener on macOS) |
 
 Found while testing the fixes, and fixed: multitest's
 `TestBrowserScriptCorpus` (its `typefile` case, and so `TestSystemMode`)

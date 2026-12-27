@@ -42,6 +42,13 @@ look needs the message more than anything.
   - An order in govax that load can't be made to hit is forced with a
     temporary sleep between its two steps, and then held by a test that
     watches for the state between them (`TestLostLineIsHungUp`).
+  - A test that waits for the other end to close a connection, in a
+    package that starts child processes, makes its listener with
+    `forksafe.Listener` (the servers' `Serve` do it themselves). A close
+    seen exactly as late as some child lives (`sleep 5`, a Chrome) is a
+    descriptor the child inherited.
+  - A failure that needs the package's other tests in the same process
+    doesn't come when the test is stressed alone: `tools/flake -run .`.
   - A timing allowance (a keep-alive, a CPU time bound) has room for a
     goroutine stalled tens of milliseconds.
 
@@ -60,15 +67,28 @@ look needs the message more than anything.
 | `internal/console` `TestControlY_image` | "ON CONTROL_Y: output \"\", level 0, image active false; want \"done\\n\", 0, false" (`controlyimage_test.go:98`) | 2026-12-25 | Phase 205 subtask 13's full run, the console suite and the other packages together on the 10-core host. Passed alone. Its Ctrl/Y is typed from a goroutine 20 ms after the procedure is dispatched; under load that is before the procedure's `ON CONTROL_Y` is established, so DCL takes the key with nothing to run. The same timer race as `TestWait`'s and `TestControlY_levelZero`'s (under "Fixed"): the cure is a key typed on a cue, not a timer. |
 | `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
 | `cmd/govax` `TestProbeRunGovax` | "keep true: 0 mounts, want 1" (`probe_test.go:530`): with `--keep-connected`, neither probe's capture showed the shared exchange's `MOUNT/SYSTEM` | 2026-12-19, 2026-12-20, 2026-12-21 | A macOS full run after the 2026-12-19 Linux fixes (under "Fixed"). Passed alone ×20. On 2026-12-20, "keep false: 0 mounts, want 1" (`probe_test.go:607`), the other half of the loop, in a run of eight packages at once (multitest's 206 s among them); passed alone and in three runs of the package. Again "keep true: 0 mounts, want 1" (`probe_test.go:607`) in Phase 200 subtask 9f's full run (2026-12-21); passed alone and with its package. |
-| `internal/sshline` `TestLoginGrace` | "the connection wasn't closed by the server: read tcp ...: i/o timeout" (`server_test.go:431`), after 5.01 s | 2026-12-20 | Phase 199 subtask 5's full run, beside `TestIdleHost_timer`, `TestIdleHost_wakeUp`, and `TestWeb180Oracle`: a heavily loaded run. Passed alone. |
 | `internal/corevms` `TestIdleHost_timer`, `TestIdleHost_wakeUp` | "idle took 124.192625ms, want about the timer's 20 ms" (`idle_test.go:96`); "idle took 123.517291ms, want the wake-up to end its wait well before 50ms" (`idle_test.go:71`) | 2026-12-20 | The same run. Wall-clock bounds on a host wait; passed alone. |
 | `internal/dclshr` `TestTypeSelection` | "TYPE [...]*.TXT/SINCE:" and "TYPE [...]*.TXT/MODIFIED/SINCE=TODAY:": TYPE.EXE typed nothing where Go's TYPE typed the three files (`selection_test.go:100`) | 2026-12-20 23:59 | A run across midnight (Phase 200 subtask 7): the files were made before 00:00 and one of the two systems read TODAY after it. Passed alone at 00:00:05. The two TYPEs may read the day from different clocks (the VAX's and the host's); a fix would make the files' dates and TODAY one clock's, or keep the test off midnight. Since 2026-12-23 a volume's file dates are the system's clock (`rms/volclock.go`), the first half of that fix; open until a run across midnight passes. |
-| `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. |
-| `internal/sshline` `TestPendingLimits` | "the second connection read \"\", i/o timeout; want it closed at once" | 2026-12-14 | Phase 182. Passed alone and in the next full run. |
+| `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
 | `internal/multitest` `TestScriptTerminalWaitInput` | "WaitingForInput held while LOOP.COM was writing" (`scriptterm_test.go:117`) | 2026-12-13 | Phase 175 subtask 11. Passed alone ×3 and with its package. |
 | `cmd/govax` `TestConsoleTerminalKeys` | "govax never wrote \"$ \"" after 30 s, at its HALF/Interrupt step | 2026-12-13 | Phase 175 subtask 4. Passed alone in 1.7 s. |
+| `internal/sshline` `TestCloseLeavesSessions` | "read \"\", want \"still here\" in it" (`server_test.go:577`), after 0.13 s | 2026-12-27 | One of 60 copies of the whole package under `tools/flake` (Phase 208 subtask 3), before `forksafe`; none in 200 copies after. Never seen in a full run. Cause not known. |
+| `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
+
+- **`internal/sshline` `TestLoginGrace`, `TestPendingLimits`** ("the
+  connection wasn't closed by the server: ... i/o timeout" after 5 s;
+  "the second connection read "", i/o timeout; want it closed at once";
+  2026-12-06 to 2026-12-21). govax's fault on macOS, through Go's
+  library: Go accepts a connection and marks it close-on-exec in two
+  steps with no lock against a fork, so a child process started in
+  between (the package's other tests run `sleep 5` and `sleep 30`)
+  inherited the connection and kept it open until it ended, whatever the
+  server closed. Fixed 2026-12-27 (Phase 208 subtask 3; SECURITY.md,
+  S1-17): `internal/forksafe`'s listener, which both servers wrap theirs
+  in. Reproduced only with the whole package in each copy
+  (`tools/flake -run .`), about 1 copy in 25; none in 200 after.
 
 - **`internal/webline` `TestCloseServer`** ("the pending connection at
   Close: states "", close code 0", `line_test.go:453`; 2026-12-27, one

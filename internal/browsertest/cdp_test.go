@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tucats/govax/internal/forksafe"
 	"github.com/tucats/govax/internal/websocket"
 )
 
@@ -45,6 +46,10 @@ func newFakeCDP(t *testing.T, serve func(f *fakeCDP, cmd fakeCommand)) *fakeCDP 
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	// The browser tests beside these start Chrome, which mustn't inherit
+	// a connection accepted here: TestCDPLost waits for one to close.
+	l = forksafe.Listener(l)
 
 	f := &fakeCDP{t: t, l: l, path: "/devtools/browser/fake"}
 

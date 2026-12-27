@@ -575,6 +575,13 @@ this is the map.
   caller's open file, `Wait`, and `Guard`, a change of a whole file under its
   lock; the records of who holds one, `~/.govax/holders`. A leaf. New code
   that opens a container by path takes its lock (rms's `lockContainer`).
+- `internal/forksafe` — a listener whose accepted connections no child
+  process can inherit (Phase 208; SECURITY.md, S1-17): on macOS, Go marks
+  an accepted connection close-on-exec in a second step with no lock
+  against a fork, so `forksafe.Listener` accepts under `syscall.ForkLock`.
+  sshline's and webline's `Serve` wrap their listener; a test's own
+  listener whose connections it expects to see closed does too. A leaf
+  (`TestLeaf`).
 - `internal/hostdiag` — the reports of a refused lock and the host log
   (Phase 207). A user's message never names a host process, a profile, or a
   path they didn't type; that goes to `System.ReportHostLock`.

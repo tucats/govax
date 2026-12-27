@@ -520,6 +520,7 @@ leads to a stub whose XFC instruction passes the call to Go (section 10.5).
 | `sysvol` | The contents of the system volume, and how the volume is created and refreshed. |
 | `sshline` | The SSH listener of a multiuser system: each connection is a terminal line (section 7.19). |
 | `webline` | The web listener of a multiuser system: the HTTP server, the page with its VT100 emulator, and each WebSocket as a terminal line (section 7.20). |
+| `forksafe` | A listener for both of them whose accepted connections no host program that govax starts can inherit. |
 | `logindialog` | The VMS login dialog at a terminal, as plain Go: from the keys that a user types to the bytes that the terminal shows (sections 7.18 and 7.20). |
 | `consoledialog` | The login dialog at the console of a multiuser system, which runs between sessions (section 7.18). |
 | `breakin` | Break-in detection and evasion, shared by the listeners that check passwords (section 7.19). |

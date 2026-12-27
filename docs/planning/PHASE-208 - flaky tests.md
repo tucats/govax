@@ -58,7 +58,7 @@ reproduced; the "Findings" below replace the guess.
 | --- | --- | --- |
 | 2 | webline `TestHalfOpenFlood` | **govax**: a lost line tells its login dialog before it marks itself hung up, so the dialog can end the line as "refused" |
 | 2b | webline `TestCloseServer` (new, found by subtask 2's stress) | **govax**: a connection whose upgrade isn't finished when the server closes is cut off, not told of the shutdown |
-| 3 | sshline `TestLoginGrace`, `TestPendingLimits` | A connection the server should close, still open after 5 s |
+| 3 | sshline `TestLoginGrace`, `TestPendingLimits` | A connection the server should close, still open after 5 s (**govax**: found, S1-17) |
 | 4 | webline `TestWeb180Oracle`, `TestWeb180bOracle`; multitest `TestConsoleDialogStop` | The dialog's shortened retry time runs out before the test types |
 | 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** |
 | 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" |
@@ -181,6 +181,104 @@ fails against the old Close and passes with the fix; `TestCloseServer`
 passes with the temporary sleep in place; 400 copies under load and 100
 with the race detector pass.
 
+### Subtask 3: sshline `TestLoginGrace`, `TestPendingLimits` (done 2026-12-27)
+
+**Verdict: govax** (on macOS), by way of a gap in Go's own library.
+The finding of the phase so far: SECURITY.md's S1-17.
+
+*The failures.* Both tests connect, send nothing, and wait up to 5 s for
+the server to close the connection: at the login grace (100 ms), or at
+once for a connection past the pending limit. Both timed out.
+
+*Tried, and what each showed.*
+
+- A detector process beside a full run (`go test ./...`, load average
+  55): it slept 10 ms again and again and was never more than 8 ms late
+  in 24,000 tries. Load on this host doesn't stop a process for seconds,
+  so the 5 s were not the host's.
+- The host's power log against the failures' times: the display was on
+  for the failures of 2026-12-20 and 2026-12-23. Not the sleeping
+  display that stretched `TestGet190Oracle`'s timers.
+- 400 copies of the two tests alone, 40 at a time: no failure.
+- The whole package's tests in each copy, 12 copies at a time:
+  `TestLoginGrace` failed in about 1 copy in 25. So the cause was in the
+  process, among the package's other tests.
+- Temporary prints in the server and the test: the server's handshake
+  ended on time (after 108 ms, "i/o timeout") and it closed the
+  connection, yet the client saw the end only at 5.4 s. The package's
+  other tests start host programs, `sleep 5` and `sleep 30` among them.
+
+*Cause.* A process that starts another gives the child a copy of each
+descriptor it has open; those marked close-on-exec are closed when the
+child's program starts, and Go marks every descriptor it makes. On Linux
+the accepting call (`accept4`) makes the mark. macOS has no such call:
+Go accepts, then marks, and takes no lock against a fork between the two
+(`internal/poll/sys_cloexec.go`: "no use of ForkLock here"). A child
+forked in that moment inherits the connection unmarked, and so does what
+it starts. The server's close then closes only its own copy, and the
+far end hears nothing until the child ends: 5 s for `sleep 5`.
+
+A program of 60 lines proved it without govax: a listener that closes
+each connection at once, four goroutines starting `sleep 2`, and clients
+timing the close. Of 15,096 connections, 23 ended after 2.0 s, the
+child's life.
+
+*What it meant for a user.* On a multiuser govax on macOS, a host
+program started as someone connected (an editor for EDIT, a print
+queue's command) could inherit that person's SSH or web connection.
+Their logout, or govax's refusal, then didn't close the connection
+until the program ended, and the program held a descriptor of another
+user's connection. Rare, since the moment is a few instructions, but a
+busy host stretches it.
+
+*Fix.* `internal/forksafe`, a new leaf: `forksafe.Listener(l)` returns a
+listener whose Accept accepts and marks the connection while holding
+`syscall.ForkLock` for reading, as Go does where it makes a socket. Go's
+listener can't be waited on from outside (its raw connection has only
+Control), so the wrapper waits on a copy of the listening descriptor and
+makes each accepted descriptor a Go connection with `net.FileConn`. On
+other systems it returns the listener unchanged. `sshline.Server.Serve`
+and `webline.Server.Serve` wrap the listener they are given, so the
+tests' servers are covered with govax's.
+
+*Held by.* forksafe's `TestNoChildInherits` (connections closed at once
+while `sleep 2` children are started: it failed 3 runs of 3 with Go's
+own listener and passes with the wrapper), `TestAccept`,
+`TestAcceptMany`, `TestAcceptClosed`. The whole sshline package, 12
+copies at a time: 200 copies with no failure, where about 1 in 25
+failed before.
+
+*Who else had it (rule 4).*
+
+- `TestPendingLimits` is the same wait on the same server: fixed with
+  it. It wasn't seen in the stress, before or after.
+- browsertest's `TestCDPLost` ("the call took 6.87 s to fail"): its fake
+  server closes a connection and the client is to notice at once, in a
+  package whose other tests start Chrome. The 6.87 s would be a Chrome's
+  life. Its listener is wrapped now. Not reproduced (60 copies of the
+  package without the wrapper), so it stays on the open list as
+  presumed fixed.
+- webline's tests that wait for a close beside its browser tests' Chrome
+  are covered by `Serve`.
+- The stress showed two failures of sshline tests once each before the
+  fix, and none in the 200 copies after: `TestKeepAlive` ("a client that
+  answers was hung up", on the fixed list from 2026-12-19) and
+  `TestCloseLeavesSessions` ("read "", want "still here" in it"). They
+  aren't explained by this cause, and are noted in FLAKY-TESTS.md.
+- Nothing else in Go's library on macOS makes a descriptor in two steps
+  without the lock: sockets and pipes take ForkLock, and files are
+  opened with the mark.
+
+*`tools/flake`.* Its lesson: a test alone in a process can't show a
+fault that needs the package's other tests. `-run .` runs the package
+whole in each copy. Its report now names the failed test and the
+message above its FAIL line.
+
+*Seen once under this stress and not chased:* browsertest's
+`TestChromeClose`, "Chrome didn't end when asked, and was killed", with
+8 copies of the package (some 30 Chromes) at once. The suite never runs
+that many.
+
 ### Noticed in passing
 
 - `internal/sshline/server.go`: `Serve` after `Close` returns
@@ -204,3 +302,7 @@ with the race detector pass.
   and stop when the author is needed.
 - **2026-12-27, subtask 2b.** `TestCloseServer`, found by the stress:
   a connection in the middle of its upgrade at Close was cut off. Fixed.
+- **2026-12-27, subtask 3.** `TestLoginGrace` reproduced with the whole
+  package in each copy, and run to ground: on macOS a child process
+  could inherit a connection as it was accepted. `internal/forksafe`;
+  SECURITY.md's S1-17.
