@@ -1,26 +1,3 @@
-// Package multitest runs a govax system with several users logged in at
-// once, each at a terminal of their own, for tests
-// (docs/planning/PHASE-144 - interactive processes.md, Decision 15).
-//
-// A System is a console booted as cmd/govax boots one, with the
-// scheduler on and process 1 on the console terminal OPA0, so that the
-// terminal units TTA0 and up are free for logins. Login gives a user a
-// Line: a virtual terminal line (corevms.DrivenVirtualLine) on the
-// lowest free unit, with govax's terminal driver, and a process logged
-// in on it
-// (corevms.System.StartInteractive), whose DCL reads what the Line types.
-//
-// A test gives each Line a script, the lines its user types, and calls
-// Run, which runs the machine until every script is done and every
-// process waits. Run types a Line's next line only when the terminal has
-// a read waiting for it (corevms.Terminal.ReadArmed) and no process
-// wants the CPU, so a script runs the same way every time, however the
-// host schedules the test: a command's output is written before the next
-// command is typed, as when a user waits for the prompt. Each Line keeps
-// what its terminal wrote, its Transcript, for the test to compare.
-//
-// Tests that use a System change settings the whole process shares (the
-// scheduler's), so they isolate themselves (testproc.Isolate).
 package multitest
 
 import (

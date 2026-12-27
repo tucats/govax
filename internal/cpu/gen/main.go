@@ -1,22 +1,3 @@
-// Command gen parses reference/eVAX/eVAX/Headers/instruction_table.h and
-// emits internal/cpu/instructions_table.go, rather than hand-transcribing
-// the table's 314 entries — see docs/planning/PHASE-03.md's design notes on why.
-// The go:generate directive in instruction.go is disabled; run it from
-// internal/cpu:
-//
-//	go run ./gen -in ../../reference/eVAX/eVAX/Headers/instruction_table.h -out instructions_table.go
-//
-// The parser doesn't try to be a general C parser: it relies on
-// instruction_table.h's own documented convention (each entry is a fixed,
-// machine-generated 9-field sequence) and fails loudly if that shape isn't
-// found, rather than silently emitting a wrong or partial table.
-//
-// Since Phase 35 the header is checked against, and completed from, a
-// second source: operands.go, every instruction's operands transcribed from
-// the VAX Architecture Reference Manual (see that file's comment, and
-// manual.go, which applies it). The header's per-instruction short-literal
-// type (OP_TYPE_INT/OP_TYPE_FLOAT) is still checked against the manual's
-// operand types, but no longer emitted: each operand's DataType decides.
 package main
 
 import (

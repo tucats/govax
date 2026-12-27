@@ -1,66 +1,105 @@
-// Package paging holds the bookkeeping beneath govax's VMS paging (the
-// paging program, Phases 62 to 67; docs/planning/PHASE-62 - VMS paging.md): the
-// PFN database and its page lists, and each process's working set list
-// (WorkingSet, Phase 63), as plain Go with no CPU or memory of its own,
-// so the rules can be tested on their own.
+// Package paging implements the bookkeeping beneath VMS paging: the page frame
+// database with its page lists, the working set list of each process, and the
+// allocation map of the page file.
 //
-// A VAX's physical memory is divided into 512-byte page frames, numbered
-// from 0; a frame's number is its PFN (page frame number). A valid page
-// table entry (PTE) holds the PFN of the frame that a virtual page lives
-// in. VMS keeps one record per frame, the PFN database, so that it can
-// answer the questions the PTEs can't: is the frame in use, and by which
-// virtual page; where do its contents come from, and go back to (its
-// backing store); has it been written since it was last saved; and how
-// many reasons are there to keep it. *VAX/VMS Internals and Data
-// Structures* (Kenah and Bate), section 14.2, describes the database, and
-// chapter 15 the ways a frame moves through it:
+// The package is plain Go with no CPU and no memory of its own, so its rules can
+// be tested without a VAX. It does not know the layout of a page table entry,
+// and it never reads or writes a page. internal/vm uses the database to
+// allocate page frames, and internal/corevms, which contains the pager, drives
+// everything else.
 //
-//   - A frame that holds some process's valid page is *active*. Its
-//     reference count says how many reasons there are to keep it there
-//     (being in a working set is one; a global page's share count, the
-//     number of processes mapping it, counts as one more).
-//   - When the last reason goes (the page leaves the working set), the
-//     frame keeps its contents and its tie to the virtual page, whose PTE
-//     takes the *transition* form (the PFN, with the valid bit clear). The
-//     frame goes to the tail of one of two lists, chosen by the *saved
-//     modify bit*: the *free page list* if its contents are already safe
-//     on backing store (or never need to be), or the *modified page list*
-//     if they must be written first. Release does this.
-//   - A fault on a transition page takes the frame off its list and makes
-//     it active again, with no I/O: a *soft fault*. Reclaim does this.
-//   - A new frame is always taken from the head of the free list, so the
-//     frames that left their working sets longest ago are reused first.
-//     If the frame is still tied to a virtual page, the tie is broken
-//     first: that page's PTE goes back to its backing store form (a
-//     section table index, a page file block, a global page table index),
-//     so its next fault reads it back. Allocate does this, through the
-//     TieBreaker the caller installs.
-//   - A frame whose virtual page is deleted loses its tie and goes to the
-//     *head* of the free list, to be used first: nothing will ever fault
-//     it back. Delete does this.
-//   - The modified page writer (corevms's mpw.go: section files from Phase
-//     63, the page file from Phase 64) writes frames from the modified
-//     list to their backing store and moves them to the free list, where
-//     they can still be faulted back softly. ModifiedFrames lists them in
-//     its order, and Cleaned does the move.
+// # Background
 //
-// Like VMS, the database keeps the lists' links outside the frames (VMS
-// in its FLINK and BLINK arrays, here in Go), because a frame on a list
-// must keep its contents. Unlike VMS, it lives entirely in Go: nothing a
-// VAX program can see depends on its layout (the phase doc's Decision 3).
+// The physical memory of a VAX is divided into page frames of 512 bytes,
+// numbered from 0. The number of a frame is its page frame number (PFN). A
+// valid page table entry (PTE) holds the PFN of the frame that holds a virtual
+// page. If a program touches a page whose PTE is not valid, the processor takes
+// a page fault, and VMS finds the contents of the page and a frame to put them
+// in.
 //
-// What it leaves out, and why:
+// Memory is limited, so VMS limits the number of valid pages that each process
+// can have. Those pages are the working set of the process. When the working
+// set is full, a fault on a new page removes an old one.
 //
-//   - The read-in-progress, write-in-progress, and release-pending
-//     states, and the collided-page bit: govax's page I/O completes
-//     inside the fault (Decision 5), so no frame ever waits for I/O.
-//   - The bad page list: govax's memory has no bad pages.
-//   - The working set list index (the WSLX array): a WorkingSet finds a
-//     page's entry by its address instead.
+// The rules come from *VAX/VMS Internals and Data Structures* (Kenah and Bate),
+// chapters 14 to 16. Section numbers in the comments of this package refer to
+// that book.
 //
-// The package doesn't know what a PTE looks like, or how to read a page:
-// a frame's owner is an opaque handle (a PID, for a process page) and a
-// virtual address, and its backing store a kind and two numbers. Breaking
-// a tie is the caller's job, through TieBreaker. Check verifies the
-// database's rules; the tests run it after every operation.
+// # The page frame database
+//
+// VMS keeps one record for each frame, the PFN database, to answer the questions
+// that PTEs cannot. The record states which virtual page uses the frame, where
+// the contents of the page come from and return to (its backing store), whether
+// it was written since it was last saved, and how many reasons there are to keep
+// it. [Database] is this database, and [Entry] is one record. A frame moves
+// through it as follows:
+//
+//   - A frame that holds a valid page of some process is active. Its reference
+//     count is the number of reasons to keep it. Being in a working set is one
+//     reason. For a page that processes share, the share count (the number of
+//     processes that map it) adds one more.
+//   - When the last reason ends, Release puts the frame at the tail of one of
+//     two lists. The frame goes to the free page list if its contents are safe
+//     on backing store, or to the modified page list if they must be written
+//     first. The frame keeps its contents and its tie to the virtual page. The
+//     PTE of the page takes the transition form, which holds the PFN with the
+//     valid bit clear.
+//   - A fault on a page in transition takes the frame off its list, with no
+//     I/O. This is called a soft fault. Reclaim does it.
+//   - Allocate takes a new frame from the head of the free list, so the frames
+//     that were released longest ago are reused first. If the frame is still
+//     tied to a virtual page, Allocate first breaks the tie through the
+//     [TieBreaker] that the caller installed. The PTE of that page then returns
+//     to its backing store form, and the next fault on the page reads it back.
+//   - Delete handles a frame whose virtual page is deleted. The frame loses its
+//     tie and goes to the head of the free list, because no fault can need it
+//     again.
+//   - The modified page writer (mpw.go in internal/corevms) writes frames of the
+//     modified list to their backing store. ModifiedFrames lists them in order,
+//     and Cleaned moves each one to the free list, where a soft fault can still
+//     find it.
+//
+// # The working set list
+//
+// [WorkingSet] is the list of valid pages of one process. When the list is
+// full, Add chooses a page to remove. The rule is first in, first out, with
+// exceptions that depend on the [Conditions] that the caller supplies. Pages
+// that a program locked are never removed. The list grows and shrinks between
+// the [Bounds] of the process, which come from its quotas. The caller converts
+// each removed page into a transition PTE and a released frame.
+//
+// # The page file map
+//
+// Some pages have no file of their own, such as a page of zeros that a program
+// has written. They are saved in the page file. [PageFileMap] records which
+// blocks of that file are in use. It looks for runs of adjacent blocks, so that
+// one write can save several pages, and it reports a [Warning] when the file is
+// 65 percent and 90 percent full.
+//
+// # Differences from VMS
+//
+// The database lives in Go, not in VAX memory, because no program depends on
+// its layout. The package also omits the following parts of VMS:
+//
+//   - The states for a read or a write in progress, the release-pending state,
+//     and the collided-page bit. A page fault in govax completes its I/O before
+//     the instruction continues, so no frame ever waits for I/O.
+//   - The bad page list, because the memory of govax has no bad pages.
+//   - The working set list index of each frame. A WorkingSet finds the entry of
+//     a page by its address.
+//
+// # Rules for maintainers
+//
+// [Database.Check], [WorkingSet.Check], and [PageFileMap.Check] verify the
+// invariants of each structure and return the first one that is broken. The
+// comment on each lists them. The tests call Check after operations, and
+// TestRandomOperations applies random sequences of operations. A new operation
+// needs the same treatment. The package has no locks, because one goroutine runs
+// every process.
+//
+// # Further reading
+//
+// Section 6 of docs/VAX-VMS-INTERNALS.md explains paging as a whole. The design
+// decisions are in docs/planning/PHASE-62 - VMS paging.md, PHASE-63 - working
+// sets.md, and PHASE-64 - page file.md.
 package paging

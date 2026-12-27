@@ -1,11 +1,3 @@
-// Package consoletest is test support for packages that drive a
-// console.Console from the outside: internal/debugger's tests, and any
-// later package built on the console. It exports what internal/console's
-// own tests keep private -- a console ready to run programs, the paths of
-// the kernel and the fixtures, and the grammars -- so that each package
-// doesn't copy them.
-//
-// It is for tests only. Nothing in a govax build imports it.
 package consoletest
 
 import (

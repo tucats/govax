@@ -1,50 +1,88 @@
-// Package sched holds VMS's process-scheduling rules as plain Go, with no
-// CPU or VMS dependency, so they can be tested on their own (Phase 44;
-// docs/planning/PHASE-44.md, and docs/planning/PHASE-43.md's Part A for the program it
-// belongs to).
+// Package sched implements the rules by which VMS shares one processor among
+// many processes.
 //
-// A VMS system has many processes but, on a uniprocessor VAX, only one
-// runs at a time: the *current* process. The others are *computable*
-// (ready, waiting only for the CPU) or *waiting* for something: an event
-// flag, a wakeup, a resource. The scheduler decides which computable
-// process runs next and when the current one must give the CPU up.
+// The package is plain Go with no dependency on the CPU or on VMS, so the rules
+// can be tested alone. It runs nothing itself. Its caller, internal/corevms,
+// reports what happened (instructions were executed, a process started to wait,
+// an event ended a wait) and asks which process runs next. The caller then
+// switches the registers of the processor. internal/cpu provides the hook that
+// makes this happen between two instructions.
 //
-// The rules here are VMS's, as DIGITAL's book *VAX/VMS Internals and Data
-// Structures* (Kenah and Bate, version 3.3 edition; chapter 10,
-// "Scheduling") describes them:
+// # Background
 //
-//   - Every process has a base priority and a current priority, 0 to 31,
-//     higher meaning more important. 0-15 are "normal" priorities, 16-31
-//     "real-time" (section 10.1.2).
-//   - Computable processes wait in one first-in, first-out queue per
-//     priority. The next process to run is the one at the head of the
-//     highest non-empty queue (section 10.3.3).
-//   - When a waiting normal process's event happens, its current priority
-//     is boosted by an amount that depends on the kind of event (Table
-//     10-3), but never above 15, and never below what it already was.
-//     Real-time processes are never boosted (section 10.2.4).
-//   - Each time a normal process above its base priority is chosen to
-//     run, its current priority first drops by one, so a process that
-//     keeps the CPU drifts back down to its base (section 10.3.3, step 3).
-//   - A normal process runs until it waits, is preempted by a computable
-//     process of higher *or equal* priority, or uses up its quantum, and
-//     then goes to the back of its priority's queue: so processes of
-//     equal priority take turns (round robin). A real-time process has no
-//     quantum end: it runs until it waits or a higher-or-equal priority
-//     process preempts it (sections 10.1.2.1, 10.1.2.2, 10.1.2.4).
+// Only one process at a time runs on a VAX with one processor. It is the
+// current process. Every other process is either computable, which means that it
+// waits only for the processor, or waiting for something else, such as an event
+// flag, a wakeup, or a resource. [State] names these conditions and uses the
+// numbers that VMS uses, because $GETJPI and SHOW SYSTEM report them.
 //
-// The Scheduler doesn't run anything itself. Its caller (the CPU's
-// scheduling hook and the system services, in later subtasks) tells it
-// what happened — an instruction executed, a process started waiting, an
-// event ended a wait — and asks it which process should run. Processes
-// are named by opaque Handles that the caller chooses (govax uses process
-// IDs); the Scheduler keeps only what scheduling needs to know about each.
+// The rules come from *VAX/VMS Internals and Data Structures* (Kenah and Bate,
+// version 3.3 edition), chapter 10, "Scheduling":
 //
-// What the Scheduler leaves out, because govax has no use for it: memory
-// residence (VMS's outswapped states COMO, LEFO, HIBO, SUSPO and the
-// swapper), the page-fault waits (govax's paging is synchronous: a fault completes
-// inside the instruction that took it, with no wait), and IOTA, the
-// extra quantum VMS charges a process each time it waits. The codes for
-// the outswapped and paging states are defined anyway, since $GETJPI and
-// SHOW SYSTEM report states by these numbers.
+//   - Each process has a base priority and a current priority, from 0 to 31. A
+//     higher number is more important. Priorities 0 to 15 are normal, and 16 to
+//     31 are real-time (section 10.1.2).
+//   - Computable processes wait in one queue for each priority, first in, first
+//     out. The process at the head of the highest queue that is not empty runs
+//     next (section 10.3.3).
+//   - When the event that a normal process waits for happens, its current
+//     priority is raised. The amount depends on the kind of event, which is a
+//     [Class] (Table 10-3). The new priority is never above 15 and never below
+//     the old one. Real-time processes are never raised (section 10.2.4).
+//   - Each time a normal process above its base priority is chosen to run, its
+//     current priority first drops by one. A process that keeps computing
+//     therefore returns to its base priority (section 10.3.3, step 3).
+//   - A normal process runs until it waits, until a computable process of
+//     higher or equal priority preempts it, or until it uses up its quantum, a
+//     fixed number of instructions. It then goes to the back of the queue for
+//     its priority, so processes of equal priority take turns. A real-time
+//     process has no quantum end (sections 10.1.2.1, 10.1.2.2, and 10.1.2.4).
+//
+// The effect is that a process that waits for a person at a terminal responds
+// quickly, while processes that only compute use the remaining time.
+//
+// # The Scheduler
+//
+// [Scheduler] holds the state of every process. A process is named by a
+// [Handle], which the caller chooses. govax uses process IDs. The main
+// operations are as follows:
+//
+//   - Add and Remove, when a process is created or deleted.
+//   - Wait and Ready, when a process starts to wait or its wait ends.
+//   - Charge, which counts the instructions that the current process executed.
+//     The engine reports them in batches. QuantumLeft states how large the next
+//     batch can be.
+//   - RescheduleRequested, which reports whether the processor should be given
+//     to another process.
+//   - Reschedule, which chooses the next process. It returns false when no
+//     process is computable, and the processor is then idle.
+//   - Choose, which makes a particular process current, for example when the
+//     console takes the processor back.
+//
+// The files are scheduler.go (the Scheduler), state.go (states and resources),
+// and boost.go (the classes of events).
+//
+// # Differences from VMS
+//
+// The package omits the following parts of VMS scheduling:
+//
+//   - Swapping. No process is moved out of memory, so the states COMO, LEFO,
+//     HIBO, and SUSPO are defined but never used.
+//   - The page fault waits. A fault in govax completes inside the instruction
+//     that caused it.
+//   - IOTA, the extra time that VMS charges a process for each wait.
+//
+// # Rules for maintainers
+//
+// A Scheduler has no locks, because one goroutine runs every process. A new
+// kind of wait needs a State or a [Resource]. The code that ends the wait must
+// call Ready with the Class that Table 10-3 assigns to the event. Do not use a
+// class only because its number seems suitable.
+//
+// # Testing and further reading
+//
+// scheduler_test.go covers each rule, and TestFigure10_2 replays the example of
+// Figure 10-2 in the book. Section 7.5 of docs/VAX-VMS-INTERNALS.md describes how
+// govax uses the package. The design is in docs/planning/PHASE-43 -
+// processes.md and docs/planning/PHASE-44 - scheduler.md.
 package sched

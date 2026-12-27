@@ -1,67 +1,109 @@
-// Package lck is govax's lock manager: VMS's rules for locking named
-// resources, as plain Go with no CPU or VMS dependency, so they can be
-// tested on their own (Phase 47; docs/planning/PHASE-47.md, and docs/planning/PHASE-43.md's
-// Part A for the program it belongs to).
+// Package lck implements the rules of the VMS lock manager, which lets processes
+// take turns with the things that they share.
 //
-// Processes that share something (a file, a global section, a record)
-// need a way to take turns. VMS gives them one service-level mechanism
-// for it, the lock manager: a process asks for a lock on a *resource*,
-// which is nothing but a name (1 to 31 bytes) that the cooperating
-// processes agree on, in one of six *modes* that say how much it wants to
-// share. RMS and the file system use the same manager for their own
-// interlocks, and programs reach it through $ENQ and $DEQ.
+// The package is plain Go with no dependency on the CPU or on VMS, so the rules
+// can be tested alone. It is reached in two ways. internal/corevms carries out
+// the $ENQ, $DEQ, and $GETLKI system services with it, and internal/rms uses it
+// directly for its file and record locks.
 //
-// The rules here are from DIGITAL's VMS System Services Reference Manual
-// ($ENQ and $DEQ) and from *VAX/VMS Internals and Data Structures*
-// (Kenah and Bate; chapter 13, "VAX/VMS Lock Manager"):
+// # Background
 //
-//   - The modes, from least to most restrictive, are NL (null: no access,
-//     just a placeholder), CR (concurrent read), CW (concurrent write), PR
-//     (protected read), PW (protected write), and EX (exclusive). Mode.
-//     Compatible is the manual's table of which may be held together.
-//   - Each resource has three queues of locks: *granted*, *conversion*
-//     (granted locks waiting to change mode, which keep their old mode
-//     meanwhile), and *waiting* (new locks not yet granted). The
-//     conversion and waiting queues are first in, first out (section
-//     13.1.2).
+// Processes that share a file, a section of memory, or a record need an orderly
+// way to use it. VMS provides one mechanism for all of these. A process asks
+// for a lock on a resource. A resource is only a name of 1 to 31 bytes, on which
+// the cooperating processes agree. The lock manager does not know what the name
+// stands for, and nothing prevents a process from using the thing without a
+// lock.
+//
+// A request has a mode, which states how much sharing the process accepts. The
+// following table lists the modes and shows which ones two processes can hold at
+// the same time:
+//
+//	                          NL  CR  CW  PR  PW  EX
+//	NL  null (a placeholder)  yes yes yes yes yes yes
+//	CR  concurrent read       yes yes yes yes yes  -
+//	CW  concurrent write      yes yes yes  -   -   -
+//	PR  protected read        yes yes  -  yes  -   -
+//	PW  protected write       yes yes  -   -   -   -
+//	EX  exclusive             yes  -   -   -   -   -
+//
+// For example, several processes that hold PR can read together. A process that
+// asks for EX waits until they have all finished.
+//
+// # The rules
+//
+// The rules come from the VMS System Services Reference Manual ($ENQ and $DEQ)
+// and from *VAX/VMS Internals and Data Structures* (Kenah and Bate), chapter 13:
+//
+//   - Each resource has three queues of locks: granted, conversion (granted
+//     locks that wait to change their mode, and that keep the old mode until
+//     then), and waiting (new locks). The conversion and waiting queues are
+//     first in, first out (section 13.1.2).
 //   - A new lock is granted at once if its mode is compatible with every
-//     lock on the resource (granted locks, and converting locks at their
-//     granted modes) and nothing is queued before it; otherwise it waits
-//     at the end of the waiting queue, or, with NOQUEUE, isn't queued at
-//     all.
-//   - A conversion is granted at once if the new mode is compatible with
-//     every *other* lock on the resource (a lock never blocks its own
-//     conversion: section 13.2.2's PW-to-EX example) and the conversion
-//     queue is empty, or if the new mode is no more restrictive than the
-//     old; otherwise it waits at the end of the conversion queue.
-//   - When a lock goes away or its mode drops, the conversion queue is
-//     granted from its head while its head can be, and then, once it's
-//     empty, the waiting queue the same way (section 13.2.3).
-//   - A lock may have a *parent* lock, held by the same process; its
-//     resource is then a *sub-resource*, named within the parent's
-//     resource, so the same name under two parents is two resources. RMS
-//     puts its record locks under a file's lock this way. A lock with
-//     sublocks can't be dequeued until they are.
-//   - Resources are named within a UIC group unless the lock is a system
-//     lock (group 0), and within an access mode.
-//   - Each resource has a 16-byte *value block* the holders may read and
-//     write: a lock granted, or converted up, with a value block gets the
-//     resource's copy, and a PW or EX lock dequeued or converted down with
-//     one stores it. It becomes invalid when a PW or EX holder is run down
-//     abnormally or asks for it ($DEQ's INVVALBLK).
-//   - A lock may ask for a *blocking* notice (a blocking AST, delivered by
-//     the caller): it gets one when it's granted and a request queued
-//     after it can't be granted because of it. A lock is told once per
-//     grant.
+//     granted and converting lock and if nothing is queued before it.
+//     Otherwise it waits, or is refused if the request specified NOQUEUE.
+//   - A conversion is granted at once if the new mode is no more restrictive
+//     than the old one. It is also granted if the new mode is compatible with
+//     every other lock on the resource and the conversion queue is empty. A
+//     lock never blocks its own conversion (section 13.2.2).
+//   - When a lock is released or its mode drops, the conversion queue is
+//     granted from its head as far as possible. If it becomes empty, the
+//     waiting queue follows in the same way (section 13.2.3).
+//   - A lock can have a parent lock that the same process holds. Its resource
+//     is then named within the resource of the parent, so the same name under
+//     two parents is two resources. RMS places record locks under a file lock
+//     in this way. A lock cannot be released while it has sublocks.
+//   - A resource name is separate for each UIC group and each access mode. A
+//     system lock uses group 0.
+//   - Each resource has a value block of 16 bytes, in which cooperating
+//     processes can pass information. A lock that is granted or converted
+//     upward receives a copy. A PW or EX lock that is released or converted
+//     downward stores one. The block becomes invalid when a holder of PW or EX
+//     requests it, or when that process ends abnormally.
+//   - A lock can ask to be told when it blocks another request. The notice is a
+//     blocking AST in VMS terms. A lock is told once for each time that it is
+//     granted.
 //
-// The Manager doesn't deliver anything itself. Each operation returns the
-// Events it caused, for locks other than the one asked about as well:
-// a waiting lock granted (its completion), a lock to notify (its blocking
-// AST), a request aborted or a conversion canceled by $DEQ. The caller
-// (internal/corevms) writes the lock status blocks, sets the event flags,
-// and queues the ASTs, in each owner's process.
+// # The Manager and its events
 //
-// What the Manager leaves out: deadlock detection (a deadlock waits
-// forever, and Ctrl-C ends it), the ENQLM quota, and VAXcluster
-// distribution. Owners are opaque process IDs.
+// [Manager] is the database of every [Resource] and [Lock]. Its operations are
+// Enqueue, Convert, Dequeue, DequeueAll, and Release, which removes every lock of
+// a process that ends.
+//
+// One operation can affect the locks of other processes. For example, releasing
+// a lock can grant several waiting ones. The Manager does not notify anyone.
+// Each operation returns a list of [Event] values, and the caller must pass the
+// list to [Deliver] in the same order. Deliver calls the [Notifier] in the Data
+// field of each lock. For a lock of $ENQ, the notifier writes the status block,
+// sets the event flag, and queues the AST. For a lock of RMS, it wakes the
+// waiting stream. An event that is dropped leaves a process waiting forever.
+//
+// # Deadlocks
+//
+// A deadlock is a circle of processes in which each waits for a lock that the
+// next one holds. A search for one is expensive, so a request must first wait
+// for the time in DeadlockWait, 10 seconds by default. CheckDeadlocks then
+// follows the locks that block the request (deadlock.go). If it finds a circle,
+// it refuses the request that started the search, and the owner receives
+// EventDeadlock. The caller must supply the clock in the Now field and call
+// CheckDeadlocks as time passes. NextDeadlockCheck returns the time of the next
+// search, so an idle system does not sleep past it.
+//
+// # Limits of the package
+//
+// Distribution of locks across a VAXcluster is not supported. The ENQLM quota,
+// which limits the number of locks, is enforced by internal/corevms
+// (lockquota.go), which also refuses a lock of a more privileged access mode
+// than that of the caller. An [Owner] is an opaque process ID, and the Manager
+// refuses an operation on the lock of another owner. A Manager has no Go locks,
+// because one goroutine runs every process.
+//
+// # Files, testing, and further reading
+//
+// The files are manager.go (the operations), mode.go (the modes), deadlock.go
+// (the search), and info.go (the questions that $GETLKI asks). The unit tests
+// cover each rule. Section 7.9 of docs/VAX-VMS-INTERNALS.md describes how
+// processes use locks. The design is in docs/planning/PHASE-47 - RMS and
+// processes.md, and deadlock detection in docs/planning/PHASE-49 - record
+// updates and locks.md.
 package lck

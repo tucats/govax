@@ -1,37 +1,71 @@
-// Package vmheap holds the mechanisms beneath the Run-Time Library's
-// memory routines (Phase 59; docs/planning/PHASE-59 - LIB VM zones.md): a page
-// pool and a zone's block allocator, as plain Go with no CPU or memory of
-// its own, so they can be tested on their own.
+// Package vmheap implements the memory allocators beneath the VMS run-time
+// library: a pool of pages, and zones that divide pages into blocks.
 //
-// The 5.0 LIB$ manual (chapter 5) describes three levels of memory
+// A VMS program allocates memory by calling the LIB$ routines, such as
+// LIB$GET_VM. internal/librtl contains those routines, internal/corevms connects
+// them to the address space of a process, and this package decides which
+// addresses they return. The package is plain Go. Every address is a uint32, and
+// nothing here reads or writes the memory that it manages, so the allocators can
+// be tested without a VAX.
+//
+// # Background
+//
+// Chapter 5 of the LIB$ manual for VMS 5.0 describes three levels of memory
 // allocation, each built on the one below:
 //
-//   - The memory management system services. $EXPREG adds pages at the
-//     end of P0, the process's program region (the low half of the
-//     process's address space, where images and their data live).
-//   - The page routines, LIB$GET_VM_PAGE and LIB$FREE_VM_PAGE, which keep
-//     a processwide pool of 512-byte pages, reuse freed ones, and call
-//     $EXPREG when none fit. That is PagePool here.
-//   - The heap routines, LIB$GET_VM and LIB$FREE_VM, which hand out
-//     blocks of any size from zones. A zone takes pages from the pool in
-//     contiguous groups called areas and divides them into blocks. That
-//     is Zone here.
+//   - The system services. $EXPREG adds pages of 512 bytes at the end of P0, the
+//     region of a process that holds its program and data.
+//   - The page routines, LIB$GET_VM_PAGE and LIB$FREE_VM_PAGE. They keep one
+//     pool of pages for the process, reuse pages that were freed, and call
+//     $EXPREG when no free pages fit. [PagePool] is this level.
+//   - The heap routines, LIB$GET_VM and LIB$FREE_VM. They allocate blocks of any
+//     size from a zone. A zone obtains pages in contiguous groups, called areas,
+//     and divides them into blocks. [Zone] is this level.
 //
-// What this package does not know is where pages come from: a PagePool
-// asks a Region (in govax, the process's P0 region, through $EXPREG's
-// code in internal/corevms). Every address is a plain uint32, and
-// nothing here reads or writes the memory it manages. The bookkeeping
-// (which pages and blocks are free) is kept in Go, not in the free
-// memory itself as VMS keeps it, so a program that writes past the end
-// of its block damages only its own data, never the heap (the phase
-// doc's Decision 2).
+// A program can create zones of its own with [Attributes] that suit it, and can
+// free a whole zone in one call. Each zone uses one [Algorithm]. FirstFit takes
+// the lowest free space that is large enough. The other three (QuickFit,
+// FrequentSizes, and FixedSize) also keep lookaside lists, which hold freed
+// blocks of particular sizes so that they can be reused quickly.
 //
-// Both levels keep their free space as address-ordered lists of spans
-// that are merged with *both* neighbors when something is freed, so free
-// space never stays split into pieces that could be one, and both take
-// the lowest-addressed space that fits ("first fit"), which keeps a
-// program's data together and its heap small. Check verifies those
-// rules and the accounting; the tests run it after every operation.
+// # Sources of pages
+//
+// A PagePool obtains new pages from a [Region], which in govax is the P0 region
+// of the process. A Zone obtains its areas from a [Pages] value. That value is
+// usually the PagePool. It is a [Borrowed] when the program supplied its own
+// routines to allocate and free pages. The pool records the pages that a zone
+// holds, so that a program cannot free them separately with LIB$FREE_VM_PAGE.
+//
+// # Bookkeeping
+//
+// VMS keeps its record of free memory inside the free memory. This package keeps
+// all its records in Go. A program that writes past the end of its block
+// therefore damages only its own data, never the heap.
+//
+// Free space is kept as lists of address ranges, sorted by address. A range that
+// is freed is merged with its neighbors on both sides, so free space never stays
+// split into pieces that could be one. A block on a lookaside list is the
+// exception, because it stays whole until it is reused.
+//
+// # Files
+//
+// The files are pages.go (PagePool), borrowed.go (Pages and Borrowed), zone.go
+// (Zone), report.go (the data for LIB$SHOW_VM_ZONE and LIB$VERIFY_VM_ZONE), and
+// check.go. This file also defines the errors, which the run-time library
+// converts to VMS condition values.
+//
+// # Rules for maintainers
+//
+// [PagePool.Check] and [Zone.Check] verify every list and the accounting, and
+// their comments state the invariants. The tests call them after operations, and
+// new code must keep them true.
+//
+// The addresses that an allocator returns are visible to programs. Do not change
+// the order in which it finds blocks for the sake of speed. The tests in
+// vms71_test.go hold the package to the behavior that VMS 7.1 showed in the probe
+// testdata/lib59.
+//
+// The design is in docs/planning/PHASE-59 - LIB VM zones.md.
 package vmheap
 
 import (

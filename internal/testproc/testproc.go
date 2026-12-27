@@ -1,39 +1,3 @@
-// Package testproc runs a test in a process of its own, so that tests
-// which change what a whole process shares (the current directory, the
-// environment, gopackages' settings store) can still run in parallel with
-// every other test.
-//
-// Go runs a package's tests in one process. A test that calls t.Chdir,
-// t.Setenv, or settings.Set changes that process for every test running
-// beside it, so it can't call t.Parallel. Isolate gets around that: in
-// the test process it marks the test parallel and runs the same test
-// binary again as a child process asked to run only that test, then
-// reports what the child reported. In the child, the test runs as usual,
-// alone in its own process, so what it changes there touches nothing
-// else.
-//
-// A test uses it as its first statement:
-//
-//	func TestSomething(t *testing.T) {
-//		if testproc.Isolate(t) {
-//			return
-//		}
-//		... the test, which may call t.Chdir, t.Setenv, settings.Set ...
-//	}
-//
-// It works for subtests too (an Isolate call at the top of a t.Run
-// function): the child is then asked for that one subtest. Inside a child
-// Isolate never starts another process, so a test and its subtests may
-// both call it.
-//
-// Tests in separate processes can't share a Go variable, so a costly
-// result several tests use (a whole probe round's log, say) would be
-// computed once per process. Shared keeps such a result in a directory
-// that every process of one `go test` run sees, made by Main, which a
-// package that uses Shared calls from its TestMain.
-//
-// It is for tests only, and imports only the standard library and
-// internal/hostlock.
 package testproc
 
 import (
