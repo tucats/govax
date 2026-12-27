@@ -40,13 +40,19 @@ type Lock struct {
 
 // TryLock takes an exclusive lock on the existing file at path, without
 // waiting: if another Lock holds it, it returns ErrLocked at once.
-func TryLock(path string) (*Lock, error) {
+func TryLock(path string) (*Lock, error) { return tryLock(path, Exclusive) }
+
+// TryLockShared is TryLock for a reader: refused only while a writer
+// holds the file.
+func TryLockShared(path string) (*Lock, error) { return tryLock(path, Shared) }
+
+func tryLock(path string, mode Mode) (*Lock, error) {
 	f, err := openToLock(path, 0)
 	if err != nil {
 		return nil, err
 	}
 
-	lock, err := TryLockFile(f, path, Exclusive)
+	lock, err := TryLockFile(f, path, mode)
 	if err != nil {
 		_ = f.Close()
 
@@ -71,6 +77,22 @@ func TryLockFile(f *os.File, path string, mode Mode) (*Lock, error) {
 	}
 
 	return newLock(f, path, mode, true), nil
+}
+
+// Guard runs do, which changes the file at path as a whole (empties it,
+// deletes it, writes it over), while no other Lock is on the file:
+// ErrLocked, and do isn't run, if there is one. A file that doesn't exist,
+// or whose file system has no locks, is do's to deal with. The error is
+// do's otherwise.
+func Guard(path string, do func() error) error {
+	lock, err := TryLock(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) && !Unsupported(err) {
+		return err
+	}
+
+	defer func() { _ = lock.Close() }()
+
+	return do()
 }
 
 // Wait takes an exclusive lock on the file at path, creating it (empty,

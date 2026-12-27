@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/tucats/govax/internal/anldisk"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/ondisk"
@@ -354,6 +355,13 @@ func (t *MountTable) RepairDiskStructure(device string, report *anldisk.Report) 
 // the volume mounted privately for the rest. confirm, when not nil, is
 // /CONFIRM's question; emit is given each finding as it is made.
 func RepairContainer(path string, opts anldisk.Options) (*anldisk.Report, []anldisk.Finding, error) {
+	lock, err := lockContainer(path, hostlock.TryLock)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	defer func() { _ = lock.Close() }()
+
 	c, err := diskimage.OpenWritable(path)
 	if err != nil {
 		return nil, nil, err

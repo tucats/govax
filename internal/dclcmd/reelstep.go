@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/rms"
 )
@@ -96,7 +97,12 @@ func (c *Context) reelStepper(req ContainerRequest, listed bool, capacity int64)
 
 		a, err := c.attach(device, opts)
 		if err != nil {
-			c.seriesEnded(device, unloaded, rms.ExplainOwn(err, false).Error())
+			reason := rms.ExplainOwn(err, false).Error()
+			if errors.Is(err, hostlock.ErrLocked) {
+				reason = "the next reel is in use by another govax session"
+			}
+
+			c.seriesEnded(device, unloaded, reason)
 
 			return
 		}

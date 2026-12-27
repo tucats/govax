@@ -2,8 +2,10 @@ package dclcmd
 
 import (
 	"errors"
+	"fmt"
 	"os"
 
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -42,6 +44,13 @@ import (
 //
 // A failure is reported by initFailure.
 func (c *Context) InitializeContainer(path string, blocks uint32, label string, clusterSize uint16, devType string) error {
+	// Asked before the lock is tried, for a file system without locks.
+	if c.Mounts != nil {
+		if _, ok := c.Mounts.AttachedTo(path); ok {
+			return c.containerInUse(path)
+		}
+	}
+
 	if err := rms.InitializeContainer(path, blocks, label, clusterSize, devType); err != nil {
 		return c.initFailure(err, path)
 	}
@@ -56,6 +65,7 @@ func (c *Context) InitializeContainer(path string, blocks uint32, label string, 
 //     path in double quotes, over RMS's condition for the host's error
 //     (docs/planning/PHASE-157 - normalized messages.md, D.3 and D.6):
 //     %INIT-F-OPENOUT, error opening "X.DSK" as output, -RMS-E-DNF;
+//   - one that is in use is containerInUse's;
 //   - a qualifier's message (a size INITIALIZE can't use) is itself;
 //   - anything else (a volume too small for its reserved files, a label
 //     too long for its field) is CLI_INITFAIL, still govax's.
@@ -70,6 +80,8 @@ func (c *Context) initFailure(err error, path string) error {
 	)
 
 	switch {
+	case errors.Is(err, hostlock.ErrLocked):
+		return c.containerInUse(path)
 	case errors.As(err, &create):
 		return fileConditionMessage("INIT-F", "OPENOUT", c.hostFileCondition(create.Err, path, true))
 	case errors.As(err, &vmsErr):
@@ -77,6 +89,25 @@ func (c *Context) initFailure(err error, path string) error {
 	}
 
 	return vmserrors.Wrap(vmserrors.CLI_INITFAIL, rms.ExplainOwn(err, true), path)
+}
+
+// containerInUse is INITIALIZE's refusal of the container at path, which
+// is locked: INUSE, naming the drive, when this session has it, else BUSY,
+// the host told who has it.
+func (c *Context) containerInUse(path string) error {
+	ident, text := "BUSY", fmt.Sprintf("container %s is in use by another govax session", rms.QuoteHost(path))
+
+	if c.Mounts != nil {
+		if device, ok := c.Mounts.AttachedTo(path); ok {
+			ident, text = "INUSE", fmt.Sprintf("container %s is attached to %s", rms.QuoteHost(path), c.driveName(device))
+		}
+	}
+
+	if ident == "BUSY" && c.RTL != nil {
+		c.RTL.System.ReportHostLock(path, "the container cannot be initialized")
+	}
+
+	return vmserrors.ConditionError{Status: vmserrors.MountContainerCodes[ident] | stsInhibitMsg, Text: "INIT-F-" + ident + ", " + text}
 }
 
 // InitializeContainerCommand is the console's INITIALIZE/CONTAINER:

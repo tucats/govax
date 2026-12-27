@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -135,6 +136,18 @@ func InitializeContainerWith(path string, blocks uint32, label string, clusterSi
 		return &ContainerCreateError{Path: path, Err: err}
 	}
 
+	// A container in use, in this session or another, is left alone.
+	err = hostlock.Guard(path, func() error { return formatContainer(path, blocks, label, clusterSize, space) })
+	if errors.Is(err, hostlock.ErrLocked) {
+		return &ContainerBusyError{Path: path}
+	}
+
+	return err
+}
+
+// formatContainer makes the container at path, its lock held, and the
+// volume in it.
+func formatContainer(path string, blocks uint32, label string, clusterSize uint16, space ContainerSpace) error {
 	c, err := diskimage.Create(path, blocks)
 	if err != nil {
 		return &ContainerCreateError{Path: path, Err: err}

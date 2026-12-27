@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -111,6 +112,16 @@ func holderError(cause error, path string) error {
 	r := &hostdiag.Reporter{Profile: settings.ProfileName}
 
 	return &heldError{cause: cause, text: strings.Join(append([]string{cause.Error()}, r.HolderLines(path)...), "\n")}
+}
+
+// lockedError is a host command's failure with the file at path: that
+// another process has it, naming who, or err itself when that isn't why.
+func lockedError(err error, path string) error {
+	if !errors.Is(err, hostlock.ErrLocked) {
+		return err
+	}
+
+	return holderError(fmt.Errorf("%s is %w", rms.QuoteHost(path), hostlock.ErrLocked), path)
 }
 
 // heldError is an error with its holders' lines.

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/hostlock"
 )
 
 // runLines runs each DCL line in s, and returns their output.
@@ -270,4 +271,38 @@ func lastLines(text string, n int) string {
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+// TestContainerStepBusy: a series ends at a reel another govax session
+// has, the operators told why and the reel left as it is.
+func TestContainerStepBusy(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := containerSystem(t)
+	root := s.Console.HostRoot
+	next := filepath.Join(root, "week_02.tap")
+
+	for _, path := range []string{filepath.Join(root, "week_01.tap"), next} {
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	lock, err := hostlock.TryLock(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = lock.Close() }()
+
+	session(t, s, fmt.Sprintf(`CONTAINER ATTACH/STEP MUA0: "%s"`, filepath.Join(root, "week_01.tap")))
+
+	out := runLines(s, "INITIALIZE MUA0: WEEK1", "MOUNT MUA0: WEEK1", "DISMOUNT MUA0:")
+	if !strings.Contains(strings.Join(strings.Fields(out), " "), "the next reel is in use by another govax session") {
+		t.Errorf("DISMOUNT:\n%s", out)
+	}
+
+	if _, ok := s.Console.Mounts.Tape("MUA0"); ok {
+		t.Error("the busy reel was loaded")
+	}
 }

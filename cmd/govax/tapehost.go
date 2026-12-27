@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"strings"
 
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/tapehost"
 )
@@ -100,7 +101,7 @@ func tapeBuild(params []string, binary, replace bool, w io.Writer) error {
 			return fmt.Errorf("tape: %w (--replace replaces it)", err)
 		}
 
-		return fmt.Errorf("tape: %w", err)
+		return fmt.Errorf("tape: %w", lockedError(err, params[0]))
 	}
 
 	fmt.Fprintf(w, "%s: volume %s initialized\n", params[0], r.Label())
@@ -149,6 +150,10 @@ func openReel(path string, write bool) (*tapehost.Reel, error) {
 	r, err := tapehost.Open(path, write)
 	if errors.Is(err, tapehost.ErrNotLabeled) {
 		return nil, fmt.Errorf("tape: %s has no ANSI volume label (govax tape list shows its records)", path)
+	}
+
+	if errors.Is(err, hostlock.ErrLocked) {
+		return nil, fmt.Errorf("tape: %w", lockedError(err, path))
 	}
 
 	// The host's own error names the file already.

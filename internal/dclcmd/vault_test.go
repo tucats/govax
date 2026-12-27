@@ -1,6 +1,7 @@
 package dclcmd_test
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/tapehost"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vault"
@@ -162,5 +164,44 @@ func TestVaultCommand(t *testing.T) {
 
 	if got := s.Run("VAULT SHOW"); !strings.Contains(got, "%GOVAX-E-NOVAULT, this system has no vault") {
 		t.Errorf("VAULT SHOW with no vault:\n%s", got)
+	}
+}
+
+// TestVaultBusy: a reel another govax session has is neither loaded nor
+// deleted, and the user is told why (docs/planning/PHASE-207 - container
+// locking.md, Decision 8).
+func TestVaultBusy(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s, dir := vaultConsole(t, corevms.VaultConfig{Create: true, Delay: time.Second})
+	path := buildVaultReel(t, dir, "SYSTEM", "HELD01")
+
+	lock, err := hostlock.TryLock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := s.Run("VAULT DELETE HELD01"); !strings.Contains(got, "%GOVAX-E-VAULTBUSY, HELD01 of user SYSTEM is in use by another govax session") {
+		t.Errorf("VAULT DELETE:\n%s", got)
+	}
+
+	if got := s.Run("MOUNT MUA0: HELD01"); strings.Contains(got, "%MOUNT-I-MOUNTED") {
+		t.Errorf("MOUNT:\n%s", got)
+	}
+
+	if _, ok := s.Console.Mounts.AttachmentOf("MUA0"); ok {
+		t.Error("the busy reel was loaded")
+	}
+
+	_ = lock.Close()
+
+	if got := s.Run("VAULT DELETE HELD01"); strings.Contains(got, "%GOVAX-E") {
+		t.Errorf("VAULT DELETE of a free reel:\n%s", got)
+	}
+
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("the reel is still there: %v", err)
 	}
 }

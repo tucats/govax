@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/rms"
 )
 
@@ -63,7 +64,10 @@ func Build(path, label string, blocks uint32, probes []Probe) (err error) {
 		return fmt.Errorf("the exchange volume's directory can't be made: %w", err)
 	}
 
-	_ = os.Remove(path)
+	// Another run's volume isn't taken from under it.
+	if err := Remove(path); errors.Is(err, hostlock.ErrLocked) {
+		return err
+	}
 
 	if err := rms.InitializeContainer(path, blocks, label, 0, devType); err != nil {
 		return fmt.Errorf("the exchange volume can't be made: %w", err)
@@ -106,6 +110,12 @@ func Build(path, label string, blocks uint32, probes []Probe) (err error) {
 	}
 
 	return nil
+}
+
+// Remove deletes the exchange volume at path, unless a govax process has
+// it: hostlock.ErrLocked.
+func Remove(path string) error {
+	return hostlock.Guard(path, func() error { return os.Remove(path) })
 }
 
 // Collect copies a probe's fetched files off the exchange volume at path,

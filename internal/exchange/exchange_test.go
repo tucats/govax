@@ -2,11 +2,14 @@ package exchange
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/hostlock"
 )
 
 // write makes a host file with the text given and returns its path.
@@ -131,5 +134,34 @@ func TestBuildFailure(t *testing.T) {
 
 	if _, serr := os.Stat(vol); !os.IsNotExist(serr) {
 		t.Errorf("the volume is still there: %v", serr)
+	}
+}
+
+// TestBusy: a volume a govax process has is neither built over nor
+// deleted.
+func TestBusy(t *testing.T) {
+	path := write(t, t.TempDir(), "busy.dsk", "in use")
+
+	lock, err := hostlock.TryLockShared(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Build(path, "PROBE", 4000, nil); !errors.Is(err, hostlock.ErrLocked) {
+		t.Errorf("Build: %v", err)
+	}
+
+	if err := Remove(path); !errors.Is(err, hostlock.ErrLocked) {
+		t.Errorf("Remove: %v", err)
+	}
+
+	if b, err := os.ReadFile(path); err != nil || string(b) != "in use" {
+		t.Errorf("the volume was changed: %q, %v", b, err)
+	}
+
+	_ = lock.Close()
+
+	if err := Remove(path); err != nil {
+		t.Error(err)
 	}
 }

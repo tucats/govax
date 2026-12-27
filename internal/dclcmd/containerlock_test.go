@@ -2,6 +2,7 @@ package dclcmd_test
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -106,5 +107,55 @@ func TestDefaultVolumeBusy(t *testing.T) {
 
 	if _, mounted := s.Console.Mounts.Lookup("DUA7"); mounted {
 		t.Error("it is mounted")
+	}
+}
+
+// TestInitializeContainerBusy: INITIALIZE/CONTAINER writes over no
+// container that is in use, naming the drive when it is this session's.
+func TestInitializeContainerBusy(t *testing.T) {
+	t.Parallel()
+
+	s := labelSystem(t)
+	s.Console.RTL.System.HostReports = &hostdiag.Reporter{}
+
+	path := filepath.Join(t.TempDir(), "held.dsk")
+	if err := damage.BuildSample(path, "HELD"); err != nil {
+		t.Fatal(err)
+	}
+
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	initialize := `INITIALIZE/CONTAINER/SIZE=2000 "` + path + `" NEW`
+
+	other := rms.NewMountTable()
+	if err := other.Mount("DUA9", path, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := s.Run(initialize); !strings.Contains(got, `%INIT-F-BUSY, container "`+path+`" is in use by another govax session`) {
+		t.Errorf("another session's:\n%s", got)
+	}
+
+	if err := other.Dismount("DUA9"); err != nil {
+		t.Fatal(err)
+	}
+
+	s.Run(`MOUNT/CONTAINER="` + path + `"/NOWRITE DUA4:`)
+
+	if got := s.Run(initialize); !strings.Contains(got, `%INIT-F-INUSE, container "`+path+`" is attached to _GOVAX$DUA4:`) {
+		t.Errorf("this session's:\n%s", got)
+	}
+
+	s.Run("DISMOUNT DUA4:")
+
+	if after, err := os.ReadFile(path); err != nil || !bytes.Equal(before, after) {
+		t.Errorf("the container was changed (%v)", err)
+	}
+
+	if got := s.Run(initialize); strings.Contains(got, "%INIT-F") {
+		t.Errorf("a free container:\n%s", got)
 	}
 }

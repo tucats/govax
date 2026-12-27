@@ -1,9 +1,11 @@
 package rms
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/tucats/govax/internal/anldisk"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/ods2/diskimage"
 	"github.com/tucats/ods2/ondisk"
@@ -83,6 +85,22 @@ func (t *MountTable) AnalyzeDiskStructure(creds security.Credentials, device str
 	return anldisk.Analyze(dev.Container, opts)
 }
 
+// lockContainer takes a lock on the container at path, which no mount
+// table has, with try: a *ContainerBusyError if another govax process has
+// it. The Lock is nil on a file system without locks.
+func lockContainer(path string, try func(string) (*hostlock.Lock, error)) (*hostlock.Lock, error) {
+	lock, err := try(path)
+
+	switch {
+	case errors.Is(err, hostlock.ErrLocked):
+		return nil, &ContainerBusyError{Path: path}
+	case hostlock.Unsupported(err):
+		return nil, nil
+	}
+
+	return lock, err
+}
+
 // AnalyzeContainer checks the volume in the container file at path,
 // mounted nowhere: the host command's (govax analyze --disk-structure,
 // Decision 5), for a volume to be checked before govax mounts it, after
@@ -90,6 +108,13 @@ func (t *MountTable) AnalyzeDiskStructure(creds security.Credentials, device str
 // process has it, so no file is open for write and every directory is
 // read.
 func AnalyzeContainer(path string, opts anldisk.Options) (*anldisk.Report, error) {
+	lock, err := lockContainer(path, hostlock.TryLockShared)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { _ = lock.Close() }()
+
 	c, err := diskimage.Open(path)
 	if err != nil {
 		return nil, err

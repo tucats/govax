@@ -129,6 +129,8 @@ var probeGrammar = []cli.Option{
 
 // probeCmd is the probe subcommand's action.
 func probeCmd(c *cli.Context) error {
+	nameHostProcess("probe")
+
 	return runProbes(c.FindGlobal().Parameters, os.Stdout)
 }
 

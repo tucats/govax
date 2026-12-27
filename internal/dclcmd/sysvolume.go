@@ -371,10 +371,10 @@ type systemContainer struct {
 // one another session holds is left alone, shared, as a second session
 // can't make the volume again under the first.
 //
-// A new container is locked as soon as it's made. Two sessions starting
-// at the same moment could both find no container, and the second's
-// creation would replace the first's; the lock then makes one of them
-// the second session, so neither writes the other's.
+// A new container is locked while it's made, and as soon as it is. Two
+// sessions starting at the same moment could both find no container; the
+// lock makes one of them the second session, so neither writes the
+// other's.
 func (c *Context) openSystemContainer(path, devType string, initialize bool) (systemContainer, error) {
 	var found systemContainer
 
@@ -417,7 +417,10 @@ func (c *Context) openSystemContainer(path, devType string, initialize bool) (sy
 		return found, err
 	}
 
-	if err := c.InitializeContainer(path, 0, sysvol.Label, 0, devType); err != nil {
+	if err := c.InitializeContainer(path, 0, sysvol.Label, 0, devType); containerBusy(err) {
+		// Another session has made it since.
+		return systemContainer{shared: true}, nil
+	} else if err != nil {
 		return found, err
 	}
 

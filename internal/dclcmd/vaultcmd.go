@@ -6,8 +6,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/ansilabel"
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vault"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -293,7 +294,16 @@ func (c *Context) VaultDelete(label string, log bool) error {
 			}
 		}
 
-		if err := v.Delete(user, label, kind); err != nil {
+		err = hostlock.Guard(path, func() error { return v.Delete(user, label, kind) })
+		if errors.Is(err, hostlock.ErrLocked) {
+			if c.RTL != nil {
+				c.RTL.System.ReportHostLock(path, "the container cannot be deleted from the vault")
+			}
+
+			return vmserrors.New(vmserrors.GOVAX_VAULTBUSY, label, user)
+		}
+
+		if err != nil {
 			return err
 		}
 

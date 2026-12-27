@@ -285,6 +285,7 @@ const (
 	vaxHostFree
 	vaxHostWait
 	vaxNoLock
+	vaxVaultBusy
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -713,6 +714,10 @@ const (
 	GOVAX_HOSTFREE = GOVAXFacility<<FacilityPosition | vaxHostFree<<MessagePosition | StatusInfo
 	GOVAX_HOSTWAIT = GOVAXFacility<<FacilityPosition | vaxHostWait<<MessagePosition | StatusWarning
 	GOVAX_NOLOCK   = GOVAXFacility<<FacilityPosition | vaxNoLock<<MessagePosition | StatusWarning
+
+	// GOVAX_VAULTBUSY is a container VAULT DELETE leaves, since another
+	// govax process has it.
+	GOVAX_VAULTBUSY = GOVAXFacility<<FacilityPosition | vaxVaultBusy<<MessagePosition | StatusError
 )
 
 func init() {
@@ -880,6 +885,7 @@ func init() {
 	DefineMessage(GOVAX_KEYRETIRED, GOVAXFacility, "KEYRETIRED", "configuration key !S is retired")
 	DefineMessage(GOVAX_KEYSET, GOVAXFacility, "KEYSET", "the same system needs !S")
 	DefineMessage(GOVAX_OBJECTS, GOVAXFacility, "OBJECTS", "!S not !S")
+	DefineMessage(GOVAX_VAULTBUSY, GOVAXFacility, "VAULTBUSY", "!S of user !S is in use by another govax session")
 	DefineMessage(GOVAX_HOSTLOCK, GOVAXFacility, "HOSTLOCK", "!S is locked")
 	DefineMessage(GOVAX_HOLDER, GOVAXFacility, "HOLDER", "held by !S")
 	DefineMessage(GOVAX_HOSTFREE, GOVAXFacility, "HOSTFREE", "!S is no longer locked by another session")

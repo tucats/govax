@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/cli"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/tapeimage"
 )
 
@@ -202,34 +203,50 @@ var tapeBinaryOption = cli.Option{
 // writing to standard output.
 
 func tapeListCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeList(c.FindGlobal().Parameters, tapeOpts.all, os.Stdout)
 }
 
 func tapeCheckCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeCheck(c.FindGlobal().Parameters, os.Stdout)
 }
 
 func tapeCreateCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeCreate(c.FindGlobal().Parameters, tapeOpts.replace, os.Stdout)
 }
 
 func tapeFilesCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeFiles(c.FindGlobal().Parameters, tapeOpts.full, os.Stdout)
 }
 
 func tapeExtractCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeExtract(c.FindGlobal().Parameters, tapeOpts.pattern, os.Stdout)
 }
 
 func tapeBuildCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeBuild(c.FindGlobal().Parameters, tapeOpts.binary, tapeOpts.replace, os.Stdout)
 }
 
 func tapeAddCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeAdd(c.FindGlobal().Parameters, tapeOpts.binary, os.Stdout)
 }
 
 func tapeTrimCmd(c *cli.Context) error {
+	nameHostProcess("tape")
+
 	return tapeTrim(c.FindGlobal().Parameters, os.Stdout)
 }
 
@@ -248,13 +265,28 @@ type tapeFile struct {
 
 // readTape walks the tape image at path. A file that can't be opened or
 // read is an error naming it.
+//
+// It is locked while it is read, so that no govax session writes it.
 func readTape(path string) (tapeFile, error) {
+	lock, err := hostlock.TryLockShared(path)
+	if errors.Is(err, hostlock.ErrLocked) {
+		return tapeFile{}, fmt.Errorf("tape: %w", lockedError(err, path))
+	}
+
+	// Any other failure to open it is reported below.
+	defer func() { _ = lock.Close() }()
+
+	return walkTape(path)
+}
+
+// walkTape is readTape with the file's lock its caller's to take.
+func walkTape(path string) (tapeFile, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return tapeFile{}, fmt.Errorf("tape: %w", err)
 	}
 
-	// defer runs f.Close when readTape returns, however it returns.
+	// defer runs f.Close when walkTape returns, however it returns.
 	defer f.Close()
 
 	info, err := f.Stat()
@@ -506,13 +538,19 @@ func tapeCreate(paths []string, replace bool, w io.Writer) error {
 			flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 		}
 
-		f, err := os.OpenFile(path, flags, 0o600)
+		var f *os.File
+
+		err := hostlock.Guard(path, func() (err error) {
+			f, err = os.OpenFile(path, flags, 0o600)
+
+			return err
+		})
 		if errors.Is(err, os.ErrExist) {
 			return fmt.Errorf("tape: %s exists (--replace replaces it with a blank tape)", path)
 		}
 
 		if err != nil {
-			return fmt.Errorf("tape: %w", err)
+			return fmt.Errorf("tape: %w", lockedError(err, path))
 		}
 
 		if err := f.Close(); err != nil {
@@ -536,24 +574,40 @@ func tapeTrim(paths []string, w io.Writer) error {
 	}
 
 	for _, path := range paths {
-		t, err := readTape(path)
+		// One lock from the reading to the truncation, so that nothing is
+		// written past the end that was read.
+		err := hostlock.Guard(path, func() error { return trimTape(path, w) })
+		if errors.Is(err, hostlock.ErrLocked) {
+			return fmt.Errorf("tape: %w", lockedError(err, path))
+		}
+
 		if err != nil {
 			return err
 		}
-
-		n := t.stale()
-		if n == 0 {
-			fmt.Fprintf(w, "%s: nothing to trim\n", path)
-
-			continue
-		}
-
-		if err := os.Truncate(path, t.sum.End); err != nil {
-			return fmt.Errorf("tape: %w", err)
-		}
-
-		fmt.Fprintf(w, "%s: %d bytes trimmed after %s at offset %d; now %d bytes\n", path, n, t.endText(), t.sum.End, t.sum.End)
 	}
+
+	return nil
+}
+
+// trimTape is tapeTrim for the one tape at path, its lock held.
+func trimTape(path string, w io.Writer) error {
+	t, err := walkTape(path)
+	if err != nil {
+		return err
+	}
+
+	n := t.stale()
+	if n == 0 {
+		fmt.Fprintf(w, "%s: nothing to trim\n", path)
+
+		return nil
+	}
+
+	if err := os.Truncate(path, t.sum.End); err != nil {
+		return fmt.Errorf("tape: %w", err)
+	}
+
+	fmt.Fprintf(w, "%s: %d bytes trimmed after %s at offset %d; now %d bytes\n", path, n, t.endText(), t.sum.End, t.sum.End)
 
 	return nil
 }

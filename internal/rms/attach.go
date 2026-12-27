@@ -210,12 +210,17 @@ func (e *InUseError) Error() string {
 }
 
 // ContainerBusyError is a container that another govax process has attached, for
-// writing, or at all when this one would write it.
+// writing, or at all when this one would write it. Device is "" when it
+// wasn't being attached (InitializeContainerWith, RepairContainer).
 type ContainerBusyError struct {
 	Device, Path string
 }
 
 func (e *ContainerBusyError) Error() string {
+	if e.Device == "" {
+		return fmt.Sprintf("rms: %s: %v", e.Path, hostlock.ErrLocked)
+	}
+
 	return fmt.Sprintf("rms: attaching %s to %s: %v", e.Path, e.Device, hostlock.ErrLocked)
 }
 

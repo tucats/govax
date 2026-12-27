@@ -213,6 +213,8 @@ var analyzeGrammar = func() []cli.Option {
 // analyzeCmd runs the analyze subcommand: ANALYZE/OBJECT of the files,
 // or with --image ANALYZE/IMAGE.
 func analyzeCmd(c *cli.Context) error {
+	nameHostProcess("analyze")
+
 	params := c.FindGlobal().Parameters
 
 	if analyze.diskStructure {
@@ -338,7 +340,7 @@ func analyzeDiskStructure(containers []string, f analyzeFlags, w io.Writer) erro
 		case errors.As(err, &fatal):
 			return fmt.Errorf("analyze: %s:\n%s", path, fatal.Message())
 		case err != nil:
-			return fmt.Errorf("analyze: %w", err)
+			return fmt.Errorf("analyze: %w", lockedError(err, path))
 		}
 
 		for _, finding := range append(report.Findings, failed...) {

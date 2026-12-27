@@ -244,7 +244,7 @@ will run the Windows check.
    messages, the system volume moved to the attachment's lock,
    MOUNT/CONTAINER/NOWRITE. (done 2026-12-27)
 5. **The other paths**: INITIALIZE/CONTAINER, `govax analyze`, `govax
-   tape`, `govax probe`, the vault, reel stepping.
+   tape`, `govax probe`, the vault, reel stepping. (done 2026-12-27)
 6. **Windows**: `LockFileEx`.
 7. **Security review**: what a remote user can learn or cause; a survey
    entry in SECURITY.md.
@@ -329,6 +329,19 @@ corevms, and Phase 87's follow-up marked resolved.
   in a session, on the console. A report made before STARTUP.COM's
   INITIALIZE/MEMORY is carried to the new System. multitest passes in
   both modes but for `TestMNT193Oracle`'s known G03 (FLAKY-TESTS.md).
+
+- 2026-12-27: subtask 5. `hostlock.Guard` runs a change of a whole file
+  (a truncation, a deletion) under its exclusive lock, and the other
+  paths go through it or `rms.lockContainer`. INITIALIZE/CONTAINER of a
+  container in use is refused with INIT-F-BUSY, or INIT-F-INUSE, naming
+  the drive, when this session has it; it wrote over either before.
+  VAULT DELETE's refusal is GOVAX-E-VAULTBUSY. A busy reel of the vault's
+  or of a stacker's series is a failed load, the operators told that it
+  is in use. `govax tape trim` keeps one lock from reading the tape to
+  shortening it. The vault's look at a reel's first file (`FirstFile`)
+  takes no lock: it only advises, and the load after it does lock.
+  `rms`'s crash-safety test analyzed a volume while it was mounted, which
+  is refused now, and so analyzes a copy.
 
 ## Where things stand
 

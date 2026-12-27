@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/ansilabel"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/rms"
 )
 
@@ -71,7 +72,7 @@ func Build(path, label string, replace bool) (*Reel, error) {
 			return nil, fmt.Errorf("%s exists", rms.QuoteHost(path))
 		}
 
-		if err := os.Truncate(path, 0); err != nil {
+		if err := hostlock.Guard(path, func() error { return os.Truncate(path, 0) }); err != nil {
 			return nil, err
 		}
 	}

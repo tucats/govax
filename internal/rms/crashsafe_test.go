@@ -49,6 +49,18 @@ func TestOpenFileExtensionOnDisk(t *testing.T) {
 		}
 	}
 
+	// The container as a crash now would leave it: a copy, since the
+	// mounted one is locked.
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	path = filepath.Join(t.TempDir(), "crashed.dsk")
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
 	r, err := AnalyzeContainer(path, anldisk.Options{Now: vmstime.FromTime(vmstime.VMSTime(0).Time().AddDate(300, 0, 0))})
 	if err != nil {
 		t.Fatal(err)

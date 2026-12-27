@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/vault"
 )
 
@@ -434,7 +435,12 @@ func (sys *System) vaultServe(job vaultJob) {
 		}
 
 		if err := sys.VaultLoader.Load(need.Device, path, need.Disk, sys.VaultConfig.Capacity); err != nil {
-			sys.vaultRefuse(job, fmt.Sprintf("VAULT cannot load %s %s of user %s", kind, need.Label, user))
+			msg := fmt.Sprintf("VAULT cannot load %s %s of user %s", kind, need.Label, user)
+			if errors.Is(err, hostlock.ErrLocked) {
+				msg += ", in use by another govax session"
+			}
+
+			sys.vaultRefuse(job, msg)
 
 			return
 		}

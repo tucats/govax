@@ -262,7 +262,7 @@ func buildVolume(path string, blocks uint32, probes []exchange.Probe) error {
 	}
 
 	if err := exchange.Build(path, termscript.ExchangeLabel, blocks, probes); err != nil {
-		return fmt.Errorf("the exchange volume %s can't be built: %w", rms.QuoteHost(path), err)
+		return fmt.Errorf("the exchange volume %s can't be built: %w", rms.QuoteHost(path), lockedError(err, path))
 	}
 
 	return nil
@@ -464,12 +464,12 @@ func (ps *probeSession) report() (passed, failed int) {
 		}
 
 		if !ps.shared && ps.volumes[i] != "" && err == nil {
-			_ = os.Remove(ps.volumes[i])
+			_ = exchange.Remove(ps.volumes[i])
 		}
 	}
 
 	if ps.shared && ps.volumes[0] != "" && !keep {
-		_ = os.Remove(ps.volumes[0])
+		_ = exchange.Remove(ps.volumes[0])
 	}
 
 	return passed, failed
