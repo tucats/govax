@@ -57,6 +57,7 @@ reproduced; the "Findings" below replace the guess.
 | Subtask | Tests | Suspicion |
 | --- | --- | --- |
 | 2 | webline `TestHalfOpenFlood` | **govax**: a lost line tells its login dialog before it marks itself hung up, so the dialog can end the line as "refused" |
+| 2b | webline `TestCloseServer` (new, found by subtask 2's stress) | **govax**: a connection whose upgrade isn't finished when the server closes is cut off, not told of the shutdown |
 | 3 | sshline `TestLoginGrace`, `TestPendingLimits` | A connection the server should close, still open after 5 s |
 | 4 | webline `TestWeb180Oracle`, `TestWeb180bOracle`; multitest `TestConsoleDialogStop` | The dialog's shortened retry time runs out before the test types |
 | 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** |
@@ -78,24 +79,69 @@ Subtask 1 is this survey, the document, and `tools/flake` (done 2026-12-27).
 (One section a subtask, as it is done: what was tried, what was found,
 the verdict, the fix, and what holds it.)
 
-### Subtask 2: `TestHalfOpenFlood` (not started; a lead from reading only)
+### Subtask 2: webline `TestHalfOpenFlood` (done 2026-12-27)
 
-Nothing here has been reproduced or fixed yet.
+**Verdict: govax**, and a second cause that is the **test**'s.
 
-- `internal/webline/line.go`, `Line.lost()`: it sets `ended` and calls
-  `signal()` before `l.hung.Swap(true)`. `signal()` wakes the login
-  dialog's `ReadKeys`, which returns `ErrHungUp`.
-- `internal/webline/server.go`, `session()`: on the dialog's error it asks
-  `line.HungUp()`, and calls `line.refuse("")` if that is false. A dialog
-  that runs between the two steps of `lost()` therefore ends the line as
-  "refused": the page is sent `{"state":"refused"}` and close code 1008,
-  and the connection stays open for up to `closeGrace` (2 s). The test
-  reads that message where it expects the connection's end.
-- It would make the fault govax's, not the test's. To confirm: a temporary
-  sleep in `lost()` between `signal()` and `hung.Swap`. If it holds, the
-  likely fix is to mark the line hung up before waking the dialog, with a
-  test that forces the order. Then look for the same order in
-  `internal/sshline/line.go`'s `lost()` (rule 4).
+*The failure.* "a half frame's connection wasn't closed"
+(`security_test.go:77`): at LoginGrace the test reads each held
+connection, expecting its end, and got a message.
+
+*Tried.* 300 copies, 40 at a time, and 200 with stalls and two
+processors each: no failure of this kind. The window is a few
+instructions wide, so load alone rarely lands in it. A temporary 20 ms
+sleep in `Line.lost`, between waking the dialog and marking the line hung
+up, brought the failure every time, with the list's message.
+
+*Cause.* `Line.lost` (the connection's end, seen by its reader) set
+`ended`, woke the login dialog's `ReadKeys`, and only then set `hung`.
+`ReadKeys` fails once `ended` is set, and `Server.session` then asks
+`line.HungUp()` to tell a lost line from a dialog that ended by itself,
+whose line it refuses. A dialog that ran between the two steps had its
+lost line refused: the page was sent `{"state":"refused"}` and close code
+1008, `lost` then found the line hung up already and returned without
+closing the connection, and the connection stayed open until closeGrace
+(2 s). (The write got through after the connection's deadline had
+passed because `send` sets a new write deadline.)
+
+*What it meant for a user.* A browser whose connection ended during the
+login dialog (the login grace running out on an idle page, most often)
+was told "refused" now and then where it is otherwise told nothing, and
+its connection was held 2 s longer. Nothing was let in that shouldn't be,
+and the pending place was given up either way.
+
+*Fix.* `lost` marks the line hung up first, before `ended` is set and
+before anything is woken (`internal/webline/line.go`).
+
+*Held by.* `TestLostLineIsHungUp` (`line_test.go`): 2,000 lines, a
+dialog reading without waiting while each is lost; when its read fails
+the line must report that it has hung up. Against the old order it
+failed in 7 runs of 7; with the fix it passes, as do 150 copies of it
+and `TestHalfOpenFlood` with stalls, and 100 with the race detector.
+
+*The same order elsewhere (rule 4).* `internal/sshline`'s `Line.lost`
+sets `ended` before `hung` too, but nothing there reads `ended` except
+`SetKeys`, and no dialog asks `HungUp` after a failed read: the SSH
+package's own code does the login. No fault there.
+
+*The second cause.* Under 40 copies at once the test failed another way
+once in 150: "a WebSocket past MaxPending: <nil>, want 503"
+(`security_test.go:60`), after 1.18 s. The test makes 34 connections and
+then expects a 35th to be refused, with a LoginGrace of 500 ms; on a
+loaded host the first held connections had passed the grace, and been
+closed, before the last was made. The grace is now 2 s, and the 503
+isn't judged when the host stalled the test past the grace. The test
+takes 2 s where it took 0.5 s (it runs in parallel with the others).
+
+*A lesson for `tools/flake`.* Tests that make many TCP connections use
+up the host's ephemeral ports when hundreds of copies run within 30
+seconds (macOS keeps a closed connection's port for twice its 15 s MSL):
+"connect: can't assign requested address". That failure is the stress's
+own. Run fewer copies of such a test, or wait half a minute between
+rounds (`netstat -an -p tcp | grep -c TIME_WAIT` shows the count).
+
+*Found by the way.* One copy in 400 failed `TestCloseServer`, a test not
+on the list: subtask 2b.
 
 ### Noticed in passing
 
@@ -110,3 +156,11 @@ Nothing here has been reproduced or fixed yet.
   beside the code it tests, the suspicions tabled above. `tools/flake`
   written; it builds and passes `go vet`, but hasn't been run on a test
   yet. A baseline full run was started and hadn't finished at this entry.
+- **2026-12-27, the baseline.** `go test -count=1 ./...` under
+  `caffeinate`, the host otherwise quiet (its load average reached 50):
+  all 132 packages passed, multitest in 215 s and console in 150 s. One
+  ordinary full run doesn't bring the failures.
+- **2026-12-27, subtask 2.** `TestHalfOpenFlood`: a fault of govax's in
+  `Line.lost`'s order, fixed, and the test's own short grace. The
+  author's instruction from here: go from test to test, a commit each,
+  and stop when the author is needed.

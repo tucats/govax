@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"net"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -235,6 +237,51 @@ func TestBrowserGoes(t *testing.T) {
 	_ = ws.Close()
 
 	eventually(t, "the hang-up", func() bool { _, hung := s.got(); return hung && s.line.HungUp() })
+}
+
+// TestLostLineIsHungUp: once the login dialog's read fails because the
+// connection has gone, the line reports that it has hung up. The server
+// goes by that report to tell a lost line from a dialog that ended by
+// itself, whose line it refuses (session): a lost line that didn't
+// report it yet was refused, its connection left open for closeGrace
+// (TestHalfOpenFlood's failure on a loaded host).
+//
+// The dialog here reads without waiting, again and again, while the
+// connection's goroutine loses the line, so that some read falls between
+// the steps of the loss.
+func TestLostLineIsHungUp(t *testing.T) {
+	t.Parallel()
+
+	for range 2000 {
+		browser, conn := net.Pipe()
+		_ = browser.Close()
+
+		l := newLine("192.0.2.1", 0)
+		l.attach(nil, conn)
+
+		early := make(chan bool)
+
+		go func() {
+			for {
+				if _, err := l.ReadKeys(time.Nanosecond); err == ErrHungUp {
+					early <- !l.HungUp()
+
+					return
+				}
+			}
+		}()
+
+		// The dialog is reading by the time the line is lost.
+		for !l.dialogReading.Load() {
+			runtime.Gosched()
+		}
+
+		l.lost()
+
+		if <-early {
+			t.Fatal("the dialog's read failed for a lost line that didn't yet report it had hung up")
+		}
+	}
 }
 
 // TestRefusals: a dialog that refuses, and a login that is refused: what

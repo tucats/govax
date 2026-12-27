@@ -469,22 +469,34 @@ func (l *Line) pump() {
 
 // lost is the connection's end, seen by the connection's goroutine: the
 // line hangs up, and the driver is told.
+//
+// The line is marked hung up before anything can learn that the
+// connection has gone. The login dialog's ReadKeys fails once ended is
+// set, and the server then asks HungUp to tell a line that was lost from
+// a dialog that ended by itself, which it must refuse: with the mark made
+// afterwards, a dialog that ran between the two steps had its lost line
+// refused, and the connection was left open for closeGrace.
 func (l *Line) lost() {
+	first := !l.hung.Swap(true)
+
 	l.mu.Lock()
 	l.ended = true
 	hangUp := l.hangUp
 	l.mu.Unlock()
 
-	l.signal()
+	// govax's own hang-up came first: the driver has been told, and the
+	// connection is closed when the browser answers, or at closeGrace.
+	if !first {
+		l.signal()
 
-	// govax's own hang-up came first: the driver has been told.
-	if l.hung.Swap(true) {
 		return
 	}
 
 	close(l.hungUp)
 
 	_ = l.conn.Close()
+
+	l.signal()
 
 	if hangUp != nil {
 		hangUp()

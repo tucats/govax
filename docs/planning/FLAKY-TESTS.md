@@ -18,6 +18,9 @@ look needs the message more than anything.
   (`~/.claude/projects/<this project>/*.jsonl`: the Bash results'
   `--- FAIL:` lines, with timestamps). This host's `grep` is ugrep, so a
   short Python script reads them more reliably.
+- **`tools/flake`** runs one test many times under load and stalls
+  (tools/README.md; Phase 208's doc has the method and what each test
+  took).
 - **Reproduce with stalls, not load.** Plain CPU load rarely lands in a
   50 ms window. Stop and continue the test binary (`kill -STOP`,
   `kill -CONT`), or put a temporary sleep at the suspected point.
@@ -36,6 +39,9 @@ look needs the message more than anything.
     `dclcontroly_test.go`); one meant for a read is typed until DCL's
     next read (`cueReader`, `controlyzero_test.go`). One Ctrl/Y on a
     timer races.
+  - An order in govax that load can't be made to hit is forced with a
+    temporary sleep between its two steps, and then held by a test that
+    watches for the state between them (`TestLostLineIsHungUp`).
   - A timing allowance (a keep-alive, a CPU time bound) has room for a
     goroutine stalled tens of milliseconds.
 
@@ -47,7 +53,6 @@ look needs the message more than anything.
 | `internal/webline` `TestBrowserPage` | "Chrome didn't open its DevTools port in 30s" | 2026-12-15 | Same run as a `TestBrowserPasteCopy` failure (the Go 1.26.12 toolchain check). Passed alone ×3 and in 8 whole-package runs. |
 | `internal/webline` `TestWeb180Oracle` | case P0C: govax wrote "Error reading command input / Timeout period expired" after `Password: ` (2026-12-14); case D02, after `<DEL>` (2026-12-15); case K02, piece 3 (TYPE "W180"), the same timeout after `Password: ` (2026-12-20); case U0Y, piece 3 (KEY CTRL/Y), the same timeout where VMS wrote nothing (2026-12-20, Phase 199 subtask 7's full run; passed alone) | 2026-12-14, 2026-12-15, 2026-12-20 ×2 | The first with Phase 182's Chrome tests new in the package; the second in a webline run right after a full suite. The dialog's retry window is `oracleRetry`, 2 s. 8 whole-package runs clean afterwards under go1.26.12 and go1.26.0. |
 | `internal/webline` `TestWeb180bOracle` | failed after 9.0 s; only the FAIL line was kept | 2026-12-19 | Phase 195 subtask 5's full run. Passed alone ×3 and in a whole-package run. Likely `TestWeb180Oracle`'s cause, the dialog's retry window under load. |
-| `internal/webline` `TestHalfOpenFlood` | "a half frame's connection wasn't closed" (`security_test.go:77`) | 2026-12-27 | Phase 207's close-out, the console suite and every other package at once. Passed alone ×5. The test's read returned a message from govax where it expects the close; why isn't known. |
 | `internal/multitest` `TestGet190bOracle` (in `TestSystemMode`) | case V34: govax's capture began `IL V11` where VMS's has `\r\x00$ IL V11`: the prompt before the case's first line counted with the case before; again in Phase 197 subtask 4's full run, cases V27 (the prompt missing from its start) and V36 (an extra prompt at its end, the same prompt counted with the case before) | 2026-12-20 ×2 | Phase 196 subtask 11's full multitest run, beside a `TestConsoleDialogStop` failure. `TestSystemMode` passed alone. The second time it passed alone (167 s). |
 | `internal/multitest` `TestConsoleDialogStop` (in `TestSystemMode`) | "the budget of 1m0s passed: no \"Username: \"": after STOP the console wrote `Username: ` then "Error reading command input / Timeout period expired" | 2026-12-20 | The same run. `TestSystemMode` passed alone. Like `TestWeb180Oracle`'s P0C, a login dialog's read timing out under load. |
 | `internal/multitest` `TestGet190Oracle` | cases G18+G19: govax wrote `C\b \bD\r%DCL-W-ABVERB` where VMS has `D\r\n\r%DCL`: the echo of a Return typed ahead to DCL lost | 2026-12-17 ×2, 2026-12-20 ×3 (Phase 196 subtasks 3, 8, and 16, full multitest runs: G18+G19 differing each time, and in subtask 3 an earlier failure whose message wasn't kept; passed alone after subtasks 8's and 16's), 2026-12-22 (Phase 202 subtask 20's full run, in `TestSystemMode`; passed alone, 143 s), 2026-12-24 (Phase 205 subtask 4's full run, alone and in `TestSystemMode`, and twice more alone: `a $GET took 31902 hundredths of a second, VMS's 264` and the like in G02, G04, G08, G10, G11, G12, G15, G21, and G11's read timed out before its line was typed; this time the cause was found: the host was idle and went to sleep while the test waited on its real-time reads, `go test` reporting 140 s of test in 9 and 14 minutes of wall clock; passed, 144 s, under `caffeinate -i`, which keeps the host awake; again that day in Phase 205 subtask 6(e)'s full run, under `caffeinate -i`, with the three test groups running at once on a 10-core host (the usual one has 18) and its load average at 11 to 15: first `go test ./internal/multitest` wrote nothing for 21 minutes, its test processes idle, and was stopped; run again at once, with the load still high, it failed alone and in `TestSystemMode` in 206 s: `G01: a $GET took 806 hundredths of a second, VMS's 296`, G11's and G05's reads timed out (`STS=%X000181B0`) before their lines were typed; it passed alone on a quiet host, 258 s; and again in Phase 205 subtask 9's full run, alone and in `TestSystemMode`, the 10-core host's load average near 7 with its own backup and indexing at work after the measurements: `"G> " not seen within 20 seconds` in one, `G25: a $GET took 92994 hundredths of a second, VMS's 801` and six more like it in the other; both passed alone, 143 s and 211 s. Two more full runs of the package that evening failed the same way or stalled, its test processes idle for minutes, the second under `caffeinate -i`: with the host's display asleep its timers ran many times late (an 8-second read took 91 s). The package passed whole, 303 s, under `caffeinate -disu`, which keeps the display awake too: the way to run it on an unattended host) | Phase 190 subtask 9, its first and fourth rounds. The carriage return a finished line owes is written; only the editor's queued `\r\n` is lost. Looked for and not found (Phase 190's doc, "Where things stand": a next look would log the driven line's writes and the capture's events with times until it fails). |
@@ -64,6 +69,17 @@ look needs the message more than anything.
 | `cmd/govax` `TestConsoleTerminalKeys` | "govax never wrote \"$ \"" after 30 s, at its HALF/Interrupt step | 2026-12-13 | Phase 175 subtask 4. Passed alone in 1.7 s. |
 
 ## Fixed
+
+- **`internal/webline` `TestHalfOpenFlood`** ("a half frame's
+  connection wasn't closed", `security_test.go:77`; 2026-12-27, Phase
+  207's close-out). govax's fault: `Line.lost` told the login dialog
+  that the connection had gone before it marked the line hung up, and
+  the server, finding a failed dialog on a line not hung up, refused the
+  line: the page was sent "refused" and the connection stayed open for
+  closeGrace. Fixed 2026-12-27 (Phase 208 subtask 2): the line is marked
+  hung up first; `TestLostLineIsHungUp` holds the order. The test's own
+  LoginGrace of 500 ms, which 34 connections could outlast on a loaded
+  host ("a WebSocket past MaxPending: <nil>, want 503"), is 2 s.
 
 - **Four tests a Linux (Debian) run failed, 2026-12-19**, three of them
   timing that macOS's scheduling hid; each reproduced in

@@ -30,7 +30,12 @@ func TestHalfOpenFlood(t *testing.T) {
 
 	const pending = 4
 
-	_, addr := start(t, Config{MaxPending: pending, MaxPendingPerAddress: pending, LoginGrace: 500 * time.Millisecond})
+	// The grace is long enough for the connections below to be made on a
+	// loaded host: with 500 ms, the first of them had sometimes been
+	// closed by the time the last was made.
+	const grace = 2 * time.Second
+
+	_, addr := start(t, Config{MaxPending: pending, MaxPendingPerAddress: pending, LoginGrace: grace})
 
 	// Requests begun and never finished: net/http gives each its own
 	// goroutine and its header timeout.
@@ -49,14 +54,18 @@ func TestHalfOpenFlood(t *testing.T) {
 	// sent: a binary frame's first byte, then nothing.
 	var held []*websocket.Conn
 
+	holding := time.Now()
+
 	for range pending {
 		tcp, ws := dialRaw(t, addr)
 		_, _ = tcp.Write([]byte{0x82})
 		held = append(held, ws)
 	}
 
+	// A host that stalled the test past the grace has freed a place, and
+	// the answer then says nothing.
 	var he *websocket.HandshakeError
-	if _, err := dial(t, addr, ""); !errors.As(err, &he) || !strings.Contains(he.Status, "503") {
+	if _, err := dial(t, addr, ""); (!errors.As(err, &he) || !strings.Contains(he.Status, "503")) && time.Since(holding) < grace {
 		t.Errorf("a WebSocket past MaxPending: %v, want 503", err)
 	}
 
