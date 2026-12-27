@@ -248,8 +248,7 @@ will run the Windows check.
 6. **Windows**: `LockFileEx`. (done 2026-12-27)
 7. **Security review**: what a remote user can learn or cause; a survey
    entry in SECURITY.md. (done 2026-12-27)
-8. **Documents**, the author's hands-on check, the close-out. (documents
-   done 2026-12-27; the check to come)
+8. **Documents**, the author's hands-on check, the close-out. (done 2026-12-27)
 
 Subtasks 2 and 3 don't depend on container locks and could be done alone.
 
@@ -370,9 +369,18 @@ corevms, and Phase 87's follow-up marked resolved.
   VAX-VMS-INTERNALS.md, SECURITY.md, HELP and SYSMAN's HELP, the `doc.go`
   files, CLAUDE.md, and PLAN.md. DISK-DEVICES.md needed nothing.
 
+- 2026-12-27: the close-out. Every package passes, multitest in both
+  modes and its browser tests in Chrome, but for webline's
+  `TestHalfOpenFlood`, once under load (FLAKY-TESTS.md). Build 1.3-1885.
+- 2026-12-27: the author's hands-on check passed: a single-user session
+  holding a container, the system volume, and the queue manager beside a
+  multiuser one; the reports at OPA0:, only `QMANNOTSTARTED` at an SSH
+  login, the container mounted once the first session let it go, and the
+  host log. The phase is closed.
+
 ## Where things stand
 
-All eight subtasks are done but for the author's hands-on check. What is
+The phase is done (2026-12-27), with the author's hands-on check. What is
 left for later:
 
 - **A network file system** was never at hand: that one without locks is

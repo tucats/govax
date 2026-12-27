@@ -307,7 +307,8 @@ container, each attachment holding a host lock on its open file, on Windows
 too; `hostlock.Guard` around whatever else changes one; host diagnostics,
 `internal/hostdiag` and `corevms/hostreport.go`, which host file is locked
 and by which process, told only to the console and `govax-host.log`;
-SECURITY.md's Survey 5) was planned and carried out 2026-12-27; its doc is
+SECURITY.md's Survey 5) was planned and done 2026-12-27, with the author's
+hands-on check; its doc is
 `docs/planning/PHASE-207 - container locking.md`, its "Where things stand"
 the follow-up list.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
