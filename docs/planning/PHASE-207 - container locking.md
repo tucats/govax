@@ -1,7 +1,6 @@
 # Phase 207 — Container locking and host diagnostics
 
-**Status:** planned 2026-12-27, for the author's review. Nothing is
-implemented. The questions at the end need answers first.
+**Status:** planned and reviewed 2026-12-27. Nothing is implemented.
 
 ## Goal
 
@@ -120,7 +119,7 @@ What govax has for telling an operator doesn't fit as it is:
 `flock` doesn't say who holds a lock, so a holder has to leave its name
 somewhere.
 
-## Decisions (proposed)
+## Decisions
 
 ### Locks
 
@@ -215,6 +214,9 @@ somewhere.
 
 ## Questions for the author
 
+Answered 2026-12-27: the author agreed with every recommendation, and
+will run the Windows check.
+
 1. **A container in use: refuse, or mount read-only?** Recommended:
    refuse (Decision 4). The cost is that a second session has no default
    volume while the first runs; today it gets one and may damage it.
@@ -288,7 +290,9 @@ corevms, and Phase 87's follow-up marked resolved.
 
 - 2026-12-27: the survey, with a trial lock run against the whole suite
   and then removed; this plan.
+- 2026-12-27: the author's review: the recommendations accepted, and the
+  Windows check to be the author's (subtask 6).
 
 ## Where things stand
 
-Planned; waiting for the author's answers.
+Planned and reviewed; subtask 1 is next.
