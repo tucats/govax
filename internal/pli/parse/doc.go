@@ -1,91 +1,120 @@
-// Package parse is the PL/I compiler's third pass: it reads the lexer's
-// tokens into a syntax tree (internal/pli/ast; docs/planning/PHASE-120 -
-// PLI first light.md, subtask 4, and Part A's A.1 and A.6).
+// Package parse is the parser of the PL/I compiler. It reads the tokens of a
+// program and builds a syntax tree, which internal/pli/ast defines.
+//
+// The driver, internal/pli, calls [Parse] with the tokens from the
+// preprocessor and passes the tree to internal/pli/sema. Parse always returns
+// a tree, even for a program with errors. The preprocessor calls [Expression]
+// to read the expressions in % statements, so that both parts of the language
+// use the same grammar. The parser knows the form of the language only. It
+// does not know which names are declared, or what they mean.
 //
 // # Recursive descent
 //
-// The parser is a function per construct, each calling the others for the
-// parts it holds: do parses a DO statement by calling expression for its
-// start, limit, and step, and group for the statements up to its END;
-// expression calls binary, binary calls unary, unary calls primary, and
-// primary, for a parenthesized expression, calls expression again. The
-// program's nesting becomes the calls' nesting. Each function looks at the
-// next token (peek), sometimes a few further (ahead), to decide what comes
-// next, and takes tokens as it uses them (next, accept, expect).
+// The parser has a function for each construct of the language, and each
+// function calls others for the parts. The function for a DO statement calls
+// expression for its start, limit, and step, and then group for the
+// statements up to the END. The nesting of the program becomes the nesting of
+// the calls. This method is called recursive descent.
 //
-// # Telling statements apart: keywords are names
+// A function decides what to do from the next token (peek) and sometimes from
+// a few more (ahead). It consumes tokens with next, accept, and expect.
 //
-// PL/I reserves no words (PHASE-119's Decision 6), so the parser can't
-// decide what a statement is by its first word alone: IF = 1; assigns to a
-// variable named IF. It decides by shape (item and unlabeled):
+// # Recognition of statements
 //
-//  1. A label, LOOP: or PART(2):, comes first: an identifier followed by a
-//     colon. A statement has at most one label (7.2.1), so a second is
-//     reported. A condition prefix, (SIZE):, is another PL/I's: it is
-//     reported as no part of VAX-11 PL/I and passed over.
-//  2. If the statement starts with a reference (a name, perhaps with
-//     arguments, periods, and pointers) followed by = or a comma at
-//     parenthesis level 0, it is an assignment (assignmentAhead). One
-//     exception: IF (A) = B THEN ... is an IF statement, its test
-//     starting with a parenthesized operand. A THEN after an operand, at
-//     parenthesis level 0, can't be in an assignment's expression, so it
-//     settles the matter; IF(1) = 2; and IF(1) = THEN; are assignments.
-//  3. Otherwise the first identifier names the statement: DECLARE, IF, DO,
-//     and so on, each statement of Table 7-2 parsed by a function of its
-//     own; any other word begins no statement.
+// PL/I has no reserved words, so the first word does not always identify a
+// statement: IF = 1; assigns to a variable named IF. The parser decides by
+// the shape of the statement, in this order:
 //
-// The statement IF IF = THEN THEN THEN = ELSE; ELSE ELSE = IF; shows the
-// rule at work:
+//  1. An identifier followed by a colon is a label, as in LOOP: or PART(2):. A
+//     statement can have one label (section 7.2.1 of the 1983 manual).
+//  2. If a reference comes first, and = or a comma follows it outside all
+//     parentheses, the statement is an assignment (assignmentAhead). There is
+//     one exception: in IF (A) = B THEN, the word THEN after an operand shows
+//     that the statement is an IF.
+//  3. Otherwise the first word names the statement, and the function unlabeled
+//     selects the function that parses it.
 //
-//   - IF IF = ...: the first IF is followed by IF, not by = or a comma, so
-//     this is an IF statement. Its test is the expression IF = THEN: an
-//     operand, the comparison =, an operand. The next token, THEN, can't
-//     continue an expression (an identifier never follows an operand), so
-//     the expression ends there, and THEN is the keyword.
-//   - THEN = ELSE; is the THEN action: THEN followed by =, an assignment.
-//   - ELSE ELSE = IF;: after the action, ELSE is the ELSE clause unless an
-//     assignment starts there (ELSE = ...), which would be the next
-//     statement. Here ELSE is followed by ELSE, so it is the clause, and the
-//     second ELSE, followed by =, begins its action, an assignment.
+// This legal statement demonstrates the rules:
 //
-// The same rule keeps DO WHILE = 1 TO 5; a controlled DO of a variable
-// named WHILE (the = after the reference), and ends a DO specification's
-// expressions at TO, BY, WHILE, and UNTIL.
+//	IF IF = THEN THEN THEN = ELSE; ELSE ELSE = IF;
 //
-// # Expressions: precedence climbing
+// The parser reads it as follows:
 //
-// Table 12-2 gives the operators seven priorities. binary(level) parses
-// operands of the next tighter level joined by its own operators, left to
-// right, so A - B - C is (A - B) - C and A + B * C is A + (B * C); level 1,
-// ** and the prefix operators, groups from right to left (unary), so
-// -A**2 is -(A**2). = in an expression is a comparison: an assignment's =
-// was found before its expression was parsed.
+//   - The first IF is followed by a name, and not by =, so this is an IF
+//     statement. Its test is the comparison IF = THEN. The second THEN cannot
+//     continue the expression, so it is the keyword.
+//   - THEN = ELSE; is an assignment, because = follows the first name.
+//   - The next ELSE is followed by a name, so it is the keyword. ELSE = IF; is
+//     an assignment.
 //
-// # Groups and their ENDs
+// The same rules make DO WHILE = 1 TO 5; a loop with a variable named WHILE.
 //
-// A DO statement, a procedure, a begin block, and a SELECT group own the
-// statements up to their END (group; a SELECT group's are its WHEN and
-// OTHERWISE clauses). VAX-11 PL/I has no multiple closure (14.3): an
-// END's name, if it has one, must be the label of the group it ends, so a
-// mismatch is reported rather than closing several groups. A group still
-// open at the end of the program is reported at its start.
+// # Expressions
 //
-// # Errors
+// Table 12-2 of the manual gives the operators seven levels of priority. The
+// function binary(level) parses operands of the next higher priority, joined
+// by the operators of its own level:
 //
-// A statement that doesn't parse is reported once, where the parser found
-// the problem, and becomes an ast.Bad; the parser skips to its semicolon
-// and goes on (recovering). If the bad statement began a group (DO, say),
-// its group is still parsed, so that its END isn't taken for another's.
-// A statement holding a token the lexer couldn't read gets no message of
-// the parser's: the lexer has said what is wrong.
+//   - A + B * C is A + (B * C), because * has the higher priority.
+//   - A - B - C is (A - B) - C, because equal operators group from the left.
+//   - -A**2 is -(A**2), because ** and the prefix operators group from the
+//     right (the function unary).
 //
-// # Forms of other PL/Is
+// In an expression, = is a comparison. The = of an assignment was already
+// found before the parser started on the expression.
 //
-// Some forms other PL/Is have and VAX-11 PL/I's manuals don't (SELECT
-// (e), ON's SNAP and SYSTEM, OTHER, the DIMENSION and PRECISION keywords,
-// condition prefixes) are read, so the statement's end is found, and
-// reported as LEFTOUT: no part of VAX-11 PL/I, rather than not implemented
-// yet (PHASE-121's review). The one exception is GET and PUT DATA, IBM's
-// data-directed transmission, which govax has as an extension (PHASE-134):
-// read as an option like LIST.
+// # Groups
+//
+// DO, SELECT, PROCEDURE, and BEGIN each own the statements up to their END
+// (the function group). If the END has a name, it must be the label of the
+// group that it closes (section 14.3). VAX-11 PL/I does not let one END close
+// several groups. A group that has no END is reported at its first line.
+//
+// # Error recovery
+//
+// A parser that stopped at the first error would make a programmer compile
+// once for each mistake. After an error, the parser therefore skips to the
+// next semicolon and continues. The mechanism is a panic of the type bailout,
+// which the function recovering catches. The failed statement becomes an
+// ast.Bad. If it started a group, the group is still parsed, so that its END
+// is not matched with another group.
+//
+// Each statement reports at most one error of this kind. A statement with a
+// token that the lexer already reported adds no message at all.
+//
+// # Forms of other compilers
+//
+// Some forms belong to the PL/I of IBM and not to VAX-11 PL/I. The parser
+// treats them in one of two ways:
+//
+//   - It accepts the forms that govax supports as extensions. Examples are GET
+//     and PUT DATA, compound assignment such as X += 1, SELECT(e), OTHER, and
+//     ITERATE.
+//   - It reads the others to their end and reports LEFTOUT, which tells the
+//     programmer that the form is not part of the language. They are condition
+//     prefixes, the SNAP option and SYSTEM in an ON statement, and the
+//     DIMENSION and PRECISION attributes.
+//
+// # Files
+//
+//   - parse.go: access to the tokens, labels, groups, the recognition of
+//     assignments, and error recovery.
+//   - stmt.go: the statements.
+//   - expr.go: expressions and references.
+//   - decl.go: DECLARE and its attributes.
+//   - io.go: the statements for input and output.
+//
+// # New statements
+//
+// To add a statement, define its node in internal/pli/ast, add a case to
+// unlabeled in stmt.go, and write the function that parses it. Add an example
+// to a program in testdata. Put each new error message in
+// testdata/errors.pli, because TestEveryMessageKnown parses that file.
+//
+// # Testing
+//
+// TestGolden compares the tree and the messages of each program in testdata
+// with a file. Run it with -update to rewrite the files. TestPrecedence tests
+// the grouping of operators, and TestCleanSources verifies that correct
+// programs produce no messages.
 package parse

@@ -1,34 +1,3 @@
-// Package diag holds the PL/I compiler's diagnostic messages: the errors,
-// warnings, and remarks it reports about a source program
-// (docs/planning/PHASE-119 - PLI support.md, Decision 19).
-//
-// A compiler's messages are its user interface. A good one says what is
-// wrong and where, and shows the line, so the programmer needn't hunt for
-// it. Every pass of govax's PL/I compiler reports through this package, so
-// messages look the same whichever pass found the problem:
-//
-//	%PLIG-E-UNDECLARED, the name COUNTR is used but never declared
-//	  at line 14 of DUA1:[WORK]METRIC.PLI;1
-//	        COUNTR = COUNTR + 1;
-//	        ^
-//
-// The first line is in VMS's message form: the facility (PLIG, the
-// compiler: VAX-11 PL/I's own facility name was PLIG, and the "G" is
-// govax's too), a severity letter, an identifier, and the text. The second
-// line says where; the last two quote the source line and point at the
-// column the problem starts in.
-//
-// Each kind of message is an entry in one table (messages.go), keyed by
-// its identifier, which fixes its severity and wording. A pass reports a
-// message by naming its identifier and giving the arguments its text
-// needs; it never writes message text of its own. That keeps the wording
-// consistent and lets a test list every message the compiler can give.
-//
-// The compiler goes on after most errors, so that one compilation reports
-// as many problems as it can, and ends with a summary of what it reported
-// (Summary). Whether to write the MACRO file at the end is the List's
-// question: only if nothing worse than a warning was reported, as MACRO
-// writes no object file after an error.
 package diag
 
 import (

@@ -1,173 +1,158 @@
-// Package prep is the PL/I compiler's preprocessor pass (the 1983 manual's
-// chapter 20; docs/planning/PHASE-122 - PLI preprocessor.md): it works on
-// tokens, between the lexer and the parser, and obeys the % statements.
+// Package prep is the preprocessor of the PL/I compiler. It reads the source
+// files, obeys the % statements in them, and returns the tokens of the
+// program that remains.
 //
-// # It drives the reading
+// The driver, internal/pli, calls [Process]. The [Output] holds the tokens
+// for internal/pli/parse, and a record of the lines for the listing and for
+// the comments of the MACRO file. The package uses internal/pli/source and
+// internal/pli/lex to read each file. It knows nothing of the meaning of the
+// program itself.
 //
-// The preprocessor reads the compilation's files itself (input.go), each
-// through the source pass and the lexer, and only when it reaches it: the
-// files the PLI command named one after another, as one text, and a file
-// an %INCLUDE statement names where it obeys the statement (include.go).
-// An %INCLUDE it never reaches (one in a branch of %IF not taken, or
-// after a fatal message) is never read, and its file needn't exist. As it hands out each file's tokens it records the lines they
-// came from, so Output.Lines is every line read, in the order read, an
-// included file's after the line its %INCLUDE ends on: the MACRO file's
-// comments are written from it. Each token names the Text it came from
-// (lex.Token.Source), one per file.
+// Chapter 20 of the 1983 manual defines the preprocessor.
+//
+// # Purpose of a preprocessor
+//
+// A preprocessor runs during compilation and changes the program before the
+// compiler sees it. The one of PL/I is a small programming language, with
+// variables, IF statements, and procedures. Its statements begin with %:
+//
+//	%REPLACE TABLE_SIZE BY 100;
+//	%DECLARE DEBUGGING FIXED;
+//	%DEBUGGING = 1;
+//
+//	DECLARE TABLE(TABLE_SIZE) FIXED;
+//	%IF DEBUGGING = 1 %THEN %DO;
+//	    PUT LIST('TABLE IS READY');
+//	%END;
+//
+// The parser receives DECLARE TABLE(100) FIXED; and the PUT statement. It
+// never sees a % statement.
+//
+// The preprocessor works on tokens, and not on characters. A replacement
+// cannot join two names into one, or change the inside of a string.
+//
+// # Reading of files
+//
+// The preprocessor reads each file when it reaches it (input.go). The files
+// of the command, joined by +, form one text. %INCLUDE inserts another file at
+// the place of the statement (include.go). An %INCLUDE in a branch that is not
+// selected is never read, and the file does not need to exist.
+//
+// Output.Lines has every line in the order that it was read. Each token
+// names the text that it came from, so a message can quote the right file.
 //
 // # %REPLACE
 //
-// The 1983 manual's 20.2.3.19:
+// %REPLACE name BY constant; replaces every later use of the name with the
+// constant, to the end of the compilation (section 20.2.3.19). Because the
+// result is a constant, it can appear where PL/I requires one, such as the
+// bounds of a STATIC array. The manual leaves some details open. govax makes
+// these choices, which no real compiler has confirmed:
 //
-//	%REPLACE identifier BY constant-value;
+//   - A negative value is placed in parentheses. After %REPLACE LOW BY -5;,
+//     LOW ** 2 is 25, and not -25.
+//   - The name must not be a keyword of PL/I (REPLKEYWORD). The table keywords
+//     in prep.go lists them, and TestReplaceKeywords in internal/pli/sema
+//     compares it with the attributes that sema knows.
+//   - A name cannot be both a %REPLACE name and a preprocessor variable
+//     (PREPREPLACE).
 //
-// From the statement on, to the end of the compilation (across procedures
-// and %INCLUDE files, which are one stream of tokens here), every identifier token
-// spelled as the identifier is replaced by the constant's token: a number,
-// a floating-point constant, a string, or a bit string. So
+// # Variables and expressions
 //
-//	%REPLACE TABLE_SIZE BY 100;
-//	DECLARE TABLE(TABLE_SIZE) FIXED;
+// %DECLARE declares variables of three types (declare.go): FIXED, which is a
+// decimal integer of 10 digits, CHARACTER, up to 255 characters, and BIT, 31
+// bits. %name = expression; assigns a value, which is converted to the type of
+// the variable. A string that is too long is truncated with the warning
+// PREPTRUNC.
 //
-// declares TABLE(100), and since 100 is a constant, it may stand wherever
-// a constant must (a STATIC array's bounds, a CHARACTER length). A later
-// %REPLACE of the same name replaces it from there on. The statement
-// itself is taken out of the token stream; the parser never sees it. A
-// %REPLACE name can't also be a preprocessor variable (PREPREPLACE).
+// An expression has the syntax of a PL/I expression, and parse.Expression
+// reads it. eval.go computes it with integer arithmetic, so 7/2 is 3. The
+// conversions are in value.go, and the built-in functions of Table 20-2 are
+// in builtins.go.
 //
-// Choices the manual leaves open (PHASE-121's A.7; unconfirmed, there being
-// no VAX-11 PL/I to ask):
+// # Control statements
 //
-//   - The value may have a sign, %REPLACE LOW BY -5; since in PL/I a sign
-//     is an operator, its two tokens are put in parentheses, (-5), so that
-//     LOW ** 2 is 25 as the programmer meant, not -(5 ** 2).
-//   - The identifier may not be a keyword: a statement or attribute word
-//     of the 1983 manual's Tables 7-2 and 7-3, or an option word of a
-//     statement (THEN, TO, BY, FILE, ...) (REPLKEYWORD), the list in
-//     keywords. A name both replaced and declared needs no check of its
-//     own: the declaration's name is replaced too, and the parser then
-//     finds a constant where the name should be.
-//   - A token put in place of a name keeps the name's place (Source, Start,
-//     End, Pos), so that a message about it quotes the line the programmer
-//     wrote, and has an Origin (lex.Origin) saying it was %REPLACE's, which
-//     name it replaced, and where the %REPLACE stands. Origins chain, for
-//     the replacements to come whose values are rescanned: each names the
-//     origin of the use it replaced.
+// The function obey in control.go dispatches the statements:
 //
-// # Variables, expressions, and assignment
+//   - %IF test %THEN action %ELSE action. An action is one % statement or a
+//     %DO group, which can hold program text. The word ELSE without a % belongs
+//     to the program.
+//   - %DO; ... %END; is a group, and never a loop (PREPDOLOOP).
+//   - %GOTO label; goes forward only, and cannot enter a group (PREPGOTO).
 //
-// %DECLARE (%DCL) declares preprocessor variables (20.2.3.5; declare.go),
-// FIXED (FIXED DECIMAL(10,0), initially 0, the default), CHARACTER
-// (CHARACTER(255) VARYING, initially empty), or BIT (BIT(31), initially
-// zeros), factored as the program's declarations are: %DECLARE (A, B)
-// CHARACTER, C BIT;. A variable declared outside procedures is known in all
-// the text after its declaration. %target = expression; assigns one,
-// converting the value to its type and cutting a string that won't fit
-// (PREPTRUNC, a warning). A statement is told by its shape first: a name
-// then = is an assignment, whatever the name.
+// Text that is not selected is read by the passer type. The passer follows
+// only the structure of groups and %IF statements, to find where the text
+// ends. It obeys nothing and returns no tokens.
 //
-// An expression is "any valid PL/I expression" (20.2.3.1), read by the
-// parser's own grammar (parse.Expression) and computed by eval.go in
-// FIXED DECIMAL(10,0) arithmetic, a fraction truncated (7/2 is 3), with the
-// run-time conditions as messages: FIXEDOVERFLOW, ZERODIVIDE, CONVERSION.
-// Conversions between the three types are Appendix A's (value.go): a FIXED
-// value as CHARACTER is 13 characters, right-justified. A %REPLACE name
-// stands for its constant. The built-in functions are Table 20-2's
-// (builtins.go), DATE() and TIME() the compilation's (Options.Compiled).
+// # Replacement of names
 //
-// # %IF, %DO, %GOTO, and labels
+// An active variable is replaced wherever its name appears in the program
+// (replace.go). Its value is converted to characters and divided into tokens
+// by the source pass and the lexer. A value that cannot be divided, such as one
+// with an unclosed string, is an error (PREPVALUE).
 //
-// control.go obeys the control statements (20.2.3.2, 7, 8, 11, 12). %IF
-// test %THEN action [%ELSE action] converts its test to a bit string, true
-// if any bit is 1; an action is the null statement %;, one unlabeled
-// preprocessor statement, or a %DO group, which may hold program text.
-// Within the %IF statement THEN's % and the action's may be left out
-// (%THEN DO;); the %ELSE stands among program text after the THEN action,
-// and keeps its %, a bare ELSE being the program's. An %ELSE belongs to the
-// nearest %IF without one; when a THEN action is a group, the %ELSE comes
-// after its %END, which the group remembers (group.elses). %DO; ... %END;
-// is a group, never a loop (PREPDOLOOP for loop control). %GOTO label;
-// goes only forward, to a preprocessor label outside any group it would
-// enter (PREPGOTO); the groups whose %END it passes close.
+// %DECLARE activates a variable. %ACTIVATE and %DEACTIVATE change that
+// (activate.go). With the option RESCAN, which is the default, names in the
+// replacement are replaced in turn. With NORESCAN, the value is inserted as
+// it is. A name whose value contains the same name would never end, so the
+// expansion stops at 50 levels (PREPDEPTH).
 //
-// Text control doesn't reach is passed over by a passer, which follows only
-// the statements' structure (groups, an %IF's actions and %ELSE, labels):
-// its program text isn't handed on, its statements aren't obeyed, its
-// %INCLUDEs aren't read. Its lines are still read, and recorded.
-//
-// # Replacement
-//
-// replace.go replaces names of the program text (20.2.3.3, 20.2.3.4; never
-// in strings, and never in preprocessor statements, where a variable is
-// read as a variable, active or not). A %REPLACE name becomes its constant.
-// An active variable's name becomes its value, lexed as program text by the
-// source pass's and the lexer's own rules into tokens that take the name's
-// place, never pasted to the tokens beside them: a CHARACTER value's
-// characters (apostrophes in it make a string constant), a FIXED value's
-// conversion to CHARACTER (blanks, a sign, digits), a BIT value a
-// bit-string constant. A value with an unclosed string or comment, a %, or
-// text the lexer refuses is PREPVALUE and stands for nothing.
-//
-// %DECLARE activates a variable with RESCAN; %ACTIVATE (activate.go) does
-// so with RESCAN or NORESCAN, declaring a name that is no variable FIXED
-// (PREPIMPLICIT), and %DEACTIVATE stops it. A RESCAN value's active names
-// are replaced in turn, each by its own rule (a NORESCAN name's value put
-// in unscanned); a NORESCAN value is put in as it is, its %REPLACE names
-// too. A %REPLACE constant is never rescanned. Each token made has an
-// Origin naming the variable, where it was declared, and the origin of the
-// name it replaced, a chain back to the name the programmer wrote. Past 50
-// replacements deep (a value holding its own name) the expansion stops
-// where it is, PREPDEPTH.
+// A token from a replacement keeps the place of the original name. Its
+// lex.Origin records which variable or %REPLACE made it, and the listing
+// prints that chain.
 //
 // # Preprocessor procedures
 //
-// procedure.go reads a definition (20.2.2, 20.2.3.18):
+// A procedure computes text (procedure.go):
 //
-//	%label: PROCEDURE [(parameter, ...)] [STATEMENT] RETURNS(type);
-//	   statements, none needing its %
-//	[%]END;
+//	%TWICE: PROCEDURE(X) RETURNS(CHARACTER);
+//	    DECLARE X CHARACTER;
+//	    RETURN('(2*(' || X || '))');
+//	%END;
 //
-// storing its body's tokens, read through the END that ends no group
-// inside it, and running nothing; statements a body can't hold
-// (%INCLUDE, %REPLACE, the listing controls) are PREPINPROC there, and a
-// definition inside one is PREPNEST. Text passed over skips a definition
-// whole. A procedure is active, with RESCAN, once defined, and %ACTIVATE
-// and %DEACTIVATE take its name.
+//	Y = TWICE(A + B);           /* becomes Y = (2*(A + B)); */
 //
-// A call runs the body with the preprocessor's own machinery, reading the
-// body's tokens instead of the files (tokenInput), in a scope of its own:
-// its parameters, each its argument converted to the type the body's
-// DECLARE gives it (CHARACTER if none does), and its locals, and nothing
-// declared outside it (20.2.3.18). RETURN (expression); ends the call,
-// its value converted to RETURNS's type; reaching the END is PREPNORETURN.
-// From a preprocessor expression a procedure is a function reference, its
-// arguments expressions. From program text (invoke.go) an active
-// procedure's name and arguments are replaced by its value, lexed as a
-// variable's is: each argument is the text between its delimiters, scanned
-// for replacement first; a STATEMENT procedure takes keyword arguments,
-// NAME(text), through a semicolon, which is dropped. Calls may recurse, 200
-// deep, and procedures run 1,000,000 statements in a compilation; past
-// either, PREPDEPTH or PREPSTEPS, and the calls in progress end.
+// The definition stores the tokens of the body and runs nothing. A call runs
+// the body with the same functions that obey the % statements of a file, but
+// with the stored tokens as the input. The procedure has its own scope and
+// cannot use outside variables. A call from program text (invoke.go) receives
+// the text of each argument. A procedure with the option STATEMENT also
+// accepts keyword arguments, NAME(text), up to a semicolon.
 //
-// # Messages of the user's, and the listing's record
+// A mistake in a procedure can cause endless recursion or an endless loop.
+// The constants maxCalls and maxSteps in procedure.go stop the calls at a
+// depth of 200 (PREPDEPTH) and all procedures at 1,000,000 statements
+// (PREPSTEPS).
 //
-// diagnostics.go obeys the statements that speak to the programmer (20.2.3.6,
-// 9, 10, 14 to 17, 21 to 23). %INFORM, %WARN, %ERROR, and %FATAL give the
-// user's own message, %PLIG-s-USERDIAG, text, the text an expression's
-// value cut to 64 characters, of the statement's severity; ERROR(), WARN(),
-// and INFORM() count them, and after a %FATAL's the compilation ends:
-// nothing more is read. LINE() is the line the text has been read to, and
-// VARIANT() the PLI command's /VARIANT. %DICTIONARY is NOCDD: govax has no
-// Common Data Dictionary.
+// # Messages from the program
 //
-// The listing is a later phase's, but only this pass knows what it needs
-// (listing.go). The listing controls, %[NO]LIST_x, %PAGE, %TITLE, and
-// %SBTTL, are recorded where they are obeyed (Output.Controls), and each
-// line read gets Table 3-2's marks (Output.Marks): | a comment only, * text
-// passed over, P a procedure's definition, I an included line. The input
-// notes how each line's tokens were read, used, passed over, or defined, as
-// it hands them out.
+// %INFORM, %WARN, %ERROR, and %FATAL report a message that the programmer
+// wrote, with the identifier USERDIAG (diagnostics.go). After %FATAL, nothing
+// more is read. The built-in function VARIANT returns the value of the
+// /VARIANT qualifier. %DICTIONARY reports NOCDD, because govax has no Common
+// Data Dictionary.
 //
-// A word after % that begins no preprocessor statement is PREPSTMT. %; is
-// the null statement; a % before anything else is left for the parser.
+// # Record for the listing
+//
+// Only this pass knows which lines were skipped and which came from an
+// %INCLUDE file. listing.go records that for each line, as a [Mark]. It also
+// records the statements that control the listing, such as %PAGE and %TITLE,
+// in Output.Controls. internal/pli/listing prints them.
+//
+// # New statements
+//
+// To add a % statement, add a case to obey. If a procedure cannot contain it,
+// add it to refusedInProcedure, which causes the message PREPINPROC. If it
+// contains other statements, the passer must follow its structure. A word
+// after % that names no statement is PREPSTMT.
+//
+// # Testing
+//
+// Each part has its own tests: include_test.go, eval_test.go, control_test.go,
+// replace_test.go, procedure_test.go, and diagnostics_test.go. TestGolden
+// compares the resulting tokens of the programs in testdata with files.
+// TestIncludeReadWhenReached verifies that skipped files are not read.
+//
+// Section 6 of docs/PLI-INTERNALS.md is a longer description, and
+// docs/planning/PHASE-122 - PLI preprocessor.md has the design.
 package prep

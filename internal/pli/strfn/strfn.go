@@ -1,18 +1,3 @@
-// Package strfn is PL/I's string built-in functions as Go functions on Go
-// strings: the one definition of each that the preprocessor (prep, which
-// runs them on its own values, the 1983 manual's 20.2.4) and the compiler's
-// constant folding (sema) both call, and that tests of the run-time code
-// are held to, as internal/mthrtl/mthfn is MTHRTL's
-// (docs/planning/PHASE-124 - PLI strings bits and pictures.md, A.9 and the
-// review's question 9).
-//
-// A string here is a CHARACTER value's characters, or a BIT value's bits
-// written as the characters 0 and 1, first bit first (8.4: the order PUT
-// LIST writes them in); the functions don't care which, except where the
-// manual's rule is about characters. Positions count from 1, as PL/I's do,
-// and 0 means "not there".
-//
-// A leaf package: it imports nothing of the compiler's.
 package strfn
 
 import "strings"
