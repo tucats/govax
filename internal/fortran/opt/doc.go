@@ -6,7 +6,7 @@
 // source file. It also passes [Improve] to the code generator, which calls it
 // for each routine after the instructions have been chosen. With /NOOPTIMIZE
 // this package is not used. The package reports no errors to the user. It
-// knows FORTRAN's rules about storage, but it does not know the syntax of the
+// knows the FORTRAN rules about storage, but it does not know the syntax of the
 // language.
 //
 // # The task of an optimizer
