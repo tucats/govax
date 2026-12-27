@@ -47,7 +47,7 @@ func TryLock(path string) (*Lock, error) { return tryLock(path, Exclusive) }
 func TryLockShared(path string) (*Lock, error) { return tryLock(path, Shared) }
 
 func tryLock(path string, mode Mode) (*Lock, error) {
-	f, err := openToLock(path, 0)
+	f, err := openToLock(path, false)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func Guard(path string, do func() error) error {
 // right and mounting read-only isn't an answer. A wait of longWait is
 // told to the function OnLongWait gave.
 func Wait(path string) (*Lock, error) {
-	f, err := openToLock(path, os.O_CREATE)
+	f, err := openToLock(path, true)
 	if err != nil {
 		return nil, err
 	}
@@ -139,10 +139,10 @@ func newLock(f *os.File, path string, mode Mode, borrowed bool) *Lock {
 // openToLock opens the file at path to be locked: for writing where the
 // host allows it, since some network file systems give an exclusive lock
 // only on a file open for writing, else for reading. Nothing is written.
-func openToLock(path string, flags int) (*os.File, error) {
-	f, err := os.OpenFile(path, os.O_RDWR|flags, 0o600)
+func openToLock(path string, create bool) (*os.File, error) {
+	f, err := openFile(path, true, create)
 	if errors.Is(err, os.ErrPermission) || isReadOnlySystem(err) {
-		return os.Open(path)
+		return openFile(path, false, false)
 	}
 
 	return f, err

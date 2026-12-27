@@ -1,4 +1,4 @@
-//go:build darwin || linux || freebsd || netbsd || openbsd || dragonfly
+//go:build darwin || linux || freebsd || netbsd || openbsd || dragonfly || windows
 
 package hostlock
 
@@ -99,5 +99,76 @@ func TestWait(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("second Wait never got the lock")
+	}
+}
+
+// TestLockedFileIsUsable: a lock keeps no one from the file's bytes, and
+// its holder can shorten, rename, and delete the file, which Windows
+// refuses for a file opened the usual way.
+func TestLockedFileIsUsable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(path, []byte("contents"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	lock, err := TryLock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = lock.Close() }()
+
+	if b, err := os.ReadFile(path); err != nil || string(b) != "contents" {
+		t.Errorf("reading: %q, %v", b, err)
+	}
+
+	if err := os.Truncate(path, 4); err != nil {
+		t.Errorf("shortening: %v", err)
+	}
+
+	if err := os.WriteFile(path, []byte("new"), 0o600); err != nil {
+		t.Errorf("writing over: %v", err)
+	}
+
+	if err := os.Rename(path, path+".old"); err != nil {
+		t.Fatalf("renaming: %v", err)
+	}
+
+	if _, err := TryLock(path + ".old"); !errors.Is(err, ErrLocked) {
+		t.Errorf("the renamed file's lock: %v", err)
+	}
+
+	if err := os.Remove(path + ".old"); err != nil {
+		t.Errorf("deleting: %v", err)
+	}
+}
+
+// TestGuard: the change is made, and the lock gone after it, unless the
+// file is held.
+func TestGuard(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "file")
+	remove := func() error { return os.Remove(path) }
+
+	if err := Guard(path, remove); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("no file: %v", err)
+	}
+
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	lock, err := TryLockShared(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Guard(path, remove); !errors.Is(err, ErrLocked) {
+		t.Errorf("a held file: %v", err)
+	}
+
+	_ = lock.Close()
+
+	if err := Guard(path, remove); err != nil {
+		t.Errorf("a free file: %v", err)
 	}
 }

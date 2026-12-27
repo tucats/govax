@@ -50,8 +50,8 @@
 //
 // # Rules of the lock
 //
-// The lock is advisory. It stops only the programs that ask for it, and it
-// does not prevent another program from reading or writing the file.
+// The lock stops only the programs that ask for it. It does not prevent
+// another program from reading or writing the file.
 //
 // The lock belongs to the open file through which it was taken. It ends when
 // the Lock is closed or when the process ends for any reason, so a session
@@ -68,9 +68,11 @@
 //
 // # Host systems
 //
-// On macOS, Linux, and the BSDs, the lock is flock(2) (lock_unix.go). On any
-// other system, Windows included, the functions succeed and lock nothing
-// (lock_other.go). A lock on Windows is not yet supported.
+// On macOS, Linux, and the BSDs, the lock is flock(2) (lock_unix.go). On
+// Windows it is LockFileEx (lock_windows.go). A lock there prevents every
+// other open file from reading or writing the bytes it covers, so the lock is
+// on one byte far past the end of any container. On any other system the
+// functions succeed and lock nothing (lock_other.go).
 //
 // For the design, see Decision 7 in docs/planning/PHASE-87 - system volume.md,
 // and docs/planning/PHASE-207 - container locking.md.

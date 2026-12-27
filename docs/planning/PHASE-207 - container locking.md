@@ -245,7 +245,8 @@ will run the Windows check.
    MOUNT/CONTAINER/NOWRITE. (done 2026-12-27)
 5. **The other paths**: INITIALIZE/CONTAINER, `govax analyze`, `govax
    tape`, `govax probe`, the vault, reel stepping. (done 2026-12-27)
-6. **Windows**: `LockFileEx`.
+6. **Windows**: `LockFileEx`. (written 2026-12-27; the author's check on
+   Windows to come)
 7. **Security review**: what a remote user can learn or cause; a survey
    entry in SECURITY.md.
 8. **Documents**, the author's hands-on check, the close-out.
@@ -342,6 +343,15 @@ corevms, and Phase 87's follow-up marked resolved.
   takes no lock: it only advises, and the load after it does lock.
   `rms`'s crash-safety test analyzed a volume while it was mounted, which
   is refused now, and so analyzes a copy.
+
+- 2026-12-27: subtask 6, but for the check on Windows. `lock_windows.go`
+  locks one byte far past the end of the file, since Windows keeps other
+  open files from reading or writing a locked byte. The file is opened
+  with `FILE_SHARE_DELETE`, which `os.OpenFile` doesn't ask for: without
+  it a locked file couldn't be renamed or deleted, as `Guard`, the
+  system volume's replacement, and the profile roots do. It passes `go
+  vet` and builds for amd64 and arm64; it hasn't run. The author's check
+  is hostlock's tests, then two sessions with one container.
 
 ## Where things stand
 

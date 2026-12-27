@@ -1,4 +1,4 @@
-//go:build !(darwin || linux || freebsd || netbsd || openbsd || dragonfly)
+//go:build !(darwin || linux || freebsd || netbsd || openbsd || dragonfly || windows)
 
 package hostlock
 
@@ -7,7 +7,7 @@ import (
 	"os"
 )
 
-// lockFile locks nothing on a system without flock(2): every TryLock
+// lockFile locks nothing on a system without flock(2) or LockFileEx: every TryLock
 // succeeds, so two sessions there can still both write one container.
 func lockFile(*os.File, Mode) error { return nil }
 
