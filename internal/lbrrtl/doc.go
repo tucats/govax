@@ -1,31 +1,63 @@
-// Package lbrrtl is LBRSHR.EXE, VMS's librarian routines (docs/planning/PHASE-90 -
-// VMS help.md, Decision 8): the LBR$ routines a program calls to read a
-// library of any type, its keys and its modules' records, and to show help
-// text, and (subtask 11) to create and change one: LBR$PUT_RECORD,
-// LBR$PUT_END, the key routines, LBR$DELETE_DATA, LBR$SET_MODULE, the
-// update history (LBR$PUT_HISTORY, LBR$GET_HISTORY), LBR$SEARCH, and
-// LBR$FLUSH.
-// They're written from the OpenVMS Utility Routines manual's chapter 12 and
-// held to VMS 7.1's answers to testdata/help90's LBR90.MAR (round 1b, part
-// E; internal/console's TestLBR90Oracle) and LBR90W.MAR (round 3;
-// TestLBR90WOracle, which also holds the libraries made to VMS's, block
-// for block).
+// Package lbrrtl implements the routines of LBRSHR.EXE, the VMS librarian,
+// which programs call to read and change library files.
 //
-// Like internal/mthrtl, the routines are Go functions behind stubs: each
-// entry of LBRSHR's transfer vector (vmsdef's copy of its global symbol
-// table) has an XFC$SHIM code of its own, codeBase plus its offset, and the
-// entries this package has no routine for signal NOTIMPL with their names.
+// A library is one file that holds many modules, such as object modules,
+// macros, or help topics. An index finds a module by its key, which is
+// usually its name. The LBR$ routines open a library, look up keys, read and
+// write the records of a module, and display help text.
 //
-// A library a program opens is read whole through internal/lbr, found by
-// RMS's rules (internal/rms). One opened to create or update is an
-// lbr.Updater, which changes the library's blocks as VMS's LBRSHR does,
-// written back by LBR$CLOSE (or earlier, by LBR$FLUSH): a new file for
-// LBR$C_CREATE, the same file for LBR$C_UPDATE. A library may have
-// binary keys (the address of a longword where an ASCII key is a
-// descriptor) and be made in the VMS V2 format, and a NAM block given to
-// LBR$INI_CONTROL is filled in and opens its file again (nam.go). A
-// control index names Go state kept per image
-// (corevms.Environment.ImageData), as LIB$'s zones do. LBR$GET_HELP and
-// LBR$OUTPUT_HELP run on internal/help, the engine DCL's HELP uses, and call
-// the program's own routines back (corevms.Environment.Callback).
+// The library format is not in this package. internal/lbr reads and writes
+// it, and the LIBRARY command uses the same code. This package converts the
+// arguments of a call and keeps the state of each open library. Files are
+// found and opened through internal/rms.
+//
+// # How a program reaches a routine
+//
+// The program's image refers to LBRSHR and an offset in its transfer vector,
+// a table with one fixed entry for each routine. internal/rtlimage builds the
+// LBRSHR.EXE in SYS$SHARE from its MACRO-32 sources (src/lbr_*.mar). Behind
+// each entry is a stub whose XFC instruction runs a Go routine from this
+// package, found by the library's number and the offset. A program run by the
+// console reaches the same routine through a stub in system space, by a
+// numeric code. An entry with no routine here signals the NOTIMPL message.
+//
+// # Files
+//
+//   - routines.go has the Routines table and [Register].
+//   - control.go has the control indexes. LBR$INI_CONTROL returns a small
+//     number that stands for one library, and later calls pass it. The state
+//     behind it belongs to the running image
+//     (corevms.Environment.ImageData), and is discarded when the image ends.
+//   - records.go reads modules, and write.go changes them. history.go has the
+//     update history.
+//   - hold.go controls the sharing of a library among processes. A library
+//     that is being changed is held, and another process waits for it. The
+//     LIBRARY command uses the same hold.
+//   - nam.go handles the NAM block that a caller may pass to identify the
+//     file.
+//   - help.go has LBR$GET_HELP and LBR$OUTPUT_HELP, over internal/help. They
+//     call back routines of the program, so they run on a goroutine of their
+//     own (corevms.Environment.Callback).
+//
+// # Reading and updating
+//
+// A library opened for reading is read whole into memory. A library opened to
+// be created or updated is an lbr.Updater, which changes the library's blocks
+// as the VMS librarian does. LBR$CLOSE or LBR$FLUSH writes them to the file. A
+// change to the Updater must keep the resulting blocks identical to those of
+// VMS, because the oracle tests compare them.
+//
+// # Adding a routine
+//
+// Write a corevms.ShimFunc and add a row to Routines. Set CallsBack if the
+// routine calls the program. TestTables checks the names against the symbol
+// table of LBRSHR in internal/vmsdef.
+//
+// # Testing
+//
+// TestLBR90Oracle, TestLBR90WOracle, and TestLBR90XOracle in internal/console
+// compare the routines with output recorded on VMS 7.1 (testdata/help90).
+// The rules come from chapter 12 of the OpenVMS Utility Routines Manual. See
+// also "docs/planning/PHASE-90 - VMS help.md" and
+// "docs/planning/PHASE-155 - library updates.md".
 package lbrrtl

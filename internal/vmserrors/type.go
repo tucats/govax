@@ -1,6 +1,3 @@
-// This package describes VMS-compatible errors, which emulate the way
-// native errors are genearted from VMS runtimes and system services.
-
 package vmserrors
 
 const (

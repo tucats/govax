@@ -1,78 +1,89 @@
-// Package jobqueue is govax's queue database: the batch, printer, and
-// generic queues, the jobs waiting in them or running, the forms, and the
-// rules that say what may happen to each (docs/planning/PHASE-98 - batch
-// queues.md, Decisions 2, 3, and 11; docs/planning/PHASE-161 - print
-// queues.md, Decision 12).
+// Package jobqueue implements the queue database, which records the batch and
+// print queues, the jobs in them, and the rules for what may happen to each.
 //
-// # What VMS keeps
+// On VMS, SUBMIT places a command procedure in a batch queue and PRINT places
+// files in a printer queue. A detached process, the queue manager, keeps
+// them in a database that outlives a reboot, and starts each job when its
+// queue is free. In govax, internal/corevms is the queue manager (queues.go)
+// and this package is its database. The queue manager asks this package what
+// to do, and then creates the batch process or prints the files.
 //
-// On VMS the queue manager, a detached process, keeps its database in
-// files of its own (QMAN$MASTER.DAT and the queue and journal files that
-// START/QUEUE/MANAGER names). A queue is a name, a kind (batch, printer,
-// server, terminal, generic), its attributes (how many jobs it runs at
-// once, the base priority its jobs get, CPU and working-set limits, which
-// finished jobs it keeps), its protection (an owner, a protection code,
-// and an access control list), and its state: stopped, started (idle,
-// available, or busy, by how many jobs run), paused, or stopping after
-// the jobs it is running. A job is an entry number, unique across the
-// manager's queues, a name, the user it runs as, its files (command
-// procedures, held by file ID), the parameters P1 to P8 every file gets,
-// its log file, its options, and its state: pending, holding, holding
-// until a time, executing, or retained after it ended. The database
-// outlives a reboot.
+// # Contents
 //
-// # What govax keeps
+// A [Database] is the whole database. It has the state of the manager, the
+// queues, the jobs, the forms, and the characteristics.
 //
-// govax keeps the same facts in one host file of its own format, JSON,
-// as it keeps the authorization file (internal/uaf): by default
-// qman.json in the profile's root (~/.govax/default_root/qman.json for
-// the default profile), or the file vax.queue.file names. A Database is the
-// whole of it: the manager's state (Manager), the queues (Queue), the
-// jobs (Job), and the counters that number entries and order
-// submissions. Load reads a file whole and checks it, naming the line of
-// anything wrong; Save writes it whole through a temporary file and a
-// rename; Update is a read, a change, and a write under a lock
-// (internal/hostlock), so that two govax sessions sharing the file never
-// lose each other's changes. LockManager is the other lock, the one the
-// session running the queue manager holds for as long as it runs
-// (Decision 4): only that session starts jobs.
+//   - A [Queue] is a batch queue, a printer queue, or a generic queue, which
+//     passes its jobs to one of several printer queues. It has limits for its
+//     jobs, a protection, and a state such as stopped, idle, busy, or paused.
+//     Server and terminal queues are not supported.
+//   - A [Job] has an entry number, which is unique across all queues. It also
+//     has a user, its files, up to 8 parameters, its options, and a state such
+//     as pending, holding, executing, or retained.
+//   - A form describes the paper and the page layout (forms.go). The form
+//     DEFAULT always exists.
+//   - A characteristic is a number from 0 to 127 with a name
+//     (characteristics.go). A job that asks for one runs only on a queue that
+//     has it.
 //
-// The file's format is Version 2 (Phase 161): batch queues, printer
-// queues on their printers, and generic printer queues (Queue.Kind); the
-// forms (forms.go), DEFAULT always among them; and a print job's options
-// and its files' (Job, File). A Version 1 file, Phase 98's, with batch
-// queues alone, is read as Version 2 (version1.go). Server and terminal
-// queues aren't kept. Characteristics (characteristics.go) are defined
-// and given to queues, and a print job may ask for them.
+// Job.Local records that a local process submitted the job. The batch process
+// of any other job counts as remote, and is refused the host's files when the
+// host is locked. See "docs/planning/PHASE-186 - host lockdown.md".
 //
-// # The rules
+// # The file
 //
-// What an operation may do depends on the state of the queue or job it
-// is about, and each refusal is a JBC condition, as VMS's job controller
-// returns it. The rules are two tables, queueRules (queue.go) and
-// jobRules (job.go), a row per operation and a column per state, so the
-// whole of the behavior can be read in one place, and the tests walk
-// every cell. A refusal is a *Refusal naming its JBC$_ condition.
+// The database is a JSON file on the host, qman.json in the profile's root
+// (~/.govax/default_root/qman.json for the default profile), or the file that
+// vax.queue.file names. [Load] checks the whole file and names the line of an
+// error. [Database.Save] writes a temporary file and renames it.
 //
-// The rest of the rules are which job a queue runs next (NextJob: a
-// pending job its queue suits, highest priority first, then on a printer
-// queue the smallest, then in the order submitted, as VMS 7.1 ran them;
-// print.go), why a pending job waits (PendingReasons: its form's stock,
-// characteristics, lower case, size, or its queue's state), whether a
-// printer queue may start (one started queue to a printer), when a job held until a time
-// becomes pending (ReleaseDue, NextTime), what happens to a job when it
-// ends (Finish: requeued, retained, or gone, by the job's and the queue's
-// /RETAIN), and what a new session does with what the last one left
-// running (Recover: every queue stopped; a job submitted /RESTART
-// requeued, any other ended with JBC$_QUERESET).
+// Two host locks protect it (internal/hostlock), and they have different
+// purposes:
 //
-// # What it doesn't know
+//   - [Update] holds a lock while it reads, changes, and writes the file, so
+//     that sessions sharing it do not lose each other's changes. Every change
+//     must use it.
+//   - [LockManager] is held by the one session that runs the queue manager,
+//     for as long as it runs. Only that session starts jobs.
 //
-// The package knows nothing of processes, DCL, RMS, or the VAX: times are
-// Go times, users are names and UICs, files are names and file IDs, and a
-// job's status is a condition value. corevms's queue manager (Decision 5)
-// asks it what to do and does it: creating the batch process, stopping
-// it, and telling Finish how it ended. Nor does it check access: whether
-// the asker may do what it asks is the queue's protection, which corevms
-// checks with internal/security's rule before calling an operation here.
+// The format is version 2. A version 1 file, which has only batch queues, is
+// converted when it is read (version1.go).
+//
+// # Rules
+//
+// Two tables hold the rules for operations. queueRules (queue.go) and jobRules
+// (job.go) have a row for each operation and a column for each state. A
+// refused operation returns a [Refusal] that names its JBC$_ condition, as the
+// VMS job controller returns it. To change what an operation may do, change
+// its row. TestQueueRulesEveryCell and TestJobRules cover the tables.
+//
+// The other rules are methods of the Database:
+//
+//   - [Database.NextJob] selects the job that a queue runs next. The order is
+//     by priority, then by size on a printer queue, and then by submission.
+//   - [Database.PendingReasons] reports why a job waits, such as a form that is
+//     not in the printer.
+//   - [Database.ReleaseDue] releases the jobs whose /AFTER time has passed, and
+//     [Database.NextTime] is the next such time.
+//   - [Database.Finish] decides whether a finished job is requeued, retained,
+//     or deleted.
+//   - [Database.Recover] prepares the database when a session starts the
+//     manager. A job that was executing is requeued if it was submitted with
+//     /RESTART. Otherwise it ends with JBC$_QUERESET. With
+//     vax.queue.autostart, which is the default, each queue returns to the
+//     started or paused state that it had. Without it every queue is stopped.
+//
+// # Limits of the package
+//
+// This package knows nothing of processes, DCL, RMS, or the VAX. Times are Go
+// times, and a job's result is a condition value. It does not check access to
+// a queue. internal/corevms does that with the rule of internal/security
+// before it calls an operation here.
+//
+// # Testing
+//
+// The unit tests follow the behavior recorded on VMS 7.1 by the probes
+// testdata/bat98 and testdata/prt161. See also
+// "docs/planning/PHASE-98 - batch queues.md" and
+// "docs/planning/PHASE-161 - print queues.md".
 package jobqueue

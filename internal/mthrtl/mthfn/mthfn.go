@@ -1,21 +1,3 @@
-// Package mthfn is the mathematics of MTHRTL's functions (internal/mthrtl):
-// the square root, exponential, logarithms, trigonometric and hyperbolic
-// functions and their inverses, each computed on arbitrary-precision numbers
-// and rounded once to an F, D, G, or H_floating value. It knows nothing of
-// the machine: internal/mthrtl makes the MTH$ routines a program calls from
-// these functions, and a compiler folding a constant argument (the PL/I
-// compiler's SQRT(2E0)) calls the same function, so its value is the
-// routine's to the bit.
-//
-// # Files
-//
-// engine.go is the functions on arbitrary-precision numbers (math/big's
-// big.Float), written once for every format; explog.go is the square root,
-// exponential, and logarithm functions; trig.go, on enginetrig.go's part of
-// the engine, is the trigonometric functions and their inverses, in radians
-// and degrees; hyperbolic.go, on enginehyper.go's, is the hyperbolic
-// functions. This file has the function types, the domain errors, and the
-// exported names.
 package mthfn
 
 import (

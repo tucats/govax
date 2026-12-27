@@ -1,7 +1,3 @@
-// Package mthtest is what the tests of mthfn and of MTHRTL (internal/mthrtl)
-// share: the reference functions, computed by other means than the engine's
-// and at far more bits than any format needs, random arguments of each
-// format, and the checks of a result against a reference.
 package mthtest
 
 import (

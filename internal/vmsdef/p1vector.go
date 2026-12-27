@@ -1,33 +1,3 @@
-// Package vmsdef holds static, architected VMS data tables that both
-// internal/asm (which emits symbols/bytes matching them at assembly time)
-// and internal/corevms (which dispatches against them at run time)
-// need to agree on byte-for-byte — real VAX/VMS constants neither side gets
-// to choose, not something either package's own behavior. Named after the
-// real VMS "xxxdef.h"/$xxxDEF convention (fabdef.h, rabdef.h, rmsdef.h,
-// ssdef.h, ...) these tables are themselves sourced from, since that's
-// exactly what this package's job is: a Go home for that family of
-// definitions.
-//
-// It's a standalone leaf package, rather than living in (and being
-// imported from) either consumer, because neither internal/corevms nor
-// internal/asm is naturally "below" the other for data like this: a
-// dispatch table is read at run time by whichever package handles a live
-// call (internal/corevms for SYS$ services), while internal/asm needs the same
-// facts to emit the matching symbols/bytes at assembly time. Letting
-// internal/asm import internal/corevms would pull in its live dispatch
-// machinery just to reach a static data table; letting internal/corevms import
-// internal/asm would be backwards the other way. A shared data-only
-// package avoids both problems and the alternative of hand-duplicating a
-// ~250-row table in two places.
-//
-// One package rather than one micro-package per table (this file's own
-// P1Vector data started that way, as internal/p1vector, before this
-// consolidation): each topic gets its own file here instead, since the
-// packages-per-topic approach doesn't scale as more of VMS's system-
-// service library needs the same asm/RTL-shared treatment (FAB/RAB field
-// layouts are the next one — see docs/planning/PHASE-24.md — and won't be the
-// last). A caller needing several of these tables at once imports one
-// package, not several near-identically-shaped ones.
 package vmsdef
 
 // P1VectorEntry is one fixed VAX/VMS system-service-vector address.
