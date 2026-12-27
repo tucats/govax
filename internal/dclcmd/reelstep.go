@@ -94,7 +94,7 @@ func (c *Context) reelStepper(req ContainerRequest, listed bool, capacity int64)
 			return
 		}
 
-		a, err := t.Attach(device, opts)
+		a, err := c.attach(device, opts)
 		if err != nil {
 			c.seriesEnded(device, unloaded, rms.ExplainOwn(err, false).Error())
 

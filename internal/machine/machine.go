@@ -573,6 +573,11 @@ func (m *Machine) newRTL() *corevms.Environment {
 	m.nameNode(sys)
 	sys.GovaxVersion = m.BuildVersion
 	sys.HostReports = m.HostReports
+
+	if m.processOne != nil {
+		sys.TakeHostReports(m.processOne.System)
+	}
+
 	sys.SetProcessSettings(processSettings())
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)

@@ -1,6 +1,7 @@
 package sysman_test
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/tucats/govax/internal/anldisk/damage"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/rms"
 )
 
@@ -147,6 +149,37 @@ func TestContainerRefusals(t *testing.T) {
 
 	if got != want {
 		t.Errorf("session:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// TestContainerBusy: a container another govax process has is refused as
+// BUSY, and not as another drive's, until that process lets it go.
+func TestContainerBusy(t *testing.T) {
+	t.Parallel()
+
+	s, one, _ := containerSystem(t)
+
+	other, err := hostlock.TryLock(one)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	attach := fmt.Sprintf(`CONTAINER ATTACH DUA2 "%s"`, one)
+	want := "%SYSMAN-I-NODERR, error returned from node " + nodeName(s) + "\n" +
+		`-SYSMAN-E-BUSY, container "` + one + `" is in use by another govax session` + "\n"
+
+	if got := withoutOPCOM(session(t, s, attach, attach+"/NOWRITE", "EXIT")); got != want+want {
+		t.Errorf("session:\n%s\nwant twice:\n%s", got, want)
+	}
+
+	_ = other.Close()
+
+	if got := withoutOPCOM(session(t, s, attach, "EXIT")); strings.Contains(got, "-E-") {
+		t.Errorf("after it was let go:\n%s", got)
+	}
+
+	if _, err := hostlock.TryLock(one); !errors.Is(err, hostlock.ErrLocked) {
+		t.Errorf("an attached container's lock: %v, want ErrLocked", err)
 	}
 }
 

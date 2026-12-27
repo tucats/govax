@@ -51,6 +51,9 @@ const (
 	// drive or of a name with no number (dclcmd's containers.go).
 	mountStepDisk
 	mountNoSeries
+
+	// Phase 207: BUSY, a container another govax process has.
+	mountBusy
 )
 
 // MountContainerCodes are MOUNT/CONTAINER's refusals, by ident, the same
@@ -62,6 +65,7 @@ var MountContainerCodes = map[string]uint32{
 	"BADLIST":    MOUNTFacility<<FacilityPosition | mountBadList<<MessagePosition | StatusSevere,
 	"DRIVEFULL":  MOUNTFacility<<FacilityPosition | mountDriveFull<<MessagePosition | StatusSevere,
 	"INUSE":      MOUNTFacility<<FacilityPosition | mountInUse<<MessagePosition | StatusSevere,
+	"BUSY":       MOUNTFacility<<FacilityPosition | mountBusy<<MessagePosition | StatusSevere,
 	"NOTREGULAR": MOUNTFacility<<FacilityPosition | mountNotRegular<<MessagePosition | StatusSevere,
 	"NOTBLOCKS":  MOUNTFacility<<FacilityPosition | mountNotBlocks<<MessagePosition | StatusSevere,
 	"OPENIN":     MOUNTFacility<<FacilityPosition | mountOpenIn<<MessagePosition | StatusSevere,
@@ -286,6 +290,7 @@ func init() {
 		"BADLIST":    "the container list can't be used",
 		"DRIVEFULL":  "!S holds container !S - use CONTAINER DETACH first",
 		"INUSE":      "container !S is attached to !S",
+		"BUSY":       "container !S is in use by another govax session",
 		"NOTREGULAR": "container !S is not a regular file",
 		"NOTBLOCKS":  "container !S is not a whole number of blocks",
 		"OPENIN":     "error opening !S as input",

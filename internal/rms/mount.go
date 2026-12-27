@@ -3,7 +3,6 @@ package rms
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"sort"
 	"strings"
@@ -59,11 +58,6 @@ type mountedVolume struct {
 	// pageFiles counts the page files open on the volume (pagefile.go):
 	// files DISMOUNT reports apart from users' (FilesOpenError).
 	pageFiles int
-
-	// hold is closed when the volume is dismounted (Hold): the host lock
-	// on the system volume's container (internal/hostlock), so that a
-	// later session can mount it for writing.
-	hold io.Closer
 
 	// memory is set for a RAM disk's volume (ramdisk.go): its container
 	// is a view of an image the device keeps, which DISMOUNT closes
@@ -207,20 +201,6 @@ func (t *MountTable) System() string {
 // IsSystem reports whether device is the system volume's.
 func (t *MountTable) IsSystem(device string) bool {
 	return t.system != "" && normalizeDeviceName(device) == t.system
-}
-
-// Hold gives the volume mounted on device something to close when it is
-// dismounted, after the volume itself: the host lock on its container. It
-// fails if nothing is mounted there.
-func (t *MountTable) Hold(device string, c io.Closer) error {
-	entry, ok := t.mounts[normalizeDeviceName(device)]
-	if !ok {
-		return fmt.Errorf("rms: %s: not mounted", normalizeDeviceName(device))
-	}
-
-	entry.hold = c
-
-	return nil
 }
 
 // NewMountTable returns an empty MountTable, with nothing mounted yet.
@@ -428,13 +408,6 @@ func (t *MountTable) dismount(device string, force bool) error {
 
 	if key == t.system {
 		t.system = ""
-	}
-
-	// The container is closed, so its lock can go.
-	if entry.hold != nil {
-		if err := entry.hold.Close(); err != nil {
-			return fmt.Errorf("rms: dismounting %s: %w", key, err)
-		}
 	}
 
 	// A mount's own attachment goes with it (attach.go).

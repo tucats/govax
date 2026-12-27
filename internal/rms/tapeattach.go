@@ -69,7 +69,7 @@ func openTapeAttachment(key, path string, o AttachOptions, a *attachment, locked
 
 	tape, _, err := tapeimage.Open(a.file, tapeimage.Options{Capacity: capacity, WriteLocked: locked})
 	if err != nil {
-		_ = a.file.Close()
+		_ = a.close()
 
 		return nil, &ContainerOpenError{Path: path, Device: key, Err: err}
 	}

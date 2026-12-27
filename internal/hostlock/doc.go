@@ -9,13 +9,13 @@
 // mounts it keeps a picture of the volume in memory (the allocation bitmap,
 // file headers, and directories) and writes that picture back as it runs. If
 // two sessions wrote to one container, each would overwrite the changes of the
-// other, and the volume would soon be damaged. A session therefore takes the
-// lock before it mounts the system volume for writing. A second session finds
-// the lock taken and mounts the volume read-only instead.
-//
-// Only the container of the system volume is locked. Nothing locks the other
-// containers that a user attaches or mounts, so nothing stops two sessions
-// from writing to one of them.
+// other, and the volume would soon be damaged. The same is true of a tape
+// image. So internal/rms takes the lock on every container that is put in a
+// drive, and holds it until the container is taken out: an exclusive lock
+// when the drive can write, a shared one when it cannot. A session that is
+// refused the lock is refused the container. The system volume is the one
+// exception. A session that finds its container locked reads it without a
+// lock, because it cannot run without the volume.
 //
 // # The ways to take a lock
 //

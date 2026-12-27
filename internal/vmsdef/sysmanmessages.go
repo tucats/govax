@@ -103,6 +103,9 @@ var utilityFacilities = []struct {
 		// milestone.md, Decision 3).
 		{"STEPDISK", 'E', "!AS is not a tape drive - omit /STEP", 0},
 		{"NOSERIES", 'E', "container !AS has no number to step to the next reel", 0},
+		// A container another govax process has attached (docs/planning/
+		// PHASE-207 - container locking.md, Decision 4).
+		{"BUSY", 'E', "container !AS is in use by another govax session", 0},
 	}},
 	{"SMI", SMIFacility, []utilityMessage{
 		{"INVUIC", 'E', "invalid UIC specified", 0},

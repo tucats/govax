@@ -611,8 +611,13 @@ func TestSharing_flush(t *testing.T) {
 		t.Fatalf("$FLUSH: %#x, %v", r0, err)
 	}
 
+	// Beside the writer, whose lock would refuse any other mount.
 	other := NewMountTable()
-	if err := other.Mount("DUA0", path, false); err != nil {
+	if _, err := other.Attach("DUA0", AttachOptions{Name: path, BesideWriter: true, Kind: AttachForMount}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := other.MountAttached("DUA0", false); err != nil {
 		t.Fatal(err)
 	}
 

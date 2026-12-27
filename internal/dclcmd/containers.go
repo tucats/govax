@@ -87,6 +87,10 @@ type ContainerRequest struct {
 	// for a tape drive only (ContainerStepDisk otherwise), and a name
 	// with a number to count up (ContainerNoSeries otherwise).
 	Step bool
+
+	// BesideWriter is rms.AttachOptions': the system volume's, read by a
+	// session that isn't the first.
+	BesideWriter bool
 }
 
 // ContainerProblem is the kind of a refusal.
@@ -125,7 +129,7 @@ const (
 	ContainerNoSeries
 
 	// ContainerFile: rms refused the file or the drive (Err: an
-	// *rms.AttachedError, *rms.InUseError, *rms.NotRegularError,
+	// *rms.AttachedError, *rms.InUseError, *rms.ContainerBusyError, *rms.NotRegularError,
 	// *rms.ContainerOpenError, *rms.NotVolumeError,
 	// *rms.VolumeMountedError, *rms.NoMediumError, or
 	// *rms.WrongKindError).
@@ -452,7 +456,9 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 		opts.Step = c.reelStepper(req, listed, opts.Capacity)
 	}
 
-	a, err := c.Mounts.Attach(device, opts)
+	opts.BesideWriter = req.BesideWriter
+
+	a, err := c.attach(device, opts)
 	if err != nil {
 		return rms.Attachment{}, &ContainerError{Problem: ContainerFile, Device: device, Name: opts.Name, Listed: listed, Err: err}
 	}
@@ -472,6 +478,29 @@ func (c *Context) AttachContainer(req ContainerRequest) (rms.Attachment, error) 
 	}
 
 	return a, nil
+}
+
+// attach is the mount table's Attach, with the host told of what concerns
+// its locks (corevms's hostreport.go): who has a container that another
+// session has attached, and a container used without a lock.
+func (c *Context) attach(device string, opts rms.AttachOptions) (rms.Attachment, error) {
+	a, err := c.Mounts.Attach(device, opts)
+	if c.RTL == nil {
+		return a, err
+	}
+
+	var busy *rms.ContainerBusyError
+
+	switch {
+	case errors.As(err, &busy):
+		c.RTL.System.ReportHostLock(busy.Path, "the container cannot be attached to "+c.driveName(busy.Device))
+	case err == nil && a.NoLock:
+		c.RTL.System.ReportNoHostLock(a.Path)
+	case err == nil && !opts.BesideWriter:
+		c.RTL.System.ReportHostLockFree(a.Path)
+	}
+
+	return a, err
 }
 
 // listedClass is the class the container list gives the host file at
@@ -598,6 +627,7 @@ func (c *Context) ExplainContainer(err error) (ContainerMessage, bool) {
 //	BADLIST      the container list can't be used
 //	DRIVEFULL    !AS holds container !AS - use CONTAINER DETACH first
 //	INUSE        container !AS is attached to !AS
+//	BUSY         container !AS is in use by another govax session
 //	NOTREGULAR   container !AS is not a regular file
 //	NOTBLOCKS    container !AS is not a whole number of blocks
 //	OPENIN       error opening !AS as input
@@ -653,6 +683,7 @@ func (e *ContainerError) message(node string) ContainerMessage {
 	var (
 		attached *rms.AttachedError
 		inUse    *rms.InUseError
+		busy     *rms.ContainerBusyError
 		regular  *rms.NotRegularError
 		open     *rms.ContainerOpenError
 		notVol   *rms.NotVolumeError
@@ -671,6 +702,8 @@ func (e *ContainerError) message(node string) ContainerMessage {
 		return ContainerMessage{Ident: "DRIVEFULL", Args: []string{dev(e.Device), held}}
 	case errors.As(e.Err, &inUse):
 		return ContainerMessage{Ident: "INUSE", Args: []string{name, dev(inUse.Other)}}
+	case errors.As(e.Err, &busy):
+		return ContainerMessage{Ident: "BUSY", Args: []string{name}}
 	case errors.As(e.Err, &regular):
 		return ContainerMessage{Ident: "NOTREGULAR", Args: []string{name}}
 	case errors.As(e.Err, &open):

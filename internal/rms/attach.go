@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 
 	"github.com/tucats/govax/internal/containerkind"
+	"github.com/tucats/govax/internal/hostlock"
 	"github.com/tucats/govax/internal/hostpath"
 	"github.com/tucats/govax/internal/tapeimage"
 	"github.com/tucats/ods2/diskimage"
@@ -40,6 +41,11 @@ import (
 // identity on the host, os.SameFile, not its name) attached to a second
 // drive is refused, since two volumes caching one file's blocks would
 // overwrite each other's writes.
+//
+// Nor may two govax processes have one container while either writes it,
+// for the same reason. Each attachment holds a lock on its file as long as
+// it lasts (claim): an exclusive one when the drive may write, a shared one
+// when it is write-locked.
 //
 // A container goes only in its kind of drive: a disk's in a disk drive,
 // a reel in a tape drive. Attach refuses one that is plainly the other
@@ -89,6 +95,13 @@ type AttachOptions struct {
 	Capacity int64
 	Create   bool
 
+	// BesideWriter attaches the container write-locked with no host lock,
+	// though another govax may be writing it: a second session's system
+	// volume, which it can't run without (docs/planning/PHASE-207 -
+	// container locking.md, Decision 5). What it reads may change under
+	// it.
+	BesideWriter bool
+
 	// Class is the kind of drive the container list says the container
 	// may go in (containerkind.Disk or Tape), or Unknown when no list
 	// gives one.
@@ -117,6 +130,10 @@ type Attachment struct {
 	// because the host file couldn't be opened for writing (with
 	// LockIfReadOnly), or because it is a raw CD-ROM sector dump.
 	WriteLocked bool
+
+	// NoLock is set when the container is attached without a host lock
+	// because its file system has none.
+	NoLock bool
 
 	// Kind is how long the attachment lasts.
 	Kind AttachKind
@@ -148,6 +165,11 @@ type attachment struct {
 
 	// file is the container, open since it was attached.
 	file *os.File
+
+	// lock is the host lock on file, held as long as it is open: another
+	// govax's writer is kept off a container read here, and every other
+	// govax off one written here. Nil for none (NoLock, BesideWriter).
+	lock *hostlock.Lock
 
 	// info is file's identity on the host, for the one-drive rule.
 	info os.FileInfo
@@ -186,6 +208,18 @@ type InUseError struct {
 func (e *InUseError) Error() string {
 	return fmt.Sprintf("rms: attaching %s to %s: it is attached to %s", e.Path, e.Device, e.Other)
 }
+
+// ContainerBusyError is a container that another govax process has attached, for
+// writing, or at all when this one would write it.
+type ContainerBusyError struct {
+	Device, Path string
+}
+
+func (e *ContainerBusyError) Error() string {
+	return fmt.Sprintf("rms: attaching %s to %s: %v", e.Path, e.Device, hostlock.ErrLocked)
+}
+
+func (e *ContainerBusyError) Unwrap() error { return hostlock.ErrLocked }
 
 // NotRegularError is a container that isn't a regular file: a directory,
 // a device, a pipe, or a socket.
@@ -269,17 +303,9 @@ func (t *MountTable) Attach(device string, o AttachOptions) (Attachment, error) 
 		return Attachment{}, &ContainerOpenError{Path: written, Device: key, Err: err}
 	}
 
-	a, err := openAttachment(key, path, o)
+	a, err := t.openAttachment(key, path, o)
 	if err != nil {
 		return Attachment{}, err
-	}
-
-	for _, other := range t.attached {
-		if os.SameFile(a.info, other.info) {
-			_ = a.file.Close()
-
-			return Attachment{}, &InUseError{Device: key, Path: path, Other: other.Device}
-		}
 	}
 
 	if t.attached == nil {
@@ -298,7 +324,10 @@ func (t *MountTable) Attach(device string, o AttachOptions) (Attachment, error) 
 //
 // A reel (o.Tape) is made first, empty and owner-only, when o.Create asks
 // and there is no file; one that exists is used as it is.
-func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
+//
+// The container is locked (claim) before anything else is read from it or
+// written to it, and any later refusal lets the lock go.
+func (t *MountTable) openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 	if o.Create {
 		if !o.Tape {
 			return nil, &ContainerOpenError{Path: path, Device: key, Err: errCreateDisk}
@@ -318,7 +347,7 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 		return nil, &NotRegularError{Device: key, Path: path}
 	}
 
-	locked := o.WriteLocked
+	locked := o.WriteLocked || o.BesideWriter
 
 	f, err := openContainerFile(path, !locked)
 	if err != nil && !locked && o.LockIfReadOnly && errors.Is(err, fs.ErrPermission) {
@@ -350,26 +379,34 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 	}
 
 	a := &attachment{file: f, info: info}
+	size := info.Size()
+
+	// A raw CD-ROM dump is read-only: ods2 can't write one.
+	if !o.Tape && size > 0 && containerkind.IsRawCD(f, size) {
+		a.rawCD = true
+		locked = true
+	}
+
+	if err := t.claim(a, key, path, o, locked); err != nil {
+		_ = f.Close()
+
+		return nil, err
+	}
 
 	// A reel has no blocks to count (tapeattach.go).
 	if o.Tape {
 		return openTapeAttachment(key, path, o, a, locked)
 	}
 
-	size := info.Size()
-
 	switch {
 	case size <= 0:
-		_ = f.Close()
+		_ = a.close()
 
 		return nil, &NotVolumeError{Path: path, Device: key, Err: errors.New("the file is empty")}
-	case containerkind.IsRawCD(f, size):
-		// A raw CD-ROM dump is read-only: ods2 can't write one.
-		a.rawCD = true
-		locked = true
+	case a.rawCD:
 		a.Blocks = uint32(size/rawCDSectorSize) * rawCDBlocksPerSector
 	case size%diskimage.BlockSize != 0:
-		_ = f.Close()
+		_ = a.close()
 
 		return nil, &NotVolumeError{Path: path, Device: key,
 			Err: fmt.Errorf("%d bytes is not a whole number of %d-byte blocks", size, diskimage.BlockSize)}
@@ -393,6 +430,50 @@ func openAttachment(key, path string, o AttachOptions) (*attachment, error) {
 	}
 
 	return a, nil
+}
+
+// claim takes the container a, just opened for device key, for this mount
+// table: refused with an *InUseError if another of its drives has the
+// file, which is asked first because it can name the drive, and with a
+// *ContainerBusyError if another govax process has it. The lock is the host's, on
+// the file itself: shared for a write-locked drive, so that many sessions
+// may read a container, and exclusive for one that may be written.
+func (t *MountTable) claim(a *attachment, key, path string, o AttachOptions, readOnly bool) error {
+	for _, other := range t.attached {
+		if os.SameFile(a.info, other.info) {
+			return &InUseError{Device: key, Path: path, Other: other.Device}
+		}
+	}
+
+	if o.BesideWriter {
+		return nil
+	}
+
+	mode := hostlock.Exclusive
+	if readOnly {
+		mode = hostlock.Shared
+	}
+
+	lock, err := hostlock.TryLockFile(a.file, path, mode)
+
+	switch {
+	case err == nil:
+		a.lock = lock
+	case errors.Is(err, hostlock.ErrLocked):
+		return &ContainerBusyError{Device: key, Path: path}
+	case hostlock.Unsupported(err):
+		a.NoLock = true
+	default:
+		return &ContainerOpenError{Path: path, Device: key, Err: err}
+	}
+
+	return nil
+}
+
+// close lets the container go: its lock first, then its file (hostlock's
+// Lock.Close says why).
+func (a *attachment) close() error {
+	return errors.Join(a.lock.Close(), a.file.Close())
 }
 
 // checkKind refuses the container f, of size bytes, at path for device
@@ -437,7 +518,7 @@ func (t *MountTable) Detach(device string) error {
 
 	t.removeAttachment(key, a)
 
-	if err := a.file.Close(); err != nil {
+	if err := a.close(); err != nil {
 		return fmt.Errorf("rms: detaching %s: %w", key, err)
 	}
 
@@ -543,7 +624,7 @@ func (t *MountTable) endMount(key string) error {
 
 	t.removeAttachment(key, a)
 
-	if err := a.file.Close(); err != nil {
+	if err := a.close(); err != nil {
 		return fmt.Errorf("rms: dismounting %s: closing the container: %w", key, err)
 	}
 
@@ -562,7 +643,7 @@ func (t *MountTable) DetachAll() error {
 
 		t.removeAttachment(key, a)
 
-		if err := a.file.Close(); err != nil {
+		if err := a.close(); err != nil {
 			errs = append(errs, fmt.Errorf("rms: detaching %s: %w", key, err))
 		}
 	}

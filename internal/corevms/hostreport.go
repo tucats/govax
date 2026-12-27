@@ -80,6 +80,27 @@ func (sys *System) ShowHostReports() {
 	}
 }
 
+// TakeHostReports takes from old, the System this one replaces, the host's
+// reports it hadn't shown: those made while the system volume was mounted,
+// before STARTUP.COM's INITIALIZE/MEMORY made the machine again.
+func (sys *System) TakeHostReports(old *System) {
+	if old == nil || old == sys {
+		return
+	}
+
+	old.reportQueue.mu.Lock()
+	reports := old.reportQueue.reports
+	old.reportQueue.reports = nil
+	old.reportQueue.posted.Store(false)
+	old.reportQueue.mu.Unlock()
+
+	for _, r := range reports {
+		if r.host {
+			sys.postReport(r)
+		}
+	}
+}
+
 // showHostReport shows lines on the console. The machine's.
 func (sys *System) showHostReport(lines []string) {
 	text := strings.Join(lines, "\n")

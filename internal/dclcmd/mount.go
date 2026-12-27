@@ -122,9 +122,12 @@ func (c *Context) mountOpenFailure(err error, path, device string) error {
 	var (
 		open   *rms.ContainerOpenError
 		notVol *rms.NotVolumeError
+		busy   *rms.ContainerBusyError
 	)
 
 	switch {
+	case errors.As(err, &busy):
+		return vmserrors.New(vmserrors.MountContainerCodes["BUSY"], rms.QuoteHost(path))
 	case errors.As(err, &open):
 		return fileConditionMessage("MOUNT-F", "OPENIN", c.hostFileCondition(open.Err, path, false))
 	case errors.As(err, &notVol):
@@ -702,6 +705,12 @@ func (c *Context) AttachStandingWith(device, path string, o StandingAttach) erro
 // allows. It reports whether the volume was mounted for writing. A mount
 // that fails takes out the container it attached.
 func (c *Context) MountStanding(device, path string, write bool) (writable bool, err error) {
+	return c.mountStanding(device, path, write, false)
+}
+
+// mountStanding is MountStanding; besideWriter mounts the volume
+// read-only although another session writes it (the system volume's).
+func (c *Context) mountStanding(device, path string, write, besideWriter bool) (writable bool, err error) {
 	physical, err := c.mountDevice(device)
 	if err != nil {
 		return false, err
@@ -714,7 +723,8 @@ func (c *Context) MountStanding(device, path string, write bool) (writable bool,
 	attached := false
 
 	if _, ok := c.Mounts.AttachmentOf(physical); !ok {
-		req := ContainerRequest{Device: physical, Name: path, WriteLocked: !write, Kind: rms.AttachStanding, Trusted: true}
+		req := ContainerRequest{Device: physical, Name: path, WriteLocked: !write, Kind: rms.AttachStanding, Trusted: true,
+			BesideWriter: besideWriter}
 		if _, err := c.AttachContainer(req); err != nil {
 			return false, c.mountContainerFailure(err)
 		}
@@ -762,7 +772,10 @@ func (c *Context) mountContainer(physical, label, logical string, q MountQualifi
 		}
 	}
 
-	if _, err := c.AttachContainer(ContainerRequest{Device: physical, Name: q.Container, Kind: rms.AttachForMount}); err != nil {
+	// /NOWRITE write-locks the drive for this mount, so that other
+	// sessions may read the container too.
+	if _, err := c.AttachContainer(ContainerRequest{Device: physical, Name: q.Container, WriteLocked: !q.Write,
+		Kind: rms.AttachForMount}); err != nil {
 		return c.mountContainerFailure(err)
 	}
 

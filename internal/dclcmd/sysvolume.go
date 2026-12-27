@@ -164,10 +164,21 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 
 	// The container is a standing attachment (MountStanding), which
 	// DISMOUNT leaves in its drive.
-	writable, err := c.MountStanding(device, path, result.Writable)
-	if err != nil {
-		_ = open.lock.Close()
+	//
+	// The attachment takes the lock from here on, on its own open file,
+	// which would find open.lock held. A session that gets in between is
+	// the first one, and this one the second.
+	_ = open.lock.Close()
 
+	writable, err := c.mountStanding(device, path, result.Writable, open.shared)
+	if containerBusy(err) {
+		open.shared, open.created, open.oldPath = true, false, ""
+		result.Shared, result.Created, result.Writable = true, false, false
+
+		writable, err = c.mountStanding(device, path, false, true)
+	}
+
+	if err != nil {
 		return c.noSystemVolume(path, err)
 	}
 
@@ -178,7 +189,6 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 	if label, _ := c.Mounts.VolumeLabel(device); !strings.EqualFold(strings.TrimSpace(label), sysvol.Label) {
 		_ = c.Dismount(device)
 		_ = c.Mounts.Detach(device)
-		_ = open.lock.Close()
 
 		return c.noSystemVolume(path, wrongVolumeLabel(strings.ToUpper(strings.TrimSpace(label)), sysvol.Label))
 	}
@@ -188,14 +198,6 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 		d.Cylinders = typeOptions.Cylinders
 		d.Sectors = typeOptions.Sectors
 		d.MaxBlock = typeOptions.MaxBlock
-	}
-
-	// The lock is held while the volume is mounted for writing, and let go
-	// when it's dismounted; a read-only mount needs none.
-	if result.Writable && open.lock != nil {
-		_ = c.Mounts.Hold(device, open.lock)
-	} else {
-		_ = open.lock.Close()
 	}
 
 	c.Mounts.SetSystem(device)
@@ -210,6 +212,10 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 	}
 
 	if open.shared {
+		if c.RTL != nil {
+			c.RTL.System.ReportHostLock(path, "the system volume is read-only in this session")
+		}
+
 		c.info(vmserrors.New(vmserrors.MOUNT_SYSREADONLY, path))
 	}
 
@@ -234,6 +240,14 @@ func (c *Context) MountSystemVolume(v SystemVolume) SystemVolumeResult {
 	}
 
 	return result
+}
+
+// containerBusy reports whether err is mountStanding's refusal of a
+// container another govax process has.
+func containerBusy(err error) bool {
+	var refused vmserrors.ConditionError
+
+	return errors.As(err, &refused) && refused.Status == vmserrors.MountContainerCodes["BUSY"]|stsInhibitMsg
 }
 
 // refreshSystemVolume fills or refreshes the system volume on device
@@ -375,7 +389,7 @@ func (c *Context) openSystemContainer(path, devType string, initialize bool) (sy
 			found.shared = true
 
 			return found, nil
-		case err != nil:
+		case err != nil && !hostlock.Unsupported(err):
 			return found, err
 		}
 
@@ -385,10 +399,13 @@ func (c *Context) openSystemContainer(path, devType string, initialize bool) (sy
 			return found, nil
 		}
 
+		// Locked until it has its new name, so that no session starting
+		// now takes it for the system volume.
+		found.oldPath = path + ".old"
+		err = os.Rename(path, found.oldPath)
 		_ = lock.Close()
 
-		found.oldPath = path + ".old"
-		if err := os.Rename(path, found.oldPath); err != nil {
+		if err != nil {
 			return found, err
 		}
 
@@ -411,6 +428,7 @@ func (c *Context) openSystemContainer(path, devType string, initialize bool) (sy
 	switch {
 	case errors.Is(err, hostlock.ErrLocked):
 		found.shared = true
+	case hostlock.Unsupported(err):
 	case err != nil:
 		return found, err
 	default:

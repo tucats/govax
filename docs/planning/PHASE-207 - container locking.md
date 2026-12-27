@@ -242,7 +242,7 @@ will run the Windows check.
    long waits. (done 2026-12-27)
 4. **Attachments**: the lock in `openAttachment`, `LockedError`, the BUSY
    messages, the system volume moved to the attachment's lock,
-   MOUNT/CONTAINER/NOWRITE.
+   MOUNT/CONTAINER/NOWRITE. (done 2026-12-27)
 5. **The other paths**: INITIALIZE/CONTAINER, `govax analyze`, `govax
    tape`, `govax probe`, the vault, reel stepping.
 6. **Windows**: `LockFileEx`.
@@ -318,6 +318,17 @@ corevms, and Phase 87's follow-up marked resolved.
     given, and empties the file it opens, which two sessions share. Its
     options are used: `--log host` logs every lock taken and released,
     and `--log-file` gets a copy of the log. Both were hidden before.
+- 2026-12-27: subtask 4. The lock is `attachment.lock`, taken by
+  `MountTable.claim` before anything else of the file is read; the error
+  is `rms.ContainerBusyError` (rms had a `LockedError`), the messages
+  BUSY. The system volume's second session attaches with
+  `AttachOptions.BesideWriter`; `MountTable.Hold`, which held its lock,
+  is gone. Checked with real processes: a second session's
+  `--mount-write`, `--mount`, `--attach`, and MOUNT/CONTAINER of a
+  container the first has are refused, the holder named in the log and,
+  in a session, on the console. A report made before STARTUP.COM's
+  INITIALIZE/MEMORY is carried to the new System. multitest passes in
+  both modes but for `TestMNT193Oracle`'s known G03 (FLAKY-TESTS.md).
 
 ## Where things stand
 
