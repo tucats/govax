@@ -412,6 +412,43 @@ func TestRefusedRequests(t *testing.T) {
 	}
 }
 
+// TestServeAfterClose: a Serve that begins after Close returns nil, as
+// one that Close ended does, and closes the listener it was given, which
+// Close never saw. A server closed before the goroutine calling Serve
+// had run used to return an error and leave the listener open.
+func TestServeAfterClose(t *testing.T) {
+	t.Parallel()
+
+	_, key, _ := newKey(t)
+
+	srv, err := New(Config{
+		HostKey:      key,
+		Authenticate: func(string, string) AuthResult { return AuthOK },
+		Login:        func(*Line) error { return nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+
+	_ = srv.Close()
+
+	if err := srv.Serve(l); err != nil {
+		t.Errorf("Serve after Close: %v", err)
+	}
+
+	if conn, err := net.DialTimeout("tcp", l.Addr().String(), 2*time.Second); err == nil {
+		_ = conn.Close()
+
+		t.Error("the listener is still open after a Serve that came after Close")
+	}
+}
+
 func TestLoginGrace(t *testing.T) {
 	t.Parallel()
 

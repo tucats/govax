@@ -308,7 +308,10 @@ func hostOf(addr net.Addr) string {
 }
 
 // Serve accepts connections on l until Close, each served on a goroutine
-// of its own. It returns nil after Close, or the listener's error.
+// of its own. It returns nil after Close, or the listener's error. A
+// Serve called after Close (the goroutine that calls it started late)
+// closes l at once and returns nil, as a Serve that Close ended does:
+// Close didn't know the listener, so nothing else would close it.
 func (s *Server) Serve(l net.Listener) error {
 	// No host program started as a connection is accepted may inherit it
 	// (internal/forksafe).
@@ -317,8 +320,9 @@ func (s *Server) Serve(l net.Listener) error {
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
+		_ = l.Close()
 
-		return net.ErrClosed
+		return nil
 	}
 
 	s.listener = l

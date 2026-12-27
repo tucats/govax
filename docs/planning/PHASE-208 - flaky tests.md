@@ -279,12 +279,19 @@ message above its FAIL line.
 8 copies of the package (some 30 Chromes) at once. The suite never runs
 that many.
 
-### Noticed in passing
+### Subtask 3b: sshline's `Serve` after `Close` (done 2026-12-27)
 
-- `internal/sshline/server.go`: `Serve` after `Close` returns
-  `net.ErrClosed`, though its comment says nil after Close. webline's
-  `Serve` had the same fault, fixed 2026-12-19 (`TestCertificateOwnRemade`
-  in FLAKY-TESTS.md).
+**Verdict: govax**, small. Noticed while reading for subtask 1; no test
+had failed for it on macOS.
+
+`sshline.Server.Serve` called after `Close` returned `net.ErrClosed`,
+though its comment promises nil after Close, and it left the listener
+open: Close never saw that listener, so nothing closed it. The tests'
+helper reports any error from Serve, so a server closed before the
+goroutine calling Serve had run would fail its test. webline's Serve had
+the same fault and was fixed on 2026-12-19 after a Linux run
+(`TestCertificateOwnRemade` in FLAKY-TESTS.md). Serve now closes the
+listener and returns nil; `TestServeAfterClose` holds it.
 
 ## Progress log
 
@@ -306,3 +313,4 @@ that many.
   package in each copy, and run to ground: on macOS a child process
   could inherit a connection as it was accepted. `internal/forksafe`;
   SECURITY.md's S1-17.
+- **2026-12-27, subtask 3b.** sshline's Serve after Close, as webline's.
