@@ -1,225 +1,268 @@
-// Package sema is the FORTRAN compiler's fourth pass, semantic analysis:
-// it reads the parser's syntax tree (package ast) and works out what the
-// program means, reporting what is wrong with it (docs/planning/PHASE-75 -
-// FORTRAN first light.md, Part B, and Decision 7 of docs/planning/PHASE-74 -
-// FORTRAN plan.md).
+// Package sema is the fourth pass of the FORTRAN compiler, semantic analysis.
+// It reads the syntax tree of package ast, determines what the program means,
+// and reports what is wrong with it.
 //
-// # What the tree doesn't say
+// The driver, package fortran, calls [Analyze] with the ast.File from the
+// parser. The result is a [Program]. It has a [Unit] for each program unit,
+// with a table of the names in the unit and a tree of statements in which
+// every expression has a type. Package ir reads that result. This package
+// knows nothing of instructions or registers, but it does assign storage,
+// because the FORTRAN language defines how variables share it.
 //
-// The parser recorded what each statement says, not what it means. In
+// # Questions that this pass answers
 //
-//	      SUBROUTINE SUMUP(T, N, S)
-//	      INTEGER N, T(10)
-//	      S = 0
-//	      DO 100 K = 1, N
-//	  100 S = S + T(K)
-//	      END
+// The parser recorded the form of each statement, not its meaning. In
 //
-// the tree doesn't know that S is REAL (no declaration says so: its
-// first letter does, section 2.2.2.2), that T(K) is an element of an
-// array rather than a call of a function T (only the INTEGER statement's
-// declarator says so), that S + T(K) adds a REAL and an INTEGER and so
-// must convert T(K) first, that 0 must become 0.0 to be stored in S, or
-// that the statement labeled 100 is the last of the DO loop's body. This
-// pass answers all of those, and checks the rules the grammar can't
-// express: a label defined once, a loop's terminal statement after it,
-// no jump into an IF block, declarations before executable statements.
+//	    SUBROUTINE SUMUP(T, N, S)
+//	    INTEGER N, T(10)
+//	    S = 0
+//	    DO 100 K = 1, N
+//	100 S = S + T(K)
+//	    END
 //
-// It works a unit at a time (each FUNCTION, SUBROUTINE, and main program
-// has its own names), in two walks over the unit's statements.
+// the syntax tree does not contain the following facts:
 //
-// # The symbol table
+//   - S is REAL. No declaration states it. The first letter of the name
+//     determines it (section 2.2.2.2 of the 1988 language manual).
+//   - T(K) is an element of an array and not a call of a function T. Only the
+//     INTEGER statement shows this.
+//   - S + T(K) adds a REAL and an INTEGER, so T(K) must be converted first.
+//   - The 0 must become 0.0 before it is stored in S.
+//   - The statement with the label 100 is the last statement of the DO loop.
 //
-// Before anything else, the unit's IMPLICIT statements say what type
-// each first letter gives a name (implicit.go): by default INTEGER for I
-// to N and REAL for the rest, or none at all with IMPLICIT NONE. Then
-// the first walk reads the declarations: the type statements, of every
-// type and length (Table 2-1: INTEGER*2, REAL*8, COMPLEX*16,
-// CHARACTER*n, ...), and DIMENSION. Every name the unit uses gets a
-// Symbol, with its type (declared, or implicit from its first letter),
-// its dimensions if it is an array, and its position among the dummy
-// arguments if it is one. The symbols are kept in the unit's scope
-// (scope.go), a table of names with a host to look in for a name it
-// lacks: a program unit has no host yet (Fortran 90's internal procedures
-// will), and a statement function's definition is a scope whose host is
-// the unit's.
+// This pass also checks rules that a grammar cannot express. A label must be
+// defined only once, the terminal statement of a loop must follow the loop, a
+// jump must not enter an IF block, and declarations must precede executable
+// statements.
 //
-// Fortran 90's declarations (REAL, DIMENSION(10), SAVE :: X = 0) are type
-// statements with attributes and values: each attribute is given as its old
-// statement would give it, after attrtable.go's table of the standard's
-// constraints has said which may go together; a value given with = is DATA's
-// (data.go), the one value every element's, stored as an assignment would
-// store it, and it gives the name SAVE; a PARAMETER's is parameter.go's.
-// INTENT, OPTIONAL, and TARGET are recorded on the Symbol for later phases.
+// # Order of the work
 //
-// A Fortran 90 kind (kinds.go) is a byte size, so a kind names a Type that
-// VAX FORTRAN's lengths already name: REAL(KIND=8) is REAL*8, LOGICAL(1)
-// LOGICAL*1, and COMPLEX(8), whose kind is its parts', COMPLEX*16
-// (Type.KindNumber). INTEGER(1) is the one new type, INTEGER*1, a byte that
-// ranks below INTEGER*2; the intrinsic table has no rows for it, so a generic
-// function of bytes is done in INTEGER*2 and converted back (byteResult). A kind selector's expression and a constant's kind
-// parameter (1.5_8, 7_K) are constants evaluated here; a real constant with a
-// kind is read at that kind's precision, as if written with its exponent
-// letter.
+// Analyze first collects the names of all the units in the file, so that a
+// unit can be checked as it calls one that is defined later. It then analyzes
+// one unit at a time, with an analyzer for each. An analyzer walks the
+// statements of its unit twice:
 //
-// What a name *is* (its Class) comes from how it is used, since FORTRAN
-// has no declaration for most of that: REAL F declares only a type, and
-// F becomes a variable when the unit uses F alone, or an external
-// function when it uses F(X) without dimensioning F. A name used both
+//  1. The first walk reads the declarations. Every statement can then use
+//     every declaration.
+//  2. The second walk reads the executable statements and their expressions.
+//
+// The internal procedures of a unit are analyzed with it, each with an
+// analyzer of its own that can see the names of the host. After all the
+// units, Analyze checks one unit against another. It compares the arguments
+// of calls with the dummy arguments of routines in the same file, and the
+// layouts of common blocks.
+//
+// # Names: symbols, scopes, and classes
+//
+// The table of names is called a symbol table. Each name that a unit uses has
+// a [Symbol], which records its type, its dimensions, its place in storage,
+// and its position among the dummy arguments.
+//
+// A scope is the region of a program in which a name has one meaning.
+// scope.go implements a scope as a table of names with an optional host, in
+// which a name is looked up if the scope itself does not have it. A program
+// unit has no host. The host of an internal procedure is the unit that
+// contains it, and the host of a module procedure is the module. The
+// definition of a statement function is a small scope whose host is its unit.
+//
+// The type of a name comes from its declaration. If there is none, it comes
+// from the first letter: INTEGER for I to N and REAL for the others, unless
+// an IMPLICIT statement changes this (implicit.go). IMPLICIT NONE makes an
+// undeclared name an error.
+//
+// The [Class] of a name states what the name is. FORTRAN has no declaration
+// for most classes, so the use of the name decides. REAL F declares only a
+// type. F becomes a variable if the unit uses F alone, and an external
+// function if it uses F(X) and F has no dimensions. A name that is used both
 // ways is an error (BADUSE).
 //
-// Doing the declarations first means every statement sees every
-// declaration, which is what FORTRAN requires anyway: Figure 1-1 puts
-// the declarations before the executable statements, and a declaration
-// after one is an error (LATEDECL). The same walk checks the rest of
-// Figure 1-1's order (order.go: IMPLICIT before the other declarations,
-// statement functions after them, ORDER), and finds the statement
-// function definitions, F(X) = ... before the first executable
-// statement with F not an array, which only the declarations tell from
-// assignments to array elements.
+// The first walk also checks the order of statements, which figure 1-1 of the
+// manual defines (order.go). A declaration after an executable statement is
+// reported as LATEDECL, and other errors of order as ORDER. The same walk
+// identifies the definitions of statement functions. F(X) = ... is such a
+// definition if it precedes the first executable statement and F is not an
+// array.
 //
-// # Expressions get their types
+// # Types and kinds
 //
-// The second walk reads the executable statements, and with them their
-// expressions. Each becomes a typed tree (Expr), each node knowing its
-// type, by section 2.3.1.2's rule: an operation on two operands of
-// different types is done in the type of higher rank (LOGICAL, then
-// INTEGER, then REAL), the other operand converted first. The
-// conversion is made an explicit node, so the code generator never has
-// to work out where one is needed:
+// A [Type] is a base type and a size, such as INTEGER*2 or COMPLEX*16. Table
+// 2-1 of the manual lists them. A Fortran 90 kind number is a size in bytes,
+// so REAL(KIND=8) is the same Type as REAL*8 (kinds.go). The kind of a
+// complex type is the size of one part, so COMPLEX(8) is COMPLEX*16.
+// INTEGER(1) is the only additional type. The table of intrinsic functions
+// has no entries for it, so a generic function of bytes is computed in
+// INTEGER*2 and converted back.
+//
+// The attributes of a Fortran 90 declaration, as in REAL, DIMENSION(10), SAVE
+// :: X = 0, have the same effect as the older statements. The table in
+// attrtable.go states which attributes can be combined.
+//
+// # Typed expressions
+//
+// The second walk converts each expression to a typed tree ([Expr]). An
+// operation on two different types is done in the type of higher rank, and
+// the other operand is converted first (section 2.3.1.2 of the manual).
+// LOGICAL has the lowest rank, then INTEGER, then REAL. The conversion is a
+// node of its own, so no later pass has to determine where one is needed:
 //
 //	Y = (I/J)*X     is   Y = (*:R (REAL (/:I I J)) X)
 //
-// The division is an INTEGER one (I/J truncates), and only its result
-// is converted, as the manual's own example of this statement says. An
-// assignment converts its value to its target's type the same way
-// (Table 3-1): I = X truncates, with a Convert to INTEGER.
+// The division is an INTEGER division, which truncates, and only its result
+// is converted. An assignment converts its value to the type of its target in
+// the same way.
 //
-// An operation on constants is done here (constant folding), with
-// package vaxfloat for REAL values, which rounds exactly as the VAX's
-// floating instructions do; so a folded expression has the value the
-// program would have computed. 1.0/3 becomes the constant 0.33333334,
-// whose F_floating longword is ^XAAAB3FAA.
+// An operation on constants is computed here. This is called constant
+// folding. Package internal/vaxfloat computes the REAL values and rounds
+// exactly as the VAX floating-point instructions do, so a folded expression
+// has the value that the program would have computed. 1.0/3 becomes the
+// constant 0.33333334, whose F_floating bits are ^XAAAB3FAA. The values of
+// PARAMETER names, array bounds, and CHARACTER lengths must be constant
+// expressions, which constant.go evaluates in every type.
 //
-// PARAMETER's values, array bounds, and CHARACTER lengths are constant
-// expressions in every type (constant.go, constfuncs.go, parameter.go):
-// INTEGER, REAL*4, REAL*8, REAL*16, COMPLEX, LOGICAL, and CHARACTER, with
-// ** of an INTEGER exponent and the intrinsic functions section 4.11
-// lists. Writing a constant's name is writing its value. An executable
-// statement's expression comes to the same evaluator only for the forms
-// it compiles only as constants (2**10, MAX(1, 4), 'A'//'B').
+// An array expression has a shape, which is the number of elements in each
+// dimension (shape.go). Two arrays can be combined only if their shapes
+// conform. The extent of a dimension can be known only when the program runs.
+// The shape then records which array or section supplies it. overlap.go
+// determines whether an array assignment reads elements that it has already
+// changed, as A(2:N) = A(1:N-1) would if the loop ran upward. It selects a
+// safe direction for the loop, or a temporary array.
 //
-// # Blocks and loops
+// # Structured statements
 //
-// The parser left each unit a flat list of statements. Here the IF
-// blocks and DO loops become structured statements, an If holding each
-// arm's statements and a Do holding its body, so that later passes
-// don't match blocks again. While it walks the list, the pass keeps a
-// stack of the constructs open at the current statement: IF THEN pushes
-// one, END IF pops it; a DO pushes a loop, and the statement with the
-// loop's label pops it, with any other loops that end at the same
-// statement (nested loops may share their terminal statement, section
-// 5.3.1.2). The stack is also how a construct that doesn't nest is
-// found: a DO loop whose terminal statement is inside an IF block that
-// started inside the loop, or an ELSE with a loop still open in the
-// block before it (DONEST).
+// The parser supplies a flat list of statements. This pass converts it to
+// structured statements: an [If] contains the statements of each arm, and a
+// [Do] contains its body. Later passes never have to match blocks.
 //
-// # Labels
+// The analyzer keeps a stack of the constructs that are open at the current
+// statement (stmt.go). IF THEN adds one, and END IF removes it. A DO adds a
+// loop. The statement with the label of the loop removes it, together with
+// any other loops that end at the same statement, because nested loops can
+// share a terminal statement (section 5.3.1.2 of the manual). The stack also
+// detects constructs that overlap instead of nesting, which are reported as
+// DONEST.
 //
-// Every statement records the constructs open at it. A jump (GO TO) to a
-// label is checked against the target's list once every label is known:
-// it may not enter an IF block from outside, nor go from one block of a
-// construct to another (section 5.7.3.1); it may jump to END IF only
-// from the block just before it; and only the innermost of the loops
-// sharing a terminal statement may jump to it (section 5.3.1.3). A jump
-// into a DO loop from outside gets no message: VAX FORTRAN allows one
-// from the loop's *extended range* (section 5.3.1.4), code the loop
-// jumped out to, which jumps back in.
+// Every statement records the constructs that are open around it. When all
+// the labels of a unit are known, each jump is checked against that record
+// (labels.go, jumps.go). A jump must not enter an IF block from outside, or
+// go from one block of a construct to another. A jump into a DO loop from
+// outside produces no message, because VAX FORTRAN permits one from the
+// extended range of the loop (section 5.3.1.4). The extended range is code
+// that the loop jumped out to and that jumps back in.
 //
 // # Storage
 //
-// Once the declarations are read, the names in COMMON statements get
-// their places in their blocks, one after another with nothing between
-// them (common.go), and the EQUIVALENCE statements tie names into groups
-// that are placed together, a group with a name in a block going in that
-// block, perhaps lengthening it (equivalence.go; its comment works an
-// example through).
+// FORTRAN variables are static by default. They have fixed addresses, not
+// places on the stack. When the declarations have been read, each name
+// receives its place, in this order:
 //
-// Last, each other variable and array gets its place in the unit's static
-// storage, the $LOCAL program section: in order of first appearance,
-// each on its type's natural boundary (a longword on a multiple of 4, a
-// LOGICAL*1 anywhere). A dummy argument has no storage of its own; it is
-// the caller's, reached through the argument list. An AUTOMATIC variable is in
-// the stack, in a frame area each entry point reserves (storage.go).
+//  1. The names in COMMON statements are placed in their blocks, one after
+//     another without gaps (common.go).
+//  2. EQUIVALENCE statements join names into groups that share storage. A
+//     group that contains a name in a common block is placed in that block
+//     (equivalence.go).
+//  3. Every other variable is placed in the static storage of the unit, which
+//     is the program section $LOCAL. The order is that of first appearance,
+//     and each variable is aligned for its type (storage.go).
 //
-// A structure declaration (structure.go, Phase 82) makes no storage: it is
-// the form records of it will have, a Structure in the unit's own table
-// (structure names are apart from the symbol table's), each Field at its
-// offset, laid out packed as the manual's 2.2.5.1 says, a union as long as
-// its longest map. A RECORD statement (record.go) makes a variable or array
-// of that form, its Type of the kind Record and its Struct the structure, and
-// a scalar field reference is a FieldRef, which stands wherever an array
-// element may. Each record in $LOCAL or a named common block gets its
-// structure's initial values as Initials of its own. A record or substructure
-// as a whole is an aggregate reference: a Var, an Elem, or a FieldRef whose Type
-// is of the kind Record. It isn't a value, so value refuses it, and only an
-// assignment, an argument, and an I/O list ask for one.
+// A dummy argument has no storage of its own. It is the storage of the
+// caller, reached through the argument list. An AUTOMATIC variable is on the
+// stack, in an area that each entry point of the routine reserves. The same
+// is true of the local variables of a RECURSIVE routine.
 //
-// A name may have any type, but expressions are compiled only on the types
-// Type.Compiled says; a name of any other type is NOTIMPL where an
-// expression first uses it (Phase 78's), and only declaring it costs nothing
-// but its storage.
+// A STRUCTURE declaration creates no storage. It defines a [Structure], the
+// layout that records of that form have (structure.go). A Fortran 90 derived
+// type uses the same representation. A record as a whole is not a value in an
+// expression. Only an assignment, an argument, and an I/O list can use one.
+//
+// A DATA statement generates no code. Each value becomes an [Initial], which
+// is a place and its bytes in VAX format (data.go). The code generator writes
+// these into the MACRO file.
+//
+// # Modules
+//
+// A Fortran 90 module contains declarations and procedures that other units
+// use. When a module has been analyzed without errors, this pass writes its
+// text: Fortran source that declares what its users can reach, with comment
+// lines that start with !GOVAX$ for facts that Fortran cannot express
+// (modwrite.go). A USE statement reads that text (modread.go). For a module
+// in another file the text comes from a file with the type .F90$MOD, which a
+// [ModuleFinder] locates.
 //
 // # Errors
 //
-// A mistake is reported once. An expression with an error has the
-// Invalid type, and an operation on an Invalid operand is Invalid too,
-// without another message. A name whose declaration had an error (a
-// bound that isn't a constant, a length its type doesn't have) is
-// marked, and its uses get no messages of their own. A statement the
-// parser rejected still keeps its place in the blocks (an IF THEN with
-// a syntax error still opens a block, so its END IF isn't "not in an IF
-// block"), and its label, so a jump to it isn't "never defined".
+// A mistake is reported once. The following conventions prevent a series of
+// messages from one mistake:
 //
-// # Not implemented yet
+//   - An expression with an error has the type Invalid. An operation on an
+//     Invalid operand is also Invalid, with no other message.
+//   - A name whose declaration had an error is marked, and its uses produce
+//     no messages.
+//   - A statement that the parser rejected keeps its place in the blocks and
+//     its label. The END IF of an incorrect IF THEN is therefore still
+//     matched, and a jump to the statement is still valid.
 //
-// The parser builds a node for every statement and form of VAX FORTRAN,
-// and this pass is where one it can't compile yet is reported, as it
-// reaches it (notimpl.go): a statement it doesn't handle (DICTIONARY) is
-// "the DICTIONARY statement is not implemented yet" at the statement, keeping its place in the blocks and its label; a form
-// inside a statement it does handle (an expression's form, by formWhat) is
-// reported where it is analyzed. Each
-// later phase moves statements and forms from one side to the other.
+// A few forms are not supported, and each is reported as NOTIMPL where
+// analysis reaches it (notimpl.go). The DICTIONARY statement is one of them.
+// Its declarations cannot be read, so most messages about the names of the
+// unit would be wrong. A unit that contains one receives only messages about
+// its structure and the NOTIMPL messages.
 //
-// Some declarations can't be read yet at all: DICTIONARY is NOTIMPL.
-// Without them, most of what this pass would say about a unit's names
-// would be wrong (a name a dictionary's record declares would be "not a
-// record" at every use), so a unit with one gets only the messages about its
-// structure (labels, blocks, loops, and statement order) and the
-// NOTIMPLs of what it wrote (notImplForm). A unit whose header the
-// parser rejected is left out entirely.
+// # Code organization
 //
-// # Initial values
+// The package is large, and its files are named for their subjects.
+// program.go defines the results, and is the best place to start. analyze.go
+// has Analyze and the walk over a unit. The other files form these groups:
 //
-// A DATA statement's values, and a type statement's in slashes, make no
-// code: each is an Initial, an item's place and its bytes as the VAX holds
-// them, which the code generator writes in the MACRO file (data.go). A
-// BLOCK DATA unit is a unit with only these and its declarations.
+//   - Types and declarations: types.go, kinds.go, implicit.go, decl.go,
+//     attrtable.go, attributes.go, access.go.
+//   - Constants: constant.go, constfuncs.go, constarray.go, parameter.go,
+//     fold.go, typeless.go, data.go.
+//   - Storage: storage.go, common.go, equivalence.go, align.go, structure.go,
+//     record.go.
+//   - Expressions: expr.go, operators.go, generic.go, intrinsics.go (the
+//     table of intrinsic functions), intrinsicref.go, arguments.go.
+//   - Arrays: arrays.go, shape.go, sections.go, elements.go, overlap.go,
+//     transform.go, where.go, forall.go, fusion.go, allocate.go.
+//   - Pointers: pointer.go, pointercomp.go, pointerresult.go, null.go.
+//   - Statements: stmt.go, exec.go, labels.go, jumps.go, constructs.go,
+//     selectcase.go, entry.go, altreturn.go.
+//   - Input and output: io.go, fileio.go, keylist.go, derivedio.go. Package
+//     format checks the text of a FORMAT.
+//   - Procedures: interface.go, internal.go, module.go, use.go, pure.go,
+//     elemental.go, stmtfunc.go.
+//   - Reports: standard.go (/STANDARD), warnings.go (/WARNINGS), crossref.go,
+//     checks.go (/CHECK), dump.go.
 //
-// An ENTRY statement (entry.go) makes an Entry, with a dummy list of its own.
-// Its names are entered before the unit's declarations, and it stands in the
-// body as an EntryPoint, where its code begins. A function's entry points'
-// names are Result names, sharing one place.
+// # Maintenance rules
 //
-// An alternate return's * (altreturn.go) is a place in a dummy list, no dummy,
-// and a CALL's *s is a jump, no argument: neither is in an argument list.
+//   - A reference to an array and a substring can have the same syntax. Code
+//     that examines a parenthesized list must first call substringForm
+//     (sections.go), so that older programs are read as before.
+//   - No later pass reports errors in a program, so every rule of the
+//     language must be checked here or in an earlier pass.
+//   - A construct that the compiler does not support must be reported as
+//     NOTIMPL, never ignored.
+//   - The storage layout is visible to other programs, through COMMON and
+//     through records in files. Do not change it to improve the generated
+//     code.
 //
-// # The dump
+// # Adding a feature
 //
-// Dump writes the result for the golden tests in testdata: each unit's
-// symbols with their storage, then its statements, indented by the
-// blocks they are in, their expressions as prefix lists with each
-// operator's type:
+// To add an intrinsic function, add its entries to the table in
+// intrinsics.go, with the types of the arguments and of the result. If the
+// function can appear in a constant expression, add it to constfuncs.go also.
+// Then lower it in package ir.
+//
+// To add a statement, write a function that produces its node in program.go,
+// call it from the walk in exec.go or stmt.go, and add the type to handled in
+// notimpl.go. Add cases to dump.go, so that the golden tests can display it.
+//
+// # Testing
+//
+// TestGolden analyzes each program in testdata and compares its dump and
+// messages with a .sema file. "go test ./internal/fortran/sema -update"
+// rewrites those files. Most other tests compile a few lines and compare the
+// identifiers of the messages. For the subroutine above, [Dump] writes
 //
 //	== SUBROUTINE SUMUP
 //	  SUMUP                   program unit
@@ -232,4 +275,17 @@
 //	4           DO 100 K = 1, N, 1
 //	5     100     S = (+:R S (REAL T[K]))
 //	6           END
+//
+// The symbols come first, with their storage. The statements are indented by
+// the blocks that contain them, and expressions are written with the operator
+// and its type first.
+//
+// # Further reading
+//
+// Sections 7 and 8 of docs/FORTRAN-INTERNALS.md are a guided tour of this
+// pass, and section 31 describes modules. The phase documents in
+// docs/planning have the reasons for the details: PHASE-78 - FORTRAN
+// expressions and types.md, PHASE-79 - FORTRAN control flow and
+// subprograms.md, PHASE-82 - FORTRAN DEC extensions.md, and PHASE-99 -
+// Fortran 90.md to PHASE-112 - Fortran 95.md.
 package sema

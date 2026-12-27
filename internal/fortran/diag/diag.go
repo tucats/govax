@@ -1,32 +1,3 @@
-// Package diag holds the FORTRAN compiler's diagnostic messages: the
-// errors and warnings it reports about a source program.
-//
-// A compiler's messages are its user interface. A good one says what is
-// wrong, where, and shows the line, so the programmer needn't hunt. Every
-// pass of govax's FORTRAN compiler reports through this package, so
-// messages look the same whichever pass found the problem. A message
-// looks like this (docs/planning/PHASE-74 - FORTRAN plan.md, Decision 19):
-//
-//	%FORT-E-UNDEFLBL, statement label 20 is never defined
-//	  at line 14 of DUA0:[WORK]SQUARES.FOR;1
-//	          GO TO 20
-//	          ------^
-//
-// The first line is in VMS's message form: the facility (FORT, the
-// compiler), a severity letter, an identifier, and the text. The second
-// says where; the last two quote the source line and point at the column
-// the problem starts in.
-//
-// Each kind of message is an entry in one table (messages.go), keyed by
-// its identifier, which fixes its severity and wording. A pass reports a
-// message by naming its identifier and giving the arguments its text
-// needs; it never writes message text of its own. That keeps the wording
-// consistent and lets tests list every message the compiler can give.
-//
-// The compiler goes on after most errors, so that one compilation reports
-// as many problems as it can. Whether to write the MACRO file at the end
-// is the List's question: only if nothing worse than a warning was
-// reported, as MACRO writes no object file after an error.
 package diag
 
 import (

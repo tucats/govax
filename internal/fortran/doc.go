@@ -1,180 +1,237 @@
-// Package fortran is govax's FORTRAN compiler: it compiles a VAX FORTRAN
-// source file into a VAX MACRO-32 source file, which the MACRO command
-// assembles and LINK links against FTNRTL, the FORTRAN run-time library
-// (docs/planning/PHASE-74 - FORTRAN plan.md).
+// Package fortran is the govax FORTRAN compiler. It compiles a source file in
+// VAX FORTRAN, Fortran 90, or Fortran 95 to VAX MACRO-32.
 //
-//	$ FORTRAN SQUARES      ! SQUARES.FOR -> SQUARES.MAR
-//	$ MACRO SQUARES        ! SQUARES.MAR -> SQUARES.OBJ
+// The package itself is only the driver, which runs the passes of the
+// compiler in order. Each pass is a package below this one, with a doc.go
+// that explains it. This comment describes how the parts fit together and
+// defines the terms that the comments use.
+//
+// # The compiler from the outside
+//
+// A user compiles and runs a program with these DCL commands:
+//
+//	$ FORTRAN SQUARES      ! SQUARES.FOR -> SQUARES.OBJ
 //	$ LINK SQUARES         ! SQUARES.OBJ -> SQUARES.EXE
 //	$ RUN SQUARES
 //
-// # How a compiler is put together
+// The FORTRAN command (internal/dclcmd, fortran.go) reads the source file and
+// calls [CompileAll]. The compiler returns MACRO-32 text. The command
+// assembles that text in memory with internal/asm and writes the object file
+// (fortranobject.go). With /MACRO it also writes the text as a .MAR file.
+// "govax fortran" runs the same command from the shell of the host.
 //
-// A compiler is a series of passes. Each reads what the one before it
-// produced and hands on something a step closer to machine code. govax's
-// compiler has these, each in a package of its own beneath this one, with
-// a doc comment that explains its pass:
+// LINK combines the object file with FTNRTL.EXE (internal/ftnrtl), the
+// run-time library that performs all input and output for FORTRAN programs.
 //
-//   - source: reads the source file's lines, which FORTRAN lays out in
-//     columns (a label field, a continuation column, the statement), and
-//     joins them into statements;
-//   - lex: splits each statement into tokens (names, numbers, operators).
-//     FORTRAN makes this harder than most languages do, because it
-//     ignores blanks and has no reserved words;
-//   - parse: recognizes each statement's grammar and builds a syntax tree;
-//   - sema: semantic analysis, giving every name its type and storage and
-//     checking the rules a grammar can't (labels, DO loops, arguments);
-//   - ir: lowers the tree into a simpler intermediate representation of
-//     basic blocks and expression trees;
-//   - opt: improves the IR, optionally;
-//   - codegen: chooses VAX instructions and writes the MACRO file.
+// # Passes
 //
-// listing isn't a pass: it lays out what /LIST asks for from what the passes that
-// ran have left (docs/planning/PHASE-85 - FORTRAN compiler usability.md).
+// A compiler is a series of passes. Each pass reads the result of the one
+// before it and produces something closer to machine code:
 //
-// diag holds every pass's error and warning messages, and ast the syntax
-// tree's node types, which parse builds and sema reads.
+//	source text
+//	   |  source    lines and columns become statements
+//	   |  lex       each statement becomes a list of tokens
+//	   |  parse     the tokens become a syntax tree (ast)
+//	   |  sema      names receive types and storage; rules are checked
+//	   |  ir        the tree becomes basic blocks and simple operations
+//	   |  opt       the blocks are improved (/OPTIMIZE)
+//	   |  codegen   VAX instructions are chosen
+//	MACRO-32 text
 //
-// The passes were built a phase at a time, Phases 74 to 89, and each phase
-// doc's progress log says what it added. Compile (compile.go) runs them in
-// order: it reads the source and its INCLUDE files into statements,
-// reporting any problem with their layout; lexes and parses each
-// statement; and analyzes each program unit, reporting what each pass
-// finds wrong. A program without errors is lowered to the IR, improved by
-// the optimizer under /OPTIMIZE, and written by the code generator as a
-// MACRO file, each source line a comment before the instructions it
-// became.
+// The other packages support the passes:
 //
-// The compiler is plain Go. It knows nothing of govax's console, RMS, or
-// the emulated machine: the FORTRAN command (internal/dclcmd/fortran.go)
-// reads the source, from the host or a Files-11 volume, hands Compile a
-// source.Opener that reads the files INCLUDE statements name, and writes
-// the MACRO file Compile returns. That makes every pass testable with
-// nothing but strings: most tests compile a few lines of FORTRAN held in
-// a Go slice and compare what comes out with a "golden" file kept in the
-// package's testdata directory (go test's -update flag rewrites them).
+//   - ast defines the syntax tree.
+//   - diag has the messages of every pass.
+//   - format parses the text of a FORMAT statement, for sema.
+//   - listing lays out the file that /LIST writes.
+//   - dbgtable defines the comments that describe variables to the debugger.
+//   - sysdef supplies the modules of VMS definitions that a program can
+//     include.
 //
-// # Where to start reading
+// The optimizer and the code generator share internal/macgen and
+// internal/flow with the PL/I compiler (internal/pli).
 //
-// docs/FORTRAN-INTERNALS.md is a guided tour that follows one small
-// program through every pass; read its first two sections before the
-// code. Then read the passes in order, starting with each package's
-// doc.go, and keep this file's glossary at hand. A good first exercise is
-// to compile a three-line program with `govax fortran` and read the .MAR
-// file it writes beside its source: every FORTRAN line is there as a
-// comment above the VAX instructions it became.
+// # The driver
 //
-// Comments cite their sources briefly. "Section 5.3.1" (or a table,
-// figure, or appendix) is the 1988 VAX FORTRAN Language Reference Manual,
-// the language's definition. "Decision 10" or "subtask 4" is a numbered
-// item in the phase doc of the phase that wrote the code (docs/planning/PHASE-nn -
-// topic.md), where the choice and its reasons are written down.
-// "Unconfirmed" or "ours" marks a rule neither the manual nor a run on a
-// real VAX settled, so govax chose. "VMS's" behavior means what a real VAX
-// running VMS 7.1 was seen to do, in the probes under testdata.
+// Compile, in compile.go, compiles one file. CompileAll compiles several
+// files as one program. The driver stops after the pass in which errors make
+// the next one useless, and otherwise continues, so that one compilation
+// reports as many problems as possible. A listing is produced even if there
+// were errors.
 //
-// # A glossary
+// The [Result] has the MACRO text, the listing, the messages, and the text of
+// a module file for each Fortran 90 module. The command writes the files.
+// debug.go implements the keywords of /DEBUG, and listinginput.go collects
+// the facts for the listing.
 //
-// The compiler's comments use the words of three subjects at once:
-// FORTRAN, compilers, and the VAX. These are the ones that come up most.
+// The compiler is plain Go. It knows nothing of the console, RMS, or the
+// emulated machine. It cannot open a file, and it has no global state that
+// changes, because the FORTRAN commands of two users can run at the same
+// time. [Options] supplies what it needs from outside:
 //
-// FORTRAN:
+//   - Includes is a source.Opener, which finds the text for an INCLUDE
+//     statement.
+//   - Modules is a sema.ModuleFinder, which finds the module file for a USE
+//     statement.
+//   - Compiled is the time that appears in the output, so a compilation can
+//     be repeated exactly.
 //
-//   - Program unit: a main program, a SUBROUTINE, a FUNCTION, or a BLOCK
-//     DATA subprogram; one source file may hold several, and each becomes
-//     one routine in the MACRO file.
-//   - Fixed form: FORTRAN's card layout. Columns 1-5 hold a statement
-//     label, column 6 marks a continuation of the line before, columns
-//     7-72 hold the statement, and a C or * in column 1 makes a comment.
-//   - Statement label: a number of up to five digits naming a statement,
-//     the target of GO TO, DO, and ERR=, and the name of a FORMAT.
-//   - Blanks don't count: outside quoted text FORTRAN ignores spaces, so
-//     GO TO 10 and GOTO10 are the same statement. FORTRAN also has no
-//     reserved words, so a variable may be named IF or DO. Together these
-//     are why its lexer (package lex) is unusual.
-//   - Implicit typing: a name never declared is INTEGER if it starts with
-//     I to N and REAL otherwise, unless an IMPLICIT statement says
-//     different.
-//   - Dummy argument: a name in a SUBROUTINE or FUNCTION statement's list,
-//     standing for whatever the caller passes (the actual argument).
-//     FORTRAN passes arguments by reference: the routine is given the
-//     argument's address, so assigning to a dummy changes the caller's
-//     variable.
-//   - COMMON block: storage shared by name between program units, like a
-//     global struct whose fields each unit may name differently.
-//   - EQUIVALENCE: two or more names made to share the same storage, like
-//     a C union.
-//   - Hollerith constant: 5HHELLO, the old way of writing text: a count,
-//     an H, and that many characters.
-//   - Intrinsic function: a function the language defines (SQRT, ABS,
-//     MOD), which the compiler may compute in line or call in a library.
-//   - Statement function: a one-line function defined inside a unit,
-//     F(X) = X*X + 1, expanded where it is used.
-//   - Unit (in I/O): a number naming a file or the terminal, as in
-//     WRITE (6, 100); not to be confused with a program unit.
+// This makes every pass testable with strings alone.
 //
-// Compilers:
+// # Starting points
 //
-//   - Pass: one stage of the compiler, reading the previous stage's
-//     output and producing the next's.
-//   - Token: one word of a statement (a name, a number, an operator), the
-//     lexer's output.
-//   - Syntax tree (AST): the parser's output, a tree of Go structs whose
-//     shape is the statement's grammar (package ast).
-//   - Semantic analysis: deciding what the tree means: each name's type
-//     and storage, which name is an array or a function, which constant
-//     expressions can be computed now. Its result is a symbol table per
-//     unit (sema.Symbol) and a typed tree.
-//   - Constant folding: computing an expression whose operands are all
-//     constants at compile time, so 2*3 becomes 6 in the program.
+// docs/FORTRAN-INTERNALS.md is a guided tour that follows one small program
+// through every pass. Read its first two sections before the code. Then read
+// the doc.go of each pass, in order. A good first exercise is to compile a
+// program of three lines with FORTRAN/MACRO, once with /NOOPTIMIZE and once
+// without, and to compare the two .MAR files. Every FORTRAN line appears
+// there as a comment above its instructions.
+//
+// Comments cite their sources briefly:
+//
+//   - "Section 5.3.1", or a table, figure, or appendix, refers to the 1988
+//     VAX FORTRAN Language Reference Manual. For Fortran 90 the comments name
+//     the standard.
+//   - "Decision 10" or "subtask 4" is a numbered item in a phase document,
+//     docs/planning/PHASE-nn - topic.md.
+//   - "Unconfirmed" or "ours" marks a rule that neither a manual nor a run on
+//     a real VAX settled.
+//   - A statement about VMS behavior is based on probe programs that were run
+//     on VMS. Their results are in directories of testdata.
+//
+// # Adding a language feature
+//
+// A new statement or form usually passes through every package. Work in the
+// order of the passes, and test each one before you continue:
+//
+//  1. lex recognizes the statement, and ast and parse give it a node.
+//  2. sema checks it and gives it a typed form.
+//  3. ir lowers it, usually to operations that exist already. In that case
+//     opt and codegen need no change.
+//  4. A program in testdata/fortran or testdata/fortran90 at the root of the
+//     repository runs it from start to finish. Work out the expected output
+//     by hand, never by copying it from a run.
+//  5. docs/FORTRAN-MANUAL.md describes it to the user.
+//
+// The doc.go of each package has its own instructions. An unsupported feature
+// must be reported as NOTIMPL. A program that uses it must never compile to
+// something wrong.
+//
+// # Testing
+//
+// Most tests compile a few lines and compare the result with a golden file in
+// the testdata directory of the package. The -update flag of those tests
+// rewrites the files. Read the differences before you accept them.
+//
+// In this package, TestNoF90Unchanged verifies that a change for Fortran 90
+// does not affect older programs. TestConcurrentCompiles finds shared state
+// when it runs with the race detector. TestDebugChangesNoCode verifies that
+// /DEBUG does not change the instructions.
+//
+// The programs of the corpora run in internal/console, optimized and not
+// optimized (TestFortranPrograms, TestFortran90Programs). Those tests are
+// slow, so put a test in the packages of the compiler if you can.
+//
+// # Glossary: FORTRAN
+//
+//   - Program unit: a main program, a subroutine, a function, a BLOCK DATA
+//     subprogram, or a module. A source file can have several.
+//   - Module: a Fortran 90 unit that contains declarations and procedures for
+//     other units, which refer to it with USE.
+//   - Internal procedure: a procedure inside a program unit, its host, whose
+//     names it can use.
+//   - Fixed form: the layout of punched cards. Columns 1 to 5 have a
+//     statement label, column 6 marks a continuation, and columns 7 to 72
+//     have the statement. A C or * in column 1 makes a comment. Free form,
+//     from Fortran 90, has no columns.
+//   - Statement label: a number that names a statement, for GO TO, DO, and
+//     FORMAT.
+//   - Implicit typing: a name that is not declared is INTEGER if it starts
+//     with I to N, and REAL otherwise, unless an IMPLICIT statement changes
+//     this.
+//   - Dummy argument: a name in the argument list of a subroutine or
+//     function. It represents the variable that the caller passes, which is
+//     the actual argument. FORTRAN passes the address, so an assignment to
+//     the dummy argument changes the variable of the caller.
+//   - COMMON block: storage that program units share by name. Each unit can
+//     name the parts differently.
+//   - EQUIVALENCE: a statement that makes two or more names share storage,
+//     like a union in C.
+//   - Hollerith constant: an old notation for text, such as 5HHELLO. It has a
+//     count, an H, and that many characters.
+//   - Intrinsic function: a function that the language defines, such as SQRT.
+//   - Statement function: a function of one line inside a unit, such as F(X)
+//     = X*X + 1.
+//   - Unit, in input and output: a number that identifies a file or the
+//     terminal, as in WRITE (6, 100). It is unrelated to a program unit.
+//
+// # Glossary: compilers
+//
+//   - Token: one word of a statement, such as a name, a number, or an
+//     operator.
+//   - Syntax tree (AST): a tree of Go structs whose shape is the grammar of
+//     the program.
+//   - Semantic analysis: the determination of what the tree means, such as
+//     the type and the storage of each name.
+//   - Symbol table: the table of the names in a unit and what is known about
+//     each.
+//   - Constant folding: the computation of a constant expression during
+//     compilation, so that 2*3 becomes 6.
 //   - Intermediate representation (IR): a form between the tree and the
-//     machine (package ir), simple enough for an optimizer to reason about.
-//   - Lowering: turning a high-level construct (a DO loop, an array
-//     element) into the simpler steps of the IR.
-//   - Basic block: a run of statements that always execute together, one
-//     after another, ending in a terminator: a jump, a branch, or a
-//     return. Nothing jumps into the middle of one.
-//   - Temporary: storage the compiler invents to hold a value between two
-//     steps, named with a $ ($T1) so it can never clash with a FORTRAN name.
-//   - Liveness: whether a value stored now may still be read later; a store
-//     nothing reads is "dead" and the optimizer may remove it.
-//   - Register allocation: choosing which values live in the CPU's
-//     registers rather than memory.
+//     machine code, simple enough to analyze.
+//   - Lowering: the conversion of a construct, such as a DO loop, into
+//     simpler steps.
+//   - Basic block: a sequence of statements that always execute together. It
+//     ends with a terminator, such as a branch, and nothing jumps into the
+//     middle of it.
+//   - Dominator: a block that every path to another block passes through.
+//   - Temporary: storage that the compiler creates for a value between two
+//     steps. Its name contains a $, as in $T1.
+//   - Liveness: whether a value can still be read later. A store of a value
+//     that is not live is dead.
+//   - Web, or live range: a set of stores into a variable and the reads that
+//     can see them.
+//   - Inline expansion: the replacement of a call with a copy of the code of
+//     the procedure.
+//   - Register allocation: the choice of the values that are kept in
+//     registers.
 //
-// The VAX and VMS:
+// # Glossary: the VAX and VMS
 //
-//   - MACRO-32: the VAX's assembly language, the compiler's output. One
-//     line is one instruction (MOVL A,B copies A to B) or a directive to
-//     the assembler (.LONG 5 reserves a longword holding 5).
-//   - Byte, word, longword, quadword, octaword: 1, 2, 4, 8, and 16 bytes.
-//     An instruction's last letter says its size: MOVB, MOVW, MOVL, MOVQ.
-//   - F, D, G, and H floating: the VAX's floating point formats; F is
-//     REAL*4, D or G (/G_FLOATING) REAL*8, and H REAL*16. They are not
-//     IEEE 754, so the compiler folds constants with package vaxfloat.
-//   - Registers: R0 to R11 for values, then AP (the argument pointer, the
-//     address of a call's argument list), FP (the frame pointer, the
-//     current call's frame on the stack), SP (the stack pointer), and PC.
-//   - Calling standard: CALLS pushes the arguments and calls a routine,
-//     which finds them through AP (4(AP) is the first argument's
-//     longword) and returns a function's value in R0 (and R1 for 8 bytes).
-//     A routine's entry mask lists the registers from R2 up it changes,
-//     which CALLS saves and RET restores.
-//   - Program section (psect): a named region of the image the linker
-//     gathers. The compiler writes three per routine's module: $CODE (the
-//     instructions), $LOCAL (static variables, writable), and $PDATA
-//     (constants and other read-only data). FORTRAN's variables are static
-//     by default, in $LOCAL, not on the stack.
-//   - Cell: the IR's word for a variable or temporary at a place in
-//     $LOCAL, the stack frame, or a register; a datum is a read-only piece
-//     of $PDATA.
-//   - Descriptor: a small block (length, data type, class, address) that
-//     tells a called routine where a string or array is and how long it is.
-//     CHARACTER arguments are always passed by descriptor.
-//   - Condition and signal: VMS's exceptions. A routine signals a
-//     condition value (an error code), and handlers established by the
-//     routines that called it may handle it.
-//   - Shareable image: VMS's shared library. FTNRTL.EXE (internal/ftnrtl)
-//     is FORTRAN's run-time library, which does all I/O; MTHRTL
-//     (internal/mthrtl) has the math functions; LIBRTL (internal/librtl)
-//     the general ones.
+//   - MACRO-32: the assembly language of the VAX. A line is an instruction
+//     (MOVL A,B copies A to B) or a directive to the assembler (.LONG 5
+//     reserves a longword with the value 5).
+//   - Byte, word, longword, quadword, octaword: 1, 2, 4, 8, and 16 bytes. The
+//     last letter of an instruction usually indicates the size, as in MOVB,
+//     MOVW, MOVL, and MOVQ.
+//   - F, D, G, and H floating: the VAX floating-point formats. REAL*4 is F,
+//     REAL*8 is D or G (/G_FLOATING), and REAL*16 is H. They differ from the
+//     IEEE 754 formats of Go, so the compiler computes with
+//     internal/vaxfloat.
+//   - Registers: R0 to R11 for values, AP (argument pointer), FP (frame
+//     pointer), SP (stack pointer), and PC (program counter).
+//   - Calling standard: the rules for a call. CALLS pushes a count of the
+//     arguments and calls a routine, which finds the arguments through AP. A
+//     value is returned in R0, and in R1 if it has 8 bytes. The entry mask of
+//     a routine lists the registers from R2 up that it changes. CALLS saves
+//     them and RET restores them.
+//   - Program section (psect): a named region that the linker combines from
+//     all the object files. The compiler uses $CODE for instructions, $LOCAL
+//     for static variables, and $PDATA for read-only data. Each COMMON block
+//     and each module has a section of its own.
+//   - Cell: the term in the IR for a variable or temporary. A datum is a
+//     piece of read-only data.
+//   - Descriptor: a small block that tells a called routine where a string or
+//     an array is, and how large it is.
+//   - Condition: the VMS form of an exception. A routine signals a condition
+//     value, and handlers in the routines that called it can respond.
+//   - Shareable image: the VMS form of a shared library. FTNRTL has the input
+//     and output of FORTRAN, MTHRTL (internal/mthrtl) the mathematical
+//     functions, and LIBRTL (internal/librtl) general routines.
+//
+// # Further reading
+//
+// In docs/planning, PHASE-74 - FORTRAN plan.md has the decisions about the
+// VAX FORTRAN compiler, PHASE-99 - Fortran 90.md those about Fortran 90, and
+// PHASE-206 - FORTRAN performance.md the latest work on the optimizer.
 package fortran

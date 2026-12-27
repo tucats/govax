@@ -1,37 +1,3 @@
-// Package sysdef is govax's own definition modules for FORTRAN: what a program
-// gets from INCLUDE '($SSDEF)' when no text library has such a module. VAX
-// FORTRAN's come from SYS$LIBRARY:FORSYSDEF.TLB, a library that comes with the
-// compiler; govax makes its from the values internal/vmsdef already holds, as
-// FORTRAN source, when a compilation first asks for one
-// (docs/planning/PHASE-83 - FORTRAN and VMS.md, Decision 3).
-//
-// Most modules are a family of constants, the names VMS's definition file of
-// that name defines. Each name is declared and given its value in two
-// statements, so the module means the same under /NOI4 and IMPLICIT NONE:
-//
-//	      INTEGER*4 SS$_ABORT
-//	      PARAMETER (SS$_ABORT = '0000002C'X)
-//
-// A module is a set of name prefixes, and a name belongs to the module with its
-// longest matching prefix, so that LIB$_ is $LIBDEF's and LIB$K_DCF $LIBDCFDEF's
-// and no name is in two modules; the table is vmsdef's DefinitionFamilies,
-// which PL/I's modules share. Three modules are made differently:
-//
-//   - $SYSSRVNAM declares each system service an INTEGER*4 function, from
-//     vmsdef's vector of them.
-//   - $FORIOSDEF has each FOR$_ name's number, what IOSTAT= returns for that
-//     error (for an end of file, -1 instead), as FOR$IOS_ names. There is no
-//     FORSYSDEF to read, so those names are unconfirmed.
-//   - $CHFDEF has structures as well as constants: the handler's argument list,
-//     signal array, and mechanism array.
-//   - $HFSDEF, govax's own (docs/planning/PHASE-156 - host file system
-//     library.md, D.12), has HFSRTL's constants and conditions and then its
-//     routines, each an INTEGER*4 function, as $SYSSRVNAM declares the
-//     services, so that ISTAT = HFS$OPEN(...) needs nothing more.
-//
-// A program pays nothing for the names it doesn't use. A PARAMETER makes no
-// code or storage, and an EXTERNAL from a text library's module makes no .EXTRN
-// unless the unit uses the name (sema's Symbol.Linked).
 package sysdef
 
 import (
