@@ -59,7 +59,8 @@ reproduced; the "Findings" below replace the guess.
 | 2 | webline `TestHalfOpenFlood` | **govax**: a lost line tells its login dialog before it marks itself hung up, so the dialog can end the line as "refused" |
 | 2b | webline `TestCloseServer` (new, found by subtask 2's stress) | **govax**: a connection whose upgrade isn't finished when the server closes is cut off, not told of the shutdown |
 | 3 | sshline `TestLoginGrace`, `TestPendingLimits` | A connection the server should close, still open after 5 s (**govax**: found, S1-17) |
-| 4 | webline `TestWeb180Oracle`, `TestWeb180bOracle`; multitest `TestConsoleDialogStop` | The dialog's shortened retry time runs out before the test types |
+| 4a | multitest `TestConsoleDialogStop` | The dialog's retry time runs out before the test types (**test**: it looked for the prompt past where it was) |
+| 4b | webline `TestWeb180Oracle`, `TestWeb180bOracle` | The dialog's shortened retry time runs out before the test types |
 | 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** |
 | 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" |
 | 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early |
@@ -293,6 +294,32 @@ the same fault and was fixed on 2026-12-19 after a Linux run
 (`TestCertificateOwnRemade` in FLAKY-TESTS.md). Serve now closes the
 listener and returns nil; `TestServeAfterClose` holds it.
 
+### Subtask 4a: multitest `TestConsoleDialogStop` (done 2026-12-27)
+
+**Verdict: test.**
+
+*The failure.* "the budget of 1m0s passed: no "Username: "", the
+console having written `Username: ` and then, when the dialog's time ran
+out, "Error reading command input / Timeout period expired".
+
+*Cause.* After the STOP the test typed a Return and then waited for
+`Username: ` in the console's text from where the text stood, with the
+position taken after the Return was typed:
+`await(t, con, len(con.Text()), "Username: ")`. The console's dialog
+answers on a goroutine of its own. When it had written its prompt before
+the test's next statement ran, the test looked for the prompt beyond it
+and waited out its budget. The timeout in the output was the dialog's
+own, a consequence. It was not the dialog's timing, which the survey
+suspected.
+
+*Tried.* A temporary 300 ms sleep between the Return and the wait
+brought the failure with the list's message; with the position taken
+before the Return, the test passes with the sleep in place.
+
+*Fix.* The position is taken before the Return is typed, as
+`logInAtConsole` already did. No other test in the package takes it
+after.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -314,3 +341,5 @@ listener and returns nil; `TestServeAfterClose` holds it.
   could inherit a connection as it was accepted. `internal/forksafe`;
   SECURITY.md's S1-17.
 - **2026-12-27, subtask 3b.** sshline's Serve after Close, as webline's.
+- **2026-12-27, subtask 4a.** `TestConsoleDialogStop`: the test's own
+  order, fixed. The web oracles (4b) are next.

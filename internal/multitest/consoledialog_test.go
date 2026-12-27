@@ -149,8 +149,13 @@ func TestConsoleDialogStop(t *testing.T) {
 		t.Errorf("the STOP wrote %q at OPA0:", got)
 	}
 
+	// Where the output stands is taken before the Return is typed: the
+	// dialog answers on a goroutine of its own, and may have written its
+	// prompt by the time the next statement runs.
+	since = len(con.Text())
+
 	con.Type("\r")
-	await(t, con, len(con.Text()), "Username: ")
+	await(t, con, since, "Username: ")
 
 	if got := con.Output()[before:]; !strings.HasPrefix(got, "\a\r\n") {
 		t.Errorf("the dialog after the STOP began %q, want BEL CR LF", got)
