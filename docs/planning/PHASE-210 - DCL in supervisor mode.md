@@ -683,7 +683,7 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
    the image's start as a change of mode, the driver's call of
    `SYS$EXIT`, `$EXIT`'s search inward, and the termination handler.
    A process with one image ends by `$EXIT` too.
-5. **The user stack's life** (Decision 7), and the removal of
+5. **The user stack's life** (done 2026-12-28) (Decision 7), and the removal of
    `restoreUserStack`, `saveCLIFrames`, and the register and PSL
    restores.
 6. **Ctrl/Y** (Decision 8): the supervisor-mode AST, CONTINUE, STOP,
@@ -984,10 +984,33 @@ New, by subtask:
     DEVIATIONS.md (the Phase 26 entry's two bullets, the Phase 209
     entry) say how it works now.
 
+- 2026-12-28: subtask 5. The user stack is the image's (Decision 7; G5
+  closed). `corevms/userstack.go`'s `resetUserStack` replaces
+  `restoreUserStack`. In created space rundown already deleted the
+  stack with the image's other P1 pages, and now all of it, since
+  `imageP1Top` is `UserStackTop` for every process but process 1. With
+  paging off rundown gives each page of the reserve that isn't as it
+  began the PTE that it began with (`resetPage` with `ProcessPTE`: its
+  frame and page file block released, demand-zero, `UW`, user mode's),
+  which undoes a store, a `$DELTVA`, a `$SETPRT`, and a `$CRETVA` alike.
+  The repair of Phase 209 is left for one case, `keepLiveStack`: the
+  part of process 1's stack from its user stack pointer's page up, which
+  holds the console's frame until subtask 9. The register and PSL
+  restores went with subtask 4; `machine.ImageClearedPSL` is process 1's
+  RUN alone. Tests: the probe's stack line in `TestMode210DryRun`, which
+  now requires `STACK PATTERN 0 ZERO 1536` of every run, in a session
+  and in process 1, paging off and on (before: the pattern of the image
+  before in 20 of 22 runs with paging off); console's
+  `TestUserStackPagingOff`, which reads zeros after a rundown at three
+  depths of the reserve and what process 1 keeps; `TestImageDamage209`,
+  `TestStub210`, and the random test as before. VAX-VMS-INTERNALS.md
+  (5's user stack, 10.8), DEVIATIONS.md (the Phase 209 entry's first
+  bullet, resolved), and SECURITY.md's S7-8 say so.
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 to 4 are done. Subtask 5, the
-  user stack's life, is next.
+- The design is accepted. Subtasks 1 to 5 are done. Subtask 6, Ctrl/Y,
+  is next.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.
 - Process 1 of a single-user govax is as it was (its DCL on the
   engine's goroutine, its image called from the console's frame), until

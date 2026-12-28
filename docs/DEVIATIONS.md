@@ -305,17 +305,17 @@ changed as a result.
 - **What**:
   - `$EXIT` calls only the exit handlers of the mode it's called from.
     VMS then runs the supervisor- and executive-mode handlers in their
-    own modes during rundown. *(Resolved in Phase 210: `$EXIT` searches
-    inward, each mode's handlers called in that mode.)*
+    own modes during rundown. *(Resolved in Phase 210. `$EXIT` searches
+    inward and calls the handlers of each mode in that mode.)*
   - An image that ends by an unhandled exception doesn't have its exit
     handlers called; the console reports the exception and stops.
   - `$EXIT` ends the image by returning from the console's call frame
     (or halting, without one), not by transferring to a command
-    interpreter. *(Resolved in Phase 210 for every process but process 1
-    of a single-user govax: the image's `$EXIT` calls DCL's
-    supervisor-mode termination handler, and a process with one image
-    ends with no frame looked for. Process 1's image still returns from
-    the console's frame.)*
+    interpreter. *(Resolved in Phase 210 for every process except
+    process 1 of a single-user govax. The `$EXIT` of the image calls the
+    supervisor-mode termination handler of DCL, and a process that runs
+    one image ends without a search for a frame. The image of process 1
+    still returns from the frame of the console.)*
   - eVAX's `$DCLEXH` recorded one handler address and nothing called it;
     that stub is replaced.
 - **Status**: open, by design.
@@ -4740,7 +4740,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 
 ### [Phase 209] What an image can do to its own stack, PSL, and ASTs
 
-- **Where**: `internal/corevms` (`userstack.go`'s `restoreUserStack`, `condition.go`'s
+- **Where**: `internal/corevms` (`condition.go`'s
   `searchSlice`, `unwind.go`'s `maxUnwindFrames`, `ast.go`'s `serviceSysClrast`),
   `internal/machine/run.go` (`ImageClearedPSL`); held by multitest's `TestImageDamage209`, `TestSearchLoop209`,
   `TestControlYDeaf209`, and `TestProcessAbuseRandom209`. The phase's decisions are
@@ -4748,13 +4748,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
 - **What** (govax's own choices, none probed on VMS):
   - **The user stack outlasts the image.** VMS creates the user stack for each image and
     deletes it at rundown, and DCL runs on the supervisor stack (the Internals book's
-    16.2.1.3 and 21.1.1.3). govax keeps the user stack's pages from one image to the
-    next, so rundown repairs them (deleted pages made again, protection and owner
-    restored). A page whose contents an image changed keeps them, where VMS's next image
-    has a new stack of zeros. *(Phase 210 resolved the rest of this bullet: the CLI runs
-    in supervisor mode on the supervisor stack, as VMS's DCL does, keeps nothing on the
-    user stack, and starts each image, and itself afterwards, with a new PSL. Process 1
-    of a single-user govax still clears the PSL's low byte, FPD, and TP at RUN.)*
+    16.2.1.3 and 21.1.1.3). govax's CLI ran in user mode on the one user stack, so
+    rundown repaired the stack's pages and the CLI restored its own frames and cleared
+    the PSL's flags. A page whose contents an image changed kept them. *(Resolved in
+    Phase 210. The CLI runs in supervisor mode on the supervisor stack, with its own
+    PSL, and the user stack belongs to the image. Rundown deletes the stack. With paging
+    off, rundown instead resets each page that is reserved for the stack to a
+    demand-zero page. Every image therefore starts on a stack of zeros, as on VMS 7.1
+    (cases K0 to K3 of `testdata/mode210`). Process 1 of a single-user govax keeps the
+    part of the stack that the console called its image from, and RUN clears the low
+    byte, FPD, and TP of the PSL.)*
   - **A chain of frames that loops** is searched for as long as the user allows, as on
     VMS (the book's 4.3.2: the search ends only at a saved FP of 0), in parts of 128
     frames so that the system runs on. Not probed: a looping search on VMS can be stopped

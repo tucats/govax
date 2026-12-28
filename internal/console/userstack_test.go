@@ -242,7 +242,11 @@ func TestStackRundown(t *testing.T) {
 }
 
 // TestUserStackPagingOff: with paging off nothing expands or is deleted:
-// the stack's reserve is part of P1's table from the start.
+// the stack's reserve is part of P1's table from the start. An image's
+// rundown makes the reserve new all the same: what the image wrote there
+// reads as zeros afterwards (docs/planning/PHASE-210 - DCL in supervisor
+// mode.md, Decision 7), but for the part of process 1's stack from its
+// user stack pointer's page up, which holds what called the image.
 func TestUserStackPagingOff(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -257,17 +261,61 @@ func TestUserStackPagingOff(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	restore := inMode(c, registers.User)
+	const top = corevms.UserStackTop
 
-	if err := c.Mem.StoreLongword(c.CPU, corevms.UserStackTop-4, 1); err != nil {
-		t.Fatalf("a push onto the stack: %v", err)
+	// A longword in the stack's first page, one three pages down, and one
+	// deep in the reserve.
+	places := []uint32{top - 4, top - 3*512 + 8, top - 900*512}
+
+	write := func() {
+		t.Helper()
+
+		restore := inMode(c, registers.User)
+		defer restore()
+
+		for i, addr := range places {
+			if err := c.Mem.StoreLongword(c.CPU, addr, uint32(0x1000+i)); err != nil {
+				t.Fatalf("a store at %08X: %v", addr, err)
+			}
+		}
 	}
 
-	restore()
+	read := func(when string, want ...uint32) {
+		t.Helper()
 
+		restore := inMode(c, registers.User)
+		defer restore()
+
+		for i, addr := range places {
+			got, err := c.Mem.LoadLongword(c.CPU, addr)
+			if err != nil {
+				t.Errorf("%s: a load at %08X: %v", when, addr, err)
+			} else if got != want[i] {
+				t.Errorf("%s: %08X holds %08X, want %08X", when, addr, got, want[i])
+			}
+		}
+	}
+
+	// The user stack pointer at the top: the whole reserve is the
+	// image's, and all of it reads as zeros after the rundown.
+	write()
+	c.CPU.SetPR(registers.USP, top)
 	env.DeleteP0()
 
 	if got := c.CPU.PR(registers.P1LR); got != p1 {
 		t.Errorf("P1LR %#x, was %#x", got, p1)
 	}
+
+	read("after a rundown with SP at the top", 0, 0, 0)
+
+	// The pointer two pages down: those two pages are kept as they are,
+	// and the rest is new.
+	write()
+	c.CPU.SetPR(registers.USP, top-2*512+0x100)
+	env.DeleteP0()
+	read("after a rundown with SP two pages down", 0x1000, 0, 0)
+
+	c.CPU.SetPR(registers.USP, top)
+	env.DeleteP0()
+	read("after the last rundown", 0, 0, 0)
 }

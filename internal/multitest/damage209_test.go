@@ -46,9 +46,14 @@ import (
 //
 // After each the session takes its next command, and at the end a
 // program that faults in the ordinary way gets its message and its
-// traceback. It runs with paging off, where the user stack is the
-// process's from its creation, and with paging on, where an image's
-// activation makes it.
+// traceback. It runs with paging off, where the user stack's pages are
+// the process's from its creation, and with paging on, where an image's
+// activation makes them.
+//
+// None of the first four can reach the interpreter now
+// (docs/planning/PHASE-210 - DCL in supervisor mode.md): it runs in
+// supervisor mode on the supervisor stack, with a PSL of its own, and
+// the user stack is made new for each image.
 func TestImageDamage209(t *testing.T) {
 	testproc.Parallel(t)
 

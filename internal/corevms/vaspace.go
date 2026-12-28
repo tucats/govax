@@ -477,7 +477,7 @@ func (env *Environment) DeleteP0() {
 	}
 
 	env.deleteImageP1()
-	env.restoreUserStack()
+	env.resetUserStack()
 
 	// Global sections the image's deletions left waiting are released
 	// (gblsec.go's maybeDeleteSection).
@@ -506,11 +506,11 @@ func (env *Environment) resetPage(space vm.AddressSpace, addr uint32, fresh vm.P
 // (VMS 7.1 in testdata/pg64: PAGFILCNT is back where it was after an
 // image that filled its quota with P1 pages); the process's own P1,
 // above, stays. With paging off they're those from P1's low end up to
-// the bottom of the user stack's reserve (userStackBottom), which stays
-// with the process. In created space they're those from P1's low end up
-// to UserStackTop, the stack included, but for the stack's live part
-// (imageP1Top): the pages from the one the user stack pointer is in up,
-// which hold the frames of what called the image (a subprocess's CLI).
+// the bottom of the user stack's reserve (userStackBottom), whose pages
+// stay with the process and are made new (resetUserStack). In created
+// space they're those from P1's low end up to UserStackTop, the stack
+// included, but for the part of process 1's stack that the console
+// called the image from (imageP1Top).
 // Each page's frame and page file block are released and its charge
 // refunded, as DeleteP0's are; in created space it gets the all-zero PTE
 // and P1's length goes up past it, and with paging off it goes back to

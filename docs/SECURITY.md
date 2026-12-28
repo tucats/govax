@@ -3179,7 +3179,7 @@ program was able to write.
 | S7-5 | The search in parts of 128 frames (`searchSlice`, `Environment.Again`) | corevms's `TestSrchandler_frameLoop`, multitest's `TestSearchLoop209` |
 | S7-6 | `maxUnwindFrames` | corevms's `TestUnwind_frameLoop`, multitest's `TestImageDamage209` |
 | S7-7 | The AST exit asks `cpu.REIAllows` | corevms's `TestServiceSysClrastRefusesPSL`, multitest's `TestImageDamage209` |
-| S7-8 | `restoreUserStack` at image rundown, the frames of the command interpreter (`dclshell/subcli.go`), and the PSL flags (`machine.ImageClearedPSL`) | multitest's `TestImageDamage209`, dclshell's `TestImageExitRuinedStackProcessOne` |
+| S7-8 | `restoreUserStack` at image rundown, the frames of the command interpreter (`dclshell/subcli.go`), and the PSL flags (`machine.ImageClearedPSL`). *(Phase 210 replaced these repairs. The command interpreter runs in supervisor mode on the supervisor stack, with its own PSL, and each image starts on a new user stack: `resetUserStack` in `corevms/userstack.go`.)* | multitest's `TestImageDamage209`, dclshell's `TestImageExitRuinedStackProcessOne` |
 | S7-9 | The AST of the command interpreter (`corevms/ast.go`) | corevms's `TestCLIASTNotHeldBack`, `TestCLIASTOrder`, multitest's `TestControlYDeaf209` |
 | All | None further | multitest's `TestProcessAbuseRandom209` |
 

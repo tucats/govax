@@ -127,6 +127,12 @@ func mode210DryRun(t *testing.T, name string, system bool, settings map[string]s
 		}
 	}
 
+	// Each image begins on a user stack of zeros, whatever the image
+	// before it left there (VMS 7.1's K0 to K3).
+	if n, runs := strings.Count(res.Capture, "STACK PATTERN 0 ZERO 1536"), strings.Count(res.Capture, "STACK PATTERN "); n != runs {
+		t.Errorf("%d of %d runs began on a stack of zeros", n, runs)
+	}
+
 	// E2: a handler declared during the exit is called last.
 	_, e2, _ := strings.Cut(res.Capture, "| CASE E2")
 	e2, _, _ = strings.Cut(e2, "END CASE E2")

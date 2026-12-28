@@ -818,15 +818,15 @@ func (m *Machine) EndAbandonedImage() {
 	}
 }
 
-// ImageClearedPSL is what is cleared in the PSL between one image of a
-// process and the next: the PSW's low byte (the condition codes, T, and
-// the trap enables IV, FU, and DV), FPD (bit 27), and TP (bit 30). These
-// bits are any program's to set (BISPSW, or a RET whose frame holds
-// them), and on VMS they end with the image, since DCL runs with a PSL of
-// its own in supervisor mode. In govax the next image, or a subprocess's
-// CLI stub, would run on with them. Run clears them when process 1 starts
-// an image, and a subprocess's CLI when its image ends (dclshell's
-// endCLIImage).
+// ImageClearedPSL is what Run clears in the PSL when process 1 starts an
+// image: the PSW's low byte (the condition codes, T, and the trap enables
+// IV, FU, and DV), FPD (bit 27), and TP (bit 30). These bits are any
+// program's to set (BISPSW, or a RET whose frame holds them), and they
+// end with the image. Every other process's image, and its command
+// interpreter afterwards, start with a PSL made for them
+// (cpu.Engine.StartImage, corevms's ResumeInterpreter); process 1's
+// image runs on with the console's, so the bits are cleared here, or the
+// next image would run on with what the last one left.
 const ImageClearedPSL = registers.PSL(0xFF | 1<<27 | 1<<30)
 
 // restoreImageStack sets the stack pointer of the mode RUN ran its image
