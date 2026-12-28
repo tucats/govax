@@ -205,6 +205,67 @@ func pageSize(t *testing.T, b browsertest.Browser) [2]int {
 	return s
 }
 
+// TestBrowserCompression: a real browser asks for the page's files
+// compressed, and is sent them so (pagefile.go): for each script and the
+// style, the browser's own record of what it loaded shows fewer bytes
+// received than the file has.
+func TestBrowserCompression(t *testing.T) {
+	t.Parallel()
+
+	b := browsertest.ForTest(t, browsertest.Options{Width: 900, Height: 540})
+	h := newFakeHost(t)
+
+	if err := b.Open(h.url); err != nil {
+		t.Fatal(err)
+	}
+
+	h.session(t)
+
+	// Each file the page loaded: its URL, the size of what was received
+	// (encoded), and the size of the file it became (decoded).
+	var loaded []struct {
+		Name             string
+		Encoded, Decoded int
+	}
+
+	err := b.Evaluate(`performance.getEntriesByType("resource").map(e => ({
+		name: e.name, encoded: e.encodedBodySize || 0, decoded: e.decodedBodySize || 0}))`, &loaded)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var files, encoded, decoded int
+
+	for _, f := range loaded {
+		if !strings.HasSuffix(f.Name, ".js") && !strings.HasSuffix(f.Name, ".css") {
+			continue
+		}
+
+		// A browser that keeps no sizes reports them as 0.
+		if f.Decoded == 0 {
+			continue
+		}
+
+		files++
+		encoded += f.Encoded
+		decoded += f.Decoded
+
+		if f.Encoded >= f.Decoded {
+			t.Errorf("%s: %d bytes received for a file of %d", f.Name, f.Encoded, f.Decoded)
+		}
+	}
+
+	if files == 0 {
+		t.Skipf("the browser reports no sizes for the %d files it loaded", len(loaded))
+	}
+
+	if files < 15 {
+		t.Errorf("the browser loaded %d scripts and styles: %+v", files, loaded)
+	}
+
+	t.Logf("%d files: %d bytes received for %d", files, encoded, decoded)
+}
+
 // TestBrowserPage: the page loads with no errors and connects; its size
 // is the window's in its font's cells, and reaches the line; what the
 // host writes is on the screen; keys typed reach the host; the core's

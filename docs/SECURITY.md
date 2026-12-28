@@ -201,7 +201,10 @@ An attacker who can reach the listeners' ports can:
   subsystems, and every request but a terminal and a shell. The web
   server speaks HTTPS off the loopback address. It serves only its own
   page, refuses WebSockets from other sites' pages, sets no cookies, and
-  sends a strict content security policy. Phases 147, 180, and 184
+  sends a strict content security policy. It compresses only the page's
+  files, which are public and the same for every browser. A terminal
+  session is never compressed, so the length of what crosses the
+  network tells nothing of a password. Phases 147, 180, and 184
   reviewed both listeners in detail; their reviews are in those phases'
   documents.
 

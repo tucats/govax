@@ -1,10 +1,12 @@
 package webline
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
 	"io"
 	"net"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -292,5 +294,96 @@ func TestGuessingAcrossListeners(t *testing.T) {
 
 	if !checker.Check("ALICE", "10.0.0.9", "secret") {
 		t.Error("another address was refused")
+	}
+}
+
+// TestCompressionHoldsNoSecret: the server compresses the page's files
+// (pagefile.go), and a compressed reply's length tells an eavesdropper
+// something of what is in it, even under TLS. That is harmless only
+// while nothing compressed holds a secret beside text an attacker chose.
+// So: a compressed file's bytes are the same whatever a request adds to
+// it; no other reply is compressed; and the WebSocket, where passwords
+// travel, agrees to no compression though the browser offers it.
+func TestCompressionHoldsNoSecret(t *testing.T) {
+	t.Parallel()
+
+	_, addr := start(t, Config{})
+
+	pages, err := pageFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := string(pages["main.js"].zipped)
+	if want == "" {
+		t.Fatal("main.js has no compressed form")
+	}
+
+	// Nothing of a request reaches a compressed reply.
+	for _, c := range []struct {
+		path   string
+		header []string
+	}{
+		{"/main.js", nil},
+		{"/main.js?password=SECRET&guess=AAAAAAAAAAAAAAAA", nil},
+		{"/./vt100/../main.js", nil},
+		{"/main.js", []string{"Cookie", "session=SECRET", "Referer", "http://evil.example/AAAAAAAA", "User-Agent", "AAAAAAAAAAAAAAAA"}},
+		{"/main.js", []string{"Origin", "http://evil.example", "X-Guess", "function"}},
+	} {
+		header := append([]string{"Accept-Encoding", "gzip"}, c.header...)
+
+		resp, body := get(t, "GET", addr, c.path, "", header...)
+		if resp.StatusCode != 200 || resp.Header.Get("Content-Encoding") != "gzip" || body != want {
+			t.Errorf("GET %s with %q: status %d, encoding %q, the file's own bytes %v",
+				c.path, c.header, resp.StatusCode, resp.Header.Get("Content-Encoding"), body == want)
+		}
+	}
+
+	// Only the page's files are compressed: no refusal is.
+	for _, c := range []struct {
+		method, path, host string
+		status             int
+	}{
+		{"GET", "/nothing.js", "", 404},
+		{"POST", "/main.js", "", 405},
+		{"GET", terminalPath, "", 400},
+		{"GET", "/main.js", "evil.example", 403},
+	} {
+		resp, _ := get(t, c.method, addr, c.path, c.host, "Accept-Encoding", "gzip")
+		if resp.StatusCode != c.status || resp.Header.Get("Content-Encoding") != "" {
+			t.Errorf("%s %s: status %d, encoding %q, want %d and none",
+				c.method, c.path, resp.StatusCode, resp.Header.Get("Content-Encoding"), c.status)
+		}
+	}
+
+	// A browser offers to compress the WebSocket's messages; the server's
+	// answer takes no extension, so they travel as they are.
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+
+	_, err = io.WriteString(conn, "GET "+terminalPath+" HTTP/1.1\r\nHost: "+addr+"\r\n"+
+		"Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"+
+		"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"+
+		"Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits\r\n\r\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if resp.StatusCode != 101 {
+		t.Fatalf("the upgrade: status %d, want 101", resp.StatusCode)
+	}
+
+	if got := resp.Header.Values("Sec-WebSocket-Extensions"); len(got) != 0 {
+		t.Errorf("the upgrade agreed to the extensions %q", got)
 	}
 }

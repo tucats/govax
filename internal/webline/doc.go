@@ -20,6 +20,8 @@
 //
 //   - server.go: the listener, the checks on each request, the limits, and
 //     the course of a session.
+//   - pagefile.go: the files of the page as they are sent, compressed and
+//     with their entity tags.
 //   - dialog.go: the login dialog at a new connection.
 //   - line.go: a WebSocket as a VMS terminal line.
 //   - certificate.go, reload.go, and redirect.go: HTTPS.
@@ -40,6 +42,21 @@
 // The server then takes the TCP connection over from net/http ("hijacks" it),
 // completes the handshake (internal/websocket), and serves the connection on a
 // goroutine of its own.
+//
+// A file of text (the page, its scripts, and its style) is sent compressed
+// with gzip to a browser whose Accept-Encoding header accepts that, which
+// makes the page about a third of its size on the network. Each file also has
+// an entity tag (ETag). The files are sent with "Cache-Control: no-cache", so
+// a browser that kept them asks each time whether they changed, and names the
+// tag (If-None-Match). The answer is 304, with no content, unless this govax
+// has a different file. pagefile.go prepares both forms of every file once,
+// for the life of the process.
+//
+// Nothing else is compressed: no refusal, and never the WebSocket, where
+// passwords travel. The length of a compressed reply can reveal a secret in it
+// if an attacker chose some of its text (the attacks named CRIME and BREACH),
+// and the files of the page have neither a secret nor anything of the request
+// in them (TestCompressionHoldsNoSecret).
 //
 // # Protection against other web sites
 //
@@ -179,8 +196,12 @@
 //
 // # Maintenance rules
 //
-//   - The JavaScript is served exactly as it is written. Do not add npm, a
-//     build step, or a library from elsewhere.
+//   - The JavaScript is served exactly as it is written, compressed only on
+//     its way to the browser. Do not add npm, a build step, or a library from
+//     elsewhere.
+//   - Compress only the files of the page. A reply that holds anything of the
+//     request or of a session must be sent as it is, and internal/websocket
+//     must agree to no compression (see Requests, above).
 //   - Keep scripts and styles out of index.html. The Content-Security-Policy
 //     stops them from running (TestPageFiles).
 //   - Keep the files of the emulator in ASCII (TestVT100CoreASCII).

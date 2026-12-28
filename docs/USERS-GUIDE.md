@@ -2162,6 +2162,14 @@ connection is lost or the system shuts down. On a shared computer,
 close the tab when you are done; **Clear** in the settings forgets the
 lines at any time.
 
+The server sends the page's files compressed with gzip to a browser
+that accepts it, as every current browser does: about 63 KB cross the
+network in place of 180 KB when the page is first opened. The browser
+keeps the files, and each time the page is opened it asks the server
+whether they have changed. The server sends a file again only if it
+has, so a new version of govax gives its new page at once. The
+terminal session itself is not compressed.
+
 **Behind a proxy.** To reach the web terminal at a name of your own,
 with a certificate from a certificate authority, you can put a web
 server such as nginx or Caddy in front of govax, as a reverse proxy.

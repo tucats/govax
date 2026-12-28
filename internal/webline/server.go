@@ -2,7 +2,6 @@ package webline
 
 import (
 	"bufio"
-	"bytes"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -12,7 +11,6 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
-	"path"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -177,9 +175,12 @@ func (s *Server) clock() Clock {
 
 // Server is a web listener (doc.go).
 type Server struct {
-	cfg   Config
-	http  *http.Server
-	pages fs.FS
+	cfg  Config
+	http *http.Server
+
+	// pages are the page's files, ready to send, by the names requests
+	// use (pagefile.go).
+	pages map[string]*pageFile
 
 	mu       sync.Mutex
 	listener net.Listener
@@ -222,9 +223,9 @@ func New(cfg Config) (*Server, error) {
 	cfg.MaxPendingPerAddress = orDefault(cfg.MaxPendingPerAddress, DefaultMaxPendingPerAddress)
 	cfg.CertificateInterval = orDefault(cfg.CertificateInterval, DefaultCertificateInterval)
 
-	pages, err := fs.Sub(Files, "static")
+	pages, err := pageFiles()
 	if err != nil {
-		return nil, fmt.Errorf("webline: the page's files: %w", err)
+		return nil, err
 	}
 
 	s := &Server{
@@ -514,46 +515,6 @@ func (s *Server) originAllowed(origin string, r *http.Request) bool {
 	}
 
 	return false
-}
-
-// contentTypes are the page's files' types, by extension, rather than
-// the host's tables, which differ from one system to the next.
-var contentTypes = map[string]string{
-	".html": "text/html; charset=utf-8",
-	".js":   "text/javascript; charset=utf-8",
-	".css":  "text/css; charset=utf-8",
-	".svg":  "image/svg+xml",
-	".png":  "image/png",
-	".ico":  "image/x-icon",
-	".json": "application/json",
-}
-
-// serveFile answers a GET or HEAD for one of the page's files.
-func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
-	name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
-	if name == "" {
-		name = "index.html"
-	}
-
-	data, err := fs.ReadFile(s.pages, name)
-	if err != nil {
-		http.NotFound(w, r)
-
-		return
-	}
-
-	kind, ok := contentTypes[path.Ext(name)]
-	if !ok {
-		kind = "application/octet-stream"
-	}
-
-	w.Header().Set("Content-Type", kind)
-
-	// The files are govax's build's: a browser checks for a new govax's
-	// before using what it kept.
-	w.Header().Set("Cache-Control", "no-cache")
-
-	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 }
 
 // hostOnly is a Host header's host, without its port or an IPv6
