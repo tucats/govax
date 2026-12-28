@@ -259,7 +259,7 @@ questions, and a progress log extended as that phase is worked.
 | 207 | [PHASE-207 - container locking](PHASE-207%20-%20container%20locking.md) | One govax process at a time writes a container: a host lock held by each attachment, exclusive for a writer and shared for readers, on Windows too; and host diagnostics, what a lock's refusal means and who holds it, told only to the host's console and a log in the profile's root; SECURITY.md's Survey 5 — planned, reviewed, and done 2026-12-27, with the author's hands-on check |
 | 208 | [PHASE-208 - flaky tests](PHASE-208%20-%20flaky%20tests.md) | The tests that fail under the full suite's load and pass alone, run to ground one at a time: whether the fault is govax's, the test support's, or the test's, with each cause fixed where it is; `tools/flake`, one test run many times under stress; ten faults of govax's found and fixed, each an order of two steps a busy host could come between — begun and done 2026-12-27 |
 | 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Subtask 2 (done 2026-12-27): a Go error in something govax did for a process's outer-mode code ends that process's image with `SS$_BUGCHECK`, the text told to the console and the host log (`machine/processfailure.go`). Subtask 3 (done 2026-12-27): an error in the search for a condition handler goes to the last chance handler, as VMS 7.1 does it (`testdata/cond209`). Subtask 4 (done 2026-12-27): the rest of the survey. Subtask 5 (done 2026-12-28): a random test, `TestProcessAbuseRandom209`, and the six faults it found (the user stack and PSL after an image, a search or unwind round a chain of frames that never ends, a forged PSL at an AST's exit, a program deaf to Ctrl/Y). Subtask 6 (done 2026-12-28): SECURITY.md's Survey 7, Appendix H. Done 2026-12-28, with the author's hands-on check. |
-| 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1, an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for the callbacks that suspend an image; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed — proposed 2026-12-28 on the branch `phase-210-plan`, the survey done (one fault found, F1: an image can execute the CLI's own shim), reviewed and accepted by the author the same day, with the supervisor stack moved to P1 at VMS's address (`7FFEBE00`, 16 pages, `URSW`, owned by supervisor mode) and F1 fixed inside the phase; the phase runs from subtask to subtask |
+| 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1 (VMS 7.1's 32 pages that end at `7FFED800`, `URSW`, owned by supervisor mode), an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for LIB$PAUSE, process 1 of single-user govax on the same footing; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed; F1 (an image could execute the CLI's own shim) fixed; held to the probe `testdata/mode210` by multitest's `TestMode210Oracle`; SECURITY.md's Survey 8 — proposed, reviewed, and accepted 2026-12-28 on the branch `phase-210-plan`, subtasks 1 to 11 done the same day; the author's hands-on check is the last step |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3796,8 +3796,65 @@ a pointer it never set sometimes took a multiuser system down
 - **The author's hands-on check** went successfully (2026-12-28).
 - **Open** (the phase doc's "Where things stand"): a CLI in supervisor
   mode on its own stack, as VMS's
-  DCL is, which would make four of subtask 5's repairs unnecessary; the
+  DCL is, which would make four of subtask 5's repairs unnecessary
+  *(Resolved in Phase 210.)*; the
   rules DEVIATIONS.md lists as unconfirmed.
+
+## DCL in supervisor mode (Phase 210, 2026-12-28)
+
+Proposed 2026-12-28 from Phase 209, whose repairs each defended a
+command interpreter that ran in user mode on the stack of the image
+that it ran. The phase gives govax VMS's design. It was worked on the
+branch `phase-210-plan`.
+
+- **The survey and the review (subtask 1).** The VMS model from the
+  Internals book, govax's stub, twelve gaps, and one fault (F1: an
+  image that executes the two instructions that enter DCL's Go made DCL
+  believe that the image had ended). The author accepted the
+  recommendation, with the supervisor stack in P1 and F1 fixed in the
+  phase.
+- **The probe (subtask 2).** `testdata/mode210`, 25 cases of what a
+  user-mode program sees of the separation, run on the author's simh
+  VAX. VMS 7.1's supervisor stack is 32 pages that end at `7FFED800`.
+  Every read of a caller's mode in `corevms` goes through
+  `callerMode`.
+- **The supervisor stack in P1 (subtask 3)**, `URSW`, owned by
+  supervisor mode, so that `$SETPRT`, `$CRETVA`, and `$DELTVA` refuse
+  user mode with SS$_PAGOWNVIO.
+- **The stub in supervisor mode (subtask 4).** An image starts as a
+  change to user mode with a PSL of its own (`cpu.Engine.StartImage`)
+  and ends by `$EXIT`, which searches inward to DCL's termination
+  handler. DCL resumes from nothing that the image left
+  (`corevms.ResumeInterpreter`). The shim asks the PSL and the PC who
+  entered it (`fromStub`).
+- **The user stack is the image's (subtask 5)**: deleted at rundown,
+  or with paging off reset to pages of zeros. Phase 209's repairs
+  removed.
+- **Ctrl/Y (subtask 6)**: a supervisor-mode AST, set aside while DCL
+  reads. EXIT lets the image exit with SS$_CLIFRCEXT, STOP ends it and
+  leaves SS$_NORMAL, as VMS 7.1.
+- **Entering DCL from an image (subtask 7)**: DCL's change mode
+  handler. LIB$PAUSE enters by a CHMS that only Go can mark, and any
+  other CHMS is answered CLI$_INVREQTYP. A search for a handler in
+  supervisor mode stays on the supervisor stack.
+- **Rundown against VMS's list, and a random test (subtask 8)**:
+  `$DELPRC` of the process itself and `$EXIT` from executive or kernel
+  mode delete the process. multitest's `TestCLIAbuseRandom210`, 2,720
+  programs aimed at their command interpreter, found no fault.
+- **Process 1 of single-user govax (subtask 9)**: the console in
+  supervisor mode once `EXE$INITIALIZE` has run, RUN starting its image
+  in user mode on a new user stack, EXIT at its Ctrl/Y level running
+  the exit handlers.
+- **The oracle (subtask 10)**: multitest's `TestMode210Oracle` holds
+  govax to the probe's capture in five runs, with five listed
+  differences.
+- **The close-out (subtask 11)**: SECURITY.md's Survey 8 (Appendix I),
+  "what an image can reach of its command interpreter": twelve
+  findings, six fixed. The author's hands-on check is the last step.
+- **Open** (the phase doc's "Where things stand"): the machine
+  debugger's CALL with an image stopped, which ends the image; which
+  two ASTs VMS's DCL has outstanding at its prompt; the rules
+  DEVIATIONS.md lists as unconfirmed.
 
 ## Candidate phases
 
@@ -3843,7 +3900,7 @@ their own, not yet planned.
   key false.
 
 - **DCL in supervisor mode** (proposed 2026-12-28 by Phase 209).
-  *(Planned as Phase 210, 2026-12-28.)* govax's subprocess CLI is Go reached from
+  *(Done as Phase 210, 2026-12-28.)* govax's subprocess CLI is Go reached from
   a stub that runs in user mode on the user stack, where VMS's DCL is
   supervisor-mode code on the supervisor stack. Phase 209's random test
   found four ways in which an image's damage to its own stack, PSL, or

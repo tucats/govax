@@ -702,7 +702,8 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
    about C.
 9. **Process 1 of single-user govax** (done 2026-12-28) (Question 1).
 10. **The probe's answers** (done 2026-12-28), held by an oracle in multitest.
-11. **Documents and the close-out.** MODE-STACKS.md,
+11. **Documents and the close-out** (done 2026-12-28; the author's
+    hands-on check is the last step). MODE-STACKS.md,
     VAX-VMS-INTERNALS.md (7.7, 7.11, 7.13, 7.23, 10.8, 10.10),
     DEVIATIONS.md (the Phase 26 entry and two bullets of the Phase 209
     entry), SECURITY.md (a survey: what an image can reach of its
@@ -1409,14 +1410,109 @@ New, by subtask:
   - The probe's README ("What changed in govax", "The oracle"),
     MODE-STACKS.md, and DEVIATIONS.md (ASTCNT).
 
+- 2026-12-28: subtask 11. The documents and the close-out.
+  - **SECURITY.md's Survey 8** (Appendix I), "what an image can reach
+    of its command interpreter": the review of this phase's change as
+    a survey, twelve findings. Six are fixed: S8-1 (F1, the shim's
+    entry), S8-2 (DCL in user mode), S8-3 (what the stack held between
+    images), S8-4 (the PSL's flags carried inward), S8-5 (a handler
+    search that left the supervisor stack), S8-6 (the supervisor
+    stacks in S0). Six are notes or accepted: the CHMS and LIB$PAUSE's
+    mark, Ctrl/Y, a supervisor stack that user mode can read as on VMS
+    7.1, callbacks in the image's mode, the single-user console, and
+    the random test. The guide's sections 1.2, 2.2, and 7 and Appendix
+    A's index carry the results. Survey 7's S7-8 now says that its
+    repairs were replaced.
+  - **PLAN.md**: the index row, a summary of the phase, the candidate
+    entry marked done, and Phase 209's open item marked resolved.
+  - **DEVIATIONS.md**: the Phase 26 entry's bullet about how an image
+    ends no longer excepts process 1 (in subtask 10's commit).
+  - **Checked and left as they are**: VAX-VMS-INTERNALS.md's 7.7,
+    7.23, and 10.10, which subtasks 4 to 9 had already brought up to
+    date; a search of the user documents for the old design's words
+    found only Survey 7's S7-8.
+  - **FLAKY-TESTS.md**: subtask 10's full run failed one test,
+    webline's `TestBrowserReconnect`, whose Chrome didn't open its
+    DevTools port in two minutes. It passes alone. Listed, not run to
+    ground.
+  - **The hands-on check** is the section below.
+
+## The author's hands-on check
+
+What the tests can't see is how it feels at a keyboard: Ctrl/Y typed
+by a person, a prompt that comes back, nothing odd on the screen. Use
+a profile of its own, so that nothing of the default profile's is
+touched, and a scratch directory that holds a copy of
+`testdata/mode210/md210.mar`. Steps 1 to 6, 12, and 15 were run at
+build 1.3-1919 from a script, and so were a SPAWN with step 5 and
+`MD S1` at the console. The Ctrl/Y steps and the session's are what
+the tests do (`TestConsoleControlYExit210`, `TestControlY210`,
+`TestMode210Oracle`), typed by a program.
+
+Setting up, at a single-user console (`govax --profile check210`):
+
+```
+$ MACRO MD210.MAR/HOST
+$ LINK MD210.OBJ/HOST
+$ COPY MD210.EXE/HOST SYS$LOGIN:MD210.EXE
+$ MD :== $SYS$LOGIN:MD210
+```
+
+1. **The console's mode.** `SYSDEBUG`, `EXAMINE PSL`, `EXAMINE SP`,
+   `EXIT`. CURMOD and PRVMOD are SUPER, and SP is `7FFED800`.
+2. **An image's start.** `MD K0`. The first line is
+   `ENTRY PSL 03C00000` (user mode), then a usage line and
+   `EXITHANDLER status 00000001`.
+3. **A new stack for each image.** `MD K1` (it fills the stack with a
+   pattern), then `MD K0`: `STACK PATTERN 0 ZERO 1536`.
+4. **No stack at exit.** `MD X5`, then `SHOW SYMBOL $STATUS`:
+   `%X1000000C`, no message, and the prompt.
+5. **CHMS.** `MD C1`: `RETURNED R0 00038822` (CLI$_INVREQTYP).
+6. **The T bit.** `MD T1`, then `MD K0`: the second image starts with
+   `ENTRY PSL 03C00000`.
+7. **Ctrl/Y, CONTINUE, and EXIT.** `MD Y3`. At `LOOPING`, Ctrl/Y.
+   `SHOW TIME` at the prompt, then `CONTINUE`: the image runs on.
+   Ctrl/Y again, then `EXIT`: `EXITHANDLER status 00000980`.
+8. **Ctrl/Y and STOP.** `MD Y3`, Ctrl/Y, `STOP`: no exit handler's
+   line.
+9. **Ctrl/Y at a program that holds ASTs back.** `MD Y1`, Ctrl/Y: the
+   prompt comes. `STOP`.
+10. **Ctrl/Y at a program with no stack.** `MD Y2`, Ctrl/Y: the prompt
+    comes. `STOP`.
+11. **Ctrl/Y and a command that runs an image.** `MD Y3`, Ctrl/Y,
+    `MD K0`: the interrupted image's exit handler's line with
+    `00000980`, then K0's lines.
+12. **The debugger.** `RUN/DEBUG SYS$LOGIN:MD210`, `EXAMINE PSL` (USER),
+    `GO`, `EXIT`. Then step 1 again: SUPER.
+13. **A procedure.** A command procedure of four lines:
+    `$ ON CONTROL_Y THEN GOTO DONE`, `$ MD Y3`,
+    `$ WRITE SYS$OUTPUT "after"`, `$ DONE: WRITE SYS$OUTPUT "done"`.
+    Ctrl/Y at `LOOPING`: the exit handler's line with `00000980`, then
+    "done", and no "after".
+14. **A subprocess.** `SPAWN`, then steps 2, 5, 7, and 8 there, and
+    `LOGOUT`.
+15. **Paging.** `govax --profile check210 config set
+    vax.sysgen.paging.enable=true`, then steps 1 to 8 again.
+16. **A session.** In a multiuser system (`--multiuser`, a login at the
+    console or by SSH), steps 2 to 11 as an unprivileged user. Then
+    `MD S1 7FFED800`, what user mode may do to the supervisor stack's
+    highest page: `PROBE read 1 write 0`, and `$SETPRT`, `$CRETVA`,
+    and `$DELTVA` each answer `000001EC` (SS$_PAGOWNVIO).
+17. **Everyday use.** Whatever the author usually does: EDT, a
+    FORTRAN or PL/I build and run, HELP, a batch job. Nothing should
+    look different.
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 to 10 are done: every process
+- The design is accepted. Subtasks 1 to 11 are done: every process
   with a command interpreter runs DCL in supervisor mode on the
-  supervisor stack, process 1 of a single-user govax included, and
-  multitest's `TestMode210Oracle` holds govax to VMS 7.1's answers.
-  Subtask 11 (the survey in SECURITY.md, PLAN.md, and the hands-on
-  check) is next. The branch isn't merged until the author says so.
+  supervisor stack, process 1 of a single-user govax included,
+  multitest's `TestMode210Oracle` holds govax to VMS 7.1's answers,
+  and SECURITY.md's Survey 8 is the review. What remains is the
+  author's hands-on check, above. The branch isn't merged until the
+  author says so.
+- `TestBrowserReconnect`'s Chrome that didn't start (FLAKY-TESTS.md)
+  is no part of this phase, and is open.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.
 - Process 1 of a single-user govax keeps three things of its own. Its
   LIB$PAUSE reads the Ctrl/Y level from Go with no CHMS. Its change

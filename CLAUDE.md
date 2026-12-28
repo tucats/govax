@@ -363,8 +363,9 @@ termination handler; a supervisor-mode Ctrl/Y AST; Phase 209's repairs
 removed) was proposed 2026-12-28 on the branch `phase-210-plan` and
 accepted by the author the same day; its doc,
 `docs/planning/PHASE-210 - DCL in supervisor mode.md`, has the survey,
-the recommendation, the decisions, the review, and the subtasks. It is
-in progress. Option B (subtasks 2 to 8) was done 2026-12-28, its last
+the recommendation, the decisions, the review, and the subtasks. Its
+eleven subtasks are done, and the author's hands-on check
+remains. Option B (subtasks 2 to 8) was done 2026-12-28, its last
 subtask the rundown set beside VMS's list (an image's `$DELPRC` of
 itself and its `$EXIT` from executive or kernel mode delete the
 process, `corevms.ExitDeletesProcess`) and multitest's
@@ -380,8 +381,11 @@ starting its image in user mode on a new user stack
 `TestMode210Oracle` holds govax to the probe's capture,
 `testdata/mode210`, at a single-user govax, in a session, and with
 VMS's own image of the probe program, its listed differences checked
-for stale entries. Subtask 11 (the survey and close-out) is next: the
-doc's "Where things stand" says where the phase is.
+for stale entries. Subtask 11, the same day: SECURITY.md's Survey 8
+(Appendix I), PLAN.md's summary, and the checklist for the author's
+hands-on check, which is the phase's last step ("The author's hands-on
+check" in its doc); the doc's "Where things stand" lists what is still
+open. The branch isn't merged until the author says so.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -449,7 +453,10 @@ entry), with its message, before moving on: the list of suspects to run to groun
   refuses every privileged account its remote logins, held by
   `TestSecurity6HostUnprivileged`; origin marks are PLAN.md's candidate
   phase; Survey 7 (Appendix H, 2026-12-28) is programs that damage
-  their own process (Phase 209's findings, nine fixed). Their open findings
+  their own process (Phase 209's findings, nine fixed); Survey 8
+  (Appendix I, the same day) is what an image can reach of its command
+  interpreter (Phase 210's review, twelve findings, six fixed, the rest
+  notes or accepted). Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`

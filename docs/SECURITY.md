@@ -30,6 +30,7 @@ Contents:
 - [Appendix F. Survey 5: host locks (2026-12-27)](#appendix-f-survey-5-host-locks-2026-12-27)
 - [Appendix G. Survey 6: a review of the guide against the code (2026-12-27)](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27)
 - [Appendix H. Survey 7: programs that damage their own process (2026-12-28)](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28)
+- [Appendix I. Survey 8: what an image can reach of its command interpreter (2026-12-28)](#appendix-i-survey-8-what-an-image-can-reach-of-its-command-interpreter-2026-12-28)
 
 The user's guide has the commands and configuration keys in full. Its
 sections [Running a multiuser system](USERS-GUIDE.md#running-a-multiuser-system),
@@ -103,6 +104,12 @@ Two other properties affect security:
   and the operator's console share one host process and one emulated
   CPU. A runaway command or program of one user affects everyone until
   the scheduler or a limit stops it.
+- **DCL is separated from the program that it runs, as on VMS.** The
+  command interpreter of a process runs in supervisor mode on a
+  supervisor stack that user mode can't write. Each program runs in
+  user mode on a user stack that is created for it and deleted after
+  it. Nothing that a program leaves in its stack, its registers, or its
+  PSL reaches DCL or the next program ([Appendix I](#appendix-i-survey-8-what-an-image-can-reach-of-its-command-interpreter-2026-12-28)).
 
 ### 1.3 The host lock
 
@@ -289,7 +296,11 @@ MACRO-32 programs. The user can try the following:
   system service. The program ends with a VMS condition, and the user
   continues at the next prompt ([Appendix H](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28), findings S7-1 to
   S7-9). A program can't make itself deaf to Ctrl/Y, so the user at its
-  terminal can always interrupt it. Other ways remain to slow the
+  terminal can always interrupt it. A program also can't reach the
+  command interpreter of its own session. It can't run code in
+  supervisor mode, write the stack of DCL, or cause DCL to act on a
+  request that the user did not enter ([Appendix I](#appendix-i-survey-8-what-an-image-can-reach-of-its-command-interpreter-2026-12-28),
+  findings S8-1 to S8-8). Other ways remain to slow the
   system for everyone. A long-running DCL command gives up the CPU only
   every `vax.command.slice`, and nothing limits a user's CPU time
   unless the account has `/CPUTIME`.
@@ -1148,7 +1159,9 @@ an open or accepted finding in an appendix.
   it (S6-1).
 - **System space is readable from user mode**, as it must be for
   user-mode code to run the system service vectors there. It shows
-  where things are, not the data of other users (S1-12).
+  where things are, not the data of other users (S1-12). A program can
+  also read the supervisor stack of its own process, as it can on VMS
+  7.1. The stack holds what DCL left there for that user (S8-9).
 - **Nothing is encrypted at rest** ([section 5](#5-data-at-rest-and-encryption)). The command
   histories leave out the lines that govax recognizes as holding a
   password, and no others (S6-9).
@@ -1194,6 +1207,7 @@ an open or accepted finding in an appendix.
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
 | [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 7, and 1 closed by a key |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
+| [8](#appendix-i-survey-8-what-an-image-can-reach-of-its-command-interpreter-2026-12-28) | 2026-12-28 | What an image can reach of its command interpreter: the entries of DCL, its mode and stack, what one image leaves for the next, the change mode instructions, exit, and Ctrl/Y | 12 | 6 |
 
 ### A.2 Survey method
 
@@ -3129,16 +3143,19 @@ rules of the REI instruction, as the VMS exit does by executing one. A
 PSL that REI refuses is a reserved operand fault in the program.
 
 **S7-8. Damage that outlasted the image (Low, fixed).** On VMS the user
-stack belongs to one image, and DCL runs on the supervisor stack. In
-govax the command interpreter runs in user mode on the same stack as
-every image of the process. A program that deleted or protected the
-pages of its stack, wrote over the stack to its top, or ended with the
-trace bit set in the PSL left the interpreter unable to run, and the
-session of the user ended. Only that user was affected. Image rundown
-now repairs the pages of the stack, and the interpreter restores its
-own frames and clears the flags of the PSL. In single-user govax, the
-trace bit made the next program fail once, and RUN now clears the flags
-when it starts an image.
+stack belongs to one image, and DCL runs on the supervisor stack. At
+the time of this survey, the command interpreter of govax ran in user
+mode on the same stack as every image of the process. A program that deleted
+or protected the pages of its stack, wrote over the stack to its top,
+or ended with the trace bit set in the PSL left the interpreter unable
+to run, and the session of the user ended. Only that user was affected.
+The first fix was a set of repairs. Image rundown repaired the pages of
+the stack, the interpreter restored its own frames and cleared the
+flags of the PSL, and RUN in single-user govax cleared the flags when
+it started an image. govax now follows the design of VMS, which needs
+no repairs. The interpreter runs in supervisor mode on a stack of its
+own. [Appendix I](#appendix-i-survey-8-what-an-image-can-reach-of-its-command-interpreter-2026-12-28)
+is the review of that change.
 
 **S7-9. Deaf to Ctrl/Y (Low, fixed).** govax delivered the Ctrl/Y of
 DCL to the image as a user-mode AST. A program that disabled its ASTs
@@ -3188,3 +3205,229 @@ describes the report of S7-2 under
 [the host log](USERS-GUIDE.md#which-session-has-a-file-the-host-log).
 The rules that the survey could not confirm on VMS are in
 `DEVIATIONS.md`.
+
+---
+
+## Appendix I. Survey 8: what an image can reach of its command interpreter (2026-12-28)
+
+### I.1 Scope
+
+Survey 7 ended with repairs. The command interpreter of a process ran
+in user mode on the stack of the image that it ran, so govax repaired
+the stack, the registers, and the PSL after each image. VMS has no such
+repairs. Its DCL runs in supervisor mode on a stack of its own, and
+each image runs in user mode on a stack that lasts as long as the
+image. govax now follows that design, and this survey is the review of
+the change. It asked:
+
+- Can an unprivileged image run code of its own, or the code of DCL, in
+  supervisor mode?
+- Can an image write what DCL keeps: its stack, its registers, its PSL,
+  and its handlers?
+- Can an image cause DCL to act on a false belief: that the image has
+  ended, that the user typed Ctrl/Y, or that a program asked for a
+  command level?
+- Can an image keep the terminal from its user, or end the session?
+- Does anything that one image leaves reach the next image of the
+  process?
+
+It is not about what a privileged image can do. An image with `CMKRNL`
+can reach every mode, as on VMS ([section 2.3](#23-privileged-users)).
+
+### I.2 Material examined
+
+- **The VMS design.** Chapters 21 and 23 of *VAX/VMS Internals and Data
+  Structures* describe how DCL starts an image, how an image ends, and
+  what image rundown does. The 25 steps of rundown in the book were
+  compared with the rundown of govax, step by step.
+- **A probe on VMS 7.1.** `testdata/mode210` asked VMS what a user-mode
+  program sees of the separation. 25 cases ran. They cover the state
+  that an image starts with, the stack that the previous image left,
+  the T bit from one image to the next, CHMS and CHMU, `$ADJSTK`, exit
+  handlers, Ctrl/Y at an image with its ASTs disabled or with no stack,
+  and the supervisor stack as user mode sees it. govax is held to the
+  capture (`TestMode210Oracle`), at a single-user system, in a session
+  of a multiuser system, and with the image that the VMS linker built.
+- **Every read of the mode of the caller.** A system service judges a
+  request by the mode of its caller. 62 places in the system services
+  read that mode, and each now reads it through one function
+  (`callerMode`). A census ran the test suites and recorded each place
+  that DCL reached as the caller. It found 5 places, and none of them
+  returns a different answer in supervisor mode, because the Go code of
+  DCL already named supervisor mode where a mode matters.
+- **Each entry of DCL, tried from an image.** The tests enter or
+  imitate each one from a user-mode program: the instruction that
+  enters the Go code of DCL (`TestShimDoor210`), the change mode
+  instructions (`TestPause210`), the exit of an image and the exits
+  that end a process (`TestStub210`, `TestProcessEnd210`), and Ctrl/Y
+  (`TestControlY210`). Each test reads the context of DCL afterward:
+  its PSL, its stack pointer, its place in its loop, and the user stack
+  pointer.
+- **A random test.** `TestCLIAbuseRandom210` generates MACRO programs
+  that aim at the command interpreter. A program reads the address of
+  the DCL entries from memory that user mode may read. It then jumps
+  into and calls the entries at any offset, and declares them as exit
+  handlers, AST routines, exception vectors, and change mode handlers
+  for every access mode. It aims `$SETPRT`, `$DELTVA`, `$CRETVA`,
+  `$ADJSTK`, and `$EXPREG` at the supervisor stack, stores there, and
+  points SP there. It executes every change mode instruction with and
+  without a stack, and an REI with the PSL of DCL. One program in 3
+  loops until the user stops it, and the user answers each Ctrl/Y
+  prompt with STOP, EXIT, CONTINUE, or another RUN. 2,720 programs ran,
+  half with paging enabled. Each ordinary test run includes 120.
+
+Each test requires the same results. DCL prompts again with its own
+context unchanged, a sound program runs afterward, the system
+continues, and no process remains.
+
+### I.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S8-1 | Medium | An image could enter the Go code of DCL, and DCL treated the image as ended | Fixed |
+| S8-2 | Low | The command interpreter ran in user mode on the stack of the image | Fixed |
+| S8-3 | Medium | The contents of the user stack passed from one image to the next | Fixed |
+| S8-4 | Medium | The flags of the PSL of an image followed it into an inner mode | Fixed |
+| S8-5 | Medium | A search for a condition handler could leave the supervisor stack | Fixed |
+| S8-6 | Low | The supervisor stack of every process was in system space | Fixed |
+| S8-7 | Info | One request enters DCL through a change of mode, and an image can't forge it | — |
+| S8-8 | Info | An image can't hold back Ctrl/Y, with or without a stack | — |
+| S8-9 | Info | User mode can read the supervisor stack and the entries of DCL | Accepted |
+| S8-10 | Info | The callbacks that change the symbols and keys of DCL run in the mode of the image | Accepted |
+| S8-11 | Info | The console of single-user govax follows the same design | — |
+| S8-12 | Info | The random test found no fault | — |
+
+**S8-1. The entry of DCL was open to any code (Medium, fixed).** DCL is
+Go code, and a process reaches it from a few VAX instructions in system
+space, the *stub*, through one `XFC` instruction. Any program could
+execute the same two instructions. The Go code accepted the instruction
+of the image as the instruction of the stub. DCL then concluded that
+the image had ended, and it carried out the next commands of the user
+while the image was still active and had not been run down. In a test,
+the session of the user showed a wrong status and continued. The survey
+did not explore what a program could gain on purpose. One possibility
+is a command that runs while the privileges of an installed image are
+still in effect. The Go code now checks who entered it. The PSL must show
+supervisor mode, and the PC must be one of the `XFC` instructions of
+the stub. A user-mode program can forge neither value. For any other
+caller the instruction does nothing and returns `SS$_NOPRIV`.
+
+**S8-2. DCL in the mode and on the stack of the image (Low, fixed).**
+This is the cause of S7-8, and the repairs of Survey 7 treated its
+effects. The stub now runs in supervisor mode on the supervisor stack,
+and an image starts as a change to user mode with a PSL of its own.
+An image ends through `$EXIT`, which calls the exit handlers of user
+mode and then the termination handler that DCL declared in supervisor
+mode. Nothing that ends an image reads the stack of the image. DCL
+resumes with a new PSL, a fixed stack pointer, and no call frame, so it
+restores nothing. The repairs of S7-8 are removed.
+
+**S8-3. One image read the stack of the previous image (Medium,
+fixed).** With paging off, the pages of the user stack stayed with the
+process, and each image found what the previous image had left there.
+When the probe first ran at govax, an image filled 1,536 longwords of
+the stack, and the next two images read all of them back. An image that
+is installed with privileges runs in the process of the user who runs
+it. The next program of that user could read anything that such an
+image left on its stack.
+On VMS the stack is created for each image and deleted at rundown.
+govax now deletes the stack at image rundown. With paging off, rundown
+instead resets each page that is reserved for the stack to a page of
+zeros. Every image starts on a stack of zeros, as on VMS 7.1.
+
+**S8-4. PSL flags that followed an image inward (Medium, fixed).** When
+the CPU entered an inner mode for an AST or for an exit handler, govax
+changed only the mode in the PSL. The T bit and the trap enables of the
+interrupted code stayed set. This was harmless while only privileged
+code ran in an inner mode. With DCL in supervisor mode, an image that
+set the T bit and exited would have caused a trace trap in the
+termination handler of DCL, in supervisor mode. A test of Survey 7
+showed exactly that as soon as the stub moved. Each entry to an inner
+mode now starts with a new PSL: the start of an image, the return to
+DCL, the inner modes of `$EXIT`, an AST, and a change mode handler that
+a process declared.
+
+**S8-5. A handler search that left the supervisor stack (Medium,
+fixed).** A condition in supervisor mode is searched for through the
+call frames, from the frame pointer upward. The frame of the Ctrl/Y AST
+of DCL, and the frame of its change mode handler, hold the frame
+pointer of the interrupted image. A search that began in supervisor
+mode would have continued into the frames of the image and called a
+condition handler of the image in supervisor mode. With S8-4, that was
+a route for an image to run its own code in supervisor mode. The route
+was closed before DCL moved. A search that begins in supervisor mode
+now examines only frames on the supervisor stack.
+
+**S8-6. Supervisor stacks in system space (Low, fixed).** The
+supervisor stack of each process was in S0, which every process maps.
+The supervisor-mode code of one process could therefore have written
+the stack of another. Each process now has its supervisor stack in its
+own P1 space, at the address where VMS 7.1 has it. User mode can read
+the pages and can't write them. The pages belong to supervisor mode, so
+`$SETPRT`, `$CRETVA`, and `$DELTVA` refuse a request from user mode
+with `SS$_PAGOWNVIO`, as VMS 7.1 does.
+
+**S8-7. One request through a change of mode (Info).** The CHMS
+instruction is the way from user mode into supervisor mode, and DCL
+declares a handler for it. One request arrives there, which is the
+pause of `LIB$PAUSE`. The Go code of the library routine marks the
+request in the same instruction that causes the trap. A CHMS that a
+program executes itself carries no mark, and DCL answers it with
+`CLI$_INVREQTYP`, as the VMS DCL answered the probe. The handler reads
+nothing that the image supplied. It reads no change mode code, no
+register, and no memory.
+
+**S8-8. Ctrl/Y always reaches DCL (Info).** The Ctrl/Y AST of DCL is a
+supervisor-mode AST on the supervisor stack. A user-mode program can't
+disable it, and it needs no stack of the image. In the probe, VMS 7.1
+interrupted an image whose stack pointer addressed no memory, and govax
+does the same. At the prompt, STOP ends the image at once. EXIT lets
+the image exit, so an exit handler that loops keeps the image running
+until the user types Ctrl/Y again and then STOP.
+
+**S8-9. What user mode can still read (Info, accepted).** User mode can
+read the supervisor stack, as it can on VMS 7.1. The stack holds the
+exit control block of DCL and the frames of its traps and ASTs. It
+holds none of the state of the Go code of DCL. User mode can also read
+and execute the stub, because the stub is in system space (S1-12).
+Because of the check of S8-1, that access is harmless.
+
+**S8-10. Callbacks in the mode of the image (Info, accepted).** On VMS,
+every callback of an image reaches DCL through a CHMS. In govax, the
+routines that read or change the symbols, the control keys, and the
+command to chain to are Go code that runs in the mode of the image.
+They change only the DCL state of the process of the caller, which the
+user of that process can change with commands anyway. A new routine of
+this kind must ask who entered it, as the check of S8-1 does.
+
+**S8-11. The console of single-user govax (Info).** The console is the
+terminal of the host user, so it is not a boundary
+([section 1.1](#11-trust-boundaries)). It follows the same design
+anyway. After the system starts, the
+console reads commands in supervisor mode, each image runs in user mode
+on a new user stack, and the end of an image reads nothing of the
+stack of the image. A program that damages itself there leaves the
+console as it was.
+
+**S8-12. The random test (Info).** 2,720 programs that aim at the
+command interpreter each returned to the prompt of DCL with the context
+of DCL unchanged. The faults that the search found were in its own
+script. The test stays in the suite.
+
+### I.4 Actions taken
+
+| Finding | Change | Tests |
+| --- | --- | --- |
+| S8-1 | The Go code of DCL checks the mode and the PC of its caller (`fromStub`, `dclshell/subcli.go`) | multitest's `TestShimDoor210`, `TestCLIAbuseRandom210` |
+| S8-2 | The stub in supervisor mode (`corevms.ResumeInterpreter`), an image started as a change of mode (`cpu.Engine.StartImage`), `$EXIT` searching inward (`corevms/exit.go`) | cpu's `TestXfcShimImageCall`, corevms's `TestServiceSysExit_searchesInward`, `TestResumeInterpreter`, multitest's `TestStub210`, `TestProcessEnd210` |
+| S8-3 | `resetUserStack` and `deleteImageP1` (`corevms/userstack.go`, `corevms/vaspace.go`) | multitest's `TestMode210Oracle` (cases K1 to K3), console's `TestStackRundown`, `TestUserStackPagingOff` |
+| S8-4 | A new PSL at each entry to a mode (`StartImage`, `ResumeInterpreter`, `corevms/ast.go`, `cpu/handlefault.go`) | corevms's `TestNextASTNewPSL`, cpu's `TestXfcChangeModeTrap`, multitest's `TestStub210`, `TestControlY210` |
+| S8-5 | `leftStack` (`corevms/condition.go`) | corevms's `TestLeftStack`, `TestSrchandler_supervisorModeLeavesUserFrames` |
+| S8-6 | The supervisor stack in P1 (`corevms/regions.go`) | console's `TestSupervisorStackInP1`, `TestSupervisorASTOnP1Stack`, multitest's `TestMode210Oracle` (case S1) |
+| S8-7 | The change mode handler of DCL (`dclshell/dclpause.go`, `corevms/changemode.go`) | corevms's `TestSetChangeModeHandler`, multitest's `TestPause210`, console's `TestConsoleCHMS210` |
+| S8-8 | The Ctrl/Y AST in supervisor mode (`corevms/ast.go`) | corevms's `TestCLIASTNotHeldBack`, `TestSetAsideCLIAST`, multitest's `TestControlY210` |
+| S8-11 | The console in supervisor mode (`machine/run.go`) | console's `TestConsoleSupervisor210`, `TestConsoleControlYExit210` |
+| All | None further | multitest's `TestCLIAbuseRandom210` |
+
+The guide changed in sections 1.2 and 2.2. The rules that the survey
+could not confirm on VMS are in `DEVIATIONS.md`.
