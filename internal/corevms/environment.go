@@ -287,6 +287,12 @@ type Environment struct {
 	pendingWait *waitCondition
 	waiting     *waitCondition
 
+	// retried is the wait the process was in when the idle loop made it
+	// computable only to try the wait again (retryWaiters), until the
+	// process next has the CPU; nil otherwise. The process is shown in
+	// that wait meanwhile, not as computable (shownState).
+	retried *waitCondition
+
 	// Deleted is set when the process has been deleted (DeleteProcess,
 	// delete.go): its image ended, or it couldn't start. It's out of the
 	// process table and the scheduler; the Environment is left for its

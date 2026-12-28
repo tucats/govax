@@ -139,6 +139,13 @@ func (sys *System) Schedule(e *cpu.Engine, ran int, preemptible bool) (int, erro
 		sys.wakeWaiters()
 	}
 
+	// The process chosen has the CPU: one the idle loop made computable
+	// to try its wait again is from here on in the state the scheduler
+	// says (retryWaiters).
+	if cur := sys.Current(); cur != nil {
+		cur.retried = nil
+	}
+
 	return sys.budget(e), nil
 }
 

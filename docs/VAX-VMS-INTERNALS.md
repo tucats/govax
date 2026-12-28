@@ -3101,6 +3101,14 @@ the limits of the run working. An idle machine therefore runs the attempts
 of its waiting processes at most 20 times a second, and the time spent
 waiting is charged to no process.
 
+A retry is not an event, and nothing has ended the wait. The scheduler
+holds a retried process as computable so that the process runs, but the
+process remembers the wait it was in (`Environment.retried`). Until the
+process next has the CPU, SHOW SYSTEM, `JPI$_STATE`, and `F$GETJPI` report
+that wait (`shownState`, in `corevms/waits.go`). A process that runs before
+the retried ones, such as the process of a user whose line has just been
+typed, therefore sees them waiting, as it would on VMS.
+
 With the instruction-count clock, time is counted in instructions. `idle`
 advances the time to the next timer due (the jump of `Engine.IdleUntil`),
 expires the timer, tests the waiting processes, and repeats, for up to 64

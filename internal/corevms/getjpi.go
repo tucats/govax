@@ -274,7 +274,9 @@ func (env *Environment) JobModeName() string {
 // the process the CPU holds is CUR and the others COM.
 func (env *Environment) schedulingState() uint32 {
 	if info, ok := env.sched.Info(handle(env)); ok && env.engine != nil {
-		return uint32(info.State)
+		state, _ := env.shownState(info)
+
+		return uint32(state)
 	}
 
 	if env == env.Current() {

@@ -89,12 +89,19 @@ look needs the message more than anything.
     limit), the clock judges the rounds the host didn't hold back: a
     round at or past the limit is run again, and the fault, which makes
     every round late, fails them all (`idleRounds`).
+  - A test that types a key the moment it sees a command's echo types
+    it, on a slow host, before the command has started. If the test
+    then hangs, the question is what govax does with a key typed
+    there, and typing the Return and the key together answers it at
+    once (`TestConsoleKeyBeforeImage`).
+  - A big probe's one failing case is run alone (a
+    `termscript.Selection`), seconds in place of minutes, before any
+    stress.
 
 ## Open
 
 | Test | Failure | Seen | Notes |
 | --- | --- | --- | --- |
-| `internal/multitest` `TestMNT193Oracle` (in `TestSystemMode`, and on 2026-12-27 in both modes) | case G03: SHOW SYSTEM/BATCH shows the batch job's state COM where VMS's record has LEF | 2026-12-19, 2026-12-21, 2026-12-22, 2026-12-26, 2026-12-27 | The job is caught before it reaches its operator-assisted mount wait. `TestSystemMode` passed alone. |
 | `internal/console` `TestControlY_image` | "ON CONTROL_Y: output \"\", level 0, image active false; want \"done\\n\", 0, false" (`controlyimage_test.go:98`) | 2026-12-25 | Phase 205 subtask 13's full run, the console suite and the other packages together on the 10-core host. Passed alone. Its Ctrl/Y is typed from a goroutine 20 ms after the procedure is dispatched; under load that is before the procedure's `ON CONTROL_Y` is established, so DCL takes the key with nothing to run. The same timer race as `TestWait`'s and `TestControlY_levelZero`'s (under "Fixed"): the cure is a key typed on a cue, not a timer. |
 | `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
 | `internal/dclshr` `TestTypeSelection` | "TYPE [...]*.TXT/SINCE:" and "TYPE [...]*.TXT/MODIFIED/SINCE=TODAY:": TYPE.EXE typed nothing where Go's TYPE typed the three files (`selection_test.go:100`) | 2026-12-20 23:59 | A run across midnight (Phase 200 subtask 7): the files were made before 00:00 and one of the two systems read TODAY after it. Passed alone at 00:00:05. The two TYPEs may read the day from different clocks (the VAX's and the host's); a fix would make the files' dates and TODAY one clock's, or keep the test off midnight. Since 2026-12-23 a volume's file dates are the system's clock (`rms/volclock.go`), the first half of that fix; open until a run across midnight passes. |
@@ -104,6 +111,17 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`internal/multitest` `TestMNT193Oracle`** (case G03: SHOW
+  SYSTEM/BATCH showed the batch job's state COM where VMS's record has
+  LEF; 2026-12-19 to 2026-12-27, in either mode). govax's fault, in
+  what it shows: the job was in its wait, but an idle system makes each
+  waiting process computable for a moment, up to 20 times a second, to
+  try its wait again (`retryWaiters`), and a user's SHOW SYSTEM run in
+  that moment showed it. A retried process is shown in its wait until
+  it has the CPU (`shownState`; corevms's
+  `TestWaits_retryShownWaiting`). Load didn't reproduce it (120 copies
+  of the case alone); a 30 ms pause after the retry did, 3 runs of 4.
+  Fixed 2026-12-27 (Phase 208 subtask 10).
 - **`cmd/govax` `TestConsoleTerminalKeys`** ("govax never wrote \"$ \""
   after 30 s, after `RUN LOOP` and Ctrl/C; 2026-12-08 and 2026-12-13;
   the row here said "at its HALF/Interrupt step", which was a

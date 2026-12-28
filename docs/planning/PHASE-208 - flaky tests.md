@@ -66,7 +66,7 @@ reproduced; the "Findings" below replace the guess.
 | 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early (**test**: asked too late, after the procedure had finished) |
 | 8 | cmd/govax `TestProbeRunGovax` | No `MOUNT/SYSTEM` in either capture (**test**: the echo was there, split over two of the capture's lines) |
 | 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y (**govax**: a Ctrl/C typed after RUN's Return and before the image began was echoed and then forgotten; at a session's terminal, Ctrl/Y too) |
-| 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait |
+| 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait (**govax**: the job was in its wait; the idle loop's retry had made it computable for a moment, and SHOW SYSTEM showed that) |
 | 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer |
 | 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting (**test**); a paste begun as the page connects loses its beginning (**govax**, the page's); Chrome slow to start (**harness**) |
 | 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock (**test**); `TestCDPLost` an inherited connection (subtask 3's, presumed) |
@@ -618,6 +618,57 @@ fix. 300 copies of the console's two tests and 200 of the session's
 under hogs passed, and the suites of cpu, dclshell, machine, debugger,
 corevms, console, multitest, sshline, webline, and cmd/govax.
 
+### Subtask 10: multitest `TestMNT193Oracle` (done 2026-12-27)
+
+**Verdict: govax.** A process that waits was shown as computable, to
+SHOW SYSTEM, `JPI$_STATE`, and `F$GETJPI("STATE")`. A display fault:
+the process waited correctly throughout.
+
+*The failure.* Case G03: a batch job calls `$MOUNT` for a volume that
+isn't there, the operators are asked, and the script, at the operator's
+terminal, waits for the request, sleeps 3 s, and types SHOW
+SYSTEM/BATCH. VMS's record has the job in LEF; govax's had COM, in five
+full runs.
+
+*The guess was wrong.* "Seen before it reaches its wait": but the job
+posts its request and enters its wait in one call of the service
+(`mountrtl`'s `mount`, `Environment.WaitFor`), with no instruction
+between. By the time the request can be read, the job waits.
+
+*Tried.* The case alone (a `Selection` of G03: 6.5 s, where the whole
+probe takes 175 s), 120 copies beside 24 spinning goroutines: all LEF.
+
+*Cause.* An idle system makes every waiting process try its wait
+again, up to 20 times a second (`retryWaiters`): each is made
+computable, runs its service's XFC once, and waits again. The scheduler
+has no other name for "about to try again" than COM. Between the retry
+and the process's turn, it is COM to anyone who looks; and the one who
+looks is the user whose line was typed in that moment, whose process,
+woken with a terminal's boost, runs first. On a quiet host that moment
+is microseconds in each 50 ms. On a busy one the machine's goroutine
+can lose the processor in it. With a 30 ms pause put after the retry,
+the job was COM in 3 runs of 4.
+
+*Fix.* A retry is govax's device, not an event; on VMS the process
+would be waiting still. A retried process remembers the wait it was in
+(`Environment.retried`) until it has the CPU (`Schedule`'s choice, or
+its service run again), and is shown in that wait meanwhile
+(`shownState`: SHOW SYSTEM and the debugger's SHOW PROCESS through
+`processState`, `JPI$_STATE` through `schedulingState`). The scheduler
+itself is as it was. With the same pause, 6 runs of 6 were LEF.
+
+*Test.* corevms's `TestWaits_retryShownWaiting`, which fails with the
+note left out. The suites of corevms, console, multitest (the oracle
+among them), dclshell, sshline, webline, and cmd/govax passed.
+
+*Looked at.* What else reads the scheduler's state: the pager's choice
+of whose pages to take first (`reclaim.go`), which ranks a computable
+process above a waiting one. A retried process is ranked computable for
+its moment; left, since the retries only come when nothing is
+computable and so nothing is paging. A wait with no test of its own
+(`over` nil) is computable at every scheduling call by design, and is
+shown so.
+
 ### Subtask 12: webline `TestBrowserPasteCopy`, `TestBrowserPage` (done 2026-12-27)
 
 Three failures with three causes, one in each class but the host's.
@@ -793,3 +844,9 @@ full runs have gone without it.
   Not reproduced by load, but by typing the Return and the key
   together. Fixed in the engine (a held key), in a session's DCL, and
   for a RUN typed at the Ctrl/Y level.
+- **2026-12-27, subtask 10.** `TestMNT193Oracle`'s G03: a fault of
+  govax's, in what it shows. The batch job was in its wait; the idle
+  loop's retry makes each waiter computable for a moment, and SHOW
+  SYSTEM, run by a user whose line came in that moment, showed COM. A
+  retried process is now shown in its wait until it has the CPU.
+  Reproduced with a pause after the retry, not by load.

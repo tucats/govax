@@ -145,6 +145,10 @@ func (env *Environment) enterWait(waiting bool) {
 	w := env.pendingWait
 	env.pendingWait = nil
 
+	// The process has run its service: it is no longer one shown in the
+	// wait a retry found it in (retryWaiters).
+	env.retried = nil
+
 	if !waiting || env.engine == nil {
 		return
 	}
@@ -303,14 +307,37 @@ func (sys *System) wakeWaiters() bool {
 // can end a wait (idle.go). Each then spins on its XFC as it did before
 // the scheduler, between instructions where CTRL/C and the run's limits
 // are checked. A parked process (Park) is passed over.
+//
+// A retry is govax's own device, not an event: nothing has ended the
+// wait, and on VMS the process would be waiting still. So each process
+// remembers the wait it was in (retried), and is shown in it until it
+// has the CPU for its try (shownState). Otherwise a process that runs
+// first, a user's whose line has just been typed, say, would see the
+// others computable: SHOW SYSTEM showed a batch job that waits for an
+// operator's reply as COM now and then, where VMS shows LEF.
 func (sys *System) retryWaiters() {
 	sys.idleRetries.Add(1)
 
 	for _, env := range sys.procs.slots {
 		if env != nil && env.waiting != nil && !env.suspended && !env.waiting.parked {
+			env.retried = env.waiting
 			env.endWait(sched.ClassNull)
 		}
 	}
+}
+
+// shownState is the scheduling state, and for MWAIT the resource, that
+// env's process is shown in, given info, the scheduler's record of it:
+// what SHOW SYSTEM, $GETJPI's JPI$_STATE, and F$GETJPI's STATE report.
+// It is the scheduler's, except for a process the idle loop made
+// computable only to try its wait again (retryWaiters), which is shown
+// in that wait until it has the CPU.
+func (env *Environment) shownState(info sched.Info) (sched.State, sched.Resource) {
+	if w := env.retried; w != nil && info.State == sched.StateCOM {
+		return w.state, w.resource
+	}
+
+	return info.State, info.Resource
 }
 
 // savedPSL is the PSL env's process will run with: the CPU's, if it is

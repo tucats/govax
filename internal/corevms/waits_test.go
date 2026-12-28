@@ -172,6 +172,78 @@ func TestWaits_unspecified(t *testing.T) {
 	}
 }
 
+// TestWaits_retryShownWaiting: a process the idle loop makes computable
+// only to try its wait again (retryWaiters) is shown in its wait still,
+// by SHOW SYSTEM's state and $GETJPI's JPI$_STATE, until it has the CPU:
+// nothing has ended the wait. (A user's SHOW SYSTEM, run in that moment,
+// showed a batch job that waited for an operator's reply as COM.) Once
+// the process has run its service again it is shown as the scheduler
+// has it: waiting again, or computable if the wait is over.
+func TestWaits_retryShownWaiting(t *testing.T) {
+	env, _ := fixture()
+	withScheduler(env)
+
+	if err := callWaiting(env, serviceSysHiber); !errors.Is(err, ErrWait) {
+		t.Fatalf("err %v, want ErrWait", err)
+	}
+
+	shown := func(want sched.State) {
+		t.Helper()
+
+		if got := env.System.ProcessState(env); got != want.String() {
+			t.Errorf("ProcessState %s, want %s", got, want)
+		}
+
+		if got := sched.State(env.schedulingState()); got != want {
+			t.Errorf("JPI$_STATE %s, want %s", got, want)
+		}
+	}
+
+	shown(sched.StateHIB)
+
+	// The retry: computable in the scheduler, so that it runs, but shown
+	// hibernating.
+	env.retryWaiters()
+	wantState(t, env, sched.StateCOM, sched.ResourceNone)
+	shown(sched.StateHIB)
+
+	// Its try: the service waits again.
+	if err := callWaiting(env, serviceSysHiber); !errors.Is(err, ErrWait) {
+		t.Fatalf("the try: err %v, want ErrWait", err)
+	}
+
+	wantState(t, env, sched.StateHIB, sched.ResourceNone)
+	shown(sched.StateHIB)
+
+	if env.retried != nil {
+		t.Error("the retry is still noted after the process ran its service")
+	}
+
+	// A wait that an event ends is shown ended at once.
+	env.Process.WakePending = true
+	env.wakeWaiters()
+	wantState(t, env, sched.StateCOM, sched.ResourceNone)
+	shown(sched.StateCOM)
+
+	// A retry whose try finds the wait over: computable, and shown so.
+	env.Process.WakePending = false
+
+	if err := callWaiting(env, serviceSysHiber); !errors.Is(err, ErrWait) {
+		t.Fatalf("err %v, want ErrWait", err)
+	}
+
+	env.retryWaiters()
+	shown(sched.StateHIB)
+
+	env.Process.WakePending = true
+
+	if err := callWaiting(env, serviceSysHiber); err != nil {
+		t.Fatalf("the try with a wakeup pending: %v", err)
+	}
+
+	shown(sched.StateCOM)
+}
+
 // TestWaits_wakeAnotherProcess: $WAKE with another process's PID sets
 // that process's wakeup, not the caller's.
 func TestWaits_wakeAnotherProcess(t *testing.T) {

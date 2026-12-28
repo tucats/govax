@@ -187,7 +187,9 @@ func (sys *System) ProcessState(env *Environment) string {
 // the rest.
 func (sys *System) processState(env *Environment) (string, int) {
 	if info, ok := sys.sched.Info(handle(env)); ok && sys.engine != nil {
-		return sched.StateName(info.State, info.Resource), info.Priority
+		state, resource := env.shownState(info)
+
+		return sched.StateName(state, resource), info.Priority
 	}
 
 	pri := int(env.currentPriority())
