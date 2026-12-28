@@ -159,3 +159,82 @@ func TestProcessFailure209Detached(t *testing.T) {
 		t.Errorf("the console:\n%s", op.Transcript())
 	}
 }
+
+// TestProcessFailure209Debugged: the same failures in an image run under
+// the debugger of ALICE's own process. A debugged process's session is
+// told of each step's result before anything else acts on it, and had
+// shown ALICE the Go error's text at DBG>, the operator told nothing;
+// a halt it had reported as the machine's. Now the session is told that
+// the image ended, as after $EXIT, and shows its status, SS$_BUGCHECK;
+// the operator has the report.
+func TestProcessFailure209Debugged(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
+	s.C.RTL.System.HostReports = &hostdiag.Reporter{}
+
+	failingServices209(t, s)
+
+	security1Program(s, "XFAIL", []string{"REQ:\t.BYTE\t99,99,0,0", "\t.LONG\t0,0"},
+		"\tPUSHAL\tREQ",
+		"\tCALLS\t#1,G^SYS$CLI")
+	security1Program(s, "XSTOP", nil,
+		"\tCLRL\t-(SP)",
+		"\tCLRL\t-(SP)",
+		"\tCALLS\t#2,G^SYS$SETRWM")
+
+	op, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	remote, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// XFAIL is run to its end; XSTOP is stepped into its failure.
+	remote.Type("SET NOON",
+		"MACRO/DEBUG XFAIL", "LINK/DEBUG XFAIL", "RUN XFAIL", "GO", "EXIT", "SHOW SYMBOL $STATUS",
+		"MACRO/DEBUG XSTOP", "LINK/DEBUG XSTOP", "RUN XSTOP", "STEP", "STEP", "STEP", "EXIT", "SHOW SYMBOL $STATUS",
+		"SHOW TIME", "LOGOUT")
+	op.Type("WAIT 0:00:02", "SHOW TIME", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("the system stopped: %v\n%s\n%s", err, remote.Transcript(), op.Transcript())
+	}
+
+	got, console := remote.Transcript(), strings.ReplaceAll(op.Transcript(), "\n", "")
+
+	const ended = "%DEBUG-I-EXITSTATUS, is '%SYSTEM-F-BUGCHECK, internal consistency failure'\n"
+
+	if strings.Count(got, ended) != 2 || strings.Count(got, `$STATUS == "%X100002A4"`) != 2 {
+		t.Errorf("the two sessions don't each end with SS$_BUGCHECK:\n%s", got)
+	}
+
+	for _, leak := range []string{"rtl:", "the test's table", "PROCFAIL", "GOVAX-I-CAUSE", "HALT"} {
+		if strings.Contains(got, leak) {
+			t.Errorf("ALICE is shown %q:\n%s", leak, got)
+		}
+	}
+
+	if !strings.Contains(got, "logged out at") {
+		t.Errorf("ALICE didn't log out:\n%s", got)
+	}
+
+	for _, want := range []string{
+		"-GOVAX-I-CAUSE, rtl: the test's table at 7FDF0010 can't be so",
+		"-GOVAX-I-CAUSE, GOVAX-S-HALTED, CPU halted",
+		"$ SHOW TIME",
+	} {
+		if !strings.Contains(console, want) {
+			t.Errorf("the console lacks %q:\n%s", want, op.Transcript())
+		}
+	}
+
+	if n := strings.Count(console, "-GOVAX-I-REASON, its image was ended in user mode with SS$_BUGCHECK"); n != 2 {
+		t.Errorf("the console has %d reports, want 2:\n%s", n, op.Transcript())
+	}
+}

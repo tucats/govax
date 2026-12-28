@@ -305,6 +305,21 @@ the last chance handler's "Improperly handled condition" report.
     there every case matches. With paging off two cases differ, by
     design, and the test says how.
 
+### Made in subtask 4
+
+20. **A debugged process's failure reaches its session as the image's
+    end.** A process's debugger session is told of each step's result
+    before the barrier sees it, and had shown the user the Go text. The
+    barrier acts first (`debuggedFailure`): the image is ended with
+    `SS$_BUGCHECK`, the operator told, and the session shown the exit
+    status.
+21. **The libraries' errors stay with the barrier.** A library routine
+    signals a memory error on its arguments as `SS$_ACCVIO`
+    (`librtl`'s `memoryFault`); any other Go error is govax's own. They
+    weren't read one by one: about a hundred returns pass an error on.
+    The barrier holds whichever a program can reach, and subtask 5's
+    random test looks for them.
+
 ## Questions for the author
 
 All four were answered yes on 2026-12-27.
@@ -336,11 +351,30 @@ All four were answered yes on 2026-12-27.
 4. **The rest of the survey**: `ConsoleHandlerFault` in another process,
    the libraries' shims, the debugger's stops; each of corevms's "can't
    happen" returns either reached by a test or shown unreachable.
+   (done 2026-12-27; "The rest of the survey" below)
 5. **A random test**: programs that damage their own stack and registers
    at random and then exit, fault, signal, or unwind, run in a multiuser
    system that must stay up.
 6. **Documents and the close-out**: SECURITY.md's survey, 
    VAX-VMS-INTERNALS.md (how an image ends), CLAUDE.md, PLAN.md.
+
+## The rest of the survey (subtask 4)
+
+Every route by which an error from stepping a process is judged, and
+what a program can make of it:
+
+| Route | Finding |
+| ----- | ------- |
+| `Engine.Step`'s error in `StepMachine` | The barrier (subtask 2). |
+| The same, for a process under its own debugger | Went to the session first, which showed the user the text; a halt was reported as the machine's. Fixed (Decision 20). |
+| `ConsoleHandlerFault`, the console's own handler search (`machine/chf.go`) | Raised only when `DispatchException` declines. Every exception that the engine raises in user mode has a condition value, and a dispatch that can't be laid out in user mode ends the image (`lastChanceExit`). So it is reached from inner modes and the interrupt stack only, where a failure is the system's. Sound. |
+| `ErrUnhandledVector`, `ErrNoExceptionHandler` | The same: the SCB's vectors are the system's. Sound. |
+| `BeginStep`: the scheduler (`System.Schedule`, `switchTo`) | Its errors are about PCBs and the process table, in system space. A process that can't be started is deleted (`startProcess`), which is no error. Sound. |
+| AST delivery (`enterASTMode`) | Its error carries the fault, raised as the process's access violation; with no stack, the image ends (`TestDispatchRuined209`'s XAST). VMS's condition is SS$_ASTFLT (DEVIATIONS.md). |
+| A halt asked for by a service | None asks now (Decision 17); one that did would be the process's failure in a multiuser system (Decision 9). |
+| A Go panic in a service or library routine | Recovered where the routine is called (`corevms`'s `callHandler`, `callJSB`), as an error, which the barrier takes. Host memory running out is not a panic and is fatal: counts read from a program's memory must be bounded (Decision 16; SECURITY.md's Survey 2). |
+| The libraries' routines | Decision 21. |
+| A routine that waits after calling the program back (`corevms/callback.go`, "can't wait after calling back") | A Go error; whether a program can arrange it wasn't settled. The barrier's. |
 
 ## Tests
 
@@ -390,6 +424,14 @@ Subtask 3:
   `TestSrchandler_handlerCannotBeCalled`,
   `TestSrchandler_searchErrorLastChance`,
   `TestServiceSysCliUnknownRequest`.
+
+Subtask 4:
+
+- `multitest`: `TestProcessFailure209Debugged`. Two images run under
+  the debugger of the user's own process, one to its end and one
+  stepped into its failure. Each session shows `%DEBUG-I-EXITSTATUS`
+  with `SS$_BUGCHECK`, the user is shown none of the Go text, and the
+  operator has both reports.
 
 ## Documents to update
 
@@ -442,23 +484,27 @@ and corevms notes, PLAN.md's index and summary.
   reach (`TestDispatchRuined209`). DEVIATIONS.md has the unconfirmed
   rules.
 
+- 2026-12-27: subtask 4, the rest of the survey, by reading each route
+  an error takes (the table above) and by trying the cases at a
+  multiuser system. One fault found and fixed: a failure in a process
+  under its own debugger showed the user govax's text and told the
+  operator nothing (Decision 20). The ruined-stack programs and the
+  jump to `SYS$SRCHANDLER` were tried under the debugger too: the
+  session breaks on the unhandled exception, and the system runs on.
+
 ## Where things stand
 
-- Subtasks 1 to 3 are done. Subtasks 4 to 6 are next.
+- Subtasks 1 to 4 are done. Subtasks 5 and 6 are next.
 - No program is known to reach one of govax's own errors now; the
-  barrier of subtask 2 stands for those not found. Subtask 4 goes
-  through the rest: the libraries' shims, `ConsoleHandlerFault` in
-  another process, the debugger's stops.
-- Surveyed in subtask 3 and found sound: every exception the engine
-  raises in user mode has a condition value, so `DispatchException`
-  declines none of an unprivileged program's (the console's own search,
-  `machine/chf.go`, is reached only from inner modes or the interrupt
-  stack).
-- A Go panic in a service or a library routine was already recovered
-  where the routine is called (`corevms`'s `callHandler`), as an error,
-  so the barrier makes it the process's too. Running out of host memory
-  isn't a panic, and can't be recovered: Decision 16's count was such a
-  case. Subtask 5's random test is the search for more.
+  barrier of subtask 2 stands for those not found, the libraries'
+  among them (Decision 21).
+- Under the debugger, GO after the break on an error in the search
+  continues the first condition, which a user can repeat by hand; what
+  VMS's debugger does there is unconfirmed.
+- Running out of host memory isn't a panic and can't be recovered. A
+  count read from a program's memory that sizes an allocation is the
+  way there (Decision 16 was one); subtask 5's random test is the
+  search for more.
 - Unconfirmed against VMS, in DEVIATIONS.md's Phase 209 entry: the
   address reported for `SYS$SRCHANDLER` reached cold, the dispatcher's
   faults other than the call of a handler, a ruined count, SS$_ASTFLT,

@@ -3768,8 +3768,12 @@ a pointer it never set sometimes took a multiuser system down
   returns for what couldn't happen are access violations now, and a
   signal array is read by a bounded count. Held by multitest's
   `TestCond209Oracle` and `TestDispatchRuined209`.
-- **Open** (the phase doc's "Where things stand"): the rest of the
-  survey, a random test, and SECURITY.md's Survey 7.
+- **Subtask 4 (done 2026-12-27).** Every route by which a step's error
+  is judged, read and tried (the phase doc's table). One fault: a
+  failure in a process under its own debugger showed the user govax's
+  text; the session is told the image ended instead.
+- **Open** (the phase doc's "Where things stand"): a random test, and
+  SECURITY.md's Survey 7.
 
 ## Candidate phases
 

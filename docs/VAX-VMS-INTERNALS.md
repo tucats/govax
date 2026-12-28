@@ -8533,7 +8533,12 @@ when the call returns, the XFC instruction has one of 5 outcomes:
   or supervisor mode, the image of the process ends with `SS$_BUGCHECK` as
   its status and its CLI goes on, or the process is deleted if it has no CLI.
   The other processes are not affected. The console and the host log are
-  told the text of the error, and the user is not. In kernel or executive
+  told the text of the error, and the user is not. A process whose image
+  runs under its own debugger is treated the same: the debugger session is
+  told that the image ended, and shows the status (`debuggedFailure`). A Go
+  panic in a service or a library routine is recovered where the routine is
+  called (`callHandler`, `corevms/environment.go`) and becomes such an
+  error. In kernel or executive
   mode, and on the interrupt stack, the error stops the system. Process 1 of
   single-user govax is the exception: the run stops there and the console
   shows the error, because the person at that console is developing.

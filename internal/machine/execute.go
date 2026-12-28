@@ -152,9 +152,14 @@ func (m *Machine) StepMachine() error {
 	err := m.Engine.Step()
 
 	// A debugged process's session hears of each instruction it runs
-	// (processdebug.go).
-	if debugged != nil && m.ProcessSteps.AfterInstruction(debugged, err) {
-		return nil
+	// (processdebug.go). A failure of govax's own reaches it as the
+	// image's end (debuggedFailure).
+	if debugged != nil {
+		err = m.debuggedFailure(debugged, err)
+
+		if m.ProcessSteps.AfterInstruction(debugged, err) {
+			return nil
+		}
 	}
 
 	if err == nil {

@@ -338,7 +338,10 @@ for a condition handler (a handler that can't be called,
 the last chance handler, one report and the image's end, as VMS 7.1
 does it (the probe `testdata/cond209`, held to by multitest's
 `TestCond209Oracle`; `corevms/condition.go`'s "An error in the
-search"). Its "Where things stand" lists what is still open.
+search"). Subtask 4, the same day: the rest of the survey (the phase
+doc's table of routes); a failure in a process under its own debugger
+reaches the session as the image's end (`debuggedFailure`). Its "Where
+things stand" lists what is still open.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

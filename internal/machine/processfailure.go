@@ -60,9 +60,55 @@ var failureModes = [...]string{"kernel", "executive", "supervisor", "user"}
 // error in kernel or executive mode or on the interrupt stack, where a
 // failure is the system's.
 func (m *Machine) processFailure(env *corevms.Environment, err error) bool {
+	report, end, failed := m.failImage(err, env)
+	if !failed {
+		return false
+	}
+
+	outcome := "the process was deleted"
+
+	if errors.Is(end, cpu.ErrConsoleCallReturned) && m.Hooks.CLIImageEnded(env) {
+		outcome = "its image was ended"
+	} else {
+		env.DeleteProcess(env)
+	}
+
+	report(outcome)
+
+	return true
+}
+
+// debuggedFailure is processFailure for a process whose debugger session
+// runs its image (processdebug.go), which is told of each step's result
+// and acts on it: for a failure of govax's, the image is ended with
+// SS$_BUGCHECK and the operator told, and the result returned for the
+// session is the image's end, as after $EXIT, so the session shows the
+// status and not the error's text, which is govax's own and the
+// operator's to see. Any other err is returned as it is.
+func (m *Machine) debuggedFailure(env *corevms.Environment, err error) error {
+	if err == nil || env == m.processOne {
+		return err
+	}
+
+	report, end, failed := m.failImage(err, env)
+	if !failed {
+		return err
+	}
+
+	report("its image was ended")
+
+	return end
+}
+
+// failImage is the first half of processFailure: if err is a failure of
+// govax's (as processFailure defines one), failed is true, env's image
+// has been ended with SS$_BUGCHECK as its status, end is what ending it
+// returned (cpu.ErrConsoleCallReturned, as an image's own exit gives),
+// and report tells the operator, given what became of the process.
+func (m *Machine) failImage(err error, env *corevms.Environment) (report func(outcome string), end error, failed bool) {
 	psl := m.CPU.PSL()
 	if psl.IS() || psl.CurMod() < registers.Supervisor || m.engineStop(err) {
-		return false
+		return nil, nil, false
 	}
 
 	pc, mode := m.Engine.InstructionPC(), failureModes[psl.CurMod()]
@@ -74,17 +120,11 @@ func (m *Machine) processFailure(env *corevms.Environment, err error) bool {
 	env.Process.ExitStatus = ssBugCheck
 	m.CPU.SetGPR(registers.R0, ssBugCheck)
 
-	outcome := "the process was deleted"
+	end = m.Engine.EndImage()
 
-	if end := m.Engine.EndImage(); errors.Is(end, cpu.ErrConsoleCallReturned) && m.Hooks.CLIImageEnded(env) {
-		outcome = "its image was ended"
-	} else {
-		env.DeleteProcess(env)
-	}
-
-	env.System.ReportProcessFailure(env, pc, outcome+" in "+mode+" mode with SS$_BUGCHECK", err)
-
-	return true
+	return func(outcome string) {
+		env.System.ReportProcessFailure(env, pc, outcome+" in "+mode+" mode with SS$_BUGCHECK", err)
+	}, end, true
 }
 
 // engineStop reports whether err is one of the stops the engine and the
