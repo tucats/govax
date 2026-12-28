@@ -19,6 +19,10 @@ import (
 // goes back to where RUN called it, so the next image has the whole
 // stack again. multitest's TestImageExitRuinedStack is the same in a
 // multiuser system, where the halt stopped every user.
+//
+// Nor does an image leave the next one its PSW: XTBIT ends with the T
+// bit set, which was a trace trap at the next image's first instruction
+// (machine.ImageClearedPSL; subtask 5).
 func TestImageExitRuinedStackProcessOne(t *testing.T) {
 	t.Parallel()
 
@@ -61,6 +65,26 @@ func TestImageExitRuinedStackProcessOne(t *testing.T) {
 		"20$:\tCLRQ\t-(SP)",
 		"\tBRB\t20$")
 
+	// An exit handler sets T in the PSW that its RET restores, so the
+	// image's last instructions run with it, and it is in the PSL when
+	// the image has ended. (The exit control block, after the code: a
+	// forward link, the handler, an argument count, and where the
+	// status is stored.)
+	program("XTBIT",
+		"\tPUSHAB\tEXH",
+		"\tCALLS\t#1,G^SYS$DCLEXH",
+		"\tPUSHL\t#1",
+		"\tCALLS\t#1,G^SYS$EXIT",
+		"\tRET",
+		"\t.ENTRY\tXH,^M<R2>",
+		"\tBISW2\t#^X10,4(FP)",
+		"\tRET",
+		"XST:\t.LONG\t0",
+		"EXH:\t.LONG\t0",
+		"\t.ADDRESS XH",
+		"\t.LONG\t1",
+		"\t.ADDRESS XST")
+
 	// A program that does nothing wrong, run after each of the others:
 	// it has a stack to run on, and its status is its own.
 	program("XFINE",
@@ -77,6 +101,7 @@ func TestImageExitRuinedStackProcessOne(t *testing.T) {
 		{"XOVER", "%X10000A28"},
 		{"XDEEP", "%X1000000C"},
 		{"XNOFP", "%X00000001"},
+		{"XTBIT", "%X00000001"},
 	} {
 		if out := s.Run("RUN " + c.name); strings.Contains(out, "HALT") || strings.Contains(out, "%") {
 			t.Errorf("RUN %s:\n%s", c.name, out)

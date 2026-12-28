@@ -80,8 +80,9 @@ import (
 // The terminal's Ctrl/Y (or Ctrl/C) goes to the process the terminal is
 // attached to (corevms's Attached; dclcontroly.go). When that is a
 // subprocess running an image, DCL interrupts the image as VMS's DCL
-// does, with an AST of its own: HandleAttention queues a user-mode AST
-// to the stub's ctrly routine (corevms.QueueCLIAST), and when the
+// does, with an AST of its own: HandleAttention queues the command
+// interpreter's AST, which the image can't hold back, to the stub's
+// ctrly routine (corevms.QueueCLIAST), and when the
 // process takes it, the shim hands the interpreter the CPU with
 // resumeControlY, in the middle of the command that ran the image
 // (handBack). The interpreter acts on the Ctrl/Y there, by the rules a
@@ -344,10 +345,13 @@ type subprocessCLI struct {
 
 	// imageActive is set while an image a command started runs; sp, fp,
 	// and ap are the CLI's registers at the shim's XFC, put back when it
-	// ends; imageExit is the image's status, for the command that ran
-	// it.
+	// ends, and frames is what the user stack held from sp up, the CLI's
+	// own call frame and argument list, put back with them
+	// (saveCLIFrames); imageExit is the image's status, for the command
+	// that ran it.
 	imageActive bool
 	sp, fp, ap  uint32
+	frames      []byte
 	imageExit   uint32
 
 	// commandWaiting is set while a command that stands for an image
@@ -656,6 +660,7 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			cli.imageActive = true
 			cli.fp, cli.ap = c.machine.CPU.GPR(registers.FP), c.machine.CPU.GPR(registers.AP)
 			cli.sp = c.machine.CPU.GPR(registers.SP)
+			c.saveCLIFrames(cli)
 
 			// A Ctrl/C or Ctrl/Y typed since the command's line was
 			// read, while DCL was still getting the image ready, was
@@ -1523,23 +1528,82 @@ func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 
 	c.traceCLI(cli, "image ends, status %08X", status)
 
-	// Image rundown, as for process 1's images (ImageRundown): the
-	// user-mode logical names in the process table, then everything
-	// corevms keeps per image, but for the RTL packages' own rundown,
-	// which subprocessRun finishes once it has shown the image's status
-	// (EndImageRundown).
-	_, _ = env.Logicals.Delete(lnm.ProcessTableName, "", lnm.User)
-	env.EndImageRundown()
-	env.CommandLine = ""
-
-	// The stack pointer too: the image's frame, whose RET puts it back,
-	// is on the user stack, where the image may have written over it
-	// (cpu's ImageEnder). The CLI relies on nothing the image could
-	// write.
+	// The CLI's registers, the stack pointer among them: the image's
+	// frame, whose RET puts it back, is on the user stack, where the
+	// image may have written over it (cpu's ImageEnder). The CLI relies
+	// on nothing the image could write. They go back before the rundown,
+	// which keeps the stack from the stack pointer's page up
+	// (corevms's imageP1Top) and must be told the CLI's, not whatever
+	// the image left in SP.
 	c.machine.CPU.SetGPR(registers.SP, cli.sp)
 	c.machine.CPU.SetGPR(registers.FP, cli.fp)
 	c.machine.CPU.SetGPR(registers.AP, cli.ap)
 	c.machine.CPU.SetGPR(registers.PC, cli.stub+cliStubLoop)
+
+	// The PSW as well. Its bits are any program's to set (BISPSW, or a
+	// RET whose frame holds them), and the image's last instruction
+	// leaves them in the PSL the CLI's stub runs on with: a T bit left
+	// set would be a trace trap in the stub, a condition with no image
+	// to end but the process itself, and the user's session with it;
+	// the trap enables (IV, DV, FU) and FPD are no more the CLI's.
+	// VMS's DCL has a PSL of its own, in supervisor mode.
+	psl := c.machine.CPU.PSL()
+	psl &^= machine.ImageClearedPSL
+	c.machine.CPU.SetPSL(psl)
+
+	// Image rundown, as for process 1's images (ImageRundown): the
+	// user-mode logical names in the process table, then everything
+	// corevms keeps per image, but for the RTL packages' own rundown,
+	// which subprocessRun finishes once it has shown the image's status
+	// (EndImageRundown). It repairs what the image did to the user
+	// stack's pages, which hold the CLI's frames too (corevms's
+	// restoreUserStack).
+	_, _ = env.Logicals.Delete(lnm.ProcessTableName, "", lnm.User)
+	env.EndImageRundown()
+	env.CommandLine = ""
+
+	c.restoreCLIFrames(cli)
+}
+
+// maxCLIFrames is the most of the user stack that saveCLIFrames keeps.
+// The CLI's stub is called at the top of the stack with no arguments, so
+// what is above its stack pointer is one call frame and an argument
+// count, 24 bytes; a page allows for a stub that has more beneath it.
+const maxCLIFrames = 512
+
+// saveCLIFrames keeps a copy of what the user stack holds from the CLI's
+// stack pointer up to the stack's top, when the CLI is about to run an
+// image: the frame its stub was called on and the argument list AP points
+// to. They are on the user stack, which is the image's to write, and the
+// CLI needs them when the image has ended: its shim reads its argument
+// list as every shim does, and a condition raised in the stub looks for
+// a handler in its frame. An image that writes over its whole stack (a
+// loop storing through a pointer that runs up to the stack's top) writes
+// over them too, and VMS's DCL, on the supervisor stack, never notices.
+// So endCLIImage puts back what was there (restoreCLIFrames).
+func (c *Interpreter) saveCLIFrames(cli *subprocessCLI) {
+	cli.frames = nil
+
+	if cli.sp >= corevms.UserStackTop || corevms.UserStackTop-cli.sp > maxCLIFrames {
+		return
+	}
+
+	frames := make([]byte, corevms.UserStackTop-cli.sp)
+	if c.machine.Mem.Load(c.machine.CPU, cli.sp, frames) == nil {
+		cli.frames = frames
+	}
+}
+
+// restoreCLIFrames writes back what saveCLIFrames kept, once the image
+// has been run down, which makes the stack's pages writable again
+// whatever the image did to them (corevms's restoreUserStack).
+func (c *Interpreter) restoreCLIFrames(cli *subprocessCLI) {
+	if cli.frames == nil {
+		return
+	}
+
+	_ = c.machine.Mem.Store(c.machine.CPU, cli.sp, cli.frames)
+	cli.frames = nil
 }
 
 // rmsFNF is RMS$_FNF, the status corevms gives an image that isn't

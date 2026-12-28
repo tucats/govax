@@ -380,7 +380,8 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 // (subcli.go), which its DCL acts on (imageInterrupted); otherwise its
 // DCL is in a command of its own, which it notes (interrupted) and acts
 // on when the command is done. A second key while the AST is still
-// queued, not taken (the image runs with ASTs disabled, say), isn't
+// queued, not taken (the image is in an inner mode, say; its own
+// disabling of ASTs doesn't hold DCL's back, corevms/ast.go), isn't
 // taken: the machine stops, as it would for a key no DCL takes.
 func (c *Interpreter) subprocessAttention(cli *subprocessCLI) bool {
 	switch {

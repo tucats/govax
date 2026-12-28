@@ -93,6 +93,10 @@ type Terminal struct {
 	// to the route was typed (KeyAtRead).
 	keyAtRead atomic.Bool
 
+	// linesRead counts the line reads of the terminal that have ended
+	// with their line (LinesRead).
+	linesRead atomic.Uint64
+
 	// drv is the terminal's driver when govax is its terminal driver: its
 	// line pushes keys (driven.go). Nil for a host-edited terminal.
 	drv *drivenState
@@ -400,6 +404,14 @@ type InterruptRoute func(key byte) bool
 // its route is being given was typed: for the route, which runs while
 // the key is handled (InterruptRoute).
 func (t *Terminal) KeyAtRead() bool { return t.keyAtRead.Load() }
+
+// LinesRead reports how many reads of t, a driven terminal, have ended
+// with their line or their end of file. A read that an interrupt key
+// ended and that starts again isn't counted. The driver counts under its
+// lock, where an InterruptRoute runs too: a route that compares the count
+// with one taken before a read began knows whether that read's line had
+// ended when its key was typed.
+func (t *Terminal) LinesRead() uint64 { return t.linesRead.Load() }
 
 // SetInterruptRoute gives t's interrupt keys route (nil for the System's
 // own way, Interrupt's offer to TerminalAttention).

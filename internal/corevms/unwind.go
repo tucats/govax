@@ -160,6 +160,19 @@ func (d *conditionDispatch) hasStubFrame() bool {
 	return d.kind != kindException && d.resumeFP != d.startFP
 }
 
+// maxUnwindFrames is the most call frames one unwind removes.
+//
+// The depth is the caller's number (or the mechanism array's, which a
+// handler may write), and the frames are found along the saved FPs, which
+// are the program's memory: a chain that loops back on itself has as
+// many frames as the depth asks for, up to two thousand million. The
+// list of them is govax's memory, not the program's, so it has a limit,
+// far above what a stack holds (four million frames of nothing but their
+// five longwords are 80 megabytes of stack). An unwind that asks for more
+// hasn't the frames: SS$_INSFRAME. What VMS does with a looped chain is
+// unconfirmed; it keeps no list, and would walk the loop depth times.
+const maxUnwindFrames = 1 << 22
+
 // requestUnwind records an unwind of depth frames for d, which must not
 // already have one, finding the frames to remove.
 func (env *Environment) requestUnwind(d *conditionDispatch, depth int32, newPC uint32, hasNewPC bool) (uint32, error) {
@@ -181,7 +194,7 @@ func (env *Environment) requestUnwind(d *conditionDispatch, depth int32, newPC u
 	fp := d.startFP
 
 	for counted := int32(0); counted < depth; {
-		if fp == 0 || fp == consoleCallSentinel {
+		if fp == 0 || fp == consoleCallSentinel || len(frames) > maxUnwindFrames {
 			return ssInsFrame, nil
 		}
 
@@ -228,12 +241,14 @@ func (env *Environment) requestUnwind(d *conditionDispatch, depth int32, newPC u
 }
 
 // framesUpTo returns the frames along the saved FPs from frame out to
-// last, not including last, which must be on the way.
+// last, not including last, which must be on the way: a chain that ends,
+// or goes on past maxUnwindFrames (one that loops), before it reaches
+// last is an error.
 func (env *Environment) framesUpTo(frame, last uint32) ([]uint32, error) {
 	var frames []uint32
 
 	for fp := frame; fp != last; {
-		if fp == 0 || fp == consoleCallSentinel {
+		if fp == 0 || fp == consoleCallSentinel || len(frames) > maxUnwindFrames {
 			return nil, fmt.Errorf("rtl: frame %08X isn't outside frame %08X", last, frame)
 		}
 

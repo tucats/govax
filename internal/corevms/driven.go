@@ -611,6 +611,9 @@ func (d *drivenState) finish(res ttline.Result) bool {
 		d.last = string(res.Line)
 	}
 
+	// The line is delivered (Terminal.LinesRead).
+	d.t.linesRead.Add(1)
+
 	// A record Ctrl/Z ended with text in it makes the next line read end
 	// of file, as lineBytes does for a line read's.
 	if spec.record && res.Reason == ttline.Terminated && len(res.Line) > 0 &&
@@ -700,6 +703,7 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 		d.eofNext = false
 		d.result = &drivenResult{res: ttline.Result{Terminator: []byte{ctrlZ}, Reason: ttline.Terminated}}
 		d.resultFor = r
+		d.t.linesRead.Add(1)
 		d.changed.Broadcast()
 
 		return true
@@ -710,6 +714,7 @@ func (d *drivenState) start(r *terminalRead, spec readSpec, echoPrompt bool) boo
 		d.emit([]byte(spec.prompt), writeOpts{})
 		d.echo([]byte(d.exitEcho()))
 		d.cooked = append(d.cooked, ctrlZ)
+		d.t.linesRead.Add(1)
 		d.changed.Broadcast()
 
 		return true

@@ -531,7 +531,7 @@ func TestMailboxDriver_attention(t *testing.T) {
 
 	wantR0(t, mbxQIO(t, env, 0, ch, fnWriteNow, 0, 0, a.str("a"), 1), ssNormal)
 
-	if q := takeASTs(env); len(q) != 1 || q[0] != (astRequest{0x5000, 7, user}) {
+	if q := takeASTs(env); len(q) != 1 || q[0] != (astRequest{routine: 0x5000, param: 7, mode: user}) {
 		t.Errorf("read attention: %v", q)
 	}
 

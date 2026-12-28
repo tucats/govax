@@ -131,6 +131,33 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`internal/multitest` `TestDrivenConsoleKeys`** (no message: its
+  child spun at 100% of a CPU for 4 min 40 s until it was sent SIGQUIT,
+  the main goroutine in `RunConsole` → `console.RunDriven` → `Dispatch`;
+  2026-12-28, Phase 209 subtask 5's full run of eleven packages; passed
+  alone, in three more runs of the package, and in 7,650 copies under
+  `tools/flake`'s hogs and stalls). **A fault of govax's.** The test
+  types `RUN LOOP`, and its Ctrl/Y as soon as the line's echo is seen.
+  At a driven console a Ctrl/Y typed after a command's line has ended
+  is held for the command's image (`consoleKeyRoute`, on the line's
+  goroutine). But DCL forgot "a key left from the last command" only
+  after its prompt's read was armed, on its own goroutine, and a line
+  and a Ctrl/Y that both came between the arming and the forgetting
+  lost the Ctrl/Y: the image ran on, for good. Load alone, and stalls
+  of the whole process, don't open that window; the script's
+  goroutine must run twice while DCL's is kept off a processor.
+  Forced with a 20 ms sleep between the two steps, the test stalled
+  every time. Fixed: the forgetting comes before the read is armed
+  (`beginPrompt`), under a lock the route takes too, and the route
+  tells a key typed before the prompt's line ended (the driver's
+  alone) from one typed after (held) by the driver's count of lines
+  read (`Terminal.LinesRead`), which changes under the lock the key is
+  handled under. With the sleep left at the old place the test passes;
+  it now also types a line and its Ctrl/Y together. Second question,
+  open: the script's deadline hangs the console's line up, which
+  doesn't stop an image that process 1 runs, so a stall of this kind
+  lasts until the test binary's own timeout.
+
 - **`internal/multitest` `TestRunScriptCases`** (capture lacks
   `"# 5 CASE C01 \"one\" skipped\n# 1 SETUP\n"`, with the prompt's `:
   <NUL>$<SP>` between the two notes; 2026-12-27, the package run with

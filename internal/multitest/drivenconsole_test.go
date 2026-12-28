@@ -42,8 +42,9 @@ func TestDrivenConsole(t *testing.T) {
 // (docs/planning/PHASE-152 - one footing.md, subtask 2): Up recalls the
 // last command; INQUIRE's reply is read by the driver; Ctrl/Y at the
 // prompt echoes Interrupt and starts the line again; Ctrl/Y in a running
-// image gives DCL's Ctrl/Y level, where STOP ends it; Ctrl/C ends a WAIT;
-// Ctrl/Z at the prompt echoes Exit.
+// image gives DCL's Ctrl/Y level, where STOP ends it, and so does one
+// typed with the command's own line; Ctrl/C ends a WAIT; Ctrl/Z at the
+// prompt echoes Exit.
 func TestDrivenConsoleKeys(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -71,6 +72,10 @@ func TestDrivenConsoleKeys(t *testing.T) {
 		{After: "RUN LOOP\n", Keys: "\x19"},
 		{After: "$ ", Keys: "STOP\r"},
 		{After: "$ ", Keys: "WRITE SYS$OUTPUT \"STATUS \",$STATUS\r"},
+		// The line and its Ctrl/Y typed together, as fast as keys come:
+		// the key is the command's, however soon after the prompt.
+		{After: "$ ", Keys: "RUN LOOP\r\x19"},
+		{After: "$ ", Keys: "STOP\r"},
 		{After: "$ ", Keys: "WAIT 0:10:00\r"},
 		{After: "WAIT 0:10:00\n", Keys: "\x03"},
 		{After: "$ ", Keys: "\x1a"},
@@ -89,6 +94,7 @@ func TestDrivenConsoleKeys(t *testing.T) {
 		"$ INQUIRE X \"NAME\"\nNAME: BOB\n$ WRITE SYS$OUTPUT \"X=\",X\nX=BOB\n",
 		"$ HALF TYPED\n" + interrupt + "$ MACRO LOOP\n",
 		"$ RUN LOOP\n" + interrupt + "$ STOP\n",
+		"$ RUN LOOP\n" + interrupt + "$ STOP\n$ WAIT",
 		// $STATUS as LINK LOOP left it: a Ctrl/Y's STOP keeps it, as
 		// VMS 7.1's DCL keeps it after Ctrl/Y and EXIT (testdata/mnt191's
 		// F01).

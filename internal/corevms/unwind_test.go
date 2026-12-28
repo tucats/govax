@@ -153,6 +153,36 @@ func TestUnwind_errors(t *testing.T) {
 	wantR0(t, callLNM(t, env, serviceSysUnwind, depadr), ssUnwinding)
 }
 
+// TestUnwind_frameLoop checks $UNWIND of a chain of call frames that
+// loops: frame C is its own caller, and the depth asked for is as many
+// frames as a longword counts. The list of frames to remove is govax's
+// memory, so it has a limit (maxUnwindFrames), past which the unwind
+// hasn't the frames: SS$_INSFRAME, and nothing recorded. Before, the list
+// grew by a frame for each of the two thousand million asked for, until
+// the host had no memory left for it (docs/planning/PHASE-209 - a
+// process's failure.md, subtask 5).
+func TestUnwind_frameLoop(t *testing.T) {
+	env := unwindFixture(t)
+	d := dispatchToH2(t, env)
+
+	putLongword(t, env, condFrameC+frameSavedFP, condFrameC)
+
+	const depadr = 0x6000
+
+	putLongword(t, env, depadr, 0x7FFFFFFF)
+	wantR0(t, callLNM(t, env, serviceSysUnwind, depadr), ssInsFrame)
+
+	if d.unwind != nil {
+		t.Error("an unwind was recorded")
+	}
+
+	// The walk from a handler's frame out to its establisher, which
+	// isn't on a chain that loops, ends too.
+	if frames, err := env.framesUpTo(condFrameC, condFrameA); err == nil {
+		t.Errorf("framesUpTo round a loop found %d frames, want an error", len(frames))
+	}
+}
+
 // TestUnwind_vectoredDefault checks that a vectored handler's default
 // unwind does nothing.
 func TestUnwind_vectoredDefault(t *testing.T) {

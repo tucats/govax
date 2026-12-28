@@ -4716,3 +4716,37 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     violation where VMS (and govax with paging on) makes pages of zeros; cond209's X3 and
     X4 differ there.
 - **Status**: open (unconfirmed or govax's own).
+
+### [Phase 209] What an image can do to its own stack, PSL, and ASTs
+
+- **Where**: `internal/corevms` (`userstack.go`'s `restoreUserStack`, `condition.go`'s
+  `searchSlice`, `unwind.go`'s `maxUnwindFrames`, `ast.go`'s `serviceSysClrast` and "The
+  command interpreter's AST"), `internal/dclshell/subcli.go` (`saveCLIFrames`),
+  `internal/machine/run.go` (`ImageClearedPSL`); held by multitest's `TestImageDamage209`, `TestSearchLoop209`,
+  `TestControlYDeaf209`, and `TestProcessAbuseRandom209`. The phase's decisions are
+  `docs/planning/PHASE-209 - a process's failure.md` (Decisions 22 to 30).
+- **What** (govax's own choices, none probed on VMS):
+  - **The user stack outlasts the image.** VMS creates the user stack for each image and
+    deletes it at rundown, and DCL runs on the supervisor stack (the Internals book's
+    16.2.1.3 and 21.1.1.3). govax's CLI runs in user mode on the one user stack, so
+    rundown repairs the stack's pages (deleted pages made again, protection and owner
+    restored) and the CLI restores its own frames and clears the PSL's low byte, FPD, and
+    TP. A page whose contents an image changed keeps them, where VMS's next image has a
+    new stack of zeros.
+  - **A chain of frames that loops** is searched for as long as the user allows, as on
+    VMS (the book's 4.3.2: the search ends only at a saved FP of 0), in parts of 128
+    frames so that the system runs on. Not probed: a looping search on VMS can be stopped
+    only from another process if the image disabled nothing, and by Ctrl/Y otherwise.
+  - **`$UNWIND` of more than 4,194,304 frames** returns SS$_INSFRAME before anything is
+    unwound. VMS would walk a looped chain as many times as the depth asks; what it
+    answers for a depth it can't reach on a sound chain is SS$_INSFRAME too.
+  - **An AST's saved PSL that REI would refuse** (a more privileged mode, IPL above 0, a
+    must-be-zero bit) is a reserved operand fault at the AST's exit, R0 and R1 restored
+    and the PC and PSL left on the stack. VMS returns through an REI in EXE$ASTRET, so
+    the fault is the same; the PC it reports and what it leaves on the stack aren't seen.
+  - **DCL's Ctrl/Y AST** runs in user mode at govax, by a supervisor-mode AST's rules
+    (not held back by `$SETAST` or a running user-mode AST). `$GETJPI`'s JPI$_ASTACT
+    shows no mode's AST active while it runs; what VMS shows while DCL holds an image at
+    its Ctrl/Y prompt isn't seen. An image in the Ctrl/Y AST with no stack to take it on
+    ends, where VMS's DCL, on its own stack, would still prompt.
+- **Status**: open (unconfirmed or govax's own).

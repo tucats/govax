@@ -2,7 +2,7 @@ package dclshell
 
 import (
 	"errors"
-	"sync/atomic"
+	"sync"
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/cpu"
@@ -34,11 +34,55 @@ import (
 // offers them (HandleAttention). At a prompt there is nothing for them to
 // stop: the driver echoes Interrupt and starts the line again, and the key
 // goes no further, as at a session's prompt.
+//
+// Which command a key belongs to is settled by when it was typed, and the
+// key is typed on another goroutine than the one that reads the prompt
+// (the line's). A key typed after a command's line has ended is that
+// command's, and is held for its image (Engine.HoldAttentionKey). A key
+// typed earlier, while the last command ran or before the prompt's read
+// was armed, is no command's. The two are told apart under one lock
+// (drivenConsole.mu) and by the driver's count of lines read, which the
+// driver changes under the lock the key is handled under. Without them,
+// a line and a Ctrl/Y typed in the moment between the read being armed
+// and DCL forgetting the last command's keys lost the Ctrl/Y, and the
+// image ran on (multitest's TestDrivenConsoleKeys stalled once under a
+// full run's load; docs/planning/FLAKY-TESTS.md).
 
-// drivenConsole is process 1's part in reading a driven console: whether
-// its DCL waits at a prompt, for consoleKeyRoute on the line's goroutine.
+// drivenConsole is process 1's part in reading a driven console, for
+// consoleKeyRoute on the line's goroutine: whether its DCL is at a
+// prompt, and the terminal's count of lines read when the prompt began.
+// mu orders the route's decision about a key with a prompt's beginning
+// and end; it is held only for those few lines, never across a wait.
 type drivenConsole struct {
-	atPrompt atomic.Bool
+	mu       sync.Mutex
+	atPrompt bool
+	lines    uint64
+}
+
+// beginPrompt notes that process 1's DCL is at a prompt on t whose read
+// is about to be armed, and forgets a key left from the last command: it
+// isn't the next command's.
+func (c *Interpreter) beginPrompt(t *corevms.Terminal) {
+	c.driven.mu.Lock()
+	defer c.driven.mu.Unlock()
+
+	c.driven.atPrompt = true
+
+	if t != nil {
+		c.driven.lines = t.LinesRead()
+	}
+
+	if e := c.machine.Engine; e != nil {
+		e.ForgetAttention()
+	}
+}
+
+// endPrompt notes that the prompt's read is over.
+func (c *Interpreter) endPrompt() {
+	c.driven.mu.Lock()
+	defer c.driven.mu.Unlock()
+
+	c.driven.atPrompt = false
 }
 
 // SetForceExit gives the function called, on the console line's
@@ -69,11 +113,17 @@ func (c *Interpreter) consoleKeyRoute(key byte) bool {
 		return false
 	}
 
-	// At a prompt, its read armed, the driver's part is all: the echo,
-	// and the line started again. A key typed once the line has ended
-	// is the command's, which hasn't started yet: the engine keeps it.
-	if c.driven.atPrompt.Load() && c.RTL != nil && c.RTL.Terminal() != nil && c.RTL.Terminal().KeyAtRead() {
-		return true
+	// At a prompt whose line hasn't ended, the driver's part is all: the
+	// echo, and the line started again (or, typed before the read was
+	// armed, nothing more). A key typed once the line has ended is the
+	// command's, which hasn't started yet: the engine keeps it.
+	c.driven.mu.Lock()
+	defer c.driven.mu.Unlock()
+
+	if c.driven.atPrompt && c.RTL != nil {
+		if t := c.RTL.Terminal(); t != nil && (t.KeyAtRead() || t.LinesRead() == c.driven.lines) {
+			return true
+		}
 	}
 
 	e := c.machine.Engine
@@ -105,8 +155,13 @@ func (c *Interpreter) consoleKeyRoute(key byte) bool {
 // at Ctrl/Z, and when the terminal has hung up (TerminalHungUp tells
 // which).
 func (c *Interpreter) ReadPrompt(prompt string, recall []string, initial string, kind PromptKind) (line string, ok bool) {
-	c.driven.atPrompt.Store(true)
-	defer c.driven.atPrompt.Store(false)
+	var t *corevms.Terminal
+	if c.RTL != nil {
+		t = c.RTL.Terminal()
+	}
+
+	c.beginPrompt(t)
+	defer c.endPrompt()
 
 	opts := corevms.TerminalReadOptions{
 		Recall: recall, Initial: initial,
@@ -168,7 +223,6 @@ func (c *Interpreter) readDrivenUntil(text string, opts corevms.TerminalReadOpti
 // returns corevms.ErrWait while it must wait.
 func (c *Interpreter) readDrivenWith(read func() (string, bool, error), prompt bool, stop func() bool) (line string, ok, interrupted bool) {
 	env := c.RTL
-	armed := false
 
 	// A read of process 1's already in the terminal's queue isn't this
 	// one's, which is begun below: it is an image's (LIB$GET_INPUT, RMS's
@@ -189,17 +243,9 @@ func (c *Interpreter) readDrivenWith(read func() (string, bool, error), prompt b
 
 		env.ClearPendingWait()
 
-		// A key left from the last command, or typed before the prompt's
-		// read was armed, isn't the next command's (consoleKeyRoute
-		// keeps those typed at the read from the engine).
-		if prompt && !armed {
-			armed = true
-
-			if e := c.machine.Engine; e != nil {
-				e.ForgetAttention()
-			}
-		}
-
+		// (A key left from the last command was forgotten as the prompt
+		// began, and one typed before its read was armed went no further
+		// than the driver: beginPrompt, consoleKeyRoute.)
 		if !c.awaitDriven(prompt, stop) {
 			env.TerminalDone()
 

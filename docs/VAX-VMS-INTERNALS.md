@@ -3212,9 +3212,20 @@ returns to EXE$ASTRET in the executive (section 4.4.7 of the book), so a
 traceback shows the same return point on both systems. The stub jumps to the
 `SYS$CLRAST` entry of the system service vector. The service
 (`serviceSysClrast`) pops the 6 longwords, restores R0, R1, PC, and PSL, and
-switches back to the interrupted mode. It never switches to a mode more
-privileged than the mode of the AST, regardless of what the frame contains.
-The interrupted instruction stream then continues.
+switches back to the interrupted mode. The interrupted instruction stream
+then continues.
+
+The 6 longwords are on the stack of the AST's mode, so a user-mode AST
+routine can write over the saved PSL. VMS returns from an AST with an REI,
+and REI refuses a PSL that the mode is not entitled to. The service applies
+the same rules (`cpu.REIAllows`, section 4.6). It refuses a saved PSL that
+names a mode more privileged than the mode of the AST, that has an interrupt
+priority level above 0 outside kernel mode, or that has a must-be-zero bit
+set. A refused PSL is a reserved operand fault, which is a condition of the
+program. The AST is over in either case. Without the check, a program could
+raise its own interrupt priority level to 31, and the CPU would then refuse
+to load the context of the process at the next switch (section 7.4), which
+stops the system.
 
 An AST routine may also never return. A condition handler can call `$UNWIND`
 to unwind out of the routine into the program that it interrupted. (The
@@ -3225,11 +3236,39 @@ the AST. When the frame that receives control lies above the 6 longwords of
 the AST, `finishUnwind` marks the AST of that mode as not running, and the
 next AST is delivered at once, as on VMS 7.1.
 
+**The AST of the command interpreter.** DCL interrupts the image of its
+process with an AST when Ctrl/Y is typed (section 7.13). On VMS, DCL is
+supervisor-mode code and its AST is a supervisor-mode AST. A user-mode image
+can't hold that AST back. `$SETAST` changes only the mode of its caller, and
+a user-mode AST routine that never returns blocks only user-mode ASTs. A
+user can therefore always interrupt a program of their own.
+
+The govax DCL is Go code that is reached from a stub in user mode
+(section 7.11), so its AST runs in user mode. The AST still follows the
+rules of a supervisor-mode AST. `QueueCLIAST` marks the request
+(`astRequest.cli`), and `deliverableAST` applies these rules to it:
+
+- It is delivered whether or not user-mode ASTs are enabled, and whether or
+  not a user-mode AST routine is running.
+- It is ahead of every user-mode AST in the queue, and behind every
+  supervisor-mode AST.
+- It has an active flag and a frame address of its own (`cliActive`,
+  `cliFrame`), so it can run inside a user-mode AST routine that it
+  interrupted. `SYS$CLRAST` ends the AST whose frame is at the stack
+  pointer.
+- While it runs, no user-mode AST is delivered. The image is paused beneath
+  it.
+
+Without these rules, a program that called `$SETAST` to disable its ASTs and
+then looped could not be interrupted from its own terminal. Another process
+had to delete it.
+
 On a VAX, the ASTLVL field of the PCB tells REI when to request the AST
 delivery interrupt. In govax the field is always 4 ("none pending"), because
 the engine checks for an AST at every instruction boundary and uses no
 interrupt. Image rundown discards the pending user-mode ASTs of the image
-and enables user-mode ASTs again (`flushUserASTs`).
+and a pending AST of the command interpreter, and enables user-mode ASTs
+again (`flushUserASTs`).
 
 ### 7.8 Event flags, hibernation, timers, and suspension
 
@@ -3545,10 +3584,12 @@ time. The interpreter hands the CPU back in the following cases:
   service.
 - **To run an image**, RUN activates the image in the P0 space of the
   process, and the shim asks the engine to call the driver of the image as
-  the outermost call of an image. When the image ends, the machine runs it
-  down and restores the registers of the stub, with the PC at its MOVL. The
-  shim therefore resumes the interpreter in the middle of the command (or
-  the procedure) that ran the image.
+  the outermost call of an image. When the image ends, the machine restores
+  the registers of the stub, with the PC at its MOVL, and runs the image
+  down. It also restores the call frame of the stub and clears the flags of
+  the PSL, because the image may have changed either (section 10.8). The shim
+  therefore resumes the interpreter in the middle of the command (or the
+  procedure) that ran the image.
 - **To log out**, the interpreter returns the final status, which the stub
   passes to `$EXIT`.
 
@@ -3881,8 +3922,8 @@ following, in order:
    reader in `attention.go` echoes the key and does nothing else.
 3. **To the DCL of a subprocess**, if the terminal is attached to a
    subprocess. If the subprocess is running an image, its DCL interrupts the
-   image as the VMS DCL does, with a user-mode AST to the `ctrly` routine of
-   the CLI stub. When the process takes the AST, the interpreter acts on the
+   image as the VMS DCL does, with an AST of its own to the `ctrly` routine
+   of the CLI stub. The image can't hold that AST back (section 7.7). When the process takes the AST, the interpreter acts on the
    Ctrl/Y in the middle of the command that ran the image, with the image
    paused beneath the AST. CONTINUE returns from the AST. DEBUG also returns
    from the AST, with the debugger armed to take control of the image at its
@@ -3930,8 +3971,17 @@ The driver records whether a read was armed when the key was typed
 (`Terminal.KeyAtRead`). At the console of single-user govax, the route
 gives a key typed with no read armed to the engine as a *held* key
 (`Engine.HoldAttentionKey`). `BeginRun` keeps a held key, and the first
-`Step` of the run stops for it. A held key that is still pending when the
-next prompt arms its read is forgotten there. The reader of a console that
+`Step` of the run stops for it. A held key that is still pending when DCL
+begins its next prompt is forgotten there, before the read is armed
+(`beginPrompt`, `dclshell/drivenread.go`). A key that is typed after that
+and before the line of the prompt ends goes no further than the driver.
+The route identifies such a key by the count of lines that the driver has
+delivered (`Terminal.LinesRead`), which the driver changes under the same
+lock that it handles a key under. The route and `beginPrompt` also share a
+lock of their own, because the key is typed on the goroutine of the line
+and DCL reads on another. A line and a Ctrl/Y that arrive together, as from
+a script, are therefore always in the right order, and the Ctrl/Y stops the
+image of that line. The reader of a console that
 is not a driven terminal (`cmd/govax/attention.go`) holds each Ctrl/C in the
 same way, and forgets a pending key before each command. If the command was typed at
 the Ctrl/Y level and must wait for the paused image to end, DCL takes the
@@ -8524,24 +8574,25 @@ when the call returns, the XFC instruction has one of 5 outcomes:
   translation fault. The `raise` function turns the fault into the access
   violation that the XFC instruction itself takes, with PC back at the XFC,
   as for a fault of any instruction (section 4.5).
-- **Failure.** Any other Go error is a defect in govax: a return that its
-  author wrote for a case that was not supposed to happen. A program can
+- **Failure.** Any other Go error is a defect in govax. It is a return that
+  its author wrote for a case that was not supposed to happen. A program can
   sometimes arrange such a case, because the Go side works on arguments,
   registers, and a stack that the program controls. The machine therefore
   treats the error as VMS treats a bugcheck, by the access mode of the code
   that was running (`processFailure`, `machine/processfailure.go`). In user
   or supervisor mode, the image of the process ends with `SS$_BUGCHECK` as
-  its status and its CLI goes on, or the process is deleted if it has no CLI.
-  The other processes are not affected. The console and the host log are
-  told the text of the error, and the user is not. A process whose image
-  runs under its own debugger is treated the same: the debugger session is
-  told that the image ended, and shows the status (`debuggedFailure`). A Go
-  panic in a service or a library routine is recovered where the routine is
-  called (`callHandler`, `corevms/environment.go`) and becomes such an
-  error. In kernel or executive
-  mode, and on the interrupt stack, the error stops the system. Process 1 of
-  single-user govax is the exception: the run stops there and the console
-  shows the error, because the person at that console is developing.
+  its status and its CLI continues, or the process is deleted if it has no
+  CLI. The other processes are not affected. govax reports the text of the
+  error to the console and the host log, and not to the user. A process
+  whose image runs under its own debugger is treated the same way. The
+  debugger session receives the end of the image and displays the status
+  (`debuggedFailure`). A Go panic in a service or a library routine is
+  recovered where the routine is called (`callHandler`,
+  `corevms/environment.go`) and becomes such an error. In kernel or
+  executive mode, and on the interrupt stack, the error stops the system.
+  Process 1 of single-user govax is the exception. The run stops there and
+  the console displays the error, because the person at that console is
+  developing.
 
 The access mode does not change during the call. A VMS program's service
 call changes mode twice: into kernel or executive mode by CHMK or CHME, and
@@ -8709,6 +8760,13 @@ A service that must wait returns `corevms.ErrWait`. `EngineError`
 the engine, and the XFC runs again until the service no longer waits.
 Section 7.6 describes the rest: what the scheduler does with the process in
 the meantime, and how the wait ends.
+
+A service can use the same return to do long work in parts.
+`Environment.Again` (`corevms/lend.go`) returns `ErrWait` without a wait and
+without giving up the CPU, so the XFC is the next instruction of the
+process, and the service continues from the place that it recorded. The
+search for a condition handler uses it for a chain of call frames that never
+ends (section 10.7).
 
 A service that needs VAX code to run returns a `*corevms.CallRequest`
 (`corevms/exit.go`), which holds the address of a procedure's entry mask and
@@ -9131,37 +9189,60 @@ the image. A PC in code that the PL/I optimizer expanded in line has one
 more row in the dump for each expanded call, as if the calls had been made
 (`dbgsym/inline.go`).
 
-The search runs in the program's own mode and reads the program's own
-stack, which the program may have written over. VMS's rule is that the last
-chance handler is called "in the event that any errors occur while searching
-the stack" (section 4.3.2.3 of the book), and govax follows what VMS 7.1
-does in each case:
+The search runs in the mode of the program and reads the stack of the
+program, which the program may have written over. The VMS rule is that the
+last chance handler is called "in the event that any errors occur while
+searching the stack" (section 4.3.2.3 of the book), and govax follows what
+VMS 7.1 does in each case:
 
 - A frame that can't be read ends the search at the last-chance vector, with
   the condition that was being searched for.
 - A handler that can't be called, because its address can't be read, is an
   access violation in the search itself. The engine raises it at the XFC of
-  `SYS$SRCHANDLER`, and `DispatchException` knows an exception at that
-  address for an error in the search. No frame is searched for it. It goes to
-  the last-chance vector's handler, whose answer is ignored, and then to the
-  catch-all's action: the message of the access violation, the "improperly
-  handled condition" dump, and the end of the image. The handlers further
-  out are told of neither condition.
+  `SYS$SRCHANDLER`, and `DispatchException` treats an exception at that
+  address as an error in the search. No frame is searched for it. It goes to
+  the handler of the last-chance vector, whose answer is ignored, and then
+  to the catch-all. The catch-all displays the message of the access
+  violation and the "improperly handled condition" dump, and ends the image.
+  The handlers further out receive neither condition.
 - A program that jumps to `SYS$SRCHANDLER` with nothing laid out on the
-  stack gets the same access violation (`searchFailure`).
-- The arrays of a dispatch are on the program's stack too. If a handler takes
-  their page away, or stores a count in the signal array that no signal array
-  has, the search reports an error in the search in the same way.
-
-A handler that can be called and then faults is different: that fault is a
-condition raised in a handler, and it is searched for in the usual way.
+  stack receives the same access violation (`searchFailure`).
+- The arrays of a dispatch are on the stack of the program too. If a handler
+  makes their page inaccessible, or stores a count in the signal array that
+  no signal array has, the search reports an error in the search in the same
+  way.
 
 Without this rule, a search that came to a bad handler would start again
 for the access violation, from the same frame, come to the same handler,
 and repeat until the stack was used up.
 
+A handler that can be called and then faults is a different case. That
+fault is a condition raised in a handler, and it is searched for in the
+usual way.
+
+The chain of saved FPs is also memory of the program, and a program can
+make a chain that never ends. One frame that names itself as its caller,
+with no handler, is enough. The VMS search ends only at a saved FP of 0, so
+on VMS such a process searches for as long as its user allows, like any
+process that computes without end. The govax search is Go code that runs
+inside one instruction of the process, and a search that never returned
+would stop every process in the system. The search therefore examines at
+most 128 frames (`searchSlice`) in one execution of the XFC. It keeps its
+place in the dispatch and returns `ErrWait` through `Environment.Again`, so
+that the XFC is the next instruction of the process (section 10.4). Each
+part counts against the quantum of the process as one instruction does.
+Between two parts the scheduler can run another process, and an AST can be
+delivered. Ctrl/Y therefore interrupts the search, even if the program
+disabled its ASTs (section 7.7), and STOP ends the image.
+
+`$UNWIND` follows the same chain to find the frames that it removes, and its
+caller supplies the number of frames. The list of those frames is memory of
+govax, not of the program, so the list has a limit (`maxUnwindFrames`, about
+4 million frames). A request for more returns `SS$_INSFRAME`.
+
 An exception that the user stack has no room to report ends the image with
-no handler called (section 16.2.1.3 of the book). With paging on, the user
+no handler called (section 16.2.1.3 of the book). With paging enabled, the
+user
 stack grows down to any P1 address that user mode touches, as on VMS, so a
 handler address that points below the stack names a new page of zeros, and
 the handler "runs" a HALT, which is an opcode fault in user mode.
@@ -9200,7 +9281,7 @@ The RET restores the registers that RUN saved and reports
 `cpu.ErrConsoleCallReturned`, as if the outermost procedure had returned. R0
 holds the exit status.
 
-The frames are on the image's own stack, which the image can write. A
+The frames are on the stack of the image, which the image can write. A
 program that stores through a pointer that it never set can write over
 them, the sentinel frame included, and a program can set FP to anything. On
 VMS that makes no difference to `$EXIT`, which never reads the user stack.
@@ -9208,14 +9289,14 @@ In govax, `exitImage` then finds no frame to return from, or finds one whose
 RET can't be carried out. It asks the machine whether an image is running
 that can end without its frame (`cpu.ImageEnder`, which
 `machine.EndImageWithoutFrame` implements). The answer is yes for any image
-that RUN or a process's CLI started, because whoever starts an image keeps
-what it needs afterwards and doesn't depend on the frame for it. Process 1
-keeps the stack pointer that RUN called the image with. A subprocess's CLI
-keeps its SP, FP, and AP from before the call (section 7.11). A process with
+that RUN or the CLI of a process started, because whoever starts an image
+keeps what it needs afterwards and doesn't depend on the frame for it.
+Process 1 keeps the stack pointer that RUN called the image with. The CLI of
+a subprocess keeps its SP, FP, and AP from before the call (section 7.11). A process with
 no CLI is deleted when its image ends. The image then ends exactly as it
 would have by its RET, with FP and PC set to the sentinel. Only a program
-that the console's START ran, with no image beneath it, has nothing to
-return to. For that program the CPU halts.
+that the START command of the console ran, with no image beneath it, has
+nothing to return to. For that program the CPU halts.
 
 A C program ends the same way. The `exit` and `_exit` routines of the C
 library are VAX code in DECC$SHR (`DEC_CRTL.MAR`) that calls `SYS$EXIT` with
@@ -9244,12 +9325,35 @@ corevms owns:
 - It forgets its user-mode change mode handler and disables user-mode system
   service failure exceptions (section 10.7).
 - It deletes P0 (unless a debugger session holds the image) and the image's
-  P1 pages.
+  P1 pages, and repairs the pages of the user stack that it keeps.
 - It resets its privileges and working set.
 - It frees its heap and the per-image data of its run-time libraries.
 
 The machine also deletes the user-mode logical names (those that
 `DEFINE/USER_MODE` created).
+
+On VMS, the user stack belongs to the image. The image activator creates
+the stack, image rundown deletes it, and DCL runs on the supervisor stack,
+so nothing that an image does to its stack outlasts the image. In govax the
+CLI of a process runs in user mode, and the frame that its stub was called
+on is at the top of the user stack. An image can delete the pages of its
+stack with `$DELTVA`, change their protection with `$SETPRT`, write over
+every longword up to the top of the stack, or end with the T bit set in the
+PSL. Three steps keep that damage from outlasting the image:
+
+- Image rundown repairs the pages of the user stack that it keeps
+  (`restoreUserStack`, `corevms/userstack.go`). A page that was deleted
+  becomes a new demand-zero page. A page whose protection or owner was
+  changed has them restored and keeps its contents.
+- Before the CLI runs an image, it copies the part of the user stack above
+  its own stack pointer, which holds its call frame and its argument list
+  (`saveCLIFrames`, `dclshell/subcli.go`). When the image ends, the CLI
+  writes the copy back after the rundown.
+- When the image ends, the CLI clears the low byte of the PSL (the condition
+  codes, the T bit, and the trap enables), the FPD bit, and the TP bit
+  (`machine.ImageClearedPSL`). Process 1 has no stub on the user stack. Its
+  RUN clears the same bits when it starts an image, so that a T bit from one
+  image is not a trace trap in the next.
 
 An image that another process runs ends the same way. `StepMachine` then
 deletes the process, unless the process's CLI ran the image, in which case

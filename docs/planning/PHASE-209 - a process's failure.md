@@ -320,6 +320,75 @@ the last chance handler's "Improperly handled condition" report.
     The barrier holds whichever a program can reach, and subtask 5's
     random test looks for them.
 
+### Made in subtask 5
+
+22. **Image rundown repairs the user stack.** On VMS the user stack is
+    the image's: made at activation, deleted at rundown, with DCL on the
+    supervisor stack (the Internals book's 16.2.1.3 and 21.1.1.3). In
+    govax one user stack serves the CLI and every image, so a page that
+    an image deleted (`$DELTVA`) or protected (`$SETPRT`) was still so
+    for the CLI, whose next instruction faulted and took the session
+    with it. Rundown makes deleted pages again and restores the
+    protection and owner of the rest (`restoreUserStack`). Contents are
+    left as they are.
+23. **The CLI keeps a copy of its own frames.** The stub's call frame
+    and argument list are at the top of the user stack, above the stack
+    pointer that an image starts with, where the image's stores can
+    reach them. The CLI copies them when it runs an image and writes
+    them back when the image ends (`saveCLIFrames`, at most 512 bytes).
+    Its registers are put back before rundown, since rundown's own
+    steps read the argument pointer.
+24. **The CLI clears the PSL's flags when an image ends.** The T bit
+    left set made the stub's next instruction a trace trap with no
+    handler; the trap enables and FPD are the image's too. The low
+    byte, FPD, and TP are cleared (`machine.ImageClearedPSL`). Process
+    1's RUN clears the same bits when it starts an image: there the T
+    bit that one image left was a trace trap at the next one's first
+    instruction.
+25. **A search for a handler is done in parts.** A chain of frames that
+    loops is searched without end on VMS, which ends a search only at a
+    saved FP of 0 (4.3.2). govax's search is Go inside one instruction,
+    so it stopped every process. It now passes at most 128 frames with
+    no handler (`searchSlice`) in one execution of the XFC, keeps its
+    place, and comes back (`Environment.Again`: `ErrWait` with no wait
+    and no yield). The process computes, the scheduler takes its
+    quantum from it, and Ctrl/Y gets in. Yielding at each part was
+    tried first and dropped: it made a deep search slow for no reason
+    and gave the looping process less than its share to be stopped in.
+26. **`$UNWIND` counts frames to a limit.** Its list of frames is
+    govax's memory. A depth of 2^31 around a looped chain would have
+    used all of the host's. More than 4,194,304 frames
+    (`maxUnwindFrames`) is SS$_INSFRAME, before anything is unwound.
+27. **An AST ends by REI's rules.** The saved PSL in an AST's frame is
+    the program's to write, and the exit loaded it as it came but for
+    the mode. IPL 31 from a user's program shut out its ASTs, and at the
+    process's next turn LDPCTX refused the PSL, which stopped the
+    system ("corevms: loading process"). The exit asks `cpu.REIAllows`,
+    REI's own rule, and a refused PSL is a reserved operand fault.
+28. **DCL's Ctrl/Y AST isn't the image's to hold back.** It was a
+    user-mode AST, so `$SETAST 0`, or an AST routine that never
+    returned, made a program deaf to Ctrl/Y, and with Decision 25 a
+    program could then search forever with only another process able to
+    stop it. VMS's is a supervisor-mode AST. govax's still runs in user
+    mode, where the stub is, by a supervisor-mode AST's rules
+    (`astRequest.cli`, `cliActive`): not held back by user mode's
+    switch or a running user-mode AST, ahead of user-mode ASTs, and
+    holding them back while it runs. Making it a true supervisor-mode
+    AST would mean running the stub in supervisor mode on the
+    supervisor stack, and with it every service that DCL's commands
+    call: a phase of its own.
+29. **A context that can't be loaded is still the system's failure.**
+    `switchTo`'s LDPCTX error stops the system. With Decision 27 no
+    program is known to put such a PSL in its PCB, and the PCB is in
+    system space; a guard there would hide a fault of govax's.
+30. **The random test stops what doesn't end.** A random program may
+    loop or wait forever, as a user's may. The test types Ctrl/Y and
+    STOP at a program that is still running after 10 seconds, or as
+    soon as every process waits with no timer pending, and logs the
+    program's name. That the program could be stopped is part of what
+    is tested. A session that didn't come back to its prompt is the
+    failure.
+
 ## Questions for the author
 
 All four were answered yes on 2026-12-27.
@@ -354,7 +423,8 @@ All four were answered yes on 2026-12-27.
    (done 2026-12-27; "The rest of the survey" below)
 5. **A random test**: programs that damage their own stack and registers
    at random and then exit, fault, signal, or unwind, run in a multiuser
-   system that must stay up.
+   system that must stay up. (done 2026-12-28; six faults found and
+   fixed, Decisions 22 to 28)
 6. **Documents and the close-out**: SECURITY.md's survey, 
    VAX-VMS-INTERNALS.md (how an image ends), CLAUDE.md, PLAN.md.
 
@@ -369,7 +439,7 @@ what a program can make of it:
 | The same, for a process under its own debugger | Went to the session first, which showed the user the text; a halt was reported as the machine's. Fixed (Decision 20). |
 | `ConsoleHandlerFault`, the console's own handler search (`machine/chf.go`) | Raised only when `DispatchException` declines. Every exception that the engine raises in user mode has a condition value, and a dispatch that can't be laid out in user mode ends the image (`lastChanceExit`). So it is reached from inner modes and the interrupt stack only, where a failure is the system's. Sound. |
 | `ErrUnhandledVector`, `ErrNoExceptionHandler` | The same: the SCB's vectors are the system's. Sound. |
-| `BeginStep`: the scheduler (`System.Schedule`, `switchTo`) | Its errors are about PCBs and the process table, in system space. A process that can't be started is deleted (`startProcess`), which is no error. Sound. |
+| `BeginStep`: the scheduler (`System.Schedule`, `switchTo`) | Its errors are about PCBs and the process table, in system space. A process that can't be started is deleted (`startProcess`), which is no error. Sound, with one exception that subtask 5 found: a PSL that LDPCTX refuses reached a PCB from an AST's frame (Decision 27; Decision 29 for the route itself). |
 | AST delivery (`enterASTMode`) | Its error carries the fault, raised as the process's access violation; with no stack, the image ends (`TestDispatchRuined209`'s XAST). VMS's condition is SS$_ASTFLT (DEVIATIONS.md). |
 | A halt asked for by a service | None asks now (Decision 17); one that did would be the process's failure in a multiuser system (Decision 9). |
 | A Go panic in a service or library routine | Recovered where the routine is called (`corevms`'s `callHandler`, `callJSB`), as an error, which the barrier takes. Host memory running out is not a panic and is fatal: counts read from a program's memory must be bounded (Decision 16; SECURITY.md's Survey 2). |
@@ -433,6 +503,41 @@ Subtask 4:
   with `SS$_BUGCHECK`, the user is shown none of the Go text, and the
   operator has both reports.
 
+Subtask 5:
+
+- `multitest`: `TestProcessAbuseRandom209`. Random MACRO programs, each
+  made from its number alone (so a failure names a program that can be
+  made again): a setup (a handler in the frame, an exit handler, a
+  last chance or secondary handler, an AST, ASTs disabled), damage (the
+  frame's longwords, runs of the stack, FP, AP, SP, the stack's pages
+  protected or deleted, `$ADJSTK`), an ending (`$EXIT`, RET, a
+  fault of each kind, LIB$SIGNAL and LIB$STOP, a jump into a service
+  or a library, a privileged instruction, a change mode, an XFC, a call
+  through a bad argument list, `$UNWIND`, a recursion), and a handler
+  that answers at random and damages the signal and mechanism arrays,
+  the frames, and the pages. An unprivileged user runs them one after
+  another at a remote terminal, every fourth as a detached process too,
+  with paging on and with it off. The system must stay up, each program
+  must come back to the prompt, nothing of govax's own text may be
+  shown, the operator must hear nothing, no process may be left, and a
+  sound program must run afterwards. 80 programs by default, in about
+  5 seconds. `GOVAX_ABUSE_SEED` and `GOVAX_ABUSE_RANDOM` choose others,
+  and `GOVAX_ABUSE_KEEP` keeps the sources, the transcript, and the name
+  of the program that is running.
+- `multitest`: `TestImageDamage209`, the first five faults as programs
+  written out, with paging on and off: the stack's page deleted and
+  protected, a recursion to the stack's end, the stack written over to
+  its top, the T bit, an unwind of 2^31 frames round a loop, a forged
+  PSL in an AST's frame, and a fault after a fault. `TestSearchLoop209`:
+  a search round a looped chain, during which the operator's commands
+  are carried out, ended by Ctrl/Y and STOP. `TestControlYDeaf209`:
+  three programs that are deaf to a user-mode AST, each interrupted and
+  stopped, and one interrupted and continued to its own end.
+- `corevms`: `TestSrchandler_frameLoop`, `TestUnwind_frameLoop`,
+  `TestServiceSysClrastRefusesPSL`,
+  `TestServiceSysClrastLowersButNeverRaises`, `TestCLIASTNotHeldBack`,
+  `TestCLIASTOrder`.
+
 ## Documents to update
 
 SECURITY.md (a survey and its findings), VAX-VMS-INTERNALS.md if it
@@ -492,12 +597,67 @@ and corevms notes, PLAN.md's index and summary.
   jump to `SYS$SRCHANDLER` were tried under the debugger too: the
   session breaks on the unhandled exception, and the system runs on.
 
+- 2026-12-28: subtask 5, the random test (Decision 30; "Tests" has
+  what it makes and checks). Its first runs found no way to the
+  barrier and no halt. They found six other faults, each fixed before
+  the next run, and each now a program of its own in
+  `TestImageDamage209`, `TestSearchLoop209`, or `TestControlYDeaf209`:
+  - A stack page that a program deleted or protected was still so for
+    the CLI, and the session was lost (Decision 22).
+  - With paging on, a program that wrote over the stack to its top
+    ruined the CLI's argument list, which the shim reads (Decision 23).
+  - The T bit left set ended the session with a trace trap in the
+    CLI's stub (Decision 24). In process 1 it made the next RUN fail
+    once.
+  - A looped chain of frames froze the whole system, in Go, for as
+    long as anyone waited: found as a test child at 100% of a CPU for
+    seven minutes, and by the goroutine dump that a SIGQUIT gave
+    (Decision 25). Reading `$UNWIND` for the same loop found its
+    unbounded list (Decision 26).
+  - "corevms: loading process 00000303: cpu: exception 0x18" stopped
+    the system: a PSL of 3BDFFFFC, stored by a handler in what
+    happened to be an AST's frame, loaded at the AST's exit and refused
+    by LDPCTX at the next switch (Decision 27). This one stopped the
+    system for everyone, the phase's own subject.
+  - A program that had disabled its ASTs and then searched round a
+    loop couldn't be interrupted (Decision 28).
+
+  After the last fix, 4,800 programs at six seeds (5000, 100, 2000,
+  13000, 17000, 21000; 400 with paging on and 400 with it off at each)
+  ran clean, in about 50 seconds a seed; one or two programs in each
+  800 run until the test's Ctrl/Y and STOP. The messages that looked
+  wrong and weren't: `PC=!XL, PSL=!XL` after a status with no
+  arguments is DCL showing a message's text with its FAO directives,
+  as VMS's does. DEVIATIONS.md has the choices that no probe settles.
+
+  Found by the subtask's full runs, and not the phase's subject:
+  multitest's `TestDrivenConsoleKeys` stalled once, a Ctrl/Y typed
+  with its command's line lost at single-user govax's driven console
+  when DCL's goroutine was slow between arming its prompt's read and
+  forgetting the last command's keys. Forced with a sleep, fixed
+  (`beginPrompt`, `Terminal.LinesRead`), and recorded in
+  FLAKY-TESTS.md.
+
 ## Where things stand
 
-- Subtasks 1 to 4 are done. Subtasks 5 and 6 are next.
+- Subtasks 1 to 5 are done. Subtask 6, the documents, is next.
 - No program is known to reach one of govax's own errors now; the
   barrier of subtask 2 stands for those not found, the libraries'
   among them (Decision 21).
+- DCL's Ctrl/Y AST runs in user mode by a supervisor-mode AST's rules
+  (Decision 28). A CLI that ran in supervisor mode on the supervisor
+  stack, as VMS's does, would make Decisions 22 to 24 and 28
+  unnecessary: the user stack would be the image's alone. It is a
+  phase of its own, and a candidate.
+- Decision 23 is the subprocess CLI's alone. Process 1 of single-user
+  govax runs an image from the console's own loop, with no stub on the
+  user stack, and its RUN keeps the registers (subtask 1).
+  `TestImageDamage209`'s programs were tried there by hand: each ends
+  as it does in a subprocess and a sound program runs afterwards, once
+  RUN cleared the PSL's flags (Decision 24; the T bit's case is in
+  dclshell's `TestImageExitRuinedStackProcessOne`). The random test
+  runs in a multiuser system only.
+- A context that LDPCTX refuses still stops the system (Decision 29).
 - Under the debugger, GO after the break on an error in the search
   continues the first condition, which a user can repeat by hand; what
   VMS's debugger does there is unconfirmed.
@@ -505,7 +665,9 @@ and corevms notes, PLAN.md's index and summary.
   count read from a program's memory that sizes an allocation is the
   way there (Decision 16 was one); subtask 5's random test is the
   search for more.
-- Unconfirmed against VMS, in DEVIATIONS.md's Phase 209 entry: the
-  address reported for `SYS$SRCHANDLER` reached cold, the dispatcher's
-  faults other than the call of a handler, a ruined count, SS$_ASTFLT,
-  `SYS$CLI`'s status from DCL's own callback.
+- Unconfirmed against VMS, in DEVIATIONS.md's two Phase 209 entries:
+  the address reported for `SYS$SRCHANDLER` reached cold, the
+  dispatcher's faults other than the call of a handler, a ruined
+  count, SS$_ASTFLT, `SYS$CLI`'s status from DCL's own callback; the
+  repaired stack's contents, a looped chain's unwind, the fault at an
+  AST's exit, JPI$_ASTACT at the Ctrl/Y prompt.

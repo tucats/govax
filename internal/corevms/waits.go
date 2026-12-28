@@ -70,6 +70,10 @@ type waitCondition struct {
 	// computable (Environment.Yield, lend.go).
 	yield bool
 
+	// again isn't a wait either: the service's XFC is the process's next
+	// instruction, with the CPU kept (Environment.Again, lend.go).
+	again bool
+
 	// hostTimed says over is a test of the host's time (DCL's WAIT, and
 	// process 1 lending the CPU: lend.go), which every scheduling call
 	// makes and nothing the process runs can change. The scheduler, with
@@ -150,6 +154,10 @@ func (env *Environment) enterWait(waiting bool) {
 	env.retried = nil
 
 	if !waiting || env.engine == nil {
+		return
+	}
+
+	if w != nil && w.again {
 		return
 	}
 

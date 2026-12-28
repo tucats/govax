@@ -40,6 +40,11 @@ import (
 // With paging off none of this applies: P1's page table is whole from the
 // start, the stack is the process's, and P1 expansions begin
 // userStackPages below its top.
+//
+// Either way, what an image did to the stack's pages ends with the image
+// (restoreUserStack): the part of the stack that rundown keeps is whole
+// again for the next image, and for the command interpreter whose frames
+// are on it.
 
 // defaultUserStackPages is the user stack's size for an image without a
 // user stack ISD: LINK's default STACK= (the book's 21.1.1.3).
@@ -118,6 +123,67 @@ func (sys *System) expandUserStack(space vm.AddressSpace, addr uint32) bool {
 	}
 
 	return env.expandStack(addr) == ssNormal
+}
+
+// restoreUserStack is image rundown's repair of the user stack: each page
+// of the part that outlives the image (with paging off, the whole
+// reserve from userStackBottom up; in created space, the pages from
+// imageP1Top up) is once more a page that user mode may read and write.
+//
+// The pages are user mode's own, so an image may delete them ($DELTVA),
+// protect them ($SETPRT), or create them anew ($CRETVA), and then it
+// faults with no stack to report the fault on: that is the image's
+// business, and it ends (noStackToReport). But on VMS the damage ends
+// there too, because the user stack is part of the image, created when
+// the image is activated and deleted when it is run down, and DCL has a
+// stack of its own, the supervisor stack. In govax the stack outlives the
+// image, and a process's command interpreter runs on it: a page left
+// deleted or protected would fail every image the process ran afterwards,
+// and then the interpreter itself, taking the user's session with it.
+//
+// A page that is gone comes back as a new demand-zero page; one whose
+// protection or owner was changed gets them back, and keeps its contents.
+// The interpreter depends on nothing those contents hold (dclshell's
+// endCLIImage), so a page of its frames that comes back zeroed costs it
+// nothing: a frame of zeros has no handler and ends the search of the
+// stack.
+func (env *Environment) restoreUserStack() {
+	low := uint32(userStackBottom)
+	created := env.createdSpace()
+
+	if created {
+		low = env.imageP1Top()
+	}
+
+	space := env.pageSpace()
+
+	for addr := low; addr < UserStackTop; addr += pageSize {
+		fresh := ProcessPTE(true, (addr-p1Base)/pageSize)
+
+		pte, err := env.mem.LookupPTEIn(env.cpu, space, addr)
+
+		switch {
+		case err != nil && !created:
+			// No entry to repair.
+
+		case err != nil || !pageExists(pte):
+			// Deleted. In created space the page is created as $CRETVA
+			// creates one, charged to the paging file quota; should the
+			// quota refuse it, the next image's activation tries again
+			// (CreateUserStack).
+			if created {
+				_ = env.createPage(addr, registers.User)
+			} else {
+				env.resetPage(space, addr, fresh)
+			}
+
+		case pte.Protection() != fresh.Protection() || pte.Owner() != fresh.Owner():
+			pte.SetProtection(fresh.Protection())
+			pte.SetOwner(fresh.Owner())
+
+			_ = env.mem.StorePTEIn(env.cpu, space, addr, pte)
+		}
+	}
 }
 
 // imageP1Top is where image rundown's deletion of P1 stops in created

@@ -122,6 +122,11 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 	m.imageActive = true
 	m.imageSP, m.imageMode = m.CPU.GPR(registers.SP), savedMode
 
+	// The image starts with a PSW of its own, not with what the last
+	// image's final instruction left: a T bit still set would be a trace
+	// trap at this image's first instruction.
+	m.CPU.SetPSL(m.CPU.PSL() &^ ImageClearedPSL)
+
 	if !m.runsUnderDebugger(main, opts.Debug) {
 		m.imageEnded = false
 		if m.processOne != nil {
@@ -761,6 +766,17 @@ func (m *Machine) EndAbandonedImage() {
 		m.ImageRundown()
 	}
 }
+
+// ImageClearedPSL is what is cleared in the PSL between one image of a
+// process and the next: the PSW's low byte (the condition codes, T, and
+// the trap enables IV, FU, and DV), FPD (bit 27), and TP (bit 30). These
+// bits are any program's to set (BISPSW, or a RET whose frame holds
+// them), and on VMS they end with the image, since DCL runs with a PSL of
+// its own in supervisor mode. In govax the next image, or a subprocess's
+// CLI stub, would run on with them. Run clears them when process 1 starts
+// an image, and a subprocess's CLI when its image ends (dclshell's
+// endCLIImage).
+const ImageClearedPSL = registers.PSL(0xFF | 1<<27 | 1<<30)
 
 // restoreImageStack sets the stack pointer of the mode RUN ran its image
 // in back to the one RUN called it with (imageSP), leaving the CPU in the

@@ -654,6 +654,60 @@ func TestSrchandler_handlerCannotBeCalled(t *testing.T) {
 	}
 }
 
+// TestSrchandler_frameLoop checks the search of a chain of call frames
+// that never ends: frame B, with no handler, is its own caller. The
+// frames are the program's memory, and VMS's search goes round such a
+// chain for ever, a busy process that its user interrupts. govax's
+// search is Go, inside one instruction of the process, so it stops every
+// searchSlice frames (ErrWait, by Again) and goes on where it was when
+// SYS$SRCHANDLER's XFC runs again, the process's next instruction: the
+// scheduler has its say between them, and a Ctrl/Y is taken (docs/planning/PHASE-209 - a process's
+// failure.md, subtask 5). Before, the first call never came back.
+func TestSrchandler_frameLoop(t *testing.T) {
+	env := conditionFixture(t)
+	env.setConsoleOut(&strings.Builder{})
+	c := env.cpu
+
+	putLongword(t, env, condFrameB, 0)
+	putLongword(t, env, condFrameB+12, condFrameB)
+
+	if ok, _ := env.DispatchException(scbReservedOp, nil, 0x3000, c.PSL()); !ok {
+		t.Fatal("not dispatched")
+	}
+
+	r0, err := serviceSysSrchandler(env, nil)
+	expectHandlerCall(t, env, r0, err, condH1, condFrameA, 0)
+
+	c.SetGPR(registers.R0, ssResignal)
+
+	d := env.Process.conditions[0]
+
+	for turn := 1; turn <= 3; turn++ {
+		if _, err := serviceSysSrchandler(env, nil); !errors.Is(err, ErrWait) {
+			t.Fatalf("turn %d of the search: %v, want the XFC run again (ErrWait)", turn, err)
+		}
+
+		if env.pendingWait == nil || !env.pendingWait.again {
+			t.Fatalf("turn %d: the wait is %+v, want Again's, which keeps the process running", turn, env.pendingWait)
+		}
+
+		env.pendingWait = nil // as SystemService's enterWait takes it
+
+		if d.fp != condFrameB || d.depth != int32(1+turn*searchSlice) {
+			t.Fatalf("turn %d: the search is at frame %#x, depth %d; want frame B, depth %d",
+				turn, d.fp, d.depth, 1+turn*searchSlice)
+		}
+	}
+
+	// The chain mended, the search comes to its end.
+	putLongword(t, env, condFrameB+12, consoleCallSentinel)
+
+	_, err = serviceSysSrchandler(env, nil)
+	if call, ok := err.(*CallRequest); !ok || call.Routine != exitEntryAddr {
+		t.Fatalf("SYS$SRCHANDLER = %v; want the catch-all's $EXIT call", err)
+	}
+}
+
 // TestSrchandler_searchErrorLastChance checks the last chance vector's
 // handler for an error in the search: it is called, at depth -3, and its
 // answer is ignored (the Internals book's 4.3.2.3), so a handler that

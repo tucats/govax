@@ -439,7 +439,7 @@ func (env *Environment) DispatchException(code uint32, params []uint32, pc uint3
 
 	c := env.cpu
 	d := &conditionDispatch{
-		kind:      kindException,
+		kind:        kindException,
 		resumeSP:    c.GPR(registers.SP),
 		resumeFP:    c.GPR(registers.FP),
 		resumePSL:   psl,
@@ -784,6 +784,10 @@ func (env *Environment) adoptDispatch() *conditionDispatch {
 // nextHandler moves d's search on to the next handler and calls it, or,
 // when there are none, applies the catch-all.
 func (env *Environment) nextHandler(d *conditionDispatch) (uint32, error) {
+	// passed counts the frames this call has looked at and found no
+	// handler in (searchSlice).
+	passed := 0
+
 	for {
 		switch d.stage {
 		case stagePrimary:
@@ -838,6 +842,13 @@ func (env *Environment) nextHandler(d *conditionDispatch) (uint32, error) {
 				return env.callConditionHandler(d, handler, frame, depth)
 			}
 
+			// The search takes its turns like anything else the
+			// process does (searchSlice): it goes on from d.fp when
+			// SYS$SRCHANDLER's XFC runs again.
+			if passed++; passed >= searchSlice {
+				return 0, env.Again()
+			}
+
 		case stageLastChance:
 			d.stage = stageCatchAll
 
@@ -850,6 +861,30 @@ func (env *Environment) nextHandler(d *conditionDispatch) (uint32, error) {
 		}
 	}
 }
+
+// searchSlice is the number of call frames with no handler that the
+// search passes in one execution of SYS$SRCHANDLER's XFC, after which it
+// goes on in the next (Again).
+//
+// The frames are the program's memory, and the chain of saved FPs is
+// whatever the program left there: a frame whose saved FP is its own
+// address, or two that name each other, is a chain with no end. VMS's
+// search ends only at a saved FP of 0 (the Internals book's 4.3.2), so
+// on VMS such a process searches forever, a compute-bound process like
+// any other, which the scheduler preempts and its user stops with Ctrl/Y.
+// govax's search is Go, run within one instruction of the process, and a
+// search that never came back would stop every process in the system for
+// one program's damage to its own stack. So it comes back: the search's
+// place is in the dispatch (fp and depth), and each slice is one
+// instruction of the process, counted in its quantum. Between slices the
+// scheduler may run another process, and an AST (Ctrl/Y's among them) is
+// delivered.
+//
+// A slice is small enough to cost about what a slow instruction costs,
+// so the system looks at its terminals as often as it does while any
+// program computes; a program deep in recursion that faults pays a few
+// hundred instructions for the search.
+const searchSlice = 128
 
 // leftStack reports whether frame is past the end of the stack d's
 // condition is searched on: a condition raised in an inner mode, on that

@@ -477,6 +477,7 @@ func (env *Environment) DeleteP0() {
 	}
 
 	env.deleteImageP1()
+	env.restoreUserStack()
 
 	// Global sections the image's deletions left waiting are released
 	// (gblsec.go's maybeDeleteSection).

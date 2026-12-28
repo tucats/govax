@@ -36,6 +36,22 @@ func (env *Environment) Yield() error {
 	return ErrWait
 }
 
+// Again is a service's way to do a long piece of work a part at a time:
+// it returns ErrWait, so the service's XFC is the process's next
+// instruction, and the service goes on from where it kept its place. The
+// process neither waits nor gives the CPU up; each part is an instruction
+// like any other, counted in the process's quantum, with an AST
+// delivered or the scheduler called before the next if one is due. Work
+// whose length a program decides (the search of a chain of call frames
+// that loops, condition.go's searchSlice) is done so, or the one
+// instruction it was done in would never end, and nothing else in the
+// system would run.
+func (env *Environment) Again() error {
+	env.pendingWait = &waitCondition{again: true}
+
+	return ErrWait
+}
+
 // WaitUntil is a shim's way to wait until over reports true, in LEF,
 // woken with a timer's boost. over is a test of the host's time (DCL's
 // WAIT in a subprocess), which the scheduler waits in the host for. deadline, when not 0, is the system time

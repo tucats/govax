@@ -340,8 +340,20 @@ does it (the probe `testdata/cond209`, held to by multitest's
 `TestCond209Oracle`; `corevms/condition.go`'s "An error in the
 search"). Subtask 4, the same day: the rest of the survey (the phase
 doc's table of routes); a failure in a process under its own debugger
-reaches the session as the image's end (`debuggedFailure`). Its "Where
-things stand" lists what is still open.
+reaches the session as the image's end (`debuggedFailure`). Subtask 5,
+2026-12-28: a random test (multitest's `TestProcessAbuseRandom209`:
+MACRO programs that damage their own frames, stack, pages, ASTs, and PSL
+in a multiuser system that must stay up; `GOVAX_ABUSE_SEED`,
+`GOVAX_ABUSE_RANDOM`, `GOVAX_ABUSE_KEEP`) and the six faults it found:
+image rundown repairs the user stack (`corevms/userstack.go`'s
+`restoreUserStack`), the subprocess CLI keeps a copy of its own frames
+and clears the PSL's flags when an image ends (`dclshell/subcli.go`), a
+handler search round a chain of frames that never ends runs in parts
+(`searchSlice`, `Environment.Again`), `$UNWIND` counts frames to a limit
+(`maxUnwindFrames`), an AST ends by REI's rules (`cpu.REIAllows`), and
+DCL's Ctrl/Y AST can't be held back by the image (`corevms/ast.go`'s
+"The command interpreter's AST"). Its "Where things stand" lists what is
+still open.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -524,6 +536,11 @@ this is the map.
   failure, not the system's, outside kernel and executive mode
   (`machine/processfailure.go`): a new "can't happen" return needs no
   guard of its own, but one a program can reach should be VMS's answer.
+  A service is Go inside one instruction, and nothing else runs until it
+  returns: one that follows a list in a program's memory (call frames,
+  a count the program can write) bounds it, or works in parts and comes
+  back (`corevms`'s `Environment.Again`), and never sizes an allocation
+  from it unchecked.
   XFC is govax's door from VAX code into Go (`xfc.go`); in a multiuser system
   (`ConsoleGuard`, the machine's `ConsoleClosed`) its console selectors are
   kernel-only, `XFC$CONSOLE_CMD` refused, and CHMK/CHME answer `SS$_ILLSER`

@@ -393,6 +393,14 @@ const pslMBZ = 0x0000FF00 | 1<<21 | 3<<28
 // Access modes are numbered from kernel (0) to user (3), so "more
 // privileged" is "numerically lower".
 func reiAllows(cur, next registers.PSL) bool {
+	return REIAllows(cur, next)
+}
+
+// REIAllows is REI's check for whatever else restores a PSL that a
+// program could have written: the code that returns from an AST takes
+// the interrupted PSL from the AST's own stack (corevms's $CLRAST), as
+// VMS's takes it with an REI, and must refuse what REI refuses.
+func REIAllows(cur, next registers.PSL) bool {
 	switch {
 	case next.IS() && next.IPL() == 0,
 		next.IPL() > 0 && next.CurMod() != registers.Kernel,

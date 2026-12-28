@@ -258,7 +258,7 @@ questions, and a progress log extended as that phase is worked.
 | 206 | [PHASE-206 - FORTRAN performance](PHASE-206%20-%20FORTRAN%20performance.md) | FORTRAN's `/OPTIMIZE` again, as Phase 205 did PL/I's, for fewer memory references: a function's value built where it is assigned, records moved by quadwords, variables nothing reads after RETURN kept in registers with each of their lives a register of its own, registers that earn their save, a function's value read from R0, calls of a file's small procedures expanded in line with their traceback rows kept, the ranges of integers followed (MOD by a power of two a mask, tests settled), an array element held in a register through its loop, FTNRTL's VERIFY and SCAN; eleven new kernels (`testdata/opt206`) and FCALC as the measures: FCALC -12.0% instructions and -69.8% references, the kernels -9.2% and -42.3%; programs compiled both ways at random (`TestFortranOptimizerRandom`); two older bugs found and fixed (a variable named as a statement's label is, Phase 205's kernels' expected outputs left out of the tree) — planned 2026-12-25, done 2026-12-26 |
 | 207 | [PHASE-207 - container locking](PHASE-207%20-%20container%20locking.md) | One govax process at a time writes a container: a host lock held by each attachment, exclusive for a writer and shared for readers, on Windows too; and host diagnostics, what a lock's refusal means and who holds it, told only to the host's console and a log in the profile's root; SECURITY.md's Survey 5 — planned, reviewed, and done 2026-12-27, with the author's hands-on check |
 | 208 | [PHASE-208 - flaky tests](PHASE-208%20-%20flaky%20tests.md) | The tests that fail under the full suite's load and pass alone, run to ground one at a time: whether the fault is govax's, the test support's, or the test's, with each cause fixed where it is; `tools/flake`, one test run many times under stress; ten faults of govax's found and fixed, each an order of two steps a busy host could come between — begun and done 2026-12-27 |
-| 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Subtask 2 (done 2026-12-27): a Go error in something govax did for a process's outer-mode code ends that process's image with `SS$_BUGCHECK`, the text told to the console and the host log (`machine/processfailure.go`). Planned: condition dispatch's own cases, a survey, a random test, SECURITY.md's Survey 7. |
+| 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Subtask 2 (done 2026-12-27): a Go error in something govax did for a process's outer-mode code ends that process's image with `SS$_BUGCHECK`, the text told to the console and the host log (`machine/processfailure.go`). Subtask 3 (done 2026-12-27): an error in the search for a condition handler goes to the last chance handler, as VMS 7.1 does it (`testdata/cond209`). Subtask 4 (done 2026-12-27): the rest of the survey. Subtask 5 (done 2026-12-28): a random test, `TestProcessAbuseRandom209`, and the six faults it found (the user stack and PSL after an image, a search or unwind round a chain of frames that never ends, a forged PSL at an AST's exit, a program deaf to Ctrl/Y). Planned: SECURITY.md's Survey 7. |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3772,8 +3772,24 @@ a pointer it never set sometimes took a multiuser system down
   is judged, read and tried (the phase doc's table). One fault: a
   failure in a process under its own debugger showed the user govax's
   text; the session is told the image ended instead.
-- **Open** (the phase doc's "Where things stand"): a random test, and
-  SECURITY.md's Survey 7.
+- **Subtask 5 (done 2026-12-28).** A random test, multitest's
+  `TestProcessAbuseRandom209`: MACRO programs made from a number, each
+  damaging its own frames, stack pointer, stack pages, ASTs, and
+  signal arrays and then exiting, faulting, signaling, unwinding, or
+  jumping into a service, run one after another by an unprivileged
+  user in a multiuser system that must stay up. It found six faults:
+  a stack page deleted or protected, a stack written over to its top,
+  and the T bit left set each cost the user their session (rundown
+  repairs the stack; the CLI keeps its frames and clears the PSL's
+  flags); a chain of frames that loops froze the system in the handler
+  search (searched in parts now) and could exhaust the host's memory
+  in `$UNWIND` (a limit); a forged PSL in an AST's frame stopped the
+  system at the next context switch (the exit applies REI's rules);
+  and a program that disabled its ASTs was deaf to Ctrl/Y (DCL's AST
+  follows a supervisor-mode AST's rules). 4,800 programs at six seeds
+  ran clean afterwards.
+- **Open** (the phase doc's "Where things stand"): SECURITY.md's
+  Survey 7.
 
 ## Candidate phases
 

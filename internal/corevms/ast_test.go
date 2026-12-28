@@ -1,9 +1,11 @@
 package corevms
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -32,11 +34,13 @@ func astFixture(t *testing.T, mode registers.AccessMode) *Environment {
 	return env
 }
 
-// modePSL is a PSL of all zeros but its current mode.
+// modePSL is a PSL of all zeros but its current mode and its previous
+// mode, the same one: a PSL that REI would restore.
 func modePSL(mode registers.AccessMode) registers.PSL {
 	var psl registers.PSL
 
 	psl.SetCurMod(mode)
+	psl.SetPrvMod(mode)
 
 	return psl
 }
@@ -59,7 +63,7 @@ func TestServiceSysDclastQueues(t *testing.T) {
 	wantR0(t, callLNM(t, env, serviceSysDclast, 0x2000, 8, 3), ssNormal)
 	wantR0(t, callLNM(t, env, serviceSysDclast, 0x3000), ssNormal) // astprm and acmode omitted
 
-	want := []astRequest{{0x1000, 7, 2}, {0x2000, 8, 3}, {0x3000, 0, 2}}
+	want := []astRequest{{routine: 0x1000, param: 7, mode: 2}, {routine: 0x2000, param: 8, mode: 3}, {routine: 0x3000, mode: 2}}
 	for i, w := range want {
 		if got := env.Process.ast.queue[i]; got != w {
 			t.Errorf("queue[%d] = %+v, want %+v", i, got, w)
@@ -175,21 +179,72 @@ func TestServiceSysClrastNotAnAST(t *testing.T) {
 	}
 }
 
-// TestServiceSysClrastKeepsMode: a PSL in the frame can't change the
-// mode the AST exit returns to.
-func TestServiceSysClrastKeepsMode(t *testing.T) {
-	env := astFixture(t, registers.User)
-	c := env.cpu
+// TestServiceSysClrastRefusesPSL: the AST exit goes back to the PSL in
+// the AST's frame, which is on the AST's own stack and so the program's
+// to write. A PSL that REI wouldn't restore is a reserved operand fault,
+// as VMS's REI makes it, and nothing of it reaches the CPU: not a more
+// privileged mode, and not an interrupt priority level above 0, which in
+// a user's process shut out its ASTs and stopped the system when the
+// scheduler next loaded the process (docs/planning/PHASE-209 - a
+// process's failure.md, subtask 5).
+func TestServiceSysClrastRefusesPSL(t *testing.T) {
+	user := modePSL(registers.User)
 
-	env.queueAST(0x1000, 0, uint32(registers.User))
+	raised := user
+	raised.SetIPL(31)
 
-	_, argList, _, _, _ := env.NextAST() //nolint:dogsled
+	previous := user
+	previous.SetPrvMod(registers.Kernel)
 
-	putLongword(t, env, argList+20, uint32(modePSL(registers.Kernel))) // forged: kernel
-	callLNM(t, env, serviceSysClrast)
+	cases := []struct {
+		name string
+		psl  registers.PSL
+	}{
+		{"kernel mode", modePSL(registers.Kernel)},
+		{"IPL 31", raised},
+		{"a previous mode more privileged than the current", previous},
+		{"must-be-zero bits", user | 0x3000FF00},
+		{"what the random test found", 0x3BDFFFFC},
+	}
 
-	if c.PSL().CurMod() != registers.User {
-		t.Errorf("mode after the AST exit = %v, want user", c.PSL().CurMod())
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			env := astFixture(t, registers.User)
+			c := env.cpu
+
+			c.SetGPR(registers.R0, 0xAAAA)
+			c.SetGPR(registers.R1, 0xBBBB)
+			env.queueAST(0x1000, 0, uint32(registers.User))
+
+			_, argList, _, _, _ := env.NextAST() //nolint:dogsled
+
+			c.SetGPR(registers.R0, 1)
+			c.SetGPR(registers.R1, 2)
+			putLongword(t, env, argList+20, uint32(tc.psl))
+
+			before := c.PSL()
+			_, err := serviceSysClrast(env, nil)
+
+			var fault *cpu.Fault
+			if !errors.As(err, &fault) || fault.Code != cpu.ExcReservedOp {
+				t.Fatalf("the AST exit returned %v, want a reserved operand fault", err)
+			}
+
+			if c.PSL() != before {
+				t.Errorf("PSL = %#x, want it unchanged, %#x", uint32(c.PSL()), uint32(before))
+			}
+
+			// The AST is over; R0 and R1 are the interrupted code's; the
+			// frame's PC and PSL are left on the stack.
+			if env.Process.ast.active[registers.User] {
+				t.Error("the AST is still active")
+			}
+
+			if c.GPR(registers.R0) != 0xAAAA || c.GPR(registers.R1) != 0xBBBB || c.GPR(registers.SP) != argList+16 {
+				t.Errorf("R0=%#x R1=%#x SP=%#x; want 0xAAAA, 0xBBBB, and SP at the frame's PC, %#x",
+					c.GPR(registers.R0), c.GPR(registers.R1), c.GPR(registers.SP), argList+16)
+			}
+		})
 	}
 }
 
@@ -410,10 +465,10 @@ func TestNextASTModeSwitchFailure(t *testing.T) {
 	}
 }
 
-// TestServiceSysClrastLowersButNeverRaises: a kernel AST's exit may go
-// back to a less privileged mode than the one saved (lowering privilege
-// is harmless, as with REI), but a forged frame asking for a mode more
-// privileged than the AST's is ignored.
+// TestServiceSysClrastLowersButNeverRaises: an inner mode's AST exit goes
+// back to the less privileged mode it interrupted (lowering privilege is
+// harmless, as with REI), but a forged frame asking for a mode more
+// privileged than the AST's is refused.
 func TestServiceSysClrastLowersButNeverRaises(t *testing.T) {
 	env := astFixture(t, registers.Supervisor)
 	c := env.cpu
@@ -424,10 +479,28 @@ func TestServiceSysClrastLowersButNeverRaises(t *testing.T) {
 	_, argList, _, _, _ := env.NextAST() //nolint:dogsled
 
 	putLongword(t, env, argList+20, uint32(modePSL(registers.Kernel))) // forged
-	callLNM(t, env, serviceSysClrast)
+
+	var fault *cpu.Fault
+	if _, err := serviceSysClrast(env, nil); !errors.As(err, &fault) || fault.Code != cpu.ExcReservedOp {
+		t.Fatalf("the AST exit returned %v, want a reserved operand fault", err)
+	}
 
 	if c.PSL().CurMod() != registers.Executive {
 		t.Errorf("mode after a forged kernel PSL = %v, want executive (the AST's)", c.PSL().CurMod())
+	}
+
+	// The same AST with the frame as it was pushed goes back to
+	// supervisor mode.
+	env = astFixture(t, registers.Supervisor)
+	c = env.cpu
+	c.SetPR(registers.ESP, 0x7000)
+
+	env.queueAST(0x1000, 0, uint32(registers.Executive))
+	env.NextAST()
+	callLNM(t, env, serviceSysClrast)
+
+	if c.PSL().CurMod() != registers.Supervisor {
+		t.Errorf("mode after the AST exit = %v, want supervisor (the interrupted mode)", c.PSL().CurMod())
 	}
 }
 
@@ -542,7 +615,7 @@ func TestSetimrQueuesAST(t *testing.T) {
 
 	env.expireTimers()
 
-	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{0x1000, 42, uint32(registers.Supervisor)}) {
+	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{routine: 0x1000, param: 42, mode: uint32(registers.Supervisor)}) {
 		t.Fatalf("queue = %+v, want the timer's AST (0x1000, reqidt 42, supervisor)", env.Process.ast.queue)
 	}
 
@@ -656,7 +729,7 @@ func TestGetjpiQueuesAST(t *testing.T) {
 
 	wantR0(t, callLNM(t, env, serviceSysGetjpi, 0, 0, 0, itmlst, 0, 0x1000, 0x55), ssNormal)
 
-	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{0x1000, 0x55, uint32(registers.Executive)}) {
+	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{routine: 0x1000, param: 0x55, mode: uint32(registers.Executive)}) {
 		t.Fatalf("queue = %+v, want (0x1000, astprm 0x55, executive)", env.Process.ast.queue)
 	}
 
@@ -708,5 +781,118 @@ func TestNextASTReturnsToASTExit(t *testing.T) {
 
 	if target := uint32(stub[2]) | uint32(stub[3])<<8 | uint32(stub[4])<<16 | uint32(stub[5])<<24; target != astExitAddr {
 		t.Errorf("ASTExitStub jumps to %#x, want the SYS$CLRAST entry's XFC, %#x", target, astExitAddr)
+	}
+}
+
+// TestCLIASTNotHeldBack: the command interpreter's AST (DCL's Ctrl/Y) is
+// delivered to a user-mode image that has disabled its ASTs and that is
+// in an AST routine of its own, ahead of the image's queued ASTs. It
+// ends through the same exit, back in the AST routine it interrupted,
+// whose own exit still works. While it runs, the image's ASTs wait.
+func TestCLIASTNotHeldBack(t *testing.T) {
+	env := astFixture(t, registers.User)
+	c := env.cpu
+	p := env.Process
+
+	// The image's own AST, running.
+	env.queueAST(0x1000, 1, uint32(registers.User))
+
+	_, own, _, ok, err := env.NextAST()
+	if err != nil || !ok {
+		t.Fatalf("the image's AST: ok=%v err=%v", ok, err)
+	}
+
+	// The image turns its ASTs off inside it, and has another queued.
+	if st, _ := serviceSysSetast(env, []uint32{0}); st != ssWasSet {
+		t.Fatalf("$SETAST 0 = %#x, want SS$_WASSET", st)
+	}
+
+	env.queueAST(0x2000, 2, uint32(registers.User))
+	wantNoAST(t, env, "user-mode ASTs disabled, and one running")
+
+	c.SetGPR(registers.PC, 0x1234)
+	env.QueueCLIAST(0x3000)
+
+	routine, frame, _, ok, err := env.NextAST()
+	if err != nil || !ok || routine != 0x3000 {
+		t.Fatalf("the interpreter's AST: routine=%#x ok=%v err=%v, want 0x3000 delivered", routine, ok, err)
+	}
+
+	if !env.CLIASTActive() || !p.ast.active[registers.User] || p.ast.frame[registers.User] != own {
+		t.Errorf("active: interpreter's %v, image's %v at %#x; want both, the image's still at %#x",
+			env.CLIASTActive(), p.ast.active[registers.User], p.ast.frame[registers.User], own)
+	}
+
+	// The image is stopped beneath it: its ASTs wait even when enabled,
+	// and a second Ctrl/Y's AST waits for the first.
+	p.ast.enabled[registers.User] = true
+	p.ast.active[registers.User] = false
+
+	wantNoAST(t, env, "the interpreter's AST running")
+
+	env.QueueCLIAST(0x3000)
+	wantNoAST(t, env, "the interpreter's AST running, another queued")
+
+	p.ast.queue = p.ast.queue[:1] // the image's second AST alone
+	p.ast.active[registers.User] = true
+
+	// CONTINUE: the interpreter's AST returns, to where it interrupted.
+	c.SetGPR(registers.SP, frame)
+
+	if _, err := serviceSysClrast(env, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if env.CLIASTActive() || !p.ast.active[registers.User] || c.GPR(registers.PC) != 0x1234 || c.GPR(registers.SP) != own {
+		t.Errorf("after its exit: interpreter's active %v, image's %v, PC=%#x SP=%#x; want false, true, 0x1234, %#x",
+			env.CLIASTActive(), p.ast.active[registers.User], c.GPR(registers.PC), c.GPR(registers.SP), own)
+	}
+
+	// The image's AST returns in its turn, and the queued one follows.
+	if _, err := serviceSysClrast(env, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if p.ast.active[registers.User] || c.GPR(registers.SP) != 0x9000 {
+		t.Errorf("after the image's exit: active %v, SP=%#x; want false and 0x9000", p.ast.active[registers.User], c.GPR(registers.SP))
+	}
+
+	if routine, _, _, ok, _ := env.NextAST(); !ok || routine != 0x2000 {
+		t.Errorf("next AST: routine=%#x ok=%v, want the image's second, 0x2000", routine, ok)
+	}
+}
+
+// TestCLIASTOrder: the command interpreter's AST is behind a supervisor-
+// mode AST and ahead of a user-mode one, whenever each was queued, and
+// it is not delivered to code in a more privileged mode. Image rundown
+// discards it with the image's own.
+func TestCLIASTOrder(t *testing.T) {
+	env := astFixture(t, registers.User)
+	p := env.Process
+
+	env.queueAST(0x1000, 0, uint32(registers.User))
+	env.QueueCLIAST(0x3000)
+	env.queueAST(0x2000, 0, uint32(registers.Supervisor))
+
+	if _, i := p.deliverableAST(modePSL(registers.Supervisor)); i != 2 {
+		t.Errorf("in supervisor mode: index %d, want 2, the supervisor-mode AST", i)
+	}
+
+	p.ast.queue = p.ast.queue[:2]
+
+	if _, i := p.deliverableAST(modePSL(registers.Supervisor)); i != -1 {
+		t.Errorf("in supervisor mode, the interpreter's AST first: index %d, want none", i)
+	}
+
+	if mode, i := p.deliverableAST(modePSL(registers.User)); i != 1 || mode != uint32(registers.User) {
+		t.Errorf("in user mode: index %d mode %d, want 1, the interpreter's, in user mode", i, mode)
+	}
+
+	p.ast.cliActive = true
+
+	env.ImageRundown()
+
+	if env.PendingASTs() != 0 || env.CLIASTActive() {
+		t.Errorf("after rundown: %d queued, interpreter's active %v; want none", env.PendingASTs(), env.CLIASTActive())
 	}
 }
