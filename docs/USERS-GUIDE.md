@@ -2007,6 +2007,8 @@ own.
 | `vax.web.hosts` | Host names, separated by commas, that browsers use to reach the server | none |
 | `vax.web.origins` | Origins (`https://vax.example.com`), separated by commas, whose pages may open a terminal besides the server's own: the address browsers use when a proxy reaches the server by another | none |
 | `vax.web.proxy` | The IP addresses or ranges (`10.0.0.0/8`) of proxies in front of the server. From them, `X-Forwarded-For` gives the browser's address and `X-Forwarded-Proto` its scheme; from anywhere else, govax ignores both | none |
+| `vax.web.connections` | The most connections that the server holds at once, not counting terminals, from 1 to 10000. The server closes a connection past the limit at once | 256 |
+| `vax.web.connections.address` | The most of those connections from one address, or one IPv6 /64 network, from 1 to 10000. The connections of a proxy that `vax.web.proxy` names are not limited by address. Raise the limit when many users share an address | 64 |
 
 **The login dialog.** A browser's terminal starts empty, as a VMS
 terminal does when nobody is logged in at it. Pressing Return starts
@@ -2229,8 +2231,11 @@ With someone logged in at the console, the report is an OPCOM message
 of the NETWORK class (which `REPLY/DISABLE=NETWORK` turns off, and
 which `OPERATOR.LOG` keeps); with no one, it appears at the waiting
 console, and a system with no console logs it. The other reports are
-`%GOVAX-W-WEBORIGIN`, `%GOVAX-W-WEBTLS`, `%GOVAX-W-WEBBUSY`, and
-`%GOVAX-I-WEBEVENT`.
+`%GOVAX-W-WEBORIGIN`, `%GOVAX-W-WEBTLS`, `%GOVAX-W-WEBBUSY`,
+`%GOVAX-W-WEBFULL`, and `%GOVAX-I-WEBEVENT`. `%GOVAX-W-WEBFULL` reports
+a connection that the server closed because the connections were at a
+limit (`vax.web.connections` or `vax.web.connections.address`). The
+server issues it at most once a minute.
 
 **Seeing what a key sends.** If a key doesn't do what you expect, add
 `?keys` to the page's address (`http://127.0.0.1:8080/?keys`). The

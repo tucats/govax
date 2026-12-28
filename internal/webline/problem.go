@@ -38,6 +38,13 @@ const (
 	// waiting to log in, from anywhere or from its address, are at
 	// their limit (Config.MaxPending, Config.MaxPendingPerAddress).
 	ProblemPending
+
+	// ProblemConnections is a connection closed as it was accepted
+	// because the connections that aren't a terminal's, from anywhere
+	// or from its address, are at their limit (Config.MaxConnections,
+	// Config.MaxConnectionsPerAddress). It is told at most once a
+	// minute.
+	ProblemConnections
 )
 
 // Problem is a request the listener refused (see above).
@@ -62,6 +69,8 @@ func (p Problem) String() string {
 		return fmt.Sprintf("TLS handshake from %s failed: %s", p.Address, p.Detail)
 	case ProblemPending:
 		return fmt.Sprintf("terminal refused to %s: too many connections waiting to log in", p.Address)
+	case ProblemConnections:
+		return fmt.Sprintf("connection refused to %s: too many connections", p.Address)
 	}
 
 	return fmt.Sprintf("request refused to %s", p.Address)

@@ -71,6 +71,12 @@ func webProblemLines(p webline.Problem) []string {
 
 	case webline.ProblemPending:
 		return []string{fmt.Sprintf("%%GOVAX-W-WEBBUSY, terminal refused to %s, too many connections waiting to log in", p.Address)}
+
+	case webline.ProblemConnections:
+		return []string{
+			fmt.Sprintf("%%GOVAX-W-WEBFULL, web connection from %s closed, too many connections", p.Address),
+			"-GOVAX-I-REASON, the limits are " + webConnectionsKey + " and " + webConnectionsAddressKey,
+		}
 	}
 
 	return []string{"%GOVAX-W-WEBREFUSED, " + p.String()}

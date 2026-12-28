@@ -68,6 +68,9 @@ type sniffConn struct {
 // the same (the first five of a request's line).
 const sniffLength = 5
 
+// NetConn is the connection beneath, for freeConnection.
+func (c *sniffConn) NetConn() net.Conn { return c.Conn }
+
 func (c *sniffConn) Read(p []byte) (int, error) {
 	if c.r == nil {
 		c.r = bufio.NewReader(c.Conn)

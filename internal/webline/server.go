@@ -137,6 +137,14 @@ type Config struct {
 	// safe for that.
 	CertificateReloaded func(c *Certificate, err error)
 
+	// MaxConnections and MaxConnectionsPerAddress limit the connections
+	// that aren't a terminal's, in all and from one address, and
+	// WriteTimeout is how long a reply may take to write
+	// (connlimit.go). Zero is the default of each.
+	MaxConnections           int
+	MaxConnectionsPerAddress int
+	WriteTimeout             time.Duration
+
 	// Proxies are the addresses (and ranges) of the proxies in front of
 	// the server whose X-Forwarded-For and X-Forwarded-Proto headers are
 	// believed (doc.go's "Behind a proxy"). A request from anywhere else
@@ -203,6 +211,13 @@ type Server struct {
 	perAddress   map[string]int
 	pendingLines map[net.Conn]*Line
 
+	// conns counts the connections that aren't a terminal's, and
+	// connsPerAddress counts them by address; connProblemAt is when one
+	// refused at a limit was last told (connlimit.go).
+	conns           int
+	connsPerAddress map[string]int
+	connProblemAt   time.Time
+
 	// wg counts the upgraded connections still being served, which
 	// net/http no longer tracks once it has handed them over. A
 	// connection is counted by admit, under mu, so that none is added
@@ -222,6 +237,9 @@ func New(cfg Config) (*Server, error) {
 	cfg.MaxPending = orDefault(cfg.MaxPending, DefaultMaxPending)
 	cfg.MaxPendingPerAddress = orDefault(cfg.MaxPendingPerAddress, DefaultMaxPendingPerAddress)
 	cfg.CertificateInterval = orDefault(cfg.CertificateInterval, DefaultCertificateInterval)
+	cfg.MaxConnections = orDefault(cfg.MaxConnections, DefaultMaxConnections)
+	cfg.MaxConnectionsPerAddress = orDefault(cfg.MaxConnectionsPerAddress, DefaultMaxConnectionsPerAddress)
+	cfg.WriteTimeout = orDefault(cfg.WriteTimeout, DefaultWriteTimeout)
 
 	pages, err := pageFiles()
 	if err != nil {
@@ -231,6 +249,7 @@ func New(cfg Config) (*Server, error) {
 	s := &Server{
 		cfg: cfg, pages: pages,
 		pending: map[net.Conn]string{}, perAddress: map[string]int{}, pendingLines: map[net.Conn]*Line{},
+		connsPerAddress: map[string]int{},
 	}
 
 	s.http = &http.Server{
@@ -238,6 +257,11 @@ func New(cfg Config) (*Server, error) {
 		ReadHeaderTimeout: readHeaderTimeout,
 		IdleTimeout:       idleTimeout,
 		MaxHeaderBytes:    maxHeaderBytes,
+
+		// A reply to a client that reads it too slowly is given up. A
+		// terminal's connection is taken over from net/http and has
+		// deadlines of its own (upgrade).
+		WriteTimeout: cfg.WriteTimeout,
 
 		// net/http would log a client's broken requests to standard
 		// error, which is the operator's terminal: they are not the
@@ -276,6 +300,10 @@ func (s *Server) Serve(l net.Listener) error {
 	// No host program started as a connection is accepted may inherit it
 	// (internal/forksafe).
 	l = forksafe.Listener(l)
+
+	// The connections are counted from here, and one past a limit is
+	// closed (connlimit.go).
+	l = &limitListener{Listener: l, s: s}
 
 	s.mu.Lock()
 	if s.closed {
@@ -652,8 +680,12 @@ func (s *Server) upgrade(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The connection is the server's now, with no deadline of net/http's
-	// but the login grace.
+	// but the login grace. It is a terminal's, counted by the pending
+	// limits from here, and no longer among the connections that aren't
+	// (connlimit.go).
 	_ = conn.SetDeadline(time.Now().Add(s.cfg.LoginGrace))
+
+	freeConnection(conn)
 
 	if !s.admit(conn, address) {
 		_ = conn.Close()

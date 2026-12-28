@@ -115,6 +115,19 @@
 // address (MaxPendingPerAddress). An IPv6 address counts as its /64 network.
 // An upgrade over a limit is refused with 503.
 //
+// # Limits on connections
+//
+// Those limits count terminals. Every other connection is one that has asked
+// for nothing yet, or for a file of the page, and each holds a file descriptor
+// of the process that every session shares. The server counts them from the
+// accept (connlimit.go): Config.MaxConnections in all, and
+// Config.MaxConnectionsPerAddress from one address. It closes a connection
+// over a limit at once, with no reply. A connection gives its place back when
+// it closes or becomes a terminal. Time limits end the connections that only
+// wait: 10 seconds for the headers of a request, 60 seconds between requests,
+// and Config.WriteTimeout for a reply. The connections of a proxy in
+// Config.Proxies pass the limit by address, because they are its clients'.
+//
 // # The life of a session
 //
 //  1. The page opens the WebSocket and sends the size of its screen.

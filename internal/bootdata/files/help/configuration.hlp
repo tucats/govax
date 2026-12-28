@@ -425,6 +425,21 @@
                                      from anywhere else, they are
                                      ignored.
 
+       vax.web.connections           The most connections that the web
+                                     server holds at once, not counting
+                                     terminals, from 1 to 10000.  The
+                                     server closes a connection past
+                                     the limit at once.  Default 256.
+
+       vax.web.connections.address   The most of those connections from
+                                     one address, or one IPv6 /64
+                                     network, from 1 to 10000.  The
+                                     connections of a proxy that
+                                     vax.web.proxy names are not
+                                     limited by address.  Raise the
+                                     limit when many users share an
+                                     address.  Default 64.
+
        Retired keys.  vax.multiuser.port, vax.multiuser.address,
        vax.web.port, and vax.web.address are no longer read: a multiuser
        system starts with --multiuser or vax.multiuser.default, and

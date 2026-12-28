@@ -223,12 +223,17 @@ An attacker who can reach the listener ports can try the following:
   connection rates.
 
 - **Hold connections to the web server.** The limits above count
-  terminal connections. The web server does not limit the number of
-  connections that request its page, and it sets no limit on the time
-  that a reply may take. Many such connections can use up the file
-  descriptors of the govax process, which every session shares (finding
-  S6-8). The remedy is a firewall or a reverse proxy that limits the
-  connections from one address.
+  terminal connections. Every other connection to the web server holds
+  a file descriptor of the govax process, which every session shares.
+  The server holds at most 256 such connections, and 64 from one
+  address (`vax.web.connections`, `vax.web.connections.address`). It
+  closes a connection past a limit at once. It also ends a connection
+  that sends no request within 10 seconds, is idle for 60 seconds, or
+  takes more than 30 seconds to read a reply. Four IPv4 addresses can
+  still keep every place full, and then the page does not load for
+  anyone else. Users who are already logged in are not affected
+  (finding S6-8). The remedy is a firewall or a reverse proxy that
+  limits the connections from one address.
 
 - **Write to your logs and your terminal.** An SSH client's username can
   hold any bytes. govax makes a username safe before it records it, so
@@ -489,6 +494,7 @@ reach.
 | The address of `vax.multiuser.web` (or `--web ADDR:PORT`) | `127.0.0.1` | The loopback behind a reverse proxy, or one address behind a firewall | The same, for browsers. |
 | `vax.web.insecure` | false | false, unless a proxy on the same host speaks HTTPS for govax | True lets passwords cross the network in the clear. govax warns at start. |
 | `vax.web.certificate`, `vax.web.key` | none: govax makes a self-signed certificate | A certificate your users' browsers trust | With a self-signed certificate, users must check the fingerprint govax shows at start. If they click past the warning, an attacker in the middle can capture passwords. |
+| `vax.web.connections`, `vax.web.connections.address` | 256, 64 | The defaults, or less on a host with few file descriptors | Each connection holds a file descriptor of the one process. A limit that is too high lets a client use them up (S6-8). |
 | `vax.web.proxy` | none | Your proxy's address, if there is one | Without it behind a proxy, every browser seems to come from the proxy. One guesser's evasion then refuses every user's login. Name only proxies you control: a named proxy's `X-Forwarded-For` is believed. |
 | `vax.web.origins`, `vax.web.hosts` | none | Only what your proxy's public name needs | Each origin named may open terminals from its pages. |
 
@@ -1047,8 +1053,9 @@ an open or accepted finding in an appendix.
 - **The login slots can be held.** A few IPv4 addresses can keep others
   from logging in for a while (S1-8). The remedy is the rate limits of
   a firewall.
-- **The web server can be held.** Nothing limits the connections that
-  request its page (S6-8). The remedy is the same.
+- **The web server can be held.** A few IPv4 addresses can fill the
+  limit on its connections, and then the page does not load for others
+  (S6-8). The remedy is the same.
 - **Many addresses evade break-in detection.** Use strong passwords, a
   firewall, and log-driven blocking, and consider
   `vax.multiuser.account.failures` (S1-9).
@@ -1106,7 +1113,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 6 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 7 |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2437,7 +2444,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Accepted, with a warning |
 | S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Fixed |
 | S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Fixed, with a limit; not run on Windows |
-| S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Open, guidance |
+| S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Fixed |
 | S6-9 | Low | The command histories keep passwords that are given on a command line | Fixed |
 
 **S6-1. Operator messages carry a user's text (Medium, fixed 2026-12-28).** The
@@ -2662,7 +2669,7 @@ it should is undecided. Until then, the protection of the host files
 on Windows is the access control list of the directory that holds
 them, as [section 4.1](#41-files-and-their-modes) states.
 
-**S6-8. Connections to the web server (Medium, open, guidance).** The
+**S6-8. Connections to the web server (Medium, fixed 2026-12-28).** The
 pending limits (S1-8) count connections that have been upgraded to a
 terminal. The HTTP server beneath them (`webline/server.go`) sets a
 time limit for a request's headers (10 seconds), an idle limit (60
@@ -2677,6 +2684,23 @@ counts every connection from its accept.
 by address, as the pending limits do, and set a write time limit for
 the page's files. Until then, the remedy is the firewall or proxy that
 [section 6](#6-best-practices-a-deployment-that-is-safe-to-open) already recommends.
+*Fixed:* the probe opened connections that sent nothing. The server
+took every one, and held each until the 10 seconds for a request had
+passed. The server now counts each connection from its accept
+(`webline/connlimit.go`), in all and by address (an IPv6 address by its
+/64 network), and closes one past a limit at once, with no reply. The
+limits are `vax.web.connections` (256) and `vax.web.connections.address`
+(64). A connection gives its place back when it closes, or when it
+becomes a terminal, because the pending limits and the terminal units
+count terminals. The connections of a proxy that `vax.web.proxy` names
+pass the limit by address, because they are its clients'. A reply has
+30 seconds to be written. The operator is told of a refused connection
+at most once a minute (`%GOVAX-W-WEBFULL`, with `--verbose` or in the
+log of a headless system).
+
+The limits bound what the server holds. They do not stop a few
+addresses from filling them, which the guide states with the pending
+limits.
 
 **S6-9. Passwords in the command histories (Low, fixed 2026-12-28).**
 govax keeps the lines typed at the `$`, `DBG>`, and `ASM>` prompts in
@@ -2775,6 +2799,7 @@ The findings as they were worked:
 | S6-5 | 2026-12-28 | Accepted. A system that listens warns at its start while `vax.messages.cause` is true (`cmd/govax/warnings.go`, `%GOVAX-W-CAUSEOPEN`) | cmd/govax's `TestStartWarnings` |
 | S6-6 | 2026-12-28 | The check at start covers the vault directory, the print queue directories, a host page file, and a host startup procedure; it reports another account's place (`%GOVAX-W-HOSTOWNER`) and a directory above a place that others may write (`%GOVAX-W-HOSTDIR`) (`cmd/govax/hostmodes.go`, `internal/hostowner`); a print queue directory of another account's is refused (`hostprint/names.go`) | cmd/govax's `TestSecurity6StartupProcedureMode`, `TestCheckHostDirectories`, `TestCheckHostOwners`, `TestHostModeTrees`, `TestHostStartupProcedure`, `TestPrintQueueDirectories`; hostowner's `TestOther`; hostprint's `TestQueueOwner` |
 | S6-7 | 2026-12-28 | On Windows the start reports `%GOVAX-I-NOMODECHECK` and makes no mode check (`cmd/govax/hostmodes.go`, `hostHasModes`), and a start that runs elevated is refused without `--allow-root` (`cmd/govax/asroot_windows.go`). Built for Windows, not run there. Access control lists are not examined | cmd/govax's `TestHostHasModes`, `TestCheckRunAsRoot` |
+| S6-8 | 2026-12-28 | The web server counts its connections that are not terminals, in all and by address, and closes one past a limit (`webline/connlimit.go`; `vax.web.connections`, `vax.web.connections.address`); a reply has 30 seconds (`WriteTimeout`); `%GOVAX-W-WEBFULL` | webline's `TestSecurity6Connections`, `TestSecurity6ConnectionsInAll`, `TestSecurity6TerminalNotCounted`, `TestSecurity6TerminalOverTLSNotCounted`, `TestSecurity6ReplyTimeLimit`; cmd/govax's `TestWebProblemLines` |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---

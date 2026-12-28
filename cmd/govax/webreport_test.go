@@ -40,6 +40,10 @@ func TestWebProblemLines(t *testing.T) {
 		{webline.Problem{Kind: webline.ProblemPending, Address: "192.0.2.7"}, []string{
 			"%GOVAX-W-WEBBUSY, terminal refused to 192.0.2.7, too many connections waiting to log in",
 		}},
+		{webline.Problem{Kind: webline.ProblemConnections, Address: "192.0.2.7"}, []string{
+			"%GOVAX-W-WEBFULL, web connection from 192.0.2.7 closed, too many connections",
+			"-GOVAX-I-REASON, the limits are vax.web.connections and vax.web.connections.address",
+		}},
 	}
 
 	for _, c := range cases {

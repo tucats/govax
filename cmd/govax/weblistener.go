@@ -51,7 +51,37 @@ var webOption = cli.Option{
 // its certificate's (its address and port are vax.multiuser.web,
 // multiuser.go's).
 func webKeys() []settings.Key {
-	return webTLSKeys()
+	return append(webTLSKeys(), webConnectionKeys()...)
+}
+
+// The keys that limit the web server's connections that aren't a
+// terminal's (docs/SECURITY.md, finding S6-8): in all, and from one
+// address. The terminals' own limits are the listeners' pending limits
+// (loginlimits.go).
+const (
+	webConnectionsKey        = "vax.web.connections"
+	webConnectionsAddressKey = "vax.web.connections.address"
+
+	// maxWebConnections bounds both keys: more connections than this
+	// are more than a host gives one process to hold.
+	maxWebConnections = 10000
+)
+
+// webConnectionKeys are the connection limits' keys, for webKeys.
+func webConnectionKeys() []settings.Key {
+	return []settings.Key{
+		{Name: webConnectionsKey, Kind: settings.Int, Validate: rangeValidator(1, maxWebConnections)},
+		{Name: webConnectionsAddressKey, Kind: settings.Int, Validate: rangeValidator(1, maxWebConnections)},
+	}
+}
+
+// webConnectionLimits are the limits the keys give: 0 for a key that is
+// unset, or out of its bounds, which is the server's default.
+func webConnectionLimits() (all, perAddress int) {
+	all, _ = intSetting(webConnectionsKey, 1, maxWebConnections)
+	perAddress, _ = intSetting(webConnectionsAddressKey, 1, maxWebConnections)
+
+	return all, perAddress
 }
 
 // webListenAddress is where the web listener listens: the address --web
@@ -152,6 +182,7 @@ func startWebIfSet(sys *corevms.System, checker *breakin.Checker, out io.Writer,
 
 	limits := configuredLoginLimits()
 	cfg.LoginGrace, cfg.MaxPending, cfg.MaxPendingPerAddress = limits.grace, limits.pending, limits.perAddress
+	cfg.MaxConnections, cfg.MaxConnectionsPerAddress = webConnectionLimits()
 	cfg.Announcement = sys.Announcement
 	cfg.RetryLimit = int(sys.Sysgen.LGIRetryLim)
 	cfg.RetryTimeout = time.Duration(sys.Sysgen.LGIRetryTmo) * time.Second

@@ -4969,7 +4969,13 @@ browsers, and `vax.web.proxy` names the proxies whose forwarding headers the
 server believes. The limits before a login are the same as for SSH, set by
 the same 3 keys and counted separately for each listener: only so many
 connections may wait, only a few of them from one address, and each for a
-limited time. Each connection runs on goroutines of its own that never touch
+limited time. Those limits count terminals. The server also counts every
+connection that is not a terminal, from the accept, in all and from one
+address (`webline/connlimit.go`, `vax.web.connections` and
+`vax.web.connections.address`). It closes a connection past a limit at
+once, because each connection holds a file descriptor of the process that
+every session shares. A reply that takes more than 30 seconds to write is
+given up. Each connection runs on goroutines of its own that never touch
 the machine. Some refusals usually mean that the configuration needs fixing:
 an unknown host, an origin that is not allowed, a failed TLS handshake (read
 from the error log of the HTTP server), and the limits. These are
