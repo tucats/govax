@@ -1,7 +1,7 @@
 # Phase 209 — A process's failure is its own
 
 **Status:** opened 2026-12-27 from a bug report, and done 2026-12-28,
-but for the author's hands-on check ("A hands-on check" below). The
+with the author's hands-on check ("A hands-on check" below). The
 author reviewed the plan on 2026-12-27 and accepted Decisions 4 to 7 and
 the four questions.
 
@@ -559,6 +559,8 @@ SECURITY.md was revised to `STYLE-GUIDE.md` in subtasks 5 and 6.
 
 ## A hands-on check
 
+*(Done 2026-12-28: the author ran the check, and it went successfully.)*
+
 What the tests can't reach is a person at a real terminal. Each of
 these should take a minute:
 
@@ -679,10 +681,13 @@ these should take a minute:
   user's guide and the tutorial: possessives, colon chains, "says" and
   "goes on", counts as digits. The phase is done but for the author's
   hands-on check.
+- 2026-12-28: the author's hands-on check, which went successfully. The
+  phase is finished.
 
 ## Where things stand
 
-- Every subtask is done. The author's hands-on check is open.
+- Every subtask is done, and the author's hands-on check with them
+  (2026-12-28).
 - No program is known to reach one of govax's own errors now; the
   barrier of subtask 2 stands for those not found, the libraries'
   among them (Decision 21).
