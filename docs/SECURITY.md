@@ -29,6 +29,7 @@ Contents:
 - [Appendix E. Survey 4: the vault (2026-12-22)](#appendix-e-survey-4-the-vault-2026-12-22)
 - [Appendix F. Survey 5: host locks (2026-12-27)](#appendix-f-survey-5-host-locks-2026-12-27)
 - [Appendix G. Survey 6: a review of the guide against the code (2026-12-27)](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27)
+- [Appendix H. Survey 7: programs that damage their own process (2026-12-28)](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28)
 
 The user's guide has the commands and configuration keys in full. Its
 sections [Running a multiuser system](USERS-GUIDE.md#running-a-multiuser-system),
@@ -86,9 +87,16 @@ Two other properties affect security:
   process. Their privilege checks are in Go, and a program can't patch
   them. A failure in that Go code, a *panic*, is caught where possible.
   A panic in a system service ends the service call, and in a multiuser
-  system a panic in a command ends the command. A failure that Go can't
-  catch, such as the host running out of memory, ends the whole govax
-  process ([section 7](#7-remaining-risks)).
+  system a panic in a command ends the command. An error that the Go
+  code returns while it works for the program of a user ends that
+  program, not the system ([Appendix H](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28), finding S7-2). A
+  failure that Go can't catch, such as the host running out of memory,
+  ends the whole govax process ([section 7](#7-remaining-risks)).
+- **A service runs to its end inside one instruction.** While the Go
+  code of a system service runs, no other process runs. A service that
+  follows a list in the memory of a program must therefore set a limit
+  on the list or do the work in parts, because the program controls
+  where the list ends (findings S7-4 to S7-6).
 - **One process runs every user.** Every session, every user's program,
   and the operator's console share one host process and one emulated
   CPU. A runaway command or program of one user affects everyone until
@@ -264,10 +272,17 @@ MACRO-32 programs. The user can try the following:
 - **Stop the system for everyone.** A program that reads its terminal
   with the `read` routine of the C library waits without stopping the
   other sessions (S1-4). A panic in a govax command ends that command,
-  not the system (S1-7). Other ways remain to slow the system for
-  everyone. A long-running DCL command gives up the CPU only every
-  `vax.command.slice`, and nothing limits a user's CPU time unless the
-  account has `/CPUTIME`.
+  not the system (S1-7). A program that damages its own process stops
+  only itself. Such a program can write over its call frames, delete or
+  protect the pages of its stack, forge the frame of an AST, make a
+  chain of call frames that never ends, or jump into the middle of a
+  system service. The program ends with a VMS condition, and the user
+  continues at the next prompt ([Appendix H](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28), findings S7-1 to
+  S7-9). A program can't make itself deaf to Ctrl/Y, so the user at its
+  terminal can always interrupt it. Other ways remain to slow the
+  system for everyone. A long-running DCL command gives up the CPU only
+  every `vax.command.slice`, and nothing limits a user's CPU time
+  unless the account has `/CPUTIME`.
 - **Fill shared resources.** These are disk space on a shared volume
   (use disk quotas), the login units (use `/MAXJOBS`), RAM disks
   (bounded in total by `vax.ramdisk.limit`), the page file (the page
@@ -984,6 +999,8 @@ an open or accepted finding in an appendix.
   The sizes that fuzzing found are bounded, and the fuzz targets stay to
   find more (S1-7). Survey 2 bounded the sizes and links that it found
   in the files that the Go code reads ([Appendix C](#appendix-c-survey-2-sizes-in-the-formats-that-the-go-code-reads-2026-12-15)).
+  Survey 7 bounded the counts that it found in the memory of a running
+  program (S7-4, S7-6), and its random test stays to find more (S7-11).
 - **The login slots can be held.** A few IPv4 addresses can keep others
   from logging in for a while (S1-8). The remedy is the rate limits of
   a firewall.
@@ -1017,7 +1034,11 @@ an open or accepted finding in an appendix.
   Windows (S6-6, S6-7).
 - **Kernel mode can still stop the system.** Anyone to whom you give
   `CMKRNL` can halt govax. That is the trust that `CMKRNL` means on VMS
-  too.
+  too. An error in the Go code of a service that kernel-mode or
+  executive-mode code called also stops the system, as a bugcheck from
+  those modes stops VMS (S7-2). So does a process whose saved context
+  the CPU refuses to load, which no unprivileged program is known to
+  cause (S7-10).
 - **Operator messages can come in a flood.** A user can send
   `REQUEST`s, or raise security alarms ([section 3.5](#35-security-alarms)), as fast as a
   program runs. govax bounds what each terminal holds, but the
@@ -1039,6 +1060,7 @@ an open or accepted finding in an appendix.
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
 | [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 0: all open, found by reading |
+| [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
 
@@ -2600,3 +2622,205 @@ The prose and headings of the whole document were revised to
 `planning/STYLE-GUIDE.md` in the same change. Sections keep their
 numbers and order, and every code block is unchanged. The headings that
 changed have new anchors; no other document linked to the old ones.
+
+---
+
+## Appendix H. Survey 7: programs that damage their own process (2026-12-28)
+
+### H.1 Scope
+
+The survey began with a bug report. A PL/I program stored through a
+pointer that it never set, and a multiuser system sometimes stopped
+with `GOVAX-S-HALTED`. The program needed no privilege. The survey
+asked:
+
+- Did the program write memory that is not its own?
+- What can an unprivileged program do to its own process that stops the
+  system, or that stops every other process for a time?
+- What can such a program do that ends the session of its user, or that
+  the user can't stop?
+- What does the user see of the internal errors of govax?
+
+It is not about a program that attacks another process or the system
+directly. Survey 1 covers those routes ([Appendix B](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15)).
+
+### H.2 Material examined
+
+- **The report.** The pointer held a saved frame pointer that an earlier
+  call left on the stack. The stores wrote over the call frames of the
+  program, up to the top of its stack. A MACRO program that continues
+  to write upward faults at the first byte of the system service
+  vector, which user mode can't write.
+- **Every route of an error.** The run loop receives an error when the
+  engine stops. Each route by which that error is judged was read, and
+  each case that a program can reach was tried at a multiuser system
+  (multitest's `TestProcessFailure209` and its variants).
+- **A probe on VMS 7.1.** `testdata/cond209` asked VMS what its search
+  for a condition handler does with call frames that a program wrote
+  over. 15 cases ran. govax is held to the capture
+  (`TestCond209Oracle`).
+- **Programs that ruin the state of the dispatcher.** 7 programs change
+  the signal array, the pages that hold it, or the stack that an AST
+  needs (`TestDispatchRuined209`).
+- **A random test.** `TestProcessAbuseRandom209` generates MACRO
+  programs from a number. Each program establishes handlers and ASTs,
+  damages its frames, its stack pointer, and the pages of its stack,
+  and then exits, faults, signals, unwinds, or jumps into a service.
+  Its handler also damages the signal and mechanism arrays. An
+  unprivileged user runs the programs one after another at a remote
+  terminal, and every fourth program also runs as a detached process.
+  The test runs with paging enabled and with paging disabled. After
+  the last fix, 4,800 programs ran at 6 seeds with no failure. Each
+  ordinary test run includes 80 programs.
+- **The faults as programs.** Each fault that the random test found is
+  also a short program in a test of its own (`TestImageDamage209`,
+  `TestSearchLoop209`, `TestControlYDeaf209`).
+
+Each test requires the same results. The system continues, every
+session returns to its prompt, the user sees no internal text of govax,
+the operator receives no report, no process remains, and a sound
+program runs afterward.
+
+### H.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S7-1 | High | An image that exited with its call frames written over halted the system | Fixed |
+| S7-2 | High | An internal error in a service for one program stopped the system | Fixed |
+| S7-3 | Low | A handler that could not be called started the search again, thousands of times | Fixed |
+| S7-4 | High | A count in a signal array sized an allocation of up to 16 GB | Fixed |
+| S7-5 | High | A chain of call frames that never ends stopped every process | Fixed |
+| S7-6 | High | `$UNWIND` around such a chain used the memory of the host | Fixed |
+| S7-7 | High | A forged PSL in the frame of an AST stopped the system at the next context switch | Fixed |
+| S7-8 | Low | Damage to the user stack or the PSL outlasted the image and ended the session | Fixed |
+| S7-9 | Low | A program could make itself deaf to Ctrl/Y | Fixed |
+| S7-10 | Info | A saved context that the CPU refuses to load still stops the system | Accepted |
+| S7-11 | Info | The barrier of S7-2 covers the errors that the survey did not find | — |
+| S7-12 | Info | No write reached memory that does not belong to the program | — |
+
+**S7-1. Image exit with no frame (High, fixed).** govax starts an image
+on a call frame at the top of the user stack, and image exit looked for
+that frame to return through it. A program that wrote over the frame
+left nothing to find, and image exit halted the CPU. A multiuser system
+treats a halt as the failure of the system. A program of 3
+instructions that clears FP and calls `$EXIT` was enough. Image exit no
+longer depends on the stack of the image. When the frame is gone, the services end the image, and
+the command interpreter restores its own registers.
+
+**S7-2. An internal error stops only its process (High, fixed).** A
+system service returned an internal error for a state that its author
+believed impossible, and any error that the run loop did not recognize
+stopped the system. One instruction was enough. It was a jump to the
+service that searches for a condition handler. About 27 such returns in the
+system services depend on memory or registers that a program controls.
+An error that arrives while the CPU is in user or supervisor mode now
+ends the image of that process with `SS$_BUGCHECK`, as VMS treats a
+bugcheck from those modes. The user sees the VMS message. govax reports
+the internal text to the console and the host log only
+(`%GOVAX-E-PROCFAIL`), and reports one kind of failure of one user once
+in 5 minutes, so a program in a loop can't fill either. An error in
+kernel or executive mode still stops the system. The console process of
+a single-user govax still displays the error itself.
+
+**S7-3. The search started again (Low, fixed).** A program wrote an
+address that can't be called over the handler of a call frame. The call
+of that handler faulted, and govax searched for a handler for the new
+fault from the same frame. The search repeated until the stack was
+used up. The program of the report wrote 74,872 lines first. VMS 7.1
+sends an error in the search directly to the last chance handler, with
+one report, and govax now does the same.
+
+**S7-4. A count from the signal array (High, fixed).** A condition
+handler can store any count in the signal array. The handler of last
+resort allocated memory for that many longwords and then read them. A
+count of 4 billion requests 16 GB, and Go can't recover when the host
+runs out of memory. A count below 3 or above 256 is now an error in
+the search (S7-3).
+
+**S7-5. A chain of frames that never ends (High, fixed).** The search
+for a handler follows the saved frame pointers and ends at a saved
+value of 0. A program that makes a frame its own caller has a chain
+that never ends. On VMS such a process computes without end, like any
+loop. In govax the search is Go code inside one instruction, so every
+process stopped, and no one could type a command to end the program.
+The search now examines at most 128 frames in one execution of its
+instruction. Between two parts the scheduler runs the other processes,
+and Ctrl/Y reaches the program.
+
+**S7-6. An unwind without a limit (High, fixed).** `$UNWIND` accepts a
+count of frames to remove, and govax listed the frames in its own
+memory before it removed them. A count of 2 billion around a chain that
+never ends would use all of the memory of the host, which Go can't
+recover from. `$UNWIND` now returns `SS$_INSFRAME` for more than
+4,194,304 frames, before it unwinds anything.
+
+**S7-7. A forged PSL in the frame of an AST (High, fixed).** An AST
+routine returns through a frame on its own stack that holds the PSL of
+the interrupted code. govax refused a more privileged mode in that
+frame and accepted the rest. A user-mode program stored a PSL with an
+interrupt priority level of 31 and bits that must be zero. Its ASTs
+were then never delivered, and at its next turn the CPU refused to load
+its context, which stopped the system. The AST exit now applies the
+rules of the REI instruction, as the VMS exit does by executing one. A
+PSL that REI refuses is a reserved operand fault in the program.
+
+**S7-8. Damage that outlasted the image (Low, fixed).** On VMS the user
+stack belongs to one image, and DCL runs on the supervisor stack. In
+govax the command interpreter runs in user mode on the same stack as
+every image of the process. A program that deleted or protected the
+pages of its stack, wrote over the stack to its top, or ended with the
+trace bit set in the PSL left the interpreter unable to run, and the
+session of the user ended. Only that user was affected. Image rundown
+now repairs the pages of the stack, and the interpreter restores its
+own frames and clears the flags of the PSL. In single-user govax, the
+trace bit made the next program fail once, and RUN now clears the flags
+when it starts an image.
+
+**S7-9. Deaf to Ctrl/Y (Low, fixed).** govax delivered the Ctrl/Y of
+DCL to the image as a user-mode AST. A program that disabled its ASTs
+with `$SETAST`, or whose AST routine never returned, did not receive
+it. With S7-5 such a program could compute without end, and it could
+be stopped only from another process. The
+VMS DCL uses a supervisor-mode AST, which a user-mode program can't
+hold back. The govax AST now follows the same rules.
+
+**S7-10. A context that can't be loaded (Info, accepted).** If the CPU
+refuses the saved context of a process at a context switch, the system
+stops. The context is in system space, which no user-mode program can
+write, and S7-7 was the one known route to it. A guard there would hide
+a defect of govax, so the route stays as it is.
+
+**S7-11. Errors that the survey did not find (Info).** About 100
+returns in the run-time library routines pass an error on, and the
+survey did not read each one. The barrier of S7-2 applies to all of
+them, and the random test searches for them. A count from the memory of
+a program that sizes an allocation in Go is the one kind that the
+barrier can't cover, because Go can't recover from running out of
+memory. S7-4 and S7-6 were of that kind.
+
+**S7-12. No protection was broken (Info).** In every case the program
+wrote only its own memory. That memory is its stack, its call frames,
+and the frames that govax builds on its stack. System space refused each write. The
+faults were in what govax did next with that memory, not in what the
+program was able to write.
+
+### H.4 Actions taken
+
+| Finding | Change | Tests |
+| --- | --- | --- |
+| S7-1 | Image exit ends an image whose frame is gone (`cpu.ImageEnder`, `machine.EndImageWithoutFrame`) | cpu's `TestImageExitWithoutFrame`, dclshell's `TestImageExitRuinedStackProcessOne`, multitest's `TestImageExitRuinedStack` |
+| S7-2 | The barrier in `machine.StepMachine` (`machine/processfailure.go`), the report (`hostdiag.Reporter.ProcessFailed`) | multitest's `TestProcessFailure209`, `TestProcessFailure209Detached`, `TestProcessFailure209Debugged`, dclshell's `TestProcessFailure209SingleUser`, hostdiag's `TestProcessFailed` |
+| S7-3 | An error in the search goes to the last chance handler (`corevms/condition.go`) | multitest's `TestCond209Oracle`, corevms's `TestSrchandler_handlerCannotBeCalled` |
+| S7-4 | The signal array read by a bounded count | multitest's `TestDispatchRuined209` |
+| S7-5 | The search in parts of 128 frames (`searchSlice`, `Environment.Again`) | corevms's `TestSrchandler_frameLoop`, multitest's `TestSearchLoop209` |
+| S7-6 | `maxUnwindFrames` | corevms's `TestUnwind_frameLoop`, multitest's `TestImageDamage209` |
+| S7-7 | The AST exit asks `cpu.REIAllows` | corevms's `TestServiceSysClrastRefusesPSL`, multitest's `TestImageDamage209` |
+| S7-8 | `restoreUserStack` at image rundown, the frames of the command interpreter (`dclshell/subcli.go`), and the PSL flags (`machine.ImageClearedPSL`) | multitest's `TestImageDamage209`, dclshell's `TestImageExitRuinedStackProcessOne` |
+| S7-9 | The AST of the command interpreter (`corevms/ast.go`) | corevms's `TestCLIASTNotHeldBack`, `TestCLIASTOrder`, multitest's `TestControlYDeaf209` |
+| All | None further | multitest's `TestProcessAbuseRandom209` |
+
+The guide changed in sections 1.2, 2.2, and 7. The user's guide
+describes the report of S7-2 under
+[the host log](USERS-GUIDE.md#which-session-has-a-file-the-host-log).
+The rules that the survey could not confirm on VMS are in
+`DEVIATIONS.md`.

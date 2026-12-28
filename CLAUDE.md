@@ -352,7 +352,9 @@ handler search round a chain of frames that never ends runs in parts
 (`searchSlice`, `Environment.Again`), `$UNWIND` counts frames to a limit
 (`maxUnwindFrames`), an AST ends by REI's rules (`cpu.REIAllows`), and
 DCL's Ctrl/Y AST can't be held back by the image (`corevms/ast.go`'s
-"The command interpreter's AST"). Its "Where things stand" lists what is
+"The command interpreter's AST"). Subtask 6, the same day:
+SECURITY.md's Survey 7 (Appendix H), which finished the phase but for
+the author's hands-on check. Its "Where things stand" lists what is
 still open.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
@@ -413,7 +415,8 @@ entry), with its message, before moving on: the list of suspects to run to groun
   (Appendix E, the same day) is the vault; Survey 5 (Appendix F, 2026-12-27)
   is the host's locks; Survey 6 (Appendix G, the same day) is a review of the
   guide against the code, its nine findings found by reading, each open and
-  without a probe. Their open findings
+  without a probe; Survey 7 (Appendix H, 2026-12-28) is programs that damage
+  their own process (Phase 209's findings, nine fixed). Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`

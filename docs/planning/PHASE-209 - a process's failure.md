@@ -1,7 +1,8 @@
 # Phase 209 — A process's failure is its own
 
-**Status:** opened 2026-12-27 from a bug report, and under way. The
-author reviewed the plan the same day and accepted Decisions 4 to 7 and
+**Status:** opened 2026-12-27 from a bug report, and done 2026-12-28,
+but for the author's hands-on check ("A hands-on check" below). The
+author reviewed the plan on 2026-12-27 and accepted Decisions 4 to 7 and
 the four questions.
 
 ## Goal
@@ -427,6 +428,7 @@ All four were answered yes on 2026-12-27.
    fixed, Decisions 22 to 28)
 6. **Documents and the close-out**: SECURITY.md's survey, 
    VAX-VMS-INTERNALS.md (how an image ends), CLAUDE.md, PLAN.md.
+   (done 2026-12-28)
 
 ## The rest of the survey (subtask 4)
 
@@ -538,11 +540,40 @@ Subtask 5:
   `TestServiceSysClrastLowersButNeverRaises`, `TestCLIASTNotHeldBack`,
   `TestCLIASTOrder`.
 
-## Documents to update
+## Documents updated
 
-SECURITY.md (a survey and its findings), VAX-VMS-INTERNALS.md if it
-describes image exit by the frame, CLAUDE.md's phase list and the cpu
-and corevms notes, PLAN.md's index and summary.
+- SECURITY.md: Survey 7, Appendix H, "programs that damage their own
+  process", findings S7-1 to S7-12 (nine fixed, one accepted, two
+  informational), folded into sections 1.2, 2.2, and 7 and the index.
+- VAX-VMS-INTERNALS.md: 7.7 (an AST's exit, the command interpreter's
+  AST), 7.11 and 10.8 (what the CLI and rundown restore), 7.13 (keys
+  held for a command), 10.1 and 10.4 (a failure, `Again`), 10.7 (errors
+  in the search, chains that never end), and how an image ends.
+- USERS-GUIDE.md: the host log's report of a failed process.
+- DEVIATIONS.md: two entries of unconfirmed rules.
+- FLAKY-TESTS.md: `TestDrivenConsoleKeys`, under "Fixed".
+- CLAUDE.md and PLAN.md.
+
+What Phase 209 added to USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and
+SECURITY.md was revised to `STYLE-GUIDE.md` in subtasks 5 and 6.
+
+## A hands-on check
+
+What the tests can't reach is a person at a real terminal. Each of
+these should take a minute:
+
+1. In a multiuser system, as an unprivileged user over SSH or the web
+   terminal, run the report's PL/I program several times. Each run
+   should end with the ERROR message, one "Improperly handled
+   condition" report or a traceback, and the next prompt. The
+   operator's console should show nothing.
+2. In the same session, run a program that calls `SYS$SETAST(0)` and
+   then loops. Ctrl/Y should bring `Interrupt` and the prompt, and STOP
+   should end the program. CONTINUE in place of STOP should let it
+   loop on, and a second Ctrl/Y should work again.
+3. At the console of single-user govax, type `RUN` of a program that
+   loops and press Ctrl/Y as fast as you can after Return, several
+   times. Each should bring `Interrupt` and the prompt.
 
 ## Progress log
 
@@ -638,9 +669,20 @@ and corevms notes, PLAN.md's index and summary.
   (`beginPrompt`, `Terminal.LinesRead`), and recorded in
   FLAKY-TESTS.md.
 
+- 2026-12-28: subtask 6. SECURITY.md's Survey 7 (Appendix H): the
+  report's question answered first (no write reached memory that isn't
+  the program's own, S7-12), then the nine faults by what they cost
+  (five could stop or stall the system for everyone, four cost only
+  the program's user), the one route accepted (S7-10), and what the
+  barrier covers for the rest (S7-11). The guide's sections 1.2, 2.2,
+  and 7 follow it. A style pass over the phase's additions to the
+  user's guide and the tutorial: possessives, colon chains, "says" and
+  "goes on", counts as digits. The phase is done but for the author's
+  hands-on check.
+
 ## Where things stand
 
-- Subtasks 1 to 5 are done. Subtask 6, the documents, is next.
+- Every subtask is done. The author's hands-on check is open.
 - No program is known to reach one of govax's own errors now; the
   barrier of subtask 2 stands for those not found, the libraries'
   among them (Decision 21).

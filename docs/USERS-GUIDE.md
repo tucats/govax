@@ -3755,11 +3755,10 @@ A session that waits more than five seconds for another to finish
 changing a shared file, such as the authorization file, reports that
 too, with `%GOVAX-W-HOSTWAIT`.
 
-The console and the host log report one more thing: a program that
-govax ended because govax itself failed while it carried out a system
-service or a library routine for that program. The user who ran the
-program sees the VMS message for an internal error, and goes on at the
-next prompt:
+The console and the host log also report a program that govax ended
+because govax itself failed while it carried out a system service or a
+library routine for that program. The user who ran the program sees the
+VMS message for an internal error, and continues at the next prompt:
 
 ```text
 $ RUN REPORT
@@ -3767,7 +3766,8 @@ $ RUN REPORT
 $
 ```
 
-The console and the host log say which process it was and what failed:
+The console and the host log report which process it was and what
+failed:
 
 ```text
 %GOVAX-E-PROCFAIL, process 00000303 of user ALICE failed at PC 7FFEE118
@@ -3775,18 +3775,18 @@ The console and the host log say which process it was and what failed:
 -GOVAX-I-CAUSE, rtl: can't unwind: no RET after the SYS$SRCHANDLER stub at 7FFEE11A
 ```
 
-The last line is the internal error of govax, and it is worth sending
-with a bug report. A process that has no command interpreter to return
-to, such as a detached process that runs one image, is deleted instead,
-and the second line says so. No other process is affected. One kind of
-failure of one user is reported once in five minutes, and the log
-counts the repeats.
+The last line is the internal error of govax. Include it in a bug
+report. A process that has no command interpreter to return to, such as
+a detached process that runs one image, is deleted instead, and the
+second line reports that. No other process is affected. One kind of
+failure of one user is reported once in 5 minutes, and the log counts
+the repeats.
 
-This applies to every process except the console's own process in
-single-user govax (the one that you type at when you start govax
-without `--multiuser`). There, the command stops and the console shows
-the internal error itself, because the person at that console is the one
-who needs it.
+This applies to every process except the console process of
+single-user govax, which is the process that you type at when you start
+govax without `--multiuser`. There, the command stops and the console
+displays the internal error itself, because the person at that console
+is the one who needs it.
 
 To look into a problem with locks, start govax with `--log host`, which
 also logs each lock that the session takes and releases. `--log-file FILE`
