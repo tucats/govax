@@ -130,6 +130,22 @@ func TestAttentionStdin_filtersCtrlCAndCallsAttention(t *testing.T) {
 	if echoes.String() != echoInterrupt+"\r\n" {
 		t.Errorf("echoed %q, want %q", echoes.String(), echoInterrupt+"\r\n")
 	}
+
+	// The key is held for the command's program: a run that begins
+	// after it doesn't forget it, as it would a CTRL/C typed while
+	// nothing ran.
+	e.BeginRun()
+
+	if e.PendingAttention() != cpu.AttentionCtrlC {
+		t.Errorf("after BeginRun, PendingAttention() = %#x, want the CTRL/C kept", e.PendingAttention())
+	}
+
+	// Before the next command it is forgotten.
+	s.forgetKeys()
+
+	if e.PendingAttention() != 0 {
+		t.Errorf("after forgetKeys, %#x still pending", e.PendingAttention())
+	}
 }
 
 // TestAttentionStdin_ctrlZ: in VMS mode, a read that returns nothing is

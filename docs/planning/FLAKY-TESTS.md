@@ -37,8 +37,10 @@ look needs the message more than anything.
   - A Ctrl/Y that must land during a command is typed again and again
     until a marker host file appears (`typeCtrlYUntil`,
     `dclcontroly_test.go`); one meant for a read is typed until DCL's
-    next read (`cueReader`, `controlyzero_test.go`). One Ctrl/Y on a
-    timer races.
+    next read (`cueReader`, `controlyzero_test.go`); one meant for an
+    image is typed when the image has written a line saying it has
+    begun (`typeCtrlYOnCue`, `cue_test.go`). One Ctrl/Y on a timer
+    races.
   - An order in govax that load can't be made to hit is forced with a
     temporary sleep between its two steps, and then held by a test that
     watches for the state between them (`TestLostLineIsHungUp`).
@@ -102,8 +104,6 @@ look needs the message more than anything.
 
 | Test | Failure | Seen | Notes |
 | --- | --- | --- | --- |
-| `internal/console` `TestControlY_image` | "ON CONTROL_Y: output \"\", level 0, image active false; want \"done\\n\", 0, false" (`controlyimage_test.go:98`) | 2026-12-25 | Phase 205 subtask 13's full run, the console suite and the other packages together on the 10-core host. Passed alone. Its Ctrl/Y is typed from a goroutine 20 ms after the procedure is dispatched; under load that is before the procedure's `ON CONTROL_Y` is established, so DCL takes the key with nothing to run. The same timer race as `TestWait`'s and `TestControlY_levelZero`'s (under "Fixed"): the cure is a key typed on a cue, not a timer. |
-| `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
 | `internal/dclshr` `TestTypeSelection` | "TYPE [...]*.TXT/SINCE:" and "TYPE [...]*.TXT/MODIFIED/SINCE=TODAY:": TYPE.EXE typed nothing where Go's TYPE typed the three files (`selection_test.go:100`) | 2026-12-20 23:59 | A run across midnight (Phase 200 subtask 7): the files were made before 00:00 and one of the two systems read TODAY after it. Passed alone at 00:00:05. The two TYPEs may read the day from different clocks (the VAX's and the host's); a fix would make the files' dates and TODAY one clock's, or keep the test off midnight. Since 2026-12-23 a volume's file dates are the system's clock (`rms/volclock.go`), the first half of that fix; open until a run across midnight passes. |
 | `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
 | `internal/sshline` `TestCloseLeavesSessions` | "read \"\", want \"still here\" in it" (`server_test.go:577`), after 0.13 s | 2026-12-27 | One of 60 copies of the whole package under `tools/flake` (Phase 208 subtask 3), before `forksafe`; none in 200 copies after. Never seen in a full run. Cause not known. |
@@ -111,6 +111,17 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`internal/console` `TestControlY_image`** ("ON CONTROL_Y: output
+  \"\" ...; want \"done\\n\""; 2026-12-25) **and
+  `TestSubprocessControlY_noControl`** (failed after 20.3 s;
+  2026-12-19). The tests' fault: a Ctrl/Y typed 20 ms, or 100 ms, after
+  the command was dispatched, which on a busy host is before the
+  procedure's `ON CONTROL_Y` or `SET NOCONTROL=Y`, or while process 1
+  is still in SPAWN (`TestSubprocessControlY_nested`, 1 of 100 copies
+  under `tools/flake -stall 300ms`). The images write a line as they
+  begin, and the key is typed when it has been written
+  (`cue_test.go`: `cuedSpinSource`, `cueBuffer`, `typeCtrlYOnCue`).
+  Fixed 2026-12-27 (Phase 208 subtask 11).
 - **`internal/multitest` `TestMNT193Oracle`** (case G03: SHOW
   SYSTEM/BATCH showed the batch job's state COM where VMS's record has
   LEF; 2026-12-19 to 2026-12-27, in either mode). govax's fault, in

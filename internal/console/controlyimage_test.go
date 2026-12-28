@@ -1,17 +1,14 @@
 package console_test
 
 import (
-	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/tucats/govax/internal/bootdata"
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
-	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/respath"
 )
 
@@ -42,9 +39,10 @@ forever: brb	forever
 // is run down either way, and no ATTENTION message is shown.
 func TestControlY_image(t *testing.T) {
 	t.Parallel()
-	var out bytes.Buffer
 
-	c := console.New(&out)
+	out := &cueBuffer{}
+
+	c := console.New(out)
 	c.Paths = respath.New(nil, bootdata.FS)
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 	consoletest.InstallDebugger(t, c, d)
@@ -55,8 +53,8 @@ func TestControlY_image(t *testing.T) {
 		t.Fatalf("STARTUP.COM: %v\n%s", err, out.String())
 	}
 
-	forever := buildImage(t, c, "forever", strings.Replace(spinSource, "COUNT", "0", 1))
-	finite := buildImage(t, c, "finite", strings.Replace(spinSource, "COUNT", "2000000", 1))
+	forever := buildImage(t, c, "forever", strings.Replace(cuedSpinSource, "COUNT", "0", 1))
+	finite := buildImage(t, c, "finite", strings.Replace(cuedSpinSource, "COUNT", "2000000", 1))
 
 	for _, tc := range []struct {
 		name, typed string
@@ -81,19 +79,19 @@ func TestControlY_image(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		// The key is typed once the image has had time to start; the
-		// finite image may end first, and then DCL takes the key after
-		// RUN, with the same result.
-		engine := c.Engine
-
-		go func() {
-			time.Sleep(20 * time.Millisecond)
-			engine.AttentionKey(cpu.AttentionCtrlY)
-		}()
+		// The key is typed when the image says it has begun
+		// (typeCtrlYOnCue), not by the clock: a key that came before the
+		// procedure's ON CONTROL_Y was established would be DCL's to
+		// take with nothing to run. The finite image may end before the
+		// key comes, and then DCL takes it after RUN, with the same
+		// result.
+		typed := typeCtrlYOnCue(t, c.Engine, out)
 
 		_ = d.Dispatch(`@"` + proc + `"`)
 
-		got := strings.ReplaceAll(out.String(), c.Prompt(), "")
+		typed()
+
+		got := withoutCue(strings.ReplaceAll(out.String(), c.Prompt(), ""))
 		if got != tc.want || c.CommandLevel() != 0 || c.ImageActive() {
 			t.Errorf("%s: output %q, level %d, image active %v; want %q, 0, false", tc.name, got, c.CommandLevel(), c.ImageActive(), tc.want)
 		}

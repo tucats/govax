@@ -67,7 +67,7 @@ reproduced; the "Findings" below replace the guess.
 | 8 | cmd/govax `TestProbeRunGovax` | No `MOUNT/SYSTEM` in either capture (**test**: the echo was there, split over two of the capture's lines) |
 | 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y (**govax**: a Ctrl/C typed after RUN's Return and before the image began was echoed and then forgotten; at a session's terminal, Ctrl/Y too) |
 | 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait (**govax**: the job was in its wait; the idle loop's retry had made it computable for a moment, and SHOW SYSTEM showed that) |
-| 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer |
+| 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer (**test**: it was; the key is typed when the image says it has begun) |
 | 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting (**test**); a paste begun as the page connects loses its beginning (**govax**, the page's); Chrome slow to start (**harness**) |
 | 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock (**test**); `TestCDPLost` an inherited connection (subtask 3's, presumed) |
 | 14 | dclshr `TestTypeSelection` | A run across midnight |
@@ -669,6 +669,67 @@ computable and so nothing is paging. A wait with no test of its own
 (`over` nil) is computable at every scheduling call by design, and is
 shown so.
 
+### Subtask 11: console `TestControlY_image`, `TestSubprocessControlY_noControl` (done 2026-12-27)
+
+**Verdict: test**, as suspected: a Ctrl/Y typed by the clock.
+
+*The failures.* `TestControlY_image`: "ON CONTROL_Y: output \"\" ...;
+want \"done\\n\"". `TestSubprocessControlY_noControl`: failed after
+20.3 s, its message not kept; 20 s is the limit of its watch for Ctrl/Y
+being disabled.
+
+*Tried.* `TestControlY_image` types its key 20 ms after it dispatches
+the procedure. 500 copies under hogs and stalls passed. With the key
+typed before the dispatch, the recorded message came, every time: the
+key is there before the procedure's `ON CONTROL_Y` is established, and
+DCL, rightly, reads the Ctrl/Y level, finds the input's end, and exits
+the procedure. The subprocess tests share one helper (`subControlY`),
+which types its key 100 ms after SPAWN is dispatched. 100 copies of the
+five tests with each copy stalled up to 300 ms, again and again: 1
+failed, `TestSubprocessControlY_nested`, with "%GOVAX-I-ATTENTION,
+execution interrupted" and nothing else: the key had come while process
+1 was still in SPAWN, which a Ctrl/Y ends, rightly. `_noControl`'s 20 s
+is the same key arriving before the subprocess's `SET NOCONTROL=Y`: its
+procedure ends at the Ctrl/Y level, and Ctrl/Y is never seen disabled.
+
+*Cause.* A key meant for "while the image runs" was typed at a time
+when, on a quiet host, the image runs. On a busy one the command hadn't
+got there, and govax did what it should with a key typed where it was.
+
+*Fix.* The image says when (`cue_test.go`): the tests' images write a
+line as they begin (`cuedSpinSource`), the console's output is a
+`cueBuffer`, which another goroutine may wait on, and the key is typed
+when the line has been written (`typeCtrlYOnCue`). The WAIT test's
+procedure writes the line before its WAIT; a key between the two is at
+the Ctrl/Y level all the same. A command that ends without the cue is
+an error. `scheduledConsoleOn` takes the output. The cue's lines are
+taken out before the output is compared, so what the tests expect is
+unchanged, and so is what they test: each expected output has the
+Ctrl/Y level's prompt or the ON CONTROL_Y's line, which only a key
+taken gives. 500 copies of the six tests, stalled and on one processor
+beside hogs, passed (1 of 100 had failed).
+
+*Looked at (rule 4): the console tests' other keys from goroutines.*
+`typeDuring` (`controlyzero_test.go`) types a Ctrl/Y 20 ms after a RUN
+or GO at command level 0: a Ctrl/Y pending when a run begins is kept
+(`BeginRun`), so an early key stops the image as it begins, with the
+same result; left. `runControlY`, the login tests, `TestExecute`'s, and
+the AST tests type on a cue or until done already.
+`TestLibraryWaitCtrlC` typed a Ctrl/C 300 ms after LIBRARY was
+dispatched, "once the command is waiting": an early one would have been
+forgotten as the wait's run began, and the wait lasted its 30 s. It now
+holds the key, as the front ends do (subtask 9), and passes with the
+key typed before the command too.
+
+*A fault of govax's on the way.* That test's key is the piped
+console's (`cmd/govax/attention.go`: input from a pipe, or a one-shot
+command, its Ctrl/C a SIGINT), which gave the engine its Ctrl/C unheld:
+subtask 9's fault in the other front end. A Ctrl/C that came after a
+command had begun and before its program had was forgotten. It holds
+the key now; a key left from the last command is forgotten before the
+next, as before (`forgetKeys`).
+`TestAttentionStdin_filtersCtrlCAndCallsAttention` holds it to that.
+
 ### Subtask 12: webline `TestBrowserPasteCopy`, `TestBrowserPage` (done 2026-12-27)
 
 Three failures with three causes, one in each class but the host's.
@@ -850,3 +911,9 @@ full runs have gone without it.
   SYSTEM, run by a user whose line came in that moment, showed COM. A
   retried process is now shown in its wait until it has the CPU.
   Reproduced with a pause after the retry, not by load.
+- **2026-12-27, subtask 11.** The console's Ctrl/Y tests: the tests'
+  fault, a key typed by the clock, which on a busy host came before the
+  procedure's ON CONTROL_Y or while process 1 was still in SPAWN. The
+  images now say when they have begun, and the key is typed then.
+  `TestLibraryWaitCtrlC`'s key is held; and the piped console holds its
+  Ctrl/C, subtask 9's fault in the other front end.

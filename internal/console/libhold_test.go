@@ -10,6 +10,7 @@ import (
 
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -114,10 +115,15 @@ func TestLibraryWaitCtrlC(t *testing.T) {
 
 	c, run := libHoldConsole(t, "00:00:30")
 
-	// The key is pressed once the command is waiting.
+	// The key is pressed once the command has had time to be waiting.
+	// It is held for the command, as the front ends hold a key typed
+	// after a command has begun (cpu.Engine.HoldAttentionKey): on a host
+	// so slow that the command isn't waiting yet, the key ends the wait
+	// as it begins. A key that wasn't held would be forgotten there,
+	// and the wait would last its 30 seconds.
 	go func() {
 		time.Sleep(300 * time.Millisecond)
-		c.Engine.Attention()
+		c.Engine.HoldAttentionKey(cpu.AttentionCtrlC)
 	}()
 
 	start := time.Now()

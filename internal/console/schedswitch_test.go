@@ -82,12 +82,28 @@ func programExtent(code []byte) uint32 {
 func scheduledConsole(t testing.TB, quantum string, code []byte) (*console.Console, *bytes.Buffer) {
 	t.Helper()
 
+	var out bytes.Buffer
+
+	return scheduledConsoleOn(t, quantum, code, &out), &out
+}
+
+// consoleOutput is where a test's console writes: a bytes.Buffer, or a
+// cueBuffer for a test that types a key when a text has been written.
+type consoleOutput interface {
+	io.Writer
+	Reset()
+	String() string
+}
+
+// scheduledConsoleOn is scheduledConsole with the console's output
+// given.
+func scheduledConsoleOn(t testing.TB, quantum string, code []byte, out consoleOutput) *console.Console {
+	t.Helper()
+
 	setSetting(t, "vax.process.scheduler", "true")
 	setSetting(t, "vax.process.quantum", quantum)
 
-	var out bytes.Buffer
-
-	c := console.New(&out)
+	c := console.New(out)
 	c.Paths = respath.New(nil, bootdata.FS)
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 	consoletest.InstallDebugger(t, c, d)
@@ -129,7 +145,7 @@ func scheduledConsole(t testing.TB, quantum string, code []byte) (*console.Conso
 	c.CPU.SetPR(registers.IPL, 0)
 	c.CPU.SetGPR(registers.PC, codeAddr)
 
-	return c, &out
+	return c
 }
 
 // handBuiltProcess adds a process to c's system with its own address

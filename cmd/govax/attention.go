@@ -255,13 +255,18 @@ func (s *attentionStdin) echo(text string) {
 	}
 }
 
-// ctrlC is CTRL/C: the program running, if any, is asked to stop
-// (Engine.AttentionKey), and a read waiting for a line ends.
+// ctrlC is CTRL/C: the program running, if any, is asked to stop, and a
+// read waiting for a line ends. The engine holds the key
+// (Engine.HoldAttentionKey): a key that comes after its command has
+// begun and before the command's program has is the command's, and
+// stops the program as it begins. A key left from the last command has
+// been forgotten before this one (forgetKeys), so the key can't reach
+// past its command.
 func (s *attentionStdin) ctrlC() {
 	s.echo(echoInterrupt)
 
 	if e := s.getEngine(); e != nil {
-		e.AttentionKey(cpu.AttentionCtrlC)
+		e.HoldAttentionKey(cpu.AttentionCtrlC)
 	}
 
 	// A machine waiting idle on the host's clock looks at once.

@@ -9,7 +9,6 @@ import (
 
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
-	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -20,11 +19,15 @@ import (
 // DCL follows in a procedure (dclcontroly.go).
 
 // subControlY runs SPAWN line in a console with the scheduler on, with
-// typed as the terminal's input and a Ctrl/Y typed after delay (from
-// another goroutine, as the terminal's keys arrive). The procedures in
-// files are written to a directory first, and "DIR/" in line and in
-// them names it. It returns the output's lines, joined with "|", the
-// console, and how long the SPAWN took.
+// typed as the terminal's input and a Ctrl/Y typed (from another
+// goroutine, as the terminal's keys arrive) when the subprocess says it
+// is where the key is meant: its image, FOREVER or FINITE, writes a line
+// as it begins, or its procedure writes the line (spinCue,
+// typeCtrlYOnCue). A key typed by the clock could come, on a busy host,
+// while process 1 was still in SPAWN, which the key then ends. The
+// procedures in files are written to a directory first, and "DIR/" in
+// line and in them names it. It returns the output's lines but the
+// cue's, joined with "|", the console, and how long the SPAWN took.
 func subControlY(t *testing.T, typed, line string, files map[string][]string) (string, *console.Console, time.Duration) {
 	t.Helper()
 
@@ -36,11 +39,12 @@ func subControlY(t *testing.T, typed, line string, files map[string][]string) (s
 func subControlYWith(t *testing.T, typed, line string, files map[string][]string, started func(*console.Console)) (string, *console.Console, time.Duration) {
 	t.Helper()
 
-	c, out := scheduledConsole(t, longQuantum, brbSelf)
+	out := &cueBuffer{}
+	c := scheduledConsoleOn(t, longQuantum, brbSelf, out)
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 
-	forever := buildImage(t, c, "forever", strings.Replace(spinSource, "COUNT", "0", 1))
-	finite := buildImage(t, c, "finite", strings.Replace(spinSource, "COUNT", "40000000", 1))
+	forever := buildImage(t, c, "forever", strings.Replace(cuedSpinSource, "COUNT", "0", 1))
+	finite := buildImage(t, c, "finite", strings.Replace(cuedSpinSource, "COUNT", "40000000", 1))
 
 	dir := t.TempDir()
 	expand := func(s string) string {
@@ -56,12 +60,7 @@ func subControlYWith(t *testing.T, typed, line string, files map[string][]string
 	c.In = strings.NewReader(typed)
 	out.Reset()
 
-	engine := c.Engine
-
-	go func() {
-		time.Sleep(100 * time.Millisecond)
-		engine.AttentionKey(cpu.AttentionCtrlY)
-	}()
+	keyed := typeCtrlYOnCue(t, c.Engine, out)
 
 	if started != nil {
 		started(c)
@@ -70,10 +69,12 @@ func subControlYWith(t *testing.T, typed, line string, files map[string][]string
 	start := time.Now()
 
 	if err := d.Dispatch(expand(line)); err != nil && !vmserrors.MessageInhibited(err) {
-		out.WriteString("%" + err.Error() + "\n")
+		_, _ = out.WriteString("%" + err.Error() + "\n")
 	}
 
 	elapsed := time.Since(start)
+
+	keyed()
 
 	if n := len(c.RTL.Processes()); n != 1 || c.CommandLevel() != 0 {
 		t.Errorf("%s: %d processes, level %d after SPAWN; want only process 1, level 0", line, n, c.CommandLevel())
@@ -83,7 +84,7 @@ func subControlYWith(t *testing.T, typed, line string, files map[string][]string
 		t.Errorf("%s: attention key %02X pending, %02X stopped the run; want neither", line, k, c.Engine.StoppedBy())
 	}
 
-	return strings.Join(programLines(out.String()), "|"), c, elapsed
+	return strings.Join(programLines(withoutCue(out.String())), "|"), c, elapsed
 }
 
 // What SPAWN of SYSTEM_1 says, and what it says when it has waited.
@@ -141,7 +142,7 @@ func TestSubprocessControlY_wait(t *testing.T) {
 		return
 	}
 	got, _, elapsed := subControlY(t, "STOP\n", `SPAWN @"DIR/wait.com"`, map[string][]string{
-		"wait.com": {"$ WAIT 00:01:00", `$ WRITE SYS$OUTPUT "after"`},
+		"wait.com": {`$ WRITE SYS$OUTPUT "` + spinCue + `"`, "$ WAIT 00:01:00", `$ WRITE SYS$OUTPUT "after"`},
 	})
 
 	if want := spawnedOne + "$ " + returnedOne; got != want || elapsed > 30*time.Second {

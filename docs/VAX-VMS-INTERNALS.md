@@ -3931,7 +3931,9 @@ The driver records whether a read was armed when the key was typed
 gives a key typed with no read armed to the engine as a *held* key
 (`Engine.HoldAttentionKey`). `BeginRun` keeps a held key, and the first
 `Step` of the run stops for it. A held key that is still pending when the
-next prompt arms its read is forgotten there. If the command was typed at
+next prompt arms its read is forgotten there. The reader of a console that
+is not a driven terminal (`cmd/govax/attention.go`) holds each Ctrl/C in the
+same way, and forgets a pending key before each command. If the command was typed at
 the Ctrl/Y level and must wait for the paused image to end, DCL takes the
 held key from the engine (`Engine.TakeHeldAttention`) and holds it again
 when the command starts, so the rundown of the old image neither sees the
