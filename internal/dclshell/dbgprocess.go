@@ -171,7 +171,8 @@ func (c *Interpreter) armResumedImage(cli *subprocessCLI) {
 // backInImage reports whether env, whose image a Ctrl/Y interrupted, is
 // back in the image: at a boundary in user mode, out of the Ctrl/Y AST
 // (the command interpreter's AST no longer active) and out of the CLI's
-// stub, in system space, which a LIB$PAUSE's tail call returns through.
+// stub, in system space, whose change mode handler a LIB$PAUSE returns
+// through.
 func (c *Interpreter) backInImage(env *corevms.Environment) bool {
 	return c.machine.AtUserBoundary() && !env.CLIASTActive() &&
 		c.machine.CPU.GPR(registers.PC) < systemSpace

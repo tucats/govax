@@ -235,7 +235,7 @@
 //
 // To add a selector, take the following steps:
 //
-//  1. Define its constant and its case in emulXfc (xfc.go).
+//  1. Define its constant and its case in emulXfcSelector (xfc.go).
 //  2. Add a method to [SystemServices], and implement it in internal/machine or
 //     internal/corevms.
 //  3. Decide who may use it from user mode in a multiuser system, and add it to

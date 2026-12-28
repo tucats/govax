@@ -3612,6 +3612,10 @@ term:   .WORD   0                   ; the termination handler's entry mask
         MOVL    #cliShimCode, R0
         XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: the image has ended
         RET
+chms:   MOVL    #cliShimCode, R0    ; the change mode handler (no entry mask)
+        XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: a CHMS
+        ADDL2   #4, SP              ; remove the change mode code
+        REI
 ```
 
 The loop has no call frame. It runs with FP 0 and with the stack pointer at
@@ -3624,11 +3628,51 @@ termination handler, which is described below.
 every mode can execute it, and any program can execute the same two
 instructions elsewhere. The shim therefore checks who entered it
 (`fromStub`). The PSL must show supervisor mode, and the PC must be the
-address of one of the 3 XFC instructions of the stub. An image cannot run
+address of one of the 4 XFC instructions of the stub. An image cannot run
 code of its own in supervisor mode, because a program enters an inner mode
 only through the handlers of that mode, and the supervisor-mode handlers
 belong to DCL. For an XFC in any other mode, the shim does nothing and
 returns `SS$_NOPRIV`.
+
+**A CHMS from an image.** The CHMS instruction is the way that the
+architecture provides from user mode into supervisor mode. On VMS, the
+callback routines of an image reach DCL through a CHMS, and DCL declares a
+supervisor-mode change mode handler to receive the trap (section 10.7). The
+stub declares its `chms` routine as that handler when it starts
+(`SetChangeModeHandler`). A CHMS that an image executes therefore enters
+the shim in supervisor mode. The trap pushes the change mode code, the PC,
+and the PSL of the image on the supervisor stack. No part of DCL is on the
+stack of the image.
+
+One request arrives in this way, which is LIB$PAUSE. The Go routine behind
+LIB$PAUSE runs in user mode, inside the XFC of the library entry. It marks
+the request (`pauseRequested`) and returns a `ChangeModeRequest`. The
+engine then ends that XFC in the same way that it ends a CHMS instruction
+(`cpu.ChangeModeTrap`). The shim passes the CPU to the interpreter, which
+reads commands at the Ctrl/Y level while the image is paused beneath the
+frame of the trap. The command that ends the level has the same 3 effects
+as after a Ctrl/Y (section 7.13):
+
+- CONTINUE returns from the handler with REI, and LIB$PAUSE returns
+  SS$_NORMAL to its caller.
+- EXIT replaces the PC and the PSL in the frame of the trap
+  (`ExitFromChangeMode`). The REI then returns to the call of `$EXIT` in the
+  image driver, and the exit handlers of the image are called.
+- STOP ends the image at once. No exit handler is called.
+
+After EXIT or STOP at the prompt of a pause, `$STATUS` is SS$_NORMAL, as on
+VMS 7.1.
+
+The shim answers every other CHMS with CLI$_INVREQTYP in R0, and the handler
+returns to the image. VMS 7.1 answers a CHMS that a program executes in the
+same way. The mark that identifies a pause is set by Go code, in the same
+instruction that causes the trap. An image therefore cannot forge the mark
+by executing a CHMS of its own. The shim reads nothing that the image
+supplied: not the change mode code, not a register, and not memory.
+
+Process 1 of a single-user govax has no stub and no change mode handler.
+There, the Go routine of LIB$PAUSE reads the Ctrl/Y level directly, and a
+CHMS from an image is the condition SS$_CMODSUPR.
 
 The interpreter for each such process runs on a goroutine of its own, which
 alternates with the engine. The shim hands the CPU to the interpreter and
@@ -9230,6 +9274,17 @@ The handler's RET returns to the XFC of `SYS$SRCHANDLER` again, with SP at
 the arrays, which is how the search knows which dispatch it is continuing.
 The search then acts on the handler's R0.
 
+**The search stays on the stack of its mode.** A condition that is raised
+in an inner mode is searched for only in the frames on the stack of that
+mode (`leftStack`). For kernel and executive mode, a saved FP that leads out
+of S0 ends the search, in the same way as a saved FP of 0. For supervisor
+mode, the search looks only at frames between the high end of the user stack
+and the high end of the supervisor stack. The AST routine of DCL has the
+frame of the interrupted image as its saved FP, and the change mode handler
+of DCL runs with the FP of the image. Without this rule, a fault in either
+routine would call the condition handlers of the image in supervisor mode.
+Where VMS ends such a search is not confirmed.
+
 A program may also jump to `SYS$SRCHANDLER` itself, with the argument list
 and the arrays laid out on the stack at SP, as the LIB$SIGNAL of the real
 VMS LIBRTL.EXE does (section 4.2.2.2 of the book). When govax has no
@@ -9304,6 +9359,13 @@ instruction and the PSL. The handler pops the code and returns with REI. If
 there is no handler, the trap is the condition in the table above, reported
 to the mode that executed the CHMx. Image rundown forgets the user-mode
 handler. A supervisor-mode handler lasts as long as the process.
+
+A handler that a process declared starts with a PSL that has none of the
+flags of the interrupted code. The condition codes, the trap enables, and
+FPD remain in the saved PSL, and the REI of the handler restores them. The
+DCL of a session declares its supervisor-mode handler when it starts
+(section 7.11). A Go routine that runs for a program can also end its XFC as
+a change mode trap (`ChangeModeRequest`). LIB$PAUSE enters DCL in this way.
 
 **System service failure exceptions.** A program that prefers not to test
 the status of every call can ask, with `$SETSFM`, for a failing service to

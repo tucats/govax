@@ -868,3 +868,78 @@ func TestImageRundown_exceptionVectors(t *testing.T) {
 		t.Errorf("vectors after rundown: %v", env.Process.exceptionVectors)
 	}
 }
+
+// TestLeftStack: the frames that a search for a condition handler may
+// look at, by the mode that the condition was raised in.
+func TestLeftStack(t *testing.T) {
+	const (
+		user  = UserStackTop - 0x100       // a frame on the user stack
+		super = SupervisorStackTop - 0x100 // one on the supervisor stack
+		s0    = s0Base + 0x4000            // one on a stack in S0
+	)
+
+	for _, tc := range []struct {
+		name    string
+		mode    registers.AccessMode
+		startFP uint32
+		frame   uint32
+		want    bool
+	}{
+		{"user mode searches any frame", registers.User, user, user, false},
+		{"user mode, a frame in S0", registers.User, user, s0, false},
+
+		// Supervisor mode: its own stack in P1, and nothing else,
+		// wherever FP was when the condition was raised.
+		{"supervisor mode, its own stack", registers.Supervisor, super, super, false},
+		{"supervisor mode, the stack's last longword", registers.Supervisor, super, SupervisorStackTop - 4, false},
+		{"supervisor mode, the user stack", registers.Supervisor, super, user, true},
+		{"supervisor mode, FP on the user stack from the start", registers.Supervisor, user, user, true},
+		{"supervisor mode, the image's P0", registers.Supervisor, 0x1000, 0x1000, true},
+		{"supervisor mode, above its stack", registers.Supervisor, super, SupervisorStackTop, true},
+		{"supervisor mode, S0", registers.Supervisor, super, s0, true},
+
+		// Kernel and executive mode: a search that began in S0 stays
+		// there.
+		{"kernel mode, its own stack", registers.Kernel, s0, s0 + 0x40, false},
+		{"kernel mode, the caller's user frame", registers.Kernel, s0, user, true},
+		{"executive mode, the caller's user frame", registers.Executive, s0, user, true},
+		{"kernel mode on a low stack", registers.Kernel, 0x9000, 0x9100, false},
+	} {
+		d := &conditionDispatch{mode: tc.mode, startFP: tc.startFP}
+		if got := d.leftStack(tc.frame); got != tc.want {
+			t.Errorf("%s: leftStack(%#x) = %v, want %v", tc.name, tc.frame, got, tc.want)
+		}
+	}
+}
+
+// TestSrchandler_supervisorModeLeavesUserFrames: a condition raised in
+// supervisor mode with FP in a user-mode frame (as a command
+// interpreter's change mode handler runs, entered by a trap) is offered
+// to no handler in that frame or above it. The search ends at once, and
+// the catch-all ends the image.
+func TestSrchandler_supervisorModeLeavesUserFrames(t *testing.T) {
+	env := conditionFixture(t)
+	env.setConsoleOut(&strings.Builder{})
+	c := env.cpu
+
+	// The fixture's frames, A and B, have handlers, and are not on the
+	// supervisor stack.
+	psl := modePSL(registers.Supervisor)
+	psl.SetPrvMod(registers.User)
+	c.SetPSL(psl)
+
+	if ok, err := env.DispatchException(scbReservedOp, nil, 0x3000, c.PSL()); !ok || err != nil {
+		t.Fatalf("DispatchException = %v, %v; want dispatched", ok, err)
+	}
+
+	_, err := serviceSysSrchandler(env, nil)
+
+	call, ok := err.(*CallRequest)
+	if !ok || call.Routine == condH1 || call.Routine == condH2 {
+		t.Fatalf("SYS$SRCHANDLER = %v; want the catch-all, and no call of the user frames' handlers", err)
+	}
+
+	if call.Routine != exitEntryAddr {
+		t.Errorf("SYS$SRCHANDLER calls %#x, want the catch-all's $EXIT at %#x", call.Routine, exitEntryAddr)
+	}
+}

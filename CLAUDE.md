@@ -364,10 +364,10 @@ removed) was proposed 2026-12-28 on the branch `phase-210-plan` and
 accepted by the author the same day; its doc,
 `docs/planning/PHASE-210 - DCL in supervisor mode.md`, has the survey,
 the recommendation, the decisions, the review, and the subtasks. It is
-in progress (subtask 6, Ctrl/Y at the DCL level: the AST set aside
-while DCL reads, EXIT letting the image exit with its exit handlers
-called, done 2026-12-28): the doc's "Where things stand" says which
-subtask is next.
+in progress (subtask 7, entering DCL from an image: the stub's change
+mode handler, LIB$PAUSE through a CHMS, a handler search bound to its
+mode's stack, done 2026-12-28): the doc's "Where things stand" says
+which subtask is next.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -751,7 +751,10 @@ this is the map.
   subprocess CLIs, Ctrl/Y, batch mode. A process's CLI is reached from a stub in
   S0 that runs in supervisor mode on the supervisor stack (`subcli.go`, Phase
   210); its shim refuses any other mode (`fromStub`), and a new way from an
-  image into DCL must ask who entered.
+  image into DCL must ask who entered. An image enters it by a CHMS, to the
+  stub's change mode handler (LIB$PAUSE's way, `dclpause.go`): the handler's
+  Go reads nothing that the image supplied, and a new request marks itself
+  from Go as LIB$PAUSE's does (`pauseRequested`).
 - `internal/dclcmd` — the utility commands (DIRECTORY, COPY, MOUNT, MACRO, LINK,
   LIBRARY, FORTRAN, PLI, BACKUP, ...), each a method of `Context`; knows nothing of the
   console, DCL, or the machine.

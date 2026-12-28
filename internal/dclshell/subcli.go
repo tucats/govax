@@ -54,6 +54,10 @@ import (
 //	        MOVL    #cliShimCode, R0
 //	        XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: the image ended
 //	        RET                         ; (not reached)
+//	chms:   MOVL    #cliShimCode, R0    ; the change mode handler: a trap
+//	        XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: a CHMS
+//	        ADDL2   #4, SP              ; the change mode code
+//	        REI                         ; to the image
 //
 // The loop has no call frame: it runs with FP 0 and the stack pointer at
 // a value the CLI knows (cliStackBase), so nothing has to be kept for it
@@ -130,6 +134,30 @@ import (
 //   - STOP ends the image at once, with no exit handler called
 //     (yieldEndImage: ErrExit from the AST's shim).
 //
+// # A CHMS
+//
+// A CHMS is the architecture's way from user mode into supervisor mode,
+// and on VMS it is how an image's callbacks reach DCL: DCL declares a
+// change mode handler for supervisor mode, and the trap brings the
+// image's PC and PSL to it on the supervisor stack. The stub declares
+// one here too (chms; corevms.SetChangeModeHandler), so a CHMS that an
+// image executes comes to the shim in supervisor mode, with the trap's
+// frame (the change mode code, the PC, the PSL) on the supervisor stack
+// and nothing of the interpreter's on the image's.
+//
+// One request arrives this way, LIB$PAUSE's (dclpause.go): the
+// interpreter reads commands at the Ctrl/Y level with the image stopped
+// beneath the trap, as it does in the Ctrl/Y AST, and the same three
+// ends apply, the handler's REI in place of the AST's return. Any other
+// CHMS is answered with CLI$_INVREQTYP in R0, as VMS 7.1's DCL answered
+// one (testdata/mode210's C1), and the handler returns to the image
+// (changeModeRequest). The callbacks that only read or change DCL's own
+// state (symbols, the control keys, the command to chain to) stay Go in
+// the image's own mode. They use no stack, and they read and write the
+// caller's memory by the caller's mode. The rule that keeps the handler
+// safe is that it reads nothing an image supplied: not the code, not a
+// register, not memory.
+//
 // Either way the command that ran the image goes on as for any image
 // that ended. A Ctrl/Y typed while the interpreter runs one of DCL's own
 // commands (WAIT, say) is noted (interrupted), and acted on when the
@@ -160,20 +188,30 @@ const cliShimCode = 64
 // empty argument list each image's driver is called with, the Ctrl/Y
 // AST's routine, and the termination handler's.
 const (
-	cliStubLoop      = 2
-	cliStubArgList   = 24
-	cliStubControlY  = 28
-	cliStubTerminate = 40
+	cliStubLoop       = 2
+	cliStubArgList    = 24
+	cliStubControlY   = 28
+	cliStubTerminate  = 40
+	cliStubChangeMode = 52
 )
 
-// The stub's three XFC instructions, the only places the shim is entered
-// from: the loop's, after its seven-byte MOVL, and the Ctrl/Y routine's
-// and the termination handler's, each after its entry mask and MOVL.
+// The stub's four XFC instructions, the only places the shim is entered
+// from: the loop's, after its seven-byte MOVL, the Ctrl/Y routine's and
+// the termination handler's, each after its entry mask and MOVL, and the
+// change mode handler's, which has no entry mask.
 const (
-	cliStubLoopXFC      = cliStubLoop + 7
-	cliStubControlYXFC  = cliStubControlY + 2 + 7
-	cliStubTerminateXFC = cliStubTerminate + 2 + 7
+	cliStubLoopXFC       = cliStubLoop + 7
+	cliStubControlYXFC   = cliStubControlY + 2 + 7
+	cliStubTerminateXFC  = cliStubTerminate + 2 + 7
+	cliStubChangeModeXFC = cliStubChangeMode + 7
 )
+
+// cliPauseCode is the change mode code of the CHMS that LIB$PAUSE enters
+// the CLI by. The code is govax's own, and it isn't what makes a CHMS a
+// pause: the handler acts only on a trap that LIB$PAUSE's own Go routine
+// asked for (subprocessCLI.pauseRequested), so an image that executes a
+// CHMS with this code gets the answer that any other code gets.
+const cliPauseCode = 0x50
 
 // The CLI's part of the supervisor stack. Its highest five longwords are
 // the CLI's own: the exit control block of its termination handler (a
@@ -199,6 +237,7 @@ var (
 	ssUnsupported     = vmsdef.Symbols["SS$_UNSUPPORTED"]
 	ssControlY        = vmsdef.Symbols["SS$_CONTROLY"]
 	ssCLIForcedExit   = vmsdef.Symbols["SS$_CLIFRCEXT"]
+	cliInvReqTyp      = vmsdef.LibrarySymbols["CLI$_INVREQTYP"]
 	cliStatusImageFNF = vmsdef.LibrarySymbols["CLI$_IMAGEFNF"]
 
 	// cliStatusNoTransfer is CLI$_NOTFR, RUN's for an image with no
@@ -390,7 +429,9 @@ type subprocessCLI struct {
 	tooLong []string
 
 	// controlYAST is the state of its Ctrl/Y AST (astNone, astQueued,
-	// astRunning; LIB$PAUSE's call of its routine too); abandoned is set when the AST has ended the image.
+	// astRunning; astRunning too while the interpreter reads at
+	// LIB$PAUSE's prompt); abandoned is set when the AST, or a pause,
+	// has ended the image.
 	// interrupted says a Ctrl/Y came while one of DCL's own commands
 	// ran, not yet acted on (dclcontroly.go). keyAhead says that key was
 	// typed after the Return of a command line DCL hadn't read yet: it
@@ -409,12 +450,24 @@ type subprocessCLI struct {
 	astFrame    uint32
 	imageDriver uint32
 
+	// pauseRequested is set by LIB$PAUSE's routine as it asks for the
+	// CHMS that enters the CLI (pause), and taken by the change mode
+	// handler's shim: a CHMS with no request behind it is an image's own
+	// instruction, and no pause. trapFrame is the trap's frame on the
+	// supervisor stack (the change mode code, the PC, the PSL) while the
+	// interpreter reads commands at a pause, 0 otherwise. pauseEnded is
+	// set when EXIT or STOP at a pause's prompt ended the image.
+	pauseRequested bool
+	trapFrame      uint32
+	pauseEnded     bool
+
 	// loginRead says the login reads a password (readLoginSecret), which
 	// a Ctrl/Y ends, quietly (sessionAttention).
 	loginRead bool
 
-	// pausing is set by LIB$PAUSE (dclpause.go): the Ctrl/Y routine its
-	// shim calls is a pause, not a Ctrl/Y typed.
+	// pausing is set for LIB$PAUSE's trap (changeModeRequest): the
+	// interpreter's turn at the Ctrl/Y level is a pause, not a Ctrl/Y
+	// typed.
 	pausing bool
 
 	// imageActive is set while an image a command started runs;
@@ -616,11 +669,26 @@ func (h cliHost) Start(env *corevms.Environment, start *corevms.CLIStartup) erro
 			0x04)
 	}
 
+	// The change mode handler: a trap enters it, so it has no entry
+	// mask. The shim's answer is in R0. The handler removes the change
+	// mode code from the stack and returns with REI.
+	code = append(code,
+		0xD0, 0x8F,
+		byte(cliShimCode), byte(cliShimCode>>8), byte(cliShimCode>>16), byte(cliShimCode>>24),
+		0x50,
+		0xFC, 0x7D,
+		0xC0, 0x04, 0x5E, // ADDL2 #4, SP
+		0x02) // REI
+
 	if err := c.machine.StoreBytesIn(env, page, code); err != nil {
 		return err
 	}
 
 	cli.stub = page
+
+	// A CHMS that an image executes comes to the CLI, as it comes to
+	// VMS's DCL: the supervisor-mode change mode handler is the stub's.
+	env.SetChangeModeHandler(registers.Supervisor, page+cliStubChangeMode)
 
 	env.ResumeInterpreter(page+cliStubLoop, cliStackBase, page+cliStubArgList)
 
@@ -718,6 +786,20 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 		return env.Process.ExitStatus, corevms.ErrExit
 	}
 
+	// The change mode handler: an image's CHMS. Only LIB$PAUSE's is a
+	// request (changeModeRequest); any other is answered at once, and the
+	// handler returns to the image.
+	paused := false
+
+	if entry == cliStubChangeModeXFC && cli.trapFrame == 0 {
+		answer, pause := cli.changeModeRequest()
+		if !pause {
+			return answer, nil
+		}
+
+		paused = true
+	}
+
 	for {
 		// What the interpreter wrote goes out first, so its messages
 		// come before the image it starts; a full mailbox makes the
@@ -728,10 +810,16 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 
 		y := cli.yielded
 		if y == nil {
-			// The Ctrl/Y AST, taken: the interpreter acts on it
-			// (handBack). Its XFC run again after a wait goes on.
+			// The Ctrl/Y AST, taken, or LIB$PAUSE's trap: the
+			// interpreter acts on it (handBack). Its XFC run again
+			// after a wait goes on.
 			kind := resumeGo
-			if cli.controlYAST == astQueued && cli.imageActive {
+
+			switch {
+			case paused:
+				kind, paused = resumeControlY, false
+
+			case entry == cliStubControlYXFC && cli.controlYAST == astQueued && cli.imageActive:
 				kind, cli.controlYAST = resumeControlY, astRunning
 
 				// The AST is over as far as the process shows, while
@@ -816,9 +904,16 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 
 		case yieldContinue:
 			// The AST returns, by its frame, to the image where it was
-			// stopped.
+			// stopped. A pause's change mode handler returns by its REI
+			// to LIB$PAUSE, whose status is SS$_NORMAL.
 			cli.yielded = nil
 			cli.controlYAST = astNone
+
+			if cli.trapFrame != 0 {
+				cli.trapFrame = 0
+
+				return ssNormal, nil
+			}
 
 			env.ResumeCLIAST(cli.astFrame)
 
@@ -834,7 +929,21 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			cli.controlYAST = astNone
 			cli.abandoned = true
 
-			if err := env.ExitFromCLIAST(cli.astFrame, cli.imageDriver+corevms.ImageDriverReturn, ssCLIForcedExit); err != nil {
+			exit := cli.imageDriver + corevms.ImageDriverReturn
+
+			// At a pause, it is the change mode handler's REI that
+			// returns there, and the status is the shim's own R0.
+			if frame := cli.trapFrame; frame != 0 {
+				cli.trapFrame = 0
+
+				if err := env.ExitFromChangeMode(frame, exit); err != nil {
+					return y.status, corevms.ErrExit
+				}
+
+				return ssCLIForcedExit, nil
+			}
+
+			if err := env.ExitFromCLIAST(cli.astFrame, exit, ssCLIForcedExit); err != nil {
 				return y.status, corevms.ErrExit
 			}
 
@@ -848,6 +957,7 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			cli.yielded = nil
 			cli.controlYAST = astNone
 			cli.abandoned = true
+			cli.trapFrame = 0
 
 			return y.status, corevms.ErrExit
 		}
@@ -901,7 +1011,7 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 }
 
 // fromStub reports whether the XFC that entered the shim, at pc with the
-// CPU's PSL psl, is the CLI stub's own, and which of its three it is, as
+// CPU's PSL psl, is the CLI stub's own, and which of its four it is, as
 // an offset in the stub (cliStubLoopXFC and the others).
 //
 // The shim is the command interpreter's door, and it must open only for
@@ -925,11 +1035,47 @@ func (cli *subprocessCLI) fromStub(psl registers.PSL, pc uint32) (entry uint32, 
 	}
 
 	switch entry = pc - cli.stub; entry {
-	case cliStubLoopXFC, cliStubControlYXFC, cliStubTerminateXFC:
+	case cliStubLoopXFC, cliStubControlYXFC, cliStubTerminateXFC, cliStubChangeModeXFC:
 		return entry, true
 	}
 
 	return 0, false
+}
+
+// changeModeRequest is the first thing the change mode handler's shim
+// does with a CHMS: it says whether the trap is LIB$PAUSE's, and so a
+// pause for the interpreter to act on, or gives the answer that the
+// handler returns to the image with.
+//
+// On VMS, a CHMS from an image reaches DCL's change mode handler, which
+// takes the trap for a request of the callback routines. VMS 7.1
+// answered a CHMS that a program executed with CLI$_INVREQTYP in R0,
+// "invalid request type", and the program went on at its next
+// instruction (testdata/mode210's C1 and C4). Here the one request is
+// LIB$PAUSE's, and what marks it is not in the image's reach: its Go
+// routine sets pauseRequested in the same instruction that takes the
+// trap. Any other CHMS, whatever its code, gets VMS's answer. Nothing
+// that the image has in its registers or its memory is read.
+func (cli *subprocessCLI) changeModeRequest() (answer uint32, pause bool) {
+	requested := cli.pauseRequested
+	cli.pauseRequested = false
+
+	switch {
+	case !requested:
+		return cliInvReqTyp, false
+
+	case !cli.imageActive, cli.controlYAST != astNone:
+		// A Ctrl/Y came between LIB$PAUSE's instruction and this one:
+		// its AST reads the Ctrl/Y level itself, once the process takes
+		// it, and the pause does nothing.
+		return ssNormal, false
+	}
+
+	cli.controlYAST = astRunning
+	cli.pausing = true
+	cli.trapFrame = cli.c.machine.CPU.GPR(registers.SP)
+
+	return 0, true
 }
 
 // run hands the interpreter the CPU (kind says why), starting it the
@@ -1526,16 +1672,36 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 	if cli.abandoned {
 		cli.abandoned = false
 
-		if len(c.levels) > 0 {
+		switch {
+		case cli.pauseEnded && len(c.levels) == 0:
+			// EXIT or STOP at LIB$PAUSE's prompt: $STATUS is
+			// SS$_NORMAL (VMS V7.1, testdata/lib57's I2 and I3).
+			c.SetCommandStatus(ssNormal, nil)
+		case len(c.levels) > 0:
 			c.keepStatus()
-		} else {
+		default:
 			c.SetCommandStatus(keptStatus(c.status), c.statusErr)
 		}
+
+		cli.pauseEnded = false
 
 		return nil
 	}
 
 	status = cli.imageExit
+
+	// An image that LIB$PAUSE paused at level 0 and CONTINUE resumed
+	// leaves $STATUS as it was when it succeeds (VMS V7.1,
+	// testdata/lib57's I1; dclpause.go).
+	continued := c.pauseContinued
+	c.pauseContinued = false
+
+	if continued && status&1 != 0 && !cli.stopAfterImage {
+		c.keepStatus()
+
+		return nil
+	}
+
 	c.SetCommandStatus(status, nil)
 
 	if cli.stopAfterImage {
@@ -1722,6 +1888,10 @@ func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 		cli.controlYAST = astNone
 		cli.interrupted = true
 	}
+
+	// A pause that the image asked for and never reached, and a trap's
+	// frame on the supervisor stack, end with the image.
+	cli.pauseRequested, cli.trapFrame = false, 0
 
 	c.traceCLI(cli, "image ends, status %08X", status)
 

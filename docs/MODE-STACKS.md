@@ -74,6 +74,8 @@ stack (`internal/dclshell/subcli.go`). The stack pointer of the DCL
 command loop is 20 bytes below the high end of the stack. The 5
 longwords above that address hold the exit control block of the DCL
 termination handler, and the Ctrl/Y AST of DCL is delivered below it.
+A CHMS that the image executes pushes the frame of its trap at the same
+place, for the change mode handler of DCL.
 While an image runs in user mode on the user stack, the stack pointer of
 DCL remains in `SSP`. Three properties of the stack follow from its
 owner.
@@ -90,6 +92,11 @@ owner.
   (`testdata/mode210`, case S1).
 - **It outlives every image.** Image rundown deletes P1 below the user
   stack's top, `7FE00000`, and nothing above it.
+- **A search for a condition handler does not leave it.** A condition
+  that is raised in supervisor mode is offered only to the handlers in
+  frames on this stack. The search does not follow a saved FP into the
+  user stack, so a handler of the image is never called in supervisor
+  mode.
 
 The guard page below it may be read by kernel mode only and belongs to
 kernel mode. It is a page that exists. With paging on, a page of P1 that

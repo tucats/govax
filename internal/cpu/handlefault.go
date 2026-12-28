@@ -83,6 +83,11 @@ type ChangeModeDispatcher interface {
 	ChangeModeHandler(mode registers.AccessMode) uint32
 }
 
+// changeModeCleared are the PSL's bits that a declared change mode
+// handler starts without: FPD (bit 27) and the low byte (DV, FU, IV, T,
+// and the condition codes).
+const changeModeCleared = 0x080000FF
+
 // ssIllSer is SS$_ILLSER, "illegal system service": VMS's answer, in R0,
 // to a CHMK or CHME code that no service is behind.
 const ssIllSer = 0x104
@@ -234,6 +239,17 @@ func (e *Engine) HandleFault(f *Fault) error {
 	psl.SetIPL(e.cpu.PR(registers.IPL))
 	psl.SetT(false)
 	psl.SetTP(false)
+
+	// A change mode handler that a process declared ($DCLCMH) starts
+	// with none of the flags of the code that executed the CHMx: the
+	// condition codes, the trap enables (DV, FU, IV), and FPD stay in
+	// the saved PSL, for the handler's REI. A command interpreter's
+	// handler, in supervisor mode, is entered by whatever an image had
+	// in its PSL.
+	if handler != 0 {
+		psl = registers.PSL(uint32(psl) &^ changeModeCleared)
+	}
+
 	e.cpu.SetPSL(psl)
 
 	switch stack {

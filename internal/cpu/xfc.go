@@ -40,9 +40,60 @@ func init() {
 	instructionTable.SetHandler(instructionTable.Lookup(Opcode{Function: 0xFC}), emulXfc)
 }
 
-// emulXfc is XFC, port of emul_xfc.c's emul_xfc. code is the instruction's
-// implicit immediate byte operand.
+// emulXfc is XFC: the selector's routine runs (emulXfcSelector), and a
+// change mode trap that it asks for is taken (ChangeModeTrap).
 func emulXfc(e *Engine, d *Decoded) error {
+	err := emulXfcSelector(e, d)
+
+	var trap *ChangeModeTrap
+	if errors.As(err, &trap) {
+		return e.changeModeTrap(trap)
+	}
+
+	return err
+}
+
+// ChangeModeTrap is the error a service or shim returns to have its XFC
+// end as a change mode instruction ends: with the trap of CHMK, CHME,
+// CHMS, or CHMU (Mode says which) and the change mode code Code. The
+// PC that the trap saves is the instruction after the XFC, so the
+// handler's REI goes on from there, with whatever the handler left in
+// R0.
+//
+// It is how Go code that runs for a program in one mode reaches code of
+// an inner mode by the architecture's own door. LIB$PAUSE, a Go routine
+// behind an XFC in user mode, enters the command interpreter this way: a
+// CHMS, which goes to the supervisor-mode change mode handler that the
+// interpreter declared (internal/dclshell's subcli.go). Nothing is
+// passed but the code: the handler gets a trap that any CHMS instruction
+// could have made, and must not trust it further than that.
+type ChangeModeTrap struct {
+	Mode registers.AccessMode
+	Code uint32
+}
+
+func (t *ChangeModeTrap) Error() string {
+	return fmt.Sprintf("cpu: a change mode trap to mode %d, code %#x, was not taken", t.Mode, t.Code)
+}
+
+// changeModeTrap is the end of an XFC whose routine asked for a change
+// mode trap: emulChmx's last steps, with the trap's mode and code from
+// t in place of an instruction's.
+func (e *Engine) changeModeTrap(t *ChangeModeTrap) error {
+	if e.cpu.PSL().IS() {
+		return ErrHalted // "illegal from I stack", as for CHMx
+	}
+
+	// The trap's PC is the instruction after the XFC, whose operand has
+	// been read.
+	e.instructionPC = e.cpu.GPR(registers.PC)
+
+	return &Fault{Code: ExcChangeModeK + Exception(uint32(t.Mode&3)*4), Args: []uint32{t.Code}, Trap: true}
+}
+
+// emulXfcSelector is XFC's routine by its selector, port of emul_xfc.c's
+// emul_xfc. code is the instruction's implicit immediate byte operand.
+func emulXfcSelector(e *Engine, d *Decoded) error {
 	raw, err := d.Operands[0].Load(e.cpu, e.mem)
 	if err != nil {
 		return err

@@ -3,6 +3,7 @@ package corevms
 import (
 	"testing"
 
+	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/registers"
 )
 
@@ -103,7 +104,7 @@ func TestFailureException_which(t *testing.T) {
 	}{
 		{"SYS$ASSIGN", ssNormal, false},
 		{"SYS$ASSIGN", 0x908, false}, // SS$_NOSUCHDEV, a warning
-		{"SYS$FAO", ssAccVio, false},  // runs in the caller's mode
+		{"SYS$FAO", ssAccVio, false}, // runs in the caller's mode
 		{"SYS$GETTIM", ssAccVio, true},
 	} {
 		env.Process.conditions = nil
@@ -117,5 +118,92 @@ func TestFailureException_which(t *testing.T) {
 	if words, err := env.sigWords(d); err != nil || len(words) != 4 || words[0] != ssSSFail ||
 		words[1] != ssAccVio || words[2] != 0x7FFEDE04 {
 		t.Errorf("signal array %08X (%v), want SS$_SSFAIL, the status, the entry's RET, the PSL", words, err)
+	}
+}
+
+// TestSetChangeModeHandler: a command interpreter declares its
+// supervisor-mode change mode handler from Go, and a program's $DCLCMH
+// from user mode neither sees nor replaces it.
+func TestSetChangeModeHandler(t *testing.T) {
+	env, _ := fixture()
+	c := env.cpu
+
+	env.SetChangeModeHandler(registers.Supervisor, 0x80001234)
+	env.SetChangeModeHandler(registers.Kernel, 0x5555) // no such handler: ignored
+
+	if got := env.ChangeModeHandler(registers.Supervisor); got != 0x80001234 {
+		t.Fatalf("the supervisor-mode handler is %#x, want 0x80001234", got)
+	}
+
+	if got := env.ChangeModeHandler(registers.Kernel); got != 0 {
+		t.Errorf("kernel mode has a change mode handler, %#x", got)
+	}
+
+	// $DCLCMH from user mode: the previous handler it reports is user
+	// mode's (none), and the handler it declares is CHMU's.
+	c.SetPSL(modePSL(registers.User))
+
+	const prev = 0x2000
+
+	putLongword(t, env, prev, 0xFFFFFFFF)
+
+	if st, err := serviceSysDclcmh(env, []uint32{0x3000, prev, 0}); err != nil || st != ssNormal {
+		t.Fatalf("$DCLCMH = %#x, %v", st, err)
+	}
+
+	if got, _ := env.mem.LoadLongword(c, prev); got != 0 {
+		t.Errorf("$DCLCMH from user mode reports a previous handler of %#x, want 0", got)
+	}
+
+	if s, u := env.ChangeModeHandler(registers.Supervisor), env.ChangeModeHandler(registers.User); s != 0x80001234 || u != 0x3000 {
+		t.Errorf("handlers: supervisor %#x, user %#x; want 0x80001234 and 0x3000", s, u)
+	}
+
+	// Image rundown forgets the user-mode handler and keeps the
+	// supervisor-mode one.
+	env.cancelUserChangeMode()
+
+	if s, u := env.ChangeModeHandler(registers.Supervisor), env.ChangeModeHandler(registers.User); s != 0x80001234 || u != 0 {
+		t.Errorf("after rundown: supervisor %#x, user %#x; want 0x80001234 and 0", s, u)
+	}
+}
+
+// TestExitFromChangeMode: the trap's frame is rewritten so that the
+// handler's REI leaves the image at its exit, in user mode with no flag.
+func TestExitFromChangeMode(t *testing.T) {
+	env, _ := fixture()
+	c := env.cpu
+
+	const frame = 0x6000
+
+	putLongword(t, env, frame, 0x50)         // the change mode code
+	putLongword(t, env, frame+4, 0x4321)     // the PC after the CHMS
+	putLongword(t, env, frame+8, 0x03C0001F) // the image's PSL, flags set
+
+	if err := env.ExitFromChangeMode(frame, 0x5000); err != nil {
+		t.Fatal(err)
+	}
+
+	code, _ := env.mem.LoadLongword(c, frame)
+	pc, _ := env.mem.LoadLongword(c, frame+4)
+	psl, _ := env.mem.LoadLongword(c, frame+8)
+
+	if code != 0x50 || pc != 0x5000 || psl != 0x03C00000 {
+		t.Errorf("the frame: code %#x, PC %#x, PSL %08X; want 0x50, 0x5000, 03C00000", code, pc, psl)
+	}
+
+	if err := env.ExitFromChangeMode(0xFFFFFF00, 0x5000); err == nil {
+		t.Error("a frame at no memory was written")
+	}
+}
+
+// TestEngineError_changeMode: a shim's ChangeModeRequest becomes the
+// engine's ChangeModeTrap.
+func TestEngineError_changeMode(t *testing.T) {
+	err := EngineError(&ChangeModeRequest{Mode: registers.Supervisor, Code: 0x50})
+
+	trap, ok := err.(*cpu.ChangeModeTrap)
+	if !ok || trap.Mode != registers.Supervisor || trap.Code != 0x50 {
+		t.Errorf("EngineError = %#v, want a supervisor-mode ChangeModeTrap with code 0x50", err)
 	}
 }

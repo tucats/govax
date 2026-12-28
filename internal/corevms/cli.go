@@ -55,8 +55,10 @@ type CLI interface {
 	// does (LIB$PAUSE): DCL reads commands at the Ctrl/Y level until
 	// CONTINUE, when it returns SS$_NORMAL for the routine to return.
 	// Otherwise (EXIT, STOP, a command that runs an image) the image
-	// ends, without its exit handlers: Pause returns ErrExit, or a
-	// CallRequest the routine returns as its own, which ends it.
+	// ends. Process 1's Pause reads there and then, and returns ErrExit
+	// to end the image. A command interpreter in supervisor mode is
+	// entered by a CHMS: its Pause returns a ChangeModeRequest, which
+	// the routine returns as its own.
 	Pause() (uint32, error)
 
 	// Attach gives the terminal to the process whose PID is pid

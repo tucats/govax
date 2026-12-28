@@ -78,7 +78,7 @@ func TestEmulChmxReturnsPastTheChmxInstruction(t *testing.T) {
 	if err := e.Step(); err != nil { // REI
 		t.Fatalf("Step (second REI): %v", err)
 	}
-	
+
 	if got := cpu.GPR(registers.PC); got != base+4 {
 		t.Fatalf("PC after second CHMK's handler returns = %#x, want %#x", got, uint32(base+4))
 	}
@@ -215,5 +215,94 @@ func TestChmuToDeclaredHandler(t *testing.T) {
 	cpu.SetGPR(registers.PC, base)
 	if err := e.Step(); !errors.Is(err, ErrNoExceptionHandler) {
 		t.Errorf("CHMU with no handler: Step = %v, want the console handler's report", err)
+	}
+}
+
+// TestXfcChangeModeTrap: a shim that returns a ChangeModeTrap ends its
+// XFC as a CHMS instruction ends. The trap goes to the supervisor-mode
+// change mode handler that the services name, on the supervisor stack,
+// with the code on top, then the PC of the instruction after the XFC,
+// then the PSL of the code that executed it. The handler starts with
+// none of that code's flags.
+func TestXfcChangeModeTrap(t *testing.T) {
+	e := newEngine()
+	cpu := e.cpu
+	services := &changeModeServices{handlers: map[registers.AccessMode]uint32{registers.Supervisor: 0xA00}}
+	services.shimHandled = true
+	services.shimRC = 1
+	services.shimErr = &ChangeModeTrap{Mode: registers.Supervisor, Code: 0x50}
+	e.SetSystemServices(services)
+	putVector(t, e, ExcChangeModeS, 0xFFFFFFFF, 0)
+
+	// User mode, with the T bit, a trap enable, and condition codes set.
+	psl := cpu.PSL()
+	psl.SetCurMod(registers.User)
+	psl.SetPrvMod(registers.User)
+	psl.SetT(true)
+	psl.SetIV(true)
+	psl.SetN(true)
+	psl.SetC(true)
+	cpu.SetPSL(psl)
+	cpu.SetGPR(registers.SP, 0x5000)
+	cpu.SetPR(registers.SSP, 0x7000)
+	cpu.SetGPR(registers.R0, 64)
+
+	stepInstruction(t, e, 0xFC, 0x7D) // XFC #XFC$SHIM
+
+	if got := cpu.GPR(registers.PC); got != 0xA00 {
+		t.Fatalf("PC %#x, want the handler, 0xA00", got)
+	}
+
+	want := uint32(registers.Supervisor)<<24 | uint32(registers.User)<<22
+	if got := uint32(cpu.PSL()); got != want {
+		t.Errorf("the handler's PSL is %08X, want %08X: supervisor mode from user mode, and no flag", got, want)
+	}
+
+	sp := cpu.GPR(registers.SP)
+	if sp != 0x7000-12 || cpu.PR(registers.USP) != 0x5000 {
+		t.Errorf("SP %#x, USP %#x; want the supervisor stack at %#x and the user stack pointer kept at 0x5000",
+			sp, cpu.PR(registers.USP), 0x7000-12)
+	}
+
+	// The saved PSL is the interrupted code's, with TP set: the XFC ran
+	// with T set, and its trace trap comes after the handler's REI, as a
+	// traced CHMx's does.
+	wantSaved := psl
+	wantSaved.SetTP(true)
+
+	code, pc, saved := mustLongword(t, cpu, e.mem, sp), mustLongword(t, cpu, e.mem, sp+4), mustLongword(t, cpu, e.mem, sp+8)
+	if code != 0x50 || pc != base+2 || registers.PSL(saved) != wantSaved {
+		t.Errorf("the trap's frame: code %#x, PC %#x, PSL %08X; want 0x50, %#x, %08X", code, pc, saved, base+2, uint32(wantSaved))
+	}
+
+	// The shim's R0 is set before the trap, as for any shim.
+	if got := cpu.GPR(registers.R0); got != 1 {
+		t.Errorf("R0 %#x, want the shim's 1", got)
+	}
+}
+
+// TestXfcChangeModeTrapNoHandler: with no change mode handler declared,
+// the trap that a shim asks for is the condition that a CHMS with no
+// handler is (here, with no dispatcher, the console's report).
+func TestXfcChangeModeTrapNoHandler(t *testing.T) {
+	e := newEngine()
+	cpu := e.cpu
+	services := &changeModeServices{handlers: map[registers.AccessMode]uint32{}}
+	services.shimHandled = true
+	services.shimErr = &ChangeModeTrap{Mode: registers.Supervisor, Code: 7}
+	e.SetSystemServices(services)
+	putVector(t, e, ExcChangeModeS, 0xFFFFFFFF, 0)
+
+	psl := cpu.PSL()
+	psl.SetCurMod(registers.User)
+	psl.SetPrvMod(registers.User)
+	cpu.SetPSL(psl)
+	cpu.SetGPR(registers.SP, 0x5000)
+
+	putBytes(t, cpu, e.mem, base, 0xFC, 0x7D)
+	cpu.SetGPR(registers.PC, base)
+
+	if err := e.Step(); !errors.Is(err, ErrNoExceptionHandler) {
+		t.Errorf("Step = %v, want the console handler's report", err)
 	}
 }

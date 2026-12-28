@@ -4789,3 +4789,52 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     Ctrl/Y prompt (cases Y1 to Y3 of `testdata/mode210`), and govax does too, because
     DCL sets its AST aside while it reads.)*
 - **Status**: open (unconfirmed or govax's own).
+
+### [Phase 210] DCL in supervisor mode: choices without a probe
+
+- **Where**: `internal/dclshell` (`subcli.go`, `dclpause.go`, `dclcontroly.go`),
+  `internal/corevms` (`exit.go`, `ast.go`, `changemode.go`, and `leftStack` in
+  `condition.go`), and `internal/cpu` (`handlefault.go`, `xfc.go`). The decisions are in
+  `planning/PHASE-210 - DCL in supervisor mode.md`. The probe is `testdata/mode210`.
+- **What**:
+  - **Only LIB$PAUSE enters DCL through a CHMS.** On VMS, every callback of an image
+    reaches DCL through a CHMS. In govax, the callbacks that read or change the state of
+    DCL (symbols, the control keys, the command to chain to) remain Go code in the mode
+    of the image. A program sees one difference: a CHMS of its own is always answered
+    with CLI$_INVREQTYP. VMS 7.1 returned that status for the code `^X1234` (cases C1 and
+    C4). The answer of VMS for other codes, and for a valid request, was not probed.
+  - **EXIT at the prompt of LIB$PAUSE** lets the image exit, and its exit handlers are
+    called with SS$_CLIFRCEXT, as after a Ctrl/Y. The probe image of `testdata/lib57`
+    declared no exit handler, so this is not confirmed. `$STATUS` is SS$_NORMAL
+    afterward, as on VMS 7.1 (case I3 of lib57).
+  - **STOP at the Ctrl/Y level of a procedure** keeps `$STATUS` when a Ctrl/Y interrupted
+    the image. VMS 7.1 leaves SS$_NORMAL at command level 0 (case Y1) and at the prompt
+    of LIB$PAUSE in a procedure (case I6 of lib57). This remaining case was not probed.
+  - **EXIT at an image whose stack pointer addresses no memory** ends the image with the
+    access violation of its call of `$EXIT`, and `$STATUS` is kept. VMS was probed with
+    STOP only (case Y2).
+  - **A search for a condition handler in supervisor mode** looks only at frames on the
+    supervisor stack. Where VMS ends such a search is not confirmed. The VMS DCL has
+    condition handlers of its own in its frames.
+  - **The new PSL of an exception.** A change mode handler that a process declared, and
+    an inner mode that is entered for an AST, start with a PSL that has none of the flags
+    of the interrupted code. For every other exception that `HandleFault` delivers
+    through an SCB vector, only T and TP are cleared. The condition codes, DV, FU, IV,
+    and FPD of the interrupted code remain set in the PSL of the handler. This is a
+    suspected difference from the VAX architecture, and it is to be checked against the
+    exception sequence in the VAX Architecture Reference Manual. Only the handlers of
+    the microkernel are reached through such a vector.
+  - **`$CANEXH`** for a handler that `$EXIT` has already taken from the list returns
+    SS$_NOHANDLER, and the handler is still called. This was not probed.
+  - **Known differences from the probe.** An image in a session starts with 1 call frame
+    above its own, and VMS shows 2 (`ENTRY FRAMES`). A traced image that exits receives 2
+    trace traps, and VMS delivers 7 (case T1), because the govax `$EXIT` is one
+    instruction.
+    `$EXIT` with no usable stack ends the image with the status of the access violation
+    (case X5), and VMS ends it with two failures that depend on the contents of the
+    stack.
+  - **Process 1 of a single-user govax** does not yet follow the model. Its DCL runs on
+    the goroutine of the engine, and its image is called from the frame of the console.
+    EXIT at its Ctrl/Y prompt calls no exit handler, a CHMS from its image is the
+    condition SS$_CMODSUPR, and LIB$PAUSE reads the Ctrl/Y level from its own Go routine.
+- **Status**: open (unconfirmed or govax's own).

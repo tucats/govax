@@ -1,6 +1,9 @@
 package dclshell
 
-import "github.com/tucats/govax/internal/corevms"
+import (
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/registers"
+)
 
 // LIB$PAUSE (docs/planning/PHASE-57, "PAUSE"; the 5.0 manual's LIB-299): an image
 // asks to be paused and to give DCL the terminal, as a Ctrl/Y typed at
@@ -9,11 +12,12 @@ import "github.com/tucats/govax/internal/corevms"
 // ordinary prompt:
 //
 //   - CONTINUE resumes the image: LIB$PAUSE returns SS$_NORMAL.
-//   - EXIT and STOP end the image, without its exit handlers, as a
-//     Ctrl/Y's EXIT does; in a procedure they end every procedure, as at
-//     the Ctrl/Y level. The image's status, $STATUS after it, is
-//     SS$_NORMAL (VMS V7.1). After CONTINUE at command level 0, the
-//     image's own status doesn't become $STATUS (VMS V7.1:
+//   - EXIT and STOP end the image; in a procedure they end every
+//     procedure, as at the Ctrl/Y level. STOP calls none of the image's
+//     exit handlers. EXIT lets the image exit, its handlers called, in a
+//     session or a subprocess, and calls none in process 1. $STATUS
+//     after either is SS$_NORMAL (VMS V7.1). After CONTINUE at command
+//     level 0, the image's own status doesn't become $STATUS (VMS V7.1:
 //     pauseContinued).
 //   - A command that would run an image, a procedure, or a SPAWN ends
 //     the image first, then runs: at level 0 once the command that ran
@@ -24,17 +28,32 @@ import "github.com/tucats/govax/internal/corevms"
 //   - Any other command runs with the image paused, in the context of
 //     the level that ran it.
 //
-// The image isn't run down while DCL reads: the shim ends it once DCL
-// has done (corevms.ErrExit), as $EXIT would, and the run that started
-// it runs it down. In process 1 the shim runs on the console's own
-// goroutine, so DCL reads there and then (pauseProcessOne). In a
-// subprocess, whose DCL runs on a goroutine of its own in supervisor
-// mode, the shim queues the CLI's Ctrl/Y AST (subcli.go), marked as a
-// pause, and returns SS$_NORMAL. The process takes the AST before its
-// next instruction, since a supervisor-mode AST interrupts user mode at
-// once: its shim hands the interpreter the CPU, which reads the level
-// (imageInterrupted), and the AST returns, LIB$PAUSE's caller going on
-// with SS$_NORMAL, or ends the image.
+// The image isn't run down while DCL reads. In process 1 the shim ends
+// it once DCL has done (corevms.ErrExit), as $EXIT would, and the run
+// that started it runs it down. There the shim runs on the console's own
+// goroutine, so DCL reads there and then (pauseProcessOne).
+//
+// In a session or a subprocess, DCL is supervisor-mode code that runs
+// from its stub on the supervisor stack, and LIB$PAUSE, which an image
+// calls in user mode, enters it as a callback enters VMS's DCL: by a
+// CHMS, the architecture's way from user mode to supervisor mode. The
+// routine's XFC ends as a CHMS instruction would (corevms's
+// ChangeModeRequest), and the trap goes to the change mode handler that
+// the stub declared when it started (subcli.go's chms). The handler's
+// shim hands the interpreter the CPU, which reads the level
+// (imageInterrupted) with the image stopped beneath the trap's frame on
+// the supervisor stack. CONTINUE returns from the handler by REI, and
+// LIB$PAUSE's caller goes on with SS$_NORMAL. EXIT makes the REI return
+// to the image's exit, its exit handlers called (unconfirmed for a
+// pause: the probe's image declared none), and STOP ends the image
+// there. $STATUS is SS$_NORMAL after either.
+//
+// The trap carries nothing that the handler trusts. Any program can
+// execute a CHMS, with any code, and VMS's DCL answers one that it has
+// no request for with CLI$_INVREQTYP in R0 (testdata/mode210's C1). So
+// what makes a trap a pause is a mark that LIB$PAUSE's Go routine sets
+// as it asks for the trap (pauseRequested), which no instruction of an
+// image's can set.
 //
 // VMS V7.1 showed nothing before the prompt, read the terminal in a
 // procedure too, and paused with SET NOCONTROL=Y in effect
@@ -71,12 +90,12 @@ func (c *Interpreter) pauseProcessOne() (uint32, error) {
 	return ssControlY, corevms.ErrExit
 }
 
-// pause is LIB$PAUSE in cli's process (see above): the CLI's Ctrl/Y AST
-// is queued, marked as a pause, so the shim of its routine hands the
-// interpreter the CPU to read the Ctrl/Y level. A CLI that isn't
-// interactive does nothing (SS$_NORMAL), and so does a pause while a
-// Ctrl/Y's AST is queued, which reads the Ctrl/Y level itself once the
-// process takes it.
+// pause is LIB$PAUSE in cli's process (see above): it asks for a CHMS
+// trap, which takes the process to the CLI's change mode handler, whose
+// shim hands the interpreter the CPU to read the Ctrl/Y level. A CLI
+// that isn't interactive does nothing (SS$_NORMAL), and so does a pause
+// while a Ctrl/Y's AST is queued, which reads the Ctrl/Y level itself
+// once the process takes it.
 func (cli *subprocessCLI) pause() (uint32, error) {
 	switch {
 	case cli.login && cli.input != nil && !cli.input.Interactive():
@@ -85,9 +104,7 @@ func (cli *subprocessCLI) pause() (uint32, error) {
 		return ssNormal, nil
 	}
 
-	cli.controlYAST = astQueued
-	cli.pausing = true
-	cli.env.QueueCLIAST(cli.stub + cliStubControlY)
+	cli.pauseRequested = true
 
-	return ssNormal, nil
+	return ssNormal, &corevms.ChangeModeRequest{Mode: registers.Supervisor, Code: cliPauseCode}
 }

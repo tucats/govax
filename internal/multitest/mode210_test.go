@@ -143,7 +143,7 @@ func mode210DryRun(t *testing.T, name string, system bool, settings map[string]s
 	}
 
 	// The Ctrl/Y cases, as VMS 7.1 answered them. yCase is one case's
-	// part of the capture.
+	// part of the capture (the change mode cases use it too).
 	yCase := func(name string) string {
 		_, text, _ := strings.Cut(res.Capture, "CASE "+name+" \"")
 		text, _, _ = strings.Cut(text, "END CASE "+name)
@@ -175,6 +175,27 @@ func mode210DryRun(t *testing.T, name string, system bool, settings map[string]s
 
 	if called := strings.Contains(y3, "EXITHANDLER status 00000980"); called != system {
 		t.Errorf("Y3: the exit handler called with SS$_CLIFRCEXT: %v, want %v", called, system)
+	}
+
+	// C1 and C4: a CHMS that the program executes. In a session it
+	// reaches DCL's change mode handler, which answers CLI$_INVREQTYP in
+	// R0, and the program goes on; the program's own user-mode handler
+	// isn't called (C4's R0 is the status of the write before it).
+	// (Process 1 of a single-user govax has no such handler, and the
+	// CHMS is still the condition SS$_CMODSUPR.)
+	c1, c4 := yCase("C1"), yCase("C4")
+
+	if system {
+		if !strings.Contains(c1, "RETURNED R0 00038822") || strings.Contains(c1, "CMODSUPR") {
+			t.Error("C1: the CHMS wasn't answered with CLI$_INVREQTYP")
+		}
+
+		if !strings.Contains(c4, "CMH calls 0 code 00000000") || !strings.Contains(c4, "RETURNED R0 00000001") ||
+			strings.Contains(c4, "CMODSUPR") {
+			t.Error("C4: the CHMS wasn't answered by DCL, with the user-mode handler not called")
+		}
+	} else if !strings.Contains(c1, "CMODSUPR") || !strings.Contains(c4, "CMODSUPR") {
+		t.Error("C1 and C4: process 1's CHMS wasn't SS$_CMODSUPR")
 	}
 
 	if t.Failed() {

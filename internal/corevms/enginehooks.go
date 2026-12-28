@@ -121,12 +121,18 @@ func (h EngineHooks) ChangeModeHandler(mode registers.AccessMode) uint32 {
 // SYS$CLI request) into cpu.ErrHalted, ErrWait (a service waiting for an
 // event flag, docs/planning/PHASE-26 - more system services.md) into
 // cpu.ErrServiceWait, ErrExit (the image has exited) into cpu.ErrImageExit, and
-// $EXIT's CallRequest (call an exit handler) into a cpu.ServiceCall. Any other
-// error is unchanged.
+// $EXIT's CallRequest (call an exit handler) into a cpu.ServiceCall, and
+// a ChangeModeRequest into a cpu.ChangeModeTrap. Any other error is
+// unchanged.
 func EngineError(err error) error {
-	var call *CallRequest
+	var (
+		call *CallRequest
+		trap *ChangeModeRequest
+	)
 
 	switch {
+	case errors.As(err, &trap):
+		return &cpu.ChangeModeTrap{Mode: trap.Mode, Code: trap.Code}
 	case errors.Is(err, ErrHalt):
 		return cpu.ErrHalted
 	case errors.Is(err, ErrWait):

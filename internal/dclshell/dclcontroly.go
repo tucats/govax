@@ -471,12 +471,23 @@ func (c *Interpreter) imageInterrupted(cli *subprocessCLI) cliYield {
 		return ended
 	}
 
-	// LIB$PAUSE's call of the AST's routine reads the Ctrl/Y level at
-	// any command level (dclpause.go).
+	// LIB$PAUSE's trap reads the Ctrl/Y level at any command level
+	// (dclpause.go). CONTINUE at command level 0 is remembered for the
+	// image's end, and EXIT or STOP for the status that they leave.
 	if cli.pausing {
 		cli.pausing = false
 
-		return read(c.currentLevel(), true)
+		level := c.currentLevel()
+
+		y := read(level, true)
+		if y.kind == yieldContinue {
+			c.pauseContinued = level == nil
+		} else {
+			c.pauseContinued = false
+			cli.pauseEnded = true
+		}
+
+		return y
 	}
 
 	// Outside a procedure, DCL reads the Ctrl/Y level at command level
@@ -954,14 +965,22 @@ func (c *Interpreter) stopCommand(r *dcl.Result) error {
 		return nil
 	}
 
-	c.keepStatus()
-
 	// In a procedure's Ctrl/Y level too, STOP ends the interrupted image
-	// with no exit handler called.
+	// with no exit handler called. At LIB$PAUSE's level in a procedure,
+	// $STATUS is SS$_NORMAL afterwards, as at command level 0 (VMS V7.1,
+	// testdata/lib57's I6).
 	if prompt != nil {
 		prompt.stop = true
+
+		if prompt.pause {
+			c.SetCommandStatus(ssNormal, nil)
+			c.stopProcedures(procedureExit{status: ssNormal})
+
+			return nil
+		}
 	}
 
+	c.keepStatus()
 	c.stopProcedures(procedureExit{status: c.status, cause: c.statusErr})
 
 	return nil

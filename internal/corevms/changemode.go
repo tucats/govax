@@ -38,7 +38,11 @@ import (
 // (cpu.ChangeModeDispatcher). The handlers
 // are kept in Go, not in P1 (CTL$GL_CMSUPR and CTL$GL_CMUSER on VMS).
 // Image rundown forgets the user-mode one; the supervisor-mode one lasts
-// as long as the process (the book's 21.3, step 16).
+// as long as the process (the book's 21.3, step 16). A command
+// interpreter declares the supervisor-mode one when it starts
+// (SetChangeModeHandler), and a handler that a process declared starts
+// with a PSL of its own, none of the interrupted code's flags in it
+// (cpu.Engine.HandleFault).
 //
 // A type of 1 declares a *compatibility mode* handler, for PDP-11 code.
 // govax has no compatibility mode, so it's kept, reported to the next
@@ -137,6 +141,48 @@ func serviceSysDclcmh(env *Environment, argv []uint32) (uint32, error) {
 	*slot = addres
 
 	return ssNormal, nil
+}
+
+// ChangeModeRequest is the error a shim returns to end as a change mode
+// instruction ends, with the trap to mode's handler and the change mode
+// code Code (cpu.ChangeModeTrap). LIB$PAUSE enters the command
+// interpreter this way, by a CHMS (internal/dclshell's dclpause.go).
+type ChangeModeRequest struct {
+	Mode registers.AccessMode
+	Code uint32
+}
+
+func (r *ChangeModeRequest) Error() string { return "corevms: a change mode trap was not taken" }
+
+// SetChangeModeHandler makes handler the change mode handler of mode
+// (supervisor or user), as $DCLCMH called from that mode would. A
+// command interpreter declares its supervisor-mode handler this way when
+// it starts, as VMS's DCL does: a CHMS that an image executes then
+// reaches the interpreter, in supervisor mode, on the supervisor stack.
+// The supervisor-mode handler lasts as long as the process.
+func (env *Environment) SetChangeModeHandler(mode registers.AccessMode, handler uint32) {
+	if mode >= registers.Supervisor && mode <= registers.User {
+		env.Process.changeModeHandlers[mode] = handler
+	}
+}
+
+// ExitFromChangeMode makes the return of a change mode handler the exit
+// of the image that executed the CHMx: frame is the trap's frame as the
+// handler has it (the change mode code, the PC, the PSL), and its PC
+// becomes pc, the image driver's call of $EXIT (ImageDriverReturn), in
+// user mode with every flag clear. The handler's REI then leaves the
+// image at that call, with whatever the handler has in R0 as the status,
+// and the image exits as any image does, its exit handlers called. That
+// is DCL's EXIT at the prompt of an image that LIB$PAUSE paused. An
+// error means the frame couldn't be written.
+func (env *Environment) ExitFromChangeMode(frame, pc uint32) error {
+	psl := uint32(registers.User)<<24 | uint32(registers.User)<<22
+
+	if err := env.mem.StoreLongword(env.cpu, frame+4, pc); err != nil {
+		return err
+	}
+
+	return env.mem.StoreLongword(env.cpu, frame+8, psl)
 }
 
 // ChangeModeHandler returns the handler $DCLCMH declared for CHMS (mode

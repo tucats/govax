@@ -345,7 +345,7 @@ closed two of those and added three.
 | --- | --- | --- |
 | G17 | An exit handler that an exit handler declares is called next. VMS calls it last: `$EXIT` takes the list as it stands, calls those handlers, and then looks at the list again (E2). | Subtask 4, with `$EXIT`'s search *(Done.)* |
 | G18 | STOP at the Ctrl/Y prompt keeps the `$STATUS` of the command before. VMS leaves `%X00000001` (Y1, Y2, Y4). | Subtask 6 *(Done.)* |
-| G19 | CHMS from an image under DCL is SS$_CMODSUPR. On VMS it reaches DCL's change mode handler, which answers a code it doesn't know with CLI$_INVREQTYP in R0 and returns to the image (C1, C4). | Subtask 7 |
+| G19 | CHMS from an image under DCL is SS$_CMODSUPR. On VMS it reaches DCL's change mode handler, which answers a code it doesn't know with CLI$_INVREQTYP in R0 and returns to the image (C1, C4). | Subtask 7 *(Done for a session and a subprocess; process 1 is subtask 9's.)* |
 
 Three more answers bear on the decisions and are no gap of their own.
 EXIT at the Ctrl/Y prompt gives the image's exit handlers the status
@@ -690,7 +690,7 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
    EXIT, and DEBUG at the Ctrl/Y level, a Ctrl/Y typed before the
    image began, an image with no stack interrupted, and the removal of
    the special AST rules.
-7. **Entering DCL from an image** (Decisions 9 and 10): the change
+7. **Entering DCL from an image** (done 2026-12-28) (Decisions 9 and 10): the change
    mode handler, LIB$PAUSE through CHMS, and the bound on a search for
    a handler in supervisor mode.
 8. **Rundown against the VMS list, and the random test** (Decision
@@ -1082,11 +1082,82 @@ New, by subtask:
     DEVIATIONS.md (the Phase 50, 51, 149, and 209 entries' bullets,
     resolved) say how it works now.
 
+- 2026-12-28: subtask 7. Entering DCL from an image (Decisions 9 and
+  10; G7, G10, and G19 closed for a session and a subprocess).
+  - **DCL's change mode handler.** The stub gains a fourth routine,
+    `chms` (MOVL, the shim's XFC, `ADDL2 #4,SP`, REI: a trap enters it,
+    so it has no entry mask), which the CLI declares as supervisor
+    mode's change mode handler when it starts
+    (`corevms.SetChangeModeHandler`). The engine already delivered a
+    CHMS to a declared handler as the hardware does. `fromStub` knows
+    the fourth XFC.
+  - **G19.** A CHMS that a program executes is answered with
+    CLI$_INVREQTYP in R0 and the program goes on, whatever the code
+    (`changeModeRequest`). The probe's C1 and C4 are VMS's line for
+    line in a session (`RETURNED R0 00038822`; C4's user-mode handler
+    not called).
+  - **LIB$PAUSE through CHMS** (G7). Its Go routine, in user mode,
+    marks the request (`pauseRequested`) and returns a
+    `corevms.ChangeModeRequest`. `EngineError` makes that a
+    `cpu.ChangeModeTrap`, and `emulXfc` ends the XFC as `emulChmx` ends
+    a CHMS: the trap's PC is the instruction after the XFC. The
+    handler's shim hands the interpreter the CPU, with the image
+    stopped beneath the trap's frame on the supervisor stack.
+    CONTINUE returns by the handler's REI. EXIT rewrites the frame's PC
+    and PSL (`ExitFromChangeMode`) so that the REI is the image's
+    `$EXIT`. STOP ends the image there. The queued AST marked as a
+    pause is gone. What makes a trap a pause is the mark, which only
+    Go sets, in the instruction that takes the trap: a program's own
+    CHMS with the same code is answered like any other. Nothing that
+    an image supplied is read in supervisor mode (Decision 9's rule).
+  - **Only LIB$PAUSE** (Question 3, as recommended). LIB$ATTACH and a
+    waiting LIB$SPAWN give the terminal away and wait in the image's
+    own mode. They read no commands in this process.
+  - **LIB$PAUSE's statuses in a session** (owed from subtask 6) are
+    VMS 7.1's (`testdata/lib57`): after CONTINUE at level 0 the image's
+    end keeps `$STATUS` (I1), EXIT and STOP leave SS$_NORMAL (I2, I3),
+    and STOP in a procedure does too (I6, which process 1 gains with
+    it, since `stopCommand` is shared).
+  - **G10.** `leftStack`: a condition raised in supervisor mode is
+    searched for in frames between the user stack's top and
+    `SupervisorStackTop` only, whatever FP it began with. The AST
+    routine's saved FP and the change mode handler's FP are the
+    image's.
+  - **G9 for a change mode trap.** A handler that a process declared
+    starts without the interrupted code's condition codes, trap
+    enables, and FPD (`HandleFault`, `changeModeCleared`). Every other
+    exception still clears T and TP only, which DEVIATIONS.md's new
+    Phase 210 entry lists as a suspected difference from the
+    architecture, to check against the Architecture Reference Manual.
+  - **Process 1 of a single-user govax** has no stub: its LIB$PAUSE
+    reads from its Go routine as before, and its CHMS is still
+    SS$_CMODSUPR. Subtask 9's.
+  - **Unconfirmed.** Which CHMS code VMS's callbacks use, and DCL's
+    answer to a code or a request other than the probe's. That EXIT at
+    a pause calls the image's exit handlers (lib57's image declared
+    none).
+  - **Tests.** cpu: `TestXfcChangeModeTrap` (the frame, the handler's
+    PSL, TP kept for a traced XFC), `TestXfcChangeModeTrapNoHandler`.
+    corevms: `TestLeftStack`,
+    `TestSrchandler_supervisorModeLeavesUserFrames`,
+    `TestSetChangeModeHandler` (a program's `$DCLCMH` neither sees nor
+    replaces DCL's handler, and rundown keeps it),
+    `TestExitFromChangeMode`, `TestEngineError_changeMode`. multitest:
+    `TestPause210`, a session with paging off and on: a CHMS with the
+    probe's code, with LIB$PAUSE's code, and with no stack; LIB$PAUSE
+    answered with CONTINUE, STOP, EXIT, and another image's RUN, in a
+    procedure, traced, and in a subprocess; then DCL's context.
+    `TestMode210DryRun` holds C1 and C4.
+  - VAX-VMS-INTERNALS.md (7.11's stub and "A CHMS from an image", 10.7's
+    change mode handlers and the search's bound), MODE-STACKS.md, and
+    DEVIATIONS.md (a Phase 210 entry: the phase's choices without a
+    probe, the known differences, what process 1 still lacks).
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 to 6 are done. Subtask 7, entering
-  DCL from an image (CHMS), is next. It also owes LIB$PAUSE's three
-  statuses in a session (the log's entry for subtask 6).
+- The design is accepted. Subtasks 1 to 7 are done. Subtask 8, rundown
+  against the VMS list and the random test, is next, and after it the
+  decision about option C.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.
 - Process 1 of a single-user govax is as it was (its DCL on the
   engine's goroutine, its image called from the console's frame, its

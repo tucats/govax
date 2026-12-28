@@ -897,7 +897,20 @@ const searchSlice = 128
 // rehearsal found the kernel stack left 4 bytes off). The Internals
 // book's search (4.3.2) is of "the stack of the access mode" the
 // condition is reported to; where VMS ends it is unconfirmed.
+//
+// Supervisor mode's stack is in P1, between the user stack's high end
+// and SupervisorStackTop (regions.go), and its rule is stricter: a frame
+// anywhere else is not searched, whatever FP the condition began with.
+// A command interpreter's AST routine has the interrupted image's frame
+// as its saved FP, and its change mode handler, which a trap enters,
+// runs with the image's own FP. A fault in either would otherwise call
+// the image's condition handlers in supervisor mode
+// (docs/planning/PHASE-210 - DCL in supervisor mode.md, Decision 10).
 func (d *conditionDispatch) leftStack(frame uint32) bool {
+	if d.mode == registers.Supervisor {
+		return frame < UserStackTop || frame >= SupervisorStackTop
+	}
+
 	return d.mode < registers.User && d.startFP >= s0Base && frame < s0Base
 }
 
