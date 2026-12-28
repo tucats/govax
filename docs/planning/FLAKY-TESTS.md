@@ -96,6 +96,12 @@ look needs the message more than anything.
     then hangs, the question is what govax does with a key typed
     there, and typing the Return and the key together answers it at
     once (`TestConsoleKeyBeforeImage`).
+  - Two systems in one test keep two clocks, and a test's system
+    counts its instructions into time: the one that runs more gains on
+    the other, by minutes. A test that compares two systems on
+    anything dated gives both one clock (`selectionClock`); a test
+    that asks about TODAY at all can take a clock of its own
+    (`System.Clock`).
   - A big probe's one failing case is run alone (a
     `termscript.Selection`), seconds in place of minutes, before any
     stress.
@@ -104,13 +110,21 @@ look needs the message more than anything.
 
 | Test | Failure | Seen | Notes |
 | --- | --- | --- | --- |
-| `internal/dclshr` `TestTypeSelection` | "TYPE [...]*.TXT/SINCE:" and "TYPE [...]*.TXT/MODIFIED/SINCE=TODAY:": TYPE.EXE typed nothing where Go's TYPE typed the three files (`selection_test.go:100`) | 2026-12-20 23:59 | A run across midnight (Phase 200 subtask 7): the files were made before 00:00 and one of the two systems read TODAY after it. Passed alone at 00:00:05. The two TYPEs may read the day from different clocks (the VAX's and the host's); a fix would make the files' dates and TODAY one clock's, or keep the test off midnight. Since 2026-12-23 a volume's file dates are the system's clock (`rms/volclock.go`), the first half of that fix; open until a run across midnight passes. |
 | `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
 | `internal/sshline` `TestCloseLeavesSessions` | "read \"\", want \"still here\" in it" (`server_test.go:577`), after 0.13 s | 2026-12-27 | One of 60 copies of the whole package under `tools/flake` (Phase 208 subtask 3), before `forksafe`; none in 200 copies after. Never seen in a full run. Cause not known. |
 | `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
 
+- **`internal/dclshr` `TestTypeSelection`** ("TYPE [...]*.TXT/SINCE:"
+  and "/MODIFIED/SINCE=TODAY": TYPE.EXE typed nothing where Go's TYPE
+  typed the three files; 2026-12-20 23:59). The test's fault, and no
+  accident of the hour: its two systems count instructions into system
+  time, and the one that runs TYPE.EXE gains about 6 s a command on the
+  other, four minutes by the test's end, so any run in a day's last
+  minutes put a midnight between them. Both run on one clock of the
+  test's own (`selectionClock`). Reproduced by moving the systems'
+  clocks to 23:58:30. Fixed 2026-12-27 (Phase 208 subtask 14).
 - **`internal/console` `TestControlY_image`** ("ON CONTROL_Y: output
   \"\" ...; want \"done\\n\""; 2026-12-25) **and
   `TestSubprocessControlY_noControl`** (failed after 20.3 s;

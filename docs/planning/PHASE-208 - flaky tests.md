@@ -70,7 +70,7 @@ reproduced; the "Findings" below replace the guess.
 | 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer (**test**: it was; the key is typed when the image says it has begun) |
 | 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting (**test**); a paste begun as the page connects loses its beginning (**govax**, the page's); Chrome slow to start (**harness**) |
 | 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock (**test**); `TestCDPLost` an inherited connection (subtask 3's, presumed) |
-| 14 | dclshr `TestTypeSelection` | A run across midnight |
+| 14 | dclshr `TestTypeSelection` | A run across midnight (**test**: its two systems keep different time, minutes apart by the test's end, and any run in the day's last minutes put a midnight between them) |
 | 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
 
 Subtask 1 is this survey, the document, and `tools/flake` (done 2026-12-27).
@@ -850,6 +850,52 @@ open by the Chrome until it ended. The fake server's listener has been
 `forksafe`'s since then. The entry stays open in FLAKY-TESTS.md until
 full runs have gone without it.
 
+### Subtask 14: dclshr `TestTypeSelection` (done 2026-12-27)
+
+**Verdict: test.** Not a run across midnight by bad luck: any run that
+began in the last four minutes or so of a day failed.
+
+*The failure.* "TYPE [...]*.TXT/SINCE:" and "TYPE
+[...]*.TXT/MODIFIED/SINCE=TODAY": TYPE.EXE typed nothing where Go's
+TYPE typed the three files, in a run at 23:59 on 2026-12-20.
+
+*The test.* Two systems, one whose TYPE is TYPE.EXE and one whose TYPE
+is the Go handler, are given the same files and the same 37 commands,
+and each command's output is compared between them.
+
+*Cause.* The two systems keep different time. A test's system counts
+its instructions into system time (`cpu.Engine.SystemTime`: a
+millisecond a tick of instructions, from the host's time when the
+engine was made). Running TYPE.EXE is instructions; the Go handler is
+none. Measured: after 20 TYPE commands the first system's clock was
+117 s ahead of the host's, about 6 s a command, and the second's was
+where it began. By the end of the list the first is some four minutes
+ahead. In a run that begins in the day's last minutes, the first
+system passes midnight partway down the list and the second doesn't:
+its files, made "yesterday", are not since TODAY. The recorded failure
+has it: only the commands that ask about TODAY, from the seventeenth
+on, at 23:59.
+
+*Reproduced* by moving each system's own clock to 23:58:30: the test
+failed at `/MODIFIED/SINCE=TODAY`.
+
+*Fix.* Both systems run on one clock of the test's own
+(`selectionClock`: noon of a day of its own, moving with the host's
+time), which dates the files they make too. No midnight comes in the
+test, whatever the host's time.
+
+*Not a fault of govax's.* That the instruction-count clock runs ahead
+of the host's is its design (deterministic timers); an interactive
+govax and every multiuser system run on the host's clock.
+
+*Looked at (rule 4).* dclshr's other pairs of systems (`host_test.go`:
+TOMORROW and YESTERDAY against host files) choose the same on either
+side of a midnight, by their commands. A test of one system that makes
+files and asks `/SINCE` at once has a midnight's window too, but of
+the emulated time between the two, milliseconds, since a volume's
+files are dated by the system's clock (`rms/volclock.go`, 2026-12-23):
+left, as the hazard every test with a date in it has.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -917,3 +963,8 @@ full runs have gone without it.
   images now say when they have begun, and the key is typed then.
   `TestLibraryWaitCtrlC`'s key is held; and the piped console holds its
   Ctrl/C, subtask 9's fault in the other front end.
+- **2026-12-27, subtask 14.** `TestTypeSelection`: the test's fault.
+  Its two systems count instructions into time, and the one that runs
+  TYPE.EXE gains about 6 s a command on the other: four minutes by the
+  test's end, so any run in a day's last minutes had a midnight between
+  them. Both now run on one clock of the test's own.

@@ -3,8 +3,10 @@ package dclshr_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // selectionFiles makes [TEST]A.TXT, B.TXT, and [TEST.SUB]C.TXT on s,
@@ -20,16 +22,42 @@ func selectionFiles(s *consoletest.System) {
 // selectionSystems are two systems with selectionFiles: one whose TYPE
 // is TYPE.EXE, and one whose TYPE is govax's Go handler, the file
 // selection qualifiers' rules as Phase 139 matched them to VMS 7.1.
+//
+// Both run on one clock of the test's own (selectionClock). Left to
+// themselves they keep different time: each counts its instructions
+// into system time (cpu.Engine.SystemTime), and every TYPE.EXE the first
+// system runs moves its clock on by about six seconds, so by the end of
+// TestTypeSelection it is some four minutes ahead of the second's. In a
+// run that began in the last minutes of a day, the first system passed
+// midnight partway down the list and the second didn't, and the
+// commands that ask about TODAY chose differently: "TYPE.EXE typed
+// nothing where Go's TYPE typed the three files".
 func selectionSystems(t *testing.T) (image, handler *consoletest.System) {
 	t.Helper()
 
+	clock := selectionClock()
+
 	image = typeSystem(t)
+	image.Console.RTL.System.Clock = clock
 	selectionFiles(image)
 
 	handler = handlerSystem(t)
+	handler.Console.RTL.System.Clock = clock
 	selectionFiles(handler)
 
 	return image, handler
+}
+
+// selectionClock is a system clock for a test whose commands ask about
+// TODAY, TOMORROW, and YESTERDAY: noon of a day of the test's own, moving
+// on with the host's time from when it was made. The files a system
+// makes are dated by it too (rms's volclock.go), and no midnight comes
+// in a test's few seconds, whatever the host's time of day.
+func selectionClock() func() uint64 {
+	noon := time.Date(2026, time.June, 15, 12, 0, 0, 0, time.Local)
+	began := time.Now()
+
+	return func() uint64 { return vmsdef.Time(noon.Add(time.Since(began))) }
 }
 
 // TestTypeSelection: DCLSHR's file selection qualifiers choose the files
