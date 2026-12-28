@@ -392,9 +392,17 @@ the image, whose registers the machine keeps
 `testdata/dbgcmd`'s `call.dlg`, by both debugger session oracles. The
 doc's "Where things stand" lists what is still
 open. The branch was merged into main 2026-12-28, at the author's word.
-PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
-security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
-the next ideas.
+Phase 211 (a deviations round: DEVIATIONS.md read against the code, its
+stale entries marked or moved, eight small fixes where VMS's answer is
+already on record, the lexical functions read against the DCL
+Dictionary, and probes at the simh VAX, `testdata/mar211` and
+`testdata/svc211` first) was planned 2026-12-28; its doc is
+`docs/planning/PHASE-211 - deviations round.md`, with the survey, the
+decisions, the questions for the author, and seventeen subtasks.
+PLAN.md's candidate phases (Go commands on an image's footing, the node
+in device names, process quotas charged, a debugger round, origin marks,
+CHECKSUM, foreign mounts, `$INIT_VOL`, security auditing, VMS's virtual
+terminals, SHUTDOWN.COM by hand) are the next ideas.
 Before it came PL/I (Phases
 119–137, done 2026-12-03; Phase 119's doc has the survey, decisions, and phase list;
 "PL/I" in prose, "PLI" in file names).

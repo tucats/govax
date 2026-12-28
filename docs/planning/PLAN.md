@@ -260,6 +260,7 @@ questions, and a progress log extended as that phase is worked.
 | 208 | [PHASE-208 - flaky tests](PHASE-208%20-%20flaky%20tests.md) | The tests that fail under the full suite's load and pass alone, run to ground one at a time: whether the fault is govax's, the test support's, or the test's, with each cause fixed where it is; `tools/flake`, one test run many times under stress; ten faults of govax's found and fixed, each an order of two steps a busy host could come between — begun and done 2026-12-27 |
 | 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Subtask 2 (done 2026-12-27): a Go error in something govax did for a process's outer-mode code ends that process's image with `SS$_BUGCHECK`, the text told to the console and the host log (`machine/processfailure.go`). Subtask 3 (done 2026-12-27): an error in the search for a condition handler goes to the last chance handler, as VMS 7.1 does it (`testdata/cond209`). Subtask 4 (done 2026-12-27): the rest of the survey. Subtask 5 (done 2026-12-28): a random test, `TestProcessAbuseRandom209`, and the six faults it found (the user stack and PSL after an image, a search or unwind round a chain of frames that never ends, a forged PSL at an AST's exit, a program deaf to Ctrl/Y). Subtask 6 (done 2026-12-28): SECURITY.md's Survey 7, Appendix H. Done 2026-12-28, with the author's hands-on check. |
 | 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1 (VMS 7.1's 32 pages that end at `7FFED800`, `URSW`, owned by supervisor mode), an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for LIB$PAUSE, process 1 of single-user govax on the same footing; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed; F1 (an image could execute the CLI's own shim) fixed; held to the probe `testdata/mode210` by multitest's `TestMode210Oracle`; SECURITY.md's Survey 8; the debugger's CALL, and SPAWN at the Ctrl/Y level, returning to process 1's stopped image, CALL held to VMS's log `testdata/dbgcmd`'s `call.dlg` — proposed, reviewed, and accepted 2026-12-28 on the branch `phase-210-plan`, subtasks 1 to 12 done the same day, with the author's hands-on check |
+| 211 | [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md) | DEVIATIONS.md made shorter and truer: the entries that later phases overtook marked or moved; eight small fixes where VMS's answer is already on record (an exception's new PSL, DISALLOW's `%DCL-W-CONFLICT`, DCL's OPEN of a mailbox, a utility's `/OUTPUT` to a printer, `COPY SYS$INPUT` in a procedure, a login's working set, a second volume with a mounted label, the NULs before a prompt), the lexical functions read against the DCL Dictionary; two probes at the simh VAX, MACRO fixtures (`testdata/mar211`) and services (`testdata/svc211`), and three more held for review — planned 2026-12-28 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3872,10 +3873,69 @@ branch `phase-210-plan`.
   driver moved from S0 to a page of each process's own P1,
   `corevms.ImageDriverPage`.)
 
+## A deviations round (Phase 211, planned 2026-12-28)
+
+`docs/DEVIATIONS.md` had grown to 4,864 lines and 140 entries, many of
+them written before the phases that changed their subjects. Phase 211
+reads it against the code and removes what can be removed, in three
+ways: stale entries marked resolved or moved to DEVIATIONS-RESOLVED.md,
+each on a test's evidence; small fixes where a probe's record or a
+manual already has VMS's answer; and probes that one console session at
+the simh VAX can run. Its doc,
+[PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md),
+has the survey, the decisions, the questions for the author, and the
+seventeen subtasks. The four items that the reading found too large for
+a subtask are the first four candidate phases below.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
 their own, not yet planned.
+
+- **Go commands on an image's footing** (found 2026-12-28 by Phase
+  211's reading of DEVIATIONS.md). On VMS, DIRECTORY, DELETE, DUMP,
+  MACRO, LINK, and the rest are images, and three things follow that
+  govax's Go commands don't do. User-mode logical names are run down
+  when the image exits: a `DEFINE/USER_MODE SYS$OUTPUT` before MACRO is
+  still defined at the next command in govax (`testdata/pg66`). The
+  image's output follows a user-mode SYS$OUTPUT: of the Go utilities
+  only DIFFERENCES does (`testdata/err113`, dif116's O09). And
+  `$STATUS` after a success is the image's status, `%X10000001`, where
+  govax leaves DCL's `%X00030001` (`testdata/sum117` for DELETE and
+  DUMP, `testdata/run174` for SHOW PROCESS). What the phase must
+  settle: one place in `dclshell` where a Go command begins and ends as
+  an image does, which commands VMS runs as images (Phase 159's table,
+  `dclOwnCommands`), each utility's success status from a probe, and
+  the oracles that mask the three differences today.
+- **The node in device names** (found 2026-12-28 by Phase 211). VMS
+  writes a device with its node, `SIMVAX$DUA1:`, where govax writes
+  `_DUA1:`: a `DISK$label` name's equivalence (DEVIATIONS.md's Phase 148
+  and 191 entries), JPI$_IMAGNAME (Phase 159, open), ACTIMAGE's IMGNAME
+  (Phase 155), the operator log's name (Phase 150). Phase 188 gave the
+  node its name, and F$DEVICE and DVI$_FULLDEVNAM already carry it. What it needs: RMS's name
+  parsing accepting `node$ddcu:` as a device name, the places above
+  writing it, and the oracles that even the two forms out rechecked.
+- **Process quotas charged** (found 2026-12-28 by Phase 211). ASTLM,
+  TQELM, FILLM, BYTLM, BIOLM, and DIOLM are kept in each process and
+  reported, and mostly not charged: eight of DEVIATIONS.md's Phase 26
+  entries say "no quota", only the lock services charge ASTLM (Phase
+  49), and SHOW PROCESS/QUOTAS shows a limit where VMS shows what is
+  left (Phases 95 and 174). A process RUN gives PQL_M's minimums opens
+  its file on govax where VMS's couldn't (`testdata/run174`'s QLOW, D28
+  and T03; L01's TQ 7 of 8 and open files 14 of 16). What it needs:
+  each quota charged and returned where the Internals book says, the
+  services' `SS$_EXQUOTA` and resource wait, JPI$_BYTLM's 384 bytes
+  explained (run174), and a probe of the counts a quiet process shows.
+- **A debugger round** (found 2026-12-28 by Phase 211). The debugger's
+  known differences from VMS's, each with VMS's log already in
+  `testdata`: a break on an unhandled exception is taken in the
+  condition dispatcher, not at the fault, so `.PC`, SHOW CALLS, and
+  STEP there differ (DEVIATIONS.md's Phase 42, 73, and 175 entries);
+  the rest of Phase 42's list (WHEN's `.LABEL`, CALL's `%REF`, `%DESCR`,
+  and `%ADDR`, EXAMINE with two type qualifiers, `%LINE` with no code,
+  SHOW CALLS in a handler, SET MODE NOLINE); and the sequences VMS's
+  debugger sends a VT100 at its start and EXIT (Phase 151's D01 to
+  D03).
 
 - **Origin marks** (accepted as a candidate by the author 2026-12-28,
   from SECURITY.md's finding S6-2). The host lock asks where a process
