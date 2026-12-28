@@ -2522,7 +2522,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Accepted, with a warning |
 | S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Fixed |
-| S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Fixed, with a limit; not run on Windows |
+| S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Fixed, with a limit; checked on Windows by the author |
 | S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Fixed |
 | S6-9 | Low | The command histories keep passwords that are given on a command line | Fixed |
 
@@ -2843,8 +2843,9 @@ is refused without `--allow-root`. An ordinary process of an
 administrator under User Account Control is not elevated, and starts.
 
 These changes were built for Windows and their logic is tested on
-macOS and Linux. They have not been run on Windows, which remains the
-author's check.
+macOS and Linux. The author ran the check on Windows on 2026-12-28. The
+start reported `%GOVAX-I-NOMODECHECK`, and an elevated start was
+refused without `--allow-root`.
 
 *Limit:* govax does not examine Windows access control lists. Whether
 it should is undecided. Until then, the protection of the host files
@@ -2981,7 +2982,7 @@ The findings as they were worked:
 | S6-9 | 2026-12-28 | The history files omit a command with a `/PASSWORD` value and every INQUIRE reply (`cmd/govax/history.go`, `holdsPassword`, `historyRecall.AddReply`; `dclshell/recall.go`, `ReplyRecall`) | cmd/govax's `TestSecurity6HistoryPasswords`, `TestSecurity6HistoryFileCleaned`, `TestHoldsPassword` |
 | S6-5 | 2026-12-28 | Accepted. A system that listens warns at its start while `vax.messages.cause` is true (`cmd/govax/warnings.go`, `%GOVAX-W-CAUSEOPEN`) | cmd/govax's `TestStartWarnings` |
 | S6-6 | 2026-12-28 | The check at start covers the vault directory, the print queue directories, a host page file, and a host startup procedure; it reports another account's place (`%GOVAX-W-HOSTOWNER`) and a directory above a place that others may write (`%GOVAX-W-HOSTDIR`) (`cmd/govax/hostmodes.go`, `internal/hostowner`); a print queue directory of another account's is refused (`hostprint/names.go`) | cmd/govax's `TestSecurity6StartupProcedureMode`, `TestCheckHostDirectories`, `TestCheckHostOwners`, `TestHostModeTrees`, `TestHostStartupProcedure`, `TestPrintQueueDirectories`; hostowner's `TestOther`; hostprint's `TestQueueOwner` |
-| S6-7 | 2026-12-28 | On Windows the start reports `%GOVAX-I-NOMODECHECK` and performs no mode check (`cmd/govax/hostmodes.go`, `hostHasModes`), and a start that runs elevated is refused without `--allow-root` (`cmd/govax/asroot_windows.go`). Built for Windows, not run there. Access control lists are not examined | cmd/govax's `TestHostHasModes`, `TestCheckRunAsRoot` |
+| S6-7 | 2026-12-28 | On Windows the start reports `%GOVAX-I-NOMODECHECK` and performs no mode check (`cmd/govax/hostmodes.go`, `hostHasModes`), and a start that runs elevated is refused without `--allow-root` (`cmd/govax/asroot_windows.go`). Checked on Windows by the author 2026-12-28. Access control lists are not examined | cmd/govax's `TestHostHasModes`, `TestCheckRunAsRoot` |
 | S6-8 | 2026-12-28 | The web server counts its connections that are not terminals, in all and by address, and closes one past a limit (`webline/connlimit.go`; `vax.web.connections`, `vax.web.connections.address`); a reply has 30 seconds (`WriteTimeout`); `%GOVAX-W-WEBFULL` | webline's `TestSecurity6Connections`, `TestSecurity6ConnectionsInAll`, `TestSecurity6TerminalNotCounted`, `TestSecurity6TerminalOverTLSNotCounted`, `TestSecurity6ReplyTimeLimit`; cmd/govax's `TestWebProblemLines` |
 | S6-2 | 2026-12-28 | Probes for 6 routes, each of which works by default. The key `vax.multiuser.unprivileged` refuses a remote login to every privileged account, which closes all 6. The finding stays open for a system that leaves the key false. Origin marks are a candidate phase | multitest's `TestSecurity6HostByLocalSession`, `TestSecurity6HostUnprivileged`, and `TestSecurity6ConsoleKeepsPrivileges`; `corevms`'s `TestRemoteRules` and 3 more; `cmd/govax`'s `TestSecurity6UnprivilegedListener` and 3 more |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
