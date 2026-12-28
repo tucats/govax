@@ -46,6 +46,12 @@ type ImageProcess struct {
 	// the driver's $EXIT call.
 	driver uint32
 
+	// exitCall is the address, in the driver that buildDriver last
+	// made, of the instructions that call $EXIT with R0. A frame that
+	// an image is started on returns there (Machine.Run). Zero when the
+	// process has no SYS$EXIT to call.
+	exitCall uint32
+
 	// found is LIB$FIND_IMAGE_SYMBOL's database (imagesymbol.go): the
 	// images it has looked symbols up in, by the file name it was given,
 	// uppercased. It goes with the images, at the next activation

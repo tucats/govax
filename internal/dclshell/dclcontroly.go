@@ -283,16 +283,54 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 
 	c.forgetAttention()
 
-	level := c.currentLevel()
-	if c.controlYHandler() == nil && c.controlYLevel(level) {
+	if c.controlYHandler() == nil {
+		// The level is read with the image stopped in the middle of its
+		// run, so what ends the image is decided here, not by the level
+		// (readControlY's runDown).
+		prompt := &controlYPrompt{depth: len(c.levels)}
+
+		c.interruptingImage = true
+		resumed := c.readControlY(prompt, c.currentLevel())
+		c.interruptingImage = false
+
+		if resumed {
+			return true
+		}
+
+		c.controlYTaken = true
+
+		// STOP ends the image with none of its exit handlers called. It
+		// stops (ErrAttention) and is run down here.
+		if prompt.stop || !c.exitInterruptedImage() {
+			c.RunDownAbandonedImage()
+
+			return false
+		}
+
 		return true
 	}
 
-	// The image stops (ErrAttention), and the procedure acts when RUN
-	// returns.
+	// The procedure acts when RUN returns. The image exits first, its
+	// exit handlers called. One that can't be made to exit stops
+	// (ErrAttention), and the procedure's action runs it down.
 	c.controlYTaken = true
 
-	return false
+	return c.exitInterruptedImage()
+}
+
+// exitInterruptedImage makes process 1's image, which a Ctrl/Y
+// interrupted in the middle of its run, exit with SS$_CLIFRCEXT, its
+// exit handlers called, and reports whether the image now goes on to
+// that exit (machine.Machine's ForceImageExit). The status that such an
+// exit leaves isn't the command's (forcedExit).
+func (c *Interpreter) exitInterruptedImage() bool {
+	if c.inSubprocess() || !c.machine.ForceImageExit(ssCLIForcedExit) {
+		return false
+	}
+
+	c.home.forcedExit = true
+
+	return true
 }
 
 // abortSharedInput is an interrupt key typed at t, which no AST took,
@@ -559,6 +597,15 @@ func (c *Interpreter) interruptProcessOne() bool {
 	// $STATUS as the Ctrl/Y level leaves it, for FinishInterrupt: the
 	// RUN line the image ran from sets its own when the run stops.
 	c.interruptStatus, c.interruptStatusErr = c.status, c.statusErr
+
+	// EXIT, or a command that runs an image: the image exits, its exit
+	// handlers called with SS$_CLIFRCEXT, as VMS 7.1 called them
+	// (testdata/mode210's Y3), and the run goes on to that exit. STOP
+	// ends the image with none called.
+	if c.interruptEnd == interruptEnd && !prompt.stop && c.exitInterruptedImage() {
+		return true
+	}
+
 	c.controlYTaken = true
 
 	return false
@@ -572,8 +619,10 @@ func (c *Interpreter) interruptProcessOne() bool {
 // too, runs the image down, and gives $STATUS back as the Ctrl/Y level
 // left it (interruptStatus, keptStatus): VMS's DCL keeps it after Ctrl/Y
 // and EXIT (testdata/mnt191's F01 and G01), and STOP has made it
-// SS$_NORMAL (stopCommand). Process 1's image is run down with none of
-// its exit handlers called, whichever command ended it.
+// SS$_NORMAL (stopCommand). EXIT, and a command that runs an image, have
+// let the image exit, its exit handlers called (interruptProcessOne).
+// STOP's image is run down here with none called, and so is one that
+// runs under a debugger's session, whichever command ended it.
 func (c *Interpreter) FinishInterrupt() {
 	// A command typed at the Ctrl/Y level is done, not the run.
 	action := c.interruptEnd
@@ -601,7 +650,11 @@ func (c *Interpreter) FinishInterrupt() {
 		_ = dbg.Dispatch("QUIT")
 	}
 
-	// The line's own status has been set: this one is set after it.
+	// The line's own status has been set: this one is set after it. An
+	// image that was made to exit has ended by now, and one that STOP
+	// ended, or that couldn't be made to exit, is run down here.
+	c.home.forcedExit = false
+
 	c.RunDownAbandonedImage()
 	c.setStatus(keptStatus(c.interruptStatus), c.interruptStatusErr)
 }
@@ -745,8 +798,11 @@ func (c *Interpreter) readControlY(prompt *controlYPrompt, level *commandLevel) 
 		dispatch = level.dispatch
 	}
 
+	// An image that is stopped in the middle of its run (process 1's,
+	// in a procedure) is ended by whoever reads the level, which may let
+	// it exit by itself (HandleAttention).
 	runDown := func() {
-		if !pause {
+		if !pause && !c.interruptingImage {
 			c.RunDownAbandonedImage()
 		}
 	}

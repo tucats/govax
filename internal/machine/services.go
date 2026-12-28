@@ -26,14 +26,16 @@ var (
 	_ cpu.ImageEnder           = (*Machine)(nil)
 )
 
-// ImageOnFrame makes Machine a cpu.ImageEnder: process 1's image is
-// called by the console on a frame of its own (RUN, CALL), which its end
-// returns from. Every other process's image was started in user mode
-// with no such frame (cpu.Engine.StartImage), by its command interpreter
-// or by the process's startup, and ends where it is: nothing of its
-// stack is read.
+// ImageOnFrame makes Machine a cpu.ImageEnder: a program that the
+// console called on a frame of its own (CALL, and RUN from kernel mode)
+// ends by returning from that frame. That is process 1's alone. An image
+// that was started in user mode with no such frame
+// (cpu.Engine.StartImage) ends where it is, and nothing of its stack is
+// read: every other process's image, started by its command interpreter
+// or by the process's startup, and process 1's when RUN started it from
+// any mode but kernel (startsInUserMode).
 func (m *Machine) ImageOnFrame() bool {
-	return m.RunningProcess() == m.processOne
+	return m.RunningProcess() == m.processOne && !m.imageInUserMode
 }
 
 // EndImageWithoutFrame is cpu.ImageEnder's: an image that exits with no
@@ -47,10 +49,10 @@ func (m *Machine) ImageOnFrame() bool {
 // process, whose registers then matter to no one.
 //
 // In process 1 it is so for an image RUN started (imageActive): the
-// stack pointer goes back to where RUN called the image, as for an
-// image that stopped and never exited (restoreImageStack). Any other
-// program there, one START ran with no image's frame beneath it, has
-// nothing to return to, and the machine halts as it always has.
+// console gets back its mode and its stack pointer, as for an image
+// that stopped and never exited (restoreConsole). Any other program
+// there, one START ran with no image's frame beneath it, has nothing to
+// return to, and the machine halts as it always has.
 func (m *Machine) EndImageWithoutFrame() bool {
 	if m.RunningProcess() != m.processOne {
 		return true
@@ -60,7 +62,7 @@ func (m *Machine) EndImageWithoutFrame() bool {
 		return false
 	}
 
-	m.restoreImageStack()
+	m.restoreConsole()
 
 	return true
 }

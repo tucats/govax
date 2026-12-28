@@ -68,16 +68,25 @@ and to Go callers of `Console.VMInit` passing 0 pages (the constants
 
 The supervisor stack belongs to the command interpreter. DCL runs in
 supervisor mode, on VMS and in govax, and the image that DCL runs is in
-user mode. In every process that runs DCL, except process 1 of a
-single-user govax, the few instructions that lead to DCL run on this
-stack (`internal/dclshell/subcli.go`). The stack pointer of the DCL
-command loop is 20 bytes below the high end of the stack. The 5
-longwords above that address hold the exit control block of the DCL
-termination handler, and the Ctrl/Y AST of DCL is delivered below it.
-A CHMS that the image executes pushes the frame of its trap at the same
-place, for the change mode handler of DCL.
+user mode. In a session or a subprocess, the few instructions that lead
+to DCL run on this stack (`internal/dclshell/subcli.go`). The stack
+pointer of the DCL command loop is 20 bytes below the high end of the
+stack. The 5 longwords above that address hold the exit control block of
+the DCL termination handler, and the Ctrl/Y AST of DCL is delivered
+below it. A CHMS that the image executes pushes the frame of its trap at
+the same place, for the change mode handler of DCL.
+
+In process 1 of a single-user govax, DCL is the console, which is Go
+code and needs no such instructions. Once the microkernel has
+initialized, the CPU is in supervisor mode while the console reads
+commands, and SP is the high end of this stack
+(`internal/bootdata/files/kernel.asm`, `EXE$INITIALIZE`). A routine that
+the CALL command of the console runs uses this stack. The trap of a CHMS
+from an image is pushed here too, for the change mode handler that RUN
+declares (`declareConsoleChangeMode`, `internal/machine/run.go`).
+
 While an image runs in user mode on the user stack, the stack pointer of
-DCL remains in `SSP`. Three properties of the stack follow from its
+DCL remains in `SSP`. Four properties of the stack follow from its
 owner.
 
 - **It is in P1, so each process has its own.** S0 is the same in
@@ -215,5 +224,9 @@ stack's own top, so the modes would have shared one stack.
   1's supervisor stack.
 - `internal/multitest/mode210_test.go`: the probe's case S1, a program
   in user mode asking VMS's questions of the stack.
+- `internal/console/mode210_test.go`: `TestConsoleSupervisor210`. The
+  console of a single-user govax is in supervisor mode at the high end of
+  the supervisor stack, before and after each image, and the image runs
+  in user mode on the user stack.
 - `testdata/asm/cmkrnl.asm` runs a `$CMEXEC` routine on VMINIT's own
   executive stack, with memory management on.

@@ -26,9 +26,8 @@
                  o DEBUG resumes it under the debugger.  If the
                    program was started from a GO or STEP command of
                    the debugger, DEBUG returns to DBG>.
-                 o EXIT ends it and leaves $STATUS unchanged.  In a
-                   multiuser session or a subprocess, the exit
-                   handlers of the program run first.
+                 o EXIT ends it and leaves $STATUS unchanged.  The
+                   exit handlers of the program run first.
                  o STOP ends it at once, without its exit handlers,
                    and sets $STATUS to %X00000001.
                  o A command that runs an image ends it first, as

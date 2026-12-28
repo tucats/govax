@@ -89,8 +89,12 @@ import (
 // process when it logs out, by calling $EXIT from supervisor mode with no
 // handler declared. Whoever steps the engine deletes the process
 // (internal/machine's StepMachine). Process 1 of a single-user govax is
-// the exception: the console called its image on a frame of its own, and
-// the image's end returns from that frame (cpu's exitImage).
+// the exception. Its command interpreter is the console, which is Go and
+// declares no handler: the console takes the CPU back when its image
+// ends, in its own mode and on its own stack (internal/machine's
+// EndImageWithoutFrame). A program that the console called on a frame of
+// its own (CALL, and RUN from kernel mode) returns from that frame
+// (cpu's exitImage).
 //
 // VMS images normally end by returning from their main routine, not by
 // calling $EXIT; VMS's image activator then calls $EXIT with the value
@@ -411,6 +415,31 @@ func (p *Process) innerExitMode(mode registers.AccessMode) (registers.AccessMode
 	}
 
 	return 0, false
+}
+
+// ExitRequest is what a shim returns to make the image that called it
+// exit with status, as if the image had called $EXIT there: the engine
+// calls $EXIT on the caller's stack, in the caller's mode, with an
+// argument list that is written below the stack pointer. The image's
+// exit handlers are called, and the exit goes on inward as any exit does.
+// When the stack has no room for the argument list, the image ends with
+// no exit handler called (ErrExit), with status as its exit status.
+//
+// Process 1's LIB$PAUSE uses it for DCL's EXIT at the pause's prompt
+// (internal/dclshell's dclpause.go).
+func (env *Environment) ExitRequest(status uint32) error {
+	c := env.cpu
+	argList := c.GPR(registers.SP)&^3 - 8
+
+	if env.mem.StoreLongword(c, argList, 1) != nil || env.mem.StoreLongword(c, argList+4, status) != nil {
+		env.Process.ExitStatus = status
+
+		return ErrExit
+	}
+
+	c.SetGPR(registers.SP, argList)
+
+	return &CallRequest{Routine: exitEntryAddr, ArgList: argList}
 }
 
 // DeclareExitHandler is $DCLEXH for the command interpreter's Go: the

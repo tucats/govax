@@ -509,8 +509,7 @@ func (env *Environment) resetPage(space vm.AddressSpace, addr uint32, fresh vm.P
 // the bottom of the user stack's reserve (userStackBottom), whose pages
 // stay with the process and are made new (resetUserStack). In created
 // space they're those from P1's low end up to UserStackTop, the stack
-// included, but for the part of process 1's stack that the console
-// called the image from (imageP1Top).
+// included.
 // Each page's frame and page file block are released and its charge
 // refunded, as DeleteP0's are; in created space it gets the all-zero PTE
 // and P1's length goes up past it, and with paging off it goes back to
@@ -523,7 +522,7 @@ func (env *Environment) deleteImageP1() {
 
 	top := uint32(userStackBottom)
 	if created {
-		top = env.imageP1Top()
+		top = UserStackTop
 	}
 
 	low := env.p1Low()

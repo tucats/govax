@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/rms"
 
@@ -77,9 +78,21 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 		m.Debugger.NewImage()
 	}
 
+	// Activation is the system's work, done in kernel mode whatever mode
+	// the console is in. An error before the image starts leaves the
+	// console in its own mode again. Once the image has started, the
+	// mode is the image's: under a debugger RUN returns with the image
+	// stopped at its first instruction, in user mode.
 	savedMode := m.CPU.PSL().CurMod()
 	m.Engine.SetModeStack(registers.Kernel, false)
-	defer m.Engine.SetModeStack(savedMode, false) // safety net on an early-error return
+
+	activating := true
+
+	defer func() {
+		if activating {
+			m.Engine.SetModeStack(savedMode, false)
+		}
+	}()
 
 	m.ResetICBList()
 
@@ -95,10 +108,12 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 		return err
 	}
 
-	// Restores the caller's mode here -- before building and
-	// running IMAGE$INIT, not after -- so the loaded program executes in
-	// whatever mode RUN itself was invoked from.
+	// The console's mode comes back here, before the driver is built
+	// and run, not after: the image starts from the mode that RUN was
+	// typed in (startsInUserMode).
 	m.Engine.SetModeStack(savedMode, false)
+
+	activating = false
 
 	entry, _ := mainTransferAddress(main)
 
@@ -121,6 +136,22 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 
 	m.imageActive = true
 	m.imageSP, m.imageMode = m.CPU.GPR(registers.SP), savedMode
+
+	// From any mode but kernel, the image starts in user mode on the
+	// user stack (startsInUserMode). The driver's first entry is that
+	// start (EnterRoutine).
+	m.imageInUserMode = m.startsInUserMode(savedMode)
+	m.imageStarting = m.imageInUserMode
+
+	if m.imageInUserMode {
+		if err := m.declareConsoleChangeMode(); err != nil {
+			m.imageActive, m.imageInUserMode, m.imageStarting = false, false, false
+
+			return err
+		}
+	}
+
+	defer func() { m.imageStarting = false }()
 
 	// The image starts with a PSW of its own, not with what the last
 	// image's final instruction left: a T bit still set would be a trace
@@ -571,7 +602,11 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 	// services.md subtask 19). $EXIT doesn't return: it ends the image
 	// (internal/corevms's exit.go). It needs the P1 vector's SYS$EXIT stub
 	// in memory; without one, the driver just returns main's status.
+	p.exitCall = 0
+
 	if exit, ok := p.p1Stub("SYS$EXIT"); ok {
+		p.exitCall = driverAddr + uint32(len(code))
+
 		code = append(code, 0xDD, 0x50) // PUSHL R0
 		code = append(code, EncodeCalls(1, exit)...)
 	}
@@ -806,37 +841,195 @@ func (m *Machine) ImageRundown() {
 // exited: one a HALT, CTRL/C, CTRL/Y, or an instruction or time limit
 // stopped, and that nothing resumed. On VMS such an image is run down
 // when the next one starts (or the process logs out), closing the files
-// it left open; RUN and EndSession do the same here. The stack goes back
-// to where it was when RUN called the image (restoreImageStack), so the
-// next image doesn't start where this one stopped, perhaps at the
-// stack's end.
+// it left open; RUN and EndSession do the same here. The console gets its
+// mode and stack pointer back first (restoreConsole), so the next image
+// doesn't start where this one stopped, perhaps at the stack's end.
 func (m *Machine) EndAbandonedImage() {
 	if m.imageActive {
 		m.imageActive = false
-		m.restoreImageStack()
+		m.restoreConsole()
 		m.ImageRundown()
 	}
 }
+
+// ForceImageExit makes process 1's image, which a Ctrl/Y has interrupted
+// and which is still in the middle of its run, exit with status, as
+// $EXIT ends one: its exit handlers are called. It reports whether the
+// image now goes on to that exit. It is DCL's EXIT at the Ctrl/Y level,
+// and a command there that runs another image (the DCL Dictionary,
+// EXIT). VMS 7.1 called an image's exit handlers with SS$_CLIFRCEXT for
+// it (testdata/mode210's Y3).
+//
+// The image goes on in user mode at its driver's call of $EXIT, with
+// status in R0 and a PSL that is new, as a command interpreter's Ctrl/Y
+// AST returns to that call in any other process. Whatever the image had
+// on its stack stays there, and the call is made beneath it. An image
+// whose stack pointer addresses no memory ends at that call's access
+// violation. It is called at an instruction boundary, from the engine's
+// check for an interrupt key.
+//
+// False means that nothing was changed, and the caller stops the image
+// where it is and runs it down with no exit handler called: the image
+// wasn't started in user mode (RUN from kernel mode), or isn't there now
+// (a routine of its own runs in an inner mode), or runs under a
+// debugger's session, which ends it itself.
+func (m *Machine) ForceImageExit(status uint32) bool {
+	if !m.imageActive || !m.imageInUserMode || m.InDebugger() || m.RunningProcess() != m.processOne {
+		return false
+	}
+
+	exit := m.images().exitCall
+	if psl := m.CPU.PSL(); exit == 0 || psl.IS() || psl.CurMod() != registers.User {
+		return false
+	}
+
+	m.CPU.SetPSL(imageExitPSL)
+	m.CPU.SetGPR(registers.R0, status)
+	m.CPU.SetGPR(registers.PC, exit)
+
+	return true
+}
+
+// imageExitPSL is the PSL that an image has at its driver's call of
+// $EXIT when DCL makes it exit: current and previous mode user, and
+// every flag clear.
+const imageExitPSL = registers.PSL(uint32(registers.User)<<24 | uint32(registers.User)<<22)
 
 // ImageClearedPSL is what Run clears in the PSL when process 1 starts an
 // image: the PSW's low byte (the condition codes, T, and the trap enables
 // IV, FU, and DV), FPD (bit 27), and TP (bit 30). These bits are any
 // program's to set (BISPSW, or a RET whose frame holds them), and they
-// end with the image. Every other process's image, and its command
-// interpreter afterwards, start with a PSL made for them
-// (cpu.Engine.StartImage, corevms's ResumeInterpreter); process 1's
-// image runs on with the console's, so the bits are cleared here, or the
-// next image would run on with what the last one left.
+// end with the image. An image that starts in user mode starts with a
+// PSL made for it (cpu.Engine.StartImage), and the console afterwards
+// has one made for it too (restoreConsole). An image that RUN calls from
+// kernel mode runs on with the console's PSL, so the bits are cleared
+// here, or the next image would run on with what the last one left.
 const ImageClearedPSL = registers.PSL(0xFF | 1<<27 | 1<<30)
 
-// restoreImageStack sets the stack pointer of the mode RUN ran its image
-// in back to the one RUN called it with (imageSP), leaving the CPU in the
-// mode and on the stack it's in: SP if it's on that mode's stack, else
-// the mode's stack pointer register (KSP, ESP, SSP, or USP), which SP
-// becomes when the CPU next enters the mode. Only process 1's: if the
-// CPU can't come back to it (a nested run), nothing changes.
-func (m *Machine) restoreImageStack() {
+// startsInUserMode reports whether RUN, typed with the CPU in mode,
+// starts process 1's image in user mode on the user stack, as a command
+// interpreter starts one (cpu.Engine.StartImage).
+//
+// It does from every mode but kernel. Once the system has started, the
+// console's DCL is in supervisor mode on the supervisor stack, where
+// VMS's DCL is. The image's stack is then its own. It begins at the user
+// stack's high end with nothing of the console's on it, and it ends with
+// the image. Nothing that ends the image reads it.
+//
+// In kernel mode, RUN calls the image on a frame of the console's, on
+// the kernel stack, and the image runs in kernel mode (Call). That is
+// the operator's RUN before the system has started, and a test's of a
+// machine with no microkernel. The image's end is the return from that
+// frame (cpu.Engine's exitImage). The same holds where there is no
+// SYS$EXIT for the driver to call.
+func (m *Machine) startsInUserMode(mode registers.AccessMode) bool {
+	return mode != registers.Kernel && !m.CPU.PSL().IS() && m.processOne != nil && m.images().exitCall != 0
+}
+
+// consoleChangeMode is the code of the console's change mode handler for
+// supervisor mode, with CLI$_INVREQTYP as status:
+//
+//	MOVL  #status,R0
+//	ADDL2 #4,SP       ; the change mode code
+//	REI
+//
+// It reads nothing that the program which executed the CHMS supplied.
+func consoleChangeMode(status uint32) []byte {
+	code := []byte{0xD0, 0x8F} // MOVL I^#status, R0
+	code = binary.LittleEndian.AppendUint32(code, status)
+	code = append(code, 0x50)
+
+	code = append(code, 0xC0, 0x04, 0x5E) // ADDL2 #4, SP
+
+	return append(code, 0x02) // REI
+}
+
+// cliInvalidRequest is CLI$_INVREQTYP, "invalid request type".
+var cliInvalidRequest = vmsdef.LibrarySymbols["CLI$_INVREQTYP"]
+
+// declareConsoleChangeMode gives process 1 the console's change mode
+// handler for supervisor mode, if the process has none.
+//
+// On VMS a CHMS is how an image's callbacks reach DCL, which declares a
+// change mode handler for supervisor mode. VMS 7.1's DCL answered a CHMS
+// that a program executed itself with CLI$_INVREQTYP in R0, and the
+// program went on (testdata/mode210's C1). A process's command
+// interpreter declares such a handler in its stub (internal/dclshell's
+// subcli.go). Process 1's interpreter is the console, in Go, with no
+// stub, so its handler is a few instructions in a page of S0 that only
+// kernel mode can write. The console's own callbacks don't come through
+// it: LIB$PAUSE's routine reads the console's commands itself.
+//
+// Without a handler, a CHMS in process 1 is the condition SS$_CMODSUPR,
+// as it is in a process with no command interpreter.
+func (m *Machine) declareConsoleChangeMode() error {
+	env := m.processOne
+	if env == nil || env.ChangeModeHandler(registers.Supervisor) != 0 {
+		return nil
+	}
+
+	page, err := env.AllocateS0(1, env.Process.PID, "console change mode handler")
+	if err != nil {
+		return err
+	}
+
+	if err := m.images().storeBytes(page, consoleChangeMode(cliInvalidRequest)); err != nil {
+		return err
+	}
+
+	env.SetChangeModeHandler(registers.Supervisor, page)
+
+	return nil
+}
+
+// EnterRoutine enters the routine at addr for a run that the console
+// starts: RUN's driver, CALL's routine, a routine that a debugger's
+// session calls.
+//
+// The driver of an image that starts in user mode is entered as a
+// command interpreter enters one (cpu.Engine.StartImage): the CPU leaves
+// the console's mode for user mode, with the console's stack pointer
+// kept in its mode's register, and the driver's frame is the first thing
+// on the user stack. A return from that frame is the driver's own call
+// of $EXIT.
+//
+// Any other routine is called on a frame of the console's
+// (cpu.Engine.CallEntry), on the stack and in the mode that the CPU is
+// in, with args as its arguments. Its RET ends the run.
+func (m *Machine) EnterRoutine(addr uint32, args ...uint32) error {
+	if m.imageStarting {
+		m.imageStarting = false
+
+		return m.Engine.StartImage(addr, 0, corevms.UserStackTop, m.images().exitCall)
+	}
+
+	return m.Engine.CallEntry(addr, args...)
+}
+
+// restoreConsole gives the console the CPU as RUN left it to start
+// process 1's image, when the image has ended or is abandoned. If the
+// CPU can't come back to process 1 (a nested run), nothing changes.
+//
+// After an image that started in user mode, the CPU is in the console's
+// mode with a PSL that is new and the console's stack pointer, whatever
+// mode and stack the image ended in, and the user stack pointer is at
+// the user stack's high end (corevms's ResumeIn). Nothing that the image
+// left in its registers, its PSL, or its stack counts.
+//
+// After an image that RUN called from kernel mode, the kernel stack
+// pointer is the one that RUN called it with (imageSP). The CPU stays in
+// the mode and on the stack it is in: SP is set if that is the kernel
+// stack, else KSP, which SP becomes when the CPU next enters kernel
+// mode.
+func (m *Machine) restoreConsole() {
 	if m.ReturnToProcessOne() != nil || m.RunningProcess() != m.processOne {
+		return
+	}
+
+	if m.imageInUserMode {
+		m.imageInUserMode = false
+		m.processOne.ResumeIn(m.imageMode, cpu.SentinelReturn, m.imageSP, 0)
+
 		return
 	}
 

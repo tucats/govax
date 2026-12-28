@@ -27,7 +27,7 @@ func (s *stepDebugger) Start(a machine.Activation) error {
 	c := s.c
 
 	if a.Kind == machine.ActivateCall {
-		if err := c.Engine.CallEntry(*a.Addr, a.Args...); err != nil {
+		if err := c.EnterRoutine(*a.Addr, a.Args...); err != nil {
 			return err
 		}
 
@@ -41,7 +41,7 @@ func (s *stepDebugger) Start(a machine.Activation) error {
 	// RUN under the debugger: run the image's driver up to the main
 	// routine's first instruction, as the real debugger does.
 	if a.Kind == machine.ActivateImage {
-		if err := c.Engine.CallEntry(*a.Addr); err != nil {
+		if err := c.EnterRoutine(*a.Addr); err != nil {
 			return err
 		}
 

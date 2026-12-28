@@ -9,6 +9,7 @@ import (
 
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/paging"
 	"github.com/tucats/govax/internal/testproc"
@@ -244,6 +245,15 @@ func TestSubprocessPageFile(t *testing.T) {
 	job := c.ProcessOne().Process.Job
 	charged, procs := job.PageFileCharged, len(c.RTL.Processes())
 
+	// This console is in user mode (scheduledConsole), so SPAWN calls
+	// LIB$SPAWN on the user stack, whose first page is created, and
+	// charged, when it is first written. That page is process 1's and
+	// stays until an image's rundown.
+	stackPage := uint32(corevms.UserStackTop - 512)
+	if !c.ProcessOne().PageFileChargedAt(stackPage) {
+		charged++
+	}
+
 	exe := buildImage(t, c, "pfsub", subPageFileSource)
 	proc := filepath.Join(t.TempDir(), "pfsub.com")
 
@@ -264,6 +274,10 @@ func TestSubprocessPageFile(t *testing.T) {
 
 	if n := len(c.RTL.Processes()); n != procs {
 		t.Fatalf("%d processes after the subprocess logged out, want %d", n, procs)
+	}
+
+	if !c.ProcessOne().PageFileChargedAt(stackPage) {
+		t.Errorf("process 1's user stack page isn't charged after its SPAWN")
 	}
 
 	if job.PageFileCharged != charged {

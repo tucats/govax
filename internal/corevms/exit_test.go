@@ -429,6 +429,84 @@ func TestResumeInterpreter(t *testing.T) {
 	}
 }
 
+// TestResumeIn: a command interpreter in another mode than supervisor
+// (process 1's console, which is in whatever mode the operator left the
+// CPU in) gets the CPU back in that mode. From user mode, the stack
+// pointer it names is the user stack pointer, which isn't set to the
+// user stack's high end beneath it. From kernel mode, the image's own
+// stack pointer is kept in its register, as a change of mode keeps it.
+func TestResumeIn(t *testing.T) {
+	env, _ := fixture()
+	c := env.cpu
+
+	// An image ended in user mode, and its starter was in user mode too.
+	c.SetPSL(modePSL(registers.User) | 0x1F)
+	c.SetGPR(registers.SP, 4)
+	c.SetGPR(registers.FP, 0x7F7F7F7F)
+
+	env.ResumeIn(registers.User, 0x80040002, UserStackTop-64, 0)
+
+	if got := uint32(c.PSL()); got != 0x03C00000 {
+		t.Errorf("PSL = %08X, want 03C00000: user mode from user mode, every flag clear", got)
+	}
+
+	if sp, fp, pc := c.GPR(registers.SP), c.GPR(registers.FP), c.GPR(registers.PC); sp != UserStackTop-64 || fp != 0 || pc != 0x80040002 {
+		t.Errorf("SP %08X FP %08X PC %08X; want %08X, 0, 80040002", sp, fp, pc, uint32(UserStackTop-64))
+	}
+
+	// An image ended in user mode, and its starter was in kernel mode.
+	c.SetPSL(modePSL(registers.User) | 0x1F)
+	c.SetGPR(registers.SP, 0x7FDFF000)
+	c.SetPR(registers.KSP, 0x80021F00)
+
+	env.ResumeIn(registers.Kernel, 0x80040002, 0x80021FFC, 0)
+
+	if got := uint32(c.PSL()); got != 0 {
+		t.Errorf("PSL = %08X, want 00000000: kernel mode from kernel mode", got)
+	}
+
+	if sp, usp := c.GPR(registers.SP), c.PR(registers.USP); sp != 0x80021FFC || usp != UserStackTop {
+		t.Errorf("SP %08X USP %08X; want 80021FFC and the user stack's high end, %08X", sp, usp, uint32(UserStackTop))
+	}
+}
+
+// TestExitRequest: a shim that makes its caller exit has $EXIT called
+// with the status on the caller's stack, the argument list written
+// below the stack pointer. With no stack to write, the image ends with
+// the status and no call.
+func TestExitRequest(t *testing.T) {
+	env, _ := fixture()
+	c := env.cpu
+
+	c.SetGPR(registers.SP, 0x6002) // not longword aligned
+
+	var call *CallRequest
+
+	if err := env.ExitRequest(0x2C); !errors.As(err, &call) {
+		t.Fatalf("ExitRequest returned %v, want a call", err)
+	}
+
+	count, _ := env.mem.LoadLongword(c, call.ArgList)
+	status, _ := env.mem.LoadLongword(c, call.ArgList+4)
+
+	if call.Routine != exitEntryAddr || call.ArgList != 0x5FF8 || c.GPR(registers.SP) != 0x5FF8 || count != 1 || status != 0x2C {
+		t.Errorf("the call: routine %08X, arguments at %08X (SP %08X): count %d, status %08X; want $EXIT's, 5FF8, 1, 0000002C",
+			call.Routine, call.ArgList, c.GPR(registers.SP), count, status)
+	}
+
+	// A stack pointer that names no memory.
+	c.SetGPR(registers.SP, 0xFFFFFF00)
+	env.Process.ExitStatus = 1
+
+	if err := env.ExitRequest(0x2C); !errors.Is(err, ErrExit) || env.Process.ExitStatus != 0x2C {
+		t.Errorf("with no stack: %v, exit status %08X; want ErrExit and 0000002C", err, env.Process.ExitStatus)
+	}
+
+	if got := c.GPR(registers.SP); got != 0xFFFFFF00 {
+		t.Errorf("with no stack: SP moved to %08X", got)
+	}
+}
+
 // TestExitDeletesProcess: an exit that finds no handler from executive
 // or kernel mode, and $DELPRC of the process itself, end the process
 // with its image, in any process but process 1 (ExitDeletesProcess). An

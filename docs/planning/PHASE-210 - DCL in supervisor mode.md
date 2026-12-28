@@ -700,7 +700,7 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
    supervisor stack, stores at the address in SSP, and Ctrl/Y typed at
    random moments. Several seeds, paging on and off. The decision
    about C.
-9. **Process 1 of single-user govax** (Question 1).
+9. **Process 1 of single-user govax** (done 2026-12-28) (Question 1).
 10. **The probe's answers**, held by an oracle in multitest.
 11. **Documents and the close-out.** MODE-STACKS.md,
     VAX-VMS-INTERNALS.md (7.7, 7.11, 7.13, 7.23, 10.8, 10.10),
@@ -1278,21 +1278,119 @@ New, by subtask:
     (the Phase 210 entry: a kernel-mode condition, `$FORCEX` of a
     process with no image, process 1 never deleted).
 
+- 2026-12-28: subtask 9. Process 1 of single-user govax (Question 1;
+  the author's go-ahead for subtasks 9 to 11 the same day).
+  - **The console in supervisor mode.** `EXE$INITIALIZE`'s REI goes to
+    supervisor mode (`02800000`), on process 1's supervisor stack in
+    P1. The banner is written before the REI, in kernel mode. Written
+    afterwards, it touched the stack's highest page, and five paging
+    tests counted a page that no program had asked for. So the
+    supervisor stack has no page in memory until the console first
+    calls something on it. The console's CALL, START, and SPAWN run
+    their routines in supervisor mode on that stack, 32 pages.
+  - **RUN starts the image as a command interpreter does.** From any
+    mode but kernel (`startsInUserMode`), `Machine.EnterRoutine` calls
+    `cpu.Engine.StartImage`: user mode, a PSL made for the image, the
+    top of the user stack, a frame whose saved FP is 0 and whose saved
+    PC is the driver's own call of `$EXIT` (`ImageProcess.exitCall`).
+    The console's stack pointer stays in SSP. The debugger starts the
+    image the same way (`machineTarget.CallEntry`), and so do the
+    tests' stand-in debuggers. RUN from kernel mode is as it was: a
+    frame of the console's on the kernel stack, which the tests and
+    the operator use before startup.
+  - **The image's end reads nothing of the image's.** `$EXIT` finds no
+    handler of the console's (the console is Go), `exitImage` asks the
+    machine (`ImageOnFrame` false for such an image), and
+    `restoreConsole` gives the console the CPU with
+    `corevms.ResumeIn`: its mode, a new PSL, the stack pointer that
+    RUN kept, USP at the user stack's top, and the inner stack
+    pointers where the process began. An abandoned image (Ctrl/C, a
+    HALT, a limit) is taken back the same way when the next RUN runs
+    it down.
+  - **The kept stack is gone.** `keepLiveStack`, `imageP1Top`, and
+    `userStackPointer` are removed: image rundown deletes or resets
+    the whole user stack in every process, process 1 included.
+  - **Ctrl/Y.** EXIT at process 1's Ctrl/Y level, a command there that
+    runs an image, and a procedure's ON CONTROL_Y let the image exit:
+    the run goes on at the driver's call of `$EXIT` in user mode with
+    SS$_CLIFRCEXT in R0 and a new PSL (`Machine.ForceImageExit`), and
+    the exit handlers are called, as VMS 7.1 called them (Y3). STOP
+    runs the image down with none called. An image under the debugger
+    is run down by either, as before. `$STATUS` is as it was: kept
+    after EXIT (`forcedExit`), SS$_NORMAL after STOP.
+  - **LIB$PAUSE** in process 1 still reads the Ctrl/Y level from its
+    Go routine, with no CHMS: the console has no stub to enter. EXIT
+    there now calls `$EXIT` on the image's stack
+    (`corevms.ExitRequest`), so the exit handlers are called, as in a
+    session. With no stack to write the argument list on, the image
+    ends with none called.
+  - **A CHMS from process 1's image** is answered CLI$_INVREQTYP, as
+    in a session and on VMS 7.1 (C1, C4). RUN declares a change mode
+    handler for supervisor mode the first time that it starts an image
+    in user mode (`declareConsoleChangeMode`): three instructions in an
+    S0 pool page of process 1's (`MOVL #CLI$_INVREQTYP,R0`,
+    `ADDL2 #4,SP`, `REI`). The handler is VAX code with no shim, so
+    there is nothing of the image's for Go to read.
+  - **Found on the way.**
+    - RUN's deferred return to the caller's mode pulled a debugged
+      image out of user mode when RUN returned at the debugger's first
+      stop. It now runs only when the activation fails (`activating`).
+    - The debugger's CALL at DBG> with an image stopped runs the
+      routine on the image's stack, and the routine's return counts as
+      the image's end. That is the machine debugger's old gap (the
+      session oracle's `reasonCall`, a Future feature since Phase 42),
+      and it is still open. With the image in user mode it left the
+      console in user mode on the image's stack afterwards.
+      `Machine.ReportStop` now gives the console its mode and stack
+      back there too.
+    - A console that a test puts in user mode (`scheduledConsole`)
+      runs SPAWN's routine on the user stack, whose top page is then
+      created and charged to the page file quota.
+      `TestSubprocessPageFile` counts it.
+  - **Tests that held the old rules** and were changed:
+    `TestStackRundown` and `TestUserStackPagingOff` (the kept part of
+    the stack), `TestLibPause_levelZero` and `TestAttach_pause` (EXIT
+    at a pause calls the exit handler), and `TestMode210DryRun`
+    (process 1's frames, Y3, C1, and C4 are now as a session's).
+  - **Unconfirmed.** Nothing new of VMS's: process 1's rules are a
+    session's, which the probe confirmed. govax's own: the console's
+    CALL and START stay calls on the console's frame in the console's
+    mode, and a routine that the console calls in supervisor mode can
+    write the supervisor stack, as the operator's own code may.
+  - **Tests.** console's `mode210_test.go`:
+    `TestConsoleSupervisor210` (the console's PSL, SP, and USP after
+    STARTUP.COM and after each image, an image that exits with its
+    frames written over and one that ends with no stack, paging off
+    and on), `TestConsoleCHMS210` (CLI$_INVREQTYP, and user mode can't
+    write the handler), `TestConsoleControlYExit210` (EXIT, STOP, and
+    RUN at the Ctrl/Y level; ON CONTROL_Y, STOP, and EXIT in a
+    procedure), `TestConsoleAbandoned210`, `TestConsoleDebug210` (the
+    first stop in user mode, EXIT at DBG>, and CALL's return).
+    corevms: `TestResumeIn`, `TestExitRequest`. The whole suite passes.
+  - VAX-VMS-INTERNALS.md (5.5, 6.10, 7.1, 7.11, 7.13, 10.8, 11.7,
+    11.10), MODE-STACKS.md, DEVIATIONS.md (the Phase 209 and Phase 210
+    entries), USERS-GUIDE.md and HELP (KEYS, EXIT: the exit handlers
+    run at the console too).
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 to 8 are done, which is option B:
-  every process with a command interpreter but process 1 of a
-  single-user govax runs DCL in supervisor mode on the supervisor
-  stack. **The author's decision is next**: option C's three parts,
-  each on its own. They are subtask 9 (process 1 of single-user govax
-  on the same footing), subtask 10 (an oracle over the probe's capture,
-  which has already run), and subtask 11 (the survey in SECURITY.md,
-  PLAN.md, and the hands-on check). My recommendation is all three.
+- The design is accepted. Subtasks 1 to 9 are done: every process with
+  a command interpreter runs DCL in supervisor mode on the supervisor
+  stack, process 1 of a single-user govax included. The author chose
+  all three of option C's parts on 2026-12-28. Subtask 10 (an oracle
+  over the probe's capture, which has already run) and subtask 11 (the
+  survey in SECURITY.md, PLAN.md, and the hands-on check) are next.
   The branch isn't merged until the author says so.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.
-- Process 1 of a single-user govax is as it was (its DCL on the
-  engine's goroutine, its image called from the console's frame, its
-  EXIT at the Ctrl/Y prompt calling no exit handler), until subtask 9.
+- Process 1 of a single-user govax keeps three things of its own. Its
+  LIB$PAUSE reads the Ctrl/Y level from Go with no CHMS. Its change
+  mode handler is three instructions that RUN writes. RUN from kernel
+  mode, before the microkernel has initialized, still calls the image
+  from a frame of the console's on the kernel stack.
+- The machine debugger's CALL at DBG>, with an image stopped, still
+  ends the image when the routine returns (the session oracle's
+  `reasonCall`). A process debugger's CALL keeps the image
+  (`processTarget`); the machine debugger's could do the same.
 - The probe has run (2026-12-28), and its answers are in
   `testdata/mode210/vax` and the README there. Subtask 10 holds govax
   to them. Unconfirmed still: that the supervisor stack reaches down to

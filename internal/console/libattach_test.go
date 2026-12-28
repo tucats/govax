@@ -220,7 +220,7 @@ func TestAttach_nested(t *testing.T) {
 }
 
 // TestAttach_pause: ATTACH typed at LIB$PAUSE's prompt in process 1
-// ends the paused image first (without its exit handler), then runs.
+// lets the paused image exit first (its exit handler called), then runs.
 func TestAttach_pause(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -236,7 +236,7 @@ func TestAttach_pause(t *testing.T) {
 	}
 
 	got := dispatch("PAUSE")
-	if want := "before|" + c.Prompt() + returnedSub + "|$ "; !strings.HasPrefix(got, want) || !strings.HasSuffix(got, returnedOne) {
+	if want := "before|" + c.Prompt() + "exit handler|" + returnedSub + "|$ "; !strings.HasPrefix(got, want) || !strings.HasSuffix(got, returnedOne) {
 		t.Errorf("PAUSE:\n%q\nwant %q...%q", got, want, returnedOne)
 	}
 

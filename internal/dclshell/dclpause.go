@@ -14,9 +14,8 @@ import (
 //   - CONTINUE resumes the image: LIB$PAUSE returns SS$_NORMAL.
 //   - EXIT and STOP end the image; in a procedure they end every
 //     procedure, as at the Ctrl/Y level. STOP calls none of the image's
-//     exit handlers. EXIT lets the image exit, its handlers called, in a
-//     session or a subprocess, and calls none in process 1. $STATUS
-//     after either is SS$_NORMAL (VMS V7.1). After CONTINUE at command
+//     exit handlers. EXIT lets the image exit, its handlers called.
+//     $STATUS after either is SS$_NORMAL (VMS V7.1). After CONTINUE at command
 //     level 0, the image's own status doesn't become $STATUS (VMS V7.1:
 //     pauseContinued).
 //   - A command that would run an image, a procedure, or a SPAWN ends
@@ -28,10 +27,12 @@ import (
 //   - Any other command runs with the image paused, in the context of
 //     the level that ran it.
 //
-// The image isn't run down while DCL reads. In process 1 the shim ends
-// it once DCL has done (corevms.ErrExit), as $EXIT would, and the run
-// that started it runs it down. There the shim runs on the console's own
-// goroutine, so DCL reads there and then (pauseProcessOne).
+// The image isn't run down while DCL reads. In process 1 the shim runs
+// on the console's own goroutine, so DCL reads there and then
+// (pauseProcessOne). The console is Go and has no stub to enter, so no
+// CHMS is made there. For STOP the shim ends the image once DCL has done
+// (corevms.ErrExit), and for EXIT it calls $EXIT on the image's stack
+// (corevms's ExitRequest). The run that started the image runs it down.
 //
 // In a session or a subprocess, DCL is supervisor-mode code that runs
 // from its stub on the supervisor stack, and LIB$PAUSE, which an image
@@ -71,8 +72,9 @@ func (c *Interpreter) pauseProcessOne() (uint32, error) {
 	defer func() { c.consoleCommands-- }()
 
 	level := c.currentLevel()
+	prompt := &controlYPrompt{pause: true, depth: len(c.levels)}
 
-	if c.readControlYLevel(level, true) {
+	if c.readControlY(prompt, level) {
 		// At command level 0 the image's end, once it has gone on,
 		// leaves $STATUS as it was (VMS V7.1: testdata/lib57's
 		// interactive part, I1).
@@ -87,7 +89,18 @@ func (c *Interpreter) pauseProcessOne() (uint32, error) {
 	c.pauseContinued = false
 	c.RTL.Process.ExitStatus = ssNormal
 
-	return ssControlY, corevms.ErrExit
+	// STOP ends the image here, with none of its exit handlers called.
+	// So does EXIT while a debugger's session holds the image, which
+	// reports the end.
+	if prompt.stop || c.machine.InDebugger() {
+		return ssControlY, corevms.ErrExit
+	}
+
+	// EXIT: the image exits, its exit handlers called, as $EXIT ends
+	// it. The call of $EXIT is made from here, on the image's stack.
+	c.home.pauseExited = true
+
+	return 0, c.RTL.ExitRequest(ssCLIForcedExit)
 }
 
 // pause is LIB$PAUSE in cli's process (see above): it asks for a CHMS

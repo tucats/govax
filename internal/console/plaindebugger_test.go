@@ -51,7 +51,7 @@ func (p *plainDebugger) Start(a machine.Activation) error {
 		}
 
 	case machine.ActivateCall:
-		if err := c.Engine.CallEntry(*a.Addr, a.Args...); err != nil {
+		if err := c.EnterRoutine(*a.Addr, a.Args...); err != nil {
 			return err
 		}
 

@@ -1739,9 +1739,10 @@ machine is also a console:
   kernel-only. When the console CALLs code in kernel mode, it builds the
   call frame on the kernel stack. Code that drops to user mode with REI, as
   many of the govax test programs do, reads that frame with its last RET.
-  (RUN, after the initialization of the microkernel, is in user mode, and
-  builds its frame on the user stack, section 11.10.) The kernel stack of
-  every other process is kernel-only (KW), as on VMS (`corevms/stacks.go`).
+  (RUN, after the initialization of the microkernel, builds no frame of the
+  console. It starts the image in user mode on the user stack, section
+  11.10.) The kernel stack of every other process is kernel-only (KW), as on
+  VMS (`corevms/stacks.go`).
   S0 is shared by every process, so a kernel stack that user mode could read
   would show the kernel frames of one process to every other process. No
   other process needs to read its own kernel stack, because each image
@@ -2544,9 +2545,8 @@ way, privately to the process, at the high-water mark of P0.
 Image rundown (`Environment.DeleteP0`, `corevms/vaspace.go`) deletes every
 P0 page, and each frame is released as `$DELTVA` releases it. Rundown also
 deletes the P1 pages that the image added (`deleteImageP1`), including the
-user stack (section 10.8 describes the one part that process 1 of a
-single-user system keeps). Each section is deleted with its last
-page, and the image file is released with its last section. The working set
+user stack (section 10.8). Each section is deleted with its last page, and
+the image file is released with its last section. The working set
 limit returns to its default (`resetWorkingSet`), and the global sections
 that the rundown left pending are released.
 
@@ -2703,8 +2703,11 @@ STARTUP.COM runs, process 1 logs in as SYSTEM or as the account that the
 `--user` option names, and receives the identity, priority, and quotas of
 that account (section 7.15). Its address space and stacks are the ones that
 INITIALIZE/MEMORY laid out (section 5.5). Its command interpreter is the
-console's DCL, which is Go code that runs between runs of the machine.
-Process 1 is never deleted. When an image that it runs exits, its DCL
+console's DCL, which is Go code that runs between runs of the machine. Once
+the microkernel has initialized (section 11.7), the CPU is in supervisor
+mode on the supervisor stack of process 1 while that DCL reads commands.
+Each image that DCL runs starts in user mode on the user stack (section
+10.8). Process 1 is never deleted. When an image that it runs exits, its DCL
 continues. In a multiuser system, process 1 boots the system in the same way
 and then becomes the job controller, `JOB_CONTROL`, which reads no commands
 (section 7.18).
@@ -3670,9 +3673,20 @@ instruction that causes the trap. An image therefore cannot forge the mark
 by executing a CHMS of its own. The shim reads nothing that the image
 supplied: not the change mode code, not a register, and not memory.
 
-Process 1 of a single-user govax has no stub and no change mode handler.
-There, the Go routine of LIB$PAUSE reads the Ctrl/Y level directly, and a
-CHMS from an image is the condition SS$_CMODSUPR.
+Process 1 of a single-user govax has no stub, because its DCL is the
+console, which runs between runs of the machine. Two things differ there:
+
+- The Go routine of LIB$PAUSE reads the Ctrl/Y level directly, and no CHMS
+  occurs. For CONTINUE, LIB$PAUSE returns SS$_NORMAL to its caller. For
+  EXIT, the routine calls `$EXIT` on the stack of the image
+  (`Environment.ExitRequest`), so the exit handlers of the image are called.
+  STOP ends the image at once.
+- RUN declares a change mode handler for supervisor mode the first time that
+  it starts an image in user mode (`declareConsoleChangeMode`,
+  `machine/run.go`). The handler is 3 instructions in an S0 pool page. It
+  puts CLI$_INVREQTYP in R0, removes the change mode code from the stack,
+  and returns with REI. A CHMS from an image therefore receives the same
+  answer in every process.
 
 The interpreter for each such process runs on a goroutine of its own, which
 alternates with the engine. The shim hands the CPU to the interpreter and
@@ -4083,9 +4097,15 @@ following, in order:
    EXIT leaves `$STATUS` as the previous command left it, with the bit that
    inhibits its message set if the status is a failure (`keptStatus`). STOP
    sets `$STATUS` to SS$_NORMAL. Both results match VMS 7.1.
-4. **To the DCL of process 1**, in a command procedure. The key goes to the
-   ON CONTROL_Y action of the procedure, or, if there is none, to the Ctrl/Y
-   level, which DCL reads with the image paused.
+4. **To the DCL of process 1**, in a command procedure. If the procedure
+   has an ON CONTROL_Y action, the image exits first, and the action then
+   runs. If there is none, DCL reads the Ctrl/Y level with the image paused.
+   CONTINUE lets the image continue. EXIT, or a command that runs an image,
+   lets the image exit. STOP runs the image down at once, and no exit
+   handler is called. An image that exits in this way continues at the call
+   of `$EXIT` in the image driver, in user mode, with SS$_CLIFRCEXT in R0
+   and a new PSL (`Machine.ForceImageExit`). Its exit handlers are therefore
+   called, as in every other process.
 5. **To the DCL of process 1 at its prompt**, for a Ctrl/Y that is typed
    while process 1 runs an image of its own (`interruptsProcessOne`). The
    DCL of process 1 runs on the goroutine of the engine. It therefore reads
@@ -4096,12 +4116,15 @@ following, in order:
    that runs an image stops the run instead, and DCL notes what to do when
    the line that ran the image is finished (`FinishInterrupt`). DEBUG starts
    the debugger on the paused image. If the Ctrl/Y came during a GO or STEP
-   of the debugger, the DBG> prompt simply returns. The other commands run
-   the image down, which ends any debugger session. In process 1, no exit
-   handler of the image is called, regardless of which command ended the
-   image. EXIT and a command that runs an image leave `$STATUS` as the
-   Ctrl/Y level left it, with the bit that inhibits its message set if the
-   status is a failure (`keptStatus`). STOP sets `$STATUS` to SS$_NORMAL.
+   of the debugger, the DBG> prompt simply returns. EXIT, and a command that
+   runs an image, let the image exit as item 4 describes, and its exit
+   handlers are called with SS$_CLIFRCEXT, as on VMS 7.1. STOP runs the
+   image down, and no exit handler is called. An image that is under the
+   debugger is run down by any of these commands with no exit handler
+   called, and its debugger session ends. EXIT and a command that runs an
+   image leave `$STATUS` as the Ctrl/Y level left it, with the bit that
+   inhibits its message set if the status is a failure (`keptStatus`). STOP
+   sets `$STATUS` to SS$_NORMAL.
 6. **Otherwise the machine stops** (`cpu.ErrAttention`), and the DCL of
    process 1 prompts again. If the CPU was in another process, it stays
    there until the next run, or the EXIT command of the debugger, returns it
@@ -9496,11 +9519,11 @@ The main routine receives the 6 arguments that VMS passes to an image
 (VAX/VMS Internals and Data Structures, Figure 23-4). govax supplies a value
 for the first argument and the fifth, and passes 0 for the others.
 
-**How an image starts.** In every process except process 1, the engine
-starts the image as a change of mode (`cpu.Engine.StartImage`). The engine
-does so both when the CLI of the process runs the image for a command and
-when the process was created to run that one image. The engine does the
-following:
+**How an image starts.** The engine starts an image as a change of mode
+(`cpu.Engine.StartImage`). The engine does so when the CLI of a process runs
+the image for a command, when the process was created to run that one
+image, and when the console's DCL runs an image in process 1. The engine
+does the following:
 
 - It changes the CPU to user mode, with a PSL that is created for the image.
   The current mode and the previous mode are user, the IPL is 0, and every
@@ -9515,10 +9538,13 @@ following:
   (`corevms.ImageDriverReturn`). Only a program that returns from the frame
   of the driver itself reaches that address. Such a program has exited with
   the value in R0, as an image that returns from its first procedure does
-  on VMS.
+  on VMS. In process 1, the saved PC is the address of the call of `$EXIT`
+  in the driver itself.
 
-In process 1 of a single-user system, the console calls the driver from a
-frame whose saved PC and FP are the sentinel, `FFFFDEAF` (section 11).
+In one case the console calls the driver from a frame of its own. A RUN
+command that is typed while the CPU is in kernel mode, before the
+microkernel has initialized, calls the driver on the kernel stack. The saved
+PC and FP of that frame are the sentinel, `FFFFDEAF` (section 11.10).
 
 **`$EXIT`.** An image that returns from its main routine ends by `$EXIT`,
 as on VMS, where the code that called the image calls `$EXIT` with the
@@ -9579,18 +9605,27 @@ return it to DCL (`ExitDeletesProcess`):
 The session of the user ends there, as it ends when another process deletes
 it. Process 1 is the exception. Its image ends, and the console continues.
 
-**Process 1 of a single-user system.** In process 1, the `$EXIT` of the
-image still returns from the frame of the console. The engine's `exitImage`
-function follows the frames from FP to the sentinel frame and executes the
-RET of that frame. The RET restores the registers that RUN saved and
-reports `cpu.ErrConsoleCallReturned`, as if the outermost procedure had
-returned. The frames are on the stack of the image, which the image can
-write. If `exitImage` finds no frame to return from, or finds a frame whose
-RET can't be carried out, the image ends anyway (`cpu.ImageEnder`, which the
-machine implements). RUN keeps the stack pointer that it called the image
-with, and the stack pointer returns to that value (`EndImageWithoutFrame`).
-Only a program that the START command of the console ran, with no image
-beneath it, has nothing to return to. For that program the CPU halts.
+**Process 1 of a single-user system.** The DCL of process 1 is the console,
+which is Go code and declares no termination handler. When the `$EXIT` of
+an image in process 1 finds no handler to call, the engine asks the machine
+to end the image (`cpu.ImageEnder`, `EndImageWithoutFrame`). The machine
+returns the CPU to the console (`restoreConsole`, `machine/run.go`). The
+console receives a new PSL in its own mode, the stack pointer that RUN kept
+when it started the image, and a user stack pointer at the top of the user
+stack (`Environment.ResumeIn`). Nothing is read from the stack, the
+registers, or the PSL of the image.
+
+A program that the console called from a frame of its own ends differently.
+Such a program is a routine that the CALL command ran, or an image that RUN
+started from kernel mode. The engine's `exitImage` function follows the
+frames from FP to the sentinel frame and executes the RET of that frame.
+The RET restores the registers that the console saved and reports
+`cpu.ErrConsoleCallReturned`, as if the outermost procedure had returned.
+The frames are on a stack that the program can write. If `exitImage` finds
+no frame to return from, or finds a frame whose RET can't be carried out,
+the image ends anyway, and the stack pointer returns to the value that RUN
+kept. Only a program that the START command of the console ran, with no
+image beneath it, has nothing to return to. For that program the CPU halts.
 
 A C program ends the same way. The `exit` and `_exit` routines of the C
 library are VAX code in DECC$SHR (`DEC_CRTL.MAR`) that calls `SYS$EXIT` with
@@ -9649,16 +9684,15 @@ the kernel and executive stack pointers also return to their initial values
 in kernel or executive mode, for example by its debugger, therefore leaves
 no frames on those stacks.
 
-Process 1 of a single-user system is the exception. The console calls the
-image of process 1 from a frame on the user stack. Image rundown therefore
-keeps the part of the stack from the page of the user stack pointer up, and
-repairs any page in that part that the image deleted or protected
-(`keepLiveStack`). When the stack pointer is at the top of the stack, as it
-usually is when an image ends, nothing is kept. Process 1 also has no CLI
-stub. Its RUN clears the low byte of the PSL (the condition codes, the T
-bit, and the trap enables), the FPD bit, and the TP bit when it starts an
-image (`machine.ImageClearedPSL`), so that a T bit from one image is not a
-trace trap in the next.
+Process 1 of a single-user system follows the same rules, although its DCL
+is the console and has no CLI stub. The stack pointer of the console stays
+in SSP while an image runs. The image starts with a new PSL, and the console
+receives a new PSL when the image ends. Image rundown deletes or resets the
+whole user stack. One case differs. An image that RUN calls from kernel mode
+continues with the PSL of the console. RUN therefore clears the low byte of
+the PSL (the condition codes, the T bit, and the trap enables), the FPD bit,
+and the TP bit when it starts an image (`machine.ImageClearedPSL`), so that
+a T bit from one image is not a trace trap in the next.
 
 When an image of another process ends, `StepMachine` deletes the process,
 unless the CLI of the process ran the image. In that case the CLI continues
@@ -10461,35 +10495,44 @@ exe$initialize: tstl            @#exe$init_done ; If we've already done
                 bneq            exe$init_exit   ; this, just return
                 mtpr            #^X40,#VAX$PR_RXCS
                 movl            #1, @#exe$init_done
-                pushl           #^X03C00000       ; desired PSL
-                pushal          @#exe$init_exit ; desired PC
+                bsbw            exe$init_say
+                pushl           #^X02800000       ; desired PSL
+                pushal          @#exe$init_halt ; desired PC
                 rei                             ; do it
 
-exe$init_exit:  tstl            @#exe$verbose
-                bneq            exe$printinitmsg
-                brw             exe$silenthalt
+exe$init_exit:  bsbw            exe$init_say
+exe$init_halt:  brw             exe$silenthalt
 
-exe$printinitmsg:
+exe$init_say:   tstl            @#exe$verbose
+                beql            _said
                 pushal          @#exe$init_msg
                 calls           #1, @#exe$put_output
-                brw             exe$silenthalt
+                pushl           #^X0a                   ; LF
+                calls           #1, @#exe$put_one
+                pushl           #^X0d                   ; and CR
+                calls           #1, @#exe$put_one
+_said:          rsb
 ```
 
 The routine enables the interrupt of the console receiver (which nothing
-raises, as section 8.6 explains) and records that it has run. It then leaves
-kernel mode in the only way that a VAX can: it pushes a PSL and a PC and
-executes REI, which pops them. The PSL, `03C00000`, specifies user mode, a
-previous mode of user, and IPL 0, so interrupts and ASTs can be taken from
-this point on. REI saves SP as KSP and loads SP from USP, the top of the
-user stack. In user mode, the routine writes its banner,
-`%SYSTEM-S-INIT, Kernel initialized`, and a blank line after it, through
-`exe$put_output`, which executes one `XFC$CONSOLE_PUT` for each string. It
-omits the banner when the console is quiet, as it is for a one-shot command.
-Then `exe$silenthalt` executes `XFC #XFC$HALT_SILENT`, which stops the run
-without a message. The debugger command `EXIT` ends the debugger session,
-and `STARTUP.COM` continues with the processor in user mode. The processor
-stays in that mode: everything that the user runs after this point starts in
-user mode.
+raises, as section 8.6 explains) and records that it has run. While it is
+still in kernel mode, the routine writes its banner,
+`%SYSTEM-S-INIT, Kernel initialized`, and a blank line after it. The banner
+is written through `exe$put_output`, which executes one `XFC$CONSOLE_PUT`
+for each string. The routine omits the banner when the console is quiet, as
+it is for a one-shot command. It then leaves kernel mode in the only way
+that a VAX can: it pushes a PSL and a PC and executes REI, which pops them.
+The PSL, `02800000`, specifies supervisor mode, a previous mode of
+supervisor, and IPL 0, so interrupts and ASTs can be taken from this point
+on. REI saves SP as KSP and loads SP from SSP, the top of the supervisor
+stack of process 1. Supervisor mode is the mode of a command interpreter
+(section 7.11). Because the banner is written before the REI, no page of the
+supervisor stack is in memory when the system starts. Then `exe$silenthalt`
+executes `XFC #XFC$HALT_SILENT`, which stops the run without a message. The
+debugger command `EXIT` ends the debugger session, and `STARTUP.COM`
+continues with the processor in supervisor mode. The console's DCL reads
+every later command in that mode, and each image that it runs starts in
+user mode (section 11.10).
 
 The microkernel doesn't start the interval clock, because govax keeps time
 itself (section 4.4) and nothing needs the interrupt of the clock.
@@ -10601,8 +10644,8 @@ memory.
 4. **Activates the image** (`ImageProcess.ActivateImage`), as described
    below.
 5. **Builds the IMAGE$INIT driver** (`buildDriver`), as described below.
-6. **Calls the driver**, under the debugger if the image was linked `/DEBUG`
-   or if RUN specified `/DEBUG`, and otherwise directly.
+6. **Starts the driver**, under the debugger if the image was linked
+   `/DEBUG` or if RUN specified `/DEBUG`, and otherwise directly.
 
 **Finding the image.** The main image is found by the rules that MACRO and
 LINK use (`rms.Session.Locate`). A VMS file specification, or a bare name
@@ -10744,15 +10787,12 @@ A shareable image has no main routine, regardless of its transfer addresses,
 and it is not run. RUN reports the DCL error `NOTFR` and discards what the
 activation created. `RUN/NOEXECUTE` stops before the call.
 
-**The call.** In process 1, `Machine.Call` asks the engine to build a CALLS
-frame for the driver on the current stack (`Engine.CallEntry`,
-`cpu/call.go`). The saved PC and the saved FP of the frame are `FFFFDEAF`,
-the sentinel of the console, so that the last RET of the driver, or the
-unwinding that `$EXIT` does (section 10.8), ends the run and returns
-nowhere. The processor has
-been in user mode since `EXE$INITIALIZE`, so the current stack is the user
-stack. At the first instruction of `HELLO`, under the debugger, the stack
-held the two frames:
+**The start.** In process 1, `Machine.Call` starts the driver as a command
+interpreter starts an image (`Machine.EnterRoutine`, which calls
+`cpu.Engine.StartImage`, section 10.8). The processor has been in supervisor
+mode since `EXE$INITIALIZE`. It changes to user mode on the user stack, and
+the stack pointer of the console stays in SSP. At the first instruction of
+`HELLO`, under the debugger, the stack held the two frames:
 
 ```text
 7FDFFFB8:       00000000    HELLO's frame: no handler
@@ -10768,25 +10808,34 @@ held the two frames:
 7FDFFFE0:       010000A8    the link flags
 7FDFFFE4:       00000000    the CLI flags
 7FDFFFE8:       80028520    the driver's frame: EXE$TRACEBACK
-7FDFFFEC:       20000000
+7FDFFFEC:       00000000
 7FDFFFF0:       00000000    saved AP
-7FDFFFF4:       FFFFDEAF    saved FP: the sentinel
-7FDFFFF8:       FFFFDEAF    saved PC: the sentinel
+7FDFFFF4:       00000000    saved FP: the chain of frames ends here
+7FDFFFF8:       80024E42    saved PC: the driver's call of SYS$EXIT
 7FDFFFFC:       00000000    the driver's argument count
 ```
 
 The user stack starts at `UserStackTop`, `7FE00000`, so the argument count
-of the driver is the first longword on the stack. The run loop then runs
-until the image exits, and the exit status of the image becomes `$STATUS`.
+of the driver is the first longword on the stack. The saved PC of the frame
+of the driver is the address of the `PUSHL R0` in the driver itself. A
+program that returns from that frame therefore exits with the value in R0.
+The run loop then runs until the image exits, and the exit status of the
+image becomes `$STATUS`. When the image ends, the console receives its mode
+and its stack pointer back (section 10.8).
+
+A RUN command that is typed while the CPU is in kernel mode calls the driver
+instead (`Engine.CallEntry`, `cpu/call.go`). The frame is on the kernel
+stack, and its saved PC and saved FP are `FFFFDEAF`, the sentinel of the
+console. The last RET of the driver, or the unwinding that `$EXIT` does
+(section 10.8), then ends the run and returns nowhere.
 
 **Other processes.** A process that `$CREPRC` creates activates its image in
 the same way when it first runs (`ActivateCreatedImage`). The image goes
 into the P0 of that process. The driver is in an S0 pool page that belongs
-to the process, not in the console's scratch page. No frame of the console
-calls the driver. The image starts as a change to user mode, on a frame
-whose saved FP is 0 (section 10.8). For a process that is
-created to hibernate, the driver calls `$HIBER` before the main routine
-(section 7.10).
+to the process, not in the console's scratch page. The image starts in the
+same way, as a change to user mode on a frame whose saved FP is 0 (section
+10.8). For a process that is created to hibernate, the driver calls `$HIBER`
+before the main routine (section 7.10).
 
 **An image activated later.** A running program can activate a shareable
 image itself. `LIB$FIND_IMAGE_SYMBOL` accepts a file name and a symbol, and

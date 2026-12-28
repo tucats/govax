@@ -118,13 +118,10 @@ func mode210DryRun(t *testing.T, name string, system bool, settings map[string]s
 		t.Errorf("%d of %d runs began with PSL 03C00000 and six arguments", n, runs)
 	}
 
-	// In a session it is started with no frame above the startup's own
-	// call: the last saved frame pointer is 0. (Process 1 of a
-	// single-user govax still calls it from the console's frame.)
-	if system {
-		if n, runs := strings.Count(res.Capture, " LAST 00000000"), strings.Count(res.Capture, "ENTRY FRAMES "); n != runs {
-			t.Errorf("%d of %d runs found a last saved FP of 0", n, runs)
-		}
+	// It is started with no frame above the startup's own call: the
+	// last saved frame pointer is 0.
+	if n, runs := strings.Count(res.Capture, " LAST 00000000"), strings.Count(res.Capture, "ENTRY FRAMES "); n != runs {
+		t.Errorf("%d of %d runs found a last saved FP of 0", n, runs)
 	}
 
 	// Each image begins on a user stack of zeros, whatever the image
@@ -165,37 +162,31 @@ func mode210DryRun(t *testing.T, name string, system bool, settings map[string]s
 		}
 	}
 
-	// EXIT leaves $STATUS as it was. In a session the image exits, and
-	// its exit handler is called with SS$_CLIFRCEXT. (Process 1 of a
-	// single-user govax still runs its image down with none called.)
+	// EXIT leaves $STATUS as it was. The image exits, and its exit
+	// handler is called with SS$_CLIFRCEXT.
 	y3 := yCase("Y3")
 	if !strings.Contains(y3, "STATUS %X00010001 ") {
 		t.Errorf("Y3: EXIT didn't leave $STATUS as it was, %s", "%X00010001")
 	}
 
-	if called := strings.Contains(y3, "EXITHANDLER status 00000980"); called != system {
-		t.Errorf("Y3: the exit handler called with SS$_CLIFRCEXT: %v, want %v", called, system)
+	if !strings.Contains(y3, "EXITHANDLER status 00000980") {
+		t.Error("Y3: the exit handler wasn't called with SS$_CLIFRCEXT")
 	}
 
-	// C1 and C4: a CHMS that the program executes. In a session it
-	// reaches DCL's change mode handler, which answers CLI$_INVREQTYP in
-	// R0, and the program goes on; the program's own user-mode handler
-	// isn't called (C4's R0 is the status of the write before it).
-	// (Process 1 of a single-user govax has no such handler, and the
-	// CHMS is still the condition SS$_CMODSUPR.)
+	// C1 and C4: a CHMS that the program executes reaches DCL's change
+	// mode handler (in process 1 of a single-user govax, the console's),
+	// which answers CLI$_INVREQTYP in R0, and the program goes on; the
+	// program's own user-mode handler isn't called (C4's R0 is the
+	// status of the write before it).
 	c1, c4 := yCase("C1"), yCase("C4")
 
-	if system {
-		if !strings.Contains(c1, "RETURNED R0 00038822") || strings.Contains(c1, "CMODSUPR") {
-			t.Error("C1: the CHMS wasn't answered with CLI$_INVREQTYP")
-		}
+	if !strings.Contains(c1, "RETURNED R0 00038822") || strings.Contains(c1, "CMODSUPR") {
+		t.Error("C1: the CHMS wasn't answered with CLI$_INVREQTYP")
+	}
 
-		if !strings.Contains(c4, "CMH calls 0 code 00000000") || !strings.Contains(c4, "RETURNED R0 00000001") ||
-			strings.Contains(c4, "CMODSUPR") {
-			t.Error("C4: the CHMS wasn't answered by DCL, with the user-mode handler not called")
-		}
-	} else if !strings.Contains(c1, "CMODSUPR") || !strings.Contains(c4, "CMODSUPR") {
-		t.Error("C1 and C4: process 1's CHMS wasn't SS$_CMODSUPR")
+	if !strings.Contains(c4, "CMH calls 0 code 00000000") || !strings.Contains(c4, "RETURNED R0 00000001") ||
+		strings.Contains(c4, "CMODSUPR") {
+		t.Error("C4: the CHMS wasn't answered by DCL, with the user-mode handler not called")
 	}
 
 	if t.Failed() {

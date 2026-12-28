@@ -23,12 +23,13 @@ import (
 //   - End the image: SystemService returns ErrImageExit, and exitImage
 //     reports ErrConsoleCallReturned to whoever steps the engine, the
 //     usual end of a RUN, which runs the image down. For a program that
-//     the console called on a frame of its own (Engine.CallEntry: process
-//     1's RUN and CALL) the stack is first unwound to that frame, which
-//     is returned from, as if the program's main routine had returned.
-//     An image that a command interpreter started, or a process's one
-//     image, has no such frame (StartImage), and nothing of its stack is
-//     looked at.
+//     the console called on a frame of its own (Engine.CallEntry: the
+//     console's CALL, and its RUN from kernel mode) the stack is first
+//     unwound to that frame, which is returned from, as if the program's
+//     main routine had returned. An image that a command interpreter
+//     started, the console's DCL among them, or a process's one image,
+//     has no such frame (StartImage), and nothing of its stack is looked
+//     at.
 
 // maxUnwindFrames bounds exitImage's walk up the frame chain, so a
 // corrupted chain that loops back on itself stops the machine instead

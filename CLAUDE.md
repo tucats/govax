@@ -370,9 +370,15 @@ itself and its `$EXIT` from executive or kernel mode delete the
 process, `corevms.ExitDeletesProcess`) and multitest's
 `TestCLIAbuseRandom210`, random programs aimed at their command
 interpreter with Ctrl/Y typed at them. Option C's parts (subtasks 9 to
-11: process 1 of single-user govax, the probe's oracle, the survey and
-close-out) wait for the author's decision: the doc's "Where things
-stand" says where the phase is.
+11) were accepted the same day. Subtask 9 was done 2026-12-28: process
+1 of single-user govax on the same footing, the console in supervisor
+mode on the supervisor stack once `EXE$INITIALIZE` has run, RUN
+starting its image in user mode on a new user stack
+(`machine.Machine`'s `EnterRoutine`, `restoreConsole`,
+`ForceImageExit`, `declareConsoleChangeMode`; console's
+`mode210_test.go`). Subtasks 10 (the probe's oracle) and 11 (the
+survey and close-out) are next: the doc's "Where things stand" says
+where the phase is.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -562,10 +568,14 @@ this is the map.
   supervisor-mode exit handler (`corevms/exit.go`): nothing of an image's
   end reads the image's stack. An exit that passes that handler by
   (`$EXIT` from executive or kernel mode, `$DELPRC` of the process
-  itself) is the process's end (`ExitDeletesProcess`). Process 1 of a single-user govax is the
-  exception, its image called on the console's frame (`ImageEnder`'s
-  `ImageOnFrame`); when that frame is gone, the services end the image
-  anyway (Phase 209). A Go error a service returns is the process's
+  itself) is the process's end (`ExitDeletesProcess`). Process 1 of a single-user govax has
+  no stub: its DCL is the console, in supervisor mode on the supervisor
+  stack once the microkernel has initialized, and the console takes the
+  CPU back at its image's end (`Machine.restoreConsole`, `corevms`'s
+  `ResumeIn`). Only a routine that the console calls on a frame of its
+  own (CALL, and RUN from kernel mode: `ImageEnder`'s `ImageOnFrame`)
+  ends by returning from that frame; when the frame is gone, the
+  services end the image anyway (Phase 209). A Go error a service returns is the process's
   failure, not the system's, outside kernel and executive mode
   (`machine/processfailure.go`): a new "can't happen" return needs no
   guard of its own, but one a program can reach should be VMS's answer.

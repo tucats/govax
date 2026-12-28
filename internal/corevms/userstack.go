@@ -1,7 +1,6 @@
 package corevms
 
 import (
-	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vm"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -52,10 +51,11 @@ import (
 // read and write (resetUserStack), which is a new stack as far as an
 // image can tell.
 //
-// Process 1 of a single-user govax is the one exception: the console
-// calls its image from a frame on the user stack (docs/planning/PHASE-210,
-// subtask 9), so the part of the stack from that frame up is kept, and
-// repaired (imageP1Top, keepLiveStack).
+// Process 1's image has such a stack too, once the system has started:
+// the console's DCL is in supervisor mode, and RUN starts the image in
+// user mode at the stack's top (internal/machine's Run). Before that,
+// in kernel mode, RUN calls the image on the kernel stack, and the user
+// stack isn't used at all.
 
 // defaultUserStackPages is the user stack's size for an image without a
 // user stack ISD: LINK's default STACK= (the book's 21.1.1.3).
@@ -64,8 +64,9 @@ const defaultUserStackPages = 20
 // CreateUserStack creates the user stack for the image being activated in
 // env's process, pages pages just below UserStackTop (0 for LINK's
 // default), each page that doesn't exist created as $CRETVA creates one
-// for user mode. A page that exists (process 1's, with the console's
-// frames, kept through the last rundown) is left as it is. The pages are created
+// for user mode. A page that exists (one that process 1 wrote with no
+// image running, when its console was in user mode) is left as it is.
+// The pages are created
 // from the top down, P1 lengthening as each is; a failure partway (the
 // paging file quota, SS$_EXQUOTA) keeps those already created, and is
 // returned. Outside created space it does nothing.
@@ -139,121 +140,28 @@ func (sys *System) expandUserStack(space vm.AddressSpace, addr uint32) bool {
 // resetUserStack is image rundown's last word on the user stack: the
 // image's stack ends with the image.
 //
-// In created space the pages below imageP1Top are gone already
+// In created space the pages below the stack's top are gone already
 // (deleteImageP1), and the next image's activation creates its stack
 // anew. With paging off, where P1's table is whole and the reserve stays,
-// each page of the reserve below imageP1Top that isn't as a new address
-// space has it gets that form again (ProcessPTE: demand-zero, read/write,
-// user mode's), its frame and page file block released. That covers a
-// page that the image wrote, one that it deleted ($DELTVA), one that it
-// protected or gave another owner ($SETPRT, $CRETVA), and one that is
-// paged out: the next image finds zeros, as on VMS.
+// each page of the reserve that isn't as a new address space has it gets
+// that form again (ProcessPTE: demand-zero, read/write, user mode's), its
+// frame and page file block released. That covers a page that the image
+// wrote, one that it deleted ($DELTVA), one that it protected or gave
+// another owner ($SETPRT, $CRETVA), and one that is paged out: the next
+// image finds zeros, as on VMS.
 //
 // The pages are user mode's own, so an image may do any of that, and then
 // it faults with no stack to report the fault on: that is the image's
 // business, and it ends (noStackToReport). The damage ends there, because
 // nothing but the image is on the stack.
 func (env *Environment) resetUserStack() {
-	top := env.imageP1Top()
-
-	if !env.createdSpace() {
-		space := env.pageSpace()
-
-		for addr := uint32(userStackBottom); addr < top; addr += pageSize {
-			env.resetPage(space, addr, ProcessPTE(true, (addr-p1Base)/pageSize))
-		}
+	if env.createdSpace() {
+		return
 	}
 
-	env.keepLiveStack(top)
-}
-
-// keepLiveStack repairs the part of the user stack that rundown keeps,
-// from top up: process 1's alone, the frames that the console called the
-// image from (imageP1Top). Each page there is once more a page that user
-// mode may read and write: one that is gone comes back as a new
-// demand-zero page, and one whose protection or owner was changed gets
-// them back, and keeps its contents. The console depends on nothing those
-// contents hold (cpu.ImageEnder), so a page that comes back zeroed costs
-// it nothing: a frame of zeros has no handler and ends the search of the
-// stack.
-func (env *Environment) keepLiveStack(top uint32) {
-	created := env.createdSpace()
 	space := env.pageSpace()
 
-	for addr := top; addr < UserStackTop; addr += pageSize {
-		fresh := ProcessPTE(true, (addr-p1Base)/pageSize)
-
-		pte, err := env.mem.LookupPTEIn(env.cpu, space, addr)
-
-		switch {
-		case err != nil && !created:
-			// No entry to repair.
-
-		case err != nil || !pageExists(pte):
-			// Deleted. In created space the page is created as $CRETVA
-			// creates one, charged to the paging file quota; should the
-			// quota refuse it, the next image's activation tries again
-			// (CreateUserStack).
-			if created {
-				_ = env.createPage(addr, registers.User)
-			} else {
-				env.resetPage(space, addr, fresh)
-			}
-
-		case pte.Protection() != fresh.Protection() || pte.Owner() != fresh.Owner():
-			pte.SetProtection(fresh.Protection())
-			pte.SetOwner(fresh.Owner())
-
-			_ = env.mem.StorePTEIn(env.cpu, space, addr, pte)
-		}
+	for addr := uint32(userStackBottom); addr < UserStackTop; addr += pageSize {
+		env.resetPage(space, addr, ProcessPTE(true, (addr-p1Base)/pageSize))
 	}
-}
-
-// imageP1Top is where the image's part of P1 ends, and with it what
-// image rundown deletes or resets (deleteImageP1, resetUserStack):
-// UserStackTop, the whole stack, in every process whose image was started
-// at the stack's top with nothing above it. In process 1, whose image the
-// console calls from a frame on the user stack, it is the page that the
-// user stack pointer is in when that pointer is below the top: that page
-// and those above it hold what called the image. Process 1's user stack
-// pointer is usually back at UserStackTop when an image ends, and then
-// the whole stack goes there too.
-func (env *Environment) imageP1Top() uint32 {
-	if !env.isProcessOne() {
-		return UserStackTop
-	}
-
-	usp := env.userStackPointer()
-	if usp >= p1Base && usp < UserStackTop {
-		return max(usp&^pageMask, env.p1Low())
-	}
-
-	return UserStackTop
-}
-
-// userStackPointer is the user stack pointer of env's process: SP when
-// the process is current and running in user mode (not on the interrupt
-// stack), its USP register when it's current in another mode, and its
-// hardware PCB's copy when it isn't current.
-func (env *Environment) userStackPointer() uint32 {
-	c := env.cpu
-
-	if env.Space == nil || vm.CurrentAddressSpace(c).Same(env.Space.AddressSpace) {
-		if psl := c.PSL(); psl.CurMod() == registers.User && !psl.IS() {
-			return c.GPR(registers.SP)
-		}
-
-		return c.PR(registers.USP)
-	}
-
-	if env.Stacks == nil || env.Stacks.PCBB == 0 {
-		return UserStackTop
-	}
-
-	pcb, err := cpu.ReadPCB(env.mem, env.Stacks.PCBB)
-	if err != nil {
-		return UserStackTop
-	}
-
-	return pcb.SP[registers.User]
 }

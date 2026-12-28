@@ -77,7 +77,7 @@ func (m *Machine) Call(addr uint32, step bool, args ...uint32) error {
 		return err
 	}
 
-	if err := m.Engine.CallEntry(addr, args...); err != nil {
+	if err := m.EnterRoutine(addr, args...); err != nil {
 		return err
 	}
 
@@ -215,6 +215,16 @@ func (m *Machine) ReportStop(err error) error {
 			// (imageCompletion).
 			if m.processOne != nil {
 				m.imageStatus, m.imageEnded = m.processOne.Process.ExitStatus, true
+			}
+
+			// An image in user mode ends by $EXIT, which gives the
+			// console its mode and stack back before this is reached.
+			// A routine that the debugger's CALL ran on the image's
+			// stack returns here instead, and its return counts as the
+			// image's end. The console gets its mode and stack back
+			// here then.
+			if m.imageInUserMode {
+				m.restoreConsole()
 			}
 
 			m.ImageRundown()

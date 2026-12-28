@@ -186,26 +186,48 @@ const interpreterPSL = registers.PSL(uint32(registers.Supervisor)<<24 | uint32(r
 //     each such end would cost the process part of a stack that no
 //     rundown gives back.
 func (env *Environment) ResumeInterpreter(pc, sp, ap uint32) {
+	env.ResumeIn(registers.Supervisor, pc, sp, ap)
+}
+
+// ResumeIn is ResumeInterpreter for a command interpreter in mode. A
+// process's interpreter is in supervisor mode (ResumeInterpreter).
+// Process 1's is the console, in Go, and its mode is the one that the
+// operator's commands left the CPU in: supervisor mode once the system
+// has started, and whatever mode a console command set otherwise. The
+// console gets the CPU back this way when an image that it started in
+// user mode has ended (machine.Machine's Run).
+//
+// The stack pointers of the modes inside mode go back to where the
+// process began with them, and user mode's to the user stack's high end,
+// unless mode is one of those: then sp is that mode's pointer.
+func (env *Environment) ResumeIn(mode registers.AccessMode, pc, sp, ap uint32) {
 	c := env.cpu
 	psl := c.PSL()
 
 	// Leaving another mode: its stack pointer goes to its register, as
 	// when any mode is left. (User mode's is then set anew.)
-	if !psl.IS() && psl.CurMod() != registers.Supervisor {
+	if !psl.IS() && psl.CurMod() != mode {
 		c.SetPR(registers.PrivReg(psl.CurMod()), c.GPR(registers.SP))
 	}
 
-	c.SetPSL(interpreterPSL)
+	c.SetPSL(registers.PSL(uint32(mode)<<24 | uint32(mode)<<22))
 	c.SetPR(registers.IPL, 0)
 	env.mem.InvalidateProtection()
 
-	c.SetPR(registers.USP, UserStackTop)
+	if mode != registers.User {
+		c.SetPR(registers.USP, UserStackTop)
+	}
 
 	// Stacks that BuildStacks made: process 1's are VMINIT's, whose
 	// record is of the pointers as they were when it was adopted.
 	if st := env.Stacks; st != nil && st.Base != 0 {
-		c.SetPR(registers.KSP, st.KSP)
-		c.SetPR(registers.ESP, st.ESP)
+		if mode > registers.Kernel {
+			c.SetPR(registers.KSP, st.KSP)
+		}
+
+		if mode > registers.Executive {
+			c.SetPR(registers.ESP, st.ESP)
+		}
 	}
 
 	c.SetGPR(registers.SP, sp)

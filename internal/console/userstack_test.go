@@ -1,6 +1,7 @@
 package console
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/tucats/govax/internal/corevms"
@@ -199,10 +200,9 @@ func TestAdjstkExpands(t *testing.T) {
 	lengths(t, c, "after the failure", vaInadr/512+1, stackTopPage-10)
 }
 
-// TestStackRundown: image rundown deletes the user stack, but for the
-// pages from the one the user stack pointer is in up, which hold what
-// called the image; with the pointer at UserStackTop, all of it, its
-// charges refunded.
+// TestStackRundown: image rundown deletes the user stack, all of it,
+// wherever the user stack pointer is, and refunds its charges: nothing
+// but the image is on it.
 func TestStackRundown(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -213,31 +213,24 @@ func TestStackRundown(t *testing.T) {
 	env := c.ProcessOne()
 	top := uint32(corevms.UserStackTop)
 
-	if err := env.CreateUserStack(0); err != nil {
-		t.Fatal(err)
-	}
+	for _, usp := range []uint32{top - 2*512 + 0x100, top} {
+		if err := env.CreateUserStack(0); err != nil {
+			t.Fatal(err)
+		}
 
-	lengths(t, c, "the stack created", 0, stackTopPage-20)
+		lengths(t, c, "the stack created", 0, stackTopPage-20)
 
-	if n := stackPagesCharged(env, top-20*512); n != 20 {
-		t.Errorf("%d stack pages charged, want 20", n)
-	}
+		if n := stackPagesCharged(env, top-20*512); n != 20 {
+			t.Errorf("%d stack pages charged, want 20", n)
+		}
 
-	// The pointer two pages down: those two pages stay.
-	c.CPU.SetPR(registers.USP, top-2*512+0x100)
-	env.DeleteP0()
-	lengths(t, c, "after a rundown with SP two pages down", 0, stackTopPage-2)
+		c.CPU.SetPR(registers.USP, usp)
+		env.DeleteP0()
+		lengths(t, c, fmt.Sprintf("after a rundown with USP %08X", usp), 0, stackTopPage)
 
-	if n := stackPagesCharged(env, top-20*512); n != 2 {
-		t.Errorf("%d stack pages charged after the rundown, want 2", n)
-	}
-
-	c.CPU.SetPR(registers.USP, top)
-	env.DeleteP0()
-	lengths(t, c, "after a rundown with SP at the top", 0, stackTopPage)
-
-	if n := stackPagesCharged(env, top-20*512); n != 0 {
-		t.Errorf("%d stack pages charged after the second rundown, want 0", n)
+		if n := stackPagesCharged(env, top-20*512); n != 0 {
+			t.Errorf("%d stack pages charged after a rundown with USP %08X, want 0", n, usp)
+		}
 	}
 }
 
@@ -245,8 +238,7 @@ func TestStackRundown(t *testing.T) {
 // the stack's reserve is part of P1's table from the start. An image's
 // rundown makes the reserve new all the same: what the image wrote there
 // reads as zeros afterwards (docs/planning/PHASE-210 - DCL in supervisor
-// mode.md, Decision 7), but for the part of process 1's stack from its
-// user stack pointer's page up, which holds what called the image.
+// mode.md, Decision 7), wherever the user stack pointer is.
 func TestUserStackPagingOff(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -308,14 +300,10 @@ func TestUserStackPagingOff(t *testing.T) {
 
 	read("after a rundown with SP at the top", 0, 0, 0)
 
-	// The pointer two pages down: those two pages are kept as they are,
-	// and the rest is new.
+	// The pointer two pages down: the same, since nothing but the image
+	// is on the stack.
 	write()
 	c.CPU.SetPR(registers.USP, top-2*512+0x100)
 	env.DeleteP0()
-	read("after a rundown with SP two pages down", 0x1000, 0, 0)
-
-	c.CPU.SetPR(registers.USP, top)
-	env.DeleteP0()
-	read("after the last rundown", 0, 0, 0)
+	read("after a rundown with SP two pages down", 0, 0, 0)
 }

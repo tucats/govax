@@ -4765,9 +4765,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     PSL, and the user stack belongs to the image. Rundown deletes the stack. With paging
     off, rundown instead resets each page that is reserved for the stack to a
     demand-zero page. Every image therefore starts on a stack of zeros, as on VMS 7.1
-    (cases K0 to K3 of `testdata/mode210`). Process 1 of a single-user govax keeps the
-    part of the stack that the console called its image from, and RUN clears the low
-    byte, FPD, and TP of the PSL.)*
+    (cases K0 to K3 of `testdata/mode210`). Process 1 of a single-user govax follows the
+    same rules. Its console is in supervisor mode on the supervisor stack, and its image
+    starts in user mode on a new user stack.)*
   - **A chain of frames that loops** is searched for as long as the user allows, as on
     VMS (the book's 4.3.2: the search ends only at a saved FP of 0), in parts of 128
     frames so that the system runs on. Not probed: a looping search on VMS can be stopped
@@ -4826,7 +4826,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the microkernel are reached through such a vector.
   - **`$CANEXH`** for a handler that `$EXIT` has already taken from the list returns
     SS$_NOHANDLER, and the handler is still called. This was not probed.
-  - **Known differences from the probe.** An image in a session starts with 1 call frame
+  - **Known differences from the probe.** An image starts with 1 call frame
     above its own, and VMS shows 2 (`ENTRY FRAMES`). A traced image that exits receives 2
     trace traps, and VMS delivers 7 (case T1), because the govax `$EXIT` is one
     instruction.
@@ -4842,10 +4842,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the next image that the process runs exits at once. By section 23.3.3 of the book,
     DCL runs an image down before the next image only if one is still present, so the
     AST would remain queued on VMS too. This was not probed.
-  - **Process 1 of a single-user govax** does not yet follow the model. Its DCL runs on
-    the goroutine of the engine, and its image is called from the frame of the console.
-    EXIT at its Ctrl/Y prompt calls no exit handler, a CHMS from its image is the
-    condition SS$_CMODSUPR, and LIB$PAUSE reads the Ctrl/Y level from its own Go routine.
+  - **Process 1 of a single-user govax** follows the model, with 3 differences. Its DCL
+    is the console, which is Go code on the goroutine of the engine, and it has no CLI
+    stub. Once the microkernel has initialized, the CPU is in supervisor mode on the
+    supervisor stack while the console reads commands, and RUN starts each image in user
+    mode on a new user stack. The differences are the following. LIB$PAUSE reads the
+    Ctrl/Y level from its own Go routine, and no CHMS occurs. The change mode handler for
+    supervisor mode is 3 instructions that RUN writes, which answer every CHMS with
+    CLI$_INVREQTYP. An image that RUN starts while the CPU is in kernel mode, before the
+    microkernel has initialized, is called from a frame of the console on the kernel
+    stack.
   - **Process 1 is never deleted.** A `$DELPRC` that an image of process 1 issues for
     itself, and a `$EXIT` from executive or kernel mode, end the image, and the console
     continues. In every other process, each of them deletes the process, as on VMS.

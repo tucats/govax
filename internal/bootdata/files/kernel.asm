@@ -102,7 +102,7 @@
 ;       Note that this can only be built if we are in kernel mode.  The
 ;       console starts the system in kernel mode (INIT/VAX leaves the PSL
 ;       zero, so IPL 0), and EXE$INITIALIZE runs there until its REI to
-;       user mode.
+;       supervisor mode.
 
                 .region         system
 exe$base:       .byte 0
@@ -615,37 +615,53 @@ exe$initialize: tstl            @#exe$init_done ; If we've already done
 
                 movl            #1, @#exe$init_done
 
+;       Say so, while still in kernel mode on the kernel stack.  The
+;       supervisor stack then starts out untouched: none of its pages
+;       is in memory until the console first calls something on it.
+
+                bsbw            exe$init_say
+
 ;       We've got to get out of kernel mode.  To do this at runtime,
 ;       we fake out a REI instruction.  Push the desired PSL and PC
 ;       on the stack and do an REI.  This will take us to the exit
-;       point, in user mode with IPL of zero (so interrupts will
-;       start happening).  The PSL's current and previous modes are
-;       both user (^X03C00000): REI refuses a PSL whose previous mode
-;       is more privileged than its current one.
+;       point, in supervisor mode with IPL of zero (so interrupts will
+;       start happening).  Supervisor mode is the command interpreter's
+;       mode: the console's DCL reads its commands there, on the
+;       supervisor stack, and starts each image in user mode on the
+;       user stack, as VMS's DCL does.  The PSL's current and previous
+;       modes are both supervisor (^X02800000): REI refuses a PSL whose
+;       previous mode is more privileged than its current one.
 
-                pushl           #^X03C00000       ; desired PSL
-                pushal          @#exe$init_exit ; desired PC
+                pushl           #^X02800000       ; desired PSL
+                pushal          @#exe$init_halt ; desired PC
                 rei                             ; do it
 
-;       This is the exit point from the initialization routine.
+;       This is the exit point when the initialization has already
+;       been done: the message again, in whatever mode the caller is in.
 
-exe$init_exit:  tstl		@#exe$verbose
-                bneq		exe$printinitmsg
-                brw		exe$silenthalt
+exe$init_exit:  bsbw            exe$init_say
 
-exe$printinitmsg:
+;       And this is the exit point from the initialization routine.
+
+exe$init_halt:  brw             exe$silenthalt
+
+;       Write the message that the kernel is initialized, and a blank
+;       line that sets it apart from what STARTUP.COM writes next.
+;       Both are written only when the console is verbose, so a
+;       one-shot command's output has neither.
+
+exe$init_say:   tstl            @#exe$verbose
+                beql            _said
+
                 pushal          @#exe$init_msg
                 calls           #1, @#exe$put_output
-
-;       A blank line sets the message apart from what STARTUP.COM
-;       writes next.  Both are written only when the console is
-;       verbose, so a one-shot command's output has neither.
 
                 pushl           #^X0a                   ; LF
                 calls           #1, @#exe$put_one
                 pushl           #^X0d                   ; and CR
                 calls           #1, @#exe$put_one
-                brw		exe$silenthalt
+
+_said:          rsb
 
 ;       Let's protect the dispatcher so that you can't even read/see it
 ;       unless you are in kernel mode.  This keeps prying eyes out of 

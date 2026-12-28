@@ -322,6 +322,13 @@ type Machine struct {
 	// gives it back by returning.
 	imageSP   uint32
 	imageMode registers.AccessMode
+
+	// imageInUserMode says that RUN started process 1's image in user
+	// mode on the user stack, with no frame of the console's beneath it
+	// (startsInUserMode). imageStarting is set from RUN until the run's
+	// first entry of a routine, which is that start (EnterRoutine).
+	imageInUserMode bool
+	imageStarting   bool
 }
 
 // Hooks are what the machine asks of the console that runs it, about

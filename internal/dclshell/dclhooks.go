@@ -53,6 +53,24 @@ func NewInterpreter(m *machine.Machine, out io.Writer) *Interpreter {
 			continued := c.pauseContinued
 			c.pauseContinued = false
 
+			// An image that EXIT at LIB$PAUSE's prompt let exit leaves
+			// SS$_NORMAL, and one that a Ctrl/Y made exit leaves
+			// $STATUS as it was: the status of the forced exit,
+			// SS$_CLIFRCEXT, is no command's.
+			paused, forced := c.home.pauseExited, c.home.forcedExit
+			c.home.pauseExited, c.home.forcedExit = false, false
+
+			switch {
+			case paused:
+				c.SetCommandStatus(ssNormal, nil)
+
+				return nil
+			case forced:
+				c.keepStatus()
+
+				return nil
+			}
+
 			if continued && status&1 != 0 {
 				c.keepStatus()
 

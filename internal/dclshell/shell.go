@@ -138,6 +138,18 @@ type Shell struct {
 	// (dclpause.go).
 	pauseContinued bool
 
+	// pauseExited is set when EXIT at LIB$PAUSE's prompt lets process
+	// 1's image exit, its exit handlers called: $STATUS is then
+	// SS$_NORMAL, whatever status the image exits with (dclpause.go).
+	// forcedExit is set when a Ctrl/Y made process 1's image exit
+	// (exitInterruptedImage): $STATUS stays as it was.
+	// interruptingImage is set while the Ctrl/Y level is read for a
+	// procedure with process 1's image stopped in the middle of its run
+	// (HandleAttention).
+	pauseExited       bool
+	forcedExit        bool
+	interruptingImage bool
+
 	// controlYLevelActive is set while DCL reads the Ctrl/Y level
 	// (dclcontroly.go); controlYTaken says a Ctrl/Y stopped the image a
 	// procedure's line ran, for the procedure to act on. stopping is set

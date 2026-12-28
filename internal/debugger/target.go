@@ -142,8 +142,11 @@ func (t machineTarget) StepMachine() error {
 // (Machine.RunningProcessOne).
 func (t machineTarget) Mine() bool { return t.m.RunningProcessOne() }
 
+// CallEntry: RUN's driver is entered as the image's start, in user mode
+// when the console starts its images there (machine.Machine's
+// EnterRoutine).
 func (t machineTarget) CallEntry(addr uint32, args ...uint32) error {
-	return t.m.Engine.CallEntry(addr, args...)
+	return t.m.EnterRoutine(addr, args...)
 }
 
 func (t machineTarget) ReportStop(err error) error { return t.m.ReportStop(err) }

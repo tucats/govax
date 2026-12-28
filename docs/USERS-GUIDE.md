@@ -1251,10 +1251,8 @@ a multiuser session or a subprocess alike:
 - `DEBUG` resumes the program under the debugger, stopped where it was,
   at the `DBG>` prompt. A Ctrl/Y during the debugger's `GO` or `STEP`
   displays the `$` prompt too, and `DEBUG` there returns to `DBG>`.
-- `EXIT` ends the program. In a multiuser session or a subprocess, the
-  program exits as if it had called `$EXIT` with the status
-  SS$_CLIFRCEXT, so its exit handlers run first. At the console of
-  single-user govax, the exit handlers do not run.
+- `EXIT` ends the program. The program exits as if it had called `$EXIT`
+  with the status SS$_CLIFRCEXT, so its exit handlers run first.
 - `STOP` ends the program at once. Its exit handlers do not run.
 - A command that runs a program, such as `RUN`, ends the paused program
   first, as `EXIT` does, and then runs.
