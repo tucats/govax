@@ -795,12 +795,32 @@ func EncodeCalls(argc, target uint32) []byte {
 // so far, process 1 created it. The name is never taken as a host file
 // by /HOST: a $CREPRC image name is a file specification.
 func (m *Machine) ActivateCreatedImage(env *corevms.Environment, image string, hibernate bool) (uint32, error) {
+	return m.activateIn(env, image, false, hibernate)
+}
+
+// ActivateRunImage activates the image that RUN names in a process with
+// a command interpreter of its own (a subprocess, a session), as
+// ActivateCreatedImage activates a created process's, and returns its
+// driver's address. host is RUN's /HOST after the file name: the image
+// is a host file whatever its name looks like, as it is for process 1's
+// RUN (RunOptions.Host). The host's gate is asked either way, where the
+// name is placed (rms's Session.Locate): a process that may not use the
+// host is refused a host image however it is named.
+func (m *Machine) ActivateRunImage(env *corevms.Environment, image string, host bool) (uint32, error) {
+	return m.activateIn(env, image, host, false)
+}
+
+// activateIn is ActivateCreatedImage and ActivateRunImage: image goes
+// into the process of env, a host file by /HOST when host is true.
+func (m *Machine) activateIn(env *corevms.Environment, image string, host, hibernate bool) (uint32, error) {
 	if err := m.EnsureShims(); err != nil {
 		return 0, err
 	}
 
+	// runHost is the machine's, and RUN in process 1 sets it too: it is
+	// put back, so that one process's /HOST is never another's.
 	savedHost := m.runHost
-	m.runHost = false
+	m.runHost = host
 
 	defer func() { m.runHost = savedHost }()
 

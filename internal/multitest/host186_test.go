@@ -41,9 +41,10 @@ func host186Dir(t *testing.T) string {
 
 // host186Commands are the commands that reach the host by every path a
 // remote user has, for a host directory dir: a host name in a utility's
-// parameter, a name with /HOST, RUN of a host image, a container file,
-// and a subprocess's command. (SET DEFAULT to a host directory is
-// refused to everyone, GOVAX-E-HOSTDEF, so it isn't a path.)
+// parameter, a name with /HOST, RUN of a host image by a host path and by
+// /HOST, a container file, and a subprocess's command. (SET DEFAULT to a
+// host directory is refused to everyone, GOVAX-E-HOSTDEF, so it isn't a
+// path.)
 func host186Commands(dir string) []string {
 	notes := `"` + filepath.Join(dir, "notes.txt") + `"`
 
@@ -52,6 +53,7 @@ func host186Commands(dir string) []string {
 		"DIRECTORY " + notes,
 		"TYPE " + notes,
 		`RUN "` + filepath.Join(dir, "prog.exe") + `"`,
+		"RUN PROG.EXE/HOST",
 		"TYPE/HOST NOTES.TXT",
 		`MOUNT/NOASSIST DUA2: /CONTAINER="` + filepath.Join(dir, "vol.dsk") + `"`,
 		`INITIALIZE/CONTAINER "` + filepath.Join(dir, "new.dsk") + `" NEW186`,

@@ -1638,9 +1638,12 @@ func (cli *subprocessCLI) flush() error {
 //
 // An image RUN/DEBUG names, or one linked /DEBUG, runs under the
 // process's debugger (dbgprocess.go), as process 1's runs under the
-// machine's.
-func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine string, debug machine.RunDebug) error {
-	driver, status := c.cliActivate(cli, image, commandLine)
+// machine's. Of RUN's options, the command line, /[NO]DEBUG, and /HOST
+// after the file name are carried out here.
+func (c *Interpreter) subprocessRun(cli *subprocessCLI, image string, opts machine.RunOptions) error {
+	debug := opts.Debug
+
+	driver, status := c.cliActivate(cli, image, opts.CommandLine, opts.Host)
 	if driver == 0 {
 		c.SetCommandStatus(status, nil)
 
@@ -1735,10 +1738,10 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 // what LIB$GET_FOREIGN returns, and returns its IMAGE$INIT driver's
 // address; or 0 and the failure's status, its messages shown as VMS's
 // DCL shows them.
-func (c *Interpreter) cliActivate(cli *subprocessCLI, image, commandLine string) (uint32, uint32) {
+func (c *Interpreter) cliActivate(cli *subprocessCLI, image, commandLine string, host bool) (uint32, uint32) {
 	env := cli.env
 
-	driver, err := c.machine.ActivateCreatedImage(env, image, false)
+	driver, err := c.machine.ActivateRunImage(env, image, host)
 	if err != nil {
 		c.traceCLI(cli, "can't run %s: %v", image, err)
 

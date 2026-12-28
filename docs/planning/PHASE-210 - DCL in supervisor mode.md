@@ -1556,6 +1556,18 @@ New, by subtask:
     `TestRunDebugImageCopiedAsText`, `TestRunDebugUnreadableSymbols`,
     and `TestSubprocessRunDebugDamagedImages`. The ones that add a
     byte fail without the fix.
+  - **Found on the way and fixed, a commit of its own:** RUN in a
+    process with a command interpreter of its own (a subprocess, and
+    so every session of a multiuser system) dropped `/HOST` after the
+    file name. A bare name was then a file of the default directory,
+    and with a default directory on a volume RUN ran the volume's
+    image of that name, or found none. `subprocessRun` now carries the
+    option to the activation (`machine.ActivateRunImage`). The host's
+    gate is asked where the name is placed, as it is for a name with a
+    "/" in it, so a remote user's `RUN X/HOST` is refused: multitest's
+    `TestHost186Locked` has it among its routes. dclshell's
+    `TestRunHostQualifier` runs two images of one name, one on the
+    volume and one on the host, from process 1 and from a subprocess.
   - **A question answered on the way** (the author's): whether two
     RUNs at once can write over each other's driver at
     `CONSOLE$SCRATCH`, a page of S0. They can't. Only process 1 of a

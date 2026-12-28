@@ -241,7 +241,7 @@ func (c *Interpreter) Run(fn string, opts machine.RunOptions) error {
 	c.chained = nil
 
 	if cli := c.subCLI; cli != nil {
-		return c.subprocessRun(cli, fn, opts.CommandLine, opts.Debug)
+		return c.subprocessRun(cli, fn, opts)
 	}
 
 	err := c.machine.Run(fn, opts)
