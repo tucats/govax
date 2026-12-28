@@ -353,10 +353,10 @@ MACRO-32 programs. The user can try the following:
   system volume ([section 7](#7-remaining-risks)).
 - **Read the configuration.** `F$CONFIG` shows every configuration key,
   host paths included, to a user with `SYSPRV`, or to every user if the
-  operator sets `vax.sysprv.fconfig` false (S1-10). `SHOW EDITOR` shows
-  three of those values to every user: the default editor, the command
-  of the host editor, and the host directory in which EDIT/HOST works
-  (finding S6-4).
+  operator sets `vax.sysprv.fconfig` false (S1-10). `SHOW EDITOR`
+  displays the command of the host editor and the host directory in
+  which EDIT/HOST works to the same users only. It displays the default
+  editor, which names nothing on the host, to every user (S6-4).
 - **Read system space.** Most of system space is readable from user
   mode, because user-mode code runs the system service vectors and the
   run-time library stubs there. It holds none of the data of other
@@ -1059,7 +1059,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 0: all open, found by reading |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 1 |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2346,8 +2346,9 @@ the guide itself, sections 1 to 7, against the code. It asked:
 
 This survey differs from the others in its method. Its findings come
 from reading the code. None was confirmed by a probe at a running
-system, and none is fixed. Each finding states what was read. A probe
-for each finding is the first step of the work that follows.
+system, and none was fixed when the survey ended. Each finding states
+what was read. A probe for each finding is the first step of the work
+that follows, and G.3 and G.4 record that work for each finding.
 
 ### G.2 Material examined
 
@@ -2385,7 +2386,7 @@ for each finding is the first step of the work that follows.
 | S6-1 | Medium | Operator messages carry a user's text unfiltered, to the operator's terminal and the headless log | Open |
 | S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, guidance |
 | S6-3 | Low (provisional) | An SSH client's window width has no upper bound | Open |
-| S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Open |
+| S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Open, guidance |
 | S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Open, guidance |
 | S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Open, guidance |
@@ -2474,14 +2475,18 @@ make this finding High.
 *Recommendation:* hold an SSH window to the limits of the web line. Then
 probe the widest window that remains.
 
-**S6-4. SHOW EDITOR (Low, open).** S1-10 made `F$CONFIG` require
-`SYSPRV` in a multiuser system, because the configuration names host
+**S6-4. SHOW EDITOR (Low, fixed 2026-12-28).** S1-10 made `F$CONFIG`
+require `SYSPRV` in a multiuser system, because the configuration names host
 paths and commands. SET EDITOR is an operator command, but SHOW EDITOR
 is open to every session (`dclcmd/edit.go`, `ShowEditor`). It displays
 `vax.editor.default`, `vax.editor.command`, and the scratch directory,
 which is a host path.
 *Recommendation:* hold SHOW EDITOR to the gate of `F$CONFIG`
 (`ConfigAllowed`), or show a remote session the default editor only.
+*Fixed:* the probe confirmed the finding. SHOW EDITOR now displays the
+command and the scratch directory only to a process that the gate of
+`F$CONFIG` allows. It displays the default editor to every user, because
+a user needs to know which editor EDIT runs.
 
 **S6-5. Go error text in messages (Info, open, guidance).** With
 `vax.messages.cause` true, a message that govax creates from a host
@@ -2599,8 +2604,10 @@ readers; both are reworded.
 
 ### G.4 Actions taken
 
-No code was changed. The nine findings are open, and the work on them
-follows as tasks of its own.
+The survey itself changed no code. Its nine findings were open when it
+ended, and this table records the change that the survey made to the
+guide for each. The work on each finding followed as a task of its own,
+and the second table records it.
 
 | Finding | Change to the guide |
 | --- | --- |
@@ -2622,6 +2629,12 @@ The prose and headings of the whole document were revised to
 `planning/STYLE-GUIDE.md` in the same change. Sections keep their
 numbers and order, and every code block is unchanged. The headings that
 changed have new anchors; no other document linked to the old ones.
+
+The findings as they were worked:
+
+| Finding | Date | Change | Tests |
+| --- | --- | --- | --- |
+| S6-4 | 2026-12-28 | SHOW EDITOR displays the host lines only to a process that `ConfigAllowed` allows (`dclcmd/edit.go`) | multitest's `TestSecurity6ShowEditor` |
 
 ---
 

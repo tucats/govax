@@ -183,6 +183,10 @@
    editor that EDIT/HOST runs, and the directory in which it works, as
    SET EDITOR set them.
 
+   The host editor and its directory are displayed only to a user who
+   may read the configuration with F$CONFIG.  In a multiuser system that
+   is a user with SYSPRV, unless vax.sysprv.fconfig is false.
+
    Format
 
      SHOW EDITOR

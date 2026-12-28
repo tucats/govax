@@ -2492,7 +2492,8 @@ The commands that only display settings (`SHOW DEBUG`, `SHOW RADIX`,
 `SHOW EDITOR`, `SHOW MEMORY`, `SHOW VERSION`, `TIME`, and the `F$CONFIG`
 lexical function) remain available to every user, except that
 `vax.sysprv.fconfig` can limit `F$CONFIG` to users with `SYSPRV`, as a
-multiuser system does by default. `SET VERBOSE` is
+multiuser system does by default. The same limit applies to the two
+lines of `SHOW EDITOR` that describe the host editor. `SET VERBOSE` is
 also available to every user, and in a multiuser system each session
 has its own setting: a session's `SET NOVERBOSE` silences its own
 `MOUNT` and RAM disk reports, and no other session's.
@@ -5439,7 +5440,11 @@ that is mounted read-only, with `%EDIT-E-READONLY`.
 `SET EDITOR` changes the configuration keys `vax.editor.default`,
 `vax.editor.command`, and `vax.editor.scratch`. govax saves the keys
 when it exits, so the settings apply to later sessions. `SHOW EDITOR`
-displays them.
+displays them. The command and the scratch directory describe the host,
+so `SHOW EDITOR` displays those two lines only to a user who may read
+the configuration with `F$CONFIG`. In a multiuser system that is a user
+with `SYSPRV`, unless `vax.sysprv.fconfig` is false. Every user sees the
+default editor.
 
 The value of `/COMMAND` is divided into words at spaces, except that
 quotation marks keep spaces within a word. The command is run directly,

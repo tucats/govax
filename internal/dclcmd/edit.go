@@ -215,9 +215,22 @@ func checkScratch(path string) error {
 	return nil
 }
 
-// ShowEditor is SHOW EDITOR.
+// ShowEditor is SHOW EDITOR: the editor that a bare EDIT runs, and the
+// host editor's command and scratch directory.
+//
+// The last two are configuration that names the host, a command line and
+// a path, so they are shown only to a process that F$CONFIG would answer
+// (corevms's ConfigAllowed: in a multiuser system, one with SYSPRV, unless
+// vax.sysprv.fconfig says otherwise; docs/SECURITY.md, findings S1-10 and
+// S6-4). Every user is shown which editor EDIT runs, which says nothing of
+// the host.
 func (c *Context) ShowEditor() error {
 	c.Printf("  Default editor:     %s%s\n", DefaultEditor(), defaultNote(EditorDefaultSetting))
+
+	if c.RTL != nil && c.RTL.ConfigAllowed() != 0 {
+		return nil
+	}
+
 	c.Printf("  Editor command:     %s%s\n", editorCommand(), defaultNote(EditorCommandSetting))
 	c.Printf("  Scratch directory:  %s%s\n", c.editorScratch(), defaultNote(EditorScratchSetting))
 
