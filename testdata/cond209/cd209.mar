@@ -1,0 +1,351 @@
+	.TITLE	CD209	Phase 209's condition probe: handlers that can't be called
+	.IDENT	/V1.0/
+;
+; Phase 209's condition probe (testdata/cond209/README.md). CD209 shows
+; what VMS's search for a condition handler does when a call frame
+; names a handler that can't be called, or the frames themselves can't
+; be used, and what $EXIT does when the stack it is called on has been
+; written over. Run it as a foreign command:
+;
+;   CD case
+;
+; case is two characters:
+;
+;   H1  CD209 (handler LOGH) calls MID (handler: address 4, which no
+;       mode can read), which calls INNER, which divides by zero
+;   H2  the same, MID's handler a procedure that can be called and then
+;       executes an opcode reserved to DIGITAL
+;   H3  CD209 (LOGH) calls SELF, which makes address 4 its own handler
+;       and divides by zero: the bad handler is the first one searched
+;   H4  as H1, with no handler in CD209's frame
+;   H5  as H2, with no handler in CD209's frame
+;   H6  as H1, and INNER2, which divides by zero, has LOGH as its own
+;       handler too: LOGH is called first, resignals, and the search
+;       comes to MID2's handler, address 4. LOGH's later calls, if
+;       any, show what the search does next
+;   F1  CD209 (LOGH) makes its own frame's saved FP address 4, a frame
+;       that can't be read, and divides by zero
+;   X1  FP is cleared, and the image exits with status 1
+;   X2  the frame of CD209's caller is written over (20 bytes of ^X7F),
+;       and the image exits with status 1
+;   X4  the same, and then CD209 divides by zero: its caller's frame
+;       names the handler ^X7F7F7F7F, and a caller at ^X7F7F7F7F
+;   X3  everything from CD209's frame up is written over until the
+;       store faults: a store through a pointer that was never set
+;
+; LOGH is a condition handler that writes what it is called with and
+; resignals. Its lines:
+;
+;   HANDLER n name c depth d frame f   its nth call: the condition, and
+;                                      the mechanism array's depth and
+;                                      frame, the frame's address less
+;                                      CD209's own frame's
+;   SIGNAL i = v                       the signal array's ith longword
+;                                      after its count (at most 8)
+;   UNWIND depth d                     called for an unwind
+;   LIMIT                              its 9th call: the image exits
+;                                      with SS$_ABORT, so that a search
+;                                      that never ends does
+;
+; CD209 always declares an exit handler ($DCLEXH) first. Its other
+; lines:
+;
+;   CASE cc                     the case
+;   EXITHANDLER status value    from the exit handler: the status the
+;                               image's exit was given
+;   RETURNED R0 value           if the case's routine returned
+;
+	$SSDEF
+
+	.PSECT	CD_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+
+CASE:	.LONG	0			; the case's two characters
+MAINFP:	.LONG	0			; CD209's own frame
+BADH:	.LONG	0			; the handler MID and SELF establish
+HCALLS:	.LONG	0			; LOGH's calls so far
+
+; The exit handler's control block: a link, the handler, one argument
+; (the address of the longword the final status is stored in).
+EXH:	.LONG	0
+	.ADDRESS EXITH
+	.LONG	1
+	.ADDRESS EXSTAT
+EXSTAT:	.LONG	0
+
+OUTBUF:	.BLKB	132			; a line, as $FAO makes it
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.WORD	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+; A procedure that can be called and can't run: an entry mask that
+; saves nothing, then ^XFFFF, an opcode reserved to DIGITAL.
+BADPROC: .WORD	0
+	.BYTE	^XFF,^XFF,^XFF,^XFF
+
+	.MACRO	TEXT	LABEL,STRING
+	.SAVE_PSECT
+	.PSECT	CD_TEXT,NOEXE,NOWRT,LONG
+LABEL:	.ASCID	\STRING\
+	.RESTORE_PSECT
+	.ENDM	TEXT
+
+	TEXT	F_CASE,	<CASE !AD>
+	TEXT	F_H,	<HANDLER !UL name !XL depth !SL frame !SL>
+	TEXT	F_SIG,	<SIGNAL !UL = !XL>
+	TEXT	F_UNW,	<UNWIND depth !SL>
+	TEXT	F_LIM,	<LIMIT>
+	TEXT	F_EXH,	<EXITHANDLER status !XL>
+	TEXT	F_RET,	<RETURNED R0 !XL>
+	TEXT	F_USE,	<USAGE: CD case>
+
+	.PSECT	CD_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	CD209,^M<R2,R3,R4,R5>
+	MOVL	FP,MAINFP
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what's left
+	BSBW	SKIPSP
+	CMPL	R3,#2
+	BGEQ	10$
+	BRW	USAGE
+10$:	MOVZWL	(R2),CASE		; the case's two characters
+
+	MOVL	#2,R1
+	MOVAB	CASE,R2
+	MOVAQ	F_CASE,R0
+	BSBW	SAY
+
+	PUSHAB	EXH			; the exit handler, always
+	CALLS	#1,G^SYS$DCLEXH
+
+	CMPW	CASE,#^A/H1/
+	BNEQ	20$
+	MOVAB	LOGH,(FP)
+	MOVL	#4,BADH
+	CALLS	#0,MID
+	BRW	RETURNED
+
+20$:	CMPW	CASE,#^A/H2/
+	BNEQ	30$
+	MOVAB	LOGH,(FP)
+	MOVAB	BADPROC,BADH
+	CALLS	#0,MID
+	BRW	RETURNED
+
+30$:	CMPW	CASE,#^A/H3/
+	BNEQ	40$
+	MOVAB	LOGH,(FP)
+	MOVL	#4,BADH
+	CALLS	#0,SELF
+	BRW	RETURNED
+
+40$:	CMPW	CASE,#^A/H4/
+	BNEQ	50$
+	MOVL	#4,BADH
+	CALLS	#0,MID
+	BRW	RETURNED
+
+50$:	CMPW	CASE,#^A/H5/
+	BNEQ	60$
+	MOVAB	BADPROC,BADH
+	CALLS	#0,MID
+	BRW	RETURNED
+
+60$:	CMPW	CASE,#^A/H6/
+	BNEQ	65$
+	MOVAB	LOGH,(FP)
+	MOVL	#4,BADH
+	CALLS	#0,MID2
+	BRW	RETURNED
+
+65$:	CMPW	CASE,#^A/F1/
+	BNEQ	70$
+	MOVAB	LOGH,(FP)
+	MOVL	#4,12(FP)		; this frame's saved FP: no frame there
+	CLRL	R1
+	DIVL3	R1,#1,R0
+	BRW	RETURNED
+
+70$:	CMPW	CASE,#^A/X1/
+	BNEQ	80$
+	CLRL	FP
+	PUSHL	#1
+	CALLS	#1,G^SYS$EXIT
+
+80$:	CMPW	CASE,#^A/X2/
+	BNEQ	90$
+	BSBW	OVERCALLER
+	PUSHL	#1
+	CALLS	#1,G^SYS$EXIT
+
+90$:	CMPW	CASE,#^A/X4/
+	BNEQ	100$
+	BSBW	OVERCALLER
+	CLRL	R1
+	DIVL3	R1,#1,R0
+	BRW	RETURNED
+
+100$:	CMPW	CASE,#^A/X3/
+	BNEQ	USAGE
+	MOVL	FP,R1
+110$:	MOVB	#^X7F,(R1)+
+	BRB	110$
+
+RETURNED:				; the case's routine came back
+	MOVL	R0,R1
+	MOVAQ	F_RET,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; OVERCALLER writes ^X7F over the five longwords of the frame of
+; CD209's caller: its handler, mask and PSW, and saved AP, FP, and PC.
+;
+OVERCALLER:
+	MOVL	12(FP),R1
+	MOVL	#20,R0
+10$:	MOVB	#^X7F,(R1)+
+	SOBGTR	R0,10$
+	RSB
+
+;
+; MID establishes the handler BADH names and calls INNER.
+;
+	.ENTRY	MID,^M<R2>
+	MOVL	BADH,(FP)
+	CALLS	#0,INNER
+	RET
+
+;
+; INNER divides by zero: SS$_INTDIV.
+;
+	.ENTRY	INNER,^M<R2>
+	CLRL	R1
+	DIVL3	R1,#1,R0
+	RET
+
+;
+; MID2 establishes the handler BADH names and calls INNER2.
+;
+	.ENTRY	MID2,^M<R2>
+	MOVL	BADH,(FP)
+	CALLS	#0,INNER2
+	RET
+
+;
+; INNER2 establishes LOGH and divides by zero: SS$_INTDIV.
+;
+	.ENTRY	INNER2,^M<R2>
+	MOVAB	LOGH,(FP)
+	CLRL	R1
+	DIVL3	R1,#1,R0
+	RET
+
+;
+; SELF establishes the handler BADH names and divides by zero itself.
+;
+	.ENTRY	SELF,^M<R2>
+	MOVL	BADH,(FP)
+	CLRL	R1
+	DIVL3	R1,#1,R0
+	RET
+
+;
+; LOGH is the condition handler that writes what it is called with
+; (this file's opening comment) and resignals.
+;
+	.ENTRY	LOGH,^M<R2,R3,R4,R5,R6>
+	MOVL	4(AP),R5		; the signal array
+	MOVL	8(AP),R6		; the mechanism array
+	CMPL	4(R5),#SS$_UNWIND
+	BNEQ	10$
+	MOVL	8(R6),R1
+	MOVAQ	F_UNW,R0
+	BSBW	SAY
+	BRB	90$
+10$:	INCL	HCALLS
+	CMPL	HCALLS,#8
+	BLEQ	20$
+	MOVAQ	F_LIM,R0
+	BSBW	SAY
+	PUSHL	#SS$_ABORT
+	CALLS	#1,G^SYS$EXIT
+20$:	MOVL	HCALLS,R1
+	MOVL	4(R5),R2		; the condition
+	MOVL	8(R6),R3		; the depth
+	SUBL3	MAINFP,4(R6),R4		; the frame, from CD209's
+	MOVAQ	F_H,R0
+	BSBW	SAY
+	MOVL	(R5)+,R6		; the signal array's count
+	CMPL	R6,#8
+	BLEQU	30$
+	MOVL	#8,R6
+30$:	CLRL	R3			; R3 numbers its longwords
+40$:	INCL	R3
+	MOVL	R3,R1
+	MOVL	(R5)+,R2
+	MOVAQ	F_SIG,R0
+	BSBW	SAY
+	SOBGTR	R6,40$
+90$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+;
+; SAY writes one line: R0 the $FAO control string's descriptor, R1 to
+; R4 its arguments. R0 and R1 aren't kept.
+;
+SAY:	PUSHL	R4
+	PUSHL	R3
+	PUSHL	R2
+	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#7,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; SKIPSP moves R2 past spaces, counting R3 down.
+;
+SKIPSP:	TSTL	R3
+	BEQL	10$
+	CMPB	(R2),#^A/ /
+	BNEQ	10$
+	INCL	R2
+	DECL	R3
+	BRB	SKIPSP
+10$:	RSB
+
+;
+; The exit handler: its argument is the address of the final status.
+;
+	.ENTRY	EXITH,^M<R2,R3,R4>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EXH,R0
+	BSBW	SAY
+	RET
+
+	.END	CD209

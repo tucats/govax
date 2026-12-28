@@ -1,0 +1,12 @@
+	.TITLE	CS209A	Phase 209's condition probe: SYS$SRCHANDLER reached cold
+	.IDENT	/V1.0/
+;
+; Phase 209's condition probe (testdata/cond209/README.md). CS209A jumps
+; to SYS$SRCHANDLER, the entry the executive's condition dispatcher
+; jumps to with a signal array, a mechanism array, and an argument list
+; naming them on the stack, with no condition being dispatched: the
+; stack holds whatever the image's start left there.
+;
+	.ENTRY	CS209A,^M<>
+	JMP	G^SYS$SRCHANDLER
+	.END	CS209A

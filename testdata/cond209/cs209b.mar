@@ -1,0 +1,14 @@
+	.TITLE	CS209B	Phase 209's condition probe: SYS$SRCHANDLER, a stack of zeros
+	.IDENT	/V1.0/
+;
+; Phase 209's condition probe (testdata/cond209/README.md). CS209B jumps
+; to SYS$SRCHANDLER as CS209A does, with eight longwords of zero on the
+; stack where the dispatcher's argument list and arrays would be.
+;
+	.ENTRY	CS209B,^M<>
+	CLRQ	-(SP)
+	CLRQ	-(SP)
+	CLRQ	-(SP)
+	CLRQ	-(SP)
+	JMP	G^SYS$SRCHANDLER
+	.END	CS209B

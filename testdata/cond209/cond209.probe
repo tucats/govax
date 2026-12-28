@@ -1,0 +1,20 @@
+! cond209.probe: Phase 209's condition probe (README.md), what VMS's
+! search for a condition handler does about a handler that can't be
+! called or frames that can't be used, and what $EXIT does on a stack
+! that has been written over. "govax probe" sends COND209.COM and the
+! three MACRO sources to the probe's directory on the exchange volume,
+! runs cond209.script there, and brings back VMS's LINK's image of CD209
+! and its map.
+!
+!     govax probe testdata/cond209
+PROBE cond209
+    SCRIPT "cond209.script"
+    SEND "cond209.com"
+    SEND "cd209.mar"
+    SEND "cs209a.mar"
+    SEND "cs209b.mar"
+    FETCH "CD209.EXE" AS "vax/cd209.exe" BINARY
+    FETCH "CD209.MAP" AS "vax/cd209.map"
+    CAPTURE "vax/cond209.capture"
+    ACCOUNT SYSTEM
+END PROBE

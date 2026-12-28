@@ -1,0 +1,103 @@
+! cond209.script - Phase 209's condition probe (README.md): what VMS
+! 7.1's search for a condition handler does about a handler that can't
+! be called or frames that can't be used, and what $EXIT does on a stack
+! that has been written over. "govax probe testdata/cond209" runs it
+! (cond209.probe), in the probe's directory on the exchange volume,
+! logged in as SYSTEM.
+!
+! S00 runs COND209.COM, which assembles and links CD209, CS209A, and
+! CS209B, and defines the foreign command CD for CD209 and the symbol
+! ST, which shows $STATUS and F$MESSAGE's text for it. Every other case
+! runs one image, then ST, then SHOW TIME, which shows that the session
+! goes on. CD209's condition handler writes each call it gets, and its
+! exit handler the status the image's exit was given.
+!
+! An image may run for minutes: a search that comes to the same handler
+! again and again ends only when the user stack can grow no more, which
+! is at SYSTEM's paging file quota. Each run has ten minutes. A case
+! that fails (an image that doesn't end) ends there, and RECOVER
+! interrupts the image and stops it.
+!
+! X3 is last: it writes over everything above its own frame, whatever
+! VMS keeps there that user mode can write.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+! CD_CASE is a case of one CD command: the case typed, then ST and
+! SHOW TIME.
+!
+!   id      the case's id, which is CD209's case too
+!   title   what the case asks
+!
+! Example:
+!   CD_CASE H1 "a handler that can't be read, in a frame between"
+PROCEDURE CD_CASE id title
+    CASE <$id> "<$title>"
+        DCL "CD <$id>" TIMEOUT 600
+        DCL "ST"
+        DCL "SHOW TIME"
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the three programs assembled and linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@COND209" TIMEOUT 300
+END CASE
+
+! A handler that can't be called. The search finds it in MID's frame
+! (H1, H2, H4, H5) or in the frame the condition happened in (H3).
+! Address 4 can't be read, so the call itself faults; BADPROC can be
+! called, and faults on its first instruction. With LOGH in CD209's
+! frame (H1 to H3), its lines show which conditions the search goes on
+! to offer the frames above, and at what depth. In H6 LOGH is the
+! handler of the frame the condition happened in as well, below the bad
+! one: if the search starts again after the bad handler's fault, LOGH
+! shows each start, up to its limit of 8 calls.
+CD_CASE H1 "a handler at an address no mode can read, in a frame between"
+CD_CASE H2 "a handler that faults on its first instruction, in a frame between"
+CD_CASE H3 "a handler at an address no mode can read, in the frame of the condition"
+CD_CASE H4 "as H1, no handler of the program's above it"
+CD_CASE H5 "as H2, no handler of the program's above it"
+CD_CASE H6 "as H1, the program's handler in the frame of the condition too"
+
+! A frame that can't be read: the saved FP of CD209's frame is 4.
+CD_CASE F1 "a saved FP that names no frame"
+
+! $EXIT on a stack that has been written over.
+CD_CASE X1 "$EXIT with FP 0"
+CD_CASE X2 "$EXIT with the caller's frame written over"
+CD_CASE X4 "a condition with the caller's frame written over"
+
+! SYS$SRCHANDLER reached with no condition being dispatched.
+CASE S01 "SYS$SRCHANDLER reached cold"
+    DCL "RUN CS209A" TIMEOUT 600
+    DCL "ST"
+    DCL "SHOW TIME"
+END CASE
+
+CASE S02 "SYS$SRCHANDLER reached cold, zeros on the stack"
+    DCL "RUN CS209B" TIMEOUT 600
+    DCL "ST"
+    DCL "SHOW TIME"
+END CASE
+
+! The store through a pointer that was never set.
+CD_CASE X3 "everything above the frame written over, until the store faults"
+
+CASE Z99 "the end: the session goes on"
+    DCL "SHOW DEFAULT"
+    DCL "ST"
+END CASE

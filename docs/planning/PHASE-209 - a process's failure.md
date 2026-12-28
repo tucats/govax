@@ -370,6 +370,17 @@ and corevms notes, PLAN.md's index and summary.
   section and VAX-VMS-INTERNALS.md's 10.1 describe it. The tutorial had
   said of such an error that it is "not something that a program can
   cause", which was the mistaken belief behind the whole class.
+- 2026-12-27: subtask 3's probe written, `testdata/cond209` (its
+  README has the cases): CD209, whose logging handler shows each call
+  the search makes, for a handler that can't be called (H1 to H6), a
+  saved FP that names no frame (F1), `$EXIT` on a stack written over
+  (X1, X2, X4), `SYS$SRCHANDLER` reached cold (S01, S02), and the
+  report's store through a pointer never set (X3). It ran at govax, 15
+  cases; the README's dry run records what govax did. H6 shows the
+  third finding from inside: after the call of the bad handler faults,
+  govax's search for that fault starts from the same frame, so the
+  frame's good handler is called again and again at depth 0. Waiting
+  for the author's run on the simh VAX.
 
 ## Where things stand
 
@@ -380,5 +391,5 @@ and corevms notes, PLAN.md's index and summary.
   through the barrier. Subtask 3 gives it the last chance handler's
   exit instead (Decision 6).
 - Unconfirmed against VMS: what the search does about a handler that
-  can't be called (Decision 7). A probe is to be written in subtask 3
-  for the author to run on the simh VAX.
+  can't be called (Decision 7). The probe is `testdata/cond209`, to be
+  run by the author on the simh VAX; its oracle follows the capture.
