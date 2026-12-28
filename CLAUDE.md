@@ -377,7 +377,9 @@ entry), with its message, before moving on: the list of suspects to run to groun
   counts, and links in the binary formats and arguments Go code reads; Survey 3
   (Appendix D, 2026-12-22) is tapes in a multiuser system; Survey 4
   (Appendix E, the same day) is the vault; Survey 5 (Appendix F, 2026-12-27)
-  is the host's locks. Their open findings
+  is the host's locks; Survey 6 (Appendix G, the same day) is a review of the
+  guide against the code, its nine findings found by reading, each open and
+  without a probe. Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`

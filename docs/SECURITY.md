@@ -1,390 +1,471 @@
 # Security
 
-This document is about running govax safely, above all as a multiuser
-system that other people reach with an SSH client or a web browser. Its
-main body is a guide. It explains what govax protects and from whom, what
-risks each configuration choice carries, how govax keeps its own files on
-the host, and how to set up a system that you can open to a network.
+This document describes how to run govax safely, especially as a multiuser
+system that other people reach with an SSH client or a web browser. The
+main body is a guide. It explains what govax protects and from whom, which
+risks each configuration choice carries, how govax keeps its files on the
+host, and how to set up a system that you can open to a network.
 
-The appendices are the record of the **security surveys**: audits of
-govax's code and behaviour. Each records what it looked at, how, what it
-found, and what was done about it. Later surveys are added there, and
-their results folded into the guide.
+The appendices are the record of the **security surveys**, which are
+audits of the govax code and its behavior. Each appendix records what the
+survey examined, how it examined it, what it found, and what was done
+about it. Each new survey is added there, and its results are folded into
+the guide.
 
 Contents:
 
 - [1. The security model](#1-the-security-model)
-- [2. What an attacker can try](#2-what-an-attacker-can-try)
-- [3. The configuration and its risks](#3-the-configuration-and-its-risks)
-- [4. govax's files on the host](#4-govaxs-files-on-the-host)
+- [2. Risks by attacker position](#2-risks-by-attacker-position)
+- [3. Configuration risks](#3-configuration-risks)
+- [4. Host files](#4-host-files)
 - [5. Data at rest and encryption](#5-data-at-rest-and-encryption)
 - [6. Best practices: a deployment that is safe to open](#6-best-practices-a-deployment-that-is-safe-to-open)
-  - [6.1 How to use Tailscale for secure web connections](#61-how-to-use-tailscale-for-secure-web-connections)
-- [7. The risks that remain](#7-the-risks-that-remain)
-- [Appendix A. Surveys: the index and the method](#appendix-a-surveys-the-index-and-the-method)
+  - [6.1 Tailscale for secure web connections](#61-tailscale-for-secure-web-connections)
+- [7. Remaining risks](#7-remaining-risks)
+- [Appendix A. Surveys: index and method](#appendix-a-surveys-index-and-method)
 - [Appendix B. Survey 1: external threats to a multiuser system (2026-12-15)](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15)
-- [Appendix C. Survey 2: sizes in what govax's Go code reads (2026-12-15)](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15)
+- [Appendix C. Survey 2: sizes in the formats that the Go code reads (2026-12-15)](#appendix-c-survey-2-sizes-in-the-formats-that-the-go-code-reads-2026-12-15)
 - [Appendix D. Survey 3: tapes in a multiuser system (2026-12-22)](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22)
 - [Appendix E. Survey 4: the vault (2026-12-22)](#appendix-e-survey-4-the-vault-2026-12-22)
-- [Appendix F. Survey 5: the host's locks (2026-12-27)](#appendix-f-survey-5-the-hosts-locks-2026-12-27)
+- [Appendix F. Survey 5: host locks (2026-12-27)](#appendix-f-survey-5-host-locks-2026-12-27)
+- [Appendix G. Survey 6: a review of the guide against the code (2026-12-27)](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27)
 
 The user's guide has the commands and configuration keys in full. Its
 sections [Running a multiuser system](USERS-GUIDE.md#running-a-multiuser-system),
 [Security of a multiuser system](USERS-GUIDE.md#security-of-a-multiuser-system),
 and [Host programs and the host's gate](USERS-GUIDE.md#host-programs-and-the-hosts-gate)
-are the operator's reference; this document explains the reasons behind
+are the operator's reference. This document explains the reasons behind
 them and the risks between them.
 
 ---
 
 ## 1. The security model
 
-### 1.1 Who is trusted with what
+### 1.1 Trust boundaries
 
-A govax system has four kinds of people and programs, each trusted with
-something different:
+A govax system has four kinds of people and programs. Each is trusted
+with something different.
 
 | Who | How they reach govax | What they are trusted with |
 | --- | --- | --- |
 | **The host user** | The host account that runs the `govax` program | Everything. govax runs with this account's rights on the host: every file it can read, every program it can start. Anyone who can act as this account (or as the host's administrator) controls govax and everything in it. |
 | **The operator** | The console, `OPA0:`, the terminal where govax was started | The VAX system. The console is a local terminal: its sessions may use host files and host programs (with `SYSPRV`), and SYSTEM may always log in there. |
-| **Remote users** | SSH (`--ssh`) or a browser (`--web`) in a multiuser system, each with a VMS account and password | What their VMS account allows, *inside* the VAX. With `vax.multiuser.host` false (the default) nothing on the host, whatever their privileges. |
+| **Remote users** | SSH (`--ssh`) or a browser (`--web`) in a multiuser system, each with a VMS account and password | What their VMS account allows, *inside* the VAX. With `vax.multiuser.host` false (the default), their processes are refused the host regardless of privileges. Some privileges still reach it indirectly ([section 2.3](#23-privileged-users)). |
 | **Anyone on the network** | The listeners' ports, before logging in | Nothing but a login dialog, which they reach only if you give the listeners an address other than the loopback. |
 
-The line that matters most is the one between the VAX and the host.
-Inside the VAX, VMS's rules apply: UICs, file protection and ACLs, the
+The most important boundary is the one between the VAX and the host.
+Inside the VAX, the VMS rules apply: UICs, file protection and ACLs, the
 privileges in each account, quotas, and break-in evasion. A user with
 `CMKRNL` or `SETPRV` can do anything to the VAX, as on VMS. Crossing
-from the VAX to the host is a separate, govax-specific matter. A remote
-user should never be able to cross it unless you set `vax.multiuser.host`
-to true, and then only with `SYSPRV`.
+from the VAX to the host is a separate matter that is specific to govax.
+With `vax.multiuser.host` false, govax refuses the host to every process
+that a remote login started. With the key true, such a process needs
+`SYSPRV`.
 
-### 1.2 What govax is, and is not
+That refusal is not the whole boundary. Some privileges let a remote
+user change the files that the console sessions and the system start
+run, and those run with the host open. [Section 2.3](#23-privileged-users) lists them (finding
+S6-2). Treat an account that holds one of them as an account that can
+reach the host.
 
-govax emulates a VAX and gives programs VMS. It isn't a hardened VMS,
-and it has a part that VMS never had: the **console's machinery**. That
-includes the microkernel, the console's command line, and the `XFC`
-instruction, govax's door from VAX code into the emulator. It was built
-for a single user at a terminal, who is also the host user. In a
-multiuser system that machinery belongs to the operator, and govax must
-keep every user's program out of it. Survey 1 found that it didn't, and
-closed those doors (Appendix B, findings S1-1 to S1-5).
+### 1.2 Properties of govax that affect security
 
-Two other properties are worth knowing:
+govax emulates a VAX and gives programs VMS. It is not a hardened VMS,
+and it has a part that VMS never had: the **console machinery**. That
+machinery is the microkernel, the command line of the console, and the
+`XFC` instruction, which is the door from VAX code into the emulator. It
+was built for a single user at a terminal, who is also the host user. In
+a multiuser system the machinery belongs to the operator, and govax
+keeps every user's program out of it ([Appendix B](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15), findings S1-1 to
+S1-5).
+
+Two other properties affect security:
 
 - **Much of VMS is Go code, not VAX code.** System services, run-time
   library routines, and most DCL commands run as Go inside the govax
   process. Their privilege checks are in Go, and a program can't patch
-  them. A failure in that Go code, a *panic*, is caught where it can
-  be: a system service's ends the service call, and in a multiuser
-  system a command's ends the command. What Go can't catch, such as the
-  host's memory running out, ends the whole govax process: see section 7.
+  them. A failure in that Go code, a *panic*, is caught where possible.
+  A panic in a system service ends the service call, and in a multiuser
+  system a panic in a command ends the command. A failure that Go can't
+  catch, such as the host running out of memory, ends the whole govax
+  process ([section 7](#7-remaining-risks)).
 - **One process runs every user.** Every session, every user's program,
   and the operator's console share one host process and one emulated
-  CPU. One user's runaway command or program is everyone's problem until
+  CPU. A runaway command or program of one user affects everyone until
   the scheduler or a limit stops it.
 
 ### 1.3 The host lock
 
-With `vax.multiuser.host` false, the default, a process that a remote
+With `vax.multiuser.host` false (the default), a process that a remote
 login started can't use host files, host programs, or container files.
-This holds whatever its privileges and in every access mode, kernel mode
-included. The *origin mark* is inherited: subprocesses, detached
-processes, and the batch jobs a remote user submits are all remote. The
-console's sessions, STARTUP, and what they start are local.
+The refusal applies regardless of the privileges of the process and in
+every access mode, including kernel mode. The *origin mark* is
+inherited: subprocesses, detached processes, and the batch jobs that a
+remote user submits are all remote. The console sessions, STARTUP, and
+the processes that they start are local.
 
-The lock is govax's most important protection for the host. Leave it on
-for any system that people outside your own host account can reach.
+The lock is the most important protection that govax gives the host.
+Leave it on for any system that people outside your own host account
+can reach.
 
-The lock covers host paths. **`containers.json`** in the root is the one
-way through it, a file at a time: with that list there, an operator
-(`OPER`) attaches a container to a disk drive by a name the list gives
-(SYSMAN's `CONTAINER ATTACH`, `MOUNT/CONTAINER`), and the list says
-which host file that is. While the list exists, no other host file can
-be named, at the console either. A list that can't be read, isn't
-well formed, names one container twice, or that another host account
-may write refuses every name, and the operators are told why; it never
-falls back to host paths. Without a list, a container is a host path,
-which needs `OPER` and the host (`SYSPRV`, and the lock off for a remote
+The lock governs each process. It does not govern the files that a
+local process is told to run. A console session runs the system login
+procedure and the images on the system volume, and the system start
+runs its startup procedures, all with the host open. A remote user who
+can change those files, or the names that find them, reaches the host
+when the operator next logs in or the system next starts ([section 2.3](#23-privileged-users),
+finding S6-2).
+
+The lock covers host paths. The file **`containers.json`** in the root
+is the one way through it, one file at a time. When that list exists,
+an operator (`OPER`) attaches a container to a disk drive by a name from
+the list (the SYSMAN command `CONTAINER ATTACH`, or `MOUNT/CONTAINER`),
+and the list specifies which host file that name means. While the list
+exists, no other host file can be named, even at the console. govax
+refuses every name when the list can't be read, isn't well formed,
+names one container twice, or can be written by another host account.
+It reports the reason to the operators, and it never falls back to host
+paths. Without a list, a container is a host path, which requires `OPER`
+and access to the host (`SYSPRV`, and the lock off for a remote
 process). A container named on the command line or in the profile
-(`--mount`, `--attach`, the system volume) is the host user's, and is
-checked for nothing.
+(`--mount`, `--attach`, the system volume) belongs to the host user, and
+govax applies none of these checks to it.
 
-A program's own calls go no further. `$MOUNT`'s item list has no item
-that names a host file, and a device name that is a host path, or a
-file's name, names no device (`SS$_NOSUCHDEV`). MOUNT is a program over
-`$MOUNT`, and its `/CONTAINER` calls govax's own routine in MOUNTSHR,
-`GOVAX$MOUNT_CONTAINER`, which any program may call too; it asks
-exactly what `CONTAINER ATTACH` asks (`OPER`, then the list, or the
-host gate without one). A remote process with every privilege is
-refused a host path while the lock is on, and a path to no file is
-refused the same way, so the refusal tells nothing of the host's files.
+A program's own calls reach no further. The item list of `$MOUNT` has no
+item that names a host file. A device name that is a host path, or the
+name of a file, names no device (`SS$_NOSUCHDEV`). MOUNT is a program
+that calls `$MOUNT`. Its `/CONTAINER` qualifier calls a govax routine in
+MOUNTSHR, `GOVAX$MOUNT_CONTAINER`, which any program may also call. That
+routine makes exactly the checks that `CONTAINER ATTACH` makes: `OPER`,
+then the list, or the host gate when there is no list. While the lock is
+on, a remote process with every privilege is refused a host path. A path
+to no file is refused the same way, so the refusal reveals nothing about
+the files of the host.
 
-Whatever the list, a container must be a regular file: a directory, a
-named pipe, or a device node (a raw host disk) is refused. A file
-attached to one drive can't be attached to another under another name
-or path (it is compared by identity). The file is opened when it is
-attached, and that open file is what a mount uses: a file swapped on the
-host afterwards isn't the one mounted. CONTAINER SHOW and the operators'
-messages name a listed container by its name, and show a host path only
-to a process that the host gate allows; the operator log, the host
-user's, records each attach with its user, drive, and host file,
-MOUNT/CONTAINER's too.
+With or without the list, a container must be a regular file. govax
+refuses a directory, a named pipe, or a device node (a raw host disk). A
+file that is attached to one drive can't be attached to another drive
+under another name or path, because govax compares files by identity.
+govax opens the file when it is attached, and a mount uses that open
+file. A file that is swapped on the host afterward is not the one
+mounted. CONTAINER SHOW and the operator messages name a listed
+container by its name, and show a host path only to a process that the
+host gate allows. The operator log, which belongs to the host user,
+records each attach with its user, drive, and host file, including an
+attach that MOUNT/CONTAINER makes.
 
 Tape reels follow the same rules. A reel that the list names has the
-class `tape`, and goes only in a tape drive. A drive's stacker
+class `tape`, and goes only in a tape drive. The stacker of a drive
 (`CONTAINER ATTACH/STEP`) loads each next reel by the rules of the
 attach that started the series:
 
-- A series from the list stays in it. Each step reads the list again,
-  and a name that the list doesn't have ends the series.
+- A series from the list stays in the list. Each step reads the list
+  again, and a name that the list doesn't have ends the series.
 - A series by host path reaches only the next numbered files in the same
-  directory, which its first attach was let through the host gate to
-  reach.
+  directory, which the host gate allowed its first attach to reach.
 - With `/CREATE`, a series creates at most 99 blank reels (S3-3).
 
-A series goes on after the operator who started it logs out, since the
-stacker belongs to the drive (S3-4). `govax tape`, which reads and
-builds reels on the host, is a command that the host user types, and no
-VAX process reaches it.
+A series continues after the operator who started it logs out, because
+the stacker belongs to the drive (S3-4). The `govax tape` command, which
+reads and builds reels on the host, is a command that the host user
+types. No VAX process reaches it.
 
 ---
 
-## 2. What an attacker can try
+## 2. Risks by attacker position
 
-This section groups the risks by where the attacker stands. Each item
-names the protection and, where a survey found one, the finding.
+This section groups the risks by the position of the attacker. Each item
+names the protection and, where a survey produced one, the finding.
 
-### 2.1 From the network, before logging in
+### 2.1 Network access before login
 
-An attacker who can reach the listeners' ports can:
+An attacker who can reach the listener ports can try the following:
 
-- **Guess passwords.** Every try is checked with Argon2id (64 MiB, 3
+- **Guess passwords.** govax checks every try with Argon2id (64 MiB, 3
   passes), one check at a time across the whole system. Each refusal
-  waits 2 seconds, and an unknown username is answered exactly as a
-  wrong password is, in its reply and in its timing. After
+  waits 2 seconds. govax answers an unknown username exactly as it
+  answers a wrong password, in its reply and in its timing. After
   `vax.sysgen.lgi_brk_lim` failures (5) within `vax.sysgen.lgi_brk_tmo`
-  (300 seconds), the source is put in **break-in evasion** for about
-  `vax.sysgen.lgi_hid_tim` (300 seconds): every login from it is
-  refused, even with the right password. A *source* is an address and a
-  username, or an address and "any unknown username". An IPv6 address
-  counts as its whole /64 network, the block that one host is given.
-  The SSH listener and the web listener share one count.
+  (300 seconds), govax puts the source in **break-in evasion** for about
+  `vax.sysgen.lgi_hid_tim` (300 seconds). During evasion, govax refuses
+  every login from the source, even with the right password. A *source*
+  is an address and a username, or an address and "any unknown
+  username". An IPv6 address counts as its whole /64 network, which is
+  the block that one host receives. The SSH listener and the web
+  listener share one count.
 
   An attacker with many addresses is a different matter (finding S1-9).
   Evasion counts each address, or IPv6 network, separately. Such an
-  attacker is limited by the one-check-at-a-time rate: a check took
-  23 ms on the author's computer, so about 40 tries a second, some
-  three million a day. govax refuses the commonest passwords when users
-  choose their own (SET PASSWORD's dictionary), and can count an
-  account's failures from every address together
+  attacker is limited by the rate of one check at a time. A check took
+  23 ms on the author's computer, which allows about 40 tries a second,
+  or about three million a day. govax refuses the most common passwords
+  when users choose their own (the dictionary of SET PASSWORD). It can
+  also count the failures of an account from every address together
   (`vax.multiuser.account.failures`, off by default, as on VMS). VMS
-  passwords are case-insensitive. A strong password is still what stands
-  between that rate and an account.
+  passwords are case-insensitive. A strong password is still the only
+  protection between that rate and an account.
 
-- **Hold the login slots.** Each listener allows 10 connections waiting
-  to log in, 3 from any one address or IPv6 /64 network, each for up to
-  60 seconds (`vax.multiuser.pending`, `vax.multiuser.pending.address`,
-  `vax.multiuser.grace`). Four IPv4 addresses can keep every slot full,
-  and then no one else can log in until they let go. Users already
-  logged in are not affected (finding S1-8). A firewall that limits
-  connection rates is the remedy.
+- **Hold the login slots.** Each listener allows 10 connections that are
+  waiting to log in, 3 from any one address or IPv6 /64 network, each
+  for up to 60 seconds (`vax.multiuser.pending`,
+  `vax.multiuser.pending.address`, `vax.multiuser.grace`). Four IPv4
+  addresses can keep every slot full, and then no one else can log in
+  until they release the slots. Users who are already logged in are not
+  affected (finding S1-8). The remedy is a firewall that limits
+  connection rates.
 
-- **Write to your logs and your terminal.** Before Survey 1, an SSH
-  client's username went into the login events as it was sent. Its
-  newlines could forge lines in a headless system's log, and its escape
-  sequences could command the operator's terminal. Usernames are now
-  made safe before they are recorded (finding S1-6).
+- **Hold connections to the web server.** The limits above count
+  terminal connections. The web server does not limit the number of
+  connections that request its page, and it sets no limit on the time
+  that a reply may take. Many such connections can use up the file
+  descriptors of the govax process, which every session shares (finding
+  S6-8). The remedy is a firewall or a reverse proxy that limits the
+  connections from one address.
 
-- **Attack the protocols.** SSH offers only the `x/crypto/ssh`
-  package's secure algorithms, and refuses port forwarding, `exec`,
-  subsystems, and every request but a terminal and a shell. The web
-  server speaks HTTPS off the loopback address. It serves only its own
-  page, refuses WebSockets from other sites' pages, sets no cookies, and
-  sends a strict content security policy. It compresses only the page's
-  files, which are public and the same for every browser. A terminal
-  session is never compressed, so the length of what crosses the
-  network tells nothing of a password. Phases 147, 180, and 184
-  reviewed both listeners in detail; their reviews are in those phases'
-  documents.
+- **Write to your logs and your terminal.** An SSH client's username can
+  hold any bytes. govax makes a username safe before it records it, so
+  that its newlines can't forge lines in the log of a headless system,
+  and its escape sequences can't command the operator's terminal
+  (finding S1-6).
 
-### 2.2 As a logged-in user without privileges
+- **Attack the protocols.** SSH offers only the secure algorithms of the
+  `x/crypto/ssh` package. It refuses port forwarding, `exec`,
+  subsystems, and every request except a terminal and a shell. The web
+  server uses HTTPS at every address except the loopback, and speaks
+  HTTP/1.1 only. It serves only its own page, refuses WebSockets from
+  the pages of other sites, sets no cookies, and sends a strict content
+  security policy. It compresses only the files of the page, which are
+  public and the same for every browser. It never compresses a terminal
+  session, so the length of the data that crosses the network reveals
+  nothing about a password. The security reviews of both listeners are
+  in the planning documents of Phases 147, 180, and 184.
+
+### 2.2 Unprivileged users
 
 A user with an ordinary account, or an attacker who has stolen one, has
-the VAX to work with. They can write and run their own programs,
-MACRO-32 included. They can:
+the VAX to work with. Such a user can write and run programs, including
+MACRO-32 programs. The user can try the following:
 
-- **Try to escape the VAX's protections.** The VAX's own rules hold:
+- **Escape the protections of the VAX.** The rules of the VAX hold:
   HALT, MTPR, and REI to an inner mode fault; system space can't be
   written; `$CMKRNL` and `$SETPRV` refuse what the account doesn't hold.
-  A user's condition handler is never called for a fault in an inner
-  mode. govax's own doors were open, however. Survey 1 found that any
-  program could:
+  govax never calls a user's condition handler for a fault in an inner
+  mode. The doors of govax itself are closed in a multiuser system. The
+  console functions of `XFC` belong to kernel mode, the command line of
+  the console is closed to every mode, and `CHMK` and `CHME` return
+  `SS$_ILLSER`, as VMS does for a change-mode code with no service.
+  Without those rules, any program could do the following:
   - run DCL commands as the system's own process, with every privilege
     and the host unlocked (S1-1, critical);
   - halt the whole system with one instruction (S1-2, S1-3);
   - have the microkernel read and write memory in kernel mode for it
     (S1-3);
   - write to the operator's console or the headless log (S1-5).
-
-  All four are fixed. In a multiuser system, `XFC`'s console functions
-  now belong to kernel mode, the console's command line is closed to
-  every mode, and `CHMK` and `CHME` answer `SS$_ILLSER`, as VMS does
-  for a change-mode code with no service.
-- **Stop the system for everyone.** A program that read its terminal
-  with the C library's `read` stopped every other session until its
-  user typed a line (S1-4, fixed). Other ways remain to make the system
-  slow for everyone: a long-running DCL command gives up the CPU only
-  every `vax.command.slice`, and nothing limits a user's CPU time unless
-  their account has `/CPUTIME`. A panic in one of govax's commands
-  ends that command, not the system (S1-7, fixed).
-- **Fill shared resources.** Disk space on a shared volume (use disk
-  quotas), the login units (use `/MAXJOBS`), RAM disks (bounded in total
-  by `vax.ramdisk.limit`), the page file (each process's page file
-  quota), and the print queues.
+- **Stop the system for everyone.** A program that reads its terminal
+  with the `read` routine of the C library waits without stopping the
+  other sessions (S1-4). A panic in a govax command ends that command,
+  not the system (S1-7). Other ways remain to slow the system for
+  everyone. A long-running DCL command gives up the CPU only every
+  `vax.command.slice`, and nothing limits a user's CPU time unless the
+  account has `/CPUTIME`.
+- **Fill shared resources.** These are disk space on a shared volume
+  (use disk quotas), the login units (use `/MAXJOBS`), RAM disks
+  (bounded in total by `vax.ramdisk.limit`), the page file (the page
+  file quota of each process), and the print queues.
 - **Use another user's devices, or the system's.** Every device has a
-  security profile, from its class's template as on VMS. An ordinary
-  user is refused the console's terminal (`OPA0:`), the printers, idle
-  terminal units, and another user's terminal, whether to allocate,
-  assign, open, read, or write them; and a disk drive until the
-  operator opens it. A user's own terminal is theirs while they are
-  logged in at it. A mailbox has the protection its creator gave it.
-- **Mount and dismount volumes.** A program calls `$MOUNT` and
-  `$DISMOU` itself, and they ask what VMS asks: read or control access
-  to the drive, `SYSNAM` for a system volume, `GRPNAM` for a group
-  volume, `VOLPRO` or the volume's ownership to override its
-  protection or to dismount another user's, and `OPER` for the
-  operator's items. A volume another job has files open on can't be
-  dismounted under it; a privileged `DISMOUNT/OVERRIDE=CHECKS` marks it
-  instead, and while it is marked no one opens a new file on it or
-  mounts it, the open files are read and closed as before, and the last
-  close dismounts it.
+  security profile, which comes from the template of its class, as on
+  VMS. govax refuses an ordinary user the console terminal (`OPA0:`),
+  the printers, idle terminal units, and another user's terminal,
+  whether the user tries to allocate, assign, open, read, or write them.
+  It also refuses a disk drive until the operator opens it. A user's own
+  terminal belongs to that user while the user is logged in at it. A
+  mailbox has the protection that its creator gave it.
+- **Mount and dismount volumes.** A program can call `$MOUNT` and
+  `$DISMOU` itself. Those services require what VMS requires: read or
+  control access to the drive, `SYSNAM` for a system volume, `GRPNAM`
+  for a group volume, `VOLPRO` or ownership of the volume to override
+  its protection or to dismount another user's volume, and `OPER` for
+  the operator's items. A volume on which another job has files open
+  can't be dismounted. A privileged `DISMOUNT/OVERRIDE=CHECKS` marks it
+  for dismount instead. While it is marked, no one opens a new file on
+  it or mounts it, the open files are read and closed as before, and the
+  last close dismounts it.
 - **Use the tape drives.** A user outside the system group can't mount
   a tape until the operator opens a drive (S3-5). A tape that a user
-  mounts is that user's alone: another user can't list it, read or
-  write its files, or mount it, as for a private disk (S3-1). A user
-  who may mount a drive can write a reel up to its physical end, a
-  tenth of its capacity past its end of tape, and no further (S3-2). A
-  reel attached with `/CAPACITY=0` has no end (S3-6).
-- **Change a volume.** SET VOLUME rewrites a mounted volume's home
-  block: its label, owner, protection, default file protection,
-  extension, retention, and the rest. Only the volume's owner and a
-  system user may; neither `VOLPRO` nor an ACL entry giving `CONTROL`
-  reaches it, as on VMS. `/ACCESSED` needs `OPER`, and `/SUBSYSTEM`
-  `SECURITY`. SET SECURITY/CLASS=VOLUME changes the volume's owner,
-  protection, and ACL (the home block and `SECURITY.SYS`) with control
-  of it: the owner, a system user, an ACL entry giving `CONTROL`, and
-  `VOLPRO`, but `VOLPRO` over a volume mounted /SYSTEM only with
+  mounts belongs to that user alone. Another user can't list it, read or
+  write its files, or mount it, as for a private disk (S3-1). A user who
+  may mount a drive can write a reel up to its physical end, which is a
+  tenth of its capacity past its end of tape (S3-2). A reel attached
+  with `/CAPACITY=0` has no end (S3-6).
+- **Change a volume.** SET VOLUME rewrites the home block of a mounted
+  volume: its label, owner, protection, default file protection,
+  extension, retention, and other fields. Only the owner of the volume
+  and a system user may use it. Neither `VOLPRO` nor an ACL entry that
+  grants `CONTROL` is enough, as on VMS. `/ACCESSED` requires `OPER`,
+  and `/SUBSYSTEM` requires `SECURITY`. SET SECURITY/CLASS=VOLUME
+  changes the owner, protection, and ACL of the volume (the home block
+  and `SECURITY.SYS`). It requires control of the volume, which the
+  owner, a system user, an ACL entry that grants `CONTROL`, and `VOLPRO`
+  have. For a volume mounted /SYSTEM, `VOLPRO` is enough only with
   `SYSNAM` too. A volume mounted /NOWRITE can't be changed. A new label
-  is written to the volume and shown at once; the mount keeps the label
-  it began with for its `DISK$` name and its files' record locks, so
-  processes that opened a file before and after the change still lock
-  each other out of its records.
-- **Flood the operators.** Any user can send the operators a message
-  (`REQUEST`), and a user's actions raise security alarms where the
-  security administrator has asked for them: device access refused or
-  granted (`SET AUDIT/ALARM/ENABLE=ACCESS`), or any access to an object
-  with an alarm ACE while the ACL class is enabled, as it is as
-  shipped. A user may put an alarm ACE on an object they control, their
-  own terminal or mailbox among them, as on VMS. In a loop, either sends
-  messages as fast as the program runs. An operator-assisted `$MOUNT`
-  (a volume asked for) is slower: it needs `TMPMBX`, each call waits
-  for the operator's reply, so a process has one request out at a time,
-  and the request is canceled when the process goes. A terminal whose
-  output is backed up (held by Ctrl/S, or a slow connection) past 64 KB is sent none
-  until it drains, so a flood can't fill the host's memory. It still
-  fills the operators' screens and `OPERATOR.LOG` on the system volume
-  (section 7).
-- **Read what the configuration says.** `F$CONFIG` shows every
-  configuration key, host paths included, to a user with `SYSPRV`, or
-  to every user if the operator sets `vax.sysprv.fconfig` false (S1-10).
+  is written to the volume and shown at once. The mount keeps the label
+  that it began with for its `DISK$` name and for the record locks of
+  its files, so processes that opened a file before and after the change
+  still lock each other out of its records.
+- **Send text to the operators.** Any user can send the operators a
+  message (`REQUEST`, or the `$SNDOPR` service from a program). govax
+  delivers the text as the user wrote it, control characters included,
+  to the operator terminals and `OPERATOR.LOG`, and on a headless system
+  to the log. A message can therefore hold escape sequences for the
+  operator's terminal, or a line break followed by text that looks like
+  another line of the log (finding S6-1). While that finding is open, a
+  tool that acts on the log of a headless system can be misled by a
+  logged-in user.
+- **Flood the operators.** A user's actions also raise security alarms
+  where the security administrator has asked for them: device access
+  refused or granted (`SET AUDIT/ALARM/ENABLE=ACCESS`), or any access to
+  an object with an alarm ACE while the ACL class is enabled, which it
+  is as shipped. A user may put an alarm ACE on an object that the user
+  controls, including the user's own terminal or mailbox, as on VMS. In
+  a loop, a `REQUEST` or an alarm sends messages as fast as the program
+  runs. An operator-assisted `$MOUNT` (a request for a volume) is
+  slower. It requires `TMPMBX`, and each call waits for the operator's
+  reply, so a process has one request outstanding at a time. The request
+  is canceled when the process ends. A terminal whose output is backed
+  up past 64 KB (held by Ctrl/S, or on a slow connection) receives no
+  more until it drains, so a flood can't fill the memory of the host. A
+  flood still fills the operators' screens and `OPERATOR.LOG` on the
+  system volume ([section 7](#7-remaining-risks)).
+- **Read the configuration.** `F$CONFIG` shows every configuration key,
+  host paths included, to a user with `SYSPRV`, or to every user if the
+  operator sets `vax.sysprv.fconfig` false (S1-10). `SHOW EDITOR` shows
+  three of those values to every user: the default editor, the command
+  of the host editor, and the host directory in which EDIT/HOST works
+  (finding S6-4).
 - **Read system space.** Most of system space is readable from user
-  mode: user-mode code runs the system service vectors and the run-time
-  library's stubs there. It holds nothing of other users' data. Each
-  process's saved registers (its hardware PCB) and privileged stacks are
-  closed to user mode. The one exception is process 1's kernel stack,
-  which in a multiuser system is the job controller's, not a user's. The
-  console's string pool, which every process shared, is closed in a
-  multiuser system (S1-12).
+  mode, because user-mode code runs the system service vectors and the
+  run-time library stubs there. It holds none of the data of other
+  users. The saved registers of each process (its hardware PCB) and its
+  privileged stacks are closed to user mode. The one exception is the
+  kernel stack of process 1, which in a multiuser system belongs to the
+  job controller, not to a user. The string pool of the console is
+  closed in a multiuser system (S1-12).
+- **State a very large window.** An SSH client states the size of its
+  window, and govax accepts the width with no upper bound. A browser's
+  terminal is held to 511 columns. The cost of a very large width has
+  not been measured (finding S6-3).
 
 govax can't be used to attack other machines. A user can't open a
-network connection: the C library's socket routines aren't implemented,
-and SSH forwarding is refused. The listeners answer only their own
-clients, with nothing to amplify.
+network connection, because the socket routines of the C library aren't
+implemented and SSH forwarding is refused. The listeners answer only
+their own clients, with nothing to amplify.
 
-### 2.3 As a privileged user
+### 2.3 Privileged users
 
-These are as powerful as on VMS, plus what govax adds:
+A privileged user is as powerful as on VMS, and also has what govax
+adds:
 
 | Privilege | What it gives in govax |
 | --- | --- |
-| `SYSPRV` | System protection on every object, so AUTHORIZE (the authorization file) and every file. At the console, and remotely when `vax.multiuser.host` is true, the host: host files as the host user, host programs, and over SSH a host editor, whose shell escape is a shell on the host. |
-| `CMKRNL`, `CMEXEC` | Kernel or executive mode, and with it any privilege (`$SETPRV` from an inner mode). In kernel mode, a program can still halt the system (`HALT`, `XFC$HALT`), end govax (`XFC$QUIT_EMULATION`), and write to the operator's console. It can't cross the host lock. |
+| `SYSPRV` | System protection on every object, so AUTHORIZE (the authorization file) and every file. At the console, and remotely when `vax.multiuser.host` is true, the host: host files as the host user, host programs, and over SSH a host editor, whose shell escape is a shell on the host. Remotely with the lock on, the host indirectly (see below). |
+| `CMKRNL`, `CMEXEC` | Kernel or executive mode, and with it any privilege (`$SETPRV` from an inner mode). In kernel mode, a program can still halt the system (`HALT`, `XFC$HALT`), end govax (`XFC$QUIT_EMULATION`), and write to the operator's console. Its own process stays behind the host lock, but it reaches the host indirectly (see below). |
 | `SETPRV` | Every privilege. |
-| `OPER` | Operator functions: SHUTDOWN, `SET LOGINS`, `$BRKTHRU` to other users, queues, `$MOUNT`'s operator items. Attaching any container that `containers.json` lists to a drive, and taking out any that no one has mounted (section 1.3); with no list, and the host open to it, any container file. Mounting one still needs access to the drive. |
+| `OPER` | Operator functions: SHUTDOWN, `SET LOGINS`, `$BRKTHRU` to other users, queues, `$MOUNT`'s operator items. Attaching any container that `containers.json` lists to a drive, and taking out any that no one has mounted ([section 1.3](#13-the-host-lock)); with no list, and the host open to it, any container file. Mounting one still needs access to the drive. |
 | `SECURITY` | SHOW INTRUSION and DELETE/INTRUSION_RECORD; SET AUDIT and SHOW AUDIT, which choose the security alarms; `REPLY/ENABLE=SECURITY`, which receives them (with `OPER`). |
+| `BYPASS`, `READALL` | Every file regardless of its protection (`READALL` to read only). `BYPASS` writes the files of the system volume, and so reaches the host indirectly (see below). |
+| `SYSNAM` | The system logical names, executive-mode ones included, which name the procedures and images that every session runs (see below). |
+| `LOG_IO`, `PHY_IO` | The blocks of a mounted volume, including the system volume (see below). |
+| A UIC in the system group | No privilege, but the system category of every protection code. A group number of `vax.sysgen.maxsysgroup` (8) or lower writes the files of the system volume (see below). |
 
 Give a remote account any of these only if you would trust its owner
-with what the table says. `OPER` given to a remote account means trusting
-its owner with every container the list names.
+with what the table describes. `OPER` given to a remote account means
+trusting its owner with every container that the list names.
 
-Every device has a security profile, as on VMS, made from its class's
-template (`SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE`): a disk drive's
-and a tape drive's owner is [SYSTEM] and its protection
-`S:RWPL,O:RWPL,G:R,W`; a terminal's
-and a printer's `S:RWPL,O:RWPL,G,W`. `SET SECURITY/CLASS=DEVICE` (or `SET
-PROTECTION/DEVICE`) changes one, with control access to it. A new
-mount, and INITIALIZE, need read or control access to the drive, so a
-user outside the system group, without `SYSPRV`, mounts nothing in a
-drive until the operator opens it (`SET
+**Privileges that reach the host indirectly.** The host lock refuses the
+host to a remote process, but a console session and the system start
+are local, and they run files that the VAX holds:
+
+- A console login runs the procedure that the system logical name
+  `SYS$SYLOGIN` names, and then the login procedure of the account.
+- The operator's commands run images from the system volume
+  (`TYPE.EXE`, `VMOUNT.EXE`, the run-time libraries).
+- The system start runs `STARTUP.COM` and `SYSTARTUP_VMS.COM`.
+
+A remote user who can change one of those files, or a name that finds
+one, has commands run with the host open at the operator's next login
+or at the next start. The following give that ability (finding S6-2,
+which comes from reading the code and has no probe yet):
+
+- `SYSPRV` or `BYPASS`, which write the files of the system volume;
+- a UIC whose group is `vax.sysgen.maxsysgroup` (8) or lower, which
+  gives the system category of every protection code with no privilege
+  at all;
+- `SYSNAM`, which redefines the system logical names;
+- `LOG_IO` or `PHY_IO`, which write the blocks of a mounted volume;
+- `CMKRNL`, `CMEXEC`, or `SETPRV`, which give all of the above.
+
+Every device has a security profile, as on VMS, which govax creates from
+the template of its class (`SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE`).
+The owner of a disk drive and of a tape drive is [SYSTEM], and its
+protection is `S:RWPL,O:RWPL,G:R,W`. The protection of a terminal and of
+a printer is `S:RWPL,O:RWPL,G,W`. `SET SECURITY/CLASS=DEVICE` (or `SET
+PROTECTION/DEVICE`) changes a profile, and requires control access to
+the device. A new mount, and INITIALIZE, require read or control access
+to the drive. A user outside the system group, without `SYSPRV`,
+therefore mounts nothing in a drive until the operator opens it (`SET
 SECURITY/CLASS=DEVICE/PROTECTION=(W:RWPL)`, or an ACE). A user's own RAM
-disk needs no access. The disks' profiles and the templates are kept
-across a restart in `SYS$SYSTEM:VMS$OBJECTS.DAT`, and the alarm settings
-in `SYS$MANAGER:VMS$AUDIT_SERVER.DAT`, both on the system volume and
-both [SYSTEM]'s, `S:RWED,O:RWED,G,W`: a user can't read or change their
-way to a device or to quieter alarms. `SYSPRV` and `BYPASS` (and
-`READALL`, to read) reach past the files' protection, as they reach
-past any file's.
+disk requires no access. The profiles of the disks and the templates are
+kept across a restart in `SYS$SYSTEM:VMS$OBJECTS.DAT`, and the alarm
+settings in `SYS$MANAGER:VMS$AUDIT_SERVER.DAT`. Both files are on the
+system volume, belong to [SYSTEM], and have the protection
+`S:RWED,O:RWED,G,W`, so a user can't read or change them to gain a
+device or to quiet the alarms. `SYSPRV` and `BYPASS` (and `READALL`, to
+read) pass the protection of these files, as they pass the protection of
+any file.
 
-A volume's own protection (SET VOLUME/PROTECTION, SET
-SECURITY/CLASS=VOLUME) and ACL are checked at every access to a file
-on it, before the file's: R to look up and read, W to write, C to
-create, and D to delete and rename. `SYSPRV` and `READALL` give what
-they give for any object, the system category's access and reading, so
-a volume whose every category is R can't be written even with them;
-only `BYPASS` passes it. govax's own work on a volume runs as SYSTEM
-with every privilege, `BYPASS` among them, so a narrowed volume, the
-system volume too, never stops the system, and the volume's owner
-and a system user can always change its protection back, whatever it
-says. Every volume govax makes has protection 0 and no ACL, which
-costs one comparison per access. A volume's ACL is read from
-`SECURITY.SYS` at the mount. A `SECURITY.SYS` whose first block is
-damaged (a bad check, lengths outside the block) is read as no profile:
-the home block's owner and protection decide, and the ACL is dropped,
-so an ACL entry that denied someone no longer does. `SECURITY.SYS` is
-the volume owner's, with the volume's default file protection, which
-as INITIALIZE gives it (`S:RWED,O:RWED,G:RE,W`) lets neither the group
-nor the world write: only the owner, a system user, or someone with the
-container on the host can damage it.
+The protection of a volume (SET VOLUME/PROTECTION, SET
+SECURITY/CLASS=VOLUME) and its ACL are checked at every access to a file
+on it, before the protection of the file: R to look up and read, W to
+write, C to create, and D to delete and rename. `SYSPRV` and `READALL`
+give what they give for any object, which is the access of the system
+category and read access. A volume whose every category is R therefore
+can't be written even with them. Only `BYPASS` passes it. The work that
+govax itself does on a volume runs as SYSTEM with every privilege,
+including `BYPASS`. A narrowed volume, even the system volume, therefore
+never stops the system, and the owner of the volume and a system user
+can always change its protection back. Every volume that govax creates
+has protection 0 and no ACL, which costs one comparison per access.
+govax reads the ACL of a volume from `SECURITY.SYS` at the mount. If the
+first block of `SECURITY.SYS` is damaged (a bad check, or lengths
+outside the block), govax reads it as no profile. The owner and
+protection in the home block then decide, and the ACL is dropped, so an
+ACL entry that denied someone access no longer does. `SECURITY.SYS`
+belongs to the owner of the volume and has the default file protection
+of the volume. The protection that INITIALIZE assigns
+(`S:RWED,O:RWED,G:RE,W`) lets neither the group nor the world write.
+Only the owner, a system user, or someone with the container on the host
+can damage the file.
 
-### 2.4 On the host
+### 2.4 Other host accounts
 
-Another account on the same host can attack govax's files directly.
-govax keeps its root directory owner-only, but section 4 shows where
-that falls short. Anyone who can act as the host user, or as the host's
-administrator, can read and change everything: the authorization file,
-every container, the configuration (whose keys name host commands that
-govax runs). govax can't protect against them. Protect that account.
+Another account on the same host can attack the files of govax directly.
+govax keeps its root directory owner-only, and [section 4](#4-host-files) describes where
+that protection falls short. Anyone who can act as the host user, or as
+the administrator of the host, can read and change everything: the
+authorization file, every container, and the configuration, whose keys
+name host commands that govax runs. govax can't protect against them.
+Protect that account.
 
 ---
 
-## 3. The configuration and its risks
+## 3. Configuration risks
 
-These are the configuration keys that decide a multiuser system's
-exposure. *Default* is govax's when the key isn't set; *Safe* is the
-value to use for a system that people outside your own account reach.
+These configuration keys decide the exposure of a multiuser system.
+*Default* is the value that govax uses when the key isn't set. *Safe* is
+the value to use for a system that people outside your own account
+reach.
 
-### 3.1 Where the system listens
+### 3.1 Listener addresses
 
 | Key | Default | Safe | The risk |
 | --- | --- | --- | --- |
@@ -395,7 +476,7 @@ value to use for a system that people outside your own account reach.
 | `vax.web.proxy` | none | Your proxy's address, if there is one | Without it behind a proxy, every browser seems to come from the proxy. One guesser's evasion then refuses every user's login. Name only proxies you control: a named proxy's `X-Forwarded-For` is believed. |
 | `vax.web.origins`, `vax.web.hosts` | none | Only what your proxy's public name needs | Each origin named may open terminals from its pages. |
 
-### 3.2 What users may do
+### 3.2 User permissions
 
 | Key | Default | Safe | The risk |
 | --- | --- | --- | --- |
@@ -410,6 +491,9 @@ value to use for a system that people outside your own account reach.
 | `vax.vault.limit`, `vax.vault.capacity` | 100 reels and disks; a TU81 reel | **What your host's disk holds** | Each user can make up to the limit's reels, each up to the capacity: 100 TU81 reels are about 19 GB a user. Lower either for many users (S4-1). |
 | `vax.ramdisk.limit` | 512000 blocks (250 MB) | Lower on a small host | Users can define RAM disks, which take host memory, up to this total. |
 | `vax.editor.command`, `vax.printer.*.command` | per host | Commands you trust | govax runs these on the host: the editor for a user allowed `EDIT/HOST`, the printer command for any print job. |
+| `vax.messages.cause` | false | **false** | True adds the Go error text to messages at every terminal, remote ones included. That text can name host paths (S6-5). Set it only while you look for a fault. |
+| `vax.sysgen.maxsysgroup` | 8 | 8, or lower | Every account whose UIC group is at or below it has system access to every file, with no privilege ([section 2.3](#23-privileged-users)). Give remote accounts a higher group. |
+| `vax.startup.procedure` | none | None, or a file that only the host user can write | govax runs it as SYSTEM, with the host open, at every start. The permission check at start does not examine it (S6-6). |
 
 ### 3.3 Break-in detection
 
@@ -425,186 +509,219 @@ value to use for a system that people outside your own account reach.
 
 ### 3.4 Gaps in the defaults
 
-govax's defaults follow VMS's, or favor a single user at their own
-terminal. Survey 1 found four that are wrong for a system open to a
-network (finding S1-10). A multiuser system now handles two of them:
+The defaults of govax follow those of VMS, or suit a single user at
+their own terminal. Four of them are wrong for a system that is open to
+a network (finding S1-10). A multiuser system handles two of them:
 
-1. `vax.sysprv.fconfig`: unless the configuration sets it, a multiuser
-   system acts as if it were true, and only users with `SYSPRV` can read
-   the configuration.
-2. `vax.multiuser.idle` 0, sessions that never time out: a system that
-   listens warns at its start (`%GOVAX-W-NOIDLE`), as it does while
-   `vax.multiuser.host` is true (`%GOVAX-W-HOSTOPEN`).
+1. `vax.sysprv.fconfig`: unless the configuration sets the key, a
+   multiuser system acts as if it were true, and only users with
+   `SYSPRV` can read the configuration.
+2. `vax.multiuser.idle`: when the value is 0, sessions never time out.
+   A system that listens issues a warning at its start
+   (`%GOVAX-W-NOIDLE`). It also issues one while `vax.multiuser.host` is
+   true (`%GOVAX-W-HOSTOPEN`).
 
-The other two follow VMS, and are the site's to set for each account
-(section 6):
+The other two follow VMS, and the site sets them for each account
+([section 6](#6-best-practices-a-deployment-that-is-safe-to-open)):
 
-3. New accounts have `/MAXJOBS=0`, unlimited, as on VMS.
-4. New accounts' minimum password length is 6, VMS's.
+3. New accounts have `/MAXJOBS=0`, which is unlimited, as on VMS.
+4. The minimum password length of a new account is 6, as on VMS.
 
 ### 3.5 Security alarms
 
-govax sends VMS's security alarms, as AUDIT$SERVER's messages, to the
-operators' terminals enabled for SECURITY (`REPLY/ENABLE=SECURITY`) and
-to `OPERATOR.LOG`. As shipped, the alarms are VMS 7.1's: ACL,
-authorization, break-ins, and login failures (`SHOW AUDIT/ALARM`).
-`SET AUDIT/ALARM/ENABLE` adds others: device access by condition
-(`ACCESS=FAILURE` with `/CLASS=DEVICE`), mailboxes made and deleted
-(`CREATE`, `DELETE`), and volumes mounted (`MOUNT`). govax keeps no
-audit journal, so `SET AUDIT/AUDIT` is kept and shown, and does nothing.
-Only a user with `SECURITY` can see or change the settings, and every
-change raises an alarm of its own, which can't be turned off.
+govax sends the VMS security alarms, as messages from AUDIT$SERVER, to
+the operator terminals that are enabled for SECURITY
+(`REPLY/ENABLE=SECURITY`) and to `OPERATOR.LOG`. As shipped, the alarms
+are those of VMS 7.1: ACL, authorization, break-ins, and login failures
+(`SHOW AUDIT/ALARM`). `SET AUDIT/ALARM/ENABLE` adds others: device
+access by condition (`ACCESS=FAILURE` with `/CLASS=DEVICE`), mailboxes
+created and deleted (`CREATE`, `DELETE`), and volumes mounted (`MOUNT`).
+govax keeps no audit journal, so it stores and displays the settings of
+`SET AUDIT/AUDIT`, and they have no effect. Only a user with `SECURITY`
+can display or change the settings. Every change raises an alarm of its
+own, which can't be turned off.
 
-Enable what you will read. `ACCESS=SUCCESS` for devices raises an alarm
-at every read and write of every device, a flood by itself. If your
-users shouldn't be able to raise alarms with ACEs of their own, disable
-the ACL class (`SET AUDIT/ALARM/DISABLE=ACL`); the alarms of ACEs you
-put on objects go with it.
+Enable only the alarms that you will read. `ACCESS=SUCCESS` for devices
+raises an alarm at every read and write of every device, which is a
+flood by itself. If your users shouldn't be able to raise alarms with
+their own ACEs, disable the ACL class (`SET AUDIT/ALARM/DISABLE=ACL`).
+That also disables the alarms of the ACEs that you put on objects.
 
 ---
 
-## 4. govax's files on the host
+## 4. Host files
 
-### 4.1 What govax keeps, and how
+### 4.1 Files and their modes
 
-Each configuration profile has a **root** directory, by default
-`~/.govax/PROFILE_root` (`vax.root` names another). govax makes it mode
-0700, readable by its owner alone. The profiles themselves are files in
-`~/.govax`, written owner-only; the directory is made 0700. An older
-`~/.govax` can be 0755 (the author's was, when Survey 1 looked), which
-lets other accounts list the profiles and roots, though not enter a
-root; a multiuser system tightens it at its start (section 4.3).
+Each configuration profile has a **root** directory, which is
+`~/.govax/PROFILE_root` by default (`vax.root` names another). govax
+creates it with mode 0700, so that only its owner can use it. The
+profiles themselves are in a file in `~/.govax`, which govax writes
+owner-only, and govax creates that directory with mode 0700. If
+`~/.govax` has a more open mode, such as 0755, other accounts can list
+the profiles and roots, though they can't enter a root. A multiuser
+system tightens the directory at its start ([section 4.3](#43-permission-checks-at-start)).
 
 | File | Where | Mode when govax makes it | Holds |
 | --- | --- | --- | --- |
 | Configuration profile | `~/.govax/govax.json` | 0700, in `~/.govax` (0700 when made) | Every profile's keys: host paths and commands. |
 | Authorization file (`sysuaf.json`) | the root, or `vax.authorization.file` | 0600; every save written to a temporary file and renamed | Accounts, privileges, Argon2id password hashes. |
 | Queue file (`qman.json`) | the root, or `vax.queue.file` | 0600, saved the same way | Queues, jobs, their files' names. |
-| System volume | `govax-system.dsk` in the root | 0600 (before Survey 1, 0644) | Every file on the system disk: users' home directories, logs, mail. |
+| System volume | `govax-system.dsk` in the root | 0600 | Every file on the system disk: users' home directories, logs, mail. |
 | System volume's refresh stamp | `govax-system.dsk.refreshed`, beside the container | 0600; written to a temporary file and renamed | Which govax executable last brought the system volume up to date (its version, path, size, and time), and the container's size and time then. A forged stamp can only make a start skip that comparison, and anyone who can write it beside the container can usually write the container too. |
-| Other containers | where you name them | 0600, a default volume's directory 0700 (before Survey 1, 0644 and 0755) | The files on that volume. |
+| Other containers | where you name them | 0600, a default volume's directory 0700 | The files on that volume. |
 | Tape reels | where you name them | 0600 (`CONTAINER ATTACH/CREATE`, a stacker's blank reels, `govax tape create`) | The records on that reel: a labeled tape's files, or save sets. |
 | The vault's reels and disks | `vax.vault.path`, a subdirectory a user | directories 0700, reels 0600 | Each user's reels, as the vault created them or as you put them there, and any disks you put there. |
 | Page file | the root | 0600 | Pages of processes' memory. |
 | SSH host key | the root, or `vax.multiuser.hostkey` | 0600, refused at start if group or others may use it | The server's identity. |
 | Web certificate key | the root, or `vax.web.key` | 0600, refused at start if group or others may read it | The web server's identity. |
-| Command histories (`*history.txt`) | the root, and users' own volumes | 0600 (an older govax made the console's 0644) | The commands SYSTEM and the host's account typed at the console. |
+| Command histories (`*history.txt`) | the root, and users' own volumes | 0600 | The commands SYSTEM and the host's account typed at the console, with any password given on a command line (S6-9). |
 | Print queue directories | `vax.printer.*.queue` | 0700, files 0600 | Print jobs waiting for the host's print command. |
-| Container list (`containers.json`) | the root | yours to make; refused if group or others may write it | The containers an operator may attach by name, and their host files (section 1.3). |
+| Container list (`containers.json`) | the root | yours to make; refused if group or others may write it | The containers an operator may attach by name, and their host files ([section 1.3](#13-the-host-lock)). |
 | Host log (`govax-host.log`, and the one before it, `.old`) | the root | 0600 | Which host file was locked, what govax couldn't do for it, and which process held it. |
 | Lock records | `~/.govax/holders` | directory 0700, records 0600 | A record for each lock a running govax holds: the host file, the process, the profile. Read only to tell the operator who holds a file; a false one misleads that message and nothing else. |
+| Web certificate (when govax makes one) | the root | 0644 when made; 0600 after the next start of a multiuser system | The public certificate of the web server. |
+| SSH public key (`.pub`) | beside the host key | 0600 | The public half of the server's identity. |
+| Script captures, CPU profiles | where you name them | the host's default for a new file (usually 0644) | What a scripted session displayed; the profile of a run. |
 
-### 4.2 Could someone damage these files?
+These modes are those of macOS and Linux. Files on Windows have no such
+modes, and govax neither checks nor repairs them there. On Windows, the
+protection of these files is the access control list of the directory
+that holds them, which is yours to set (finding S6-7).
 
-- **Remote users** can't reach any of them as host files while the host
-  is locked. Through VMS, `SYSPRV` lets a user change the authorization
-  file with AUTHORIZE, and `OPER` lets them change the queues, as on
-  VMS. Give those privileges accordingly.
-- **Other host accounts** are kept out by the root's mode 0700, as long
-  as the root is govax's own directory, and by each file's own mode.
-  Two cases needed care (finding S1-11), and a multiuser system now
-  checks both at its start (section 4.3):
+### 4.2 Threats to the files
+
+- **Remote users** can't reach any of these files as host files while
+  the host is locked. Through VMS, `SYSPRV` lets a user change the
+  authorization file with AUTHORIZE, and `OPER` lets a user change the
+  queues, as on VMS. Give those privileges accordingly.
+- **Other host accounts** are kept out by mode 0700 on the root, as long
+  as the root is a directory that govax owns, and by the mode of each
+  file. Two cases need care (finding S1-11), and a multiuser system
+  checks both at its start ([section 4.3](#43-permission-checks-at-start)):
   - A **container outside the root** (a default volume such as
-    `~/vax/work.dsk`, or one you mount by name) was made 0644 before
-    Survey 1, so any account that can reach its directory could read
-    every file on it. govax now makes a new container 0600.
-  - A **root that already existed** when govax first used it (one you
-    made for `vax.root`) keeps the mode it had until a multiuser system
-    starts.
-- **Two govax programs** at once can't damage a container or these
-  files: each locks what it writes (section 4.4).
-- **A damaged authorization or queue file** stops govax at start rather
-  than being guessed at. Keep a backup of the root.
+    `~/vax/work.dsk`, or one that you mount by name). govax creates a
+    new container with mode 0600. Any account that can reach the
+    directory of a container with a more open mode can read every file
+    on it.
+  - A **root that already existed** when govax first used it (one that
+    you created for `vax.root`). It keeps its mode until a multiuser
+    system starts.
+- **Two govax programs** that run at once can't damage a container or
+  these files, because each locks what it writes ([section 4.4](#44-file-locks)).
+- **A damaged authorization or queue file** stops govax at its start.
+  govax does not guess at the contents of such a file. Keep a backup of
+  the root.
 
-### 4.3 Does govax check the permissions?
+### 4.3 Permission checks at start
 
-Yes, at each start of a multiuser system, before anyone can log in
-(finding S1-11). govax looks at:
+A multiuser system checks the permissions at each start, before anyone
+can log in (finding S1-11). govax examines the following:
 
 - the profile directory, `~/.govax`, and the files and directories
   directly in it;
-- the profile's root, and everything in it, at any depth;
-- the authorization file, the queue file, and every container mounted
-  at the start, the system volume's among them, wherever they are;
-- `containers.json`, and every container it lists, wherever it is.
+- the root of the profile, and everything in it, at any depth;
+- the authorization file, the queue file, and every container that is
+  mounted at the start, including the system volume, wherever they are;
+- `containers.json`, and every container that it lists, wherever it is.
 
-What govax keeps, `~/.govax` and the root and what is in them, it
-repairs without asking: a directory that the host's group or others may
-use is made 0700, and a file 0600 (its owner's execute bit kept). Each
-repair is told on standard output:
+govax repairs what it owns, which is `~/.govax`, the root, and their
+contents, without asking. It changes a directory that the group or
+others may use to 0700, and a file to 0600 (the execute bit of its owner
+is kept). It reports each repair on standard output:
 
 ```text
 %GOVAX-I-MODEFIXED, /home/vax/.govax/default_root/history.txt was 0644, and is now 0600
 ```
 
-A file outside them, which the configuration names, may be shared on
-purpose, so govax only reports it:
+A file outside those directories, which the configuration names, may be
+shared on purpose, so govax only reports it:
 
 ```text
 %GOVAX-W-HOSTMODE, /data/work.dsk is 0644: other host accounts may use it; make it 0600, or give --repair-permissions
 ```
 
-Start govax with `--repair-permissions` to have those repaired too.
-Links are left alone, and a file that govax can't change (another
-account's) is reported. govax also refuses to start with an SSH host key
-or a web key that others may read, and tells you the `chmod` to fix it.
+Start govax with `--repair-permissions` to have those files repaired
+too. govax leaves links alone, and it reports a file that it can't
+change (one that belongs to another account). govax also refuses to
+start with an SSH host key or a web key that others may read, and
+displays the `chmod` command that corrects it.
 
-Single-user govax checks nothing at its start: its only user is the host
-account.
+The check has limits (finding S6-6):
 
-### 4.4 The locks on govax's files
+- It examines the mode of each file. It does not examine the owner of
+  the file, or the directory that holds a container outside the root.
+- It does not examine the following when they are outside the root: the
+  vault directory, the print queue directories, the page file, and the
+  file that `vax.startup.procedure` names. Give each of them the modes
+  in [section 4.1](#41-files-and-their-modes) yourself. The startup procedure matters most, because
+  govax runs it as SYSTEM, with the host open, at every start.
+- It has no effect on Windows ([section 4.1](#41-files-and-their-modes)).
+
+Single-user govax checks nothing at its start, because its only user is
+the host account.
+
+### 4.4 File locks
 
 A container in a drive is locked on the host for as long as it is there,
 so that no two govax programs write it at once. A program that can write
-it keeps every other govax away from it, and programs that only read it
-share it. INITIALIZE/CONTAINER, `govax tape`, `govax analyze`, and VAULT
-DELETE respect the same locks.
+the container keeps every other govax program away from it, and programs
+that only read it share it. INITIALIZE/CONTAINER, `govax tape`, `govax
+analyze`, and VAULT DELETE respect the same locks.
 
-- The locks bind only govax. Another program, `cp` or `rm` among them,
-  can still read, change, or delete a container that is in use.
-- Another host account that may read a container can lock it too, and
-  so keep govax from using it. Keep containers 0600.
+- The locks bind only govax. Another program, such as `cp` or `rm`, can
+  still read, change, or delete a container that is in use.
+- Another host account that may read a container can also lock it, and
+  so keep govax from using it. Keep containers at mode 0600.
 - Some network file systems have no locks. govax uses a container there
-  all the same, and says so on the console and in the host log
-  (`%GOVAX-W-NOLOCK`). Be sure that only one govax uses it.
+  anyway, and reports that on the console and in the host log
+  (`%GOVAX-W-NOLOCK`). Make sure that only one govax program uses it.
 
 A user whose command is refused because of a lock is told only that the
-container is in use, or that the queue manager can't start. The host file
-and the process that holds it are told to the console, OPA0:, and to the
-host log, never to a remote terminal, an operator's included.
+container is in use, or that the queue manager can't start. govax
+reports the host file and the process that holds it to the console,
+OPA0:, and to the host log. It never reports them to a remote terminal,
+even an operator's.
 
 ---
 
 ## 5. Data at rest and encryption
 
-govax encrypts nothing it stores. Passwords are kept as Argon2id
-hashes, each with its own salt, which is what VMS's hashed passwords are
-for: a stolen authorization file can't be read back, only attacked one
-guess at a time, at 64 MiB and three passes a guess. Everything else is
-in the clear: every file in every container, the queue file, the
-histories, the page file (which holds pieces of processes' memory), and
-the keys.
+govax encrypts nothing that it stores. It keeps passwords as Argon2id
+hashes, each with its own salt, which serves the purpose of the hashed
+passwords of VMS. A stolen authorization file can't be read back. It can
+only be attacked one guess at a time, at 64 MiB and three passes a
+guess. Everything else is in the clear: every file in every container,
+the queue file, the histories, the page file (which holds pieces of the
+memory of processes), and the keys.
 
-**Should govax encrypt its files?** Survey 1 recommends against
-encryption inside govax for now, and for host-level encryption instead:
+The command histories need particular care. They record each command
+line that is typed at the console, so a password that is given on a
+command line, as in an `AUTHORIZE` command with `/PASSWORD=`, is in the
+history file in the clear (finding S6-9). Protect the history files as
+you protect the authorization file, and have each user replace such a
+password with SET PASSWORD, which prompts for it.
+
+**Encryption inside govax.** Survey 1 recommends host-level encryption
+instead of encryption inside govax, for these reasons:
 
 - Encryption protects data from someone who has the files but not the
   key. govax runs unattended (`--headless`) and must open its files at
   every start. Its key would therefore have to be on the same host, next
-  to the files or in the host user's keychain. Anyone who can read the
-  files as the host user can read the key too.
-- What encryption at rest *does* protect against is a lost or stolen
-  disk, a discarded machine, or a backup in someone else's hands. The
-  host's own encryption covers all of these for every file at once,
-  with tested, maintained code: FileVault on macOS, LUKS or fscrypt on
-  Linux, BitLocker on Windows.
+  to the files or in the keychain of the host user. Anyone who can read
+  the files as the host user can read the key too.
+- Encryption at rest *does* protect against a lost or stolen disk, a
+  discarded machine, or a backup in someone else's hands. The encryption
+  of the host covers all of these for every file at once, with tested,
+  maintained code: FileVault on macOS, LUKS or fscrypt on Linux,
+  BitLocker on Windows.
 - Encrypting containers inside govax would cost every block read and
   write, and the code would need its own review. It is a candidate for
   a later survey if a need appears that host encryption can't meet,
-  such as backups of single containers kept off the host.
+  such as backups of single containers that are kept off the host.
 
-So: turn on the host's disk encryption, keep govax's root on the
-encrypted disk, and encrypt your backups of it.
+Therefore, turn on the disk encryption of the host, keep the root of
+govax on the encrypted disk, and encrypt your backups of it.
 
 ---
 
@@ -613,11 +730,12 @@ encrypted disk, and encrypt your backups of it.
 Follow these steps, in this order, for a govax that people outside
 your own account will use. The user's guide has every command in full.
 
-**1. Give govax a host account of its own.** Make an ordinary host
-account, never the administrator or root, used for nothing else (a
-multiuser system refuses to start as root without `--allow-root`). Keep
-your own files out of its reach: everything govax can do on the host,
-it does as this account. Put its home on an encrypted disk (section 5).
+**1. Give govax a host account of its own.** Create an ordinary host
+account that is used for nothing else, never the administrator or root.
+A multiuser system refuses to start as root without `--allow-root`.
+Keep your own files out of the reach of that account, because
+everything that govax can do on the host, it does as this account. Put
+its home on an encrypted disk ([section 5](#5-data-at-rest-and-encryption)).
 
 **2. Lock down its files.** As that account:
 
@@ -627,16 +745,17 @@ chmod -R go-rwx ~/.govax                     # every file and directory in it: o
 find ~/.govax -perm +044 -print              # lists anything others may still read: should list nothing
 ```
 
-(On Linux, `find`'s test is `-perm /044`.)
+(On Linux, the test of `find` is `-perm /044`.)
 
 If you keep containers elsewhere, put them in a directory of mode 0700
-and make each 0600. To let operators change media without host access,
-list the containers they may use in the root's `containers.json`
-(section 1.3), mode 0600, and nothing more. A multiuser system does the same for `~/.govax`
-and the root at each start, and reports what else is open (section
-4.3); `--repair-permissions` repairs that too.
+and give each mode 0600. To let operators change media without host
+access, list the containers that they may use in the `containers.json`
+file of the root ([section 1.3](#13-the-host-lock)), with mode 0600, and list nothing more.
+A multiuser system does the same for `~/.govax` and the root at each
+start, and reports what else is open ([section 4.3](#43-permission-checks-at-start)).
+`--repair-permissions` repairs that too.
 
-**3. Set the configuration.** At least:
+**3. Set the configuration.** Set at least these keys:
 
 ```sh
 govax config set vax.multiuser.host=false        # the default; leave it so
@@ -646,61 +765,68 @@ govax config set vax.multiuser.maxusers=8        # what you need
 ```
 
 **4. Set up the accounts before anyone can connect.** Give SYSTEM a
-strong password. Make each user's account with a password of 12 or more
-characters, `/PWDMINIMUM=12`, a `/MAXJOBS` of 1 or 2, and only the
-privileges ordinary work needs (`TMPMBX` and `NETMBX`). Mark every
-account you don't use `DISUSER`. Never give a remote account `SYSPRV`,
-`CMKRNL`, `SETPRV`, or `OPER` unless its owner could be trusted with
-your host account. See the user's guide's
-[Accounts for SSH users](USERS-GUIDE.md#accounts-for-ssh-users).
+strong password. Create each user's account with a password of 12 or
+more characters, `/PWDMINIMUM=12`, a `/MAXJOBS` of 1 or 2, and only the
+privileges that ordinary work needs (`TMPMBX` and `NETMBX`). Mark every
+account that you don't use `DISUSER`. Never give a remote account a
+privilege that [section 2.3](#23-privileged-users) lists (`SYSPRV`, `BYPASS`, `SYSNAM`,
+`CMKRNL`, `CMEXEC`, `SETPRV`, `LOG_IO`, `PHY_IO`, or `OPER`), or a UIC
+in the system group, unless its owner could be trusted with your host
+account. See
+[Accounts for SSH users](USERS-GUIDE.md#accounts-for-ssh-users) in the
+user's guide.
 
 **5. Give users room of their own.** Put users' files on volumes with
 disk quotas (`DISKQUOTA`, SYSMAN), or on volumes of their own, so that
 no one can fill a disk that others need. Give accounts that run long
 programs a `/CPUTIME` limit.
 
-**6. Choose how the network reaches govax.** Best: leave both listeners
-at the loopback, and reach them through something you trust:
+**6. Choose how the network reaches govax.** The best arrangement
+leaves both listeners at the loopback, and reaches them through
+something that you trust:
 
-- For SSH, a jump host or a VPN (WireGuard, Tailscale) that only your
-  users can reach. Then only they can reach govax's port.
+- For SSH, use a jump host or a VPN (WireGuard, Tailscale) that only
+  your users can reach. Then only they can reach the port of govax.
 - For browsers, Tailscale gives the host a name on your tailnet and a
-  certificate for it that every browser trusts (section 6.1).
-- For browsers, a reverse proxy (nginx, Caddy) on the same host that
-  speaks HTTPS with a trusted certificate. Set `vax.web.insecure` true
-  only if that proxy is on the loopback, and set `vax.web.proxy` to its
-  address and `vax.web.origins` to its public URL.
+  certificate for it that every browser trusts ([section 6.1](#61-tailscale-for-secure-web-connections)).
+- For browsers, you can also use a reverse proxy (nginx, Caddy) on the
+  same host that speaks HTTPS with a trusted certificate. Set
+  `vax.web.insecure` true only if that proxy is on the loopback, and
+  set `vax.web.proxy` to its address and `vax.web.origins` to its
+  public URL.
 
 If govax must listen on a public address itself, give it one address
-(not `0.0.0.0`), and put it behind the host's firewall. Limit the rate
-of new connections there to a few a minute from any one address, and
-give the web server a certificate that browsers trust.
+(not `0.0.0.0`), and put it behind the firewall of the host. Limit the
+rate of new connections there to a few a minute from any one address,
+and give the web server a certificate that browsers trust.
 
-The node name, which users see in `SHOW SYSTEM`, full device names,
-the operator's messages, and `LIB$GET_HOSTNAME`, is the host's short
-name unless `vax.node.name` names the node. Set it on a public system
-so that the host's name isn't shown to its users. A certificate that
-govax makes for itself still names the host (its name is what a
-browser connects to), but behind a reverse proxy only the proxy sees
-that certificate.
+The node name is the short name of the host unless `vax.node.name`
+names the node. Users see it in `SHOW SYSTEM`, in full device names, in
+the operator messages, and from `LIB$GET_HOSTNAME`. Set the key on a
+public system so that the name of the host isn't shown to its users. A
+certificate that govax creates for itself still names the host, because
+that name is what a browser connects to. Behind a reverse proxy, only
+the proxy sees that certificate.
 
 **7. Run it unattended, and watch it.** Run a public system with
-`--headless` under the host's service manager (launchd, systemd),
+`--headless` under the service manager of the host (launchd, systemd),
 restarted if it ends. The headless log records every login, failure,
-refusal, and break-in evasion, with the client's address. Send it where
-you keep logs, and look at it. Rules in a tool such as fail2ban can
+refusal, and break-in evasion, with the address of the client. Send it
+where you keep logs, and read it. Rules in a tool such as fail2ban can
 match its lines `authentication failed for USER from ADDRESS` and
 `break-in evasion begins ... from ADDRESS` to block an address at the
-firewall, which also stops attackers with many addresses (section 2.1).
-At the console, SHOW INTRUSION lists the sources in evasion.
+firewall, which also stops attackers with many addresses ([section 2.1](#21-network-access-before-login)).
+Before you rely on such rules, read finding S6-1: a logged-in user can
+put text in that log. At the console, SHOW INTRUSION lists the sources
+in evasion.
 
 **8. Keep govax current, and back it up.** Build govax with the
 latest patch release of its Go version, and rebuild it when Go or
-govax's modules have security releases (`go list -m -u all`, and
+the modules of govax have security releases (`go list -m -u all`, and
 `govulncheck ./...` from `golang.org/x/vuln`). Most of the
-vulnerabilities that reach govax are in Go's own HTTP and TLS server,
-which only a new Go fixes (finding S1-16). Back up the root while
-govax is stopped, and encrypt the backup.
+vulnerabilities that reach govax are in the HTTP and TLS server of Go,
+which only a new Go release corrects (finding S1-16). Back up the root
+while govax is stopped, and encrypt the backup.
 
 **A short checklist**, for each start of a public system:
 
@@ -709,26 +835,27 @@ govax is stopped, and encrypt the backup.
 - [ ] `vax.multiuser.host` is false.
 - [ ] `vax.sysprv.fconfig` is true; `vax.multiuser.idle` is set.
 - [ ] Every account that can log in has a strong password; unused ones are `DISUSER`.
-- [ ] No remote account has `SYSPRV`, `CMKRNL`, `SETPRV`, or `OPER` that it doesn't need.
+- [ ] No remote account has a privilege from [section 2.3](#23-privileged-users), or a UIC in the system group, that it doesn't need.
 - [ ] Shared volumes have disk quotas; accounts have `/MAXJOBS`.
-- [ ] `vax.node.name` names the node, if the host's name shouldn't be shown.
+- [ ] `vax.node.name` names the node, if the name of the host shouldn't be shown.
 - [ ] The listeners are at the loopback behind a proxy or VPN, or at one address behind a firewall with rate limits.
-- [ ] Browsers see a trusted certificate (section 6.1 shows one way), or users check the fingerprint.
+- [ ] Browsers see a trusted certificate ([section 6.1](#61-tailscale-for-secure-web-connections) shows one way), or users check the fingerprint.
 - [ ] The log is collected and watched.
 - [ ] govax was built with the latest Go patch release, and `govulncheck ./...` finds nothing it calls.
 
-### 6.1 How to use Tailscale for secure web connections
+### 6.1 Tailscale for secure web connections
 
-The certificate that govax makes for itself is signed by govax, so a
+The certificate that govax creates for itself is signed by govax, so a
 browser doesn't trust it. Users must check its fingerprint and click
-past a warning, and some browsers won't let them: Safari on an iPad or
-iPhone refuses such a certificate outright. A certificate that browsers
-trust usually means owning a domain and running a certificate
-authority's client. Tailscale gives you both without either:
+past a warning, and some browsers don't allow that: Safari on an iPad
+or iPhone refuses such a certificate outright. A certificate that
+browsers trust usually requires that you own a domain and run the
+client of a certificate authority. Tailscale provides the following
+without either:
 
 - A private network (a *tailnet*) that only your own devices, and those
-  of people you invite, can reach. govax's port need not be open to
-  the internet at all.
+  of people whom you invite, can reach. The port of govax need not be
+  open to the internet at all.
 - A name for each machine on it, `vaxhost.tail1234.ts.net` (MagicDNS;
   your tailnet has its own `tailNNNN` part).
 - A certificate for that name from Let's Encrypt, which every browser
@@ -738,19 +865,19 @@ Users then open `https://vaxhost.tail1234.ts.net:8443/` with Tailscale
 running on their device, and see no warning.
 
 **What it protects, and what it doesn't.** Everyone on the tailnet can
-reach the port, so govax's accounts, passwords, and break-in detection
-still matter. Use the tailnet's access controls to let only the people
-who should log in reach the web port. govax sees each device's tailnet
-address (`100.x.y.z`), so its log and break-in detection tell devices
-apart. A certificate from Let's Encrypt is published in the public
-Certificate Transparency logs: the machine's tailnet name is then
-public, though nothing outside the tailnet can reach it.
+reach the port, so the accounts, passwords, and break-in detection of
+govax still matter. Use the access controls of the tailnet to let only
+the people who should log in reach the web port. govax sees the tailnet
+address of each device (`100.x.y.z`), so its log and break-in detection
+tell devices apart. A certificate from Let's Encrypt is published in the
+public Certificate Transparency logs. The tailnet name of the machine is
+then public, though nothing outside the tailnet can reach it.
 
-**1. Enable HTTPS for the tailnet.** In Tailscale's admin console,
+**1. Enable HTTPS for the tailnet.** In the Tailscale admin console,
 on the DNS page, turn on MagicDNS if it is off, and under HTTPS
-Certificates choose Enable HTTPS. This is done once for the tailnet.
+Certificates choose Enable HTTPS. You do this once for the tailnet.
 
-**2. Find the machine's name and address.** On the host that runs
+**2. Find the name and address of the machine.** On the host that runs
 govax:
 
 ```sh
@@ -758,17 +885,17 @@ tailscale status --json | grep -m1 '"DNSName"'
 tailscale ip -4
 ```
 
-The first shows the machine's MagicDNS name, `vaxhost.tail1234.ts.net.`
-(use it without the final dot), and the second its tailnet IPv4
-address, `100.x.y.z`. The machine's name is also on the Machines page
-of the admin console. On a Mac,
-the `tailscale` command is in the app,
+The first command shows the MagicDNS name of the machine,
+`vaxhost.tail1234.ts.net.` (use it without the final dot). The second
+shows its tailnet IPv4 address, `100.x.y.z`. The name of the machine is
+also on the Machines page of the admin console. On a Mac, the
+`tailscale` command is in the app,
 `/Applications/Tailscale.app/Contents/MacOS/Tailscale`, unless you
 have put it on your PATH.
 
-**3. Get the certificate.** Save this script in the profile's root,
-as `~/.govax/server_root/tailnet-cert.sh` for a profile named
-`server`, with your machine's name in `NAME`:
+**3. Get the certificate.** Save this script in the root of the
+profile, as `~/.govax/server_root/tailnet-cert.sh` for a profile named
+`server`, with the name of your machine in `NAME`:
 
 ```sh
 #!/bin/sh
@@ -790,8 +917,9 @@ fi
 
 The script has `tailscale cert` write to its standard output, and the
 shell writes the file. That works with every edition of Tailscale,
-including the Mac App Store's, whose sandbox may keep it from writing a
-file in govax's root itself. Run it, and check what it wrote:
+including the one from the Mac App Store, whose sandbox may keep it from
+writing a file in the root of govax itself. Run the script, and check
+what it wrote:
 
 ```sh
 chmod +x ~/.govax/server_root/tailnet-cert.sh
@@ -800,14 +928,14 @@ grep BEGIN ~/.govax/server_root/tailnet.pem
 openssl x509 -in ~/.govax/server_root/tailnet.pem -noout -subject -issuer -enddate
 ```
 
-`grep` lists the certificate, then Let's Encrypt's chain (one or more
-certificates), then the private key. `openssl` shows the machine's
-name as the subject and Let's Encrypt as the issuer. The file's mode
-is 0600, which govax requires of a key file.
+`grep` lists the certificate, then the chain of Let's Encrypt (one or
+more certificates), then the private key. `openssl` shows the name of
+the machine as the subject and Let's Encrypt as the issuer. The mode of
+the file is 0600, which govax requires of a key file.
 
 **4. Configure govax.** Name the file as both the certificate and the
-key, add the name to the hosts the web server answers to, and listen at
-the tailnet address only:
+key, add the name to the hosts that the web server answers to, and
+listen at the tailnet address only:
 
 ```sh
 govax -p server config set vax.web.certificate=tailnet.pem
@@ -816,92 +944,106 @@ govax -p server config set vax.web.hosts=vaxhost.tail1234.ts.net
 govax -p server config set vax.multiuser.web=100.x.y.z:8443
 ```
 
-A relative path is from the profile's root. govax takes the
-certificates and the key from the one file by their kinds. Listening at
-`100.x.y.z` rather than `0.0.0.0` keeps the web server off the local
-network and every other interface. Then Tailscale must be running when
-govax starts, or govax can't listen there. The SSH listener can be put
+A relative path is from the root of the profile. govax finds the
+certificates and the key in the one file by their kinds. Listening at
+`100.x.y.z` instead of `0.0.0.0` keeps the web server off the local
+network and every other interface. Tailscale must then be running when
+govax starts, or govax can't listen there. You can put the SSH listener
 at the tailnet address the same way (`vax.multiuser.ssh=100.x.y.z:2222`).
 
-**5. Start govax.** It shows the certificate's fingerprint as it
-starts listening, and there is no `%GOVAX-I-CERTMADE` line, since
-govax uses your certificate rather than making its own.
+**5. Start govax.** It shows the fingerprint of the certificate as it
+starts listening. There is no `%GOVAX-I-CERTMADE` line, because govax
+uses your certificate and does not create its own.
 
 **6. Connect.** On each user's device (computer, iPad, or phone),
 install Tailscale, log in to the tailnet (or accept the machine shared
 with them), and open `https://vaxhost.tail1234.ts.net:8443/`. The
-address works without `https://` too: govax answers `http://` at its
-HTTPS port with a redirect. Use the tailnet name even on the same local
-network as the host: the certificate names nothing else, and Tailscale
-connects the devices directly when it can.
+address works without `https://` too, because govax answers `http://`
+at its HTTPS port with a redirect. Use the tailnet name even on the same
+local network as the host. The certificate names nothing else, and
+Tailscale connects the devices directly when it can.
 
-**7. Renew it.** Let's Encrypt's certificates last 90 days or less,
-and `tailscale cert` gets a new one as the old one nears its end. Run
-the script every week or so, from cron or launchd. The running server
-takes up a new certificate with no restart, as browsers connect a
+**7. Renew it.** The certificates of Let's Encrypt last 90 days or
+less, and `tailscale cert` obtains a new one as the old one nears its
+end. Run the script every week or so, from cron or launchd. The running
+server loads a new certificate with no restart, as browsers connect a
 minute or two after it changes, and reports `%GOVAX-I-CERTRELOADED`
-(the user's guide's
-[The web server](USERS-GUIDE.md#the-web-server)).
+(see [The web server](USERS-GUIDE.md#the-web-server) in the user's
+guide).
 
 ---
 
-## 7. The risks that remain
+## 7. Remaining risks
 
-After the surveys' fixes, these risks remain for a system open to the
-internet. Each is an open or accepted finding in an appendix.
+These risks remain for a system that is open to the internet. Each is
+an open or accepted finding in an appendix.
 
-- **Some failures can't be caught.** A panic in a command now ends
-  only that command, but Go can't recover from running out of memory.
-  A file whose sizes ask for more memory than the host has still ends
-  govax. Fuzzing found two such sizes, now bounded, and the fuzz targets
-  stay to find more (S1-7). Survey 2 bounded the sizes and links it
-  found in the files govax's Go code reads (Appendix C).
+- **Some failures can't be caught.** A panic in a command ends only
+  that command, but Go can't recover from running out of memory. A file
+  whose sizes ask for more memory than the host has still ends govax.
+  The sizes that fuzzing found are bounded, and the fuzz targets stay to
+  find more (S1-7). Survey 2 bounded the sizes and links that it found
+  in the files that the Go code reads ([Appendix C](#appendix-c-survey-2-sizes-in-the-formats-that-the-go-code-reads-2026-12-15)).
 - **The login slots can be held.** A few IPv4 addresses can keep others
-  from logging in for a while (S1-8). A firewall's rate limits are the
-  remedy.
+  from logging in for a while (S1-8). The remedy is the rate limits of
+  a firewall.
+- **The web server can be held.** Nothing limits the connections that
+  request its page (S6-8). The remedy is the same.
 - **Many addresses evade break-in detection.** Use strong passwords, a
-  firewall, and log-driven blocking; consider
+  firewall, and log-driven blocking, and consider
   `vax.multiuser.account.failures` (S1-9).
+- **A privileged remote account can reach the host.** The host lock
+  stops the processes of the account, not the files that it plants for
+  a local session (S6-2). Give no remote account the privileges in
+  [section 2.3](#23-privileged-users).
+- **Users can put text in the operator messages and the headless log**
+  (S6-1).
+- **An SSH window has no largest width** (S6-3).
 - **System space is readable from user mode**, as it must be for
   user-mode code to run the system service vectors there. It shows
-  where things are, not other users' data (S1-12).
-- **Nothing is encrypted at rest** (section 5).
-- **A reel without a capacity has no end.** A reel attached with
-  `/CAPACITY=0`, or with `vax.tape.capacity` set to 0, grows its host
-  file for as long as a program writes to it (S3-6). Give remote users'
-  drives reels with a capacity.
+  where things are, not the data of other users (S1-12).
+- **Nothing is encrypted at rest** ([section 5](#5-data-at-rest-and-encryption)), and the command
+  histories can hold passwords (S6-9).
+- **A reel without a capacity has no end.** A reel that is attached
+  with `/CAPACITY=0`, or with `vax.tape.capacity` set to 0, grows its
+  host file for as long as a program writes to it (S3-6). Give the
+  drives of remote users reels with a capacity.
 - **The vault holds what users write.** Each user can fill up to
-  `vax.vault.limit` reels of `vax.vault.capacity` bytes on the host's
-  disk (S4-1). Size both to the host.
+  `vax.vault.limit` reels of `vax.vault.capacity` bytes on the disk of
+  the host (S4-1). Size both to the host.
 - **Nothing protects a container on a file system without locks** from
-  a second govax (S5-5). Keep containers on a local disk.
-- **Kernel mode can still stop the system.** Anyone you give `CMKRNL`
-  can halt govax. That is the trust `CMKRNL` means on VMS too.
-- **Operators' messages can come in a flood.** A user can send
-  `REQUEST`s, or raise security alarms (section 3.5), as fast as a
+  a second govax program (S5-5). Keep containers on a local disk.
+- **The permission check at start has limits**, and has no effect on
+  Windows (S6-6, S6-7).
+- **Kernel mode can still stop the system.** Anyone to whom you give
+  `CMKRNL` can halt govax. That is the trust that `CMKRNL` means on VMS
+  too.
+- **Operator messages can come in a flood.** A user can send
+  `REQUEST`s, or raise security alarms ([section 3.5](#35-security-alarms)), as fast as a
   program runs. govax bounds what each terminal holds, but the
-  operators' screens and `OPERATOR.LOG` take them all, as on VMS. Watch
-  the system volume's free space, start a new log (`REPLY/LOG`), and
-  disable the alarms you don't need.
+  operators' screens and `OPERATOR.LOG` receive them all, as on VMS.
+  Watch the free space of the system volume, start a new log
+  (`REPLY/LOG`), and disable the alarms that you don't need.
 
 ---
 
-## Appendix A. Surveys: the index and the method
+## Appendix A. Surveys: index and method
 
 ### A.1 Index
 
 | Survey | Date | Scope | Findings | Fixed |
 | --- | --- | --- | --- | --- |
 | [1](#appendix-b-survey-1-external-threats-to-a-multiuser-system-2026-12-15) | 2026-12-15 | External threats to a multiuser system: the listeners, an authenticated user's reach (VAX code included), the host's files, denial of service, the configuration's defaults, data at rest | 17 | 13, and 2 mitigated |
-| [2](#appendix-c-survey-2-sizes-in-what-govaxs-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
+| [2](#appendix-c-survey-2-sizes-in-the-formats-that-the-go-code-reads-2026-12-15) | 2026-12-15 | Sizes, counts, and links in the files and arguments govax's Go code reads: objects, libraries, images, debug symbol tables, save sets, indexed files, ODS-2 volumes, run-time library lengths | 10 | 9 |
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
-| [5](#appendix-f-survey-5-the-hosts-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
+| [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 0: all open, found by reading |
 
-### A.2 How a survey is done
+### A.2 Survey method
 
-A survey is a security audit of one area. It has a **scope**, says what
-it **looked at** and how, lists its **findings**, and records its
+A survey is a security audit of one area. It has a **scope**, states what
+it **examined** and how, lists its **findings**, and records its
 **actions**.
 
 - **Look at the code and try it.** Each claim is checked by a probe: a
@@ -927,7 +1069,7 @@ it **looked at** and how, lists its **findings**, and records its
 - **Earlier reviews count.** The phase documents of the SSH listener
   (147), the web server (180, 184), and the host lock (186) each have a
   security review. A survey builds on them and doesn't repeat them.
-- **The clean-room rules hold.** VMS behaviour comes from DIGITAL's
+- **The clean-room rules hold.** VMS behavior comes from DIGITAL's
   manuals, the *Internals and Data Structures* book, and probes of real
   VMS, as for any other govax work.
 
@@ -937,24 +1079,25 @@ it **looked at** and how, lists its **findings**, and records its
 
 ### B.1 Scope
 
-A govax started with `--multiuser`, `--webserver`, or both, and opened
-to the internet. The questions were: what can an attacker on the network
-do, and what can a logged-in user do to the VAX, to other users, and to
-the host? What denial of service is possible, and can govax be made a
-tool against others? How well does govax keep its files on the host,
+A govax started as a multiuser system and opened to the internet. (At
+the time of the survey its options were `--multiuser` and `--webserver`.
+The web listener is now `--multiuser --web`.) The questions were: what
+can an attacker on the network do, and what can a logged-in user do to
+the VAX, to other users, and to the host? What denial of service is
+possible, and can govax be made a tool against others? How well does govax keep its files on the host,
 should it encrypt them, and are its defaults safe? The author asked in
 the course of the survey that it also cover whether VAX code can defeat
 govax's protections, since govax is not a full VMS, and whether govax
 detects and repairs bad permissions on its own files.
 
-### B.2 What was looked at
+### B.2 Material examined
 
-- **The earlier reviews**: Phase 147's (SSH: algorithms, limits,
-  requests, the host key, the authorization file, an unprivileged
-  account's reach), Phases 180 and 184's (the web server, its headers
-  and origins, TLS, the page, the dialog, slow clients), Phase 186's
-  (the host lock). Their tests still stand; this survey didn't repeat
-  them.
+- **The earlier reviews**: the review of Phase 147 (SSH: algorithms,
+  limits, requests, the host key, the authorization file, the reach of
+  an unprivileged account), the reviews of Phases 180 and 184 (the web
+  server, its headers and origins, TLS, the page, the dialog, slow
+  clients), and the review of Phase 186 (the host lock). Their tests
+  still stand, and this survey didn't repeat them.
 - **The configuration**: every key in `cmd/govax/audit.go`'s
   `configKeys` that bears on exposure, its default, and its HELP text.
 - **The host's files**: every place govax creates a file or directory
@@ -981,8 +1124,9 @@ detects and repairs bad permissions on its own files.
   hashing, what reaches the events, OPCOM, and the log from a client
   before it logs in (SSH usernames, the web's Origin and Host headers).
 - **Denial of service and misuse**: a terminal read's effect on the
-  system loop, panics (seven of govax's binary readers given 20,000
-  random inputs each: `obj`, `lbr`, `vmsimage`, `backup`, `dbgsym`),
+  system loop, panics (seven of govax's binary readers, in the packages
+  `obj`, `lbr`, `vmsimage`, `backup`, and `dbgsym`, given 20,000 random
+  inputs each),
   RAM disks, the print queues' host files, outbound network access.
 
 ### B.3 Findings
@@ -1089,7 +1233,7 @@ panic to the operator, and leaving the rest running. Add Go fuzz targets
 for the binary readers. *Fixed:* in a multiuser system, a panic in a
 command typed at DCL's prompt, in a login procedure, or in a batch job
 ends that command with `%GOVAX-F-CMDPANIC`, which names its verb, and
-sets `$STATUS`. The session goes on at its prompt. A procedure the
+sets `$STATUS`. The session continues at its prompt. A procedure the
 command ran in is ended with it. The operator gets an OPCOM message
 naming the process, the user, the panic, and where in govax it
 happened. The process is kept: a command's state is the interpreter's,
@@ -1114,7 +1258,7 @@ many connections can keep the Checker busy, so that others' logins
 wait. Users already logged in aren't affected. The limits aren't
 configurable. *Recommendation:* count IPv6 addresses by their /64 for
 the per-address limits, make the limits configuration keys, and document
-firewall rate limits (section 6 now does).
+firewall rate limits ([section 6](#6-best-practices-a-deployment-that-is-safe-to-open) now does).
 
 *Mitigated:* each listener counts its pending logins from IPv6 by /64
 network (`breakin.SourceAddress`), and the three limits are
@@ -1131,11 +1275,10 @@ never put in evasion, and is limited only by the Checker's rate (about
 computer). Passwords are case-insensitive and have no
 dictionary check, and a new account's minimum is 6 characters (VMS's).
 *Recommendation:* count IPv6 sources by /64; consider a system-wide
-limit on failures per account, whatever the address (it slows a
+limit on failures per account, regardless of the address (it slows a
 distributed guesser, at the cost of letting anyone slow an account's
 logins); add VMS's `DISPWDDIC`-style dictionary check to `SET PASSWORD`.
-Until then, rely on strong passwords and log-driven blocking (section
-6).
+Until then, rely on strong passwords and log-driven blocking ([section 6](#6-best-practices-a-deployment-that-is-safe-to-open)).
 
 *Mitigated:* all three recommendations. The break-in database counts an
 IPv6 address by its /64 network, SHOW INTRUSION writing it as the
@@ -1166,7 +1309,7 @@ tells the operator at its start of `vax.multiuser.idle` 0
 (`%GOVAX-W-NOIDLE`) and of `vax.multiuser.host` true
 (`%GOVAX-W-HOSTOPEN`), on standard output with the listeners' lines.
 `/MAXJOBS` and `/PWDMINIMUM` stay VMS's defaults, set for each account
-by the site (section 6); S1-9 adds the password checks.
+by the site ([section 6](#6-best-practices-a-deployment-that-is-safe-to-open)); S1-9 adds the password checks.
 
 **S1-11. Host files' modes (Medium, fixed).** The sibling module `ods2`
 creates containers 0644 (`diskimage/container.go`), and govax makes a
@@ -1192,7 +1335,7 @@ default volume's directory 0700. A multiuser system checks the places
 above at its start (`cmd/govax/hostmodes.go`): `~/.govax` and the root,
 govax's own, are repaired and each repair told; the authorization and
 queue files and mounted containers elsewhere are reported, and repaired
-with `--repair-permissions`. Section 4.3 has the detail. `ods2`'s own
+with `--repair-permissions`. [Section 4.3](#43-permission-checks-at-start) has the detail. `ods2`'s own
 `diskimage.Create` still uses 0644, for its own command line; govax no
 longer depends on it.
 
@@ -1237,11 +1380,11 @@ or warns an operator who starts a multiuser system as root or as the
 host's administrator. The host account is everything a host lock or a
 `SYSPRV` user's reach is measured against. *Recommendation:* refuse
 to start a multiuser system as root (with an option to insist), and say
-so in the user's guide. *Fixed:* `--multiuser` and `--webserver` (since
-December 2026, `--multiuser` alone) refuse an effective user id of 0 unless `--allow-root`, a command-line option
-with no configuration key, insists.
+so in the user's guide. *Fixed:* a multiuser system (`--multiuser`)
+refuses an effective user id of 0 unless `--allow-root`, a command-line
+option with no configuration key, insists.
 
-**S1-14. Nothing is encrypted at rest (Info, accepted).** See section 5.
+**S1-14. Nothing is encrypted at rest (Info, accepted).** See [section 5](#5-data-at-rest-and-encryption).
 Host-level encryption is the recommendation. Encryption inside govax
 would need its key on the same host, and would protect little that host
 encryption doesn't.
@@ -1257,7 +1400,7 @@ command line is refused there too.
 fixed).** `govulncheck ./...` (golang.org/x/vuln, run 2026-12-15 after
 the survey's other work) finds 32 vulnerabilities that govax's code
 calls. All are in Go's standard library as of go1.26.0, the toolchain
-govax was built with (`go.mod` says `go 1.26.0` and names no
+govax was built with (`go.mod` specified `go 1.26.0` and named no
 `toolchain`). The ones that matter most are reachable from the network
 before login, through the web listener's `net/http` and `crypto/tls`
 server:
@@ -1291,11 +1434,20 @@ the `golang.org/x` modules: `x/crypto` v0.59.0, `x/sys` v0.50.0,
 reaches govax.
 
 go1.26.12 fixes every one of them: built with it, `govulncheck ./...`
-reports "No vulnerabilities found." `go.mod` now says `toolchain
+reports "No vulnerabilities found." `go.mod` now specifies `toolchain
 go1.26.12`, so `go build` fetches and uses it wherever an older Go is
-installed (unless `GOTOOLCHAIN` says otherwise; a `go.work` needs the
+installed (unless `GOTOOLCHAIN` specifies otherwise; a `go.work` needs the
 same line). A Go release later than govax's line still needs a rebuild
-(section 6, step 8).
+([section 6](#6-best-practices-a-deployment-that-is-safe-to-open), step 8).
+
+*Corrected 2026-12-27:* Survey 6 found that the web listener's TLS
+configuration offers `http/1.1` only (`NextProtos`, and an empty
+`TLSNextProto`, in `webline/server.go`), and has since 2026-12-14, the
+day before this survey. A client therefore can't negotiate HTTP/2 over
+TLS with it. The HTTP/2 server faults in the list above were in code
+that govulncheck counts as called, but they were not reachable from the
+network that way. The HTTP/1 and TLS items stand. This was read in the
+code, and not tried with a client.
 
 **S1-17. A connection inherited by a host program (Low, fixed; found
 2026-12-27, after the survey).** On macOS, Go accepts a connection and
@@ -1389,7 +1541,7 @@ the user's guide (its security sections point here), and CLAUDE.md.
 
 ---
 
-## Appendix C. Survey 2: sizes in what govax's Go code reads (2026-12-15)
+## Appendix C. Survey 2: sizes in the formats that the Go code reads (2026-12-15)
 
 ### C.1 Scope
 
@@ -1406,7 +1558,7 @@ Either ends every session, not just the one user's:
 - **Go can't recover from running out of memory.** S1-7's guard catches
   a panic in a command, but a failed allocation is fatal, not a panic.
 - **A loop in Go stalls the whole system.** One host process runs every
-  user (section 1.2). A Go loop that never returns, whether in a command
+  user ([section 1.2](#12-properties-of-govax-that-affect-security)). A Go loop that never returns, whether in a command
   or in a system service called from a user's program, stops every
   process until it ends.
 
@@ -1415,7 +1567,7 @@ links of their own making, and what each would cost. The author asked
 during the survey that it also cover the `ods2` module's reading of a
 volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 
-### C.2 What was looked at
+### C.2 Material examined
 
 - **How a user can supply each format.** Mostly with no privilege:
   - object files, libraries, and images are the user's own files;
@@ -1430,7 +1582,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 
   A volume's own structures can be forged only by someone who can
   already do worse: the host lock keeps a remote user from mounting a
-  container (section 1.3), and writing a mounted volume's blocks needs
+  container ([section 1.3](#13-the-host-lock)), and writing a mounted volume's blocks needs
   `LOG_IO` or `PHY_IO`. A damaged container that an operator mounts, or
   analyzes with `govax analyze --disk-structure`, reaches them too.
 - **Each reader's allocations, loops, and recursion**, in `lbr`, `obj`,
@@ -1479,7 +1631,7 @@ volume's structures (`INDEXF.SYS`, the bitmaps, the file headers).
 indexed file's tree is a chain of buckets, linked by their next pointers,
 and the last one is marked last. `isam`'s keyed descent (`descend`,
 `search.go`) moves sideways along a level when the key is above every
-entry in a bucket. It went on until a bucket held the key or was marked
+entry in a bucket. It continued until a bucket held the key or was marked
 last, with no check that it had been there before. A program's keyed
 `$GET`, DCL's `READ/KEY`, and every keyed lookup of a file whose chain
 looped therefore never returned. That happened on the system loop, so
@@ -1553,8 +1705,8 @@ past the file's allocation. A BACKUP of such a file asked for up to
 read for at most 1 GiB. That was still 1 GiB of zeros held for each
 such file, more than its save set can hold.
 *Fixed:* a save reads at most the blocks the file's map holds
-(`mappedBlocks`, its real allocation), whatever its record attributes
-say. A restore to a volume writes a file a block at a time
+(`mappedBlocks`, its real allocation), regardless of its record
+attributes. A restore to a volume writes a file a block at a time
 (`backup.File.EachBlock`), keeping only which data record holds each
 block, 4 bytes a block; the missing ones are zeros. The restored
 file's end of file is still the saved one, as VMS keeps it. `rms`'s
@@ -1563,7 +1715,7 @@ block claim 2 TB, and `backup`'s `TestEachBlock` holds `EachBlock` to
 `Data` over every save set in `testdata/backup69` and the forged file.
 A restore to the host still builds the file's bytes in memory, up to
 1 GiB, to convert its records; it needs host access, which the host
-lock (section 1.3) keeps from remote users.
+lock ([section 1.3](#13-the-host-lock)) keeps from remote users.
 
 **S2-4. LINK's buffers (Medium, fixed).** LINK lays a cluster out from
 its PSECTs' lengths, 32-bit fields of the objects, and allocated each
@@ -1571,7 +1723,7 @@ image section whole (`cluster.go`) before it checked that the cluster
 fit in P0 space. A PSECT of 4 GB, which `.BLKB` makes without forging
 anything, was a 4 GB allocation (C.2), and lengths whose sum passed
 32 bits wrapped. In a traceback or `/DEBUG` link, `writeDST`
-(`pass2.go`) grew the debug symbol table to whatever offset the object's
+(`pass2.go`) grew the debug symbol table to any offset that the object's
 commands set, also up to 4 GB. A repeated store of a 32-bit count
 (`STO_RB`, `STO_RW`, `STO_RL`) ran billions of times, each looking for
 its section, before leaving its section ended it (S2-8).
@@ -1584,7 +1736,8 @@ its section, before leaving its section ended it (S2-8).
   the image, cost nothing; a read-only one's are written to the image
   as zeros, as real LINK writes them, bounded by P0 space.
 - The debug symbol table may grow to 64 MB (`maxDST`), twice what the
-  header's word count of its blocks can say; past that is an error.
+  header's word count of its blocks can express. A larger table is an
+  error.
 - A repeated store is checked whole against its section (or `maxDST`)
   before any of it is made, and made 64 KB at a time.
 
@@ -1598,8 +1751,8 @@ and `OTS$MOVE5`, and their JSB forms, take 32-bit lengths. They
 allocated the destination's length (`otsstring.go`'s `moveLong`) before
 moving a byte. `EXE$WRITE` (`corevms/file.go`), the C library's `write`,
 did the same with its count, and `EXE$READ` read a host file into a
-buffer of its count. A program that passed 2 GB asked for 2 GB, whatever
-memory it had. The 16-bit lengths of descriptors and `$QIO` buffers,
+buffer of its count. A program that passed 2 GB asked for 2 GB, regardless of
+the memory that it had. The 16-bit lengths of descriptors and `$QIO` buffers,
 and the CLD reader's own 1 MB cap, are sound.
 *Fixed:* each checks its whole range first and moves 64 KB at a time.
 `moveLong` reads each page's protection, as `PROBE` does, and a range
@@ -1624,7 +1777,7 @@ them, and their product over several dimensions after that; an
 assumed-size array's last dimension has no upper bound at all, so a
 typed `A(2,1:2000000000)` did it with no forging. EXAMINE of a MACRO
 array printed every element its bounds named, until a read faulted, and
-`machine.ReadBytes` allocated whatever size it was asked for before
+`machine.ReadBytes` allocated any size that it was asked for before
 reading a byte. Any user can RUN their own image /DEBUG, and write its
 symbol table by hand in MACRO.
 *Fixed:*
@@ -1707,15 +1860,15 @@ rather than a field, so this is hardening. VMS's RMS refuses a record
 longer than its buffer (`RMS$_RTB`) and its 32,767-byte limit.
 *Recommendation:* stop a stream record at RMS's limit, as VMS does.
 *Fixed:* `ods2` v0.1.41's `Reader.SetMaxRecord` limits a record: a
-longer one comes back cut, with `ErrRecordTooBig`, the rest of it passed
-over to its delimiter. A Reader has no limit unless it is given one.
+longer one is returned truncated, with `ErrRecordTooBig`, and the rest of
+it is skipped to its delimiter. A Reader has no limit unless it is given one.
 VMS's limit for a stream record proved larger than 32,767 bytes: VMS 7.3
 read one of 32,768 whole (RMS$_RTB at a 32,767-byte buffer, with
 RAB$L_STV 32768: `testdata/sum117`, case X32767). So the `$GET` reader
 is given 65,535 bytes, the largest buffer RAB$W_USZ can name (`rms`'s
-`maxStreamRecord`), and a record cut there is RMS$_RTB with as much as
-fits in the buffer, RAB$L_STV the length it was cut to; what VMS does
-with a longer record is unconfirmed. TYPE.EXE and every VAX program read through
+`maxStreamRecord`), and a record truncated there is RMS$_RTB with as much as
+fits in the buffer, RAB$L_STV the length it was truncated to. What VMS
+does with a longer record is unconfirmed. TYPE.EXE and every VAX program read through
 `$GET`. The commands govax carries out in Go (TYPE's fallback, COPY,
 SEARCH, PRINT) hold the whole file in memory anyway, as much as its
 size, which the user's disk quota bounds, so one record's limit would
@@ -1772,7 +1925,7 @@ and SET VOLUME (multitest's `containersec191_test.go`,
 `mountsec193_test.go`, and `volsec194_test.go`), and doesn't repeat
 them.
 
-### D.2 What was looked at
+### D.2 Material examined
 
 - **Attaching reels.** SYSMAN's `CONTAINER ATTACH` of a reel, with
   `/CREATE`, `/STEP`, and `/CAPACITY`, by a name from `containers.json`
@@ -1830,7 +1983,7 @@ they do for a private disk, with `RMS$_DNR` and `SS$_DEVALLOC`.
 
 **S3-2. A reel's physical end (Medium, fixed).** A reel has a capacity,
 188,743,680 bytes unless the attach gives another. At the capacity the
-drive reports end of tape, and writes go on, as a real reel has tape
+drive reports end of tape, and writes continue, as a real reel has tape
 past its end-of-tape marker. Nothing ended them. A program that wrote
 records in a loop to a tape mounted foreign grew the reel's host file
 until the host's disk was full. Any user who may mount a drive can do
@@ -1850,7 +2003,7 @@ host path, or that the host user started on the command line, could do
 this. A series from the container list ends at the first name that the
 list doesn't have.
 *Fixed:* a series creates at most 99 blank reels. The step after the
-99th ends the series, and the operators are told why. To go on, the
+99th ends the series, and the operators are told why. To continue, the
 operator attaches the next reel with `/STEP/CREATE` again.
 
 **S3-4. A stacker's authority (Info).** Each step is decided by the
@@ -1863,8 +2016,8 @@ rules of the attach that started the series:
   reaches only a file in the same directory.
 - A series from the command line (`--attach-step`) is the host user's.
 
-A series goes on after the operator who started it logs out, since the
-stacker belongs to the drive. The probe confirmed this: the next step
+A series continues after the operator who started it logs out, because
+the stacker belongs to the drive. The probe confirmed this: the next step
 read the list again, loaded the next listed reel, and ended the series
 at a name that the list lacks.
 
@@ -1929,16 +2082,17 @@ asked:
 It builds on Survey 3, whose findings for reels and drives apply to the
 vault's reels too, and doesn't repeat them.
 
-### E.2 What was looked at
+### E.2 Material examined
 
 - **Names and paths.** `internal/vault` turns a username and a label
-  into a path: names of A to Z, 0 to 9, `_`, `$`, and `-` only, upper
-  case, a reel's label up to 6 characters and a disk's up to 12, a
+  into a path: names of A to Z, 0 to 9, `_`, `$`, and `-` only,
+  uppercase, a reel's label up to 6 characters and a disk's up to 12, a
   username up to 12. Every path was checked to stay inside the user's
   subdirectory (`TestPathStaysInside`), and `FuzzPath` ran for 10
   seconds. Listing and deletion take regular files only, never a link.
-- **Whose reels.** The vault looks only in the requesting process's
-  user's subdirectory, and the VAULT command only in the user's own.
+- **Whose reels.** The vault looks only in the subdirectory of the user
+  whose process made the request, and the VAULT command only in the
+  user's own.
   `VAULT SHOW/USER` and `/ALL` were tried without OPER.
 - **Drives.** A request for a drive that the user may not use was
   tried with MOUNT and BACKUP (multitest's
@@ -1973,8 +2127,8 @@ as a program wrote to it. The vault now never gives a reel no end:
 `vax.tape.capacity`'s capacity, or a TU81's when that is 0
 (`VaultReelCapacity`). A user can still fill `vax.vault.limit` reels,
 100 by default, of that capacity: 100 TU81 reels are about 19 GB. On a
-host with many users, lower the limit or the capacity, as section 3.2
-says.
+host with many users, lower the limit or the capacity, as [section 3.2](#32-user-permissions)
+describes.
 
 **S4-2. A shared drive (Low, fixed).** When the vault loaded a reel
 for one user's request, the reel was idle in the drive until that
@@ -2002,7 +2156,7 @@ mounts; a drive for each user remains the better arrangement, as
 Survey 3's S3-5 advises for tapes in general.
 
 **S4-3. An account named VAULT (Low, accepted).** The vault's messages
-to the operators say "Message from user VAULT". An account named VAULT,
+to the operators show "Message from user VAULT". An account named VAULT,
 sending `REQUEST`s, would show the same words. The vault's answers to
 requests come from the operator `_NODE$VAULT:`, which is no terminal,
 and its messages begin with the word VAULT. Don't create an account
@@ -2023,8 +2177,8 @@ the vault's capacity, and read none but their own reels, through
 the drive.
 
 **S4-6. Whose reels, which drives (Info).** The vault serves a request
-only from the requesting process's user's subdirectory, and the VAULT
-command acts only on the user's own, except `SHOW/USER` and `/ALL`,
+only from the subdirectory of the user whose process made it, and the
+VAULT command acts only on the user's own, except `SHOW/USER` and `/ALL`,
 which need OPER. A drive's protection is checked before any request is
 made, so the vault loads nothing in a drive the user may not use. A
 reel that someone else loaded is never taken out.
@@ -2048,13 +2202,13 @@ after a refused reel to a person (`vaultNeed`).
 
 ---
 
-## Appendix F. Survey 5: the host's locks (2026-12-27)
+## Appendix F. Survey 5: host locks (2026-12-27)
 
 ### F.1 Scope
 
 govax locks each container in a drive, and its other host files, against
 other govax programs on the host, and tells the console and a host log
-when a lock keeps it from something (section 4.4). The survey asked:
+when a lock keeps it from something ([section 4.4](#44-file-locks)). The survey asked:
 
 - What can a remote user learn of the host from a refusal?
 - Can a user cause a refusal for others, or fill the console or the host's
@@ -2064,9 +2218,9 @@ when a lock keeps it from something (section 4.4). The survey asked:
 - Can the records of who holds a lock, or the log, be used against govax?
 
 It is not about the host account itself, which can do anything to these
-files (section 2.4).
+files ([section 2.4](#24-other-host-accounts)).
 
-### F.2 What was looked at
+### F.2 Material examined
 
 - **What the user is told.** Every message made from a refused lock was
   traced from its source. A container was held by another program, and
@@ -2117,7 +2271,7 @@ old copy.
 a file that a program can open for reading can be locked by it. Another
 host account that may read a container could hold its lock and keep govax
 from mounting it. govax makes containers 0600, and a multiuser system
-checks them at its start (section 4.3), so this needs a container that
+checks them at its start ([section 4.3](#43-permission-checks-at-start)), so this needs a container that
 was shared on purpose.
 
 **S5-4. Waits (Info, accepted).** A change to the authorization or queue
@@ -2127,10 +2281,10 @@ locks for long. A wait of five seconds is reported to the host log and to
 standard error, with the process that holds the lock.
 
 **S5-5. No locks (Info, accepted, reported).** Refusing a container on a
-file system that has no locks would make it unusable, so govax goes on
+file system that has no locks would make it unusable, so govax continues
 and reports it.
 
-**S5-6. That a file is in use (Info, accepted).** The user's message says
+**S5-6. That a file is in use (Info, accepted).** The user's message states
 "in use by another govax session". It is about a container the user may
 name already, by a host path or a name in the container list, and without
 it the refusal would make no sense.
@@ -2141,7 +2295,7 @@ operator class and no `OPERATOR.LOG` has them.
 
 **S5-8. The records and the log (Info).** Both are made owner-only. A
 record is read only after a lock is refused, to a limited size. A damaged
-one is passed over, and one whose process has ended is deleted. Control
+one is skipped, and one whose process has ended is deleted. Control
 characters in what they name are shown as `?`, so that a file's name can't
 write to the console's terminal or make a false line in the log.
 
@@ -2153,3 +2307,296 @@ write to the console's terminal or make a false line in the log.
 | S5-2 | Reports compared by full path (`hostdiag`'s `full`) | hostdiag's `TestLocked`, `TestLockedSpellings` |
 | S5-7 | None needed | multitest's `TestLockSecurity207` |
 | S5-8 | None needed | hostlock's `TestHolders`, `TestHoldersDamaged` |
+
+---
+
+## Appendix G. Survey 6: a review of the guide against the code (2026-12-27)
+
+### G.1 Scope
+
+Each of the first five surveys examined one area. This survey reviewed
+the guide itself, sections 1 to 7, against the code. It asked:
+
+- Is each statement of the guide still true?
+- Which risk surfaces does the guide omit? The review looked in
+  particular at the insulation of the host from govax, at the SSH and
+  web listeners, and at the host files and their modes.
+
+This survey differs from the others in its method. Its findings come
+from reading the code. None was confirmed by a probe at a running
+system, and none is fixed. Each finding states what was read. A probe
+for each finding is the first step of the work that follows.
+
+### G.2 Material examined
+
+- **The guide.** Every statement in sections 1 to 7 that the code can
+  confirm, including the password hashing parameters, the pending
+  limits, the headers of the web server and its use of HTTPS, the
+  reading of `X-Forwarded-For`, and the modes in [section 4.1](#41-files-and-their-modes).
+- **The configuration.** Each key that HELP CONFIGURATION KEYS
+  documents, for whether it bears on security and whether the guide
+  names it.
+- **Host files.** Every place in `cmd` and `internal` where code other
+  than tests creates or changes a host file or directory, with its
+  mode, and the permission check at start (`cmd/govax/hostmodes.go`).
+- **Commands.** The commands that a remote session is refused: the
+  operator commands (`dclshell/operator.go`), the commands of process 1
+  (`dclshell/subcli.go`), and the commands that change the
+  configuration (every call of `settings.Set`).
+- **The host gate** (`corevms/hostaccess.go`), and the files that a
+  local process runs and a remote user could change: the login
+  procedures (`dclshell/dclloginproc.go`), the startup procedures, and
+  the protection of the files of the system volume
+  (`sysvol/profile.go`).
+- **The SSH listener** (`sshline/server.go`, `line.go`):
+  authentication, requests, limits, and window sizes.
+- **The web listener** (`webline/server.go`, `redirect.go`,
+  `certificate.go`, and `cmd/govax/webtls.go`): timeouts, limits, TLS,
+  headers, origins, hosts, and proxies.
+- **Operator messages** (`corevms/opcom.go`, `operator.go`) and the
+  headless log (`cmd/govax/headless.go`).
+
+### G.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S6-1 | Medium | Operator messages carry a user's text unfiltered, to the operator's terminal and the headless log | Open |
+| S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, guidance |
+| S6-3 | Low (provisional) | An SSH client's window width has no upper bound | Open |
+| S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Open |
+| S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Open, guidance |
+| S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Open, guidance |
+| S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Open, guidance |
+| S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Open, guidance |
+| S6-9 | Low | The command histories keep passwords that are given on a command line | Open, guidance |
+
+**S6-1. Operator messages carry a user's text (Medium, open).** The
+`$SNDOPR` service, which the REQUEST command calls and any program may
+call, takes its message text as bytes from the caller's buffer
+(`serviceSysSndopr`, `corevms/operator.go`). `opcomSendLogged`
+(`corevms/opcom.go`) sends that text unchanged to every enabled
+operator terminal and to `OPERATOR.LOG`. On a headless system it passes
+the text to `System.ConsoleLog`, which `eventLog`
+(`cmd/govax/headless.go`) writes to standard output after the time,
+with no check of its characters. The console is enabled for most
+operator classes from the start.
+
+An unprivileged user can therefore do what S1-5 and S1-6 closed by
+other routes. A message that holds escape sequences reaches the
+operator's host terminal. A message that holds a line break, followed
+by text in the form of a log line, puts a false line in the headless
+log, such as an `authentication failed ... from ADDRESS` line that
+makes a log-driven blocker ban another person's address. VMS also
+delivers such text to its operator terminals. The difference is that
+the console of govax is a terminal of the host, and that the guide
+recommends rules that act on the log.
+*Recommendation:* replace the control characters in the text of a
+message, as `breakin.SafeUsername` and `hostdiag` do for theirs, at
+least for the console and the headless log, and write each line of a
+message to the log with a mark that a user can't produce.
+
+**S6-2. The host, by way of a local session (High, open).** The host
+lock refuses the host to a remote job's processes
+(`Environment.hostLocked`). It decides by the origin of the process
+that asks. It does not consider who wrote the file that a local process
+runs. Local processes run files that the VAX holds:
+
+- A login runs the procedure that `SYS$SYLOGIN` names, a system logical
+  name that `STARTUP.COM` defines in executive mode, and then the login
+  procedure of the account (`dclshell/dclloginproc.go`). A console
+  login is local.
+- The verbs TYPE, MOUNT, and DISMOUNT run images from the system volume
+  (`TYPE.EXE`, `VMOUNT.EXE`, `DISMOUNT.EXE`), and those images call the
+  run-time library images in `SYS$SHARE`.
+- The system start runs `STARTUP.COM` and `SYSTARTUP_VMS.COM`.
+
+The files of the system volume belong to [1,4] with the protection
+`S:RWED,O:RWED,G:RE,W:RE` (`sysvol/profile.go`), so an unprivileged
+user outside the system group can't change them. A remote user can
+change them, or redirect the names that find them, with any of the
+following:
+
+- `SYSPRV` or `BYPASS`;
+- a UIC group of `vax.sysgen.maxsysgroup` or lower, with no privilege;
+- `SYSNAM`, by a new definition of `SYS$SYLOGIN` or of a system
+  directory's name;
+- `LOG_IO` or `PHY_IO`, by writing the blocks of the volume;
+- kernel mode (`CMKRNL`), which gives every privilege, and which in
+  principle can also change the memory and page tables of a local
+  process directly.
+
+The commands that such a user plants then run in the operator's
+session, as the operator's account, with the host open. The guide
+stated that a remote user reaches nothing on the host "whatever their
+privileges", and that `CMKRNL` "can't cross the host lock". Both
+statements were true of the user's own processes only, and the guide
+now describes the indirect route (sections 1.1, 1.3, and 2.3) and names
+the privileges in its best practices.
+*Recommendation:* write a probe for each route first. Then consider
+which of the routes govax should close, for example by running a
+console session's system login procedure and the system images only
+from files that the system volume's manifest still matches, and by
+telling the operator at a console login when one does not.
+
+**S6-3. An SSH window's width (Low, provisional, open).** A browser's
+terminal is held to 511 columns (`webline/line.go`, `maxColumns`). The
+SSH listener takes the 32-bit width of a `pty-req` or `window-change`
+request as the client sends it (`sshline/server.go`), and
+`Terminal.refreshChars` (`corevms/termchars.go`) stores it as the
+device buffer size of the terminal. RMS sizes the buffer of a terminal
+read from that width (`rms/terminal.go`, `terminalBuffer`), and the
+screen-oriented commands lay out their output by it. The survey did not
+trace what a width of several billion costs. If any of those users
+allocates by the width, one logged-in user can end govax, which would
+make this finding High.
+*Recommendation:* hold an SSH window to the limits of the web line. Then
+probe the widest window that remains.
+
+**S6-4. SHOW EDITOR (Low, open).** S1-10 made `F$CONFIG` require
+`SYSPRV` in a multiuser system, because the configuration names host
+paths and commands. SET EDITOR is an operator command, but SHOW EDITOR
+is open to every session (`dclcmd/edit.go`, `ShowEditor`). It displays
+`vax.editor.default`, `vax.editor.command`, and the scratch directory,
+which is a host path.
+*Recommendation:* hold SHOW EDITOR to the gate of `F$CONFIG`
+(`ConfigAllowed`), or show a remote session the default editor only.
+
+**S6-5. Go error text in messages (Info, open, guidance).** With
+`vax.messages.cause` true, a message that govax creates from a host
+error is followed by the Go text of that error (`-GOVAX-I-CAUSE`). The
+switch is one for the whole process (`vmserrors.ShowCause`), so remote
+terminals receive the text too, and the text of a host error usually
+names a host path. The key is false by default and is for finding
+faults. The guide now lists it in [section 3.2](#32-user-permissions).
+*Recommendation:* show the cause only to a process that the host gate
+allows, or warn at the start of a system that listens with the key
+true, as `%GOVAX-W-HOSTOPEN` does.
+
+**S6-6. The limits of the permission check (Low, open, guidance).**
+`checkHostModes` (`cmd/govax/hostmodes.go`) examines the mode bits of
+each place. It does not examine the owner of a file, or the directory
+that holds a container outside the root, where another account that
+can write the directory can replace a container of mode 0600. Its
+places are `~/.govax`, the root, the authorization and queue files, the
+mounted containers, and the listed containers
+(`multiuserHostFiles`). It omits the following when they are outside
+the root: the vault directory (`vax.vault.path`), the print queue
+directories (`vax.printer.*.queue`), the page file
+(`vax.sysgen.paging.file`), and the file that `vax.startup.procedure`
+names. The last matters most, because govax runs that procedure as
+SYSTEM, with the host open, at every start. A startup procedure that
+another host account can write gives that account the host user's
+files. The guide now states these limits in [section 4.3](#43-permission-checks-at-start).
+*Recommendation:* add those four places to the check, and report a
+file whose owner is not the host user.
+
+**S6-7. Windows hosts (Low, open, guidance).** Survey 1 listed Windows
+hosts as not examined. This survey read the checks, and did not run
+them on Windows:
+
+- The mode checks of the SSH host key, the web key, and
+  `containers.json` return at once on Windows, as their comments state.
+- `checkHostModes` has no such test. Go reports a mode of 0666 for a
+  writable file on Windows, and its `Chmod` there changes only the
+  read-only attribute. The check would therefore report a repair of
+  every file at every start, and repair nothing.
+- `checkRunAsRoot` tests for an effective user id of 0, which Windows
+  never reports, so an administrator's start is not refused.
+
+The guide now states in [section 4.1](#41-files-and-their-modes) that these protections are those
+of macOS and Linux.
+*Recommendation:* skip `checkHostModes` on Windows, report in one line
+that it was skipped, and decide whether govax should examine the access
+control lists there.
+
+**S6-8. Connections to the web server (Medium, open, guidance).** The
+pending limits (S1-8) count connections that have been upgraded to a
+terminal. The HTTP server beneath them (`webline/server.go`) sets a
+time limit for a request's headers (10 seconds), an idle limit (60
+seconds), and a header size. It sets no limit on the number of
+connections, and no time limit for writing a reply. A client can open
+many connections, and can read each reply as slowly as it likes. Each
+connection holds a file descriptor of the govax process, and a process
+with none left can open no container, host file, or connection for
+anyone. The SSH listener is not affected in the same way, because it
+counts every connection from its accept.
+*Recommendation:* limit the connections of the web listener in all and
+by address, as the pending limits do, and set a write time limit for
+the page's files. Until then, the remedy is the firewall or proxy that
+[section 6](#6-best-practices-a-deployment-that-is-safe-to-open) already recommends.
+
+**S6-9. Passwords in the command histories (Low, open, guidance).**
+govax keeps the lines typed at the `$`, `DBG>`, and `ASM>` prompts in
+history files (`cmd/govax/history.go`), in the root for the console and
+on the volume of an account that has one. The files have mode 0600,
+and nothing filters their lines. The AUTHORIZE command accepts a whole
+AUTHORIZE command on its line, so a password that is given that way
+(`/PASSWORD=`) is kept in the clear. The survey did not determine
+whether lines typed at the `UAF>` prompt are kept. [Section 5](#5-data-at-rest-and-encryption) now
+describes the risk.
+*Recommendation:* do not record a line that holds `/PASSWORD`, or
+record it with the value removed.
+
+**What held.** These statements of the guide were checked against the
+code and found correct:
+
+- Passwords are hashed with Argon2id at 64 MiB and 3 passes, and an
+  account with no password can't log in remotely.
+- Each listener allows 10 pending logins, 3 from an address, for 60
+  seconds, and counts an IPv6 address by its /64 network.
+- The SSH listener offers password and keyboard-interactive
+  authentication only, refuses every channel but one session, and
+  refuses every request but a terminal, a window change, and a shell.
+- The web server uses HTTPS at every address except the loopback unless
+  `vax.web.insecure` is true, requires TLS 1.2 or later, and sends the
+  headers and the content security policy that [section 2.1](#21-network-access-before-login) describes.
+  It refuses a request whose Host header it doesn't know, and a
+  WebSocket whose Origin is neither its own nor a listed one. It reads
+  `X-Forwarded-For` from its end, and believes it only from a listed
+  proxy.
+- Only two commands change the configuration. SET EDITOR is held to
+  the operator, and SET PROMPT/PERMANENT to `SYSPRV`.
+- The modes in [section 4.1](#41-files-and-their-modes) are the modes that the code gives.
+- The counts in the index of [Appendix A](#appendix-a-surveys-index-and-method) are correct.
+
+**Corrections to earlier surveys.** S1-16's list includes faults of the
+HTTP/2 server. The web listener has offered HTTP/1.1 only since the day
+before Survey 1, and a note at S1-16 now states that. B.1 named options
+that have since changed, and B.2 named five packages for its seven
+readers; both are reworded.
+
+**Not examined, for a later survey:**
+
+- The page of the web terminal: what the bytes of a session can make
+  the browser do (reports that the terminal sends back, the clipboard,
+  the settings it stores).
+- The host print commands: what a user's job contributes to the command
+  line besides the file.
+- The items that Survey 1 left for a later survey, which are still
+  open.
+
+### G.4 Actions taken
+
+No code was changed. The nine findings are open, and the work on them
+follows as tasks of its own.
+
+| Finding | Change to the guide |
+| --- | --- |
+| S6-1 | [Section 2.2](#22-unprivileged-users) ("Send text to the operators"); a caution in [section 6](#6-best-practices-a-deployment-that-is-safe-to-open), step 7; [section 7](#7-remaining-risks) |
+| S6-2 | Sections 1.1 and 1.3 no longer state that no privilege reaches the host; [section 2.3](#23-privileged-users) has the indirect routes and four new rows in its table; [section 3.2](#32-user-permissions) has `vax.sysgen.maxsysgroup`; [section 6](#6-best-practices-a-deployment-that-is-safe-to-open), step 4, and the checklist name the privileges; [section 7](#7-remaining-risks) |
+| S6-3 | [Section 2.2](#22-unprivileged-users) ("State a very large window"); [section 7](#7-remaining-risks) |
+| S6-4 | [Section 2.2](#22-unprivileged-users) ("Read the configuration") |
+| S6-5 | [Section 3.2](#32-user-permissions) has `vax.messages.cause` |
+| S6-6 | [Section 4.3](#43-permission-checks-at-start) states the limits of the check; [section 3.2](#32-user-permissions) has `vax.startup.procedure`; [section 7](#7-remaining-risks) |
+| S6-7 | Sections 4.1 and 4.3 state that the modes and the check are those of macOS and Linux; [section 7](#7-remaining-risks) |
+| S6-8 | [Section 2.1](#21-network-access-before-login) ("Hold connections to the web server"); [section 7](#7-remaining-risks) |
+| S6-9 | [Section 5](#5-data-at-rest-and-encryption); the histories' row in [section 4.1](#41-files-and-their-modes); [section 7](#7-remaining-risks) |
+
+[Section 4.1](#41-files-and-their-modes)'s table also gained rows for the web certificate, the SSH
+public key, and script captures and CPU profiles, which it had omitted.
+[Section 2.1](#21-network-access-before-login) now states that the web server speaks HTTP/1.1 only.
+
+The prose and headings of the whole document were revised to
+`planning/STYLE-GUIDE.md` in the same change. Sections keep their
+numbers and order, and every code block is unchanged. The headings that
+changed have new anchors; no other document linked to the old ones.
