@@ -80,9 +80,20 @@ WAIT END
 		t.Errorf("cases %v", r.Cases)
 	}
 
+	// The capture's notes of the statements, without the session's
+	// output between them: the prompt comes when it comes, and on a slow
+	// host it came between the skipped case's note and SETUP's.
+	var notes strings.Builder
+
+	for line := range strings.Lines(r.Capture) {
+		if strings.HasPrefix(line, "# ") {
+			notes.WriteString(line)
+		}
+	}
+
 	for _, want := range []string{"# 5 CASE C01 \"one\" skipped\n# 1 SETUP\n", "# 16 END CASE C02 passed\n", "# 2 cases: 1 passed, 1 skipped\n"} {
-		if !strings.Contains(r.Capture, want) {
-			t.Errorf("capture lacks %q:\n%s", want, r.Capture)
+		if !strings.Contains(notes.String(), want) {
+			t.Errorf("the capture's notes lack %q:\n%s", want, r.Capture)
 		}
 	}
 

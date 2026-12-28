@@ -311,6 +311,15 @@ SECURITY.md's Survey 5) was planned and done 2026-12-27, with the author's
 hands-on check; its doc is
 `docs/planning/PHASE-207 - container locking.md`, its "Where things stand"
 the follow-up list.
+Phase 208 (flaky tests: each test that failed under a full run's load
+and passed alone run to ground, `tools/flake`, one test or a package
+run many times under load and stalls; ten faults of govax's found and
+fixed, each an order of two steps a busy host could come between, among
+them `internal/forksafe`, an interrupt key typed before its image
+began, and a waiting process shown computable; the rest the tests',
+their patterns in FLAKY-TESTS.md's "Working a flake") was done
+2026-12-27; its doc is `docs/planning/PHASE-208 - flaky tests.md`, its
+"Where things stand" the follow-up list.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

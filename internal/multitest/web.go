@@ -27,6 +27,14 @@ import (
 type Web struct {
 	sys *System
 
+	// vms is the system, taken when the listener starts. Reading is
+	// called on a browser's goroutine while the machine runs on another
+	// (RunInBackground), and the way to the system through the console
+	// (C.RTL) goes by the console's current DCL, which the machine's
+	// goroutine changes whenever a subprocess runs a command: read
+	// there, it was a data race, which the race detector reported.
+	vms *corevms.System
+
 	// URL is the page's address.
 	URL string
 
@@ -101,7 +109,7 @@ func (s *System) StartWeb() *Web {
 
 	checker := s.Checker()
 
-	w := &Web{sys: s, held: map[*webline.Line]*heldLine{}}
+	w := &Web{sys: s, vms: sys, held: map[*webline.Line]*heldLine{}}
 
 	srv, err := webline.New(webline.Config{
 		Checker:      checker,
@@ -227,7 +235,7 @@ func (w *Web) Reading() bool {
 
 	w.mu.Unlock()
 
-	idle := w.sys.C.RTL.System.Idle()
+	idle := w.vms.Idle()
 
 	switch {
 	case latest == nil:

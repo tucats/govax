@@ -109,6 +109,10 @@ look needs the message more than anything.
     the page's clock in one script, or until its effect is seen; and
     what the host has is counted when the host has everything the
     page says it sent (`govaxTerminal.sent().end`).
+  - A test's goroutine that watches a system while the machine runs
+    on another (`RunInBackground`) takes what it needs (the
+    `corevms.System`) before the run starts, and asks only what is
+    locked or atomic. `go test -race` on the package tells.
   - Two systems in one test keep two clocks, and a test's system
     counts its instructions into time: the one that runs more gains on
     the other, by minutes. A test that compares two systems on
@@ -127,6 +131,23 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`internal/multitest` `TestRunScriptCases`** (capture lacks
+  `"# 5 CASE C01 \"one\" skipped\n# 1 SETUP\n"`, with the prompt's `:
+  <NUL>$<SP>` between the two notes; 2026-12-27, the package run with
+  the race detector in Phase 208's close-out). The test's fault,
+  subtask 8's again: it wanted two of the capture's notes on adjacent
+  lines, and the session's output comes between notes when it comes.
+  The test looks at the notes alone. Fixed 2026-12-27 (Phase 208
+  subtask 15e).
+- **`internal/multitest`'s browser tests under the race detector**
+  (`TestBrowserScript`, the `TestBrowserEDT...` oracles,
+  `TestBrowserFit184`, `TestBrowserScriptCorpus`: "WARNING: DATA
+  RACE", a read in `multitest.Web.Reading` against a write in
+  dclshell's `useShell`; 2026-12-27). The harness's fault: a browser
+  test's goroutine reached the system through the console's current
+  DCL (`C.RTL`) while the machine, on another goroutine, changed which
+  DCL that is. `Web` keeps the system it was started with. Fixed
+  2026-12-27 (Phase 208 subtask 15e).
 - **`cmd/govax` `TestHeadless`** ("govax ended with signal:
   terminated", the log ending "the system is down",
   `headless_e2e_test.go:115`; 2026-12-27, the package run with the

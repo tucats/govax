@@ -1,6 +1,7 @@
 # Phase 208 — Flaky tests
 
-**Status:** begun 2026-12-27. Under way.
+**Status:** done 2026-12-27. "Where things stand", at the end, has what
+was found and what is left.
 
 ## Goal
 
@@ -75,7 +76,8 @@ reproduced; the "Findings" below replace the guess.
 | 15b | sshline `TestCloseLeavesSessions`, `TestKeepAlive` (again), and two the stress found, `TestServeAfterClose` and `TestSSHLogin` | A session closed by `Close` in the moment after its shell began (**govax**); a listener asked about by dialing it, a ticker's intervals, a session's end told before its output was read (**test**, each) |
 | 15c | multitest `TestShutdownInCommand` (new, found by the close-out's second full run) | A line asked whether it had hung up in the moment after its output drained (**govax**, the order; no one but a test could see it) |
 | 15d | cmd/govax `TestHeadless` (new, found by the close-out's run with the race detector) | A second SIGTERM that killed a govax whose shutdown had finished (**govax**: it had stopped catching the signals before it exited) |
-| 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
+| 15e | multitest under the race detector: its browser tests, `TestRunScriptCases` (new) | A data race in the test support, the system reached through the console's current DCL from a second goroutine (**harness**); two capture notes wanted on adjacent lines (**test**) |
+| 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents (done 2026-12-27) | |
 
 Subtask 1 is this survey, the document, and `tools/flake` (done 2026-12-27).
 
@@ -1163,6 +1165,61 @@ a wrapper, twice. The second has the same stretch after a script's
 end, a short one (the capture is written before); left, and listed
 below.
 
+### Subtask 15e: multitest under the race detector (done 2026-12-27)
+
+After the fourth pair of full runs passed, multitest, the package
+whose tests have several users at once, was run with the race
+detector (`go test -race`, 7 to 8 minutes).
+
+**The browser tests. Verdict: harness.**
+
+*The failure.* Every test that drives a system through a browser
+(`TestBrowserScript`, the `TestBrowserEDT...` oracles,
+`TestBrowserFit184`, `TestBrowserScriptCorpus`) failed with "WARNING:
+DATA RACE", 8,683 reports of one race: a read in `multitest.Web.Reading`
+against a write in dclshell's `useShell`.
+
+*Cause.* Those tests run the machine on one goroutine
+(`RunInBackground`) and the browser's script on another, which asks
+`Web.Reading` whether govax waits for a key. `Reading` asked the
+system whether it was idle, and reached the system as
+`w.sys.C.RTL.System`. `RTL` there is the console's current DCL's (the
+`Shell` embedded in the interpreter), and the machine's goroutine
+changes which DCL is current each time a subprocess runs a command.
+Every DCL of one system has the same `System`, so the answer was never
+wrong; the read of the pointer was unlocked all the same.
+
+*Fix.* `Web` keeps the `corevms.System` it was started with, and asks
+that (`Idle` is locked).
+
+*Nothing of govax's.* The interpreter's current DCL is the machine
+goroutine's own, by design; cmd/govax's other goroutines (the
+listeners, the signals) are given the `System` when they start, and
+its package passes under the detector, its child govax processes
+built with it too.
+
+**`TestRunScriptCases`. Verdict: test.**
+
+*The failure.* The capture lacked `"# 5 CASE C01 \"one\" skipped\n# 1
+SETUP\n"`: it had the two notes with the prompt's `: <NUL>$<SP>`
+between them.
+
+*Cause.* Subtask 8's: the test wanted two of the capture's notes on
+adjacent lines, and a session's output is written between notes
+whenever it arrives. Under the detector the prompt arrived there.
+
+*Fix.* The test looks at the capture's notes alone.
+
+**`TestSetPasswordRules`**, in `TestSystemMode`'s run, ran out its
+budget of a minute ("the budget of 1m0s passed with scripts left") in
+the first of the two runs under the detector, and finished within it
+in the second. It hashes passwords again and again, which the
+detector makes several times slower. Left: the budget is honest for
+the build the tests are meant for.
+
+*Checked.* multitest under the detector again: passed, in 434 s, no
+data race reported.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -1266,3 +1323,76 @@ below.
   detector: no data race. `TestHeadless` failed there: govax stopped
   catching SIGTERM when its shutdown was done, and a second one killed
   it before it had exited. It keeps the signals caught to its exit.
+- **2026-12-27, subtask 15, the fourth full runs.** After 15d (commit
+  303088b55), both at once again. macOS: all 133 packages passed (multitest in 221 s, console in 243 s). Linux in Docker: all 133 passed. Two pairs of full runs in a row have passed.
+- **2026-12-27, subtask 15e.** multitest under the race detector: one
+  data race, the test support's (`Web.Reading`), and
+  `TestRunScriptCases`, which wanted two notes adjacent. Both fixed;
+  the package passes there with no race reported.
+
+## Where things stand
+
+Done 2026-12-27. Every entry that was open in FLAKY-TESTS.md when the
+phase began has a cause and a fix but one, and so have the nine tests
+that the phase's own stress, full runs, and runs under the race
+detector added.
+
+**The question the phase asked: does govax misbehave under load?** In
+ten places it did, each an order of two steps that a busy host could
+come between. None was data read and written without a lock: the
+race detector, run over fifteen packages (15d, 15e), reported one
+race, and that in the test support.
+
+| Fault | Where | Subtask |
+| --- | --- | --- |
+| A lost web line told its login dialog before it marked itself hung up, and the dialog ended it as refused | webline | 2 |
+| A connection in the middle of its upgrade when the server closed was cut off, not told of the shutdown | webline | 2b |
+| On macOS a child process could inherit a connection as it was accepted, and hold it open for its life (SECURITY.md, S1-17; `internal/forksafe`) | sshline, webline | 3 |
+| `Serve` after `Close` left its listener open | sshline | 3b |
+| Ctrl/C typed after RUN's Return and before the image began was echoed and forgotten; at a session's terminal Ctrl/Y too; the piped console's Ctrl/C | cpu, dclshell, cmd/govax | 9, 11 |
+| A process in a wait was shown computable (SHOW SYSTEM, `JPI$_STATE`) in the moment the idle loop retried it | corevms | 10 |
+| A paste begun as the page connected was sent without its beginning | the web page | 12 |
+| A session's "shell" request was answered before its connection left the pending list, so a `Close` just then closed it | sshline | 15b |
+| A closed terminal's output was called drained before its line was hung up (seen only by tests) | corevms | 15c |
+| govax stopped catching SIGTERM and SIGHUP before it exited, and the same signal delivered twice could kill it after a clean shutdown | cmd/govax | 15d |
+
+The rest were the tests': a key typed, a hold timed, or a question
+asked by the host's clock (4a, 4b, 7, 11, 12, 13, 15a, 15b); a capture
+read by where its case boundaries or its lines fell (5, 6, 8, 15e); two systems' two
+clocks (14); a dial taken as proof that a listener was closed (15b).
+Two were the harness's: Chrome's start (12), and the browser tests'
+unlocked way to the system (15e). None was the host's alone.
+
+**What stress showed that full runs didn't.** `tools/flake` with the
+whole package in each copy (`-run .`) brought failures no full run had:
+four of the nine new tests; the close-out's full runs, each beside a
+Linux run in Docker, brought two more, and the race detector's
+slowness two. Stalls (`-stall`) brought the timer races that load
+alone didn't, and a temporary sleep at the suspected point settled each
+cause. The patterns are FLAKY-TESTS.md's "Working a flake".
+
+**Left.**
+
+- **browsertest `TestCDPLost`**: presumed fixed by subtask 3 (its fake
+  server's listener is `forksafe`'s), never reproduced. FLAKY-TESTS.md's
+  one open entry, until full runs have gone without it.
+- **"Page.navigate: no answer in 30s"**: one copy of 48 of webline's
+  browser tests at `-p 8`, a headless Chrome given no processor
+  (subtask 12). Not seen in a full run.
+- **sshline `TestSSHIdleAndKeepAlive`** runs the server's real
+  keep-alive ticker at 100 ms, three intervals to answer in: the
+  exposure `TestKeepAlive` had (15b). It hasn't failed since its
+  2026-12-12 fix, in several hundred copies of the package here.
+- **`catchStops`** (`govax script --command`, `govax probe`) stops
+  catching its signals when the script's run is over, as govax's
+  shutdown signals did (15d): a signal delivered twice could kill the
+  process between then and its exit, after the capture is written.
+- **The race detector hasn't been run over console**, the longest
+  suite, nor over the compilers and utilities, which run on one
+  goroutine. Under it, multitest's `TestSetPasswordRules` can run out
+  its budget of a minute (15e).
+- **console's `typeDuring`** (`controlyzero_test.go`) still types a
+  Ctrl/Y 20 ms after a RUN: by analysis either order gives the same
+  result (subtask 11).
+- A full run that fails a test that passes alone still goes in
+  FLAKY-TESTS.md with its message, as before.
