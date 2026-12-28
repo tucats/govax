@@ -1514,11 +1514,56 @@ New, by subtask:
     was linked /DEBUG and then copied from a host directory to the
     system volume ran with no debugger, where the same file run from
     the host stopped in it. It was so before this phase's first
-    commit too.
+    commit too. *(Fixed 2026-12-28, after the merge: the next entry
+    but one.)*
 
 - 2026-12-28: the author reviewed subtask 12 and asked for the merge.
   `phase-210-plan` was merged into main, a fast-forward, since main
   had no commit of its own after the branch began. Nothing is pushed.
+
+- 2026-12-28, on main, at the author's request: RUN/DEBUG of an image
+  copied to a volume.
+  - **The cause.** The image had been copied with COPY and no
+    `/BINARY`. Such a copy treats a host file as text. It added a line
+    feed to the end of the file (3584 bytes became 3585) and wrote
+    the file as Stream_LF. The image loaded and ran, since nothing of
+    an image's sections is at the end of its file. Its global symbol
+    table is there, though, and `dbgsym`'s reader read records from
+    the table's first block to the end of the file. The one byte left
+    over was half of a record's length word, the read failed, and the
+    image had no debug symbols. RUN/DEBUG of an image with no symbols
+    runs the image, as VMS does for one linked /NOTRACEBACK, and RUN
+    told nobody why.
+  - **The fix.** The reader reads as many records as the image header
+    counts and no more (`obj.ReadCountedRecords`, `dbgsym`'s
+    `gstRecords`), as `vmsimage` already read a shareable image's
+    table. Nothing that follows the table is read, whether a pad or a
+    line terminator.
+  - **The silence.** RUN now tells of an image that was to run under
+    the debugger and whose symbol table can't be read:
+    `%DEBUG-W-NOSYMTAB, debugger not started, symbol table of NAME not
+    readable`, in process 1 and in a subprocess
+    (`machine.debugSymbolsUnread`, `ProcessImageWarning`). The Go
+    error is the message's cause, shown with `vax.messages.cause`.
+    The message is govax's. What VMS 7.1 says of such an image is
+    unconfirmed.
+  - **Left as it is.** COPY of a host image without `/BINARY` still
+    writes a Stream_LF file with a line feed added. USERS-GUIDE.md
+    tells the user that an image requires `/BINARY`.
+  - **Tests.** obj's `TestReadCountedRecords`, dbgsym's
+    `TestGlobalsWithTrailingBytes` (VMS's images and govax's, four
+    tails, and files cut short), debugger's
+    `TestRunDebugImageCopiedAsText`, `TestRunDebugUnreadableSymbols`,
+    and `TestSubprocessRunDebugDamagedImages`. The ones that add a
+    byte fail without the fix.
+  - **A question answered on the way** (the author's): whether two
+    RUNs at once can write over each other's driver at
+    `CONSOLE$SCRATCH`, a page of S0. They can't. Only process 1 of a
+    single-user govax builds its driver there. Every other process
+    has an S0 pool page of its own for it, written from kernel mode
+    only (`ImageProcess.driverAddress`), and process 1 of a multiuser
+    system runs no image. A driver in P1 would be nearer to VMS. The
+    idea is listed under "Where things stand".
 
 ## The author's hands-on check
 
@@ -1624,7 +1669,14 @@ which the tests make and a person hasn't:
   and the register paths know end at a called routine's frame: only
   SHOW CALLS shows the program beneath it.
 - RUN/DEBUG of a /DEBUG-linked image copied from the host to a volume
-  runs with no debugger (the log's last item for subtask 12). Open.
+  ran with no debugger (the log's last item for subtask 12). Fixed
+  2026-12-28 (the log's last entry).
+- RUN's driver (the few instructions that call the image and then
+  `$EXIT`) is in S0: at `CONSOLE$SCRATCH` for process 1 of a
+  single-user govax, in a pool page of its own for every other
+  process. No process can write another's. P1 would be VMS's place
+  for it, would free with the address space, and would hide it from
+  other processes. No fault asks for the move. A candidate cleanup.
 - The probe has run (2026-12-28), and its answers are in
   `testdata/mode210/vax` and the README there. The oracle holds govax
   to them, but for five listed differences. Unconfirmed still: which

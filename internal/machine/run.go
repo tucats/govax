@@ -160,6 +160,10 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 	m.CPU.SetPSL(m.CPU.PSL() &^ ImageClearedPSL)
 
 	if !m.runsUnderDebugger(main, opts.Debug) {
+		if err := debugSymbolsUnread(main, opts.Debug); err != nil {
+			m.Printf("%%%s\n", err)
+		}
+
 		m.imageEnded = false
 		if m.processOne != nil {
 			m.processOne.Process.ExitStatus = ssNormal
@@ -214,6 +218,26 @@ func (m *Machine) runsUnderDebugger(main *ICB, choice RunDebug) bool {
 	default:
 		return main.LinkDebug && m.Debugger != nil
 	}
+}
+
+// debugSymbolsUnread is the warning for an image that was to run under
+// the debugger and can't: RUN/DEBUG named it, or it was linked /DEBUG and
+// RUN didn't say /NODEBUG, and its debug symbol table couldn't be read
+// (ICB.DebugErr). The image runs anyway, as one with no table does, but
+// not silently: a user who asked for the debugger and got the program's
+// whole run instead is told why. It returns nil for every other image.
+// The error that readDebugSymbols kept is the warning's cause, which
+// only the configuration key vax.messages.cause shows.
+func debugSymbolsUnread(main *ICB, choice RunDebug) error {
+	if main == nil || main.Debug != nil || main.DebugErr == nil {
+		return nil
+	}
+
+	if choice == DebugOff || (choice == DebugDefault && !main.LinkDebug) {
+		return nil
+	}
+
+	return vmserrors.Wrap(vmserrors.DBG_NOSYMTAB, main.DebugErr, imageDisplayName(main.File))
 }
 
 // languageName is the name the debugger shows for a module's source

@@ -2,6 +2,8 @@ package debugger_test
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -11,6 +13,7 @@ import (
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vmserrors"
+	"github.com/tucats/govax/internal/vmsimage"
 )
 
 // runImage loads the image at path with RUN's options opts on a runnable
@@ -263,5 +266,90 @@ func TestRunForgetsEarlierSession(t *testing.T) {
 
 	if d.StepMode != debugger.StepOver {
 		t.Errorf("StepMode = %v after RUN, want the default, OVER", d.StepMode)
+	}
+}
+
+// damagedImage writes a copy of the /DEBUG image dbgdis.exe, changed by
+// change, to a directory of its own, and returns its path. change is
+// given the file's bytes and the offset of the global symbol table's
+// first block.
+func damagedImage(t *testing.T, change func(data []byte, gst int) []byte) string {
+	t.Helper()
+
+	data, err := os.ReadFile(dbgImagePath(t, "dbgdis.exe"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	img, err := vmsimage.ReadImage(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	path := filepath.Join(t.TempDir(), "dbgdis.exe")
+
+	if err := os.WriteFile(path, change(data, int(img.GSTVBN-1)*vmsimage.BlockSize), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	return path
+}
+
+// TestRunDebugImageCopiedAsText: an image file with a byte after its
+// global symbol table still has its debug symbols, and RUN/DEBUG starts
+// the debugger on it. COPY of a host image without /BINARY writes such a
+// file: the copy treats the image as a text file whose last line lacks
+// its terminator, and adds one.
+func TestRunDebugImageCopiedAsText(t *testing.T) {
+	path := damagedImage(t, func(data []byte, _ int) []byte { return append(data, 0x0A) })
+
+	c, out := runImage(t, path, machine.RunOptions{Debug: machine.DebugOn})
+
+	if !strings.Contains(out, "%DEBUG-I-INITIAL, Language: MACRO, Module: DBGDIS\n") {
+		t.Errorf("RUN/DEBUG output:\n%s", out)
+	}
+
+	if !c.InDebugger() {
+		t.Error("no debugger session after RUN/DEBUG")
+	}
+
+	if strings.Contains(out, "NOSYMTAB") {
+		t.Errorf("a warning about the symbol table:\n%s", out)
+	}
+}
+
+// TestRunDebugUnreadableSymbols: an image whose debug symbol table can't
+// be read (its file ends inside the global symbol table) runs without
+// the debugger, and RUN says so when the debugger was asked for, by
+// /DEBUG or by the image's having been linked /DEBUG. RUN/NODEBUG, which
+// asked for no debugger, has nothing to say.
+func TestRunDebugUnreadableSymbols(t *testing.T) {
+	path := damagedImage(t, func(data []byte, gst int) []byte { return data[:gst+3] })
+
+	const warning = "%DEBUG-W-NOSYMTAB, debugger not started, symbol table of DBGDIS not readable\n"
+
+	for name, debug := range map[string]machine.RunDebug{
+		"RUN/DEBUG": machine.DebugOn,
+		"RUN":       machine.DebugDefault,
+	} {
+		c, out := runImage(t, path, machine.RunOptions{Debug: debug})
+
+		if !strings.Contains(out, warning) {
+			t.Errorf("%s: no warning in:\n%s", name, out)
+		}
+
+		if c.InDebugger() || !strings.Contains(out, "DBGDIS: done") {
+			t.Errorf("%s: session %v, output:\n%s", name, c.InDebugger(), out)
+		}
+
+		// The message holds no Go text.
+		if strings.Contains(out, "record") || strings.Contains(out, "EOF") {
+			t.Errorf("%s: Go's error text shown:\n%s", name, out)
+		}
+	}
+
+	c, out := runImage(t, path, machine.RunOptions{Debug: machine.DebugOff})
+	if c.InDebugger() || strings.Contains(out, "NOSYMTAB") || !strings.Contains(out, "DBGDIS: done") {
+		t.Errorf("RUN/NODEBUG: session %v, output:\n%s", c.InDebugger(), out)
 	}
 }

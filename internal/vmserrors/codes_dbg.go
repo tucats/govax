@@ -57,6 +57,7 @@ const (
 	dbgSysDebug
 	dbgNoAccessW
 	dbgInsVirMem
+	dbgNoSymTab
 )
 
 // DBG facility status codes.
@@ -241,6 +242,15 @@ const (
 	// probe, and the severity govax's (the command fails, the session goes
 	// on).
 	DBG_INSVIRMEM = DBGFacility<<FacilityPosition | dbgInsVirMem<<MessagePosition | StatusError
+	// DBG_NOSYMTAB is RUN's warning that an image it was to start under
+	// the debugger (RUN/DEBUG, or an image linked /DEBUG) runs without
+	// it, because the image file's debug symbol table can't be read: a
+	// damaged file, such as an image that a copy treated as text. Its
+	// argument is the image's name. The message is govax's (what VMS
+	// says of such an image is unconfirmed); the Go error that says what
+	// is wrong with the table is its cause, shown only with
+	// vax.messages.cause.
+	DBG_NOSYMTAB = DBGFacility<<FacilityPosition | dbgNoSymTab<<MessagePosition | StatusWarning
 )
 
 func init() {
@@ -253,6 +263,7 @@ func init() {
 	DefineMessage(DBG_NOBREAKS, DBGFacility, "NOBREAKS", "no breakpoints are set")
 	DefineMessage(DBG_NOACCESSR, DBGFacility, "NOACCESSR", "no read access to address !XL")
 	DefineMessage(DBG_INSVIRMEM, DBGFacility, "INSVIRMEM", "insufficient virtual memory for the debugger")
+	DefineMessage(DBG_NOSYMTAB, DBGFacility, "NOSYMTAB", "debugger not started, symbol table of !S not readable")
 	DefineMessage(DBG_NOCALLS, DBGFacility, "NOCALLS", "no active call frames")
 	DefineMessage(DBG_NOSYMBOL, DBGFacility, "NOSYMBOL", "symbol '!S' is not in the symbol table")
 	DefineMessage(DBG_MISOPEMIS, DBGFacility, "MISOPEMIS", "misplaced operator or missing operand at '!S'")

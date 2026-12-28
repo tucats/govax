@@ -1651,6 +1651,12 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image, commandLine strin
 		return c.debugCLIImage(cli, a)
 	}
 
+	// An image that was to run under the debugger, and whose debug
+	// symbols can't be read, runs without it: the user is told.
+	if err := c.machine.ProcessImageWarning(cli.env, debug); err != nil {
+		c.Printf("%%%s\n", err)
+	}
+
 	cli.handBack(cliYield{kind: yieldImage, driver: driver})
 
 	// The image's rundown, once its status is shown (endCLIImage): last

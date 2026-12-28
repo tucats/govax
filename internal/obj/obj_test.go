@@ -439,6 +439,43 @@ func TestRecords_hostLayout(t *testing.T) {
 	}
 }
 
+// TestReadCountedRecords: a counted read stops after its last record and
+// never looks at what follows, which a read to the end of the data
+// refuses; a count past the data's end gives the records that were there.
+func TestReadCountedRecords(t *testing.T) {
+	recs := [][]byte{{1}, {2, 3}, {4, 5, 6}}
+
+	var buf bytes.Buffer
+	if err := WriteRecords(&buf, recs); err != nil {
+		t.Fatal(err)
+	}
+
+	// One byte more: half of a record's length word.
+	data := append(buf.Bytes(), 0x0A)
+
+	if _, err := ReadRecords(bytes.NewReader(data)); err == nil {
+		t.Fatal("ReadRecords read a file that ends in half a length word")
+	}
+
+	for count := 0; count <= len(recs); count++ {
+		got, err := ReadCountedRecords(bytes.NewReader(data), count)
+		if err != nil || len(got) != count || (count > 0 && !reflect.DeepEqual(got, recs[:count])) {
+			t.Errorf("ReadCountedRecords(%d) = %v, %v", count, got, err)
+		}
+	}
+
+	// More records asked for than the data holds: what it holds, and the
+	// caller compares the count.
+	got, err := ReadCountedRecords(bytes.NewReader(buf.Bytes()), 10)
+	if err != nil || !reflect.DeepEqual(got, recs) {
+		t.Errorf("ReadCountedRecords(10) = %v, %v", got, err)
+	}
+
+	if got, err := ReadCountedRecords(bytes.NewReader(data), -1); err != nil || len(got) != 0 {
+		t.Errorf("ReadCountedRecords(-1) = %v, %v", got, err)
+	}
+}
+
 // TestReadRecords_endOfBlock reads a block whose rest is marked unused by a
 // 0xFFFF length, as RMS writes when records may not span blocks.
 func TestReadRecords_endOfBlock(t *testing.T) {

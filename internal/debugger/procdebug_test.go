@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/vmsimage"
 )
 
 // countSource counts R2 down from 5, adding 1 to R3 each time round LOOP.
@@ -356,5 +358,84 @@ func TestSingleUserSysDebug(t *testing.T) {
 	out, _ := s.do(t, "SPAWN SYSDEBUG")
 	if !strings.Contains(out, "%GOVAX-E-NOTSUBPROC, SYSDEBUG ") {
 		t.Errorf("SPAWN SYSDEBUG:\n%s", out)
+	}
+}
+
+// TestSubprocessRunDebugDamagedImages: the two rules of RUN/DEBUG for an
+// image file that isn't as LINK wrote it, in a subprocess as in process
+// 1. A byte after the global symbol table (an image copied as text) costs
+// nothing: the process's debugger starts. A table that can't be read is
+// told of, and the image runs without the debugger.
+func TestSubprocessRunDebugDamagedImages(t *testing.T) {
+	t.Parallel()
+
+	s := bootedSession(t)
+	exe := debugImage(t, s, "count", countSource)
+
+	data, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	img, err := vmsimage.ReadImage(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	longer, cut := filepath.Join(dir, "longer.exe"), filepath.Join(dir, "cut.exe")
+
+	if err := os.WriteFile(longer, append(append([]byte(nil), data...), 0x0A), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	gst := int(img.GSTVBN-1) * vmsimage.BlockSize
+
+	if err := os.WriteFile(cut, data[:gst+3], 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	proc := filepath.Join(dir, "dbg.com")
+	body := `$ RUN/DEBUG "` + longer + `"
+EXAMINE R2
+GO
+EXIT
+$ WRITE SYS$OUTPUT "between"
+$ RUN/DEBUG "` + cut + `"
+$ WRITE SYS$OUTPUT "after"
+`
+
+	if err := os.WriteFile(proc, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := s.do(t, `SPAWN @"`+proc+`"`)
+	if err != nil {
+		t.Fatalf("SPAWN: %v\n%s", err, out)
+	}
+
+	t.Logf("\n%s", out)
+
+	first, second, found := strings.Cut(out, "between")
+	if !found {
+		t.Fatalf("the procedure didn't reach its second RUN:\n%s", out)
+	}
+
+	for _, want := range []string{"%DEBUG-I-INITIAL", "COUNT\\START\\%R2:", "%DEBUG-I-EXITSTATUS"} {
+		if !strings.Contains(first, want) {
+			t.Errorf("the image with a byte after its table: no %q in:\n%s", want, first)
+		}
+	}
+
+	if strings.Contains(first, "NOSYMTAB") {
+		t.Errorf("a warning for the image with a byte after its table:\n%s", first)
+	}
+
+	if !strings.Contains(second, "%DEBUG-W-NOSYMTAB, debugger not started, symbol table of CUT not readable") {
+		t.Errorf("the image with its table cut: no warning in:\n%s", second)
+	}
+
+	if strings.Contains(second, "%DEBUG-I-INITIAL") || !strings.Contains(second, "after") {
+		t.Errorf("the image with its table cut:\n%s", second)
 	}
 }

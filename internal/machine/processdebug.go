@@ -169,6 +169,17 @@ func (m *Machine) AtUserBoundary() bool {
 	return psl.CurMod() == registers.User && !psl.IS()
 }
 
+// ProcessImageWarning is the warning that RUN shows for the image just
+// activated in env when the image was to run under a debugger and its
+// debug symbol table couldn't be read (debugSymbolsUnread), or nil.
+func (m *Machine) ProcessImageWarning(env *corevms.Environment, choice RunDebug) error {
+	if m.NewProcessDebugger == nil {
+		return nil
+	}
+
+	return debugSymbolsUnread(m.ImageState(env).FindMainICB(), choice)
+}
+
 // ProcessImageDebug decides whether the image just activated in env, its
 // driver at driver, runs under a debugger session, as RUN decides for
 // process 1's (runsUnderDebugger), and returns the session's start: where

@@ -12835,7 +12835,9 @@ You can enter the debugger in four ways:
 - **`RUN/DEBUG image`**, or `RUN` for an image that was linked with
   `/DEBUG`. The image is loaded and stopped at the first instruction of
   its main routine. (`RUN/NODEBUG` runs an image linked with `/DEBUG`
-  without the debugger.)
+  without the debugger.) If RUN cannot read the debug symbol table of
+  the image file, it displays `%DEBUG-W-NOSYMTAB` and runs the image
+  without the debugger. The usual cause is a damaged image file.
 - **`DEBUG`** at the `$` prompt. This starts a session on the machine
   in its current state, with no program running. Use it to examine
   memory or set breakpoints. After Ctrl/Y has interrupted a program,

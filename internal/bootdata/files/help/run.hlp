@@ -194,7 +194,8 @@
    the rest are debugger commands.  An image linked /DEBUG starts the
    debugger in the same way, unless you specify /NODEBUG.  An image
    linked /NOTRACEBACK has no symbols for the debugger, and runs without
-   it.
+   it.  If RUN cannot read the debug symbol table of the image file, it
+   displays %DEBUG-W-NOSYMTAB and runs the image without the debugger.
 
 /DELAY
 

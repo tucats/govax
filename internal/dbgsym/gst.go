@@ -24,6 +24,9 @@ import (
 // Its records are in the variable-length layout of a record file, from
 // the GST's first block (IHS$L_GSTVBN) on; the IHS gives their count.
 // They run to the end of the file, which real LINK ends mid-block.
+// Only the counted records are read (gstRecords), so what a file has
+// after them doesn't matter: govax's LINK pads the table to a block, and
+// a copy that treated the image as text adds a line terminator.
 
 // readGST reads the image's global symbol table into p.Globals, adding
 // base to each value.
@@ -34,24 +37,12 @@ import (
 // (GLOBDATA) look alike; every value is relocated here, which changes
 // nothing for a main image (base 0), the only kind the fixtures have.
 func (p *Program) readGST(img *vmsimage.Image, data []byte, base uint32) error {
-	start := uint64(img.GSTVBN-1) * vmsimage.BlockSize
-	if start >= uint64(len(data)) {
-		return fmt.Errorf("the global symbol table (VBN %d) isn't in the file", img.GSTVBN)
-	}
-
-	records, err := obj.ReadRecords(bytes.NewReader(data[start:]))
+	records, err := gstRecords(img, data)
 	if err != nil {
-		return fmt.Errorf("global symbol table: %w", err)
+		return err
 	}
 
-	count := int(img.GSTRecordCount())
-	if len(records) < count {
-		return fmt.Errorf("global symbol table: %d records, not %d", len(records), count)
-	}
-
-	// What follows the GST's records is padding to the end of a block
-	// (govax's LINK pads it, Phase 29's Decision 7).
-	mod, err := obj.Decode(records[:count])
+	mod, err := obj.Decode(records)
 	if err != nil {
 		return fmt.Errorf("global symbol table: %w", err)
 	}
@@ -81,6 +72,36 @@ func (p *Program) readGST(img *vmsimage.Image, data []byte, base uint32) error {
 	}
 
 	return nil
+}
+
+// gstRecords returns the records of the image's global symbol table: as
+// many as the image header counts, from the table's first block. What
+// the file holds after them isn't read. The table's block and the count
+// are the header's, which a damaged image can make anything, so a table
+// that isn't in the file, or that ends before its last record, is an
+// error and never a read past the data.
+func gstRecords(img *vmsimage.Image, data []byte) ([][]byte, error) {
+	if img.GSTVBN == 0 {
+		return nil, fmt.Errorf("the image has no global symbol table")
+	}
+
+	start := uint64(img.GSTVBN-1) * vmsimage.BlockSize
+	if start >= uint64(len(data)) {
+		return nil, fmt.Errorf("the global symbol table (VBN %d) isn't in the file", img.GSTVBN)
+	}
+
+	count := int(img.GSTRecordCount())
+
+	records, err := obj.ReadCountedRecords(bytes.NewReader(data[start:]), count)
+	if err != nil {
+		return nil, fmt.Errorf("global symbol table: %w", err)
+	}
+
+	if len(records) < count {
+		return nil, fmt.Errorf("global symbol table: %d records, not %d", len(records), count)
+	}
+
+	return records, nil
 }
 
 // isEntry reports whether a GSD subrecord type defines an entry point
@@ -145,19 +166,12 @@ func ReadGlobals(data []byte, base uint32) (*Program, error) {
 // gstModule is the image's global symbol table's defined symbols, as
 // its GSD records give them.
 func gstModule(img *vmsimage.Image, data []byte) ([]*obj.Symbol, error) {
-	start := uint64(img.GSTVBN-1) * vmsimage.BlockSize
-
-	records, err := obj.ReadRecords(bytes.NewReader(data[start:]))
+	records, err := gstRecords(img, data)
 	if err != nil {
 		return nil, err
 	}
 
-	count := int(img.GSTRecordCount())
-	if len(records) < count {
-		return nil, fmt.Errorf("global symbol table: %d records, not %d", len(records), count)
-	}
-
-	mod, err := obj.Decode(records[:count])
+	mod, err := obj.Decode(records)
 	if err != nil {
 		return nil, err
 	}

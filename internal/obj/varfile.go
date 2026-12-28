@@ -30,7 +30,21 @@ const endOfBlock = 0xFFFF
 
 // ReadRecords reads records in the variable-length layout described above
 // until the end of r.
-func ReadRecords(r io.Reader) ([][]byte, error) {
+func ReadRecords(r io.Reader) ([][]byte, error) { return readRecords(r, -1) }
+
+// ReadCountedRecords reads the first count records of r, in the same
+// layout, and nothing after them. It is for a table of records whose
+// count is known and which something else may follow: an image's global
+// symbol table, which the image header counts and which a pad, or bytes
+// that a careless copy added, can follow. If r ends first, the records
+// that it held are returned, fewer than count, with no error.
+func ReadCountedRecords(r io.Reader, count int) ([][]byte, error) {
+	return readRecords(r, max(count, 0))
+}
+
+// readRecords reads records until the end of r, or limit of them when
+// limit isn't negative.
+func readRecords(r io.Reader, limit int) ([][]byte, error) {
 	br := bufio.NewReader(r)
 
 	var (
@@ -39,7 +53,7 @@ func ReadRecords(r io.Reader) ([][]byte, error) {
 		lenBuf [2]byte
 	)
 
-	for {
+	for limit < 0 || len(out) < limit {
 		if _, err := io.ReadFull(br, lenBuf[:]); err != nil {
 			if errors.Is(err, io.EOF) {
 				return out, nil
@@ -68,7 +82,7 @@ func ReadRecords(r io.Reader) ([][]byte, error) {
 		}
 
 		offset += int64(n)
-		
+
 		out = append(out, rec)
 
 		if n%2 != 0 {
@@ -79,6 +93,8 @@ func ReadRecords(r io.Reader) ([][]byte, error) {
 			offset++
 		}
 	}
+
+	return out, nil
 }
 
 // WriteRecords writes records in the variable-length layout described

@@ -2,6 +2,7 @@ package dbgsym
 
 import (
 	"bufio"
+	"bytes"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -57,6 +58,61 @@ func mapSymbols(t *testing.T, name string) map[string]uint32 {
 	_ = sc.Err()
 
 	return out
+}
+
+// TestGlobalsWithTrailingBytes: an image's global symbol table is as many
+// records as the image header counts, and what the file holds after them
+// is nobody's. A copy that treated an image as text (COPY without
+// /BINARY of a host file) adds a line terminator to the file's end, and
+// a transfer may pad it; the image's symbols read the same. A file that
+// ends inside the table is an error, never a panic.
+func TestGlobalsWithTrailingBytes(t *testing.T) {
+	for _, name := range []string{"dbgdis", "forth", "gvdbgdis"} {
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile(filepath.Join(probe, name+".exe"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			img, err := vmsimage.ReadImage(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := len(readProgram(t, name).Globals.All())
+
+			tails := map[string][]byte{
+				"a line feed":     {0x0A},
+				"a CR and LF":     {0x0D, 0x0A},
+				"a block of junk": bytes.Repeat([]byte{0xA5}, vmsimage.BlockSize),
+				"an odd pad":      bytes.Repeat([]byte{0}, 37),
+			}
+
+			for what, tail := range tails {
+				longer := append(append([]byte(nil), data...), tail...)
+
+				p, err := Read(img, longer, 0)
+				if err != nil {
+					t.Errorf("with %s after the table: %v", what, err)
+
+					continue
+				}
+
+				if got := len(p.Globals.All()); got != want {
+					t.Errorf("with %s after the table: %d globals, not %d", what, got, want)
+				}
+			}
+
+			// The file cut short at the table's first block and inside
+			// its first record.
+			start := int(img.GSTVBN-1) * vmsimage.BlockSize
+			for _, cut := range []int{start, start + 1, start + 3} {
+				if _, err := Read(img, data[:cut], 0); err == nil {
+					t.Errorf("the file cut to %d bytes of %d read without an error", cut, len(data))
+				}
+			}
+		})
+	}
 }
 
 // TestGlobalsMatchMap checks each /DEBUG image's global symbol table
