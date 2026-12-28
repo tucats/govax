@@ -302,6 +302,11 @@ console of a multiuser system keeps its history in the same files. A
 user who logs in over SSH has a recall buffer for the session only, as
 on VMS.
 
+The history files leave out 2 kinds of line that can hold a password: a
+command that has a `/PASSWORD` qualifier with a value, and a reply to
+an INQUIRE command. The session that typed such a line still recalls
+it.
+
 When the configuration key `vax.console.history` is set to true, govax
 keeps a separate history for each account in that account's login
 directory instead: `SYS$LOGIN:GOVAX$HISTORY_DCL.DAT`,
@@ -10098,7 +10103,9 @@ At the console, the recall buffer is the history of the `$` prompt,
 which govax keeps from one session to the next (see [Your first
 session](#your-first-session)). `RECALL` numbers the newest 254
 commands, but the up arrow reaches the whole history. `/ERASE` also
-empties the history file. At a multiuser system's console, where users
+empties the history file. The file never holds a command that has a
+`/PASSWORD` value or a reply to INQUIRE, although the buffer of the
+session does. At a multiuser system's console, where users
 log in in turn, each login has its own account's history (see [Logging
 in at the console](#logging-in-at-the-console)).
 

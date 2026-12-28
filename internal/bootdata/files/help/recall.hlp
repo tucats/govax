@@ -32,7 +32,9 @@
    At the govax console, the recall buffer is the history of the
    prompt, which is kept from one session to the next.  RECALL numbers
    the last 254 commands, but the up arrow reaches the whole history.
-   /ERASE also erases the file of the history.  In a subprocess on the
+   /ERASE also erases the file of the history.  The file never holds a
+   command that has a /PASSWORD value or a reply to INQUIRE, although
+   the buffer of the session does.  In a subprocess on the
    terminal of the console, the recalled command is displayed after the
    prompt, and what you type is added to its end, because the host
    terminal edits that line.

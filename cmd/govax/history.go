@@ -3,6 +3,8 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -16,6 +18,31 @@ import (
 // its file at its first use, and added to it as they are read: DCL's as
 // its recall buffer (historyRecall), the others' as the reading loop's
 // (promptHistories).
+
+//
+// # What the files leave out
+//
+// DCL's recall buffer holds what VMS's does: every command, and each
+// reply to an INQUIRE. Some of those are passwords: AUTHORIZE takes a
+// whole command on its line, /PASSWORD=value and all, and a command
+// procedure asks for a password with INQUIRE. The DCL Dictionary's
+// advice is RECALL/ERASE after typing one, which is enough where the
+// buffer ends with the session. govax's files outlast it, on the host or
+// a volume, so they leave those lines out (docs/SECURITY.md, finding
+// S6-9): a command with a /PASSWORD value (holdsPassword) and every
+// INQUIRE reply are recalled in the session that typed them and never
+// written. A file from an earlier govax loses such commands when it is
+// first read.
+
+// passwordQualifier matches a /PASSWORD qualifier with a value, PASSWORD
+// shortened as far as /PA: "/PASSWORD=", "/pass = ", "/PASSW:". It
+// doesn't match /NOPASSWORD, which has no value, or /PAGE and /PARITY,
+// which aren't PASSWORD's beginnings.
+var passwordQualifier = regexp.MustCompile(`(?i)/\s*PA(S(S(W(O(R(D)?)?)?)?)?)?\s*[=:]`)
+
+// holdsPassword reports whether line, a command, gives a password as a
+// qualifier's value, so that the history files leave it out.
+func holdsPassword(line string) bool { return passwordQualifier.MatchString(line) }
 
 // historyLimit is how many of a mode's commands are kept.
 const historyLimit = 500
@@ -58,10 +85,16 @@ func (h *modeHistories) load(mode string) []string {
 
 	h.loaded[mode] = true
 
-	lines := h.store.load(mode)
+	read := h.store.load(mode)
+
+	// A file an earlier govax wrote may hold a command with a password.
+	lines := slices.DeleteFunc(slices.Clone(read), holdsPassword)
 
 	if len(lines) > historyLimit {
 		lines = lines[len(lines)-historyLimit:]
+	}
+
+	if len(lines) != len(read) {
 		h.store.replace(mode, lines)
 	}
 
@@ -71,8 +104,14 @@ func (h *modeHistories) load(mode string) []string {
 }
 
 // addTo records line, just read at mode's prompt, and adds it to the
-// mode's file.
+// mode's file, unless it is a command that holds a password.
 func (h *modeHistories) addTo(mode, line string) {
+	h.remember(mode, line, !holdsPassword(line))
+}
+
+// remember records line for this session's recall, and, if file, adds it
+// to the mode's file for the next session's.
+func (h *modeHistories) remember(mode, line string, file bool) {
 	line = strings.TrimSpace(line)
 	if line == "" {
 		return
@@ -85,7 +124,7 @@ func (h *modeHistories) addTo(mode, line string) {
 
 	h.lines[mode] = lines
 
-	if h.store != nil {
+	if file && h.store != nil {
 		h.store.add(mode, line)
 	}
 }
@@ -156,6 +195,11 @@ type historyRecall struct{ h *modeHistories }
 func (r historyRecall) Lines() []string { return r.h.load("") }
 
 func (r historyRecall) Add(line string) { r.h.addTo("", line) }
+
+// AddReply stores an INQUIRE's reply for this session's recall only
+// (dclshell.ReplyRecall): a reply is what a procedure asked for, often a
+// password, and no command to run again in a later session.
+func (r historyRecall) AddReply(line string) { r.h.remember("", line, false) }
 
 func (r historyRecall) Erase() { r.h.erase("") }
 

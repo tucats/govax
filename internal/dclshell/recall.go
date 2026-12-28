@@ -51,6 +51,16 @@ type CommandRecall interface {
 	Erase()
 }
 
+// ReplyRecall is a CommandRecall that is told which of its lines is an
+// INQUIRE's reply. A buffer kept only in memory has no need of it. One
+// kept in a file between sessions (cmd/govax's) does: a reply is often a
+// password a procedure asked for, to be recalled in its session as VMS
+// recalls it, and never written down (docs/SECURITY.md, finding S6-9).
+type ReplyRecall interface {
+	// AddReply stores an INQUIRE's reply as the newest line.
+	AddReply(line string)
+}
+
 // memoryRecall is a recall buffer kept in memory, the newest RecallLimit
 // commands.
 type memoryRecall struct{ lines []string }
@@ -170,8 +180,16 @@ func (c *Interpreter) TakeRecalled() string { return c.home.takeRecalled() }
 // recordReply stores an INQUIRE's reply in the recall buffer of the DCL
 // running now, as VMS does.
 func (c *Interpreter) recordReply(reply string) {
-	if reply = strings.TrimSpace(reply); reply != "" {
-		c.Shell.recallBuffer().Add(reply)
+	if reply = strings.TrimSpace(reply); reply == "" {
+		return
+	}
+
+	buffer := c.Shell.recallBuffer()
+
+	if r, ok := buffer.(ReplyRecall); ok {
+		r.AddReply(reply)
+	} else {
+		buffer.Add(reply)
 	}
 }
 

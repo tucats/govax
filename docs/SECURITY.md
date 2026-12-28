@@ -591,7 +591,7 @@ system tightens the directory at its start ([section 4.3](#43-permission-checks-
 | Page file | the root | 0600 | Pages of processes' memory. |
 | SSH host key | the root, or `vax.multiuser.hostkey` | 0600, refused at start if group or others may use it | The server's identity. |
 | Web certificate key | the root, or `vax.web.key` | 0600, refused at start if group or others may read it | The web server's identity. |
-| Command histories (`*history.txt`) | the root, and users' own volumes | 0600 | The commands SYSTEM and the host's account typed at the console, with any password given on a command line (S6-9). |
+| Command histories (`*history.txt`) | the root, and users' own volumes | 0600 | The commands SYSTEM and the host's account typed at the console, without the commands that have a `/PASSWORD` value (S6-9). |
 | Print queue directories | `vax.printer.*.queue` | 0700, files 0600 | Print jobs waiting for the host's print command. |
 | Container list (`containers.json`) | the root | yours to make; refused if group or others may write it | The containers an operator may attach by name, and their host files ([section 1.3](#13-the-host-lock)). |
 | Host log (`govax-host.log`, and the one before it, `.old`) | the root | 0600 | Which host file was locked, what govax couldn't do for it, and which process held it. |
@@ -711,12 +711,20 @@ guess. Everything else is in the clear: every file in every container,
 the queue file, the histories, the page file (which holds pieces of the
 memory of processes), and the keys.
 
-The command histories need particular care. They record each command
-line that is typed at the console, so a password that is given on a
-command line, as in an `AUTHORIZE` command with `/PASSWORD=`, is in the
-history file in the clear (finding S6-9). Protect the history files as
-you protect the authorization file, and have each user replace such a
-password with SET PASSWORD, which prompts for it.
+The command histories record each command line that is typed at the
+console. govax leaves 2 kinds of line out of the files, because they
+can hold passwords (S6-9):
+
+- A command that has a `/PASSWORD` qualifier with a value, as in an
+  `AUTHORIZE` command with `/PASSWORD=`.
+- A reply to an INQUIRE command, which is how a command procedure asks
+  for a password.
+
+The session that typed such a line still recalls it, as on VMS, until
+the session ends or the user enters RECALL/ERASE. A history file can
+still hold a secret that govax can't recognize, such as a password in a
+symbol assignment. Protect the history files as you protect the
+authorization file.
 
 **Encryption inside govax.** Survey 1 recommends host-level encryption
 instead of encryption inside govax, for these reasons:
@@ -1023,8 +1031,9 @@ an open or accepted finding in an appendix.
 - **System space is readable from user mode**, as it must be for
   user-mode code to run the system service vectors there. It shows
   where things are, not the data of other users (S1-12).
-- **Nothing is encrypted at rest** ([section 5](#5-data-at-rest-and-encryption)), and the command
-  histories can hold passwords (S6-9).
+- **Nothing is encrypted at rest** ([section 5](#5-data-at-rest-and-encryption)). The command
+  histories leave out the lines that govax recognizes as holding a
+  password, and no others (S6-9).
 - **A reel without a capacity has no end.** A reel that is attached
   with `/CAPACITY=0`, or with `vax.tape.capacity` set to 0, grows its
   host file for as long as a program writes to it (S3-6). Give the
@@ -1063,7 +1072,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 3 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 4 |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2395,7 +2404,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Open, guidance |
 | S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Open, guidance |
 | S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Open, guidance |
-| S6-9 | Low | The command histories keep passwords that are given on a command line | Open, guidance |
+| S6-9 | Low | The command histories keep passwords that are given on a command line | Fixed |
 
 **S6-1. Operator messages carry a user's text (Medium, fixed 2026-12-28).** The
 `$SNDOPR` service, which the REQUEST command calls and any program may
@@ -2592,7 +2601,7 @@ by address, as the pending limits do, and set a write time limit for
 the page's files. Until then, the remedy is the firewall or proxy that
 [section 6](#6-best-practices-a-deployment-that-is-safe-to-open) already recommends.
 
-**S6-9. Passwords in the command histories (Low, open, guidance).**
+**S6-9. Passwords in the command histories (Low, fixed 2026-12-28).**
 govax keeps the lines typed at the `$`, `DBG>`, and `ASM>` prompts in
 history files (`cmd/govax/history.go`), in the root for the console and
 on the volume of an account that has one. The files have mode 0600,
@@ -2603,6 +2612,15 @@ whether lines typed at the `UAF>` prompt are kept. [Section 5](#5-data-at-rest-a
 describes the risk.
 *Recommendation:* do not record a line that holds `/PASSWORD`, or
 record it with the value removed.
+*Fixed:* the probe typed 2 AUTHORIZE commands with `/PASSWORD=`, a reply
+to an INQUIRE, and a MODIFY command at the `UAF>` prompt. The history
+file held the first 3 in the clear. It did not hold the line typed at
+`UAF>`, which answers the question that the survey left open. The files
+now leave out a command with a `/PASSWORD` value, however PASSWORD is
+shortened (`holdsPassword`), and every reply to an INQUIRE
+(`dclshell.ReplyRecall`). The recall buffer of the session keeps both,
+as the buffer of VMS does. A history file that an earlier govax wrote
+loses such commands when govax first reads it.
 
 **What held.** These statements of the guide were checked against the
 code and found correct:
@@ -2676,6 +2694,7 @@ The findings as they were worked:
 | --- | --- | --- | --- |
 | S6-4 | 2026-12-28 | SHOW EDITOR displays the host lines only to a process that `ConfigAllowed` allows (`dclcmd/edit.go`) | multitest's `TestSecurity6ShowEditor` |
 | S6-1 | 2026-12-28 | OPCOM replaces the control characters of every message (`corevms/opcom.go`, `opcomLines`); the headless log indents each line of an event after the first (`cmd/govax/headless.go`, `logText`); a reported username is one word (`breakin.SafeUsername`) | multitest's `TestSecurity6OperatorText`, `TestSecurity6OperatorLog`, `TestSecurity6HeadlessLog`; corevms's `TestOpcomLines`, `TestSndopr_controlCharacters`; cmd/govax's `TestLogText`, `TestEventLogLines`; breakin's `TestSafeUsername`, `TestCheckSafeUsername` |
+| S6-9 | 2026-12-28 | The history files leave out a command with a `/PASSWORD` value and every INQUIRE reply (`cmd/govax/history.go`, `holdsPassword`, `historyRecall.AddReply`; `dclshell/recall.go`, `ReplyRecall`) | cmd/govax's `TestSecurity6HistoryPasswords`, `TestSecurity6HistoryFileCleaned`, `TestHoldsPassword` |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---
