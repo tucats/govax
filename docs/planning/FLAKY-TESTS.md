@@ -69,6 +69,14 @@ look needs the message more than anything.
   - A test made proof against load is run once against the fault it is
     there to catch (the wake-up taken out, the timer ignored): a
     rewrite that can no longer fail passes every stress.
+  - An oracle compares what was written, not where a capture's case
+    boundary fell in it: a case's output comes from the record's
+    `Settled` (SCRIPTING.md, "Oracles"). A case that ends with keys
+    typed ahead owes output that lands on either side of the next
+    case's start, as the host's load has it.
+  - A fix that changes how many tests read their data is run over all
+    of them, not the two that failed: the first `Settled` broke three
+    tape oracles that the two never touched.
   - Where only the host's clock can tell (a wait ended before its
     limit), the clock judges the rounds the host didn't hold back: a
     round at or past the limit is run again, and the fault, which makes
@@ -78,8 +86,6 @@ look needs the message more than anything.
 
 | Test | Failure | Seen | Notes |
 | --- | --- | --- | --- |
-| `internal/multitest` `TestGet190bOracle` (in `TestSystemMode`) | case V34: govax's capture began `IL V11` where VMS's has `\r\x00$ IL V11`: the prompt before the case's first line counted with the case before; again in Phase 197 subtask 4's full run, cases V27 (the prompt missing from its start) and V36 (an extra prompt at its end, the same prompt counted with the case before) | 2026-12-20 ×2 | Phase 196 subtask 11's full multitest run, beside a `TestConsoleDialogStop` failure. `TestSystemMode` passed alone. The second time it passed alone (167 s). |
-| `internal/multitest` `TestGet190Oracle` | cases G18+G19: govax wrote `C\b \bD\r%DCL-W-ABVERB` where VMS has `D\r\n\r%DCL`: the echo of a Return typed ahead to DCL lost | 2026-12-17 ×2, 2026-12-20 ×3 (Phase 196 subtasks 3, 8, and 16, full multitest runs: G18+G19 differing each time, and in subtask 3 an earlier failure whose message wasn't kept; passed alone after subtasks 8's and 16's), 2026-12-22 (Phase 202 subtask 20's full run, in `TestSystemMode`; passed alone, 143 s), 2026-12-24 (Phase 205 subtask 4's full run, alone and in `TestSystemMode`, and twice more alone: `a $GET took 31902 hundredths of a second, VMS's 264` and the like in G02, G04, G08, G10, G11, G12, G15, G21, and G11's read timed out before its line was typed; this time the cause was found: the host was idle and went to sleep while the test waited on its real-time reads, `go test` reporting 140 s of test in 9 and 14 minutes of wall clock; passed, 144 s, under `caffeinate -i`, which keeps the host awake; again that day in Phase 205 subtask 6(e)'s full run, under `caffeinate -i`, with the three test groups running at once on a 10-core host (the usual one has 18) and its load average at 11 to 15: first `go test ./internal/multitest` wrote nothing for 21 minutes, its test processes idle, and was stopped; run again at once, with the load still high, it failed alone and in `TestSystemMode` in 206 s: `G01: a $GET took 806 hundredths of a second, VMS's 296`, G11's and G05's reads timed out (`STS=%X000181B0`) before their lines were typed; it passed alone on a quiet host, 258 s; and again in Phase 205 subtask 9's full run, alone and in `TestSystemMode`, the 10-core host's load average near 7 with its own backup and indexing at work after the measurements: `"G> " not seen within 20 seconds` in one, `G25: a $GET took 92994 hundredths of a second, VMS's 801` and six more like it in the other; both passed alone, 143 s and 211 s. Two more full runs of the package that evening failed the same way or stalled, its test processes idle for minutes, the second under `caffeinate -i`: with the host's display asleep its timers ran many times late (an 8-second read took 91 s). The package passed whole, 303 s, under `caffeinate -disu`, which keeps the display awake too: the way to run it on an unattended host) | Phase 190 subtask 9, its first and fourth rounds. The carriage return a finished line owes is written; only the editor's queued `\r\n` is lost. Looked for and not found (Phase 190's doc, "Where things stand": a next look would log the driven line's writes and the capture's events with times until it fails). |
 | `internal/multitest` `TestMNT193Oracle` (in `TestSystemMode`, and on 2026-12-27 in both modes) | case G03: SHOW SYSTEM/BATCH shows the batch job's state COM where VMS's record has LEF | 2026-12-19, 2026-12-21, 2026-12-22, 2026-12-26, 2026-12-27 | The job is caught before it reaches its operator-assisted mount wait. `TestSystemMode` passed alone. |
 | `internal/console` `TestControlY_image` | "ON CONTROL_Y: output \"\", level 0, image active false; want \"done\\n\", 0, false" (`controlyimage_test.go:98`) | 2026-12-25 | Phase 205 subtask 13's full run, the console suite and the other packages together on the 10-core host. Passed alone. Its Ctrl/Y is typed from a goroutine 20 ms after the procedure is dispatched; under load that is before the procedure's `ON CONTROL_Y` is established, so DCL takes the key with nothing to run. The same timer race as `TestWait`'s and `TestControlY_levelZero`'s (under "Fixed"): the cure is a key typed on a cue, not a timer. |
 | `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
@@ -92,6 +98,27 @@ look needs the message more than anything.
 | `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
+
+- **`internal/multitest` `TestGet190Oracle`** (cases G18+G19: govax
+  had `C\b \bD\r%DCL-W-ABVERB` where VMS has `D\r\n\r%DCL`, the echo
+  of a Return typed ahead to DCL missing; 2026-12-17 to 2026-12-24, in
+  full runs) **and `TestGet190bOracle`** (V34 began `IL V11` where
+  VMS's has `\r\x00$ IL V11`, and V27 and V36 the like: a prompt
+  counted with the case before; 2026-12-20 ×2). The tests' fault, one
+  cause: a case that leaves keys typed ahead ends with output still to
+  come, which fell in the next case, in the case itself, or between
+  the two, where the record's reader dropped it. Nothing was lost at
+  the terminal. Fixed 2026-12-27 (Phase 208 subtasks 5 and 6):
+  `termscript`'s `Record.Settled` counts what a case owes with that
+  case wherever it fell, and fifteen oracles take their cases from it.
+  Reproduced with a temporary pause before each CASE statement.
+  `TestGet190Oracle`'s other messages on this list ("a $GET took 31902
+  hundredths of a second, VMS's 264", reads timed out before their keys
+  were typed, "G> " not seen within 20 seconds) were the host asleep,
+  its display asleep, or a 10-core host at a load of 11 to 15 beside
+  two other test groups: the probe's reads are timed on the host's
+  clock. Run the package under `caffeinate -disu` on an unattended
+  host; that part is the host's, and not fixed.
 
 - **`internal/corevms` `TestIdleHost_timer`, `TestIdleHost_wakeUp`**
   ("idle took 124.192625ms, want about the timer's 20 ms"; "idle took

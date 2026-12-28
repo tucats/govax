@@ -25,8 +25,10 @@ import (
 // out. SHOW TERMINAL's characteristics (G21) are the simh VAX's console's
 // own setup (OPA0: at 300 baud, no HOSTSYNC), as edt166's S01 has them:
 // they are left out, but for the command. G18 leaves C, DELETE, D, and
-// Return typed ahead for DCL, and the Return's echo comes in G19's time
-// at VMS, in G18's at govax: the two are compared as one, G18+G19.
+// Return typed ahead for DCL, and what DCL writes for them comes in
+// G19's time at VMS and in G18's, G19's, or between the two at govax,
+// as the host's load has it: each case is compared with what it owes
+// counted with it (termscript's Record.Settled).
 // get190Pending lists the cases govax can't run yet, each checked to
 // still differ.
 //
@@ -39,8 +41,8 @@ func TestGet190Oracle(t *testing.T) {
 	}
 
 	want := get190Cases(t, mustReadRecord(t, filepath.Join(get190Dir, "vax", "get190.capture")))
-	if len(want) != 27 {
-		t.Fatalf("VMS's record has %d cases after S00 (G18 and G19 as one), want 27", len(want))
+	if len(want) != 28 {
+		t.Fatalf("VMS's record has %d cases after S00, want 28", len(want))
 	}
 
 	// The host's clock, as `govax probe` runs: GT190's option A waits 3
@@ -123,18 +125,14 @@ func get190Cases(t *testing.T, rec *termscript.Record) map[string]read189Case {
 	t.Helper()
 
 	cases := map[string]read189Case{}
+	settled := rec.Settled()
 
 	for _, c := range rec.Cases {
 		if c.ID == "S00" {
 			continue
 		}
 
-		var out []byte
-		for _, p := range c.Pieces {
-			out = append(out, p.Output...)
-		}
-
-		out = get190Terminal.ReplaceAll(out, []byte("${1}*${2}"))
+		out := get190Terminal.ReplaceAll(settled[c.ID], []byte("${1}*${2}"))
 
 		var rc read189Case
 
@@ -149,15 +147,6 @@ func get190Cases(t *testing.T, rec *termscript.Record) map[string]read189Case {
 
 		rc.text = get190Elapsed.ReplaceAllString(string(out), "T=*")
 		cases[c.ID] = rc
-	}
-
-	// The Return G18 leaves typed ahead is echoed in either case's time.
-	if g18, ok := cases["G18"]; ok {
-		g19 := cases["G19"]
-		cases["G18+G19"] = read189Case{text: g18.text + g19.text, elapsed: append(g18.elapsed, g19.elapsed...)}
-
-		delete(cases, "G18")
-		delete(cases, "G19")
 	}
 
 	return cases

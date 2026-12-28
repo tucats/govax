@@ -49,6 +49,24 @@ type RecordCase struct {
 	Title  string // "" when it has none
 	Lead   []byte // what came before the case's first keys
 	Pieces []RecordPiece
+
+	// After and Early are a capture's output at the two places where no
+	// statement of the script stands between it and the case's edge:
+	// After, what came straight after the case's END CASE, before the
+	// capture's next note of anything; Early, what came straight after
+	// its CASE statement (it is the start of Lead too). They are almost
+	// always empty. A case that ends with keys still typed ahead has
+	// their echo come when the system gets to them, which may be then:
+	// see Settled. A ttprobe log's are always empty.
+	After, Early []byte
+
+	// follows is the case whose END CASE is the capture's line just
+	// before this case's CASE statement, output aside: nil when anything
+	// else is noted between the two, or for the first case. keysFirst
+	// says the case's first keys are the capture's next line after its
+	// CASE statement, output aside.
+	follows   *RecordCase
+	keysFirst bool
 }
 
 // A RecordPiece is keys sent in a case and what came after them.
@@ -96,6 +114,85 @@ func (c *RecordCase) Outputs() []string {
 	}
 
 	return out
+}
+
+// Settled is each case's output, by its id as the record writes it, with
+// the output a case left owing counted with that case wherever it fell.
+//
+// A case's output is its pieces' (what came after its keys). Most cases
+// end by waiting for the last thing the system will write, and for them
+// that is all there is to say. But a case that leaves keys typed ahead
+// (a Return after the key that ended a read, say) ends with output still
+// to come: the keys' echo, what the system does with them, another
+// prompt. Where that output falls in the record is a matter of timing,
+// not of what the system wrote. A slow line or a busy system puts it
+// after the next case's first keys; a fast one puts it in the case that
+// owes it, or in the moment after its END CASE (After), or in the moment
+// before the next case's first keys (Early). Two records of the same
+// bytes, VMS's and govax's or two runs of govax, then differ case by
+// case though nothing differs.
+//
+// Settled puts it in one place: with the case that owes it. A case has
+// its After added. And where the next case's CASE statement is the
+// capture's very next line, what that case has before the echo of its
+// first keys is moved back too: its Early, and, if its first keys are
+// the next line after its CASE statement, what its first piece's output
+// has before the line the keys typed (when they typed a line of two
+// characters or more, and it is echoed).
+//
+// Only output with no statement between it and the case's edge is moved.
+// What follows a statement outside any case, or one a case makes before
+// its first keys (a reel loaded at a simulator's console, say), is that
+// statement's doing, not owed by the case before, and stays where it is:
+// outside any case it is in no case's output.
+func (r *Record) Settled() map[string][]byte {
+	out := make(map[string][]byte, len(r.Cases))
+
+	for _, c := range r.Cases {
+		var own []byte
+		for _, p := range c.Pieces {
+			own = append(own, p.Output...)
+		}
+
+		if prev := c.follows; prev != nil {
+			owed := bytes.Clone(c.Early)
+
+			if line := c.firstLine(); line != "" && c.keysFirst {
+				if i := bytes.Index(c.Pieces[0].Output, []byte(line)); i > 0 {
+					owed = append(owed, own[:i]...)
+					own = own[i:]
+				}
+			}
+
+			out[prev.ID] = append(out[prev.ID], owed...)
+		}
+
+		out[c.ID] = append(own, c.After...)
+	}
+
+	return out
+}
+
+// firstLine is the line the case's first piece typed, without its
+// Return, when it is one a terminal echoes as typed: two characters or
+// more, none a control character; "" otherwise.
+func (c *RecordCase) firstLine() string {
+	if len(c.Pieces) == 0 {
+		return ""
+	}
+
+	line, ok := strings.CutSuffix(c.Pieces[0].Keys, "\r")
+	if !ok || len(line) < 2 {
+		return ""
+	}
+
+	for _, b := range []byte(line) {
+		if b < 0x20 || b == 0x7F {
+			return ""
+		}
+	}
+
+	return line
 }
 
 // ReadRecord reads the record at path, a ttprobe log or a capture.
@@ -207,6 +304,14 @@ func (r *Record) readCapture(text string) error {
 	var (
 		cur  *RecordCase
 		part strings.Builder // the output since the last piece began
+
+		// The output since the capture's last line that isn't output
+		// (window), and what that line was: a case's END CASE (ended is
+		// the case), a CASE statement (cur is the case), or anything
+		// else. For After, Early, follows, and keysFirst.
+		window strings.Builder
+		ended  *RecordCase
+		begun  bool
 	)
 
 	// flush puts the output gathered into the case's last piece, or its
@@ -232,13 +337,44 @@ func (r *Record) readCapture(text string) error {
 		return nil
 	}
 
+	// note is called at each line that isn't output, before the line is
+	// read: the output since the last such line is the After of the case
+	// that line ended, or the Early of the case it began. It returns the
+	// case the last line ended and whether it began one, and forgets
+	// both.
+	note := func() (after *RecordCase, early bool) {
+		b, err := DecodeCapture(window.String())
+		window.Reset()
+
+		after, early = ended, begun
+		ended, begun = nil, false
+
+		if err != nil {
+			return after, early
+		}
+
+		switch {
+		case after != nil:
+			after.After = b
+		case early && cur != nil:
+			cur.Early = b
+		}
+
+		return after, early
+	}
+
 	for _, line := range strings.SplitAfter(text, "\n") {
+		if !strings.HasPrefix(line, "#") {
+			part.WriteString(line)
+			window.WriteString(line)
+
+			continue
+		}
+
+		after, early := note()
+
 		m := captureEvent.FindStringSubmatch(strings.TrimSuffix(line, "\n"))
 		if m == nil {
-			if !strings.HasPrefix(line, "#") {
-				part.WriteString(line)
-			}
-
 			continue
 		}
 
@@ -252,13 +388,14 @@ func (r *Record) readCapture(text string) error {
 
 			c := captureCase.FindStringSubmatch(statement)
 			cur = r.start(c[1], strings.ReplaceAll(c[2], `""`, `"`))
+			cur.follows, begun = after, true
 
 		case strings.HasPrefix(statement, "END CASE "):
 			if err := flush(); err != nil {
 				return err
 			}
 
-			cur = nil
+			ended, cur = cur, nil
 
 		case word == "TYPE" || word == "KEY" || word == "SEND":
 			if err := flush(); err != nil {
@@ -266,10 +403,13 @@ func (r *Record) readCapture(text string) error {
 			}
 
 			if cur != nil {
+				cur.keysFirst = cur.keysFirst || early && len(cur.Pieces) == 0
 				cur.Pieces = append(cur.Pieces, RecordPiece{Keys: statementKeys(statement), Sent: statement})
 			}
 		}
 	}
+
+	note()
 
 	return flush()
 }

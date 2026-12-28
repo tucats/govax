@@ -110,15 +110,14 @@ func read189Cases(t *testing.T, rec *termscript.Record) map[string]read189Case {
 
 	cases := map[string]read189Case{}
 
+	settled := rec.Settled()
+
 	for _, c := range rec.Cases {
 		if c.ID == "S00" {
 			continue
 		}
 
-		var out []byte
-		for _, p := range c.Pieces {
-			out = append(out, p.Output...)
-		}
+		out := settled[c.ID]
 
 		out = read189Status.ReplaceAll(out, []byte("STATUS=*"))
 

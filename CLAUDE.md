@@ -894,7 +894,8 @@ this is the map.
   task, `corevms/hosttask.go`, and console's `hostReels`), which the
   govax connection's TAPE_LOAD uses. `record.go`'s `ReadRecord` gives a
   capture or a ttprobe `.raw` log as its cases, which the oracles
-  compare; `ttconvert.go` (`tools/ttconvert`) turns a ttprobe script
+  compare, each case's output from `Record.Settled` (what a case that
+  left keys typed ahead owes, counted with it wherever it fell); `ttconvert.go` (`tools/ttconvert`) turns a ttprobe script
   into the language. `govax probe` is `cmd/govax/probe.go` and
   `proberun.go`; multitest's `RunProbe` runs a probe at govax for an
   oracle (`TestExit175Oracle`, `testdata/exit175`, the model).

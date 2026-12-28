@@ -1500,6 +1500,20 @@ echo and DCL's prompts left out. `TestExit175Oracle`
 the probe twice, once as it stands and once with VMS's own image of its
 program sent in its place.
 
+An oracle that compares each case's whole output takes it from the
+record's `Settled`. A capture splits the output where a case begins,
+and a case that leaves keys typed ahead (a Return after the key that
+ended a read, say) ends with output still to come: the keys' echo, what
+DCL does with them, another prompt. Whether that output falls at the
+end of the case or at the start of the next depends on how fast the
+system and the line are, so two records of the same bytes can differ
+case by case. `Settled` counts it with the case that owes it, wherever
+it fell: what the capture has straight after a case's END CASE, and
+what the next case has before the echo of its first line typed, when
+the capture notes nothing else between. Output that follows a statement
+outside any case (a reel loaded at a simulator's console) is that
+statement's, and is in no case's output.
+
 Older probes were typed at simh by a Python driver,
 `testdata/tt143/ttprobe.py`, now retired. Their records are `.raw` logs
 with `#### CASE` and `#### SEND` marker lines; `ReadRecord` reads them

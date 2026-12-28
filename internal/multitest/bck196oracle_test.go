@@ -125,11 +125,10 @@ var bck196Masks = []struct {
 func bck196Cases(rec *termscript.Record) map[string]string {
 	cases := map[string]string{}
 
+	settled := rec.Settled()
+
 	for _, c := range rec.Cases {
-		var out []byte
-		for _, p := range c.Pieces {
-			out = append(out, p.Output...)
-		}
+		out := settled[c.ID]
 
 		text := string(out)
 		for _, m := range bck196Masks {

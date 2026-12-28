@@ -61,8 +61,8 @@ reproduced; the "Findings" below replace the guess.
 | 3 | sshline `TestLoginGrace`, `TestPendingLimits` | A connection the server should close, still open after 5 s (**govax**: found, S1-17) |
 | 4a | multitest `TestConsoleDialogStop` | The dialog's retry time runs out before the test types (**test**: it looked for the prompt past where it was) |
 | 4b | webline `TestWeb180Oracle`, `TestWeb180bOracle` | The dialog's shortened retry time runs out before the test types (**test**) |
-| 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** |
-| 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" |
+| 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** (it was the **test**: the echo fell between two cases of the capture, where the record's reader dropped it) |
+| 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" (**test**: subtask 5's cause, output a case owes falling on either side of the next case's start) |
 | 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early |
 | 8 | cmd/govax `TestProbeRunGovax` | No `MOUNT/SYSTEM` in either capture |
 | 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y |
@@ -379,6 +379,107 @@ condition waits have no limits).
   It is wrapped beneath now: `cut`, which closes connections to play a
   lost network, mustn't have a Chrome holding them (subtask 3).
 
+### Subtasks 5 and 6: multitest `TestGet190Oracle`, `TestGet190bOracle` (done 2026-12-27)
+
+**Verdict: test**, both, with one cause. The terminal driver loses
+nothing.
+
+*The failures.* `TestGet190Oracle`, cases G18+G19, the same every time:
+govax had `$ C\b \bD\r%DCL-W-ABVERB` where VMS's record has
+`$ C\b \bD\r\n\r%DCL-W-ABVERB`, the echo of a Return missing.
+`TestGet190bOracle`: V34 began `IL V11` where VMS's has
+`\r\x00$ IL V11`, and V27 and V36 the like, a prompt at the end of one
+case in place of the start of the next.
+
+*What Phase 190 had found.* The driver had queued the echo (the
+carriage return a finished line owes was written, and it is owed only
+after that echo), and the queue, its drain, Ctrl/O, and the capture's
+writer each keep every byte. All true, and read again here: the driver
+is one goroutine's work under one lock, the drain writes its chunks in
+order, and nothing else writes to the line.
+
+*Cause.* The bytes were in the capture. The oracle didn't read them.
+
+G18 types `AB`, Ctrl/U, `C`, DELETE, `D`, Return at a `$GET` that
+Ctrl/U ends: the rest is typed ahead for DCL. The script's keys go 50
+ms apart (SET KEYDELAY), so by the Return, DCL's prompt is long there,
+and the case's last statement, a wait for the prompt, is met at once.
+The case ends and the next begins, in microseconds, while the Return's
+echo is still on its way: it was queued when the key was typed, and a
+goroutine of its own carries it to the line. On a quiet host that
+goroutine is there first and the echo is G18's. On a busy one it can
+come a moment later:
+
+- after G19's first keys: G19's (where VMS's slow line put it, with
+  everything else DCL wrote for the line);
+- between G18's END CASE and G19's CASE, two statements with nothing
+  between them: no case's. `termscript`'s record reader dropped what no
+  case held;
+- between G19's CASE and its first keys: G19's `Lead`, which the oracle
+  left out.
+
+The oracle already compared G18 and G19 as one, for the first of these.
+The other two lost the bytes. The window is a few statements wide,
+which is why it took a full run's load, and why it was always G18, the
+one case of the probe that ends with keys still unechoed.
+
+get190b's is the same with more room. Many of its cases end with a
+Return typed ahead for DCL (a read-verify field ends at its last
+character, and the Return that follows is DCL's): DCL echoes it and
+prompts again. The second prompt needs the machine to run, so at govax
+it usually comes after the next case's first keys, as at VMS; on a busy
+host the script's goroutine is late and the prompt comes first, into
+the case before. The oracle had left out one CR LF at either end of a
+case, for the echo; the prompt it couldn't mend.
+
+*Reproduced*, with a temporary pause of 30 ms before each case's CASE
+statement is written (and the echo held back 5 ms in the drain):
+`TestGet190Oracle` failed with everything G18 owed gone, and
+`TestGet190bOracle` failed in V22, V27, and V34 with the list's very
+messages.
+
+*Fix.* Two parts, both in `internal/termscript`'s record reader.
+
+- Nothing owed is dropped. What a capture has straight after a case's
+  END CASE is the case's `After`, and what it has straight after a CASE
+  statement the case's `Early` (`RecordCase`).
+- `Record.Settled` gives each case's output with what a case owes
+  counted with that case, wherever it fell: its `After`, and, when the
+  next case's CASE statement is the capture's next line, that case's
+  `Early` and what its first piece has before the echo of the line it
+  typed. Where the output falls is a matter of timing; what was written
+  is not, and that is what an oracle compares. `TestSettled` holds it
+  over eight records that differ only in where the owed output fell.
+
+Both oracles take their cases from `Settled`. `TestGet190Oracle` no
+longer joins G18 and G19, and `TestGet190bOracle` no longer leaves out
+a CR LF at a case's ends: each case is compared whole. With the
+temporary pauses still in, both passed; without them, both passed.
+
+*Rule 4.* Thirteen more oracles in `internal/multitest` gathered a
+case's output the same way (its pieces, nothing before them): ans199,
+bck196, bck201, dev192, drv198, inc202, mag202, mnt191, ms203, read189,
+rms200, rms200b, tp197. None has failed this way, but any of their
+cases that leaves a key typed ahead could. They take `Settled` too, and
+the whole package passes (202 s). SCRIPTING.md's "Oracles" says to.
+
+*A first rule that was too broad.* `Settled` first moved everything a
+capture had between two cases, and all of a case's `Lead`, to the case
+before. Three tape oracles failed at once (ans199, drv198, rms200):
+VMS's records have the simh console's lines there ("sim> ATTACH ..."),
+written when a statement between two cases loads a reel, and those are
+no case's, which the oracles had relied on. So only output with no
+statement between it and the case's edge is owed; what follows any
+other line of the capture stays where it was. The ten oracles that
+passed either way are the reason to run them all.
+
+*Not this.* The entry's other messages ("a $GET took 31902 hundredths
+of a second, VMS's 264", reads that timed out before their keys were
+typed) were found on 2026-12-24 to be the host asleep, or its display:
+the probe's reads are timed on the host's clock, and a host that stops
+the test's timers fails them. That is the host's, and
+`caffeinate -disu` is the answer on an unattended one.
+
 ### Subtask 12: webline `TestBrowserPasteCopy`, `TestBrowserPage` (done 2026-12-27)
 
 Three failures with three causes, one in each class but the host's.
@@ -534,3 +635,9 @@ full runs have gone without it.
 - **2026-12-27, subtask 13.** The idle tests: rounds the host held back
   are run again. A first rewrite, by counting retries, passed with the
   fault put in, and was thrown away. `TestCDPLost` stays presumed fixed.
+- **2026-12-27, subtasks 5 and 6.** The two `$GET` oracles: one cause,
+  the test's. Output a case owes (the echo of keys typed ahead, DCL's
+  next prompt) falls on either side of the next case's start, or between
+  the two, where the record's reader dropped it. `Record.Settled`;
+  fifteen oracles take their cases from it. Reproduced with a pause
+  before each CASE statement.

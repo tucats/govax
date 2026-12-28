@@ -228,11 +228,10 @@ var ms203Masks = inc202Masks
 func ms203Cases(rec *termscript.Record) map[string]string {
 	cases := map[string]string{}
 
+	settled := rec.Settled()
+
 	for _, c := range rec.Cases {
-		var out []byte
-		for _, p := range c.Pieces {
-			out = append(out, p.Output...)
-		}
+		out := settled[c.ID]
 
 		text := string(out)
 		for _, m := range ms203Masks {

@@ -1,7 +1,6 @@
 package multitest_test
 
 import (
-	"bytes"
 	"path/filepath"
 	"regexp"
 	"testing"
@@ -22,9 +21,11 @@ import (
 //
 // S00 shows the VMS version and SHOW TERMINAL's characteristics, the
 // simh VAX console's own, and is left out. The capture splits the
-// output at a case's start, so a line DCL ends while CLEAN waits can
-// fall at the end of one case at govax and at the start of the next at
-// VMS: one CR LF at either end of a case is left out. E07, the last
+// output at a case's start, and many of these cases end with a Return
+// typed ahead for DCL, whose echo and whose second prompt fall at the
+// end of that case or at the start of the next as the system's and the
+// host's speed have it: each case is compared with what it owes counted
+// with it (termscript's Record.Settled). E07, the last
 // case, runs on into the probe's closing commands and, at VMS, the
 // system's shutdown: it is compared up to the first of them. V43's read
 // never ends, at VMS as at govax (Return at an ANY position sends the
@@ -109,20 +110,19 @@ var get190bPending = map[string]string{}
 // E07's read.
 var get190bClosing = regexp.MustCompile(`\r\x00\$ SET DEFAULT SYS\$LOGIN`)
 
-// get190bCases is each case's output but S00's, by case id: one CR LF
-// at either end left out, and E07's cut where the closing commands start.
+// get190bCases is each case's output but S00's, by case id, as
+// Record.Settled gives it, and E07's cut where the closing commands
+// start.
 func get190bCases(rec *termscript.Record) map[string]string {
 	cases := map[string]string{}
+	settled := rec.Settled()
 
 	for _, c := range rec.Cases {
 		if c.ID == "S00" {
 			continue
 		}
 
-		var out []byte
-		for _, p := range c.Pieces {
-			out = append(out, p.Output...)
-		}
+		out := settled[c.ID]
 
 		if c.ID == "E07" {
 			if loc := get190bClosing.FindIndex(out); loc != nil {
@@ -130,8 +130,6 @@ func get190bCases(rec *termscript.Record) map[string]string {
 			}
 		}
 
-		out = bytes.TrimPrefix(out, []byte("\r\n"))
-		out = bytes.TrimSuffix(out, []byte("\r\n"))
 		cases[c.ID] = string(out)
 	}
 
