@@ -276,6 +276,13 @@ func (l *Line) ReadKeys(timeout time.Duration) ([]byte, error) {
 		expired = t.C
 	}
 
+	return l.readKeys(expired)
+}
+
+// readKeys is ReadKeys with the wait's end given as a channel: the read
+// fails with ErrTimeout when expired receives (never, if it is nil). The
+// login dialog's, whose clock may be a test's (Config.Clock).
+func (l *Line) readKeys(expired <-chan time.Time) ([]byte, error) {
 	for {
 		l.mu.Lock()
 		held, ended := l.held, l.ended

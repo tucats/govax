@@ -2,6 +2,7 @@ package browsertest
 
 import (
 	"bytes"
+	"errors"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
@@ -423,7 +424,12 @@ func TestChromeClose(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := c.Close(); err != nil {
+	// A Chrome too slow to end when asked is killed (ErrKilled), which a
+	// loaded host brings about and is no failure of Close: what Close
+	// promises is below, that Chrome is gone and its profile with it.
+	if err := c.Close(); errors.Is(err, ErrKilled) {
+		t.Log(err)
+	} else if err != nil {
 		t.Error(err)
 	}
 

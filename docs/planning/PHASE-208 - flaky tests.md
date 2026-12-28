@@ -60,7 +60,7 @@ reproduced; the "Findings" below replace the guess.
 | 2b | webline `TestCloseServer` (new, found by subtask 2's stress) | **govax**: a connection whose upgrade isn't finished when the server closes is cut off, not told of the shutdown |
 | 3 | sshline `TestLoginGrace`, `TestPendingLimits` | A connection the server should close, still open after 5 s (**govax**: found, S1-17) |
 | 4a | multitest `TestConsoleDialogStop` | The dialog's retry time runs out before the test types (**test**: it looked for the prompt past where it was) |
-| 4b | webline `TestWeb180Oracle`, `TestWeb180bOracle` | The dialog's shortened retry time runs out before the test types |
+| 4b | webline `TestWeb180Oracle`, `TestWeb180bOracle` | The dialog's shortened retry time runs out before the test types (**test**) |
 | 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** |
 | 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" |
 | 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early |
@@ -68,7 +68,7 @@ reproduced; the "Findings" below replace the guess.
 | 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y |
 | 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait |
 | 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer |
-| 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting; Chrome slow to start |
+| 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting (**test**); a paste begun as the page connects loses its beginning (**govax**, the page's); Chrome slow to start (**harness**) |
 | 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock |
 | 14 | dclshr `TestTypeSelection` | A run across midnight |
 | 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
@@ -320,6 +320,138 @@ before the Return, the test passes with the sleep in place.
 `logInAtConsole` already did. No other test in the package takes it
 after.
 
+### Subtask 4b: webline `TestWeb180Oracle`, `TestWeb180bOracle` (done 2026-12-27)
+
+**Verdict: test**, the oracle's use of the host's clock.
+
+*The failures.* Where VMS's record has a prompt still waiting, govax
+wrote "Error reading command input / Timeout period expired": cases
+P0C, D02, K02, U0Y on the list.
+
+*Tried.* The whole package in each copy, 6 copies at a time (each copy
+runs a dozen Chromes, so the host is starved): 19 copies of 40 failed,
+among them `TestWeb180Oracle` at P0C and D02 and `TestWeb180bOracle` at
+B03 with the list's messages, and the browser's oracles
+(`TestBrowserWeb180Oracle`, `TestBrowserConn177Oracle`) the same way.
+
+*Cause.* The oracle types a record's pieces one after another at a
+dialog whose LGI_RETRY_TMO it had shortened to 2 s, so that the prompts
+VMS let time out do so within the test. A prompt's time runs from the
+prompt, whatever is typed. A case types up to seven pieces at one
+prompt, each a round trip through several goroutines (and, in the
+browser's oracles, through Chrome); on a starved host the pieces took
+over 2 s, and the dialog rightly timed out. The dialog was correct each
+time: `internal/logindialog` takes the time as an argument and has no
+clock of its own.
+
+*Fix.* The dialog's clock at a web line can be given
+(`webline.Config.Clock`; the host's when nil), and the oracle gives its
+own, which stands still. Where the record says VMS's prompt timed out
+(the piece's output has "Timeout period expired"), or that its dialog
+had ended by the next piece, the oracle waits until the server's dialog
+has had every key typed and waits for more (`oracle.settle`, by the
+line's `KeysReceived` and `DialogReading`), and then moves the clock on
+by LGI_RETRY_TMO. A prompt now times out where VMS's did and nowhere
+else, however slow the host. The oracles are quicker for it: 6 s where
+`TestWeb180Oracle` took 11 s, since no time is waited out.
+
+*A second fault, the helper's.* With the first fixed, one copy of the
+next 40 hung until the stress's limit, in the oracle's `waitFor`. It
+started a timer for its limit and then worked out a deadline from the
+clock, a moment later than the timer. Woken by the timer in that
+moment, it found its deadline not yet come and waited again, with
+nothing left to wake it. The moment is nanoseconds unless the goroutine
+is put aside between the two statements, which a starved host does. The
+limit's end is now a flag the timer sets under the lock. No other code
+in govax waits on a condition with a time limit this way (corevms's
+condition waits have no limits).
+
+*Found beside them, in the same runs.*
+
+- `TestBrowserReconnect` (not on the list): "the page's error: network:
+  Failed to load resource: net::ERR_CONNECTION_REFUSED (.../icon.svg)".
+  The browser fetches the page's icon when it pleases, and the test
+  closes its server as soon as the page is connected; a fetch after the
+  Close is refused, and the test reported it as the page's error. That
+  one refusal is now passed over there.
+- The browser tests' fake host wrapped its listener in a recording one
+  before the server saw it, so the server couldn't make it `forksafe`'s.
+  It is wrapped beneath now: `cut`, which closes connections to play a
+  lost network, mustn't have a Chrome holding them (subtask 3).
+
+### Subtask 12: webline `TestBrowserPasteCopy`, `TestBrowserPage` (done 2026-12-27)
+
+Three failures with three causes, one in each class but the host's.
+
+**"a paste of 1,000 bytes was sent at once". Verdict: test.** The test
+pasted in one call of the browser and asked `govaxTerminal.pasting()`
+in the next, to see that a long paste is sent over a while. A paste of
+1,010 bytes takes eight pieces, 16 ms apart: about 120 ms. On a starved
+host the second call came after that, the paste was over, and the test
+called a paced paste an unpaced one. The paste and the question are now
+one script in the page (`pagePasting`), so nothing can come between
+them.
+
+**"it didn't come: 882 bytes of the paste". Verdict: govax**, a fault of
+the page's, small and real.
+
+*Tried.* The test's message was made to say which bytes were missing.
+882 is 1,010 less 128: one whole piece of the paste, and the first. The
+server's reader and `Line.deliver` were read and lose nothing.
+
+*Cause.* The page sends nothing until its socket is open
+(`Connection.send`), and a paste is sent in pieces over a while. A
+paste begun while the page was still connecting had its first pieces
+dropped and its later ones sent: the host got a text without its
+beginning. The test's host hands a session over when the *server* has
+the connection, which is before the page knows its socket is open; on a
+starved host the page's paste came in that gap. A person can do the
+same by pasting just after the Return that logs in again, or on a slow
+network.
+
+*Fix.* A paste made while the page isn't connected is not sent at all
+(`main.js`'s `pasteText`), as keys typed then are not: nothing is
+better than a text without its beginning, which a program would read
+as whole. The test now makes the case: it ends the session, and in
+one script presses Return (which connects again) and pastes, and
+expects no paste and a new connection that gets the Return and what is
+typed afterwards and nothing else. That part fails on the old page
+("connecting, pasting true"). The test's host also now waits for the
+page's first message, its size, before it hands a session to a test,
+so no test types before the page can send. USERS-GUIDE.md's paragraph
+on paste says it.
+
+**"Chrome didn't open its DevTools port in 30s". Verdict: harness.**
+
+*Tried.* The whole package in each copy, 6 at a time, starts some 80
+Chromes at once: 6 copies of 40 failed this way in one burst, some with
+nothing from Chrome yet, others with Chrome's "DevTools listening on
+ws://..." line already written. Ninety Chromes started at once from one
+test (temporary): the slowest took 11 s, and in 36 of 90 the file
+`DevToolsActivePort`, which `browsertest` waited for, came over 0.2 s
+after that line, 5 s after in one.
+
+*Cause.* Chrome says where its port is twice, on its standard error and
+then in a file, and on a busy host the file lags. The harness read only
+the file, and gave a start 30 s.
+
+*Fix.* `browsertest` takes the port from whichever comes first
+(`devToolsListening`, held by `TestDevToolsListening`), and gives a
+start 2 minutes: the limit is there to end a wait for a Chrome that
+will never start. After it, 40 copies of the whole package passed, one
+of them taking 81 s where the others take 45. Eight copies at a time
+(some hundred Chromes at once) is past what the harness is built for:
+one copy of 48 failed there with "Page.navigate: no answer in 30s". A
+full run of govax's tests starts a third as many, and that limit was
+left as it is.
+
+*`TestChromeClose`.* Its "Chrome didn't end when asked, and was killed"
+(seen once in subtask 3's stress) is the same kind. `Close` gives a
+Chrome 10 s to end and then kills it, and says so with `ErrKilled`,
+which every other test logs and passes over. This test called it a
+failure. It now holds what `Close` promises either way: Chrome gone,
+the profile removed, a second `Close` harmless.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -343,3 +475,12 @@ after.
 - **2026-12-27, subtask 3b.** sshline's Serve after Close, as webline's.
 - **2026-12-27, subtask 4a.** `TestConsoleDialogStop`: the test's own
   order, fixed. The web oracles (4b) are next.
+- **2026-12-27, subtask 4b.** The web oracles reproduced with the whole
+  package six times over, and given a clock of their own; a hang in the
+  oracle's timed wait found and fixed on the way.
+- **2026-12-27, subtask 12.** `TestBrowserPasteCopy`: the test asked in
+  two calls what is one moment; and the page sent a paste begun while
+  connecting without its beginning, which it no longer sends at all.
+  Chrome's start: `browsertest` reads the port from either place Chrome
+  gives it and waits 2 minutes. Committed with 4b, since both changed
+  `browser_test.go`.

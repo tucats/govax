@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -86,7 +87,17 @@ func FindChrome() (string, error) {
 }
 
 // chromeStartTimeout is how long Chrome has to open its debugging port.
-const chromeStartTimeout = 30 * time.Second
+// A Chrome alone starts in half a second; ninety started at once on an
+// 18-core host took up to 11 seconds each, and beside a full run of
+// govax's tests one has taken over 30. The limit is there to end a wait
+// for a Chrome that will never start, so it is generous.
+const chromeStartTimeout = 2 * time.Minute
+
+// devToolsListening matches the line Chrome writes to its standard error
+// when its debugging port is open, which gives the port and the
+// browser's WebSocket path. The line's end is matched too, so that a
+// line Chrome is still writing isn't taken for a whole one.
+var devToolsListening = regexp.MustCompile(`DevTools listening on ws://[^:/\s]+:(\d+)(/\S+)\r?\n`)
 
 // StartChrome starts Chrome with a page attached, at about:blank.
 func StartChrome(opts Options) (*Chrome, error) {
@@ -286,9 +297,12 @@ func (c *Chrome) measureFrame(width, height int) error {
 	return c.Resize(width, height)
 }
 
-// devToolsPort waits for Chrome to write DevToolsActivePort in its
-// profile: the port on one line, the browser's WebSocket path on the
-// next.
+// devToolsPort waits for Chrome to say where its debugging port is, and
+// gives the port's address and the browser's WebSocket path. Chrome says
+// it twice: in a line on its standard error (devToolsListening), and in
+// the file DevToolsActivePort in its profile, the port on one line and
+// the path on the next. Whichever comes first is used: on a busy host
+// Chrome writes the file seconds after the line.
 func (c *Chrome) devToolsPort() (address, path string, err error) {
 	file := filepath.Join(c.profile, "DevToolsActivePort")
 	deadline := time.Now().Add(chromeStartTimeout)
@@ -300,6 +314,12 @@ func (c *Chrome) devToolsPort() (address, path string, err error) {
 				if _, err := strconv.Atoi(strings.TrimSpace(lines[0])); err == nil {
 					return "127.0.0.1:" + strings.TrimSpace(lines[0]), strings.TrimSpace(lines[1]), nil
 				}
+			}
+		}
+
+		if data, err := os.ReadFile(c.logFile); err == nil {
+			if m := devToolsListening.FindSubmatch(data); m != nil {
+				return "127.0.0.1:" + string(m[1]), string(m[2]), nil
 			}
 		}
 

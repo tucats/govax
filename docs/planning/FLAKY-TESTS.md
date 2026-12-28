@@ -51,17 +51,26 @@ look needs the message more than anything.
     doesn't come when the test is stressed alone: `tools/flake -run .`.
   - A test that waits for output "from here on" takes "here" before it
     types the key that brings the output, not after.
+  - A test of something that times out gives it a clock of the test's
+    own and moves it where the timeout is meant, in place of a short
+    timeout on the host's clock that a slow host can outlast.
+  - A wait with a limit ends on a flag its timer sets, not on a deadline
+    compared with the clock after the timer was started.
   - A timing allowance (a keep-alive, a CPU time bound) has room for a
     goroutine stalled tens of milliseconds.
+  - Two calls of the browser are not one moment: what must be seen
+    together (a paste, and that the page is pasting) is asked in one
+    script.
+  - The server has a connection before the page knows that its socket
+    is open. A browser test types when the page can send (its first
+    message has come), not when the server has the line.
+  - A failure's message says what would tell its causes apart (which
+    bytes, how many, the same up to where), before the next failure.
 
 ## Open
 
 | Test | Failure | Seen | Notes |
 | --- | --- | --- | --- |
-| `internal/webline` `TestBrowserPasteCopy` | "it didn't come: 882 bytes of the paste" (2026-12-15); "a paste of 1,000 bytes was sent at once" (2026-12-16, `browser_test.go:1335`, the pacing check); the 2026-12-19 messages weren't kept (failed after 9.3 s, 14.8 s, and 17.0 s); "a paste of 1,000 bytes was sent at once" again (2026-12-20, `browser_test.go:1337`, after 6.9 s); "it didn't come: 882 bytes of the paste" again (2026-12-20, `browser_test.go:1340`, after 14.4 s, and again after 17.6 s in a later full run; passed alone ×2); "a paste of 1,000 bytes was sent at once" (2026-12-21, `browser_test.go:1337`, after 7.6 s, Phase 200 subtask 9f's full run; passed alone) | 2026-12-15, 2026-12-16, 2026-12-19 ×3, 2026-12-20 ×3, 2026-12-21 | The most frequent. Passes alone every time and in whole-package runs (8 clean on 2026-12-15). |
-| `internal/webline` `TestBrowserPage` | "Chrome didn't open its DevTools port in 30s" | 2026-12-15 | Same run as a `TestBrowserPasteCopy` failure (the Go 1.26.12 toolchain check). Passed alone ×3 and in 8 whole-package runs. |
-| `internal/webline` `TestWeb180Oracle` | case P0C: govax wrote "Error reading command input / Timeout period expired" after `Password: ` (2026-12-14); case D02, after `<DEL>` (2026-12-15); case K02, piece 3 (TYPE "W180"), the same timeout after `Password: ` (2026-12-20); case U0Y, piece 3 (KEY CTRL/Y), the same timeout where VMS wrote nothing (2026-12-20, Phase 199 subtask 7's full run; passed alone) | 2026-12-14, 2026-12-15, 2026-12-20 ×2 | The first with Phase 182's Chrome tests new in the package; the second in a webline run right after a full suite. The dialog's retry window is `oracleRetry`, 2 s. 8 whole-package runs clean afterwards under go1.26.12 and go1.26.0. |
-| `internal/webline` `TestWeb180bOracle` | failed after 9.0 s; only the FAIL line was kept | 2026-12-19 | Phase 195 subtask 5's full run. Passed alone ×3 and in a whole-package run. Likely `TestWeb180Oracle`'s cause, the dialog's retry window under load. |
 | `internal/multitest` `TestGet190bOracle` (in `TestSystemMode`) | case V34: govax's capture began `IL V11` where VMS's has `\r\x00$ IL V11`: the prompt before the case's first line counted with the case before; again in Phase 197 subtask 4's full run, cases V27 (the prompt missing from its start) and V36 (an extra prompt at its end, the same prompt counted with the case before) | 2026-12-20 ×2 | Phase 196 subtask 11's full multitest run, beside a `TestConsoleDialogStop` failure. `TestSystemMode` passed alone. The second time it passed alone (167 s). |
 | `internal/multitest` `TestGet190Oracle` | cases G18+G19: govax wrote `C\b \bD\r%DCL-W-ABVERB` where VMS has `D\r\n\r%DCL`: the echo of a Return typed ahead to DCL lost | 2026-12-17 ×2, 2026-12-20 ×3 (Phase 196 subtasks 3, 8, and 16, full multitest runs: G18+G19 differing each time, and in subtask 3 an earlier failure whose message wasn't kept; passed alone after subtasks 8's and 16's), 2026-12-22 (Phase 202 subtask 20's full run, in `TestSystemMode`; passed alone, 143 s), 2026-12-24 (Phase 205 subtask 4's full run, alone and in `TestSystemMode`, and twice more alone: `a $GET took 31902 hundredths of a second, VMS's 264` and the like in G02, G04, G08, G10, G11, G12, G15, G21, and G11's read timed out before its line was typed; this time the cause was found: the host was idle and went to sleep while the test waited on its real-time reads, `go test` reporting 140 s of test in 9 and 14 minutes of wall clock; passed, 144 s, under `caffeinate -i`, which keeps the host awake; again that day in Phase 205 subtask 6(e)'s full run, under `caffeinate -i`, with the three test groups running at once on a 10-core host (the usual one has 18) and its load average at 11 to 15: first `go test ./internal/multitest` wrote nothing for 21 minutes, its test processes idle, and was stopped; run again at once, with the load still high, it failed alone and in `TestSystemMode` in 206 s: `G01: a $GET took 806 hundredths of a second, VMS's 296`, G11's and G05's reads timed out (`STS=%X000181B0`) before their lines were typed; it passed alone on a quiet host, 258 s; and again in Phase 205 subtask 9's full run, alone and in `TestSystemMode`, the 10-core host's load average near 7 with its own backup and indexing at work after the measurements: `"G> " not seen within 20 seconds` in one, `G25: a $GET took 92994 hundredths of a second, VMS's 801` and six more like it in the other; both passed alone, 143 s and 211 s. Two more full runs of the package that evening failed the same way or stalled, its test processes idle for minutes, the second under `caffeinate -i`: with the host's display asleep its timers ran many times late (an 8-second read took 91 s). The package passed whole, 303 s, under `caffeinate -disu`, which keeps the display awake too: the way to run it on an unattended host) | Phase 190 subtask 9, its first and fourth rounds. The carriage return a finished line owes is written; only the editor's queued `\r\n` is lost. Looked for and not found (Phase 190's doc, "Where things stand": a next look would log the driven line's writes and the capture's events with times until it fails). |
 | `internal/multitest` `TestMNT193Oracle` (in `TestSystemMode`, and on 2026-12-27 in both modes) | case G03: SHOW SYSTEM/BATCH shows the batch job's state COM where VMS's record has LEF | 2026-12-19, 2026-12-21, 2026-12-22, 2026-12-26, 2026-12-27 | The job is caught before it reaches its operator-assisted mount wait. `TestSystemMode` passed alone. |
@@ -77,6 +86,37 @@ look needs the message more than anything.
 | `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
+
+- **`internal/webline` `TestBrowserPasteCopy`** ("a paste of 1,000
+  bytes was sent at once"; "it didn't come: 882 bytes of the paste";
+  2026-12-15 to 2026-12-21, the most frequent on the list). Two causes.
+  The first message was the test's fault: it asked whether the page was
+  pasting in a second call of the browser, after a paste of 120 ms was
+  over on a slow host; the paste and the question are one script now.
+  The second was the page's: a paste begun before the page's socket was
+  open lost its first 128 bytes and sent the rest. A paste made while
+  the page isn't connected is now not sent (`main.js`'s `pasteText`),
+  and the test makes the case. Fixed 2026-12-27 (Phase 208 subtask 12).
+
+- **`internal/webline` `TestBrowserPage`** ("Chrome didn't open its
+  DevTools port in 30s"; 2026-12-15, and any browser test under
+  `tools/flake -run . -p 6`). The harness's fault: Chrome writes its
+  port's file seconds after it says the port is open on a busy host, and
+  30 s is too little for a Chrome started among eighty. `browsertest`
+  reads either and waits 2 minutes. Fixed 2026-12-27 (Phase 208 subtask
+  12).
+
+- **`internal/webline` `TestWeb180Oracle`, `TestWeb180bOracle`** (govax
+  wrote "Error reading command input / Timeout period expired" where
+  VMS's record has a prompt waiting: cases P0C, D02, K02, U0Y;
+  2026-12-14 to 2026-12-21). The test's fault: the oracle ran the dialog
+  on the host's clock with LGI_RETRY_TMO shortened to 2 s, and a starved
+  host took longer than that to type a case's pieces at one prompt.
+  Fixed 2026-12-27 (Phase 208 subtask 4b): the dialog's clock is the
+  oracle's own (`webline.Config.Clock`), moved only where the record
+  says VMS timed out. Reproduced with `tools/flake -run . -p 6` on the
+  whole package. The oracle's `waitFor` could also hang for good (a
+  deadline worked out after its timer was started); fixed with it.
 
 - **`internal/multitest` `TestConsoleDialogStop`** ("the budget of
   1m0s passed: no "Username: ""; 2026-12-15, 2026-12-20). The test's

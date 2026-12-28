@@ -81,6 +81,12 @@ type Config struct {
 	// connection's goroutine, within LoginGrace.
 	Dialog func(line *Line) (username string, err error)
 
+	// Clock, if not nil, is the login dialog's clock in place of the
+	// host's: a test's, which moves the time by hand, so that a prompt
+	// times out when the test means it to and never because the host was
+	// slow.
+	Clock Clock
+
 	// Connected, if not nil, is told of each terminal connection's line as
 	// its connection begins, before the dialog: a test harness's (the
 	// lines a page's connections make, logged in or not). It runs on the
@@ -143,6 +149,30 @@ type Config struct {
 	LoginGrace           time.Duration
 	MaxPending           int
 	MaxPendingPerAddress int
+}
+
+// Clock is the time as the login dialog sees it (Config.Clock).
+type Clock interface {
+	// Now is the time.
+	Now() time.Time
+
+	// After returns a channel that receives the time once d has passed.
+	After(d time.Duration) <-chan time.Time
+}
+
+// hostClock is the host's clock, the dialog's when Config.Clock is nil.
+type hostClock struct{}
+
+func (hostClock) Now() time.Time                         { return time.Now() }
+func (hostClock) After(d time.Duration) <-chan time.Time { return time.After(d) }
+
+// clock is the login dialog's clock.
+func (s *Server) clock() Clock {
+	if s.cfg.Clock != nil {
+		return s.cfg.Clock
+	}
+
+	return hostClock{}
 }
 
 // Server is a web listener (doc.go).

@@ -30,12 +30,24 @@ func (s *Server) runDialog(line *Line) (string, error) {
 		RetryTimeout: s.cfg.RetryTimeout,
 	})
 
+	clock := s.clock()
+
 	for {
-		keys, err := line.ReadKeys(untilDeadline(d))
+		// The read waits for keys until the dialog's next timeout, by the
+		// dialog's clock.
+		var expired <-chan time.Time
+
+		if deadline := d.Deadline(); !deadline.IsZero() {
+			// One already past waits not at all, so the tick comes at
+			// once.
+			expired = clock.After(max(deadline.Sub(clock.Now()), time.Nanosecond))
+		}
+
+		keys, err := line.readKeys(expired)
 
 		switch {
 		case err == ErrTimeout:
-			if name, over, err := s.afterStep(line, d, d.Tick(time.Now())); over {
+			if name, over, err := s.afterStep(line, d, d.Tick(clock.Now())); over {
 				return name, err
 			}
 
@@ -46,7 +58,7 @@ func (s *Server) runDialog(line *Line) (string, error) {
 
 		for i, b := range keys {
 			idle := d.State() == logindialog.Idle
-			step := d.Key(b, time.Now())
+			step := d.Key(b, clock.Now())
 
 			if idle && d.State() != logindialog.Idle {
 				// The dialog has begun: its own timers limit each prompt,
@@ -72,18 +84,6 @@ func (s *Server) runDialog(line *Line) (string, error) {
 	}
 }
 
-// untilDeadline is how long a read may wait for keys before the dialog's
-// next timeout (0, for ever, when it has none); one already past waits
-// not at all, so the tick comes at once.
-func untilDeadline(d *logindialog.Dialog) time.Duration {
-	deadline := d.Deadline()
-	if deadline.IsZero() {
-		return 0
-	}
-
-	return max(time.Until(deadline), time.Nanosecond)
-}
-
 // check writes the step that asks for a check, checks the username and
 // password through the Checker (with none, nothing logs in), gives the
 // dialog the keys typed meanwhile (after, then any that came during the
@@ -97,7 +97,7 @@ func (s *Server) check(line *Line, d *logindialog.Dialog, step logindialog.Step,
 		ok = s.cfg.Checker.Check(a.Username, line.Address(), a.Password)
 	}
 
-	now := time.Now()
+	now := s.clock().Now()
 
 	for _, b := range append(after, line.takeKeys()...) {
 		d.Key(b, now)

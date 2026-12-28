@@ -35,12 +35,83 @@ import (
 //     the page will.
 //
 // The records' timings aren't kept: the pieces are typed one after
-// another, and govax's LGI_RETRY_TMO is shortened (oracleRetry) so that
-// a prompt left unanswered times out within the test.
+// another. The dialog's clock is the oracle's own (oracleClock), which
+// stands still but where the record says VMS's prompt timed out, or its
+// dialog ended while it waited: there the oracle moves the clock on by
+// LGI_RETRY_TMO (oracleRetry). So a prompt times out where VMS's did and
+// nowhere else, however slow the host. (With the host's clock and a
+// shortened LGI_RETRY_TMO, a loaded host that took longer than it to
+// type a case's keys timed the prompt out: "Error reading command
+// input" where VMS wrote nothing, docs/planning/PHASE-208 - flaky
+// tests.md, subtask 4b.)
 
-// oracleRetry is the oracle's LGI_RETRY_TMO: long enough for a case's
-// keys to be typed, short enough for a timeout to come soon.
-const oracleRetry = 2 * time.Second
+// oracleRetry is the oracle's LGI_RETRY_TMO.
+const oracleRetry = 20 * time.Second
+
+// oracleLimit is how long the oracle waits for anything that is to
+// come: a bound for a failure to be reported in, never reached when the
+// dialog does as the record says.
+const oracleLimit = 30 * time.Second
+
+// timedOut is what the dialog writes when a prompt times out.
+const timedOut = "\r\nError reading command input\r\nTimeout period expired"
+
+// oracleClock is the dialog's clock in a replay (Config.Clock): the time
+// stands still until Advance moves it.
+type oracleClock struct {
+	mu      sync.Mutex
+	now     time.Time
+	waiters []clockWaiter
+}
+
+// clockWaiter is an After not yet due.
+type clockWaiter struct {
+	at time.Time
+	ch chan time.Time
+}
+
+func newOracleClock() *oracleClock {
+	return &oracleClock{now: time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)}
+}
+
+func (c *oracleClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.now
+}
+
+func (c *oracleClock) After(d time.Duration) <-chan time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	ch := make(chan time.Time, 1)
+	c.waiters = append(c.waiters, clockWaiter{c.now.Add(d), ch})
+
+	return ch
+}
+
+// Advance moves the time on by d, and tells every After that is due.
+func (c *oracleClock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.now = c.now.Add(d)
+
+	var waiting []clockWaiter
+
+	for _, w := range c.waiters {
+		if w.at.After(c.now) {
+			waiting = append(waiting, w)
+
+			continue
+		}
+
+		w.ch <- c.now
+	}
+
+	c.waiters = waiting
+}
 
 // vaxAnnouncement is the simh VAX's SYS$ANNOUNCE as its dialog showed it.
 const vaxAnnouncement = "        Welcome to OpenVMS (TM) VAX Operating System, Version V7.1    "
@@ -95,7 +166,7 @@ func runOracleWith(t *testing.T, probe string, only []string, cutLast string, di
 	}
 
 	logins := make(chan string, 1)
-	o := &oracle{t: t, logins: logins, state: inSession, dial: dial}
+	o := &oracle{t: t, logins: logins, state: inSession, dial: dial, clock: newOracleClock()}
 
 	checker, err := breakin.New(breakin.Config{
 		Delay: time.Millisecond,
@@ -123,6 +194,12 @@ func runOracleWith(t *testing.T, probe string, only []string, cutLast string, di
 		Checker:      checker,
 		Announcement: func() string { return vaxAnnouncement },
 		RetryTimeout: oracleRetry,
+		Clock:        o.clock,
+		Connected: func(l *Line) {
+			o.mu.Lock()
+			o.dialogLine = l
+			o.mu.Unlock()
+		},
 		Login: func(l *Line) error {
 			o.mu.Lock()
 			o.line = l
@@ -187,9 +264,59 @@ type oracle struct {
 	// dial makes a connection.
 	dial func(o *oracle) oracleConn
 
-	mu     sync.Mutex // over client and line, which Login reaches
+	// clock is the dialog's clock, which the oracle moves.
+	clock *oracleClock
+
+	// sent is how many bytes of keys have been typed at the connection.
+	sent int64
+
+	mu     sync.Mutex // over client and the lines, which the server reaches
 	client oracleConn
 	line   *Line // the last login's line
+
+	// dialogLine is the present connection's line at the server, nil
+	// until the server has it.
+	dialogLine *Line
+}
+
+// settle waits until the server has dealt with every key typed at the
+// present connection: its dialog has had them all and waits for more
+// (what it wrote for them is on its way), or the line has hung up or
+// logged in. It reports whether the dialog still waits for keys.
+//
+// The clock is moved only after this: a timeout that came while keys
+// were still on their way would be taken before them.
+func (o *oracle) settle() bool {
+	deadline := time.Now().Add(oracleLimit)
+
+	for time.Now().Before(deadline) {
+		o.mu.Lock()
+		line := o.dialogLine
+		o.mu.Unlock()
+
+		switch {
+		case line == nil:
+			// The connection isn't the server's yet.
+		case line.HungUp() || line.Username() != "":
+			return false
+		case line.KeysReceived() >= o.sent && line.DialogReading():
+			return true
+		}
+
+		time.Sleep(time.Millisecond)
+	}
+
+	o.t.Error("the dialog didn't come to wait for keys")
+
+	return false
+}
+
+// timeOut moves the dialog's clock past its timeout, once the dialog
+// has had every key typed and waits.
+func (o *oracle) timeOut() {
+	if o.settle() {
+		o.clock.Advance(oracleRetry)
+	}
 }
 
 // oracleConn is a connection the oracle types at: a WebSocket of its own
@@ -261,7 +388,9 @@ func (o *oracle) piece(p termscript.RecordPiece, want []byte) error {
 	if o.state == inDialog && starts && o.client.wrote() {
 		// VMS's dialog had ended, its console left with no dialog: govax's
 		// line must have hung up, or do so once its timer runs out.
-		if !o.client.waitClosed(oracleRetry + 3*time.Second) {
+		o.timeOut()
+
+		if !o.client.waitClosed(oracleLimit) {
 			return fmt.Errorf("the record starts a new dialog, but govax's line is still up, having written %q",
 				o.client.take())
 		}
@@ -270,6 +399,14 @@ func (o *oracle) piece(p termscript.RecordPiece, want []byte) error {
 	}
 
 	if o.state == idle {
+		// The last connection's line is forgotten before the next is
+		// made: settle waits for the server to have the new one.
+		o.mu.Lock()
+		o.dialogLine = nil
+		o.mu.Unlock()
+
+		o.sent = 0
+
 		c := o.dial(o)
 
 		o.mu.Lock()
@@ -280,6 +417,13 @@ func (o *oracle) piece(p termscript.RecordPiece, want []byte) error {
 	}
 
 	o.client.send(keys)
+	o.sent += int64(len(keys))
+
+	// VMS's prompt timed out in this piece: govax's does when its clock
+	// says so, after the piece's keys.
+	if bytes.Contains(want, []byte(timedOut)) {
+		o.timeOut()
+	}
 
 	got := o.client.collect(len(want))
 
@@ -424,7 +568,7 @@ func (c *oracleClient) send(keys string) {
 // beyond them), the connection ends, or a timeout's time has passed, and
 // takes what came.
 func (c *oracleClient) collect(n int) []byte {
-	limit := oracleRetry + 3*time.Second
+	limit := oracleLimit
 	if n == 0 {
 		limit = 150 * time.Millisecond
 	}
@@ -440,20 +584,27 @@ func (c *oracleClient) collect(n int) []byte {
 
 // waitFor waits until cond (checked under mu), the connection's end, or
 // limit.
+//
+// The limit's end is a flag its timer sets under mu, not a time compared
+// with the clock: a deadline worked out after the timer was started is a
+// little later than the timer, and a waiter woken by the timer in
+// between saw that its time wasn't up, and waited again with nothing
+// left to wake it.
 func (c *oracleClient) waitFor(limit time.Duration, cond func() bool) bool {
+	expired := false
+
 	timer := time.AfterFunc(limit, func() {
 		c.mu.Lock()
+		expired = true
 		c.more.Broadcast()
 		c.mu.Unlock()
 	})
 	defer timer.Stop()
 
-	deadline := time.Now().Add(limit)
-
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	for !cond() && !c.ended && time.Now().Before(deadline) {
+	for !cond() && !c.ended && !expired {
 		c.more.Wait()
 	}
 

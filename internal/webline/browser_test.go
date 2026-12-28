@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tucats/govax/internal/browsertest"
+	"github.com/tucats/govax/internal/forksafe"
 	"github.com/tucats/govax/internal/testproc"
 	"github.com/tucats/govax/internal/vtscreen"
 	"github.com/tucats/govax/internal/webline"
@@ -72,7 +73,10 @@ func newFakeHost(t *testing.T) *fakeHost {
 
 	h.srv = srv
 
-	go func() { _ = srv.Serve(recordingListener{l, h}) }()
+	// The listener is forksafe's under the recording one, which the
+	// server can't wrap for itself: no Chrome started beside this test
+	// inherits a connection that cut means to close.
+	go func() { _ = srv.Serve(recordingListener{forksafe.Listener(l), h}) }()
 
 	t.Cleanup(func() { _ = srv.Close() })
 
@@ -131,6 +135,20 @@ func (h *fakeHost) session(t *testing.T) *hostSession {
 			s.keys.Write(k)
 			s.mu.Unlock()
 		}, nil)
+
+		// The server has the connection before the page knows that its
+		// socket is open, and the page sends nothing until then: a key
+		// typed at once would be dropped. The page's first message, sent
+		// when its socket opens, is its size.
+		deadline := time.Now().Add(10 * time.Second)
+
+		for columns, _ := l.Size(); columns == 0 && !l.HungUp(); columns, _ = l.Size() {
+			if time.Now().After(deadline) {
+				t.Fatal("the page's connection didn't open")
+			}
+
+			time.Sleep(time.Millisecond)
+		}
 
 		return s
 	case <-time.After(10 * time.Second):
@@ -825,7 +843,9 @@ func TestBrowserFrame(t *testing.T) {
 	}
 
 	eventually(t, func() string { return fmt.Sprintf("%+v", settingsOf(t, b)) },
-		func() bool { return settingsOf(t, b) == pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1<CR>"} })
+		func() bool {
+			return settingsOf(t, b) == pageSettings{FontSize: 17, Bell: "none", Answerback: "ANS 1<CR>"}
+		})
 
 	// A larger font is a smaller screen, and the line hears of it.
 	eventually(t, func() string { return fmt.Sprintf("the screen at 17 pixels: %v", pageSize(t, b)) },
@@ -1298,12 +1318,26 @@ func TestBrowserSize(t *testing.T) {
 func pagePaste(t *testing.T, b browsertest.Browser, text string) {
 	t.Helper()
 
-	js := fmt.Sprintf(`(() => { const dt = new DataTransfer(); dt.setData("text/plain", %q);
-		document.querySelector("#input").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true})); })()`, text)
+	pagePasting(t, b, text)
+}
 
-	if err := b.Evaluate(js, nil); err != nil {
+// pagePasting is pagePaste, and reports whether the page was still
+// sending the paste when its paste event had been handled: asked in the
+// same script as the paste, since a second question takes a round trip
+// to the browser, which on a loaded host outlasts a short paste.
+func pagePasting(t *testing.T, b browsertest.Browser, text string) bool {
+	t.Helper()
+
+	js := fmt.Sprintf(`(() => { const dt = new DataTransfer(); dt.setData("text/plain", %q);
+		document.querySelector("#input").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
+		return govaxTerminal.pasting(); })()`, text)
+
+	var pasting bool
+	if err := b.Evaluate(js, &pasting); err != nil {
 		t.Fatal(err)
 	}
+
+	return pasting
 }
 
 // TestBrowserPasteCopy: a paste is typed at a typist's pace, its line
@@ -1331,14 +1365,21 @@ func TestBrowserPasteCopy(t *testing.T) {
 
 	start := time.Now()
 
-	pagePaste(t, b, text.String())
-
-	if pageString(t, b, "String(govaxTerminal.pasting())") != "true" {
+	if !pagePasting(t, b, text.String()) {
 		t.Error("a paste of 1,000 bytes was sent at once")
 	}
 
-	eventually(t, func() string { return fmt.Sprintf("%d bytes of the paste", len(s.received())) },
-		func() bool { return s.received() == want.String() })
+	eventually(t, func() string {
+		got, want := s.received(), want.String()
+
+		at := 0
+		for at < len(got) && at < len(want) && got[at] == want[at] {
+			at++
+		}
+
+		return fmt.Sprintf("%d bytes of the paste's %d, the same up to byte %d; the page sent %s bytes",
+			len(got), len(want), at, pageString(t, b, "String(govaxTerminal.sent().end)"))
+	}, func() bool { return s.received() == want.String() })
 
 	if took := time.Since(start); took < 7*30*time.Millisecond {
 		t.Errorf("1,000 bytes pasted in %v", took)
@@ -1387,6 +1428,41 @@ func TestBrowserPasteCopy(t *testing.T) {
 
 	if copied != "$ dir\n  file.txt" {
 		t.Errorf("the copy: %q", copied)
+	}
+
+	// A paste made while the page is still connecting is dropped whole,
+	// as keys typed then are. The page sends nothing until its socket is
+	// open, so a paste that began before then arrived without its first
+	// chunk (this test's "882 bytes of the paste" on a loaded host, when
+	// the browser was slower to open its socket than the test to paste).
+	// Return after the session's end connects again, and the paste comes
+	// in the same script, before the socket can have opened.
+	s.line.HangUp()
+	eventually(t, func() string { return pageString(t, b, "govaxTerminal.connection()") },
+		func() bool { return pageString(t, b, "govaxTerminal.connection()") == "loggedout" })
+
+	during := pageString(t, b, fmt.Sprintf(`(() => {
+		const input = document.querySelector("#input");
+		input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", code: "Enter", bubbles: true, cancelable: true}));
+		const state = govaxTerminal.connection();
+		const dt = new DataTransfer(); dt.setData("text/plain", %q);
+		input.dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
+		return state + ", pasting " + govaxTerminal.pasting(); })()`, text.String()))
+	if during != "connecting, pasting false" {
+		t.Errorf("a paste as the page connected: %s; want connecting, pasting false", during)
+	}
+
+	next := h.session(t)
+
+	if err := b.Type("Z"); err != nil {
+		t.Fatal(err)
+	}
+
+	eventually(t, func() string { return fmt.Sprintf("%d bytes after the connection: %.40q", len(next.received()), next.received()) },
+		func() bool { return strings.HasSuffix(next.received(), "Z") })
+
+	if got := next.received(); got != "\rZ" {
+		t.Errorf("the new connection was sent %d bytes, %.40q; want the Return and the Z", len(got), got)
 	}
 
 	browsertest.NoErrors(t, b)
@@ -1535,7 +1611,16 @@ func TestBrowserReconnect(t *testing.T) {
 		t.Errorf("after the shutdown the connection is %s", got)
 	}
 
-	browsertest.NoErrors(t, b)
+	// The browser fetches the page's icon when it pleases. A fetch that
+	// came after the server's Close above was refused, which is the
+	// test's doing and no fault of the page's.
+	for _, e := range b.Errors() {
+		if strings.Contains(e, "ERR_CONNECTION_REFUSED") && strings.Contains(e, "/icon.svg") {
+			continue
+		}
+
+		t.Errorf("the page's error: %s", e)
+	}
 
 	// With the server gone, Return finds no one: the connection is lost
 	// (and the browser reports the refusal, the one error allowed).

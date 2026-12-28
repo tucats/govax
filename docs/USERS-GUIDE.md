@@ -2104,7 +2104,8 @@ read yet; each line's end is a Return. Control characters in the pasted
 text other than Tab are left out, since a text copied from a web page
 can hide them, and one such as Ctrl/Y would act as if typed. Any key
 pressed during a paste stops it, and the rest isn't sent: Ctrl/C stops a
-paste gone wrong. To copy, select the screen's text with the mouse and
+paste gone wrong. A paste made while the page isn't connected is not
+sent, as keys typed then are not. To copy, select the screen's text with the mouse and
 copy as usual; each line's trailing blanks are left out.
 
 **The settings.** **Settings** opens a panel with the font's size (a

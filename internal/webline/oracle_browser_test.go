@@ -213,7 +213,7 @@ func (c *pageConn) fresh() int {
 }
 
 func (c *pageConn) collect(n int) []byte {
-	limit := oracleRetry + 3*time.Second
+	limit := oracleLimit
 	if n == 0 {
 		limit = 150 * time.Millisecond
 	}

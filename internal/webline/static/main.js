@@ -612,6 +612,22 @@ function takeInput() {
   if (text !== "") {
     toScreen();
   }
+  pasteText(text);
+}
+
+/**
+ * Sends text at a typist's pace (paste.js), if the session is connected.
+ * Text that comes at any other time is dropped, as keys typed then are.
+ * Nothing can be sent until the socket is open, and a paste is sent in
+ * pieces over a while: one begun while the page was still connecting
+ * would arrive without its beginning.
+ *
+ * @param {string} text
+ */
+function pasteText(text) {
+  if (connection.state !== "connected") {
+    return;
+  }
   paster.paste(text);
 }
 
@@ -623,7 +639,7 @@ document.addEventListener("paste", (e) => {
   }
   e.preventDefault();
   toScreen();
-  paster.paste(e.clipboardData?.getData("text/plain") ?? "");
+  pasteText(e.clipboardData?.getData("text/plain") ?? "");
   focusTerminal();
 });
 
