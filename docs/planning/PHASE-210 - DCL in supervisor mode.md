@@ -701,7 +701,7 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
    random moments. Several seeds, paging on and off. The decision
    about C.
 9. **Process 1 of single-user govax** (done 2026-12-28) (Question 1).
-10. **The probe's answers**, held by an oracle in multitest.
+10. **The probe's answers** (done 2026-12-28), held by an oracle in multitest.
 11. **Documents and the close-out.** MODE-STACKS.md,
     VAX-VMS-INTERNALS.md (7.7, 7.11, 7.13, 7.23, 10.8, 10.10),
     DEVIATIONS.md (the Phase 26 entry and two bullets of the Phase 209
@@ -1372,15 +1372,51 @@ New, by subtask:
     entries), USERS-GUIDE.md and HELP (KEYS, EXIT: the exit handlers
     run at the console too).
 
+- 2026-12-28: subtask 10. The probe's oracle. `TestMode210Oracle`
+  (`multitest/mode210oracle_test.go`) takes the place of
+  `TestMode210DryRun`, whose checks it holds line for line.
+  - **What it compares.** The probe runs at govax as `govax probe`
+    runs it. Each case's output (`Record.Settled`, so that keys typed
+    ahead count with their case) becomes lines without control
+    sequences, blank lines, and lone prompts, and each must be VMS's.
+    SHOW TIME's answer is compared by its form, and so are the stack's
+    contents and the registers of a condition's dump, which hold each
+    system's own addresses. S00, the setting up, isn't compared.
+  - **Five runs.** A single-user govax (process 1) and a session of a
+    multiuser one, each with paging off and on, and a session that
+    runs VMS's own image, `vax/md210.exe`, which VMS's LINK made
+    against VMS's libraries. All five give the same answers.
+  - **The listed differences**, each with its reason in the test
+    (`mode210Differences`, `mode210WholeCases`) and in the probe's
+    README. A listed difference that no longer differs, or that is met
+    in no case, fails the test.
+    - `ENTRY FRAMES 1`, where VMS shows 2: govax's driver is one
+      procedure.
+    - T1's `TBITS 2`, where VMS shows 7: govax's `$EXIT` is one
+      instruction.
+    - `ASTCNT 50`, where VMS shows 48: VMS's DCL has two ASTs
+      outstanding while it reads commands. Which two, the probe
+      doesn't show (the Ctrl/Y and out-of-band ASTs of its terminal
+      would be a guess), nor what a process with no terminal shows.
+      Left as it is, in DEVIATIONS.md, for a probe.
+    - P1: MP210 is built only on VMS, so its line is missing and
+      `$STATUS` is what S00's WRITE left.
+    - X5, the whole case: `$EXIT` with no stack.
+  - **What the oracle found.** Nothing new of govax's: the dry run's
+    checks, subtask by subtask, had already brought every other line
+    to VMS's. P1's `$STATUS` is the one line that the README's
+    comparison by hand had missed.
+  - The probe's README ("What changed in govax", "The oracle"),
+    MODE-STACKS.md, and DEVIATIONS.md (ASTCNT).
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 to 9 are done: every process with
-  a command interpreter runs DCL in supervisor mode on the supervisor
-  stack, process 1 of a single-user govax included. The author chose
-  all three of option C's parts on 2026-12-28. Subtask 10 (an oracle
-  over the probe's capture, which has already run) and subtask 11 (the
-  survey in SECURITY.md, PLAN.md, and the hands-on check) are next.
-  The branch isn't merged until the author says so.
+- The design is accepted. Subtasks 1 to 10 are done: every process
+  with a command interpreter runs DCL in supervisor mode on the
+  supervisor stack, process 1 of a single-user govax included, and
+  multitest's `TestMode210Oracle` holds govax to VMS 7.1's answers.
+  Subtask 11 (the survey in SECURITY.md, PLAN.md, and the hands-on
+  check) is next. The branch isn't merged until the author says so.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.
 - Process 1 of a single-user govax keeps three things of its own. Its
   LIB$PAUSE reads the Ctrl/Y level from Go with no CHMS. Its change
@@ -1392,14 +1428,16 @@ New, by subtask:
   `reasonCall`). A process debugger's CALL keeps the image
   (`processTarget`); the machine debugger's could do the same.
 - The probe has run (2026-12-28), and its answers are in
-  `testdata/mode210/vax` and the README there. Subtask 10 holds govax
-  to them. Unconfirmed still: that the supervisor stack reaches down to
-  the executive stack's first pointer (the book's layout, 32 pages on
-  7.1), what the three pages between it and the vector are, and which
-  instruction of `$EXIT` leaves the T bit clear for the exit handlers
-  (T1: 7 traps on VMS, 2 at govax, whose `$EXIT` is one instruction and
-  clears the bit), what `$CANEXH` answers for a handler that `$EXIT`
-  has already taken, and that a return from the frame an image was
-  started on is an exit with R0.
+  `testdata/mode210/vax` and the README there. The oracle holds govax
+  to them, but for five listed differences. Unconfirmed still: which
+  two ASTs VMS's DCL has outstanding at its prompt (ASTCNT 48 of 50),
+  that the supervisor stack reaches down to the executive stack's
+  first pointer (the book's layout, 32 pages on 7.1), what the three
+  pages between it and the vector are, which instruction of `$EXIT`
+  leaves the T bit clear for the exit handlers (T1: 7 traps on VMS, 2
+  at govax, whose `$EXIT` is one instruction and clears the bit), what
+  `$CANEXH` answers for a handler that `$EXIT` has already taken, and
+  that a return from the frame an image was started on is an exit with
+  R0.
 - `callerMode` is the one way that `corevms` reads a caller's mode. A
   new service uses it, so that the census sees it.

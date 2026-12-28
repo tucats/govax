@@ -311,11 +311,13 @@ changed as a result.
     handlers called; the console reports the exception and stops.
   - `$EXIT` ends the image by returning from the console's call frame
     (or halting, without one), not by transferring to a command
-    interpreter. *(Resolved in Phase 210 for every process except
-    process 1 of a single-user govax. The `$EXIT` of the image calls the
-    supervisor-mode termination handler of DCL, and a process that runs
-    one image ends without a search for a frame. The image of process 1
-    still returns from the frame of the console.)*
+    interpreter. *(Resolved in Phase 210. The `$EXIT` of the image calls
+    the supervisor-mode termination handler of DCL, and a process that
+    runs one image ends without a search for a frame. In process 1 of a
+    single-user govax, DCL is the console, which takes the CPU back and
+    reads nothing of the stack of the image. Only a routine that the
+    CALL command of the console runs, or an image that RUN starts from
+    kernel mode, still returns from a frame of the console.)*
   - eVAX's `$DCLEXH` recorded one handler address and nothing called it;
     that stub is replaced.
 - **Status**: open, by design.
@@ -4826,13 +4828,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the microkernel are reached through such a vector.
   - **`$CANEXH`** for a handler that `$EXIT` has already taken from the list returns
     SS$_NOHANDLER, and the handler is still called. This was not probed.
-  - **Known differences from the probe.** An image starts with 1 call frame
-    above its own, and VMS shows 2 (`ENTRY FRAMES`). A traced image that exits receives 2
-    trace traps, and VMS delivers 7 (case T1), because the govax `$EXIT` is one
-    instruction.
-    `$EXIT` with no usable stack ends the image with the status of the access violation
-    (case X5), and VMS ends it with two failures that depend on the contents of the
-    stack.
+  - **Known differences from the probe**, which multitest's `TestMode210Oracle` lists with
+    their reasons. An image starts with 1 call frame above its own, and VMS shows 2
+    (`ENTRY FRAMES`). A traced image that exits receives 2 trace traps, and VMS delivers
+    7 (case T1), because the govax `$EXIT` is one instruction. `$EXIT` with no usable
+    stack ends the image with the status of the access violation (case X5), and VMS ends
+    it with two failures that depend on the contents of the stack. At the DCL prompt,
+    JPI$_ASTCNT is 50 of the limit of 50, and VMS shows 48. The VMS DCL has 2 ASTs
+    outstanding while it reads commands, and the probe does not show which they are, or
+    what a process with no terminal shows.
   - **A condition that no handler handles in kernel mode** deletes the process. On VMS,
     that condition is a fatal bugcheck, which stops the system. For executive mode, VMS
     and govax both delete the process. govax first reports the condition at the

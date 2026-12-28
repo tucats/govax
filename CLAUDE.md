@@ -376,9 +376,12 @@ mode on the supervisor stack once `EXE$INITIALIZE` has run, RUN
 starting its image in user mode on a new user stack
 (`machine.Machine`'s `EnterRoutine`, `restoreConsole`,
 `ForceImageExit`, `declareConsoleChangeMode`; console's
-`mode210_test.go`). Subtasks 10 (the probe's oracle) and 11 (the
-survey and close-out) are next: the doc's "Where things stand" says
-where the phase is.
+`mode210_test.go`). Subtask 10, the same day: multitest's
+`TestMode210Oracle` holds govax to the probe's capture,
+`testdata/mode210`, at a single-user govax, in a session, and with
+VMS's own image of the probe program, its listed differences checked
+for stale entries. Subtask 11 (the survey and close-out) is next: the
+doc's "Where things stand" says where the phase is.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

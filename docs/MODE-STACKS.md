@@ -222,8 +222,9 @@ stack's own top, so the modes would have shared one stack.
   three services' refusals).
 - `internal/console/memconfig_test.go`: `vax.memory.ssp` sizes process
   1's supervisor stack.
-- `internal/multitest/mode210_test.go`: the probe's case S1, a program
-  in user mode asking VMS's questions of the stack.
+- `internal/multitest/mode210oracle_test.go`: `TestMode210Oracle`. In
+  case S1 of the probe, a program in user mode asks the questions of the
+  stack that VMS 7.1 answered, and govax must answer the same.
 - `internal/console/mode210_test.go`: `TestConsoleSupervisor210`. The
   console of a single-user govax is in supervisor mode at the high end of
   the supervisor stack, before and after each image, and the image runs

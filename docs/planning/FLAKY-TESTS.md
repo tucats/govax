@@ -366,7 +366,13 @@ look needs the message more than anything.
   port's file seconds after it says the port is open on a busy host, and
   30 s is too little for a Chrome started among eighty. `browsertest`
   reads either and waits 2 minutes. Fixed 2026-12-27 (Phase 208 subtask
-  12).
+  12). Seen again 2026-12-28 (Phase 210 subtask 10's full run):
+  `TestBrowserReconnect`, "starting the browser: Chrome didn't open its
+  DevTools port in 2m0s:", with nothing of Chrome's output after the
+  colon, in a `go test ./...` whose other 133 packages passed. Alone it
+  passed in 0.9 s. Not run to ground: a Chrome that never starts in two
+  minutes is not a slow one, so the next look is at what Chrome wrote
+  and whether its process was alive.
 
 - **`internal/webline` `TestWeb180Oracle`, `TestWeb180bOracle`** (govax
   wrote "Error reading command input / Timeout period expired" where

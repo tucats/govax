@@ -123,8 +123,8 @@ built-in `manual` connection, you start and leave VMS yourself, as
 ## govax's dry run (2026-12-28, before the VAX run)
 
 The probe ran at govax (build 1.3-1910 and the phase's branch) through
-multitest's `TestMode210DryRun`, 25 cases passed. This is govax before
-the phase's changes: DCL's stub in user mode, on the stack that the
+multitest's `TestMode210DryRun`, which the oracle has since replaced: 25
+cases passed. This is govax before the phase's changes: DCL's stub in user mode, on the stack that the
 image uses. What govax did, to compare with VMS's answers:
 
 - **Every run**: `ENTRY PSL 03C00000 ARGS 0`, `ENTRY FRAMES 1 LAST
@@ -250,15 +250,42 @@ under a minute. DCL went on after every case (Z99).
   and the image's exit status doesn't replace it. govax ran no exit
   handler.
 
-## What changes in govax
+## What changed in govax
 
 `docs/planning/PHASE-210 - DCL in supervisor mode.md` has the list (its
-gaps G13 to G19, and Decision 12 for the stack's address). The
-supervisor stack is where VMS 7.1 has it. The rest comes with the
-subtasks that move DCL to supervisor mode.
+gaps G13 to G19, and Decision 12 for the stack's address). DCL runs in
+supervisor mode on a supervisor stack where VMS 7.1 has it, in every
+process, process 1 of a single-user govax included. Each image starts
+in user mode on a new user stack, with a new PSL and six arguments.
+`$EXIT` takes the exit handlers as VMS does. A CHMS reaches DCL's change
+mode handler. Ctrl/Y is a supervisor-mode AST, EXIT at its prompt runs
+the image's exit handlers, and STOP leaves SS$_NORMAL.
 
 ## The oracle
 
-None yet. The phase's subtask 10 holds govax to `vax/mode210.capture`
-with an oracle in `internal/multitest`, which replaces
-`TestMode210DryRun`.
+`internal/multitest`'s `TestMode210Oracle` (`mode210oracle_test.go`)
+runs the probe at govax, as `govax probe` runs it, and compares each
+case's output with `vax/mode210.capture` line for line. It runs five
+times:
+
+- at a single-user govax, where the probe runs in process 1 at the
+  console's own DCL, with paging off and on;
+- in a session of a multiuser govax, with paging off and on;
+- in a session once more, with VMS's own image, `vax/md210.exe`, in
+  place of the one that govax's MACRO and LINK build.
+
+S00, the setting up, isn't compared: its lines are the system's version
+and node name and a directory listing. SHOW TIME's answer is compared
+by its form only, and so are the stack's contents and the registers in
+a condition's dump, which hold each system's own addresses.
+
+The differences that are expected are listed in the test, each with its
+reason. A listed difference that no longer differs fails the test.
+
+| Where | VMS | govax | Reason |
+| ----- | --- | ----- | ------ |
+| Every run of MD210 | `ENTRY FRAMES 2` | `ENTRY FRAMES 1` | VMS calls an image from two frames. govax's driver is one procedure. Both chains end with a saved FP of 0 |
+| T1 | `TBITS 7` | `TBITS 2` | govax's `$EXIT` is one instruction, which clears the T bit. Which instruction of VMS's clears it, the probe doesn't show |
+| The `AST` command | `ASTCNT 48` | `ASTCNT 50` | VMS's DCL has two ASTs outstanding against the limit of 50 while it reads commands. govax's DCL is Go and holds none of the quota |
+| P1 | the `STACKS` line, then `$STATUS` `%X00000001` | no line, and `%X00010001` | MP210 is built only where the system has a symbol table, so at govax nothing runs, and `$STATUS` is what S00's WRITE left |
+| X5 | two failures, and the exit handler called | the access violation's status, no message, no exit handler | The whole case. What VMS does depends on what the stack held |
