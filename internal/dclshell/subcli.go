@@ -127,8 +127,16 @@ const (
 	cliStubControlY = 28
 )
 
+// The stub's two XFC instructions, the only places the shim may be
+// entered from (fromStub): the loop's, after its seven-byte MOVL, and
+// the Ctrl/Y routine's, after its entry mask and MOVL.
+const (
+	cliStubLoopXFC     = cliStubLoop + 7
+	cliStubControlYXFC = cliStubControlY + 2 + 7
+)
+
 // ssUnsupported is SS$_UNSUPPORTED, the shim's status in a process that
-// has no CLI; ssControlY is SS$_CONTROLY, the status of an image a
+// has no CLI (an XFC that isn't the stub's gets SS$_NOPRIV, fromStub); ssControlY is SS$_CONTROLY, the status of an image a
 // Ctrl/Y ended at command level 0 (dclcontroly.go); cliStatusImageFNF is CLI$_IMAGEFNF, RUN's for an image
 // that isn't there.
 var (
@@ -595,6 +603,10 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 		return ssUnsupported, nil // not a CLI's process
 	}
 
+	if !cli.fromStub(c.machine.Engine.InstructionPC()) {
+		return ssNoPriv, nil
+	}
+
 	for {
 		// What the interpreter wrote goes out first, so its messages
 		// come before the image it starts; a full mailbox makes the
@@ -741,6 +753,23 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 
 		return y.status, nil
 	}
+}
+
+// fromStub reports whether pc, the address of the XFC that entered the
+// shim, is one of the CLI stub's own.
+//
+// The shim is the command interpreter's door, and it must open only for
+// the interpreter. An XFC with the shim's code in R0 is two instructions
+// that any program can execute. An image that did so was taken for the
+// stub: the shim handed the interpreter the CPU, the interpreter, which
+// was waiting for its image to end, concluded that it had, and DCL
+// carried out the next command with the image still active and never run
+// down (docs/planning/PHASE-210 - DCL in supervisor mode.md, F1). The
+// stub's page is S0's, which no user-mode program can write, so the
+// address of the XFC says who executed it. Anyone else is refused, with
+// SS$_NOPRIV, and nothing of the interpreter's changes.
+func (cli *subprocessCLI) fromStub(pc uint32) bool {
+	return pc == cli.stub+cliStubLoopXFC || pc == cli.stub+cliStubControlYXFC
 }
 
 // run hands the interpreter the CPU (kind says why), starting it the
