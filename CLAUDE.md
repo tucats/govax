@@ -414,8 +414,12 @@ entry), with its message, before moving on: the list of suspects to run to groun
   (Appendix D, 2026-12-22) is tapes in a multiuser system; Survey 4
   (Appendix E, the same day) is the vault; Survey 5 (Appendix F, 2026-12-27)
   is the host's locks; Survey 6 (Appendix G, the same day) is a review of the
-  guide against the code, its nine findings found by reading, each open and
-  without a probe; Survey 7 (Appendix H, 2026-12-28) is programs that damage
+  guide against the code, its nine findings found by reading and worked
+  2026-12-28 (G.4's second table): seven fixed, S6-5 accepted with a start
+  warning, and S6-2 (a privileged remote user reaching the host through what
+  a console session runs) open, its routes held as they are by multitest's
+  `TestSecurity6HostByLocalSession`, the choice of which to close the
+  author's; Survey 7 (Appendix H, 2026-12-28) is programs that damage
   their own process (Phase 209's findings, nine fixed). Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real

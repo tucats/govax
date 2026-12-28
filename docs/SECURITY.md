@@ -415,7 +415,7 @@ are local, and they run files that the VAX holds:
 A remote user who can change one of those files, or a name that finds
 one, has commands run with the host open at the operator's next login
 or at the next start. The following give that ability (finding S6-2,
-which comes from reading the code and has no probe yet):
+whose probes show the first 3 at an operator's login):
 
 - `SYSPRV` or `BYPASS`, which write the files of the system volume;
 - a UIC whose group is `vax.sysgen.maxsysgroup` (8) or lower, which
@@ -2438,7 +2438,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
 | S6-1 | Medium | Operator messages carry a user's text unfiltered, to the operator's terminal and the headless log | Fixed |
-| S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, guidance |
+| S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, probed, guidance |
 | S6-3 | Low | An SSH client's window width has no upper bound | Fixed |
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Accepted, with a warning |
@@ -2541,6 +2541,53 @@ which of the routes govax should close, for example by running a
 console session's system login procedure and the system images only
 from files that the system volume's manifest still matches, and by
 telling the operator at a console login when one does not.
+*Probed 2026-12-28:* multitest's `TestSecurity6HostByLocalSession` has
+a probe for each of 3 routes. In each, a remote user is first refused a
+copy of a host file. The user then plants that copy command, the
+operator logs in at the console and enters nothing but LOGOUT, and the
+user reads the host file from a directory of the user's own. All 3
+routes work:
+
+| Route | What the remote user holds | What the user changes |
+| --- | --- | --- |
+| The system login procedure | `SYSPRV` | A new version of `SYS$MANAGER:SYLOGIN.COM` |
+| The same file | A UIC in group 1, and no privilege | A new version of `SYS$MANAGER:SYLOGIN.COM` |
+| The name of the procedure | `SYSNAM` | `SYS$SYLOGIN`, defined to name a file of the user's own |
+
+The probes assert that the routes work, because the finding is open.
+When a route is closed, its probe fails and is then reversed to hold
+the fix. `BYPASS`, `LOG_IO`, `PHY_IO`, and `CMKRNL` have no probe of
+their own, because each reaches the same files with more work. The
+images that the verbs run and the startup procedures have no probe
+either. They are files of the same volume with the same protection.
+
+*The decision that remains.* The routes are not faults in a check.
+They follow from 2 facts: the console session trusts the system volume,
+and these privileges mean on govax what they mean on VMS. Closing the
+login procedure alone would not help, because the operator's next
+command runs a verb from the grammar, or an image, that the same user
+can replace. The choices are these:
+
+1. **Record where a file came from.** A file that a remote job creates
+   or changes carries a mark, and a process that runs a marked
+   procedure or image has the host closed while it runs, as a remote
+   process has. The mark must survive in the volume, and a remote user
+   must not be able to remove it. This closes the routes through files
+   and names. It does not close `LOG_IO`, `PHY_IO`, or `CMKRNL`, which
+   write below the file system. It is the largest change, and it
+   changes what the volume stores.
+2. **Keep the host-reaching privileges from remote jobs.** A key makes
+   a remote login run without `SYSPRV`, `BYPASS`, `SYSNAM`, `LOG_IO`,
+   `PHY_IO`, `CMKRNL`, and the privileges that give them, and without
+   the system access of a system group. This closes every route. It
+   also ends remote administration, so it can't be the default.
+3. **Accept the routes, and say so each time.** The guide already
+   states that these privileges in a remote account are equal to the
+   host. A system that listens can also report at its start each
+   account that may log in remotely and holds one of them.
+
+Choice 3 is small and choice 2 is moderate, and they can be combined.
+Choice 1 is a phase of its own.
 
 **S6-3. An SSH window's width (Low, fixed 2026-12-28).** A browser's
 terminal is held to 511 columns (`webline/line.go`, `maxColumns`). The
@@ -2800,6 +2847,7 @@ The findings as they were worked:
 | S6-6 | 2026-12-28 | The check at start covers the vault directory, the print queue directories, a host page file, and a host startup procedure; it reports another account's place (`%GOVAX-W-HOSTOWNER`) and a directory above a place that others may write (`%GOVAX-W-HOSTDIR`) (`cmd/govax/hostmodes.go`, `internal/hostowner`); a print queue directory of another account's is refused (`hostprint/names.go`) | cmd/govax's `TestSecurity6StartupProcedureMode`, `TestCheckHostDirectories`, `TestCheckHostOwners`, `TestHostModeTrees`, `TestHostStartupProcedure`, `TestPrintQueueDirectories`; hostowner's `TestOther`; hostprint's `TestQueueOwner` |
 | S6-7 | 2026-12-28 | On Windows the start reports `%GOVAX-I-NOMODECHECK` and makes no mode check (`cmd/govax/hostmodes.go`, `hostHasModes`), and a start that runs elevated is refused without `--allow-root` (`cmd/govax/asroot_windows.go`). Built for Windows, not run there. Access control lists are not examined | cmd/govax's `TestHostHasModes`, `TestCheckRunAsRoot` |
 | S6-8 | 2026-12-28 | The web server counts its connections that are not terminals, in all and by address, and closes one past a limit (`webline/connlimit.go`; `vax.web.connections`, `vax.web.connections.address`); a reply has 30 seconds (`WriteTimeout`); `%GOVAX-W-WEBFULL` | webline's `TestSecurity6Connections`, `TestSecurity6ConnectionsInAll`, `TestSecurity6TerminalNotCounted`, `TestSecurity6TerminalOverTLSNotCounted`, `TestSecurity6ReplyTimeLimit`; cmd/govax's `TestWebProblemLines` |
+| S6-2 | 2026-12-28 | Open. Probes written for 3 routes, each of which works. The choice of which routes to close remains | multitest's `TestSecurity6HostByLocalSession` |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---
