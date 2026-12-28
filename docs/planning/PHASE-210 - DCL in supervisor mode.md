@@ -1,9 +1,10 @@
 # Phase 210 — DCL in supervisor mode
 
-**Status:** proposed 2026-12-28, on the branch `phase-210-plan`. The
-survey (subtask 1) is done. Nothing else is started. The decisions
-below are proposals, and the phase waits for the author's review
-("Questions for the author").
+**Status:** proposed 2026-12-28, on the branch `phase-210-plan`, and
+reviewed by the author the same day ("The review"). The author accepted
+the recommendation and every proposed decision but one: the supervisor
+stack moves to P1, where VMS has it (Decision 12). The survey (subtask
+1) is done. The phase runs from subtask to subtask.
 
 ## Goal
 
@@ -54,8 +55,8 @@ few days.
 | | What is done | Cost |
 | --- | --- | --- |
 | A | Nothing but the one-line guard for today's finding (F1 below). The repairs of Phase 209 stay. | An hour. |
-| B | The core: the stub in supervisor mode on the supervisor stack, the image in user mode on a stack of its own, `$EXIT` searching inward to DCL's termination handler, a true supervisor-mode Ctrl/Y AST, the repairs removed. Subtasks 2 to 7. | About the size of Phase 209. |
-| C | B, then the parts that add fidelity more than protection: process 1 of single-user govax on the same footing, CHMS for the callbacks that suspend an image, a probe round on VMS 7.1, the survey in SECURITY.md. Subtasks 8 to 11. | About half of B again. |
+| B | The core: the stub in supervisor mode on the supervisor stack, the image in user mode on a stack of its own, `$EXIT` searching inward to DCL's termination handler, a true supervisor-mode Ctrl/Y AST, the repairs removed. Subtasks 2 to 8. | About the size of Phase 209. |
+| C | B, then the parts that add fidelity more than protection: process 1 of single-user govax on the same footing, a probe round on VMS 7.1, the survey in SECURITY.md. Subtasks 9 to 11. | About half of B again. |
 
 ### Short-term stability
 
@@ -158,6 +159,10 @@ much hesitation, since the author's rule from Phase 152 is that
 single-user govax differs from multiuser only where multiuser requires
 it. Fix F1 now, on its own, whatever is decided about the rest
 (Question 6).
+
+The author accepted this on 2026-12-28, with two changes: the
+supervisor stack moves to P1, and F1 is fixed inside the phase ("The
+review").
 
 ## Why: what Phase 209 had to defend
 
@@ -373,10 +378,10 @@ mode, which a user-mode program can't forge.
   SHOW's display of the PSL at the `$` prompt reports supervisor mode
   after startup.
 
-## Proposed design
+## Decisions
 
-These are numbered as decisions. None is made until the author's
-review.
+Proposed 2026-12-28 and accepted by the author the same day, Decision
+12 as the author changed it.
 
 1. **Scope: every process that has a CLI stub, and every process that
    runs one image.** Process 1 of single-user govax is Question 1.
@@ -480,13 +485,41 @@ review.
     lists every read of the mode that the interpreter reaches, and
     what each one gives after the change (Question 4).
 
-12. **The supervisor stack stays in S0**, 8 pages, `SW`, as
-    MODE-STACKS.md describes it. VMS has it in P1 at `7FFEBE00`, 16
-    pages, `URSW`. Moving it would make it private to its process and
-    would need new pages in every process's P1, counted or not counted
-    against a quota that oracles check. With Decision 9's rule, no
-    program can direct a supervisor-mode write, so the move buys
-    little now (Question 2).
+12. **The supervisor stack is in P1, where VMS has it** (the author's
+    decision, in place of the proposal to leave it in S0). It is the 16
+    pages from `7FFEBE00` to `7FFEDE00`, just below the system service
+    vector, `URSW`, owned by supervisor mode, as in Table 26-4 of the
+    Internals book. Each process has its own, since P1 is private.
+    That closes G12, and it is what a `SYS$CLI` entered wholly through
+    CHMS would need later.
+    - **Made with the address space.** The pages are part of P1's
+      permanent part, like the pages of the vector: `InitialPTE` gives
+      them a demand-zero PTE with that protection and owner, for
+      process 1 (VMINIT) and for every other process
+      (`BuildAddressSpace`). They are not charged to the paging file
+      quota, as the other permanent pages are not.
+    - **A guard below.** With paging on, the pages between the user
+      stack's top and the supervisor stack don't exist, and a push
+      past the stack's low end is an access violation. With paging
+      off, where every P1 page exists, the page below the stack is
+      made no-access and owned by kernel mode.
+    - **Out of user mode's reach by the checks that exist.** `$DELTVA`,
+      `$SETPRT`, and `$CRETVA` from user mode refuse a page that an
+      inner mode owns (SS$_PAGOWNVIO). Image rundown deletes P1 below
+      the user stack's top and nothing above it.
+    - **S0 keeps the kernel and executive stacks**, which no
+      unprivileged code reaches. `BuildStacks` allocates those two and
+      their guard. VMINIT's layout loses the supervisor stack's pages,
+      so what follows them in S0 moves down.
+    - **The first stack pointer is the stack's high end**, `7FFEDE00`,
+      as VMS's `CTL$AL_STACK` holds it.
+    - **`/SSP` and `vax.memory.ssp`** go on sizing process 1's
+      supervisor stack, which ends at the vector and may be larger
+      than 16 pages. Their default becomes 16.
+    - **Pageable.** With paging on, a supervisor stack page is in the
+      working set once it is touched. A fault on it is the pager's, in
+      Go, and needs no stack. Counts of a process's pages that tests
+      hold may rise by one (Risks).
 
 13. **Rundown is checked against the VMS list.** The 25 steps of
     21.3.1 are set beside `EndImageRundown`, and what is missing for
@@ -502,7 +535,25 @@ review.
 15. **The branch is the switch.** No key selects the old behavior.
     The phase merges when the suite and the random test pass.
 
+## The review (2026-12-28)
+
+The author read the proposal the day it was written and accepted the
+recommendation: option B, then C's parts decided at B's end. The
+answers to the questions below:
+
+| Question | Answer |
+| --- | --- |
+| 1. Process 1 of single-user govax | Yes, as recommended: the last subtask of the code. |
+| 2. The supervisor stack | **P1**, not S0: "It's more work, but I think builds better for future changes." Decision 12 is rewritten. |
+| 3. CHMS for which callbacks | As recommended: those that suspend the image. |
+| 4. Go commands that stand for images | As recommended: supervisor mode. |
+| 5. A probe on the simh VAX | As recommended: yes, written in subtask 2. |
+| 6. F1's guard | **In the phase**, not on `main` now. No one runs govax in earnest yet, so the exposure is theoretical. |
+| 7. How to run the phase | As recommended: subtask to subtask, a commit for each, stopping at the probe's run, at B's end, and at the hands-on check. |
+
 ## Questions for the author
+
+All seven were answered on 2026-12-28 ("The review").
 
 1. **Process 1 of single-user govax.** Should the console's own DCL be
    on the same footing: supervisor mode at the `$` prompt after
@@ -540,40 +591,44 @@ review.
 
 ## Subtasks
 
-Option B is subtasks 2 to 7. Option C adds 8 to 11.
+Option B is subtasks 2 to 8. Option C adds 9 to 11.
 
 1. **Survey and proposal.** (done 2026-12-28)
 2. **The census and the probe.** Every read of the caller's mode
    behind one accessor. A run of the suite that records which reads
    the interpreter reaches, and a table of what each gives in
-   supervisor mode. The probe for VMS 7.1, written. F1's guard, if
-   Question 6 says so. No change in behavior otherwise.
-3. **The stub in supervisor mode.** Decisions 2 to 6 together, since
+   supervisor mode. The probe for VMS 7.1, written. F1's guard, in the
+   form that works today (the XFC's PC is the stub's), with F1's
+   program as its test. No change in behavior otherwise.
+3. **The supervisor stack in P1** (Decision 12): the pages made with
+   the address space, the guard, `BuildStacks` and VMINIT without an
+   S0 supervisor stack, `/SSP`, and MODE-STACKS.md. Nothing runs on
+   the stack yet but a supervisor-mode AST in a test.
+4. **The stub in supervisor mode.** Decisions 2 to 6 together, since
    the stub's mode, an image's start, and an image's end can't change
    one at a time: the first PCB, the stub's entries, the shim's guard,
    the image's start as a change of mode, the driver's call of
    `SYS$EXIT`, `$EXIT`'s search inward, and the termination handler.
    A process with one image ends by `$EXIT` too.
-4. **The user stack's life** (Decision 7), and the removal of
+5. **The user stack's life** (Decision 7), and the removal of
    `restoreUserStack`, `saveCLIFrames`, and the register and PSL
    restores.
-5. **Ctrl/Y** (Decision 8): the supervisor-mode AST, CONTINUE, STOP,
+6. **Ctrl/Y** (Decision 8): the supervisor-mode AST, CONTINUE, STOP,
    EXIT, and DEBUG at the Ctrl/Y level, a Ctrl/Y typed before the
    image began, an image with no stack interrupted, and the removal of
    the special AST rules.
-6. **Entering DCL from an image** (Decisions 9 and 10): the change
+7. **Entering DCL from an image** (Decisions 9 and 10): the change
    mode handler, LIB$PAUSE through CHMS, and the bound on a search for
    a handler in supervisor mode.
-7. **Rundown against the VMS list, and the random test** (Decision
+8. **Rundown against the VMS list, and the random test** (Decision
    13). `TestProcessAbuseRandom209` gains damage aimed at the CLI: the
    shim's XFC, CHMS and CHMU with random codes, `$DCLCMH` and
    `$DCLEXH`, `$ADJSTK`, `$SETPRT`, and `$DELTVA` aimed at the
    supervisor stack, stores at the address in SSP, and Ctrl/Y typed at
    random moments. Several seeds, paging on and off. The decision
    about C.
-8. **Process 1 of single-user govax** (Question 1).
-9. **The probe's answers**, held by an oracle in multitest.
-10. **Whatever Questions 2 and 3 add.**
+9. **Process 1 of single-user govax** (Question 1).
+10. **The probe's answers**, held by an oracle in multitest.
 11. **Documents and the close-out.** MODE-STACKS.md,
     VAX-VMS-INTERNALS.md (7.7, 7.11, 7.13, 7.23, 10.8, 10.10),
     DEVIATIONS.md (the Phase 26 entry and two bullets of the Phase 209
@@ -592,26 +647,41 @@ the debugger.
 
 New, by subtask:
 
-- 2: a test for each row of the census whose answer changes.
-- 3: the PSL and the stack pointer at the stub and in the image; an
+- 2: a test for each row of the census whose answer changes; F1's
+  program, refused.
+- 3: the supervisor stack's pages, protection, owner, and guard in a
+  new process and in process 1, with paging on and off; `$DELTVA`,
+  `$SETPRT`, `$CRETVA`, and `$ADJSTK` from user mode refused there; a
+  store from user mode refused; the pages gone with the process.
+- 4: the PSL and the stack pointer at the stub and in the image; an
   image that ends by RET, by `$EXIT`, by a fault, and with FP and SP
   ruined, each leaving the supervisor's context exactly as it was;
   supervisor- and user-mode exit handlers in VMS's order; F1's
-  program, refused.
-- 4: a second image that reads its stack finds zeros, with paging on
+  guard by the PSL's mode.
+- 5: a second image that reads its stack finds zeros, with paging on
   and off; an image that deleted or protected its stack is followed by
   a sound one, with no repair.
-- 5: `TestControlYDeaf209`'s programs, and one with SP cleared, each
+- 6: `TestControlYDeaf209`'s programs, and one with SP cleared, each
   interrupted, continued, and stopped.
-- 6: LIB$PAUSE and CONTINUE; CHMS with a code that isn't DCL's;
+- 7: LIB$PAUSE and CONTINUE; CHMS with a code that isn't DCL's;
   `$DCLCMH` from an image leaving the supervisor's handler alone; a
   condition forced in a supervisor-mode AST routine, with a handler in
   the image's frame that must not be called.
-- 7: the random test's new damage.
+- 8: the random test's new damage.
 
 ## Risks
 
-- **The cutover of subtask 3** changes three things at once. The
+- **The supervisor stack's move** changes two things that tests may
+  hold. VMINIT's S0 layout loses 8 pages and a guard, so S0 addresses
+  after them move down (the interrupt stack, the pool, and so the
+  shim stubs and `EXE$TRACEBACK`). With paging on, a process that has
+  used its supervisor stack has one more page in its working set.
+  Subtask 3 finds every test that holds either.
+- **A P1 table too short for the stack.** A process whose P1 table
+  doesn't reach 17 pages below the vector has no room. No
+  configuration is known to make one so small. Subtask 3 checks, and
+  refuses such a size where the tables are made.
+- **The cutover of subtask 4** changes three things at once. The
   mitigation is the size of the net ("Short-term stability" above),
   and that each of the three is a rearrangement of code that exists.
 - **The debugger in a process** (Phase 149) is given the CPU at the
@@ -622,11 +692,11 @@ New, by subtask:
 - **Waits in supervisor mode.** The stub's XFC waits (for a command
   line, a timer, a mailbox) with the PCB holding a supervisor-mode
   PSL. The scheduler and LDPCTX should not care. This is the first
-  thing that subtask 3 tests.
+  thing that subtask 4 tests.
 - **User-mode ASTs that arrive with no image.** They wait until the
   process is in user mode again, as on VMS, and rundown removes them.
   Anything in govax that relied on one being delivered at the prompt
-  would surface in subtask 3.
+  would surface in subtask 4.
 - **Flaky orderings.** Phase 208's lesson applies: every new pair of
   steps that a busy host could come between gets a forced test.
 
@@ -644,8 +714,15 @@ New, by subtask:
   (F1). This proposal written, with a recommendation for options B and
   then C.
 
+- 2026-12-28: the author's review. The recommendation and the
+  decisions accepted, with the supervisor stack in P1 (Decision 12,
+  rewritten after reading how govax makes a process's P1:
+  `InitialPTE`, `BuildAddressSpace`, the permanent part from the
+  vector up, and the owner checks of `$DELTVA`, `$SETPRT`, and
+  `$CRETVA`) and F1 fixed inside the phase. A subtask added for the
+  stack's move, and the rest renumbered.
+
 ## Where things stand
 
-- Waiting for the author's review of the design and the seven
-  questions.
-- No code is changed. F1 is open.
+- The design is accepted. Subtask 2 is next.
+- No code is changed. F1 is open until subtask 2.
