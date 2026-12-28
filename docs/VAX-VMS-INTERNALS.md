@@ -5119,7 +5119,13 @@ process, which keeps the state of OPCOM in the System (`System.Operator`):
 terminal that is enabled for one of the message's classes, as a notice of
 class OPCOM. A system with no console session (`--headless`) has no terminal
 for the console's classes, so those messages go to `System.ConsoleLog`,
-which is the standard output of govax. Every message is also written to
+which is the standard output of govax. Much of the text of a message is
+chosen by a user with no privilege: the text of a request, a MOUNT comment,
+a process name in a security alarm. The operator terminals belong to other
+people, and the console is a terminal of the host. `opcomLines` therefore
+replaces the control characters in every line before OPCOM sends or logs
+it. A tab becomes a space, each other control character becomes `?`, and a
+line feed remains a line break. Every message is also written to
 `SYS$MANAGER:OPERATOR.LOG`, through the RMS session of process 1. The file
 is opened, appended to, and closed for each message, so that a crash loses
 nothing. The first message after the system starts creates a new version,

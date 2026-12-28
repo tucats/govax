@@ -234,7 +234,9 @@ An attacker who can reach the listener ports can try the following:
   hold any bytes. govax makes a username safe before it records it, so
   that its newlines can't forge lines in the log of a headless system,
   and its escape sequences can't command the operator's terminal
-  (finding S1-6).
+  (finding S1-6). A recorded username is one word, because govax
+  replaces its spaces too, so a line of the log names one address
+  (S6-1).
 
 - **Attack the protocols.** SSH offers only the secure algorithms of the
   `x/crypto/ssh` package. It refuses port forwarding, `exec`,
@@ -328,14 +330,14 @@ MACRO-32 programs. The user can try the following:
   its files, so processes that opened a file before and after the change
   still lock each other out of its records.
 - **Send text to the operators.** Any user can send the operators a
-  message (`REQUEST`, or the `$SNDOPR` service from a program). govax
-  delivers the text as the user wrote it, control characters included,
-  to the operator terminals and `OPERATOR.LOG`, and on a headless system
-  to the log. A message can therefore hold escape sequences for the
-  operator's terminal, or a line break followed by text that looks like
-  another line of the log (finding S6-1). While that finding is open, a
-  tool that acts on the log of a headless system can be misled by a
-  logged-in user.
+  message (`REQUEST`, or the `$SNDOPR` service from a program). The text
+  reaches the operator terminals, `OPERATOR.LOG`, and, on a headless
+  system, the log. govax replaces each control character in the text
+  with `?` and each tab with a space, so a message can't hold an escape
+  sequence for the operator's terminal. A message can hold line breaks.
+  In the log of a headless system, each line of a message after the
+  first begins with 4 spaces, so the text of a user never begins a line
+  of the log (S6-1).
 - **Flood the operators.** A user's actions also raise security alarms
   where the security administrator has asked for them: device access
   refused or granted (`SET AUDIT/ALARM/ENABLE=ACCESS`), or any access to
@@ -830,9 +832,11 @@ where you keep logs, and read it. Rules in a tool such as fail2ban can
 match its lines `authentication failed for USER from ADDRESS` and
 `break-in evasion begins ... from ADDRESS` to block an address at the
 firewall, which also stops attackers with many addresses ([section 2.1](#21-network-access-before-login)).
-Before you rely on such rules, read finding S6-1: a logged-in user can
-put text in that log. At the console, SHOW INTRUSION lists the sources
-in evasion.
+Anchor each rule to the start of the line, where the time is. Only
+govax begins a line of the log with a time, and USER is always one
+word. The text of an operator message, which any user can send, is on
+lines that begin with 4 spaces. At the console, SHOW INTRUSION lists
+the sources in evasion.
 
 **8. Keep govax current, and back it up.** Build govax with the
 latest patch release of its Go version, and rebuild it when Go or
@@ -1012,8 +1016,10 @@ an open or accepted finding in an appendix.
   stops the processes of the account, not the files that it plants for
   a local session (S6-2). Give no remote account the privileges in
   [section 2.3](#23-privileged-users).
-- **Users can put text in the operator messages and the headless log**
-  (S6-1).
+- **Users can put text in the operator messages and the headless log.**
+  The text holds no control characters and begins no line of the log,
+  but a rule that isn't anchored to the start of a line can still match
+  it (S6-1).
 - **System space is readable from user mode**, as it must be for
   user-mode code to run the system service vectors there. It shows
   where things are, not the data of other users (S1-12).
@@ -1057,7 +1063,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 2 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 3 |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2381,7 +2387,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
-| S6-1 | Medium | Operator messages carry a user's text unfiltered, to the operator's terminal and the headless log | Open |
+| S6-1 | Medium | Operator messages carry a user's text unfiltered, to the operator's terminal and the headless log | Fixed |
 | S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, guidance |
 | S6-3 | Low | An SSH client's window width has no upper bound | Fixed |
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
@@ -2391,7 +2397,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Open, guidance |
 | S6-9 | Low | The command histories keep passwords that are given on a command line | Open, guidance |
 
-**S6-1. Operator messages carry a user's text (Medium, open).** The
+**S6-1. Operator messages carry a user's text (Medium, fixed 2026-12-28).** The
 `$SNDOPR` service, which the REQUEST command calls and any program may
 call, takes its message text as bytes from the caller's buffer
 (`serviceSysSndopr`, `corevms/operator.go`). `opcomSendLogged`
@@ -2415,6 +2421,33 @@ recommends rules that act on the log.
 message, as `breakin.SafeUsername` and `hostdiag` do for theirs, at
 least for the console and the headless log, and write each line of a
 message to the log with a mark that a user can't produce.
+*Fixed:* the probe is a program with no privilege that calls `$SNDOPR`.
+Its text set the title of the operator's window, cleared the screen,
+and, on a headless system, began a line of the log with
+`authentication failed for SYSTEM from 10.0.0.9`. Three changes closed
+it.
+
+- OPCOM replaces the control characters in every line of every message
+  that it sends or logs (`opcomLines`). A tab becomes a space, and each
+  other character of the C0 set, DEL, and the C1 set becomes `?`. The
+  replacement is in OPCOM and not in `$SNDOPR`, because the text of a
+  request is not the only text that a user chooses: a MOUNT comment, a
+  process name, and a file name in a security alarm travel the same
+  way. A line feed remains a line break, as programs use it.
+- The headless log keeps one rule for whatever text it is given
+  (`logText`): each line of an event after the first begins with 4
+  spaces, and a control character is `?`. Only govax begins a line with
+  a time.
+- A username in the events of the break-in Checker is one word
+  (`breakin.SafeUsername` replaces spaces too). The work on this
+  finding found that a client could state the username
+  `X from 10.0.0.9` before any login, and the log line then named two
+  addresses.
+
+At an operator terminal, a message can still hold line breaks, so a
+user can write lines under the OPCOM banner that look like a second
+message. VMS allows the same. Whether the OPCOM of VMS replaces control
+characters is not confirmed (`docs/DEVIATIONS.md`).
 
 **S6-2. The host, by way of a local session (High, open).** The host
 lock refuses the host to a remote job's processes
@@ -2642,6 +2675,7 @@ The findings as they were worked:
 | Finding | Date | Change | Tests |
 | --- | --- | --- | --- |
 | S6-4 | 2026-12-28 | SHOW EDITOR displays the host lines only to a process that `ConfigAllowed` allows (`dclcmd/edit.go`) | multitest's `TestSecurity6ShowEditor` |
+| S6-1 | 2026-12-28 | OPCOM replaces the control characters of every message (`corevms/opcom.go`, `opcomLines`); the headless log indents each line of an event after the first (`cmd/govax/headless.go`, `logText`); a reported username is one word (`breakin.SafeUsername`) | multitest's `TestSecurity6OperatorText`, `TestSecurity6OperatorLog`, `TestSecurity6HeadlessLog`; corevms's `TestOpcomLines`, `TestSndopr_controlCharacters`; cmd/govax's `TestLogText`, `TestEventLogLines`; breakin's `TestSafeUsername`, `TestCheckSafeUsername` |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---

@@ -249,9 +249,13 @@ const MaxUsername = 32
 // system's log would forge lines there or command the terminal
 // (docs/SECURITY.md, Survey 1, finding S1-6). Each byte that isn't a
 // printable ASCII character becomes "?", and a username longer than
-// MaxUsername is cut to it with "..." added. A VMS username has only
-// letters, digits, "_", and "$", so neither change can make a username
-// that names an account: the try fails as for any unknown username.
+// MaxUsername is cut to it with "..." added. A space becomes "?" too, so
+// that a username is one word wherever it is reported: an event reads
+// "authentication failed for USER from ADDRESS", and a username of
+// "X FROM 10.0.0.9" would put a second address in the line for a rule on
+// the host to take as the source (finding S6-1). A VMS username has only
+// letters, digits, "_", and "$", so no change can make a username that
+// names an account: the try fails as for any unknown username.
 func SafeUsername(username string) string {
 	b := []byte(username)
 	long := len(b) > MaxUsername
@@ -261,7 +265,7 @@ func SafeUsername(username string) string {
 	}
 
 	for i, c := range b {
-		if c < ' ' || c > '~' {
+		if c <= ' ' || c > '~' {
 			b[i] = '?'
 		}
 	}

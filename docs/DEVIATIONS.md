@@ -4717,6 +4717,22 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     X4 differ there.
 - **Status**: open (unconfirmed or govax's own).
 
+### [Survey 6] Control characters in an OPCOM message
+
+- **Where**: `internal/corevms/opcom.go` (`opcomLines`, `opcomLine`); held by corevms's
+  `TestOpcomLines` and multitest's `TestSecurity6OperatorText`. The finding is
+  `docs/SECURITY.md`'s S6-1.
+- **What** (govax's own choice, not probed on VMS): OPCOM replaces each control character
+  in a message's lines before it sends the message to the operator terminals and writes it
+  to OPERATOR.LOG. A tab becomes a space; each other character of the C0 set, DEL, and the
+  C1 set becomes "?". A line feed is a line break, and a carriage return before one is
+  dropped. VMS's OPCOM may send a request's text as its sender wrote it. govax differs on
+  purpose: its console is a terminal of the host, and a headless system's log is read by
+  the host's tools. A message of several lines given as one string is now several records
+  of OPERATOR.LOG, where it was one record with line feeds in it.
+- **Status**: open (unconfirmed; a probe would send `$SNDOPR` text with an escape sequence
+  and a tab to an operator terminal on VMS and capture what arrives).
+
 ### [Phase 209] What an image can do to its own stack, PSL, and ASTs
 
 - **Where**: `internal/corevms` (`userstack.go`'s `restoreUserStack`, `condition.go`'s

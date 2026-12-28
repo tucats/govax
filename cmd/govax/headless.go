@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/tucats/govax/internal/console"
 )
@@ -30,6 +31,11 @@ const logTimeLayout = "_2-Jan-2006 15:04:05"
 
 // eventLog returns a function that writes one event to out, on a line
 // of its own after the time. Safe for any goroutine.
+//
+// The log is read by people and by the host's tools (a rule that blocks
+// an address after its failed logins, say), and some events hold text
+// that a user chose. So the log keeps one rule whatever it is given
+// (logText): only govax begins a line with a time.
 func eventLog(out io.Writer) func(string) {
 	var mu sync.Mutex
 
@@ -37,8 +43,38 @@ func eventLog(out io.Writer) func(string) {
 		mu.Lock()
 		defer mu.Unlock()
 
-		fmt.Fprintf(out, "%s %s\n", strings.ToUpper(time.Now().Format(logTimeLayout)), text)
+		fmt.Fprintf(out, "%s %s\n", strings.ToUpper(time.Now().Format(logTimeLayout)), logText(text))
 	}
+}
+
+// logText is an event's text as the log holds it. An event of several
+// lines (an OPCOM message) has each line after the first indented by
+// four spaces at least, so no text can begin a line as an event does,
+// with a time. (One space isn't enough: a time on the first nine days of
+// a month begins with one.) Every other
+// control character becomes "?", so nothing in the log commands the
+// terminal of whoever reads it (docs/SECURITY.md, finding S6-1). The
+// senders clean their own text too; this is the last place it passes.
+func logText(text string) string {
+	lines := strings.Split(text, "\n")
+
+	for i, line := range lines {
+		line = strings.Map(func(c rune) rune {
+			if unicode.IsControl(c) {
+				return '?'
+			}
+
+			return c
+		}, strings.TrimSuffix(line, "\r"))
+
+		if i > 0 && !strings.HasPrefix(line, "    ") {
+			line = "    " + line
+		}
+
+		lines[i] = line
+	}
+
+	return strings.Join(lines, "\n")
 }
 
 // runHeadless is runMultiuser's part for a headless system, once process

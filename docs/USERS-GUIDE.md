@@ -1792,7 +1792,11 @@ with the time, for each of the following:
 - a request that the web server refuses because of its configuration
   (see **Refused requests** in [The web server](#the-web-server));
 - a message that OPCOM sends to the console, such as a user's `REQUEST`
-  (the line begins with `OPCOM`).
+  (the line begins with `OPCOM`). Each line of the message after the
+  first begins with 4 spaces.
+
+Only govax begins a line of the log with the time. A tool that reads
+the log can rely on that when it matches a line from its start.
 
 ```text
 $ nohup govax --multiuser --ssh 0.0.0.0:2222 > govax.log &
@@ -9643,7 +9647,9 @@ REQUEST "text" [/TO=(class[,...])] [/REPLY]
 
 `REQUEST` sends a message to the operators: to each operator terminal
 that is enabled for a class that `/TO` names (CENTRAL by default). The
-message names your terminal, or, in a batch job, your process:
+message names your terminal, or, in a batch job, your process. OPCOM
+replaces each control character in the text with `?`, and each tab with
+a space:
 
 ```text
 %%%%%%%%%%%  OPCOM   7-DEC-2026 00:29:50.49  %%%%%%%%%%%

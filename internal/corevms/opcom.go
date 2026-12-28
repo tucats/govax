@@ -281,6 +281,9 @@ func (env *Environment) opcomSend(classes uint32, also *Terminal, lines ...strin
 // of lines: what only the log, the host user's, may hold (a container's
 // host path).
 func (env *Environment) opcomSendLogged(classes uint32, also *Terminal, lines, logLines []string) (covered bool) {
+	// What a message says is often a user's to choose (see opcomLines).
+	lines, logLines = opcomLines(lines), opcomLines(logLines)
+
 	sys := env.System
 	opr := sys.Operator
 	banner := env.opcomBanner()
@@ -318,6 +321,62 @@ func (env *Environment) opcomSendLogged(classes uint32, also *Terminal, lines, l
 	env.writeOperatorLog(banner, logLines)
 
 	return covered
+}
+
+// opcomLines are a message's lines as OPCOM sends and logs them: each
+// line of lines by itself (a sender may give several in one string, with
+// line feeds between), its control characters replaced.
+//
+// Much of what a message says is a user's to choose, with no privilege:
+// the text of a request ($SNDOPR, the REQUEST command), a MOUNT command's
+// comment, a process's name or a file's in a security alarm. The
+// operators' terminals are other people's, and the console is a terminal
+// of the host, or on a headless system the log that the host's tools
+// read. So nothing in a message may command a terminal (an escape
+// sequence, which could clear the screen, or redraw it as a message that
+// OPCOM never sent) or begin a line of the log (docs/SECURITY.md,
+// finding S6-1). A line feed stays a line break, after which a headless
+// system's log indents. A carriage return before one, or at a line's
+// end, is dropped. A tab becomes a space, and every other control
+// character "?": the C0 set, DEL, and the C1 set, where a terminal that
+// takes 8-bit controls reads 9B as ESC [.
+//
+// Unconfirmed against VMS, whose OPCOM may send the characters as they
+// are (docs/DEVIATIONS.md).
+func opcomLines(lines []string) []string {
+	out := make([]string, 0, len(lines))
+
+	for _, text := range lines {
+		for _, line := range strings.Split(text, "\n") {
+			out = append(out, opcomLine(strings.TrimSuffix(line, "\r")))
+		}
+	}
+
+	return out
+}
+
+// opcomLine is one line of a message, its control characters replaced
+// (opcomLines). The text is bytes in the terminal's character set, not
+// UTF-8, so the look is at each byte.
+func opcomLine(line string) string {
+	clean := func(c byte) bool { return c >= ' ' && c != 0x7F && (c < 0x80 || c > 0x9F) }
+
+	if !strings.ContainsFunc(line, func(r rune) bool { return r > 0x7E || r < ' ' }) {
+		return line
+	}
+
+	b := []byte(line)
+
+	for i, c := range b {
+		switch {
+		case c == '\t':
+			b[i] = ' '
+		case !clean(c):
+			b[i] = '?'
+		}
+	}
+
+	return string(b)
 }
 
 // operatorStatusLines are the status message for the operator called

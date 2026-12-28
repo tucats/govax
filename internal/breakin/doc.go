@@ -65,9 +65,10 @@
 // A listener calls [Checker.Check] for each attempt, which does the
 // following:
 //
-//  1. It replaces unprintable bytes in the username and truncates a long
-//     one ([SafeUsername]). An SSH client can send any bytes at all, and an
-//     escape sequence must not reach the operator's terminal or a log.
+//  1. It replaces unprintable bytes and spaces in the username and
+//     truncates a long one ([SafeUsername]). An SSH client can send any
+//     bytes at all, and an escape sequence must not reach the operator's
+//     terminal or a log. A username is one word in every event.
 //  2. If the source is in evasion, it refuses the attempt without looking at
 //     the password.
 //  3. Otherwise it calls Config.Authenticate. Only one such call runs at a

@@ -12,7 +12,9 @@
  message-text
 
    The text of the message, up to 128 characters.  Enclose it in
-   quotation marks if it contains spaces or lowercase letters.
+   quotation marks if it contains spaces or lowercase letters.  OPCOM
+   replaces each control character in the text with "?", and each tab
+   with a space.
 
 2 Description
 

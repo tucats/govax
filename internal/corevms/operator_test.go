@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -287,5 +288,52 @@ func TestSecurityAlarm(t *testing.T) {
 
 	if out.Len() != 0 {
 		t.Errorf("SECURITY disabled: %q", out.String())
+	}
+}
+
+// TestOpcomLines: a message's lines as OPCOM sends them (docs/SECURITY.md,
+// finding S6-1). A line feed is a line break, a carriage return before it
+// is dropped, a tab is a space, and every other control character, of the
+// C0 set, DEL, or the C1 set, is "?". The characters above the C1 set
+// (the terminal's national ones) stay.
+func TestOpcomLines(t *testing.T) {
+	for _, c := range []struct {
+		in   []string
+		want []string
+	}{
+		{[]string{"Message from user ALICE on GOVAX", "plain text"}, []string{"Message from user ALICE on GOVAX", "plain text"}},
+		{[]string{"Please mount volume A in device _GOVAX$MUA0:\nthe comment"}, []string{"Please mount volume A in device _GOVAX$MUA0:", "the comment"}},
+		{[]string{"a\r\nb\rc\r"}, []string{"a", "b?c"}},
+		{[]string{"\x1b[2J\a\x00\x7f\x9b31m\x80\x9f"}, []string{"?[2J????31m??"}},
+		{[]string{"tab\there, caf\xe9 \xa0\xff"}, []string{"tab here, caf\xe9 \xa0\xff"}},
+		{[]string{""}, []string{""}},
+		{nil, []string{}},
+	} {
+		if got := opcomLines(c.in); !slices.Equal(got, c.want) {
+			t.Errorf("opcomLines(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+// TestSndopr_controlCharacters: a request's text reaches the console with
+// its control characters replaced, and so does the copy that a later
+// REPLY/STATUS would show (the request's lines).
+func TestSndopr_controlCharacters(t *testing.T) {
+	env, out, a, _, mch := operatorFixture(t)
+
+	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqRqst, 1, 7, "\x1b[2Jcleared\r\nforged"))), ssNormal)
+	wantR0(t, callLNM(t, env, serviceSysSndopr, a.desc(opcBuf(opcRqRqst, 8, 42, "\x9b31mMount tape 17")), mch), ssNormal)
+
+	s := out.String()
+	if !strings.Contains(s, "\n?[2Jcleared\nforged\n\n") || !strings.Contains(s, "\n?31mMount tape 17\n") {
+		t.Errorf("the messages: %q", s)
+	}
+
+	// OPCOM's own BEL, before each banner, is the only control character
+	// but the line ends.
+	if rest := strings.NewReplacer("\a%%%%%%%%%%%", "", "\n", "", "\r", "").Replace(s); strings.ContainsFunc(rest, func(c rune) bool {
+		return c < ' ' || c == 0x7F || c == 0x9B
+	}) {
+		t.Errorf("a control character reached the console: %q", s)
 	}
 }
