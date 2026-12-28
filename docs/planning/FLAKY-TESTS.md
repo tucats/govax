@@ -116,6 +116,21 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`internal/webline` `TestBrowserKeypad`** ("KP5 held under DECARM's
+  reset sent \"555\"", `browser_test.go:1182`; 2026-12-27, the macOS
+  full run of Phase 208's close-out. Under `tools/flake -stall 400ms`,
+  11 of 80 copies: "KP5 held 0.8 seconds sent 2 5's"). The test's
+  fault: it held the on-screen key for 0.8 s of its own clock, waited
+  0.1 s, and took what the host had as all the page had sent. On a
+  busy host the page repeated late (two 5's, not three), and 5's of the
+  first hold reached the host after the test had counted, so the second
+  hold, which sends one, was charged with them. Reproduced with the
+  host's reads a quarter second late: both messages. The first hold now
+  lasts until three 5's have come; the second is 0.8 s of the page's
+  own time, in one script; and each count waits until the host has
+  every byte the page says it sent (`govaxTerminal.sent().end`). With
+  the page made to repeat under DECARM's reset the test fails as it
+  should. Fixed 2026-12-27 (Phase 208 subtask 15a).
 - **`internal/dclshr` `TestTypeSelection`** ("TYPE [...]*.TXT/SINCE:"
   and "/MODIFIED/SINCE=TODAY": TYPE.EXE typed nothing where Go's TYPE
   typed the three files; 2026-12-20 23:59). The test's fault, and no

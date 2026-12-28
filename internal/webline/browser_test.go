@@ -1155,28 +1155,58 @@ func TestBrowserKeypad(t *testing.T) {
 	_, _ = s.line.Write([]byte("\x1b>"))
 	eventually(t, keypadState, func() bool { keypadState(); return !kp.EDT })
 
+	// Neither hold below is timed by the test's clock: a page with no
+	// processor repeats late, and a test with none looks at what the
+	// host has before the host has read it. The host has everything the
+	// page has sent when the two counts differ by what they differ by
+	// now, with every key so far compared.
+	pageSent := func() int {
+		var n int
+		if err := b.Evaluate("govaxTerminal.sent().end", &n); err != nil {
+			t.Fatal(err)
+		}
+
+		return n
+	}
+
+	ahead := pageSent() - len(s.received())
+
+	hostHasAll := func() {
+		t.Helper()
+
+		eventually(t, func() string {
+			return fmt.Sprintf("the page has sent %d bytes and the host has %d of them", pageSent()-ahead, len(s.received()))
+		}, func() bool { return len(s.received()) == pageSent()-ahead })
+	}
+
+	// The key is held until it has repeated twice at least.
 	padPress(t, b, "KP5", `["pointerdown"]`)
-	time.Sleep(800 * time.Millisecond)
+	eventually(t, func() string { return fmt.Sprintf("KP5 held: the host has %q", s.received()[sent:]) },
+		func() bool { return strings.Count(s.received()[sent:], "5") >= 3 })
 	padPress(t, b, "KP5", `["pointerup"]`)
 
-	time.Sleep(100 * time.Millisecond)
-
-	if n := strings.Count(s.received()[sent:], "5"); n < 3 {
-		t.Errorf("KP5 held 0.8 seconds sent %d 5's", n)
-	}
+	hostHasAll()
 
 	sent = len(s.received())
 
-	// With DECARM reset, a key held sends once.
+	// With DECARM reset, a key held sends once. It is held for 0.8
+	// seconds of the page's own time, in one script: the page's timers
+	// run in the order they come due, so the key's first repeat, due at
+	// half a second, has had its turn when the script's timer has.
 	_, _ = s.line.Write([]byte("\x1b[?8l"))
 	eventually(t, func() string { return pageString(t, b, "govaxTerminal.state()") },
 		func() bool { return !strings.Contains(pageString(t, b, "govaxTerminal.state()"), "DECARM") })
 
-	padPress(t, b, "KP5", `["pointerdown"]`)
-	time.Sleep(800 * time.Millisecond)
-	padPress(t, b, "KP5", `["pointerup"]`)
+	if err := b.Evaluate(`(() => {
+		const b = document.querySelector('#keypad button[data-key="KP5"]');
+		const event = (kind) => b.dispatchEvent(new PointerEvent(kind, {bubbles: true, cancelable: true, pointerId: 1}));
+		event("pointerdown");
+		return new Promise((done) => setTimeout(() => { event("pointerup"); done(true); }, 800));
+	})()`, nil); err != nil {
+		t.Fatalf("holding KP5: %v", err)
+	}
 
-	time.Sleep(100 * time.Millisecond)
+	hostHasAll()
 
 	if got := s.received()[sent:]; got != "5" {
 		t.Errorf("KP5 held under DECARM's reset sent %q", got)

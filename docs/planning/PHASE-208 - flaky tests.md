@@ -71,6 +71,7 @@ reproduced; the "Findings" below replace the guess.
 | 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting (**test**); a paste begun as the page connects loses its beginning (**govax**, the page's); Chrome slow to start (**harness**) |
 | 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock (**test**); `TestCDPLost` an inherited connection (subtask 3's, presumed) |
 | 14 | dclshr `TestTypeSelection` | A run across midnight (**test**: its two systems keep different time, minutes apart by the test's end, and any run in the day's last minutes put a midnight between them) |
+| 15a | webline `TestBrowserKeypad` (new, found by the close-out's full run) | A key held by the test's clock (**test**: it was, and the host's count was taken before the host had read everything) |
 | 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
 
 Subtask 1 is this survey, the document, and `tools/flake` (done 2026-12-27).
@@ -896,6 +897,55 @@ the emulated time between the two, milliseconds, since a volume's
 files are dated by the system's clock (`rms/volclock.go`, 2026-12-23):
 left, as the hazard every test with a date in it has.
 
+### Subtask 15a: webline `TestBrowserKeypad` (done 2026-12-27)
+
+**Verdict: test.** Found by the close-out's full run on macOS, which
+ran beside the Linux run in Docker.
+
+*The failure.* "KP5 held under DECARM's reset sent \"555\""
+(`browser_test.go:1182`), once. Under `tools/flake -stall 400ms -every
+150ms`, 11 of 80 copies failed, each with the check before it: "KP5
+held 0.8 seconds sent 2 5's". With 36 hogs and no stalls, none of 60.
+
+*The test.* The on-screen keypad's key repeats while it is held: after
+half a second, then every 50 ms, unless the host has reset DECARM. The
+test pressed KP5, slept 0.8 s, released it, slept 0.1 s, and counted
+the 5's the fake host had: three at least. It took the host's count as
+the start of the next part, reset DECARM, did the same again, and
+wanted one 5.
+
+*Cause.* Both counts were taken by the test's clock. The page's
+repeats are the page's timers: a page kept from the processor repeats
+late, so 0.8 s of the test's time held two 5's (the first message).
+And a 5 leaves the page, crosses the WebSocket, and is read by
+webline's goroutine before the fake host has it: 0.1 s after the
+release, the host hadn't read them all, and the 5's that came later
+were counted with the second hold's one (the second message).
+
+*Reproduced* with the fake host's reads made a quarter second late:
+the old test failed with both messages at once ("2 5's", then
+"5555").
+
+*Fix.* The test judges by events. The first hold lasts until the host
+has three 5's. The second, which must show that nothing repeats, is
+held for 0.8 s of the page's own time, in one script: the page's
+timers run in the order they come due, so the key's first repeat, due
+at half a second, has had its turn when the script's timer has. Before
+each count the test waits until the host has every byte the page says
+it has sent (the test hook's `sent().end`).
+
+*Checked.* With the same late reads the new test passes. With the
+page's keypad changed to repeat under DECARM's reset it fails ("sent
+\"5555555\""), so it still tests what it did. 80 copies under the
+stalls that failed 11: none failed.
+
+*Looked at (rule 4).* webline's other sleeps in browser tests: the
+two of 150 ms in `TestBrowserFrame` come before a check that a bell
+rang again (waited for) and one that a silenced bell didn't (a late
+page can only pass it); the oracle's 50 ms after a case's bytes
+(`pageConn.collect`) gathers what follows them, and the cases it
+feeds are compared settled. Left.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -968,3 +1018,12 @@ left, as the hazard every test with a date in it has.
   TYPE.EXE gains about 6 s a command on the other: four minutes by the
   test's end, so any run in a day's last minutes had a midnight between
   them. Both now run on one clock of the test's own.
+- **2026-12-27, subtask 15, the full runs.** At commit 4353227b5, both
+  at once, each the other's load. Linux in Docker (`tools/dockertest/run.sh
+  -c`): all 133 packages passed. macOS (`go test -count=1 ./...` under
+  `caffeinate`): one failure, webline's `TestBrowserKeypad`, a test not
+  on the list.
+- **2026-12-27, subtask 15a.** `TestBrowserKeypad`: the test's fault,
+  a key held and a count taken by the test's clock. Reproduced by
+  stalls and by late reads at the fake host; the test now waits for
+  what it counts.
