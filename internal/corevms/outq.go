@@ -547,15 +547,16 @@ func (d *drivenState) drain() {
 	hangUp := d.closing && len(d.pending) == 0 && !d.hung
 	giveBack := d.giveBack
 
-	// A line given back is given back before the drain says it is done,
-	// so that whoever waits for the output (settle) finds it given back
-	// too.
-	if hangUp && giveBack {
+	// A line that is to end is ended, hung up or given back, before the
+	// drain says it is done, so that whoever waits for the output (settle,
+	// OutputDrained) finds the line ended too. With the hang-up after,
+	// one who had waited for a session's last output and then asked
+	// whether its line had hung up could ask between the two, and be
+	// told that it hadn't.
+	if hangUp {
 		d.mu.Unlock()
-		d.endLine(true)
+		d.endLine(giveBack)
 		d.mu.Lock()
-
-		hangUp = false
 	}
 
 	d.draining = false
@@ -567,10 +568,6 @@ func (d *drivenState) drain() {
 
 	if wake != nil {
 		wake()
-	}
-
-	if hangUp {
-		d.endLine(giveBack)
 	}
 }
 

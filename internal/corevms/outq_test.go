@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/sched"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -619,5 +620,72 @@ func TestOutput_twoTerminals(t *testing.T) {
 
 	if got := f.line.Output(); !strings.Contains(got, "out\r\n") {
 		t.Errorf("TTA0's output has no write: %q", got[:min(len(got), 80)])
+	}
+}
+
+// slowHangUpLine is a driven virtual line whose HangUp says that it has
+// begun and then waits to be let go on: a test sees the terminal's state
+// while its line is being hung up.
+type slowHangUpLine struct {
+	*DrivenVirtualLine
+
+	begun, goOn chan struct{}
+}
+
+func (l *slowHangUpLine) HangUp() {
+	close(l.begun)
+	<-l.goOn
+
+	l.DrivenVirtualLine.HangUp()
+}
+
+// TestOutput_endedBeforeDrained: a terminal closed with output still
+// queued hangs its line up when the last of it has gone, and says that
+// its output has drained only when the line has hung up. Whoever waits
+// for a session's last output (Settle, OutputDrained, a virtual line's
+// Output) finds the line ended too. With the two the other way round,
+// a test that read a session's last output and then asked whether its
+// line had hung up was told, on a busy host, that it hadn't
+// (multitest's TestShutdownInCommand, 2026-12-27).
+func TestOutput_endedBeforeDrained(t *testing.T) {
+	f := newOutputFixture(t)
+	term := f.env.terminal
+
+	slow := &slowHangUpLine{DrivenVirtualLine: f.line, begun: make(chan struct{}), goOn: make(chan struct{})}
+	term.line = slow
+
+	// Ctrl/S holds the queue, so the terminal is closed with a line
+	// still to send; Ctrl/Q lets it go.
+	f.line.Feed("\x13")
+	f.write(t, 0, "last\n")
+	term.drv.closeLine(false)
+
+	if term.HungUp() {
+		t.Fatal("the line was hung up with output still queued")
+	}
+
+	f.line.Feed("\x11")
+
+	select {
+	case <-slow.begun:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the line wasn't hung up once its output had gone")
+	}
+
+	// The hang-up has begun and not finished: the output isn't called
+	// drained yet.
+	if term.OutputDrained() {
+		t.Error("the output is called drained before the line has hung up")
+	}
+
+	close(slow.goOn)
+	term.Settle()
+
+	if !term.HungUp() {
+		t.Error("the output has drained and the line hasn't hung up")
+	}
+
+	if got := f.line.Output(); !strings.Contains(got, "last") {
+		t.Errorf("output %q, want the last write in it", got)
 	}
 }

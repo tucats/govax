@@ -127,6 +127,19 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`internal/multitest` `TestShutdownInCommand`** ("ALICE: deleted
+  true, line hung up false", `shutdown_test.go:183`, in
+  `TestSystemMode`'s run; 2026-12-27, the second macOS full run of
+  Phase 208's close-out). An order in govax's terminal driver, with no
+  harm to a user in it: the goroutine that sends a closed terminal's
+  last output said the output had drained and then hung the line up,
+  and the test, which waits for the output (`Transcript`) and then
+  asks, asked between the two. govax's own end waits for the hang-up
+  itself. The line is now hung up before the drain says it is done, as
+  a console line given back already was. Forced with a pause between
+  the two steps: the recorded message, and `TestMilestone`'s too.
+  `TestOutput_endedBeforeDrained` holds the order. Fixed 2026-12-27
+  (Phase 208 subtask 15c).
 - **`internal/sshline` `TestCloseLeavesSessions`** ("read \"\", want
   \"still here\" in it"; one of 60 copies of the whole package under
   `tools/flake`, 2026-12-27). A fault of govax's, a small one: the

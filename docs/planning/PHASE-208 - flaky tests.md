@@ -73,6 +73,7 @@ reproduced; the "Findings" below replace the guess.
 | 14 | dclshr `TestTypeSelection` | A run across midnight (**test**: its two systems keep different time, minutes apart by the test's end, and any run in the day's last minutes put a midnight between them) |
 | 15a | webline `TestBrowserKeypad` (new, found by the close-out's full run) | A key held by the test's clock (**test**: it was, and the host's count was taken before the host had read everything) |
 | 15b | sshline `TestCloseLeavesSessions`, `TestKeepAlive` (again), and two the stress found, `TestServeAfterClose` and `TestSSHLogin` | A session closed by `Close` in the moment after its shell began (**govax**); a listener asked about by dialing it, a ticker's intervals, a session's end told before its output was read (**test**, each) |
+| 15c | multitest `TestShutdownInCommand` (new, found by the close-out's second full run) | A line asked whether it had hung up in the moment after its output drained (**govax**, the order; no one but a test could see it) |
 | 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
 
 Subtask 1 is this survey, the document, and `tools/flake` (done 2026-12-27).
@@ -1063,6 +1064,52 @@ holding it.
 *Checked.* 180 copies of the whole package under the same stress:
 none failed. golangci-lint clean.
 
+### Subtask 15c: multitest `TestShutdownInCommand` (done 2026-12-27)
+
+**Verdict: govax**, an order in the terminal driver that only a test
+could see.
+
+*The failure.* "ALICE: deleted true, line hung up false"
+(`shutdown_test.go:183`), in `TestSystemMode`'s run of the package, in
+the second macOS full run of the close-out (after 15a and 15b), which
+ran beside the Linux run.
+
+*The test.* A shutdown is asked for while ALICE's image computes. The
+test reads her transcript, which must have the shutdown's notice, and
+then wants her process deleted and her line hung up.
+
+*Cause.* A session's terminal is closed when its process is deleted,
+and its line is hung up once the output still queued has been sent, by
+the goroutine that sends it (`drain`, `outq.go`). That goroutine said
+the queue had drained, and hung the line up after. A virtual line's
+`Output`, which the transcript is, waits for the drain: so the test
+had the notice, asked about the line at once, and on a busy host
+asked before the goroutine's next step. A console line that is given
+back (Phase 185) was already ended before the drain said it was done,
+for this reason; a line hung up wasn't.
+
+*Reproduced* with a pause between the two steps: the recorded
+message, and the same from `TestMilestone` ("DAVE: deleted true, line
+hung up false").
+
+*Fix.* One order for both ends of a line: hung up or given back, and
+then the drain is done. `TestOutput_endedBeforeDrained` (corevms)
+holds it with a line whose hang-up waits to be let go on: the output
+isn't called drained meanwhile, and once it is the line has hung up.
+With the old order the test fails on both counts.
+
+*What it meant for govax.* Nothing a user could meet. govax's own end
+waits for the console's line to hang up (`hostKeyLine.awaitHangUp`)
+and for the listeners' connections to end (`listener.wait`), not for
+the drain. The harm was to whoever trusted "the output has drained"
+to mean "the session's line is finished": the tests.
+
+*Checked.* With the pause put back in the new order, the shutdown,
+LOGOUT, milestone, and console-return tests pass. The suites of
+corevms, multitest, console, dclshell, sshline, webline, consoledialog,
+and cmd/govax pass. 150 copies of the shutdown and LOGOUT tests under
+hogs and stalls: none failed.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -1151,3 +1198,10 @@ none failed. golangci-lint clean.
   closed while the process forks. `TestKeepAlive`: its count is now
   tested with ticks the test makes. `TestSSHLogin`: its helper told of
   the session's end before its output was read.
+- **2026-12-27, subtask 15, the second full runs.** After 15a and 15b
+  (commit c36f5bbce), both at once. Linux in Docker: all 133 packages
+  passed. macOS: one failure, multitest's `TestShutdownInCommand` in
+  `TestSystemMode`, a test not on the list.
+- **2026-12-27, subtask 15c.** `TestShutdownInCommand`: the terminal's
+  output goroutine said the queue had drained before it hung the line
+  up, and the test asked between the two. The line is ended first.
