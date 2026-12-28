@@ -1,0 +1,65 @@
+	.TITLE	MP210	Phase 210's mode probe: where VMS keeps the four stacks
+	.IDENT	/V1.0/
+;
+; Phase 210's mode probe (testdata/mode210/README.md). MP210 shows the
+; first stack pointers of the four access modes as VMS keeps them in
+; P1, in the array CTL$AL_STACK: the kernel stack's low end, then the
+; kernel, executive, supervisor, and user stacks' first pointers. It
+; leaves the supervisor's in the global symbol MD_SSTK, in hexadecimal,
+; for MD210's case S1.
+;
+; CTL$AL_STACK is the system's symbol, so the image is linked with the
+; system's symbol table (MODE210.COM), and is built only where there is
+; one: on VMS. It writes one line:
+;
+;   STACKS kernel end a kernel b executive c supervisor d user e
+;
+	.PSECT	MP_DATA,NOEXE,WRT,LONG
+
+OUTBUF:	.BLKB	132
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.WORD	0
+LINED:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+VALBUF:	.BLKB	8			; the symbol's value
+VALD:	.WORD	8
+	.BYTE	14,1
+	.ADDRESS VALBUF
+TABLE:	.LONG	2			; LIB$K_CLI_GLOBAL_SYM
+
+SYMD:	.ASCID	/MD_SSTK/
+F_STK:	.ASCID	/STACKS kernel end !XL kernel !XL executive !XL supervisor !XL user !XL/
+F_HEX:	.ASCID	/!XL/
+
+	.PSECT	MP_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	MP210,^M<R2,R3,R4,R5>
+	MOVAL	@#CTL$AL_STACK,R5
+	PUSHL	12(R5)
+	PUSHL	8(R5)
+	PUSHL	4(R5)
+	PUSHL	(R5)
+	PUSHL	-4(R5)
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHAQ	F_STK
+	CALLS	#8,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	PUSHL	8(R5)
+	PUSHAQ	VALD
+	CLRL	-(SP)
+	PUSHAQ	F_HEX
+	CALLS	#4,G^SYS$FAO
+	PUSHAL	TABLE
+	PUSHAQ	VALD
+	PUSHAQ	SYMD
+	CALLS	#3,G^LIB$SET_SYMBOL
+	RET
+
+	.END	MP210

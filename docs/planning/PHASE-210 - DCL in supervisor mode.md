@@ -298,7 +298,9 @@ ends with RET to the sentinel where VMS calls `SYS$EXIT`.
 - Image rundown is already "for user mode": channels, devices, timers,
   locks, queued ASTs, exit handlers, the change mode handler, system
   service failure mode, logical names.
-- 77 places in `corevms` read the caller's mode, and the services that
+- 77 places in `corevms` read the CPU's mode (62 of them the caller's
+  mode, since subtask 2 through one accessor, `callerMode`; the rest
+  are the machinery's own), and the services that
   take an access mode maximize it with the caller's (`$ASSIGN`,
   `$ALLOC`, `$CRELNM`, `$ENQ`, `$SETIMR`, `$CRETVA`, `$DELTVA`,
   `$SETPRT`, `$CRMPSC`, `$SETEXV`, `$ADJSTK`, `$CREMBX`, the terminal
@@ -325,6 +327,16 @@ ends with RET to the sentinel where VMS calls `SYS$EXIT`.
 | G10 | An exception in supervisor mode is dispatched on the supervisor stack, and the search for a handler follows saved frame pointers wherever they lead. An AST routine's frame has the interrupted image's FP as its saved FP, so a search that began in supervisor mode would go on into the image's frames and call the image's handlers in supervisor mode. Nothing runs in supervisor mode today that can fault. | `corevms/condition.go` |
 | G11 | Go code reads and writes a program's memory by the current mode. There is no form that checks by the previous mode, as PROBER and PROBEW do for a service. | `vm`, `corevms` |
 | G12 | Supervisor stacks are in S0, which every process maps. One process's supervisor-mode code could write another's supervisor stack. No unprivileged code runs in supervisor mode today. | MODE-STACKS.md |
+
+The probe's dry run at govax (subtask 2, `testdata/mode210/README.md`)
+added four, each a difference that a program or a user can see.
+
+| # | Gap | Where it goes |
+| --- | --- | --- |
+| G13 | EXIT at the Ctrl/Y prompt of an interrupted image sets `$STATUS` and leaves the image as it was. VMS's EXIT ends the image there, with its exit handlers (the DCL Dictionary, EXIT; the probe's Y3). | Subtask 6 |
+| G14 | An image is called with an empty argument list. VMS calls it with six arguments (the book's step 8: the transfer vector, the CLI's callback, the image header, the image file descriptor, the link flags, the CLI flags). | Subtask 4, as far as the six have a meaning at govax |
+| G15 | When an exit handler faults, the catch-all ends the image and the handlers still declared aren't called (the probe's E3). The book has `$EXIT` take each handler off the list before it calls it, so that a second `$EXIT` goes on with the rest. | Subtask 4, with `$EXIT`'s search, once VMS has answered |
+| G16 | `$ADJSTK` answers SS$_NOPRIV whatever the mode, the caller's own included (the probe's A1 to A3). | Subtask 8, once VMS has answered |
 
 ### F1: an image can execute the CLI's own shim (probed 2026-12-28)
 
@@ -474,16 +486,48 @@ Proposed 2026-12-28 and accepted by the author the same day, Decision
     own in its frames.
 
 11. **What DCL does in Go, it does in supervisor mode.** While the
-    interpreter runs, the PSL reports supervisor mode, so the 77 reads
-    of the caller's mode give supervisor without a change to any of
-    them. That is right for DCL's own commands: ALLOCATE's device and
-    DCL's channels then outlast an image, as on VMS. The commands that
+    interpreter runs, the PSL reports supervisor mode, so each read of
+    the caller's mode that it reaches gives supervisor without a
+    change to any of them. Subtask 2's census (below) found that this
+    changes almost nothing, because DCL's Go already names its mode
+    where a mode matters: `corevms`'s `dclMode` is supervisor, and
+    ALLOCATE's device, DCL's logical names, its process-permanent
+    files, and the privilege checks of its own commands
+    (`CommandPrivilege`, `MayAffect`) are asked with it, whatever the
+    PSL says. So a device that ALLOCATE allocated and a channel that
+    DCL assigned outlast an image today, as on VMS. The commands that
     stand for an image (DIRECTORY, COPY, the compilers, and the rest
     of `dclcmd`) run in supervisor mode too, since they are Go and use
     no stack. Where a VMS image would have left something for its
-    rundown, they clean up after themselves, as they do now. Subtask 2
-    lists every read of the mode that the interpreter reaches, and
-    what each one gives after the change (Question 4).
+    rundown, they clean up after themselves, as they do now
+    (Question 4).
+
+    **The census** (subtask 2, 2026-12-28). Every read of the caller's
+    mode in `corevms` goes through `callerMode` (62 places; the CPU's
+    own reads of its mode, in the change mode dispatcher, the callback
+    frames, and the handler search, are not a caller's and stay as
+    they were). With `GOVAX_MODE_CENSUS` naming a file, `callerMode`
+    records each read that DCL's own Go reaches (the interpreter, or a
+    callback run for an image), and leaves out a read made by a service
+    that a program called. The suites of `corevms`, `dclshell`,
+    `dclcmd`, `console`, and `multitest` reach five places, 2,944
+    distinct call paths in all:
+
+    | Read | Paths | Reached from | In supervisor mode |
+    | --- | --- | --- | --- |
+    | `HostAllowed` | 2,043 | Every command that names a host file | The same answer. No mode is exempt from SYSPRV or from the lock. The mode shows only in SET DEBUG PRIVILEGES' trace, which then says supervisor, as DCL's own checks do |
+    | `requirePrivilege` | 479 | A session's start, the queue commands (START/QUEUE/MANAGER, INITIALIZE/QUEUE, SUBMIT), SET and SHOW AUDIT, RUN (Process), and a few file commands | The same answer. The rules exempt kernel and executive mode only (`exemptKernel`, `exemptInner`) |
+    | `holdsPrivilege` | 356 | The queue commands, SYNCHRONIZE, RUN (Process), and F$GETQUI, where a missing privilege changes the result and doesn't refuse | The same answer |
+    | `Spawn`'s `astMode` | 56 | SPAWN, and SYSMAN's SHUTDOWN NODE | The mode of a completion AST. DCL's SPAWN names no AST, so nothing is delivered in it. LIB$SPAWN from an image is a callback and reads user mode, as it must (subtask 7 keeps that true) |
+    | `mayAffect` | 10 | RUN (Process), CANCEL | The same answer. No mode is exempt |
+
+    The modes read were user, 1,700 times, and kernel, 1,223 times.
+    Kernel is process 1 during STARTUP.COM, which runs before the
+    console's session is in user mode. That is Question 1's subject and
+    subtask 9's. No read in the census changes an answer when the mode
+    becomes supervisor. What does change is what the image may do to
+    what DCL made, which is the purpose: a channel or a logical name
+    made with `dclMode` is already out of user mode's reach.
 
 12. **The supervisor stack is in P1, where VMS has it** (the author's
     decision, in place of the proposal to leave it in S0). It is the 16
@@ -594,7 +638,7 @@ All seven were answered on 2026-12-28 ("The review").
 Option B is subtasks 2 to 8. Option C adds 9 to 11.
 
 1. **Survey and proposal.** (done 2026-12-28)
-2. **The census and the probe.** Every read of the caller's mode
+2. **The census and the probe.** (done 2026-12-28) Every read of the caller's mode
    behind one accessor. A run of the suite that records which reads
    the interpreter reaches, and a table of what each gives in
    supervisor mode. The probe for VMS 7.1, written. F1's guard, in the
@@ -722,7 +766,41 @@ New, by subtask:
   `$CRETVA`) and F1 fixed inside the phase. A subtask added for the
   stack's move, and the rest renumbered.
 
+- 2026-12-28: subtask 2. F1's guard: `EXE$CLI_COMMAND` answers
+  SS$_NOPRIV unless the XFC that reached it is one of the stub's own
+  two (`fromStub`), held by multitest's `TestShimDoor210`: the XFC in
+  an image's code, with R0 kept and with R0 set to 1, and in an AST
+  routine. The caller's mode behind `callerMode` in all of `corevms`,
+  and the census (`corevms/modecensus.go`, `GOVAX_MODE_CENSUS`), whose
+  table is in Decision 11: five places, and no answer that changes in
+  supervisor mode, because DCL's Go names supervisor mode already where
+  a mode matters. Decision 11's text was corrected to say so. The
+  probe, `testdata/mode210`: MD210, one MACRO program with a case for
+  each question; MP210, which reads `CTL$AL_STACK` on VMS; the script,
+  25 cases, with the three that could cost the session last. It ran to
+  its end at govax (`TestMode210DryRun`, which holds the probe itself
+  until the oracle replaces it), and its answers there are in its
+  README. They show Phase 209's state plainly: every image after K1
+  finds K1's pattern in all 1,536 longwords of the stack below it. Four
+  more gaps came out of the run (G13 to G16): EXIT at the Ctrl/Y prompt
+  doesn't end the interrupted image, an image gets no argument list, an
+  exit handler's fault loses the handlers still declared, and
+  `$ADJSTK` refuses the caller's own mode. The address of the
+  supervisor stack is the Internals book's, for an older VMS. What VMS
+  7.1 has is the probe's case P1, and until it answers, `7FFEBE00` to
+  `7FFEDE00` is unconfirmed.
+
 ## Where things stand
 
-- The design is accepted. Subtask 2 is next.
-- No code is changed. F1 is open until subtask 2.
+- The design is accepted. Subtasks 1 and 2 are done. Subtask 3, the
+  supervisor stack in P1, is next.
+- F1 is closed in the form that works today. Its final form
+  (Decision 3) comes with subtask 4.
+- **The probe waits for the author's simh VAX**:
+  `go run ./cmd/govax probe --connection simh testdata/mode210`
+  (`testdata/mode210/README.md` says what it changes and what to know
+  first). Nothing in subtasks 3 to 8 waits for it. Its answers settle
+  the supervisor stack's address (P1), G15, G16, and the cases marked
+  unconfirmed, and subtask 10 holds govax to them.
+- `callerMode` is the one way that `corevms` reads a caller's mode. A
+  new service uses it, so that the census sees it.

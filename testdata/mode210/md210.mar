@@ -1,0 +1,603 @@
+	.TITLE	MD210	Phase 210's mode probe: what a program sees of DCL's mode and stacks
+	.IDENT	/V1.0/
+;
+; Phase 210's mode probe (testdata/mode210/README.md). MD210 shows what
+; a user-mode program can see of the way VMS keeps DCL apart from the
+; image that DCL runs: the state that an image starts with, what is left
+; of the image before it, what the change mode instructions do, and what
+; user mode may do to the supervisor stack. Run it as a foreign command:
+;
+;   MD case [address]
+;
+; case is two characters:
+;
+;   K1  fills the stack below its own frame with ^XA5A5A5A5 and exits.
+;       The run after it shows what the next image finds there
+;   T1  sets the T bit, with a handler that continues each trace trap,
+;       and exits with status 1: the image ends with T set in its PSL
+;   C1  CHMS #^X1234, no change mode handler of the program's
+;   C2  CHMU #^X1234, no change mode handler of the program's
+;   C3  $DCLCMH declares a user-mode change mode handler, then CHMU #5
+;   C4  the same handler declared, then CHMS #^X1234
+;   A1  $ADJSTK of the supervisor stack pointer, by 0
+;   A2  $ADJSTK of the user stack pointer, by 0
+;   A3  $ADJSTK with the access mode omitted
+;   S1  address is the supervisor stack's high end, in hexadecimal. The
+;       page below it is probed for read and write, then $SETPRT (to
+;       UW), $CRETVA, and $DELTVA are each asked of that page
+;   E2  an exit handler that declares another exit handler
+;   E3  an exit handler that divides by zero, with one declared before it
+;   X5  the stack pointer made 4, then $EXIT entered by a jump past its
+;       entry mask, its argument list in the program's data
+;   Y1  $SETAST 0, then a loop that never ends
+;   Y2  the stack pointer made 4, then a loop that never ends
+;   Y3  a loop that never ends
+;
+; Every run starts with three lines of what the image found when it
+; began, read before it calls anything:
+;
+;   ENTRY PSL p ARGS n          the PSL, and the count of the argument
+;                               list that the image was called with
+;   ENTRY FRAMES n LAST v       the call frames above the image's own
+;                               (at most 8), and the saved FP that ended
+;                               the chain
+;   STACK PATTERN n ZERO m      of the 1536 longwords from 8192 to 2048
+;                               bytes below the image's frame: how many
+;                               hold K1's pattern, and how many are zero
+;
+; Its other lines:
+;
+;   CASE cc                     the case
+;   FILLED                      K1 has written its pattern
+;   LOOPING                     Y1 to Y3, before the loop
+;   DCLCMH status s previous v  $DCLCMH's status and the handler before
+;   CMH calls n code c          the program's change mode handler's calls
+;                               and the code of the last
+;   ADJSTK status s mode m cell v
+;   ADDRESS a                   S1's address
+;   PROBE read r write w        1 where user mode may
+;   SETPRT status s             and CRETVA, DELTVA the same
+;   HANDLER n name c depth d frame f   LOGH, the condition handler of
+;                               C1 to C4: its nth call (it resignals)
+;   SIGNAL i = v                the signal array's ith longword
+;   EXH1, EXH2, EXHB status s   E2's and E3's exit handlers
+;   EXITHANDLER status s        the exit handler that every run declares
+;                               first, so it is called last
+;   TBITS n                     with it, the trace traps T1's handler
+;                               continued, if any
+;   RETURNED R0 v               if the case's code came back
+;
+	$SSDEF
+
+	.PSECT	MD_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+TXTPTR:	.LONG	0			; the text after leading spaces
+TXTLEN:	.LONG	0
+
+CASE:	.LONG	0			; the case's two characters
+MAINFP:	.LONG	0			; MD210's own frame
+ENTPSL:	.LONG	0			; what the image began with
+ENTARG:	.LONG	0
+FRAMES:	.LONG	0
+LASTFP:	.LONG	0
+PATCNT:	.LONG	0
+ZERCNT:	.LONG	0
+HCALLS:	.LONG	0			; LOGH's calls so far
+TBITS:	.LONG	0			; trace traps HT continued
+CMCALL:	.LONG	0			; CMH's calls
+CMCODE:	.LONG	0			; and the code of the last
+PRVHND:	.LONG	0			; $DCLCMH's previous handler
+CELL:	.LONG	0			; $ADJSTK's new address
+ADDR:	.LONG	0			; S1's address
+RANGE:	.LONG	0,0			; the page S1 asks about
+RETADR:	.LONG	0,0
+PRVPRT:	.LONG	0
+
+; $EXIT's argument list for X5: a count of 1 and the status 1.
+XARGS:	.LONG	1,1
+
+; The exit handlers' control blocks: a link, the handler, one argument
+; (the address of the longword the final status is stored in).
+EXH:	.LONG	0
+	.ADDRESS EXITH
+	.LONG	1
+	.ADDRESS EXSTAT
+EX1:	.LONG	0
+	.ADDRESS EXIT1
+	.LONG	1
+	.ADDRESS EXSTAT
+EX2:	.LONG	0
+	.ADDRESS EXIT2
+	.LONG	1
+	.ADDRESS EXSTAT
+EXB:	.LONG	0
+	.ADDRESS EXITB
+	.LONG	1
+	.ADDRESS EXSTAT
+EXSTAT:	.LONG	0
+
+OUTBUF:	.BLKB	132			; a line, as $FAO makes it
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.WORD	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+	.MACRO	TEXT	LABEL,STRING
+	.SAVE_PSECT
+	.PSECT	MD_TEXT,NOEXE,NOWRT,LONG
+LABEL:	.ASCID	\STRING\
+	.RESTORE_PSECT
+	.ENDM	TEXT
+
+	TEXT	F_ENT,	<ENTRY PSL !XL ARGS !UL>
+	TEXT	F_FRM,	<ENTRY FRAMES !UL LAST !XL>
+	TEXT	F_STK,	<STACK PATTERN !UL ZERO !UL>
+	TEXT	F_CASE,	<CASE !AD>
+	TEXT	F_FILL,	<FILLED>
+	TEXT	F_LOOP,	<LOOPING>
+	TEXT	F_DCM,	<DCLCMH status !XL previous !XL>
+	TEXT	F_CMH,	<CMH calls !UL code !XL>
+	TEXT	F_ADJ,	<ADJSTK status !XL mode !UL cell !XL>
+	TEXT	F_ADDR,	<ADDRESS !XL>
+	TEXT	F_PRB,	<PROBE read !UL write !UL>
+	TEXT	F_SPT,	<SETPRT status !XL>
+	TEXT	F_CRE,	<CRETVA status !XL>
+	TEXT	F_DEL,	<DELTVA status !XL>
+	TEXT	F_H,	<HANDLER !UL name !XL depth !SL frame !SL>
+	TEXT	F_SIG,	<SIGNAL !UL = !XL>
+	TEXT	F_UNW,	<UNWIND depth !SL>
+	TEXT	F_LIM,	<LIMIT>
+	TEXT	F_EX1,	<EXH1 status !XL>
+	TEXT	F_EX2,	<EXH2 status !XL>
+	TEXT	F_EXB,	<EXHB status !XL>
+	TEXT	F_EXH,	<EXITHANDLER status !XL>
+	TEXT	F_TB,	<TBITS !UL>
+	TEXT	F_RET,	<RETURNED R0 !XL>
+	TEXT	F_USE,	<USAGE: MD case [address]>
+
+	.PSECT	MD_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	MD210,^M<R2,R3,R4,R5,R6,R7>
+;
+; What the image began with, before it calls anything: a call would
+; write on the stack that is looked at here.
+;
+	MOVPSL	ENTPSL
+	MOVL	FP,MAINFP
+	MOVL	(AP),ENTARG
+	CLRL	R2			; R2 counts the frames above this one
+	MOVL	12(FP),R1
+10$:	MOVL	R1,LASTFP
+	CMPL	R1,#^X40000000		; a frame is in P1
+	BLSSU	20$
+	CMPL	R1,#^X80000000
+	BGEQU	20$
+	INCL	R2
+	CMPL	R2,#8
+	BGEQU	20$
+	MOVL	12(R1),R1
+	BRB	10$
+20$:	MOVL	R2,FRAMES
+	MOVAB	-8192(FP),R1		; the stack below, where K1 writes
+	MOVL	#1536,R0
+	CLRL	R2			; R2 counts K1's pattern
+	CLRL	R3			; R3 counts zeros
+30$:	MOVL	(R1)+,R4
+	BNEQ	32$
+	INCL	R3
+	BRB	34$
+32$:	CMPL	R4,#^XA5A5A5A5
+	BNEQ	34$
+	INCL	R2
+34$:	SOBGTR	R0,30$
+	MOVL	R2,PATCNT
+	MOVL	R3,ZERCNT
+
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what's left
+	BSBW	SKIPSP
+	MOVL	R2,TXTPTR
+	MOVL	R3,TXTLEN
+	CMPL	R3,#2
+	BGEQ	40$
+	BRW	USAGE
+40$:	MOVZWL	(R2),CASE		; the case's two characters
+
+	MOVL	ENTPSL,R1
+	MOVL	ENTARG,R2
+	MOVAQ	F_ENT,R0
+	BSBW	SAY
+	MOVL	FRAMES,R1
+	MOVL	LASTFP,R2
+	MOVAQ	F_FRM,R0
+	BSBW	SAY
+	MOVL	PATCNT,R1
+	MOVL	ZERCNT,R2
+	MOVAQ	F_STK,R0
+	BSBW	SAY
+	MOVL	#2,R1
+	MOVAB	CASE,R2
+	MOVAQ	F_CASE,R0
+	BSBW	SAY
+
+	PUSHAB	EXH			; the exit handler, always
+	CALLS	#1,G^SYS$DCLEXH
+
+	CMPW	CASE,#^A/K1/
+	BNEQ	50$
+	BRW	K1
+50$:	CMPW	CASE,#^A/T1/
+	BNEQ	52$
+	BRW	T1
+52$:	CMPW	CASE,#^A/C1/
+	BNEQ	54$
+	BRW	C1
+54$:	CMPW	CASE,#^A/C2/
+	BNEQ	56$
+	BRW	C2
+56$:	CMPW	CASE,#^A/C3/
+	BNEQ	58$
+	BRW	C3
+58$:	CMPW	CASE,#^A/C4/
+	BNEQ	60$
+	BRW	C4
+60$:	CMPW	CASE,#^A/A1/
+	BNEQ	62$
+	BRW	A1
+62$:	CMPW	CASE,#^A/A2/
+	BNEQ	64$
+	BRW	A2
+64$:	CMPW	CASE,#^A/A3/
+	BNEQ	66$
+	BRW	A3
+66$:	CMPW	CASE,#^A/S1/
+	BNEQ	68$
+	BRW	S1
+68$:	CMPW	CASE,#^A/E2/
+	BNEQ	70$
+	BRW	E2
+70$:	CMPW	CASE,#^A/E3/
+	BNEQ	72$
+	BRW	E3
+72$:	CMPW	CASE,#^A/X5/
+	BNEQ	74$
+	BRW	X5
+74$:	CMPW	CASE,#^A/Y1/
+	BNEQ	76$
+	BRW	Y1
+76$:	CMPW	CASE,#^A/Y2/
+	BNEQ	78$
+	BRW	Y2
+78$:	CMPW	CASE,#^A/Y3/
+	BNEQ	USAGE
+	BRW	Y3
+
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+RETURNED:				; the case's code came back
+	MOVL	R0,R1
+	MOVAQ	F_RET,R0
+	BSBW	SAY
+	BRB	DONE
+
+;
+; K1: the pattern, over the longwords that every run counts.
+;
+K1:	MOVAB	-8192(FP),R1
+	MOVL	#1536,R0
+10$:	MOVL	#^XA5A5A5A5,(R1)+
+	SOBGTR	R0,10$
+	MOVAQ	F_FILL,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; T1: the T bit set, each trace trap continued by HT, and the image's
+; exit with T still set.
+;
+T1:	MOVAB	HT,(FP)
+	BISPSW	#^X10
+	PUSHL	#1
+	CALLS	#1,G^SYS$EXIT
+
+;
+; C1 and C2: a change mode instruction with no handler of the
+; program's. LOGH shows the condition, if there is one.
+;
+C1:	MOVAB	LOGH,(FP)
+	CHMS	#^X1234
+	BRW	RETURNED
+
+C2:	MOVAB	LOGH,(FP)
+	CHMU	#^X1234
+	BRW	RETURNED
+
+;
+; C3 and C4: the program's own change mode handler, which $DCLCMH
+; declares for user mode.
+;
+C3:	MOVAB	LOGH,(FP)
+	BSBW	DECLARE
+	CHMU	#5
+	BSBW	SHOWCMH
+	BRW	DONE
+
+C4:	MOVAB	LOGH,(FP)
+	BSBW	DECLARE
+	CHMS	#^X1234
+	BSBW	SHOWCMH
+	BRW	RETURNED
+
+DECLARE:
+	MNEGL	#1,PRVHND
+	CLRL	-(SP)			; a change mode handler
+	PUSHAL	PRVHND
+	PUSHAB	CMH
+	CALLS	#3,G^SYS$DCLCMH
+	MOVL	R0,R1
+	MOVL	PRVHND,R2
+	MOVAQ	F_DCM,R0
+	BSBW	SAY
+	RSB
+
+SHOWCMH:
+	MOVL	CMCALL,R1
+	MOVL	CMCODE,R2
+	MOVAQ	F_CMH,R0
+	BSBW	SAY
+	RSB
+
+;
+; CMH is the change mode handler: entered with the code on the stack
+; above the PC and PSL of the instruction after the CHMU. It takes the
+; code off and returns.
+;
+CMH:	MOVL	(SP)+,CMCODE
+	INCL	CMCALL
+	REI
+
+;
+; A1 to A3: $ADJSTK, by 0, of the stack pointer of the mode in R2.
+;
+A1:	MOVL	#2,R2			; supervisor
+	BRB	ADJ
+A2:	MOVL	#3,R2			; user
+	BRB	ADJ
+A3:	CLRL	R2			; omitted: kernel
+ADJ:	CLRL	CELL
+	PUSHAL	CELL
+	CLRL	-(SP)
+	PUSHL	R2
+	CALLS	#3,G^SYS$ADJSTK
+	MOVL	R0,R1
+	MOVL	CELL,R3
+	MOVAQ	F_ADJ,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; S1: the page below the address in the command.
+;
+S1:	ADDL3	#2,TXTPTR,R2
+	SUBL3	#2,TXTLEN,R3
+	BSBW	SKIPSP
+	PUSHAL	ADDR
+	PUSHL	R2
+	PUSHL	R3
+	CALLS	#3,G^LIB$CVT_HTB
+	BLBS	R0,10$
+	BRW	USAGE
+10$:	MOVL	ADDR,R1
+	MOVAQ	F_ADDR,R0
+	BSBW	SAY
+	SUBL3	#4,ADDR,R5		; the stack's last longword
+	CLRL	R1
+	CLRL	R2
+	PROBER	#0,#4,(R5)
+	BEQL	20$
+	INCL	R1
+20$:	PROBEW	#0,#4,(R5)
+	BEQL	30$
+	INCL	R2
+30$:	MOVAQ	F_PRB,R0
+	BSBW	SAY
+	SUBL3	#512,ADDR,RANGE		; the stack's highest page
+	SUBL3	#1,ADDR,RANGE+4
+	PUSHAL	PRVPRT
+	PUSHL	#4			; PRT$C_UW
+	PUSHL	#3			; user mode
+	PUSHAL	RETADR
+	PUSHAL	RANGE
+	CALLS	#5,G^SYS$SETPRT
+	MOVL	R0,R1
+	MOVAQ	F_SPT,R0
+	BSBW	SAY
+	PUSHL	#3
+	PUSHAL	RETADR
+	PUSHAL	RANGE
+	CALLS	#3,G^SYS$CRETVA
+	MOVL	R0,R1
+	MOVAQ	F_CRE,R0
+	BSBW	SAY
+	PUSHL	#3
+	PUSHAL	RETADR
+	PUSHAL	RANGE
+	CALLS	#3,G^SYS$DELTVA
+	MOVL	R0,R1
+	MOVAQ	F_DEL,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; E2 and E3: exit handlers declared after EXITH, so called before it.
+;
+E2:	PUSHAB	EX1
+	CALLS	#1,G^SYS$DCLEXH
+	BRW	DONE
+
+E3:	PUSHAB	EXB
+	CALLS	#1,G^SYS$DCLEXH
+	BRW	DONE
+
+;
+; X5: $EXIT with no stack to call an exit handler on.
+;
+X5:	MOVAL	XARGS,AP
+	MOVL	#4,SP
+	JMP	G^SYS$EXIT+2
+
+;
+; Y1 to Y3: loops for Ctrl/Y to interrupt.
+;
+Y1:	CLRL	-(SP)
+	CALLS	#1,G^SYS$SETAST
+	MOVAQ	F_LOOP,R0
+	BSBW	SAY
+10$:	BRB	10$
+
+Y2:	MOVAQ	F_LOOP,R0
+	BSBW	SAY
+	MOVL	#4,SP
+10$:	BRB	10$
+
+Y3:	MOVAQ	F_LOOP,R0
+	BSBW	SAY
+10$:	BRB	10$
+
+;
+; HT is T1's condition handler: it counts and continues a trace trap,
+; and resignals anything else.
+;
+	.ENTRY	HT,^M<>
+	MOVL	4(AP),R0
+	CMPL	4(R0),#SS$_TBIT
+	BNEQ	10$
+	INCL	TBITS
+	MOVL	#SS$_CONTINUE,R0
+	RET
+10$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+;
+; LOGH is the condition handler that writes what it is called with
+; (this file's opening comment) and resignals. Its ninth call ends the
+; image, so that a search that never ends does.
+;
+	.ENTRY	LOGH,^M<R2,R3,R4,R5,R6>
+	MOVL	4(AP),R5		; the signal array
+	MOVL	8(AP),R6		; the mechanism array
+	CMPL	4(R5),#SS$_UNWIND
+	BNEQ	10$
+	MOVL	8(R6),R1
+	MOVAQ	F_UNW,R0
+	BSBW	SAY
+	BRB	90$
+10$:	INCL	HCALLS
+	CMPL	HCALLS,#8
+	BLEQ	20$
+	MOVAQ	F_LIM,R0
+	BSBW	SAY
+	PUSHL	#SS$_ABORT
+	CALLS	#1,G^SYS$EXIT
+20$:	MOVL	HCALLS,R1
+	MOVL	4(R5),R2		; the condition
+	MOVL	8(R6),R3		; the depth
+	SUBL3	MAINFP,4(R6),R4		; the frame, from MD210's
+	MOVAQ	F_H,R0
+	BSBW	SAY
+	MOVL	(R5)+,R6		; the signal array's count
+	CMPL	R6,#8
+	BLEQU	30$
+	MOVL	#8,R6
+30$:	CLRL	R3			; R3 numbers its longwords
+40$:	INCL	R3
+	MOVL	R3,R1
+	MOVL	(R5)+,R2
+	MOVAQ	F_SIG,R0
+	BSBW	SAY
+	SOBGTR	R6,40$
+90$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+;
+; SAY writes one line: R0 the $FAO control string's descriptor, R1 to
+; R4 its arguments. R0 and R1 aren't kept.
+;
+SAY:	PUSHL	R4
+	PUSHL	R3
+	PUSHL	R2
+	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#7,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; SKIPSP moves R2 past spaces, counting R3 down.
+;
+SKIPSP:	TSTL	R3
+	BEQL	10$
+	CMPB	(R2),#^A/ /
+	BNEQ	10$
+	INCL	R2
+	DECL	R3
+	BRB	SKIPSP
+10$:	RSB
+
+;
+; The exit handlers: each one's argument is the address of the final
+; status. EXITH is declared first and called last.
+;
+	.ENTRY	EXITH,^M<R2,R3,R4>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EXH,R0
+	BSBW	SAY
+	TSTL	TBITS
+	BEQL	10$
+	MOVL	TBITS,R1
+	MOVAQ	F_TB,R0
+	BSBW	SAY
+10$:	RET
+
+	.ENTRY	EXIT1,^M<R2,R3,R4>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EX1,R0
+	BSBW	SAY
+	PUSHAB	EX2			; another, declared while exiting
+	CALLS	#1,G^SYS$DCLEXH
+	RET
+
+	.ENTRY	EXIT2,^M<R2,R3,R4>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EX2,R0
+	BSBW	SAY
+	RET
+
+	.ENTRY	EXITB,^M<R2,R3,R4>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EXB,R0
+	BSBW	SAY
+	CLRL	R1
+	DIVL3	R1,#1,R0
+	RET
+
+	.END	MD210

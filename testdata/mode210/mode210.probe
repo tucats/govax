@@ -1,0 +1,21 @@
+! mode210.probe: Phase 210's mode probe (README.md), what a user-mode
+! program sees of the way VMS keeps DCL apart from the image that DCL
+! runs: the state an image starts with, what is left of the image before
+! it, the change mode instructions, what user mode may do to the
+! supervisor stack, exit handlers, and Ctrl/Y at an image that has shut
+! out its ASTs or lost its stack. "govax probe" sends MODE210.COM and
+! the two MACRO sources to the probe's directory on the exchange volume,
+! runs mode210.script there, and brings back VMS's LINK's image of MD210
+! and its map.
+!
+!     govax probe testdata/mode210
+PROBE mode210
+    SCRIPT "mode210.script"
+    SEND "mode210.com"
+    SEND "md210.mar"
+    SEND "mp210.mar"
+    FETCH "MD210.EXE" AS "vax/md210.exe" BINARY
+    FETCH "MD210.MAP" AS "vax/md210.map"
+    CAPTURE "vax/mode210.capture"
+    ACCOUNT SYSTEM
+END PROBE

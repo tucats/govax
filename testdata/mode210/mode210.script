@@ -1,0 +1,164 @@
+! mode210.script - Phase 210's mode probe (README.md): what a user-mode
+! program sees of the way VMS 7.1 keeps DCL apart from the image that
+! DCL runs. "govax probe testdata/mode210" runs it (mode210.probe), in
+! the probe's directory on the exchange volume, logged in as SYSTEM.
+!
+! S00 runs MODE210.COM, which assembles and links MD210 (and, on VMS,
+! MP210), and defines the foreign command MD for MD210 and the symbols
+! ST, which shows $STATUS and F$MESSAGE's text for it, and AST, which
+! shows F$GETJPI's ASTACT, ASTEN, and ASTCNT for the process. Every
+! run of MD starts with three lines of what the image found when it
+! began.
+!
+! The order matters. The cases that only ask come first. Then the cases
+! at which DCL might not go on, each of which could cost the session
+! and with it the cases after: S1, which asks VMS to change the
+! protection of DCL's stack, to create it anew, and to delete it (each
+! should be refused); and C1 and C4, a CHMS that DCL's own handler
+! receives.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+! MD_CASE is a case of one MD command: the case typed, then ST and
+! SHOW TIME.
+!
+!   id      the case's id
+!   run     MD210's case, which several ids may run
+!   title   what the case asks
+!
+! Example:
+!   MD_CASE K2 K0 "the stack after K1"
+PROCEDURE MD_CASE id run title
+    CASE <$id> "<$title>"
+        DCL "MD <$run>" TIMEOUT 120
+        DCL "ST"
+        DCL "SHOW TIME"
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the programs assembled and linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@MODE210" TIMEOUT 300
+    DCL "AST"
+END CASE
+
+! Where VMS keeps the four stacks. MP exists only where MODE210.COM
+! found the system's symbol table.
+CASE P1 "the four stacks' first pointers"
+    DCL "IF F$TYPE(MP) .NES. """" THEN MP"
+    DCL "ST"
+    DCL "SHOW SYMBOL MD_SSTK"
+END CASE
+
+! What an image starts with, and what the image before it left. K0 is
+! no case of MD210's, so the run shows the three ENTRY lines and the
+! usage line. K1 fills the stack below its frame. The run after it
+! counts what it finds there: on a stack that is new for each image,
+! none of the pattern.
+MD_CASE K0 K0 "what an image starts with"
+MD_CASE K1 K1 "the stack below the frame filled with a pattern"
+MD_CASE K2 K0 "the stack that the next image finds"
+MD_CASE K3 K0 "and the one after"
+
+! The PSL. T1 exits with the T bit set, and the next run shows the PSL
+! that it began with.
+MD_CASE T1 T1 "an image that ends with the T bit set"
+MD_CASE T2 K0 "the PSL that the next image starts with"
+
+! $ADJSTK of another mode's stack pointer, by nothing.
+MD_CASE A1 A1 "$ADJSTK of the supervisor stack pointer"
+MD_CASE A2 A2 "$ADJSTK of the user stack pointer"
+MD_CASE A3 A3 "$ADJSTK with the mode omitted"
+
+! Exit handlers.
+MD_CASE E2 E2 "an exit handler that declares another"
+MD_CASE E3 E3 "an exit handler that faults, with one declared before it"
+MD_CASE X5 X5 "$EXIT with no stack to call an exit handler on"
+
+! CHMU, which is the program's own.
+MD_CASE C2 C2 "CHMU with no change mode handler"
+MD_CASE C3 C3 "CHMU to the handler that $DCLCMH declared"
+MD_CASE C2B C2 "CHMU in the next image: the handler was the image's"
+
+! Ctrl/Y. Y1's image has disabled its ASTs, and Y2's has no stack. DCL
+! should interrupt each and stop it. At Y3 the image is continued once,
+! and then EXIT runs its exit handler. AST shows which modes have an
+! AST active while DCL holds an image at its Ctrl/Y prompt.
+CASE Y1 "Ctrl/Y at an image that has disabled its ASTs"
+    TYPE "MD Y1"
+    WAIT "LOOPING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "AST"
+    DCL "STOP"
+    DCL "ST"
+    DCL "SHOW TIME"
+END CASE
+
+CASE Y2 "Ctrl/Y at an image with no stack"
+    TYPE "MD Y2"
+    WAIT "LOOPING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "AST"
+    DCL "STOP"
+    DCL "ST"
+    DCL "SHOW TIME"
+END CASE
+
+CASE Y3 "Ctrl/Y, CONTINUE, Ctrl/Y, EXIT: the exit handler runs"
+    TYPE "MD Y3"
+    WAIT "LOOPING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "AST"
+    TYPE "CONTINUE"
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "EXIT"
+    DCL "ST"
+    DCL "SHOW TIME"
+END CASE
+
+CASE Y4 "Ctrl/Y and STOP: no exit handler"
+    TYPE "MD Y3"
+    WAIT "LOOPING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "STOP"
+    DCL "ST"
+    DCL "SHOW TIME"
+END CASE
+
+! From here on, DCL might not go on.
+!
+! S1: the supervisor stack's highest page, at the address that MP left
+! in MD_SSTK (or MODE210.COM did, where there is no MP).
+CASE S1 "user mode and the supervisor stack's pages"
+    DCL "IF F$TYPE(MD_SSTK) .NES. """" THEN MD S1 'MD_SSTK'" TIMEOUT 120
+    DCL "ST"
+    DCL "SHOW TIME"
+END CASE
+
+! CHMS, which is DCL's.
+MD_CASE C1 C1 "CHMS with no change mode handler of the program's"
+MD_CASE C4 C4 "CHMS with a user-mode change mode handler declared"
+
+CASE Z99 "the end: the session goes on"
+    DCL "SHOW DEFAULT"
+    DCL "AST"
+    DCL "ST"
+END CASE
