@@ -127,6 +127,19 @@ look needs the message more than anything.
 
 ## Fixed
 
+- **`cmd/govax` `TestHeadless`** ("govax ended with signal:
+  terminated", the log ending "the system is down",
+  `headless_e2e_test.go:115`; 2026-12-27, the package run with the
+  race detector in Phase 208's close-out). A fault of govax's: it
+  stopped catching SIGTERM and SIGHUP when its shutdown was finished,
+  with the listeners' close and the terminal's restoring still to
+  come, and the test's second SIGTERM, 20 ms after the first, came
+  then and killed it. The race detector only made that last stretch
+  long enough to hit. A govax process now keeps the signals caught to
+  its exit: the first again within a second is ignored, any other
+  forces the exit. Forced with a pause after the catching stopped: 3
+  runs of 3 failed. `TestSignalsKeptToExit` holds it. Fixed 2026-12-27
+  (Phase 208 subtask 15d).
 - **`internal/multitest` `TestShutdownInCommand`** ("ALICE: deleted
   true, line hung up false", `shutdown_test.go:183`, in
   `TestSystemMode`'s run; 2026-12-27, the second macOS full run of

@@ -74,6 +74,7 @@ reproduced; the "Findings" below replace the guess.
 | 15a | webline `TestBrowserKeypad` (new, found by the close-out's full run) | A key held by the test's clock (**test**: it was, and the host's count was taken before the host had read everything) |
 | 15b | sshline `TestCloseLeavesSessions`, `TestKeepAlive` (again), and two the stress found, `TestServeAfterClose` and `TestSSHLogin` | A session closed by `Close` in the moment after its shell began (**govax**); a listener asked about by dialing it, a ticker's intervals, a session's end told before its output was read (**test**, each) |
 | 15c | multitest `TestShutdownInCommand` (new, found by the close-out's second full run) | A line asked whether it had hung up in the moment after its output drained (**govax**, the order; no one but a test could see it) |
+| 15d | cmd/govax `TestHeadless` (new, found by the close-out's run with the race detector) | A second SIGTERM that killed a govax whose shutdown had finished (**govax**: it had stopped catching the signals before it exited) |
 | 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
 
 Subtask 1 is this survey, the document, and `tools/flake` (done 2026-12-27).
@@ -1110,6 +1111,58 @@ corevms, multitest, console, dclshell, sshline, webline, consoledialog,
 and cmd/govax pass. 150 copies of the shutdown and LOGOUT tests under
 hogs and stalls: none failed.
 
+### Subtask 15d: cmd/govax `TestHeadless`, and the race detector (done 2026-12-27)
+
+After the third pair of full runs passed, fourteen packages were run
+with the race detector (`go test -race`): corevms, sshline, webline,
+websocket, breakin, forksafe, hostlock, logindialog, consoledialog,
+cpu, dclshell, ttline, hostpty, and cmd/govax. It reported no data
+race in any of them. One test failed, by the detector's slowness and
+not by a race.
+
+**Verdict: govax.**
+
+*The failure.* `TestHeadless`: "govax ended with signal: terminated",
+with govax's log complete, "the system is down" its last line.
+
+*The test.* A headless multiuser govax is sent SIGTERM twice, 20 ms
+apart, "as a wrapper that forwards a signal to its process group
+delivers it", and must shut down once and exit with status 0.
+
+*Cause.* `catchShutdownSignals` takes a second signal that comes
+within a second of the first as the first again. But its catching
+ended when the shutdown did (`defer stopSignals()`), which gave the
+signals back their default effect while govax still had its exit to
+make: the listeners' close, the deferred calls, and in a multiuser
+govax with a console, the host's terminal to put back as it was
+found. A headless system with no one logged in shuts down in a few
+milliseconds, so the second signal could come in that stretch and
+kill the process. A service manager or a script then saw a govax
+killed by a signal where it had shut down in order, and at a console
+the terminal could be left in raw mode. The race detector made the
+stretch long; a busy host can too.
+
+*Reproduced* with a pause after the catching stopped: `TestHeadless`
+failed 3 runs of 3, with the recorded message.
+
+*Fix.* A govax process keeps the signals caught until it exits
+(`signalsKeptToExit`, which `main` sets; a test that calls `run` in
+its own process still gives them back). Once govax has ended what the
+signals ask for, the first again within a second is ignored as
+before, and any other signal forces the exit, as a second signal does
+during a shutdown: nothing is left to ask for, and whoever sends it
+wants the process gone. `TestSignalsKeptToExit` holds both, signaling
+the test process itself; with the pause put back, `TestHeadless`
+passes.
+
+*Looked at (rule 4).* `installKeySignals` (the piped console's Ctrl/C
+and Ctrl/Y as SIGINT and SIGQUIT) and `catchStops` (`govax script
+--command` and `govax probe`) stop catching the same way when their
+work is done. The first's signals come from a person's keys, not from
+a wrapper, twice. The second has the same stretch after a script's
+end, a short one (the capture is written before); left, and listed
+below.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -1205,3 +1258,11 @@ hogs and stalls: none failed.
 - **2026-12-27, subtask 15c.** `TestShutdownInCommand`: the terminal's
   output goroutine said the queue had drained before it hung the line
   up, and the test asked between the two. The line is ended first.
+- **2026-12-27, subtask 15, the third full runs.** After 15c (commit
+  aecbd8ad3), both at once again. macOS: all 133 packages passed
+  (multitest in 278 s, console in 242 s). Linux in Docker: all 133
+  passed.
+- **2026-12-27, subtask 15d.** Fourteen packages under the race
+  detector: no data race. `TestHeadless` failed there: govax stopped
+  catching SIGTERM when its shutdown was done, and a second one killed
+  it before it had exited. It keeps the signals caught to its exit.

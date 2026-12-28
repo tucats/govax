@@ -4695,7 +4695,11 @@ does not ask), and a Yes sets the shutdown request of the System, an atomic
 flag that also raises the wake-up. The end of the console's input sets the
 request too (the console line hangs up, which for any other session deletes
 the session), and so do SIGTERM and SIGHUP. Signals arrive on goroutines of
-their own and touch nothing else of the machine. If someone is logged in at
+their own and touch nothing else of the machine. govax keeps them caught
+until the process exits, past the end of the shutdown: a wrapper that
+forwards one signal to a process group delivers it twice, and the second
+may arrive after a short shutdown has finished, where the host's default
+action would kill a govax that was about to exit with status 0. If someone is logged in at
 the console, the DCL of the console session then holds, with no prompt, in a
 wait that nothing ends (`holdForShutdown`). The loop sees the request and
 returns, and the main goroutine runs `Interpreter.ShutDown`:

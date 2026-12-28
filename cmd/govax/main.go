@@ -56,6 +56,11 @@ var BuildTime string
 var startTime time.Time = time.Now()
 
 func main() {
+	// This process is govax, and exits when its command has run: the
+	// signals that ask it to end stay caught until then
+	// (shutdownsignals.go).
+	signalsKeptToExit = true
+
 	// Register the application specific localizations.
 	i18n.Register(nil)
 
