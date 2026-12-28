@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // The operator's warnings at a multiuser system's start (docs/SECURITY.md,
@@ -17,10 +18,15 @@ import (
 // listeners' own lines (%GOVAX-W-INSECURE among them).
 
 // startWarnings are the warnings for a system that listens (listening:
-// an SSH or web port) with idle as vax.multiuser.idle's limit and host
-// as vax.multiuser.host's value, as %GOVAX-W- lines. A system with the
-// console alone has none.
-func startWarnings(listening bool, idle time.Duration, host bool) []string {
+// an SSH or web port) with idle as vax.multiuser.idle's limit, host as
+// vax.multiuser.host's value, and cause as vax.messages.cause's, as
+// %GOVAX-W- lines. A system with the console alone has none.
+//
+// The cause's warning is finding S6-5's: the switch that adds Go's error
+// text to messages, for finding a fault, is one for the whole of govax,
+// so a remote user's messages carry the text too, and a host error's
+// text names the host file.
+func startWarnings(listening bool, idle time.Duration, host, cause bool) []string {
 	if !listening {
 		return nil
 	}
@@ -37,6 +43,11 @@ func startWarnings(listening bool, idle time.Duration, host bool) []string {
 			"files and programs as their privileges allow", corevms.MultiuserHostSetting))
 	}
 
+	if cause {
+		lines = append(lines, fmt.Sprintf("%%GOVAX-W-CAUSEOPEN, %s is true: messages at every terminal, a remote user's "+
+			"too, may include the host's error text, which can name host files", vmserrors.CauseSetting))
+	}
+
 	return lines
 }
 
@@ -44,7 +55,9 @@ func startWarnings(listening bool, idle time.Duration, host bool) []string {
 func writeStartWarnings(out io.Writer) {
 	listening := multiuser.listening()
 
-	for _, line := range startWarnings(listening, idleLimit(), settings.GetBool(corevms.MultiuserHostSetting)) {
+	host, cause := settings.GetBool(corevms.MultiuserHostSetting), settings.GetBool(vmserrors.CauseSetting)
+
+	for _, line := range startWarnings(listening, idleLimit(), host, cause) {
 		fmt.Fprintln(out, line)
 	}
 }

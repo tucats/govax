@@ -507,7 +507,7 @@ reach.
 | `vax.vault.limit`, `vax.vault.capacity` | 100 reels and disks; a TU81 reel | **What your host's disk holds** | Each user can make up to the limit's reels, each up to the capacity: 100 TU81 reels are about 19 GB a user. Lower either for many users (S4-1). |
 | `vax.ramdisk.limit` | 512000 blocks (250 MB) | Lower on a small host | Users can define RAM disks, which take host memory, up to this total. |
 | `vax.editor.command`, `vax.printer.*.command` | per host | Commands you trust | govax runs these on the host: the editor for a user allowed `EDIT/HOST`, the printer command for any print job. |
-| `vax.messages.cause` | false | **false** | True adds the Go error text to messages at every terminal, remote ones included. That text can name host paths (S6-5). Set it only while you look for a fault. |
+| `vax.messages.cause` | false | **false** | True adds the Go error text to messages at every terminal, remote ones included. That text can name host paths (S6-5). Set it only while you look for a fault. A system that listens issues a warning at its start while the key is true (`%GOVAX-W-CAUSEOPEN`). |
 | `vax.sysgen.maxsysgroup` | 8 | 8, or lower | Every account whose UIC group is at or below it has system access to every file, with no privilege ([section 2.3](#23-privileged-users)). Give remote accounts a higher group. |
 | `vax.startup.procedure` | none | None, or a file that only the host user can write | govax runs it as SYSTEM, with the host open, at every start. The permission check at start does not examine it (S6-6). |
 
@@ -535,7 +535,8 @@ a network (finding S1-10). A multiuser system handles two of them:
 2. `vax.multiuser.idle`: when the value is 0, sessions never time out.
    A system that listens issues a warning at its start
    (`%GOVAX-W-NOIDLE`). It also issues one while `vax.multiuser.host` is
-   true (`%GOVAX-W-HOSTOPEN`).
+   true (`%GOVAX-W-HOSTOPEN`), and one while `vax.messages.cause` is
+   true (`%GOVAX-W-CAUSEOPEN`).
 
 The other two follow VMS, and the site sets them for each account
 ([section 6](#6-best-practices-a-deployment-that-is-safe-to-open)):
@@ -2400,7 +2401,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, guidance |
 | S6-3 | Low | An SSH client's window width has no upper bound | Fixed |
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
-| S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Open, guidance |
+| S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Accepted, with a warning |
 | S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Open, guidance |
 | S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Open, guidance |
 | S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Open, guidance |
@@ -2537,7 +2538,7 @@ command and the scratch directory only to a process that the gate of
 `F$CONFIG` allows. It displays the default editor to every user, because
 a user needs to know which editor EDIT runs.
 
-**S6-5. Go error text in messages (Info, open, guidance).** With
+**S6-5. Go error text in messages (Info, accepted 2026-12-28, with a warning).** With
 `vax.messages.cause` true, a message that govax creates from a host
 error is followed by the Go text of that error (`-GOVAX-I-CAUSE`). The
 switch is one for the whole process (`vmserrors.ShowCause`), so remote
@@ -2547,6 +2548,15 @@ faults. The guide now lists it in [section 3.2](#32-user-permissions).
 *Recommendation:* show the cause only to a process that the host gate
 allows, or warn at the start of a system that listens with the key
 true, as `%GOVAX-W-HOSTOPEN` does.
+*Accepted:* the key stays one switch for the whole of govax. A message
+is made into text by the error itself (`VMSError.Error`), which has no
+process to ask, so a cause for some processes and not others would
+need every place that displays an error to pass the process along. The
+key is false by default, and the operator who sets it is looking for a
+fault. A system that listens now issues `%GOVAX-W-CAUSEOPEN` at its
+start while the key is true (`cmd/govax/warnings.go`), so the choice is
+not made by accident. No probe of the text at a remote terminal was
+written.
 
 **S6-6. The limits of the permission check (Low, open, guidance).**
 `checkHostModes` (`cmd/govax/hostmodes.go`) examines the mode bits of
@@ -2695,6 +2705,7 @@ The findings as they were worked:
 | S6-4 | 2026-12-28 | SHOW EDITOR displays the host lines only to a process that `ConfigAllowed` allows (`dclcmd/edit.go`) | multitest's `TestSecurity6ShowEditor` |
 | S6-1 | 2026-12-28 | OPCOM replaces the control characters of every message (`corevms/opcom.go`, `opcomLines`); the headless log indents each line of an event after the first (`cmd/govax/headless.go`, `logText`); a reported username is one word (`breakin.SafeUsername`) | multitest's `TestSecurity6OperatorText`, `TestSecurity6OperatorLog`, `TestSecurity6HeadlessLog`; corevms's `TestOpcomLines`, `TestSndopr_controlCharacters`; cmd/govax's `TestLogText`, `TestEventLogLines`; breakin's `TestSafeUsername`, `TestCheckSafeUsername` |
 | S6-9 | 2026-12-28 | The history files leave out a command with a `/PASSWORD` value and every INQUIRE reply (`cmd/govax/history.go`, `holdsPassword`, `historyRecall.AddReply`; `dclshell/recall.go`, `ReplyRecall`) | cmd/govax's `TestSecurity6HistoryPasswords`, `TestSecurity6HistoryFileCleaned`, `TestHoldsPassword` |
+| S6-5 | 2026-12-28 | Accepted. A system that listens warns at its start while `vax.messages.cause` is true (`cmd/govax/warnings.go`, `%GOVAX-W-CAUSEOPEN`) | cmd/govax's `TestStartWarnings` |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---

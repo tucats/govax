@@ -2733,8 +2733,9 @@ Before you let other people log in, consider the following:
   `vax.sysprv.fconfig` to false to let every user read it.
 - **Warnings at the start.** A multiuser system that listens for users
   tells you at its start of a setting that leaves it open:
-  `%GOVAX-W-NOIDLE` while `vax.multiuser.idle` is 0, and
-  `%GOVAX-W-HOSTOPEN` while `vax.multiuser.host` is true.
+  `%GOVAX-W-NOIDLE` while `vax.multiuser.idle` is 0,
+  `%GOVAX-W-HOSTOPEN` while `vax.multiuser.host` is true, and
+  `%GOVAX-W-CAUSEOPEN` while `vax.messages.cause` is true.
 - **The console belongs to the operator.** A user's program can't run
   console commands, write to the console, or halt the system: in a
   multiuser system those `XFC` functions are refused outside kernel
@@ -3342,7 +3343,10 @@ intended mainly for govax developers.
 `vax.messages.cause` (true or false, default false), when true, adds
 the internal error behind a message on a last line of its own,
 `-GOVAX-I-CAUSE, ...`. A message never shows that error otherwise. It is
-for finding a problem in govax, and for reporting one.
+for finding a problem in govax, and for reporting one. The key applies
+to every terminal, and the text of a host error can name a host file,
+so a multiuser system that listens for users issues the warning
+`%GOVAX-W-CAUSEOPEN` at its start while the key is true.
 
 ---
 

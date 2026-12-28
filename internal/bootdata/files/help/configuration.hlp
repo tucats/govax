@@ -610,6 +610,12 @@
                                      -GOVAX-I-CAUSE.  It is for finding
                                      a fault in govax.  Default false:
                                      messages hold only their VMS text.
+                                     The key applies to every terminal,
+                                     and the text can name a host file.
+                                     A multiuser system that listens
+                                     for users issues the warning
+                                     %GOVAX-W-CAUSEOPEN at its start
+                                     while the key is true.
 
        vax.runtime.random            When true, the numbers of MTH$RANDOM
                                      come from the cryptographic
