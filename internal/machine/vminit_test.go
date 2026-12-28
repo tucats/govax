@@ -200,8 +200,12 @@ func TestVMInit_rejectsOversizedRequest(t *testing.T) {
 }
 
 // TestVMInit_modeStacks checks the executive and supervisor stacks
-// (docs/MODE-STACKS.md): separate runs of pages, 8 by default, each
-// protected for its mode, with a no-access guard page below.
+// (docs/MODE-STACKS.md). The executive stack is a run of S0 pages, 8 by
+// default, protected for its mode, with a no-access guard page below.
+// The supervisor stack is in P1 where VMS 7.1 has it, 32 pages that end
+// at 7FFED800: every mode may read it, supervisor mode and the modes
+// inside it may write it, supervisor mode owns it, and the page below it
+// is a guard that kernel mode owns.
 func TestVMInit_modeStacks(t *testing.T) {
 	c := NewMachine(&bytes.Buffer{})
 	if err := c.Init(8192 * 512); err != nil {
@@ -215,23 +219,29 @@ func TestVMInit_modeStacks(t *testing.T) {
 
 	ksp, esp, ssp := c.CPU.PR(registers.KSP), c.CPU.PR(registers.ESP), c.CPU.PR(registers.SSP)
 
-	// Each stack's pages, lowest first: from its pointer's page down
-	// eight pages, and the guard page below them.
-	stackPages := func(sp uint32) (bottom, guard uint32) {
-		top := sp &^ 511
-		bottom = top - (defaultModeStackPages-1)*512
+	// The executive stack's pages, lowest first: from its pointer's page
+	// down eight pages, and the guard page below them.
+	eBottom := esp&^511 - (defaultModeStackPages-1)*512
+	eGuard := eBottom - 512
 
-		return bottom, bottom - 512
+	if eGuard <= ksp {
+		t.Fatalf("stacks overlap: KSP %#x, ESP %#x (guard %#x)", ksp, esp, eGuard)
 	}
 
-	eBottom, eGuard := stackPages(esp)
-	sBottom, sGuard := stackPages(ssp)
-
-	if eGuard <= ksp || sGuard <= esp {
-		t.Fatalf("stacks overlap: KSP %#x, ESP %#x (guard %#x), SSP %#x (guard %#x)", ksp, esp, eGuard, ssp, sGuard)
+	// The supervisor stack pointer starts at the stack's high end, so the
+	// first push writes the stack's last longword.
+	if ssp != corevms.SupervisorStackTop || corevms.SupervisorStackTop != 0x7FFED800 {
+		t.Fatalf("SSP %#x, want 7FFED800", ssp)
 	}
 
-	protection := func(addr uint32) vm.Protection {
+	sBottom := ssp - corevms.SupervisorStackPages*512
+	sGuard := sBottom - 512
+
+	if sBottom != 0x7FFE9800 {
+		t.Errorf("the supervisor stack's low end %#x, want 7FFE9800", sBottom)
+	}
+
+	entry := func(addr uint32) vm.PTE {
 		t.Helper()
 
 		_, _, pte, err := c.Mem.LookupPTE(c.CPU, addr)
@@ -239,58 +249,87 @@ func TestVMInit_modeStacks(t *testing.T) {
 			t.Fatalf("LookupPTE(%#x): %v", addr, err)
 		}
 
-		return pte.Protection()
+		return pte
 	}
 
 	for _, tc := range []struct {
 		name       string
 		from, to   uint32
 		protection vm.Protection
+		owner      registers.AccessMode
 	}{
-		{"executive stack", eBottom, esp, vm.ProtEW},
-		{"its guard page", eGuard, eGuard, vm.ProtNA},
-		{"supervisor stack", sBottom, ssp, vm.ProtSW},
-		{"its guard page", sGuard, sGuard, vm.ProtNA},
+		{"executive stack", eBottom, esp, vm.ProtEW, registers.Kernel},
+		{"its guard page", eGuard, eGuard, vm.ProtNA, registers.Kernel},
+		{"supervisor stack", sBottom, ssp - 4, vm.ProtURSW, registers.Supervisor},
+		{"its guard page", sGuard, sGuard, vm.ProtKR, registers.Kernel},
 	} {
 		for addr := tc.from &^ 511; addr <= tc.to; addr += 512 {
-			if got := protection(addr); got != tc.protection {
+			pte := entry(addr)
+
+			if got := pte.Protection(); got != tc.protection {
 				t.Errorf("%s: page %#x protection %d, want %d", tc.name, addr, got, tc.protection)
+			}
+
+			if got := registers.AccessMode(pte.Owner()); got != tc.owner {
+				t.Errorf("%s: page %#x owner %d, want %d", tc.name, addr, got, tc.owner)
 			}
 		}
 	}
 
+	// The pages on either side of the stack and its guard are a process's
+	// ordinary pages (paging is off, so every page of P1's table exists).
+	for _, addr := range []uint32{sGuard - 512, ssp} {
+		if pte := entry(addr); pte != corevms.ProcessPTE(true, (addr-0x40000000)/512) {
+			t.Errorf("page %#x beside the supervisor stack: PTE %#x", addr, uint32(pte))
+		}
+	}
+
 	// Each mode can push on its own stack but not on a more privileged
-	// one's; user mode can't touch either.
-	write := func(mode registers.AccessMode, addr uint32) error {
+	// one's; user mode can read the supervisor stack and not write it.
+	access := func(mode registers.AccessMode, addr uint32, write bool) error {
 		psl := c.CPU.PSL()
 		psl.SetCurMod(mode)
 		c.CPU.SetPSL(psl)
 		c.Mem.InvalidateProtection()
 
-		return c.Mem.StoreLongword(c.CPU, addr, 1)
+		if write {
+			return c.Mem.StoreLongword(c.CPU, addr, 1)
+		}
+
+		_, err := c.Mem.LoadLongword(c.CPU, addr)
+
+		return err
 	}
 
 	for _, tc := range []struct {
-		mode registers.AccessMode
-		addr uint32
-		ok   bool
+		mode  registers.AccessMode
+		addr  uint32
+		write bool
+		ok    bool
 	}{
-		{registers.Executive, esp, true},
-		{registers.Kernel, esp, true},
-		{registers.Supervisor, esp, false},
-		{registers.Supervisor, ssp, true},
-		{registers.Executive, ssp, true},
-		{registers.User, ssp, false},
-		{registers.Executive, eGuard, false},
-		{registers.Kernel, sGuard, false},
+		{registers.Executive, esp, true, true},
+		{registers.Kernel, esp, true, true},
+		{registers.Supervisor, esp, true, false},
+		{registers.Supervisor, ssp - 4, true, true},
+		{registers.Supervisor, sBottom, true, true},
+		{registers.Executive, ssp - 4, true, true},
+		{registers.User, ssp - 4, true, false},
+		{registers.User, ssp - 4, false, true},
+		{registers.Executive, eGuard, true, false},
+		{registers.Supervisor, sGuard, true, false},
+		{registers.Supervisor, sGuard, false, false},
+		{registers.User, sGuard, false, false},
+		{registers.Kernel, sGuard, true, false},
 	} {
-		if err := write(tc.mode, tc.addr); (err == nil) != tc.ok {
-			t.Errorf("mode %d writing %#x: err %v, want ok=%v", tc.mode, tc.addr, err, tc.ok)
+		if err := access(tc.mode, tc.addr, tc.write); (err == nil) != tc.ok {
+			t.Errorf("mode %d at %#x (write %v): err %v, want ok=%v", tc.mode, tc.addr, tc.write, err, tc.ok)
 		}
 	}
 }
 
-// TestVMInit_modeStackSizes: explicit sizes are used as given.
+// TestVMInit_modeStackSizes: explicit sizes are used as given. The
+// supervisor stack ends at the same address whatever its size, and a size
+// that P1 has no room for is refused.
 func TestVMInit_modeStackSizes(t *testing.T) {
 	c := NewMachine(&bytes.Buffer{})
 	if err := c.Init(128 * 512); err != nil {
@@ -304,8 +343,32 @@ func TestVMInit_modeStackSizes(t *testing.T) {
 	// Past KSP's page: a guard page, then 3 executive pages.
 	ksp, esp, ssp := c.CPU.PR(registers.KSP), c.CPU.PR(registers.ESP), c.CPU.PR(registers.SSP)
 
-	if esp-ksp != (1+3)*512 || ssp-esp != (1+5)*512 {
-		t.Errorf("KSP %#x, ESP %#x, SSP %#x: want ESP 4 pages above KSP, SSP 6 above ESP", ksp, esp, ssp)
+	if esp-ksp != (1+3)*512 || ssp != corevms.SupervisorStackTop {
+		t.Errorf("KSP %#x, ESP %#x, SSP %#x: want ESP 4 pages above KSP, SSP at the supervisor stack's top", ksp, esp, ssp)
+	}
+
+	// A P1 table that reaches the stack: 5 pages of it, the guard below
+	// them, and ordinary pages below that.
+	c = NewMachine(&bytes.Buffer{})
+	if err := c.Init(2048 * 512); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+
+	if err := c.VMInit(20, 200, 0, 2, 3, 5, 2, 8); err != nil {
+		t.Fatalf("VMInit: %v", err)
+	}
+
+	for page, want := range map[uint32]vm.Protection{1: vm.ProtURSW, 5: vm.ProtURSW, 6: vm.ProtKR, 7: vm.ProtUW} {
+		addr := uint32(corevms.SupervisorStackTop) - page*512
+
+		_, _, pte, err := c.Mem.LookupPTE(c.CPU, addr)
+		if err != nil || pte.Protection() != want {
+			t.Errorf("page %d below the supervisor stack's top: protection %d (%v), want %d", page, pte.Protection(), err, want)
+		}
+	}
+
+	if err := c.VMInit(20, 200, 0, 2, 3, corevms.MaxSupervisorStackPages+1, 2, 8); err == nil {
+		t.Error("a supervisor stack larger than P1's room for it was accepted")
 	}
 }
 
@@ -613,17 +676,14 @@ func TestVMInit_layoutPages(t *testing.T) {
 
 		p0, p1 := c.VMInitSizes()
 		size := [3]uint32{p0, p1, c.CPU.PR(registers.SLR)}
-		esp, ssp := tt.esp, tt.ssp // VMINIT's defaults for 0
+		esp := tt.esp // VMINIT's default for 0
 
 		if esp == 0 {
 			esp = defaultModeStackPages
 		}
 
-		if ssp == 0 {
-			ssp = defaultModeStackPages
-		}
-
-		if got, want := layoutPages(size, tt.ksp, esp, ssp, tt.isp, tt.strng)*512, c.S0Free()-0x80000000; got != want {
+		// The supervisor stack is in P1, and takes no page of S0.
+		if got, want := layoutPages(size, tt.ksp, esp, tt.isp, tt.strng)*512, c.S0Free()-0x80000000; got != want {
 			t.Errorf("%+v: layoutPages %#x bytes, VMINIT laid out %#x", tt, got, want)
 		}
 	}

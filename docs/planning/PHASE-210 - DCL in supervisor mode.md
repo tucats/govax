@@ -673,7 +673,7 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
    supervisor mode. The probe for VMS 7.1, written. F1's guard, in the
    form that works today (the XFC's PC is the stub's), with F1's
    program as its test. No change in behavior otherwise.
-3. **The supervisor stack in P1** (Decision 12): the pages made with
+3. **The supervisor stack in P1** (done 2026-12-28) (Decision 12): the pages made with
    the address space, the guard, `BuildStacks` and VMINIT without an
    S0 supervisor stack, `/SSP`, and MODE-STACKS.md. Nothing runs on
    the stack yet but a supervisor-mode AST in a test.
@@ -837,10 +837,42 @@ New, by subtask:
   One flaw of the probe's own: C4's `RETURNED R0` shows the status of
   MD210's own write and not the CHMS's. C1 answers the question.
 
+- 2026-12-28: subtask 3. Every process's supervisor stack is in its
+  own P1 at VMS 7.1's address: 32 pages, `7FFE9800` to `7FFED800`,
+  `URSW`, owned by supervisor mode, with a guard page below that only
+  kernel mode may read (`corevms/regions.go`, "The supervisor stack":
+  `SupervisorStackTop`, `SupervisorStackPages`, `supervisorStackPTE`).
+  `InitialPTE` writes the pages for every new address space, and
+  `InitialPTEFor` for process 1, whose stack `/SSP` and
+  `vax.memory.ssp` size (default 32, at most the room below
+  `7FFED800`). `BuildStacks` takes two sizes and allocates the kernel
+  and executive stacks only: a new process takes 206 pages of the S0
+  pool where it took 215. VMINIT's S0 layout lost the supervisor
+  stack's nine pages, so the interrupt stack, the scratch page, the
+  shim page, the SCB, the string pool, and the microkernel are nine
+  pages lower. SSP starts at the stack's high end. Nothing else had to
+  change: the owner checks of `$SETPRT`, `$CRETVA`, and `$DELTVA`
+  already refuse the pages for user mode, and the pager already
+  faults in a page whatever mode owns it. Tests: machine's
+  `TestVMInit_modeStacks` and `TestVMInit_modeStackSizes`; console's
+  `TestSupervisorStackInP1` (process 1's stack and a new process's, the
+  PTEs, two stacks at one address, each mode's access, the three
+  services' refusals) and `TestSupervisorASTOnP1Stack` (an AST for
+  supervisor mode delivered there, pushing more than two pages), each
+  with paging off and on; and the probe's S1 in `TestMode210DryRun`,
+  which now answers as VMS 7.1 did, in both paging modes. Two tests
+  that held the old layout's arithmetic were corrected
+  (`TestCreprc_subprocess`, `TestVaxInitMemoryConfig`). MODE-STACKS.md,
+  VAX-VMS-INTERNALS.md (5.5 and the process's creation), USERS-GUIDE.md,
+  and HELP (INITIALIZE /MEMORY /SSP, `vax.memory.ssp`) say where the
+  stack is. One choice of govax's own: a P1 table too small to reach
+  the stack (fewer than 181 pages, which only tests of bare machines
+  ask for) leaves SSP naming no page, as a small one leaves USP.
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 and 2 are done. Subtask 3, the
-  supervisor stack in P1, is next.
+- The design is accepted. Subtasks 1 to 3 are done. Subtask 4, the
+  stub in supervisor mode, is next.
 - F1 is closed in the form that works today. Its final form
   (Decision 3) comes with subtask 4.
 - The probe has run (2026-12-28), and its answers are in

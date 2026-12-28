@@ -140,10 +140,15 @@ func TestCreprc_subprocess(t *testing.T) {
 		t.Errorf("PCB %+v doesn't start the process in user mode on its own stacks and tables", pcb)
 	}
 
-	// Page tables (128 + 64 pages for STARTUP.COM's sizes), 22 pages of
-	// privileged stacks and guard pages, and the PCB's page.
-	if used := poolFree - sys.S0Pool().FreePages(); used != 128+64+22+1 {
-		t.Errorf("the new process took %d pool pages, want %d", used, 128+64+22+1)
+	// Page tables (128 + 64 pages for STARTUP.COM's sizes), 13 pages of
+	// the kernel and executive stacks and their guard page, and the PCB's
+	// page. The supervisor stack is in the process's own P1.
+	if used := poolFree - sys.S0Pool().FreePages(); used != 128+64+13+1 {
+		t.Errorf("the new process took %d pool pages, want %d", used, 128+64+13+1)
+	}
+
+	if pcb.SP[registers.Supervisor] != corevms.SupervisorStackTop {
+		t.Errorf("the PCB's supervisor stack pointer is %08X, want %08X", pcb.SP[registers.Supervisor], uint32(corevms.SupervisorStackTop))
 	}
 
 	// $GETJPI's new items report what $CREPRC set.

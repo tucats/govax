@@ -141,9 +141,9 @@ func TestParse_initializeMemoryQualifiers(t *testing.T) {
 		t.Errorf("KSP=%d, want 20", got)
 	}
 	// ESP/SSP/ISP weren't given, so their defaults apply: 8 pages for
-	// the executive and supervisor stacks (docs/MODE-STACKS.md), 4 for
-	// the interrupt stack.
-	for name, want := range map[string]int64{"ESP": 8, "SSP": 8, "ISP": 4} {
+	// the executive stack, 32 for the supervisor stack
+	// (docs/MODE-STACKS.md), 4 for the interrupt stack.
+	for name, want := range map[string]int64{"ESP": 8, "SSP": 32, "ISP": 4} {
 		if got := r.Int(name); got != want {
 			t.Errorf("%s=%d, want default %d", name, got, want)
 		}

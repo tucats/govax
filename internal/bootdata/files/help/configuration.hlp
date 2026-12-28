@@ -873,7 +873,8 @@
 
        vax.memory.esp                The executive stack.  Default 8.
 
-       vax.memory.ssp                The supervisor stack.  Default 8.
+       vax.memory.ssp                The supervisor stack of the console's
+                                     process.  Default 32.
 
        vax.memory.isp                The interrupt stack.  Default 4.
 

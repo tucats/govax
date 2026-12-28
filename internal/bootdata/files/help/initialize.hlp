@@ -539,9 +539,13 @@
 
       /SSP=pages
 
-   The size of the supervisor stack.  The default is 8.  Its pages are
-   writable only from supervisor mode or a more privileged mode, with a
-   guard page below them.
+   The size of the supervisor stack of the console's process.  The
+   default is 32, the size of the stack on VMS 7.1.  The stack is in the
+   P1 region and ends at address 7FFED800.  Its pages are readable from
+   every mode and writable only from supervisor mode or a more
+   privileged mode, with a guard page below them.  Every other process
+   has a supervisor stack of 32 pages at the same address in a P1 region
+   of its own.
 
 /STRINGPOOL
 

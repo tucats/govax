@@ -357,7 +357,7 @@ SECURITY.md's Survey 7 (Appendix H), which finished the phase, with
 the author's hands-on check the same day. Its "Where things stand"
 lists what is still open.
 Phase 210 (DCL in supervisor mode: the CLI stub in supervisor mode on
-a supervisor stack in P1, VMS's 16 pages at `7FFEBE00`; an image in
+a supervisor stack in P1, VMS 7.1's 32 pages that end at `7FFED800`; an image in
 user mode on a stack of its own; `$EXIT` searching inward to DCL's
 termination handler; a supervisor-mode Ctrl/Y AST; Phase 209's repairs
 removed) was proposed 2026-12-28 on the branch `phase-210-plan` and

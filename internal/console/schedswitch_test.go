@@ -167,7 +167,7 @@ func handBuiltProcess(t testing.TB, c *console.Console, code []byte) *corevms.En
 		t.Fatal(err)
 	}
 
-	if env.Stacks, err = sys.BuildStacks(pid, 4, 2, 2); err != nil {
+	if env.Stacks, err = sys.BuildStacks(pid, 4, 2); err != nil {
 		t.Fatal(err)
 	}
 

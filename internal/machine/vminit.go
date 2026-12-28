@@ -58,8 +58,15 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 		espPages = defaultModeStackPages
 	}
 
+	// The supervisor stack is in P1 (corevms's regions.go, "The
+	// supervisor stack"), in the room between the user stack's top and
+	// the P1 vector.
 	if sspPages == 0 {
-		sspPages = defaultModeStackPages
+		sspPages = corevms.SupervisorStackPages
+	}
+
+	if sspPages > corevms.MaxSupervisorStackPages {
+		return vmserrors.New(vmserrors.CLI_P1TOOSMALL)
 	}
 
 	var size [3]uint32
@@ -71,14 +78,15 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 
 	// layout is how many S0 pages VMINIT's own structures fill, from S0's
 	// first page: the system page table, process 1's P0 and P1 tables, the
-	// stacks, the scratch, shim, and SCB pages, and the string pool. With
+	// kernel, executive, and interrupt stacks, the scratch, shim, and SCB
+	// pages, and the string pool. With
 	// paging on only these pages get frames (each S0 page the frame of
 	// its own number, so what the processor reads by physical address,
 	// the system page table at SBR and the SCB at SCBB, is where its S0
 	// address says); the rest of S0 is the pool, backed page by page as it's
 	// handed out. With paging off all of S0 is mapped that way, so it
 	// can't be bigger than physical memory.
-	layout := layoutPages(size, kspPages, espPages, sspPages, ispPages, stringPoolPages)
+	layout := layoutPages(size, kspPages, espPages, ispPages, stringPoolPages)
 
 	if paging {
 		if size[1] < corevms.MinPagingP1Pages {
@@ -211,7 +219,8 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 	}
 
 	// P1 region: grows down towards virtual address maxP1. Demand-paged on
-	// first touch, same as P0 above. With paging on the two tables are
+	// first touch, same as P0 above. The supervisor stack's pages and
+	// their guard are among its entries, sspPages of them for process 1. With paging on the two tables are
 	// one table area (corevms.ProcessSpace), P0's growing up from its
 	// bottom and P1's down from its top, so P1's table ends at the end of
 	// its last page rather than starting at its first.
@@ -230,7 +239,7 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 	m.CPU.SetPR(registers.P1BR, (paddr+0x80000000)-p1lr*4)
 
 	for i := uint32(0); i < size[1]; i++ {
-		pte := corevms.InitialPTE(true, p1lr+i, p1Length, paging)
+		pte := corevms.InitialPTEFor(true, p1lr+i, p1Length, paging, sspPages)
 
 		if err := m.Mem.StoreLongword(m.CPU, paddr, uint32(pte)); err != nil {
 			return err
@@ -245,16 +254,17 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 		pStart: p1Table, pEnd: p1Table + size[1]*4,
 	}
 
-	// Privileged-mode stacks, allocated in S0 space after the page tables
-	// (docs/MODE-STACKS.md). Each stack pointer starts at its region's
-	// last longword; stacks grow down.
+	// The kernel, executive, and interrupt stacks, allocated in S0 space
+	// after the page tables (docs/MODE-STACKS.md). Each stack pointer
+	// starts at its region's last longword; stacks grow down.
 	//
 	//	kernel stack       kspPages, URKW (as S0's other pages)
 	//	guard page         NA
 	//	executive stack    espPages (default 8), EW
-	//	guard page         NA
-	//	supervisor stack   sspPages (default 8), SW
 	//	interrupt stack    ispPages, URKW
+	//
+	// The supervisor stack is in P1, written with P1's table above, and
+	// its pointer starts at its high end.
 	//
 	// The kernel stack keeps S0's URKW, where VMS's is kernel-only: when
 	// the console CALLs code in kernel mode, the frame is built on this
@@ -274,11 +284,6 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 		return err
 	}
 
-	ssp, err := m.modeStack(&paddr, sspPages, vm.ProtSW)
-	if err != nil {
-		return err
-	}
-
 	// The interrupt stack is mapped like the others: S0 pages, ISP their
 	// virtual address. (It belongs to no process, and S0 is the same in
 	// every process, so whichever process is current when an event takes
@@ -288,7 +293,7 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 
 	m.CPU.SetPR(registers.KSP, ksp)
 	m.CPU.SetPR(registers.ESP, esp)
-	m.CPU.SetPR(registers.SSP, ssp)
+	m.CPU.SetPR(registers.SSP, corevms.SupervisorStackTop)
 	m.CPU.SetPR(registers.ISP, isp)
 	m.CPU.SetPR(registers.USP, spP1)
 
@@ -534,13 +539,13 @@ func physicalSizes(physPages, p0Pages, p1Pages, s0Pages uint32) [3]uint32 {
 // layoutPages is how many S0 pages VMINIT's layout fills, from S0's first
 // page, for regions of size's pages and the stacks given: VMS V1's system
 // service vector, the system page table, P0's and P1's tables (one table area with paging on, the same
-// pages), the kernel stack, a guard page and the executive stack, a guard
-// page and the supervisor stack, the interrupt stack, CONSOLE$SCRATCH,
-// the shim stub page, the SCB page, and the string pool. VMInitPaging
-// lays them out in that order; the pool begins after them.
-func layoutPages(size [3]uint32, kspPages, espPages, sspPages, ispPages, stringPoolPages uint32) uint32 {
+// pages), the kernel stack, a guard page and the executive stack, the
+// interrupt stack, CONSOLE$SCRATCH, the shim stub page, the SCB page,
+// and the string pool. VMInitPaging lays them out in that order; the
+// pool begins after them. (The supervisor stack is in P1.)
+func layoutPages(size [3]uint32, kspPages, espPages, ispPages, stringPoolPages uint32) uint32 {
 	tables := pageTablePages(size[2]) + pageTablePages(size[0]) + pageTablePages(size[1])
-	stacks := kspPages + 1 + espPages + 1 + sspPages + ispPages
+	stacks := kspPages + 1 + espPages + ispPages
 	fixed := uint32(1) + shimPageBytes/512 + 1
 
 	return legacyVectorPages + tables + stacks + fixed + stringPoolPages
@@ -553,8 +558,9 @@ func (m *Machine) VMInitSizes() (p0, p1 uint32) {
 	return m.Regions[0].size, m.Regions[1].size
 }
 
-// defaultModeStackPages is the size of the executive and supervisor
-// stacks when VMINIT isn't given one (docs/MODE-STACKS.md).
+// defaultModeStackPages is the size of the executive stack when VMINIT
+// isn't given one (docs/MODE-STACKS.md). The supervisor stack's is
+// corevms.SupervisorStackPages.
 const defaultModeStackPages = 8
 
 // modeStack lays out one mode's stack at the physical S0 address *paddr:

@@ -45,14 +45,16 @@ import (
 // from the start, the length registers never move, and RegionSize is a
 // high-water mark of its own.
 //
-// P1's permanent part is the P1 vector's pages, from p1VectorPage up
+// P1's permanent part is the supervisor stack, a little below the P1
+// vector (supervisorStackPTE), and the P1 vector's pages, from p1VectorPage up
 // (every process maps the vector; the pages above it come along). The
 // user stack is an image's: activation creates it below UserStackTop
 // (CreateUserStack), a user-mode access below P1's low end expands it a
 // page at a time (expandStack), and rundown deletes it with the image's
 // other P1 pages (userstack.go). So a new space's P1 length register is
 // UserStackTop's page, and the pages between the stack's top and the
-// vector are inside P1's length but don't exist: the all-zero PTE.
+// supervisor stack's guard page are inside P1's length but don't exist:
+// the all-zero PTE.
 
 // errVasFull is storePTE's error for a page its region's page table
 // can't reach.
@@ -78,6 +80,82 @@ var p1VectorPage = func() uint32 {
 
 	return (low - p1Base) / pageSize
 }()
+
+// The supervisor stack (docs/planning/PHASE-210 - DCL in supervisor
+// mode.md, Decision 12).
+//
+// Each process's supervisor stack is in its own P1, where VMS 7.1 has
+// it: the 32 pages from 7FFE9800 to 7FFED800 (testdata/mode210's case
+// P1; VAX/VMS Internals and Data Structures' table 26-4 has an older
+// VMS's 16 pages). Supervisor mode may write them and every mode may
+// read them (URSW), and supervisor mode owns them, so the services that
+// change pages for user mode ($CRETVA, $DELTVA, $SETPRT, and a section
+// mapped over them) refuse them, SS$_PAGOWNVIO: a program can read its
+// command interpreter's stack but can neither change it nor take it
+// away. P1 is private, so no other process can reach the stack at all.
+//
+// The pages are part of the address space from the start (InitialPTE),
+// like the P1 vector's, and outlive every image: image rundown deletes
+// P1 below UserStackTop and nothing above it. They are demand-zero
+// pages, which cost no memory until the stack is used, and they are not
+// charged against the paging file quota, as no page of P1's permanent
+// part is.
+//
+// The page below the stack is its guard: a page that only kernel mode
+// may read, owned by kernel mode. A push past the stack's low end is an
+// access violation. On VMS the page there is the executive stack's,
+// which supervisor mode can't write either. The guard is a page that
+// exists, and not the all-zero PTE of a page that doesn't, so that
+// $CRETVA from an outer mode can't put a writable page under the stack.
+//
+// The three pages between the stack and the P1 vector are something of
+// VMS's own that govax has no use for: with paging on they are no pages,
+// and with paging off, where every page of P1's table exists, ordinary
+// ones.
+//
+// The stack pointer starts at the stack's high end, SupervisorStackTop,
+// as VMS's CTL$AL_STACK holds it: a push decrements first, so the first
+// longword pushed is the stack's last.
+
+// SupervisorStackTop is the supervisor stack's high end, and every
+// process's first supervisor stack pointer: VMS 7.1's.
+const SupervisorStackTop = 0x7FFED800
+
+// SupervisorStackPages is the size of a process's supervisor stack, in
+// pages: VMS 7.1's.
+const SupervisorStackPages = 32
+
+// supervisorStackTopPage is the P1 page number of the page just above
+// the supervisor stack.
+const supervisorStackTopPage = (SupervisorStackTop - p1Base) / pageSize
+
+// MaxSupervisorStackPages is the largest supervisor stack that P1 has
+// room for: the pages between UserStackTop and SupervisorStackTop, less
+// the stack's guard page.
+const MaxSupervisorStackPages = supervisorStackTopPage - userStackTopPage - 1
+
+// supervisorStackPTE is the PTE that P1 page number page starts with if
+// it is a page of a supervisor stack of stackPages pages, or the guard
+// page below it; ok is false for any other page.
+func supervisorStackPTE(page, stackPages uint32) (pte vm.PTE, ok bool) {
+	// The stack's pages and its guard are the stackPages+1 pages below
+	// the stack's top.
+	if page >= supervisorStackTopPage || page+stackPages+1 < supervisorStackTopPage {
+		return 0, false
+	}
+
+	if page+stackPages+1 == supervisorStackTopPage {
+		pte.SetProtection(vm.ProtKR)
+		pte.SetOwner(uint8(registers.Kernel))
+
+		return pte, true
+	}
+
+	pte.SetProtection(vm.ProtURSW)
+	pte.SetOwner(uint8(registers.Supervisor))
+
+	return pte, true
+}
 
 // createdSpace reports whether env's P0 and P1 are created space: VMS
 // paging on, memory mapping enabled, and an address space of the
@@ -115,12 +193,27 @@ func InitialLengths(p0Pages, p1Pages uint32, paging bool) (p0lr, p1lr uint32) {
 }
 
 // InitialPTE is the PTE a new address space's P0 (p1 false) or P1 entry
-// for page number page starts with, with paging on or off: ProcessPTE's
-// demand-zero page for a page of P1's permanent part (with paging off,
-// for every page), and the all-zero PTE, no page, for an entry beyond the
-// initial lengths (InitialLengths), into which a region grows, or
-// between the user stack's top and the P1 vector.
+// for page number page starts with, with paging on or off: the
+// supervisor stack's pages and its guard (supervisorStackPTE),
+// ProcessPTE's demand-zero page for a page of the P1 vector's part of P1
+// (with paging off, for every other page), and the all-zero PTE, no
+// page, for an entry beyond the initial lengths (InitialLengths), into
+// which a region grows, or between the user stack's top and the
+// supervisor stack's guard.
 func InitialPTE(p1 bool, page, p1lr uint32, paging bool) vm.PTE {
+	return InitialPTEFor(p1, page, p1lr, paging, SupervisorStackPages)
+}
+
+// InitialPTEFor is InitialPTE for an address space whose supervisor
+// stack has supervisorPages pages: process 1's, which INITIALIZE/MEMORY's
+// /SSP sizes. Every other process has SupervisorStackPages.
+func InitialPTEFor(p1 bool, page, p1lr uint32, paging bool, supervisorPages uint32) vm.PTE {
+	if p1 && page >= p1lr {
+		if pte, ok := supervisorStackPTE(page, supervisorPages); ok {
+			return pte
+		}
+	}
+
 	if paging && (!p1 || page < p1lr || page < p1VectorPage) {
 		return 0
 	}

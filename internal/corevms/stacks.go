@@ -25,11 +25,15 @@ import (
 //	kernel stack       kernel pages, KW
 //	guard page         NA
 //	executive stack    executive pages, EW
-//	guard page         NA
-//	supervisor stack   supervisor pages, SW
 //
-// and its user stack in its own P1, whose top is the same address in
-// every process (0x7FE00000), as each P1 is private.
+// The other two stacks are in the process's own P1, as VMS has them:
+// the supervisor stack a little below the P1 vector (regions.go's "The
+// supervisor stack"), made with the address space, and the user stack
+// below UserStackTop. Each is at the same address in every process
+// (0x7FFED800 and 0x7FE00000 are their high ends), as each P1 is
+// private. The supervisor stack is the command interpreter's, and S0 is
+// every process's: in S0, one process's supervisor-mode code could reach
+// another's stack.
 //
 // The kernel stack is kernel-only, as VMS's is. S0 is every process's, so
 // a kernel stack any mode could read would show one process's kernel
@@ -52,12 +56,13 @@ const UserStackTop = 0x7FE00000
 
 // ProcessStacks is a process's privileged stacks and hardware PCB.
 type ProcessStacks struct {
-	// KSP, ESP, and SSP are the initial kernel, executive, and supervisor
-	// stack pointers (each its stack's last longword); USP the user's.
+	// KSP and ESP are the initial kernel and executive stack pointers
+	// (each its stack's last longword); SSP and USP the supervisor's and
+	// the user's (each its stack's high end, in P1).
 	KSP, ESP, SSP, USP uint32
 
-	// Base is the S0 address of the pool run holding the three stacks;
-	// zero for process 1, whose stacks are VMINIT's.
+	// Base is the S0 address of the pool run holding the kernel and
+	// executive stacks; zero for process 1, whose stacks are VMINIT's.
 	Base uint32
 
 	// PCB is the S0 address of the hardware PCB's page, and PCBB its
@@ -76,23 +81,25 @@ func AdoptStacks(c *registers.CPU) *ProcessStacks {
 	}
 }
 
-// BuildStacks allocates a new process's kernel, executive, and
-// supervisor stacks (with kernel, executive, and supervisor pages; each
-// at least 1) and its PCB page from the S0 pool, charged to pid, with the
-// layout and protections above.
-func (sys *System) BuildStacks(pid, kernel, executive, supervisor uint32) (*ProcessStacks, error) {
-	if kernel == 0 || executive == 0 || supervisor == 0 {
-		return nil, fmt.Errorf("every stack needs at least a page (%d, %d, %d asked for)", kernel, executive, supervisor)
+// BuildStacks allocates a new process's kernel and executive stacks
+// (with kernel and executive pages; each at least 1) and its PCB page
+// from the S0 pool, charged to pid, with the layout and protections
+// above. The supervisor stack needs no allocation: its pages are part of
+// the process's address space (BuildAddressSpace), and its pointer starts
+// at SupervisorStackTop.
+func (sys *System) BuildStacks(pid, kernel, executive uint32) (*ProcessStacks, error) {
+	if kernel == 0 || executive == 0 {
+		return nil, fmt.Errorf("every stack needs at least a page (%d, %d asked for)", kernel, executive)
 	}
 
-	pages := kernel + 1 + executive + 1 + supervisor
+	pages := kernel + 1 + executive
 
 	base, err := sys.AllocateS0(pages, pid, "privileged stacks")
 	if err != nil {
 		return nil, err
 	}
 
-	st := &ProcessStacks{Base: base, USP: UserStackTop}
+	st := &ProcessStacks{Base: base, SSP: SupervisorStackTop, USP: UserStackTop}
 
 	// Lay the run out from the bottom: each stack's pointer starts at its
 	// last longword, and its guard page is just below it.
@@ -107,7 +114,7 @@ func (sys *System) BuildStacks(pid, kernel, executive, supervisor uint32) (*Proc
 		sp    *uint32
 	}
 
-	for _, p := range []part{{executive, vm.ProtEW, &st.ESP}, {supervisor, vm.ProtSW, &st.SSP}} {
+	for _, p := range []part{{executive, vm.ProtEW, &st.ESP}} {
 		if err != nil {
 			break
 		}

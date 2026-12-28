@@ -906,7 +906,7 @@ grammar console
         qualifier   esp                 -
                     /type=$integer/default=8
         qualifier   ssp                 -
-                    /type=$integer/default=8
+                    /type=$integer/default=32
         qualifier   isp                 -
                     /type=$integer/default=4
         qualifier   stringpool          -

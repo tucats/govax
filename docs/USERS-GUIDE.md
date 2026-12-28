@@ -2428,14 +2428,14 @@ authorization file.
 
 Each session needs room in the S0 region for its process: its page
 tables, its stacks, and its process header. With the default memory
-sizes, a session takes 216 pages, 215 for its process and 1 for its
+sizes, a session takes 207 pages, 206 for its process and 1 for its
 command interpreter. At startup, govax checks that the free pages of
 S0 can hold a session for each of `vax.multiuser.maxusers` users and
 for the console. If they can't, govax stops with a message such as
 this one:
 
 ```text
-govax: vax.multiuser.maxusers is 40, but S0 has room for 36 sessions of 216 pages, the console among them: lower it, or make room (USERS-GUIDE.md, "Making room for users")
+govax: vax.multiuser.maxusers is 40, but S0 has room for 38 sessions of 207 pages, the console among them: lower it, or make room (USERS-GUIDE.md, "Making room for users")
 ```
 
 To make room, do one or more of the following:
@@ -3338,7 +3338,7 @@ decimal or in hexadecimal with a `%X` prefix.
 | `vax.memory.s0` | The size of the S0 (system) region. | 8192; with paging, 16384 |
 | `vax.memory.ksp` | The kernel stack. | 20 |
 | `vax.memory.esp` | The executive stack. | 8 |
-| `vax.memory.ssp` | The supervisor stack. | 8 |
+| `vax.memory.ssp` | The supervisor stack of the console's process. | 32 |
 | `vax.memory.isp` | The interrupt stack. | 4 |
 
 The defaults suit most programs. A program that needs more than about
@@ -14553,10 +14553,12 @@ does the following:
    and each entry jumps to the P1 entry.
 2. Builds the system page table and the P0 and P1 page tables of the
    console process.
-3. Places the privileged stacks in S0: the kernel, executive, and
-   supervisor stacks, and the interrupt stack. The executive and
-   supervisor stacks have no-access *guard pages* below them, so that a
-   stack overflow causes a fault instead of overwriting other data.
+3. Places the kernel stack, the executive stack, and the interrupt
+   stack in S0, and the supervisor stack in the P1 region of the
+   console process, in the 32 pages that end at 7FFED800, where VMS has
+   it. The executive and supervisor stacks have *guard pages* below
+   them, so that a stack overflow causes a fault instead of overwriting
+   other data.
 4. Loads the page table registers.
 5. Turns memory management on (`MAPEN`).
 
@@ -14616,8 +14618,9 @@ kinds of state:
   lock database, the process table, the system logical name tables, and
   the S0 pool.
 - **Process state** belongs to one process. It includes the P0 and P1
-  page tables; the kernel, executive, and supervisor stacks (allocated
-  from the S0 pool, with guard pages); a hardware *process control
+  page tables; the kernel and executive stacks (allocated from the S0
+  pool, with a guard page); the supervisor stack and the user stack, in
+  the P1 region of the process; a hardware *process control
   block* (the 96-byte PCB from which `LDPCTX` loads the registers); and
   the VMS context of the process: its PID, name, UIC, privileges,
   quotas, event flags, ASTs, channels, logical names, and image.

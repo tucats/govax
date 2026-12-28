@@ -57,7 +57,8 @@ $!  SIZE is physical memory (16384 pages is 8MB). P0, P1, and S0 are the
 $!  virtual address regions INITIALIZE/MEMORY maps (0 shares what
 $!  physical memory is left among the regions given 0), and KSP, ESP,
 $!  SSP, and ISP the kernel, executive, supervisor, and interrupt stacks
-$!  (ESP, SSP, and ISP's defaults are INITIALIZE/MEMORY's own).
+$!  (ESP, SSP, and ISP's defaults are INITIALIZE/MEMORY's own). The
+$!  supervisor stack is in P1, and the others in S0.
 $!
 $!  With paging on (vax.sysgen.paging.enable), the regions cost virtual
 $!  space rather than memory, and P0, P1, and S0 are 0 unless configured:
@@ -88,7 +89,7 @@ $ if f$config("vax.memory.ksp", "EXISTS") then -
 $ memory_esp = 8
 $ if f$config("vax.memory.esp", "EXISTS") then -
      memory_esp = f$integer(f$config("vax.memory.esp"))
-$ memory_ssp = 8
+$ memory_ssp = 32
 $ if f$config("vax.memory.ssp", "EXISTS") then -
      memory_ssp = f$integer(f$config("vax.memory.ssp"))
 $ memory_isp = 4

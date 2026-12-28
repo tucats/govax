@@ -132,8 +132,10 @@ func TestConsoleSessionSingleUser(t *testing.T) {
 	}
 }
 
-// TestProcessS0Pages: with STARTUP.COM's sizes a process takes 215 pages
-// of the S0 pool, the figure the pool's notes work out, and the pool has
+// TestProcessS0Pages: with STARTUP.COM's sizes a process takes 206 pages
+// of the S0 pool (its table area, its kernel and executive stacks, and
+// its PCB; its supervisor stack is in its own P1), the figure the pool's
+// notes work out, and the pool has
 // room for the default eight users, the console, and their CLIs.
 func TestProcessS0Pages(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -143,8 +145,8 @@ func TestProcessS0Pages(t *testing.T) {
 	s := multitest.New(t, multitest.Options{})
 
 	per := s.C.RTL.ProcessS0Pages()
-	if per != 215 {
-		t.Errorf("a process takes %d S0 pages, want 215", per)
+	if per != 206 {
+		t.Errorf("a process takes %d S0 pages, want 206", per)
 	}
 
 	if free := s.C.RTL.S0Pool().FreePages(); free/(per+1) < 9 {

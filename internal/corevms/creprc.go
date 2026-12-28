@@ -80,10 +80,11 @@ var (
 // are VMS 7.3's definitions, which govax accepts.)
 var validCreateFlags = uint32(1)<<(vmsdef.Symbols["PRC$V_TCB"]+1) - 1
 
-// A new process's privileged stacks, in pages: INITIALIZE/MEMORY's
-// defaults for process 1's (its /KSP, /ESP, and /SSP; docs/MODE-STACKS.md),
-// whatever sizes process 1's were given. (Its page tables are sized by
-// newSpaceSizes.)
+// A new process's kernel and executive stacks, in pages:
+// INITIALIZE/MEMORY's defaults for process 1's (its /KSP and /ESP;
+// docs/MODE-STACKS.md), whatever sizes process 1's were given. (Its
+// supervisor stack is SupervisorStackPages of its P1, and its page
+// tables are sized by newSpaceSizes.)
 const (
 	newKernelStackPages = 4
 	newModeStackPages   = 8
@@ -722,7 +723,7 @@ func (env *Environment) buildProcessMemory(child *Environment) bool {
 
 	child.Space = space
 
-	stacks, err := env.BuildStacks(pid, newKernelStackPages, newModeStackPages, newModeStackPages)
+	stacks, err := env.BuildStacks(pid, newKernelStackPages, newModeStackPages)
 	if err != nil {
 		return false
 	}
@@ -762,8 +763,8 @@ func (env *Environment) newSpaceSizes() (p0, p1 uint32) {
 }
 
 // ProcessS0Pages is how many pages of the S0 pool a process env creates
-// takes (buildProcessMemory): its table area, its privileged stacks with
-// their guard pages, and its hardware PCB. A multiuser system checks its
+// takes (buildProcessMemory): its table area, its kernel and executive
+// stacks with their guard page, and its hardware PCB. A multiuser system checks its
 // user limit against the pool with it.
 func (env *Environment) ProcessS0Pages() uint32 {
 	if env.Space == nil {
@@ -772,7 +773,7 @@ func (env *Environment) ProcessS0Pages() uint32 {
 
 	p0, p1 := env.newSpaceSizes()
 
-	return tablePages(p0) + tablePages(p1) + newKernelStackPages + 1 + newModeStackPages + 1 + newModeStackPages + 1
+	return tablePages(p0) + tablePages(p1) + newKernelStackPages + 1 + newModeStackPages + 1
 }
 
 // inheritDefaults gives child, a new process, its creator env's default

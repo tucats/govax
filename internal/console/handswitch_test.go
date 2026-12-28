@@ -171,7 +171,7 @@ func TestHandSwitchTwoProcesses(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if two.Stacks, err = sys.BuildStacks(pid, 4, 2, 2); err != nil {
+	if two.Stacks, err = sys.BuildStacks(pid, 4, 2); err != nil {
 		t.Fatal(err)
 	}
 

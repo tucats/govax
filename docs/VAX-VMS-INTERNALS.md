@@ -577,7 +577,7 @@ learning how they are related before anything else:
            ├── *System (embedded)
            ├── Process   (PID, name, quotas, privileges, event flags, ...)
            ├── Space     (its P0 and P1 page tables)
-           ├── Stacks    (its kernel, executive, supervisor stacks, its PCB)
+           ├── Stacks    (its four stacks' first pointers, its PCB)
            ├── Logicals  (its view of the logical name database)
            ├── Session   (its RMS session: default directory, mounts)
            └── files, channels, output, ...
@@ -827,8 +827,9 @@ fields belong to the process itself:
 - `Space`: the address space of the process, a `ProcessSpace` that holds the
   4 page table registers (`vm.AddressSpace`) and the location of the page
   tables.
-- `Stacks`: the kernel, executive, and supervisor stacks of the process and
-  its hardware PCB, the 96-byte block of registers that LDPCTX loads.
+- `Stacks`: the first stack pointer of each access mode of the process, the
+  S0 pages of its kernel and executive stacks, and its hardware PCB, the
+  96-byte block of registers that LDPCTX loads.
 - `Logicals`: the view that the process has of the logical name database
   (its own process table, and the shared job, group, and system tables).
 - `Session`: the RMS session of the process (its default directory and the
@@ -1642,7 +1643,7 @@ often each cache hit.
 memory layout of a VMS system. STARTUP.COM runs it with paging off as
 
 ```text
-$ initialize/memory /p0=16384 /p1=8192 /s0=8192 /ksp=20 /esp=8 /ssp=8 /isp=4
+$ initialize/memory /p0=16384 /p1=8192 /s0=8192 /ksp=20 /esp=8 /ssp=32 /isp=4
 ```
 
 after `INIT/VAX` has created 8 MB of memory. INITIALIZE/MEMORY starts from
@@ -1666,33 +1667,53 @@ sizes from STARTUP.COM, the result is:
 | `80020C00`–`800233FF` | 20 | URKW | the kernel stack: KSP `800233FC` |
 | `80023400`–`800235FF` | 1 | NA | a guard page |
 | `80023600`–`800245FF` | 8 | EW | the executive stack: ESP `800245FC` |
-| `80024600`–`800247FF` | 1 | NA | a guard page |
-| `80024800`–`800257FF` | 8 | SW | the supervisor stack: SSP `800257FC` |
-| `80025800`–`80025FFF` | 4 | URKW | the interrupt stack: ISP `80025FFC` |
-| `80026000`–`800261FF` | 1 | URKW | `CONSOLE$SCRATCH`, where RUN builds the procedure that starts an image (section 11) |
-| `80026200`–`800263FF` | 1 | URKW | the first page of shim stubs (section 10) |
-| `80026400`–`800265FF` | 1 | URKW | the system control block: SCBB `00026400` |
-| `80026600`–`800275FF` | 8 | UW | the string pool: string literals that the console and debugger turn into descriptors (KW, cleared and unused, in a multiuser system) |
-| `80027600`–`800289FF` | 10 | URKW | the microkernel, which the ASM command in STARTUP.COM puts here |
-| `80028A00`–`803FFFFF` | 7867 | URKW | the S0 pool |
+| `80024600`–`80024DFF` | 4 | URKW | the interrupt stack: ISP `80024DFC` |
+| `80024E00`–`80024FFF` | 1 | URKW | `CONSOLE$SCRATCH`, where RUN builds the procedure that starts an image (section 11) |
+| `80025000`–`800251FF` | 1 | URKW | the first page of shim stubs (section 10) |
+| `80025200`–`800253FF` | 1 | URKW | the system control block: SCBB `00025200` |
+| `80025400`–`800263FF` | 8 | UW | the string pool: string literals that the console and debugger turn into descriptors (KW, cleared and unused, in a multiuser system) |
+| `80026400`–`800277FF` | 10 | URKW | the microkernel, which the ASM command in STARTUP.COM puts here |
+| `80027800`–`803FFFFF` | 7876 | URKW | the S0 pool |
 
-A stack grows down, so each stack pointer starts at the last longword of its
-region. A guard page below the executive stack and another below the
-supervisor stack turn an overflow into a fault, so that the overflow does
-not write over the pages below. ISP, like the other stack pointers, is an S0
-virtual address: the interrupt stack is mapped as every other stack is, and
-taking it does not change MAPEN.
+A stack grows down, so each of these stack pointers starts at the last
+longword of its region. A guard page below the executive stack turns an
+overflow into a fault, so that the overflow does not write over the pages
+below. ISP, like the other stack pointers, is an S0 virtual address: the
+interrupt stack is mapped as every other stack is, and taking it does not
+change MAPEN.
+
+The other 2 stacks are in P1, as on VMS, where each process has its own
+(section 5.6):
+
+| P1 addresses | Pages | Protection, owner | What |
+| --- | --- | --- | --- |
+| below `7FE00000` | the size that the image asks for | UW, user | the user stack: USP `7FE00000` |
+| `7FFE9600`–`7FFE97FF` | 1 | KR, kernel | a guard page |
+| `7FFE9800`–`7FFED7FF` | 32 | URSW, supervisor | the supervisor stack: SSP `7FFED800` |
+| `7FFEDE00` up | | URKW, kernel | the P1 system service vector (section 10) |
+
+The supervisor stack is the stack of the command interpreter, which on VMS
+runs in supervisor mode while the image that it runs is in user mode. Its
+address and its size are those of VMS 7.1. Every mode can read the stack,
+and only supervisor mode and the modes inside it can write it. The PTE of
+each of its pages names supervisor mode as the owner of the page, and the
+services that change a page for user mode (`$CRETVA`, `$DELTVA`, `$SETPRT`)
+refuse a page that a more privileged mode owns, with SS$_PAGOWNVIO. A
+program can therefore read the stack of its command interpreter, but cannot
+write it, protect it, or delete it. SSP starts at the high end of the stack,
+not at its last longword: a push subtracts first. `docs/MODE-STACKS.md` has
+the details.
 
 The S0 pool (`corevms/s0pool.go`) supplies the system-space structures of
-every later process: its page tables, its kernel, executive, and supervisor
+every later process: its page tables, its kernel and executive
 stacks, and a page for its hardware PCB. An allocation is a run of whole
 pages, taken first fit from the bottom of the pool. The pool records the
 process that the run belongs to and its purpose, so that SHOW MEMORY can
 list the runs and the deletion of a process can return all of its runs to
 the pool. A run that is handed out is cleared, and the protection of its
 pages is set back to URKW, so that the guard page of a stack does not follow
-its page to the next owner. At these sizes, a process needs 215 pages (a
-192-page table area, 22 stack pages, and the page of the PCB), so 36
+its page to the next owner. At these sizes, a process needs 206 pages (a
+192-page table area, 13 stack pages, and the page of the PCB), so 38
 processes fit beside process 1. The pages of the microkernel are claimed
 from the bottom of the pool as ASM deposits them (`ClaimS0`).
 
@@ -1707,9 +1728,13 @@ Where the govax layout differs from the VMS layout, the reason is that the
 machine is also a console:
 
 - VMS keeps the kernel, executive, and supervisor stacks of each process in
-  its P1 space. govax keeps the stacks of process 1 where INITIALIZE/MEMORY
-  lays them out, and the stacks of every other process in the S0 pool. They
-  are always mapped, so a stack never faults.
+  its P1 space. govax keeps only the supervisor stack there. The kernel and
+  executive stacks of process 1 are where INITIALIZE/MEMORY lays them out,
+  and those of every other process are in the S0 pool. They are always
+  mapped, so a kernel or executive stack never faults. Only kernel-mode and
+  executive-mode code can write them, and in govax that code is the
+  microkernel and Go. The supervisor stack serves code that runs for a
+  user, so each process needs one that no other process can reach.
 - The kernel stack of process 1 is URKW, where the VMS kernel stack is
   kernel-only. When the console CALLs code in kernel mode, it builds the
   call frame on the kernel stack. Code that drops to user mode with REI, as
@@ -1732,9 +1757,8 @@ machine is also a console:
   kernel-only. User-mode code runs the system service vectors and the shim
   and CLI stubs there, and an instruction fetch on a VAX is a read. The
   pages that hold the state of one process are closed to user mode: its
-  hardware PCB and kernel stack are kernel-only, and its executive and
-  supervisor stacks are EW and SW. The kernel stack of process 1 is the
-  exception described above.
+  hardware PCB and kernel stack are kernel-only, and its executive stack is
+  EW. The kernel stack of process 1 is the exception described above.
 
 ### 5.6 Process space: P0 and P1
 
@@ -2787,27 +2811,29 @@ pool.
    as the tables of the creator, and every entry is present. When paging is
    on, the area holds `vax.sysgen.virtualpagecnt` entries, and frames back
    only the parts that the regions reach (section 6.11).
-2. **Its privileged stacks** (`System.BuildStacks`, `corevms/stacks.go`), in
-   one run of 22 pages:
+2. **Its kernel and executive stacks** (`System.BuildStacks`,
+   `corevms/stacks.go`), in one run of 13 pages:
 
    ```text
      kernel stack       4 pages   KW
      guard page         1 page    NA
      executive stack    8 pages   EW
-     guard page         1 page    NA
-     supervisor stack   8 pages   SW
    ```
 
    These are the default sizes of INITIALIZE/MEMORY, regardless of the sizes
    that process 1 was given. (STARTUP.COM requests a 20-page kernel stack
-   for process 1.) A push past the bottom of the executive or supervisor
+   for process 1.) A push past the bottom of the executive
    stack reaches the guard page of that stack and faults. The kernel stack
    is accessible only from kernel mode, as on VMS. The kernel stack of
    process 1 is the exception (section 5.5). Each process needs its own
    kernel stack, because a process that is switched out in the middle of a
    service leaves its frames there. Only the interrupt stack is shared,
-   because interrupts belong to no process. The user stack is in the P1
-   region of the process, and its top is at `7FE00000` in every process.
+   because interrupts belong to no process. The supervisor stack and the
+   user stack are in the P1 region of the process. The table area of step 1
+   already holds the 32 pages of the supervisor stack and the guard page
+   below them, so the stack needs no allocation, and its top is at
+   `7FFED800` in every process. The top of the user stack is at `7FE00000`
+   in every process.
 3. **A hardware PCB**, in a pool page of its own that only kernel mode can
    access (KW). VMS keeps the PCB in the process header, beside the page
    tables. A separate page is simpler. The PCBB register holds the
@@ -4727,7 +4753,7 @@ process 1, and so finds only the programs of process 1.
 that the free pages of the S0 pool (section 5.5) can hold a session for each
 of the `vax.multiuser.maxusers` users and one for the console. A session
 uses what a new process uses of the pool (`ProcessS0Pages`: page tables,
-stacks, and PCB, 215 pages with the sizes that STARTUP.COM sets) and 1 page
+stacks, and PCB, 206 pages with the sizes that STARTUP.COM sets) and 1 page
 for its CLI.
 
 **Shutting down** (`corevms/shutdown.go`, `dclshell/shutdown.go`). The
@@ -9919,7 +9945,7 @@ $ define/system/executive_mode sys$system  sys$sysroot:[sysexe]
 $ define/system/executive_mode sys$sylogin "SYS$MANAGER:SYLOGIN"
 $ init/vax ^d16384
 $ initialize/memory /p0=16384 /p1=8192 /s0=8192 -
-     /ksp=20 /esp=8 /ssp=8 /isp=4
+     /ksp=20 /esp=8 /ssp=32 /isp=4
 $ asm sys$sources:kernel.asm
 $ set quantum 1
 $ debug
@@ -10074,12 +10100,14 @@ address space that section 5.5 describes. It does the following, in order:
 4. It writes the P0 and P1 page tables of process 1. Every entry is an
    invalid, user-owned page. When paging is on, only the part of P1 that
    exists receives such entries (section 6.11).
-5. It lays out the stacks, the guard pages, the scratch page
-   (`CONSOLE$SCRATCH`), the first shim page, the SCB (SCBB), and the string
-   pool, and assigns the rest of S0 to the S0 pool.
+5. It lays out the kernel, executive, and interrupt stacks, the guard page,
+   the scratch page (`CONSOLE$SCRATCH`), the first shim page, the SCB
+   (SCBB), and the string pool, and assigns the rest of S0 to the S0 pool.
+   (The supervisor stack is among the entries of the P1 table of step 4.)
 6. It sets the registers: SBR and SLR, the registers from P0BR to P1LR, the
-   5 stack pointers, SP, and the PSL. KSP, ESP, SSP, and ISP point to the
-   tops of their stacks, and USP is `corevms.UserStackTop`, `7FE00000`. SP
+   5 stack pointers, SP, and the PSL. KSP, ESP, and ISP point to the
+   tops of their stacks, SSP is `corevms.SupervisorStackTop`, `7FFED800`,
+   and USP is `corevms.UserStackTop`, `7FE00000`. SP
    is KSP. The current mode in the PSL is kernel, and the previous mode is
    user.
 7. It adopts those tables and stacks as the tables and stacks of process 1
