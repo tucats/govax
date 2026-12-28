@@ -174,7 +174,12 @@ func (ss *sshSystem) dial(user, pw string, noPTY bool) (*client, error) {
 
 	c := &client{conn: conn, sess: sess, in: in, ended: make(chan error, 1)}
 
+	// read is closed when everything the session wrote is in c.output.
+	read := make(chan struct{})
+
 	go func() {
+		defer close(read)
+
 		buf := make([]byte, 4096)
 
 		for {
@@ -196,7 +201,17 @@ func (ss *sshSystem) dial(user, pw string, noPTY bool) (*client, error) {
 		return nil, err
 	}
 
-	go func() { c.ended <- sess.Wait() }()
+	// The session has ended, for a test, when its last output has been
+	// read too: Wait returns when the server has closed the channel,
+	// which is before the goroutine above has copied what the session
+	// wrote last (LOGOUT's report), on a host that keeps it waiting.
+	go func() {
+		err := sess.Wait()
+
+		<-read
+
+		c.ended <- err
+	}()
 
 	ss.t.Cleanup(func() { conn.Close() })
 

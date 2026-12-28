@@ -72,6 +72,7 @@ reproduced; the "Findings" below replace the guess.
 | 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock (**test**); `TestCDPLost` an inherited connection (subtask 3's, presumed) |
 | 14 | dclshr `TestTypeSelection` | A run across midnight (**test**: its two systems keep different time, minutes apart by the test's end, and any run in the day's last minutes put a midnight between them) |
 | 15a | webline `TestBrowserKeypad` (new, found by the close-out's full run) | A key held by the test's clock (**test**: it was, and the host's count was taken before the host had read everything) |
+| 15b | sshline `TestCloseLeavesSessions`, `TestKeepAlive` (again), and two the stress found, `TestServeAfterClose` and `TestSSHLogin` | A session closed by `Close` in the moment after its shell began (**govax**); a listener asked about by dialing it, a ticker's intervals, a session's end told before its output was read (**test**, each) |
 | 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
 
 Subtask 1 is this survey, the document, and `tools/flake` (done 2026-12-27).
@@ -946,6 +947,122 @@ page can only pass it); the oracle's 50 ms after a case's bytes
 (`pageConn.collect`) gathers what follows them, and the cases it
 feeds are compared settled. Left.
 
+### Subtask 15b: sshline's four (done 2026-12-27)
+
+The two sshline entries still open, and two more that the stress of the
+whole package brought (`tools/flake -run . -n 120 -p 12 -hog 24`), each
+with a cause of its own.
+
+**`TestCloseLeavesSessions`. Verdict: govax**, a small fault.
+
+*The failure.* "read \"\", want \"still here\" in it": after the
+server's `Close`, a session already logged in was closed too.
+
+*Cause.* `Close` closes the connections not yet logged in, which the
+server keeps a list of. A session's "shell" request was answered
+first, and the connection taken off the list after. A client told
+that its shell had begun could then call it a session, and the test
+did: its `Close`, coming between the two steps, found the connection
+on the list. At a real shutdown the same order closed, without a word,
+a session that had just begun.
+
+*Reproduced* with a pause between the two steps: the recorded message.
+
+*Fix.* The connection is taken off the list, and its deadline
+cleared, before the request is answered. A `Close` that comes first
+closes the connection, and the client's request fails: it was never
+told that it had a session.
+
+**`TestServeAfterClose`. Verdict: test** (and a fact of the host's).
+
+*The failure.* "the listener is still open after a Serve that came
+after Close", 2 of 60 copies. The test (subtask 3b's) dialed the
+listener's address after `Serve` had closed it, and the dial got
+through.
+
+*Cause.* The listener was closed. But this package's tests run in
+child processes, and a process that starts another forks: for a
+moment the child holds a copy of every socket of the parent's, the
+listener's too, until it becomes its program and the copies close.
+While a copy lives the host goes on taking connections at the port,
+and resets them when the copy closes.
+
+*Reproduced* outside govax: a program that listens, closes the
+listener, and dials its address, 20,000 times. Alone, no dial got
+through. With eight goroutines starting `/usr/bin/true`, 5,347 did,
+each then reset at its first read.
+
+*Fix.* The test asks the listener itself (`Accept` gives
+`net.ErrClosed`), and fails, with a timeout, when `Serve` is made to
+leave the listener open.
+
+*What it means for govax.* Nothing wrong: a connection made in that
+moment is reset and never served. Subtask 3's fault was the other
+side of the same fork, an accepted connection that stayed open in the
+child for the child's life; a listener's socket is marked
+close-on-exec under Go's fork lock when it is made, so the child's
+copy lives only until its exec.
+
+**`TestKeepAlive` (again). Verdict: test.**
+
+*The failure.* "a client that answers was hung up", one copy of 120
+(and one of 17 in subtask 3).
+
+*Cause.* The 2026-12-19 fix gave the client three intervals of 200 ms
+to answer in. The question and its answer cross the test's proxy,
+from goroutine to goroutine, and on a host this busy the answer came
+later than that. `keepAlive`'s count was read again for a fault and has
+none: a tick and an answer ready together can count one interval
+missed, never three.
+
+*Reproduced* with the proxy passing everything 350 ms late each way:
+the recorded message. At 250 ms it passes, so the answer was more
+than half a second in coming.
+
+*Fix.* The count is tested without the host's clock. A test's
+`Config` can give the keep-alive its intervals' ends on a channel
+(`keepAliveTicks`) and be told of each answer (`keepAliveAnswered`).
+The test ends six intervals, each when the answer before it has come;
+freezes the proxy; and ends four more: the one that asks, two with
+the client still kept (the channel has no buffer, so the keep-alive
+was there to take each), and the third, which hangs up. Changed to
+hang up one interval sooner or later, `keepAlive` fails it. The
+server's real ticker is still run by `TestSSHIdleAndKeepAlive` (100
+ms intervals, three of them), which has the old test's exposure and
+hasn't failed since its own fix; left.
+
+*What it means for govax.* A deployment's intervals are 30 s, three
+of them: a client is hung up after a minute and a half without an
+answer, which no load here approaches.
+
+**`TestSSHLogin`. Verdict: test**, its helper's.
+
+*The failure.* "no LOGOUT report", with the session's text ending at
+the prompt LOGOUT was typed at, not even its echo.
+
+*Cause.* The test's SSH client had two goroutines: one copied the
+session's output into a buffer, and one waited for the session's end
+(`sess.Wait`) and told the test. The server writes LOGOUT's report
+and closes the channel; the second goroutine told of the end while
+the first, kept waiting, hadn't copied the report. Every test that
+reads the text after the end had the same exposure
+(`TestSSHExpiredPassword`, the milestone).
+
+*Reproduced* with the copy made 150 ms late: the recorded message.
+
+*Fix.* The end is told when the copying goroutine has finished, which
+it does at the channel's end. Nothing of govax's: the report was
+written, and in order.
+
+*Looked at (rule 4).* webline's test client reads its messages and
+the close on one goroutine, in order. sshline's server tests read
+inline (`readUntil`). cmd/govax's `TestMultiuserListens` dials a port
+after govax itself has exited, which leaves no child of the test's
+holding it.
+
+*Checked.* 180 copies of the whole package under the same stress:
+none failed. golangci-lint clean.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -1027,3 +1144,10 @@ feeds are compared settled. Left.
   a key held and a count taken by the test's clock. Reproduced by
   stalls and by late reads at the fake host; the test now waits for
   what it counts.
+- **2026-12-27, subtask 15b.** sshline's open entries, and two more
+  the stress brought. `TestCloseLeavesSessions`: a fault of govax's, a
+  session's shell answered before its connection left the pending
+  list. `TestServeAfterClose`: a dial can't tell that a listener is
+  closed while the process forks. `TestKeepAlive`: its count is now
+  tested with ticks the test makes. `TestSSHLogin`: its helper told of
+  the session's end before its output was read.

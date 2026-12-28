@@ -143,6 +143,15 @@ type Config struct {
 	// It is called on connections' goroutines, and must be safe for
 	// that.
 	Alarm func(kind AlarmKind, username, address string)
+
+	// keepAliveTicks and keepAliveAnswered are a test's. With the first,
+	// the keep-alive takes its intervals' ends from the channel in place
+	// of a ticker's; the second is called at each answer of the
+	// client's. A test of the keep-alive's count makes the ticks itself,
+	// each when the answer before it has come, and so doesn't depend on
+	// how soon a busy host lets a client answer.
+	keepAliveTicks    <-chan time.Time
+	keepAliveAnswered func()
 }
 
 // Server is an SSH listener (doc.go).
@@ -503,8 +512,13 @@ func (s *Server) serve(conn net.Conn) {
 // (govax's choice, as OpenSSH's ClientAliveInterval and
 // ClientAliveCountMax). It returns when ended is closed.
 func (s *Server) keepAlive(sc *ssh.ServerConn, line *Line, ended <-chan struct{}) {
-	ticker := time.NewTicker(s.cfg.KeepAliveInterval)
-	defer ticker.Stop()
+	ticks := s.cfg.keepAliveTicks
+	if ticks == nil {
+		ticker := time.NewTicker(s.cfg.KeepAliveInterval)
+		defer ticker.Stop()
+
+		ticks = ticker.C
+	}
 
 	answered := make(chan struct{}, 1)
 	asking := false
@@ -518,7 +532,11 @@ func (s *Server) keepAlive(sc *ssh.ServerConn, line *Line, ended <-chan struct{}
 		case <-answered:
 			asking, missed = false, 0
 
-		case <-ticker.C:
+			if s.cfg.keepAliveAnswered != nil {
+				s.cfg.keepAliveAnswered()
+			}
+
+		case <-ticks:
 			if !asking {
 				asking = true
 
@@ -590,14 +608,19 @@ func (s *Server) session(conn net.Conn, sc *ssh.ServerConn, username string, ch 
 				}
 
 			case req.Type == "shell" && line == nil:
+				// Logged in or not, the connection is no longer a pending
+				// one, and has no deadline. That comes before the reply:
+				// a client told that its shell has started has a session,
+				// which Close leaves alone. In the other order a Close
+				// that came between the two found the connection still
+				// among the pending ones, and closed a session whose
+				// client had its answer.
+				_ = conn.SetDeadline(time.Time{})
+				s.release(conn)
+
 				_ = req.Reply(true, nil)
 
 				line = newLine(username, hostOf(sc.RemoteAddr()), ch, sc, pty, termType, columns, rows)
-
-				// Logged in or not, the connection is no longer a pending
-				// one, and has no deadline.
-				_ = conn.SetDeadline(time.Time{})
-				s.release(conn)
 
 				if err := s.cfg.Login(line); err != nil {
 					s.event("login refused for %s from %s: %s", line.username, line.address, err)

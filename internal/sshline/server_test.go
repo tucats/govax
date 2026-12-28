@@ -442,10 +442,21 @@ func TestServeAfterClose(t *testing.T) {
 		t.Errorf("Serve after Close: %v", err)
 	}
 
-	if conn, err := net.DialTimeout("tcp", l.Addr().String(), 2*time.Second); err == nil {
-		_ = conn.Close()
+	// The listener is asked, not its address: a connection to a listener
+	// just closed can still be made, and then reset, while this process
+	// is starting another (this package's tests in processes of their
+	// own). A forked child holds a copy of every socket until it
+	// becomes its program, and the host keeps listening until then.
+	if tcp, ok := l.(*net.TCPListener); ok {
+		_ = tcp.SetDeadline(time.Now().Add(2 * time.Second))
+	}
 
-		t.Error("the listener is still open after a Serve that came after Close")
+	if conn, err := l.Accept(); !errors.Is(err, net.ErrClosed) {
+		if conn != nil {
+			_ = conn.Close()
+		}
+
+		t.Errorf("the listener is still open after a Serve that came after Close: its Accept gave %v", err)
 	}
 }
 
@@ -691,10 +702,21 @@ func (f *freezer) pass(src, dst net.Conn) {
 func TestKeepAlive(t *testing.T) {
 	t.Parallel()
 
-	// 200 ms intervals: the client must answer within three (600 ms),
-	// room for its goroutine, or the freezer's, stalled on a busy host
-	// (50 ms intervals failed a Linux full run, 2026-12-19).
-	ts := startServer(t, Config{KeepAliveInterval: 200 * time.Millisecond, KeepAliveMax: 3}, "")
+	// The test makes the intervals' ends itself, and is told of each
+	// answer. With a ticker's (200 ms, three of them to answer in) a
+	// client that answered was hung up on a busy host, which had kept
+	// its answer, or the proxy's goroutines, waiting that long
+	// (2026-12-27; 50 ms intervals failed a Linux full run, 2026-12-19).
+	// The server's real ticker is TestSSHIdleAndKeepAlive's.
+	ticks := make(chan time.Time)
+
+	var answers atomic.Int32
+
+	ts := startServer(t, Config{
+		KeepAliveMax:      3,
+		keepAliveTicks:    ticks,
+		keepAliveAnswered: func() { answers.Add(1) },
+	}, "")
 	f := newFreezer(t, ts.addr())
 
 	client, err := ssh.Dial("tcp", f.addr, &ssh.ClientConfig{
@@ -722,26 +744,55 @@ func TestKeepAlive(t *testing.T) {
 		return len(ts.lines) == 1
 	})
 
-	// A client that answers is kept: several intervals pass.
-	time.Sleep(time.Second)
+	// tick ends an interval. The channel has no buffer, so a tick taken
+	// is one the keep-alive is still there to take.
+	tick := func(what string) {
+		t.Helper()
 
-	ts.mu.Lock()
-	hung := ts.hungUp
-	ts.mu.Unlock()
-
-	if hung != 0 {
-		t.Fatal("a client that answers was hung up")
+		select {
+		case ticks <- time.Now():
+		case <-time.After(5 * time.Second):
+			t.Fatalf("the keep-alive didn't take %s", what)
+		}
 	}
 
-	// One that has gone silent is hung up after three intervals.
-	f.frozen.Store(true)
-
-	waitFor(t, "the hang-up", func() bool {
+	hungUp := func() int {
 		ts.mu.Lock()
 		defer ts.mu.Unlock()
 
-		return ts.hungUp == 1
-	})
+		return ts.hungUp
+	}
+
+	// A client that answers is kept, however many intervals pass: each
+	// one's end asks again, the question before it answered.
+	for i := 1; i <= 6; i++ {
+		tick("an interval's end")
+		waitFor(t, "the client's answer", func() bool { return int(answers.Load()) == i })
+	}
+
+	if hungUp() != 0 {
+		t.Fatal("a client that answers was hung up")
+	}
+
+	// One that has gone silent is hung up at the third interval's end
+	// after the question, and not before: the keep-alive takes the third.
+	f.frozen.Store(true)
+
+	tick("the interval that asks")
+	tick("the first interval unanswered")
+	tick("the second interval unanswered")
+
+	if hungUp() != 0 {
+		t.Fatal("a silent client was hung up before the third interval")
+	}
+
+	tick("the third interval unanswered")
+
+	waitFor(t, "the hang-up", func() bool { return hungUp() == 1 })
+
+	if n := answers.Load(); n != 6 {
+		t.Errorf("%d answers, want 6: a frozen client answered", n)
+	}
 }
 
 // TestNoInsecureAlgorithms: a client that offers only an algorithm the

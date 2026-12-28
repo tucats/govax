@@ -96,6 +96,19 @@ look needs the message more than anything.
     then hangs, the question is what govax does with a key typed
     there, and typing the Return and the key together answers it at
     once (`TestConsoleKeyBeforeImage`).
+  - A dial doesn't tell whether a listener is closed, in a process
+    that starts others: until a forked child becomes its program it
+    holds the listener's socket, and the host takes the connection.
+    Ask the listener (`Accept` gives `net.ErrClosed`).
+  - A count of intervals (a keep-alive's, a retry's) is tested with
+    intervals the test ends itself, each when what it waits for has
+    come, not with short ones of the host's clock.
+  - A session's end and its last output come to a test by two
+    goroutines. The end is told when the output has all been read.
+  - A key held, or anything else a page does over time, is held by
+    the page's clock in one script, or until its effect is seen; and
+    what the host has is counted when the host has everything the
+    page says it sent (`govaxTerminal.sent().end`).
   - Two systems in one test keep two clocks, and a test's system
     counts its instructions into time: the one that runs more gains on
     the other, by minutes. A test that compares two systems on
@@ -111,11 +124,49 @@ look needs the message more than anything.
 | Test | Failure | Seen | Notes |
 | --- | --- | --- | --- |
 | `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
-| `internal/sshline` `TestCloseLeavesSessions` | "read \"\", want \"still here\" in it" (`server_test.go:577`), after 0.13 s | 2026-12-27 | One of 60 copies of the whole package under `tools/flake` (Phase 208 subtask 3), before `forksafe`; none in 200 copies after. Never seen in a full run. Cause not known. |
-| `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
 
+- **`internal/sshline` `TestCloseLeavesSessions`** ("read \"\", want
+  \"still here\" in it"; one of 60 copies of the whole package under
+  `tools/flake`, 2026-12-27). A fault of govax's, a small one: the
+  server answered a session's "shell" request before it took the
+  connection off its list of pending ones, and a `Close` that came
+  between the two closed a session whose client had been told it had
+  begun. The connection is taken off the list first. Forced with a
+  pause between the two steps: the recorded message. Fixed 2026-12-27
+  (Phase 208 subtask 15b).
+- **`internal/sshline` `TestServeAfterClose`** ("the listener is still
+  open after a Serve that came after Close"; 2 of 60 copies of the
+  whole package under `tools/flake`, 2026-12-27). The test's fault: it
+  asked by dialing the address. A process that starts another has, for
+  a moment, a forked child that holds a copy of every socket, the
+  listener's too, and the host goes on taking connections at a
+  listener the parent has closed until the child becomes its program
+  (it then resets them). A program that only listens, closes, and
+  dials gets through 5,347 times in 20,000 while eight goroutines
+  start `/usr/bin/true`, and never without them. The test asks the
+  listener: its `Accept` says closed. Fixed 2026-12-27 (Phase 208
+  subtask 15b).
+- **`internal/sshline` `TestKeepAlive` (again)** ("a client that
+  answers was hung up"; one of 17 copies of the whole package under
+  `tools/flake`, and one of 120, 2026-12-27). The test's fault, the
+  one its 2026-12-19 fix left: a ticker's intervals, 200 ms and three
+  of them to answer in, which a client's answer through the test's
+  proxy outlasted on a host that busy (forced with the proxy 350 ms
+  late each way; 250 ms passes). The test makes each interval's end
+  itself (`Config.keepAliveTicks`) when the answer before it has come
+  (`keepAliveAnswered`), and counts: six intervals answered, then the
+  question, two unanswered with the client kept, and the third that
+  hangs up. An off-by-one either way in the count fails it. Fixed
+  2026-12-27 (Phase 208 subtask 15b).
+- **`internal/sshline` `TestSSHLogin`** ("no LOGOUT report", the text
+  ending at the prompt before LOGOUT's echo; one of 120 copies of the
+  whole package under `tools/flake`, 2026-12-27). The test's fault, in
+  its helper: the session's end (`sess.Wait`) was told to the test by
+  one goroutine while another was still copying what the session wrote
+  last. The end is told when the copying is done. Forced with the copy
+  150 ms late. Fixed 2026-12-27 (Phase 208 subtask 15b).
 - **`internal/webline` `TestBrowserKeypad`** ("KP5 held under DECARM's
   reset sent \"555\"", `browser_test.go:1182`; 2026-12-27, the macOS
   full run of Phase 208's close-out. Under `tools/flake -stall 400ms`,
