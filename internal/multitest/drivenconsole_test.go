@@ -95,10 +95,9 @@ func TestDrivenConsoleKeys(t *testing.T) {
 		"$ HALF TYPED\n" + interrupt + "$ MACRO LOOP\n",
 		"$ RUN LOOP\n" + interrupt + "$ STOP\n",
 		"$ RUN LOOP\n" + interrupt + "$ STOP\n$ WAIT",
-		// $STATUS as LINK LOOP left it: a Ctrl/Y's STOP keeps it, as
-		// VMS 7.1's DCL keeps it after Ctrl/Y and EXIT (testdata/mnt191's
-		// F01).
-		"STATUS %X10000001\n",
+		// LINK LOOP left %X10000001: a Ctrl/Y's STOP makes $STATUS
+		// SS$_NORMAL, as VMS 7.1's DCL does (testdata/mode210's Y1).
+		"STATUS %X00000001\n",
 		"$ WAIT 0:10:00\n" + interrupt + "$ ",
 		"Exit",
 	} {

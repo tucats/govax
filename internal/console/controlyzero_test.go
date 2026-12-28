@@ -19,9 +19,10 @@ import (
 // TestControlY_levelZero is single-user govax's Ctrl/Y at the console
 // while an image runs at command level 0 (Phase 149): DCL reads the
 // Ctrl/Y level, with the image paused, as VMS's DCL does, and govax goes
-// on. CONTINUE lets the image finish; STOP ends it, quietly, $STATUS
+// on. CONTINUE lets the image finish; EXIT ends it, quietly, $STATUS
 // as it was (VMS 7.1 keeps it after Ctrl/Y and EXIT, testdata/mnt191's
-// F01); a RUN typed there ends it and then runs; DEBUG opens the
+// F01); STOP ends it and leaves $STATUS SS$_NORMAL (VMS 7.1,
+// testdata/mode210's Y1); a RUN typed there ends it and then runs; DEBUG opens the
 // machine debugger on it where it stopped, whose EXIT ends it; and a
 // Ctrl/Y during the debugger's GO reads the Ctrl/Y level too, DEBUG
 // returning to DBG> and EXIT ending the image and the session.
@@ -68,15 +69,14 @@ func TestControlY_levelZero(t *testing.T) {
 		return out.String()
 	}
 
-	t.Run("STOP", func(t *testing.T) {
-		if testproc.Isolate(t) {
-			return
-		}
+	// ended runs the image, types Ctrl/Y and then command, and wants
+	// the image ended and $STATUS as status makes it from the failure
+	// that the command before the image left.
+	ended := func(t *testing.T, command string, status func(before uint32) uint32) {
+		t.Helper()
 
 		c, d, out, forever, _ := setup(t)
 
-		// A failure's status first, which STOP leaves as $STATUS, marked
-		// as shown (STS$M_INHIB_MSG, dclshell's keptStatus).
 		_ = d.Dispatch("SHOW SYMBOL NO_SUCH_SYMBOL")
 		before := c.Status()
 
@@ -84,13 +84,32 @@ func TestControlY_levelZero(t *testing.T) {
 			t.Fatalf("SHOW SYMBOL NO_SUCH_SYMBOL: $STATUS %08X, want a failure", before)
 		}
 
-		want := before | 0x10000000
+		want := status(before)
 
-		got := typeDuring(c, d, out, "STOP\n", `RUN "`+forever+`"`)
+		got := typeDuring(c, d, out, command+"\n", `RUN "`+forever+`"`)
 		if strings.Contains(got, "ATTENTION") || c.ImageActive() || c.Status() != want || !c.Running() {
 			t.Errorf("output %q, image active %v, $STATUS %08X, running %v; want no ATTENTION, false, %08X, true",
 				got, c.ImageActive(), c.Status(), c.Running(), want)
 		}
+	}
+
+	t.Run("EXIT", func(t *testing.T) {
+		if testproc.Isolate(t) {
+			return
+		}
+
+		// EXIT leaves the failure as $STATUS, marked as shown
+		// (STS$M_INHIB_MSG, dclshell's keptStatus).
+		ended(t, "EXIT", func(before uint32) uint32 { return before | 0x10000000 })
+	})
+
+	t.Run("STOP", func(t *testing.T) {
+		if testproc.Isolate(t) {
+			return
+		}
+
+		// STOP leaves SS$_NORMAL, whatever the command before left.
+		ended(t, "STOP", func(uint32) uint32 { return 1 })
 	})
 
 	t.Run("CONTINUE", func(t *testing.T) {
@@ -125,12 +144,11 @@ func TestControlY_levelZero(t *testing.T) {
 			in.typeUntilRead(0, ctrlY, stop)
 		}()
 
-		before := c.Status()
-
 		_ = d.Dispatch(`RUN "` + forever + `"`)
 
-		if got := out.String(); strings.Count(got, c.Prompt()) != 2 || c.ImageActive() || c.Status() != before {
-			t.Errorf("output %q, image active %v, $STATUS %08X; want two prompts, false, %08X", got, c.ImageActive(), c.Status(), before)
+		// STOP's $STATUS is SS$_NORMAL.
+		if got := out.String(); strings.Count(got, c.Prompt()) != 2 || c.ImageActive() || c.Status() != 1 {
+			t.Errorf("output %q, image active %v, $STATUS %08X; want two prompts, false, 00000001", got, c.ImageActive(), c.Status())
 		}
 	})
 

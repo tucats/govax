@@ -1632,7 +1632,11 @@ choices no fixture has confirmed yet.
     or STOP.)*
   - Ctrl/Y typed at the Ctrl/Y level prompts again.
   - Exit handlers: govax's image rundown runs none, so EXIT and STOP at
-    the Ctrl/Y level run down an interrupted image alike.
+    the Ctrl/Y level run down an interrupted image alike. *(Resolved in
+    Phase 210 for a session and a subprocess. EXIT lets the image exit,
+    and its exit handlers are called with SS$_CLIFRCEXT. STOP calls none.
+    Both match VMS 7.1 (cases Y3 and Y4 of `testdata/mode210`). Process 1
+    of a single-user govax still runs its image down with none called.)*
   - (Done in Phase 51, "[Phase 51] STOP/IMAGE and STOP/[NO]EXIT".)
     STOP/IMAGE and STOP/[NO]EXIT were not done.
 - **Status**: the manual's rules followed; the choices above unconfirmed.
@@ -1783,7 +1787,10 @@ choices no fixture has confirmed yet.
     1's prompt; govax doesn't end.)*
   - An image the Ctrl/Y ends (ON CONTROL_Y, EXIT, STOP, a command that
     runs an image at the Ctrl/Y level) is run down with no exit handlers
-    called, as process 1's abandoned images are.
+    called, as process 1's abandoned images are. *(Resolved in Phase 210.
+    Only STOP ends the image with no exit handler called. Each of the
+    others lets the image exit, and its exit handlers are called with
+    SS$_CLIFRCEXT.)*
   - Outside a procedure, a subprocess's Ctrl/Y or Ctrl/C ends the image
     it runs, the command's status SS$_CONTROLY, and its DCL goes on with
     its next command (a SPAWN of one command logs out). VMS's DCL would
@@ -2986,7 +2993,10 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     image where the key stopped it; VMS's debugger would take the Ctrl/Y itself (govax's
     choice).
   - **$STATUS after Ctrl/Y and EXIT or STOP** at command level 0 is SS$_CONTROLY
-    (unconfirmed; VMS's LIB$PAUSE gives SS$_NORMAL in process 1).
+    (unconfirmed; VMS's LIB$PAUSE gives SS$_NORMAL in process 1). *(Resolved in Phases
+    193 and 210. EXIT leaves `$STATUS` as the previous command left it (cases F01 and
+    G01 of `testdata/mnt191`). STOP sets it to SS$_NORMAL (case Y1 of
+    `testdata/mode210`).)*
   - **Commands read from a file** (a procedure's data lines, a batch job's file) aren't
     echoed after `DBG> ` in the output (unconfirmed what VMS's log shows). *(Phase 151's
     probe, D01: in a procedure at a terminal VMS V7.1's debugger read the terminal, not
@@ -4773,5 +4783,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (not held back by `$SETAST` or a running user-mode AST). `$GETJPI`'s JPI$_ASTACT
     shows no mode's AST active while it runs; what VMS shows while DCL holds an image at
     its Ctrl/Y prompt isn't seen. An image in the Ctrl/Y AST with no stack to take it on
-    ends, where VMS's DCL, on its own stack, would still prompt.
+    ends, where VMS's DCL, on its own stack, would still prompt. *(Resolved in Phase 210.
+    The AST is a supervisor-mode AST on the supervisor stack, with its own PSL. An image
+    with no stack is interrupted, and DCL prompts. VMS 7.1 reports JPI$_ASTACT 0 at the
+    Ctrl/Y prompt (cases Y1 to Y3 of `testdata/mode210`), and govax does too, because
+    DCL sets its AST aside while it reads.)*
 - **Status**: open (unconfirmed or govax's own).

@@ -3288,9 +3288,23 @@ DCL:
   pointer addresses no memory can therefore be interrupted.
 - While the AST runs, the CPU is in supervisor mode, where no user-mode AST
   is delivered. The image is paused beneath the AST.
+- An inner mode that is entered for an AST starts with a new PSL. The new
+  PSL holds the mode of the AST and, as its previous mode, the mode that
+  was interrupted. The condition codes, the trap enables, and the T bit of
+  the interrupted code remain in the frame of the AST, and the return from
+  the AST restores them. An image that runs with the T bit set therefore
+  causes no trace trap in the AST of DCL.
 
 A program that calls `$SETAST` to disable its ASTs and then loops can
 therefore be interrupted from its own terminal.
+
+DCL does not remain in its AST while it reads commands at the Ctrl/Y
+prompt. When the AST is delivered, the shim first marks supervisor mode as
+having no active AST (`SetAsideCLIAST`). The frame of the AST remains on
+the supervisor stack, which user-mode code can't write. A process that
+waits at the Ctrl/Y prompt therefore reports no active AST, as a process on
+VMS 7.1 does (`JPI$_ASTACT` is 0). The command that ends the Ctrl/Y level
+determines how the frame is used (section 7.13).
 
 On a VAX, the ASTLVL field of the PCB tells REI when to request the AST
 delivery interrupt. In govax the field is always 4 ("none pending"), because
@@ -3661,9 +3675,9 @@ time. The interpreter hands the CPU back in the following cases:
   left are not used. The image is then run down, and the shim resumes the
   interpreter in the middle of the command (or the procedure) that ran the
   image, with the status of the image. An image can also end without the
-  handler. EXIT or STOP after a Ctrl/Y, the end of a debugger session, and a
-  failure in govax itself all end an image in this way. Such an image
-  reaches the same code, and the handler is then cancelled.
+  handler. STOP after a Ctrl/Y, the end of a debugger session, and a failure
+  in govax itself all end an image in this way. Such an image reaches the
+  same code, and the handler is then cancelled.
 - **To log out**, the interpreter returns the final status, which the stub
   passes to `$EXIT`. No exit handler is declared in any mode at that point,
   so the process ends (section 7.10).
@@ -4002,10 +4016,29 @@ following, in order:
    hold back (section 7.7). When the AST is delivered, on the supervisor
    stack of the process, the interpreter acts on the Ctrl/Y in the middle of
    the command that ran the image, with the image paused beneath the AST.
-   CONTINUE returns from the AST. DEBUG also returns from the AST, with the
-   debugger armed to take control of the image at its next instruction
-   (`ActivateResume`). EXIT, STOP, or a command that runs an image ends the
-   image.
+   The command that ends the Ctrl/Y level determines what happens to the
+   image:
+
+   - CONTINUE marks the AST as active again (`ResumeCLIAST`) and returns
+     from it, and the image continues where the key stopped it. DEBUG does
+     the same, with the debugger armed to take control of the image at its
+     next instruction (`ActivateResume`).
+   - EXIT lets the image exit. DCL replaces the PC, the PSL, and the R0
+     that the frame of the AST holds (`ExitFromCLIAST`), and then returns
+     from the AST. The AST therefore returns to the last instructions of
+     the image driver, in user mode, with SS$_CLIFRCEXT in R0. Those
+     instructions call `$EXIT` with the status in R0 (section 10.8).
+     `$EXIT` calls the exit handlers of the image and then the termination
+     handler of DCL, as for any exit (section 7.10). A command that runs
+     another image lets the paused image exit in the same way before the
+     new image starts, and so does the ON CONTROL_Y action of a procedure.
+     While a debugger session holds the image, EXIT ends the image as STOP
+     does, and the session reports the end.
+   - STOP ends the image at once. No exit handler of the image is called.
+
+   EXIT leaves `$STATUS` as the previous command left it, with the bit that
+   inhibits its message set if the status is a failure (`keptStatus`). STOP
+   sets `$STATUS` to SS$_NORMAL. Both results match VMS 7.1.
 4. **To the DCL of process 1**, in a command procedure. The key goes to the
    ON CONTROL_Y action of the procedure, or, if there is none, to the Ctrl/Y
    level, which DCL reads with the image paused.
@@ -4020,9 +4053,11 @@ following, in order:
    the line that ran the image is finished (`FinishInterrupt`). DEBUG starts
    the debugger on the paused image. If the Ctrl/Y came during a GO or STEP
    of the debugger, the DBG> prompt simply returns. The other commands run
-   the image down, which ends any debugger session. They leave `$STATUS` as
-   the Ctrl/Y level left it, with the bit that inhibits its message set if
-   the status is a failure (`keptStatus`).
+   the image down, which ends any debugger session. In process 1, no exit
+   handler of the image is called, regardless of which command ended the
+   image. EXIT and a command that runs an image leave `$STATUS` as the
+   Ctrl/Y level left it, with the bit that inhibits its message set if the
+   status is a failure (`keptStatus`). STOP sets `$STATUS` to SS$_NORMAL.
 6. **Otherwise the machine stops** (`cpu.ErrAttention`), and the DCL of
    process 1 prompts again. If the CPU was in another process, it stays
    there until the next run, or the EXIT command of the debugger, returns it

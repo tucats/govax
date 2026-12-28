@@ -1251,11 +1251,16 @@ a multiuser session or a subprocess alike:
 - `DEBUG` resumes the program under the debugger, stopped where it was,
   at the `DBG>` prompt. A Ctrl/Y during the debugger's `GO` or `STEP`
   displays the `$` prompt too, and `DEBUG` there returns to `DBG>`.
-- `EXIT` or `STOP` ends the program.
+- `EXIT` ends the program. In a multiuser session or a subprocess, the
+  program exits as if it had called `$EXIT` with the status
+  SS$_CLIFRCEXT, so its exit handlers run first. At the console of
+  single-user govax, the exit handlers do not run.
+- `STOP` ends the program at once. Its exit handlers do not run.
 - A command that runs a program, such as `RUN`, ends the paused program
-  first and then runs.
+  first, as `EXIT` does, and then runs.
 
-After `EXIT` or `STOP`, `$STATUS` is `%X00000611` (SS$_CONTROLY).
+After `EXIT`, `$STATUS` remains as the previous command left it. After
+`STOP`, `$STATUS` is `%X00000001`.
 
 The keys that edit a line are described in [Line editing](#line-editing).
 
@@ -11005,7 +11010,8 @@ enabled a Ctrl/C AST):
   access to its symbols. `CONTINUE` resumes the procedure and any image
   that it was running. `EXIT` or `STOP` ends every procedure. A command
   that runs an image or a procedure ends the interrupted procedures
-  and then runs.
+  and then runs. An image that the procedure was running ends as it
+  does outside a procedure (see [Control keys](#control-keys)).
 
 `SET NOCONTROL=Y` disables Ctrl/Y.
 

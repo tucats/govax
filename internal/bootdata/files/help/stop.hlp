@@ -23,7 +23,9 @@
    terminal (command level 0).  $STATUS is left unchanged.  ON ERROR
    THEN STOP in a nested procedure therefore does not return to the
    procedure that ran it.  At the terminal, STOP with no process ends an
-   image that Ctrl/C or Ctrl/Y left stopped.
+   image that Ctrl/C or Ctrl/Y left stopped.  After Ctrl/Y has paused an
+   image (see KEYS), STOP ends the image without running its exit
+   handlers.  At the $ prompt, STOP then sets $STATUS to %X00000001.
 
    With a process, STOP deletes the process, and before it, the
    subprocesses that it created.  A process that you identify by name

@@ -142,6 +142,41 @@ func mode210DryRun(t *testing.T, name string, system bool, settings map[string]s
 		t.Errorf("E2: the exit handlers ran out of order (EXH1 at %d, EXITHANDLER at %d, EXH2 at %d)", first, common, last)
 	}
 
+	// The Ctrl/Y cases, as VMS 7.1 answered them. yCase is one case's
+	// part of the capture.
+	yCase := func(name string) string {
+		_, text, _ := strings.Cut(res.Capture, "CASE "+name+" \"")
+		text, _, _ = strings.Cut(text, "END CASE "+name)
+
+		return text
+	}
+
+	// DCL reads its Ctrl/Y prompt with no AST active in the process.
+	for _, name := range []string{"Y1", "Y2", "Y3"} {
+		if !strings.Contains(yCase(name), "ASTACT 0 ") {
+			t.Errorf("%s: an AST is active at the Ctrl/Y prompt", name)
+		}
+	}
+
+	// STOP leaves SS$_NORMAL, and calls no exit handler.
+	for _, name := range []string{"Y1", "Y2", "Y4"} {
+		if text := yCase(name); !strings.Contains(text, "STATUS %X00000001 ") || strings.Contains(text, "EXITHANDLER") {
+			t.Errorf("%s: STOP didn't leave %%X00000001 with no exit handler called", name)
+		}
+	}
+
+	// EXIT leaves $STATUS as it was. In a session the image exits, and
+	// its exit handler is called with SS$_CLIFRCEXT. (Process 1 of a
+	// single-user govax still runs its image down with none called.)
+	y3 := yCase("Y3")
+	if !strings.Contains(y3, "STATUS %X00010001 ") {
+		t.Errorf("Y3: EXIT didn't leave $STATUS as it was, %s", "%X00010001")
+	}
+
+	if called := strings.Contains(y3, "EXITHANDLER status 00000980"); called != system {
+		t.Errorf("Y3: the exit handler called with SS$_CLIFRCEXT: %v, want %v", called, system)
+	}
+
 	if t.Failed() {
 		t.Logf("the capture:\n%s", res.Capture)
 	}

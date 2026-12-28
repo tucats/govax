@@ -29,6 +29,10 @@
    whose input is not a terminal (a batch job, or SPAWN/INPUT=file),
    EXIT at command level 0 logs the process out.
 
+   After Ctrl/Y has paused an image (see KEYS), EXIT ends the image and
+   leaves $STATUS unchanged.  In a multiuser session or a subprocess,
+   the exit handlers of the image run first, as on VMS.
+
 2 Examples
 
    1.$ EXIT 1

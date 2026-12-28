@@ -364,9 +364,10 @@ removed) was proposed 2026-12-28 on the branch `phase-210-plan` and
 accepted by the author the same day; its doc,
 `docs/planning/PHASE-210 - DCL in supervisor mode.md`, has the survey,
 the recommendation, the decisions, the review, and the subtasks. It is
-in progress (subtask 4, the stub in supervisor mode, an image's start
-and `$EXIT`'s search, done 2026-12-28): the doc's "Where things stand"
-says which subtask is next.
+in progress (subtask 6, Ctrl/Y at the DCL level: the AST set aside
+while DCL reads, EXIT letting the image exit with its exit handlers
+called, done 2026-12-28): the doc's "Where things stand" says which
+subtask is next.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

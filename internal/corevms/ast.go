@@ -242,6 +242,62 @@ func (env *Environment) QueueCLIAST(routine uint32) {
 // beneath it waits for its return.
 func (env *Environment) CLIASTActive() bool { return env.Process.ast.active[registers.Supervisor] }
 
+// SetAsideCLIAST is what the command interpreter does first in its
+// Ctrl/Y AST, before it reads commands with the image stopped beneath it:
+// supervisor mode has no AST running from then on, though the AST's
+// frame stays on the supervisor stack, and the frame's address is
+// returned. VMS 7.1 shows JPI$_ASTACT 0 at DCL's Ctrl/Y prompt
+// (testdata/mode210's Y1 to Y3): DCL's AST is over by the time it reads,
+// and DCL is in supervisor mode at its ordinary level with the image set
+// aside. The frame is on a stack that user mode can't write, so it is as
+// the AST's delivery left it when the interpreter comes back to it
+// (ResumeCLIAST, ExitFromCLIAST), or is abandoned with the image
+// (EndCLIASTs).
+func (env *Environment) SetAsideCLIAST() uint32 {
+	p := env.Process
+
+	p.ast.active[registers.Supervisor] = false
+
+	return p.ast.frame[registers.Supervisor]
+}
+
+// ResumeCLIAST makes the AST whose frame SetAsideCLIAST returned
+// supervisor mode's running AST again, for its return: the interpreter's
+// routine returns to the AST exit (SYS$CLRAST), which goes back to the
+// image where it was stopped, by REI's rules. CONTINUE at the Ctrl/Y
+// prompt ends this way.
+func (env *Environment) ResumeCLIAST(frame uint32) {
+	p := env.Process
+
+	p.ast.active[registers.Supervisor], p.ast.frame[registers.Supervisor] = true, frame
+}
+
+// ExitFromCLIAST is ResumeCLIAST for an image that is to exit and not to
+// go on: the AST returns to user mode at pc with status in R0, and a PSL
+// with every flag clear, in place of where it stopped the image. pc is
+// the image driver's call of $EXIT (ImageDriverReturn), so the image
+// exits in its own mode with status, its exit handlers called, as $EXIT
+// calls them for any image. That is DCL's EXIT at the Ctrl/Y prompt, and
+// what a command typed there that runs another image does first (the DCL
+// Dictionary, EXIT and STOP; VMS 7.1 called the handler with
+// SS$_CLIFRCEXT, testdata/mode210's Y3). The image's user stack pointer
+// is as it was. An error means the frame couldn't be written, and nothing
+// is changed.
+func (env *Environment) ExitFromCLIAST(frame, pc, status uint32) error {
+	psl := uint32(registers.User)<<24 | uint32(registers.User)<<22
+
+	// The frame: the count, astprm, R0, R1, PC, PSL.
+	for _, w := range [...]struct{ index, value uint32 }{{2, status}, {4, pc}, {5, psl}} {
+		if err := env.mem.StoreLongword(env.cpu, frame+w.index*4, w.value); err != nil {
+			return err
+		}
+	}
+
+	env.ResumeCLIAST(frame)
+
+	return nil
+}
+
 // EndCLIASTs is the command interpreter's part of an image's rundown:
 // the supervisor-mode ASTs still queued are discarded (a Ctrl/Y's that
 // the image ended before it took), and supervisor mode has none running,
@@ -367,9 +423,14 @@ func (env *Environment) enterASTMode(mode registers.AccessMode, param uint32) (u
 	if mode != old.CurMod() {
 		env.switchMode(old.CurMod(), mode)
 
-		psl := c.PSL()
-		psl.SetPrvMod(old.CurMod())
-		c.SetPSL(psl)
+		// An inner mode entered for an AST starts with a PSL of its own,
+		// as it does on a VAX, where the AST delivery interrupt's REI
+		// loads one: the interrupted mode is its previous mode, and
+		// nothing else of the interrupted PSL comes with it. A T bit that
+		// an image set would otherwise be a trace trap in the command
+		// interpreter's AST. The interrupted PSL is in the frame, and
+		// comes back with the AST's return.
+		c.SetPSL(registers.PSL(uint32(mode)<<24 | uint32(old.CurMod())<<22 | uint32(old.IPL())<<16))
 	}
 
 	sp := c.GPR(registers.SP) - astFrameSize

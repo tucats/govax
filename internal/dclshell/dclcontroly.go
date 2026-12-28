@@ -59,8 +59,9 @@ import (
 // subprocess's or a session's Ctrl/Y or Ctrl/C interrupts the image it
 // runs, and its DCL reads the Ctrl/Y level at command level 0, as VMS's
 // DCL prompts with the image paused (and as for LIB$PAUSE, dclpause.go):
-// CONTINUE lets the image go on; EXIT and STOP end it (SS$_CONTROLY); a
-// command that runs an image ends it first; DEBUG brings it under the
+// CONTINUE lets the image go on; EXIT lets it exit, its exit handlers
+// called with SS$_CLIFRCEXT, and a command that runs an image does that
+// first; STOP ends it with none called; DEBUG brings it under the
 // process's debugger (dbgprocess.go). It doesn't end govax. Process 1's
 // keys at the console, outside a procedure, keep govax's meanings.
 
@@ -75,6 +76,13 @@ var errLeaveControlY = errors.New("command ends the interrupted procedure")
 // LIB$PAUSE reads it (dclpause.go). pause is set for LIB$PAUSE's.
 type controlYPrompt struct {
 	resume, end, pause bool
+
+	// stop is set when STOP ended the level: the image that the Ctrl/Y
+	// interrupted ends with none of its exit handlers called. Any other
+	// way out of the level but CONTINUE (EXIT, a command that runs an
+	// image) lets the image exit, its handlers called (the DCL
+	// Dictionary, EXIT and STOP).
+	stop bool
 
 	// attention is set for process 1's Ctrl/Y at command level 0, whose
 	// image DEBUG may take (interruptProcessOne).
@@ -428,46 +436,70 @@ func (cli *subprocessCLI) noteInterrupt(t *corevms.Terminal) {
 // interrupted an image for (subcli.go), and returns how the AST ends: in
 // a procedure, by the rules HandleAttention follows in process 1, with
 // the Ctrl/Y level read while the image is paused, and CONTINUE letting
-// it go on (yieldContinue); otherwise the image ends (yieldEndImage),
-// and the procedure acts when the command that ran it has returned
-// (takeControlY). Outside a procedure, the Ctrl/Y level is read at
-// command level 0, as for LIB$PAUSE. Called on the interpreter's
-// goroutine, with its Shell the console's.
+// it go on (yieldContinue); otherwise the image ends, and the procedure
+// acts when the command that ran it has returned (takeControlY). Outside
+// a procedure, the Ctrl/Y level is read at command level 0, as for
+// LIB$PAUSE. Called on the interpreter's goroutine, with its Shell the
+// console's.
+//
+// An image that ends exits (yieldExitImage): its exit handlers are
+// called with SS$_CLIFRCEXT, as VMS 7.1 called them for EXIT
+// (testdata/mode210's Y3), and as the DCL Dictionary says of a command
+// that runs another image. STOP alone ends it with no handler called
+// (yieldEndImage), and so does any end while a debugger session holds
+// the image, whose end the session reports.
 func (c *Interpreter) imageInterrupted(cli *subprocessCLI) cliYield {
-	ended := cliYield{kind: yieldEndImage, status: ssControlY}
+	stopped := cliYield{kind: yieldEndImage, status: ssControlY}
+
+	ended := cliYield{kind: yieldExitImage, status: ssControlY}
+	if cli.debugging {
+		ended = stopped
+	}
+
+	// read reads the Ctrl/Y level for level, and returns how the AST
+	// ends.
+	read := func(level *commandLevel, pause bool) cliYield {
+		prompt := &controlYPrompt{pause: pause, depth: len(c.levels)}
+
+		switch {
+		case c.readControlY(prompt, level):
+			return cliYield{kind: yieldContinue}
+		case prompt.stop:
+			return stopped
+		}
+
+		return ended
+	}
 
 	// LIB$PAUSE's call of the AST's routine reads the Ctrl/Y level at
 	// any command level (dclpause.go).
 	if cli.pausing {
 		cli.pausing = false
 
-		if c.readControlYLevel(c.currentLevel(), true) {
-			return cliYield{kind: yieldContinue}
-		}
-
-		return ended
+		return read(c.currentLevel(), true)
 	}
 
 	// Outside a procedure, DCL reads the Ctrl/Y level at command level
 	// 0, the image paused beneath the AST, as LIB$PAUSE's is read: VMS's
 	// DCL prompts, and CONTINUE resumes the image, EXIT and STOP end it, a
-	// command that runs an image ends it first, and DEBUG brings it under
+	// command that runs an image lets it exit first, and DEBUG brings it under
 	// the process's debugger (docs/planning/PHASE-149 - debugger in any
 	// process.md, subtask 7).
 	if c.currentLevel() == nil && c.controlYLevelActive == nil && !c.stopping {
-		if c.readControlYLevel(nil, true) {
-			return cliYield{kind: yieldContinue}
-		}
-
-		return ended
+		return read(nil, true)
 	}
 
 	if !c.dclTakesControlY() {
 		return ended
 	}
 
-	if c.controlYHandler() == nil && c.controlYLevel(c.currentLevel()) {
-		return cliYield{kind: yieldContinue}
+	if c.controlYHandler() == nil {
+		y := read(c.currentLevel(), false)
+		if y.kind != yieldContinue {
+			c.controlYTaken = true
+		}
+
+		return y
 	}
 
 	c.controlYTaken = true
@@ -528,8 +560,9 @@ func (c *Interpreter) interruptProcessOne() bool {
 // is open, whose DBG> prompt comes back. The image's end ends a session
 // too, runs the image down, and gives $STATUS back as the Ctrl/Y level
 // left it (interruptStatus, keptStatus): VMS's DCL keeps it after Ctrl/Y
-// and EXIT (testdata/mnt191's F01 and G01), and STOP is taken to keep it
-// too (unconfirmed).
+// and EXIT (testdata/mnt191's F01 and G01), and STOP has made it
+// SS$_NORMAL (stopCommand). Process 1's image is run down with none of
+// its exit handlers called, whichever command ended it.
 func (c *Interpreter) FinishInterrupt() {
 	// A command typed at the Ctrl/Y level is done, not the run.
 	action := c.interruptEnd
@@ -563,11 +596,11 @@ func (c *Interpreter) FinishInterrupt() {
 }
 
 // keptStatus is the $STATUS an image Ctrl/Y interrupted leaves at command
-// level 0 when EXIT or STOP ends it: the status the last command left,
-// with STS$M_INHIB_MSG set when it's a failure. VMS 7.1 left a
-// DEALLOCATE's %X00000858 as %X10000858 and a success as it was
-// (testdata/mnt193's G01 and G02); why it sets the bit, and whether STOP
-// does too, is unconfirmed.
+// level 0 when EXIT, or a command that runs an image, ends it: the status
+// the last command left, with STS$M_INHIB_MSG set when it's a failure.
+// VMS 7.1 left a DEALLOCATE's %X00000858 as %X10000858 and a success as
+// it was (testdata/mnt193's G01 and G02); why it sets the bit is
+// unconfirmed. STOP leaves SS$_NORMAL instead (stopCommand).
 func keptStatus(v uint32) uint32 {
 	if v&1 == 0 {
 		return v | stsInhibitMsg
@@ -874,9 +907,8 @@ func (c *Interpreter) stopProcedures(exit procedureExit) {
 // process, it deletes that process (StopProcess). Without one, in a
 // command procedure, or at the Ctrl/Y level, it ends every command
 // procedure, returning to level 0 (the DCL Dictionary, STOP); an image
-// Ctrl/Y interrupted is run down, without its exit handlers (govax runs
-// none). At the terminal it runs down an image Ctrl/C or Ctrl/Y left
-// stopped.
+// that Ctrl/Y interrupted ends with none of its exit handlers called. At
+// the terminal it runs down an image Ctrl/C or Ctrl/Y left stopped.
 func (c *Interpreter) stopCommand(r *dcl.Result) error {
 	name, pid := r.String("PROCESS_NAME"), r.String("IDENTIFICATION")
 
@@ -900,20 +932,34 @@ func (c *Interpreter) stopCommand(r *dcl.Result) error {
 		return c.stopProcess(name, pid, exit)
 	}
 
-	c.keepStatus()
+	prompt := c.controlYLevelActive
 
 	if len(c.levels) == 0 {
-		// At LIB$PAUSE's Ctrl/Y level, the paused image ends
-		// (dclpause.go).
-		if prompt := c.controlYLevelActive; prompt != nil {
-			prompt.end = true
+		// At the Ctrl/Y level of command level 0 (a Ctrl/Y's, or
+		// LIB$PAUSE's), the image set aside ends, with none of its exit
+		// handlers called, and $STATUS is SS$_NORMAL: VMS 7.1 left
+		// %X00000001 after a command that had left %X00010001
+		// (testdata/mode210's Y1, Y2, and Y4).
+		if prompt != nil {
+			prompt.end, prompt.stop = true, true
+
+			c.SetCommandStatus(ssNormal, nil)
 
 			return nil
 		}
 
+		c.keepStatus()
 		c.RunDownAbandonedImage()
 
 		return nil
+	}
+
+	c.keepStatus()
+
+	// In a procedure's Ctrl/Y level too, STOP ends the interrupted image
+	// with no exit handler called.
+	if prompt != nil {
+		prompt.stop = true
 	}
 
 	c.stopProcedures(procedureExit{status: c.status, cause: c.statusErr})

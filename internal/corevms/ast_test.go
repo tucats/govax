@@ -922,3 +922,174 @@ func TestCLIASTOrder(t *testing.T) {
 		t.Errorf("after image rundown: %d queued, want none", env.PendingASTs())
 	}
 }
+
+// TestNextASTNewPSL: an inner mode entered for an AST starts with a PSL
+// of its own. The interrupted code's condition codes, its trap enables,
+// and its T bit stay in the frame: an image that runs traced doesn't
+// trace the command interpreter's AST.
+func TestNextASTNewPSL(t *testing.T) {
+	env := astFixture(t, registers.User)
+	c := env.cpu
+
+	c.SetPR(registers.SSP, 0x7000)
+	c.SetGPR(registers.PC, 0x4321)
+
+	userPSL := c.PSL()
+	userPSL.SetT(true)
+	userPSL.SetN(true)
+	userPSL.SetC(true)
+	userPSL.SetIV(true)
+	userPSL.SetDV(true)
+	c.SetPSL(userPSL)
+
+	env.QueueCLIAST(0x1000)
+
+	_, argList, _, ok, err := env.NextAST()
+	if !ok || err != nil {
+		t.Fatalf("NextAST: %v, %v; want the supervisor AST", ok, err)
+	}
+
+	want := uint32(registers.Supervisor)<<24 | uint32(registers.User)<<22
+	if got := uint32(c.PSL()); got != want {
+		t.Errorf("the AST's PSL is %08X, want %08X: supervisor mode from user mode, and nothing else", got, want)
+	}
+
+	if got, _ := env.mem.LoadLongword(c, argList+20); registers.PSL(got) != userPSL {
+		t.Errorf("the frame's PSL is %08X, want the interrupted one, %08X", got, uint32(userPSL))
+	}
+
+	// The AST's return gives the interrupted PSL back.
+	c.SetGPR(registers.PC, astExitAddr+2)
+	callLNM(t, env, serviceSysClrast)
+
+	if c.PSL() != userPSL || c.GPR(registers.PC) != 0x4321 {
+		t.Errorf("after the AST: PSL %08X PC %08X, want %08X and 00004321",
+			uint32(c.PSL()), c.GPR(registers.PC), uint32(userPSL))
+	}
+}
+
+// TestSetAsideCLIAST: the command interpreter sets its AST aside while it
+// reads commands, and then either resumes it, so its return goes back to
+// the image, or makes its return the image's exit.
+func TestSetAsideCLIAST(t *testing.T) {
+	// deliver puts a process in its command interpreter's AST, set aside:
+	// a user-mode image at 0x4321 with R0 7, interrupted.
+	deliver := func(t *testing.T) (*Environment, uint32) {
+		t.Helper()
+
+		env := astFixture(t, registers.User)
+		c := env.cpu
+
+		c.SetPR(registers.SSP, 0x7000)
+		c.SetGPR(registers.PC, 0x4321)
+		c.SetGPR(registers.R0, 7)
+
+		env.QueueCLIAST(0x1000)
+
+		if _, _, _, ok, err := env.NextAST(); !ok || err != nil {
+			t.Fatalf("NextAST: %v, %v; want the supervisor AST", ok, err)
+		}
+
+		if !env.CLIASTActive() {
+			t.Fatal("the AST isn't active once delivered")
+		}
+
+		frame := env.SetAsideCLIAST()
+		if frame != 0x7000-astFrameSize || env.CLIASTActive() {
+			t.Fatalf("set aside: frame %#x, active %v; want %#x and not active",
+				frame, env.CLIASTActive(), 0x7000-astFrameSize)
+		}
+
+		return env, frame
+	}
+
+	t.Run("set aside", func(t *testing.T) {
+		env, _ := deliver(t)
+		c := env.cpu
+
+		// While it is set aside, the AST exit isn't the AST's return: a
+		// call of SYS$CLRAST from supervisor mode changes nothing.
+		c.SetGPR(registers.PC, astExitAddr+2)
+		callLNM(t, env, serviceSysClrast)
+
+		if c.PSL().CurMod() != registers.Supervisor || c.GPR(registers.SP) != 0x7000-astFrameSize {
+			t.Errorf("SYS$CLRAST with the AST set aside: mode %v, SP %#x; want supervisor mode and the frame kept",
+				c.PSL().CurMod(), c.GPR(registers.SP))
+		}
+
+		// A user-mode AST isn't delivered to supervisor mode meanwhile.
+		env.queueAST(0x2000, 0, uint32(registers.User))
+		wantNoAST(t, env, "a user AST while the interpreter reads in supervisor mode")
+	})
+
+	t.Run("resume", func(t *testing.T) {
+		env, frame := deliver(t)
+		c := env.cpu
+
+		env.ResumeCLIAST(frame)
+
+		if !env.CLIASTActive() {
+			t.Fatal("the AST isn't active once resumed")
+		}
+
+		c.SetGPR(registers.PC, astExitAddr+2)
+		c.SetGPR(registers.R0, 1)
+		callLNM(t, env, serviceSysClrast)
+
+		if c.PSL() != modePSL(registers.User) || c.GPR(registers.PC) != 0x4321 || c.GPR(registers.SP) != 0x9000 {
+			t.Errorf("after CONTINUE: PSL %08X PC %#x SP %#x; want the image where it was",
+				uint32(c.PSL()), c.GPR(registers.PC), c.GPR(registers.SP))
+		}
+
+		if c.PR(registers.SSP) != 0x7000 || env.CLIASTActive() {
+			t.Errorf("SSP %#x, active %v; want the supervisor stack empty and no AST", c.PR(registers.SSP), env.CLIASTActive())
+		}
+	})
+
+	t.Run("exit", func(t *testing.T) {
+		env, frame := deliver(t)
+		c := env.cpu
+
+		// The image's PSL has flags set, which its exit doesn't keep.
+		if err := env.mem.StoreLongword(c, frame+20, uint32(modePSL(registers.User))|0x1F); err != nil {
+			t.Fatal(err)
+		}
+
+		const forced = 0x980
+
+		if err := env.ExitFromCLIAST(frame, 0x5000, forced); err != nil {
+			t.Fatal(err)
+		}
+
+		c.SetGPR(registers.PC, astExitAddr+2)
+
+		status, err := serviceSysClrast(env, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// The AST exit returns the frame's R0, which becomes the image's.
+		if status != forced {
+			t.Errorf("the AST exit returns %#x, want %#x for R0", status, forced)
+		}
+
+		if c.PSL() != modePSL(registers.User) || c.GPR(registers.PC) != 0x5000 || c.GPR(registers.SP) != 0x9000 {
+			t.Errorf("after EXIT: PSL %08X PC %#x SP %#x; want user mode at 0x5000 on the image's stack",
+				uint32(c.PSL()), c.GPR(registers.PC), c.GPR(registers.SP))
+		}
+
+		if c.PR(registers.SSP) != 0x7000 || env.CLIASTActive() {
+			t.Errorf("SSP %#x, active %v; want the supervisor stack empty and no AST", c.PR(registers.SSP), env.CLIASTActive())
+		}
+	})
+
+	t.Run("no frame", func(t *testing.T) {
+		env, _ := deliver(t)
+
+		// A frame that can't be written is an error, and the AST stays
+		// set aside.
+		if err := env.ExitFromCLIAST(0xFFFFFF00, 0x5000, 1); err == nil || env.CLIASTActive() {
+			t.Errorf("ExitFromCLIAST at no memory: %v, active %v; want an error and the AST still aside", err, env.CLIASTActive())
+		}
+	})
+}

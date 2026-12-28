@@ -93,7 +93,7 @@ import (
 // new PSL and the CLI's stack pointer, so the shim runs again and
 // resumes the interpreter with the image's status, in the middle of the
 // command (or command procedure) that ran it. An image ended some other
-// way (a Ctrl/Y's EXIT, the debugger, a failure of govax's own) reaches
+// way (a Ctrl/Y's STOP, the debugger, a failure of govax's own) reaches
 // endCLIImage without the handler, which is then cancelled. When the
 // interpreter has logged out, the shim returns its final status, and the
 // stub logs out with it: a $EXIT from supervisor mode with no handler
@@ -112,12 +112,26 @@ import (
 // (handBack). The interpreter acts on the Ctrl/Y there, by the rules a
 // procedure in process 1 follows (imageInterrupted), the image paused
 // beneath the AST meanwhile; it may hand the CPU back to wait, as at any
-// other time. CONTINUE returns from the AST, and the image goes on
-// (yieldContinue); DEBUG returns from it too, the image going on under
-// the process's debugger (dbgprocess.go's armResumedImage); otherwise the
-// shim ends the image at once (yieldEndImage: ErrExit, as $EXIT ends one,
-// but with no exit handlers called), and the command that ran it goes on
-// as for any image that ended. A Ctrl/Y typed while the interpreter runs one of DCL's own
+// other time. While it does, the AST is set aside
+// (corevms.SetAsideCLIAST): its frame stays on the supervisor stack, but
+// the process has no supervisor-mode AST active, as VMS 7.1 shows none at
+// DCL's Ctrl/Y prompt (testdata/mode210's Y1). The command that ends the
+// Ctrl/Y level says what becomes of the image:
+//
+//   - CONTINUE returns from the AST, and the image goes on
+//     (yieldContinue). DEBUG returns from it too, the image going on
+//     under the process's debugger (dbgprocess.go's armResumedImage).
+//   - EXIT, or a command that runs another image, returns from the AST
+//     too, but to the image's exit and not to where it was stopped
+//     (yieldExitImage, corevms.ExitFromCLIAST): the image calls $EXIT in
+//     user mode with SS$_CLIFRCEXT, so its exit handlers are called, and
+//     the search comes inward to the CLI's termination handler as for
+//     any exit.
+//   - STOP ends the image at once, with no exit handler called
+//     (yieldEndImage: ErrExit from the AST's shim).
+//
+// Either way the command that ran the image goes on as for any image
+// that ended. A Ctrl/Y typed while the interpreter runs one of DCL's own
 // commands (WAIT, say) is noted (interrupted), and acted on when the
 // command is done.
 //
@@ -184,6 +198,7 @@ const (
 var (
 	ssUnsupported     = vmsdef.Symbols["SS$_UNSUPPORTED"]
 	ssControlY        = vmsdef.Symbols["SS$_CONTROLY"]
+	ssCLIForcedExit   = vmsdef.Symbols["SS$_CLIFRCEXT"]
 	cliStatusImageFNF = vmsdef.LibrarySymbols["CLI$_IMAGEFNF"]
 
 	// cliStatusNoTransfer is CLI$_NOTFR, RUN's for an image with no
@@ -256,7 +271,8 @@ const (
 	yieldCommand          // a command is done: let the others run (dcllend.go)
 	yieldTimer            // WAIT: wait until over, due by deadline (dclwait.go)
 	yieldContinue         // the Ctrl/Y AST returns: the image goes on
-	yieldEndImage         // the Ctrl/Y AST ends the image, with status
+	yieldEndImage         // the Ctrl/Y AST ends the image, with status (STOP)
+	yieldExitImage        // the Ctrl/Y AST returns to the image's exit (EXIT)
 	yieldHold             // the system shuts down: wait to be deleted (shutdown.go)
 	yieldOffload          // a command's work runs offloaded: wait until over (offload.go)
 	yieldDebugStep        // a debugger session runs the image's next instruction (dbgprocess.go)
@@ -384,6 +400,14 @@ type subprocessCLI struct {
 	abandoned   bool
 	interrupted bool
 	keyAhead    bool
+
+	// astFrame is the Ctrl/Y AST's frame on the supervisor stack, set
+	// aside while the interpreter acts on the Ctrl/Y
+	// (corevms.SetAsideCLIAST); imageDriver is the driver of the image
+	// that runs, whose last instructions an image made to exit returns
+	// to.
+	astFrame    uint32
+	imageDriver uint32
 
 	// loginRead says the login reads a password (readLoginSecret), which
 	// a Ctrl/Y ends, quietly (sessionAttention).
@@ -709,6 +733,10 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			kind := resumeGo
 			if cli.controlYAST == astQueued && cli.imageActive {
 				kind, cli.controlYAST = resumeControlY, astRunning
+
+				// The AST is over as far as the process shows, while
+				// DCL acts on the Ctrl/Y with the image set aside.
+				cli.astFrame = env.SetAsideCLIAST()
 			}
 
 			// The interpreter is Go, so what it does until it hands
@@ -762,6 +790,7 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			}
 
 			cli.imageActive = true
+			cli.imageDriver = y.driver
 
 			// A Ctrl/C or Ctrl/Y typed since the command's line was
 			// read, while DCL was still getting the image ready, was
@@ -786,8 +815,28 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			}
 
 		case yieldContinue:
+			// The AST returns, by its frame, to the image where it was
+			// stopped.
 			cli.yielded = nil
 			cli.controlYAST = astNone
+
+			env.ResumeCLIAST(cli.astFrame)
+
+			return ssNormal, nil
+
+		case yieldExitImage:
+			// The AST returns to user mode at the image driver's call
+			// of $EXIT, with SS$_CLIFRCEXT: the image exits as any image
+			// does, its exit handlers called, and the CLI's termination
+			// handler last. Should the frame be past writing, the image
+			// ends here instead, as for STOP.
+			cli.yielded = nil
+			cli.controlYAST = astNone
+			cli.abandoned = true
+
+			if err := env.ExitFromCLIAST(cli.astFrame, cli.imageDriver+corevms.ImageDriverReturn, ssCLIForcedExit); err != nil {
+				return y.status, corevms.ErrExit
+			}
 
 			return ssNormal, nil
 
@@ -1652,7 +1701,7 @@ func (c *Interpreter) WriteLogoutReport() {
 // goes back to the CLI's stub, and the image is run down.
 //
 // It is reached when the image's $EXIT has called the CLI's termination
-// handler, and when an image is ended without one (a Ctrl/Y's EXIT, a
+// handler, and when an image is ended without one (a Ctrl/Y's STOP, a
 // debugger session's end, a failure of govax's own). Either way the CPU
 // may be in any mode, on any stack, with whatever the image left in its
 // registers and its PSL. None of it is used: VMS's DCL, at this point,
@@ -1678,7 +1727,7 @@ func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 
 	// The stub's loop, in supervisor mode with a PSL of its own, at the
 	// CLI's stack pointer: what a supervisor-mode AST left on the
-	// supervisor stack (a Ctrl/Y's, whose EXIT ended the image) is
+	// supervisor stack (a Ctrl/Y's, whose STOP ended the image) is
 	// abandoned with the image. The user stack pointer goes back to the
 	// user stack's high end, so the rundown that follows deletes the
 	// image's stack, all of it.
