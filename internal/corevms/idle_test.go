@@ -42,59 +42,107 @@ func hibernate(t *testing.T, env *Environment) {
 	wantState(t, env, sched.StateHIB, sched.ResourceNone)
 }
 
+// idleRounds is how many times a test that holds idle to the host's
+// clock tries before it fails.
+//
+// idle's wait has a limit, idleWaitLimit, and the two tests below hold
+// that something ends the wait before the limit: the wake-up, or a
+// timer. Only the clock can tell, and on a loaded host the clock can be
+// wrong about it: the test's goroutine is sometimes left waiting to run
+// for longer than the limit, and idle then seems to have taken its whole
+// limit when its wait ended in good time (a full run of govax's tests
+// measured 124 ms where 20 was meant). So a round that takes the limit
+// or longer shows nothing, and is run again. If the wait really isn't
+// ended, every round takes the limit, and the test fails after
+// idleRounds of them; a host that held back that many rounds in a row
+// would be doing nothing else.
+const idleRounds = 20
+
 // TestIdleHost_wakeUp: a wait that something outside the machine ends
 // ends when the wake-up is raised, at once, with no retry.
 func TestIdleHost_wakeUp(t *testing.T) {
 	t.Parallel()
 
-	env, e := idleFixture(t, true)
+	var took time.Duration
 
-	var done atomic.Bool
+	for range idleRounds {
+		env, e := idleFixture(t, true)
 
-	_ = env.WaitFor(done.Load, 0)
-	env.enterWait(true)
+		var done atomic.Bool
 
-	go func() {
-		time.Sleep(5 * time.Millisecond)
-		done.Store(true)
-		env.System.Wake()
-	}()
+		_ = env.WaitFor(done.Load, 0)
+		env.enterWait(true)
 
-	start := time.Now()
+		raised := make(chan struct{})
 
-	h, ok := env.idle(e)
-	if !ok || h != handle(env) {
-		t.Fatalf("idle returned %v, %v; want the process whose wait ended", h, ok)
+		go func() {
+			defer close(raised)
+
+			time.Sleep(5 * time.Millisecond)
+			done.Store(true)
+			env.System.Wake()
+		}()
+
+		start := time.Now()
+		h, ok := env.idle(e)
+		took = time.Since(start)
+
+		// The next round starts with this one's wake-up raised and done.
+		<-raised
+
+		if took >= idleWaitLimit {
+			continue // the host held the round back: it shows nothing
+		}
+
+		if !ok || h != handle(env) {
+			t.Fatalf("idle returned %v, %v; want the process whose wait ended", h, ok)
+		}
+
+		if n := env.IdleRetries(); n != 0 {
+			t.Errorf("%d rounds of retries, want none", n)
+		}
+
+		return
 	}
 
-	if took := time.Since(start); took >= idleWaitLimit {
-		t.Errorf("idle took %v, want the wake-up to end its wait well before %v", took, idleWaitLimit)
-	}
-
-	if n := env.IdleRetries(); n != 0 {
-		t.Errorf("%d rounds of retries, want none", n)
-	}
+	t.Errorf("idle took its limit of %v or longer in each of %d rounds (%v in the last), want the wake-up to end its wait well before that",
+		idleWaitLimit, idleRounds, took)
 }
 
-// TestIdleHost_timer: with a timer pending, the wait ends when it is due.
+// TestIdleHost_timer: with a timer pending, the wait ends when it is
+// due: never before it, and before idle's limit (idleRounds).
 func TestIdleHost_timer(t *testing.T) {
 	t.Parallel()
 
-	env, e := idleFixture(t, true)
+	var took time.Duration
 
-	deadline := e.SystemTime() + 20*ms
-	_ = env.WaitFor(func() bool { return false }, deadline)
-	env.enterWait(true)
+	for range idleRounds {
+		env, e := idleFixture(t, true)
 
-	start := time.Now()
+		deadline := e.SystemTime() + 20*ms
+		_ = env.WaitFor(func() bool { return false }, deadline)
+		env.enterWait(true)
 
-	if h, ok := env.idle(e); !ok || h != handle(env) {
-		t.Fatalf("idle returned %v, %v; want the process whose time ran out", h, ok)
+		start := time.Now()
+		h, ok := env.idle(e)
+		took = time.Since(start)
+
+		if !ok || h != handle(env) {
+			t.Fatalf("idle returned %v, %v; want the process whose time ran out", h, ok)
+		}
+
+		// No host makes a wait end early.
+		if took < 15*time.Millisecond {
+			t.Fatalf("idle took %v, want the timer's 20 ms", took)
+		}
+
+		if took < idleWaitLimit {
+			return
+		}
 	}
 
-	if took := time.Since(start); took < 15*time.Millisecond || took >= idleWaitLimit {
-		t.Errorf("idle took %v, want about the timer's 20 ms", took)
-	}
+	t.Errorf("idle took its limit of %v or longer in each of %d rounds (%v in the last), want about the timer's 20 ms",
+		idleWaitLimit, idleRounds, took)
 }
 
 // TestIdleHost_retryRate: a hibernating process with nothing to wake it

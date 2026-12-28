@@ -69,7 +69,7 @@ reproduced; the "Findings" below replace the guess.
 | 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait |
 | 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer |
 | 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting (**test**); a paste begun as the page connects loses its beginning (**govax**, the page's); Chrome slow to start (**harness**) |
-| 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock |
+| 13 | corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` | Bounds on the host's clock (**test**); `TestCDPLost` an inherited connection (subtask 3's, presumed) |
 | 14 | dclshr `TestTypeSelection` | A run across midnight |
 | 15 | Close-out: full runs under load on macOS and in `tools/dockertest`; FLAKY-TESTS.md and the documents | |
 
@@ -452,6 +452,53 @@ which every other test logs and passes over. This test called it a
 failure. It now holds what `Close` promises either way: Chrome gone,
 the profile removed, a second `Close` harmless.
 
+### Subtask 13: corevms `TestIdleHost_timer`, `TestIdleHost_wakeUp`; browsertest `TestCDPLost` (done 2026-12-27)
+
+**The idle tests. Verdict: test.**
+
+*The failures.* "idle took 124.192625ms, want about the timer's 20 ms"
+and "idle took 123.517291ms, want the wake-up to end its wait well
+before 50ms", in one full run.
+
+*Tried.* The two tests, 300 copies, 18 at a time beside 36 spinning
+goroutines, each copy stopped for 60 ms now and then: 9 failed, all
+`TestIdleHost_timer`, with 54 to 74 ms.
+
+*Cause.* Both tests time one call of `idle` on the host's clock and
+want it under `idleWaitLimit`, 50 ms: that is how they tell a wait the
+wake-up or the timer ended from one that ran its limit. A test's
+goroutine left waiting to run for 50 ms measures the same. `idle` did
+nothing wrong: its wait is a `select` on the wake-up and a timer, and
+both were ready long before the goroutine ran.
+
+*A first fix that tested nothing.* The first rewrite judged by
+`IdleRetries` in place of the clock: a wait that runs its limit makes
+the waiters retry. Checked by taking the wake-up out of the test, it
+still passed: at its limit `idle` looks at the waits again, finds the
+one the test had ended, and returns it with no retry. Nothing but the
+clock tells the two apart. (The lesson is on FLAKY-TESTS.md's list: a
+test made proof against load is run once against the fault it is there
+to catch.)
+
+*Fix.* The clock still judges, but only a round the host didn't hold
+back: a round that takes the limit or longer shows nothing and is run
+again, up to 20 times (`idleRounds`). A wait that nothing ends takes
+the limit every round, and the test fails after a second; a host would
+have to hold back 20 rounds in a row to fail a sound `idle`. The lower
+bound (never before the timer) fails at once, since no host makes a
+wait early. Checked both ways: with the wake-up taken out of the test,
+and with the timer taken out of `idleHost`'s wait, each test fails in
+1.04 s; 1,500 copies under the same stalls passed.
+
+**`TestCDPLost`. Presumed fixed by subtask 3**, and not reproduced.
+"the call took 6.866458583s to fail" where the fake DevTools server had
+closed the connection at once: the right error, late by about as long
+as a Chrome lives in the tests beside it. That is subtask 3's mark, a
+connection the server accepted while a Chrome was being started, held
+open by the Chrome until it ended. The fake server's listener has been
+`forksafe`'s since then. The entry stays open in FLAKY-TESTS.md until
+full runs have gone without it.
+
 ## Progress log
 
 - **2026-12-27, subtask 1.** The survey: every open entry's test read
@@ -484,3 +531,6 @@ the profile removed, a second `Close` harmless.
   Chrome's start: `browsertest` reads the port from either place Chrome
   gives it and waits 2 minutes. Committed with 4b, since both changed
   `browser_test.go`.
+- **2026-12-27, subtask 13.** The idle tests: rounds the host held back
+  are run again. A first rewrite, by counting retries, passed with the
+  fault put in, and was thrown away. `TestCDPLost` stays presumed fixed.

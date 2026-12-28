@@ -66,6 +66,13 @@ look needs the message more than anything.
     message has come), not when the server has the line.
   - A failure's message says what would tell its causes apart (which
     bytes, how many, the same up to where), before the next failure.
+  - A test made proof against load is run once against the fault it is
+    there to catch (the wake-up taken out, the timer ignored): a
+    rewrite that can no longer fail passes every stress.
+  - Where only the host's clock can tell (a wait ended before its
+    limit), the clock judges the rounds the host didn't hold back: a
+    round at or past the limit is run again, and the fault, which makes
+    every round late, fails them all (`idleRounds`).
 
 ## Open
 
@@ -77,7 +84,6 @@ look needs the message more than anything.
 | `internal/console` `TestControlY_image` | "ON CONTROL_Y: output \"\", level 0, image active false; want \"done\\n\", 0, false" (`controlyimage_test.go:98`) | 2026-12-25 | Phase 205 subtask 13's full run, the console suite and the other packages together on the 10-core host. Passed alone. Its Ctrl/Y is typed from a goroutine 20 ms after the procedure is dispatched; under load that is before the procedure's `ON CONTROL_Y` is established, so DCL takes the key with nothing to run. The same timer race as `TestWait`'s and `TestControlY_levelZero`'s (under "Fixed"): the cure is a key typed on a cue, not a timer. |
 | `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
 | `cmd/govax` `TestProbeRunGovax` | "keep true: 0 mounts, want 1" (`probe_test.go:530`): with `--keep-connected`, neither probe's capture showed the shared exchange's `MOUNT/SYSTEM` | 2026-12-19, 2026-12-20, 2026-12-21 | A macOS full run after the 2026-12-19 Linux fixes (under "Fixed"). Passed alone ×20. On 2026-12-20, "keep false: 0 mounts, want 1" (`probe_test.go:607`), the other half of the loop, in a run of eight packages at once (multitest's 206 s among them); passed alone and in three runs of the package. Again "keep true: 0 mounts, want 1" (`probe_test.go:607`) in Phase 200 subtask 9f's full run (2026-12-21); passed alone and with its package. |
-| `internal/corevms` `TestIdleHost_timer`, `TestIdleHost_wakeUp` | "idle took 124.192625ms, want about the timer's 20 ms" (`idle_test.go:96`); "idle took 123.517291ms, want the wake-up to end its wait well before 50ms" (`idle_test.go:71`) | 2026-12-20 | The same run. Wall-clock bounds on a host wait; passed alone. |
 | `internal/dclshr` `TestTypeSelection` | "TYPE [...]*.TXT/SINCE:" and "TYPE [...]*.TXT/MODIFIED/SINCE=TODAY:": TYPE.EXE typed nothing where Go's TYPE typed the three files (`selection_test.go:100`) | 2026-12-20 23:59 | A run across midnight (Phase 200 subtask 7): the files were made before 00:00 and one of the two systems read TODAY after it. Passed alone at 00:00:05. The two TYPEs may read the day from different clocks (the VAX's and the host's); a fix would make the files' dates and TODAY one clock's, or keep the test off midnight. Since 2026-12-23 a volume's file dates are the system's clock (`rms/volclock.go`), the first half of that fix; open until a run across midnight passes. |
 | `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
 | `internal/multitest` `TestScriptTerminalWaitInput` | "WaitingForInput held while LOOP.COM was writing" (`scriptterm_test.go:117`) | 2026-12-13 | Phase 175 subtask 11. Passed alone ×3 and with its package. |
@@ -86,6 +92,16 @@ look needs the message more than anything.
 | `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
+
+- **`internal/corevms` `TestIdleHost_timer`, `TestIdleHost_wakeUp`**
+  ("idle took 124.192625ms, want about the timer's 20 ms"; "idle took
+  123.517291ms, want the wake-up to end its wait well before 50ms";
+  2026-12-20). The tests' fault: one call of `idle` timed on the host's
+  clock against a bound of 50 ms, which a goroutine kept waiting to run
+  fails as a wait nothing ended does. A round that takes the limit shows
+  nothing and is run again, up to 20 times; a wait nothing ends fails
+  them all. Reproduced with `tools/flake -stall 60ms -hog 36` (9 of
+  300). Fixed 2026-12-27 (Phase 208 subtask 13).
 
 - **`internal/webline` `TestBrowserPasteCopy`** ("a paste of 1,000
   bytes was sent at once"; "it didn't come: 882 bytes of the paste";
