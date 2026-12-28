@@ -75,6 +75,31 @@ import (
 // testdata/tb70's S18 and V never call the program's last-chance
 // handler).
 //
+// # An error in the search
+//
+// The search runs in the program's own mode, on the program's own
+// stack, reading frames the program may have written over. The book's
+// rule (4.3.2.3) is that the last chance handler "is also called in the
+// event that any errors occur while searching the stack", and VMS 7.1
+// shows what that covers (testdata/cond209):
+//
+//   - a frame that can't be read ends the walk, and the last chance
+//     handler gets the condition being searched for (F1);
+//   - a handler that can't be called (its address can't be read) is an
+//     access violation in the search itself, and the last chance handler
+//     gets that access violation, not the first condition. No frame is
+//     searched for it, so the handlers further out never hear of either
+//     condition (H1, H3, H4, H6);
+//   - the same for a program that jumps to SYS$SRCHANDLER with nothing
+//     being dispatched (S01, S02).
+//
+// In each case the catch-all's action follows: the message, the
+// "improperly handled condition" dump, and the image's end, its exit
+// handlers run. A handler that can be called and then faults is another
+// matter: its fault is a condition raised in a handler, searched for in
+// the usual way (pastSearchedFrames; H2, H5). searchFailure is the
+// second and third cases.
+//
 // # How govax does it
 //
 // On VMS, the kernel's exception code copies the arrays onto the stack of
@@ -210,6 +235,11 @@ type conditionDispatch struct {
 	// (OnUnhandled said so), so a severe one continues when the program
 	// goes on (catchAll).
 	debuggerHeld bool
+
+	// searchFailed says the condition is an error in the search for
+	// another condition's handler (searchFailure): it went straight to
+	// the last chance handler, whose answer is ignored.
+	searchFailed bool
 
 	// unwind is the $UNWIND a handler asked for, carried out when the
 	// handler returns (unwind.go); nil if none.
@@ -418,12 +448,22 @@ func (env *Environment) DispatchException(code uint32, params []uint32, pc uint3
 
 	sig := append(append([]uint32{cond}, detail...), pc, uint32(psl))
 
+	// An exception at SYS$SRCHANDLER itself happened in the search for
+	// another condition's handler: the call of a handler whose entry
+	// mask can't be read. It isn't searched for (searchFailure).
+	failed := pc == srchandlerAddr
+	stage := env.searchFailureStage()
+
 	if !env.startDispatch(d, sig, c.GPR(registers.R0), c.GPR(registers.R1)) {
 		if env.noStackToReport(psl) {
 			return false, env.lastChanceExit(sig)
 		}
 
 		return false, nil
+	}
+
+	if failed {
+		d.searchFailed, d.stage = true, stage
 	}
 
 	// The handlers run untraced, as an exception's handler does when the
@@ -574,7 +614,7 @@ func serviceSysSrchandler(env *Environment, _ []uint32) (uint32, error) {
 	}
 
 	if d == nil {
-		return 0, fmt.Errorf("rtl: SYS$SRCHANDLER reached at SP %08X with no condition being dispatched there", env.cpu.GPR(registers.SP))
+		return env.searchFailure()
 	}
 
 	if d.calling {
@@ -586,12 +626,84 @@ func serviceSysSrchandler(env *Environment, _ []uint32) (uint32, error) {
 			return env.continueUnwind(d)
 		}
 
-		if env.cpu.GPR(registers.R0)&1 != 0 {
+		// The last chance handler's answer for an error in the search
+		// is ignored too (the book's 4.3.2.3: "its status is ignored"):
+		// there is nowhere to continue.
+		if env.cpu.GPR(registers.R0)&1 != 0 && !d.searchFailed {
 			return env.continueCondition(d)
 		}
 	}
 
 	return env.nextHandler(d)
+}
+
+// searchFailure is SYS$SRCHANDLER reached with no condition being
+// dispatched at the stack pointer: a program that jumped there, or one
+// whose handler came back with the stack pointer somewhere else. VMS's
+// search reads its argument list and arrays from whatever the stack
+// holds and takes an access violation doing it, which goes to the last
+// chance handler as any error in the search does (this file's opening
+// comment; testdata/cond209's S01 and S02). govax signals the same
+// condition: SS$_ACCVIO, a read, at SYS$SRCHANDLER.
+//
+// The address VMS reports is whatever its search read from the stack;
+// it was 0 both times the probe asked, with the stack as an image's
+// start leaves it and with zeros on it, and govax's is always 0.
+func (env *Environment) searchFailure() (uint32, error) {
+	c := env.cpu
+	psl := c.PSL()
+	d := &conditionDispatch{
+		kind:        kindException,
+		resumeSP:    c.GPR(registers.SP),
+		resumeFP:    c.GPR(registers.FP),
+		resumePSL:   psl,
+		conditionSP: c.GPR(registers.SP),
+	}
+
+	sig := []uint32{ssAccVioCond, 0, 0, srchandlerAddr, uint32(psl)}
+	stage := env.searchFailureStage()
+
+	if !env.startDispatch(d, sig, c.GPR(registers.R0), c.GPR(registers.R1)) {
+		// No stack to report it on: the image ends with the condition
+		// as its status and nothing said (lastChanceExit).
+		return 0, env.lastChanceExit(sig)
+	}
+
+	d.searchFailed, d.stage = true, stage
+
+	return env.nextHandler(d)
+}
+
+// unusableSignal is the catch-all finding d's signal array with a count
+// that can't be a signal array's: fewer than three longwords (a
+// condition, a PC, and a PSL at the least) or more than maxSignalCount.
+// Only a handler can have made it so. The catch-all has no condition to
+// report, nor a status to end the image with, so d is dropped and the
+// case is an error in the search (searchFailure). What VMS's catch-all
+// does with such an array is unconfirmed.
+func (env *Environment) unusableSignal(d *conditionDispatch) (uint32, error) {
+	// The new dispatch is laid out below d's arrays, where the stack
+	// pointer is, and d would never be found by it again.
+	if env.currentDispatch() == d {
+		env.endDispatch()
+	}
+
+	return env.searchFailure()
+}
+
+// searchFailureStage returns where the dispatch of an error in the
+// search starts: at the last chance vector's handler, or, if that is the
+// handler whose call just failed (the innermost dispatch was calling
+// it), past it, so that a last chance handler that can't be called isn't
+// called again for each failure to call it.
+func (env *Environment) searchFailureStage() searchStage {
+	if n := len(env.Process.conditions); n > 0 {
+		if prev := env.Process.conditions[n-1]; prev.calling && prev.stage == stageCatchAll {
+			return stageCatchAll
+		}
+	}
+
+	return stageLastChance
 }
 
 // adoptDispatch takes up a condition that code of the program's own laid
@@ -831,9 +943,13 @@ func (env *Environment) handlerArgList(frame uint32) (argList uint32, ok bool) {
 func (env *Environment) callConditionHandler(d *conditionDispatch, handler, frame uint32, depth int32) (uint32, error) {
 	c := env.cpu
 
-	if env.mem.StoreLongword(c, d.mech+4, frame) != nil ||
-		env.mem.StoreLongword(c, d.mech+8, uint32(depth)) != nil {
-		return 0, fmt.Errorf("rtl: can't update the mechanism array at %08X", d.mech)
+	// A mechanism array that can't be written any more (a handler took
+	// its page away) is an access violation in the search, as VMS's
+	// would be: the error carries the fault, which the engine raises at
+	// SYS$SRCHANDLER (searchFailure's kind).
+	if err := errors.Join(env.mem.StoreLongword(c, d.mech+4, frame),
+		env.mem.StoreLongword(c, d.mech+8, uint32(depth))); err != nil {
+		return 0, fmt.Errorf("rtl: can't update the mechanism array at %08X: %w", d.mech, err)
 	}
 
 	d.calling = true
@@ -845,11 +961,24 @@ func (env *Environment) callConditionHandler(d *conditionDispatch, handler, fram
 	return 0, &CallRequest{Routine: handler, ArgList: d.argList}
 }
 
-// sigWords reads d's signal array: its count and the longwords after it.
+// maxSignalCount is the most longwords a signal array is read as having
+// after its count: more than LIB$SIGNAL's 253 arguments with their PC and
+// PSL make.
+const maxSignalCount = 256
+
+// sigWords reads d's signal array: the longwords after its count. The
+// count is the program's to change, as the whole array is, so one past
+// maxSignalCount, which no dispatch builds, reads as no words at all
+// (and no error); its callers take fewer than three for an array they
+// can't use.
 func (env *Environment) sigWords(d *conditionDispatch) ([]uint32, error) {
 	n, err := env.mem.LoadLongword(env.cpu, d.sig)
 	if err != nil {
 		return nil, err
+	}
+
+	if n > maxSignalCount {
+		return nil, nil
 	}
 
 	words := make([]uint32, n)
@@ -927,8 +1056,13 @@ func (env *Environment) continueCondition(d *conditionDispatch) (uint32, error) 
 // (signalMessage).
 func (env *Environment) catchAll(d *conditionDispatch) (uint32, error) {
 	words, err := env.sigWords(d)
-	if err != nil || len(words) < 3 {
-		return 0, fmt.Errorf("rtl: can't read the condition's signal array at %08X", d.sig)
+	if err != nil {
+		// The fault is raised at SYS$SRCHANDLER: an error in the search.
+		return 0, fmt.Errorf("rtl: can't read the condition's signal array at %08X: %w", d.sig, err)
+	}
+
+	if len(words) < 3 {
+		return env.unusableSignal(d)
 	}
 
 	cond := words[0]
@@ -1098,8 +1232,12 @@ func (d *conditionDispatch) stops() bool {
 // (testdata/for83's part C, cases 15, 18, and 19; part B's case 1).
 func (env *Environment) attemptToContinueFromStop(d *conditionDispatch) (uint32, error) {
 	words, err := env.sigWords(d)
-	if err != nil || len(words) < 3 {
-		return 0, fmt.Errorf("rtl: can't read the condition's signal array at %08X", d.sig)
+	if err != nil {
+		return 0, fmt.Errorf("rtl: can't read the condition's signal array at %08X: %w", d.sig, err)
+	}
+
+	if len(words) < 3 {
+		return env.unusableSignal(d)
 	}
 
 	if words[0]&stsInhibitMsg == 0 {
@@ -1112,14 +1250,18 @@ func (env *Environment) attemptToContinueFromStop(d *conditionDispatch) (uint32,
 // exitForCondition ends d by ending the image: it calls the SYS$EXIT
 // entry, as a program would, with cond (marked STS$M_INHIB_MSG) as the
 // status, so exit handlers run as for any $EXIT. $EXIT's argument list
-// goes on the stack below the dispatch's.
+// goes on the stack below the dispatch's, if the stack has room for it.
 func (env *Environment) exitForCondition(d *conditionDispatch, cond uint32) (uint32, error) {
 	c := env.cpu
 	argList := d.sp - 8
 
+	// No room on the stack for the call: the image ends with the same
+	// status and no exit handler run, as it does when there is no stack
+	// to report a condition on (lastChanceExit). The message has been
+	// shown.
 	if env.mem.StoreLongword(c, argList, 1) != nil ||
 		env.mem.StoreLongword(c, argList+4, cond|stsInhibitMsg) != nil {
-		return 0, fmt.Errorf("rtl: can't push $EXIT's argument list at %08X", argList)
+		return 0, env.lastChanceExit([]uint32{cond})
 	}
 
 	env.endDispatch()

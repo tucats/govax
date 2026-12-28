@@ -1,6 +1,9 @@
 package corevms
 
-import "github.com/tucats/govax/internal/vmserrors"
+import (
+	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmserrors"
+)
 
 // CLI is a process's command language interpreter as the LIB$ CLI
 // routines reach it (docs/planning/PHASE-57): on VMS they call the CLI through the
@@ -98,18 +101,25 @@ const cliGetSymbol = 0x1305
 // cliUndefinedSymbol is CLI$_UNDSYM.
 const cliUndefinedSymbol = 0x38140
 
+// cliInvalidRequest is CLI$_INVREQTYP, "invalid request type".
+var cliInvalidRequest = vmsdef.LibrarySymbols["CLI$_INVREQTYP"]
+
 // ErrHalt is returned by a ServiceFunc/ShimFunc to request that the machine
 // halt. Kept as a package-local sentinel rather than internal/cpu's
 // ErrHalted so this package doesn't need to import internal/cpu — whatever
 // wires an Environment into internal/cpu.SystemServices (internal/console)
-// translates this into cpu.ErrHalted.
+// translates this into cpu.ErrHalted. No service asks for one now; a
+// halt asked for on behalf of a process's outer-mode code in a multiuser
+// system is that process's failure (machine's processFailure).
 var ErrHalt = vmserrors.New(vmserrors.LIB_HALT)
 
 // serviceSysCli is SYS$CLI: dispatches one fixed-format callback request.
-// Every request other than "get symbol" is unimplemented in the C source
-// itself (a single default case lists over a dozen request codes as
-// comments, none actually handled), replicated as-is: an unrecognized
-// request halts the machine.
+// Only "get symbol" is carried out. Any other request, which a program
+// can make with any bytes it likes, is answered CLI$_INVREQTYP, the
+// status VMS's callback gives a request it can't serve (the Internals
+// book's 20.3.1, step 21, of the callback a process without a CLI has;
+// that DCL's own callback answers an unknown type the same way is
+// unconfirmed).
 func serviceSysCli(env *Environment, argv []uint32) (uint32, error) {
 	reqAddr := argv[0]
 
@@ -144,7 +154,7 @@ func serviceSysCli(env *Environment, argv []uint32) (uint32, error) {
 		return cliUndefinedSymbol, nil
 
 	default:
-		return ssInvArg, ErrHalt
+		return cliInvalidRequest, nil
 	}
 }
 

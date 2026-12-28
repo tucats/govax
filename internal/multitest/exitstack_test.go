@@ -83,9 +83,7 @@ func TestImageExitRuinedStack(t *testing.T) {
 	// exit with, and for XDEEP, which ends on an exception there's no
 	// stack to report, SS$_ACCVIO with its message marked as shown, the
 	// status VMS 7.1 ends such an image with (testdata/pg67's part Q).
-	// None of the three writes a message. XFAULT only has to end: what
-	// the search does about a handler it can't call, and so what the
-	// image reports, is the phase's subtask 3.
+	// None of the three writes a message.
 	for _, c := range []struct{ name, status string }{
 		{"XNOFP", "%X00000001"},
 		{"XOVER", "%X00000001"},
@@ -98,6 +96,23 @@ func TestImageExitRuinedStack(t *testing.T) {
 		if run != "" || !strings.Contains(status, c.status) {
 			t.Errorf("RUN %s wrote %q and left%s, want nothing and %s", c.name, run, status, c.status)
 		}
+	}
+
+	// XFAULT's store faults at last, and the search for that access
+	// violation's handler comes to the 7F7F7F7F in its own frame, which
+	// can't be called: an error in the search, reported once by the last
+	// chance handler, as VMS 7.1 reports it (testdata/cond209's X3; with
+	// paging on the handler's page would be made, of zeros, and the
+	// report an opcode fault's, as VMS's was). The stack this system has
+	// doesn't grow.
+	_, after, _ := strings.Cut(got, "$ RUN XFAULT\n")
+	run, rest, _ := strings.Cut(after, "$ SHOW SYMBOL $STATUS\n")
+	status, _, _ := strings.Cut(rest, "\n")
+
+	if strings.Count(run, "%SYSTEM-F-ACCVIO, access violation, reason mask=01, virtual address=7F7F7F7F") != 1 ||
+		strings.Count(run, "Improperly handled condition, image exit forced.") != 1 ||
+		strings.Count(run, "%SYSTEM-F-") != 1 || !strings.Contains(status, "%X1000000C") {
+		t.Errorf("RUN XFAULT wrote:\n%s\nand left%s", run, status)
 	}
 
 	if !strings.Contains(got, "logged out at") {

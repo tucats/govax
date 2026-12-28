@@ -4691,3 +4691,28 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **SECURITY.SYS's profile**: its second item is 0208 as ods2 writes it, where one of the
     eleven VMS volumes in testdata had 0200.
 - **Status**: open (unconfirmed or govax's own).
+
+### [Phase 209] An error in the search for a condition handler
+
+- **Where**: `internal/corevms` (`condition.go`'s "An error in the search",
+  `searchFailure`, `unusableSignal`; `ast.go`'s `enterASTMode`); held to
+  `testdata/cond209` by multitest's `TestCond209Oracle`. The phase's decisions are
+  `docs/planning/PHASE-209 - a process's failure.md`.
+- **What** (unconfirmed rules the probe doesn't settle, and govax's own choices):
+  - **SYS$SRCHANDLER reached with nothing being dispatched**: the access violation's
+    address is 0, as VMS's was both times the probe asked; VMS's is whatever its search
+    read from the stack.
+  - **The dispatcher's other faults**: a fault while a condition is continued or unwound
+    (a handler made the arrays' page no-access) is an error in the search at govax, since
+    it happens at SYS$SRCHANDLER; VMS was asked only about the call of a handler.
+  - **A signal array's count a handler ruined** (fewer than 3, more than 256): an error
+    in the search; VMS's catch-all isn't seen.
+  - **An AST that can't be delivered** (its frame can't be pushed on the stack) is an
+    access violation at govax; VMS's condition is SS$_ASTFLT (the Internals book's Table
+    4-2).
+  - **SYS$CLI's unknown request** is answered CLI$_INVREQTYP, the status of the callback
+    a process without a CLI has (the book's 20.3.1); DCL's own callback isn't seen.
+  - **With paging off** the user stack doesn't grow, so a reference below it is an access
+    violation where VMS (and govax with paging on) makes pages of zeros; cond209's X3 and
+    X4 differ there.
+- **Status**: open (unconfirmed or govax's own).

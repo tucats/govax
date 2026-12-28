@@ -1,7 +1,6 @@
 package corevms
 
 import (
-	"errors"
 	"testing"
 )
 
@@ -36,18 +35,24 @@ func TestServiceSysCliGetSymbol(t *testing.T) {
 	}
 }
 
-func TestServiceSysCliUnknownRequestHalts(t *testing.T) {
+// TestServiceSysCliUnknownRequest: a request the service doesn't carry
+// out is answered CLI$_INVREQTYP, and nothing stops (the program chose
+// the request's bytes).
+func TestServiceSysCliUnknownRequest(t *testing.T) {
 	env, _ := fixture()
 	reqAddr := uint32(0x1000)
-	putRequest(t, env, reqAddr, 0x05, 0x01, 0, 0) // reqword 0x0105, listed but unimplemented
 
-	r0, err := serviceSysCli(env, []uint32{reqAddr})
-	if !errors.Is(err, ErrHalt) {
-		t.Errorf("err = %v, want ErrHalt", err)
-	}
+	for _, req := range [][2]byte{{0x05, 0x01}, {99, 99}, {0, 0}} {
+		putRequest(t, env, reqAddr, req[0], req[1], 0, 0)
 
-	if r0 != ssInvArg {
-		t.Errorf("r0 = %d, want ssInvArg", r0)
+		r0, err := serviceSysCli(env, []uint32{reqAddr})
+		if err != nil {
+			t.Errorf("request %v: err = %v, want none", req, err)
+		}
+
+		if r0 != 0x38822 {
+			t.Errorf("request %v: r0 = %#x, want CLI$_INVREQTYP (0x38822)", req, r0)
+		}
 	}
 }
 

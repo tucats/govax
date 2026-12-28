@@ -118,7 +118,9 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32, failur
 
 	callerFP, returnPC, maskPSW, err := env.callerState()
 	if err != nil {
-		return 0, fmt.Errorf("rtl: %s can't read its call frame at %08X", name, fp)
+		// A routine entered without a call (a jump past its entry mask,
+		// FP anything): the fault is the program's access violation.
+		return 0, fmt.Errorf("rtl: %s can't read its call frame at %08X: %w", name, fp, err)
 	}
 
 	// A handler's SS$_CONTINUE resumes a routine reached by JSB with SP as
@@ -157,6 +159,14 @@ func (env *Environment) signal(kind signalKind, argv []uint32, r0 uint32, failur
 	}
 
 	if !env.startDispatch(d, sig, r0, c.GPR(registers.R1)) {
+		// No stack left for the arrays: VMS's LIB$SIGNAL takes an access
+		// violation building them, which there is no stack to report
+		// either, and the image ends with that status (lastChanceExit;
+		// the Internals book's 16.2.1.3).
+		if env.noStackToReport(c.PSL()) {
+			return 0, env.lastChanceExit([]uint32{ssAccVioCond})
+		}
+
 		return 0, fmt.Errorf("rtl: %s can't signal: no SYS$SRCHANDLER stub (the program needs .P1VECTOR), or the stack at %08X can't be written", name, c.GPR(registers.SP))
 	}
 

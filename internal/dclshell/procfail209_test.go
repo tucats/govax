@@ -1,10 +1,12 @@
 package dclshell_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/console/consoletest"
+	"github.com/tucats/govax/internal/corevms"
 )
 
 // TestProcessFailure209SingleUser: in single-user govax, a failure of
@@ -33,15 +35,19 @@ func TestProcessFailure209SingleUser(t *testing.T) {
 		s.Quietly("MACRO "+name, "LINK "+name)
 	}
 
-	// The condition handler search, reached with no condition being
-	// dispatched: one of the returns written for what couldn't happen.
-	program("XSRCH", "\tJMP\tG^SYS$SRCHANDLER")
+	// A service that fails as no program can make one fail: it returns
+	// a Go error, as one written for what couldn't happen does.
+	t.Cleanup(s.Console.RTL.System.ReplaceService("SYS$SETRWM", func(*corevms.Environment, []uint32) (uint32, error) {
+		return 0, errors.New("rtl: the test's table at 7FDF0010 can't be so")
+	}))
+
+	program("XFAIL", "\tCLRL\t-(SP)", "\tCLRL\t-(SP)", "\tCALLS\t#2,G^SYS$SETRWM")
 	program("XFINE", "\tPUSHL\t#1", "\tCALLS\t#1,G^SYS$EXIT")
 
 	s.Quietly("SET NOON")
 
-	if out := s.Run("RUN XSRCH"); !strings.Contains(out, "SYS$SRCHANDLER reached at SP") {
-		t.Errorf("RUN XSRCH in process 1 doesn't show the error:\n%s", out)
+	if out := s.Run("RUN XFAIL"); !strings.Contains(out, "the test's table at 7FDF0010 can't be so") {
+		t.Errorf("RUN XFAIL in process 1 doesn't show the error:\n%s", out)
 	}
 
 	if out := s.Run("RUN XFINE"); out != "" {
@@ -52,9 +58,9 @@ func TestProcessFailure209SingleUser(t *testing.T) {
 		t.Errorf("RUN XFINE afterwards: $STATUS is%s", out)
 	}
 
-	out := s.Run("SPAWN RUN XSRCH")
-	if !strings.Contains(out, "%SYSTEM-F-BUGCHECK, internal consistency failure") || strings.Contains(out, "SRCHANDLER reached") {
-		t.Errorf("SPAWN RUN XSRCH:\n%s", out)
+	out := s.Run("SPAWN RUN XFAIL")
+	if !strings.Contains(out, "%SYSTEM-F-BUGCHECK, internal consistency failure") || strings.Contains(out, "the test's table") {
+		t.Errorf("SPAWN RUN XFAIL:\n%s", out)
 	}
 
 	if out := s.Run("RUN XFINE"); out != "" {

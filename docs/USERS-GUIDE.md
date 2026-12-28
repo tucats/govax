@@ -3762,7 +3762,7 @@ program sees the VMS message for an internal error, and goes on at the
 next prompt:
 
 ```text
-$ RUN XSRCH
+$ RUN REPORT
 %SYSTEM-F-BUGCHECK, internal consistency failure
 $
 ```
@@ -3772,7 +3772,7 @@ The console and the host log say which process it was and what failed:
 ```text
 %GOVAX-E-PROCFAIL, process 00000303 of user ALICE failed at PC 7FFEE118
 -GOVAX-I-REASON, its image was ended in user mode with SS$_BUGCHECK
--GOVAX-I-CAUSE, rtl: SYS$SRCHANDLER reached at SP 7FDFFFAC with no condition being dispatched there
+-GOVAX-I-CAUSE, rtl: can't unwind: no RET after the SYS$SRCHANDLER stub at 7FFEE11A
 ```
 
 The last line is the internal error of govax, and it is worth sending

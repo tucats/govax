@@ -2,6 +2,7 @@ package corevms
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -580,12 +581,117 @@ func TestSrchandler_shimHandlerSignals(t *testing.T) {
 }
 
 // TestSrchandler_noDispatch checks that reaching SYS$SRCHANDLER with
-// nothing to dispatch is an emulator error, not a guess.
+// nothing being dispatched is an error in the search, VMS's answer
+// (testdata/cond209's S01 and S02): an access violation that no frame's
+// handler is offered, reported by the catch-all, which ends the image.
 func TestSrchandler_noDispatch(t *testing.T) {
 	env := conditionFixture(t)
+	out := &strings.Builder{}
+	env.setConsoleOut(out)
 
-	if _, err := serviceSysSrchandler(env, nil); err == nil {
-		t.Error("expected an error")
+	_, err := serviceSysSrchandler(env, nil)
+	if call, ok := err.(*CallRequest); !ok || call.Routine != exitEntryAddr {
+		t.Fatalf("SYS$SRCHANDLER = %v; want the catch-all's $EXIT call", err)
+	}
+
+	// The signal array is the six longwords at the top of the stack as
+	// the jump found it.
+	if got := longwordsAt(t, env, condSP-24, 6); !slices.Equal(got, []uint32{5, ssAccVioCond, 0, 0, condStub, uint32(env.cpu.PSL())}) {
+		t.Errorf("the signal array is %08X", got)
+	}
+
+	for _, want := range []string{
+		"%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000000, PC=00008000",
+		"Improperly handled condition, image exit forced.",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the output lacks %q:\n%s", want, out.String())
+		}
+	}
+}
+
+// TestSrchandler_handlerCannotBeCalled checks an exception at
+// SYS$SRCHANDLER itself, the engine's fault when the call of a handler
+// can't read its entry mask (testdata/cond209's H1, H3, H4, and H6): it
+// is an error in the search for the first condition, so no frame's
+// handler is offered it, and the catch-all reports it and ends the
+// image. Frame A's handler, which was called for the first condition and
+// would be called again if the search started over, isn't.
+func TestSrchandler_handlerCannotBeCalled(t *testing.T) {
+	env := conditionFixture(t)
+	out := &strings.Builder{}
+	env.setConsoleOut(out)
+	c := env.cpu
+
+	putLongword(t, env, condFrameB, 4) // frame B's handler can't be called
+
+	if ok, _ := env.DispatchException(scbReservedOp, nil, 0x3000, c.PSL()); !ok {
+		t.Fatal("not dispatched")
+	}
+
+	r0, err := serviceSysSrchandler(env, nil)
+	expectHandlerCall(t, env, r0, err, condH1, condFrameA, 0)
+
+	c.SetGPR(registers.R0, ssResignal)
+
+	r0, err = serviceSysSrchandler(env, nil)
+	expectHandlerCall(t, env, r0, err, 4, condFrameB, 1)
+
+	// The engine's call faults reading address 4, at the stub.
+	if ok, err := env.DispatchException(scbAccessViol, []uint32{4, 0}, condStub, c.PSL()); !ok || err != nil {
+		t.Fatalf("the search's own fault: dispatched %v, %v", ok, err)
+	}
+
+	_, err = serviceSysSrchandler(env, nil)
+	if call, ok := err.(*CallRequest); !ok || call.Routine != exitEntryAddr {
+		t.Fatalf("SYS$SRCHANDLER = %v; want the catch-all's $EXIT call", err)
+	}
+
+	if !strings.Contains(out.String(), "%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000004, PC=00008000") ||
+		!strings.Contains(out.String(), "Improperly handled condition, image exit forced.") ||
+		strings.Contains(out.String(), "ROPRAND") {
+		t.Errorf("the output:\n%s", out.String())
+	}
+}
+
+// TestSrchandler_searchErrorLastChance checks the last chance vector's
+// handler for an error in the search: it is called, at depth -3, and its
+// answer is ignored (the Internals book's 4.3.2.3), so a handler that
+// says "continue" doesn't send the program back into the search. A last
+// chance handler that can't itself be called isn't called again for the
+// failure to call it.
+func TestSrchandler_searchErrorLastChance(t *testing.T) {
+	env := conditionFixture(t)
+	env.setConsoleOut(&strings.Builder{})
+	c := env.cpu
+	env.Process.exceptionVectors[c.PSL().CurMod()][vectorLastChance] = 0x5400
+
+	r0, err := serviceSysSrchandler(env, nil)
+	expectHandlerCall(t, env, r0, err, 0x5400, condFrameA, depthLastChance)
+
+	c.SetGPR(registers.R0, 1) // "continue"
+
+	_, err = serviceSysSrchandler(env, nil)
+	if call, ok := err.(*CallRequest); !ok || call.Routine != exitEntryAddr {
+		t.Fatalf("after the last chance handler: %v; want the catch-all's $EXIT call", err)
+	}
+
+	// Again, the handler's call failing this time.
+	env = conditionFixture(t)
+	env.setConsoleOut(&strings.Builder{})
+	c = env.cpu
+	env.Process.exceptionVectors[c.PSL().CurMod()][vectorLastChance] = 4
+
+	r0, err = serviceSysSrchandler(env, nil)
+	expectHandlerCall(t, env, r0, err, 4, condFrameA, depthLastChance)
+
+	if ok, err := env.DispatchException(scbAccessViol, []uint32{4, 0}, condStub, c.PSL()); !ok || err != nil {
+		t.Fatalf("the search's own fault: dispatched %v, %v", ok, err)
+	}
+
+	_, err = serviceSysSrchandler(env, nil)
+	if call, ok := err.(*CallRequest); !ok || call.Routine != exitEntryAddr {
+		t.Fatalf("after the last chance handler's call failed: %v; want the catch-all's $EXIT call", err)
 	}
 }
 

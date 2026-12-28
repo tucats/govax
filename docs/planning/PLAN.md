@@ -3758,10 +3758,18 @@ a pointer it never set sometimes took a multiuser system down
   was enough. The Go text goes to the console and the host log
   (`%GOVAX-E-PROCFAIL`), never to the user. Process 1 of single-user
   govax still shows the raw error. `machine/processfailure.go`.
-- **Open** (the phase doc's "Where things stand"): a handler that can't
-  be called is searched for again until the stack is used up, condition
-  dispatch's own cases, the rest of the survey, a random test, and
-  SECURITY.md's Survey 7.
+- **Subtask 3 (done 2026-12-27).** The probe `testdata/cond209` asked
+  VMS 7.1 what its search for a condition handler does with frames a
+  program has written over. An error in the search (a handler that
+  can't be called, `SYS$SRCHANDLER` reached cold) goes straight to the
+  last chance handler: one report, and the image ends. govax had started
+  the search over until the stack was used up. The report's own case
+  gave on VMS the very messages of the report. The dispatcher's other
+  returns for what couldn't happen are access violations now, and a
+  signal array is read by a bounded count. Held by multitest's
+  `TestCond209Oracle` and `TestDispatchRuined209`.
+- **Open** (the phase doc's "Where things stand"): the rest of the
+  survey, a random test, and SECURITY.md's Survey 7.
 
 ## Candidate phases
 

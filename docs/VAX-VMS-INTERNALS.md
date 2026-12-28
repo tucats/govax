@@ -9126,9 +9126,40 @@ the image. A PC in code that the PL/I optimizer expanded in line has one
 more row in the dump for each expanded call, as if the calls had been made
 (`dbgsym/inline.go`).
 
-A frame that can't be read ends the search at the last-chance vector
-instead. An exception that the user stack has no room to report ends the
-image with no handler called (section 16.2.1.3 of the book).
+The search runs in the program's own mode and reads the program's own
+stack, which the program may have written over. VMS's rule is that the last
+chance handler is called "in the event that any errors occur while searching
+the stack" (section 4.3.2.3 of the book), and govax follows what VMS 7.1
+does in each case:
+
+- A frame that can't be read ends the search at the last-chance vector, with
+  the condition that was being searched for.
+- A handler that can't be called, because its address can't be read, is an
+  access violation in the search itself. The engine raises it at the XFC of
+  `SYS$SRCHANDLER`, and `DispatchException` knows an exception at that
+  address for an error in the search. No frame is searched for it. It goes to
+  the last-chance vector's handler, whose answer is ignored, and then to the
+  catch-all's action: the message of the access violation, the "improperly
+  handled condition" dump, and the end of the image. The handlers further
+  out are told of neither condition.
+- A program that jumps to `SYS$SRCHANDLER` with nothing laid out on the
+  stack gets the same access violation (`searchFailure`).
+- The arrays of a dispatch are on the program's stack too. If a handler takes
+  their page away, or stores a count in the signal array that no signal array
+  has, the search reports an error in the search in the same way.
+
+A handler that can be called and then faults is different: that fault is a
+condition raised in a handler, and it is searched for in the usual way.
+
+Without this rule, a search that came to a bad handler would start again
+for the access violation, from the same frame, come to the same handler,
+and repeat until the stack was used up.
+
+An exception that the user stack has no room to report ends the image with
+no handler called (section 16.2.1.3 of the book). With paging on, the user
+stack grows down to any P1 address that user mode touches, as on VMS, so a
+handler address that points below the stack names a new page of zeros, and
+the handler "runs" a HALT, which is an opcode fault in user mode.
 
 An exception goes back to the console, which reports it and stops the run,
 only if `DispatchException` can't take it at all: when there is no condition

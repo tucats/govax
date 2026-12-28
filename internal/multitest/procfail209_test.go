@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -10,24 +11,47 @@ import (
 	"github.com/tucats/govax/internal/testproc"
 )
 
+// errTest209 is a failure of govax's own, as a service returns one for
+// what its author thought couldn't happen: Go's text, naming govax's
+// internals.
+var errTest209 = errors.New("rtl: the test's table at 7FDF0010 can't be so")
+
+// failingServices209 makes two system services fail in s for whoever
+// calls them, as no program can make one fail now that each known case
+// has VMS's answer: SYS$CLI returns a Go error, and SYS$SETRWM asks the
+// machine to halt.
+func failingServices209(t *testing.T, s *multitest.System) {
+	t.Helper()
+
+	sys := s.C.RTL.System
+
+	t.Cleanup(sys.ReplaceService("SYS$CLI", func(*corevms.Environment, []uint32) (uint32, error) {
+		return 0, errTest209
+	}))
+	t.Cleanup(sys.ReplaceService("SYS$SETRWM", func(*corevms.Environment, []uint32) (uint32, error) {
+		return 0, corevms.ErrHalt
+	}))
+}
+
 // TestProcessFailure209: a failure of govax's own, in something it did
 // for an unprivileged user's program, ends that program's image and no
 // more (docs/planning/PHASE-209 - a process's failure.md, Decision 4;
 // VAX/VMS Internals and Data Structures, 8.2.2.1, a bugcheck from user
-// mode). Each program here had stopped the whole system:
+// mode). Two such failures had stopped the whole system, a jump to
+// SYS$SRCHANDLER with no condition being dispatched (a Go error) and a
+// SYS$CLI request the service didn't know (a halt); each has VMS's own
+// answer now (TestCond209Oracle; corevms's
+// TestServiceSysCliUnknownRequest), so the test makes two services fail
+// in those two ways (failingServices209):
 //
-//   - XSRCH jumps to SYS$SRCHANDLER, the condition handler search, with
-//     no condition being dispatched: the search returned a Go error
-//     ("rtl: SYS$SRCHANDLER reached at SP ... with no condition being
-//     dispatched there"), which the system loop took for the system's
-//     failure.
-//   - XCLI gives SYS$CLI a request it doesn't know, for which the
-//     service asked the machine to halt.
+//   - XFAIL calls the one that returns a Go error, which the system loop
+//     took for the system's failure;
+//   - XSTOP calls the one that asks the machine to halt.
 //
-// Now ALICE sees VMS's message for SS$_BUGCHECK and her next prompt.
-// What failed is told to the operator's console, where its text, Go's
-// own, names govax's internals; ALICE is shown none of it. A program
-// run again and again is reported once.
+// ALICE sees VMS's message for SS$_BUGCHECK and her next prompt. What
+// failed is told to the operator's console, where its text, Go's own,
+// names govax's internals; ALICE is shown none of it. A program run
+// again and again is reported once.
 func TestProcessFailure209(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -36,14 +60,19 @@ func TestProcessFailure209(t *testing.T) {
 	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
 	s.C.RTL.System.HostReports = &hostdiag.Reporter{}
 
-	security1Program(s, "XSRCH", nil, "\tJMP\tG^SYS$SRCHANDLER")
-	security1Program(s, "XCLI", []string{"REQ:\t.BYTE\t99,99,0,0", "\t.LONG\t0,0"},
+	failingServices209(t, s)
+
+	security1Program(s, "XFAIL", []string{"REQ:\t.BYTE\t99,99,0,0", "\t.LONG\t0,0"},
 		"\tPUSHAL\tREQ",
 		"\tCALLS\t#1,G^SYS$CLI")
+	security1Program(s, "XSTOP", nil,
+		"\tCLRL\t-(SP)",
+		"\tCLRL\t-(SP)",
+		"\tCALLS\t#2,G^SYS$SETRWM")
 
-	programs := []string{"XSRCH", "XCLI"}
+	programs := []string{"XFAIL", "XSTOP"}
 
-	got, op, _ := security1Sessions(t, s, programs, "RUN XSRCH", "RUN XSRCH", "RUN XSRCH")
+	got, op, _ := security1Sessions(t, s, programs, "RUN XFAIL", "RUN XFAIL", "RUN XFAIL")
 
 	for _, p := range programs {
 		_, after, _ := strings.Cut(got, "$ RUN "+p+"\n")
@@ -55,14 +84,14 @@ func TestProcessFailure209(t *testing.T) {
 		}
 	}
 
-	for _, leak := range []string{"rtl:", "PROCFAIL", "GOVAX-I-CAUSE", "LIB-", "HALT"} {
+	for _, leak := range []string{"rtl:", "the test's table", "PROCFAIL", "GOVAX-I-CAUSE", "LIB-", "HALT"} {
 		if strings.Contains(got, leak) {
 			t.Errorf("ALICE is shown %q:\n%s", leak, got)
 		}
 	}
 
-	// The operator is told of each failure once: XSRCH's, though it ran
-	// four times, and XCLI's.
+	// The operator is told of each failure once: XFAIL's, though it ran
+	// four times, and XSTOP's.
 	if n := strings.Count(op, "%GOVAX-E-PROCFAIL, process "); n != 2 {
 		t.Errorf("the console has %d reports, want 2:\n%s", n, op)
 	}
@@ -70,7 +99,8 @@ func TestProcessFailure209(t *testing.T) {
 	for _, want := range []string{
 		" of user ALICE failed at PC ",
 		"-GOVAX-I-REASON, its image was ended in user mode with SS$_BUGCHECK",
-		"-GOVAX-I-CAUSE, rtl: SYS$SRCHANDLER reached at SP ",
+		"-GOVAX-I-CAUSE, rtl: the test's table at 7FDF0010 can't be so",
+		"-GOVAX-I-CAUSE, GOVAX-S-HALTED, CPU halted",
 	} {
 		if !strings.Contains(strings.ReplaceAll(op, "\n", ""), strings.ReplaceAll(want, "\n", "")) {
 			t.Errorf("the console lacks %q:\n%s", want, op)
@@ -90,7 +120,11 @@ func TestProcessFailure209Detached(t *testing.T) {
 	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice}})
 	s.C.RTL.System.HostReports = &hostdiag.Reporter{}
 
-	security1Program(s, "XSRCH", nil, "\tJMP\tG^SYS$SRCHANDLER")
+	failingServices209(t, s)
+
+	security1Program(s, "XFAIL", []string{"REQ:\t.BYTE\t99,99,0,0", "\t.LONG\t0,0"},
+		"\tPUSHAL\tREQ",
+		"\tCALLS\t#1,G^SYS$CLI")
 
 	op, err := s.LoginConsole("SYSTEM")
 	if err != nil {
@@ -102,7 +136,7 @@ func TestProcessFailure209Detached(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	remote.Type("SET NOON", "MACRO XSRCH", "LINK XSRCH", "RUN/DETACHED/PROCESS_NAME=X209 DUA1:[ALICE]XSRCH",
+	remote.Type("SET NOON", "MACRO XFAIL", "LINK XFAIL", "RUN/DETACHED/PROCESS_NAME=X209 DUA1:[ALICE]XFAIL",
 		"WAIT 0:00:02", "SHOW SYSTEM", "LOGOUT")
 	op.Type("WAIT 0:00:03", "SHOW TIME", "LOGOUT")
 

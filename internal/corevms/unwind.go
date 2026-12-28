@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/tucats/govax/internal/registers"
@@ -273,8 +274,8 @@ func (env *Environment) continueUnwind(d *conditionDispatch) (uint32, error) {
 		if !u.started {
 			u.started = true
 
-			if env.mem.StoreLongword(c, d.sig, 1) != nil || env.mem.StoreLongword(c, d.sig+4, ssUnwind) != nil {
-				return 0, fmt.Errorf("rtl: can't write the signal array at %08X", d.sig)
+			if err := errors.Join(env.mem.StoreLongword(c, d.sig, 1), env.mem.StoreLongword(c, d.sig+4, ssUnwind)); err != nil {
+				return 0, fmt.Errorf("rtl: can't write the signal array at %08X: %w", d.sig, err)
 			}
 		}
 
@@ -326,8 +327,8 @@ func (env *Environment) finishUnwind(d *conditionDispatch) (uint32, error) {
 	r0, err1 := env.mem.LoadLongword(c, d.mech+12)
 	r1, err2 := env.mem.LoadLongword(c, d.mech+16)
 
-	if err1 != nil || err2 != nil {
-		return 0, fmt.Errorf("rtl: can't read the mechanism array at %08X", d.mech)
+	if err := errors.Join(err1, err2); err != nil {
+		return 0, fmt.Errorf("rtl: can't read the mechanism array at %08X: %w", d.mech, err)
 	}
 
 	// R0 and R1 are the mechanism array's when the caller resumes, even

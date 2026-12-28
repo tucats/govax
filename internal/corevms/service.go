@@ -50,6 +50,24 @@ func (t *ServiceTable) Lookup(name string) (ServiceFunc, bool) {
 	return fn, ok
 }
 
+// ReplaceService puts fn in place of the system service name, for every
+// process, and returns a function that puts the old one back. It is for
+// a test that needs a service to fail in a way no program can make one
+// fail: a Go error of govax's own, which ends the calling process's image
+// (machine's processFailure).
+func (sys *System) ReplaceService(name string, fn ServiceFunc) (restore func()) {
+	old, had := sys.services.entries[name]
+	sys.services.entries[name] = fn
+
+	return func() {
+		if had {
+			sys.services.entries[name] = old
+		} else {
+			delete(sys.services.entries, name)
+		}
+	}
+}
+
 // registerServices installs every implemented SYS$ service into t. Each
 // register* function lives alongside the routines it registers (service.go,
 // devices.go, logicals.go, cli.go, rms.go),

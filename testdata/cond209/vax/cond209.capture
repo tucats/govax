@@ -1,0 +1,824 @@
+# probe testdata/cond209/cond209.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/cond209.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/cond209.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 27-DEC-2026 23:05:22.35
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:24.94  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:24.94  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:24.94  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;36<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:24.94  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;36
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:25.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:25.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:25.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:25.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:25.14  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:25.16  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:05:25.20  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               27-DEC-2026 23:05:25.20
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 27-DEC-2026 23:05:25.26
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     696
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4411         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.06   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.93<CR>
+# simh.connection:27 SYNC QUIET 2
+# cond209.probe:1 LOGIN SYSTEM
+# cond209.probe:1.2 LOGIN_DIALOG SYSTEM
+# cond209.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# cond209.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# cond209.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# cond209.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# cond209.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 22-DEC-2026 14:41
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# cond209.probe:1.2.6 WAIT FIRST TIMEOUT 120
+# cond209.probe:1.2.7 WHEN "<NUL>"
+# cond209.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/cond209.dsk"
+# cond209.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: $ MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# cond209.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# cond209.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# cond209.probe:2.2.2 WHEN "<NUL>$ "
+# cond209.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# cond209.probe:4 PROBE_DIRECTORY "DUA1:[COND209]"
+# cond209.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[COND209]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[COND209]
+# cond209.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# cond209.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# cond209.probe:4.2.2 WHEN "<NUL>$ "
+# cond209.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# cond209.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[COND209]"
+|
+: <CR><NUL>$<SP>
+# cond209.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# cond209.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/cond209/cond209.script started
+# 26 SET SIZE 132 24
+# 27 SET TIMEOUT 60
+# 29 SET KEYDELAY 50
+# 31 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 54 CASE S00 "the starting point: the three programs assembled and linked"
+# 55 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 55.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 55.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56 DCL "SHOW DEFAULT"
+# 56.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[COND209]
+: <CR><NUL>$<SP>
+# 56.2 SYNC "<NUL>$ " TIMEOUT 60
+# 57 DCL "@COND209" TIMEOUT 300
+# 57.1 TYPE "@COND209"
+| @COND209
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[COND209]
+|
+| CD209.EXE;1                7
+| CD209.MAP;1               18
+| CD209.MAR;1               16
+| CD209.OBJ;1                5
+| COND209.COM;1              2
+| CS209A.EXE;1               4
+| CS209A.MAR;1               1
+| CS209A.OBJ;1               1
+| CS209B.EXE;1               4
+| CS209B.MAR;1               1
+| CS209B.OBJ;1               1
+|
+| Total of 11 files, 60 blocks.
+: <CR><NUL>$<SP>
+# 57.2 SYNC "<NUL>$ " TIMEOUT 300
+# 58 END CASE S00 passed
+# 69 CD_CASE H1 "a handler at an address no mode can read, in a frame between"
+# 69.1 CASE H1 "a handler at an address no mode can read, in a frame between"
+# 69.2 DCL "CD H1" TIMEOUT 600
+# 69.2.1 TYPE "CD H1"
+| CD H1
+| <CR>CASE H1
+| %SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000004, PC=80000010, PSL=03C00004
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000005<HT><HT> 8051A44D
+| <HT>Name   = 0000000C<HT><HT> 00000002
+| <HT><HT> 00000000<HT><HT> 7FEAC32C
+| <HT><HT> 00000004<HT><HT> 7FEAC314
+| <HT><HT> 80000010<HT><HT> 00000004
+| <HT><HT> 03C00004<HT><HT> 7FEAC358
+| <HT><HT><HT><HT><HT> 00000001
+| <HT><HT><HT><HT><HT> 00000001
+| <HT><HT><HT><HT><HT> 00000000
+| <HT><HT><HT><HT><HT> 03000001
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00000  R1 = 00000004  R2 = 0000045A  R3 = 00000002
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC2C8  FP = 7FEAC288  SP = 7FEAC304  PC = 80000010
+| <HT>PSL= 03C00004
+|
+| EXITHANDLER status 1000000C
+: <CR><NUL>$<SP>
+# 69.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 69.3 DCL "ST"
+# 69.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000000C %SYSTEM-F-ACCVIO, access violation, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 69.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 69.4 DCL "SHOW TIME"
+# 69.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:38
+: <CR><NUL>$<SP>
+# 69.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 69.5 END CASE H1 passed
+# 70 CD_CASE H2 "a handler that faults on its first instruction, in a frame between"
+# 70.1 CASE H2 "a handler that faults on its first instruction, in a frame between"
+# 70.2 DCL "CD H2" TIMEOUT 600
+# 70.2.1 TYPE "CD H2"
+| CD H2
+| <CR>CASE H2
+| HANDLER 1 name 0000043C depth 1 frame 0
+| SIGNAL 1 = 0000043C
+| SIGNAL 2 = 00000516
+| SIGNAL 3 = 03C00000
+| %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=00000516, PSL=03C00000
+| %TRACE-F-TRACEBACK, symbolic stack dump follows
+| module name     routine name                     line       rel PC    abs PC
+|
+| CD209           CD_DATA                                    00000116  00000516
+| ----- above condition handler called with exception 00000484:
+| %SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=000007E9, PSL=03C00002
+| ----- end of exception message
+| CD209           INNER                                      00000008  000007E9
+| CD209           MID                                        00000010  000007E0
+| CD209           CD209                                      000000A6  000006A6
+| EXITHANDLER status 1000043C
+: <CR><NUL>$<SP>
+# 70.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 70.3 DCL "ST"
+# 70.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000043C %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 70.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 70.4 DCL "SHOW TIME"
+# 70.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:39
+: <CR><NUL>$<SP>
+# 70.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 70.5 END CASE H2 passed
+# 71 CD_CASE H3 "a handler at an address no mode can read, in the frame of the condition"
+# 71.1 CASE H3 "a handler at an address no mode can read, in the frame of the condition"
+# 71.2 DCL "CD H3" TIMEOUT 600
+# 71.2.1 TYPE "CD H3"
+| CD H3
+| <CR>CASE H3
+| %SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000004, PC=80000010, PSL=03C00004
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000005<HT><HT> 8051A44D
+| <HT>Name   = 0000000C<HT><HT> 00000002
+| <HT><HT> 00000000<HT><HT> 7FEAC348
+| <HT><HT> 00000004<HT><HT> 7FEAC330
+| <HT><HT> 80000010<HT><HT> 00000004
+| <HT><HT> 03C00004<HT><HT> 7FEAC358
+| <HT><HT><HT><HT><HT> 00000000
+| <HT><HT><HT><HT><HT> 00000001
+| <HT><HT><HT><HT><HT> 00000000
+| <HT><HT><HT><HT><HT> 03000001
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00000  R1 = 00000004  R2 = 0000045A  R3 = 00000002
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC2E4  FP = 7FEAC2A4  SP = 7FEAC320  PC = 80000010
+| <HT>PSL= 03C00004
+|
+| EXITHANDLER status 1000000C
+: <CR><NUL>$<SP>
+# 71.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 71.3 DCL "ST"
+# 71.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000000C %SYSTEM-F-ACCVIO, access violation, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 71.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 71.4 DCL "SHOW TIME"
+# 71.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:40
+: <CR><NUL>$<SP>
+# 71.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 71.5 END CASE H3 passed
+# 72 CD_CASE H4 "as H1, no handler of the program's above it"
+# 72.1 CASE H4 "as H1, no handler of the program's above it"
+# 72.2 DCL "CD H4" TIMEOUT 600
+# 72.2.1 TYPE "CD H4"
+| CD H4
+| <CR>CASE H4
+| %SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000004, PC=80000010, PSL=03C00004
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000005<HT><HT> 8051A44D
+| <HT>Name   = 0000000C<HT><HT> 00000002
+| <HT><HT> 00000000<HT><HT> 7FEAC32C
+| <HT><HT> 00000004<HT><HT> 7FEAC314
+| <HT><HT> 80000010<HT><HT> 00000004
+| <HT><HT> 03C00004<HT><HT> 7FEAC358
+| <HT><HT><HT><HT><HT> 00000001
+| <HT><HT><HT><HT><HT> 00000001
+| <HT><HT><HT><HT><HT> 00000000
+| <HT><HT><HT><HT><HT> 03000001
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00000  R1 = 00000004  R2 = 0000045A  R3 = 00000002
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC2C8  FP = 7FEAC288  SP = 7FEAC304  PC = 80000010
+| <HT>PSL= 03C00004
+|
+| EXITHANDLER status 1000000C
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000000C %SYSTEM-F-ACCVIO, access violation, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 DCL "SHOW TIME"
+# 72.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:41
+: <CR><NUL>$<SP>
+# 72.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.5 END CASE H4 passed
+# 73 CD_CASE H5 "as H2, no handler of the program's above it"
+# 73.1 CASE H5 "as H2, no handler of the program's above it"
+# 73.2 DCL "CD H5" TIMEOUT 600
+# 73.2.1 TYPE "CD H5"
+| CD H5
+| <CR>CASE H5
+| %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=00000516, PSL=03C00000
+| %TRACE-F-TRACEBACK, symbolic stack dump follows
+| module name     routine name                     line       rel PC    abs PC
+|
+| CD209           CD_DATA                                    00000116  00000516
+| ----- above condition handler called with exception 00000484:
+| %SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=000007E9, PSL=03C00002
+| ----- end of exception message
+| CD209           INNER                                      00000008  000007E9
+| CD209           MID                                        00000010  000007E0
+| CD209           CD209                                      00000105  00000705
+| EXITHANDLER status 1000043C
+: <CR><NUL>$<SP>
+# 73.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 73.3 DCL "ST"
+# 73.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000043C %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 73.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73.4 DCL "SHOW TIME"
+# 73.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:42
+: <CR><NUL>$<SP>
+# 73.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73.5 END CASE H5 passed
+# 74 CD_CASE H6 "as H1, the program's handler in the frame of the condition too"
+# 74.1 CASE H6 "as H1, the program's handler in the frame of the condition too"
+# 74.2 DCL "CD H6" TIMEOUT 600
+# 74.2.1 TYPE "CD H6"
+| CD H6
+| <CR>CASE H6
+| HANDLER 1 name 00000484 depth 0 frame -56
+| SIGNAL 1 = 00000484
+| SIGNAL 2 = 0000080A
+| SIGNAL 3 = 03C00002
+| %SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000004, PC=80000010, PSL=03C00004
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000005<HT><HT> 8051A44D
+| <HT>Name   = 0000000C<HT><HT> 00000002
+| <HT><HT> 00000000<HT><HT> 7FEAC32C
+| <HT><HT> 00000004<HT><HT> 7FEAC314
+| <HT><HT> 80000010<HT><HT> 00000004
+| <HT><HT> 03C00004<HT><HT> 7FEAC358
+| <HT><HT><HT><HT><HT> 00000001
+| <HT><HT><HT><HT><HT> 00000001
+| <HT><HT><HT><HT><HT> 00000000
+| <HT><HT><HT><HT><HT> 03000001
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00000  R1 = 00000004  R2 = 0000045A  R3 = 00000002
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC2C8  FP = 7FEAC288  SP = 7FEAC304  PC = 80000010
+| <HT>PSL= 03C00004
+|
+| EXITHANDLER status 1000000C
+: <CR><NUL>$<SP>
+# 74.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 74.3 DCL "ST"
+# 74.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000000C %SYSTEM-F-ACCVIO, access violation, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 74.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 74.4 DCL "SHOW TIME"
+# 74.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:42
+: <CR><NUL>$<SP>
+# 74.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 74.5 END CASE H6 passed
+# 77 CD_CASE F1 "a saved FP that names no frame"
+# 77.1 CASE F1 "a saved FP that names no frame"
+# 77.2 DCL "CD F1" TIMEOUT 600
+# 77.2.1 TYPE "CD F1"
+| CD F1
+| <CR>CASE F1
+| HANDLER 1 name 00000484 depth 0 frame 0
+| SIGNAL 1 = 00000484
+| SIGNAL 2 = 00000747
+| SIGNAL 3 = 03C00002
+| %SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=00000747, PSL=03C00002
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000003<HT><HT> 0000081B
+| <HT>Name   = 00000484<HT><HT> 003C0000
+| <HT><HT> 00000747<HT><HT> 7FEAC3CC
+| <HT><HT> 03C00002<HT><HT> 00000004
+| <HT><HT><HT><HT><HT> 8057F1FA
+| <HT><HT><HT><HT><HT> 0000000F
+| <HT><HT><HT><HT><HT> 7FF3E1C3
+| <HT><HT><HT><HT><HT> 7FFE5E0C
+| <HT><HT><HT><HT><HT> 7FFE5EBC
+| <HT><HT><HT><HT><HT> 00000BFF
+|
+| <HT>Register dump
+|
+| <HT>R0 = 00000001  R1 = 00000000  R2 = 0000045A  R3 = 00000002
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC340  FP = 7FEAC300  SP = 7FEAC374  PC = 00000747
+| <HT>PSL= 03C00002
+|
+| EXITHANDLER status 10000484
+: <CR><NUL>$<SP>
+# 77.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 77.3 DCL "ST"
+# 77.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000484 %SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 77.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 77.4 DCL "SHOW TIME"
+# 77.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:43
+: <CR><NUL>$<SP>
+# 77.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 77.5 END CASE F1 passed
+# 80 CD_CASE X1 "$EXIT with FP 0"
+# 80.1 CASE X1 "$EXIT with FP 0"
+# 80.2 DCL "CD X1" TIMEOUT 600
+# 80.2.1 TYPE "CD X1"
+| CD X1
+| <CR>CASE X1
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 80.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 80.3 DCL "ST"
+# 80.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 80.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80.4 DCL "SHOW TIME"
+# 80.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:44
+: <CR><NUL>$<SP>
+# 80.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80.5 END CASE X1 passed
+# 81 CD_CASE X2 "$EXIT with the caller's frame written over"
+# 81.1 CASE X2 "$EXIT with the caller's frame written over"
+# 81.2 DCL "CD X2" TIMEOUT 600
+# 81.2.1 TYPE "CD X2"
+| CD X2
+| <CR>CASE X2
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 81.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 81.3 DCL "ST"
+# 81.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 81.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81.4 DCL "SHOW TIME"
+# 81.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:45
+: <CR><NUL>$<SP>
+# 81.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81.5 END CASE X2 passed
+# 82 CD_CASE X4 "a condition with the caller's frame written over"
+# 82.1 CASE X4 "a condition with the caller's frame written over"
+# 82.2 DCL "CD X4" TIMEOUT 600
+# 82.2.1 TYPE "CD X4"
+| CD X4
+| <CR>CASE X4
+| %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=7F7F7F81, PSL=03C00000
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000003<HT><HT> 00000000
+| <HT>Name   = 0000043C<HT><HT> 00000000
+| <HT><HT> 7F7F7F81<HT><HT> 7FEAC3CC
+| <HT><HT> 03C00000<HT><HT> 7FEAC374
+| <HT><HT><HT><HT><HT> 80000014
+| <HT><HT><HT><HT><HT> 8051A44D
+| <HT><HT><HT><HT><HT> 00000002
+| <HT><HT><HT><HT><HT> 7FEAC364
+| <HT><HT><HT><HT><HT> 7FEAC34C
+| <HT><HT><HT><HT><HT> 00000004
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00000  R1 = 7F7F7F7F  R2 = 0000045A  R3 = 00000002
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC2F4  FP = 7FEAC2B4  SP = 7FEAC328  PC = 7F7F7F81
+| <HT>PSL= 03C00000
+|
+| EXITHANDLER status 1000043C
+: <CR><NUL>$<SP>
+# 82.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 82.3 DCL "ST"
+# 82.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000043C %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 82.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82.4 DCL "SHOW TIME"
+# 82.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:46
+: <CR><NUL>$<SP>
+# 82.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82.5 END CASE X4 passed
+# 85 CASE S01 "SYS$SRCHANDLER reached cold"
+# 86 DCL "RUN CS209A" TIMEOUT 600
+# 86.1 TYPE "RUN CS209A"
+| RUN CS209A
+| <CR>%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000000, PC=80599430, PSL=03C00004
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000005<HT><HT> 00000004
+| <HT>Name   = 0000000C<HT><HT> 00000000
+| <HT><HT> 00000000<HT><HT> 00000000
+| <HT><HT> 00000000<HT><HT> 0FFC0000
+| <HT><HT> 80599430<HT><HT> 7FEAC3CC
+| <HT><HT> 03C00004<HT><HT> 7FEAC384
+| <HT><HT><HT><HT><HT> 80000014
+| <HT><HT><HT><HT><HT> 00000004
+| <HT><HT><HT><HT><HT> 7FF3E1D3
+| <HT><HT><HT><HT><HT> 7FFE5E0C
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00009  R1 = 80002248  R2 = 00000000  R3 = 7FF3E1D3
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 7FFED188  R7 = 7FFED188
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC300  FP = 7FEAC2C0  SP = 7FEAC33C  PC = 80599430
+| <HT>PSL= 03C00004
+|
+: <CR><NUL>$<SP>
+# 86.2 SYNC "<NUL>$ " TIMEOUT 600
+# 87 DCL "ST"
+# 87.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000000C %SYSTEM-F-ACCVIO, access violation, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 87.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88 DCL "SHOW TIME"
+# 88.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:47
+: <CR><NUL>$<SP>
+# 88.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89 END CASE S01 passed
+# 91 CASE S02 "SYS$SRCHANDLER reached cold, zeros on the stack"
+# 92 DCL "RUN CS209B" TIMEOUT 600
+# 92.1 TYPE "RUN CS209B"
+| RUN CS209B
+| <CR>%SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000000, PC=80599430, PSL=03C00004
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000005<HT><HT> 00000004
+| <HT>Name   = 0000000C<HT><HT> 00000000
+| <HT><HT> 00000000<HT><HT> 00000000
+| <HT><HT> 00000000<HT><HT> 0FFC0000
+| <HT><HT> 80599430<HT><HT> 7FEAC3CC
+| <HT><HT> 03C00004<HT><HT> 7FEAC384
+| <HT><HT><HT><HT><HT> 80000014
+| <HT><HT><HT><HT><HT> 00000004
+| <HT><HT><HT><HT><HT> 7FF3E1D3
+| <HT><HT><HT><HT><HT> 7FFE5E0C
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00009  R1 = 80002248  R2 = 00000000  R3 = 7FF3E1D3
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 7FFED188  R7 = 7FFED188
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC2E0  FP = 7FEAC2A0  SP = 7FEAC31C  PC = 80599430
+| <HT>PSL= 03C00004
+|
+: <CR><NUL>$<SP>
+# 92.2 SYNC "<NUL>$ " TIMEOUT 600
+# 93 DCL "ST"
+# 93.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000000C %SYSTEM-F-ACCVIO, access violation, reason mask=!XB, virtual address=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 93.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94 DCL "SHOW TIME"
+# 94.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:48
+: <CR><NUL>$<SP>
+# 94.2 SYNC "<NUL>$ " TIMEOUT 60
+# 95 END CASE S02 passed
+# 98 CD_CASE X3 "everything above the frame written over, until the store faults"
+# 98.1 CASE X3 "everything above the frame written over, until the store faults"
+# 98.2 DCL "CD X3" TIMEOUT 600
+# 98.2.1 TYPE "CD X3"
+| CD X3
+| <CR>CASE X3
+| %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=7F7F7F81, PSL=03C00000
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000003<HT><HT> 00000000
+| <HT>Name   = 0000043C<HT><HT> 00000000
+| <HT><HT> 7F7F7F81<HT><HT> 7FEAC3CC
+| <HT><HT> 03C00000<HT><HT> 7FEAC374
+| <HT><HT><HT><HT><HT> 80000014
+| <HT><HT><HT><HT><HT> 8051A44D
+| <HT><HT><HT><HT><HT> 00000002
+| <HT><HT><HT><HT><HT> 7FEAC35C
+| <HT><HT><HT><HT><HT> 7FEAC344
+| <HT><HT><HT><HT><HT> 00000004
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00000  R1 = 7F7F7F7F  R2 = 0000045A  R3 = 00000002
+| <HT>R4 = 7FFE5E0C  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC2EC  FP = 7FEAC2AC  SP = 7FEAC320  PC = 7F7F7F81
+| <HT>PSL= 03C00000
+|
+| EXITHANDLER status 1000043C
+: <CR><NUL>$<SP>
+# 98.2.2 SYNC "<NUL>$ " TIMEOUT 600
+# 98.3 DCL "ST"
+# 98.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000043C %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 98.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 98.4 DCL "SHOW TIME"
+# 98.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  27-DEC-2026 23:05:49
+: <CR><NUL>$<SP>
+# 98.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 98.5 END CASE X3 passed
+# 100 CASE Z99 "the end: the session goes on"
+# 101 DCL "SHOW DEFAULT"
+# 101.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[COND209]
+: <CR><NUL>$<SP>
+# 101.2 SYNC "<NUL>$ " TIMEOUT 60
+# 102 DCL "ST"
+# 102.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00030001 %CLI-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 102.2 SYNC "<NUL>$ " TIMEOUT 60
+# 103 END CASE Z99 passed
+# cond209.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# cond209.probe:6 PROBE_DONE
+# cond209.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# cond209.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# cond209.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# cond209.probe:6.2.2 WHEN "<NUL>$ "
+# cond209.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# cond209.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# cond209.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# cond209.probe:6.4.2 WHEN "<NUL>$ "
+# cond209.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# cond209.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# cond209.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# cond209.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# cond209.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# cond209.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   23:05:56<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:06:10.17  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               27-DEC-2026 23:06:10.17
+| PID:                      00000210       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  27-DEC-2026 23:06:10.27  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use console to halt
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+|  system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/cond209/cond209.probe ended, 0 failures
+# 15 cases: 15 passed

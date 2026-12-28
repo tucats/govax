@@ -277,6 +277,34 @@ the last chance handler's "Improperly handled condition" report.
     A program in a loop can fill neither the console nor the reporter's
     memory.
 
+### Made in subtask 3
+
+14. **An error in the search goes to the last chance handler**, as VMS
+    7.1 does it (`testdata/cond209`), which confirms Decision 7 and
+    settles Decision 6. An exception at `SYS$SRCHANDLER` itself is such
+    an error: the call of a handler whose address can't be read. No
+    frame is searched for it. The last chance vector's handler is
+    called, its answer ignored, and the catch-all's action follows: the
+    access violation's message, the dump, the image's end with its exit
+    handlers run. `SYS$SRCHANDLER` reached with no dispatch at the stack
+    pointer signals the same access violation, address 0.
+15. **The dispatcher's other returns carry their fault.** A condition's
+    arrays that can't be read or written any more are an access
+    violation at `SYS$SRCHANDLER`, so Decision 14 covers them. No stack
+    left for `$EXIT`'s argument list, or for LIB$SIGNAL's arrays, ends
+    the image as no stack to report a condition does (`lastChanceExit`).
+16. **A signal array is read by a bounded count.** A handler can store
+    any count; more than 256 longwords, or fewer than 3, is an array the
+    catch-all can't use, and an error in the search.
+17. **`SYS$CLI`'s unknown request is answered `CLI$_INVREQTYP`**, where
+    it had asked the machine to halt. No service asks for a halt now.
+18. **The barrier's tests make a service fail** (`System.ReplaceService`),
+    since no program is known to reach one of govax's own errors now.
+19. **The oracle runs with paging on and with it off.** VMS's stack
+    grows to any P1 address below it; govax's does with paging on, and
+    there every case matches. With paging off two cases differ, by
+    design, and the test says how.
+
 ## Questions for the author
 
 All four were answered yes on 2026-12-27.
@@ -303,7 +331,8 @@ All four were answered yes on 2026-12-27.
    image; the operator's report. (done 2026-12-27)
 3. **Condition dispatch's own cases** (Decisions 6 and 7):
    `SYS$SRCHANDLER` reached cold, arrays that can't be read or written,
-   a handler that can't be called. A probe if the author wants one.
+   a handler that can't be called. The probe `testdata/cond209`, run by
+   the author on VMS 7.1, and its oracle. (done 2026-12-27)
 4. **The rest of the survey**: `ConsoleHandlerFault` in another process,
    the libraries' shims, the debugger's stops; each of corevms's "can't
    happen" returns either reached by a test or shown unreachable.
@@ -346,6 +375,22 @@ Subtask 2:
   error and the next image runs. A subprocess that SPAWN made gets
   `SS$_BUGCHECK`.
 
+Subtask 3:
+
+- `multitest`: `TestCond209Oracle`. The probe run at govax and held to
+  VMS's capture, with paging on (all 14 cases) and off (X3 and X4
+  differ as expected). `TestDispatchRuined209`: seven programs that
+  ruin the dispatcher's state on their own stacks (a signal array's
+  count of -1 and of 0, the arrays' page made no-access, a jump into
+  LIB$SIGNAL, LIB$ESTABLISH with a bad frame, an AST with no stack, an
+  unwind of a thousand frames); each ends with a condition of its own,
+  and the operator hears nothing. `TestImageExitRuinedStack`'s XFAULT
+  now reports once.
+- `corevms`: `TestSrchandler_noDispatch`,
+  `TestSrchandler_handlerCannotBeCalled`,
+  `TestSrchandler_searchErrorLastChance`,
+  `TestServiceSysCliUnknownRequest`.
+
 ## Documents to update
 
 SECURITY.md (a survey and its findings), VAX-VMS-INTERNALS.md if it
@@ -381,15 +426,40 @@ and corevms notes, PLAN.md's index and summary.
   govax's search for that fault starts from the same frame, so the
   frame's good handler is called again and again at depth 0. Waiting
   for the author's run on the simh VAX.
+- 2026-12-27: the author ran the probe: 15 cases in under a minute.
+  VMS doesn't start the search over. The call of a handler that can't
+  be read is an access violation that goes straight to the last chance
+  handler; so does `SYS$SRCHANDLER` reached cold. And X3, the report's
+  own case, gave on VMS the very lines of the report: the opcode fault
+  at PC 7F7F7F81 and "Improperly handled condition, image exit forced",
+  because VMS's stack grows down to the handler's address and the page
+  is zeros. Subtask 3 done as Decisions 14 to 19. The third finding is
+  closed: the report's program writes its ERROR message once and one
+  last chance report, where it had written 37,436. Found on the way: a
+  handler could store a count in the signal array that made the
+  catch-all read four billion longwords (Decision 16); and five more of
+  the dispatcher's returns for what couldn't happen were a program's to
+  reach (`TestDispatchRuined209`). DEVIATIONS.md has the unconfirmed
+  rules.
 
 ## Where things stand
 
-- Subtasks 1 and 2 are done. Subtasks 3 to 6 are next.
-- The report's program still prints its ERROR message thousands of times
-  before it ends (the third finding, subtask 3).
-- `SYS$SRCHANDLER` reached cold now ends the image with `SS$_BUGCHECK`
-  through the barrier. Subtask 3 gives it the last chance handler's
-  exit instead (Decision 6).
-- Unconfirmed against VMS: what the search does about a handler that
-  can't be called (Decision 7). The probe is `testdata/cond209`, to be
-  run by the author on the simh VAX; its oracle follows the capture.
+- Subtasks 1 to 3 are done. Subtasks 4 to 6 are next.
+- No program is known to reach one of govax's own errors now; the
+  barrier of subtask 2 stands for those not found. Subtask 4 goes
+  through the rest: the libraries' shims, `ConsoleHandlerFault` in
+  another process, the debugger's stops.
+- Surveyed in subtask 3 and found sound: every exception the engine
+  raises in user mode has a condition value, so `DispatchException`
+  declines none of an unprivileged program's (the console's own search,
+  `machine/chf.go`, is reached only from inner modes or the interrupt
+  stack).
+- A Go panic in a service or a library routine was already recovered
+  where the routine is called (`corevms`'s `callHandler`), as an error,
+  so the barrier makes it the process's too. Running out of host memory
+  isn't a panic, and can't be recovered: Decision 16's count was such a
+  case. Subtask 5's random test is the search for more.
+- Unconfirmed against VMS, in DEVIATIONS.md's Phase 209 entry: the
+  address reported for `SYS$SRCHANDLER` reached cold, the dispatcher's
+  faults other than the call of a handler, a ruined count, SS$_ASTFLT,
+  `SYS$CLI`'s status from DCL's own callback.

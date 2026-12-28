@@ -332,7 +332,13 @@ supervisor-mode code ends that process's image with SS$_BUGCHECK, as VMS
 treats a bugcheck from those modes, the text told to the console and the
 host log (`%GOVAX-E-PROCFAIL`, `machine/processfailure.go`,
 `hostdiag.Reporter.ProcessFailed`); process 1 of single-user govax still
-shows the raw error. Its "Where things stand" lists what is still open.
+shows the raw error. Subtask 3, the same day: an error in the search
+for a condition handler (a handler that can't be called,
+`SYS$SRCHANDLER` reached cold, the dispatch's arrays ruined) goes to
+the last chance handler, one report and the image's end, as VMS 7.1
+does it (the probe `testdata/cond209`, held to by multitest's
+`TestCond209Oracle`; `corevms/condition.go`'s "An error in the
+search"). Its "Where things stand" lists what is still open.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

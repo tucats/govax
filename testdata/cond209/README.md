@@ -133,12 +133,106 @@ The probe ran at govax (build 1.3-1898) through multitest's `RunProbe`,
   dispatched there") and `%X0000002C`; in any other process the image
   ends with SS$_BUGCHECK. Subtask 3 gives the case VMS's answer.
 
-## What VMS answered
+## What VMS answered (run 2026-12-27)
 
-Not yet run.
+Through the author's simh connection: 15 cases passed, in under a
+minute. No run was long: VMS doesn't start the search over.
+
+- **A handler that can't be called ends the search** (H1, H3, H4, H6).
+  The call of the handler is an access violation in the search itself
+  (reason 0, address 4, a PC in system space, 80000010), and that
+  access violation goes straight to the last chance handler:
+
+      %SYSTEM-F-ACCVIO, access violation, reason mask=00, virtual address=00000004, PC=80000010, PSL=03C00004
+
+        Improperly handled condition, image exit forced.
+
+  followed by the dump of the signal arguments, the stack, and the
+  registers. No frame is searched for it. LOGH in CD209's frame, above
+  the bad handler, is called for neither condition (H1); in H6 LOGH in
+  the frame below is called once, for the divide by zero, and never for
+  the access violation. The first condition's message isn't written.
+  The image ends with `%X1000000C`, and its exit handler runs.
+- **A handler that can be called and then faults** (H2, H5) is a
+  condition raised in a handler, searched for as any is: the frames the
+  first search looked at are passed over, LOGH in CD209's frame is
+  called with the opcode fault at depth 1, and the traceback shows the
+  divide by zero beneath it. As govax did.
+- **A saved FP that names no frame** (F1) ends the walk, and the last
+  chance handler gets the condition being searched for, the divide by
+  zero. As govax did.
+- **`$EXIT` on a stack written over** (X1, X2) ends the image with its
+  status, and the exit handler runs. As govax does since Phase 209's
+  subtask 1.
+- **SYS$SRCHANDLER reached cold** (S01, S02) is an access violation in
+  the search too (address 0 both times, PC 80599430), reported by the
+  last chance handler in the same way; `%X1000000C`.
+- **The handler at `^X7F7F7F7F`** (X4, and X3, the store through a
+  pointer never set) can be called on VMS. A user-mode reference to any
+  P1 address below the user stack makes the stack grow down to it (the
+  Internals book's 16.2.1.3), so the handler's entry mask is a word of
+  zeros in a new page, and its first instruction is a HALT, which in
+  user mode is an opcode fault:
+
+      %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=7F7F7F81, PSL=03C00000
+
+        Improperly handled condition, image exit forced.
+
+  The fault is in a handler, so its search passes over the frames
+  already looked at and comes to the frame at `^X7F7F7F7F`, more zeros,
+  where the chain ends. `%X1000043C`, and the exit handler runs. This
+  is the report that opened the phase, message for message: govax's
+  answer had been VMS's all along, up to the halt that followed it.
+- **X3 damaged nothing.** DCL went on after it (Z99).
+
+## What changed in govax
+
+- An exception at SYS$SRCHANDLER itself, which is what the call of a
+  handler that can't be read is, isn't searched for: it goes to the last
+  chance vector's handler, if the program set one, whose answer is
+  ignored, and then to the catch-all's action (`corevms/condition.go`,
+  "An error in the search"). govax had started the search over from the
+  frame of the first condition, came to the same handler, and so on
+  until the user stack was used up: 37,436 messages from the report's
+  program before it ended.
+- SYS$SRCHANDLER reached with no dispatch at the stack pointer signals
+  the same access violation, address 0 (`searchFailure`), where it had
+  returned an error of govax's own.
+- The dispatcher's other returns for what couldn't happen, which a
+  program reaches by damaging the arrays on its own stack, are the
+  access violations VMS's dispatcher would take (multitest's
+  `TestDispatchRuined209`). One of them read a signal array by its
+  count, which a handler can make four billion.
 
 ## The oracle
 
-To be written when VMS's capture is here: multitest's
-`TestCond209Oracle`, running the probe at govax as `TestExit175Oracle`
-runs `testdata/exit175`.
+`internal/multitest`'s `TestCond209Oracle` (`cond209oracle_test.go`)
+runs the probe itself at govax, as `govax probe` does through the
+built-in `govax` connection, and compares each case's commands and
+output with `vax/cond209.capture`, line for line, after
+`cond209Normalize` has taken out what belongs to each system:
+
+- a PC in the system's own code (VMS's dispatcher is in system space,
+  govax's SYS$SRCHANDLER at the top of P1) and the PSL beside it, whose
+  condition codes are the dispatcher's;
+- the dump's "Stack contents" column, of which the count of lines is
+  kept;
+- the register dump's values: the registers a program hasn't loaded hold
+  what each system's image startup left.
+
+It runs twice. With paging on (`vax.sysgen.paging.enable`), as VMS has
+it, all 14 cases match. With paging off, govax's default, the user
+stack doesn't grow, so the handler at `^X7F7F7F7F` can't be read: X3
+and X4 end as H1 does, with the access violation at 7F7F7F7F in place
+of the opcode fault, which the test expects and checks.
+
+## Unconfirmed
+
+- The address of the access violation for SYS$SRCHANDLER reached cold
+  is whatever VMS's search read from the stack; it was 0 both times, and
+  govax's is always 0.
+- A fault while the dispatcher continues a condition or unwinds (its
+  arrays made unreadable by a handler) is treated at govax as an error
+  in the search; the probe asked only about the call of a handler.
+- What VMS's catch-all does with a signal array whose count a handler
+  made senseless; govax reports an error in the search.
