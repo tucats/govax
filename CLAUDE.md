@@ -356,6 +356,14 @@ DCL's Ctrl/Y AST can't be held back by the image (`corevms/ast.go`'s
 SECURITY.md's Survey 7 (Appendix H), which finished the phase, with
 the author's hands-on check the same day. Its "Where things stand"
 lists what is still open.
+Phase 210 (DCL in supervisor mode: the CLI stub in supervisor mode on
+the supervisor stack, an image in user mode on a stack of its own,
+`$EXIT` searching inward to DCL's termination handler, a
+supervisor-mode Ctrl/Y AST, Phase 209's repairs removed) was proposed
+2026-12-28 on the branch `phase-210-plan`; its doc,
+`docs/planning/PHASE-210 - DCL in supervisor mode.md`, has the survey,
+the recommendation, the proposed decisions, and the questions that wait
+for the author's review. No code is changed yet.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.

@@ -1,0 +1,651 @@
+# Phase 210 — DCL in supervisor mode
+
+**Status:** proposed 2026-12-28, on the branch `phase-210-plan`. The
+survey (subtask 1) is done. Nothing else is started. The decisions
+below are proposals, and the phase waits for the author's review
+("Questions for the author").
+
+## Goal
+
+A process's command interpreter is out of reach of the image that it
+runs, by the same means that VMS uses: access modes and separate
+stacks.
+
+- DCL runs in supervisor mode, on the supervisor stack.
+- An image runs in user mode, on a user stack that is created when the
+  image is activated and deleted when it is run down.
+- An image ends when `$EXIT` reaches the termination handler that DCL
+  declared in supervisor mode. Nothing that ends an image reads the
+  image's stack.
+- DCL interrupts an image with a supervisor-mode AST.
+- An image enters DCL only through the door that DCL opened for it.
+
+Phase 209 defended the command interpreter against each kind of damage
+as its random test found it. This phase removes the cause, which is
+that the interpreter shares a mode and a stack with the image.
+
+## Non-goals
+
+- **System services stay Go inside one instruction, in the mode of the
+  caller.** VMS enters a service with CHMK or CHME and runs it on the
+  kernel or executive stack. In govax a service keeps its state in Go,
+  where no program can reach it, so a change of mode would protect
+  nothing. The cost would be every service called twice, as `$CMKRNL`
+  is now.
+- **RMS stays Go.** The same reasoning applies to executive mode.
+- **Kernel mode.** A process with `CMKRNL` can still stop govax
+  (SECURITY.md, S1-15).
+- **The Go code of DCL.** A fault in a command that DCL carries out in
+  Go is still a Go error. The barrier of Phase 209 (Decision 4) stays
+  for those.
+- **Protecting a program from itself.** The user stack is still the
+  program's to ruin.
+- **DCL as a VAX image.** DCL stays Go behind a stub.
+
+## Recommendation
+
+The author asked whether this is worth doing, for short-term stability,
+for simpler code, and for the work that follows. In short: yes, in the
+form of options B and then C below, and with open eyes about the first
+few days.
+
+### The three options
+
+| | What is done | Cost |
+| --- | --- | --- |
+| A | Nothing but the one-line guard for today's finding (F1 below). The repairs of Phase 209 stay. | An hour. |
+| B | The core: the stub in supervisor mode on the supervisor stack, the image in user mode on a stack of its own, `$EXIT` searching inward to DCL's termination handler, a true supervisor-mode Ctrl/Y AST, the repairs removed. Subtasks 2 to 7. | About the size of Phase 209. |
+| C | B, then the parts that add fidelity more than protection: process 1 of single-user govax on the same footing, CHMS for the callbacks that suspend an image, a probe round on VMS 7.1, the survey in SECURITY.md. Subtasks 8 to 11. | About half of B again. |
+
+### Short-term stability
+
+In the short term this phase costs stability before it adds any. The
+known faults are closed today: 4,800 random programs ran clean at the
+end of Phase 209. The phase rewrites how an image starts, how it ends,
+and how Ctrl/Y reaches it. Those are the paths in which Phase 208 found
+most of its races. A regression there is likely during the work.
+
+Three things limit the risk.
+
+- The safety net is unusually strong. `TestProcessAbuseRandom209`,
+  `TestImageDamage209`, the oracles that end images in every way
+  (`cond209`, `exit175`, `run174`, `mnt191`'s stopped jobs), and the
+  EDT and debugger sessions all cross these paths.
+- The branch is the switch. Nothing merges until the whole suite and
+  the random test at several seeds pass. No configuration key selects
+  the old behavior, so there is one path to maintain.
+- Most of the machinery exists and is tested ("What already follows
+  the VMS access modes" below). The phase connects parts more than it
+  builds them.
+
+### Code simplification against complexity
+
+The line count stays about even. What changes is the kind of code.
+
+Removed, because nothing needs them any more:
+
+- `restoreUserStack`, the repair of the stack's pages at rundown.
+- `saveCLIFrames` and `restoreCLIFrames`, the copy of the CLI's frames.
+- The restore of SP, FP, AP, and the PSL's flags in `endCLIImage`.
+- `astRequest.cli`, `cliActive`, `cliFrame`, and `rank`: a user-mode
+  AST that follows a supervisor-mode AST's rules (15 lines of state and
+  tests in `ast.go`, and a page of commentary).
+- `imageP1Top`'s case for the CLI's frames.
+- `cpu.ImageEnder`, `EndImageWithoutFrame`, and the frame walk of
+  `exitImage`, for every process but those that the console's START
+  and CALL run.
+- LIB$PAUSE's tail call of the Ctrl/Y routine.
+
+The names of these repairs (`restoreUserStack`, `saveCLIFrames`,
+`restoreCLIFrames`, `imageP1Top`, `ImageEnder`, `EndImageWithoutFrame`,
+`cliActive`, `cliFrame`) appear in 45 places outside the tests, and
+most of those go. Each one is a repair with a paragraph that explains
+which damage it undoes.
+
+Added:
+
+- An image's start as a change of mode (about what `enterASTMode`
+  does, in the other direction).
+- `$EXIT`'s search inward (which closes a DEVIATIONS.md entry open
+  since Phase 26).
+- Three more entries in the stub.
+- A check in the shim that it was entered in supervisor mode.
+
+The new code states a rule ("supervisor mode owns this") that the CPU
+and memory system enforce, and that they already implement and test.
+The old code lists the kinds of damage that someone thought of. A list
+of that kind is never known to be complete. The survey for this
+proposal found one more entry for it in ten minutes (F1). That is the
+strongest argument for the phase: Phase 209 closed instances, and this
+closes the class.
+
+The complexity that the phase adds is real but small and local: one
+more mode to keep in mind when reading the CLI's code, and the rule
+that Go code which runs for the CLI in supervisor mode never touches
+memory at an address that a program supplied (Decision 9).
+
+### Future-proofing
+
+This is where the phase pays most.
+
+- **Every later feature that touches an image's end** stops asking
+  what happens when the stack is gone. That question cost Phase 209
+  four of its six subtask-5 fixes.
+- **Origin marks** (PLAN.md's candidate) close the host "while a marked
+  image or procedure runs" and need an exact answer to "when has the
+  image ended". `$EXIT` reaching DCL's handler is that answer.
+- **Installed images with privileges** (`WHAT.EXE` today, more later).
+  VMS resets a privileged image's privileges when Ctrl/Y interrupts it
+  (the Internals book's 23.3.5.1). That rule only means something when
+  DCL's context is not the image's.
+- **Security auditing and VMS's virtual terminals** (candidates) both
+  hang state on the session that must outlive any image.
+- **Fidelity that programs can see**: a new stack of zeros for each
+  image (which removes the run-to-run variation behind Phase 209's
+  report), supervisor-mode exit handlers, `JPI$_ASTACT` at the Ctrl/Y
+  prompt, and CHMS from an image.
+
+What the phase does not future-proof: DCL is still Go, so the
+supervisor stack holds a frame or two and the "supervisor-mode code" is
+a stub of some forty bytes. The phase gives each thing an owner. It
+does not make govax's Go safer, and the barrier stays.
+
+### The recommendation itself
+
+Do B, then decide C's parts one at a time at B's end. Within C, process
+1 of single-user govax (Question 1) is the one that I would do without
+much hesitation, since the author's rule from Phase 152 is that
+single-user govax differs from multiuser only where multiuser requires
+it. Fix F1 now, on its own, whatever is decided about the rest
+(Question 6).
+
+## Why: what Phase 209 had to defend
+
+| Phase 209's repair | The damage | What removes the need |
+| --- | --- | --- |
+| Image exit without its frame (Decisions 1, 2) | The frame that the image was called on is on the image's stack. | `$EXIT` ends the image by a change of mode. No frame is read. |
+| Rundown repairs the stack's pages (22) | An image deleted or protected pages that the CLI's frames were on. | The CLI's frames are on the supervisor stack. The user stack is deleted at rundown. |
+| The CLI keeps a copy of its frames (23) | An image wrote over the top of the stack. | The same. User mode can't write the supervisor stack. |
+| The CLI clears the PSL's flags (24) | The image's T bit and trap enables were in the PSL that the stub ran on. | The supervisor has a PSL of its own. An image starts with a new one. |
+| The Ctrl/Y AST by a supervisor AST's rules (28) | `$SETAST 0`, or a user-mode AST that never returned, made the image deaf. | A real supervisor-mode AST. |
+| (not found by Phase 209: F1 below) | An image executes the CLI's own shim. | The shim asks the PSL which mode entered it. |
+
+## Survey (subtask 1, 2026-12-28)
+
+### The VMS model
+
+From *VAX/VMS Internals and Data Structures*: 23.3 (command language
+interpreters), 21.2 (image exit), 21.3 (rundown), 4.2.1 and 9.2.2
+(change mode), 7.5 (Ctrl/Y), and Table 26-4 (P1 space).
+
+**Who runs where.**
+
+| Mode | Stack (P1, per process) | What runs there |
+| --- | --- | --- |
+| Kernel | 3 pages, `SRKW` | System services, entered by CHMK |
+| Executive | 8 pages, `SREW` | RMS, entered by CHME |
+| Supervisor | 16 pages at `7FFEBE00`, `URSW`, owner supervisor | DCL |
+| User | 20 pages by default, below the permanent part of P1 | The image |
+
+**How DCL starts an image** (23.3.3).
+
+1. It runs down any image that is still there (`SYS$RUNDWN`, user
+   mode).
+2. It declares its supervisor-mode termination handler. A handler is
+   used once, so it is declared again for each image.
+3. It activates the image (`SYS$IMGACT`), which creates the user stack.
+4. It goes to user mode.
+5. It clears FP, which ends the chain of frames.
+6. It builds a first call frame on the user stack, with the catch-all
+   handler in it and in the last chance vector.
+7. It calls `SYS$IMGFIX`.
+8. It builds the argument list on the user stack.
+9. It calls the image at its first transfer address.
+10. The instruction after that call calls `SYS$EXIT` with the image's
+    R0. Whether an image ends by RET or by `$EXIT` makes no difference.
+
+Steps 5 to 10 are code of DCL's that runs in user mode.
+
+**How an image ends** (21.2, 23.3.4). `$EXIT` looks for termination
+handlers from the caller's mode inward. It calls the user-mode
+handlers in user mode. It then finds DCL's handler and calls it in
+supervisor mode. With no handler in any mode, it deletes the process.
+DCL's handler never returns to `$EXIT`. It closes the image's files,
+calls `SYS$RUNDWN` for user mode, puts the supervisor stack pointer
+back to a known value, and goes to the top of its command loop. So an
+image's end depends on nothing that user mode can write.
+
+**Rundown** (21.3.1) takes an access mode and works "for this mode and
+all outer modes". For user mode it deassigns channels, deletes P0 and
+the image's part of P1 (the user stack and any expansion below it),
+resets the working set and privileges, deallocates devices, cancels
+timers and wakeups, dequeues locks, removes pending ASTs, forgets the
+change-mode-to-user handler, the termination handlers, and the
+exception vectors, clears the AST active bit and sets the AST enable
+bit, turns off system service failure exceptions, and deletes
+user-mode logical names.
+
+**Ctrl/Y** (23.3.5). The terminal driver delivers a supervisor-mode AST
+that DCL declared. DCL reads the previous mode in the PSL. Supervisor
+means that DCL itself was interrupted. User means that an image was.
+DCL then keeps the image's context and reads commands. CONTINUE goes
+back to the image. EXIT issues `$EXIT` from user mode, so the image's
+exit handlers run. STOP runs the image down without them. Any command
+that needs another image runs the interrupted one down first.
+
+**Entering DCL from an image** (4.2.1.4, 9.2.2, Figure 23-3). DCL
+declares a change-mode-to-supervisor handler when it starts. A CHMS
+instruction traps to it on the supervisor stack, with the code, the PC,
+and the PSL pushed there. The handler returns with REI. The CLI
+callbacks (`SYS$CLI`, and LIB$PAUSE through it) arrive this way. A
+handler that an image declares with `$DCLCMH` is user mode's, for CHMU.
+It can't replace the supervisor's.
+
+**What this gives VMS.** User mode can't write the supervisor stack,
+can't delete or protect pages that supervisor mode owns, can't hold
+back a supervisor-mode AST, and can't leave anything in the PSL that
+DCL runs with. `$EXIT` and rundown work from system and supervisor
+state alone.
+
+### govax today
+
+**Three kinds of process.**
+
+| Process | Its command interpreter | Where an image's caller is |
+| --- | --- | --- |
+| Process 1 of single-user govax | The console's own loop, in Go. The CPU waits in user mode. | Nothing on any stack. `RUN` keeps the stack pointer (`restoreImageStack`). |
+| A process with a CLI: every session of a multiuser system (the console's included), a SPAWN's subprocess, a batch job, a detached LOGINOUT | Go on a goroutine of its own, reached from the CLI stub (`dclshell/subcli.go`) | The stub's frame and argument list, at the top of the user stack, in user mode |
+| A process with one image (`$CREPRC`, RUN/DETACH) | None | The frame that `startProcess` built on the user stack |
+
+**The stub** is 40 bytes in a pool page in S0 that only kernel mode can
+write. It runs in user mode. Its XFC enters the shim
+`EXE$CLI_COMMAND` (shim code 64), which hands the CPU to the
+interpreter's goroutine. To run an image the shim asks the engine for a
+call (`CallRequest`, `Image`) whose frame's saved FP and PC are a
+sentinel. The image ends when `cpu.exitImage` finds that frame and
+returns from it, or, since Phase 209, when it doesn't find it and
+`ImageEnder` allows the end anyway. `endCLIImage` then puts back SP,
+FP, AP, PC, and the PSL's flags, runs the image down, and writes the
+CLI's frames back.
+
+**The image's driver** (`machine/run.go`, `buildDriver`) is already
+what steps 5 to 10 of the VMS list are: a short procedure in a page of
+S0 that user mode can read and not write, which sets the traceback
+handler, calls LIB$INITIALIZE and the main program, and returns. It
+ends with RET to the sentinel where VMS calls `SYS$EXIT`.
+
+**What already follows the VMS access modes.** More than was expected:
+
+- Every process has kernel, executive, and supervisor stacks of its
+  own, with guard pages (`corevms/stacks.go`, MODE-STACKS.md). The
+  supervisor stack is 8 pages, `SW`. Nothing uses it but a
+  supervisor-mode AST or `$CMEXEC`'s neighbors in a test.
+- `switchMode` changes mode and stack as the CPU does. AST delivery to
+  an inner mode uses it and sets the previous mode (`enterASTMode`).
+  The AST exit goes back by REI's rules (`cpu.REIAllows`).
+- CHMS and CHMU are delivered to a handler that `$DCLCMH` declared, on
+  the destination mode's stack, as the hardware delivers the trap
+  (`cpu.ChangeModeDispatcher`, `corevms/changemode.go`). Without one
+  they are the conditions SS$_CMODSUPR and SS$_CMODUSER. Rundown forgets
+  the user-mode handler and keeps the supervisor's.
+- Exit handlers are kept in a list for each mode (`$DCLEXH`,
+  `$CANEXH`).
+- Image rundown is already "for user mode": channels, devices, timers,
+  locks, queued ASTs, exit handlers, the change mode handler, system
+  service failure mode, logical names.
+- 77 places in `corevms` read the caller's mode, and the services that
+  take an access mode maximize it with the caller's (`$ASSIGN`,
+  `$ALLOC`, `$CRELNM`, `$ENQ`, `$SETIMR`, `$CRETVA`, `$DELTVA`,
+  `$SETPRT`, `$CRMPSC`, `$SETEXV`, `$ADJSTK`, `$CREMBX`, the terminal
+  driver's attention ASTs). A channel that an inner mode assigned
+  refuses an outer mode's `$QIO` and `$DASSGN`.
+- A page has an owner mode. `$DELTVA` and `$SETPRT` from user mode
+  refuse a page that an inner mode owns.
+- The barrier of Phase 209 already treats supervisor mode as the
+  process's and not the system's (`machine/processfailure.go`).
+
+**What doesn't.** These are the gaps that the phase closes.
+
+| # | Gap | Where |
+| --- | --- | --- |
+| G1 | The stub runs in user mode on the user stack. A CLI process starts with a user-mode PSL. | `dclshell/subcli.go`, `corevms/startup.go` |
+| G2 | An image is called as a procedure of the stub's, in the same mode, on the same stack, with the PSL as the last image left it. | `cliCommand`'s `yieldImage` |
+| G3 | An image ends by RET from a frame on its own stack. | `cpu/exit.go` |
+| G4 | `$EXIT` calls the handlers of the caller's mode only. | `corevms/exit.go`; DEVIATIONS.md, Phase 26 |
+| G5 | The user stack outlives the image. With paging off its contents carry from one image to the next. | `corevms/userstack.go`; DEVIATIONS.md, Phase 209 |
+| G6 | The Ctrl/Y AST is a user-mode AST with rules of its own. Its frame goes on the user stack, so an image with no stack left can't be interrupted, only ended. | `corevms/ast.go` |
+| G7 | LIB$PAUSE enters DCL by calling the stub's Ctrl/Y routine as a user-mode procedure. | `dclshell/dclpause.go` |
+| G8 | The shim doesn't ask who entered it (F1). | `cliCommand` |
+| G9 | A mode entered by an AST keeps the interrupted PSL's flags (T, the trap enables). `switchMode` changes the mode field alone. | `corevms/ast.go` |
+| G10 | An exception in supervisor mode is dispatched on the supervisor stack, and the search for a handler follows saved frame pointers wherever they lead. An AST routine's frame has the interrupted image's FP as its saved FP, so a search that began in supervisor mode would go on into the image's frames and call the image's handlers in supervisor mode. Nothing runs in supervisor mode today that can fault. | `corevms/condition.go` |
+| G11 | Go code reads and writes a program's memory by the current mode. There is no form that checks by the previous mode, as PROBER and PROBEW do for a service. | `vm`, `corevms` |
+| G12 | Supervisor stacks are in S0, which every process maps. One process's supervisor-mode code could write another's supervisor stack. No unprivileged code runs in supervisor mode today. | MODE-STACKS.md |
+
+### F1: an image can execute the CLI's own shim (probed 2026-12-28)
+
+The CLI's shim is reached by `MOVL #64,R0` and `XFC #XFC$SHIM`. Any
+user-mode code can execute those two instructions. A program that did
+so, in an unprivileged user's session of a multiuser system:
+
+```text
+        MOVL    #64,R0
+        .BYTE   ^XFC,^X7D
+        MOVL    #1,R0
+        RET
+```
+
+```text
+$ RUN XSHIM
+%NONAME-W-NOMSG, Message number 00000000
+$ SHOW SYMBOL $STATUS
+  $STATUS == "%X00000000"
+```
+
+The program's status should be 1, with no message. The shim took the
+image's XFC for the stub's. It handed the CPU to the interpreter, which
+was waiting for the image's end and concluded that the image had ended,
+with a status that nothing had set. DCL then carried out the next
+command lines while the image was still active, with no rundown.
+
+In this run the session went on and the user logged out normally, and
+the operator's session was undisturbed. The damage is to the user's
+own session. It is still the same class as Phase 209's subtask 5: the
+image drives the CLI's state. What a program could do with it on
+purpose (run DCL's next command with an installed image's privileges
+still in force, for instance) was not explored.
+
+A guard that compares the XFC's PC with the stub's address closes it
+today, in one line. In supervisor mode the guard is the PSL's current
+mode, which a user-mode program can't forge.
+
+### Who can see the difference
+
+- **A program.** Its stack is new and zero at each image, with paging
+  on or off. `$EXIT` runs supervisor-mode handlers. CHMS reaches DCL's
+  handler (what DCL does with a code that isn't its own is a probe
+  case). `$GETJPI` shows a supervisor-mode AST active at the Ctrl/Y
+  prompt, if VMS does.
+- **A user at a terminal.** Nothing, apart from a Ctrl/Y that now
+  interrupts an image whose stack is gone.
+- **Messages.** None changes. An image's faults still report a
+  user-mode PSL (`03C00000`).
+- **The operator of single-user govax.** With Question 1 answered yes,
+  SHOW's display of the PSL at the `$` prompt reports supervisor mode
+  after startup.
+
+## Proposed design
+
+These are numbered as decisions. None is made until the author's
+review.
+
+1. **Scope: every process that has a CLI stub, and every process that
+   runs one image.** Process 1 of single-user govax is Question 1.
+
+2. **The stub runs in supervisor mode on the supervisor stack.** A
+   process that starts a CLI gets a first PCB with a supervisor-mode
+   PSL (current and previous mode supervisor) and SP at the top of its
+   supervisor stack. The stub gains entries: the command loop, the
+   termination handler, the Ctrl/Y AST routine, and the change mode
+   handler. Each is a few instructions round the same XFC. The stub
+   needs no call frame of its own, so nothing has to be restored when
+   it is entered again.
+
+3. **The shim asks the PSL who entered it.** `EXE$CLI_COMMAND` reached
+   in any mode but supervisor does nothing and returns SS$_NOPRIV. This
+   is F1's guard in its final form.
+
+4. **An image starts as REI would start it.** The shim leaves the
+   supervisor stack pointer where it is (in SSP), sets USP to the top
+   of the new user stack, and changes to user mode with a PSL that is
+   new: current and previous mode user, IPL 0, every flag clear. FP is
+   0. The driver is then called on the user stack. The driver stays
+   where it is, in a page of S0 that user mode can read and not write.
+
+5. **The driver ends by calling `SYS$EXIT`** with the image's R0, as
+   step 10 of the VMS list does. No sentinel frame is built in a
+   process with a CLI or with one image. `cpu.exitImage`'s frame walk
+   and `ImageEnder` remain for what the console's CALL and START run,
+   and for process 1 until Question 1 is settled.
+
+6. **`$EXIT` searches inward, as VMS's does.** When the caller's mode
+   has no handler left, `$EXIT` looks at the next inner mode. DCL
+   declares one supervisor-mode termination handler before each image.
+   `$EXIT` reaches it by changing to supervisor mode with the stack
+   pointer put back to the stub's known value, and calls the stub's
+   termination entry, whose shim is `endCLIImage`. It never returns to
+   `$EXIT`. With no handler in any mode the process is deleted, which
+   is how a process with one image ends. LOGOUT calls `$EXIT` from
+   supervisor mode with no handler declared, and the process is
+   deleted. This closes G3 and G4 and the Phase 26 entry in
+   DEVIATIONS.md.
+
+7. **The user stack is the image's.** Activation creates it. Rundown
+   deletes all of it, with the image's other P1 pages. With paging
+   off, where P1's table is whole, rundown puts every page of the
+   reserve that the image touched back to a demand-zero page. The next
+   image finds zeros either way. `restoreUserStack`, the CLI's case in
+   `imageP1Top`, and `saveCLIFrames` go.
+
+8. **The Ctrl/Y AST is a supervisor-mode AST.** It is queued for
+   supervisor mode, delivered on the supervisor stack by the code that
+   delivers any inner-mode AST, and held back by nothing of user
+   mode's. `astRequest.cli`, `cliActive`, `cliFrame`, and `rank` go.
+   While DCL reads commands at the Ctrl/Y level it stays inside the
+   AST, as it does now. CONTINUE returns from the AST. STOP runs the
+   image down from supervisor mode and goes to the command loop, with
+   the stack pointer put back. No frame is unwound. EXIT leaves the AST
+   to user mode at a call of `SYS$EXIT`, as `$FORCEX` does now. A mode
+   that an AST or a change mode trap enters starts with flags of its
+   own (G9).
+
+9. **An image enters DCL in two ways, and only two.**
+   - The callbacks that read or change DCL's own state (symbols, the
+     control keys, the command to chain to, the foreign command line)
+     stay Go in the image's context, in user mode. They use no stack,
+     and they read and write the caller's buffers by the caller's own
+     mode.
+   - The callbacks that suspend the image and run DCL (LIB$PAUSE, and
+     an attach or a wait that reads commands) enter by CHMS, through
+     the change mode handler that the stub declares when it starts.
+     The trap puts the image's PC and PSL on the supervisor stack, as
+     the Ctrl/Y AST does, and the handler returns by REI.
+
+   The rule that keeps this safe: Go code that runs for the CLI in
+   supervisor mode never reads or writes memory at an address that a
+   program supplied. With that rule G11 needs no new accessor, and G12
+   stays harmless. Whether every callback should go through CHMS, as
+   on VMS, is Question 3.
+
+10. **A search for a handler never leaves its mode's stack** (G10).
+    The stub's three instructions can't fault unless govax has a fault
+    of its own, but the rule must hold before anything runs there. A
+    condition raised in supervisor mode is offered to supervisor
+    mode's vectors and to frames on the supervisor stack, and to no
+    frame on another mode's stack. With no handler, the catch-all
+    reports it and calls `$EXIT` from supervisor mode, which ends the
+    process, or the barrier of Phase 209 acts for a Go error. An
+    image's handler is never called in supervisor mode. How VMS
+    bounds the search is not confirmed. DCL there has handlers of its
+    own in its frames.
+
+11. **What DCL does in Go, it does in supervisor mode.** While the
+    interpreter runs, the PSL reports supervisor mode, so the 77 reads
+    of the caller's mode give supervisor without a change to any of
+    them. That is right for DCL's own commands: ALLOCATE's device and
+    DCL's channels then outlast an image, as on VMS. The commands that
+    stand for an image (DIRECTORY, COPY, the compilers, and the rest
+    of `dclcmd`) run in supervisor mode too, since they are Go and use
+    no stack. Where a VMS image would have left something for its
+    rundown, they clean up after themselves, as they do now. Subtask 2
+    lists every read of the mode that the interpreter reaches, and
+    what each one gives after the change (Question 4).
+
+12. **The supervisor stack stays in S0**, 8 pages, `SW`, as
+    MODE-STACKS.md describes it. VMS has it in P1 at `7FFEBE00`, 16
+    pages, `URSW`. Moving it would make it private to its process and
+    would need new pages in every process's P1, counted or not counted
+    against a quota that oracles check. With Decision 9's rule, no
+    program can direct a supervisor-mode write, so the move buys
+    little now (Question 2).
+
+13. **Rundown is checked against the VMS list.** The 25 steps of
+    21.3.1 are set beside `EndImageRundown`, and what is missing for
+    user mode is added: the exception vectors, the AST active and
+    enable bits, and whatever else the comparison finds.
+
+14. **What stays from Phase 209.** The barrier (Decision 4 there), the
+    search in parts, `$UNWIND`'s limit, the AST exit by REI's rules,
+    the dispatcher's own cases, and the random test. What goes: its
+    Decisions 22 and 23, the CLI's half of 24, the special rules of
+    28, and, for processes with a CLI or one image, 1 and 2.
+
+15. **The branch is the switch.** No key selects the old behavior.
+    The phase merges when the suite and the random test pass.
+
+## Questions for the author
+
+1. **Process 1 of single-user govax.** Should the console's own DCL be
+   on the same footing: supervisor mode at the `$` prompt after
+   startup (`EXE$INITIALIZE`'s REI going to supervisor mode), `RUN`
+   from supervisor mode starting the image in user mode on a new
+   stack, and the image ending by `$EXIT` reaching a handler of the
+   console's? `RUN` from kernel mode, which tests and the operator use
+   before startup, would stay as it is, and so would START and CALL. I
+   recommend yes, as the last subtask of the code, after the multiuser
+   paths are proven. The risk is the number of console tests that
+   look at the PSL or the stack pointer.
+2. **The supervisor stack in S0 or in P1** (Decision 12). I recommend
+   S0 now, and P1 only if Question 3 is answered "all of them".
+3. **CHMS for which callbacks** (Decision 9). I recommend only those
+   that suspend the image. The full VMS form sends every `SYS$CLI`
+   request through CHMS, which needs the previous-mode accessors of
+   G11 and makes G12 matter.
+4. **Go commands that stand for images run in supervisor mode**
+   (Decision 11). The other choice is to change to user mode round
+   each of them, for a fidelity that nothing but `$GETJPI` from
+   another process could see. I recommend supervisor mode.
+5. **A probe on the simh VAX.** About a dozen cases that a program can
+   see: a new stack of zeros after an image that filled its stack,
+   CHMS and CHMU from an image under DCL with and without `$DCLCMH`,
+   `$ADJSTK` and `$DELTVA` aimed at the supervisor stack, exit
+   handlers that call `$EXIT` or declare another handler, and the PSW
+   that an image starts with after one that left the T bit set.
+   Wanted? I recommend yes, written in subtask 2 so that it can run
+   while the work goes on.
+6. **F1's guard now.** The one-line guard (the XFC's PC is the stub's)
+   can go to `main` today, apart from the phase. Should it?
+7. **How to run the phase.** Subtask to subtask with a commit for
+   each, stopping at the probe, at B's end for the decision about C,
+   and at the hands-on check?
+
+## Subtasks
+
+Option B is subtasks 2 to 7. Option C adds 8 to 11.
+
+1. **Survey and proposal.** (done 2026-12-28)
+2. **The census and the probe.** Every read of the caller's mode
+   behind one accessor. A run of the suite that records which reads
+   the interpreter reaches, and a table of what each gives in
+   supervisor mode. The probe for VMS 7.1, written. F1's guard, if
+   Question 6 says so. No change in behavior otherwise.
+3. **The stub in supervisor mode.** Decisions 2 to 6 together, since
+   the stub's mode, an image's start, and an image's end can't change
+   one at a time: the first PCB, the stub's entries, the shim's guard,
+   the image's start as a change of mode, the driver's call of
+   `SYS$EXIT`, `$EXIT`'s search inward, and the termination handler.
+   A process with one image ends by `$EXIT` too.
+4. **The user stack's life** (Decision 7), and the removal of
+   `restoreUserStack`, `saveCLIFrames`, and the register and PSL
+   restores.
+5. **Ctrl/Y** (Decision 8): the supervisor-mode AST, CONTINUE, STOP,
+   EXIT, and DEBUG at the Ctrl/Y level, a Ctrl/Y typed before the
+   image began, an image with no stack interrupted, and the removal of
+   the special AST rules.
+6. **Entering DCL from an image** (Decisions 9 and 10): the change
+   mode handler, LIB$PAUSE through CHMS, and the bound on a search for
+   a handler in supervisor mode.
+7. **Rundown against the VMS list, and the random test** (Decision
+   13). `TestProcessAbuseRandom209` gains damage aimed at the CLI: the
+   shim's XFC, CHMS and CHMU with random codes, `$DCLCMH` and
+   `$DCLEXH`, `$ADJSTK`, `$SETPRT`, and `$DELTVA` aimed at the
+   supervisor stack, stores at the address in SSP, and Ctrl/Y typed at
+   random moments. Several seeds, paging on and off. The decision
+   about C.
+8. **Process 1 of single-user govax** (Question 1).
+9. **The probe's answers**, held by an oracle in multitest.
+10. **Whatever Questions 2 and 3 add.**
+11. **Documents and the close-out.** MODE-STACKS.md,
+    VAX-VMS-INTERNALS.md (7.7, 7.11, 7.13, 7.23, 10.8, 10.10),
+    DEVIATIONS.md (the Phase 26 entry and two bullets of the Phase 209
+    entry), SECURITY.md (a survey: what an image can reach of its
+    command interpreter, with F1 as its first finding), CLAUDE.md,
+    PLAN.md, and a hands-on check for the author.
+
+## Tests
+
+Held as they are, and expected to pass unchanged:
+`TestProcessAbuseRandom209`, `TestImageDamage209`,
+`TestSearchLoop209`, `TestControlYDeaf209`, `TestImageExitRuinedStack`,
+`TestProcessFailure209` and its neighbors, the oracles of `cond209`,
+`exit175`, `run174`, and `rtl175`, and every session test of EDT and
+the debugger.
+
+New, by subtask:
+
+- 2: a test for each row of the census whose answer changes.
+- 3: the PSL and the stack pointer at the stub and in the image; an
+  image that ends by RET, by `$EXIT`, by a fault, and with FP and SP
+  ruined, each leaving the supervisor's context exactly as it was;
+  supervisor- and user-mode exit handlers in VMS's order; F1's
+  program, refused.
+- 4: a second image that reads its stack finds zeros, with paging on
+  and off; an image that deleted or protected its stack is followed by
+  a sound one, with no repair.
+- 5: `TestControlYDeaf209`'s programs, and one with SP cleared, each
+  interrupted, continued, and stopped.
+- 6: LIB$PAUSE and CONTINUE; CHMS with a code that isn't DCL's;
+  `$DCLCMH` from an image leaving the supervisor's handler alone; a
+  condition forced in a supervisor-mode AST routine, with a handler in
+  the image's frame that must not be called.
+- 7: the random test's new damage.
+
+## Risks
+
+- **The cutover of subtask 3** changes three things at once. The
+  mitigation is the size of the net ("Short-term stability" above),
+  and that each of the three is a rearrangement of code that exists.
+- **The debugger in a process** (Phase 149) is given the CPU at the
+  image's instruction boundaries, not through the stub, and reads
+  commands while the CPU holds the image's user-mode context. That
+  matches VMS, whose debugger is user-mode code. The census must show
+  that nothing there assumes the stub's mode.
+- **Waits in supervisor mode.** The stub's XFC waits (for a command
+  line, a timer, a mailbox) with the PCB holding a supervisor-mode
+  PSL. The scheduler and LDPCTX should not care. This is the first
+  thing that subtask 3 tests.
+- **User-mode ASTs that arrive with no image.** They wait until the
+  process is in user mode again, as on VMS, and rundown removes them.
+  Anything in govax that relied on one being delivered at the prompt
+  would surface in subtask 3.
+- **Flaky orderings.** Phase 208's lesson applies: every new pair of
+  steps that a busy host could come between gets a forced test.
+
+## Progress log
+
+- 2026-12-28: the survey. The VMS model read from the Internals book
+  (23.3, 21.2, 21.3, 4.2.1, 9.2.2, Table 26-4). govax's stub, image
+  start and end, rundown, ASTs, change mode handlers, and mode stacks
+  read. Most of the access-mode machinery was found in place, and
+  twelve gaps listed (G1 to G12), of which G10 would become a way to
+  supervisor mode for an image if the stub moved there without it.
+  One fault found and probed with a
+  throwaway test in multitest, which was not kept: an image that
+  executes the CLI's shim makes DCL believe that the image has ended
+  (F1). This proposal written, with a recommendation for options B and
+  then C.
+
+## Where things stand
+
+- Waiting for the author's review of the design and the seven
+  questions.
+- No code is changed. F1 is open.
