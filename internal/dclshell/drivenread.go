@@ -87,7 +87,10 @@ func (c *Interpreter) consoleKeyRoute(key byte) bool {
 		c.forceExit()
 	}
 
-	e.AttentionKey(key)
+	// Held, so that a Ctrl/C typed after the command's Return and before
+	// its image begins stops the image as it begins, in place of being
+	// forgotten there as a Ctrl/C typed while nothing ran is.
+	e.HoldAttentionKey(key)
 
 	return true
 }

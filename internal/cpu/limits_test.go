@@ -20,7 +20,7 @@ func limitsEngine(t *testing.T) *Engine {
 		0x01,       // NOP
 		0x11, 0xFD, // BRB base (displacement -3: back past both the NOP and this BRB)
 	)
-	
+
 	return e
 }
 
@@ -211,5 +211,99 @@ func TestEngineTimeLimitZeroMeansUnlimited(t *testing.T) {
 		if err := e.Step(); err != nil {
 			t.Fatalf("Step %d: %v (want no limit applied)", i, err)
 		}
+	}
+}
+
+// TestEngineBeginRunKeepsHeldAttention: a CTRL/C held for the run about
+// to begin (HoldAttentionKey: typed after a command's Return, before its
+// image started) isn't forgotten by BeginRun, and stops the run at its
+// first instruction. Once the run has seen it, it is a pending key like
+// any other, which the next BeginRun forgets.
+func TestEngineBeginRunKeepsHeldAttention(t *testing.T) {
+	e := limitsEngine(t)
+	e.HoldAttentionKey(AttentionCtrlC)
+
+	if got := e.PendingAttention(); got != AttentionCtrlC {
+		t.Fatalf("PendingAttention() = %#x, want CTRL/C", got)
+	}
+
+	// Any number of runs may begin before one steps.
+	e.BeginRun()
+	e.BeginRun()
+
+	if got := e.PendingAttention(); got != AttentionCtrlC {
+		t.Fatalf("after BeginRun, PendingAttention() = %#x, want the held CTRL/C", got)
+	}
+
+	if err := e.Step(); !errors.Is(err, ErrAttention) {
+		t.Fatalf("Step = %v, want ErrAttention", err)
+	}
+
+	if got := e.StoppedBy(); got != AttentionCtrlC {
+		t.Errorf("StoppedBy() = %#x, want CTRL/C", got)
+	}
+
+	if got := e.PendingAttention(); got != AttentionCtrlC {
+		t.Errorf("after the Step, PendingAttention() = %#x, want CTRL/C still pending", got)
+	}
+
+	e.BeginRun()
+
+	if e.AttentionRequested() {
+		t.Error("a CTRL/C the last run saw was kept by the next BeginRun")
+	}
+
+	if err := e.Step(); err != nil {
+		t.Errorf("Step in the next run: %v", err)
+	}
+}
+
+// TestEngineTakeHeldAttention: a held key no run has seen is taken back
+// whole (nothing is pending afterwards), and held again later it stops
+// the run that begins then. A key that isn't held, or that a run has
+// seen, isn't taken.
+func TestEngineTakeHeldAttention(t *testing.T) {
+	e := limitsEngine(t)
+
+	if got := e.TakeHeldAttention(); got != 0 {
+		t.Errorf("with no key, TakeHeldAttention() = %#x, want 0", got)
+	}
+
+	e.AttentionKey(AttentionCtrlY)
+
+	if got := e.TakeHeldAttention(); got != 0 {
+		t.Errorf("with a key that isn't held, TakeHeldAttention() = %#x, want 0", got)
+	}
+
+	if got := e.PendingAttention(); got != AttentionCtrlY {
+		t.Errorf("PendingAttention() = %#x, want the CTRL/Y left pending", got)
+	}
+
+	e.HoldAttentionKey(AttentionCtrlC)
+
+	if got := e.TakeHeldAttention(); got != AttentionCtrlC {
+		t.Fatalf("TakeHeldAttention() = %#x, want CTRL/C", got)
+	}
+
+	if e.AttentionRequested() {
+		t.Error("a key taken back is still pending")
+	}
+
+	// The runs in between see nothing.
+	e.BeginRun()
+
+	if err := e.Step(); err != nil {
+		t.Fatalf("Step with the key taken back: %v", err)
+	}
+
+	e.HoldAttentionKey(AttentionCtrlC)
+	e.BeginRun()
+
+	if err := e.Step(); !errors.Is(err, ErrAttention) {
+		t.Fatalf("Step with the key held again = %v, want ErrAttention", err)
+	}
+
+	if got := e.TakeHeldAttention(); got != 0 {
+		t.Errorf("a key the run saw: TakeHeldAttention() = %#x, want 0", got)
 	}
 }

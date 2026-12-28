@@ -15,6 +15,81 @@ import (
 // (testdata/mu151's T08).
 const interrupt = "\x1b7\x1b[7m Interrupt \x1b[m\x1b8\n\n"
 
+// TestSessionKeyBeforeCommand: Ctrl/C or Ctrl/Y typed at a session's
+// terminal straight after a command's Return, before DCL has read the
+// line, is that command's. The terminal echoes Interrupt for it, and the
+// command doesn't then run on as if nothing had been typed: an image
+// that loops is interrupted as it begins (also when the RUN was typed at
+// the Ctrl/Y level, an image's or a procedure's), a WAIT ends, and a
+// procedure is at its Ctrl/Y level. The key doesn't reach past its
+// command: the command after it runs.
+func TestSessionKeyBeforeCommand(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{Homes: true, Accounts: []corevms.UserAccount{alice}})
+
+	s.WriteFile("DUA1:[ALICE]W.COM",
+		`$ WAIT 0:5:0`,
+		`$ WRITE SYS$OUTPUT "AFTER THE WAIT"`)
+	s.WriteFile("DUA1:[ALICE]R.COM",
+		`$ RUN LOOP`,
+		`$ WRITE SYS$OUTPUT "AFTER THE IMAGE"`)
+	s.WriteFile("DUA1:[ALICE]LOOP.MAR",
+		"        .TITLE  LOOP",
+		"        .ENTRY  START,^M<>",
+		"10$:    BRB     10$",
+		"        .END    START")
+
+	l, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A line that ends in a control character is typed as it is: the
+	// Return and the key are typed together.
+	l.Type("MACRO LOOP", "LINK LOOP", "RUN LOOP\r\x03")
+	l.Type(`WRITE SYS$OUTPUT "BACK ONE"`, "RUN LOOP\r\x19")
+	l.Type(`WRITE SYS$OUTPUT "BACK TWO"`, "STOP", "WAIT 0:5:0\r\x19")
+	l.Type(`WRITE SYS$OUTPUT "BACK THREE"`, "@W\r\x19")
+	l.Type("EXIT", `WRITE SYS$OUTPUT "BACK FOUR"`, "@W")
+	l.Press("\x19")
+	l.Type("RUN LOOP\r\x03")
+	l.Type(`WRITE SYS$OUTPUT "BACK FIVE"`, "STOP", "@R")
+	l.Press("\x19")
+	l.Type("RUN LOOP\r\x03")
+	l.Type(`WRITE SYS$OUTPUT "BACK SIX"`, "STOP", "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%q", err, l.Transcript())
+	}
+
+	got := l.Transcript()
+
+	for _, want := range []string{
+		"$ RUN LOOP\n" + interrupt + "$ WRITE SYS$OUTPUT \"BACK ONE\"\nBACK ONE\n",
+		"$ RUN LOOP\n" + interrupt + "$ WRITE SYS$OUTPUT \"BACK TWO\"\nBACK TWO\n$ STOP\n",
+		"$ WAIT 0:5:0\n" + interrupt + "$ WRITE SYS$OUTPUT \"BACK THREE\"\nBACK THREE\n",
+		"$ @W\n" + interrupt + "$ EXIT\n$ WRITE SYS$OUTPUT \"BACK FOUR\"\nBACK FOUR\n",
+		"$ @W\n" + interrupt + "$ RUN LOOP\n" + interrupt + "$ WRITE SYS$OUTPUT \"BACK FIVE\"\nBACK FIVE\n$ STOP\n",
+		"$ @R\n" + interrupt + "$ RUN LOOP\n" + interrupt + "$ WRITE SYS$OUTPUT \"BACK SIX\"\nBACK SIX\n$ STOP\n",
+		"logged out at",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the transcript lacks %q", want)
+		}
+	}
+
+	if strings.Contains(got, "AFTER THE WAIT") || strings.Contains(got, "AFTER THE IMAGE") {
+		t.Error("a procedure went on after its Ctrl/Y level was left")
+	}
+
+	if t.Failed() {
+		t.Logf("transcript:\n%q", got)
+	}
+}
+
 // TestSessionControlY is Ctrl/Y at a session's terminal, taken by the
 // session's DCL: at the prompt, the line typed so far is dropped and the
 // prompt comes again (VMS 7.1's echo, testdata/tt143's case A22); in a

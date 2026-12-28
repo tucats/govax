@@ -23,10 +23,29 @@ import "strings"
 //     VMS has no such case to compare.
 
 // chainedCommand is what an image left for DCL to run: a command line,
-// or, with program set, the name of an image to run as RUN does.
+// or, with program set, the name of an image to run as RUN does. key is
+// a Ctrl/C or Ctrl/Y typed at the console for the command, after its
+// Return (heldKey): the command, typed at the Ctrl/Y level, runs once the
+// image that level paused has ended, and the key is the engine's again
+// when it begins.
 type chainedCommand struct {
 	text    string
 	program bool
+	key     byte
+}
+
+// heldKey takes from the engine the Ctrl/C or Ctrl/Y typed at process
+// 1's console after the Return of the command just read, which the
+// engine holds for the command's run (consoleKeyRoute), or 0. The
+// command is being put off until an image has ended and been run down:
+// left with the engine, the key would stop the rundown, or be forgotten
+// with the key that paused the image (FinishInterrupt).
+func (c *Interpreter) heldKey() byte {
+	if c.machine.Engine == nil {
+		return 0
+	}
+
+	return c.machine.Engine.TakeHeldAttention()
 }
 
 // runChained runs what the image the command just dispatched left, if
@@ -37,6 +56,10 @@ func (c *Interpreter) runChained(err error) error {
 	for err == nil && c.chained != nil {
 		next := *c.chained
 		c.chained = nil
+
+		if next.key != 0 && c.machine.Engine != nil {
+			c.machine.Engine.HoldAttentionKey(next.key)
+		}
 
 		if next.program {
 			err = c.runProgram(next.text)

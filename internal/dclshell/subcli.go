@@ -325,10 +325,14 @@ type subprocessCLI struct {
 	// controlYAST is the state of its Ctrl/Y AST (astNone, astQueued,
 	// astRunning; LIB$PAUSE's call of its routine too); abandoned is set when the AST has ended the image.
 	// interrupted says a Ctrl/Y came while one of DCL's own commands
-	// ran, not yet acted on (dclcontroly.go).
+	// ran, not yet acted on (dclcontroly.go). keyAhead says that key was
+	// typed after the Return of a command line DCL hadn't read yet: it
+	// is that command's, and reading the line doesn't forget it
+	// (noteInterrupt, nextLine).
 	controlYAST int
 	abandoned   bool
 	interrupted bool
+	keyAhead    bool
 
 	// loginRead says the login reads a password (readLoginSecret), which
 	// a Ctrl/Y ends, quietly (sessionAttention).
@@ -652,6 +656,20 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			cli.imageActive = true
 			cli.fp, cli.ap = c.machine.CPU.GPR(registers.FP), c.machine.CPU.GPR(registers.AP)
 
+			// A Ctrl/C or Ctrl/Y typed since the command's line was
+			// read, while DCL was still getting the image ready, was
+			// only noted (sessionAttention, subprocessAttention: there
+			// was no image yet to interrupt). It is the image's: the
+			// terminal has echoed Interrupt for it, and the image must
+			// not run on as if nothing had been typed. Its Ctrl/Y AST
+			// is queued now, as it is for a key typed once the image
+			// runs, and the image takes it before its first instruction.
+			if cli.interrupted && cli.controlYAST == astNone {
+				cli.interrupted = false
+				cli.controlYAST = astQueued
+				cli.env.QueueCLIAST(cli.stub + cliStubControlY)
+			}
+
 			return 0, &corevms.CallRequest{Routine: y.driver, ArgList: cli.stub + cliStubArgList, Image: true}
 
 		case yieldContinue:
@@ -965,6 +983,13 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 		// (corevms.TerminalReadOptions).
 		line, ok, err := cli.readCommand(prompt, cli.continued != "")
 
+		// The read is over (it no longer waits): a key noted as typed
+		// after its line is this line's, and no later one's.
+		ahead := cli.keyAhead
+		if !errors.Is(err, corevms.ErrWait) {
+			cli.keyAhead = false
+		}
+
 		// Ctrl/Z at a session's prompt is DCL's EXIT, which at command
 		// level 0 does nothing: the prompt comes again (testdata/tt143's
 		// case A21). Only a hang-up ends a session's input.
@@ -993,8 +1018,13 @@ func (cli *subprocessCLI) nextLine() (string, bool, error) {
 		cli.shell.recalled = ""
 
 		// A Ctrl/Y typed at the prompt has done what it does there (the
-		// line started again); it isn't the next command's.
-		cli.interrupted = false
+		// line started again); it isn't the next command's. One typed
+		// after this line's Return, before DCL read the line, is this
+		// command's: it stays noted, and the command (a WAIT, say) or
+		// the image it runs (handBack's yieldImage) is interrupted.
+		if !ahead {
+			cli.interrupted = false
+		}
 
 		text, complete := JoinContinued(cli.continued, line)
 		if complete {

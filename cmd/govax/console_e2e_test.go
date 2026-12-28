@@ -72,6 +72,97 @@ func consoleFiles(t *testing.T) string {
 	return dir
 }
 
+// TestConsoleKeyBeforeImage: Ctrl/C or Ctrl/Y typed straight after the
+// Return of RUN, before the image has begun, stops the image as it
+// begins. The terminal echoes Interrupt for the key at once; the image,
+// which loops for ever, must not then run on as if nothing had been
+// typed. (A Ctrl/C there used to be forgotten when the image began, and
+// TestConsoleTerminalKeys, which types its Ctrl/C as soon as it sees
+// RUN's echo, hung now and then on a busy host.)
+func TestConsoleKeyBeforeImage(t *testing.T) {
+	t.Parallel()
+
+	dir := consoleFiles(t)
+
+	proc := "$ WAIT 0:5:0\n$ WRITE SYS$OUTPUT \"AFTER THE WAIT\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "w.com"), []byte(proc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	proc = "$ RUN LOOP\n$ WRITE SYS$OUTPUT \"AFTER THE IMAGE\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "r.com"), []byte(proc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	g := startPTYCommand(t, asGovaxAt(t, t.TempDir(), dir))
+
+	g.expect("$ ")
+	g.typeLine("MACRO LOOP")
+	g.expect("$ ")
+	g.typeLine("LINK LOOP")
+	g.expect("$ ")
+
+	// The Return and the key in one write: the key is there before DCL
+	// has looked at the command.
+	g.typeKeys("RUN LOOP\r\x03")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+
+	// Ctrl/Y leaves the image at DCL's Ctrl/Y level. A RUN typed there
+	// ends the paused image and runs another, which a key typed with
+	// the RUN's Return stops as well. STOP ends the last.
+	g.typeKeys("RUN LOOP\r\x19")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+	g.typeKeys("RUN LOOP\r\x03")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+	g.typeKeys("RUN LOOP\r\x19")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+	g.typeLine("STOP")
+	g.expect("$ ")
+
+	// A WAIT ends for a key typed with its Return.
+	g.typeKeys("WAIT 0:5:0\r\x03")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+
+	// A procedure is at its Ctrl/Y level; a RUN typed there ends the
+	// procedure and runs, and a key typed with its Return stops it.
+	g.typeKeys("@W\r\x19")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+	g.typeKeys("RUN LOOP\r\x03")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+
+	// The same with the procedure's image paused beneath the level.
+	g.typeKeys("@R\r\x19")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+	g.typeKeys("RUN LOOP\r\x03")
+	g.expect(ptyInterrupt)
+	g.expect("$ ")
+
+	// A key typed at the prompt is the line's alone, and doesn't stop
+	// the command typed next.
+	g.typeKeys("HALF\x03")
+	g.expect("HALF\n" + ptyInterrupt + "$ ")
+	g.typeLine(`WRITE SYS$OUTPUT "AFTER"`)
+	g.expect("\nAFTER\n$ ")
+
+	g.typeLine("LOGOUT")
+
+	if status := g.exitStatus(); status != 0 {
+		t.Errorf("govax exited %d\n%s", status, g.text())
+	}
+
+	if strings.Contains(g.text(), "AFTER THE WAIT") || strings.Contains(g.text(), "AFTER THE IMAGE") {
+		t.Errorf("the procedure went on after a RUN at its Ctrl/Y level\n%s", g.text())
+	}
+}
+
 // TestConsoleTerminalKeys is single-user govax's keys at a terminal: the
 // editing keys, recall at $, DBG>, and ASM>, Ctrl/C and Ctrl/Y at the
 // prompt and in an image, a program's read with its one-line recall, a

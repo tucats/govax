@@ -65,7 +65,7 @@ reproduced; the "Findings" below replace the guess.
 | 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" (**test**: subtask 5's cause, output a case owes falling on either side of the next case's start) |
 | 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early (**test**: asked too late, after the procedure had finished) |
 | 8 | cmd/govax `TestProbeRunGovax` | No `MOUNT/SYSTEM` in either capture (**test**: the echo was there, split over two of the capture's lines) |
-| 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y |
+| 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y (**govax**: a Ctrl/C typed after RUN's Return and before the image began was echoed and then forgotten; at a session's terminal, Ctrl/Y too) |
 | 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait |
 | 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer |
 | 12 | webline `TestBrowserPasteCopy`, `TestBrowserPage` | The page asked too late whether it is pasting (**test**); a paste begun as the page connects loses its beginning (**govax**, the page's); Chrome slow to start (**harness**) |
@@ -541,6 +541,83 @@ capture's text (cmd/govax's `TestScriptRun`, multitest's script tests)
 type it before a WAIT, which is noted after the echo: their lines don't
 split.
 
+### Subtask 9: cmd/govax `TestConsoleTerminalKeys` (done 2026-12-27)
+
+**Verdict: govax.** An interrupt key the terminal had echoed was
+dropped, and the image it was typed at ran on. Under load a person at
+the terminal can meet it: the window is from the Return of the command
+to the image's first instruction, which a busy host stretches.
+
+*The failure.* "govax never wrote \"$ \"" after 30 s. FLAKY-TESTS.md
+said "at its HALF/Interrupt step", read from output cut short; the log
+of 2026-12-08 shows the step: `RUN LOOP`, then Ctrl/C, `Interrupt`
+echoed, and no prompt (the test's line 141). The Ctrl/Y step before it,
+the same but for the key, had passed.
+
+*Tried.* The test alone and with its package, 800 copies under hogs and
+stalls: none failed. A loop of some 50,000 Ctrl/C and Ctrl/Y keys typed
+at a looping image: no key lost. Then the timing was made by hand: the
+test types its key as soon as it has seen the echo of `RUN LOOP`, so on
+a slow host the key can arrive before the image has begun. `RUN LOOP`,
+Return, and Ctrl/C typed in one write: `Interrupt` echoed, the image
+looped for ever, every time.
+
+*Cause.* Single-user govax's console gives a Ctrl/C or Ctrl/Y typed
+when no prompt's read is armed to the engine at once
+(`consoleKeyRoute`), where it waits for the next `Step`. But a run that
+begins forgets a pending Ctrl/C (`Engine.BeginRun`), a rule made so
+that a Ctrl/C typed while nothing ran wouldn't stop the next command,
+and it took this key for one of those. A Ctrl/Y is kept there, which is
+why only the Ctrl/C step ever hung.
+
+*Fix.* The route knows what `BeginRun` can't: the key was typed after
+the command's line had ended. It gives the key to the engine *held*
+(`Engine.HoldAttentionKey`); `BeginRun` keeps a held key, and the run's
+first `Step` stops for it, after which it is a pending key like any
+other. A key still pending when the next prompt's read is armed is
+forgotten there, as before, so nothing reaches past its command.
+
+*Looked at (rule 4): the same key at a session's terminal.* Worse: both
+keys were lost. A session's key goes to its DCL
+(`sessionAttention`), which, with no image running yet, only notes it
+(`interrupted`); and reading the command's line cleared the note, since
+a key typed at the prompt has done all it does when the line is read.
+The key typed after the Return, noted before DCL had read the line, was
+cleared with it. And a key noted after the line was read but before the
+image was marked active was cleared when the command ended, the image
+never told. Now `noteInterrupt` marks a key typed when the driver had no
+read armed (`Terminal.KeyAtRead`) and the line was typed but not read
+(`Environment.TerminalLineTyped`, new); reading the line keeps a marked
+key; and an image that begins with a key noted has its Ctrl/Y AST
+queued at once (`yieldImage`). A WAIT typed with a key ends at once, and
+a procedure is at its Ctrl/Y level, by the paths that were there.
+
+*Looked at: a RUN typed at the Ctrl/Y level.* With an image paused, a
+RUN ends the paused image, runs it down, and then runs (a chained
+command). At a session, the Ctrl/Y level's loop cleared the note before
+and after each command; it keeps a marked key for a command that leaves
+the level to run an image. At the console, the engine's held key would
+have stopped the rundown, or been forgotten with the key that paused
+the image (`FinishInterrupt`); DCL takes it from the engine with the
+command (`Engine.TakeHeldAttention`, `chainedCommand.key`) and holds it
+again when the command begins.
+
+A RUN typed at a procedure's Ctrl/Y level runs after the procedures
+have stopped (`afterStop`); the held key goes with it the same way.
+Both tests below type one there, over a procedure's WAIT and over a
+procedure's image.
+
+*Tests.* cmd/govax's `TestConsoleKeyBeforeImage` (a real terminal: the
+Return and the key in one write, for Ctrl/C and Ctrl/Y, at command
+level 0 and at the Ctrl/Y level of an image and of a procedure, a
+WAIT, and a key at the prompt not reaching the next command);
+multitest's `TestSessionKeyBeforeCommand` (a session: the same); cpu's
+`TestEngineBeginRunKeepsHeldAttention` and
+`TestEngineTakeHeldAttention`. Each of the first two failed before its
+fix. 300 copies of the console's two tests and 200 of the session's
+under hogs passed, and the suites of cpu, dclshell, machine, debugger,
+corevms, console, multitest, sshline, webline, and cmd/govax.
+
 ### Subtask 12: webline `TestBrowserPasteCopy`, `TestBrowserPage` (done 2026-12-27)
 
 Three failures with three causes, one in each class but the host's.
@@ -709,3 +786,10 @@ full runs have gone without it.
 - **2026-12-27, subtask 8.** `TestProbeRunGovax`: the mount's echo split
   over two of the capture's lines by the next statement's note; the
   test counts it in what the session was sent.
+- **2026-12-27, subtask 9.** `TestConsoleTerminalKeys`: a fault of
+  govax's. A Ctrl/C typed after RUN's Return and before the image began
+  was echoed, then forgotten as the run began; the same key at a
+  session's terminal, and Ctrl/Y there, were lost in DCL's own notes.
+  Not reproduced by load, but by typing the Return and the key
+  together. Fixed in the engine (a held key), in a session's DCL, and
+  for a RUN typed at the Ctrl/Y level.

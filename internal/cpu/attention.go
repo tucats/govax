@@ -49,5 +49,10 @@ func (e *Engine) checkAttention() error {
 
 	e.stoppedBy = byte(key)
 
+	// A key held for this run (HoldAttentionKey) has now been seen by
+	// it, and from here on is pending as any other key is: the runs that
+	// follow (the image's rundown) forget it as they begin.
+	e.attentionKey.CompareAndSwap(key, key&^attentionHeld)
+
 	return ErrAttention
 }

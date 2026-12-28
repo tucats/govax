@@ -292,6 +292,42 @@ func (e *Engine) Attention() { e.AttentionKey(AttentionCtrlC) }
 // ask for an AST on either). Safe to call from any goroutine.
 func (e *Engine) AttentionKey(key byte) { e.attentionKey.Store(uint32(key)) }
 
+// attentionHeld marks a pending attention key as one the next run is to
+// see (HoldAttentionKey). It is a bit above the key's own eight in the
+// word that holds the key.
+const attentionHeld uint32 = 0x100
+
+// HoldAttentionKey is AttentionKey for a key typed for the command that
+// is about to run: BeginRun doesn't forget it, though it is a CTRL/C, and
+// the run stops at its first instruction.
+//
+// BeginRun forgets a CTRL/C that is pending because one typed while
+// nothing ran must not end the next command. But a key typed just after
+// a command's Return, before the command's image has begun, is meant for
+// that command. The terminal has echoed Interrupt for it. Forgotten, the
+// image would run on as if nothing had been typed. The front end that
+// knows the key came after the command's line ended (single-user govax's
+// console, internal/dclshell's consoleKeyRoute) holds it. Once a run has
+// seen the key (checkAttention) it is held no longer, and is forgotten
+// as any other. Safe to call from any goroutine.
+func (e *Engine) HoldAttentionKey(key byte) { e.attentionKey.Store(uint32(key) | attentionHeld) }
+
+// TakeHeldAttention takes back a key held for the run about to begin
+// (HoldAttentionKey) that no run has seen yet: it returns the key, which
+// is pending no longer, or 0 if no key is held. A command interpreter
+// whose command is put off (run after another image has been run down,
+// say) takes the key with the command, and holds it again when the
+// command begins, so that the runs in between neither see the key nor
+// forget it. Safe to call from any goroutine.
+func (e *Engine) TakeHeldAttention() byte {
+	key := e.attentionKey.Load()
+	if key&attentionHeld == 0 || !e.attentionKey.CompareAndSwap(key, 0) {
+		return 0
+	}
+
+	return byte(key)
+}
+
 // AttentionRequested reports whether Attention has been called since the
 // last BeginRun (and not taken by an AttentionHandler).
 func (e *Engine) AttentionRequested() bool { return e.attentionKey.Load() != 0 }
@@ -313,7 +349,8 @@ func (e *Engine) ClearAttention() {
 // ForgetCtrlC forgets a CTRL/C typed and not yet dealt with, keeping a
 // CTRL/Y: the command it interrupted is over, and it mustn't end the next
 // (a WAIT, which ends at a CTRL/C pending, would end at once). A CTRL/Y
-// is kept for the command loop, which ends govax for it. Safe to call
+// is kept for the command loop, which ends govax for it, and so is a
+// CTRL/C held for the run about to begin (HoldAttentionKey). Safe to call
 // from any goroutine.
 func (e *Engine) ForgetCtrlC() { e.attentionKey.CompareAndSwap(uint32(AttentionCtrlC), 0) }
 

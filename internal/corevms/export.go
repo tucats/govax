@@ -415,6 +415,36 @@ func (env *Environment) TerminalReadReady() bool {
 	return i == 0 && (lineReady(env.consoleReader(), src, term.queue[0].spec.maxLen, lineEnd) || term.queue[0].expired())
 }
 
+// TerminalLineTyped reports whether the line of env's line read of its
+// terminal has been typed and not yet taken: the read began and returned
+// ErrWait, its turn has come, and its line, ended, is there. Unlike
+// TerminalReadReady it is false when env has no read waiting. A command
+// interpreter asks it when an interrupt key comes, to tell a key typed
+// after the Return of a command line it hasn't read yet, which is that
+// command's, from one typed while the line was still being typed.
+func (env *Environment) TerminalLineTyped() bool {
+	term := env.terminal
+	if term == nil {
+		return false
+	}
+
+	src, ok := env.consoleIn().(TerminalSource)
+	if !ok {
+		return false
+	}
+
+	if i := slices.IndexFunc(term.queue, env.isSynchronousRead); i != 0 {
+		return false
+	}
+
+	// A read of single keys has no line.
+	if term.queue[0].spec.key {
+		return false
+	}
+
+	return lineReady(env.consoleReader(), src, term.queue[0].spec.maxLen, lineEnd)
+}
+
 // ClearPendingWait forgets the wait a read that returned ErrWait began,
 // for a caller that waits for it itself and runs no instructions (process
 // 1's DCL: TerminalReadReady), so that no later return to the machine

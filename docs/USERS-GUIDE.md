@@ -1216,6 +1216,9 @@ sessions that users log in to:
 | **Ctrl/Y** | Cancels the line being typed, and displays `Interrupt`. | Interrupts the program, and DCL displays its prompt with the program paused (see below). A command that DCL runs itself is interrupted, as by Ctrl/C. If the program has enabled a Ctrl/Y AST, the AST is delivered instead. In a command procedure, DCL handles Ctrl/Y; see [Ctrl/Y in procedures](#ctrly-in-procedures). |
 | **Ctrl/Z** | At the `$` prompt, displays `Exit` and prompts again. At `DBG>` it is the same as `EXIT`, and at `ASM>` the same as `.END`. | Signals end of file to the program's read operation (`RMS$_EOF`), and displays `Exit`. |
 
+A Ctrl/C or Ctrl/Y that you type after you press Return, before the
+command has started its program, interrupts that command.
+
 govax displays `Interrupt` and `Exit` in reverse video, as VMS does.
 Neither Ctrl/C nor Ctrl/Y ends govax: `LOGOUT` does. At the console of
 single-user govax, a second Ctrl/Y exits govax immediately if the first

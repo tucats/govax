@@ -368,7 +368,7 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 		cli.env.QueueCLIAST(cli.stub + cliStubControlY)
 
 	default:
-		cli.interrupted = true
+		cli.noteInterrupt(t)
 	}
 
 	return true
@@ -395,12 +395,32 @@ func (c *Interpreter) subprocessAttention(cli *subprocessCLI) bool {
 		cli.env.QueueCLIAST(cli.stub + cliStubControlY)
 
 	default:
-		cli.interrupted = true
+		cli.noteInterrupt(cli.env.Terminal())
 	}
 
 	c.forgetAttention()
 
 	return true
+}
+
+// noteInterrupt notes a Ctrl/C or Ctrl/Y typed at t while cli's DCL runs
+// no image: DCL is in a command of its own, or between commands, or at
+// its prompt. The command that is running acts on it (a WAIT ends), and
+// the note is forgotten when the command is done.
+//
+// A key typed at the prompt is forgotten when the line is read: the
+// terminal driver has started the line again, which is all the key does
+// there. But a key typed after the line's Return, when the driver had no
+// read armed any more (KeyAtRead false) and DCL had not yet taken the
+// line (TerminalLineTyped), is meant for the command on that line. The
+// terminal echoes Interrupt for it. It is marked (keyAhead) so that
+// reading the line keeps it.
+func (cli *subprocessCLI) noteInterrupt(t *corevms.Terminal) {
+	cli.interrupted = true
+
+	if t != nil && !t.KeyAtRead() && cli.env.TerminalLineTyped() {
+		cli.keyAhead = true
+	}
 }
 
 // imageInterrupted acts on a Ctrl/Y in cli's DCL that its AST
@@ -730,26 +750,46 @@ func (c *Interpreter) readControlY(prompt *controlYPrompt, level *commandLevel) 
 
 		// A subprocess's Ctrl/Y typed at this level does nothing more
 		// than end a WAIT typed here (subprocessAttention): one typed
-		// before the command, or during it, is forgotten.
+		// before the command, or during it, is forgotten. One typed
+		// after the command's Return, before the line was read
+		// (noteInterrupt's keyAhead), is the command's: it ends the
+		// WAIT, and if the command leaves this level to run an image,
+		// it stays noted and interrupts that image as it begins.
 		cli := c.subCLI
+
+		ahead := false
 		if cli != nil {
-			cli.interrupted = false
+			ahead, cli.keyAhead = cli.keyAhead, false
+
+			if !ahead {
+				cli.interrupted = false
+			}
 		}
 
 		err := dispatch(line)
 
-		if cli != nil {
+		if cli != nil && (!ahead || !errors.Is(err, errLeaveControlY)) {
 			cli.interrupted = false
 		}
 
 		switch {
 		case errors.Is(err, errLeaveControlY) && level == nil:
-			c.chained = &chainedCommand{text: line}
+			c.chained = &chainedCommand{text: line, key: c.heldKey()}
 
 			return false
 
 		case errors.Is(err, errLeaveControlY):
-			c.afterStop = func() error { return level.dispatch(line) }
+			// A key held for the command goes with it past the
+			// procedures' end and the image's rundown (heldKey).
+			key := c.heldKey()
+
+			c.afterStop = func() error {
+				if key != 0 && c.machine.Engine != nil {
+					c.machine.Engine.HoldAttentionKey(key)
+				}
+
+				return level.dispatch(line)
+			}
 			c.stopProcedures(procedureExit{status: c.status, cause: c.statusErr})
 			runDown()
 

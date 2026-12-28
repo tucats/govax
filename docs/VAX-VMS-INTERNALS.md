@@ -3908,6 +3908,32 @@ following, in order:
 At the `$ ` prompt of process 1, Ctrl/C and Ctrl/Y both cancel the line, as
 they do at the VMS prompt.
 
+**A key typed before the command starts.** A key can be typed after the
+Return of a command line and before the command has started its image. The
+terminal echoes Interrupt for that key, so the key belongs to that command,
+and the image must not run as if nothing had been typed. Two rules would
+otherwise lose the key. First, a run that begins forgets a pending Ctrl/C
+(`Engine.BeginRun`), so that a Ctrl/C typed while nothing ran does not stop
+the next command. Second, DCL forgets a key that was typed at its prompt
+when it reads the line, because the driver has already started the line
+again.
+
+The driver records whether a read was armed when the key was typed
+(`Terminal.KeyAtRead`). At the console of single-user govax, the route
+gives a key typed with no read armed to the engine as a *held* key
+(`Engine.HoldAttentionKey`). `BeginRun` keeps a held key, and the first
+`Step` of the run stops for it. A held key that is still pending when the
+next prompt arms its read is forgotten there. If the command was typed at
+the Ctrl/Y level and must wait for the paused image to end, DCL takes the
+held key from the engine (`Engine.TakeHeldAttention`) and holds it again
+when the command starts, so the rundown of the old image neither sees the
+key nor forgets it. The DCL of a session or a subprocess notes such a key
+as typed ahead (`noteInterrupt`, in `dclshell/dclcontroly.go`), when the
+driver had no read armed and the line was typed but not yet read
+(`Environment.TerminalLineTyped`). Reading the line keeps the note. A
+command that DCL performs itself, such as WAIT, then ends at once, and an
+image receives the Ctrl/Y AST as it starts.
+
 This section describes a key that is typed at the console. A key that is
 typed at the terminal of a session follows a path of its own, through the
 driver of that terminal to the DCL of the session (section 7.17).
@@ -4418,7 +4444,9 @@ USERS counts processes by these kinds, and never counts detached ones.
 **Interrupt keys at a terminal.** Ctrl/Y and Ctrl/C typed at a unit go to
 the ASTs enabled on channels to that unit, and otherwise to the DCL of the
 process that the terminal is attached to, which interrupts its command as
-the DCL of process 1 does (section 7.13). After SET CONTROL=T, Ctrl/T
+the DCL of process 1 does (section 7.13). A key typed after the Return of a
+command line, before DCL has read the line, interrupts that command
+(section 7.13). After SET CONTROL=T, Ctrl/T
 displays a status line for the process that the terminal is attached to
 (section 7.21).
 

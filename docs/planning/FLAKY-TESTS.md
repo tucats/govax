@@ -99,12 +99,24 @@ look needs the message more than anything.
 | `internal/console` `TestSubprocessControlY_noControl` | failed after 20.3 s; only the FAIL line was kept | 2026-12-19 | Passed alone ×3 in 1.6 s. Likely another Ctrl/Y timer race (see the patterns above). |
 | `internal/dclshr` `TestTypeSelection` | "TYPE [...]*.TXT/SINCE:" and "TYPE [...]*.TXT/MODIFIED/SINCE=TODAY:": TYPE.EXE typed nothing where Go's TYPE typed the three files (`selection_test.go:100`) | 2026-12-20 23:59 | A run across midnight (Phase 200 subtask 7): the files were made before 00:00 and one of the two systems read TODAY after it. Passed alone at 00:00:05. The two TYPEs may read the day from different clocks (the VAX's and the host's); a fix would make the files' dates and TODAY one clock's, or keep the test off midnight. Since 2026-12-23 a volume's file dates are the system's clock (`rms/volclock.go`), the first half of that fix; open until a run across midnight passes. |
 | `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
-| `cmd/govax` `TestConsoleTerminalKeys` | "govax never wrote \"$ \"" after 30 s, at its HALF/Interrupt step | 2026-12-13 | Phase 175 subtask 4. Passed alone in 1.7 s. |
 | `internal/sshline` `TestCloseLeavesSessions` | "read \"\", want \"still here\" in it" (`server_test.go:577`), after 0.13 s | 2026-12-27 | One of 60 copies of the whole package under `tools/flake` (Phase 208 subtask 3), before `forksafe`; none in 200 copies after. Never seen in a full run. Cause not known. |
 | `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
 
+- **`cmd/govax` `TestConsoleTerminalKeys`** ("govax never wrote \"$ \""
+  after 30 s, after `RUN LOOP` and Ctrl/C; 2026-12-08 and 2026-12-13;
+  the row here said "at its HALF/Interrupt step", which was a
+  misreading). govax's fault: the test types its Ctrl/C when it sees
+  RUN's echo, and on a slow host that is before the image has begun; a
+  run that begins forgot a pending Ctrl/C, so the key the terminal had
+  echoed did nothing. A key typed after a command's Return is now held
+  for the command (`Engine.HoldAttentionKey`), and a session's DCL keeps
+  one too, where both keys had been lost. Load didn't reproduce it; the
+  Return and the key typed together did, every time
+  (`TestConsoleKeyBeforeImage`, multitest's
+  `TestSessionKeyBeforeCommand`). Fixed 2026-12-27 (Phase 208 subtask
+  9).
 - **`cmd/govax` `TestProbeRunGovax`** ("keep true: 0 mounts, want 1",
   and "keep false"; 2026-12-19 to 2026-12-21). The test's fault: it
   counted the capture's lines that begin `| MOUNT/SYSTEM`, and on a
