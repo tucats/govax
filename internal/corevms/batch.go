@@ -327,6 +327,17 @@ func (env *Environment) startBatchJob(q *jobqueue.Queue, j *jobqueue.Job) uint32
 		return ssAbort
 	}
 
+	// A job that a remote process submitted is a remote job's login
+	// (remoteprivilege.go): refused for an account that the rules keep
+	// from remote logins.
+	if !j.Local {
+		if refusal := sys.remoteLoginRefusal(l.Record); refusal != nil {
+			return refusal.Status
+		}
+
+		l.RemoteJob = true
+	}
+
 	r := l.Record
 	log := batchLog(j, r)
 

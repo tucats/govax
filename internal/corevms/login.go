@@ -160,6 +160,11 @@ type Login struct {
 	// for an interactive one, that its terminal is over the network.
 	Interactive, Remote bool
 
+	// RemoteJob is a login that isn't at a remote terminal and is a
+	// remote job's all the same: a batch job that a remote process
+	// submitted (remoteprivilege.go).
+	RemoteJob bool
+
 	// Time is the login's time, in VMS time.
 	Time uint64
 
@@ -275,7 +280,9 @@ func vmsTime(t time.Time) uint64 {
 // (Sysgen.LoginQuotas, which lays the configured PQL parameters over
 // them); its rights, the environmental ones for the kind of login and
 // the identifiers the account holds; its login time and the facts
-// $GETJPI reports of the account (LastLogin).
+// $GETJPI reports of the account (LastLogin). A remote job's login in a
+// system with vax.multiuser.unprivileged set gets the privileges without
+// RemoteWithheld, the backstop of that key's refusal (remoteprivilege.go).
 func (env *Environment) LogIn(l *Login) {
 	p, r := env.Process, l.Record
 
@@ -286,9 +293,13 @@ func (env *Environment) LogIn(l *Login) {
 		env.Logicals.SetUIC(p.UIC)
 	}
 
-	p.AuthorizedPrivileges = uint64(r.Privileges)
-	p.ProcessPrivileges = uint64(r.DefaultPrivileges)
-	p.CurrentPrivileges = uint64(r.DefaultPrivileges)
+	// A remote job's login may go without the privileges that control
+	// the system (remoteprivilege.go).
+	authorized, defaults := env.withholdRemote(l, uint64(r.Privileges), uint64(r.DefaultPrivileges))
+
+	p.AuthorizedPrivileges = authorized
+	p.ProcessPrivileges = defaults
+	p.CurrentPrivileges = defaults
 	p.Priority, p.BasePriority, p.AuthorizedPriority = r.Priority, r.Priority, r.Priority
 
 	env.System.Sysgen.LoginQuotas(p, r.Quotas)

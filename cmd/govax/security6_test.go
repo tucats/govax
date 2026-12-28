@@ -2,9 +2,15 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/sshline"
+	"github.com/tucats/govax/internal/uaf"
 )
 
 // docs/SECURITY.md's sixth survey: the probes of its findings that are
@@ -109,5 +115,119 @@ func TestHoldsPassword(t *testing.T) {
 		if got := holdsPassword(line); got != want {
 			t.Errorf("holdsPassword(%q) = %v, want %v", line, got, want)
 		}
+	}
+}
+
+// security6Accounts is an authorization file with SYSTEM as it comes,
+// with no password, and the accounts given, each with the password
+// "secret": privileged ones as SYSTEM's record has them, every
+// privilege, and the others with the default record's two.
+func security6Accounts(t *testing.T, privileged, plain []string) *uaf.File {
+	t.Helper()
+
+	hash, err := uaf.HashPassword("secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f := uaf.Default()
+
+	add := func(name string, r uaf.Record) {
+		r.Username, r.Flags, r.Password, r.CLI = name, 0, hash, "DCL"
+		r.UIC = uaf.NewUIC(0o200, uint32(len(f.Accounts)+1))
+		f.Put(r)
+	}
+
+	for _, name := range privileged {
+		add(name, uaf.SystemRecord())
+	}
+
+	for _, name := range plain {
+		add(name, uaf.DefaultRecord())
+	}
+
+	return f
+}
+
+// TestSecurity6RemoteWarning: the listener's warning that no one may log
+// in remotely. With vax.multiuser.unprivileged true, a file whose only
+// accounts with passwords are privileged allows no remote login, and
+// the warning gives the key as the reason (finding S6-2).
+func TestSecurity6RemoteWarning(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	on := corevms.RemoteRules{Unprivileged: true, MaxSysGroup: 8}
+	off := corevms.RemoteRules{MaxSysGroup: 8}
+
+	none := security6Accounts(t, nil, nil)
+	manager := security6Accounts(t, []string{"MANAGER"}, nil)
+	both := security6Accounts(t, []string{"MANAGER"}, []string{"ALICE"})
+
+	for _, c := range []struct {
+		name  string
+		rules corevms.RemoteRules
+		file  *uaf.File
+		want  string
+	}{
+		{"no passwords", off, none, noRemoteWarning},
+		{"no passwords, the key", on, none, noRemoteWarning},
+		{"a privileged account", off, manager, ""},
+		{"a privileged account, the key", on, manager, noUnprivilegedWarning},
+		{"both kinds", off, both, ""},
+		{"both kinds, the key", on, both, ""},
+	} {
+		if got := remoteWarning(c.rules, c.file, now); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+
+	for _, line := range strings.Split(noUnprivilegedWarning, "\n") {
+		if len(line) > 80 {
+			t.Errorf("%d columns: %s", len(line), line)
+		}
+	}
+}
+
+// TestSecurity6UnprivilegedAuthenticator: the listeners' password check
+// under the key, as newChecker makes it. A privileged account is
+// refused with the right password, as a disabled one is, and the
+// refusal is counted in the account. An unprivileged account logs in.
+func TestSecurity6UnprivilegedAuthenticator(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "sysuaf.json")
+	if err := security6Accounts(t, []string{"MANAGER"}, []string{"ALICE"}).Save(path); err != nil {
+		t.Fatal(err)
+	}
+
+	on := authenticator(path, corevms.RemoteRules{Unprivileged: true, MaxSysGroup: 8}.Check)
+	off := authenticator(path, corevms.RemoteRules{MaxSysGroup: 8}.Check)
+
+	for _, c := range []struct {
+		name           string
+		check          func(username, password string) sshline.AuthResult
+		user, password string
+		want           sshline.AuthResult
+	}{
+		{"the key", on, "MANAGER", "secret", sshline.AuthRefused},
+		{"the key", on, "MANAGER", "wrong", sshline.AuthRefused},
+		{"the key", on, "ALICE", "secret", sshline.AuthOK},
+		{"the key", on, "ALICE", "wrong", sshline.AuthWrongPassword},
+		{"no key", off, "MANAGER", "secret", sshline.AuthOK},
+		{"no key", off, "ALICE", "secret", sshline.AuthOK},
+	} {
+		if got := c.check(c.user, c.password); got != c.want {
+			t.Errorf("%s, %s/%s: %d, want %d", c.name, c.user, c.password, got, c.want)
+		}
+	}
+
+	f, err := uaf.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r, _ := f.Find("MANAGER"); r == nil || r.LoginFailures != 2 {
+		t.Errorf("MANAGER's refusals weren't counted: %+v", r)
 	}
 }

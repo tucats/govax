@@ -138,7 +138,7 @@ func TestSecurity6OperatorText(t *testing.T) {
 	}
 
 	for _, where := range []struct{ name, text string }{{"the operator's terminal", operator}, {"the console's output", out}} {
-		if strings.ContainsAny(where.text, "\x1b\x9b") || strings.Contains(where.text, "\x07\x1b") {
+		if strings.Contains(where.text, "\x1b") || strings.Contains(where.text, "\x9b") {
 			t.Errorf("%s was sent an escape sequence:\n%q", where.name, where.text)
 		}
 	}
@@ -177,7 +177,7 @@ func TestSecurity6OperatorLog(t *testing.T) {
 	}
 
 	log := security1Output(op.Transcript(), "TYPE SYS$MANAGER:OPERATOR.LOG")
-	if !strings.Contains(log, "\n"+security6Clean+"\n"+security6Forged) || strings.ContainsAny(log, "\x1b\x9b\t") {
+	if !strings.Contains(log, "\n"+security6Clean+"\n"+security6Forged) || strings.ContainsAny(log, "\x1b\t") || strings.Contains(log, "\x9b") {
 		t.Errorf("OPERATOR.LOG:\n%q", log)
 	}
 }

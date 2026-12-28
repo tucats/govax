@@ -45,3 +45,31 @@ func TestStartWarnings(t *testing.T) {
 		}
 	}
 }
+
+// TestStartNotices: a system that listens with
+// vax.multiuser.unprivileged true tells the operator so, on 2 lines that
+// fit a terminal (docs/SECURITY.md, finding S6-2); any other system
+// says nothing.
+func TestStartNotices(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ listening, unprivileged bool }{{false, false}, {false, true}, {true, false}} {
+		if got := startNotices(c.listening, c.unprivileged); len(got) != 0 {
+			t.Errorf("startNotices(%v, %v) = %q, want none", c.listening, c.unprivileged, got)
+		}
+	}
+
+	got := startNotices(true, true)
+
+	want := "%GOVAX-I-UNPRIVILEGED, privileged accounts are refused remote logins\n" +
+		"-GOVAX-I-REASON, vax.multiuser.unprivileged is true"
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("startNotices(true, true) = %q, want %q", got, want)
+	}
+
+	for _, line := range strings.Split(got[0], "\n") {
+		if len(line) > 80 {
+			t.Errorf("%d columns: %s", len(line), line)
+		}
+	}
+}

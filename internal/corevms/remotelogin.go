@@ -121,11 +121,5 @@ func remoteAccount(r uaf.Record) bool {
 // can't be reached from the network until an account is given a
 // password, which its startup says (the author's request, 2026-12-06).
 func RemoteLoginPossible(f *uaf.File, now time.Time) bool {
-	for _, a := range f.Accounts {
-		if r, err := LoginRecord(f, a.Username, now); err == nil && remoteAccount(r) {
-			return true
-		}
-	}
-
-	return false
+	return RemoteRules{}.Possible(f, now)
 }

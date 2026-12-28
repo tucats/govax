@@ -582,6 +582,7 @@ func (m *Machine) newRTL() *corevms.Environment {
 	sys.SetSysgen(sysgenSettings(m.paging))
 	sys.HostRequiresSYSPRV = settings.GetBool(corevms.HostSYSPRVSetting)
 	sys.HostLocked = !settings.GetBool(corevms.MultiuserHostSetting)
+	sys.RemoteUnprivileged = settings.GetBool(corevms.MultiuserUnprivilegedSetting)
 	sys.FConfigRequiresSYSPRV = settings.GetBool(corevms.FConfigSYSPRVSetting)
 	sys.FConfigKeySet = settings.Exists(corevms.FConfigSYSPRVSetting)
 	sys.PrintHost = corevms.PrintHost{Settings: settings.Get, Runner: m.PrintRunner,

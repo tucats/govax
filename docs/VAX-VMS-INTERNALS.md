@@ -8166,6 +8166,37 @@ same status that a missing SYSPRV produces, so the user learns nothing more.
 Every path above reaches one of the two functions, so the lock needs no code
 of its own anywhere else.
 
+**Privileged accounts and remote logins.** The lock examines the process
+that asks for the host. It does not examine the files that a local process
+runs. A console login runs the procedure that `SYS$SYLOGIN` names and then
+the login procedure of the account, and each command runs an image from the
+system volume. A remote user who can change one of those files, or a logical
+name that finds one, therefore reaches the host at the next console login.
+The configuration key `vax.multiuser.unprivileged` closes that route, and
+the machine reads it into `System.RemoteUnprivileged`
+(`corevms/remoteprivilege.go`). When the key is true, the rule
+`RemoteRules.Refuses` refuses a remote login to 2 kinds of account. The
+first holds, authorized or by default, a privilege in the mask
+`RemoteWithheld`: the 13 privileges that the *Guide to System Security*
+places in the category "All", with GRPNAM and GRPPRV. The second has a UIC
+group of MAXSYSGROUP or lower, which gives system access to every file with
+no privilege. The rule is applied in 3 places:
+
+- The password check of the SSH and web listeners (`RemoteRules.Check`)
+  returns the same refusal as for a disabled account, at the same cost.
+- `StartInteractive` refuses a session of class `JobRemote` with
+  LGI$_RESTRICT.
+- `startBatchJob` refuses a job that a remote process submitted, and
+  `$CREPRC` refuses a detached LOGINOUT that a remote process runs.
+
+The login is refused, and not allowed without the privileges, because a
+remote session writes the files of its own account. The console login of
+the same account would then run them with every privilege that the account
+holds. As a second defense, `LogIn` removes the `RemoteWithheld` privileges
+from the authorized and default masks of every login of a remote job
+(`withholdRemote`), so `$SETPRV` can't enable one. A console login is never
+affected.
+
 ### 9.13 File access checks
 
 Every file and directory on a volume has a **security profile** in its

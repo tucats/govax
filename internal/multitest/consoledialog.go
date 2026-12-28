@@ -67,7 +67,7 @@ func (s *System) Checker() *breakin.Checker {
 
 	checker, err := breakin.New(breakin.Config{
 		Delay:               time.Millisecond,
-		Authenticate:        authenticate(path, corevms.CheckRemoteLogin),
+		Authenticate:        authenticate(path, sys.RemoteRules().Check),
 		ConsoleAuthenticate: authenticate(path, corevms.CheckConsoleLogin),
 		ConsoleExempt:       corevms.IsSystemAccount,
 		Rules: breakin.Rules{

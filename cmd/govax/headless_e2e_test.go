@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/uaf"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -450,5 +452,94 @@ func TestSecurity6StartupProcedureMode(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in the log:\n%s", want, text)
 		}
+	}
+}
+
+// TestSecurity6UnprivilegedListener is finding S6-2's key through a
+// whole govax: with vax.multiuser.unprivileged true, the SSH listener
+// refuses SYSTEM the right password, and the start says why no one may
+// log in. Without the key the same login is let in.
+func TestSecurity6UnprivilegedListener(t *testing.T) {
+	t.Parallel()
+
+	for _, unprivileged := range []bool{true, false} {
+		t.Run("unprivileged "+strconv.FormatBool(unprivileged), func(t *testing.T) {
+			t.Parallel()
+
+			// SYSTEM, the one account, with a password.
+			hash, err := uaf.HashPassword("secret")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			path := filepath.Join(t.TempDir(), "sysuaf.json")
+
+			f := uaf.Default()
+			if r, ok := f.Find("SYSTEM"); ok {
+				r.Password = hash
+			}
+
+			if err := f.Save(path); err != nil {
+				t.Fatal(err)
+			}
+
+			address := "127.0.0.1:" + strconv.Itoa(freePort(t))
+			cmd := withSettings(t, asGovax(t, "--multiuser", "--ssh", address, "--headless"), map[string]string{
+				"vax.authorization.file":             path,
+				corevms.MultiuserUnprivilegedSetting: strconv.FormatBool(unprivileged),
+			})
+
+			var out lockedBuffer
+
+			cmd.Stdout, cmd.Stderr = &out, &out
+
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+
+			done := make(chan error, 1)
+
+			go func() { done <- cmd.Wait() }()
+
+			t.Cleanup(func() {
+				_ = cmd.Process.Kill()
+				<-done
+			})
+
+			deadline := time.Now().Add(30 * time.Second)
+
+			for !strings.Contains(out.String(), "the system is up, with no console") {
+				if time.Now().After(deadline) {
+					t.Fatalf("govax never came up:\n%s", out.String())
+				}
+
+				time.Sleep(20 * time.Millisecond)
+			}
+
+			start := out.String()
+
+			for _, line := range []string{noUnprivilegedWarning, unprivilegedNotice} {
+				if got := strings.Contains(start, line); got != unprivileged {
+					t.Errorf("the start has %q: %v, want %v\n%s", line, got, unprivileged, start)
+				}
+			}
+
+			if strings.Contains(start, noRemoteWarning) {
+				t.Errorf("the start says that no account has a password:\n%s", start)
+			}
+
+			c, err := ssh.Dial("tcp", address, &ssh.ClientConfig{
+				User: "system", Auth: []ssh.AuthMethod{ssh.Password("secret")},
+				HostKeyCallback: ssh.InsecureIgnoreHostKey(), //nolint:gosec // the test's own govax
+				Timeout:         20 * time.Second,
+			})
+			if err == nil {
+				c.Close()
+			}
+
+			if refused := err != nil; refused != unprivileged {
+				t.Errorf("SYSTEM's login with the right password: refused %v (%v), want %v\n%s", refused, err, unprivileged, out.String())
+			}
+		})
 	}
 }

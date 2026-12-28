@@ -353,10 +353,10 @@ handler search round a chain of frames that never ends runs in parts
 (`maxUnwindFrames`), an AST ends by REI's rules (`cpu.REIAllows`), and
 DCL's Ctrl/Y AST can't be held back by the image (`corevms/ast.go`'s
 "The command interpreter's AST"). Subtask 6, the same day:
-SECURITY.md's Survey 7 (Appendix H), which finished the phase but for
-the author's hands-on check. Its "Where things stand" lists what is
-still open.
-PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
+SECURITY.md's Survey 7 (Appendix H), which finished the phase, with
+the author's hands-on check the same day. Its "Where things stand"
+lists what is still open.
+PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
 Before it came PL/I (Phases
@@ -417,9 +417,12 @@ entry), with its message, before moving on: the list of suspects to run to groun
   guide against the code, its nine findings found by reading and worked
   2026-12-28 (G.4's second table): seven fixed, S6-5 accepted with a start
   warning, and S6-2 (a privileged remote user reaching the host through what
-  a console session runs) open, its routes held as they are by multitest's
-  `TestSecurity6HostByLocalSession`, the choice of which to close the
-  author's; Survey 7 (Appendix H, 2026-12-28) is programs that damage
+  a console session runs) closed by an opt-in key and open by default: six
+  routes held as they are by multitest's `TestSecurity6HostByLocalSession`,
+  and `vax.multiuser.unprivileged` (`corevms/remoteprivilege.go`), which
+  refuses every privileged account its remote logins, held by
+  `TestSecurity6HostUnprivileged`; origin marks are PLAN.md's candidate
+  phase; Survey 7 (Appendix H, 2026-12-28) is programs that damage
   their own process (Phase 209's findings, nine fixed). Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
@@ -587,6 +590,12 @@ this is the map.
   process (`Job.remote`, `RemoteOrigin`: an SSH or web login and what
   it starts, batch jobs by `jobqueue.Job.Local`) is refused the host
   whatever its privileges. RMS's host context asks the same gate.
+  `remoteprivilege.go` is the key `vax.multiuser.unprivileged`
+  (SECURITY.md, S6-2): true refuses a remote job's login to an account
+  that holds a privilege in `RemoteWithheld` or a system group's UIC
+  (`RemoteRules.Refuses`, asked by the listeners' check,
+  `StartInteractive`, a batch job's start, and `$CREPRC`'s LOGINOUT). A
+  new way for a remote job to log in asks it too.
 - `internal/librtl` — LIBRTL's LIB$/STR$/OTS$/CVT$ routines as shims (`Routines`
   table; missing entries signal NOTIMPL). `internal/mthrtl` (MTHRTL), `internal/lbrrtl`
   (LBRSHR), `internal/securertl` (SECURESHR), `internal/mountrtl` (MOUNTSHR's

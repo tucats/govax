@@ -426,6 +426,16 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 			return nil, ssAbort
 		}
 
+		// A remote process's detached LOGINOUT is a remote job's login
+		// (remoteprivilege.go).
+		if env.RemoteOrigin() {
+			if refusal := env.System.remoteLoginRefusal(l.Record); refusal != nil {
+				return nil, refusal.Status
+			}
+
+			l.RemoteJob = true
+		}
+
 		login = l
 	}
 

@@ -898,6 +898,11 @@ of a multiuser system](#security-of-a-multiuser-system)):
 - **The host.** Leave `vax.multiuser.host` false, its default. Then no
   one who logs in with SSH or from a browser can reach your host files,
   even with SYSPRV.
+- **Privileged accounts.** Set `vax.multiuser.unprivileged` to true if
+  you can manage the system at the console. Privileged accounts, SYSTEM
+  included, then log in at the console only, and no remote user can
+  change what a console session runs (see [Privileged accounts and
+  remote logins](#privileged-accounts-and-remote-logins)).
 - **The host account.** Run govax as a host account of its own, never
   as root. A multiuser system refuses to start as root unless you give
   `--allow-root`.
@@ -2350,7 +2355,9 @@ can't log in over SSH:
 - an account flagged AUTOLOGIN;
 - an account whose CLI is not DCL;
 - an account that has expired, or that is flagged PWD_EXPIRED (see
-  "Password and account expiration" in [Accounts and logging in](#accounts-and-logging-in)).
+  "Password and account expiration" in [Accounts and logging in](#accounts-and-logging-in));
+- a privileged account, while `vax.multiuser.unprivileged` is true (see
+  [Privileged accounts and remote logins](#privileged-accounts-and-remote-logins)).
 
 A user whose password has expired can log in with it, and then must
 choose a new one at the session's terminal before the login continues.
@@ -2700,6 +2707,66 @@ A batch job has no terminal, so in a multiuser system its host programs
 run with no input, and their output goes to the job's log file. They
 never run at the console's terminal.
 
+#### Privileged accounts and remote logins
+
+The host's gate refuses the host to a remote process. It does not judge
+the files that a console session runs. A login at the console runs the
+system login procedure and then the login procedure of the account, and
+each command runs an image from the system volume, all with the host
+available. A remote user who can change one of those files, or a
+logical name that finds one, therefore has commands run with the host
+available at the next console login. Some privileges give a remote user
+that ability, and so does a UIC in a system group.
+
+To close this route, set `vax.multiuser.unprivileged` to true:
+
+```text
+$ govax config set vax.multiuser.unprivileged=true
+```
+
+govax then refuses a login with SSH or from a browser to every
+privileged account. An account is privileged when either of the
+following is true:
+
+- It holds one of these privileges, authorized or by default: `BYPASS`,
+  `CMEXEC`, `CMKRNL`, `DETACH` (`IMPERSONATE`), `DOWNGRADE`, `GRPNAM`,
+  `GRPPRV`, `LOG_IO`, `PFNMAP`, `PHY_IO`, `SETPRV`, `SHARE`, `SYSNAM`,
+  `SYSPRV`, or `UPGRADE`.
+- The group of its UIC is `MAXSYSGROUP` (8) or lower. SYSTEM, whose UIC
+  is [1,4], is such an account.
+
+The user sees the same refusal as for a wrong password ("User
+authorization failure" in a browser), and the failed login is counted
+in the account. A batch job that a remote user submits for a privileged
+account ends with `%LOGIN-F-RESTRICT, you are not authorized to login
+from this source`. Logins at the console are not affected.
+
+A system that listens reports the setting when it starts:
+
+```text
+%GOVAX-I-UNPRIVILEGED, privileged accounts are refused remote logins
+-GOVAX-I-REASON, vax.multiuser.unprivileged is true
+```
+
+When every account that has a password is privileged, the system
+reports that no one can log in remotely:
+
+```text
+%GOVAX-W-NOREMOTE, no account that has a password may log in remotely
+-GOVAX-I-REASON, vax.multiuser.unprivileged is true
+```
+
+When the key is true, you manage the system at the console. Give each
+person who needs both kinds of access 2 accounts: an account without
+these privileges for remote logins, and a privileged account for the
+console. Put the privileged account in a UIC group that no remote
+account shares. The other privileges, such as `OPER`, `TMPMBX`,
+`NETMBX`, and `GROUP`, do not affect remote logins.
+
+The key is false by default, which lets every account log in remotely
+with its privileges, as on VMS. [SECURITY.md](SECURITY.md), section 2.3,
+describes the routes in full.
+
 #### Security of a multiuser system
 
 Before you let other people log in, consider the following:
@@ -2721,6 +2788,12 @@ Before you let other people log in, consider the following:
   is false, as it is by default (see [Host programs and the host's
   gate](#host-programs-and-the-hosts-gate)). Leave it that way on a
   system that people outside can reach.
+- **A privileged remote account can still reach the host.** Such an
+  account can change the files and logical names that a console session
+  runs, and those run with the host available. Set
+  `vax.multiuser.unprivileged` to true to keep privileged accounts from
+  remote logins (see [Privileged accounts and remote
+  logins](#privileged-accounts-and-remote-logins)).
 - **SYSPRV is host access.** When `vax.multiuser.host` is true, a
   remote account that holds SYSPRV can read and write your host files,
   as the user govax runs as. Over SSH it can also run a host editor
@@ -2740,7 +2813,9 @@ Before you let other people log in, consider the following:
   tells you at its start of a setting that leaves it open:
   `%GOVAX-W-NOIDLE` while `vax.multiuser.idle` is 0,
   `%GOVAX-W-HOSTOPEN` while `vax.multiuser.host` is true, and
-  `%GOVAX-W-CAUSEOPEN` while `vax.messages.cause` is true.
+  `%GOVAX-W-CAUSEOPEN` while `vax.messages.cause` is true. It also
+  reports `%GOVAX-I-UNPRIVILEGED` while `vax.multiuser.unprivileged` is
+  true.
 - **The console belongs to the operator.** A user's program can't run
   console commands, write to the console, or halt the system: in a
   multiuser system those `XFC` functions are refused outside kernel
@@ -3218,6 +3293,7 @@ these keys. Its clock always follows the host's time, regardless of
 | `vax.multiuser.maxusers` | The largest number of users who can be logged in at once, not counting the console: a number from 1 to 176. At startup govax checks that the S0 region can hold a session for each of them and for the console (see [Making room for users](#making-room-for-users)). | 8 |
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `ssh_host_ed25519_key` in the root directory |
 | `vax.multiuser.host` | Whether users who log in with SSH or from a browser, and the processes and batch jobs they start, can use host files, host programs, and container files: when true, with `SYSPRV`, as at the console. When false, they can't whatever their privileges (see [Host programs and the host's gate](#host-programs-and-the-hosts-gate)). | false |
+| `vax.multiuser.unprivileged` | Whether privileged accounts are kept from remote logins. When true, govax refuses a login with SSH or from a browser to every account that holds a privilege that gives control of the system (`BYPASS`, `CMEXEC`, `CMKRNL`, `DETACH`, `DOWNGRADE`, `LOG_IO`, `PFNMAP`, `PHY_IO`, `SETPRV`, `SHARE`, `SYSNAM`, `SYSPRV`, `UPGRADE`) or of the logins of its UIC group (`GRPNAM`, `GRPPRV`), authorized or by default, and to every account whose UIC group is `MAXSYSGROUP` or lower, SYSTEM included. Such an account logs in at the console only (see [Privileged accounts and remote logins](#privileged-accounts-and-remote-logins)). | false |
 | `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit, and a multiuser system that listens warns of it at its start (`%GOVAX-W-NOIDLE`). | 0 |
 | `vax.multiuser.pending` | The most connections that each listener, SSH's and the web's, lets wait for a login at once, from 1 to 1000. One past it is closed at once; users already logged in are never affected. | 10 |
 | `vax.multiuser.pending.address` | The most of those from one address, or one IPv6 /64 network, which counts as one address, from 1 to 1000. Raise it when your users share an address. | 3 |

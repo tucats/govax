@@ -67,7 +67,9 @@ That refusal is not the whole boundary. Some privileges let a remote
 user change the files that the console sessions and the system start
 run, and those run with the host open. [Section 2.3](#23-privileged-users) lists them (finding
 S6-2). Treat an account that holds one of them as an account that can
-reach the host.
+reach the host. To close that route, set `vax.multiuser.unprivileged`
+to true. govax then refuses every remote login to such an account, and
+the account logs in at the console only.
 
 ### 1.2 Properties of govax that affect security
 
@@ -122,7 +124,8 @@ procedure and the images on the system volume, and the system start
 runs its startup procedures, all with the host open. A remote user who
 can change those files, or the names that find them, reaches the host
 when the operator next logs in or the system next starts ([section 2.3](#23-privileged-users),
-finding S6-2).
+finding S6-2). When the key `vax.multiuser.unprivileged` is true, govax
+refuses a remote login to every account that can make such a change.
 
 The lock covers host paths. The file **`containers.json`** in the root
 is the one way through it, one file at a time. When that list exists,
@@ -229,9 +232,9 @@ An attacker who can reach the listener ports can try the following:
   address (`vax.web.connections`, `vax.web.connections.address`). It
   closes a connection past a limit at once. It also ends a connection
   that sends no request within 10 seconds, is idle for 60 seconds, or
-  takes more than 30 seconds to read a reply. Four IPv4 addresses can
-  still keep every place full, and then the page does not load for
-  anyone else. Users who are already logged in are not affected
+  requires more than 30 seconds to read a reply. A client with 4 IPv4
+  addresses can still keep every place full, and then the page does not
+  load for anyone else. Users who are already logged in are not affected
   (finding S6-8). The remedy is a firewall or a reverse proxy that
   limits the connections from one address.
 
@@ -397,6 +400,7 @@ adds:
 | `SYSNAM` | The system logical names, executive-mode ones included, which name the procedures and images that every session runs (see below). |
 | `LOG_IO`, `PHY_IO` | The blocks of a mounted volume, including the system volume (see below). |
 | A UIC in the system group | No privilege, but the system category of every protection code. A group number of `vax.sysgen.maxsysgroup` (8) or lower writes the files of the system volume (see below). |
+| `GRPNAM`, `GRPPRV` | The logical names of the UIC group, and system access to the files of its members. Either privilege changes the procedures and images that another member of the group runs at a login (see below). |
 
 Give a remote account any of these only if you would trust its owner
 with what the table describes. `OPER` given to a remote account means
@@ -415,7 +419,7 @@ are local, and they run files that the VAX holds:
 A remote user who can change one of those files, or a name that finds
 one, has commands run with the host open at the operator's next login
 or at the next start. The following give that ability (finding S6-2,
-whose probes show the first 3 at an operator's login):
+which has a probe for 6 of these routes):
 
 - `SYSPRV` or `BYPASS`, which write the files of the system volume;
 - a UIC whose group is `vax.sysgen.maxsysgroup` (8) or lower, which
@@ -423,7 +427,70 @@ whose probes show the first 3 at an operator's login):
   at all;
 - `SYSNAM`, which redefines the system logical names;
 - `LOG_IO` or `PHY_IO`, which write the blocks of a mounted volume;
-- `CMKRNL`, `CMEXEC`, or `SETPRV`, which give all of the above.
+- `CMKRNL`, `CMEXEC`, or `SETPRV`, which give all of the above;
+- `GRPNAM`, which defines the logical names of a UIC group, when a
+  privileged account is in the same group;
+- `GRPPRV`, which writes the files of the members of a UIC group, when
+  a privileged account is in the same group.
+
+The 2 group privileges are routes for the following reasons. A login
+finds the logical names of its group before the system names, so a
+group definition of `SYS$SYLOGIN` or `SYS$SYSTEM` redirects the login
+of every member. The files of a member include the login procedure of
+that member.
+
+An account that holds any of these privileges, and that logs in both
+remotely and at the console, is a route of its own. A remote session
+writes the login procedure of its own account. The console login of the
+same account then runs that procedure with every privilege that the
+account holds.
+
+**The key that closes the indirect routes.** The key
+`vax.multiuser.unprivileged` closes all of these routes. When the key
+is true, govax refuses a login at an SSH or web terminal to every
+privileged account. An account is privileged when either of the
+following is true:
+
+- It holds, authorized or by default, one of the 13 privileges that
+  the *Guide to System Security* places in the category "All"
+  ("potential to control the system"), or one of the 2 group
+  privileges. The 13 privileges are `BYPASS`, `CMEXEC`, `CMKRNL`,
+  `DETACH` (`IMPERSONATE`), `DOWNGRADE`, `LOG_IO`, `PFNMAP`, `PHY_IO`,
+  `SETPRV`, `SHARE`, `SYSNAM`, `SYSPRV`, and `UPGRADE`. The 2 group
+  privileges are `GRPNAM` and `GRPPRV`.
+- The group of its UIC is the value of `vax.sysgen.maxsysgroup` (8 by
+  default) or lower. The SYSTEM account is such an account.
+
+The user who is refused receives the same refusal as for a wrong
+password ("User authorization failure" at a web terminal). govax counts
+and reports the failure in the same way as any other failed login. A
+batch job that a remote user submits for a privileged account ends with
+the status `LGI$_RESTRICT`, and `$CREPRC` returns the same status for a
+detached `LOGINOUT` that a remote process runs for one. A login at the
+console is not affected. A system that listens reports the setting at
+its start (`%GOVAX-I-UNPRIVILEGED`).
+
+govax refuses the login, and does not accept it with the privileges
+removed. A remote session would still write the files of its own
+account, and the console login of the same account would run them.
+
+The key has a cost. No one can administer the system remotely. The
+operator works at the console, and each person who needs both kinds of
+access has 2 accounts. For that reason the default is false. When the
+key is true, the following still require your care:
+
+- An image that you install with privileges grants them to every user
+  who runs it, remote users included.
+- An ACL that you write, or a protection code that you loosen, grants
+  the access that it specifies. Give no remote account write access to
+  a file that a privileged account runs.
+- The key refuses the 15 privileges above and no others. A remote
+  account keeps `OPER`, `READALL`, `VOLPRO`, `SECURITY`, `WORLD`, and
+  `SYSGBL`, with the abilities that the table above describes. No probe
+  examines a route to the host through `VOLPRO` or `SYSGBL`. Give
+  neither privilege to a remote account.
+- A privileged user who chooses to run a file that a remote user wrote
+  runs it with the host open.
 
 Every device has a security profile, as on VMS, which govax creates from
 the template of its class (`SHOW SECURITY/CLASS=SECURITY_CLASS DEVICE`).
@@ -503,6 +570,7 @@ reach.
 | Key | Default | Safe | The risk |
 | --- | --- | --- | --- |
 | `vax.multiuser.host` | false | **false** | True lets a remote user with `SYSPRV` read and write the host user's files and run host programs. A stolen password of such an account is then the host account. |
+| `vax.multiuser.unprivileged` | false | **true**, unless you administer the system remotely | False lets privileged accounts log in remotely. Such an account can change the files that the console sessions run, and so reach the host regardless of the value of `vax.multiuser.host` (S6-2, [section 2.3](#23-privileged-users)). True refuses those logins. |
 | `vax.sysprv.host` | false | (ignored: a multiuser system acts as if true) | In single-user govax, false lets every process use host files. A multiuser system always requires `SYSPRV`. |
 | `vax.sysprv.fconfig` | true in a multiuser system, false otherwise | **true** | False lets every user read the configuration, which names host paths, the editor and printer commands, and anything else in the profile (S1-10). |
 | `vax.multiuser.maxusers` | 8 | What your users need | One account with no `/MAXJOBS` can take every unit. |
@@ -611,7 +679,7 @@ These modes are those of macOS and Linux. Files on Windows have no such
 modes, and govax neither checks nor repairs them there. On Windows, the
 protection of these files is the access control list of the directory
 that holds them, which is yours to set (finding S6-7). A multiuser
-system on Windows reports at its start that it makes no check
+system on Windows reports at its start that it performs no check
 (`%GOVAX-I-NOMODECHECK`).
 
 ### 4.2 Threats to the files
@@ -678,8 +746,8 @@ displays the `chmod` command that corrects it.
 A mode states what accounts other than the owner may do, so the check
 also examines 2 more things (finding S6-6):
 
-- **The owner of each place.** A file or directory that belongs to
-  another host account is that account's to change, whatever its mode:
+- **The owner of each place.** Another host account can change a file
+  or directory that belongs to it, regardless of the mode:
 
   ```text
   %GOVAX-W-HOSTOWNER, /data/work.dsk belongs to another host account (user id 502), which may change it; make it this account's
@@ -821,6 +889,7 @@ start, and reports what else is open ([section 4.3](#43-permission-checks-at-sta
 
 ```sh
 govax config set vax.multiuser.host=false        # the default; leave it so
+govax config set vax.multiuser.unprivileged=true # privileged accounts log in at the console only
 govax config set vax.sysprv.fconfig=true         # a multiuser system's default
 govax config set vax.multiuser.idle=30
 govax config set vax.multiuser.maxusers=8        # what you need
@@ -832,9 +901,14 @@ more characters, `/PWDMINIMUM=12`, a `/MAXJOBS` of 1 or 2, and only the
 privileges that ordinary work needs (`TMPMBX` and `NETMBX`). Mark every
 account that you don't use `DISUSER`. Never give a remote account a
 privilege that [section 2.3](#23-privileged-users) lists (`SYSPRV`, `BYPASS`, `SYSNAM`,
-`CMKRNL`, `CMEXEC`, `SETPRV`, `LOG_IO`, `PHY_IO`, or `OPER`), or a UIC
-in the system group, unless its owner could be trusted with your host
-account. See
+`CMKRNL`, `CMEXEC`, `SETPRV`, `LOG_IO`, `PHY_IO`, `GRPNAM`, `GRPPRV`, or
+`OPER`), or a UIC in the system group, unless its owner could be
+trusted with your host account. When `vax.multiuser.unprivileged` is
+true (step 3), govax enforces this rule for every item in the list
+except `OPER`. Such an account, SYSTEM included, logs in at the console
+only. Give each person who needs both kinds of access 2 accounts, and
+put the privileged account in a UIC group that no remote account
+shares. See
 [Accounts for SSH users](USERS-GUIDE.md#accounts-for-ssh-users) in the
 user's guide.
 
@@ -897,6 +971,7 @@ while govax is stopped, and encrypt the backup.
 - [ ] govax runs as its own host account, not root.
 - [ ] `~/.govax` and the root are 0700; their files 0600.
 - [ ] `vax.multiuser.host` is false.
+- [ ] `vax.multiuser.unprivileged` is true, or every privileged account that logs in remotely belongs to someone you trust with the host account.
 - [ ] `vax.sysprv.fconfig` is true; `vax.multiuser.idle` is set.
 - [ ] Every account that can log in has a strong password; unused ones are `DISUSER`.
 - [ ] No remote account has a privilege from [section 2.3](#23-privileged-users), or a UIC in the system group, that it doesn't need.
@@ -1061,8 +1136,12 @@ an open or accepted finding in an appendix.
   `vax.multiuser.account.failures` (S1-9).
 - **A privileged remote account can reach the host.** The host lock
   stops the processes of the account, not the files that it plants for
-  a local session (S6-2). Give no remote account the privileges in
-  [section 2.3](#23-privileged-users).
+  a local session (S6-2). Set `vax.multiuser.unprivileged` to true, or
+  give no remote account the privileges in
+  [section 2.3](#23-privileged-users). When the key is true, the routes
+  that remain are the ones that you open. They are an image that you
+  install with privileges, an ACL that you write, and a file from a
+  remote user that a privileged user chooses to run.
 - **Users can put text in the operator messages and the headless log.**
   The text holds no control characters and begins no line of the log,
   but a rule that isn't anchored to the start of a line can still match
@@ -1113,7 +1192,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 7 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 7, and 1 closed by a key |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2438,7 +2517,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | # | Severity | Finding | Status |
 | --- | --- | --- | --- |
 | S6-1 | Medium | Operator messages carry a user's text unfiltered, to the operator's terminal and the headless log | Fixed |
-| S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, probed, guidance |
+| S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Closed by `vax.multiuser.unprivileged`; open by default, with guidance |
 | S6-3 | Low | An SSH client's window width has no upper bound | Fixed |
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Accepted, with a warning |
@@ -2481,13 +2560,14 @@ it.
   that it sends or logs (`opcomLines`). A tab becomes a space, and each
   other character of the C0 set, DEL, and the C1 set becomes `?`. The
   replacement is in OPCOM and not in `$SNDOPR`, because the text of a
-  request is not the only text that a user chooses: a MOUNT comment, a
-  process name, and a file name in a security alarm travel the same
-  way. A line feed remains a line break, as programs use it.
-- The headless log keeps one rule for whatever text it is given
-  (`logText`): each line of an event after the first begins with 4
-  spaces, and a control character is `?`. Only govax begins a line with
-  a time.
+  request is not the only text that a user chooses. A MOUNT comment, a
+  process name, and a file name in a security alarm reach the operator
+  in the same way. A line feed remains a line break, as programs use
+  it.
+- The headless log applies one rule to every text that it receives
+  (`logText`). Each line of an event after the first begins with 4
+  spaces, and a control character becomes `?`. Only govax begins a line
+  with a time.
 - A username in the events of the break-in Checker is one word
   (`breakin.SafeUsername` replaces spaces too). The work on this
   finding found that a client could state the username
@@ -2499,7 +2579,7 @@ user can write lines under the OPCOM banner that look like a second
 message. VMS allows the same. Whether the OPCOM of VMS replaces control
 characters is not confirmed (`docs/DEVIATIONS.md`).
 
-**S6-2. The host, by way of a local session (High, open).** The host
+**S6-2. The host, by way of a local session (High, closed by a key 2026-12-28, open by default).** The host
 lock refuses the host to a remote job's processes
 (`Environment.hostLocked`). It decides by the origin of the process
 that asks. It does not consider who wrote the file that a local process
@@ -2542,52 +2622,107 @@ console session's system login procedure and the system images only
 from files that the system volume's manifest still matches, and by
 telling the operator at a console login when one does not.
 *Probed 2026-12-28:* multitest's `TestSecurity6HostByLocalSession` has
-a probe for each of 3 routes. In each, a remote user is first refused a
-copy of a host file. The user then plants that copy command, the
-operator logs in at the console and enters nothing but LOGOUT, and the
-user reads the host file from a directory of the user's own. All 3
-routes work:
+a probe for each of 6 routes. In each probe, a remote user is first
+refused a copy of a host file. The user then plants that copy command.
+A second account logs in at the console and enters no command of its
+own. The host file is then in a directory that the remote user reads.
+All 6 routes work in a system with the default configuration:
 
-| Route | What the remote user holds | What the user changes |
-| --- | --- | --- |
-| The system login procedure | `SYSPRV` | A new version of `SYS$MANAGER:SYLOGIN.COM` |
-| The same file | A UIC in group 1, and no privilege | A new version of `SYS$MANAGER:SYLOGIN.COM` |
-| The name of the procedure | `SYSNAM` | `SYS$SYLOGIN`, defined to name a file of the user's own |
+| Route | What the remote user holds | What the user changes | Who logs in at the console |
+| --- | --- | --- | --- |
+| The system login procedure | `SYSPRV` | A new version of `SYS$MANAGER:SYLOGIN.COM` | SYSTEM |
+| The same file | A UIC in group 1, and no privilege | A new version of `SYS$MANAGER:SYLOGIN.COM` | SYSTEM |
+| The name of the procedure | `SYSNAM` | `SYS$SYLOGIN` in the system table, defined to name a file of the remote user | SYSTEM |
+| The login procedure of the account | Nothing that the remote session uses. The account is authorized `SYSPRV` | `LOGIN.COM` of its own account, which enables `SYSPRV` | The same account |
+| A group logical name | `GRPNAM` | `SYS$SYLOGIN` in the group table | An account of the same group that is authorized `SYSPRV` |
+| The login procedure of a group member | `GRPPRV` | `LOGIN.COM` of the other account | An account of the same group that is authorized `SYSPRV` |
 
-The probes assert that the routes work, because the finding is open.
-When a route is closed, its probe fails and is then reversed to hold
-the fix. `BYPASS`, `LOG_IO`, `PHY_IO`, and `CMKRNL` have no probe of
-their own, because each reaches the same files with more work. The
-images that the verbs run and the startup procedures have no probe
-either. They are files of the same volume with the same protection.
+The last 3 routes came from the work on the probes. The fourth route
+shows that a privileged account must not log in both remotely and at
+the console. An account with no privilege that does so reaches nothing,
+because a multiuser system requires `SYSPRV` for the host even at the
+console.
 
-*The decision that remains.* The routes are not faults in a check.
-They follow from 2 facts: the console session trusts the system volume,
-and these privileges mean on govax what they mean on VMS. Closing the
-login procedure alone would not help, because the operator's next
-command runs a verb from the grammar, or an image, that the same user
-can replace. The choices are these:
+`BYPASS`, `LOG_IO`, `PHY_IO`, and `CMKRNL` have no probe of their own,
+because each reaches the same files with more work. The images that the
+verbs run and the startup procedures have no probe either. They are
+files of the same volume with the same protection.
 
-1. **Record where a file came from.** A file that a remote job creates
-   or changes carries a mark, and a process that runs a marked
-   procedure or image has the host closed while it runs, as a remote
-   process has. The mark must survive in the volume, and a remote user
-   must not be able to remove it. This closes the routes through files
-   and names. It does not close `LOG_IO`, `PHY_IO`, or `CMKRNL`, which
-   write below the file system. It is the largest change, and it
-   changes what the volume stores.
-2. **Keep the host-reaching privileges from remote jobs.** A key makes
-   a remote login run without `SYSPRV`, `BYPASS`, `SYSNAM`, `LOG_IO`,
-   `PHY_IO`, `CMKRNL`, and the privileges that give them, and without
-   the system access of a system group. This closes every route. It
-   also ends remote administration, so it can't be the default.
-3. **Accept the routes, and say so each time.** The guide already
-   states that these privileges in a remote account are equal to the
-   host. A system that listens can also report at its start each
-   account that may log in remotely and holds one of them.
+*The choices.* The routes are not faults in a check. They follow from 2
+facts. The console session trusts the system volume. These privileges
+have the same meaning on govax as on VMS. Closing the login procedure
+alone would not help, because the next command of the operator runs a
+verb from the grammar, or an image, that the same user can replace. The
+choices were the following:
 
-Choice 3 is small and choice 2 is moderate, and they can be combined.
-Choice 1 is a phase of its own.
+1. **Record where a file came from.** A file or a logical name that a
+   remote job creates or changes carries a mark. The host is closed to
+   a process while it runs a marked procedure or image, as it is closed
+   to a remote process. The mark must survive in the volume, and a
+   remote user must not be able to remove it. This choice closes the
+   routes through files and names. It does not close `LOG_IO`,
+   `PHY_IO`, or `CMKRNL`, which write below the file system. It is the
+   largest change, and it changes the data that the volume stores.
+2. **Keep the accounts that hold these privileges from remote logins,
+   under a key.** This choice closes every route. It also ends remote
+   administration, so it can't be the default.
+3. **Accept the routes, and report them at each start.**
+
+*Decided and done 2026-12-28:* choice 2, as the key
+`vax.multiuser.unprivileged` ([section 2.3](#23-privileged-users)). Choice 1 is a candidate phase
+(`planning/PLAN.md`, "Origin marks"). The key is false by default, so
+the finding stays open for a system that does not set it.
+
+When the key is true, govax refuses a remote login to an account that
+holds any of 15 privileges, authorized or by default, or whose UIC
+group is `MAXSYSGROUP` or lower (`corevms/remoteprivilege.go`,
+`RemoteRules.Refuses`). The 15 privileges are the 13 privileges of the
+category "All" in the *Guide to System Security* (Appendix A of the
+OpenVMS VAX 6.0 edition), with `GRPNAM` and `GRPPRV`, which the fifth
+and sixth probes showed to be routes. The rule is applied in 3 places:
+
+- The password check of both listeners applies it
+  (`RemoteRules.Check`, from `newChecker` in `cmd/govax`). The refusal
+  has the same cost as any other refusal, and the client can't
+  distinguish it from one.
+- The start of a remote session applies it (`StartInteractive`), which
+  covers every way of starting a session.
+- The start of a batch job that a remote process submitted applies it,
+  and so does `$CREPRC` for a detached `LOGINOUT` of a remote process.
+  Each ends with `LGI$_RESTRICT`, the VMS condition for a login class
+  that an account may not use.
+
+As a second defense, `LogIn` removes the 15 privileges from the
+authorized and default masks of every login of a remote job
+(`withholdRemote`). At present, an account that holds one of them never
+reaches that code. The masking protects a login path that a later
+change adds without the refusal.
+
+An earlier form of the key admitted the account without the
+privileges. The fourth probe showed why that is not enough. The remote
+session writes the files of its own account, and the console login of
+the same account runs them with the privileges.
+
+*Tests:* multitest's `TestSecurity6HostUnprivileged` runs the 6 routes
+with the key true. Each remote login is refused with
+`LOGIN-F-RESTRICT`, and the console login fetches nothing. The test
+fails when the refusal is disabled.
+`TestSecurity6ConsoleKeepsPrivileges` verifies the logins that the key
+does not affect. An account with `OPER` logs in remotely and holds the
+privilege, and an account with `SYSPRV` enables the privilege at the
+console. In `corevms`, `TestRemoteWithheld`, `TestRemoteRules`,
+`TestLogInRemoteUnprivileged`, and `TestRemoteLoginRefusal` verify the
+rule. In `cmd/govax`, `TestSecurity6UnprivilegedListener` starts a
+whole govax and logs in over SSH. SYSTEM is refused with the correct
+password when the key is true, and is accepted when the key is false.
+`TestSecurity6UnprivilegedAuthenticator`, `TestSecurity6RemoteWarning`,
+and `TestStartNotices` verify the check and the messages at the start.
+
+*Not examined:* a route through `VOLPRO` or `SYSGBL`, which a remote
+account keeps when the key is true. The table and the access mode that
+the VMS login uses to translate `SYS$SYLOGIN` are not confirmed. govax
+translates the name in the same way as any file name, so it finds a
+group or job name before the system name.
 
 **S6-3. An SSH window's width (Low, fixed 2026-12-28).** A browser's
 terminal is held to 511 columns (`webline/line.go`, `maxColumns`). The
@@ -2605,10 +2740,10 @@ probe the widest window that remains.
 *Fixed:* the probe asked for a window of 4,000,000,000 columns by 70,000
 rows, at the login and by a window change. Nothing failed, so the
 severity stays Low. `$GETDVI` reported a width of -294967296, SHOW
-TERMINAL reported 10240, and the page length was 112, because each took
+TERMINAL reported 10240, and the page length was 112, because each used
 a different part of the number. HELP wrote its list of topics as one
 line. The SSH listener now holds a window to 511 columns by 255 rows
-(`windowSize`), and the terminal itself holds whatever size its line
+(`windowSize`). The terminal itself bounds the size that its line
 reports to the same limits (`corevms`, `boundSize`), so a line of any
 other kind is bounded too.
 
@@ -2737,10 +2872,11 @@ passed. The server now counts each connection from its accept
 (`webline/connlimit.go`), in all and by address (an IPv6 address by its
 /64 network), and closes one past a limit at once, with no reply. The
 limits are `vax.web.connections` (256) and `vax.web.connections.address`
-(64). A connection gives its place back when it closes, or when it
+(64). A connection returns its place when it closes, or when it
 becomes a terminal, because the pending limits and the terminal units
 count terminals. The connections of a proxy that `vax.web.proxy` names
-pass the limit by address, because they are its clients'. A reply has
+pass the limit by address, because they belong to the clients of the
+proxy. A reply has
 30 seconds to be written. The operator is told of a refused connection
 at most once a minute (`%GOVAX-W-WEBFULL`, with `--verbose` or in the
 log of a headless system).
@@ -2842,12 +2978,12 @@ The findings as they were worked:
 | --- | --- | --- | --- |
 | S6-4 | 2026-12-28 | SHOW EDITOR displays the host lines only to a process that `ConfigAllowed` allows (`dclcmd/edit.go`) | multitest's `TestSecurity6ShowEditor` |
 | S6-1 | 2026-12-28 | OPCOM replaces the control characters of every message (`corevms/opcom.go`, `opcomLines`); the headless log indents each line of an event after the first (`cmd/govax/headless.go`, `logText`); a reported username is one word (`breakin.SafeUsername`) | multitest's `TestSecurity6OperatorText`, `TestSecurity6OperatorLog`, `TestSecurity6HeadlessLog`; corevms's `TestOpcomLines`, `TestSndopr_controlCharacters`; cmd/govax's `TestLogText`, `TestEventLogLines`; breakin's `TestSafeUsername`, `TestCheckSafeUsername` |
-| S6-9 | 2026-12-28 | The history files leave out a command with a `/PASSWORD` value and every INQUIRE reply (`cmd/govax/history.go`, `holdsPassword`, `historyRecall.AddReply`; `dclshell/recall.go`, `ReplyRecall`) | cmd/govax's `TestSecurity6HistoryPasswords`, `TestSecurity6HistoryFileCleaned`, `TestHoldsPassword` |
+| S6-9 | 2026-12-28 | The history files omit a command with a `/PASSWORD` value and every INQUIRE reply (`cmd/govax/history.go`, `holdsPassword`, `historyRecall.AddReply`; `dclshell/recall.go`, `ReplyRecall`) | cmd/govax's `TestSecurity6HistoryPasswords`, `TestSecurity6HistoryFileCleaned`, `TestHoldsPassword` |
 | S6-5 | 2026-12-28 | Accepted. A system that listens warns at its start while `vax.messages.cause` is true (`cmd/govax/warnings.go`, `%GOVAX-W-CAUSEOPEN`) | cmd/govax's `TestStartWarnings` |
 | S6-6 | 2026-12-28 | The check at start covers the vault directory, the print queue directories, a host page file, and a host startup procedure; it reports another account's place (`%GOVAX-W-HOSTOWNER`) and a directory above a place that others may write (`%GOVAX-W-HOSTDIR`) (`cmd/govax/hostmodes.go`, `internal/hostowner`); a print queue directory of another account's is refused (`hostprint/names.go`) | cmd/govax's `TestSecurity6StartupProcedureMode`, `TestCheckHostDirectories`, `TestCheckHostOwners`, `TestHostModeTrees`, `TestHostStartupProcedure`, `TestPrintQueueDirectories`; hostowner's `TestOther`; hostprint's `TestQueueOwner` |
-| S6-7 | 2026-12-28 | On Windows the start reports `%GOVAX-I-NOMODECHECK` and makes no mode check (`cmd/govax/hostmodes.go`, `hostHasModes`), and a start that runs elevated is refused without `--allow-root` (`cmd/govax/asroot_windows.go`). Built for Windows, not run there. Access control lists are not examined | cmd/govax's `TestHostHasModes`, `TestCheckRunAsRoot` |
+| S6-7 | 2026-12-28 | On Windows the start reports `%GOVAX-I-NOMODECHECK` and performs no mode check (`cmd/govax/hostmodes.go`, `hostHasModes`), and a start that runs elevated is refused without `--allow-root` (`cmd/govax/asroot_windows.go`). Built for Windows, not run there. Access control lists are not examined | cmd/govax's `TestHostHasModes`, `TestCheckRunAsRoot` |
 | S6-8 | 2026-12-28 | The web server counts its connections that are not terminals, in all and by address, and closes one past a limit (`webline/connlimit.go`; `vax.web.connections`, `vax.web.connections.address`); a reply has 30 seconds (`WriteTimeout`); `%GOVAX-W-WEBFULL` | webline's `TestSecurity6Connections`, `TestSecurity6ConnectionsInAll`, `TestSecurity6TerminalNotCounted`, `TestSecurity6TerminalOverTLSNotCounted`, `TestSecurity6ReplyTimeLimit`; cmd/govax's `TestWebProblemLines` |
-| S6-2 | 2026-12-28 | Open. Probes written for 3 routes, each of which works. The choice of which routes to close remains | multitest's `TestSecurity6HostByLocalSession` |
+| S6-2 | 2026-12-28 | Probes for 6 routes, each of which works by default. The key `vax.multiuser.unprivileged` refuses a remote login to every privileged account, which closes all 6. The finding stays open for a system that leaves the key false. Origin marks are a candidate phase | multitest's `TestSecurity6HostByLocalSession`, `TestSecurity6HostUnprivileged`, and `TestSecurity6ConsoleKeepsPrivileges`; `corevms`'s `TestRemoteRules` and 3 more; `cmd/govax`'s `TestSecurity6UnprivilegedListener` and 3 more |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---

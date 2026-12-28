@@ -363,6 +363,15 @@ func (sys *System) StartInteractive(line Line, l *Login, class JobClass) (*Envir
 		return nil, errNoJobController
 	}
 
+	// A remote login the system's rules refuse (remoteprivilege.go). The
+	// listeners refuse it before this, at the password; this holds
+	// whatever starts a session.
+	if class == JobRemote {
+		if refusal := sys.remoteLoginRefusal(l.Record); refusal != nil {
+			return nil, refusal
+		}
+	}
+
 	if err := sys.checkLimits(l); err != nil {
 		return nil, err
 	}

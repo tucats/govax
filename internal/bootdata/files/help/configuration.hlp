@@ -329,6 +329,33 @@
                                      SYSPRV, as vax.sysprv.host
                                      describes.
 
+       vax.multiuser.unprivileged    True refuses a login at an SSH or
+                                     web terminal to every privileged
+                                     account.  An account is privileged
+                                     when it holds, authorized or by
+                                     default, a privilege that gives
+                                     control of the system (BYPASS,
+                                     CMEXEC, CMKRNL, DETACH, DOWNGRADE,
+                                     LOG_IO, PFNMAP, PHY_IO, SETPRV,
+                                     SHARE, SYSNAM, SYSPRV, UPGRADE) or
+                                     of the logins of its UIC group
+                                     (GRPNAM, GRPPRV).  An account is
+                                     also privileged when the group of
+                                     its UIC is MAXSYSGROUP or lower, as
+                                     the group of SYSTEM is.  The user
+                                     is told "User authorization
+                                     failure".  A batch job that a
+                                     remote user submits for such an
+                                     account ends with LOGIN-F-RESTRICT.
+                                     Such an account logs in at the
+                                     console only, so that no remote
+                                     user can change the files and
+                                     logical names that the console
+                                     sessions run with the host open.
+                                     False (the default) lets every
+                                     account log in remotely with its
+                                     privileges.
+
        vax.multiuser.idle           The number of minutes that the
                                      session of a user can be idle before
                                      its connection is closed and its

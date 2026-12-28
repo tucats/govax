@@ -244,6 +244,13 @@ type System struct {
 	// false, locks the host. It means nothing without remote logins.
 	HostLocked bool
 
+	// RemoteUnprivileged is the configuration key
+	// vax.multiuser.unprivileged (remoteprivilege.go): true refuses the
+	// remote login of an account that holds a privilege that controls
+	// the system, or whose UIC is in a system group.
+	// NewSystem leaves it false; the machine sets it from the key.
+	RemoteUnprivileged bool
+
 	// GovaxVersion is govax's build version ("1.3-1779"), for what names
 	// govax's own tools: a library LBR$OPEN creates names its librarian
 	// with it (buildver.Librarian), as LIBRARY/CREATE does. NewSystem

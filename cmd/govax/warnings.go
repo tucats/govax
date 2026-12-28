@@ -51,13 +51,37 @@ func startWarnings(listening bool, idle time.Duration, host, cause bool) []strin
 	return lines
 }
 
-// writeStartWarnings writes this run's startWarnings to out.
+// unprivilegedNotice tells the operator of a system that listens that
+// vax.multiuser.unprivileged is true (docs/SECURITY.md, finding S6-2).
+// It is no warning: the key is the stricter choice. It is said because a
+// refused account's user is told only "User authorization failure", as
+// for a wrong password, and the operator needs the reason.
+const unprivilegedNotice = "%GOVAX-I-UNPRIVILEGED, privileged accounts are refused remote logins\n" +
+	"-GOVAX-I-REASON, " + corevms.MultiuserUnprivilegedSetting + " is true"
+
+// startNotices are the informational lines for a system that listens,
+// after its warnings: unprivilegedNotice when unprivileged, the key's
+// value, is true.
+func startNotices(listening, unprivileged bool) []string {
+	if !listening || !unprivileged {
+		return nil
+	}
+
+	return []string{unprivilegedNotice}
+}
+
+// writeStartWarnings writes this run's startWarnings to out, and then
+// its startNotices.
 func writeStartWarnings(out io.Writer) {
 	listening := multiuser.listening()
 
 	host, cause := settings.GetBool(corevms.MultiuserHostSetting), settings.GetBool(vmserrors.CauseSetting)
 
 	for _, line := range startWarnings(listening, idleLimit(), host, cause) {
+		fmt.Fprintln(out, line)
+	}
+
+	for _, line := range startNotices(listening, settings.GetBool(corevms.MultiuserUnprivilegedSetting)) {
 		fmt.Fprintln(out, line)
 	}
 }

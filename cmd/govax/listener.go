@@ -59,6 +59,28 @@ func listenAddress(host string, port int) string {
 // request, 2026-12-06).
 const noRemoteWarning = "%GOVAX-W-NOREMOTE, no remote logins are permitted until remote accounts have passwords"
 
+// noUnprivilegedWarning is noRemoteWarning in a system that refuses
+// privileged accounts their remote logins (vax.multiuser.unprivileged,
+// docs/SECURITY.md's S6-2): accounts have passwords, and each of them
+// holds a privilege that controls the system or a system group's UIC.
+const noUnprivilegedWarning = "%GOVAX-W-NOREMOTE, no account that has a password may log in remotely\n" +
+	"-GOVAX-I-REASON, " + corevms.MultiuserUnprivilegedSetting + " is true"
+
+// remoteWarning is the listener's warning that no account may log in
+// remotely at now, from the authorization file f under the system's
+// rules: noRemoteWarning, noUnprivilegedWarning when the rules alone
+// keep every account out, or "" when an account may log in.
+func remoteWarning(rules corevms.RemoteRules, f *uaf.File, now time.Time) string {
+	switch {
+	case rules.Possible(f, now):
+		return ""
+	case corevms.RemoteLoginPossible(f, now):
+		return noUnprivilegedWarning
+	}
+
+	return noRemoteWarning
+}
+
 // alarmEvents are the "Auditable event" names of the listener's security
 // alarms (docs/planning/PHASE-150 - operators and users.md, Decision 13;
 // the names are govax's, unconfirmed).
@@ -81,7 +103,7 @@ func newChecker(sys *corevms.System, event func(string), alarms bool) (*breakin.
 	sg := sys.Sysgen
 
 	checker, err := breakin.New(breakin.Config{
-		Authenticate:        authenticator(sys.AuthorizationFile(), corevms.CheckRemoteLogin),
+		Authenticate:        authenticator(sys.AuthorizationFile(), sys.RemoteRules().Check),
 		ConsoleAuthenticate: authenticator(sys.AuthorizationFile(), corevms.CheckConsoleLogin),
 		ConsoleExempt:       corevms.IsSystemAccount,
 		Rules: breakin.Rules{
@@ -200,8 +222,10 @@ func startListener(sys *corevms.System, address string, checker *breakin.Checker
 	fmt.Fprintf(out, "%%GOVAX-I-LISTENING, listening for SSH logins at %s\n", l.Addr())
 	fmt.Fprintf(out, "-GOVAX-I-HOSTKEY, host key %s\n", key.Fingerprint)
 
-	if f, err := uaf.Load(sys.AuthorizationFile()); err == nil && !corevms.RemoteLoginPossible(f, time.Now()) {
-		_, _ = io.WriteString(out, noRemoteWarning+"\n")
+	if f, err := uaf.Load(sys.AuthorizationFile()); err == nil {
+		if warning := remoteWarning(sys.RemoteRules(), f, time.Now()); warning != "" {
+			_, _ = io.WriteString(out, warning+"\n")
+		}
 	}
 
 	ls := &listener{srv: srv, done: make(chan struct{})}
