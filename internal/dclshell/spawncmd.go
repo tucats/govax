@@ -329,8 +329,8 @@ func (c *Interpreter) spawnReturned(child *corevms.Environment) error {
 
 // spawnProcedurePage is where SPAWN writes its procedure and LIB$SPAWN's
 // arguments: two pages of the S0 pool, the system's own, allocated the
-// first time on each machine. (Not CONSOLE$SCRATCH, where RUN's driver
-// is: an image stopped mid-run may still return into it.)
+// first time on each machine. (Not the page of RUN's driver, in P1: an
+// image stopped mid-run may still return into it.)
 func (c *Interpreter) spawnProcedurePage() (uint32, error) {
 	if c.spawnPage == 0 {
 		page, err := c.RTL.AllocateS0(spawnPageBytes/512, 0, "console SPAWN")

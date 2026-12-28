@@ -1668,7 +1668,7 @@ sizes from STARTUP.COM, the result is:
 | `80023400`–`800235FF` | 1 | NA | a guard page |
 | `80023600`–`800245FF` | 8 | EW | the executive stack: ESP `800245FC` |
 | `80024600`–`80024DFF` | 4 | URKW | the interrupt stack: ISP `80024DFC` |
-| `80024E00`–`80024FFF` | 1 | URKW | `CONSOLE$SCRATCH`, where RUN builds the procedure that starts an image (section 11) |
+| `80024E00`–`80024FFF` | 1 | URKW | `CONSOLE$SCRATCH`, a page for code that is built by hand. govax itself keeps nothing there |
 | `80025000`–`800251FF` | 1 | URKW | the first page of shim stubs (section 10) |
 | `80025200`–`800253FF` | 1 | URKW | the system control block: SCBB `00025200` |
 | `80025400`–`800263FF` | 8 | UW | the string pool: string literals that the console and debugger turn into descriptors (KW, cleared and unused, in a multiuser system) |
@@ -1690,6 +1690,7 @@ The other 2 stacks are in P1, as on VMS, where each process has its own
 | below `7FE00000` | the size that the image asks for | UW, user | the user stack: USP `7FE00000` |
 | `7FFE9600`–`7FFE97FF` | 1 | KR, kernel | a guard page |
 | `7FFE9800`–`7FFED7FF` | 32 | URSW, supervisor | the supervisor stack: SSP `7FFED800` |
+| `7FFEDC00`–`7FFEDDFF` | 1 | URKW, kernel | the image driver: the procedure that starts the image of the process (section 11) |
 | `7FFEDE00` up | | URKW, kernel | the P1 system service vector (section 10) |
 
 The supervisor stack is the stack of the command interpreter, which on VMS
@@ -1703,6 +1704,20 @@ program can therefore read the stack of its command interpreter, but cannot
 write it, protect it, or delete it. SSP starts at the high end of the stack,
 not at its last longword: a push subtracts first. `docs/MODE-STACKS.md` has
 the details.
+
+The page below the vector holds the *image driver*, the short procedure that
+RUN writes to start an image (section 11). The driver stays in use while the
+image runs, because the first frame of the image returns into it. Each
+process therefore needs a driver of its own, and each process has one at the
+same address, `7FFEDC00` (`corevms.ImageDriverPage`), in its own P1. No
+process can reach the driver of another process. Every mode can read the
+page, because the image executes the driver in user mode. Only kernel mode
+can write the page, and kernel mode owns it, so the same services refuse it
+with SS$_PAGOWNVIO. A program can therefore read its driver, but cannot
+change it or delete it. The page is a demand-zero page that exists from the
+creation of the address space. It receives a frame at the first RUN of the
+process, and it is released with the address space. VMS has no such page:
+its command interpreter, whose code is also in P1, calls the image.
 
 The S0 pool (`corevms/s0pool.go`) supplies the system-space structures of
 every later process: its page tables, its kernel and executive
@@ -9495,8 +9510,9 @@ for it, when the CPU is on the interrupt stack, or when there is no
 ### 10.8 Image exit
 
 RUN doesn't call an image's main routine directly. It writes a small
-procedure, the *IMAGE$INIT driver* (`buildDriver`, `machine/run.go`), and
-the image starts at that procedure. Section 11 describes the rest of what
+procedure, the *IMAGE$INIT driver* (`buildDriver`, `machine/run.go`), in the
+driver page of the P1 of the process (section 5.5), and the image starts at
+that procedure. Section 11 describes the rest of what
 RUN does. The driver is as follows:
 
 ```text
@@ -10737,24 +10753,26 @@ changes the protection of a section after its fixups. Last, the file of the
 main image becomes the `JPI$_IMAGNAME` of the process.
 
 **The driver.** RUN doesn't call the main routine itself. It calls a small
-procedure that it writes at `CONSOLE$SCRATCH+8`, the IMAGE$INIT driver
-(section 10.8). For `HELLO.EXE`, a MACRO program that is linked with
-traceback, `EXAMINE/INSTRUCTION` showed the following:
+procedure, the IMAGE$INIT driver (section 10.8). RUN writes the driver at
+`7FFEDC00`, the driver page of the P1 of the process
+(`corevms.ImageDriverPage`, section 5.5). Every process has its driver at
+that address, each in its own P1. For `HELLO.EXE`, a MACRO program that is
+linked with traceback, `EXAMINE/INSTRUCTION` showed the following:
 
 ```text
-80024E08:       0000
-80024E0A:       MOVL     I^#80028520,(FP)
-80024E11:       CLRL     R0
-80024E13:       PUSHL    I^#00000000
-80024E19:       PUSHL    I^#010000A8
-80024E1F:       PUSHL    I^#00000000
-80024E25:       PUSHL    I^#00000000
-80024E2B:       PUSHL    I^#00000000
-80024E31:       PUSHL    I^#80024E50
-80024E37:       CALLS    I^#00000006,@#HELLO
-80024E42:       PUSHL    R0
-80024E44:       CALLS    I^#00000001,@#SYS$EXIT
-80024E4F:       RET
+7FFEDC00:       0000
+7FFEDC02:       MOVL     I^#80028520,(FP)
+7FFEDC09:       CLRL     R0
+7FFEDC0B:       PUSHL    I^#00000000
+7FFEDC11:       PUSHL    I^#010000A8
+7FFEDC17:       PUSHL    I^#00000000
+7FFEDC1D:       PUSHL    I^#00000000
+7FFEDC23:       PUSHL    I^#00000000
+7FFEDC29:       PUSHL    I^#7FFEDC48
+7FFEDC2F:       CALLS    I^#00000006,@#HELLO
+7FFEDC3A:       PUSHL    R0
+7FFEDC3C:       CALLS    I^#00000001,@#SYS$EXIT
+7FFEDC47:       RET
 ```
 
 The first word is the entry mask, which saves no registers. The `MOVL` puts
@@ -10815,9 +10833,9 @@ the stack pointer of the console stays in SSP. At the first instruction of
 7FDFFFBC:       20000000    the entry mask and PSW; bit 29 says CALLS
 7FDFFFC0:       7FDFFFFC    saved AP
 7FDFFFC4:       7FDFFFE8    saved FP: the driver's frame
-7FDFFFC8:       80024E42    saved PC: in the driver
+7FDFFFC8:       7FFEDC3A    saved PC: in the driver
 7FDFFFCC:       00000006    HELLO's argument count
-7FDFFFD0:       80024E50    the transfer address list
+7FDFFFD0:       7FFEDC48    the transfer address list
 7FDFFFD4:       00000000    the CLI's callback routine
 7FDFFFD8:       00000000    the image header
 7FDFFFDC:       00000000    the image file's information
@@ -10827,7 +10845,7 @@ the stack pointer of the console stays in SSP. At the first instruction of
 7FDFFFEC:       00000000
 7FDFFFF0:       00000000    saved AP
 7FDFFFF4:       00000000    saved FP: the chain of frames ends here
-7FDFFFF8:       80024E42    saved PC: the driver's call of SYS$EXIT
+7FDFFFF8:       7FFEDC3A    saved PC: the driver's call of SYS$EXIT
 7FDFFFFC:       00000000    the driver's argument count
 ```
 
@@ -10847,11 +10865,12 @@ console. The last RET of the driver, or the unwinding that `$EXIT` does
 
 **Other processes.** A process that `$CREPRC` creates activates its image in
 the same way when it first runs (`ActivateCreatedImage`). The image goes
-into the P0 of that process. The driver is in an S0 pool page that belongs
-to the process, not in the console's scratch page. The image starts in the
-same way, as a change to user mode on a frame whose saved FP is 0 (section
-10.8). For a process that is created to hibernate, the driver calls `$HIBER`
-before the main routine (section 7.10).
+into the P0 of that process. The driver is in the driver page of the P1 of
+that process, at the same address as the driver of process 1 and in a
+different page. The image starts in the same way, as a change to user mode
+on a frame whose saved FP is 0 (section 10.8). For a process that is created
+to hibernate, the driver calls `$HIBER` before the main routine (section
+7.10).
 
 **An image activated later.** A running program can activate a shareable
 image itself. `LIB$FIND_IMAGE_SYMBOL` accepts a file name and a symbol, and

@@ -304,6 +304,10 @@ const (
 	// VMS's CLI$_UNKVERB.
 	CLI_UNKVERB = CLIFacility<<FacilityPosition | cliUnkverb<<MessagePosition | StatusError
 
+	// Among these, CLI_NOSCRATCH was RUN's error when VMINIT hadn't made
+	// the scratch page that held process 1's image driver. The driver is
+	// in P1 now, and nothing signals the message. It keeps its place so
+	// that the messages after it keep their values.
 	CLI_BADREG          = CLIFacility<<FacilityPosition | cliBadReg<<MessagePosition | StatusError
 	CLI_DISASM          = CLIFacility<<FacilityPosition | cliDisasm<<MessagePosition | StatusError
 	CLI_ACTIVATE        = CLIFacility<<FacilityPosition | cliActivate<<MessagePosition | StatusError

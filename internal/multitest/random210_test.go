@@ -475,11 +475,12 @@ const (
 	random210Handler = "^X7FFED7F0"
 )
 
-// random210Places are addresses in and round the supervisor stack, for
-// the ends of a range.
+// random210Places are addresses in and round the supervisor stack and
+// the image driver's page above it (7FFEDC00), for the ends of a range.
 var random210Places = []string{
 	"^X7FFE9400", "^X7FFE9600", "^X7FFE97FF", "^X7FFE9800", "^X7FFEB000", "^X7FFED600",
-	random210Block, "^X7FFED7FF", "^X7FFED800", "^X7FFEDFFF", "^X7FE00000", "^X7FFFFFFF",
+	random210Block, "^X7FFED7FF", "^X7FFED800", "^X7FFEDC00", "^X7FFEDDFF", "^X7FFEDFFF",
+	"^X7FE00000", "^X7FFFFFFF",
 }
 
 // random210Program is program n's MACRO source, and whether the program

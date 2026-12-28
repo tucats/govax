@@ -21,7 +21,9 @@ import (
 // the pages touched are valid) its never-run code is still in its
 // section; at its second, after 40 array pages through a 30-page working
 // set, the array's pages are valid and in transition on the modified
-// list, all backed by the page file.
+// list, all backed by the page file. (27 of them are valid: the image's
+// code, its fixups, and the page of P1 that holds its driver are in the
+// working set too.)
 func TestShowImageFull_mapped(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -74,7 +76,7 @@ func TestShowImageFull_mapped(t *testing.T) {
 	second := show()
 
 	for _, want := range []string{
-		"                  pages: 28 valid, 12 in transition (on the modified list)\n",
+		"                  pages: 27 valid, 13 in transition (on the modified list)\n",
 		"                  in memory: 40 backed by the page file\n",
 	} {
 		if !strings.Contains(second, want) {

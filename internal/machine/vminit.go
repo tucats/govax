@@ -306,22 +306,20 @@ func (m *Machine) VMInitPaging(paging bool, p0Pages, p1Pages, s0Pages, kspPages,
 	psl.SetPrvMod(registers.User)
 	m.CPU.SetPSL(psl)
 
-	// The console scratch page: a single S0 page reserved for synthesizing
-	// small code sequences directly (no assembler needed -- see Phase 13's
-	// RUN command, which builds its IMAGE$INIT driver procedure here),
-	// matching console_vminit_dcl's own CONSOLE$SCRATCH symbol -- ported
-	// now that Phase 13 gives it a real consumer (see this file's earlier
-	// doc comment on why it wasn't ported at Phase 08).
+	// The console scratch page: a single S0 page for small code sequences
+	// that are built by hand, with no assembler, as tests of the machine
+	// build them. Nothing of govax's own uses it. RUN's IMAGE$INIT driver
+	// was here once, for process 1; every process's driver is now in a
+	// page of its own P1 (corevms.ImageDriverPage).
 	scratch := 0x80000000 + paddr
 	m.Symbols.Set("CONSOLE$SCRATCH", scratch, SymbolSystem)
 
 	paddr += 512
 
 	// A second, dedicated page for Phase 13's synthesized SHIM$ stubs
-	// (shim.go's ensureShims): unlike CONSOLE$SCRATCH, which RUN reuses
-	// and overwrites on every invocation for its transient IMAGE$INIT
-	// driver, these stubs must stay valid for the life of the process once
-	// a G^ fixup resolves to one -- matching the real system's kernel.asm
+	// (shim.go's ensureShims): unlike CONSOLE$SCRATCH, which is anyone's
+	// to write over, these stubs must stay valid for the life of the
+	// process once a G^ fixup resolves to one -- matching the real system's kernel.asm
 	// boot assembly writing its `.shim` table into the running microkernel
 	// image itself, not into the interactive scratch area. Tracked
 	// internally (shimBase) rather than as a named VAX symbol: nothing in

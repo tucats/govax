@@ -38,14 +38,6 @@ type ImageProcess struct {
 	// names mean.
 	symbols map[string]uint32
 
-	// driver is the address of the page holding the process's IMAGE$INIT
-	// driver: a pool page of its own, allocated the first time it's
-	// needed. Zero for process 1, whose driver is at CONSOLE$SCRATCH+8.
-	// Each process needs its own because the driver stays on the
-	// process's call stack while its image runs: the image returns into
-	// the driver's $EXIT call.
-	driver uint32
-
 	// exitCall is the address, in the driver that buildDriver last
 	// made, of the instructions that call $EXIT with R0. A frame that
 	// an image is started on returns there (Machine.Run). Zero when the

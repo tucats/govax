@@ -216,7 +216,7 @@ func (d *Debugger) showImage(full bool) error {
 //	file DUA0:[000000]IMAP.EXE;1, mapped
 //	section       start     end       pages  prot  backing store
 //	demand zero   00000400  000053FF     40  ALL   page file
-//	              pages: 28 valid, 12 in transition (on the modified list)
+//	              pages: 27 valid, 13 in transition (on the modified list)
 //	              in memory: 40 backed by the page file
 //	read-only     00005400  00005DFF      5  UR    image file from VBN 3 (section 1)
 //	              pages: 1 valid, 4 in transition (on the free list)

@@ -438,8 +438,8 @@ func recallLoop(hiber, addr uint32) []byte {
 	return append([]byte{0xE9, 0x50, byte(len(body))}, body...)
 }
 
-// BuildImageInitDriver writes a small procedure in p's driver page (for
-// process 1, at CONSOLE$SCRATCH+8; see ImageProcess.driver) (an
+// BuildImageInitDriver writes a small procedure in p's driver page, in
+// the process's own P1 (corevms.ImageDriverPage; see driverAddress) (an
 // empty entry mask, a MOVL of the traceback handler into its frame for
 // an image linked with traceback, then a CALLS of each image's
 // initialization routine (initTransfers) if runInits, then a final CALLS
@@ -644,18 +644,10 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 
 	code = append(code, data...)
 
-	// Process 1's driver starts 8 bytes into its page, and the next page
-	// holds the shim stubs; another process's has its page to itself, and
-	// its last bytes hold the instructions that the image's first frame
-	// returns to (driverReturn).
-	room := 512
-	if p.env == nil {
-		room -= 8
-	} else {
-		room = corevms.ImageDriverReturn
-	}
-
-	if len(code) > room {
+	// The driver has its page to itself, but for the page's last bytes,
+	// which hold the instructions that the image's first frame returns
+	// to (driverReturn).
+	if room := corevms.ImageDriverReturn; len(code) > room {
 		return 0, false, fmt.Errorf("console: the IMAGE$INIT driver needs %d bytes, more than its page's %d", len(code), room)
 	}
 
@@ -663,7 +655,7 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		return 0, false, err
 	}
 
-	if exit, ok := p.p1Stub("SYS$EXIT"); ok && p.env != nil {
+	if exit, ok := p.p1Stub("SYS$EXIT"); ok {
 		if err := p.storeBytes(driverAddr+corevms.ImageDriverReturn, driverReturn(exit)); err != nil {
 			return 0, false, err
 		}
@@ -720,31 +712,25 @@ func legacyStartupStub(img *vmsimage.Image, data []byte, va uint32) bool {
 
 const tracebackHandler = "EXE$TRACEBACK"
 
-// driverAddress is where p's IMAGE$INIT driver goes. Process 1's is
-// CONSOLE$SCRATCH+8, where it has always been. Another process's is a
-// pool page of its own, allocated the first time and freed with the
-// process; S0, so kernel mode alone may write it, and every mode may read
-// (and so run) it.
+// driverAddress is where p's IMAGE$INIT driver goes: the image driver's
+// page of the process's own P1 (corevms.ImageDriverPage), the same
+// address in every process. The driver stays in use while the image
+// runs, since the image's first frame returns into it, so each process
+// needs one of its own, and P1 is each process's own. The page is part
+// of every address space from the start: every mode may read it, and so
+// run it, and kernel mode alone may write it. It goes with the address
+// space when the process is deleted.
+//
+// A P1 too small to hold the page (INITIALIZE/MEMORY with a small /P1)
+// has no place for a driver, and RUN fails with CLI_P1TOOSMALL, as
+// VMINIT refuses a P1 too small for what else it holds.
 func (p *ImageProcess) driverAddress() (uint32, error) {
-	if p.env == nil {
-		base, found := p.m.Symbols.Get("CONSOLE$SCRATCH")
-		if !found {
-			return 0, vmserrors.New(vmserrors.CLI_NOSCRATCH)
-		}
-
-		return base + 8, nil
+	// A P1 table that doesn't reach the page has no entry for it.
+	if _, err := p.m.Mem.LookupPTEIn(p.m.CPU, p.space(), corevms.ImageDriverPage); err != nil {
+		return 0, vmserrors.New(vmserrors.CLI_P1TOOSMALL)
 	}
 
-	if p.driver == 0 {
-		page, err := p.env.AllocateS0(1, p.env.Process.PID, "IMAGE$INIT driver")
-		if err != nil {
-			return 0, err
-		}
-
-		p.driver = page
-	}
-
-	return p.driver, nil
+	return corevms.ImageDriverPage, nil
 }
 
 // p1Stub returns the address of the P1-vector entry for service name,

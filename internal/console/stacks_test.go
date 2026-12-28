@@ -176,6 +176,11 @@ func TestInitialPCB(t *testing.T) {
 // different pages at the same addresses; and $SETPRT, $CRETVA, and
 // $DELTVA asked for user mode refuse the stack and its guard,
 // SS$_PAGOWNVIO, as VMS 7.1 refused them (testdata/mode210's case S1).
+//
+// The image driver's page, just below the P1 vector
+// (corevms.ImageDriverPage), is tested with it: a page of each process's
+// own that every mode may read, that kernel mode alone may write, and
+// that the same services refuse, since kernel mode owns it.
 func TestSupervisorStackInP1(t *testing.T) {
 	testproc.Parallel(t)
 
@@ -235,9 +240,16 @@ func TestSupervisorStackInP1(t *testing.T) {
 					t.Errorf("%s: the guard page has the PTE %08X, want KR, kernel's", name, uint32(pte))
 				}
 
-				// On either side: no page at all with paging on, and a
+				const driver = corevms.ImageDriverPage
+
+				if pte := entry(driver); pte.Valid() || pte.Protection() != vm.ProtURKW || pte.Owner() != uint8(registers.Kernel) {
+					t.Errorf("%s: the image driver's page has the PTE %08X, want demand-zero, URKW, kernel's", name, uint32(pte))
+				}
+
+				// On either side of the stack, and between it and the
+				// driver's page: no page at all with paging on, and a
 				// process's ordinary page with it off.
-				for _, addr := range []uint32{guard - 512, top} {
+				for _, addr := range []uint32{guard - 512, top, driver - 512} {
 					want := vm.PTE(0)
 					if !paging {
 						want = corevms.ProcessPTE(true, (addr-0x40000000)/512)
@@ -265,8 +277,23 @@ func TestSupervisorStackInP1(t *testing.T) {
 				}
 			}
 
+			// Nor do two processes share a driver's page.
+			for name, value := range map[string]uint32{"process 1": 0x33333333, "a new process": 0x44444444} {
+				if err := c.Mem.StoreLongwordIn(c.CPU, spaces[name], corevms.ImageDriverPage, value); err != nil {
+					t.Fatalf("a store to the driver's page of %s: %v", name, err)
+				}
+			}
+
+			for name, want := range map[string]uint32{"process 1": 0x33333333, "a new process": 0x44444444} {
+				if got, err := c.Mem.LoadLongwordIn(c.CPU, spaces[name], corevms.ImageDriverPage); err != nil || got != want {
+					t.Errorf("%s: the driver's page holds %08X (%v), want %08X", name, got, err, want)
+				}
+			}
+
 			// Each mode's access, in process 1: supervisor mode pushes and
-			// user mode only reads, and neither touches the guard.
+			// user mode only reads, and neither touches the guard. The
+			// driver's page is read by every mode and written by kernel
+			// mode alone.
 			access := func(mode registers.AccessMode, addr uint32, kind vm.AccessType) bool {
 				psl := c.CPU.PSL()
 				old := psl
@@ -296,6 +323,11 @@ func TestSupervisorStackInP1(t *testing.T) {
 				{registers.Supervisor, guard + 508, vm.AccessWrite, false},
 				{registers.Supervisor, guard + 508, vm.AccessRead, false},
 				{registers.User, guard + 508, vm.AccessRead, false},
+				{registers.User, corevms.ImageDriverPage, vm.AccessRead, true},
+				{registers.User, corevms.ImageDriverPage, vm.AccessWrite, false},
+				{registers.Supervisor, corevms.ImageDriverPage, vm.AccessWrite, false},
+				{registers.Executive, corevms.ImageDriverPage + 508, vm.AccessWrite, false},
+				{registers.Kernel, corevms.ImageDriverPage, vm.AccessWrite, true},
 			} {
 				if got := access(tc.mode, tc.addr, tc.kind); got != tc.ok {
 					t.Errorf("mode %d, access %d at %08X: allowed %v, want %v", tc.mode, tc.kind, tc.addr, got, tc.ok)
@@ -303,8 +335,8 @@ func TestSupervisorStackInP1(t *testing.T) {
 			}
 
 			// User mode may change none of it: the stack's highest and
-			// lowest pages, and the guard.
-			for _, addr := range []uint32{top - 512, low, guard} {
+			// lowest pages, the guard, and the driver's page.
+			for _, addr := range []uint32{top - 512, low, guard, corevms.ImageDriverPage} {
 				before := pteAt(t, c, addr)
 
 				putRange(t, c, vaInadr, addr, addr+511)

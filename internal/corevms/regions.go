@@ -109,9 +109,10 @@ var p1VectorPage = func() uint32 {
 // $CRETVA from an outer mode can't put a writable page under the stack.
 //
 // The three pages between the stack and the P1 vector are something of
-// VMS's own that govax has no use for: with paging on they are no pages,
-// and with paging off, where every page of P1's table exists, ordinary
-// ones.
+// VMS's own. govax uses the highest of them, the page just below the
+// vector, for the process's image driver (ImageDriverPage). The other
+// two it has no use for: with paging on they are no pages, and with
+// paging off, where every page of P1's table exists, ordinary ones.
 //
 // The stack pointer starts at the stack's high end, SupervisorStackTop,
 // as VMS's CTL$AL_STACK holds it: a push decrements first, so the first
@@ -133,6 +134,50 @@ const supervisorStackTopPage = (SupervisorStackTop - p1Base) / pageSize
 // room for: the pages between UserStackTop and SupervisorStackTop, less
 // the stack's guard page.
 const MaxSupervisorStackPages = supervisorStackTopPage - userStackTopPage - 1
+
+// The image driver's page.
+//
+// RUN doesn't call an image's main routine itself. It writes a few
+// instructions, the image driver, that call each image's initialization
+// and the main routine and then $EXIT with what the routine returned,
+// and starts the image at them (machine's buildDriver). The driver
+// stays in use for as long as the image runs: the image's first frame
+// returns into it. So each process needs a driver of its own, and each
+// has one at the same address, in its own P1: ImageDriverPage, the page
+// just below the P1 vector.
+//
+// P1 is private, so no process can reach another's driver, and the page
+// goes with the address space when the process is deleted. Every mode
+// may read the page, since the image runs the driver in user mode, and
+// only kernel mode may write it (URKW). Kernel mode owns it, so the
+// services that change pages for an outer mode refuse it, as they
+// refuse the supervisor stack and the vector: a program can't write
+// over its own driver, take the page away, or map something else there.
+// The page is part of the address space from the start (InitialPTE), a
+// demand-zero page that costs no memory until the process's first RUN,
+// and it outlives every image, as everything above UserStackTop does.
+//
+// VMS has no such page. Its command interpreter, whose code is in P1
+// too, calls the image, and the image's first frame returns there.
+
+// ImageDriverPage is the address of the page that holds a process's
+// image driver: the same in every process, each in its own P1.
+const ImageDriverPage = 0x7FFEDC00
+
+// imageDriverPageNumber is ImageDriverPage's P1 page number.
+const imageDriverPageNumber = (ImageDriverPage - p1Base) / pageSize
+
+// imageDriverPTE is the PTE that the image driver's page starts with: no
+// frame yet, readable by every mode, writable by kernel mode, and owned
+// by kernel mode.
+func imageDriverPTE() vm.PTE {
+	var pte vm.PTE
+
+	pte.SetProtection(vm.ProtURKW)
+	pte.SetOwner(uint8(registers.Kernel))
+
+	return pte
+}
 
 // supervisorStackPTE is the PTE that P1 page number page starts with if
 // it is a page of a supervisor stack of stackPages pages, or the guard
@@ -194,7 +239,8 @@ func InitialLengths(p0Pages, p1Pages uint32, paging bool) (p0lr, p1lr uint32) {
 
 // InitialPTE is the PTE a new address space's P0 (p1 false) or P1 entry
 // for page number page starts with, with paging on or off: the
-// supervisor stack's pages and its guard (supervisorStackPTE),
+// supervisor stack's pages and its guard (supervisorStackPTE), the image
+// driver's page (imageDriverPTE),
 // ProcessPTE's demand-zero page for a page of the P1 vector's part of P1
 // (with paging off, for every other page), and the all-zero PTE, no
 // page, for an entry beyond the initial lengths (InitialLengths), into
@@ -211,6 +257,10 @@ func InitialPTEFor(p1 bool, page, p1lr uint32, paging bool, supervisorPages uint
 	if p1 && page >= p1lr {
 		if pte, ok := supervisorStackPTE(page, supervisorPages); ok {
 			return pte
+		}
+
+		if page == imageDriverPageNumber {
+			return imageDriverPTE()
 		}
 	}
 

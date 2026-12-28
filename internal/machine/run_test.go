@@ -1,9 +1,13 @@
 package machine
 
 import (
+	"bytes"
+	"errors"
 	"testing"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/registers"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // TestRun_noExecuteLoadsAndFixesUpOnly exercises Console.Run's actual
@@ -166,5 +170,66 @@ func TestEndAbandonedImage_restoresStack(t *testing.T) {
 
 	if got := c.CPU.PR(registers.PrivReg(other)); got != base || c.CPU.GPR(registers.SP) != 0x1234 {
 		t.Errorf("other mode: its stack pointer %#x, SP %#x; want %#x, SP unchanged", got, c.CPU.GPR(registers.SP), uint32(base))
+	}
+}
+
+// TestRun_driverInP1: RUN's image driver is in the driver's page of the
+// process's P1 (corevms.ImageDriverPage), and nowhere in S0: not at
+// CONSOLE$SCRATCH, where process 1's once was. A P1 whose table doesn't
+// reach the page has no place for a driver, and RUN refuses the image,
+// CLI_P1TOOSMALL.
+func TestRun_driverInP1(t *testing.T) {
+	c := newBootableMachine(t)
+
+	scratch, ok := c.Symbols.Get("CONSOLE$SCRATCH")
+	if !ok {
+		t.Fatal("no CONSOLE$SCRATCH symbol")
+	}
+
+	before := make([]byte, 512)
+	if err := c.Mem.Load(c.CPU, scratch, before); err != nil {
+		t.Fatal(err)
+	}
+
+	driver, ok, err := c.BuildImageInitDriver(&ICB{Name: "X", Transfer: [4]uint32{0x200}}, false)
+	if err != nil || !ok {
+		t.Fatalf("BuildImageInitDriver: ok=%v err=%v", ok, err)
+	}
+
+	if driver != corevms.ImageDriverPage {
+		t.Errorf("the driver is at %08X, want %08X", driver, uint32(corevms.ImageDriverPage))
+	}
+
+	// The driver starts with its entry mask, which saves no registers,
+	// and the instructions that follow aren't zeros.
+	code := make([]byte, 8)
+	if err := c.Mem.Load(c.CPU, driver, code); err != nil {
+		t.Fatal(err)
+	}
+
+	if code[0] != 0 || code[1] != 0 || bytes.Equal(code[2:], make([]byte, 6)) {
+		t.Errorf("the driver's page starts with % x", code)
+	}
+
+	after := make([]byte, 512)
+	if err := c.Mem.Load(c.CPU, scratch, after); err != nil || !bytes.Equal(before, after) {
+		t.Errorf("building a driver changed CONSOLE$SCRATCH (%v)", err)
+	}
+
+	// A machine with 20 pages of P1: the table ends far above the page.
+	small := NewMachine(&bytes.Buffer{})
+	if err := small.Init(128 * 512); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+
+	if err := small.VMInit(20, 20, 0, 2, 2, 2, 2, 8); err != nil {
+		t.Fatalf("VMInit: %v", err)
+	}
+
+	_, _, err = small.BuildImageInitDriver(&ICB{Name: "X", Transfer: [4]uint32{0x200}}, false)
+
+	var vmsErr vmserrors.VMSError
+	if !errors.As(err, &vmsErr) || vmsErr.Status != vmserrors.CLI_P1TOOSMALL {
+		t.Errorf("a driver in a P1 of 20 pages: %v, want CLI_P1TOOSMALL", err)
 	}
 }

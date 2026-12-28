@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/machine"
+	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/vm"
 )
 
@@ -32,8 +33,9 @@ func newSecondProcess(t *testing.T, c *Console) *corevms.Environment {
 // TestActivateImageInAnotherProcess activates an image in a process that
 // isn't the current one (bugs 1 and 5 of docs/planning/PHASE-43 - processes.md):
 // it lands in that process's P0, its ICB list and symbols are that process's,
-// and its IMAGE$INIT driver is in a page of its own, while process 1's P0, ICB
-// list, symbols, and driver are untouched.
+// and its IMAGE$INIT driver is in its own P1, at the address that every
+// process's is (corevms.ImageDriverPage), while process 1's P0, ICB list,
+// symbols, and driver page are untouched.
 func TestActivateImageInAnotherProcess(t *testing.T) {
 	t.Parallel()
 	c := bootedConsole(t)
@@ -90,41 +92,45 @@ func TestActivateImageInAnotherProcess(t *testing.T) {
 		t.Errorf("the console's MAIN is %08X, want process 2's activation to leave it undefined", v)
 	}
 
-	// The driver: in a pool page charged to process 2, not at
-	// CONSOLE$SCRATCH+8.
-	scratch, _ := c.Symbols.Get("CONSOLE$SCRATCH")
-
+	// The driver: in the driver's page of process 2's own P1. Process 1
+	// has a page at the same address, another page, which process 2's
+	// driver doesn't change, and no S0 pool page is spent on a driver.
 	before := make([]byte, 64)
-	if err := c.Mem.LoadIn(c.CPU, one, scratch+8, before); err != nil {
+	if err := c.Mem.LoadIn(c.CPU, one, corevms.ImageDriverPage, before); err != nil {
 		t.Fatal(err)
 	}
+
+	pool := len(c.RTL.S0Pool().Allocations())
 
 	driver, ok, err := p.BuildImageInitDriver(main, false)
 	if err != nil || !ok {
 		t.Fatalf("BuildImageInitDriver: %v, %v", ok, err)
 	}
 
-	owned := false
-
-	for _, a := range c.RTL.S0Pool().Allocations() {
-		if a.Addr == driver && a.PID == env.Process.PID {
-			owned = true
-		}
+	if driver != corevms.ImageDriverPage {
+		t.Errorf("driver at %08X, want %08X, the driver's page of P1", driver, uint32(corevms.ImageDriverPage))
 	}
 
-	if !owned {
-		t.Errorf("driver at %08X isn't a pool page of process 2's", driver)
+	if got := len(c.RTL.S0Pool().Allocations()); got != pool {
+		t.Errorf("the driver took %d S0 pool allocations, want none", got-pool)
+	}
+
+	// Every mode may read the page, kernel mode alone may write it, and
+	// kernel mode owns it, so that no service changes it for the image.
+	pte, err := c.Mem.LookupPTEIn(c.CPU, env.Space.AddressSpace, driver)
+	if err != nil || !pte.Valid() || pte.Protection() != vm.ProtURKW || pte.Owner() != uint8(registers.Kernel) {
+		t.Errorf("the driver's page has the PTE %08X (%v), want valid, URKW, kernel's", uint32(pte), err)
 	}
 
 	after := make([]byte, 64)
-	if err := c.Mem.LoadIn(c.CPU, one, scratch+8, after); err != nil || !bytes.Equal(before, after) {
-		t.Error("process 2's driver changed CONSOLE$SCRATCH")
+	if err := c.Mem.LoadIn(c.CPU, one, corevms.ImageDriverPage, after); err != nil || !bytes.Equal(before, after) {
+		t.Error("process 2's driver changed process 1's driver page")
 	}
 
 	// It ends with PUSHL R0, CALLS #1 to SYS$EXIT, and RET (the P1
 	// vector is mapped in process 2 too).
 	code := make([]byte, 64)
-	if err := c.Mem.LoadIn(c.CPU, vm.AddressSpace{}, driver, code); err != nil {
+	if err := c.Mem.LoadIn(c.CPU, env.Space.AddressSpace, driver, code); err != nil {
 		t.Fatal(err)
 	}
 
@@ -137,7 +143,8 @@ func TestActivateImageInAnotherProcess(t *testing.T) {
 		t.Errorf("second driver at %08X, want %08X", again, driver)
 	}
 
-	// Removing the process gives the driver's page back with the rest.
+	// Removing the process gives the driver's page back with the rest
+	// of its address space.
 	c.RTL.RemoveProcess(env)
 
 	for _, a := range c.RTL.S0Pool().Allocations() {

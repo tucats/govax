@@ -56,7 +56,7 @@
 //
 //	system service vector for VMS V1 images
 //	system page table, then the P0 and P1 page tables of process 1
-//	kernel, executive, supervisor, and interrupt stacks
+//	kernel, executive, and interrupt stacks
 //	scratch page, shim stubs, system control block (SCB), string pool
 //	free pages, which programs and process creation use
 //

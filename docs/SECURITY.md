@@ -3390,7 +3390,11 @@ read the supervisor stack, as it can on VMS 7.1. The stack holds the
 exit control block of DCL and the frames of its traps and ASTs. It
 holds none of the state of the Go code of DCL. User mode can also read
 and execute the stub, because the stub is in system space (S1-12).
-Because of the check of S8-1, that access is harmless.
+Because of the check of S8-1, that access is harmless. User mode can
+also read the image driver, the procedure that starts the image of the
+process. The driver is in a page of the P1 of the process, so no other
+process can reach it. Kernel mode owns the page and only kernel mode
+can write it, so an image can't change its own driver.
 
 **S8-10. Callbacks in the mode of the image (Info, accepted).** On VMS,
 every callback of an image reaches DCL through a CHMS. In govax, the

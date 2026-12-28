@@ -1577,6 +1577,51 @@ New, by subtask:
     system runs no image. A driver in P1 would be nearer to VMS. The
     idea is listed under "Where things stand".
 
+- 2026-12-28, on main, at the author's word ("Go ahead and move the
+  RUN driver to P1"): the image driver in P1.
+  - **Where.** Every process's driver is at `7FFEDC00`
+    (`corevms.ImageDriverPage`), the page just below the P1 vector and
+    the highest of the three pages that VMS 7.1 has between the
+    supervisor stack and the vector. P1 is each process's own, so the
+    one address is a different page in each. Process 1's driver was
+    at `CONSOLE$SCRATCH+8`, and every other process's in an S0 pool
+    page of its own.
+  - **The page.** It is part of each address space from the start
+    (`InitialPTE`, `imageDriverPTE`): demand-zero, URKW, owned by
+    kernel mode. An image runs its driver in user mode and can read
+    it. `$SETPRT`, `$CRETVA`, and `$DELTVA` refuse the page,
+    SS$_PAGOWNVIO, as they refuse the supervisor stack. It gets a
+    frame at the process's first RUN, outlives every image, as
+    everything above `UserStackTop` does, and goes with the address
+    space. No S0 pool page is spent on a driver
+    (`ImageProcess.driverAddress`; the `driver` field is gone).
+  - **One layout.** Every driver starts at the page's first byte and
+    has the return stub at `ImageDriverReturn`. Process 1 still gives
+    its image the driver's own call of `$EXIT` to return to, as
+    before.
+  - **A P1 too small for the page** (INITIALIZE/MEMORY with a small
+    `/P1` and paging off) can't RUN an image: `CLI-E-P1TOOSMALL`. Such
+    a P1 has no supervisor stack either.
+  - **`CONSOLE$SCRATCH`** stays, a page for code built by hand, which
+    tests of the machine use. govax keeps nothing there.
+    `CLI_NOSCRATCH` is signaled by nothing and keeps its number.
+  - **What it cost.** One page of each process's working set while
+    the process lives. Three console tests that counted frames after
+    an image now tell P1's permanent part from an image's pages
+    (`frameOwnerCounts.permanent`), and `TestShowImageFull_mapped`'s
+    30-page working set holds 27 of the array's pages where it held
+    28.
+  - **Tests.** console's `TestSupervisorStackInP1` (the page's PTE
+    with paging off and on, each mode's access, two processes' pages,
+    the three services; it fails with the page owned by user mode),
+    `TestActivateImageInAnotherProcess`; dclshell's
+    `TestImageDriverPage` (a program that probes, protects, deletes,
+    recreates, and writes its own driver, in process 1 and in a
+    subprocess); multitest's `TestCLIAbuseRandom210` aims at the page
+    too.
+  - VAX-VMS-INTERNALS.md (the layout's tables, 10.8, section 11's
+    listing and stack, rerun), SECURITY.md (S8-9).
+
 ## The author's hands-on check
 
 What the tests can't see is how it feels at a keyboard: Ctrl/Y typed
@@ -1684,11 +1729,8 @@ which the tests make and a person hasn't:
   ran with no debugger (the log's last item for subtask 12). Fixed
   2026-12-28 (the log's last entry).
 - RUN's driver (the few instructions that call the image and then
-  `$EXIT`) is in S0: at `CONSOLE$SCRATCH` for process 1 of a
-  single-user govax, in a pool page of its own for every other
-  process. No process can write another's. P1 would be VMS's place
-  for it, would free with the address space, and would hide it from
-  other processes. No fault asks for the move. A candidate cleanup.
+  `$EXIT`) was in S0. It is in each process's own P1 since 2026-12-28
+  (the log's last entry), at `7FFEDC00`.
 - The probe has run (2026-12-28), and its answers are in
   `testdata/mode210/vax` and the README there. The oracle holds govax
   to them, but for five listed differences. Unconfirmed still: which

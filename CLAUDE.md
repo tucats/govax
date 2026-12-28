@@ -580,6 +580,8 @@ this is the map.
   `BeginRun` has its `EndRun`; a host wait inside a run is under `PauseBusy`).
   An image starts as a change to user mode on the user stack, with a new
   PSL and no frame of its starter's (`StartImage`, `exit.go`, Phase 210),
+  at its driver, which RUN writes in a page of the process's own P1
+  (`corevms.ImageDriverPage`, kernel-owned, the same address in every process),
   and ends by `$EXIT`, which searches inward to the command interpreter's
   supervisor-mode exit handler (`corevms/exit.go`): nothing of an image's
   end reads the image's stack. An exit that passes that handler by

@@ -3,6 +3,7 @@ package console
 import (
 	"testing"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/machine"
 	"github.com/tucats/govax/internal/paging"
 	"github.com/tucats/govax/internal/testproc"
@@ -14,8 +15,13 @@ import (
 // that page's.
 
 // frameOwnerCounts is how many tied frames frameOwners found, by kind.
+// process is the frames of a process's pages that come and go with its
+// images, the pages below the top of the user stack. permanent is the
+// frames of the pages above it, the permanent part of P1 (the
+// supervisor stack, the image driver's page), which outlive every
+// image.
 type frameOwnerCounts struct {
-	process, global int
+	process, permanent, global int
 }
 
 // frameOwners checks the PFN database of c's memory (paging must be on):
@@ -49,7 +55,11 @@ func frameOwners(t *testing.T, c *Console) frameOwnerCounts {
 
 		switch e.Type {
 		case paging.ProcessPage:
-			counts.process++
+			if e.Owner.VA >= corevms.UserStackTop {
+				counts.permanent++
+			} else {
+				counts.process++
+			}
 
 			checkProcessFrame(t, c, uint32(n), e.Owner)
 

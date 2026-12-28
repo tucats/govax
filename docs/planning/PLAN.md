@@ -3864,12 +3864,13 @@ branch `phase-210-plan`.
   stop inside a called routine were fixed with it.
 - **Open** (the phase doc's "Where things stand"): which two ASTs
   VMS's DCL has outstanding at its prompt; the rules DEVIATIONS.md
-  lists as unconfirmed; CALL's `%REF` and `%DESCR`; RUN's driver in
-  P1 in place of S0, a cleanup. (RUN/DEBUG of a /DEBUG-linked image
-  copied from the host to a volume was fixed 2026-12-28, after the
-  merge: an image's global symbol table is read by its count of
-  records, and RUN warns of a table that can't be read,
-  `%DEBUG-W-NOSYMTAB`.)
+  lists as unconfirmed; CALL's `%REF` and `%DESCR`. (Done after the
+  merge, 2026-12-28: RUN/DEBUG of a /DEBUG-linked image copied from
+  the host to a volume, an image's global symbol table read by its
+  count of records, and RUN's warning of a table that can't be read,
+  `%DEBUG-W-NOSYMTAB`; a subprocess's RUN honoring `/HOST`; and RUN's
+  driver moved from S0 to a page of each process's own P1,
+  `corevms.ImageDriverPage`.)
 
 ## Candidate phases
 
