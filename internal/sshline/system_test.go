@@ -40,6 +40,10 @@ type sshSystem struct {
 	console *multitest.Line
 	srv     *sshline.Server
 	addr    string
+
+	// columns and rows, when not 0, are the window dial asks for in
+	// place of 80 by 24.
+	columns, rows int
 }
 
 // newSSHSystem boots a system with opts (in system mode, with alice and
@@ -162,7 +166,12 @@ func (ss *sshSystem) dial(user, pw string, noPTY bool) (*client, error) {
 	}
 
 	if !noPTY {
-		if err := sess.RequestPty("vt100", 24, 80, ssh.TerminalModes{}); err != nil {
+		columns, rows := 80, 24
+		if ss.columns != 0 {
+			columns, rows = ss.columns, ss.rows
+		}
+
+		if err := sess.RequestPty("vt100", rows, columns, ssh.TerminalModes{}); err != nil {
 			conn.Close()
 
 			return nil, err

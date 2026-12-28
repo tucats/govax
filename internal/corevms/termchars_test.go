@@ -227,6 +227,21 @@ func TestChars_resize(t *testing.T) {
 	if rec.DevBufSize != 120 || rec.DevDepend>>24 != 40 || rec.DevDepend&ttWrap == 0 {
 		t.Errorf("%d by %d after the resize, want 120 by 40, the characteristics kept", rec.DevBufSize, rec.DevDepend>>24)
 	}
+
+	// The size is the far end's to state. One past VMS's largest is the
+	// largest: the width sizes buffers, and the page length is a byte,
+	// in which 70,000 rows would be 112 (docs/SECURITY.md, S6-3).
+	f.line.Resize(4_000_000_000, 70_000)
+	f.write(t, 0, "x\n")
+
+	if rec.DevBufSize != MaxTerminalColumns || rec.DevDepend>>24 != MaxTerminalRows {
+		t.Errorf("%d by %d after a resize past the limits, want %d by %d",
+			rec.DevBufSize, rec.DevDepend>>24, MaxTerminalColumns, MaxTerminalRows)
+	}
+
+	if c, r := f.env.terminal.lineSize(); c != MaxTerminalColumns || r != MaxTerminalRows {
+		t.Errorf("lineSize %d by %d, want %d by %d", c, r, MaxTerminalColumns, MaxTerminalRows)
+	}
 }
 
 // TestChars_inquiry: SET TERMINAL/INQUIRE's question (TerminalInquiry) is

@@ -365,10 +365,9 @@ MACRO-32 programs. The user can try the following:
   kernel stack of process 1, which in a multiuser system belongs to the
   job controller, not to a user. The string pool of the console is
   closed in a multiuser system (S1-12).
-- **State a very large window.** An SSH client states the size of its
-  window, and govax accepts the width with no upper bound. A browser's
-  terminal is held to 511 columns. The cost of a very large width has
-  not been measured (finding S6-3).
+- **State a very large window.** An SSH client or a browser states the
+  size of its window. govax holds the size to 511 columns by 255 rows,
+  which are the VMS limits for a terminal (S6-3).
 
 govax can't be used to attack other machines. A user can't open a
 network connection, because the socket routines of the C library aren't
@@ -1015,7 +1014,6 @@ an open or accepted finding in an appendix.
   [section 2.3](#23-privileged-users).
 - **Users can put text in the operator messages and the headless log**
   (S6-1).
-- **An SSH window has no largest width** (S6-3).
 - **System space is readable from user mode**, as it must be for
   user-mode code to run the system service vectors there. It shows
   where things are, not the data of other users (S1-12).
@@ -1059,7 +1057,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 1 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 2 |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2385,7 +2383,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | --- | --- | --- | --- |
 | S6-1 | Medium | Operator messages carry a user's text unfiltered, to the operator's terminal and the headless log | Open |
 | S6-2 | High | A privileged remote user can reach the host through the files that local sessions and the system start run | Open, guidance |
-| S6-3 | Low (provisional) | An SSH client's window width has no upper bound | Open |
+| S6-3 | Low | An SSH client's window width has no upper bound | Fixed |
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Open, guidance |
 | S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Open, guidance |
@@ -2461,7 +2459,7 @@ console session's system login procedure and the system images only
 from files that the system volume's manifest still matches, and by
 telling the operator at a console login when one does not.
 
-**S6-3. An SSH window's width (Low, provisional, open).** A browser's
+**S6-3. An SSH window's width (Low, fixed 2026-12-28).** A browser's
 terminal is held to 511 columns (`webline/line.go`, `maxColumns`). The
 SSH listener takes the 32-bit width of a `pty-req` or `window-change`
 request as the client sends it (`sshline/server.go`), and
@@ -2474,6 +2472,15 @@ allocates by the width, one logged-in user can end govax, which would
 make this finding High.
 *Recommendation:* hold an SSH window to the limits of the web line. Then
 probe the widest window that remains.
+*Fixed:* the probe asked for a window of 4,000,000,000 columns by 70,000
+rows, at the login and by a window change. Nothing failed, so the
+severity stays Low. `$GETDVI` reported a width of -294967296, SHOW
+TERMINAL reported 10240, and the page length was 112, because each took
+a different part of the number. HELP wrote its list of topics as one
+line. The SSH listener now holds a window to 511 columns by 255 rows
+(`windowSize`), and the terminal itself holds whatever size its line
+reports to the same limits (`corevms`, `boundSize`), so a line of any
+other kind is bounded too.
 
 **S6-4. SHOW EDITOR (Low, fixed 2026-12-28).** S1-10 made `F$CONFIG`
 require `SYSPRV` in a multiuser system, because the configuration names host
@@ -2635,6 +2642,7 @@ The findings as they were worked:
 | Finding | Date | Change | Tests |
 | --- | --- | --- | --- |
 | S6-4 | 2026-12-28 | SHOW EDITOR displays the host lines only to a process that `ConfigAllowed` allows (`dclcmd/edit.go`) | multitest's `TestSecurity6ShowEditor` |
+| S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---
 

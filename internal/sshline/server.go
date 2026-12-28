@@ -592,7 +592,8 @@ func (s *Server) session(conn net.Conn, sc *ssh.ServerConn, username string, ch 
 					continue
 				}
 
-				pty, termType, columns, rows = true, p.Term, int(p.Columns), int(p.Rows)
+				pty, termType = true, p.Term
+				columns, rows = windowSize(p.Columns, p.Rows)
 				_ = req.Reply(true, nil)
 
 			case req.Type == "window-change":
@@ -602,9 +603,9 @@ func (s *Server) session(conn net.Conn, sc *ssh.ServerConn, username string, ch 
 				}
 
 				if line != nil {
-					line.resize(int(w.Columns), int(w.Rows))
+					line.resize(windowSize(w.Columns, w.Rows))
 				} else {
-					columns, rows = int(w.Columns), int(w.Rows)
+					columns, rows = windowSize(w.Columns, w.Rows)
 				}
 
 			case req.Type == "shell" && line == nil:
@@ -645,6 +646,22 @@ func (s *Server) session(conn net.Conn, sc *ssh.ServerConn, username string, ch 
 	}()
 
 	return started
+}
+
+// The largest window a client may state (columns and rows): VMS's limits
+// for a terminal's width and page length, as the web listener's are. A
+// larger one is taken as the largest.
+const (
+	maxColumns = 511
+	maxRows    = 255
+)
+
+// windowSize is the window that a pty-req or window-change request
+// states, held to the largest. The client sends each as 32 bits, and
+// what it sends becomes the terminal's width, by which buffers are sized
+// and output is laid out (docs/SECURITY.md, finding S6-3).
+func windowSize(columns, rows uint32) (int, int) {
+	return int(min(columns, maxColumns)), int(min(rows, maxRows))
 }
 
 // ptyRequest is a "pty-req" request's payload (RFC 4254, 6.2).

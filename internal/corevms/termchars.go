@@ -208,7 +208,7 @@ func (env *Environment) InquireLoginTerminal() {
 		return
 	}
 
-	columns, rows := t.line.Size()
+	columns, rows := boundSize(t.line.Size())
 	if columns <= 0 || rows <= 0 {
 		return
 	}
@@ -262,10 +262,29 @@ func restorePermanent(d *iodev.Device) {
 	}
 }
 
-// lineSize is the size t's line reports, or the default size where it
-// reports none.
+// MaxTerminalColumns and MaxTerminalRows are the largest width and page
+// length a terminal has: VMS's limits (SET TERMINAL/WIDTH's 511 and
+// /PAGE's 255; the page length is a byte of the device's characteristics).
+const (
+	MaxTerminalColumns = 511
+	MaxTerminalRows    = 255
+)
+
+// boundSize holds a size that a terminal's line reports to VMS's limits.
+// The size is the far end's to state (an SSH client's window, in 32
+// bits; a browser's), and the width becomes the terminal's device buffer
+// size, by which RMS sizes a read's buffer and the commands lay out what
+// they write. The listeners bound what they take; this is the one place
+// that every line's size passes, whatever the line (docs/SECURITY.md,
+// finding S6-3).
+func boundSize(columns, rows int) (int, int) {
+	return min(columns, MaxTerminalColumns), min(rows, MaxTerminalRows)
+}
+
+// lineSize is the size t's line reports, held to VMS's limits, or the
+// default size where it reports none.
 func (t *Terminal) lineSize() (columns, rows int) {
-	columns, rows = t.line.Size()
+	columns, rows = boundSize(t.line.Size())
 	if columns <= 0 || rows <= 0 {
 		return defaultColumns, defaultRows
 	}
@@ -305,7 +324,7 @@ func (t *Terminal) refreshChars() {
 		return
 	}
 
-	columns, rows := t.line.Size()
+	columns, rows := boundSize(t.line.Size())
 	resized := columns > 0 && rows > 0 && (columns != d.lineColumns || rows != d.lineRows)
 
 	var chars termChars

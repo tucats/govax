@@ -2280,7 +2280,8 @@ $ DEFINE/SYSTEM/EXECUTIVE SYS$ANNOUNCE "Authorized users only"
 **The session.** Each login is an interactive process at a terminal
 unit, `TTA0:`, `TTA1:`, and so on. The terminal's width and page length
 are the size of the client's window, and they change when the user
-resizes the window. Line editing, Ctrl/C, and Ctrl/Y work as at the
+resizes the window. A window larger than 511 columns or 255 rows is taken
+as that size, which is the largest that a VMS terminal has. Line editing, Ctrl/C, and Ctrl/Y work as at the
 console. `LOGOUT` ends the session, and the client exits with status 0.
 
 **Scripts.** With `ssh -T` (no terminal), the session reads the

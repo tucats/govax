@@ -102,7 +102,7 @@ func (env *Environment) TerminalInquiry(device string) (columns, rows int, ok bo
 		return 0, 0, false, 0
 	}
 
-	columns, rows = t.line.Size()
+	columns, rows = boundSize(t.line.Size())
 	if columns <= 0 || rows <= 0 {
 		return 0, 0, false, 0
 	}

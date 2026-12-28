@@ -181,9 +181,9 @@ func terminalName(device string) string {
 // Line is the connection the terminal talks to.
 func (t *Terminal) Line() Line { return t.line }
 
-// Size is the terminal's width and length as its line reports them, or
-// 0, 0 when it doesn't.
-func (t *Terminal) Size() (columns, rows int) { return t.line.Size() }
+// Size is the terminal's width and length as its line reports them,
+// held to VMS's limits (boundSize), or 0, 0 when it doesn't.
+func (t *Terminal) Size() (columns, rows int) { return boundSize(t.line.Size()) }
 
 // Type is the far end's name for its terminal type, or "".
 func (t *Terminal) Type() string { return t.line.Type() }
