@@ -364,10 +364,15 @@ removed) was proposed 2026-12-28 on the branch `phase-210-plan` and
 accepted by the author the same day; its doc,
 `docs/planning/PHASE-210 - DCL in supervisor mode.md`, has the survey,
 the recommendation, the decisions, the review, and the subtasks. It is
-in progress (subtask 7, entering DCL from an image: the stub's change
-mode handler, LIB$PAUSE through a CHMS, a handler search bound to its
-mode's stack, done 2026-12-28): the doc's "Where things stand" says
-which subtask is next.
+in progress. Option B (subtasks 2 to 8) was done 2026-12-28, its last
+subtask the rundown set beside VMS's list (an image's `$DELPRC` of
+itself and its `$EXIT` from executive or kernel mode delete the
+process, `corevms.ExitDeletesProcess`) and multitest's
+`TestCLIAbuseRandom210`, random programs aimed at their command
+interpreter with Ctrl/Y typed at them. Option C's parts (subtasks 9 to
+11: process 1 of single-user govax, the probe's oracle, the survey and
+close-out) wait for the author's decision: the doc's "Where things
+stand" says where the phase is.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -555,7 +560,9 @@ this is the map.
   PSL and no frame of its starter's (`StartImage`, `exit.go`, Phase 210),
   and ends by `$EXIT`, which searches inward to the command interpreter's
   supervisor-mode exit handler (`corevms/exit.go`): nothing of an image's
-  end reads the image's stack. Process 1 of a single-user govax is the
+  end reads the image's stack. An exit that passes that handler by
+  (`$EXIT` from executive or kernel mode, `$DELPRC` of the process
+  itself) is the process's end (`ExitDeletesProcess`). Process 1 of a single-user govax is the
   exception, its image called on the console's frame (`ImageEnder`'s
   `ImageOnFrame`); when that frame is gone, the services end the image
   anyway (Phase 209). A Go error a service returns is the process's

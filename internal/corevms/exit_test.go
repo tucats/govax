@@ -428,3 +428,140 @@ func TestResumeInterpreter(t *testing.T) {
 		t.Errorf("from supervisor mode: SP %08X FP %08X PSL %08X", c.GPR(registers.SP), c.GPR(registers.FP), uint32(c.PSL()))
 	}
 }
+
+// TestExitDeletesProcess: an exit that finds no handler from executive
+// or kernel mode, and $DELPRC of the process itself, end the process
+// with its image, in any process but process 1 (ExitDeletesProcess). An
+// exit from user or supervisor mode ends the image only: under a command
+// interpreter its handler is found first.
+func TestExitDeletesProcess(t *testing.T) {
+	const otherPID = 0x00010305
+
+	for _, tc := range []struct {
+		name string
+		mode registers.AccessMode
+		pid  uint32
+		want bool
+	}{
+		{"user", registers.User, otherPID, false},
+		{"supervisor", registers.Supervisor, otherPID, false},
+		{"executive", registers.Executive, otherPID, true},
+		{"kernel", registers.Kernel, otherPID, true},
+		{"process 1, executive", registers.Executive, 0, false},
+		{"process 1, kernel", registers.Kernel, 0, false},
+	} {
+		t.Run("$EXIT, "+tc.name, func(t *testing.T) {
+			env, _ := fixture()
+			if tc.pid != 0 {
+				env.Process.PID = tc.pid
+			}
+
+			setCurMod(env, tc.mode)
+
+			if _, _, exited := exitCall(t, env, 1); !exited {
+				t.Fatal("$EXIT with no handler didn't end the image")
+			}
+
+			if got := env.ExitDeletesProcess(); got != tc.want {
+				t.Errorf("ExitDeletesProcess = %v, want %v", got, tc.want)
+			}
+		})
+	}
+
+	// An executive-mode handler is called first, and the exit that
+	// follows it, from executive mode, is the process's end: the book's
+	// example (21.2.2, step 4).
+	t.Run("after an executive-mode handler", func(t *testing.T) {
+		env, _ := fixture()
+		env.Process.PID = otherPID
+		a := newArena(t, env)
+		b, _ := exitBlock(a, 0x4000, 1)
+
+		setCurMod(env, registers.Executive)
+		wantR0(t, callLNM(t, env, serviceSysDclexh, b), ssNormal)
+		setCurMod(env, registers.User)
+
+		if call, _, _ := exitCall(t, env, 1); call == nil || call.Routine != 0x4000 {
+			t.Fatalf("$EXIT = %+v, want the executive-mode handler's call", call)
+		}
+
+		if env.ExitDeletesProcess() {
+			t.Error("the process is to be deleted with a handler still running")
+		}
+
+		if _, _, exited := exitCall(t, env, 1); !exited || !env.ExitDeletesProcess() {
+			t.Errorf("the handler's return: exited=%v, deletes=%v; want both", exited, env.ExitDeletesProcess())
+		}
+	})
+
+	for name, pid := range map[string]uint32{"another process": otherPID, "process 1": 0} {
+		t.Run("$DELPRC of itself, "+name, func(t *testing.T) {
+			env, _ := fixture()
+			if pid != 0 {
+				env.Process.PID = pid
+			}
+
+			setCurMod(env, registers.User)
+
+			if _, err := serviceSysDelprc(env, nil); !errors.Is(err, ErrExit) {
+				t.Fatalf("$DELPRC = %v, want ErrExit", err)
+			}
+
+			if got, want := env.ExitDeletesProcess(), pid != 0; got != want {
+				t.Errorf("ExitDeletesProcess = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+// TestResumeInterpreter_innerStacks: the kernel and executive stack
+// pointers go back to where the process began with them, so that the
+// frames of a routine that an image left running in one of those modes
+// cost the process nothing. Process 1's, which are VMINIT's, are left.
+func TestResumeInterpreter_innerStacks(t *testing.T) {
+	env, _ := fixture()
+	c := env.cpu
+
+	env.Stacks = &ProcessStacks{KSP: 0x80021FFC, ESP: 0x800233FC, Base: 0x80020000}
+
+	// An image ended inside its $CMKRNL routine, which $CMEXEC's routine
+	// had called.
+	c.SetPSL(modePSL(registers.Kernel))
+	c.SetGPR(registers.SP, 0x80021F40)
+	c.SetPR(registers.ESP, 0x80023300)
+
+	env.ResumeInterpreter(0x80040002, SupervisorStackTop-20, 0x80040018)
+
+	if k, e := c.PR(registers.KSP), c.PR(registers.ESP); k != 0x80021FFC || e != 0x800233FC {
+		t.Errorf("KSP = %08X, ESP = %08X; want 80021FFC and 800233FC, as the process began", k, e)
+	}
+
+	if c.PSL() != interpreterPSL || c.GPR(registers.SP) != SupervisorStackTop-20 {
+		t.Errorf("PSL %08X SP %08X: not the interpreter's", uint32(c.PSL()), c.GPR(registers.SP))
+	}
+
+	// Process 1's stacks have no pool run (Base 0).
+	env.Stacks = &ProcessStacks{KSP: 0x80021FFC, ESP: 0x800233FC}
+	c.SetPR(registers.KSP, 0x80021F40)
+	c.SetPR(registers.ESP, 0x80023300)
+
+	env.ResumeInterpreter(0x80040002, SupervisorStackTop-20, 0x80040018)
+
+	if k, e := c.PR(registers.KSP), c.PR(registers.ESP); k != 0x80021F40 || e != 0x80023300 {
+		t.Errorf("process 1: KSP = %08X, ESP = %08X; want them left", k, e)
+	}
+}
+
+// TestImageRundown_clearsWakePending: a wakeup that the image never took
+// isn't the next image's (VAX/VMS Internals and Data Structures, 21.3.1,
+// step 23).
+func TestImageRundown_clearsWakePending(t *testing.T) {
+	env, _ := fixture()
+	env.Process.WakePending = true
+
+	env.ImageRundown()
+
+	if env.Process.WakePending {
+		t.Error("the wake pending flag outlived the image")
+	}
+}

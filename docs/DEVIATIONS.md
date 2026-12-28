@@ -4833,8 +4833,20 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `$EXIT` with no usable stack ends the image with the status of the access violation
     (case X5), and VMS ends it with two failures that depend on the contents of the
     stack.
+  - **A condition that no handler handles in kernel mode** deletes the process. On VMS,
+    that condition is a fatal bugcheck, which stops the system. For executive mode, VMS
+    and govax both delete the process. govax first reports the condition at the
+    terminal of the process, with the dump that EXE$EXCMSG writes. What VMS writes at
+    the terminal for a bugcheck from executive mode is not confirmed.
+  - **`$FORCEX` of a process that runs no image.** The user-mode AST remains queued, and
+    the next image that the process runs exits at once. By section 23.3.3 of the book,
+    DCL runs an image down before the next image only if one is still present, so the
+    AST would remain queued on VMS too. This was not probed.
   - **Process 1 of a single-user govax** does not yet follow the model. Its DCL runs on
     the goroutine of the engine, and its image is called from the frame of the console.
     EXIT at its Ctrl/Y prompt calls no exit handler, a CHMS from its image is the
     condition SS$_CMODSUPR, and LIB$PAUSE reads the Ctrl/Y level from its own Go routine.
+  - **Process 1 is never deleted.** A `$DELPRC` that an image of process 1 issues for
+    itself, and a `$EXIT` from executive or kernel mode, end the image, and the console
+    continues. In every other process, each of them deletes the process, as on VMS.
 - **Status**: open (unconfirmed or govax's own).

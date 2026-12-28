@@ -9558,6 +9558,27 @@ mode. Step 4 therefore ends the image, and the machine deletes the process
 because the CLI stub calls `$EXIT` in supervisor mode with no handler
 declared.
 
+**An exit that ends the process.** On VMS, `$EXIT` deletes the process when
+it finds no handler in the mode of the caller or in a more privileged mode.
+An image that runs under DCL usually ends without that step, because
+`$EXIT` finds the termination handler. Two exits do not reach the
+termination handler. For both, the machine deletes the process and does not
+return it to DCL (`ExitDeletesProcess`):
+
+- A `$EXIT` that is called in executive or kernel mode, for example by a
+  routine that `$CMEXEC` or `$CMKRNL` called. The search starts at the mode
+  of the caller and proceeds inward, so it never examines supervisor mode. A
+  condition that no handler handles in one of those modes has the same
+  result, because the catch-all handler calls `$EXIT` in the mode of the
+  condition (section 10.7). On VMS, such a condition is a bugcheck. A
+  bugcheck from executive mode deletes the process, and a bugcheck from
+  kernel mode stops the system. govax reports the condition and deletes the
+  process in both cases.
+- A `$DELPRC` that a process issues for itself.
+
+The session of the user ends there, as it ends when another process deletes
+it. Process 1 is the exception. Its image ends, and the console continues.
+
 **Process 1 of a single-user system.** In process 1, the `$EXIT` of the
 image still returns from the frame of the console. The engine's `exitImage`
 function follows the frames from FP to the sentinel frame and executes the
@@ -9601,6 +9622,8 @@ corevms owns:
   P1 pages, the user stack among them.
 - It resets its privileges and working set.
 - It frees its heap and the per-image data of its run-time libraries.
+- It clears the wake pending flag. A `$WAKE` that the image did not consume
+  therefore does not end the `$HIBER` of the next image.
 
 The machine also deletes the user-mode logical names (those that
 `DEFINE/USER_MODE` created).
@@ -9620,7 +9643,11 @@ write (`resetUserStack`, `corevms/userstack.go`).
 
 In a process that runs DCL, nothing else of an image outlasts the image.
 DCL is on the supervisor stack, which user mode can't write, and both DCL
-and the next image start with a new PSL.
+and the next image start with a new PSL. When DCL resumes its command loop,
+the kernel and executive stack pointers also return to their initial values
+(`ResumeInterpreter`). An image that is ended while one of its routines runs
+in kernel or executive mode, for example by its debugger, therefore leaves
+no frames on those stacks.
 
 Process 1 of a single-user system is the exception. The console calls the
 image of process 1 from a frame on the user stack. Image rundown therefore

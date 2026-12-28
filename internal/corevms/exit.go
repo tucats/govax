@@ -270,6 +270,11 @@ func serviceSysCanexh(env *Environment, argv []uint32) (uint32, error) {
 //
 // $EXIT from kernel mode has no handlers to call and ends the image at
 // once.
+//
+// When the search ends in executive or kernel mode, the process ends
+// with its image (ExitDeletesProcess): the command interpreter's
+// handler is supervisor mode's, which a search that begins further in
+// never comes to.
 func serviceSysExit(env *Environment, argv []uint32) (uint32, error) {
 	p := env.Process
 
@@ -326,7 +331,35 @@ func serviceSysExit(env *Environment, argv []uint32) (uint32, error) {
 		p.exitMode, p.exitSP = mode, env.cpu.GPR(registers.SP)
 	}
 
+	if mode <= registers.Executive && !env.isProcessOne() {
+		p.exitDeletes = true
+	}
+
 	return status, ErrExit
+}
+
+// ExitDeletesProcess reports whether the exit that has just ended env's
+// image is the end of its process too, so that a command interpreter
+// doesn't get the process back.
+//
+// VMS's $EXIT deletes the process when it finds no exit handler in the
+// caller's mode or a more privileged one (VAX/VMS Internals and Data
+// Structures, 21.2.2). An image under DCL ends without that, because
+// DCL's supervisor-mode handler is found and never returns. Two exits
+// don't come to that handler:
+//
+//   - $EXIT from executive or kernel mode: from a routine that $CMEXEC or
+//     $CMKRNL called, or for a condition raised there that no handler
+//     handled (exitForCondition calls $EXIT in the condition's mode). On
+//     VMS the second is a bugcheck, which deletes the process if it came
+//     from executive mode and stops the system if it came from kernel
+//     mode. Here the process is deleted for either.
+//   - $DELPRC of the process itself (serviceSysDelprc).
+//
+// Process 1, the console's own, has no end but the system's: its image
+// ends, and the console goes on.
+func (env *Environment) ExitDeletesProcess() bool {
+	return env.Process.exitDeletes
 }
 
 // nextExitHandler takes mode's next exit handler to call, and returns

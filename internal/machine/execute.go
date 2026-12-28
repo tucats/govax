@@ -157,7 +157,11 @@ func (m *Machine) StepMachine() error {
 	if debugged != nil {
 		err = m.debuggedFailure(debugged, err)
 
-		if m.ProcessSteps.AfterInstruction(debugged, err) {
+		// An exit that is the process's end too isn't the session's to
+		// take: the process is deleted below, and its session with it.
+		ends := err != nil && debugged.ExitDeletesProcess()
+
+		if !ends && m.ProcessSteps.AfterInstruction(debugged, err) {
 			return nil
 		}
 	}
@@ -168,8 +172,10 @@ func (m *Machine) StepMachine() error {
 
 	if env := m.RunningProcess(); env != m.processOne && errors.Is(err, cpu.ErrConsoleCallReturned) {
 		// An image a subprocess's CLI ran has ended, and the CLI goes on
-		// (subcli.go); otherwise the process's own run is over.
-		if !m.Hooks.CLIImageEnded(env) {
+		// (subcli.go); otherwise the process's own run is over. It is
+		// over too when the image deleted its process, or exited from
+		// executive or kernel mode (corevms's ExitDeletesProcess).
+		if env.ExitDeletesProcess() || !m.Hooks.CLIImageEnded(env) {
 			env.DeleteProcess(env)
 		}
 

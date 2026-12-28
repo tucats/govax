@@ -149,6 +149,12 @@ every other, and only process 1 needs to read its own: the console
 builds its CALL frame there, while every other process starts its image
 from its user stack.
 
+In a process that runs DCL, both stack pointers return to their initial
+values each time an image ends (`corevms.ResumeInterpreter`). An image
+can end while one of its routines runs in kernel or executive mode, for
+example when its debugger ends it. The frames of that routine are then
+abandoned, and the next image starts with both stacks empty.
+
 Each process also has a pool page for its hardware PCB (the 96 bytes
 `LDPCTX` loads its registers from), kernel-only (`KW`), which PCBB names
 by physical address. Process 1 gets its PCB page the first time it needs

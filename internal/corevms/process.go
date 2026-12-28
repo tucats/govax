@@ -217,6 +217,12 @@ type Process struct {
 	// then, so its traceback handler passes conditions by (traceback.go).
 	exiting bool
 
+	// exitDeletes is set when the exit that ends the image is the
+	// process's end too (ExitDeletesProcess): $DELPRC of the process
+	// itself, or $EXIT with nothing to call from executive or kernel
+	// mode.
+	exitDeletes bool
+
 	// ExitStatus is the completion status of the last $EXIT, which VMS
 	// saves in the process header.
 	ExitStatus uint32
@@ -507,7 +513,10 @@ func serviceSysAdjwsl(env *Environment, argv []uint32) (uint32, error) {
 // (cancelUserChangeMode), deletes P0 and the
 // sections mapped there (DeleteP0, unless KeepP0 keeps them), resets the working-set limit to its default (resetWorkingSet),
 // forgets the image's name (Process.ImageName), and forgets its heap (releaseHeap) and its RTL packages' data
-// (ImageData). The console calls it when an
+// (ImageData), and clears the wake pending flag. These are the steps of
+// VMS's rundown for user mode (VAX/VMS Internals and Data Structures,
+// 21.3.1; docs/planning/PHASE-210 - DCL in supervisor mode.md sets the
+// two lists side by side). The console calls it when an
 // image started by RUN returns or exits (and does its own logical-name
 // rundown alongside).
 func (env *Environment) ImageRundown() {
@@ -553,6 +562,10 @@ func (env *Environment) EndImageRundown() {
 	env.releaseHeap()
 	env.endedImageData, env.imageData = env.imageData, nil
 	env.Process.ImageName = ""
+
+	// A wakeup that nothing took isn't the next image's (the book's
+	// 21.3.1, step 23: rundown clears the wake pending flag).
+	env.Process.WakePending = false
 }
 
 // FinishImageRundown runs down the data the RTL packages kept for the
@@ -790,9 +803,11 @@ func serviceSysSetswm(env *Environment, argv []uint32) (uint32, error) {
 //
 // With the caller as the target, the call doesn't return: the exit
 // handlers are all forgotten, and the image ends (ErrExit, as $EXIT ends
-// it) with status SS$_NORMAL. A process $CREPRC created is then deleted
-// (delete.go), as when its image ends any other way. Process 1 isn't:
-// govax has no logging out, so the console carries on with the same
+// it) with status SS$_NORMAL. The process is then deleted (delete.go),
+// whether it was created to run that image or runs a command
+// interpreter, which doesn't get the process back (ExitDeletesProcess):
+// a user's session ends when an image of it deletes its process, as on
+// VMS. Process 1 isn't deleted: the console carries on with the same
 // process, as after any image.
 //
 // Another process is marked for deletion (markForDeletion), and the
@@ -822,6 +837,10 @@ func serviceSysDelprc(env *Environment, argv []uint32) (uint32, error) {
 		p := env.Process
 		p.exitHandlers = [4][]uint32{}
 		p.ExitStatus = ssNormal
+
+		// The process ends, not only its image: a command interpreter
+		// isn't given it back (ExitDeletesProcess).
+		p.exitDeletes = !env.isProcessOne()
 
 		return ssNormal, ErrExit
 	}

@@ -693,7 +693,7 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
 7. **Entering DCL from an image** (done 2026-12-28) (Decisions 9 and 10): the change
    mode handler, LIB$PAUSE through CHMS, and the bound on a search for
    a handler in supervisor mode.
-8. **Rundown against the VMS list, and the random test** (Decision
+8. **Rundown against the VMS list, and the random test** (done 2026-12-28) (Decision
    13). `TestProcessAbuseRandom209` gains damage aimed at the CLI: the
    shim's XFC, CHMS and CHMU with random codes, `$DCLCMH` and
    `$DCLEXH`, `$ADJSTK`, `$SETPRT`, and `$DELTVA` aimed at the
@@ -1153,11 +1153,142 @@ New, by subtask:
     DEVIATIONS.md (a Phase 210 entry: the phase's choices without a
     probe, the known differences, what process 1 still lacks).
 
+- 2026-12-28: subtask 8. Rundown against the VMS list, and the random
+  test (Decision 13). Option B is done with it.
+  - **The list** (the book's 21.3.1, its 25 steps for user mode) beside
+    `EndImageRundown` and what `endCLIImage` does round it:
+
+    | Step | VMS | govax |
+    | --- | --- | --- |
+    | 1 | The power-fail AST is removed | No `$SETPFM`. |
+    | 2, 25 | Resource wait mode on, then put back | Not changed by rundown. |
+    | 3, 4, 5 | User rundown routines, image accounting, the P1 vectors of user-written services | None of these exist. |
+    | 6, 8 | Channels deassigned by mode, the image's file last | `CloseFiles`, `deassignUserChannels`. |
+    | 7 | P0 deleted, P1 below the permanent part deleted, the working set and the privileges reset | `DeleteP0`, the user stack (subtask 5), `resetWorkingSet`, `resetImagePrivileges`. |
+    | 9 | Devices deallocated by mode | `deallocateUserDevices`. |
+    | 10 | Timers and wakeups canceled | `cancelTimers`, every one: DCL holds none. |
+    | 11 | Locks dequeued by mode | `dequeueUserLocks`. |
+    | 12 | Common event flag clusters disassociated | `disassociateClusters`. |
+    | 14 | The error log mailbox | None. |
+    | 15, 22 | Pending ASTs removed by mode, ASTLVL made anew | `flushUserASTs`. |
+    | 16 | Change mode handlers by mode | `cancelUserChangeMode`. Supervisor mode's, DCL's, stays. |
+    | 17 | Termination handlers by mode | `cancelUserExitHandlers`. DCL's own is canceled by `endCLIImage` if `$EXIT` didn't call it. |
+    | 18 | The exception vectors by mode, all three | `cancelConditions`. |
+    | 19 | AST active cleared, AST enable set, by mode | `flushUserASTs`. Supervisor mode's by `EndCLIASTs`. |
+    | 20 | System service failure exceptions off | `cancelUserChangeMode`. |
+    | 21 | The compatibility mode handler | `cancelUserChangeMode`. |
+    | 23 | Force exit pending and **wake pending** cleared | Force exit is the queued AST, which step 15 removes. **Wake pending was kept**: fixed. |
+    | 24 | User-mode logical names deleted | `endCLIImage`, before `EndImageRundown`. |
+
+    One step was missing: a `$WAKE` that an image never took ended the
+    next image's `$HIBER` at once. `EndImageRundown` clears
+    `WakePending`.
+  - **Exits that DCL's handler doesn't see.** Setting the list beside
+    the code showed three gaps that the list doesn't name, all about an
+    image that ends in a way that passes the termination handler by.
+    - `$EXIT` from executive or kernel mode. VMS's `$EXIT` deletes the
+      process when no handler is left from the caller's mode inward
+      (the book's 21.2.2, step 4), and a search that begins in
+      executive mode never comes to supervisor mode. govax ended the
+      image and gave the process back to DCL. It now deletes the
+      process (`ExitDeletesProcess`, which `StepMachine` asks before
+      `CLIImageEnded`). An unhandled condition in those modes goes the
+      same way, since the catch-all calls `$EXIT` in the condition's
+      mode: VMS's bugcheck, which deletes the process for executive
+      mode and stops the system for kernel mode. govax deletes the
+      process for either, after the report.
+    - `$DELPRC` of the process itself ended the image only, and the
+      session went on. An unprivileged program can call it. It deletes
+      the process now, under the process's debugger too.
+    - The kernel and executive stack pointers. An image ended inside
+      its `$CMKRNL` or `$CMEXEC` routine left the routine's frames, and
+      each such end moved KSP or ESP down for good (seen: `800411CC` to
+      `80041164` after one). With the two fixes above only a debugger's
+      end of such an image still comes back to DCL, and
+      `ResumeInterpreter` now puts both pointers back to the process's
+      first values, as it does SP and USP.
+
+    Process 1 is as it was for all three (its image ends, the console
+    goes on), which DEVIATIONS.md says.
+  - **A supervisor-mode AST while an image is in an inner mode** isn't
+    delivered (`deliverableAST`), as on VMS: a `$CMKRNL` routine that
+    loops can't be interrupted with Ctrl/Y, only deleted from another
+    process. Nothing to change.
+  - **The random test.** `TestCLIAbuseRandom210`
+    (`multitest/random210_test.go`), beside `TestProcessAbuseRandom209`,
+    which stays as it is. Its programs (`random210Program`, 60 with
+    paging off and 60 with it on) read the stub's address from DCL's
+    exit control block, which user mode may read, and then: jump into
+    and call the stub's four entries at any offset; declare them as
+    exit handlers, AST routines, exception vectors, and change mode
+    handlers, for every access mode; execute the shim's XFC; aim
+    `$SETPRT`, `$DELTVA`, `$CRETVA`, `$ADJSTK`, and `$EXPREG` at the
+    supervisor stack and its guard page; store there and point SP
+    there; declare DCL's own exit control block and cancel it; execute
+    CHMS with any code, with and without a stack, the other CHMx, and
+    an REI to DCL's code with DCL's PSL; call LIB$PAUSE and `$FORCEX`;
+    and set the T bit, the trap enables, and system service failure
+    exceptions. One program in three loops until it is stopped, in its
+    main routine, in an AST, in its exit handler in the middle of
+    `$EXIT`, or in its condition handler in the middle of a search,
+    and the user's Ctrl/Y finds it there. Others get a Ctrl/Y some way
+    into their run. The user answers with STOP, EXIT, CONTINUE (then
+    Ctrl/Y and STOP), a RUN of another image, or a command that leaves
+    the image interrupted. Afterwards DCL's PSL, stack pointer, loop,
+    and user stack pointer are what they were before the first
+    program, a sound program runs, and the detached copies are gone.
+  - **What the search found.** No fault of govax's. The test's own 120
+    programs and 2,600 more (`GOVAX_ABUSE_RANDOM`, three searches as
+    the generator grew), half with paging off and half with it on, each
+    came back to DCL's prompt with DCL's context whole. What the search
+    did find was in the test's script and its generator:
+    - An image that the user leaves interrupted, or that paused itself,
+      exits when a later command runs an image, and its exit handler
+      may loop (program 1326, whose AST routine, which loops, was
+      declared as an exit handler too). The user then sees a busy
+      terminal at a command of their own, and interrupts and stops it
+      as any other. So the script watches every line that it types, and
+      ends each program with STOP, EXIT, or a RUN of another image
+      before the next one: the three ways that DCL ends an image.
+    - A routine that returns at once, declared as an exception vector's
+      handler, answers "continue" to the same fault for ever (3041,
+      3706: the PC at 00000001, an access violation each time). That
+      is a program that never ends, on VMS as here, and costs the
+      user's ten seconds of patience. The vectors get the handler that
+      counts its calls, the stub, or a value that is no routine.
+    - A Ctrl/Y typed "some way into the run" fell after the program's
+      end nearly every time, since the programs end in a few
+      milliseconds. The programs now take a while between their pieces
+      (`delay`), and about one such key in three falls inside the run.
+
+    A few in a thousand still need the user's patience, each looping
+    in an exit handler of its own (1145, 1320, 1383). One (1573) ended
+    by itself after twelve seconds: its secondary exception vector's
+    handler fails a service with system service failure exceptions on,
+    and so signals itself 67,806 deep, until the stack is used up, and
+    the traceback shows every level.
+  - **Tests.** corevms: `TestExitDeletesProcess`,
+    `TestResumeInterpreter_innerStacks`,
+    `TestImageRundown_clearsWakePending`. multitest:
+    `TestProcessEnd210` (each of the five ends in a subprocess, under
+    the debugger, and in the session itself, with the operator's
+    session looking on), `TestCLIAbuseRandom210`.
+  - VAX-VMS-INTERNALS.md (10.8: "An exit that ends the process", the
+    wake flag in rundown's list, the inner stacks) and DEVIATIONS.md
+    (the Phase 210 entry: a kernel-mode condition, `$FORCEX` of a
+    process with no image, process 1 never deleted).
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 to 7 are done. Subtask 8, rundown
-  against the VMS list and the random test, is next, and after it the
-  decision about option C.
+- The design is accepted. Subtasks 1 to 8 are done, which is option B:
+  every process with a command interpreter but process 1 of a
+  single-user govax runs DCL in supervisor mode on the supervisor
+  stack. **The author's decision is next**: option C's three parts,
+  each on its own. They are subtask 9 (process 1 of single-user govax
+  on the same footing), subtask 10 (an oracle over the probe's capture,
+  which has already run), and subtask 11 (the survey in SECURITY.md,
+  PLAN.md, and the hands-on check). My recommendation is all three.
+  The branch isn't merged until the author says so.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.
 - Process 1 of a single-user govax is as it was (its DCL on the
   engine's goroutine, its image called from the console's frame, its

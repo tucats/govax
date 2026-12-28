@@ -179,6 +179,12 @@ const interpreterPSL = registers.PSL(uint32(registers.Supervisor)<<24 | uint32(r
 //   - The user stack pointer goes back to the user stack's high end, for
 //     the next image, and for rundown, which deletes the image's stack
 //     from there down.
+//   - The kernel and executive stack pointers go back to where the
+//     process began with them. An image that ended while a routine of
+//     its own ran in one of those modes ($CMKRNL, $CMEXEC) left that
+//     routine's frames there, and nothing returns to them. Without this,
+//     each such end would cost the process part of a stack that no
+//     rundown gives back.
 func (env *Environment) ResumeInterpreter(pc, sp, ap uint32) {
 	c := env.cpu
 	psl := c.PSL()
@@ -194,6 +200,13 @@ func (env *Environment) ResumeInterpreter(pc, sp, ap uint32) {
 	env.mem.InvalidateProtection()
 
 	c.SetPR(registers.USP, UserStackTop)
+
+	// Stacks that BuildStacks made: process 1's are VMINIT's, whose
+	// record is of the pointers as they were when it was adopted.
+	if st := env.Stacks; st != nil && st.Base != 0 {
+		c.SetPR(registers.KSP, st.KSP)
+		c.SetPR(registers.ESP, st.ESP)
+	}
 
 	c.SetGPR(registers.SP, sp)
 	c.SetGPR(registers.FP, 0)
