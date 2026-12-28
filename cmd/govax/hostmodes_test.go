@@ -379,3 +379,20 @@ func TestPrintQueueDirectories(t *testing.T) {
 		t.Errorf("LPA0's is %q, want %q", dirs[0], want)
 	}
 }
+
+// TestHostHasModes: the check of modes is for the hosts whose files have
+// them; on Windows the start reports once that there is none
+// (docs/SECURITY.md, finding S6-7).
+func TestHostHasModes(t *testing.T) {
+	t.Parallel()
+
+	for goos, want := range map[string]bool{"darwin": true, "linux": true, "freebsd": true, "windows": false} {
+		if got := hostHasModes(goos); got != want {
+			t.Errorf("hostHasModes(%q) = %v, want %v", goos, got, want)
+		}
+	}
+
+	if !strings.HasPrefix(noModesNotice, "%GOVAX-I-NOMODECHECK, ") || strings.Contains(noModesNotice, "\n") {
+		t.Errorf("the notice isn't one line of a message: %q", noModesNotice)
+	}
+}

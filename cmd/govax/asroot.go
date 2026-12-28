@@ -17,6 +17,11 @@ import (
 // alone, with no configuration key, so that it is never left on by
 // accident. Single-user govax, whose only user is the host user, is
 // unchanged.
+//
+// What root is depends on the host (runsAsRoot, a file for each): on
+// macOS and Linux the effective user id 0, and on Windows, which has no
+// user ids, a process that runs elevated, with an administrator's full
+// rights (finding S6-7).
 
 // allowRoot is --allow-root's value.
 var allowRoot bool
@@ -33,15 +38,16 @@ var allowRootOption = cli.Option{
 	},
 }
 
-// errRunAsRoot is the refusal of a multiuser system started as root.
-var errRunAsRoot = errors.New("a multiuser system won't run as root: start it as a host account of its own " +
+// errRunAsRoot is the refusal of a multiuser system started as root
+// (rootAccount is the host's name for that).
+var errRunAsRoot = errors.New("a multiuser system won't run as " + rootAccount + ": start it as a host account of its own " +
 	"(docs/SECURITY.md, section 6), or give --allow-root to insist")
 
-// checkRunAsRoot refuses a multiuser system (set) whose effective user
-// id, euid, is root's, 0, unless allow (--allow-root). os.Geteuid gives
-// -1 where there are no user ids (Windows), which passes.
-func checkRunAsRoot(set bool, euid int, allow bool) error {
-	if set && euid == 0 && !allow {
+// checkRunAsRoot refuses a multiuser system (set) that runs as the
+// host's root account (root: runsAsRoot's answer), unless allow
+// (--allow-root).
+func checkRunAsRoot(set, root, allow bool) error {
+	if set && root && !allow {
 		return errRunAsRoot
 	}
 

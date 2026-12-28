@@ -102,6 +102,8 @@
    --repair-permissions makes those owner-only too.  It also reports a
    file that belongs to another host account, and a directory above a
    file that other host accounts may write.  It never changes those.
+   On Windows, root is a process that runs elevated, and the start
+   makes no check of the host files, because they have no such modes.
 
    For step-by-step instructions on setting up a system for other users
    (the SYSTEM password, the listener, accounts, startup and shutdown,

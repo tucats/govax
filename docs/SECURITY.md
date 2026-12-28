@@ -604,7 +604,9 @@ system tightens the directory at its start ([section 4.3](#43-permission-checks-
 These modes are those of macOS and Linux. Files on Windows have no such
 modes, and govax neither checks nor repairs them there. On Windows, the
 protection of these files is the access control list of the directory
-that holds them, which is yours to set (finding S6-7).
+that holds them, which is yours to set (finding S6-7). A multiuser
+system on Windows reports at its start that it makes no check
+(`%GOVAX-I-NOMODECHECK`).
 
 ### 4.2 Threats to the files
 
@@ -699,7 +701,8 @@ The check has limits:
   container that is attached later, or a file that changes afterward.
 - It does not examine access control lists or the other protections
   that a host has beyond owners and modes.
-- It has no effect on Windows ([section 4.1](#41-files-and-their-modes)).
+- It is not made on Windows, where the start reports
+  `%GOVAX-I-NOMODECHECK` instead ([section 4.1](#41-files-and-their-modes)).
 
 Single-user govax checks nothing at its start, because its only user is
 the host account.
@@ -783,7 +786,9 @@ your own account will use. The user's guide has every command in full.
 
 **1. Give govax a host account of its own.** Create an ordinary host
 account that is used for nothing else, never the administrator or root.
-A multiuser system refuses to start as root without `--allow-root`.
+A multiuser system refuses to start as root without `--allow-root`. On
+Windows, root is a process that runs elevated, with the full rights of
+an administrator.
 Keep your own files out of the reach of that account, because
 everything that govax can do on the host, it does as this account. Put
 its home on an encrypted disk ([section 5](#5-data-at-rest-and-encryption)).
@@ -1071,8 +1076,9 @@ an open or accepted finding in an appendix.
 - **Nothing protects a container on a file system without locks** from
   a second govax program (S5-5). Keep containers on a local disk.
 - **The permission check at start has limits**
-  ([section 4.3](#43-permission-checks-at-start)), and has no effect on
-  Windows (S6-6, S6-7).
+  ([section 4.3](#43-permission-checks-at-start)), and is not made on
+  Windows, where govax does not examine access control lists (S6-6,
+  S6-7).
 - **Kernel mode can still stop the system.** Anyone to whom you give
   `CMKRNL` can halt govax. That is the trust that `CMKRNL` means on VMS
   too. An error in the Go code of a service that kernel-mode or
@@ -1100,7 +1106,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 5 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 6 |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2430,7 +2436,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Accepted, with a warning |
 | S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Fixed |
-| S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Open, guidance |
+| S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Fixed, with a limit; not run on Windows |
 | S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Open, guidance |
 | S6-9 | Low | The command histories keep passwords that are given on a command line | Fixed |
 
@@ -2621,7 +2627,7 @@ no file in a queue directory that belongs to another account
 (`ErrQueueOwner`), and the job fails as any job does whose host file
 can't be written.
 
-**S6-7. Windows hosts (Low, open, guidance).** Survey 1 listed Windows
+**S6-7. Windows hosts (Low, fixed 2026-12-28, with a limit).** Survey 1 listed Windows
 hosts as not examined. This survey read the checks, and did not run
 them on Windows:
 
@@ -2639,6 +2645,22 @@ of macOS and Linux.
 *Recommendation:* skip `checkHostModes` on Windows, report in one line
 that it was skipped, and decide whether govax should examine the access
 control lists there.
+*Fixed:* a multiuser system on Windows no longer runs `checkHostModes`.
+Its start reports `%GOVAX-I-NOMODECHECK` in one line instead
+(`hostHasModes`). The root check now asks each host its own question
+(`runsAsRoot`). On Windows the question is whether the process runs
+elevated, with the full rights of an administrator, and such a start
+is refused without `--allow-root`. An ordinary process of an
+administrator under User Account Control is not elevated, and starts.
+
+These changes were built for Windows and their logic is tested on
+macOS and Linux. They have not been run on Windows, which remains the
+author's check.
+
+*Limit:* govax does not examine Windows access control lists. Whether
+it should is undecided. Until then, the protection of the host files
+on Windows is the access control list of the directory that holds
+them, as [section 4.1](#41-files-and-their-modes) states.
 
 **S6-8. Connections to the web server (Medium, open, guidance).** The
 pending limits (S1-8) count connections that have been upgraded to a
@@ -2752,6 +2774,7 @@ The findings as they were worked:
 | S6-9 | 2026-12-28 | The history files leave out a command with a `/PASSWORD` value and every INQUIRE reply (`cmd/govax/history.go`, `holdsPassword`, `historyRecall.AddReply`; `dclshell/recall.go`, `ReplyRecall`) | cmd/govax's `TestSecurity6HistoryPasswords`, `TestSecurity6HistoryFileCleaned`, `TestHoldsPassword` |
 | S6-5 | 2026-12-28 | Accepted. A system that listens warns at its start while `vax.messages.cause` is true (`cmd/govax/warnings.go`, `%GOVAX-W-CAUSEOPEN`) | cmd/govax's `TestStartWarnings` |
 | S6-6 | 2026-12-28 | The check at start covers the vault directory, the print queue directories, a host page file, and a host startup procedure; it reports another account's place (`%GOVAX-W-HOSTOWNER`) and a directory above a place that others may write (`%GOVAX-W-HOSTDIR`) (`cmd/govax/hostmodes.go`, `internal/hostowner`); a print queue directory of another account's is refused (`hostprint/names.go`) | cmd/govax's `TestSecurity6StartupProcedureMode`, `TestCheckHostDirectories`, `TestCheckHostOwners`, `TestHostModeTrees`, `TestHostStartupProcedure`, `TestPrintQueueDirectories`; hostowner's `TestOther`; hostprint's `TestQueueOwner` |
+| S6-7 | 2026-12-28 | On Windows the start reports `%GOVAX-I-NOMODECHECK` and makes no mode check (`cmd/govax/hostmodes.go`, `hostHasModes`), and a start that runs elevated is refused without `--allow-root` (`cmd/govax/asroot_windows.go`). Built for Windows, not run there. Access control lists are not examined | cmd/govax's `TestHostHasModes`, `TestCheckRunAsRoot` |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---

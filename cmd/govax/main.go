@@ -216,7 +216,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	}
 
 	// A multiuser system as root is refused (asroot.go).
-	if err := checkRunAsRoot(multiuser.set, os.Geteuid(), allowRoot); err != nil {
+	if err := checkRunAsRoot(multiuser.set, runsAsRoot(), allowRoot); err != nil {
 		return err
 	}
 

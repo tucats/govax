@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/cli"
@@ -119,8 +120,28 @@ func thisAccount() hostAccount {
 // own is repaired too. A place that doesn't exist is passed over; one
 // that is listed twice, or lies in another place, is checked once.
 func checkHostModes(out io.Writer, places []hostPlace, repair bool) {
+	if !hostHasModes(runtime.GOOS) {
+		_, _ = io.WriteString(out, noModesNotice+"\n")
+
+		return
+	}
+
 	checkHostModesAs(out, places, repair, thisAccount())
 }
+
+// noModesNotice is what a multiuser system's start reports in place of
+// the check on a host whose files have no modes.
+const noModesNotice = "%GOVAX-I-NOMODECHECK, this host's files have no modes: govax doesn't check who may use its host files; " +
+	"protect them with the host's access controls"
+
+// hostHasModes reports whether the files of the host that goos names
+// (runtime.GOOS's values) have the owner, group, and others modes that
+// the check reads and repairs. Windows' don't: Go reports every file
+// that can be written as 0666 there, and its Chmod changes only the
+// read-only attribute, so the check would tell of a repair of every file
+// at every start and repair nothing (docs/SECURITY.md, finding S6-7).
+// The check is skipped there, and the start says so in one line.
+func hostHasModes(goos string) bool { return goos != "windows" }
 
 // checkHostModesAs is checkHostModes for a govax that runs as account.
 func checkHostModesAs(out io.Writer, places []hostPlace, repair bool, account hostAccount) {
