@@ -141,7 +141,9 @@ func (m *Machine) BeginStep() error {
 // routine returning, or $EXIT, both of which reach Step as
 // cpu.ErrConsoleCallReturned) is deleted (corevms.System.DeleteProcess,
 // docs/planning/PHASE-45 - create and delete process.md), and the run goes on
-// with the processes that are left. Every other
+// with the processes that are left. An error that is govax's own failure
+// in something it did for another process's outer-mode code ends that
+// process's image too (processFailure). Every other
 // error, a HALT in another process included (HALT stops the machine,
 // whoever runs it), is returned as Step returned it.
 func (m *Machine) StepMachine() error {
@@ -166,6 +168,13 @@ func (m *Machine) StepMachine() error {
 			env.DeleteProcess(env)
 		}
 
+		return nil
+	}
+
+	// A failure of govax's own while it did something for another
+	// process's program ends that process's image, and the machine runs
+	// on (processfailure.go).
+	if env := m.RunningProcess(); env != nil && env != m.processOne && m.processFailure(env, err) {
 		return nil
 	}
 

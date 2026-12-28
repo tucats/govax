@@ -1,8 +1,8 @@
 # Phase 209 — A process's failure is its own
 
-**Status:** opened 2026-12-27 from a bug report. Subtask 1, the fix for
-the report, is done. The rest is planned here and awaits the author's
-review of the decisions.
+**Status:** opened 2026-12-27 from a bug report, and under way. The
+author reviewed the plan the same day and accepted Decisions 4 to 7 and
+the four questions.
 
 ## Goal
 
@@ -218,7 +218,7 @@ the last chance handler's "Improperly handled condition" report.
    no image active, still halts at `$EXIT`. `EndImageWithoutFrame`
    reports false for it.
 
-### Proposed, for the author's review
+### Accepted by the author, 2026-12-27
 
 4. **A Go error in a process's service ends that process's image, not
    the system.** VMS draws the same line. A bugcheck in user or
@@ -229,12 +229,14 @@ the last chance handler's "Improperly handled condition" report.
    process's code runs in user or supervisor mode, ends the image with
    `SS$_BUGCHECK`. The Go error's text goes to the operator and the host
    log, never to the user, as Phase 207's host diagnostics do.
-   *Recommended.* It closes the whole class, the returns not yet probed
-   included.
+   It closes the whole class, the returns not yet probed included.
+   The Internals book describes the VMS rule (8.2.2.1): a fatal bugcheck
+   from user or supervisor mode ends the image with `SS$_BUGCHECK`, the
+   CLI takes the next command, a process that runs a single image is
+   deleted, and such a bugcheck never shuts the system down.
 5. **In single-user govax, process 1 keeps today's behavior** for such
    an error: the run stops and the console shows the text. A developer
-   at the console wants to see it. *Recommended*, but the author may
-   prefer one rule for both.
+   at the console wants to see it.
 6. **The known cases get VMS's answer of their own** rather than the
    barrier's, where one is known. `SYS$SRCHANDLER` with nothing being
    dispatched, and condition arrays that can no longer be read or
@@ -244,7 +246,40 @@ the last chance handler's "Improperly handled condition" report.
    last chance handler acts, as for a frame that can't be read. Logged
    as unconfirmed against VMS until a probe says otherwise.
 
+### Made in subtask 2
+
+8. **The barrier is in `machine.StepMachine`**, which every run loop
+   steps through, after the engine has returned. An error counts as a
+   failure when the CPU is in user or supervisor mode, off the interrupt
+   stack, the process is not process 1, and the error is not one of the
+   engine's own stops (`engineStop`: an image's end, a halt, the
+   attention key, a limit, a fault breakpoint, an exception with no
+   handler in the vectors, nothing computable).
+9. **A halt that a service asked for is a failure in a multiuser
+   system.** `SYS$CLI` asks the machine to halt for a request that it
+   doesn't know. HALT and the XFC halts already fault outside kernel
+   mode there (S1-2), so a halt that arrives from an outer mode can only
+   be a service's. Single-user govax still halts.
+10. **No exit handlers.** VMS calls `$EXIT`, which runs them. govax ends
+    the image without them, as it does for an exception that has no
+    stack to be reported on. What failed may be the state that calling
+    them needs.
+11. **The status is not marked as shown.** The user sees the VMS text,
+    `%SYSTEM-F-BUGCHECK, internal consistency failure`, from DCL.
+12. **The operator's report is a host report** (Phase 207's channel):
+    the console and `govax-host.log`, never OPCOM or another terminal.
+    It is `%GOVAX-E-PROCFAIL`, a reason line with the outcome and the
+    mode, and the Go error on a `-GOVAX-I-CAUSE` line.
+13. **One kind of failure of one user is reported once in five
+    minutes.** The kind is the cause with its numbers left out, so the
+    same failure at another stack pointer is the same kind. A user who
+    has had eight kinds reported has any further kind counted together.
+    A program in a loop can fill neither the console nor the reporter's
+    memory.
+
 ## Questions for the author
+
+All four were answered yes on 2026-12-27.
 
 1. Decision 4: `SS$_BUGCHECK` as the image's status, with the text told
    only to the operator. Agreed?
@@ -265,7 +300,7 @@ the last chance handler's "Improperly handled condition" report.
    in cpu, dclshell (process 1), and multitest (a multiuser system).
    (done 2026-12-27)
 2. **The barrier** (Decisions 4 and 5): a process's Go error ends its
-   image; the operator's report.
+   image; the operator's report. (done 2026-12-27)
 3. **Condition dispatch's own cases** (Decisions 6 and 7):
    `SYS$SRCHANDLER` reached cold, arrays that can't be read or written,
    a handler that can't be called. A probe if the author wants one.
@@ -295,6 +330,22 @@ the last chance handler's "Improperly handled condition" report.
 Each of the last two fails without the fix, with the report's
 `GOVAX-S-HALTED`.
 
+Subtask 2:
+
+- `hostdiag`: `TestProcessFailed` (the report's lines, the repeats
+  counted, another user and another kind reported apart),
+  `TestProcessFailedKinds` (500 causes that each name something new give
+  nine reports), `TestFailureKind`.
+- `multitest`: `TestProcessFailure209`. `JMP G^SYS$SRCHANDLER` and a
+  `SYS$CLI` request that the service doesn't know each end with
+  `%SYSTEM-F-BUGCHECK` at the user's terminal. The operator's console has
+  one report for each, though the first ran four times, and the user is
+  shown none of the Go text. `TestProcessFailure209Detached`: the same
+  in a detached process, which is deleted.
+- `dclshell`: `TestProcessFailure209SingleUser`. Process 1 shows the raw
+  error and the next image runs. A subprocess that SPAWN made gets
+  `SS$_BUGCHECK`.
+
 ## Documents to update
 
 SECURITY.md (a survey and its findings), VAX-VMS-INTERNALS.md if it
@@ -309,14 +360,25 @@ and corevms notes, PLAN.md's index and summary.
   done as Decisions 1 to 3. The reported program now ends with
   `%X1000000C` (SS$_ACCVIO, its message marked as shown) in place of the
   halt. The second and third findings recorded, and this plan written.
+- 2026-12-27: the author's review: Decisions 4 to 7 and the four
+  questions accepted, and the phase to run from subtask to subtask.
+- 2026-12-27: subtask 2 as Decisions 8 to 13. `machine/processfailure.go`
+  (`processFailure`, `engineStop`), `hostdiag.Reporter.ProcessFailed`,
+  `corevms.System.ReportProcessFailure`, `GOVAX_PROCFAIL`,
+  `cpu.Engine.InstructionPC`. The second finding is closed: `JMP
+  G^SYS$SRCHANDLER` ends its own image. USERS-GUIDE.md's host log
+  section and VAX-VMS-INTERNALS.md's 10.1 describe it. The tutorial had
+  said of such an error that it is "not something that a program can
+  cause", which was the mistaken belief behind the whole class.
 
 ## Where things stand
 
-- Subtask 1 is done. Subtasks 2 to 6 await the author's answers above.
-- **Still open, and exploitable by any user of a multiuser system:**
-  `JMP G^SYS$SRCHANDLER` stops the system (the second finding). Subtask
-  2 or 3 closes it.
+- Subtasks 1 and 2 are done. Subtasks 3 to 6 are next.
 - The report's program still prints its ERROR message thousands of times
   before it ends (the third finding, subtask 3).
+- `SYS$SRCHANDLER` reached cold now ends the image with `SS$_BUGCHECK`
+  through the barrier. Subtask 3 gives it the last chance handler's
+  exit instead (Decision 6).
 - Unconfirmed against VMS: what the search does about a handler that
-  can't be called (Decision 7).
+  can't be called (Decision 7). A probe is to be written in subtask 3
+  for the author to run on the simh VAX.

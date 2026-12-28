@@ -259,6 +259,10 @@ func (e *Engine) Memory() *vm.Memory { return e.mem }
 // otherwise been asked to stop; see ErrHalted).
 func (e *Engine) Halted() bool { return e.halted }
 
+// InstructionPC is the address of the instruction Step last began: the
+// one it executed, or the one that stopped it.
+func (e *Engine) InstructionPC() uint32 { return e.instructionPC }
+
 // Halt marks the machine halted without going through a HALT instruction --
 // used by docs/planning/PHASE-20 - shims and exceptions.md's format_exception
 // port, matching interrupt.c's own direct `vax.halted = 1` when no condition

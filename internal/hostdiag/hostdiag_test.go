@@ -172,3 +172,104 @@ func TestLockedSpellings(t *testing.T) {
 		t.Errorf("reported again: %q", got)
 	}
 }
+
+// TestProcessFailed: a process's failure is reported with govax's own
+// error as its cause, once for each kind of failure of each user, the
+// repeats counted in the log; another user's, and another kind, are
+// reported apart.
+func TestProcessFailed(t *testing.T) {
+	log := filepath.Join(t.TempDir(), LogName)
+	now := time.Now()
+	r := &Reporter{Log: NewLog(log, nil), Now: func() time.Time { return now }}
+
+	const outcome = "its image was ended in user mode with SS$_BUGCHECK"
+
+	got := r.ProcessFailed(0x303, "ALICE", 0x7FFEE118, outcome, "rtl: SYS$SRCHANDLER reached at SP 7FDFFFAC with\x07 nothing")
+
+	want := []string{
+		"%GOVAX-E-PROCFAIL, process 00000303 of user ALICE failed at PC 7FFEE118",
+		"-GOVAX-I-REASON, " + outcome,
+		"-GOVAX-I-CAUSE, rtl: SYS$SRCHANDLER reached at SP 7FDFFFAC with? nothing",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("the report:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+
+	// The same failure, at another stack pointer and in another process
+	// of ALICE's, is the same kind.
+	for i := range 50 {
+		cause := "rtl: SYS$SRCHANDLER reached at SP 7FDF" + strings.Repeat("A", 4-i%2) + strings.Repeat("0", i%2) + " with\x07 nothing"
+		if again := r.ProcessFailed(0x304+uint32(i), "ALICE", 0x7FFEE118, outcome, cause); again != nil {
+			t.Fatalf("a repeat was reported: %q", again)
+		}
+	}
+
+	if other := r.ProcessFailed(0x305, "BOB", 0x7FFEE118, outcome, "rtl: SYS$SRCHANDLER reached at SP 7FDFFFAC with nothing"); other == nil {
+		t.Error("another user's failure wasn't reported")
+	}
+
+	if other := r.ProcessFailed(0x303, "ALICE", 0x7FFEDE1A, outcome, "GOVAX-S-HALTED, CPU halted"); other == nil {
+		t.Error("another kind of failure wasn't reported")
+	}
+
+	now = now.Add(repeatAfter)
+
+	if again := r.ProcessFailed(0x303, "ALICE", 0x7FFEE118, outcome, "rtl: SYS$SRCHANDLER reached at SP 7FDFFFAC with\x07 nothing"); again == nil {
+		t.Error("five minutes later it wasn't reported again")
+	}
+
+	text := read(t, log)
+	if strings.Count(text, "PROCFAIL") != 4 || !strings.Contains(text, "(the same kind of failure happened 50 more times)") {
+		t.Errorf("the log:\n%s", text)
+	}
+}
+
+// TestProcessFailedKinds: a user whose failures are of ever new kinds
+// (a cause that names something the program chose) has maxFailureKinds
+// of them reported apart, and the rest together: the console can't be
+// filled, nor the Reporter's memory.
+func TestProcessFailedKinds(t *testing.T) {
+	now := time.Now()
+	r := &Reporter{Now: func() time.Time { return now }}
+
+	reported := 0
+
+	for i := range 500 {
+		name := strings.Repeat("X", i%20+1) + strings.Repeat("Y", i/20+1)
+		if r.ProcessFailed(0x303, "ALICE", 0, "x", "can't use "+name) != nil {
+			reported++
+		}
+	}
+
+	if reported != maxFailureKinds+1 {
+		t.Errorf("%d failures reported, want %d", reported, maxFailureKinds+1)
+	}
+
+	if n := len(r.told); n != maxFailureKinds+1 {
+		t.Errorf("the Reporter remembers %d failures, want %d", n, maxFailureKinds+1)
+	}
+
+	// Once the time has passed and they have been reported again, the old
+	// kinds are forgotten.
+	now = now.Add(2 * repeatAfter)
+
+	if r.ProcessFailed(0x303, "ALICE", 0, "x", "something new") == nil {
+		t.Error("a new kind wasn't reported after the others' time had passed")
+	}
+}
+
+// TestFailureKind: a cause's kind leaves out its numbers, decimal and
+// hexadecimal, and nothing else.
+func TestFailureKind(t *testing.T) {
+	for cause, want := range map[string]string{
+		"rtl: SYS$SRCHANDLER reached at SP 7FDFFFAC with no condition": "rtl: SYS$SRCHANDLER reached at SP # with no condition",
+		"can't read the call frame at FFFFDEAF":                        "can't read the call frame at #",
+		"frame 0000ABCD isn't outside frame 7FE00000":                  "frame # isn't outside frame #",
+		"GOVAX-S-HALTED, CPU halted":                                   "GOVAX-S-HALTED, CPU halted",
+		"LIB$SIGNAL can't signal 12 times, DEAD or not":                "LIB$SIGNAL can't signal # times, DEAD or not",
+	} {
+		if got := failureKind(cause); got != want {
+			t.Errorf("failureKind(%q) = %q, want %q", cause, got, want)
+		}
+	}
+}

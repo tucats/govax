@@ -286,6 +286,10 @@ const (
 	vaxHostWait
 	vaxNoLock
 	vaxVaultBusy
+
+	// A process's failure, told to the console and the host log (docs/
+	// planning/PHASE-209 - a process's failure.md, Decision 4).
+	vaxProcFail
 )
 
 // VAX facility status codes -- VAX_ prefix.
@@ -715,6 +719,12 @@ const (
 	GOVAX_HOSTWAIT = GOVAXFacility<<FacilityPosition | vaxHostWait<<MessagePosition | StatusWarning
 	GOVAX_NOLOCK   = GOVAXFacility<<FacilityPosition | vaxNoLock<<MessagePosition | StatusWarning
 
+	// GOVAX_PROCFAIL is a process ended because govax itself failed while
+	// carrying out something for it (a service's Go error): for the
+	// console and the host log only, as the host's locks are. The process
+	// sees SS$_BUGCHECK.
+	GOVAX_PROCFAIL = GOVAXFacility<<FacilityPosition | vaxProcFail<<MessagePosition | StatusError
+
 	// GOVAX_VAULTBUSY is a container VAULT DELETE leaves, since another
 	// govax process has it.
 	GOVAX_VAULTBUSY = GOVAXFacility<<FacilityPosition | vaxVaultBusy<<MessagePosition | StatusError
@@ -891,6 +901,7 @@ func init() {
 	DefineMessage(GOVAX_HOSTFREE, GOVAXFacility, "HOSTFREE", "!S is no longer locked by another session")
 	DefineMessage(GOVAX_HOSTWAIT, GOVAXFacility, "HOSTWAIT", "waiting for the lock on !S")
 	DefineMessage(GOVAX_NOLOCK, GOVAXFacility, "NOLOCK", "!S is used without a lock")
+	DefineMessage(GOVAX_PROCFAIL, GOVAXFacility, "PROCFAIL", "process !S of user !S failed at PC !S")
 	DefineMessage(GOVAX_NOJOURNAL, GOVAXFacility, "NOJOURNAL", "audit settings kept, but no audit journal is written")
 	DefineMessage(GOVAX_NOVAULT, GOVAXFacility, "NOVAULT", "this system has no vault")
 	DefineMessage(GOVAX_VAULTNONE, GOVAXFacility, "VAULTNONE", "user !S has nothing in the vault")

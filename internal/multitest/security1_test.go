@@ -51,6 +51,16 @@ func security1Output(transcript, command string) string {
 func security1Run(t *testing.T, s *multitest.System, programs []string, extra ...string) (string, string) {
 	t.Helper()
 
+	got, _, out := security1Sessions(t, s, programs, extra...)
+
+	return got, out
+}
+
+// security1Sessions is security1Run, returning the operator's transcript
+// too, between ALICE's and the machine's console output.
+func security1Sessions(t *testing.T, s *multitest.System, programs []string, extra ...string) (remoteText, operatorText, out string) {
+	t.Helper()
+
 	op, err := s.LoginConsole("SYSTEM")
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +98,7 @@ func security1Run(t *testing.T, s *multitest.System, programs []string, extra ..
 		t.Errorf("ALICE gained privileges:\n%s", privs)
 	}
 
-	return got, s.Out.String()
+	return got, op.Transcript(), s.Out.String()
 }
 
 // TestSecurity1XFCConsole: in a multiuser system, XFC$CONSOLE_CMD is

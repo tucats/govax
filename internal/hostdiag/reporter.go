@@ -133,9 +133,124 @@ func (r *Reporter) Detail(text string) {
 	}
 }
 
+// ProcessFailed reports that a process was ended because govax failed
+// while carrying out something for it: pid and user say whose, pc where
+// its code was, outcome what was done about it (a clause: "its image
+// was ended in user mode with SS$_BUGCHECK"), and cause govax's own
+// error, which no user is shown. It returns the lines for the console:
+// nil for a repeat, or when the console isn't to be told.
+//
+// A program that fails in a loop mustn't fill the console or the log, so
+// one kind of failure of one user's is reported once and then counted,
+// until repeatAfter has passed. The kind is the cause with its numbers
+// left out (failureKind): the same failure at another stack pointer is
+// the same kind. A user who has had maxFailureKinds kinds reported in
+// that time has any further kind counted together, as one more.
+func (r *Reporter) ProcessFailed(pid uint32, user string, pc uint32, outcome, cause string) []string {
+	if r == nil {
+		return nil
+	}
+
+	lines := []string{
+		"%" + vmserrors.New(vmserrors.GOVAX_PROCFAIL, fmt.Sprintf("%08X", pid), printable(user), fmt.Sprintf("%08X", pc)).Error(),
+		reason(outcome),
+		"-GOVAX-I-CAUSE, " + printable(cause),
+	}
+
+	prefix := "fail " + user + " "
+	key := prefix + failureKind(cause)
+
+	if r.failureKinds(prefix, key) >= maxFailureKinds {
+		key = prefix + "(others)"
+	}
+
+	return r.reportCounted(key, "", "(the same kind of failure happened %d more times)", lines)
+}
+
+// maxFailureKinds is how many kinds of failure one user has reported
+// apart within repeatAfter.
+const maxFailureKinds = 8
+
+// failureKinds forgets the failures told under prefix (a user's) longer
+// ago than repeatAfter, and returns how many are left, not counting key's
+// own: the kinds lately reported for that user.
+func (r *Reporter) failureKinds(prefix, key string) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	n := 0
+
+	for k, t := range r.told {
+		if !strings.HasPrefix(k, prefix) {
+			continue
+		}
+
+		// One left out since is still to be counted in the log; it goes
+		// when its own kind is next reported.
+		if r.now().Sub(t.when) >= repeatAfter && t.repeats == 0 {
+			delete(r.told, k)
+
+			continue
+		}
+
+		if k != key {
+			n++
+		}
+	}
+
+	return n
+}
+
+// failureKind is a failure's cause with its numbers left out, each run of
+// digits (and of the hexadecimal digits beside them) a single "#": what
+// two failures at the same place in govax have in common.
+func failureKind(cause string) string {
+	var kind strings.Builder
+
+	number := false
+
+	for i, c := range cause {
+		digit := c >= '0' && c <= '9'
+
+		// A letter A to F counts as a digit of a number already begun,
+		// or of one of eight hexadecimal digits, an address.
+		if !digit && (c >= 'A' && c <= 'F') && (number || hexRun(cause[i:]) >= 8) {
+			digit = true
+		}
+
+		switch {
+		case digit && !number:
+			kind.WriteByte('#')
+		case !digit:
+			kind.WriteRune(c)
+		}
+
+		number = digit
+	}
+
+	return kind.String()
+}
+
+// hexRun is how many hexadecimal digits (0-9, A-F) s begins with.
+func hexRun(s string) int {
+	n := 0
+
+	for n < len(s) && (s[n] >= '0' && s[n] <= '9' || s[n] >= 'A' && s[n] <= 'F') {
+		n++
+	}
+
+	return n
+}
+
 // report logs lines and returns them for the console, unless what they are
 // about, key, was last reported in the same state.
 func (r *Reporter) report(key, state string, lines []string) []string {
+	return r.reportCounted(key, state, "(the last lock was refused %d more times)", lines)
+}
+
+// reportCounted is report with the line, again, that counts the reports
+// left out since the last one shown (a format with one %d).
+func (r *Reporter) reportCounted(key, state, again string, lines []string) []string {
 	r.mu.Lock()
 
 	last := r.told[key]
@@ -158,7 +273,7 @@ func (r *Reporter) report(key, state string, lines []string) []string {
 		repeats = last.repeats
 	}
 
-	r.Log.Write(repeated(repeats, lines...)...)
+	r.Log.Write(repeatedAs(again, repeats, lines...)...)
 
 	if r.LogOnly {
 		return nil
@@ -169,11 +284,17 @@ func (r *Reporter) report(key, state string, lines []string) []string {
 
 // repeated is lines after one that counts the refusals not reported.
 func repeated(n int, lines ...string) []string {
+	return repeatedAs("(the last lock was refused %d more times)", n, lines...)
+}
+
+// repeatedAs is lines after one, again with n in it, that counts the
+// reports not made; just lines when n is 0.
+func repeatedAs(again string, n int, lines ...string) []string {
 	if n == 0 {
 		return lines
 	}
 
-	return append([]string{fmt.Sprintf("(the last lock was refused %d more times)", n)}, lines...)
+	return append([]string{fmt.Sprintf(again, n)}, lines...)
 }
 
 // HolderLines are the lines that say who holds the lock on path.

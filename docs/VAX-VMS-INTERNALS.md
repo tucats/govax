@@ -8523,9 +8523,20 @@ when the call returns, the XFC instruction has one of 5 outcomes:
 - **Fault.** The Go side met memory that it couldn't reach, which is a `vm`
   translation fault. The `raise` function turns the fault into the access
   violation that the XFC instruction itself takes, with PC back at the XFC,
-  as for a fault of any instruction (section 4.5). Any other Go error stops
-  the run, and the console shows the error. Such an error is a defect in
-  govax, not something that a program can cause.
+  as for a fault of any instruction (section 4.5).
+- **Failure.** Any other Go error is a defect in govax: a return that its
+  author wrote for a case that was not supposed to happen. A program can
+  sometimes arrange such a case, because the Go side works on arguments,
+  registers, and a stack that the program controls. The machine therefore
+  treats the error as VMS treats a bugcheck, by the access mode of the code
+  that was running (`processFailure`, `machine/processfailure.go`). In user
+  or supervisor mode, the image of the process ends with `SS$_BUGCHECK` as
+  its status and its CLI goes on, or the process is deleted if it has no CLI.
+  The other processes are not affected. The console and the host log are
+  told the text of the error, and the user is not. In kernel or executive
+  mode, and on the interrupt stack, the error stops the system. Process 1 of
+  single-user govax is the exception: the run stops there and the console
+  shows the error, because the person at that console is developing.
 
 The access mode does not change during the call. A VMS program's service
 call changes mode twice: into kernel or executive mode by CHMK or CHME, and

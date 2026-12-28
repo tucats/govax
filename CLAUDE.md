@@ -326,10 +326,13 @@ bug report. Subtask 1 was done the same day: an image that exits with
 its own stack written over ends as an image does, where image exit,
 finding no call frame to return from, halted the CPU (`cpu.ImageEnder`,
 `machine.EndImageWithoutFrame`, the CLI's own stack pointer). Its doc is
-`docs/planning/PHASE-209 - a process's failure.md`; its decisions for
-the rest (a Go error in a process's service ends that process's image)
-await the author's review, and its "Where things stand" lists what is
-still open.
+`docs/planning/PHASE-209 - a process's failure.md`. Subtask 2, the same
+day: a Go error returned by something govax did for a process's user- or
+supervisor-mode code ends that process's image with SS$_BUGCHECK, as VMS
+treats a bugcheck from those modes, the text told to the console and the
+host log (`%GOVAX-E-PROCFAIL`, `machine/processfailure.go`,
+`hostdiag.Reporter.ProcessFailed`); process 1 of single-user govax still
+shows the raw error. Its "Where things stand" lists what is still open.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -508,7 +511,10 @@ this is the map.
   An image's exit (`exit.go`) never depends on the image's own stack: when
   the frame it was started on is gone, the services end it anyway
   (`ImageEnder`, Phase 209), and whoever starts an image keeps the registers
-  it needs afterwards.
+  it needs afterwards. A Go error a service returns is the process's
+  failure, not the system's, outside kernel and executive mode
+  (`machine/processfailure.go`): a new "can't happen" return needs no
+  guard of its own, but one a program can reach should be VMS's answer.
   XFC is govax's door from VAX code into Go (`xfc.go`); in a multiuser system
   (`ConsoleGuard`, the machine's `ConsoleClosed`) its console selectors are
   kernel-only, `XFC$CONSOLE_CMD` refused, and CHMK/CHME answer `SS$_ILLSER`

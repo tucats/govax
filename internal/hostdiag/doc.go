@@ -1,6 +1,7 @@
 // Package hostdiag tells the person who runs govax on the host what a user of
 // the emulated system should not be told, or could not use: which host file is
-// locked, and which host process holds it.
+// locked, and which host process holds it; and what failed inside govax when it
+// had to end a user's program.
 //
 // # Two audiences
 //
@@ -24,6 +25,17 @@
 // therefore reports each file once, until the holder of the lock changes or
 // the lock is obtained, or five minutes have passed, and only counts the
 // repeats.
+//
+// # A process's failure
+//
+// The same two audiences meet when govax itself fails while it carries out
+// something for a user's program, and ends the program's image for it
+// ([Reporter.ProcessFailed]). The user sees the VMS message for SS$_BUGCHECK.
+// The person at the host is told which process, where, and the text of the
+// error, which names the internals of govax. One kind of failure of one user is
+// reported once in five minutes and counted after that, so a program that
+// fails in a loop cannot fill the console. For the design, see
+// docs/planning/PHASE-209 - a process's failure.md, Decision 4.
 //
 // # The log
 //

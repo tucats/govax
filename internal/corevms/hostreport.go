@@ -44,6 +44,16 @@ func (sys *System) ReportHostWait(path string, holders []hostlock.Holder) {
 	sys.postHostReport(sys.HostReports.Waiting(path, holders))
 }
 
+// ReportProcessFailure reports that env's process was ended because
+// govax itself failed while carrying out something for it, cause
+// (docs/planning/PHASE-209 - a process's failure.md, Decision 4): pc is
+// where the process's code was, and outcome is what was done about it.
+// The process's user sees SS$_BUGCHECK and nothing of this: cause is
+// Go's own error text, which names govax's internals.
+func (sys *System) ReportProcessFailure(env *Environment, pc uint32, outcome string, cause error) {
+	sys.postHostReport(sys.HostReports.ProcessFailed(env.Process.PID, env.Process.Username, pc, outcome, cause.Error()))
+}
+
 func (sys *System) postHostReport(lines []string) {
 	if len(lines) != 0 {
 		sys.postReport(operatorReport{lines: lines, host: true})
