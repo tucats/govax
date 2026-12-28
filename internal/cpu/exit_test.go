@@ -241,3 +241,129 @@ func TestXfcShimImageCall(t *testing.T) {
 		}
 	}
 }
+
+// endingServices is fakeServices that can end an image whose frame is
+// gone (ImageEnder), or decline to; asked counts the times it was asked.
+type endingServices struct {
+	fakeServices
+	ends  bool
+	asked int
+}
+
+func (s *endingServices) EndImageWithoutFrame() bool {
+	s.asked++
+
+	return s.ends
+}
+
+// TestImageExitWithoutFrame: an image whose frame chain leads nowhere
+// (the program wrote over its stack, or cleared FP) ends all the same
+// when the services can end one so (ImageEnder): ErrConsoleCallReturned,
+// with FP and PC as the frame's RET would have left them and R0 the
+// exit status. Services that decline leave the machine to halt, as it
+// does with none.
+func TestImageExitWithoutFrame(t *testing.T) {
+	for _, ends := range []bool{true, false} {
+		e := newEngine()
+		c := e.cpu
+
+		// A frame whose saved FP and PC were written over: the chain
+		// goes on to memory that holds no frame, and ends there.
+		putLongword(t, c, e.mem, 0x8000+12, 0x7F7C)
+		putLongword(t, c, e.mem, 0x8000+16, 0x7F7F7F7F)
+		p1Stub(t, e, 0x1000)
+		c.SetGPR(registers.PC, 0x1002)
+		c.SetGPR(registers.SP, 0x7000)
+		c.SetGPR(registers.FP, 0x8000)
+
+		services := &endingServices{ends: ends}
+		services.serviceHandled, services.serviceRC, services.serviceErr = true, 0x2A, ErrImageExit
+		e.SetSystemServices(services)
+
+		want := ErrHalted
+		if ends {
+			want = ErrConsoleCallReturned
+		}
+
+		if err := e.Step(); !errors.Is(err, want) {
+			t.Fatalf("ends %v: Step = %v, want %v", ends, err, want)
+		}
+
+		if services.asked != 1 {
+			t.Errorf("ends %v: the services were asked %d times, want once", ends, services.asked)
+		}
+
+		if c.GPR(registers.R0) != 0x2A {
+			t.Errorf("ends %v: R0 = %#x, want the exit status 0x2A", ends, c.GPR(registers.R0))
+		}
+
+		if ends && (c.GPR(registers.FP) != SentinelReturn || c.GPR(registers.PC) != SentinelReturn) {
+			t.Errorf("FP = %#x, PC = %#x, want both %#x", c.GPR(registers.FP), c.GPR(registers.PC), uint32(SentinelReturn))
+		}
+	}
+}
+
+// TestImageExitFrameFoundNotAsked: an image whose frame is there ends by
+// its RET, and the services aren't asked.
+func TestImageExitFrameFoundNotAsked(t *testing.T) {
+	e := newEngine()
+	c := e.cpu
+
+	const (
+		main = 0x1000
+		stub = 0x1100
+	)
+
+	putBytes(t, c, e.mem, main, 0x00, 0x00, 0xFB, 0x00, 0x9F, 0x00, 0x11, 0x00, 0x00)
+	p1Stub(t, e, stub)
+	c.SetGPR(registers.SP, 0x9000)
+
+	if err := e.CallEntry(main); err != nil {
+		t.Fatal(err)
+	}
+
+	services := &endingServices{ends: true}
+	services.serviceHandled, services.serviceRC, services.serviceErr = true, 0x2A, ErrImageExit
+	e.SetSystemServices(services)
+
+	if err := e.Step(); err != nil { // CALLS to the stub
+		t.Fatal(err)
+	}
+
+	if err := e.Step(); !errors.Is(err, ErrConsoleCallReturned) {
+		t.Fatalf("Step at the XFC = %v, want ErrConsoleCallReturned", err)
+	}
+
+	if services.asked != 0 || c.GPR(registers.SP) != 0x9000 {
+		t.Errorf("asked %d times, SP = %#x; want 0 and 0x9000", services.asked, c.GPR(registers.SP))
+	}
+}
+
+// TestImageExitFrameCannotReturn: the image's frame is found, its saved
+// FP and PC intact, but the rest of it was written over: its register
+// save mask sends RET to memory that isn't there. The image ends without
+// the frame, as if it hadn't been found.
+func TestImageExitFrameCannotReturn(t *testing.T) {
+	e := newEngine()
+	c := e.cpu
+
+	// The frame is the last 20 bytes of memory: a mask saving every
+	// register has RET read past them.
+	frame := e.mem.Size() - 20
+
+	putLongword(t, c, e.mem, frame+4, 0x2FFF0000)
+	putLongword(t, c, e.mem, frame+12, SentinelReturn)
+	putLongword(t, c, e.mem, frame+16, SentinelReturn)
+	c.SetGPR(registers.FP, frame)
+
+	services := &endingServices{ends: true}
+	e.SetSystemServices(services)
+
+	if err := e.exitImage(); !errors.Is(err, ErrConsoleCallReturned) {
+		t.Fatalf("exitImage = %v, want ErrConsoleCallReturned", err)
+	}
+
+	if services.asked != 1 {
+		t.Errorf("the services were asked %d times, want once", services.asked)
+	}
+}

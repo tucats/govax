@@ -320,6 +320,16 @@ began, and a waiting process shown computable; the rest the tests',
 their patterns in FLAKY-TESTS.md's "Working a flake") was done
 2026-12-27; its doc is `docs/planning/PHASE-208 - flaky tests.md`, its
 "Where things stand" the follow-up list.
+Phase 209 (a process's failure is its own: nothing that an unprivileged
+program does to itself stops the system) was opened 2026-12-27 from a
+bug report. Subtask 1 was done the same day: an image that exits with
+its own stack written over ends as an image does, where image exit,
+finding no call frame to return from, halted the CPU (`cpu.ImageEnder`,
+`machine.EndImageWithoutFrame`, the CLI's own stack pointer). Its doc is
+`docs/planning/PHASE-209 - a process's failure.md`; its decisions for
+the rest (a Go error in a process's service ends that process's image)
+await the author's review, and its "Where things stand" lists what is
+still open.
 PLAN.md's candidate phases (CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -495,6 +505,10 @@ this is the map.
   floating point on `vaxfloat`, packed decimal, traps, the trace fault, LDPCTX/SVPCTX,
   the scheduling hook, the clock, the busy-time meter CPU time is charged from (every
   `BeginRun` has its `EndRun`; a host wait inside a run is under `PauseBusy`).
+  An image's exit (`exit.go`) never depends on the image's own stack: when
+  the frame it was started on is gone, the services end it anyway
+  (`ImageEnder`, Phase 209), and whoever starts an image keeps the registers
+  it needs afterwards.
   XFC is govax's door from VAX code into Go (`xfc.go`); in a multiuser system
   (`ConsoleGuard`, the machine's `ConsoleClosed`) its console selectors are
   kernel-only, `XFC$CONSOLE_CMD` refused, and CHMK/CHME answer `SS$_ILLSER`

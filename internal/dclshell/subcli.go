@@ -342,12 +342,12 @@ type subprocessCLI struct {
 	// shim calls is a pause, not a Ctrl/Y typed.
 	pausing bool
 
-	// imageActive is set while an image a command started runs; fp and
-	// ap are the CLI's registers at the shim's XFC, put back when it
+	// imageActive is set while an image a command started runs; sp, fp,
+	// and ap are the CLI's registers at the shim's XFC, put back when it
 	// ends; imageExit is the image's status, for the command that ran
 	// it.
 	imageActive bool
-	fp, ap      uint32
+	sp, fp, ap  uint32
 	imageExit   uint32
 
 	// commandWaiting is set while a command that stands for an image
@@ -655,6 +655,7 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			cli.yielded = nil
 			cli.imageActive = true
 			cli.fp, cli.ap = c.machine.CPU.GPR(registers.FP), c.machine.CPU.GPR(registers.AP)
+			cli.sp = c.machine.CPU.GPR(registers.SP)
 
 			// A Ctrl/C or Ctrl/Y typed since the command's line was
 			// read, while DCL was still getting the image ready, was
@@ -1531,6 +1532,11 @@ func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 	env.EndImageRundown()
 	env.CommandLine = ""
 
+	// The stack pointer too: the image's frame, whose RET puts it back,
+	// is on the user stack, where the image may have written over it
+	// (cpu's ImageEnder). The CLI relies on nothing the image could
+	// write.
+	c.machine.CPU.SetGPR(registers.SP, cli.sp)
 	c.machine.CPU.SetGPR(registers.FP, cli.fp)
 	c.machine.CPU.SetGPR(registers.AP, cli.ap)
 	c.machine.CPU.SetGPR(registers.PC, cli.stub+cliStubLoop)

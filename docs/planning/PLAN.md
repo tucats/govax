@@ -258,6 +258,7 @@ questions, and a progress log extended as that phase is worked.
 | 206 | [PHASE-206 - FORTRAN performance](PHASE-206%20-%20FORTRAN%20performance.md) | FORTRAN's `/OPTIMIZE` again, as Phase 205 did PL/I's, for fewer memory references: a function's value built where it is assigned, records moved by quadwords, variables nothing reads after RETURN kept in registers with each of their lives a register of its own, registers that earn their save, a function's value read from R0, calls of a file's small procedures expanded in line with their traceback rows kept, the ranges of integers followed (MOD by a power of two a mask, tests settled), an array element held in a register through its loop, FTNRTL's VERIFY and SCAN; eleven new kernels (`testdata/opt206`) and FCALC as the measures: FCALC -12.0% instructions and -69.8% references, the kernels -9.2% and -42.3%; programs compiled both ways at random (`TestFortranOptimizerRandom`); two older bugs found and fixed (a variable named as a statement's label is, Phase 205's kernels' expected outputs left out of the tree) — planned 2026-12-25, done 2026-12-26 |
 | 207 | [PHASE-207 - container locking](PHASE-207%20-%20container%20locking.md) | One govax process at a time writes a container: a host lock held by each attachment, exclusive for a writer and shared for readers, on Windows too; and host diagnostics, what a lock's refusal means and who holds it, told only to the host's console and a log in the profile's root; SECURITY.md's Survey 5 — planned, reviewed, and done 2026-12-27, with the author's hands-on check |
 | 208 | [PHASE-208 - flaky tests](PHASE-208%20-%20flaky%20tests.md) | The tests that fail under the full suite's load and pass alone, run to ground one at a time: whether the fault is govax's, the test support's, or the test's, with each cause fixed where it is; `tools/flake`, one test run many times under stress; ten faults of govax's found and fixed, each an order of two steps a busy host could come between — begun and done 2026-12-27 |
+| 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Planned: a Go error in a process's service ends that process's image, condition dispatch's own cases, a survey, a random test. |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3735,6 +3736,25 @@ busy host.
   FLAKY-TESTS.md's "Working a flake".
 - **Left** (the phase doc's "Where things stand"): `TestCDPLost`,
   presumed fixed and not reproduced.
+
+## A process's failure is its own (Phase 209, under way)
+
+Opened 2026-12-27 from a bug report: a PL/I program that stored through
+a pointer it never set sometimes took a multiuser system down
+(`GOVAX-S-HALTED`).
+
+- **Subtask 1 (done 2026-12-27).** The pointer held a saved frame
+  pointer left on the stack, so the stores wrote over the program's own
+  call frames. No protection was broken. Image exit looked for the frame
+  that the image was started on by following the saved frame pointers,
+  found nothing, and halted the CPU. Now the image ends without its
+  frame (`cpu.ImageEnder`, `machine.EndImageWithoutFrame`), and the CLI
+  keeps its own stack pointer.
+- **Open** (the phase doc's "Where things stand"): a Go error returned
+  by a process's service still stops the system (`JMP
+  G^SYS$SRCHANDLER`), and a handler that can't be called is searched
+  for again until the stack is used up. The decisions await the
+  author's review.
 
 ## Candidate phases
 

@@ -23,7 +23,39 @@ var (
 	_ cpu.ChangeModeDispatcher = (*Machine)(nil)
 	_ cpu.AttentionHandler     = (*Machine)(nil)
 	_ cpu.ConsoleGuard         = (*Machine)(nil)
+	_ cpu.ImageEnder           = (*Machine)(nil)
 )
+
+// EndImageWithoutFrame makes Machine a cpu.ImageEnder: an image that
+// exits with its stack written over, so that the frame it was called on
+// can't be found or returned from, ends all the same, as VMS ends one
+// ($EXIT doesn't look at the user stack).
+//
+// In any process but process 1 that is always so. Whoever steps the
+// machine sees the image's end (StepMachine) and either hands the
+// process back to its command interpreter, which keeps the registers it
+// needs, the stack pointer among them, from before it called the image
+// (dclshell's endCLIImage), or deletes the process, whose registers
+// then matter to no one.
+//
+// In process 1 it is so for an image RUN started (imageActive): the
+// stack pointer goes back to where RUN called the image, as for an
+// image that stopped and never exited (restoreImageStack). Any other
+// program there, one START ran with no image's frame beneath it, has
+// nothing to return to, and the machine halts as it always has.
+func (m *Machine) EndImageWithoutFrame() bool {
+	if m.RunningProcess() != m.processOne {
+		return true
+	}
+
+	if !m.imageActive {
+		return false
+	}
+
+	m.restoreImageStack()
+
+	return true
+}
 
 // ConsoleClosed makes Machine a cpu.ConsoleGuard: a multiuser system's
 // console is the operator's, so XFC's console selectors are refused to

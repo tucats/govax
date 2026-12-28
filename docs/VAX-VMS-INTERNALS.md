@@ -9153,6 +9153,23 @@ The RET restores the registers that RUN saved and reports
 `cpu.ErrConsoleCallReturned`, as if the outermost procedure had returned. R0
 holds the exit status.
 
+The frames are on the image's own stack, which the image can write. A
+program that stores through a pointer that it never set can write over
+them, the sentinel frame included, and a program can set FP to anything. On
+VMS that makes no difference to `$EXIT`, which never reads the user stack.
+In govax, `exitImage` then finds no frame to return from, or finds one whose
+RET can't be carried out. It asks the machine whether an image is running
+that can end without its frame (`cpu.ImageEnder`, which
+`machine.EndImageWithoutFrame` implements). The answer is yes for any image
+that RUN or a process's CLI started, because whoever starts an image keeps
+what it needs afterwards and doesn't depend on the frame for it. Process 1
+keeps the stack pointer that RUN called the image with. A subprocess's CLI
+keeps its SP, FP, and AP from before the call (section 7.11). A process with
+no CLI is deleted when its image ends. The image then ends exactly as it
+would have by its RET, with FP and PC set to the sentinel. Only a program
+that the console's START ran, with no image beneath it, has nothing to
+return to. For that program the CPU halts.
+
 A C program ends the same way. The `exit` and `_exit` routines of the C
 library are VAX code in DECC$SHR (`DEC_CRTL.MAR`) that calls `SYS$EXIT` with
 the status, where a status of 0 becomes `SS$_NORMAL`. The first call of
