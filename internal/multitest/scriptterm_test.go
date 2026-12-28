@@ -42,7 +42,8 @@ func TestScriptTerminalWaitInput(t *testing.T) {
 
 	type outcome struct {
 		result      *termscript.Result
-		sawBusy     bool   // WaitingForInput said false while LOOP.COM ran
+		waiting     bool   // what WaitingForInput said once LOOP.COM had begun
+		whileBusy   string // the output just after it said so
 		afterWait   string // the output when WAIT INPUT held
 		afterSettle string // the output a while later
 	}
@@ -77,7 +78,11 @@ func TestScriptTerminalWaitInput(t *testing.T) {
 			return
 		}
 
-		o.sawBusy = !st.WaitingForInput()
+		// The output is taken after the question, not before: if it
+		// doesn't have the procedure's last line yet, the procedure was
+		// still writing when the question was asked.
+		o.waiting = st.WaitingForInput()
+		o.whileBusy = string(st.Output())
 
 		if !check(sess.Type("WRITE SYS$OUTPUT \"AFTER\"")) || !check(sess.WaitInput(60*time.Second)) {
 			return
@@ -113,8 +118,19 @@ func TestScriptTerminalWaitInput(t *testing.T) {
 		t.Fatalf("%v\n%s", o.result.Failures, o.result.Capture)
 	}
 
-	if !o.sawBusy {
-		t.Error("WaitingForInput held while LOOP.COM was writing")
+	// WaitingForInput is false while LOOP.COM writes. The script asks
+	// once it has seen the tenth line of the thousand, which is while the
+	// procedure writes unless the host kept the script's goroutine
+	// waiting until the procedure was done (a busy host, or one
+	// processor: the thousand lines take a few hundredths of a second).
+	// Then a true answer may be a right one, and shows nothing.
+	switch done := strings.Contains(o.whileBusy, "LINE 1000\r\n"); {
+	case !o.waiting:
+	case done:
+		t.Log("the script was held back until LOOP.COM had written its last line: WaitingForInput while it writes wasn't seen")
+	default:
+		last := o.whileBusy[max(0, len(o.whileBusy)-40):]
+		t.Errorf("WaitingForInput held while LOOP.COM was writing: the output had got to %q", last)
 	}
 
 	if o.afterWait != o.afterSettle {

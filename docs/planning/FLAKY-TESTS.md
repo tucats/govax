@@ -69,6 +69,10 @@ look needs the message more than anything.
   - A test made proof against load is run once against the fault it is
     there to catch (the wake-up taken out, the timer ignored): a
     rewrite that can no longer fail passes every stress.
+  - A test that asks "is it still busy?" takes, with the answer, what
+    shows whether it was (the output so far): a goroutine kept waiting
+    asks after the work is done. `tools/flake -procs 1` brings such a
+    test down at once.
   - An oracle compares what was written, not where a capture's case
     boundary fell in it: a case's output comes from the record's
     `Settled` (SCRIPTING.md, "Oracles"). A case that ends with keys
@@ -92,12 +96,20 @@ look needs the message more than anything.
 | `cmd/govax` `TestProbeRunGovax` | "keep true: 0 mounts, want 1" (`probe_test.go:530`): with `--keep-connected`, neither probe's capture showed the shared exchange's `MOUNT/SYSTEM` | 2026-12-19, 2026-12-20, 2026-12-21 | A macOS full run after the 2026-12-19 Linux fixes (under "Fixed"). Passed alone ×20. On 2026-12-20, "keep false: 0 mounts, want 1" (`probe_test.go:607`), the other half of the loop, in a run of eight packages at once (multitest's 206 s among them); passed alone and in three runs of the package. Again "keep true: 0 mounts, want 1" (`probe_test.go:607`) in Phase 200 subtask 9f's full run (2026-12-21); passed alone and with its package. |
 | `internal/dclshr` `TestTypeSelection` | "TYPE [...]*.TXT/SINCE:" and "TYPE [...]*.TXT/MODIFIED/SINCE=TODAY:": TYPE.EXE typed nothing where Go's TYPE typed the three files (`selection_test.go:100`) | 2026-12-20 23:59 | A run across midnight (Phase 200 subtask 7): the files were made before 00:00 and one of the two systems read TODAY after it. Passed alone at 00:00:05. The two TYPEs may read the day from different clocks (the VAX's and the host's); a fix would make the files' dates and TODAY one clock's, or keep the test off midnight. Since 2026-12-23 a volume's file dates are the system's clock (`rms/volclock.go`), the first half of that fix; open until a run across midnight passes. |
 | `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
-| `internal/multitest` `TestScriptTerminalWaitInput` | "WaitingForInput held while LOOP.COM was writing" (`scriptterm_test.go:117`) | 2026-12-13 | Phase 175 subtask 11. Passed alone ×3 and with its package. |
 | `cmd/govax` `TestConsoleTerminalKeys` | "govax never wrote \"$ \"" after 30 s, at its HALF/Interrupt step | 2026-12-13 | Phase 175 subtask 4. Passed alone in 1.7 s. |
 | `internal/sshline` `TestCloseLeavesSessions` | "read \"\", want \"still here\" in it" (`server_test.go:577`), after 0.13 s | 2026-12-27 | One of 60 copies of the whole package under `tools/flake` (Phase 208 subtask 3), before `forksafe`; none in 200 copies after. Never seen in a full run. Cause not known. |
 | `internal/sshline` `TestKeepAlive` (again) | "a client that answers was hung up" (`server_test.go:709`), after 1.19 s | 2026-12-27 | One of 17 copies of the whole package under `tools/flake`, before `forksafe`; none in 200 after. Its 2026-12-19 fix (under "Fixed") gave it 600 ms to answer. |
 
 ## Fixed
+
+- **`internal/multitest` `TestScriptTerminalWaitInput`**
+  ("WaitingForInput held while LOOP.COM was writing"; 2026-12-13). The
+  test's fault: it asked whether the session waited for input once it
+  had seen the procedure's tenth line, and a script goroutine kept
+  waiting a few hundredths of a second asked after the procedure was
+  done, when yes is right. The answer is now judged by the output taken
+  just after it. Reproduced with `tools/flake -procs 1` (74 of 80).
+  Fixed 2026-12-27 (Phase 208 subtask 7).
 
 - **`internal/multitest` `TestGet190Oracle`** (cases G18+G19: govax
   had `C\b \bD\r%DCL-W-ABVERB` where VMS has `D\r\n\r%DCL`, the echo

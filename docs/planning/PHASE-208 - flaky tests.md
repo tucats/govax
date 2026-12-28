@@ -63,7 +63,7 @@ reproduced; the "Findings" below replace the guess.
 | 4b | webline `TestWeb180Oracle`, `TestWeb180bOracle` | The dialog's shortened retry time runs out before the test types (**test**) |
 | 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** (it was the **test**: the echo fell between two cases of the capture, where the record's reader dropped it) |
 | 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" (**test**: subtask 5's cause, output a case owes falling on either side of the next case's start) |
-| 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early |
+| 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early (**test**: asked too late, after the procedure had finished) |
 | 8 | cmd/govax `TestProbeRunGovax` | No `MOUNT/SYSTEM` in either capture |
 | 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y |
 | 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait |
@@ -480,6 +480,32 @@ the probe's reads are timed on the host's clock, and a host that stops
 the test's timers fails them. That is the host's, and
 `caffeinate -disu` is the answer on an unattended one.
 
+### Subtask 7: multitest `TestScriptTerminalWaitInput` (done 2026-12-27)
+
+**Verdict: test.**
+
+*The failure.* "WaitingForInput held while LOOP.COM was writing".
+
+*Tried.* The test alone, 80 copies with one processor each
+(`tools/flake -procs 1 -hog 8`): 74 failed with the message, in a
+quarter of a second each.
+
+*Cause.* The script waits until it has seen the tenth of LOOP.COM's
+thousand lines and then asks the terminal whether the session waits
+for input, expecting no. The thousand lines take the machine a few
+hundredths of a second. The script's goroutine, kept waiting that long
+(always, with one processor; now and then on a busy host), asks after
+the procedure and the command typed ahead are done and DCL is at its
+prompt: yes is then the right answer, and the test called it wrong.
+
+*Fix.* The test takes the terminal's output just after it asks. A yes
+is wrong only if that output hasn't the procedure's last line yet, for
+then the procedure was still writing when the question was asked; with
+the last line there, the answer shows nothing and is logged. Checked
+against the fault: with `WaitingForInput` made to say yes always, the
+test fails ("the output had got to ... LINE 10"). 80 copies on one
+processor and 200 under stalls passed.
+
 ### Subtask 12: webline `TestBrowserPasteCopy`, `TestBrowserPage` (done 2026-12-27)
 
 Three failures with three causes, one in each class but the host's.
@@ -641,3 +667,7 @@ full runs have gone without it.
   the two, where the record's reader dropped it. `Record.Settled`;
   fifteen oracles take their cases from it. Reproduced with a pause
   before each CASE statement.
+- **2026-12-27, subtask 7.** `TestScriptTerminalWaitInput`: the test
+  asked its question after the procedure had finished, on a host that
+  kept its goroutine waiting. It now judges the answer by the output
+  taken with it.
