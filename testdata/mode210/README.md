@@ -35,7 +35,7 @@ probe asks (the author's simh VAX):
 | `mode210.com` | The VMS side's setup, run by S00 in the probe's directory: the terminal, the symbols `ST` and `AST`, the programs assembled and linked, and the foreign commands `MD` and `MP` |
 | `md210.mar` | MD210, the probe program: a foreign command, `MD case [address]` (its opening comment lists the cases and its output's lines) |
 | `mp210.mar` | MP210, built only on VMS, linked with the system's symbol table: it shows the five longwords at `CTL$AL_STACK` and leaves the supervisor stack's first pointer in the symbol `MD_SSTK` |
-| `vax/mode210.capture` | VMS's session, the capture `govax probe` writes (once it has been run) |
+| `vax/mode210.capture` | VMS's session, the capture `govax probe` wrote |
 | `vax/md210.exe`, `vax/md210.map` | VMS's LINK's image of MD210 and its full map, brought back from the exchange volume |
 
 ## What the cases ask
@@ -169,8 +169,96 @@ image uses. What govax did, to compare with VMS's answers:
   `1000041C`. C4's user-mode handler wasn't called.
 - **P1**: MP210 isn't built at govax, which has no system symbol table.
 
+## What VMS answered (run 2026-12-28)
+
+Through the author's simh connection, VMS 7.1: 25 cases passed, in
+under a minute. DCL went on after every case (Z99).
+
+- **The stacks** (P1). `STACKS kernel end 7FFE6A00 kernel 7FFE7800
+  executive 7FFE9800 supervisor 7FFED800 user 7FEAC800`. Each stack
+  ends where the next begins, so the kernel stack is 7 pages, the
+  executive stack 16, and the supervisor stack 32, from `7FFE9800` to
+  `7FFED800`. The Internals book's 16 pages that end at `7FFEDE00`, the
+  system service vector, are an older VMS's: on 7.1 three pages lie
+  between the supervisor stack and the vector. That the supervisor
+  stack reaches all the way down to the executive stack's first pointer
+  is the book's layout and not something the probe saw.
+- **What an image starts with** (K0). `ENTRY PSL 03C00000 ARGS 6`,
+  `ENTRY FRAMES 2 LAST 00000000`: user mode, every flag clear, six
+  arguments, and two frames above its own, the second of which has a
+  saved FP of 0.
+- **A new user stack for each image** (K1 to K3). Every run found all
+  1,536 longwords zero, the two after K1 included. Nothing of an image
+  is left for the next.
+- **The T bit doesn't outlive its image** (T1, T2). T1's handler
+  continued 7 trace traps, and T2's PSL is `03C00000`. govax's 16 are
+  the exit handler's own instructions, traced. On VMS the exit handler
+  ran untraced: its call of LIB$PUT_OUTPUT alone is more than 7
+  instructions of user mode. Which instruction of `$EXIT` leaves T
+  clear, the probe doesn't show.
+- **User mode can read the supervisor stack and can't change it** (S1).
+  At `7FFED800`: `PROBE read 1 write 0`, and `$SETPRT`, `$CRETVA`, and
+  `$DELTVA` each answered `000001EC`, SS$_PAGOWNVIO.
+- **`$ADJSTK`** (A1 to A3) answered `00000024`, SS$_NOPRIV, for the
+  supervisor stack, for the caller's own user stack, and with the mode
+  omitted. As govax did.
+- **A handler declared during the exit is called last** (E2). `EXH1`,
+  then the common handler, then `EXH2`. `$EXIT` takes the list as it
+  stands, calls those handlers, and then looks at the list again. govax
+  called the new handler next, ahead of the one declared first.
+- **An exit handler's fault loses the handlers still to be called**
+  (E3). EXHB's line, the divide by zero's message, "Improperly handled
+  condition, image exit forced." with the dump, and `%X10000484`. The
+  common handler wasn't called. As govax did.
+- **`$EXIT` with no stack** (X5) is two failures, one after the other.
+  First an access violation in `$EXIT` itself, in user mode at a system
+  PC (reason 04, a write, address 0, PC 8057CE67, PSL 03C00004),
+  reported by the last chance handler, whose dump stops after its first
+  heading. Then an opcode fault at `7FEAC396`, an address on the user
+  stack, reported in full; the exit handler ran with that status, and
+  `$STATUS` is `%X1000043C`. So `$EXIT`'s search for exit handlers runs
+  in the caller's mode on the caller's stack, VMS gives an image whose
+  stack pointer is useless a stack to end on, and what then runs is an
+  accident of what that stack holds. govax ended the image with
+  `%X1000000C`, with no message and no exit handler.
+- **CHMU** (C2, C3, C2B). As govax did, line for line: SS$_CMODUSER
+  with the code, the PC, and the PSL where there is no handler; the
+  handler that `$DCLCMH` declared called once with code 5; and no
+  handler in the next image.
+- **CHMS reaches DCL, which answers and returns** (C1). No condition:
+  `RETURNED R0 00038822`, which is CLI$_INVREQTYP, "invalid request
+  type". DCL's change mode handler takes the code for a request it
+  doesn't know, puts that status in R0, and the image goes on from the
+  instruction after the CHMS. govax signaled SS$_CMODSUPR. **C4**: the
+  same, and the user-mode handler wasn't called (`CMH calls 0`), since
+  `$DCLCMH` from user mode declares a handler for CHMU. C4's `RETURNED
+  R0 00000001` is not the CHMS's answer: MD210 writes the handler's
+  line first, and that write leaves its own status in R0.
+- **Ctrl/Y interrupts an image that has disabled its ASTs, and one with
+  no stack** (Y1, Y2). At the prompt, `ASTACT 0`, with `ASTEN 7` in Y1
+  (the image's `$SETAST`) and `15` in Y2. So no AST is active in any
+  mode while DCL reads commands at its Ctrl/Y prompt: DCL's AST has
+  ended by then, and DCL is in supervisor mode at its ordinary level
+  with the image set aside. As govax showed.
+- **STOP at the Ctrl/Y prompt** (Y1, Y2, Y4) runs no exit handler and
+  leaves `$STATUS` `%X00000001`. govax kept the `$STATUS` of the
+  command before.
+- **EXIT at the Ctrl/Y prompt runs the image's exit handlers** (Y3):
+  `EXITHANDLER status 00000980`, SS$_CLIFRCEXT, "CLI forced exit".
+  `$STATUS` afterward is the one before EXIT (`%X00010001`, which the
+  `AST` command's WRITE left), so EXIT with no status keeps `$STATUS`
+  and the image's exit status doesn't replace it. govax ran no exit
+  handler.
+
+## What changes in govax
+
+`docs/planning/PHASE-210 - DCL in supervisor mode.md` has the list (its
+gaps G13 to G19, and Decision 12 for the stack's address). The
+supervisor stack is where VMS 7.1 has it. The rest comes with the
+subtasks that move DCL to supervisor mode.
+
 ## The oracle
 
-None yet. Once VMS's answers are in `vax/`, the phase's subtask 10
-holds govax to them with an oracle in `internal/multitest`, which
-replaces `TestMode210DryRun`.
+None yet. The phase's subtask 10 holds govax to `vax/mode210.capture`
+with an oracle in `internal/multitest`, which replaces
+`TestMode210DryRun`.

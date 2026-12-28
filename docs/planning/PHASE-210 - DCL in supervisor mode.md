@@ -189,7 +189,7 @@ interpreters), 21.2 (image exit), 21.3 (rundown), 4.2.1 and 9.2.2
 | --- | --- | --- |
 | Kernel | 3 pages, `SRKW` | System services, entered by CHMK |
 | Executive | 8 pages, `SREW` | RMS, entered by CHME |
-| Supervisor | 16 pages at `7FFEBE00`, `URSW`, owner supervisor | DCL |
+| Supervisor | 16 pages at `7FFEBE00`, `URSW`, owner supervisor (VMS 7.1: 32 pages, `7FFE9800` to `7FFED800`; the probe's P1) | DCL |
 | User | 20 pages by default, below the permanent part of P1 | The image |
 
 **How DCL starts an image** (23.3.3).
@@ -335,8 +335,25 @@ added four, each a difference that a program or a user can see.
 | --- | --- | --- |
 | G13 | EXIT at the Ctrl/Y prompt of an interrupted image sets `$STATUS` and leaves the image as it was. VMS's EXIT ends the image there, with its exit handlers (the DCL Dictionary, EXIT; the probe's Y3). | Subtask 6 |
 | G14 | An image is called with an empty argument list. VMS calls it with six arguments (the book's step 8: the transfer vector, the CLI's callback, the image header, the image file descriptor, the link flags, the CLI flags). | Subtask 4, as far as the six have a meaning at govax |
-| G15 | When an exit handler faults, the catch-all ends the image and the handlers still declared aren't called (the probe's E3). The book has `$EXIT` take each handler off the list before it calls it, so that a second `$EXIT` goes on with the rest. | Subtask 4, with `$EXIT`'s search, once VMS has answered |
-| G16 | `$ADJSTK` answers SS$_NOPRIV whatever the mode, the caller's own included (the probe's A1 to A3). | Subtask 8, once VMS has answered |
+| G15 | When an exit handler faults, the catch-all ends the image and the handlers still declared aren't called (the probe's E3). | None: VMS 7.1 answered the same. *(No gap.)* |
+| G16 | `$ADJSTK` answers SS$_NOPRIV whatever the mode, the caller's own included (the probe's A1 to A3). | None: VMS 7.1 answered the same. *(No gap.)* |
+
+VMS's answers (2026-12-28, the same README's "What VMS answered")
+closed two of those and added three.
+
+| # | Gap | Where it goes |
+| --- | --- | --- |
+| G17 | An exit handler that an exit handler declares is called next. VMS calls it last: `$EXIT` takes the list as it stands, calls those handlers, and then looks at the list again (E2). | Subtask 4, with `$EXIT`'s search |
+| G18 | STOP at the Ctrl/Y prompt keeps the `$STATUS` of the command before. VMS leaves `%X00000001` (Y1, Y2, Y4). | Subtask 6 |
+| G19 | CHMS from an image under DCL is SS$_CMODSUPR. On VMS it reaches DCL's change mode handler, which answers a code it doesn't know with CLI$_INVREQTYP in R0 and returns to the image (C1, C4). | Subtask 7 |
+
+Three more answers bear on the decisions and are no gap of their own.
+EXIT at the Ctrl/Y prompt gives the image's exit handlers the status
+SS$_CLIFRCEXT (G13's detail). `JPI$_ASTACT` is 0 at the Ctrl/Y prompt
+(Decision 8). `$EXIT` with no usable stack (X5) ends on VMS in two
+failures that depend on what the stack held; govax's plain end with
+the access violation's status stays, and the oracle of subtask 10
+names the case as a difference.
 
 ### F1: an image can execute the CLI's own shim (probed 2026-12-28)
 
@@ -448,7 +465,11 @@ Proposed 2026-12-28 and accepted by the author the same day, Decision
    delivers any inner-mode AST, and held back by nothing of user
    mode's. `astRequest.cli`, `cliActive`, `cliFrame`, and `rank` go.
    While DCL reads commands at the Ctrl/Y level it stays inside the
-   AST, as it does now. CONTINUE returns from the AST. STOP runs the
+   AST's frame, as it does now, but the AST itself is over: VMS 7.1
+   shows `JPI$_ASTACT` 0 at the Ctrl/Y prompt (the probe's Y1 to Y3),
+   so the stub's Ctrl/Y entry clears supervisor mode's AST-active bit
+   before DCL reads, and a second supervisor-mode AST can be delivered
+   meanwhile. CONTINUE returns from the frame. STOP runs the
    image down from supervisor mode and goes to the command loop, with
    the stack pointer put back. No frame is unwound. EXIT leaves the AST
    to user mode at a call of `SYS$EXIT`, as `$FORCEX` does now. A mode
@@ -530,10 +551,15 @@ Proposed 2026-12-28 and accepted by the author the same day, Decision
     made with `dclMode` is already out of user mode's reach.
 
 12. **The supervisor stack is in P1, where VMS has it** (the author's
-    decision, in place of the proposal to leave it in S0). It is the 16
-    pages from `7FFEBE00` to `7FFEDE00`, just below the system service
-    vector, `URSW`, owned by supervisor mode, as in Table 26-4 of the
-    Internals book. Each process has its own, since P1 is private.
+    decision, in place of the proposal to leave it in S0). It is the 32
+    pages from `7FFE9800` to `7FFED800`, `URSW`, owned by supervisor
+    mode. That is where VMS 7.1 has it (the probe's P1 and S1): the
+    first pointer `7FFED800` from `CTL$AL_STACK`, and the low end the
+    executive stack's first pointer. Table 26-4 of the Internals book
+    has an older VMS's 16 pages, which end at the system service
+    vector, `7FFEDE00`. On 7.1 three pages lie between, which at govax
+    are no pages at all with paging on, and ordinary pages of P1 with
+    it off. Each process has its own stack, since P1 is private.
     That closes G12, and it is what a `SYS$CLI` entered wholly through
     CHMS would need later.
     - **Made with the address space.** The pages are part of P1's
@@ -542,11 +568,14 @@ Proposed 2026-12-28 and accepted by the author the same day, Decision
       process 1 (VMINIT) and for every other process
       (`BuildAddressSpace`). They are not charged to the paging file
       quota, as the other permanent pages are not.
-    - **A guard below.** With paging on, the pages between the user
-      stack's top and the supervisor stack don't exist, and a push
-      past the stack's low end is an access violation. With paging
-      off, where every P1 page exists, the page below the stack is
-      made no-access and owned by kernel mode.
+    - **A guard below.** The page below the stack is one that only
+      kernel mode may read, owned by kernel mode, with paging on or
+      off. A push past the stack's low end is an access violation. On
+      VMS the page there is the executive stack's, which supervisor
+      mode can't write either. The guard is a page that exists, and
+      not the all-zero PTE of a page that doesn't, because `$CRETVA`
+      from user mode may create a page that doesn't exist, and a
+      writable page under the stack would be no guard.
     - **Out of user mode's reach by the checks that exist.** `$DELTVA`,
       `$SETPRT`, and `$CRETVA` from user mode refuse a page that an
       inner mode owns (SS$_PAGOWNVIO). Image rundown deletes P1 below
@@ -555,11 +584,11 @@ Proposed 2026-12-28 and accepted by the author the same day, Decision
       unprivileged code reaches. `BuildStacks` allocates those two and
       their guard. VMINIT's layout loses the supervisor stack's pages,
       so what follows them in S0 moves down.
-    - **The first stack pointer is the stack's high end**, `7FFEDE00`,
+    - **The first stack pointer is the stack's high end**, `7FFED800`,
       as VMS's `CTL$AL_STACK` holds it.
     - **`/SSP` and `vax.memory.ssp`** go on sizing process 1's
-      supervisor stack, which ends at the vector and may be larger
-      than 16 pages. Their default becomes 16.
+      supervisor stack, which ends at `7FFED800` whatever its size.
+      Their default becomes 32.
     - **Pageable.** With paging on, a supervisor stack page is in the
       working set once it is touched. A fault on it is the pager's, in
       Go, and needs no stack. Counts of a process's pages that tests
@@ -790,17 +819,36 @@ New, by subtask:
   7.1 has is the probe's case P1, and until it answers, `7FFEBE00` to
   `7FFEDE00` is unconfirmed.
 
+- 2026-12-28: the probe's run on the author's simh VAX, 25 cases
+  passed, the capture and VMS's image of MD210 in
+  `testdata/mode210/vax`. The README's "What VMS answered" has each
+  answer. Those that change the plan: the supervisor stack on VMS 7.1
+  is 32 pages from `7FFE9800` to `7FFED800`, three pages short of the
+  vector (Decision 12 rewritten); an image is called with six
+  arguments from two frames, on a user stack of zeros every time, with
+  a PSL of `03C00000`; user mode reads the supervisor stack and is
+  refused every change of it, SS$_PAGOWNVIO; `JPI$_ASTACT` is 0 at the
+  Ctrl/Y prompt (Decision 8 corrected: the AST is over before DCL
+  reads); CHMS from an image is answered by DCL with CLI$_INVREQTYP
+  and no condition (G19); a handler declared during the exit is
+  called last (G17); STOP leaves `$STATUS` 1 (G18); and EXIT at the
+  Ctrl/Y prompt runs the exit handlers with SS$_CLIFRCEXT. Two of the
+  dry run's gaps were none (G15, G16: govax answered as VMS does).
+  One flaw of the probe's own: C4's `RETURNED R0` shows the status of
+  MD210's own write and not the CHMS's. C1 answers the question.
+
 ## Where things stand
 
 - The design is accepted. Subtasks 1 and 2 are done. Subtask 3, the
   supervisor stack in P1, is next.
 - F1 is closed in the form that works today. Its final form
   (Decision 3) comes with subtask 4.
-- **The probe waits for the author's simh VAX**:
-  `go run ./cmd/govax probe --connection simh testdata/mode210`
-  (`testdata/mode210/README.md` says what it changes and what to know
-  first). Nothing in subtasks 3 to 8 waits for it. Its answers settle
-  the supervisor stack's address (P1), G15, G16, and the cases marked
-  unconfirmed, and subtask 10 holds govax to them.
+- The probe has run (2026-12-28), and its answers are in
+  `testdata/mode210/vax` and the README there. Subtask 10 holds govax
+  to them. Unconfirmed still: that the supervisor stack reaches down to
+  the executive stack's first pointer (the book's layout, 32 pages on
+  7.1), what the three pages between it and the vector are, and which
+  instruction of `$EXIT` leaves the T bit clear for the exit handlers
+  (T1: 7 traps on VMS, 16 at govax).
 - `callerMode` is the one way that `corevms` reads a caller's mode. A
   new service uses it, so that the census sees it.

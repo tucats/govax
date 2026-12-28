@@ -1,0 +1,1041 @@
+# probe testdata/mode210/mode210.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/mode210.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/mode210.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 28-DEC-2026 10:36:17.74
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.36  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.36  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.36  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;37<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.36  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;37
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.50  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.51  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.51  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.51  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.56  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.58  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:36:20.62  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               28-DEC-2026 10:36:20.61
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 28-DEC-2026 10:36:20.68
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     615
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4503         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.02   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.95<CR>
+# simh.connection:27 SYNC QUIET 2
+# mode210.probe:1 LOGIN SYSTEM
+# mode210.probe:1.2 LOGIN_DIALOG SYSTEM
+# mode210.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# mode210.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# mode210.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# mode210.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# mode210.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Sunday, 27-DEC-2026 23:05
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# mode210.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# mode210.probe:1.2.7 WHEN "<NUL>"
+# mode210.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/mode210.dsk"
+# mode210.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# mode210.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# mode210.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# mode210.probe:2.2.2 WHEN "<NUL>$ "
+# mode210.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mode210.probe:4 PROBE_DIRECTORY "DUA1:[MODE210]"
+# mode210.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[MODE210]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[MODE210]
+# mode210.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# mode210.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# mode210.probe:4.2.2 WHEN "<NUL>$ "
+# mode210.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# mode210.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[MODE210]"
+|
+: <CR><NUL>$<SP>
+# mode210.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# mode210.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/mode210/mode210.script started
+# 22 SET SIZE 132 24
+# 23 SET TIMEOUT 60
+# 25 SET KEYDELAY 50
+# 27 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 51 CASE S00 "the starting point: the programs assembled and linked"
+# 52 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 52.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 52.2 SYNC "<NUL>$ " TIMEOUT 60
+# 53 DCL "SHOW DEFAULT"
+# 53.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[MODE210]
+: <CR><NUL>$<SP>
+# 53.2 SYNC "<NUL>$ " TIMEOUT 60
+# 54 DCL "@MODE210" TIMEOUT 300
+# 54.1 TYPE "@MODE210"
+| @MODE210
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[MODE210]
+|
+| MD210.EXE;1                9
+| MD210.MAP;1               19
+| MD210.MAR;1               26
+| MD210.OBJ;1                9
+| MODE210.COM;1              3
+| MP210.EXE;1                5
+| MP210.MAR;1                4
+| MP210.OBJ;1                2
+|
+| Total of 8 files, 77 blocks.
+: <CR><NUL>$<SP>
+# 54.2 SYNC "<NUL>$ " TIMEOUT 300
+# 55 DCL "AST"
+# 55.1 TYPE "AST"
+| AST
+| <CR>ASTACT 0 ASTEN 15 ASTCNT 48
+: <CR><NUL>$<SP>
+# 55.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56 END CASE S00 passed
+# 60 CASE P1 "the four stacks' first pointers"
+# 61 DCL "IF F$TYPE(MP) .NES. """" THEN MP"
+# 61.1 TYPE "IF F$TYPE(MP) .NES. """" THEN MP"
+| IF F$TYPE(MP) .NES. "" THEN MP
+| <CR>STACKS kernel end 7FFE6A00 kernel 7FFE7800 executive 7FFE9800 supervisor 7FFED800 user 7FEAC800
+: <CR><NUL>$<SP>
+# 61.2 SYNC "<NUL>$ " TIMEOUT 60
+# 62 DCL "ST"
+# 62.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 62.2 SYNC "<NUL>$ " TIMEOUT 60
+# 63 DCL "SHOW SYMBOL MD_SSTK"
+# 63.1 TYPE "SHOW SYMBOL MD_SSTK"
+| SHOW SYMBOL MD_SSTK
+| <CR>  MD_SSTK == "7FFED800"
+: <CR><NUL>$<SP>
+# 63.2 SYNC "<NUL>$ " TIMEOUT 60
+# 64 END CASE P1 passed
+# 71 MD_CASE K0 K0 "what an image starts with"
+# 71.1 CASE K0 "what an image starts with"
+# 71.2 DCL "MD K0" TIMEOUT 120
+# 71.2.1 TYPE "MD K0"
+| MD K0
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE K0
+| USAGE: MD case [address]
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 71.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 71.3 DCL "ST"
+# 71.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 71.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 71.4 DCL "SHOW TIME"
+# 71.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:36
+: <CR><NUL>$<SP>
+# 71.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 71.5 END CASE K0 passed
+# 72 MD_CASE K1 K1 "the stack below the frame filled with a pattern"
+# 72.1 CASE K1 "the stack below the frame filled with a pattern"
+# 72.2 DCL "MD K1" TIMEOUT 120
+# 72.2.1 TYPE "MD K1"
+| MD K1
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE K1
+| FILLED
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 72.3 DCL "ST"
+# 72.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 72.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.4 DCL "SHOW TIME"
+# 72.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:37
+: <CR><NUL>$<SP>
+# 72.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72.5 END CASE K1 passed
+# 73 MD_CASE K2 K0 "the stack that the next image finds"
+# 73.1 CASE K2 "the stack that the next image finds"
+# 73.2 DCL "MD K0" TIMEOUT 120
+# 73.2.1 TYPE "MD K0"
+| MD K0
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE K0
+| USAGE: MD case [address]
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 73.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 73.3 DCL "ST"
+# 73.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 73.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73.4 DCL "SHOW TIME"
+# 73.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:38
+: <CR><NUL>$<SP>
+# 73.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73.5 END CASE K2 passed
+# 74 MD_CASE K3 K0 "and the one after"
+# 74.1 CASE K3 "and the one after"
+# 74.2 DCL "MD K0" TIMEOUT 120
+# 74.2.1 TYPE "MD K0"
+| MD K0
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE K0
+| USAGE: MD case [address]
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 74.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 74.3 DCL "ST"
+# 74.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 74.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 74.4 DCL "SHOW TIME"
+# 74.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:39
+: <CR><NUL>$<SP>
+# 74.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 74.5 END CASE K3 passed
+# 78 MD_CASE T1 T1 "an image that ends with the T bit set"
+# 78.1 CASE T1 "an image that ends with the T bit set"
+# 78.2 DCL "MD T1" TIMEOUT 120
+# 78.2.1 TYPE "MD T1"
+| MD T1
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE T1
+| EXITHANDLER status 00000001
+| TBITS 7
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 78.3 DCL "ST"
+# 78.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 78.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.4 DCL "SHOW TIME"
+# 78.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:40
+: <CR><NUL>$<SP>
+# 78.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.5 END CASE T1 passed
+# 79 MD_CASE T2 K0 "the PSL that the next image starts with"
+# 79.1 CASE T2 "the PSL that the next image starts with"
+# 79.2 DCL "MD K0" TIMEOUT 120
+# 79.2.1 TYPE "MD K0"
+| MD K0
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE K0
+| USAGE: MD case [address]
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 79.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 79.3 DCL "ST"
+# 79.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 79.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79.4 DCL "SHOW TIME"
+# 79.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:40
+: <CR><NUL>$<SP>
+# 79.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79.5 END CASE T2 passed
+# 82 MD_CASE A1 A1 "$ADJSTK of the supervisor stack pointer"
+# 82.1 CASE A1 "$ADJSTK of the supervisor stack pointer"
+# 82.2 DCL "MD A1" TIMEOUT 120
+# 82.2.1 TYPE "MD A1"
+| MD A1
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE A1
+| ADJSTK status 00000024 mode 2 cell 00000000
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 82.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 82.3 DCL "ST"
+# 82.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 82.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82.4 DCL "SHOW TIME"
+# 82.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:41
+: <CR><NUL>$<SP>
+# 82.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82.5 END CASE A1 passed
+# 83 MD_CASE A2 A2 "$ADJSTK of the user stack pointer"
+# 83.1 CASE A2 "$ADJSTK of the user stack pointer"
+# 83.2 DCL "MD A2" TIMEOUT 120
+# 83.2.1 TYPE "MD A2"
+| MD A2
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE A2
+| ADJSTK status 00000024 mode 3 cell 00000000
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 83.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 83.3 DCL "ST"
+# 83.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 83.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83.4 DCL "SHOW TIME"
+# 83.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:42
+: <CR><NUL>$<SP>
+# 83.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83.5 END CASE A2 passed
+# 84 MD_CASE A3 A3 "$ADJSTK with the mode omitted"
+# 84.1 CASE A3 "$ADJSTK with the mode omitted"
+# 84.2 DCL "MD A3" TIMEOUT 120
+# 84.2.1 TYPE "MD A3"
+| MD A3
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE A3
+| ADJSTK status 00000024 mode 0 cell 00000000
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 84.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 84.3 DCL "ST"
+# 84.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 84.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84.4 DCL "SHOW TIME"
+# 84.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:43
+: <CR><NUL>$<SP>
+# 84.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84.5 END CASE A3 passed
+# 87 MD_CASE E2 E2 "an exit handler that declares another"
+# 87.1 CASE E2 "an exit handler that declares another"
+# 87.2 DCL "MD E2" TIMEOUT 120
+# 87.2.1 TYPE "MD E2"
+| MD E2
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE E2
+| EXH1 status 00000001
+| EXITHANDLER status 00000001
+| EXH2 status 00000001
+: <CR><NUL>$<SP>
+# 87.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 87.3 DCL "ST"
+# 87.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 87.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87.4 DCL "SHOW TIME"
+# 87.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:44
+: <CR><NUL>$<SP>
+# 87.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 87.5 END CASE E2 passed
+# 88 MD_CASE E3 E3 "an exit handler that faults, with one declared before it"
+# 88.1 CASE E3 "an exit handler that faults, with one declared before it"
+# 88.2 DCL "MD E3" TIMEOUT 120
+# 88.2.1 TYPE "MD E3"
+| MD E3
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE E3
+| EXHB status 00000001
+| %SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=00000DE7, PSL=03C00002
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000003<HT><HT> 00000000
+| <HT>Name   = 00000484<HT><HT> 001C0000
+| <HT><HT> 00000DE7<HT><HT> 7FEAC3BC
+| <HT><HT> 03C00002<HT><HT> 7FEAC3A0
+| <HT><HT><HT><HT><HT> 8057CF62
+| <HT><HT><HT><HT><HT> 0000000F
+| <HT><HT><HT><HT><HT> 7FF3E1C3
+| <HT><HT><HT><HT><HT> 0000000F
+| <HT><HT><HT><HT><HT> 000006BA
+| <HT><HT><HT><HT><HT> 00000001
+|
+| <HT>Register dump
+|
+| <HT>R0 = 00000001  R1 = 00000000  R2 = 0000000F  R3 = 7FF3E1C3
+| <HT>R4 = 0000000F  R5 = 7FFE5EBC  R6 = 00000000  R7 = 00000001
+| <HT>R8 = 7FFECA48  R9 = 7FFECC50  R10= 7FFED7D4  R11= 7FFE2BDC
+| <HT>AP = 7FEAC340  FP = 7FEAC300  SP = 7FEAC374  PC = 00000DE7
+| <HT>PSL= 03C00002
+|
+: <CR><NUL>$<SP>
+# 88.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 88.3 DCL "ST"
+# 88.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000484 %SYSTEM-F-INTDIV, arithmetic trap, integer divide by zero at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 88.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.4 DCL "SHOW TIME"
+# 88.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:45
+: <CR><NUL>$<SP>
+# 88.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.5 END CASE E3 passed
+# 89 MD_CASE X5 X5 "$EXIT with no stack to call an exit handler on"
+# 89.1 CASE X5 "$EXIT with no stack to call an exit handler on"
+# 89.2 DCL "MD X5" TIMEOUT 120
+# 89.2.1 TYPE "MD X5"
+| MD X5
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE X5
+| %SYSTEM-F-ACCVIO, access violation, reason mask=04, virtual address=00000000, PC=8057CE67, PSL=03C00004
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=7FEAC396, PSL=03C00000
+|
+|   Improperly handled condition, image exit forced.
+|
+| <HT>Signal arguments<HT>      Stack contents
+|
+| <HT>Number = 00000003<HT><HT> 00000000
+| <HT>Name   = 0000043C<HT><HT> 00000000
+| <HT><HT> 7FEAC396<HT><HT> 7FEAC76C
+| <HT><HT> 03C00000<HT><HT> 7FEAC730
+| <HT><HT><HT><HT><HT> 80000014
+| <HT><HT><HT><HT><HT> 8051A44D
+| <HT><HT><HT><HT><HT> 00000002
+| <HT><HT><HT><HT><HT> 7FEAC5F0
+| <HT><HT><HT><HT><HT> 7FEAC5D8
+| <HT><HT><HT><HT><HT> 00000004
+|
+| <HT>Register dump
+|
+| <HT>R0 = 03C00000  R1 = 7FEAC394  R2 = 000000FC  R3 = 7FEAC6EC
+| <HT>R4 = 00000000  R5 = 00000004  R6 = 7FEAC7EC  R7 = 7FEAC66D
+| <HT>R8 = 7FEAC800  R9 = 7FEAC614  R10= 7FEAC6EC  R11= 7FEAC6A8
+| <HT>AP = 7FEAC580  FP = 7FEAC540  SP = 7FEAC5B4  PC = 7FEAC396
+| <HT>PSL= 03C00000
+|
+| EXITHANDLER status 1000043C
+: <CR><NUL>$<SP>
+# 89.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 89.3 DCL "ST"
+# 89.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000043C %SYSTEM-F-OPCDEC, opcode reserved to Digital fault at PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 89.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89.4 DCL "SHOW TIME"
+# 89.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:45
+: <CR><NUL>$<SP>
+# 89.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89.5 END CASE X5 passed
+# 92 MD_CASE C2 C2 "CHMU with no change mode handler"
+# 92.1 CASE C2 "CHMU with no change mode handler"
+# 92.2 DCL "MD C2" TIMEOUT 120
+# 92.2.1 TYPE "MD C2"
+| MD C2
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE C2
+| HANDLER 1 name 00000424 depth 0 frame 0
+| SIGNAL 1 = 00000424
+| SIGNAL 2 = 00001234
+| SIGNAL 3 = 00000A75
+| SIGNAL 4 = 03C00000
+| %SYSTEM-F-CMODUSER, change mode to user trap, code=00001234, PC=00000A75, PSL=03C00000
+| %TRACE-F-TRACEBACK, symbolic stack dump follows
+| module name     routine name                     line       rel PC    abs PC
+|
+| MD210           MD210                                      00000275  00000A75
+| EXITHANDLER status 10000424
+: <CR><NUL>$<SP>
+# 92.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 92.3 DCL "ST"
+# 92.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000424 %SYSTEM-F-CMODUSER, change mode to user trap, code=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 92.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92.4 DCL "SHOW TIME"
+# 92.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:46
+: <CR><NUL>$<SP>
+# 92.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92.5 END CASE C2 passed
+# 93 MD_CASE C3 C3 "CHMU to the handler that $DCLCMH declared"
+# 93.1 CASE C3 "CHMU to the handler that $DCLCMH declared"
+# 93.2 DCL "MD C3" TIMEOUT 120
+# 93.2.1 TYPE "MD C3"
+| MD C3
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE C3
+| DCLCMH status 00000001 previous 00000000
+| CMH calls 1 code 00000005
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 93.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 93.3 DCL "ST"
+# 93.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 93.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93.4 DCL "SHOW TIME"
+# 93.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:47
+: <CR><NUL>$<SP>
+# 93.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93.5 END CASE C3 passed
+# 94 MD_CASE C2B C2 "CHMU in the next image: the handler was the image's"
+# 94.1 CASE C2B "CHMU in the next image: the handler was the image's"
+# 94.2 DCL "MD C2" TIMEOUT 120
+# 94.2.1 TYPE "MD C2"
+| MD C2
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE C2
+| HANDLER 1 name 00000424 depth 0 frame 0
+| SIGNAL 1 = 00000424
+| SIGNAL 2 = 00001234
+| SIGNAL 3 = 00000A75
+| SIGNAL 4 = 03C00000
+| %SYSTEM-F-CMODUSER, change mode to user trap, code=00001234, PC=00000A75, PSL=03C00000
+| %TRACE-F-TRACEBACK, symbolic stack dump follows
+| module name     routine name                     line       rel PC    abs PC
+|
+| MD210           MD210                                      00000275  00000A75
+| EXITHANDLER status 10000424
+: <CR><NUL>$<SP>
+# 94.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 94.3 DCL "ST"
+# 94.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000424 %SYSTEM-F-CMODUSER, change mode to user trap, code=!XL, PC=!XL, PSL=!XL
+: <CR><NUL>$<SP>
+# 94.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.4 DCL "SHOW TIME"
+# 94.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:48
+: <CR><NUL>$<SP>
+# 94.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.5 END CASE C2B passed
+# 100 CASE Y1 "Ctrl/Y at an image that has disabled its ASTs"
+# 101 TYPE "MD Y1"
+| MD Y1
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE Y1
+: LOOPING
+# 102 WAIT "LOOPING" TIMEOUT 120
+: <CR>
+# 103 SLEEP 2
+# 104 DCL_INTERRUPT
+# 104.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 DCL "AST"
+# 105.1 TYPE "AST"
+| AST
+| <CR>ASTACT 0 ASTEN 7 ASTCNT 48
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 DCL "STOP"
+# 106.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 106.2 SYNC "<NUL>$ " TIMEOUT 60
+# 107 DCL "ST"
+# 107.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 107.2 SYNC "<NUL>$ " TIMEOUT 60
+# 108 DCL "SHOW TIME"
+# 108.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:51
+: <CR><NUL>$<SP>
+# 108.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109 END CASE Y1 passed
+# 111 CASE Y2 "Ctrl/Y at an image with no stack"
+# 112 TYPE "MD Y2"
+| MD Y2
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE Y2
+: LOOPING
+# 113 WAIT "LOOPING" TIMEOUT 120
+: <CR>
+# 114 SLEEP 2
+# 115 DCL_INTERRUPT
+# 115.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 DCL "AST"
+# 116.1 TYPE "AST"
+| AST
+| <CR>ASTACT 0 ASTEN 15 ASTCNT 48
+: <CR><NUL>$<SP>
+# 116.2 SYNC "<NUL>$ " TIMEOUT 60
+# 117 DCL "STOP"
+# 117.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 117.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118 DCL "ST"
+# 118.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 118.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119 DCL "SHOW TIME"
+# 119.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:36:54
+: <CR><NUL>$<SP>
+# 119.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120 END CASE Y2 passed
+# 122 CASE Y3 "Ctrl/Y, CONTINUE, Ctrl/Y, EXIT: the exit handler runs"
+# 123 TYPE "MD Y3"
+| MD Y3
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE Y3
+: LOOPING
+# 124 WAIT "LOOPING" TIMEOUT 120
+: <CR>
+# 125 SLEEP 2
+# 126 DCL_INTERRUPT
+# 126.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 126.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127 DCL "AST"
+# 127.1 TYPE "AST"
+| AST
+| <CR>ASTACT 0 ASTEN 15 ASTCNT 48
+: <CR><NUL>$<SP>
+# 127.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128 TYPE "CONTINUE"
+: CONTINUE
+# 129 SLEEP 2
+|
+# 130 DCL_INTERRUPT
+# 130.1 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 130.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131 DCL "EXIT"
+# 131.1 TYPE "EXIT"
+| EXIT
+| <CR>EXITHANDLER status 00000980
+: <CR><NUL>$<SP>
+# 131.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132 DCL "ST"
+# 132.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 132.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133 DCL "SHOW TIME"
+# 133.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:37:00
+: <CR><NUL>$<SP>
+# 133.2 SYNC "<NUL>$ " TIMEOUT 60
+# 134 END CASE Y3 passed
+# 136 CASE Y4 "Ctrl/Y and STOP: no exit handler"
+# 137 TYPE "MD Y3"
+| MD Y3
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE Y3
+: LOOPING
+# 138 WAIT "LOOPING" TIMEOUT 120
+: <CR>
+# 139 SLEEP 2
+# 140 DCL_INTERRUPT
+# 140.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 140.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141 DCL "STOP"
+# 141.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 141.2 SYNC "<NUL>$ " TIMEOUT 60
+# 142 DCL "ST"
+# 142.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 142.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143 DCL "SHOW TIME"
+# 143.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:37:03
+: <CR><NUL>$<SP>
+# 143.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144 END CASE Y4 passed
+# 150 CASE S1 "user mode and the supervisor stack's pages"
+# 151 DCL "IF F$TYPE(MD_SSTK) .NES. """" THEN MD S1 'MD_SSTK'" TIMEOUT 120
+# 151.1 TYPE "IF F$TYPE(MD_SSTK) .NES. """" THEN MD S1 'MD_SSTK'"
+| IF F$TYPE(MD_SSTK) .NES. "" THEN MD S1 'MD_SSTK'
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE S1
+| ADDRESS 7FFED800
+| PROBE read 1 write 0
+| SETPRT status 000001EC
+| CRETVA status 000001EC
+| DELTVA status 000001EC
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 151.2 SYNC "<NUL>$ " TIMEOUT 120
+# 152 DCL "ST"
+# 152.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 152.2 SYNC "<NUL>$ " TIMEOUT 60
+# 153 DCL "SHOW TIME"
+# 153.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:37:06
+: <CR><NUL>$<SP>
+# 153.2 SYNC "<NUL>$ " TIMEOUT 60
+# 154 END CASE S1 passed
+# 157 MD_CASE C1 C1 "CHMS with no change mode handler of the program's"
+# 157.1 CASE C1 "CHMS with no change mode handler of the program's"
+# 157.2 DCL "MD C1" TIMEOUT 120
+# 157.2.1 TYPE "MD C1"
+| MD C1
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE C1
+| RETURNED R0 00038822
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 157.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 157.3 DCL "ST"
+# 157.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 157.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 157.4 DCL "SHOW TIME"
+# 157.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:37:07
+: <CR><NUL>$<SP>
+# 157.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 157.5 END CASE C1 passed
+# 158 MD_CASE C4 C4 "CHMS with a user-mode change mode handler declared"
+# 158.1 CASE C4 "CHMS with a user-mode change mode handler declared"
+# 158.2 DCL "MD C4" TIMEOUT 120
+# 158.2.1 TYPE "MD C4"
+| MD C4
+| <CR>ENTRY PSL 03C00000 ARGS 6
+| ENTRY FRAMES 2 LAST 00000000
+| STACK PATTERN 0 ZERO 1536
+| CASE C4
+| DCLCMH status 00000001 previous 00000000
+| CMH calls 0 code 00000000
+| RETURNED R0 00000001
+| EXITHANDLER status 00000001
+: <CR><NUL>$<SP>
+# 158.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 158.3 DCL "ST"
+# 158.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 158.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.4 DCL "SHOW TIME"
+# 158.4.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 10:37:08
+: <CR><NUL>$<SP>
+# 158.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.5 END CASE C4 passed
+# 160 CASE Z99 "the end: the session goes on"
+# 161 DCL "SHOW DEFAULT"
+# 161.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[MODE210]
+: <CR><NUL>$<SP>
+# 161.2 SYNC "<NUL>$ " TIMEOUT 60
+# 162 DCL "AST"
+# 162.1 TYPE "AST"
+| AST
+| <CR>ASTACT 0 ASTEN 15 ASTCNT 48
+: <CR><NUL>$<SP>
+# 162.2 SYNC "<NUL>$ " TIMEOUT 60
+# 163 DCL "ST"
+# 163.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00010001 %RMS-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 163.2 SYNC "<NUL>$ " TIMEOUT 60
+# 164 END CASE Z99 passed
+# mode210.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mode210.probe:6 PROBE_DONE
+# mode210.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# mode210.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# mode210.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# mode210.probe:6.2.2 WHEN "<NUL>$ "
+# mode210.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# mode210.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# mode210.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# mode210.probe:6.4.2 WHEN "<NUL>$ "
+# mode210.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mode210.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# mode210.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# mode210.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# mode210.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# mode210.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   10:37:16<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:37:20.58  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               28-DEC-2026 10:37:20.58
+| PID:                      00000210       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 10:37:20.68  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use co
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| nsole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/mode210/mode210.probe ended, 0 failures
+# 25 cases: 25 passed
