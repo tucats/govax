@@ -81,9 +81,12 @@ code and needs no such instructions. Once the microkernel has
 initialized, the CPU is in supervisor mode while the console reads
 commands, and SP is the high end of this stack
 (`internal/bootdata/files/kernel.asm`, `EXE$INITIALIZE`). A routine that
-the CALL command of the console runs uses this stack. The trap of a CHMS
-from an image is pushed here too, for the change mode handler that RUN
-declares (`declareConsoleChangeMode`, `internal/machine/run.go`).
+the CALL command of the console runs uses this stack. If an image is
+stopped in the middle of its run, the routine uses the stack of the
+image, and the image has its registers again when the routine returns
+(`internal/machine/imagecall.go`). The trap of a CHMS from an image is
+pushed here too, for the change mode handler that RUN declares
+(`declareConsoleChangeMode`, `internal/machine/run.go`).
 
 While an image runs in user mode on the user stack, the stack pointer of
 DCL remains in `SSP`. Four properties of the stack follow from its

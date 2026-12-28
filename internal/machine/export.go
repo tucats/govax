@@ -180,6 +180,14 @@ func (m *Machine) ParseCall(routine, arguments string) (addr uint32, args []uint
 // callArguments evaluates a CALL argument list, s being what follows its
 // "(": expressions separated by commas, up to the closing ")". It returns
 // the values and what follows the ")".
+//
+// Each argument is passed by value: the routine's argument list holds
+// what the expression gives. That is what the VMS debugger's %VAL asks
+// for, so an argument may be written "%VAL expression", as in VMS's
+// "CALL FACT (%VAL 4)". A name's value is its address, so "CALL
+// LIB$PUT_OUTPUT (MSG)" passes MSG by reference, VMS's default for a
+// name. VMS's other forms (%REF, %DESCR, %ADDR, and a constant passed by
+// reference in a temporary) aren't here.
 func (m *Machine) callArguments(s string) ([]uint32, string, error) {
 	var args []uint32
 
@@ -203,6 +211,8 @@ func (m *Machine) callArguments(s string) ([]uint32, string, error) {
 			s = s[1:]
 		}
 
+		s = trimValPrefix(s)
+
 		v, rest, err := ev.Eval(s)
 		if err != nil {
 			return nil, "", err
@@ -211,6 +221,23 @@ func (m *Machine) callArguments(s string) ([]uint32, string, error) {
 		args = append(args, v)
 		s = rest
 	}
+}
+
+// trimValPrefix takes a leading %VAL, in any case and followed by a
+// blank or a parenthesis, off the argument that s starts with.
+func trimValPrefix(s string) string {
+	const val = "%VAL"
+
+	t := strings.TrimSpace(s)
+	if len(t) <= len(val) || !strings.EqualFold(t[:len(val)], val) {
+		return s
+	}
+
+	if next := t[len(val)]; next != ' ' && next != '\t' && next != '(' {
+		return s
+	}
+
+	return t[len(val):]
 }
 
 // ImageActive reports whether an image started by RUN is running, from its

@@ -34,8 +34,12 @@ var (
 // read: every other process's image, started by its command interpreter
 // or by the process's startup, and process 1's when RUN started it from
 // any mode but kernel (startsInUserMode).
+//
+// Nor is an image on a frame while a routine that was called with the
+// image stopped is running (imagecall.go): the nearest frame of the
+// console's is then that routine's, and an exit isn't its return.
 func (m *Machine) ImageOnFrame() bool {
-	return m.RunningProcess() == m.processOne && !m.imageInUserMode
+	return m.RunningProcess() == m.processOne && !m.imageInUserMode && !m.InImageCall()
 }
 
 // EndImageWithoutFrame is cpu.ImageEnder's: an image that exits with no
@@ -62,6 +66,9 @@ func (m *Machine) EndImageWithoutFrame() bool {
 		return false
 	}
 
+	// A routine that was called while the image was stopped, and that
+	// called $EXIT itself, has ended the image: its return isn't owed.
+	m.forgetImageCalls()
 	m.restoreConsole()
 
 	return true

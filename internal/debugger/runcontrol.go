@@ -395,6 +395,20 @@ const (
 	runStopped
 )
 
+// openCall is a CALL command whose routine hasn't returned. r0 and r1
+// are R0 and R1 as the command found them, and program says that a
+// program was stopped then, which gets them back when the routine
+// returns. The routine's return gives the program its other registers
+// back (the target's ReportStop). With no program stopped (CALL at the
+// console's prompt), R0 and R1 stay the routine's. pc and fp are where
+// the program was stopped and its frame pointer, for SHOW CALLS at a
+// stop inside the routine.
+type openCall struct {
+	r0, r1  uint32
+	pc, fp  uint32
+	program bool
+}
+
 // reportStop handles every way Engine.Step can end a run. A fault
 // breakpoint (SET BREAKPOINT/FAULT) is the debugger's: it carries the fault
 // code it hit, and, as in vax.c's BREAK_FAULT check, execution stops with
@@ -422,11 +436,14 @@ func (d *Debugger) reportStop(err error) (runOutcome, error) {
 	// VMS V7.1's debugger did (testdata/mu151, case D03); the calls the
 	// debugger and the machine make for themselves (RUN's driver, EXIT's
 	// SYS$EXIT, a condition handler, SPAWN's) say nothing.
-	called := false
+	var (
+		called bool
+		call   openCall
+	)
 
-	if errors.Is(err, cpu.ErrConsoleCallReturned) && d.openCalls > 0 {
+	if n := len(d.openCalls); errors.Is(err, cpu.ErrConsoleCallReturned) && n > 0 {
 		called = d.target.InCall()
-		d.openCalls--
+		call, d.openCalls = d.openCalls[n-1], d.openCalls[:n-1]
 	}
 
 	if err := d.target.ReportStop(err); err != nil {
@@ -435,6 +452,14 @@ func (d *Debugger) reportStop(err error) (runOutcome, error) {
 
 	if called {
 		d.Machine.Printf("value returned is %08X\n", d.Machine.CPU.GPR(registers.R0))
+
+		// The program that was stopped when CALL was typed is as it
+		// stopped, R0 and R1 too: VMS V7.1 showed R0 unchanged after a
+		// CALL (testdata/dbgcmd's call.dlg).
+		if call.program {
+			d.Machine.CPU.SetGPR(registers.R0, call.r0)
+			d.Machine.CPU.SetGPR(registers.R1, call.r1)
+		}
 	}
 
 	if exited {
@@ -492,6 +517,16 @@ func (d *Debugger) goRun(startAddr *uint32) (runOutcome, error) {
 // one does for STEP/OVER's callee. command says the call is the CALL
 // command's, whose return says what the routine returned (reportStop).
 func (d *Debugger) callRun(addr uint32, step bool, args []uint32, command bool) (runOutcome, error) {
+	// What the CALL command finds, before the call changes it: R0 and
+	// R1, where the program is, and whether a program is stopped here
+	// at all (an image in the middle of its run, perhaps inside a
+	// routine that an earlier CALL called).
+	call := openCall{
+		r0: d.Machine.CPU.GPR(registers.R0), r1: d.Machine.CPU.GPR(registers.R1),
+		pc: d.Machine.CPU.GPR(registers.PC), fp: d.Machine.CPU.GPR(registers.FP),
+		program: d.target.ImagePresent(),
+	}
+
 	if err := d.target.CallEntry(addr, args...); err != nil {
 		return runEnded, err
 	}
@@ -499,7 +534,7 @@ func (d *Debugger) callRun(addr uint32, step bool, args []uint32, command bool) 
 	// The CALL command's routine says what it returned when it does
 	// (reportStop); the calls the debugger makes for itself don't.
 	if command {
-		d.openCalls++
+		d.openCalls = append(d.openCalls, call)
 	}
 
 	defer d.target.BeginRun()()

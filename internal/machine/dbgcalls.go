@@ -149,8 +149,13 @@ func (m *Machine) debugFrames(count uint32) (rows []callRow, ok bool, err error)
 
 // walkFrames is debugFrames, with through as above.
 func (m *Machine) walkFrames(count uint32, through bool) (rows []callRow, ok bool, err error) {
-	pc := m.CPU.GPR(registers.PC)
+	return m.walkFramesFrom(m.CPU.GPR(registers.PC), m.CPU.GPR(registers.FP), count, through)
+}
 
+// walkFramesFrom is walkFrames for a program that is executing at pc
+// with fp as its frame pointer: the running one's, or one that is
+// stopped beneath a routine the debugger's CALL command called.
+func (m *Machine) walkFramesFrom(pc, fp uint32, count uint32, through bool) (rows []callRow, ok bool, err error) {
 	row, ok := m.debugCallRow(pc, false)
 	if !ok {
 		return nil, false, nil
@@ -160,7 +165,6 @@ func (m *Machine) walkFrames(count uint32, through bool) (rows []callRow, ok boo
 		count = maxDebugFrames
 	}
 
-	fp := m.CPU.GPR(registers.FP)
 	row.fp = fp
 
 	rows = append(rows, row)
@@ -249,4 +253,19 @@ func (m *Machine) showDebugCalls(count uint32) (bool, error) {
 	}
 
 	return true, err
+}
+
+// ShowCallsFrom displays the rows of the debugger's SHOW CALLS, with no
+// heading, for a program that is stopped at pc with fp as its frame
+// pointer: the one beneath a routine that the debugger's CALL command
+// called, which SHOW CALLS lists after that routine's own frames. It
+// displays nothing when pc is in no module of the debug symbols.
+func (m *Machine) ShowCallsFrom(pc, fp uint32) error {
+	rows, _, err := m.walkFramesFrom(pc, fp, 0, false)
+
+	for _, row := range rows {
+		m.Printf("%s\n", row)
+	}
+
+	return err
 }

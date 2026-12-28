@@ -85,6 +85,11 @@ type Target interface {
 	// running, and a call's return now would be its end, not a CALL's.
 	ImageActive() bool
 
+	// ImagePresent reports whether the image the session debugs is in
+	// the middle of its run: it hasn't ended, whether or not a routine
+	// that CALL called is running in it now.
+	ImagePresent() bool
+
 	// ImageStatus is the status the image ended with, and whether it
 	// ended, once it has.
 	ImageStatus() (status uint32, ended bool)
@@ -151,10 +156,16 @@ func (t machineTarget) CallEntry(addr uint32, args ...uint32) error {
 
 func (t machineTarget) ReportStop(err error) error { return t.m.ReportStop(err) }
 
-// InCall: with no image active, a routine's return is a CALL's.
-func (t machineTarget) InCall() bool { return !t.m.ImageActive() }
+// InCall: a routine's return is a CALL's with no image active, and
+// while a routine that was called with the image stopped hasn't returned
+// (machine's imagecall.go).
+func (t machineTarget) InCall() bool { return !t.m.ImageActive() || t.m.InImageCall() }
 
-func (t machineTarget) ImageActive() bool { return t.m.ImageActive() }
+// ImageActive is false while such a routine runs: its return isn't the
+// image's end.
+func (t machineTarget) ImageActive() bool { return t.m.ImageActive() && !t.m.InImageCall() }
+
+func (t machineTarget) ImagePresent() bool { return t.m.ImageActive() }
 
 func (t machineTarget) ImageStatus() (uint32, bool) { return t.m.DebuggedImageStatus() }
 

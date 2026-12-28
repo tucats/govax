@@ -12991,7 +12991,7 @@ An address or a value is specified as an expression:
 | `GO [address]` | Run until a breakpoint, the end of the program, or Ctrl/C. |
 | `STEP [n]` | Step one line, or `n` lines. `/INSTRUCTION` steps a single instruction. `/INTO` steps into called routines (the default is `/OVER`). `/RETURN` runs to the `RET` instruction of the routine. |
 | `SET STEP keyword` | Change the defaults for `STEP`: `LINE` or `INSTRUCTION`, `OVER` or `INTO`, `[NO]SILENT`, `[NO]SOURCE`. |
-| `CALL routine [(args)]` | Call a routine, as `CALLS` would. The routine runs until it returns, reaches a breakpoint, or is interrupted with Ctrl/C. |
+| `CALL routine [(args)]` | Call a routine, as `CALLS` would. The routine runs until it returns, reaches a breakpoint, or is interrupted with Ctrl/C. When it returns, the debugger displays its value. See [Calling a routine](#calling-a-routine) below. |
 
 **Eventpoints**
 
@@ -13043,6 +13043,60 @@ A name can specify its own scope: `1\R2`, `REC 1\%R2` (the second
 activation of REC, counting from the innermost), or `0\Y`. The built-in
 symbols `%CURRENT_SCOPE_ENTRY`, `%NEXT_SCOPE_ENTRY`, and
 `%PREVIOUS_SCOPE_ENTRY` are level numbers in the default scope list.
+
+#### Calling a routine
+
+`CALL` runs a routine of the program while the program is stopped. The
+routine uses the stack of the program, below the frames that the
+program has there. When the routine returns, the debugger displays the
+value in R0. The program is then exactly as it was before the call. Its
+registers, including R0 and R1, its PSL, and its location are
+unchanged, and `GO` or `STEP` continues the program from the place
+where it stopped.
+
+Each argument is an expression, and the routine receives the value of
+the expression. The VMS debugger writes such an argument with `%VAL`,
+and govax accepts `%VAL` before an argument. The value of a name is its
+address, so an argument that is a name passes its data by reference.
+The other argument forms of the VMS debugger (`%REF`, `%DESCR`, and
+`%ADDR`) are not available.
+
+A breakpoint inside the routine stops the routine. At that stop,
+`SHOW CALLS` displays the frames of the routine, a line that marks the
+call, and the frames of the program. `GO` continues the routine. `EXIT`
+ends the session and the program, and the routine does not return.
+
+If the routine calls `SYS$EXIT`, the program exits. Its exit handlers
+run, and the debugger displays the exit status in place of a returned
+value.
+
+In the following session, the program is stopped in its loop when
+`TWICE` is called:
+
+```text
+DBG> STEP
+stepped to CALLME\START\LOOP
+     4: LOOP:   SOBGTR  R2,LOOP
+DBG> EXAMINE R0,R2
+CALLME\START\%R0:       00000000
+CALLME\START\%R2:       00000005
+DBG> CALL TWICE (%VAL 21)
+value returned is 0000002A
+DBG> EXAMINE R0,R2
+CALLME\START\%R0:       00000000
+CALLME\START\%R2:       00000005
+DBG> SET BREAK TWICE
+DBG> CALL TWICE (4)
+break at routine CALLME\TWICE
+     8:         MOVL    4(AP),R2
+DBG> SHOW CALLS
+ module name     routine name      line                rel PC           abs PC
+*CALLME          TWICE                8               00000002         0000020E
+----- above routine called from DEBUG CALL command
+*CALLME          START                4               00000005         00000205
+DBG> GO
+value returned is 00000008
+```
 
 **Settings**
 

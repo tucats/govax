@@ -316,6 +316,12 @@
    read as the console reads them (in the radix of the console, not that
    of the debugger).  The list can follow the routine after a blank.
 
+   The routine receives the value of each expression.  The VMS debugger
+   writes such an argument with %VAL, and %VAL is accepted before an
+   argument.  The value of a name is its address, so an argument that
+   is a name passes its data by reference.  The other argument forms
+   of the VMS debugger (%REF, %DESCR, and %ADDR) are not available.
+
 3 Qualifiers
 /BREAK
 
@@ -337,7 +343,24 @@
 3 Description
 
    The routine runs until it returns, a breakpoint stops it, or Ctrl/C
-   interrupts it.  The value it returns is in R0.
+   interrupts it.  When it returns, the debugger displays the value in
+   R0:
+
+     value returned is 0000002A
+
+   A program that was stopped when CALL was entered is then exactly as
+   it was before the call.  Its registers, including R0 and R1, its
+   PSL, and its location are unchanged, and GO or STEP continues the
+   program from the place where it stopped.
+
+   At a breakpoint inside the routine, SHOW CALLS displays the frames
+   of the routine, a line that marks the call, and the frames of the
+   program.  EXIT at that breakpoint ends the session and the program,
+   and the routine does not return.
+
+   If the routine calls SYS$EXIT, the program exits.  Its exit handlers
+   run, and the debugger displays the exit status in place of a
+   returned value.
 
 3 Example
 

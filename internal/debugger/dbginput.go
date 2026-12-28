@@ -220,7 +220,7 @@ func (d *Debugger) exitSession(quit bool) error {
 
 	t := d.target
 	image := d.imageDebug || d.imageExited
-	stopped := d.imageDebug && t.ImageActive()
+	stopped := d.imageDebug && t.ImagePresent()
 
 	if stopped && !quit {
 		d.runExitHandlers()
@@ -238,7 +238,7 @@ func (d *Debugger) exitSession(quit bool) error {
 
 	// An image still running is ended where it stopped; one that exited
 	// is run down now (Target.EndImage).
-	running := t.ImageActive()
+	running := t.ImagePresent()
 	if err := t.EndImage(running); err != nil {
 		return err
 	}
@@ -312,6 +312,10 @@ func (d *Debugger) runExitHandlers() {
 	d.Breakpoints, d.Tracepoints, d.Watchpoints = nil, nil, nil
 	d.pendingReturns = nil
 	d.quietExit = true
+
+	// A routine that CALL called and that is stopped now never returns:
+	// the image ends beneath it, and nothing says what it returned.
+	d.openCalls = nil
 
 	defer func() { d.quietExit = false }()
 

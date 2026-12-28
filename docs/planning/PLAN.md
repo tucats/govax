@@ -259,7 +259,7 @@ questions, and a progress log extended as that phase is worked.
 | 207 | [PHASE-207 - container locking](PHASE-207%20-%20container%20locking.md) | One govax process at a time writes a container: a host lock held by each attachment, exclusive for a writer and shared for readers, on Windows too; and host diagnostics, what a lock's refusal means and who holds it, told only to the host's console and a log in the profile's root; SECURITY.md's Survey 5 — planned, reviewed, and done 2026-12-27, with the author's hands-on check |
 | 208 | [PHASE-208 - flaky tests](PHASE-208%20-%20flaky%20tests.md) | The tests that fail under the full suite's load and pass alone, run to ground one at a time: whether the fault is govax's, the test support's, or the test's, with each cause fixed where it is; `tools/flake`, one test run many times under stress; ten faults of govax's found and fixed, each an order of two steps a busy host could come between — begun and done 2026-12-27 |
 | 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Subtask 2 (done 2026-12-27): a Go error in something govax did for a process's outer-mode code ends that process's image with `SS$_BUGCHECK`, the text told to the console and the host log (`machine/processfailure.go`). Subtask 3 (done 2026-12-27): an error in the search for a condition handler goes to the last chance handler, as VMS 7.1 does it (`testdata/cond209`). Subtask 4 (done 2026-12-27): the rest of the survey. Subtask 5 (done 2026-12-28): a random test, `TestProcessAbuseRandom209`, and the six faults it found (the user stack and PSL after an image, a search or unwind round a chain of frames that never ends, a forged PSL at an AST's exit, a program deaf to Ctrl/Y). Subtask 6 (done 2026-12-28): SECURITY.md's Survey 7, Appendix H. Done 2026-12-28, with the author's hands-on check. |
-| 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1 (VMS 7.1's 32 pages that end at `7FFED800`, `URSW`, owned by supervisor mode), an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for LIB$PAUSE, process 1 of single-user govax on the same footing; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed; F1 (an image could execute the CLI's own shim) fixed; held to the probe `testdata/mode210` by multitest's `TestMode210Oracle`; SECURITY.md's Survey 8 — proposed, reviewed, and accepted 2026-12-28 on the branch `phase-210-plan`, subtasks 1 to 11 done the same day; the author's hands-on check is the last step |
+| 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1 (VMS 7.1's 32 pages that end at `7FFED800`, `URSW`, owned by supervisor mode), an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for LIB$PAUSE, process 1 of single-user govax on the same footing; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed; F1 (an image could execute the CLI's own shim) fixed; held to the probe `testdata/mode210` by multitest's `TestMode210Oracle`; SECURITY.md's Survey 8; the debugger's CALL, and SPAWN at the Ctrl/Y level, returning to process 1's stopped image, CALL held to VMS's log `testdata/dbgcmd`'s `call.dlg` — proposed, reviewed, and accepted 2026-12-28 on the branch `phase-210-plan`, subtasks 1 to 12 done the same day, with the author's hands-on check |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3850,11 +3850,22 @@ branch `phase-210-plan`.
   differences.
 - **The close-out (subtask 11)**: SECURITY.md's Survey 8 (Appendix I),
   "what an image can reach of its command interpreter": twelve
-  findings, six fixed. The author's hands-on check is the last step.
-- **Open** (the phase doc's "Where things stand"): the machine
-  debugger's CALL with an image stopped, which ends the image; which
-  two ASTs VMS's DCL has outstanding at its prompt; the rules
-  DEVIATIONS.md lists as unconfirmed.
+  findings, six fixed. The author's hands-on check passed 2026-12-28.
+- **A routine called while process 1's image is stopped (subtask
+  12)**, asked for after the close-out. The machine debugger's CALL,
+  and SPAWN at the Ctrl/Y level, ended the image when the routine
+  returned. The image's registers are now saved and put back
+  (`machine/imagecall.go`), and a called routine's `$EXIT` is the
+  image's exit. CALL is held to VMS's log (`testdata/dbgcmd`'s
+  `call.dlg`) in both debuggers, with one listed difference where
+  there were eleven: "value returned is", R0 as it was, `%VAL`, a
+  break inside the routine, and SHOW CALLS' "above routine called
+  from DEBUG CALL command". Two faults of a process's debugger at a
+  stop inside a called routine were fixed with it.
+- **Open** (the phase doc's "Where things stand"): which two ASTs
+  VMS's DCL has outstanding at its prompt; the rules DEVIATIONS.md
+  lists as unconfirmed; CALL's `%REF` and `%DESCR`; RUN/DEBUG of a
+  /DEBUG-linked image copied from the host to a volume.
 
 ## Candidate phases
 

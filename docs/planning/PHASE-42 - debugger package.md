@@ -647,7 +647,10 @@ for a later phase:
   `SET/SHOW MAX_SOURCE_FILES`, `EXAMINE/SOURCE`. *(TYPE and EXAMINE/SOURCE resolved in Phase 85, subtask 10c.)*
 - **Exceptions**: stepping into a handler from an exception break,
   `GO` resignaling, and `SHOW EXIT_HANDLERS`.
-- **`CALL` argument forms**: `%VAL`, `%REF`, `%DESCR`.
+- **`CALL` argument forms**: `%VAL`, `%REF`, `%DESCR`. *(`%VAL`, "value
+  returned is", and a CALL that leaves the stopped program as it was:
+  resolved in Phase 210, subtask 12. `%REF`, `%DESCR`, and `%ADDR` are
+  still open.)*
 - **An initialization file** (`DBG$INIT`) and `SET PROMPT`.
 - **`SPAWN`**: run one console command from `DBG>` without ending the
   session.
@@ -1860,7 +1863,8 @@ the `.dlg` log, line by line.
   differences. The seven run-control bugs the plan found are fixed or
   resolved (bug 4 wasn't a bug; bug 5's entries were removed).
 - **For a later phase** (Future features above): CALL's `%VAL`/`%REF`
-  argument forms and its "value returned", the unhandled-exception break
+  argument forms and its "value returned" *(`%VAL` and the value:
+  resolved in Phase 210, subtask 12)*, the unhandled-exception break
   at the faulting PC (so `SHOW CALLS` and `.PC` there are VMS's), stepping
   into a handler, `DEFINE`, `SET SCOPE`, logging, and the rest of that
   list.

@@ -703,12 +703,17 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
 9. **Process 1 of single-user govax** (done 2026-12-28) (Question 1).
 10. **The probe's answers** (done 2026-12-28), held by an oracle in multitest.
 11. **Documents and the close-out** (done 2026-12-28; the author's
-    hands-on check is the last step). MODE-STACKS.md,
+    hands-on check passed the same day). MODE-STACKS.md,
     VAX-VMS-INTERNALS.md (7.7, 7.11, 7.13, 7.23, 10.8, 10.10),
     DEVIATIONS.md (the Phase 26 entry and two bullets of the Phase 209
     entry), SECURITY.md (a survey: what an image can reach of its
     command interpreter, with F1 as its first finding), CLAUDE.md,
     PLAN.md, and a hands-on check for the author.
+12. **A routine called while process 1's image is stopped** (done
+    2026-12-28), asked for by the author after the close-out: the
+    debugger's CALL, and SPAWN at the Ctrl/Y level, return to the
+    image and no longer end it. Held to VMS's log of CALL
+    (`testdata/dbgcmd`'s `call.dlg`) in both debuggers.
 
 ## Tests
 
@@ -1437,6 +1442,80 @@ New, by subtask:
     ground.
   - **The hands-on check** is the section below.
 
+- 2026-12-28: the author's hands-on check of subtask 11's list was
+  completed successfully, at build 1.3-1920.
+
+- 2026-12-28: subtask 12, asked for by the author after the close-out.
+  The machine debugger's CALL with an image stopped, the first item of
+  "Where things stand", ended the image when the routine returned.
+  - **The cause.** A routine that the console calls gets a frame whose
+    RET ends the run (`cpu.Engine.CallEntry`), and the machine read
+    that end as the image's whenever an image was active
+    (`ReportStop`). CALL at DBG> called the routine on the stopped
+    image's stack and kept nothing of the image's registers, so the
+    return was "%DEBUG-I-EXITSTATUS" with the routine's R0 as the
+    image's status, the image run down, and since subtask 9 the
+    console given its mode back. A process's debugger already kept the
+    registers (`processTarget`, Phase 149); the machine debugger
+    never had.
+  - **A second effect, found by its test.** SPAWN and ATTACH call the
+    library's routines through the same door (`Machine.Call`). At the
+    Ctrl/Y level of process 1, with an image interrupted, SPAWN ended
+    that image: EXIT or CONTINUE afterwards found none.
+  - **The fix** (`machine/imagecall.go`). A routine that is entered
+    while process 1's image is in the middle of its run is called
+    where the image stopped, with the image's registers and PSL saved
+    (`callInImage`), and its return puts them back (`returnToImage`).
+    The image's own start is the first routine entered after RUN
+    (`imageStarting`, now set for every image). The rule is the same
+    for an image that RUN called from kernel mode: while such a
+    routine runs, the image isn't on a frame (`ImageOnFrame`), since
+    the nearest frame of the console's is the routine's, so a called
+    routine's `$EXIT` is the image's exit where it is
+    (`EndImageWithoutFrame`), which forgets the saved registers.
+  - **What VMS does**, from the log of the Phase 42 probe
+    (`testdata/dbgcmd/vax/call.dlg`), which the session oracles replay:
+    "value returned is", R0 as it was before the CALL (so the
+    debugger puts R0 and R1 back once it has shown the value,
+    `openCall`), a breakpoint inside the called routine, SHOW CALLS
+    there with "----- above routine called from DEBUG CALL command"
+    and the program's frames after it (`showCallers`,
+    `Machine.ShowCallsFrom`), and GO to the routine's return. `%VAL`
+    before an argument is accepted, since the log's calls are written
+    with it and govax passes each argument by value anyway. Of the
+    log's 17 commands, 11 differed and 1 does now: a name that no
+    image defines is the evaluator's `%DCL-E-UNDEFSYM`, not
+    `%DEBUG-E-NOSYMBOL`, as in every command.
+  - **In a process's debugger**, two faults of the same family, found
+    by writing the tests. EXIT at a stop inside a called routine ran
+    no exit handlers and left the image, because "is the image
+    active" answered no while a CALL was open: the target now
+    answers "is the image still there" separately (`ImagePresent`).
+    A called routine that called `$EXIT` was taken for one that
+    returned, and the image went on after its exit handlers had run:
+    the two ends are told apart by the mode that the CPU is left in
+    (`exitedInCall`).
+  - **Tests.** console's `TestConsoleCall210` (the registers and PSL
+    before and after, a CALL inside a CALL, SHOW CALLS, GO to the
+    image's own end, a called routine's `$EXIT`),
+    `TestConsoleSpawnAtControlY210`, and `TestConsoleDebug210`'s EXIT
+    from inside a called routine. The first two fail with the fix
+    switched off. debugger's `TestSubprocessCall` (R0 as it was),
+    `TestSubprocessCallExit`, `TestSubprocessCallQuit`, and both
+    session oracles on `call.dlg`.
+  - **Unconfirmed.** What VMS's SHOW CALLS with a count shows across
+    the CALL's line (govax adds nothing for one), and what it shows
+    for a CALL typed inside a called routine (govax repeats the line
+    for each).
+  - USERS-GUIDE.md ("Calling a routine"), the debugger's HELP (CALL),
+    VAX-VMS-INTERNALS.md, MODE-STACKS.md, DEVIATIONS.md (the Phase 42
+    entry's item 3), and Phase 42's Future features marked.
+  - **Seen on the way, not this phase's:** RUN/DEBUG of an image that
+    was linked /DEBUG and then copied from a host directory to the
+    system volume ran with no debugger, where the same file run from
+    the host stopped in it. It was so before this phase's first
+    commit too.
+
 ## The author's hands-on check
 
 What the tests can't see is how it feels at a keyboard: Ctrl/Y typed
@@ -1502,15 +1581,29 @@ $ MD :== $SYS$LOGIN:MD210
     FORTRAN or PL/I build and run, HELP, a batch job. Nothing should
     look different.
 
+Steps 1 to 17 passed (the author, 2026-12-28). Subtask 12 adds two,
+which the tests make and a person hasn't:
+
+18. **CALL at DBG>.** The session of USERS-GUIDE.md's "Calling a
+    routine", typed at a program of two routines linked /DEBUG and
+    run from a host directory: `STEP`, `EXAMINE R0,R2`,
+    `CALL TWICE (%VAL 21)`, `EXAMINE R0,R2` again (unchanged),
+    `SET BREAK TWICE`, `CALL TWICE (4)`, `SHOW CALLS`, `GO`, then
+    `CANCEL BREAK/ALL` and `GO`: the program runs to its own end.
+19. **SPAWN at the Ctrl/Y level.** `MD Y3`, Ctrl/Y, `SPAWN`, `LOGOUT`
+    in the subprocess, then `CONTINUE`: the image runs on. Ctrl/Y and
+    `EXIT`: the exit handler's line with `00000980`.
+
 ## Where things stand
 
 - The design is accepted. Subtasks 1 to 11 are done: every process
   with a command interpreter runs DCL in supervisor mode on the
   supervisor stack, process 1 of a single-user govax included,
   multitest's `TestMode210Oracle` holds govax to VMS 7.1's answers,
-  and SECURITY.md's Survey 8 is the review. What remains is the
-  author's hands-on check, above. The branch isn't merged until the
-  author says so.
+  and SECURITY.md's Survey 8 is the review. The author's hands-on
+  check passed 2026-12-28. Subtask 12 (CALL and SPAWN with an image
+  stopped) came after it, and its checks are at the end of the list
+  above. The branch isn't merged until the author says so.
 - `TestBrowserReconnect`'s Chrome that didn't start (FLAKY-TESTS.md)
   is no part of this phase, and is open.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.
@@ -1519,10 +1612,13 @@ $ MD :== $SYS$LOGIN:MD210
   mode handler is three instructions that RUN writes. RUN from kernel
   mode, before the microkernel has initialized, still calls the image
   from a frame of the console's on the kernel stack.
-- The machine debugger's CALL at DBG>, with an image stopped, still
-  ends the image when the routine returns (the session oracle's
-  `reasonCall`). A process debugger's CALL keeps the image
-  (`processTarget`); the machine debugger's could do the same.
+- CALL's other argument forms (`%REF`, `%DESCR`, `%ADDR`) and the
+  debugger's wording for an undefined name (`%DEBUG-E-NOSYMBOL`) are
+  Phase 42's Future features still. The call levels that SET SCOPE
+  and the register paths know end at a called routine's frame: only
+  SHOW CALLS shows the program beneath it.
+- RUN/DEBUG of a /DEBUG-linked image copied from the host to a volume
+  runs with no debugger (the log's last item for subtask 12). Open.
 - The probe has run (2026-12-28), and its answers are in
   `testdata/mode210/vax` and the README there. The oracle holds govax
   to them, but for five listed differences. Unconfirmed still: which

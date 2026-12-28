@@ -212,12 +212,52 @@ func (d *Debugger) showCalls(countText string) error {
 		text = fmt.Sprintf("%X", count)
 	}
 
+	// A routine that the CALL command called ends the chain of frames:
+	// the frame it was called on is the debugger's. Whether the rows
+	// that follow are the debugger's table is asked before they are
+	// shown.
+	symbolic := len(d.callLevels()) > 0
+
 	err = c.ShowCalls(text, true)
 	if errors.Is(err, vmserrors.New(vmserrors.CLI_NOFRAMES)) {
 		return vmserrors.New(vmserrors.DBG_NOCALLS)
 	}
 
-	return err
+	if err != nil || !symbolic || count != 0 {
+		return err
+	}
+
+	return d.showCallers()
+}
+
+// showCallers finishes SHOW CALLS at a stop inside a routine that the
+// CALL command called: after the routine's own frames come a line that
+// says so and the frames of the program that was stopped when CALL was
+// typed, as VMS V7.1's debugger showed them (testdata/dbgcmd's
+// call.dlg):
+//
+//	*DBGCMD          FACT                61               00000017         00000485
+//	----- above routine called from DEBUG CALL command
+//	*DBGCMD          START               33               00000002         00000402
+//
+// A CALL typed at such a stop has the same beneath it, innermost first.
+// Nothing is added for a SHOW CALLS with a count (unconfirmed: VMS's
+// was given none).
+func (d *Debugger) showCallers() error {
+	for n := len(d.openCalls) - 1; n >= 0; n-- {
+		call := d.openCalls[n]
+		if !call.program {
+			continue
+		}
+
+		d.Machine.Printf("----- above routine called from DEBUG CALL command\n")
+
+		if err := d.Machine.ShowCallsFrom(call.pc, call.fp); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // fieldAssignment splits one "field=value" clause of SET PSL or SET PTE

@@ -105,14 +105,18 @@ loop:	incl	r3
 	movl	#77,r2
 	mull3	#2,4(ap),r0
 	ret
+	.entry	quit,^m<>
+	pushl	#^x2C
+	calls	#1,g^sys$exit
+	ret
 	.end	start
 `
 
 // TestSubprocessCall: CALL at a process debugger's DBG>, the image
-// stopped at a breakpoint, runs the routine in the process, its value
-// left in R0 (CALL's "value returned" message is a gap of every
-// session); the image's other registers are as they were (TWICE's R2 is
-// put back), and GO goes on from the breakpoint (Phase 149, subtask 4).
+// stopped at a breakpoint, runs the routine in the process and shows its
+// value; the image's registers are as they were, R0 too, as VMS V7.1's
+// debugger left them (testdata/dbgcmd's call.dlg; TWICE's R2 is put
+// back), and GO goes on from the breakpoint (Phase 149, subtask 4).
 func TestSubprocessCall(t *testing.T) {
 	t.Parallel()
 
@@ -141,13 +145,107 @@ EXIT
 	}
 
 	for _, want := range []string{
-		"CALLS\\START\\%R0:        0000002A",
+		"value returned is 0000002A",
+		"CALLS\\START\\%R0:        00000000",
 		"CALLS\\START\\%R2:        00000005",
 		"%DEBUG-I-EXITSTATUS",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in:\n%s", want, out)
 		}
+	}
+}
+
+// TestSubprocessCallExit: EXIT at a stop inside a routine that CALL
+// called, in a process debugger. SHOW CALLS there names the program
+// beneath the routine, as VMS V7.1's did (testdata/dbgcmd's call.dlg),
+// and EXIT ends the image and the session though the routine never
+// returned: the procedure's next command runs.
+func TestSubprocessCallExit(t *testing.T) {
+	t.Parallel()
+
+	s := bootedSession(t)
+	exe := debugImage(t, s, "calls", callSource)
+
+	proc := filepath.Join(t.TempDir(), "callexit.com")
+	body := `$ RUN/DEBUG "` + exe + `"
+SET BREAK LOOP
+GO
+SET BREAK TWICE
+CALL TWICE(21)
+SHOW CALLS
+EXIT
+$ WRITE SYS$OUTPUT "after the session"
+`
+
+	if err := os.WriteFile(proc, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := s.do(t, `SPAWN @"`+proc+`"`)
+	if err != nil {
+		t.Fatalf("SPAWN: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{
+		"break at routine CALLS\\TWICE",
+		"----- above routine called from DEBUG CALL command\n*CALLS           START",
+		"after the session",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+
+	if strings.Contains(out, "value returned") {
+		t.Errorf("TWICE returned, though the session ended inside it:\n%s", out)
+	}
+}
+
+// TestSubprocessCallQuit: a routine that CALL called, in a process
+// debugger, calls $EXIT. That is the image's exit, with the status that
+// the routine gave: the session says so, shows no value returned, and
+// has no program to run afterwards.
+func TestSubprocessCallQuit(t *testing.T) {
+	t.Parallel()
+
+	s := bootedSession(t)
+	exe := debugImage(t, s, "calls", callSource)
+
+	// QUIT's status is SS$_ABORT, an error, so the procedure goes on
+	// only with SET NOON.
+	proc := filepath.Join(t.TempDir(), "callquit.com")
+	body := `$ SET NOON
+$ RUN/DEBUG "` + exe + `"
+SET BREAK LOOP
+GO
+CALL QUIT
+GO
+EXIT
+$ WRITE SYS$OUTPUT "after the session"
+`
+
+	if err := os.WriteFile(proc, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := s.do(t, `SPAWN @"`+proc+`"`)
+	if err != nil {
+		t.Fatalf("SPAWN: %v\n%s", err, out)
+	}
+
+	for _, want := range []string{
+		"%DEBUG-I-EXITSTATUS, is '%SYSTEM-F-ABORT",
+		"%DEBUG-E-BADSTARTPC",
+		"after the session",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+
+	if strings.Contains(out, "value returned") {
+		t.Errorf("QUIT returned, though it called $EXIT:\n%s", out)
 	}
 }
 

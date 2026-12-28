@@ -136,12 +136,13 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 
 	m.imageActive = true
 	m.imageSP, m.imageMode = m.CPU.GPR(registers.SP), savedMode
+	m.forgetImageCalls()
 
 	// From any mode but kernel, the image starts in user mode on the
 	// user stack (startsInUserMode). The driver's first entry is that
 	// start (EnterRoutine).
 	m.imageInUserMode = m.startsInUserMode(savedMode)
-	m.imageStarting = m.imageInUserMode
+	m.imageStarting = true
 
 	if m.imageInUserMode {
 		if err := m.declareConsoleChangeMode(); err != nil {
@@ -847,6 +848,7 @@ func (m *Machine) ImageRundown() {
 func (m *Machine) EndAbandonedImage() {
 	if m.imageActive {
 		m.imageActive = false
+		m.forgetImageCalls()
 		m.restoreConsole()
 		m.ImageRundown()
 	}
@@ -996,11 +998,24 @@ func (m *Machine) declareConsoleChangeMode() error {
 // Any other routine is called on a frame of the console's
 // (cpu.Engine.CallEntry), on the stack and in the mode that the CPU is
 // in, with args as its arguments. Its RET ends the run.
+//
+// A routine that is called while process 1's image is stopped in the
+// middle of its run (the debugger's CALL, SPAWN at the Ctrl/Y level) is
+// called on the image's stack, and its return gives the image its
+// registers back (imagecall.go).
 func (m *Machine) EnterRoutine(addr uint32, args ...uint32) error {
 	if m.imageStarting {
 		m.imageStarting = false
 
-		return m.Engine.StartImage(addr, 0, corevms.UserStackTop, m.images().exitCall)
+		if m.imageInUserMode {
+			return m.Engine.StartImage(addr, 0, corevms.UserStackTop, m.images().exitCall)
+		}
+
+		return m.Engine.CallEntry(addr, args...)
+	}
+
+	if m.inStoppedImage() {
+		return m.callInImage(addr, args...)
 	}
 
 	return m.Engine.CallEntry(addr, args...)

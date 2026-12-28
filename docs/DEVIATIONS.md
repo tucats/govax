@@ -921,8 +921,10 @@ choices no fixture has confirmed yet.
   label holds (`condition.go`); (2) at a break on an unhandled exception
   the PC is in the condition dispatcher, not at the fault, so `.PC` and
   `SHOW CALLS` there differ, and STEP from such a break runs the paused
-  dispatcher; (3) `CALL` takes govax's argument forms and prints no
-  "value returned is" (`%VAL`/`%REF`/`%DESCR` are Future features);
+  dispatcher; (3) `CALL` accepts `%VAL` and none of the other argument
+  forms (`%REF`, `%DESCR`, and `%ADDR` are Future features), and a routine
+  name that no image defines is reported with `%DCL-E-UNDEFSYM`, where VMS
+  reports `%DEBUG-E-NOSYMBOL`;
   (4) `EXAMINE` refuses two type qualifiers where VMS takes the last;
   (5) a `%LINE` with no code is an undefined name, not `%DEBUG-E-LINEINFO`;
   (6) a data address past the last label is named by that label, where VMS

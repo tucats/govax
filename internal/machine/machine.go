@@ -326,9 +326,15 @@ type Machine struct {
 	// imageInUserMode says that RUN started process 1's image in user
 	// mode on the user stack, with no frame of the console's beneath it
 	// (startsInUserMode). imageStarting is set from RUN until the run's
-	// first entry of a routine, which is that start (EnterRoutine).
+	// first entry of a routine, which is the image's start, in user mode
+	// or on a frame (EnterRoutine).
 	imageInUserMode bool
 	imageStarting   bool
+
+	// imageCalls are what process 1's image had in its registers at each
+	// routine that was called while the image was stopped, innermost
+	// last (imagecall.go). The routine's return puts them back.
+	imageCalls []imageCall
 }
 
 // Hooks are what the machine asks of the console that runs it, about

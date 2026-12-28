@@ -364,8 +364,8 @@ removed) was proposed 2026-12-28 on the branch `phase-210-plan` and
 accepted by the author the same day; its doc,
 `docs/planning/PHASE-210 - DCL in supervisor mode.md`, has the survey,
 the recommendation, the decisions, the review, and the subtasks. Its
-eleven subtasks are done, and the author's hands-on check
-remains. Option B (subtasks 2 to 8) was done 2026-12-28, its last
+twelve subtasks are done, with the author's hands-on check
+(2026-12-28). Option B (subtasks 2 to 8) was done 2026-12-28, its last
 subtask the rundown set beside VMS's list (an image's `$DELPRC` of
 itself and its `$EXIT` from executive or kernel mode delete the
 process, `corevms.ExitDeletesProcess`) and multitest's
@@ -383,8 +383,14 @@ starting its image in user mode on a new user stack
 VMS's own image of the probe program, its listed differences checked
 for stale entries. Subtask 11, the same day: SECURITY.md's Survey 8
 (Appendix I), PLAN.md's summary, and the checklist for the author's
-hands-on check, which is the phase's last step ("The author's hands-on
-check" in its doc); the doc's "Where things stand" lists what is still
+hands-on check, which passed the same day ("The author's hands-on
+check" in its doc). Subtask 12, the same day, asked for after the
+close-out: a routine that is called while process 1's image is
+stopped (the debugger's CALL, SPAWN at the Ctrl/Y level) returns to
+the image, whose registers the machine keeps
+(`machine/imagecall.go`); CALL is held to VMS's log,
+`testdata/dbgcmd`'s `call.dlg`, by both debugger session oracles. The
+doc's "Where things stand" lists what is still
 open. The branch isn't merged until the author says so.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
@@ -585,7 +591,11 @@ this is the map.
   `ResumeIn`). Only a routine that the console calls on a frame of its
   own (CALL, and RUN from kernel mode: `ImageEnder`'s `ImageOnFrame`)
   ends by returning from that frame; when the frame is gone, the
-  services end the image anyway (Phase 209). A Go error a service returns is the process's
+  services end the image anyway (Phase 209). A routine that is called
+  while process 1's image is stopped in the middle of its run (the
+  debugger's CALL, SPAWN at the Ctrl/Y level) returns to the image, its
+  registers kept (`machine/imagecall.go`); a new caller of
+  `Machine.Call` gets that for nothing. A Go error a service returns is the process's
   failure, not the system's, outside kernel and executive mode
   (`machine/processfailure.go`): a new "can't happen" return needs no
   guard of its own, but one a program can reach should be VMS's answer.

@@ -394,7 +394,8 @@ const (
 	reasonHandlerCalls = "SHOW CALLS in a condition handler lacks the \"above condition handler called with " +
 		"exception\" lines between its frame and the one that signaled"
 
-	reasonCall = "CALL's %VAL argument and its \"value returned is\" message (Future features)"
+	reasonCallName = "CALL of a name that no image's symbols hold: VMS says %DEBUG-E-NOSYMBOL, govax its " +
+		"expression evaluator's %DCL-E-UNDEFSYM, as for an undefined name in any command"
 
 	reasonStepException = "STEP, and what follows it, from a break on an exception: govax runs the paused " +
 		"dispatcher, and from a break in the traceback handler its stub's RET (docs/planning/PHASE-42 - debugger package.md: stepping " +
@@ -485,10 +486,10 @@ var expectedDifferences = map[string]map[int]string{
 	"break.dlg": {39: "at HANDLR's break VMS echoes a DO clause's commands (\" EXAMINE R0;\"), its R0 is the " +
 		"dispatcher's, and SHOW CALLS has the handler's lines (" + reasonHandlerCalls + ")"},
 
-	"call.dlg": {
-		2: reasonCall, 3: reasonCall, 6: reasonCall, 8: reasonCall, 9: reasonCall, 10: reasonCall,
-		11: reasonCall, 12: reasonCall, 13: reasonCall, 15: reasonCall, 16: reasonCall,
-	},
+	// CALL with the program stopped: the value returned, the program's
+	// registers as they were, a break inside the called routine and GO
+	// from it, and SHOW CALLS there are all VMS's.
+	"call.dlg": {13: reasonCallName},
 
 	"errors.dlg": {
 		15: "EXAMINE/BYTE/WORD: VMS takes the last type qualifier; govax refuses two",

@@ -9627,6 +9627,22 @@ the image ends anyway, and the stack pointer returns to the value that RUN
 kept. Only a program that the START command of the console ran, with no
 image beneath it, has nothing to return to. For that program the CPU halts.
 
+A routine can also be called while the image of process 1 is stopped in the
+middle of its run. The CALL command of the debugger calls one, and so do
+SPAWN and ATTACH at the Ctrl/Y level, which call routines of the library.
+The routine runs in the mode of the image and on the stack of the image,
+below the frames that the image has there. Its frame is a sentinel frame,
+so its RET also reports `cpu.ErrConsoleCallReturned`. That return is not
+the end of the image. The machine saves the registers and the PSL of the
+image before the call and restores them when the routine returns
+(`machine/imagecall.go`). R0 and R1 keep the value of the routine for the
+caller to read, and the debugger then restores those two registers as
+well. If the routine calls `$EXIT`, the image exits. Its exit handlers run,
+the saved registers are discarded, and the console receives the CPU as it
+does at the end of any image. A debugger in another process keeps the
+registers of its own image in the same way
+(`debugger/process_target.go`).
+
 A C program ends the same way. The `exit` and `_exit` routines of the C
 library are VAX code in DECC$SHR (`DEC_CRTL.MAR`) that calls `SYS$EXIT` with
 the status, where a status of 0 becomes `SS$_NORMAL`. The first call of

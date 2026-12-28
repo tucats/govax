@@ -118,9 +118,10 @@ type Debugger struct {
 	// that EXIT is running the image's exit handlers (dbginput.go).
 	leaving, quietExit bool
 
-	// openCalls is how many CALLs have started and not yet returned: a
-	// routine returning while one is open is a CALL's (reportStop).
-	openCalls int
+	// openCalls are the CALLs that have started and not yet returned,
+	// innermost last: a routine returning while one is open is a CALL's
+	// (reportStop).
+	openCalls []openCall
 
 	// stepTrace is set for a run that gives the program the trace pending
 	// before a STEP's instruction, and traceDone when that run has done so;
@@ -517,7 +518,7 @@ func (d *Debugger) NewImage() {
 	d.Tracepoints = nil
 	d.Watchpoints = nil
 	d.InstructionBreakpoints = nil
-	d.openCalls = 0
+	d.openCalls = nil
 
 	// SET BREAK/FAULT's are the engine's, the machine debugger's alone.
 	if d.system() {

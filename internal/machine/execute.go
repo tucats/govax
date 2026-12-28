@@ -208,6 +208,12 @@ func (m *Machine) ReportStop(err error) error {
 	// No message is printed here, matching Call's own pre-existing silent
 	// return on this same condition.
 	case errors.Is(err, cpu.ErrConsoleCallReturned):
+		// A routine that was called while process 1's image was stopped
+		// has returned: the image is as it was (imagecall.go).
+		if m.returnToImage() {
+			return nil
+		}
+
 		if m.imageActive {
 			m.imageActive = false
 
@@ -219,10 +225,8 @@ func (m *Machine) ReportStop(err error) error {
 
 			// An image in user mode ends by $EXIT, which gives the
 			// console its mode and stack back before this is reached.
-			// A routine that the debugger's CALL ran on the image's
-			// stack returns here instead, and its return counts as the
-			// image's end. The console gets its mode and stack back
-			// here then.
+			// Should a return reach here with the image still in user
+			// mode, the console gets its mode and stack back now.
 			if m.imageInUserMode {
 				m.restoreConsole()
 			}

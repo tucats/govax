@@ -240,7 +240,9 @@ func TestConsoleCHMS210(t *testing.T) {
 
 // exitSpinSource declares an exit handler, writes the cue, and loops
 // COUNT times (forever when COUNT is 0). Its exit handler says that it
-// ran, and whether the status it was given is SS$_CLIFRCEXT.
+// ran, and whether the status it was given is SS$_CLIFRCEXT. CHANGE and
+// QUIT are routines for the debugger's CALL: CHANGE changes R1 and R2
+// (R2 is in its entry mask) and returns 77 (hex), and QUIT calls $EXIT.
 var exitSpinSource = fmt.Sprintf(`	.title	exitspin
 	.psect	data,noexe,wrt
 exh:	.long	0
@@ -252,6 +254,7 @@ hmsg:	.ascid	/exit handler/
 fmsg:	.ascid	/forced exit/
 going:	.ascid	/%s/
 spun:	.ascid	/spun/
+cmsg:	.ascid	/changed/
 	.psect	code,exe,nowrt
 	.entry	start,^m<r2>
 	pushal	exh
@@ -274,6 +277,17 @@ forever: brb	forever
 	pushaq	fmsg
 	calls	#1,g^lib$put_output
 10$:	ret
+	.entry	change,^m<r2,r3>
+	movl	#^x1234,r2
+	movl	#^x5678,r1
+	pushaq	cmsg
+	calls	#1,g^lib$put_output
+	movl	#^x77,r0
+	ret
+	.entry	quit,^m<>
+	pushl	#1
+	calls	#1,g^sys$exit
+	ret
 	.end	start
 `, spinCue, vmsdef.Symbols["SS$_CLIFRCEXT"])
 
@@ -460,21 +474,186 @@ func TestConsoleDebug210(t *testing.T) {
 
 	atPrompt(t, c, "after the debugger's EXIT")
 
-	// A routine that CALL runs at DBG> while the image is stopped runs
-	// on the image's stack, and its return counts as the image's end.
-	// The console has its mode and stack back after that end too.
+	// A session that ends at a stop inside a routine that CALL called:
+	// the exit handler runs, and the console has its mode and stack.
 	out.Reset()
 
-	for _, line := range []string{`RUN/DEBUG "` + image + `"`, "STEP 2", "CALL HANDLER", "EXIT"} {
+	for _, line := range []string{`RUN/DEBUG "` + image + `"`, "STEP 2", "SET BREAK HANDLER", "CALL HANDLER", "EXIT"} {
 		if err := d.Dispatch(line); err != nil {
 			t.Fatalf("%s: %v\n%s", line, err, out.String())
 		}
 	}
 
 	if got := out.String(); !strings.Contains(got, "exit handler\n") || c.InDebugger() || c.ImageActive() {
-		t.Errorf("after CALL and EXIT: output %q, in the debugger %v, image active %v; want the exit handler, false, false",
-			got, c.InDebugger(), c.ImageActive())
+		t.Errorf("after a break in CALL's routine and EXIT: output %q, in the debugger %v, image active %v; "+
+			"want the exit handler, false, false", got, c.InDebugger(), c.ImageActive())
 	}
 
 	atPrompt(t, c, "after the debugger's CALL and EXIT")
+}
+
+// TestConsoleCall210: a routine that the debugger's CALL runs while
+// process 1's image is stopped returns to the image, which is as it
+// stopped: its PC, its registers (R0 too, as VMS V7.1's debugger left
+// them, testdata/dbgcmd's call.dlg), its mode, and its stack pointer.
+// GO then runs the image to its own end. A called routine that calls
+// $EXIT is the image's exit instead: the exit handler runs and the
+// session says that the image has exited.
+func TestConsoleCall210(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, d, out := mode210Console(t)
+	image := buildImage(t, c, "finite", strings.Replace(exitSpinSource, "COUNT", "100", 1))
+
+	do := func(lines ...string) string {
+		t.Helper()
+
+		out.Reset()
+
+		for _, line := range lines {
+			if err := d.Dispatch(line); err != nil {
+				t.Fatalf("%s: %v\n%s", line, err, out.String())
+			}
+		}
+
+		return out.String()
+	}
+
+	// stopped is what the image has where it is stopped.
+	type stopped struct {
+		gpr [16]uint32
+		psl registers.PSL
+	}
+
+	look := func() (s stopped) {
+		for r := range s.gpr {
+			s.gpr[r] = c.CPU.GPR(registers.Reg(r))
+		}
+
+		s.psl = c.CPU.PSL()
+
+		return s
+	}
+
+	// Two instructions declare the exit handler. R2 and R0 are given
+	// values that the called routine changes.
+	do(`RUN/DEBUG "`+image+`"`, "STEP 2", "DEPOSIT R2 = 0AAAA", "DEPOSIT R0 = 0BBBB")
+
+	before := look()
+
+	if before.psl.CurMod() != registers.User {
+		t.Fatalf("the image is stopped with PSL %08X, want user mode", uint32(before.psl))
+	}
+
+	got := do("CALL CHANGE")
+
+	if want := "changed\nvalue returned is 00000077\n"; got != want {
+		t.Errorf("CALL CHANGE: output %q, want %q", got, want)
+	}
+
+	if after := look(); after != before || !c.InDebugger() || !c.ImageActive() {
+		t.Errorf("after CALL: registers and PSL\n %08X %08X\nwere\n %08X %08X\nin the debugger %v, image active %v; want both",
+			after.gpr, uint32(after.psl), before.gpr, uint32(before.psl), c.InDebugger(), c.ImageActive())
+	}
+
+	// A second CALL, and one made at a stop inside the first's routine:
+	// each return is to where its CALL was typed.
+	got = do("SET BREAK CHANGE", "CALL CHANGE")
+
+	inside := look()
+
+	if !strings.Contains(got, "break at") || inside.gpr[registers.PC] == before.gpr[registers.PC] {
+		t.Fatalf("CALL CHANGE with a break at CHANGE: output %q, PC %08X; want a break inside it", got, inside.gpr[registers.PC])
+	}
+
+	got = do("CANCEL BREAK/ALL", "CALL HANDLER")
+
+	if want := "exit handler\nvalue returned is"; !strings.HasPrefix(got, want) {
+		t.Errorf("CALL HANDLER inside CALL CHANGE: output %q, want it to begin %q", got, want)
+	}
+
+	if after := look(); after != inside {
+		t.Errorf("after the inner CALL: registers and PSL\n %08X %08X\nwere\n %08X %08X",
+			after.gpr, uint32(after.psl), inside.gpr, uint32(inside.psl))
+	}
+
+	// SHOW CALLS at that stop names the program beneath the routine.
+	got = do("SHOW CALLS")
+
+	if want := "----- above routine called from DEBUG CALL command\n"; strings.Count(got, want) != 1 {
+		t.Errorf("SHOW CALLS inside CALL's routine:\n%s\nwant one %q", got, want)
+	}
+
+	got = do("GO")
+
+	if want := "changed\nvalue returned is 00000077\n"; got != want {
+		t.Errorf("GO from inside CALL CHANGE: output %q, want %q", got, want)
+	}
+
+	if after := look(); after != before {
+		t.Errorf("after the outer CALL's return: registers and PSL\n %08X %08X\nwere\n %08X %08X",
+			after.gpr, uint32(after.psl), before.gpr, uint32(before.psl))
+	}
+
+	// The image goes on from where it stopped, to its own end. R0 was
+	// deposited, and the image sets its own before it returns.
+	got = do("GO")
+
+	if !strings.Contains(got, "spun\nexit handler\n") || !strings.Contains(got, "%DEBUG-I-EXITSTATUS") ||
+		!strings.Contains(got, "%SYSTEM-S-NORMAL") || c.ImageActive() {
+		t.Errorf("GO after the CALLs: output %q, image active %v; want the image's own end with SS$_NORMAL",
+			got, c.ImageActive())
+	}
+
+	do("EXIT")
+	atPrompt(t, c, "after an image that CALL was used in")
+
+	// A called routine that calls $EXIT: the image exits, with the
+	// routine's status, and nothing returns to the stopped image.
+	got = do(`RUN/DEBUG "`+image+`"`, "STEP 2", "CALL QUIT")
+
+	if !strings.Contains(got, "exit handler\n") || !strings.Contains(got, "%DEBUG-I-EXITSTATUS") ||
+		strings.Contains(got, "value returned") || c.ImageActive() || !c.InDebugger() {
+		t.Errorf("CALL QUIT: output %q, image active %v, in the debugger %v; want the exit handler and "+
+			"the image's exit, false, true", got, c.ImageActive(), c.InDebugger())
+	}
+
+	if err := d.Dispatch("GO"); err == nil {
+		t.Errorf("GO after CALL QUIT ran something:\n%s", out.String())
+	}
+
+	do("EXIT")
+	atPrompt(t, c, "after a called routine's $EXIT")
+}
+
+// TestConsoleSpawnAtControlY210: a command at the Ctrl/Y level that
+// calls a routine of the library (SPAWN) leaves the interrupted image as
+// it was, so EXIT afterwards still makes that image exit.
+func TestConsoleSpawnAtControlY210(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, d, out := mode210Console(t)
+	forever := buildImage(t, c, "forever", strings.Replace(exitSpinSource, "COUNT", "0", 1))
+
+	c.In = strings.NewReader("SPAWN/NOWAIT/OUTPUT=NL: SHOW TIME\nEXIT\n")
+
+	done := typeCtrlYOnCue(t, c.Engine, out)
+
+	if err := d.Dispatch(`RUN "` + forever + `"`); err != nil {
+		_, _ = out.WriteString("%" + err.Error() + "\n")
+	}
+
+	done()
+
+	if got := out.String(); !strings.Contains(got, "%DCL-S-SPAWNED") || !strings.Contains(got, "exit handler\nforced exit\n") ||
+		c.ImageActive() {
+		t.Errorf("SPAWN and EXIT at the Ctrl/Y level: output %q, image active %v; want the subprocess spawned, "+
+			"then the image's exit handler with SS$_CLIFRCEXT, false", got, c.ImageActive())
+	}
+
+	atPrompt(t, c, "after SPAWN and EXIT at the Ctrl/Y level")
 }
