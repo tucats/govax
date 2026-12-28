@@ -1516,6 +1516,10 @@ New, by subtask:
     the host stopped in it. It was so before this phase's first
     commit too.
 
+- 2026-12-28: the author reviewed subtask 12 and asked for the merge.
+  `phase-210-plan` was merged into main, a fast-forward, since main
+  had no commit of its own after the branch began. Nothing is pushed.
+
 ## The author's hands-on check
 
 What the tests can't see is how it feels at a keyboard: Ctrl/Y typed
@@ -1603,7 +1607,9 @@ which the tests make and a person hasn't:
   and SECURITY.md's Survey 8 is the review. The author's hands-on
   check passed 2026-12-28. Subtask 12 (CALL and SPAWN with an image
   stopped) came after it, and its checks are at the end of the list
-  above. The branch isn't merged until the author says so.
+  above. The branch `phase-210-plan` was merged into main 2026-12-28,
+  at the author's word, after subtask 12's full run of the tests
+  passed (134 packages).
 - `TestBrowserReconnect`'s Chrome that didn't start (FLAKY-TESTS.md)
   is no part of this phase, and is open.
 - F1 is closed in its final form (Decision 3): the shim asks the PSL.

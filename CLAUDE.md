@@ -391,7 +391,7 @@ the image, whose registers the machine keeps
 (`machine/imagecall.go`); CALL is held to VMS's log,
 `testdata/dbgcmd`'s `call.dlg`, by both debugger session oracles. The
 doc's "Where things stand" lists what is still
-open. The branch isn't merged until the author says so.
+open. The branch was merged into main 2026-12-28, at the author's word.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
