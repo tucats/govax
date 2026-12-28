@@ -216,3 +216,215 @@ func TestImageRundown_forgetsUserExitHandlers(t *testing.T) {
 		t.Errorf("after rundown: user %d, supervisor %d; want 0 and 1", env.ExitHandlers(registers.User), env.ExitHandlers(registers.Supervisor))
 	}
 }
+
+// TestServiceSysExit_searchesInward: when the caller's mode has no exit
+// handler left, $EXIT goes on to the next more privileged mode that has
+// one, and calls it in that mode on that mode's stack (VAX/VMS Internals
+// and Data Structures, 21.2). This is how an image's end reaches the
+// command interpreter, whose handler is supervisor mode's: nothing of
+// the image's stack or registers is used to get there.
+func TestServiceSysExit_searchesInward(t *testing.T) {
+	env, _ := fixture()
+	a := newArena(t, env)
+	c := env.cpu
+
+	user1, _ := exitBlock(a, 0x4000, 1)
+	user2, _ := exitBlock(a, 0x5000, 1)
+	inner, innerStatus := exitBlock(a, 0x6000, 1)
+
+	const (
+		supervisorSP = 0xA000
+		userSP       = 0x9000
+	)
+
+	// The command interpreter declares its handler in supervisor mode,
+	// then starts an image in user mode, which declares two.
+	c.SetPSL(modePSL(registers.Supervisor))
+	c.SetGPR(registers.SP, supervisorSP)
+	wantR0(t, callLNM(t, env, serviceSysDclexh, inner), ssNormal)
+
+	c.SetPR(registers.SSP, supervisorSP)
+	c.SetPSL(modePSL(registers.User))
+	c.SetGPR(registers.SP, userSP)
+
+	for _, b := range []uint32{user1, user2} {
+		wantR0(t, callLNM(t, env, serviceSysDclexh, b), ssNormal)
+	}
+
+	// The image's handlers first, newest first, in user mode.
+	for _, want := range []uint32{0x5000, 0x4000} {
+		call, _, _ := exitCall(t, env, 0x2C)
+		if call == nil || call.Routine != want || c.PSL().CurMod() != registers.User || c.GPR(registers.SP) != userSP {
+			t.Fatalf("$EXIT call = %+v in mode %d at SP %#x, want handler %#x in user mode on the user stack",
+				call, c.PSL().CurMod(), c.GPR(registers.SP), want)
+		}
+	}
+
+	if got := a.readLong(innerStatus); got != 0 {
+		t.Errorf("the inner mode's handler had its status stored before its turn: %#x", got)
+	}
+
+	// Then the interpreter's, in supervisor mode on the supervisor stack,
+	// the image's stack pointer left in USP.
+	call, _, _ := exitCall(t, env, 0x2C)
+	if call == nil || call.Routine != 0x6000 || call.ArgList != inner+exhArgList {
+		t.Fatalf("third $EXIT call = %+v, want the supervisor-mode handler 0x6000", call)
+	}
+
+	if psl := c.PSL(); psl.CurMod() != registers.Supervisor || psl.PrvMod() != registers.Supervisor {
+		t.Errorf("the supervisor-mode handler's PSL = %08X, want current and previous mode supervisor", uint32(psl))
+	}
+
+	if c.GPR(registers.SP) != supervisorSP || c.PR(registers.USP) != userSP {
+		t.Errorf("SP = %#x, USP = %#x; want the supervisor stack pointer %#x and the image's kept, %#x",
+			c.GPR(registers.SP), c.PR(registers.USP), uint32(supervisorSP), uint32(userSP))
+	}
+
+	if got := a.readLong(innerStatus); got != 0x2C {
+		t.Errorf("status passed to the supervisor-mode handler = %#x, want 0x2C", got)
+	}
+
+	// A handler that returned would find none left in any mode.
+	if _, status, exited := exitCall(t, env, 0x2C); !exited || status != 0x2C {
+		t.Errorf("last $EXIT: exited=%v status=%#x, want an exit with 0x2C", exited, status)
+	}
+}
+
+// TestServiceSysExit_declaredDuringExit: an exit handler that a handler
+// declares is called after the handlers that were declared when $EXIT
+// came to the mode, not next: $EXIT takes the list as it stands, calls
+// those, and looks again (VMS 7.1, testdata/mode210's E2: EXH1, the
+// handler declared before it, then the one EXH1 declared).
+func TestServiceSysExit_declaredDuringExit(t *testing.T) {
+	env, _ := fixture()
+	a := newArena(t, env)
+	first, _ := exitBlock(a, 0x4000, 1)
+	second, _ := exitBlock(a, 0x5000, 1)
+	late, _ := exitBlock(a, 0x7000, 1)
+
+	setCurMod(env, registers.User)
+
+	for _, b := range []uint32{first, second} {
+		wantR0(t, callLNM(t, env, serviceSysDclexh, b), ssNormal)
+	}
+
+	if call, _, _ := exitCall(t, env, 1); call == nil || call.Routine != 0x5000 {
+		t.Fatalf("first $EXIT call = %+v, want the newest handler, 0x5000", call)
+	}
+
+	// That handler declares another. The list was taken, so the new
+	// block is alone on it.
+	wantR0(t, callLNM(t, env, serviceSysDclexh, late), ssNormal)
+
+	if got := a.readLong(late + exhLink); got != 0 {
+		t.Errorf("the new block's link = %#x, want 0: the list was empty", got)
+	}
+
+	// A handler already taken is no longer there to cancel.
+	wantR0(t, callLNM(t, env, serviceSysCanexh, first), ssNoHandler)
+
+	for _, want := range []uint32{0x4000, 0x7000} {
+		if call, _, _ := exitCall(t, env, 1); call == nil || call.Routine != want {
+			t.Fatalf("$EXIT call = %+v, want handler %#x", call, want)
+		}
+	}
+
+	if _, status, exited := exitCall(t, env, 1); !exited || status != 1 {
+		t.Errorf("last $EXIT: exited=%v status=%#x, want an exit with 1", exited, status)
+	}
+}
+
+// TestServiceSysExit_handlerExits: an exit handler that calls $EXIT
+// itself ends its mode's handlers there (VMS 7.1 ran no more of them,
+// testdata/ftn86's EXITMORE), with the new status, and $EXIT goes on to
+// the inner mode's: the command interpreter still hears of the image's
+// end.
+func TestServiceSysExit_handlerExits(t *testing.T) {
+	env, _ := fixture()
+	a := newArena(t, env)
+	c := env.cpu
+
+	user1, _ := exitBlock(a, 0x4000, 1)
+	user2, _ := exitBlock(a, 0x5000, 1)
+	inner, innerStatus := exitBlock(a, 0x6000, 1)
+
+	c.SetPSL(modePSL(registers.Supervisor))
+	c.SetGPR(registers.SP, 0xA000)
+	wantR0(t, callLNM(t, env, serviceSysDclexh, inner), ssNormal)
+
+	c.SetPR(registers.SSP, 0xA000)
+	c.SetPSL(modePSL(registers.User))
+	c.SetGPR(registers.SP, 0x9000)
+
+	for _, b := range []uint32{user1, user2} {
+		wantR0(t, callLNM(t, env, serviceSysDclexh, b), ssNormal)
+	}
+
+	if call, _, _ := exitCall(t, env, 1); call == nil || call.Routine != 0x5000 {
+		t.Fatalf("first $EXIT call = %+v, want handler 0x5000", call)
+	}
+
+	// The handler's own call of $EXIT, deeper on the stack.
+	c.SetGPR(registers.SP, 0x8F00)
+
+	call, _, _ := exitCall(t, env, 0x44)
+	if call == nil || call.Routine != 0x6000 || c.PSL().CurMod() != registers.Supervisor {
+		t.Fatalf("$EXIT from the handler: call = %+v in mode %d, want the supervisor-mode handler, the other user-mode one passed over",
+			call, c.PSL().CurMod())
+	}
+
+	if got := a.readLong(innerStatus); got != 0x44 {
+		t.Errorf("status passed on = %#x, want the handler's, 0x44", got)
+	}
+
+	if env.ExitHandlers(registers.User) != 0 {
+		t.Error("a user-mode handler is still declared after its mode's exit ended")
+	}
+}
+
+// TestResumeInterpreter: the CPU goes to the command interpreter's code
+// in supervisor mode from whatever mode and state an image left it in:
+// a PSL made anew, the stack pointer and argument pointer the
+// interpreter names, no call frame, and the user stack pointer at the
+// user stack's high end.
+func TestResumeInterpreter(t *testing.T) {
+	env, _ := fixture()
+	c := env.cpu
+
+	// An image's leavings: user mode, the T bit and the trap enables
+	// set, registers of its own, and a supervisor stack pointer that an
+	// AST moved.
+	psl := modePSL(registers.User) | 0xFF | 1<<27 | 1<<30
+	c.SetPSL(psl)
+	c.SetGPR(registers.SP, 4)
+	c.SetGPR(registers.FP, 0x7F7F7F7F)
+	c.SetGPR(registers.AP, 0x7F7F7F7F)
+	c.SetPR(registers.SSP, 0x7FFED000)
+
+	env.ResumeInterpreter(0x80040002, SupervisorStackTop-20, 0x80040018)
+
+	if got := c.PSL(); got != interpreterPSL || uint32(got) != 0x02800000 {
+		t.Errorf("PSL = %08X, want 02800000: supervisor mode from supervisor mode, every flag clear", uint32(got))
+	}
+
+	for reg, want := range map[registers.Reg]uint32{
+		registers.SP: SupervisorStackTop - 20, registers.FP: 0, registers.AP: 0x80040018, registers.PC: 0x80040002,
+	} {
+		if got := c.GPR(reg); got != want {
+			t.Errorf("register %d = %08X, want %08X", reg, got, want)
+		}
+	}
+
+	if got := c.PR(registers.USP); got != UserStackTop {
+		t.Errorf("USP = %08X, want the user stack's high end, %08X", got, uint32(UserStackTop))
+	}
+
+	// From supervisor mode itself (an AST's frame abandoned), the same.
+	c.SetGPR(registers.SP, 0x7FFED000)
+	c.SetGPR(registers.FP, 0x7FFED010)
+	env.ResumeInterpreter(0x80040002, SupervisorStackTop-20, 0x80040018)
+
+	if c.GPR(registers.SP) != SupervisorStackTop-20 || c.GPR(registers.FP) != 0 || c.PSL() != interpreterPSL {
+		t.Errorf("from supervisor mode: SP %08X FP %08X PSL %08X", c.GPR(registers.SP), c.GPR(registers.FP), uint32(c.PSL()))
+	}
+}

@@ -281,17 +281,15 @@ var excmsgHex = regexp.MustCompile(`[0-9A-F]{8}`)
 var excmsgRegister = regexp.MustCompile(`(R[0-9]+|AP|FP|SP|PC|PSL) ?= ([0-9A-F]{8})`)
 
 // govaxStackOffset is what moves an address in govax's user stack, in
-// a run under RUN, to the same place in VMS's: VMS's is D53E8 bytes
-// higher (testdata/tb70's runs). Above the main routine's argument list
-// (govaxStartup, VMS's vmsStartup), it's D5400:
-// that's the image startup's and DCL's part of the stack, laid out
-// differently (VMS's image startup passes the main routine six
-// arguments, govax's none).
+// a run under RUN, to the same place in VMS's: VMS's is D5400 bytes
+// higher (testdata/tb70's runs). The image startup's part of each stack
+// is the same size, since govax's passes the main routine six
+// arguments, as VMS's does. What it holds is not the same: from the main
+// routine's argument list up (vmsStartup) VMS's stack has the image
+// activator's and DCL's values.
 const (
-	govaxStackOffset = 0xD53E8
-	govaxStartup     = 0x7FDFFFE4
+	govaxStackOffset = 0xD5400
 	vmsStartup       = 0x7FED53CC
-	startupOffset    = 0xD5400
 )
 
 // excmsgMatch compares a run's lines, got (govax's) and want (VMS's),
@@ -402,10 +400,7 @@ func excmsgValueMatches(name, got, want string, loose bool) bool {
 	g, _ := strconv.ParseUint(got, 16, 32)
 	w, _ := strconv.ParseUint(want, 16, 32)
 
-	switch {
-	case g > govaxStartup && g < 0x7FE00000:
-		g += startupOffset
-	case g >= 0x7FC00000 && g <= govaxStartup:
+	if g >= 0x7FC00000 && g < 0x7FE00000 {
 		g += govaxStackOffset
 	}
 

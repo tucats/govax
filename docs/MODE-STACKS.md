@@ -67,8 +67,15 @@ and to Go callers of `Console.VMInit` passing 0 pages (the constants
 ## The supervisor stack
 
 The supervisor stack is the command interpreter's: DCL runs in
-supervisor mode on VMS, apart from the image that it runs in user mode.
-Three things about the stack follow from that.
+supervisor mode, on VMS and at govax, apart from the image that it runs
+in user mode. In every process that runs DCL but process 1 of a
+single-user govax, the few instructions that DCL is reached from run on
+this stack (`internal/dclshell/subcli.go`): the stack pointer of DCL's
+command loop is 20 bytes below the stack's high end, the five longwords
+above it hold the exit control block of DCL's termination handler, and
+DCL's Ctrl/Y AST is delivered below it. While an image runs in user mode
+on the user stack, DCL's stack pointer waits in `SSP`. Three things about
+the stack follow from whose it is.
 
 - **It is in P1, so each process has its own.** S0 is the same in
   every process, and a supervisor stack there could be reached by any

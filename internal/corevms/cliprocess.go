@@ -5,6 +5,7 @@ import (
 
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -33,12 +34,12 @@ import (
 // console provides it (System.Interpreter).
 type CommandInterpreter interface {
 	// Start sets up the CLI in env, a new process the scheduler has just
-	// given the CPU, as cli asks, and returns the address of the
-	// procedure that runs it: the process's first call, as an image's
-	// IMAGE$INIT driver is for a process that runs an image. The
-	// procedure ends with a $EXIT of the CLI's final status when the CLI
-	// logs out, which deletes the process. It sets env.CLI.
-	Start(env *Environment, cli *CLIStartup) (uint32, error)
+	// given the CPU, as cli asks, and leaves the CPU at the CLI's first
+	// instruction, in supervisor mode on the supervisor stack
+	// (ResumeInterpreter): the process runs from there. The CLI's code
+	// ends with a $EXIT of its final status when it logs out, which
+	// deletes the process. It sets env.CLI.
+	Start(env *Environment, cli *CLIStartup) error
 
 	// InheritSymbols gives child, a process LIB$SPAWN is creating,
 	// copies of parent's CLI symbols.
@@ -134,10 +135,10 @@ func IsLoginout(image string) bool { return isLoginout(image) }
 // CLI (see prepareImage): the System's interpreter is started in it,
 // and gives the process its CLI (Environment.CLI). cli nil is LOGINOUT's
 // CLI, which reads SYS$INPUT. SS$_UNSUPPORTED if the console installed
-// no interpreter.
-func (env *Environment) startInterpreter(cli *CLIStartup) (uint32, error) {
+// no interpreter. The CPU is left in the CLI's code, in supervisor mode.
+func (env *Environment) startInterpreter(cli *CLIStartup) error {
 	if env.Interpreter == nil {
-		return 0, vmserrors.New(ssUnsupported)
+		return vmserrors.New(ssUnsupported)
 	}
 
 	if cli == nil {
@@ -146,10 +147,58 @@ func (env *Environment) startInterpreter(cli *CLIStartup) (uint32, error) {
 
 	// DCL's own SYS$OUTPUT, at command level 0 (ppfdcl.go).
 	if err := env.DefineCLIOutput(); err != nil {
-		return 0, err
+		return err
 	}
 
 	return env.Interpreter.Start(env, cli)
+}
+
+// interpreterPSL is the PSL a command interpreter's code runs with:
+// current and previous mode supervisor, interrupt priority level 0, and
+// every flag clear.
+const interpreterPSL = registers.PSL(uint32(registers.Supervisor)<<24 | uint32(registers.Supervisor)<<22)
+
+// ResumeInterpreter puts the CPU, which holds env's context, in the
+// command interpreter's code: in supervisor mode, at pc, with the
+// supervisor stack pointer sp and the argument pointer ap, whatever mode
+// and stack it was in (docs/planning/PHASE-210 - DCL in supervisor
+// mode.md, Decisions 2 and 6).
+//
+// The interpreter's process begins this way, and so does every return to
+// the interpreter when an image has ended. VMS's DCL, in its termination
+// handler, restores the supervisor stack pointer to a known state and
+// goes to the beginning of its main command loop (VAX/VMS Internals and
+// Data Structures, 23.3.4): what the image left in its registers, its PSL,
+// and its stack counts for nothing, and neither does anything that an
+// AST or a change of mode left on the supervisor stack above sp. So:
+//
+//   - The PSL is new (interpreterPSL). A T bit or a trap enable that the
+//     image set ends with the image.
+//   - SP is sp, FP is 0, which ends the chain of call frames, and AP is
+//     ap.
+//   - The user stack pointer goes back to the user stack's high end, for
+//     the next image, and for rundown, which deletes the image's stack
+//     from there down.
+func (env *Environment) ResumeInterpreter(pc, sp, ap uint32) {
+	c := env.cpu
+	psl := c.PSL()
+
+	// Leaving another mode: its stack pointer goes to its register, as
+	// when any mode is left. (User mode's is then set anew.)
+	if !psl.IS() && psl.CurMod() != registers.Supervisor {
+		c.SetPR(registers.PrivReg(psl.CurMod()), c.GPR(registers.SP))
+	}
+
+	c.SetPSL(interpreterPSL)
+	c.SetPR(registers.IPL, 0)
+	env.mem.InvalidateProtection()
+
+	c.SetPR(registers.USP, UserStackTop)
+
+	c.SetGPR(registers.SP, sp)
+	c.SetGPR(registers.FP, 0)
+	c.SetGPR(registers.AP, ap)
+	c.SetGPR(registers.PC, pc)
 }
 
 // CommandInput is where a CLI reads its commands: the process's

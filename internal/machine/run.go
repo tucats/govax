@@ -507,13 +507,28 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		return append(b, EncodeCalls(6, vectors[i][0])...)
 	}
 
+	// mainCall calls the main program as VMS calls an image (VAX/VMS
+	// Internals and Data Structures, 23.3.3, step 8; VMS 7.1 gave the
+	// probe's image six arguments, testdata/mode210's ENTRY line): the transfer
+	// address list at at, the CLI's callback, the image header, the image
+	// file's information, the link flags, and the CLI flags. govax has a
+	// value for the first and the fifth.
+	mainCall := func(at uint32) []byte {
+		b := slices.Clone(clearR0)
+		for _, arg := range []uint32{0, main.LinkFlags, 0, 0, 0, at} {
+			b = append(b, encodePushl(arg)...)
+		}
+
+		return append(b, EncodeCalls(6, addr)...)
+	}
+
 	afterCode := len(code)
 	for i := range vectors {
 		afterCode += len(initCall(i, 0))
 	}
 
 	if !callsMain {
-		afterCode += len(clearR0) + len(EncodeCalls(0, addr))
+		afterCode += len(mainCall(0))
 	}
 
 	afterCode += len(recall)
@@ -538,20 +553,24 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 	// The main program starts with R0 clear, as VMS's log of a session
 	// shows it at the main routine's first instruction (testdata/dbgcmd's
 	// call.dlg), whatever called the driver left there: in a process
-	// with a CLI, the CLI's own code.
+	// with a CLI, the CLI's own code. It is called with the six
+	// arguments that LIB$INITIALIZE gets and passes on, the first the
+	// address of its own entry in a list of the image's transfer
+	// addresses, which ends in 0 (mainCall).
 	if !callsMain {
-		code = append(code, clearR0...)
-		code = append(code, EncodeCalls(0, addr)...)
+		at := driverAddr + uint32(afterCode+len(data))
+		code = append(code, mainCall(at)...)
+		data = binary.LittleEndian.AppendUint32(data, addr)
+		data = binary.LittleEndian.AppendUint32(data, 0)
 	}
 
 	code = append(code, recall...)
 
 	// VMS's image activator calls $EXIT with whatever main returned, so
 	// the image's exit handlers run (docs/planning/PHASE-26 - more system
-	// services.md subtask 19). $EXIT doesn't return: it ends the image by
-	// returning from this driver's own console call frame. It needs the P1
-	// vector's SYS$EXIT stub in memory; without one, the driver just returns
-	// main's status.
+	// services.md subtask 19). $EXIT doesn't return: it ends the image
+	// (internal/corevms's exit.go). It needs the P1 vector's SYS$EXIT stub
+	// in memory; without one, the driver just returns main's status.
 	if exit, ok := p.p1Stub("SYS$EXIT"); ok {
 		code = append(code, 0xDD, 0x50) // PUSHL R0
 		code = append(code, EncodeCalls(1, exit)...)
@@ -566,10 +585,14 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 	code = append(code, data...)
 
 	// Process 1's driver starts 8 bytes into its page, and the next page
-	// holds the shim stubs; another process's has its page to itself.
+	// holds the shim stubs; another process's has its page to itself, and
+	// its last bytes hold the instructions that the image's first frame
+	// returns to (driverReturn).
 	room := 512
 	if p.env == nil {
 		room -= 8
+	} else {
+		room = corevms.ImageDriverReturn
 	}
 
 	if len(code) > room {
@@ -580,7 +603,35 @@ func (p *ImageProcess) buildDriver(main *ICB, runInits, hibernate bool) (uint32,
 		return 0, false, err
 	}
 
+	if exit, ok := p.p1Stub("SYS$EXIT"); ok && p.env != nil {
+		if err := p.storeBytes(driverAddr+corevms.ImageDriverReturn, driverReturn(exit)); err != nil {
+			return 0, false, err
+		}
+	}
+
 	return driverAddr, true, nil
+}
+
+// driverReturn is the code at the end of a driver's page, where the
+// frame that an image was started on returns to
+// (corevms.ImageDriverReturn): a call of $EXIT with R0, as the driver's
+// own last instructions make, and a HALT, which is never reached, since
+// $EXIT doesn't return.
+//
+//	PUSHL R0
+//	CALLS #1, @#SYS$EXIT
+//	HALT
+//
+// The driver calls $EXIT itself when the main program returns. Only a
+// program that returns from the driver's frame, which it can reach by
+// its frame pointer, comes here, and it has then exited with whatever
+// R0 holds, as an image that returns from its first procedure has on
+// VMS.
+func driverReturn(exit uint32) []byte {
+	code := []byte{0xDD, 0x50} // PUSHL R0
+	code = append(code, EncodeCalls(1, exit)...)
+
+	return append(code, 0x00) // HALT
 }
 
 // imgstaAddr is SYS$IMGSTA's P1-vector entry, an image's first transfer

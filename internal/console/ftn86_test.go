@@ -259,7 +259,6 @@ var ftn86VMSDifferences = map[string]string{
 		"program, whose test of the count's F_floating bits as a longword was true or false by where " +
 		"the count stopped: F in all three of round 7's builds, at 200 ms. The program now declares " +
 		"/AST/'s types in every unit (Phase 114's subtask 8), and the next VMS round is to run it",
-	"ALIGNR":   "recursiveDifferences': MOD(%LOC(RC), 16) of a record in the frame, where VMS's stack put it on 16",
 	"OPTFLOWR": "recursiveDifferences': ENTRY AGAIN reads an unsaved local, whatever the stack holds there",
 	"OPTFORWARDR": "recursiveDifferences': KEEP returns its value from a path that doesn't set it, whatever " +
 		"the stack holds there, which isn't what it held under the compiler VMS's round ran (Phase 206 " +

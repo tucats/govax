@@ -950,6 +950,7 @@ it moves to a Phase 90.
       since the line isn't wrong on either side.
     - ALIGNR and OPTFLOWR, both in `recursiveDifferences`: a record's address modulo 16 in the frame (VMS's stack put
       it on 16 bytes there), and an ENTRY reading an unsaved local, whatever the stack held.
+      *(ALIGNR resolved in Phase 210, whose image startup lays the stack out as VMS's does.)*
   - **DUNGEON `/RECURSIVE`** (BUILDR, GAMER, SAVER, RESTORER) built with no message and printed the game, the save, and
     the restore to the same digests as the usual build and govax's.
   - **The volume's INDEXF.SYS** was govax's with extension headers (the ods2 fix above); VMS mounted it, extended it,

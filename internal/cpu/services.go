@@ -91,12 +91,15 @@ type SystemServices interface { //nolint:interfacebloat
 // runs again, calling the service again, which picks up where it left off
 // (the RTL keeps track of how far it got). R0 is left alone.
 //
-// With Image set, the call starts an image instead (the subprocess CLI's
-// RUN, docs/planning/PHASE-48 - LIB_SPAWN.md): the frame's saved PC and FP are
-// SentinelReturn, as Engine.CallEntry's are, so the image's $EXIT unwinds to
-// this frame and no further, and its return reports ErrConsoleCallReturned
-// rather than returning into the caller. Whoever asked for the call puts the
-// caller's PC, FP, and AP back then: the frame doesn't hold them.
+// With Image set, the call starts an image instead, as a command
+// interpreter starts one (docs/planning/PHASE-210 - DCL in supervisor
+// mode.md, Decision 4): the CPU goes to user mode first, on the user stack
+// that Stack names, with a new PSL, and the routine is called there on a
+// frame that ends the chain of frames (Engine.StartImage). The caller's own
+// stack pointer stays in its mode's register, and nothing of the caller is
+// on the image's stack. The image never returns to the caller: it ends by
+// $EXIT, and a return from its first frame goes to Return, the
+// instructions that call $EXIT with its R0.
 //
 // With Tail set, the procedure returns to the instruction after the XFC
 // rather than to the XFC: the call is the service's last act, and the
@@ -104,8 +107,14 @@ type SystemServices interface { //nolint:interfacebloat
 type ServiceCall struct {
 	Routine uint32 // the procedure's entry mask address
 	ArgList uint32 // its argument list (a count longword, then arguments)
-	Image   bool   // the frame is an image's outermost one (see above)
+	Image   bool   // the call is an image's start, in user mode (see above)
 	Tail    bool   // the procedure returns past the XFC (see above)
+
+	// Stack and Return are an image's (Image): the stack pointer it
+	// starts with, the user stack's high end, and the address its first
+	// frame returns to.
+	Stack  uint32
+	Return uint32
 }
 
 func (c *ServiceCall) Error() string {

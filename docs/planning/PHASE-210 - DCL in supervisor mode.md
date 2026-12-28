@@ -334,7 +334,7 @@ added four, each a difference that a program or a user can see.
 | # | Gap | Where it goes |
 | --- | --- | --- |
 | G13 | EXIT at the Ctrl/Y prompt of an interrupted image sets `$STATUS` and leaves the image as it was. VMS's EXIT ends the image there, with its exit handlers (the DCL Dictionary, EXIT; the probe's Y3). | Subtask 6 |
-| G14 | An image is called with an empty argument list. VMS calls it with six arguments (the book's step 8: the transfer vector, the CLI's callback, the image header, the image file descriptor, the link flags, the CLI flags). | Subtask 4, as far as the six have a meaning at govax |
+| G14 | An image is called with an empty argument list. VMS calls it with six arguments (the book's step 8: the transfer vector, the CLI's callback, the image header, the image file descriptor, the link flags, the CLI flags). | Subtask 4, as far as the six have a meaning at govax *(Done: the first and the fifth have values, the others are 0.)* |
 | G15 | When an exit handler faults, the catch-all ends the image and the handlers still declared aren't called (the probe's E3). | None: VMS 7.1 answered the same. *(No gap.)* |
 | G16 | `$ADJSTK` answers SS$_NOPRIV whatever the mode, the caller's own included (the probe's A1 to A3). | None: VMS 7.1 answered the same. *(No gap.)* |
 
@@ -343,7 +343,7 @@ closed two of those and added three.
 
 | # | Gap | Where it goes |
 | --- | --- | --- |
-| G17 | An exit handler that an exit handler declares is called next. VMS calls it last: `$EXIT` takes the list as it stands, calls those handlers, and then looks at the list again (E2). | Subtask 4, with `$EXIT`'s search |
+| G17 | An exit handler that an exit handler declares is called next. VMS calls it last: `$EXIT` takes the list as it stands, calls those handlers, and then looks at the list again (E2). | Subtask 4, with `$EXIT`'s search *(Done.)* |
 | G18 | STOP at the Ctrl/Y prompt keeps the `$STATUS` of the command before. VMS leaves `%X00000001` (Y1, Y2, Y4). | Subtask 6 |
 | G19 | CHMS from an image under DCL is SS$_CMODSUPR. On VMS it reaches DCL's change mode handler, which answers a code it doesn't know with CLI$_INVREQTYP in R0 and returns to the image (C1, C4). | Subtask 7 |
 
@@ -677,7 +677,7 @@ Option B is subtasks 2 to 8. Option C adds 9 to 11.
    the address space, the guard, `BuildStacks` and VMINIT without an
    S0 supervisor stack, `/SSP`, and MODE-STACKS.md. Nothing runs on
    the stack yet but a supervisor-mode AST in a test.
-4. **The stub in supervisor mode.** Decisions 2 to 6 together, since
+4. **The stub in supervisor mode.** (done 2026-12-28) Decisions 2 to 6 together, since
    the stub's mode, an image's start, and an image's end can't change
    one at a time: the first PCB, the stub's entries, the shim's guard,
    the image's start as a change of mode, the driver's call of
@@ -869,18 +869,138 @@ New, by subtask:
   the stack (fewer than 181 pages, which only tests of bare machines
   ask for) leaves SSP naming no page, as a small one leaves USP.
 
+- 2026-12-28: subtask 4. In every process but process 1 of a
+  single-user govax, DCL's stub runs in supervisor mode on the
+  supervisor stack, an image starts as a change to user mode, and an
+  image ends by `$EXIT`'s search inward. G1 to G4, G8, G14, and G17 are
+  closed, and F1 is in its final form.
+  - **The stub** (`dclshell/subcli.go`) has three entries round the
+    same XFC: the command loop, the Ctrl/Y AST's routine, and the
+    termination handler's. The loop has no call frame: FP is 0 and SP is
+    `cliStackBase`, 20 bytes below the supervisor stack's high end. The
+    five longwords above it are the exit control block of the
+    termination handler, in memory that user mode reads and can't
+    change. `saveCLIFrames`, `restoreCLIFrames`, and the CLI's saved SP,
+    FP, and AP are gone.
+  - **The shim's guard** (`fromStub`): the PSL must show supervisor
+    mode off the interrupt stack, and the PC must be one of the stub's
+    three XFCs, which also says which entry this is. Anything else is
+    SS$_NOPRIV and changes nothing (Decision 3; `TestShimDoor210` as
+    before).
+  - **The process's start.** Decision 2 said "a first PCB with a
+    supervisor-mode PSL". The mode is set instead by the process's
+    startup, which already runs in the new process's context:
+    `CommandInterpreter.Start` ends in `Environment.ResumeInterpreter`
+    (`corevms/cliprocess.go`), which puts the CPU at the loop in
+    supervisor mode with a PSL of `02800000`, the stub's SP, FP 0, and
+    USP at the user stack's top. The same function is every return to
+    DCL when an image has ended, so there is one place where "DCL's
+    context" is made, and it uses nothing that the image left.
+  - **An image's start** (`cpu.Engine.StartImage`; Decision 4): the old
+    mode's SP is saved in its register, the PSL becomes `03C00000`, SP
+    the user stack's top, FP and AP 0, and the driver is called there
+    on a frame whose saved FP is 0. Its saved PC is
+    `driver + corevms.ImageDriverReturn` (496), where the machine writes
+    `PUSHL R0`, `CALLS #1,@#SYS$EXIT`, `HALT`: a program that returns
+    from the driver's own frame has exited with R0. `ServiceCall` and
+    `CallRequest` gained `Stack` and `Return` for it. A process created
+    to run one image starts the same way (`startProcess`), with an empty
+    argument list that `StartImage` pushes.
+  - **The driver** calls the main program with six arguments (G14):
+    the transfer address list, 0, 0, 0, the link flags, 0. The user
+    stack above the main routine's frame is then the size of VMS's.
+    Three oracles saw it: the traceback dumps' stack addresses now
+    differ from VMS's by one constant, `D5400`, where console's
+    `excmsgMatch` had two; FTN86's ALIGNR, a frame record's address
+    modulo 16, matches VMS and left `ftn86VMSDifferences`; and
+    `testdata/for114/vax/for114x-forrtl.txt`, a run of govax's own
+    that prints a stack address, was written again (six lines, the
+    address alone).
+  - **`$EXIT`** (`corevms/exit.go`; Decision 6): the caller's mode's
+    handlers, then each inner mode that has one, the CPU changed to that
+    mode on its stack with a new PSL (`innerExitMode`,
+    `nextExitHandler`). A mode's list is taken whole when `$EXIT` comes
+    to it (`Process.exitPending`), so a handler declared during the exit
+    is called after the others (G17, E2). The rule for a handler that
+    calls `$EXIT` itself is kept, by mode (`exitMode`). With no handler
+    in any mode `$EXIT` returns `ErrExit`.
+  - **The end of an image.** DCL declares its termination handler
+    before each image (`declareTermination`,
+    `Environment.DeclareExitHandler`). Its shim returns `ErrExit` with
+    the status, and `StepMachine` hands the process to `endCLIImage`,
+    which calls `ResumeInterpreter`, cancels the handler if it wasn't
+    used, ends supervisor mode's ASTs (`EndCLIASTs`), and runs the image
+    down. `cpu.exitImage` looks for the console's frame only where an
+    image is on one (`ImageEnder.ImageOnFrame`: process 1). A process
+    with one image is deleted at `ErrExit`, and LOGOUT is the stub's
+    `$EXIT` from supervisor mode with no handler declared.
+  - **The T bit.** `$EXIT` clears T and TP. The need showed at once:
+    `TestImageDamage209`'s XTBIT, whose exit handler returns with T set,
+    carried the bit into the termination handler, a trace trap in
+    supervisor mode. VMS 7.1 runs exit handlers untraced too (T1). T1
+    counts 2 traps at govax now (16 before, 7 on VMS): VMS's five more
+    are instructions of its own `$EXIT`, which at govax is one XFC.
+  - **Pulled forward from subtask 6**, because the stub's mode left no
+    way to keep it: DCL's Ctrl/Y AST is a plain supervisor-mode AST
+    (`QueueCLIAST` is `queueAST` for supervisor mode). `astRequest.cli`,
+    `rank`, `cliActive`, and `cliFrame` are gone, and LIB$PAUSE queues
+    the same AST where it called the Ctrl/Y routine as a user-mode
+    procedure (G7, until subtask 7's CHMS). An image with no stack is
+    interrupted (Y2). Left for subtask 6: `JPI$_ASTACT` is 4 at the
+    Ctrl/Y prompt where VMS shows 0, EXIT there runs no exit handler
+    (G13), and STOP keeps the old `$STATUS` (G18).
+  - **G9** is closed for an image's start, for DCL's return, and for
+    the inner mode of `$EXIT`'s search, each with a PSL made for it. An
+    AST's delivery still carries the interrupted PSL's flags
+    (`switchMode`); that is subtask 6's.
+  - **The process debugger**: a CALL at DBG> whose routine exits ends
+    in supervisor mode, so the PSL that `ReportStop` puts back is
+    followed by `InvalidateProtection`
+    (`debugger/process_target.go`).
+  - **Unconfirmed**: `$CANEXH` of a handler that `$EXIT` has already
+    taken from the list answers SS$_NOHANDLER and the handler is still
+    called. An image that returns from the driver's frame exits with R0
+    (the book's step 10 says so of VMS; not probed).
+  - **Tests.** cpu: `TestXfcShimImageCall` (the start from supervisor
+    mode, the frame, an exit with the frame written over),
+    `TestStartImageFails`. corevms: `TestServiceSysExit_searchesInward`,
+    `_declaredDuringExit`, `_handlerExits`, `TestResumeInterpreter`, and
+    the two CLI AST tests rewritten for supervisor mode. multitest:
+    `TestStub210`, which reads a session's context (PSL `02800000`, SP,
+    FP, AP, PC, USP) before and after each of nine programs that return,
+    exit, fault, ruin FP and SP, write over the whole stack, end on a
+    trace trap, and execute the stub's XFC, then a subprocess and
+    LOGOUT, with paging off and on; and `TestMode210DryRun`'s `system`
+    and `system-paging` runs, the probe in a multiuser session (its two
+    older runs are process 1's, subtask 9's subject), which hold the
+    image's start (`ENTRY PSL 03C00000 ARGS 6`, a last saved FP of 0)
+    and E2's order. The full suite passes.
+  - **The dry run against VMS's capture now**, in a session: `ENTRY
+    FRAMES 1` (VMS 2: its image activator's frame), the stack pattern
+    (subtask 5), T1's count, X5, Y1 to Y3 as above (subtask 6), and C1
+    and C4 (subtask 7).
+  - VAX-VMS-INTERNALS.md (7.7, 7.10, 7.11, 7.13, 10.4, 10.8, 10.10,
+    and section 11's driver and stack), MODE-STACKS.md, and
+    DEVIATIONS.md (the Phase 26 entry's two bullets, the Phase 209
+    entry) say how it works now.
+
 ## Where things stand
 
-- The design is accepted. Subtasks 1 to 3 are done. Subtask 4, the
-  stub in supervisor mode, is next.
-- F1 is closed in the form that works today. Its final form
-  (Decision 3) comes with subtask 4.
+- The design is accepted. Subtasks 1 to 4 are done. Subtask 5, the
+  user stack's life, is next.
+- F1 is closed in its final form (Decision 3): the shim asks the PSL.
+- Process 1 of a single-user govax is as it was (its DCL on the
+  engine's goroutine, its image called from the console's frame), until
+  subtask 9.
 - The probe has run (2026-12-28), and its answers are in
   `testdata/mode210/vax` and the README there. Subtask 10 holds govax
   to them. Unconfirmed still: that the supervisor stack reaches down to
   the executive stack's first pointer (the book's layout, 32 pages on
   7.1), what the three pages between it and the vector are, and which
   instruction of `$EXIT` leaves the T bit clear for the exit handlers
-  (T1: 7 traps on VMS, 16 at govax).
+  (T1: 7 traps on VMS, 2 at govax, whose `$EXIT` is one instruction and
+  clears the bit), what `$CANEXH` answers for a handler that `$EXIT`
+  has already taken, and that a return from the frame an image was
+  started on is an exit with R0.
 - `callerMode` is the one way that `corevms` reads a caller's mode. A
   new service uses it, so that the census sees it.

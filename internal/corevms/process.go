@@ -196,8 +196,16 @@ type Process struct {
 	// AST fields; ast.go).
 	ast astState
 
-	// exitSP is SP at the image's first $EXIT, while it is exiting (exit.go).
-	exitSP uint32
+	// exitSP is SP at the image's first $EXIT, while it is exiting, and
+	// exitMode the access mode whose exit handlers $EXIT is calling: the
+	// caller's, then each more privileged mode's that has one, where
+	// exitSP is that mode's stack pointer as $EXIT entered it (exit.go).
+	exitSP   uint32
+	exitMode registers.AccessMode
+
+	// exitPending are the exit control blocks $EXIT has taken from
+	// exitMode's list and not yet called, oldest first.
+	exitPending []uint32
 
 	// exitHandlers holds each access mode's declared exit control blocks
 	// ($DCLEXH), by address, oldest first — the lists VMS heads at

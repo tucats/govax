@@ -134,7 +134,10 @@ func EngineError(err error) error {
 	case errors.Is(err, ErrExit):
 		return cpu.ErrImageExit
 	case errors.As(err, &call):
-		return &cpu.ServiceCall{Routine: call.Routine, ArgList: call.ArgList, Image: call.Image, Tail: call.Tail}
+		return &cpu.ServiceCall{
+			Routine: call.Routine, ArgList: call.ArgList, Image: call.Image, Tail: call.Tail,
+			Stack: UserStackTop, Return: call.Return,
+		}
 	}
 
 	return err

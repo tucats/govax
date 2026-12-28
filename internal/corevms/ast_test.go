@@ -784,15 +784,21 @@ func TestNextASTReturnsToASTExit(t *testing.T) {
 	}
 }
 
-// TestCLIASTNotHeldBack: the command interpreter's AST (DCL's Ctrl/Y) is
-// delivered to a user-mode image that has disabled its ASTs and that is
-// in an AST routine of its own, ahead of the image's queued ASTs. It
-// ends through the same exit, back in the AST routine it interrupted,
-// whose own exit still works. While it runs, the image's ASTs wait.
+// TestCLIASTNotHeldBack: the command interpreter's AST (DCL's Ctrl/Y),
+// a supervisor-mode AST, is delivered to a user-mode image that has
+// disabled its ASTs and that is in an AST routine of its own, ahead of
+// the image's queued ASTs. It runs in supervisor mode on the supervisor
+// stack, with nothing of it on the image's. It ends through the same
+// exit, back in user mode in the AST routine it interrupted, whose own
+// exit still works. While it runs, the image's ASTs wait.
 func TestCLIASTNotHeldBack(t *testing.T) {
 	env := astFixture(t, registers.User)
 	c := env.cpu
 	p := env.Process
+
+	const supervisorStack = 0xA000
+
+	c.SetPR(registers.SSP, supervisorStack)
 
 	// The image's own AST, running.
 	env.queueAST(0x1000, 1, uint32(registers.User))
@@ -816,6 +822,15 @@ func TestCLIASTNotHeldBack(t *testing.T) {
 	routine, frame, _, ok, err := env.NextAST()
 	if err != nil || !ok || routine != 0x3000 {
 		t.Fatalf("the interpreter's AST: routine=%#x ok=%v err=%v, want 0x3000 delivered", routine, ok, err)
+	}
+
+	if psl := c.PSL(); psl.CurMod() != registers.Supervisor || psl.PrvMod() != registers.User {
+		t.Errorf("in the interpreter's AST: PSL %08X, want supervisor mode from user mode", uint32(psl))
+	}
+
+	if frame != supervisorStack-astFrameSize || c.PR(registers.USP) != own {
+		t.Errorf("the interpreter's frame at %#x, USP %#x; want the frame on the supervisor stack, at %#x, and the image's stack pointer kept, %#x",
+			frame, c.PR(registers.USP), uint32(supervisorStack-astFrameSize), own)
 	}
 
 	if !env.CLIASTActive() || !p.ast.active[registers.User] || p.ast.frame[registers.User] != own {
@@ -843,9 +858,11 @@ func TestCLIASTNotHeldBack(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if env.CLIASTActive() || !p.ast.active[registers.User] || c.GPR(registers.PC) != 0x1234 || c.GPR(registers.SP) != own {
-		t.Errorf("after its exit: interpreter's active %v, image's %v, PC=%#x SP=%#x; want false, true, 0x1234, %#x",
-			env.CLIASTActive(), p.ast.active[registers.User], c.GPR(registers.PC), c.GPR(registers.SP), own)
+	if env.CLIASTActive() || !p.ast.active[registers.User] || c.GPR(registers.PC) != 0x1234 || c.GPR(registers.SP) != own ||
+		c.PSL().CurMod() != registers.User || c.PR(registers.SSP) != supervisorStack {
+		t.Errorf("after its exit: interpreter's active %v, image's %v, PC=%#x SP=%#x mode %d SSP=%#x; want false, true, 0x1234, %#x, user mode, %#x",
+			env.CLIASTActive(), p.ast.active[registers.User], c.GPR(registers.PC), c.GPR(registers.SP),
+			c.PSL().CurMod(), c.PR(registers.SSP), own, uint32(supervisorStack))
 	}
 
 	// The image's AST returns in its turn, and the queued one follows.
@@ -862,37 +879,46 @@ func TestCLIASTNotHeldBack(t *testing.T) {
 	}
 }
 
-// TestCLIASTOrder: the command interpreter's AST is behind a supervisor-
-// mode AST and ahead of a user-mode one, whenever each was queued, and
-// it is not delivered to code in a more privileged mode. Image rundown
-// discards it with the image's own.
+// TestCLIASTOrder: the command interpreter's AST is behind an AST of a
+// more privileged mode and ahead of a user-mode one, whenever each was
+// queued, and it is not delivered to code in a more privileged mode.
+// The interpreter's part of rundown discards it (EndCLIASTs) and leaves
+// the image's, which image rundown discards.
 func TestCLIASTOrder(t *testing.T) {
 	env := astFixture(t, registers.User)
 	p := env.Process
 
 	env.queueAST(0x1000, 0, uint32(registers.User))
 	env.QueueCLIAST(0x3000)
-	env.queueAST(0x2000, 0, uint32(registers.Supervisor))
+	env.queueAST(0x2000, 0, uint32(registers.Executive))
 
-	if _, i := p.deliverableAST(modePSL(registers.Supervisor)); i != 2 {
-		t.Errorf("in supervisor mode: index %d, want 2, the supervisor-mode AST", i)
+	if mode, i := p.deliverableAST(modePSL(registers.User)); i != 2 || mode != uint32(registers.Executive) {
+		t.Errorf("in user mode: index %d mode %d, want 2, the executive-mode AST", i, mode)
 	}
 
 	p.ast.queue = p.ast.queue[:2]
 
-	if _, i := p.deliverableAST(modePSL(registers.Supervisor)); i != -1 {
-		t.Errorf("in supervisor mode, the interpreter's AST first: index %d, want none", i)
+	if _, i := p.deliverableAST(modePSL(registers.Executive)); i != -1 {
+		t.Errorf("in executive mode, the interpreter's AST first: index %d, want none", i)
 	}
 
-	if mode, i := p.deliverableAST(modePSL(registers.User)); i != 1 || mode != uint32(registers.User) {
-		t.Errorf("in user mode: index %d mode %d, want 1, the interpreter's, in user mode", i, mode)
+	for _, from := range []registers.AccessMode{registers.User, registers.Supervisor} {
+		if mode, i := p.deliverableAST(modePSL(from)); i != 1 || mode != uint32(registers.Supervisor) {
+			t.Errorf("in mode %d: index %d mode %d, want 1, the interpreter's, in supervisor mode", from, i, mode)
+		}
 	}
 
-	p.ast.cliActive = true
+	p.ast.active[registers.Supervisor] = true
+
+	env.EndCLIASTs()
+
+	if env.PendingASTs() != 1 || env.CLIASTActive() {
+		t.Errorf("after the interpreter's rundown: %d queued, interpreter's active %v; want the image's one, and false", env.PendingASTs(), env.CLIASTActive())
+	}
 
 	env.ImageRundown()
 
-	if env.PendingASTs() != 0 || env.CLIASTActive() {
-		t.Errorf("after rundown: %d queued, interpreter's active %v; want none", env.PendingASTs(), env.CLIASTActive())
+	if env.PendingASTs() != 0 {
+		t.Errorf("after image rundown: %d queued, want none", env.PendingASTs())
 	}
 }

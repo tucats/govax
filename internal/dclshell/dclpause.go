@@ -28,11 +28,13 @@ import "github.com/tucats/govax/internal/corevms"
 // has done (corevms.ErrExit), as $EXIT would, and the run that started
 // it runs it down. In process 1 the shim runs on the console's own
 // goroutine, so DCL reads there and then (pauseProcessOne). In a
-// subprocess, whose DCL runs on a goroutine of its own, the shim makes a
-// tail call of the CLI stub's Ctrl/Y routine (subcli.go), as if the
-// Ctrl/Y AST had come at once: its shim hands the interpreter the CPU,
-// which reads the level (imageInterrupted), and the routine returns
-// SS$_NORMAL to LIB$PAUSE's caller or ends the image.
+// subprocess, whose DCL runs on a goroutine of its own in supervisor
+// mode, the shim queues the CLI's Ctrl/Y AST (subcli.go), marked as a
+// pause, and returns SS$_NORMAL. The process takes the AST before its
+// next instruction, since a supervisor-mode AST interrupts user mode at
+// once: its shim hands the interpreter the CPU, which reads the level
+// (imageInterrupted), and the AST returns, LIB$PAUSE's caller going on
+// with SS$_NORMAL, or ends the image.
 //
 // VMS V7.1 showed nothing before the prompt, read the terminal in a
 // procedure too, and paused with SET NOCONTROL=Y in effect
@@ -69,11 +71,11 @@ func (c *Interpreter) pauseProcessOne() (uint32, error) {
 	return ssControlY, corevms.ErrExit
 }
 
-// pause is LIB$PAUSE in cli's process (see above): a tail call of the
-// CLI stub's Ctrl/Y routine, its AST marked as taken, so the shim there
-// hands the interpreter the CPU to read the Ctrl/Y level. A CLI that
-// isn't interactive does nothing (SS$_NORMAL), and so does a pause while
-// a Ctrl/Y's AST is queued, which reads the Ctrl/Y level itself once the
+// pause is LIB$PAUSE in cli's process (see above): the CLI's Ctrl/Y AST
+// is queued, marked as a pause, so the shim of its routine hands the
+// interpreter the CPU to read the Ctrl/Y level. A CLI that isn't
+// interactive does nothing (SS$_NORMAL), and so does a pause while a
+// Ctrl/Y's AST is queued, which reads the Ctrl/Y level itself once the
 // process takes it.
 func (cli *subprocessCLI) pause() (uint32, error) {
 	switch {
@@ -85,6 +87,7 @@ func (cli *subprocessCLI) pause() (uint32, error) {
 
 	cli.controlYAST = astQueued
 	cli.pausing = true
+	cli.env.QueueCLIAST(cli.stub + cliStubControlY)
 
-	return 0, &corevms.CallRequest{Routine: cli.stub + cliStubControlY, ArgList: cli.stub + cliStubArgList, Tail: true}
+	return ssNormal, nil
 }

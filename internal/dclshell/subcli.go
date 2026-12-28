@@ -34,11 +34,12 @@ import (
 //
 // # How it runs
 //
-// The CLI is Go, but it runs in the process, as a procedure in S0 (the
-// "CLI stub"), which the process's startup calls as it would call an
-// image's IMAGE$INIT driver:
+// The CLI is Go, but it runs in the process, from a few instructions in
+// S0 (the "CLI stub"), which the process's startup enters in supervisor
+// mode on the supervisor stack, as VMS's DCL runs
+// (docs/planning/PHASE-210 - DCL in supervisor mode.md):
 //
-//	stub:   .WORD   0                   ; entry mask
+//	stub:   .WORD   0
 //	loop:   MOVL    #cliShimCode, R0
 //	        XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: the CLI, in Go
 //	        PUSHL   R0                  ; the CLI's final status
@@ -49,6 +50,17 @@ import (
 //	        MOVL    #cliShimCode, R0
 //	        XFC     #XFC$SHIM           ; EXE$CLI_COMMAND, in the AST
 //	        RET                         ; to the AST exit
+//	term:   .WORD   0                   ; the termination handler's
+//	        MOVL    #cliShimCode, R0
+//	        XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: the image ended
+//	        RET                         ; (not reached)
+//
+// The loop has no call frame: it runs with FP 0 and the stack pointer at
+// a value the CLI knows (cliStackBase), so nothing has to be kept for it
+// while an image runs and nothing put back afterwards. The shim does
+// nothing for an XFC in any mode but supervisor, which only the stub's
+// own instructions run in: an image can execute the same two
+// instructions, and gets SS$_NOPRIV.
 //
 // The interpreter itself runs on a goroutine of its own (runInterpreter),
 // which takes turns with the engine: the shim hands it the CPU (resume),
@@ -63,17 +75,29 @@ import (
 // a command runs an image, and when it logs out.
 //
 // An image a command runs (RUN, MCR, a foreign command; subprocessRun)
-// is activated in the process's P0, and the shim asks the engine to call
-// its IMAGE$INIT driver as an image's outermost call (corevms.
-// CallRequest's Image): the frame's saved PC and FP are the console's
-// sentinel, so the image's $EXIT, or its return, ends the image with
-// ErrConsoleCallReturned rather than returning into the CLI. StepMachine
-// then hands the process back to the CLI (endCLIImage): the image is run
-// down, as DCL runs one down, and the registers the CLI had at the XFC
-// are put back, with PC at the MOVL, so the shim runs again and resumes
-// the interpreter with the image's status, in the middle of the command
-// (or command procedure) that ran it. When the interpreter has logged
-// out, the shim returns its final status, and the stub logs out with it.
+// is activated in the process's P0. The shim declares the CLI's
+// termination handler, a supervisor-mode exit handler whose routine is
+// the stub's term (declareTermination), and asks the engine to start the
+// image (corevms.CallRequest's Image): the CPU goes to user mode on the
+// user stack with a new PSL, and the image's IMAGE$INIT driver is called
+// there. The CLI's stack pointer stays in SSP. Nothing of the CLI is on
+// the image's stack or in its registers.
+//
+// The image ends by $EXIT, its own or the driver's. $EXIT calls the
+// image's exit handlers in user mode, then finds the CLI's in supervisor
+// mode's list, changes to supervisor mode, and calls term there
+// (corevms's exit.go). Its shim says that the image has ended
+// (corevms.ErrExit, with the status), and StepMachine hands the process
+// back to the CLI (endCLIImage): the image is run down, as DCL runs one
+// down, and the CPU is put at the loop's MOVL in supervisor mode with a
+// new PSL and the CLI's stack pointer, so the shim runs again and
+// resumes the interpreter with the image's status, in the middle of the
+// command (or command procedure) that ran it. An image ended some other
+// way (a Ctrl/Y's EXIT, the debugger, a failure of govax's own) reaches
+// endCLIImage without the handler, which is then cancelled. When the
+// interpreter has logged out, the shim returns its final status, and the
+// stub logs out with it: a $EXIT from supervisor mode with no handler
+// declared, which ends the process.
 //
 // # Ctrl/Y
 //
@@ -81,9 +105,9 @@ import (
 // attached to (corevms's Attached; dclcontroly.go). When that is a
 // subprocess running an image, DCL interrupts the image as VMS's DCL
 // does, with an AST of its own: HandleAttention queues the command
-// interpreter's AST, which the image can't hold back, to the stub's
-// ctrly routine (corevms.QueueCLIAST), and when the
-// process takes it, the shim hands the interpreter the CPU with
+// interpreter's AST, a supervisor-mode AST, which the image can't hold
+// back, to the stub's ctrly routine (corevms.QueueCLIAST), and when the
+// process takes it, on the supervisor stack, the shim hands the interpreter the CPU with
 // resumeControlY, in the middle of the command that ran the image
 // (handBack). The interpreter acts on the Ctrl/Y there, by the rules a
 // procedure in process 1 follows (imageInterrupted), the image paused
@@ -119,24 +143,42 @@ import (
 const cliShimCode = 64
 
 // The CLI stub's layout (see above): the MOVL that starts the loop, the
-// empty argument list each image's driver is called with, and the
-// Ctrl/Y AST's routine.
+// empty argument list each image's driver is called with, the Ctrl/Y
+// AST's routine, and the termination handler's.
 const (
-	cliStubLoop     = 2
-	cliStubArgList  = 24
-	cliStubControlY = 28
+	cliStubLoop      = 2
+	cliStubArgList   = 24
+	cliStubControlY  = 28
+	cliStubTerminate = 40
 )
 
-// The stub's two XFC instructions, the only places the shim may be
-// entered from (fromStub): the loop's, after its seven-byte MOVL, and
-// the Ctrl/Y routine's, after its entry mask and MOVL.
+// The stub's three XFC instructions, the only places the shim is entered
+// from: the loop's, after its seven-byte MOVL, and the Ctrl/Y routine's
+// and the termination handler's, each after its entry mask and MOVL.
 const (
-	cliStubLoopXFC     = cliStubLoop + 7
-	cliStubControlYXFC = cliStubControlY + 2 + 7
+	cliStubLoopXFC      = cliStubLoop + 7
+	cliStubControlYXFC  = cliStubControlY + 2 + 7
+	cliStubTerminateXFC = cliStubTerminate + 2 + 7
+)
+
+// The CLI's part of the supervisor stack. Its highest five longwords are
+// the CLI's own: the exit control block of its termination handler (a
+// forward link, the handler's address, an argument count of 1, and the
+// address of the longword that follows, where $EXIT stores the image's
+// status), which the CLI declares before each image it runs
+// (declareTermination). cliStackBase, just below them, is the stack
+// pointer the stub's loop runs with, the known state that VMS's DCL
+// puts its stack pointer back to when an image has ended. The block is
+// in memory that supervisor mode owns: an image can read it, and can't
+// change it.
+const (
+	cliExitBlock  = corevms.SupervisorStackTop - 20
+	cliExitStatus = corevms.SupervisorStackTop - 4
+	cliStackBase  = cliExitBlock
 )
 
 // ssUnsupported is SS$_UNSUPPORTED, the shim's status in a process that
-// has no CLI (an XFC that isn't the stub's gets SS$_NOPRIV, fromStub); ssControlY is SS$_CONTROLY, the status of an image a
+// has no CLI (an XFC that isn't the stub's gets SS$_NOPRIV, cliCommand); ssControlY is SS$_CONTROLY, the status of an image a
 // Ctrl/Y ended at command level 0 (dclcontroly.go); cliStatusImageFNF is CLI$_IMAGEFNF, RUN's for an image
 // that isn't there.
 var (
@@ -351,15 +393,9 @@ type subprocessCLI struct {
 	// shim calls is a pause, not a Ctrl/Y typed.
 	pausing bool
 
-	// imageActive is set while an image a command started runs; sp, fp,
-	// and ap are the CLI's registers at the shim's XFC, put back when it
-	// ends, and frames is what the user stack held from sp up, the CLI's
-	// own call frame and argument list, put back with them
-	// (saveCLIFrames); imageExit is the image's status, for the command
-	// that ran it.
+	// imageActive is set while an image a command started runs;
+	// imageExit is the image's status, for the command that ran it.
 	imageActive bool
-	sp, fp, ap  uint32
-	frames      []byte
 	imageExit   uint32
 
 	// commandWaiting is set while a command that stands for an image
@@ -486,13 +522,14 @@ func (t *dclSymbolTable) dropLong(limit int) []string {
 }
 
 // Start starts env's CLI (corevms.CommandInterpreter): it writes the
-// CLI stub in a pool page of the process's own, and returns its address
-// for the process's startup to call.
-func (h cliHost) Start(env *corevms.Environment, start *corevms.CLIStartup) (uint32, error) {
+// CLI stub in a pool page of the process's own, and puts the CPU at the
+// stub's loop in supervisor mode on the supervisor stack, where the
+// process runs from.
+func (h cliHost) Start(env *corevms.Environment, start *corevms.CLIStartup) error {
 	c := h.c
 
 	if err := c.machine.EnsureShims(); err != nil {
-		return 0, err
+		return err
 	}
 
 	cli := c.cliOf(env)
@@ -520,12 +557,12 @@ func (h cliHost) Start(env *corevms.Environment, start *corevms.CLIStartup) (uin
 
 	exit, ok := c.machine.P1Stub(env, "SYS$EXIT")
 	if !ok {
-		return 0, fmt.Errorf("console: no SYS$EXIT stub for a command interpreter")
+		return fmt.Errorf("console: no SYS$EXIT stub for a command interpreter")
 	}
 
 	page, err := env.AllocateS0(1, env.Process.PID, "CLI")
 	if err != nil {
-		return 0, err
+		return err
 	}
 
 	code := []byte{
@@ -543,22 +580,55 @@ func (h cliHost) Start(env *corevms.Environment, start *corevms.CLIStartup) (uin
 		code = append(code, 0) // ... and the empty argument list
 	}
 
-	// The Ctrl/Y AST's routine: an entry mask, the shim, and RET.
-	code = append(code,
-		0x00, 0x00,
-		0xD0, 0x8F,
-		byte(cliShimCode), byte(cliShimCode>>8), byte(cliShimCode>>16), byte(cliShimCode>>24),
-		0x50,
-		0xFC, 0x7D,
-		0x04)
+	// The Ctrl/Y AST's routine, and then the termination handler's: for
+	// each, an entry mask, the shim, and RET.
+	for range 2 {
+		code = append(code,
+			0x00, 0x00,
+			0xD0, 0x8F,
+			byte(cliShimCode), byte(cliShimCode>>8), byte(cliShimCode>>16), byte(cliShimCode>>24),
+			0x50,
+			0xFC, 0x7D,
+			0x04)
+	}
 
 	if err := c.machine.StoreBytesIn(env, page, code); err != nil {
-		return 0, err
+		return err
 	}
 
 	cli.stub = page
 
-	return page, nil
+	env.ResumeInterpreter(page+cliStubLoop, cliStackBase, page+cliStubArgList)
+
+	return nil
+}
+
+// declareTermination declares the CLI's termination handler for the
+// image it is about to run: a supervisor-mode exit handler, the stub's
+// term routine, which the image's $EXIT calls once the image's own
+// handlers have run (corevms's exit.go). VMS's DCL declares its handler
+// again for each image, since a handler is used once (VAX/VMS Internals
+// and Data Structures, 23.3.3). The exit control block is written anew
+// each time, at the high end of the supervisor stack (cliExitBlock).
+// Called in the shim, in supervisor mode.
+func (cli *subprocessCLI) declareTermination() error {
+	env := cli.env
+
+	env.CancelExitHandlers(registers.Supervisor)
+
+	block := []uint32{0, cli.stub + cliStubTerminate, 1, cliExitStatus, 0}
+
+	for i, v := range block {
+		if err := cli.c.machine.Mem.StoreLongword(cli.c.machine.CPU, cliExitBlock+uint32(4*i), v); err != nil {
+			return fmt.Errorf("console: the command interpreter's exit control block can't be written at %08X: %v", cliExitBlock, err)
+		}
+	}
+
+	if st := env.DeclareExitHandler(cliExitBlock); st&1 == 0 {
+		return fmt.Errorf("console: the command interpreter's termination handler can't be declared: status %08X", st)
+	}
+
+	return nil
 }
 
 // inheritVerify gives the CLI the verification of its parent, the
@@ -603,8 +673,25 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 		return ssUnsupported, nil // not a CLI's process
 	}
 
-	if !cli.fromStub(c.machine.Engine.InstructionPC()) {
+	// The shim is the command interpreter's door, and it opens only for
+	// the interpreter: its stub's instructions, in supervisor mode
+	// (fromStub).
+	entry, ok := cli.fromStub(c.machine.CPU.PSL(), c.machine.Engine.InstructionPC())
+	if !ok {
 		return ssNoPriv, nil
+	}
+
+	// The termination handler: the image's $EXIT has called it, the
+	// image's own exit handlers done. The image has ended, with the
+	// status $EXIT was given, and whoever steps the machine hands the
+	// process back to the CLI (endCLIImage) or to the session that
+	// debugs the image. Nothing returns to $EXIT.
+	if entry == cliStubTerminateXFC {
+		if !cli.imageActive {
+			return ssNormal, nil
+		}
+
+		return env.Process.ExitStatus, corevms.ErrExit
 	}
 
 	for {
@@ -669,10 +756,12 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 
 		case yieldImage:
 			cli.yielded = nil
+
+			if err := cli.declareTermination(); err != nil {
+				return 0, err
+			}
+
 			cli.imageActive = true
-			cli.fp, cli.ap = c.machine.CPU.GPR(registers.FP), c.machine.CPU.GPR(registers.AP)
-			cli.sp = c.machine.CPU.GPR(registers.SP)
-			c.saveCLIFrames(cli)
 
 			// A Ctrl/C or Ctrl/Y typed since the command's line was
 			// read, while DCL was still getting the image ready, was
@@ -688,7 +777,13 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 				cli.env.QueueCLIAST(cli.stub + cliStubControlY)
 			}
 
-			return 0, &corevms.CallRequest{Routine: y.driver, ArgList: cli.stub + cliStubArgList, Image: true}
+			// The image starts in user mode, on the user stack, with a
+			// PSL of its own (cpu.Engine.StartImage). The CLI's stack
+			// pointer stays behind, in SSP.
+			return 0, &corevms.CallRequest{
+				Routine: y.driver, ArgList: cli.stub + cliStubArgList,
+				Image: true, Return: y.driver + corevms.ImageDriverReturn,
+			}
 
 		case yieldContinue:
 			cli.yielded = nil
@@ -697,9 +792,10 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 			return ssNormal, nil
 
 		case yieldEndImage:
-			// The image ends here, in the AST (corevms.ErrExit unwinds
-			// to the image's outermost frame); StepMachine then hands
-			// the process back to the CLI (endCLIImage).
+			// The image ends here, in the AST (corevms.ErrExit, with no
+			// exit handler called); StepMachine then hands the process
+			// back to the CLI (endCLIImage), which abandons the AST's
+			// frame on the supervisor stack with the image.
 			cli.yielded = nil
 			cli.controlYAST = astNone
 			cli.abandoned = true
@@ -755,21 +851,36 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 	}
 }
 
-// fromStub reports whether pc, the address of the XFC that entered the
-// shim, is one of the CLI stub's own.
+// fromStub reports whether the XFC that entered the shim, at pc with the
+// CPU's PSL psl, is the CLI stub's own, and which of its three it is, as
+// an offset in the stub (cliStubLoopXFC and the others).
 //
 // The shim is the command interpreter's door, and it must open only for
 // the interpreter. An XFC with the shim's code in R0 is two instructions
-// that any program can execute. An image that did so was taken for the
-// stub: the shim handed the interpreter the CPU, the interpreter, which
-// was waiting for its image to end, concluded that it had, and DCL
+// that any program can execute. An image that did so was once taken for
+// the stub: the shim handed the interpreter the CPU, the interpreter,
+// which was waiting for its image to end, concluded that it had, and DCL
 // carried out the next command with the image still active and never run
-// down (docs/planning/PHASE-210 - DCL in supervisor mode.md, F1). The
-// stub's page is S0's, which no user-mode program can write, so the
-// address of the XFC says who executed it. Anyone else is refused, with
-// SS$_NOPRIV, and nothing of the interpreter's changes.
-func (cli *subprocessCLI) fromStub(pc uint32) bool {
-	return pc == cli.stub+cliStubLoopXFC || pc == cli.stub+cliStubControlYXFC
+// down (docs/planning/PHASE-210 - DCL in supervisor mode.md, F1).
+//
+// The PSL says who executed it. The stub runs in supervisor mode, and
+// nothing that an image does puts its own code there: a mode is entered
+// from outside only through that mode's own handlers (CHMS, an AST),
+// which are the interpreter's. So an XFC in any other mode is refused,
+// with SS$_NOPRIV, and nothing of the interpreter's changes. The address
+// is asked as well, since it says which of the stub's entries this is;
+// the stub's page is S0's, which no mode but kernel can write.
+func (cli *subprocessCLI) fromStub(psl registers.PSL, pc uint32) (entry uint32, ok bool) {
+	if psl.CurMod() != registers.Supervisor || psl.IS() {
+		return 0, false
+	}
+
+	switch entry = pc - cli.stub; entry {
+	case cliStubLoopXFC, cliStubControlYXFC, cliStubTerminateXFC:
+		return entry, true
+	}
+
+	return 0, false
 }
 
 // run hands the interpreter the CPU (kind says why), starting it the
@@ -1537,9 +1648,17 @@ func (c *Interpreter) WriteLogoutReport() {
 }
 
 // endCLIImage ends the image a CLI's command ran (see this file's
-// opening comment): its status, in R0, is kept for the command, the
-// image is run down, and the CLI's registers are put back, at the start
-// of its loop, so the shim resumes the interpreter.
+// opening comment): its status, in R0, is kept for the command, the CPU
+// goes back to the CLI's stub, and the image is run down.
+//
+// It is reached when the image's $EXIT has called the CLI's termination
+// handler, and when an image is ended without one (a Ctrl/Y's EXIT, a
+// debugger session's end, a failure of govax's own). Either way the CPU
+// may be in any mode, on any stack, with whatever the image left in its
+// registers and its PSL. None of it is used: VMS's DCL, at this point,
+// restores the supervisor stack pointer to a known state and goes to the
+// beginning of its main command loop (VAX/VMS Internals and Data
+// Structures, 23.3.4), and so does this.
 func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 	env := cli.env
 	status := c.machine.CPU.GPR(registers.R0)
@@ -1547,9 +1666,9 @@ func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 	cli.imageActive = false
 	cli.imageExit = status
 
-	// A Ctrl/Y AST the image ended before it took (image rundown
-	// discards it) is a Ctrl/Y typed after the command, which the
-	// procedure acts on (takeControlY).
+	// A Ctrl/Y AST the image ended before it took (discarded below) is
+	// a Ctrl/Y typed after the command, which the procedure acts on
+	// (takeControlY).
 	if cli.controlYAST == astQueued {
 		cli.controlYAST = astNone
 		cli.interrupted = true
@@ -1557,82 +1676,28 @@ func (c *Interpreter) endCLIImage(cli *subprocessCLI) {
 
 	c.traceCLI(cli, "image ends, status %08X", status)
 
-	// The CLI's registers, the stack pointer among them: the image's
-	// frame, whose RET puts it back, is on the user stack, where the
-	// image may have written over it (cpu's ImageEnder). The CLI relies
-	// on nothing the image could write. They go back before the rundown,
-	// which keeps the stack from the stack pointer's page up
-	// (corevms's imageP1Top) and must be told the CLI's, not whatever
-	// the image left in SP.
-	c.machine.CPU.SetGPR(registers.SP, cli.sp)
-	c.machine.CPU.SetGPR(registers.FP, cli.fp)
-	c.machine.CPU.SetGPR(registers.AP, cli.ap)
-	c.machine.CPU.SetGPR(registers.PC, cli.stub+cliStubLoop)
+	// The stub's loop, in supervisor mode with a PSL of its own, at the
+	// CLI's stack pointer: what a supervisor-mode AST left on the
+	// supervisor stack (a Ctrl/Y's, whose EXIT ended the image) is
+	// abandoned with the image. The user stack pointer goes back to the
+	// user stack's high end, so the rundown that follows deletes the
+	// image's stack, all of it.
+	env.ResumeInterpreter(cli.stub+cliStubLoop, cliStackBase, cli.stub+cliStubArgList)
 
-	// The PSW as well. Its bits are any program's to set (BISPSW, or a
-	// RET whose frame holds them), and the image's last instruction
-	// leaves them in the PSL the CLI's stub runs on with: a T bit left
-	// set would be a trace trap in the stub, a condition with no image
-	// to end but the process itself, and the user's session with it;
-	// the trap enables (IV, DV, FU) and FPD are no more the CLI's.
-	// VMS's DCL has a PSL of its own, in supervisor mode.
-	psl := c.machine.CPU.PSL()
-	psl &^= machine.ImageClearedPSL
-	c.machine.CPU.SetPSL(psl)
+	// The termination handler, if $EXIT didn't call it, isn't the next
+	// image's, and neither is an AST of the CLI's still queued or marked
+	// as running.
+	env.CancelExitHandlers(registers.Supervisor)
+	env.EndCLIASTs()
 
 	// Image rundown, as for process 1's images (ImageRundown): the
 	// user-mode logical names in the process table, then everything
 	// corevms keeps per image, but for the RTL packages' own rundown,
 	// which subprocessRun finishes once it has shown the image's status
-	// (EndImageRundown). It repairs what the image did to the user
-	// stack's pages, which hold the CLI's frames too (corevms's
-	// restoreUserStack).
+	// (EndImageRundown).
 	_, _ = env.Logicals.Delete(lnm.ProcessTableName, "", lnm.User)
 	env.EndImageRundown()
 	env.CommandLine = ""
-
-	c.restoreCLIFrames(cli)
-}
-
-// maxCLIFrames is the most of the user stack that saveCLIFrames keeps.
-// The CLI's stub is called at the top of the stack with no arguments, so
-// what is above its stack pointer is one call frame and an argument
-// count, 24 bytes; a page allows for a stub that has more beneath it.
-const maxCLIFrames = 512
-
-// saveCLIFrames keeps a copy of what the user stack holds from the CLI's
-// stack pointer up to the stack's top, when the CLI is about to run an
-// image: the frame its stub was called on and the argument list AP points
-// to. They are on the user stack, which is the image's to write, and the
-// CLI needs them when the image has ended: its shim reads its argument
-// list as every shim does, and a condition raised in the stub looks for
-// a handler in its frame. An image that writes over its whole stack (a
-// loop storing through a pointer that runs up to the stack's top) writes
-// over them too, and VMS's DCL, on the supervisor stack, never notices.
-// So endCLIImage puts back what was there (restoreCLIFrames).
-func (c *Interpreter) saveCLIFrames(cli *subprocessCLI) {
-	cli.frames = nil
-
-	if cli.sp >= corevms.UserStackTop || corevms.UserStackTop-cli.sp > maxCLIFrames {
-		return
-	}
-
-	frames := make([]byte, corevms.UserStackTop-cli.sp)
-	if c.machine.Mem.Load(c.machine.CPU, cli.sp, frames) == nil {
-		cli.frames = frames
-	}
-}
-
-// restoreCLIFrames writes back what saveCLIFrames kept, once the image
-// has been run down, which makes the stack's pages writable again
-// whatever the image did to them (corevms's restoreUserStack).
-func (c *Interpreter) restoreCLIFrames(cli *subprocessCLI) {
-	if cli.frames == nil {
-		return
-	}
-
-	_ = c.machine.Mem.Store(c.machine.CPU, cli.sp, cli.frames)
-	cli.frames = nil
 }
 
 // rmsFNF is RMS$_FNF, the status corevms gives an image that isn't

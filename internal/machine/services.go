@@ -26,17 +26,25 @@ var (
 	_ cpu.ImageEnder           = (*Machine)(nil)
 )
 
-// EndImageWithoutFrame makes Machine a cpu.ImageEnder: an image that
-// exits with its stack written over, so that the frame it was called on
-// can't be found or returned from, ends all the same, as VMS ends one
-// ($EXIT doesn't look at the user stack).
+// ImageOnFrame makes Machine a cpu.ImageEnder: process 1's image is
+// called by the console on a frame of its own (RUN, CALL), which its end
+// returns from. Every other process's image was started in user mode
+// with no such frame (cpu.Engine.StartImage), by its command interpreter
+// or by the process's startup, and ends where it is: nothing of its
+// stack is read.
+func (m *Machine) ImageOnFrame() bool {
+	return m.RunningProcess() == m.processOne
+}
+
+// EndImageWithoutFrame is cpu.ImageEnder's: an image that exits with no
+// frame to return from ends all the same, as VMS ends one ($EXIT doesn't
+// look at the user stack).
 //
 // In any process but process 1 that is always so. Whoever steps the
 // machine sees the image's end (StepMachine) and either hands the
-// process back to its command interpreter, which keeps the registers it
-// needs, the stack pointer among them, from before it called the image
-// (dclshell's endCLIImage), or deletes the process, whose registers
-// then matter to no one.
+// process back to its command interpreter, which goes back to its own
+// mode, stack, and command loop (dclshell's endCLIImage), or deletes the
+// process, whose registers then matter to no one.
 //
 // In process 1 it is so for an image RUN started (imageActive): the
 // stack pointer goes back to where RUN called the image, as for an

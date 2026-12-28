@@ -106,7 +106,11 @@ func (t *processTarget) ReportStop(err error) error {
 			t.m.CPU.SetGPR(i, saved.gpr[i])
 		}
 
+		// The routine may have ended in another mode ($EXIT's search
+		// inward stops in the command interpreter's): the image's PSL
+		// comes back, and with it the mode memory's checks are made for.
 		t.m.CPU.SetPSL(saved.psl)
+		t.m.Mem.InvalidateProtection()
 
 		return nil
 	}

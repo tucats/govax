@@ -364,7 +364,9 @@ removed) was proposed 2026-12-28 on the branch `phase-210-plan` and
 accepted by the author the same day; its doc,
 `docs/planning/PHASE-210 - DCL in supervisor mode.md`, has the survey,
 the recommendation, the decisions, the review, and the subtasks. It is
-in progress: the doc's "Where things stand" says which subtask is next.
+in progress (subtask 4, the stub in supervisor mode, an image's start
+and `$EXIT`'s search, done 2026-12-28): the doc's "Where things stand"
+says which subtask is next.
 PLAN.md's candidate phases (origin marks, CHECKSUM, foreign mounts, `$INIT_VOL`,
 security auditing, VMS's virtual terminals, SHUTDOWN.COM by hand) are
 the next ideas.
@@ -548,10 +550,14 @@ this is the map.
   floating point on `vaxfloat`, packed decimal, traps, the trace fault, LDPCTX/SVPCTX,
   the scheduling hook, the clock, the busy-time meter CPU time is charged from (every
   `BeginRun` has its `EndRun`; a host wait inside a run is under `PauseBusy`).
-  An image's exit (`exit.go`) never depends on the image's own stack: when
-  the frame it was started on is gone, the services end it anyway
-  (`ImageEnder`, Phase 209), and whoever starts an image keeps the registers
-  it needs afterwards. A Go error a service returns is the process's
+  An image starts as a change to user mode on the user stack, with a new
+  PSL and no frame of its starter's (`StartImage`, `exit.go`, Phase 210),
+  and ends by `$EXIT`, which searches inward to the command interpreter's
+  supervisor-mode exit handler (`corevms/exit.go`): nothing of an image's
+  end reads the image's stack. Process 1 of a single-user govax is the
+  exception, its image called on the console's frame (`ImageEnder`'s
+  `ImageOnFrame`); when that frame is gone, the services end the image
+  anyway (Phase 209). A Go error a service returns is the process's
   failure, not the system's, outside kernel and executive mode
   (`machine/processfailure.go`): a new "can't happen" return needs no
   guard of its own, but one a program can reach should be VMS's answer.
@@ -741,7 +747,10 @@ this is the map.
   console's symbols and expressions; the engine's `cpu.SystemServices`.
 - `internal/dclshell` — DCL: each process's `Shell`, command procedures, symbols and
   substitution, expressions, lexical functions, flow control, file I/O, SPAWN and
-  subprocess CLIs, Ctrl/Y, batch mode.
+  subprocess CLIs, Ctrl/Y, batch mode. A process's CLI is reached from a stub in
+  S0 that runs in supervisor mode on the supervisor stack (`subcli.go`, Phase
+  210); its shim refuses any other mode (`fromStub`), and a new way from an
+  image into DCL must ask who entered.
 - `internal/dclcmd` — the utility commands (DIRECTORY, COPY, MOUNT, MACRO, LINK,
   LIBRARY, FORTRAN, PLI, BACKUP, ...), each a method of `Context`; knows nothing of the
   console, DCL, or the machine.

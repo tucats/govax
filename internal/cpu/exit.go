@@ -2,6 +2,7 @@ package cpu
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/tucats/govax/internal/registers"
 )
@@ -20,11 +21,14 @@ import (
 //     the XFC as the return address. The handler's RET lands back on
 //     $EXIT's XFC, which calls the service again for the next handler.
 //   - End the image: SystemService returns ErrImageExit, and exitImage
-//     unwinds the stack to the call frame the console built to start
-//     the program (Engine.CallEntry), then returns from it, as if the
-//     program's main routine had returned. The console sees
-//     ErrConsoleCallReturned, the usual end of a RUN, and runs image
-//     rundown.
+//     reports ErrConsoleCallReturned to whoever steps the engine, the
+//     usual end of a RUN, which runs the image down. For a program that
+//     the console called on a frame of its own (Engine.CallEntry: process
+//     1's RUN and CALL) the stack is first unwound to that frame, which
+//     is returned from, as if the program's main routine had returned.
+//     An image that a command interpreter started, or a process's one
+//     image, has no such frame (StartImage), and nothing of its stack is
+//     looked at.
 
 // maxUnwindFrames bounds exitImage's walk up the frame chain, so a
 // corrupted chain that loops back on itself stops the machine instead
@@ -38,13 +42,17 @@ const maxUnwindFrames = 100_000
 // callForService calls call.Routine with the argument list call.ArgList,
 // as the instruction CALLG call.ArgList, call.Routine would if it were
 // the XFC now executing: the saved return address is the XFC itself
-// (instructionPC), so the routine's RET executes the XFC again. An
-// image's call (call.Image) saves SentinelReturn instead, and a tail
-// call (call.Tail) the next instruction's address (ServiceCall).
+// (instructionPC), so the routine's RET executes the XFC again. A tail
+// call (call.Tail) saves the next instruction's address, and an image's
+// call (call.Image) is an image's start (StartImage).
 //
 // A fault building the frame (an unreadable entry mask) is returned for
 // Step to raise at the XFC.
 func (e *Engine) callForService(call *ServiceCall) error {
+	if call.Image {
+		return e.StartImage(call.Routine, call.ArgList, call.Stack, call.Return)
+	}
+
 	// CALLG's own steps (emulCall): remember SP, align it to a longword,
 	// and build the frame. calls=false: RET won't pop the argument list,
 	// which the caller owns.
@@ -53,37 +61,131 @@ func (e *Engine) callForService(call *ServiceCall) error {
 
 	returnPC, returnFP := e.instructionPC, e.cpu.GPR(registers.FP)
 
-	switch {
-	case call.Image:
-		returnPC, returnFP = SentinelReturn, SentinelReturn
-	case call.Tail:
+	if call.Tail {
 		returnPC = e.cpu.GPR(registers.PC) // the XFC's operand is read: PC is past it
 	}
 
 	return e.buildCallFrame(call.ArgList, call.Routine, savedSP, returnPC, returnFP, false)
 }
 
+// imageStartPSL is the PSL an image starts with: current and previous
+// mode user, interrupt priority level 0, and every flag clear. VMS 7.1
+// showed 03C00000 at an image's first instruction (testdata/mode210's
+// T2). Nothing of the PSL that ran before reaches the image, and nothing
+// of one image's PSL reaches the next.
+const imageStartPSL = registers.PSL(uint32(registers.User)<<24 | uint32(registers.User)<<22)
+
+// StartImage starts an image: the CPU leaves the mode it is in for user
+// mode, as an REI would leave it, and routine, the image's first
+// procedure, is called there with the argument list argList.
+//
+// VMS's command interpreter does this for each image it runs (VAX/VMS
+// Internals and Data Structures, 23.3.3): it goes to user mode, clears
+// FP, which ends the chain of call frames, and calls the image on the
+// user stack; the instruction after that call calls $EXIT with the
+// image's R0. So here:
+//
+//   - The stack pointer of the mode the CPU is leaving is kept in that
+//     mode's register (SSP for a command interpreter in supervisor
+//     mode), where the image can't reach it.
+//   - The PSL is new (imageStartPSL).
+//   - SP is stack, the user stack's high end, and FP is 0. AP is
+//     argList, or, when that is 0, an empty argument list pushed first.
+//   - The routine's frame saves an FP of 0, and its return address is
+//     returnPC, the instructions that call $EXIT with R0. The image may
+//     write over the frame as it likes: nothing that ends the image
+//     reads it.
+//
+// If the frame can't be built (the entry mask can't be read, or the
+// stack can't be written), the CPU is left as it was, and the error is
+// returned. It is not a fault for the image to handle, since the image
+// hasn't begun.
+func (e *Engine) StartImage(routine, argList, stack, returnPC uint32) error {
+	c := e.cpu
+	oldPSL, oldSP, oldFP, oldAP := c.PSL(), c.GPR(registers.SP), c.GPR(registers.FP), c.GPR(registers.AP)
+
+	if !oldPSL.IS() {
+		c.SetPR(registers.PrivReg(oldPSL.CurMod()), oldSP)
+	}
+
+	c.SetPSL(imageStartPSL)
+	c.SetPR(registers.IPL, 0)
+	e.mem.InvalidateProtection()
+
+	c.SetGPR(registers.SP, stack&^3)
+	c.SetGPR(registers.FP, 0)
+	c.SetGPR(registers.AP, 0)
+
+	err := error(nil)
+
+	// With no argument list given, the routine gets an empty one, a
+	// count of 0 at the stack's high end.
+	if argList == 0 {
+		stack = stack&^3 - 4
+		argList = stack
+
+		c.SetGPR(registers.SP, stack)
+		err = e.mem.StoreLongword(c, stack, 0)
+	}
+
+	if err == nil {
+		err = e.buildCallFrame(argList, routine, stack, returnPC, 0, false)
+	}
+
+	if err != nil {
+		c.SetPSL(oldPSL)
+		c.SetPR(registers.IPL, oldPSL.IPL())
+		e.mem.InvalidateProtection()
+
+		c.SetGPR(registers.SP, oldSP)
+		c.SetGPR(registers.FP, oldFP)
+		c.SetGPR(registers.AP, oldAP)
+
+		return fmt.Errorf("cpu: can't start an image at %08X on the stack at %08X: %v", routine, stack, err)
+	}
+
+	if e.cpu.DebugEnabled(registers.DebugCHM) && oldPSL.CurMod() != registers.User {
+		fmt.Fprintf(e.cpu.DebugWriter(), "DEBUG(CHM): CHANGE MODE FROM %s TO USER AT %08X\n",
+			accessModeNames[oldPSL.CurMod()], e.instructionPC)
+	}
+
+	return nil
+}
+
 // ImageEnder is implemented by SystemServices that can end an image
-// whose outermost call frame is gone.
+// with no call frame to return from.
 //
 // An image's call frames are on its own stack, which it may write as it
 // likes: a program that stores through a pointer it never set, one that
 // happens to hold an address in the stack, writes over its frames, the
 // one its image was called on among them. VMS's $EXIT never looks at the
 // stack: it runs the image down and the command interpreter goes on,
-// whatever the image did to its own memory. So when exitImage finds no
-// frame to return from, it asks EndImageWithoutFrame whether an image is
-// running that whoever started it can end all the same: one whose
-// starter keeps what it needs afterwards (the stack pointer, for one)
-// and doesn't rely on the frame for it. True ends the image as its
-// frame's RET would have (ErrConsoleCallReturned); false, or services
-// that aren't an ImageEnder, leaves the machine to halt, as it does for
-// a program nothing started as an image.
+// whatever the image did to its own memory.
+//
+// ImageOnFrame says whether the running program is one that the console
+// called on a frame of its own (Engine.CallEntry). False is an image
+// that StartImage started: it ends where it is, and exitImage reads
+// nothing of its stack. For a program that is on a frame, exitImage
+// looks for the frame, and when it finds none to return from, it asks
+// EndImageWithoutFrame whether an image is running that whoever started
+// it can end all the same: one whose starter keeps what it needs
+// afterwards (the stack pointer, for one) and doesn't rely on the frame
+// for it. True ends the image as its frame's RET would have
+// (ErrConsoleCallReturned); false, or services that aren't an
+// ImageEnder, leaves the machine to halt, as it does for a program
+// nothing started as an image.
 type ImageEnder interface {
+	ImageOnFrame() bool
 	EndImageWithoutFrame() bool
 }
 
-// exitImage ends the running program: it follows the chain of call
+// exitImage ends the running program. An image that StartImage started
+// ends where it is (ImageEnder's ImageOnFrame false): ErrConsoleCallReturned,
+// with FP and PC SentinelReturn and R0 the exit status, for whoever
+// started it to take the CPU back.
+//
+// A program on a frame of the console's is unwound to it: exitImage
+// follows the chain of call
 // frames from FP (each frame's saved FP, at FP+12, is its caller's
 // frame) to the one Engine.CallEntry built — the frame whose saved PC and
 // FP are both SentinelReturn — and executes RET from it. That discards
@@ -109,15 +211,19 @@ type ImageEnder interface {
 // rather than by a console CALL or RUN — there's nowhere to return to, so
 // the machine halts (ErrHalted), leaving R0 as the exit status.
 func (e *Engine) exitImage() error {
-	if fp, ok := e.imageFrame(); ok {
-		e.cpu.SetGPR(registers.FP, fp)
+	ender, ends := e.services.(ImageEnder)
 
-		if err := emulRet(e, nil); errors.Is(err, ErrConsoleCallReturned) {
-			return err
+	if !ends || ender.ImageOnFrame() {
+		if fp, ok := e.imageFrame(); ok {
+			e.cpu.SetGPR(registers.FP, fp)
+
+			if err := emulRet(e, nil); errors.Is(err, ErrConsoleCallReturned) {
+				return err
+			}
 		}
 	}
 
-	if ender, ok := e.services.(ImageEnder); ok && ender.EndImageWithoutFrame() {
+	if ends && ender.EndImageWithoutFrame() {
 		e.cpu.SetGPR(registers.FP, SentinelReturn)
 		e.cpu.SetGPR(registers.PC, SentinelReturn)
 

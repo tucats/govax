@@ -3269,32 +3269,32 @@ can't hold that AST back. `$SETAST` changes only the mode of its caller, and
 a user-mode AST routine that never returns blocks only user-mode ASTs. A
 user can therefore always interrupt a program of their own.
 
-The govax DCL is Go code that is reached from a stub in user mode
-(section 7.11), so its AST runs in user mode. The AST still follows the
-rules of a supervisor-mode AST. `QueueCLIAST` marks the request
-(`astRequest.cli`), and `deliverableAST` applies these rules to it:
+The govax DCL is Go code that is reached from a stub in S0, which runs in
+supervisor mode (section 7.11). Its AST is therefore an ordinary
+supervisor-mode AST. `QueueCLIAST` queues it for supervisor mode, and the
+rules of this section give it everything that the VMS one has:
 
+- It is ahead of every user-mode AST in the queue.
 - It is delivered whether or not user-mode ASTs are enabled, and whether or
-  not a user-mode AST routine is running.
-- It is ahead of every user-mode AST in the queue, and behind every
-  supervisor-mode AST.
-- It has an active flag and a frame address of its own (`cliActive`,
-  `cliFrame`), so it can run inside a user-mode AST routine that it
-  interrupted. `SYS$CLRAST` ends the AST whose frame is at the stack
-  pointer.
-- While it runs, no user-mode AST is delivered. The image is paused beneath
-  it.
+  not a user-mode AST routine is running, because each mode has a switch and
+  an active flag of its own.
+- The CPU changes to supervisor mode and to the supervisor stack to run it.
+  Nothing of it is on the stack of the image, so an image whose stack
+  pointer names no memory can be interrupted too.
+- While it runs, the CPU is in supervisor mode, where no user-mode AST is
+  delivered. The image is paused beneath it.
 
-Without these rules, a program that called `$SETAST` to disable its ASTs and
-then looped could not be interrupted from its own terminal. Another process
-had to delete it.
+A program that calls `$SETAST` to disable its ASTs and then loops can
+therefore be interrupted from its own terminal.
 
 On a VAX, the ASTLVL field of the PCB tells REI when to request the AST
 delivery interrupt. In govax the field is always 4 ("none pending"), because
 the engine checks for an AST at every instruction boundary and uses no
 interrupt. Image rundown discards the pending user-mode ASTs of the image
-and a pending AST of the command interpreter, and enables user-mode ASTs
-again (`flushUserASTs`).
+and enables user-mode ASTs again (`flushUserASTs`). When DCL takes its
+process back from an image, it discards a supervisor-mode AST that is still
+queued and marks none as running (`EndCLIASTs`), whatever frame an AST left
+on the supervisor stack.
 
 ### 7.8 Event flags, hibernation, timers, and suspension
 
@@ -3440,8 +3440,12 @@ does the following:
 1. It opens the SYS$ names as process-permanent files (section 8).
 2. It has the machine activate the image in the P0 region of the process and
    build its IMAGE$INIT driver, as RUN does (section 11).
-3. It calls the driver in user mode on the user stack of the process, on a
-   frame whose return address is the console's sentinel, `FFFFDEAF`.
+3. It starts the image (`cpu.Engine.StartImage`): the CPU goes to user mode
+   on the user stack of the process, with a new PSL, and the driver is
+   called there, on a frame whose saved FP is 0 (section 10.8).
+
+A process that runs DCL has no image to start. Its startup puts the CPU in
+the CLI stub instead, in supervisor mode (section 7.11).
 
 The image is found through the RMS session of the new process, from the
 default directory that the process received from its creator
@@ -3502,8 +3506,9 @@ the wakeups that are scheduled for the process and leaves the process
 hibernating.
 
 **Deletion** (`corevms/delete.go`). A process that runs an image ends when
-the image does: at its `$EXIT`, or at its return to the sentinel.
-`DeleteProcess` then runs in the context of the process, and performs the
+the image does: at its `$EXIT`, its own or the one that the driver makes
+when the main routine returns. `$EXIT` calls the exit handlers and finds
+none left in any mode (section 10.8). `DeleteProcess` then runs in the context of the process, and performs the
 steps of section 22.2.1 of the book in order:
 
 1. It runs down the image. The RMS files of the image are closed, its
@@ -3566,22 +3571,43 @@ parent directly (`completeSpawn`). The VMS LIB$SPAWN reads a termination
 mailbox instead, but the parent cannot tell the difference.
 
 **The CLI runs in the process.** DCL is Go code, but a process runs only VAX
-code. The startup of the process therefore calls a small procedure in S0,
-the *CLI stub*, as it would call the driver of an image:
+code. The startup of the process therefore puts the CPU in a few
+instructions in S0, the *CLI stub*, in supervisor mode on the supervisor
+stack of the process (`ResumeInterpreter`, `corevms/cliprocess.go`). The
+VMS DCL runs in the same mode, on the same stack:
 
 ```text
-stub:   .WORD   0                   ; entry mask
+stub:   .WORD   0
 loop:   MOVL    #cliShimCode, R0
         XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: the CLI, in Go
         PUSHL   R0                  ; the CLI's final status
         CALLS   #1, @#SYS$EXIT      ; logs out: deletes the process
         RET
-args:   .LONG   0
+args:   .LONG   0                   ; an empty argument list
 ctrly:  .WORD   0                   ; the Ctrl/Y AST's entry mask
         MOVL    #cliShimCode, R0
         XFC     #XFC$SHIM           ; EXE$CLI_COMMAND, in the AST
         RET
+term:   .WORD   0                   ; the termination handler's entry mask
+        MOVL    #cliShimCode, R0
+        XFC     #XFC$SHIM           ; EXE$CLI_COMMAND: the image has ended
+        RET
 ```
+
+The loop has no call frame. It runs with FP 0 and with the stack pointer at
+a fixed address near the top of the supervisor stack (`cliStackBase`), so
+DCL keeps nothing while an image runs and restores nothing afterwards. The
+5 longwords above that address hold the exit control block of the
+termination handler, which is described below.
+
+**Only the stub reaches the shim.** The stub's page is in S0, where every
+mode can execute it, and its two instructions are ones that any program can
+execute anywhere. The shim therefore asks who entered it (`fromStub`). The
+PSL must show supervisor mode, and the PC must be that of one of the three
+XFCs of the stub. An image can't put code of its own in supervisor mode,
+because a mode is entered from outside only through the handlers of that
+mode, which are DCL's. For an XFC in any other mode, the shim does nothing
+and returns `SS$_NOPRIV`.
 
 The interpreter for each such process runs on a goroutine of its own, which
 alternates with the engine. The shim hands the CPU to the interpreter and
@@ -3609,15 +3635,30 @@ time. The interpreter hands the CPU back in the following cases:
   `ErrWait`, and the process waits in the scheduler as it does for any
   service.
 - **To run an image**, RUN activates the image in the P0 space of the
-  process, and the shim asks the engine to call the driver of the image as
-  the outermost call of an image. When the image ends, the machine restores
-  the registers of the stub, with the PC at its MOVL, and runs the image
-  down. It also restores the call frame of the stub and clears the flags of
-  the PSL, because the image may have changed either (section 10.8). The shim
-  therefore resumes the interpreter in the middle of the command (or the
-  procedure) that ran the image.
+  process. The shim declares the termination handler of DCL
+  (`declareTermination`): a supervisor-mode exit handler whose routine is
+  `term`, and whose exit control block is at the top of the supervisor
+  stack, in memory that an image can read and can't change. The VMS DCL
+  declares its handler again before each image in the same way, because an
+  exit handler is used once. The shim then asks the engine to start the
+  image (section 10.8). The CPU goes to user mode on the user stack, with a
+  new PSL, and the driver of the image is called there. The stack pointer of
+  DCL stays in SSP. Nothing of DCL is on the stack of the image or in its
+  registers.
+- **When the image ends**, its `$EXIT` calls the exit handlers of the image
+  in user mode, then changes to supervisor mode and calls `term` (section
+  10.8). The shim reports the end of the image, and the machine gives the
+  process back to DCL (`endCLIImage`). The CPU is put at the MOVL of the
+  loop, in supervisor mode, with a new PSL and the stack pointer of the
+  loop, whatever mode, stack, registers, and PSL the image left. The image
+  is run down. The shim then resumes the interpreter in the middle of the
+  command (or the procedure) that ran the image, with the status of the
+  image. An image that is ended in another way (EXIT or STOP after a
+  Ctrl/Y, the end of a debugger session, a failure of govax's own) reaches
+  the same code without the handler, which is then cancelled.
 - **To log out**, the interpreter returns the final status, which the stub
-  passes to `$EXIT`.
+  passes to `$EXIT`. No exit handler is declared in any mode at that point,
+  so the process ends (section 7.10).
 
 The CLI of a LOGINOUT process also echoes each command that it reads from a
 file or a mailbox, because DCL verification is on for a job that is not
@@ -3949,9 +3990,10 @@ following, in order:
 3. **To the DCL of a subprocess**, if the terminal is attached to a
    subprocess. If the subprocess is running an image, its DCL interrupts the
    image as the VMS DCL does, with an AST of its own to the `ctrly` routine
-   of the CLI stub. The image can't hold that AST back (section 7.7). When the process takes the AST, the interpreter acts on the
-   Ctrl/Y in the middle of the command that ran the image, with the image
-   paused beneath the AST. CONTINUE returns from the AST. DEBUG also returns
+   of the CLI stub. It is a supervisor-mode AST, which the image can't hold
+   back (section 7.7). When the process takes the AST, on its supervisor
+   stack, the interpreter acts on the Ctrl/Y in the middle of the command
+   that ran the image, with the image paused beneath the AST. CONTINUE returns from the AST. DEBUG also returns
    from the AST, with the debugger armed to take control of the image at its
    next instruction (`ActivateResume`). EXIT, STOP, or a command that runs
    an image ends the image.
@@ -8798,15 +8840,15 @@ The program was run with `SET DEBUG SERVICES` and `SET DEBUG EXCEPTIONS`:
 ```text
 DEBUG(SERVICES): SYS$GETTIM( 00000200 ), returns 00000001
 DEBUG(SERVICES): SYS$DCLEXH( 00000210 ), returns 00000001
-DEBUG(EXCEPTION): LIB$SIGNAL, CONDITION=00000028  PC=00000439  SIGNAL=7FDFFFA0
-DEBUG(EXCEPTION): condition handler 00000454, frame 7FDFFFD0, depth 0
+DEBUG(EXCEPTION): LIB$SIGNAL, CONDITION=00000028  PC=00000439  SIGNAL=7FDFFF88
+DEBUG(EXCEPTION): condition handler 00000454, frame 7FDFFFB8, depth 0
 DEBUG(SERVICES): SYS$SRCHANDLER(  ), calls 00000454
 handler called
 DEBUG(SERVICES): SYS$SRCHANDLER(  ), returns 00000001
 DEBUG(EXCEPTION): SET, CODE=20  PC=00000439  PSL=03C00000  ARGC=2
 DEBUG(EXCEPTION): ARGS = 00000004, 00000000
-DEBUG(EXCEPTION): DISPATCH, CONDITION=0000000C  PC=00000439  SIGNAL=7FDFFFB8
-DEBUG(EXCEPTION): condition handler 00000454, frame 7FDFFFD0, depth 0
+DEBUG(EXCEPTION): DISPATCH, CONDITION=0000000C  PC=00000439  SIGNAL=7FDFFFA0
+DEBUG(EXCEPTION): condition handler 00000454, frame 7FDFFFB8, depth 0
 DEBUG(SERVICES): SYS$SRCHANDLER(  ), calls 00000454
 handler called
 DEBUG(SERVICES): SYS$SRCHANDLER(  ), returns 00000001
@@ -8868,10 +8910,10 @@ service. The saved PC of the frame is the instruction after the XFC, so the
 procedure returns to the caller of the service with its own R0 as the
 result. `LIB$SHOW_TIMER` calls its action routine this way, and
 `Environment.ExitFromShim` uses a `Tail` call to call the `SYS$EXIT` entry
-from a shim. An `Image` call starts an image. The saved PC and FP of its
-frame are the console's sentinel, `^XFFFFDEAF`, so the image's `$EXIT`
-unwinds to that frame and no further (section 10.8). The subprocess CLI runs
-the image of each command this way (section 7.11).
+from a shim. An `Image` call is not a call that returns to the service. It
+starts an image: the CPU goes to user mode on the user stack, and the
+driver of the image is called there (section 10.8). The CLI of a process
+runs the image of each command this way (section 7.11).
 
 ### 10.5 The run-time libraries
 
@@ -9324,48 +9366,99 @@ for it, when the CPU is on the interrupt stack, or when there is no
 ### 10.8 Image exit
 
 RUN doesn't call an image's main routine directly. It writes a small
-procedure, the *IMAGE$INIT driver*, and calls that procedure from a frame
-whose saved PC and FP are the sentinel (`buildDriver`, `machine/run.go`).
-Section 11 describes the rest of what RUN does. The driver is as follows:
+procedure, the *IMAGE$INIT driver* (`buildDriver`, `machine/run.go`), and
+the image starts there. Section 11 describes the rest of what RUN does. The
+driver is as follows:
 
 ```text
         .WORD   ^M<>
         MOVL    #EXE$TRACEBACK,(FP)     ; if the image was linked with traceback
-        CALLS   #0,main                 ; the image's transfer address
+        CLRL    R0
+        PUSHL   #0                      ; the CLI flags
+        PUSHL   #flags                  ; the link flags of the image header
+        PUSHL   #0                      ; the image file's information
+        PUSHL   #0                      ; the image header
+        PUSHL   #0                      ; the CLI's callback routine
+        PUSHL   #list                   ; the transfer address list
+        CALLS   #6,main                 ; the image's transfer address
         PUSHL   R0                      ; what main returned
         CALLS   #1,SYS$EXIT             ; is the image's status
         RET
 ```
 
-An image that returns from its main routine therefore also ends by `$EXIT`,
-as on VMS, where the image activator calls `$EXIT` with the value that the
-main routine returned. `$EXIT` (`serviceSysExit`) first calls the exit
-handlers of the caller's mode, each through one `CallRequest`. It removes a
-handler's block from the list before it calls the handler. When no handlers
-are left, `$EXIT` returns `ErrExit` with the status. An exit handler that
-itself calls `$EXIT` ends the image there, with the new status, and no more
-handlers run, as on VMS 7.1. The engine's `exitImage` function then follows
-the frames from FP to the sentinel frame and executes the RET of that frame.
-The RET restores the registers that RUN saved and reports
-`cpu.ErrConsoleCallReturned`, as if the outermost procedure had returned. R0
-holds the exit status.
+The main routine receives the 6 arguments that VMS passes to an image
+(VAX/VMS Internals and Data Structures, Figure 23-4). govax has a value for
+the first and the fifth, and passes 0 for the others.
 
-The frames are on the stack of the image, which the image can write. A
-program that stores through a pointer that it never set can write over
-them, the sentinel frame included, and a program can set FP to anything. On
-VMS that makes no difference to `$EXIT`, which never reads the user stack.
-In govax, `exitImage` then finds no frame to return from, or finds one whose
-RET can't be carried out. It asks the machine whether an image is running
-that can end without its frame (`cpu.ImageEnder`, which
-`machine.EndImageWithoutFrame` implements). The answer is yes for any image
-that RUN or the CLI of a process started, because whoever starts an image
-keeps what it needs afterwards and doesn't depend on the frame for it.
-Process 1 keeps the stack pointer that RUN called the image with. The CLI of
-a subprocess keeps its SP, FP, and AP from before the call (section 7.11). A process with
-no CLI is deleted when its image ends. The image then ends exactly as it
-would have by its RET, with FP and PC set to the sentinel. Only a program
-that the START command of the console ran, with no image beneath it, has
-nothing to return to. For that program the CPU halts.
+**How an image starts.** In every process but process 1, the engine starts
+the image as a change of mode (`cpu.Engine.StartImage`), whether the CLI of
+the process runs it for a command or the process was created to run that
+one image:
+
+- The CPU goes to user mode, with a PSL that is made for the image:
+  current mode and previous mode user, IPL 0, and every flag clear
+  (`03C00000`). Nothing of the PSL that the last image left, or of the mode
+  that started the image, comes with it.
+- SP is the top of the user stack, and FP is 0. The stack pointer of the
+  mode that started the image stays in that mode's register (SSP, for DCL).
+- The driver is called there. The saved FP of its frame is 0, so a search
+  of the frames ends at the driver. The saved PC is an address at the end of
+  the driver's page, where three instructions call `$EXIT` with R0
+  (`corevms.ImageDriverReturn`). Only a program that returns from the
+  driver's own frame arrives there, and it has then exited with the value
+  in R0, as an image that returns from its first procedure has on VMS.
+
+In process 1 of a single-user system, the console calls the driver from a
+frame whose saved PC and FP are the sentinel, `FFFFDEAF` (section 11).
+
+**`$EXIT`.** An image that returns from its main routine ends by `$EXIT`,
+as on VMS, where the code that called the image calls `$EXIT` with the
+value that the main routine returned. `$EXIT` (`serviceSysExit`,
+`corevms/exit.go`) does the following:
+
+1. It clears the T bit of the PSL, so that the exit handlers of an image
+   that traced itself run untraced, as they did on VMS 7.1.
+2. It calls the exit handlers of the caller's mode, the newest first, each
+   through one `CallRequest`. It takes the list as it stands and calls every
+   handler on it before it looks at the list again. A handler that one of
+   them declares is therefore called after all of them, as on VMS 7.1. An
+   exit handler that itself calls `$EXIT` ends that mode's part of the exit
+   there, with the new status, and no more of the mode's handlers run, also
+   as on VMS 7.1.
+3. It searches inward. When the caller's mode has no handler left, `$EXIT`
+   goes on to the next more privileged mode that has one. The CPU changes
+   to that mode, on that mode's stack, with a new PSL, and the handler is
+   called there.
+4. When no mode has a handler left, it returns `ErrExit` with the status.
+   The image, or the process, has ended.
+
+Step 3 is how the end of an image reaches DCL. Before DCL runs an image, it
+declares a supervisor-mode exit handler, its *termination handler* (section
+7.11). The `$EXIT` of the image, called in user mode, runs the exit handlers
+of the image and then calls that handler in supervisor mode. The handler
+never returns to `$EXIT`. Its shim reports the end of the image, and DCL
+takes its process back at its command loop. The end of an image therefore
+depends on nothing that user mode can write. `$EXIT` looks for no call
+frame and never reads the stack of the image, so an image that has written
+over its whole stack, or set FP to anything, ends as any other image does.
+
+A process that was created to run one image has no handler in an inner
+mode, so step 4 ends it, and the machine deletes the process (section 7.10).
+A process that runs DCL ends the same way when DCL logs out: the CLI stub
+calls `$EXIT` in supervisor mode with no handler declared.
+
+**Process 1 of a single-user system.** There, the image's `$EXIT` still
+returns from the console's frame. The engine's `exitImage` function follows
+the frames from FP to the sentinel frame and executes the RET of that
+frame, which restores the registers that RUN saved and reports
+`cpu.ErrConsoleCallReturned`, as if the outermost procedure had returned.
+The frames are on the stack of the image, which the image can write. When
+`exitImage` finds no frame to return from, or one whose RET can't be carried
+out, the image ends all the same (`cpu.ImageEnder`, which the machine
+implements): RUN keeps the stack pointer that it called the image with, and
+the stack pointer returns to that value (`EndImageWithoutFrame`). Only a
+program that the START command of the console ran, with no image beneath
+it, has nothing to return to. For that program the CPU halts.
 
 A C program ends the same way. The `exit` and `_exit` routines of the C
 library are VAX code in DECC$SHR (`DEC_CRTL.MAR`) that calls `SYS$EXIT` with
@@ -9402,31 +9495,26 @@ The machine also deletes the user-mode logical names (those that
 `DEFINE/USER_MODE` created).
 
 On VMS, the user stack belongs to the image. The image activator creates
-the stack, image rundown deletes it, and DCL runs on the supervisor stack,
-so nothing that an image does to its stack outlasts the image. In govax the
-CLI of a process runs in user mode, and the frame that its stub was called
-on is at the top of the user stack. An image can delete the pages of its
-stack with `$DELTVA`, change their protection with `$SETPRT`, write over
-every longword up to the top of the stack, or end with the T bit set in the
-PSL. Three steps keep that damage from outlasting the image:
+the stack, and image rundown deletes it, so nothing that an image does to
+its stack outlasts the image. In govax the pages of the user stack stay
+from one image to the next. An image can delete those pages with `$DELTVA`,
+or change their protection with `$SETPRT`. Image rundown therefore repairs
+the pages of the user stack that it keeps (`restoreUserStack`,
+`corevms/userstack.go`). A page that was deleted becomes a new demand-zero
+page. A page whose protection or owner was changed has them restored and
+keeps its contents.
 
-- Image rundown repairs the pages of the user stack that it keeps
-  (`restoreUserStack`, `corevms/userstack.go`). A page that was deleted
-  becomes a new demand-zero page. A page whose protection or owner was
-  changed has them restored and keeps its contents.
-- Before the CLI runs an image, it copies the part of the user stack above
-  its own stack pointer, which holds its call frame and its argument list
-  (`saveCLIFrames`, `dclshell/subcli.go`). When the image ends, the CLI
-  writes the copy back after the rundown.
-- When the image ends, the CLI clears the low byte of the PSL (the condition
-  codes, the T bit, and the trap enables), the FPD bit, and the TP bit
-  (`machine.ImageClearedPSL`). Process 1 has no stub on the user stack. Its
-  RUN clears the same bits when it starts an image, so that a T bit from one
-  image is not a trace trap in the next.
+Nothing else of an image outlasts it in a process that runs DCL. DCL is on
+the supervisor stack, which user mode can't write, and both DCL and the
+next image start with a PSL that is made for them. Process 1 of a
+single-user system has no stub. Its RUN clears the low byte of the PSL (the
+condition codes, the T bit, and the trap enables), the FPD bit, and the TP
+bit when it starts an image (`machine.ImageClearedPSL`), so that a T bit
+from one image is not a trace trap in the next.
 
-An image that another process runs ends the same way. `StepMachine` then
-deletes the process, unless the process's CLI ran the image, in which case
-the CLI continues (section 7.11). An image that never exits (because of a
+When an image of another process ends, `StepMachine` deletes the process,
+unless the process's CLI ran the image, in which case the CLI continues
+(section 7.11). An image that never exits (because of a
 HALT, Ctrl/C, Ctrl/Y, or a limit) is run down when the next image starts
 (`EndAbandonedImage`), as VMS runs such an image down when the process next
 runs one.
@@ -9590,8 +9678,14 @@ stub's RET returns that R0 to the caller of `CLI$DISPATCH`.
   VAX reserves to customers, so on VMS each stub would fault. Their vectors
   and GSMATCH values are the VMS ones, but their sizes and sections are
   their own.
-- **Only the exit handlers of the caller's mode run** at `$EXIT`, because
-  govax images have no supervisor-mode or executive-mode exit handlers.
+- **`$EXIT` is one instruction.** The VMS `$EXIT` runs in the caller's
+  mode, on the caller's stack, as instructions that a program can trace. The
+  govax `$EXIT` is Go inside one XFC, so a program that traces itself into
+  `$EXIT` counts fewer trace traps than on VMS. An image that has declared
+  an exit handler and calls `$EXIT` with a stack pointer that names no
+  memory ends at govax with an access violation as its status, and the
+  handler isn't called. VMS 7.1 took an access violation in `$EXIT` itself,
+  then a second fault, and called the handler with the status of the second.
 - **A missing service or routine signals** `SS$_UNSUPPORTED` with
   `GOVAX-E-NOTIMPL`, where VMS would have the routine. The program runs up
   to the call.
@@ -10439,18 +10533,29 @@ procedure that it writes at `CONSOLE$SCRATCH+8`, the IMAGE$INIT driver
 traceback, `EXAMINE/INSTRUCTION` showed the following:
 
 ```text
-80026008:       0000
-8002600A:       MOVL     I^#80029714,(FP)
-80026011:       CALLS    I^#00000000,@#HELLO
-8002601C:       PUSHL    R0
-8002601E:       CALLS    I^#00000001,@#SYS$EXIT
-80026029:       RET
+80024E08:       0000
+80024E0A:       MOVL     I^#80028520,(FP)
+80024E11:       CLRL     R0
+80024E13:       PUSHL    I^#00000000
+80024E19:       PUSHL    I^#010000A8
+80024E1F:       PUSHL    I^#00000000
+80024E25:       PUSHL    I^#00000000
+80024E2B:       PUSHL    I^#00000000
+80024E31:       PUSHL    I^#80024E50
+80024E37:       CALLS    I^#00000006,@#HELLO
+80024E42:       PUSHL    R0
+80024E44:       CALLS    I^#00000001,@#SYS$EXIT
+80024E4F:       RET
 ```
 
 The first word is the entry mask, which saves no registers. The `MOVL` puts
 the traceback handler, `EXE$TRACEBACK`, which is a shim stub, in the frame
 of the driver. On VMS, `SYS$IMGSTA` puts the handler in the same place for
-an image that is linked with traceback (section 10.7).
+an image that is linked with traceback (section 10.7). The six `PUSHL`
+instructions are the arguments of the main routine (section 10.8): the last
+one pushed is the address of the transfer address list, which the driver
+keeps after its code, and `010000A8` is the link flags longword of the
+image header.
 
 The driver then calls the initialization routines if `/INIT` is in effect,
 as it is unless the `/NOINIT` qualifier of RUN turns it off. In a main
@@ -10489,23 +10594,30 @@ A shareable image has no main routine, regardless of its transfer addresses,
 and it is not run. RUN reports the DCL error `NOTFR` and discards what the
 activation created. `RUN/NOEXECUTE` stops before the call.
 
-**The call.** `Machine.Call` asks the engine to build a CALLS frame for the
-driver on the current stack (`Engine.CallEntry`, `cpu/call.go`). The saved
-PC and the saved FP of the frame are `FFFFDEAF`, the sentinel of the
-console, so that the last RET of the driver, or the unwinding that `$EXIT`
-does (section 10.8), ends the run and returns nowhere. The processor has
+**The call.** In process 1, `Machine.Call` asks the engine to build a CALLS
+frame for the driver on the current stack (`Engine.CallEntry`,
+`cpu/call.go`). The saved PC and the saved FP of the frame are `FFFFDEAF`,
+the sentinel of the console, so that the last RET of the driver, or the
+unwinding that `$EXIT` does (section 10.8), ends the run and returns
+nowhere. The processor has
 been in user mode since `EXE$INITIALIZE`, so the current stack is the user
 stack. At the first instruction of `HELLO`, under the debugger, the stack
 held the two frames:
 
 ```text
-7FDFFFD0:       00000000    HELLO's frame: no handler
-7FDFFFD4:       20000000    the entry mask and PSW; bit 29 says CALLS
-7FDFFFD8:       7FDFFFFC    saved AP
-7FDFFFDC:       7FDFFFE8    saved FP: the driver's frame
-7FDFFFE0:       8002601C    saved PC: in the driver
-7FDFFFE4:       00000000    HELLO's argument count
-7FDFFFE8:       80029714    the driver's frame: EXE$TRACEBACK
+7FDFFFB8:       00000000    HELLO's frame: no handler
+7FDFFFBC:       20000000    the entry mask and PSW; bit 29 says CALLS
+7FDFFFC0:       7FDFFFFC    saved AP
+7FDFFFC4:       7FDFFFE8    saved FP: the driver's frame
+7FDFFFC8:       80024E42    saved PC: in the driver
+7FDFFFCC:       00000006    HELLO's argument count
+7FDFFFD0:       80024E50    the transfer address list
+7FDFFFD4:       00000000    the CLI's callback routine
+7FDFFFD8:       00000000    the image header
+7FDFFFDC:       00000000    the image file's information
+7FDFFFE0:       010000A8    the link flags
+7FDFFFE4:       00000000    the CLI flags
+7FDFFFE8:       80028520    the driver's frame: EXE$TRACEBACK
 7FDFFFEC:       20000000
 7FDFFFF0:       00000000    saved AP
 7FDFFFF4:       FFFFDEAF    saved FP: the sentinel
@@ -10520,7 +10632,9 @@ until the image exits, and the exit status of the image becomes `$STATUS`.
 **Other processes.** A process that `$CREPRC` creates activates its image in
 the same way when it first runs (`ActivateCreatedImage`). The image goes
 into the P0 of that process. The driver is in an S0 pool page that belongs
-to the process, not in the console's scratch page. For a process that is
+to the process, not in the console's scratch page. The driver is not called
+from a frame of the console's: the image starts as a change to user mode,
+on a frame whose saved FP is 0 (section 10.8). For a process that is
 created to hibernate, the driver calls `$HIBER` before the main routine
 (section 7.10).
 

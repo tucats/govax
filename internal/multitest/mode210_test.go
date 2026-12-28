@@ -34,26 +34,49 @@ const mode210Dir = "../../testdata/mode210"
 func TestMode210DryRun(t *testing.T) {
 	testproc.Parallel(t)
 
-	for name, settings := range map[string]map[string]string{
-		"fixed":  nil,
-		"paging": {"vax.sysgen.paging.enable": "true"},
+	paging := map[string]string{"vax.sysgen.paging.enable": "true"}
+
+	for _, run := range []struct {
+		name     string
+		system   bool
+		settings map[string]string
+	}{
+		{"fixed", false, nil},
+		{"paging", false, paging},
+		{"system", true, nil},
+		{"system-paging", true, paging},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(run.name, func(t *testing.T) {
 			if testproc.Isolate(t) {
 				return
 			}
 
-			mode210DryRun(t, name, settings)
+			mode210DryRun(t, run.name, run.system, run.settings)
 		})
 	}
 }
 
 // mode210DryRun is one run of TestMode210DryRun, at a govax with
-// settings.
-func mode210DryRun(t *testing.T, name string, settings map[string]string) {
+// settings: a single-user one, where the probe runs in process 1 at the
+// console's own DCL, or with system a multiuser one, where it runs in
+// the console's session, a process whose DCL is in supervisor mode.
+func mode210DryRun(t *testing.T, name string, system bool, settings map[string]string) {
 	t.Helper()
 
-	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true, Settings: settings})
+	opts := multitest.Options{DrivenConsole: true, SystemVolume: true, Settings: settings}
+	if system {
+		opts = multitest.Options{System: true, ConsoleDialog: true, SystemVolume: true, Settings: settings}
+	}
+
+	s := multitest.New(t, opts)
+
+	if system {
+		s.SetPassword("SYSTEM", "SECRET210")
+
+		if res := s.Console().RunScript("LOGIN SYSTEM\n", passwordMap{"SYSTEM": "SECRET210"}); len(res.Failures) > 0 {
+			t.Fatalf("LOGIN SYSTEM: %v\n%s", res.Failures, s.Console().Text())
+		}
+	}
 
 	res, _ := s.RunProbe(filepath.Join(mode210Dir, "mode210.probe"), t.TempDir())
 
@@ -87,6 +110,30 @@ func mode210DryRun(t *testing.T, name string, settings map[string]string) {
 		if !strings.Contains(res.Capture, text) {
 			t.Errorf("S1: the capture has no %q", text)
 		}
+	}
+
+	// An image starts as VMS 7.1 starts one: in user mode with every
+	// flag clear and six arguments.
+	if n, runs := strings.Count(res.Capture, "ENTRY PSL 03C00000 ARGS 6"), strings.Count(res.Capture, "ENTRY PSL "); n != runs {
+		t.Errorf("%d of %d runs began with PSL 03C00000 and six arguments", n, runs)
+	}
+
+	// In a session it is started with no frame above the startup's own
+	// call: the last saved frame pointer is 0. (Process 1 of a
+	// single-user govax still calls it from the console's frame.)
+	if system {
+		if n, runs := strings.Count(res.Capture, " LAST 00000000"), strings.Count(res.Capture, "ENTRY FRAMES "); n != runs {
+			t.Errorf("%d of %d runs found a last saved FP of 0", n, runs)
+		}
+	}
+
+	// E2: a handler declared during the exit is called last.
+	_, e2, _ := strings.Cut(res.Capture, "| CASE E2")
+	e2, _, _ = strings.Cut(e2, "END CASE E2")
+
+	first, common, last := strings.Index(e2, "EXH1 status"), strings.Index(e2, "EXITHANDLER status"), strings.Index(e2, "EXH2 status")
+	if first < 0 || first > common || common > last {
+		t.Errorf("E2: the exit handlers ran out of order (EXH1 at %d, EXITHANDLER at %d, EXH2 at %d)", first, common, last)
 	}
 
 	if t.Failed() {

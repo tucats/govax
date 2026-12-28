@@ -116,21 +116,17 @@ import (
 //
 // DCL interrupts the image that its process runs with an AST of its own
 // when the terminal's Ctrl/Y is typed (internal/dclshell's subcli.go).
-// On VMS that AST is a supervisor-mode one, since DCL is supervisor-mode
-// code: nothing that a user-mode image does holds it back, neither
-// $SETAST's switch, which is the caller's mode's alone, nor a user-mode
-// AST routine that never returns. A user can always stop their own
-// program.
-//
-// govax's DCL is Go, reached from a stub that runs in user mode on the
-// user stack, so its AST runs in user mode too. It is still the command
-// interpreter's and not the image's (astRequest.cli): it is delivered
-// whatever user mode's switch says and whether or not a user-mode AST
-// runs, it is ahead of every user-mode AST in the queue, as a
-// supervisor-mode one is, and it has an active flag and a frame of its
-// own (cliActive, cliFrame), so it nests inside a user-mode AST it
-// interrupted. While it runs no user-mode AST is delivered: the image
-// is stopped beneath it, as it is beneath VMS's.
+// It is a supervisor-mode AST, as on VMS, since DCL is supervisor-mode
+// code (docs/planning/PHASE-210 - DCL in supervisor mode.md): nothing
+// that a user-mode image does holds it back, neither $SETAST's switch,
+// which is the caller's mode's alone, nor a user-mode AST routine that
+// never returns. A user can always stop their own program. The rules
+// above give all of this, with nothing made for the interpreter: its AST
+// is ahead of every user-mode AST in the queue, the CPU changes to
+// supervisor mode and to the supervisor stack to run it, so nothing of
+// it is on the image's stack, it nests inside a user-mode AST that it
+// interrupted, and while it runs the CPU is in supervisor mode, where no
+// user-mode AST is delivered: the image is stopped beneath it.
 
 // astDeliveryIPL is IPL$_ASTDEL: ASTs are delivered only below it.
 const astDeliveryIPL = 2
@@ -195,22 +191,6 @@ type astRequest struct {
 	routine uint32 // the AST routine's entry mask address (astadr)
 	param   uint32 // astprm, passed as its first argument
 	mode    uint32 // the access mode it runs in
-
-	// cli marks the command interpreter's AST (see "The command
-	// interpreter's AST" above): it runs in user mode, but by a
-	// supervisor-mode AST's rules.
-	cli bool
-}
-
-// rank is a's place in the queue's order: a more privileged mode's AST
-// first, and the command interpreter's between supervisor mode's and
-// user mode's.
-func (a astRequest) rank() uint32 {
-	if a.cli {
-		return 2*a.mode - 1
-	}
-
-	return 2 * a.mode
 }
 
 // astState is the process's AST bookkeeping, part of Process.
@@ -229,11 +209,6 @@ type astState struct {
 	// exit checks SP is back there before restoring from it.
 	active [4]bool
 	frame  [4]uint32
-
-	// cliActive and cliFrame are the same for the command interpreter's
-	// AST, which may run inside a user-mode AST it interrupted.
-	cliActive bool
-	cliFrame  uint32
 }
 
 // newASTState returns a process's initial AST state: nothing queued or
@@ -251,23 +226,41 @@ func (env *Environment) queueAST(routine, param, mode uint32) {
 	p.ast.queue = append(p.ast.queue, astRequest{routine: routine, param: param, mode: mode & 3})
 }
 
-// QueueCLIAST queues the command interpreter's AST to routine (see "The
-// command interpreter's AST" above): how DCL interrupts an image its
-// process runs when the terminal's Ctrl/Y is DCL's (the console's
-// subprocess CLI, internal/dclshell's subcli.go). As for $FORCEX's AST,
-// a process waiting where it can take the AST becomes computable at the
+// QueueCLIAST queues the command interpreter's AST to routine, a
+// supervisor-mode AST (see "The command interpreter's AST" above): how
+// DCL interrupts an image its process runs when the terminal's Ctrl/Y is
+// DCL's (internal/dclshell's subcli.go). As for $FORCEX's AST, a process
+// waiting where it can take the AST becomes computable at the
 // scheduler's next choice (waits.go), which is asked for at once.
 func (env *Environment) QueueCLIAST(routine uint32) {
-	p := env.Process
-	p.ast.queue = append(p.ast.queue, astRequest{routine: routine, mode: uint32(registers.User), cli: true})
-
+	env.queueAST(routine, 0, uint32(registers.Supervisor))
 	env.requestReschedule()
 }
 
 // CLIASTActive reports whether the command interpreter's AST is running
-// in the process: its frame is on the stack, and the image beneath it
-// waits for its return.
-func (env *Environment) CLIASTActive() bool { return env.Process.ast.cliActive }
+// in the process: its frame is on the supervisor stack, and the image
+// beneath it waits for its return.
+func (env *Environment) CLIASTActive() bool { return env.Process.ast.active[registers.Supervisor] }
+
+// EndCLIASTs is the command interpreter's part of an image's rundown:
+// the supervisor-mode ASTs still queued are discarded (a Ctrl/Y's that
+// the image ended before it took), and supervisor mode has none running,
+// whatever frame one left on the supervisor stack, which the interpreter
+// abandons with the image (ResumeInterpreter).
+func (env *Environment) EndCLIASTs() {
+	p := env.Process
+	remaining := p.ast.queue[:0]
+
+	for _, a := range p.ast.queue {
+		if a.mode != uint32(registers.Supervisor) {
+			remaining = append(remaining, a)
+		}
+	}
+
+	p.ast.queue = remaining
+	p.ast.enabled[registers.Supervisor] = true
+	p.ast.active[registers.Supervisor] = false
+}
 
 // PendingASTs reports how many ASTs are queued, in every mode.
 func (env *Environment) PendingASTs() int { return len(env.Process.ast.queue) }
@@ -311,12 +304,7 @@ func (env *Environment) NextAST() (routine, argList, returnPC uint32, ok bool, e
 	}
 
 	p.ast.queue = append(p.ast.queue[:i], p.ast.queue[i+1:]...)
-
-	if a.cli {
-		p.ast.cliActive, p.ast.cliFrame = true, sp
-	} else {
-		p.ast.active[mode], p.ast.frame[mode] = true, sp
-	}
+	p.ast.active[mode], p.ast.frame[mode] = true, sp
 
 	return a.routine, sp, env.astReturn(), true, nil
 }
@@ -333,11 +321,10 @@ func (p *Process) deliverableAST(psl registers.PSL) (mode uint32, index int) {
 	// The queue's head, in VMS's order: the most privileged mode with an
 	// AST queued, and that mode's oldest. (govax appends every AST to one
 	// list; VMS inserts each in mode order, so its head is this one.)
-	// The command interpreter's AST is ahead of user mode's (rank).
 	head := -1
 
 	for n, a := range p.ast.queue {
-		if head < 0 || a.rank() < p.ast.queue[head].rank() {
+		if head < 0 || a.mode < p.ast.queue[head].mode {
 			head = n
 		}
 	}
@@ -356,24 +343,7 @@ func (p *Process) deliverableAST(psl registers.PSL) (mode uint32, index int) {
 		return 0, -1
 	}
 
-	// The command interpreter's AST asks only that it isn't running
-	// already. User mode's switch and a user-mode AST that runs are the
-	// image's, and don't hold it back.
-	if p.ast.queue[head].cli {
-		if p.ast.cliActive {
-			return 0, -1
-		}
-
-		return m, head
-	}
-
 	if !p.ast.enabled[m] || p.ast.active[m] {
-		return 0, -1
-	}
-
-	// The image is stopped beneath the command interpreter's AST, its
-	// own ASTs with it.
-	if m == uint32(registers.User) && p.ast.cliActive {
 		return 0, -1
 	}
 
@@ -482,15 +452,9 @@ func serviceSysClrast(env *Environment, _ []uint32) (uint32, error) {
 	mode := uint32(cur.CurMod())
 	sp := c.GPR(registers.SP)
 
-	// Which AST ends: the command interpreter's, when SP is at its
-	// frame, else the mode's own. (The interpreter's is the inner one
-	// when both run, so its frame is the one SP comes back to first.)
 	active := &p.ast.active[mode]
 
-	switch {
-	case mode == uint32(registers.User) && p.ast.cliActive && sp == p.ast.cliFrame:
-		active = &p.ast.cliActive
-	case !*active || sp != p.ast.frame[mode]:
+	if !*active || sp != p.ast.frame[mode] {
 		return ssNormal, nil
 	}
 
@@ -605,7 +569,6 @@ func (env *Environment) flushUserASTs() {
 	p.ast.queue = remaining
 	p.ast.enabled[registers.User] = true
 	p.ast.active[registers.User] = false
-	p.ast.cliActive = false
 }
 
 func registerASTServices(t *ServiceTable) {

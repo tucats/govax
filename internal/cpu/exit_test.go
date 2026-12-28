@@ -179,40 +179,48 @@ func TestImageExitLoopingChain(t *testing.T) {
 }
 
 // TestXfcShimImageCall: a shim answering with an image's *ServiceCall
-// (the subprocess CLI's RUN, docs/planning/PHASE-48 - LIB_SPAWN.md) has the image
-// called on a frame whose saved PC and FP are SentinelReturn: the image's $EXIT
-// unwinds to that frame and no further, reporting ErrConsoleCallReturned
-// with SP back where it was at the shim's XFC, and the outer frame (the
-// CLI's own CallEntry frame) still on the stack.
+// (a command interpreter's RUN, docs/planning/PHASE-210 - DCL in
+// supervisor mode.md, Decision 4) has the image started in user mode:
+// the shim's own stack pointer is kept in its mode's register, the PSL
+// is new, and the image's first frame, on the user stack, saves an FP of
+// 0 and the return address that the call named. The image's $EXIT then
+// ends it where it is, with nothing of its stack read: the frame is
+// written over first.
 func TestXfcShimImageCall(t *testing.T) {
 	e := newEngine()
 	c := e.cpu
 
 	const (
-		cli     = 0x1000
-		image   = 0x1100
-		stub    = 0x1200
-		argList = 0x8F00
+		cli       = 0x1000
+		image     = 0x1100
+		stub      = 0x1200
+		exitTail  = 0x1300
+		argList   = 0x8F00
+		cliStack  = 0x9000
+		userStack = 0x7000
 	)
 
-	// The CLI: entry mask, then XFC #XFC$SHIM.
-	putBytes(t, c, e.mem, cli, 0x00, 0x00, 0xFC, xfcShim)
+	// The CLI: XFC #XFC$SHIM, in supervisor mode with flags set that an
+	// image must not inherit.
+	putBytes(t, c, e.mem, cli, 0xFC, xfcShim)
 	// The image: entry mask, then CALLS #0, @#stub (a service).
 	putBytes(t, c, e.mem, image, 0x00, 0x00, 0xFB, 0x00, 0x9F, 0x00, 0x12, 0x00, 0x00)
 	p1Stub(t, e, stub)
 
-	c.SetGPR(registers.SP, 0x9000)
+	psl := registers.PSL(0)
+	psl.SetCurMod(registers.Supervisor)
+	psl.SetPrvMod(registers.Supervisor)
+	c.SetPSL(psl | 0x2F) // IV, and the condition codes
+	c.SetGPR(registers.SP, cliStack)
+	c.SetGPR(registers.FP, 0x8800)
+	c.SetGPR(registers.PC, cli)
 
-	if err := e.CallEntry(cli); err != nil {
-		t.Fatal(err)
-	}
+	services := &endingServices{ends: true}
+	services.shimHandled = true
+	services.shimErr = &ServiceCall{Routine: image, ArgList: argList, Image: true, Stack: userStack, Return: exitTail}
+	e.SetSystemServices(services)
 
-	cliFP, cliSP := c.GPR(registers.FP), c.GPR(registers.SP)
-
-	fake := &fakeServices{shimHandled: true, shimErr: &ServiceCall{Routine: image, ArgList: argList, Image: true}}
-	e.SetSystemServices(fake)
-
-	if err := e.Step(); err != nil { // the shim's XFC: calls the image
+	if err := e.Step(); err != nil { // the shim's XFC: starts the image
 		t.Fatal(err)
 	}
 
@@ -220,7 +228,31 @@ func TestXfcShimImageCall(t *testing.T) {
 		t.Fatalf("after the shim: PC=%#x AP=%#x, want the image (%#x), AP %#x", c.GPR(registers.PC), c.GPR(registers.AP), image+2, argList)
 	}
 
-	fake.serviceHandled, fake.serviceRC, fake.serviceErr = true, 0x2A, ErrImageExit
+	if got := c.PSL(); got != imageStartPSL || uint32(got) != 0x03C00000 {
+		t.Errorf("the image's PSL = %08X, want 03C00000", uint32(got))
+	}
+
+	if ssp := c.PR(registers.SSP); ssp != cliStack {
+		t.Errorf("SSP = %#x, want the CLI's stack pointer %#x", ssp, uint32(cliStack))
+	}
+
+	fp := c.GPR(registers.FP)
+	if fp != userStack-20 || c.GPR(registers.SP) != fp {
+		t.Errorf("FP = %#x, SP = %#x, want both %#x, a frame at the user stack's high end", fp, c.GPR(registers.SP), uint32(userStack-20))
+	}
+
+	for off, want := range map[uint32]uint32{8: 0, 12: 0, 16: exitTail} {
+		if v, err := e.mem.LoadLongword(c, fp+off); err != nil || v != want {
+			t.Errorf("the image's frame at FP+%d = %#x (%v), want %#x", off, v, err, want)
+		}
+	}
+
+	// The image writes over its frame, and calls $EXIT.
+	for off := uint32(0); off < 20; off += 4 {
+		putLongword(t, c, e.mem, fp+off, 0x7F7F7F7F)
+	}
+
+	services.serviceHandled, services.serviceRC, services.serviceErr = true, 0x2A, ErrImageExit
 
 	if err := e.Step(); err != nil { // CALLS to the service stub
 		t.Fatal(err)
@@ -230,15 +262,36 @@ func TestXfcShimImageCall(t *testing.T) {
 		t.Fatalf("Step at the service = %v, want ErrConsoleCallReturned", err)
 	}
 
-	if c.GPR(registers.SP) != cliSP || c.GPR(registers.R0) != 0x2A {
-		t.Errorf("SP=%#x R0=%#x, want the CLI's SP %#x and the status 0x2A", c.GPR(registers.SP), c.GPR(registers.R0), cliSP)
+	if c.GPR(registers.R0) != 0x2A || services.asked != 1 {
+		t.Errorf("R0=%#x, asked %d times, want the status 0x2A and once", c.GPR(registers.R0), services.asked)
 	}
 
-	// The CLI's frame is intact: its saved PC and FP are CallEntry's.
-	for off, want := range map[uint32]uint32{12: SentinelReturn, 16: SentinelReturn} {
-		if v, err := e.mem.LoadLongword(c, cliFP+off); err != nil || v != want {
-			t.Errorf("the CLI's frame at FP+%d = %#x (%v), want %#x", off, v, err, want)
-		}
+	if c.PR(registers.SSP) != cliStack {
+		t.Errorf("SSP = %#x after the image's end, want %#x still", c.PR(registers.SSP), uint32(cliStack))
+	}
+}
+
+// TestStartImageFails: an image whose first frame can't be built (no
+// entry mask to read) isn't started, and the CPU is as it was.
+func TestStartImageFails(t *testing.T) {
+	e := newEngine()
+	c := e.cpu
+
+	psl := registers.PSL(0)
+	psl.SetCurMod(registers.Supervisor)
+	psl.SetPrvMod(registers.Supervisor)
+	c.SetPSL(psl)
+	c.SetGPR(registers.SP, 0x9000)
+	c.SetGPR(registers.FP, 0x8800)
+	c.SetGPR(registers.AP, 0x8900)
+
+	if err := e.StartImage(0xF0000000, 0x8F00, 0x7000, 0x1300); err == nil {
+		t.Fatal("StartImage of an address that can't be read succeeded")
+	}
+
+	if c.PSL() != psl || c.GPR(registers.SP) != 0x9000 || c.GPR(registers.FP) != 0x8800 || c.GPR(registers.AP) != 0x8900 {
+		t.Errorf("after the failure: PSL %08X SP %#x FP %#x AP %#x, want them as they were",
+			uint32(c.PSL()), c.GPR(registers.SP), c.GPR(registers.FP), c.GPR(registers.AP))
 	}
 }
 
@@ -248,7 +301,13 @@ type endingServices struct {
 	fakeServices
 	ends  bool
 	asked int
+
+	// onFrame says the program was called on a frame of the console's
+	// (ImageOnFrame), which exitImage looks for.
+	onFrame bool
 }
+
+func (s *endingServices) ImageOnFrame() bool { return s.onFrame }
 
 func (s *endingServices) EndImageWithoutFrame() bool {
 	s.asked++
@@ -276,7 +335,7 @@ func TestImageExitWithoutFrame(t *testing.T) {
 		c.SetGPR(registers.SP, 0x7000)
 		c.SetGPR(registers.FP, 0x8000)
 
-		services := &endingServices{ends: ends}
+		services := &endingServices{ends: ends, onFrame: true}
 		services.serviceHandled, services.serviceRC, services.serviceErr = true, 0x2A, ErrImageExit
 		e.SetSystemServices(services)
 
@@ -322,7 +381,7 @@ func TestImageExitFrameFoundNotAsked(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	services := &endingServices{ends: true}
+	services := &endingServices{ends: true, onFrame: true}
 	services.serviceHandled, services.serviceRC, services.serviceErr = true, 0x2A, ErrImageExit
 	e.SetSystemServices(services)
 
@@ -356,7 +415,7 @@ func TestImageExitFrameCannotReturn(t *testing.T) {
 	putLongword(t, c, e.mem, frame+16, SentinelReturn)
 	c.SetGPR(registers.FP, frame)
 
-	services := &endingServices{ends: true}
+	services := &endingServices{ends: true, onFrame: true}
 	e.SetSystemServices(services)
 
 	if err := e.exitImage(); !errors.Is(err, ErrConsoleCallReturned) {

@@ -368,7 +368,9 @@ HP Fortran manual (`VMS-FORTRAN-LANGUAGE.txt`) describes every one (FORALL 69 ti
    form only).
 6. *(New.)* `recursiveDifferences`' ALIGNR (a frame record's 16-byte alignment on VMS's stack)
    and OPTFLOWR (ENTRY AGAIN reading an unsaved local). **Recorded**: both are what an
-   undefined value happens to be.
+   undefined value happens to be. *(ALIGNR resolved in Phase 210: the image's startup
+   passes the main program six arguments, as VMS's does, so the stack is VMS's modulo 16
+   and ALIGNR prints what VMS printed.)*
 
 ## A.10 Unconfirmed choices
 

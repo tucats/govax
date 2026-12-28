@@ -37,18 +37,60 @@ import (
 // # $EXIT
 //
 // $EXIT never returns. It calls the handlers the caller's mode declared,
-// newest first, each once (it's removed from the list before the call),
-// then ends the image. The engine does the calling: $EXIT returns a
-// *CallRequest for one handler, the engine calls it with $EXIT's own XFC
-// instruction as the return address, and when the handler returns the
-// XFC runs $EXIT again, for the next handler. When none are left, $EXIT
-// returns ErrExit, and the engine ends the image by returning from the
-// console's call frame, with R0 holding the exit status (see
-// internal/cpu/exit.go). A handler that itself calls $EXIT ends the image there,
-// with that status: VMS 7.1 runs no more of the handlers (testdata/ftn86's
-// EXITMORE). The two ways in are told apart by the stack: the XFC a handler's
-// return lands on has SP where the first $EXIT had it, and a handler's own call
-// has it lower.
+// newest first, each once, then those of each more privileged mode in
+// turn, each in its own mode, and then ends the image (VAX/VMS Internals
+// and Data Structures, 21.2). The engine does the calling: $EXIT returns
+// a *CallRequest for one handler, the engine calls it with $EXIT's own
+// XFC instruction as the return address, and when the handler returns
+// the XFC runs $EXIT again, for the next handler. When none are left in
+// any mode, $EXIT returns ErrExit, and the engine ends the image, with R0
+// holding the exit status (see internal/cpu/exit.go).
+//
+// A mode's list is taken as it stands when $EXIT comes to it: the
+// handlers on it are called, and only then is the list looked at again.
+// So a handler that one of them declares is called after all of them
+// (VMS 7.1: testdata/mode210's E2), and one that $EXIT has already taken
+// is no longer on the list for $CANEXH to find (unconfirmed).
+//
+// A handler that itself calls $EXIT ends its mode's part there, with that
+// status: VMS 7.1 runs no more of the mode's handlers (testdata/ftn86's
+// EXITMORE). The two ways in are told apart by the stack: the XFC a
+// handler's return lands on has SP where $EXIT had it when it came to
+// the mode, and a handler's own call has it lower.
+//
+// # The trace bit
+//
+// $EXIT clears the PSL's T bit, and a trace trap that was pending. An
+// image that exits with T set (BISPSW, or a debugger's single step that
+// the image took over) has its exit handlers called untraced, as VMS 7.1
+// called them (testdata/mode210's T1: seven trace traps in all, fewer
+// than one exit handler's instructions; which instruction of VMS's $EXIT
+// clears the bit, the probe doesn't show, and VMS's count, of
+// instructions in its own $EXIT, isn't govax's). The bit never reaches
+// the inner modes' handlers either, which run with a PSL made for them:
+// a T bit carried into the command interpreter's handler would be a
+// trace trap in supervisor mode, with no image left to end.
+//
+// # The search inward
+//
+// When the caller's mode has no handler left, $EXIT goes on to the next
+// more privileged mode that has one: the CPU changes to that mode, on
+// that mode's stack, and the handler is called there. This is how an
+// image's end reaches the command interpreter. DCL declares a
+// supervisor-mode handler before each image it runs (internal/dclshell's
+// subcli.go), and the image's $EXIT, from user mode, calls it once the
+// image's own handlers have run. That handler never returns to $EXIT: it
+// runs the image down and goes back to DCL's command loop. So an image's
+// end depends on nothing that user mode can write: no call frame is
+// looked for, and the image's stack isn't read.
+//
+// With no handler in any mode, the process has nothing to go on with: a
+// process with one image ends here, and so does a command interpreter's
+// process when it logs out, by calling $EXIT from supervisor mode with no
+// handler declared. Whoever steps the engine deletes the process
+// (internal/machine's StepMachine). Process 1 of a single-user govax is
+// the exception: the console called its image on a frame of its own, and
+// the image's end returns from that frame (cpu's exitImage).
 //
 // VMS images normally end by returning from their main routine, not by
 // calling $EXIT; VMS's image activator then calls $EXIT with the value
@@ -61,10 +103,13 @@ import (
 // console turns it into a cpu.ServiceCall. $EXIT uses it to call exit
 // handlers.
 //
-// Image makes the call an image's start rather than a procedure call
-// that returns to the service: the subprocess CLI
-// (docs/planning/PHASE-48 - LIB_SPAWN.md) runs each command's image this way,
-// so that the image's $EXIT ends the image and not the CLI (cpu.ServiceCall).
+// Image makes the call an image's start and not a procedure call that
+// returns to the service: a command interpreter runs each command's image
+// this way (internal/dclshell's subcli.go). The CPU goes to user mode on
+// the user stack, with a new PSL, and the routine, the image's driver, is
+// called there (cpu.Engine.StartImage). Return is where the driver's
+// frame returns to, the instructions that call $EXIT with R0
+// (ImageDriverReturn).
 //
 // Tail makes it the service's last act instead: the procedure returns
 // to the instruction after the XFC, so its R0 is the service's result
@@ -77,7 +122,19 @@ type CallRequest struct {
 	ArgList uint32
 	Image   bool
 	Tail    bool
+	Return  uint32
 }
+
+// ImageDriverReturn is where an image's first frame returns to, as an
+// offset from the image driver's address: the instructions that call
+// $EXIT with R0, which the machine writes at the end of the driver's page
+// (internal/machine's buildDriver). On VMS they are the instructions
+// after the command interpreter's call of the image (the book's 23.3.3,
+// step 10): an image that returns from its first procedure has exited
+// with the status in R0. The driver's own last instructions do the same,
+// so the return address is used only by a program that returns from the
+// driver's frame itself.
+const ImageDriverReturn = 496
 
 func (r *CallRequest) Error() string {
 	return fmt.Sprintf("rtl: service calls %08X", r.Routine)
@@ -203,17 +260,16 @@ func serviceSysCanexh(env *Environment, argv []uint32) (uint32, error) {
 // Process.ExitStatus. A call with no arguments at all passes SS$_NORMAL,
 // as the MACRO-32 $EXIT_S macro does when code is omitted.
 //
-// Each call either asks the engine to call the next exit handler of the
-// caller's mode (a *CallRequest; see this file's opening comment), or,
-// when none are left, reports ErrExit with code as R0. Before a handler is
-// called, the status is stored at the address in its block's first
-// argument (if it has one and that address can be written). A block
-// whose handler address can't be read is skipped.
+// Each call either asks the engine to call the next exit handler (a
+// *CallRequest; see this file's opening comment), or, when none are left
+// in the caller's mode or any more privileged one, reports ErrExit with
+// code as R0. Before a handler is called, the status is stored at the
+// address in its block's first argument (if it has one and that address
+// can be written). A block whose handler address can't be read is
+// skipped.
 //
-// Only the caller's mode's handlers are called: VMS would then run the
-// supervisor- and executive-mode handlers in their own modes, but govax
-// images have none (docs/DEVIATIONS.md). $EXIT from kernel mode has no
-// handlers to call and ends the image at once.
+// $EXIT from kernel mode has no handlers to call and ends the image at
+// once.
 func serviceSysExit(env *Environment, argv []uint32) (uint32, error) {
 	p := env.Process
 
@@ -224,22 +280,75 @@ func serviceSysExit(env *Environment, argv []uint32) (uint32, error) {
 
 	p.ExitStatus = status
 
-	sp := env.cpu.GPR(registers.SP)
-	if p.exiting && sp < p.exitSP {
-		return status, ErrExit
-	}
+	// The image's tracing ends here (see "The trace bit" above).
+	psl := env.cpu.PSL()
+	psl.SetT(false)
+	psl.SetTP(false)
+	env.cpu.SetPSL(psl)
 
-	if !p.exiting {
-		p.exitSP = sp
+	mode := env.callerMode()
+	sp := env.cpu.GPR(registers.SP)
+
+	switch {
+	// A handler's own call of $EXIT: its mode's other handlers aren't
+	// called, those still to come and any declared since.
+	case p.exiting && mode == p.exitMode && sp < p.exitSP:
+		p.exitPending = nil
+		p.exitHandlers[mode] = nil
+
+	// The first call, or the first from this mode: an exit from user
+	// mode, say, after one that an inner mode's handler began.
+	case !p.exiting || mode != p.exitMode:
+		p.exitPending = nil
+		p.exitMode, p.exitSP = mode, sp
 	}
 
 	p.exiting = true
 
-	list := &p.exitHandlers[env.callerMode()]
+	for mode != registers.Kernel {
+		if req := env.nextExitHandler(mode, status); req != nil {
+			return 0, req
+		}
 
-	for len(*list) > 0 {
-		desblk := (*list)[len(*list)-1]
-		*list = (*list)[:len(*list)-1]
+		// This mode has none left. The next mode inward that has one is
+		// entered, on its own stack, as VMS enters it.
+		inner, found := p.innerExitMode(mode)
+		if !found {
+			break
+		}
+
+		// Its PSL is its own: nothing of the outer mode's flags comes
+		// with it.
+		env.switchMode(mode, inner)
+		env.cpu.SetPSL(registers.PSL(uint32(inner)<<24 | uint32(inner)<<22))
+
+		mode = inner
+		p.exitMode, p.exitSP = mode, env.cpu.GPR(registers.SP)
+	}
+
+	return status, ErrExit
+}
+
+// nextExitHandler takes mode's next exit handler to call, and returns
+// the call, the status stored for it; nil when the mode has none. The
+// mode's list is taken whole when the handlers taken before have all
+// been called (exitPending), so a handler declared meanwhile waits for
+// the next taking (see "$EXIT" above).
+func (env *Environment) nextExitHandler(mode registers.AccessMode, status uint32) *CallRequest {
+	p := env.Process
+
+	for {
+		if len(p.exitPending) == 0 {
+			p.exitPending, p.exitHandlers[mode] = p.exitHandlers[mode], nil
+		}
+
+		n := len(p.exitPending)
+		if n == 0 {
+			return nil
+		}
+
+		desblk := p.exitPending[n-1]
+		p.exitPending = p.exitPending[:n-1]
 
 		handler, err := env.mem.LoadLongword(env.cpu, desblk+exhHandler)
 		if err != nil {
@@ -252,10 +361,39 @@ func serviceSysExit(env *Environment, argv []uint32) (uint32, error) {
 			}
 		}
 
-		return 0, &CallRequest{Routine: handler, ArgList: desblk + exhArgList}
+		return &CallRequest{Routine: handler, ArgList: desblk + exhArgList}
+	}
+}
+
+// innerExitMode is the access mode that $EXIT goes on to from mode: the
+// nearest more privileged mode that has an exit handler declared. Kernel
+// mode has none.
+func (p *Process) innerExitMode(mode registers.AccessMode) (registers.AccessMode, bool) {
+	for m := mode; m > registers.Executive; {
+		m--
+
+		if len(p.exitHandlers[m]) > 0 {
+			return m, true
+		}
 	}
 
-	return status, ErrExit
+	return 0, false
+}
+
+// DeclareExitHandler is $DCLEXH for the command interpreter's Go: the
+// exit control block at desblk joins the list of the mode that the CPU
+// is in, as the service adds one. It returns the service's status.
+func (env *Environment) DeclareExitHandler(desblk uint32) uint32 {
+	st, _ := serviceSysDclexh(env, []uint32{desblk})
+
+	return st
+}
+
+// CancelExitHandlers forgets the exit handlers that mode declared, as
+// $CANEXH with no block does: a command interpreter's own, when the
+// image it declared one for has ended some other way than by $EXIT.
+func (env *Environment) CancelExitHandlers(mode registers.AccessMode) {
+	env.Process.exitHandlers[mode] = nil
 }
 
 // ExitFromShim ends the image as $EXIT with status would, from a shim
@@ -291,6 +429,7 @@ func (env *Environment) ExitHandlers(mode registers.AccessMode) int {
 // began) are forgotten, and the image is no longer exiting.
 func (env *Environment) cancelUserExitHandlers() {
 	env.Process.exitHandlers[registers.User] = nil
+	env.Process.exitPending = nil
 	env.Process.exiting = false
 }
 

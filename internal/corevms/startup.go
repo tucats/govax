@@ -30,11 +30,16 @@ import (
 //     file, with SYS$COMMAND (ppfstart.go);
 //  2. has the console activate the image in the process's P0 and write
 //     its IMAGE$INIT driver (System.ActivateImage); and
-//  3. calls the driver as RUN calls an image's, in user mode on the
-//     process's own user stack, on a frame whose return address is
-//     cpu.SentinelReturn: when the image returns (or calls $EXIT, which
-//     unwinds to that frame), the process's image ends, and the
-//     process is deleted, as any process but process 1 is (delete.go).
+//  3. starts the image as VMS starts one (cpu.Engine.StartImage): in
+//     user mode on the process's user stack, with a new PSL, the driver
+//     called on a frame that ends the chain of frames. The driver calls
+//     $EXIT with the image's status. No exit handler is declared in an
+//     inner mode, so $EXIT, its search done, ends the process's image,
+//     and the process is deleted, as any process but process 1 is
+//     (delete.go).
+//
+// A process that runs a command interpreter starts in the interpreter's
+// code, in supervisor mode on the supervisor stack (startInterpreter).
 //
 // Its default device and directory were its creator's when it was
 // created (Environment.inheritDefaults). If any step fails, for instance
@@ -70,10 +75,10 @@ func (sys *System) startProcess(e *cpu.Engine, env *Environment) error {
 	}
 
 	driver, err := env.prepareImage(st)
-	if err == nil {
-		// The CPU is in the process's context, in user mode on its user
-		// stack (its initial PCB), so this is the image's own call frame.
-		err = e.CallEntry(driver)
+	if err == nil && driver != 0 {
+		// The CPU is in the process's context. The image starts in user
+		// mode at the user stack's high end, on a frame of its own.
+		err = e.StartImage(driver, 0, UserStackTop, driver+ImageDriverReturn)
 	}
 
 	if err != nil {
@@ -100,12 +105,13 @@ func (sys *System) startProcess(e *cpu.Engine, env *Environment) error {
 
 // prepareImage is startProcess's first two steps: env's SYS$ names, then
 // its image, activated by the console. It returns the address of the
-// procedure that runs the image.
+// procedure that runs the image, its IMAGE$INIT driver.
 //
 // A process LIB$SPAWN created (st.CLI), or one $CREPRC created to run
-// SYS$SYSTEM:LOGINOUT.EXE, runs a command interpreter instead: the
-// procedure returned is the interpreter's (System.Interpreter,
-// cliprocess.go), and LOGINOUT's reads its commands from SYS$INPUT. An
+// SYS$SYSTEM:LOGINOUT.EXE, runs a command interpreter instead
+// (System.Interpreter, cliprocess.go), and LOGINOUT's reads its commands
+// from SYS$INPUT. The interpreter is started, which leaves the CPU in its
+// code, and the address returned is 0: there is no image to start. An
 // empty image name is no file at all: RMS$_FNF. (What VMS does with
 // $CREPRC's image omitted is unconfirmed.)
 func (env *Environment) prepareImage(st *ProcessStartup) (uint32, error) {
@@ -165,7 +171,7 @@ func (env *Environment) prepareImage(st *ProcessStartup) (uint32, error) {
 	}
 
 	if st.CLI != nil || isLoginout(st.Image) {
-		return env.startInterpreter(st.CLI)
+		return 0, env.startInterpreter(st.CLI)
 	}
 
 	return env.activateStartupImage(st)
