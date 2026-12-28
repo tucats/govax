@@ -64,7 +64,7 @@ reproduced; the "Findings" below replace the guess.
 | 5 | multitest `TestGet190Oracle` (G18+G19) | An echo lost: a queued CR LF of the line editor's. The likeliest to be **govax** (it was the **test**: the echo fell between two cases of the capture, where the record's reader dropped it) |
 | 6 | multitest `TestGet190bOracle` | A prompt counted with the wrong case: when a capture says "waiting for input" (**test**: subtask 5's cause, output a case owes falling on either side of the next case's start) |
 | 7 | multitest `TestScriptTerminalWaitInput` | The same question, asked too early (**test**: asked too late, after the procedure had finished) |
-| 8 | cmd/govax `TestProbeRunGovax` | No `MOUNT/SYSTEM` in either capture |
+| 8 | cmd/govax `TestProbeRunGovax` | No `MOUNT/SYSTEM` in either capture (**test**: the echo was there, split over two of the capture's lines) |
 | 9 | cmd/govax `TestConsoleTerminalKeys` | A prompt that never came after Ctrl/C or Ctrl/Y |
 | 10 | multitest `TestMNT193Oracle` | A batch job seen before it reaches its wait |
 | 11 | console `TestControlY_image`, `TestSubprocessControlY_noControl` | A Ctrl/Y typed on a timer |
@@ -506,6 +506,41 @@ against the fault: with `WaitingForInput` made to say yes always, the
 test fails ("the output had got to ... LINE 10"). 80 copies on one
 processor and 200 under stalls passed.
 
+### Subtask 8: cmd/govax `TestProbeRunGovax` (done 2026-12-27)
+
+**Verdict: test.**
+
+*The failure.* "keep true: 0 mounts, want 1" (and "keep false"): the
+test counts the lines of the two probes' captures that begin
+`| MOUNT/SYSTEM`, the echo of the command that mounts the shared
+exchange volume, and found none, though both probes passed.
+
+*Tried.* The test alone, 400 copies beside 54 spinning goroutines: 7
+failed, either way round. With the capture in the message:
+
+    # copier.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+    : M
+    # copier.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+    | OUNT/SYSTEM/NOASSIST DUA1: PROBES
+    | <CR>%MOUNT-I-MOUNTED, PROBES mounted on _BABYGRAND$DUA1:
+
+*Cause.* A capture breaks its lines where the script's statements are
+noted. The statement after the mount's TYPE is a procedure's call,
+noted as soon as it begins; a WAIT is noted where it is met, which is
+why most captures don't do this. On a quiet host the call is noted
+before any of the echo has come. On a busy one the first character had
+come, and the echo was two lines of the capture, neither beginning
+`| MOUNT/SYSTEM`. The mount was made once, as it should be.
+
+*Fix.* The test counts the command in what the sessions were sent
+(`termscript.DecodeCapture`, which joins the lines again), and its
+message has the captures. 600 copies under the same load passed.
+
+*Looked at.* The other tests that look for a typed line's echo in a
+capture's text (cmd/govax's `TestScriptRun`, multitest's script tests)
+type it before a WAIT, which is noted after the echo: their lines don't
+split.
+
 ### Subtask 12: webline `TestBrowserPasteCopy`, `TestBrowserPage` (done 2026-12-27)
 
 Three failures with three causes, one in each class but the host's.
@@ -671,3 +706,6 @@ full runs have gone without it.
   asked its question after the procedure had finished, on a host that
   kept its goroutine waiting. It now judges the answer by the output
   taken with it.
+- **2026-12-27, subtask 8.** `TestProbeRunGovax`: the mount's echo split
+  over two of the capture's lines by the next statement's note; the
+  test counts it in what the session was sent.

@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/termscript"
 )
 
 // The tests of `govax probe --check` (docs/planning/PHASE-178 - running
@@ -602,9 +604,24 @@ func TestProbeRunGovax(t *testing.T) {
 			t.Errorf("keep %v: the second probe's file: %q", keep, got)
 		}
 
-		mounts := strings.Count(string(first), "| MOUNT/SYSTEM") + strings.Count(string(next), "| MOUNT/SYSTEM")
+		// What the two sessions were sent, not the captures' lines: a
+		// capture breaks its lines where the script's statements are
+		// noted, and the note of the statement after the mount's TYPE
+		// can fall in the middle of the command's echo (": M", then
+		// "| OUNT/SYSTEM...") when the host is busy.
+		mounts := 0
+
+		for name, capture := range map[string][]byte{"copier": first, "second": next} {
+			sent, err := termscript.DecodeCapture(string(capture))
+			if err != nil {
+				t.Fatalf("keep %v: %s's capture: %v", keep, name, err)
+			}
+
+			mounts += strings.Count(string(sent), "$ MOUNT/SYSTEM/NOASSIST DUA1: PROBES\r\n")
+		}
+
 		if mounts != 1 {
-			t.Errorf("keep %v: %d mounts, want 1", keep, mounts)
+			t.Errorf("keep %v: %d mounts, want 1\nthe first probe's capture:\n%s\nthe second's:\n%s", keep, mounts, first, next)
 		}
 
 		for _, name := range []string{"copier", "second", sharedExchange} {
