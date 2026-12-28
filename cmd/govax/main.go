@@ -601,7 +601,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// privileged command in it works whoever logs in. One that isn't
 	// there is passed over without a message; one that is runs as a
 	// command procedure, and its failure is reported.
-	if startup := settings.Get("vax.startup.procedure"); startup != "" {
+	if startup := settings.Get(startupProcedureSetting); startup != "" {
 		// The name's form says whether it is a volume file's or a host
 		// file's.
 		if rms.IsODSFileName(startup) {

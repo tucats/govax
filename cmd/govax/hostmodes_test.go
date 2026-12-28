@@ -2,11 +2,15 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/hostprint"
 )
 
 // TestCheckHostModes: govax's own places (the profile directory's files
@@ -163,5 +167,215 @@ func TestListedContainers(t *testing.T) {
 
 	if got := listedContainers(t.TempDir()); len(got) != 0 {
 		t.Errorf("listedContainers with no list = %v, want none", got)
+	}
+}
+
+// modeFixture makes path, a file (or with dir a directory) of the given
+// mode, with its parents.
+func modeFixture(t *testing.T, path string, mode fs.FileMode, dir bool) string {
+	t.Helper()
+
+	if dir {
+		if err := os.MkdirAll(path, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Chmod, not the mode given to the call that made it: the umask
+	// would take bits away.
+	if err := os.Chmod(path, mode); err != nil {
+		t.Fatal(err)
+	}
+
+	return path
+}
+
+// TestCheckHostDirectories: a place's mode isn't the whole of who may
+// change it (docs/SECURITY.md, finding S6-6). A directory above a place
+// that the group or others may write lets them replace the place, a
+// container of mode 0600 too, and is reported, and never changed, even
+// with --repair-permissions; a sticky one (as /tmp is) and one only its
+// owner may write are not.
+func TestCheckHostDirectories(t *testing.T) {
+	t.Parallel()
+
+	account := thisAccount()
+	if !account.known {
+		t.Skip("this host has no user ids")
+	}
+
+	base := t.TempDir()
+	root := modeFixture(t, filepath.Join(base, "root"), 0o700, true)
+
+	open := modeFixture(t, filepath.Join(base, "open"), 0o777, true)
+	sticky := modeFixture(t, filepath.Join(base, "sticky"), 0o777|fs.ModeSticky, true)
+	closed := modeFixture(t, filepath.Join(base, "closed"), 0o755, true)
+
+	inOpen := modeFixture(t, filepath.Join(open, "deep", "a.dsk"), 0o600, false)
+	inSticky := modeFixture(t, filepath.Join(sticky, "b.dsk"), 0o600, false)
+	inClosed := modeFixture(t, filepath.Join(closed, "c.dsk"), 0o600, false)
+	second := modeFixture(t, filepath.Join(open, "deep", "d.dsk"), 0o600, false)
+
+	for _, repair := range []bool{false, true} {
+		var out bytes.Buffer
+
+		checkHostModesAs(&out, hostModePlaces("", root, []string{inOpen, inSticky, inClosed, second}), repair, account)
+
+		text := out.String()
+
+		want := "%GOVAX-W-HOSTDIR, " + open + ", which holds " + inOpen + ", is 0777: other host accounts may replace what it holds\n"
+		if text != want {
+			t.Errorf("repair %v: the report is\n%s\nwant\n%s", repair, text, want)
+		}
+
+		if info, err := os.Stat(open); err != nil || info.Mode().Perm() != 0o777 {
+			t.Errorf("repair %v: the directory, not govax's, was changed: %v, %v", repair, info.Mode(), err)
+		}
+	}
+}
+
+// TestCheckHostOwners: a place that belongs to another host account is
+// that account's to change whatever its mode, and so is what a directory
+// of another account's holds (finding S6-6). The test's files are its
+// own, so it runs the check as the next user id, to whom they are
+// another's: each place is reported, and the directory that holds them;
+// the directories above that, root's or the test's own account's, are
+// reported only when they are that account's.
+func TestCheckHostOwners(t *testing.T) {
+	t.Parallel()
+
+	account := thisAccount()
+	if !account.known {
+		t.Skip("this host has no user ids")
+	}
+
+	base := t.TempDir()
+	root := modeFixture(t, filepath.Join(base, "root"), 0o700, true)
+	file := modeFixture(t, filepath.Join(root, "sysuaf.json"), 0o600, false)
+	outside := modeFixture(t, filepath.Join(base, "elsewhere", "data.dsk"), 0o600, false)
+
+	var out bytes.Buffer
+
+	checkHostModesAs(&out, hostModePlaces("", root, []string{outside}), false, account)
+
+	if out.Len() != 0 {
+		t.Errorf("as the files' owner, the check reported:\n%s", &out)
+	}
+
+	out.Reset()
+
+	other := hostAccount{uid: account.uid + 1, known: true}
+	checkHostModesAs(&out, hostModePlaces("", root, []string{outside}), false, other)
+
+	text := out.String()
+
+	for _, path := range []string{root, file, outside} {
+		want := fmt.Sprintf("%%GOVAX-W-HOSTOWNER, %s belongs to another host account (user id %d), which may change it", path, account.uid)
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q:\n%s", want, text)
+		}
+	}
+
+	// Run as root, the test's files are root's, which no directory is
+	// reported for.
+	if account.uid != 0 {
+		want := fmt.Sprintf("%%GOVAX-W-HOSTDIR, %s, which holds %s, belongs to another host account (user id %d)",
+			filepath.Dir(outside), outside, account.uid)
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q:\n%s", want, text)
+		}
+	}
+
+	// A host that doesn't tell owners is asked nothing.
+	out.Reset()
+	checkHostModesAs(&out, hostModePlaces("", root, []string{outside}), false, hostAccount{})
+
+	if out.Len() != 0 {
+		t.Errorf("with no user ids, the check reported:\n%s", &out)
+	}
+}
+
+// TestHostModeTrees: a tree (the vault's directory) is checked at every
+// depth, where a listed directory's own files alone are (a printer's
+// queue directory).
+func TestHostModeTrees(t *testing.T) {
+	t.Parallel()
+
+	base := t.TempDir()
+	root := modeFixture(t, filepath.Join(base, "root"), 0o700, true)
+	vault := modeFixture(t, filepath.Join(base, "vault"), 0o700, true)
+	reel := modeFixture(t, filepath.Join(vault, "ALICE", "WEEK01.TAP"), 0o644, false)
+	queue := modeFixture(t, filepath.Join(base, "queue"), 0o700, true)
+	waiting := modeFixture(t, filepath.Join(queue, "job.txt"), 0o644, false)
+	deeper := modeFixture(t, filepath.Join(queue, "kept", "old.txt"), 0o644, false)
+
+	var out bytes.Buffer
+
+	checkHostModesAs(&out, hostModePlaces("", root, []string{queue}, vault), false, thisAccount())
+
+	text := out.String()
+
+	for path, want := range map[string]bool{reel: true, waiting: true, deeper: false} {
+		if got := strings.Contains(text, "%GOVAX-W-HOSTMODE, "+path+" is 0644"); got != want {
+			t.Errorf("%s reported %v, want %v:\n%s", path, got, want, text)
+		}
+	}
+}
+
+// TestHostStartupProcedure: the startup procedure's host path, for the
+// check: a host name from the root when it is relative, and nothing for
+// a volume's file or no name.
+func TestHostStartupProcedure(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "root")
+	abs := filepath.Join(t.TempDir(), "site.com")
+
+	for name, want := range map[string]string{
+		"":                             "",
+		"DUA0:[SYSTEM.SYSMGR]SITE.COM": "",
+		"SYS$MANAGER:SITE.COM":         "",
+		abs:                            abs,
+		"site/startup.com":             filepath.Join(root, "site", "startup.com"),
+	} {
+		if got := hostStartupProcedure(root, name); got != want {
+			t.Errorf("hostStartupProcedure(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+// TestPrintQueueDirectories: every printer's queue directory is a place
+// to check, one a key names and the defaults in the temporary directory.
+func TestPrintQueueDirectories(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	named := filepath.Join(t.TempDir(), "lpa2")
+
+	dirs := printQueueDirectories(corevms.PrintHost{
+		Settings: func(key string) string {
+			if key == hostprint.Key(2, hostprint.FieldQueue) {
+				return named
+			}
+
+			return ""
+		},
+		Place: hostprint.Place{Root: root, Profile: "p"},
+	})
+
+	if len(dirs) != hostprint.Units || dirs[2] != named {
+		t.Fatalf("the directories: %q", dirs)
+	}
+
+	if want := filepath.Join(os.TempDir(), hostprint.DefaultQueueName("p", 0)); dirs[0] != want {
+		t.Errorf("LPA0's is %q, want %q", dirs[0], want)
 	}
 }

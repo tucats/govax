@@ -2,6 +2,7 @@ package hostprint
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/tucats/govax/internal/hostowner"
 )
 
 // settingsOf is a Settings over a map, as a test's configuration.
@@ -131,7 +134,7 @@ func TestResolveDirectory(t *testing.T) {
 	}
 
 	for dir, want := range map[string]string{
-		"spool/lpa0":   filepath.Join(wd, "spool", "lpa0"),
+		"spool/lpa0":    filepath.Join(wd, "spool", "lpa0"),
 		"~/govax/spool": filepath.Join(home, "govax", "spool"),
 	} {
 		p, err := resolve("LPA0", settingsOf(map[string]string{"vax.printer.lpa0.queue": dir}), Place{}, "linux")
@@ -466,5 +469,55 @@ func TestShellRunnerCanceled(t *testing.T) {
 
 	if res.Succeeded() || !res.Canceled || res.Status != 128+9 {
 		t.Errorf("canceled: %+v", res)
+	}
+}
+
+// TestQueueOwner: a queue directory that belongs to another host account
+// holds no print file (docs/SECURITY.md, finding S6-6). A printer's
+// default directory has a known name in the host's temporary directory,
+// which any account may make first. The test's own directory is its own,
+// and another's when the question is asked as the next user id. A link
+// to a directory is judged by the directory.
+func TestQueueOwner(t *testing.T) {
+	t.Parallel()
+
+	user, known := hostowner.User()
+	if !known {
+		t.Skip("this host has no user ids")
+	}
+
+	dir := filepath.Join(t.TempDir(), "queue")
+	p := Printer{Device: "LPA0", Directory: dir}
+
+	f, path, err := p.Create("LPA0", "REPORT", "LIS")
+	if err != nil {
+		t.Fatalf("a queue directory of the test's own: %v", err)
+	}
+
+	_ = f.Close()
+
+	if err := queueOwnedBy(dir, user); err != nil {
+		t.Errorf("as its owner: %v", err)
+	}
+
+	if err := queueOwnedBy(dir, user+1); !errors.Is(err, ErrQueueOwner) {
+		t.Errorf("as another account: %v, want ErrQueueOwner", err)
+	}
+
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := queueOwnedBy(link, user); err != nil {
+		t.Errorf("a link to the test's own directory: %v", err)
+	}
+
+	if err := queueOwnedBy(link, user+1); !errors.Is(err, ErrQueueOwner) {
+		t.Errorf("a link, as another account: %v, want ErrQueueOwner", err)
+	}
+
+	if _, err := os.Stat(path); err != nil {
+		t.Errorf("the print file: %v", err)
 	}
 }

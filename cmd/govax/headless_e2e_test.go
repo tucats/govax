@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -373,5 +374,81 @@ func TestVerboseNeedsWebserver(t *testing.T) {
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || !strings.Contains(string(got), "--verbose is for the web listener") {
 		t.Errorf("%v: %s", err, got)
+	}
+}
+
+// TestSecurity6StartupProcedureMode is finding S6-6's probe
+// (docs/SECURITY.md): the startup procedure a key names runs as SYSTEM,
+// with the host open, at every start, and the check of the host files'
+// modes passed it over when it was outside the root. One that other host
+// accounts may write, in a directory they may write, is now reported at
+// the start, the file and the directory each.
+func TestSecurity6StartupProcedureMode(t *testing.T) {
+	t.Parallel()
+
+	// /tmp, not the test's temporary directory: the path has to be one
+	// that RMS takes for the host's, as an operator would give it.
+	site, err := os.MkdirTemp("/tmp", "s6site")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = os.RemoveAll(site) })
+
+	procedure := filepath.Join(site, "startup.com")
+	if err := os.WriteFile(procedure, []byte("$ WRITE SYS$OUTPUT \"SITE STARTUP RAN\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for path, mode := range map[string]os.FileMode{procedure: 0o666, site: 0o777} {
+		if err := os.Chmod(path, mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The paths as govax names them, links resolved by neither.
+	procedure, _ = filepath.Abs(procedure)
+
+	address := "127.0.0.1:" + strconv.Itoa(freePort(t))
+	cmd := withSettings(t, asGovax(t, "--multiuser", "--ssh", address, "--headless"),
+		map[string]string{startupProcedureSetting: procedure})
+
+	var out lockedBuffer
+
+	cmd.Stdout, cmd.Stderr = &out, &out
+
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan error, 1)
+
+	go func() { done <- cmd.Wait() }()
+
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		<-done
+	})
+
+	deadline := time.Now().Add(30 * time.Second)
+
+	for !strings.Contains(out.String(), "the system is up, with no console") {
+		if time.Now().After(deadline) {
+			t.Fatalf("govax never came up:\n%s", out.String())
+		}
+
+		time.Sleep(20 * time.Millisecond)
+	}
+
+	text := out.String()
+
+	for _, want := range []string{
+		"SITE STARTUP RAN",
+		"%GOVAX-W-HOSTMODE, " + procedure + " is 0666: other host accounts may use it",
+		"%GOVAX-W-HOSTDIR, " + filepath.Dir(procedure) + ", which holds " + procedure + ", is 0777: other host accounts may replace what it holds",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in the log:\n%s", want, text)
+		}
 	}
 }

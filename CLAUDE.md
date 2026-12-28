@@ -642,6 +642,14 @@ this is the map.
   sshline's and webline's `Serve` wrap their listener; a test's own
   listener whose connections it expects to see closed does too. A leaf
   (`TestLeaf`).
+- `internal/hostowner` — which host account owns a host file (a user id
+  on macOS and Linux, unknown on Windows), for the checks of govax's host
+  files: a multiuser start (`cmd/govax/hostmodes.go`: each place's mode
+  and owner, and the directories above it, `%GOVAX-W-HOSTMODE`,
+  `-HOSTOWNER`, `-HOSTDIR`) and a printer's queue directory (hostprint's
+  `ErrQueueOwner`). A leaf (`TestLeaf`). A new host file or directory
+  that a configuration key places goes in `multiuserHostFiles` or
+  `multiuserHostTrees` (SECURITY.md, S6-6).
 - `internal/hostdiag` — the reports of a refused lock and the host log
   (Phase 207). A user's message never names a host process, a profile, or a
   path they didn't type; that goes to `System.ReportHostLock`.

@@ -10,8 +10,14 @@ import (
 	"strings"
 
 	"github.com/tucats/gopackages/app-cli/cli"
+	"github.com/tucats/gopackages/app-cli/settings"
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/containerlist"
+	"github.com/tucats/govax/internal/corevms"
+	"github.com/tucats/govax/internal/hfs"
+	"github.com/tucats/govax/internal/hostowner"
+	"github.com/tucats/govax/internal/hostprint"
+	"github.com/tucats/govax/internal/rms"
 )
 
 // The modes of govax's host files (docs/SECURITY.md, finding S1-11).
@@ -29,7 +35,11 @@ import (
 //   - the profile directory, ~/.govax, and the files in it (the profiles);
 //   - the profile's root, and everything in it, at any depth;
 //   - the authorization file, the queue file, and every container mounted
-//     at the start (the system volume's among them), wherever they are.
+//     at the start (the system volume's among them), wherever they are;
+//   - the vault's directory and everything in it, the printers' queue
+//     directories, a page file on the host, and a startup procedure on
+//     the host, which runs as SYSTEM with the host open at every start
+//     (finding S6-6).
 //
 // What govax keeps (the profile directory and the root, and what is in
 // them) is govax's to repair: a directory that the group or others may
@@ -39,6 +49,20 @@ import (
 // is only reported, unless the operator gives --repair-permissions,
 // which repairs it too. Links are left alone, and so is what the host
 // won't let govax change (another account's file): each is reported.
+//
+// A mode says what accounts other than the owner may do, so the check
+// asks two more things (finding S6-6), where the host tells who owns a
+// file (hostowner):
+//
+//   - Whose each place is. One that belongs to another host account is
+//     that account's to change whatever its mode: %GOVAX-W-HOSTOWNER.
+//   - Who may write the directories that hold each place, up to the top
+//     of the file system. An account that may write a directory may
+//     replace what it holds, a container of mode 0600 too:
+//     %GOVAX-W-HOSTDIR for a directory that belongs to an account other
+//     than govax's and root's, or that the group or others may write
+//     (unless it is sticky, as /tmp is, where only a file's owner may
+//     replace it). A directory that isn't govax's is never changed.
 
 // repairPermissions is --repair-permissions's value.
 var repairPermissions bool
@@ -72,13 +96,34 @@ type hostPlace struct {
 // file or directory.
 const openBits fs.FileMode = 0o077
 
+// hostAccount is the host account that govax's files should belong to:
+// its user id, and whether the host has user ids at all.
+type hostAccount struct {
+	uid   int
+	known bool
+}
+
+// thisAccount is the account govax runs as.
+func thisAccount() hostAccount {
+	uid, known := hostowner.User()
+
+	return hostAccount{uid: uid, known: known}
+}
+
 // checkHostModes checks each place in places (and, for a directory, what
 // it holds) and writes what it finds to out: a %GOVAX-I-MODEFIXED line for
-// each repair, a %GOVAX-W-HOSTMODE line for each place left open. repair
-// is --repair-permissions: a place not govax's own is repaired too. A
-// place that doesn't exist is passed over; one that is listed twice, or
-// lies in another place, is checked once.
+// each repair, a %GOVAX-W-HOSTMODE line for each place left open, a
+// %GOVAX-W-HOSTOWNER line for each that belongs to another account, and
+// a %GOVAX-W-HOSTDIR line for each directory above a place that another
+// account may write. repair is --repair-permissions: a place not govax's
+// own is repaired too. A place that doesn't exist is passed over; one
+// that is listed twice, or lies in another place, is checked once.
 func checkHostModes(out io.Writer, places []hostPlace, repair bool) {
+	checkHostModesAs(out, places, repair, thisAccount())
+}
+
+// checkHostModesAs is checkHostModes for a govax that runs as account.
+func checkHostModesAs(out io.Writer, places []hostPlace, repair bool, account hostAccount) {
 	seen := map[string]bool{}
 
 	check := func(path string, info fs.FileInfo, own bool) {
@@ -88,7 +133,13 @@ func checkHostModes(out io.Writer, places []hostPlace, repair bool) {
 
 		seen[path] = true
 		checkHostMode(out, path, info, own || repair)
+		checkHostOwner(out, path, info, account)
 	}
+
+	// The directories above the places are looked at after the places
+	// themselves, so that one that is a place too (the profile directory
+	// above the root) has been repaired first, and isn't told twice.
+	var tops []string
 
 	for _, place := range places {
 		path, err := filepath.Abs(place.path)
@@ -102,6 +153,8 @@ func checkHostModes(out io.Writer, places []hostPlace, repair bool) {
 		}
 
 		check(path, info, place.own)
+
+		tops = append(tops, path)
 
 		if !info.IsDir() {
 			continue
@@ -124,6 +177,57 @@ func checkHostModes(out io.Writer, places []hostPlace, repair bool) {
 
 			return nil
 		})
+	}
+
+	for _, path := range tops {
+		checkHostAncestors(out, path, account, seen)
+	}
+}
+
+// checkHostOwner reports a place, path, whose Lstat is info, that
+// belongs to a host account other than account. A link is passed over,
+// as its mode is.
+func checkHostOwner(out io.Writer, path string, info fs.FileInfo, account hostAccount) {
+	if !account.known || info.Mode()&fs.ModeSymlink != 0 {
+		return
+	}
+
+	if owner, other := hostowner.Other(info, account.uid); other {
+		fmt.Fprintf(out, "%%GOVAX-W-HOSTOWNER, %s belongs to another host account (user id %d), "+
+			"which may change it; make it this account's\n", path, owner)
+	}
+}
+
+// writableBits are the mode bits that let the host's group or others
+// write a directory: make, remove, and rename what it holds.
+const writableBits fs.FileMode = 0o022
+
+// checkHostAncestors looks at each directory above path, to the top of
+// the file system, and reports one whose contents an account other than
+// account and root may replace: one that belongs to such an account, or
+// that the group or others may write and that isn't sticky. seen are
+// the paths already looked at, added to, so that a directory above
+// several places is told once.
+func checkHostAncestors(out io.Writer, path string, account hostAccount, seen map[string]bool) {
+	for dir := filepath.Dir(path); !seen[dir]; dir = filepath.Dir(dir) {
+		seen[dir] = true
+
+		// Stat, not Lstat: a directory reached through a link (macOS's
+		// /tmp) is the one the link names.
+		info, err := os.Stat(dir)
+		if err != nil || !info.IsDir() {
+			continue
+		}
+
+		mode := info.Mode()
+
+		if owner, other := hostowner.Other(info, account.uid); account.known && other && owner != 0 {
+			fmt.Fprintf(out, "%%GOVAX-W-HOSTDIR, %s, which holds %s, belongs to another host account (user id %d), "+
+				"which may replace what it holds\n", dir, path, owner)
+		} else if mode.Perm()&writableBits != 0 && mode&fs.ModeSticky == 0 {
+			fmt.Fprintf(out, "%%GOVAX-W-HOSTDIR, %s, which holds %s, is %04o: other host accounts may replace what it holds\n",
+				dir, path, mode.Perm())
+		}
 	}
 }
 
@@ -180,16 +284,23 @@ func wantedMode(mode fs.FileMode) fs.FileMode {
 
 // hostModePlaces are a multiuser system's places to check (this file's
 // opening comment): profileDir and root govax's own, the rest (the
-// authorization file, the queue file, the mounted containers) its own
-// when they are in one of those.
-func hostModePlaces(profileDir, root string, files []string) []hostPlace {
+// authorization file, the queue file, the mounted containers, and trees,
+// the directories checked at every depth) its own when they are in one
+// of those.
+func hostModePlaces(profileDir, root string, files []string, trees ...string) []hostPlace {
 	places := []hostPlace{
 		{path: profileDir, own: true},
 		{path: root, tree: true, own: true},
 	}
 
+	own := func(path string) bool { return within(path, profileDir) || within(path, root) }
+
 	for _, file := range files {
-		places = append(places, hostPlace{path: file, own: within(file, profileDir) || within(file, root)})
+		places = append(places, hostPlace{path: file, own: own(file)})
+	}
+
+	for _, dir := range trees {
+		places = append(places, hostPlace{path: dir, tree: true, own: own(dir)})
 	}
 
 	return places
@@ -214,7 +325,10 @@ func within(path, dir string) bool {
 }
 
 // multiuserHostFiles are c's host files besides the root's contents: the
-// authorization file, the queue file, and the containers mounted now.
+// authorization file, the queue file, the containers mounted now and
+// those listed, the printers' queue directories (the files in each), a
+// page file on the host, and a startup procedure on the host. Each may
+// be anywhere the configuration puts it.
 func multiuserHostFiles(c *console.Console) []string {
 	sys := c.RTL.System
 	files := []string{sys.AuthorizationFile()}
@@ -227,7 +341,90 @@ func multiuserHostFiles(c *console.Console) []string {
 		files = append(files, c.Mounts.ContainerPaths()...)
 	}
 
-	return append(files, listedContainers(c.HostRoot)...)
+	files = append(files, listedContainers(c.HostRoot)...)
+	files = append(files, printQueueDirectories(sys.PrintHost)...)
+
+	if path := hostPageFile(c, sys.Sysgen.PageFileName); path != "" {
+		files = append(files, path)
+	}
+
+	if path := hostStartupProcedure(c.HostRoot, settings.Get(startupProcedureSetting)); path != "" {
+		files = append(files, path)
+	}
+
+	return files
+}
+
+// multiuserHostTrees are c's host directories, besides the root, that
+// are checked at every depth: the vault's, which holds a directory of
+// reels and disks for each user.
+func multiuserHostTrees(c *console.Console) []string {
+	if dir := c.RTL.System.VaultConfig.Dir; dir != "" {
+		return []string{dir}
+	}
+
+	return nil
+}
+
+// printQueueDirectories are the host directories in which the printers'
+// files wait to print, one for each printer, whether a key names it or
+// it is the default in the host's temporary directory. One that no
+// print has made yet doesn't exist, and the check passes over it.
+func printQueueDirectories(host corevms.PrintHost) []string {
+	var dirs []string
+
+	for unit := range hostprint.Units {
+		if p, err := hostprint.Resolve(fmt.Sprintf("LPA%d", unit), host.Settings, host.Place); err == nil {
+			dirs = append(dirs, p.Directory)
+		}
+	}
+
+	return dirs
+}
+
+// startupProcedureSetting is the configuration key that names the
+// operator's own startup procedure, which runs as SYSTEM at each start.
+const startupProcedureSetting = "vax.startup.procedure"
+
+// hostStartupProcedure is the host path of the startup procedure that
+// name (startupProcedureSetting's value) names, or "" when name is empty
+// or names a volume's file. The name's form decides, and a relative path
+// is from root, the profile's root, as when the procedure is run.
+func hostStartupProcedure(root, name string) string {
+	if name == "" || rms.IsODSFileName(name) {
+		return ""
+	}
+
+	if path, err := hfs.FromRoot(root, name); err == nil {
+		return path
+	}
+
+	return name
+}
+
+// hostPageFile is the host path of the page file that name
+// (vax.sysgen.paging.file's value) names, or "" when name is empty or
+// names a volume's file, by the rule the page file is opened with
+// (rms.Session.OpenPageFile): a name in quotes, or one that RMS takes
+// for a host path.
+func hostPageFile(c *console.Console, name string) string {
+	text := strings.TrimSpace(name)
+	quoted := len(text) >= 2 && text[0] == '"' && text[len(text)-1] == '"'
+
+	if quoted {
+		text = text[1 : len(text)-1]
+	}
+
+	if text == "" || c.ContainerSession == nil {
+		return ""
+	}
+
+	loc, err := c.ContainerSession.Side(text, quoted)
+	if err != nil || !loc.Host {
+		return ""
+	}
+
+	return loc.Name
 }
 
 // listedContainers are the containers root's containers.json lists that

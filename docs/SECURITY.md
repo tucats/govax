@@ -509,7 +509,7 @@ reach.
 | `vax.editor.command`, `vax.printer.*.command` | per host | Commands you trust | govax runs these on the host: the editor for a user allowed `EDIT/HOST`, the printer command for any print job. |
 | `vax.messages.cause` | false | **false** | True adds the Go error text to messages at every terminal, remote ones included. That text can name host paths (S6-5). Set it only while you look for a fault. A system that listens issues a warning at its start while the key is true (`%GOVAX-W-CAUSEOPEN`). |
 | `vax.sysgen.maxsysgroup` | 8 | 8, or lower | Every account whose UIC group is at or below it has system access to every file, with no privilege ([section 2.3](#23-privileged-users)). Give remote accounts a higher group. |
-| `vax.startup.procedure` | none | None, or a file that only the host user can write | govax runs it as SYSTEM, with the host open, at every start. The permission check at start does not examine it (S6-6). |
+| `vax.startup.procedure` | none | None, or a file that only the host user can write | govax runs it as SYSTEM, with the host open, at every start. The permission check at start examines a procedure that is a host file (S6-6). |
 
 ### 3.3 Break-in detection
 
@@ -593,7 +593,7 @@ system tightens the directory at its start ([section 4.3](#43-permission-checks-
 | SSH host key | the root, or `vax.multiuser.hostkey` | 0600, refused at start if group or others may use it | The server's identity. |
 | Web certificate key | the root, or `vax.web.key` | 0600, refused at start if group or others may read it | The web server's identity. |
 | Command histories (`*history.txt`) | the root, and users' own volumes | 0600 | The commands SYSTEM and the host's account typed at the console, without the commands that have a `/PASSWORD` value (S6-9). |
-| Print queue directories | `vax.printer.*.queue` | 0700, files 0600 | Print jobs waiting for the host's print command. |
+| Print queue directories | `vax.printer.*.queue` | 0700, files 0600 | Print jobs waiting for the host's print command. govax puts no file in a queue directory that belongs to another host account (S6-6). |
 | Container list (`containers.json`) | the root | yours to make; refused if group or others may write it | The containers an operator may attach by name, and their host files ([section 1.3](#13-the-host-lock)). |
 | Host log (`govax-host.log`, and the one before it, `.old`) | the root | 0600 | Which host file was locked, what govax couldn't do for it, and which process held it. |
 | Lock records | `~/.govax/holders` | directory 0700, records 0600 | A record for each lock a running govax holds: the host file, the process, the profile. Read only to tell the operator who holds a file; a false one misleads that message and nothing else. |
@@ -640,7 +640,10 @@ can log in (finding S1-11). govax examines the following:
 - the root of the profile, and everything in it, at any depth;
 - the authorization file, the queue file, and every container that is
   mounted at the start, including the system volume, wherever they are;
-- `containers.json`, and every container that it lists, wherever it is.
+- `containers.json`, and every container that it lists, wherever it is;
+- the vault directory and everything in it, the print queue directories
+  and the files in them, a page file on the host, and a startup
+  procedure on the host (`vax.startup.procedure`), wherever they are.
 
 govax repairs what it owns, which is `~/.govax`, the root, and their
 contents, without asking. It changes a directory that the group or
@@ -664,15 +667,38 @@ change (one that belongs to another account). govax also refuses to
 start with an SSH host key or a web key that others may read, and
 displays the `chmod` command that corrects it.
 
-The check has limits (finding S6-6):
+A mode states what accounts other than the owner may do, so the check
+also examines 2 more things (finding S6-6):
 
-- It examines the mode of each file. It does not examine the owner of
-  the file, or the directory that holds a container outside the root.
-- It does not examine the following when they are outside the root: the
-  vault directory, the print queue directories, the page file, and the
-  file that `vax.startup.procedure` names. Give each of them the modes
-  in [section 4.1](#41-files-and-their-modes) yourself. The startup procedure matters most, because
-  govax runs it as SYSTEM, with the host open, at every start.
+- **The owner of each place.** A file or directory that belongs to
+  another host account is that account's to change, whatever its mode:
+
+  ```text
+  %GOVAX-W-HOSTOWNER, /data/work.dsk belongs to another host account (user id 502), which may change it; make it this account's
+  ```
+
+- **The directories above each place**, up to the top of the file
+  system. An account that may write a directory may replace what it
+  holds, including a container of mode 0600. govax reports a directory
+  that the group or others may write, unless it is sticky, as `/tmp`
+  is. It also reports a directory that belongs to an account other than
+  the host account of govax and root:
+
+  ```text
+  %GOVAX-W-HOSTDIR, /data, which holds /data/work.dsk, is 0777: other host accounts may replace what it holds
+  ```
+
+govax never changes the owner of a place, and never changes a directory
+above a place, even with `--repair-permissions`. Correct what these 2
+messages report yourself. A startup procedure matters most, because
+govax runs it as SYSTEM, with the host open, at every start.
+
+The check has limits:
+
+- It examines the places at the start only. It does not examine a
+  container that is attached later, or a file that changes afterward.
+- It does not examine access control lists or the other protections
+  that a host has beyond owners and modes.
 - It has no effect on Windows ([section 4.1](#41-files-and-their-modes)).
 
 Single-user govax checks nothing at its start, because its only user is
@@ -1044,7 +1070,8 @@ an open or accepted finding in an appendix.
   the host (S4-1). Size both to the host.
 - **Nothing protects a container on a file system without locks** from
   a second govax program (S5-5). Keep containers on a local disk.
-- **The permission check at start has limits**, and has no effect on
+- **The permission check at start has limits**
+  ([section 4.3](#43-permission-checks-at-start)), and has no effect on
   Windows (S6-6, S6-7).
 - **Kernel mode can still stop the system.** Anyone to whom you give
   `CMKRNL` can halt govax. That is the trust that `CMKRNL` means on VMS
@@ -1073,7 +1100,7 @@ an open or accepted finding in an appendix.
 | [3](#appendix-d-survey-3-tapes-in-a-multiuser-system-2026-12-22) | 2026-12-22 | Tapes in a multiuser system: the drives and their protection, reels as host files, the container list and stackers, labeled tapes among users, the tape formats' readers | 7 | 3 |
 | [4](#appendix-e-survey-4-the-vault-2026-12-22) | 2026-12-22 | The vault: host files it makes for users through the host lock, whose reels a user reaches, the host's disk, the vault as an operator, the VAULT command | 7 | 3 |
 | [5](#appendix-f-survey-5-host-locks-2026-12-27) | 2026-12-27 | The locks on containers and govax's other host files: what a remote user learns or causes when one is refused, the reports to the host, the records of who holds a lock | 8 | 2 |
-| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 4 |
+| [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 5 |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 
 ### A.2 Survey method
@@ -2402,7 +2429,7 @@ that follows, and G.3 and G.4 record that work for each finding.
 | S6-3 | Low | An SSH client's window width has no upper bound | Fixed |
 | S6-4 | Low | `SHOW EDITOR` shows the host editor's command and scratch directory to every user | Fixed |
 | S6-5 | Info | `vax.messages.cause` adds Go error text, host paths included, to messages at every terminal | Accepted, with a warning |
-| S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Open, guidance |
+| S6-6 | Low | The permission check at start examines modes only, and omits some files outside the root | Fixed |
 | S6-7 | Low | On Windows the checks of modes and of the root account have no effect | Open, guidance |
 | S6-8 | Medium | The web server limits neither its page connections nor the time of a reply | Open, guidance |
 | S6-9 | Low | The command histories keep passwords that are given on a command line | Fixed |
@@ -2558,7 +2585,7 @@ start while the key is true (`cmd/govax/warnings.go`), so the choice is
 not made by accident. No probe of the text at a remote terminal was
 written.
 
-**S6-6. The limits of the permission check (Low, open, guidance).**
+**S6-6. The limits of the permission check (Low, fixed 2026-12-28).**
 `checkHostModes` (`cmd/govax/hostmodes.go`) examines the mode bits of
 each place. It does not examine the owner of a file, or the directory
 that holds a container outside the root, where another account that
@@ -2575,6 +2602,24 @@ another host account can write gives that account the host user's
 files. The guide now states these limits in [section 4.3](#43-permission-checks-at-start).
 *Recommendation:* add those four places to the check, and report a
 file whose owner is not the host user.
+*Fixed:* the probe started a headless system whose startup procedure
+was a host file of mode 0666 in a directory of mode 0777, outside the
+root. The procedure ran as SYSTEM and the start reported nothing. The
+check now covers the 4 places (`multiuserHostFiles`,
+`multiuserHostTrees`). It reports a place that belongs to another host
+account (`%GOVAX-W-HOSTOWNER`). It also reports each directory above a
+place that lets another account replace what the directory holds
+(`%GOVAX-W-HOSTDIR`), which answers the container of mode 0600 in a
+directory that others can write. The owner is read through a new leaf
+package, `internal/hostowner`.
+
+The work found one more exposure of the same kind. A printer with no
+`vax.printer.*.queue` key keeps its files in a directory with a known
+name in the temporary directory of the host, and `MkdirAll` accepts a
+directory that another account made there first. `hostprint` now puts
+no file in a queue directory that belongs to another account
+(`ErrQueueOwner`), and the job fails as any job does whose host file
+can't be written.
 
 **S6-7. Windows hosts (Low, open, guidance).** Survey 1 listed Windows
 hosts as not examined. This survey read the checks, and did not run
@@ -2706,6 +2751,7 @@ The findings as they were worked:
 | S6-1 | 2026-12-28 | OPCOM replaces the control characters of every message (`corevms/opcom.go`, `opcomLines`); the headless log indents each line of an event after the first (`cmd/govax/headless.go`, `logText`); a reported username is one word (`breakin.SafeUsername`) | multitest's `TestSecurity6OperatorText`, `TestSecurity6OperatorLog`, `TestSecurity6HeadlessLog`; corevms's `TestOpcomLines`, `TestSndopr_controlCharacters`; cmd/govax's `TestLogText`, `TestEventLogLines`; breakin's `TestSafeUsername`, `TestCheckSafeUsername` |
 | S6-9 | 2026-12-28 | The history files leave out a command with a `/PASSWORD` value and every INQUIRE reply (`cmd/govax/history.go`, `holdsPassword`, `historyRecall.AddReply`; `dclshell/recall.go`, `ReplyRecall`) | cmd/govax's `TestSecurity6HistoryPasswords`, `TestSecurity6HistoryFileCleaned`, `TestHoldsPassword` |
 | S6-5 | 2026-12-28 | Accepted. A system that listens warns at its start while `vax.messages.cause` is true (`cmd/govax/warnings.go`, `%GOVAX-W-CAUSEOPEN`) | cmd/govax's `TestStartWarnings` |
+| S6-6 | 2026-12-28 | The check at start covers the vault directory, the print queue directories, a host page file, and a host startup procedure; it reports another account's place (`%GOVAX-W-HOSTOWNER`) and a directory above a place that others may write (`%GOVAX-W-HOSTDIR`) (`cmd/govax/hostmodes.go`, `internal/hostowner`); a print queue directory of another account's is refused (`hostprint/names.go`) | cmd/govax's `TestSecurity6StartupProcedureMode`, `TestCheckHostDirectories`, `TestCheckHostOwners`, `TestHostModeTrees`, `TestHostStartupProcedure`, `TestPrintQueueDirectories`; hostowner's `TestOther`; hostprint's `TestQueueOwner` |
 | S6-3 | 2026-12-28 | A window held to 511 by 255 in the SSH listener (`sshline/server.go`, `windowSize`) and at every terminal (`corevms/termchars.go`, `boundSize`) | sshline's `TestSecurity6WindowSize`, `TestSecurity6WindowSizeAtLogin`, corevms's `TestChars_resize` |
 
 ---
