@@ -372,7 +372,7 @@ func (env *Environment) abandonShimCall(call *shimCall) {
 // surviving frame is fp).
 func (env *Environment) abandonShimCallsBelow(fp uint32) {
 	p := env.Process
-	mode := env.cpu.PSL().CurMod()
+	mode := env.callerMode()
 
 	for n := len(p.shimCalls); n > 0; n-- {
 		call := p.shimCalls[n-1]

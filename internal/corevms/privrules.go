@@ -579,9 +579,17 @@ func (env *Environment) holdsPrivilege(r *PrivilegeRule) bool {
 
 // callerMode is the access mode a service's caller is in: the CPU's
 // current mode, or user mode for a process built in Go with no CPU.
+//
+// Every read of the mode in this package's services comes through here,
+// so that the census can find the reads that DCL's own Go reaches
+// (modecensus.go).
 func (env *Environment) callerMode() registers.AccessMode {
 	if env.cpu == nil {
 		return registers.User
+	}
+
+	if modeCensus != nil {
+		modeCensus(env)
 	}
 
 	return env.cpu.PSL().CurMod()

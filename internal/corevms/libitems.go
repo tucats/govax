@@ -136,7 +136,7 @@ func (env *Environment) QueueItem(q QueueQuery, code uint16) (Item, uint32) {
 		return Item{}, jbcInvItmCod
 	}
 
-	info, st := env.queueInformation(env.quiContextFor(env.cpu.PSL().CurMod()), q)
+	info, st := env.queueInformation(env.quiContextFor(env.callerMode()), q)
 	if st != jbcNormal {
 		return Item{}, st
 	}

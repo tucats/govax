@@ -167,7 +167,7 @@ func lockErrorStatus(err error) uint32 {
 func (env *Environment) enqueue(argv []uint32) (uint32, *enqRequest) {
 	efn, lkmode, lksb, flags := optArg(argv, 0), optArg(argv, 1), optArg(argv, 2), optArg(argv, 3)
 	resnam, parid := optArg(argv, 4), optArg(argv, 5)
-	caller := uint32(env.cpu.PSL().CurMod())
+	caller := uint32(env.callerMode())
 
 	req := &enqRequest{
 		env: env, lksb: lksb, efn: efn,
@@ -349,7 +349,7 @@ func (env *Environment) waitOnLock(req *enqRequest) error {
 // granted because this one went, complete in their owners' processes.
 func serviceSysDeq(env *Environment, argv []uint32) (uint32, error) {
 	lkid, valblk, flags := optArg(argv, 0), optArg(argv, 1), optArg(argv, 3)
-	mode := max(optArg(argv, 2)&3, uint32(env.cpu.PSL().CurMod()))
+	mode := max(optArg(argv, 2)&3, uint32(env.callerMode()))
 	owner := lck.Owner(env.Process.PID)
 
 	if flags&lckDeqAll != 0 {

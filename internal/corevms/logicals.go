@@ -104,7 +104,7 @@ func lnmName(env *Environment, desc uint32) (string, uint32) {
 // ptr, or the caller's mode when ptr is 0.
 func (env *Environment) lnmMode(ptr uint32) (lnm.Mode, uint32) {
 	if ptr == 0 {
-		return lnm.Mode(env.cpu.PSL().CurMod()), 0
+		return lnm.Mode(env.callerMode()), 0
 	}
 
 	b, err := env.mem.LoadByte(env.cpu, ptr)
@@ -281,7 +281,7 @@ func (env *Environment) lnmWritable(tabnam string) uint32 {
 
 // maximizedMode is the less privileged of mode and the caller's mode.
 func (env *Environment) maximizedMode(mode uint32) lnm.Mode {
-	return lnm.Mode(max(mode&3, uint32(env.cpu.PSL().CurMod())))
+	return lnm.Mode(max(mode&3, uint32(env.callerMode())))
 }
 
 // lnmAttr reads a longword attribute mask passed by reference (0 when

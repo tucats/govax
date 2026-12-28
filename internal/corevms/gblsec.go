@@ -667,7 +667,7 @@ func (env *Environment) readSectionArgs(argv []uint32) (sectionArgs, uint32) {
 	a := sectionArgs{
 		inadr:  optArg(argv, 0),
 		retadr: optArg(argv, 1),
-		mode:   max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod()),
+		mode:   max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode()),
 		flags:  optArg(argv, 3),
 		relpag: optArg(argv, 6),
 	}
@@ -896,7 +896,7 @@ func (env *Environment) createPrivateSection(argv []uint32) (uint32, error) {
 	a := sectionArgs{
 		inadr:  optArg(argv, 0),
 		retadr: optArg(argv, 1),
-		mode:   max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod()),
+		mode:   max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode()),
 		flags:  optArg(argv, 3),
 		pfc:    optArg(argv, 11),
 	}

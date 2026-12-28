@@ -188,6 +188,7 @@ var hostAccessReasons = map[string]string{
 	"termscript/reels.go:copyReel":               "a probe's TAPEs: a fixture or a fetched reel copied, as govax probe's operator's probe file says",
 	"termscript/reels.go:writeReel":              "a probe's TAPEs: a reel's copy written where the probe file says, by govax probe or a test",
 	"termscript/reels.go:makeDisk":               "a probe's DISKs: the run's own disks made beside its exchange, before anything boots, by govax probe or a test",
+	"corevms/modecensus.go:newModeCensus":        "a developer's census of mode reads (Phase 210): the file that GOVAX_MODE_CENSUS names, the host user's own, appended to while tests run; no VAX program names it",
 	"jobqueue/file.go:Load":                      "the queue database, vax.queue.file",
 	"jobqueue/file.go:LockManager":               "the queue manager's lock beside the queue database",
 	"uaf/file.go:Load":                           "the authorization file, vax.authorization.file",

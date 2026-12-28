@@ -117,7 +117,7 @@ var callerModeServices = map[string]bool{
 // that the service may be called from those two modes).
 func serviceSysDclcmh(env *Environment, argv []uint32) (uint32, error) {
 	addres, prvhnd, typ := optArg(argv, 0), optArg(argv, 1), optArg(argv, 2)
-	mode := env.cpu.PSL().CurMod()
+	mode := env.callerMode()
 
 	if mode < registers.Supervisor {
 		return ssIvSsRq, nil
@@ -157,7 +157,7 @@ func (env *Environment) ChangeModeHandler(mode registers.AccessMode) uint32 {
 // failure exceptions for the caller's access mode, returning SS$_WASSET
 // if they were enabled before the call and SS$_WASCLR if not.
 func serviceSysSetsfm(env *Environment, argv []uint32) (uint32, error) {
-	bit := &env.Process.failureExceptions[env.cpu.PSL().CurMod()]
+	bit := &env.Process.failureExceptions[env.callerMode()]
 
 	status := ssWasClrStatus
 	if *bit {

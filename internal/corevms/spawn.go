@@ -210,7 +210,7 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 		hasEventFlag:  req.HasEventFlag,
 		ast:           req.AST,
 		astParam:      req.ASTParameter,
-		astMode:       uint32(env.cpu.PSL().CurMod()),
+		astMode:       uint32(env.callerMode()),
 		notify:        req.Flags&cliNotify != 0 && req.Flags&cliNoWait != 0,
 	}
 

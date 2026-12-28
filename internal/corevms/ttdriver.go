@@ -987,7 +987,7 @@ func charsFrom(c iodev.TerminalChars, data []byte) iodev.TerminalChars {
 // It enables a one-shot AST for the next CTRL/C or CTRL/Y typed (key),
 // replacing any this channel enabled before (ctrlast.go).
 func (env *Environment) ttAttentionAST(req *ioRequest, key byte) (ioStatus, uint32) {
-	mode := max(req.p[2]&3, uint32(env.cpu.PSL().CurMod()))
+	mode := max(req.p[2]&3, uint32(env.callerMode()))
 	env.armAttentionAST(key, req.channel, req.p[0], req.p[1], mode)
 
 	return ioStatus{status: ssNormal}, 0

@@ -414,7 +414,7 @@ var ssNoPriv = vmsdef.Symbols["SS$_NOPRIV"]
 func serviceSysAdjstk(env *Environment, argv []uint32) (uint32, error) {
 	acmode, adjust, newadr := optArg(argv, 0), int16(optArg(argv, 1)), optArg(argv, 2)
 
-	curMod := uint32(env.cpu.PSL().CurMod())
+	curMod := uint32(env.callerMode())
 	mode := max(acmode&3, curMod)
 
 	if mode == curMod {

@@ -232,7 +232,7 @@ func (env *Environment) rmsCompletion(name string, argv []uint32, r0 uint32) {
 	block := argv[0]
 	pending := env.ImageData(pendingRMSKey{}, func() any { return map[uint32]rmsRoutines{} }).(map[uint32]rmsRoutines)
 
-	routines := rmsRoutines{err: optArg(argv, 1), suc: optArg(argv, 2), mode: uint32(env.cpu.PSL().CurMod())}
+	routines := rmsRoutines{err: optArg(argv, 1), suc: optArg(argv, 2), mode: uint32(env.callerMode())}
 
 	if name == "SYS$WAIT" {
 		var ok bool

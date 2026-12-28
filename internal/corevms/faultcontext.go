@@ -95,7 +95,7 @@ func (f *FaultContext) leave() {
 		}
 	}
 
-	mode := f.env.cpu.PSL().CurMod()
+	mode := f.env.callerMode()
 
 	for n := len(p.shimCalls); n > 0; n-- {
 		call := p.shimCalls[n-1]

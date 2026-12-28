@@ -143,7 +143,7 @@ func serviceSysSndopr(env *Environment, argv []uint32) (uint32, error) {
 
 	if number := optArg(argv, 1) & 0xFFFF; number != 0 {
 		c, found := env.findChannel(number)
-		if !found || c.Mode < uint32(env.cpu.PSL().CurMod()) {
+		if !found || c.Mode < uint32(env.callerMode()) {
 			return ssNoPriv, nil
 		}
 
@@ -561,7 +561,7 @@ func (env *Environment) breakthrough(argv []uint32) (uint32, error) {
 	}
 
 	if astadr != 0 {
-		env.queueAST(astadr, astprm, uint32(env.cpu.PSL().CurMod()))
+		env.queueAST(astadr, astprm, uint32(env.callerMode()))
 	}
 
 	return ssNormal, nil

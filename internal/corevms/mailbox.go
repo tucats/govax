@@ -242,7 +242,7 @@ func (sys *System) removeStaleMailboxes() {
 func serviceSysCrembx(env *Environment, argv []uint32) (uint32, error) {
 	prmflg, chanAdr := byte(optArg(argv, 0)), optArg(argv, 1)
 	maxmsg, bufquo, promsk := optArg(argv, 2), optArg(argv, 3), optArg(argv, 4)
-	mode := max(optArg(argv, 5)&3, uint32(env.cpu.PSL().CurMod()))
+	mode := max(optArg(argv, 5)&3, uint32(env.callerMode()))
 	lognam := optArg(argv, 6)
 
 	if prmflg > 1 {
@@ -424,7 +424,7 @@ func serviceSysDelmbx(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	c, found := env.findChannel(number)
-	if !found || c.Mode < uint32(env.cpu.PSL().CurMod()) {
+	if !found || c.Mode < uint32(env.callerMode()) {
 		return ssNoPriv, nil
 	}
 

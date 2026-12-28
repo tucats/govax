@@ -206,7 +206,7 @@ func serviceSysCretva(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	retadr := optArg(argv, 1)
-	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod())
+	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode())
 
 	// A P1 range the table area can't hold is SS$_VASFULL with nothing
 	// created (spaceHolds); otherwise the pages are created one at a
@@ -300,7 +300,7 @@ func serviceSysDeltva(env *Environment, argv []uint32) (uint32, error) {
 		return ssAccVio, nil
 	}
 
-	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod())
+	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode())
 	status, done := env.deletePages(r.pages(), mode)
 
 	if !env.storeRetadr(optArg(argv, 1), done) {
@@ -370,7 +370,7 @@ const p1Base = 0x40000000
 // SS$_ACCVIO if retadr can't be written.
 func serviceSysCntreg(env *Environment, argv []uint32) (uint32, error) {
 	pagcnt, retadr := optArg(argv, 0), optArg(argv, 1)
-	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod())
+	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode())
 
 	var pages []uint32
 

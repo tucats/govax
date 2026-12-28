@@ -313,7 +313,7 @@ func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 	}
 
 	c, found := env.findChannel(number)
-	if !found || c.Mode < uint32(env.cpu.PSL().CurMod()) {
+	if !found || c.Mode < uint32(env.callerMode()) {
 		return reject(ssNoPriv)
 	}
 
@@ -331,7 +331,7 @@ func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 		iosb:      iosb,
 		astadr:    astadr,
 		astprm:    astprm,
-		mode:      uint32(env.cpu.PSL().CurMod()),
+		mode:      uint32(env.callerMode()),
 		owner:     env,
 		boost:     ioBoost(c.Device, function&ioFunctionCodeMask),
 	}
@@ -493,7 +493,7 @@ func serviceSysCancel(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	c, found := env.findChannel(number)
-	if !found || c.Mode < uint32(env.cpu.PSL().CurMod()) {
+	if !found || c.Mode < uint32(env.callerMode()) {
 		return ssNoPriv, nil
 	}
 

@@ -143,7 +143,7 @@ func serviceSysAssign(env *Environment, argv []uint32) (uint32, error) {
 		flags = argv[4]
 	}
 
-	c := env.newChannel(name, dp, max(optArg(argv, 2)&3, uint32(env.cpu.PSL().CurMod())))
+	c := env.newChannel(name, dp, max(optArg(argv, 2)&3, uint32(env.callerMode())))
 	c.Mailbox, c.Flags = mbx, flags
 	_ = env.mem.StoreWord(env.cpu, argv[1], c.Number)
 
@@ -238,7 +238,7 @@ func serviceSysAlloc(env *Environment, argv []uint32) (uint32, error) {
 		return ssIvLogNam, nil
 	}
 
-	dp, status := env.allocateDevice(name, flags&allocGeneric != 0, max(acmode&3, uint32(env.cpu.PSL().CurMod())))
+	dp, status := env.allocateDevice(name, flags&allocGeneric != 0, max(acmode&3, uint32(env.callerMode())))
 	if dp == nil {
 		return status, nil
 	}
@@ -417,7 +417,7 @@ func (env *Environment) genericDevice(typeName string) (*iodev.Device, uint32) {
 // release, and the call succeeds.
 func serviceSysDalloc(env *Environment, argv []uint32) (uint32, error) {
 	devnam := optArg(argv, 0)
-	mode := max(optArg(argv, 1)&3, uint32(env.cpu.PSL().CurMod()))
+	mode := max(optArg(argv, 1)&3, uint32(env.callerMode()))
 
 	if devnam == 0 {
 		env.deallocateAll(mode)
@@ -516,7 +516,7 @@ func serviceSysDassgn(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	c, found := env.findChannel(number)
-	if !found || c.Mode < uint32(env.cpu.PSL().CurMod()) {
+	if !found || c.Mode < uint32(env.callerMode()) {
 		return ssNoPriv, nil
 	}
 
@@ -690,7 +690,7 @@ func (env *Environment) assignFileChannel(device string, f *rms.ACPFile) (uint16
 		return 0, ssIvDevNam
 	}
 
-	c := env.newChannel(device, dp, uint32(env.cpu.PSL().CurMod()))
+	c := env.newChannel(device, dp, uint32(env.callerMode()))
 	c.acp = f
 
 	return c.Number, ssNormal

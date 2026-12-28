@@ -198,7 +198,7 @@ func namespace(l *lck.Lock) uint32 {
 // lockAccess reports whether the caller may look at lock l, or the
 // status why not (see this file's opening comment).
 func (env *Environment) lockAccess(l *lck.Lock) uint32 {
-	caller := uint32(env.cpu.PSL().CurMod())
+	caller := uint32(env.callerMode())
 	p := env.Process
 
 	if caller > uint32(l.AccessMode) {
@@ -255,7 +255,7 @@ func serviceSysGetlki(env *Environment, argv []uint32) (uint32, error) {
 	env.postFlag(efn, sched.ClassIOCompletion)
 
 	if astadr != 0 {
-		env.queueAST(astadr, astprm, uint32(env.cpu.PSL().CurMod()))
+		env.queueAST(astadr, astprm, uint32(env.callerMode()))
 	}
 
 	return status, nil

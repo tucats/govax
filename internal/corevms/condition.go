@@ -1327,7 +1327,7 @@ func (env *Environment) exitForCondition(d *conditionDispatch, cond uint32) (uin
 // is changed), or SS$_BADPARAM for a vector number other than 0-2.
 func serviceSysSetexv(env *Environment, argv []uint32) (uint32, error) {
 	vector, address, prvhnd := optArg(argv, 0), optArg(argv, 1), optArg(argv, 3)
-	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod())
+	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode())
 
 	if vector > vectorLastChance {
 		return ssBadParam, nil

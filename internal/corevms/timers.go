@@ -169,7 +169,7 @@ func serviceSysSetimr(env *Environment, argv []uint32) (uint32, error) {
 		expiry: expiry,
 		efn:    efn,
 		reqidt: reqidt,
-		mode:   uint32(env.cpu.PSL().CurMod()),
+		mode:   uint32(env.callerMode()),
 		astadr: astadr,
 	})
 
@@ -183,7 +183,7 @@ func serviceSysSetimr(env *Environment, argv []uint32) (uint32, error) {
 // timer requests to $CANTIM; $CANWAK cancels those. It always succeeds.
 func serviceSysCantim(env *Environment, argv []uint32) (uint32, error) {
 	reqidt := optArg(argv, 0)
-	mode := max(optArg(argv, 1)&3, uint32(env.cpu.PSL().CurMod()))
+	mode := max(optArg(argv, 1)&3, uint32(env.callerMode()))
 
 	remaining := env.timers[:0]
 

@@ -1322,7 +1322,7 @@ func serviceSysGetqui(env *Environment, argv []uint32) (uint32, error) {
 	default:
 		var info QueueInfo
 
-		info, status = env.queueInformation(env.quiContextFor(env.cpu.PSL().CurMod()), q)
+		info, status = env.queueInformation(env.quiContextFor(env.callerMode()), q)
 
 		if status == jbcNormal {
 			for _, e := range outputs {
@@ -1343,7 +1343,7 @@ func serviceSysGetqui(env *Environment, argv []uint32) (uint32, error) {
 	env.postFlag(efn, sched.ClassIOCompletion)
 
 	if astadr != 0 {
-		env.queueAST(astadr, astprm, uint32(env.cpu.PSL().CurMod()))
+		env.queueAST(astadr, astprm, uint32(env.callerMode()))
 	}
 
 	return r0, nil

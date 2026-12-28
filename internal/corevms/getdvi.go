@@ -737,7 +737,7 @@ func serviceSysGetdvi(env *Environment, argv []uint32) (uint32, error) {
 	env.postFlag(efn, sched.ClassIOCompletion)
 
 	if astadr != 0 {
-		env.queueAST(astadr, astprm, uint32(env.cpu.PSL().CurMod()))
+		env.queueAST(astadr, astprm, uint32(env.callerMode()))
 	}
 
 	return status, nil
@@ -761,7 +761,7 @@ func (env *Environment) dviTarget(chanNum, devnam uint32) (*iodev.Device, uint32
 			return nil, ssIvChan
 		}
 
-		if c.Mode < uint32(env.cpu.PSL().CurMod()) {
+		if c.Mode < uint32(env.callerMode()) {
 			return nil, ssNoPriv
 		}
 

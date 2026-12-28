@@ -26,7 +26,7 @@ func serviceSysExpreg(env *Environment, argv []uint32) (uint32, error) {
 		return vmsdef.Symbols["SS$_ILLPAGCNT"], nil
 	}
 
-	curMod := uint32(env.cpu.PSL().CurMod())
+	curMod := uint32(env.callerMode())
 	if mode < curMod {
 		mode = curMod
 	}

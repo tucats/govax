@@ -949,7 +949,7 @@ func (env *Environment) syncJob(r *sjcRequest, efn, iosb, astadr, astprm uint32)
 	}
 
 	w = &syncWait{env: env, entry: found, since: since, efn: efn, iosb: iosb,
-		astadr: astadr, astprm: astprm, mode: uint32(env.cpu.PSL().CurMod())}
+		astadr: astadr, astprm: astprm, mode: uint32(env.callerMode())}
 	env.System.syncWaits = append(env.System.syncWaits, w)
 
 	return 0, w
@@ -1078,7 +1078,7 @@ func serviceSysSndjbc(env *Environment, argv []uint32, wait bool) (uint32, error
 	env.postFlag(efn, sched.ClassIOCompletion)
 
 	if astadr != 0 {
-		env.queueAST(astadr, astprm, uint32(env.cpu.PSL().CurMod()))
+		env.queueAST(astadr, astprm, uint32(env.callerMode()))
 	}
 
 	return r0, nil

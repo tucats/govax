@@ -761,7 +761,7 @@ func (env *Environment) raiseP0Mark(addr uint32) {
 // a file accessed read-only is SS$_NOWRT.
 func (env *Environment) fileSectionChannel(chanNumber, flags uint32) (*rms.ACPFile, uint32) {
 	c, ok := env.findChannel(chanNumber)
-	if !ok || c.Mode < uint32(env.cpu.PSL().CurMod()) {
+	if !ok || c.Mode < uint32(env.callerMode()) {
 		return nil, ssNoPriv
 	}
 
@@ -836,7 +836,7 @@ func fileSectionSize(f *rms.ACPFile, vbn, pagcnt uint32) (uint32, uint32, uint32
 func serviceSysUpdsec(env *Environment, argv []uint32) (uint32, error) {
 	retadr, updflg := optArg(argv, 1), optArg(argv, 3)
 	efn, iosb, astadr, astprm := optArg(argv, 4), optArg(argv, 5), optArg(argv, 6), optArg(argv, 7)
-	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod())
+	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode())
 
 	fail := func(st uint32) (uint32, error) {
 		_ = env.storeRetadr(retadr, nil)
@@ -910,7 +910,7 @@ func serviceSysUpdsec(env *Environment, argv []uint32) (uint32, error) {
 	env.postFlag(efn, sched.ClassIOCompletion)
 
 	if astadr != 0 && status == ssNormal {
-		env.queueAST(astadr, astprm, uint32(env.cpu.PSL().CurMod()))
+		env.queueAST(astadr, astprm, uint32(env.callerMode()))
 	}
 
 	return status, nil

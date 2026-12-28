@@ -558,7 +558,7 @@ func serviceSysClrast(env *Environment, _ []uint32) (uint32, error) {
 // happen.
 func serviceSysDclast(env *Environment, argv []uint32) (uint32, error) {
 	astadr, astprm := optArg(argv, 0), optArg(argv, 1)
-	mode := max(optArg(argv, 2)&3, uint32(env.cpu.PSL().CurMod()))
+	mode := max(optArg(argv, 2)&3, uint32(env.callerMode()))
 
 	env.queueAST(astadr, astprm, mode)
 
@@ -576,7 +576,7 @@ func serviceSysDclast(env *Environment, argv []uint32) (uint32, error) {
 // protects a critical section — code that shares data with its AST
 // routines — from being interrupted.
 func serviceSysSetast(env *Environment, argv []uint32) (uint32, error) {
-	mode := env.cpu.PSL().CurMod()
+	mode := env.callerMode()
 	p := env.Process
 
 	was := p.ast.enabled[mode]

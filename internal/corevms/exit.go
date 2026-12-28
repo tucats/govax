@@ -113,7 +113,7 @@ const (
 // link SS$_ACCVIO.
 func serviceSysDclexh(env *Environment, argv []uint32) (uint32, error) {
 	desblk := optArg(argv, 0)
-	mode := env.cpu.PSL().CurMod()
+	mode := env.callerMode()
 
 	if mode == registers.Kernel {
 		return ssIvSsRq, nil
@@ -151,7 +151,7 @@ func serviceSysDclexh(env *Environment, argv []uint32) (uint32, error) {
 // for the mode is removed. Kernel mode is SS$_IVSSRQ, as for $DCLEXH.
 func serviceSysCanexh(env *Environment, argv []uint32) (uint32, error) {
 	desblk := optArg(argv, 0)
-	mode := env.cpu.PSL().CurMod()
+	mode := env.callerMode()
 
 	if mode == registers.Kernel {
 		return ssIvSsRq, nil
@@ -235,7 +235,7 @@ func serviceSysExit(env *Environment, argv []uint32) (uint32, error) {
 
 	p.exiting = true
 
-	list := &p.exitHandlers[env.cpu.PSL().CurMod()]
+	list := &p.exitHandlers[env.callerMode()]
 
 	for len(*list) > 0 {
 		desblk := (*list)[len(*list)-1]

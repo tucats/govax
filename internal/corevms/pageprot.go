@@ -88,7 +88,7 @@ func serviceSysSetprt(env *Environment, argv []uint32) (uint32, error) {
 		prot = prtKR
 	}
 
-	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod())
+	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode())
 	status := uint32(ssNormal)
 	previous := vm.Protection(0)
 
@@ -246,7 +246,7 @@ func (env *Environment) lockPages(argv []uint32, kind paging.Locks, lock bool) (
 		*locks = pageLocks{}
 	}
 
-	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.cpu.PSL().CurMod())
+	mode := max(registers.AccessMode(optArg(argv, 2)&3), env.callerMode())
 	status := uint32(ssNormal)
 	anySet, anyClear := false, false
 
