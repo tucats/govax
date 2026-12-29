@@ -5,14 +5,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/tucats/govax/internal/anldisk/damage"
 	"github.com/tucats/ods2/vmstime"
 )
 
@@ -102,10 +100,7 @@ func TestUsageOracle(t *testing.T) {
 		t.Fatalf("%d records read from the dump, want VMS's 62", len(want))
 	}
 
-	path := filepath.Join(t.TempDir(), "probe.dsk")
-	if err := damage.BuildProbeVolume(0, path, nil); err != nil {
-		t.Fatal(err)
-	}
+	path := judgedVolume(t, 0)
 
 	at, _ := vmstime.ParseVMSTime("10-DEC-2026 21:02:33.43")
 	got := analyze(t, path).Usage(at)

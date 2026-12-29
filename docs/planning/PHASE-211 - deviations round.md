@@ -243,8 +243,9 @@ Decisions that follow from the answers:
    (done 2026-12-28)
 5. **Printers.** A Go utility's `/OUTPUT` to a printer (done
    2026-12-28); the trailer page's Qualifiers line as P63 has it (not
-   done: one case doesn't give the rule, so it goes to the held
-   printing probe, subtask 17).
+   done then: one case doesn't give the rule, so it went to the
+   printing probe, subtask 18a; done 2026-12-29 with that probe's
+   answers, subtask 18b).
 6. **`COPY SYS$INPUT file` in a procedure.** (done 2026-12-28)
 7. **A login's working set** raised to PQL_M's minimums, as `$CREPRC`
    raises a quota below them. The tests and documents that show a
@@ -298,7 +299,8 @@ Decisions that follow from the answers:
     the old file is in the new one or in DEVIATIONS-RESOLVED.md).
     (done 2026-12-29)
 20. **The close-out**: DEVIATIONS.md's figures, PLAN.md's summary,
-    CLAUDE.md, and the documents that the fixes touched.
+    CLAUDE.md, and the documents that the fixes touched. (done
+    2026-12-29)
 
 ## The review (subtask 16, 2026-12-28)
 
@@ -552,10 +554,30 @@ FLAKY-TESTS.md.
 
 ## Documents updated
 
-To be filled in as subtasks finish. Expected: DEVIATIONS.md and
-DEVIATIONS-RESOLVED.md in every subtask; USERS-GUIDE.md and the help
-library for subtasks 4 to 8 and 15; VAX-VMS-INTERNALS.md for subtask 3,
-if it describes an exception's new PSL, and for subtask 7.
+- `docs/DEVIATIONS.md` and `planning/DEVIATIONS-RESOLVED.md`, in every
+  subtask, and DEVIATIONS.md rewritten in sections by subject (subtask
+  19).
+- `docs/USERS-GUIDE.md`: OPEN and READ of a mailbox, `/OUTPUT` to a
+  printer, COPY from SYS$INPUT and `/ALLOCATION`, the working set that
+  a login gets, MOUNT's refusal of a second volume with a mounted
+  label, DISALLOW's message, the lexical functions, DUMP's pages, SET
+  PASSWORD's checks, and the separation pages of a print job.
+- The help library (`internal/bootdata/files/help`): eleven topics,
+  the same commands.
+- `docs/VAX-VMS-INTERNALS.md`: an exception's new PSL, and a login's
+  working set.
+- `docs/MACRO32-MANUAL.md`: the encodings that `testdata/mar211`
+  settled.
+- `docs/SCRIPTING.md`: a probe's PRINTER line, a host file for the
+  pages that a line printer is sent, and what else the probes needed
+  of `govax probe`.
+- `docs/SECURITY.md`: the password checks beside VMS's, and DCL's
+  answers to a change mode trap that it didn't ask for.
+- `planning/PLAN.md`: the index, the summary, and six candidate
+  phases.
+- `CLAUDE.md`: the phase, the candidates, and the kept volumes of the
+  Phase 163 probe.
+- Each probe's `README.md`, with the run at the VAX and its answers.
 
 ## Progress log
 
@@ -1735,34 +1757,101 @@ if it describes an exception's new PSL, and for subtask 7.
   DEVIATIONS.md's [Phase 161] has the marks and what is unconfirmed
   still.
 
+- **2026-12-29, the third sitting: `fil211c`'s answers, and ods2's
+  directory blocks.** All nineteen cases passed at the VAX.
+  - **A directory file's blocks** (D11 to D41). `fil211b`'s reading was
+    wrong in one thing. The probes dump the directory when its end of
+    file moves, and with entries of seven sizes it moved when a block's
+    entries no longer fit: VMS doesn't start a block early. A block
+    takes every entry that fits. The directory's last block, when one
+    doesn't fit, is split at three quarters: beside the last name's
+    record that starts below byte 384, after it when the new entry
+    goes after it, and before it otherwise. Any other block is split in
+    half. Entries of 18, 24, 26, 38, 52, 60, 70, and 94 bytes made in
+    order leave 22, 16, 15, 11, 8, 7, 6, and 5 to a block; made in the
+    opposite order, the first split leaves the same; a name given
+    versions until its block is full leaves the names whose records
+    end below the mark (D31, D32).
+  - **ods2** follows it, in v0.1.48, tagged and pushed with the
+    author's word: `volume/directory.go`'s
+    `splitDirectoryBlockAt`, with tests that hold the blocks to VMS's
+    after each file (`TestDirectoryLastBlockInOrder`, `...Split`,
+    `...Versions`, `...Front`). govax's blocks are VMS's at every dump
+    of `fil211`'s R01, `fil211b`'s D01 to D04, and `fil211c`'s
+    thirteen D cases, and the five entries left the oracles' lists of
+    differences. The first try, a block started early by a name after
+    every other, gave the right blocks at the end and the wrong end of
+    file between: the oracle's dumps caught it.
+  - **File numbers.** From D12 on, the D cases' files have other
+    numbers on VMS: govax gives a new file the lowest free number, and
+    VMS, after a case's files were deleted, gave the next case's first
+    three files 17 to 19 and the rest 52 and up, through ten cases. A
+    cache of deleted files' numbers would explain it. No probe asks, so
+    the oracle compares the directory's blocks with the numbers masked
+    (`fil211cMaskFileIDs`).
+  - **Where each file goes** (W03 to W06). A file that needn't be
+    contiguous takes the first free blocks in pieces, by CREATE/FDL or
+    by COPY: the 116th of 300 is in two, around the second home block.
+    ods2 gives every request the first free run that holds it; W03 and
+    W04 are on `fil211cDifferences`. With clusters of 3 blocks the
+    cache is a tenth made up to whole clusters, and 260 files are where
+    govax's are (W05). A deleted file's blocks are taken by the next
+    file that fits, and a dismount changes nothing: W06 is govax's.
+  - **The checker's volumes.** The full run found that
+    `internal/anldisk`'s oracles rebuilt the Phase 163 probe's volumes
+    and held them to VMS's log, which names blocks: with a directory's
+    blocks split as VMS's, the holes that MANY.DAT's extents take moved
+    by a block. The five volumes that VMS judged are kept now,
+    compressed (`testdata/ana163/volumes`, 32 KB), and the three tests
+    that the log holds read those (`judgedVolume`).
+  - **Decision 8.** The three rules that are left (the kind of request,
+    the extent cache, file numbers) each need state or an argument that
+    ods2 doesn't have, a sweep of rms's twelve callers of `Extend`, and
+    more probes. They are PLAN.md's candidate phase "Where a file
+    goes", and DEVIATIONS.md's [Phase 113] has the marks.
+
+- **2026-12-29, subtask 20: the close-out.** The phase is done.
+  - **The figures.** DEVIATIONS.md has 136 entries in 5,897 lines,
+    where it began with 140 in 4,864; DEVIATIONS-RESOLVED.md has 121
+    entries, five more. The file is longer by a fifth: Decision 3
+    keeps every item with its mark, and eleven probes' answers are
+    marks too. What is shorter is the list of what is open, the 58
+    lines of "Open items".
+  - **The documents**: PLAN.md's index row and summary, and its
+    candidate "Where a file goes"; CLAUDE.md's paragraph, its list of
+    candidates, and the kept volumes of the Phase 163 probe;
+    "Documents updated" above.
+  - **Subtask 5's second half**, the trailer page's Qualifiers line,
+    was `prt211`'s to answer, and is marked done with it.
+  - **The full suite** ran twice with ods2's change. The first run
+    failed in one package, `internal/anldisk`, for the reason above
+    (the checker's volumes). The second, with the kept volumes and
+    ods2 v0.1.48 pinned, passed in all 134 packages that have tests.
+    No test failed that passes alone, so FLAKY-TESTS.md has nothing
+    new.
+
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 19 are done, and subtask 5's first half.
-  The first sitting's three probes were run and answered 2026-12-28.
-  The review ("The review") set the second sitting, four probes
-  (subtasks 17, 17a, 18, and 18a), and all four were run and answered
-  2026-12-29: `testdata/fil211`, `testdata/dcl211b` in two runs,
-  `testdata/tty211`, and `testdata/prt211`. Each has its oracle, with
-  no case of `tty211` or `prt211` listed as differing.
-- DEVIATIONS.md is restructured (subtask 19): its sections are by
-  subject, and "Open items", its first section, is the list of what
-  could be worked next. The third sitting's answers are marks in the
-  entries where they belong, and a line of "Open items" goes when its
-  item closes. Subtask 20, the close-out, follows the third sitting.
-- **The third sitting**, the author's, at the simh VAX, in any order,
-  one at a time. `testdata/fil211b` (a directory file's blocks, and
-  each file's place in a run of files), `testdata/pwd211` (SET
-  PASSWORD's checks with passwords that don't begin with the
-  username), and `testdata/prt211b` (the pages that tell apart the
-  rules that `prt211` left unconfirmed) were run and answered
-  2026-12-29. Still to run: `testdata/fil211c`, the size of a
-  directory block's limit and the extent cache's rules for the files
-  that `fil211b` didn't make.
-
-      go run ./cmd/govax probe --connection simh testdata/fil211c
-
-  What `fil211b` shows of directory blocks and of placement is ods2's
-  to follow, and a new ods2 release needs the author's word.
+- The phase is done: subtasks 1 to 20, and the author's three
+  sittings at the simh VAX, eleven probes. Each probe has its oracle,
+  with its known differences listed, each with its reason.
+- DEVIATIONS.md is in sections by subject, and "Open items", its
+  first section, is the list of what could be worked next: a line of
+  it goes when its item closes. PLAN.md's candidate phases have the
+  six items that the phase found too large for a subtask.
+- Kept by choice, where VMS differs: a password that is a dictionary
+  word with digits before or after it is refused (`pwd211`'s Q08,
+  SECURITY.md's S1-9), and `prt211b`'s J08, below.
+- A directory's blocks are VMS's since ods2 v0.1.48
+  (`splitDirectoryBlockAt`). Where a file goes is PLAN.md's candidate
+  phase: `fil211b`'s W01 and W02 and `fil211c`'s W03 and W04 are listed
+  as differing, and the D cases' file numbers are masked.
+- Unconfirmed after the files probes: the mark of a last block's
+  split, above 380 bytes and at 384 or below; that another block's
+  mark is half its bytes; a new name that sorts just before the record
+  at the mark; the size of the extent cache in extents, a deleted
+  file's blocks when the cache is full, and contiguous best try; the
+  rule for a new file's number after deletions.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.

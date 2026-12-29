@@ -9,6 +9,10 @@
 // ana163-N.orig, to keep as it was when VMS's /REPAIR has changed the
 // other; and testdata/ana163/volumes.txt, what was done to each volume, by
 // file number, for reading VMS's log beside.
+//
+// The volumes of the run that VMS's log records are kept in
+// testdata/ana163/volumes: what this command makes today may be laid out
+// otherwise (README.md).
 package main
 
 import (

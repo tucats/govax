@@ -31,6 +31,11 @@ var ProbeVolumes = []ProbeVolume{
 
 // BuildProbeVolume makes probe volume i at path: the sample volume, then
 // its damage, each step told to log (nil for none).
+//
+// Where the volume's files and directory blocks lie follows the file
+// system's rules of the day. The volumes that VMS judged in the Phase
+// 163 probe are kept in testdata/ana163/volumes for the tests that hold
+// govax to VMS's log, which names blocks.
 func BuildProbeVolume(i int, path string, log func(string, ...any)) error {
 	spec := ProbeVolumes[i]
 	if log == nil {

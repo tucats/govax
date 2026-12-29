@@ -10,6 +10,7 @@ phase doc's A.6 lists the questions it asks.
 | ---- | ------------- |
 | `gen/main.go` | Makes the five volumes (`go run ./testdata/ana163/gen`) |
 | `volumes.txt` | What `gen` did to each volume, by file number (written by `gen`) |
+| `volumes/ana163-N.dsk.gz` | The five volumes as VMS judged them, compressed |
 | `genscript.py` | Writes `ana163.script`; run it after changing it |
 | `ana163.script` | The cases, typed by Phase 143's driver, `testdata/tt143/ttprobe.py` |
 | `vax/ana163.raw` | VMS's bytes, the log of the run (2026-12-10) |
@@ -37,6 +38,15 @@ directory, for one, stops lost files being entered):
 each container to `testdata/disks/` (local only, like every container)
 with a copy, `ana163-N.orig`, kept as it was: VMS's /REPAIR changes the
 `.dsk`.
+
+`volumes/` holds the run's five `.orig` files, each compressed with
+gzip. VMS's log names blocks (the holes that MANY.DAT's extents took,
+the bytes of its retrieval pointers), and those follow from where
+govax's file system put each file and each directory block on the day
+of the run. A volume that `gen` makes later needn't be laid out the
+same, since the file system changes as it comes closer to VMS's. The
+tests that hold govax to the log read these files, and nothing writes
+them again: a new run of the probe needs new volumes and a new log.
 
 ## What the cases do
 

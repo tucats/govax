@@ -400,11 +400,13 @@ func TestFindings(t *testing.T) {
 
 // TestListing checks /LIST's layout against VMS 7.1's
 // (testdata/vms88/vax/disk.lis): title, time, a blank line, then a line
-// per header, the owner in column 111.
+// per header, the owner in column 111. The volume is the Phase 163
+// probe's ANA0 as VMS listed it (judgedVolume), for the line of
+// MANY.DAT's extension header.
 func TestListing(t *testing.T) {
 	t.Parallel()
 
-	r := analyze(t, damaged(t, func(*damage.Volume) error { return nil }))
+	r := analyze(t, judgedVolume(t, 0))
 
 	at, err := vmstime.ParseVMSTime("04-NOV-2026 14:07:24.81")
 	if err != nil {

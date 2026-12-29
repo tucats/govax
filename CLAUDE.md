@@ -393,15 +393,24 @@ the image, whose registers the machine keeps
 doc's "Where things stand" lists what is still
 open. The branch was merged into main 2026-12-28, at the author's word.
 Phase 211 (a deviations round: DEVIATIONS.md read against the code, its
-stale entries marked or moved, eight small fixes where VMS's answer is
-already on record, the lexical functions read against the DCL
-Dictionary, and probes at the simh VAX, `testdata/mar211` and
-`testdata/svc211` first) was planned 2026-12-28; its doc is
-`docs/planning/PHASE-211 - deviations round.md`, with the survey, the
-decisions, the author's answers, and twenty subtasks; run subtask to
-subtask, stopping at the probes' runs.
-PLAN.md's candidate phases (Go commands on an image's footing, the node
-in device names, process quotas charged, a debugger round, origin marks,
+stale entries marked or moved; eight small fixes where VMS's answer was
+already on record, among them an exception's new PSL, DCL's OPEN of a
+mailbox, and a login's working set; the lexical functions read against
+the DCL Dictionary; eleven probes run by the author at the simh VAX in
+three sittings, `testdata/mar211`, `svc211`, `dcl211`, `dcl211b`,
+`fil211`, `fil211b`, `fil211c`, `tty211`, `prt211`, `prt211b`, and
+`pwd211`, each with an oracle that lists its known differences and
+fails when one comes to match (multitest's `probe211`); DISALLOW's
+`%DCL-W-CONFLICT`; the separation pages as VMS's symbiont prints them,
+`internal/symbiont`'s `TestSymbiontPrt211b`; a directory's blocks split
+as VMS splits them, ods2 v0.1.48; DEVIATIONS.md restructured, in
+sections by subject with "Open items" first) was planned 2026-12-28
+and done 2026-12-29; its doc is
+`docs/planning/PHASE-211 - deviations round.md`, its "Where things
+stand" the list of what is unconfirmed still.
+PLAN.md's candidate phases (Go commands on an image's footing, key
+definitions, where a file goes on a volume, the node in device names,
+process quotas charged, a debugger round, origin marks,
 CHECKSUM, foreign mounts, `$INIT_VOL`, security auditing, VMS's virtual
 terminals, SHUTDOWN.COM by hand) are the next ideas.
 Before it came PL/I (Phases
@@ -786,6 +795,9 @@ this is the map.
   /RMS_FILE reports. `internal/anldisk` — ANALYZE/DISK_STRUCTURE's checks and repairs, a
   volume's stages as findings with VMS's ANALDISK messages (Phase 163);
   `anldisk/damage` makes a volume's problems for its tests and probes.
+  The Phase 163 probe's five volumes are kept as VMS judged them
+  (`testdata/ana163/volumes`, the tests' `judgedVolume`): its log names
+  blocks, and a volume built today may be laid out otherwise.
 - `internal/sysvol` — the system volume's contents and manifest.
   `internal/sysdeflib` — the committed FORSYSDEF.TLB and PLIGSYSDEF.TLB it
   carries, written by the sysdef packages' `mkforsysdef` and `mkpligsysdef`.

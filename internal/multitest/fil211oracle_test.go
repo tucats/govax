@@ -36,8 +36,6 @@ func TestFil211Oracle(t *testing.T) {
 // fil211Differences are the cases whose output differs from VMS's, with
 // the reason for each.
 var fil211Differences = map[string]string{
-	"R01": "a directory file's blocks: thirty more entries took VMS 3 more blocks and govax 5, since ods2 " +
-		"splits a full block in half where VMS fills each (DEVIATIONS.md, [Phase 139])",
 	"M02": "MACRO is a Go command, which writes to the process's own output: it doesn't see SYS$OUTPUT " +
 		"defined as a file (PLAN.md's candidate, Go commands on an image's footing). VMS's wrote the " +
 		"error's line to SYS$OUTPUT and the summary to SYS$ERROR",

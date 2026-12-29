@@ -106,6 +106,12 @@ One size of entry can't say what the limit is: room for one more entry
 of the largest size, 94 bytes, fits, and so does three quarters of the
 block. `testdata/fil211c` asks with names of other lengths.
 
+*`testdata/fil211c`'s answer corrects the first of these.* VMS doesn't
+start a block for the ninth entry: the last block takes nine, and the
+tenth splits it, eight and two, at three quarters of the block. D01's
+dump was taken after all thirty files were made, and shows the blocks
+that the splits left. That probe's README has the rule.
+
 **Where each file goes** (W01 and W02). Of the 400 files, VMS put the
 first 118 where govax does in W01, and the first 255 in W02. The index
 file's pieces are govax's in both. Then VMS left free blocks that
@@ -150,8 +156,9 @@ blocks do, and what a dismount leaves. `testdata/fil211c` asks.
 ## The oracle
 
 `internal/multitest`'s `TestFil211bOracle` runs the probe at a
-single-user govax and holds each case to VMS's capture. All six of the
-D and W cases are on its list of differences, `fil211bDifferences`,
-each with its reason: the directory's last block and the extent cache,
-which are the `ods2` module's to follow. A case that comes to match
-fails the test, so the list shrinks as ods2 changes.
+single-user govax and holds each case to VMS's capture. The four D
+cases match, since the `ods2` module splits a directory's blocks as
+VMS does. W01 and W02 are on its list of differences,
+`fil211bDifferences`: the extent cache is ods2's to follow (PLAN.md's
+candidate phase, "Where a file goes"). A case that comes to match fails
+the test, so the list shrinks as ods2 changes.

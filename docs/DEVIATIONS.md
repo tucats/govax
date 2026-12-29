@@ -214,12 +214,12 @@ otherwise without a reason to.
 **Files and volumes**
 
 - Where the file system puts a file on a volume: VMS allocates from an
-  extent cache, a tenth of the free blocks at a time. How a directory's
-  last block fills: VMS keeps it to eight entries of nine. Both are the
-  `ods2` module's to follow, and `testdata/fil211c` asks what is left
-  of each rule:
-  [Phase 113](#phase-113-where-vmss-file-system-puts-a-file-and-directoryfulls-version-limit),
-  [Phase 139](#phase-139-the-file-selection-probes-open-cases).
+  extent cache, a tenth of the free blocks at a time, gives a file that
+  needn't be contiguous the first free blocks in pieces, and gives a
+  new file a number that isn't the lowest free one after deletions.
+  The `ods2` module's to follow, and PLAN.md's candidate phase, "Where
+  a file goes":
+  [Phase 113](#phase-113-where-vmss-file-system-puts-a-file-and-directoryfulls-version-limit).
 - DIRECTORY/FULL's version limit is the file header's, where VMS's is
   the directory record's: [Phase 113](#phase-113-where-vmss-file-system-puts-a-file-and-directoryfulls-version-limit).
 - DIRECTORY/FULL lays its lines out for 80 columns at a narrower
@@ -1596,9 +1596,28 @@ against real VMS.
   ods2 takes the first free run that fits and has no cache; `fil211bDifferences` lists W01 and W02.
   Unconfirmed, and `testdata/fil211c`'s to ask: a file that needn't be contiguous at the cache's end, a
   deleted file's blocks, and what a dismount leaves.)*
-- **Status**: open. The placement is known for contiguous files made one after another, and is ods2's
-  to follow, with what `testdata/fil211c` adds; the version limit is DIRECTORY/FULL reading the
-  directory record, which would change every oracle that shows one.
+  *(Phase 211, the third sitting: `testdata/fil211c`'s W03 to W06 answered the three. A file that
+  needn't be contiguous takes the volume's first free blocks, in pieces: the 116th of 300 took the 4
+  blocks before the second home block and the 4 after it, made by CREATE/FDL or by COPY with no
+  qualifier, and the file at the cache's end took the cache's last block and the 7 after it (W03, W04).
+  ods2 puts a file in the first free run that holds all of it, so its 116th file is after the home
+  block; `fil211cDifferences` lists the two cases. With clusters of 3 blocks every one of 260
+  contiguous files is where govax's is (W05). The first cache there is 2,058 blocks, a tenth of the
+  20,574 free made up to whole clusters, which the template and 227 files fill but for 6 blocks before
+  the home block; 2,055, the fraction of a cluster dropped, would have left 6 blocks free at the
+  cache's end, and VMS left none. A deleted file's blocks are taken by the next file that fits them,
+  contiguous or not, and a dismount and mount change nothing: W06's 34 files are where govax's are.
+  The same probe's D cases showed the number that a new file gets after others were deleted. govax
+  gives the lowest free number. VMS gave each case's directory and first three files the lowest (16 to
+  19), then numbers from 52 up, and left 20 to 51 unused through ten cases; in the two cases before
+  that the first files took the numbers of the last files deleted. A cache of deleted files' numbers
+  would explain it; unconfirmed, and no probe asks. The oracle compares the D cases' directory blocks
+  with the files' numbers masked (`fil211cMaskFileIDs`).)*
+- **Status**: open. Three rules are known and are ods2's to follow, each needing state or a kind of
+  request that ods2 doesn't have: the extent cache for contiguous files, first free blocks in pieces
+  for the others, and the numbers of new files after deletions, which wants a probe of its own.
+  PLAN.md's candidate phase, "Where a file goes", has what each needs. The version limit is
+  DIRECTORY/FULL reading the directory record, which would change every oracle that shows one.
 
 ### [Phase 139] The file selection probe's open cases
 
@@ -1664,6 +1683,23 @@ against real VMS.
     with one entry stays as it is. ods2 fills the last block and splits it in half;
     `fil211bDifferences` lists the four cases. The limit is between 418 and 469 bytes used, and one
     size of entry can't say which: `testdata/fil211c` asks with names of other lengths.)*
+    *(Resolved in Phase 211, the third sitting, by `testdata/fil211c`'s D11 to D41 and ods2
+    v0.1.48. The reading above was wrong in one thing: VMS doesn't start a block early. The probes dump
+    the directory when its end of file moves, and with entries of seven sizes it moved when a block's
+    entries no longer fit, not before. A block takes every entry that fits. The directory's last
+    block, when one doesn't fit, is split at three quarters: beside the last name's record that
+    starts below byte 384 of the block, after it when the new entry goes after it, and before it
+    otherwise. Any other block is split in half. So files made in the order of their names leave
+    blocks of 22, 16, 15, 11, 8, 7, 6, and 5 entries of 18, 24, 26, 38, 52, 60, 70, and 94 bytes;
+    files made in the opposite order leave the same counts at the first split; and a name that is
+    given versions until its block is full leaves the names whose records end below the mark. A block
+    that deletions empty is given back, and the blocks after it move down, as ods2 did already. ods2
+    follows the rule (`volume/directory.go`'s `splitDirectoryBlockAt`), and govax's blocks are VMS's
+    at every dump of `fil211`'s R01, `fil211b`'s D01 to D04, and `fil211c`'s thirteen D cases, which
+    the three oracles hold. Unconfirmed: the mark itself, which VMS's blocks put above 380 and at 384
+    or below; that the other blocks' mark is half the block's bytes, where entries of one size say
+    only that they are divided evenly; and a new name that sorts just before the record at the
+    mark.)*
   - **APPEND/NEW_VERSION's output.** VMS 7.1's was revised once, made and appended to in one
     (round 2's A02, A03); govax makes it by COPY, closes it, and opens it again to append, so
     its count is 2. *(Resolved in Phase 211, subtask 17: the open that goes on with the file

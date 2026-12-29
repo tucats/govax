@@ -260,7 +260,7 @@ questions, and a progress log extended as that phase is worked.
 | 208 | [PHASE-208 - flaky tests](PHASE-208%20-%20flaky%20tests.md) | The tests that fail under the full suite's load and pass alone, run to ground one at a time: whether the fault is govax's, the test support's, or the test's, with each cause fixed where it is; `tools/flake`, one test run many times under stress; ten faults of govax's found and fixed, each an order of two steps a busy host could come between — begun and done 2026-12-27 |
 | 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Subtask 2 (done 2026-12-27): a Go error in something govax did for a process's outer-mode code ends that process's image with `SS$_BUGCHECK`, the text told to the console and the host log (`machine/processfailure.go`). Subtask 3 (done 2026-12-27): an error in the search for a condition handler goes to the last chance handler, as VMS 7.1 does it (`testdata/cond209`). Subtask 4 (done 2026-12-27): the rest of the survey. Subtask 5 (done 2026-12-28): a random test, `TestProcessAbuseRandom209`, and the six faults it found (the user stack and PSL after an image, a search or unwind round a chain of frames that never ends, a forged PSL at an AST's exit, a program deaf to Ctrl/Y). Subtask 6 (done 2026-12-28): SECURITY.md's Survey 7, Appendix H. Done 2026-12-28, with the author's hands-on check. |
 | 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1 (VMS 7.1's 32 pages that end at `7FFED800`, `URSW`, owned by supervisor mode), an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for LIB$PAUSE, process 1 of single-user govax on the same footing; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed; F1 (an image could execute the CLI's own shim) fixed; held to the probe `testdata/mode210` by multitest's `TestMode210Oracle`; SECURITY.md's Survey 8; the debugger's CALL, and SPAWN at the Ctrl/Y level, returning to process 1's stopped image, CALL held to VMS's log `testdata/dbgcmd`'s `call.dlg` — proposed, reviewed, and accepted 2026-12-28 on the branch `phase-210-plan`, subtasks 1 to 12 done the same day, with the author's hands-on check |
-| 211 | [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md) | DEVIATIONS.md made shorter and truer: the entries that later phases overtook marked or moved; eight small fixes where VMS's answer is already on record (an exception's new PSL, DISALLOW's `%DCL-W-CONFLICT`, DCL's OPEN of a mailbox, a utility's `/OUTPUT` to a printer, `COPY SYS$INPUT` in a procedure, a login's working set, a second volume with a mounted label, the NULs before a prompt), the lexical functions read against the DCL Dictionary; two probes at the simh VAX, MACRO fixtures (`testdata/mar211`) and services (`testdata/svc211`), and three more held for review — planned 2026-12-28 |
+| 211 | [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md) | DEVIATIONS.md made truer: the entries that later phases overtook marked or moved (five entries to DEVIATIONS-RESOLVED.md); eight small fixes where VMS's answer was already on record (an exception's new PSL, DCL's OPEN of a mailbox, a utility's `/OUTPUT` to a printer, `COPY SYS$INPUT` in a procedure, a login's working set, a second volume with a mounted label, the NULs before a prompt), the lexical functions read against the DCL Dictionary; eleven probes at the simh VAX in three sittings (`testdata/mar211`, `svc211`, `dcl211`, `dcl211b`, `fil211`, `fil211b`, `fil211c`, `tty211`, `prt211`, `prt211b`, `pwd211`), each with an oracle and govax fixed where it differed: MACRO's encodings, the services, DISALLOW's `%DCL-W-CONFLICT`, the terminal's bytes, SET PASSWORD's checks, the separation pages, a directory's blocks (ods2 v0.1.48); DEVIATIONS.md restructured by subject, "Open items" first; six candidate phases found — planned 2026-12-28, done 2026-12-29 |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3873,19 +3873,58 @@ branch `phase-210-plan`.
   driver moved from S0 to a page of each process's own P1,
   `corevms.ImageDriverPage`.)
 
-## A deviations round (Phase 211, planned 2026-12-28)
+## A deviations round (Phase 211, done 2026-12-29)
 
 `docs/DEVIATIONS.md` had grown to 4,864 lines and 140 entries, many of
 them written before the phases that changed their subjects. Phase 211
-reads it against the code and removes what can be removed, in three
-ways: stale entries marked resolved or moved to DEVIATIONS-RESOLVED.md,
-each on a test's evidence; small fixes where a probe's record or a
-manual already has VMS's answer; and probes that one console session at
-the simh VAX can run. Its doc,
+read it against the code and removed what could be removed, in three
+ways.
+
+- **Cleanup.** Stale entries were marked resolved where they were
+  written, each on a test's evidence, and five entries with every item
+  resolved moved to DEVIATIONS-RESOLVED.md. Nothing was deleted.
+- **Fixes with VMS's answer in hand.** An exception's handler gets the
+  canonical PSL; DCL's OPEN, READ, WRITE, and CLOSE work on a mailbox;
+  a Go utility's `/OUTPUT` reaches a printer; `COPY SYS$INPUT` reads a
+  procedure's lines; a login's working set is raised to PQL_M's
+  minimums; a second volume with a mounted label is refused; the NULs
+  before a prompt are VMS's. The lexical functions were read against
+  the DCL Dictionary.
+- **Probes.** The author ran eleven at the simh VAX, in three sittings:
+  MACRO fixtures (`testdata/mar211`), services (`svc211`), DCL
+  (`dcl211`, `dcl211b`), files (`fil211`, `fil211b`, `fil211c`), the
+  terminal's bytes (`tty211`), print jobs' pages (`prt211`, `prt211b`),
+  and SET PASSWORD (`pwd211`). Each has an oracle that lists its known
+  differences, each with its reason, and fails when a listed case comes
+  to match (multitest's `probe211`). What they changed: three of
+  MACRO's encodings, seven rules of the services, DISALLOW's refusal as
+  `%DCL-W-CONFLICT` with its segment, DUMP's pages, COPY's
+  `/ALLOCATION`, SET PASSWORD's statuses and its check of the
+  username, the separation pages as VMS's symbiont prints them
+  (`internal/symbiont`'s `TestSymbiontPrt211b`, 103 of 104 jobs byte
+  for byte), and a directory file's blocks, split at three quarters
+  when the last block fills (ods2 v0.1.48).
+
+DEVIATIONS.md was restructured: its sections are by subject, and "Open
+items", the first, lists what could be worked next, a line for each
+with a link to its entry. At the end it has 136 entries in 5,897 lines:
+longer, since each resolved item keeps its text and gains a mark.
+
+Two things are kept that differ from VMS by choice: a password that
+is a dictionary word with digits before or after it is refused
+(SECURITY.md's S1-9; `pwd211`'s Q08), and a job trailer page on a short form leaves out the
+job's number where VMS wrote it over the page's text (`prt211b`'s J08).
+The Phase 163 probe's five volumes are kept as VMS judged them
+(`testdata/ana163/volumes`), since a volume built today is laid out
+otherwise.
+
+Its doc,
 [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md),
-has the survey, the decisions, the author's answers, and the twenty
-subtasks. The four items that the reading found too large for
-a subtask are the first four candidate phases below.
+has the survey, the decisions, the review, the log, and, in "Where
+things stand", what is unconfirmed still. The six items that it found
+too large for a subtask are candidate phases below: Go commands on an
+image's footing, key definitions, where a file goes, the node in
+device names, process quotas charged, and a debugger round.
 
 ## Candidate phases
 
@@ -3921,6 +3960,39 @@ their own, not yet planned.
   could go the smaller gaps the same probe found, listed in
   DEVIATIONS.md's [Phase 211] entry: DUMP's radix and unit qualifiers,
   /ALLOCATED, and /PRINTER, and MOUNT's /EXTENSION and /WINDOWS.
+- **Where a file goes** (found 2026-12-29 by Phase 211's probes
+  `testdata/fil211b` and `testdata/fil211c`). On a volume that VMS 7.1
+  and govax fill with the same commands, most files have the same
+  blocks and the same file numbers, and three rules of VMS's file
+  system make the rest differ. All three are the `ods2` module's to
+  follow, and each needs something that ods2 doesn't have today.
+  - *A request that needn't be contiguous* takes the volume's first
+    free blocks, in pieces (fil211c's W03 and W04). ods2 gives every
+    request the first free run that holds all of it, and govax's
+    `/CONTIGUOUS` checks the result. ods2's `Extend` needs the kind
+    of request (plain, contiguous best try, contiguous), and each of
+    rms's twelve callers must say which it is; what VMS does for
+    contiguous best try isn't probed.
+  - *The extent cache.* VMS allocates from a cache of free extents, a
+    tenth of the volume's free blocks, made up to whole clusters, and a
+    contiguous request that fits no cached extent goes after the
+    cache, which leaves a few free blocks behind it (fil211b's W01 and
+    W02, to the block; fil211c's W05 and W06 are govax's already). The
+    cache is state that a mounted volume keeps in memory. Not probed:
+    the number of extents that the cache holds, what a deleted file's
+    blocks do when the cache is full, and the index file's and a
+    directory's growth.
+  - *File numbers.* After files are deleted, VMS gives the next new
+    files numbers that aren't the lowest free ones (fil211c's D12 to
+    D41: the lowest four, then the numbers from 52 up, with 20 to 51
+    unused through ten cases). ods2 gives the lowest. A cache of
+    deleted files' numbers would explain it, and no probe has asked.
+  What the phase must settle: a probe for each unknown above, the
+  model in ods2 with its state on the mounted volume, what a dismount
+  writes back, and the volumes in govax's own tests whose layouts
+  change. What it gives: a volume that govax writes is VMS's block for
+  block after the same commands, which the oracles `fil211bDifferences`
+  and `fil211cDifferences` list as differing today.
 - **The node in device names** (found 2026-12-28 by Phase 211). VMS
   writes a device with its node, `SIMVAX$DUA1:`, where govax writes
   `_DUA1:`: a `DISK$label` name's equivalence (DEVIATIONS.md's Phase 148

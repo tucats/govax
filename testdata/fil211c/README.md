@@ -104,9 +104,93 @@ passed. What govax answered, to compare with VMS:
 The dry run found that govax's COPY had no `/ALLOCATION`, which W06
 uses for its files of 16 blocks. It has it now.
 
+## The run at the VAX (2026-12-29)
+
+All nineteen cases passed at the simh VAX, VMS 7.1.
+
+**A directory file's blocks** (D11 to D41). The procedure dumps the
+directory when its end of file moves, and that is what settled the
+rule: with entries of every size the end of file moved when a block's
+entries no longer fit, not before.
+
+| Entry, bytes | Fit in a block | The file that moved the end of file | The blocks then |
+| ------------ | -------------- | ----------------------------------- | --------------- |
+| 18 | 28 | 029 | 22 and 7 |
+| 24 | 21 | 022 | 16 and 6 |
+| 26 | 19 | 020 | 15 and 5 |
+| 38 | 13 | 014 | 11 and 3 |
+| 60 | 8 | 009 | 7 and 2 |
+| 70 | 7 | 008 | 6 and 2 |
+| 94 | 5 | 006 | 5 and 1 |
+
+- *A block takes every entry that fits.* `testdata/fil211b`'s reading,
+  that the last block is closed at eight entries of 52 bytes, was
+  wrong: its dumps were taken after the files were made, and showed
+  the blocks that the splits had left.
+- *The directory's last block, when an entry doesn't fit, is split at
+  three quarters.* The split is beside the last name's record that
+  starts below byte 384 of the block as it was: after that record when
+  the new entry goes after it, and before it otherwise. Entries made
+  in order (D11 to D17) leave the block filled just past the mark, and
+  the new block gets the rest with the new entry. Entries made in the
+  opposite order (D21 to D23) each go before all the others, and the
+  first split leaves the same counts, the new entry among them: 16 and
+  6, 11 and 3, 5 and 1.
+- *Any other block is split in half*: D21 to D23's second splits are
+  11 and 11, 7 and 7, and 3 and 3.
+- *A name's versions are one record*, and it grows in its block until
+  the block is full, at the thirteenth version here. The split then
+  leaves the names whose records end below the mark: seven names and
+  the one with the versions when that one is the last (D31), and five
+  and three when it is the first (D32).
+- *A block that deletions empty is given back* (D41): the end of file
+  moves down, and the blocks after it move down. An entry that goes
+  before a last block of eight is put there, and the block holds nine.
+
+The mark is above 380 bytes and at 384 or below (a record that starts
+at 380 is the last to stay; one that starts at 384 moves). For the
+blocks that aren't the last, entries of one size say only that they
+are divided evenly.
+
+**File numbers.** From D12 on, the files have other numbers on VMS
+than on govax, which gives a new file the lowest free number. After
+D11's 55 files were deleted, VMS gave D12's files the numbers 49 to
+71, then 72 to 82, which no file had had, then 17 to 24. From D14 on
+each case's first three files got 17 to 19 and the rest 52 and up,
+and 20 to 51 stayed unused. A cache of deleted files' numbers would
+explain it; the probe wasn't written to ask. The oracle compares the
+directory's blocks with each file's number and sequence number
+written over.
+
+**Where each file goes** (W03 to W06).
+
+- *A file that needn't be contiguous takes the first free blocks, in
+  pieces* (W03, W04). The 116th of the 300 files has two pieces, the 4
+  blocks before the second home block and the 4 after it, where govax
+  puts the whole file after the home block; the 184 files after it
+  are 4 blocks earlier on VMS. At the end of the cache, block 2159, a
+  file took the cache's last block and the 7 after it. COPY with no
+  qualifier (W04) does as CREATE/FDL does (W03).
+- *Clusters of 3 blocks* (W05): all 260 files are where govax's are.
+  The first cache is 2,058 blocks, a tenth of the 20,574 that were
+  free made up to whole clusters: the template, 101 files, 6 blocks
+  left before the home block, and 126 files after it, with none left
+  at the end. A cache of 2,055 blocks, the fraction of a cluster
+  dropped, would have left 6 blocks free at 2160.
+- *Deleted files' blocks* (W06) are taken by the next file that fits
+  them. The deletions left a hole of 8 blocks and one of 24. Three
+  contiguous files took the first hole and 16 blocks of the second,
+  the contiguous file of 16 blocks went after the last file, and a
+  file that needn't be contiguous took the 8 blocks that were left. A
+  dismount and mount changed nothing. All 34 files are where govax's
+  are.
+
 ## The oracle
 
-`internal/multitest`'s `TestFil211cOracle` runs the probe at govax.
-Until `vax/fil211c.capture` is here it only checks that every case
-runs, and skips. With the capture it compares each case's output with
-VMS's.
+`internal/multitest`'s `TestFil211cOracle` runs the probe at a
+single-user govax and holds each case to VMS's capture. The D cases
+match with the files' numbers written over (`fil211cMaskFileIDs`),
+since the `ods2` module splits a directory's blocks as VMS does. W05
+and W06 match. W03 and W04 are on its list of differences,
+`fil211cDifferences`: a file in pieces is ods2's to follow, with the
+extent cache (PLAN.md's candidate phase, "Where a file goes").
