@@ -10,12 +10,17 @@ import "time"
 // none. So the rules return a Refusal, the reason only, and leave the
 // words to the caller.
 //
-// There are two checks, because SET PASSWORD checks the old password
-// between them: CheckPasswordForm (the length, then the characters), which
-// needs only the typed text, and CheckPasswordReuse (not the password the
-// account has now, then not one in its history list), which needs the
-// record. A password AUTHORIZE gives meets none of these rules: AUTHORIZE
-// only warns of one shorter than the minimum (PWDLESSMIN).
+// There are three checks, because SET PASSWORD checks the old password
+// before the last: CheckPasswordForm (the length, then the characters),
+// which needs only the typed text; CheckPasswordGuess (not made from the
+// username, not in the dictionary), which needs the username; and
+// CheckPasswordReuse (not the password the account has now, then not
+// one in its history list), which needs the record. VMS 7.1 made the
+// first two before it looked at the old password: a wrong old password
+// with a short, misspelled, weak, or dictionary new one was refused
+// for the new one (testdata/tty211's P01 to P03). A password AUTHORIZE
+// gives meets none of these rules: AUTHORIZE only warns of one shorter
+// than the minimum (PWDLESSMIN).
 
 // Refusal is why a new password was refused; RefusedNone that it wasn't.
 type Refusal int
@@ -28,7 +33,7 @@ const (
 	RefusedNotDifferent         // PWDNOTDIF: the password the account has now
 	RefusedInHistory            // PWDINHIS: one in the account's history list
 	RefusedInDictionary         // PWDINDIC: in the password dictionary (dictionary.go)
-	RefusedWeak                 // PWDWEAK: the username, or made from it (dictionary.go)
+	RefusedWeak                 // PWDWEAK: the username, or one that begins with it (dictionary.go)
 )
 
 // MaxPasswordLength is the longest password VMS takes.
@@ -54,14 +59,30 @@ func (r *Record) CheckPasswordForm(password string) Refusal {
 	return RefusedNone
 }
 
+// CheckPasswordGuess checks, unless the account has DISPWDDIC, that a
+// new password isn't made from the username (TooEasy) nor found in the
+// dictionary (dictionary.go). Which of the two VMS checks first is
+// unconfirmed.
+func (r *Record) CheckPasswordGuess(password string) Refusal {
+	if r.Flags&FlagDISPWDDIC != 0 {
+		return RefusedNone
+	}
+
+	if TooEasy(r.Username, password) {
+		return RefusedWeak
+	}
+
+	if InDictionary(password) {
+		return RefusedInDictionary
+	}
+
+	return RefusedNone
+}
+
 // CheckPasswordReuse checks that a new password is not the one the account
 // has now, nor, unless the account has DISPWDHIS, one in its history list
 // replaced within limits' age of now. Each check is a hash: about 24 ms
-// apiece on a fast host. Last, unless the account has DISPWDDIC, it
-// checks that the password isn't made from the username nor found in the
-// dictionary (dictionary.go): after the checks the probes confirmed, so
-// that their messages stand (where VMS made these checks is
-// unconfirmed).
+// apiece on a fast host.
 func (r *Record) CheckPasswordReuse(password string, now time.Time, limits HistoryLimits) Refusal {
 	if r.Password != "" {
 		if same, err := CheckPassword(r.Password, normalPassword(password)); err == nil && same {
@@ -71,16 +92,6 @@ func (r *Record) CheckPasswordReuse(password string, now time.Time, limits Histo
 
 	if r.Flags&FlagDISPWDHIS == 0 && r.InHistory(password, now, limits) {
 		return RefusedInHistory
-	}
-
-	if r.Flags&FlagDISPWDDIC == 0 {
-		if TooEasy(r.Username, password) {
-			return RefusedWeak
-		}
-
-		if InDictionary(password) {
-			return RefusedInDictionary
-		}
 	}
 
 	return RefusedNone

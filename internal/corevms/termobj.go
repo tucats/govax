@@ -542,6 +542,23 @@ func (sys *System) offerInterrupts() {
 // (testdata/mu151, case D02). The machine's, during the offer.
 func (t *Terminal) InterruptQuietly() { t.quiet = true }
 
+// InterruptedLine is what had been typed of the line that the last
+// Ctrl/C or Ctrl/Y at t cut short, "" if no read was armed then, or t
+// isn't driven. VMS's driver ends the read with what it holds, and a
+// reader that takes the record gets it: DCL's READ set its symbol to the
+// "ab" typed before a Ctrl/Y (testdata/tty211's Y01). Safe to call from
+// any goroutine.
+func (t *Terminal) InterruptedLine() string {
+	if t.drv == nil {
+		return ""
+	}
+
+	t.drv.mu.Lock()
+	defer t.drv.mu.Unlock()
+
+	return t.drv.cutLine
+}
+
 // IgnoreInterrupt says the interrupt key being offered at t
 // (System.TerminalAttention) is ignored: neither echoed nor left
 // pending, as DCL ignores Ctrl/Y after SET NOCONTROL=Y when no AST takes

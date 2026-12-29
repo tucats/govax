@@ -90,6 +90,7 @@ func (c *Interpreter) DispatchConsole(line string) error {
 			label = whole[:len(whole)-len(line)]
 		}
 
+		before := line
 		marked := c.markJoins(whole, line)
 
 		scanned, err := c.substituteApostrophes(marked)
@@ -105,7 +106,12 @@ func (c *Interpreter) DispatchConsole(line string) error {
 			c.echoLine(label, marked, scanned)
 		}
 
-		line = strings.ReplaceAll(scanned, joinMark, " ")
+		// The marks become the blanks that they stood for. A line with
+		// no marks is left as it was scanned: a null in it is its own,
+		// from a symbol's value.
+		if line = scanned; marked != before {
+			line = strings.ReplaceAll(scanned, joinMark, " ")
+		}
 
 		return c.dispatchCommand(line)
 	})

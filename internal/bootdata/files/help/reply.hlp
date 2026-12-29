@@ -39,6 +39,11 @@
    whose user disabled the class with SET BROADCAST, does not display
    it.  A REPLY that reaches no terminal reports nothing.
 
+   A message can hold a bell, a tab, a line feed, and a carriage return.
+   REPLY sends a period in place of any other control character, such
+   as an escape, so a message cannot change the settings of the terminal
+   that displays it.  A null ends the message.
+
    The operator qualifiers send a request to OPCOM, the operator
    communication process.  OPCOM answers at your terminal under its
    banner:

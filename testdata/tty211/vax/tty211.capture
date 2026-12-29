@@ -1,0 +1,3124 @@
+# probe testdata/tty211/tty211.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/tty211.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/tty211.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 29-DEC-2026 10:01:00.97
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.56  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.56  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.56  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;47<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.56  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;47
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.71  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.71  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.71  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.71  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.76  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.78  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:03.82  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               29-DEC-2026 10:01:03.82
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 29-DEC-2026 10:01:03.88
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     915
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   3673         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.40   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.92<CR>
+# simh.connection:27 SYNC QUIET 2
+# tty211.probe:1 LOGIN SYSTEM
+# tty211.probe:1.2 LOGIN_DIALOG SYSTEM
+# tty211.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# tty211.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# tty211.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# tty211.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# tty211.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 29-DEC-2026 09:56
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# tty211.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# tty211.probe:1.2.7 WHEN "<NUL>"
+# tty211.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/tty211.dsk"
+# tty211.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# tty211.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# tty211.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# tty211.probe:2.2.2 WHEN "<NUL>$ "
+# tty211.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# tty211.probe:4 PROBE_DIRECTORY "DUA1:[TTY211]"
+# tty211.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[TTY211]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[TTY211]
+# tty211.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# tty211.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# tty211.probe:4.2.2 WHEN "<NUL>$ "
+# tty211.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# tty211.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[TTY211]"
+|
+: <CR><NUL>$<SP>
+# tty211.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# tty211.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/tty211/tty211.script started
+# 22 SET SIZE 80 24
+# 23 SET TIMEOUT 60
+# 24 SET KEYDELAY 50
+# 25 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 161 CASE S00 "the starting point: the program, the accounts"
+# 162 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 162.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 162.2 SYNC "<NUL>$ " TIMEOUT 60
+# 163 DCL "SHOW DEFAULT"
+# 163.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[TTY211]
+: <CR><NUL>$<SP>
+# 163.2 SYNC "<NUL>$ " TIMEOUT 60
+# 164 DCL "REPLY/DISABLE"
+# 164.1 TYPE "REPLY/DISABLE"
+| REPLY/DISABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:01:16.34  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been disabled, username SYSTEM<LF>
+|
+: <CR><NUL>$<SP>
+# 164.2 SYNC "<NUL>$ " TIMEOUT 60
+# 165 DCL "MCR SYSGEN SHOW/LGI"
+# 165.1 TYPE "MCR SYSGEN SHOW/LGI"
+| MCR SYSGEN SHOW/LGI
+: <ESC><LT>
+: <ESC>[0;0f
+| <ESC>[J
+| Parameters in use: Active
+| Parameter Name            Current    Default     Min.     Max.     Unit  Dynamic
+| <CR>--------------            -------    -------    -------  -------   ----  -------
+: <CR>
+: <ESC>7
+: <ESC>[5;24r
+| <ESC>8<CR>LGI_BRK_TERM                    1          1         0         1 Boolean    D
+| LGI_BRK_DISUSER                 0          0         0         1 Boolean    D
+| LGI_PWD_TMO                    30         30         0       255 Seconds    D
+| LGI_RETRY_LIM                   3          3         0       255 Tries      D
+| LGI_RETRY_TMO                  20         20         0       255 Seconds    D
+| LGI_BRK_LIM                     5          5         1       255 Failures   D
+| LGI_BRK_TMO                   300        300         0   5184000 Seconds    D
+: LGI_HID_TIM                   300        300         01261440000 Seconds    D<CR>
+: <ESC>7
+: <ESC>[1;24r
+: <ESC>8
+: <ESC>7
+: <ESC>[0;0r
+| <ESC>8
+: <NUL>$<SP>
+# 165.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166 DCL "SHOW INTRUSION"
+# 166.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 166.2 SYNC "<NUL>$ " TIMEOUT 60
+# 167 DCL "SHOW TERMINAL"
+# 167.1 TYPE "SHOW TERMINAL"
+| SHOW TERMINAL
+| <CR>Terminal: _OPA0:      Device_Type: VT100         Owner: SYSTEM
+|
+|    Input:     300     LFfill:  0      Width:  80      Parity: None
+|    Output:    300     CRfill:  0      Page:   24     <SP>
+|
+| Terminal Characteristics:
+|    Interactive        Echo               Type_ahead         No Escape
+|    No Hostsync        TTsync             Lowercase          Tab
+|    Wrap               Scope              No Remote          No Eightbit
+|    Broadcast          No Readsync        No Form            Fulldup
+|    No Modem           No Local_echo      No Autobaud        No Hangup
+|    No Brdcstmbx       No DMA             No Altypeahd       Set_speed
+|    No Commsync        Line Editing       Overstrike editing No Fallback
+|    No Dialup          No Secure server   No Disconnect      No Pasthru
+|    No Syspassword     No SIXEL Graphics  No Soft Characters No Printer Port
+|    Numeric Keypad     ANSI_CRT           No Regis           No Block_mode
+|    Advanced_video     No Edit_mode       DEC_CRT            No DEC_CRT2
+|    No DEC_CRT3        No DEC_CRT4        No DEC_CRT5        No Ansi_Color
+|    VMS Style Input
+: <CR><NUL>$<SP>
+# 167.2 SYNC "<NUL>$ " TIMEOUT 60
+# 168 DCL "@TTY211" TIMEOUT 300
+# 168.1 TYPE "@TTY211"
+| @TTY211
+|
+| Directory DUA1:[TTY211]
+|
+| T211.EXE;1                 7
+| T211D.EXE;1               61
+|
+| Total of 2 files, 68 blocks.
+: <CR><NUL>$<SP>
+# 168.2 SYNC "<NUL>$ " TIMEOUT 300
+# 169 DCL "SHOW LOGICAL T211$DIR"
+# 169.1 TYPE "SHOW LOGICAL T211$DIR"
+| SHOW LOGICAL T211$DIR
+| <CR>   "T211$DIR" = "DUA1:[TTY211]" (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 169.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[T211]/OWNER=[177,11]"
+# 170.1 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[T211]/OWNER=[177,11]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[T211]/OWNER=[177,11]
+: <CR><NUL>$<SP>
+# 170.2 SYNC "<NUL>$ " TIMEOUT 60
+# 171 DCL "SET DEFAULT SYS$SYSTEM"
+# 171.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 171.2 SYNC "<NUL>$ " TIMEOUT 60
+# 172 DCL "MCR AUTHORIZE ADD T211/UIC=[177,11]/PASSWORD=T211K7QX2M"
+# 172.1 TYPE "MCR AUTHORIZE ADD T211/UIC=[177,11]/PASSWORD=T211K7QX2M"
+| MCR AUTHORIZE ADD T211/UIC=[177,11]/PASSWORD=T211K7QX2M
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier T211 value [000177,000011] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 172.2 SYNC "<NUL>$ " TIMEOUT 60
+# 173 DCL "MCR AUTHORIZE MODIFY T211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]"
+# 173.1 TYPE "MCR AUTHORIZE MODIFY T211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]"
+| MCR AUTHORIZE MODIFY T211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 173.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174 DCL "MCR AUTHORIZE MODIFY T211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 174.1 TYPE "MCR AUTHORIZE MODIFY T211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY T211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 174.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175 DCL "MCR AUTHORIZE ADD H211/UIC=[177,12]/PASSWORD=H211R6YD3C"
+# 175.1 TYPE "MCR AUTHORIZE ADD H211/UIC=[177,12]/PASSWORD=H211R6YD3C"
+| MCR AUTHORIZE ADD H211/UIC=[177,12]/PASSWORD=H211R6YD3C
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| %UAF-I-RDBADDMSGU, identifier H211 value [000177,000012] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 175.2 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "MCR AUTHORIZE MODIFY H211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]"
+# 176.1 TYPE "MCR AUTHORIZE MODIFY H211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]"
+| MCR AUTHORIZE MODIFY H211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 DCL "MCR AUTHORIZE MODIFY H211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+# 177.1 TYPE "MCR AUTHORIZE MODIFY H211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+| MCR AUTHORIZE MODIFY H211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 177.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178 DCL "MCR AUTHORIZE MODIFY H211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 178.1 TYPE "MCR AUTHORIZE MODIFY H211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY H211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 178.2 SYNC "<NUL>$ " TIMEOUT 60
+# 179 DCL "MCR AUTHORIZE SHOW T211"
+# 179.1 TYPE "MCR AUTHORIZE SHOW T211"
+| MCR AUTHORIZE SHOW T211
+|
+| Username: T211                             Owner: <SP>
+| Account:                                   UIC:    [177,11] ([T211])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[T211]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:  29-DEC-2026 10:01<SP>
+| Last Login:            (none) (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 179.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180 DCL "SET DEFAULT T211$DIR"
+# 180.1 TYPE "SET DEFAULT T211$DIR"
+| SET DEFAULT T211$DIR
+: <CR><NUL>$<SP>
+# 180.2 SYNC "<NUL>$ " TIMEOUT 60
+# 181 LOGOUT
+# 181.1 LOGOUT_DIALOG
+# 181.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 181.1.6 WAIT "logged out at" TIMEOUT 60
+:  29-DEC-2026 10:01:49.22<CR>
+# 182 SYNC QUIET 3
+# 183 END CASE S00 passed
+# 186 CASE O01 "Ctrl/O while a procedure writes, and Ctrl/O again"
+# 187 H_LOGIN
+# 187.1 LOGIN_AS H211 H211R6YD3C
+# 187.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 187.1.2 WAIT "Username: "
+# 187.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 187.1.4 WAIT "Password: "
+# 187.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 187.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 187.2 DCL "@T211$DIR:T211S"
+# 187.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 187.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 188 TYPE "@T211O"
+| @T211O
+| <CR>t211o line 01
+| t211o line 02
+: t211o line 03
+# 189 WAIT "line 03" TIMEOUT 30
+: <CR>
+# 190 KEY CTRL/O
+# 191 SLEEP 4
+: <LF>
+: <ESC>7<ESC>[7m Output off <ESC>[m
+| <ESC>8
+# 192 KEY CTRL/O
+: <ESC>7<ESC>[7m Output on <ESC>[m
+| <ESC>8
+| t211o line 08
+| t211o line 09
+| t211o line 10
+| t211o line 11
+| t211o line 12
+: t211o done
+# 193 WAIT FIRST TIMEOUT 30
+: <CR>
+# 194 WHEN "t211o done"
+# 195 NOTE "the output came back"
+: <LF>
+: <CR><NUL>$<SP>
+# 199 SYNC "<NUL>$ " TIMEOUT 30
+# 200 DCL "ST"
+# 200.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 200.2 SYNC "<NUL>$ " TIMEOUT 60
+# 201 BYE
+# 201.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 201.2 WAIT "logged out at"
+:  29-DEC-2026 10:02:06.62<CR>
+# 201.3 SYNC QUIET 3
+# 202 END CASE O01 passed
+# 203 CASE O02 "Ctrl/O while a procedure writes, left until the prompt"
+# 204 H_LOGIN
+# 204.1 LOGIN_AS H211 H211R6YD3C
+# 204.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 204.1.2 WAIT "Username: "
+# 204.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 204.1.4 WAIT "Password: "
+# 204.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:01<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 204.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 204.2 DCL "@T211$DIR:T211S"
+# 204.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 204.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 205 TYPE "@T211O"
+| @T211O
+| <CR>t211o line 01
+| t211o line 02
+: t211o line 03
+# 206 WAIT "line 03" TIMEOUT 30
+: <CR>
+# 207 KEY CTRL/O
+: <LF>
+: <ESC>7<ESC>[7m Output off <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 208 SYNC "<NUL>$ " TIMEOUT 60
+# 209 DCL "ST"
+# 209.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010609"
+: <CR><NUL>$<SP>
+# 209.2 SYNC "<NUL>$ " TIMEOUT 60
+# 210 DCL "WRITE SYS$OUTPUT ""after the prompt"""
+# 210.1 TYPE "WRITE SYS$OUTPUT ""after the prompt"""
+| WRITE SYS$OUTPUT "after the prompt"
+| <CR>after the prompt
+: <CR><NUL>$<SP>
+# 210.2 SYNC "<NUL>$ " TIMEOUT 60
+# 211 BYE
+# 211.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 211.2 WAIT "logged out at"
+:  29-DEC-2026 10:02:25.79<CR>
+# 211.3 SYNC QUIET 3
+# 212 END CASE O02 passed
+# 213 CASE O03 "Ctrl/O three times while a procedure writes"
+# 214 H_LOGIN
+# 214.1 LOGIN_AS H211 H211R6YD3C
+# 214.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 214.1.2 WAIT "Username: "
+# 214.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 214.1.4 WAIT "Password: "
+# 214.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:02<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 214.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 214.2 DCL "@T211$DIR:T211S"
+# 214.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 214.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 215 TYPE "@T211O"
+| @T211O
+| <CR>t211o line 01
+: t211o line 02
+# 216 WAIT "line 02" TIMEOUT 30
+: <CR>
+# 217 KEY CTRL/O
+# 218 SLEEP 3
+: <LF>
+: <ESC>7<ESC>[7m Output off <ESC>[m
+| <ESC>8
+# 219 KEY CTRL/O
+# 220 SLEEP 3
+: <ESC>7<ESC>[7m Output on <ESC>[m
+| <ESC>8
+| t211o line 06
+| t211o line 07
+: t211o line 08<CR>
+# 221 KEY CTRL/O
+: <LF>
+: <ESC>7<ESC>[7m Output off <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 222 SYNC "<NUL>$ " TIMEOUT 60
+# 223 DCL "ST"
+# 223.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010609"
+: <CR><NUL>$<SP>
+# 223.2 SYNC "<NUL>$ " TIMEOUT 60
+# 224 BYE
+# 224.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 224.2 WAIT "logged out at"
+:  29-DEC-2026 10:02:43.19<CR>
+# 224.3 SYNC QUIET 3
+# 225 END CASE O03 passed
+# 230 CASE I01 "INQUIRE's and READ's prompts at the terminal"
+# 231 H_LOGIN
+# 231.1 LOGIN_AS H211 H211R6YD3C
+# 231.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 231.1.2 WAIT "Username: "
+# 231.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 231.1.4 WAIT "Password: "
+# 231.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:02<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 231.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 231.2 DCL "@T211$DIR:T211S"
+# 231.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 231.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 232 TYPE "INQUIRE T211A ""At the terminal"""
+| INQUIRE T211A "At the terminal"
+: <CR>At the terminal:<SP>
+# 233 WAIT "terminal: " TIMEOUT 30
+# 234 TYPE "one"
+| one
+: <CR><NUL>$<SP>
+# 235 SYNC "<NUL>$ " TIMEOUT 30
+# 236 DCL "T211Q = ""No punct"" + ""uation? """
+# 236.1 TYPE "T211Q = ""No punct"" + ""uation? """
+| T211Q = "No punct" + "uation? "
+: <CR><NUL>$<SP>
+# 236.2 SYNC "<NUL>$ " TIMEOUT 60
+# 237 TYPE "INQUIRE/NOPUNCTUATION T211B ""''T211Q'"""
+| INQUIRE/NOPUNCTUATION T211B "''T211Q'"
+: <CR>No punctuation?<SP>
+# 238 WAIT "punctuation? " TIMEOUT 30
+# 239 TYPE "two"
+| two
+: <CR><NUL>$<SP>
+# 240 SYNC "<NUL>$ " TIMEOUT 30
+# 241 DCL "T211P = ""Rea"" + ""d> """
+# 241.1 TYPE "T211P = ""Rea"" + ""d> """
+| T211P = "Rea" + "d> "
+: <CR><NUL>$<SP>
+# 241.2 SYNC "<NUL>$ " TIMEOUT 60
+# 242 TYPE "READ/PROMPT=""''T211P'"" SYS$COMMAND T211C"
+| READ/PROMPT="''T211P'" SYS$COMMAND T211C
+: Read><SP>
+# 243 WAIT "Read> " TIMEOUT 30
+# 244 TYPE "three"
+| three
+: <CR><NUL>$<SP>
+# 245 SYNC "<NUL>$ " TIMEOUT 30
+# 246 TYPE "READ SYS$COMMAND T211D"
+| READ SYS$COMMAND T211D
+: Data:<HT>
+# 247 SYNC QUIET 3
+# 248 TYPE "four"
+| four
+: <CR><NUL>$<SP>
+# 249 SYNC "<NUL>$ " TIMEOUT 30
+# 250 DCL "WRITE SYS$OUTPUT T211A,""/"",T211B,""/"",T211C,""/"",T211D"
+# 250.1 TYPE "WRITE SYS$OUTPUT T211A,""/"",T211B,""/"",T211C,""/"",T211D"
+| WRITE SYS$OUTPUT T211A,"/",T211B,"/",T211C,"/",T211D
+| <CR>ONE/TWO/three/four
+: <CR><NUL>$<SP>
+# 250.2 SYNC "<NUL>$ " TIMEOUT 60
+# 251 BYE
+# 251.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 251.2 WAIT "logged out at"
+:  29-DEC-2026 10:03:03.85<CR>
+# 251.3 SYNC QUIET 3
+# 252 END CASE I01 passed
+# 253 CASE I02 "the same in a procedure"
+# 254 H_LOGIN
+# 254.1 LOGIN_AS H211 H211R6YD3C
+# 254.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 254.1.2 WAIT "Username: "
+# 254.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 254.1.4 WAIT "Password: "
+# 254.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:02<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 254.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 254.2 DCL "@T211$DIR:T211S"
+# 254.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 254.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255 TYPE "@T211I"
+| @T211I
+: <CR>In a procedure:<SP>
+# 256 WAIT "procedure: " TIMEOUT 30
+# 257 TYPE "one"
+| one
+: <CR>No punctuation?<SP>
+# 258 WAIT "punctuation? " TIMEOUT 30
+# 259 TYPE "two"
+| two
+: Read in a procedure><SP>
+# 260 WAIT "procedure> " TIMEOUT 30
+# 261 TYPE "three"
+| three
+: Data:<HT>
+# 262 SYNC QUIET 3
+# 263 TYPE "four"
+| four
+| <CR>A=>ONE<LT> B=>TWO<LT> C=>three<LT> D=>four<LT>
+: <CR><NUL>$<SP>
+# 264 SYNC "<NUL>$ " TIMEOUT 30
+# 265 BYE
+# 265.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 265.2 WAIT "logged out at"
+:  29-DEC-2026 10:03:12.93<CR>
+# 265.3 SYNC QUIET 3
+# 266 END CASE I02 passed
+# 267 CASE I03 "DCL's continuation prompt"
+# 268 H_LOGIN
+# 268.1 LOGIN_AS H211 H211R6YD3C
+# 268.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 268.1.2 WAIT "Username: "
+# 268.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 268.1.4 WAIT "Password: "
+# 268.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:03<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 268.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 268.2 DCL "@T211$DIR:T211S"
+# 268.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 268.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 269 TYPE "WRITE SYS$OUTPUT -"
+| WRITE SYS$OUTPUT -
+: <CR>_$<SP>
+# 270 WAIT "_$ " TIMEOUT 30
+# 271 TYPE """continued once"""
+| "continued once"
+| <CR>continued once
+: <CR><NUL>$<SP>
+# 272 SYNC "<NUL>$ " TIMEOUT 30
+# 273 TYPE "WRITE -"
+| WRITE -
+: <CR>_$<SP>
+# 274 WAIT "_$ " TIMEOUT 30
+# 275 TYPE "SYS$OUTPUT -"
+| SYS$OUTPUT -
+: <CR>_$<SP>
+# 276 WAIT "_$ " TIMEOUT 30
+# 277 TYPE """continued twice"""
+| "continued twice"
+| <CR>continued twice
+: <CR><NUL>$<SP>
+# 278 SYNC "<NUL>$ " TIMEOUT 30
+# 279 BYE
+# 279.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 279.2 WAIT "logged out at"
+:  29-DEC-2026 10:03:21.46<CR>
+# 279.3 SYNC QUIET 3
+# 280 END CASE I03 passed
+# 283 CASE W01 "$QIO writes with no carriage control after a line read"
+# 284 H_LOGIN
+# 284.1 LOGIN_AS H211 H211R6YD3C
+# 284.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 284.1.2 WAIT "Username: "
+# 284.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 284.1.4 WAIT "Password: "
+# 284.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:03<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 284.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 284.2 DCL "@T211$DIR:T211S"
+# 284.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 284.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 285 TYPE "T2 W"
+| T2 W
+| <CR>ASSIGN status 00000001
+: T211W><SP>
+# 286 WAIT "T211W> " TIMEOUT 60
+# 287 TYPE "first line"
+| first line
+| [one, no carriage control][two, no carriage control]
+| [three, the usual carriage control]
+: T211W><SP>
+# 288 WAIT "T211W> " TIMEOUT 30
+# 289 TYPE "second line"
+| second line
+| [one, no carriage control][two, no carriage control]
+| [three, the usual carriage control]
+: <CR><NUL>$<SP>
+# 290 SYNC "<NUL>$ " TIMEOUT 30
+# 291 DCL "ST"
+# 291.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 291.2 SYNC "<NUL>$ " TIMEOUT 60
+# 292 BYE
+# 292.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 292.2 WAIT "logged out at"
+:  29-DEC-2026 10:03:27.83<CR>
+# 292.3 SYNC QUIET 3
+# 293 END CASE W01 passed
+# 296 CASE X01 "a terminal read canceled, nothing typed"
+# 297 H_LOGIN
+# 297.1 LOGIN_AS H211 H211R6YD3C
+# 297.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 297.1.2 WAIT "Username: "
+# 297.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 297.1.4 WAIT "Password: "
+# 297.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:03<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 297.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 297.2 DCL "@T211$DIR:T211S"
+# 297.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 297.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 298 TYPE "T2 X"
+| T2 X
+| <CR>ASSIGN status 00000001
+: T211X><SP>
+# 299 WAIT "T211X> " TIMEOUT 60
+|
+| QIO status 00000001
+| CANCEL status 00000001
+| IOSB status 0000002C
+| IOSB count 0
+| IOSB terminator 00000000
+| IOSB terminator size 0
+: BUFFER:
+# 300 WAIT "BUFFER:" TIMEOUT 30
+|
+|
+: <CR><NUL>$<SP>
+# 301 SYNC "<NUL>$ " TIMEOUT 30
+# 302 DCL "ST"
+# 302.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 302.2 SYNC "<NUL>$ " TIMEOUT 60
+# 303 BYE
+# 303.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 303.2 WAIT "logged out at"
+:  29-DEC-2026 10:03:38.13<CR>
+# 303.3 SYNC QUIET 3
+# 304 END CASE X01 passed
+# 305 CASE X02 "a terminal read canceled after three characters were typed"
+# 306 H_LOGIN
+# 306.1 LOGIN_AS H211 H211R6YD3C
+# 306.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 306.1.2 WAIT "Username: "
+# 306.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 306.1.4 WAIT "Password: "
+# 306.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:03<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 306.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 306.2 DCL "@T211$DIR:T211S"
+# 306.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 306.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 307 TYPE "T2 X"
+| T2 X
+| <CR>ASSIGN status 00000001
+: T211X><SP>
+# 308 WAIT "T211X> " TIMEOUT 60
+# 309 SEND "abc"
+| abc
+| QIO status 00000001
+| CANCEL status 00000001
+| IOSB status 0000002C
+| IOSB count 3
+| IOSB terminator 00000000
+| IOSB terminator size 0
+: BUFFER:
+# 310 WAIT "BUFFER:" TIMEOUT 30
+|
+| abc
+: <CR><NUL>$<SP>
+# 311 SYNC "<NUL>$ " TIMEOUT 30
+# 312 NOTE "the three characters may be in DCL's line now: Ctrl/U drops them"
+# 313 SYNC QUIET 2
+# 314 KEY CTRL/U
+# 315 SYNC QUIET 1
+# 316 DCL "ST"
+# 316.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 316.2 SYNC "<NUL>$ " TIMEOUT 60
+# 317 BYE
+# 317.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 317.2 WAIT "logged out at"
+:  29-DEC-2026 10:03:51.42<CR>
+# 317.3 SYNC QUIET 3
+# 318 END CASE X02 passed
+# 321 CASE D01 "the debugger: a line recalled with Up and with Ctrl/B"
+# 322 H_LOGIN
+# 322.1 LOGIN_AS H211 H211R6YD3C
+# 322.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 322.1.2 WAIT "Username: "
+# 322.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 322.1.4 WAIT "Password: "
+# 322.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:03<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 322.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 322.2 DCL "@T211$DIR:T211S"
+# 322.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 322.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 323 TYPE "T2D L"
+| T2D L
+|
+|          OpenVMS VAX DEBUG Version V7.1-000
+|
+| %DEBUG-I-INITIAL, Language: MACRO, Module: T211
+| <ESC>)0<ESC>=
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 324 WAIT "DBG> " TIMEOUT 120
+# 325 TYPE "EVALUATE 211"
+| EVALUATE 211
+| <CR>00000211
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 326 WAIT "DBG> " TIMEOUT 30
+# 327 KEY UP
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG> EVALUATE 211
+# 328 SYNC QUIET 2
+# 329 SEND "<CR>"
+|
+| <CR>00000211
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 330 WAIT "DBG> " TIMEOUT 30
+# 331 KEY CTRL/B
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG> EVALUATE 211
+# 332 SYNC QUIET 2
+# 333 SEND "<CR>"
+|
+| <CR>00000211
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 334 WAIT "DBG> " TIMEOUT 30
+# 335 TYPE "EXIT"
+| EXIT
+: <ESC>><CR><NUL>$<SP>
+# 336 SYNC "<NUL>$ " TIMEOUT 60
+# 337 BYE
+# 337.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 337.2 WAIT "logged out at"
+:  29-DEC-2026 10:04:01.76<CR>
+# 337.3 SYNC QUIET 3
+# 338 END CASE D01 passed
+# 341 CASE R01 "REPLY with control characters in its text"
+# 342 H_LOGIN
+# 342.1 LOGIN_AS H211 H211R6YD3C
+# 342.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 342.1.2 WAIT "Username: "
+# 342.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 342.1.4 WAIT "Password: "
+# 342.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:03<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 342.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 342.2 DCL "@T211$DIR:T211S"
+# 342.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 342.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 343 DCL "@T211R 'F$GETJPI("""",""TERMINAL"")'" TIMEOUT 120
+# 343.1 TYPE "@T211R 'F$GETJPI("""",""TERMINAL"")'"
+| @T211R 'F$GETJPI("","TERMINAL")'
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:08
+| r a bell ><BEL><LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:10
+| r an escape sequence >.[7mreverse.[0m<LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:12
+: r a line feed ><LF>
+| <LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:14
+| r a return ><CR><LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:16
+| r a form feed >.<LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:18
+| r a tab ><HT><LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:20
+| r a null >
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:22
+| r a delete >.<LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:24
+| r an 8-bit CSI >.7mreverse.0m<LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|
+| Reply received on SIMVAX from user H211 at _SIMVAX$OPA0:   10:04:26
+| r an e acute ><xE9><LT>
+|
+| Terminal _SIMVAX$OPA0: has been notified.
+|   $STATUS == "%X00050001"
+: <CR><NUL>$<SP>
+# 343.2 SYNC "<NUL>$ " TIMEOUT 120
+# 344 BYE
+# 344.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 344.2 WAIT "logged out at"
+:  29-DEC-2026 10:04:28.36<CR>
+# 344.3 SYNC QUIET 3
+# 345 END CASE R01 passed
+# 348 CASE Y01 "Ctrl/Y at INQUIRE's and READ's prompts at the terminal"
+# 349 H_LOGIN
+# 349.1 LOGIN_AS H211 H211R6YD3C
+# 349.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 349.1.2 WAIT "Username: "
+# 349.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 349.1.4 WAIT "Password: "
+# 349.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:04<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 349.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 349.2 DCL "@T211$DIR:T211S"
+# 349.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 349.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 350 TYPE "INQUIRE T211Y ""Interrupted here"""
+| INQUIRE T211Y "Interrupted here"
+: <CR>Interrupted here:<SP>
+# 351 WAIT "here: " TIMEOUT 30
+# 352 SEND "ab"
+: a
+# 353 KEY CTRL/Y
+| b
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 354 WAIT FIRST TIMEOUT 20
+# 355 WHEN "<NUL>$ "
+# 356 NOTE "DCL's prompt came"
+# 362 DCL "SHOW SYMBOL $STATUS"
+# 362.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 362.2 SYNC "<NUL>$ " TIMEOUT 60
+# 363 DCL "SHOW SYMBOL T211Y"
+# 363.1 TYPE "SHOW SYMBOL T211Y"
+| SHOW SYMBOL T211Y
+| <CR>%DCL-W-UNDSYM, undefined symbol - check validity and spelling
+: <CR><NUL>$<SP>
+# 363.2 SYNC "<NUL>$ " TIMEOUT 60
+# 364 DCL "T211YP = ""Interrupted "" + ""read> """
+# 364.1 TYPE "T211YP = ""Interrupted "" + ""read> """
+| T211YP = "Interrupted " + "read> "
+: <CR><NUL>$<SP>
+# 364.2 SYNC "<NUL>$ " TIMEOUT 60
+# 365 TYPE "READ/PROMPT=""''T211YP'"" SYS$COMMAND T211Z"
+| READ/PROMPT="''T211YP'" SYS$COMMAND T211Z
+: Interrupted read><SP>
+# 366 WAIT "read> " TIMEOUT 30
+# 367 SEND "ab"
+: a
+# 368 KEY CTRL/Y
+| b
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 369 WAIT FIRST TIMEOUT 20
+# 370 WHEN "<NUL>$ "
+# 371 NOTE "DCL's prompt came"
+# 377 DCL "SHOW SYMBOL $STATUS"
+# 377.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 377.2 SYNC "<NUL>$ " TIMEOUT 60
+# 378 DCL "SHOW SYMBOL T211Z"
+# 378.1 TYPE "SHOW SYMBOL T211Z"
+| SHOW SYMBOL T211Z
+| <CR>  T211Z = "ab"
+: <CR><NUL>$<SP>
+# 378.2 SYNC "<NUL>$ " TIMEOUT 60
+# 379 BYE
+# 379.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 379.2 WAIT "logged out at"
+:  29-DEC-2026 10:04:42.54<CR>
+# 379.3 SYNC QUIET 3
+# 380 END CASE Y01 passed
+# 381 CASE Y02 "Ctrl/Y and Ctrl/C at SET PASSWORD's prompts"
+# 382 P_START
+# 382.1 H_LOGIN
+# 382.1.1 LOGIN_AS H211 H211R6YD3C
+# 382.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 382.1.1.2 WAIT "Username: "
+# 382.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 382.1.1.4 WAIT "Password: "
+# 382.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:04<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 382.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 382.1.2 DCL "@T211$DIR:T211S"
+# 382.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 382.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 382.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 382.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 382.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 382.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 382.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 382.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 382.4 BYE
+# 382.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 382.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:04:51.62<CR>
+# 382.4.3 SYNC QUIET 3
+# 382.5 LOGIN_AS T211 T211K7QX2M
+# 382.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 382.5.2 WAIT "Username: "
+# 382.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 382.5.4 WAIT "Password: "
+# 382.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 382.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 383 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 384 WAIT "Old password: " TIMEOUT 30
+# 385 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 386 WAIT "<NUL>$ " TIMEOUT 30
+# 387 DCL "SHOW SYMBOL $STATUS"
+# 387.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X007780DB"
+: <CR><NUL>$<SP>
+# 387.2 SYNC "<NUL>$ " TIMEOUT 60
+# 388 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 389 WAIT "Old password: " TIMEOUT 30
+# 390 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 391 WAIT "New password: " TIMEOUT 30
+# 392 SEND "T211"
+# 393 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 394 WAIT "<NUL>$ " TIMEOUT 30
+# 395 DCL "SHOW SYMBOL $STATUS"
+# 395.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X007780DB"
+: <CR><NUL>$<SP>
+# 395.2 SYNC "<NUL>$ " TIMEOUT 60
+# 396 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 397 WAIT "Old password: " TIMEOUT 30
+# 398 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 399 WAIT "New password: " TIMEOUT 30
+# 400 TYPE "T211N4WZ8P"
+|
+: Verification:<SP>
+# 401 WAIT "Verification: " TIMEOUT 30
+# 402 KEY CTRL/C
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 403 WAIT "<NUL>$ " TIMEOUT 30
+# 404 DCL "SHOW SYMBOL $STATUS"
+# 404.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X007780DB"
+: <CR><NUL>$<SP>
+# 404.2 SYNC "<NUL>$ " TIMEOUT 60
+# 405 BYE
+# 405.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 405.2 WAIT "logged out at"
+:  29-DEC-2026 10:05:02.30<CR>
+# 405.3 SYNC QUIET 3
+# 406 END CASE Y02 passed
+# 409 CASE U01 "a username of 32 characters"
+# 410 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 411 WAIT "Username: "
+# 412 TYPE "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+| ABCDEFGHIJKLMNOPQRSTUVWXYZ123456
+: <CR>Password:<SP>
+# 413 SYNC QUIET 3
+# 414 KEY CTRL/Z
+|
+| Error reading command input
+: End of file detected<CR>
+# 415 SYNC QUIET 5
+# 416 END CASE U01 passed
+# 417 CASE U02 "a username of 33 characters"
+# 418 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 419 WAIT "Username: "
+# 420 TYPE "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567"
+| ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567
+| <CR>Truncation
+: Password:<SP>
+# 421 SYNC QUIET 3
+# 422 KEY CTRL/Z
+|
+| Error reading command input
+: End of file detected<CR>
+# 423 SYNC QUIET 5
+# 424 END CASE U02 passed
+# 425 CASE U03 "control keys at Username: Ctrl/A, Ctrl/B, Ctrl/D, Ctrl/F"
+# 426 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 427 WAIT "Username: "
+# 428 KEY_AT_USERNAME CTRL/A
+# 428.1 NOTE "AB, CTRL/A, C, Ctrl/R, Ctrl/U"
+# 428.2 SEND "AB"
+: A
+# 428.3 KEY CTRL/A
+# 428.4 SEND "C"
+# 428.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 428.6 SYNC QUIET 1
+# 428.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 428.8 SYNC QUIET 1
+# 429 KEY_AT_USERNAME CTRL/B
+# 429.1 NOTE "AB, CTRL/B, C, Ctrl/R, Ctrl/U"
+# 429.2 SEND "AB"
+: A
+# 429.3 KEY CTRL/B
+# 429.4 SEND "C"
+# 429.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 429.6 SYNC QUIET 1
+# 429.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 429.8 SYNC QUIET 1
+# 430 KEY_AT_USERNAME CTRL/D
+# 430.1 NOTE "AB, CTRL/D, C, Ctrl/R, Ctrl/U"
+# 430.2 SEND "AB"
+: A
+# 430.3 KEY CTRL/D
+# 430.4 SEND "C"
+# 430.5 KEY CTRL/R
+| B<BS>CB<BS>
+: <CR>Username: ACB<BS>
+# 430.6 SYNC QUIET 1
+# 430.7 KEY CTRL/U
+|
+: <CR>Username: B<BS>
+# 430.8 SYNC QUIET 1
+# 431 KEY_AT_USERNAME CTRL/F
+# 431.1 NOTE "AB, CTRL/F, C, Ctrl/R, Ctrl/U"
+# 431.2 SEND "AB"
+: AB<BS>
+# 431.3 KEY CTRL/F
+# 431.4 SEND "C"
+# 431.5 KEY CTRL/R
+| BB<BS>BC
+: <CR>Username: ABBC
+# 431.6 SYNC QUIET 1
+# 431.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 431.8 SYNC QUIET 1
+# 432 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 433 SYNC QUIET 5
+# 434 END CASE U03 passed
+# 435 CASE U04 "control keys at Username: backspace, tab, line feed, Ctrl/K"
+# 436 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 437 WAIT "Username: "
+# 438 KEY_AT_USERNAME BACKSPACE
+# 438.1 NOTE "AB, BACKSPACE, C, Ctrl/R, Ctrl/U"
+# 438.2 SEND "AB"
+: A
+# 438.3 KEY BACKSPACE
+# 438.4 SEND "C"
+# 438.5 KEY CTRL/R
+| B<CR>Username: C
+: <CR>Username: CB<BS>
+# 438.6 SYNC QUIET 1
+# 438.7 KEY CTRL/U
+|
+: <CR>Username: B<BS>
+# 438.8 SYNC QUIET 1
+# 439 KEY_AT_USERNAME TAB
+# 439.1 NOTE "AB, TAB, C, Ctrl/R, Ctrl/U"
+# 439.2 SEND "AB"
+: A
+# 439.3 KEY TAB
+# 439.4 SEND "C"
+# 439.5 KEY CTRL/R
+| B    C
+: <CR>Username: AB    C
+# 439.6 SYNC QUIET 1
+# 439.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 439.8 SYNC QUIET 1
+# 440 KEY_AT_USERNAME LINEFEED
+# 440.1 NOTE "AB, LINEFEED, C, Ctrl/R, Ctrl/U"
+# 440.2 SEND "AB"
+: A
+# 440.3 KEY LINEFEED
+# 440.4 SEND "C"
+# 440.5 KEY CTRL/R
+| B<BS><BS>C
+: <CR>Username: C
+# 440.6 SYNC QUIET 1
+# 440.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 440.8 SYNC QUIET 1
+# 441 KEY_AT_USERNAME CTRL/K
+# 441.1 NOTE "AB, CTRL/K, C, Ctrl/R, Ctrl/U"
+# 441.2 SEND "AB"
+: A
+# 441.3 KEY CTRL/K
+# 441.4 SEND "C"
+# 441.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 441.6 SYNC QUIET 1
+# 441.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 441.8 SYNC QUIET 1
+# 442 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 443 SYNC QUIET 5
+# 444 END CASE U04 passed
+# 445 CASE U05 "control keys at Username: Ctrl/L, Ctrl/N, Ctrl/O, Ctrl/T"
+# 446 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 447 WAIT "Username: "
+# 448 KEY_AT_USERNAME CTRL/L
+# 448.1 NOTE "AB, CTRL/L, C, Ctrl/R, Ctrl/U"
+# 448.2 SEND "AB"
+: A
+# 448.3 KEY CTRL/L
+# 448.4 SEND "C"
+# 448.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 448.6 SYNC QUIET 1
+# 448.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 448.8 SYNC QUIET 1
+# 449 KEY_AT_USERNAME CTRL/N
+# 449.1 NOTE "AB, CTRL/N, C, Ctrl/R, Ctrl/U"
+# 449.2 SEND "AB"
+: A
+# 449.3 KEY CTRL/N
+# 449.4 SEND "C"
+# 449.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 449.6 SYNC QUIET 1
+# 449.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 449.8 SYNC QUIET 1
+# 450 KEY_AT_USERNAME CTRL/O
+# 450.1 NOTE "AB, CTRL/O, C, Ctrl/R, Ctrl/U"
+# 450.2 SEND "AB"
+: A
+# 450.3 KEY CTRL/O
+# 450.4 SEND "C"
+# 450.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 450.6 SYNC QUIET 1
+# 450.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 450.8 SYNC QUIET 1
+# 451 KEY_AT_USERNAME CTRL/T
+# 451.1 NOTE "AB, CTRL/T, C, Ctrl/R, Ctrl/U"
+# 451.2 SEND "AB"
+: A
+# 451.3 KEY CTRL/T
+# 451.4 SEND "C"
+# 451.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 451.6 SYNC QUIET 1
+# 451.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 451.8 SYNC QUIET 1
+# 452 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 453 SYNC QUIET 5
+# 454 END CASE U05 passed
+# 455 CASE U06 "control keys at Username: Ctrl/V, Ctrl/W, Ctrl/X, escape"
+# 456 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 457 WAIT "Username: "
+# 458 KEY_AT_USERNAME CTRL/V
+# 458.1 NOTE "AB, CTRL/V, C, Ctrl/R, Ctrl/U"
+# 458.2 SEND "AB"
+: A
+# 458.3 KEY CTRL/V
+# 458.4 SEND "C"
+# 458.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 458.6 SYNC QUIET 1
+# 458.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 458.8 SYNC QUIET 1
+# 459 KEY_AT_USERNAME CTRL/W
+# 459.1 NOTE "AB, CTRL/W, C, Ctrl/R, Ctrl/U"
+# 459.2 SEND "AB"
+: A
+# 459.3 KEY CTRL/W
+# 459.4 SEND "C"
+# 459.5 KEY CTRL/R
+| BC
+: <CR>Username: ABC
+# 459.6 SYNC QUIET 1
+# 459.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 459.8 SYNC QUIET 1
+# 460 KEY_AT_USERNAME CTRL/X
+# 460.1 NOTE "AB, CTRL/X, C, Ctrl/R, Ctrl/U"
+# 460.2 SEND "AB"
+: A
+# 460.3 KEY CTRL/X
+# 460.4 SEND "C"
+# 460.5 KEY CTRL/R
+| B
+| <CR>Username: C
+: <CR>Username: C
+# 460.6 SYNC QUIET 1
+# 460.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 460.8 SYNC QUIET 1
+# 461 KEY_AT_USERNAME ESCAPE
+# 461.1 NOTE "AB, ESCAPE, C, Ctrl/R, Ctrl/U"
+# 461.2 SEND "AB"
+: A
+# 461.3 KEY ESCAPE
+# 461.4 SEND "C"
+# 461.5 KEY CTRL/R
+| B
+: <CR>Username: AB
+# 461.6 SYNC QUIET 1
+# 461.7 KEY CTRL/U
+|
+: <CR>Username:<SP>
+# 461.8 SYNC QUIET 1
+# 462 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 463 SYNC QUIET 5
+# 464 END CASE U06 passed
+# 465 CASE U07 "DEL at an empty line, and Ctrl/Z after DEL"
+# 466 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 467 WAIT "Username: "
+# 468 KEY DELETE
+# 469 KEY DELETE
+# 470 SEND "A"
+# 471 KEY DELETE
+# 472 KEY DELETE
+# 473 KEY CTRL/R
+| A\A\
+: <CR>Username:<SP>
+# 474 SYNC QUIET 1
+# 475 SEND "AB"
+: A
+# 476 KEY DELETE
+# 477 KEY CTRL/Z
+| B\B\*EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 478 SYNC QUIET 5
+# 479 END CASE U07 passed
+# 480 CASE U08 "Ctrl/R and Ctrl/U at Password:, then the password"
+# 481 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 482 WAIT "Username: "
+# 483 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 484 WAIT "Password: "
+# 485 SEND "T2"
+# 486 KEY CTRL/R
+# 487 SYNC QUIET 2
+# 488 KEY CTRL/U
+# 489 SYNC QUIET 1
+# 490 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:04<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 491 WAIT FIRST TIMEOUT 120
+# 492 WHEN "<NUL>$ "
+# 493 NOTE "T211 logged in"
+# 494 BYE
+# 494.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 494.2 WAIT "logged out at"
+:  29-DEC-2026 10:06:28.84<CR>
+# 494.3 SYNC QUIET 3
+# 499 END CASE U08 passed
+# 500 CASE U99 "the break-in records that the dialog's cases left"
+# 501 H_LOGIN
+# 501.1 LOGIN_AS H211 H211R6YD3C
+# 501.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 501.1.2 WAIT "Username: "
+# 501.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 501.1.4 WAIT "Password: "
+# 501.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:04<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 501.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 501.2 DCL "@T211$DIR:T211S"
+# 501.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 501.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 502 DCL "SHOW INTRUSION"
+# 502.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 502.2 SYNC "<NUL>$ " TIMEOUT 60
+# 503 DCL "DELETE/INTRUSION_RECORD _OPA0:"
+# 503.1 TYPE "DELETE/INTRUSION_RECORD _OPA0:"
+| DELETE/INTRUSION_RECORD _OPA0:
+| <CR>%SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+: <CR><NUL>$<SP>
+# 503.2 SYNC "<NUL>$ " TIMEOUT 60
+# 504 DCL "DELETE/INTRUSION_RECORD _OPA0:T211"
+# 504.1 TYPE "DELETE/INTRUSION_RECORD _OPA0:T211"
+| DELETE/INTRUSION_RECORD _OPA0:T211
+| <CR>%SECSRV-E-CIADBEMPTY, no intruders or suspects currently exist
+: <CR><NUL>$<SP>
+# 504.2 SYNC "<NUL>$ " TIMEOUT 60
+# 505 DCL "SHOW INTRUSION"
+# 505.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 505.2 SYNC "<NUL>$ " TIMEOUT 60
+# 506 BYE
+# 506.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 506.2 WAIT "logged out at"
+:  29-DEC-2026 10:06:38.51<CR>
+# 506.3 SYNC QUIET 3
+# 507 END CASE U99 passed
+# 510 CASE P01 "one fault at a time: a wrong old password, a short new one, characters that a password can't have"
+# 511 P_START
+# 511.1 H_LOGIN
+# 511.1.1 LOGIN_AS H211 H211R6YD3C
+# 511.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 511.1.1.2 WAIT "Username: "
+# 511.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 511.1.1.4 WAIT "Password: "
+# 511.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:06<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 511.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 511.1.2 DCL "@T211$DIR:T211S"
+# 511.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 511.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 511.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 511.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 511.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 511.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 511.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 511.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 511.4 BYE
+# 511.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 511.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:06:47.56<CR>
+# 511.4.3 SYNC QUIET 3
+# 511.5 LOGIN_AS T211 T211K7QX2M
+# 511.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 511.5.2 WAIT "Username: "
+# 511.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 511.5.4 WAIT "Password: "
+# 511.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:06<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 511.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 512 SETPW T211WRONG9X T211N4WZ8P T211N4WZ8P
+# 512.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 512.2 WAIT "Old password: " TIMEOUT 30
+# 512.3 TYPE "T211WRONG9X"
+|
+: New password:<SP>
+# 512.4 WAIT "New password: " TIMEOUT 30
+# 512.5 TYPE "T211N4WZ8P"
+|
+: Verification:<SP>
+# 512.6 WAIT "Verification: " TIMEOUT 30
+# 512.7 TYPE "T211N4WZ8P"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 512.8 WAIT "<NUL>$ " TIMEOUT 60
+# 512.9 DCL "SHOW SYMBOL $STATUS"
+# 512.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 512.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 513 SETPW T211K7QX2M AB12 AB12
+# 513.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 513.2 WAIT "Old password: " TIMEOUT 30
+# 513.3 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 513.4 WAIT "New password: " TIMEOUT 30
+# 513.5 TYPE "AB12"
+|
+: Verification:<SP>
+# 513.6 WAIT "Verification: " TIMEOUT 30
+# 513.7 TYPE "AB12"
+|
+| %SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password<SP>
+| not changed
+: <CR><NUL>$<SP>
+# 513.8 WAIT "<NUL>$ " TIMEOUT 60
+# 513.9 DCL "SHOW SYMBOL $STATUS"
+# 513.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10778114"
+: <CR><NUL>$<SP>
+# 513.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 514 SETPW T211K7QX2M T211@BAD#PW T211@BAD#PW
+# 514.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 514.2 WAIT "Old password: " TIMEOUT 30
+# 514.3 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 514.4 WAIT "New password: " TIMEOUT 30
+# 514.5 TYPE "T211@BAD#PW"
+|
+: Verification:<SP>
+# 514.6 WAIT "Verification: " TIMEOUT 30
+# 514.7 TYPE "T211@BAD#PW"
+|
+| %SET-F-PWDSYNTAX, illegal password syntax
+: <CR><NUL>$<SP>
+# 514.8 WAIT "<NUL>$ " TIMEOUT 60
+# 514.9 DCL "SHOW SYMBOL $STATUS"
+# 514.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107780EC"
+: <CR><NUL>$<SP>
+# 514.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 515 BYE
+# 515.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 515.2 WAIT "logged out at"
+:  29-DEC-2026 10:07:00.65<CR>
+# 515.3 SYNC QUIET 3
+# 516 END CASE P01 passed
+# 517 CASE P02 "two faults: which is reported?"
+# 518 P_START
+# 518.1 H_LOGIN
+# 518.1.1 LOGIN_AS H211 H211R6YD3C
+# 518.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 518.1.1.2 WAIT "Username: "
+# 518.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 518.1.1.4 WAIT "Password: "
+# 518.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:06<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 518.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 518.1.2 DCL "@T211$DIR:T211S"
+# 518.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 518.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 518.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 518.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 518.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 518.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 518.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 518.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 518.4 BYE
+# 518.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 518.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:07:09.69<CR>
+# 518.4.3 SYNC QUIET 3
+# 518.5 LOGIN_AS T211 T211K7QX2M
+# 518.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 518.5.2 WAIT "Username: "
+# 518.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 518.5.4 WAIT "Password: "
+# 518.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:06<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 518.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 519 NOTE "a wrong old password and a short new one"
+# 520 SETPW T211WRONG9X AB12 AB12
+# 520.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 520.2 WAIT "Old password: " TIMEOUT 30
+# 520.3 TYPE "T211WRONG9X"
+|
+: New password:<SP>
+# 520.4 WAIT "New password: " TIMEOUT 30
+# 520.5 TYPE "AB12"
+|
+: Verification:<SP>
+# 520.6 WAIT "Verification: " TIMEOUT 30
+# 520.7 TYPE "AB12"
+|
+| %SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password<SP>
+| not changed
+: <CR><NUL>$<SP>
+# 520.8 WAIT "<NUL>$ " TIMEOUT 60
+# 520.9 DCL "SHOW SYMBOL $STATUS"
+# 520.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10778114"
+: <CR><NUL>$<SP>
+# 520.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 521 NOTE "a wrong old password and characters that a password can't have"
+# 522 SETPW T211WRONG9X T211@BAD#PW T211@BAD#PW
+# 522.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 522.2 WAIT "Old password: " TIMEOUT 30
+# 522.3 TYPE "T211WRONG9X"
+|
+: New password:<SP>
+# 522.4 WAIT "New password: " TIMEOUT 30
+# 522.5 TYPE "T211@BAD#PW"
+|
+: Verification:<SP>
+# 522.6 WAIT "Verification: " TIMEOUT 30
+# 522.7 TYPE "T211@BAD#PW"
+|
+| %SET-F-PWDSYNTAX, illegal password syntax
+: <CR><NUL>$<SP>
+# 522.8 WAIT "<NUL>$ " TIMEOUT 60
+# 522.9 DCL "SHOW SYMBOL $STATUS"
+# 522.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107780EC"
+: <CR><NUL>$<SP>
+# 522.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 523 NOTE "a short new password with a character that a password can't have"
+# 524 SETPW T211K7QX2M A@ A@
+# 524.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 524.2 WAIT "Old password: " TIMEOUT 30
+# 524.3 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 524.4 WAIT "New password: " TIMEOUT 30
+# 524.5 TYPE "A@"
+|
+: Verification:<SP>
+# 524.6 WAIT "Verification: " TIMEOUT 30
+# 524.7 TYPE "A@"
+|
+| %SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password<SP>
+| not changed
+: <CR><NUL>$<SP>
+# 524.8 WAIT "<NUL>$ " TIMEOUT 60
+# 524.9 DCL "SHOW SYMBOL $STATUS"
+# 524.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10778114"
+: <CR><NUL>$<SP>
+# 524.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 525 NOTE "a wrong old password, and the new one the account's own"
+# 526 SETPW T211WRONG9X T211K7QX2M T211K7QX2M
+# 526.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 526.2 WAIT "Old password: " TIMEOUT 30
+# 526.3 TYPE "T211WRONG9X"
+|
+: New password:<SP>
+# 526.4 WAIT "New password: " TIMEOUT 30
+# 526.5 TYPE "T211K7QX2M"
+|
+: Verification:<SP>
+# 526.6 WAIT "Verification: " TIMEOUT 30
+# 526.7 TYPE "T211K7QX2M"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 526.8 WAIT "<NUL>$ " TIMEOUT 60
+# 526.9 DCL "SHOW SYMBOL $STATUS"
+# 526.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 526.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 527 BYE
+# 527.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 527.2 WAIT "logged out at"
+:  29-DEC-2026 10:07:25.22<CR>
+# 527.3 SYNC QUIET 3
+# 528 END CASE P02 passed
+# 529 CASE P03 "a new password that is the old one, a word, and the username"
+# 530 P_START
+# 530.1 H_LOGIN
+# 530.1.1 LOGIN_AS H211 H211R6YD3C
+# 530.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 530.1.1.2 WAIT "Username: "
+# 530.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 530.1.1.4 WAIT "Password: "
+# 530.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:07<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 530.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 530.1.2 DCL "@T211$DIR:T211S"
+# 530.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 530.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 530.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 530.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 530.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 530.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 530.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 530.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 530.4 BYE
+# 530.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 530.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:07:34.27<CR>
+# 530.4.3 SYNC QUIET 3
+# 530.5 LOGIN_AS T211 T211K7QX2M
+# 530.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 530.5.2 WAIT "Username: "
+# 530.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 530.5.4 WAIT "Password: "
+# 530.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:07<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 530.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 531 SETPW T211K7QX2M T211K7QX2M T211K7QX2M
+# 531.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 531.2 WAIT "Old password: " TIMEOUT 30
+# 531.3 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 531.4 WAIT "New password: " TIMEOUT 30
+# 531.5 TYPE "T211K7QX2M"
+|
+: Verification:<SP>
+# 531.6 WAIT "Verification: " TIMEOUT 30
+# 531.7 TYPE "T211K7QX2M"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 531.8 WAIT "<NUL>$ " TIMEOUT 60
+# 531.9 DCL "SHOW SYMBOL $STATUS"
+# 531.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 531.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 532 SETPW T211K7QX2M COMPUTER COMPUTER
+# 532.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 532.2 WAIT "Old password: " TIMEOUT 30
+# 532.3 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 532.4 WAIT "New password: " TIMEOUT 30
+# 532.5 TYPE "COMPUTER"
+|
+: Verification:<SP>
+# 532.6 WAIT "Verification: " TIMEOUT 30
+# 532.7 TYPE "COMPUTER"
+|
+| %SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another s
+| tring
+: <CR><NUL>$<SP>
+# 532.8 WAIT "<NUL>$ " TIMEOUT 60
+# 532.9 DCL "SHOW SYMBOL $STATUS"
+# 532.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E6C"
+: <CR><NUL>$<SP>
+# 532.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 533 SETPW T211WRONG9X COMPUTER COMPUTER
+# 533.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 533.2 WAIT "Old password: " TIMEOUT 30
+# 533.3 TYPE "T211WRONG9X"
+|
+: New password:<SP>
+# 533.4 WAIT "New password: " TIMEOUT 30
+# 533.5 TYPE "COMPUTER"
+|
+: Verification:<SP>
+# 533.6 WAIT "Verification: " TIMEOUT 30
+# 533.7 TYPE "COMPUTER"
+|
+| %SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another s
+| tring
+: <CR><NUL>$<SP>
+# 533.8 WAIT "<NUL>$ " TIMEOUT 60
+# 533.9 DCL "SHOW SYMBOL $STATUS"
+# 533.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E6C"
+: <CR><NUL>$<SP>
+# 533.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 534 SETPW T211K7QX2M T211T211 T211T211
+# 534.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 534.2 WAIT "Old password: " TIMEOUT 30
+# 534.3 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 534.4 WAIT "New password: " TIMEOUT 30
+# 534.5 TYPE "T211T211"
+|
+: Verification:<SP>
+# 534.6 WAIT "Verification: " TIMEOUT 30
+# 534.7 TYPE "T211T211"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 534.8 WAIT "<NUL>$ " TIMEOUT 60
+# 534.9 DCL "SHOW SYMBOL $STATUS"
+# 534.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 534.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 535 BYE
+# 535.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 535.2 WAIT "logged out at"
+:  29-DEC-2026 10:07:50.39<CR>
+# 535.3 SYNC QUIET 3
+# 536 END CASE P03 passed
+# 537 CASE P04 "a verification that differs, the change made, and the passwords before it"
+# 538 P_START
+# 538.1 H_LOGIN
+# 538.1.1 LOGIN_AS H211 H211R6YD3C
+# 538.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 538.1.1.2 WAIT "Username: "
+# 538.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 538.1.1.4 WAIT "Password: "
+# 538.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:07<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 538.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 538.1.2 DCL "@T211$DIR:T211S"
+# 538.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 538.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 538.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 538.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 538.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 538.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 538.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 538.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 538.4 BYE
+# 538.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 538.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:07:59.44<CR>
+# 538.4.3 SYNC QUIET 3
+# 538.5 LOGIN_AS T211 T211K7QX2M
+# 538.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 538.5.2 WAIT "Username: "
+# 538.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 538.5.4 WAIT "Password: "
+# 538.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:07<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 538.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 539 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 540 WAIT "Old password: " TIMEOUT 30
+# 541 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 542 WAIT "New password: " TIMEOUT 30
+# 543 TYPE "T211N4WZ8P"
+|
+: Verification:<SP>
+# 544 WAIT "Verification: " TIMEOUT 30
+# 545 TYPE "T211N4WZ8Q"
+|
+: %SET-I-PWDNOTVER, new password verification error; please try again
+# 546 WAIT "try again" TIMEOUT 30
+|
+: Verification:<SP>
+# 547 WAIT "Verification: " TIMEOUT 30
+# 548 TYPE "T211N4WZ8P"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 549 WAIT "<NUL>$ " TIMEOUT 60
+# 550 DCL "SHOW SYMBOL $STATUS"
+# 550.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 550.2 SYNC "<NUL>$ " TIMEOUT 60
+# 551 NOTE "the password is T211N4WZ8P now: a second change"
+# 552 SETPW T211N4WZ8P T211M5XR9T T211M5XR9T
+# 552.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 552.2 WAIT "Old password: " TIMEOUT 30
+# 552.3 TYPE "T211N4WZ8P"
+|
+: New password:<SP>
+# 552.4 WAIT "New password: " TIMEOUT 30
+# 552.5 TYPE "T211M5XR9T"
+|
+: Verification:<SP>
+# 552.6 WAIT "Verification: " TIMEOUT 30
+# 552.7 TYPE "T211M5XR9T"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 552.8 WAIT "<NUL>$ " TIMEOUT 60
+# 552.9 DCL "SHOW SYMBOL $STATUS"
+# 552.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 552.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 553 NOTE "back to the one before, which the user set: is it in the history?"
+# 554 SETPW T211M5XR9T T211N4WZ8P T211N4WZ8P
+# 554.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 554.2 WAIT "Old password: " TIMEOUT 30
+# 554.3 TYPE "T211M5XR9T"
+|
+: New password:<SP>
+# 554.4 WAIT "New password: " TIMEOUT 30
+# 554.5 TYPE "T211N4WZ8P"
+|
+: Verification:<SP>
+# 554.6 WAIT "Verification: " TIMEOUT 30
+# 554.7 TYPE "T211N4WZ8P"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 554.8 WAIT "<NUL>$ " TIMEOUT 60
+# 554.9 DCL "SHOW SYMBOL $STATUS"
+# 554.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 554.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 555 NOTE "and back to the first, which AUTHORIZE set"
+# 556 SETPW T211M5XR9T T211K7QX2M T211K7QX2M
+# 556.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 556.2 WAIT "Old password: " TIMEOUT 30
+# 556.3 TYPE "T211M5XR9T"
+|
+: New password:<SP>
+# 556.4 WAIT "New password: " TIMEOUT 30
+# 556.5 TYPE "T211K7QX2M"
+|
+: Verification:<SP>
+# 556.6 WAIT "Verification: " TIMEOUT 30
+# 556.7 TYPE "T211K7QX2M"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 556.8 WAIT "<NUL>$ " TIMEOUT 60
+# 556.9 DCL "SHOW SYMBOL $STATUS"
+# 556.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 556.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 557 BYE
+# 557.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 557.2 WAIT "logged out at"
+:  29-DEC-2026 10:08:16.67<CR>
+# 557.3 SYNC QUIET 3
+# 558 END CASE P04 passed
+# 559 CASE P05 "the time limit of the read at Old password:"
+# 560 P_START
+# 560.1 H_LOGIN
+# 560.1.1 LOGIN_AS H211 H211R6YD3C
+# 560.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 560.1.1.2 WAIT "Username: "
+# 560.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 560.1.1.4 WAIT "Password: "
+# 560.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:07<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 560.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 560.1.2 DCL "@T211$DIR:T211S"
+# 560.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 560.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 560.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 560.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 560.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 560.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 560.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 560.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 560.4 BYE
+# 560.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 560.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:08:25.75<CR>
+# 560.4.3 SYNC QUIET 3
+# 560.5 LOGIN_AS T211 T211K7QX2M
+# 560.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 560.5.2 WAIT "Username: "
+# 560.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 560.5.4 WAIT "Password: "
+# 560.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:08<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 560.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 561 DCL "WRITE SYS$OUTPUT F$TIME()"
+# 561.1 TYPE "WRITE SYS$OUTPUT F$TIME()"
+| WRITE SYS$OUTPUT F$TIME()
+| <CR>29-DEC-2026 10:08:30.93
+: <CR><NUL>$<SP>
+# 561.2 SYNC "<NUL>$ " TIMEOUT 60
+# 562 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 563 WAIT "Old password: " TIMEOUT 30
+# 564 LIMIT
+|
+| %RMS-F-TMO, timeout period expired
+: <CR><NUL>$<SP>
+# 564.1 WAIT FIRST TIMEOUT 200
+# 564.2 WHEN "<NUL>$ "
+# 564.3 NOTE "the read ended by itself"
+# 564.9 DCL "SHOW SYMBOL $STATUS"
+# 564.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X100181B4"
+: <CR><NUL>$<SP>
+# 564.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 564.10 DCL "WRITE SYS$OUTPUT F$TIME()"
+# 564.10.1 TYPE "WRITE SYS$OUTPUT F$TIME()"
+| WRITE SYS$OUTPUT F$TIME()
+| <CR>29-DEC-2026 10:09:03.58
+: <CR><NUL>$<SP>
+# 564.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 565 BYE
+# 565.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 565.2 WAIT "logged out at"
+:  29-DEC-2026 10:09:03.81<CR>
+# 565.3 SYNC QUIET 3
+# 566 END CASE P05 passed
+# 567 CASE P06 "the time limit of the read at New password:"
+# 568 P_START
+# 568.1 H_LOGIN
+# 568.1.1 LOGIN_AS H211 H211R6YD3C
+# 568.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 568.1.1.2 WAIT "Username: "
+# 568.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 568.1.1.4 WAIT "Password: "
+# 568.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:08<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 568.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 568.1.2 DCL "@T211$DIR:T211S"
+# 568.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 568.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 568.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 568.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 568.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 568.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 568.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 568.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 568.4 BYE
+# 568.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 568.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:09:14.50<CR>
+# 568.4.3 SYNC QUIET 3
+# 568.5 LOGIN_AS T211 T211K7QX2M
+# 568.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 568.5.2 WAIT "Username: "
+# 568.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 568.5.4 WAIT "Password: "
+# 568.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:08<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 568.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 569 DCL "WRITE SYS$OUTPUT F$TIME()"
+# 569.1 TYPE "WRITE SYS$OUTPUT F$TIME()"
+| WRITE SYS$OUTPUT F$TIME()
+| <CR>29-DEC-2026 10:09:20.57
+: <CR><NUL>$<SP>
+# 569.2 SYNC "<NUL>$ " TIMEOUT 60
+# 570 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 571 WAIT "Old password: " TIMEOUT 30
+# 572 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 573 WAIT "New password: " TIMEOUT 30
+# 574 LIMIT
+|
+| %RMS-F-TMO, timeout period expired
+: <CR><NUL>$<SP>
+# 574.1 WAIT FIRST TIMEOUT 200
+# 574.2 WHEN "<NUL>$ "
+# 574.3 NOTE "the read ended by itself"
+# 574.9 DCL "SHOW SYMBOL $STATUS"
+# 574.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X100181B4"
+: <CR><NUL>$<SP>
+# 574.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 574.10 DCL "WRITE SYS$OUTPUT F$TIME()"
+# 574.10.1 TYPE "WRITE SYS$OUTPUT F$TIME()"
+| WRITE SYS$OUTPUT F$TIME()
+| <CR>29-DEC-2026 10:09:53.71
+: <CR><NUL>$<SP>
+# 574.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 575 BYE
+# 575.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 575.2 WAIT "logged out at"
+:  29-DEC-2026 10:09:53.86<CR>
+# 575.3 SYNC QUIET 3
+# 576 END CASE P06 passed
+# 577 CASE P07 "the time limit of the read at Verification:"
+# 578 P_START
+# 578.1 H_LOGIN
+# 578.1.1 LOGIN_AS H211 H211R6YD3C
+# 578.1.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 578.1.1.2 WAIT "Username: "
+# 578.1.1.3 TYPE "H211"
+| H211
+: <CR>Password:<SP>
+# 578.1.1.4 WAIT "Password: "
+# 578.1.1.5 TYPE "H211R6YD3C"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:09<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 578.1.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 578.1.2 DCL "@T211$DIR:T211S"
+# 578.1.2.1 TYPE "@T211$DIR:T211S"
+| @T211$DIR:T211S
+: <CR><NUL>$<SP>
+# 578.1.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 578.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 578.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 578.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 578.3 DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+# 578.3.1 TYPE "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED
+| <CR>%UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 578.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 578.4 BYE
+# 578.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  H211         logged out at
+# 578.4.2 WAIT "logged out at"
+:  29-DEC-2026 10:10:04.23<CR>
+# 578.4.3 SYNC QUIET 3
+# 578.5 LOGIN_AS T211 T211K7QX2M
+# 578.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 578.5.2 WAIT "Username: "
+# 578.5.3 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 578.5.4 WAIT "Password: "
+# 578.5.5 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:09<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 578.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 579 DCL "WRITE SYS$OUTPUT F$TIME()"
+# 579.1 TYPE "WRITE SYS$OUTPUT F$TIME()"
+| WRITE SYS$OUTPUT F$TIME()
+| <CR>29-DEC-2026 10:10:09.60
+: <CR><NUL>$<SP>
+# 579.2 SYNC "<NUL>$ " TIMEOUT 60
+# 580 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 581 WAIT "Old password: " TIMEOUT 30
+# 582 TYPE "T211K7QX2M"
+|
+: New password:<SP>
+# 583 WAIT "New password: " TIMEOUT 30
+# 584 TYPE "T211N4WZ8P"
+|
+: Verification:<SP>
+# 585 WAIT "Verification: " TIMEOUT 30
+# 586 LIMIT
+|
+| %RMS-F-TMO, timeout period expired
+: <CR><NUL>$<SP>
+# 586.1 WAIT FIRST TIMEOUT 200
+# 586.2 WHEN "<NUL>$ "
+# 586.3 NOTE "the read ended by itself"
+# 586.9 DCL "SHOW SYMBOL $STATUS"
+# 586.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X100181B4"
+: <CR><NUL>$<SP>
+# 586.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 586.10 DCL "WRITE SYS$OUTPUT F$TIME()"
+# 586.10.1 TYPE "WRITE SYS$OUTPUT F$TIME()"
+| WRITE SYS$OUTPUT F$TIME()
+| <CR>29-DEC-2026 10:10:43.81
+: <CR><NUL>$<SP>
+# 586.10.2 SYNC "<NUL>$ " TIMEOUT 60
+# 587 BYE
+# 587.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 587.2 WAIT "logged out at"
+:  29-DEC-2026 10:10:44.28<CR>
+# 587.3 SYNC QUIET 3
+# 588 END CASE P07 passed
+# 589 CASE P08 "after the time limits: is the password still the first one?"
+# 590 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 591 WAIT "Username: "
+# 592 TYPE "T211"
+| T211
+: <CR>Password:<SP>
+# 593 WAIT "Password: "
+# 594 TYPE "T211K7QX2M"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 10:10<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 595 WAIT FIRST TIMEOUT 120
+# 596 WHEN "<NUL>$ "
+# 597 NOTE "T211 logged in with its first password"
+# 598 BYE
+# 598.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  T211         logged out at
+# 598.2 WAIT "logged out at"
+:  29-DEC-2026 10:10:48.35<CR>
+# 598.3 SYNC QUIET 3
+# 603 END CASE P08 passed
+# 154 CLEANUP
+# 155 TO_IDLE
+# 155.1 SYNC QUIET 3
+# 155.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 155.3 WAIT FIRST TIMEOUT 20
+# 155.4 WHEN "Username: "
+# 155.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+: End of file detected<CR>
+# 155.6 SYNC QUIET 3
+# 156 LOGIN SYSTEM
+# 156.2 LOGIN_DIALOG SYSTEM
+# 156.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 156.2.2 WAIT "Username: " TIMEOUT 60
+# 156.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 156.2.4 WAIT "Password: " TIMEOUT 30
+# 156.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 29-DEC-2026 10:01
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 156.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 156.2.7 WHEN "<NUL>"
+# 157 DCL "SHOW INTRUSION"
+# 157.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 157.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158 UNMAKE
+# 158.1 DCL "SET DEFAULT SYS$SYSTEM"
+# 158.1.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 158.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.2 DCL "MCR AUTHORIZE REMOVE T211"
+# 158.2.1 TYPE "MCR AUTHORIZE REMOVE T211"
+| MCR AUTHORIZE REMOVE T211
+| <CR>%UAF-I-REMMSG, record removed from system authorization file
+| %UAF-I-RDBREMMSGU, identifier T211 value [000177,000011] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 158.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.3 DCL "MCR AUTHORIZE REMOVE H211"
+# 158.3.1 TYPE "MCR AUTHORIZE REMOVE H211"
+| MCR AUTHORIZE REMOVE H211
+| <CR>%UAF-I-REMMSG, record removed from system authorization file
+| %UAF-I-RDBREMMSGU, identifier H211 value [000177,000012] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 158.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.4 DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]T211.DIR"
+# 158.4.1 TYPE "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]T211.DIR"
+| SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]T211.DIR
+: <CR><NUL>$<SP>
+# 158.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.5 DCL "DELETE SYS$SYSDEVICE:[000000]T211.DIR;*"
+# 158.5.1 TYPE "DELETE SYS$SYSDEVICE:[000000]T211.DIR;*"
+| DELETE SYS$SYSDEVICE:[000000]T211.DIR;*
+: <CR><NUL>$<SP>
+# 158.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.6 DCL "SET DEFAULT T211$DIR"
+# 158.6.1 TYPE "SET DEFAULT T211$DIR"
+| SET DEFAULT T211$DIR
+: <CR><NUL>$<SP>
+# 158.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.7 DCL "DEASSIGN/SYSTEM T211$DIR"
+# 158.7.1 TYPE "DEASSIGN/SYSTEM T211$DIR"
+| DEASSIGN/SYSTEM T211$DIR
+: <CR><NUL>$<SP>
+# 158.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158.8 DCL "REPLY/ENABLE"
+# 158.8.1 TYPE "REPLY/ENABLE"
+| REPLY/ENABLE
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:11:08.11  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:11:08.11  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+: <CR><NUL>$<SP>
+# 158.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 159 END CLEANUP
+# tty211.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# tty211.probe:6 PROBE_DONE
+# tty211.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# tty211.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# tty211.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# tty211.probe:6.2.2 WHEN "<NUL>$ "
+# tty211.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# tty211.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# tty211.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# tty211.probe:6.4.2 WHEN "<NUL>$ "
+# tty211.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# tty211.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# tty211.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# tty211.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# tty211.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# tty211.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   10:11:15<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:11:18.85  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               29-DEC-2026 10:11:18.85
+| PID:                      00000239       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:11:18.97  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use con
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| sole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/tty211/tty211.probe ended, 0 failures
+# 31 cases: 31 passed

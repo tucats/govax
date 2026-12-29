@@ -14,8 +14,12 @@ const (
 
 	textFailure   = "User authorization failure\r"
 	textTimeout   = "\r\nError reading command input\r\nTimeout period expired\r"
-	textEOF       = "*EXIT*\r\n\rError reading command input\r\nEnd of file detected\r"
+	textEOF       = "*EXIT*\r\n\r" + textPasswordEOF
 	textTruncated = "\rTruncation\r\n"
+
+	// textPasswordEOF is Ctrl/Z's text at "Password: " with nothing
+	// typed, where no "*EXIT*" is echoed.
+	textPasswordEOF = "Error reading command input\r\nEnd of file detected\r"
 
 	textQualifier = "\rUnrecognized qualifier - check validity, spelling, and placement\r\n"
 )
@@ -104,8 +108,9 @@ const (
 	// EndRetryWait: a failure's wait for Return left RetryTimeout.
 	EndRetryWait
 
-	// EndExit: Ctrl/Z ("End of file detected" at Username:, a failure at
-	// Password:).
+	// EndExit: Ctrl/Z ("End of file detected" at Username:, and at
+	// Password: with nothing typed; a failure at Password: after
+	// letters).
 	EndExit
 
 	// EndRefused: the caller refused the login with a text of its own
@@ -331,7 +336,7 @@ func (d *Dialog) Message(text string) Step {
 
 	if d.state == AtUsername {
 		d.edit.erasing = false
-		d.write("\n" + promptUsername + string(d.edit.line))
+		d.write("\n" + d.edit.shown())
 	}
 
 	return d.take()
@@ -403,27 +408,47 @@ func (d *Dialog) askUsername(now time.Time) {
 	d.write(promptUsername)
 }
 
-// usernameKey takes a key at "Username: ".
+// usernameKey takes a key at "Username: " (hardcopy.go has the keys and
+// their echoes).
 func (d *Dialog) usernameKey(b byte, now time.Time) {
+	if echo, taken := d.edit.escaped(b); taken {
+		d.write(echo)
+
+		return
+	}
+
 	switch {
 	case b == keyCR:
 		d.write(d.edit.end())
 		d.usernameDone(now)
 	case b == keyDEL:
 		d.write(d.edit.erase())
-	case b == keyCtrlU:
+	case b == keyCtrlU, b == keyCtrlX:
 		d.write(d.edit.cancel())
 	case b == keyCtrlR:
 		d.write(d.edit.retype())
 	case b == keyCtrlZ:
 		d.write(d.edit.close() + textEOF)
 		d.end(EndExit)
-	case b >= ' ' && b < keyDEL:
+	case b == keyCtrlA:
+		d.edit.insert = !d.edit.insert
+	case b == keyCtrlD:
+		d.write(d.edit.left())
+	case b == keyCtrlF:
+		d.write(d.edit.right())
+	case b == keyCtrlH:
+		d.write(d.edit.home())
+	case b == keyCtrlE:
+		d.write(d.edit.toEnd())
+	case b == keyLF:
+		d.write(d.edit.word())
+	case b == keyTab, b >= ' ' && b < keyDEL:
 		d.write(d.edit.char(b))
 	}
 
 	// Ctrl/C, Ctrl/Y, every other control key, and bytes past ASCII do
-	// nothing (Decision 8).
+	// nothing (Decision 8; testdata/tty211's U03 to U06 for Ctrl/B,
+	// Ctrl/K, Ctrl/L, Ctrl/N, Ctrl/O, Ctrl/T, Ctrl/V, and Ctrl/W).
 }
 
 // usernameDone takes the username's line, ended by Return.
@@ -492,7 +517,15 @@ func (d *Dialog) passwordKey(b byte) {
 	case b == keyCtrlC, b == keyCtrlY:
 		d.write("\r\n")
 		d.check(true, false)
+	case b == keyCtrlZ && len(d.password) == 0:
+		// Ctrl/Z with nothing typed is the end of the file, as it is
+		// at "Username: ", with no "*EXIT*" where nothing is echoed,
+		// and no failure (testdata/tty211's U01, U02, and U99).
+		d.write("\r\n" + textPasswordEOF)
+		d.end(EndExit)
 	case b == keyCtrlZ:
+		// After letters, it ends the password, a failure, and then the
+		// dialog (testdata/web180's P0Z).
 		d.write("\r\n")
 		d.check(true, true)
 	case b == keyDEL:
@@ -501,12 +534,14 @@ func (d *Dialog) passwordKey(b byte) {
 			_, n := utf8.DecodeLastRune(d.password)
 			d.password = d.password[:len(d.password)-n]
 		}
-	case b == keyCtrlU:
+	case b == keyCtrlU, b == keyCtrlX:
+		// The letters typed are dropped, and nothing is written
+		// (testdata/tty211's U08; Ctrl/X unconfirmed).
+		clear(d.password)
 		d.password = nil
 	case b == keyCtrlR:
-		// With no echo, only the prompt again (as govax's terminal
-		// driver does; unconfirmed).
-		d.write("\r\n" + promptPassword)
+		// With no echo there is nothing to show again: VMS 7.1 wrote
+		// nothing (testdata/tty211's U08).
 	case b < ' ':
 		// Other control keys do nothing.
 	case len(d.password) < maxPassword:

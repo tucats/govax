@@ -1254,19 +1254,21 @@
    from the old one, and from the passwords that you chose before (the
    password history of the account, unless its DISPWDHIS flag is set).
 
-   All three passwords are requested before any is checked; the new
-   password is checked first, and then the old one.  When the password is
-   changed, nothing is displayed, and a password that had expired, or was
+   All three passwords are requested before any is checked.  The new
+   password is checked first: its length, then its characters, then
+   whether it is easy to guess.  The old password is checked only when
+   the new one passes those checks.  When the password is changed,
+   nothing is displayed, and a password that had expired, or was
    pre-expired, is valid again.  Otherwise, the password stays unchanged,
    and SET PASSWORD reports why:
 
      %SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed
-     %SET-F-PWDSYNTAX, illegal password syntax; password not changed
+     %SET-F-PWDSYNTAX, illegal password syntax
+     %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+     %SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another string
      %SET-F-PWDNOTVAL, old password validation error; password not changed
      %SET-F-PWDNOTDIF, new password must be different from current password
      %SYSTEM-F-PWDINHIS, password found in history list; please choose a new password
-     %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
-     %SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another string
      %SET-F-PWDLOCKED, password was locked to prevent change
 
    INVPWDLEN names the minimum of the account.  The history keeps the
@@ -1276,14 +1278,20 @@
    change these values.  A password that AUTHORIZE assigned is not kept
    in the history.
 
-   Last, a password made from the username (the username, with digits,
-   "$", or "_" after it, or backwards) is too easy to guess, and one
-   found in govax's password dictionary is refused: a list of the
-   passwords that guessers try first, such as PASSWORD, WELCOME, QWERTY,
-   SYSTEM, or MANAGER, with or without digits, "$", or "_" after them,
-   and a character repeated.  An account with the DISPWDDIC flag is not
-   held to these two checks.  A password that AUTHORIZE assigns is
-   checked by neither.
+   A password that begins with the username, or is the username
+   backwards, is too easy to guess (PWDWEAK).  A password found in
+   govax's password dictionary is refused too (PWDINDIC): the dictionary
+   is a list of the passwords that guessers try first, such as PASSWORD,
+   WELCOME, QWERTY, SYSTEM, or MANAGER, with or without digits, "$", or
+   "_" after them, and a character repeated.  An account with the
+   DISPWDDIC flag is not held to these two checks.  A password that
+   AUTHORIZE assigns is checked by neither.
+
+   Each prompt waits 30 seconds for its password.  If nothing is typed
+   in that time, SET PASSWORD ends with this message, and the password
+   stays unchanged:
+
+     %RMS-F-TMO, timeout period expired
 
    An account whose authorization record has the LOCKPWD flag
    (MODIFY/FLAGS=LOCKPWD in AUTHORIZE) cannot change its password.  Its

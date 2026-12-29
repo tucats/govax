@@ -330,7 +330,122 @@ func TestControlKeysAtUsername(t *testing.T) {
 	}
 }
 
+// TestLineEditingAtUsername types what testdata/tty211's U03, U04, U06,
+// and U07 typed at "Username: ", and expects what VMS 7.1 wrote: each
+// group is the probe's AB, a key, C, Ctrl/R, and Ctrl/U, all in one
+// read, so that what one group leaves in the line the next begins with.
+func TestLineEditingAtUsername(t *testing.T) {
+	const (
+		ctrlR  = "\x12"
+		ctrlU  = "\x15"
+		prompt = "\rUsername: "
+		row    = "\r\n" + prompt
+	)
+
+	type step struct{ keys, want string }
+
+	cases := []struct {
+		name  string
+		steps []step
+	}{
+		{"U03: Ctrl/A, Ctrl/B, Ctrl/D, Ctrl/F", []step{
+			// Ctrl/A turns insertion on, for the rest of the read.
+			{"AB\x01C" + ctrlR, "ABC" + row + "ABC"},
+			{ctrlU, row},
+			{"AB\x02C" + ctrlR, "ABC" + row + "ABC"},
+			{ctrlU, row},
+			// Ctrl/D moves left: C goes in before B.
+			{"AB\x04C" + ctrlR, "AB\bCB\b" + row + "ACB\b"},
+			// Ctrl/U drops what is before the cursor, and B stays.
+			{ctrlU, row + "B\b"},
+			// A and B go in before that B, and Ctrl/F passes over it.
+			{"AB\x06C" + ctrlR, "AB\bBB\bBC" + row + "ABBC"},
+			{ctrlU, row},
+		}},
+		{"U04: backspace, tab, line feed, Ctrl/K", []step{
+			// Ctrl/H moves to the start, where C replaces A.
+			{"AB\bC" + ctrlR, "AB" + prompt + "C" + row + "CB\b"},
+			{ctrlU, row + "B\b"},
+			// A replaces the B that stayed; the tab is four blanks.
+			{"AB\tC" + ctrlR, "AB    C" + row + "AB    C"},
+			{ctrlU, row},
+			// A line feed drops the word.
+			{"AB\nC" + ctrlR, "AB\b\bC" + row + "C"},
+			{ctrlU, row},
+			{"AB\x0bC" + ctrlR, "ABC" + row + "ABC"},
+			{ctrlU, row},
+		}},
+		{"U06: Ctrl/V, Ctrl/W, Ctrl/X, escape", []step{
+			{"AB\x16C" + ctrlR, "ABC" + row + "ABC"},
+			{ctrlU, row},
+			{"AB\x17C" + ctrlR, "ABC" + row + "ABC"},
+			{ctrlU, row},
+			// Ctrl/X drops the line as Ctrl/U does.
+			{"AB\x18C" + ctrlR, "AB" + row + "C" + row + "C"},
+			{ctrlU, row},
+			// ESC and C are an escape sequence, which does nothing.
+			{"AB\x1bC" + ctrlR, "AB" + row + "AB"},
+			{ctrlU, row},
+		}},
+		{"U07: DEL at an empty line", []step{
+			{"\x7f\x7fA\x7f\x7f" + ctrlR, `A\A\` + row},
+			{"AB\x7f" + ctrlZ, `AB\B\` + textEOF},
+		}},
+		{"the arrow keys, and Ctrl/E", []step{
+			{"ABC\x1b[D\x1b[D", "ABC\b\b"},
+			{"\x1b[C", "B"},
+			{"\x1bOD\x05", "\bBC"},
+			{"\x1b[A\x1b[B\x1b[23~D" + ctrlR, "D" + row + "ABCD"},
+		}},
+		{"DEL, a line feed, and a tab before the line's end", []step{
+			{"AB CD\x04\x7f" + ctrlR, "AB CD\b\bD\b" + row + "AB D\b"},
+			{"\n" + ctrlR, "\b\b\bD\b" + row + "D\b"},
+			{"\x01\tX" + ctrlR, "      D\b" + "XD\b" + row + "      XD\b"},
+			{"\x04\x04", "\b\b\b\b\b\b\b"},
+		}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := newDriver(t, Config{RetryTimeout: time.Hour})
+			r.keys("\r")
+			r.output()
+
+			for _, s := range c.steps {
+				r.keys(s.keys)
+				r.expect(s.want)
+			}
+		})
+	}
+}
+
 func TestControlKeysAtPassword(t *testing.T) {
+	// tty211's U08: Ctrl/R writes nothing, and Ctrl/U drops the letters
+	// typed and writes nothing.
+	r := newDriver(t, Config{})
+	r.keys("\r" + goodUser + "\r")
+	r.output()
+	r.keys("XY\x12\x15")
+	r.expect("")
+	r.keys(goodPassword + "\r")
+
+	if len(r.checks) != 1 || r.checks[0].Password != goodPassword {
+		t.Errorf("checks %+v; want one, of the password typed after Ctrl/U", r.checks)
+	}
+
+	// tty211's U01 and U02: Ctrl/Z with nothing typed ends the dialog
+	// as the end of the file, with no check and so no failure.
+	r = newDriver(t, Config{})
+	r.keys("\rNOBODY180\r")
+	r.output()
+	r.keys(ctrlZ)
+	r.expect("\r\nError reading command input\r\nEnd of file detected\r")
+
+	if r.ended != EndExit || len(r.checks) != 0 {
+		t.Errorf("ended %v with %d checks; want Ctrl/Z, none", r.ended, len(r.checks))
+	}
+
+
 	// web180's P0C, P0Y: a failure, a check of no password, then the
 	// wait for Return.
 	for _, key := range []string{ctrlC, ctrlY} {
@@ -348,8 +463,8 @@ func TestControlKeysAtPassword(t *testing.T) {
 		r.expect("\n\rUsername: ")
 	}
 
-	// P0Z: the failure, and the dialog ends.
-	r := newDriver(t, Config{})
+	// P0Z: after letters, the failure, and the dialog ends.
+	r = newDriver(t, Config{})
 	r.keys("\rNOBODY180\rANY" + ctrlZ)
 	r.output()
 

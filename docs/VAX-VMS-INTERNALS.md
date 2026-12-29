@@ -5821,8 +5821,8 @@ can't use or release a channel that RMS assigned in executive mode.
 `$DASSGN` (`releaseChannel`) reverses all of this:
 
 - The pending requests of the channel complete with `SS$_CANCEL`. A
-  request that waits at a mailbox completes with `SS$_ABORT`, as VMS 7.1
-  ends one.
+  request that waits at a mailbox, and a read that waits at a terminal,
+  complete with `SS$_ABORT`, as VMS 7.1 ends them.
 - Its Ctrl/C and Ctrl/Y ASTs are disarmed.
 - A disk file that is accessed on it is closed.
 - The reference count of the device decreases.
@@ -5978,8 +5978,13 @@ with its IOSB, flag, and AST, and disarms the attention ASTs of the
 channel. The status is `SS$_CANCEL`. For a read or a write that waits at
 a mailbox it is `SS$_ABORT`: the System Services manual gives a request
 that is in progress that status, and VMS 7.1 ended a waiting mailbox
-request with it. A cancelled request is marked, and the driver that
-holds it drops it the next time that the driver examines it.
+request with it. A read that waits at a terminal ends with `SS$_ABORT`
+too. Its buffer holds what was typed before the cancel, the IOSB
+counts those characters, and there is no terminator. The terminal
+driver ends the row that the prompt and the typed characters are on, so
+the next output starts on a new row. A cancelled request is marked, and
+the driver that holds it drops it the next time that the driver
+examines it.
 
 The following output, measured on govax, shows all of this. The program does
 the following:

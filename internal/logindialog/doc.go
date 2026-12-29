@@ -48,14 +48,16 @@
 //   - Idle: no dialog has started. Return, Ctrl/C, Ctrl/Y, or Ctrl/Z starts
 //     one, which sounds the bell, displays the announcement, and prompts for
 //     the username. Any other key is ignored.
-//   - AtUsername: the username is echoed and can be edited. An empty one is
+//   - AtUsername: the username is echoed and can be edited, with the
+//     terminal driver's line editing keys (hardcopy.go). An empty one is
 //     prompted for again. Blanks around the username are removed, and it is
 //     converted to upper case. LOGINOUT accepts qualifiers after a "/", but
 //     this package does not support them. Ctrl/Z ends the dialog. Ctrl/C and
 //     Ctrl/Y have no effect.
 //   - AtPassword: nothing is echoed. Return requests the check. Ctrl/C and
-//     Ctrl/Y count as a failure. Ctrl/Z also counts as one, and ends the
-//     dialog.
+//     Ctrl/Y count as a failure. Ctrl/Z after letters also counts as one,
+//     and ends the dialog. Ctrl/Z with nothing typed ends the dialog as the
+//     end of the file, which is no failure.
 //   - Checking: the dialog waits for the verdict. Keys that are typed
 //     meanwhile are kept if the login succeeds and dropped if it fails.
 //   - AtRetry: "User authorization failure" was displayed. A Return prompts

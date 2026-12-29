@@ -2022,10 +2022,22 @@ own.
 terminal does when nobody is logged in at it. Pressing Return starts
 VMS's login dialog: a bell, the announcement (`SYS$ANNOUNCE`, as for
 SSH's banner, below) between blank lines, and `Username:`. The username
-is echoed as it is typed, in any case; DEL erases a character as on a
-printing terminal, showing what it erased between backslashes, Ctrl/U
-starts the line again, and Ctrl/R shows it again. The password isn't
-echoed:
+is echoed as it is typed, in any case. You can edit it with the keys of
+VMS's line editing, which the dialog echoes as VMS does at a printing
+terminal, one that can't erase what it has shown:
+
+| Key | What it does |
+| --- | ------------ |
+| DEL | Erases the character before the cursor. At the end of the line, the dialog shows what it erased between backslashes. |
+| Ctrl/D or left arrow, Ctrl/F or right arrow | Moves the cursor one character. |
+| Ctrl/H, Ctrl/E | Moves the cursor to the start of the line, or to its end. |
+| Ctrl/A | Switches between replacing the character at the cursor, which is how the line starts, and inserting before it. |
+| Line feed (Ctrl/J) | Erases the word before the cursor. |
+| Ctrl/U or Ctrl/X | Erases what is before the cursor, and shows the prompt and the rest of the line on a new row. |
+| Ctrl/R | Shows the prompt and the line again on a new row. |
+
+The password isn't echoed. At `Password:`, DEL erases a character,
+Ctrl/U erases everything typed, and neither displays anything:
 
 ```text
 Username: smith
@@ -2041,7 +2053,9 @@ authorization failure`; press Return to try again. After three failures
 server closes the connection, as VMS hangs up a dial-up line; so it
 does when `Username:` or `Password:`, or the Return after a failure,
 waits more than 20 seconds (LGI_RETRY_TMO, `vax.sysgen.lgi_retry_tmo`),
-and when you press Ctrl/Z at either prompt. Failures from a browser
+and when you press Ctrl/Z at either prompt. Ctrl/Z at `Username:`, or
+at `Password:` before you have typed anything, is not a failure.
+Failures from a browser
 and from SSH count together toward break-in evasion (see [Security of
 a multiuser system](#security-of-a-multiuser-system)): past
 LGI_BRK_LIM failures from one address, even the right password is
@@ -4410,9 +4424,10 @@ table at executive mode, for example in SYSTARTUP_VMS.COM:
 $ DEFINE/SYSTEM/EXECUTIVE_MODE SYS$PASSWORD_HISTORY_LIMIT 100
 ```
 
-An account flagged DISPWDHIS has no history check. Unlike VMS, govax
-has no password dictionary, so it doesn't refuse a password for being
-a word, and it doesn't generate passwords (`/GENERATE_PASSWORD`).
+An account flagged DISPWDHIS has no history check. govax's password
+dictionary is its own short list of the passwords that guessers try
+first, not VMS's list of English words (see [SET PASSWORD](#set-password)).
+govax doesn't generate passwords (`/GENERATE_PASSWORD`).
 
 **The login procedures.** In a session, after the login, DCL runs
 `SYS$SYLOGIN` and then the account's login procedure. STARTUP.COM
@@ -9465,26 +9480,35 @@ A password has at least the account's minimum number of characters
 most 32: letters, digits, dollar signs, and underscores. Case does not
 matter, and govax drops any blanks that you type in it. The new
 password must be different from the old one, and from the passwords
-in the account's history (see "Password and account expiration" in [Accounts and logging in](#accounts-and-logging-in)). The command asks for
-all three passwords before it checks any, as VMS does. When the
-password is changed, it displays nothing; the change also ends the
-password's pre-expiration and clears the PWD_EXPIRED flag. Otherwise it
-leaves the password unchanged and displays why:
-`%SET-F-INVPWDLEN, password length must be between 6 and 32
-characters; password not changed` (with the account's minimum),
-`%SET-F-PWDSYNTAX` for a character that a password cannot have,
-`%SET-F-PWDNOTVAL` for a wrong old password, `%SET-F-PWDNOTDIF, new
-password must be different from current password`, and
-`%SYSTEM-F-PWDINHIS, password found in history list; please choose a
-new password`. Last, unless the account has the DISPWDDIC flag, the
-password must not be made from the username (the username, with
-digits, `$`, or `_` after it, or backwards: `%SYSTEM-F-PWDWEAK, password
-is too easy to guess; please choose another string`), nor be found in
-govax's password dictionary, a list of the passwords that guessers try
-first, such as PASSWORD1, WELCOME, QWERTY, SYSTEM, or MANAGER
-(`%SYSTEM-F-PWDINDIC, password found in system dictionary; please
-choose another string`). A password that AUTHORIZE assigns is held to
-neither check. An account
+in the account's history (see "Password and account expiration" in [Accounts and logging in](#accounts-and-logging-in)).
+
+The command asks for all three passwords before it checks any, as VMS
+does. It checks the new password first: its length, then its
+characters, then whether it is easy to guess. It checks the old password
+only when the new one passes those checks, so a wrong old password with
+a short new one reports the length. When the password is changed, the
+command displays nothing; the change also ends the password's
+pre-expiration and clears the PWD_EXPIRED flag. Otherwise it leaves the
+password unchanged and displays why:
+
+| Message | The reason |
+| ------- | ---------- |
+| `%SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed` | The new password is shorter than the account's minimum, which the message names, or longer than 32 characters. |
+| `%SET-F-PWDSYNTAX, illegal password syntax` | The new password has a character that a password cannot have. |
+| `%SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string` | The new password begins with the username, or is the username backwards. |
+| `%SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another string` | The new password is in govax's password dictionary, a list of the passwords that guessers try first, such as PASSWORD1, WELCOME, QWERTY, SYSTEM, or MANAGER. |
+| `%SET-F-PWDNOTVAL, old password validation error; password not changed` | The old password is wrong. |
+| `%SET-F-PWDNOTDIF, new password must be different from current password` | The new password is the old one. |
+| `%SYSTEM-F-PWDINHIS, password found in history list; please choose a new password` | The new password is in the account's history. |
+
+An account that has the DISPWDDIC flag is not held to the PWDWEAK and
+PWDINDIC checks, and neither is a password that AUTHORIZE assigns.
+
+Each prompt waits 30 seconds for its password. If you type nothing in
+that time, the command ends with `%RMS-F-TMO, timeout period expired`,
+and the password is unchanged.
+
+An account
 that has the LOCKPWD flag cannot change its password
 (`%SET-F-PWDLOCKED`); its administrator changes it with AUTHORIZE's
 `MODIFY/PASSWORD`. In a batch job, the command reads the three passwords
@@ -9765,6 +9789,11 @@ The message is a broadcast of class GENERAL (URGENT with `/URGENT`, and
 SHUTDOWN with `/SHUTDOWN`). A terminal that turned the class off, or
 that is set `/NOBROADCAST`, does not display it and is not counted as
 notified. A `REPLY` that reaches no terminal displays nothing.
+
+A message can hold a bell, a tab, a line feed, and a carriage return.
+`REPLY` sends a period in place of any other control character, such as
+an escape, so a message can't change the settings of the terminal that
+displays it. A null ends the message.
 
 **Operator terminals.** The other qualifiers make requests of OPCOM,
 the operator communication process, and OPCOM answers at your terminal.
@@ -10922,7 +10951,13 @@ tape](#files-on-a-tape)).
 
 `SYS$INPUT`, `SYS$OUTPUT`, `SYS$ERROR`, and `SYS$COMMAND` don't need to
 be opened. `READ SYS$COMMAND` and `INQUIRE` read from the terminal,
-even inside a procedure.
+even inside a procedure. Ctrl/Y at the prompt of either ends the read
+and gives you DCL's prompt. `INQUIRE` then leaves its symbol as it was,
+and `READ` gives its symbol what you typed before the Ctrl/Y.
+
+A `WRITE` to the terminal while Ctrl/O has turned the output off
+writes nothing, and it leaves `$STATUS` with the value `%X10010609`
+(RMS's CONTROLO status). The output is on again at DCL's next prompt.
 
 `/TIME_OUT=n` limits a `READ` from the terminal to `n` seconds, from 0
 to 255: the time from the prompt to the first key, and then between
@@ -15494,8 +15529,8 @@ elsewhere in this guide:
 - Process 1 logs in as SYSTEM, with all privileges, or to the account
   that `--user` names (section 5).
 - AUTHORIZE doesn't keep access times or primary days, and doesn't
-  generate passwords. govax has no password dictionary and no
-  secondary passwords.
+  generate passwords. govax's password dictionary is its own short
+  list, not VMS's, and govax has no secondary passwords.
 - Batch, printer, and generic printer queues are supported. There are
   no server or terminal queues and no generic batch queues, a printer
   prints through a host command, and the queue manager and the

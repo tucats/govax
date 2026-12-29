@@ -454,6 +454,13 @@ changed as a result.
     (`testdata/svc211`'s M1 to M5), and govax does now. Only its own
     channel's `$CANCEL` or `$DASSGN` ends a request: another channel to
     the same mailbox doesn't, on either system.)*
+    *(A terminal's read, Phase 211, subtask 18b: VMS 7.1 ended a
+    `$QIO` read at a terminal with `SS$_ABORT` too, and with what had
+    been typed of its line in the buffer and counted in the IOSB, no
+    terminator; the row was ended, CR LF, as a timed read's that ran
+    out is (`testdata/tty211`'s X01 and X02; corevms's `cancelledRead`
+    and `drivenState.abort`). Other devices' requests keep
+    `SS$_CANCEL`, which no probe has asked about.)*
   - INIT/VMINIT/ZERO delete every mailbox, permanent ones included.
 - **Status**: open, by design.
 
@@ -2932,6 +2939,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     VT100), each between new lines; Output on too (unconfirmed). *(Phase 151's probe,
     T07, T08, and D04: a blank row follows each, VMS's next record or prompt starting
     with its line feed; govax writes the blank row with the notice since step 6f.)*
+    *(Confirmed in Phase 211, subtask 18b: Output on is written as Output off is, and
+    the bytes around both are govax's (`testdata/tty211`'s O01 to O03).)*
   - An `IO$_TTYREADALL` read takes the control keys as data, but Ctrl/S and Ctrl/Q
     (*confirmed* for Ctrl/Y, echoed as itself; unconfirmed for Ctrl/C, Ctrl/O, Ctrl/T,
     and Ctrl/X). An `IO$M_NOFILTR` read ends at DEL, echoed as itself (*confirmed*).
@@ -2994,6 +3003,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       holds it in the driver until the read ends, and it may take the queue past the
       high-water mark. A synchronous writer under Ctrl/O gets its usual status; only a
       `$QIO` write gets SS$_CONTROLO.
+      *(Phase 211, subtask 18b: DCL's WRITE is the exception that VMS 7.1 showed.
+      `$STATUS` after a procedure whose last WRITE went to the terminal under Ctrl/O was
+      `%X10010609`, RMS$_CONTROLO with the bit that keeps its message from being shown,
+      and govax's WRITE leaves that now (`testdata/tty211`'s O02 and O03; dclshell's
+      `writeCommand`). Output is on again at DCL's next prompt.)*
     - A write after a hang-up completes with SS$_ABORT, as a read does; what was
       queued is thrown away. *(Resolved in Phase 144: both complete with SS$_HANGUP, as
       the I/O manual's 5.1.3.1 says.)*
@@ -3424,6 +3438,17 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     *(Confirmed in Phase 211, subtask 18b: `testdata/dcl211b`'s R11, REPLY/TERMINAL to the
     terminal that it is typed at, with /BELL and without, leaves `%X00050001`, and the
     terminal shows the message and then the notice, as govax's does.)*
+  - **REPLY's text with control characters** *(added in Phase 211, subtask 18b, from
+    `testdata/tty211`'s R01)*: VMS 7.1 sent a period in place of an escape, a form feed, a
+    delete, and the 8-bit CSI; sent a bell, a tab, a line feed, a return, and an 8-bit
+    letter as they were; and its message ended before a null. govax's REPLY does the same
+    now (`corevms/reply.go`'s `replyShown`), so one user's REPLY can't set another's
+    terminal. Two differences are left. A line feed in the text reaches the terminal as CR
+    LF here, where VMS sent the line feed alone. And govax's REPLY ends the text at the
+    null, where it may be VMS's DCL that does: govax's DCL keeps a null that a symbol
+    brings into a command (it made the null a blank before, by an accident of its own
+    marks for a continued line). Unconfirmed: the control characters that the probe didn't
+    send, a backspace and a vertical tab among them, which are periods here.
   - **REPLY's message over 511 characters** is cut to 511 (unconfirmed what VMS's REPLY
     does).
   - **REPLY from a process with no terminal** names its process, not a terminal, in the
@@ -3660,6 +3685,20 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     resolved in Phase 153; the dictionary is that phase's entry)*; no `/GENERATE`,
     `/SECONDARY`, or `/SYSTEM`. Up and Down end any read that doesn't echo, a `$QIO` one too
     (`ttline`), as SET PASSWORD's did: unconfirmed for a program's read. Open.
+    *(Resolved in Phase 211, subtask 18b, from `testdata/tty211`'s P and Y cases, for the
+    order, the texts, the statuses, and the time limit. VMS 7.1 checks the new password
+    before the old one: its length, then its characters, then whether it is easy to guess
+    or in the dictionary; a wrong old password is reported only when the new one passes
+    those. `PWDSYNTAX`'s text is "illegal password syntax" alone. The statuses have the
+    bit that keeps a message from being shown twice: `%X10778114` (INVPWDLEN),
+    `%X107780EC` (PWDSYNTAX), `%X10000E7C` (PWDWEAK), `%X10000E6C` (PWDINDIC). Each
+    prompt waits 30 seconds, and then the command ends with `%RMS-F-TMO, timeout period
+    expired`, `%X100181B4`. Ctrl/Y or Ctrl/C at a prompt leaves `$STATUS` as it was.
+    govax does all of this now (`dclshell/setpassword.go`, `uaf/newpassword.go`).
+    Unconfirmed still: PWDNOTVAL's, PWDNOTDIF's, and PWDLOCKED's statuses, which are
+    made as the others are; and where the history's check comes, since every password
+    that the probe tried against the history began with the username and was PWDWEAK
+    first.)*
   - **The probe's oracle** (`internal/multitest/mu151oracle_test.go`, step 6f) replays
     `mu151` at a multiuser console. What it holds govax to, govax's own choices beside:
     - **The debugger's terminal modes**: VMS's debugger put a VT100's keypad in application
@@ -3740,6 +3779,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       probe did, in its S cases: COPY from and to NL:, RENAME of a terminal, REPLY, and
       ALLOCATE and DEALLOCATE twice. govax's agreed except REPLY/TERMINAL's two, which
       are fixed. SET PASSWORD's wait for the terminal probe.)
+      *(Phase 211, subtask 18b: the terminal probe, `testdata/tty211`, answered SET
+      PASSWORD's and Ctrl/O's: the SET PASSWORD bullet above, and Phase 143's entry.)*
 - **Status**: open. The program is done (2026-12-07). Its open items are the ones marked
   Open above and in the program's other entries, and the list for a probe round with
   several logins; the phase doc's "The program's follow-up list" gathers the rest.
@@ -3763,6 +3804,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     PWDWEAK. Unconfirmed: what VMS's check matched beyond its words, where it came among
     SET PASSWORD's checks (govax's is last, after those the probe confirmed), and the
     messages' severity, shown fatal as PWDINHIS's is.)*
+    *(Phase 211, subtask 18b: VMS 7.1 refused `COMPUTER` as PWDINDIC and three
+    passwords that began with the username as PWDWEAK, both fatal, both before it looked
+    at the old password (`testdata/tty211`'s P01 to P04), and govax's checks are there
+    now (`uaf.CheckPasswordGuess`). A password that begins with the username is PWDWEAK
+    here, as those three were. Unconfirmed: a password with the username further in,
+    which passes here; which of the two checks is first.)*
   - **SYSTEM's record in a new file** has a minimum of 8, no lifetime, and a password
     that isn't pre-expired. VMS 7.1's had a 30-day lifetime and a pre-expired password.
     A courtesy to the person starting a new govax, at whose console SYSTEM logs in with
@@ -4727,12 +4774,22 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     after a command's output it wrote a carriage return. multitest's mu151 oracle compares the fill
     before every prompt (`mu151CompareFill`). Unconfirmed: how VMS's debugger writes its prompt
     again for a recalled line.)*
+    *(Confirmed in Phase 211, subtask 18b: for a line recalled with Up or with Ctrl/B, VMS's
+    debugger wrote a carriage return, nine NULs, `DBG> `, and the line, one NUL more than before
+    a prompt, and so does govax (`testdata/tty211`'s D01).)*
   - **Unconfirmed**: that a `$QIO` write without carriage control after a line read gets the
     owed CR, as a record does (every record seen was RMS's); that INQUIRE's, READ/PROMPT's,
     and the front end's questions are written as RMS's prompts (a CR first), as DCL's parameter
     prompts and HELP's `Topic?` were; that DCL's continuation prompt `_$ ` has the NUL as `$ `
     does; and the prompt after one of govax's console messages (DEBUG traces), which end with a
     bare CR: govax writes LF, CR, and the prompt.
+    *(Confirmed in Phase 211, subtask 18b, all but the last: `testdata/tty211`'s W01 (a `$QIO`
+    write with no carriage control after a line read gets the owed CR), I01 and I02 (INQUIRE's
+    and READ/PROMPT's prompts at the terminal and in a procedure), and I03 (`_$ ` has no NUL:
+    `\r_$ `, as testdata/bck196's E01 showed), each matched by govax byte for byte in
+    multitest's `TestTty211Oracle`. The same probe's Y01 added a rule: a Ctrl/Y at INQUIRE's
+    prompt leaves the symbol undefined, and at READ's prompt gives the symbol what was typed,
+    READ's status normal; `$STATUS` is unchanged by either (dclshell's `readTerminalCut`).)*
 
 ### [Phase 178] A terminal's form feeds, SET TERMINAL's modes, and DUMP's form
 
@@ -4833,6 +4890,20 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     password's check are type-ahead after a login and dropped after a failure; with no
     SYS$ANNOUNCE the start is `<BEL><LF><CR><LF><CR>Username: `; a failure's wait for
     Return ends after LGI_RETRY_TMO (it ended silently by 90 seconds).
+    *(Phase 211, subtask 18b, `testdata/tty211`'s U01 to U99. Confirmed: `Truncation` at 33
+    characters and not at 32; DEL at an empty line does nothing; Ctrl/Z after DEL closes the
+    erasure first. Changed to VMS's: the username's read edits its line, on a terminal that
+    can't erase: Ctrl/A, Ctrl/D, Ctrl/F, Ctrl/H, a line feed, a tab, Ctrl/X, and escape
+    sequences do what the terminal driver's line editing does, each with the echo that VMS
+    wrote (`logindialog/hardcopy.go` lists them); Ctrl/B, Ctrl/K, Ctrl/L, Ctrl/N, Ctrl/O,
+    Ctrl/T, Ctrl/V, and Ctrl/W do nothing. At `Password:`, Ctrl/R writes nothing, Ctrl/U
+    drops what was typed, and Ctrl/Z with nothing typed ends the dialog as the end of the
+    file, "Error reading command input" and "End of file detected", not a failure and not
+    counted by break-in detection; after letters it is still the failure that web180's P0Z
+    showed. The whole of each case is compared byte for byte by multitest's
+    `TestTty211Oracle`. Unconfirmed still: the line's 255 characters; DEL, a line feed, and
+    a tab before the line's end; Ctrl/E; the arrow keys; keys typed during a check; the
+    start with no SYS$ANNOUNCE; the wait after a failure.)*
   - **Break-in detection**: an account that may not log in (DISUSER, an expired account, no
     password) counts against its source as a wrong password does, as VMS counted a DISUSER
     account's logins with the right password; whether VMS counts the other refusals is

@@ -16,10 +16,10 @@ import "strings"
 // taken out (as every password is compared), it is a listed word; or a
 // listed word followed by digits, "$" or "_" (PASSWORD1, SUMMER2026,
 // WELCOME$); or one character repeated (AAAAAA, 000000). A password that
-// is the account's username, or the username followed by digits, "$" or
-// "_", or the username backwards, is too easy to guess,
-// %SYSTEM-F-PWDWEAK. These rules are govax's: what VMS's check matched
-// beyond its words is unconfirmed. AUTHORIZE, as on VMS, checks none of
+// begins with the account's username, or is the username backwards, is
+// too easy to guess, %SYSTEM-F-PWDWEAK (TooEasy). The dictionary's
+// rules are govax's: what VMS's check matched beyond its words is
+// unconfirmed. AUTHORIZE, as on VMS, checks none of
 // them: a password the system manager gives is the manager's choice.
 
 // dictionaryWords are the listed words, in capitals.
@@ -88,15 +88,18 @@ func InDictionary(password string) bool {
 }
 
 // TooEasy reports whether password is too easy to guess for the account
-// username: the username itself, the username followed by digits, "$" or
-// "_", or the username backwards.
+// username: one that begins with the username, or the username
+// backwards. VMS 7.1 refused T211's T211N4WZ8P, T211K7QX2M, and
+// T211T211 as PWDWEAK (testdata/tty211's P01, P03, and P04). That the
+// rule is "begins with" is govax's reading of those three: a password
+// with the username further in was not tried, and passes here.
 func TooEasy(username, password string) bool {
 	user, text := strings.ToUpper(strings.TrimSpace(username)), normalPassword(password)
 	if user == "" {
 		return false
 	}
 
-	if text == user || strings.TrimRight(text, suffixChars) == user {
+	if strings.HasPrefix(text, user) {
 		return true
 	}
 

@@ -1454,6 +1454,55 @@ if it describes an exception's new PSL, and for subtask 7.
   - Tests: dclcmd's `TestMountSameLabelShared` and
     `TestLexicalsNotMounted`. USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and
     HELP MOUNT state the label rule as it is.
+- **2026-12-29, subtask 18b, the terminal probe's answers.** The
+  author ran `testdata/tty211`: thirty-one cases, all passed. The
+  README's "The run at the VAX" has VMS's answer to each, and
+  `TestTty211Oracle` now holds govax to all of them, with no case
+  listed as differing. What changed at govax:
+  - **SET PASSWORD** checks the new password before the old one, as VMS
+    does: its length, its characters, then whether it is easy to guess
+    or in the dictionary (`uaf.CheckPasswordGuess`, a third check
+    between the form's and the reuse's). PWDSYNTAX's text and the
+    statuses are VMS's, each with the bit that keeps a message from
+    being shown twice. Each prompt waits 30 seconds, then `%RMS-F-TMO`.
+    A password that begins with the username is PWDWEAK: the probe's
+    passwords all did, which VMS answered so every time. That cost the
+    probe its questions about PWDNOTVAL's status, PWDNOTDIF, and the
+    history, which keep `mu151`'s and `pwd153`'s answers.
+  - **A Ctrl/Y at INQUIRE's and READ's prompt** ends the command.
+    INQUIRE leaves its symbol alone, and READ gives its symbol what was
+    typed (`readTerminalCut`; the terminal keeps the line as the key
+    cut it, `Terminal.InterruptedLine`). A Ctrl/Y or Ctrl/C at SET
+    PASSWORD leaves `$STATUS` as it was.
+  - **WRITE under Ctrl/O** leaves `%X10010609`, RMS$_CONTROLO.
+  - **A terminal read that `$CANCEL` ends** is SS$_ABORT, with what was
+    typed stored and counted, and its row ended (`cancelledRead`,
+    `drivenState.abort`). Subtask 14's "SS$_CANCEL still" is settled.
+  - **REPLY** sends a period for the control characters that VMS did,
+    and ends its text at a null (`replyShown`).
+  - **The login dialog** edits the username's line as VMS's read does:
+    a cursor, insertion, and nine more keys, each with the echo of a
+    terminal that can't erase (`logindialog/hardcopy.go`, rewritten).
+    At `Password:`, Ctrl/R writes nothing, and Ctrl/Z with nothing
+    typed is the end of the file and no failure, so break-in detection
+    counts none.
+  - **DCL keeps a symbol's null** in a command line. It marked a
+    continued command's joins with a null, and made a symbol's null a
+    blank with them. The oracle's R01 found it.
+  - **The oracle** learned two things. It compared a command at a
+    time, which left out every key that isn't a command's: the login
+    dialog's cases were hardly compared at all. `probe211.whole` now
+    compares such a case's every byte. And X02 types while its program
+    waits on a timer, which the quantum clock skips while the system is
+    idle: that part runs by the host's clock (`probe211.hostClock`).
+  - Tests: logindialog's `TestLineEditingAtUsername` (the probe's keys
+    and VMS's bytes) and `TestControlKeysAtPassword`; uaf's
+    `TestTooEasy` and `TestCheckPasswordDictionary`; corevms's
+    `TestReplyShown`; dclcmd's `TestSymbolNullKept`; multitest's SET
+    PASSWORD tests, whose passwords began with their usernames.
+    USERS-GUIDE.md (SET PASSWORD's table and time limit, the dialog's
+    keys, REPLY, INQUIRE and READ), HELP SET PASSWORD, REPLY, INQUIRE,
+    and READ, and VAX-VMS-INTERNALS.md's `$CANCEL` say what is so now.
 
 ## Where things stand
 

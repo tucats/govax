@@ -201,6 +201,84 @@ PASSWORD is an image, which Ctrl/Y interrupts. govax's now ends
 (`subprocessCLI.readSecret`; multitest's `TestSetPasswordControlY`).
 Whether INQUIRE and READ end the same way is Y01's question.
 
+## The run at the VAX (2026-12-29)
+
+All thirty-one cases passed at the simh VAX, VMS 7.1. What VMS
+answered, and what govax did about it:
+
+- **O01 to O03**: the notices' bytes are govax's. One thing differed.
+  After a procedure whose last WRITE went to the terminal while the
+  output was off, `$STATUS` was `%X10010609`: RMS$_CONTROLO, with the
+  bit that keeps its message from being shown. govax's WRITE leaves
+  that now.
+- **I01 to I03, W01**: as govax's. `_$ ` has no NUL.
+- **X01, X02**: the read ended with SS$_ABORT (`%X002C`), not
+  SS$_CANCEL. The IOSB counted the three characters that were typed,
+  the buffer held them, and there was no terminator. They were not left
+  for the next read. The row was ended, CR LF, before the program's
+  next record. govax does all of this now.
+- **D01**: for a recalled line, a carriage return, nine NULs, `DBG> `,
+  and the line: one NUL more than before a prompt. As govax's.
+- **R01**: an escape, a form feed, a delete, and the 8-bit CSI each
+  reached the terminal as a period. A bell, a tab, a line feed, a
+  return, and an 8-bit letter reached it as they were. The message with
+  a null ended before the null. govax's REPLY does the same now. govax
+  sends CR LF for the line feed, where VMS sent the line feed alone.
+- **Y01**: a Ctrl/Y ended INQUIRE and READ: ` Interrupt `, then DCL's
+  prompt. INQUIRE's symbol was left undefined. READ's symbol held the
+  two characters typed, and READ's status was normal. `$STATUS` was
+  unchanged by either. govax does the same now.
+- **Y02**: Ctrl/Y and Ctrl/C ended SET PASSWORD, and `$STATUS` was what
+  it had been before the command. govax's is too now.
+- **U01, U02**: `Truncation` at 33 characters and not at 32, as govax's.
+  Ctrl/Z at `Password:` with nothing typed ended the dialog with "Error
+  reading command input" and "End of file detected", and was no
+  failure. govax's dialog does that now. After letters, Ctrl/Z is still
+  the failure that `testdata/web180`'s P0Z showed.
+- **U03 to U06**: the username's read edits its line. Ctrl/D and Ctrl/F
+  moved the cursor, Ctrl/H moved it to the start of the line, Ctrl/A
+  turned insertion on, a line feed erased the word, Ctrl/X erased the
+  line as Ctrl/U does, a tab was a character of the line, and ESC with
+  the letter after it was taken as an escape sequence. Each had the echo
+  of a terminal that can't erase. Ctrl/B, Ctrl/K, Ctrl/L, Ctrl/N,
+  Ctrl/O, Ctrl/T, Ctrl/V, and Ctrl/W did nothing. govax's dialog edits
+  the same way now (`internal/logindialog/hardcopy.go`).
+- **U07**: as govax's.
+- **U08**: Ctrl/R at `Password:` wrote nothing. Ctrl/U dropped what was
+  typed, and the login succeeded. govax's Ctrl/R writes nothing now.
+- **U99**: no intrusion record: `%SHOW-F-NOINTRUDERS`, and
+  `%SECSRV-E-CIADBEMPTY` from DELETE/INTRUSION_RECORD. The two Ctrl/Zs
+  at `Password:` made no failure. As govax's now.
+- **P01, P02**: VMS checks the new password before the old one: its
+  length, then its characters. A wrong old password is reported only
+  when the new password passes. The statuses are `%X10778114`
+  (INVPWDLEN) and `%X107780EC` (PWDSYNTAX), and PWDSYNTAX's text is
+  "illegal password syntax" alone.
+- **P03, P04**: `COMPUTER` was `%SYSTEM-F-PWDINDIC` (`%X10000E6C`), with
+  the right old password and with the wrong one. Every other new
+  password that the probe tried was `%SYSTEM-F-PWDWEAK`, "password is
+  too easy to guess" (`%X10000E7C`), again with either old password:
+  each began with the username, T211. govax refuses a password that
+  begins with the username now, and makes both checks before it looks
+  at the old password.
+- **P05 to P07**: each prompt waited 30 seconds, and then SET PASSWORD
+  ended with `%RMS-F-TMO, timeout period expired` (`%X100181B4`).
+  govax's does now.
+- **P08**: T211 logged in with its first password.
+
+**What the probe did not learn.** Its new passwords all began with the
+username, so VMS answered PWDWEAK where the probe asked about a wrong
+old password alone (PWDNOTVAL's status), a password that is the old one
+(PWDNOTDIF), and the history. Those keep the answers of
+`testdata/mu151` and `testdata/pwd153`, whose passwords did not begin
+with their usernames. A probe's passwords must not begin with the
+username.
+
+**The oracle found one more thing of its own.** A command with a null
+in it, which a symbol brought (`"r a null >''C'<"`), had the null made
+a blank by govax's DCL: DCL marks the joins of a continued command with
+a null, and took the symbol's for one. DCL keeps a symbol's null now.
+
 ## The oracle
 
 `internal/multitest`'s `TestTty211Oracle` runs the probe at a multiuser
@@ -209,8 +287,13 @@ connection with its `LOGGED IN` line left out, so that the probe's
 LOGIN and LOGOUT go through the dialog as they do at the VAX. It runs
 the probe in seven parts at once, each at a govax of its own, since the
 probe's waits are host time. The part with P05 to P07 waits ten
-minutes, and runs only with `GOVAX_TTY211_LIMITS` set. Until
-`vax/tty211.capture` is here it only checks that every case runs, and
-skips. With the capture it compares each case's output with VMS's; the
-cases that differ for a reason on record are listed in the test, each
-with its reason.
+minutes, and runs only with `GOVAX_TTY211_LIMITS` set.
+
+It compares each case's output with VMS's, a command at a time. The
+login dialog's cases, U01 to U08, type keys and no commands, so each is
+compared whole: every byte that the terminal was sent. The part with
+the programs runs by the host's clock, because X02 types while the
+program waits five seconds on a timer. No case is listed as differing.
+What the comparison leaves out is each system's own: a login's welcome
+lines, the times, the node's name, the debugger's banner, and which of
+the procedure's lines a Ctrl/O let through.

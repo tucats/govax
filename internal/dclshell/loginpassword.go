@@ -168,6 +168,10 @@ func (c *Interpreter) forcedPasswordChange(env *corevms.Environment, rec *uaf.Re
 
 		why := rec.CheckPasswordForm(newPassword)
 		if why == uaf.RefusedNone {
+			why = rec.CheckPasswordGuess(newPassword)
+		}
+
+		if why == uaf.RefusedNone {
 			why = rec.CheckPasswordReuse(newPassword, now, limits)
 		}
 

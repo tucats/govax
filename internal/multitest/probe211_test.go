@@ -3,6 +3,7 @@ package multitest_test
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -40,6 +41,17 @@ type probe211 struct {
 	// a multiuser system whose console has VMS's login dialog, and the
 	// probe's LOGIN SYSTEM logs in through it.
 	dialog bool
+
+	// whole says which cases are compared whole, every byte that the
+	// terminal was sent from the case's start to its end, and not a
+	// command at a time: a case that types keys and not commands (a
+	// login dialog's), whose output no command's step holds. nil for
+	// none.
+	whole func(id string) bool
+
+	// hostClock runs govax by the host's clock (vax.hardware.clock):
+	// for a probe whose program waits on a timer while the script types.
+	hostClock bool
 
 	// skip are the cases that aren't compared: the first and the last,
 	// which show the system's name, the time, and the files' sizes.
@@ -131,6 +143,7 @@ func (p probe211) run(t *testing.T) {
 
 	got := exit175Steps(t, rec)
 	want := map[string][]exit175Step{}
+	gotWhole, wantWhole := probe211Whole(rec), map[string][]string{}
 
 	// A case that was run at VMS more than once is the last run's.
 	var ids []string
@@ -147,6 +160,8 @@ func (p probe211) run(t *testing.T) {
 
 			want[c.ID] = steps[c.ID]
 		}
+
+		maps.Copy(wantWhole, probe211Whole(part))
 	}
 
 	differed := map[string]bool{}
@@ -158,6 +173,19 @@ func (p probe211) run(t *testing.T) {
 
 	for _, id := range ids {
 		if slices.Contains(p.skip, id) || (sel.Cases != "" && !ran[id]) {
+			continue
+		}
+
+		if p.whole != nil && p.whole(id) {
+			gl, wl := normalize(id, gotWhole[id]), normalize(id, wantWhole[id])
+			if !slices.Equal(gl, wl) {
+				differed[id] = true
+
+				if _, known := p.differences[id]; !known {
+					t.Errorf("%s, the whole case: %s\ngot:\n%q\nwant:\n%q", id, exit175Difference(gl, wl), gl, wl)
+				}
+			}
+
 			continue
 		}
 
@@ -201,6 +229,34 @@ func (p probe211) run(t *testing.T) {
 	for _, id := range stale {
 		t.Errorf("%s matches VMS now; take it off the differences (%s)", id, p.differences[id])
 	}
+}
+
+// probe211Whole is each case's whole output, by case id: every byte
+// that the terminal was sent during the case, as lines. A line keeps
+// its carriage returns and backspaces but the ones at its end, and
+// lines of nothing else are left out.
+func probe211Whole(rec *termscript.Record) map[string][]string {
+	whole := map[string][]string{}
+
+	for _, c := range rec.Cases {
+		var all []byte
+
+		for _, p := range c.Pieces {
+			all = append(all, p.Output...)
+		}
+
+		var lines []string
+
+		for _, line := range strings.Split(string(all), "\n") {
+			if line = strings.TrimRight(line, " \t\r"); line != "" {
+				lines = append(lines, line)
+			}
+		}
+
+		whole[c.ID] = lines
+	}
+
+	return whole
 }
 
 // vmsRecord is VMS's capture of the probe, in the order of its runs. A
@@ -288,11 +344,22 @@ func (p probe211) system(t *testing.T) *multitest.System {
 	// A probe's waits are host time: a job's printing, a time limit.
 	const budget = 30 * time.Minute
 
-	if !p.dialog {
-		return multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true, Budget: budget})
+	// The host's clock, as `govax probe` runs, for a probe whose
+	// program waits on a timer while the script types: the quantum
+	// clock would skip to the timer while the system is idle, before
+	// the script's keys came.
+	var settings map[string]string
+	if p.hostClock {
+		settings = map[string]string{"vax.hardware.clock": "true"}
 	}
 
-	s := multitest.New(t, multitest.Options{System: true, ConsoleDialog: true, SystemVolume: true, Budget: budget})
+	if !p.dialog {
+		return multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true, Budget: budget, Settings: settings})
+	}
+
+	s := multitest.New(t, multitest.Options{
+		System: true, ConsoleDialog: true, SystemVolume: true, Budget: budget, Settings: settings,
+	})
 
 	s.SetPassword("SYSTEM", probe211SystemPassword)
 	s.ProbePasswords = passwordMap{"SYSTEM": probe211SystemPassword}

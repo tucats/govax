@@ -80,12 +80,12 @@ func prompts(again ...string) string {
 	return text
 }
 
-// The refusals' messages, as VMS V7.1 showed them (testdata/mu151 and
-// testdata/pwd153). The accounts' minimum is DEFAULT's, 6.
+// The refusals' messages, as VMS V7.1 showed them (testdata/mu151,
+// testdata/pwd153, and testdata/tty211). The accounts' minimum is DEFAULT's, 6.
 const (
 	notValid  = "%SET-F-PWDNOTVAL, old password validation error; password not changed"
 	badLength = "%SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed"
-	badSyntax = "%SET-F-PWDSYNTAX, illegal password syntax; password not changed"
+	badSyntax = "%SET-F-PWDSYNTAX, illegal password syntax"
 	notDiff   = "%SET-F-PWDNOTDIF, new password must be different from current password"
 	notVer    = "%SET-I-PWDNOTVER, new password verification error; please try again"
 )
@@ -113,7 +113,7 @@ func TestSetPassword(t *testing.T) {
 	}
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob, carol}})
-	setPasswords(t, s, map[string]string{"ALICE": "secret01", "CAROL": "secret03"})
+	setPasswords(t, s, map[string]string{"ALICE": "zxcret01", "CAROL": "zxcret03"})
 
 	if err := s.C.RTL.System.UpdateAuthorization(func(f *uaf.File) error {
 		r, _ := f.Find("CAROL")
@@ -134,14 +134,14 @@ func TestSetPassword(t *testing.T) {
 	a.Type(
 		"SET PASSWORD", "wrongpw1", "newpass12", "newpass12",
 		"SET PASSWORD", "wrongpw1", "abc", "abc",
-		"SET PASSWORD", "secret01", "new-pass1", "new-pass1",
-		"SET PASSWORD", "Secret 01", "secret 01", "SECRET01",
+		"SET PASSWORD", "zxcret01", "new-pass1", "new-pass1",
+		"SET PASSWORD", "Zxcret 01", "zxcret 01", "ZXCRET01",
 		"SET PASSWORD",
 	)
 	a.Press("\x1b[A")
 	a.Press("\x1a")
 	a.Type(
-		"SET PASSWORD", " Secret 01 ", "new pass 01", "newpass02", "NEWPASS01",
+		"SET PASSWORD", " Zxcret 01 ", "new pass 01", "newpass02", "NEWPASS01",
 		`WRITE SYS$OUTPUT "STATUS ", $STATUS`,
 	)
 	a.Press("\x1b[A")
@@ -183,13 +183,13 @@ func TestSetPassword(t *testing.T) {
 	}
 
 	// Nothing typed at the prompts was shown, nor recalled by Up.
-	for _, secret := range []string{"wrongpw", "newpass", "secret", "abc", "new-pass", "pass 0"} {
+	for _, secret := range []string{"wrongpw", "newpass", "zxcret", "abc", "new-pass", "pass 0"} {
 		if strings.Contains(strings.ToLower(got), strings.ToLower(secret)) {
 			t.Errorf("ALICE's transcript shows %q:\n%s", secret, got)
 		}
 	}
 
-	if !passwordIs(t, s, "ALICE", "NEWPASS01") || passwordIs(t, s, "ALICE", "secret01") {
+	if !passwordIs(t, s, "ALICE", "NEWPASS01") || passwordIs(t, s, "ALICE", "zxcret01") {
 		t.Error("ALICE's password isn't NEWPASS01")
 	}
 
@@ -201,7 +201,7 @@ func TestSetPassword(t *testing.T) {
 		t.Errorf("CAROL's transcript has no %q:\n%s", want, c.Transcript())
 	}
 
-	if !passwordIs(t, s, "CAROL", "secret03") {
+	if !passwordIs(t, s, "CAROL", "zxcret03") {
 		t.Error("CAROL's locked password changed")
 	}
 }
@@ -282,7 +282,7 @@ func TestSetPasswordRules(t *testing.T) {
 	}
 
 	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob, carol}})
-	setPasswords(t, s, map[string]string{"ALICE": "given00001", "BOB": "bobpass01", "CAROL": "carol0001"})
+	setPasswords(t, s, map[string]string{"ALICE": "given00001", "BOB": "robpass01", "CAROL": "first0001"})
 
 	if err := s.C.RTL.System.UpdateAuthorization(func(f *uaf.File) error {
 		for _, name := range []string{"ALICE", "BOB", "CAROL"} {
@@ -312,12 +312,12 @@ func TestSetPasswordRules(t *testing.T) {
 
 	a.Type(
 		"SET PASSWORD", "given00001", "short0001", "short0001",
-		"SET PASSWORD", "given00001", "alicepw0KA", "alicepw0KA",
-		"SET PASSWORD", "alicepw0KA", "alicepw0KB", "alicepw0KB",
-		"SET PASSWORD", "alicepw0KB", "alicepw0KB", "alicepw0KB",
-		"SET PASSWORD", "alicepw0KB", "alicepw0KA", "alicepw0KA",
+		"SET PASSWORD", "given00001", "wonderp0KA", "wonderp0KA",
+		"SET PASSWORD", "wonderp0KA", "wonderp0KB", "wonderp0KB",
+		"SET PASSWORD", "wonderp0KB", "wonderp0KB", "wonderp0KB",
+		"SET PASSWORD", "wonderp0KB", "wonderp0KA", "wonderp0KA",
 		`WRITE SYS$OUTPUT "STATUS ", $STATUS`,
-		"SET PASSWORD", "alicepw0KB", "given00001", "given00001",
+		"SET PASSWORD", "wonderp0KB", "given00001", "given00001",
 		"LOGOUT",
 	)
 
@@ -327,8 +327,8 @@ func TestSetPasswordRules(t *testing.T) {
 	}
 
 	b.Type(
-		"SET PASSWORD", "bobpass01", "bobpass02", "bobpass02",
-		"SET PASSWORD", "bobpass02", "bobpass01", "bobpass01",
+		"SET PASSWORD", "robpass01", "robpass02", "robpass02",
+		"SET PASSWORD", "robpass02", "robpass01", "robpass01",
 		"LOGOUT",
 	)
 
@@ -338,11 +338,11 @@ func TestSetPasswordRules(t *testing.T) {
 	}
 
 	c.Type(
-		"SET PASSWORD", "carol0001", "carolA01", "carolA01",
-		"SET PASSWORD", "carolA01", "carolB01", "carolB01",
-		"SET PASSWORD", "carolB01", "carolC01", "carolC01",
-		"SET PASSWORD", "carolC01", "carolB01", "carolB01",
-		"SET PASSWORD", "carolC01", "carolA01", "carolA01",
+		"SET PASSWORD", "first0001", "mapleA01", "mapleA01",
+		"SET PASSWORD", "mapleA01", "mapleB01", "mapleB01",
+		"SET PASSWORD", "mapleB01", "mapleC01", "mapleC01",
+		"SET PASSWORD", "mapleC01", "mapleB01", "mapleB01",
+		"SET PASSWORD", "mapleC01", "mapleA01", "mapleA01",
 		"LOGOUT",
 	)
 
@@ -361,7 +361,7 @@ func TestSetPasswordRules(t *testing.T) {
 	for _, want := range []string{
 		prompts() + "%SET-F-INVPWDLEN, password length must be between 10 and 32 characters; password not changed\n$ ",
 		prompts() + notDiff + "\n$ ",
-		"STATUS %X00000E74\n",
+		"STATUS %X10000E74\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("ALICE's transcript has no %q:\n%s", want, got)
@@ -372,12 +372,12 @@ func TestSetPasswordRules(t *testing.T) {
 		t.Errorf("ALICE's password isn't GIVEN00001 again:\n%s", got)
 	}
 
-	if strings.Contains(b.Transcript(), "-F-") || !passwordIs(t, s, "BOB", "BOBPASS01") {
+	if strings.Contains(b.Transcript(), "-F-") || !passwordIs(t, s, "BOB", "ROBPASS01") {
 		t.Errorf("BOB's DISPWDHIS didn't take his old password back:\n%s", b.Transcript())
 	}
 
 	// With a limit of 1, B is remembered after C, but A isn't.
-	if got := c.Transcript(); strings.Count(got, "PWDINHIS") != 1 || !passwordIs(t, s, "CAROL", "CAROLA01") {
+	if got := c.Transcript(); strings.Count(got, "PWDINHIS") != 1 || !passwordIs(t, s, "CAROL", "MAPLEA01") {
 		t.Errorf("CAROL's history wasn't held to 1:\n%s", got)
 	}
 

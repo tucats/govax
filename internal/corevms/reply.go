@@ -203,7 +203,7 @@ func (env *Environment) replyText(r ReplyRequest) string {
 	}
 
 	header := fmt.Sprintf("%s on %s from user %s at %s   %s", kind, env.NodeName, env.Process.Username, from, stamp)
-	text := r.Text
+	text := replyShown(r.Text)
 
 	if r.Bell {
 		header = "\a" + header
@@ -218,6 +218,35 @@ func (env *Environment) replyText(r ReplyRequest) string {
 	}
 
 	return header + "\n" + text
+}
+
+// replyShown is REPLY's text as a terminal is sent it: a control
+// character that could change the terminal's state is sent as a period,
+// so that one user's message can't set another's terminal. VMS 7.1 sent
+// a period for an escape, a form feed, a delete, and the 8-bit CSI, and
+// sent a bell, a tab, a line feed, a return, and an 8-bit letter as
+// they were; its message ended before a null (testdata/tty211's R01).
+// Unconfirmed: the control characters that the probe didn't send (a
+// backspace and a vertical tab among them), which are periods here, and
+// whether it is REPLY or DCL that ends the text at a null.
+func replyShown(text string) string {
+	if i := strings.IndexByte(text, 0); i >= 0 {
+		text = text[:i]
+	}
+
+	shown := []byte(text)
+
+	for i, c := range shown {
+		switch {
+		case c == '\a', c == '\t', c == '\n', c == '\r':
+			// Sent as it is.
+
+		case c < ' ', c == 0x7F, c >= 0x80 && c < 0xA0:
+			shown[i] = '.'
+		}
+	}
+
+	return string(shown)
 }
 
 // senderTerminal is the sender's terminal as REPLY's header names it,

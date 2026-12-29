@@ -26,17 +26,25 @@ func TestInDictionary(t *testing.T) {
 	}
 }
 
-// TestTooEasy: the username, with digits after it, or backwards.
+// TestTooEasy: a password that begins with the username, or is the
+// username backwards. T211's three are the ones that VMS 7.1 refused
+// (testdata/tty211's P01, P03, and P04).
 func TestTooEasy(t *testing.T) {
 	t.Parallel()
 
-	for _, p := range []string{"alice", "ALICE2026", "alice_", "ecila"} {
+	for _, p := range []string{"alice", "ALICE2026", "alice_", "ecila", "ALICEINWONDER"} {
 		if !TooEasy("ALICE", p) {
 			t.Errorf("TooEasy(ALICE, %q) = false", p)
 		}
 	}
 
-	for _, p := range []string{"ALICEINWONDER", "MALICE", "K7Q2ZX9W"} {
+	for _, p := range []string{"T211N4WZ8P", "t211k7qx2m", "T211T211"} {
+		if !TooEasy("T211", p) {
+			t.Errorf("TooEasy(T211, %q) = false", p)
+		}
+	}
+
+	for _, p := range []string{"MALICE", "K7Q2ZX9W", "ALIC", "WONDERALICE"} {
 		if TooEasy("ALICE", p) {
 			t.Errorf("TooEasy(ALICE, %q) = true", p)
 		}
@@ -47,10 +55,10 @@ func TestTooEasy(t *testing.T) {
 	}
 }
 
-// TestCheckPasswordDictionary: CheckPasswordReuse refuses a password made
-// from the username (PWDWEAK) or found in the dictionary (PWDINDIC), last
-// of its checks, unless the account has DISPWDDIC (docs/SECURITY.md,
-// finding S1-9).
+// TestCheckPasswordDictionary: CheckPasswordGuess refuses a password made
+// from the username (PWDWEAK) or found in the dictionary (PWDINDIC),
+// unless the account has DISPWDDIC (docs/SECURITY.md, finding S1-9), and
+// CheckPasswordReuse no longer asks either.
 func TestCheckPasswordDictionary(t *testing.T) {
 	t.Parallel()
 
@@ -64,16 +72,20 @@ func TestCheckPasswordDictionary(t *testing.T) {
 	}
 
 	for p, want := range cases {
-		if got := r.CheckPasswordReuse(p, now, HistoryLimits{}); got != want {
-			t.Errorf("CheckPasswordReuse(%q) = %v, want %v", p, got, want)
+		if got := r.CheckPasswordGuess(p); got != want {
+			t.Errorf("CheckPasswordGuess(%q) = %v, want %v", p, got, want)
+		}
+
+		if got := r.CheckPasswordReuse(p, now, HistoryLimits{}); got != RefusedNone {
+			t.Errorf("CheckPasswordReuse(%q) = %v, want none: the guess is another check's", p, got)
 		}
 	}
 
 	r.Flags |= FlagDISPWDDIC
 
 	for p := range cases {
-		if got := r.CheckPasswordReuse(p, now, HistoryLimits{}); got != RefusedNone {
-			t.Errorf("with DISPWDDIC, CheckPasswordReuse(%q) = %v, want none", p, got)
+		if got := r.CheckPasswordGuess(p); got != RefusedNone {
+			t.Errorf("with DISPWDDIC, CheckPasswordGuess(%q) = %v, want none", p, got)
 		}
 	}
 }

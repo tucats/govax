@@ -412,6 +412,11 @@ type drivenState struct {
 	// interrupted neither echoes it again nor ends a read armed since.
 	echoedKey bool
 	keyEnded  *terminalRead
+
+	// cutLine is the line as it stood in the read that the last Ctrl/C
+	// or Ctrl/Y was typed at, "" if none was armed: what VMS's READ
+	// takes as its record (Terminal.InterruptedLine).
+	cutLine string
 }
 
 // drive makes t a driven terminal on line: its input is the finished
@@ -493,6 +498,12 @@ func (d *drivenState) keys(p []byte) {
 		switch b {
 		case AttentionCtrlC, AttentionCtrlY:
 			d.t.keyAtRead.Store(d.editor != nil)
+
+			d.cutLine = ""
+			if d.editor != nil {
+				d.cutLine = d.editor.Line()
+			}
+
 			d.t.Interrupt(b)
 
 			// A key the terminal's route took (single-user's console)
@@ -842,6 +853,27 @@ func (d *drivenState) params(spec readSpec) ttline.Params {
 		Verify:      spec.verify,
 		Key:         spec.key,
 	}
+}
+
+// abort ends r, a read that is cancelled, if it is the read that is
+// armed, and returns its line as far as it was typed: nil otherwise.
+// The row that the prompt and what was typed are on is ended as a timed
+// read's that ran out is (endTimedRow): VMS 7.1 wrote "T211X> abc\r\n"
+// and then the program's next record, with no carriage return of its
+// own (testdata/tty211's X01 and X02). The machine's.
+func (d *drivenState) abort(r *terminalRead) []byte {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if d.armed != r || d.editor == nil {
+		return nil
+	}
+
+	typed := []byte(d.editor.Line())
+	d.endRead()
+	d.endTimedRow()
+
+	return typed
 }
 
 // disarm forgets r: it has left the queue, done or cancelled. A line being

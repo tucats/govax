@@ -29,7 +29,7 @@ func expirySystem(t *testing.T, change func(now time.Time, f *uaf.File)) *multit
 
 	s := multitest.New(t, multitest.Options{System: true, Homes: true, Accounts: []corevms.UserAccount{alice, bob, carol, dave, erin}})
 	setPasswords(t, s, map[string]string{
-		"ALICE": "alicepw01", "BOB": "bobpass01", "CAROL": "carolpw01", "DAVE": "davepw001", "ERIN": "erinpw001",
+		"ALICE": "wonderpw01", "BOB": "bobpass01", "CAROL": "carolpw01", "DAVE": "davepw001", "ERIN": "erinpw001",
 	})
 
 	now := s.C.RTL.System.Now()
@@ -91,7 +91,7 @@ func TestForcedPasswordChange(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a.Type("abcd1", "abcd2", "abcd1", "alicepw01", "alicepw01")
+	a.Type("abcd1", "abcd2", "abcd1", "wonderpw01", "wonderpw01")
 	a.Press("\x1a")
 	a.Press("\x19")
 

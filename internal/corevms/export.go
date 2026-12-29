@@ -229,6 +229,21 @@ func (env *Environment) StringSize(addr uint32) (uint32, bool) {
 // ends s with a newline.
 func (env *Environment) WriteOutput(s string) { env.writeConsole(s) }
 
+// OutputDiscarded reports whether Ctrl/O is on at the process's
+// terminal: what is written there now is thrown away (SS$_CONTROLO).
+// False for a terminal that isn't driven.
+func (env *Environment) OutputDiscarded() bool {
+	t := env.terminal
+	if t == nil || t.drv == nil {
+		return false
+	}
+
+	t.drv.mu.Lock()
+	defer t.drv.mu.Unlock()
+
+	return t.drv.discard && !t.drv.hung
+}
+
 // WriteOutputRaw writes s to the process's terminal unformatted, as a
 // write with IO$M_NOFORMAT is: no CR added before a LF, no tabs made
 // spaces, no row wrapped at the width. A screen's writes need it: they

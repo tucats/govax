@@ -24,7 +24,8 @@
    In a command procedure, READ SYS$INPUT reads the next line of the
    procedure, regardless of its contents.  At the terminal, and from
    SYS$COMMAND anywhere, READ prompts at the terminal and reads a line.
-   Ctrl/Z is the end of the file.
+   Ctrl/Z is the end of the file.  Ctrl/Y at the prompt ends the READ,
+   and the symbol receives what was typed before it.
 
    At the end of the file, the procedure transfers control to the
    /END_OF_FILE label or, if there is none, to the /ERROR label, with

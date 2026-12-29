@@ -7,6 +7,7 @@ import (
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/ttline"
 	"github.com/tucats/govax/internal/vm"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -463,9 +464,12 @@ func (env *Environment) storeOwn(addr uint32, data []byte) error {
 // The System Services manual gives a request that was still queued
 // SS$_CANCEL and one that was in progress SS$_ABORT. A read or a write
 // that waits at a mailbox is in progress: VMS 7.1 ended each with
-// SS$_ABORT, by $CANCEL and by $DASSGN (testdata/svc211's M1 to M5).
-// Other devices' requests keep SS$_CANCEL, which no probe has asked
-// about.
+// SS$_ABORT, by $CANCEL and by $DASSGN (testdata/svc211's M1 to M5). So
+// is a terminal's read whose prompt stands: VMS 7.1 ended it with
+// SS$_ABORT, and with what had been typed of its line in the buffer
+// and counted in the IOSB, no terminator (testdata/tty211's X01 and
+// X02; cancelledRead). Other requests keep SS$_CANCEL, which no probe
+// has asked about.
 func (env *Environment) cancelIO(c *channel) {
 	env.cancelAttention(c)
 
@@ -476,12 +480,42 @@ func (env *Environment) cancelIO(c *channel) {
 
 	for _, r := range append([]*ioRequest(nil), env.pendingIO...) {
 		if r.channel == c {
+			done, reading := env.cancelledRead(r)
+			if !reading {
+				done = ioStatus{status: status}
+			}
+
 			r.cancelled = true
-			env.completeIO(r, ioStatus{status: status})
+			env.completeIO(r, done)
 		}
 	}
 
 	env.System.pruneTerminalQueues()
+}
+
+// cancelledRead is how r ends when it is cancelled, if it is a $QIO read
+// at a driven terminal: SS$_ABORT, with the line as far as it was typed
+// stored and counted, as the read's own end would store it. A read that
+// waits behind another, its turn not come, has nothing typed. reading
+// is false for any other request.
+func (env *Environment) cancelledRead(r *ioRequest) (done ioStatus, reading bool) {
+	for _, t := range env.System.reading {
+		if t.drv == nil {
+			continue
+		}
+
+		for _, read := range t.queue {
+			if read.req != r || read.finish == nil {
+				continue
+			}
+
+			typed := t.drv.abort(read)
+
+			return read.finish(drivenResult{res: ttline.Result{Line: typed}, status: ssAbort}), true
+		}
+	}
+
+	return ioStatus{}, false
 }
 
 // PendingIO reports how many $QIO requests are waiting to complete.

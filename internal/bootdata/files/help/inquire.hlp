@@ -23,7 +23,8 @@
    the reply are substituted ('SYMBOL'), and the reply is then processed
    the same way as the value of a string assignment.  It is converted to
    uppercase and its blanks are compressed, but quoted text is kept as
-   it is.  Ctrl/Z assigns the symbol the null string ("").  In a command
+   it is.  Ctrl/Z assigns the symbol the null string ("").  Ctrl/Y at the
+   prompt ends INQUIRE, and the symbol stays as it was.  In a command
    procedure, INQUIRE still reads from the terminal, not from the data
    of the procedure.  With SET VERIFY, the reply, after substitution, is
    displayed on the output of the procedure.

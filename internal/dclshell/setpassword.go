@@ -19,10 +19,23 @@ import (
 // "Verification:"), none of them echoed, before it checks anything, so
 // that a wrong old password can't be told from a bad new one by when the
 // refusal comes. A verification that differs from the new password is
-// asked for again. Then the new password is checked (its length, then its
-// characters), then the old one, then that the two differ, and the
-// password is changed in the authorization file. Each refusal leaves the
-// password as it was and says so ("; password not changed").
+// asked for again. Then the new password is checked (its length, its
+// characters, then that it isn't made from the username or in the
+// dictionary), then the old one, then that the two differ and that the
+// new one isn't in the history list, and the password is changed in the
+// authorization file. Each refusal leaves the password as it was, and
+// most say so ("; password not changed").
+//
+// The order is VMS 7.1's as far as testdata/tty211's P01 to P03 show it:
+// with a wrong old password, a new one that was short, misspelled, made
+// from the username, or in the dictionary was refused for itself, and a
+// short one with a character that a password can't have was refused for
+// its length. A refusal's $STATUS has the bit that says its message has
+// been shown (STS$M_INHIB_MSG), since SET PASSWORD shows it itself.
+//
+// Each of the three reads waits 30 seconds for its line: VMS's ended
+// with %RMS-F-TMO, $STATUS %X100181B4, about 30 seconds after the prompt
+// (the probe's P05 to P07), and nothing was changed.
 //
 // For readers new to VMS: a password is up to 32 letters, digits, dollar
 // signs, and underscores. Case doesn't matter, and blanks typed in it are
@@ -46,11 +59,11 @@ import (
 // password in the history list.
 //
 // govax's choices, unconfirmed by the probes (DEVIATIONS.md, Phases 151
-// and 153): where the characters' check comes, and its message's text,
-// made like the ones the probe saw; no time limit on the reads, which
-// VMS's had (%RMS-F-TMO); a dictionary of govax's own (uaf's
-// dictionary.go; docs/SECURITY.md, finding S1-9), checked last, unless
-// the account has DISPWDDIC; and no /GENERATE, /SECONDARY, or /SYSTEM.
+// and 153): where the history list's check comes (after the old
+// password's); the condition values of the refusals that no probe saw
+// (PWDNOTVAL, PWDLOCKED, PWDNOTDIF); a dictionary of govax's own (uaf's
+// dictionary.go; docs/SECURITY.md, finding S1-9), unless the account has
+// DISPWDDIC; and no /GENERATE, /SECONDARY, or /SYSTEM.
 
 // notChanged ends most refusals' messages, as VMS's do.
 const notChanged = "; password not changed"
@@ -84,20 +97,20 @@ func (c *Interpreter) SetPassword() error {
 	}
 
 	// The three passwords, the verification again until it matches.
-	old, ok := c.readSecret("Old password: ")
-	if !ok {
-		return nil
+	old, how := c.readSetPassword("Old password: ")
+	if how != nil {
+		return how.err
 	}
 
-	newPassword, ok := c.readSecret("New password: ")
-	if !ok {
-		return nil
+	newPassword, how := c.readSetPassword("New password: ")
+	if how != nil {
+		return how.err
 	}
 
 	for {
-		verification, ok := c.readSecret("Verification: ")
-		if !ok {
-			return nil
+		verification, how := c.readSetPassword("Verification: ")
+		if how != nil {
+			return how.err
 		}
 
 		if passwordText(verification) == passwordText(newPassword) {
@@ -108,6 +121,10 @@ func (c *Interpreter) SetPassword() error {
 	}
 
 	if err := setPasswordRefusal(rec, rec.CheckPasswordForm(newPassword)); err != nil {
+		return err
+	}
+
+	if err := setPasswordRefusal(rec, rec.CheckPasswordGuess(newPassword)); err != nil {
 		return err
 	}
 
@@ -160,15 +177,16 @@ func passwordRefusal(rec *uaf.Record, why uaf.Refusal) (symbol, text string, ok 
 		return "SS$_INVPWDLEN", fmt.Sprintf("password length must be between %d and %d characters%s",
 			rec.PasswordMinimum, uaf.MaxPasswordLength, notChanged), true
 	case uaf.RefusedSyntax:
-		return "CLI$_PWDSYNTAX", "illegal password syntax" + notChanged, true
+		// No "; password not changed" (testdata/tty211's P01).
+		return "CLI$_PWDSYNTAX", "illegal password syntax", true
 	case uaf.RefusedNotDifferent:
 		// No "; password not changed" (the probe's K01).
 		return "SS$_PWDNOTDIF", "new password must be different from current password", true
 	case uaf.RefusedInHistory:
 		return "SS$_PWDINHIS", "password found in history list; please choose a new password", true
 	case uaf.RefusedInDictionary:
-		// The system service's message, as PWDINHIS's (govax's choice:
-		// no probe saw it).
+		// The system service's message, as PWDINHIS's (testdata/tty211's
+		// P03).
 		return "SS$_PWDINDIC", "password found in system dictionary; please choose another string", true
 	case uaf.RefusedWeak:
 		return "SS$_PWDWEAK", "password is too easy to guess; please choose another string", true
@@ -178,9 +196,12 @@ func passwordRefusal(rec *uaf.Record, why uaf.Refusal) (symbol, text string, ok 
 }
 
 // setPasswordRefusal is SET PASSWORD's error for a refusal, nil for none.
-// The history list's is the system service's own condition,
-// %SYSTEM-F-PWDINHIS, not SET's (VMS 7.1, the probe's K01); its status is
-// govax's choice (none was seen).
+// The history list's, the dictionary's, and a weak password's are the
+// system service's own conditions, %SYSTEM-F-, not SET's, with the
+// severity shown, fatal, in place of the symbol's own: VMS 7.1's
+// $STATUS was %X10000E7C for PWDWEAK and %X10000E6C for PWDINDIC
+// (testdata/tty211's P01 and P03; PWDINHIS's text is testdata/pwd153's
+// K01, its status made the same way).
 func setPasswordRefusal(rec *uaf.Record, why uaf.Refusal) error {
 	symbol, text, ok := passwordRefusal(rec, why)
 	if !ok {
@@ -190,9 +211,10 @@ func setPasswordRefusal(rec *uaf.Record, why uaf.Refusal) error {
 	name := strings.TrimPrefix(strings.TrimPrefix(symbol, "SS$_"), "CLI$_")
 
 	if why == uaf.RefusedInHistory || why == uaf.RefusedInDictionary || why == uaf.RefusedWeak {
-		// The severity shown, fatal, not the symbol's own (error); the
-		// dictionary's as the history list's (govax's choice).
-		return vmserrors.ConditionError{Status: vmsdef.Symbols[symbol]&^7 | severityFatal, Text: "SYSTEM-F-" + name + ", " + text}
+		return vmserrors.ConditionError{
+			Status: vmsdef.Symbols[symbol]&^7 | severityFatal | stsInhibitMsg,
+			Text:   "SYSTEM-F-" + name + ", " + text,
+		}
 	}
 
 	return setPasswordError(symbol, name+", "+text)
@@ -205,15 +227,69 @@ const (
 	severityFatal = 4
 )
 
-// setPasswordError is one of SET PASSWORD's refusals, which VMS showed as
-// SET's fatal errors (%SET-F-), the reason from CLI's or the system
-// services' message: the condition value is SET's, with the message
-// number of the condition the symbol names (govax's choice: no status
-// was seen). text is the message after "SET-F-".
-func setPasswordError(symbol, text string) error {
-	number := vmsdef.Symbols[symbol] & 0xFFF8
+// setMessages are the message numbers, with the bit that says a
+// facility's own message, of SET's conditions that VMS 7.1 showed:
+// $STATUS was %X10778114 after INVPWDLEN and %X107780EC after PWDSYNTAX
+// (testdata/tty211's P01 and P02).
+var setMessages = map[string]uint32{
+	"SS$_INVPWDLEN":  0x8110,
+	"CLI$_PWDSYNTAX": 0x80E8,
+}
 
-	return vmserrors.ConditionError{Status: setFacility<<16 | number | severityFatal, Text: "SET-F-" + text}
+// setPasswordError is one of SET PASSWORD's refusals, which VMS shows as
+// SET's fatal errors (%SET-F-): the condition value is SET's, with its
+// own message number where a probe showed it (setMessages), and
+// otherwise the number of the condition that the symbol names (govax's
+// choice: no status was seen). text is the message after "SET-F-".
+func setPasswordError(symbol, text string) error {
+	number, known := setMessages[symbol]
+	if !known {
+		number = vmsdef.Symbols[symbol] & 0xFFF8
+	}
+
+	return vmserrors.ConditionError{
+		Status: setFacility<<16 | number | severityFatal | stsInhibitMsg,
+		Text:   "SET-F-" + text,
+	}
+}
+
+// secretTimeLimit is the seconds that SET PASSWORD waits at each of its
+// prompts.
+const secretTimeLimit = 30
+
+// setPasswordEnd is why SET PASSWORD ended at one of its reads, with the
+// error it ends with: nil at Ctrl/Z, a Ctrl/Y, or a batch job's missing
+// data line, where nothing is said and $STATUS stays as it was (VMS
+// 7.1's after a Ctrl/Y or Ctrl/C at any of the prompts was the status
+// from before the command, testdata/tty211's Y02).
+type setPasswordEnd struct{ err error }
+
+// readSetPassword is one of SET PASSWORD's three reads. end is nil for a
+// line that was read.
+func (c *Interpreter) readSetPassword(prompt string) (line string, end *setPasswordEnd) {
+	line, ok, timedOut := c.readSecretWithin(prompt, secretTimeLimit)
+
+	switch {
+	case timedOut:
+		// RMS's condition, shown as a fatal error (%RMS-F-TMO, where
+		// the condition's own severity is a warning's). The row of the
+		// prompt is ended first, as VMS's was.
+		tmo := vmsdef.Symbols["RMS$_TMO"]&^7 | severityFatal
+
+		fmt.Fprintln(c.terminalOut())
+
+		return "", &setPasswordEnd{err: vmserrors.ConditionError{
+			Status: tmo | stsInhibitMsg,
+			Text:   c.statusText(tmo),
+		}}
+	case !ok:
+		// $STATUS stays as it was.
+		c.keepStatus()
+
+		return "", &setPasswordEnd{}
+	}
+
+	return line, nil
 }
 
 // readSecret reads a password: at a terminal it shows prompt and reads a
@@ -230,28 +306,52 @@ func setPasswordError(symbol, text string) error {
 // echoes the Return (the Unix terminal driver's ECHONL, the Windows
 // console's line discipline), so nothing more is written there.
 func (c *Interpreter) readSecret(prompt string) (string, bool) {
+	line, ok, _ := c.readSecretWithin(prompt, 0)
+
+	return line, ok
+}
+
+// readSecretWithin is readSecret with a time limit, if seconds is not 0:
+// that long may pass from the prompt to the first key, and then between
+// keys, before the read ends with timedOut true (and ok false). A
+// terminal that the host reads for DCL has no limit, and a batch job's
+// data line none.
+func (c *Interpreter) readSecretWithin(prompt string, seconds int) (line string, ok, timedOut bool) {
 	if cli := c.subCLI; cli != nil {
 		if cli.input == nil || !cli.input.Interactive() {
-			return c.dataLine()
+			line, ok = c.dataLine()
+
+			return line, ok, false
 		}
 
-		line, ok := cli.readSecret(prompt)
+		line, ok, timedOut = cli.readSecret(prompt, seconds)
 		if ok {
 			fmt.Fprintln(c.terminalOut())
 		}
 
-		return line, ok
+		return line, ok, timedOut
 	}
 
 	// A driven console echoes nothing of a no-echo read, as a session's
 	// terminal doesn't (drivenread.go).
 	if c.consoleDriven() {
-		line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}, false)
+		opts := corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true, Timed: seconds != 0, TimeLimit: seconds}
+
+		line, ok, _ = c.readDrivenWith(func() (string, bool, error) {
+			line, ok, err := c.RTL.ReadCommandLineWith(prompt, maxTerminalLine, opts)
+			if errors.Is(err, corevms.ErrReadTimeout) {
+				timedOut = true
+
+				return "", false, nil
+			}
+
+			return line, ok, err
+		}, false, nil)
 		if ok {
 			fmt.Fprintln(c.terminalOut())
 		}
 
-		return line, ok
+		return line, ok, timedOut
 	}
 
 	if out := c.terminalOut(); out != nil {
@@ -262,7 +362,9 @@ func (c *Interpreter) readSecret(prompt string) (string, bool) {
 		defer c.TerminalEcho(false)()
 	}
 
-	return c.ReadReply()
+	line, ok = c.ReadReply()
+
+	return line, ok, false
 }
 
 // dataLine is the current procedure's next data line, shown as image
@@ -288,21 +390,26 @@ func (c *Interpreter) dataLine() (string, bool) {
 // password:" on VMS, the probe's P06). A Ctrl/Y ends the read and the
 // command, as it interrupts VMS's image (endSecretRead): ok is false,
 // as for Ctrl/Z, and nothing is changed.
-func (cli *subprocessCLI) readSecret(prompt string) (string, bool) {
+//
+// With seconds not 0 the read has that time limit (readSecretWithin):
+// timedOut is true, and ok false, when it runs out.
+func (cli *subprocessCLI) readSecret(prompt string, seconds int) (line string, ok, timedOut bool) {
 	cli.drain()
 
 	cli.interrupted, cli.secretRead = false, true
 	defer func() { cli.secretRead = false }()
 
 	env := cli.env
-	opts := corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}
+	opts := corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true, Timed: seconds != 0, TimeLimit: seconds}
 
 	for {
 		line, ok, err := env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
 
 		switch {
 		case err == nil:
-			return line, ok
+			return line, ok, false
+		case errors.Is(err, corevms.ErrReadTimeout):
+			return "", false, true
 		case !errors.Is(err, corevms.ErrWait):
 			cli.handBack(cliYield{kind: yieldWait, err: err})
 
@@ -321,7 +428,7 @@ func (cli *subprocessCLI) readSecret(prompt string) (string, bool) {
 		if cli.interrupted || cli.hungUp() {
 			env.TerminalDone()
 
-			return "", false
+			return "", false, false
 		}
 	}
 }

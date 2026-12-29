@@ -115,9 +115,13 @@ import (
 // The RMS statuses DCL's file I/O reports.
 var (
 	rmsNormalStatus = vmsdef.Symbols["RMS$_NORMAL"]
-	rmsEOFStatus    = vmsdef.Symbols["RMS$_EOF"]
-	rmsRTBStatus    = vmsdef.Symbols["RMS$_RTB"]
-	rmsTMOStatus    = vmsdef.Symbols["RMS$_TMO"]
+
+	// rmsControlOStatus is RMS$_CONTROLO, "terminal output ignored due
+	// to Ctrl/O": a $PUT's success when the terminal took none of it.
+	rmsControlOStatus = vmsdef.Symbols["RMS$_CONTROLO"]
+	rmsEOFStatus      = vmsdef.Symbols["RMS$_EOF"]
+	rmsRTBStatus      = vmsdef.Symbols["RMS$_RTB"]
+	rmsTMOStatus      = vmsdef.Symbols["RMS$_TMO"]
 )
 
 // openSuccess is the status OPEN and INQUIRE leave: %X00000001 (VMS 7.3,
@@ -463,8 +467,33 @@ func (c *Interpreter) readTerminal(prompt string) (string, bool) {
 // for REQUEST's question, which VMS's REQUEST asked with a $QIO's prompt
 // (testdata/opr150).
 func (c *Interpreter) readTerminalAs(prompt string, kind PromptKind) (string, bool) {
+	line, ok, _ := c.readTerminalCut(prompt, kind)
+
+	return line, ok
+}
+
+// readTerminalCut is readTerminalAs that also says whether a Ctrl/C or
+// Ctrl/Y cut the read short (ok is then false), with what had been typed
+// of the line as cut. INQUIRE and READ differ in what they make of it
+// (inquireCommand, readTerminalRecord). A terminal that the host reads
+// for DCL reports none.
+func (c *Interpreter) readTerminalCut(prompt string, kind PromptKind) (line string, ok bool, cut *string) {
+	typed := func() *string {
+		text := ""
+		if t := c.RTL.Terminal(); t != nil {
+			text = t.InterruptedLine()
+		}
+
+		return &text
+	}
+
 	if cli := c.subCLI; cli != nil {
-		return cli.readTerminalAs(prompt, kind)
+		line, ok = cli.readTerminalAs(prompt, kind)
+		if !ok && cli.interrupted {
+			return "", false, typed()
+		}
+
+		return line, ok, nil
 	}
 
 	// A driven console's driver writes the prompt and edits the line,
@@ -472,9 +501,13 @@ func (c *Interpreter) readTerminalAs(prompt string, kind PromptKind) (string, bo
 	// TERMINAL/NOECHO is the terminal's own characteristic there.
 	if c.consoleDriven() {
 		opts := corevms.TerminalReadOptions{Command: kind == PromptCommand, PlainPrompt: kind == PromptPlain}
-		line, ok, _ := c.readDriven(prompt, opts, false)
 
-		return line, ok
+		line, ok, interrupted := c.readDriven(prompt, opts, false)
+		if interrupted {
+			return "", false, typed()
+		}
+
+		return line, ok, nil
 	}
 
 	if out := c.terminalOut(); out != nil && prompt != "" {
@@ -487,7 +520,9 @@ func (c *Interpreter) readTerminalAs(prompt string, kind PromptKind) (string, bo
 		defer c.TerminalEcho(false)()
 	}
 
-	return c.ReadReply()
+	line, ok = c.ReadReply()
+
+	return line, ok, nil
 }
 
 // readTerminalTimed is READ's read of the terminal, its prompt written
@@ -1046,7 +1081,15 @@ func (c *Interpreter) readTerminalRecord(prompt string, timeout readTimeout) (st
 			return line, rmsTMOStatus, nil
 		}
 	} else {
-		line, ok = c.readTerminalAs(prompt, PromptPlain)
+		var cut *string
+
+		// A Ctrl/Y or Ctrl/C ends the read with what was typed, which
+		// is READ's record: VMS 7.1 set the symbol to it, with READ's
+		// usual status, and DCL then acted on the key (testdata/
+		// tty211's Y01, a Ctrl/Y; unconfirmed for Ctrl/C).
+		if line, ok, cut = c.readTerminalCut(prompt, PromptPlain); cut != nil {
+			line, ok = *cut, true
+		}
 	}
 
 	if !ok {
@@ -1151,8 +1194,22 @@ func (c *Interpreter) writeCommand(r *dcl.Result) error {
 
 	sts := rmsNormalStatus
 
+	// terminal is RMS's status for a record written to the terminal:
+	// RMS$_CONTROLO, a success, when Ctrl/O has the output thrown away.
+	// VMS 7.1's $STATUS was %X10010609 after a procedure whose last
+	// WRITE went unseen (testdata/tty211's O02 and O03).
+	terminal := func() uint32 {
+		if c.RTL != nil && c.RTL.OutputDiscarded() {
+			return rmsControlOStatus
+		}
+
+		return rmsNormalStatus
+	}
+
 	switch f, e := c.dclTarget(r.String("LOGICAL_NAME")); {
 	case f != nil && f.terminal:
+		sts = terminal()
+
 		fmt.Fprintf(c.terminalOut(), "%s\n", record)
 	case f != nil && r.Present("UPDATE"):
 		sts = f.stream.Update([]byte(record))
@@ -1160,8 +1217,14 @@ func (c *Interpreter) writeCommand(r *dcl.Result) error {
 		sts = f.stream.Put([]byte(record))
 	case e != nil && e == c.dclOutput(), c.undefinedPermanent(logical, "SYS$OUTPUT", "SYS$ERROR"):
 		// The procedure's own output, where DCL's lines go too.
+		if e == nil || e.IsTerminal() {
+			sts = terminal()
+		}
+
 		c.Printf("%s\n", record)
 	case e != nil && e.IsTerminal():
+		sts = terminal()
+
 		fmt.Fprintf(c.terminalOut(), "%s\n", record)
 	case e != nil:
 		if sts, err = c.RTL.PutPermanent(e, record); err != nil {
@@ -1259,7 +1322,17 @@ func (c *Interpreter) inquireCommand(r *dcl.Result) error {
 		prompt += ": "
 	}
 
-	reply, ok := c.readTerminal(prompt)
+	reply, ok, cut := c.readTerminalCut(prompt, PromptLine)
+
+	// A Ctrl/Y or Ctrl/C at the prompt ends INQUIRE with nothing done:
+	// VMS 7.1 left the symbol undefined and $STATUS as it was
+	// (testdata/tty211's Y01, a Ctrl/Y; unconfirmed for Ctrl/C). DCL
+	// then acts on the key.
+	if cut != nil {
+		c.keepStatus()
+
+		return nil
+	}
 
 	// The reply goes into the recall buffer, as a command typed does.
 	if ok {
