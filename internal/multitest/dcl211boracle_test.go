@@ -16,6 +16,13 @@ import (
 // mounted privately, beside a system volume, and beside one marked for
 // dismount, and a few rules of procedures. VMS's queue manager was
 // running, so govax's is started.
+//
+// VMS's capture is in two parts. The first run stopped at M13, whose
+// WRITE to a mailbox with no reader never came back, to Ctrl/Y or to
+// anything else typed, and the author ended the run there
+// (vax/dcl211b-1.capture). The cases after the mailbox's were then run
+// on their own. M14 was begun as the run was ended and shows nothing,
+// so it isn't compared.
 func TestDcl211bOracle(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -24,7 +31,7 @@ func TestDcl211bOracle(t *testing.T) {
 	probe211{
 		name:        "dcl211b",
 		queues:      true,
-		skip:        []string{"S00"},
+		skip:        []string{"S00", "M14"},
 		normalize:   dcl211bNormalize,
 		differences: dcl211bDifferences,
 	}.run(t)
@@ -45,6 +52,9 @@ var dcl211bDifferences = map[string]string{
 	"K22": "govax's MOUNT has no /WINDOWS (IVQUAL); VMS's CONFLICT \\FOREIGN\\ with /FOREIGN",
 	"K25": "as K20's: DELETE/KEY/ALL with a key's name is VMS's MAXPARM \\PF4\\",
 	"K99": "as K20's: SHOW KEY/ALL shows the key that K20 defined",
+	"M13": "WRITE to a mailbox with no reader waits on both. VMS's DCL then takes no Ctrl/Y: the terminal " +
+		"echoed Interrupt thirteen times and never prompted. govax's WRITE gives up its wait at a Ctrl/Y, " +
+		"on purpose: a terminal that can't be got back is nothing to copy (DEVIATIONS.md, [Phase 151])",
 }
 
 var (

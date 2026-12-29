@@ -20,7 +20,8 @@ VAX, at one console.
 | `d211bj.com` | Q02: the batch job that is held and released. It never runs |
 | `d211bmr.com` | M12 and M14: the mailbox's reader, run in a subprocess |
 | `d211bu.com` | The two disks dismounted, each as many times as it was mounted |
-| `vax/dcl211b.capture` | VMS's session, the capture `govax probe` writes |
+| `vax/dcl211b-1.capture` | VMS's session of 2026-12-29, S00 to M13, where the run was ended ("The run at the VAX") |
+| `vax/dcl211b.capture` | VMS's session of the cases that were left, the capture `govax probe` writes |
 
 ## What the cases ask
 
@@ -41,7 +42,7 @@ VAX, at one console.
 | K99 | What the commands that VMS allowed left: a key, a symbol, a queue, a file, a mounted disk | |
 | M11 | A mailbox opened to write and closed, with no reader: does CLOSE wait? | M01's reader was always there |
 | M12 | The reader that comes later: does it read an end of file first? | |
-| M13 | Two records written with no reader: does WRITE wait? If it does, the case is recovered by Ctrl/Y, and that is the answer | |
+| M13 | Two records written with no reader: does WRITE wait? Run at govax only since VMS answered it ("The run at the VAX") | |
 | M14 | The reader that comes later, and the mailbox deleted | |
 | V20 | The two disks initialized with one label, D211TWIN | |
 | V21 to V27 | The two mounted in the seven pairs that the first round didn't ask or spoiled: two private volumes; `/SHARE` then `/SYSTEM`, and the reverse; `/SHARE` then `/GROUP`; `/GROUP` then `/NOSHARE`; `/NOSHARE` then `/SHARE`, and then `/GROUP`. Each case ends with both drives dismounted as many times as they were mounted | V04, V11, and V12 began with a volume still mounted |
@@ -98,11 +99,33 @@ disks, boots, runs the cases, shuts down, and brings back the session
 as `vax/dcl211b.capture`. `govax probe --check testdata/dcl211b` loads
 it all without running anything.
 
-The run takes about fifteen minutes: fifty-five cases, among them
-twenty-one mounts. A case that ends "recovered" is an answer too: M13 is
-expected to, if a WRITE to a mailbox waits for its reader. It is one of
-four that Phase 211 asks for at its second sitting, with
+The run takes about fifteen minutes: fifty-four cases at VMS, among
+them twenty-one mounts. A case that ends "recovered" is an answer too.
+It is one of four that Phase 211 asks for at its second sitting, with
 `testdata/fil211`, `testdata/tty211`, and `testdata/prt211`.
+
+## The run at the VAX (2026-12-29)
+
+The first run stopped at M13. `WRITE MW "ONE"`, to a mailbox that no
+process was reading, never came back. The case's recovery typed Ctrl/Y,
+and the terminal echoed Interrupt, but DCL didn't prompt: not then, and
+not for the twelve Ctrl/Ys that the author typed after the script
+handed over the keyboard. The VAX permits one login, so nothing could
+read the mailbox, and the author ended the run. Its capture, S00 to
+M13, is `vax/dcl211b-1.capture`. M14 was begun as the run ended and
+shows nothing.
+
+That is VMS's answer to M13: the WRITE waits for a reader, and DCL
+takes no Ctrl/Y while it waits. M13 is now inside `IF TARGET GOVAX` in
+the script, so that no later run at a VAX meets it. The cases after the
+mailbox's were run on their own:
+
+    go run ./cmd/govax probe --connection simh --case S00,V20-V28,X21,Z99 testdata/dcl211b
+
+A probe that asks whether something waits must keep the terminal out of
+the wait. The form for a later probe: the writer and the reader are
+both subprocesses or batch jobs, and the terminal only starts them,
+waits, and types their logs.
 
 ## govax's dry run (2026-12-28, before the VAX run)
 
@@ -151,8 +174,8 @@ both fixed before the VAX run:
 ## The oracle
 
 `internal/multitest`'s `TestDcl211bOracle` runs the probe at a
-single-user govax with its queue manager started. Until
-`vax/dcl211b.capture` is here it only checks that every case runs, and
-skips. With the capture it compares each case's output with VMS's; the
-cases that differ for a reason on record are listed in the test, each
-with its reason.
+single-user govax with its queue manager started, and compares each
+case's output with VMS's, from both captures: a case that both have is
+the later run's. The cases that differ for a reason on record are
+listed in the test, each with its reason. M13 is one of them: govax's
+WRITE gives up its wait at a Ctrl/Y, on purpose. M14 isn't compared.

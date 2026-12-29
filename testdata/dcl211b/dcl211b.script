@@ -271,6 +271,11 @@ CASE M12 "the reader that comes later: what it reads"
     DCL "ST"
     DCL "TYPE D211BMR.LOG"
 END CASE
+! M13 is never run at VMS again. VMS 7.1 answered it on 2026-12-29: the
+! WRITE waits for a reader, and DCL then takes no Ctrl/Y, so the
+! terminal, the VAX's one login, was lost until the system was
+! restarted (README.md). govax runs it, to be held to that answer.
+IF TARGET GOVAX
 CASE M13 "a record written with no reader: does WRITE wait?"
     DCL "OPEN/WRITE MW D211_MBX"
     DCL "WRITE MW ""ONE""" TIMEOUT 20
@@ -280,6 +285,7 @@ CASE M13 "a record written with no reader: does WRITE wait?"
     DCL "CLOSE MW" TIMEOUT 20
     DCL "ST"
 END CASE
+END IF
 CASE M14 "the reader that comes later, and the mailbox deleted"
     DCL "SPAWN/NOWAIT/PROCESS=D211BRDR/OUTPUT=D211BMR.LOG @D211BMR"
     DCL "WAIT 00:00:05"

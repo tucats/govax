@@ -3596,6 +3596,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     sends an end-of-file message when it is closed (`corevms/recdevice.go`), from DCL's CLOSE
     and from a program's `$CLOSE` alike. Unconfirmed: the close doesn't wait for a reader, and
     a full mailbox gets no message.)*
+    *(Phase 211, subtask 18b, from `testdata/dcl211b`'s M11 to M13, which multitest's
+    `TestDcl211bOracle` holds govax to. Confirmed: CLOSE doesn't wait for a reader, and its
+    end-of-file message stays in the mailbox, so a reader that comes later reads an end of
+    file first (M11, M12). Confirmed: WRITE waits until its message has been read (M13).
+    One difference is kept, on purpose. While VMS 7.1's DCL waits in that WRITE it takes no
+    Ctrl/Y: the terminal echoed Interrupt thirteen times and DCL never prompted, and the
+    system had to be restarted, the VAX having one login. govax's WRITE gives up its wait at
+    a Ctrl/Y and leaves the message in the mailbox. A terminal that can't be got back is no
+    behavior that a procedure can use, and a single-user govax has no second process to read
+    the mailbox. Still unconfirmed: a Ctrl/Y during a READ that waits, and a full mailbox.)*
   - **Preemption by a completed terminal read** *(fixed in subtask 2)*: a session whose read
     completed between the system loop's bursts became computable, boosted, but ran only when
     the computing process's quantum ended, since nothing asked the engine to reschedule; and

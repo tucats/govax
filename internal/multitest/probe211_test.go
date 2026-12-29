@@ -105,7 +105,7 @@ func (p probe211) run(t *testing.T) {
 		}
 	}
 
-	vms, err := termscript.ReadRecord(filepath.Join(dir, "vax", p.name+".capture"))
+	vms, err := p.vmsRecord(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		for _, c := range res.Cases {
 			if c.Outcome != termscript.Passed && (sel.Cases == "" || c.Outcome != termscript.Skipped) {
@@ -129,7 +129,24 @@ func (p probe211) run(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want, got := exit175Steps(t, vms), exit175Steps(t, rec)
+	got := exit175Steps(t, rec)
+	want := map[string][]exit175Step{}
+
+	// A case that was run at VMS more than once is the last run's.
+	var ids []string
+
+	for _, part := range vms {
+		steps := exit175Steps(t, part)
+
+		for _, c := range part.Cases {
+			if _, seen := want[c.ID]; !seen {
+				ids = append(ids, c.ID)
+			}
+
+			want[c.ID] = steps[c.ID]
+		}
+	}
+
 	differed := map[string]bool{}
 
 	normalize := p.normalize
@@ -137,8 +154,7 @@ func (p probe211) run(t *testing.T) {
 		normalize = func(_ string, lines []string) []string { return lines }
 	}
 
-	for _, c := range vms.Cases {
-		id := c.ID
+	for _, id := range ids {
 		if slices.Contains(p.skip, id) || (sel.Cases != "" && !ran[id]) {
 			continue
 		}
@@ -183,6 +199,45 @@ func (p probe211) run(t *testing.T) {
 	for _, id := range stale {
 		t.Errorf("%s matches VMS now; take it off the differences (%s)", id, p.differences[id])
 	}
+}
+
+// vmsRecord is VMS's capture of the probe, in the order of its runs. A
+// probe whose run at the VAX was cut short, and whose remaining cases
+// were then run on their own (`govax probe --case`), has a capture for
+// each run: vax/NAME-1.capture, NAME-2.capture, and so on, and then
+// vax/NAME.capture, the name that `govax probe` writes, which is the
+// last run's. With no capture at all the error is fs.ErrNotExist.
+func (p probe211) vmsRecord(dir string) ([]*termscript.Record, error) {
+	names, err := filepath.Glob(filepath.Join(dir, "vax", p.name+"-[0-9]*.capture"))
+	if err != nil {
+		return nil, err
+	}
+
+	sort.Strings(names)
+
+	last := filepath.Join(dir, "vax", p.name+".capture")
+	if _, err := os.Stat(last); err == nil {
+		names = append(names, last)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+
+	if len(names) == 0 {
+		return nil, fs.ErrNotExist
+	}
+
+	var parts []*termscript.Record
+
+	for _, name := range names {
+		rec, err := termscript.ReadRecord(name)
+		if err != nil {
+			return nil, err
+		}
+
+		parts = append(parts, rec)
+	}
+
+	return parts, nil
 }
 
 // probe211SystemPassword is SYSTEM's password in a probe's multiuser

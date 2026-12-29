@@ -1391,10 +1391,33 @@ if it describes an exception's new PSL, and for subtask 7.
     MOUNT's /EXTENSION and /WINDOWS (K21, K22). DEVIATIONS.md has them
     in a new entry, [Phase 211], and PLAN.md has "Key definitions" as a
     candidate phase (Decision 8).
-  - **Still to come from the capture**: M12 to M14 (a mailbox's reader
-    that comes late, and writes with no reader), V20 to V28 (two
-    volumes of one label, and a volume marked for dismount), X21, and
-    Z99.
+  - **The mailbox cases, and the end of the run.** The run had not
+    hung: M13 had failed, its recovery had failed, and the script had
+    handed the keyboard to the author, who found that VMS answered
+    nothing typed and ended the run. The capture, S00 to M13, is
+    `vax/dcl211b-1.capture`. M12 is govax's to the line: CLOSE doesn't
+    wait, and its end of file stays in the mailbox for a reader that
+    comes later. M13 is the finding. A WRITE to a mailbox with no
+    reader waits, at VMS as at govax, and while VMS's DCL waits there
+    it takes no Ctrl/Y. The terminal echoed Interrupt thirteen times
+    and never prompted, and the VAX, with its one login, had to be
+    restarted. govax's WRITE gives up the wait at a Ctrl/Y. That
+    difference is kept on purpose (DEVIATIONS.md's [Phase 151] mark),
+    as [Phase 158] keeps a routine that never returns on VMS, and M13
+    is on the oracle's list with that reason.
+  - **A capture in parts.** `probe211` reads `vax/NAME-1.capture` and
+    so on, and then `vax/NAME.capture`, and a case that several have is
+    the last run's (`vmsRecord`). M13 is inside `IF TARGET GOVAX` in
+    the script now, so that no run at a VAX meets it again, and M14,
+    which was begun as the run ended, isn't compared. The cases that
+    are left, V20 to V28, X21, and Z99, run on their own with S00,
+    which was tried at govax.
+  - **The lesson for a probe.** A case that asks whether something
+    waits must keep the terminal out of the wait: at the simh VAX the
+    terminal is the only login, and DCL's own file I/O can't be
+    interrupted. The writer and the reader belong in subprocesses or
+    batch jobs, with the terminal only starting them and typing their
+    logs. The probe's README has the form.
 
 ## Where things stand
 
@@ -1403,32 +1426,16 @@ if it describes an exception's new PSL, and for subtask 7.
   review ("The review") set the second sitting: four probes, subtasks
   17, 17a, 18, and 18a, all written and run at govax. Subtask 18b,
   their answers, is under way: `testdata/fil211` is answered
-  (2026-12-29), and `testdata/dcl211b` as far as its capture goes, the
-  cases before M12. **The phase waits for the author's runs**: the rest
+  (2026-12-29), and `testdata/dcl211b` as far as M13, where its first
+  run was ended. **The phase waits for the author's runs**: the rest
   of `dcl211b`, then `tty211` and `prt211`.
-- **The `dcl211b` run waits for its operator** (2026-12-29). The
-  capture's last flushed line is M12's `WAIT 00:00:05`, written at
-  08:11, and the capture is written 4,096 bytes at a time, so the run
-  is in M12 or M13. The probe's process is alive and idle, and simh
-  runs: a case failed, its RECOVER (Ctrl/Y, then STOP) failed too, and
-  the script handed the keyboard to the operator (`afterFailure` in
-  `termscript/cases.go`). The likely case is M13, whose `WRITE` to a
-  mailbox with no reader waits at govax too, where Ctrl/Y ends it; on
-  VMS, Ctrl/Y seems not to. What the operator can do:
-  - If the VAX gives a `$` prompt back (Ctrl/Y), press Ctrl/\ and the
-    remaining cases run.
-  - If it doesn't, press Ctrl/\ and then Ctrl/C to end the run, which
-    writes the capture as far as it went. The VAX has one login, so
-    nothing can read the mailbox, and the VAX is restarted. The cases
-    that are left then run on their own, which was tried at govax:
+- **The rest of `dcl211b`** runs on its own, after the first run was
+  ended at M13 (the progress log's entry for 2026-12-29):
 
-        go run ./cmd/govax probe --connection simh --case S00,V20-V28,X21,Z99 testdata/dcl211b
+      go run ./cmd/govax probe --connection simh --case S00,V20-V28,X21,Z99 testdata/dcl211b
 
-    That run writes `vax/dcl211b.capture` again, so the first capture
-    is renamed `dcl211b-1.capture` before it, and the oracle reads
-    both. M13 and M14 then go to the third sitting in a form that
-    can't stop the terminal: the writer and the reader both
-    subprocesses, and the terminal only watching them.
+  The first run's capture is `vax/dcl211b-1.capture`, so this run's
+  `vax/dcl211b.capture` overwrites nothing.
 - Subtask 19's outline is written ("The outline for DEVIATIONS.md"),
   for the author's review. The rewrite follows the second sitting's
   answers.
@@ -1444,10 +1451,11 @@ if it describes an exception's new PSL, and for subtask 7.
   README has what the run changes on the VAX and how long it takes.
   From the repository root, in any order, one at a time:
 
-      go run ./cmd/govax probe --connection simh testdata/fil211
-      go run ./cmd/govax probe --connection simh testdata/dcl211b
       go run ./cmd/govax probe --connection simh testdata/tty211
       go run ./cmd/govax probe --connection simh testdata/prt211
+
+  (`fil211` is run and answered, and `dcl211b`'s rest is the command
+  above.)
 
   Before them: VMS needs its queue manager running (`dcl211b`,
   `prt211`) and a line printer, LPA0: (`prt211`; simh's `set lpt
@@ -1468,8 +1476,8 @@ if it describes an exception's new PSL, and for subtask 7.
 - Held for the printing probe's answer (subtask 18b): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - Unconfirmed after subtask 15 (DEVIATIONS.md's marks have each where
-  it belongs): a mailbox's CLOSE doesn't wait, and a full mailbox gets
-  no end of file; REPLY/TERMINAL's `%X00050001` when it reaches a
+  it belongs): a full mailbox gets no end of file (that a mailbox's
+  CLOSE doesn't wait is confirmed since, `dcl211b`'s M11 and M12); REPLY/TERMINAL's `%X00050001` when it reaches a
   terminal; which of a pair of qualifiers counts where VMS's command
   failed for another reason (the last one typed; /FULL over /BRIEF in
   BACKUP; SHOW SYMBOL's /LOCAL and /GLOBAL), and that CONFLICT's
