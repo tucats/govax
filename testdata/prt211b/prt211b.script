@@ -1,0 +1,171 @@
+! prt211b.script - Phase 211's second printer probe (README.md): the
+! flag, burst, and trailer pages of VMS 7.1's print symbiont where
+! testdata/prt211 left govax's choices unconfirmed. "govax probe
+! --connection simh testdata/prt211b" runs it, logged in as SYSTEM.
+!
+! Each case is one line: a form of a width and a length, a kind of job,
+! and the file that it prints. PRT211B.COM does the work. The printer's
+! output is the answer: the terminal shows only each form and each
+! PRINT's status.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+SETUP
+    PRINTER_LOAD "<$PRINTER_PAGES>"
+END SETUP
+
+CLEANUP
+    DCL "@PRT211B END" TIMEOUT 300
+    PRINTER_UNLOAD
+END CLEANUP
+
+! PAGE_CASE is one case: a form, and one job printed on it.
+!
+!   id       the case, which names the form (P211id) and the job
+!   width    the form's width
+!   length   the form's length; its bottom margin is 6
+!   job      T, FT, L, J, or JB (PRT211B.COM)
+!   file     the file printed
+!
+! Example:
+!   PAGE_CASE T01 40 66 T PRT211S.TXT "a trailer page at 40 columns"
+PROCEDURE PAGE_CASE id width length job file title
+    CASE <$id> "<$title>"
+        DCL "@PRT211B CASE <$id> <$width> <$length> <$job> <$file>" TIMEOUT 300
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the printer and the queue"
+    DCL "@PRT211B SETUP" TIMEOUT 300
+END CASE
+
+
+PAGE_CASE T01 40 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 40 columns"
+PAGE_CASE T02 41 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 41 columns"
+PAGE_CASE T03 42 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 42 columns"
+PAGE_CASE T04 44 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 44 columns"
+PAGE_CASE T05 45 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 45 columns"
+PAGE_CASE T06 50 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 50 columns"
+PAGE_CASE T07 51 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 51 columns"
+PAGE_CASE T08 52 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 52 columns"
+PAGE_CASE T09 53 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 53 columns"
+PAGE_CASE T10 54 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 54 columns"
+PAGE_CASE T11 55 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 55 columns"
+PAGE_CASE T12 56 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 56 columns"
+PAGE_CASE T13 57 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 57 columns"
+PAGE_CASE T14 58 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 58 columns"
+PAGE_CASE T15 59 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 59 columns"
+PAGE_CASE T16 60 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 60 columns"
+PAGE_CASE T17 63 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 63 columns"
+PAGE_CASE T18 69 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 69 columns"
+PAGE_CASE T19 70 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 70 columns"
+PAGE_CASE T20 71 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 71 columns"
+PAGE_CASE T21 77 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 77 columns"
+PAGE_CASE T22 80 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 80 columns"
+PAGE_CASE T23 83 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 83 columns"
+PAGE_CASE T24 84 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 84 columns"
+PAGE_CASE T25 85 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 85 columns"
+PAGE_CASE T26 90 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 90 columns"
+PAGE_CASE T27 97 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 97 columns"
+PAGE_CASE T28 98 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 98 columns"
+PAGE_CASE T29 100 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 100 columns"
+PAGE_CASE T30 111 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 111 columns"
+PAGE_CASE T31 112 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 112 columns"
+PAGE_CASE T32 125 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 125 columns"
+PAGE_CASE T33 126 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 126 columns"
+PAGE_CASE T34 132 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 132 columns"
+
+PAGE_CASE G01 98 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 98 columns"
+PAGE_CASE G02 102 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 102 columns"
+PAGE_CASE G03 103 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 103 columns"
+PAGE_CASE G04 104 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 104 columns"
+
+PAGE_CASE F01 40 66 FT ABCDEFGHIJ.TXT "a flag page at 40 columns, a file name of 10 characters"
+PAGE_CASE F02 60 66 FT ABCDEFGHIJ.TXT "a flag page at 60 columns, a file name of 10 characters"
+PAGE_CASE F03 80 66 FT ABCDEFGHIJ.TXT "a flag page at 80 columns, a file name of 10 characters"
+PAGE_CASE F04 100 66 FT ABCDEFGHIJ.TXT "a flag page at 100 columns, a file name of 10 characters"
+PAGE_CASE F05 120 66 FT ABCDEFGHIJ.TXT "a flag page at 120 columns, a file name of 10 characters"
+PAGE_CASE F06 131 66 FT ABCDEFGHIJ.TXT "a flag page at 131 columns, a file name of 10 characters"
+PAGE_CASE F07 132 66 FT ABCDEFGHIJ.TXT "a flag page at 132 columns, a file name of 10 characters"
+PAGE_CASE F08 121 66 FT ABCDEFGHI.TXT "a flag page at 121 columns, a file name of 9 characters"
+PAGE_CASE F09 122 66 FT ABCDEFGHI.TXT "a flag page at 122 columns, a file name of 9 characters"
+PAGE_CASE F10 123 66 FT ABCDEFGHI.TXT "a flag page at 123 columns, a file name of 9 characters"
+PAGE_CASE F11 132 66 FT ABCDEFGHI.TXT "a flag page at 132 columns, a file name of 9 characters"
+PAGE_CASE F12 80 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a flag page at 80 columns, a file name of 26 characters"
+PAGE_CASE F13 132 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a flag page at 132 columns, a file name of 26 characters"
+
+PAGE_CASE P01 80 16 FT PRT211S.TXT "flag and trailer pages on a form of 16 lines, 10 to a page, at 80 columns"
+PAGE_CASE P02 132 16 FT PRT211S.TXT "flag and trailer pages on a form of 16 lines, 10 to a page, at 132 columns"
+PAGE_CASE P03 80 18 FT PRT211S.TXT "flag and trailer pages on a form of 18 lines, 12 to a page, at 80 columns"
+PAGE_CASE P04 132 18 FT PRT211S.TXT "flag and trailer pages on a form of 18 lines, 12 to a page, at 132 columns"
+PAGE_CASE P05 80 20 FT PRT211S.TXT "flag and trailer pages on a form of 20 lines, 14 to a page, at 80 columns"
+PAGE_CASE P06 132 20 FT PRT211S.TXT "flag and trailer pages on a form of 20 lines, 14 to a page, at 132 columns"
+PAGE_CASE P07 80 30 FT PRT211S.TXT "flag and trailer pages on a form of 30 lines, 24 to a page, at 80 columns"
+PAGE_CASE P08 132 30 FT PRT211S.TXT "flag and trailer pages on a form of 30 lines, 24 to a page, at 132 columns"
+PAGE_CASE P09 80 36 FT PRT211S.TXT "flag and trailer pages on a form of 36 lines, 30 to a page, at 80 columns"
+PAGE_CASE P10 132 36 FT PRT211S.TXT "flag and trailer pages on a form of 36 lines, 30 to a page, at 132 columns"
+PAGE_CASE P11 80 46 FT PRT211S.TXT "flag and trailer pages on a form of 46 lines, 40 to a page, at 80 columns"
+PAGE_CASE P12 132 46 FT PRT211S.TXT "flag and trailer pages on a form of 46 lines, 40 to a page, at 132 columns"
+PAGE_CASE P13 80 56 FT PRT211S.TXT "flag and trailer pages on a form of 56 lines, 50 to a page, at 80 columns"
+PAGE_CASE P14 132 56 FT PRT211S.TXT "flag and trailer pages on a form of 56 lines, 50 to a page, at 132 columns"
+PAGE_CASE P15 132 30 L PRT211S.TXT "a burst page on a form of 30 lines at 132 columns"
+PAGE_CASE P16 132 46 L PRT211S.TXT "a burst page on a form of 46 lines at 132 columns"
+
+PAGE_CASE B01 43 66 L PRT211S.TXT "a burst page's bars and a heading at 43 columns"
+PAGE_CASE B02 44 66 L PRT211S.TXT "a burst page's bars and a heading at 44 columns"
+PAGE_CASE B03 45 66 L PRT211S.TXT "a burst page's bars and a heading at 45 columns"
+PAGE_CASE B04 54 66 L PRT211S.TXT "a burst page's bars and a heading at 54 columns"
+PAGE_CASE B05 56 66 L PRT211S.TXT "a burst page's bars and a heading at 56 columns"
+PAGE_CASE B06 58 66 L PRT211S.TXT "a burst page's bars and a heading at 58 columns"
+PAGE_CASE B07 61 66 L PRT211S.TXT "a burst page's bars and a heading at 61 columns"
+PAGE_CASE B08 62 66 L PRT211S.TXT "a burst page's bars and a heading at 62 columns"
+PAGE_CASE B09 63 66 L PRT211S.TXT "a burst page's bars and a heading at 63 columns"
+PAGE_CASE B10 64 66 L PRT211S.TXT "a burst page's bars and a heading at 64 columns"
+PAGE_CASE B11 66 66 L PRT211S.TXT "a burst page's bars and a heading at 66 columns"
+PAGE_CASE B12 68 66 L PRT211S.TXT "a burst page's bars and a heading at 68 columns"
+PAGE_CASE B13 70 66 L PRT211S.TXT "a burst page's bars and a heading at 70 columns"
+PAGE_CASE B14 72 66 L PRT211S.TXT "a burst page's bars and a heading at 72 columns"
+PAGE_CASE B15 81 66 L PRT211S.TXT "a burst page's bars and a heading at 81 columns"
+PAGE_CASE B16 90 66 L PRT211S.TXT "a burst page's bars and a heading at 90 columns"
+PAGE_CASE B17 99 66 L PRT211S.TXT "a burst page's bars and a heading at 99 columns"
+PAGE_CASE B18 108 66 L PRT211S.TXT "a burst page's bars and a heading at 108 columns"
+PAGE_CASE B19 117 66 L PRT211S.TXT "a burst page's bars and a heading at 117 columns"
+PAGE_CASE B20 126 66 L PRT211S.TXT "a burst page's bars and a heading at 126 columns"
+
+PAGE_CASE H01 45 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 45 columns"
+PAGE_CASE H02 60 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 60 columns"
+PAGE_CASE H03 80 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 80 columns"
+PAGE_CASE H04 132 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 132 columns"
+
+PAGE_CASE J01 40 66 J PRT211S.TXT "the job's flag and trailer pages at 40 columns"
+PAGE_CASE J02 60 66 J PRT211S.TXT "the job's flag and trailer pages at 60 columns"
+PAGE_CASE J03 80 66 J PRT211S.TXT "the job's flag and trailer pages at 80 columns"
+PAGE_CASE J04 100 66 J PRT211S.TXT "the job's flag and trailer pages at 100 columns"
+PAGE_CASE J05 120 66 J PRT211S.TXT "the job's flag and trailer pages at 120 columns"
+PAGE_CASE J06 131 66 J PRT211S.TXT "the job's flag and trailer pages at 131 columns"
+PAGE_CASE J07 132 66 J PRT211S.TXT "the job's flag and trailer pages at 132 columns"
+PAGE_CASE J08 80 26 J PRT211S.TXT "the job's flag and trailer pages on a form of 26 lines at 80 columns"
+PAGE_CASE J09 132 26 J PRT211S.TXT "the job's flag and trailer pages on a form of 26 lines at 132 columns"
+PAGE_CASE J10 60 66 JB PRT211S.TXT "the job's burst and trailer pages at 60 columns"
+PAGE_CASE J11 132 66 JB PRT211S.TXT "the job's burst and trailer pages at 132 columns"
+
+PAGE_CASE C01 132 66 FT U$V_W-Z.CGH "block letters that no probe has printed: U, V, W, Z, C, G, H, and two marks"
+PAGE_CASE C02 132 66 FT Q0123456789.TXT "a block letter that no probe has printed, Q, with the digits"
+
+CASE Z99 "what is left: the queue's jobs and the forms, and a display in a file"
+    DCL "SHOW QUEUE/FULL/ALL PRT211_Q"
+    DCL "SHOW QUEUE/FORM"
+    ! A queue's display written to a file: at the terminal's width, 80
+    ! columns, or at a file's own?
+    DCL "SHOW QUEUE/FULL/ALL/OUTPUT=PRT211Q.LIS PRT211_Q"
+    DCL "TYPE PRT211Q.LIS"
+END CASE

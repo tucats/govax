@@ -1,0 +1,231 @@
+$ ! PRT211B.COM - Phase 211's second printer probe (README.md): the flag,
+$ ! burst, and trailer pages on forms of many widths and lengths, with
+$ ! file names of many lengths, and the job's own pages. P1 is the
+$ ! section:
+$ !
+$ !   @PRT211B SETUP                             the printer and the queue
+$ !   @PRT211B CASE id width length job file     one form and one print job
+$ !   @PRT211B END                               everything put away
+$ !
+$ ! A case defines the form P211id, of the width and length given, with
+$ ! the stock of the form DEFAULT, prints a marker job (one line,
+$ ! "#### CASE id", no pages of its own), then prints the file on the
+$ ! form and waits for the queue to empty. The file is made if it isn't
+$ ! there: three short lines. END deletes the forms and the files.
+$ !
+$ !   job    T   PRINT/TRAILER
+$ !          FT  PRINT/FLAG/TRAILER
+$ !          L   PRINT/BURST/FLAG/TRAILER/HEADER/SPACE
+$ !          J   PRINT, the queue set /SEPARATE=(FLAG,TRAILER)
+$ !          JB  PRINT, the queue set /SEPARATE=(BURST,TRAILER)
+$ !
+$ ! The sections share three global symbols, which END deletes:
+$ ! PRT211_OK (SETUP ended well), PRT211_N (the last form's number), and
+$ ! PRT211_LATE (the queue was still busy when WAITQ gave up).
+$ V = F$VERIFY(0)
+$ SET NOON
+$ ST := SHOW SYMBOL $STATUS
+$ Q = "PRT211_Q"
+$ FILES = "PRT211S.TXT,ABCDEFGHI.TXT,ABCDEFGHIJ.TXT,ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT," + -
+	"U$V_W-Z.CGH,Q0123456789.TXT,PRT211M.TXT,PRT211Q.LIS"
+$ IF P1 .EQS. "SETUP" .OR. P1 .EQS. "CASE" .OR. P1 .EQS. "END" THEN GOTO 'P1'
+$ WRITE SYS$OUTPUT "PRT211B: P1 is SETUP, CASE, or END"
+$ GOTO DONE
+$ !
+$ SETUP:
+$ WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+$ WRITE SYS$OUTPUT F$GETJPI("","USERNAME"), " ", F$GETJPI("","UIC")
+$ SHOW DEFAULT
+$ PRT211_OK == 0
+$ PRT211_N == 2200
+$ PRT211_LATE == 0
+$ SHOW QUEUE/MANAGERS
+$ IF .NOT. F$GETDVI("LPA0","EXISTS") THEN GOTO NO_LPA0
+$ SHOW DEVICE/FULL LPA0:
+$ !
+$ ! No started queue but the probe's may be on LPA0:.
+$ BUSYQ = ""
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ SQ_LOOP:
+$ QN = F$GETQUI("DISPLAY_QUEUE","QUEUE_NAME","*")
+$ IF QN .EQS. "" THEN GOTO SQ_DONE
+$ QD = F$GETQUI("DISPLAY_QUEUE","DEVICE_NAME","*","FREEZE_CONTEXT")
+$ QS = F$GETQUI("DISPLAY_QUEUE","QUEUE_STOPPED","*","FREEZE_CONTEXT")
+$ IF QN .NES. Q .AND. F$LOCATE("LPA0",QD) .LT. F$LENGTH(QD) .AND. QS .EQS. "FALSE" THEN -
+	BUSYQ = BUSYQ + QN + " "
+$ GOTO SQ_LOOP
+$ SQ_DONE:
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ IF BUSYQ .NES. "" THEN GOTO LPA0_BUSY
+$ CALL DROP
+$ INITIALIZE/QUEUE/ON=LPA0:/START 'Q'
+$ ST
+$ IF F$GETQUI("DISPLAY_QUEUE","QUEUE_NAME",Q) .EQS. "" THEN GOTO NO_QUEUE
+$ SHOW QUEUE/FULL 'Q'
+$ PRT211_OK == 1
+$ GOTO DONE
+$ !
+$ NO_LPA0:
+$ WRITE SYS$OUTPUT "PRT211B: THERE IS NO LPA0:, SO NOTHING IS PRINTED"
+$ GOTO DONE
+$ LPA0_BUSY:
+$ WRITE SYS$OUTPUT "PRT211B: A STARTED QUEUE IS ON LPA0:, SO NOTHING IS PRINTED: ", BUSYQ
+$ GOTO DONE
+$ NO_QUEUE:
+$ WRITE SYS$OUTPUT "PRT211B: THE QUEUE COULDN'T BE MADE, SO NOTHING IS PRINTED"
+$ GOTO DONE
+$ !
+$ CASE:
+$ ID = P2
+$ WIDTH = P3
+$ LEN = P4
+$ JOB = P5
+$ FILE = P6
+$ NAME = "P211" + ID
+$ WRITE SYS$OUTPUT "== ", ID, " form ", NAME, " width ", WIDTH, " length ", LEN, " job ", JOB, " file ", FILE
+$ IF F$TYPE(PRT211_OK) .EQS. "" THEN GOTO NOT_SET
+$ IF .NOT. PRT211_OK THEN GOTO NOT_SET
+$ PQ = "/TRAILER"
+$ IF JOB .EQS. "FT" THEN PQ = "/FLAG/TRAILER"
+$ IF JOB .EQS. "L" THEN PQ = "/BURST/FLAG/TRAILER/HEADER/SPACE"
+$ IF JOB .EQS. "J" .OR. JOB .EQS. "JB" THEN PQ = ""
+$ PRT211_N == PRT211_N + 1
+$ DEFINE/FORM 'NAME' 'PRT211_N'/STOCK=DEFAULT/WIDTH='WIDTH'/LENGTH='LEN'
+$ IF .NOT. $STATUS THEN GOTO NO_FORM
+$ SHOW QUEUE/FORM/FULL 'NAME'
+$ IF F$SEARCH(FILE) .EQS. "" THEN CALL MAKEFILE 'FILE'
+$ CALL MARK 'ID' DEFAULT
+$ IF JOB .EQS. "J" THEN CALL SEPARATE "(FLAG,TRAILER)"
+$ IF JOB .EQS. "JB" THEN CALL SEPARATE "(BURST,TRAILER)"
+$ PRINT/QUEUE='Q'/NAME='ID'/FORM='NAME''PQ' 'FILE'
+$ ST
+$ CALL WAITQ 60
+$ IF JOB .EQS. "J" .OR. JOB .EQS. "JB" THEN CALL SEPARATE "(NOBURST,NOFLAG,NOTRAILER)"
+$ GOTO DONE
+$ NOT_SET:
+$ WRITE SYS$OUTPUT "  SETUP DID NOT END WELL, SO THE CASE PRINTS NOTHING"
+$ GOTO DONE
+$ NO_FORM:
+$ WRITE SYS$OUTPUT "  THE FORM COULDN'T BE DEFINED, SO THE CASE PRINTS NOTHING"
+$ GOTO DONE
+$ !
+$ END:
+$ CALL DROP
+$ I = 0
+$ EF_LOOP:
+$ F = F$ELEMENT(I,",",FILES)
+$ IF F .EQS. "," THEN GOTO EF_DONE
+$ IF F$SEARCH(F) .NES. "" THEN DELETE/NOLOG 'F';*
+$ I = I + 1
+$ GOTO EF_LOOP
+$ EF_DONE:
+$ IF F$TYPE(PRT211_OK) .NES. "" THEN DELETE/SYMBOL/GLOBAL PRT211_OK
+$ IF F$TYPE(PRT211_N) .NES. "" THEN DELETE/SYMBOL/GLOBAL PRT211_N
+$ IF F$TYPE(PRT211_LATE) .NES. "" THEN DELETE/SYMBOL/GLOBAL PRT211_LATE
+$ WRITE SYS$OUTPUT "PRT211B END done"
+$ GOTO DONE
+$ !
+$ DONE:
+$ V = F$VERIFY(V)
+$ EXIT
+$ !
+$ ! MAKEFILE name: the file that a case prints, three lines, a print
+$ ! file, as DCL writes one.
+$ MAKEFILE: SUBROUTINE
+$ OPEN/WRITE F 'P1'
+$ WRITE F "PRT211 short line 1"
+$ WRITE F "PRT211 short line 2, Mixed Case"
+$ WRITE F "PRT211 short line 3"
+$ CLOSE F
+$ ENDSUBROUTINE
+$ !
+$ ! MARK id form: print the marker job, "#### CASE id", on the form, and
+$ ! wait for it.
+$ MARK: SUBROUTINE
+$ IF F$SEARCH("PRT211M.TXT") .NES. "" THEN DELETE/NOLOG PRT211M.TXT;*
+$ OPEN/WRITE MF PRT211M.TXT
+$ WRITE MF "#### CASE ", P1
+$ CLOSE MF
+$ PRINT/QUEUE=PRT211_Q/NAME=MARK/FORM='P2'/NOFLAG/NOBURST/NOTRAILER/NOFEED/NOIDENTIFY PRT211M.TXT
+$ CALL WAITQ 60
+$ ENDSUBROUTINE
+$ !
+$ ! WAITQ tries: wait until the queue has no job pending or executing,
+$ ! looking tries times, a second apart. PRT211_LATE says it gave up.
+$ WAITQ: SUBROUTINE
+$ N = 0
+$ TRIES = F$INTEGER(P1)
+$ PRT211_LATE == 0
+$ WQ_LOOP:
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ PEND = F$GETQUI("DISPLAY_QUEUE","PENDING_JOB_COUNT","PRT211_Q")
+$ EXEC = F$GETQUI("DISPLAY_QUEUE","EXECUTING_JOB_COUNT","PRT211_Q")
+$ IF PEND .EQ. 0 .AND. EXEC .EQ. 0 THEN GOTO WQ_DONE
+$ N = N + 1
+$ IF N .GE. TRIES THEN GOTO WQ_LATE
+$ WAIT 0:0:1
+$ GOTO WQ_LOOP
+$ WQ_LATE:
+$ PRT211_LATE == 1
+$ WRITE SYS$OUTPUT "  THE QUEUE IS STILL BUSY"
+$ SHOW QUEUE/FULL/ALL PRT211_Q
+$ WQ_DONE:
+$ ENDSUBROUTINE
+$ !
+$ ! SEPARATE pages: stop the queue, set the job's separation pages,
+$ ! start it, and show it.
+$ SEPARATE: SUBROUTINE
+$ STOP/QUEUE/NEXT PRT211_Q
+$ N = 0
+$ SS_LOOP:
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ IF F$GETQUI("DISPLAY_QUEUE","QUEUE_STOPPED","PRT211_Q") THEN GOTO SS_DONE
+$ N = N + 1
+$ IF N .GE. 30 THEN GOTO SS_DONE
+$ WAIT 0:0:1
+$ GOTO SS_LOOP
+$ SS_DONE:
+$ SET QUEUE/SEPARATE='P1' PRT211_Q
+$ START/QUEUE PRT211_Q
+$ SHOW QUEUE/FULL PRT211_Q
+$ ENDSUBROUTINE
+$ !
+$ ! DROP: delete the probe's queue, with its jobs, and every form whose
+$ ! name begins P211. It may run more than once.
+$ DROP: SUBROUTINE
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ IF F$GETQUI("DISPLAY_QUEUE","QUEUE_NAME","PRT211_Q") .EQS. "" THEN GOTO DR_FORMS
+$ STOP/QUEUE/RESET PRT211_Q
+$ LIST = ""
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ QN = F$GETQUI("DISPLAY_QUEUE","QUEUE_NAME","PRT211_Q","WILDCARD")
+$ DR_LOOP:
+$ E = F$GETQUI("DISPLAY_JOB","ENTRY_NUMBER",,"ALL_JOBS")
+$ IF E .EQS. "" THEN GOTO DR_DEL
+$ LIST = LIST + "," + F$STRING(E)
+$ GOTO DR_LOOP
+$ DR_DEL:
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ I = 1
+$ DR_EACH:
+$ E = F$ELEMENT(I,",",LIST)
+$ IF E .EQS. "," .OR. E .EQS. "" THEN GOTO DR_GONE
+$ DELETE/ENTRY='E'
+$ I = I + 1
+$ GOTO DR_EACH
+$ DR_GONE:
+$ DELETE/QUEUE PRT211_Q
+$ WRITE SYS$OUTPUT "  deleted queue PRT211_Q"
+$ DR_FORMS:
+$ N = 0
+$ DF_LOOP:
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ FN = F$GETQUI("DISPLAY_FORM","FORM_NAME","P211*")
+$ X = F$GETQUI("CANCEL_OPERATION")
+$ IF FN .EQS. "" THEN GOTO DF_DONE
+$ DELETE/FORM 'FN'
+$ WRITE SYS$OUTPUT "  deleted form ", FN
+$ N = N + 1
+$ IF N .LT. 200 THEN GOTO DF_LOOP
+$ DF_DONE:
+$ ENDSUBROUTINE

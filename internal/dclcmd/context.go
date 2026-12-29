@@ -23,6 +23,11 @@ type Context struct {
 	// Out is the DCL's output.
 	Out io.Writer
 
+	// queueToFile says SHOW QUEUE's display is going to /OUTPUT's file,
+	// not to the terminal, so the terminal's width doesn't wrap it
+	// (showqueue.go).
+	queueToFile bool
+
 	// typeOutput is the running TYPE's /OUTPUT, and typeSink the text
 	// for its file (type.go).
 	typeOutput TypeOutput

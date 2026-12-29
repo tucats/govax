@@ -1,0 +1,17 @@
+! prt211b.probe: Phase 211's second printer probe (README.md), the
+! pages that VMS's print symbiont writes where testdata/prt211 left
+! govax's choices unconfirmed: long file names, flag pages on narrow
+! forms, forms of other lengths, the burst bars, the heading line, and
+! the job's own pages. "govax probe" sends PRT211B.COM to the probe's
+! directory on the exchange volume, gives the VAX's line printer an
+! empty host file, runs prt211b.script, and brings the file back as
+! vax/prt211b.lpt.
+!
+!     govax probe testdata/prt211b
+PROBE prt211b
+    SCRIPT "prt211b.script"
+    SEND "prt211b.com"
+    PRINTER pages AS "vax/prt211b.lpt"
+    CAPTURE "vax/prt211b.capture"
+    ACCOUNT SYSTEM
+END PROBE

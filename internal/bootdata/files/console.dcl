@@ -2453,6 +2453,10 @@ grammar console
         ! and the generic ones; /FORM the forms.
         qualifier   device/type=$string/default=PRINTER
         qualifier   generic
+        ! /OUTPUT[=file] writes the display to a file; /NOOUTPUT
+        ! displays nothing.
+        qualifier   output              -
+                    /type=$string/default=""
         qualifier   form/syntax=show_queue_form
 
     ! SHOW QUEUE/FORM [name] [/FULL] (Phase 161, subtask 8): the forms.

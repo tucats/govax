@@ -1563,6 +1563,24 @@ if it describes an exception's new PSL, and for subtask 7.
   word with digits beside it. Its account is Q211, and no password of
   its script begins so. It sends no files. `TestPwd211Oracle` ran it
   at govax, eleven cases, all passed; the README has govax's answers.
+- **2026-12-29, the third sitting: a second printing probe.**
+  `testdata/prt211b`, 106 cases, prints the pages that tell apart the
+  rules that `prt211`'s pages fit without pinning down: a file name of
+  26 characters on a trailer page at 34 widths (how many characters are
+  shown, and the border's middle line at every column from 50 to 60),
+  flag pages on full-length forms narrower than 132 columns, pages of
+  10 to 50 lines, the burst page's bars at each multiple of nine
+  columns with a `/HEADER` line at each width, a heading whose name is
+  too long, the job's own pages (the queue set `/SEPARATE`), and the
+  block letters that no probe has printed. A case leaves its form, since
+  VMS mounts a job's form and refuses to delete it; END deletes the
+  queue and then the forms. `TestPrt211bOracle` ran it at govax: all
+  passed. **A gap found and closed:** govax's SHOW QUEUE had no
+  `/OUTPUT`, which the probe's last case uses to ask whether a display
+  in a file wraps at the terminal's width. SHOW QUEUE has
+  `/OUTPUT[=file]` and `/NOOUTPUT` now (`showQueueListing`,
+  `TestShowQueueOutput`); a file's lines wrap at 132 columns,
+  unconfirmed until the probe answers.
 
 ## Where things stand
 
@@ -1580,10 +1598,13 @@ if it describes an exception's new PSL, and for subtask 7.
   one at a time. `testdata/fil211b`: a directory file's blocks, and
   each file's place in a run of files, which `fil211`'s procedure
   failed to show. `testdata/pwd211`: SET PASSWORD's checks with
-  passwords that don't begin with the username.
+  passwords that don't begin with the username. `testdata/prt211b`:
+  the pages that tell apart the rules that `prt211` left unconfirmed,
+  about twenty-five minutes.
 
       go run ./cmd/govax probe --connection simh testdata/fil211b
       go run ./cmd/govax probe --connection simh testdata/pwd211
+      go run ./cmd/govax probe --connection simh testdata/prt211b
 
   What `fil211b` shows of directory blocks and of placement is ods2's
   to follow, and a new ods2 release needs the author's word.

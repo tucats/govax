@@ -589,6 +589,15 @@ func (d *Dispatcher) bindGrammar() {
 			opts.ByStatus = by
 		}
 
+		// /OUTPUT with no file is SHOW.LIS, as SHOW USERS's.
+		opts.NoOutput = r.Negated("OUTPUT")
+		if r.Present("OUTPUT") && !r.Negated("OUTPUT") && !r.Defaulted("OUTPUT") {
+			opts.Output = r.String("OUTPUT")
+			if opts.Output == "" {
+				opts.Output = "SHOW.LIS"
+			}
+		}
+
 		return d.Console.cmd().ShowQueue(r.String("QUEUE_NAME"), opts)
 	})
 

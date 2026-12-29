@@ -1,6 +1,7 @@
 package dclcmd
 
 import (
+	"bytes"
 	"fmt"
 	"strconv"
 	"strings"
@@ -37,7 +38,7 @@ import (
 func (c *Context) showQueueWidth() int {
 	const widest = 132
 
-	if c.RTL == nil {
+	if c.RTL == nil || c.queueToFile {
 		return widest
 	}
 
@@ -81,6 +82,12 @@ type ShowQueueOptions struct {
 
 	// ByStatus is /BY_JOB_STATUS's statuses, nil for every job.
 	ByStatus map[jobqueue.JobStatus]bool
+
+	// Output is /OUTPUT's file, which the display is written to in
+	// place of SYS$OUTPUT; empty is SYS$OUTPUT. NoOutput is /NOOUTPUT:
+	// nothing is displayed.
+	Output   string
+	NoOutput bool
 }
 
 // ShowQueue is SHOW QUEUE [name]: the queues whose names match name
@@ -89,6 +96,10 @@ type ShowQueueOptions struct {
 func (c *Context) ShowQueue(name string, opts ShowQueueOptions) error {
 	if c.RTL == nil {
 		return noQueues()
+	}
+
+	if opts.Output != "" || opts.NoOutput {
+		return c.showQueueListing(name, opts)
 	}
 
 	kinds, err := shownKinds(opts)
@@ -120,6 +131,42 @@ func (c *Context) ShowQueue(name string, opts ShowQueueOptions) error {
 	c.setStatus(ssNormal | stsInhibitMsg)
 
 	return nil
+}
+
+// showQueueListing is SHOW QUEUE/OUTPUT=file and /NOOUTPUT: the display
+// is made as it is for SYS$OUTPUT, but into memory, and then written to
+// the file as a listing, a line a record, or thrown away. The file's
+// defaults are SHOW.LIS, as every SHOW command's. A file's lines wrap at
+// 132 columns, whatever the terminal's width (unconfirmed).
+func (c *Context) showQueueListing(name string, opts ShowQueueOptions) error {
+	file := opts.Output
+	opts.Output, opts.NoOutput = "", false
+
+	var display bytes.Buffer
+
+	// The display's routines write to c.Out, so it is pointed at the
+	// buffer while they run and put back afterwards.
+	terminal := c.Out
+	c.Out = &display
+	c.queueToFile = true
+
+	err := c.ShowQueue(name, opts)
+
+	c.Out = terminal
+	c.queueToFile = false
+
+	if err != nil || file == "" {
+		return err
+	}
+
+	var lines []string
+	if text := strings.TrimSuffix(display.String(), "\n"); text != "" {
+		lines = strings.Split(text, "\n")
+	}
+
+	// ShowQueue left its $STATUS; a file that can't be written is the
+	// command's failure instead.
+	return c.writeShowListing(file, lines)
 }
 
 // shownKinds is the kinds of queue /BATCH, /DEVICE, and /GENERIC

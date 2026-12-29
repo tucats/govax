@@ -664,6 +664,15 @@
    master file, the govax host file, and the database location that
    START/QUEUE/MANAGER recorded.
 
+/OUTPUT
+
+      /OUTPUT[=filespec]
+      /NOOUTPUT
+
+   Writes the display to a file instead of SYS$OUTPUT.  The default file
+   name is SHOW, and the default type is .LIS.  /NOOUTPUT displays
+   nothing.
+
 /SUMMARY
 
    Adds a count of the jobs of each queue by state.

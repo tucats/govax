@@ -9930,7 +9930,7 @@ INITIALIZE/QUEUE/BATCH [/START] [/JOB_LIMIT=n] [/BASE_PRIORITY=n]
       [/CPUDEFAULT=t] [/CPUMAXIMUM=t] [/WSDEFAULT=n] ... queue
 START/QUEUE queue                         SET QUEUE [attributes] queue
 STOP/QUEUE [/NEXT | /RESET] queue         DELETE/QUEUE queue
-SHOW QUEUE [/FULL] [/ALL] [/BATCH] [queue]
+SHOW QUEUE [/FULL] [/ALL] [/BATCH] [/OUTPUT=file] [queue]
 DEFINE/CHARACTERISTIC name number         DELETE/CHARACTERISTIC name
 SHOW QUEUE/CHARACTERISTICS [name]
 SUBMIT [/QUEUE=queue] [/AFTER=time] [/HOLD] [/PARAMETERS=(p1,...)]
@@ -10117,7 +10117,9 @@ A job has the following characteristics:
 `SHOW ENTRY` lists your jobs, and `SHOW QUEUE/FULL/ALL` lists every job
 and its options. The queue displays wrap their lines at the width of
 your terminal, as the examples here do at 80 columns. A line that goes
-to a file or a log wraps at 132 columns. `SET ENTRY` changes a job that isn't running: you can
+to a file or a log wraps at 132 columns. `SHOW QUEUE/OUTPUT=file` writes
+the display to a file, whose default name is `SHOW.LIS`, and
+`/NOOUTPUT` displays nothing. `SET ENTRY` changes a job that isn't running: you can
 hold or release it, or change its time, parameters, name, priority, or
 log file. If you specify both `/HOLD` and `/RELEASE`, the job is held. `DELETE/ENTRY` deletes a job and, like `STOP/QUEUE/ENTRY`,
 ends the job if it is running. With `/LOG`, it reports each job that it

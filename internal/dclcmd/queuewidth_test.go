@@ -1,6 +1,8 @@
 package dclcmd_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -64,5 +66,49 @@ P211EABCDEFGHIJK (stock=DEFAULT)
 		if len(line) > 80 {
 			t.Errorf("a line of %d columns at a terminal of 80: %q", len(line), line)
 		}
+	}
+}
+
+// TestShowQueueOutput is SHOW QUEUE/OUTPUT=file and /NOOUTPUT: the
+// display goes to the file, a listing whose default type is .LIS, and
+// nothing to the terminal. The file's lines don't wrap at the terminal's
+// 80 columns (unconfirmed: testdata/prt211b asks VMS).
+func TestShowQueueOutput(t *testing.T) {
+	t.Parallel()
+
+	s := queueSystem(t)
+	s.Quietly("SET TERMINAL/WIDTH=80")
+	s.Quietly("DEFINE/FORM P211L100 2179/WIDTH=100/STOCK=DEFAULT")
+	s.Quietly("INITIALIZE/QUEUE/ON=LPA0: PRT211_LONG_Q")
+	s.Quietly("SET QUEUE/FORM_MOUNTED=P211L100 PRT211_LONG_Q")
+
+	// The listing is a host file in the test's own directory, named
+	// without a type: the command gives it .LIS.
+	listing := filepath.Join(t.TempDir(), "QUEUES")
+
+	if got := s.Run(`SHOW QUEUE/FULL/OUTPUT="` + listing + `" PRT211_LONG_Q`); got != "" {
+		t.Errorf("SHOW QUEUE/OUTPUT displayed %q", got)
+	}
+
+	text, err := os.ReadFile(listing + ".LIS")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	first, _, _ := strings.Cut(string(text), "\n")
+
+	if !strings.HasSuffix(first, ", mounted form P211L100 (stock=DEFAULT)") {
+		t.Errorf("the listing's first line: %q", text)
+	}
+
+	if got := s.Run("SHOW QUEUE/NOOUTPUT PRT211_LONG_Q"); got != "" {
+		t.Errorf("SHOW QUEUE/NOOUTPUT displayed %q", got)
+	}
+
+	// The display itself is as it was: at the terminal, the first line
+	// still breaks before the stock.
+	lines := strings.Split(s.Run("SHOW QUEUE/FULL PRT211_LONG_Q"), "\n")
+	if len(lines) < 2 || lines[1] != " (stock=DEFAULT)" {
+		t.Errorf("SHOW QUEUE/FULL after /OUTPUT: %q", lines)
 	}
 }
