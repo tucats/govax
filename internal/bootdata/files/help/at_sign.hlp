@@ -68,8 +68,11 @@
    terminal.  The default file type is .LIS, and NL: discards the
    output.  Error messages also go to the terminal.  A file on a volume
    is created when the procedure starts, and is written one line at a
-   time.  The qualifier must follow the file name with no blank between
-   them; otherwise, DCL treats it as a parameter.
+   time.  The qualifier must come before the first parameter, with or
+   without blanks before it.  After the first parameter, DCL treats a
+   word that begins with a slash as another parameter.  Before it, any
+   other qualifier is refused (%DCL-W-IVQUAL), and the procedure does
+   not run.
 
 2 Examples
 

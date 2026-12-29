@@ -979,11 +979,12 @@ func (l *library) insertFile(loc rms.FileLocation, module string, replace bool) 
 						"-LBR-E-DUPKEY, duplicate key in index")
 				}
 
-				if l.b.Type == lbr.TypeHelp {
-					l.report(librarDupModule, fmt.Sprintf("%%LIBRAR-W-DUPMODULE, module %s from file %s already in %s", e.Name, found.Name, l.found.Name))
-				} else {
-					l.warn(vmserrors.Reason(fmt.Sprintf("module %s from %s is already in the library", e.Name, found.Name)))
-				}
+				// A warning, and the library keeps the module that it
+				// had: VMS 7.1's for a help library and for an object
+				// library (testdata/dcl211b's Q01, $STATUS %X10868088).
+				// A macro library's and a shareable image library's are
+				// taken to be the same (unconfirmed).
+				l.report(librarDupModule, fmt.Sprintf("%%LIBRAR-W-DUPMODULE, module %s from file %s already in %s", e.Name, found.Name, l.found.Name))
 
 				continue
 			}

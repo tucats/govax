@@ -1228,6 +1228,55 @@ if it describes an exception's new PSL, and for subtask 7.
     (`svc211NoSuchDay`). VMS's answer for that form is unconfirmed; a
     string that names every field (`29-FEB-1989`) is refused the same
     way in the capture.
+- **2026-12-29, subtask 18b, the DCL probe's second round, as far as
+  VMS's capture goes.** The author's run of `testdata/dcl211b` wrote
+  its capture as far as M12, the second mailbox case, and then nothing
+  more for an hour. The forty-one cases before it are VMS's answers
+  whatever became of the rest, so they were worked while it stood.
+  `TestDcl211bOracle` has its normalizer (`dcl211bNormalize`) and its
+  list of differences, and with the partial capture in place it fails
+  only at M12. The capture isn't committed until it is whole.
+  - **`@`'s qualifiers (P11).** Before the first parameter, a qualifier
+    other than `/OUTPUT` is `%DCL-W-IVQUAL`, with a blank before it or
+    none, and nothing is made or run; after the first parameter,
+    `/OUTPUT=F` is a parameter. govax took `/NOSUCH` after a blank for
+    P1; fixed (`parseProcedureCommand`). HELP's `@` topic still said
+    that a qualifier after a blank is a parameter, which subtask 15 had
+    already changed; corrected.
+  - **An operand where THEN belongs (I11).** A defined symbol, a
+    string, or a number is `%DCL-W-EXPSYN` with `\THEN\`, the word
+    after it. govax said NOTHEN; fixed (`evaluateDCLCondition`).
+  - **Procedures (L21 to L24)** and **REPLY/TERMINAL (R11)**: govax
+    answered as VMS did. A stray ENDSUBROUTINE is INVCALL and the
+    procedure goes on; the search's `%X10038942` is its own;
+    REPLY/TERMINAL that reaches a terminal leaves `%X00050001`.
+  - **Which of two qualifiers counts (Q01 to Q04).** LIBRARY's
+    /REPLACE over /INSERT and SET ENTRY's /HOLD over /RELEASE, in
+    either order: govax followed the last one typed, and is fixed.
+    BACKUP's /FULL over /BRIEF and the last of SHOW SYMBOL's /LOCAL and
+    /GLOBAL were right. LIBRARY/INSERT of a module that an object
+    library has is `%LIBRAR-W-DUPMODULE`, and the command ends with its
+    status; govax wrote a warning of its own and ended with success.
+  - **Refused combinations (K01 to K27).** CONFLICT names the same
+    element in either order, which the rule that govax has, the first
+    true element in the DISALLOW's order, gives once each DISALLOW is
+    written in VMS's order. Fixed or added: DUMP's /BLOCKS with
+    /RECORDS (the qualifier is `/RECORDS` now, as VMS names it);
+    DIRECTORY's `%CLI-F-CONFQUAL`, whose value is the shared message's
+    under CLI's number, `%X100312E4`; DIRECTORY/COLUMNS with /FULL or
+    /SECURITY, which VMS takes; INITIALIZE/QUEUE's /DEVICE, refused
+    with /BATCH by the queue manager; MAXPARM with the parameter's name
+    for DELETE/SYMBOL/ALL and ATTACH/IDENTIFICATION. Ten cases stay on
+    the oracle's list, each for a command or a qualifier that govax
+    hasn't: key definitions (K20, K25, K99), DUMP's radix and unit
+    qualifiers, /ALLOCATED, and /PRINTER (K07 to K09, K15, K16), and
+    MOUNT's /EXTENSION and /WINDOWS (K21, K22). DEVIATIONS.md has them
+    in a new entry, [Phase 211], and PLAN.md has "Key definitions" as a
+    candidate phase (Decision 8).
+  - **Still to come from the capture**: M12 to M14 (a mailbox's reader
+    that comes late, and writes with no reader), V20 to V28 (two
+    volumes of one label, and a volume marked for dismount), X21, and
+    Z99.
 
 ## Where things stand
 
@@ -1236,7 +1285,11 @@ if it describes an exception's new PSL, and for subtask 7.
   review ("The review") set the second sitting: four probes, subtasks
   17, 17a, 18, and 18a, all written and run at govax. Subtask 18b,
   their answers, is under way: `testdata/fil211` is answered
-  (2026-12-29); `dcl211b`, `tty211`, and `prt211` are to come.
+  (2026-12-29), and `testdata/dcl211b` as far as its capture goes, the
+  cases before M12. **The phase waits for the author's runs**: the rest
+  of `dcl211b`, whose run stood still at M12 from 08:11 on 2026-12-29
+  (the capture's last line is M12's `WAIT 00:00:05`), then `tty211`
+  and `prt211`.
 - **The third sitting** has one probe so far, `testdata/fil211b`: a
   directory file's blocks, and each file's place in a run of files,
   which `fil211`'s procedure failed to show.

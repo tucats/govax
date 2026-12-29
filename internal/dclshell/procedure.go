@@ -352,13 +352,18 @@ type procedureCommand struct {
 }
 
 // parseProcedureCommand reads an @ command's text after the "@". The file
-// specification comes first, ended by a blank or a "/". /OUTPUT follows
-// it, directly or after blanks: the User's Manual (13.6.4) says that DCL
-// takes a qualifier after a blank for a parameter, but VMS 7.1 sent the
-// output of "@D211P2 /OUTPUT=D211P2A X" to D211P2A.LIS, with X as P1
-// (testdata/dcl211's P02). Anything else that starts with "/" after a
-// blank is a parameter (unconfirmed), and so is /OUTPUT after the first
-// parameter. The rest are the parameters, read by DCL's rules (dclWord).
+// specification comes first, ended by a blank or a "/". Qualifiers follow
+// it, directly or after blanks, up to the first parameter: the User's
+// Manual (13.6.4) says that DCL takes a qualifier after a blank for a
+// parameter, but VMS 7.1 sent the output of "@D211P2 /OUTPUT=D211P2A X"
+// to D211P2A.LIS, with X as P1 (testdata/dcl211's P02), and refused
+// "@D211BP /NOSUCH" and "@D211BP /OUTPUT=D211BPC /NOSUCH" with
+// CLI$_IVQUAL, as it did "@D211BP/NOSUCH", the second before it made
+// any file (testdata/dcl211b's P11). /OUTPUT is the only qualifier.
+// After the first parameter, a word that starts with "/" is a parameter
+// ("@D211BP X /OUTPUT=D211BPA" has it as P2). A "/" alone after a blank
+// is taken for a parameter (unconfirmed). The rest are the parameters,
+// read by DCL's rules (dclWord).
 func parseProcedureCommand(text string) (procedureCommand, error) {
 	var cmd procedureCommand
 
@@ -395,12 +400,13 @@ func parseProcedureCommand(text string) (procedureCommand, error) {
 		}
 
 		name := strings.ToUpper(text[i+1 : j])
-		if name == "" || !strings.HasPrefix("OUTPUT", name) {
-			if !attached {
-				break // a parameter
-			}
+		if name == "" && !attached {
+			break // a parameter
+		}
 
-			return cmd, vmserrors.New(vmserrors.CLI_UNRECOGNIZED, "qualifier", "/"+name)
+		// VMS's message has no line that names the qualifier.
+		if name == "" || !strings.HasPrefix("OUTPUT", name) {
+			return cmd, vmserrors.New(vmserrors.CLI_IVQUAL)
 		}
 
 		cmd.hasOutput = true

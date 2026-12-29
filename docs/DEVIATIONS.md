@@ -1225,6 +1225,15 @@ choices no fixture has confirmed yet.
     `/OUTPUT` counts after blanks too (`parseProcedureCommand`).
     Unconfirmed: anything else that starts with `/` after a blank, and
     `/OUTPUT` after the first parameter, are parameters.)*
+    *(Phase 211, subtask 18b, from `testdata/dcl211b`'s P11. Before the
+    first parameter, a qualifier other than `/OUTPUT` is `%DCL-W-IVQUAL`
+    with no second line, `%X00038240`, with a blank before it or none
+    (`@D211BP /NOSUCH`, `@D211BP/NOSUCH`), and `@D211BP /OUTPUT=D211BPC
+    /NOSUCH` is refused before any file is made. After the first
+    parameter, `/OUTPUT=D211BPA` is P2. govax does the same now, where it
+    took `/NOSUCH` after a blank for P1 and reported the other with a
+    message of its own. A `/` alone after a blank is still a parameter,
+    unconfirmed.)*
   - An unquoted host file name, which DCL uppercases, is also tried in
     lowercase. A host procedure is found through govax's search path.
   - A command line reached while the debugger reads the procedure's data
@@ -1364,6 +1373,12 @@ choices no fixture has confirmed yet.
     "no THEN"` is `%DCL-W-UNDSYM` with `\WRITE\` on VMS 7.1 (L05), and
     in govax now (`dclif.go`). NOTHEN stays for what isn't a symbol's
     name or is a defined one, unconfirmed.)*
+    *(Phase 211, subtask 18b, from `testdata/dcl211b`'s I11. A defined
+    symbol, a string, or a number where THEN belongs is `%DCL-W-EXPSYN`,
+    `%X00038038`, and its second line is the word after it: `IF 1
+    DEFINED1 THEN ...`, `IF DEFINED1 DEFINED1 THEN ...`, `IF 1 "TEXT"
+    THEN ...`, and `IF 1 2 THEN ...` all show `\THEN\`. govax does the
+    same now. NOTHEN stays for what isn't an operand, unconfirmed.)*
   - The command after a block's IF that isn't THEN is CLI$_NOTHEN, the
     block is dropped, and the command isn't run. THEN, ELSE, or ENDIF out
     of place, and a 16th nested block, are CLI$_INVIFNEST.
@@ -1408,6 +1423,12 @@ choices no fixture has confirmed yet.
     as shown, `%X10038942` (L12). govax does both now (`dclcall.go`).
     Unconfirmed: that the search sets that status, which `$STATUS` held
     before the procedure too; a stray ENDSUBROUTINE in a procedure.)*
+    *(Confirmed in Phase 211, subtask 18b, by `testdata/dcl211b`'s L21 to
+    L24, which govax answered as VMS 7.1 did. A stray ENDSUBROUTINE is
+    `%DCL-E-INVCALL`, `%X00038942`, after a command that succeeded and
+    after one that failed, and the procedure goes on. The search's
+    status is its own: the procedure ends with `%X10038942` whether
+    `$STATUS` was a success or UNDSYM's before it.)*
   - A CALL's target must be a label on a SUBROUTINE line; a plain label
     is CLI$_USCALL.
     *(Round 6, on VMS 7.3: the lines run from the label at a new level,
@@ -3371,6 +3392,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     shown, and `%X00050001` after NLA0:, a success of OPCOM's facility. govax leaves both now
     (`dclcmd/reply.go`). Unconfirmed: that a REPLY/TERMINAL that reaches a terminal leaves
     `%X00050001` too.)*
+    *(Confirmed in Phase 211, subtask 18b: `testdata/dcl211b`'s R11, REPLY/TERMINAL to the
+    terminal that it is typed at, with /BELL and without, leaves `%X00050001`, and the
+    terminal shows the message and then the notice, as govax's does.)*
   - **REPLY's message over 511 characters** is cut to 511 (unconfirmed what VMS's REPLY
     does).
   - **REPLY from a process with no terminal** names its process, not a terminal, in the
@@ -3396,6 +3420,29 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     /BRIEF in BACKUP); the debugger's grammar, whose DISALLOWs answer CONFLICT too; and
     the DISALLOWs that no case asked about. LIBRARY with no input file prompts `_File:` at
     the terminal, as VMS's did in C12 (`dclcmd/library.go`).)*
+    *(Phase 211, subtask 18b, from `testdata/dcl211b`'s Q and K cases, which multitest's
+    `TestDcl211bOracle` holds govax to. Which of a pair counts: LIBRARY with /INSERT and
+    /REPLACE replaces, in either order, and SET ENTRY with /HOLD and /RELEASE holds the job,
+    in either order, held before or not. govax followed the last one typed in both, and does
+    as VMS now. BACKUP/LIST with /FULL and /BRIEF is full in either order, and SHOW SYMBOL and
+    DELETE/SYMBOL follow the last of /LOCAL and /GLOBAL, as govax had them. CONFLICT names the
+    same element in either order: `\WRITE\` for OPEN/APPEND/WRITE, `\NEXT\` for
+    STOP/QUEUE/RESET/NEXT, `\RECORDS\` for DUMP's /BLOCKS with /RECORDS, a DISALLOW that
+    govax's DUMP has now. What else the K cases showed: DIRECTORY's date qualifiers are refused
+    by the image, `%CLI-F-CONFQUAL`, and `$STATUS` is `%X100312E4`, the shared message under
+    CLI's number (govax's value, the CLI facility's own CONFQUAL, corrected); DIRECTORY takes
+    /COLUMNS with /FULL and with /SECURITY, and lists as it would without it, where the DCL
+    Dictionary says they can't go together and govax refused; INITIALIZE/QUEUE/BATCH/DEVICE is
+    the queue manager's `%JBC-F-INCQUETYP` and /NOBATCH/NODEVICE is taken (govax has /DEVICE
+    now); /GENERIC with /DEFAULT is CONFLICT `\DEFAULT\` and MOUNT's /GROUP with
+    /OVERRIDE=IDENTIFICATION `%MOUNT-F-CONFQUAL`, as govax had them; and a qualifier that
+    stands for the parameter refuses the parameter with `%DCL-W-MAXPARM` and its name:
+    DEALLOCATE/ALL, DELETE/KEY/ALL, DELETE/SYMBOL/ALL, which deletes nothing, and
+    ATTACH/IDENTIFICATION (govax answered EXPSYN and CONFLICT for the last two). LIBRARY/INSERT
+    of a module that an object library has is `%LIBRAR-W-DUPMODULE`, `%X10868088`, as for a
+    help library, where govax wrote a warning of its own. The cases that need a command or a
+    qualifier that govax hasn't are [Phase 211]'s entry, "Commands and qualifiers that govax
+    hasn't". Still unconfirmed: /MACRO with /OBJECT; the debugger's grammar.)*
   - **OPCOM's messages, REPLY's, and OPCOM's answers to a requester end with a blank row**,
     as VMS 7.1's did: VMS ended the last line with a bare LF, then the broadcast's (or the
     record's) CR LF; govax ends it with CR LF twice, which looks the same. Each broadcast
@@ -5292,3 +5339,29 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     itself, and a `$EXIT` from executive or kernel mode, end the image, and the console
     continues. In every other process, each of them deletes the process, as on VMS.
 - **Status**: open (unconfirmed or govax's own).
+
+### [Phase 211] Commands and qualifiers that govax hasn't, from the DCL probe's second round
+
+- **Where**: `internal/bootdata/files/console.dcl`; `testdata/dcl211b`'s K cases and Q01,
+  `testdata/fil211`'s W01; multitest's `dcl211bDifferences`.
+- **What**: the probe asked VMS 7.1 about pairs of qualifiers that the DCL Dictionary calls
+  incompatible. Where govax has no such command or qualifier, it answers `%DCL-W-IVQUAL`,
+  and the case can't be held to VMS's answer.
+  - **Key definitions.** govax has no DEFINE/KEY, SHOW KEY, or DELETE/KEY. VMS defined PF4
+    with /NOECHO/NOTERMINATE (K20), showed it (K99), and refused DELETE/KEY/ALL with a key's
+    name, MAXPARM `\PF4\` (K25). PLAN.md has the candidate phase.
+  - **DUMP's radix and unit qualifiers.** govax's DUMP has no /DECIMAL, /HEXADECIMAL, or
+    /OCTAL, and no /BYTE, /WORD, or /LONGWORD. VMS refuses two of either set: CONFLICT
+    `\DECIMAL\` for /DECIMAL/HEXADECIMAL/OCTAL, `\OCTAL\` for /OCTAL/DECIMAL, and `\WORD\`
+    for /BYTE/WORD/LONGWORD (K07 to K09). The formats themselves haven't been probed.
+  - **DUMP's /ALLOCATED and /PRINTER.** VMS refuses /ALLOCATED with /RECORDS, CONFLICT
+    `\RECORDS\`, and /PRINTER with /OUTPUT, `\PRINTER\` (K15, K16).
+  - **DUMP of several files.** VMS 7.1's DUMP refuses a list of files (`%DCL-W-NOLIST`), and
+    with a wildcard its /OUTPUT makes a version of the output file for each file dumped
+    (`testdata/fil211`'s W01). govax's takes a list, and writes every dump to one file.
+  - **MOUNT's /EXTENSION and /WINDOWS.** VMS refuses either with /FOREIGN, CONFLICT
+    `\FOREIGN\` (K21, K22).
+  - **LIBRARY/LIST's recoverable deleted blocks.** After a module of an object library was
+    replaced twice, VMS counts 3 and govax 5 (Q01). The oracle leaves the number out.
+- **Status**: open. Key definitions are a phase of their own; the rest are small, and DUMP's
+  formats need a probe first.

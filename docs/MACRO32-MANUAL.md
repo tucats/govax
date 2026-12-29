@@ -2411,7 +2411,7 @@ LIBRARY library [input[,...]]
 | Qualifier | Meaning |
 | --- | --- |
 | `/CREATE` | Create a new library (a new version, on a volume) and then insert any input files. `/CREATE=(BLOCKS:n,GLOBALS:n,HISTORY:n,KEYSIZE:n,MODULES:n)` specifies its sizes. `BLOCKS` is the number of blocks allocated to the file (100 by default), if the volume has room for them. |
-| `/INSERT` | Insert modules. A module that already exists produces a warning and is left unchanged. |
+| `/INSERT` | Insert modules. A module that already exists produces the warning `%LIBRAR-W-DUPMODULE` and is left unchanged. |
 | `/REPLACE` | Replace modules that have the same names, and insert the rest. This is the default when you supply input files. |
 | `/DELETE=(...)` | Delete modules. The wildcards `*` and `%` are allowed. A name that matches no module is `%LIBRAR-E-LOOKUPERR` with `-LBR-E-KEYNOTFND`, and the command stops; `/EXTRACT` reports it the same way. |
 | `/EXTRACT=(...)` | Copy modules to `/OUTPUT=file`. The default output file has the name of the library and the type `.MAR` or `.OBJ`. `/OUTPUT=SYS$OUTPUT` displays a macro module. |

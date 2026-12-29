@@ -604,8 +604,8 @@ const (
 // signals them with ($PUTMSG finds a shared message's text in any
 // facility). INVQUAVAL, a command's failure, carries the message's bit
 // as QUALMISS and NOSUCHID did (unconfirmed); INVALANS is only shown, a
-// /CONFIRM answer that isn't one, never a status. CLI$_CONFQUAL is in
-// the definitions (CLIConfQual).
+// /CONFIRM answer that isn't one, never a status. CONFQUAL is
+// CLIConfQual, below.
 const (
 	RenameNoFiles = 0x00901333
 	CLIQualMiss   = 0x10031344
@@ -619,11 +619,14 @@ const (
 // (docs/planning/PHASE-158 - rounding out LIB.md, V.24 and V.35).
 const IPCBckTrnsFail = 0x03B08492
 
-// CLIConfQual is CLI$_CONFQUAL as VMS 7.1's DIRECTORY signaled it,
-// severe: "%CLI-F-CONFQUAL, conflicting qualifiers"; with the message's
-// bit, as $STATUS has it after the command shows it, as QUALMISS's did
-// (unconfirmed: VMS's $STATUS after CONFQUAL wasn't seen).
-const CLIConfQual = stsInhibitMsg | 0x38802&^7 | 4
+// CLIConfQual is "%CLI-F-CONFQUAL, conflicting qualifiers" as VMS 7.1's
+// DIRECTORY signaled it for two of its date qualifiers: the shared
+// message CONFQUAL (^X12E0) under CLI's facility number, severe, as
+// QUALMISS and NOSUCHID are, with the message's bit, as $STATUS has it
+// after the command shows it: %X100312E4 (testdata/dcl211b's K05, K06,
+// K10, and K11). It isn't the CLI facility's own CLI$_CONFQUAL
+// (^X38802), which has the same text.
+const CLIConfQual = stsInhibitMsg | 0x000312E0 | 4
 
 // stsInhibitMsg is STS$M_INHIB_MSG, a condition value's "message shown"
 // bit.

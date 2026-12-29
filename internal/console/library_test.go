@@ -2,6 +2,7 @@ package console
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 const libMacros = `; Test macros.
@@ -104,11 +106,16 @@ func TestLibrary_macroHost(t *testing.T) {
 	writeHostFile(t, src, strings.ReplaceAll(libMacros, "CLRL", "CLRQ"))
 	out.Reset()
 
-	if err := c.cmd().Library(dclcmd.LibraryOptions{Library: libFile.Name, Insert: true, Inputs: []string{src}}); err != nil {
-		t.Fatal(err)
+	// The command ends with the warning's status, its message shown
+	// (VMS 7.1, testdata/dcl211b's Q01: %X10868088).
+	var warned vmserrors.ConditionError
+
+	err := c.cmd().Library(dclcmd.LibraryOptions{Library: libFile.Name, Insert: true, Inputs: []string{src}})
+	if !errors.As(err, &warned) || warned.Status&^0x10000000 != 0x00868088 || !vmserrors.MessageInhibited(err) {
+		t.Fatalf("/INSERT of a module already there: %v, want %%LIBRAR-W-DUPMODULE's status, its message shown", err)
 	}
 
-	if !strings.Contains(out.String(), "module CLEAR from "+src+" is already in the library") ||
+	if !strings.Contains(out.String(), "%LIBRAR-W-DUPMODULE, module CLEAR from file "+src+" already in "+libFile.Name) ||
 		strings.Contains(moduleText(t, openLibrary(t, c, libFile), "CLEAR"), "CLRQ") {
 		t.Errorf("/INSERT of a module already there: %q", out.String())
 	}

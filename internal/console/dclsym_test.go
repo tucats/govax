@@ -288,7 +288,7 @@ func TestDCLSymbols_localAndGlobal(t *testing.T) {
 
 	for line, code := range map[string]uint32{
 		"DELETE/SYMBOL":         vmserrors.CLI_MISSINGPARAMETER,
-		"DELETE/SYMBOL/ALL Y":   vmserrors.CLI_EXPSYN,
+		"DELETE/SYMBOL/ALL Y":   vmserrors.CLI_MAXPARM, // VMS 7.1, testdata/dcl211b's K26
 		"DELETE/SYMBOL/BOGUS Y": vmserrors.CLI_EXPSYN,
 	} {
 		if err := d.Dispatch(line); !hasStatus(err, code) {

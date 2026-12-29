@@ -3911,6 +3911,16 @@ their own, not yet planned.
   an image does, which commands VMS runs as images (Phase 159's table,
   `dclOwnCommands`), each utility's success status from a probe, and
   the oracles that mask the three differences today.
+- **Key definitions** (found 2026-12-29 by Phase 211's probe
+  `testdata/dcl211b`). govax has no DEFINE/KEY, SHOW KEY, or
+  DELETE/KEY: a terminal's keypad and function keys given command
+  text, with states (/IF_STATE, /SET_STATE, /LOCK_STATE), /TERMINATE,
+  /ECHO, and /ERASE, which the terminal's line editing must then
+  recognize in a read of DCL's. The probe's K20, K25, and K99 have
+  three of VMS 7.1's answers; a phase would probe the rest. With it
+  could go the smaller gaps the same probe found, listed in
+  DEVIATIONS.md's [Phase 211] entry: DUMP's radix and unit qualifiers,
+  /ALLOCATED, and /PRINTER, and MOUNT's /EXTENSION and /WINDOWS.
 - **The node in device names** (found 2026-12-28 by Phase 211). VMS
   writes a device with its node, `SIMVAX$DUA1:`, where govax writes
   `_DUA1:`: a `DISK$label` name's equivalence (DEVIATIONS.md's Phase 148

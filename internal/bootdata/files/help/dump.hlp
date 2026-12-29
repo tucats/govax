@@ -2,7 +2,7 @@
 
    Displays files on a mounted volume in hexadecimal and as text, as
    the VMS DUMP command does.  DUMP displays one block at a time, or,
-   with /RECORD, one record at a time.
+   with /RECORDS, one record at a time.
 
    Format
 
@@ -90,12 +90,13 @@
    displays the dump on SYS$OUTPUT.  A file that can't be made causes
    %DUMP-E-OPENOUT with the reason.
 
-/RECORD
+/RECORDS
 
-      /RECORD[=(option[,...])]
+      /RECORDS[=(option[,...])]
 
    Displays the records of the file, numbered from 1.  The options are
-   the same as the options of /BLOCKS, but they count records.
+   the same as the options of /BLOCKS, but they count records.  /RECORDS
+   cannot be used with /BLOCKS (%DCL-W-CONFLICT).
 
 /WIDTH
 
@@ -112,6 +113,6 @@
 
      Shows LOGIN.COM's first block.
 
-   2.$ DUMP/RECORD=(START:10,COUNT:5) DATA.DAT
+   2.$ DUMP/RECORDS=(START:10,COUNT:5) DATA.DAT
 
      Shows records 10 to 14 of DATA.DAT.

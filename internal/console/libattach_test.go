@@ -149,7 +149,9 @@ func TestAttach_refused(t *testing.T) {
 		{"ATTACH NOSUCH", nonExpr, 0x8e8},
 		{"ATTACH/IDENTIFICATION=7F0123", nonExpr, 0x8e8},
 		{"ATTACH/IDENTIFICATION=XYZ", "%DCL-W-IVVALU", 0},
-		{"ATTACH/IDENTIFICATION=301 SYSTEM", "%DCL-W-CONFLICT", 0},
+		// With /IDENTIFICATION the command has no parameter (VMS 7.1,
+		// testdata/dcl211b's K27).
+		{"ATTACH/IDENTIFICATION=301 SYSTEM", "%DCL-W-MAXPARM", 0},
 		{"ATTACH", "%DCL-W-INSFPRM", 0},
 	} {
 		if got := dispatch(tc.line); !strings.HasPrefix(got, tc.want) {

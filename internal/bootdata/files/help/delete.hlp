@@ -357,7 +357,9 @@
 3 Qualifiers
 /ALL
 
-   Deletes every symbol in the table, instead of one.
+   Deletes every symbol in the table, instead of one.  /ALL takes no
+   symbol name: with one, the command is refused (%DCL-W-MAXPARM) and
+   deletes nothing.
 
 /GLOBAL
 

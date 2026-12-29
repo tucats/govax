@@ -57,8 +57,13 @@ type QueueQualifier struct {
 // QueueOptions are INITIALIZE/QUEUE's, START/QUEUE's, and SET QUEUE's
 // qualifiers: /BATCH and /START (INITIALIZE's), and the attributes.
 type QueueOptions struct {
-	Batch      bool
-	Start      bool
+	Batch bool
+	Start bool
+
+	// Device is INITIALIZE/QUEUE's /DEVICE: an execution queue for a
+	// device, which a batch queue isn't.
+	Device bool
+
 	Attributes []QueueQualifier
 }
 
@@ -284,6 +289,12 @@ func (c *Context) StopQueueManager() error {
 func (c *Context) InitializeQueue(name string, opts QueueOptions) error {
 	if c.RTL == nil {
 		return noQueues()
+	}
+
+	// /BATCH/DEVICE asks for two kinds of queue: the queue manager's
+	// JBC$_INCQUETYP (VMS 7.1, testdata/dcl211b's K17).
+	if opts.Batch && opts.Device {
+		return queueCondition(vmsdef.Symbols["JBC$_INCQUETYP"])
 	}
 
 	kind := jobqueue.KindPrinter

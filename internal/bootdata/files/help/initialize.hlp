@@ -654,6 +654,16 @@
 
    A line of text that describes the queue, which SHOW QUEUE displays.
 
+/DEVICE
+
+      /DEVICE[=PRINTER | SERVER | TERMINAL]
+      /NODEVICE
+
+   Makes the queue an execution queue for a device, which a queue made
+   without /BATCH or /GENERIC is.  Every such queue is a printer queue
+   in govax, whichever keyword you specify.  /DEVICE cannot be used with
+   /BATCH (%JBC-F-INCQUETYP).
+
 /ENABLE_GENERIC
 
       /ENABLE_GENERIC (default)

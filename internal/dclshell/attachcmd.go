@@ -104,12 +104,14 @@ func (c *Interpreter) Attach(name, id string) error {
 
 // attachTarget is the PID of the process ATTACH names: /IDENTIFICATION's
 // hexadecimal PID, or the process of that name in the caller's group.
-// Both, or neither, is an error of the command's; a name no process has
-// is SS$_NONEXPR.
+// Both, or neither, is an error of the command's: with /IDENTIFICATION
+// the command has no parameter, so a name beside it is CLI$_MAXPARM
+// with the name (VMS 7.1, testdata/dcl211b's K27). A name no process
+// has is SS$_NONEXPR.
 func (c *Interpreter) attachTarget(name, id string) (uint32, error) {
 	switch {
 	case name != "" && id != "":
-		return 0, vmserrors.New(vmserrors.CLI_CONFLICT)
+		return 0, vmserrors.NewSegment(vmserrors.CLI_MAXPARM, strings.ToUpper(name))
 	case id != "":
 		pid, err := strconv.ParseUint(strings.TrimSpace(id), 16, 32)
 		if err != nil {

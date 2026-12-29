@@ -141,8 +141,9 @@
 /INSERT
 
    Inserts the modules of the input files.  A module that is already in
-   the library causes a warning, and is left as it is.  In a text
-   library, it is an error that ends the command.
+   the library causes the warning %LIBRAR-W-DUPMODULE, and is left as it
+   is.  In a text library, it is an error that ends the command.  With
+   /REPLACE as well, the command replaces the module.
 
 /LIST
 

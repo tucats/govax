@@ -81,8 +81,8 @@
    listing with other columns (/SIZE, /DATE, /OWNER, ...) has one file
    to a line by default; with /COLUMNS it has as many as fit in the
    terminal's width, up to n, and a name longer than its field is cut
-   short, its last character a vertical bar (|).  /COLUMNS cannot be
-   used with /ACL, /FULL, or /SECURITY.
+   short, its last character a vertical bar (|).  /COLUMNS has no
+   effect with /ACL, /FULL, or /SECURITY.
 
 /CREATED
 

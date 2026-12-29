@@ -282,7 +282,9 @@ func (c *Interpreter) ifCommand(r *dcl.Result) error {
 // evaluateDCLCondition evaluates the expression at the start of text, an
 // IF's, and reports its truth (its value's low bit), the text after a
 // THEN that follows it, and whether there is one. Anything else after
-// the expression is CLI$_NOTHEN.
+// the expression is an error: CLI$_EXPSYN for another operand, with the
+// word after it, CLI$_UNDSYM for a symbol that isn't defined, and
+// CLI$_NOTHEN otherwise.
 func evaluateDCLCondition(text string, symbols *dclSymbolTable, c *Interpreter) (value bool, command string, then bool, err error) {
 	e := &dclExpression{text: text, symbols: symbols, console: c}
 
@@ -308,13 +310,28 @@ func evaluateDCLCondition(text string, symbols *dclSymbolTable, c *Interpreter) 
 
 	if !strings.EqualFold(text[e.pos:end], "THEN") {
 		// DCL reads what follows as another operand before it looks
-		// for THEN, so a symbol there that isn't defined is the fault
+		// for THEN. A symbol there that isn't defined is the fault
 		// (VMS 7.1, testdata/dcl211's E01 and L05: IF 1 UNDEF1 THEN,
-		// and IF 1 WRITE SYS$OUTPUT "no THEN", are UNDSYM).
-		if end > e.pos && isDCLSymbolStart(text[e.pos]) {
+		// and IF 1 WRITE SYS$OUTPUT "no THEN", are UNDSYM). An operand
+		// that has a value, a defined symbol, a string, or a number,
+		// is two operands with no operator between them, CLI$_EXPSYN,
+		// and the message's second line is the word after it, where
+		// DCL stopped: "IF 1 DEFINED1 THEN ...", "IF 1 "TEXT" THEN
+		// ...", and "IF 1 2 THEN ..." all show \THEN\
+		// (testdata/dcl211b's I11).
+		if ch := text[e.pos]; isDCLSymbolStart(ch) || ch == '"' || ch == '%' || (ch >= '0' && ch <= '9') {
 			if _, err := e.operand(); err != nil {
 				return false, "", false, err
 			}
+
+			e.skipBlanks()
+
+			word := e.pos
+			for word < len(text) && text[word] != ' ' && text[word] != '\t' {
+				word++
+			}
+
+			return false, "", false, vmserrors.NewSegment(vmserrors.CLI_EXPSYN, strings.ToUpper(text[e.pos:word]))
 		}
 
 		return false, "", false, vmserrors.New(vmserrors.CLI_NOTHEN)

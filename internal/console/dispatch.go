@@ -482,6 +482,7 @@ func (d *Dispatcher) bindGrammar() {
 		opts := queueOptions(r)
 		opts.Batch = r.Present("BATCH") && !r.Negated("BATCH")
 		opts.Start = r.Present("START") && !r.Negated("START")
+		opts.Device = r.Present("DEVICE") && !r.Negated("DEVICE")
 
 		return d.Console.cmd().InitializeQueue(r.String("QUEUE_NAME"), opts)
 	})
@@ -1237,14 +1238,13 @@ func (d *Dispatcher) bindGrammar() {
 			opts.SizeMode = mode
 		}
 
-		// /COLUMNS=n, the files to a line, at least one; it can't go with
-		// /FULL, /ACL, or /SECURITY (the DCL Dictionary; the message for
-		// them, CLI-W-CONFLICT, unconfirmed).
-		if r.Present("COLUMNS") {
-			if opts.Full || opts.ACL || opts.Security {
-				return vmserrors.New(vmserrors.CLI_CONFLICT)
-			}
-
+		// /COLUMNS=n, the files to a line, at least one. The DCL
+		// Dictionary says that it can't go with /FULL, /ACL, or
+		// /SECURITY, but VMS 7.1 takes it with /FULL, in either order,
+		// and with /SECURITY, and lists the files as it would without
+		// it (testdata/dcl211b's K12 to K14). /ACL is taken the same
+		// way (unconfirmed).
+		if r.Present("COLUMNS") && !opts.Full && !opts.ACL && !opts.Security {
 			opts.Columns = int(max(r.Int("COLUMNS"), 1))
 		}
 
@@ -1296,13 +1296,13 @@ func (d *Dispatcher) bindGrammar() {
 	})
 
 	// Phase 51: DUMP shows a volume file in hexadecimal, by block or,
-	// with /RECORD, by record (internal/dclcmd/dump.go).
+	// with /RECORDS, by record (internal/dclcmd/dump.go).
 	g.Bind("DUMP", func(r *dcl.Result) error {
-		records := r.Present("RECORD") && !r.Defaulted("RECORD")
+		records := r.Present("RECORDS") && !r.Defaulted("RECORDS")
 
 		which := "BLOCKS"
 		if records {
-			which = "RECORD"
+			which = "RECORDS"
 		}
 
 		span := dclcmd.DumpRange{Start: 1}
@@ -1624,9 +1624,16 @@ func (d *Dispatcher) bindGrammar() {
 		}
 
 		// VMS 7.1 takes /MACRO with /OBJECT and /INSERT with /REPLACE
-		// (testdata/dcl211's C12 and C13). Which of each pair it then
-		// follows the probe doesn't show: here, the last one typed.
-		kind, operation := r.Last("MACRO", "OBJECT"), r.Last("INSERT", "REPLACE")
+		// (testdata/dcl211's C12 and C13). With /INSERT and /REPLACE,
+		// in either order, it replaces a module that the library has
+		// (testdata/dcl211b's Q01). Which of /MACRO and /OBJECT it
+		// follows no probe shows: here, the last one typed.
+		kind := r.Last("MACRO", "OBJECT")
+
+		operation := ""
+		if r.Present("REPLACE") {
+			operation = "REPLACE"
+		}
 
 		return d.Console.cmd().Library(dclcmd.LibraryOptions{
 			Library:     r.String("LIBRARY"),
@@ -2106,15 +2113,12 @@ func printOptions(r *dcl.Result) (dclcmd.PrintOptions, error) {
 func entryOptions(r *dcl.Result) dclcmd.EntryOptions {
 	present := func(name string) bool { return r.Present(name) && !r.Negated(name) }
 
-	// /HOLD and /RELEASE together: the last one typed counts (govax's
-	// choice: VMS 7.1 takes the two together, and its SET ENTRY of a job
-	// that isn't there doesn't show which it follows, testdata/dcl211's
-	// C15).
-	held := r.Last("HOLD", "RELEASE")
-
+	// /HOLD and /RELEASE together: VMS 7.1 takes the two, and the job
+	// is held, whichever was typed last and whether it was held before
+	// or not (testdata/dcl211b's Q02).
 	o := dclcmd.EntryOptions{
-		Hold:            present("HOLD") && held == "HOLD",
-		Release:         present("RELEASE") && held == "RELEASE",
+		Hold:            present("HOLD"),
+		Release:         present("RELEASE") && !present("HOLD"),
 		After:           r.String("AFTER"),
 		NoAfter:         r.Present("AFTER") && r.Negated("AFTER"),
 		Parameters:      r.List("PARAMETERS"),

@@ -5285,7 +5285,7 @@ to a line: the brief listing has four by default, and a listing with
 other columns (`/SIZE`, `/DATE`, `/OWNER`, ...) has one, or with
 `/COLUMNS` as many as fit in the terminal's width, up to n, a name
 longer than its field cut short with a vertical bar (`|`) as its last
-character. `/COLUMNS` can't be used with `/ACL`, `/FULL`, or
+character. `/COLUMNS` has no effect with `/ACL`, `/FULL`, or
 `/SECURITY`. `/TOTAL` lists only each directory's heading and total, and
 `/GRAND_TOTAL` only the grand total of every directory listed, even if
 there is only one. With `/SIZE` or `/FULL`, each total includes the
@@ -5867,7 +5867,7 @@ everything in it.
 #### DUMP
 
 ```text
-DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] [/HEADER] [/[NO]FORMATTED] [/FILE_HEADER]
+DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORDS[=(...)]] [/HEADER] [/[NO]FORMATTED] [/FILE_HEADER]
      [/[NO]OUTPUT[=file]] [/WIDTH=n] file-spec[,...]
 ```
 
@@ -8489,7 +8489,9 @@ DELETE/SYMBOL [/LOCAL|/GLOBAL] [/ALL] [name]
 ```
 
 DCL symbols hold integers and strings. Section 7 describes them. If you
-give both `/LOCAL` and `/GLOBAL`, the last one counts.
+give both `/LOCAL` and `/GLOBAL`, the last one counts. `DELETE/SYMBOL/ALL`
+takes no name: with one, it is refused with `%DCL-W-MAXPARM`, and no
+symbol is deleted.
 
 ```text
 $ SD :== SET DEFAULT
@@ -10082,7 +10084,7 @@ A job has the following characteristics:
 `SHOW ENTRY` lists your jobs, and `SHOW QUEUE/FULL/ALL` lists every job
 and its options. `SET ENTRY` changes a job that isn't running: you can
 hold or release it, or change its time, parameters, name, priority, or
-log file. `DELETE/ENTRY` deletes a job and, like `STOP/QUEUE/ENTRY`,
+log file. If you specify both `/HOLD` and `/RELEASE`, the job is held. `DELETE/ENTRY` deletes a job and, like `STOP/QUEUE/ENTRY`,
 ends the job if it is running. With `/LOG`, it reports each job that it
 deletes (`%DELETE-I-DELETED, entry 19 aborting or deleted`). `SUBMIT` defines the local symbol `$ENTRY` as
 the entry number of the new job, a string. `F$GETQUI` gives a procedure the same
@@ -10539,7 +10541,10 @@ host (quote a host name: `@"build.com"`). The procedure runs at a new
 terminal is level 0, and procedures can be nested to a depth of 32.
 `/OUTPUT` sends the procedure's output to a file (`NL:` discards it).
 The default file type is `.LIS`. Blanks can precede `/OUTPUT`, but it
-must come before the first parameter.
+must come before the first parameter. After the first parameter, a word
+that begins with a slash is another parameter. Before it, any qualifier
+other than `/OUTPUT` is refused with `%DCL-W-IVQUAL`, and the procedure
+doesn't run.
 An output file on a volume is created when the procedure starts and is
 written one line at a time as a print file, so a DIRECTORY command in
 the procedure itself lists the file.
@@ -11686,8 +11691,8 @@ LIBRARY library [input[,...]]
 | Qualifier | Meaning |
 | --- | --- |
 | `/CREATE` | Create a new library (a new version, on a volume) and then insert any input files. `/CREATE=(BLOCKS:n,GLOBALS:n,HISTORY:n,KEYSIZE:n,MODULES:n)` specifies its sizes. `BLOCKS` is the number of blocks allocated to the file (100 by default), if the volume has room for them. |
-| `/INSERT` | Insert modules. A module that already exists produces a warning and is left unchanged. (In a help library the warning is `%LIBRAR-W-DUPMODULE`. In a text library it is an error that ends the command.) |
-| `/REPLACE` | Replace modules that have the same names, and insert the rest. This is the default when you supply input files. |
+| `/INSERT` | Insert modules. A module that already exists produces the warning `%LIBRAR-W-DUPMODULE` and is left unchanged. (In a text library it is an error that ends the command.) |
+| `/REPLACE` | Replace modules that have the same names, and insert the rest. This is the default when you supply input files, and it is what the command does when you specify both `/INSERT` and `/REPLACE`. |
 | `/DELETE=(...)` | Delete modules. The wildcards `*` and `%` are allowed. A name that matches no module is `%LIBRAR-E-LOOKUPERR` with `-LBR-E-KEYNOTFND`, and the command stops; `/EXTRACT` reports it the same way. |
 | `/EXTRACT=(...)` | Copy modules to `/OUTPUT=file`. The default output file has the name of the library and the type `.MAR`, `.OBJ`, `.TXT`, or `.HLP`. `/OUTPUT=SYS$OUTPUT` displays a text, macro, or help module. |
 | `/LIST[=file]` | List the header and the modules of the library. `/FULL` adds idents, insertion times, and symbol counts. `/NAMES` lists the global symbols of each object module. `/HISTORY` lists the update history of the library: by itself, one line per change in place of the modules; with `/FULL`, after the modules, with the names of the modules each change affected. `/ONLY=(...)` lists only the modules named (`*` and `%` are allowed); a name that matches none is reported with `%LIBRAR-E-LOOKUPERR`, and the listing goes on. |

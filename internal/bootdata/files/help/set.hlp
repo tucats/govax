@@ -668,7 +668,8 @@
 
 /HOLD
 
-   Holds the job until SET ENTRY/RELEASE.
+   Holds the job until SET ENTRY/RELEASE.  With /RELEASE in the same
+   command, the job is held.
 
 /JOB_COUNT
 

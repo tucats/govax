@@ -583,7 +583,8 @@ func parseSymbolCommand(rest string) (symbolCommand, error) {
 // abbreviation the symbol allows; /ALL, with no name, deletes every
 // symbol in the table. A name given with /ALL is an error ("The /ALL
 // qualifier is incompatible with the symbol-name parameter", DCL
-// Dictionary); that the error is CLI_EXPSYN is unconfirmed against VMS.
+// Dictionary): CLI$_MAXPARM with the name, and nothing is deleted (VMS
+// 7.1, testdata/dcl211b's K26).
 func (t *dclSymbolTable) delete(rest string) error {
 	cmd, err := parseSymbolCommand(rest)
 	if err != nil {
@@ -597,7 +598,7 @@ func (t *dclSymbolTable) delete(rest string) error {
 
 	switch {
 	case cmd.all && cmd.name != "":
-		return vmserrors.New(vmserrors.CLI_EXPSYN, cmd.name)
+		return vmserrors.NewSegment(vmserrors.CLI_MAXPARM, cmd.name)
 	case cmd.all:
 		clear(table)
 

@@ -250,9 +250,19 @@ func TestIfBlockErrors(t *testing.T) {
 		t.Errorf("a command and an ENDIF before THEN:\n%s", out)
 	}
 
+	// A second operand where THEN belongs is two operands with no
+	// operator, and the message's second line is the word after it
+	// (VMS 7.1, testdata/dcl211b's I11).
 	out = runFlow(t, "$ SET NOON", "$ IF 1 2", "$ IF 1 THEN", `$ WRITE SYS$OUTPUT "after"`)
-	if strings.Count(out, "NOTHEN") != 1 || strings.Count(out, "%DCL") != 1 || !strings.HasSuffix(out, "after\n") {
+	if strings.Count(out, "EXPSYN") != 1 || strings.Count(out, "%DCL") != 1 || !strings.HasSuffix(out, "after\n") {
 		t.Errorf("IF 1 2, and IF 1 THEN:\n%s", out)
+	}
+
+	out = runFlow(t, "$ SET NOON", "$ X = 5", `$ IF 1 X THEN WRITE SYS$OUTPUT "no"`, `$ IF 1 "TEXT" THEN WRITE SYS$OUTPUT "no"`,
+		"$ IF 1 )", `$ WRITE SYS$OUTPUT "after"`)
+	if strings.Count(out, "EXPSYN") != 2 || strings.Count(out, ` \THEN\`) != 2 || strings.Count(out, "NOTHEN") != 1 ||
+		strings.Contains(out, "no\n") || !strings.HasSuffix(out, "after\n") {
+		t.Errorf("an operand where THEN belongs:\n%s", out)
 	}
 
 	lines := []string{"$ SET NOON"}

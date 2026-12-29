@@ -24,12 +24,13 @@ func TestParseProcedureCommand(t *testing.T) {
 		{"setd/out=r a b", "SETD", "R", []string{"A", "B"}},
 		{"setd/output = r", "SETD", "R", nil},
 		// /OUTPUT counts after a blank too (VMS 7.1, testdata/dcl211's
-		// P02), but not after the first parameter, and another
-		// qualifier after a blank is a parameter.
+		// P02), but not after the first parameter, where a word that
+		// starts with "/" is a parameter (testdata/dcl211b's P11).
 		{"setd /output=x", "SETD", "X", nil},
 		{"setd /output=x p", "SETD", "X", []string{"P"}},
 		{"setd p /output=x", "SETD", "", []string{"P", "/OUTPUT=X"}},
-		{"setd /full", "SETD", "", []string{"/FULL"}},
+		{"setd p /full", "SETD", "", []string{"P", "/FULL"}},
+		{"setd p/output=x", "SETD", "", []string{"P/OUTPUT=X"}},
 		{`data "Paul Cramer" 24 "(555) 111-1111"`, "DATA", "", []string{"Paul Cramer", "24", "(555) 111-1111"}},
 		{`data paul cramer`, "DATA", "", []string{"PAUL", "CRAMER"}},
 		{`data "" "Paul Cramer"`, "DATA", "", []string{"", "Paul Cramer"}},
@@ -59,7 +60,11 @@ func TestParseProcedureCommand(t *testing.T) {
 		{"", vmserrors.CLI_MISSINGPARAMETER},
 		{"  ! just a comment", vmserrors.CLI_MISSINGPARAMETER},
 		{"sum 1 2 3 4 5 6 7 8 9", vmserrors.CLI_DEFOVF},
-		{"setd/log", vmserrors.CLI_UNRECOGNIZED},
+		// A qualifier that @ doesn't have, before the first parameter,
+		// with a blank before it or none (testdata/dcl211b's P11).
+		{"setd/log", vmserrors.CLI_IVQUAL},
+		{"setd /full", vmserrors.CLI_IVQUAL},
+		{"setd /output=x /full", vmserrors.CLI_IVQUAL},
 		{"setd/output", vmserrors.CLI_NEEDQUALIFIERVALUE},
 	} {
 		if _, err := parseProcedureCommand(tc.text); !errors.Is(err, vmserrors.New(tc.status)) {

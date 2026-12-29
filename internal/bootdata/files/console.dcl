@@ -1049,7 +1049,7 @@ grammar console
     ! cmds.md's subtask 7.
     !
     ! DUMP shows a volume file in hexadecimal, by block (/BLOCKS, the
-    ! default) or by record (/RECORD), each with an optional range,
+    ! default) or by record (/RECORDS), each with an optional range,
     ! (START=n,END=n,COUNT=n) (docs/PHASE-51). /OUTPUT writes the dump to
     ! a file, by default the file's name with the type .DMP. /WIDTH, 80 or
     ! 132, is the form's width, by default the terminal's (Phase 178).
@@ -1060,7 +1060,7 @@ grammar console
                     /prompt="File"
         qualifier   blocks/nonegatable  -
                     /type=$string/default=ALL
-        qualifier   record/nonegatable  -
+        qualifier   records/nonegatable -
                     /type=$string/default=ALL
         qualifier   output              -
                     /type=$file/default=""
@@ -1073,6 +1073,9 @@ grammar console
         qualifier   header
         qualifier   file_header
         qualifier   formatted
+        ! By block or by record, not both: VMS 7.1 names /RECORDS,
+        ! whichever was typed first (testdata/dcl211b's K03 and K04).
+        disallow    records and blocks
 
     !
     ! docs/planning/PHASE-69 - backup save sets.md: BACKUP lists, restores,
@@ -2235,6 +2238,11 @@ grammar console
     ! (A.4's Q15, Q16, Q20); START/QUEUE and SET QUEUE can't know the
     ! queue's kind, and the queue manager removes them (JBC$_ITMREMOVED).
     ! SET QUEUE has no /ON, /LIBRARY, or /PROCESSOR, as VMS 7.1's hasn't.
+    type queue_device
+        keyword printer
+        keyword server
+        keyword terminal
+
     syntax initialize_queue
         parameter   queue_name          -
                     /type=$string               -
@@ -2267,6 +2275,12 @@ grammar console
         ! whose jobs go to the queues named, or with none to any printer
         ! queue /ENABLE_GENERIC; it has no device or printer options.
         qualifier   generic/type=$string/list/optional_value
+        ! /DEVICE[=PRINTER | SERVER | TERMINAL]: an execution queue for a
+        ! device, which without /BATCH is what the queue is. Every such
+        ! queue of govax's is a printer queue, whatever the keyword.
+        ! VMS 7.1's queue manager refused /BATCH/DEVICE (JBC$_INCQUETYP)
+        ! and took /NOBATCH/NODEVICE (testdata/dcl211b's K17 and K18).
+        qualifier   device/type=queue_device/optional_value
         disallow    (cpudefault or cpumaximum or job_limit or wsdefault or wsextent or wsquota) and not batch
         disallow    (default or on or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and generic
         disallow    (default or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and batch
