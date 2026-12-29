@@ -78,6 +78,7 @@ type differences struct {
 
 	outTerminal bool // /OUTPUT names a terminal: the listing goes to SYS$OUTPUT
 	outHost     bool // the listing's file, made by output or userOutput, is a host file
+	outPrinter  bool // the listing's file is on a printer, which prints its records
 }
 
 // Differences runs DIFFERENCES.
@@ -675,7 +676,7 @@ func (d *differences) output(master string) (string, error) {
 		return "", d.c.outputFailure("DIFF-F", err, spec, ".DIF")
 	}
 
-	d.outHost = created.Host
+	d.outHost, d.outPrinter = created.Host, created.Printer
 
 	return created.Name, nil
 }
@@ -694,7 +695,16 @@ func (d *differences) write(name string, l *diff.Listing) error {
 		records[i] = []byte(line)
 	}
 
-	_, err := d.c.ContainerSession.RewriteRecordFile(rms.FileLocation{Host: d.outHost, Name: name}, rms.TextRecords, records)
+	// A printer has no file to write again: the records are printed.
+	s := d.c.ContainerSession
+
+	var err error
+	if d.outPrinter {
+		_, err = s.CreateRecordFile(rms.FileLocation{Printer: true, Name: name}, rms.TextRecords, records)
+	} else {
+		_, err = s.RewriteRecordFile(rms.FileLocation{Host: d.outHost, Name: name}, rms.TextRecords, records)
+	}
+
 	if err != nil {
 		return objectFailureAs(vmserrors.CLI_BADFILESPEC, err, name)
 	}

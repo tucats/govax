@@ -528,6 +528,10 @@ func (s *Session) CreateRecordFileAs(loc FileLocation, kind RecordKind, records 
 		return loc, s.writeHostRecords(loc.Name, kind, records)
 	}
 
+	if loc.Printer {
+		return loc, s.printRecords(loc, records)
+	}
+
 	created, err := s.createVolumeRecordsAllocated(loc.Name, newRecordAttributes(kind, records), records, 0, explicit)
 	if err != nil {
 		return FileLocation{}, fmt.Errorf("rms: creating %s: %w", loc.Name, err)
@@ -550,6 +554,16 @@ func (s *Session) CreateVFCFile(loc FileLocation, control int, records [][]byte)
 		}
 
 		return loc, s.writeHostRecords(loc.Name, TextRecords, data)
+	}
+
+	// A printer takes the records' data too, without the fixed control.
+	if loc.Printer {
+		data := make([][]byte, len(records))
+		for i, r := range records {
+			data[i] = r[min(control, len(r)):]
+		}
+
+		return loc, s.printRecords(loc, data)
 	}
 
 	attr := ondisk.RecAttr{Format: ondisk.RecordFormatVFC, Attributes: ratCarriageReturn, VfcSize: uint8(control)}
@@ -632,6 +646,11 @@ func (s *Session) OutputPossible(loc FileLocation) error {
 			return &hfs.Error{Op: "create", Path: loc.Name, Status: hfs.StatusDNF}
 		}
 
+		return nil
+	}
+
+	// A printer takes any file of records (printerloc.go).
+	if loc.Printer {
 		return nil
 	}
 
@@ -864,6 +883,10 @@ func (s *Session) createVolumeRecords(text string, kind RecordKind, records [][]
 func (s *Session) CreateRecordFileAllocated(loc FileLocation, kind RecordKind, records [][]byte, alloc uint32) (FileLocation, error) {
 	if loc.Host {
 		return loc, s.writeHostRecords(loc.Name, kind, records)
+	}
+
+	if loc.Printer {
+		return loc, s.printRecords(loc, records)
 	}
 
 	created, err := s.createVolumeRecordsAllocated(loc.Name, newRecordAttributes(kind, records), records, alloc, ExplicitProfile{})

@@ -388,3 +388,63 @@ func TestPrintDirect(t *testing.T) {
 		t.Errorf("a stopped queue still holds the printer:\n%s", out)
 	}
 }
+
+// TestPrintUtilityOutput is a Go utility's /OUTPUT to a printer
+// (docs/planning/PHASE-211 - deviations round.md, subtask 5). The
+// listing's records are printed as a direct write's are, in a host file
+// named for the device and the file: the name that /OUTPUT gives after
+// the device, or the utility's default name when it gives none. A
+// process that may not write to the printer (a started queue holds it,
+// and the process hasn't SHARE) is refused with RMS$_DNR, as its COPY and
+// OPEN are.
+func TestPrintUtilityOutput(t *testing.T) {
+	t.Parallel()
+
+	s, c, _ := printSystem(t)
+
+	steps := []struct{ command, want string }{
+		{"DIRECTORY/OUTPUT=LPA0: SHORT.TXT", ""},
+		{"DIRECTORY/OUTPUT=LPA0:LIST.TXT SHORT.TXT", ""},
+		{"SHOW USERS/OUTPUT=LPA0:WHO", ""},
+		{"DIFFERENCES/OUTPUT=LPA0: SHORT.TXT OTHER.LIS", ""},
+		{"DUMP/OUTPUT=LPA0: SHORT.TXT", ""},
+		{"SET PROCESS/PRIVILEGE=NOSHARE", ""},
+		{"DIRECTORY/OUTPUT=LPA0: SHORT.TXT", "%DIRECT-F-OPENOUT, error opening LPA0:[000000]DIRECTORY.LIS; as output\n" +
+			"-RMS-E-DNR, device not ready, not mounted, or unavailable\n"},
+	}
+
+	for _, st := range steps {
+		if got := s.Run(st.command); got != st.want {
+			t.Errorf("%s:\n got %q\nwant %q", st.command, got, st.want)
+		}
+	}
+
+	s.Run("WAIT 0:0:1") // the job controller's look at the commands
+
+	// The test's printer has no lowercase, so its text is in capitals.
+	listing := "\n\nDIRECTORY DUA0:[000000]\n\nSHORT.TXT;1         \n\nTOTAL OF 1 FILE.\n"
+	want := map[string]string{
+		"LPA0-DIRECTORY.LIS": listing,
+		"LPA0-LIST.TXT":      listing,
+		"LPA0-WHO.LIS":       "TOTAL NUMBER OF USERS = 1",
+		"LPA0-SHORT.DIF":     "FILE DUA0:[000000]SHORT.TXT;1\n",
+		"LPA0-SHORT.DMP":     "DUMP OF FILE DUA0:[000000]SHORT.TXT;1 ON ",
+	}
+
+	if len(c.printed) != len(want) {
+		t.Fatalf("printed %d files, want %d: %+v", len(c.printed), len(want), c.printed)
+	}
+
+	for _, p := range c.printed {
+		w, ok := want[p.name]
+
+		switch {
+		case !ok:
+			t.Errorf("an unexpected host file %s: %q", p.name, p.text)
+		case w == listing && p.text != w:
+			t.Errorf("%s: %q, want %q", p.name, p.text, w)
+		case !strings.Contains(p.text, w):
+			t.Errorf("%s: want %q in %q", p.name, w, p.text)
+		}
+	}
+}

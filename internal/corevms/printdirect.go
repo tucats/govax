@@ -253,12 +253,8 @@ func (env *Environment) OpenPrinterFile(spec string, fac byte) (e *rms.Permanent
 
 	// The host file is named for the file the name gives after the
 	// device ("LPA0:REPORT.LIS"), if any.
-	if _, rest, ok := strings.Cut(spec, ":"); ok {
-		if i := strings.LastIndexAny(rest, "]>"); i >= 0 {
-			rest = rest[i+1:]
-		}
-
-		p.name = strings.ToUpper(rest)
+	if name := printerFileName(spec); name != "" || strings.Contains(spec, ":") {
+		p.name = name
 	}
 
 	e, err := env.files.AddPermanent(&rms.FileHandle{Device: p, Access: fac},
@@ -290,6 +286,56 @@ func (env *Environment) PrinterFor(spec string) (string, bool) {
 	}
 
 	return d.Name, true
+}
+
+// PrintRecords prints records on the printer that spec names, for a DCL
+// utility whose output file is there (rms.PrinterWriter: DIRECTORY
+// /OUTPUT=LPA0:). The records are written as a program's direct write
+// is, as carriage-return records, and printed at once. The host file is
+// named for the file that spec gives after the device, as OPEN's is. The
+// status is SS$_NORMAL, SS$_NOSUCHDEV for a name that leads to no
+// printer, or the printer's refusal (openPrinter).
+func (env *Environment) PrintRecords(spec string, records [][]byte) uint32 {
+	device, st := env.deviceName(spec)
+	if st != 0 {
+		return ssNoSuchDev
+	}
+
+	d, found := env.Devices.Find(device)
+	if !found || d.DevClass != iodev.DeviceClassLP {
+		return ssNoSuchDev
+	}
+
+	p, st := env.openPrinter(d)
+	if st != ssNormal {
+		return st
+	}
+
+	p.name = printerFileName(spec)
+
+	for _, r := range records {
+		_, _, _ = p.Put(r, false)
+	}
+
+	p.Close()
+
+	return ssNormal
+}
+
+// printerFileName is the name and type that spec gives after its device
+// and directory ("LPA0:[X]REPORT.LIS" gives "REPORT.LIS"), in capitals,
+// which a direct write's host file is named for; "" when spec has none.
+func printerFileName(spec string) string {
+	_, rest, ok := strings.Cut(spec, ":")
+	if !ok {
+		return ""
+	}
+
+	if i := strings.LastIndexAny(rest, "]>"); i >= 0 {
+		rest = rest[i+1:]
+	}
+
+	return strings.ToUpper(rest)
 }
 
 // CopyToPrinter is COPY of a file to the printer device (PrinterFor's):

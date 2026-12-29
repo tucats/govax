@@ -131,6 +131,10 @@ type Session struct {
 	// renamecmd.go). corevms sets it to the process's Environment.
 	Terminals TerminalFinder
 
+	// Printers, when set, writes an output file that is on a printer
+	// (printerloc.go). corevms sets it to the process's Environment.
+	Printers PrinterWriter
+
 	// Credentials, if set, are the credentials of the process whose
 	// session this is, which the DCL utilities' accesses are checked
 	// against (docs/planning/PHASE-93 - file protection.md, Decision 2):

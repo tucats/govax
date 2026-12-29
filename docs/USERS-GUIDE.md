@@ -10426,6 +10426,11 @@ Printer queue LAB_PRINT, idle, on GOVAX::LPA1:, mounted form DEFAULT
   a started queue is on the printer, its symbiont holds the device
   allocated, and only a user with the SHARE privilege can write to it
   (others get `%RMS-E-DNR`).
+- A command's `/OUTPUT` qualifier can name a printer, as in
+  `DIRECTORY/OUTPUT=LPA0:`. The listing prints at once, by the same
+  rules. The host file is named for the file that `/OUTPUT` names after
+  the device, or for the command's default output file
+  (`DIRECTORY.LIS`).
 - Programs use the queues through `$SNDJBC` and `$GETQUI`, as for
   batch queues.
 

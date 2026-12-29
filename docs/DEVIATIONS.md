@@ -3690,6 +3690,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     the word (`/LIBRARY=` then `SYS$LIBRARY:SYSDEVCTL.TLB` on the next line) and one more
     blank line above it; govax wraps at the word and keeps one blank. **P71**, `/SETUP`,
     which govax refuses (subtask 9).
+    *(P63 looked at again in Phase 211, subtask 5, and left open. VMS's three lines are each the
+    form's 60 columns wide, where govax's limit is one less, and the second breaks inside
+    `/MARGIN=(TOP=1,BOTTOM=` at the last column. A plain fill of 60 columns gives VMS's lines only
+    if two blanks stand before `/LIBRARY=`, and on a form of 132 columns VMS wrote one blank there
+    and moved `/WIDTH=132` whole to the next line, though it would have fitted. One case can't tell
+    which rule makes both; a rule made to fit it would be a guess. A probe that prints trailer pages
+    on forms of several widths is in Phase 211's held list.)*
   - **Unconfirmed choices in the symbiont**: a file with no carriage control printed as a
     carriage-return file; flag and trailer pages once per file of each `/JOB_COUNT` copy,
     the job's pages once around all the copies; the burst bars' count on other widths,
@@ -3714,6 +3721,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     program's records are printed as carriage-return records whatever its FAB's RAT
     (unconfirmed); the printer's protection (S:RWPL,O:RWPL,G,W) isn't checked. The Go
     utilities' own /OUTPUT to a printer (DIRECTORY/OUTPUT=LPA0:) is still RMS$_DNR: open.
+    *(The Go utilities' /OUTPUT resolved in Phase 211, subtask 5. A printer is a place that an
+    output file can be in (`rms/printerloc.go`, `FileLocation.Printer`): `LocateOutput` gives one
+    for a name that leads to a printer the process may write to, and the creators of a file of
+    records print the records as a direct write (`corevms`'s `PrintRecords`). DIRECTORY, SHOW, DUMP,
+    SEARCH, DIFFERENCES, HELP, and ANALYZE print so; dclcmd's `TestPrintUtilityOutput`. A process
+    that the printer refuses still gets RMS$_DNR. The protection has been checked since Phase 192.)*
   - **$GETQUI's printing items** (subtask 14): FILE_FLAGS gives a file's own /BURST,
     /FLAG, and /TRAILER, not the pages its job or queue gives it; a generic queue's
     GENERIC_TARGET names its queues separated by commas; FILE_STATUS's FILE_EXECUTING
@@ -3742,7 +3755,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (unconfirmed); $SNDJBC's `SJC$_LOG_QUEUE` on an existing job (SET ENTRY's) isn't
     checked (unconfirmed). A log whose print queue went away, or SYS$PRINT that isn't
     there or doesn't print, is kept unless `/NOKEEP` (unconfirmed).
-- **Status**: open: J74's expression rule; P63's Qualifiers line; the Go utilities' /OUTPUT to a printer. The rest are unconfirmed.
+- **Status**: open: J74's expression rule; P63's Qualifiers line (a probe of Phase 211's held
+  list). The Go utilities' /OUTPUT to a printer was done in Phase 211. The rest are unconfirmed.
 
 ### [Phase 164] Disk quotas
 

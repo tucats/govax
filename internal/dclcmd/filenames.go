@@ -57,6 +57,12 @@ func placeOutput(s *rms.Session, name string, input rms.FileLocation, typ string
 
 	loc, err := s.Side(name, false)
 	if err != nil {
+		// A device with no volume may be a printer, which takes a
+		// listing's records directly (rms's printerloc.go).
+		if printer, ok := s.PrinterLocation(name, err); ok {
+			return printer, nil
+		}
+
 		return loc, err
 	}
 

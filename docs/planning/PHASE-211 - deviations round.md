@@ -241,8 +241,10 @@ Decisions that follow from the answers:
    mailbox as a record device, over `rms/recdevice.go`. What READ does
    at an empty mailbox is asked in the DCL probe if no manual says.
    (done 2026-12-28)
-5. **Printers.** A Go utility's `/OUTPUT` to a printer; the trailer
-   page's Qualifiers line as P63 has it.
+5. **Printers.** A Go utility's `/OUTPUT` to a printer (done
+   2026-12-28); the trailer page's Qualifiers line as P63 has it (not
+   done: one case doesn't give the rule, so it goes to the held
+   printing probe, subtask 17).
 6. **`COPY SYS$INPUT file` in a procedure.**
 7. **A login's working set** raised to PQL_M's minimums, as `$CREPRC`
    raises a quota below them. The tests and documents that show a
@@ -422,9 +424,54 @@ if it describes an exception's new PSL, and for subtask 7.
   - **Documents**: USERS-GUIDE.md's "File I/O", HELP OPEN,
     DEVIATIONS.md's [Phase 151] bullet marked.
 
+- **2026-12-28, subtask 5.** Printers.
+  - **A utility's `/OUTPUT` to a printer: done.** The entry named
+    DIRECTORY; the gap was every Go utility's, since each makes its
+    listing file through rms and rms found no volume on LPA0:. A
+    printer is now a place that an output file can be in, beside the
+    host, a volume, and a tape (`rms/printerloc.go`). `LocateOutput`
+    and dclcmd's `outputLocation` give a printer's location for a name
+    that leads to a printer the process may write to (`PrinterFor`,
+    which COPY already asked), and `CreateRecordFile`, its two kin, and
+    `CreateVFCFile` print such a location's records through corevms's
+    `PrintRecords`, a direct write. DIFFERENCES wrote its listing by
+    rewriting a file that it had made empty, so it carries the place
+    too. Tried and printing: DIRECTORY, SHOW USERS, SHOW TERMINAL,
+    DUMP, SEARCH, DIFFERENCES, HELP, ANALYZE/RMS_FILE. A file of blocks
+    (an object, an image) on a printer still finds no volume and is
+    RMS$_DNR. Test: dclcmd's `TestPrintUtilityOutput`.
+  - **P63's Qualifiers line: not done.** The oracle's skip was lifted
+    to see the bytes. VMS's three lines on the 60-column form are:
+
+    ```text
+    QUALIFIERS: /FEED /FLAG /FORM=PRT161_F /LENGTH=20  /LIBRARY=
+                SYS$LIBRARY:SYSDEVCTL.TLB /MARGIN=(TOP=1,BOTTOM=
+                2,LEFT=3,RIGHT=4) /TRAILER /WIDTH=60 /WRAP
+    ```
+
+    Each of the first two is exactly 60 columns. Rules tried against
+    this case and the 132-column cases that the oracle already passes:
+    a fill of whole columns (needs two blanks before `/LIBRARY=`, and
+    VMS wrote one on the wide form, where it also moved `/WIDTH=132`
+    whole though 131 columns fit in 132); a wrap at the word with a
+    split after `=` (gives 59 columns, one blank); the same with the
+    line padded to the width (pads the wide form's line too, which VMS
+    didn't). None gives both. The survey's "VMS's bytes are on record"
+    was true and not enough: the bytes are one case. A rule written to
+    fit it would be a guess that the oracle then called confirmed, so
+    the skip stays and the question goes to a probe: trailer pages on
+    forms of 40, 50, 60, 70, 80, and 100 columns, with and without
+    margins. That needs the printer set up on the simh VAX as
+    testdata/prt161's README has it, so it is with the held probes.
+  - **Documents**: USERS-GUIDE.md's "Other ways to print";
+    DEVIATIONS.md's [Phase 161] bullets marked.
+
 ## Where things stand
 
-- Subtasks 1 to 4 are done. Subtask 5, the printers, is next.
+- Subtasks 1 to 4 are done, and subtask 5's first half. Subtask 6,
+  `COPY SYS$INPUT file` in a procedure, is next.
+- Held for a printing probe (with subtasks 17 and 18): the rule that
+  wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and
   from subtask 4, whether CLOSE of a mailbox that was opened to write
   gives its reader an end of file.

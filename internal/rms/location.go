@@ -54,6 +54,11 @@ type FileLocation struct {
 	// be. Name is then its specification (TapeNameOf splits it).
 	Tape bool
 
+	// Printer is true for an output file on a printer (printerloc.go):
+	// LocateOutput sets it, and the creators of a file of records print
+	// the records. Name is the specification as it was given.
+	Printer bool
+
 	// Name is the host path, or the file specification to resolve on a
 	// mounted volume.
 	Name string
@@ -191,6 +196,14 @@ func (s *Session) LocateOutput(name string, host bool) (FileLocation, error) {
 	var denied *DeniedError
 	if errors.As(err, &denied) && denied.Host {
 		denied.Output = true
+	}
+
+	// A device with no volume may be a printer, which takes the file's
+	// records directly (printerloc.go).
+	if err != nil && !host {
+		if printer, ok := s.PrinterLocation(name, err); ok {
+			return printer, nil
+		}
 	}
 
 	return loc, err
