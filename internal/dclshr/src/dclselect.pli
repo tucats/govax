@@ -61,11 +61,12 @@ DCL_READ_SELECTION: PROCEDURE(CONTEXT) RETURNS(FIXED BINARY(31));
 DECLARE CONTEXT POINTER;
 
 /* CLI's messages, as condition values: CLI's facility (3) times 65536,
- * plus the message's number. CONFQUAL is CLI's own message; the others
- * are "shared" messages (SHR$), which any facility may use. The low
- * three bits are the severity: 4 is fatal (F), 0 a warning (W). VMS 7.1
- * showed each of them. */
-%REPLACE CLI_CONFQUAL  BY 231428;   /* ^X00038804 conflicting qualifiers */
+ * plus the message's number. Each is a "shared" message (SHR$), which
+ * any facility may use. CLI has a CONFQUAL of its own too, ^X00038802,
+ * with the same text, but VMS 7.1's DIRECTORY left the shared one in
+ * $STATUS for two date qualifiers. The low three bits are the severity:
+ * 4 is fatal (F), 0 a warning (W). VMS 7.1 showed each of them. */
+%REPLACE CLI_CONFQUAL  BY 201444;   /* ^X000312E4 conflicting qualifiers */
 %REPLACE CLI_QUALMISS  BY 201540;   /* ^X00031344 qualifier, !AS, missing ... */
 %REPLACE CLI_INVQUAVAL BY 201516;   /* ^X0003132C value '!AS' invalid for /!AS ... */
 %REPLACE CLI_NOSUCHID  BY 201564;   /* ^X0003135C unknown rights identifier */
