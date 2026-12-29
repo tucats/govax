@@ -105,6 +105,10 @@ type LoadOptions struct {
 	// name, for <$DISK_name>.
 	disks map[string]string
 
+	// printers, set by LoadProbe, are the probe's printer files' host
+	// paths by name, for <$PRINTER_name>.
+	printers map[string]string
+
 	// probe, set by LoadProbe, has the probe's own lists expanded with
 	// the script: probe in and probe out (probe.go).
 	probe *probeSteps
@@ -281,6 +285,10 @@ func ParseWith(name, src string, opts LoadOptions) (*Script, error) {
 
 	for name, path := range opts.disks {
 		x.globals["DISK_"+name] = path
+	}
+
+	for name, path := range opts.printers {
+		x.globals["PRINTER_"+name] = path
 	}
 
 	var (

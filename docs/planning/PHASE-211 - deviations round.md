@@ -289,7 +289,8 @@ Decisions that follow from the answers:
     the second sitting's)
     18a. **The printing probe**, `testdata/prt211`: trailer pages on
     forms of several widths. The phase stops here for the author's runs
-    of the four probes, at one sitting.
+    of the four probes, at one sitting. (done 2026-12-28: written and
+    run at govax; the VAX's run is the second sitting's)
     18b. **The second sitting's answers**: an oracle for each probe,
     govax fixed where it differs.
 19. **DEVIATIONS.md restructured** (Decision 11): the outline first, in
@@ -1114,13 +1115,69 @@ if it describes an exception's new PSL, and for subtask 7.
     Y01 whether INQUIRE and READ end the same way: govax asks again.
   - **What govax answered** is in the README's "govax's dry run".
 
+- **2026-12-28, subtask 18a: the printing probe.** `testdata/prt211`,
+  seventy-two cases: one trailer page a case, each on a form of its
+  own, defined and deleted by the case.
+  - **The design.** "The review" asked for five widths and two lists.
+    P63's three lines fit no rule that I could read from them (two
+    lines are the form's full width, two words break after an equals
+    sign, two blanks stand before `/LIBRARY=`), so the probe moves the
+    breaks a column at a time instead. A form's name is in the
+    Qualifiers text. Names of 5 to 16 characters on P63's form at 60
+    columns (N01 to N12; N04 has P63's length), on a form with no left
+    or right margin (M01 to M12), and at 80 columns (E01 to E12); one
+    text at twenty-four widths from 40 to 132 (W01 to W24); the text at
+    130 to 134 columns on a form of 132 (B01 to B05); and a long list
+    at five widths (L01 to L05).
+  - **Every form has the stock DEFAULT**, so the queue prints each job
+    with DEFAULT mounted and is never stopped. SETUP checks that with
+    one job; if it waits, each case mounts its form.
+  - **The printer's bytes** reach no terminal. `testdata/prt161`'s
+    came back because the author attached a file to simh's printer by
+    hand. Now a probe file has a `PRINTER name AS "file"` line: a host
+    file, empty at the start, its path `<$PRINTER_name>` to the script,
+    brought back to AS as a reel is (`termscript`'s `ProbePrinter`,
+    `MakeReels`, `FetchReels`). The connection gives it to the printer:
+    `PRINTER_LOAD file` and `PRINTER_UNLOAD`, which the simh connection
+    carries out at `sim>` (`ATTACH LPT`, `DETACH LPT`), the manual one
+    asks for, and the govax one only notes, since govax's printers
+    print through a host command. SCRIPTING.md's section 13 has "The
+    printer". The author's own `simh.connection` has the two
+    procedures too, the file it was kept beside it as
+    `simh.connection.pre211`.
+  - **The oracles.** `TestPrt211Oracle` runs the probe at govax for the
+    terminal's side. The pages are for a test in `internal/symbiont`,
+    which is subtask 18b's: the rule it holds govax to is what the
+    printer file shows.
+  - **The dry run**: all seventy-two cases passed at govax, in two and
+    a half minutes, once the helper's system had a budget longer than
+    a minute.
+
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 18 are done, and subtask 5's first half.
+- Subtasks 1 to 4 and 6 to 18a are done, and subtask 5's first half.
   The three probes have been run and answered (2026-12-28), and the
   review ("The review") set the second sitting: four probes, subtasks
-  17, 17a, 18, and 18a, written before any is run. Subtask 18a, the
-  printing probe, is next.
+  17, 17a, 18, and 18a, all written and run at govax. **The phase
+  stops here for the author's runs** ("The second sitting", below).
+  Subtask 18b, their answers, is next.
+- **The second sitting**, the author's, at the simh VAX. Each probe's
+  README has what the run changes on the VAX and how long it takes.
+  From the repository root, in any order, one at a time:
+
+      go run ./cmd/govax probe --connection simh testdata/fil211
+      go run ./cmd/govax probe --connection simh testdata/dcl211b
+      go run ./cmd/govax probe --connection simh testdata/tty211
+      go run ./cmd/govax probe --connection simh testdata/prt211
+
+  Before them: VMS needs its queue manager running (`dcl211b`,
+  `prt211`) and a line printer, LPA0: (`prt211`; simh's `set lpt
+  enabled` if SHOW DEVICE LP finds none). The author's
+  `simh.connection` already has the printer's two procedures. `tty211`
+  makes and removes two accounts, UICs [177,11] and [177,12], and its
+  README says how to remove them by hand if a run is cut short. A case
+  that ends "recovered" is an answer, not a fault. What comes back:
+  each probe's `vax/NAME.capture`, and `testdata/prt211/vax/prt211.lpt`.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.
@@ -1129,7 +1186,7 @@ if it describes an exception's new PSL, and for subtask 7.
   alone; a terminal's canceled read (SS$_CANCEL still); `$GETMSG` of
   `%X08000004`; why `testdata/priv94` found a section that
   `testdata/svc211` didn't.
-- Held for a printing probe (with subtasks 17 and 18): the rule that
+- Held for the printing probe's answer (subtask 18b): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - Unconfirmed after subtask 15 (DEVIATIONS.md's marks have each where
   it belongs): a mailbox's CLOSE doesn't wait, and a full mailbox gets

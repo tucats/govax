@@ -24,7 +24,10 @@ import (
 // A probe's disks (DISK, Phase 202) are made and copied back with its
 // reels: a blank disk is a file of zeros its BLOCKS long.
 
-// MakeReels makes the probe's reels and disks: each a copy of its
+// A probe's printer files (PRINTER, Phase 211) are made and copied back
+// with them: each starts empty, and the VAX's printer writes it.
+
+// MakeReels makes the probe's reels, disks, and printer files: each a copy of its
 // fixture, from the probe's directory, or else an empty file, a blank
 // tape, or a file of zeros, a blank disk. One left by an earlier run is
 // made anew. The files are the user's alone (0600): what a VAX writes on
@@ -59,6 +62,16 @@ func (p *Probe) MakeReels() error {
 		}
 	}
 
+	for _, pr := range p.Printers {
+		if err := os.MkdirAll(filepath.Dir(pr.Work), 0o755); err != nil {
+			return fmt.Errorf("the printer file's directory %s can't be made: %w", filepath.Dir(pr.Work), err)
+		}
+
+		if err := writeReel(pr.Work, nil); err != nil {
+			return fmt.Errorf("the printer file %s can't be made: %w", pr.Work, err)
+		}
+	}
+
 	return nil
 }
 
@@ -88,7 +101,8 @@ func makeDisk(probeFile string, d ProbeDisk) error {
 	return os.Truncate(d.Work, int64(d.Blocks)*512)
 }
 
-// FetchReels copies each reel and disk that has an AS to its host path,
+// FetchReels copies each reel and disk that has an AS, and each printer
+// file, to its host path,
 // from dir (the probe's directory, or LoadOptions.FetchDir), and removes
 // every one the run made. It returns the host paths written; a reel whose
 // copy fails is kept, and its error is among those returned, joined.
@@ -136,10 +150,24 @@ func (p *Probe) FetchReels(dir string) ([]string, error) {
 		_ = os.Remove(d.Work)
 	}
 
+	for _, pr := range p.Printers {
+		dest := hostFrom(dir, pr.As)
+
+		if err := copyReel(pr.Work, dest); err != nil {
+			errs = append(errs, fmt.Errorf("the printer file %s can't be copied to %s (it is kept): %w", pr.Work, dest, err))
+
+			continue
+		}
+
+		written = append(written, dest)
+		_ = os.Remove(pr.Work)
+	}
+
 	return written, errors.Join(errs...)
 }
 
-// WorkDir is the directory the probe's reels and disks are made in, ""
+// WorkDir is the directory the probe's reels, disks, and printer files
+// are made in, ""
 // when it has none.
 func (p *Probe) WorkDir() string {
 	switch {
@@ -147,6 +175,8 @@ func (p *Probe) WorkDir() string {
 		return filepath.Dir(p.Tapes[0].Work)
 	case len(p.Disks) > 0:
 		return filepath.Dir(p.Disks[0].Work)
+	case len(p.Printers) > 0:
+		return filepath.Dir(p.Printers[0].Work)
 	}
 
 	return ""

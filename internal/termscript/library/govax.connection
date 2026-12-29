@@ -99,3 +99,22 @@ END PROCEDURE
 PROCEDURE DISK_UNLOAD unit
     DETACH DISK "DUA<$unit>:"
 END PROCEDURE
+
+
+! A probe's printer file (a probe file's PRINTER line) is what a VAX's
+! line printer writes. govax's printers print through a host command
+! (HELP CONFIGURATION KEYS, vax.printer), so there is nothing to attach:
+! the two procedures do nothing, and the file stays empty.
+
+! PRINTER_LOAD is accepted for simh's, which gives its line printer the
+! host file.
+!
+!   file   the file's host path: a probe's <$PRINTER_name>
+PROCEDURE PRINTER_LOAD file
+    NOTE "govax's printers print through the host: <$file> stays empty"
+END PROCEDURE
+
+! PRINTER_UNLOAD is accepted for simh's, which takes the file back.
+PROCEDURE PRINTER_UNLOAD
+    NOTE "govax's printers print through the host: nothing to close"
+END PROCEDURE

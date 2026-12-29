@@ -33,6 +33,7 @@ import (
 //	    LOAD LABELLED ON "MUA1:" LOCKED   (write-locked)
 //	    DISK SOURCE BLOCKS 2400 AS "vax/source.dsk" (a blank disk of 2400 blocks)
 //	    DISK RESTORED FROM "image.dsk"    (a working copy of a fixture)
+//	    PRINTER PAGES AS "vax/pages.lpt"  (what the VAX's printer was sent)
 //	END PROBE
 //
 // A TAPE is a reel the run gives VMS (Phase 197): a host file in the
@@ -54,6 +55,15 @@ import (
 // names its host path as <$DISK_name>, and puts it in a drive with the
 // connection's DISK_LOAD procedure and takes it out with DISK_UNLOAD:
 // simh's ATTACH at sim>, govax's ATTACH DISK.
+//
+// A PRINTER is a host file that the VAX's line printer writes (Phase
+// 211): every byte that VMS sends the printer, which no terminal shows.
+// The run makes it empty before it starts and copies it to AS
+// afterwards, as a TAPE. A script names its host path as
+// <$PRINTER_name>, and gives it to the printer with the connection's
+// PRINTER_LOAD procedure and takes it back with PRINTER_UNLOAD: simh's
+// ATTACH LPT at sim>. govax's printers print through a host command, so
+// its connection's procedures do nothing and the file stays empty.
 //
 // The probe's name is its directory's, as a connection's is its file's.
 // Host paths are from the probe's directory. A SEND or FETCH marked
@@ -96,6 +106,32 @@ type Probe struct {
 
 	// Disks are the disks the run makes.
 	Disks []ProbeDisk
+
+	// Printers are the host files the VAX's printer writes.
+	Printers []ProbePrinter
+}
+
+// A ProbePrinter is one PRINTER: a host file that the VAX's printer
+// writes, named in capitals. As is where it is copied to after the run,
+// and Work the file itself, in LoadOptions.TapeDir, empty when the run
+// starts.
+type ProbePrinter struct {
+	Name string
+	As   string
+	Work string
+	Line int
+}
+
+// Printer is the probe's printer file of the name given, in any case,
+// or nil.
+func (p *Probe) Printer(name string) *ProbePrinter {
+	for i := range p.Printers {
+		if strings.EqualFold(p.Printers[i].Name, name) {
+			return &p.Printers[i]
+		}
+	}
+
+	return nil
 }
 
 // A ProbeDisk is one DISK: a disk the run makes, named in capitals, as
@@ -215,7 +251,7 @@ func (p *Probe) Fetched(dir string) []string {
 }
 
 // probeWords are the lines a PROBE block may hold, for its error.
-const probeWords = "SCRIPT, SEND, FETCH, CAPTURE, ACCOUNT, TAPE, LOAD, and DISK"
+const probeWords = "SCRIPT, SEND, FETCH, CAPTURE, ACCOUNT, TAPE, LOAD, DISK, and PRINTER"
 
 // ParseProbe reads a probe file. An error is a SyntaxError at the line it
 // was found on.
@@ -383,6 +419,18 @@ func readProbe(pf ProbeFile, block []srcLine) (*Probe, error) {
 
 			p.Disks = append(p.Disks, d)
 
+		case "PRINTER":
+			pr, err := readPrinter(ln, toks)
+			if err != nil {
+				return nil, err
+			}
+
+			if o := p.Printer(pr.Name); o != nil {
+				return nil, errAt(ln, "the PROBE has a PRINTER %s already, at line %d", pr.Name, o.Line)
+			}
+
+			p.Printers = append(p.Printers, pr)
+
 		case "LOAD":
 			ld, err := readLoad(ln, toks)
 			if err != nil {
@@ -521,6 +569,18 @@ func readTape(ln srcLine, toks []lexeme) (ProbeTape, error) {
 	}
 
 	return tp, nil
+}
+
+// readPrinter reads PRINTER name AS "host".
+func readPrinter(ln srcLine, toks []lexeme) (ProbePrinter, error) {
+	const form = `PRINTER is written PRINTER name AS "host.lpt", the name letters, digits, and _`
+
+	if len(toks) != 4 || toks[1].string || !isTapeName(toks[1].text) || !isWord(toks[2], "AS") ||
+		!toks[3].string || strings.TrimSpace(toks[3].text) == "" {
+		return ProbePrinter{}, errAt(ln, form)
+	}
+
+	return ProbePrinter{Name: strings.ToUpper(toks[1].text), As: toks[3].text, Line: ln.line}, nil
 }
 
 // maxProbeDisk is the most blocks a blank probe disk may have: a million,
@@ -796,6 +856,17 @@ func LoadProbe(pf ProbeFile, opts LoadOptions) (*LoadedProbe, error) {
 				return nil, &SyntaxError{Script: pf.Name, Line: tp.Line, Reason: fmt.Sprintf("the tape %s can't be read", tp.From)}
 			}
 		}
+	}
+
+	// Each printer file likewise, in the same directory.
+	if len(p.Printers) > 0 {
+		opts.printers = map[string]string{}
+	}
+
+	for i := range p.Printers {
+		pr := &p.Printers[i]
+		pr.Work = filepath.Join(opts.TapeDir, strings.ToLower(p.Name+"-"+pr.Name)+".lpt")
+		opts.printers[pr.Name] = pr.Work
 	}
 
 	// Each disk likewise, in the same directory.

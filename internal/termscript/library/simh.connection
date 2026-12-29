@@ -236,3 +236,43 @@ PROCEDURE DISK_UNLOAD unit
     TYPE "CONTINUE"
     SYNC QUIET 1
 END PROCEDURE
+
+
+! A probe's printer file ("govax probe", a probe file's PRINTER line) is
+! what simh's line printer, LPT, writes: every byte that VMS sends
+! LPA0:, which no terminal shows. The file is empty when the run
+! starts, and simh adds to it. The printer must be enabled in simh's
+! configuration file (SET LPT ENABLED), so that VMS finds LPA0: when it
+! boots; a file that the configuration attaches to it is detached by the
+! ATTACH here.
+
+! PRINTER_LOAD gives the line printer its host file: simh's ATTACH, at
+! sim>.
+!
+!   file   the file's host path: a probe's <$PRINTER_name>
+!
+! Example:
+!   PRINTER_LOAD "<$PRINTER_PAGES>"
+PROCEDURE PRINTER_LOAD file
+    KEY CTRL/E
+    WAIT "sim> " TIMEOUT 30
+    TYPE "ATTACH LPT <$file>"
+    WAIT "sim> " TIMEOUT 30
+    TYPE "CONTINUE"
+    SYNC QUIET 1
+END PROCEDURE
+
+! PRINTER_UNLOAD takes the file back from the line printer: simh's
+! DETACH, at sim>, which closes it with everything written. The queues
+! on LPA0: should be stopped or idle first.
+!
+! Example:
+!   PRINTER_UNLOAD
+PROCEDURE PRINTER_UNLOAD
+    KEY CTRL/E
+    WAIT "sim> " TIMEOUT 30
+    TYPE "DETACH LPT"
+    WAIT "sim> " TIMEOUT 30
+    TYPE "CONTINUE"
+    SYNC QUIET 1
+END PROCEDURE

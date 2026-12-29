@@ -1,0 +1,150 @@
+! prt211.script - Phase 211's printer probe (README.md): the trailer
+! page that VMS 7.1's print symbiont writes, on forms of many widths
+! and names of many lengths, for the rule that fills its Qualifiers
+! lines. "govax probe --connection simh testdata/prt211" runs it,
+! logged in as SYSTEM.
+!
+! What the printer is sent goes to the probe's printer file, which the
+! connection's PRINTER_LOAD gives to LPA0: before the cases and
+! PRINTER_UNLOAD takes back after them. The terminal shows each case's
+! form and its job's status; the pages are in the printer file, divided
+! by the marker lines, "#### CASE id".
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+SETUP
+    PRINTER_LOAD "<$PRINTER_PAGES>"
+END SETUP
+
+CLEANUP
+    DCL "@PRT211 END" TIMEOUT 300
+    PRINTER_UNLOAD
+END CLEANUP
+
+! FORM_CASE is a case of one form and one print job on it.
+!
+!   id      the case's id
+!   name    the form's name
+!   kind    D for a form with only its width, M for one with a length
+!           of 20, four margins, and /WRAP
+!   width   the form's width
+!   job     T for PRINT/TRAILER, FT for /FLAG/TRAILER, L for
+!           /BURST/FLAG/TRAILER/HEADER/SPACE
+!   title   what the case asks
+!
+! Example:
+!   FORM_CASE N04 P211NABC M 60 FT "a form name of 8 characters at 60 columns"
+PROCEDURE FORM_CASE id name kind width job title
+    CASE <$id> "<$title>"
+        DCL "@PRT211 CASE <$id> <$name> <$kind> <$width> <$job>" TIMEOUT 300
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the printer, the queue, the file, and a form's stock"
+    DCL "@PRT211 SETUP" TIMEOUT 300
+END CASE
+
+
+! A form as testdata/prt161's P63 had, whose trailer page VMS filled as
+! govax doesn't: 60 columns, 20 lines, four margins, /WRAP, and
+! PRINT/FLAG/TRAILER. The form's name grows by a character a case, which
+! moves every break of the Qualifiers lines a column. N04's name has
+! P63's length.
+FORM_CASE N01 P211N M 60 FT "a form name of 5 characters at 60 columns, four margins"
+FORM_CASE N02 P211NA M 60 FT "a form name of 6 characters at 60 columns, four margins"
+FORM_CASE N03 P211NAB M 60 FT "a form name of 7 characters at 60 columns, four margins"
+FORM_CASE N04 P211NABC M 60 FT "a form name of 8 characters at 60 columns, four margins"
+FORM_CASE N05 P211NABCD M 60 FT "a form name of 9 characters at 60 columns, four margins"
+FORM_CASE N06 P211NABCDE M 60 FT "a form name of 10 characters at 60 columns, four margins"
+FORM_CASE N07 P211NABCDEF M 60 FT "a form name of 11 characters at 60 columns, four margins"
+FORM_CASE N08 P211NABCDEFG M 60 FT "a form name of 12 characters at 60 columns, four margins"
+FORM_CASE N09 P211NABCDEFGH M 60 FT "a form name of 13 characters at 60 columns, four margins"
+FORM_CASE N10 P211NABCDEFGHI M 60 FT "a form name of 14 characters at 60 columns, four margins"
+FORM_CASE N11 P211NABCDEFGHIJ M 60 FT "a form name of 15 characters at 60 columns, four margins"
+FORM_CASE N12 P211NABCDEFGHIJK M 60 FT "a form name of 16 characters at 60 columns, four margins"
+
+! The same at 60 columns with no margins but the default's, and
+! PRINT/TRAILER.
+FORM_CASE M01 P211M D 60 T "a form name of 5 characters at 60 columns, the default margin"
+FORM_CASE M02 P211MA D 60 T "a form name of 6 characters at 60 columns, the default margin"
+FORM_CASE M03 P211MAB D 60 T "a form name of 7 characters at 60 columns, the default margin"
+FORM_CASE M04 P211MABC D 60 T "a form name of 8 characters at 60 columns, the default margin"
+FORM_CASE M05 P211MABCD D 60 T "a form name of 9 characters at 60 columns, the default margin"
+FORM_CASE M06 P211MABCDE D 60 T "a form name of 10 characters at 60 columns, the default margin"
+FORM_CASE M07 P211MABCDEF D 60 T "a form name of 11 characters at 60 columns, the default margin"
+FORM_CASE M08 P211MABCDEFG D 60 T "a form name of 12 characters at 60 columns, the default margin"
+FORM_CASE M09 P211MABCDEFGH D 60 T "a form name of 13 characters at 60 columns, the default margin"
+FORM_CASE M10 P211MABCDEFGHI D 60 T "a form name of 14 characters at 60 columns, the default margin"
+FORM_CASE M11 P211MABCDEFGHIJ D 60 T "a form name of 15 characters at 60 columns, the default margin"
+FORM_CASE M12 P211MABCDEFGHIJK D 60 T "a form name of 16 characters at 60 columns, the default margin"
+
+! The first form again at 80 columns.
+FORM_CASE E01 P211E M 80 FT "a form name of 5 characters at 80 columns, four margins"
+FORM_CASE E02 P211EA M 80 FT "a form name of 6 characters at 80 columns, four margins"
+FORM_CASE E03 P211EAB M 80 FT "a form name of 7 characters at 80 columns, four margins"
+FORM_CASE E04 P211EABC M 80 FT "a form name of 8 characters at 80 columns, four margins"
+FORM_CASE E05 P211EABCD M 80 FT "a form name of 9 characters at 80 columns, four margins"
+FORM_CASE E06 P211EABCDE M 80 FT "a form name of 10 characters at 80 columns, four margins"
+FORM_CASE E07 P211EABCDEF M 80 FT "a form name of 11 characters at 80 columns, four margins"
+FORM_CASE E08 P211EABCDEFG M 80 FT "a form name of 12 characters at 80 columns, four margins"
+FORM_CASE E09 P211EABCDEFGH M 80 FT "a form name of 13 characters at 80 columns, four margins"
+FORM_CASE E10 P211EABCDEFGHI M 80 FT "a form name of 14 characters at 80 columns, four margins"
+FORM_CASE E11 P211EABCDEFGHIJ M 80 FT "a form name of 15 characters at 80 columns, four margins"
+FORM_CASE E12 P211EABCDEFGHIJK M 80 FT "a form name of 16 characters at 80 columns, four margins"
+
+! Widths, with a form that has only its width, and PRINT/TRAILER. The
+! Qualifiers text is 126 or 127 columns in all.
+FORM_CASE W01 P211W040 D 40 T "a form of 40 columns"
+FORM_CASE W02 P211W045 D 45 T "a form of 45 columns"
+FORM_CASE W03 P211W050 D 50 T "a form of 50 columns"
+FORM_CASE W04 P211W055 D 55 T "a form of 55 columns"
+FORM_CASE W05 P211W059 D 59 T "a form of 59 columns"
+FORM_CASE W06 P211W060 D 60 T "a form of 60 columns"
+FORM_CASE W07 P211W061 D 61 T "a form of 61 columns"
+FORM_CASE W08 P211W065 D 65 T "a form of 65 columns"
+FORM_CASE W09 P211W070 D 70 T "a form of 70 columns"
+FORM_CASE W10 P211W075 D 75 T "a form of 75 columns"
+FORM_CASE W11 P211W080 D 80 T "a form of 80 columns"
+FORM_CASE W12 P211W090 D 90 T "a form of 90 columns"
+FORM_CASE W13 P211W100 D 100 T "a form of 100 columns"
+FORM_CASE W14 P211W110 D 110 T "a form of 110 columns"
+FORM_CASE W15 P211W120 D 120 T "a form of 120 columns"
+FORM_CASE W16 P211W124 D 124 T "a form of 124 columns"
+FORM_CASE W17 P211W125 D 125 T "a form of 125 columns"
+FORM_CASE W18 P211W126 D 126 T "a form of 126 columns"
+FORM_CASE W19 P211W127 D 127 T "a form of 127 columns"
+FORM_CASE W20 P211W128 D 128 T "a form of 128 columns"
+FORM_CASE W21 P211W129 D 129 T "a form of 129 columns"
+FORM_CASE W22 P211W130 D 130 T "a form of 130 columns"
+FORM_CASE W23 P211W131 D 131 T "a form of 131 columns"
+FORM_CASE W24 P211W132 D 132 T "a form of 132 columns"
+
+! At 132 columns, PRINT/FLAG/TRAILER on the form DEFAULT made a first
+! line of 132 columns with /WIDTH=132, and VMS moved /WIDTH=132 to the
+! next line. Names of 5 to 9 characters put the text at 130 to 134.
+FORM_CASE B01 P211B D 132 FT "a form name of 5 characters at 132 columns, the default margin"
+FORM_CASE B02 P211BA D 132 FT "a form name of 6 characters at 132 columns, the default margin"
+FORM_CASE B03 P211BAB D 132 FT "a form name of 7 characters at 132 columns, the default margin"
+FORM_CASE B04 P211BABC D 132 FT "a form name of 8 characters at 132 columns, the default margin"
+FORM_CASE B05 P211BABCD D 132 FT "a form name of 9 characters at 132 columns, the default margin"
+
+! A long list of qualifiers, at five widths.
+FORM_CASE L01 P211L040 M 40 L "a long list at 40 columns"
+FORM_CASE L02 P211L060 M 60 L "a long list at 60 columns"
+FORM_CASE L03 P211L080 M 80 L "a long list at 80 columns"
+FORM_CASE L04 P211L100 M 100 L "a long list at 100 columns"
+FORM_CASE L05 P211L132 M 132 L "a long list at 132 columns"
+
+CASE Z99 "what is left: the queue's jobs and the forms"
+    DCL "SHOW QUEUE/FULL/ALL PRT211_Q"
+    DCL "SHOW QUEUE/FORM"
+END CASE

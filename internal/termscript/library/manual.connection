@@ -83,3 +83,15 @@ END PROCEDURE
 PROCEDURE DISK_UNLOAD unit
     INTERACT "Unload DUA<$unit>:, then press Ctrl/\"
 END PROCEDURE
+
+! PRINTER_LOAD asks for the line printer's output to go to a host file.
+!
+!   file   the file's host path
+PROCEDURE PRINTER_LOAD file
+    INTERACT "Send LPA0:'s output to <$file>, then press Ctrl/\"
+END PROCEDURE
+
+! PRINTER_UNLOAD asks for that file to be closed.
+PROCEDURE PRINTER_UNLOAD
+    INTERACT "Close the file that LPA0: writes, then press Ctrl/\"
+END PROCEDURE

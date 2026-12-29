@@ -1217,6 +1217,7 @@ END PROBE
 | `TAPE name [FROM "file"] [AS "file"]` | A reel the run makes for VMS: blank, or a copy of the tape image FROM names, so the image itself is never written; with AS, the reel is brought back there, as VMS left it ([Tapes](#tapes)) |
 | `LOAD name ON "MUAn:" [LOCKED]` | The reel put in a tape drive before the scripts run (write-locked, as a reel without its write ring, with LOCKED), and taken out after them |
 | `DISK name [FROM "file"] [BLOCKS n] [AS "file"]` | A disk the run makes for VMS: n blocks of zeros, or a copy of the container FROM names; with AS, it is brought back there, as VMS left it ([Disks](#disks)) |
+| `PRINTER name AS "file"` | A host file that the VAX's line printer writes: empty when the run starts, and brought back to AS after it, with every byte that VMS sent the printer ([The printer](#the-printer)) |
 
 Host paths are from the probe's directory, unless they are absolute or
 begin with `~`, a home directory as at a shell (`"~/reels/blank.tap"`).
@@ -1430,6 +1431,44 @@ The built-in connections:
   file's; the type is ignored.
 - `manual`: each asks you to load or unload the disk, and waits for
   Ctrl/\.
+
+### The printer
+
+What VMS sends a line printer reaches no terminal, so a capture can't
+hold it. A probe that needs a printer's pages, say a print symbiont's
+flag and trailer pages, names a host file for them in a PRINTER line.
+The run makes the file beside the reels, `exchange/PROBE-NAME.lpt`,
+empty. After the run, it is copied to AS and deleted.
+
+```text
+PROBE prt211
+    PRINTER pages AS "vax/prt211.lpt"
+END PROBE
+```
+
+A script names the file's host path as `<$PRINTER_name>`, and gives it
+to the printer with two procedures of the connection's, called at DCL's
+prompt:
+
+| Procedure | What it does |
+| --------- | ------------ |
+| `PRINTER_LOAD file` | Gives the line printer LPA0: the host file `file`. Everything that VMS sends the printer is added to it |
+| `PRINTER_UNLOAD` | Takes the file back, closing it. The queues on the printer should be idle first |
+
+The built-in connections:
+
+- `simh`: Ctrl/E stops the VAX at `sim>`, then `ATTACH LPT file`, or
+  `DETACH LPT`, then `CONTINUE`. simh's LPT is VMS's LPA0:. The printer
+  must be enabled in simh's configuration file, so that VMS finds it
+  when it boots.
+- `govax`: both do nothing but note it. govax's printers print through
+  a host command, so the file stays empty.
+- `manual`: each asks you to attach or close the file, and waits for
+  Ctrl/\.
+
+The file holds the pages of every job, one after another. A probe
+divides them by printing a marker job before each case, one line that
+names the case, with no flag page, trailer page, or form feed.
 
 ### Options, and several probes
 

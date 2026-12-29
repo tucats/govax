@@ -1,0 +1,15 @@
+! prt211.probe: Phase 211's printer probe (README.md), the trailer page
+! that VMS's print symbiont writes on forms of many widths and names of
+! many lengths, for the rule that fills its Qualifiers lines. "govax
+! probe" sends PRT211.COM to the probe's directory on the exchange
+! volume, gives the VAX's line printer an empty host file, runs
+! prt211.script, and brings the file back as vax/prt211.lpt.
+!
+!     govax probe testdata/prt211
+PROBE prt211
+    SCRIPT "prt211.script"
+    SEND "prt211.com"
+    PRINTER pages AS "vax/prt211.lpt"
+    CAPTURE "vax/prt211.capture"
+    ACCOUNT SYSTEM
+END PROBE
