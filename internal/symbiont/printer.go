@@ -111,7 +111,7 @@ func (p *Printer) Print(j *Job) (pieces []Piece, failed error) {
 		form := j.Form
 
 		return &pageText{
-			width: form.Width, lines: form.Length - form.Top - form.Bottom,
+			width: form.Width, length: form.Length,
 			digit: digit, banner: cutBanner(p.Banner), short: cutBanner(p.ShortBanner), device: p.Device.Name,
 			job: j, queue: &p.Queue, start: j.Started, end: j.End,
 			file: fileAt(j, file),

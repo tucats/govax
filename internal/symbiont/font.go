@@ -4,14 +4,16 @@ import "strings"
 
 // The block font of the flag and trailer pages: each character is drawn
 // five columns wide and seven rows tall with the character itself, the
-// way VMS 7.1's symbiont drew the user, file, and job names (the probe's
-// printer output, testdata/prt161/vax). Characters sit in cells seven
-// columns wide, two blanks between them. At double size each column and
-// each row is printed twice: a cell twelve columns wide, fourteen rows.
+// way VMS 7.1's symbiont drew the user, file, and job names (the probes'
+// printer output, testdata/prt161/vax and testdata/prt211b/vax).
+// Characters sit in cells seven columns wide, two blanks between them. At
+// double size each column and each row is printed twice: a cell twelve
+// columns wide, fourteen rows.
 //
-// The glyphs VMS printed in the probe are its own (the letters A B D E F
-// I J K L M N O P R S T X Y, the digits, '.', ';', and '_'); the rest are
-// govax's, drawn in the same style.
+// The glyphs that VMS printed in the probes are its own: every letter,
+// the digits, '.', ';', '_', '-', and '$', which are the characters that
+// a file's name can have. The rest (',', ':', '[', ']') are govax's,
+// drawn in the same style.
 
 const (
 	glyphWidth  = 5
@@ -24,11 +26,11 @@ const (
 var glyphs = map[byte][glyphHeight]string{
 	'A': {" ### ", "#   #", "#   #", "#   #", "#####", "#   #", "#   #"},
 	'B': {"#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### "},
-	'C': {" ### ", "#   #", "#    ", "#    ", "#    ", "#   #", " ### "},
+	'C': {" ####", "#    ", "#    ", "#    ", "#    ", "#    ", " ####"},
 	'D': {"#### ", "#   #", "#   #", "#   #", "#   #", "#   #", "#### "},
 	'E': {"#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#####"},
 	'F': {"#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#    "},
-	'G': {" ### ", "#   #", "#    ", "#  ##", "#   #", "#   #", " ### "},
+	'G': {" ####", "#    ", "#    ", "#    ", "# ###", "#   #", " ### "},
 	'H': {"#   #", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"},
 	'I': {" ### ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### "},
 	'J': {"    #", "    #", "    #", "    #", "#   #", "#   #", " ### "},
@@ -42,7 +44,7 @@ var glyphs = map[byte][glyphHeight]string{
 	'R': {"#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"},
 	'S': {" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "},
 	'T': {"#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "},
-	'U': {"#   #", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "},
+	'U': {"#   #", "#   #", "#   #", "#   #", "#   #", "#   #", "#####"},
 	'V': {"#   #", "#   #", "#   #", "#   #", "#   #", " # # ", "  #  "},
 	'W': {"#   #", "#   #", "#   #", "#   #", "# # #", "## ##", "#   #"},
 	'X': {"#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"},

@@ -125,13 +125,47 @@ The dry run found one gap. govax's SHOW QUEUE had no `/OUTPUT`, which
 Z99 uses. It has `/OUTPUT[=file]` and `/NOOUTPUT` now, and its file's
 lines wrap at 132 columns, which is the answer that Z99 asks VMS for.
 
+## The run at the VAX (2026-12-29)
+
+All 106 cases passed, on VMS 7.1 under simh. The terminal's side
+matches govax in every case. The pages differed in 48 of the 104 jobs,
+and govax's symbiont follows VMS in each now but one. The answers, by
+the table's questions:
+
+| Cases | VMS 7.1's answer |
+| ----- | ---------------- |
+| T01 to T34 | The trailer page shows `2 * (width / 14)` characters of the name at all 34 widths, as govax did. The shorter banner is for 51 columns and less. From 52 to 55 columns the full banner is cut, at 56 it is whole with no blanks, and the blanks beside it come one at a time: after it at 57, on both sides at 58 |
+| G01 to G04 | The name, type, and version are one row wherever the count holds the name with its type: at 98 and 102 columns too, where the row's 103 columns are cut at the form's right edge |
+| F01 to F13 | The flag page has the name, type, and version in one row of ordinary letters where the form is wide enough for the whole row (120 columns for `ABCDEFGHIJ.TXT;1`). Otherwise it has the name in one row and `.TXT;1` in the next, one blank line between. A name too wide for the form begins at the left edge and is cut at the right one, through a letter if the edge falls there: 26 letters show eleven and part of the twelfth at 80 columns |
+| P01 to P16 | A separation page is a whole number of the form's pages less six lines, and never less than 34 lines: forms of 16 and 18 lines have pages of 42 and 48 lines, which are three of the form's pages, and forms of 30 and 36 lines have two. With the lines that are left between the user's name and the paragraphs, a flag page at 80 columns has nothing of the file's name (8 lines), one row (14 and 16 lines), two rows (22 to 36 lines), or three, the name, `.TXT`, and `;1` (40 lines). At 132 columns it has the one row with all three, or the double-size name and type on a form of 36 lines, whose page is 66 lines |
+| B01 to B20 | The bars are `(width - 18) / 9` "OpenVMS"s at every multiple of nine. The `/HEADER` line's time needs two blanks on either side: it is there from 66 columns and not at 64, for a name of 35 characters |
+| H01 to H04 | A name that would reach the page's number is written without its device, and one that would reach it even so without its directory: `ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT;1` at 45 columns. The name without its device was used at 45 columns for a name that would have touched the number |
+| J01 to J07 | "END OF JOB" at 120 columns and more, "EOJ" at 100 and less. The flag page's user name is in ordinary letters at 60 and 40 columns, and the job's number is `184` alone at 40. The trailer page has `JOB 190` beside the operator's box at 100 columns, `188` alone beside it at 80, and the box alone at 60 and 40 |
+| J08, J09 | The flag page has no job number: its seven rows would fit in the nine and ten free lines, and VMS left it out. J09's trailer page has the box and no number. J08's has neither above the paragraph, and VMS wrote the number over the paragraph and the border |
+| J10, J11 | The burst page is the flag page twice, as a file's is |
+| C01, C02 | C, G, and U weren't as VMS draws them, and are corrected. H, Q, V, W, Z, the digits, and `.`, `;`, `_`, `-`, and `$` were right |
+| Z99 | The file's lines are longer than 80 columns: a display that goes to a file doesn't wrap at the terminal's width |
+
+One paragraph showed a rule that no case asked for. T10's file
+paragraph, at 54 columns, has `TXT;1(13,1,0)` with no blank between,
+and two blanks after `IS A 1`. The symbiont first breaks a paragraph at
+its blanks, and a line there doesn't begin with a blank: the line after
+the file's name, which was cut at 54 columns, was moved left over the
+blank that began it. When the breaking took too many lines, the text
+was cut every 54 columns as that had left it.
+
 ## The oracles
 
 `TestPrt211bOracle` (`internal/multitest`) holds govax to the terminal's
-side of the capture. Until `vax/prt211b.capture` is here, it runs the
-probe at govax and skips.
+side of the capture, with no case listed as differing. Z99's listing is
+typed at a terminal of 80 columns, which wraps its lines, so the oracle
+joins each wrapped line before it compares.
 
-The pages are the symbiont's own test's, as `prt211`'s are
-(`internal/symbiont`'s `TestSymbiontPrt211`): it prints each case's job
-and compares the bytes with `vax/prt211b.lpt`'s. That test is written
-when the file comes back.
+The pages are the symbiont's own test's, as `prt211`'s are:
+`internal/symbiont`'s `TestSymbiontPrt211b` prints each case's job and
+compares the bytes with `vax/prt211b.lpt`'s. One case is listed as
+differing, J08: govax leaves out the job's number that VMS wrote over
+the trailer page's paragraph, which looks to be a defect of VMS's
+symbiont. The test holds J08's pages to VMS's up to that paragraph.
+`GOVAX_PRT211_PAGES=DIR` leaves each case's two streams in a directory,
+`ID.vms` and `ID.govax`.

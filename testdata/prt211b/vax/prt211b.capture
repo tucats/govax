@@ -1,0 +1,2189 @@
+# probe testdata/prt211b/prt211b.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/prt211b.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/prt211b.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 29-DEC-2026 13:12:03.86
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.56  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.56  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.56  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;51<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.56  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;51
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.61  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.62  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.62  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.62  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.63  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.65  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:12:06.66  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               29-DEC-2026 13:12:06.66
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 29-DEC-2026 13:12:06.68
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     615
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4505         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.16   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.84<CR>
+# simh.connection:27 SYNC QUIET 2
+# prt211b.probe:1 LOGIN SYSTEM
+# prt211b.probe:1.2 LOGIN_DIALOG SYSTEM
+# prt211b.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# prt211b.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# prt211b.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# prt211b.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# prt211b.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 29-DEC-2026 12:43
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# prt211b.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# prt211b.probe:1.2.7 WHEN "<NUL>"
+# prt211b.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/prt211b.dsk"
+# prt211b.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# prt211b.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# prt211b.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# prt211b.probe:2.2.2 WHEN "<NUL>$ "
+# prt211b.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# prt211b.probe:4 PROBE_DIRECTORY "DUA1:[PRT211B]"
+# prt211b.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[PRT211B]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[PRT211B]
+# prt211b.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# prt211b.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# prt211b.probe:4.2.2 WHEN "<NUL>$ "
+# prt211b.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# prt211b.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[PRT211B]"
+|
+: <CR><NUL>$<SP>
+# prt211b.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# prt211b.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/prt211b/prt211b.script started
+# 13 SET SIZE 80 24
+# 14 SET TIMEOUT 60
+# 15 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 22 SETUP
+# 23 PRINTER_LOAD "/Users/tom/.govax/default_root/exchange/prt211b-pages.lpt"
+# 23.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 23.2 WAIT "sim> " TIMEOUT 30
+# 23.3 TYPE "ATTACH LPT /Users/tom/.govax/default_root/exchange/prt211b-pages.lpt"
+| ATTACH LPT /Users/tom/.govax/default_root/exchange/prt211b-pages.lpt
+: sim><SP>
+# 23.4 WAIT "sim> " TIMEOUT 30
+# 23.5 TYPE "CONTINUE"
+| CONTINUE
+# 23.6 SYNC QUIET 1
+# 24 END SETUP
+# 47 CASE S00 "the starting point: the printer and the queue"
+# 48 DCL "@PRT211B SETUP" TIMEOUT 300
+# 48.1 TYPE "@PRT211B SETUP"
+| @PRT211B SETUP
+| <CR>V7.1     SIMVAX
+| SYSTEM       [SYSTEM]
+|   DUA1:[PRT211B]
+| Queue manager SYS$QUEUE_MANAGER, running, on SIMVAX::
+|
+| Printer LPA0:, device type LP11, is online, record-oriented device, carriage
+|     control.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot              S:RWPL,O:RWPL,G,W
+|     Reference count                0    Default buffer size                 132
+|     Page width                   132    Page Length                          66
+|     No Carriage_return<HT>Formfeed<HT>Uppercase
+|     No Passall<HT><HT>No Wrap<HT><HT>No Printall
+|     No Fallback<HT><HT>No Tab<HT><HT>Truncate
+|
+|   $STATUS == "%X10040001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 48.2 SYNC "<NUL>$ " TIMEOUT 300
+# 49 END CASE S00 passed
+# 52 PAGE_CASE T01 40 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 40 columns"
+# 52.1 CASE T01 "a file name of 26 characters on a trailer page at 40 columns"
+# 52.2 DCL "@PRT211B CASE T01 40 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 52.2.1 TYPE "@PRT211B CASE T01 40 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T01 40 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T01 form P211T01 width 40 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T01 (stock=DEFAULT)                2201   P211T01
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=40
+| Job T01 (queue PRT211_Q, entry 2) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 52.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 52.3 END CASE T01 passed
+# 53 PAGE_CASE T02 41 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 41 columns"
+# 53.1 CASE T02 "a file name of 26 characters on a trailer page at 41 columns"
+# 53.2 DCL "@PRT211B CASE T02 41 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 53.2.1 TYPE "@PRT211B CASE T02 41 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T02 41 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T02 form P211T02 width 41 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T02 (stock=DEFAULT)                2202   P211T02
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=41
+| Job T02 (queue PRT211_Q, entry 4) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 53.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 53.3 END CASE T02 passed
+# 54 PAGE_CASE T03 42 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 42 columns"
+# 54.1 CASE T03 "a file name of 26 characters on a trailer page at 42 columns"
+# 54.2 DCL "@PRT211B CASE T03 42 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 54.2.1 TYPE "@PRT211B CASE T03 42 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T03 42 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T03 form P211T03 width 42 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T03 (stock=DEFAULT)                2203   P211T03
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=42
+| Job T03 (queue PRT211_Q, entry 6) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 54.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 54.3 END CASE T03 passed
+# 55 PAGE_CASE T04 44 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 44 columns"
+# 55.1 CASE T04 "a file name of 26 characters on a trailer page at 44 columns"
+# 55.2 DCL "@PRT211B CASE T04 44 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 55.2.1 TYPE "@PRT211B CASE T04 44 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T04 44 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T04 form P211T04 width 44 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T04 (stock=DEFAULT)                2204   P211T04
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=44
+| Job T04 (queue PRT211_Q, entry 8) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 55.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 55.3 END CASE T04 passed
+# 56 PAGE_CASE T05 45 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 45 columns"
+# 56.1 CASE T05 "a file name of 26 characters on a trailer page at 45 columns"
+# 56.2 DCL "@PRT211B CASE T05 45 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 56.2.1 TYPE "@PRT211B CASE T05 45 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T05 45 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T05 form P211T05 width 45 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T05 (stock=DEFAULT)                2205   P211T05
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=45
+| Job T05 (queue PRT211_Q, entry 10) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 56.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 56.3 END CASE T05 passed
+# 57 PAGE_CASE T06 50 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 50 columns"
+# 57.1 CASE T06 "a file name of 26 characters on a trailer page at 50 columns"
+# 57.2 DCL "@PRT211B CASE T06 50 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 57.2.1 TYPE "@PRT211B CASE T06 50 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T06 50 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T06 form P211T06 width 50 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T06 (stock=DEFAULT)                2206   P211T06
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=50
+| Job T06 (queue PRT211_Q, entry 12) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 57.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 57.3 END CASE T06 passed
+# 58 PAGE_CASE T07 51 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 51 columns"
+# 58.1 CASE T07 "a file name of 26 characters on a trailer page at 51 columns"
+# 58.2 DCL "@PRT211B CASE T07 51 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 58.2.1 TYPE "@PRT211B CASE T07 51 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T07 51 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T07 form P211T07 width 51 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T07 (stock=DEFAULT)                2207   P211T07
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=51
+| Job T07 (queue PRT211_Q, entry 14) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 58.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 58.3 END CASE T07 passed
+# 59 PAGE_CASE T08 52 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 52 columns"
+# 59.1 CASE T08 "a file name of 26 characters on a trailer page at 52 columns"
+# 59.2 DCL "@PRT211B CASE T08 52 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 59.2.1 TYPE "@PRT211B CASE T08 52 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T08 52 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T08 form P211T08 width 52 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T08 (stock=DEFAULT)                2208   P211T08
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=52
+| Job T08 (queue PRT211_Q, entry 16) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 59.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 59.3 END CASE T08 passed
+# 60 PAGE_CASE T09 53 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 53 columns"
+# 60.1 CASE T09 "a file name of 26 characters on a trailer page at 53 columns"
+# 60.2 DCL "@PRT211B CASE T09 53 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 60.2.1 TYPE "@PRT211B CASE T09 53 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T09 53 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T09 form P211T09 width 53 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T09 (stock=DEFAULT)                2209   P211T09
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=53
+| Job T09 (queue PRT211_Q, entry 18) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 60.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 60.3 END CASE T09 passed
+# 61 PAGE_CASE T10 54 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 54 columns"
+# 61.1 CASE T10 "a file name of 26 characters on a trailer page at 54 columns"
+# 61.2 DCL "@PRT211B CASE T10 54 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 61.2.1 TYPE "@PRT211B CASE T10 54 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T10 54 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T10 form P211T10 width 54 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T10 (stock=DEFAULT)                2210   P211T10
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=54
+| Job T10 (queue PRT211_Q, entry 20) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 61.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 61.3 END CASE T10 passed
+# 62 PAGE_CASE T11 55 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 55 columns"
+# 62.1 CASE T11 "a file name of 26 characters on a trailer page at 55 columns"
+# 62.2 DCL "@PRT211B CASE T11 55 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 62.2.1 TYPE "@PRT211B CASE T11 55 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T11 55 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T11 form P211T11 width 55 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T11 (stock=DEFAULT)                2211   P211T11
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=55
+| Job T11 (queue PRT211_Q, entry 22) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 62.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 62.3 END CASE T11 passed
+# 63 PAGE_CASE T12 56 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 56 columns"
+# 63.1 CASE T12 "a file name of 26 characters on a trailer page at 56 columns"
+# 63.2 DCL "@PRT211B CASE T12 56 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 63.2.1 TYPE "@PRT211B CASE T12 56 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T12 56 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T12 form P211T12 width 56 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T12 (stock=DEFAULT)                2212   P211T12
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=56
+| Job T12 (queue PRT211_Q, entry 24) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 63.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 63.3 END CASE T12 passed
+# 64 PAGE_CASE T13 57 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 57 columns"
+# 64.1 CASE T13 "a file name of 26 characters on a trailer page at 57 columns"
+# 64.2 DCL "@PRT211B CASE T13 57 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 64.2.1 TYPE "@PRT211B CASE T13 57 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T13 57 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T13 form P211T13 width 57 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T13 (stock=DEFAULT)                2213   P211T13
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=57
+| Job T13 (queue PRT211_Q, entry 26) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 64.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 64.3 END CASE T13 passed
+# 65 PAGE_CASE T14 58 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 58 columns"
+# 65.1 CASE T14 "a file name of 26 characters on a trailer page at 58 columns"
+# 65.2 DCL "@PRT211B CASE T14 58 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 65.2.1 TYPE "@PRT211B CASE T14 58 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T14 58 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T14 form P211T14 width 58 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T14 (stock=DEFAULT)                2214   P211T14
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=58
+| Job T14 (queue PRT211_Q, entry 28) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 65.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 65.3 END CASE T14 passed
+# 66 PAGE_CASE T15 59 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 59 columns"
+# 66.1 CASE T15 "a file name of 26 characters on a trailer page at 59 columns"
+# 66.2 DCL "@PRT211B CASE T15 59 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 66.2.1 TYPE "@PRT211B CASE T15 59 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T15 59 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T15 form P211T15 width 59 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T15 (stock=DEFAULT)                2215   P211T15
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=59
+| Job T15 (queue PRT211_Q, entry 30) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 66.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 66.3 END CASE T15 passed
+# 67 PAGE_CASE T16 60 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 60 columns"
+# 67.1 CASE T16 "a file name of 26 characters on a trailer page at 60 columns"
+# 67.2 DCL "@PRT211B CASE T16 60 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 67.2.1 TYPE "@PRT211B CASE T16 60 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T16 60 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T16 form P211T16 width 60 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T16 (stock=DEFAULT)                2216   P211T16
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job T16 (queue PRT211_Q, entry 32) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 67.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 67.3 END CASE T16 passed
+# 68 PAGE_CASE T17 63 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 63 columns"
+# 68.1 CASE T17 "a file name of 26 characters on a trailer page at 63 columns"
+# 68.2 DCL "@PRT211B CASE T17 63 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 68.2.1 TYPE "@PRT211B CASE T17 63 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T17 63 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T17 form P211T17 width 63 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T17 (stock=DEFAULT)                2217   P211T17
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=63
+| Job T17 (queue PRT211_Q, entry 34) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 68.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 68.3 END CASE T17 passed
+# 69 PAGE_CASE T18 69 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 69 columns"
+# 69.1 CASE T18 "a file name of 26 characters on a trailer page at 69 columns"
+# 69.2 DCL "@PRT211B CASE T18 69 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 69.2.1 TYPE "@PRT211B CASE T18 69 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T18 69 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T18 form P211T18 width 69 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T18 (stock=DEFAULT)                2218   P211T18
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=69
+| Job T18 (queue PRT211_Q, entry 36) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 69.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 69.3 END CASE T18 passed
+# 70 PAGE_CASE T19 70 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 70 columns"
+# 70.1 CASE T19 "a file name of 26 characters on a trailer page at 70 columns"
+# 70.2 DCL "@PRT211B CASE T19 70 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 70.2.1 TYPE "@PRT211B CASE T19 70 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T19 70 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T19 form P211T19 width 70 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T19 (stock=DEFAULT)                2219   P211T19
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=70
+| Job T19 (queue PRT211_Q, entry 38) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 70.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 70.3 END CASE T19 passed
+# 71 PAGE_CASE T20 71 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 71 columns"
+# 71.1 CASE T20 "a file name of 26 characters on a trailer page at 71 columns"
+# 71.2 DCL "@PRT211B CASE T20 71 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 71.2.1 TYPE "@PRT211B CASE T20 71 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T20 71 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T20 form P211T20 width 71 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T20 (stock=DEFAULT)                2220   P211T20
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=71
+| Job T20 (queue PRT211_Q, entry 40) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 71.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 71.3 END CASE T20 passed
+# 72 PAGE_CASE T21 77 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 77 columns"
+# 72.1 CASE T21 "a file name of 26 characters on a trailer page at 77 columns"
+# 72.2 DCL "@PRT211B CASE T21 77 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 72.2.1 TYPE "@PRT211B CASE T21 77 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T21 77 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T21 form P211T21 width 77 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T21 (stock=DEFAULT)                2221   P211T21
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=77
+| Job T21 (queue PRT211_Q, entry 42) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 72.3 END CASE T21 passed
+# 73 PAGE_CASE T22 80 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 80 columns"
+# 73.1 CASE T22 "a file name of 26 characters on a trailer page at 80 columns"
+# 73.2 DCL "@PRT211B CASE T22 80 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 73.2.1 TYPE "@PRT211B CASE T22 80 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T22 80 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T22 form P211T22 width 80 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T22 (stock=DEFAULT)                2222   P211T22
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job T22 (queue PRT211_Q, entry 44) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 73.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 73.3 END CASE T22 passed
+# 74 PAGE_CASE T23 83 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 83 columns"
+# 74.1 CASE T23 "a file name of 26 characters on a trailer page at 83 columns"
+# 74.2 DCL "@PRT211B CASE T23 83 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 74.2.1 TYPE "@PRT211B CASE T23 83 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T23 83 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T23 form P211T23 width 83 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T23 (stock=DEFAULT)                2223   P211T23
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=83
+| Job T23 (queue PRT211_Q, entry 46) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 74.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 74.3 END CASE T23 passed
+# 75 PAGE_CASE T24 84 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 84 columns"
+# 75.1 CASE T24 "a file name of 26 characters on a trailer page at 84 columns"
+# 75.2 DCL "@PRT211B CASE T24 84 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 75.2.1 TYPE "@PRT211B CASE T24 84 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T24 84 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T24 form P211T24 width 84 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T24 (stock=DEFAULT)                2224   P211T24
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=84
+| Job T24 (queue PRT211_Q, entry 48) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 75.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 75.3 END CASE T24 passed
+# 76 PAGE_CASE T25 85 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 85 columns"
+# 76.1 CASE T25 "a file name of 26 characters on a trailer page at 85 columns"
+# 76.2 DCL "@PRT211B CASE T25 85 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 76.2.1 TYPE "@PRT211B CASE T25 85 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T25 85 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T25 form P211T25 width 85 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T25 (stock=DEFAULT)                2225   P211T25
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=85
+| Job T25 (queue PRT211_Q, entry 50) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 76.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 76.3 END CASE T25 passed
+# 77 PAGE_CASE T26 90 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 90 columns"
+# 77.1 CASE T26 "a file name of 26 characters on a trailer page at 90 columns"
+# 77.2 DCL "@PRT211B CASE T26 90 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 77.2.1 TYPE "@PRT211B CASE T26 90 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T26 90 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T26 form P211T26 width 90 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T26 (stock=DEFAULT)                2226   P211T26
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=90
+| Job T26 (queue PRT211_Q, entry 52) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 77.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 77.3 END CASE T26 passed
+# 78 PAGE_CASE T27 97 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 97 columns"
+# 78.1 CASE T27 "a file name of 26 characters on a trailer page at 97 columns"
+# 78.2 DCL "@PRT211B CASE T27 97 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 78.2.1 TYPE "@PRT211B CASE T27 97 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T27 97 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T27 form P211T27 width 97 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T27 (stock=DEFAULT)                2227   P211T27
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=97
+| Job T27 (queue PRT211_Q, entry 54) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 78.3 END CASE T27 passed
+# 79 PAGE_CASE T28 98 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 98 columns"
+# 79.1 CASE T28 "a file name of 26 characters on a trailer page at 98 columns"
+# 79.2 DCL "@PRT211B CASE T28 98 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 79.2.1 TYPE "@PRT211B CASE T28 98 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T28 98 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T28 form P211T28 width 98 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T28 (stock=DEFAULT)                2228   P211T28
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=98
+| Job T28 (queue PRT211_Q, entry 56) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 79.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 79.3 END CASE T28 passed
+# 80 PAGE_CASE T29 100 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 100 columns"
+# 80.1 CASE T29 "a file name of 26 characters on a trailer page at 100 columns"
+# 80.2 DCL "@PRT211B CASE T29 100 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 80.2.1 TYPE "@PRT211B CASE T29 100 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T29 100 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T29 form P211T29 width 100 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T29 (stock=DEFAULT)                2229   P211T29
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=100
+| Job T29 (queue PRT211_Q, entry 58) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 80.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 80.3 END CASE T29 passed
+# 81 PAGE_CASE T30 111 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 111 columns"
+# 81.1 CASE T30 "a file name of 26 characters on a trailer page at 111 columns"
+# 81.2 DCL "@PRT211B CASE T30 111 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 81.2.1 TYPE "@PRT211B CASE T30 111 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T30 111 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T30 form P211T30 width 111 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T30 (stock=DEFAULT)                2230   P211T30
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=111
+| Job T30 (queue PRT211_Q, entry 60) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 81.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 81.3 END CASE T30 passed
+# 82 PAGE_CASE T31 112 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 112 columns"
+# 82.1 CASE T31 "a file name of 26 characters on a trailer page at 112 columns"
+# 82.2 DCL "@PRT211B CASE T31 112 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 82.2.1 TYPE "@PRT211B CASE T31 112 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T31 112 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T31 form P211T31 width 112 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T31 (stock=DEFAULT)                2231   P211T31
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=112
+| Job T31 (queue PRT211_Q, entry 62) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 82.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 82.3 END CASE T31 passed
+# 83 PAGE_CASE T32 125 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 125 columns"
+# 83.1 CASE T32 "a file name of 26 characters on a trailer page at 125 columns"
+# 83.2 DCL "@PRT211B CASE T32 125 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 83.2.1 TYPE "@PRT211B CASE T32 125 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T32 125 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T32 form P211T32 width 125 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T32 (stock=DEFAULT)                2232   P211T32
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=125
+| Job T32 (queue PRT211_Q, entry 64) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 83.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 83.3 END CASE T32 passed
+# 84 PAGE_CASE T33 126 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 126 columns"
+# 84.1 CASE T33 "a file name of 26 characters on a trailer page at 126 columns"
+# 84.2 DCL "@PRT211B CASE T33 126 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 84.2.1 TYPE "@PRT211B CASE T33 126 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T33 126 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T33 form P211T33 width 126 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T33 (stock=DEFAULT)                2233   P211T33
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=126
+| Job T33 (queue PRT211_Q, entry 66) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 84.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 84.3 END CASE T33 passed
+# 85 PAGE_CASE T34 132 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a file name of 26 characters on a trailer page at 132 columns"
+# 85.1 CASE T34 "a file name of 26 characters on a trailer page at 132 columns"
+# 85.2 DCL "@PRT211B CASE T34 132 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 85.2.1 TYPE "@PRT211B CASE T34 132 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE T34 132 66 T ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== T34 form P211T34 width 132 length 66 job T file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211T34 (stock=DEFAULT)                2234   P211T34
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job T34 (queue PRT211_Q, entry 68) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 85.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 85.3 END CASE T34 passed
+# 87 PAGE_CASE G01 98 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 98 columns"
+# 87.1 CASE G01 "a name, type, and version of 15 characters on a trailer page at 98 columns"
+# 87.2 DCL "@PRT211B CASE G01 98 66 T ABCDEFGHI.TXT" TIMEOUT 300
+# 87.2.1 TYPE "@PRT211B CASE G01 98 66 T ABCDEFGHI.TXT"
+| @PRT211B CASE G01 98 66 T ABCDEFGHI.TXT
+| <CR>== G01 form P211G01 width 98 length 66 job T file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211G01 (stock=DEFAULT)                2235   P211G01
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=98
+| Job G01 (queue PRT211_Q, entry 70) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 87.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 87.3 END CASE G01 passed
+# 88 PAGE_CASE G02 102 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 102 columns"
+# 88.1 CASE G02 "a name, type, and version of 15 characters on a trailer page at 102 columns"
+# 88.2 DCL "@PRT211B CASE G02 102 66 T ABCDEFGHI.TXT" TIMEOUT 300
+# 88.2.1 TYPE "@PRT211B CASE G02 102 66 T ABCDEFGHI.TXT"
+| @PRT211B CASE G02 102 66 T ABCDEFGHI.TXT
+| <CR>== G02 form P211G02 width 102 length 66 job T file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211G02 (stock=DEFAULT)                2236   P211G02
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=102
+| Job G02 (queue PRT211_Q, entry 72) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 88.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 88.3 END CASE G02 passed
+# 89 PAGE_CASE G03 103 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 103 columns"
+# 89.1 CASE G03 "a name, type, and version of 15 characters on a trailer page at 103 columns"
+# 89.2 DCL "@PRT211B CASE G03 103 66 T ABCDEFGHI.TXT" TIMEOUT 300
+# 89.2.1 TYPE "@PRT211B CASE G03 103 66 T ABCDEFGHI.TXT"
+| @PRT211B CASE G03 103 66 T ABCDEFGHI.TXT
+| <CR>== G03 form P211G03 width 103 length 66 job T file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211G03 (stock=DEFAULT)                2237   P211G03
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=103
+| Job G03 (queue PRT211_Q, entry 74) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 89.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 89.3 END CASE G03 passed
+# 90 PAGE_CASE G04 104 66 T ABCDEFGHI.TXT "a name, type, and version of 15 characters on a trailer page at 104 columns"
+# 90.1 CASE G04 "a name, type, and version of 15 characters on a trailer page at 104 columns"
+# 90.2 DCL "@PRT211B CASE G04 104 66 T ABCDEFGHI.TXT" TIMEOUT 300
+# 90.2.1 TYPE "@PRT211B CASE G04 104 66 T ABCDEFGHI.TXT"
+| @PRT211B CASE G04 104 66 T ABCDEFGHI.TXT
+| <CR>== G04 form P211G04 width 104 length 66 job T file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211G04 (stock=DEFAULT)                2238   P211G04
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=104
+| Job G04 (queue PRT211_Q, entry 76) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 90.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 90.3 END CASE G04 passed
+# 92 PAGE_CASE F01 40 66 FT ABCDEFGHIJ.TXT "a flag page at 40 columns, a file name of 10 characters"
+# 92.1 CASE F01 "a flag page at 40 columns, a file name of 10 characters"
+# 92.2 DCL "@PRT211B CASE F01 40 66 FT ABCDEFGHIJ.TXT" TIMEOUT 300
+# 92.2.1 TYPE "@PRT211B CASE F01 40 66 FT ABCDEFGHIJ.TXT"
+| @PRT211B CASE F01 40 66 FT ABCDEFGHIJ.TXT
+| <CR>== F01 form P211F01 width 40 length 66 job FT file ABCDEFGHIJ.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F01 (stock=DEFAULT)                2239   P211F01
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=40
+| Job F01 (queue PRT211_Q, entry 78) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 92.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 92.3 END CASE F01 passed
+# 93 PAGE_CASE F02 60 66 FT ABCDEFGHIJ.TXT "a flag page at 60 columns, a file name of 10 characters"
+# 93.1 CASE F02 "a flag page at 60 columns, a file name of 10 characters"
+# 93.2 DCL "@PRT211B CASE F02 60 66 FT ABCDEFGHIJ.TXT" TIMEOUT 300
+# 93.2.1 TYPE "@PRT211B CASE F02 60 66 FT ABCDEFGHIJ.TXT"
+| @PRT211B CASE F02 60 66 FT ABCDEFGHIJ.TXT
+| <CR>== F02 form P211F02 width 60 length 66 job FT file ABCDEFGHIJ.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F02 (stock=DEFAULT)                2240   P211F02
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job F02 (queue PRT211_Q, entry 80) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 93.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 93.3 END CASE F02 passed
+# 94 PAGE_CASE F03 80 66 FT ABCDEFGHIJ.TXT "a flag page at 80 columns, a file name of 10 characters"
+# 94.1 CASE F03 "a flag page at 80 columns, a file name of 10 characters"
+# 94.2 DCL "@PRT211B CASE F03 80 66 FT ABCDEFGHIJ.TXT" TIMEOUT 300
+# 94.2.1 TYPE "@PRT211B CASE F03 80 66 FT ABCDEFGHIJ.TXT"
+| @PRT211B CASE F03 80 66 FT ABCDEFGHIJ.TXT
+| <CR>== F03 form P211F03 width 80 length 66 job FT file ABCDEFGHIJ.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F03 (stock=DEFAULT)                2241   P211F03
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job F03 (queue PRT211_Q, entry 82) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 94.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 94.3 END CASE F03 passed
+# 95 PAGE_CASE F04 100 66 FT ABCDEFGHIJ.TXT "a flag page at 100 columns, a file name of 10 characters"
+# 95.1 CASE F04 "a flag page at 100 columns, a file name of 10 characters"
+# 95.2 DCL "@PRT211B CASE F04 100 66 FT ABCDEFGHIJ.TXT" TIMEOUT 300
+# 95.2.1 TYPE "@PRT211B CASE F04 100 66 FT ABCDEFGHIJ.TXT"
+| @PRT211B CASE F04 100 66 FT ABCDEFGHIJ.TXT
+| <CR>== F04 form P211F04 width 100 length 66 job FT file ABCDEFGHIJ.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F04 (stock=DEFAULT)                2242   P211F04
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=100
+| Job F04 (queue PRT211_Q, entry 84) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 95.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 95.3 END CASE F04 passed
+# 96 PAGE_CASE F05 120 66 FT ABCDEFGHIJ.TXT "a flag page at 120 columns, a file name of 10 characters"
+# 96.1 CASE F05 "a flag page at 120 columns, a file name of 10 characters"
+# 96.2 DCL "@PRT211B CASE F05 120 66 FT ABCDEFGHIJ.TXT" TIMEOUT 300
+# 96.2.1 TYPE "@PRT211B CASE F05 120 66 FT ABCDEFGHIJ.TXT"
+| @PRT211B CASE F05 120 66 FT ABCDEFGHIJ.TXT
+| <CR>== F05 form P211F05 width 120 length 66 job FT file ABCDEFGHIJ.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F05 (stock=DEFAULT)                2243   P211F05
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=120
+| Job F05 (queue PRT211_Q, entry 86) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 96.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 96.3 END CASE F05 passed
+# 97 PAGE_CASE F06 131 66 FT ABCDEFGHIJ.TXT "a flag page at 131 columns, a file name of 10 characters"
+# 97.1 CASE F06 "a flag page at 131 columns, a file name of 10 characters"
+# 97.2 DCL "@PRT211B CASE F06 131 66 FT ABCDEFGHIJ.TXT" TIMEOUT 300
+# 97.2.1 TYPE "@PRT211B CASE F06 131 66 FT ABCDEFGHIJ.TXT"
+| @PRT211B CASE F06 131 66 FT ABCDEFGHIJ.TXT
+| <CR>== F06 form P211F06 width 131 length 66 job FT file ABCDEFGHIJ.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F06 (stock=DEFAULT)                2244   P211F06
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=131
+| Job F06 (queue PRT211_Q, entry 88) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 97.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 97.3 END CASE F06 passed
+# 98 PAGE_CASE F07 132 66 FT ABCDEFGHIJ.TXT "a flag page at 132 columns, a file name of 10 characters"
+# 98.1 CASE F07 "a flag page at 132 columns, a file name of 10 characters"
+# 98.2 DCL "@PRT211B CASE F07 132 66 FT ABCDEFGHIJ.TXT" TIMEOUT 300
+# 98.2.1 TYPE "@PRT211B CASE F07 132 66 FT ABCDEFGHIJ.TXT"
+| @PRT211B CASE F07 132 66 FT ABCDEFGHIJ.TXT
+| <CR>== F07 form P211F07 width 132 length 66 job FT file ABCDEFGHIJ.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F07 (stock=DEFAULT)                2245   P211F07
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job F07 (queue PRT211_Q, entry 90) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 98.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 98.3 END CASE F07 passed
+# 99 PAGE_CASE F08 121 66 FT ABCDEFGHI.TXT "a flag page at 121 columns, a file name of 9 characters"
+# 99.1 CASE F08 "a flag page at 121 columns, a file name of 9 characters"
+# 99.2 DCL "@PRT211B CASE F08 121 66 FT ABCDEFGHI.TXT" TIMEOUT 300
+# 99.2.1 TYPE "@PRT211B CASE F08 121 66 FT ABCDEFGHI.TXT"
+| @PRT211B CASE F08 121 66 FT ABCDEFGHI.TXT
+| <CR>== F08 form P211F08 width 121 length 66 job FT file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F08 (stock=DEFAULT)                2246   P211F08
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=121
+| Job F08 (queue PRT211_Q, entry 92) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 99.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 99.3 END CASE F08 passed
+# 100 PAGE_CASE F09 122 66 FT ABCDEFGHI.TXT "a flag page at 122 columns, a file name of 9 characters"
+# 100.1 CASE F09 "a flag page at 122 columns, a file name of 9 characters"
+# 100.2 DCL "@PRT211B CASE F09 122 66 FT ABCDEFGHI.TXT" TIMEOUT 300
+# 100.2.1 TYPE "@PRT211B CASE F09 122 66 FT ABCDEFGHI.TXT"
+| @PRT211B CASE F09 122 66 FT ABCDEFGHI.TXT
+| <CR>== F09 form P211F09 width 122 length 66 job FT file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F09 (stock=DEFAULT)                2247   P211F09
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=122
+| Job F09 (queue PRT211_Q, entry 94) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 100.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 100.3 END CASE F09 passed
+# 101 PAGE_CASE F10 123 66 FT ABCDEFGHI.TXT "a flag page at 123 columns, a file name of 9 characters"
+# 101.1 CASE F10 "a flag page at 123 columns, a file name of 9 characters"
+# 101.2 DCL "@PRT211B CASE F10 123 66 FT ABCDEFGHI.TXT" TIMEOUT 300
+# 101.2.1 TYPE "@PRT211B CASE F10 123 66 FT ABCDEFGHI.TXT"
+| @PRT211B CASE F10 123 66 FT ABCDEFGHI.TXT
+| <CR>== F10 form P211F10 width 123 length 66 job FT file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F10 (stock=DEFAULT)                2248   P211F10
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=123
+| Job F10 (queue PRT211_Q, entry 96) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 101.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 101.3 END CASE F10 passed
+# 102 PAGE_CASE F11 132 66 FT ABCDEFGHI.TXT "a flag page at 132 columns, a file name of 9 characters"
+# 102.1 CASE F11 "a flag page at 132 columns, a file name of 9 characters"
+# 102.2 DCL "@PRT211B CASE F11 132 66 FT ABCDEFGHI.TXT" TIMEOUT 300
+# 102.2.1 TYPE "@PRT211B CASE F11 132 66 FT ABCDEFGHI.TXT"
+| @PRT211B CASE F11 132 66 FT ABCDEFGHI.TXT
+| <CR>== F11 form P211F11 width 132 length 66 job FT file ABCDEFGHI.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F11 (stock=DEFAULT)                2249   P211F11
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job F11 (queue PRT211_Q, entry 98) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 102.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 102.3 END CASE F11 passed
+# 103 PAGE_CASE F12 80 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a flag page at 80 columns, a file name of 26 characters"
+# 103.1 CASE F12 "a flag page at 80 columns, a file name of 26 characters"
+# 103.2 DCL "@PRT211B CASE F12 80 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 103.2.1 TYPE "@PRT211B CASE F12 80 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE F12 80 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== F12 form P211F12 width 80 length 66 job FT file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F12 (stock=DEFAULT)                2250   P211F12
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job F12 (queue PRT211_Q, entry 100) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 103.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 103.3 END CASE F12 passed
+# 104 PAGE_CASE F13 132 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a flag page at 132 columns, a file name of 26 characters"
+# 104.1 CASE F13 "a flag page at 132 columns, a file name of 26 characters"
+# 104.2 DCL "@PRT211B CASE F13 132 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 104.2.1 TYPE "@PRT211B CASE F13 132 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE F13 132 66 FT ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== F13 form P211F13 width 132 length 66 job FT file ABCDEFGHIJKLMNOPQRSTUVWXYZ.T
+| XT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211F13 (stock=DEFAULT)                2251   P211F13
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job F13 (queue PRT211_Q, entry 102) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 104.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 104.3 END CASE F13 passed
+# 106 PAGE_CASE P01 80 16 FT PRT211S.TXT "flag and trailer pages on a form of 16 lines, 10 to a page, at 80 columns"
+# 106.1 CASE P01 "flag and trailer pages on a form of 16 lines, 10 to a page, at 80 columns"
+# 106.2 DCL "@PRT211B CASE P01 80 16 FT PRT211S.TXT" TIMEOUT 300
+# 106.2.1 TYPE "@PRT211B CASE P01 80 16 FT PRT211S.TXT"
+| @PRT211B CASE P01 80 16 FT PRT211S.TXT
+| <CR>== P01 form P211P01 width 80 length 16 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P01 (stock=DEFAULT)                2252   P211P01
+|     /LENGTH=16 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job P01 (queue PRT211_Q, entry 104) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 106.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 106.3 END CASE P01 passed
+# 107 PAGE_CASE P02 132 16 FT PRT211S.TXT "flag and trailer pages on a form of 16 lines, 10 to a page, at 132 columns"
+# 107.1 CASE P02 "flag and trailer pages on a form of 16 lines, 10 to a page, at 132 columns"
+# 107.2 DCL "@PRT211B CASE P02 132 16 FT PRT211S.TXT" TIMEOUT 300
+# 107.2.1 TYPE "@PRT211B CASE P02 132 16 FT PRT211S.TXT"
+| @PRT211B CASE P02 132 16 FT PRT211S.TXT
+| <CR>== P02 form P211P02 width 132 length 16 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P02 (stock=DEFAULT)                2253   P211P02
+|     /LENGTH=16 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P02 (queue PRT211_Q, entry 106) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 107.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 107.3 END CASE P02 passed
+# 108 PAGE_CASE P03 80 18 FT PRT211S.TXT "flag and trailer pages on a form of 18 lines, 12 to a page, at 80 columns"
+# 108.1 CASE P03 "flag and trailer pages on a form of 18 lines, 12 to a page, at 80 columns"
+# 108.2 DCL "@PRT211B CASE P03 80 18 FT PRT211S.TXT" TIMEOUT 300
+# 108.2.1 TYPE "@PRT211B CASE P03 80 18 FT PRT211S.TXT"
+| @PRT211B CASE P03 80 18 FT PRT211S.TXT
+| <CR>== P03 form P211P03 width 80 length 18 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P03 (stock=DEFAULT)                2254   P211P03
+|     /LENGTH=18 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job P03 (queue PRT211_Q, entry 108) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 108.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 108.3 END CASE P03 passed
+# 109 PAGE_CASE P04 132 18 FT PRT211S.TXT "flag and trailer pages on a form of 18 lines, 12 to a page, at 132 columns"
+# 109.1 CASE P04 "flag and trailer pages on a form of 18 lines, 12 to a page, at 132 columns"
+# 109.2 DCL "@PRT211B CASE P04 132 18 FT PRT211S.TXT" TIMEOUT 300
+# 109.2.1 TYPE "@PRT211B CASE P04 132 18 FT PRT211S.TXT"
+| @PRT211B CASE P04 132 18 FT PRT211S.TXT
+| <CR>== P04 form P211P04 width 132 length 18 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P04 (stock=DEFAULT)                2255   P211P04
+|     /LENGTH=18 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P04 (queue PRT211_Q, entry 110) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 109.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 109.3 END CASE P04 passed
+# 110 PAGE_CASE P05 80 20 FT PRT211S.TXT "flag and trailer pages on a form of 20 lines, 14 to a page, at 80 columns"
+# 110.1 CASE P05 "flag and trailer pages on a form of 20 lines, 14 to a page, at 80 columns"
+# 110.2 DCL "@PRT211B CASE P05 80 20 FT PRT211S.TXT" TIMEOUT 300
+# 110.2.1 TYPE "@PRT211B CASE P05 80 20 FT PRT211S.TXT"
+| @PRT211B CASE P05 80 20 FT PRT211S.TXT
+| <CR>== P05 form P211P05 width 80 length 20 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P05 (stock=DEFAULT)                2256   P211P05
+|     /LENGTH=20 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job P05 (queue PRT211_Q, entry 112) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 110.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 110.3 END CASE P05 passed
+# 111 PAGE_CASE P06 132 20 FT PRT211S.TXT "flag and trailer pages on a form of 20 lines, 14 to a page, at 132 columns"
+# 111.1 CASE P06 "flag and trailer pages on a form of 20 lines, 14 to a page, at 132 columns"
+# 111.2 DCL "@PRT211B CASE P06 132 20 FT PRT211S.TXT" TIMEOUT 300
+# 111.2.1 TYPE "@PRT211B CASE P06 132 20 FT PRT211S.TXT"
+| @PRT211B CASE P06 132 20 FT PRT211S.TXT
+| <CR>== P06 form P211P06 width 132 length 20 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P06 (stock=DEFAULT)                2257   P211P06
+|     /LENGTH=20 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P06 (queue PRT211_Q, entry 114) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 111.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 111.3 END CASE P06 passed
+# 112 PAGE_CASE P07 80 30 FT PRT211S.TXT "flag and trailer pages on a form of 30 lines, 24 to a page, at 80 columns"
+# 112.1 CASE P07 "flag and trailer pages on a form of 30 lines, 24 to a page, at 80 columns"
+# 112.2 DCL "@PRT211B CASE P07 80 30 FT PRT211S.TXT" TIMEOUT 300
+# 112.2.1 TYPE "@PRT211B CASE P07 80 30 FT PRT211S.TXT"
+| @PRT211B CASE P07 80 30 FT PRT211S.TXT
+| <CR>== P07 form P211P07 width 80 length 30 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P07 (stock=DEFAULT)                2258   P211P07
+|     /LENGTH=30 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job P07 (queue PRT211_Q, entry 116) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 112.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 112.3 END CASE P07 passed
+# 113 PAGE_CASE P08 132 30 FT PRT211S.TXT "flag and trailer pages on a form of 30 lines, 24 to a page, at 132 columns"
+# 113.1 CASE P08 "flag and trailer pages on a form of 30 lines, 24 to a page, at 132 columns"
+# 113.2 DCL "@PRT211B CASE P08 132 30 FT PRT211S.TXT" TIMEOUT 300
+# 113.2.1 TYPE "@PRT211B CASE P08 132 30 FT PRT211S.TXT"
+| @PRT211B CASE P08 132 30 FT PRT211S.TXT
+| <CR>== P08 form P211P08 width 132 length 30 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P08 (stock=DEFAULT)                2259   P211P08
+|     /LENGTH=30 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P08 (queue PRT211_Q, entry 118) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 113.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 113.3 END CASE P08 passed
+# 114 PAGE_CASE P09 80 36 FT PRT211S.TXT "flag and trailer pages on a form of 36 lines, 30 to a page, at 80 columns"
+# 114.1 CASE P09 "flag and trailer pages on a form of 36 lines, 30 to a page, at 80 columns"
+# 114.2 DCL "@PRT211B CASE P09 80 36 FT PRT211S.TXT" TIMEOUT 300
+# 114.2.1 TYPE "@PRT211B CASE P09 80 36 FT PRT211S.TXT"
+| @PRT211B CASE P09 80 36 FT PRT211S.TXT
+| <CR>== P09 form P211P09 width 80 length 36 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P09 (stock=DEFAULT)                2260   P211P09
+|     /LENGTH=36 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job P09 (queue PRT211_Q, entry 120) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 114.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 114.3 END CASE P09 passed
+# 115 PAGE_CASE P10 132 36 FT PRT211S.TXT "flag and trailer pages on a form of 36 lines, 30 to a page, at 132 columns"
+# 115.1 CASE P10 "flag and trailer pages on a form of 36 lines, 30 to a page, at 132 columns"
+# 115.2 DCL "@PRT211B CASE P10 132 36 FT PRT211S.TXT" TIMEOUT 300
+# 115.2.1 TYPE "@PRT211B CASE P10 132 36 FT PRT211S.TXT"
+| @PRT211B CASE P10 132 36 FT PRT211S.TXT
+| <CR>== P10 form P211P10 width 132 length 36 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P10 (stock=DEFAULT)                2261   P211P10
+|     /LENGTH=36 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P10 (queue PRT211_Q, entry 122) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 115.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 115.3 END CASE P10 passed
+# 116 PAGE_CASE P11 80 46 FT PRT211S.TXT "flag and trailer pages on a form of 46 lines, 40 to a page, at 80 columns"
+# 116.1 CASE P11 "flag and trailer pages on a form of 46 lines, 40 to a page, at 80 columns"
+# 116.2 DCL "@PRT211B CASE P11 80 46 FT PRT211S.TXT" TIMEOUT 300
+# 116.2.1 TYPE "@PRT211B CASE P11 80 46 FT PRT211S.TXT"
+| @PRT211B CASE P11 80 46 FT PRT211S.TXT
+| <CR>== P11 form P211P11 width 80 length 46 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P11 (stock=DEFAULT)                2262   P211P11
+|     /LENGTH=46 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job P11 (queue PRT211_Q, entry 124) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 116.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 116.3 END CASE P11 passed
+# 117 PAGE_CASE P12 132 46 FT PRT211S.TXT "flag and trailer pages on a form of 46 lines, 40 to a page, at 132 columns"
+# 117.1 CASE P12 "flag and trailer pages on a form of 46 lines, 40 to a page, at 132 columns"
+# 117.2 DCL "@PRT211B CASE P12 132 46 FT PRT211S.TXT" TIMEOUT 300
+# 117.2.1 TYPE "@PRT211B CASE P12 132 46 FT PRT211S.TXT"
+| @PRT211B CASE P12 132 46 FT PRT211S.TXT
+| <CR>== P12 form P211P12 width 132 length 46 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P12 (stock=DEFAULT)                2263   P211P12
+|     /LENGTH=46 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P12 (queue PRT211_Q, entry 126) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 117.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 117.3 END CASE P12 passed
+# 118 PAGE_CASE P13 80 56 FT PRT211S.TXT "flag and trailer pages on a form of 56 lines, 50 to a page, at 80 columns"
+# 118.1 CASE P13 "flag and trailer pages on a form of 56 lines, 50 to a page, at 80 columns"
+# 118.2 DCL "@PRT211B CASE P13 80 56 FT PRT211S.TXT" TIMEOUT 300
+# 118.2.1 TYPE "@PRT211B CASE P13 80 56 FT PRT211S.TXT"
+| @PRT211B CASE P13 80 56 FT PRT211S.TXT
+| <CR>== P13 form P211P13 width 80 length 56 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P13 (stock=DEFAULT)                2264   P211P13
+|     /LENGTH=56 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job P13 (queue PRT211_Q, entry 128) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 118.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 118.3 END CASE P13 passed
+# 119 PAGE_CASE P14 132 56 FT PRT211S.TXT "flag and trailer pages on a form of 56 lines, 50 to a page, at 132 columns"
+# 119.1 CASE P14 "flag and trailer pages on a form of 56 lines, 50 to a page, at 132 columns"
+# 119.2 DCL "@PRT211B CASE P14 132 56 FT PRT211S.TXT" TIMEOUT 300
+# 119.2.1 TYPE "@PRT211B CASE P14 132 56 FT PRT211S.TXT"
+| @PRT211B CASE P14 132 56 FT PRT211S.TXT
+| <CR>== P14 form P211P14 width 132 length 56 job FT file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P14 (stock=DEFAULT)                2265   P211P14
+|     /LENGTH=56 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P14 (queue PRT211_Q, entry 130) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 119.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 119.3 END CASE P14 passed
+# 120 PAGE_CASE P15 132 30 L PRT211S.TXT "a burst page on a form of 30 lines at 132 columns"
+# 120.1 CASE P15 "a burst page on a form of 30 lines at 132 columns"
+# 120.2 DCL "@PRT211B CASE P15 132 30 L PRT211S.TXT" TIMEOUT 300
+# 120.2.1 TYPE "@PRT211B CASE P15 132 30 L PRT211S.TXT"
+| @PRT211B CASE P15 132 30 L PRT211S.TXT
+| <CR>== P15 form P211P15 width 132 length 30 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P15 (stock=DEFAULT)                2266   P211P15
+|     /LENGTH=30 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P15 (queue PRT211_Q, entry 132) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 120.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 120.3 END CASE P15 passed
+# 121 PAGE_CASE P16 132 46 L PRT211S.TXT "a burst page on a form of 46 lines at 132 columns"
+# 121.1 CASE P16 "a burst page on a form of 46 lines at 132 columns"
+# 121.2 DCL "@PRT211B CASE P16 132 46 L PRT211S.TXT" TIMEOUT 300
+# 121.2.1 TYPE "@PRT211B CASE P16 132 46 L PRT211S.TXT"
+| @PRT211B CASE P16 132 46 L PRT211S.TXT
+| <CR>== P16 form P211P16 width 132 length 46 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211P16 (stock=DEFAULT)                2267   P211P16
+|     /LENGTH=46 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job P16 (queue PRT211_Q, entry 134) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 121.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 121.3 END CASE P16 passed
+# 123 PAGE_CASE B01 43 66 L PRT211S.TXT "a burst page's bars and a heading at 43 columns"
+# 123.1 CASE B01 "a burst page's bars and a heading at 43 columns"
+# 123.2 DCL "@PRT211B CASE B01 43 66 L PRT211S.TXT" TIMEOUT 300
+# 123.2.1 TYPE "@PRT211B CASE B01 43 66 L PRT211S.TXT"
+| @PRT211B CASE B01 43 66 L PRT211S.TXT
+| <CR>== B01 form P211B01 width 43 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B01 (stock=DEFAULT)                2268   P211B01
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=43
+| Job B01 (queue PRT211_Q, entry 136) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 123.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 123.3 END CASE B01 passed
+# 124 PAGE_CASE B02 44 66 L PRT211S.TXT "a burst page's bars and a heading at 44 columns"
+# 124.1 CASE B02 "a burst page's bars and a heading at 44 columns"
+# 124.2 DCL "@PRT211B CASE B02 44 66 L PRT211S.TXT" TIMEOUT 300
+# 124.2.1 TYPE "@PRT211B CASE B02 44 66 L PRT211S.TXT"
+| @PRT211B CASE B02 44 66 L PRT211S.TXT
+| <CR>== B02 form P211B02 width 44 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B02 (stock=DEFAULT)                2269   P211B02
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=44
+| Job B02 (queue PRT211_Q, entry 138) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 124.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 124.3 END CASE B02 passed
+# 125 PAGE_CASE B03 45 66 L PRT211S.TXT "a burst page's bars and a heading at 45 columns"
+# 125.1 CASE B03 "a burst page's bars and a heading at 45 columns"
+# 125.2 DCL "@PRT211B CASE B03 45 66 L PRT211S.TXT" TIMEOUT 300
+# 125.2.1 TYPE "@PRT211B CASE B03 45 66 L PRT211S.TXT"
+| @PRT211B CASE B03 45 66 L PRT211S.TXT
+| <CR>== B03 form P211B03 width 45 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B03 (stock=DEFAULT)                2270   P211B03
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=45
+| Job B03 (queue PRT211_Q, entry 140) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 125.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 125.3 END CASE B03 passed
+# 126 PAGE_CASE B04 54 66 L PRT211S.TXT "a burst page's bars and a heading at 54 columns"
+# 126.1 CASE B04 "a burst page's bars and a heading at 54 columns"
+# 126.2 DCL "@PRT211B CASE B04 54 66 L PRT211S.TXT" TIMEOUT 300
+# 126.2.1 TYPE "@PRT211B CASE B04 54 66 L PRT211S.TXT"
+| @PRT211B CASE B04 54 66 L PRT211S.TXT
+| <CR>== B04 form P211B04 width 54 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B04 (stock=DEFAULT)                2271   P211B04
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=54
+| Job B04 (queue PRT211_Q, entry 142) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 126.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 126.3 END CASE B04 passed
+# 127 PAGE_CASE B05 56 66 L PRT211S.TXT "a burst page's bars and a heading at 56 columns"
+# 127.1 CASE B05 "a burst page's bars and a heading at 56 columns"
+# 127.2 DCL "@PRT211B CASE B05 56 66 L PRT211S.TXT" TIMEOUT 300
+# 127.2.1 TYPE "@PRT211B CASE B05 56 66 L PRT211S.TXT"
+| @PRT211B CASE B05 56 66 L PRT211S.TXT
+| <CR>== B05 form P211B05 width 56 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B05 (stock=DEFAULT)                2272   P211B05
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=56
+| Job B05 (queue PRT211_Q, entry 144) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 127.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 127.3 END CASE B05 passed
+# 128 PAGE_CASE B06 58 66 L PRT211S.TXT "a burst page's bars and a heading at 58 columns"
+# 128.1 CASE B06 "a burst page's bars and a heading at 58 columns"
+# 128.2 DCL "@PRT211B CASE B06 58 66 L PRT211S.TXT" TIMEOUT 300
+# 128.2.1 TYPE "@PRT211B CASE B06 58 66 L PRT211S.TXT"
+| @PRT211B CASE B06 58 66 L PRT211S.TXT
+| <CR>== B06 form P211B06 width 58 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B06 (stock=DEFAULT)                2273   P211B06
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=58
+| Job B06 (queue PRT211_Q, entry 146) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 128.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 128.3 END CASE B06 passed
+# 129 PAGE_CASE B07 61 66 L PRT211S.TXT "a burst page's bars and a heading at 61 columns"
+# 129.1 CASE B07 "a burst page's bars and a heading at 61 columns"
+# 129.2 DCL "@PRT211B CASE B07 61 66 L PRT211S.TXT" TIMEOUT 300
+# 129.2.1 TYPE "@PRT211B CASE B07 61 66 L PRT211S.TXT"
+| @PRT211B CASE B07 61 66 L PRT211S.TXT
+| <CR>== B07 form P211B07 width 61 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B07 (stock=DEFAULT)                2274   P211B07
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=61
+| Job B07 (queue PRT211_Q, entry 148) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 129.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 129.3 END CASE B07 passed
+# 130 PAGE_CASE B08 62 66 L PRT211S.TXT "a burst page's bars and a heading at 62 columns"
+# 130.1 CASE B08 "a burst page's bars and a heading at 62 columns"
+# 130.2 DCL "@PRT211B CASE B08 62 66 L PRT211S.TXT" TIMEOUT 300
+# 130.2.1 TYPE "@PRT211B CASE B08 62 66 L PRT211S.TXT"
+| @PRT211B CASE B08 62 66 L PRT211S.TXT
+| <CR>== B08 form P211B08 width 62 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B08 (stock=DEFAULT)                2275   P211B08
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=62
+| Job B08 (queue PRT211_Q, entry 150) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 130.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 130.3 END CASE B08 passed
+# 131 PAGE_CASE B09 63 66 L PRT211S.TXT "a burst page's bars and a heading at 63 columns"
+# 131.1 CASE B09 "a burst page's bars and a heading at 63 columns"
+# 131.2 DCL "@PRT211B CASE B09 63 66 L PRT211S.TXT" TIMEOUT 300
+# 131.2.1 TYPE "@PRT211B CASE B09 63 66 L PRT211S.TXT"
+| @PRT211B CASE B09 63 66 L PRT211S.TXT
+| <CR>== B09 form P211B09 width 63 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B09 (stock=DEFAULT)                2276   P211B09
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=63
+| Job B09 (queue PRT211_Q, entry 152) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 131.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 131.3 END CASE B09 passed
+# 132 PAGE_CASE B10 64 66 L PRT211S.TXT "a burst page's bars and a heading at 64 columns"
+# 132.1 CASE B10 "a burst page's bars and a heading at 64 columns"
+# 132.2 DCL "@PRT211B CASE B10 64 66 L PRT211S.TXT" TIMEOUT 300
+# 132.2.1 TYPE "@PRT211B CASE B10 64 66 L PRT211S.TXT"
+| @PRT211B CASE B10 64 66 L PRT211S.TXT
+| <CR>== B10 form P211B10 width 64 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B10 (stock=DEFAULT)                2277   P211B10
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=64
+| Job B10 (queue PRT211_Q, entry 154) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 132.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 132.3 END CASE B10 passed
+# 133 PAGE_CASE B11 66 66 L PRT211S.TXT "a burst page's bars and a heading at 66 columns"
+# 133.1 CASE B11 "a burst page's bars and a heading at 66 columns"
+# 133.2 DCL "@PRT211B CASE B11 66 66 L PRT211S.TXT" TIMEOUT 300
+# 133.2.1 TYPE "@PRT211B CASE B11 66 66 L PRT211S.TXT"
+| @PRT211B CASE B11 66 66 L PRT211S.TXT
+| <CR>== B11 form P211B11 width 66 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B11 (stock=DEFAULT)                2278   P211B11
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=66
+| Job B11 (queue PRT211_Q, entry 156) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 133.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 133.3 END CASE B11 passed
+# 134 PAGE_CASE B12 68 66 L PRT211S.TXT "a burst page's bars and a heading at 68 columns"
+# 134.1 CASE B12 "a burst page's bars and a heading at 68 columns"
+# 134.2 DCL "@PRT211B CASE B12 68 66 L PRT211S.TXT" TIMEOUT 300
+# 134.2.1 TYPE "@PRT211B CASE B12 68 66 L PRT211S.TXT"
+| @PRT211B CASE B12 68 66 L PRT211S.TXT
+| <CR>== B12 form P211B12 width 68 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B12 (stock=DEFAULT)                2279   P211B12
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=68
+| Job B12 (queue PRT211_Q, entry 158) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 134.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 134.3 END CASE B12 passed
+# 135 PAGE_CASE B13 70 66 L PRT211S.TXT "a burst page's bars and a heading at 70 columns"
+# 135.1 CASE B13 "a burst page's bars and a heading at 70 columns"
+# 135.2 DCL "@PRT211B CASE B13 70 66 L PRT211S.TXT" TIMEOUT 300
+# 135.2.1 TYPE "@PRT211B CASE B13 70 66 L PRT211S.TXT"
+| @PRT211B CASE B13 70 66 L PRT211S.TXT
+| <CR>== B13 form P211B13 width 70 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B13 (stock=DEFAULT)                2280   P211B13
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=70
+| Job B13 (queue PRT211_Q, entry 160) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 135.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 135.3 END CASE B13 passed
+# 136 PAGE_CASE B14 72 66 L PRT211S.TXT "a burst page's bars and a heading at 72 columns"
+# 136.1 CASE B14 "a burst page's bars and a heading at 72 columns"
+# 136.2 DCL "@PRT211B CASE B14 72 66 L PRT211S.TXT" TIMEOUT 300
+# 136.2.1 TYPE "@PRT211B CASE B14 72 66 L PRT211S.TXT"
+| @PRT211B CASE B14 72 66 L PRT211S.TXT
+| <CR>== B14 form P211B14 width 72 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B14 (stock=DEFAULT)                2281   P211B14
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=72
+| Job B14 (queue PRT211_Q, entry 162) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 136.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 136.3 END CASE B14 passed
+# 137 PAGE_CASE B15 81 66 L PRT211S.TXT "a burst page's bars and a heading at 81 columns"
+# 137.1 CASE B15 "a burst page's bars and a heading at 81 columns"
+# 137.2 DCL "@PRT211B CASE B15 81 66 L PRT211S.TXT" TIMEOUT 300
+# 137.2.1 TYPE "@PRT211B CASE B15 81 66 L PRT211S.TXT"
+| @PRT211B CASE B15 81 66 L PRT211S.TXT
+| <CR>== B15 form P211B15 width 81 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B15 (stock=DEFAULT)                2282   P211B15
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=81
+| Job B15 (queue PRT211_Q, entry 164) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 137.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 137.3 END CASE B15 passed
+# 138 PAGE_CASE B16 90 66 L PRT211S.TXT "a burst page's bars and a heading at 90 columns"
+# 138.1 CASE B16 "a burst page's bars and a heading at 90 columns"
+# 138.2 DCL "@PRT211B CASE B16 90 66 L PRT211S.TXT" TIMEOUT 300
+# 138.2.1 TYPE "@PRT211B CASE B16 90 66 L PRT211S.TXT"
+| @PRT211B CASE B16 90 66 L PRT211S.TXT
+| <CR>== B16 form P211B16 width 90 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B16 (stock=DEFAULT)                2283   P211B16
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=90
+| Job B16 (queue PRT211_Q, entry 166) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 138.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 138.3 END CASE B16 passed
+# 139 PAGE_CASE B17 99 66 L PRT211S.TXT "a burst page's bars and a heading at 99 columns"
+# 139.1 CASE B17 "a burst page's bars and a heading at 99 columns"
+# 139.2 DCL "@PRT211B CASE B17 99 66 L PRT211S.TXT" TIMEOUT 300
+# 139.2.1 TYPE "@PRT211B CASE B17 99 66 L PRT211S.TXT"
+| @PRT211B CASE B17 99 66 L PRT211S.TXT
+| <CR>== B17 form P211B17 width 99 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B17 (stock=DEFAULT)                2284   P211B17
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=99
+| Job B17 (queue PRT211_Q, entry 168) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 139.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 139.3 END CASE B17 passed
+# 140 PAGE_CASE B18 108 66 L PRT211S.TXT "a burst page's bars and a heading at 108 columns"
+# 140.1 CASE B18 "a burst page's bars and a heading at 108 columns"
+# 140.2 DCL "@PRT211B CASE B18 108 66 L PRT211S.TXT" TIMEOUT 300
+# 140.2.1 TYPE "@PRT211B CASE B18 108 66 L PRT211S.TXT"
+| @PRT211B CASE B18 108 66 L PRT211S.TXT
+| <CR>== B18 form P211B18 width 108 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B18 (stock=DEFAULT)                2285   P211B18
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=108
+| Job B18 (queue PRT211_Q, entry 170) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 140.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 140.3 END CASE B18 passed
+# 141 PAGE_CASE B19 117 66 L PRT211S.TXT "a burst page's bars and a heading at 117 columns"
+# 141.1 CASE B19 "a burst page's bars and a heading at 117 columns"
+# 141.2 DCL "@PRT211B CASE B19 117 66 L PRT211S.TXT" TIMEOUT 300
+# 141.2.1 TYPE "@PRT211B CASE B19 117 66 L PRT211S.TXT"
+| @PRT211B CASE B19 117 66 L PRT211S.TXT
+| <CR>== B19 form P211B19 width 117 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B19 (stock=DEFAULT)                2286   P211B19
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=117
+| Job B19 (queue PRT211_Q, entry 172) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 141.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 141.3 END CASE B19 passed
+# 142 PAGE_CASE B20 126 66 L PRT211S.TXT "a burst page's bars and a heading at 126 columns"
+# 142.1 CASE B20 "a burst page's bars and a heading at 126 columns"
+# 142.2 DCL "@PRT211B CASE B20 126 66 L PRT211S.TXT" TIMEOUT 300
+# 142.2.1 TYPE "@PRT211B CASE B20 126 66 L PRT211S.TXT"
+| @PRT211B CASE B20 126 66 L PRT211S.TXT
+| <CR>== B20 form P211B20 width 126 length 66 job L file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B20 (stock=DEFAULT)                2287   P211B20
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=126
+| Job B20 (queue PRT211_Q, entry 174) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 142.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 142.3 END CASE B20 passed
+# 144 PAGE_CASE H01 45 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 45 columns"
+# 144.1 CASE H01 "a heading with a file name of 26 characters at 45 columns"
+# 144.2 DCL "@PRT211B CASE H01 45 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 144.2.1 TYPE "@PRT211B CASE H01 45 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE H01 45 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== H01 form P211H01 width 45 length 66 job L file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211H01 (stock=DEFAULT)                2288   P211H01
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=45
+| Job H01 (queue PRT211_Q, entry 176) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 144.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 144.3 END CASE H01 passed
+# 145 PAGE_CASE H02 60 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 60 columns"
+# 145.1 CASE H02 "a heading with a file name of 26 characters at 60 columns"
+# 145.2 DCL "@PRT211B CASE H02 60 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 145.2.1 TYPE "@PRT211B CASE H02 60 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE H02 60 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== H02 form P211H02 width 60 length 66 job L file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211H02 (stock=DEFAULT)                2289   P211H02
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job H02 (queue PRT211_Q, entry 178) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 145.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 145.3 END CASE H02 passed
+# 146 PAGE_CASE H03 80 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 80 columns"
+# 146.1 CASE H03 "a heading with a file name of 26 characters at 80 columns"
+# 146.2 DCL "@PRT211B CASE H03 80 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 146.2.1 TYPE "@PRT211B CASE H03 80 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE H03 80 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== H03 form P211H03 width 80 length 66 job L file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| P211H03 (stock=DEFAULT)                2290   P211H03
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job H03 (queue PRT211_Q, entry 180) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 146.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 146.3 END CASE H03 passed
+# 147 PAGE_CASE H04 132 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT "a heading with a file name of 26 characters at 132 columns"
+# 147.1 CASE H04 "a heading with a file name of 26 characters at 132 columns"
+# 147.2 DCL "@PRT211B CASE H04 132 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT" TIMEOUT 300
+# 147.2.1 TYPE "@PRT211B CASE H04 132 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT"
+| @PRT211B CASE H04 132 66 L ABCDEFGHIJKLMNOPQRSTUVWXYZ.TXT
+| <CR>== H04 form P211H04 width 132 length 66 job L file ABCDEFGHIJKLMNOPQRSTUVWXYZ.TX
+| T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211H04 (stock=DEFAULT)                2291   P211H04
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job H04 (queue PRT211_Q, entry 182) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 147.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 147.3 END CASE H04 passed
+# 149 PAGE_CASE J01 40 66 J PRT211S.TXT "the job's flag and trailer pages at 40 columns"
+# 149.1 CASE J01 "the job's flag and trailer pages at 40 columns"
+# 149.2 DCL "@PRT211B CASE J01 40 66 J PRT211S.TXT" TIMEOUT 300
+# 149.2.1 TYPE "@PRT211B CASE J01 40 66 J PRT211S.TXT"
+| @PRT211B CASE J01 40 66 J PRT211S.TXT
+| <CR>== J01 form P211J01 width 40 length 66 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J01 (stock=DEFAULT)                2292   P211J01
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=40
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J01 (queue PRT211_Q, entry 184) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J01
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 149.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 149.3 END CASE J01 passed
+# 150 PAGE_CASE J02 60 66 J PRT211S.TXT "the job's flag and trailer pages at 60 columns"
+# 150.1 CASE J02 "the job's flag and trailer pages at 60 columns"
+# 150.2 DCL "@PRT211B CASE J02 60 66 J PRT211S.TXT" TIMEOUT 300
+# 150.2.1 TYPE "@PRT211B CASE J02 60 66 J PRT211S.TXT"
+| @PRT211B CASE J02 60 66 J PRT211S.TXT
+| <CR>== J02 form P211J02 width 60 length 66 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J02 (stock=DEFAULT)                2293   P211J02
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J02 (queue PRT211_Q, entry 186) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J02
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 150.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 150.3 END CASE J02 passed
+# 151 PAGE_CASE J03 80 66 J PRT211S.TXT "the job's flag and trailer pages at 80 columns"
+# 151.1 CASE J03 "the job's flag and trailer pages at 80 columns"
+# 151.2 DCL "@PRT211B CASE J03 80 66 J PRT211S.TXT" TIMEOUT 300
+# 151.2.1 TYPE "@PRT211B CASE J03 80 66 J PRT211S.TXT"
+| @PRT211B CASE J03 80 66 J PRT211S.TXT
+| <CR>== J03 form P211J03 width 80 length 66 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J03 (stock=DEFAULT)                2294   P211J03
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J03 (queue PRT211_Q, entry 188) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J03
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 151.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 151.3 END CASE J03 passed
+# 152 PAGE_CASE J04 100 66 J PRT211S.TXT "the job's flag and trailer pages at 100 columns"
+# 152.1 CASE J04 "the job's flag and trailer pages at 100 columns"
+# 152.2 DCL "@PRT211B CASE J04 100 66 J PRT211S.TXT" TIMEOUT 300
+# 152.2.1 TYPE "@PRT211B CASE J04 100 66 J PRT211S.TXT"
+| @PRT211B CASE J04 100 66 J PRT211S.TXT
+| <CR>== J04 form P211J04 width 100 length 66 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J04 (stock=DEFAULT)                2295   P211J04
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=100
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J04 (queue PRT211_Q, entry 190) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J04
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 152.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 152.3 END CASE J04 passed
+# 153 PAGE_CASE J05 120 66 J PRT211S.TXT "the job's flag and trailer pages at 120 columns"
+# 153.1 CASE J05 "the job's flag and trailer pages at 120 columns"
+# 153.2 DCL "@PRT211B CASE J05 120 66 J PRT211S.TXT" TIMEOUT 300
+# 153.2.1 TYPE "@PRT211B CASE J05 120 66 J PRT211S.TXT"
+| @PRT211B CASE J05 120 66 J PRT211S.TXT
+| <CR>== J05 form P211J05 width 120 length 66 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J05 (stock=DEFAULT)                2296   P211J05
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=120
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J05 (queue PRT211_Q, entry 192) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J05
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 153.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 153.3 END CASE J05 passed
+# 154 PAGE_CASE J06 131 66 J PRT211S.TXT "the job's flag and trailer pages at 131 columns"
+# 154.1 CASE J06 "the job's flag and trailer pages at 131 columns"
+# 154.2 DCL "@PRT211B CASE J06 131 66 J PRT211S.TXT" TIMEOUT 300
+# 154.2.1 TYPE "@PRT211B CASE J06 131 66 J PRT211S.TXT"
+| @PRT211B CASE J06 131 66 J PRT211S.TXT
+| <CR>== J06 form P211J06 width 131 length 66 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J06 (stock=DEFAULT)                2297   P211J06
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=131
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J06 (queue PRT211_Q, entry 194) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J06
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 154.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 154.3 END CASE J06 passed
+# 155 PAGE_CASE J07 132 66 J PRT211S.TXT "the job's flag and trailer pages at 132 columns"
+# 155.1 CASE J07 "the job's flag and trailer pages at 132 columns"
+# 155.2 DCL "@PRT211B CASE J07 132 66 J PRT211S.TXT" TIMEOUT 300
+# 155.2.1 TYPE "@PRT211B CASE J07 132 66 J PRT211S.TXT"
+| @PRT211B CASE J07 132 66 J PRT211S.TXT
+| <CR>== J07 form P211J07 width 132 length 66 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J07 (stock=DEFAULT)                2298   P211J07
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J07 (queue PRT211_Q, entry 196) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J07
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 155.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 155.3 END CASE J07 passed
+# 156 PAGE_CASE J08 80 26 J PRT211S.TXT "the job's flag and trailer pages on a form of 26 lines at 80 columns"
+# 156.1 CASE J08 "the job's flag and trailer pages on a form of 26 lines at 80 columns"
+# 156.2 DCL "@PRT211B CASE J08 80 26 J PRT211S.TXT" TIMEOUT 300
+# 156.2.1 TYPE "@PRT211B CASE J08 80 26 J PRT211S.TXT"
+| @PRT211B CASE J08 80 26 J PRT211S.TXT
+| <CR>== J08 form P211J08 width 80 length 26 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J08 (stock=DEFAULT)                2299   P211J08
+|     /LENGTH=26 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J08 (queue PRT211_Q, entry 198) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J08
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 156.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 156.3 END CASE J08 passed
+# 157 PAGE_CASE J09 132 26 J PRT211S.TXT "the job's flag and trailer pages on a form of 26 lines at 132 columns"
+# 157.1 CASE J09 "the job's flag and trailer pages on a form of 26 lines at 132 columns"
+# 157.2 DCL "@PRT211B CASE J09 132 26 J PRT211S.TXT" TIMEOUT 300
+# 157.2.1 TYPE "@PRT211B CASE J09 132 26 J PRT211S.TXT"
+| @PRT211B CASE J09 132 26 J PRT211S.TXT
+| <CR>== J09 form P211J09 width 132 length 26 job J file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J09 (stock=DEFAULT)                2300   P211J09
+|     /LENGTH=26 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(FLAG,TRAILER)
+| Job J09 (queue PRT211_Q, entry 200) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J09
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 157.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 157.3 END CASE J09 passed
+# 158 PAGE_CASE J10 60 66 JB PRT211S.TXT "the job's burst and trailer pages at 60 columns"
+# 158.1 CASE J10 "the job's burst and trailer pages at 60 columns"
+# 158.2 DCL "@PRT211B CASE J10 60 66 JB PRT211S.TXT" TIMEOUT 300
+# 158.2.1 TYPE "@PRT211B CASE J10 60 66 JB PRT211S.TXT"
+| @PRT211B CASE J10 60 66 JB PRT211S.TXT
+| <CR>== J10 form P211J10 width 60 length 66 job JB file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J10 (stock=DEFAULT)                2301   P211J10
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(BURST,TRAILER)
+| Job J10 (queue PRT211_Q, entry 202) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J10
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 158.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 158.3 END CASE J10 passed
+# 159 PAGE_CASE J11 132 66 JB PRT211S.TXT "the job's burst and trailer pages at 132 columns"
+# 159.1 CASE J11 "the job's burst and trailer pages at 132 columns"
+# 159.2 DCL "@PRT211B CASE J11 132 66 JB PRT211S.TXT" TIMEOUT 300
+# 159.2.1 TYPE "@PRT211B CASE J11 132 66 JB PRT211S.TXT"
+| @PRT211B CASE J11 132 66 JB PRT211S.TXT
+| <CR>== J11 form P211J11 width 132 length 66 job JB file PRT211S.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211J11 (stock=DEFAULT)                2302   P211J11
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S) /SEPARATE=(BURST,TRAILER)
+| Job J11 (queue PRT211_Q, entry 204) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211J11
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 159.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 159.3 END CASE J11 passed
+# 161 PAGE_CASE C01 132 66 FT U$V_W-Z.CGH "block letters that no probe has printed: U, V, W, Z, C, G, H, and two marks"
+# 161.1 CASE C01 "block letters that no probe has printed: U, V, W, Z, C, G, H, and two marks"
+# 161.2 DCL "@PRT211B CASE C01 132 66 FT U$V_W-Z.CGH" TIMEOUT 300
+# 161.2.1 TYPE "@PRT211B CASE C01 132 66 FT U$V_W-Z.CGH"
+| @PRT211B CASE C01 132 66 FT U$V_W-Z.CGH
+| <CR>== C01 form P211C01 width 132 length 66 job FT file U$V_W-Z.CGH
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211C01 (stock=DEFAULT)                2303   P211C01
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job C01 (queue PRT211_Q, entry 206) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 161.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 161.3 END CASE C01 passed
+# 162 PAGE_CASE C02 132 66 FT Q0123456789.TXT "a block letter that no probe has printed, Q, with the digits"
+# 162.1 CASE C02 "a block letter that no probe has printed, Q, with the digits"
+# 162.2 DCL "@PRT211B CASE C02 132 66 FT Q0123456789.TXT" TIMEOUT 300
+# 162.2.1 TYPE "@PRT211B CASE C02 132 66 FT Q0123456789.TXT"
+| @PRT211B CASE C02 132 66 FT Q0123456789.TXT
+| <CR>== C02 form P211C02 width 132 length 66 job FT file Q0123456789.TXT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211C02 (stock=DEFAULT)                2304   P211C02
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job C02 (queue PRT211_Q, entry 208) started on PRT211_Q
+|   $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 162.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 162.3 END CASE C02 passed
+# 164 CASE Z99 "what is left: the queue's jobs and the forms, and a display in a file"
+# 165 DCL "SHOW QUEUE/FULL/ALL PRT211_Q"
+# 165.1 TYPE "SHOW QUEUE/FULL/ALL PRT211_Q"
+| SHOW QUEUE/FULL/ALL PRT211_Q
+| <CR>Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211C02
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 165.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166 DCL "SHOW QUEUE/FORM"
+# 166.1 TYPE "SHOW QUEUE/FORM"
+| SHOW QUEUE/FORM
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| DEFAULT                                   0   System-defined default
+| P211B01 (stock=DEFAULT)                2268   P211B01
+| P211B02 (stock=DEFAULT)                2269   P211B02
+| P211B03 (stock=DEFAULT)                2270   P211B03
+| P211B04 (stock=DEFAULT)                2271   P211B04
+| P211B05 (stock=DEFAULT)                2272   P211B05
+| P211B06 (stock=DEFAULT)                2273   P211B06
+| P211B07 (stock=DEFAULT)                2274   P211B07
+| P211B08 (stock=DEFAULT)                2275   P211B08
+| P211B09 (stock=DEFAULT)                2276   P211B09
+| P211B10 (stock=DEFAULT)                2277   P211B10
+| P211B11 (stock=DEFAULT)                2278   P211B11
+| P211B12 (stock=DEFAULT)                2279   P211B12
+| P211B13 (stock=DEFAULT)                2280   P211B13
+| P211B14 (stock=DEFAULT)                2281   P211B14
+| P211B15 (stock=DEFAULT)                2282   P211B15
+| P211B16 (stock=DEFAULT)                2283   P211B16
+| P211B17 (stock=DEFAULT)                2284   P211B17
+| P211B18 (stock=DEFAULT)                2285   P211B18
+| P211B19 (stock=DEFAULT)                2286   P211B19
+| P211B20 (stock=DEFAULT)                2287   P211B20
+| P211C01 (stock=DEFAULT)                2303   P211C01
+| P211C02 (stock=DEFAULT)                2304   P211C02
+| P211F01 (stock=DEFAULT)                2239   P211F01
+| P211F02 (stock=DEFAULT)                2240   P211F02
+| P211F03 (stock=DEFAULT)                2241   P211F03
+| P211F04 (stock=DEFAULT)                2242   P211F04
+| P211F05 (stock=DEFAULT)                2243   P211F05
+| P211F06 (stock=DEFAULT)                2244   P211F06
+| P211F07 (stock=DEFAULT)                2245   P211F07
+| P211F08 (stock=DEFAULT)                2246   P211F08
+| P211F09 (stock=DEFAULT)                2247   P211F09
+| P211F10 (stock=DEFAULT)                2248   P211F10
+| P211F11 (stock=DEFAULT)                2249   P211F11
+| P211F12 (stock=DEFAULT)                2250   P211F12
+| P211F13 (stock=DEFAULT)                2251   P211F13
+| P211G01 (stock=DEFAULT)                2235   P211G01
+| P211G02 (stock=DEFAULT)                2236   P211G02
+| P211G03 (stock=DEFAULT)                2237   P211G03
+| P211G04 (stock=DEFAULT)                2238   P211G04
+| P211H01 (stock=DEFAULT)                2288   P211H01
+| P211H02 (stock=DEFAULT)                2289   P211H02
+| P211H03 (stock=DEFAULT)                2290   P211H03
+| P211H04 (stock=DEFAULT)                2291   P211H04
+| P211J01 (stock=DEFAULT)                2292   P211J01
+| P211J02 (stock=DEFAULT)                2293   P211J02
+| P211J03 (stock=DEFAULT)                2294   P211J03
+| P211J04 (stock=DEFAULT)                2295   P211J04
+| P211J05 (stock=DEFAULT)                2296   P211J05
+| P211J06 (stock=DEFAULT)                2297   P211J06
+| P211J07 (stock=DEFAULT)                2298   P211J07
+| P211J08 (stock=DEFAULT)                2299   P211J08
+| P211J09 (stock=DEFAULT)                2300   P211J09
+| P211J10 (stock=DEFAULT)                2301   P211J10
+| P211J11 (stock=DEFAULT)                2302   P211J11
+| P211P01 (stock=DEFAULT)                2252   P211P01
+| P211P02 (stock=DEFAULT)                2253   P211P02
+| P211P03 (stock=DEFAULT)                2254   P211P03
+| P211P04 (stock=DEFAULT)                2255   P211P04
+| P211P05 (stock=DEFAULT)                2256   P211P05
+| P211P06 (stock=DEFAULT)                2257   P211P06
+| P211P07 (stock=DEFAULT)                2258   P211P07
+| P211P08 (stock=DEFAULT)                2259   P211P08
+| P211P09 (stock=DEFAULT)                2260   P211P09
+| P211P10 (stock=DEFAULT)                2261   P211P10
+| P211P11 (stock=DEFAULT)                2262   P211P11
+| P211P12 (stock=DEFAULT)                2263   P211P12
+| P211P13 (stock=DEFAULT)                2264   P211P13
+| P211P14 (stock=DEFAULT)                2265   P211P14
+| P211P15 (stock=DEFAULT)                2266   P211P15
+| P211P16 (stock=DEFAULT)                2267   P211P16
+| P211T01 (stock=DEFAULT)                2201   P211T01
+| P211T02 (stock=DEFAULT)                2202   P211T02
+| P211T03 (stock=DEFAULT)                2203   P211T03
+| P211T04 (stock=DEFAULT)                2204   P211T04
+| P211T05 (stock=DEFAULT)                2205   P211T05
+| P211T06 (stock=DEFAULT)                2206   P211T06
+| P211T07 (stock=DEFAULT)                2207   P211T07
+| P211T08 (stock=DEFAULT)                2208   P211T08
+| P211T09 (stock=DEFAULT)                2209   P211T09
+| P211T10 (stock=DEFAULT)                2210   P211T10
+| P211T11 (stock=DEFAULT)                2211   P211T11
+| P211T12 (stock=DEFAULT)                2212   P211T12
+| P211T13 (stock=DEFAULT)                2213   P211T13
+| P211T14 (stock=DEFAULT)                2214   P211T14
+| P211T15 (stock=DEFAULT)                2215   P211T15
+| P211T16 (stock=DEFAULT)                2216   P211T16
+| P211T17 (stock=DEFAULT)                2217   P211T17
+| P211T18 (stock=DEFAULT)                2218   P211T18
+| P211T19 (stock=DEFAULT)                2219   P211T19
+| P211T20 (stock=DEFAULT)                2220   P211T20
+| P211T21 (stock=DEFAULT)                2221   P211T21
+| P211T22 (stock=DEFAULT)                2222   P211T22
+| P211T23 (stock=DEFAULT)                2223   P211T23
+| P211T24 (stock=DEFAULT)                2224   P211T24
+| P211T25 (stock=DEFAULT)                2225   P211T25
+| P211T26 (stock=DEFAULT)                2226   P211T26
+| P211T27 (stock=DEFAULT)                2227   P211T27
+| P211T28 (stock=DEFAULT)                2228   P211T28
+| P211T29 (stock=DEFAULT)                2229   P211T29
+| P211T30 (stock=DEFAULT)                2230   P211T30
+| P211T31 (stock=DEFAULT)                2231   P211T31
+| P211T32 (stock=DEFAULT)                2232   P211T32
+| P211T33 (stock=DEFAULT)                2233   P211T33
+| P211T34 (stock=DEFAULT)                2234   P211T34
+: <CR><NUL>$<SP>
+# 166.2 SYNC "<NUL>$ " TIMEOUT 60
+# 169 DCL "SHOW QUEUE/FULL/ALL/OUTPUT=PRT211Q.LIS PRT211_Q"
+# 169.1 TYPE "SHOW QUEUE/FULL/ALL/OUTPUT=PRT211Q.LIS PRT211_Q"
+| SHOW QUEUE/FULL/ALL/OUTPUT=PRT211Q.LIS PRT211_Q
+: <CR><NUL>$<SP>
+# 169.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 DCL "TYPE PRT211Q.LIS"
+# 170.1 TYPE "TYPE PRT211Q.LIS"
+| TYPE PRT211Q.LIS
+| <CR>Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211C02 (stock=DEFA
+| ULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM] /PROTECTION=(S:M
+| ,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 170.2 SYNC "<NUL>$ " TIMEOUT 60
+# 171 END CASE Z99 passed
+# 26 CLEANUP
+# 27 DCL "@PRT211B END" TIMEOUT 300
+# 27.1 TYPE "@PRT211B END"
+| @PRT211B END
+| <CR>  deleted queue PRT211_Q
+|   deleted form P211B01
+|   deleted form P211B02
+|   deleted form P211B03
+|   deleted form P211B04
+|   deleted form P211B05
+|   deleted form P211B06
+|   deleted form P211B07
+|   deleted form P211B08
+|   deleted form P211B09
+|   deleted form P211B10
+|   deleted form P211B11
+|   deleted form P211B12
+|   deleted form P211B13
+|   deleted form P211B14
+|   deleted form P211B15
+|   deleted form P211B16
+|   deleted form P211B17
+|   deleted form P211B18
+|   deleted form P211B19
+|   deleted form P211B20
+|   deleted form P211C01
+|   deleted form P211C02
+|   deleted form P211F01
+|   deleted form P211F02
+|   deleted form P211F03
+|   deleted form P211F04
+|   deleted form P211F05
+|   deleted form P211F06
+|   deleted form P211F07
+|   deleted form P211F08
+|   deleted form P211F09
+|   deleted form P211F10
+|   deleted form P211F11
+|   deleted form P211F12
+|   deleted form P211F13
+|   deleted form P211G01
+|   deleted form P211G02
+|   deleted form P211G03
+|   deleted form P211G04
+|   deleted form P211H01
+|   deleted form P211H02
+|   deleted form P211H03
+|   deleted form P211H04
+|   deleted form P211J01
+|   deleted form P211J02
+|   deleted form P211J03
+|   deleted form P211J04
+|   deleted form P211J05
+|   deleted form P211J06
+|   deleted form P211J07
+|   deleted form P211J08
+|   deleted form P211J09
+|   deleted form P211J10
+|   deleted form P211J11
+|   deleted form P211P01
+|   deleted form P211P02
+|   deleted form P211P03
+|   deleted form P211P04
+|   deleted form P211P05
+|   deleted form P211P06
+|   deleted form P211P07
+|   deleted form P211P08
+|   deleted form P211P09
+|   deleted form P211P10
+|   deleted form P211P11
+|   deleted form P211P12
+|   deleted form P211P13
+|   deleted form P211P14
+|   deleted form P211P15
+|   deleted form P211P16
+|   deleted form P211T01
+|   deleted form P211T02
+|   deleted form P211T03
+|   deleted form P211T04
+|   deleted form P211T05
+|   deleted form P211T06
+|   deleted form P211T07
+|   deleted form P211T08
+|   deleted form P211T09
+|   deleted form P211T10
+|   deleted form P211T11
+|   deleted form P211T12
+|   deleted form P211T13
+|   deleted form P211T14
+|   deleted form P211T15
+|   deleted form P211T16
+|   deleted form P211T17
+|   deleted form P211T18
+|   deleted form P211T19
+|   deleted form P211T20
+|   deleted form P211T21
+|   deleted form P211T22
+|   deleted form P211T23
+|   deleted form P211T24
+|   deleted form P211T25
+|   deleted form P211T26
+|   deleted form P211T27
+|   deleted form P211T28
+|   deleted form P211T29
+|   deleted form P211T30
+|   deleted form P211T31
+|   deleted form P211T32
+|   deleted form P211T33
+|   deleted form P211T34
+| PRT211B END done
+: <CR><NUL>$<SP>
+# 27.2 SYNC "<NUL>$ " TIMEOUT 300
+# 28 PRINTER_UNLOAD
+# 28.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F4D (TSTL @#800053DC)
+: sim><SP>
+# 28.2 WAIT "sim> " TIMEOUT 30
+# 28.3 TYPE "DETACH LPT"
+| DETACH LPT
+: sim><SP>
+# 28.4 WAIT "sim> " TIMEOUT 30
+# 28.5 TYPE "CONTINUE"
+| CONTINUE
+# 28.6 SYNC QUIET 1
+# 29 END CLEANUP
+# prt211b.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# prt211b.probe:6 PROBE_DONE
+# prt211b.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# prt211b.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# prt211b.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# prt211b.probe:6.2.2 WHEN "<NUL>$ "
+# prt211b.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# prt211b.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# prt211b.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# prt211b.probe:6.4.2 WHEN "<NUL>$ "
+# prt211b.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# prt211b.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# prt211b.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# prt211b.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# prt211b.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# prt211b.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   13:17:10<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:17:21.66  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               29-DEC-2026 13:17:21.66
+| PID:                      00000227       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 13:17:21.76  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use c
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| onsole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/prt211b/prt211b.probe ended, 0 failures
+# 106 cases: 106 passed

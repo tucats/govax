@@ -349,38 +349,48 @@ func (p *pager) text(t []byte) {
 
 // headingFor gives the /HEADER line of each page: the file's name, the
 // time the file was last revised, and the page's number, as wide as the
-// form's text. What VMS 7.1 wrote (testdata/prt161, and testdata/prt211's
-// L cases, whose text is 33 to 125 columns wide):
+// form's text. What VMS 7.1 wrote (testdata/prt161, testdata/prt211's L
+// cases, and testdata/prt211b's B and H cases, whose text is 33 to 126
+// columns wide):
 //
 //   - The page's number is the line's last ten columns.
 //   - The time is 17 columns, with as many blanks before it as after it,
-//     between the name and the number. Where they leave it no room, at 53
-//     columns, the line has no time.
-//   - A name too long for the line is written without its device:
-//     "[PRT211]PRT211S.TXT;1" at 33 columns.
+//     between the name and the number. It has two blanks or more on
+//     either side: where they would leave it one, the line has no time.
+//   - A name that would reach the number is written without its device,
+//     "[PRT211B]PRT211S.TXT;1", and one that would reach it even so
+//     without its directory too.
 //
-// Unconfirmed: how few blanks the time may have beside it (here one on
-// either side, the odd blank after it); how close the name may come to
-// the number (here they may touch); and a name still too long without
-// its device, which here is written whole with no number.
+// Unconfirmed: a time with three blanks to share (here it is left out);
+// how close the name may come to the number (VMS left out the device of
+// a name that would touch it, and kept one nine columns short of it;
+// here one blank is enough); and a name too long without its directory,
+// which here is written whole with no number.
 func headingFor(name string, when time.Time, width int) func(int) string {
 	return func(page int) string {
 		number := fmt.Sprintf("Page %-5d", page)
 		room := width - len(number)
 
+		// The name whole, then without its device, then without its
+		// directory: the first that leaves a blank before the number.
 		shown := name
-		if at := strings.Index(shown, ":["); at >= 0 && len(shown) > room {
+
+		if at := strings.Index(shown, ":["); at >= 0 && len(shown) >= room {
 			shown = shown[at+1:]
 		}
 
-		if len(shown) > room {
+		if at := strings.IndexByte(shown, ']'); at >= 0 && len(shown) >= room {
+			shown = shown[at+1:]
+		}
+
+		if len(shown) >= room {
 			return name + strings.Repeat(" ", max(width-len(name), 0))
 		}
 
 		date := paddedDate(when)
 
 		free := room - len(shown) - len(date)
-		if free < 2 {
+		if free < 2*headingDateGap {
 			return shown + strings.Repeat(" ", room-len(shown)) + number
 		}
 
@@ -389,6 +399,9 @@ func headingFor(name string, when time.Time, width int) func(int) string {
 		return shown + strings.Repeat(" ", before) + date + strings.Repeat(" ", free-before) + number
 	}
 }
+
+// headingDateGap is the fewest blanks on either side of a heading's time.
+const headingDateGap = 2
 
 // errNoRecords is a file Open gave no reader for.
 var errNoRecords = errors.New("symbiont: no records")

@@ -1691,6 +1691,49 @@ if it describes an exception's new PSL, and for subtask 7.
   (`rms.CopyOptions.Allocation`, console's
   `TestConsoleCopy_allocation`). `TestFil211cOracle` skips until
   VMS's capture is here.
+- **2026-12-29, the third sitting: `prt211b`'s answers.** All 106
+  cases ran at the VAX. The terminal's side matches govax in every
+  case (`TestPrt211bOracle`; Z99's listing, typed at an 80-column
+  terminal, is longer than 80 columns a line on both systems, so the
+  oracle joins what the terminal wrapped). The pages are
+  `internal/symbiont`'s `TestSymbiontPrt211b`: 104 jobs printed and
+  compared with `vax/prt211b.lpt` byte for byte. Forty-eight differed at
+  first, and the symbiont follows VMS in each now but one:
+  - **The block letters.** C, G, and U weren't VMS's; the other 38
+    glyphs that the run printed were.
+  - **The border's banner.** The shorter banner is for 51 columns and
+    less, and 52 to 55 have the full banner cut.
+  - **A trailer page's file name.** govax's count, twice the
+    double-size letters that the form holds, is right at all 34
+    widths. A name with its type that the count holds is written whole
+    with its version, cut at the form's right edge.
+  - **A page's length.** A separation page is `k` of the form's pages
+    less six lines, whatever the form's margins are, and never less
+    than 34 lines: forms of 16 and 18 lines have flag pages of three
+    pages.
+  - **A flag page's file name.** Four layouts, by the form's width and
+    the lines that are free: the double-size name and type; one row of
+    the ordinary size with all of it; the name and under it the type
+    and version; or the name, the type, and the version, a row each.
+  - **The /HEADER line.** The time needs two blanks on either side. A
+    name that would touch the page's number loses its device, and one
+    still too long its directory.
+  - **The job's pages.** The user's name falls back to the ordinary
+    size, and "JOB n" to the number alone. The operator's box is alone
+    at 60 and 40 columns. "END OF JOB" is for 120 columns and more:
+    twelve columns a character, which is "END OF FILE"'s 132 too. A
+    page with fewer than eleven lines free has no number.
+  - **The paragraphs.** One paragraph (T10) showed that the text that
+    is cut every width columns is the text as the breaking at blanks
+    left it: a line that began with a blank was moved left over it.
+  - **J08**, the one difference: on a form of 80 columns and 26 lines
+    VMS wrote the job's number over the trailer page's paragraph and
+    border. govax leaves the number out (`prt211bDifferences`, which
+    holds the page to VMS's up to that line).
+
+  The bars' count, `(W−18)/9`, and `EOJ` were right as they were.
+  DEVIATIONS.md's [Phase 161] has the marks and what is unconfirmed
+  still.
 
 ## Where things stand
 
@@ -1708,15 +1751,14 @@ if it describes an exception's new PSL, and for subtask 7.
   item closes. Subtask 20, the close-out, follows the third sitting.
 - **The third sitting**, the author's, at the simh VAX, in any order,
   one at a time. `testdata/fil211b` (a directory file's blocks, and
-  each file's place in a run of files) and `testdata/pwd211` (SET
-  PASSWORD's checks with passwords that don't begin with the username)
-  were run and answered 2026-12-29. Still to run: `testdata/prt211b`,
-  the pages that tell apart the rules that `prt211` left unconfirmed,
-  about twenty-five minutes; and `testdata/fil211c`, the size of a
+  each file's place in a run of files), `testdata/pwd211` (SET
+  PASSWORD's checks with passwords that don't begin with the
+  username), and `testdata/prt211b` (the pages that tell apart the
+  rules that `prt211` left unconfirmed) were run and answered
+  2026-12-29. Still to run: `testdata/fil211c`, the size of a
   directory block's limit and the extent cache's rules for the files
   that `fil211b` didn't make.
 
-      go run ./cmd/govax probe --connection simh testdata/prt211b
       go run ./cmd/govax probe --connection simh testdata/fil211c
 
   What `fil211b` shows of directory blocks and of placement is ods2's
@@ -1729,13 +1771,16 @@ if it describes an exception's new PSL, and for subtask 7.
   alone; `$GETMSG` of
   `%X08000004`; why `testdata/priv94` found a section that
   `testdata/svc211` didn't.
-- Unconfirmed after the printing probe (subtask 18b, DEVIATIONS.md's
-  [Phase 161] marks): the count that a longer file name is cut to on a
-  trailer page; the double-size name on a flag page of less than 132
-  columns; where the shorter banner begins; a page's length on forms of
-  other than 17 and 60 lines; "END OF JOB"'s width and the job pages'
-  fitting; the queue displays' width for a file or a log.
-  `testdata/prt211b`, of the third sitting, asks each.
+- Unconfirmed after the printing probes (DEVIATIONS.md's [Phase 161]
+  marks): the free lines at which a flag page has two rows of the
+  file's name (17 to 22) and three (37 to 40); whether a separation
+  page may be 31 to 33 lines; "END OF JOB" on a form of 101 to 119
+  columns; the free lines that a job's number needs (eleven or more);
+  a /HEADER line's time with three blanks to share, and a name too long
+  without its directory; a paragraph's moved line that ends at a cut
+  word. Known to differ: `prt211b`'s J08, a job trailer page on a form
+  of 80 columns and 26 lines, where VMS wrote the job's number over the
+  paragraph.
 - Unconfirmed after the terminal probe (subtask 18b) and the password
   probe: PWDLOCKED's status; which of PWDWEAK and PWDINDIC is first; a
   shortest username for PWDWEAK; REPLY's line feed, which VMS sent

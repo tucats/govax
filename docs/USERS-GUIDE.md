@@ -10477,26 +10477,40 @@ page. A printer prints lower case only when it is set `/LOWERCASE`
 
 The flag and trailer pages fit the job's form, as they do on VMS. Each
 is as wide as the form and as long as the fewest of the form's pages
-that hold its borders and its paragraphs about the file and the job.
-The large letters and the trailer page's `Qualifiers:` lines are
-printed only where that leaves room for them:
+that hold its borders and its paragraphs about the file and the job. A
+page is never shorter than 34 lines, and it ends six lines above the
+end of the last of the form's pages that it takes. The large letters
+and the trailer page's `Qualifiers:` lines are printed only where that
+leaves room for them:
 
 - On a form of 66 lines, a page has all of them at any width. A name
   too long for the form's width is cut. At 80 columns, the trailer
   page shows `REPORT` for `REPORT.TXT;1`.
+- On a form of 66 lines and 132 columns, the flag page has the file's
+  name, and under it the type and version, in letters twice as large.
+  A narrower or shorter form has them in large letters of the ordinary
+  size. They are in one row where the form is wide enough for that
+  row. Otherwise the name is in one row and the type and version are
+  in the next.
 - On a form of 20 lines, each page is two of the form's pages. At 80
   columns the trailer page has the user name in large letters and no
   `Qualifiers:` lines. At 60 columns it has the `Qualifiers:` lines
   and no user name.
 - The trailer page says `END OF FILE` in large letters on a form of
-  132 columns or more, and `EOF` on a narrower one.
+  132 columns or more, and `EOF` on a narrower one. A job's trailer
+  page says `END OF JOB` on a form of 120 columns or more, and `EOJ`
+  on a narrower one.
+- A job's flag and trailer pages show the entry number as `JOB 184` in
+  large letters, or as `184` on a form too narrow for that. A page
+  with too few lines for the number has none.
 - A form narrower than the banner has the banner's first columns in
   its borders.
 
 With `/HEADER`, each page of the file begins with a line that has the
 file's name, the time that the file was last revised, and the page
-number. A form too narrow for all three has no time, and one narrower
-still has the file's name without its device.
+number. A form too narrow for all three has no time. One narrower
+still has the file's name without its device, and then without its
+directory.
 
 #### Forms
 

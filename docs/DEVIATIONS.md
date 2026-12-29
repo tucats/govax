@@ -4881,6 +4881,36 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     begins (51 to 54 columns) and whether the blanks go one at a time (57, 58); a page's length on
     forms of other than 17 and 60 lines; that "END OF JOB" goes by 132 columns too; the job pages'
     fitting, which is as it was.)*
+    *(Those resolved in Phase 211's third sitting by `testdata/prt211b`: 104 jobs on forms of 40 to
+    132 columns and 16 to 66 lines, which `TestSymbiontPrt211b` holds the symbiont to byte for byte,
+    all but one (J08, below). What VMS 7.1 printed, with govax's rule for each:
+    a trailer page's file name is cut to twice the double-size letters that the form holds, as
+    govax chose, and a name with its type and version that the count holds is one row, cut at the
+    form's right edge (`nameBlock`);
+    a flag page with no room for the double-size name has the name, type, and version in one row of
+    the ordinary size where the form is wide enough for all of it, and otherwise the name and under
+    it the type and version, a row each, a name too wide beginning at the left edge and cut at the
+    right; with 40 lines free the type and the version have a row each (`flagName`);
+    the shorter banner is for 51 columns and less, 52 to 55 have the banner cut, and the blanks
+    beside it go one at a time from 57 (`bannerOver`);
+    a separation page is `k` of the form's pages less six lines, whatever the form's margins, and
+    never less than 34 lines, so a 16-line form's flag page is three pages (`room`);
+    "END OF JOB" is for 120 columns and more and "EOJ" for 100 and less: a form has the long text
+    at twelve columns for each of its characters, which is "END OF FILE"'s 132 too (`endLetter`);
+    a job flag page has the user's name in letters of the ordinary size where the double size is
+    too wide, and the job's number alone where "JOB n" is too wide; a job trailer page has the
+    number alone beside the operator's box at 80 columns and the box alone at 60 and 40; a job page
+    with fewer than eleven lines free has no number (`jobFlagBody`, `jobTrailerPage`, `jobBox`).
+    The run found one more rule of the paragraphs: a line doesn't begin with a blank, and the line
+    after a word that was cut at a line's end is moved left over one, which shows when the text is
+    then cut every width columns (`wrapWords`; one paragraph, T10's).
+    **J08** is the one page that differs: on a form of 80 columns and 26 lines, VMS wrote the job's
+    number over the trailer page's paragraph and border. That looks to be VMS's defect, and govax
+    leaves the number out (`prt211bDifferences`).
+    Unconfirmed still: the free lines at which the type and the version have a row each (37 to
+    40), and at which a flag page has two rows (17 to 22); whether a separation page may be 31 to
+    33 lines; "END OF JOB" on a form of 101 to 119 columns; the free lines that a job's number
+    needs (eleven or more); a moved line that ends at a cut word.)*
   - **Unconfirmed choices in the symbiont**: a file with no carriage control printed as a
     carriage-return file; flag and trailer pages once per file of each `/JOB_COUNT` copy,
     the job's pages once around all the copies; the burst bars' count on other widths,
@@ -4894,6 +4924,15 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     between the name and the page's number in the last ten columns; a line with no room for it has
     none; a name too long is written without its device (`headingFor`). How few blanks the time may
     have beside it, and a name too long without its device, are unconfirmed.)*
+    *(The rest resolved in Phase 211's third sitting by `testdata/prt211b`. The bars are `(W−18)/9`
+    "OpenVMS"s at each of the ten multiples of nine from 45 to 126 columns. The end-of-job block's
+    short form is `EOJ`. Every letter, the digits, and `.`, `;`, `_`, `-`, and `$` have been
+    printed now: C, G, and U were not as VMS draws them and are corrected (`font.go`), and the
+    rest were right; `,`, `:`, `[`, and `]` are still govax's own. The /HEADER line: the time has
+    two blanks or more on either side (a line with room for one each has no time), a name that
+    would touch the page's number is written without its device, and a name too long even so is
+    written without its directory. A time with three blanks to share, how close a name may come to
+    the number (one to nine columns), and a name too long without its directory are unconfirmed.)*
   - **Unconfirmed choices in printing** (subtask 11, `internal/corevms/printjobs.go`): the
     symbiont reads and lays out a whole job when it starts, so STOP/QUEUE/ABORT, /REQUEUE,
     DELETE/ENTRY, and /RESET never find it between two records of a file, and the host
@@ -4955,14 +4994,16 @@ govax's Go routines have ended by then, so the caller gets what the first signal
   - **The queue displays' width** *(found and resolved in Phase 211, subtask 18b)*: SHOW QUEUE and
     SHOW ENTRY wrapped their lines at 132 columns, the width of `testdata/prt161`'s terminal.
     `testdata/prt211` ran at 80 columns, and VMS wrapped at 80: the displays wrap at the terminal's
-    width (`showQueueWidth`; 132 for a file or a log, unconfirmed). A wrapped line that fills the
+    width (`showQueueWidth`; 132 for a file or a log, which `testdata/prt211b`'s Z99 agrees with:
+    VMS's `SHOW QUEUE/OUTPUT=file` at an 80-column terminal wrote lines longer than 80). A wrapped line that fills the
     width has no blank after it. A queue's first line breaks at its last blank, which begins the
     second line (" (stock=DEFAULT)"). SHOW QUEUE/FORM/FULL's attributes wrap as a job's options do,
     indented four, and a form's title longer than 31 characters has a line of its own. Whether
     `/PROTECTION`'s list breaks after a comma, as `/SEPARATE`'s did, is unconfirmed.
 - **Status**: open: nothing. P63's Qualifiers line, the burst bars, and the /HEADER line were
   resolved in Phase 211 by `testdata/prt211`, with the mounted form and the displays' width that it
-  found. J74's expression rule was resolved in Phase 211. The Go utilities' /OUTPUT to a printer
+  found, and the pages' rules that it left unconfirmed by `testdata/prt211b`, whose J08 is a known
+  difference. J74's expression rule was resolved in Phase 211. The Go utilities' /OUTPUT to a printer
   was done in Phase 211. The rest are unconfirmed.
 
 ### [Phase 98] Batch jobs beside VMS 7.1's
