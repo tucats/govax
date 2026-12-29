@@ -418,6 +418,18 @@ func createOnVolume(ctx *Context, fabAddr uint32, fac byte, p parsedName, cif bo
 		return 0, found, false, nil, 0, 0, err
 	}
 
+	// A stream file with no carriage control is given carriage return
+	// carriage control, in the FAB and so in the new file's header
+	// (streamAttributes; VMS 7.1 had set FAB$B_RAT so when it refused a
+	// relative stream file, FOR81R's #19).
+	if with := streamAttributes(format, rat); with != rat {
+		rat = with
+
+		if err := ctx.storeByte(fabAddr+fabRAT, rat); err != nil {
+			return 0, found, false, nil, 0, 0, err
+		}
+	}
+
 	mrs, err := ctx.loadWord(fabAddr + fabMRS)
 	if err != nil {
 		return 0, found, false, nil, 0, 0, err

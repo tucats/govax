@@ -116,8 +116,19 @@ func SysPut(ctx *Context, argv []uint32) (uint32, error) {
 	// An indirect accessor's record to a VFC file takes the fixed
 	// control its record attributes call for (ppfaccess.go); anyone
 	// else's, the fixed control at RAB$L_RHB (vfcControl).
+	//
+	// A print file accessor (FAB$M_PRN) of a process-permanent file
+	// gives each record its two control bytes at RAB$L_RHB
+	// (printAccessorControl): they are the record's on a print file, and
+	// its carriage control at the terminal.
+	var control []byte
+
 	if ifi&ppfIFI != 0 {
-		record = ctx.indirectRecord(ifi, handle, record)
+		if control, err = ctx.printAccessorControl(rabAddr, ifi); err != nil {
+			return 0, err
+		}
+
+		record = ctx.indirectRecord(ifi, handle, record, control)
 	} else if record, err = ctx.vfcControl(rabAddr, handle, record); err != nil {
 		return 0, err
 	}
@@ -153,7 +164,8 @@ func SysPut(ctx *Context, argv []uint32) (uint32, error) {
 		// The terminal is written a line at a time: each SYS$PUT is
 		// one line, the record and a newline, but for FORTRAN carriage
 		// control (ftncc.go).
-		if _, err := handle.Console.Write(ctx.terminalText(ifi, record)); err != nil {
+		text, over := ctx.terminalText(ifi, record, control)
+		if _, err := writeTerminal(handle.Console, text, over); err != nil {
 			return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsDeviceError)
 		}
 

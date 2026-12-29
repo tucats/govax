@@ -50,7 +50,8 @@ func (ctx *Context) putPermanent(e *PermanentEntry, record []byte, async bool) (
 			return 0, err
 		}
 
-		if _, err := h.Console.Write(ctx.terminalText(0, record)); err != nil {
+		text, _ := ctx.terminalText(0, record, nil)
+		if _, err := h.Console.Write(text); err != nil {
 			return rmsDeviceError, nil
 		}
 

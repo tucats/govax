@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/termscript"
@@ -46,7 +47,7 @@ func TestSvc211Oracle(t *testing.T) {
 	// The rule that the T3 case's lines are read by is checked against
 	// VMS's own capture first: a rule VMS's lines don't follow is the
 	// test's mistake, not govax's.
-	if problems := svc211Times(want["T3"]); len(problems) != 0 {
+	if problems := svc211Times(want["T3"], svc211Gone(want["T3"])); len(problems) != 0 {
 		t.Fatalf("VMS's T3 doesn't follow svc211Fields: %s", strings.Join(problems, "; "))
 	}
 
@@ -79,8 +80,14 @@ func TestSvc211Oracle(t *testing.T) {
 			continue
 		}
 
+		// T3's strings that name no day that today's date can give
+		// (svc211NoSuchDay).
+		var gone map[string]bool
+
 		if id == "T3" {
-			for _, problem := range svc211Times(g) {
+			gone = svc211Gone(g)
+
+			for _, problem := range svc211Times(g, gone) {
 				t.Errorf("T3: %s", problem)
 			}
 		}
@@ -90,7 +97,7 @@ func TestSvc211Oracle(t *testing.T) {
 				continue
 			}
 
-			gl, wl := svc211Normalize(id, g[i].out), svc211Normalize(id, w[i].out)
+			gl, wl := svc211Normalize(id, g[i].out, gone), svc211Normalize(id, w[i].out, gone)
 			if slices.Equal(gl, wl) {
 				continue
 			}
@@ -151,11 +158,19 @@ var (
 //     and the text of the $ASCTIM that follows, hold the time of the
 //     run. svc211Times checks them against each system's own clock, and
 //     here they are written "<now>".
-func svc211Normalize(id string, lines []string) []string {
+//   - In T3, the lines of a string in gone are left out: on the day of
+//     the run the string names a day that no month has
+//     (svc211NoSuchDay), so govax's answer and the answer in VMS's
+//     capture, which was made on another day, can't be compared.
+func svc211Normalize(id string, lines []string, gone map[string]bool) []string {
 	out := make([]string, 0, len(lines))
 
 	// T3 begins with the $ASCTIM of the time now.
 	fromNow := id == "T3"
+
+	// left is true from the $BINTIM of a string in gone to the next
+	// $BINTIM: its line and its $ASCTIM's are left out.
+	left := false
 
 	for _, line := range lines {
 		line = svc211OpenSTV.ReplaceAllString(line, "${1}<channel>")
@@ -166,8 +181,14 @@ func svc211Normalize(id string, lines []string) []string {
 				if fromNow && m[1] == "00000001" {
 					line = fmt.Sprintf("BINTIM status %s of %s = <now>", m[1], m[2])
 				}
+
+				left = gone[m[2]]
 			} else if m := svc211Asctim.FindStringSubmatch(line); m != nil && fromNow {
 				line = fmt.Sprintf("ASCTIM status %s text <now>", m[1])
+			}
+
+			if left {
+				continue
 			}
 		}
 
@@ -206,7 +227,10 @@ var svc211Fields = map[string]string{
 // have the string's own fields and, in the others, the time that SHOW
 // TIME showed when the case began. The hour and the minute may have
 // moved on by a minute since then. It returns what it found wrong.
-func svc211Times(steps []exit175Step) []string {
+//
+// A string in gone names, on the day of the run, a day that no month
+// has, and must be refused with SS$_IVTIME instead.
+func svc211Times(steps []exit175Step, gone map[string]bool) []string {
 	var (
 		problems []string
 		now      []string
@@ -224,6 +248,16 @@ func svc211Times(steps []exit175Step) []string {
 		for _, line := range step.out {
 			if m := svc211Bintim.FindStringSubmatch(line); m != nil {
 				template = svc211Fields[m[2]]
+				if template != "" && gone[m[2]] {
+					if m[1] != "00000184" {
+						problems = append(problems, fmt.Sprintf(
+							"$BINTIM of %q is status %s, want 00000184: today's date gives it a day that no month has", m[2], m[1]))
+					}
+
+					seen[m[2]] = true
+					template = ""
+				}
+
 				if template != "" && m[1] != "00000001" {
 					problems = append(problems, fmt.Sprintf("$BINTIM of %q is status %s, want 00000001", m[2], m[1]))
 					template = ""
@@ -262,6 +296,62 @@ func svc211Times(steps []exit175Step) []string {
 	slices.Sort(problems)
 
 	return problems
+}
+
+// svc211Gone returns T3's strings (svc211Fields) that name no day on the
+// day of the run, by the time that the case's SHOW TIME showed.
+func svc211Gone(steps []exit175Step) map[string]bool {
+	gone := map[string]bool{}
+
+	for _, step := range steps {
+		if step.command != "SHOW TIME" || len(step.out) != 1 {
+			continue
+		}
+
+		now := svc211Time.FindStringSubmatch(strings.TrimSpace(step.out[0]))
+		if now == nil {
+			continue
+		}
+
+		for text, template := range svc211Fields {
+			if svc211NoSuchDay(template, now) {
+				gone[text] = true
+			}
+		}
+	}
+
+	return gone
+}
+
+// svc211NoSuchDay reports whether template (svc211Fields), with the
+// clock's date, now (svc211Time's fields), in the fields that it leaves
+// out, names a day that its month doesn't have: "-FEB-" on the 29th,
+// 30th, or 31st of a month of a year that isn't a leap year, and
+// "--1989" on the 29th of February.
+//
+// $BINTIM refuses such a string with SS$_IVTIME. VMS 7.1 showed that for
+// a string that names every field ("31-APR-1989", "29-FEB-1989");
+// VMS's capture was made on the 28th of a month, when no field left
+// out made such a day, so this form is govax's answer alone, by the
+// same rule.
+func svc211NoSuchDay(template string, now []string) bool {
+	date, _, _ := strings.Cut(template, " ")
+
+	fields := strings.Split(date, "-")
+	if len(fields) != 3 {
+		return false
+	}
+
+	for i, letter := range []string{"D", "M", "Y"} {
+		if fields[i] == letter {
+			fields[i] = now[i+1]
+		}
+	}
+
+	// time.Parse refuses a day that the month doesn't have.
+	_, err := time.Parse("2-Jan-2006", fields[0]+"-"+fields[1][:1]+strings.ToLower(fields[1][1:])+"-"+fields[2])
+
+	return err != nil
 }
 
 // svc211TimeMatches compares text, an absolute time as $ASCTIM wrote it,

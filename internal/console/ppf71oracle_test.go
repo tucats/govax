@@ -45,9 +45,11 @@ var ppf71Masks = []struct {
 //   - its login gave SYS$DISK an executive-mode name too, and an earlier
 //     probe left TB70SHR defined;
 //   - SET DEFAULT's SYS$DISK has the CRELOG attribute on VMS (%X0004 in
-//     $TRNLNM's attributes), which govax's doesn't record;
-//   - EXCHANGE copied the procedures in with carriage-return carriage
-//     control (RAT 02), govax's COPY/HOST copies them in with none.
+//     $TRNLNM's attributes), which govax's doesn't record.
+//
+// A procedure's file, Stream_LF, has carriage-return carriage control
+// in the FAB of each open (RAT 02) on both: RMS reports it for a stream
+// file whose header has none (Phase 211, rms's streamAttributes).
 var ppf71VAXOnly = []struct {
 	re   *regexp.Regexp
 	with string
@@ -56,7 +58,6 @@ var ppf71VAXOnly = []struct {
 	{regexp.MustCompile(`^  "TB70SHR" = .*$`), ""},
 	{regexp.MustCompile(`^  "SYS\$DISK" \[super\] = `), `  "SYS$$DISK" = `},
 	{regexp.MustCompile(`^(SYS\$DISK at mode \d: .*attributes 0000040)4`), "${1}0"},
-	{regexp.MustCompile(`^(  fac (02|82|01) shr 00 org 00 rfm 05) rat 02`), "$1 rat 00"},
 }
 
 // ppf71Lines returns a log's lines from its first verified line on (the

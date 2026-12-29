@@ -32,6 +32,14 @@ func InstallTypeImage(t testing.TB, dispatch func(string) string) {
 		return
 	}
 
+	installTypeImage(t, dispatch)
+}
+
+// installTypeImage is InstallTypeImage whatever TypeImageEnv says, for
+// a test of what only TYPE.EXE does.
+func installTypeImage(t testing.TB, dispatch func(string) string) {
+	t.Helper()
+
 	dir := t.TempDir()
 	image := filepath.Join(dir, "type.exe")
 

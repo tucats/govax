@@ -331,9 +331,13 @@ func (run *copyRun) concatenate(specs []string, destText string, sel rms.FileSel
 					}
 				}
 
+				// The output is one file made once: the making and the
+				// appends are one revision, as on VMS, where COPY keeps
+				// its output open (VMS 7.1's count after two inputs
+				// was 1, testdata/fil211's A01).
 				loc, err := c.ContainerSession.LocateOutput(outName, false)
 				if err == nil {
-					out, err = c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true})
+					out, err = c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true, Continued: true})
 				}
 
 				if err != nil {

@@ -1,5 +1,7 @@
 package rms
 
+import "io"
+
 // FORTRAN carriage control at the terminal (Phase 72).
 //
 // A record of a file whose record attributes are FAB$M_FTN starts with a
@@ -139,6 +141,54 @@ func PrintTerminalText(data []byte, prefix, postfix byte, lineOpen bool) (text [
 	return text, true
 }
 
+// OverprintWriter is a terminal that can write a record over the line
+// before it: WriteOver is Write of a record that has nothing before it
+// (no line feed) and follows a line that ended. VMS's terminal is sent
+// a line feed before a line and a carriage return after it, so there
+// such a record is written over the line before. A terminal that is
+// written a line and then a newline can't do that; one that holds a
+// line's newline back until the next write can, and takes such a record
+// this way (corevms's driven terminals).
+type OverprintWriter interface {
+	WriteOver(p []byte) (int, error)
+}
+
+// Overprints reports whether a terminal write with carriage control p4,
+// as a $QIO write's fourth parameter codes it (a FORTRAN character in
+// its low byte, or else a prefix in byte 2 and a postfix in byte 3),
+// made when the line's state is lineOpen, is a record that writes over
+// the line before (OverprintWriter).
+func Overprints(p4 uint32, lineOpen bool) bool {
+	if p4 == 0 {
+		return false
+	}
+
+	prefix := byte(p4 >> 16)
+	if c := byte(p4); c != 0 {
+		prefix, _ = FortranPrintControl(c)
+	}
+
+	return printOverprints(prefix, lineOpen)
+}
+
+// printOverprints is Overprints for a print record's prefix byte: the
+// prefix has no line feed, and the line before has ended.
+func printOverprints(prefix byte, lineOpen bool) bool {
+	_, lineFeeds := printControlCharacter(prefix)
+
+	return lineFeeds == 0 && !lineOpen
+}
+
+// writeTerminal writes text, a record as terminalText made it, to w, the
+// terminal: over the line before when over says so and w can.
+func writeTerminal(w io.Writer, text []byte, over bool) (int, error) {
+	if o, ok := w.(OverprintWriter); ok && over {
+		return o.WriteOver(text)
+	}
+
+	return w.Write(text)
+}
+
 // printControlCharacter decodes one print-file control byte
 // (PrintTerminalText): the number of line feeds it stands for, or else
 // the one character it stands for (0 for none). A line feed coded as a
@@ -206,26 +256,43 @@ func ftnPrintControl(control byte) []byte {
 
 // terminalText is what SYS$PUT sends the terminal for record on a stream
 // whose ISI is isi: the record and a newline, or for an FTN accessor
-// (ftnTerminalText) its carriage control's, the process's open line
-// (FileTable.lineOpen) kept up to date. An open line left by an FTN
-// prompt is ended before any other record.
-func (ctx *Context) terminalText(isi uint16, record []byte) []byte {
+// (ftnTerminalText) its carriage control's, or for a print file
+// accessor that gave the record's two control bytes, control
+// (printAccessorControl), theirs (PrintTerminalText); the process's
+// open line (FileTable.lineOpen) is kept up to date. An open line left
+// by a prompt is ended before any other record. over says the record
+// writes over the line before (writeTerminal).
+func (ctx *Context) terminalText(isi uint16, record, control []byte) (text []byte, over bool) {
 	open := ctx.Files != nil && ctx.Files.lineOpen
 
 	if isIndirect(isi) && wordRAT(isi)&ratFTN != 0 {
+		c := byte(' ')
+		if len(record) > 0 {
+			c = record[0]
+		}
+
+		prefix, _ := FortranPrintControl(c)
+
 		text, stillOpen := ftnTerminalText(record, open)
 		ctx.Files.lineOpen = stillOpen
 
-		return text
+		return text, printOverprints(prefix, open)
 	}
 
-	text := append(append([]byte{}, record...), '\n')
+	if len(control) == 2 {
+		text, stillOpen := PrintTerminalText(record, control[0], control[1], open)
+		ctx.Files.lineOpen = stillOpen
+
+		return text, printOverprints(control[0], open)
+	}
+
+	text = append(append([]byte{}, record...), '\n')
 	if open {
 		text = append([]byte{'\n'}, text...)
 		ctx.Files.lineOpen = false
 	}
 
-	return text
+	return text, false
 }
 
 // terminalRead notes that the terminal was read: the reply typed ended

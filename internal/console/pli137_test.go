@@ -203,7 +203,7 @@ func pli137LogSections(t *testing.T) map[string]string {
 	sections := map[string]string{}
 
 	for shard := range pli137Shards {
-		for name, text := range ftn86Sections(pli137ShardLog(t, shard)) {
+		for name, text := range ftn86Sections(pli137Unglued(pli137ShardLog(t, shard))) {
 			if before, ok := sections[name]; ok && before != text {
 				t.Errorf("shard %d's %s section is:\n%s\nan earlier shard's:\n%s", shard, name, text, before)
 			}
@@ -213,6 +213,50 @@ func pli137LogSections(t *testing.T) map[string]string {
 	}
 
 	return sections
+}
+
+// pli137TypesPrintFiles are the programs whose print files the procedure types
+// afterwards.
+var pli137TypesPrintFiles = map[string]bool{
+	"FILES": true, "PAYROLL": true, "PAGES": true, "PUTLIST": true, "RECID": true, "ONPAGE": true,
+}
+
+// pli137PrintRecords is a section in which TYPE wrote a print file, as the procedure's
+// test compares it with the program's name.out: its lines with no carriage return or
+// form feed, the empty ones left out.
+//
+// A name.out has such a file as a terminal shows it, each record's carriage control
+// carried out. The log has each record with the control that it had in the file, as
+// VMS's TYPE writes one (testdata/fil211's T02 to T05), and COPY, which brings the log
+// to the host, doesn't carry control out as a terminal does: a form feed before a
+// record is gone, and lines are skipped at other places. So the test holds what the
+// records say here, and TestPLI137Oracle holds the log's lines to VMS's as they are.
+func pli137PrintRecords(text string) string {
+	var lines []string
+
+	for line := range strings.SplitSeq(text, "\n") {
+		line = strings.NewReplacer("\r", "", "\f", "").Replace(line)
+		if line != "" {
+			lines = append(lines, line)
+		}
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+// pli137Glued is a carriage return in the middle of a line of a log that COPY brought
+// to the host.
+var pli137Glued = regexp.MustCompile(`\r([^\n])`)
+
+// pli137Unglued is a log with a line of its own for each record. TYPE writes a print
+// file's records into the log with the carriage control that each has (testdata/fil211's
+// T02 to T05), and COPY brings a record whose control ends in a carriage return and no
+// line feed to the host with no end of line, so that the next record goes on in the same
+// line: on VMS a command that SET VERIFY showed, on govax, which ran without it, the
+// next output or the next section's heading. The line is broken after the carriage
+// return, which stays.
+func pli137Unglued(log string) string {
+	return pli137Glued.ReplaceAllString(log, "\r\n$1")
 }
 
 // pli137Expected is what one of the corpus's sections must print, by the directory
@@ -354,6 +398,10 @@ func checkPLI137Procedure(t *testing.T) {
 		}
 
 		checked++
+
+		if pli137TypesPrintFiles[strings.TrimSuffix(name, "N")] {
+			got, want = pli137PrintRecords(got), pli137PrintRecords(want)
+		}
 
 		same := maskCodeAddresses(got) == maskCodeAddresses(want)
 
@@ -537,12 +585,6 @@ var pli137VMSDifferences = map[string]string{
 	"DEEPTRACE": "a traceback's routine names, as BLKTRACE's (B, VMS's DEEPTRACE.B)",
 	"BITOVF":    "the trap is in PLIGRTL, which VMS maps at another address: the message's PC",
 	"CHROVF":    "the trap is in PLIGRTL, which VMS maps at another address: the message's PC",
-	"FILES":     "TYPE of a print file to a batch log: VMS's keeps the carriage control in the records, so one ending in a bare carriage return runs into the next line (DEVIATIONS.md)",
-	"PAYROLL":   "TYPE of a print file to a batch log, as FILES's",
-	"PAGES":     "TYPE of a print file to a batch log, as FILES's",
-	"PUTLIST":   "TYPE of a print file to a batch log, as FILES's",
-	"RECID":     "TYPE of a print file to a batch log, as FILES's (RECID.PRN)",
-	"ONPAGE":    "TYPE of a print file to a batch log, as FILES's: the new page's 4 runs into 5",
 
 	"V_POWFMTS15": "OTS$POWHJ_R3's last bits (Phase 77's Decision 4; mth77 holds them within 3 of VMS's): 3**-5 is ...226 at 34 digits, VMS's ...225",
 	"V_NUMFMTS21": "MTH$HSQRT(2)'s last bit (Phase 77's Decision 4): Newton's root is a bit off govax's, VMS's none",
@@ -573,7 +615,7 @@ func checkPLI137Oracle(t *testing.T) {
 	}
 
 	got := pli137LogSections(t)
-	want := ftn86Sections(string(vms))
+	want := ftn86Sections(pli137Unglued(string(vms)))
 
 	if a, b := ftn86Statuses(got["PLIGRTL"], 0), ftn86Statuses(ftn86Lines(want["PLIGRTL"]), 0); a != b {
 		t.Errorf("building PLIGRTL ended with:\n%s\nVMS's:\n%s", a, b)

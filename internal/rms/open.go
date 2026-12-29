@@ -332,6 +332,10 @@ func openFID(ctx *Context, fac, shr byte, device string, vol *volume.Volume, fid
 	}
 
 	h := &FileHandle{File: a.File, Accessor: a, Mode: mode, Share: effectiveSharing(fac, shr), Writable: wantsWrite, Access: fac, claim: claim}
+	if mode.Write {
+		h.holdStreamAttributes()
+	}
+
 	ctx.countIO(ioOpenBuffered, 0)
 
 	return ctx.Files.Alloc(h), 0, nil

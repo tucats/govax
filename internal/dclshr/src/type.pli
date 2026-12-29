@@ -22,8 +22,10 @@
  *   - typing a file: TYPE_FILE, below, which opens the file with RMS,
  *     reads it a record at a time ($GET), and writes each record as the
  *     file's carriage control says (PRINT_RECORD), a screenful at a time
- *     with /PAGE (SHOW_LINE). A host file, a file of the computer govax
- *     runs on, TYPE_HOST_FILE reads instead, with govax's HFSRTL.
+ *     with /PAGE (SHOW_LINE); a print file's records go out as they are,
+ *     each with its own carriage control (OPEN_OUTPUT, PUT_PRINT). A host
+ *     file, a file of the computer govax runs on, TYPE_HOST_FILE reads
+ *     instead, with govax's HFSRTL.
  *
  * A name with no file type is a .LIS file, as on VMS, unless the logical
  * name TYPE$DEFAULT_FILESPEC gives another default: DEFINE
@@ -49,8 +51,7 @@ TYPE_COMMAND: PROCEDURE OPTIONS(MAIN);
 %INCLUDE $CLIMSGDEF;
 %INCLUDE SYS$EXIT;
 %INCLUDE SYS$TRNLNM;
-%INCLUDE SYS$CREATE;
-%INCLUDE SYS$CONNECT;
+%INCLUDE SYS$PARSE;
 %INCLUDE SYS$CLOSE;
 %INCLUDE CLI$PRESENT;
 %INCLUDE CLI$GET_VALUE;
@@ -82,7 +83,8 @@ DECLARE 1 OUT_FAB LIKE FAB_BLOCK,
         OUT_EXPANDED CHARACTER(255),
         OUT_NAME     CHARACTER(255),
         OUT_LEN      FIXED BINARY(15),
-        OUT_DEFAULT  CHARACTER(8) INITIAL('TYPE.LIS');
+        OUT_DEFAULT  CHARACTER(8) INITIAL('TYPE.LIS'),
+        OUT_STANDARD CHARACTER(10) INITIAL('SYS$OUTPUT');
 
 /* $TRNLNM's item list: one item, LNM$_STRING, asking for the
  * equivalence string in DEFAULT_NAME and its length in DEFAULT_LEN, then
@@ -106,6 +108,27 @@ OUTPUT.LINE = '';
 OUTPUT.OPEN = '0'B;
 OUTPUT.TO_FILE = NULL();
 OUTPUT.DISCARD = '0'B;
+OUTPUT.FILE_FAB = ADDR(OUT_FAB);
+OUTPUT.FILE_RAB = ADDR(OUT_RAB);
+OUTPUT.NAMED = '0'B;
+OUTPUT.PRINT_FILE = '0'B;
+
+/* The output's FAB and RAB, for OPEN_OUTPUT: SYS$OUTPUT until /OUTPUT
+ * names a file. The record format and attributes are OPEN_OUTPUT's to
+ * set. */
+ADDR(OUT_FAB)->FAB_BITS = '0'B;
+OUT_FAB.BID = FAB$C_BID;
+OUT_FAB.BLN = FAB$C_BLN;
+OUT_FAB.FNA = ADDR(OUT_STANDARD);
+POSINT(OUT_FAB.FNS) = 10;
+OUT_FAB.FAC = FAB$M_PUT;
+OUT_FAB.ORG = FAB$C_SEQ;
+
+ADDR(OUT_RAB)->RAB_BITS = '0'B;
+OUT_RAB.BID = RAB$C_BID;
+OUT_RAB.BLN = RAB$C_BLN;
+OUT_RAB.FAB = ADDR(OUT_FAB);
+OUT_RAB.RAC = RAB$C_SEQ;
 
 /* /PAGE: a screenful at a time, the screen being the terminal's page, as
  * SET TERMINAL/PAGE sets it, which LIB$GETDVI gives (four arguments: the
@@ -127,13 +150,15 @@ IF (STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES) &
     END;
 END;
 
-/* /OUTPUT=file sends the text to the file, which is made before any
- * file is typed: a sequential file of variable-length records, each
- * line a record, carriage return carriage control (FAB$M_CR), as a text
- * file is. One that can't be made is TYPE-F-OPENOUT, with RMS's status
- * under it, and ends the command, as VMS 7.1's TYPE did
- * (testdata/msg157, O20). /OUTPUT with no file is SYS$OUTPUT, as with
- * none; /NOOUTPUT shows nothing. */
+/* /OUTPUT=file sends the text to the file: a sequential file of
+ * variable-length records, each line a record, carriage return carriage
+ * control (FAB$M_CR), as a text file is, or a print file when the first
+ * file typed is one (OPEN_OUTPUT, which makes it once that file is
+ * open). The name is checked here, before any file is typed ($PARSE: the
+ * device and the directory must be there): one that can't be used is
+ * TYPE-F-OPENOUT, with RMS's status under it, and ends the command, as
+ * VMS 7.1's TYPE did (testdata/msg157, O20). /OUTPUT with no file is
+ * SYS$OUTPUT, as with none; /NOOUTPUT shows nothing. */
 STATUS = CLI$PRESENT('OUTPUT');
 IF STATUS = CLI$_NEGATED | STATUS = CLI$_LOCNEG THEN
     OUTPUT.DISCARD = '1'B;
@@ -141,17 +166,10 @@ ELSE IF STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES THEN DO;
     OUT_LEN = 0;
     STATUS = CLI$GET_VALUE('OUTPUT', OUT_NAME, OUT_LEN);
     IF MOD(STATUS, 2) = 1 & OUT_LEN > 0 THEN DO;
-        ADDR(OUT_FAB)->FAB_BITS = '0'B;
-        OUT_FAB.BID = FAB$C_BID;
-        OUT_FAB.BLN = FAB$C_BLN;
         OUT_FAB.FNA = ADDR(OUT_NAME);
         POSINT(OUT_FAB.FNS) = OUT_LEN;
         OUT_FAB.DNA = ADDR(OUT_DEFAULT);
         POSINT(OUT_FAB.DNS) = 8;
-        OUT_FAB.FAC = FAB$M_PUT;
-        OUT_FAB.ORG = FAB$C_SEQ;
-        OUT_FAB.RFM = FAB$C_VAR;
-        OUT_FAB.RAT = FAB$M_CR;
 
         /* A NAM, for the name as RMS expanded it, which the message
          * names: "DUA1:[MSG157.NOSUCHDIR]Y.TXT;", not the name as
@@ -163,7 +181,7 @@ ELSE IF STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES THEN DO;
         POSINT(OUT_NAM.ESS) = 255;
         OUT_FAB.NAM = ADDR(OUT_NAM);
 
-        STATUS = SYS$CREATE(OUT_FAB, , );
+        STATUS = SYS$PARSE(OUT_FAB, , );
         IF MOD(STATUS, 2) = 0 THEN DO;
             IF POSINT(OUT_NAM.ESL) > 0 THEN DO;
                 OUT_NAME = SUBSTR(OUT_EXPANDED, 1, POSINT(OUT_NAM.ESL));
@@ -173,19 +191,8 @@ ELSE IF STATUS = CLI$_PRESENT | STATUS = CLI$_LOCPRES THEN DO;
                 SUBSTR(OUT_NAME, 1, OUT_LEN), OUT_FAB.STS, OUT_FAB.STV));
         END;
 
-        ADDR(OUT_RAB)->RAB_BITS = '0'B;
-        OUT_RAB.BID = RAB$C_BID;
-        OUT_RAB.BLN = RAB$C_BLN;
-        OUT_RAB.FAB = ADDR(OUT_FAB);
-        OUT_RAB.RAC = RAB$C_SEQ;
-
-        STATUS = SYS$CONNECT(OUT_RAB, , );
-        IF MOD(STATUS, 2) = 0 THEN
-            STATUS = SYS$EXIT(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENOUT + 4,
-                SUBSTR(OUT_NAME, 1, OUT_LEN), OUT_RAB.STS, OUT_RAB.STV));
-
         /* The lines go to the file, a whole file at a time: no paging. */
-        OUTPUT.TO_FILE = ADDR(OUT_RAB);
+        OUTPUT.NAMED = '1'B;
         OUTPUT.PAGE_LINES = 0;
     END;
 END;
@@ -236,7 +243,9 @@ END;
 
 END_STATUS = DCL$END_FILE_LIST(LIST);
 
-/* /OUTPUT's file is closed, its records written. */
+/* /OUTPUT's file is made even when no file was typed into it, and
+ * closed, its records written. */
+CALL OPEN_OUTPUT(OUT, NULL(), '0'B);
 IF OUTPUT.TO_FILE ^= NULL() THEN
     END_STATUS = SYS$CLOSE(OUT_FAB, , );
 
@@ -268,8 +277,10 @@ END TYPE_COMMAND;
  *     says what comes before and after the rest of it, as at the terminal
  *     (PRINT_RECORD);
  *   - print-file carriage control (FAB$M_PRN, with variable records with
- *     fixed control, VFC, of two bytes): the two bytes say it, as at the
- *     terminal (PRINT_RECORD);
+ *     fixed control, VFC, of two bytes): the two bytes say it. The
+ *     record is written with them to an output that is a print file
+ *     (PUT_PRINT), and otherwise shown as at the terminal
+ *     (PRINT_RECORD);
  *   - no carriage control at all (fixed or variable records, no FTN, CR,
  *     or PRN): each record goes on the line the last one left, as VMS's
  *     TYPE writes them;
@@ -313,6 +324,7 @@ DECLARE 1 FILE_FAB LIKE FAB_BLOCK,
         HEADER  CHARACTER(255),
         SIZE    FIXED BINARY(31),
         HOW     FIXED BINARY(31),
+        HEADED  BIT(1) ALIGNED,
         STATUS  FIXED BINARY(31),
         CLOSE_STATUS FIXED BINARY(31);
 
@@ -322,8 +334,10 @@ OUTPUT.USED = 0;
 OUTPUT.STOPPED = '0'B;
 
 /* A host file isn't RMS's: TYPE_HOST_FILE types it. */
-IF MOD(FLAGS, 2 * DCL$M_HOST) >= DCL$M_HOST THEN
+IF MOD(FLAGS, 2 * DCL$M_HOST) >= DCL$M_HOST THEN DO;
+    CALL OPEN_OUTPUT(OUT, NULL(), '0'B);
     RETURN(TYPE_HOST_FILE(FILESPEC, OUT));
+END;
 
 /* Open the file to read it (FAB$M_GET), letting others read and write it
  * meanwhile (FAB$M_SHRGET + SHRPUT + SHRUPD + SHRDEL), so that TYPE can
@@ -347,12 +361,8 @@ IF MOD(STATUS, 2) = 0 THEN
 /* The heading, when the file came from a wildcard or a list's second
  * name or later. FLAGS's bits are tested by dividing it: the
  * quotient's low bit is the flag's. */
-IF MOD(FLAGS, 2 * DCL$M_WILDCARD) >= DCL$M_WILDCARD |
-   MOD(FLAGS, 2 * DCL$M_LIST) >= DCL$M_LIST THEN DO;
-    CALL SHOW_LINE(OUT, ' ');
-    CALL SHOW_LINE(OUT, FILESPEC);
-    CALL SHOW_LINE(OUT, ' ');
-END;
+HEADED = MOD(FLAGS, 2 * DCL$M_WILDCARD) >= DCL$M_WILDCARD |
+         MOD(FLAGS, 2 * DCL$M_LIST) >= DCL$M_LIST;
 
 /* How its records are shown, from its record attributes. RAT's bits are
  * read with POSINT, a bit at a time: POSINT numbers bits from 1, $FABDEF
@@ -368,6 +378,17 @@ IF FILE_FAB.ORG ^= FAB$C_IDX THEN DO;
     ELSE IF POSINT(FILE_FAB.RAT, FAB$V_PRN + 1, 1) = 1 &
             FILE_FAB.RFM = FAB$C_VFC & POSINT(FILE_FAB.FSZ) = 2 THEN
         HOW = AS_PRINT;
+END;
+
+/* The output is made now, if it hasn't been: the first file typed
+ * says whether it is a print file. A heading is among its lines, so it
+ * waits for the output. */
+CALL OPEN_OUTPUT(OUT, ADDR(FILE_FAB), HOW = AS_PRINT);
+
+IF HEADED THEN DO;
+    CALL SHOW_LINE(OUT, ' ');
+    CALL SHOW_LINE(OUT, FILESPEC);
+    CALL SHOW_LINE(OUT, ' ');
 END;
 
 /* A record stream on the open file, read from the start (RAB$C_SEQ),
@@ -399,6 +420,8 @@ IF MOD(STATUS, 2) = 1 THEN DO;
                 CALL PRINT_RECORD(OUT, SUBSTR(RECORD, 2, SIZE - 1),
                     FORTRAN_PREFIX(SUBSTR(RECORD, 1, 1)), FORTRAN_POSTFIX(SUBSTR(RECORD, 1, 1)));
         END;
+        ELSE IF HOW = AS_PRINT & OUTPUT.PRINT_FILE THEN
+            CALL PUT_PRINT(OUT, SUBSTR(RECORD, 1, SIZE), SUBSTR(HEADER, 1, 2));
         ELSE IF HOW = AS_PRINT THEN
             CALL PRINT_RECORD(OUT, SUBSTR(RECORD, 1, SIZE),
                 RANK(SUBSTR(HEADER, 1, 1)), RANK(SUBSTR(HEADER, 2, 1)));
@@ -537,6 +560,122 @@ CLOSE_STATUS = HFS$CLOSE(HANDLE);
 
 RETURN(STATUS);
 END TYPE_HOST_FILE;
+
+
+/* OPEN_OUTPUT makes the output's file, if it is to have one and hasn't
+ * yet. FROM is the FAB of the file about to be typed (NULL() at the end
+ * of the command, when none was), and PRINT says that file is a print
+ * file: variable-length records with two bytes of fixed control, which
+ * are each record's carriage control.
+ *
+ * VMS's TYPE gives its output the record format and attributes of the
+ * file it types, and each record its carriage control. VMS 7.1's showed
+ * it with a print file (testdata/fil211's T02 to T05): /OUTPUT's file,
+ * and the file that SYS$OUTPUT was defined as, were print files with
+ * the input's maximum record size, and each record had the two control
+ * bytes it had in the input; so had each record in a procedure's log.
+ * TYPE here does the same for a print file:
+ *
+ *   - /OUTPUT's file is made a print file when the first file typed is
+ *     one, and otherwise a file of variable-length records with carriage
+ *     return carriage control (unconfirmed for an input of another
+ *     format);
+ *   - with no /OUTPUT file, a print file's records go to SYS$OUTPUT
+ *     through a FAB of its own that says "print file" ($CREATE of
+ *     SYS$OUTPUT opens no new file when it is the terminal or a log: RMS
+ *     reaches the process's own, and takes each $PUT's carriage control
+ *     from the record's two bytes). SYS$OUTPUT defined as a file name
+ *     makes that file, a print file. With /PAGE the records are shown a
+ *     screenful at a time instead, as lines.
+ *
+ * A file that can't be made is TYPE-F-OPENOUT, with RMS's status under
+ * it, and ends the command. */
+OPEN_OUTPUT: PROCEDURE(OUT, FROM, PRINT);
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'DCLSHR.INC';
+%INCLUDE 'TYPEOUT.INC';
+%INCLUDE $FABDEF;
+%INCLUDE SYS$CREATE;
+%INCLUDE SYS$CONNECT;
+%INCLUDE SYS$EXIT;
+
+DECLARE OUT   POINTER,
+        FROM  POINTER,
+        PRINT BIT(1) ALIGNED;
+
+%REPLACE TYPE_FACILITY BY 149;
+
+DECLARE F      POINTER,
+        N      POINTER,
+        STATUS FIXED BINARY(31),
+        TEXT   CHARACTER(255) BASED;
+
+IF OUTPUT.TO_FILE ^= NULL() | OUTPUT.DISCARD THEN
+    RETURN;
+
+/* SYS$OUTPUT's lines go through LIB$PUT_OUTPUT (SHOW_LINE). */
+IF ^OUTPUT.NAMED & (^PRINT | OUTPUT.PAGE_LINES > 0) THEN
+    RETURN;
+
+F = OUTPUT.FILE_FAB;
+IF PRINT THEN DO;
+    F->FAB_BLOCK.RFM = FAB$C_VFC;
+    F->FAB_BLOCK.RAT = FAB$M_PRN;
+    F->FAB_BLOCK.FSZ = 2;
+    F->FAB_BLOCK.MRS = FROM->FAB_BLOCK.MRS;
+END;
+ELSE DO;
+    F->FAB_BLOCK.RFM = FAB$C_VAR;
+    F->FAB_BLOCK.RAT = FAB$M_CR;
+END;
+
+STATUS = SYS$CREATE(F->FAB_BLOCK, , );
+IF MOD(STATUS, 2) = 1 THEN
+    STATUS = SYS$CONNECT(OUTPUT.FILE_RAB->RAB_BLOCK, , );
+
+/* The message names the file as RMS expanded its name, when it did. */
+IF MOD(STATUS, 2) = 0 THEN DO;
+    N = F->FAB_BLOCK.NAM;
+    IF N ^= NULL() THEN
+        IF POSINT(N->NAM_BLOCK.ESL) > 0 THEN
+            STATUS = SYS$EXIT(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENOUT + 4,
+                SUBSTR(N->NAM_BLOCK.ESA->TEXT, 1, POSINT(N->NAM_BLOCK.ESL)),
+                F->FAB_BLOCK.STS, F->FAB_BLOCK.STV));
+    STATUS = SYS$EXIT(DCL$FILE_MESSAGE(TYPE_FACILITY, SHR$_OPENOUT + 4,
+        SUBSTR(F->FAB_BLOCK.FNA->TEXT, 1, POSINT(F->FAB_BLOCK.FNS)),
+        F->FAB_BLOCK.STS, F->FAB_BLOCK.STV));
+END;
+
+OUTPUT.TO_FILE = OUTPUT.FILE_RAB;
+OUTPUT.PRINT_FILE = PRINT;
+END OPEN_OUTPUT;
+
+
+/* PUT_PRINT writes one record, DATA, to the output, a print file, with
+ * its carriage control, CONTROL: the two bytes of fixed control, which
+ * $PUT takes from the RAB's RHB. */
+PUT_PRINT: PROCEDURE(OUT, DATA, CONTROL);
+
+%INCLUDE 'RMSBLOCKS.INC';
+%INCLUDE 'TYPEOUT.INC';
+%INCLUDE SYS$PUT;
+
+DECLARE OUT     POINTER,
+        DATA    CHARACTER(*),
+        CONTROL CHARACTER(2);
+
+DECLARE STATUS FIXED BINARY(31),
+        HEADER CHARACTER(2),
+        RECORD CHARACTER(32767);
+
+HEADER = CONTROL;
+RECORD = DATA;
+OUTPUT.TO_FILE->RAB_BLOCK.RHB = ADDR(HEADER);
+OUTPUT.TO_FILE->RAB_BLOCK.RBF = ADDR(RECORD);
+OUTPUT.TO_FILE->RAB_BLOCK.RSZ = MIN(LENGTH(DATA), 32767);
+STATUS = SYS$PUT(OUTPUT.TO_FILE->RAB_BLOCK, , );
+END PUT_PRINT;
 
 
 /* PRINT_RECORD shows a record, DATA, with print-file carriage control:
@@ -720,6 +859,16 @@ IF OUTPUT.STOPPED | OUTPUT.DISCARD THEN
  * whose address the RAB's RBF takes, with its length in RSZ (through
  * OUTPUT.TO_FILE, the RAB's address: OUTPUT.TO_FILE->RAB_BLOCK is the RAB). */
 IF OUTPUT.TO_FILE ^= NULL() THEN DO;
+    /* A line in a print file is a record with "a line feed before, a
+     * carriage return after", ^X01 and ^X8D, as DCL's own records in a
+     * log have. COLLATE() is every character in order, code 0 first, so
+     * the characters with codes 1 and 141 are its second and its 142nd
+     * (BYTE gives ASCII's 128 characters only). */
+    IF OUTPUT.PRINT_FILE THEN DO;
+        CALL PUT_PRINT(OUT, TEXT, SUBSTR(COLLATE(), 2, 1) || SUBSTR(COLLATE(), 142, 1));
+        RETURN;
+    END;
+
     RECORD = TEXT;
     OUTPUT.TO_FILE->RAB_BLOCK.RBF = ADDR(RECORD);
     OUTPUT.TO_FILE->RAB_BLOCK.RSZ = MIN(LENGTH(TEXT), 32767);

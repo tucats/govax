@@ -231,16 +231,19 @@ func TestTerminalTextJoinsPromptAndReply(t *testing.T) {
 
 	var out bytes.Buffer
 
-	out.Write(ctx.terminalText(ftn, []byte("$Your score is")))
-	out.Write(ctx.terminalText(ftn, []byte("+   0 points.")))
-	out.Write(ctx.terminalText(ftn, []byte("$>")))
+	out.Write(first(ctx.terminalText(ftn, []byte("$Your score is"), nil)))
+	out.Write(first(ctx.terminalText(ftn, []byte("+   0 points."), nil)))
+	out.Write(first(ctx.terminalText(ftn, []byte("$>"), nil)))
 	ctx.terminalRead()
-	out.Write(ctx.terminalText(ftn, []byte(" Taken.")))
-	out.Write(ctx.terminalText(ftn, []byte("$>")))
-	out.Write(ctx.terminalText(0, []byte("%SYSTEM-F-ABORT")))
+	out.Write(first(ctx.terminalText(ftn, []byte(" Taken."), nil)))
+	out.Write(first(ctx.terminalText(ftn, []byte("$>"), nil)))
+	out.Write(first(ctx.terminalText(0, []byte("%SYSTEM-F-ABORT"), nil)))
 
 	want := "Your score is   0 points.\n>Taken.\n>\n%SYSTEM-F-ABORT\n"
 	if out.String() != want {
 		t.Errorf("terminal got %q, want %q", out.String(), want)
 	}
 }
+
+// first is terminalText's text, without its overprint flag.
+func first(text []byte, _ bool) []byte { return text }

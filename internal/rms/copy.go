@@ -1502,17 +1502,13 @@ func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Direc
 }
 
 // copyCarriageControl is the record attributes COPY gives the copy of a
-// file of format and attributes rat: a Stream_LF file with no carriage
-// control is given carriage return carriage control, as VMS 7.1's COPY
-// gave its copies on disk and on tape (testdata/rms200's T.TXT from
-// RMS200T.TXT, tp197's TP197T.TXT on its tape); any other keeps its
-// own. Unconfirmed for Stream and Stream_CR files, which keep theirs.
+// file of format and attributes rat: what RMS reports for the input
+// (streamAttributes), so the copy of a stream file with no carriage
+// control has carriage return carriage control, as VMS 7.1's COPY gave
+// its copies on disk and on tape (testdata/fil211's A01, testdata/
+// rms200's T.TXT from RMS200T.TXT, tp197's TP197T.TXT on its tape).
 func copyCarriageControl(format ondisk.RecordFormat, rat uint8) uint8 {
-	if format == ondisk.RecordFormatStreamLF && rat == 0 {
-		return ondisk.AttrImpliedCC
-	}
-
-	return rat
+	return streamAttributes(format, rat)
 }
 
 // copiedAttributes is the record attributes a copy of a file with attr

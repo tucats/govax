@@ -137,6 +137,16 @@ type writeOpts struct {
 	// being typed: a new line first if the cursor isn't at the start of a
 	// row, a carriage return if it is (Ctrl/T's line, ctrlt.go).
 	ownRow bool
+
+	// overprint says the write is a record whose carriage control puts
+	// nothing before it (a print record's prefix of 0, FORTRAN's "+"),
+	// written after a line that ended. VMS's terminal is sent a line
+	// feed before a line and a carriage return after it, so such a
+	// record is written over the line before; the line feed that the
+	// line's end left owed (drivenState.lfOwed) is the one such a record
+	// doesn't have, and isn't sent. VMS 7.1's TYPE of a print file wrote
+	// "01 8D second\r00 8D nothing before\r" (testdata/fil211's T01).
+	overprint bool
 }
 
 // outChunk is one piece of the output queue: bytes ready for the line,
@@ -702,6 +712,11 @@ func (d *drivenState) emit(p []byte, w writeOpts) {
 		d.cursor = cursorState{afterCR: true, line: d.cursor.line}
 	}
 
+	if w.overprint && d.lfOwed {
+		d.lfOwed = false
+		d.cursor.line--
+	}
+
 	out, cursor := format(p, d.cursor, d.outFormat(w.noFormat))
 	d.cursor = cursor
 
@@ -813,12 +828,14 @@ func (d *drivenState) setStopped(on bool) {
 }
 
 // drivenWrite is a $QIO write (ttWrite) of text, its data with carriage
-// control applied, on a driven terminal: it is queued now, or left pending
+// control applied, on a driven terminal (over says the carriage control
+// puts it over the line before, writeOpts.overprint): it is queued now, or left pending
 // in the terminal's queue of writes while a started read or the water
 // mark holds it, behind any write already waiting (serviceWrites). A
 // breakthrough write never waits. With the scheduler off nothing waits.
-func (env *Environment) drivenWrite(req *ioRequest, term *Terminal, text []byte, count uint16) (ioStatus, uint32) {
+func (env *Environment) drivenWrite(req *ioRequest, term *Terminal, text []byte, count uint16, over bool) (ioStatus, uint32) {
 	opts := writeOpts{
+		overprint: over,
 		breakthru: req.modified(ioModBreakthru),
 		noFormat:  req.modified(ioModNoFormat) || req.function == ioWritePBlk,
 		canCtrlO:  req.modified(ioModCanCtrlO),

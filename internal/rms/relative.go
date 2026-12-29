@@ -138,9 +138,8 @@ func (ctx *Context) checkRelativeCreate(fabAddr uint32, format ondisk.RecordForm
 	case ondisk.RecordFormatFixed, ondisk.RecordFormatVariable, ondisk.RecordFormatVFC:
 	case ondisk.RecordFormatStreamCRLF, ondisk.RecordFormatStreamLF, ondisk.RecordFormatStreamCR:
 		// A stream file's records get carriage return control: VMS 7.1 had
-		// set FAB$B_RAT so when it refused a relative one (FOR81R's #19).
-		// Whether it does for a sequential stream file with none is
-		// unconfirmed, and govax doesn't.
+		// set FAB$B_RAT so when it refused a relative one (FOR81R's #19),
+		// as it does for a sequential one (streamAttributes).
 		rat, err := ctx.loadByte(fabAddr + fabRAT)
 		if err != nil {
 			return 0, 0, err

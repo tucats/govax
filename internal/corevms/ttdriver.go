@@ -739,15 +739,20 @@ func ttWrite(env *Environment, req *ioRequest) (ioStatus, uint32) {
 
 	// The process's record of an open line is its own terminal's: a
 	// write to another unit (a channel to TTA1:) leaves it alone.
-	var text []byte
+	var (
+		text []byte
+		over bool
+	)
+
 	if term == env.terminal {
+		over = rms.Overprints(req.p[3], env.files.LineOpen())
 		text = env.terminalText([]byte(data), req.p[3])
 	} else {
 		text = otherTerminalText([]byte(data), req.p[3])
 	}
 
 	if term.drv != nil {
-		return env.drivenWrite(req, term, text, uint16(size))
+		return env.drivenWrite(req, term, text, uint16(size), over)
 	}
 
 	term.write(string(text))

@@ -1152,15 +1152,99 @@ if it describes an exception's new PSL, and for subtask 7.
   - **The dry run**: all seventy-two cases passed at govax, in two and
     a half minutes, once the helper's system had a budget longer than
     a minute.
+- **2026-12-29, subtask 18b, the files probe's answers.** The author
+  ran `testdata/fil211` at the VAX (2026-12-29, all eighteen cases
+  passed) and went on to the other three; this is the first probe's
+  part, done while they ran. `TestFil211Oracle` holds govax to the
+  capture, the times, the node's name, and SEARCH's bold normalized,
+  and its list of differences is R01, M02 to M04, W01, and W02.
+  - **A Stream_LF file's carriage control (A01 to A03).** Neither COPY
+    nor OPEN/APPEND gives it. RMS reports a stream file whose header
+    has no carriage control as one with carriage return: the FAB after
+    `$OPEN`, F$FILE_ATTRIBUTES. DIRECTORY/FULL, which reads the header,
+    says "None" until something has opened the file for writing. govax's
+    RMS does the same now (`rms/streamcc.go`: `streamAttributes` in the
+    FAB, F$FILE_ATTRIBUTES, COPY, APPEND's comparison, and `$CREATE`;
+    `holdStreamAttributes` for a file open for writing). Two older
+    masks were this rule unseen and are gone: `sum117Known`'s D01 and
+    `TestPPF71Oracle`'s RAT of a procedure's file. [Phase 117]'s entry
+    moved to DEVIATIONS-RESOLVED.md. Stream and Stream_CR follow the
+    rule too, unconfirmed.
+  - **Revisions (A01, R01).** COPY of several inputs into one output is
+    one revision on VMS, and govax counted one for each input; fixed
+    (`dclcmd/copy.go`'s `concatenate`, `DCLAccess.Continued`). A
+    directory file isn't revised by what is entered in it or removed
+    from it, as govax had it; [Phase 139]'s bullet is marked.
+  - **TYPE of a print file (T01 to T05).** VMS's TYPE gives its output
+    the record format and attributes of the file that it types, and
+    each record of a print file the two control bytes that it had; with
+    no `/OUTPUT`, it opens SYS$OUTPUT as a print file. TYPE.EXE does
+    the same now: `OPEN_OUTPUT` makes the output when the first file is
+    open, `PUT_PRINT` is a `$PUT` with a record header buffer, and RMS
+    takes an indirect accessor's own control bytes at `$PUT`
+    (`printAccessorControl`). At a terminal, a record that begins with
+    no line feed while the line before it is closed overprints that
+    line, as T01's bytes show (`rms.Overprints`, the driven terminal's
+    `writeOpts.overprint`). `TestPLI137Oracle` runs its round with
+    TYPE.EXE and its six sections that typed print files match VMS's
+    log; a line that COPY left glued to the next after a bare carriage
+    return is broken there first (`pli137Unglued`). `TestPLI137Procedure`
+    compares those sections' records with the corpus's
+    (`pli137PrintRecords`). [Phase 137]'s entry is resolved for
+    TYPE.EXE; the TYPE in Go, the fallback, still writes lines.
+  - **My own fault on the way**: TYPE.EXE's heading first went out with
+    the control byte `BYTE(141)`, which is the character 13, since BYTE
+    takes its argument modulo 128 (PLI-MANUAL.md's 19.2), and a heading
+    came after thirteen line feeds. The byte is taken from COLLATE()
+    now.
+  - **MACRO's two streams (M01 to M04).** A line with an error goes to
+    SYS$OUTPUT, and to SYS$ERROR too when SYS$ERROR is a terminal and
+    SYS$OUTPUT isn't; the summary and the command line go to SYS$ERROR
+    alone. govax's MACRO, a Go command, has one stream. Not fixed
+    (Decision 8): it is part of PLAN.md's candidate "Go commands on an
+    image's footing", which has it now; `dclcmd/macro.go`'s comment
+    states VMS's rule.
+  - **A directory file's blocks (R01).** Thirty entries took 3 more
+    blocks of the directory file on VMS and 5 on govax. A new bullet in
+    DEVIATIONS.md; the rule is `testdata/fil211b`'s to show, and the
+    fix is ods2's.
+  - **Placement (W01, W02): the probe's fault.** VMS 7.1's DUMP/OUTPUT
+    makes a version of its output for each file of a wildcard, so the
+    probe's SEARCH showed only the 400th file's place, 6 blocks and 5
+    blocks later than govax's; and VMS 7.1 refuses a list of files in
+    DUMP (`%DCL-W-NOLIST`), which lost the directory's and the
+    template's places. `testdata/fil211b` asks again.
+  - **`testdata/fil211b`**, the follow-up, written and checked
+    (`govax probe --check`): D01 to D04, a directory's blocks after
+    entries made in order, in the opposite order, into the middle of
+    full blocks, and deleted; W01 and W02 again, every version of the
+    dump searched. It is the third sitting's.
+  - **A test's fault found by the date**: `TestSvc211Oracle` failed on
+    the 29th. T3's `-FEB- 0:0:0.0` takes its day and year from the
+    clock, and no February of 2026 has a 29th, so govax answered
+    SS$_IVTIME where VMS's capture, made on the 28th, has a time. The
+    oracle now expects SS$_IVTIME of a string that today's date gives a
+    day no month has, and leaves its lines out of the comparison
+    (`svc211NoSuchDay`). VMS's answer for that form is unconfirmed; a
+    string that names every field (`29-FEB-1989`) is refused the same
+    way in the capture.
 
 ## Where things stand
 
 - Subtasks 1 to 4 and 6 to 18a are done, and subtask 5's first half.
   The three probes have been run and answered (2026-12-28), and the
   review ("The review") set the second sitting: four probes, subtasks
-  17, 17a, 18, and 18a, all written and run at govax. **The phase
-  stops here for the author's runs** ("The second sitting", below).
-  Subtask 18b, their answers, is next.
+  17, 17a, 18, and 18a, all written and run at govax. Subtask 18b,
+  their answers, is under way: `testdata/fil211` is answered
+  (2026-12-29); `dcl211b`, `tty211`, and `prt211` are to come.
+- **The third sitting** has one probe so far, `testdata/fil211b`: a
+  directory file's blocks, and each file's place in a run of files,
+  which `fil211`'s procedure failed to show.
+
+      go run ./cmd/govax probe --connection simh testdata/fil211b
+
+  What `fil211b` shows of directory blocks and of placement is ods2's
+  to follow, and a new ods2 release needs the author's word.
 - **The second sitting**, the author's, at the simh VAX. Each probe's
   README has what the run changes on the VAX and how long it takes.
   From the repository root, in any order, one at a time:

@@ -14,6 +14,7 @@ import (
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/govax/internal/vmsimage"
 )
 
@@ -61,6 +62,23 @@ func runVMSRound(t *testing.T, round string, size uint32, label string, space rm
 
 	if err := c.RunHostProcedure("startup.com", d.Dispatch); err != nil {
 		t.Fatal(err)
+	}
+
+	// The PL/I round's TYPE is TYPE.EXE, as on a system volume: its
+	// procedure types print files, whose records only the image writes
+	// into the log as VMS's TYPE does, each with its own carriage
+	// control (testdata/fil211's T02 to T05). The other rounds' is with
+	// GOVAX_TYPE_IMAGE set (typeimage_test.go).
+	if round == "pli137" || os.Getenv(TypeImageEnv) != "" {
+		installTypeImage(t, func(line string) string {
+			buf.Reset()
+
+			if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
+				return "%" + err.Error()
+			}
+
+			return buf.String()
+		})
 	}
 
 	path := filepath.Join(t.TempDir(), round+".dsk")

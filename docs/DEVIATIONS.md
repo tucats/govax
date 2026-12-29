@@ -2454,7 +2454,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   SYS$OUTPUT whatever the user-mode name says; an image run by RUN does follow it. Found by
   Phase 113's probe round rehearsal (`testdata/err113`), which no longer depends on it.
   Phase 116's DIFFERENCES is the first built-in utility to follow it (`differences.userOutput`,
-  testdata/dif116's O09); the others still don't.
+  testdata/dif116's O09); the others still don't. *(TYPE has followed it since it became an image,
+  TYPE.EXE; `testdata/fil211`'s T05 holds it to VMS's file, byte for byte.)*
+  - **MACRO's two streams.** VMS 7.1's MACRO writes an error's line to SYS$OUTPUT, and to
+    SYS$ERROR as well when SYS$ERROR is a terminal and SYS$OUTPUT isn't; the summary and the
+    command line go to SYS$ERROR alone, with a listing and without one (`testdata/fil211`'s M01
+    to M04: SYS$OUTPUT a file, SYS$ERROR a file, and each a file of its own). govax's MACRO, a Go
+    command, writes all of it to the process's own output, and sees neither name defined as a
+    file; with a listing and SYS$OUTPUT defined as a file it shows no summary at all. M02 to M04
+    are on `fil211Differences`. The fix is PLAN.md's candidate phase, "Go commands on an image's
+    footing".
 - **Status**: open.
 
 ### [Phase 113] STR$RECIP with a precision limit of zero, and STR$ROUND to negative places
@@ -2480,9 +2489,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   would explain it; unconfirmed. VMS's DIRECTORY/FULL also said INDEXF.SYS's version limit is 1, from its
   record in the MFD (as Phase 69's round 2 found for a restored file), where govax's reads the header's,
   which has none ("No version limit").
-- **Status**: open. The placement needs a probe of its own (files made one at a time, the map after each);
-  the version limit is DIRECTORY/FULL reading the directory record, which would change every oracle that
-  shows one.
+  *(Phase 211, subtask 18b: `testdata/fil211`'s W01 and W02 made 400 such files one at a time on a blank
+  volume of 21,600 blocks. The free blocks before and after were govax's to the block, and the index
+  file's pieces were where govax's are, the one growth of 1,197 blocks at block 1035 among them. The
+  400th file began 6 blocks later than govax's with the index file growing (4510, govax's 4504) and 5
+  blocks later without (3312, govax's 3307). Each file's place wasn't shown: VMS's DUMP/OUTPUT made a
+  version of its output for each file, and the probe searched the newest. `testdata/fil211b` asks
+  again.)*
+- **Status**: open. The placement waits for `testdata/fil211b`'s run; the version limit is DIRECTORY/FULL
+  reading the directory record, which would change every oracle that shows one.
 
 ### [Phase 116] DIFFERENCES' default comment characters for .F90 files
 
@@ -2589,15 +2604,6 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   utility image left. `sum117Known` masks it.
 - **Status**: open.
 
-### [Phase 117] A Stream_LF file's carriage control after COPY and OPEN/APPEND
-
-- **Where**: COPY or DCL's OPEN/APPEND (`internal/rms`); `testdata/sum117`'s D01.
-- **What**: D01's input, a Stream_LF file with no carriage control, copied by COPY and appended to
-  by OPEN/APPEND, has carriage return carriage control on VMS (DIRECTORY/FULL's "Record
-  attributes") and none on govax. Which of the two commands gives it on VMS wasn't isolated.
-  `sum117Known` masks it.
-- **Status**: open.
-
 ### [Phase 127] Shared messages under another facility's name, beside VMS 7.1's
 
 - **Where**: `internal/vmsdef`'s `sharedMessage` (`$GETMSG`, `$PUTMSG`, and the catch-all for a
@@ -2632,7 +2638,19 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   record breaks fall) wasn't isolated: the procedure wasn't written to ask.
   `pli137VMSDifferences` lists the four programs, and RECID and ONPAGE since round 3
   (RECID.PRN, and ONPAGE.Q's new page, its 4 running into 5).
-- **Status**: open.
+  *(Resolved in Phase 211, subtask 18b, for TYPE.EXE: `testdata/fil211`'s T02 to T05 are the
+  rule. VMS's TYPE gives its output the record format and attributes of the file that it
+  types, and writes each record of a print file with the two control bytes that the record
+  had. With no `/OUTPUT`, it opens SYS$OUTPUT as a print file and writes the same way, so a
+  log, itself a print file, holds each typed record with its own bytes. TYPE.EXE now does
+  both (`internal/dclshr/src/type.pli`'s `OPEN_OUTPUT` and `PUT_PRINT`, RMS's
+  `printAccessorControl`), and the six programs' sections match VMS's log:
+  `TestPLI137Oracle` runs the round with TYPE.EXE, and its list no longer names them.
+  `TestFil211Oracle` holds T01 to T05.)*
+  - **The TYPE in Go.** `internal/dclcmd`'s TYPE, which runs only where no image can
+    (`dclshr`'s doc), still writes each line as a record of its own, with carriage return
+    carriage control, whatever it types.
+- **Status**: resolved for TYPE.EXE; kept for the TYPE in Go.
 
 ### [Phase 139] The file selection probe's open cases
 
@@ -2675,7 +2693,21 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     showed two revisions more than govax's (round 2's G01 to G07: 4 where govax has 2, its
     creation and the change). Something done to its entries revises a directory file on VMS,
     but not every entry made (SUB.DIR has three files): which isn't known. A probe could show a
-    new directory's count after each file made, renamed, and deleted in it.
+    new directory's count after each file made, renamed, and deleted in it. *(Resolved in Phase
+    211, subtask 18b: `testdata/fil211`'s R01 showed it. Nothing done to a directory's entries
+    revises it on VMS 7.1: a file made in it, a second version, a rename within, out of, or into
+    it, a version or a file deleted, DIRECTORY of it, thirty files made and deleted. A change of
+    its protection and SET DIRECTORY each count one. govax's counts are VMS's after each of the
+    fifteen, held by `TestFil211Oracle`. Round 2's directories weren't new: its procedure made
+    each only when it wasn't there, so they carried the two SET DIRECTORY commands of round 1.
+    The G cases stay on `sel139cKnown` for that reason.)*
+  - **A directory file's blocks.** Thirty files with 37-character names, made in a directory
+    of two entries, took 3 more blocks of the directory file on VMS 7.1 (F$FILE_ATTRIBUTES's EOF
+    went from 1 to 4) and 5 on govax (EOF 6): ods2 splits a full block in half, and VMS's
+    blocks are full after entries made in name order. After the thirty were deleted both showed
+    EOF 2, and both had grown the file to 6 blocks. `testdata/fil211`'s R01, on
+    `fil211Differences`. Where VMS splits a block for an entry that belongs in its middle isn't
+    known; `testdata/fil211b` asks.
   - **APPEND/NEW_VERSION's output.** VMS 7.1's was revised once, made and appended to in one
     (round 2's A02, A03); govax makes it by COPY, closes it, and opens it again to append, so
     its count is 2. *(Resolved in Phase 211, subtask 17: the open that goes on with the file

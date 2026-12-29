@@ -1264,6 +1264,14 @@ func (out drivenOutput) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// WriteOver is Write of a record that has nothing before it and follows
+// a line that ended: it writes over that line (rms.OverprintWriter).
+func (out drivenOutput) WriteOver(p []byte) (int, error) {
+	out.d.write(p, writeOpts{overprint: true}, true)
+
+	return len(p), nil
+}
+
 // DrivenVirtualLine is a VirtualLine that pushes its keys (KeyLine): a
 // Terminal on it is driven. Feed gives the keys to the Terminal at once,
 // on the caller's goroutine, which is the line's goroutine.

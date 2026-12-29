@@ -3068,3 +3068,29 @@ With SYS$INPUT defined as a file, the routine reads the file, as govax
 did by then (L2). One difference is by design: after `$OPEN` or `$CREATE`
 VMS's FAB$L_STV holds the channel that RMS assigned, and govax's RMS
 assigns no channel and leaves 0.)*
+
+## Phase 117 (SUMSLP) findings, resolved
+
+### [Phase 117] A Stream_LF file's carriage control after COPY and OPEN/APPEND
+
+- **Where**: COPY or DCL's OPEN/APPEND (`internal/rms`); `testdata/sum117`'s D01.
+- **What**: D01's input, a Stream_LF file with no carriage control, copied by COPY and appended to
+  by OPEN/APPEND, has carriage return carriage control on VMS (DIRECTORY/FULL's "Record
+  attributes") and none on govax. Which of the two commands gives it on VMS wasn't isolated.
+  `sum117Known` masks it.
+- **Status**: resolved in Phase 211.
+
+*(Resolved in Phase 211, subtask 18b, and moved here: `testdata/fil211`'s A01
+and A02 are VMS 7.1's answers. Neither command gives it. RMS reports a
+stream file whose header has no carriage control as one with carriage
+return: the FAB after `$OPEN` says so, and so does F$FILE_ATTRIBUTES,
+though DIRECTORY/FULL, which reads the header, says "None"
+(`testdata/dcl211`'s D211.MAR). COPY gives its output what RMS said of
+the input, and a file that is opened for writing has the attribute in
+its header when it is closed. govax's RMS now does the same
+(`internal/rms/streamcc.go`'s `streamAttributes` and
+`holdStreamAttributes`), D01 matches, and its mask is gone from
+`sum117Known`; `TestFil211Oracle` holds A01 to A03, and
+`TestPPF71Oracle`, whose mask for the same attribute is gone too, a
+procedure's FAB. Stream_LF is what was asked; Stream and Stream_CR
+follow the same rule on govax, unconfirmed.)*

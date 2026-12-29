@@ -204,6 +204,7 @@ func (s *Session) FileAttributes(spec string) (FileAttributes, error) {
 			}
 
 			attrs = indexedAttributesOf(f)
+			attrs.RecordAttributes = streamAttributes(f.Header.RecordAttributes.Format, attrs.RecordAttributes)
 			attrs.Name = r.shownFile(m)
 			attrs.Device = r.Spec.Device
 			attrs.FID = m.Fid.String()

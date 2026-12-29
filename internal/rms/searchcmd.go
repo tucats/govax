@@ -103,7 +103,7 @@ func (s *Session) ReadSelectedFiles(specText string, sel FileSelection, question
 				return err
 			}
 
-			if err := visit(SearchedFile{Name: name, Records: records, Format: uint8(ra.Format), Attributes: uint8(ra.Attributes)}); err != nil {
+			if err := visit(SearchedFile{Name: name, Records: records, Format: uint8(ra.Format), Attributes: streamAttributes(ra.Format, ra.Attributes)}); err != nil {
 				return err
 			}
 
@@ -158,7 +158,7 @@ func (s *Session) readSelectedTapeFiles(n TapeName, sel FileSelection, question 
 			}
 		}
 
-		if err := visit(SearchedFile{Name: name, Records: records, Format: fat[0] & 0x0F, Attributes: fat[1] &^ fatNoSpan}); err != nil {
+		if err := visit(SearchedFile{Name: name, Records: records, Format: fat[0] & 0x0F, Attributes: streamAttributes(ondisk.RecordFormat(fat[0]&0x0F), fat[1]&^fatNoSpan)}); err != nil {
 			return err
 		}
 

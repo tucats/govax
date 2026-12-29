@@ -470,13 +470,22 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 	// The lines with errors and warnings, with their messages, and the
 	// .PRINT messages are shown in the order of their lines, then the
 	// summary and the command line, as VMS's MACRO shows them
-	// (asm.TerminalReport). VMS's summary reached the terminal with a
-	// listing and without one (testdata/mar211's G and I, testdata/msg157's
-	// K06), but not the file that a procedure's /OUTPUT named when there
-	// was a listing (testdata/err113's MAC113A and MAC113B): it goes to
-	// the terminal, and elsewhere only when no listing holds it. (Whether
-	// that is SYS$ERROR's doing isn't confirmed; nothing here tells
-	// SYS$ERROR from SYS$OUTPUT.)
+	// (asm.TerminalReport).
+	//
+	// VMS's MACRO writes them to two streams (testdata/fil211's M01 to
+	// M04): a line with an error and its message to SYS$OUTPUT, and to
+	// SYS$ERROR as well when SYS$ERROR is a terminal and SYS$OUTPUT
+	// isn't; the summary and the command line to SYS$ERROR alone, with a
+	// listing and without one. So at a terminal the summary is always
+	// shown (testdata/mar211's G and I, testdata/msg157's K06), and the
+	// file that a procedure's /OUTPUT names, which is SYS$OUTPUT alone,
+	// never holds it (testdata/err113's MAC113A and MAC113B).
+	//
+	// A command in Go has one stream, and can't tell SYS$ERROR from
+	// SYS$OUTPUT (PLAN.md's candidate, "Go commands on an image's
+	// footing"). Until it can, the summary goes to the terminal, and to
+	// an output that isn't one only when no listing holds it, so that a
+	// batch log, which is both streams, has it.
 	summary := !opts.List
 	if io := c.CommandIO; io != nil && io.OutputIsTerminal != nil && io.OutputIsTerminal() {
 		summary = true

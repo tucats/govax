@@ -1,0 +1,18 @@
+! fil211b.probe: the follow-up to Phase 211's files probe (README.md).
+! testdata/fil211's run left two questions: where the file system puts
+! each of a run of 8-block files (its procedure showed the last file's
+! place alone), and how a directory file's blocks fill. "govax probe"
+! sends the procedures to the probe's directory on the exchange volume,
+! makes a blank disk for DUA2:, and runs fil211b.script there.
+!
+!     govax probe testdata/fil211b
+PROBE fil211b
+    SCRIPT "fil211b.script"
+    SEND "fil211b.com"
+    SEND "f211bw.com"
+    SEND "f211bd.com"
+    SEND "f211w.fdl"
+    DISK place BLOCKS 21600
+    CAPTURE "vax/fil211b.capture"
+    ACCOUNT SYSTEM
+END PROBE

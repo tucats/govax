@@ -1,0 +1,70 @@
+! fil211b.script - the follow-up to Phase 211's files probe
+! (README.md): each file's place in a run of 8-block files, and how a
+! directory file's blocks fill, asked of VMS 7.1. "govax probe
+! testdata/fil211b" runs it (fil211b.probe), in the probe's directory
+! on the exchange volume, logged in as SYSTEM.
+!
+! The disk is the run's own, blank, 21600 blocks, put in DUA2: by the
+! connection's DISK_LOAD as an RD51. W01 and W02 initialize it.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+SETUP
+    DISK_LOAD 2 "<$DISK_PLACE>" RD51
+END SETUP
+
+CASE S00 "the starting point"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@FIL211B"
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+END CASE
+
+! A directory file's blocks.
+CASE D01 "a directory file: thirty entries made in the order of their names"
+    DCL "@F211BD UP" TIMEOUT 600
+    DCL "ST"
+END CASE
+CASE D02 "a directory file: thirty entries made in the opposite order"
+    DCL "@F211BD DOWN" TIMEOUT 600
+    DCL "ST"
+END CASE
+CASE D03 "a directory file: entries that belong in the middle of a full block"
+    DCL "@F211BD MIDDLE" TIMEOUT 600
+    DCL "ST"
+END CASE
+CASE D04 "a directory file: a block's entries deleted, then all of them"
+    DCL "@F211BD GONE" TIMEOUT 600
+    DCL "ST"
+END CASE
+
+! Where the file system puts a file. Each run makes 400 files of 8
+! blocks.
+CASE W01 "400 files of 8 blocks, the index file growing a block at a time"
+    DCL "@F211BW ""/HEADERS=16/EXTENSION=1/MAXIMUM_FILES=8000"" 400" TIMEOUT 1800
+    DCL "ST"
+END CASE
+CASE W02 "400 files of 8 blocks, the index file's headers made beforehand"
+    DCL "@F211BW ""/HEADERS=1000/MAXIMUM_FILES=8000"" 400" TIMEOUT 1800
+    DCL "ST"
+END CASE
+
+CASE Z99 "the end: the session goes on, the disk unloaded"
+    DCL "SHOW DEFAULT"
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+    DISK_UNLOAD 2
+END CASE

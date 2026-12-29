@@ -278,17 +278,40 @@ func (ctx *Context) indirectAccess(rabAddr uint32, need byte) (uint32, error) {
 	return storeStatus(ctx, rabAddr, rabSTS, rabSTV, rmsFACNotAllowed)
 }
 
+// printAccessorControl is the two control bytes a print file accessor's
+// $PUT gives its record, isi its RAB$W_ISI: the bytes at RAB$L_RHB, when
+// the accessor's FAB had print file carriage control at $OPEN
+// (FAB$M_PRN in FAB$V_PPF_RAT) and the RAB has a record header buffer;
+// nil for any other accessor. It is how a program copies a print file's
+// records to SYS$OUTPUT with their own carriage control, as VMS 7.1's
+// TYPE does: each record of a print file typed into a procedure's log,
+// itself a print file, had the control bytes it had in its own file
+// (testdata/fil211's T02 and T03).
+func (ctx *Context) printAccessorControl(rabAddr uint32, isi uint16) ([]byte, error) {
+	if !isIndirect(isi) || wordRAT(isi)&ratPRN == 0 {
+		return nil, nil
+	}
+
+	rhb, err := ctx.loadLongword(rabAddr + rabRHB)
+	if err != nil || rhb == 0 {
+		return nil, err
+	}
+
+	return ctx.loadBytes(rhb, 2)
+}
+
 // indirectRecord is the record an indirect accessor's $PUT writes to a
 // VFC file, isi its RAB$W_ISI: the fixed control the record attributes
 // the accessor's FAB had at $OPEN (FAB$V_PPF_RAT) call for, then the
 // record. On a print file (two bytes of fixed control, RAT=PRN) a
 // carriage return accessor's control is "a line feed before, a carriage
-// return after" (01 8D, as DCL's own records), and a FORTRAN accessor's
+// return after" (01 8D, as DCL's own records), a FORTRAN accessor's
 // record gives its first byte, its carriage control, to the fixed control
-// (ftnPrintControl) instead of to the data; otherwise the control is
-// zeros (unconfirmed). A stream that isn't indirect, or a file without
-// fixed control, gets the record as it is.
-func (ctx *Context) indirectRecord(isi uint16, h *FileHandle, record []byte) []byte {
+// (ftnPrintControl) instead of to the data, and a print file accessor's
+// control is the two bytes it gave, own (printAccessorControl);
+// otherwise the control is zeros (unconfirmed). A stream that isn't
+// indirect, or a file without fixed control, gets the record as it is.
+func (ctx *Context) indirectRecord(isi uint16, h *FileHandle, record, own []byte) []byte {
 	if !isIndirect(isi) || h.File == nil {
 		return record
 	}
@@ -302,6 +325,8 @@ func (ctx *Context) indirectRecord(isi uint16, h *FileHandle, record []byte) []b
 
 	if ra.VfcSize == 2 && ra.Attributes&ratPRN != 0 {
 		switch rat := wordRAT(isi); {
+		case len(own) == 2:
+			copy(control, own)
 		case rat&ratFTN != 0:
 			c := byte(' ')
 			if len(record) > 0 {

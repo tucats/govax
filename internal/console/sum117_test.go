@@ -444,11 +444,6 @@ var sum117Known = map[string][][2]string{
 	"F05D": {dclSuccessStatus},
 	"F08D": {dclSuccessStatus},
 	"F09D": {dclSuccessStatus},
-	// D01's input, S10.SRC (Stream_LF, no carriage control) copied and
-	// appended to by DCL, has carriage return carriage control on VMS and
-	// none on govax: COPY's or OPEN/APPEND's, the phase's progress log, for
-	// a later look.
-	"D01": {{"Record attributes:  None", "Record attributes:  Carriage return carriage control"}},
 }
 
 // dclSuccessStatus is govax's status after DELETE or DUMP, and VMS's.

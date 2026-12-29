@@ -1,0 +1,1202 @@
+# probe testdata/fil211/fil211.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/fil211.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/fil211.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 28-DEC-2026 23:35:09.09
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.70  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.70  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.70  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;42<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.70  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;42
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.85  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.91  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.93  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:35:11.96  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               28-DEC-2026 23:35:11.96
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 28-DEC-2026 23:35:12.03
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     615
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4507         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.01   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.95<CR>
+# simh.connection:27 SYNC QUIET 2
+# fil211.probe:1 LOGIN SYSTEM
+# fil211.probe:1.2 LOGIN_DIALOG SYSTEM
+# fil211.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# fil211.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# fil211.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# fil211.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# fil211.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 28-DEC-2026 20:35
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# fil211.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# fil211.probe:1.2.7 WHEN "<NUL>"
+# fil211.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/fil211.dsk"
+# fil211.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# fil211.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# fil211.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# fil211.probe:2.2.2 WHEN "<NUL>$ "
+# fil211.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# fil211.probe:4 PROBE_DIRECTORY "DUA1:[FIL211]"
+# fil211.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[FIL211]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[FIL211]
+# fil211.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# fil211.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# fil211.probe:4.2.2 WHEN "<NUL>$ "
+# fil211.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# fil211.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[FIL211]"
+|
+: <CR><NUL>$<SP>
+# fil211.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# fil211.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/fil211/fil211.script started
+# 15 SET SIZE 132 24
+# 16 SET TIMEOUT 60
+# 18 SET KEYDELAY 50
+# 20 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 27 SETUP
+# 28 DISK_LOAD 2 "/Users/tom/.govax/default_root/exchange/fil211-place.dsk" RD51
+# 28.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 28.2 WAIT "sim> " TIMEOUT 30
+# 28.3 TYPE "SET RQ2 RD51"
+| SET RQ2 RD51
+: sim><SP>
+# 28.4 WAIT "sim> " TIMEOUT 30
+# 28.5 TYPE "ATTACH RQ2 /Users/tom/.govax/default_root/exchange/fil211-place.dsk"
+| ATTACH RQ2 /Users/tom/.govax/default_root/exchange/fil211-place.dsk
+: sim><SP>
+# 28.6 WAIT "sim> " TIMEOUT 30
+# 28.7 TYPE "CONTINUE"
+| CONTINUE
+# 28.8 SYNC QUIET 1
+# 29 END SETUP
+# 31 CASE S00 "the starting point: the print file made"
+# 32 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 32.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 32.2 SYNC "<NUL>$ " TIMEOUT 60
+# 33 DCL "SHOW DEFAULT"
+# 33.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[FIL211]
+: <CR><NUL>$<SP>
+# 33.2 SYNC "<NUL>$ " TIMEOUT 60
+# 34 DCL "@FIL211" TIMEOUT 300
+# 34.1 TYPE "@FIL211"
+| @FIL211
+| <ESC>[?3h<ESC>><CR>F211P status 00010001
+|
+| Directory DUA1:[FIL211]
+|
+| F211P.EXE;1                7/9     <SP>
+| F211P.MAR;1                6/6     <SP>
+| F211P.OBJ;1                4/6     <SP>
+| F211P.PRN;1                1/3     <SP>
+| F211S1.TXT;1               1/3     <SP>
+| F211S2.TXT;1               1/3     <SP>
+| F211S3.TXT;1               1/3     <SP>
+| F211S4.TXT;1               1/3     <SP>
+| F211S5.TXT;1               1/3     <SP>
+|
+| Total of 9 files, 23/39 blocks.
+: <CR><NUL>$<SP>
+# 34.2 SYNC "<NUL>$ " TIMEOUT 300
+# 35 DCL "SHOW TIME"
+# 35.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 23:35:25
+: <CR><NUL>$<SP>
+# 35.2 SYNC "<NUL>$ " TIMEOUT 60
+# 36 DCL "SHOW DEVICE DUA2:"
+# 36.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Online               0
+: <CR><NUL>$<SP>
+# 36.2 SYNC "<NUL>$ " TIMEOUT 60
+# 37 END CASE S00 passed
+# 40 CASE A01 "a Stream_LF file's attributes after each command that copies or writes it"
+# 41 DCL "@F211A" TIMEOUT 300
+# 41.1 TYPE "@F211A"
+| @F211A
+| <CR>F211S1.TXT (as it was sent)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=75 LRL=0 RVN=1
+| F211A1.TMP (COPY's output)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=75 LRL=0 RVN=1
+| F211S1.TXT (COPY's input, afterward)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=75 LRL=0 RVN=1
+| F211S2.TXT (after OPEN/APPEND, WRITE, and CLOSE)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=100 LRL=24 RVN=2
+| F211S3.TXT (after OPEN/APPEND and CLOSE, nothing written)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=75 LRL=0 RVN=2
+| F211S4.TXT (after APPEND to it)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=150 LRL=34 RVN=2
+| F211S5.TXT (after OPEN/READ, READ, and CLOSE)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=75 LRL=0 RVN=1
+| F211S5.TXT (after OPEN/READ/WRITE and CLOSE)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=75 LRL=0 RVN=2
+| F211A1.TMP (COPY's output after OPEN/APPEND, WRITE, and CLOSE)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=112 LRL=36 RVN=2
+| F211A2.TMP (COPY of two inputs into one output)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=150 LRL=34 RVN=1
+| F211A3.TMP (APPEND/NEW_VERSION's new output)
+|   RFM=STMLF RAT=>CR<LT> EOF=1 FFB=75 LRL=0 RVN=1
+: <CR><NUL>$<SP>
+# 41.2 SYNC "<NUL>$ " TIMEOUT 300
+# 42 DCL "ST"
+# 42.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 42.2 SYNC "<NUL>$ " TIMEOUT 60
+# 43 END CASE A01 passed
+# 44 CASE A02 "the file that OPEN/APPEND wrote to: its header, its text, and its bytes"
+# 45 DCL "DIRECTORY/FULL F211S2.TXT"
+# 45.1 TYPE "DIRECTORY/FULL F211S2.TXT"
+| DIRECTORY/FULL F211S2.TXT
+|
+| Directory DUA1:[FIL211]
+|
+| F211S2.TXT;1                  File ID:  (21,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 23:34:57.60
+| Revised:   28-DEC-2026 23:35:27.27 (2)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      Stream_LF, maximum 0 bytes, longest 24 bytes
+| Record attributes:  Carriage return carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:RWED
+| Access Cntrl List:  None
+|
+| Total of 1 file, 1/3 blocks.
+: <CR><NUL>$<SP>
+# 45.2 SYNC "<NUL>$ " TIMEOUT 60
+# 46 DCL "TYPE F211S2.TXT"
+# 46.1 TYPE "TYPE F211S2.TXT"
+| TYPE F211S2.TXT
+| <CR>the first line of a Stream_LF file
+| its second line
+| its third and last line
+| a line that DCL appended
+: <CR><NUL>$<SP>
+# 46.2 SYNC "<NUL>$ " TIMEOUT 60
+# 47 DCL "DUMP/BLOCK=COUNT:1 F211S2.TXT"
+# 47.1 TYPE "DUMP/BLOCK=COUNT:1 F211S2.TXT"
+| DUMP/BLOCK=COUNT:1 F211S2.TXT
+|
+| Dump of file DUA1:[FIL211]F211S2.TXT;1 on 28-DEC-2026 23:35:30.86
+| File ID (21,1,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  69662046 4C5F6D61 65727453 20612066 6F20656E 696C2074 73726966 20656874 the first line of a Stream_LF fi 000000
+|  646E6120 64726968 74207374 690A656E 696C2064 6E6F6365 73207374 690A656C le.its second line.its third and 000020
+|  6E657070 61204C43 44207461 68742065 6E696C20 610A656E 696C2074 73616C20  last line.a line that DCL appen 000040
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 0A646564 ded............................. 000060
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000080
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0000A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0000C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0000E0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000100
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000120
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000140
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000160
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000180
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001E0
+: <CR><NUL>$<SP>
+# 47.2 SYNC "<NUL>$ " TIMEOUT 60
+# 48 END CASE A02 passed
+# 49 CASE A03 "COPY's output: its header and its bytes"
+# 50 DCL "DIRECTORY/FULL F211A1.TMP"
+# 50.1 TYPE "DIRECTORY/FULL F211A1.TMP"
+| DIRECTORY/FULL F211A1.TMP
+|
+| Directory DUA1:[FIL211]
+|
+| F211A1.TMP;1                  File ID:  (28,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 23:35:27.26
+| Revised:   28-DEC-2026 23:35:27.30 (2)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      Stream_LF, maximum 0 bytes, longest 36 bytes
+| Record attributes:  Carriage return carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 1/3 blocks.
+: <CR><NUL>$<SP>
+# 50.2 SYNC "<NUL>$ " TIMEOUT 60
+# 51 DCL "TYPE F211A1.TMP"
+# 51.1 TYPE "TYPE F211A1.TMP"
+| TYPE F211A1.TMP
+| <CR>the first line of a Stream_LF file
+| its second line
+| its third and last line
+| a line that DCL appended to the copy
+: <CR><NUL>$<SP>
+# 51.2 SYNC "<NUL>$ " TIMEOUT 60
+# 52 DCL "DUMP/BLOCK=COUNT:1 F211A1.TMP"
+# 52.1 TYPE "DUMP/BLOCK=COUNT:1 F211A1.TMP"
+| DUMP/BLOCK=COUNT:1 F211A1.TMP
+|
+| Dump of file DUA1:[FIL211]F211A1.TMP;1 on 28-DEC-2026 23:35:34.41
+| File ID (28,1,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  69662046 4C5F6D61 65727453 20612066 6F20656E 696C2074 73726966 20656874 the first line of a Stream_LF fi 000000
+|  646E6120 64726968 74207374 690A656E 696C2064 6E6F6365 73207374 690A656C le.its second line.its third and 000020
+|  6E657070 61204C43 44207461 68742065 6E696C20 610A656E 696C2074 73616C20  last line.a line that DCL appen 000040
+|  00000000 00000000 00000000 00000000 0A79706F 63206568 74206F74 20646564 ded to the copy................. 000060
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000080
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0000A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0000C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0000E0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000100
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000120
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000140
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000160
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000180
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001E0
+: <CR><NUL>$<SP>
+# 52.2 SYNC "<NUL>$ " TIMEOUT 60
+# 53 END CASE A03 passed
+# 56 CASE T01 "the print file: its header, its bytes, and TYPE of it at the terminal"
+# 57 DCL "DIRECTORY/FULL F211P.PRN"
+# 57.1 TYPE "DIRECTORY/FULL F211P.PRN"
+| DIRECTORY/FULL F211P.PRN
+|
+| Directory DUA1:[FIL211]
+|
+| F211P.PRN;1                   File ID:  (27,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 23:35:25.47
+| Revised:   28-DEC-2026 23:35:25.47 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      VFC, 2 byte header, maximum 80 bytes, longest 37 bytes
+| Record attributes:  Print file carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 1/3 blocks.
+: <CR><NUL>$<SP>
+# 57.2 SYNC "<NUL>$ " TIMEOUT 60
+# 58 DCL "DUMP F211P.PRN"
+# 58.1 TYPE "DUMP F211P.PRN"
+| DUMP F211P.PRN
+|
+| Dump of file DUA1:[FIL211]F211P.PRN;1 on 28-DEC-2026 23:35:36.37
+| File ID (27,1,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  72746E6F 63206C61 75737520 65687420 2C747372 69662044 38203130 8D010020  ...01 8D first, the usual contr 000000
+|  68746F6E 20443820 30308D00 0016646E 6F636573 20443820 31308D01 000E6C6F ol....01 8D second....00 8D noth 000020
+|  00443820 30302072 65746661 20443820 31308D01 00136572 6F666562 20676E69 ing before....01 8D after 00 8D. 000040
+|  38203130 8D010013 00726574 66612067 6E696874 6F6E2030 30203130 00010015 ....01 00 nothing after.....01 8 000060
+|  656E696C 206F7774 20443820 32308D02 001D0030 30203130 20726574 66612044 D after 01 00.....02 8D two line 000080
+|  66206D72 6F662061 20443820 43388D8C 001A0065 726F6665 62207364 65656620  feeds before.....8C 8D a form f 0000A0
+|  20646565 66206D72 6F662061 20433820 31308C01 00196572 6F666562 20646565 eed before....01 8C a form feed  0000C0
+|  00000012 00433820 31302072 65746661 20443820 31308D01 00130072 65746661 after.....01 8D after 01 8C..... 0000E0
+|  006E6961 67612030 30203030 0000000D 6C6F7274 6E6F6320 6F6E2030 30203030 00 00 no control....00 00 again. 000100
+|  6620656E 696C2061 202C6572 6F666562 20656572 68742041 38203330 8A030027 '...03 8A three before, a line f 000120
+|  00000000 0000FFFF 7473616C 20443820 31308D01 000C0072 65746661 20646565 eed after.....01 8D last........ 000140
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000160
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000180
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001E0
+: <CR><NUL>$<SP>
+# 58.2 SYNC "<NUL>$ " TIMEOUT 60
+# 59 DCL "TYPE F211P.PRN"
+# 59.1 TYPE "TYPE F211P.PRN"
+| TYPE F211P.PRN
+| <CR>01 8D first, the usual control
+| 01 8D second<CR>00 8D nothing before
+| 01 8D after 00 8D
+| 01 00 nothing after
+| 01 8D after 01 00
+: <LF>
+| 02 8D two line feeds before<CR>8C 8D a form feed before
+| 01 8C a form feed after
+| 01 8D after 01 8C<CR>00 00 no control00 00 again
+: <LF>
+: <LF>
+: 03 8A three before, a line feed after<LF>
+|
+| 01 8D last
+: <CR><NUL>$<SP>
+# 59.2 SYNC "<NUL>$ " TIMEOUT 60
+# 60 END CASE T01 passed
+# 61 CASE T02 "TYPE of the print file in a procedure whose output is a file"
+# 62 DCL "@F211T/OUTPUT=F211T2.LOG" TIMEOUT 120
+# 62.1 TYPE "@F211T/OUTPUT=F211T2.LOG"
+| @F211T/OUTPUT=F211T2.LOG
+: <CR><NUL>$<SP>
+# 62.2 SYNC "<NUL>$ " TIMEOUT 120
+# 63 DCL "ST"
+# 63.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 63.2 SYNC "<NUL>$ " TIMEOUT 60
+# 64 DCL "DIRECTORY/FULL F211T2.LOG"
+# 64.1 TYPE "DIRECTORY/FULL F211T2.LOG"
+| DIRECTORY/FULL F211T2.LOG
+|
+| Directory DUA1:[FIL211]
+|
+| F211T2.LOG;1                  File ID:  (31,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 23:35:38.35
+| Revised:   28-DEC-2026 23:35:38.35 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      VFC, 2 byte header, maximum 0 bytes, longest 37 bytes
+| Record attributes:  Print file carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 1/3 blocks.
+: <CR><NUL>$<SP>
+# 64.2 SYNC "<NUL>$ " TIMEOUT 60
+# 65 DCL "DUMP F211T2.LOG"
+# 65.1 TYPE "DUMP F211T2.LOG"
+| DUMP F211T2.LOG
+|
+| Dump of file DUA1:[FIL211]F211T2.LOG;1 on 28-DEC-2026 23:35:40.50
+| File ID (31,1,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  2C747372 69662044 38203130 8D010020 00455059 54206572 6F666562 8D01000D ....before TYPE. ...01 8D first, 000000
+|  6F636573 20443820 31308D01 000E6C6F 72746E6F 63206C61 75737520 65687420  the usual control....01 8D seco 000020
+|  31308D01 00136572 6F666562 20676E69 68746F6E 20443820 30308D00 0016646E nd....00 8D nothing before....01 000040
+|  6E696874 6F6E2030 30203130 00010015 00443820 30302072 65746661 20443820  8D after 00 8D.....01 00 nothin 000060
+|  001D0030 30203130 20726574 66612044 38203130 8D010013 00726574 66612067 g after.....01 8D after 01 00... 000080
+|  001A0065 726F6665 62207364 65656620 656E696C 206F7774 20443820 32308D02 ..02 8D two line feeds before... 0000A0
+|  31308C01 00196572 6F666562 20646565 66206D72 6F662061 20443820 43388D8C ..8C 8D a form feed before....01 0000C0
+|  20443820 31308D01 00130072 65746661 20646565 66206D72 6F662061 20433820  8C a form feed after.....01 8D  0000E0
+|  6C6F7274 6E6F6320 6F6E2030 30203030 00000012 00433820 31302072 65746661 after 01 8C.....00 00 no control 000100
+|  20656572 68742041 38203330 8A030027 006E6961 67612030 30203030 0000000D ....00 00 again.'...03 8A three  000120
+|  31308D01 000C0072 65746661 20646565 6620656E 696C2061 202C6572 6F666562 before, a line feed after.....01 000140
+|  00000000 00000000 FFFF4550 59542072 65746661 8D01000C 7473616C 20443820  8D last....after TYPE.......... 000160
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000180
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001E0
+: <CR><NUL>$<SP>
+# 65.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66 DCL "TYPE F211T2.LOG"
+# 66.1 TYPE "TYPE F211T2.LOG"
+| TYPE F211T2.LOG
+| <CR>before TYPE
+| 01 8D first, the usual control
+| 01 8D second<CR>00 8D nothing before
+| 01 8D after 00 8D
+| 01 00 nothing after
+| 01 8D after 01 00
+: <LF>
+| 02 8D two line feeds before<CR>8C 8D a form feed before
+| 01 8C a form feed after
+| 01 8D after 01 8C<CR>00 00 no control00 00 again
+: <LF>
+: <LF>
+: 03 8A three before, a line feed after<LF>
+|
+| 01 8D last
+| after TYPE
+: <CR><NUL>$<SP>
+# 66.2 SYNC "<NUL>$ " TIMEOUT 60
+# 67 END CASE T02 passed
+# 68 CASE T03 "the same with the procedure's commands shown"
+# 69 DCL "@F211T/OUTPUT=F211T3.LOG VERIFY" TIMEOUT 120
+# 69.1 TYPE "@F211T/OUTPUT=F211T3.LOG VERIFY"
+| @F211T/OUTPUT=F211T3.LOG VERIFY
+: <CR><NUL>$<SP>
+# 69.2 SYNC "<NUL>$ " TIMEOUT 120
+# 70 DCL "ST"
+# 70.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 70.2 SYNC "<NUL>$ " TIMEOUT 60
+# 71 DCL "DUMP F211T3.LOG"
+# 71.1 TYPE "DUMP F211T3.LOG"
+| DUMP F211T3.LOG
+|
+| Dump of file DUA1:[FIL211]F211T3.LOG;1 on 28-DEC-2026 23:35:43.73
+| File ID (32,1,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  54206572 6F666562 22205455 5054554F 24535953 20455449 52572024 8D010022 "...$ WRITE SYS$OUTPUT "before T 000000
+|  46204550 59542024 8D010012 00455059 54206572 6F666562 8D01000D 22455059 YPE"....before TYPE.....$ TYPE F 000020
+|  75737520 65687420 2C747372 69662044 38203130 8D010020 4E52502E 50313132 211P.PRN ...01 8D first, the usu 000040
+|  30308D00 0016646E 6F636573 20443820 31308D01 000E6C6F 72746E6F 63206C61 al control....01 8D second....00 000060
+|  65746661 20443820 31308D01 00136572 6F666562 20676E69 68746F6E 20443820  8D nothing before....01 8D afte 000080
+|  00726574 66612067 6E696874 6F6E2030 30203130 00010015 00443820 30302072 r 00 8D.....01 00 nothing after. 0000A0
+|  20443820 32308D02 001D0030 30203130 20726574 66612044 38203130 8D010013 ....01 8D after 01 00.....02 8D  0000C0
+|  20443820 43388D8C 001A0065 726F6665 62207364 65656620 656E696C 206F7774 two line feeds before.....8C 8D  0000E0
+|  6F662061 20433820 31308C01 00196572 6F666562 20646565 66206D72 6F662061 a form feed before....01 8C a fo 000100
+|  31302072 65746661 20443820 31308D01 00130072 65746661 20646565 66206D72 rm feed after.....01 8D after 01 000120
+|  30203030 0000000D 6C6F7274 6E6F6320 6F6E2030 30203030 00000012 00433820  8C.....00 00 no control....00 0 000140
+|  202C6572 6F666562 20656572 68742041 38203330 8A030027 006E6961 67612030 0 again.'...03 8A three before,  000160
+|  7473616C 20443820 31308D01 000C0072 65746661 20646565 6620656E 696C2061 a line feed after.....01 8D last 000180
+|  59542072 65746661 22205455 5054554F 24535953 20455449 52572024 8D010021 !...$ WRITE SYS$OUTPUT "after TY 0001A0
+|  45564F4E 20544553 20248D01 00104550 59542072 65746661 8D01000C 00224550 PE".....after TYPE....$ SET NOVE 0001C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 0000FFFF 59464952 RIFY............................ 0001E0
+: <CR><NUL>$<SP>
+# 71.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72 DCL "TYPE F211T3.LOG"
+# 72.1 TYPE "TYPE F211T3.LOG"
+| TYPE F211T3.LOG
+| <CR>$ WRITE SYS$OUTPUT "before TYPE"
+| before TYPE
+| $ TYPE F211P.PRN
+| 01 8D first, the usual control
+| 01 8D second<CR>00 8D nothing before
+| 01 8D after 00 8D
+| 01 00 nothing after
+| 01 8D after 01 00
+: <LF>
+| 02 8D two line feeds before<CR>8C 8D a form feed before
+| 01 8C a form feed after
+| 01 8D after 01 8C<CR>00 00 no control00 00 again
+: <LF>
+: <LF>
+: 03 8A three before, a line feed after<LF>
+|
+| 01 8D last
+| $ WRITE SYS$OUTPUT "after TYPE"
+| after TYPE
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 72.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73 END CASE T03 passed
+# 74 CASE T04 "TYPE/OUTPUT=file of the print file"
+# 75 DCL "TYPE/OUTPUT=F211T4.LIS F211P.PRN"
+# 75.1 TYPE "TYPE/OUTPUT=F211T4.LIS F211P.PRN"
+| TYPE/OUTPUT=F211T4.LIS F211P.PRN
+: <CR><NUL>$<SP>
+# 75.2 SYNC "<NUL>$ " TIMEOUT 60
+# 76 DCL "ST"
+# 76.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 76.2 SYNC "<NUL>$ " TIMEOUT 60
+# 77 DCL "DIRECTORY/FULL F211T4.LIS"
+# 77.1 TYPE "DIRECTORY/FULL F211T4.LIS"
+| DIRECTORY/FULL F211T4.LIS
+|
+| Directory DUA1:[FIL211]
+|
+| F211T4.LIS;1                  File ID:  (33,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 23:35:46.15
+| Revised:   28-DEC-2026 23:35:46.15 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      VFC, 2 byte header, maximum 80 bytes, longest 37 bytes
+| Record attributes:  Print file carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 1/3 blocks.
+: <CR><NUL>$<SP>
+# 77.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78 DCL "DUMP F211T4.LIS"
+# 78.1 TYPE "DUMP F211T4.LIS"
+| DUMP F211T4.LIS
+|
+| Dump of file DUA1:[FIL211]F211T4.LIS;1 on 28-DEC-2026 23:35:48.29
+| File ID (33,1,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  72746E6F 63206C61 75737520 65687420 2C747372 69662044 38203130 8D010020  ...01 8D first, the usual contr 000000
+|  68746F6E 20443820 30308D00 0016646E 6F636573 20443820 31308D01 000E6C6F ol....01 8D second....00 8D noth 000020
+|  00443820 30302072 65746661 20443820 31308D01 00136572 6F666562 20676E69 ing before....01 8D after 00 8D. 000040
+|  38203130 8D010013 00726574 66612067 6E696874 6F6E2030 30203130 00010015 ....01 00 nothing after.....01 8 000060
+|  656E696C 206F7774 20443820 32308D02 001D0030 30203130 20726574 66612044 D after 01 00.....02 8D two line 000080
+|  66206D72 6F662061 20443820 43388D8C 001A0065 726F6665 62207364 65656620  feeds before.....8C 8D a form f 0000A0
+|  20646565 66206D72 6F662061 20433820 31308C01 00196572 6F666562 20646565 eed before....01 8C a form feed  0000C0
+|  00000012 00433820 31302072 65746661 20443820 31308D01 00130072 65746661 after.....01 8D after 01 8C..... 0000E0
+|  006E6961 67612030 30203030 0000000D 6C6F7274 6E6F6320 6F6E2030 30203030 00 00 no control....00 00 again. 000100
+|  6620656E 696C2061 202C6572 6F666562 20656572 68742041 38203330 8A030027 '...03 8A three before, a line f 000120
+|  00000000 0000FFFF 7473616C 20443820 31308D01 000C0072 65746661 20646565 eed after.....01 8D last........ 000140
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000160
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000180
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001E0
+: <CR><NUL>$<SP>
+# 78.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79 END CASE T04 passed
+# 80 CASE T05 "TYPE of the print file with SYS$OUTPUT defined as a file"
+# 81 DCL "DEFINE/USER SYS$OUTPUT F211T5.LIS"
+# 81.1 TYPE "DEFINE/USER SYS$OUTPUT F211T5.LIS"
+| DEFINE/USER SYS$OUTPUT F211T5.LIS
+: <CR><NUL>$<SP>
+# 81.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82 DCL "TYPE F211P.PRN"
+# 82.1 TYPE "TYPE F211P.PRN"
+| TYPE F211P.PRN
+: <CR><NUL>$<SP>
+# 82.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83 DCL "ST"
+# 83.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 83.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84 DCL "DIRECTORY/FULL F211T5.LIS"
+# 84.1 TYPE "DIRECTORY/FULL F211T5.LIS"
+| DIRECTORY/FULL F211T5.LIS
+|
+| Directory DUA1:[FIL211]
+|
+| F211T5.LIS;1                  File ID:  (34,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 23:35:50.69
+| Revised:   28-DEC-2026 23:35:50.69 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      VFC, 2 byte header, maximum 80 bytes, longest 37 bytes
+| Record attributes:  Print file carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 1/3 blocks.
+: <CR><NUL>$<SP>
+# 84.2 SYNC "<NUL>$ " TIMEOUT 60
+# 85 DCL "DUMP F211T5.LIS"
+# 85.1 TYPE "DUMP F211T5.LIS"
+| DUMP F211T5.LIS
+|
+| Dump of file DUA1:[FIL211]F211T5.LIS;1 on 28-DEC-2026 23:35:52.85
+| File ID (34,1,0)   End of file block 1 / Allocated 3
+|
+| Virtual block number 1 (00000001), 512 (0200) bytes
+|
+|  72746E6F 63206C61 75737520 65687420 2C747372 69662044 38203130 8D010020  ...01 8D first, the usual contr 000000
+|  68746F6E 20443820 30308D00 0016646E 6F636573 20443820 31308D01 000E6C6F ol....01 8D second....00 8D noth 000020
+|  00443820 30302072 65746661 20443820 31308D01 00136572 6F666562 20676E69 ing before....01 8D after 00 8D. 000040
+|  38203130 8D010013 00726574 66612067 6E696874 6F6E2030 30203130 00010015 ....01 00 nothing after.....01 8 000060
+|  656E696C 206F7774 20443820 32308D02 001D0030 30203130 20726574 66612044 D after 01 00.....02 8D two line 000080
+|  66206D72 6F662061 20443820 43388D8C 001A0065 726F6665 62207364 65656620  feeds before.....8C 8D a form f 0000A0
+|  20646565 66206D72 6F662061 20433820 31308C01 00196572 6F666562 20646565 eed before....01 8C a form feed  0000C0
+|  00000012 00433820 31302072 65746661 20443820 31308D01 00130072 65746661 after.....01 8D after 01 8C..... 0000E0
+|  006E6961 67612030 30203030 0000000D 6C6F7274 6E6F6320 6F6E2030 30203030 00 00 no control....00 00 again. 000100
+|  6620656E 696C2061 202C6572 6F666562 20656572 68742041 38203330 8A030027 '...03 8A three before, a line f 000120
+|  00000000 0000FFFF 7473616C 20443820 31308D01 000C0072 65746661 20646565 eed after.....01 8D last........ 000140
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000160
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 000180
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001A0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001C0
+|  00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ................................ 0001E0
+: <CR><NUL>$<SP>
+# 85.2 SYNC "<NUL>$ " TIMEOUT 60
+# 86 END CASE T05 passed
+# 89 CASE R01 "what revises a directory file, and a file"
+# 90 DCL "@F211R" TIMEOUT 600
+# 90.1 TYPE "@F211R"
+| @F211R
+| <CR>F211D.DIR, a new directory: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a file made in it: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a second file made: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a second version of the first file: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a file renamed within it: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a file renamed out of it: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a file renamed into it: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a version deleted: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a file deleted: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a file made by OPEN/WRITE: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, a DIRECTORY of it: RVN=0 EOF=1 ALQ=3
+| F211D.DIR, its protection changed: RVN=1 EOF=1 ALQ=3
+| F211D.DIR, SET DIRECTORY/VERSION_LIMIT: RVN=2 EOF=1 ALQ=3
+| F211D.DIR, thirty more files made: RVN=2 EOF=4 ALQ=6
+| F211D.DIR, the thirty deleted: RVN=2 EOF=2 ALQ=6
+| F211R1.TMP, a new file, by COPY: RVN=1
+| F211R1.TMP, after APPEND to it: RVN=2
+| F211R1.TMP, after OPEN/APPEND and CLOSE: RVN=3
+| F211R1.TMP, after OPEN/READ and CLOSE: RVN=3
+| F211R1.TMP, after SET FILE/PROTECTION: RVN=4
+| F211R2.TMP, after RENAME: RVN=5
+| F211R3.TMP, a new file, by APPEND/NEW_VERSION: RVN=1
+| F211R4.TMP, a new file, by APPEND/NEW_VERSION of two inputs: RVN=1
+| F211R5.TMP, a new file, by OPEN/WRITE: RVN=1
+: <CR><NUL>$<SP>
+# 90.2 SYNC "<NUL>$ " TIMEOUT 600
+# 91 DCL "ST"
+# 91.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 91.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92 END CASE R01 passed
+# 93 CASE R02 "the directory removed"
+# 94 DCL "DELETE [.F211D]*.*;*"
+# 94.1 TYPE "DELETE [.F211D]*.*;*"
+| DELETE [.F211D]*.*;*
+: <CR><NUL>$<SP>
+# 94.2 SYNC "<NUL>$ " TIMEOUT 60
+# 95 DCL "SET FILE/PROTECTION=(OWNER:RWED) F211D.DIR"
+# 95.1 TYPE "SET FILE/PROTECTION=(OWNER:RWED) F211D.DIR"
+| SET FILE/PROTECTION=(OWNER:RWED) F211D.DIR
+: <CR><NUL>$<SP>
+# 95.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96 DCL "DELETE F211D.DIR;1"
+# 96.1 TYPE "DELETE F211D.DIR;1"
+| DELETE F211D.DIR;1
+: <CR><NUL>$<SP>
+# 96.2 SYNC "<NUL>$ " TIMEOUT 60
+# 97 DCL "ST"
+# 97.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 97.2 SYNC "<NUL>$ " TIMEOUT 60
+# 98 END CASE R02 passed
+# 101 CASE M01 "MACRO with an error, at the terminal"
+# 102 DCL "MACRO/NOOBJECT/LIST=F211M1.LIS F211M" TIMEOUT 120
+# 102.1 TYPE "MACRO/NOOBJECT/LIST=F211M1.LIS F211M"
+| MACRO/NOOBJECT/LIST=F211M1.LIS F211M
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+|
+| There were 1 error, 0 warnings and 0 information messages, on lines:
+|     7 (1)    <SP>
+|
+| MACRO/NOOBJECT/LIST=F211M1.LIS F211M
+: <CR><NUL>$<SP>
+# 102.2 SYNC "<NUL>$ " TIMEOUT 120
+# 103 DCL "ST"
+# 103.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000002"
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 DCL "MACRO/NOOBJECT/NOLIST F211M" TIMEOUT 120
+# 104.1 TYPE "MACRO/NOOBJECT/NOLIST F211M"
+| MACRO/NOOBJECT/NOLIST F211M
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+|
+| There were 1 error, 0 warnings and 0 information messages, on lines:
+|     7 (1)    <SP>
+|
+| MACRO/NOOBJECT/NOLIST F211M
+: <CR><NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 120
+# 105 DCL "ST"
+# 105.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000002"
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 END CASE M01 passed
+# 107 CASE M02 "MACRO with an error, SYS$OUTPUT a file"
+# 108 DCL "DEFINE/USER SYS$OUTPUT F211M2.OUT"
+# 108.1 TYPE "DEFINE/USER SYS$OUTPUT F211M2.OUT"
+| DEFINE/USER SYS$OUTPUT F211M2.OUT
+: <CR><NUL>$<SP>
+# 108.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109 DCL "MACRO/NOOBJECT/LIST=F211M2.LIS F211M" TIMEOUT 120
+# 109.1 TYPE "MACRO/NOOBJECT/LIST=F211M2.LIS F211M"
+| MACRO/NOOBJECT/LIST=F211M2.LIS F211M
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+|
+| There were 1 error, 0 warnings and 0 information messages, on lines:
+|     7 (1)    <SP>
+|
+| MACRO/NOOBJECT/LIST=F211M2.LIS F211M
+: <CR><NUL>$<SP>
+# 109.2 SYNC "<NUL>$ " TIMEOUT 120
+# 110 DCL "ST"
+# 110.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000002"
+: <CR><NUL>$<SP>
+# 110.2 SYNC "<NUL>$ " TIMEOUT 60
+# 111 DCL "TYPE F211M2.OUT"
+# 111.1 TYPE "TYPE F211M2.OUT"
+| TYPE F211M2.OUT
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+: <CR><NUL>$<SP>
+# 111.2 SYNC "<NUL>$ " TIMEOUT 60
+# 112 DCL "DEFINE/USER SYS$OUTPUT F211M2N.OUT"
+# 112.1 TYPE "DEFINE/USER SYS$OUTPUT F211M2N.OUT"
+| DEFINE/USER SYS$OUTPUT F211M2N.OUT
+: <CR><NUL>$<SP>
+# 112.2 SYNC "<NUL>$ " TIMEOUT 60
+# 113 DCL "MACRO/NOOBJECT/NOLIST F211M" TIMEOUT 120
+# 113.1 TYPE "MACRO/NOOBJECT/NOLIST F211M"
+| MACRO/NOOBJECT/NOLIST F211M
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+|
+| There were 1 error, 0 warnings and 0 information messages, on lines:
+|     7 (1)    <SP>
+|
+| MACRO/NOOBJECT/NOLIST F211M
+: <CR><NUL>$<SP>
+# 113.2 SYNC "<NUL>$ " TIMEOUT 120
+# 114 DCL "ST"
+# 114.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000002"
+: <CR><NUL>$<SP>
+# 114.2 SYNC "<NUL>$ " TIMEOUT 60
+# 115 DCL "TYPE F211M2N.OUT"
+# 115.1 TYPE "TYPE F211M2N.OUT"
+| TYPE F211M2N.OUT
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+: <CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 END CASE M02 passed
+# 117 CASE M03 "MACRO with an error, SYS$ERROR a file"
+# 118 DCL "DEFINE/USER SYS$ERROR F211M3.ERR"
+# 118.1 TYPE "DEFINE/USER SYS$ERROR F211M3.ERR"
+| DEFINE/USER SYS$ERROR F211M3.ERR
+: <CR><NUL>$<SP>
+# 118.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119 DCL "MACRO/NOOBJECT/LIST=F211M3.LIS F211M" TIMEOUT 120
+# 119.1 TYPE "MACRO/NOOBJECT/LIST=F211M3.LIS F211M"
+| MACRO/NOOBJECT/LIST=F211M3.LIS F211M
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+: <CR><NUL>$<SP>
+# 119.2 SYNC "<NUL>$ " TIMEOUT 120
+# 120 DCL "ST"
+# 120.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000002"
+: <CR><NUL>$<SP>
+# 120.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121 DCL "TYPE F211M3.ERR"
+# 121.1 TYPE "TYPE F211M3.ERR"
+| TYPE F211M3.ERR
+|
+| There were 1 error, 0 warnings and 0 information messages, on lines:
+|     7 (1)    <SP>
+|
+| MACRO/NOOBJECT/LIST=F211M3.LIS F211M
+: <CR><NUL>$<SP>
+# 121.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122 DCL "DEFINE/USER SYS$ERROR F211M3N.ERR"
+# 122.1 TYPE "DEFINE/USER SYS$ERROR F211M3N.ERR"
+| DEFINE/USER SYS$ERROR F211M3N.ERR
+: <CR><NUL>$<SP>
+# 122.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123 DCL "MACRO/NOOBJECT/NOLIST F211M" TIMEOUT 120
+# 123.1 TYPE "MACRO/NOOBJECT/NOLIST F211M"
+| MACRO/NOOBJECT/NOLIST F211M
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+: <CR><NUL>$<SP>
+# 123.2 SYNC "<NUL>$ " TIMEOUT 120
+# 124 DCL "ST"
+# 124.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000002"
+: <CR><NUL>$<SP>
+# 124.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125 DCL "TYPE F211M3N.ERR"
+# 125.1 TYPE "TYPE F211M3N.ERR"
+| TYPE F211M3N.ERR
+|
+| There were 1 error, 0 warnings and 0 information messages, on lines:
+|     7 (1)    <SP>
+|
+| MACRO/NOOBJECT/NOLIST F211M
+: <CR><NUL>$<SP>
+# 125.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126 END CASE M03 passed
+# 127 CASE M04 "MACRO with an error, SYS$OUTPUT and SYS$ERROR two files"
+# 128 DCL "DEFINE/USER SYS$OUTPUT F211M4.OUT"
+# 128.1 TYPE "DEFINE/USER SYS$OUTPUT F211M4.OUT"
+| DEFINE/USER SYS$OUTPUT F211M4.OUT
+: <CR><NUL>$<SP>
+# 128.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129 DCL "DEFINE/USER SYS$ERROR F211M4.ERR"
+# 129.1 TYPE "DEFINE/USER SYS$ERROR F211M4.ERR"
+| DEFINE/USER SYS$ERROR F211M4.ERR
+: <CR><NUL>$<SP>
+# 129.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130 DCL "MACRO/NOOBJECT/LIST=F211M4.LIS F211M" TIMEOUT 120
+# 130.1 TYPE "MACRO/NOOBJECT/LIST=F211M4.LIS F211M"
+| MACRO/NOOBJECT/LIST=F211M4.LIS F211M
+: <CR><NUL>$<SP>
+# 130.2 SYNC "<NUL>$ " TIMEOUT 120
+# 131 DCL "ST"
+# 131.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000002"
+: <CR><NUL>$<SP>
+# 131.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132 DCL "TYPE F211M4.OUT"
+# 132.1 TYPE "TYPE F211M4.OUT"
+| TYPE F211M4.OUT
+| <CR>%MACRO-E-GENERR, Generated ERROR: 1  the error for the summary
+: <CR><NUL>$<SP>
+# 132.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133 DCL "TYPE F211M4.ERR"
+# 133.1 TYPE "TYPE F211M4.ERR"
+| TYPE F211M4.ERR
+|
+| There were 1 error, 0 warnings and 0 information messages, on lines:
+|     7 (1)    <SP>
+|
+| MACRO/NOOBJECT/LIST=F211M4.LIS F211M
+: <CR><NUL>$<SP>
+# 133.2 SYNC "<NUL>$ " TIMEOUT 60
+# 134 END CASE M04 passed
+# 138 CASE W01 "400 files of 8 blocks, the index file growing a block at a time"
+# 139 DCL "@F211W ""/HEADERS=16/EXTENSION=1/MAXIMUM_FILES=8000"" 400" TIMEOUT 1800
+# 139.1 TYPE "@F211W ""/HEADERS=16/EXTENSION=1/MAXIMUM_FILES=8000"" 400"
+| @F211W "/HEADERS=16/EXTENSION=1/MAXIMUM_FILES=8000" 400
+| <CR>%MOUNT-I-MOUNTED, F211W mounted on _SIMVAX$DUA2:
+|
+| Directory DUA2:[000000]
+|
+| H8.DAT;1                   8/8     <SP>
+|
+| Total of 1 file, 8/8 blocks.
+| free at the start: 21455
+| 400 files made; free: 17058
+|         Count:          8        <ESC>[1mLBN:<ESC>[0m       4510
+| the index file:
+| File ID (1,1,0)   <ESC>[1mEnd of file block<ESC>[0m 1219 / Allocated 1219
+|         <ESC>[1mHighest block<ESC>[0m:                    1219
+|         <ESC>[1mEnd of file block<ESC>[0m:                1220
+|     <ESC>[1mHighest block<ESC>[0m written:                1219
+|         Count:          2        <ESC>[1mLBN:<ESC>[0m          0
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m       1034
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m      11842
+|         Count:         18        <ESC>[1mLBN:<ESC>[0m      10809
+|         Count:       1197        <ESC>[1mLBN:<ESC>[0m       1035
+| the directory and the template:
+| %DCL-W-NOLIST, list of parameter values not allowed - check use of comma (,)
+|  \DUA2:[000000]F.DIR,H8\
+|         Count:          2        <ESC>[1mLBN:<ESC>[0m          0
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m       1034
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m      11842
+|         Count:         18        <ESC>[1mLBN:<ESC>[0m      10809
+|         Count:       1197        <ESC>[1mLBN:<ESC>[0m       1035
+: <CR><NUL>$<SP>
+# 139.2 SYNC "<NUL>$ " TIMEOUT 1800
+# 140 DCL "ST"
+# 140.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 140.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141 END CASE W01 passed
+# 142 CASE W02 "400 files of 8 blocks, the index file's headers made beforehand"
+# 143 DCL "@F211W ""/HEADERS=1000/MAXIMUM_FILES=8000"" 400" TIMEOUT 1800
+# 143.1 TYPE "@F211W ""/HEADERS=1000/MAXIMUM_FILES=8000"" 400"
+| @F211W "/HEADERS=1000/MAXIMUM_FILES=8000" 400
+| <CR>%MOUNT-I-MOUNTED, F211W mounted on _SIMVAX$DUA2:
+|
+| Directory DUA2:[000000]
+|
+| H8.DAT;1                   8/8     <SP>
+|
+| Total of 1 file, 8/8 blocks.
+| free at the start: 20471
+| 400 files made; free: 17271
+|         Count:          8        <ESC>[1mLBN:<ESC>[0m       3312
+| the index file:
+| File ID (1,1,0)   <ESC>[1mEnd of file block<ESC>[0m 1006 / Allocated 1006
+|         <ESC>[1mHighest block<ESC>[0m:                    1006
+|         <ESC>[1mEnd of file block<ESC>[0m:                1007
+|     <ESC>[1mHighest block<ESC>[0m written:                1006
+|         Count:          2        <ESC>[1mLBN:<ESC>[0m          0
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m       1034
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m      11842
+|         Count:       1002        <ESC>[1mLBN:<ESC>[0m      10809
+| the directory and the template:
+| %DCL-W-NOLIST, list of parameter values not allowed - check use of comma (,)
+|  \DUA2:[000000]F.DIR,H8\
+|         Count:          2        <ESC>[1mLBN:<ESC>[0m          0
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m       1034
+|         Count:          1        <ESC>[1mLBN:<ESC>[0m      11842
+|         Count:       1002        <ESC>[1mLBN:<ESC>[0m      10809
+: <CR><NUL>$<SP>
+# 143.2 SYNC "<NUL>$ " TIMEOUT 1800
+# 144 DCL "ST"
+# 144.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 144.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145 END CASE W02 passed
+# 147 CASE Z99 "the end: the session goes on, the disk unloaded"
+# 148 DCL "SHOW DEFAULT"
+# 148.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[FIL211]
+: <CR><NUL>$<SP>
+# 148.2 SYNC "<NUL>$ " TIMEOUT 60
+# 149 DCL "SHOW TIME"
+# 149.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 23:36:39
+: <CR><NUL>$<SP>
+# 149.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 DCL "SHOW DEVICE DUA2:"
+# 150.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Online               0
+: <CR><NUL>$<SP>
+# 150.2 SYNC "<NUL>$ " TIMEOUT 60
+# 151 DISK_UNLOAD 2
+# 151.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 151.2 WAIT "sim> " TIMEOUT 30
+# 151.3 TYPE "DETACH RQ2"
+| DETACH RQ2
+: sim><SP>
+# 151.4 WAIT "sim> " TIMEOUT 30
+# 151.5 TYPE "CONTINUE"
+| CONTINUE
+# 151.6 SYNC QUIET 1
+# 152 END CASE Z99 passed
+# fil211.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# fil211.probe:6 PROBE_DONE
+# fil211.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# fil211.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# fil211.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# fil211.probe:6.2.2 WHEN "<NUL>$ "
+# fil211.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# fil211.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# fil211.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# fil211.probe:6.4.2 WHEN "<NUL>$ "
+# fil211.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# fil211.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# fil211.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# fil211.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# fil211.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# fil211.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   23:36:48<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:36:56.94  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               28-DEC-2026 23:36:56.94
+| PID:                      00000210       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 23:36:57.04  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use<SP>
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/fil211/fil211.probe ended, 0 failures
+# 18 cases: 18 passed

@@ -355,7 +355,7 @@ func (ctx *Context) fillFABAttributes(fab uint32, f *volume.File, mode xabMode) 
 		},
 		func() error { return ctx.storeByte(fab+fabORG, byte(ra.Format)&0xf0) },
 		func() error { return ctx.storeByte(fab+fabRFM, byte(ra.Format)&0x0f) },
-		func() error { return ctx.storeByte(fab+fabRAT, ra.Attributes) },
+		func() error { return ctx.storeByte(fab+fabRAT, streamAttributes(ra.Format, ra.Attributes)) },
 		func() error { return ctx.storeWord(fab+fabMRS, ra.MaxRecordSize) },
 		func() error { return ctx.storeByte(fab+fabOffset("FSZ"), ra.VfcSize) },
 		func() error { return ctx.storeByte(fab+fabOffset("BKS"), ra.BucketSize) },

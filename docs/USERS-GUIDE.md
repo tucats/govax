@@ -5396,10 +5396,13 @@ from the height of the host's window. With `/CONFIRM`, `/PAGE` has no
 effect, since `/CONFIRM` asks its own questions.
 
 `/OUTPUT=file` writes the text to a file instead of the terminal. The
-file's name takes the parts you leave out from `TYPE.LIS`. `/OUTPUT`
-with no file displays the text, as no `/OUTPUT` does, and `/NOOUTPUT`
-displays nothing. A file that can't be made is reported before any file
-is typed:
+file's name takes the parts you leave out from `TYPE.LIS`. When the
+first file typed is a print file, the output is a print file too, and
+each record keeps the carriage control that it had. For any other file,
+the output has variable-length records with carriage return carriage
+control. `/OUTPUT` with no file displays the text, as no `/OUTPUT`
+does, and `/NOOUTPUT` displays nothing. A file that can't be made is
+reported before any file is typed:
 
 ```text
 $ TYPE/OUTPUT=[.NOSUCHDIR] NOTES.TXT
@@ -5430,6 +5433,14 @@ TYPE handles carriage control as the VMS command does:
   of none, as `CREATE/FDL` produces with `CARRIAGE_CONTROL NONE`), the
   records are displayed one after another on the same line, and the
   line is ended after the last record.
+- For a print file (records with a two-byte fixed control area and
+  print carriage control, such as a batch job's log or the output of a
+  PL/I `PUT` to a print file), each record is written with its own two
+  control bytes, which say what comes before the record and after it:
+  line feeds, a carriage return, a form feed. At a terminal the records
+  appear as they would be printed. When the output is a file, as in a
+  batch job or a procedure run with `/OUTPUT`, the file holds each
+  record with those bytes, so `TYPE` of that file shows the same lines.
 
 #### SEARCH
 
@@ -5678,6 +5689,14 @@ In the other cases, `/RECORD_SIZE` sets the maximum record length.
 text and `NONE` with `/BINARY`. For `VFC` the default is `PRINT`, and
 the two control bytes then specify a line feed before the line and a
 carriage return after it.
+
+RMS reads a stream file whose header specifies no carriage control as
+one with carriage return carriage control, as VMS does. For such a
+file, `F$FILE_ATTRIBUTES(file,"RAT")` returns `CR` and `TYPE` displays
+each record on a line of its own, while `DIRECTORY/FULL`, which
+displays the header, shows `None`. Once a program or command has opened
+the file for writing, its header specifies carriage return too. A copy
+of the file made with COPY has carriage return carriage control.
 
 ```text
 $ COPY "table"/HOST TABLE.DAT/BINARY/RECORD_FORMAT=FIXED/RECORD_SIZE=80

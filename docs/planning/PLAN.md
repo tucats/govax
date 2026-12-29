@@ -3902,8 +3902,12 @@ their own, not yet planned.
   only DIFFERENCES does (`testdata/err113`, dif116's O09). And
   `$STATUS` after a success is the image's status, `%X10000001`, where
   govax leaves DCL's `%X00030001` (`testdata/sum117` for DELETE and
-  DUMP, `testdata/run174` for SHOW PROCESS). What the phase must
-  settle: one place in `dclshell` where a Go command begins and ends as
+  DUMP, `testdata/run174` for SHOW PROCESS). A fourth came with
+  Phase 211's files probe: an image has SYS$ERROR beside SYS$OUTPUT,
+  and VMS's MACRO writes an error's line to one and its summary to the
+  other (`testdata/fil211`'s M01 to M04, DEVIATIONS.md's [Phase 113]
+  "A user-mode SYS$OUTPUT"), where a Go command has one output. What
+  the phase must settle: one place in `dclshell` where a Go command begins and ends as
   an image does, which commands VMS runs as images (Phase 159's table,
   `dclOwnCommands`), each utility's success status from a probe, and
   the oracles that mask the three differences today.

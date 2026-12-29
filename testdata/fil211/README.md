@@ -80,43 +80,69 @@ thirty minutes before the script gives it up. It is one of four that
 Phase 211 asks for at its second sitting, with `testdata/dcl211b`,
 `testdata/tty211`, and `testdata/prt211`.
 
-## govax's dry run (2026-12-28, before the VAX run)
+## VMS's answers (the run of 2026-12-28)
 
-The probe ran at govax through `TestFil211Oracle`: all eighteen cases
-passed. What govax answered, to compare with VMS:
+All eighteen cases passed at the VAX. What VMS 7.1 answered, and what
+govax does with it:
 
-- **A01**: COPY's output has carriage return carriage control, and
-  COPY's input is left as it was. OPEN/APPEND leaves the file's record
-  attributes as they were, whether or not it writes; so does APPEND.
-  Every one of them counts a revision but OPEN/READ. A file that
-  APPEND/NEW_VERSION makes is at revision 1.
-- **T02**: the log's records each have the control bytes `01 8D`. A
-  record whose own control asks for more is written as extra records:
-  an empty record for each extra line feed, a form feed as a byte of
-  the text. Two records with no control at all are joined into one.
-- **T04, T05**: the output file has variable-length records with
-  carriage return carriage control, laid out the same way.
-- **R01**: a directory's revision count changes only by SET PROTECTION
-  and SET DIRECTORY, not by the files that come and go in it. Thirty
-  more files grow it from 1 block to 6, and deleting them leaves the
-  allocation at 6.
-- **M02 to M04**: govax's MACRO writes its lines to the terminal
-  whatever SYS$OUTPUT and SYS$ERROR are, and makes neither file. That
-  is a difference on record already: MACRO is a Go command, not an
-  image (`docs/planning/PLAN.md`, "Go commands on an image's footing").
-- **W01**: the files go one after another from block 110, each 8
-  blocks after the last. The index file grows once, by 1197 blocks at
-  block 1035, when the 116th file needs a header; that file is put
-  after the new piece, at block 2232, and the rest run on to block
-  4504.
-- **W02**: the index file never grows. The first 115 files go the same
-  way, the 116th at block 1035, and the rest run on to block 3307.
+- **A01, A02: a Stream_LF file's carriage control.** Neither COPY nor
+  OPEN/APPEND gives it. The file as it was sent already has carriage
+  return carriage control to F$FILE_ATTRIBUTES, which opens it, though
+  its header has none (DIRECTORY/FULL of such a file says "None",
+  `testdata/dcl211`'s D211.MAR). RMS reports a stream file with no
+  carriage control as one with carriage return. COPY's output has it
+  because COPY gives its output what RMS said of the input, and a file
+  that was open for writing has it in its header afterward, because RMS
+  writes back the attributes it holds. govax's RMS does the same
+  (`internal/rms/streamcc.go`).
+- **A01, R01: revisions.** Every open for writing counts one, whether
+  or not it writes; OPEN/READ counts none. COPY of two inputs into one
+  output is one revision, where govax counted two; fixed.
+- **T02 to T05: TYPE of a print file.** TYPE gives its output the
+  record format and attributes of the file it types, and each record
+  the two control bytes it had. The log of T02 and T03, itself a print
+  file, has each typed record with its own bytes (`00 8D`, `01 00`,
+  `02 8D`, `8C 8D`, `01 8C`, `00 00`, `03 8A`) among DCL's `01 8D`
+  records. T04's `/OUTPUT` file and T05's file, which SYS$OUTPUT was
+  defined as, are print files (VFC, two bytes, the input's maximum
+  record size of 80) with the same records. govax's TYPE.EXE does the
+  same (`internal/dclshr/src/type.pli`'s OPEN_OUTPUT and PUT_PRINT).
+- **T01: at the terminal.** A record with nothing before it is written
+  over the line before, which had ended with a carriage return alone
+  (`01 8D second`, then `00 8D nothing before`). A form feed before a
+  record sent nothing, the terminal's page being 0. govax's driven
+  terminals do the same; a host terminal, which is written a line and
+  then a newline, can't.
+- **R01: a directory file.** Nothing done to its entries revises it: a
+  file made, renamed in, out, or within, a version or a file deleted,
+  DIRECTORY of it. A change of its protection and SET DIRECTORY each
+  count one. govax agrees in all fifteen. Thirty more entries took 3
+  more blocks on VMS and 5 on govax: ods2 splits a full block in half,
+  and VMS fills each. Open (`docs/DEVIATIONS.md`, [Phase 139]).
+- **M01 to M04: MACRO's lines.** The error's line goes to SYS$OUTPUT,
+  and to SYS$ERROR too when SYS$ERROR is a terminal and SYS$OUTPUT is
+  not. The summary and the command line go to SYS$ERROR alone, with a
+  listing and without one. govax's MACRO is a Go command and doesn't
+  see either name defined as a file; that is PLAN.md's candidate, "Go
+  commands on an image's footing".
+- **W01, W02: placement.** The probe was at fault twice. VMS's
+  DUMP/OUTPUT made a new version of its output for each file of the
+  wildcard, so the SEARCH after it showed the last file's place alone;
+  and VMS 7.1's DUMP refused a list of files (`%DCL-W-NOLIST`), which
+  the DCL Dictionary of 7.3-1 allows. What the two runs do show: the
+  free blocks before and after are govax's to the block, the index
+  file's pieces are where govax's are, and the 400th file begins 6
+  blocks later than govax's in W01 (4510, govax 4504) and 5 blocks
+  later in W02 (3312, govax 3307). `testdata/fil211b` asks each file's
+  place again.
 
-The dry run found two faults, both fixed before the VAX run:
+The dry run at govax, before the VAX run, found two faults, both fixed
+then:
 
-- govax's DUMP took one file with no wildcards. VMS's takes a list,
-  and each element may have wildcards (DCL Dictionary, DUMP). govax's
-  does now (`dclcmd.DumpList`, `rms.Session.EachDump`).
+- govax's DUMP took one file with no wildcards. It takes a list, and
+  each element may have wildcards, as the DCL Dictionary of 7.3-1 has
+  it (`dclcmd.DumpList`, `rms.Session.EachDump`). VMS 7.1's takes
+  wildcards but no list (W01).
 - F211P's macro took its control bytes as `^X8D`. In a macro's
   argument a circumflex begins a delimited string, so the bytes are
   written in decimal.
@@ -124,7 +150,8 @@ The dry run found two faults, both fixed before the VAX run:
 ## The oracle
 
 `internal/multitest`'s `TestFil211Oracle` runs the probe at a
-single-user govax. Until `vax/fil211.capture` is here it only checks
-that every case runs, and skips. With the capture it compares each
-case's output with VMS's; the cases that differ for a reason on record
-are listed in the test, each with its reason.
+single-user govax and compares each case's output with VMS's, line for
+line, once the times of day, the node's name, and the bold of SEARCH's
+matches are taken out. The cases that differ for a reason on record are
+in `fil211Differences`, each with its reason: R01, M02 to M04, W01, and
+W02. The test fails when one of them comes to match.
