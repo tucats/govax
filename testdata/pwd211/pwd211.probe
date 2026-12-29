@@ -1,0 +1,13 @@
+! pwd211.probe: Phase 211's password probe (README.md), the part of SET
+! PASSWORD's checks that testdata/tty211 left unasked. That probe's new
+! passwords all began with the username, which VMS 7.1 refuses before
+! it looks at anything else. This one's don't. It sends no files: the
+! script makes two scratch accounts and types at SET PASSWORD's
+! prompts.
+!
+!     govax probe testdata/pwd211
+PROBE pwd211
+    SCRIPT "pwd211.script"
+    CAPTURE "vax/pwd211.capture"
+    ACCOUNT SYSTEM
+END PROBE

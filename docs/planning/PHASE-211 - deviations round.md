@@ -1554,6 +1554,15 @@ if it describes an exception's new PSL, and for subtask 7.
     form, the displays' width, two examples at 80 columns), HELP SHOW
     QUEUE, DEFINE/FORM, SET QUEUE, and PRINT, VAX-VMS-INTERNALS.md's
     printing.
+- **2026-12-29, the third sitting: a password probe.** The author
+  offered more runs, so the third sitting grows. `testdata/pwd211`
+  asks what `tty211`'s passwords hid by beginning with the username: a
+  wrong old password with a good new one (PWDNOTVAL's status), a new
+  password that is the old one, the username at each place in a
+  password, the history with and without a wrong old password, and a
+  word with digits beside it. Its account is Q211, and no password of
+  its script begins so. It sends no files. `TestPwd211Oracle` ran it
+  at govax, eleven cases, all passed; the README has govax's answers.
 
 ## Where things stand
 
@@ -1567,11 +1576,14 @@ if it describes an exception's new PSL, and for subtask 7.
 - Subtask 19's outline is written ("The outline for DEVIATIONS.md"),
   for the author's review. The rewrite follows the second sitting's
   answers.
-- **The third sitting** has one probe so far, `testdata/fil211b`: a
-  directory file's blocks, and each file's place in a run of files,
-  which `fil211`'s procedure failed to show.
+- **The third sitting**, the author's, at the simh VAX, in any order,
+  one at a time. `testdata/fil211b`: a directory file's blocks, and
+  each file's place in a run of files, which `fil211`'s procedure
+  failed to show. `testdata/pwd211`: SET PASSWORD's checks with
+  passwords that don't begin with the username.
 
       go run ./cmd/govax probe --connection simh testdata/fil211b
+      go run ./cmd/govax probe --connection simh testdata/pwd211
 
   What `fil211b` shows of directory blocks and of placement is ods2's
   to follow, and a new ods2 release needs the author's word.

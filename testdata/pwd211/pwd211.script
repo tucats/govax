@@ -1,0 +1,203 @@
+! pwd211.script - Phase 211's password probe (README.md): SET PASSWORD's
+! checks at VMS 7.1 with new passwords that don't begin with the
+! username. "govax probe --connection simh testdata/pwd211" runs it,
+! logged in as SYSTEM at first.
+!
+! The simh VAX's VMS allows logins only at the console, OPA0:, and every
+! case is there. Two scratch accounts are made in S00 and removed at
+! the end, as testdata/tty211 made its own: G211, with every privilege,
+! which does the system manager's part, and Q211, an ordinary user,
+! whose password the cases try to change. SYSTEM is logged in only in
+! S00 and CLEANUP, and nothing is typed at a prompt for SYSTEM's
+! password but the password. The scratch accounts' passwords are made
+! up for the probe, and none begins with its account's name.
+!
+! Every case starts at a console with no one logged in, logs in, and
+! logs out. No case makes a failed login.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+! LOGIN_AS starts a dialog with a Return and logs in as account,
+! waiting for DCL's prompt.
+PROCEDURE LOGIN_AS account password
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "<$account>"
+    WAIT "Password: "
+    TYPE "<$password>"
+    WAIT "<NUL>$ " TIMEOUT 120
+END PROCEDURE
+
+! BYE logs out whoever is logged in, and waits for the console to go
+! quiet.
+PROCEDURE BYE
+    TYPE "LOGOUT"
+    WAIT "logged out at"
+    SYNC QUIET 3
+END PROCEDURE
+
+! Q_START begins a case: G211 gives Q211 its first password again,
+! whatever the case before left, and Q211 logs in.
+PROCEDURE Q_START
+    LOGIN_AS G211 HR6YD3CWN8
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+    BYE
+    LOGIN_AS Q211 ZK7QX2MRT4
+END PROCEDURE
+
+! SETPW is SET PASSWORD with its three answers, then $STATUS.
+!
+!   old      what is typed at Old password:
+!   new      what is typed at New password:
+!   verify   what is typed at Verification:
+!
+! Example:
+!   SETPW BD8WRONG2K VN4WZ8PLQ3 VN4WZ8PLQ3
+PROCEDURE SETPW old new verify
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    TYPE "<$old>"
+    WAIT "New password: " TIMEOUT 30
+    TYPE "<$new>"
+    WAIT "Verification: " TIMEOUT 30
+    TYPE "<$verify>"
+    WAIT "<NUL>$ " TIMEOUT 60
+    DCL "SHOW SYMBOL $STATUS"
+END PROCEDURE
+
+! TO_IDLE brings the console back to no dialog and no one logged in,
+! from wherever a case left it: at Username:, Ctrl/Z ends the dialog;
+! at DCL, a logout.
+PROCEDURE TO_IDLE
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 20
+        WHEN "Username: "
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "authorization failure"
+            SYNC QUIET 3
+            SEND "<CR>"
+            WAIT "Username: " TIMEOUT 20
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "<NUL>$ "
+            BYE
+        WHEN TIMEOUT
+            KEY CTRL/Y
+            WAIT "<NUL>$ " TIMEOUT 20
+            BYE
+    END WAIT
+END PROCEDURE
+
+! UNMAKE puts away what S00 made: the accounts (and their identifiers)
+! and the directory.
+PROCEDURE UNMAKE
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE REMOVE Q211"
+    DCL "MCR AUTHORIZE REMOVE G211"
+    DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]Q211.DIR"
+    DCL "DELETE SYS$SYSDEVICE:[000000]Q211.DIR;*"
+    DCL "SET DEFAULT SYS$MANAGER"
+END PROCEDURE
+
+RECOVER
+    TO_IDLE
+END RECOVER
+
+CLEANUP
+    TO_IDLE
+    LOGIN SYSTEM
+    DCL "SHOW INTRUSION"
+    UNMAKE
+END CLEANUP
+
+CASE S00 "the starting point: the accounts"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW INTRUSION"
+    DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[Q211]/OWNER=[177,13]"
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE ADD Q211/UIC=[177,13]/PASSWORD=ZK7QX2MRT4"
+    DCL "MCR AUTHORIZE MODIFY Q211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]"
+    DCL "MCR AUTHORIZE MODIFY Q211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE ADD G211/UIC=[177,14]/PASSWORD=HR6YD3CWN8"
+    DCL "MCR AUTHORIZE MODIFY G211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]"
+    DCL "MCR AUTHORIZE MODIFY G211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+    DCL "MCR AUTHORIZE MODIFY G211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE SHOW Q211"
+    DCL "SET DEFAULT SYS$MANAGER"
+    LOGOUT
+    SYNC QUIET 3
+END CASE
+
+! Q211's password is ZK7QX2MRT4 at each case's start.
+CASE Q01 "a wrong old password, and a new one with nothing wrong with it"
+    Q_START
+    SETPW BD8WRONG2K VN4WZ8PLQ3 VN4WZ8PLQ3
+    NOTE "the old password still changes it"
+    SETPW ZK7QX2MRT4 WJ3HC6YNF8 WJ3HC6YNF8
+    BYE
+END CASE
+CASE Q02 "a new password that is the old one"
+    Q_START
+    SETPW ZK7QX2MRT4 ZK7QX2MRT4 ZK7QX2MRT4
+    NOTE "and with a wrong old password typed"
+    SETPW BD8WRONG2K ZK7QX2MRT4 ZK7QX2MRT4
+    BYE
+END CASE
+CASE Q03 "a new password that begins with the username"
+    Q_START
+    SETPW ZK7QX2MRT4 Q211VN4WZ8 Q211VN4WZ8
+    BYE
+END CASE
+CASE Q04 "a new password with the username inside it"
+    Q_START
+    SETPW ZK7QX2MRT4 VN4Q211WZ8 VN4Q211WZ8
+    BYE
+END CASE
+CASE Q05 "a new password that ends with the username"
+    Q_START
+    SETPW ZK7QX2MRT4 VN4WZ8Q211 VN4WZ8Q211
+    BYE
+END CASE
+CASE Q06 "a new password that begins with the username backwards"
+    Q_START
+    SETPW ZK7QX2MRT4 112QVN4WZ8 112QVN4WZ8
+    BYE
+END CASE
+CASE Q07 "the passwords before this one"
+    Q_START
+    NOTE "two changes"
+    SETPW ZK7QX2MRT4 LT6VB2KXD9 LT6VB2KXD9
+    SETPW LT6VB2KXD9 GM5XR9TBD6 GM5XR9TBD6
+    NOTE "back to the one before, which the user set"
+    SETPW GM5XR9TBD6 LT6VB2KXD9 LT6VB2KXD9
+    NOTE "the same with a wrong old password typed"
+    SETPW BD8WRONG2K LT6VB2KXD9 LT6VB2KXD9
+    NOTE "and back to the first, which AUTHORIZE set"
+    SETPW GM5XR9TBD6 ZK7QX2MRT4 ZK7QX2MRT4
+    BYE
+END CASE
+CASE Q08 "a word with digits after it"
+    Q_START
+    SETPW ZK7QX2MRT4 COMPUTER42 COMPUTER42
+    BYE
+END CASE
+CASE Q09 "a word with a digit before it"
+    Q_START
+    SETPW ZK7QX2MRT4 4COMPUTER 4COMPUTER
+    BYE
+END CASE
+CASE Z99 "what is left: the account's record, and the break-in records"
+    LOGIN_AS G211 HR6YD3CWN8
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE SHOW Q211"
+    DCL "SHOW INTRUSION"
+    BYE
+END CASE
