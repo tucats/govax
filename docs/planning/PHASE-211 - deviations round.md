@@ -417,6 +417,101 @@ timeouts ([Phase 180]): each needs minutes of waiting or a locked-out
 console. What needs two users logged in at once stays in [Phase 151]'s
 list for a VMS that allows it.
 
+## The outline for DEVIATIONS.md (subtask 19, for the author's review)
+
+This is the plan for the rewrite (Decision 11), written before it so
+that the author can change it. The rewrite itself is the last step of
+subtask 19, after the second sitting's answers are marked.
+
+**The rules of the rewrite:**
+
+- An entry stays whole. Its heading, its phase tag, its bullets, and
+  its marks keep their text, and its bullets keep their order. Only the
+  entry's place in the file changes. The headings keep their anchors,
+  so that links from other documents hold.
+- The entries are grouped by subject, a `##` section for each. The
+  phase is in each entry's heading, as it is now.
+- Within a section, the entries are in three groups, in this order:
+  the entries with an item that a fix or a probe at the one-login VAX
+  would close; the entries whose items are choices that are unconfirmed
+  and wait for more than that VAX (several logins, a license, a
+  manual); the entries that are kept by choice.
+- The entries that are govax's own design, which no probe would change,
+  are a last section of their own (the Non-goals' second item).
+- A new first section, "Open items", lists each open item in one line,
+  by subject, with a link to its entry. It is the only new text beside
+  the introduction, and it is the answer to "what could be worked
+  next?".
+- The introduction keeps the policy, explains the three groups, and
+  holds the template for a new entry (the old "[Phase NN] Short title").
+  The three paragraphs that introduce the old Phase 25, 26, and 27
+  groups move to the heads of the sections that their entries go to.
+- `[Phase 77]` and `[Phase 82]`, which are `##` headings now, become
+  `###` entries like the others.
+- A script does the moves from a table of headings (the table below),
+  and checks the result: every line of the old file's entries is in the
+  new file, once, and every entry is in exactly one section.
+
+**The sections, and the entries in each** (136 entries; the number in
+parentheses is the count):
+
+1. **Open items** (new: the index).
+2. **The processor** (4): [Phase 35]'s three (an octaword in R12 or
+   above, DIVP's invalid digit, EDITPC's aborts), and [Phase 83]'s INSV
+   address.
+3. **Memory and paging** (4): [Phase 26]'s `$ADJSTK`, working-set
+   limits, and virtual address space; [Phase 94]'s temporary page-file
+   section.
+4. **System services** (24): the other twenty [Phase 26] service
+   entries (`$ALLOC`, `$ASCEFC`, `$GETJPI`, event-flag waits, `$SETIMR`,
+   `$GETTIM`, `$ASCTIM`, hibernation, ASTs, exit handlers, `$GETSYI`,
+   `$FAO`, `$GETMSG`, `$CMKRNL`, `$GETDVI`, mailboxes, process control,
+   privileges, the rights database, disk `$QIO`); [Phase 94]'s
+   privileges; [Phase 140]'s CPU time; [Phase 127]'s shared messages;
+   [Phase 157]'s messages.
+5. **Conditions, access modes, and image exit** (6): [Phase 26]'s
+   condition dispatch; [Phase 94]'s inner-mode handler search; [Phase
+   209]'s two; [Phase 210]'s DCL in supervisor mode; [Phase 82]'s VEC
+   section.
+6. **Terminals** (8): [Phase 26]'s terminal `$QIO` and its Ctrl/C and
+   Ctrl/Y ASTs; [2026-10-06]'s control keys; [Phase 141]; [Phase 143];
+   [Phase 177]; [Phase 178]; [Phase 203].
+7. **Logical names** (2): [Phase 25]'s tables; [Phase 184]'s SHOW
+   LOGICAL/FULL headers.
+8. **Files and RMS** (8): [Phase 25]'s smaller simplifications; [Phase
+   34]'s two; [Phase 47]; [Phase 71]; [Phase 93]; [Phase 113]'s file
+   placement; [Phase 139].
+9. **Volumes, devices, and their security** (6): [Phase 148]; [Phase
+   164]; [Phase 191]; [Phase 192]; [Phase 193]; [Phase 194].
+10. **DCL** (19): [Phase 50]'s eleven; [Phase 51]'s four; [Phase 142];
+    [Phase 113]'s user-mode SYS$OUTPUT; [Phase 116]'s F$FAO; [Phase
+    211]'s commands and qualifiers.
+11. **Commands and utilities** (8): [Phase 116]'s two for DIFFERENCES;
+    [Phase 117]'s two; [Phase 137]; [Phase 155]; [Phase 159]; [Phase
+    111]'s LBR$OUTPUT_HELP.
+12. **MACRO, the linker, and the librarian** (5): [Phase 27]; [Phase
+    28]; [Phase 32]'s two; [Phase 111]'s MACRO byte.
+13. **The debugger** (4): [Phase 42]'s two; [Phase 73]; [Phase 149].
+14. **Run-time libraries and compilers** (6): [Phase 77]; [Phase 113]'s
+    STR$ routines; [Phase 158]; [Phase 175]; [Phase 83]'s gone
+    statement; [Phase 110].
+15. **Processes, users, and operators** (14): [Phases 43–48]; [Phase
+    49]; [Phase 95]; [Phase 144]; [Phase 150]; [Phase 151]; [Phase 153];
+    [Phase 174]; [Phase 184]'s three (login failures, the intrusion
+    database, SHUTDOWN NODE); [Phase 185]; [Phase 26]'s operator and
+    broadcast; [Survey 6].
+16. **Queues, batch jobs, and printing** (2): [Phase 98]; [Phase 161].
+17. **EDT** (7): [Phase 166] to [Phase 172].
+18. **The design of govax** (9): [Phase 96]'s RAM disks; [Phase 145]'s
+    system loop and shutdown; [Phase 146]'s commands in Go; [Phase 147]'s
+    SSH logins; [Phase 179] to [Phase 183], the web terminal.
+
+**What the author may want to change:** the sections and their order;
+whether an entry that mixes open items with kept ones should be split
+between two groups (the plan keeps it whole and places it by its most
+open item); whether the "Open items" index is wanted, since it is text
+that has to be kept up when an item closes.
+
 ## Tests
 
 Each fix has a test in the package that it changes, and each probe an
@@ -1290,6 +1385,9 @@ if it describes an exception's new PSL, and for subtask 7.
   of `dcl211b`, whose run stood still at M12 from 08:11 on 2026-12-29
   (the capture's last line is M12's `WAIT 00:00:05`), then `tty211`
   and `prt211`.
+- Subtask 19's outline is written ("The outline for DEVIATIONS.md"),
+  for the author's review. The rewrite follows the second sitting's
+  answers.
 - **The third sitting** has one probe so far, `testdata/fil211b`: a
   directory file's blocks, and each file's place in a run of files,
   which `fil211`'s procedure failed to show.
