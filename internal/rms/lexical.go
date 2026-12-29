@@ -33,7 +33,7 @@ func (p ParsedName) String() string {
 // The device is shown as the user named it: a concealed logical name
 // stays, unless noConceal. Unless syntaxOnly, the device must be mounted
 // and the directory (one with no wildcards) must be on it, or be a device
-// that holds no volume (DeviceExists); found is false when one isn't. A specification RMS can't parse is an error. With no
+// that holds no files (DeviceExists, DeviceFileStructured); found is false when one isn't. A specification RMS can't parse is an error. With no
 // device at all (no SYS$DISK, as when the default is on the host), there
 // is nothing to check, and the fields are returned.
 //
@@ -77,9 +77,18 @@ func (s *Session) Parse(spec, def, related string, syntaxOnly, noConceal bool) (
 
 	vol, ok := s.lookupVolume(full.Device)
 	if !ok {
-		// A device with no volume, a terminal, has nothing to check: VMS
-		// 7.1's F$PARSE("TT") was "TT:[000000].;" (testdata/ppf71).
-		found := s.DeviceExists != nil && s.DeviceExists(normalizeDeviceName(full.Device))
+		// A device that holds no files, a terminal, has nothing to
+		// check: VMS 7.1's F$PARSE("TT") was "TT:[000000].;"
+		// (testdata/ppf71). A disk drive whose volume isn't mounted is
+		// no name: its F$PARSE was "" (testdata/dcl211b's X21).
+		device := normalizeDeviceName(full.Device)
+		found := s.DeviceExists != nil && s.DeviceExists(device)
+
+		if found && s.DeviceFileStructured != nil {
+			if structured, _ := s.DeviceFileStructured(device); structured {
+				found = false
+			}
+		}
 
 		return p, found, nil
 	}

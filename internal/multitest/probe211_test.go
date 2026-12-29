@@ -136,6 +136,8 @@ func (p probe211) run(t *testing.T) {
 	var ids []string
 
 	for _, part := range vms {
+		probe211AtVMS(part)
+
 		steps := exit175Steps(t, part)
 
 		for _, c := range part.Cases {
@@ -296,4 +298,44 @@ func (p probe211) system(t *testing.T) *multitest.System {
 	s.ProbePasswords = passwordMap{"SYSTEM": probe211SystemPassword}
 
 	return s
+}
+
+// probe211AtVMS takes out of a record of the VAX what was typed to the
+// simulator: a case that loads or unloads a disk stops simh, types its
+// commands at "sim> ", and continues (the simh connection's DISK_LOAD
+// and DISK_UNLOAD), where govax changes the drive out of band and types
+// nothing. The simulator's own lines, "Simulation stopped, PC:" to its
+// prompt, go too.
+func probe211AtVMS(rec *termscript.Record) {
+	const stopped = "Simulation stopped, PC:"
+
+	for _, c := range rec.Cases {
+		var (
+			kept      []termscript.RecordPiece
+			simulator bool // the next keys were typed at simh's prompt
+		)
+
+		for _, piece := range c.Pieces {
+			prompted := strings.HasSuffix(strings.TrimRight(string(piece.Output), " "), "sim>")
+
+			if simulator {
+				simulator = prompted
+
+				continue
+			}
+
+			if at := strings.LastIndex(string(piece.Output), stopped); at >= 0 && prompted {
+				piece.Output = piece.Output[:at]
+				simulator = true
+
+				if piece.Keys == "" && strings.TrimSpace(string(piece.Output)) == "" {
+					continue
+				}
+			}
+
+			kept = append(kept, piece)
+		}
+
+		c.Pieces = kept
+	}
 }

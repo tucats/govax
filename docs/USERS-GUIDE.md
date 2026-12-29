@@ -7770,9 +7770,12 @@ whether or not that process's job mounted it. The logical name only
 makes the volume easier to name.
 
 **Labels.** As on VMS, the label of a volume must be unique among the
-system volumes and the group volumes. `MOUNT/SYSTEM` and `MOUNT/GROUP`
-refuse a volume whose label one of them already has. Two group volumes
-can have the same label only if they belong to different UIC groups:
+volumes that are not private: the system volumes, the group volumes,
+and the shared volumes. `MOUNT/SYSTEM` and `MOUNT/GROUP` refuse a
+volume whose label one of them already has. A volume that is marked for
+dismount keeps its label until its last file is closed. Two group
+volumes can have the same label only if they belong to different UIC
+groups:
 
 ```text
 $ MOUNT/SYSTEM DUA3: PROJECT
@@ -11047,7 +11050,7 @@ Function names can be abbreviated as long as they remain unique
 | Function | Returns |
 | --- | --- |
 | `F$SEARCH(file [,stream])` | The next file that matches a wildcard specification, and then `""`. |
-| `F$PARSE(file [,default] [,related] [,field] [,type])` | The full file specification, or one field: `NODE`, `DEVICE`, `DIRECTORY`, `NAME`, `TYPE`, `VERSION`. With the type `SYNTAX_ONLY`, the function doesn't check that the device and directory exist. |
+| `F$PARSE(file [,default] [,related] [,field] [,type])` | The full file specification, or one field: `NODE`, `DEVICE`, `DIRECTORY`, `NAME`, `TYPE`, `VERSION`. The full specification is "" if the device doesn't exist, the device is a disk with no volume mounted, or the directory doesn't exist. With the type `SYNTAX_ONLY`, the function doesn't make these checks. |
 | `F$FILE_ATTRIBUTES(file, item)` | An item from the file header: `ORG`, `RFM`, `RAT`, `MRS`, `EOF`, `ALQ`, `CDT`, `RDT`, `PRO`, `UIC`, `FID`, ... |
 | `F$GETDVI(device, item)` | A `$GETDVI` item: `EXISTS`, `MNT`, `VOLNAM`, `FREEBLOCKS`, ... |
 | `F$DEVICE([name] [,class] [,type])` | The next matching device, and then `""`. The name can contain `*` and `%`, and is compared with the whole name that is returned (`*DUA*` matches `_GOVAX$DUA0:`). |

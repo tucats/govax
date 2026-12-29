@@ -1418,6 +1418,42 @@ if it describes an exception's new PSL, and for subtask 7.
     interrupted. The writer and the reader belong in subprocesses or
     batch jobs, with the terminal only starting them and typing their
     logs. The probe's README has the form.
+- **2026-12-29, subtask 18b, the DCL probe's volume cases.** The author
+  ran the eleven cases that were left (V20 to V28, X21, Z99, with S00):
+  twelve passed, and `vax/dcl211b.capture` joins the first part. The
+  oracle differed in five cases, each a rule that govax had wrong.
+  - **A shared volume's label is taken.** With one volume of a label
+    mounted `/SHARE`, VMS refuses a `/SYSTEM` mount and a `/GROUP`
+    mount of a second, VOLALRMNT (V22, V24). govax had the shared
+    volumes as a domain of their own and mounted both. The domain is
+    now every volume that isn't private (`rms`'s `sameLabelDomain`).
+  - **A marked volume's label is taken too.** A system volume that is
+    marked for dismount, a file on it still open, has lost its
+    `DISK$label` name, and a `/SYSTEM` mount of a second volume of its
+    label is still VOLALRMNT (V28). govax left a marked volume out of
+    the check. `SameLabel` now counts it for a system or group mount.
+    What a `/SHARE` mount does beside a marked volume is unconfirmed,
+    and stays as it was: it mounts.
+  - **Confirmed** (V21, V23, V25 to V27): two private volumes of one
+    label in one job, the job's `DISK$label` the second's; a private
+    volume beside a group or shared one, either first; `/SHARE` after
+    `/SYSTEM` joining. Two of the label rules' unconfirmed notes are
+    settled, and four are left (DEVIATIONS.md's [Phase 148] mark).
+  - **F$PARSE of a drive with nothing mounted** is "" on VMS (X21),
+    where govax gave the name back, as for a terminal.
+    `rms.Session.Parse` asks whether the device holds files.
+  - **F$FILE_ATTRIBUTES there** is `%SYSTEM-F-DEVNOTMOUNT`, and the
+    same with the disk out of the drive (X21, Z99); govax said
+    IVDEVNAM. `lexFileAttributes` took its status from a condition
+    worked out with no session, which can't tell a drive from a name
+    that no device has; it asks the process's session now.
+  - **The oracle** drops what the simh connection types at the
+    simulator's prompt (`probe211AtVMS`), since Z99 unloads its disks
+    inside the case. `dcl211bDifferences` gained nothing: the five
+    cases match now.
+  - Tests: dclcmd's `TestMountSameLabelShared` and
+    `TestLexicalsNotMounted`. USERS-GUIDE.md, VAX-VMS-INTERNALS.md, and
+    HELP MOUNT state the label rule as it is.
 
 ## Where things stand
 
@@ -1425,17 +1461,9 @@ if it describes an exception's new PSL, and for subtask 7.
   The three probes have been run and answered (2026-12-28), and the
   review ("The review") set the second sitting: four probes, subtasks
   17, 17a, 18, and 18a, all written and run at govax. Subtask 18b,
-  their answers, is under way: `testdata/fil211` is answered
-  (2026-12-29), and `testdata/dcl211b` as far as M13, where its first
-  run was ended. **The phase waits for the author's runs**: the rest
-  of `dcl211b`, then `tty211` and `prt211`.
-- **The rest of `dcl211b`** runs on its own, after the first run was
-  ended at M13 (the progress log's entry for 2026-12-29):
-
-      go run ./cmd/govax probe --connection simh --case S00,V20-V28,X21,Z99 testdata/dcl211b
-
-  The first run's capture is `vax/dcl211b-1.capture`, so this run's
-  `vax/dcl211b.capture` overwrites nothing.
+  their answers, is under way: `testdata/fil211` and `testdata/dcl211b`
+  are answered (2026-12-29), the second in two runs. **The phase waits
+  for the author's runs** of `tty211` and `prt211`.
 - Subtask 19's outline is written ("The outline for DEVIATIONS.md"),
   for the author's review. The rewrite follows the second sitting's
   answers.
@@ -1454,11 +1482,10 @@ if it describes an exception's new PSL, and for subtask 7.
       go run ./cmd/govax probe --connection simh testdata/tty211
       go run ./cmd/govax probe --connection simh testdata/prt211
 
-  (`fil211` is run and answered, and `dcl211b`'s rest is the command
-  above.)
+  (`fil211` and `dcl211b` are run and answered.)
 
-  Before them: VMS needs its queue manager running (`dcl211b`,
-  `prt211`) and a line printer, LPA0: (`prt211`; simh's `set lpt
+  Before them: VMS needs its queue manager running (`prt211`) and a
+  line printer, LPA0: (`prt211`; simh's `set lpt
   enabled` if SHOW DEVICE LP finds none). The author's
   `simh.connection` already has the printer's two procedures. `tty211`
   makes and removes two accounts, UICs [177,11] and [177,12], and its
@@ -1477,16 +1504,18 @@ if it describes an exception's new PSL, and for subtask 7.
   wraps a trailer page's Qualifiers line (P63).
 - Unconfirmed after subtask 15 (DEVIATIONS.md's marks have each where
   it belongs): a full mailbox gets no end of file (that a mailbox's
-  CLOSE doesn't wait is confirmed since, `dcl211b`'s M11 and M12); REPLY/TERMINAL's `%X00050001` when it reaches a
-  terminal; which of a pair of qualifiers counts where VMS's command
+  CLOSE doesn't wait is confirmed since, `dcl211b`'s M11 and M12);
+  REPLY/TERMINAL's `%X00050001` when it reaches a terminal; which of a pair of qualifiers counts where VMS's command
   failed for another reason (the last one typed; /FULL over /BRIEF in
   BACKUP; SHOW SYMBOL's /LOCAL and /GLOBAL), and that CONFLICT's
   segment is the first element of the DISALLOW that was given; the
   debugger grammar's CONFLICT; a system volume beside another group's
-  group volume, MOUNT/SHARE's join of another job's shared volume or of
-  a system volume, and a volume marked for dismount; a qualifier other
+  group volume, MOUNT/SHARE's join of another job's shared volume, and
+  a `/SHARE` mount beside a volume marked for dismount (the join of a
+  system volume, and a marked volume against a `/SYSTEM` mount, are
+  settled since, `dcl211b`'s V23 and V28); a qualifier other
   than `/OUTPUT` after a blank in `@`; HW_MODEL's and STS's keywords;
-  F$FILE_ATTRIBUTES of a device that isn't ready; that a search for
+  F$FILE_ATTRIBUTES of another job's private volume; that a search for
   ENDSUBROUTINE sets INVCALL's status.
 - Open after subtask 15: CALL of a plain label (VMS 7.1 and 7.3
   differ); and, for a debugger round, EXIT at the Ctrl/Y level of a

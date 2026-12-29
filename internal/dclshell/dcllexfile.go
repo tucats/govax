@@ -438,7 +438,9 @@ func vmsdefByte(name string) uint8 { return uint8(vmsdef.Symbols[name]) }
 // with the file specification, as it was given, as the segment. The
 // conditions are VMS 7.1's (testdata/dcl211's X05): a name with
 // wildcards is RMS$_WLD, a file or a directory that isn't there
-// SS$_NOSUCHFILE, and a device that isn't there SS$_IVDEVNAM.
+// SS$_NOSUCHFILE, and a device that isn't there SS$_IVDEVNAM. A drive
+// with no volume mounted, or with no disk in it, is SS$_DEVNOTMOUNT
+// (testdata/dcl211b's X21 and Z99).
 func lexFileAttributes(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	c := e.console
 
@@ -476,6 +478,11 @@ func lexFileAttributes(e *dclExpression, args []lexicalArg) (dclValue, error) {
 		var fe *rms.DCLFileError
 
 		switch failure := dclcmd.FileFailure(err, spec).(type) {
+		case *dclcmd.FileProblem:
+			// The process's session knows which devices the system has:
+			// a drive with no volume mounted is RMS$_DNR, where a name
+			// that no device has is RMS$_DEV.
+			status = c.ContainerSession.Condition(err, spec, "", false).Status
 		case interface{ Status() uint32 }:
 			status = failure.Status()
 		default:
@@ -485,16 +492,17 @@ func lexFileAttributes(e *dclExpression, args []lexicalArg) (dclValue, error) {
 		}
 
 		// The file system's own statuses, where RMS has one of its own
-		// for the same thing. A device that isn't ready for a reason
-		// the system gave (one allocated to another user, SS$_DEVALLOC)
-		// is that reason (unconfirmed: the probe had no such device).
+		// for the same thing. A device that isn't ready is "not
+		// mounted", unless the system gave another reason (one
+		// allocated to another user, SS$_DEVALLOC), which is then the
+		// status (unconfirmed: the probes had no such device).
 		switch status {
 		case vmsdef.Symbols["RMS$_FNF"], vmsdef.Symbols["RMS$_DNF"]:
 			status = vmsdef.Symbols["SS$_NOSUCHFILE"]
 		case vmsdef.Symbols["RMS$_DEV"]:
 			status = ssIvDevNam
 		case vmsdef.Symbols["RMS$_DNR"]:
-			status = ssIvDevNam
+			status = vmsdef.Symbols["SS$_DEVNOTMOUNT"]
 
 			if stv := c.ContainerSession.Condition(err, spec, "", false).STV; stv != 0 {
 				status = stv

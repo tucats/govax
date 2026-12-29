@@ -51,10 +51,12 @@
    /OVERRIDE=IDENTIFICATION, where the position can hold any name, so
    that a logical name can follow it.
 
-   The label of a volume must be unique among the system volumes and
-   the group volumes.  MOUNT/SYSTEM and MOUNT/GROUP refuse a volume
-   whose label one of them already has (two group volumes can have one
-   label if they belong to different UIC groups):
+   The label of a volume must be unique among the system volumes, the
+   group volumes, and the shared volumes.  MOUNT/SYSTEM and MOUNT/GROUP
+   refuse a volume whose label one of them already has (two group
+   volumes can have one label if they belong to different UIC groups).
+   A volume that is marked for dismount keeps its label until its last
+   file is closed:
 
      %MOUNT-F-VOLALRMNT, another volume of same label already mounted
 

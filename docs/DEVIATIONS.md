@@ -1549,6 +1549,13 @@ choices no fixture has confirmed yet.
     the field for a device or a directory that isn't there, the whole
     specification with SYNTAX_ONLY, and "" every way for a specification
     whose syntax is wrong, which is what govax returned already.)*
+    *(Replaced in Phase 211, subtask 18b: a disk drive whose volume isn't
+    mounted is no name either. VMS 7.1's `F$PARSE("DUA3:[000000]000000.DIR")`
+    was "" (`testdata/dcl211b`'s X21), where govax gave the name back, as
+    it does for a terminal, which has nothing to check. `rms.Session.Parse`
+    now tells the two apart by whether the device holds files; dclcmd's
+    `TestLexicalsNotMounted`. Unconfirmed: a tape drive with no volume
+    mounted, which govax treats as the disk drive.)*
   - F$CVTIME: an absolute time's missing date fields are today's and its
     missing time fields 0 ("14:00", "9-OCT-2026" at midnight); in
     comparison format DAYOFYEAR and the other OFYEAR fields are
@@ -2094,6 +2101,13 @@ choices no fixture has confirmed yet.
     stays `%RMS-F-WLD`. The default name is confirmed: `D211E`, with no
     type, didn't find D211E.TMP. Unconfirmed: a device that isn't ready
     is its reason, as `%SYSTEM-W-DEVALLOC` for another user's.)*
+    *(Replaced in Phase 211, subtask 18b, from `testdata/dcl211b`'s X21
+    and Z99: a drive whose volume isn't mounted, and one with no disk in
+    it, are both `%SYSTEM-F-DEVNOTMOUNT, device is not mounted`,
+    `$STATUS` `%X0000007C`, with the specification as the segment. govax
+    said IVDEVNAM for both. Still unconfirmed: a volume that the process
+    may not reach for a reason of its own, another job's private volume,
+    which govax shows as that reason, `%SYSTEM-W-DEVALLOC`.)*
   - F$IDENTIFIER: a name the rights database doesn't have is 0, and so is
     one that can't be an identifier ($ASCTOID's SS$_IVIDENT); a value it
     doesn't have is "". NUMBER_TO_NAME of a UIC is the username without
@@ -2107,7 +2121,8 @@ choices no fixture has confirmed yet.
 - **Status**: settled by Phase 211's DCL probe, `testdata/dcl211`, which
   multitest's `TestDcl211Oracle` holds govax to. The marks say what
   stays unconfirmed: HW_MODEL's and STS's keywords, and
-  F$FILE_ATTRIBUTES of a device that isn't ready. A host file's
+  F$FILE_ATTRIBUTES of another job's private volume (a drive with
+  nothing mounted is settled by `testdata/dcl211b`). A host file's
   attributes are govax's own.
 
 ### [Phase 51] STOP/IMAGE and STOP/[NO]EXIT: choices without a probe
@@ -3226,6 +3241,20 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     job. V04, V11, and V12 began with a volume that the case before had left mounted, since
     the probe dismounted once what it had mounted twice. govax's run leaves the same, and
     the oracle holds it to all twelve.)*
+    *(Phase 211, subtask 18b, from `testdata/dcl211b`'s V20 to V28, each pairing begun with
+    both drives dismounted. Replaced: the shared volumes are in the domain of the system and
+    group volumes. With a volume mounted `/SHARE`, a `/SYSTEM` mount and a `/GROUP` mount of
+    a second volume of its label are VOLALRMNT (V22, V24); govax mounted both. Replaced: a
+    volume marked for dismount still keeps its label from a `/SYSTEM` mount, though its
+    `DISK$label` name is gone (V28); govax left a marked volume out. Confirmed: two private
+    volumes of one label in one job both mount, and the job's `DISK$label` is the second's
+    (V21); a private volume mounts beside a group volume or a shared one of its label, and a
+    shared or group volume beside a private one, either order (V25 to V27); `/SHARE` after
+    `/SYSTEM` joins (V23); a mount of the marked volume's own drive is DEVMOUNT, `/SYSTEM` or
+    `/SHARE` (V28). `rms.MountTable.SameLabel`; dclcmd's `TestMountSameLabelShared`. Still
+    unconfirmed: a system volume and the group volume of another UIC group; two group
+    volumes of different groups; `/SHARE` joining another job's shared volume by its label;
+    and a `/SHARE` mount of a label that only a marked volume has, which govax mounts.)*
   - **A DISK$ name's equivalence** is the device's physical name, `_DUA2:`, which govax's
     file names take; VMS's is the name with the node's, `SIMVAX$DUA2:`.
     *(Still so after Phase 211: `testdata/dcl211`'s V cases show the same, and its oracle

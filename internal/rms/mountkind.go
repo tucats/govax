@@ -368,30 +368,36 @@ func (t *MountTable) SetOwner(device string, pid uint32) {
 // the one name. It returns the other volume's device, without a colon,
 // and true; except, the device being mounted, is not looked at.
 //
-// The domains:
+// The domain is every volume that isn't private: the system volumes,
+// the group volumes, and the shared ones, whichever jobs mounted them.
 //
-//   - the system volumes and the group volumes together: VMS 7.1 refused
-//     a /GROUP mount of a label that a system volume had, and a /SYSTEM
-//     mount of one that a group volume had (testdata/dcl211's V07 and
-//     V08). Two group volumes clash only within one UIC group, which is
-//     the Dictionary's example ("disks mounted by different members of
-//     the same group using the /GROUP qualifier must be unique");
-//     whether a system volume clashes with another group's volume is
-//     unconfirmed, and here it does;
-//   - the shared volumes, whichever jobs mounted them. A MOUNT/SHARE of
-//     a label that a shareable volume has joins that volume instead
-//     (ShareableLabel), so this domain refuses only what can't join.
+//   - A /SYSTEM or /GROUP mount is refused a label that any of them
+//     has. VMS 7.1 refused a /GROUP mount of a label that a system
+//     volume had, and a /SYSTEM mount of one that a group volume had
+//     (testdata/dcl211's V07 and V08), and both of a label that a
+//     shared volume had (testdata/dcl211b's V22 and V24). Two group
+//     volumes clash only within one UIC group, which is the
+//     Dictionary's example ("disks mounted by different members of the
+//     same group using the /GROUP qualifier must be unique"); whether a
+//     system volume clashes with another group's volume is unconfirmed,
+//     and here it does.
+//   - A MOUNT/SHARE of a label that one of them has joins that volume
+//     instead (ShareableLabel), so a shared mount is refused only what
+//     it can't join.
 //
-// A volume marked for dismount is in no domain either: it takes no new
-// mount, and its DISK$label name is gone (unconfirmed for a mount on
-// another drive; VMS 7.1's /SYSTEM mount of the marked volume's own
-// drive said DEVMOUNT, not VOLALRMNT, testdata/mnt193b's K01).
+// A volume marked for dismount keeps its label from a /SYSTEM or /GROUP
+// mount until it is gone, though its DISK$label name is gone already:
+// VMS 7.1's /SYSTEM mount of a second volume with a marked system
+// volume's label said VOLALRMNT (testdata/dcl211b's V28). A shared
+// mount doesn't join a marked volume, and isn't refused by one
+// (unconfirmed). The marked volume's own drive is another matter: a
+// mount of it says DEVMOUNT (testdata/mnt193b's K01, dcl211b's V28).
 //
-// A private volume is in no domain, and may have any label (unconfirmed
-// for two private volumes of one job; the Dictionary says only that a
-// private volume may have a group volume's label). Labels are compared
-// as the home block holds them, 12 characters, without their trailing
-// blanks.
+// A private volume is in no domain, and may have any label: VMS 7.1
+// mounted two private volumes of one label in one job, and a private
+// volume beside a group or a shared one of its label, either first
+// (testdata/dcl211b's V21 and V25 to V27). Labels are compared as the
+// home block holds them, 12 characters, without their trailing blanks.
 func (t *MountTable) SameLabel(label string, o Ownership, except string) (string, bool) {
 	if o.Kind == MountPrivate {
 		return "", false
@@ -403,7 +409,12 @@ func (t *MountTable) SameLabel(label string, o Ownership, except string) (string
 	var found []string
 
 	for key, entry := range t.mounts {
-		if key == skip || entry.marked || entry.Volume == nil || len(entry.Volume.Devices) == 0 {
+		if key == skip || entry.Volume == nil || len(entry.Volume.Devices) == 0 {
+			continue
+		}
+
+		// A marked volume refuses only a system or group mount.
+		if entry.marked && o.Kind == MountShared {
 			continue
 		}
 
@@ -434,13 +445,14 @@ func sameLabelDomain(have, o Ownership) bool {
 	public := func(k MountKind) bool { return k == MountSystem || k == MountGroup }
 
 	switch {
+	case have.Kind == MountPrivate || o.Kind == MountPrivate:
+		return false
 	case public(have.Kind) && public(o.Kind):
 		return have.Kind != MountGroup || o.Kind != MountGroup || have.Group == o.Group
-	case have.Kind == MountShared && o.Kind == MountShared:
-		return true
 	}
 
-	return false
+	// A shared volume and any other that isn't private.
+	return true
 }
 
 // ShareableLabel finds a mounted volume that a MOUNT/SHARE of label

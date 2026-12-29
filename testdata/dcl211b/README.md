@@ -118,9 +118,21 @@ shows nothing.
 That is VMS's answer to M13: the WRITE waits for a reader, and DCL
 takes no Ctrl/Y while it waits. M13 is now inside `IF TARGET GOVAX` in
 the script, so that no later run at a VAX meets it. The cases after the
-mailbox's were run on their own:
+mailbox's were run on their own, the same day, and all twelve passed
+(`vax/dcl211b.capture`):
 
     go run ./cmd/govax probe --connection simh --case S00,V20-V28,X21,Z99 testdata/dcl211b
+
+VMS's answers to those cases differed from the dry run's in three
+rules, and govax follows VMS in each now:
+
+- **V22, V24**: with a volume mounted `/SHARE`, a `/SYSTEM` mount and a
+  `/GROUP` mount of the second volume of its label are
+  `%MOUNT-F-VOLALRMNT`. The other pairs mount as govax mounted them.
+- **V28**: a second volume of a marked volume's label is VOLALRMNT to
+  `MOUNT/SYSTEM` too.
+- **X21, Z99**: F$FILE_ATTRIBUTES is `%SYSTEM-F-DEVNOTMOUNT`, with the
+  disk in the drive and with it out, and F$PARSE is "".
 
 A probe that asks whether something waits must keep the terminal out of
 the wait. The form for a later probe: the writer and the reader are

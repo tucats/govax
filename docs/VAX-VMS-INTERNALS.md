@@ -7555,17 +7555,20 @@ The decisions belong to corevms and dclcmd, which know about processes:
   that holds any other volume, unless it is a MOUNT/SHARE, fails with
   `%MOUNT-F-DEVMOUNT`. Both messages are in facility 114, with the layout
   that VMS uses, not the layout that govax uses for its own messages.
-- **Labels.** The system volumes and the group volumes share one set of
-  labels. A MOUNT/SYSTEM or MOUNT/GROUP of a volume whose label one of
-  them has fails with `%MOUNT-F-VOLALRMNT`, except that two group volumes
-  of different UIC groups may have one label (`MountTable.SameLabel`). A
+- **Labels.** The system volumes, the group volumes, and the shared
+  volumes share one set of labels. A MOUNT/SYSTEM or MOUNT/GROUP of a
+  volume whose label one of them has fails with `%MOUNT-F-VOLALRMNT`,
+  except that two group volumes of different UIC groups may have one
+  label (`MountTable.SameLabel`). A
   MOUNT/SHARE looks for its label before it looks at its device. If a
   system, group, or shared volume with the label is mounted on any
   device, the MOUNT joins that volume (`MountTable.ShareableLabel`,
   `joinSharedLabel` in dclcmd), and the device that the command named is
   not touched. A join gives the job its own `DISK$label` name in its job
   table. A private volume may have any label. A volume that is marked
-  for dismount takes no part in these checks.
+  for dismount still refuses its label to a MOUNT/SYSTEM or MOUNT/GROUP,
+  although its `DISK$label` name is deleted when it is marked. A
+  MOUNT/SHARE does not join a marked volume.
 - **DISMOUNT** removes one mount. If the job of the caller has a mount, that
   mount is removed, regardless of its kind. Otherwise the system or group
   mount is removed, which needs SYSNAM or GRPNAM. The privilege rules check
