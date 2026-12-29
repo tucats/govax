@@ -352,10 +352,13 @@ type procedureCommand struct {
 }
 
 // parseProcedureCommand reads an @ command's text after the "@". The file
-// specification comes first, ended by a blank or a "/". Qualifiers count
-// only where they follow it directly: DCL takes a qualifier after a blank
-// for a parameter (User's Manual, 13.6.4). The rest are the parameters,
-// read by DCL's rules (dclWord).
+// specification comes first, ended by a blank or a "/". /OUTPUT follows
+// it, directly or after blanks: the User's Manual (13.6.4) says that DCL
+// takes a qualifier after a blank for a parameter, but VMS 7.1 sent the
+// output of "@D211P2 /OUTPUT=D211P2A X" to D211P2A.LIS, with X as P1
+// (testdata/dcl211's P02). Anything else that starts with "/" after a
+// blank is a parameter (unconfirmed), and so is /OUTPUT after the first
+// parameter. The rest are the parameters, read by DCL's rules (dclWord).
 func parseProcedureCommand(text string) (procedureCommand, error) {
 	var cmd procedureCommand
 
@@ -373,7 +376,19 @@ func parseProcedureCommand(text string) (procedureCommand, error) {
 		return cmd, vmserrors.New(vmserrors.CLI_DIRECT)
 	}
 
-	for i < len(text) && text[i] == '/' {
+	for {
+		// attached says the "/" follows the file, or the qualifier
+		// before it, with no blank between them.
+		attached := i < len(text) && text[i] == '/'
+		if !attached {
+			k := len(text) - len(strings.TrimLeft(text[i:], " \t"))
+			if k >= len(text) || text[k] != '/' {
+				break
+			}
+
+			i = k
+		}
+
 		j := i + 1
 		for j < len(text) && text[j] != '=' && text[j] != '/' && text[j] != ' ' && text[j] != '\t' {
 			j++
@@ -381,6 +396,10 @@ func parseProcedureCommand(text string) (procedureCommand, error) {
 
 		name := strings.ToUpper(text[i+1 : j])
 		if name == "" || !strings.HasPrefix("OUTPUT", name) {
+			if !attached {
+				break // a parameter
+			}
+
 			return cmd, vmserrors.New(vmserrors.CLI_UNRECOGNIZED, "qualifier", "/"+name)
 		}
 
@@ -710,6 +729,15 @@ func (c *Interpreter) runLevel(source *procedureSource, cmd procedureCommand, di
 		// (dclinput.go).
 		if data && !level.flow.skip.active && !c.readingInput() && !skipping && !c.imageRan && !source.deckData {
 			data = false
+
+			// A record whose dollar sign comes after blanks is a data
+			// line, and one read as a command is the command after the
+			// dollar sign, as a line typed with one is (TypedCommand):
+			// VMS 7.1 ran "  $ WRITE SYS$OUTPUT ..." (testdata/dcl211's
+			// P01).
+			if typed := strings.TrimLeft(line, " \t"); strings.HasPrefix(typed, "$") {
+				line = TypedCommand(line)
+			}
 		}
 
 		switch {

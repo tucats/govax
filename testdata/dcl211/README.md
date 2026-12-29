@@ -199,8 +199,146 @@ script names one drive to a command; and F$FILE_ATTRIBUTES of a device
 that isn't there shows `%RMS-F-DEV` and leaves `%X0000002C` in
 `$STATUS`.
 
+## What VMS answered (2026-12-28)
+
+The author ran the probe on the simh VAX, VMS 7.1. Seventy of the
+seventy-two cases passed and two were recovered, C12 and D02: both are
+answers, not faults of the run. VMS agreed with govax's dry run except
+where a group below says "replaced". govax does VMS's in each of those
+now, unless the group says otherwise.
+
+- **E01, replaced.** DCL reads the operand that follows an expression
+  before it finds that the operator between them is missing. A symbol
+  there that isn't defined is the fault, UNDSYM: `"A" UNDEF1`,
+  `1 UNDEF1`, `DEFINED1 UNDEF1`, and both lines on record. With nothing
+  undefined the fault is EXPSYN: `"A" "B"`, `1 2`, `DEFINED1 DEFINED1`.
+  The rest was the dry run's: the first fault from the left, IVOPER
+  after a number, UNDSYM after an undefined symbol. `F$LENGTH("A" "B")`
+  is EXPSYN, where govax said SYMDEL.
+- **X01.** F$MESSAGE takes a second argument, replaced:
+  `F$MESSAGE(%X1C,"TEXT")` is `process quota exceeded`,
+  `"FACILITY,SEVERITY,IDENT"` is `%SYSTEM-F-EXQUOTA`, and `"NOSUCH"` is
+  IVKEYW. Everything else was the dry run's: the account's flags, IVKEYW
+  with the keyword for all fourteen calls, SYMDEL, ARGREQ, and IVFNAM
+  (its segment `\F$NOSUCH(\`), INVRANGE for the fields, F$PARSE's three
+  kinds of answer, and F$IDENTIFIER's 0 and "".
+- **X02.** The subprocess had its parent's control keys.
+- **X03, replaced in part.** The context symbol is of F$TYPE's
+  PROCESS_CONTEXT, F$PID's too while it steps through the processes.
+  After the last process it is the integer 0. CANCEL deletes the symbol
+  (a reference to it is then UNDSYM), and a second CANCEL is NOTCTX. A
+  symbol with any value is made a context. An integer value that isn't
+  one is `%DCL-W-NUMBER` with the value. HW_NAME is taken; HW_MODEL and
+  STS refused their value, `1`, with IVKEYW. FRZNCTX, NOTCTX, IVKEYW,
+  and ARGREQ were as in the dry run, FRZNCTX and NOTCTX with the
+  symbol's name as the segment. VMS wrote `%DCL-S-NORMAL` when a UIC was
+  given by an identifier's name, which govax doesn't copy.
+- **X04, replaced in part.** A type with no class is `%DCL-W-ARGREQ`.
+  The name is compared with the whole name that F$DEVICE returns:
+  `F$DEVICE("OPA0:")` was "". The names have the node's, and a class or
+  a type that it doesn't know is IVKEYW. VMS's order is its I/O
+  database's (DUA, OPA0, the mailboxes, NLA0, the other controllers),
+  which govax doesn't copy.
+- **X05, replaced in part.** VMS 7.1 has no FILE_LENGTH_HINT and no
+  VERLIMIT (IVKEYW); govax keeps both, from the Dictionary of 7.3-1.
+  Every other item agreed. A failure is its condition with the
+  specification as the segment: `%SYSTEM-W-NOSUCHFILE` for a file or a
+  directory that isn't there (and for `D211E`, with no type),
+  `%SYSTEM-F-IVDEVNAM` for a device, `%RMS-F-WLD` for a wildcard.
+- **P01.** Each data line was IVVERB with `\DATA\`, as in the dry run.
+  Replaced: the indented dollar sign's line ran as a command.
+- **P02, replaced.** `@D211P2 /OUTPUT=D211P2A X` wrote D211P2A.LIS with
+  X as P1: `/OUTPUT` counts after a blank. `.LIS` was confirmed.
+- **L01 to L04, L06, L08.** As in the dry run. **L05, replaced in
+  part**: `IF 1 WRITE SYS$OUTPUT "no THEN"` is UNDSYM with `\WRITE\`;
+  the IF alone on its line was as in the dry run. **L07, replaced**: an
+  ELSE with no IF is INVIFNEST and ends the procedure, SET NOON or not.
+  **L09, replaced in part**: RETURN leaves the status of the command
+  before it, marked as shown (`%X10038090`); `RETURN 44` left
+  `%X0000002C`. **L10, replaced**: the subroutine ran to the end of the
+  file and returned, with no message. **L12, replaced**: reached line
+  by line, it is USGOTO with no segment, and the procedure ends with
+  `%X10038942`.
+- **L11, different and kept.** VMS 7.1 showed INVCALL at the CALL, ran
+  the lines from the label, showed INVCALL twice at their EXIT, and
+  ended the procedure. VMS 7.3 (`testdata/dcl50`'s round 6) showed
+  nothing at the CALL and INVCALL once. govax follows 7.3.
+- **L20.** As in the dry run; NOLBLS's segment is the label with its
+  colon. **L21, replaced**: at the terminal the IF, the THEN, the ELSE,
+  and the ENDIF were each INVIFNEST.
+- **I01, I02.** As in the dry run. **I03, replaced**: `COPY/LOG TT:`
+  read the terminal, `%COPY-S-COPIED, _SIMVAX$OPA0: copied to ...`.
+- **S01, S02, S04.** As in the dry run. **S03, replaced**: `$STATUS` is
+  `%X1000090C` after TTA99 and `%X00050001` after NLA0:.
+- **M01, replaced.** Each CLOSE gave the reader an end of file: ONE,
+  end of file, TWO, end of file, STOP, end of file.
+- **V01 to V12, replaced.** `/SYSTEM` and `/GROUP` are one domain of
+  labels: each refused the other (V07, V08), and its own kind (V01,
+  V02), with VOLALRMNT. `/SHARE` of a label that a shared or a group
+  volume had mounted that volume again, on its own drive, whichever
+  drive the command named (V03, V10), and defined the job's
+  `DISK$D211TWIN`. `/NOSHARE` mounted beside anything (V05, V06, V09).
+  Three cases began with a volume that the one before had left mounted,
+  because the probe dismounted once what it had mounted twice: V04's
+  first mount was DEVMOUNT, V11's `/SHARE` joined V10's group volume
+  and its `/SYSTEM` was refused for that volume, and V12's `/GROUP` of
+  the same drive was VOLALRMNT. So `/SHARE` beside `/SYSTEM` was not
+  asked. A `DISK$` name's value has the node's, `SIMVAX$DUA2:`, where
+  govax's is `_DUA2:`.
+- **C01 to C17, replaced.** VMS refused four pairs, each with
+  `%DCL-W-CONFLICT` and one element as the segment: MOUNT's `/SYSTEM`
+  with `/GROUP` or `/SHARE` (`\SYSTEM\` in every order), OPEN's
+  `/WRITE/APPEND` (`\WRITE\`), and STOP/QUEUE's `/NEXT/RESET`
+  (`\NEXT\`). It allowed the rest. DEFINE and DEASSIGN with two tables
+  or two modes use the last one typed. SHOW SYMBOL/LOCAL/GLOBAL showed
+  the global symbol. DIRECTORY was full with `/BRIEF/FULL` and with
+  `/FULL/BRIEF`. LIBRARY/MACRO/OBJECT with no input file prompted
+  `_File:` (C12). LIBRARY/INSERT/REPLACE, SET ENTRY/HOLD/RELEASE, and
+  BACKUP/LIST/FULL/BRIEF failed for other reasons: there was no
+  library, no job, and no save set.
+- **Y01 to Y05, replaced in part.** At the Ctrl/Y prompt `$STATUS` was
+  the last command's. STOP left `%X00000001` when an image had been
+  interrupted (Y01, Y03) and kept `$STATUS` when the procedure was in
+  WAIT (Y04). EXIT kept it, marked as shown (Y02, Y05).
+- **D01, D04, replaced.** `$STATUS` after the debugger's EXIT is
+  `%X10028009`. Ctrl/C at GO says nothing. **D03**: as in the dry run.
+  **D02, different and kept**: EXIT at the Ctrl/Y level went back to
+  the debugger, which said `%DEBUG-I-EXITSTATUS, is '%SYSTEM-W-CLIFRCEXT,
+  CLI forced exit'` and prompted again. govax ends the image and the
+  session.
+
+Of the dry run's two gaps, one is closed: `F$FILE_ATTRIBUTES` of a
+device that isn't there is X05's IVDEVNAM. The other is not a gap. The
+DCL Dictionary gives SHOW DEVICES one device name, not a list, and no
+case asked VMS about two.
+
 ## The oracle
 
-To be written once VMS's capture is here (subtask 15): a test in
-multitest that runs the probe at govax and compares each case with
-VMS's, with its known differences listed and their reasons.
+multitest's `TestDcl211Oracle` runs the probe at a single-user govax
+and compares each case with `vax/dcl211.capture`, command for command
+and line for line. It starts govax's queue manager first, since VMS's
+was running. Before it compares, it takes out what belongs to each
+system:
+
+- the node's name, the time of day, a job's logical name table, and a
+  mailbox's unit;
+- the node in a `DISK$` name's value (`_DUA2:` and `SIMVAX$DUA2:`);
+- X01's control keys, X03's processes and context numbers, X04's two
+  lists of devices and its first tape and mailbox, and X05's two items
+  that VMS 7.1 doesn't have;
+- the escape sequences that VMS's debugger writes for its keypad (D01
+  to D04);
+- the data lines that image verification showed in I02, and the lines
+  that verification shows in every case after L11, because VMS's L11
+  ended before its SET NOVERIFY.
+
+Three cases are listed as different, each with its reason, and the test
+fails if one of them comes to match:
+
+| Case | Why |
+| ---- | --- |
+| L11 | VMS 7.1 and 7.3 differ; govax follows 7.3 |
+| C12 | Both prompt `_File:`. VMS's run was then recovered; at govax the script's next line is taken as the file's name |
+| D02 | VMS's debugger takes the forced exit and prompts again; govax ends the session |
+
+dclcmd's `TestLibraryAsksForFile` holds C12's prompt by itself.

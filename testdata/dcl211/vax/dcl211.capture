@@ -1,0 +1,3781 @@
+# probe testdata/dcl211/dcl211.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/dcl211.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/dcl211.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 28-DEC-2026 20:35:45.26
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:47.85  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:47.85  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:47.85  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;41<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:47.85  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;41
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:48.00  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:48.00  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:48.00  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:48.00  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:48.06  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:48.08  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:35:48.12  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               28-DEC-2026 20:35:48.11
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 28-DEC-2026 20:35:48.18
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     765
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4395         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.40   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.93<CR>
+# simh.connection:27 SYNC QUIET 2
+# dcl211.probe:1 LOGIN SYSTEM
+# dcl211.probe:1.2 LOGIN_DIALOG SYSTEM
+# dcl211.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# dcl211.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# dcl211.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# dcl211.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# dcl211.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 28-DEC-2026 20:31
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# dcl211.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# dcl211.probe:1.2.7 WHEN "<NUL>"
+# dcl211.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/dcl211.dsk"
+# dcl211.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# dcl211.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# dcl211.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# dcl211.probe:2.2.2 WHEN "<NUL>$ "
+# dcl211.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# dcl211.probe:4 PROBE_DIRECTORY "DUA1:[DCL211]"
+# dcl211.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[DCL211]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[DCL211]
+# dcl211.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# dcl211.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# dcl211.probe:4.2.2 WHEN "<NUL>$ "
+# dcl211.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# dcl211.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[DCL211]"
+|
+: <CR><NUL>$<SP>
+# dcl211.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# dcl211.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/dcl211/dcl211.script started
+# 17 SET SIZE 132 24
+# 18 SET TIMEOUT 60
+# 20 SET KEYDELAY 50
+# 22 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 29 SETUP
+# 30 DISK_LOAD 2 "/Users/tom/.govax/default_root/exchange/dcl211-twina.dsk" RX33
+# 30.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 30.2 WAIT "sim> " TIMEOUT 30
+# 30.3 TYPE "SET RQ2 RX33"
+| SET RQ2 RX33
+: sim><SP>
+# 30.4 WAIT "sim> " TIMEOUT 30
+# 30.5 TYPE "ATTACH RQ2 /Users/tom/.govax/default_root/exchange/dcl211-twina.dsk"
+| ATTACH RQ2 /Users/tom/.govax/default_root/exchange/dcl211-twina.dsk
+: sim><SP>
+# 30.6 WAIT "sim> " TIMEOUT 30
+# 30.7 TYPE "CONTINUE"
+| CONTINUE
+# 30.8 SYNC QUIET 1
+# 31 DISK_LOAD 3 "/Users/tom/.govax/default_root/exchange/dcl211-twinb.dsk" RX33
+# 31.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F53 (BEQL 80590F5B)
+: sim><SP>
+# 31.2 WAIT "sim> " TIMEOUT 30
+# 31.3 TYPE "SET RQ3 RX33"
+| SET RQ3 RX33
+: sim><SP>
+# 31.4 WAIT "sim> " TIMEOUT 30
+# 31.5 TYPE "ATTACH RQ3 /Users/tom/.govax/default_root/exchange/dcl211-twinb.dsk"
+| ATTACH RQ3 /Users/tom/.govax/default_root/exchange/dcl211-twinb.dsk
+: sim><SP>
+# 31.6 WAIT "sim> " TIMEOUT 30
+# 31.7 TYPE "CONTINUE"
+| CONTINUE
+# 31.8 SYNC QUIET 1
+# 32 END SETUP
+# 87 CASE S00 "the starting point: the program assembled and linked"
+# 88 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 88.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 88.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89 DCL "SHOW DEFAULT"
+# 89.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[DCL211]
+: <CR><NUL>$<SP>
+# 89.2 SYNC "<NUL>$ " TIMEOUT 60
+# 90 DCL "@DCL211" TIMEOUT 300
+# 90.1 TYPE "@DCL211"
+| @DCL211
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[DCL211]
+|
+| D211.EXE;1                 5
+| D211D.EXE;1               38
+|
+| Total of 2 files, 43 blocks.
+: <CR><NUL>$<SP>
+# 90.2 SYNC "<NUL>$ " TIMEOUT 300
+# 91 DCL "SHOW TIME"
+# 91.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 20:36:03
+: <CR><NUL>$<SP>
+# 91.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92 DCL "SHOW DEVICE DUA2:"
+# 92.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Online               0
+: <CR><NUL>$<SP>
+# 92.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93 DCL "SHOW DEVICE DUA3:"
+# 93.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 93.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94 END CASE S00 passed
+# 97 COM_CASE E01 "D211E" "an expression with more than one fault: which is reported"
+# 97.1 CASE E01 "an expression with more than one fault: which is reported"
+# 97.2 DCL "@D211E" TIMEOUT 300
+# 97.2.1 TYPE "@D211E"
+| @D211E
+| <CR>$ ! The two lines on record (testdata/mu151's T04, testdata/prt161's J74).
+| $ WRITE SYS$OUTPUT "...W "t04 after"
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \AFTER\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT "== J74 SET ENTRY /NOTE="changed note""
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \NOTE\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ ! Two items and no operator between them.
+| $ WRITE SYS$OUTPUT "A" "B"
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ WRITE SYS$OUTPUT "A" UNDEF1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT "A" UNDEF1 "B
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT UNDEF1 "A"
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT UNDEF1 UNDEF2
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT DEFINED1 UNDEF1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT UNDEF1 DEFINED1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT DEFINED1 DEFINED1
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ WRITE SYS$OUTPUT 1 UNDEF1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT UNDEF1 1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT 1 2
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ ! An operator with nothing after it, and a parenthesis left open.
+| $ WRITE SYS$OUTPUT UNDEF1 +
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT 1 +
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ WRITE SYS$OUTPUT "A" + UNDEF1 +
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT (UNDEF1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT (1
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ WRITE SYS$OUTPUT UNDEF1 .EQ.
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ ! An operator that DCL doesn't have.
+| $ WRITE SYS$OUTPUT UNDEF1 .FOO. 1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT 1 .FOO. UNDEF1
+| %DCL-W-IVOPER, unrecognized operator in expression - check spelling and syntax
+|  \.FOO.\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038068"
+| $ WRITE SYS$OUTPUT 1 .FOO. 2
+| %DCL-W-IVOPER, unrecognized operator in expression - check spelling and syntax
+|  \.FOO.\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038068"
+| $ ! A list's commas.
+| $ WRITE SYS$OUTPUT "A",
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ WRITE SYS$OUTPUT "A",,"B"
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ WRITE SYS$OUTPUT "A",UNDEF1,
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ ! The same in an assignment, an IF, and a lexical function's argument.
+| $ X = UNDEF1 UNDEF2
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ X = 1 UNDEF1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ X = "A" UNDEF1
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ X = "A" "B"
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ IF UNDEF1 UNDEF2 THEN WRITE SYS$OUTPUT "TRUE"
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ IF 1 UNDEF1 THEN WRITE SYS$OUTPUT "TRUE"
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT F$LENGTH(UNDEF1 UNDEF2)
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ WRITE SYS$OUTPUT F$LENGTH("A" "B")
+| %DCL-W-EXPSYN, invalid expression syntax - check operators and operands
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038038"
+| $ WRITE SYS$OUTPUT F$LENGTH("A" UNDEF1)
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \UNDEF1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 97.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 97.3 DCL "ST"
+# 97.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 97.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 97.4 END CASE E01 passed
+# 100 COM_CASE X01 "D211X" "lexical functions: keywords, fields, and specifications in error"
+# 100.1 CASE X01 "lexical functions: keywords, fields, and specifications in error"
+# 100.2 DCL "@D211X" TIMEOUT 300
+# 100.2.1 TYPE "@D211X"
+| @D211X
+| <CR>$ ! F$MESSAGE's second argument.
+| $ WRITE SYS$OUTPUT F$MESSAGE(%X1C)
+| %SYSTEM-F-EXQUOTA, process quota exceeded
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$MESSAGE(%X1C,"TEXT")
+| process quota exceeded
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$MESSAGE(%X1C,"FACILITY,SEVERITY,IDENT")
+| %SYSTEM-F-EXQUOTA
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$MESSAGE(%X1C,"NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ ! F$ENVIRONMENT's items for the account's flags, and the control keys.
+| $ WRITE SYS$OUTPUT F$ENVIRONMENT("CAPTIVE")
+| FALSE
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$ENVIRONMENT("RESTRICTED")
+| FALSE
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$ENVIRONMENT("DISIMAGE")
+| FALSE
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$ENVIRONMENT("CONTROL")
+| T,Y
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$ENVIRONMENT("NOCONTROL")
+|
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ ! A keyword that the function doesn't have.
+| $ WRITE SYS$OUTPUT F$ENVIRONMENT("NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$GETJPI("","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$GETSYI("NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$GETDVI("SYS$DISK","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$PARSE("A.B",,,"NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$PARSE("A.B",,,,"NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$CVTIME("","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$CVTIME("","COMPARISON","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$EDIT("A","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$TRNLNM("SYS$DISK",,,"NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$TRNLNM("SYS$DISK",,,,,"NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$PRIVILEGE("NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$IDENTIFIER("SYSTEM","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("D211X.COM","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ ! Too many arguments, too few, and a function that DCL doesn't have.
+| $ WRITE SYS$OUTPUT F$MODE("X")
+| %DCL-W-SYMDEL, invalid symbol or value delimiter - check command syntax
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038130"
+| $ WRITE SYS$OUTPUT F$LENGTH()
+| %DCL-W-ARGREQ, missing argument - supply all required arguments
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038268"
+| $ WRITE SYS$OUTPUT F$NOSUCH("X")
+| %DCL-W-IVFNAM, invalid lexical function name - check validity and spelling
+|  \F$NOSUCH(\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X000381C0"
+| $ ! F$CVSI's and F$CVUI's fields, inside the string and outside it.
+| $ WRITE SYS$OUTPUT F$CVSI(0,8,"A")
+| 65
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$CVSI(0,32,"ABCD")
+| 1145258561
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$CVSI(0,33,"ABCDE")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVSI(0,0,"A")
+| 0
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$CVSI(4,8,"A")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVSI(8,8,"A")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVSI(-1,8,"A")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVSI(0,-1,"A")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVUI(0,32,"ABCD")
+| 1145258561
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$CVUI(1,32,"ABCD")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVUI(0,33,"ABCDE")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVUI(0,8,"")
+| %DCL-W-INVRANGE, field specification is out of bounds - check sign and size
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038228"
+| $ WRITE SYS$OUTPUT F$CVUI(0,8,1)
+| 49
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ ! F$PARSE of a specification in error: all of it, one field, and SYNTAX_ONLY.
+| $ WRITE SYS$OUTPUT ">",F$PARSE("D211NODEV:X.Y"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("D211NODEV:X.Y",,,"NAME"),"<LT>"
+| >X<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("D211NODEV:X.Y",,,,"SYNTAX_ONLY"),"<LT>"
+| >D211NODEV:[DCL211]X.Y;<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("D211NODEV:X.Y",,,"NAME","SYNTAX_ONLY"),"<LT>"
+| >X<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("[D211NODIR]X.Y"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("[D211NODIR]X.Y",,,"NAME"),"<LT>"
+| >X<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("[D211NODIR]X.Y",,,,"SYNTAX_ONLY"),"<LT>"
+| >DUA1:[D211NODIR]X.Y;<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("X.Y.Z.W"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("X.Y.Z.W",,,"NAME"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("X.Y.Z.W",,,,"SYNTAX_ONLY"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("X.Y.Z.W",,,"TYPE","SYNTAX_ONLY"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("[.]]X.Y",,,"DIRECTORY"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$PARSE("X.Y;ABC",,,"VERSION","SYNTAX_ONLY"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ ! F$IDENTIFIER.
+| $ WRITE SYS$OUTPUT F$IDENTIFIER("SYSTEM","NAME_TO_NUMBER")
+| 65540
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$FAO("!XL",F$IDENTIFIER("SYSTEM","NAME_TO_NUMBER"))
+| 00010004
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$FAO("!XL",F$IDENTIFIER("INTERACTIVE","NAME_TO_NUMBER"))
+| 80000003
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$IDENTIFIER("D211NOSUCHID","NAME_TO_NUMBER")
+| 0
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$IDENTIFIER("NOT AN IDENTIFIER","NAME_TO_NUMBER")
+| 0
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT F$IDENTIFIER("[1,4]","NAME_TO_NUMBER")
+| 0
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$IDENTIFIER(%X00010004,"NUMBER_TO_NAME"),"<LT>"
+| >SYSTEM<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$IDENTIFIER(F$IDENTIFIER("INTERACTIVE","NAME_TO_NUMBER"),"NUMBER_TO_NAME"),"<LT>"
+| >INTERACTIVE<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$IDENTIFIER(%X00990099,"NUMBER_TO_NAME"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$IDENTIFIER(%X8FFFFFF0,"NUMBER_TO_NAME"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$IDENTIFIER(0,"NUMBER_TO_NAME"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 100.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 100.3 DCL "ST"
+# 100.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 100.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100.4 END CASE X01 passed
+# 101 CASE X02 "F$ENVIRONMENT's CONTROL in a new process"
+# 102 DCL "SET CONTROL=T"
+# 102.1 TYPE "SET CONTROL=T"
+| SET CONTROL=T
+: <CR><NUL>$<SP>
+# 102.2 SYNC "<NUL>$ " TIMEOUT 60
+# 103 DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+# 103.1 TYPE "WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+| WRITE SYS$OUTPUT F$ENVIRONMENT("CONTROL"),"/",F$ENVIRONMENT("NOCONTROL")
+| <CR>T,Y/
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 DCL "SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")" TIMEOUT 120
+# 104.1 TYPE "SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+| SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT("CONTROL"),"/",F$ENVIRONMENT("NOCONTROL")
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| T,Y/
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 120
+# 105 DCL "SET NOCONTROL=T"
+# 105.1 TYPE "SET NOCONTROL=T"
+| SET NOCONTROL=T
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+# 106.1 TYPE "WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+| WRITE SYS$OUTPUT F$ENVIRONMENT("CONTROL"),"/",F$ENVIRONMENT("NOCONTROL")
+| <CR>Y/T
+: <CR><NUL>$<SP>
+# 106.2 SYNC "<NUL>$ " TIMEOUT 60
+# 107 DCL "SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")" TIMEOUT 120
+# 107.1 TYPE "SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+| SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT("CONTROL"),"/",F$ENVIRONMENT("NOCONTROL")
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| Y/T
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 107.2 SYNC "<NUL>$ " TIMEOUT 120
+# 108 END CASE X02 passed
+# 109 COM_CASE X03 "D211C" "F$PID's context symbol, and F$CONTEXT's messages"
+# 109.1 CASE X03 "F$PID's context symbol, and F$CONTEXT's messages"
+# 109.2 DCL "@D211C" TIMEOUT 300
+# 109.2.1 TYPE "@D211C"
+| @D211C
+| <CR>$ ! F$PID's context symbol: before, while, and after the last process.
+| $ CTX = ""
+| $ WRITE SYS$OUTPUT F$TYPE(CTX)," >",CTX,"<LT>"
+| STRING ><LT>
+| $ PID = F$PID(CTX)
+| $ WRITE SYS$OUTPUT F$TYPE(CTX)," ",F$TYPE(PID)," ",F$LENGTH(PID)
+| PROCESS_CONTEXT INTEGER 8
+| $ SET NOVERIFY
+| $ WRITE SYS$OUTPUT "more than one process: ",N .GT. 1
+| more than one process: 1
+| $ WRITE SYS$OUTPUT F$TYPE(CTX)," >",CTX,"<LT>"
+| INTEGER >0<LT>
+| $ WRITE SYS$OUTPUT F$TYPE(PID)," >",PID,"<LT>"
+| STRING ><LT>
+| $ PID = F$PID(CTX)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ WRITE SYS$OUTPUT F$TYPE(CTX)," ",F$TYPE(PID)," ",F$LENGTH(PID)
+| PROCESS_CONTEXT INTEGER 8
+| $ ! F$CONTEXT: the symbol's value, and a context that F$PID has used.
+| $ C1 = ""
+| $ X = F$CONTEXT("PROCESS",C1,"USERNAME","SYSTEM","EQL")
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ WRITE SYS$OUTPUT F$TYPE(X)," >",X,"<LT>"
+| STRING ><LT>
+| $ WRITE SYS$OUTPUT F$TYPE(C1)
+| PROCESS_CONTEXT
+| $ PID = F$PID(C1)
+| $ WRITE SYS$OUTPUT F$LENGTH(PID)," ",F$GETJPI(PID,"USERNAME")
+| 8 SYSTEM     <SP>
+| $ X = F$CONTEXT("PROCESS",C1,"PRCNAM","*","EQL")
+| %DCL-W-FRZNCTX, context is frozen - either cancel this context or use alternate
+|  \C1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X000382E8"
+| $ X = F$CONTEXT("PROCESS",C1,"CANCEL")
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ WRITE SYS$OUTPUT F$TYPE(C1)," >",C1,"<LT>"
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \C1\
+| $ X = F$CONTEXT("PROCESS",C1,"CANCEL")
+| %DCL-W-NOTCTX, symbol specified is not a valid context symbol
+|  \C1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X000382F0"
+| $ ! A symbol that names no context.
+| $ C2 = 12345
+| $ X = F$CONTEXT("PROCESS",C2,"CANCEL")
+| %DCL-W-NOTCTX, symbol specified is not a valid context symbol
+|  \C2\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X000382F0"
+| $ PID = F$PID(C2)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ C2 = "TEXT"
+| $ X = F$CONTEXT("PROCESS",C2,"USERNAME","SYSTEM","EQL")
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ ! What F$CONTEXT doesn't know, and what it is given too little of.
+| $ C3 = ""
+| $ X = F$CONTEXT("NOSUCH",C3,"USERNAME","SYSTEM","EQL")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ X = F$CONTEXT("PROCESS",C3,"NOSUCH","X","EQL")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ X = F$CONTEXT("PROCESS",C3,"USERNAME","SYSTEM","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ X = F$CONTEXT("PROCESS",C3,"USERNAME","SYSTEM")
+| %DCL-W-ARGREQ, missing argument - supply all required arguments
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038268"
+| $ X = F$CONTEXT("PROCESS",C3,"USERNAME")
+| %DCL-W-ARGREQ, missing argument - supply all required arguments
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038268"
+| $ X = F$CONTEXT("PROCESS",C3,"PRIB","ABC","EQL")
+| %DCL-W-NUMBER, invalid numeric value - supply an integer
+|  \ABC\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X000380E8"
+| $ X = F$CONTEXT("PROCESS",C3,"CURPRIV","NOSUCHPRIV","ALL")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCHPRIV\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ X = F$CONTEXT("PROCESS",C3,"HW_MODEL","1","EQL")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ X = F$CONTEXT("PROCESS",C3,"HW_NAME","X","EQL")
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ X = F$CONTEXT("PROCESS",C3,"STS","1","EQL")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \1\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$TYPE(C3)," >",C3,"<LT>"
+| PROCESS_CONTEXT >-1<LT>
+| $ ! A UIC in brackets, a UIC by an identifier's name, and a list.
+| $ C4 = ""
+| $ X = F$CONTEXT("PROCESS",C4,"UIC","[1,4]","EQL")
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ PID = F$PID(C4)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ WRITE SYS$OUTPUT F$LENGTH(PID)," ",F$GETJPI(PID,"USERNAME")
+| 8<SP>
+| $ X = F$CONTEXT("PROCESS",C4,"CANCEL")
+| $ C5 = ""
+| $ X = F$CONTEXT("PROCESS",C5,"UIC","SYSTEM","EQL")
+| %DCL-S-NORMAL, normal successful completion
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ PID = F$PID(C5)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ WRITE SYS$OUTPUT F$LENGTH(PID)," ",F$GETJPI(PID,"USERNAME")
+| 8<SP>
+| $ X = F$CONTEXT("PROCESS",C5,"CANCEL")
+| $ C6 = ""
+| $ X = F$CONTEXT("PROCESS",C6,"USERNAME","D211A,D211B,SYSTEM","EQL")
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ PID = F$PID(C6)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ WRITE SYS$OUTPUT F$LENGTH(PID)," ",F$GETJPI(PID,"USERNAME")
+| 8 SYSTEM     <SP>
+| $ X = F$CONTEXT("PROCESS",C6,"CANCEL")
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 109.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 109.3 DCL "ST"
+# 109.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 109.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 109.4 END CASE X03 passed
+# 110 COM_CASE X04 "D211D" "F$DEVICE's names and order"
+# 110.1 CASE X04 "F$DEVICE's names and order"
+# 110.2 DCL "@D211D" TIMEOUT 300
+# 110.2.1 TYPE "@D211D"
+| @D211D
+| <CR>The disks, in F$DEVICE's order:
+|   _SIMVAX$DUA0: RA92 64
+|   _SIMVAX$DUA1: RD53 28
+|   _SIMVAX$DUA2: RX33 36
+|   _SIMVAX$DUA3: RX33 36
+|   _SIMVAX$DMA0: RK06 1
+|   _SIMVAX$DMA1: RK06 1
+|   _SIMVAX$DMA2: RK06 1
+|   _SIMVAX$DMA3: RK06 1
+|   _SIMVAX$DMA4: RK06 1
+|   _SIMVAX$DMA5: RK06 1
+|   _SIMVAX$DMA6: RK06 1
+|   _SIMVAX$DMA7: RK06 1
+|   _SIMVAX$DLA0: RL01 9
+|   _SIMVAX$DLA1: RL01 9
+|   _SIMVAX$DLA2: RL01 9
+|   _SIMVAX$DLA3: RL01 9
+|   _SIMVAX$DYA0: RX02 11
+|   _SIMVAX$DYA1: RX02 11
+|   _SIMVAX$DBA0: RP06 5
+|   _SIMVAX$DBA1: RP06 5
+|   _SIMVAX$DBA2: RP06 5
+|   _SIMVAX$DBA3: RP06 5
+|   _SIMVAX$DBA4: RP06 5
+|   _SIMVAX$DBA5: RP06 5
+|   _SIMVAX$DBA6: RP06 5
+|   _SIMVAX$DBA7: RP06 5
+| Every device, in F$DEVICE's order:
+|   _SIMVAX$DUA0: 1
+|   _SIMVAX$DUA1: 1
+|   _SIMVAX$DUA2: 1
+|   _SIMVAX$DUA3: 1
+|   _SIMVAX$OPA0: 66
+|   _SIMVAX$MBA1: 160
+|   _SIMVAX$MBA2: 160
+|   _SIMVAX$MBA3: 160
+|   _SIMVAX$MBA4: 160
+|   _SIMVAX$MBA5: 160
+|   _SIMVAX$MBA9: 160
+|   _SIMVAX$MBA10: 160
+|   _SIMVAX$MBA11: 160
+|   _SIMVAX$MBA12: 160
+|   _NLA0: 160
+|   _PUA0: 128
+|   _SIMVAX$DMA0: 1
+|   _SIMVAX$DMA1: 1
+|   _SIMVAX$DMA2: 1
+|   _SIMVAX$DMA3: 1
+|   _SIMVAX$DMA4: 1
+|   _SIMVAX$DMA5: 1
+|   _SIMVAX$DMA6: 1
+|   _SIMVAX$DMA7: 1
+|   _SIMVAX$LPA0: 67
+|   _SIMVAX$DLA0: 1
+|   _SIMVAX$DLA1: 1
+|   _SIMVAX$DLA2: 1
+|   _SIMVAX$DLA3: 1
+|   _SIMVAX$MSA0: 2
+|   _SIMVAX$DYA0: 1
+|   _SIMVAX$DYA1: 1
+|   _PTA0: 128
+|   _SIMVAX$MUA0: 2
+|   _SIMVAX$MUA1: 2
+|   _SIMVAX$MUA2: 2
+|   _SIMVAX$MUA3: 2
+|   _SIMVAX$TTA0: 66
+|   _SIMVAX$TTA1: 66
+|   _SIMVAX$TTA2: 66
+|   _SIMVAX$TTA3: 66
+|   _SIMVAX$TTA4: 66
+|   _SIMVAX$TTA5: 66
+|   _SIMVAX$TTA6: 66
+|   _SIMVAX$TTA7: 66
+|   _SIMVAX$TTB0: 66
+|   _SIMVAX$TTB1: 66
+|   _SIMVAX$TTB2: 66
+|   _SIMVAX$TTB3: 66
+|   _SIMVAX$TTB4: 66
+|   _SIMVAX$TTB5: 66
+|   _SIMVAX$TTB6: 66
+|   _SIMVAX$TTB7: 66
+|   _SIMVAX$TTC0: 66
+|   _SIMVAX$TTC1: 66
+|   _SIMVAX$TTC2: 66
+|   _SIMVAX$TTC3: 66
+|   _SIMVAX$TTC4: 66
+|   _SIMVAX$TTC5: 66
+|   _SIMVAX$TTC6: 66
+|   _SIMVAX$TTC7: 66
+|   _SIMVAX$TTD0: 66
+|   _SIMVAX$TTD1: 66
+|   _SIMVAX$TTD2: 66
+|   _SIMVAX$TTD3: 66
+|   _SIMVAX$TTD4: 66
+|   _SIMVAX$TTD5: 66
+|   _SIMVAX$TTD6: 66
+|   _SIMVAX$TTD7: 66
+|   _SIMVAX$DBA0: 1
+|   _SIMVAX$DBA1: 1
+|   _SIMVAX$DBA2: 1
+|   _SIMVAX$DBA3: 1
+|   _SIMVAX$DBA4: 1
+|   _SIMVAX$DBA5: 1
+|   _SIMVAX$DBA6: 1
+|   _SIMVAX$DBA7: 1
+|   _SIMVAX$MTA0: 2
+|   _SIMVAX$MTA1: 2
+|   _SIMVAX$MTA2: 2
+|   _SIMVAX$MTA3: 2
+|   _SIMVAX$MTA4: 2
+|   _SIMVAX$MTA5: 2
+|   _SIMVAX$MTA6: 2
+|   _SIMVAX$MTA7: 2
+|   _SIMVAX$FTA0: 66
+|   _SIMVAX$MPA0: 0
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("*","NOSUCH",,3),"<LT>"
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("*","DISK","NOSUCH",4),"<LT>"
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("*",,"RX33",5),"<LT>"
+| %DCL-W-ARGREQ, missing argument - supply all required arguments
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038268"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("*","DISK","RX33",6),"<LT>"
+| >_SIMVAX$DUA2:<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("D211NODEV*","DISK",,7),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("*","TERM",,8),"<LT>"
+| >_SIMVAX$OPA0:<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("*","TAPE",,9),"<LT>"
+| >_SIMVAX$MSA0:<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("*","MAILBOX",,10),"<LT>"
+| >_SIMVAX$MBA1:<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("OPA0:"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE("OPA0:"),"<LT>"
+| ><LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ WRITE SYS$OUTPUT ">",F$DEVICE(),"<LT>"
+| >_SIMVAX$DUA0:<LT>
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00010001"
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 110.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 110.3 DCL "ST"
+# 110.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 110.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110.4 END CASE X04 passed
+# 111 COM_CASE X05 "D211F" "F$FILE_ATTRIBUTES of a file never written"
+# 111.1 CASE X05 "F$FILE_ATTRIBUTES of a file never written"
+# 111.2 DCL "@D211F" TIMEOUT 300
+# 111.2.1 TYPE "@D211F"
+| @D211F
+| <CR>A file never written, D211E.TMP:
+|   ALQ >0<LT>
+|   AI >FALSE<LT>
+|   BDT >17-NOV-1858 00:00:00.00<LT>
+|   BI >FALSE<LT>
+|   BKS >0<LT>
+|   BLS >512<LT>
+|   CBT >FALSE<LT>
+|   CDT >28-DEC-2026 20:36:23.92<LT>
+|   CTG >FALSE<LT>
+|   DEQ >0<LT>
+|   DID >(11,1,0)<LT>
+|   DVI >_SIMVAX$DUA1<LT>
+|   EDT >17-NOV-1858 00:00:00.00<LT>
+|   EOF >0<LT>
+|   ERASE >FALSE<LT>
+|   FFB >0<LT>
+|   FID >(40,1,0)<LT>
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \FILE_LENGTH_HINT\
+|   FSZ >2<LT>
+|   GBC >0<LT>
+|   GRP >1<LT>
+|   JOURNAL_FILE >FALSE<LT>
+|   KNOWN >FALSE<LT>
+|   LOCKED >FALSE<LT>
+|   LRL >0<LT>
+|   MBM >4<LT>
+|   MOVE >TRUE<LT>
+|   MRN >0<LT>
+|   MRS >0<LT>
+|   NOA >0<LT>
+|   NOBACKUP >FALSE<LT>
+|   NOK >0<LT>
+|   ORG >SEQ<LT>
+|   PRO >SYSTEM=RWED, OWNER=RWED, GROUP=RE, WORLD<LT>
+|   PVN >0<LT>
+|   RAT >PRN<LT>
+|   RCK >FALSE<LT>
+|   RDT >28-DEC-2026 20:36:23.92<LT>
+|   RFM >VFC<LT>
+|   RU >FALSE<LT>
+|   RVN >1<LT>
+|   SHELVABLE >TRUE<LT>
+|   SHELVED >FALSE<LT>
+|   STORED_SEMANTICS ><LT>
+|   UIC >[SYSTEM]<LT>
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \VERLIMIT\
+|   WCK >FALSE<LT>
+| A file of two records, D211W.TMP:
+|   ALQ >3<LT>
+|   EOF >1<LT>
+|   FFB >40<LT>
+|   LRL >23<LT>
+|   MRS >0<LT>
+|   RFM >VFC<LT>
+|   RAT >PRN<LT>
+|   ORG >SEQ<LT>
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \VERLIMIT\
+|   PRO >SYSTEM=RWED, OWNER=RWED, GROUP=RE, WORLD<LT>
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("D211E","EOF")
+| %SYSTEM-W-NOSUCHFILE, no such file
+|  \D211E\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000910"
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("*.TMP","EOF")
+| %RMS-F-WLD, invalid wildcard operation
+|  \*.TMP\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00018744"
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("D211NOSUCH.TMP","EOF")
+| %SYSTEM-W-NOSUCHFILE, no such file
+|  \D211NOSUCH.TMP\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000910"
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("[.D211NODIR]X.TMP","EOF")
+| %SYSTEM-W-NOSUCHFILE, no such file
+|  \[.D211NODIR]X.TMP\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000910"
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("D211NODEV:X.TMP","EOF")
+| %SYSTEM-F-IVDEVNAM, invalid device name
+|  \D211NODEV:X.TMP\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000144"
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("D211E.TMP","NOSUCH")
+| %DCL-W-IVKEYW, unrecognized keyword - check validity and spelling
+|  \NOSUCH\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038060"
+| $ WRITE SYS$OUTPUT F$FILE_ATTRIBUTES("D211E.TMP")
+| %DCL-W-ARGREQ, missing argument - supply all required arguments
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038268"
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 111.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 111.3 DCL "ST"
+# 111.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 111.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 111.4 END CASE X05 passed
+# 114 COM_CASE P01 "D211P1" "data lines that nothing reads, and an indented dollar sign"
+# 114.1 CASE P01 "data lines that nothing reads, and an indented dollar sign"
+# 114.2 DCL "@D211P1" TIMEOUT 300
+# 114.2.1 TYPE "@D211P1"
+| @D211P1
+| <CR>P1 start
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \DATA\
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \DATA\
+| P1 middle %X00038090
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \DATA\
+| an indented dollar sign
+| P1 end %X00010001
+: <CR><NUL>$<SP>
+# 114.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 114.3 DCL "ST"
+# 114.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 114.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114.4 END CASE P01 passed
+# 115 CASE P02 "a blank before /OUTPUT, and /OUTPUT with no file type"
+# 116 DCL "@D211P2 /OUTPUT=D211P2A X"
+# 116.1 TYPE "@D211P2 /OUTPUT=D211P2A X"
+| @D211P2 /OUTPUT=D211P2A X
+: <CR><NUL>$<SP>
+# 116.2 SYNC "<NUL>$ " TIMEOUT 60
+# 117 DCL "ST"
+# 117.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 117.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118 DCL "@D211P2/OUTPUT=D211P2B X"
+# 118.1 TYPE "@D211P2/OUTPUT=D211P2B X"
+| @D211P2/OUTPUT=D211P2B X
+: <CR><NUL>$<SP>
+# 118.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119 DCL "ST"
+# 119.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 119.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120 DCL "DIRECTORY D211P2*.*"
+# 120.1 TYPE "DIRECTORY D211P2*.*"
+| DIRECTORY D211P2*.*
+|
+| Directory DUA1:[DCL211]
+|
+| D211P2.COM;1        D211P2A.LIS;1       D211P2B.LIS;1      <SP>
+|
+| Total of 3 files.
+: <CR><NUL>$<SP>
+# 120.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121 DCL "TYPE D211P2B.LIS"
+# 121.1 TYPE "TYPE D211P2B.LIS"
+| TYPE D211P2B.LIS
+| <CR>P1=>X<LT> P2=><LT> P3=><LT>
+: <CR><NUL>$<SP>
+# 121.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122 END CASE P02 passed
+# 125 COM_CASE L01 "D211L1" "GOTO to a label that isn't there"
+# 125.1 CASE L01 "GOTO to a label that isn't there"
+# 125.2 DCL "@D211L1" TIMEOUT 300
+# 125.2.1 TYPE "@D211L1"
+| @D211L1
+| <CR>L1 before
+| %DCL-W-USGOTO, target of GOTO not found - check spelling and presence of label
+|  \NOSUCHLABEL\
+: <CR><NUL>$<SP>
+# 125.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 125.3 DCL "ST"
+# 125.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10038148"
+: <CR><NUL>$<SP>
+# 125.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125.4 END CASE L01 passed
+# 126 COM_CASE L02 "D211L2" "GOSUB to a label that isn't there"
+# 126.1 CASE L02 "GOSUB to a label that isn't there"
+# 126.2 DCL "@D211L2" TIMEOUT 300
+# 126.2.1 TYPE "@D211L2"
+| @D211L2
+| <CR>L2 before
+| %DCL-W-USGOSUB, target of GOSUB not found - check spelling and presence of label
+: <CR><NUL>$<SP>
+# 126.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 126.3 DCL "ST"
+# 126.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10038148"
+: <CR><NUL>$<SP>
+# 126.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126.4 END CASE L02 passed
+# 127 COM_CASE L03 "D211L3" "CALL of a subroutine that isn't there"
+# 127.1 CASE L03 "CALL of a subroutine that isn't there"
+# 127.2 DCL "@D211L3" TIMEOUT 300
+# 127.2.1 TYPE "@D211L3"
+| @D211L3
+| <CR>L3 before
+| %DCL-W-USCALL, CALL target NOSUCHLABEL either missing, misspelled, or inaccessible
+: <CR><NUL>$<SP>
+# 127.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 127.3 DCL "ST"
+# 127.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10038148"
+: <CR><NUL>$<SP>
+# 127.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127.4 END CASE L03 passed
+# 128 COM_CASE L04 "D211L4" "IF with THEN and nothing after it"
+# 128.1 CASE L04 "IF with THEN and nothing after it"
+# 128.2 DCL "@D211L4" TIMEOUT 300
+# 128.2.1 TYPE "@D211L4"
+| @D211L4
+| <CR>$ IF 1 THEN
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00030001"
+| $ WRITE SYS$OUTPUT "L4 end"
+| L4 end
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 128.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 128.3 DCL "ST"
+# 128.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 128.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128.4 END CASE L04 passed
+# 129 COM_CASE L05 "D211L5" "IF with something other than THEN after it"
+# 129.1 CASE L05 "IF with something other than THEN after it"
+# 129.2 DCL "@D211L5" TIMEOUT 300
+# 129.2.1 TYPE "@D211L5"
+| @D211L5
+| <CR>$ IF 1 WRITE SYS$OUTPUT "no THEN"
+| %DCL-W-UNDSYM, undefined symbol - check validity and spelling
+|  \WRITE\
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038140"
+| $ IF 1
+| $ WRITE SYS$OUTPUT "the command after IF"
+| $ SHOW SYMBOL $STATUS
+| $ WRITE SYS$OUTPUT "L5 end"
+| $ SET NOVERIFY
+| $ EXIT
+| %DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+: <CR><NUL>$<SP>
+# 129.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 129.3 DCL "ST"
+# 129.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X1003894A"
+: <CR><NUL>$<SP>
+# 129.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129.4 END CASE L05 passed
+# 130 COM_CASE L06 "D211L6" "THEN with no IF"
+# 130.1 CASE L06 "THEN with no IF"
+# 130.2 DCL "@D211L6" TIMEOUT 300
+# 130.2.1 TYPE "@D211L6"
+| @D211L6
+| <CR>$ ! D211L6.COM - Phase 211's DCL probe (README.md): THEN with no
+| $ ! IF before it.
+| $ SET NOON
+| $ SET VERIFY
+| $ THEN
+| %DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X0003894A"
+| $ WRITE SYS$OUTPUT "L6 end"
+| L6 end
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 130.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 130.3 DCL "ST"
+# 130.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 130.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130.4 END CASE L06 passed
+# 131 COM_CASE L07 "D211L7" "ELSE with no IF"
+# 131.1 CASE L07 "ELSE with no IF"
+# 131.2 DCL "@D211L7" TIMEOUT 300
+# 131.2.1 TYPE "@D211L7"
+| @D211L7
+| <CR>$ ELSE
+| %DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+: <CR><NUL>$<SP>
+# 131.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 131.3 DCL "ST"
+# 131.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X1003894A"
+: <CR><NUL>$<SP>
+# 131.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131.4 END CASE L07 passed
+# 132 COM_CASE L08 "D211L8" "ENDIF with no IF"
+# 132.1 CASE L08 "ENDIF with no IF"
+# 132.2 DCL "@D211L8" TIMEOUT 300
+# 132.2.1 TYPE "@D211L8"
+| @D211L8
+| <CR>$ ! D211L8.COM - Phase 211's DCL probe (README.md): ENDIF with no
+| $ ! IF before it.
+| $ SET NOON
+| $ SET VERIFY
+| $ ENDIF
+| %DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X0003894A"
+| $ WRITE SYS$OUTPUT "L8 end"
+| L8 end
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 132.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 132.3 DCL "ST"
+# 132.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 132.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132.4 END CASE L08 passed
+# 133 COM_CASE L09 "D211L9" "$STATUS after a label, THEN, ENDIF, GOSUB, and RETURN"
+# 133.1 CASE L09 "$STATUS after a label, THEN, ENDIF, GOSUB, and RETURN"
+# 133.2 DCL "@D211L9" TIMEOUT 300
+# 133.2.1 TYPE "@D211L9"
+| @D211L9
+| <CR>$ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $LABEL1:
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038090"
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ IF 1
+| $ THEN
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038090"
+| $ ENDIF
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ IF 1
+| $ THEN
+| $ ENDIF
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038090"
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ GOSUB SUB1
+| $SUB1:
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00038090"
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ RETURN
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X10038090"
+| $ GOSUB SUB2
+| $SUB2:
+| $ RETURN 44
+| %SYSTEM-F-ABORT, abort
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X0000002C"
+| $ SET NOVERIFY
+: <CR><NUL>$<SP>
+# 133.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 133.3 DCL "ST"
+# 133.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10030001"
+: <CR><NUL>$<SP>
+# 133.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133.4 END CASE L09 passed
+# 134 COM_CASE L10 "D211LA" "a SUBROUTINE with no ENDSUBROUTINE, called"
+# 134.1 CASE L10 "a SUBROUTINE with no ENDSUBROUTINE, called"
+# 134.2 DCL "@D211LA" TIMEOUT 300
+# 134.2.1 TYPE "@D211LA"
+| @D211LA
+| <CR>LA before
+| LA in SUB1
+| LA after %X00010001
+: <CR><NUL>$<SP>
+# 134.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 134.3 DCL "ST"
+# 134.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 134.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 134.4 END CASE L10 passed
+# 135 COM_CASE L11 "D211LB" "CALL of a plain label, and a stray ENDSUBROUTINE"
+# 135.1 CASE L11 "CALL of a plain label, and a stray ENDSUBROUTINE"
+# 135.2 DCL "@D211LB" TIMEOUT 300
+# 135.2.1 TYPE "@D211LB"
+| @D211LB
+| <CR>$ CALL PLAIN
+| %DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected
+| $PLAIN:
+| $ WRITE SYS$OUTPUT "LB in PLAIN"
+| LB in PLAIN
+| $ EXIT
+| %DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected
+| %DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected
+: <CR><NUL>$<SP>
+# 135.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 135.3 DCL "ST"
+# 135.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038942"
+: <CR><NUL>$<SP>
+# 135.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 135.4 END CASE L11 passed
+# 136 COM_CASE L12 "D211LC" "a SUBROUTINE with no ENDSUBROUTINE, reached line by line"
+# 136.1 CASE L12 "a SUBROUTINE with no ENDSUBROUTINE, reached line by line"
+# 136.2 DCL "@D211LC" TIMEOUT 300
+# 136.2.1 TYPE "@D211LC"
+| @D211LC
+| <CR>$ ! D211LC.COM - Phase 211's DCL probe (README.md): a SUBROUTINE
+| $ ! with no ENDSUBROUTINE, reached line by line.
+| $ SET NOON
+| $ WRITE SYS$OUTPUT "LC before"
+| LC before
+| $SUB1: SUBROUTINE
+| %DCL-W-USGOTO, target of GOTO not found - check spelling and presence of label
+: <CR><NUL>$<SP>
+# 136.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 136.3 DCL "ST"
+# 136.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10038942"
+: <CR><NUL>$<SP>
+# 136.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 136.4 END CASE L12 passed
+# 137 CASE L20 "a procedure's commands at the terminal"
+# 138 DCL "D211LBL:"
+# 138.1 TYPE "D211LBL:"
+| D211LBL:
+| <CR>%DCL-W-NOLBLS, label ignored - use only within command procedures
+|  \D211LBL:\
+: <CR><NUL>$<SP>
+# 138.2 SYNC "<NUL>$ " TIMEOUT 60
+# 139 DCL "ST"
+# 139.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10038942"
+: <CR><NUL>$<SP>
+# 139.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140 DCL "GOTO D211X"
+# 140.1 TYPE "GOTO D211X"
+| GOTO D211X
+: <CR><NUL>$<SP>
+# 140.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141 DCL "ST"
+# 141.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10038148"
+: <CR><NUL>$<SP>
+# 141.2 SYNC "<NUL>$ " TIMEOUT 60
+# 142 DCL "GOSUB D211X"
+# 142.1 TYPE "GOSUB D211X"
+| GOSUB D211X
+| <CR>%DCL-W-INVGOSUB, invalid use of the GOSUB command
+: <CR><NUL>$<SP>
+# 142.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143 DCL "ST"
+# 143.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X000382C8"
+: <CR><NUL>$<SP>
+# 143.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144 DCL "RETURN"
+# 144.1 TYPE "RETURN"
+| RETURN
+: <CR><NUL>$<SP>
+# 144.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145 DCL "ST"
+# 145.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X100382C8"
+: <CR><NUL>$<SP>
+# 145.2 SYNC "<NUL>$ " TIMEOUT 60
+# 146 DCL "CALL D211X"
+# 146.1 TYPE "CALL D211X"
+| CALL D211X
+| <CR>%DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected
+: <CR><NUL>$<SP>
+# 146.2 SYNC "<NUL>$ " TIMEOUT 60
+# 147 DCL "ST"
+# 147.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038942"
+: <CR><NUL>$<SP>
+# 147.2 SYNC "<NUL>$ " TIMEOUT 60
+# 148 DCL "SUBROUTINE"
+# 148.1 TYPE "SUBROUTINE"
+| SUBROUTINE
+| <CR>%DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected
+: <CR><NUL>$<SP>
+# 148.2 SYNC "<NUL>$ " TIMEOUT 60
+# 149 DCL "ST"
+# 149.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038942"
+: <CR><NUL>$<SP>
+# 149.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 DCL "ENDSUBROUTINE"
+# 150.1 TYPE "ENDSUBROUTINE"
+| ENDSUBROUTINE
+| <CR>%DCL-E-INVCALL, invalid CALL nesting structure or data inconsistency detected
+: <CR><NUL>$<SP>
+# 150.2 SYNC "<NUL>$ " TIMEOUT 60
+# 151 DCL "ST"
+# 151.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038942"
+: <CR><NUL>$<SP>
+# 151.2 SYNC "<NUL>$ " TIMEOUT 60
+# 152 END CASE L20 passed
+# 153 CASE L21 "a block IF at the terminal"
+# 154 DCL "IF 1"
+# 154.1 TYPE "IF 1"
+| IF 1
+| <CR>%DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+: <CR><NUL>$<SP>
+# 154.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155 DCL "THEN WRITE SYS$OUTPUT ""TRUE AT THE TERMINAL"""
+# 155.1 TYPE "THEN WRITE SYS$OUTPUT ""TRUE AT THE TERMINAL"""
+| THEN WRITE SYS$OUTPUT "TRUE AT THE TERMINAL"
+| <CR>%DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+: <CR><NUL>$<SP>
+# 155.2 SYNC "<NUL>$ " TIMEOUT 60
+# 156 DCL "ELSE WRITE SYS$OUTPUT ""FALSE AT THE TERMINAL"""
+# 156.1 TYPE "ELSE WRITE SYS$OUTPUT ""FALSE AT THE TERMINAL"""
+| ELSE WRITE SYS$OUTPUT "FALSE AT THE TERMINAL"
+| <CR>%DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+: <CR><NUL>$<SP>
+# 156.2 SYNC "<NUL>$ " TIMEOUT 60
+# 157 DCL "ENDIF"
+# 157.1 TYPE "ENDIF"
+| ENDIF
+| <CR>%DCL-E-INVIFNEST, invalid IF-THEN-ELSE nesting structure or data inconsistency
+: <CR><NUL>$<SP>
+# 157.2 SYNC "<NUL>$ " TIMEOUT 60
+# 158 DCL "ST"
+# 158.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X0003894A"
+: <CR><NUL>$<SP>
+# 158.2 SYNC "<NUL>$ " TIMEOUT 60
+# 159 END CASE L21 passed
+# 162 CASE I01 "COPY and APPEND of SYS$INPUT at the terminal"
+# 163 TYPE "COPY/LOG SYS$INPUT D211I1.TMP"
+| COPY/LOG SYS$INPUT D211I1.TMP
+# 164 SYNC QUIET 1
+# 165 TYPE "a line typed at the terminal"
+| a line typed at the terminal
+# 166 SYNC QUIET 1
+# 167 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>%COPY-S-COPIED, SYS$INPUT: copied to DUA1:[DCL211]D211I1.TMP;1 (1 record)
+: <CR><NUL>$<SP>
+# 168 SYNC "<NUL>$ " TIMEOUT 60
+# 169 DCL "ST"
+# 169.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 169.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 TYPE "APPEND/LOG SYS$INPUT D211I1.TMP"
+| APPEND/LOG SYS$INPUT D211I1.TMP
+# 171 SYNC QUIET 1
+# 172 TYPE "a second line"
+| a second line
+# 173 SYNC QUIET 1
+# 174 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>%APPEND-S-APPENDED, SYS$INPUT: appended to DUA1:[DCL211]D211I1.TMP;1 (1 record)
+: <CR><NUL>$<SP>
+# 175 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "ST"
+# 176.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 DCL "TYPE D211I1.TMP"
+# 177.1 TYPE "TYPE D211I1.TMP"
+| TYPE D211I1.TMP
+| <CR>a line typed at the terminal
+| a second line
+: <CR><NUL>$<SP>
+# 177.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178 END CASE I01 passed
+# 179 COM_CASE I02 "D211I" "COPY and APPEND of SYS$INPUT in a procedure"
+# 179.1 CASE I02 "COPY and APPEND of SYS$INPUT in a procedure"
+# 179.2 DCL "@D211I" TIMEOUT 300
+# 179.2.1 TYPE "@D211I"
+| @D211I
+| <CR>$ ! D211I.COM - Phase 211's DCL probe (README.md): COPY and APPEND of
+| $ ! SYS$INPUT in a procedure, with /LOG. How is the input named?
+| $ SET NOON
+| $ COPY/LOG SYS$INPUT D211I3.TMP
+| a line from the procedure
+| %COPY-S-COPIED, SYS$INPUT: copied to DUA1:[DCL211]D211I3.TMP;1 (1 record)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000001"
+| $ APPEND/LOG SYS$INPUT D211I3.TMP
+| another line
+| %APPEND-S-APPENDED, SYS$INPUT: appended to DUA1:[DCL211]D211I3.TMP;1 (1 record)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000001"
+| $ COPY/LOG SYS$INPUT: D211I4.TMP
+| a third
+| %COPY-S-COPIED, SYS$INPUT: copied to DUA1:[DCL211]D211I4.TMP;1 (1 record)
+| $ SHOW SYMBOL $STATUS
+|   $STATUS == "%X00000001"
+| $ TYPE D211I3.TMP,D211I4.TMP
+| a line from the procedure
+| another line
+| <SP>
+| DUA1:[DCL211]D211I4.TMP;1
+| <SP>
+| a third
+| $ EXIT
+: <CR><NUL>$<SP>
+# 179.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 179.3 DCL "ST"
+# 179.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 179.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 179.4 END CASE I02 passed
+# 183 CASE I03 "COPY of TT: at the terminal"
+# 184 TYPE "COPY/LOG TT: D211I2.TMP"
+| COPY/LOG TT: D211I2.TMP
+# 185 SYNC QUIET 1
+# 186 TYPE "a line from TT:"
+| a line from TT:
+# 187 SYNC QUIET 1
+# 188 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>%COPY-S-COPIED, _SIMVAX$OPA0: copied to DUA1:[DCL211]D211I2.TMP;1 (1 record)
+: <CR><NUL>$<SP>
+# 189 SYNC "<NUL>$ " TIMEOUT 60
+# 190 DCL "ST"
+# 190.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 190.2 SYNC "<NUL>$ " TIMEOUT 60
+# 191 DCL "TYPE D211I2.TMP"
+# 191.1 TYPE "TYPE D211I2.TMP"
+| TYPE D211I2.TMP
+| <CR>a line from TT:
+: <CR><NUL>$<SP>
+# 191.2 SYNC "<NUL>$ " TIMEOUT 60
+# 192 END CASE I03 passed
+# 195 CASE S01 "COPY from and to NL:"
+# 196 DCL "COPY NL: D211N.DAT"
+# 196.1 TYPE "COPY NL: D211N.DAT"
+| COPY NL: D211N.DAT
+: <CR><NUL>$<SP>
+# 196.2 SYNC "<NUL>$ " TIMEOUT 60
+# 197 DCL "ST"
+# 197.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 197.2 SYNC "<NUL>$ " TIMEOUT 60
+# 198 DCL "DIRECTORY/SIZE D211N.DAT"
+# 198.1 TYPE "DIRECTORY/SIZE D211N.DAT"
+| DIRECTORY/SIZE D211N.DAT
+|
+| Directory DUA1:[DCL211]
+|
+| D211N.DAT;1                0
+|
+| Total of 1 file, 0 blocks.
+: <CR><NUL>$<SP>
+# 198.2 SYNC "<NUL>$ " TIMEOUT 60
+# 199 DCL "COPY D211N.DAT NL:/LOG"
+# 199.1 TYPE "COPY D211N.DAT NL:/LOG"
+| COPY D211N.DAT NL:/LOG
+| <CR>%COPY-S-COPIED, DUA1:[DCL211]D211N.DAT;1 copied to NL: (0 records)
+: <CR><NUL>$<SP>
+# 199.2 SYNC "<NUL>$ " TIMEOUT 60
+# 200 DCL "ST"
+# 200.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 200.2 SYNC "<NUL>$ " TIMEOUT 60
+# 201 DCL "COPY D211L*.COM NL:/LOG"
+# 201.1 TYPE "COPY D211L*.COM NL:/LOG"
+| COPY D211L*.COM NL:/LOG
+| <CR>%COPY-S-COPIED, DUA1:[DCL211]D211L1.COM;1 copied to NL: (7 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L2.COM;1 copied to NL: (7 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L3.COM;1 copied to NL: (7 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L4.COM;1 copied to NL: (9 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L5.COM;1 copied to NL: (13 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L6.COM;1 copied to NL: (9 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L7.COM;1 copied to NL: (9 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L8.COM;1 copied to NL: (9 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211L9.COM;1 copied to NL: (31 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211LA.COM;1 copied to NL: (9 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211LB.COM;1 copied to NL: (14 records)
+| %COPY-S-COPIED, DUA1:[DCL211]D211LC.COM;1 copied to NL: (6 records)
+| %COPY-S-NEWFILES, 12 files created
+: <CR><NUL>$<SP>
+# 201.2 SYNC "<NUL>$ " TIMEOUT 60
+# 202 DCL "ST"
+# 202.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 202.2 SYNC "<NUL>$ " TIMEOUT 60
+# 203 END CASE S01 passed
+# 204 CMD_CASE S02 "RENAME TT: D211T.TXT" "RENAME of a terminal"
+# 204.1 CASE S02 "RENAME of a terminal"
+# 204.2 DCL "RENAME TT: D211T.TXT" TIMEOUT 120
+# 204.2.1 TYPE "RENAME TT: D211T.TXT"
+| RENAME TT: D211T.TXT
+| <CR>%RENAME-E-OPENIN, error opening TT:[DCL211].; as input
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 204.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 204.3 DCL "ST"
+# 204.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X1090109A"
+: <CR><NUL>$<SP>
+# 204.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 204.4 END CASE S02 passed
+# 205 CASE S03 "REPLY to a terminal that isn't there, to NLA0:, and to no request"
+# 206 DCL "REPLY/TERMINAL=TTA99 ""s03 no such terminal"""
+# 206.1 TYPE "REPLY/TERMINAL=TTA99 ""s03 no such terminal"""
+| REPLY/TERMINAL=TTA99 "s03 no such terminal"
+| <CR>%SYSTEM-F-NOSUCHDEV, no such device available
+: <CR><NUL>$<SP>
+# 206.2 SYNC "<NUL>$ " TIMEOUT 60
+# 207 SLEEP 2
+# 208 DCL "ST"
+# 208.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X1000090C"
+: <CR><NUL>$<SP>
+# 208.2 SYNC "<NUL>$ " TIMEOUT 60
+# 209 DCL "REPLY/TERMINAL=NLA0 ""s03 the null device"""
+# 209.1 TYPE "REPLY/TERMINAL=NLA0 ""s03 the null device"""
+| REPLY/TERMINAL=NLA0 "s03 the null device"
+: <CR><NUL>$<SP>
+# 209.2 SYNC "<NUL>$ " TIMEOUT 60
+# 210 SLEEP 2
+# 211 DCL "ST"
+# 211.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00050001"
+: <CR><NUL>$<SP>
+# 211.2 SYNC "<NUL>$ " TIMEOUT 60
+# 212 DCL "REPLY/TO=9999 ""s03 nothing outstanding"""
+# 212.1 TYPE "REPLY/TO=9999 ""s03 nothing outstanding"""
+| REPLY/TO=9999 "s03 nothing outstanding"
+| <CR><BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:37:15.72  %%%%%%%%%%%
+: No such request<LF>
+|
+: <CR><NUL>$<SP>
+# 212.2 SYNC "<NUL>$ " TIMEOUT 60
+# 213 SLEEP 2
+# 214 DCL "ST"
+# 214.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 214.2 SYNC "<NUL>$ " TIMEOUT 60
+# 215 END CASE S03 passed
+# 219 CASE M01 "CLOSE of a mailbox that was opened to write: what its reader gets"
+# 220 DCL "D2 C" TIMEOUT 120
+# 220.1 TYPE "D2 C"
+| D2 C
+| <CR>CREMBX status 00000001
+: <CR><NUL>$<SP>
+# 220.2 SYNC "<NUL>$ " TIMEOUT 120
+# 221 DCL "SHOW LOGICAL D211_MBX"
+# 221.1 TYPE "SHOW LOGICAL D211_MBX"
+| SHOW LOGICAL D211_MBX
+| <CR>   "D211_MBX" = "MBA21:" (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 221.2 SYNC "<NUL>$ " TIMEOUT 60
+# 222 DCL "SPAWN/NOWAIT/PROCESS=D211RDR/OUTPUT=D211MR.LOG @D211MR"
+# 222.1 TYPE "SPAWN/NOWAIT/PROCESS=D211RDR/OUTPUT=D211MR.LOG @D211MR"
+| SPAWN/NOWAIT/PROCESS=D211RDR/OUTPUT=D211MR.LOG @D211MR
+| <CR>%DCL-S-SPAWNED, process D211RDR spawned
+: <CR><NUL>$<SP>
+# 222.2 SYNC "<NUL>$ " TIMEOUT 60
+# 223 DCL "WAIT 00:00:05"
+# 223.1 TYPE "WAIT 00:00:05"
+| WAIT 00:00:05
+: <CR><NUL>$<SP>
+# 223.2 SYNC "<NUL>$ " TIMEOUT 60
+# 224 DCL "OPEN/WRITE MW D211_MBX"
+# 224.1 TYPE "OPEN/WRITE MW D211_MBX"
+| OPEN/WRITE MW D211_MBX
+: <CR><NUL>$<SP>
+# 224.2 SYNC "<NUL>$ " TIMEOUT 60
+# 225 DCL "ST"
+# 225.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 225.2 SYNC "<NUL>$ " TIMEOUT 60
+# 226 DCL "WRITE MW ""ONE"""
+# 226.1 TYPE "WRITE MW ""ONE"""
+| WRITE MW "ONE"
+: <CR><NUL>$<SP>
+# 226.2 SYNC "<NUL>$ " TIMEOUT 60
+# 227 DCL "ST"
+# 227.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00010001"
+: <CR><NUL>$<SP>
+# 227.2 SYNC "<NUL>$ " TIMEOUT 60
+# 228 DCL "CLOSE MW"
+# 228.1 TYPE "CLOSE MW"
+| CLOSE MW
+: <CR><NUL>$<SP>
+# 228.2 SYNC "<NUL>$ " TIMEOUT 60
+# 229 DCL "ST"
+# 229.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00010001"
+: <CR><NUL>$<SP>
+# 229.2 SYNC "<NUL>$ " TIMEOUT 60
+# 230 DCL "WAIT 00:00:03"
+# 230.1 TYPE "WAIT 00:00:03"
+| WAIT 00:00:03
+: <CR><NUL>$<SP>
+# 230.2 SYNC "<NUL>$ " TIMEOUT 60
+# 231 DCL "OPEN/WRITE MW D211_MBX"
+# 231.1 TYPE "OPEN/WRITE MW D211_MBX"
+| OPEN/WRITE MW D211_MBX
+: <CR><NUL>$<SP>
+# 231.2 SYNC "<NUL>$ " TIMEOUT 60
+# 232 DCL "WRITE MW ""TWO"""
+# 232.1 TYPE "WRITE MW ""TWO"""
+| WRITE MW "TWO"
+: <CR><NUL>$<SP>
+# 232.2 SYNC "<NUL>$ " TIMEOUT 60
+# 233 DCL "CLOSE MW"
+# 233.1 TYPE "CLOSE MW"
+| CLOSE MW
+: <CR><NUL>$<SP>
+# 233.2 SYNC "<NUL>$ " TIMEOUT 60
+# 234 DCL "WAIT 00:00:03"
+# 234.1 TYPE "WAIT 00:00:03"
+| WAIT 00:00:03
+: <CR><NUL>$<SP>
+# 234.2 SYNC "<NUL>$ " TIMEOUT 60
+# 235 DCL "OPEN/WRITE MW D211_MBX"
+# 235.1 TYPE "OPEN/WRITE MW D211_MBX"
+| OPEN/WRITE MW D211_MBX
+: <CR><NUL>$<SP>
+# 235.2 SYNC "<NUL>$ " TIMEOUT 60
+# 236 DCL "WRITE MW ""STOP"""
+# 236.1 TYPE "WRITE MW ""STOP"""
+| WRITE MW "STOP"
+: <CR><NUL>$<SP>
+# 236.2 SYNC "<NUL>$ " TIMEOUT 60
+# 237 DCL "CLOSE MW"
+# 237.1 TYPE "CLOSE MW"
+| CLOSE MW
+: <CR><NUL>$<SP>
+# 237.2 SYNC "<NUL>$ " TIMEOUT 60
+# 238 DCL "WAIT 00:00:05"
+# 238.1 TYPE "WAIT 00:00:05"
+| WAIT 00:00:05
+: <CR><NUL>$<SP>
+# 238.2 SYNC "<NUL>$ " TIMEOUT 60
+# 239 DCL "STOP D211RDR"
+# 239.1 TYPE "STOP D211RDR"
+| STOP D211RDR
+| <CR>%SYSTEM-W-NONEXPR, nonexistent process
+: <CR><NUL>$<SP>
+# 239.2 SYNC "<NUL>$ " TIMEOUT 60
+# 240 DCL "ST"
+# 240.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X000008E8"
+: <CR><NUL>$<SP>
+# 240.2 SYNC "<NUL>$ " TIMEOUT 60
+# 241 DCL "TYPE D211MR.LOG"
+# 241.1 TYPE "TYPE D211MR.LOG"
+| TYPE D211MR.LOG
+| <CR>$ ! D211MR.COM - Phase 211's DCL probe (README.md): the reader of the
+| $ ! mailbox D211_MBX, run in a subprocess with its output to a log. It
+| $ ! reads until a record STOP and one more read after it, and counts
+| $ ! each end of file that a read finds.
+| $ SET NOON
+| $ OPEN/READ MR D211_MBX
+| $ WRITE SYS$OUTPUT "READER: OPEN ",$STATUS
+| READER: OPEN %X00000001
+| $ N = 0
+| $ LAST = 0
+| $LOOP:
+| $ READ/END_OF_FILE=EOF/ERROR=ERR MR LINE
+| $ WRITE SYS$OUTPUT "READER: READ >",LINE,"<LT>"
+| READER: READ >ONE<LT>
+| $ IF LAST THEN GOTO DONE
+| $ IF LINE .EQS. "STOP" THEN LAST = 1
+| $ GOTO LOOP
+| $LOOP:
+| $ READ/END_OF_FILE=EOF/ERROR=ERR MR LINE
+| $EOF:
+| $ N = N + 1
+| $ WRITE SYS$OUTPUT "READER: END OF FILE ",N," ",$STATUS
+| READER: END OF FILE 1 %X00030001
+| $ IF LAST THEN GOTO DONE
+| $ IF N .LT. 8 THEN GOTO LOOP
+| $LOOP:
+| $ READ/END_OF_FILE=EOF/ERROR=ERR MR LINE
+| $ WRITE SYS$OUTPUT "READER: READ >",LINE,"<LT>"
+| READER: READ >TWO<LT>
+| $ IF LAST THEN GOTO DONE
+| $ IF LINE .EQS. "STOP" THEN LAST = 1
+| $ GOTO LOOP
+| $LOOP:
+| $ READ/END_OF_FILE=EOF/ERROR=ERR MR LINE
+| $EOF:
+| $ N = N + 1
+| $ WRITE SYS$OUTPUT "READER: END OF FILE ",N," ",$STATUS
+| READER: END OF FILE 2 %X00030001
+| $ IF LAST THEN GOTO DONE
+| $ IF N .LT. 8 THEN GOTO LOOP
+| $LOOP:
+| $ READ/END_OF_FILE=EOF/ERROR=ERR MR LINE
+| $ WRITE SYS$OUTPUT "READER: READ >",LINE,"<LT>"
+| READER: READ >STOP<LT>
+| $ IF LAST THEN GOTO DONE
+| $ IF LINE .EQS. "STOP" THEN LAST = 1
+| $ GOTO LOOP
+| $LOOP:
+| $ READ/END_OF_FILE=EOF/ERROR=ERR MR LINE
+| $EOF:
+| $ N = N + 1
+| $ WRITE SYS$OUTPUT "READER: END OF FILE ",N," ",$STATUS
+| READER: END OF FILE 3 %X00030001
+| $ IF LAST THEN GOTO DONE
+| $DONE:
+| $ CLOSE MR
+| $ WRITE SYS$OUTPUT "READER: CLOSED ",$STATUS
+| READER: CLOSED %X00010001
+| $ EXIT
+: <CR><NUL>$<SP>
+# 241.2 SYNC "<NUL>$ " TIMEOUT 60
+# 242 DCL "D2 D" TIMEOUT 120
+# 242.1 TYPE "D2 D"
+| D2 D
+| <CR>ASSIGN status 00000001
+| DELMBX status 00000001
+: <CR><NUL>$<SP>
+# 242.2 SYNC "<NUL>$ " TIMEOUT 120
+# 243 END CASE M01 passed
+# 246 CASE V00 "the two disks initialized with one label"
+# 247 DCL "INITIALIZE DUA2: D211TWIN" TIMEOUT 300
+# 247.1 TYPE "INITIALIZE DUA2: D211TWIN"
+| INITIALIZE DUA2: D211TWIN
+: <CR><NUL>$<SP>
+# 247.2 SYNC "<NUL>$ " TIMEOUT 300
+# 248 DCL "ST"
+# 248.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 248.2 SYNC "<NUL>$ " TIMEOUT 60
+# 249 DCL "INITIALIZE DUA3: D211TWIN" TIMEOUT 300
+# 249.1 TYPE "INITIALIZE DUA3: D211TWIN"
+| INITIALIZE DUA3: D211TWIN
+: <CR><NUL>$<SP>
+# 249.2 SYNC "<NUL>$ " TIMEOUT 300
+# 250 DCL "ST"
+# 250.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 250.2 SYNC "<NUL>$ " TIMEOUT 60
+# 251 DCL "SHOW DEVICE DUA2:"
+# 251.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Online               0
+: <CR><NUL>$<SP>
+# 251.2 SYNC "<NUL>$ " TIMEOUT 60
+# 252 DCL "SHOW DEVICE DUA3:"
+# 252.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 252.2 SYNC "<NUL>$ " TIMEOUT 60
+# 253 END CASE V00 passed
+# 254 PAIR_CASE V01 "/SYSTEM" "/SYSTEM"
+# 254.1 CASE V01 "one label, mounted /SYSTEM and /SYSTEM"
+# 254.2 DCL "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN" TIMEOUT 120
+# 254.2.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 254.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 254.3 DCL "ST"
+# 254.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 254.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 254.4 DCL "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN" TIMEOUT 120
+# 254.4.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN
+| <CR>%MOUNT-F-VOLALRMNT, another volume of same label already mounted
+: <CR><NUL>$<SP>
+# 254.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 254.5 DCL "ST"
+# 254.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X107280B4"
+: <CR><NUL>$<SP>
+# 254.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 254.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 254.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 254.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 254.7 DCL "SHOW DEVICE DUA2:"
+# 254.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 254.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 254.8 DCL "SHOW DEVICE DUA3:"
+# 254.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 254.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 254.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 254.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 254.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 254.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 254.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 254.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 254.11 END CASE V01 passed
+# 255 PAIR_CASE V02 "/GROUP" "/GROUP"
+# 255.1 CASE V02 "one label, mounted /GROUP and /GROUP"
+# 255.2 DCL "MOUNT/NOASSIST/GROUP DUA2: D211TWIN" TIMEOUT 120
+# 255.2.1 TYPE "MOUNT/NOASSIST/GROUP DUA2: D211TWIN"
+| MOUNT/NOASSIST/GROUP DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 255.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 255.3 DCL "ST"
+# 255.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 255.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255.4 DCL "MOUNT/NOASSIST/GROUP DUA3: D211TWIN" TIMEOUT 120
+# 255.4.1 TYPE "MOUNT/NOASSIST/GROUP DUA3: D211TWIN"
+| MOUNT/NOASSIST/GROUP DUA3: D211TWIN
+| <CR>%MOUNT-F-VOLALRMNT, another volume of same label already mounted
+: <CR><NUL>$<SP>
+# 255.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 255.5 DCL "ST"
+# 255.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X107280B4"
+: <CR><NUL>$<SP>
+# 255.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 255.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$GROUP_000001)
+: <CR><NUL>$<SP>
+# 255.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255.7 DCL "SHOW DEVICE DUA2:"
+# 255.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 255.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255.8 DCL "SHOW DEVICE DUA3:"
+# 255.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 255.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 255.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 255.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 255.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 255.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 255.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 255.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 255.11 END CASE V02 passed
+# 256 PAIR_CASE V03 "/SHARE" "/SHARE"
+# 256.1 CASE V03 "one label, mounted /SHARE and /SHARE"
+# 256.2 DCL "MOUNT/NOASSIST/SHARE DUA2: D211TWIN" TIMEOUT 120
+# 256.2.1 TYPE "MOUNT/NOASSIST/SHARE DUA2: D211TWIN"
+| MOUNT/NOASSIST/SHARE DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 256.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 256.3 DCL "ST"
+# 256.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 256.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256.4 DCL "MOUNT/NOASSIST/SHARE DUA3: D211TWIN" TIMEOUT 120
+# 256.4.1 TYPE "MOUNT/NOASSIST/SHARE DUA3: D211TWIN"
+| MOUNT/NOASSIST/SHARE DUA3: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 256.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 256.5 DCL "ST"
+# 256.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 256.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 256.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$JOB_809C0E40)
+: <CR><NUL>$<SP>
+# 256.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256.7 DCL "SHOW DEVICE DUA2:"
+# 256.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   2
+: <CR><NUL>$<SP>
+# 256.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256.8 DCL "SHOW DEVICE DUA3:"
+# 256.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 256.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 256.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 256.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 256.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 256.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 256.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 256.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 256.11 END CASE V03 passed
+# 257 PAIR_CASE V04 "/NOSHARE" "/NOSHARE"
+# 257.1 CASE V04 "one label, mounted /NOSHARE and /NOSHARE"
+# 257.2 DCL "MOUNT/NOASSIST/NOSHARE DUA2: D211TWIN" TIMEOUT 120
+# 257.2.1 TYPE "MOUNT/NOASSIST/NOSHARE DUA2: D211TWIN"
+| MOUNT/NOASSIST/NOSHARE DUA2: D211TWIN
+| <CR>%MOUNT-F-DEVMOUNT, device is already mounted
+: <CR><NUL>$<SP>
+# 257.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 257.3 DCL "ST"
+# 257.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X1072006C"
+: <CR><NUL>$<SP>
+# 257.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257.4 DCL "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN" TIMEOUT 120
+# 257.4.1 TYPE "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN"
+| MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA3:
+: <CR><NUL>$<SP>
+# 257.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 257.5 DCL "ST"
+# 257.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 257.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 257.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA3:" (LNM$JOB_809C0E40)
+: <CR><NUL>$<SP>
+# 257.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257.7 DCL "SHOW DEVICE DUA2:"
+# 257.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 257.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257.8 DCL "SHOW DEVICE DUA3:"
+# 257.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Mounted alloc        0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 257.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 257.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 257.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 257.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 257.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 257.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 257.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 257.11 END CASE V04 passed
+# 258 PAIR_CASE V05 "/SYSTEM" "/NOSHARE"
+# 258.1 CASE V05 "one label, mounted /SYSTEM and /NOSHARE"
+# 258.2 DCL "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN" TIMEOUT 120
+# 258.2.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 258.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 258.3 DCL "ST"
+# 258.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 258.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 258.4 DCL "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN" TIMEOUT 120
+# 258.4.1 TYPE "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN"
+| MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA3:
+: <CR><NUL>$<SP>
+# 258.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 258.5 DCL "ST"
+# 258.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 258.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 258.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 258.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA3:" (LNM$JOB_809C0E40)
+|    "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 258.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 258.7 DCL "SHOW DEVICE DUA2:"
+# 258.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 258.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 258.8 DCL "SHOW DEVICE DUA3:"
+# 258.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Mounted alloc        0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 258.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 258.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 258.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 258.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 258.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 258.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 258.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 258.11 END CASE V05 passed
+# 259 PAIR_CASE V06 "/NOSHARE" "/SYSTEM"
+# 259.1 CASE V06 "one label, mounted /NOSHARE and /SYSTEM"
+# 259.2 DCL "MOUNT/NOASSIST/NOSHARE DUA2: D211TWIN" TIMEOUT 120
+# 259.2.1 TYPE "MOUNT/NOASSIST/NOSHARE DUA2: D211TWIN"
+| MOUNT/NOASSIST/NOSHARE DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 259.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 259.3 DCL "ST"
+# 259.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 259.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 259.4 DCL "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN" TIMEOUT 120
+# 259.4.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA3:
+: <CR><NUL>$<SP>
+# 259.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 259.5 DCL "ST"
+# 259.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 259.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 259.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 259.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$JOB_809C0E40)
+|    "DISK$D211TWIN" = "SIMVAX$DUA3:" (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 259.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 259.7 DCL "SHOW DEVICE DUA2:"
+# 259.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted alloc        0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 259.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 259.8 DCL "SHOW DEVICE DUA3:"
+# 259.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 259.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 259.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 259.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 259.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 259.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 259.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 259.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 259.11 END CASE V06 passed
+# 260 PAIR_CASE V07 "/SYSTEM" "/GROUP"
+# 260.1 CASE V07 "one label, mounted /SYSTEM and /GROUP"
+# 260.2 DCL "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN" TIMEOUT 120
+# 260.2.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 260.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 260.3 DCL "ST"
+# 260.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 260.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 260.4 DCL "MOUNT/NOASSIST/GROUP DUA3: D211TWIN" TIMEOUT 120
+# 260.4.1 TYPE "MOUNT/NOASSIST/GROUP DUA3: D211TWIN"
+| MOUNT/NOASSIST/GROUP DUA3: D211TWIN
+| <CR>%MOUNT-F-VOLALRMNT, another volume of same label already mounted
+: <CR><NUL>$<SP>
+# 260.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 260.5 DCL "ST"
+# 260.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X107280B4"
+: <CR><NUL>$<SP>
+# 260.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 260.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 260.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$SYSTEM_TABLE)
+: <CR><NUL>$<SP>
+# 260.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 260.7 DCL "SHOW DEVICE DUA2:"
+# 260.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 260.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 260.8 DCL "SHOW DEVICE DUA3:"
+# 260.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 260.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 260.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 260.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 260.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 260.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 260.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 260.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 260.11 END CASE V07 passed
+# 261 PAIR_CASE V08 "/GROUP" "/SYSTEM"
+# 261.1 CASE V08 "one label, mounted /GROUP and /SYSTEM"
+# 261.2 DCL "MOUNT/NOASSIST/GROUP DUA2: D211TWIN" TIMEOUT 120
+# 261.2.1 TYPE "MOUNT/NOASSIST/GROUP DUA2: D211TWIN"
+| MOUNT/NOASSIST/GROUP DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 261.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 261.3 DCL "ST"
+# 261.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 261.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 261.4 DCL "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN" TIMEOUT 120
+# 261.4.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN
+| <CR>%MOUNT-F-VOLALRMNT, another volume of same label already mounted
+: <CR><NUL>$<SP>
+# 261.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 261.5 DCL "ST"
+# 261.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X107280B4"
+: <CR><NUL>$<SP>
+# 261.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 261.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 261.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$GROUP_000001)
+: <CR><NUL>$<SP>
+# 261.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 261.7 DCL "SHOW DEVICE DUA2:"
+# 261.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 261.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 261.8 DCL "SHOW DEVICE DUA3:"
+# 261.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 261.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 261.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 261.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 261.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 261.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 261.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 261.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 261.11 END CASE V08 passed
+# 262 PAIR_CASE V09 "/SHARE" "/NOSHARE"
+# 262.1 CASE V09 "one label, mounted /SHARE and /NOSHARE"
+# 262.2 DCL "MOUNT/NOASSIST/SHARE DUA2: D211TWIN" TIMEOUT 120
+# 262.2.1 TYPE "MOUNT/NOASSIST/SHARE DUA2: D211TWIN"
+| MOUNT/NOASSIST/SHARE DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 262.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 262.3 DCL "ST"
+# 262.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 262.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262.4 DCL "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN" TIMEOUT 120
+# 262.4.1 TYPE "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN"
+| MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA3:
+: <CR><NUL>$<SP>
+# 262.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 262.5 DCL "ST"
+# 262.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 262.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 262.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA3:" (LNM$JOB_809C0E40)
+: <CR><NUL>$<SP>
+# 262.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262.7 DCL "SHOW DEVICE DUA2:"
+# 262.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 262.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262.8 DCL "SHOW DEVICE DUA3:"
+# 262.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Mounted alloc        0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 262.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 262.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 262.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 262.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 262.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 262.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 262.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 262.11 END CASE V09 passed
+# 263 PAIR_CASE V10 "/GROUP" "/SHARE"
+# 263.1 CASE V10 "one label, mounted /GROUP and /SHARE"
+# 263.2 DCL "MOUNT/NOASSIST/GROUP DUA2: D211TWIN" TIMEOUT 120
+# 263.2.1 TYPE "MOUNT/NOASSIST/GROUP DUA2: D211TWIN"
+| MOUNT/NOASSIST/GROUP DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 263.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 263.3 DCL "ST"
+# 263.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 263.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263.4 DCL "MOUNT/NOASSIST/SHARE DUA3: D211TWIN" TIMEOUT 120
+# 263.4.1 TYPE "MOUNT/NOASSIST/SHARE DUA3: D211TWIN"
+| MOUNT/NOASSIST/SHARE DUA3: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 263.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 263.5 DCL "ST"
+# 263.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 263.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 263.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$JOB_809C0E40)
+|    "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$GROUP_000001)
+: <CR><NUL>$<SP>
+# 263.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263.7 DCL "SHOW DEVICE DUA2:"
+# 263.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   2
+: <CR><NUL>$<SP>
+# 263.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263.8 DCL "SHOW DEVICE DUA3:"
+# 263.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 263.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 263.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 263.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 263.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 263.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 263.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 263.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 263.11 END CASE V10 passed
+# 264 PAIR_CASE V11 "/SHARE" "/SYSTEM"
+# 264.1 CASE V11 "one label, mounted /SHARE and /SYSTEM"
+# 264.2 DCL "MOUNT/NOASSIST/SHARE DUA2: D211TWIN" TIMEOUT 120
+# 264.2.1 TYPE "MOUNT/NOASSIST/SHARE DUA2: D211TWIN"
+| MOUNT/NOASSIST/SHARE DUA2: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA2:
+: <CR><NUL>$<SP>
+# 264.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 264.3 DCL "ST"
+# 264.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 264.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264.4 DCL "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN" TIMEOUT 120
+# 264.4.1 TYPE "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN
+| <CR>%MOUNT-F-VOLALRMNT, another volume of same label already mounted
+: <CR><NUL>$<SP>
+# 264.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 264.5 DCL "ST"
+# 264.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X107280B4"
+: <CR><NUL>$<SP>
+# 264.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 264.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$JOB_809C0E40)
+|    "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$GROUP_000001)
+: <CR><NUL>$<SP>
+# 264.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264.7 DCL "SHOW DEVICE DUA2:"
+# 264.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   2
+: <CR><NUL>$<SP>
+# 264.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264.8 DCL "SHOW DEVICE DUA3:"
+# 264.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 264.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 264.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 264.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 264.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 264.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 264.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 264.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 264.11 END CASE V11 passed
+# 265 PAIR_CASE V12 "/GROUP" "/NOSHARE"
+# 265.1 CASE V12 "one label, mounted /GROUP and /NOSHARE"
+# 265.2 DCL "MOUNT/NOASSIST/GROUP DUA2: D211TWIN" TIMEOUT 120
+# 265.2.1 TYPE "MOUNT/NOASSIST/GROUP DUA2: D211TWIN"
+| MOUNT/NOASSIST/GROUP DUA2: D211TWIN
+| <CR>%MOUNT-F-VOLALRMNT, another volume of same label already mounted
+: <CR><NUL>$<SP>
+# 265.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 265.3 DCL "ST"
+# 265.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X107280B4"
+: <CR><NUL>$<SP>
+# 265.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265.4 DCL "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN" TIMEOUT 120
+# 265.4.1 TYPE "MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN"
+| MOUNT/NOASSIST/NOSHARE DUA3: D211TWIN
+| <CR>%MOUNT-I-MOUNTED, D211TWIN mounted on _SIMVAX$DUA3:
+: <CR><NUL>$<SP>
+# 265.4.2 SYNC "<NUL>$ " TIMEOUT 120
+# 265.5 DCL "ST"
+# 265.5.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 265.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265.6 DCL "SHOW LOGICAL DISK$D211TWIN"
+# 265.6.1 TYPE "SHOW LOGICAL DISK$D211TWIN"
+| SHOW LOGICAL DISK$D211TWIN
+| <CR>   "DISK$D211TWIN" = "SIMVAX$DUA3:" (LNM$JOB_809C0E40)
+|    "DISK$D211TWIN" = "SIMVAX$DUA2:" (LNM$GROUP_000001)
+: <CR><NUL>$<SP>
+# 265.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265.7 DCL "SHOW DEVICE DUA2:"
+# 265.7.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Mounted              0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 265.7.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265.8 DCL "SHOW DEVICE DUA3:"
+# 265.8.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Mounted alloc        0  D211TWIN          2369     1   1
+: <CR><NUL>$<SP>
+# 265.8.2 SYNC "<NUL>$ " TIMEOUT 60
+# 265.9 DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+# 265.9.1 TYPE "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:"
+| IF F$GETDVI("DUA3:","MNT") THEN DISMOUNT/NOUNLOAD DUA3:
+: <CR><NUL>$<SP>
+# 265.9.2 SYNC "<NUL>$ " TIMEOUT 120
+# 265.10 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 265.10.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 265.10.2 SYNC "<NUL>$ " TIMEOUT 120
+# 265.11 END CASE V12 passed
+# 268 CASE S04 "ALLOCATE twice, DEALLOCATE twice, and a mounted disk"
+# 269 DCL "ALLOCATE DUA3:"
+# 269.1 TYPE "ALLOCATE DUA3:"
+| ALLOCATE DUA3:
+| <CR>%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+: <CR><NUL>$<SP>
+# 269.2 SYNC "<NUL>$ " TIMEOUT 60
+# 270 DCL "ST"
+# 270.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 270.2 SYNC "<NUL>$ " TIMEOUT 60
+# 271 DCL "ALLOCATE DUA3:"
+# 271.1 TYPE "ALLOCATE DUA3:"
+| ALLOCATE DUA3:
+| <CR>%DCL-I-ALLOC, _SIMVAX$DUA3: allocated
+: <CR><NUL>$<SP>
+# 271.2 SYNC "<NUL>$ " TIMEOUT 60
+# 272 DCL "ST"
+# 272.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 272.2 SYNC "<NUL>$ " TIMEOUT 60
+# 273 DCL "SHOW DEVICE DUA3:"
+# 273.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online alloc         0
+: <CR><NUL>$<SP>
+# 273.2 SYNC "<NUL>$ " TIMEOUT 60
+# 274 DCL "DEALLOCATE DUA3:"
+# 274.1 TYPE "DEALLOCATE DUA3:"
+| DEALLOCATE DUA3:
+: <CR><NUL>$<SP>
+# 274.2 SYNC "<NUL>$ " TIMEOUT 60
+# 275 DCL "ST"
+# 275.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 275.2 SYNC "<NUL>$ " TIMEOUT 60
+# 276 DCL "DEALLOCATE DUA3:"
+# 276.1 TYPE "DEALLOCATE DUA3:"
+| DEALLOCATE DUA3:
+| <CR>%SYSTEM-W-DEVNOTALLOC, device not allocated
+: <CR><NUL>$<SP>
+# 276.2 SYNC "<NUL>$ " TIMEOUT 60
+# 277 DCL "ST"
+# 277.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000858"
+: <CR><NUL>$<SP>
+# 277.2 SYNC "<NUL>$ " TIMEOUT 60
+# 278 DCL "ALLOCATE DUA1:"
+# 278.1 TYPE "ALLOCATE DUA1:"
+| ALLOCATE DUA1:
+| <CR>%SYSTEM-F-DEVMOUNT, device is already mounted
+: <CR><NUL>$<SP>
+# 278.2 SYNC "<NUL>$ " TIMEOUT 60
+# 279 DCL "ST"
+# 279.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X0000006C"
+: <CR><NUL>$<SP>
+# 279.2 SYNC "<NUL>$ " TIMEOUT 60
+# 280 END CASE S04 passed
+# 284 CMD_CASE C01 "MOUNT/NOASSIST/SYSTEM/GROUP DUA2: D211TWIN" "MOUNT's /SYSTEM and /GROUP"
+# 284.1 CASE C01 "MOUNT's /SYSTEM and /GROUP"
+# 284.2 DCL "MOUNT/NOASSIST/SYSTEM/GROUP DUA2: D211TWIN" TIMEOUT 120
+# 284.2.1 TYPE "MOUNT/NOASSIST/SYSTEM/GROUP DUA2: D211TWIN"
+| MOUNT/NOASSIST/SYSTEM/GROUP DUA2: D211TWIN
+| <CR>%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+|  \SYSTEM\
+: <CR><NUL>$<SP>
+# 284.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 284.3 DCL "ST"
+# 284.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038258"
+: <CR><NUL>$<SP>
+# 284.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 284.4 END CASE C01 passed
+# 285 CMD_CASE C02 "MOUNT/NOASSIST/GROUP/SYSTEM DUA2: D211TWIN" "the same, the other way round"
+# 285.1 CASE C02 "the same, the other way round"
+# 285.2 DCL "MOUNT/NOASSIST/GROUP/SYSTEM DUA2: D211TWIN" TIMEOUT 120
+# 285.2.1 TYPE "MOUNT/NOASSIST/GROUP/SYSTEM DUA2: D211TWIN"
+| MOUNT/NOASSIST/GROUP/SYSTEM DUA2: D211TWIN
+| <CR>%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+|  \SYSTEM\
+: <CR><NUL>$<SP>
+# 285.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 285.3 DCL "ST"
+# 285.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038258"
+: <CR><NUL>$<SP>
+# 285.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 285.4 END CASE C02 passed
+# 286 CMD_CASE C03 "MOUNT/NOASSIST/SHARE/GROUP/SYSTEM DUA2: D211TWIN" "three of them"
+# 286.1 CASE C03 "three of them"
+# 286.2 DCL "MOUNT/NOASSIST/SHARE/GROUP/SYSTEM DUA2: D211TWIN" TIMEOUT 120
+# 286.2.1 TYPE "MOUNT/NOASSIST/SHARE/GROUP/SYSTEM DUA2: D211TWIN"
+| MOUNT/NOASSIST/SHARE/GROUP/SYSTEM DUA2: D211TWIN
+| <CR>%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+|  \SYSTEM\
+: <CR><NUL>$<SP>
+# 286.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 286.3 DCL "ST"
+# 286.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038258"
+: <CR><NUL>$<SP>
+# 286.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 286.4 END CASE C03 passed
+# 287 CMD_CASE C04 "DEFINE/PROCESS/JOB D211LNM D211VALUE" "DEFINE's /PROCESS and /JOB"
+# 287.1 CASE C04 "DEFINE's /PROCESS and /JOB"
+# 287.2 DCL "DEFINE/PROCESS/JOB D211LNM D211VALUE" TIMEOUT 120
+# 287.2.1 TYPE "DEFINE/PROCESS/JOB D211LNM D211VALUE"
+| DEFINE/PROCESS/JOB D211LNM D211VALUE
+: <CR><NUL>$<SP>
+# 287.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 287.3 DCL "ST"
+# 287.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 287.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 287.4 END CASE C04 passed
+# 288 CMD_CASE C05 "DEFINE/JOB/PROCESS D211LNM D211VALUE" "the same, the other way round"
+# 288.1 CASE C05 "the same, the other way round"
+# 288.2 DCL "DEFINE/JOB/PROCESS D211LNM D211VALUE" TIMEOUT 120
+# 288.2.1 TYPE "DEFINE/JOB/PROCESS D211LNM D211VALUE"
+| DEFINE/JOB/PROCESS D211LNM D211VALUE
+: <CR><NUL>$<SP>
+# 288.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 288.3 DCL "ST"
+# 288.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 288.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 288.4 END CASE C05 passed
+# 289 CMD_CASE C06 "DEFINE/TABLE=LNM$JOB/PROCESS D211LNM D211VALUE" "a qualifier with a value"
+# 289.1 CASE C06 "a qualifier with a value"
+# 289.2 DCL "DEFINE/TABLE=LNM$JOB/PROCESS D211LNM D211VALUE" TIMEOUT 120
+# 289.2.1 TYPE "DEFINE/TABLE=LNM$JOB/PROCESS D211LNM D211VALUE"
+| DEFINE/TABLE=LNM$JOB/PROCESS D211LNM D211VALUE
+| <CR>%DCL-I-SUPERSEDE, previous value of D211LNM has been superseded
+: <CR><NUL>$<SP>
+# 289.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 289.3 DCL "ST"
+# 289.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 289.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 289.4 END CASE C06 passed
+# 290 CMD_CASE C07 "DEFINE/USER_MODE/SUPERVISOR_MODE D211LNM D211VALUE" "DEFINE's modes"
+# 290.1 CASE C07 "DEFINE's modes"
+# 290.2 DCL "DEFINE/USER_MODE/SUPERVISOR_MODE D211LNM D211VALUE" TIMEOUT 120
+# 290.2.1 TYPE "DEFINE/USER_MODE/SUPERVISOR_MODE D211LNM D211VALUE"
+| DEFINE/USER_MODE/SUPERVISOR_MODE D211LNM D211VALUE
+| <CR>%DCL-I-SUPERSEDE, previous value of D211LNM has been superseded
+: <CR><NUL>$<SP>
+# 290.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 290.3 DCL "ST"
+# 290.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00030001"
+: <CR><NUL>$<SP>
+# 290.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 290.4 END CASE C07 passed
+# 291 CMD_CASE C08 "DEASSIGN/PROCESS/JOB D211LNM" "DEASSIGN's /PROCESS and /JOB"
+# 291.1 CASE C08 "DEASSIGN's /PROCESS and /JOB"
+# 291.2 DCL "DEASSIGN/PROCESS/JOB D211LNM" TIMEOUT 120
+# 291.2.1 TYPE "DEASSIGN/PROCESS/JOB D211LNM"
+| DEASSIGN/PROCESS/JOB D211LNM
+: <CR><NUL>$<SP>
+# 291.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 291.3 DCL "ST"
+# 291.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 291.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 291.4 END CASE C08 passed
+# 292 CMD_CASE C09 "SHOW SYMBOL/LOCAL/GLOBAL ST" "SHOW SYMBOL's /LOCAL and /GLOBAL"
+# 292.1 CASE C09 "SHOW SYMBOL's /LOCAL and /GLOBAL"
+# 292.2 DCL "SHOW SYMBOL/LOCAL/GLOBAL ST" TIMEOUT 120
+# 292.2.1 TYPE "SHOW SYMBOL/LOCAL/GLOBAL ST"
+| SHOW SYMBOL/LOCAL/GLOBAL ST
+| <CR>  ST == "SHOW SYMBOL $STATUS"
+: <CR><NUL>$<SP>
+# 292.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 292.3 DCL "ST"
+# 292.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 292.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 292.4 END CASE C09 passed
+# 293 CMD_CASE C10 "DIRECTORY/BRIEF/FULL D211.MAR" "DIRECTORY's /BRIEF and /FULL"
+# 293.1 CASE C10 "DIRECTORY's /BRIEF and /FULL"
+# 293.2 DCL "DIRECTORY/BRIEF/FULL D211.MAR" TIMEOUT 120
+# 293.2.1 TYPE "DIRECTORY/BRIEF/FULL D211.MAR"
+| DIRECTORY/BRIEF/FULL D211.MAR
+|
+| Directory DUA1:[DCL211]
+|
+| D211.MAR;1                    File ID:  (13,1,0)             <SP>
+| Size:            6/6          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 20:35:33.81
+| Revised:   28-DEC-2026 20:35:33.81 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      Stream_LF, maximum 0 bytes, longest 0 bytes
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:RWED
+| Access Cntrl List:  None
+|
+| Total of 1 file, 6/6 blocks.
+: <CR><NUL>$<SP>
+# 293.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 293.3 DCL "ST"
+# 293.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 293.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 293.4 END CASE C10 passed
+# 294 CMD_CASE C11 "DIRECTORY/FULL/BRIEF D211.MAR" "the same, the other way round"
+# 294.1 CASE C11 "the same, the other way round"
+# 294.2 DCL "DIRECTORY/FULL/BRIEF D211.MAR" TIMEOUT 120
+# 294.2.1 TYPE "DIRECTORY/FULL/BRIEF D211.MAR"
+| DIRECTORY/FULL/BRIEF D211.MAR
+|
+| Directory DUA1:[DCL211]
+|
+| D211.MAR;1                    File ID:  (13,1,0)             <SP>
+| Size:            6/6          Owner:    [SYSTEM]
+| Created:   28-DEC-2026 20:35:33.81
+| Revised:   28-DEC-2026 20:35:33.81 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 6, Extend: 0, Global buffer count: 0, No version limit
+| Record format:      Stream_LF, maximum 0 bytes, longest 0 bytes
+| Record attributes:  None
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:RWED
+| Access Cntrl List:  None
+|
+| Total of 1 file, 6/6 blocks.
+: <CR><NUL>$<SP>
+# 294.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 294.3 DCL "ST"
+# 294.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 294.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 294.4 END CASE C11 passed
+# 295 CMD_CASE C12 "LIBRARY/MACRO/OBJECT D211NOLIB" "LIBRARY's /MACRO and /OBJECT"
+# 295.1 CASE C12 "LIBRARY's /MACRO and /OBJECT"
+# 295.2 DCL "LIBRARY/MACRO/OBJECT D211NOLIB" TIMEOUT 120
+# 295.2.1 TYPE "LIBRARY/MACRO/OBJECT D211NOLIB"
+| LIBRARY/MACRO/OBJECT D211NOLIB
+: <CR>_File:<SP>
+# 295.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# FAILED at line 295.2.2: "<NUL>$ " not seen within 120 seconds
+# 24 RECOVER
+# 25 DCL_INTERRUPT
+# 25.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 25.2 SYNC "<NUL>$ " TIMEOUT 60
+# 26 DCL "STOP"
+# 26.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 27 END RECOVER
+# 295.4 END CASE C12 recovered
+# 296 CMD_CASE C13 "LIBRARY/INSERT/REPLACE D211NOLIB D211.OBJ" "LIBRARY's /INSERT and /REPLACE"
+# 296.1 CASE C13 "LIBRARY's /INSERT and /REPLACE"
+# 296.2 DCL "LIBRARY/INSERT/REPLACE D211NOLIB D211.OBJ" TIMEOUT 120
+# 296.2.1 TYPE "LIBRARY/INSERT/REPLACE D211NOLIB D211.OBJ"
+| LIBRARY/INSERT/REPLACE D211NOLIB D211.OBJ
+| <CR>%LIBRAR-F-OPENIN, error opening DUA1:[DCL211]D211NOLIB.OLB; as input
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 296.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 296.3 DCL "ST"
+# 296.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X1086109C"
+: <CR><NUL>$<SP>
+# 296.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 296.4 END CASE C13 passed
+# 297 CMD_CASE C14 "OPEN/WRITE/APPEND D211OF D211OF.TMP" "OPEN's /WRITE and /APPEND"
+# 297.1 CASE C14 "OPEN's /WRITE and /APPEND"
+# 297.2 DCL "OPEN/WRITE/APPEND D211OF D211OF.TMP" TIMEOUT 120
+# 297.2.1 TYPE "OPEN/WRITE/APPEND D211OF D211OF.TMP"
+| OPEN/WRITE/APPEND D211OF D211OF.TMP
+| <CR>%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+|  \WRITE\
+: <CR><NUL>$<SP>
+# 297.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 297.3 DCL "ST"
+# 297.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038258"
+: <CR><NUL>$<SP>
+# 297.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 297.4 END CASE C14 passed
+# 298 CMD_CASE C15 "SET ENTRY 99999/HOLD/RELEASE" "SET ENTRY's /HOLD and /RELEASE"
+# 298.1 CASE C15 "SET ENTRY's /HOLD and /RELEASE"
+# 298.2 DCL "SET ENTRY 99999/HOLD/RELEASE" TIMEOUT 120
+# 298.2.1 TYPE "SET ENTRY 99999/HOLD/RELEASE"
+| SET ENTRY 99999/HOLD/RELEASE
+| <CR>%JBC-E-NOSUCHJOB, no such job
+: <CR><NUL>$<SP>
+# 298.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 298.3 DCL "ST"
+# 298.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10048042"
+: <CR><NUL>$<SP>
+# 298.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 298.4 END CASE C15 passed
+# 299 CMD_CASE C16 "BACKUP/LIST/FULL/BRIEF D211NOSAVE.BCK/SAVE_SET" "BACKUP's /FULL and /BRIEF"
+# 299.1 CASE C16 "BACKUP's /FULL and /BRIEF"
+# 299.2 DCL "BACKUP/LIST/FULL/BRIEF D211NOSAVE.BCK/SAVE_SET" TIMEOUT 120
+# 299.2.1 TYPE "BACKUP/LIST/FULL/BRIEF D211NOSAVE.BCK/SAVE_SET"
+| BACKUP/LIST/FULL/BRIEF D211NOSAVE.BCK/SAVE_SET
+| <CR>Listing of save set(s)
+|
+| %BACKUP-F-OPENIN, error opening DUA1:[DCL211]D211NOSAVE.BCK; as input
+| -RMS-E-FNF, file not found
+: <CR><NUL>$<SP>
+# 299.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 299.3 DCL "ST"
+# 299.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10A3800C"
+: <CR><NUL>$<SP>
+# 299.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 299.4 END CASE C16 passed
+# 300 CMD_CASE C17 "STOP/QUEUE/NEXT/RESET D211NOQUEUE" "STOP/QUEUE's /NEXT and /RESET"
+# 300.1 CASE C17 "STOP/QUEUE's /NEXT and /RESET"
+# 300.2 DCL "STOP/QUEUE/NEXT/RESET D211NOQUEUE" TIMEOUT 120
+# 300.2.1 TYPE "STOP/QUEUE/NEXT/RESET D211NOQUEUE"
+| STOP/QUEUE/NEXT/RESET D211NOQUEUE
+| <CR>%DCL-W-CONFLICT, illegal combination of command elements - check documentation
+|  \NEXT\
+: <CR><NUL>$<SP>
+# 300.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 300.3 DCL "ST"
+# 300.3.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038258"
+: <CR><NUL>$<SP>
+# 300.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 300.4 END CASE C17 passed
+# 301 CASE C99 "what the refused commands left"
+# 302 DCL "SHOW LOGICAL D211LNM"
+# 302.1 TYPE "SHOW LOGICAL D211LNM"
+| SHOW LOGICAL D211LNM
+| <CR>   "D211LNM" = "D211VALUE" (LNM$PROCESS_TABLE)
+: <CR><NUL>$<SP>
+# 302.2 SYNC "<NUL>$ " TIMEOUT 60
+# 303 DCL "IF F$TRNLNM(""D211LNM"",""LNM$PROCESS"") .NES. """" THEN DEASSIGN/PROCESS D211LNM"
+# 303.1 TYPE "IF F$TRNLNM(""D211LNM"",""LNM$PROCESS"") .NES. """" THEN DEASSIGN/PROCESS D211LNM"
+| IF F$TRNLNM("D211LNM","LNM$PROCESS") .NES. "" THEN DEASSIGN/PROCESS D211LNM
+: <CR><NUL>$<SP>
+# 303.2 SYNC "<NUL>$ " TIMEOUT 60
+# 304 DCL "IF F$TRNLNM(""D211LNM"",""LNM$JOB"") .NES. """" THEN DEASSIGN/JOB D211LNM"
+# 304.1 TYPE "IF F$TRNLNM(""D211LNM"",""LNM$JOB"") .NES. """" THEN DEASSIGN/JOB D211LNM"
+| IF F$TRNLNM("D211LNM","LNM$JOB") .NES. "" THEN DEASSIGN/JOB D211LNM
+: <CR><NUL>$<SP>
+# 304.2 SYNC "<NUL>$ " TIMEOUT 60
+# 305 DCL "IF F$TRNLNM(""D211OF"") .NES. """" THEN CLOSE D211OF"
+# 305.1 TYPE "IF F$TRNLNM(""D211OF"") .NES. """" THEN CLOSE D211OF"
+| IF F$TRNLNM("D211OF") .NES. "" THEN CLOSE D211OF
+: <CR><NUL>$<SP>
+# 305.2 SYNC "<NUL>$ " TIMEOUT 60
+# 306 DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+# 306.1 TYPE "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:"
+| IF F$GETDVI("DUA2:","MNT") THEN DISMOUNT/NOUNLOAD DUA2:
+: <CR><NUL>$<SP>
+# 306.2 SYNC "<NUL>$ " TIMEOUT 120
+# 307 END CASE C99 passed
+# 311 CASE Y01 "Ctrl/Y at a procedure's image, then STOP"
+# 312 TYPE "@D211Y"
+| @D211Y
+| <CR>$ ! D211Y.COM - Phase 211's DCL probe (README.md): a procedure that a
+| $ ! Ctrl/Y interrupts. A command fails first, so that $STATUS is not a
+| $ ! success when the key is typed.
+| $ !
+| $ !   @D211Y          runs an image that never ends
+| $ !   @D211Y WAIT     waits a minute with no image
+| $ SET NOON
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ IF P1 .EQS. "WAIT" THEN GOTO NOIMAGE
+| $ D2 L
+: LOOPING
+# 313 WAIT "LOOPING" TIMEOUT 120
+: <CR>
+# 314 SLEEP 2
+# 315 DCL_INTERRUPT
+# 315.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 315.2 SYNC "<NUL>$ " TIMEOUT 60
+# 316 DCL "ST"
+# 316.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00038090"
+: <CR><NUL>$<SP>
+# 316.2 SYNC "<NUL>$ " TIMEOUT 60
+# 317 DCL "STOP"
+# 317.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 317.2 SYNC "<NUL>$ " TIMEOUT 60
+# 318 DCL "ST"
+# 318.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 318.2 SYNC "<NUL>$ " TIMEOUT 60
+# 319 END CASE Y01 passed
+# 320 CASE Y02 "Ctrl/Y at a procedure's image, then EXIT"
+# 321 TYPE "@D211Y"
+| @D211Y
+| <CR>$ ! D211Y.COM - Phase 211's DCL probe (README.md): a procedure that a
+| $ ! Ctrl/Y interrupts. A command fails first, so that $STATUS is not a
+| $ ! success when the key is typed.
+| $ !
+| $ !   @D211Y          runs an image that never ends
+| $ !   @D211Y WAIT     waits a minute with no image
+| $ SET NOON
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ IF P1 .EQS. "WAIT" THEN GOTO NOIMAGE
+| $ D2 L
+: LOOPING
+# 322 WAIT "LOOPING" TIMEOUT 120
+: <CR>
+# 323 SLEEP 2
+# 324 DCL_INTERRUPT
+# 324.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 324.2 SYNC "<NUL>$ " TIMEOUT 60
+# 325 DCL "EXIT"
+# 325.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 325.2 SYNC "<NUL>$ " TIMEOUT 60
+# 326 DCL "ST"
+# 326.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10038090"
+: <CR><NUL>$<SP>
+# 326.2 SYNC "<NUL>$ " TIMEOUT 60
+# 327 END CASE Y02 passed
+# 328 CASE Y03 "Ctrl/Y, CONTINUE, Ctrl/Y, STOP"
+# 329 TYPE "@D211Y"
+| @D211Y
+| <CR>$ ! D211Y.COM - Phase 211's DCL probe (README.md): a procedure that a
+| $ ! Ctrl/Y interrupts. A command fails first, so that $STATUS is not a
+| $ ! success when the key is typed.
+| $ !
+| $ !   @D211Y          runs an image that never ends
+| $ !   @D211Y WAIT     waits a minute with no image
+| $ SET NOON
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ IF P1 .EQS. "WAIT" THEN GOTO NOIMAGE
+| $ D2 L
+: LOOPING
+# 330 WAIT "LOOPING" TIMEOUT 120
+: <CR>
+# 331 SLEEP 2
+# 332 DCL_INTERRUPT
+# 332.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 332.2 SYNC "<NUL>$ " TIMEOUT 60
+# 333 TYPE "CONTINUE"
+: CONTINUE
+# 334 SLEEP 2
+|
+# 335 DCL_INTERRUPT
+# 335.1 KEY CTRL/Y
+: <CR>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 335.2 SYNC "<NUL>$ " TIMEOUT 60
+# 336 DCL "STOP"
+# 336.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 336.2 SYNC "<NUL>$ " TIMEOUT 60
+# 337 DCL "ST"
+# 337.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"
+: <CR><NUL>$<SP>
+# 337.2 SYNC "<NUL>$ " TIMEOUT 60
+# 338 END CASE Y03 passed
+# 339 CASE Y04 "Ctrl/Y at a procedure's WAIT, with no image, then STOP"
+# 340 TYPE "@D211Y WAIT"
+| @D211Y WAIT
+| <CR>$ ! D211Y.COM - Phase 211's DCL probe (README.md): a procedure that a
+| $ ! Ctrl/Y interrupts. A command fails first, so that $STATUS is not a
+| $ ! success when the key is typed.
+| $ !
+| $ !   @D211Y          runs an image that never ends
+| $ !   @D211Y WAIT     waits a minute with no image
+| $ SET NOON
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ IF P1 .EQS. "WAIT" THEN GOTO NOIMAGE
+| $NOIMAGE:
+: $ WRITE SYS$OUTPUT "WAITING
+# 341 WAIT "WAITING" TIMEOUT 120
+: "
+# 342 SLEEP 2
+|
+| WAITING
+: $ WAIT 00:01:00<CR>
+# 343 DCL_INTERRUPT
+# 343.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 343.2 SYNC "<NUL>$ " TIMEOUT 60
+# 344 DCL "ST"
+# 344.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00010001"
+: <CR><NUL>$<SP>
+# 344.2 SYNC "<NUL>$ " TIMEOUT 60
+# 345 DCL "STOP"
+# 345.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 345.2 SYNC "<NUL>$ " TIMEOUT 60
+# 346 DCL "ST"
+# 346.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00010001"
+: <CR><NUL>$<SP>
+# 346.2 SYNC "<NUL>$ " TIMEOUT 60
+# 347 END CASE Y04 passed
+# 348 CASE Y05 "Ctrl/Y at a procedure's WAIT, then EXIT"
+# 349 TYPE "@D211Y WAIT"
+| @D211Y WAIT
+| <CR>$ ! D211Y.COM - Phase 211's DCL probe (README.md): a procedure that a
+| $ ! Ctrl/Y interrupts. A command fails first, so that $STATUS is not a
+| $ ! success when the key is typed.
+| $ !
+| $ !   @D211Y          runs an image that never ends
+| $ !   @D211Y WAIT     waits a minute with no image
+| $ SET NOON
+| $ D211NOSUCHVERB
+| %DCL-W-IVVERB, unrecognized command verb - check validity and spelling
+|  \D211NOSUCHVERB\
+| $ IF P1 .EQS. "WAIT" THEN GOTO NOIMAGE
+| $NOIMAGE:
+: $ WRITE SYS$OUTPUT "WAITING
+# 350 WAIT "WAITING" TIMEOUT 120
+: "
+# 351 SLEEP 2
+|
+| WAITING
+: $ WAIT 00:01:00<CR>
+# 352 DCL_INTERRUPT
+# 352.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 352.2 SYNC "<NUL>$ " TIMEOUT 60
+# 353 DCL "EXIT"
+# 353.1 TYPE "EXIT"
+| EXIT
+: <CR><NUL>$<SP>
+# 353.2 SYNC "<NUL>$ " TIMEOUT 60
+# 354 DCL "ST"
+# 354.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10010001"
+: <CR><NUL>$<SP>
+# 354.2 SYNC "<NUL>$ " TIMEOUT 60
+# 355 END CASE Y05 passed
+# 358 CASE D01 "Ctrl/C at the debugger's GO, then EXIT"
+# 359 TYPE "D2D L"
+| D2D L
+|
+|          OpenVMS VAX DEBUG Version V7.1-000
+|
+| %DEBUG-I-INITIAL, Language: MACRO, Module: D211
+| <ESC>)0<ESC>=
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 360 WAIT "DBG> " TIMEOUT 120
+# 361 TYPE "GO"
+| GO
+: <CR>LOOPING
+# 362 WAIT "LOOPING" TIMEOUT 60
+# 363 SLEEP 2
+: <CR>
+# 364 KEY CTRL/C
+: <LF>
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 365 WAIT "DBG> " TIMEOUT 60
+# 366 TYPE "EXIT"
+| EXIT
+: <ESC>><CR><NUL>$<SP>
+# 367 SYNC "<NUL>$ " TIMEOUT 60
+# 368 DCL "ST"
+# 368.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10028009"
+: <CR><NUL>$<SP>
+# 368.2 SYNC "<NUL>$ " TIMEOUT 60
+# 369 END CASE D01 passed
+# 370 CASE D02 "Ctrl/Y at the debugger's GO, then EXIT"
+# 371 TYPE "D2D L"
+| D2D L
+|
+|          OpenVMS VAX DEBUG Version V7.1-000
+|
+| %DEBUG-I-INITIAL, Language: MACRO, Module: D211
+| <ESC>)0<ESC>=
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 372 WAIT "DBG> " TIMEOUT 120
+# 373 TYPE "GO"
+| GO
+: <CR>LOOPING
+# 374 WAIT "LOOPING" TIMEOUT 60
+# 375 SLEEP 2
+: <CR>
+# 376 DCL_INTERRUPT
+# 376.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 376.2 SYNC "<NUL>$ " TIMEOUT 60
+# 377 DCL "EXIT"
+# 377.1 TYPE "EXIT"
+| EXIT
+| <CR>%DEBUG-I-EXITSTATUS, is '%SYSTEM-W-CLIFRCEXT, CLI forced exit'
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 377.2 SYNC "<NUL>$ " TIMEOUT 60
+# FAILED at line 377.2: "<NUL>$ " not seen within 60 seconds
+# 24 RECOVER
+# 25 DCL_INTERRUPT
+# 25.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 25.2 SYNC "<NUL>$ " TIMEOUT 60
+# 26 DCL "STOP"
+# 26.1 TYPE "STOP"
+| STOP
+| <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+: <NUL>$<SP>
+# 26.2 SYNC "<NUL>$ " TIMEOUT 60
+# 27 END RECOVER
+# 379 END CASE D02 recovered
+# 380 CASE D03 "Ctrl/Y at the debugger's GO, then STOP"
+# 381 TYPE "D2D L"
+| D2D L
+| <ESC>>
+|          OpenVMS VAX DEBUG Version V7.1-000
+|
+| %DEBUG-I-INITIAL, Language: MACRO, Module: D211
+| <ESC>)0<ESC>=
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 382 WAIT "DBG> " TIMEOUT 120
+# 383 TYPE "GO"
+| GO
+: <CR>LOOPING
+# 384 WAIT "LOOPING" TIMEOUT 60
+: <CR>
+# 385 SLEEP 2
+# 386 DCL_INTERRUPT
+# 386.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 386.2 SYNC "<NUL>$ " TIMEOUT 60
+# 387 DCL "STOP"
+# 387.1 TYPE "STOP"
+| STOP
+: <CR><NUL>$<SP>
+# 387.2 SYNC "<NUL>$ " TIMEOUT 60
+# 388 DCL "ST"
+# 388.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X00000001"<CR><ESC>>
+: <NUL>$<SP>
+# 388.2 SYNC "<NUL>$ " TIMEOUT 60
+# 389 END CASE D03 passed
+# 390 CASE D04 "Ctrl/Y at the debugger's GO, DEBUG, then EXIT"
+# 391 TYPE "D2D L"
+| D2D L
+|
+|          OpenVMS VAX DEBUG Version V7.1-000
+|
+| %DEBUG-I-INITIAL, Language: MACRO, Module: D211
+| <ESC>)0<ESC>=
+: <NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 392 WAIT "DBG> " TIMEOUT 120
+# 393 TYPE "GO"
+| GO
+: <CR>LOOPING
+# 394 WAIT "LOOPING" TIMEOUT 60
+: <CR>
+# 395 SLEEP 2
+# 396 DCL_INTERRUPT
+# 396.1 KEY CTRL/Y
+: <LF>
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# 396.2 SYNC "<NUL>$ " TIMEOUT 60
+# 397 TYPE "DEBUG"
+| DEBUG
+: <CR><NUL><NUL><NUL><NUL><NUL><NUL><NUL><NUL>DBG><SP>
+# 398 WAIT "DBG> " TIMEOUT 60
+# 399 TYPE "EXIT"
+| EXIT
+: <ESC>><CR><NUL>$<SP>
+# 400 SYNC "<NUL>$ " TIMEOUT 60
+# 401 DCL "ST"
+# 401.1 TYPE "ST"
+| ST
+| <CR>  $STATUS == "%X10028009"
+: <CR><NUL>$<SP>
+# 401.2 SYNC "<NUL>$ " TIMEOUT 60
+# 402 END CASE D04 passed
+# 404 CASE Z99 "the end: the session goes on, the disks unloaded"
+# 405 DCL "SHOW DEFAULT"
+# 405.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[DCL211]
+: <CR><NUL>$<SP>
+# 405.2 SYNC "<NUL>$ " TIMEOUT 60
+# 406 DCL "SHOW TIME"
+# 406.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 20:44:46
+: <CR><NUL>$<SP>
+# 406.2 SYNC "<NUL>$ " TIMEOUT 60
+# 407 DCL "SHOW DEVICE DUA2:"
+# 407.1 TYPE "SHOW DEVICE DUA2:"
+| SHOW DEVICE DUA2:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA2:            Online               0
+: <CR><NUL>$<SP>
+# 407.2 SYNC "<NUL>$ " TIMEOUT 60
+# 408 DCL "SHOW DEVICE DUA3:"
+# 408.1 TYPE "SHOW DEVICE DUA3:"
+| SHOW DEVICE DUA3:
+|
+| Device                  Device           Error    Volume         Free  Trans Mnt
+|  Name                   Status           Count     Label        Blocks Count Cnt
+| SIMVAX$DUA3:            Online               0
+: <CR><NUL>$<SP>
+# 408.2 SYNC "<NUL>$ " TIMEOUT 60
+# 409 DISK_UNLOAD 2
+# 409.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 409.2 WAIT "sim> " TIMEOUT 30
+# 409.3 TYPE "DETACH RQ2"
+| DETACH RQ2
+: sim><SP>
+# 409.4 WAIT "sim> " TIMEOUT 30
+# 409.5 TYPE "CONTINUE"
+| CONTINUE
+# 409.6 SYNC QUIET 1
+# 410 DISK_UNLOAD 3
+# 410.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 410.2 WAIT "sim> " TIMEOUT 30
+# 410.3 TYPE "DETACH RQ3"
+| DETACH RQ3
+: sim><SP>
+# 410.4 WAIT "sim> " TIMEOUT 30
+# 410.5 TYPE "CONTINUE"
+| CONTINUE
+# 410.6 SYNC QUIET 1
+# 411 END CASE Z99 passed
+# dcl211.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# dcl211.probe:6 PROBE_DONE
+# dcl211.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# dcl211.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# dcl211.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# dcl211.probe:6.2.2 WHEN "<NUL>$ "
+# dcl211.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_
+# dcl211.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+| DIR
+: <CR><NUL>$<SP>
+# dcl211.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# dcl211.probe:6.4.2 WHEN "<NUL>$ "
+# dcl211.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# dcl211.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# dcl211.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# dcl211.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# dcl211.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# dcl211.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   20:44:59<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:45:03.18  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               28-DEC-2026 20:45:03.18
+| PID:                      00000217       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:45:03.69  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+|  - use console to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/dcl211/dcl211.probe ended, 2 failures
+# 72 cases: 70 passed, 2 recovered

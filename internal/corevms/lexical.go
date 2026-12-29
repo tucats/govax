@@ -117,19 +117,16 @@ func (n RightsNames) IdentifierName(id uint32) (string, bool) { return n.Env.Ide
 // DeviceScan returns the names of the devices whose names match pattern,
 // as $DEVICE_SCAN finds them for F$DEVICE: each written with the node's
 // name, "_GOVAX$DUA0:", in SHOW DEVICE's order (by class, then name and
-// unit number, DUA2 before DUA10). pattern may have
-// "*" and "%" wildcards ("" is "*"); a leading "_", a node name before a
-// "$", and a trailing ":" are left out of it, so "DUA*" and "_DUA*:"
-// alike match DUA0. With class, only devices of that class (DC$_) are
-// found, and with devType too, only devices of that type (DT$_).
+// unit number, DUA2 before DUA10). pattern may have "*" and "%"
+// wildcards ("" is "*"), and is compared with the whole name as it is
+// returned, the underscore, the node, and the colon too: the System
+// Services manual says "the most complete device name", the DCL
+// Dictionary's example is "*0:", and VMS 7.1's F$DEVICE("OPA0:") found
+// no device (testdata/dcl211's X04). With class, only devices of that
+// class (DC$_) are found, and with devType too, only devices of that
+// type (DT$_).
 func (env *Environment) DeviceScan(pattern string, class, devType uint32, byClass, byType bool) []string {
 	pattern = strings.ToUpper(strings.TrimSpace(pattern))
-	pattern = strings.TrimSuffix(strings.TrimPrefix(pattern, "_"), ":")
-
-	if _, device, ok := strings.Cut(pattern, "$"); ok {
-		pattern = device
-	}
-
 	if pattern == "" {
 		pattern = "*"
 	}
@@ -137,12 +134,14 @@ func (env *Environment) DeviceScan(pattern string, class, devType uint32, byClas
 	var names []string
 
 	for _, d := range env.Devices.Sorted() {
+		name := nodeDeviceName(env, d)
+
 		switch {
-		case !lnm.Match(pattern, d.Name):
+		case !lnm.Match(pattern, name):
 		case byClass && uint32(d.DevClass) != class:
 		case byType && d.DevType != devType:
 		default:
-			names = append(names, nodeDeviceName(env, d))
+			names = append(names, name)
 		}
 	}
 

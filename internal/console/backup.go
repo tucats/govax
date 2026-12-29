@@ -38,7 +38,7 @@ func backupCommand(r *dcl.Result, line string) (dclcmd.BackupCommand, error) {
 		List:        r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
 		ListFile:    r.String("LIST"),
 		Full:        r.Present("FULL") && !r.Negated("FULL"),
-		Brief:       r.Present("BRIEF") && !r.Negated("BRIEF"),
+		Brief:       r.Present("BRIEF") && !r.Negated("BRIEF") && !(r.Present("FULL") && !r.Negated("FULL")),
 		Log:         r.Present("LOG") && !r.Negated("LOG"),
 		Compare:     r.Present("COMPARE") && !r.Negated("COMPARE"),
 		Record:      r.Present("RECORD") && !r.Negated("RECORD"),

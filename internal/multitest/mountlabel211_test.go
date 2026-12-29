@@ -14,22 +14,27 @@ import (
 const mountSameLabel = "%MOUNT-F-VOLALRMNT, another volume of same label already mounted"
 
 // TestMountSameLabel211: a disk's label is unique within a domain
-// (docs/planning/PHASE-211 - deviations round.md, subtask 8; the DCL
-// Dictionary's MOUNT, "Parameters"). Seven RAM disks, each given the
-// label TWIN by its first mount:
+// (docs/planning/PHASE-211 - deviations round.md, subtasks 8 and 15; the
+// DCL Dictionary's MOUNT, "Parameters"), by the rules that VMS 7.1
+// showed with two disks of one label (testdata/dcl211's V cases). Seven
+// RAM disks, each given its label by its first mount:
 //
-//   - The operator's second /SYSTEM volume of the label is refused, and
-//     its second /GROUP volume; a /GROUP volume beside a /SYSTEM one is
-//     another domain, and mounts.
-//   - DAVE, of another group, mounts a /GROUP volume of the label:
-//     each group is a domain.
-//   - ALICE's /SHARE volume of the label mounts, and two private ones:
-//     a private volume is in no domain.
-//   - BOB's /SHARE volume of the label on another device is refused,
-//     the shared volumes being one domain (govax's choice, unconfirmed),
-//     and his MOUNT/SHARE of ALICE's joins it as before.
-//   - A device whose mount was refused holds no volume, and mounts
-//     under another label.
+//   - The system volumes and the group volumes are one domain. With
+//     TWIN mounted /SYSTEM, the operator's second /SYSTEM volume of the
+//     label is refused, and a /GROUP volume of it, on another drive and
+//     on the system volume's own. With PAIR mounted /GROUP, a /SYSTEM
+//     volume of that label is refused, and a second /GROUP one.
+//   - DAVE, of another group, mounts a /GROUP volume of PAIR: two group
+//     volumes clash only within one group. His /GROUP volume of TWIN is
+//     refused, since the system has that label.
+//   - A drive whose mount was refused holds no volume, and mounts under
+//     another label.
+//   - ALICE's MOUNT/SHARE of TWIN, naming an empty drive, joins the
+//     system volume: the drive she named stays empty and the system
+//     volume's mount count goes up. Her two private volumes of the label
+//     mount: a private volume is in no domain.
+//   - BOB's MOUNT/SHARE of TWIN joins the system volume too, and his
+//     private volume of the label mounts.
 func TestMountSameLabel211(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -49,7 +54,8 @@ func TestMountSameLabel211(t *testing.T) {
 	}
 
 	op.Type("MOUNT/SYSTEM MDA1: TWIN", "MOUNT/SYSTEM MDA2: TWIN", "SHOW SYMBOL $STATUS",
-		"MOUNT/GROUP MDA2: TWIN", "MOUNT/GROUP MDA3: TWIN", "MOUNT/SYSTEM MDA3: OTHER")
+		"MOUNT/GROUP MDA2: TWIN", "MOUNT/GROUP MDA1: TWIN",
+		"MOUNT/GROUP MDA2: PAIR", "MOUNT/SYSTEM MDA3: PAIR", "MOUNT/GROUP MDA3: PAIR", "MOUNT/SYSTEM MDA3: OTHER")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, op.Transcript())
@@ -59,8 +65,11 @@ func TestMountSameLabel211(t *testing.T) {
 		[2]string{"MOUNT/SYSTEM MDA1: TWIN", ""},
 		[2]string{"MOUNT/SYSTEM MDA2: TWIN", mountSameLabel},
 		[2]string{"SHOW SYMBOL $STATUS", `"%X107280B4"`},
-		[2]string{"MOUNT/GROUP MDA2: TWIN", ""},
-		[2]string{"MOUNT/GROUP MDA3: TWIN", mountSameLabel},
+		[2]string{"MOUNT/GROUP MDA2: TWIN", mountSameLabel},
+		[2]string{"MOUNT/GROUP MDA1: TWIN", mountSameLabel},
+		[2]string{"MOUNT/GROUP MDA2: PAIR", ""},
+		[2]string{"MOUNT/SYSTEM MDA3: PAIR", mountSameLabel},
+		[2]string{"MOUNT/GROUP MDA3: PAIR", mountSameLabel},
 		[2]string{"MOUNT/SYSTEM MDA3: OTHER", ""})
 
 	d, err := s.Login("DAVE")
@@ -70,13 +79,15 @@ func TestMountSameLabel211(t *testing.T) {
 
 	// A login's privileges are the account's defaults: DAVE turns on
 	// the one he is authorized.
-	d.Type("SET PROCESS/PRIVILEGES=GRPNAM", "MOUNT/GROUP MDA4: TWIN")
+	d.Type("SET PROCESS/PRIVILEGES=GRPNAM", "MOUNT/GROUP MDA4: PAIR", "MOUNT/GROUP MDA5: TWIN")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, d.Transcript())
 	}
 
-	wantAfter(t, "DAVE", d.Transcript(), [2]string{"MOUNT/GROUP MDA4: TWIN", ""})
+	wantAfter(t, "DAVE", d.Transcript(),
+		[2]string{"MOUNT/GROUP MDA4: PAIR", ""},
+		[2]string{"MOUNT/GROUP MDA5: TWIN", mountSameLabel})
 
 	a, err := s.Login("ALICE")
 	if err != nil {
@@ -94,7 +105,12 @@ func TestMountSameLabel211(t *testing.T) {
 		[2]string{"MOUNT MDA6: TWIN", ""},
 		[2]string{"MOUNT MDA7: TWIN", ""})
 
-	// ALICE's private volumes go, to leave BOB a device with no volume.
+	if n := ownership(t, s, "MDA1").MountCount(); n != 2 {
+		t.Errorf("the system volume's mount count is %d after ALICE's MOUNT/SHARE, want 2", n)
+	}
+
+	// ALICE's second private volume goes, to leave BOB a drive with no
+	// volume.
 	a.Type("DISMOUNT MDA7:")
 
 	if err := s.Run(); err != nil {
@@ -106,22 +122,29 @@ func TestMountSameLabel211(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	b.Type("MOUNT/SHARE MDA7: TWIN", "MOUNT/SHARE MDA5: TWIN", "MOUNT MDA7: TWIN")
+	b.Type("MOUNT/SHARE MDA7: TWIN", "MOUNT MDA7: TWIN")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, b.Transcript())
 	}
 
 	wantAfter(t, "BOB", b.Transcript(),
-		[2]string{"MOUNT/SHARE MDA7: TWIN", mountSameLabel},
-		[2]string{"MOUNT/SHARE MDA5: TWIN", ""},
+		[2]string{"MOUNT/SHARE MDA7: TWIN", ""},
 		[2]string{"MOUNT MDA7: TWIN", ""})
 
+	if n := ownership(t, s, "MDA1").MountCount(); n != 3 {
+		t.Errorf("the system volume's mount count is %d after BOB's MOUNT/SHARE, want 3", n)
+	}
+
 	for device, want := range map[string]string{
-		"MDA1": "SYSTEM", "MDA2": "GROUP", "MDA3": "SYSTEM", "MDA4": "GROUP", "MDA5": "SHARE", "MDA6": "PRIVATE", "MDA7": "PRIVATE",
+		"MDA1": "SYSTEM", "MDA2": "GROUP", "MDA3": "SYSTEM", "MDA4": "GROUP", "MDA6": "PRIVATE", "MDA7": "PRIVATE",
 	} {
 		if o := ownership(t, s, device); o.Kind.String() != want {
 			t.Errorf("%s is a %s volume, want %s", device, o.Kind, want)
 		}
+	}
+
+	if o, mounted := s.C.RTL.Mounts.Ownership("MDA5"); mounted {
+		t.Errorf("MDA5, which MOUNT/SHARE named, holds a %s volume, want none", o.Kind)
 	}
 }

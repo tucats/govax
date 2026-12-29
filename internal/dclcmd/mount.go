@@ -190,6 +190,21 @@ func (c *Context) defineVolumeName(device string) {
 	}
 }
 
+// defineJobVolumeName defines DISK$label, for the volume on device, in
+// the caller's job's table: a MOUNT/SHARE that joins the volume
+// (joinShared).
+func (c *Context) defineJobVolumeName(device string) {
+	table := c.Logicals.JobTableName
+	if table == "" {
+		return
+	}
+
+	if name, ok := c.volumeLogicalName(device); ok {
+		eqv := []lnm.Equivalence{{Value: "_" + device + ":", Attrs: lnm.AttrConcealed | lnm.AttrTerminal}}
+		_, _ = c.Logicals.Define(table, name, volumeNameMode(table), 0, eqv)
+	}
+}
+
 // volumeNameMode is the access mode of a DISK$label name in table:
 // executive in the system table, supervisor in a job's or group's, as
 // VMS 7.1's MOUNT defined them (testdata/vol148's M01, M11, M12).
@@ -454,9 +469,13 @@ func (c *Context) mountCommand(req MountRequest) error {
 		if joined, err := c.joinShared(physical, name, req.LogicalName, q.Log); joined {
 			return err
 		}
+
+		if joined, err := c.joinSharedLabel(physical, label, req.LogicalName, anyLabel, q.Log); joined {
+			return err
+		}
 	}
 
-	if err := c.mountRefusal(physical); err != nil {
+	if err := c.driveRefusal(physical, label, kind); err != nil {
 		return err
 	}
 
@@ -558,9 +577,13 @@ func (c *Context) mountDrive(physical, label, logical string, anyLabel bool, q M
 		if joined, err := c.joinShared(physical, label, logical, q.Log); joined {
 			return err
 		}
+
+		if joined, err := c.joinSharedLabel(physical, label, logical, anyLabel, q.Log); joined {
+			return err
+		}
 	}
 
-	if err := c.mountRefusal(physical); err != nil {
+	if err := c.driveRefusal(physical, label, kind); err != nil {
 		return err
 	}
 

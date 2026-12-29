@@ -213,6 +213,51 @@ func (c *Context) mountRefusal(physical string) error {
 	return nil
 }
 
+// driveRefusal is mountRefusal for a mount of kind that asks for label.
+// A /SYSTEM or /GROUP mount of a drive whose volume is a system or group
+// volume with that label is refused for the label, not for the drive:
+// VMS 7.1's MOUNT/GROUP of a group volume's own drive said VOLALRMNT
+// (testdata/dcl211's V12), where a private mount of a mounted drive says
+// DEVMOUNT (V04, and testdata/vol148's M04), and so does any mount of a
+// drive whose volume is marked for dismount (testdata/mnt193b's K01).
+func (c *Context) driveRefusal(physical, label string, kind rms.MountKind) error {
+	err := c.mountRefusal(physical)
+	if err == nil {
+		return nil
+	}
+
+	public := func(k rms.MountKind) bool { return k == rms.MountSystem || k == rms.MountGroup }
+
+	if o, mounted := c.Mounts.Ownership(physical); mounted && public(kind) && public(o.Kind) &&
+		!c.Mounts.MarkedForDismount(physical) && label != "" && c.namesVolume(physical, label) {
+		return mountFailure(vmserrors.MOUNT_VOLALRMNT)
+	}
+
+	return err
+}
+
+// joinSharedLabel is a MOUNT/SHARE of physical that asks for label, when
+// a shareable volume with that label is mounted on another drive: that
+// volume is the one that the command means, whatever the drive named
+// holds, and the caller's job joins it (joinShared). VMS 7.1's
+// MOUNT/SHARE DUA3: of the label of the shared volume on DUA2: said
+// "mounted on _DUA2:" and raised that volume's mount count, the pack in
+// DUA3: left alone (testdata/dcl211's V03; V10 for a group volume). It
+// reports false, doing nothing, when there is no such volume, or the
+// command names no label (/OVERRIDE=IDENTIFICATION, anyLabel).
+func (c *Context) joinSharedLabel(physical, label, logical string, anyLabel, log bool) (bool, error) {
+	if label == "" || anyLabel {
+		return false, nil
+	}
+
+	other, found := c.Mounts.ShareableLabel(label, physical)
+	if !found {
+		return false, nil
+	}
+
+	return c.joinShared(other, label, logical, log)
+}
+
 // mountOwnership is the Ownership a new volume of kind on physical is
 // mounted with: a group volume is the caller's group's; a shared one the
 // caller's job's; a private one its job's, owned by the master process,
@@ -284,9 +329,12 @@ func (c *Context) settleAllocation(physical string, o rms.Ownership) {
 // (J13). The other qualifiers are ignored, as the Dictionary says.
 // Joining opens no host file, so the host gate isn't asked.
 //
-// A shared volume's DISK$label name goes in the job's table, as its
-// first MOUNT put it. A system or group volume's is in the system or
-// group table already, and a join defines none (unconfirmed).
+// The volume's DISK$label name goes in the job's table, as a shared
+// volume's first MOUNT put it. A system or group volume's is in the
+// system or group table already, and the join defines the job's beside
+// it: VMS 7.1 showed both after MOUNT/SHARE of a group volume
+// (testdata/dcl211's V10). The job's name goes with the job's last mount
+// (leaveVolume).
 func (c *Context) joinShared(physical, label, logical string, log bool) (bool, error) {
 	o, mounted := c.Mounts.Ownership(physical)
 	if !mounted || o.Kind == rms.MountPrivate || c.RTL == nil {
@@ -307,9 +355,7 @@ func (c *Context) joinShared(physical, label, logical string, log bool) (bool, e
 		return true, mountFailure(vmserrors.MOUNT_DEVMOUNT)
 	}
 
-	if o.Kind == rms.MountShared {
-		c.defineVolumeName(physical)
-	}
+	c.defineJobVolumeName(physical)
 
 	// A logical name the join gives goes in the job's table, as a shared
 	// volume's DISK$label does (unconfirmed for a system or group

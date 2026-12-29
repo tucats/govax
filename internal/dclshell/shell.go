@@ -195,6 +195,11 @@ type Shell struct {
 	statusSet     bool
 	statusHandled bool
 
+	// ownStatus is the status of the last command itself, which a
+	// command that leaves $STATUS alone still has: SS$_NORMAL. RETURN
+	// gives it to $STATUS (dclcall.go).
+	ownStatus uint32
+
 	// endStatus is the status a procedure that ends now (EXIT with no
 	// status, or its end of file) ends with, and endStatusErr its error:
 	// $STATUS's, except after an /ERROR or /END_OF_FILE branch, which

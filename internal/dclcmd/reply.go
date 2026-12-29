@@ -1,6 +1,8 @@
 package dclcmd
 
 import (
+	"errors"
+
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -78,12 +80,38 @@ func (c *Context) Reply(opts ReplyOptions) error {
 		text = text[:maxReplyText]
 	}
 
-	return c.RTL.Reply(corevms.ReplyRequest{
+	err := c.RTL.Reply(corevms.ReplyRequest{
 		Text: text, All: opts.All, AllUsers: opts.Username && len(opts.Users) == 0,
 		Users: opts.Users, Terminals: opts.Terminals,
 		Bell: opts.Bell, Urgent: opts.Urgent, Shutdown: opts.Shutdown, Notify: opts.Notify,
 	})
+
+	if len(opts.Terminals) == 0 {
+		return err
+	}
+
+	// REPLY/TERMINAL's statuses are VMS 7.1's (testdata/dcl211's S03). A
+	// terminal that isn't there is REPLY's own message, so $STATUS is
+	// marked as shown (%X1000090C). A message that was sent leaves
+	// %X00050001, a success of OPCOM's facility, where REPLY's operator
+	// functions leave SS$_NORMAL (the probe's terminal was NLA0:; that a
+	// real terminal leaves the same is unconfirmed).
+	var cond vmserrors.ConditionError
+
+	switch {
+	case err == nil:
+		c.setStatus(replyTerminalSent)
+	case errors.As(err, &cond) && cond.Status&stsInhibitMsg == 0:
+		cond.Status |= stsInhibitMsg
+
+		return cond
+	}
+
+	return err
 }
+
+// replyTerminalSent is $STATUS after REPLY/TERMINAL sent its message.
+const replyTerminalSent = 0x00050001
 
 // replyOperator does REPLY's operator functions that opts asks for, and
 // reports whether it asked for any. A keyword of /ENABLE or /DISABLE

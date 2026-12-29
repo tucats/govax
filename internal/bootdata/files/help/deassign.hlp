@@ -54,7 +54,9 @@
 
 /PROCESS
 
-   Deletes from the process table, LNM$PROCESS (the default).
+   Deletes from the process table, LNM$PROCESS (the default).  If a
+   command specifies more than one of /PROCESS, /JOB, /GROUP, /SYSTEM,
+   and /TABLE, the last one counts.
 
 /SUPERVISOR_MODE
 

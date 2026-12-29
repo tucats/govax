@@ -238,7 +238,7 @@ func evaluateDCLExpression(text string, symbols *dclSymbolTable, c *Interpreter)
 			return dclValue{}, trailingDelimiter{value: v}
 		}
 
-		return dclValue{}, e.syntaxError()
+		return dclValue{}, e.noOperator()
 	}
 
 	return v, nil
@@ -276,6 +276,25 @@ func (e *dclExpression) rest() string {
 // syntaxError is CLI_EXPSYN, which DCL shows without a segment line.
 func (e *dclExpression) syntaxError() error {
 	return vmserrors.New(vmserrors.CLI_EXPSYN)
+}
+
+// noOperator is the fault of an expression that is followed by another
+// operand with no operator between them. DCL reads that operand before
+// it finds that the operator is missing, so a symbol there that isn't
+// defined is the fault it reports, CLI_UNDSYM; anything else is
+// CLI_EXPSYN. VMS 7.1 (testdata/dcl211's E01): "A" UNDEF1, 1 UNDEF1,
+// and DEFINED1 UNDEF1 are UNDSYM, and "A" "B", 1 2, and
+// DEFINED1 DEFINED1 are EXPSYN.
+func (e *dclExpression) noOperator() error {
+	e.skipBlanks()
+
+	if !e.atEnd() && isDCLSymbolStart(e.text[e.pos]) {
+		if _, err := e.operand(); err != nil {
+			return err
+		}
+	}
+
+	return e.syntaxError()
 }
 
 // peekOperator returns the binary operator at the place reached, if
@@ -508,7 +527,7 @@ func (e *dclExpression) operand() (dclValue, error) {
 		}
 
 		if e.skipBlanks(); e.pos >= len(e.text) || e.text[e.pos] != ')' {
-			return dclValue{}, e.syntaxError()
+			return dclValue{}, e.noOperator()
 		}
 
 		e.pos++

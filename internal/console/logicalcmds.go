@@ -147,20 +147,24 @@ func bindLogicalCommands(g *dcl.Grammar, c *Console) {
 }
 
 // logicalTableQualifier returns the table a DEFINE/ASSIGN/DEASSIGN
-// command names: /PROCESS, /JOB, /GROUP, /SYSTEM, or /TABLE= (the grammar
-// lets only one through), defaulting to the process table.
+// command names: /PROCESS, /JOB, /GROUP, /SYSTEM, or /TABLE=, defaulting
+// to the process table. A command may give several, and the last one
+// typed counts, as VMS 7.1's DCL took them (testdata/dcl211's C04 to C08:
+// DEFINE/PROCESS/JOB defined the name in the job table, DEFINE/JOB/PROCESS
+// and DEFINE/TABLE=LNM$JOB/PROCESS in the process table, and
+// DEASSIGN/PROCESS/JOB deassigned the job table's).
 func logicalTableQualifier(r *dcl.Result) string {
-	switch {
-	case r.Present("JOB"):
+	switch r.Last("PROCESS", "JOB", "GROUP", "SYSTEM", "TABLE") {
+	case "JOB":
 		return "LNM$JOB"
 
-	case r.Present("GROUP"):
+	case "GROUP":
 		return "LNM$GROUP"
 
-	case r.Present("SYSTEM"):
+	case "SYSTEM":
 		return "LNM$SYSTEM"
 
-	case r.Present("TABLE"):
+	case "TABLE":
 		return r.String("TABLE")
 
 	default:
@@ -170,12 +174,16 @@ func logicalTableQualifier(r *dcl.Result) string {
 
 // logicalModeQualifier returns the access mode /USER_MODE,
 // /SUPERVISOR_MODE, or /EXECUTIVE_MODE selects; supervisor by default.
+// Of several, the last one typed counts, as for the tables (VMS 7.1's
+// DEFINE/USER_MODE/SUPERVISOR_MODE superseded the supervisor-mode name,
+// the probe's C07). CREATE/NAME_TABLE, whose grammar lets one through,
+// reads its mode here too.
 func logicalModeQualifier(r *dcl.Result) lnm.Mode {
-	switch {
-	case r.Present("USER_MODE"):
+	switch r.Last("USER_MODE", "SUPERVISOR_MODE", "EXECUTIVE_MODE") {
+	case "USER_MODE":
 		return lnm.User
 
-	case r.Present("EXECUTIVE_MODE"):
+	case "EXECUTIVE_MODE":
 		return lnm.Executive
 
 	default:

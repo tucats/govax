@@ -23,7 +23,13 @@ func TestParseProcedureCommand(t *testing.T) {
 		{"setd/output=results.txt", "SETD", "RESULTS.TXT", nil},
 		{"setd/out=r a b", "SETD", "R", []string{"A", "B"}},
 		{"setd/output = r", "SETD", "R", nil},
-		{"setd /output=x", "SETD", "", []string{"/OUTPUT=X"}},
+		// /OUTPUT counts after a blank too (VMS 7.1, testdata/dcl211's
+		// P02), but not after the first parameter, and another
+		// qualifier after a blank is a parameter.
+		{"setd /output=x", "SETD", "X", nil},
+		{"setd /output=x p", "SETD", "X", []string{"P"}},
+		{"setd p /output=x", "SETD", "", []string{"P", "/OUTPUT=X"}},
+		{"setd /full", "SETD", "", []string{"/FULL"}},
 		{`data "Paul Cramer" 24 "(555) 111-1111"`, "DATA", "", []string{"Paul Cramer", "24", "(555) 111-1111"}},
 		{`data paul cramer`, "DATA", "", []string{"PAUL", "CRAMER"}},
 		{`data "" "Paul Cramer"`, "DATA", "", []string{"", "Paul Cramer"}},

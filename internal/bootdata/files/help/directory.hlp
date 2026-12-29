@@ -63,9 +63,8 @@
 
 /BRIEF
 
-   Lists only the file names, the default.  /BRIEF and /FULL are one
-   setting: the last one given counts, so DIRECTORY/BRIEF/FULL lists
-   everything.
+   Lists only the file names, the default.  /FULL overrides /BRIEF, in
+   either order.
 
 /BY_OWNER
 

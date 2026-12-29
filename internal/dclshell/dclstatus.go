@@ -177,10 +177,19 @@ func (c *Interpreter) statusText(v uint32) string {
 // completion", or "NONAME-E-NOMSG, Message number 00000002" for a value
 // the file doesn't have.
 func messageText(v uint32) string {
-	letter := [8]string{"W", "S", "E", "I", "F", "?", "?", "?"}[v&vmserrors.Severity]
+	facility, severity, ident, text := messageParts(v)
+
+	return facility + "-" + severity + "-" + ident + ", " + text
+}
+
+// messageParts is the four components of condition value v's message,
+// as $GETMSG returns them: the facility's name, the severity's letter,
+// the identification, and the text.
+func messageParts(v uint32) (facility, severity, ident, text string) {
+	severity = [8]string{"W", "S", "E", "I", "F", "?", "?", "?"}[v&vmserrors.Severity]
 
 	if m, ok := vmsdef.SystemMessage(v); ok {
-		return m.Facility + "-" + letter + "-" + m.Ident + ", " + m.Text
+		return m.Facility, severity, m.Ident, m.Text
 	}
 
 	facility, ok := vmsdef.FacilityName(v >> 16 & 0xFFF)
@@ -191,7 +200,7 @@ func messageText(v uint32) string {
 	// The number is the whole value, STS$M_INHIB_MSG and all: VMS 7.1's
 	// F$MESSAGE(%X106C8064) was "%DIFF-F-NOMSG, Message number 106C8064"
 	// (testdata/dif116's N03).
-	return fmt.Sprintf("%s-%s-NOMSG, Message number %08X", facility, letter, v)
+	return facility, severity, "NOMSG", fmt.Sprintf("Message number %08X", v)
 }
 
 // commandStatus is what the command being dispatched says about
@@ -270,6 +279,7 @@ func (c *Interpreter) statusOf(run func() error) error {
 	case cs.set:
 		c.setStatus(cs.value, cs.cause)
 		c.statusHandled = cs.handled
+		c.ownStatus = cs.value
 
 		// A branch is a success to the procedure: one that ends now
 		// ends with CLI$_NORMAL, whatever $STATUS holds (VMS 7.3's EXIT
@@ -280,8 +290,36 @@ func (c *Interpreter) statusOf(run func() error) error {
 		}
 	case err != nil:
 		c.setStatus(ConditionValue(err), err)
+		c.ownStatus = c.status
 	case !cs.keep:
 		c.setStatus(CLINormal, nil)
+		c.ownStatus = c.status
+	default:
+		// The command succeeded and left $STATUS alone.
+		c.ownStatus = ssNormal
+	}
+
+	return err
+}
+
+// DebuggerStatus runs one of the debugger's commands (run) at process 1,
+// and sets $STATUS if the command ended the session's image: the status
+// is that of the RUN command that began the session, which returned when
+// the session opened. EXIT with the image still running leaves
+// %X10028009, as VMS 7.1's did (testdata/dcl211's D01 and D04). A
+// command that ends no image leaves $STATUS alone.
+func (c *Interpreter) DebuggerStatus(run func() error) error {
+	saved := c.commandStatus
+	c.commandStatus = commandStatus{}
+
+	err := run()
+
+	cs := c.commandStatus
+	c.commandStatus = saved
+
+	if cs.set {
+		c.setStatus(cs.value, cs.cause)
+		c.ownStatus = cs.value
 	}
 
 	return err

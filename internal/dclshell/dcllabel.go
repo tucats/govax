@@ -113,9 +113,11 @@ func isDCLLabelChar(ch byte) bool {
 
 // takeLabel handles a label at the start of line, a command line DCL has
 // read from the current level: in a procedure it records where the label
-// is, and at the terminal it shows CLI$_NOLBLS. It returns the rest of
-// the line, the command to run; when there is none, the line leaves
-// $STATUS alone (a label isn't a command).
+// is, and at the terminal it shows CLI$_NOLBLS, with the label and its
+// colon as the segment (VMS 7.3, testdata/dcl50's "\L:\"; VMS 7.1,
+// testdata/dcl211's L20). It returns the rest of the line, the command
+// to run; when there is none, the line leaves $STATUS alone, at the
+// terminal too (a label isn't a command).
 func (c *Interpreter) takeLabel(line string) (string, error) {
 	label, rest, ok := splitLabel(line)
 	if !ok {
@@ -125,12 +127,11 @@ func (c *Interpreter) takeLabel(line string) (string, error) {
 	f := c.flow()
 
 	if f.source == nil {
-		err := vmserrors.New(vmserrors.CLI_NOLBLS)
-		if rest == "" {
-			return "", err
-		}
+		c.Printf("%%%s\n", vmserrors.NewSegment(vmserrors.CLI_NOLBLS, label+":").Error())
 
-		c.Printf("%%%s\n", err.Error())
+		if rest == "" {
+			c.keepStatus()
+		}
 
 		return rest, nil
 	}

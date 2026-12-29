@@ -1,13 +1,13 @@
 package rms
 
 import (
-	"strings"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 )
 
 // This file records how each volume was mounted and by whom
@@ -370,12 +370,22 @@ func (t *MountTable) SetOwner(device string, pid uint32) {
 //
 // The domains:
 //
-//   - the system volumes;
-//   - the group volumes of one UIC group, which is the Dictionary's
-//     example ("disks mounted by different members of the same group
-//     using the /GROUP qualifier must be unique");
-//   - the shared volumes, whichever jobs mounted them (unconfirmed:
-//     the Dictionary names no domain for /SHARE).
+//   - the system volumes and the group volumes together: VMS 7.1 refused
+//     a /GROUP mount of a label that a system volume had, and a /SYSTEM
+//     mount of one that a group volume had (testdata/dcl211's V07 and
+//     V08). Two group volumes clash only within one UIC group, which is
+//     the Dictionary's example ("disks mounted by different members of
+//     the same group using the /GROUP qualifier must be unique");
+//     whether a system volume clashes with another group's volume is
+//     unconfirmed, and here it does;
+//   - the shared volumes, whichever jobs mounted them. A MOUNT/SHARE of
+//     a label that a shareable volume has joins that volume instead
+//     (ShareableLabel), so this domain refuses only what can't join.
+//
+// A volume marked for dismount is in no domain either: it takes no new
+// mount, and its DISK$label name is gone (unconfirmed for a mount on
+// another drive; VMS 7.1's /SYSTEM mount of the marked volume's own
+// drive said DEVMOUNT, not VOLALRMNT, testdata/mnt193b's K01).
 //
 // A private volume is in no domain, and may have any label (unconfirmed
 // for two private volumes of one job; the Dictionary says only that a
@@ -393,12 +403,11 @@ func (t *MountTable) SameLabel(label string, o Ownership, except string) (string
 	var found []string
 
 	for key, entry := range t.mounts {
-		if key == skip || entry.Volume == nil || len(entry.Volume.Devices) == 0 {
+		if key == skip || entry.marked || entry.Volume == nil || len(entry.Volume.Devices) == 0 {
 			continue
 		}
 
-		have := entry.owner
-		if have.Kind != o.Kind || (o.Kind == MountGroup && have.Group != o.Group) {
+		if !sameLabelDomain(entry.owner, o) {
 			continue
 		}
 
@@ -413,6 +422,55 @@ func (t *MountTable) SameLabel(label string, o Ownership, except string) (string
 
 	// The first in name order, so that the answer doesn't depend on a
 	// map's order.
+	sort.Strings(found)
+
+	return found[0], true
+}
+
+// sameLabelDomain reports whether a volume mounted with ownership have
+// and a new mount of ownership o are in one domain of labels
+// (SameLabel).
+func sameLabelDomain(have, o Ownership) bool {
+	public := func(k MountKind) bool { return k == MountSystem || k == MountGroup }
+
+	switch {
+	case public(have.Kind) && public(o.Kind):
+		return have.Kind != MountGroup || o.Kind != MountGroup || have.Group == o.Group
+	case have.Kind == MountShared && o.Kind == MountShared:
+		return true
+	}
+
+	return false
+}
+
+// ShareableLabel finds a mounted volume that a MOUNT/SHARE of label
+// joins: a shared, group, or system volume with that label, on a device
+// other than except. VMS 7.1's MOUNT/SHARE DUA3: of a label that the
+// shared volume on DUA2: had said "mounted on _DUA2:" and raised that
+// volume's mount count, the pack in DUA3: left alone (testdata/dcl211's
+// V03, and V10 for a group volume). It returns the device, without a
+// colon, the first in name order.
+func (t *MountTable) ShareableLabel(label, except string) (string, bool) {
+	label = strings.TrimRight(label, " ")
+	skip := normalizeDeviceName(except)
+
+	var found []string
+
+	for key, entry := range t.mounts {
+		if key == skip || entry.marked || entry.Volume == nil || len(entry.Volume.Devices) == 0 ||
+			entry.owner.Kind == MountPrivate {
+			continue
+		}
+
+		if strings.TrimRight(entry.Volume.Devices[0].Home.VolumeName, " ") == label {
+			found = append(found, key)
+		}
+	}
+
+	if len(found) == 0 {
+		return "", false
+	}
+
 	sort.Strings(found)
 
 	return found[0], true

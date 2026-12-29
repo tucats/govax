@@ -44,6 +44,9 @@
 /PROCESS
 
    Defines the name in the process table, LNM$PROCESS (the default).
+   If a command specifies more than one of /PROCESS, /JOB, /GROUP,
+   /SYSTEM, and /TABLE, the last one counts.  The same is true of the
+   access mode qualifiers.
 
 /SUPERVISOR_MODE
 

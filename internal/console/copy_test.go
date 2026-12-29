@@ -559,11 +559,11 @@ func TestDispatch_copyCrlfAndLfDisallowed(t *testing.T) {
 
 	err := d.Dispatch("COPY/CRLF/LF FOO.TXT BAR.TXT/HOST")
 	if err == nil {
-		t.Fatal("Dispatch COPY/CRLF/LF = nil error, want CLI_BADQUALIFIERCOMBO")
+		t.Fatal("Dispatch COPY/CRLF/LF = nil error, want CLI_CONFLICT")
 	}
 
-	if !errors.Is(err, vmserrors.New(vmserrors.CLI_BADQUALIFIERCOMBO)) {
-		t.Errorf("Dispatch error = %v, want CLI_BADQUALIFIERCOMBO", err)
+	if !errors.Is(err, vmserrors.New(vmserrors.CLI_CONFLICT)) {
+		t.Errorf("Dispatch error = %v, want CLI_CONFLICT", err)
 	}
 }
 

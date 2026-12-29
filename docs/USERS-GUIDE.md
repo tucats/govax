@@ -5277,8 +5277,8 @@ DIRECTORY also lists the files on a mounted labeled tape, in the order
 of the tape (see [Files on a tape](#files-on-a-tape)).
 
 `/BRIEF`, the default, lists only the names, and `/FULL` lists
-everything in each file's header. If you specify both, the last one
-counts. At a terminal, `/FULL`'s "File attributes" line is broken
+everything in each file's header. If you specify both, in either order,
+the listing is full, as on VMS. At a terminal, `/FULL`'s "File attributes" line is broken
 between its items at the terminal's width, as VMS breaks it; in a file
 or a batch job's log it stays on one line. `/COLUMNS=n` lists n files
 to a line: the brief listing has four by default, and a listing with
@@ -5623,7 +5623,9 @@ if the source can't be found or read.
 `COPY SYS$INPUT file` creates the file from the data lines that follow
 the command, as `CREATE` does. At the terminal, it creates the file
 from the lines that you type, up to Ctrl/Z. `APPEND SYS$INPUT file`
-appends the lines to an existing file.
+appends the lines to an existing file. `COPY TT: file` also creates the
+file from the lines that you type, and `/LOG` then names the terminal
+(`_GOVAX$OPA0:`) as the input.
 
 ```text
 $ COPY SYS$INPUT NAMES.DAT
@@ -7743,20 +7745,31 @@ whether or not that process's job mounted it. The logical name only
 makes the volume easier to name.
 
 **Labels.** As on VMS, the label of a volume must be unique among the
-volumes of its kind: among the system volumes, among the group volumes
-of one UIC group, and among the shared volumes. `MOUNT` refuses a
-volume whose label one of them already has, because the two volumes
-would have the same `DISK$label` name:
+system volumes and the group volumes. `MOUNT/SYSTEM` and `MOUNT/GROUP`
+refuse a volume whose label one of them already has. Two group volumes
+can have the same label only if they belong to different UIC groups:
 
 ```text
 $ MOUNT/SYSTEM DUA3: PROJECT
 %MOUNT-F-VOLALRMNT, another volume of same label already mounted
 ```
 
+`MOUNT/SHARE` finds a mounted volume by its label. If a system, group,
+or shared volume with the label is already mounted, `MOUNT/SHARE`
+mounts that volume again for your job, whatever device you specify. The
+message names the device that the volume is on, and the device that you
+specified stays as it was:
+
+```text
+$ MOUNT/SHARE DUA2: PROJECT
+%MOUNT-I-MOUNTED, PROJECT mounted on _GOVAX$DUA2:
+$ MOUNT/SHARE DUA3: PROJECT
+%MOUNT-I-MOUNTED, PROJECT mounted on _GOVAX$DUA2:
+```
+
 A private volume can have any label. To use a copy of a volume while
 the original is mounted, mount the copy privately, with `/NOSHARE` or
-`/OVERRIDE=IDENTIFICATION`. Volumes of different kinds, such as a system
-volume and a group volume, can also have the same label.
+`/OVERRIDE=IDENTIFICATION`.
 
 **Mounting a volume again.** `MOUNT/SHARE` of a device that already has
 a shared, group, or system volume adds a mount for your job, and the
@@ -8410,8 +8423,11 @@ CREATE/NAME_TABLE [/PARENT_TABLE=t] [/PROTECTION=(...)] [/QUOTA=n] [/mode] table
 ```
 
 These commands follow the VMS behavior exactly. The default table is
-the process table, and the default access mode is supervisor. The
-console process and its subprocesses share the job table.
+the process table, and the default access mode is supervisor. If a
+command specifies more than one table qualifier, the last one counts:
+`DEFINE/PROCESS/JOB` defines the name in the job table. The same is
+true of the access mode qualifiers. The console process and its
+subprocesses share the job table.
 
 A user-mode name in the process table is deleted when the next image
 exits. This applies to an image that you `RUN` and to any command that
@@ -10494,6 +10510,8 @@ host (quote a host name: `@"build.com"`). The procedure runs at a new
 *command level*, one level deeper than the level that invoked it. The
 terminal is level 0, and procedures can be nested to a depth of 32.
 `/OUTPUT` sends the procedure's output to a file (`NL:` discards it).
+The default file type is `.LIS`. Blanks can precede `/OUTPUT`, but it
+must come before the first parameter.
 An output file on a volume is created when the procedure starts and is
 written one line at a time as a print file, so a DIRECTORY command in
 the procedure itself lists the file.
@@ -10730,6 +10748,11 @@ reports `%DCL-E-INVIFNEST`. Blocks can be nested to a depth of 15. The commands 
 is not taken are skipped without being scanned, so symbol substitution
 isn't performed on them.
 
+The block form works only in a procedure. At the terminal, an `IF` with
+no `THEN` on its line, and a `THEN`, `ELSE`, or `ENDIF` typed by itself,
+produce `%DCL-E-INVIFNEST`. A label that you type at the terminal is
+ignored (`%DCL-W-NOLBLS`).
+
 ```text
 $ IF P1 .EQS. "" THEN INQUIRE P1 "File name"
 $ IF F$SEARCH(P1) .EQS. ""
@@ -10891,6 +10914,8 @@ name that a program gave it. Each record is one message:
   until a message arrives. An end-of-file message ends the file, and the
   `/END_OF_FILE` label receives control.
 - `WRITE` sends one message and waits until another process has read it.
+- `CLOSE` of a mailbox that was opened with `/WRITE` sends an
+  end-of-file message. `CLOSE` doesn't wait for a process to read it.
 
 Two command procedures in different processes can therefore exchange
 records through a mailbox that a program created. The mailbox's
@@ -10975,7 +11000,7 @@ Function names can be abbreviated as long as they remain unique
 | `F$GETJPI(pid, item)` | A `$GETJPI` item (use `""` for the current process): `PID`, `PRCNAM`, `USERNAME`, `UIC`, `STATE`, `CURPRIV`, `FREP0VA`, `VIRTPEAK`, ... |
 | `F$GETSYI(item)` | A `$GETSYI` item: `NODENAME`, `VERSION`, `BOOTTIME`, `HW_NAME`, the paging parameters, `PAGEFILE_FREE`, ... |
 | `F$PID(context)` | The PID of each process in turn, and then `""`. |
-| `F$CONTEXT("PROCESS", context, item, value, op)` | Selects the processes that `F$PID` returns. |
+| `F$CONTEXT("PROCESS", context, item, value, op)` | Selects the processes that `F$PID` returns. `F$CONTEXT("PROCESS", context, "CANCEL")` ends the selection and deletes the context symbol. |
 | `F$PROCESS()` | The name of the process. |
 | `F$MODE()` | The mode of the process: `INTERACTIVE`, or `BATCH` in a batch job. |
 | `F$USER()` | The UIC of the account that the process is logged in to (`[SYSTEM]` for the SYSTEM account). |
@@ -10992,10 +11017,10 @@ Function names can be abbreviated as long as they remain unique
 | `F$PARSE(file [,default] [,related] [,field] [,type])` | The full file specification, or one field: `NODE`, `DEVICE`, `DIRECTORY`, `NAME`, `TYPE`, `VERSION`. With the type `SYNTAX_ONLY`, the function doesn't check that the device and directory exist. |
 | `F$FILE_ATTRIBUTES(file, item)` | An item from the file header: `ORG`, `RFM`, `RAT`, `MRS`, `EOF`, `ALQ`, `CDT`, `RDT`, `PRO`, `UIC`, `FID`, ... |
 | `F$GETDVI(device, item)` | A `$GETDVI` item: `EXISTS`, `MNT`, `VOLNAM`, `FREEBLOCKS`, ... |
-| `F$DEVICE([name] [,class] [,type])` | The next matching device, and then `""`. |
+| `F$DEVICE([name] [,class] [,type])` | The next matching device, and then `""`. The name can contain `*` and `%`, and is compared with the whole name that is returned (`*DUA*` matches `_GOVAX$DUA0:`). |
 | `F$TRNLNM(name [,table] [,index] [,mode] [,case] [,item])` | The translation of a logical name, or an item of information about it. |
 | `F$LOGICAL(name)` | The older form of `F$TRNLNM`. |
-| `F$MESSAGE(status)` | The message text for a status. |
+| `F$MESSAGE(status [,components])` | The message text for a status. The components are a list of `FACILITY`, `SEVERITY`, `IDENT`, and `TEXT`, and select the parts of the message. |
 | `F$TIME()` | The current date and time. |
 | `F$CVTIME([time] [,format] [,field])` | A time converted to `COMPARISON`, `ABSOLUTE`, or `DELTA` format, or one field: `DATE`, `TIME`, `YEAR`, `WEEKDAY`, ... |
 
@@ -11642,6 +11667,10 @@ LIBRARY library [input[,...]]
 | `/HELP`, `/MACRO`, `/OBJECT`, `/SHARE`, `/TEXT` | The type of a new library. As on VMS, the default is an object library regardless of the file type. An existing library keeps its type. |
 | `/NOSQUEEZE` | Keep the comments and trailing blanks in macros. By default they are removed. |
 | `/SELECTIVE_SEARCH` | Mark the inserted object modules for selective search. |
+
+If you type a command at the terminal that needs an input file and
+specifies none, LIBRARY prompts for it (`_File:`), as on VMS. `/CREATE`,
+`/DATA`, `/DELETE`, `/EXTRACT`, and `/LIST` need no input file.
 
 The input files can be any of the following:
 
@@ -13274,7 +13303,10 @@ A process's debugger works as follows:
   `%DCL-W-SKPDAT`. In a batch job, which has no terminal, the debugger
   reads its commands from the job's file.
 - Ctrl/C during `GO` stops the program and returns to the `DBG>` prompt
-  on a new line, with no message.
+  on a new line, with no message. The single-user debugger does the
+  same when it runs an image.
+- After the debugger's `EXIT`, `$STATUS` is `%X10028009`, the
+  debugger's success status, as on VMS.
 - `CALL` displays the value that the routine returned, in R0:
 
   ```text

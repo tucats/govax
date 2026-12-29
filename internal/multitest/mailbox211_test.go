@@ -20,8 +20,9 @@ import (
 //   - BOB's procedure opens the mailbox to read and reads until the end
 //     of the file. His first READ may come before her first WRITE, and
 //     then he waits for her.
-//   - ALICE's second program writes an end-of-file message, which ends
-//     BOB's loop at his READ/END_OF_FILE label.
+//   - ALICE's CLOSE sends an end-of-file message, which ends BOB's loop
+//     at his READ/END_OF_FILE label: VMS 7.1's CLOSE of a mailbox that
+//     was opened to write did (testdata/dcl211's M01).
 //   - CAROL, in another group, is refused the mailbox with RMS$_PRV.
 func TestDCLMailbox211(t *testing.T) {
 	if testproc.Isolate(t) {
@@ -47,30 +48,13 @@ func TestDCLMailbox211(t *testing.T) {
 		"        RET",
 		"        .END    START")
 
-	// WREOF writes an end-of-file message without waiting for its reader
-	// (IO$M_NOW).
-	s.WriteFile("DUA1:[ALICE]WREOF.MAR",
-		"        .TITLE  WREOF",
-		"        $IODEF",
-		"        .PSECT  DATA,NOEXE,WRT",
-		"CHAN:   .BLKW   1",
-		"NAME:   .ASCID  /DCLBOX/",
-		"        .PSECT  CODE,EXE,NOWRT",
-		"        .ENTRY  START,^M<>",
-		"        $ASSIGN_S DEVNAM=NAME,CHAN=CHAN",
-		"        BLBC    R0,10$",
-		"        $QIOW_S CHAN=CHAN,FUNC=#IO$_WRITEOF!IO$M_NOW",
-		"10$:    RET",
-		"        .END    START")
-
 	s.WriteFile("DUA1:[ALICE]SEND.COM",
 		`$ OPEN/WRITE OUT DCLBOX`,
 		`$ WRITE OUT "first record"`,
 		`$ WRITE SYS$OUTPUT "FIRST WAS READ"`,
 		`$ WRITE OUT "second ", "record"`,
 		`$ WRITE SYS$OUTPUT "SECOND WAS READ"`,
-		`$ CLOSE OUT`,
-		`$ RUN WREOF`)
+		`$ CLOSE OUT`)
 
 	s.WriteFile("DUA1:[BOB]RECV.COM",
 		`$ OPEN/READ IN DCLBOX`,
@@ -87,7 +71,7 @@ func TestDCLMailbox211(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a.Type("SET PROCESS/PRIVILEGES=(PRMMBX,SYSNAM)", "MACRO MKBOX", "LINK MKBOX", "MACRO WREOF", "LINK WREOF", "RUN MKBOX")
+	a.Type("SET PROCESS/PRIVILEGES=(PRMMBX,SYSNAM)", "MACRO MKBOX", "LINK MKBOX", "RUN MKBOX")
 
 	if err := s.Run(); err != nil {
 		t.Fatalf("%v\n%s", err, a.Transcript())

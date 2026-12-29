@@ -21,7 +21,7 @@ const (
 	mountDevAlloc = "%SYSTEM-W-DEVALLOC, device already allocated to another user"
 	mountRefused  = "%MOUNT-F-DEVALLOC, device already allocated to another user"
 	mountDevMount = "%MOUNT-F-DEVMOUNT, device is already mounted"
-	mountConflict = "%DCL-E-BADQUALIFIERCOMBO, invalid combination of qualifiers SYSTEM and SHARE"
+	mountConflict = "%DCL-W-CONFLICT, illegal combination of command elements - check documentation\n \\SYSTEM\\"
 )
 
 // cannotDismount is DISMOUNT's answer for a volume the caller's job has

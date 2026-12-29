@@ -273,6 +273,7 @@ Decisions that follow from the answers:
     differs, and DISALLOW's refusal as VMS words it, `%DCL-W-CONFLICT`
     with its segment and `CLI$_CONFLICT`'s status, for every DISALLOW in
     the grammars. Tests, USERS-GUIDE.md, and help updated.
+    (done 2026-12-28)
 16. **Review.** What the three probes settled, what they left, and
     whether the files and terminal probes go ahead.
 17. **The files probe**, `testdata/fil211` (held until subtask 16).
@@ -796,12 +797,95 @@ if it describes an exception's new PSL, and for subtask 7.
   debugger, went back to the debugger, which reported
   `%DEBUG-I-EXITSTATUS, is '%SYSTEM-W-CLIFRCEXT, CLI forced exit'` and
   prompted again.
+- **2026-12-28, subtask 15: the DCL probe's answers.** VMS 7.1 agreed
+  with govax's dry run in about half of the groups. `testdata/dcl211`'s
+  README has every answer ("What VMS answered"); what changed in govax:
+  - **Expressions** (E01). DCL reads the operand that follows before it
+    finds that an operator is missing, so an undefined symbol there is
+    UNDSYM and anything else EXPSYN (`dclexpr.go`'s `noOperator`). The
+    same holds in a lexical function's argument and after IF's
+    expression: `IF 1 WRITE ...` is UNDSYM with `\WRITE\`. Both lines on
+    record, mu151's T04 and prt161's J74, now match.
+  - **Lexical functions** (X01 to X05). F$MESSAGE takes its list of
+    components (`messageParts`). A context symbol is a PROCESS_CONTEXT,
+    the integer 0 after F$PID's last process, and deleted by CANCEL; a
+    value that isn't an integer is CLI$_NUMBER. F$DEVICE compares its
+    name with the whole name that it returns, and a type with no class
+    is ARGREQ. F$FILE_ATTRIBUTES shows a failure as its condition with
+    the specification as the segment, NOSUCHFILE and IVDEVNAM where
+    govax showed RMS's.
+  - **Procedures** (P01, P02, L01 to L21). A record whose `$` follows
+    blanks runs as a command when DCL reads it as one. `/OUTPUT` counts
+    after blanks. An ELSE with no block ends the procedure. RETURN with
+    no status leaves the status of the command before it, marked as
+    shown, for which each command's own status is kept
+    (`Interpreter.ownStatus`). A subroutine with no ENDSUBROUTINE runs
+    to the end of the file when called, and is USGOTO when reached line
+    by line. At the terminal a block IF is INVIFNEST, line for line,
+    and NOLBLS's segment has the label's colon.
+  - **DISALLOW** (C01 to C17). Every DISALLOW of CONSOLE.DCL and
+    DEBUG.DCL answers `%DCL-W-CONFLICT` with one element, as typed, as
+    its segment: the first element of the expression that the command
+    gave (`dcl/disallow.go`). `%DCL-E-BADQUALIFIERCOMBO` and the
+    `/conflict` switch are gone. Eleven DISALLOWs that VMS's commands
+    don't have came out of CONSOLE.DCL: the tables and the access modes
+    of DEFINE, ASSIGN, and DEASSIGN, where the last one typed now
+    counts (`dcl.Result.Last`); SHOW SYMBOL's /LOCAL with /GLOBAL;
+    BACKUP's /FULL with /BRIEF; LIBRARY's /MACRO with /OBJECT and
+    /INSERT with /REPLACE; SET ENTRY's /HOLD with /RELEASE. DIRECTORY's
+    /FULL wins over /BRIEF in either order. LIBRARY with no input file
+    prompts `_File:` at the terminal.
+  - **COPY of the terminal** (I03). `COPY TT: file` reads the lines
+    typed, and /LOG names the terminal, `_NODE$OPA0:`
+    (`corevms.Environment.TerminalFor`, `rms.CopyFromStream`).
+  - **REPLY/TERMINAL's statuses** (S03): `%X1000090C` and `%X00050001`.
+  - **A mailbox's CLOSE** (M01). A record device that was opened to
+    write sends an end-of-file message when it is closed
+    (`corevms/recdevice.go`), for DCL's CLOSE and a program's `$CLOSE`.
+  - **Labels** (V01 to V12). The system and group volumes are one
+    domain of labels. MOUNT/SHARE joins a mounted shared, group, or
+    system volume by its label, whichever drive it names, and a join
+    defines the job's `DISK$label` (`rms.MountTable.ShareableLabel`,
+    `sameLabelDomain`; dclcmd's `joinSharedLabel`, `driveRefusal`,
+    `defineJobVolumeName`). Subtask 8's rule, three domains, is
+    replaced, and `TestMountSameLabel211` rewritten.
+  - **Ctrl/Y in a procedure** (Y01 to Y05). STOP at the Ctrl/Y level
+    leaves SS$_NORMAL when an image was interrupted (`stopCommand`).
+  - **The debugger at process 1** (D01, D04). Ctrl/C at GO with an
+    image says nothing (`Machine.DebuggingImage`); the debugger's EXIT
+    leaves `%X10028009` (`Interpreter.DebuggerStatus`).
+  - **Left different**, listed in the oracle: L11 (CALL of a plain
+    label, where VMS 7.1 and 7.3 differ, and govax keeps 7.3's); C12
+    (both prompt; the script goes on differently); D02 (EXIT at the
+    Ctrl/Y level of a debugged image, which VMS's debugger survives).
+    D02 and a session's Ctrl/Y during GO are added to PLAN.md's
+    debugger round. A `DISK$` name's node stays PLAN.md's candidate,
+    the node in device names. SHOW DEVICE with two names, which the
+    dry run noted, is not a gap: the Dictionary gives it one name.
+  - **The oracle**: multitest's `TestDcl211Oracle`. Beside it, dcl's
+    `TestDisallowConflict` and `TestResultLast`, dclcmd's
+    `TestLibraryAsksForFile`, and the tests that held the old rules,
+    changed: console's logical name, symbol, COPY, BACKUP, lexical, and
+    flow tests; multitest's `TestMountSameLabel211`, `TestMountKinds`,
+    `TestOperatorAsVMS151`, `TestTapeSecurity203Private`, and
+    `TestDCLMailbox211`. Two oracles lost listed differences that now
+    match: `TestVol148Oracle` (M05) and `TestMu151Oracle` (T04's line).
+    The full suite passed.
+  - **Documents**: DEVIATIONS.md's entries for Phases 50, 51, 148, 149,
+    150, 151, 161, and 210 are marked, and the Phase 149 entry has the
+    debugger's Ctrl/Y as a new open bullet. USERS-GUIDE.md (DIRECTORY,
+    MOUNT's labels, block IF and labels at the terminal, a mailbox's
+    CLOSE, the lexical functions' table, DEFINE's tables, COPY TT:,
+    `@`'s /OUTPUT, LIBRARY's prompt, the debugger's notes),
+    MACRO32-MANUAL.md (LIBRARY's prompt), VAX-VMS-INTERNALS.md (a
+    mailbox's close, the label rules), and the help for the same
+    commands and for F$CONTEXT, F$DEVICE, and F$MESSAGE.
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 14 are done, and subtask 5's first half.
-  The three probes have been run (2026-12-28). Subtask 15, the DCL
-  probe's answers, is next.
+- Subtasks 1 to 4 and 6 to 15 are done, and subtask 5's first half.
+  The three probes have been run and answered (2026-12-28). Subtask 16,
+  the review, is next.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.
@@ -812,8 +896,19 @@ if it describes an exception's new PSL, and for subtask 7.
   `testdata/svc211` didn't.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
-- For the DCL probe, so far: subtask 2's list (the progress log), and
-  from subtask 4, whether CLOSE of a mailbox that was opened to write
-  gives its reader an end of file; from subtask 6, how COPY/LOG names
-  SYS$INPUT as its input; from subtask 8, the domains of a volume's
-  label (its progress-log entry has the pairs).
+- Unconfirmed after subtask 15 (DEVIATIONS.md's marks have each where
+  it belongs): a mailbox's CLOSE doesn't wait, and a full mailbox gets
+  no end of file; REPLY/TERMINAL's `%X00050001` when it reaches a
+  terminal; which of a pair of qualifiers counts where VMS's command
+  failed for another reason (the last one typed; /FULL over /BRIEF in
+  BACKUP; SHOW SYMBOL's /LOCAL and /GLOBAL), and that CONFLICT's
+  segment is the first element of the DISALLOW that was given; the
+  debugger grammar's CONFLICT; a system volume beside another group's
+  group volume, MOUNT/SHARE's join of another job's shared volume or of
+  a system volume, and a volume marked for dismount; a qualifier other
+  than `/OUTPUT` after a blank in `@`; HW_MODEL's and STS's keywords;
+  F$FILE_ATTRIBUTES of a device that isn't ready; that a search for
+  ENDSUBROUTINE sets INVCALL's status.
+- Open after subtask 15: CALL of a plain label (VMS 7.1 and 7.3
+  differ); and, for a debugger round, EXIT at the Ctrl/Y level of a
+  debugged image and a session's Ctrl/Y during GO.

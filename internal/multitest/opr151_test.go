@@ -91,7 +91,9 @@ func TestOperatorAsVMS151(t *testing.T) {
 	for _, c := range []struct{ what, got, want string }{
 		{"O01 no such device", after(`REPLY/TERMINAL=TTA99 "o01 no such terminal"`), "%SYSTEM-F-NOSUCHDEV, no such device available"},
 		{"O01 NLA0", after(`REPLY/TERMINAL=NLA0 "o01 the null device"`), ""},
-		{"O01 status", after(`WRITE SYS$OUTPUT "O01 ", $STATUS`), "O01 %X00030001"},
+		// The probe's own status line was garbled (a string given to
+		// F$FAO's !XL); VMS 7.1's status is testdata/dcl211's S03.
+		{"O01 status", after(`WRITE SYS$OUTPUT "O01 ", $STATUS`), "O01 %X00050001"},
 		{"O03 disabled", opcom("REPLY/DISABLE"), "Operator _GOVAX$OPA0: has been disabled, username SYSTEM"},
 		{"O03 status when disabled", opcom("REPLY/STATUS"), "An illegal operator request was made"},
 		{"O04", opcom(`REPLY/TO=9999 "o04 nothing outstanding"`), "No such request"},

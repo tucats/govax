@@ -7555,6 +7555,17 @@ The decisions belong to corevms and dclcmd, which know about processes:
   that holds any other volume, unless it is a MOUNT/SHARE, fails with
   `%MOUNT-F-DEVMOUNT`. Both messages are in facility 114, with the layout
   that VMS uses, not the layout that govax uses for its own messages.
+- **Labels.** The system volumes and the group volumes share one set of
+  labels. A MOUNT/SYSTEM or MOUNT/GROUP of a volume whose label one of
+  them has fails with `%MOUNT-F-VOLALRMNT`, except that two group volumes
+  of different UIC groups may have one label (`MountTable.SameLabel`). A
+  MOUNT/SHARE looks for its label before it looks at its device. If a
+  system, group, or shared volume with the label is mounted on any
+  device, the MOUNT joins that volume (`MountTable.ShareableLabel`,
+  `joinSharedLabel` in dclcmd), and the device that the command named is
+  not touched. A join gives the job its own `DISK$label` name in its job
+  table. A private volume may have any label. A volume that is marked
+  for dismount takes no part in these checks.
 - **DISMOUNT** removes one mount. If the job of the caller has a mount, that
   mount is removed, regardless of its kind. Otherwise the system or group
   mount is removed, which needs SYSNAM or GRPNAM. The privilege rules check
@@ -8209,8 +8220,11 @@ RMS reaches 3 things that aren't files:
 - **Mailboxes and NL:** (`rms/recdevice.go`) are streams on the same Go
   state that the mailbox and null drivers use (section 8.5). A `$PUT` writes
   a message, and it is complete when the message is read. A `$GET` reads one
-  message, and returns `RMS$_EOF` for an end-of-file message. NL: is always
-  at its end of file.
+  message, and returns `RMS$_EOF` for an end-of-file message. A `$CLOSE`
+  of a mailbox that was opened for `$PUT` sends an end-of-file message
+  (`IO$_WRITEOF`) and doesn't wait for a reader, so the reader of a
+  mailbox sees the end of each writer's file. NL: is always at its end
+  of file.
 - **Process-permanent files** are the files that a process keeps open from
   one image to the next (section 8.7). When an image calls `$OPEN` for
   SYS$OUTPUT, nothing is opened. The IFI that it receives is *indirect*,

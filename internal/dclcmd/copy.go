@@ -792,6 +792,19 @@ func (c *Context) copyFiles(sourceText string, sourceHost bool, destText string,
 		return c.ContainerSession.CopyFromInput(dest, c.readInputRecords(), opts)
 	}
 
+	// COPY TT: file, typed at the terminal, reads the same lines, and
+	// names the terminal in full in its message.
+	if !sourceHost && c.RTL != nil {
+		if terminal, ok := c.RTL.TerminalFor(sourceText); ok {
+			dest, err := c.ContainerSession.LocateOutput(destText, destHost)
+			if err != nil {
+				return nil, err
+			}
+
+			return c.ContainerSession.CopyFromStream(terminal, dest, c.readInputRecords(), opts)
+		}
+	}
+
 	// COPY input NL: reads the input and throws it away.
 	if !destHost && nullDevice(destText) {
 		return c.ContainerSession.CopyToNull(sourceText, sourceHost, destText, opts)

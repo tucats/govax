@@ -333,15 +333,9 @@ func ParseGrammar(text string) (*Grammar, error) {
 				return nil, lineError(err, lineNo+1)
 			}
 
-			// "disallow expr /conflict" refuses the command as VMS's CLDs
-			// do, with CLI$_CONFLICT naming the expression's first true
-			// entity, not the grammar's BADQUALIFIERCOMBO.
+			// A DISALLOW takes no switch.
 			for sw := range switches {
-				if sw != "CONFLICT" {
-					return nil, lineError(vmserrors.Reason("unknown disallow switch /"+sw), lineNo+1)
-				}
-
-				d.Conflict = true
+				return nil, lineError(vmserrors.Reason("unknown disallow switch /"+sw), lineNo+1)
 			}
 
 			cur.Disallows = append(cur.Disallows, d)

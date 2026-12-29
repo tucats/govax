@@ -74,7 +74,7 @@ func (d *Dispatcher) Dispatch(line string) error {
 	// calls DispatchConsole instead, since a VAX program asking for a
 	// console command means the console's.)
 	if d.Console.InDebugger() {
-		err := d.Console.Debugger.Dispatch(line)
+		err := d.Console.DebuggerStatus(func() error { return d.Console.Debugger.Dispatch(line) })
 
 		// A Ctrl/Y during its GO, STEP, or CALL may have left the image's
 		// end, or the session, for now (dclshell's FinishInterrupt).
@@ -1205,7 +1205,7 @@ func (d *Dispatcher) bindGrammar() {
 	// doc comment describes, not a missing argument.
 	g.Bind("DIRECTORY", func(r *dcl.Result) error {
 		opts := rms.DirectoryOptions{
-			Full: r.Present("FULL"),
+			Full: r.Present("FULL") && !r.Negated("FULL"),
 			File: r.Present("FILE"),
 			Size: r.Present("SIZE") && !r.Defaulted("SIZE"),
 			Date: r.Present("DATE") && !r.Defaulted("DATE"),
@@ -1627,6 +1627,11 @@ func (d *Dispatcher) bindGrammar() {
 			modules[i] = item.String("MODULE")
 		}
 
+		// VMS 7.1 takes /MACRO with /OBJECT and /INSERT with /REPLACE
+		// (testdata/dcl211's C12 and C13). Which of each pair it then
+		// follows the probe doesn't show: here, the last one typed.
+		kind, operation := r.Last("MACRO", "OBJECT"), r.Last("INSERT", "REPLACE")
+
 		return d.Console.cmd().Library(dclcmd.LibraryOptions{
 			Library:     r.String("LIBRARY"),
 			LibraryHost: r.ParamPresent("LIBRARY", "HOST"),
@@ -1635,8 +1640,8 @@ func (d *Dispatcher) bindGrammar() {
 			Modules:     modules,
 			Create:      r.Present("CREATE") && !r.Defaulted("CREATE") && !r.Negated("CREATE"),
 			CreateSizes: nonEmpty(r.List("CREATE")),
-			Insert:      r.Present("INSERT"),
-			Replace:     r.Present("REPLACE"),
+			Insert:      r.Present("INSERT") && operation != "REPLACE",
+			Replace:     r.Present("REPLACE") && operation != "INSERT",
 			Delete:      r.List("DELETE"),
 			Extract:     r.List("EXTRACT"),
 			Output:      r.String("OUTPUT"),
@@ -1648,8 +1653,8 @@ func (d *Dispatcher) bindGrammar() {
 			Data:        r.String("DATA"),
 			Width:       int(r.Int("WIDTH")),
 			Only:        r.List("ONLY"),
-			Macro:       r.Present("MACRO"),
-			Object:      r.Present("OBJECT"),
+			Macro:       r.Present("MACRO") && kind != "OBJECT",
+			Object:      r.Present("OBJECT") && kind != "MACRO",
 			Share:       r.Present("SHARE"),
 			Text:        r.Present("TEXT"),
 			Help:        r.Present("HELP"),
@@ -2105,9 +2110,15 @@ func printOptions(r *dcl.Result) (dclcmd.PrintOptions, error) {
 func entryOptions(r *dcl.Result) dclcmd.EntryOptions {
 	present := func(name string) bool { return r.Present(name) && !r.Negated(name) }
 
+	// /HOLD and /RELEASE together: the last one typed counts (govax's
+	// choice: VMS 7.1 takes the two together, and its SET ENTRY of a job
+	// that isn't there doesn't show which it follows, testdata/dcl211's
+	// C15).
+	held := r.Last("HOLD", "RELEASE")
+
 	o := dclcmd.EntryOptions{
-		Hold:            present("HOLD"),
-		Release:         present("RELEASE"),
+		Hold:            present("HOLD") && held == "HOLD",
+		Release:         present("RELEASE") && held == "RELEASE",
 		After:           r.String("AFTER"),
 		NoAfter:         r.Present("AFTER") && r.Negated("AFTER"),
 		Parameters:      r.List("PARAMETERS"),

@@ -194,7 +194,7 @@
 /BRIEF
 
    Command: a listing displays the name, used blocks, and creation date
-   of each file.  This is the default.
+   of each file.  This is the default.  /FULL overrides /BRIEF.
 
 /BUFFER_COUNT
 

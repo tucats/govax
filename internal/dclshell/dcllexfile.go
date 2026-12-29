@@ -209,14 +209,15 @@ type deviceStream struct {
 // named, or "" after the last (the DCL Dictionary). devclass is a class
 // name, $DCDEF's without DC$_ ("DISK", "TERM", "MAILBOX"), and devtype a
 // type name, $DTDEF's without DT$_ ("RD54"); a name with no such code is
-// CLI_IVKEYW, and a type without a class SS$_BADPARAM (the Dictionary
-// says it is an error, not which). Each stream (0 without a stream-id)
+// CLI_IVKEYW, and a type without a class CLI_ARGREQ (VMS 7.1,
+// testdata/dcl211's X04). Each stream (0 without a stream-id)
 // keeps its place between calls while the selection stays the same; a
 // different selection starts again, and after the "" the next call
 // starts again too, as F$SEARCH's streams do. The names are
-// corevms.Environment.DeviceScan's, "_GOVAX$DUA0:" (unconfirmed against
-// VMS: the node's name in them, as VMS 7.3 equated OPEN's logical name to
-// "_SIMVAX$DUA1"; and the order, by name, where VMS's is "random").
+// corevms.Environment.DeviceScan's, "_GOVAX$DUA0:", as VMS 7.1 writes
+// them, and search_devnam is compared with the whole of one. The order
+// is by name; VMS's is its I/O database's, "no particular order" in the
+// Dictionary.
 func lexDevice(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	c := e.console
 
@@ -238,7 +239,7 @@ func lexDevice(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	}
 
 	if byType && !byClass {
-		return dclValue{}, c.statusFailure(vmsdef.Symbols["SS$_BADPARAM"])
+		return dclValue{}, vmserrors.New(vmserrors.CLI_ARGREQ)
 	}
 
 	selection := fmt.Sprintf("%s\x00%d\x00%v\x00%d\x00%v", strings.ToUpper(pattern), class, byClass, devType, byType)
@@ -433,10 +434,11 @@ func vmsdefByte(name string) uint8 { return uint8(vmsdef.Symbols[name]) }
 
 // lexFileAttributes is F$FILE_ATTRIBUTES(filespec, item): an attribute
 // of the one file filespec names (fileItems), read from its header
-// (rms.Session.FileAttributes). A name with wildcards is RMS$_WLD, and
-// one that finds no file RMS$_FNF (RMS$_DNF for a directory that isn't
-// there), each as its message (unconfirmed against VMS: which message
-// DCL shows for these).
+// (rms.Session.FileAttributes). A failure is its condition's message
+// with the file specification, as it was given, as the segment. The
+// conditions are VMS 7.1's (testdata/dcl211's X05): a name with
+// wildcards is RMS$_WLD, a file or a directory that isn't there
+// SS$_NOSUCHFILE, and a device that isn't there SS$_IVDEVNAM.
 func lexFileAttributes(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	c := e.console
 
@@ -469,12 +471,46 @@ func lexFileAttributes(e *dclExpression, args []lexicalArg) (dclValue, error) {
 			}
 		}
 
+		status := ssAbort
+
 		var fe *rms.DCLFileError
-		if errors.As(err, &fe) {
-			return dclValue{}, c.statusFailure(fe.Status)
+
+		switch failure := dclcmd.FileFailure(err, spec).(type) {
+		case interface{ Status() uint32 }:
+			status = failure.Status()
+		default:
+			if errors.As(err, &fe) {
+				status = fe.Status
+			}
 		}
 
-		return dclValue{}, dclcmd.FileFailure(err, spec)
+		// The file system's own statuses, where RMS has one of its own
+		// for the same thing. A device that isn't ready for a reason
+		// the system gave (one allocated to another user, SS$_DEVALLOC)
+		// is that reason (unconfirmed: the probe had no such device).
+		switch status {
+		case vmsdef.Symbols["RMS$_FNF"], vmsdef.Symbols["RMS$_DNF"]:
+			status = vmsdef.Symbols["SS$_NOSUCHFILE"]
+		case vmsdef.Symbols["RMS$_DEV"]:
+			status = ssIvDevNam
+		case vmsdef.Symbols["RMS$_DNR"]:
+			status = ssIvDevNam
+
+			if stv := c.ContainerSession.Condition(err, spec, "", false).STV; stv != 0 {
+				status = stv
+			}
+		}
+
+		// A host path keeps its case, which is part of the name.
+		segment := strings.ToUpper(spec)
+		if loc, sideErr := c.ContainerSession.Side(spec, false); sideErr == nil && loc.Host {
+			segment = spec
+		}
+
+		return dclValue{}, vmserrors.ConditionError{
+			Status: status,
+			Text:   c.statusText(status) + "\n" + vmserrors.SegmentLine(segment),
+		}
 	}
 
 	return item(c, attrs), nil

@@ -40,7 +40,9 @@
    logical name.  READ then takes the oldest message, and waits for
    one if the mailbox is empty.  An end-of-file message is the end of
    the file.  WRITE sends one message, and waits until another process
-   has read it.  The mailbox's protection must allow the access.
+   has read it.  CLOSE of a mailbox that was opened with /WRITE sends an
+   end-of-file message, which doesn't wait for a reader.  The mailbox's
+   protection must allow the access.
 
    The file can be on a labeled tape that is mounted.  OPEN/WRITE
    writes a new file, with print carriage control in blocks of 512

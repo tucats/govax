@@ -165,11 +165,18 @@ func TestLabelsAtTerminal(t *testing.T) {
 	t.Parallel()
 	d, _, buf := newCommandDispatcher(t)
 
-	if err := d.Dispatch("HERE:"); !hasStatus(err, vmserrors.CLI_NOLBLS) {
-		t.Errorf("a label: %v, want NOLBLS", err)
+	// The message names the label, and the line is no command: it
+	// returns no failure, with or without a command after the label
+	// (VMS 7.1, testdata/dcl211's L20).
+	nolbls := "%DCL-W-NOLBLS, label ignored - use only within command procedures\n \\HERE:\\\n"
+
+	if err := d.Dispatch("HERE:"); err != nil || buf.String() != nolbls {
+		t.Errorf("a label: %v, %q", err, buf.String())
 	}
 
-	if err := d.Dispatch(`HERE: WRITE SYS$OUTPUT "run"`); err != nil || buf.String() != "%DCL-W-NOLBLS, label ignored - use only within command procedures\nrun\n" {
+	buf.Reset()
+
+	if err := d.Dispatch(`HERE: WRITE SYS$OUTPUT "run"`); err != nil || buf.String() != nolbls+"run\n" {
 		t.Errorf("a label and a command: %v, %q", err, buf.String())
 	}
 
@@ -220,68 +227,67 @@ func TestIfBlocks(t *testing.T) {
 }
 
 // TestIfBlockErrors: commands between a block's IF and its THEN are
-// passed over, and an ENDIF there is INVIFNEST, closing the block; THEN,
-// ELSE, and ENDIF out of place are INVIFNEST; IF 1 THEN alone does
-// nothing; blocks nest 15 deep (VMS 7.3, round 5).
+// passed over, and an ENDIF there is INVIFNEST, closing the block; THEN
+// and ENDIF out of place are INVIFNEST, and the procedure goes on; an
+// ELSE with no block open is INVIFNEST and ends the procedure, SET NOON
+// or not (VMS 7.1, testdata/dcl211's L07); IF 1 THEN alone does nothing;
+// blocks nest 15 deep (VMS 7.3, round 5).
 func TestIfBlockErrors(t *testing.T) {
 	t.Parallel()
-	d, _, buf := newCommandDispatcher(t)
 
-	for _, line := range []string{"THEN", "ELSE", "ENDIF"} {
-		if err := d.Dispatch(line); !hasStatus(err, vmserrors.CLI_INVIFNEST) {
-			t.Errorf("%s alone: %v, want INVIFNEST", line, err)
-		}
+	out := runFlow(t, "$ SET NOON", "$ THEN", `$ WRITE SYS$OUTPUT "a"`, "$ ENDIF", `$ WRITE SYS$OUTPUT "b"`)
+	if strings.Count(out, "INVIFNEST") != 2 || !strings.Contains(out, "a\n") || !strings.HasSuffix(out, "b\n") {
+		t.Errorf("THEN and ENDIF alone:\n%s", out)
 	}
 
-	if err := d.Dispatch("IF 1"); err != nil {
-		t.Fatal(err)
+	_, out, status := runStatusProcedure(t, "$ SET NOON", "$ ELSE", `$ WRITE SYS$OUTPUT "no"`)
+	if strings.Count(out, "INVIFNEST") != 1 || strings.Contains(out, "no\n") || status != 0x1003894A {
+		t.Errorf("ELSE alone: $STATUS %08X\n%s", status, out)
 	}
 
-	if err := d.Dispatch(`WRITE SYS$OUTPUT "x"`); err != nil || buf.Len() != 0 {
-		t.Errorf("a command after IF: %v, %q; want it passed over", err, buf.String())
+	out = runFlow(t, "$ SET NOON", "$ IF 1", `$ WRITE SYS$OUTPUT "x"`, "$ ENDIF", `$ WRITE SYS$OUTPUT "after"`)
+	if strings.Contains(out, "x\n") || strings.Count(out, "INVIFNEST") != 1 || !strings.HasSuffix(out, "after\n") {
+		t.Errorf("a command and an ENDIF before THEN:\n%s", out)
 	}
 
-	if err := d.Dispatch("ENDIF"); !hasStatus(err, vmserrors.CLI_INVIFNEST) {
-		t.Errorf("ENDIF before THEN: %v, want INVIFNEST", err)
+	out = runFlow(t, "$ SET NOON", "$ IF 1 2", "$ IF 1 THEN", `$ WRITE SYS$OUTPUT "after"`)
+	if strings.Count(out, "NOTHEN") != 1 || strings.Count(out, "%DCL") != 1 || !strings.HasSuffix(out, "after\n") {
+		t.Errorf("IF 1 2, and IF 1 THEN:\n%s", out)
 	}
 
-	if err := d.Dispatch("IF 1 2"); !hasStatus(err, vmserrors.CLI_NOTHEN) {
-		t.Errorf("IF 1 2: %v, want NOTHEN", err)
+	lines := []string{"$ SET NOON"}
+	for range dclshell.MaxIfBlocks + 1 {
+		lines = append(lines, "$ IF 1", "$ THEN")
 	}
 
-	if err := d.Dispatch("IF 1 THEN"); err != nil {
-		t.Errorf("IF 1 THEN: %v, want nothing", err)
-	}
+	lines = append(lines, `$ WRITE SYS$OUTPUT "deep"`)
 
-	for i := range dclshell.MaxIfBlocks + 1 {
-		err := d.Dispatch("IF 1")
-		if err == nil {
-			err = d.Dispatch("THEN")
-		}
-
-		if i < dclshell.MaxIfBlocks && err != nil {
-			t.Fatalf("block %d: %v", i+1, err)
-		}
-
-		if i == dclshell.MaxIfBlocks && !hasStatus(err, vmserrors.CLI_INVIFNEST) {
-			t.Errorf("block %d: %v, want INVIFNEST", i+1, err)
-		}
+	out = runFlow(t, lines...)
+	if strings.Count(out, "INVIFNEST") != 1 || !strings.Contains(out, "deep\n") {
+		t.Errorf("%d blocks:\n%s", dclshell.MaxIfBlocks+1, out)
 	}
 }
 
-// TestIfBlocksAtTerminal: blocks work for lines typed at the terminal.
+// TestIfBlocksAtTerminal: a block needs a procedure. At the terminal
+// the IF, its THEN, its ELSE, and its ENDIF are each INVIFNEST, and no
+// branch runs (VMS 7.1, testdata/dcl211's L21). An IF with its THEN on
+// the same line works there.
 func TestIfBlocksAtTerminal(t *testing.T) {
 	t.Parallel()
 	d, _, buf := newCommandDispatcher(t)
 
-	for _, line := range []string{"IF 0", "THEN", `WRITE SYS$OUTPUT "a"`, "ELSE", `WRITE SYS$OUTPUT "b"`, "ENDIF", `WRITE SYS$OUTPUT "c"`} {
-		if err := d.Dispatch(line); err != nil {
-			t.Fatalf("%s: %v", line, err)
+	for _, line := range []string{"IF 1", `THEN WRITE SYS$OUTPUT "a"`, `ELSE WRITE SYS$OUTPUT "b"`, "ENDIF"} {
+		if err := d.Dispatch(line); !hasStatus(err, vmserrors.CLI_INVIFNEST) {
+			t.Errorf("%s: %v, want INVIFNEST", line, err)
 		}
 	}
 
-	if buf.String() != "b\nc\n" {
-		t.Errorf("output %q, want b, c", buf.String())
+	if err := d.Dispatch(`IF 1 THEN WRITE SYS$OUTPUT "c"`); err != nil {
+		t.Fatal(err)
+	}
+
+	if buf.String() != "c\n" {
+		t.Errorf("output %q, want c", buf.String())
 	}
 }
 
@@ -503,8 +509,18 @@ func TestCallErrors(t *testing.T) {
 		t.Errorf("a GOTO out of a subroutine:\n%s", out)
 	}
 
-	if out := runFlow(t, "$ S: SUBROUTINE", `$ WRITE SYS$OUTPUT "no"`); !strings.Contains(out, "MSNGENDS") || strings.Contains(out, "no") {
-		t.Errorf("no ENDSUBROUTINE: %q", out)
+	// A SUBROUTINE with no ENDSUBROUTINE, reached line by line: the
+	// search for its end fails as a GOTO's does, and the procedure ends
+	// with INVCALL's status (VMS 7.1, testdata/dcl211's L12). Called, it
+	// runs to the end of the file and returns (L10).
+	_, out, status := runStatusProcedure(t, "$ SET NOON", "$ S: SUBROUTINE", `$ WRITE SYS$OUTPUT "no"`)
+	if !strings.Contains(out, "USGOTO") || strings.Contains(out, "no\n") || status != 0x10038942 {
+		t.Errorf("no ENDSUBROUTINE: $STATUS %08X, %q", status, out)
+	}
+
+	out = runFlow(t, "$ CALL S", `$ WRITE SYS$OUTPUT "after"`, "$ EXIT", "$ S: SUBROUTINE", `$ WRITE SYS$OUTPUT "in S"`)
+	if out != "in S\nafter\n" {
+		t.Errorf("a called subroutine with no ENDSUBROUTINE: %q", out)
 	}
 
 	if out := runFlow(t, "$ ENDSUBROUTINE"); !strings.Contains(out, "INVCALL") {

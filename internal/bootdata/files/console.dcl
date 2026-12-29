@@ -134,8 +134,6 @@ grammar console
         qualifier executive_mode
         qualifier translation_attributes/type=lnm_attributes/list
         qualifier log
-        disallow any2(process, job, group, system, table)
-        disallow any2(user_mode, supervisor_mode, executive_mode)
 
     verb deassign
         parameter name/type=$any
@@ -149,8 +147,6 @@ grammar console
         qualifier executive_mode
         qualifier all
         qualifier log
-        disallow any2(process, job, group, system, table)
-        disallow any2(user_mode, supervisor_mode, executive_mode)
     
     syntax show_device
         parameter name/type=$name
@@ -293,8 +289,6 @@ grammar console
         qualifier executive_mode
         qualifier translation_attributes/type=lnm_attributes/list
         qualifier log
-        disallow any2(process, job, group, system, table)
-        disallow any2(user_mode, supervisor_mode, executive_mode)
         
     ! EXIT [status] ends the command procedure it's in, or govax at the
     ! terminal; the status, a DCL expression, is the procedure's.
@@ -463,7 +457,6 @@ grammar console
             qualifier   global
             parameter   symbol    -
                         /type=$name
-            disallow    local and global
         syntax          show_radix
         syntax          show_debug
         syntax          show_broadcast
@@ -711,8 +704,8 @@ grammar console
         qualifier   hdr3
         qualifier   processor            -
                     /type=$any
-        disallow    foreign and quota /conflict
-        disallow    foreign and processor /conflict
+        disallow    foreign and quota
+        disallow    foreign and processor
         ! /OWNER_UIC and /PROTECTION give the volume an owner and a
         ! protection for this mount, in place of its home block's: VOLPRO
         ! or the volume's ownership, by the DCL Dictionary (Phase 193,
@@ -934,12 +927,12 @@ grammar console
 
         parameter   spec                 -
                     /type=$file/list
-        ! /BRIEF, the default format, and /FULL are one setting, the last
-        ! one given counting (VMS 7.3: DIRECTORY/BRIEF/FULL is full,
-        ! testdata/msg157's D04).
+        ! /FULL is the full format wherever /BRIEF, the default format,
+        ! stands beside it (VMS 7.1: DIRECTORY/BRIEF/FULL and
+        ! DIRECTORY/FULL/BRIEF are both full, testdata/dcl211's C10 and
+        ! C11).
         qualifier   brief
         qualifier   full
-        synonym     brief nofull
         qualifier   file
         qualifier   size                 -
                     /type=$string/default=USED
@@ -1263,9 +1256,8 @@ grammar console
         qualifier   files_selected
         qualifier   volume              -
                     /type=$integer
-        disallow    full and brief
-        disallow    compare and (record or delete) /conflict
-        disallow    delete and record /conflict
+        disallow    compare and (record or delete)
+        disallow    delete and record
 
     verb purge
 
@@ -2141,7 +2133,6 @@ grammar console
         qualifier   history
         qualifier   data                -
                     /type=$string
-        disallow    macro and object
         disallow    macro and share
         disallow    object and share
         disallow    text and macro
@@ -2151,7 +2142,6 @@ grammar console
         disallow    help and object
         disallow    help and share
         disallow    help and text
-        disallow    insert and replace
 
     !
     ! govax-native extension (docs/planning/PHASE-22 - ODS2.md subtask 18,
@@ -2277,9 +2267,9 @@ grammar console
         ! whose jobs go to the queues named, or with none to any printer
         ! queue /ENABLE_GENERIC; it has no device or printer options.
         qualifier   generic/type=$string/list/optional_value
-        disallow    (cpudefault or cpumaximum or job_limit or wsdefault or wsextent or wsquota) and not batch /conflict
-        disallow    (default or on or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and generic /conflict
-        disallow    (default or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and batch /conflict
+        disallow    (cpudefault or cpumaximum or job_limit or wsdefault or wsextent or wsquota) and not batch
+        disallow    (default or on or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and generic
+        disallow    (default or separate or form_mounted or library or processor or record_blocking or schedule or block_limit or enable_generic) and batch
 
     verb start
         qualifier   queue/syntax=start_queue
@@ -2544,7 +2534,7 @@ grammar console
         disallow any2(all, username, terminal)
         disallow any2(to, abort, pending, initialize_tape, blank_tape)
         disallow any2(enable, disable)
-        disallow shutdown and urgent /conflict
+        disallow shutdown and urgent
 
     verb request
         parameter   text                -
@@ -2667,7 +2657,7 @@ grammar console
         qualifier   restart
         qualifier   retain/type=$string/optional_value
         qualifier   remote
-        disallow    remote /conflict
+        disallow    remote
         ! The file selection qualifiers (docs/planning/PHASE-139 - file
         ! selection qualifiers.md): which of the files the job prints.
         qualifier   exclude -
@@ -2719,7 +2709,6 @@ grammar console
         qualifier   operator/type=$string
         qualifier   restart
         qualifier   retain/type=$string/optional_value
-        disallow    hold and release
 
     ! DELETE/ENTRY=(n,...) [queue]: the entries, in queue if it is given.
     ! /LOG names each entry deleted.
@@ -3372,8 +3361,8 @@ grammar console
         qualifier   remove/nonegatable
         qualifier   enter/nonegatable   -
                     /type=$file
-        disallow    remove and enter /conflict
-        disallow    (remove or enter) and (protection or owner_uic or attributes or expiration_date or version_limit or erase_on_delete or backup) /conflict
+        disallow    remove and enter
+        disallow    (remove or enter) and (protection or owner_uic or attributes or expiration_date or version_limit or erase_on_delete or backup)
 
     ! SET VOLUME (docs/planning/PHASE-194 - SET VOLUME.md): the
     ! qualifiers VMS 7.1 VAX's SET VOLUME took (testdata/vol194's A01
@@ -3610,7 +3599,7 @@ grammar console
         qualifier   skip/nonegatable    -
                     /type=magtape_skip
         qualifier   unload/nonegatable
-        disallow    retension and not (rewind or unload) /conflict
+        disallow    retension and not (rewind or unload)
 
     ! SET BROADCAST=(class[,...]): each class enabled, or with NO before
     ! it disabled, at the terminal; ALL and NONE all of them, which take

@@ -217,7 +217,32 @@ func TestDefine_andAssign(t *testing.T) {
 	}
 
 	wantDispatchStatus(t, d, "DEFINE/TABLE=NOSUCH X Y", vmserrors.SS_NOLOGTAB)
-	wantDispatchStatus(t, d, "DEFINE/PROCESS/SYSTEM X Y", vmserrors.CLI_BADQUALIFIERCOMBO)
+
+	// Several tables or modes: the last one typed counts, as VMS 7.1 took
+	// them (testdata/dcl211's C04 to C08).
+	mustDispatch(t, d, "DEFINE/PROCESS/JOB LAST1 A", "DEFINE/JOB/PROCESS LAST2 B", "DEFINE/TABLE=LNM$JOB/PROCESS LAST3 C",
+		"DEFINE/USER_MODE/SUPERVISOR_MODE LAST4 D", "DEFINE/SUPERVISOR_MODE/USER_MODE LAST5 E")
+
+	for name, want := range map[string]struct {
+		table string
+		mode  lnm.Mode
+	}{
+		"LAST1": {c.Logicals.JobTableName, lnm.Supervisor},
+		"LAST2": {lnm.ProcessTableName, lnm.Supervisor},
+		"LAST3": {lnm.ProcessTableName, lnm.Supervisor},
+		"LAST4": {lnm.ProcessTableName, lnm.Supervisor},
+		"LAST5": {lnm.ProcessTableName, lnm.User},
+	} {
+		if e := translateOne(t, c, "LNM$FILE_DEV", name); e.Table.Name != want.table || e.Mode != want.mode {
+			t.Errorf("%s is in %s at %s, want %s at %s", name, e.Table.Name, e.Mode, want.table, want.mode)
+		}
+	}
+
+	mustDispatch(t, d, "DEFINE/JOB LAST2 B2", "DEASSIGN/PROCESS/JOB LAST2")
+
+	if e := translateOne(t, c, "LNM$FILE_DEV", "LAST2"); e.Table.Name != lnm.ProcessTableName {
+		t.Errorf("after DEASSIGN/PROCESS/JOB, LAST2 is in %s, want the process table's left", e.Table.Name)
+	}
 
 	// DEFINE/DEVICE still reaches its own syntax.
 	mustDispatch(t, d, "DEFINE/DEVICE DKA9")
@@ -303,7 +328,7 @@ func TestCreateNameTable(t *testing.T) {
 		t.Error("TAX survived DEASSIGN/TABLE=LNM$PROCESS_DIRECTORY TAX")
 	}
 
-	wantDispatchStatus(t, d, "CREATE/NAME_TABLE/USER/EXEC T", vmserrors.CLI_BADQUALIFIERCOMBO)
+	wantDispatchStatus(t, d, "CREATE/NAME_TABLE/USER/EXEC T", vmserrors.CLI_CONFLICT)
 	// A bare CREATE makes a file (createfile_test.go), and needs its name.
 	wantDispatchStatus(t, d, "CREATE", vmserrors.CLI_INSFPRM)
 }

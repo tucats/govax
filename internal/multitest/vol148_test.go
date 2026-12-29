@@ -43,9 +43,7 @@ import (
 // vol148Differences are the cases govax answers otherwise than VMS 7.1
 // did, by case id (the n-th time an id appears, from 1, after "#"), and
 // why.
-var vol148Differences = map[string]string{
-	"M05#1": "two kinds at once is govax's %DCL-E-BADQUALIFIERCOMBO, VMS's %DCL-W-CONFLICT (DEVIATIONS.md)",
-}
+var vol148Differences = map[string]string{}
 
 // vol148KeyLine matches a line the replay compares.
 var vol148KeyLine = regexp.MustCompile(`^(%|-[A-Z]|STATUS |DEVICE |  PID |  VOLNAM |SEARCH |   "DISK\$|MEDIA_NAME |CONTROLLER |D04 DISMOUNTS| \\)`)

@@ -31,6 +31,9 @@ type Result struct {
 
 	values map[string]*matchedValue
 
+	// typedCount counts the qualifiers typed so far (matchedValue.seq).
+	typedCount int
+
 	// paramValues holds the results of parameter-scoped qualifiers (Phase
 	// 23) — a qualifier that was matched against one specific Parameter's
 	// own Qualifiers list rather than the enclosing entry's. It's a nested
@@ -92,6 +95,10 @@ type matchedValue struct {
 	// typed is a qualifier as the line gave it, "NO" and all, for the
 	// segment of a DISALLOW's refusal (disallow.go); "" for a parameter.
 	typed string
+
+	// seq orders the qualifiers of a command line as they were typed: 1
+	// for the first, and 0 for one that wasn't typed (Result.Last).
+	seq int
 }
 
 // newMatched is the record of an entity given vals: present, negated as
@@ -2224,7 +2231,27 @@ func (r *Result) noteTyped(scope *Parameter, name, typed string) {
 
 	if ok {
 		v.typed = typed
+
+		r.typedCount++
+		v.seq = r.typedCount
 	}
+}
+
+// Last returns which of the named qualifiers of the command (not a
+// parameter's) the line gave last, "" if it gave none of them: for a
+// command whose qualifiers are one setting, the last one typed counting
+// (DEFINE/PROCESS/JOB is /JOB, as VMS 7.1 took it: testdata/dcl211's
+// C04 to C08). A negated one counts as typed.
+func (r *Result) Last(names ...string) string {
+	last, seq := "", 0
+
+	for _, name := range names {
+		if v, ok := r.values[upcase(name)]; ok && v.present && !v.defaulted && v.seq > seq {
+			last, seq = upcase(name), v.seq
+		}
+	}
+
+	return last
 }
 
 // dropQualifiers is a CLD-style syntax change's effect on the qualifiers

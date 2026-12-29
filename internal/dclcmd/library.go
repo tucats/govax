@@ -182,6 +182,30 @@ func (c *Context) Library(opts LibraryOptions) (err error) {
 	// OPENOUT, VMS 7.1's, an input named without its version (openFailure).
 	defer func() { err = c.openFailure(err, "LIBRAR-F", true) }()
 
+	// A LIBRARY that names a library, no input file, and no operation
+	// that does without one is asked for the file, as DCL asks for a
+	// parameter that the command needs: VMS 7.1 prompted "_File: " for
+	// LIBRARY/MACRO/OBJECT D211NOLIB (testdata/dcl211's C12). Ctrl/Z at
+	// the prompt drops the command. With no terminal to ask, the command
+	// goes on to its own refusal.
+	needsFile := len(opts.Inputs) == 0 && !opts.Create && len(opts.Delete) == 0 && len(opts.Extract) == 0 &&
+		!opts.List && opts.Data == ""
+
+	for needsFile && c.AskParameter != nil && len(opts.Inputs) == 0 {
+		reply, more := c.AskParameter("_File: ")
+		if !more {
+			c.setStatus(ssNormal | stsInhibitMsg)
+
+			return nil
+		}
+
+		for _, name := range strings.Split(parameterText(strings.TrimSpace(reply)), ",") {
+			if name = strings.TrimSpace(name); name != "" {
+				opts.Inputs = append(opts.Inputs, name)
+			}
+		}
+	}
+
 	l := &library{c: c, opts: opts, now: c.systemNow()}
 
 	defer l.releaseHolds("")

@@ -20,8 +20,11 @@ import (
 // context's number; the context itself (processContext) is kept by the
 // Shell, by number. Once F$PID has used a context it is frozen: another
 // criterion is CLI_FRZNCTX, and the context goes on. It is deleted when
-// F$PID returns "", or by F$CONTEXT's CANCEL item, and the symbol is then
-// "", an ordinary string.
+// F$PID returns "", and the symbol is then the integer 0; F$CONTEXT's
+// CANCEL item deletes the context and the symbol with it. F$PID makes a
+// context, with no criteria, of a symbol that isn't one, so its symbol
+// is a PROCESS_CONTEXT too while it steps through the processes (VMS
+// 7.1, testdata/dcl211's X03).
 //
 // Each criterion is one selection item (contextItems) with a list of
 // values, separated by commas, and a qualifier: EQL or NEQ for every
@@ -34,8 +37,10 @@ import (
 //
 // govax has every process on its one node, and the console's process
 // may see them all: the GROUP and WORLD privileges the Dictionary
-// mentions aren't asked for. HW_MODEL and STS, which $GETSYI and
-// $GETJPI don't answer in govax, and HW_NAME, are CLI_IVKEYW.
+// mentions aren't asked for. HW_MODEL and STS take keywords, and govax
+// knows none of them: VMS 7.1 refused "1" for each with CLI_IVKEYW,
+// naming the value, and so does govax for any value (unconfirmed: which
+// keywords VMS takes).
 
 // processContextType is the context type F$CONTEXT knows, and the type
 // F$TYPE gives its symbol.
@@ -65,6 +70,10 @@ const (
 	contextPID                          // EQL, NEQ; hexadecimal PIDs
 	contextUIC                          // EQL, NEQ; "[group,member]" or a name
 	contextPrivilege                    // ALL, ANY, EQL, NEQ
+
+	// contextUnknownKeyword is an item whose values are keywords that
+	// govax doesn't know (HW_MODEL, STS): every value is refused.
+	contextUnknownKeyword
 )
 
 // contextItem is one of F$CONTEXT's selection items: how its values are
@@ -96,6 +105,8 @@ var contextItems = map[string]contextItem{
 	"AUTHPRI":    jpiContext(contextInteger, "AUTHPRI"),
 	"CURPRIV":    jpiContext(contextPrivilege, "CURPRIV"),
 	"GRP":        jpiContext(contextInteger, "GRP"),
+	"HW_MODEL":   {kind: contextUnknownKeyword},
+	"HW_NAME":    syiContext(contextString, "HW_NAME"),
 	"JOBPRCCNT":  jpiContext(contextInteger, "JOBPRCCNT"),
 	"MASTER_PID": jpiContext(contextPID, "MASTER_PID"),
 	"MEM":        jpiContext(contextInteger, "MEM"),
@@ -108,6 +119,7 @@ var contextItems = map[string]contextItem{
 	"PRI":        jpiContext(contextInteger, "PRI"),
 	"PRIB":       jpiContext(contextInteger, "PRIB"),
 	"STATE":      jpiContext(contextKeyword, "STATE"),
+	"STS":        {kind: contextUnknownKeyword},
 	"TERMINAL":   jpiContext(contextString, "TERMINAL"),
 	"UIC":        {kind: contextUIC, value: func(env *corevms.Environment) dclValue { return dclInteger(int32(env.Process.UIC)) }},
 	"USERNAME":   jpiContext(contextString, "USERNAME"),
@@ -149,19 +161,22 @@ var contextQualifiers = map[contextKind][]string{
 	contextPID:       {"EQL", "NEQ"},
 	contextUIC:       {"EQL", "NEQ"},
 	contextPrivilege: {"ALL", "ANY", "EQL", "NEQ"},
+
+	contextUnknownKeyword: {"EQL", "NEQ"},
 }
 
 // lexContext is F$CONTEXT(context-type, context-symbol, selection-item
 // [,selection-value] [,value-qualifier]): it adds a criterion to the
-// context the symbol names, making a new one when the symbol is "" or
-// undefined, and returns "" (see this file's opening comment). The only
-// context type is PROCESS (another is CLI_IVKEYW). A symbol with another
-// value is CLI_NOTCTX, or, when it names no context, after F$PID or
-// CANCEL ended it (unconfirmed against VMS), also CLI_NOTCTX. A selection
-// value and qualifier must be given except with CANCEL (CLI_ARGREQ); an
-// item or qualifier the item doesn't take is CLI_IVKEYW, as is a keyword
-// value or a privilege that doesn't exist, and an integer value that
-// isn't one CLI_IVVALU (unconfirmed against VMS: these messages).
+// context the symbol names, making a new one when the symbol isn't a
+// context symbol, whatever its value, or is undefined, and returns ""
+// (see this file's opening comment). The only context type is PROCESS
+// (another is CLI_IVKEYW). CANCEL of a symbol that names no context is
+// CLI_NOTCTX, with the symbol's name. A selection value and qualifier
+// must be given except with CANCEL (CLI_ARGREQ); an item or qualifier
+// the item doesn't take is CLI_IVKEYW, as is a keyword value or a
+// privilege that doesn't exist, and an integer value that isn't one is
+// CLI_NUMBER. The messages and their segments are VMS 7.1's
+// (testdata/dcl211's X03).
 func lexContext(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	c := e.console
 
@@ -182,14 +197,16 @@ func lexContext(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	}
 
 	if item == "CANCEL" {
+		// The symbol goes with its context: a reference to it
+		// afterward is CLI_UNDSYM on VMS.
 		delete(c.processContexts, id)
-		e.symbols.setContext(name, "", 0)
+		e.symbols.removeSymbol(name)
 
 		return dclString(""), nil
 	}
 
 	if ctx.frozen {
-		return dclValue{}, vmserrors.New(vmserrors.CLI_FRZNCTX)
+		return dclValue{}, vmserrors.NewSegment(vmserrors.CLI_FRZNCTX, name)
 	}
 
 	criterion, err := contextCriterionFor(c, item, args[3], args[4])
@@ -204,7 +221,7 @@ func lexContext(e *dclExpression, args []lexicalArg) (dclValue, error) {
 
 // contextOf returns the context the symbol called name names, and its
 // number: a new one, the symbol made a context symbol, when the symbol
-// is "" or undefined and create is set.
+// isn't a context symbol, or is undefined, and create is set.
 func (c *Interpreter) contextOf(symbols *dclSymbolTable, name string, create bool) (int32, *processContext, error) {
 	sym, ok := symbols.lookup(name)
 
@@ -215,11 +232,11 @@ func (c *Interpreter) contextOf(symbols *dclSymbolTable, name string, create boo
 			return id, ctx, nil
 		}
 
-		return 0, nil, vmserrors.New(vmserrors.CLI_NOTCTX)
+		return 0, nil, vmserrors.NewSegment(vmserrors.CLI_NOTCTX, name)
 	case ok && sym.context != "":
 		return 0, nil, vmserrors.New(vmserrors.CLI_INVCTXTYP)
-	case ok && sym.value != "", !create:
-		return 0, nil, vmserrors.New(vmserrors.CLI_NOTCTX)
+	case !create:
+		return 0, nil, vmserrors.NewSegment(vmserrors.CLI_NOTCTX, name)
 	}
 
 	if c.processContexts == nil {
@@ -260,6 +277,10 @@ func contextCriterionFor(c *Interpreter, item string, value, qualifier lexicalAr
 
 	if sel.kind == contextPrivilege {
 		return privilegeCriterion(sel, values, q)
+	}
+
+	if sel.kind == contextUnknownKeyword {
+		return nil, vmserrors.NewSegment(vmserrors.CLI_IVKEYW, strings.Join(values, ","))
 	}
 
 	match, err := contextMatcher(c, sel.kind, values, q)
@@ -341,7 +362,7 @@ func contextTest(c *Interpreter, kind contextKind, want, q string) (func(v dclVa
 	case contextInteger:
 		n, ok := parseDCLNumber(want)
 		if !ok {
-			return nil, vmserrors.NewSegment(vmserrors.CLI_IVVALU, want)
+			return nil, vmserrors.NewSegment(vmserrors.CLI_NUMBER, want)
 		}
 
 		return func(v dclValue) bool { return compareContext(int64(v.Int()), int64(n), q) }, nil
@@ -456,7 +477,7 @@ func containsString(list []string, s string) bool {
 // the next one in the process table the process may see (corevms's
 // MaySee, $GETJPI's rule) that meets every criterion, as
 // hexadecimal, or "" after the last, when the context is deleted and
-// the symbol called name made "".
+// the symbol called name made the integer 0, as VMS 7.1 leaves it.
 func (c *Interpreter) nextContextPID(symbols *dclSymbolTable, name string, id int32, ctx *processContext) dclValue {
 	ctx.frozen = true
 
@@ -473,6 +494,7 @@ func (c *Interpreter) nextContextPID(symbols *dclSymbolTable, name string, id in
 
 	delete(c.processContexts, id)
 	symbols.setContext(name, "", 0)
+	symbols.replaceValue(name, dclInteger(0))
 
 	return dclString("")
 }

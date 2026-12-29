@@ -1168,7 +1168,6 @@ func (r *cldReader) disallow(def *cldDef, line int) error {
 		return r.invItemAt(strings.Join(words, " "), line)
 	}
 
-	d.Conflict = true
 	def.disallows = append(def.disallows, cldDisallow{d: d, line: line})
 
 	return nil

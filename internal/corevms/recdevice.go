@@ -31,6 +31,14 @@ import (
 // without setting an event flag. A $GET takes the oldest message, or,
 // with none, waits (LEF) for one.
 //
+// A $CLOSE of a mailbox that was opened to write sends an end-of-file
+// message, which the mailbox's reader gets as RMS$_EOF. VMS 7.1 showed
+// it for DCL's CLOSE, three opens and closes giving the reader three
+// ends of file (testdata/dcl211's M01), and DCL's CLOSE is RMS's. The
+// close doesn't wait for the message to be read, and a mailbox with no
+// room for it gets none (both unconfirmed: the probe's reader was
+// always waiting).
+//
 // A terminal unit nobody is at (an idle unit: a terminal device with no
 // Terminal in the System's table) is a record device too, as VMS's
 // OPEN/WRITE of one worked (testdata/mu151, case T02): a $PUT completes,
@@ -55,6 +63,10 @@ type recordDevice struct {
 
 	// idleUnit is set for a terminal unit nobody is at.
 	idleUnit bool
+
+	// put is set for a stream that was opened to write (FAB$V_PUT):
+	// closing it sends the mailbox an end-of-file message.
+	put bool
 
 	// A $PUT not yet finished: putting is set from its start; putRecord
 	// is its record, and putWrite its write, once sent, until a reader
@@ -96,7 +108,7 @@ func (env *Environment) OpenRecordDevice(device string, fac byte) (rms.RecordDev
 
 	c := env.newChannel(device, d, uint32(registers.Executive))
 
-	return &recordDevice{env: env, ch: c, mbx: mbx}, true, ssNormal
+	return &recordDevice{env: env, ch: c, mbx: mbx, put: fac&fabFACPut != 0}, true, ssNormal
 }
 
 // openTerminalUnit is OpenRecordDevice for d, a terminal device (see
@@ -344,8 +356,20 @@ func (m *Mailbox) reportToRecordReaders() {
 }
 
 // Close gives back the stream's channel: a temporary mailbox with no
-// other channel goes with it.
+// other channel goes with it. A stream that was opened to write sends
+// the mailbox an end-of-file message first (this file's opening
+// comment), as a write that doesn't wait: IO$M_NOW, and IO$M_NORSWAIT
+// so that a full mailbox refuses it instead of holding the close.
 func (r *recordDevice) Close() {
+	if r.mbx != nil && r.put && slices.Contains(r.env.channels, r.ch) {
+		req := &ioRequest{
+			channel: r.ch, function: ioCode("IO$_WRITEOF"), modifiers: ioModNow | ioModNoRSWait,
+			owner: r.env, noFlag: true,
+		}
+
+		r.env.send(r.mbx, req, &mailboxMessage{eof: true, pid: r.env.Process.PID})
+	}
+
 	if r.mbx != nil {
 		r.mbx.recordReaders = slices.DeleteFunc(r.mbx.recordReaders, func(e *Environment) bool { return e == r.env })
 	}

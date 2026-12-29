@@ -131,7 +131,6 @@ var mu151Differences = map[string]string{
 	"O05#4": "as P07#2",
 
 	// govax's.
-	"T04#3": "a value, then an undefined symbol and an unterminated string: VMS named the symbol (UNDSYM \\AFTER\\), govax the syntax (EXPSYN); VMS's order of the checks is unconfirmed",
 	"V03#3": "VMS's DIRECTORY/FULL lays its lines out for a terminal narrower than 80 columns (Size and Owner on rows of their own, File attributes' items one to a row); govax's is 80 columns' (and the file ids are the volumes')",
 	"O02#2": "DCL's limit of 255 characters on a token, TKNOVF on V7.1, is one later VMS versions raised; govax keeps the higher one, so the REPLY goes out",
 }

@@ -465,6 +465,13 @@ const inputSource = "SYS$INPUT:"
 // /PROTECTION and /OWNER apply, and /TEST only reports. COPY/LOG counts
 // the records, as it does for any copy from a record device.
 func (s *Session) CopyFromInput(dest FileLocation, records [][]byte, opts CopyOptions) ([]CopyResult, error) {
+	return s.CopyFromStream(inputSource, dest, records, opts)
+}
+
+// CopyFromStream is CopyFromInput for an input that COPY names
+// inputSource in its messages: SYS$INPUT, or the terminal by its own
+// name ("_GOVAX$OPA0:").
+func (s *Session) CopyFromStream(inputSource string, dest FileLocation, records [][]byte, opts CopyOptions) ([]CopyResult, error) {
 	if opts.Test {
 		return []CopyResult{{Kind: CopyTested, Source: inputSource, Dest: dest.Name, DestHost: dest.Host}}, nil
 	}

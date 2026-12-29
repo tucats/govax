@@ -201,7 +201,7 @@ func TestParse_disallowAny2(t *testing.T) {
 
 	for _, line := range []string{"DEFINE/PROCESS/SYSTEM X A", "DEFINE/GROUP/TABLE=T X A", "DEFINE X A/SYSTEM/TABLE=T"} {
 		_, err := g.Parse(line)
-		wantCLIStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO)
+		wantCLIStatus(t, err, vmserrors.CLI_CONFLICT)
 	}
 
 	for _, line := range []string{"DEFINE/PROCESS X A", "DEFINE/TABLE=T X A", "DEFINE X A"} {
@@ -312,9 +312,32 @@ func TestConsoleGrammar_logicalNameCommands(t *testing.T) {
 		}
 	}
 
-	for _, line := range []string{"DEFINE/PROCESS/SYSTEM X Y", "DEFINE/USER/EXEC X Y", "DEASSIGN/GROUP/TABLE=T X",
-		"ASSIGN/SUPER/USER X Y", "CREATE/NAME_TABLE/USER/EXEC T", "SHOW LOGICAL/PROCESS/SYSTEM"} {
+	for _, line := range []string{"CREATE/NAME_TABLE/USER/EXEC T", "SHOW LOGICAL/PROCESS/SYSTEM"} {
 		_, err := g.Parse(line)
-		wantCLIStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO)
+		wantCLIStatus(t, err, vmserrors.CLI_CONFLICT)
+	}
+
+	// DEFINE, ASSIGN, and DEASSIGN take several tables or modes, the
+	// last one typed counting (VMS 7.1, testdata/dcl211's C04 to C08).
+	for _, tc := range []struct{ line, table, mode string }{
+		{"DEFINE/PROCESS/SYSTEM X Y", "SYSTEM", ""},
+		{"DEFINE/USER/EXEC X Y", "", "EXECUTIVE_MODE"},
+		{"DEASSIGN/GROUP/TABLE=T X", "TABLE", ""},
+		{"ASSIGN/SUPER/USER X Y", "", "USER_MODE"},
+	} {
+		r, err := g.Parse(tc.line)
+		if err != nil {
+			t.Errorf("Parse(%q): %v", tc.line, err)
+
+			continue
+		}
+
+		if got := r.Last("PROCESS", "JOB", "GROUP", "SYSTEM", "TABLE"); got != tc.table {
+			t.Errorf("Parse(%q): the last table is %q, want %q", tc.line, got, tc.table)
+		}
+
+		if got := r.Last("USER_MODE", "SUPERVISOR_MODE", "EXECUTIVE_MODE"); got != tc.mode {
+			t.Errorf("Parse(%q): the last mode is %q, want %q", tc.line, got, tc.mode)
+		}
 	}
 }

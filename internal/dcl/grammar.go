@@ -410,13 +410,6 @@ type Disallow struct {
 	Text string
 	Expr *DisallowExpr
 
-	// Conflict makes a command the expression refuses DCL's CLI$_CONFLICT
-	// (the CLD reader's every DISALLOW). Without it, the grammar's own
-	// form, the refusal names two of the entities that made the expression
-	// true, as govax's grammars always have (CLI_BADQUALIFIERCOMBO), or is
-	// CLI$_CONFLICT when there aren't two.
-	Conflict bool
-
 	// noPrefix marks a DISALLOW of the grammar's own dialect, where an
 	// entity "NOX" that the entry doesn't have is NEG X.
 	noPrefix bool

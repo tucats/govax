@@ -400,18 +400,19 @@ func TestLexicalDevice(t *testing.T) {
 	node := "_" + c.RTL.NodeName + "$"
 
 	checkLexical(t, c, []lexCase{
-		{text: `F$DEVICE("DUA*")`, want: node + "DUA0:"},
-		{text: `F$DEVICE("DUA*")`, want: node + "DUA1:"},
-		{text: `F$DEVICE("DUA*")`, want: ""},
-		{text: `F$DEVICE("DUA*")`, want: node + "DUA0:"},
-		{text: `F$DEVICE("_DUA%:",,, 2)`, want: node + "DUA0:"},
+		{text: `F$DEVICE("*DUA*")`, want: node + "DUA0:"},
+		{text: `F$DEVICE("*DUA*")`, want: node + "DUA1:"},
+		{text: `F$DEVICE("*DUA*")`, want: ""},
+		{text: `F$DEVICE("*DUA*")`, want: node + "DUA0:"},
+		{text: `F$DEVICE("*DUA%:",,, 2)`, want: node + "DUA0:"},
+		{text: `F$DEVICE("DUA0:",,, 3)`, want: ""}, // the whole name is compared,
 		{text: `F$DEVICE("*1:", "DISK")`, want: node + "DUA1:"},
 		{text: `F$DEVICE("*1:", "DISK")`, want: ""},
-		{text: `F$DEVICE("DUA*", "DISK", "RD54")`, want: node + "DUA0:"},
-		{text: `F$DEVICE("DUA*", "MAILBOX")`, want: ""},
+		{text: `F$DEVICE("*DUA*", "DISK", "RD54")`, want: node + "DUA0:"},
+		{text: `F$DEVICE("*DUA*", "MAILBOX")`, want: ""},
 		{text: `F$DEVICE("NOSUCH*")`, want: ""},
 		{text: `F$DEVICE(, "NOSUCHCLASS")`, code: vmserrors.CLI_IVKEYW},
-		{text: `F$DEVICE("DUA*",, "RD54")`, vms: "SS$_BADPARAM"},
+		{text: `F$DEVICE("*DUA*",, "RD54")`, code: vmserrors.CLI_ARGREQ},
 	})
 }
 
@@ -429,10 +430,10 @@ func TestLexicalDeviceOrder(t *testing.T) {
 	node := "_" + c.RTL.NodeName + "$"
 
 	checkLexical(t, c, []lexCase{
-		{text: `F$DEVICE("XX*")`, want: node + "XXA2:"},
-		{text: `F$DEVICE("XX*")`, want: node + "XXA10:"},
-		{text: `F$DEVICE("XX*")`, want: node + "XXB0:"},
-		{text: `F$DEVICE("XX*")`, want: ""},
+		{text: `F$DEVICE("*XX*")`, want: node + "XXA2:"},
+		{text: `F$DEVICE("*XX*")`, want: node + "XXA10:"},
+		{text: `F$DEVICE("*XX*")`, want: node + "XXB0:"},
+		{text: `F$DEVICE("*XX*")`, want: ""},
 	})
 }
 
@@ -488,15 +489,15 @@ func TestLexicalFileAttributes(t *testing.T) {
 		{text: `F$FILE_ATTRIBUTES("[WORK]QUEST.DAT", "DVI")`, want: "_" + c.RTL.NodeName + "$DUA0"},
 		{text: `F$FILE_ATTRIBUTES("WORK.DIR", "DIRECTORY")`, want: "TRUE"},
 		{text: `F$FILE_ATTRIBUTES("WORK.DIR", "CTG")`, want: "TRUE"},
-		{text: `F$FILE_ATTRIBUTES("[WORK]QUEST", "ORG")`, vms: "RMS$_FNF"},
-		{text: `F$FILE_ATTRIBUTES("[NODIR]QUEST.DAT", "ORG")`, vms: "RMS$_DNF"},
+		{text: `F$FILE_ATTRIBUTES("[WORK]QUEST", "ORG")`, vms: "SS$_NOSUCHFILE"},
+		{text: `F$FILE_ATTRIBUTES("[NODIR]QUEST.DAT", "ORG")`, vms: "SS$_NOSUCHFILE"},
 		{text: `F$FILE_ATTRIBUTES("[WORK]*.DAT", "ORG")`, vms: "RMS$_WLD"},
 		{text: `F$FILE_ATTRIBUTES("[WORK]QUEST.DAT", "NOSUCH")`, code: vmserrors.CLI_IVKEYW},
 
 		{text: `F$FILE_ATTRIBUTES("` + host + `", "RFM")`, want: "STMLF"},
 		{text: `F$FILE_ATTRIBUTES("` + host + `", "EOF")`, integer: true, want: "2"},
 		{text: `F$FILE_ATTRIBUTES("` + host + `", "FFB")`, integer: true, want: "89"},
-		{text: `F$FILE_ATTRIBUTES("` + host + `x", "RFM")`, vms: "RMS$_FNF"},
+		{text: `F$FILE_ATTRIBUTES("` + host + `x", "RFM")`, vms: "SS$_NOSUCHFILE"},
 	})
 }
 
@@ -553,8 +554,8 @@ func TestLexicalContext(t *testing.T) {
 		{text: "F$PID(CTX)", want: pid},
 		{text: `F$CONTEXT("PROCESS", CTX, "PRI", "1", "GEQ")`, code: vmserrors.CLI_FRZNCTX},
 		{text: "F$PID(CTX)", want: ""},
-		{text: "F$TYPE(CTX)", want: "STRING"},
-		{text: "CTX", want: ""},
+		{text: "F$TYPE(CTX)", want: "INTEGER"},
+		{text: "CTX", want: "0", integer: true},
 
 		// A context nothing meets; CTX2 is undefined at first.
 		{text: `F$CONTEXT("PROCESS", CTX2, "PRCNAM", "NOBODY", "EQL")`, want: ""},
@@ -566,16 +567,22 @@ func TestLexicalContext(t *testing.T) {
 		// CANCEL.
 		{text: `F$CONTEXT("PROCESS", CTX4, "PRI", "0", "GTR")`, want: ""},
 		{text: `F$CONTEXT("PROCESS", CTX4, "CANCEL")`, want: ""},
-		{text: "F$TYPE(CTX4)", want: "STRING"},
+		{text: "F$TYPE(CTX4)", want: ""}, // CANCEL deleted the symbol
 
 		// Failures.
 		{text: `F$CONTEXT("QUEUE", CTX6, "PRI", "0", "GTR")`, code: vmserrors.CLI_IVKEYW},
 		{text: `F$CONTEXT("PROCESS", CTX6, "NOSUCH", "0", "GTR")`, code: vmserrors.CLI_IVKEYW},
 		{text: `F$CONTEXT("PROCESS", CTX6, "PRI", "0", "ALL")`, code: vmserrors.CLI_IVKEYW},
-		{text: `F$CONTEXT("PROCESS", CTX6, "PRI", "X", "EQL")`, code: vmserrors.CLI_IVVALU},
+		{text: `F$CONTEXT("PROCESS", CTX6, "PRI", "X", "EQL")`, code: vmserrors.CLI_NUMBER},
+		{text: `F$CONTEXT("PROCESS", CTX6, "HW_MODEL", "1", "EQL")`, code: vmserrors.CLI_IVKEYW},
+		{text: `F$CONTEXT("PROCESS", CTX6, "STS", "1", "EQL")`, code: vmserrors.CLI_IVKEYW},
+		{text: `F$CONTEXT("PROCESS", CTX6, "HW_NAME", "X", "EQL")`, want: ""},
 		{text: `F$CONTEXT("PROCESS", CTX6, "PRI")`, code: vmserrors.CLI_ARGREQ},
 		{text: `F$CONTEXT("PROCESS", CTX6, "CURPRIV", "NOSUCH", "ANY")`, code: vmserrors.CLI_IVKEYW},
-		{text: `F$CONTEXT("PROCESS", CTX5, "PRI", "0", "GTR")`, code: vmserrors.CLI_NOTCTX},
+		// A symbol that isn't a context: CANCEL refuses it, and a
+		// criterion makes it one, whatever its value was.
 		{text: `F$CONTEXT("PROCESS", CTX5, "CANCEL")`, code: vmserrors.CLI_NOTCTX},
+		{text: `F$CONTEXT("PROCESS", CTX5, "PRI", "0", "GTR")`, want: ""},
+		{text: "F$TYPE(CTX5)", want: "PROCESS_CONTEXT"},
 	})
 }

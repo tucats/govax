@@ -134,8 +134,15 @@ func TestBackupCommandParse(t *testing.T) {
 		}
 	}
 
-	if _, err := g.Parse("BACKUP/LIST/FULL/BRIEF X.BCK/SAVE_SET"); err == nil {
-		t.Error("/FULL with /BRIEF parsed")
+	// /FULL with /BRIEF is taken, as VMS 7.1 took it (testdata/dcl211's
+	// C16), and is the full listing.
+	r, err := g.Parse("BACKUP/LIST/FULL/BRIEF X.BCK/SAVE_SET")
+	if err != nil {
+		t.Fatalf("/FULL with /BRIEF: %v", err)
+	}
+
+	if req, err := backupCommand(r, "BACKUP/LIST/FULL/BRIEF X.BCK/SAVE_SET"); err != nil || !req.Full || req.Brief {
+		t.Errorf("/FULL with /BRIEF: full %t, brief %t, %v; want full alone", req.Full, req.Brief, err)
 	}
 
 	// /EXACT_ORDER is the output's only: after the verb, DCL's IVQLOC

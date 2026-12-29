@@ -171,3 +171,10 @@ func (m *Machine) DebuggerPrompt() string {
 func (m *Machine) InDebugger() bool {
 	return m.Debugger != nil && m.Debugger.Active()
 }
+
+// DebuggingImage reports whether a debugger session is in progress with
+// process 1's image under it: RUN/DEBUG's session, or one that DEBUG at
+// the Ctrl/Y level began.
+func (m *Machine) DebuggingImage() bool {
+	return m.InDebugger() && m.ImageActive()
+}

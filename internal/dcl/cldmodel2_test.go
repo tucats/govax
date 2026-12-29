@@ -176,7 +176,7 @@ func TestCLDDisallowKeywordPaths(t *testing.T) {
 
 	for _, line := range []string{"COLOR/RED/GREEN=ALL", "COLOR/GREEN/RED=ALL", "COLOR/BLUE/GREEN=HALF", "COLOR/RED=MIXED/GREEN=ALL"} {
 		_, err := g.Parse(line)
-		wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, line)
+		wantStatus(t, err, vmserrors.CLI_CONFLICT, line)
 	}
 
 	for _, line := range []string{"COLOR/RED/GREEN=HALF", "COLOR/RED=MIXED/GREEN", "COLOR/BLUE/GREEN=ALL", "COLOR/BLUE/RED=ALL"} {
@@ -185,9 +185,9 @@ func TestCLDDisallowKeywordPaths(t *testing.T) {
 		}
 	}
 
-	// The refusal names the two entities that made it true.
+	// The refusal names the first entity that made it true.
 	_, err := g.Parse("COLOR/RED/GREEN=ALL")
-	if got := err.Error(); !strings.Contains(got, "RED") || !strings.Contains(got, "GREEN.ALL") {
+	if got := err.Error(); !strings.Contains(got, `\RED\`) {
 		t.Errorf("message %q", got)
 	}
 }
@@ -232,7 +232,7 @@ func TestCLDDisallowLocalAnywhere(t *testing.T) {
 
 	for _, line := range []string{"TEST A B/QUAL1", "TEST A/QUAL2 B/QUAL3", "TEST A/QUAL3/QUAL2 B"} {
 		_, err := g.Parse(line)
-		wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, line)
+		wantStatus(t, err, vmserrors.CLI_CONFLICT, line)
 	}
 
 	if _, err := g.Parse("TEST A/QUAL2 B/QUAL2"); err != nil {
@@ -266,10 +266,10 @@ func TestCLDDisallowNoPrefix(t *testing.T) {
 
 	// NODE is the entry's own; NOX, which it doesn't have, is NEG X.
 	_, err := g.Parse("NEG/NODE/X")
-	wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, "NEG/NODE/X")
+	wantStatus(t, err, vmserrors.CLI_CONFLICT, "NEG/NODE/X")
 
 	_, err = g.Parse("NEG/NOX/DE")
-	wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, "NEG/NOX/DE")
+	wantStatus(t, err, vmserrors.CLI_CONFLICT, "NEG/NOX/DE")
 
 	if _, err := g.Parse("NEG/X/DE"); err != nil {
 		t.Errorf("NEG/X/DE: %v", err)
@@ -280,36 +280,70 @@ func TestCLDDisallowConflict(t *testing.T) {
 	t.Parallel()
 
 	g := cldModel2(t)
-	for _, d := range g.entries["COLOR"].Disallows {
-		d.Conflict = true
-	}
 
 	_, err := g.Parse("COLOR/RED/GREEN=ALL")
 	wantStatus(t, err, vmserrors.CLI_CONFLICT, "a CLD table's DISALLOW")
 }
 
-// TestDisallowConflictSwitch: "disallow expr /conflict" in the grammar's
-// dialect refuses as a CLD's DISALLOW does, CLI$_CONFLICT naming the
-// expression's first true entity (REPLY's /SHUTDOWN with /URGENT, as VMS
-// V7.1 named \SHUTDOWN\: testdata/mu151, case O08); an unknown switch is
-// a grammar error.
-func TestDisallowConflictSwitch(t *testing.T) {
+// TestDisallowConflict: a DISALLOW in the grammar's dialect refuses as a
+// CLD's does, CLI$_CONFLICT naming the expression's first true entity
+// (REPLY's /SHUTDOWN with /URGENT, as VMS V7.1 named \SHUTDOWN\:
+// testdata/mu151, case O08; MOUNT's \SYSTEM\ for /GROUP/SYSTEM,
+// testdata/dcl211's C02). A DISALLOW takes no switch.
+func TestDisallowConflict(t *testing.T) {
 	t.Parallel()
 
-	g, err := ParseGrammar("grammar g\nverb say\nqualifier urgent\nqualifier shutdown\ndisallow shutdown and urgent /conflict\n")
+	g, err := ParseGrammar("grammar g\nverb say\nqualifier urgent\nqualifier shutdown\ndisallow shutdown and urgent\n" +
+		"verb mnt\nqualifier system\nqualifier group\nqualifier share\ndisallow any2(system, group, share)\n")
 	if err != nil {
 		t.Fatalf("ParseGrammar: %v", err)
 	}
 
-	_, err = g.Parse("SAY/URGENT/SHUTDOWN")
-	wantStatus(t, err, vmserrors.CLI_CONFLICT, "SAY/URGENT/SHUTDOWN")
+	for _, tc := range []struct{ line, segment string }{
+		{"SAY/URGENT/SHUTDOWN", `\SHUTDOWN\`},
+		{"MNT/SYSTEM/GROUP", `\SYSTEM\`},
+		{"MNT/GROUP/SYSTEM", `\SYSTEM\`},
+		{"MNT/SHARE/GROUP/SYS", `\SYS\`},
+		{"MNT/SHARE/GROUP", `\GROUP\`},
+	} {
+		_, err = g.Parse(tc.line)
+		wantStatus(t, err, vmserrors.CLI_CONFLICT, tc.line)
 
-	if err == nil || !strings.Contains(err.Error(), "\\SHUTDOWN\\") {
-		t.Errorf("SAY/URGENT/SHUTDOWN: %v; want the segment \\SHUTDOWN\\", err)
+		if err == nil || !strings.Contains(err.Error(), tc.segment) {
+			t.Errorf("%s: %v; want the segment %s", tc.line, err, tc.segment)
+		}
 	}
 
 	if _, err := ParseGrammar("grammar g\nverb say\nqualifier a\nqualifier b\ndisallow a and b /other\n"); err == nil {
 		t.Error("disallow /OTHER: no error")
+	}
+}
+
+// TestResultLast: which of several qualifiers the line gave last.
+func TestResultLast(t *testing.T) {
+	t.Parallel()
+
+	g, err := ParseGrammar("grammar g\nverb def\nqualifier process\nqualifier job\nqualifier table/type=$any\nqualifier log/default\n")
+	if err != nil {
+		t.Fatalf("ParseGrammar: %v", err)
+	}
+
+	for _, tc := range []struct{ line, want string }{
+		{"DEF", ""},
+		{"DEF/PROCESS", "PROCESS"},
+		{"DEF/PROCESS/JOB", "JOB"},
+		{"DEF/JOB/PROCESS", "PROCESS"},
+		{"DEF/TABLE=LNM$JOB/PROCESS", "PROCESS"},
+		{"DEF/PROCESS/LOG/TABLE=X", "TABLE"},
+	} {
+		r, err := g.Parse(tc.line)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.line, err)
+		}
+
+		if got := r.Last("PROCESS", "JOB", "TABLE"); got != tc.want {
+			t.Errorf("%s: Last is %q, want %q", tc.line, got, tc.want)
+		}
 	}
 }
 
@@ -378,7 +412,7 @@ func TestCLDKeywordValues(t *testing.T) {
 	}
 
 	_, err := g.Parse("NEWCOMMAND/QUAL1=(START=1)/QUAL3")
-	wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, "QUAL1.START with QUAL3")
+	wantStatus(t, err, vmserrors.CLI_CONFLICT, "QUAL1.START with QUAL3")
 
 	if _, err := g.Parse("NEWCOMMAND/QUAL2=START=1/QUAL3"); err != nil {
 		t.Errorf("QUAL2.START with QUAL3: %v", err)
@@ -539,7 +573,7 @@ func TestCLDValueTypes(t *testing.T) {
 		{"TYPES/NUM=1+2", vmserrors.CLI_PARMDEL}, // T06
 		{`TYPES/QUOTED="abc`, vmserrors.CLI_UNTERMSTR},
 		{"TYPES/PAREN=(abc", vmserrors.CLI_NOPAREN},
-		{"TYPES/DELTA=X", vmserrors.CLI_IVDTIME},  // T14
+		{"TYPES/DELTA=X", vmserrors.CLI_IVDTIME}, // T14
 		{"TYPES/DELTA=10000-0", vmserrors.CLI_IVDTIME},
 		{"TYPES/DELTA=1-25:00", vmserrors.CLI_IVDTIME},
 		{"TYPES/DELTA=1:2.5", vmserrors.CLI_IVDTIME},

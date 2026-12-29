@@ -56,8 +56,9 @@
    $GETJPI: PRCNAM, USERNAME, OWNER, GRP, PRI, UIC, CURPRIV, STATE, MODE,
    and others.  The qualifier specifies how the value matches.  It is EQL
    or NEQ; for a number, it can also be LSS, LEQ, GTR, or GEQ; for
-   CURPRIV, it can be ALL or ANY.  Each call adds a criterion, and the
-   item CANCEL ends the context.  F$CONTEXT returns "".
+   CURPRIV, it can be ALL or ANY.  Each call adds a criterion.  The item
+   CANCEL ends the context and deletes the context symbol.  F$CONTEXT
+   returns "".
 
    Example:
 
@@ -131,7 +132,9 @@
 
      F$DEVICE([name] [,class] [,type] [,stream-id])
 
-   The name can contain the wildcards * and %.  If you omit it, every
+   The name can contain the wildcards * and %.  F$DEVICE compares it
+   with the whole device name that it returns, such as _GOVAX$DUA0:, so
+   specify *DUA* to select the DUA disks.  If you omit the name, every
    device matches.  The class is DISK, TERM, MAILBOX, or another of the
    /DEVCLASS keywords of DEFINE/DEVICE.  The type is a device type such
    as RD54; you must also specify a class with a type.  Each stream (0 if
@@ -490,11 +493,19 @@
 
    Format
 
-     F$MESSAGE(status)
+     F$MESSAGE(status [,component-list])
 
-   Example:
+   The component list names the parts of the message to return:
+   FACILITY, SEVERITY, IDENT, and TEXT.  If you omit the list, F$MESSAGE
+   returns all four.  The text alone has no percent sign.
+
+   Examples:
 
      $ WRITE SYS$OUTPUT F$MESSAGE($STATUS)
+     $ WRITE SYS$OUTPUT F$MESSAGE(%X1C, "TEXT")
+     process quota exceeded
+     $ WRITE SYS$OUTPUT F$MESSAGE(%X1C, "FACILITY,IDENT")
+     %SYSTEM-EXQUOTA
 
 2 F$MODE
 

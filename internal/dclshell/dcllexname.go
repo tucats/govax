@@ -172,12 +172,46 @@ func lexLogical(e *dclExpression, args []lexicalArg) (dclValue, error) {
 	return dclString(lnm.DisplayValue(entry.Equivalences[0].Value)), nil
 }
 
-// lexMessage is F$MESSAGE(status-code): the system message file's text
-// for the condition value, as $GETMSG gives it ("%SYSTEM-S-NORMAL,
-// normal successful completion"; a message's FAO directives are left as
-// they are), or a NOMSG text for one it doesn't have. (The second
-// argument later releases have, choosing the message's parts, is not in
-// VMS 7.3.)
+// lexMessage is F$MESSAGE(status-code [,message-component-list]): the
+// system message for a condition value, with its leading "%". The list
+// names the components wanted, FACILITY, SEVERITY, IDENT, and TEXT;
+// with none, or an empty list, the whole message is returned. The
+// components of the message's code are joined by hyphens after a "%",
+// and the text follows them after a comma and a blank; the text alone
+// has no "%" (the DCL Dictionary; VMS 7.1, testdata/dcl211's X01). A
+// keyword that isn't one of the four is CLI_IVKEYW.
 func lexMessage(_ *dclExpression, args []lexicalArg) (dclValue, error) {
-	return dclString("%" + messageText(uint32(args[0].int()))), nil
+	facility, severity, ident, text := messageParts(uint32(args[0].int()))
+
+	want := map[string]bool{}
+
+	for _, key := range lexicalKeywords(args[1]) {
+		switch key {
+		case "FACILITY", "SEVERITY", "IDENT", "TEXT":
+			want[key] = true
+		default:
+			return dclValue{}, vmserrors.NewSegment(vmserrors.CLI_IVKEYW, key)
+		}
+	}
+
+	if len(want) == 0 {
+		want = map[string]bool{"FACILITY": true, "SEVERITY": true, "IDENT": true, "TEXT": true}
+	}
+
+	var code []string
+
+	for _, part := range []struct{ key, value string }{{"FACILITY", facility}, {"SEVERITY", severity}, {"IDENT", ident}} {
+		if want[part.key] {
+			code = append(code, part.value)
+		}
+	}
+
+	switch {
+	case len(code) == 0:
+		return dclString(text), nil
+	case want["TEXT"]:
+		return dclString("%" + strings.Join(code, "-") + ", " + text), nil
+	}
+
+	return dclString("%" + strings.Join(code, "-")), nil
 }

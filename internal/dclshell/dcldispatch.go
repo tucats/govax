@@ -482,10 +482,13 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 	g.Bind("SHOW_SYM", func(r *dcl.Result) error {
 		cmd := symbolCommand{all: r.Present("ALL"), name: strings.ToUpper(strings.TrimSpace(r.String("SYMBOL")))}
 
-		switch {
-		case r.Present("LOCAL"):
+		// Of /LOCAL and /GLOBAL together, the last one typed counts
+		// (VMS 7.1's SHOW SYMBOL/LOCAL/GLOBAL showed the global symbol,
+		// testdata/dcl211's C09; the other order is unconfirmed).
+		switch r.Last("LOCAL", "GLOBAL") {
+		case "LOCAL":
 			cmd.scope = scopeLocal
-		case r.Present("GLOBAL"):
+		case "GLOBAL":
 			cmd.scope = scopeGlobal
 		}
 

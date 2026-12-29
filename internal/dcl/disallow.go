@@ -343,9 +343,11 @@ func (x *DisallowExpr) eval(r *Result, named *[]trueEntity) bool {
 }
 
 // check returns the command's refusal when d's expression is true for r,
-// else nil. A CLD's is CLI$_CONFLICT, its segment the first entity in the
+// else nil. It is CLI$_CONFLICT, its segment the first entity in the
 // expression's order that is true, as typed (VMS 7.1: \C\ for C AND (A
-// OR B) given /C/B, \NOA\ for NEG A; Part B's B.5).
+// OR B) given /C/B, \NOA\ for NEG A, Part B's B.5; \SYSTEM\ for MOUNT's
+// /GROUP/SYSTEM and \NEXT\ for STOP/QUEUE's /NEXT/RESET, testdata/
+// dcl211's C02 and C17). A grammar of govax's own answers as a CLD does.
 func (d *Disallow) check(r *Result) error {
 	var named []trueEntity
 
@@ -353,13 +355,9 @@ func (d *Disallow) check(r *Result) error {
 		return nil
 	}
 
-	if d.Conflict || len(named) < 2 {
-		if len(named) == 0 {
-			return vmserrors.New(vmserrors.CLI_CONFLICT)
-		}
-
-		return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, named[0].typed)
+	if len(named) == 0 {
+		return vmserrors.New(vmserrors.CLI_CONFLICT)
 	}
 
-	return vmserrors.New(vmserrors.CLI_BADQUALIFIERCOMBO, named[0].name, named[1].name)
+	return vmserrors.NewSegment(vmserrors.CLI_CONFLICT, named[0].typed)
 }

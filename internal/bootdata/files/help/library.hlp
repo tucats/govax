@@ -28,7 +28,10 @@
 
  input-file[,...]
 
-   The files whose modules go into the library:
+   The files whose modules go into the library.  If you type a LIBRARY
+   command at the terminal that names no input file and no qualifier
+   that works without one (/CREATE, /DATA, /DELETE, /EXTRACT, /LIST),
+   LIBRARY prompts for the file (_File:).  The files are:
 
      - macro source (.MAR, the default type for a macro library), a
        module for each macro;

@@ -3910,7 +3910,7 @@ their own, not yet planned.
 - **The node in device names** (found 2026-12-28 by Phase 211). VMS
   writes a device with its node, `SIMVAX$DUA1:`, where govax writes
   `_DUA1:`: a `DISK$label` name's equivalence (DEVIATIONS.md's Phase 148
-  and 191 entries), JPI$_IMAGNAME (Phase 159, open), ACTIMAGE's IMGNAME
+  and 191 entries; `testdata/dcl211`'s V cases, evened out in their oracle), JPI$_IMAGNAME (Phase 159, open), ACTIMAGE's IMGNAME
   (Phase 155), the operator log's name (Phase 150). Phase 188 gave the
   node its name, and F$DEVICE and DVI$_FULLDEVNAM already carry it. What it needs: RMS's name
   parsing accepting `node$ddcu:` as a device name, the places above
@@ -3933,9 +3933,13 @@ their own, not yet planned.
   STEP there differ (DEVIATIONS.md's Phase 42, 73, and 175 entries);
   the rest of Phase 42's list (WHEN's `.LABEL`, CALL's `%REF`, `%DESCR`,
   and `%ADDR`, EXAMINE with two type qualifiers, `%LINE` with no code,
-  SHOW CALLS in a handler, SET MODE NOLINE); and the sequences VMS's
+  SHOW CALLS in a handler, SET MODE NOLINE); the sequences VMS's
   debugger sends a VT100 at its start and EXIT (Phase 151's D01 to
-  D03).
+  D03); and Ctrl/Y while a program runs under the debugger
+  (`testdata/dcl211`'s D02 to D04, DEVIATIONS.md's Phase 149 entry):
+  DCL's prompt in a session, where govax goes straight to `DBG>`, and
+  EXIT there, which VMS's debugger takes as a forced exit of the
+  program and survives (`%DEBUG-I-EXITSTATUS`).
 
 - **Origin marks** (accepted as a candidate by the author 2026-12-28,
   from SECURITY.md's finding S6-2). The host lock asks where a process

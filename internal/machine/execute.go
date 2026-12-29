@@ -254,6 +254,14 @@ func (m *Machine) ReportStop(err error) error {
 			return nil
 		}
 
+		// A Ctrl/C that stops the debugger's run of an image brings the
+		// debugger's prompt back with no message, as VMS's debugger
+		// does. With no image (the console's own session, on raw
+		// machine code) the message says where the run stopped.
+		if m.DebuggingImage() {
+			return nil
+		}
+
 		m.Printf("%%GOVAX-I-ATTENTION, execution interrupted at PC = %08X%s\n", m.CPU.GPR(registers.PC), m.ProcessNote())
 
 		return nil

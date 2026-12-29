@@ -49,8 +49,10 @@ against real VMS.
   subtask 5 gave tables owners and protection, checked before the privileges.
   A table's quota is charged as VMS 7.1 charged it (`lnm/quota.go`). Left: a
   cluster table, which govax has no cluster for; a job table's own quota in
-  SHOW LOGICAL/FULL's header, which is the Phase 184 entry's; and the table
-  that MOUNT's `DISK$label` goes in, not checked in Phase 211's round.)*
+  SHOW LOGICAL/FULL's header, which is the Phase 184 entry's. The table that
+  MOUNT's `DISK$label` goes in is VMS 7.1's for each kind of mount (the system
+  table, the group's, the job's), held by multitest's `TestDcl211Oracle` over
+  `testdata/dcl211`'s V01 to V12 (Phase 211, subtask 15).)*
 - **Status**: open, deliberate (open question 1). The directory-based
   design makes adding `LNM$JOB` a few lines.
 
@@ -1204,13 +1206,25 @@ choices no fixture has confirmed yet.
     an error, refusing the 33rd level above the terminal.
   - One SKPDAT warning for each run of skipped data lines. A `$` must be
     the record's first character (an indented `$` makes a data line).
+    *(Phase 211, subtask 15, from `testdata/dcl211`'s P01. Data lines that
+    follow no image are each read as a command, `%DCL-W-IVVERB` with the
+    line's first word, on VMS 7.1 and in govax. A record whose `$` follows
+    blanks, read that way, is the command after the `$`: VMS ran it, and
+    govax now does (`runLevel`). SKPDAT after an image that left data
+    unread wasn't asked and is unchanged.)*
   - `/OUTPUT=` with no file type gets `.LIS` (the manual says so for
     `@`). A bare name is in the default directory, not beside the
     procedure. NL: (or NLA0:) discards the output, and no other device
     is recognized. `/OUTPUT` may be abbreviated to `/O`, blanks are
     allowed around its `=`, and it can't be given without a value.
+    *(`.LIS` confirmed on VMS 7.1: `testdata/dcl211`'s P02.)*
   - A blank before a qualifier makes it a parameter (13.6.4), even
     between the file name and the first parameter.
+    *(Replaced in Phase 211, subtask 15: VMS 7.1 sent the output of
+    `@D211P2 /OUTPUT=D211P2A X` to D211P2A.LIS, with X as P1 (P02), so
+    `/OUTPUT` counts after blanks too (`parseProcedureCommand`).
+    Unconfirmed: anything else that starts with `/` after a blank, and
+    `/OUTPUT` after the first parameter, are parameters.)*
   - An unquoted host file name, which DCL uppercases, is also tried in
     lowercase. A host procedure is found through govax's search path.
   - A command line reached while the debugger reads the procedure's data
@@ -1329,6 +1343,10 @@ choices no fixture has confirmed yet.
     file, so it ends with the warning's status (not shown again) unless
     an ON action moves it first (the manual says GOSUB's "is forced to
     exit"). A missing CALL target is a warning and the procedure goes on.
+    *(VMS 7.1, `testdata/dcl211`'s L01 to L03, as round 5 found on 7.3:
+    USGOTO with the label as its segment, USGOSUB, and USCALL with the
+    label in its text; each ends the procedure, CALL's too, with
+    `%X10038148`.)*
   - A forward search records the labels it passes (at the GOTO's own
     block level), so a later GOTO finds a label the procedure jumped
     over; the manual says only that labels are entered as DCL
@@ -1340,26 +1358,68 @@ choices no fixture has confirmed yet.
   - `IF expr THEN` with nothing after THEN is CLI$_INSFPRM (as ON's is),
     not a block; anything after the expression other than THEN is
     CLI$_NOTHEN.
+    *(Phase 211, subtask 15. `IF 1 THEN` alone does nothing and says
+    nothing (L04, as round 5). A word after the expression is read as
+    another operand before DCL looks for THEN: `IF 1 WRITE SYS$OUTPUT
+    "no THEN"` is `%DCL-W-UNDSYM` with `\WRITE\` on VMS 7.1 (L05), and
+    in govax now (`dclif.go`). NOTHEN stays for what isn't a symbol's
+    name or is a defined one, unconfirmed.)*
   - The command after a block's IF that isn't THEN is CLI$_NOTHEN, the
     block is dropped, and the command isn't run. THEN, ELSE, or ENDIF out
     of place, and a 16th nested block, are CLI$_INVIFNEST.
+    *(Phase 211, subtask 15. The commands after a block's IF are passed
+    over until its THEN, and a procedure that ends first ends with
+    INVIFNEST, `%X1003894A` (L05, as round 5). A THEN or an ENDIF with no
+    IF is INVIFNEST, an error, and the procedure goes on under SET NOON
+    (L06, L08). An ELSE with no block open is INVIFNEST and ends the
+    procedure whatever SET NOON says (L07), which govax now does.)*
   - THEN, ELSE, ENDIF, GOSUB, SUBROUTINE, and a label alone on its line
     leave `$STATUS` alone, as IF and GOTO do (13.15); RETURN with no
     status does too. RETURN with a status sets `$STATUS` without showing
     a message, and the level's ON action looks at it.
+    *(Phase 211, subtask 15, from L09. A label, THEN, ENDIF, and GOSUB
+    leave `$STATUS` alone. RETURN with no status leaves the status of the
+    command before it, marked as shown: `%X00038090` became `%X10038090`
+    after a command that failed, and round 5's `%X10000001` followed one
+    that succeeded and left `$STATUS` alone. govax keeps each command's
+    own status for it (`Interpreter.ownStatus`). `RETURN 44` shows
+    `%SYSTEM-F-ABORT` and leaves `%X0000002C`.)*
   - THEN, ELSE, ENDIF, SUBROUTINE, and ENDSUBROUTINE may be shortened to
     four characters when DCL passes over lines or scans for a label.
   - Block IF works at the terminal (level 0) as in a procedure. There a
     label is CLI$_NOLBLS (and the command after it runs), GOTO is
     CLI$_USGOTO, GOSUB CLI$_INVGOSUB, RETURN CLI$_BADRET, CALL
     CLI$_USCALL, and SUBROUTINE and ENDSUBROUTINE CLI$_INVCALL.
+    *(Replaced in Phase 211, subtask 15, from L20 and L21. A block needs
+    a procedure: at the terminal an IF with no THEN on its line, and then
+    each of THEN, ELSE, and ENDIF, is `%DCL-E-INVIFNEST`. A label there is
+    NOLBLS with the label and its colon as the segment, and leaves
+    `$STATUS` alone. GOTO says nothing and leaves `%X10038148`, GOSUB is
+    INVGOSUB, RETURN says nothing and marks `$STATUS` as shown, and CALL,
+    SUBROUTINE, and ENDSUBROUTINE are INVCALL, as rounds 5 and 6 found.)*
   - A SUBROUTINE with no ENDSUBROUTINE, reached line by line or as a
     CALL's target, is CLI$_MSNGENDS; a search for a label that runs into
     one is MSNGENDS instead of USGOTO. A stray ENDSUBROUTINE is
     CLI$_INVCALL.
+    *(Replaced in Phase 211, subtask 15. Called, a subroutine with no
+    ENDSUBROUTINE runs to the end of the file and returns as any other,
+    with no message (L10). Reached line by line, it is `%DCL-W-USGOTO`
+    with no segment, and the procedure ends with INVCALL's status marked
+    as shown, `%X10038942` (L12). govax does both now (`dclcall.go`).
+    Unconfirmed: that the search sets that status, which `$STATUS` held
+    before the procedure too; a stray ENDSUBROUTINE in a procedure.)*
   - A CALL's target must be a label on a SUBROUTINE line; a plain label
     is CLI$_USCALL.
-- **Status**: unconfirmed; candidates for the probe's next round.
+    *(Round 6, on VMS 7.3: the lines run from the label at a new level,
+    with INVCALL once at their EXIT. VMS 7.1 differed in `testdata/dcl211`'s
+    L11: INVCALL at the CALL, the lines run, INVCALL twice at their EXIT,
+    and the procedure ended, SET NOON or not. govax keeps 7.3's, and
+    `TestDcl211Oracle` lists the case. Open: which release to follow in
+    a rule that only a faulty procedure meets.)*
+- **Status**: open for CALL of a plain label, where VMS 7.1 and 7.3
+  differ. The rest was settled by rounds 5 and 6 and by Phase 211's DCL
+  probe, `testdata/dcl211`, held by multitest's `TestDcl211Oracle`; the
+  marks above say what stays unconfirmed.
 
 ### [Phase 50] Lexical functions: choices without the DCL Dictionary
 
@@ -1376,8 +1436,13 @@ choices no fixture has confirmed yet.
     as its segment. A privilege name that isn't one is IVKEYW too.
     *(Full spellings confirmed by round 5, and by the DCL Dictionary (7.3-1)
     in Phase 211: "Do not abbreviate these keywords." The message for a
-    keyword that the function doesn't have is still govax's choice, asked by
-    Phase 211's DCL probe.)*
+    keyword that the function doesn't have is VMS 7.1's: IVKEYW with the
+    keyword as its segment, for fourteen calls of twelve functions in
+    `testdata/dcl211`'s X01 (Phase 211, subtask 15). The same case confirms
+    SYMDEL for too many arguments, ARGREQ for too few, IVFNAM with `\F$NOSUCH(\`
+    for a function that DCL doesn't have, and INVRANGE for a field of F$CVSI
+    or F$CVUI that reaches outside the string or has a negative position or
+    width.)*
   - An argument that should name a symbol (F$TYPE's, F$PID's) and isn't
     a name is CLI$_IVSYMB.
     *(Replaced by round 5: F$TYPE of what isn't a name is ARGREQ.)*
@@ -1417,8 +1482,9 @@ choices no fixture has confirmed yet.
     that the Dictionary asks of it. The Dictionary lists two items that govax
     lacked, DISIMAGE and RESTRICTED; Phase 211 added them, and CAPTIVE with
     them now answers from the account's flags:
-    `TestLexicalEnvironmentAccountFlags`. Which control characters a new
-    process has enabled is asked by Phase 211's DCL probe.)*
+    `TestLexicalEnvironmentAccountFlags`. A subprocess has its parent's
+    control characters, `T,Y` and then `Y`, on VMS 7.1 and in govax
+    (`testdata/dcl211`'s X02).)*
   - F$VERIFY with only its first argument sets image verification too.
     (Its second argument without the first changes nothing: VMS 7.3,
     testdata/dcl50's round 2.)
@@ -1428,8 +1494,11 @@ choices no fixture has confirmed yet.
   - F$PID keeps a count in its context symbol and sets it back to "" at
     the end of the list, so the next call starts again.
     *(The DCL Dictionary (7.3-1) confirms the null string after the last PID
-    and that F$PID "updates the context symbol". What the symbol holds
-    afterwards is asked by Phase 211's DCL probe.)*
+    and that F$PID "updates the context symbol". On VMS 7.1 the symbol is
+    of F$TYPE's PROCESS_CONTEXT while the search goes on and the integer 0
+    after the last process, where govax's was an integer and then "".
+    govax now does the same (`lexPID`; `testdata/dcl211`'s X03, Phase 211,
+    subtask 15).)*
   - F$GETJPI writes PIDs (PID, MASTER_PID, OWNER) as eight hexadecimal
     digits, UICs as `$FAO`'s !%I does ("[SYSTEM]"), privileges as their
     names in bit order (DETACH and NOACNT where two names share a bit),
@@ -1455,8 +1524,10 @@ choices no fixture has confirmed yet.
     *(The null string confirmed in Phase 211 by the DCL Dictionary (7.3-1),
     for bad syntax and for a disk or directory that doesn't exist. The
     Dictionary adds that with a field name or SYNTAX_ONLY F$PARSE "returns the
-    appropriate information"; what that is for a specification in error is
-    asked by Phase 211's DCL probe.)*
+    appropriate information". On VMS 7.1 (`testdata/dcl211`'s X01) that is
+    the field for a device or a directory that isn't there, the whole
+    specification with SYNTAX_ONLY, and "" every way for a specification
+    whose syntax is wrong, which is what govax returned already.)*
   - F$CVTIME: an absolute time's missing date fields are today's and its
     missing time fields 0 ("14:00", "9-OCT-2026" at midnight); in
     comparison format DAYOFYEAR and the other OFYEAR fields are
@@ -1477,14 +1548,19 @@ choices no fixture has confirmed yet.
     *(Not confirmed. The DCL Dictionary (7.3-1) gives F$MESSAGE a second
     argument, `message-component-list` (FACILITY, SEVERITY, IDENT, TEXT). The
     same Dictionary has F$CVTIME's OFYEAR fields, which VMS 7.3 refused in
-    round 5, so in places it describes a later DCL than the VAX's. Whether the
-    VAX's F$MESSAGE takes the argument is asked by Phase 211's DCL probe.)*
+    round 5, so in places it describes a later DCL than the VAX's.)*
+    *(Replaced in Phase 211, subtask 15: VMS 7.1's F$MESSAGE takes the
+    second argument (`testdata/dcl211`'s X01). `F$MESSAGE(%X1C,"TEXT")` is
+    `process quota exceeded`, `"FACILITY,SEVERITY,IDENT"` is
+    `%SYSTEM-F-EXQUOTA`, and a component that it doesn't have is IVKEYW.
+    govax's does the same (`lexMessage`, `messageParts`).)*
 - **Status**: read against the DCL Dictionary (7.3-1) in Phase 211, which the
-  project didn't have when the entry was written. The bullets it confirms carry
-  their marks; round 5 of the probe had settled others ("[Phase 50] Round 5"
-  below). Left for a probe: the messages for a bad keyword, symbol, or range;
-  F$FAO given the wrong kind of value; F$PID's context symbol; F$PARSE with a
-  field name on a specification in error; and F$MESSAGE's second argument.
+  project didn't have when the entry was written, and asked of VMS 7.1 by
+  Phase 211's DCL probe, `testdata/dcl211`, which multitest's
+  `TestDcl211Oracle` holds govax to. The bullets carry their marks; round 5
+  of the probe had settled others ("[Phase 50] Round 5" below). Left
+  unconfirmed: the message for an argument that should name a symbol and
+  doesn't, and F$FAO given the wrong kind of value.
 
 ### [Phase 50] Verification: settled by a probe, and the rest chosen
 
@@ -1944,6 +2020,21 @@ choices no fixture has confirmed yet.
     (IVKEYW). (Resolved, Phase 94's subtask 8: F$PID passes over, and
     F$GETJPI refuses with NOPRIV, a process $GETJPI's rule doesn't let
     the caller see, as VMS 7.1 did.)
+    *(Phase 211, subtask 15, from `testdata/dcl211`'s X03. Confirmed on
+    VMS 7.1: NOTCTX and FRZNCTX, each with the symbol's name as its
+    segment; IVKEYW for a context type, an item, a qualifier, or a
+    privilege that F$CONTEXT doesn't know; ARGREQ for a value or a
+    qualifier left out; `[1,4]` as one UIC, and a UIC by an identifier's
+    name. Replaced, and govax now does VMS's: the symbol is of F$TYPE's
+    PROCESS_CONTEXT, not an integer; CANCEL deletes the symbol, so a
+    reference to it afterward is UNDSYM; after F$PID's last process the
+    symbol is the integer 0; a symbol that holds anything else is made a
+    context, by F$CONTEXT and by F$PID; an integer value that isn't one
+    is `%DCL-W-NUMBER` with the value, not IVVALU; HW_NAME is taken, and
+    HW_MODEL and STS refuse their value with IVKEYW. Unconfirmed: which
+    keywords HW_MODEL and STS take (govax refuses every value), and what
+    HW_NAME selects by. Not copied: VMS 7.1 wrote `%DCL-S-NORMAL` when a
+    UIC was given by an identifier's name, a defect by its look.)*
   - F$DEVICE returns names with the node's, "_GOVAX$DUA0:" (VMS 7.3
     equated OPEN's logical name to "_SIMVAX$DUA1"), in SHOW DEVICE's
     order (by class, then name and unit number; 2026-11-03); the
@@ -1951,6 +2042,14 @@ choices no fixture has confirmed yet.
     prefixes, one that isn't is IVKEYW, and a type without a class
     SS$_BADPARAM. MOUNT's disks have no device type, so a type selects
     none of them. Streams behave as F$SEARCH's.
+    *(Phase 211, subtask 15, from X04. VMS 7.1's names have the node's,
+    `_SIMVAX$DUA0:`, and a class or a type that F$DEVICE doesn't know is
+    IVKEYW. Replaced: a type with no class is `%DCL-W-ARGREQ`; and the
+    name is compared with the whole name that is returned, so
+    `F$DEVICE("OPA0:")` is "" where `*OPA0*` finds the terminal
+    (`corevms.DeviceScan`). VMS's order is its I/O database's, which the
+    Dictionary calls "no particular order"; govax's stays by class and
+    name, and the oracle leaves the two lists out.)*
   - F$FILE_ATTRIBUTES applies no default name (no type is an empty
     type); a wildcard is RMS$_WLD, a missing file RMS$_FNF (RMS$_DNF for
     a missing directory), each shown as its message. EOF is the blocks
@@ -1963,6 +2062,17 @@ choices no fixture has confirmed yet.
     SHELVABLE TRUE, STORED_SEMANTICS "", FILE_LENGTH_HINT "(-1,-1)". A
     host file reads as stream-LF with CR carriage control, its size in
     blocks, its modification time as CDT and RDT, owned by [1,4].
+    *(Phase 211, subtask 15, from X05. VMS 7.1 agreed on every item that
+    it has, for a file never written and for one of two records. It
+    doesn't have FILE_LENGTH_HINT or VERLIMIT, items of later releases
+    that the Dictionary (7.3-1) lists and govax keeps. Replaced: a
+    failure is shown as its condition with the specification, as it was
+    given, as the segment; a file or a directory that isn't there is
+    `%SYSTEM-W-NOSUCHFILE` and a device that isn't there
+    `%SYSTEM-F-IVDEVNAM`, where govax showed RMS's messages; a wildcard
+    stays `%RMS-F-WLD`. The default name is confirmed: `D211E`, with no
+    type, didn't find D211E.TMP. Unconfirmed: a device that isn't ready
+    is its reason, as `%SYSTEM-W-DEVALLOC` for another user's.)*
   - F$IDENTIFIER: a name the rights database doesn't have is 0, and so is
     one that can't be an identifier ($ASCTOID's SS$_IVIDENT); a value it
     doesn't have is "". NUMBER_TO_NAME of a UIC is the username without
@@ -1970,8 +2080,14 @@ choices no fixture has confirmed yet.
     *(The 0 and the "" are the DCL Dictionary's own words, read again in Phase
     211: "a null string (if you are converting from number to name) or a zero
     (if you are converting from name to number)".)*
-- **Status**: unconfirmed; the choices are cases of Phase 211's DCL probe,
-  `testdata/dcl211`.
+    *(Confirmed on VMS 7.1 by `testdata/dcl211`'s X01, Phase 211's
+    subtask 15: 0 for a name, and for `[1,4]` as a name, and "" for a
+    number that the rights database doesn't have.)*
+- **Status**: settled by Phase 211's DCL probe, `testdata/dcl211`, which
+  multitest's `TestDcl211Oracle` holds govax to. The marks say what
+  stays unconfirmed: HW_MODEL's and STS's keywords, and
+  F$FILE_ATTRIBUTES of a device that isn't ready. A host file's
+  attributes are govax's own.
 
 ### [Phase 51] STOP/IMAGE and STOP/[NO]EXIT: choices without a probe
 
@@ -3020,6 +3136,16 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **Two of /SYSTEM, /GROUP, and /SHARE** are refused by the grammar's DISALLOW, with
     govax's `%DCL-E-BADQUALIFIERCOMBO`, as every DISALLOW is; VMS 7.1 says
     `%DCL-W-CONFLICT` (the probe's M05).
+    *(Resolved in Phase 211, subtask 15. Every DISALLOW of both grammars
+    is `%DCL-W-CONFLICT, illegal combination of command elements - check
+    documentation`, CLI$_CONFLICT's status `%X00038258`, with one of the
+    elements, as it was typed, as the segment (`dcl/disallow.go`).
+    `testdata/dcl211`'s C01 to C03 name `\SYSTEM\` whatever the order,
+    and C17 `\NEXT\`. govax names the first element of the DISALLOW's
+    expression that the command gave; that this is VMS's rule in every
+    command is unconfirmed. `vol148Differences` is empty now. The
+    DISALLOWs that VMS's commands don't have were taken out of
+    CONSOLE.DCL: see the Phase 150 entry.)*
   - **An explicit /NOSHARE** makes a private volume in a single-user session too, whose
     default is a system volume (govax's choice).
   - **A second volume with a label already mounted** in the same domain is not refused: its
@@ -3031,10 +3157,29 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `labelTaken`; dclcmd's `TestMountSameLabel`, multitest's `TestMountSameLabel211`). Unconfirmed,
     and asked in the probe `testdata/dcl211`: that the shared volumes are one domain whichever job
     mounted them, and that one job may mount two private volumes of a label.)*
+    *(Phase 211, subtask 15, from the probe's V01 to V12, replaced the domains. The system volumes
+    and the group volumes are one domain: `/GROUP` after `/SYSTEM`, and `/SYSTEM` after `/GROUP`,
+    are VOLALRMNT (V07, V08). `MOUNT/SHARE` of a label that a mounted shared, group, or system
+    volume has is no clash: it mounts that volume again, on the drive where it is, whatever
+    drive the command names (V03, V10; `rms.MountTable.ShareableLabel`, dclcmd's
+    `joinSharedLabel`). A private volume clashes with nothing (V04 to V06, V09, V12). A
+    `/SYSTEM` or `/GROUP` mount of the drive that holds such a volume is VOLALRMNT too, not
+    DEVMOUNT (V12; `driveRefusal`). Unconfirmed: that a system volume clashes with the group
+    volume of another UIC group (govax: yes); that two group volumes of different groups
+    don't; that `/SHARE` joins another job's shared volume by its label; that a volume
+    marked for dismount is out of all of it; and two private volumes of one label in one
+    job. V04, V11, and V12 began with a volume that the case before had left mounted, since
+    the probe dismounted once what it had mounted twice. govax's run leaves the same, and
+    the oracle holds it to all twelve.)*
   - **A DISK$ name's equivalence** is the device's physical name, `_DUA2:`, which govax's
     file names take; VMS's is the name with the node's, `SIMVAX$DUA2:`.
+    *(Still so after Phase 211: `testdata/dcl211`'s V cases show the same, and its oracle
+    evens the two forms. It is PLAN.md's candidate phase, the node in device names.)*
   - **A join of a system or group volume** defines no DISK$ name of its own: the volume's
     name is there already (unconfirmed; the probe's joins were of shared volumes).
+    *(Replaced in Phase 211, subtask 15: VMS 7.1's join of a group volume defined
+    `DISK$D211TWIN` in the job's table, beside the group table's (`testdata/dcl211`'s V10).
+    govax's does now, for a group or a system volume (`defineJobVolumeName`).)*
   - **Another's volume.** A use of another job's private volume is `%SYSTEM-W-DEVALLOC`
     (RMS: `RMS$_DEV`, STV `SS$_DEVALLOC`), and of a group or shared volume not mounted for
     the process `%SYSTEM-F-DEVNOTMOUNT` (RMS: `RMS$_DNR`, STV `SS$_DEVNOTMOUNT`): all
@@ -3095,8 +3240,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     *(Resolved in Phase 151, from the probe's V03 and V04: VMS V7.1's COPY NL: made that
     file; COPY/LOG to NL: names the output as given and counts records, `copied to NL:
     (12 records)`, as govax's does since step 6f; NEWFILES follows a wildcard's.)*
-- **Status**: open. The probe settled most of it. Kept: the BADQUALIFIERCOMBO and DISK$ name
-  differences (the follow-up list in Phase 151's doc), SET VOLUME (missing; resolved in
+- **Status**: open. The probe settled most of it. Kept: the DISK$ name's node
+  (the BADQUALIFIERCOMBO difference was resolved in Phase 211), SET VOLUME (missing; resolved in
   Phase 194), and the rules
   that need a second job, in the Phase 151 entry's list.
 
@@ -3146,9 +3291,18 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **CALL's "value returned" message** is missing in every session. *(Resolved in Phase
     151, step 6d: `value returned is 0000000C`, R0 in hex, as the probe's D03; the
     single-user console's CALL with no image says it too.)*
-- **Status**: open. Kept: SYSDEBUG and govax's debugger messages, govax's own; the rest (a
-  batch job's DBG> echo, $STATUS after Ctrl/Y, Ctrl/Y during GO) for a probe, in the Phase
-  151 entry's list.
+  - **Ctrl/Y while a program runs under the debugger** *(found by Phase 211's DCL probe,
+    `testdata/dcl211`'s D02 to D04)*. VMS 7.1 shows DCL's prompt, as for any image. There
+    STOP ends the image and leaves SS$_NORMAL, and DEBUG goes back to `DBG>`, whose EXIT
+    leaves `%X10028009`; process 1 of a single-user govax does both, as it does Ctrl/C and
+    EXIT (D01). Two things differ. EXIT at that prompt went back to VMS's debugger, which
+    said `%DEBUG-I-EXITSTATUS, is '%SYSTEM-W-CLIFRCEXT, CLI forced exit'` and prompted
+    again; govax ends the image and the debugger's session (D02, listed in
+    `TestDcl211Oracle`). And in a session of a multiuser govax, Ctrl/Y during GO goes
+    straight to `DBG>` with no DCL prompt between. Open: both are PLAN.md's candidate, a
+    debugger round.
+- **Status**: open. Kept: SYSDEBUG and govax's debugger messages, govax's own; Ctrl/Y under
+  the debugger, above; a batch job's DBG> echo, for a probe, in the Phase 151 entry's list.
 
 ### [Phase 150] Operators and users (the multiuser program)
 
@@ -3178,6 +3332,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     terminal SS$_IVDEVNAM, nothing sent (unconfirmed: VMS's REPLY's messages for either).
     *(Resolved in Phase 151, step 6e, from the probe's O01: no such device is
     `%SYSTEM-F-NOSUCHDEV`, fatal; NLA0:, not a terminal, says nothing, nothing sent.)*
+    *(Phase 211, subtask 15, the statuses, which mu151's status lines had lost
+    (`testdata/dcl211`'s S03): `$STATUS` is `%X1000090C` after the first, NOSUCHDEV marked as
+    shown, and `%X00050001` after NLA0:, a success of OPCOM's facility. govax leaves both now
+    (`dclcmd/reply.go`). Unconfirmed: that a REPLY/TERMINAL that reaches a terminal leaves
+    `%X00050001` too.)*
   - **REPLY's message over 511 characters** is cut to 511 (unconfirmed what VMS's REPLY
     does).
   - **REPLY from a process with no terminal** names its process, not a terminal, in the
@@ -3189,6 +3348,20 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **REPLY's exclusive qualifiers** (/ALL, /USERNAME, /TERMINAL together) are govax's
     `%DCL-E-BADQUALIFIERCOMBO`, the grammar's usual refusal, where VMS's DCL gives
     `%DCL-W-CONFLICT`.
+    *(Resolved in Phase 211, subtask 15: every DISALLOW is `%DCL-W-CONFLICT` with its segment
+    (the Phase 148 entry's mark). The probe's C cases also showed pairs that VMS 7.1 doesn't
+    refuse, and govax's DISALLOWs for them were taken out of CONSOLE.DCL. DEFINE, ASSIGN, and
+    DEASSIGN take several of /PROCESS, /JOB, /GROUP, /SYSTEM, and /TABLE, and of the access
+    modes: the last one typed counts (C04 to C08; `dcl.Result.Last`). SHOW SYMBOL takes
+    /LOCAL with /GLOBAL (C09). DIRECTORY/BRIEF/FULL is full in either order (C10, C11).
+    LIBRARY takes /MACRO with /OBJECT and /INSERT with /REPLACE (C12, C13), SET ENTRY /HOLD
+    with /RELEASE (C15), and BACKUP /FULL with /BRIEF (C16). Kept, and confirmed: MOUNT's
+    /SYSTEM, /GROUP, and /SHARE (C01 to C03), OPEN's /WRITE with /APPEND (C14), and
+    STOP/QUEUE's /NEXT with /RESET (C17). Unconfirmed: which of a pair counts where VMS's
+    answer was a failure for another reason (govax: the last one typed, and /FULL over
+    /BRIEF in BACKUP); the debugger's grammar, whose DISALLOWs answer CONFLICT too; and
+    the DISALLOWs that no case asked about. LIBRARY with no input file prompts `_File:` at
+    the terminal, as VMS's did in C12 (`dclcmd/library.go`).)*
   - **OPCOM's messages, REPLY's, and OPCOM's answers to a requester end with a blank row**,
     as VMS 7.1's did: VMS ended the last line with a bare LF, then the broadcast's (or the
     record's) CR LF; govax ends it with CR LF twice, which looks the same. Each broadcast
@@ -3337,6 +3510,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     its end of file, and during a WRITE gives up the wait and leaves the message in the mailbox.
     CLOSE of a mailbox that was opened to write sends no end-of-file message, as govax's `$CLOSE`
     sends none. Phase 211's DCL probe asks about CLOSE.)*
+    *(Replaced in Phase 211, subtask 15: on VMS 7.1 each CLOSE gave the reader an end of file,
+    three for three (`testdata/dcl211`'s M01). A record device that was opened to write now
+    sends an end-of-file message when it is closed (`corevms/recdevice.go`), from DCL's CLOSE
+    and from a program's `$CLOSE` alike. Unconfirmed: the close doesn't wait for a reader, and
+    a full mailbox gets no message.)*
   - **Preemption by a completed terminal read** *(fixed in subtask 2)*: a session whose read
     completed between the system loop's bursts became computable, boosted, but ran only when
     the computing process's quantum ended, since nothing asked the engine to reschedule; and
@@ -3376,6 +3554,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       before it found the syntax wrong; govax's is EXPSYN. Which comes first in VMS's
       expressions in general is unconfirmed (Phase 50's file I/O entry: two items with no comma
       are EXPSYN). Open.
+      *(Resolved in Phase 211, subtask 15, from `testdata/dcl211`'s E01, thirty-four
+      expressions. DCL reads the operand that follows before it finds that the operator
+      between them is missing, so a symbol there that isn't defined is the fault, UNDSYM:
+      `"A" UNDEF1`, `1 UNDEF1`, and `DEFINED1 UNDEF1`. With nothing undefined the fault is
+      EXPSYN: `"A" "B"`, `1 2`. Otherwise the first fault from the left is reported, as govax
+      did. govax's expression reader does the same now (`noOperator`), and T04's line comes
+      off `TestMu151Oracle`'s differences.)*
     - **REQUEST's number** *(fixed in step 6f)*: a request no operator covered still took
       a number on VMS, "No operator coverage for request 2" (O07); govax's took none.
     - **A $QIO write to another terminal** *(fixed in step 6f)*: TTIDLE's write to the idle
@@ -3418,20 +3603,23 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
       SET NOCONTROL=T; a notice while a program's output is mid-row.
     - *Volumes* (Phase 148): a system or group volume's DISMOUNT by a job without
       SYSNAM or GRPNAM; `/ABORT` of a group or shared volume; a job leaving a shared
-      volume with its own files open; a join of a system or group volume defining no
-      DISK$ name.
+      volume with its own files open. (A join of a system or group volume defining no
+      DISK$ name was answered at one console by Phase 211's DCL probe.)
     - *The operator* (Phase 150): `$BRKTHRU`'s counts for a disabled class and for idle
       units; REPLY's notice for several terminals, and /USERNAME with several names;
       REPLY from a process with no terminal; OPCOM's answers to one terminal alone;
       "has been enabled" before the status message; REPLY/ENABLE with no keyword
       without SECURITY; the console's permanent set at its session's end.
-    - *The debugger* (Phase 149): DBG> commands from a batch job's file in its log;
-      Ctrl/Y during GO; `$STATUS` after Ctrl/Y and EXIT or STOP (mu151's D04 lost it to
-      the probe's STATUS mistake).
+    - *The debugger* (Phase 149): DBG> commands from a batch job's file in its log.
+      (Ctrl/Y during GO, and `$STATUS` after it and EXIT or STOP, were answered at one
+      console by Phase 211's DCL probe: the Phase 149 entry's last bullet.)
     - *One console could still settle* (Phase 151): SET PASSWORD's read time limit and
       the order of its syntax and "not different" checks; Ctrl/O's Output on; BACKUP of
       the reserved files. A probe with `$STATUS` shown by `SHOW SYMBOL $STATUS`, not
-      `F$FAO("!XL", $STATUS)`, would recover the statuses mu151 lost.
+      `F$FAO("!XL", $STATUS)`, would recover the statuses mu151 lost. (Phase 211's DCL
+      probe did, in its S cases: COPY from and to NL:, RENAME of a terminal, REPLY, and
+      ALLOCATE and DEALLOCATE twice. govax's agreed except REPLY/TERMINAL's two, which
+      are fixed. SET PASSWORD's wait for the terminal probe.)
 - **Status**: open. The program is done (2026-12-07). Its open items are the ones marked
   Open above and in the program's other entries, and the list for a probe round with
   several logins; the phase doc's "The program's follow-up list" gathers the rest.
@@ -3684,6 +3872,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     %DCL-W-UNDSYM with the segment `\NOTE\` on VMS 7.1; govax's expression reader gives
     %DCL-W-EXPSYN. How VMS joins `"...="changed` and then reads `note""` is unconfirmed;
     the oracle skips that line. Open.
+    *(Resolved in Phase 211, subtask 15: the line is the second of `testdata/dcl211`'s E01,
+    and govax says UNDSYM with `\NOTE\` now. The rule is in the Phase 151 entry: the
+    operand after a missing operator is read first.)*
   - **Unconfirmed choices in PRINT and SET ENTRY** (subtask 9): SET ENTRY's refusal of a
     value is %PRINT-F-INVQUAVAL, as PRINT's is (the probe's SET ENTRY cases gave none);
     the intervening jobs' line for more than one job ("2 intervening jobs containing 5
@@ -3762,8 +3953,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (unconfirmed); $SNDJBC's `SJC$_LOG_QUEUE` on an existing job (SET ENTRY's) isn't
     checked (unconfirmed). A log whose print queue went away, or SYS$PRINT that isn't
     there or doesn't print, is kept unless `/NOKEEP` (unconfirmed).
-- **Status**: open: J74's expression rule; P63's Qualifiers line (a probe of Phase 211's held
-  list). The Go utilities' /OUTPUT to a printer was done in Phase 211. The rest are unconfirmed.
+- **Status**: open: P63's Qualifiers line (a probe of Phase 211's held
+  list). J74's expression rule was resolved in Phase 211. The Go utilities' /OUTPUT to a printer was done in Phase 211. The rest are unconfirmed.
 
 ### [Phase 164] Disk quotas
 
@@ -5003,6 +5194,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **STOP at the Ctrl/Y level of a procedure** keeps `$STATUS` when a Ctrl/Y interrupted
     the image. VMS 7.1 leaves SS$_NORMAL at command level 0 (case Y1) and at the prompt
     of LIB$PAUSE in a procedure (case I6 of lib57). This remaining case was not probed.
+    *(Replaced in Phase 211, subtask 15, from `testdata/dcl211`'s Y01 to Y05. At the Ctrl/Y
+    prompt `$STATUS` is still the status of the procedure's last command. STOP leaves
+    SS$_NORMAL when the Ctrl/Y interrupted an image, after a CONTINUE and a second Ctrl/Y
+    too, and keeps `$STATUS` when the procedure was in DCL's WAIT with no image. EXIT keeps
+    it marked as shown in both. govax does the same now (`stopCommand`).)*
   - **EXIT at an image whose stack pointer addresses no memory** ends the image with the
     access violation of its call of `$EXIT`, and `$STATUS` is kept. VMS was probed with
     STOP only (case Y2).

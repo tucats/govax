@@ -257,6 +257,13 @@ func (c *Interpreter) ifCommand(r *dcl.Result) error {
 	}
 
 	if !then {
+		// A block needs a procedure: at the terminal the IF, and then
+		// its THEN, ELSE, and ENDIF, are each CLI$_INVIFNEST (VMS 7.1,
+		// testdata/dcl211's L21).
+		if c.flow().source == nil {
+			return vmserrors.New(vmserrors.CLI_INVIFNEST)
+		}
+
 		return c.openBlock(value)
 	}
 
@@ -300,6 +307,16 @@ func evaluateDCLCondition(text string, symbols *dclSymbolTable, c *Interpreter) 
 	}
 
 	if !strings.EqualFold(text[e.pos:end], "THEN") {
+		// DCL reads what follows as another operand before it looks
+		// for THEN, so a symbol there that isn't defined is the fault
+		// (VMS 7.1, testdata/dcl211's E01 and L05: IF 1 UNDEF1 THEN,
+		// and IF 1 WRITE SYS$OUTPUT "no THEN", are UNDSYM).
+		if end > e.pos && isDCLSymbolStart(text[e.pos]) {
+			if _, err := e.operand(); err != nil {
+				return false, "", false, err
+			}
+		}
+
 		return false, "", false, vmserrors.New(vmserrors.CLI_NOTHEN)
 	}
 
@@ -364,11 +381,29 @@ func (c *Interpreter) thenCommand(r *dcl.Result) error {
 // that ran: DCL passes over the ELSE branch to the block's ENDIF. (When
 // the THEN branch didn't run, skipLine starts the ELSE branch instead,
 // and one in a block still waiting for its THEN is passed over by
-// awaitThen.) An ELSE outside a THEN branch is CLI$_INVIFNEST.
+// awaitThen.) An ELSE outside a THEN branch is CLI$_INVIFNEST. In a
+// procedure, one with no block open at all ends the procedure too,
+// whatever SET NOON says, its status CLI$_INVIFNEST marked as shown: VMS
+// 7.1 ran nothing after it (testdata/dcl211's L07), as though DCL passed
+// over the ELSE branch of a block that never ends.
 func (c *Interpreter) elseCommand(r *dcl.Result) error {
 	f := c.flow()
 
 	b := f.top()
+	if b == nil && f.source != nil {
+		err := vmserrors.New(vmserrors.CLI_INVIFNEST)
+
+		f.source.Seek(f.source.end)
+
+		if level := c.currentLevel(); level != nil {
+			c.procedureMessage(level, err)
+		}
+
+		c.SetCommandStatus(ConditionValue(err)|stsInhibitMsg, nil)
+
+		return vmserrors.InhibitMessage(err)
+	}
+
 	if b == nil || b.state != inThen {
 		return vmserrors.New(vmserrors.CLI_INVIFNEST)
 	}

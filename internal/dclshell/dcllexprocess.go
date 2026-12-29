@@ -1,7 +1,6 @@
 package dclshell
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -271,53 +270,33 @@ func lexProcess(e *dclExpression, _ []lexicalArg) (dclValue, error) {
 
 // lexPID is F$PID(context-symbol): the PID of the next process, in the
 // process table's order, and "" after the last (15.3.3). The context
-// symbol, set to "" before the first call, keeps the place: govax keeps
-// in it the table position after the last process returned, and puts ""
-// back after the last, so the next call starts again. A process the
-// caller may not see ($GETJPI's rule, corevms's MaySee) is passed over,
-// as VMS 7.1's F$PID passed over it (testdata/priv94's SEE sections). An undefined context symbol
-// is CLI_UNDSYM. A symbol F$CONTEXT made a context symbol returns only
-// the processes that meet its criteria (nextContextPID,
-// dcllexcontext.go).
+// symbol keeps the place. One that isn't a context symbol yet (it is
+// "" before the first call, by the Dictionary, but VMS 7.1 takes any
+// value) is made one with no criteria, so every process is returned;
+// after the last the context is deleted and the symbol is the integer
+// 0, and the next call starts again (testdata/dcl211's X03). A process
+// the caller may not see ($GETJPI's rule, corevms's MaySee) is passed
+// over, as VMS 7.1's F$PID passed over it (testdata/priv94's SEE
+// sections). An undefined context symbol is CLI_UNDSYM. A symbol
+// F$CONTEXT made a context symbol returns only the processes that meet
+// its criteria (nextContextPID, dcllexcontext.go).
 func lexPID(e *dclExpression, args []lexicalArg) (dclValue, error) {
-	env, err := e.console.lexicalEnvironment()
-	if err != nil {
+	if _, err := e.console.lexicalEnvironment(); err != nil {
 		return dclValue{}, err
 	}
 
 	name := args[0].name
 
-	sym, ok := e.symbols.lookup(name)
-	if !ok {
+	if _, ok := e.symbols.lookup(name); !ok {
 		return dclValue{}, vmserrors.NewSegment(vmserrors.CLI_UNDSYM, name)
 	}
 
-	if sym.context != "" {
-		id, ctx, err := e.console.contextOf(e.symbols, name, false)
-		if err != nil {
-			return dclValue{}, err
-		}
-
-		return e.console.nextContextPID(e.symbols, name, id, ctx), nil
+	id, ctx, err := e.console.contextOf(e.symbols, name, true)
+	if err != nil {
+		return dclValue{}, err
 	}
 
-	next := int(sym.dclValue().Int())
-	procs := env.Processes()
-
-	for next >= 0 && next < len(procs) {
-		p := procs[next]
-		next++
-
-		if env.MaySee(p) == 0 {
-			e.symbols.replaceValue(name, dclInteger(int32(next)))
-
-			return dclString(fmt.Sprintf("%08X", p.Process.PID)), nil
-		}
-	}
-
-	e.symbols.replaceValue(name, dclString(""))
-
-	return dclString(""), nil
+	return e.console.nextContextPID(e.symbols, name, id, ctx), nil
 }
 
 // replaceValue gives the symbol word names a new value, in the table it
@@ -328,6 +307,18 @@ func (t *dclSymbolTable) replaceValue(word string, v dclValue) {
 		if sym, ok := table.lookup(word); ok {
 			sym.value, sym.integer = v.String(), v.integer
 			table[sym.name] = sym
+
+			return
+		}
+	}
+}
+
+// removeSymbol deletes the symbol word names from the table it is in.
+// It does nothing if there's no such symbol.
+func (t *dclSymbolTable) removeSymbol(word string) {
+	for _, table := range t.searchOrder() {
+		if sym, ok := table.lookup(word); ok {
+			delete(table, sym.name)
 
 			return
 		}

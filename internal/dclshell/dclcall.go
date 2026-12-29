@@ -18,7 +18,7 @@ import (
 // after the GOSUB. It makes no new command level, so the subroutine sees
 // the level's labels and local symbols. GOSUBs nest at most 15 deep at a
 // level. RETURN [status] gives $STATUS the status, if there is one, or
-// leaves it as the subroutine left it.
+// leaves it as the subroutine left it, marked as shown.
 //
 // CALL label [p1 ... p8] runs a subroutine of the same file at a new
 // command level, as @ runs a file (procedure.go): with its own local
@@ -33,7 +33,8 @@ import (
 //
 // Its level ends at the ENDSUBROUTINE (its end of file, procedureSource's
 // end) or at an EXIT, and CALL's status is the subroutine's, as @'s is
-// the procedure's. When DCL comes to a SUBROUTINE line by running the
+// the procedure's. A subroutine with no ENDSUBROUTINE ends at the
+// file's end. When DCL comes to a SUBROUTINE line by running the
 // procedure's lines one by one, it passes over the subroutine to its
 // ENDSUBROUTINE: a subroutine runs only when it's called (14.17.1.2). A
 // CALL's target is found as GOTO's is, so a subroutine inside another,
@@ -96,8 +97,13 @@ func (c *Interpreter) Gosub(label string) error {
 // there. With a status (a DCL expression), $STATUS is that status, its
 // message shown unless it's odd or marked as shown, as EXIT's is, and
 // the level's ON action looks at it as at any command's; without one,
-// $STATUS is SS$_NORMAL, marked as shown (%X10000001: VMS 7.3,
-// testdata/dcl50's round 5). A RETURN with no GOSUB to return from shows
+// $STATUS is the status of the command before the RETURN, marked as
+// shown. That command's status is its own, not $STATUS: after a command
+// that failed it is the failure (%X00038090 became %X10038090 on VMS
+// 7.1, testdata/dcl211's L09), and after one that succeeded and left
+// $STATUS alone, as SHOW SYMBOL does, it is SS$_NORMAL though $STATUS
+// still held a failure (%X10000001 on VMS 7.3, testdata/dcl50's round
+// 5). A RETURN with no GOSUB to return from shows
 // nothing, and acts on $STATUS as EXIT does in a procedure: without a
 // status, $STATUS is marked as shown (%X00038090 became %X10038090);
 // with one, $STATUS is that status (VMS 7.3 at the terminal,
@@ -143,7 +149,12 @@ func (c *Interpreter) returnCommand(r *dcl.Result) error {
 	f.blocks, f.skip = frame.blocks, blockSkip{}
 
 	if status == nil {
-		c.SetCommandStatus(ssNormal|stsInhibitMsg, nil)
+		var cause error
+		if c.ownStatus == c.status {
+			cause = c.statusErr
+		}
+
+		c.SetCommandStatus(c.ownStatus|stsInhibitMsg, cause)
 
 		return nil
 	}
@@ -185,7 +196,9 @@ func (c *Interpreter) callCommand(r *dcl.Result) error {
 // is. One that isn't there shows CLI$_USCALL, and the procedure ends, as
 // for a missing GOTO target (missingTarget; VMS 7.3, testdata/dcl50's
 // round 5). A plain label, not on a SUBROUTINE line, is callPlainLabel's.
-// At the terminal CALL is CLI$_INVCALL, an error (VMS 7.3).
+// A subroutine with no ENDSUBROUTINE runs to the end of the file and
+// returns as any other (VMS 7.1, testdata/dcl211's L10). At the terminal
+// CALL is CLI$_INVCALL, an error (VMS 7.3).
 func (c *Interpreter) callSubroutine(cmd procedureCommand, dispatch func(string) error) error {
 	label := strings.ToUpper(cmd.file)
 	notFound := vmserrors.New(vmserrors.CLI_USCALL, label)
@@ -214,10 +227,7 @@ func (c *Interpreter) callSubroutine(cmd procedureCommand, dispatch func(string)
 
 	_, _, start, body, _ := tf.source.lineAt(target.pos)
 
-	end, ok := tf.source.subroutineEnd(body)
-	if !ok {
-		return vmserrors.New(vmserrors.CLI_MSNGENDS)
-	}
+	end, _ := tf.source.subroutineEnd(body)
 
 	source := &procedureSource{name: tf.source.name, device: tf.source.device, file: tf.source.file, records: tf.source.records, next: body, end: end, called: true}
 
@@ -327,9 +337,13 @@ func (p *procedureSource) subroutineEnd(pos int) (int, bool) {
 
 // subroutineCommand is SUBROUTINE, reached by running a procedure's
 // lines one by one: DCL passes over the subroutine to the line after its
-// ENDSUBROUTINE. With no ENDSUBROUTINE, the procedure is left at its end
-// of file, with CLI$_MSNGENDS. At the terminal it's CLI$_INVCALL
-// (unconfirmed). SUBROUTINE leaves $STATUS alone (unconfirmed).
+// ENDSUBROUTINE. With no ENDSUBROUTINE, the search for one fails as a
+// GOTO's does: VMS 7.1 showed CLI$_USGOTO, with no segment, and ended
+// the procedure with CLI$_INVCALL's status, marked as shown
+// (testdata/dcl211's L12; the status was CLI$_INVCALL before the
+// procedure too, so that the search sets it is unconfirmed). At the
+// terminal it's CLI$_INVCALL (VMS 7.3). SUBROUTINE leaves $STATUS alone
+// (unconfirmed).
 func (c *Interpreter) subroutineCommand(r *dcl.Result) error {
 	f := c.flow()
 	if f.source == nil {
@@ -338,9 +352,17 @@ func (c *Interpreter) subroutineCommand(r *dcl.Result) error {
 
 	end, ok := f.source.subroutineEnd(f.source.Position())
 	if !ok {
+		err := vmserrors.New(vmserrors.CLI_USGOTO)
+
 		f.source.Seek(f.source.end)
 
-		return vmserrors.New(vmserrors.CLI_MSNGENDS)
+		if level := c.currentLevel(); level != nil {
+			c.procedureMessage(level, err)
+		}
+
+		c.SetCommandStatus(ConditionValue(vmserrors.New(vmserrors.CLI_INVCALL))|stsInhibitMsg, nil)
+
+		return vmserrors.InhibitMessage(err)
 	}
 
 	_, _, _, next, _ := f.source.lineAt(end)

@@ -2422,6 +2422,10 @@ LIBRARY library [input[,...]]
 | `/SELECTIVE_SEARCH` | Mark the inserted object modules for selective search: LINK takes from them only the symbols that the image refers to. |
 | `/LOG` | Report each module inserted, replaced, or deleted. |
 
+If you type a command at the terminal that needs an input file and
+specifies none, LIBRARY prompts for it (`_File:`), as on VMS. `/CREATE`,
+`/DATA`, `/DELETE`, `/EXTRACT`, and `/LIST` need no input file.
+
 The input files can be any of the following:
 
 - Macro source files (`.MAR`), which produce one module for each macro.

@@ -77,6 +77,10 @@ var errLeaveControlY = errors.New("command ends the interrupted procedure")
 type controlYPrompt struct {
 	resume, end, pause bool
 
+	// image is set when the Ctrl/Y interrupted an image, which the level
+	// holds stopped in the middle of its run.
+	image bool
+
 	// stop is set when STOP ended the level: the image that the Ctrl/Y
 	// interrupted ends with none of its exit handlers called. Any other
 	// way out of the level but CONTINUE (EXIT, a command that runs an
@@ -277,6 +281,14 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 		return c.interruptProcessOne()
 	}
 
+	// A Ctrl/C while process 1's debugger runs its image (GO, STEP,
+	// CALL) is the debugger's own, as in a session (sessionAttention):
+	// the terminal echoes a new line, not Interrupt, and the run stops
+	// with no message, the prompt next (VMS V7.1, testdata/dcl211's D01).
+	if key == cpu.AttentionCtrlC && t != nil && c.machine.DebuggingImage() {
+		t.InterruptQuietly()
+	}
+
 	if !c.dclTakesAttention(key) {
 		return false
 	}
@@ -287,7 +299,7 @@ func (c *Interpreter) HandleAttention(t *corevms.Terminal, key byte) bool {
 		// The level is read with the image stopped in the middle of its
 		// run, so what ends the image is decided here, not by the level
 		// (readControlY's runDown).
-		prompt := &controlYPrompt{depth: len(c.levels)}
+		prompt := &controlYPrompt{image: true, depth: len(c.levels)}
 
 		c.interruptingImage = true
 		resumed := c.readControlY(prompt, c.currentLevel())
@@ -497,7 +509,7 @@ func (c *Interpreter) imageInterrupted(cli *subprocessCLI) cliYield {
 	// read reads the Ctrl/Y level for level, and returns how the AST
 	// ends.
 	read := func(level *commandLevel, pause bool) cliYield {
-		prompt := &controlYPrompt{pause: pause, depth: len(c.levels)}
+		prompt := &controlYPrompt{pause: pause, image: true, depth: len(c.levels)}
 
 		switch {
 		case c.readControlY(prompt, level):
@@ -1022,13 +1034,15 @@ func (c *Interpreter) stopCommand(r *dcl.Result) error {
 	}
 
 	// In a procedure's Ctrl/Y level too, STOP ends the interrupted image
-	// with no exit handler called. At LIB$PAUSE's level in a procedure,
-	// $STATUS is SS$_NORMAL afterwards, as at command level 0 (VMS V7.1,
-	// testdata/lib57's I6).
+	// with no exit handler called, and $STATUS is SS$_NORMAL afterwards,
+	// as at command level 0: at LIB$PAUSE's level (VMS V7.1,
+	// testdata/lib57's I6) and at a Ctrl/Y's (testdata/dcl211's Y01 and
+	// Y03, which left %X00000001 after %X00038090). With no image
+	// interrupted, STOP leaves $STATUS as it was (Y04).
 	if prompt != nil {
 		prompt.stop = true
 
-		if prompt.pause {
+		if prompt.pause || prompt.image {
 			c.SetCommandStatus(ssNormal, nil)
 			c.stopProcedures(procedureExit{status: ssNormal})
 

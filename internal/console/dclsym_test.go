@@ -49,7 +49,8 @@ func TestAssignSymbol(t *testing.T) {
 		code           uint32
 	}{
 		{"X", "=", " 12x", vmserrors.CLI_IVCHAR},
-		{"X", "=", ` "a" b`, vmserrors.CLI_EXPSYN},
+		{"X", "=", ` "a" "b"`, vmserrors.CLI_EXPSYN},
+		{"X", "=", ` "a" b`, vmserrors.CLI_UNDSYM}, // the operand is read first
 		{"A*B*C", ":=", "x", vmserrors.CLI_EXPSYN},
 	} {
 		err := c.AssignSymbol(tc.name, tc.op, tc.text)
@@ -171,7 +172,10 @@ func TestShowDCLSymbols(t *testing.T) {
 		"SHOW SYMBOL/LOCAL N":        vmserrors.CLI_UNDSYM,
 		"SHOW SYMBOL/GLOBAL SAY":     vmserrors.CLI_UNDSYM,
 		"SHOW SYMBOL":                vmserrors.CLI_MISSINGPARAMETER,
-		"SHOW SYMBOL/LOCAL/GLOBAL N": 0,
+
+		// The last of /LOCAL and /GLOBAL counts (testdata/dcl211's C09).
+		"SHOW SYMBOL/GLOBAL/LOCAL N":   vmserrors.CLI_UNDSYM,
+		"SHOW SYMBOL/LOCAL/GLOBAL SAY": vmserrors.CLI_UNDSYM,
 	} {
 		err := d.Dispatch(line)
 		if code == 0 && err == nil || code != 0 && !hasStatus(err, code) {

@@ -251,7 +251,7 @@ func TestCLDModel(t *testing.T) {
 		}
 	}
 
-	if d := s.entries["QS"].Disallows; len(d) != 1 || !d[0].Conflict || d[0].Expr.Op != DisAnd {
+	if d := s.entries["QS"].Disallows; len(d) != 1 || d[0].Expr.Op != DisAnd {
 		t.Errorf("QS's DISALLOW: %+v", d)
 	}
 }

@@ -349,7 +349,7 @@ func TestCLDModelInherit(t *testing.T) {
 	}
 
 	_, err := g.Parse("QS/XI/A/B")
-	wantStatus(t, err, vmserrors.CLI_BADQUALIFIERCOMBO, "QS/XI/A/B, the verb's DISALLOW")
+	wantStatus(t, err, vmserrors.CLI_CONFLICT, "QS/XI/A/B, the verb's DISALLOW")
 
 	// Its own qualifiers replace the verb's, after the change; one given
 	// before it is dropped, the parse going on with CLI$_IGNQUAL, its
@@ -436,10 +436,10 @@ func TestCLDModelGrammarErrors(t *testing.T) {
 	t.Parallel()
 
 	for what, text := range map[string]string{
-		"/inherit on a verb":        "grammar t\nverb v/inherit\n",
-		"noparameters outside":      "grammar t\nnoparameters\n",
-		"an unknown placement":      "grammar t\nverb v\n    qualifier q/placement=somewhere\n",
-		"a GLOBAL parameter's":      "grammar t\nverb v\n    parameter p/list\n    qualifier q/parameter=p/placement=global\n",
+		"/inherit on a verb":       "grammar t\nverb v/inherit\n",
+		"noparameters outside":     "grammar t\nnoparameters\n",
+		"an unknown placement":     "grammar t\nverb v\n    qualifier q/placement=somewhere\n",
+		"a GLOBAL parameter's":     "grammar t\nverb v\n    parameter p/list\n    qualifier q/parameter=p/placement=global\n",
 		"/default= and /value_def": "grammar t\nverb v\n    qualifier q/type=$any/default=a/value_default=b\n",
 	} {
 		if _, err := ParseGrammar(text); err == nil {

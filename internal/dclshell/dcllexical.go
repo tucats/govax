@@ -136,7 +136,7 @@ var lexicalFunctions = map[string]lexicalFunction{
 
 	// Logical names and messages (dcllexname.go).
 	"F$LOGICAL": {minArgs: 1, maxArgs: 1, console: true, call: lexLogical},
-	"F$MESSAGE": {minArgs: 1, maxArgs: 1, call: lexMessage},
+	"F$MESSAGE": {minArgs: 1, maxArgs: 2, call: lexMessage},
 	"F$TRNLNM":  {minArgs: 1, maxArgs: 6, console: true, call: lexTrnlnm},
 
 	// Time (dcllextime.go).
@@ -325,7 +325,10 @@ func (e *dclExpression) lexicalArguments(f lexicalFunction) ([]lexicalArg, error
 
 			return args, nil
 		default:
-			return nil, vmserrors.New(vmserrors.CLI_SYMDEL)
+			// An argument that is followed by another operand: the
+			// fault is the expression's (VMS 7.1, testdata/dcl211's
+			// E01: F$LENGTH("A" "B") is EXPSYN).
+			return nil, e.noOperator()
 		}
 	}
 }

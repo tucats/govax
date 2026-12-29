@@ -266,6 +266,30 @@ func (env *Environment) OpenPrinterFile(spec string, fac byte) (e *rms.Permanent
 	return e, p, true, ssNormal
 }
 
+// TerminalFor reports whether spec names the process's own terminal and
+// nothing more (a device with no directory or file name, "TT:"), while
+// the process's input is that terminal: the terminal's full name
+// ("_GOVAX$OPA0:") and true. COPY reads such an input as it reads
+// SYS$INPUT, the lines typed up to Ctrl/Z, and names it in full in its
+// message (VMS 7.1, testdata/dcl211's I03).
+func (env *Environment) TerminalFor(spec string) (string, bool) {
+	spec = strings.TrimSpace(spec)
+	if spec == "" || strings.ContainsAny(spec, "[]<>.;/\\") || !env.InputIsTerminal() {
+		return "", false
+	}
+
+	device, st := env.deviceName(spec)
+	if st != 0 {
+		return "", false
+	}
+
+	if _, own := env.TerminalDevice(device); !own {
+		return "", false
+	}
+
+	return "_" + env.NodeName + "$" + terminalName(device) + ":", true
+}
+
 // PrinterFor reports whether spec names a printer the process may write
 // to directly: its device name ("LPA0") and true. A printer it may not
 // write to (one a started queue holds, without SHARE), or a name that
