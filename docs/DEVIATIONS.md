@@ -3024,6 +3024,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     default is a system volume (govax's choice).
   - **A second volume with a label already mounted** in the same domain is not refused: its
     logical name supersedes the first's. VMS refuses it.
+    *(Resolved in Phase 211, subtask 8: `%MOUNT-F-VOLALRMNT, another volume of same label already
+    mounted`, as the DCL Dictionary quotes it, its value MOUNT's message file's
+    (`testdata/mnt193b`). The domains are the system volumes, the group volumes of one group, and
+    the shared volumes; a private volume may have any label (`rms.MountTable.SameLabel`, dclcmd's
+    `labelTaken`; dclcmd's `TestMountSameLabel`, multitest's `TestMountSameLabel211`). Unconfirmed,
+    and asked in the probe `testdata/dcl211`: that the shared volumes are one domain whichever job
+    mounted them, and that one job may mount two private volumes of a label.)*
   - **A DISK$ name's equivalence** is the device's physical name, `_DUA2:`, which govax's
     file names take; VMS's is the name with the node's, `SIMVAX$DUA2:`.
   - **A join of a system or group volume** defines no DISK$ name of its own: the volume's

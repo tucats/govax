@@ -389,6 +389,15 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 		}
 	}
 
+	// A label that a volume of the same domain has is refused, as a
+	// pack's is (labelTaken): before the first mount makes the volume,
+	// whose label is known now.
+	if first {
+		if err := c.labelTaken(opts.Label, o, unit); err != nil {
+			return err
+		}
+	}
+
 	if err := c.Mounts.MountMemoryAs(unit, write, opts, o); err != nil {
 		return vmserrors.Wrap(vmserrors.SS_NOMOUNT, rms.ExplainOwn(err, true), unit)
 	}
@@ -401,6 +410,17 @@ func (c *Context) mountRAMDisk(unit, label string, write, log bool, o rms.Owners
 			_ = c.Mounts.Dismount(unit)
 
 			return vmserrors.New(vmserrors.MOUNT_INCVOLLABEL)
+		}
+	}
+
+	// A later mount's label is refused if a volume of the same domain
+	// has it, as the first mount's was before the volume was made.
+	if !first {
+		have, _ := c.Mounts.VolumeLabel(unit)
+		if err := c.labelTaken(have, o, unit); err != nil {
+			_ = c.Mounts.Dismount(unit)
+
+			return err
 		}
 	}
 

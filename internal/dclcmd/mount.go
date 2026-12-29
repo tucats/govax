@@ -618,18 +618,34 @@ func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q
 		return err
 	}
 
+	// A label that a volume of the same domain has already is refused
+	// (labelTaken), before the mount when the label is known.
+	if known {
+		if err := c.labelTaken(id.Label, o, physical); err != nil {
+			return err
+		}
+	}
+
 	a, _ := c.Mounts.AttachmentOf(physical)
 
 	if err := c.Mounts.MountAttachedAs(physical, q.Write, o); err != nil {
 		return c.mountOpenFailure(err, a.Path, physical)
 	}
 
-	if !known && !anyLabel {
-		if have, _ := c.Mounts.VolumeLabel(physical); strings.TrimRight(have, " ") != label {
+	if !known {
+		have, _ := c.Mounts.VolumeLabel(physical)
+
+		if !anyLabel && strings.TrimRight(have, " ") != label {
 			_ = c.Mounts.Dismount(physical)
 
 			return incorrectLabel(rms.VolumeIdentity{Label: fmt.Sprintf("%-12.12s", have), Owner: strings.Repeat(" ", 12),
 				Format: strings.Repeat(" ", 12)})
+		}
+
+		if err := c.labelTaken(have, o, physical); err != nil {
+			_ = c.Mounts.Dismount(physical)
+
+			return err
 		}
 	}
 
@@ -637,6 +653,21 @@ func (c *Context) mountInDrive(physical, label, logical string, anyLabel bool, q
 	c.defineVolumeName(physical)
 
 	return c.mounted(physical, logical, q, o, a.WriteLocked && q.Write)
+}
+
+// labelTaken refuses a mount, of ownership o on physical, of a volume
+// whose label a mounted volume of the same domain has: VMS's
+// %MOUNT-F-VOLALRMNT. A disk's label must be unique within a domain (the
+// system's volumes, a group's, the shared ones: rms's SameLabel), since
+// MOUNT names the volume DISK$label there. A private volume may have any
+// label, so plain MOUNT in a session, or /NOSHARE, mounts a second pack
+// of a label; /OVERRIDE=IDENTIFICATION mounts privately too.
+func (c *Context) labelTaken(label string, o rms.Ownership, physical string) error {
+	if _, taken := c.Mounts.SameLabel(label, o, physical); taken {
+		return mountFailure(vmserrors.MOUNT_VOLALRMNT)
+	}
+
+	return nil
 }
 
 // driveRead gives physical's drive, whose pack a mount has read, the RCT

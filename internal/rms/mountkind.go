@@ -1,6 +1,7 @@
 package rms
 
 import (
+	"strings"
 	"errors"
 	"fmt"
 	"os"
@@ -357,6 +358,64 @@ func (t *MountTable) SetOwner(device string, pid uint32) {
 	if entry, ok := t.mounts[normalizeDeviceName(device)]; ok && entry.owner.Kind == MountPrivate {
 		entry.owner.Owner = pid
 	}
+}
+
+// SameLabel finds a mounted volume that keeps a new mount from using
+// label: one with the same label, in the same domain as a mount of
+// ownership o would be. VMS requires a disk's label to be unique within
+// a domain (the DCL Dictionary's MOUNT, "Parameters"): MOUNT defines
+// DISK$label for the volume, and two volumes of one domain would claim
+// the one name. It returns the other volume's device, without a colon,
+// and true; except, the device being mounted, is not looked at.
+//
+// The domains:
+//
+//   - the system volumes;
+//   - the group volumes of one UIC group, which is the Dictionary's
+//     example ("disks mounted by different members of the same group
+//     using the /GROUP qualifier must be unique");
+//   - the shared volumes, whichever jobs mounted them (unconfirmed:
+//     the Dictionary names no domain for /SHARE).
+//
+// A private volume is in no domain, and may have any label (unconfirmed
+// for two private volumes of one job; the Dictionary says only that a
+// private volume may have a group volume's label). Labels are compared
+// as the home block holds them, 12 characters, without their trailing
+// blanks.
+func (t *MountTable) SameLabel(label string, o Ownership, except string) (string, bool) {
+	if o.Kind == MountPrivate {
+		return "", false
+	}
+
+	label = strings.TrimRight(label, " ")
+	skip := normalizeDeviceName(except)
+
+	var found []string
+
+	for key, entry := range t.mounts {
+		if key == skip || entry.Volume == nil || len(entry.Volume.Devices) == 0 {
+			continue
+		}
+
+		have := entry.owner
+		if have.Kind != o.Kind || (o.Kind == MountGroup && have.Group != o.Group) {
+			continue
+		}
+
+		if strings.TrimRight(entry.Volume.Devices[0].Home.VolumeName, " ") == label {
+			found = append(found, key)
+		}
+	}
+
+	if len(found) == 0 {
+		return "", false
+	}
+
+	// The first in name order, so that the answer doesn't depend on a
+	// map's order.
+	sort.Strings(found)
+
+	return found[0], true
 }
 
 // MountsOf returns the devices, without colons and in name order, of the

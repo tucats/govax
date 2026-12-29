@@ -51,6 +51,17 @@
    /OVERRIDE=IDENTIFICATION, where the position can hold any name, so
    that a logical name can follow it.
 
+   The label of a volume must be unique among the volumes of its kind:
+   among the system volumes, among the group volumes of one UIC group,
+   and among the shared volumes.  MOUNT refuses a volume whose label
+   one of them already has:
+
+     %MOUNT-F-VOLALRMNT, another volume of same label already mounted
+
+   A private volume can have any label.  To use a copy of a volume
+   while the original is mounted, mount the copy with /NOSHARE or
+   /OVERRIDE=IDENTIFICATION.
+
    For a RAM disk, the first mount gives the disk a new, empty volume
    with this label (or the label from the /VOLNAME qualifier of
    DEFINE/DEVICE, or the name of the device).  The label must be 1 to 12

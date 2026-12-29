@@ -250,6 +250,7 @@ Decisions that follow from the answers:
    raises a quota below them. The tests and documents that show a
    login's working set updated. (done 2026-12-28)
 8. **A second volume with a mounted label**, refused as VMS refuses it.
+   (done 2026-12-28)
 9. **NULs before a prompt**: three before a recalled prompt, CR LF and
    eight before `DBG> `. The oracles that mask them unmasked.
 10. **The MACRO fixtures probe written**, `testdata/mar211`: about ten
@@ -508,13 +509,53 @@ if it describes an exception's new PSL, and for subtask 7.
   - **Documents**: USERS-GUIDE.md's SYSGEN keys, HELP CONFIGURATION
     KEYS, DEVIATIONS.md's [Phase 174] bullet marked.
 
+- **2026-12-28, subtask 8.** A second volume with a mounted label.
+  - **VMS's rule and message**, from the manuals: the 7.3-1 DCL
+    Dictionary's MOUNT ("OpenVMS requires disk volume labels to be
+    unique in the first 12 characters within a given domain. For
+    example, disks mounted by different members of the same group using
+    the /GROUP qualifier must be unique. However, disks mounted in
+    different domains, such as one mounted using the /GROUP qualifier
+    and one mounted privately, can use the same volume label") and its
+    SET VOLUME/LABEL note, which quotes `%MOUNT-F-VOLALRMNT, another
+    volume of same label already mounted`. The message's value is in
+    MOUNT's message file as the probe `testdata/mnt193b` listed it,
+    `%X007280B0`; with severity F, `%X007280B4`.
+  - **The domains** (`rms.MountTable.SameLabel`): the system volumes;
+    the group volumes of one UIC group; the shared volumes, whichever
+    jobs mounted them. A private volume is in no domain. The first two
+    are the Dictionary's. The last two are choices, unconfirmed: the
+    Dictionary names no domain for `/SHARE`, and says of a private
+    volume only that it may have a group volume's label.
+  - **Where it is asked** (dclcmd's `labelTaken`): for a pack in a
+    drive, before the mount, once the home block's label is known and
+    INCVOLLABEL and the `/OVERRIDE` checks have passed; for a RAM disk's
+    first mount, before the volume is made. A volume whose label can
+    only be read once it is mounted is dismounted again. `$MOUNT`
+    returns the same status, through the one engine.
+  - **In a single-user session**, plain MOUNT makes a system volume, so
+    a copy of a mounted container is now refused there. `/NOSHARE` and
+    `/OVERRIDE=IDENTIFICATION` mount it privately, each volume with a
+    `DISK$label` of its own (the job's table and the system's).
+  - **Tests**: dclcmd's `TestMountSameLabel` (two packs labeled TWIN in
+    DUA2 and DUA3) and multitest's `TestMountSameLabel211` (seven RAM
+    disks, four users, each domain).
+  - **Documents**: USERS-GUIDE.md's "Labels" paragraph, HELP MOUNT's
+    volume-label, DEVIATIONS.md's [Phase 148] bullet marked.
+  - **For the DCL probe**: two scratch drives (DUA2: and DUA3:)
+    initialized with one label, mounted `/SYSTEM` and `/SYSTEM`,
+    `/GROUP` and `/GROUP`, `/SHARE` and `/SHARE` (by one job; a second
+    job needs a batch job), private and private, and `/SYSTEM` and
+    private, each pair's messages and `$STATUS`.
+
 ## Where things stand
 
-- Subtasks 1 to 4, 6, and 7 are done, and subtask 5's first half.
-  Subtask 8, a second volume with a mounted label, is next.
+- Subtasks 1 to 4 and 6 to 8 are done, and subtask 5's first half.
+  Subtask 9, NULs before a prompt, is next.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and
   from subtask 4, whether CLOSE of a mailbox that was opened to write
   gives its reader an end of file; from subtask 6, how COPY/LOG names
-  SYS$INPUT as its input.
+  SYS$INPUT as its input; from subtask 8, the domains of a volume's
+  label (its progress-log entry has the pairs).

@@ -186,6 +186,14 @@ const (
 	// /SHARE (%X1072802C: testdata/mnt191's D04 to D06).
 	MOUNT_CONFQUAL = vmsMountFacility<<16 | 0x802C
 
+	// MOUNT_VOLALRMNT is a mount of a volume whose label another volume
+	// of the same domain has (rms.MountTable.SameLabel): "another volume
+	// of same label already mounted", at severity F, as the DCL
+	// Dictionary quotes it (SET VOLUME/LABEL's note). The value is
+	// MOUNT's message file's (%X007280B0, testdata/mnt193b's capture)
+	// with the severity's bits.
+	MOUNT_VOLALRMNT = vmsMountFacility<<16 | 0x80B4
+
 	// MOUNT_SZTOOBIG is MOUNT/BLOCKSIZE over 65,534 bytes, at severity F,
 	// as VMS 7.1 wrote it (testdata/drv198's G02; the value MOUNT's
 	// message file gives, %X00728178, with the severity's bits).
@@ -305,6 +313,7 @@ func init() {
 		DefineMessage(MountContainerCodes[ident], MOUNTFacility, ident, text)
 	}
 	DefineMessage(MOUNT_CONFQUAL, MOUNTFacility, "CONFQUAL", "conflicting qualifiers")
+	DefineMessage(MOUNT_VOLALRMNT, MOUNTFacility, "VOLALRMNT", "another volume of same label already mounted")
 	DefineMessage(MOUNT_BADPARAM, MOUNTFacility, "BADPARAM", "bad parameter value")
 	DefineMessage(MOUNT_NOPRIV, MOUNTFacility, "NOPRIV", "insufficient privilege or object protection violation")
 	DefineMessage(MOUNT_NOSYSNAM, MOUNTFacility, "NOSYSNAM", "operation requires SYSNAM privilege")

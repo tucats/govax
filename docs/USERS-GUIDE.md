@@ -7742,6 +7742,22 @@ used by every process that the protection of the volume's files allows,
 whether or not that process's job mounted it. The logical name only
 makes the volume easier to name.
 
+**Labels.** As on VMS, the label of a volume must be unique among the
+volumes of its kind: among the system volumes, among the group volumes
+of one UIC group, and among the shared volumes. `MOUNT` refuses a
+volume whose label one of them already has, because the two volumes
+would have the same `DISK$label` name:
+
+```text
+$ MOUNT/SYSTEM DUA3: PROJECT
+%MOUNT-F-VOLALRMNT, another volume of same label already mounted
+```
+
+A private volume can have any label. To use a copy of a volume while
+the original is mounted, mount the copy privately, with `/NOSHARE` or
+`/OVERRIDE=IDENTIFICATION`. Volumes of different kinds, such as a system
+volume and a group volume, can also have the same label.
+
 **Mounting a volume again.** `MOUNT/SHARE` of a device that already has
 a shared, group, or system volume adds a mount for your job, and the
 other qualifiers are ignored. If you specify the second parameter, it
