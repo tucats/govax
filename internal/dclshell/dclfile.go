@@ -252,6 +252,72 @@ func (s printerStream) Put(record []byte) uint32 {
 func (s printerStream) Update([]byte) uint32 { return rmsNormalStatus }
 func (s printerStream) Close() error         { return nil }
 
+// mailboxStream is a mailbox that OPEN opened (corevms's mailboxfile.go).
+// READ takes the oldest message and WRITE sends one, each as RMS's $GET
+// and $PUT of a mailbox do for a program:
+//
+//   - READ of an empty mailbox waits for a message. An end-of-file
+//     message is the file's end, RMS$_EOF.
+//   - WRITE finishes when its message has been read, so it waits for a
+//     reader. A full mailbox makes it wait for room first.
+//
+// DCL waits for itself, the other processes running meanwhile
+// (syncInterrupted), and a Ctrl/Y ends the wait. An interrupted READ is
+// at its end of file, as an interrupted read of the terminal is. An
+// interrupted WRITE leaves its message in the mailbox, if it was there
+// already, and stops waiting for a reader. (Both are govax's choices,
+// unconfirmed: what VMS's DCL does with the $GET or $PUT that a Ctrl/Y
+// interrupted wasn't probed.)
+type mailboxStream struct {
+	c    *Interpreter
+	file *corevms.MailboxFile
+}
+
+func (s mailboxStream) Get() ([]byte, uint32) {
+	for {
+		record, status, waiting := s.file.Get()
+
+		switch {
+		case !waiting && status == vmsdef.Symbols["SS$_ENDOFFILE"]:
+			return nil, rmsEOFStatus
+		case !waiting && status&1 == 0:
+			return nil, vmsdef.Symbols["RMS$_RER"]
+		case !waiting:
+			return record, rmsNormalStatus
+		}
+
+		for !s.file.Readable() {
+			if s.c.syncInterrupted(s.file.Readable) {
+				return nil, rmsEOFStatus
+			}
+		}
+	}
+}
+
+func (s mailboxStream) Put(record []byte) uint32 {
+	for {
+		status, waiting := s.file.Put(record)
+
+		switch {
+		case !waiting && status&1 == 0:
+			return rmsWER
+		case !waiting:
+			return rmsNormalStatus
+		}
+
+		for !s.file.PutReady() {
+			if s.c.syncInterrupted(s.file.PutReady) {
+				s.file.AbandonPut()
+
+				return rmsNormalStatus
+			}
+		}
+	}
+}
+
+func (s mailboxStream) Update([]byte) uint32 { return vmsdef.Symbols["RMS$_IOP"] }
+func (s mailboxStream) Close() error         { return nil }
+
 // nullStream is NL:, opened by OPEN: every read is at its end of file,
 // and what is written goes nowhere.
 type nullStream struct{}
@@ -631,16 +697,31 @@ func (c *Interpreter) openDCLFile(spec string, host bool, access rms.DCLAccess) 
 	return c.openEntry(&dclOpenFile{name: f.Name, stream: f, concealed: f.Concealed}, f, access)
 }
 
-// openTerminalFile is OPEN of spec if it leads to a terminal device
-// (terminal true; corevms's OpenTerminalFile): the process's own
-// terminal, which READ and WRITE then read and write as the terminal, or
-// a unit nobody is at, whose records go nowhere and whose READ is at its
-// end at once (govax's choice, unconfirmed: VMS's would wait for a line
-// nobody types). A name that is one of the process's process-permanent
-// files (SYS$OUTPUT) isn't taken here.
+// openTerminalFile is OPEN of spec if it leads to a device that holds no
+// files and is opened as a record device (terminal true): a mailbox, a
+// printer, or a terminal. A terminal is the process's own (corevms's
+// OpenTerminalFile), which READ and WRITE then read and write as the
+// terminal, or a unit nobody is at, whose records go nowhere and whose
+// READ is at its end at once (govax's choice, unconfirmed: VMS's would
+// wait for a line nobody types). A name that is one of the process's
+// process-permanent files (SYS$OUTPUT) isn't taken here.
 func (c *Interpreter) openTerminalFile(spec string, access rms.DCLAccess) (*dclOpenFile, bool, error) {
 	if _, permanent := c.permanentFile(spec); permanent {
 		return nil, false, nil
+	}
+
+	// A mailbox is read and written a message at a time (mailboxStream).
+	// One whose protection refuses the access is RMS$_PRV, as a printer
+	// that refuses is.
+	e, mbx, mailbox, status := c.RTL.OpenMailboxFile(spec, access.FAC())
+
+	switch {
+	case mailbox && status&1 != 0:
+		return &dclOpenFile{name: e.EquivalenceString(), stream: mailboxStream{c: c, file: mbx}, entry: e, env: c.RTL}, true, nil
+	case mailbox && status == vmsdef.Symbols["SS$_NOPRIV"]:
+		return nil, true, deviceRefused(spec, access)
+	case mailbox:
+		return nil, true, vmserrors.New(status)
 	}
 
 	// A printer takes a direct write, its records printed when it is

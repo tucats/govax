@@ -240,6 +240,7 @@ Decisions that follow from the answers:
 4. **DCL's OPEN of a mailbox**: OPEN, READ, WRITE, and CLOSE on a
    mailbox as a record device, over `rms/recdevice.go`. What READ does
    at an empty mailbox is asked in the DCL probe if no manual says.
+   (done 2026-12-28)
 5. **Printers.** A Go utility's `/OUTPUT` to a printer; the trailer
    page's Qualifiers line as P63 has it.
 6. **`COPY SYS$INPUT file` in a procedure.**
@@ -395,8 +396,35 @@ if it describes an exception's new PSL, and for subtask 7.
   - **Documents**: VAX-VMS-INTERNALS.md's account of `HandleFault`;
     DEVIATIONS.md's [Phase 210] bullet marked.
 
+- **2026-12-28, subtask 4.** DCL's OPEN of a mailbox.
+  - **Code**: `corevms/mailboxfile.go` (`OpenMailboxFile`,
+    `MailboxFile`) opens the mailbox through the record device that a
+    program's RMS uses, so the protection check, the channel, and the
+    rules of a read and a write are the same ones. The record device
+    answers ErrWait for a service to be run again; DCL's READ and WRITE
+    are Go that can't be run again, so `MailboxFile` reports waiting and
+    gives the tests to wait on (`Readable`, `PutReady`). dclshell's
+    `mailboxStream` waits with `syncInterrupted`, SYNCHRONIZE's wait,
+    which serves process 1 and a session's DCL alike and ends at a
+    Ctrl/Y.
+  - **The rules** are RMS's, which Phase 46's probe set for a program:
+    a READ of an empty mailbox waits, an end-of-file message is
+    RMS$_EOF, and a WRITE finishes when its message has been read. No
+    manual says otherwise for DCL, whose READ and WRITE are `$GET` and
+    `$PUT`.
+  - **Tests**: multitest's `TestDCLMailbox211` (ALICE's WRITE waits
+    with no reader; BOB's procedure reads to the end-of-file message;
+    CAROL, outside the group, gets RMS$_PRV) and console's
+    `TestDCLOpenMailbox` (process 1 of a single-user govax).
+  - **Chosen without VMS**: a Ctrl/Y during a waiting READ leaves it at
+    its end of file, and during a waiting WRITE gives up the wait.
+    CLOSE sends no end-of-file message.
+  - **Documents**: USERS-GUIDE.md's "File I/O", HELP OPEN,
+    DEVIATIONS.md's [Phase 151] bullet marked.
+
 ## Where things stand
 
-- Subtasks 1 to 3 are done. Subtask 4, DCL's OPEN of a mailbox, is
-  next.
-- For the DCL probe, so far: subtask 2's list (the progress log).
+- Subtasks 1 to 4 are done. Subtask 5, the printers, is next.
+- For the DCL probe, so far: subtask 2's list (the progress log), and
+  from subtask 4, whether CLOSE of a mailbox that was opened to write
+  gives its reader an end of file.

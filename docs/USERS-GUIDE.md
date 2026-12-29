@@ -10840,6 +10840,19 @@ nobody is logged in on, and what you write to it goes nowhere, as on
 VMS. A terminal that another user is logged in on can't be opened
 (`%SYSTEM-W-DEVALLOC`).
 
+The file can also be a mailbox, named by its device name or by a logical
+name that a program gave it. Each record is one message:
+
+- `READ` takes the oldest message. If the mailbox is empty, `READ` waits
+  until a message arrives. An end-of-file message ends the file, and the
+  `/END_OF_FILE` label receives control.
+- `WRITE` sends one message and waits until another process has read it.
+
+Two command procedures in different processes can therefore exchange
+records through a mailbox that a program created. The mailbox's
+protection must allow the access that `OPEN` requests. Otherwise `OPEN`
+fails with `%RMS-E-PRV`. Ctrl/Y ends a `READ` or a `WRITE` that waits.
+
 ```text
 $ OPEN IN NAMES.DAT
 $ LOOP:

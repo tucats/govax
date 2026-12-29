@@ -3321,6 +3321,15 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     record device, so a procedure can read and write one; govax's RMS already does for a
     program (`rms/recdevice.go`). Found by the milestone (subtask 2), whose mailbox
     exchange is two FORTRAN programs instead. Open.
+    *(Resolved in Phase 211, subtask 4. OPEN takes a name that leads to a mailbox as a record
+    device: READ takes the oldest message and waits at an empty mailbox, an end-of-file message is
+    RMS$_EOF, and WRITE finishes when its message has been read, as RMS's `$PUT` does for a program
+    (`corevms/mailboxfile.go`, `dclshell`'s `mailboxStream`). Held by multitest's
+    `TestDCLMailbox211`, two users' procedures and a refused third, and console's
+    `TestDCLOpenMailbox`. Chosen without VMS: a Ctrl/Y during a READ that waits leaves the READ at
+    its end of file, and during a WRITE gives up the wait and leaves the message in the mailbox.
+    CLOSE of a mailbox that was opened to write sends no end-of-file message, as govax's `$CLOSE`
+    sends none. Phase 211's DCL probe asks about CLOSE.)*
   - **Preemption by a completed terminal read** *(fixed in subtask 2)*: a session whose read
     completed between the system loop's bursts became computable, boosted, but ran only when
     the computing process's quantum ended, since nothing asked the engine to reschedule; and
