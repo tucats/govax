@@ -244,6 +244,14 @@ var (
 	// FlagDISREPORT leaves the last logins and the login failures out of
 	// the banner at an interactive login.
 	FlagDISREPORT = flagNamed("DISREPORT")
+
+	// FlagCAPTIVE, FlagRESTRICTED, and FlagDISIMAGE mark a captive
+	// account, a restricted one, and one that may not run images by
+	// name. govax doesn't hold an account to them; F$ENVIRONMENT tells a
+	// procedure that the account has them.
+	FlagCAPTIVE    = flagNamed("CAPTIVE")
+	FlagRESTRICTED = flagNamed("RESTRICTED")
+	FlagDISIMAGE   = flagNamed("DISIMAGE")
 )
 
 // flagNamed returns the flag called name, which must be in FlagNames.

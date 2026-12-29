@@ -203,10 +203,11 @@
 
    The items are the following:
 
-     CAPTIVE            FALSE: govax has no captive accounts.
+     CAPTIVE            TRUE if the account has the CAPTIVE flag.
      CONTROL            The control characters SET CONTROL enables.
      DEFAULT            The default device and directory.
      DEPTH              The command level, 0 at the terminal.
+     DISIMAGE           TRUE if the account has the DISIMAGE flag.
      INTERACTIVE        TRUE.
      KEY_STATE          DEFAULT.
      MAX_DEPTH          The deepest command level allowed.
@@ -216,10 +217,13 @@
      ON_CONTROL_Y       TRUE if an ON CONTROL_Y is in effect.
      ON_SEVERITY        The severity ON acts at: WARNING, ERROR, SEVERE,
                         or NONE after SET NOON and at the terminal.
+     OUTPUT_RATE        How often a batch job's log is written, a
+                        delta time; one minute.
      PROCEDURE          The current command procedure's file, or "".
      PROMPT             The prompt.
      PROMPT_CONTROL     TRUE.
      PROTECTION         The default file protection.
+     RESTRICTED         TRUE if the account has the RESTRICTED flag.
      SYMBOL_SCOPE       LOCAL,GLOBAL.
      VERB_SCOPE         LOCAL,GLOBAL.
      VERIFY_IMAGE       TRUE if image verification is on.

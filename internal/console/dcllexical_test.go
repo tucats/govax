@@ -9,6 +9,7 @@ import (
 	"github.com/tucats/govax/internal/dclshell"
 	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -76,6 +77,31 @@ func lexConsole(t *testing.T) *Console {
 	return c
 }
 
+// TestLexicalEnvironmentAccountFlags checks F$ENVIRONMENT's CAPTIVE,
+// DISIMAGE, and RESTRICTED: each is TRUE when the account that the
+// process logged in to has that flag in the authorization file, as the
+// DCL Dictionary describes the three items.
+func TestLexicalEnvironmentAccountFlags(t *testing.T) {
+	t.Parallel()
+	c := lexConsole(t)
+
+	c.RTL.Process.LastLogin.UAFFlags = uint32(uaf.FlagCAPTIVE | uaf.FlagDISIMAGE)
+
+	checkLexical(t, c, []lexCase{
+		{text: `F$ENVIRONMENT("CAPTIVE")`, want: "TRUE"},
+		{text: `F$ENVIRONMENT("DISIMAGE")`, want: "TRUE"},
+		{text: `F$ENVIRONMENT("RESTRICTED")`, want: "FALSE"},
+	})
+
+	c.RTL.Process.LastLogin.UAFFlags = uint32(uaf.FlagRESTRICTED)
+
+	checkLexical(t, c, []lexCase{
+		{text: `F$ENVIRONMENT("CAPTIVE")`, want: "FALSE"},
+		{text: `F$ENVIRONMENT("DISIMAGE")`, want: "FALSE"},
+		{text: `F$ENVIRONMENT("RESTRICTED")`, want: "TRUE"},
+	})
+}
+
 // TestLexicalEnvironment: F$ENVIRONMENT's items, at the terminal and in a
 // procedure, and F$VERIFY.
 func TestLexicalEnvironment(t *testing.T) {
@@ -89,6 +115,8 @@ func TestLexicalEnvironment(t *testing.T) {
 		{text: `F$ENVIRONMENT("PROCEDURE")`, want: ""},
 		{text: `F$ENVIRONMENT("INTERACTIVE")`, want: "TRUE"},
 		{text: `F$ENVIRONMENT("CAPTIVE")`, want: "FALSE"},
+		{text: `F$ENVIRONMENT("DISIMAGE")`, want: "FALSE"},
+		{text: `F$ENVIRONMENT("RESTRICTED")`, want: "FALSE"},
 		{text: `F$ENVIRONMENT("ON_SEVERITY")`, want: "NONE"},
 		{text: `F$ENVIRONMENT("PROTECTION")`, want: "SYSTEM=RWED, OWNER=RWED, GROUP=RE, WORLD"},
 		{text: `F$ENVIRONMENT("PROMPT")`, want: c.Prompt()},

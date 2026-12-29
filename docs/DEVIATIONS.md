@@ -1380,42 +1380,89 @@ choices no fixture has confirmed yet.
   - Keyword arguments (items, fields, edits, formats) must be spelled in
     full; one the function doesn't have is CLI$_IVKEYW with the keyword
     as its segment. A privilege name that isn't one is IVKEYW too.
+    *(Full spellings confirmed by round 5, and by the DCL Dictionary (7.3-1)
+    in Phase 211: "Do not abbreviate these keywords." The message for a
+    keyword that the function doesn't have is still govax's choice, asked by
+    Phase 211's DCL probe.)*
   - An argument that should name a symbol (F$TYPE's, F$PID's) and isn't
     a name is CLI$_IVSYMB.
+    *(Replaced by round 5: F$TYPE of what isn't a name is ARGREQ.)*
   - F$EXTRACT with a negative offset or length, F$ELEMENT with a negative
     number, and F$CVSI/F$CVUI with a field outside the string or wider
     than 32 bits are CLI$_INVRANGE; F$ELEMENT's delimiter of other than
     one character is CLI$_IVVALU. F$LOCATE of an empty string is 0.
+    *(F$EXTRACT's and F$ELEMENT's range rules replaced by round 5, and
+    F$LOCATE of "" confirmed. The DCL Dictionary (7.3-1) agrees: F$ELEMENT
+    past the last element returns the delimiter, and F$EXTRACT from an offset
+    at or past the end returns the null string. F$CVSI's and F$CVUI's INVRANGE
+    is still govax's choice.)*
   - F$TYPE says INTEGER for a string that is an integer, allowing blanks
     around it, one sign, and a radix prefix.
+    *(Confirmed by round 5. The DCL Dictionary (7.3-1) says the same of "a
+    string whose characters form a valid integer".)*
   - F$EDIT never edits quoted text, for any edit, and makes its edits in
     a fixed order (UNCOMMENT, COLLAPSE, COMPRESS, TRIM, LOWERCASE,
     UPCASE) however they're listed.
+    *(Confirmed in Phase 211 by the DCL Dictionary (7.3-1): "Edits are not
+    applied to quoted sections of strings", the keywords are not abbreviated,
+    and UPCASE takes precedence over LOWERCASE. The order of the other edits
+    doesn't change a result.)*
   - F$FAO writes an integer given to a string directive in decimal, and
     converts a string given to a numeric one; !%D and !%T take only 0
     (the current time).
+    *(Not confirmed: round 5 saw VMS write garbage for the wrong kind of
+    value, where govax converts it.)*
   - F$ENVIRONMENT: CONTROL is "Y" and NOCONTROL "T"; ON_SEVERITY is
     "NONE" at the terminal and after SET NOON, "ERROR" by default, and
     "SEVERE" for ON SEVERE_ERROR; PROTECTION is VMS's default, written as
     the manual's 15.6.2 example shows it.
+    *(Confirmed in Phase 211 by the DCL Dictionary (7.3-1) for CONTROL and
+    NOCONTROL (the characters, separated by commas, or the null string) and
+    for ON_SEVERITY's NONE under SET NOON or at DCL command level.
+    PROTECTION's string is one that SET PROTECTION/DEFAULT takes, which is all
+    that the Dictionary asks of it. The Dictionary lists two items that govax
+    lacked, DISIMAGE and RESTRICTED; Phase 211 added them, and CAPTIVE with
+    them now answers from the account's flags:
+    `TestLexicalEnvironmentAccountFlags`. Which control characters a new
+    process has enabled is asked by Phase 211's DCL probe.)*
   - F$VERIFY with only its first argument sets image verification too.
     (Its second argument without the first changes nothing: VMS 7.3,
     testdata/dcl50's round 2.)
+    *(The first sentence confirmed in Phase 211 by the DCL Dictionary (7.3-1):
+    "If you specify only the procedure-value argument, both procedure and
+    image verification are turned on ... or off".)*
   - F$PID keeps a count in its context symbol and sets it back to "" at
     the end of the list, so the next call starts again.
+    *(The DCL Dictionary (7.3-1) confirms the null string after the last PID
+    and that F$PID "updates the context symbol". What the symbol holds
+    afterwards is asked by Phase 211's DCL probe.)*
   - F$GETJPI writes PIDs (PID, MASTER_PID, OWNER) as eight hexadecimal
     digits, UICs as `$FAO`'s !%I does ("[SYSTEM]"), privileges as their
     names in bit order (DETACH and NOACNT where two names share a bit),
     MODE and JOBTYPE as keywords, and STATE as SHOW SYSTEM does.
     USERNAME keeps its blank padding. F$USER is F$GETJPI's UIC.
+    *(The types confirmed in Phase 211 by the DCL Dictionary (7.3-1): PID,
+    MASTER_PID, OWNER, UIC, CURPRIV, MODE, and STATE are strings, JOBTYPE an
+    integer, and USERNAME is "12 characters filled" with blanks. The
+    Dictionary doesn't give the strings' forms.)*
   - F$SEARCH searches once per stream for a new specification, and after
     the "" that ends a search the stream starts again, so a name without
     wildcards is found on every other call. A field the specification
     leaves out isn't a wildcard (no default name). Host files are
     matched without regard to case.
+    *(A name without wildcards was replaced by round 5: it is found on every
+    call. The DCL Dictionary (7.3-1) agrees ("otherwise, the F$SEARCH always
+    returns the same file specification"), and confirms that F$SEARCH "does
+    not supply defaults for a file name or type" and that a new specification
+    starts a stream's search again.)*
   - F$PARSE returns "" for a specification RMS can't parse; with no
     device at all (a default on the host), it returns the fields without
     checking anything.
+    *(The null string confirmed in Phase 211 by the DCL Dictionary (7.3-1),
+    for bad syntax and for a disk or directory that doesn't exist. The
+    Dictionary adds that with a field name or SYNTAX_ONLY F$PARSE "returns the
+    appropriate information"; what that is for a specification in error is
+    asked by Phase 211's DCL probe.)*
   - F$CVTIME: an absolute time's missing date fields are today's and its
     missing time fields 0 ("14:00", "9-OCT-2026" at midnight); in
     comparison format DAYOFYEAR and the other OFYEAR fields are
@@ -1423,10 +1470,27 @@ choices no fixture has confirmed yet.
     no leading blank ("9-OCT-2026"); a delta's DATETIME is "1
     02:03:04.50". A combination splits at the first + or - where both
     halves read.
+    *(Confirmed in Phase 211 by the DCL Dictionary (7.3-1): missing date
+    fields are the current date's and missing time fields zero, and the
+    absolute format's single-digit day has no leading space or zero. Round 5
+    took the OFYEAR fields away, which VMS 7.3 refused though the Dictionary
+    lists them. The Dictionary writes the delta format `dddd-hh:mm:ss.cc`,
+    with a hyphen where VMS 7.3 wrote a blank in rounds 5 and 6; govax follows
+    VMS's output.)*
   - F$MESSAGE takes one argument, as in VMS 7.3 (later releases added a
     second), and returns the message file's text with its FAO directives
     as they are.
-- **Status**: unconfirmed; candidates for the probe's next round.
+    *(Not confirmed. The DCL Dictionary (7.3-1) gives F$MESSAGE a second
+    argument, `message-component-list` (FACILITY, SEVERITY, IDENT, TEXT). The
+    same Dictionary has F$CVTIME's OFYEAR fields, which VMS 7.3 refused in
+    round 5, so in places it describes a later DCL than the VAX's. Whether the
+    VAX's F$MESSAGE takes the argument is asked by Phase 211's DCL probe.)*
+- **Status**: read against the DCL Dictionary (7.3-1) in Phase 211, which the
+  project didn't have when the entry was written. The bullets it confirms carry
+  their marks; round 5 of the probe had settled others ("[Phase 50] Round 5"
+  below). Left for a probe: the messages for a bad keyword, symbol, or range;
+  F$FAO given the wrong kind of value; F$PID's context symbol; F$PARSE with a
+  field name on a specification in error; and F$MESSAGE's second argument.
 
 ### [Phase 50] Verification: settled by a probe, and the rest chosen
 
@@ -1909,7 +1973,11 @@ choices no fixture has confirmed yet.
     one that can't be an identifier ($ASCTOID's SS$_IVIDENT); a value it
     doesn't have is "". NUMBER_TO_NAME of a UIC is the username without
     brackets, as the Dictionary's example shows.
-- **Status**: unconfirmed; candidates for a probe.
+    *(The 0 and the "" are the DCL Dictionary's own words, read again in Phase
+    211: "a null string (if you are converting from number to name) or a zero
+    (if you are converting from name to number)".)*
+- **Status**: unconfirmed; the choices are cases of Phase 211's DCL probe,
+  `testdata/dcl211`.
 
 ### [Phase 51] STOP/IMAGE and STOP/[NO]EXIT: choices without a probe
 

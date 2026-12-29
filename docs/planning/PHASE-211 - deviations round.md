@@ -229,7 +229,8 @@ Decisions that follow from the answers:
 2. **The lexical functions against the DCL Dictionary.** Each choice in
    "[Phase 50] Lexical functions: choices without the DCL Dictionary"
    and in [Phase 51]'s lexical entry, read against the 7.3-1 Dictionary:
-   confirmed, fixed, or left for the DCL probe with the reason.
+   confirmed, fixed, or left for the DCL probe with the reason. (done
+   2026-12-28)
 3. **The new PSL of an exception.** The architecture manual's exception
    sequence read in full (the May 1982 text, and the 1987 manual for the
    fields); `cpu.HandleFault` changed to give an exception's handler the
@@ -333,6 +334,45 @@ if it describes an exception's new PSL, and for subtask 7.
     since Decision 3 keeps every bullet and adds its mark. The lines
     come out at subtask 19, when the resolved bullets are gathered.
 
+- **2026-12-28, subtask 2.** The lexical functions read against the DCL
+  Dictionary (7.3-1), section by section, beside the two entries.
+  - **Confirmed by the Dictionary**, each bullet marked where it is
+    written: F$EDIT (quoted text never edited, UPCASE over LOWERCASE);
+    F$ENVIRONMENT's CONTROL, NOCONTROL, and ON_SEVERITY's NONE; F$VERIFY
+    with one argument; F$GETJPI's types; F$PARSE's null string; F$CVTIME's
+    defaults and the day with no leading blank; F$IDENTIFIER's 0 and "".
+  - **Already settled by round 5** of testdata/dcl50 and never marked in
+    the older entry: full keyword spellings, F$TYPE of a non-name,
+    F$EXTRACT's and F$ELEMENT's ranges, F$LOCATE of "", F$TYPE's
+    integers, F$SEARCH without wildcards. The Dictionary agrees with each
+    answer, and the marks cite both.
+  - **Fixed**: the Dictionary lists F$ENVIRONMENT's DISIMAGE and
+    RESTRICTED, which govax didn't have. Both are added, and CAPTIVE,
+    which always said FALSE, answers with them from the flags of the
+    account that the process logged in to (`accountFlag`,
+    `uaf.FlagCAPTIVE`, `FlagRESTRICTED`, `FlagDISIMAGE`;
+    `TestLexicalEnvironmentAccountFlags`). govax still doesn't hold an
+    account to the three flags. HELP's F$ENVIRONMENT table has the two
+    items, and OUTPUT_RATE, which it had left out.
+  - **Where the Dictionary and VMS 7.3 differ**, VMS's output wins
+    (Decision 4). The Dictionary has F$CVTIME's OFYEAR fields, which the
+    VAX refused in round 5, and writes a delta with a hyphen after the
+    days where the VAX wrote a blank. So the 7.3-1 Dictionary describes a
+    later DCL in places, and F$MESSAGE's second argument, which it
+    documents and govax lacks, isn't added on its word.
+  - **For the DCL probe** (subtask 12): F$MESSAGE's second argument;
+    F$ENVIRONMENT's DISIMAGE and RESTRICTED on the VAX, and CONTROL and
+    NOCONTROL for a new process; the message for a keyword that a
+    function doesn't have, and for F$CVSI's and F$CVUI's field out of
+    range; F$PID's context symbol after the last PID; F$PARSE with a
+    field name, and with SYNTAX_ONLY, on a specification in error; and
+    the choices of [Phase 51]'s entry (F$CONTEXT's messages, F$DEVICE's
+    names and order, F$FILE_ATTRIBUTES' values for a file never written,
+    F$IDENTIFIER of a UIC). F$FAO given the wrong kind of value stays a
+    difference: the VAX wrote garbage, which govax doesn't copy.
+
 ## Where things stand
 
-- Subtask 1 is done. Subtask 2, the lexical functions, is next.
+- Subtasks 1 and 2 are done. Subtask 3, the new PSL of an exception, is
+  next.
+- For the DCL probe, so far: subtask 2's list (the progress log).

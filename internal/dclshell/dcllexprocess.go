@@ -7,6 +7,7 @@ import (
 
 	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/security"
+	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -20,12 +21,34 @@ import (
 // and $GETSYI return (corevms.Environment.JPIItem, SYIItem), each
 // keyword's item and how its value is written being an entry in a table.
 
+// accountFlag returns the F$ENVIRONMENT item that says TRUE when the
+// account the process logged in to has flag set in the authorization
+// file (AUTHORIZE's /FLAGS), and FALSE otherwise. A process that no
+// login made, such as process 1 of a single-user govax, has no flags.
+// govax keeps these flags without acting on them: a captive account's
+// user isn't held to the account's procedure. The item still tells the
+// truth about the account, which is what a procedure asks it for.
+func accountFlag(flag uaf.Flags) func(c *Interpreter) dclValue {
+	return func(c *Interpreter) dclValue {
+		if c.RTL == nil || c.RTL.Process == nil {
+			return dclTrueFalse(false)
+		}
+
+		return dclTrueFalse(uaf.Flags(c.RTL.Process.LastLogin.UAFFlags)&flag != 0)
+	}
+}
+
 // environmentItems are F$ENVIRONMENT's keywords, and what each returns.
 // What govax has no counterpart for is answered as a VMS login with
 // DCL's defaults would answer it (unconfirmed against VMS: CONTROL,
 // NOCONTROL, and ON_SEVERITY at the terminal).
 var environmentItems = map[string]func(c *Interpreter) dclValue{
-	"CAPTIVE": func(c *Interpreter) dclValue { return dclTrueFalse(false) },
+	// CAPTIVE, DISIMAGE, and RESTRICTED are the flags of the account
+	// that the process logged in to, as the DCL Dictionary describes
+	// them (accountFlag).
+	"CAPTIVE":    accountFlag(uaf.FlagCAPTIVE),
+	"DISIMAGE":   accountFlag(uaf.FlagDISIMAGE),
+	"RESTRICTED": accountFlag(uaf.FlagRESTRICTED),
 
 	// CONTROL and NOCONTROL are the control characters SET CONTROL
 	// enables and disables (dclcontroly.go).
