@@ -235,7 +235,8 @@ Decisions that follow from the answers:
    sequence read in full (the May 1982 text, and the 1987 manual for the
    fields); `cpu.HandleFault` changed to give an exception's handler the
    canonical PSL; a test for each field; the microkernel's handlers and
-   the condition oracles rechecked (Decision 8 if they object).
+   the condition oracles rechecked (Decision 8 if they object). (done
+   2026-12-28)
 4. **DCL's OPEN of a mailbox**: OPEN, READ, WRITE, and CLOSE on a
    mailbox as a record device, over `rms/recdevice.go`. What READ does
    at an empty mailbox is asked in the DCL probe if no manual says.
@@ -371,8 +372,31 @@ if it describes an exception's new PSL, and for subtask 7.
     F$IDENTIFIER of a UIC). F$FAO given the wrong kind of value stays a
     difference: the VAX wrote garbage, which govax doesn't copy.
 
+- **2026-12-28, subtask 3.** The new PSL of an exception. The May 1982
+  text's page is damaged in the OCR, so the 1987 manual was read
+  (`EY-3459E-DP`, "Initiate Exception or Interrupt", pages 248 to 250).
+  Its operation gives each kind of event a new PSL in which CM, TP, FPD,
+  DV, FU, IV, T, N, Z, V, and C are 0. An exception's and a CHMx's
+  previous mode is the old current mode, and an interrupt's two mode
+  fields are both 0.
+  - **Code**: `cpu.HandleFault` clears those fields for every event that
+    it delivers through a vector (`exceptionCleared`, which replaces
+    `changeModeCleared`, the mask that only a declared change mode
+    handler had). An interrupt's new PSL has kernel mode as its previous
+    mode; it had the interrupted mode.
+  - **Tests**: cpu's `TestHandleFaultNewPSL` tries each field alone and
+    all together for an exception, a CHMK, and an interrupt, and checks
+    that the saved PSL keeps them. `TestEmulDivByZeroTraps` read the
+    instruction's V from the handler's PSL; it reads the saved PSL now.
+  - **Nothing objected** (Decision 8): cpu, machine, corevms, dclshell,
+    debugger, console, multitest, sshline, and webline all pass, the
+    condition and mode oracles among them. The microkernel's handlers
+    depended on none of the flags.
+  - **Documents**: VAX-VMS-INTERNALS.md's account of `HandleFault`;
+    DEVIATIONS.md's [Phase 210] bullet marked.
+
 ## Where things stand
 
-- Subtasks 1 and 2 are done. Subtask 3, the new PSL of an exception, is
+- Subtasks 1 to 3 are done. Subtask 4, DCL's OPEN of a mailbox, is
   next.
 - For the DCL probe, so far: subtask 2's list (the progress log).

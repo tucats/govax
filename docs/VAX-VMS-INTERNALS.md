@@ -1236,9 +1236,19 @@ unless the CPU is already on the interrupt stack, in which case the event
 stays there. A value of 1 selects the interrupt stack, and an exception
 (though not an interrupt) that goes there also raises IPL to 31. Changing
 stacks never changes MAPEN: the interrupt stack is mapped like the other
-stacks (section 5.5). `HandleFault` clears T and TP in the new PSL, switches
-stacks and modes, pushes the old PSL, the PC, and the parameters, and jumps
-to the vector.
+stacks (section 5.5). `HandleFault` builds a new PSL for the handler,
+switches stacks and modes, pushes the old PSL, the PC, and the parameters,
+and jumps to the vector.
+
+The new PSL has none of the flags of the interrupted code. The condition
+codes, the trap enables (DV, FU, and IV), T, TP, and FPD are all clear in
+it, as the exception sequence of the architecture defines. The handler of
+an exception therefore runs untraced, and it takes no overflow trap that
+the program enabled for itself. The new PSL keeps only the IPL and the
+interrupt stack flag, each changed as the vector says. Its previous mode
+is the mode that the exception came from, and for an interrupt it is
+kernel mode. The flags of the interrupted code are in the PSL that was
+pushed, and REI restores them.
 
 One vector value belongs to govax. The microkernel fills most of the
 exception vectors of the SCB with `console$handler`, which is `FFFFFFFF` and

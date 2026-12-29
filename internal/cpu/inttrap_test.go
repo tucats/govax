@@ -149,13 +149,21 @@ func TestEmulDivByZeroTraps(t *testing.T) {
 			t.Errorf("IV %v: result = %d, want 10 (the dividend)", iv, got)
 		}
 
-		if !e.cpu.PSL().V() {
-			t.Errorf("IV %v: V = false, want true (divide by zero)", iv)
-		}
-
 		taken, code, pc := trapTaken(t, e)
 		if !taken || code != trapIntDiv {
 			t.Errorf("IV %v: trap = %v, type %d; want an integer divide-by-zero trap", iv, taken, code)
+		}
+
+		// The instruction's V is in the PSL that the trap saved (the
+		// frame's third longword). The handler's own PSL starts with the
+		// condition codes clear.
+		saved := registers.PSL(mustLongword(t, e.cpu, e.mem, e.cpu.GPR(registers.SP)+8))
+		if !saved.V() {
+			t.Errorf("IV %v: saved V = false, want true (divide by zero)", iv)
+		}
+
+		if e.cpu.PSL().V() {
+			t.Errorf("IV %v: the handler's V = true, want false (a new PSL)", iv)
 		}
 
 		if pc != base+3 {

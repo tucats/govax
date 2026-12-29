@@ -486,3 +486,71 @@ func TestHandleFaultVectorBits(t *testing.T) {
 		t.Errorf("PC = %#x, want 0x104", got)
 	}
 }
+
+// TestHandleFaultNewPSL checks the PSL that the handler of an exception,
+// a change mode trap, and an interrupt starts with (the VAX Architecture
+// Reference Manual's "Initiate Exception or Interrupt"). Whatever the
+// interrupted code had in CM, TP, FPD, DV, FU, IV, T, and the condition
+// codes, the handler's PSL has them clear, and the PSL that is pushed on
+// the handler's stack keeps them for the REI. Each field is tried alone
+// and then all together, from user mode.
+func TestHandleFaultNewPSL(t *testing.T) {
+	const userModes = 0x03C00000 // current and previous mode both user
+
+	fields := []struct {
+		name string
+		bit  uint32
+	}{
+		{"C", 1 << 0}, {"V", 1 << 1}, {"Z", 1 << 2}, {"N", 1 << 3},
+		{"T", 1 << 4}, {"IV", 1 << 5}, {"FU", 1 << 6}, {"DV", 1 << 7},
+		{"FPD", 1 << 27}, {"TP", 1 << 30}, {"CM", 1 << 31},
+		{"every field", exceptionCleared},
+	}
+
+	events := []struct {
+		name  string
+		fault Fault
+		stack uint32 // the vector's stack bits
+		ipl   uint32 // the IPL register when the event is taken
+		want  uint32 // the handler's PSL
+		frame uint32 // where the saved PSL is, above the new SP
+	}{
+		// An exception: kernel mode, the previous mode the old current
+		// mode, IS and the IPL as they were.
+		{"exception", Fault{Code: ExcReservedAddr, Args: []uint32{1}}, 0, 0, 0x00C00000, 8},
+		// A CHMK: the same, in the mode that the instruction names.
+		{"CHMK", Fault{Code: ExcChangeModeK, Args: []uint32{5}}, 0, 0, 0x00C00000, 8},
+		// An interrupt on the interrupt stack: IS, its own IPL, and both
+		// modes kernel.
+		{"interrupt", Fault{Code: ExcInterval, Interrupt: true}, 1, 22, 0x04160000, 4},
+	}
+
+	for _, ev := range events {
+		for _, f := range fields {
+			e := newEngine()
+			e.instructionPC = 0x4000
+			e.cpu.SetPR(registers.KSP, 0x7000)
+			e.cpu.SetPR(registers.ISP, 0x9000)
+			e.cpu.SetGPR(registers.SP, 0x6000) // the user stack
+			putVector(t, e, ev.fault.Code, 0x100, ev.stack)
+
+			old := registers.PSL(userModes | f.bit)
+			e.cpu.SetPSL(old)
+			e.cpu.SetPR(registers.IPL, ev.ipl)
+
+			fault := ev.fault
+			if err := e.HandleFault(&fault); err != nil {
+				t.Fatalf("%s, %s: HandleFault: %v", ev.name, f.name, err)
+			}
+
+			if got := uint32(e.cpu.PSL()); got != ev.want {
+				t.Errorf("%s, %s set: the handler's PSL = %#08x, want %#08x", ev.name, f.name, got, ev.want)
+			}
+
+			saved := mustLongword(t, e.cpu, e.mem, e.cpu.GPR(registers.SP)+ev.frame)
+			if saved != uint32(old) {
+				t.Errorf("%s, %s set: the saved PSL = %#08x, want %#08x", ev.name, f.name, saved, uint32(old))
+			}
+		}
+	}
+}

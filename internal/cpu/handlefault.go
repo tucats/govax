@@ -83,10 +83,23 @@ type ChangeModeDispatcher interface {
 	ChangeModeHandler(mode registers.AccessMode) uint32
 }
 
-// changeModeCleared are the PSL's bits that a declared change mode
-// handler starts without: FPD (bit 27) and the low byte (DV, FU, IV, T,
-// and the condition codes).
-const changeModeCleared = 0x080000FF
+// exceptionCleared are the PSL's bits that the handler of an exception
+// or an interrupt starts without. The VAX Architecture Reference Manual's
+// "Initiate Exception or Interrupt" builds a new PSL for the handler, and
+// in it these fields are zero whatever the interrupted code had in them:
+//
+//	bit 31     CM, compatibility mode
+//	bit 30     TP, trace pending
+//	bit 27     FPD, first part done
+//	bits 7:5   DV, FU, and IV, the three trap enables
+//	bit 4      T, the trace enable
+//	bits 3:0   N, Z, V, and C, the condition codes
+//
+// The interrupted code's own values are in the PSL that is pushed on the
+// handler's stack, and REI restores them. So a handler never inherits,
+// say, an integer overflow trap enable from the program that it was
+// called for.
+const exceptionCleared = 0xC80000FF
 
 // ssIllSer is SS$_ILLSER, "illegal system service": VMS's answer, in R0,
 // to a CHMK or CHME code that no service is behind.
@@ -223,8 +236,10 @@ func (e *Engine) HandleFault(f *Fault) error {
 	// interrupt is admitted (interrupt.go); for a
 	// pure exception/fault raised by decode or an instruction handler it's
 	// already in sync with the current PSL's IPL, making this a no-op.
-	// The handler starts untraced: T and TP are cleared in the new PSL,
-	// and the saved one keeps them for the REI (trace.go).
+	// The handler starts with none of the interrupted code's flags
+	// (exceptionCleared): untraced, with no trap enabled and the
+	// condition codes clear. The saved PSL keeps them for the REI
+	// (trace.go).
 	//
 	// An exception whose vector names the interrupt stack (code 1) is
 	// taken at IPL 31, so that nothing interrupts its handler before it
@@ -235,20 +250,8 @@ func (e *Engine) HandleFault(f *Fault) error {
 		e.cpu.SetPR(registers.IPL, 0x1F)
 	}
 
-	psl := e.cpu.PSL()
+	psl := registers.PSL(uint32(e.cpu.PSL()) &^ exceptionCleared)
 	psl.SetIPL(e.cpu.PR(registers.IPL))
-	psl.SetT(false)
-	psl.SetTP(false)
-
-	// A change mode handler that a process declared ($DCLCMH) starts
-	// with none of the flags of the code that executed the CHMx: the
-	// condition codes, the trap enables (DV, FU, IV), and FPD stay in
-	// the saved PSL, for the handler's REI. A command interpreter's
-	// handler, in supervisor mode, is entered by whatever an image had
-	// in its PSL.
-	if handler != 0 {
-		psl = registers.PSL(uint32(psl) &^ changeModeCleared)
-	}
 
 	e.cpu.SetPSL(psl)
 
@@ -262,12 +265,18 @@ func (e *Engine) HandleFault(f *Fault) error {
 	// An exception's new PSL has the old current mode as its previous
 	// mode, whether or not the mode changed (the architecture's exception
 	// sequence: "previous mode is loaded with the old value of current
-	// mode"). An interrupt's leaves it as setModeStack made it.
-	if !f.Interrupt {
-		psl := e.cpu.PSL()
+	// mode"). An interrupt's has kernel mode there: the sequence clears
+	// both mode fields for an interrupt, which is no doing of the code
+	// that it interrupted. The handler finds that code's mode in the
+	// saved PSL.
+	psl = e.cpu.PSL()
+	if f.Interrupt {
+		psl.SetPrvMod(registers.Kernel)
+	} else {
 		psl.SetPrvMod(savedPSL.CurMod())
-		e.cpu.SetPSL(psl)
 	}
+
+	e.cpu.SetPSL(psl)
 
 	sp := e.cpu.GPR(registers.SP)
 

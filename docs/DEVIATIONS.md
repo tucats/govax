@@ -4950,6 +4950,11 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     suspected difference from the VAX architecture, and it is to be checked against the
     exception sequence in the VAX Architecture Reference Manual. Only the handlers of
     the microkernel are reached through such a vector.
+    *(Resolved in Phase 211, subtask 3. The 1987 VAX Architecture Reference Manual's "Initiate
+    Exception or Interrupt" clears CM, TP, FPD, DV, FU, IV, T, and the condition codes in the new
+    PSL of every exception, change mode trap, and interrupt, and gives an interrupt's new PSL kernel
+    mode as its previous mode. `HandleFault` now does both: `exceptionCleared`, and cpu's
+    `TestHandleFaultNewPSL`, which tries each field for each kind of event.)*
   - **`$CANEXH`** for a handler that `$EXIT` has already taken from the list returns
     SS$_NOHANDLER, and the handler is still called. This was not probed.
   - **Known differences from the probe**, which multitest's `TestMode210Oracle` lists with
