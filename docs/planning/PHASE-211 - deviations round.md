@@ -245,7 +245,7 @@ Decisions that follow from the answers:
    2026-12-28); the trailer page's Qualifiers line as P63 has it (not
    done: one case doesn't give the rule, so it goes to the held
    printing probe, subtask 17).
-6. **`COPY SYS$INPUT file` in a procedure.**
+6. **`COPY SYS$INPUT file` in a procedure.** (done 2026-12-28)
 7. **A login's working set** raised to PQL_M's minimums, as `$CREPRC`
    raises a quota below them. The tests and documents that show a
    login's working set updated.
@@ -466,12 +466,33 @@ if it describes an exception's new PSL, and for subtask 7.
   - **Documents**: USERS-GUIDE.md's "Other ways to print";
     DEVIATIONS.md's [Phase 161] bullets marked.
 
+- **2026-12-28, subtask 6.** `COPY SYS$INPUT file`. Reproduced first:
+  `%DCL-E-AMBIGUOUS, ambiguous file specification "SYS$INPUT"`, and the
+  data lines then SKPDAT. COPY resolved the name as a file's; TYPE and
+  CREATE ask DCL whether a name is the process's input
+  (`Context.InputStream`) and read its lines. COPY now asks the same,
+  finds its output first, and makes the file of the lines
+  (`rms.Session.CopyFromInput`, beside `CopyFromNull`). The output may
+  be a volume file, a host file, or, since subtask 5, a printer.
+  - **APPEND had the fault too**, found by trying it: `APPEND SYS$INPUT
+    file` appended every file of the default directory, since the name
+    translated to a directory with no file name. It reads the input now,
+    and `/NEW_VERSION` makes the file as COPY would
+    (`appendCreateFromInput`).
+  - **Test**: dclcmd's `TestCopySysInput`: the name with and without
+    its colon, a logical name that leads to it, APPEND, APPEND
+    /NEW_VERSION, and /LOG.
+  - **Chosen without VMS**: /LOG names the input `SYS$INPUT:`.
+  - **Documents**: USERS-GUIDE.md's COPY, HELP COPY and HELP APPEND,
+    DEVIATIONS.md's [Phase 174] bullet marked.
+
 ## Where things stand
 
-- Subtasks 1 to 4 are done, and subtask 5's first half. Subtask 6,
-  `COPY SYS$INPUT file` in a procedure, is next.
+- Subtasks 1 to 4 and 6 are done, and subtask 5's first half. Subtask
+  7, a login's working set, is next.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and
   from subtask 4, whether CLOSE of a mailbox that was opened to write
-  gives its reader an end of file.
+  gives its reader an end of file; from subtask 6, how COPY/LOG names
+  SYS$INPUT as its input.

@@ -141,7 +141,12 @@ func (c *Context) Append(o AppendOptions) error {
 
 		question := func(name string) string { return "APPEND " + name + " to " + outName }
 
-		err := c.ContainerSession.ReadSelectedFiles(input, sel, question, func(f rms.SearchedFile) error {
+		// fromInput says this input is the process's input, SYS$INPUT,
+		// whose lines the command reads; it is no file to look up.
+		fromInput := c.InputStream != nil && c.InputStream(input)
+
+		// take appends one input file, f, to the output.
+		take := func(f rms.SearchedFile) error {
 			if out == nil {
 				there, err := openExisting()
 				if err != nil {
@@ -159,6 +164,10 @@ func (c *Context) Append(o AppendOptions) error {
 
 					// /NEW_VERSION makes the output from the first file,
 					// as COPY would, its attributes the file's (C.8, A03).
+					if fromInput {
+						return c.appendCreateFromInput(o, f, &outName)
+					}
+
 					return c.appendCreate(o, f, &outName, openExisting)
 				}
 			}
@@ -189,7 +198,18 @@ func (c *Context) Append(o AppendOptions) error {
 			}
 
 			return nil
-		})
+		}
+
+		// APPEND SYS$INPUT file appends the process's input: in a
+		// command procedure, the data lines after the command. The
+		// lines are records with carriage-return carriage control, as
+		// CREATE makes of them.
+		var err error
+		if fromInput {
+			err = take(rms.SearchedFile{Name: appendInputName, Records: c.readInputRecords(), Attributes: ratCarriage})
+		} else {
+			err = c.ContainerSession.ReadSelectedFiles(input, sel, question, take)
+		}
 
 		if err == nil || rms.IsLeftOut(err) {
 			continue
@@ -252,6 +272,50 @@ func (c *Context) appendCreate(o AppendOptions, f rms.SearchedFile, outName *str
 	if _, err := open(); err != nil {
 		return err
 	}
+
+	return nil
+}
+
+// appendInputName is how APPEND names the process's input in its
+// messages (govax's choice, unconfirmed, as COPY's is).
+const appendInputName = "SYS$INPUT:"
+
+// appendCreateFromInput is appendCreate for the process's input: APPEND
+// /NEW_VERSION SYS$INPUT out, with no file out there, makes out from the
+// lines read, f's records, as COPY SYS$INPUT out would.
+func (c *Context) appendCreateFromInput(o AppendOptions, f rms.SearchedFile, outName *string) error {
+	s := c.ContainerSession
+
+	failure := func() error {
+		cond := s.Condition(&rms.NotFoundError{Spec: o.Output}, o.Output, "", false)
+
+		return appendOpenOut(*outName, cond.Status, cond.STV)
+	}
+
+	dest, err := s.LocateOutput(strings.Trim(o.Output, `"`), false)
+	if err != nil {
+		return failure()
+	}
+
+	results, err := s.CopyFromInput(dest, f.Records, rms.CopyOptions{})
+	if err != nil || len(results) == 0 {
+		return failure()
+	}
+
+	r := results[0]
+
+	made := r.FullDest
+	if made == "" {
+		made = r.ShownDest()
+	}
+
+	if o.Log {
+		n := len(f.Records)
+		c.Printf("%%APPEND-I-CREATED, %s created\n", made)
+		c.Printf("%%APPEND-S-COPIED, %s copied to %s (%d record%s)\n", f.Name, made, n, plural(uint32(n)))
+	}
+
+	*outName = made
 
 	return nil
 }

@@ -777,6 +777,21 @@ func (c *Context) copyFiles(sourceText string, sourceHost bool, destText string,
 		return c.ContainerSession.CopyFromNull(dest, opts)
 	}
 
+	// COPY SYS$INPUT file makes a file of the process's input: in a
+	// command procedure, the data lines after the command, and at the
+	// terminal what is typed up to Ctrl/Z. SYS$INPUT is no file to look
+	// up, so it is read as CREATE and TYPE read it (InputStream). The
+	// output is found first: a COPY that can't make its file reads
+	// nothing.
+	if !sourceHost && c.InputStream != nil && c.InputStream(sourceText) {
+		dest, err := c.ContainerSession.LocateOutput(destText, destHost)
+		if err != nil {
+			return nil, err
+		}
+
+		return c.ContainerSession.CopyFromInput(dest, c.readInputRecords(), opts)
+	}
+
 	// COPY input NL: reads the input and throws it away.
 	if !destHost && nullDevice(destText) {
 		return c.ContainerSession.CopyToNull(sourceText, sourceHost, destText, opts)

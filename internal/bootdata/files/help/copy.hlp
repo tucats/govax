@@ -82,6 +82,12 @@
    control.  COPY file NL: reads the input, which must be readable, and
    discards it.
 
+   The input can be SYS$INPUT.  In a command procedure, COPY SYS$INPUT
+   file creates the file from the data lines that follow the command.
+   At the terminal, it creates the file from the lines that you type,
+   up to Ctrl/Z.  The file has variable-length records and
+   carriage-return carriage control.
+
    An object module (.OBJ) is always copied as records.  On the host,
    it is stored the way that ODS-2 stores variable-length records on
    disk: each record is a 2-byte length followed by its bytes, padded to

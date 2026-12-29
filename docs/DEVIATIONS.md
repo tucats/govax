@@ -4322,6 +4322,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     jobs had one level); a `$SCHDWK` failure after the process is made.
   - **Found, not fixed**: `COPY SYS$INPUT file` in a command procedure is
     `%DCL-E-AMBIGUOUS` at any level (TYPE SYS$INPUT works); a follow-up.
+    *(Resolved in Phase 211, subtask 6. COPY looked SYS$INPUT up as a file. It now
+    reads the process's input as CREATE and TYPE do, and makes the file of the
+    lines (`dclcmd/copy.go`'s input branch, `rms.Session.CopyFromInput`). APPEND
+    SYS$INPUT had the same fault, worse: it appended the default directory's
+    files. Both are held by dclcmd's `TestCopySysInput`. Chosen without VMS: /LOG
+    names the input `SYS$INPUT:`.)*
 - **Status**: open: the items above. `/ON` (every node NOSUCHNODE, as on VMS 7.1
   without a cluster) and CANCEL's messages are VMS's.
 

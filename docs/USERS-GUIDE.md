@@ -5610,6 +5610,20 @@ carriage-return carriage control, as VMS users do to create an empty
 file. `COPY file NL:` reads the source and discards it, so it fails only
 if the source can't be found or read.
 
+**SYS$INPUT.** The source can be `SYS$INPUT`. In a command procedure,
+`COPY SYS$INPUT file` creates the file from the data lines that follow
+the command, as `CREATE` does. At the terminal, it creates the file
+from the lines that you type, up to Ctrl/Z. `APPEND SYS$INPUT file`
+appends the lines to an existing file.
+
+```text
+$ COPY SYS$INPUT NAMES.DAT
+Smith
+Jones
+$ APPEND SYS$INPUT NAMES.DAT
+Brown
+```
+
 **Other behavior.** An indexed file whose prolog RMS can't read is not
 copied (`%COPY-E-OPENIN`, followed by the RMS status). As with VMS
 COPY, nothing is displayed for a copied file unless you specify `/LOG`.

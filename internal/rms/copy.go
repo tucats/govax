@@ -452,6 +452,43 @@ func (s *Session) CopyFromNull(dest FileLocation, opts CopyOptions) ([]CopyResul
 	return opts.Selection.Confirm.reportCopy(r), nil
 }
 
+// inputSource is how COPY/LOG names the process's input as its source
+// (govax's choice, unconfirmed: VMS's COPY names the file or the terminal
+// that SYS$INPUT leads to).
+const inputSource = "SYS$INPUT:"
+
+// CopyFromInput is COPY SYS$INPUT dest: records, the lines that the
+// command read from the process's input up to its end, become a new
+// file, dest (LocateOutput's), on a volume, on the host, or on a printer.
+// The file is a text file, variable-length records with carriage-return
+// carriage control, as CREATE makes one from the same lines. COPY's
+// /PROTECTION and /OWNER apply, and /TEST only reports. COPY/LOG counts
+// the records, as it does for any copy from a record device.
+func (s *Session) CopyFromInput(dest FileLocation, records [][]byte, opts CopyOptions) ([]CopyResult, error) {
+	if opts.Test {
+		return []CopyResult{{Kind: CopyTested, Source: inputSource, Dest: dest.Name, DestHost: dest.Host}}, nil
+	}
+
+	if !opts.Selection.Confirm.Confirm("COPY " + inputSource + " to " + dest.Name) {
+		return nil, nil
+	}
+
+	created, err := s.CreateRecordFileAs(dest, TextRecords, records, opts.explicit())
+	if err != nil {
+		return nil, fmt.Errorf("copy: %w", err)
+	}
+
+	r := CopyResult{
+		Kind: CopyCopied, Source: inputSource, Dest: created.Name, DestHost: created.Host,
+		Records: len(records), RecordCopy: true,
+	}
+	if !created.Host {
+		r.FullSource, r.FullDest = inputSource, created.Name
+	}
+
+	return opts.Selection.Confirm.reportCopy(r), nil
+}
+
 // CopyToNull is COPY input NL:: each file sourceText names (on a
 // volume, with wildcards as COPY's input may have, or a host file when
 // sourceHost) is read and thrown away, as the null device discards what

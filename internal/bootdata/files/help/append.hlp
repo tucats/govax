@@ -30,6 +30,9 @@
 
      %APPEND-W-INCOMPAT, in (input) and out (output) have incompatible attributes
 
+   The input can be SYS$INPUT.  In a command procedure, APPEND
+   SYS$INPUT file appends the data lines that follow the command.
+
    An input that does not exist causes %APPEND-E-OPENIN, and ends the
    command.  Each input after it is reported as %APPEND-W-NOTCOPIED.
    The file selection qualifiers (/BACKUP, /BEFORE, /BY_OWNER,
