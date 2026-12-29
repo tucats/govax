@@ -1,0 +1,19 @@
+	.TITLE	MA211E	an unnamed program section first
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture E: a .PSECT directive
+; with no name before anything else in the module. Which program
+; sections does the object declare, in which order, and where does a
+; symbol defined by a direct assignment before it belong? Code before
+; any .PSECT is on record; this isn't.
+
+FIVE = 5				; before any program section
+	.PSECT				; no name
+E1:	.LONG	FIVE
+	.PSECT	NAMED, WRT, NOEXE, LONG
+E2:	.LONG	E1
+	.PSECT				; the unnamed one again
+E3:	.LONG	E2
+SIX = 6					; in the unnamed section
+
+	.END

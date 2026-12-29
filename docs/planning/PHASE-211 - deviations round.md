@@ -257,7 +257,7 @@ Decisions that follow from the answers:
 10. **The MACRO fixtures probe written**, `testdata/mar211`: about ten
     small sources, each asking one rule of the survey's list; the
     procedure that assembles them and writes each object's
-    ANALYZE/OBJECT report.
+    ANALYZE/OBJECT report. (done 2026-12-28)
 11. **The services probe written**, `testdata/svc211`: one MACRO program
     of numbered cases and a procedure around it, asking the survey's
     services list.
@@ -602,11 +602,32 @@ if it describes an exception's new PSL, and for subtask 7.
   - **Unconfirmed**: how VMS's debugger writes its prompt again for a
     recalled line or for Ctrl/U (govax writes it with its eight NULs).
     A question for the terminal bytes probe (subtask 18).
+- **2026-12-28, subtask 10.** The MACRO fixtures probe, `testdata/mar211`
+  (its README has each fixture's question and the entry that asks it).
+  - **Ten fixtures**, `ma211a.mar` to `ma211j.mar`: a displacement of
+    each size with an external symbol; constants inside an expression
+    the linker finishes; negative constants in one; the location counter
+    set backward; an unnamed `.PSECT` first; an ABS psect first; local
+    labels never defined; a semicolon inside angle brackets; `.PRINT`,
+    `.WARN`, and `.ERROR`; a field stored twice. None calls a system
+    macro (Decision 7); H's one macro is its own.
+  - **The procedure**, `mar211.com`: `@MAR211 letter` assembles one
+    fixture with a listing, shows MACRO's status, writes the object's
+    ANALYZE/OBJECT report, and shows that status. The probe brings back
+    every `.OBJ`, `.LIS`, and `.ANL`.
+  - **A dry run at govax** (through a test in multitest, kept out of the
+    commits until the three probes are written): every case passed and
+    the thirty files came back. The README records govax's answers.
+  - **Found in the dry run**: govax already takes the semicolon of
+    `<E;F>` as part of the argument, where DEVIATIONS.md's [Phase 28]
+    bullet says that it ends the statement. The bullet is stale on
+    govax's side; it is left until VMS's listing says which is right
+    (subtask 13).
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 9 are done, and subtask 5's first half.
-  Subtask 10, the MACRO fixtures probe, is next: the three probes are
+- Subtasks 1 to 4 and 6 to 10 are done, and subtask 5's first half.
+  Subtask 11, the services probe, is next: the three probes are
   written (subtasks 10 to 12), and the phase stops for their runs.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).

@@ -1,0 +1,23 @@
+	.TITLE	MA211I	what .PRINT, .WARN, and .ERROR write
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture I: the messages of
+; .PRINT, .WARN, and .ERROR, with and without an expression, at the
+; terminal and in the listing. .PRINT's text is on record; the other
+; two directives' messages, their severities, and the assembly's final
+; status are the question. This fixture is meant to assemble with
+; errors.
+
+	.PSECT	DATA, WRT, NOEXE, LONG
+	.PRINT	1 ; a print with an expression
+	.WARN	2 ; a warning with an expression
+	.ERROR	3 ; an error with an expression
+	.PRINT	; a print with no expression
+	.WARN	; a warning with no expression
+	.ERROR	; an error with no expression
+	.ERROR	4+4 ;no blank after the semicolon
+	.WARN	5
+	.ERROR
+I1:	.LONG	1
+
+	.END

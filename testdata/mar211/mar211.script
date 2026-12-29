@@ -1,0 +1,57 @@
+! mar211.script - Phase 211's MACRO fixtures (README.md): ten small
+! MACRO-32 sources, each asking how VMS 7.1's MACRO encodes one thing in
+! an object module, or what it lists and says. "govax probe
+! testdata/mar211" runs it (mar211.probe), in the probe's directory on
+! the exchange volume, logged in as SYSTEM.
+!
+! S00 runs MAR211.COM with no parameter, which sets the terminal's width
+! and defines ST, which shows $STATUS and F$MESSAGE's text for it. Each
+! case after it runs MAR211.COM with a fixture's letter: MACRO with a
+! listing, ST, ANALYZE/OBJECT into a file, ST. The session shows the
+! messages; the objects, listings, and reports are brought back.
+!
+! Fixtures G and I are meant to assemble with errors.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+! FIXTURE is a case of one fixture.
+!
+!   letter  the fixture's letter: MA211<letter>.MAR
+!   title   what the fixture asks
+!
+! Example:
+!   FIXTURE A "a displacement left to the linker"
+PROCEDURE FIXTURE letter title
+    CASE <$letter> "<$title>"
+        DCL "@MAR211 <$letter>" TIMEOUT 180
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@MAR211"
+END CASE
+
+FIXTURE A "a displacement left to the linker, in each size"
+FIXTURE B "constants inside an expression left to the linker"
+FIXTURE C "a negative constant in an expression left to the linker"
+FIXTURE D "the location counter set backward"
+FIXTURE E "an unnamed program section first"
+FIXTURE F "an absolute program section first"
+FIXTURE G "local labels that are never defined"
+FIXTURE H "a semicolon inside a macro argument"
+FIXTURE I "what .PRINT, .WARN, and .ERROR write"
+FIXTURE J "a field stored twice"
+
+CASE Z99 "the end: what was made"
+    DCL "DIRECTORY/SIZE/COLUMNS=1"
+    DCL "ST"
+END CASE

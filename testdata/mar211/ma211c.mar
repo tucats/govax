@@ -1,0 +1,25 @@
+	.TITLE	MA211C	a negative constant in an expression left to the linker
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture C: a constant in an
+; expression that the linker finishes, whose value is negative as a
+; longword. Which stack command does MACRO write for it: a signed short
+; form (TIR$C_STA_SB, TIR$C_STA_SW) where the value fits, or always the
+; longword? The values step over each form's range. Assemble only: EXT1
+; is defined nowhere.
+
+	.PSECT	DATA, WRT, NOEXE, LONG
+C1:	.LONG	EXT1+^XFFFFFFFC		; -4: fits a signed byte
+C2:	.LONG	EXT1+^XFFFFFF80		; -128: the least signed byte
+C3:	.LONG	EXT1+^XFFFFFF7F		; -129: needs a word
+C4:	.LONG	EXT1+^XFFFF8000		; -32768: the least signed word
+C5:	.LONG	EXT1+^XFFFF7FFF		; -32769: needs a longword
+C6:	.LONG	EXT1-4			; a subtraction of 4
+C7:	.LONG	EXT1+^X7F		; 127: the greatest signed byte
+C8:	.LONG	EXT1+^X80		; 128
+C9:	.LONG	EXT1+^XFF		; 255
+C10:	.LONG	EXT1+^X7FFF		; 32767: the greatest signed word
+C11:	.LONG	EXT1+^X8000		; 32768
+C12:	.LONG	EXT1+^XFFFF		; 65535
+
+	.END

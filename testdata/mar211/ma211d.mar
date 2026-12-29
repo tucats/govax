@@ -1,0 +1,24 @@
+	.TITLE	MA211D	the location counter set backward
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture D: the location
+; counter assigned a value below its present one. Setting it forward is
+; on record (TIR$C_CTL_AUGRB with a positive count). Is backward the
+; same command with a negative count, or a command that sets the
+; relocation base (TIR$C_CTL_SETRB)? The data after each assignment
+; shows where the next bytes went.
+
+	.PSECT	DATA, WRT, NOEXE, LONG
+D1:	.LONG	^X11111111, ^X22222222, ^X33333333, ^X44444444
+	. = . - 8			; backward 8 bytes
+	.LONG	^XAAAAAAAA		; over the third longword
+	. = . + 4			; forward 4: on record
+	.LONG	^X55555555
+	. = D1				; backward to a label
+	.BYTE	^XBB			; over the first byte
+	. = D1 + 24			; forward past the end
+	.LONG	^X66666666
+	. = . - 4			; backward over what was just stored
+	.WORD	^XCCCC
+
+	.END

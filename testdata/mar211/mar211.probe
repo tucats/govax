@@ -1,0 +1,27 @@
+! mar211.probe: Phase 211's MACRO fixtures (README.md), ten small
+! MACRO-32 sources that ask how VMS 7.1's MACRO encodes a thing in an
+! object module, or what it lists and says. "govax probe" sends
+! MAR211.COM and the sources to the probe's directory on the exchange
+! volume, runs mar211.script there, and brings back each fixture's
+! object, listing, and ANALYZE/OBJECT report.
+!
+!     govax probe testdata/mar211
+PROBE mar211
+    SCRIPT "mar211.script"
+    SEND "mar211.com"
+    SEND "ma211a.mar"
+    SEND "ma211b.mar"
+    SEND "ma211c.mar"
+    SEND "ma211d.mar"
+    SEND "ma211e.mar"
+    SEND "ma211f.mar"
+    SEND "ma211g.mar"
+    SEND "ma211h.mar"
+    SEND "ma211i.mar"
+    SEND "ma211j.mar"
+    FETCH "*.OBJ" AS "vax/"
+    FETCH "*.LIS" AS "vax/"
+    FETCH "*.ANL" AS "vax/"
+    CAPTURE "vax/mar211.capture"
+    ACCOUNT SYSTEM
+END PROBE

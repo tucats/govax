@@ -1,0 +1,20 @@
+	.TITLE	MA211B	constants inside an expression left to the linker
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture B: an expression that
+; the linker must finish, because it has an external symbol, and that
+; has an operation on two constants inside it. Does MACRO work the
+; constants out first and store one value (6), or does it leave the
+; operation to the linker too (2, 3, multiply)? The unary minus of
+; EXT1+<-4> is on record. Assemble only: EXT1 is defined nowhere.
+
+	.PSECT	DATA, WRT, NOEXE, LONG
+B1:	.LONG	EXT1+<2*3>		; the question
+B2:	.LONG	EXT1+<-4>		; on record: the unary minus
+B3:	.LONG	EXT1+<2+3>		; a sum of constants
+B4:	.LONG	<2*3>+EXT1		; the constants first
+B5:	.LONG	EXT1+2*3		; no brackets: left to right, <EXT1+2>*3
+B6:	.LONG	EXT1+<<10/2>-1>		; brackets inside brackets
+B7:	.LONG	EXT1+<^XFF&^X0F>	; a mask of constants
+
+	.END

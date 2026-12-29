@@ -1,0 +1,25 @@
+	.TITLE	MA211F	an absolute program section first
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture F: a .PSECT with the
+; ABS attribute before anything else in the module, used as a layout:
+; its labels are offsets. Which program sections does the object
+; declare, how are the labels' values recorded, and where does the
+; assembly go at the directive that follows, a .BLKB with no .PSECT
+; before it but the absolute one?
+
+	.PSECT	LAYOUT, ABS
+F_A:	.BLKL	1			; offset 0
+F_B:	.BLKW	1			; offset 4
+F_C:	.BLKB	3			; offset 6
+F_SIZE:					; 9
+
+	.PSECT	DATA, WRT, NOEXE, LONG
+F1:	.BLKB	F_SIZE
+F2:	.LONG	F_B
+	.LONG	F_SIZE
+
+	.PSECT	LAYOUT			; the absolute section again
+F_D:	.BLKL	1			; offset 9, or 0?
+
+	.END

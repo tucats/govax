@@ -1,0 +1,25 @@
+	.TITLE	MA211G	local labels that are never defined
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture G: local labels that
+; a local label block uses and never defines. On which line does MACRO
+; list the error: each line that uses the label, or the line that ends
+; the block? Is a label that is used twice reported once or twice? The
+; listing and the messages at the terminal are the answer. This fixture
+; is meant to assemble with errors.
+
+	.PSECT	CODE, NOWRT, EXE, LONG
+	.ENTRY	FIRST, ^M<>
+	BRB	10$			; 10$ is never defined in this block
+	MOVL	#1, R0
+	BRB	20$			; nor 20$
+	BRB	10$			; 10$ a second time
+	RET
+SECOND:	NOP				; a label ends the block
+30$:	BRB	30$			; defined: no message
+	BRB	40$			; never defined; a .PSECT ends this block
+	.PSECT	OTHER, NOWRT, EXE, LONG
+THIRD:	BRB	50$			; never defined; .END ends this block
+	RET
+
+	.END

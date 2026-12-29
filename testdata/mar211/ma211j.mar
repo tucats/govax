@@ -1,0 +1,28 @@
+	.TITLE	MA211J	a field stored twice
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture J: bytes that the
+; module stores and then stores again, the location counter set back
+; between the two, as a macro that fills in a control block's fields
+; does. What does the object hold for such bytes: both stores in the
+; order they were made, or only the last? The four cases cross a
+; constant with a value that the linker supplies. Assemble only: EXT1
+; is defined nowhere.
+
+	.PSECT	DATA, WRT, NOEXE, LONG
+J1:	.LONG	^X11111111		; a constant ...
+J2:	.LONG	^X22222222		; a constant ...
+J3:	.LONG	EXT1			; the linker's ...
+J4:	.LONG	EXT1			; the linker's ...
+	. = J1
+	.LONG	^X99999999		; ... and a constant over it
+	. = J2
+	.LONG	EXT1			; ... and the linker's over it
+	. = J3
+	.LONG	^X77777777		; ... and a constant over it
+	. = J4
+	.ADDRESS J1			; ... and an address over it
+	. = J4 + 4
+J5:	.LONG	^X55555555
+
+	.END

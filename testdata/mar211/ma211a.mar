@@ -1,0 +1,19 @@
+	.TITLE	MA211A	a displacement left to the linker
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture A: the object records
+; that MACRO writes for a displacement-mode operand whose displacement
+; is an external symbol, in each of the three sizes. The word form is
+; on record (TIR$C_STO_SW). The byte form is the question: is it
+; TIR$C_STO_SB? Assemble only: EXT1 is defined nowhere.
+
+	.PSECT	CODE, NOWRT, EXE, LONG
+	.ENTRY	START, ^M<>
+	MOVL	B^EXT1(R1), R0		; a byte displacement: the question
+	MOVL	W^EXT1(R1), R0		; a word displacement
+	MOVL	L^EXT1(R1), R0		; a longword displacement
+	MOVL	@B^EXT1(R1), R0		; a byte displacement, deferred
+	MOVL	B^EXT1+4(R1), R0	; a byte displacement with a constant
+	RET
+
+	.END

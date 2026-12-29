@@ -1,0 +1,24 @@
+	.TITLE	MA211H	a semicolon inside a macro argument
+	.IDENT	/V1.0/
+
+; Phase 211's MACRO fixtures (README.md), fixture H: a macro call whose
+; argument, in angle brackets, has a semicolon in it. Does MACRO take
+; the semicolon as part of the argument, or as the start of a comment,
+; which leaves the bracket open? The macro is this module's own; the
+; listing shows its expansions (.SHOW ME), and the object the bytes of
+; each string.
+
+	.MACRO	TEXT	STRING
+	.ASCII	/STRING/
+	.ENDM	TEXT
+
+	.SHOW	ME
+	.PSECT	DATA, WRT, NOEXE, LONG
+H1:	TEXT	<A,B>			; a comma in the brackets: on record
+H2:	TEXT	<C D>			; a blank in the brackets
+H3:	TEXT	<E;F>			; the question
+H4:	TEXT	^%G;H%			; a delimited argument
+H5:	.ASCII	/I;J/			; a semicolon in a string
+H6:	TEXT	K			; the comment after a plain argument
+
+	.END
