@@ -14,13 +14,16 @@ import (
 // SHOW QUEUE/FORM, command by command.
 
 // queueSystem is printerSystem with a queue manager running on a
-// database of its own, as the probe's VAX had.
+// database of its own, as the probe's VAX had, at a terminal of 132
+// columns, as the probe's was: the queue displays wrap their lines at
+// the terminal's width.
 func queueSystem(t *testing.T) *consoletest.System {
 	t.Helper()
 
 	s := printerSystem(t)
 	s.Console.RTL.System.SetQueueFile(filepath.Join(t.TempDir(), "qman.json"))
 	s.Quietly("START/QUEUE/MANAGER")
+	s.Quietly("SET TERMINAL/WIDTH=132")
 
 	return s
 }

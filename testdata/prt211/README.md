@@ -132,15 +132,104 @@ mounted a form. govax's printers print through a host command, so the
 dry run has no printer file; the govax connection's PRINTER_LOAD only
 notes that.
 
+## The run at the VAX (2026-12-29)
+
+All seventy-two cases passed at the simh VAX, VMS 7.1, and the printer
+file came back with every job. C00's job printed, so no case mounted a
+form.
+
+**The fill rule.** The symbiont fills the Qualifiers lines, the file's
+paragraph, and the job's paragraph alike. The text and the width
+differ: a paragraph has the form's width, and the Qualifiers text the
+columns after its label, twelve less.
+
+1. Break the text at its blanks, with every line shorter than the
+   width: one column less at most, the last line too. Where the next
+   width columns hold no blank, the line is those columns.
+2. Count the lines that the text's length needs at the full width. If
+   step 1 made more, the text is cut every width columns in place of
+   it, in the middle of a word or not.
+
+The Qualifiers text has one more rule. The qualifiers that fit in the
+first line's columns but two are followed by two blanks, and the rest
+by one each. Those two blanks are P63's.
+
+A model of the rule gave every one of the 272 paragraphs in the file.
+It explains what the first probe saw: at 132 columns the text broke at
+blanks, and `/WIDTH=132` moved because a line may not fill the width.
+At 60 columns the same break made a fourth line where three hold the
+text, so the text was cut every 48 columns.
+
+**What else the pages showed.** The cases printed on forms of 40 to 132
+columns and of 20 and 66 lines, and govax had seen pages only at 60 and
+132 columns.
+
+- **A page's length.** A page is the fewest of the form's pages that
+  hold its fixed parts: the borders, the paragraphs, a flag page's user
+  name, a trailer page's "END OF FILE". The block letters and the
+  Qualifiers lines are added while there is room. A 20-line form has 17
+  lines to a page, and each flag and trailer page is two of them. Its
+  trailer page has the user's name and no Qualifiers lines at 80
+  columns, and the Qualifiers lines and no name at 60. At 100 columns
+  three lines are free under the user's name and the Qualifiers lines
+  are two, and VMS left them out: they need a blank line above them and
+  one below.
+- **A short flag page.** Where the double-size name and type don't
+  fit, the file's name is in letters of the ordinary size, as a trailer
+  page has it, if nine lines are free. At 80 columns only the second
+  flag page of a burst page has it, with its one more line, and the
+  file's paragraph follows it with no blank line between.
+- **The file's name on a trailer page.** `PRT211S.TXT;1` whole from 90
+  columns, where it fits; `PRT211S` from 59 to 80; `PRT211` at 45, 50,
+  and 55; `PRT2` at 40.
+- **"END OF FILE".** Only at 132 columns. From 40 to 131 it is "EOF",
+  though the long text fits from 105. The border's pieces beside it are
+  cut to the columns left: eight and nine of the ten letters at 40.
+- **The border's middle line.** The banner is written over the middle
+  of the border's line, two blanks on either side. At 80 columns the
+  ten letters stand beside the blanks, and at 60 the line is the banner
+  and its blanks. At 59 the banner has no blanks. At 55 it has lost its
+  last character. At 50 and less the line has a shorter banner, "DEC"
+  for "Digital Equipment Corporation".
+- **The burst page's bars.** Two, four, six, nine, and twelve
+  "OpenVMS"s at 40, 60, 80, 100, and 132 columns.
+- **The /HEADER line.** The time is the file's revision time. It has
+  as many blanks before it as after it, between the name and the page's
+  number, which is the line's last ten columns. At 53 columns the line
+  has no time, and at 33 the name has lost its device.
+
+**What the terminal showed.**
+
+- **A job's form becomes the queue's mounted form.** Every case's
+  DELETE/FORM was refused, `%DELETE-E-NOTDELETED` and
+  `-JBC-E-REFERENCED`, and Z99's SHOW QUEUE/FULL said "mounted form
+  P211L132 (stock=DEFAULT)". The queue had DEFAULT mounted, and each
+  job's form had DEFAULT's stock. So all seventy-one forms were still
+  there at Z99, and END deleted them with the queue.
+- **The queue displays wrap at the terminal's width.** This run's
+  terminal had 80 columns, and `testdata/prt161`'s had 132. SHOW
+  QUEUE/FORM/FULL put `/WRAP` on a second line, indented four. A first
+  line of 80 columns ended at its last character, and one of 79 kept
+  the blank after it. A form's title of 32 characters had a line of its
+  own. SHOW QUEUE/FULL's first line broke before " (stock=DEFAULT)".
+
+govax does all of this now. What the run leaves unconfirmed is in
+`docs/DEVIATIONS.md`, [Phase 161]: the count that a longer file name is
+cut to, the double-size name on a flag page of less than 132 columns,
+where the shorter banner begins, and a page's length on forms of other
+lengths.
+
 ## The oracles
 
 `internal/multitest`'s `TestPrt211Oracle` runs the probe at a
 single-user govax with its queue manager started, for the terminal's
-side: the forms as SHOW QUEUE/FORM shows them and each PRINT's status.
-Until `vax/prt211.capture` is here it only checks that every case runs,
-and skips.
+side: the forms as SHOW QUEUE/FORM shows them, each PRINT's status, and
+each DELETE/FORM's refusal. It leaves out the node's name and
+"Lowercase" among the queue's attributes, which govax's LPA0: has and
+the simulator's printer has not. No case is listed as differing.
 
-The pages are `internal/symbiont`'s to hold: a test there prints each
-case's job on its form and compares the trailer page with the case's
-bytes in `vax/prt211.lpt`. It is written when the file is here, since
-the rule it holds govax to is what the file shows (subtask 18b).
+The pages are `internal/symbiont`'s to hold. `TestSymbiontPrt211`
+prints each case's job on its form and compares every byte with the
+case's bytes in `vax/prt211.lpt`, the digits of the jobs' times masked.
+`GOVAX_PRT211_PAGES=DIR` leaves each case's two streams in a directory,
+`ID.vms` and `ID.govax`, to read side by side.

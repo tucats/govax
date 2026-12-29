@@ -10,7 +10,11 @@ type Printer struct {
 	Device Device
 	// Banner is the line in a separation page's border.
 	Banner string
-	Queue  Queue
+	// ShortBanner is the line for a form narrower than Banner, as VMS's
+	// "DEC - OpenVMS ..." is for "Digital Equipment Corporation - OpenVMS
+	// ...". With none, a narrow form has the banner's first columns.
+	ShortBanner string
+	Queue       Queue
 
 	files   int
 	jobs    int
@@ -108,7 +112,7 @@ func (p *Printer) Print(j *Job) (pieces []Piece, failed error) {
 
 		return &pageText{
 			width: form.Width, lines: form.Length - form.Top - form.Bottom,
-			digit: digit, banner: cutBanner(p.Banner), device: p.Device.Name,
+			digit: digit, banner: cutBanner(p.Banner), short: cutBanner(p.ShortBanner), device: p.Device.Name,
 			job: j, queue: &p.Queue, start: j.Started, end: j.End,
 			file: fileAt(j, file),
 		}

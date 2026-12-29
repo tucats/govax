@@ -347,26 +347,46 @@ func (p *pager) text(t []byte) {
 	}
 }
 
-// heading is the /HEADER line of a page: the file's name, the time, and
-// the page's number, as wide as the form's text.
+// headingFor gives the /HEADER line of each page: the file's name, the
+// time the file was last revised, and the page's number, as wide as the
+// form's text. What VMS 7.1 wrote (testdata/prt161, and testdata/prt211's
+// L cases, whose text is 33 to 125 columns wide):
+//
+//   - The page's number is the line's last ten columns.
+//   - The time is 17 columns, with as many blanks before it as after it,
+//     between the name and the number. Where they leave it no room, at 53
+//     columns, the line has no time.
+//   - A name too long for the line is written without its device:
+//     "[PRT211]PRT211S.TXT;1" at 33 columns.
+//
+// Unconfirmed: how few blanks the time may have beside it (here one on
+// either side, the odd blank after it); how close the name may come to
+// the number (here they may touch); and a name still too long without
+// its device, which here is written whole with no number.
 func headingFor(name string, when time.Time, width int) func(int) string {
 	return func(page int) string {
-		pageField := fmt.Sprintf("Page %-4d", page)
-		pageAt := width - 10
+		number := fmt.Sprintf("Page %-5d", page)
+		room := width - len(number)
 
-		line := []byte(strings.Repeat(" ", max(width, len(name))))
-		copy(line, name)
-
-		const dateAt = 71
-		if date := paddedDate(when); len(name) < dateAt && dateAt+len(date) <= pageAt {
-			copy(line[dateAt:], date)
+		shown := name
+		if at := strings.Index(shown, ":["); at >= 0 && len(shown) > room {
+			shown = shown[at+1:]
 		}
 
-		if pageAt >= len(name) {
-			copy(line[pageAt:], pageField)
+		if len(shown) > room {
+			return name + strings.Repeat(" ", max(width-len(name), 0))
 		}
 
-		return string(line)
+		date := paddedDate(when)
+
+		free := room - len(shown) - len(date)
+		if free < 2 {
+			return shown + strings.Repeat(" ", room-len(shown)) + number
+		}
+
+		before := free / 2
+
+		return shown + strings.Repeat(" ", before) + date + strings.Repeat(" ", free-before) + number
 	}
 }
 
@@ -403,7 +423,7 @@ func printText(j *Job, f *File, q *Queue) (text []byte, failed error) {
 	}
 
 	p := newPager(j.Form, f.Header, f.Space, feeds(j, f, q), f.FirstPage, f.LastPage,
-		headingFor(f.Info.Name, j.Started, max(j.Form.Width-j.Form.Left-j.Form.Right, 1)))
+		headingFor(f.Info.Name, f.Info.Revised, max(j.Form.Width-j.Form.Left-j.Form.Right, 1)))
 
 	for !p.done {
 		rec, err := r.Next()

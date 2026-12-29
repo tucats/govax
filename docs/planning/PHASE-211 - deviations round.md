@@ -292,7 +292,7 @@ Decisions that follow from the answers:
     of the four probes, at one sitting. (done 2026-12-28: written and
     run at govax; the VAX's run is the second sitting's)
     18b. **The second sitting's answers**: an oracle for each probe,
-    govax fixed where it differs.
+    govax fixed where it differs. (done 2026-12-29)
 19. **DEVIATIONS.md restructured** (Decision 11): the outline first, in
     this doc; then the rewrite, checked mechanically (every bullet of
     the old file is in the new one or in DEVIATIONS-RESOLVED.md).
@@ -1503,16 +1503,67 @@ if it describes an exception's new PSL, and for subtask 7.
     USERS-GUIDE.md (SET PASSWORD's table and time limit, the dialog's
     keys, REPLY, INQUIRE and READ), HELP SET PASSWORD, REPLY, INQUIRE,
     and READ, and VAX-VMS-INTERNALS.md's `$CANCEL` say what is so now.
+- **2026-12-29, subtask 18b, the printing probe's answers.** The author
+  ran `testdata/prt211`: seventy-two cases, all passed, and the printer's
+  file came back with all 71 jobs. The README's "The run at the VAX" has
+  what VMS showed.
+  - **The fill rule (P63).** A model in Python was fitted to the file's
+    272 paragraphs first, and then written in Go (`wrapWords`,
+    `qualifierLines`): break at blanks with every line shorter than the
+    width; if that takes more lines than the text needs at the full
+    width, cut every width columns. The Qualifiers text has two blanks
+    after the qualifiers that fit in the first line's columns but two.
+    P63 is no longer skipped.
+  - **The pages.** `TestSymbiontPrt211` prints all 71 jobs and compares
+    every byte. With the fill rule alone, 60 of them differed: govax
+    had seen pages only at 60 and 132 columns, and had guessed the
+    rest. Now none differ. A page is the fewest of the form's pages
+    that hold its fixed parts, and the block letters and the Qualifiers
+    lines are added while there is room (`room`, `flagBody`,
+    `trailerPage`). A border's middle line has the banner written over
+    it (`bannerOver`), with a shorter banner for a narrow form
+    (`Printer.ShortBanner`, which govax's own banner has none of).
+    "END OF FILE" is "EOF" below 132 columns. A trailer page's file
+    name is cut where it doesn't fit (`nameBlock`). The burst bars are
+    `(W−18)/9`. The /HEADER line has the file's time, centered, or none
+    (`headingFor`).
+  - **A job's form becomes the mounted form.** Every case's DELETE/FORM
+    was refused at VMS, JBC$_REFERENCED, because the queue showed the
+    job's form as mounted. govax's does now (`jobqueue`'s
+    `mountJobForm`).
+  - **The queue displays wrap at the terminal's width**, 80 columns in
+    this run, where govax wrapped at `testdata/prt161`'s 132
+    (`showQueueWidth`, `writeHeading`, `withinWidth`; SHOW
+    QUEUE/FORM/FULL's attributes through `writeWrapped`). dclcmd's
+    print oracles, which replay a session of 132 columns, set their
+    terminal to 132 as the probe did.
+  - **The oracles.** `TestPrt211Oracle` holds the terminal's side with
+    no case listed as differing; it leaves out the node's name and the
+    printer's "Lowercase".
+  - Unconfirmed, each with govax's choice in DEVIATIONS.md's [Phase
+    161] mark: the count that a longer file name is cut to; the
+    double-size name on a flag page of less than 132 columns; where the
+    shorter banner begins; a page's length on forms of other than 17
+    and 60 lines; "END OF JOB"'s width; the job pages' fitting. A
+    second printing probe could settle them: a long file name, flag
+    pages on 66-line forms of several widths, forms of other lengths,
+    and job pages.
+  - Tests: symbiont's `TestSymbiontPrt211`; jobqueue's
+    `TestJobFormMounted`; dclcmd's `TestQueueDisplaysAtEightyColumns`.
+    USERS-GUIDE.md (the pages' fitting, the /HEADER line, the mounted
+    form, the displays' width, two examples at 80 columns), HELP SHOW
+    QUEUE, DEFINE/FORM, SET QUEUE, and PRINT, VAX-VMS-INTERNALS.md's
+    printing.
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 18a are done, and subtask 5's first half.
-  The three probes have been run and answered (2026-12-28), and the
-  review ("The review") set the second sitting: four probes, subtasks
-  17, 17a, 18, and 18a, all written and run at govax. Subtask 18b,
-  their answers, is under way: `testdata/fil211` and `testdata/dcl211b`
-  are answered (2026-12-29), the second in two runs. **The phase waits
-  for the author's runs** of `tty211` and `prt211`.
+- Subtasks 1 to 4 and 6 to 18b are done, and subtask 5's first half.
+  The first sitting's three probes were run and answered 2026-12-28.
+  The review ("The review") set the second sitting, four probes
+  (subtasks 17, 17a, 18, and 18a), and all four were run and answered
+  2026-12-29: `testdata/fil211`, `testdata/dcl211b` in two runs,
+  `testdata/tty211`, and `testdata/prt211`. Each has its oracle, with
+  no case of `tty211` or `prt211` listed as differing.
 - Subtask 19's outline is written ("The outline for DEVIATIONS.md"),
   for the author's review. The rewrite follows the second sitting's
   answers.
@@ -1524,33 +1575,28 @@ if it describes an exception's new PSL, and for subtask 7.
 
   What `fil211b` shows of directory blocks and of placement is ods2's
   to follow, and a new ods2 release needs the author's word.
-- **The second sitting**, the author's, at the simh VAX. Each probe's
-  README has what the run changes on the VAX and how long it takes.
-  From the repository root, in any order, one at a time:
-
-      go run ./cmd/govax probe --connection simh testdata/tty211
-      go run ./cmd/govax probe --connection simh testdata/prt211
-
-  (`fil211` and `dcl211b` are run and answered.)
-
-  Before them: VMS needs its queue manager running (`prt211`) and a
-  line printer, LPA0: (`prt211`; simh's `set lpt
-  enabled` if SHOW DEVICE LP finds none). The author's
-  `simh.connection` already has the printer's two procedures. `tty211`
-  makes and removes two accounts, UICs [177,11] and [177,12], and its
-  README says how to remove them by hand if a run is cut short. A case
-  that ends "recovered" is an answer, not a fault. What comes back:
-  each probe's `vax/NAME.capture`, and `testdata/prt211/vax/prt211.lpt`.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.
 - Unconfirmed after subtask 14: what VMS's DCL does for a CHMS with the
   code 1 (govax: the image exits); a delta time that is a day count
-  alone; a terminal's canceled read (SS$_CANCEL still); `$GETMSG` of
+  alone; `$GETMSG` of
   `%X08000004`; why `testdata/priv94` found a section that
   `testdata/svc211` didn't.
-- Held for the printing probe's answer (subtask 18b): the rule that
-  wraps a trailer page's Qualifiers line (P63).
+- Unconfirmed after the printing probe (subtask 18b, DEVIATIONS.md's
+  [Phase 161] marks): the count that a longer file name is cut to on a
+  trailer page; the double-size name on a flag page of less than 132
+  columns; where the shorter banner begins; a page's length on forms of
+  other than 17 and 60 lines; "END OF JOB"'s width and the job pages'
+  fitting; the queue displays' width for a file or a log. A second
+  printing probe could settle the pages' part.
+- Unconfirmed after the terminal probe (subtask 18b): PWDNOTVAL's
+  status, PWDNOTDIF, and the history's place among SET PASSWORD's
+  checks, which the probe's passwords hid by beginning with the
+  username; whether PWDWEAK is for a password that begins with the
+  username or one that holds it; REPLY's line feed, which VMS sent
+  alone; the dialog's keys that weren't typed (DEL, a line feed, and a
+  tab in the middle of a line, Ctrl/E, the arrow keys).
 - Unconfirmed after subtask 15 (DEVIATIONS.md's marks have each where
   it belongs): a full mailbox gets no end of file (that a mailbox's
   CLOSE doesn't wait is confirmed since, `dcl211b`'s M11 and M12);

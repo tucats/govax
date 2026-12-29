@@ -10005,7 +10005,8 @@ $ DEFINE/CHARACTERISTIC BLUE_INK 7
 $ INITIALIZE/QUEUE/BATCH/CHARACTERISTICS=(BLUE_INK,12) PRINT_BATCH
 $ SHOW QUEUE/FULL PRINT_BATCH
 Batch queue PRINT_BATCH, stopped
-  /BASE_PRIORITY=4 /CHAR=(7,12) /JOB_LIMIT=1 /OWNER=[SYSTEM] /PROTECTION=(S:M,O:D,G:R,W:S)
+  /BASE_PRIORITY=4 /CHAR=(7,12) /JOB_LIMIT=1 /OWNER=[SYSTEM] /PROTECTION=(S:M,
+  O:D,G:R,W:S)
 $ SHOW QUEUE/CHARACTERISTICS
 Characteristic name             Number
 -------------------             ------
@@ -10114,7 +10115,9 @@ A job has the following characteristics:
   `DELETE/ENTRY`.
 
 `SHOW ENTRY` lists your jobs, and `SHOW QUEUE/FULL/ALL` lists every job
-and its options. `SET ENTRY` changes a job that isn't running: you can
+and its options. The queue displays wrap their lines at the width of
+your terminal, as the examples here do at 80 columns. A line that goes
+to a file or a log wraps at 132 columns. `SET ENTRY` changes a job that isn't running: you can
 hold or release it, or change its time, parameters, name, priority, or
 log file. If you specify both `/HOLD` and `/RELEASE`, the job is held. `DELETE/ENTRY` deletes a job and, like `STOP/QUEUE/ENTRY`,
 ends the job if it is running. With `/LOG`, it reports each job that it
@@ -10448,7 +10451,8 @@ $ SHOW ENTRY/FULL 2
   -----  -------         --------     ------  ------
       2  REPORT          SYSTEM            2  Holding
          On idle printer queue SYS$PRINT
-         Submitted  9-DEC-2026 22:47:53.53 /FLAG /FORM=DEFAULT /NOTE="For the lab" /PRIORITY=100
+         Submitted  9-DEC-2026 22:47:53.53 /FLAG /FORM=DEFAULT
+         /NOTE="For the lab" /PRIORITY=100
          File: _GOVAX$DUA1:[SMITH]REPORT.TXT;1 /COPIES=2 /FLAG
 $ SET ENTRY/RELEASE 2
 ```
@@ -10461,12 +10465,40 @@ page. A printer prints lower case only when it is set `/LOWERCASE`
 (`LPA0:` is, by default; see `SHOW PRINTER`). On a printer set
 `/NOLOWERCASE`, as on VMS, lower case prints as upper case.
 
+The flag and trailer pages fit the job's form, as they do on VMS. Each
+is as wide as the form and as long as the fewest of the form's pages
+that hold its borders and its paragraphs about the file and the job.
+The large letters and the trailer page's `Qualifiers:` lines are
+printed only where that leaves room for them:
+
+- On a form of 66 lines, a page has all of them at any width. A name
+  too long for the form's width is cut. At 80 columns, the trailer
+  page shows `REPORT` for `REPORT.TXT;1`.
+- On a form of 20 lines, each page is two of the form's pages. At 80
+  columns the trailer page has the user name in large letters and no
+  `Qualifiers:` lines. At 60 columns it has the `Qualifiers:` lines
+  and no user name.
+- The trailer page says `END OF FILE` in large letters on a form of
+  132 columns or more, and `EOF` on a narrower one.
+- A form narrower than the banner has the banner's first columns in
+  its borders.
+
+With `/HEADER`, each page of the file begins with a line that has the
+file's name, the time that the file was last revised, and the page
+number. A form too narrow for all three has no time, and one narrower
+still has the file's name without its device.
+
 #### Forms
 
 A form gives a job its page width, length, and margins, and its paper
 stock. A queue prints jobs whose form has the same stock as the form
-mounted on it. A job whose form has a different stock stays pending
-until an operator mounts it with `SET QUEUE/FORM_MOUNTED`:
+mounted on it. When such a job starts, its form becomes the queue's
+mounted form, which `SHOW QUEUE` displays. `DELETE/FORM` refuses a form
+that a queue has mounted (`%JBC-E-REFERENCED`), so a form that a job
+has just printed on can't be deleted until the queue prints a job on
+another form or an operator mounts one. A job whose form has a
+different stock stays pending until an operator mounts it with `SET
+QUEUE/FORM_MOUNTED`:
 
 ```text
 $ DEFINE/FORM WIDE 10/WIDTH=132/LENGTH=66/STOCK=GREENBAR/DESCRIPTION="Wide green-bar paper"

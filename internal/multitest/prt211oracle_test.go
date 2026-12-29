@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/tucats/govax/internal/testproc"
@@ -18,8 +19,24 @@ func TestPrt211Oracle(t *testing.T) {
 	}
 
 	probe211{
-		name:   "prt211",
-		queues: true,
-		skip:   []string{"S00"},
+		name:      "prt211",
+		queues:    true,
+		skip:      []string{"S00"},
+		normalize: prt211Normalize,
 	}.run(t)
+}
+
+// prt211Normalize takes out of a command's output what belongs to each
+// system: the node's name, and "Lowercase" among the queue's attributes,
+// which govax's LPA0: has and the simulator's printer, a line printer of
+// upper case only, has not.
+func prt211Normalize(_ string, lines []string) []string {
+	out := make([]string, len(lines))
+
+	for i, line := range lines {
+		line = strings.ReplaceAll(line, "SIMVAX::", "GOVAX::")
+		out[i] = strings.ReplaceAll(line, " Lowercase /OWNER", " /OWNER")
+	}
+
+	return out
 }

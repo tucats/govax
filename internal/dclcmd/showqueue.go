@@ -28,10 +28,41 @@ import (
 // Queues are separated by a blank line, and each queue's jobs follow it
 // (jobs.go's showQueueJobs); /BRIEF leaves out the description.
 
-// showQueueWidth is the widest line /FULL's attributes make: VMS 7.1
-// wrapped a line of 120 characters before an attribute of 13 and kept one
-// of 111 (unconfirmed: the width is somewhere from 120 to 132).
-const showQueueWidth = 132
+// showQueueWidth is the width at which the queue displays wrap their
+// lines: the terminal's, when SYS$OUTPUT is one, and otherwise 132
+// columns. VMS 7.1 wrapped SHOW QUEUE/FULL's attributes within 132
+// columns at a terminal set to 132 (testdata/prt161) and within 80 at
+// one of 80 (testdata/prt211). The width for a file or a log is
+// unconfirmed.
+func (c *Context) showQueueWidth() int {
+	const widest = 132
+
+	if c.RTL == nil {
+		return widest
+	}
+
+	if s, st := c.RTL.TerminalSettings("SYS$OUTPUT"); st == 0 && s.Width > 0 {
+		return int(s.Width)
+	}
+
+	return widest
+}
+
+// writeHeading writes a queue's first line. One wider than the display
+// is broken at its last blank that the width holds, and the blank begins
+// the second line: at 80 columns, "mounted form P211L132" ended VMS
+// 7.1's line and " (stock=DEFAULT)" was the next (testdata/prt211).
+func (c *Context) writeHeading(head string) {
+	if width := c.showQueueWidth(); len(head) > width {
+		if at := strings.LastIndexByte(head[:width+1], ' '); at > 0 {
+			c.Printf("%s\n", head[:at])
+
+			head = head[at:]
+		}
+	}
+
+	c.Printf("%s\n", head)
+}
 
 // ShowQueueOptions are SHOW QUEUE's qualifiers.
 type ShowQueueOptions struct {
@@ -128,7 +159,7 @@ func shownKinds(opts ShowQueueOptions) (map[jobqueue.QueueKind]bool, error) {
 func (c *Context) showOneQueue(v corevms.QueueView, opts ShowQueueOptions) {
 	q := &v.Queue
 
-	c.Printf("%s\n", queueHeading(v))
+	c.writeHeading(queueHeading(v))
 
 	if q.Description != "" && !opts.Brief {
 		c.Printf("  <%s>\n", q.Description)
@@ -205,7 +236,7 @@ func formWithStock(name, stock string) string {
 }
 
 // showQueueAttributes is /FULL's lines: the attributes (queueAttributes),
-// wrapped at showQueueWidth, then the ACL's entries, each on a line of
+// wrapped at the display's width (showQueueWidth), then the ACL's entries, each on a line of
 // its own indented nine; or for a process that may not see the queue's
 // security, the attributes without /OWNER and /PROTECTION and a line
 // saying so.
@@ -214,13 +245,14 @@ func formWithStock(name, stock string) string {
 // attribute is written whole when it fits, a blank after it; one with a
 // list in parentheses may break after a comma in its list, as
 // "/SEPARATE=(BURST," and "FLAG,TRAILER)" did. A line is ended when the
-// next piece would take it past showQueueWidth, and the next line is
-// indented two.
+// next piece would take it past the display's width, and the next line
+// is indented two.
 func (c *Context) showQueueAttributes(v corevms.QueueView) {
 	q := &v.Queue
 	names := rightsNames{c}
 
 	if items := queueAttributes(v, names); len(items) > 0 {
+		width := c.showQueueWidth()
 		line := "  "
 
 		for i, item := range items {
@@ -229,8 +261,8 @@ func (c *Context) showQueueAttributes(v corevms.QueueView) {
 			}
 
 			for _, piece := range attributePieces(item) {
-				if len(line)+len(piece) > showQueueWidth && strings.TrimSpace(line) != "" {
-					c.Printf("%s\n", line)
+				if len(line)+len(piece) > width && strings.TrimSpace(line) != "" {
+					c.Printf("%s\n", withinWidth(line, width))
 					line = "  "
 				}
 

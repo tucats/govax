@@ -4632,6 +4632,21 @@ records, and the facts that the flag, burst, and trailer pages print. It
 returns the bytes that the VMS symbiont and driver sent to the device, and
 then those bytes as host text.
 
+A flag or trailer page is built in three parts (`symbiont/pages.go`). The
+fixed parts are the borders, the paragraphs about the file and the job, and
+the block letters that the page always has. The page is as long as the
+fewest pages of the form that hold them. The optional parts, more block
+letters and the Qualifiers lines of a trailer page, are added in order
+while lines are free, and blank lines fill what is left. One routine,
+`wrapWords`, fills every paragraph. It breaks the text at blanks, with each
+line shorter than the form is wide. If that takes more lines than the text
+needs at the full width, it cuts the text at the width instead, even in
+the middle of a word.
+
+When a print job starts, the form of the job becomes the mounted form of
+its queue (`jobqueue`'s `mountJobForm`). A queue starts only a job whose
+form has the stock of the mounted form, so the paper is the same.
+
 When `settleJobs` starts a print job, `startPrintJob`
 (`corevms/printjobs.go`) reads the files of the job as the owner of the job
 and has the symbiont lay them out. It hands the pages of each file, as one

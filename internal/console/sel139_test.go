@@ -160,6 +160,10 @@ func sel139Volume(t *testing.T) (*console.Console, *bytes.Buffer, func(string) s
 
 	dispatch("SET PROCESS/PRIVILEGES=ALL")
 
+	// The probe's terminal had 132 columns, and the queue displays wrap
+	// their lines at the terminal's width.
+	dispatch("SET TERMINAL/WIDTH=132")
+
 	if out := dispatch("START/QUEUE/MANAGER"); strings.Contains(out, "-E-") || strings.Contains(out, "-F-") {
 		t.Fatalf("START/QUEUE/MANAGER: %s", out)
 	}

@@ -160,12 +160,14 @@
 
    Specifies the form, by name or number, for the job.  The default is
    the queue's default form.  A form whose stock differs from the
-   mounted form's holds the job pending.
+   mounted form's holds the job pending.  When the job starts, its form
+   becomes the mounted form of the queue.
 
 /HEADER
 
-   Prints a heading line, the file's name and the page number, at the
-   top of each page.
+   Prints a heading line at the top of each page: the file's name, the
+   time that the file was last revised, and the page number.  A form
+   too narrow for all three has no time.
 
 /HOLD
 

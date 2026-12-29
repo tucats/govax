@@ -1,0 +1,1727 @@
+# probe testdata/prt211/prt211.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/prt211.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/prt211.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 29-DEC-2026 10:17:41.47
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.06  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.06  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.06  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;48<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.06  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;48
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.21  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.26  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.28  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:17:44.32  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               29-DEC-2026 10:17:44.31
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 29-DEC-2026 10:17:44.38
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     854
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   3677         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.38   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.92<CR>
+# simh.connection:27 SYNC QUIET 2
+# prt211.probe:1 LOGIN SYSTEM
+# prt211.probe:1.2 LOGIN_DIALOG SYSTEM
+# prt211.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# prt211.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# prt211.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# prt211.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# prt211.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 29-DEC-2026 10:10
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# prt211.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# prt211.probe:1.2.7 WHEN "<NUL>"
+# prt211.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/prt211.dsk"
+# prt211.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# prt211.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# prt211.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# prt211.probe:2.2.2 WHEN "<NUL>$ "
+# prt211.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# prt211.probe:4 PROBE_DIRECTORY "DUA1:[PRT211]"
+# prt211.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[PRT211]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[PRT211]
+# prt211.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# prt211.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# prt211.probe:4.2.2 WHEN "<NUL>$ "
+# prt211.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# prt211.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[PRT211]"
+|
+: <CR><NUL>$<SP>
+# prt211.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# prt211.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/prt211/prt211.script started
+# 15 SET SIZE 80 24
+# 16 SET TIMEOUT 60
+# 17 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 24 SETUP
+# 25 PRINTER_LOAD "/Users/tom/.govax/default_root/exchange/prt211-pages.lpt"
+# 25.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 25.2 WAIT "sim> " TIMEOUT 30
+# 25.3 TYPE "ATTACH LPT /Users/tom/.govax/default_root/exchange/prt211-pages.lpt"
+| ATTACH LPT /Users/tom/.govax/default_root/exchange/prt211-pages.lpt
+: sim><SP>
+# 25.4 WAIT "sim> " TIMEOUT 30
+# 25.5 TYPE "CONTINUE"
+| CONTINUE
+# 25.6 SYNC QUIET 1
+# 26 END SETUP
+# 52 CASE S00 "the starting point: the printer, the queue, the file, and a form's stock"
+# 53 DCL "@PRT211 SETUP" TIMEOUT 300
+# 53.1 TYPE "@PRT211 SETUP"
+| @PRT211 SETUP
+| <CR>V7.1     SIMVAX
+| SYSTEM       [SYSTEM]
+|   DUA1:[PRT211]
+| Queue manager SYS$QUEUE_MANAGER, running, on SIMVAX::
+|
+| Printer LPA0:, device type LP11, is online, record-oriented device, carriage
+|     control.
+|
+|     Error count                    0    Operations completed                  0
+|     Owner process                 ""    Owner UIC                      [SYSTEM]
+|     Owner process ID        00000000    Dev Prot              S:RWPL,O:RWPL,G,W
+|     Reference count                0    Default buffer size                 132
+|     Page width                   132    Page Length                          66
+|     No Carriage_return<HT>Formfeed<HT>Uppercase
+|     No Passall<HT><HT>No Wrap<HT><HT>No Printall
+|     No Fallback<HT><HT>No Tab<HT><HT>Truncate
+|
+|   $STATUS == "%X10040001"
+| Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form DEFAULT
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| DEFAULT                                   0   System-defined default
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+|
+| Directory DUA1:[PRT211]
+|
+| PRT211S.TXT;1                 File ID:  (13,1,0)             <SP>
+| Size:            1/3          Owner:    [SYSTEM]
+| Created:   29-DEC-2026 10:17:54.12
+| Revised:   29-DEC-2026 10:17:54.13 (1)
+| Expires:   <LT>None specified>
+| Backup:    <LT>No backup recorded>
+| Effective: <LT>None specified>
+| Recording: <LT>None specified>
+| File organization:  Sequential
+| Shelved state:      Online<SP>
+| File attributes:    Allocation: 3, Extend: 0, Global buffer count: 0
+|                     No version limit
+| Record format:      VFC, 2 byte header, maximum 0 bytes, longest 31 bytes
+| Record attributes:  Print file carriage control
+| RMS attributes:     None
+| Journaling enabled: None
+| File protection:    System:RWED, Owner:RWED, Group:RE, World:
+| Access Cntrl List:  None
+|
+| Total of 1 file, 1/3 blocks.
+| == C00 a job on a form with the mounted form's stock
+|   $STATUS == "%X10040001"
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211S0 (stock=DEFAULT)                 2110   P211S0
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job C00 (queue PRT211_Q, entry 2) started on PRT211_Q
+|   $STATUS == "%X10000001"
+|   THE JOB PRINTED: EVERY CASE'S FORM HAS THE STOCK DEFAULT
+| %DELETE-E-NOTDELETED, error deleting P211S0
+| -JBC-E-REFERENCED, existing references prevent deletion
+|   $STATUS == "%X1093137A"
+: <CR><NUL>$<SP>
+# 53.2 SYNC "<NUL>$ " TIMEOUT 300
+# 54 END CASE S00 passed
+# 62 FORM_CASE N01 P211N M 60 FT "a form name of 5 characters at 60 columns, four margins"
+# 62.1 CASE N01 "a form name of 5 characters at 60 columns, four margins"
+# 62.2 DCL "@PRT211 CASE N01 P211N M 60 FT" TIMEOUT 300
+# 62.2.1 TYPE "@PRT211 CASE N01 P211N M 60 FT"
+| @PRT211 CASE N01 P211N M 60 FT
+| <CR>== N01 form P211N (5 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211N (stock=DEFAULT)                  2111   P211N
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N01 (queue PRT211_Q, entry 4) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211N
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 62.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 62.3 END CASE N01 passed
+# 63 FORM_CASE N02 P211NA M 60 FT "a form name of 6 characters at 60 columns, four margins"
+# 63.1 CASE N02 "a form name of 6 characters at 60 columns, four margins"
+# 63.2 DCL "@PRT211 CASE N02 P211NA M 60 FT" TIMEOUT 300
+# 63.2.1 TYPE "@PRT211 CASE N02 P211NA M 60 FT"
+| @PRT211 CASE N02 P211NA M 60 FT
+| <CR>== N02 form P211NA (6 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NA (stock=DEFAULT)                 2112   P211NA
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N02 (queue PRT211_Q, entry 6) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NA
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 63.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 63.3 END CASE N02 passed
+# 64 FORM_CASE N03 P211NAB M 60 FT "a form name of 7 characters at 60 columns, four margins"
+# 64.1 CASE N03 "a form name of 7 characters at 60 columns, four margins"
+# 64.2 DCL "@PRT211 CASE N03 P211NAB M 60 FT" TIMEOUT 300
+# 64.2.1 TYPE "@PRT211 CASE N03 P211NAB M 60 FT"
+| @PRT211 CASE N03 P211NAB M 60 FT
+| <CR>== N03 form P211NAB (7 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NAB (stock=DEFAULT)                2113   P211NAB
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N03 (queue PRT211_Q, entry 8) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NAB
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 64.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 64.3 END CASE N03 passed
+# 65 FORM_CASE N04 P211NABC M 60 FT "a form name of 8 characters at 60 columns, four margins"
+# 65.1 CASE N04 "a form name of 8 characters at 60 columns, four margins"
+# 65.2 DCL "@PRT211 CASE N04 P211NABC M 60 FT" TIMEOUT 300
+# 65.2.1 TYPE "@PRT211 CASE N04 P211NABC M 60 FT"
+| @PRT211 CASE N04 P211NABC M 60 FT
+| <CR>== N04 form P211NABC (8 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABC (stock=DEFAULT)               2114   P211NABC
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N04 (queue PRT211_Q, entry 10) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABC
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 65.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 65.3 END CASE N04 passed
+# 66 FORM_CASE N05 P211NABCD M 60 FT "a form name of 9 characters at 60 columns, four margins"
+# 66.1 CASE N05 "a form name of 9 characters at 60 columns, four margins"
+# 66.2 DCL "@PRT211 CASE N05 P211NABCD M 60 FT" TIMEOUT 300
+# 66.2.1 TYPE "@PRT211 CASE N05 P211NABCD M 60 FT"
+| @PRT211 CASE N05 P211NABCD M 60 FT
+| <CR>== N05 form P211NABCD (9 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCD (stock=DEFAULT)              2115   P211NABCD
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N05 (queue PRT211_Q, entry 12) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCD
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 66.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 66.3 END CASE N05 passed
+# 67 FORM_CASE N06 P211NABCDE M 60 FT "a form name of 10 characters at 60 columns, four margins"
+# 67.1 CASE N06 "a form name of 10 characters at 60 columns, four margins"
+# 67.2 DCL "@PRT211 CASE N06 P211NABCDE M 60 FT" TIMEOUT 300
+# 67.2.1 TYPE "@PRT211 CASE N06 P211NABCDE M 60 FT"
+| @PRT211 CASE N06 P211NABCDE M 60 FT
+| <CR>== N06 form P211NABCDE (10 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCDE (stock=DEFAULT)             2116   P211NABCDE
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N06 (queue PRT211_Q, entry 14) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCDE
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 67.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 67.3 END CASE N06 passed
+# 68 FORM_CASE N07 P211NABCDEF M 60 FT "a form name of 11 characters at 60 columns, four margins"
+# 68.1 CASE N07 "a form name of 11 characters at 60 columns, four margins"
+# 68.2 DCL "@PRT211 CASE N07 P211NABCDEF M 60 FT" TIMEOUT 300
+# 68.2.1 TYPE "@PRT211 CASE N07 P211NABCDEF M 60 FT"
+| @PRT211 CASE N07 P211NABCDEF M 60 FT
+| <CR>== N07 form P211NABCDEF (11 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCDEF (stock=DEFAULT)            2117   P211NABCDEF
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N07 (queue PRT211_Q, entry 16) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCDEF
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 68.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 68.3 END CASE N07 passed
+# 69 FORM_CASE N08 P211NABCDEFG M 60 FT "a form name of 12 characters at 60 columns, four margins"
+# 69.1 CASE N08 "a form name of 12 characters at 60 columns, four margins"
+# 69.2 DCL "@PRT211 CASE N08 P211NABCDEFG M 60 FT" TIMEOUT 300
+# 69.2.1 TYPE "@PRT211 CASE N08 P211NABCDEFG M 60 FT"
+| @PRT211 CASE N08 P211NABCDEFG M 60 FT
+| <CR>== N08 form P211NABCDEFG (12 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCDEFG (stock=DEFAULT)           2118   P211NABCDEFG
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N08 (queue PRT211_Q, entry 18) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCDEFG
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 69.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 69.3 END CASE N08 passed
+# 70 FORM_CASE N09 P211NABCDEFGH M 60 FT "a form name of 13 characters at 60 columns, four margins"
+# 70.1 CASE N09 "a form name of 13 characters at 60 columns, four margins"
+# 70.2 DCL "@PRT211 CASE N09 P211NABCDEFGH M 60 FT" TIMEOUT 300
+# 70.2.1 TYPE "@PRT211 CASE N09 P211NABCDEFGH M 60 FT"
+| @PRT211 CASE N09 P211NABCDEFGH M 60 FT
+| <CR>== N09 form P211NABCDEFGH (13 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCDEFGH (stock=DEFAULT)          2119   P211NABCDEFGH
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N09 (queue PRT211_Q, entry 20) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCDEFGH
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 70.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 70.3 END CASE N09 passed
+# 71 FORM_CASE N10 P211NABCDEFGHI M 60 FT "a form name of 14 characters at 60 columns, four margins"
+# 71.1 CASE N10 "a form name of 14 characters at 60 columns, four margins"
+# 71.2 DCL "@PRT211 CASE N10 P211NABCDEFGHI M 60 FT" TIMEOUT 300
+# 71.2.1 TYPE "@PRT211 CASE N10 P211NABCDEFGHI M 60 FT"
+| @PRT211 CASE N10 P211NABCDEFGHI M 60 FT
+| <CR>== N10 form P211NABCDEFGHI (14 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCDEFGHI (stock=DEFAULT)         2120   P211NABCDEFGHI
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N10 (queue PRT211_Q, entry 22) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCDEFGHI
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 71.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 71.3 END CASE N10 passed
+# 72 FORM_CASE N11 P211NABCDEFGHIJ M 60 FT "a form name of 15 characters at 60 columns, four margins"
+# 72.1 CASE N11 "a form name of 15 characters at 60 columns, four margins"
+# 72.2 DCL "@PRT211 CASE N11 P211NABCDEFGHIJ M 60 FT" TIMEOUT 300
+# 72.2.1 TYPE "@PRT211 CASE N11 P211NABCDEFGHIJ M 60 FT"
+| @PRT211 CASE N11 P211NABCDEFGHIJ M 60 FT
+| <CR>== N11 form P211NABCDEFGHIJ (15 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCDEFGHIJ (stock=DEFAULT)        2121   P211NABCDEFGHIJ
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N11 (queue PRT211_Q, entry 24) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCDEFGHIJ
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 72.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 72.3 END CASE N11 passed
+# 73 FORM_CASE N12 P211NABCDEFGHIJK M 60 FT "a form name of 16 characters at 60 columns, four margins"
+# 73.1 CASE N12 "a form name of 16 characters at 60 columns, four margins"
+# 73.2 DCL "@PRT211 CASE N12 P211NABCDEFGHIJK M 60 FT" TIMEOUT 300
+# 73.2.1 TYPE "@PRT211 CASE N12 P211NABCDEFGHIJK M 60 FT"
+| @PRT211 CASE N12 P211NABCDEFGHIJK M 60 FT
+| <CR>== N12 form P211NABCDEFGHIJK (16 characters) kind M width 60 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211NABCDEFGHIJK (stock=DEFAULT)
+|                                        2122   P211NABCDEFGHIJK
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job N12 (queue PRT211_Q, entry 26) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211NABCDEFGHIJK
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 73.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 73.3 END CASE N12 passed
+# 77 FORM_CASE M01 P211M D 60 T "a form name of 5 characters at 60 columns, the default margin"
+# 77.1 CASE M01 "a form name of 5 characters at 60 columns, the default margin"
+# 77.2 DCL "@PRT211 CASE M01 P211M D 60 T" TIMEOUT 300
+# 77.2.1 TYPE "@PRT211 CASE M01 P211M D 60 T"
+| @PRT211 CASE M01 P211M D 60 T
+| <CR>== M01 form P211M (5 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211M (stock=DEFAULT)                  2123   P211M
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M01 (queue PRT211_Q, entry 28) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211M
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 77.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 77.3 END CASE M01 passed
+# 78 FORM_CASE M02 P211MA D 60 T "a form name of 6 characters at 60 columns, the default margin"
+# 78.1 CASE M02 "a form name of 6 characters at 60 columns, the default margin"
+# 78.2 DCL "@PRT211 CASE M02 P211MA D 60 T" TIMEOUT 300
+# 78.2.1 TYPE "@PRT211 CASE M02 P211MA D 60 T"
+| @PRT211 CASE M02 P211MA D 60 T
+| <CR>== M02 form P211MA (6 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MA (stock=DEFAULT)                 2124   P211MA
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M02 (queue PRT211_Q, entry 30) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MA
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 78.3 END CASE M02 passed
+# 79 FORM_CASE M03 P211MAB D 60 T "a form name of 7 characters at 60 columns, the default margin"
+# 79.1 CASE M03 "a form name of 7 characters at 60 columns, the default margin"
+# 79.2 DCL "@PRT211 CASE M03 P211MAB D 60 T" TIMEOUT 300
+# 79.2.1 TYPE "@PRT211 CASE M03 P211MAB D 60 T"
+| @PRT211 CASE M03 P211MAB D 60 T
+| <CR>== M03 form P211MAB (7 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MAB (stock=DEFAULT)                2125   P211MAB
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M03 (queue PRT211_Q, entry 32) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MAB
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 79.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 79.3 END CASE M03 passed
+# 80 FORM_CASE M04 P211MABC D 60 T "a form name of 8 characters at 60 columns, the default margin"
+# 80.1 CASE M04 "a form name of 8 characters at 60 columns, the default margin"
+# 80.2 DCL "@PRT211 CASE M04 P211MABC D 60 T" TIMEOUT 300
+# 80.2.1 TYPE "@PRT211 CASE M04 P211MABC D 60 T"
+| @PRT211 CASE M04 P211MABC D 60 T
+| <CR>== M04 form P211MABC (8 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABC (stock=DEFAULT)               2126   P211MABC
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M04 (queue PRT211_Q, entry 34) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABC
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 80.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 80.3 END CASE M04 passed
+# 81 FORM_CASE M05 P211MABCD D 60 T "a form name of 9 characters at 60 columns, the default margin"
+# 81.1 CASE M05 "a form name of 9 characters at 60 columns, the default margin"
+# 81.2 DCL "@PRT211 CASE M05 P211MABCD D 60 T" TIMEOUT 300
+# 81.2.1 TYPE "@PRT211 CASE M05 P211MABCD D 60 T"
+| @PRT211 CASE M05 P211MABCD D 60 T
+| <CR>== M05 form P211MABCD (9 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCD (stock=DEFAULT)              2127   P211MABCD
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M05 (queue PRT211_Q, entry 36) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCD
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 81.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 81.3 END CASE M05 passed
+# 82 FORM_CASE M06 P211MABCDE D 60 T "a form name of 10 characters at 60 columns, the default margin"
+# 82.1 CASE M06 "a form name of 10 characters at 60 columns, the default margin"
+# 82.2 DCL "@PRT211 CASE M06 P211MABCDE D 60 T" TIMEOUT 300
+# 82.2.1 TYPE "@PRT211 CASE M06 P211MABCDE D 60 T"
+| @PRT211 CASE M06 P211MABCDE D 60 T
+| <CR>== M06 form P211MABCDE (10 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCDE (stock=DEFAULT)             2128   P211MABCDE
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M06 (queue PRT211_Q, entry 38) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCDE
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 82.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 82.3 END CASE M06 passed
+# 83 FORM_CASE M07 P211MABCDEF D 60 T "a form name of 11 characters at 60 columns, the default margin"
+# 83.1 CASE M07 "a form name of 11 characters at 60 columns, the default margin"
+# 83.2 DCL "@PRT211 CASE M07 P211MABCDEF D 60 T" TIMEOUT 300
+# 83.2.1 TYPE "@PRT211 CASE M07 P211MABCDEF D 60 T"
+| @PRT211 CASE M07 P211MABCDEF D 60 T
+| <CR>== M07 form P211MABCDEF (11 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCDEF (stock=DEFAULT)            2129   P211MABCDEF
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M07 (queue PRT211_Q, entry 40) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCDEF
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 83.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 83.3 END CASE M07 passed
+# 84 FORM_CASE M08 P211MABCDEFG D 60 T "a form name of 12 characters at 60 columns, the default margin"
+# 84.1 CASE M08 "a form name of 12 characters at 60 columns, the default margin"
+# 84.2 DCL "@PRT211 CASE M08 P211MABCDEFG D 60 T" TIMEOUT 300
+# 84.2.1 TYPE "@PRT211 CASE M08 P211MABCDEFG D 60 T"
+| @PRT211 CASE M08 P211MABCDEFG D 60 T
+| <CR>== M08 form P211MABCDEFG (12 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCDEFG (stock=DEFAULT)           2130   P211MABCDEFG
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M08 (queue PRT211_Q, entry 42) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCDEFG
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 84.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 84.3 END CASE M08 passed
+# 85 FORM_CASE M09 P211MABCDEFGH D 60 T "a form name of 13 characters at 60 columns, the default margin"
+# 85.1 CASE M09 "a form name of 13 characters at 60 columns, the default margin"
+# 85.2 DCL "@PRT211 CASE M09 P211MABCDEFGH D 60 T" TIMEOUT 300
+# 85.2.1 TYPE "@PRT211 CASE M09 P211MABCDEFGH D 60 T"
+| @PRT211 CASE M09 P211MABCDEFGH D 60 T
+| <CR>== M09 form P211MABCDEFGH (13 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCDEFGH (stock=DEFAULT)          2131   P211MABCDEFGH
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M09 (queue PRT211_Q, entry 44) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCDEFGH
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 85.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 85.3 END CASE M09 passed
+# 86 FORM_CASE M10 P211MABCDEFGHI D 60 T "a form name of 14 characters at 60 columns, the default margin"
+# 86.1 CASE M10 "a form name of 14 characters at 60 columns, the default margin"
+# 86.2 DCL "@PRT211 CASE M10 P211MABCDEFGHI D 60 T" TIMEOUT 300
+# 86.2.1 TYPE "@PRT211 CASE M10 P211MABCDEFGHI D 60 T"
+| @PRT211 CASE M10 P211MABCDEFGHI D 60 T
+| <CR>== M10 form P211MABCDEFGHI (14 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCDEFGHI (stock=DEFAULT)         2132   P211MABCDEFGHI
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M10 (queue PRT211_Q, entry 46) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCDEFGHI
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 86.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 86.3 END CASE M10 passed
+# 87 FORM_CASE M11 P211MABCDEFGHIJ D 60 T "a form name of 15 characters at 60 columns, the default margin"
+# 87.1 CASE M11 "a form name of 15 characters at 60 columns, the default margin"
+# 87.2 DCL "@PRT211 CASE M11 P211MABCDEFGHIJ D 60 T" TIMEOUT 300
+# 87.2.1 TYPE "@PRT211 CASE M11 P211MABCDEFGHIJ D 60 T"
+| @PRT211 CASE M11 P211MABCDEFGHIJ D 60 T
+| <CR>== M11 form P211MABCDEFGHIJ (15 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCDEFGHIJ (stock=DEFAULT)        2133   P211MABCDEFGHIJ
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M11 (queue PRT211_Q, entry 48) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCDEFGHIJ
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 87.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 87.3 END CASE M11 passed
+# 88 FORM_CASE M12 P211MABCDEFGHIJK D 60 T "a form name of 16 characters at 60 columns, the default margin"
+# 88.1 CASE M12 "a form name of 16 characters at 60 columns, the default margin"
+# 88.2 DCL "@PRT211 CASE M12 P211MABCDEFGHIJK D 60 T" TIMEOUT 300
+# 88.2.1 TYPE "@PRT211 CASE M12 P211MABCDEFGHIJK D 60 T"
+| @PRT211 CASE M12 P211MABCDEFGHIJK D 60 T
+| <CR>== M12 form P211MABCDEFGHIJK (16 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211MABCDEFGHIJK (stock=DEFAULT)
+|                                        2134   P211MABCDEFGHIJK
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job M12 (queue PRT211_Q, entry 50) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211MABCDEFGHIJK
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 88.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 88.3 END CASE M12 passed
+# 91 FORM_CASE E01 P211E M 80 FT "a form name of 5 characters at 80 columns, four margins"
+# 91.1 CASE E01 "a form name of 5 characters at 80 columns, four margins"
+# 91.2 DCL "@PRT211 CASE E01 P211E M 80 FT" TIMEOUT 300
+# 91.2.1 TYPE "@PRT211 CASE E01 P211E M 80 FT"
+| @PRT211 CASE E01 P211E M 80 FT
+| <CR>== E01 form P211E (5 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211E (stock=DEFAULT)                  2135   P211E
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E01 (queue PRT211_Q, entry 52) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211E
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 91.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 91.3 END CASE E01 passed
+# 92 FORM_CASE E02 P211EA M 80 FT "a form name of 6 characters at 80 columns, four margins"
+# 92.1 CASE E02 "a form name of 6 characters at 80 columns, four margins"
+# 92.2 DCL "@PRT211 CASE E02 P211EA M 80 FT" TIMEOUT 300
+# 92.2.1 TYPE "@PRT211 CASE E02 P211EA M 80 FT"
+| @PRT211 CASE E02 P211EA M 80 FT
+| <CR>== E02 form P211EA (6 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EA (stock=DEFAULT)                 2136   P211EA
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E02 (queue PRT211_Q, entry 54) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EA
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 92.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 92.3 END CASE E02 passed
+# 93 FORM_CASE E03 P211EAB M 80 FT "a form name of 7 characters at 80 columns, four margins"
+# 93.1 CASE E03 "a form name of 7 characters at 80 columns, four margins"
+# 93.2 DCL "@PRT211 CASE E03 P211EAB M 80 FT" TIMEOUT 300
+# 93.2.1 TYPE "@PRT211 CASE E03 P211EAB M 80 FT"
+| @PRT211 CASE E03 P211EAB M 80 FT
+| <CR>== E03 form P211EAB (7 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EAB (stock=DEFAULT)                2137   P211EAB
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E03 (queue PRT211_Q, entry 56) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EAB
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 93.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 93.3 END CASE E03 passed
+# 94 FORM_CASE E04 P211EABC M 80 FT "a form name of 8 characters at 80 columns, four margins"
+# 94.1 CASE E04 "a form name of 8 characters at 80 columns, four margins"
+# 94.2 DCL "@PRT211 CASE E04 P211EABC M 80 FT" TIMEOUT 300
+# 94.2.1 TYPE "@PRT211 CASE E04 P211EABC M 80 FT"
+| @PRT211 CASE E04 P211EABC M 80 FT
+| <CR>== E04 form P211EABC (8 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABC (stock=DEFAULT)               2138   P211EABC
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E04 (queue PRT211_Q, entry 58) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABC
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 94.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 94.3 END CASE E04 passed
+# 95 FORM_CASE E05 P211EABCD M 80 FT "a form name of 9 characters at 80 columns, four margins"
+# 95.1 CASE E05 "a form name of 9 characters at 80 columns, four margins"
+# 95.2 DCL "@PRT211 CASE E05 P211EABCD M 80 FT" TIMEOUT 300
+# 95.2.1 TYPE "@PRT211 CASE E05 P211EABCD M 80 FT"
+| @PRT211 CASE E05 P211EABCD M 80 FT
+| <CR>== E05 form P211EABCD (9 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCD (stock=DEFAULT)              2139   P211EABCD
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E05 (queue PRT211_Q, entry 60) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCD
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 95.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 95.3 END CASE E05 passed
+# 96 FORM_CASE E06 P211EABCDE M 80 FT "a form name of 10 characters at 80 columns, four margins"
+# 96.1 CASE E06 "a form name of 10 characters at 80 columns, four margins"
+# 96.2 DCL "@PRT211 CASE E06 P211EABCDE M 80 FT" TIMEOUT 300
+# 96.2.1 TYPE "@PRT211 CASE E06 P211EABCDE M 80 FT"
+| @PRT211 CASE E06 P211EABCDE M 80 FT
+| <CR>== E06 form P211EABCDE (10 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCDE (stock=DEFAULT)             2140   P211EABCDE
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E06 (queue PRT211_Q, entry 62) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCDE
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 96.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 96.3 END CASE E06 passed
+# 97 FORM_CASE E07 P211EABCDEF M 80 FT "a form name of 11 characters at 80 columns, four margins"
+# 97.1 CASE E07 "a form name of 11 characters at 80 columns, four margins"
+# 97.2 DCL "@PRT211 CASE E07 P211EABCDEF M 80 FT" TIMEOUT 300
+# 97.2.1 TYPE "@PRT211 CASE E07 P211EABCDEF M 80 FT"
+| @PRT211 CASE E07 P211EABCDEF M 80 FT
+| <CR>== E07 form P211EABCDEF (11 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCDEF (stock=DEFAULT)            2141   P211EABCDEF
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E07 (queue PRT211_Q, entry 64) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCDEF
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 97.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 97.3 END CASE E07 passed
+# 98 FORM_CASE E08 P211EABCDEFG M 80 FT "a form name of 12 characters at 80 columns, four margins"
+# 98.1 CASE E08 "a form name of 12 characters at 80 columns, four margins"
+# 98.2 DCL "@PRT211 CASE E08 P211EABCDEFG M 80 FT" TIMEOUT 300
+# 98.2.1 TYPE "@PRT211 CASE E08 P211EABCDEFG M 80 FT"
+| @PRT211 CASE E08 P211EABCDEFG M 80 FT
+| <CR>== E08 form P211EABCDEFG (12 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCDEFG (stock=DEFAULT)           2142   P211EABCDEFG
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E08 (queue PRT211_Q, entry 66) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCDEFG
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 98.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 98.3 END CASE E08 passed
+# 99 FORM_CASE E09 P211EABCDEFGH M 80 FT "a form name of 13 characters at 80 columns, four margins"
+# 99.1 CASE E09 "a form name of 13 characters at 80 columns, four margins"
+# 99.2 DCL "@PRT211 CASE E09 P211EABCDEFGH M 80 FT" TIMEOUT 300
+# 99.2.1 TYPE "@PRT211 CASE E09 P211EABCDEFGH M 80 FT"
+| @PRT211 CASE E09 P211EABCDEFGH M 80 FT
+| <CR>== E09 form P211EABCDEFGH (13 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCDEFGH (stock=DEFAULT)          2143   P211EABCDEFGH
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E09 (queue PRT211_Q, entry 68) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCDEFGH
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 99.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 99.3 END CASE E09 passed
+# 100 FORM_CASE E10 P211EABCDEFGHI M 80 FT "a form name of 14 characters at 80 columns, four margins"
+# 100.1 CASE E10 "a form name of 14 characters at 80 columns, four margins"
+# 100.2 DCL "@PRT211 CASE E10 P211EABCDEFGHI M 80 FT" TIMEOUT 300
+# 100.2.1 TYPE "@PRT211 CASE E10 P211EABCDEFGHI M 80 FT"
+| @PRT211 CASE E10 P211EABCDEFGHI M 80 FT
+| <CR>== E10 form P211EABCDEFGHI (14 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCDEFGHI (stock=DEFAULT)         2144   P211EABCDEFGHI
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E10 (queue PRT211_Q, entry 70) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCDEFGHI
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 100.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 100.3 END CASE E10 passed
+# 101 FORM_CASE E11 P211EABCDEFGHIJ M 80 FT "a form name of 15 characters at 80 columns, four margins"
+# 101.1 CASE E11 "a form name of 15 characters at 80 columns, four margins"
+# 101.2 DCL "@PRT211 CASE E11 P211EABCDEFGHIJ M 80 FT" TIMEOUT 300
+# 101.2.1 TYPE "@PRT211 CASE E11 P211EABCDEFGHIJ M 80 FT"
+| @PRT211 CASE E11 P211EABCDEFGHIJ M 80 FT
+| <CR>== E11 form P211EABCDEFGHIJ (15 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCDEFGHIJ (stock=DEFAULT)        2145   P211EABCDEFGHIJ
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E11 (queue PRT211_Q, entry 72) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCDEFGHIJ
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 101.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 101.3 END CASE E11 passed
+# 102 FORM_CASE E12 P211EABCDEFGHIJK M 80 FT "a form name of 16 characters at 80 columns, four margins"
+# 102.1 CASE E12 "a form name of 16 characters at 80 columns, four margins"
+# 102.2 DCL "@PRT211 CASE E12 P211EABCDEFGHIJK M 80 FT" TIMEOUT 300
+# 102.2.1 TYPE "@PRT211 CASE E12 P211EABCDEFGHIJK M 80 FT"
+| @PRT211 CASE E12 P211EABCDEFGHIJK M 80 FT
+| <CR>== E12 form P211EABCDEFGHIJK (16 characters) kind M width 80 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211EABCDEFGHIJK (stock=DEFAULT)
+|                                        2146   P211EABCDEFGHIJK
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job E12 (queue PRT211_Q, entry 74) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211EABCDEFGHIJK
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 102.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 102.3 END CASE E12 passed
+# 106 FORM_CASE W01 P211W040 D 40 T "a form of 40 columns"
+# 106.1 CASE W01 "a form of 40 columns"
+# 106.2 DCL "@PRT211 CASE W01 P211W040 D 40 T" TIMEOUT 300
+# 106.2.1 TYPE "@PRT211 CASE W01 P211W040 D 40 T"
+| @PRT211 CASE W01 P211W040 D 40 T
+| <CR>== W01 form P211W040 (8 characters) kind D width 40 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W040 (stock=DEFAULT)               2147   P211W040
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=40
+| Job W01 (queue PRT211_Q, entry 76) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W040
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 106.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 106.3 END CASE W01 passed
+# 107 FORM_CASE W02 P211W045 D 45 T "a form of 45 columns"
+# 107.1 CASE W02 "a form of 45 columns"
+# 107.2 DCL "@PRT211 CASE W02 P211W045 D 45 T" TIMEOUT 300
+# 107.2.1 TYPE "@PRT211 CASE W02 P211W045 D 45 T"
+| @PRT211 CASE W02 P211W045 D 45 T
+| <CR>== W02 form P211W045 (8 characters) kind D width 45 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W045 (stock=DEFAULT)               2148   P211W045
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=45
+| Job W02 (queue PRT211_Q, entry 78) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W045
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 107.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 107.3 END CASE W02 passed
+# 108 FORM_CASE W03 P211W050 D 50 T "a form of 50 columns"
+# 108.1 CASE W03 "a form of 50 columns"
+# 108.2 DCL "@PRT211 CASE W03 P211W050 D 50 T" TIMEOUT 300
+# 108.2.1 TYPE "@PRT211 CASE W03 P211W050 D 50 T"
+| @PRT211 CASE W03 P211W050 D 50 T
+| <CR>== W03 form P211W050 (8 characters) kind D width 50 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W050 (stock=DEFAULT)               2149   P211W050
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=50
+| Job W03 (queue PRT211_Q, entry 80) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W050
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 108.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 108.3 END CASE W03 passed
+# 109 FORM_CASE W04 P211W055 D 55 T "a form of 55 columns"
+# 109.1 CASE W04 "a form of 55 columns"
+# 109.2 DCL "@PRT211 CASE W04 P211W055 D 55 T" TIMEOUT 300
+# 109.2.1 TYPE "@PRT211 CASE W04 P211W055 D 55 T"
+| @PRT211 CASE W04 P211W055 D 55 T
+| <CR>== W04 form P211W055 (8 characters) kind D width 55 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W055 (stock=DEFAULT)               2150   P211W055
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=55
+| Job W04 (queue PRT211_Q, entry 82) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W055
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 109.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 109.3 END CASE W04 passed
+# 110 FORM_CASE W05 P211W059 D 59 T "a form of 59 columns"
+# 110.1 CASE W05 "a form of 59 columns"
+# 110.2 DCL "@PRT211 CASE W05 P211W059 D 59 T" TIMEOUT 300
+# 110.2.1 TYPE "@PRT211 CASE W05 P211W059 D 59 T"
+| @PRT211 CASE W05 P211W059 D 59 T
+| <CR>== W05 form P211W059 (8 characters) kind D width 59 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W059 (stock=DEFAULT)               2151   P211W059
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=59
+| Job W05 (queue PRT211_Q, entry 84) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W059
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 110.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 110.3 END CASE W05 passed
+# 111 FORM_CASE W06 P211W060 D 60 T "a form of 60 columns"
+# 111.1 CASE W06 "a form of 60 columns"
+# 111.2 DCL "@PRT211 CASE W06 P211W060 D 60 T" TIMEOUT 300
+# 111.2.1 TYPE "@PRT211 CASE W06 P211W060 D 60 T"
+| @PRT211 CASE W06 P211W060 D 60 T
+| <CR>== W06 form P211W060 (8 characters) kind D width 60 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W060 (stock=DEFAULT)               2152   P211W060
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=60
+| Job W06 (queue PRT211_Q, entry 86) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W060
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 111.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 111.3 END CASE W06 passed
+# 112 FORM_CASE W07 P211W061 D 61 T "a form of 61 columns"
+# 112.1 CASE W07 "a form of 61 columns"
+# 112.2 DCL "@PRT211 CASE W07 P211W061 D 61 T" TIMEOUT 300
+# 112.2.1 TYPE "@PRT211 CASE W07 P211W061 D 61 T"
+| @PRT211 CASE W07 P211W061 D 61 T
+| <CR>== W07 form P211W061 (8 characters) kind D width 61 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W061 (stock=DEFAULT)               2153   P211W061
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=61
+| Job W07 (queue PRT211_Q, entry 88) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W061
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 112.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 112.3 END CASE W07 passed
+# 113 FORM_CASE W08 P211W065 D 65 T "a form of 65 columns"
+# 113.1 CASE W08 "a form of 65 columns"
+# 113.2 DCL "@PRT211 CASE W08 P211W065 D 65 T" TIMEOUT 300
+# 113.2.1 TYPE "@PRT211 CASE W08 P211W065 D 65 T"
+| @PRT211 CASE W08 P211W065 D 65 T
+| <CR>== W08 form P211W065 (8 characters) kind D width 65 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W065 (stock=DEFAULT)               2154   P211W065
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=65
+| Job W08 (queue PRT211_Q, entry 90) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W065
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 113.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 113.3 END CASE W08 passed
+# 114 FORM_CASE W09 P211W070 D 70 T "a form of 70 columns"
+# 114.1 CASE W09 "a form of 70 columns"
+# 114.2 DCL "@PRT211 CASE W09 P211W070 D 70 T" TIMEOUT 300
+# 114.2.1 TYPE "@PRT211 CASE W09 P211W070 D 70 T"
+| @PRT211 CASE W09 P211W070 D 70 T
+| <CR>== W09 form P211W070 (8 characters) kind D width 70 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W070 (stock=DEFAULT)               2155   P211W070
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=70
+| Job W09 (queue PRT211_Q, entry 92) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W070
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 114.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 114.3 END CASE W09 passed
+# 115 FORM_CASE W10 P211W075 D 75 T "a form of 75 columns"
+# 115.1 CASE W10 "a form of 75 columns"
+# 115.2 DCL "@PRT211 CASE W10 P211W075 D 75 T" TIMEOUT 300
+# 115.2.1 TYPE "@PRT211 CASE W10 P211W075 D 75 T"
+| @PRT211 CASE W10 P211W075 D 75 T
+| <CR>== W10 form P211W075 (8 characters) kind D width 75 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W075 (stock=DEFAULT)               2156   P211W075
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=75
+| Job W10 (queue PRT211_Q, entry 94) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W075
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 115.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 115.3 END CASE W10 passed
+# 116 FORM_CASE W11 P211W080 D 80 T "a form of 80 columns"
+# 116.1 CASE W11 "a form of 80 columns"
+# 116.2 DCL "@PRT211 CASE W11 P211W080 D 80 T" TIMEOUT 300
+# 116.2.1 TYPE "@PRT211 CASE W11 P211W080 D 80 T"
+| @PRT211 CASE W11 P211W080 D 80 T
+| <CR>== W11 form P211W080 (8 characters) kind D width 80 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W080 (stock=DEFAULT)               2157   P211W080
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=80
+| Job W11 (queue PRT211_Q, entry 96) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W080
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 116.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 116.3 END CASE W11 passed
+# 117 FORM_CASE W12 P211W090 D 90 T "a form of 90 columns"
+# 117.1 CASE W12 "a form of 90 columns"
+# 117.2 DCL "@PRT211 CASE W12 P211W090 D 90 T" TIMEOUT 300
+# 117.2.1 TYPE "@PRT211 CASE W12 P211W090 D 90 T"
+| @PRT211 CASE W12 P211W090 D 90 T
+| <CR>== W12 form P211W090 (8 characters) kind D width 90 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W090 (stock=DEFAULT)               2158   P211W090
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=90
+| Job W12 (queue PRT211_Q, entry 98) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W090
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 117.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 117.3 END CASE W12 passed
+# 118 FORM_CASE W13 P211W100 D 100 T "a form of 100 columns"
+# 118.1 CASE W13 "a form of 100 columns"
+# 118.2 DCL "@PRT211 CASE W13 P211W100 D 100 T" TIMEOUT 300
+# 118.2.1 TYPE "@PRT211 CASE W13 P211W100 D 100 T"
+| @PRT211 CASE W13 P211W100 D 100 T
+| <CR>== W13 form P211W100 (8 characters) kind D width 100 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W100 (stock=DEFAULT)               2159   P211W100
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=100
+| Job W13 (queue PRT211_Q, entry 100) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W100
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 118.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 118.3 END CASE W13 passed
+# 119 FORM_CASE W14 P211W110 D 110 T "a form of 110 columns"
+# 119.1 CASE W14 "a form of 110 columns"
+# 119.2 DCL "@PRT211 CASE W14 P211W110 D 110 T" TIMEOUT 300
+# 119.2.1 TYPE "@PRT211 CASE W14 P211W110 D 110 T"
+| @PRT211 CASE W14 P211W110 D 110 T
+| <CR>== W14 form P211W110 (8 characters) kind D width 110 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W110 (stock=DEFAULT)               2160   P211W110
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=110
+| Job W14 (queue PRT211_Q, entry 102) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W110
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 119.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 119.3 END CASE W14 passed
+# 120 FORM_CASE W15 P211W120 D 120 T "a form of 120 columns"
+# 120.1 CASE W15 "a form of 120 columns"
+# 120.2 DCL "@PRT211 CASE W15 P211W120 D 120 T" TIMEOUT 300
+# 120.2.1 TYPE "@PRT211 CASE W15 P211W120 D 120 T"
+| @PRT211 CASE W15 P211W120 D 120 T
+| <CR>== W15 form P211W120 (8 characters) kind D width 120 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W120 (stock=DEFAULT)               2161   P211W120
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=120
+| Job W15 (queue PRT211_Q, entry 104) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W120
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 120.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 120.3 END CASE W15 passed
+# 121 FORM_CASE W16 P211W124 D 124 T "a form of 124 columns"
+# 121.1 CASE W16 "a form of 124 columns"
+# 121.2 DCL "@PRT211 CASE W16 P211W124 D 124 T" TIMEOUT 300
+# 121.2.1 TYPE "@PRT211 CASE W16 P211W124 D 124 T"
+| @PRT211 CASE W16 P211W124 D 124 T
+| <CR>== W16 form P211W124 (8 characters) kind D width 124 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W124 (stock=DEFAULT)               2162   P211W124
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=124
+| Job W16 (queue PRT211_Q, entry 106) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W124
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 121.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 121.3 END CASE W16 passed
+# 122 FORM_CASE W17 P211W125 D 125 T "a form of 125 columns"
+# 122.1 CASE W17 "a form of 125 columns"
+# 122.2 DCL "@PRT211 CASE W17 P211W125 D 125 T" TIMEOUT 300
+# 122.2.1 TYPE "@PRT211 CASE W17 P211W125 D 125 T"
+| @PRT211 CASE W17 P211W125 D 125 T
+| <CR>== W17 form P211W125 (8 characters) kind D width 125 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W125 (stock=DEFAULT)               2163   P211W125
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=125
+| Job W17 (queue PRT211_Q, entry 108) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W125
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 122.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 122.3 END CASE W17 passed
+# 123 FORM_CASE W18 P211W126 D 126 T "a form of 126 columns"
+# 123.1 CASE W18 "a form of 126 columns"
+# 123.2 DCL "@PRT211 CASE W18 P211W126 D 126 T" TIMEOUT 300
+# 123.2.1 TYPE "@PRT211 CASE W18 P211W126 D 126 T"
+| @PRT211 CASE W18 P211W126 D 126 T
+| <CR>== W18 form P211W126 (8 characters) kind D width 126 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W126 (stock=DEFAULT)               2164   P211W126
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=126
+| Job W18 (queue PRT211_Q, entry 110) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W126
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 123.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 123.3 END CASE W18 passed
+# 124 FORM_CASE W19 P211W127 D 127 T "a form of 127 columns"
+# 124.1 CASE W19 "a form of 127 columns"
+# 124.2 DCL "@PRT211 CASE W19 P211W127 D 127 T" TIMEOUT 300
+# 124.2.1 TYPE "@PRT211 CASE W19 P211W127 D 127 T"
+| @PRT211 CASE W19 P211W127 D 127 T
+| <CR>== W19 form P211W127 (8 characters) kind D width 127 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W127 (stock=DEFAULT)               2165   P211W127
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=127
+| Job W19 (queue PRT211_Q, entry 112) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W127
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 124.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 124.3 END CASE W19 passed
+# 125 FORM_CASE W20 P211W128 D 128 T "a form of 128 columns"
+# 125.1 CASE W20 "a form of 128 columns"
+# 125.2 DCL "@PRT211 CASE W20 P211W128 D 128 T" TIMEOUT 300
+# 125.2.1 TYPE "@PRT211 CASE W20 P211W128 D 128 T"
+| @PRT211 CASE W20 P211W128 D 128 T
+| <CR>== W20 form P211W128 (8 characters) kind D width 128 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W128 (stock=DEFAULT)               2166   P211W128
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=128
+| Job W20 (queue PRT211_Q, entry 114) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W128
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 125.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 125.3 END CASE W20 passed
+# 126 FORM_CASE W21 P211W129 D 129 T "a form of 129 columns"
+# 126.1 CASE W21 "a form of 129 columns"
+# 126.2 DCL "@PRT211 CASE W21 P211W129 D 129 T" TIMEOUT 300
+# 126.2.1 TYPE "@PRT211 CASE W21 P211W129 D 129 T"
+| @PRT211 CASE W21 P211W129 D 129 T
+| <CR>== W21 form P211W129 (8 characters) kind D width 129 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W129 (stock=DEFAULT)               2167   P211W129
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=129
+| Job W21 (queue PRT211_Q, entry 116) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W129
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 126.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 126.3 END CASE W21 passed
+# 127 FORM_CASE W22 P211W130 D 130 T "a form of 130 columns"
+# 127.1 CASE W22 "a form of 130 columns"
+# 127.2 DCL "@PRT211 CASE W22 P211W130 D 130 T" TIMEOUT 300
+# 127.2.1 TYPE "@PRT211 CASE W22 P211W130 D 130 T"
+| @PRT211 CASE W22 P211W130 D 130 T
+| <CR>== W22 form P211W130 (8 characters) kind D width 130 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W130 (stock=DEFAULT)               2168   P211W130
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=130
+| Job W22 (queue PRT211_Q, entry 118) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W130
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 127.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 127.3 END CASE W22 passed
+# 128 FORM_CASE W23 P211W131 D 131 T "a form of 131 columns"
+# 128.1 CASE W23 "a form of 131 columns"
+# 128.2 DCL "@PRT211 CASE W23 P211W131 D 131 T" TIMEOUT 300
+# 128.2.1 TYPE "@PRT211 CASE W23 P211W131 D 131 T"
+| @PRT211 CASE W23 P211W131 D 131 T
+| <CR>== W23 form P211W131 (8 characters) kind D width 131 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W131 (stock=DEFAULT)               2169   P211W131
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=131
+| Job W23 (queue PRT211_Q, entry 120) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W131
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 128.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 128.3 END CASE W23 passed
+# 129 FORM_CASE W24 P211W132 D 132 T "a form of 132 columns"
+# 129.1 CASE W24 "a form of 132 columns"
+# 129.2 DCL "@PRT211 CASE W24 P211W132 D 132 T" TIMEOUT 300
+# 129.2.1 TYPE "@PRT211 CASE W24 P211W132 D 132 T"
+| @PRT211 CASE W24 P211W132 D 132 T
+| <CR>== W24 form P211W132 (8 characters) kind D width 132 job T
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211W132 (stock=DEFAULT)               2170   P211W132
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job W24 (queue PRT211_Q, entry 122) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211W132
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 129.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 129.3 END CASE W24 passed
+# 134 FORM_CASE B01 P211B D 132 FT "a form name of 5 characters at 132 columns, the default margin"
+# 134.1 CASE B01 "a form name of 5 characters at 132 columns, the default margin"
+# 134.2 DCL "@PRT211 CASE B01 P211B D 132 FT" TIMEOUT 300
+# 134.2.1 TYPE "@PRT211 CASE B01 P211B D 132 FT"
+| @PRT211 CASE B01 P211B D 132 FT
+| <CR>== B01 form P211B (5 characters) kind D width 132 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211B (stock=DEFAULT)                  2171   P211B
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job B01 (queue PRT211_Q, entry 124) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211B
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 134.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 134.3 END CASE B01 passed
+# 135 FORM_CASE B02 P211BA D 132 FT "a form name of 6 characters at 132 columns, the default margin"
+# 135.1 CASE B02 "a form name of 6 characters at 132 columns, the default margin"
+# 135.2 DCL "@PRT211 CASE B02 P211BA D 132 FT" TIMEOUT 300
+# 135.2.1 TYPE "@PRT211 CASE B02 P211BA D 132 FT"
+| @PRT211 CASE B02 P211BA D 132 FT
+| <CR>== B02 form P211BA (6 characters) kind D width 132 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211BA (stock=DEFAULT)                 2172   P211BA
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job B02 (queue PRT211_Q, entry 126) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211BA
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 135.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 135.3 END CASE B02 passed
+# 136 FORM_CASE B03 P211BAB D 132 FT "a form name of 7 characters at 132 columns, the default margin"
+# 136.1 CASE B03 "a form name of 7 characters at 132 columns, the default margin"
+# 136.2 DCL "@PRT211 CASE B03 P211BAB D 132 FT" TIMEOUT 300
+# 136.2.1 TYPE "@PRT211 CASE B03 P211BAB D 132 FT"
+| @PRT211 CASE B03 P211BAB D 132 FT
+| <CR>== B03 form P211BAB (7 characters) kind D width 132 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211BAB (stock=DEFAULT)                2173   P211BAB
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job B03 (queue PRT211_Q, entry 128) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211BAB
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 136.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 136.3 END CASE B03 passed
+# 137 FORM_CASE B04 P211BABC D 132 FT "a form name of 8 characters at 132 columns, the default margin"
+# 137.1 CASE B04 "a form name of 8 characters at 132 columns, the default margin"
+# 137.2 DCL "@PRT211 CASE B04 P211BABC D 132 FT" TIMEOUT 300
+# 137.2.1 TYPE "@PRT211 CASE B04 P211BABC D 132 FT"
+| @PRT211 CASE B04 P211BABC D 132 FT
+| <CR>== B04 form P211BABC (8 characters) kind D width 132 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211BABC (stock=DEFAULT)               2174   P211BABC
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job B04 (queue PRT211_Q, entry 130) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211BABC
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 137.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 137.3 END CASE B04 passed
+# 138 FORM_CASE B05 P211BABCD D 132 FT "a form name of 9 characters at 132 columns, the default margin"
+# 138.1 CASE B05 "a form name of 9 characters at 132 columns, the default margin"
+# 138.2 DCL "@PRT211 CASE B05 P211BABCD D 132 FT" TIMEOUT 300
+# 138.2.1 TYPE "@PRT211 CASE B05 P211BABCD D 132 FT"
+| @PRT211 CASE B05 P211BABCD D 132 FT
+| <CR>== B05 form P211BABCD (9 characters) kind D width 132 job FT
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211BABCD (stock=DEFAULT)              2175   P211BABCD
+|     /LENGTH=66 /MARGIN=(BOTTOM=6) /STOCK=DEFAULT /TRUNCATE /WIDTH=132
+| Job B05 (queue PRT211_Q, entry 132) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211BABCD
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 138.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 138.3 END CASE B05 passed
+# 141 FORM_CASE L01 P211L040 M 40 L "a long list at 40 columns"
+# 141.1 CASE L01 "a long list at 40 columns"
+# 141.2 DCL "@PRT211 CASE L01 P211L040 M 40 L" TIMEOUT 300
+# 141.2.1 TYPE "@PRT211 CASE L01 P211L040 M 40 L"
+| @PRT211 CASE L01 P211L040 M 40 L
+| <CR>== L01 form P211L040 (8 characters) kind M width 40 job L
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211L040 (stock=DEFAULT)               2176   P211L040
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=40<SP>
+| <CR>    /WRAP
+| Job L01 (queue PRT211_Q, entry 134) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211L040
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 141.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 141.3 END CASE L01 passed
+# 142 FORM_CASE L02 P211L060 M 60 L "a long list at 60 columns"
+# 142.1 CASE L02 "a long list at 60 columns"
+# 142.2 DCL "@PRT211 CASE L02 P211L060 M 60 L" TIMEOUT 300
+# 142.2.1 TYPE "@PRT211 CASE L02 P211L060 M 60 L"
+| @PRT211 CASE L02 P211L060 M 60 L
+| <CR>== L02 form P211L060 (8 characters) kind M width 60 job L
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211L060 (stock=DEFAULT)               2177   P211L060
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=60<SP>
+| <CR>    /WRAP
+| Job L02 (queue PRT211_Q, entry 136) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211L060
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 142.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 142.3 END CASE L02 passed
+# 143 FORM_CASE L03 P211L080 M 80 L "a long list at 80 columns"
+# 143.1 CASE L03 "a long list at 80 columns"
+# 143.2 DCL "@PRT211 CASE L03 P211L080 M 80 L" TIMEOUT 300
+# 143.2.1 TYPE "@PRT211 CASE L03 P211L080 M 80 L"
+| @PRT211 CASE L03 P211L080 M 80 L
+| <CR>== L03 form P211L080 (8 characters) kind M width 80 job L
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211L080 (stock=DEFAULT)               2178   P211L080
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=80<SP>
+| <CR>    /WRAP
+| Job L03 (queue PRT211_Q, entry 138) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211L080
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 143.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 143.3 END CASE L03 passed
+# 144 FORM_CASE L04 P211L100 M 100 L "a long list at 100 columns"
+# 144.1 CASE L04 "a long list at 100 columns"
+# 144.2 DCL "@PRT211 CASE L04 P211L100 M 100 L" TIMEOUT 300
+# 144.2.1 TYPE "@PRT211 CASE L04 P211L100 M 100 L"
+| @PRT211 CASE L04 P211L100 M 100 L
+| <CR>== L04 form P211L100 (8 characters) kind M width 100 job L
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211L100 (stock=DEFAULT)               2179   P211L100
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=100
+| <CR>    /WRAP
+| Job L04 (queue PRT211_Q, entry 140) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211L100
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 144.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 144.3 END CASE L04 passed
+# 145 FORM_CASE L05 P211L132 M 132 L "a long list at 132 columns"
+# 145.1 CASE L05 "a long list at 132 columns"
+# 145.2 DCL "@PRT211 CASE L05 P211L132 M 132 L" TIMEOUT 300
+# 145.2.1 TYPE "@PRT211 CASE L05 P211L132 M 132 L"
+| @PRT211 CASE L05 P211L132 M 132 L
+| <CR>== L05 form P211L132 (8 characters) kind M width 132 job L
+| Form name                            Number   Description
+| ---------                            ------   -----------
+| P211L132 (stock=DEFAULT)               2180   P211L132
+|     /LENGTH=20 /MARGIN=(TOP=1,BOTTOM=2,LEFT=3,RIGHT=4) /STOCK=DEFAULT /WIDTH=132
+| <CR>    /WRAP
+| Job L05 (queue PRT211_Q, entry 142) started on PRT211_Q
+|   $STATUS == "%X10000001"
+| %DELETE-E-NOTDELETED, error deleting P211L132
+| -JBC-E-REFERENCED, existing references prevent deletion
+: <CR><NUL>$<SP>
+# 145.2.2 SYNC "<NUL>$ " TIMEOUT 300
+# 145.3 END CASE L05 passed
+# 147 CASE Z99 "what is left: the queue's jobs and the forms"
+# 148 DCL "SHOW QUEUE/FULL/ALL PRT211_Q"
+# 148.1 TYPE "SHOW QUEUE/FULL/ALL PRT211_Q"
+| SHOW QUEUE/FULL/ALL PRT211_Q
+| <CR>Printer queue PRT211_Q, idle, on SIMVAX::LPA0:, mounted form P211L132
+|  (stock=DEFAULT)
+|   /BASE_PRIORITY=4 /DEFAULT=(FEED,FORM=DEFAULT) /OWNER=[SYSTEM]<SP>
+|   /PROTECTION=(S:M,O:D,G:R,W:S)
+: <CR><NUL>$<SP>
+# 148.2 SYNC "<NUL>$ " TIMEOUT 60
+# 149 DCL "SHOW QUEUE/FORM"
+# 149.1 TYPE "SHOW QUEUE/FORM"
+| SHOW QUEUE/FORM
+| <CR>Form name                            Number   Description
+| ---------                            ------   -----------
+| DEFAULT                                   0   System-defined default
+| P211B (stock=DEFAULT)                  2171   P211B
+| P211BA (stock=DEFAULT)                 2172   P211BA
+| P211BAB (stock=DEFAULT)                2173   P211BAB
+| P211BABC (stock=DEFAULT)               2174   P211BABC
+| P211BABCD (stock=DEFAULT)              2175   P211BABCD
+| P211E (stock=DEFAULT)                  2135   P211E
+| P211EA (stock=DEFAULT)                 2136   P211EA
+| P211EAB (stock=DEFAULT)                2137   P211EAB
+| P211EABC (stock=DEFAULT)               2138   P211EABC
+| P211EABCD (stock=DEFAULT)              2139   P211EABCD
+| P211EABCDE (stock=DEFAULT)             2140   P211EABCDE
+| P211EABCDEF (stock=DEFAULT)            2141   P211EABCDEF
+| P211EABCDEFG (stock=DEFAULT)           2142   P211EABCDEFG
+| P211EABCDEFGH (stock=DEFAULT)          2143   P211EABCDEFGH
+| P211EABCDEFGHI (stock=DEFAULT)         2144   P211EABCDEFGHI
+| P211EABCDEFGHIJ (stock=DEFAULT)        2145   P211EABCDEFGHIJ
+| P211EABCDEFGHIJK (stock=DEFAULT)
+|                                        2146   P211EABCDEFGHIJK
+| P211L040 (stock=DEFAULT)               2176   P211L040
+| P211L060 (stock=DEFAULT)               2177   P211L060
+| P211L080 (stock=DEFAULT)               2178   P211L080
+| P211L100 (stock=DEFAULT)               2179   P211L100
+| P211L132 (stock=DEFAULT)               2180   P211L132
+| P211M (stock=DEFAULT)                  2123   P211M
+| P211MA (stock=DEFAULT)                 2124   P211MA
+| P211MAB (stock=DEFAULT)                2125   P211MAB
+| P211MABC (stock=DEFAULT)               2126   P211MABC
+| P211MABCD (stock=DEFAULT)              2127   P211MABCD
+| P211MABCDE (stock=DEFAULT)             2128   P211MABCDE
+| P211MABCDEF (stock=DEFAULT)            2129   P211MABCDEF
+| P211MABCDEFG (stock=DEFAULT)           2130   P211MABCDEFG
+| P211MABCDEFGH (stock=DEFAULT)          2131   P211MABCDEFGH
+| P211MABCDEFGHI (stock=DEFAULT)         2132   P211MABCDEFGHI
+| P211MABCDEFGHIJ (stock=DEFAULT)        2133   P211MABCDEFGHIJ
+| P211MABCDEFGHIJK (stock=DEFAULT)
+|                                        2134   P211MABCDEFGHIJK
+| P211N (stock=DEFAULT)                  2111   P211N
+| P211NA (stock=DEFAULT)                 2112   P211NA
+| P211NAB (stock=DEFAULT)                2113   P211NAB
+| P211NABC (stock=DEFAULT)               2114   P211NABC
+| P211NABCD (stock=DEFAULT)              2115   P211NABCD
+| P211NABCDE (stock=DEFAULT)             2116   P211NABCDE
+| P211NABCDEF (stock=DEFAULT)            2117   P211NABCDEF
+| P211NABCDEFG (stock=DEFAULT)           2118   P211NABCDEFG
+| P211NABCDEFGH (stock=DEFAULT)          2119   P211NABCDEFGH
+| P211NABCDEFGHI (stock=DEFAULT)         2120   P211NABCDEFGHI
+| P211NABCDEFGHIJ (stock=DEFAULT)        2121   P211NABCDEFGHIJ
+| P211NABCDEFGHIJK (stock=DEFAULT)
+|                                        2122   P211NABCDEFGHIJK
+| P211S0 (stock=DEFAULT)                 2110   P211S0
+| P211W040 (stock=DEFAULT)               2147   P211W040
+| P211W045 (stock=DEFAULT)               2148   P211W045
+| P211W050 (stock=DEFAULT)               2149   P211W050
+| P211W055 (stock=DEFAULT)               2150   P211W055
+| P211W059 (stock=DEFAULT)               2151   P211W059
+| P211W060 (stock=DEFAULT)               2152   P211W060
+| P211W061 (stock=DEFAULT)               2153   P211W061
+| P211W065 (stock=DEFAULT)               2154   P211W065
+| P211W070 (stock=DEFAULT)               2155   P211W070
+| P211W075 (stock=DEFAULT)               2156   P211W075
+| P211W080 (stock=DEFAULT)               2157   P211W080
+| P211W090 (stock=DEFAULT)               2158   P211W090
+| P211W100 (stock=DEFAULT)               2159   P211W100
+| P211W110 (stock=DEFAULT)               2160   P211W110
+| P211W120 (stock=DEFAULT)               2161   P211W120
+| P211W124 (stock=DEFAULT)               2162   P211W124
+| P211W125 (stock=DEFAULT)               2163   P211W125
+| P211W126 (stock=DEFAULT)               2164   P211W126
+| P211W127 (stock=DEFAULT)               2165   P211W127
+| P211W128 (stock=DEFAULT)               2166   P211W128
+| P211W129 (stock=DEFAULT)               2167   P211W129
+| P211W130 (stock=DEFAULT)               2168   P211W130
+| P211W131 (stock=DEFAULT)               2169   P211W131
+| P211W132 (stock=DEFAULT)               2170   P211W132
+: <CR><NUL>$<SP>
+# 149.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 END CASE Z99 passed
+# 28 CLEANUP
+# 29 DCL "@PRT211 END" TIMEOUT 300
+# 29.1 TYPE "@PRT211 END"
+| @PRT211 END
+| <CR>  deleted queue PRT211_Q
+|   deleted form P211B
+|   deleted form P211BA
+|   deleted form P211BAB
+|   deleted form P211BABC
+|   deleted form P211BABCD
+|   deleted form P211E
+|   deleted form P211EA
+|   deleted form P211EAB
+|   deleted form P211EABC
+|   deleted form P211EABCD
+|   deleted form P211EABCDE
+|   deleted form P211EABCDEF
+|   deleted form P211EABCDEFG
+|   deleted form P211EABCDEFGH
+|   deleted form P211EABCDEFGHI
+|   deleted form P211EABCDEFGHIJ
+|   deleted form P211EABCDEFGHIJK
+|   deleted form P211L040
+|   deleted form P211L060
+|   deleted form P211L080
+|   deleted form P211L100
+|   deleted form P211L132
+|   deleted form P211M
+|   deleted form P211MA
+|   deleted form P211MAB
+|   deleted form P211MABC
+|   deleted form P211MABCD
+|   deleted form P211MABCDE
+|   deleted form P211MABCDEF
+|   deleted form P211MABCDEFG
+|   deleted form P211MABCDEFGH
+|   deleted form P211MABCDEFGHI
+|   deleted form P211MABCDEFGHIJ
+|   deleted form P211MABCDEFGHIJK
+|   deleted form P211N
+|   deleted form P211NA
+|   deleted form P211NAB
+|   deleted form P211NABC
+|   deleted form P211NABCD
+|   deleted form P211NABCDE
+|   deleted form P211NABCDEF
+|   deleted form P211NABCDEFG
+|   deleted form P211NABCDEFGH
+|   deleted form P211NABCDEFGHI
+|   deleted form P211NABCDEFGHIJ
+|   deleted form P211NABCDEFGHIJK
+|   deleted form P211S0
+|   deleted form P211W040
+|   deleted form P211W045
+|   deleted form P211W050
+|   deleted form P211W055
+|   deleted form P211W059
+|   deleted form P211W060
+|   deleted form P211W061
+|   deleted form P211W065
+|   deleted form P211W070
+|   deleted form P211W075
+|   deleted form P211W080
+|   deleted form P211W090
+|   deleted form P211W100
+|   deleted form P211W110
+|   deleted form P211W120
+|   deleted form P211W124
+|   deleted form P211W125
+|   deleted form P211W126
+|   deleted form P211W127
+|   deleted form P211W128
+|   deleted form P211W129
+|   deleted form P211W130
+|   deleted form P211W131
+|   deleted form P211W132
+| PRT211 END done
+: <CR><NUL>$<SP>
+# 29.2 SYNC "<NUL>$ " TIMEOUT 300
+# 30 PRINTER_UNLOAD
+# 30.1 KEY CTRL/E
+|
+| Simulation stopped, PC: 80590F47 (BBC #3,26C(R3),80590F9B)
+: sim><SP>
+# 30.2 WAIT "sim> " TIMEOUT 30
+# 30.3 TYPE "DETACH LPT"
+| DETACH LPT
+: sim><SP>
+# 30.4 WAIT "sim> " TIMEOUT 30
+# 30.5 TYPE "CONTINUE"
+| CONTINUE
+# 30.6 SYNC QUIET 1
+# 31 END CLEANUP
+# prt211.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# prt211.probe:6 PROBE_DONE
+# prt211.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# prt211.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# prt211.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# prt211.probe:6.2.2 WHEN "<NUL>$ "
+# prt211.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# prt211.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# prt211.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# prt211.probe:6.4.2 WHEN "<NUL>$ "
+# prt211.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# prt211.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# prt211.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# prt211.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# prt211.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# prt211.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   10:20:22<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:20:29.29  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               29-DEC-2026 10:20:29.29
+| PID:                      00000211       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 10:20:29.39  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use con
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| sole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/prt211/prt211.probe ended, 0 failures
+# 72 cases: 72 passed

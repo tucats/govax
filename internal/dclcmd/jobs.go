@@ -851,16 +851,20 @@ var queueKindWords = map[jobqueue.QueueKind]string{
 }
 
 // writeWrapped writes head and items, a blank between each, wrapped at
-// showQueueWidth with a blank left at a wrapped line's end and the next
-// line indented indent, as VMS 7.1 wrapped SHOW ENTRY/FULL's options (the
-// batch probe's case 140; a print job's file line indented 13, Phase
-// 161's J84).
+// the display's width (showQueueWidth) with a blank left at a wrapped
+// line's end and the next line indented indent, as VMS 7.1 wrapped SHOW
+// ENTRY/FULL's options (the batch probe's case 140; a print job's file
+// line indented 13, Phase 161's J84). A wrapped line that fills the width
+// has no blank after it: SHOW QUEUE/FORM/FULL's line of 80 columns ended
+// at its last character, and its line of 79 with the blank
+// (testdata/prt211).
 func (c *Context) writeWrapped(head string, items []string, indent int) {
+	width := c.showQueueWidth()
 	line := head
 
 	for _, item := range items {
-		if len(line)+1+len(item) > showQueueWidth {
-			c.Printf("%s \n", line)
+		if len(line)+1+len(item) > width {
+			c.Printf("%s\n", withinWidth(line+" ", width))
 			line = strings.Repeat(" ", indent) + item
 
 			continue
@@ -870,6 +874,16 @@ func (c *Context) writeWrapped(head string, items []string, indent int) {
 	}
 
 	c.Printf("%s\n", line)
+}
+
+// withinWidth is a wrapped line without the blank at its end that the
+// width has no column for.
+func withinWidth(line string, width int) string {
+	if len(line) > width && strings.HasSuffix(line, " ") {
+		return line[:len(line)-1]
+	}
+
+	return line
 }
 
 // jobOptions are a job's options as SHOW ENTRY/FULL lists them after its

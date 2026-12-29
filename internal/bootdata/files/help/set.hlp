@@ -1807,7 +1807,9 @@
       /FORM_MOUNTED=form
 
    The form mounted on a printer queue's printer, DEFAULT unless you
-   specify another.  A job for a form of another stock waits.
+   specify another.  A job for a form of another stock waits.  A job
+   for another form of the same stock prints, and its form becomes the
+   mounted form.
 
 /JOB_LIMIT
 

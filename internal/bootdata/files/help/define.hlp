@@ -367,7 +367,9 @@
    Defines a form for printer queues: the page that a job prints on, its
    length, width, and margins, and the paper stock it needs.  A queue
    mounts one form (/FORM_MOUNTED), and a job for a form of another
-   stock waits.  Every system has the form DEFAULT, number 0.
+   stock waits.  A job for another form of the same stock prints, and
+   its form becomes the mounted form of the queue.  Every system has
+   the form DEFAULT, number 0.
    DEFINE/FORM of a form that exists with the same number changes it.
    DEFINE/FORM requires the OPER privilege (%JBC-E-NOOPER), and the
    queue manager must be running.

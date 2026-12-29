@@ -250,10 +250,22 @@ func (c *Context) ShowForms(name string, full bool) error {
 			c.Printf("\n")
 		}
 
-		c.Printf("%-37s%6d   %s\n", formTitle(f), f.Number, f.Description)
+		// A title longer than a form's name may be has a line of its
+		// own, and the number and description follow under their
+		// headings: a name of 16 characters with its stock, 32 in all,
+		// did at VMS 7.1 (testdata/prt211's N12, M12, and E12).
+		title := formTitle(f)
+		if len(title) > jobqueue.MaxFormName {
+			c.Printf("%s\n", title)
+
+			title = ""
+		}
+
+		c.Printf("%-37s%6d   %s\n", title, f.Number, f.Description)
 
 		if full {
-			c.Printf("    %s\n", formAttributes(f))
+			attributes := formAttributes(f)
+			c.writeWrapped("    "+attributes[0], attributes[1:], 4)
 		}
 	}
 
@@ -272,10 +284,13 @@ func formTitle(f jobqueue.Form) string {
 	return f.Name + " (stock=" + f.Stock + ")"
 }
 
-// formAttributes is SHOW QUEUE/FORM/FULL's line of a form's attributes,
-// in VMS 7.1's order: /LENGTH, /MARGIN (only the margins not 0),
-// /SHEET_FEED, /STOCK, /TRUNCATE, /WIDTH, /WRAP.
-func formAttributes(f jobqueue.Form) string {
+// formAttributes are a form's attributes as SHOW QUEUE/FORM/FULL lists
+// them, in VMS 7.1's order: /LENGTH, /MARGIN (only the margins not 0),
+// /SHEET_FEED, /STOCK, /TRUNCATE, /WIDTH, /WRAP. The display indents them
+// four columns and wraps them as SHOW ENTRY/FULL wraps a job's options: a
+// form with four margins and /WRAP has /WRAP on a second line
+// (testdata/prt211's N, E, and L cases).
+func formAttributes(f jobqueue.Form) []string {
 	parts := []string{fmt.Sprintf("/LENGTH=%d", f.Length)}
 
 	var margins []string
@@ -309,5 +324,5 @@ func formAttributes(f jobqueue.Form) string {
 		parts = append(parts, "/WRAP")
 	}
 
-	return strings.Join(parts, " ")
+	return parts
 }

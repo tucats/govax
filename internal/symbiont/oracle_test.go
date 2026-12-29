@@ -196,6 +196,12 @@ func (o *oracleState) jobFor(name string, entry int, names []string) Job {
 			info.Name = "_SIMVAX$DUA1:[PRT161SCR]" + n + ";1"
 		}
 
+		// A heading's time is the file's. The probe's files were made the
+		// day of its run, and the comparison masks the hour and minute.
+		if info.Revised.IsZero() {
+			info.Revised = o.when
+		}
+
 		f := File{Control: pf.control, Info: info, NameType: n + ";1", Copies: 1}
 		f.Open = func() (Reader, error) {
 			if pf.missing != nil {
@@ -485,8 +491,7 @@ func TestSymbiontFirstRun(t *testing.T) {
 		{id: "P61", job: none, files: []string{"PRT161W.TXT"}},
 		{id: "P62", job: file(func(f *File) { f.Header, f.FirstPage, f.LastPage = true, 1, 3 }),
 			files: []string{"PRT161P.TXT"}},
-		{id: "P63", job: one(func(j *Job) { j.Flag, j.Trailer = PagesAll, PagesAll }), files: []string{"PRT161S.TXT"},
-			skip: true},
+		{id: "P63", job: one(func(j *Job) { j.Flag, j.Trailer = PagesAll, PagesAll }), files: []string{"PRT161S.TXT"}},
 		{id: "P64", job: none, files: []string{"PRT161F.DAT"}},
 		{restart: true, setup: form(formT)},
 		{id: "P66", job: none, files: []string{"PRT161W.TXT"}},

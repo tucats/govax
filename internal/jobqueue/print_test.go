@@ -916,3 +916,62 @@ func TestRouteGeneric(t *testing.T) {
 		t.Errorf("stopped: %v; FOUR in %s", moved, four.Queue)
 	}
 }
+
+// TestJobFormMounted holds the queue to VMS 7.1's rule for a job on
+// another form of the mounted form's stock (testdata/prt211): when the
+// job starts, its form is the queue's mounted form, so the form can't be
+// deleted until a job on another form has started.
+func TestJobFormMounted(t *testing.T) {
+	d := withPrinter(t)
+	_, _ = d.DefineForm("P211N", 2111, func(f *Form) { f.Stock = "DEFAULT"; f.Width = 60 })
+	_, _ = d.DefineForm("OTHER", 2112, func(f *Form) { f.Stock = "PAPER2" })
+
+	q := d.Queue("PRT161_A")
+
+	run := func(name, form string) {
+		t.Helper()
+
+		j := printJob(name, "PRT161_A", 1)
+		j.Form = form
+		submit(t, d, j, false)
+
+		if _, err := d.StartJob(j.Entry, t0); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		d.Finish(j.Entry, 1, t0)
+	}
+
+	run("ON_N", "P211N")
+
+	if q.Form != "P211N" {
+		t.Errorf("after a job on P211N the mounted form is %q", q.Form)
+	}
+
+	if err := d.DeleteForm("P211N"); !refusedWith(err, "JBC$_REFERENCED") {
+		t.Errorf("DELETE/FORM of the mounted form: %v, want JBC$_REFERENCED", err)
+	}
+
+	run("ON_DEFAULT", "DEFAULT")
+
+	if q.Form != "DEFAULT" {
+		t.Errorf("after a job on DEFAULT the mounted form is %q", q.Form)
+	}
+
+	if err := d.DeleteForm("P211N"); err != nil {
+		t.Errorf("DELETE/FORM once another form is mounted: %v", err)
+	}
+
+	// A job on a form of another stock doesn't start, and mounts nothing.
+	other := printJob("ON_OTHER", "PRT161_A", 1)
+	other.Form = "OTHER"
+	submit(t, d, other, false)
+
+	if next := d.NextJob("PRT161_A"); next != nil {
+		t.Errorf("a job of another stock would start: %v", next.Name)
+	}
+
+	if q.Form != "DEFAULT" {
+		t.Errorf("a waiting job changed the mounted form to %q", q.Form)
+	}
+}

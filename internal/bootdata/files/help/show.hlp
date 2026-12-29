@@ -579,8 +579,12 @@
 
    Displays queues.  For each queue, it displays its kind, name, state
    (stopped, idle, available, busy, paused, or stopping), node, a
-   printer queue's printer and mounted form, and the description, and your jobs in the queue (with /ALL_JOBS, the jobs of
-   every user).  The queue manager must have been started.
+   printer queue's printer and mounted form, and the description, and
+   your jobs in the queue (with /ALL_JOBS, the jobs of every user).  The
+   queue manager must have been started.
+
+   The display wraps its lines at the width of the terminal.  A display
+   that goes to a file or a log wraps at 132 columns.
 
    Format
 
@@ -637,9 +641,10 @@
 
    Displays the forms that DEFINE/FORM defined, and DEFAULT, each with
    its number and description, in order of name.  A form whose stock
-   has another name shows it ("PRT161_F (stock=PAPER)").  /FULL adds the
-   attributes of each form.  The wildcards * and % are allowed in the
-   name.  No form of the name is %JBC-E-NOSUCHFORM.
+   has another name shows it ("PRT161_F (stock=PAPER)").  A name too
+   long for its column, with its stock, is on a line of its own.  /FULL
+   adds the attributes of each form.  The wildcards * and % are allowed
+   in the name.  No form of the name is %JBC-E-NOSUCHFORM.
 
 /FULL
 
@@ -667,7 +672,8 @@
 
    1.$ SHOW QUEUE/FULL SYS$BATCH
      Batch queue SYS$BATCH, idle, on GOVAX::
-       /BASE_PRIORITY=4 /JOB_LIMIT=1 /OWNER=[SYSTEM] /PROTECTION=(S:M,O:D,G:R,W:S)
+       /BASE_PRIORITY=4 /JOB_LIMIT=1 /OWNER=[SYSTEM]
+       /PROTECTION=(S:M,O:D,G:R,W:S)
 
 2 QUOTA
 

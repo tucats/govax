@@ -1713,7 +1713,7 @@ line its default (Decisions 4 and 8).
   M13 to M15 and M30 to M38 (the lower-case printer), every marker job
   and queue restart with them, each case's bytes held to `prt161.lpt`'s
   and `prt161b.lpt`'s but the minutes in the pages' times; P63 and P71
-  are skipped (DEVIATIONS.md); `TestHostFile` the host layer.
+  are skipped (DEVIATIONS.md; *P63 resolved in Phase 211*); `TestHostFile` the host layer.
   Unconfirmed (DEVIATIONS.md): a file with no carriage control printed
   as a carriage-return file; flag and trailer pages once per file of
   each /JOB_COUNT copy, job pages once around them; the burst bars'
@@ -1987,7 +1987,8 @@ The phase is done (2026-12-09). Left for later:
 - **PLIGRTL's default PAGESIZE** is a fixed 60; VMS's is SYS$LP_LINES
   less six (Phase 128's A.3), as the listings now are (subtask 18).
 - DEVIATIONS.md's Phase 161 entry: J74's expression rule, P63's
-  Qualifiers line, and the unconfirmed choices.
+  Qualifiers line, and the unconfirmed choices. *(J74 and P63 resolved
+  in Phase 211.)*
 
 ### The author's hands-on checklist
 

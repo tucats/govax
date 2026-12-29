@@ -4062,12 +4062,40 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     and moved `/WIDTH=132` whole to the next line, though it would have fitted. One case can't tell
     which rule makes both; a rule made to fit it would be a guess. A probe that prints trailer pages
     on forms of several widths is in Phase 211's held list.)*
+    *(P63 resolved in Phase 211, subtask 18b, by `testdata/prt211`: 71 jobs on forms of 40 to 132
+    columns. VMS's symbiont fills the Qualifiers lines, and the file's and the job's paragraphs, by
+    one rule (`wrapWords`): it breaks the text at blanks with every line shorter than the width, and
+    if that takes more lines than the text's length needs at the full width, it cuts the text every
+    width columns in place of it. The Qualifiers text has two blanks after the qualifiers that fit
+    in the first line's columns but two (`qualifierLines`). P63 is no longer skipped, and
+    `TestSymbiontPrt211` holds the symbiont to every one of the 71 jobs' bytes. The run showed more
+    of the pages than their paragraphs, all of it done:
+    a page is the fewest of the form's pages that hold its fixed parts, and its block letters and
+    Qualifiers lines are there only with room, so a 20-line form's trailer page has the user's name
+    and no Qualifiers lines at 80 columns and the reverse at 60; on a short flag page the file's name
+    is in letters of the ordinary size; a border's middle line has the banner written over it, and
+    a narrow form has the banner without its blanks, then cut, then VMS's shorter one
+    (`Printer.ShortBanner`); "END OF FILE" is "EOF" below 132 columns, with the border's pieces cut
+    to fit; a trailer page's file name is cut where its name, type, and version don't fit.
+    Unconfirmed, with what govax chose: the count that a longer file name is cut to (twice the
+    double-size letters that the form holds, which gives the five widths seen); the double-size name
+    on a flag page narrower than 132 columns (left out when too wide); where the shorter banner
+    begins (51 to 54 columns) and whether the blanks go one at a time (57, 58); a page's length on
+    forms of other than 17 and 60 lines; that "END OF JOB" goes by 132 columns too; the job pages'
+    fitting, which is as it was.)*
   - **Unconfirmed choices in the symbiont**: a file with no carriage control printed as a
     carriage-return file; flag and trailer pages once per file of each `/JOB_COUNT` copy,
     the job's pages once around all the copies; the burst bars' count on other widths,
     `(W−22)/9` "OpenVMS"s; the end-of-job block's short form `EOJ`; the block letters C,
     G, H, Q, U, V, W, Z and the punctuation, which the probe never printed, are govax's
     own; the /HEADER line's date at column 71 when the name is shorter.
+    *(Two resolved in Phase 211, subtask 18b, by `testdata/prt211`'s L cases. The bars: two, four,
+    six, nine, and twelve "OpenVMS"s at 40, 60, 80, 100, and 132 columns, which is `(W−18)/9`
+    (`(W−19)/9` fits them too; they differ at multiples of nine). The /HEADER line: the time is the
+    file's revision time, not the job's, 17 columns with as many blanks before it as after it,
+    between the name and the page's number in the last ten columns; a line with no room for it has
+    none; a name too long is written without its device (`headingFor`). How few blanks the time may
+    have beside it, and a name too long without its device, are unconfirmed.)*
   - **Unconfirmed choices in printing** (subtask 11, `internal/corevms/printjobs.go`): the
     symbiont reads and lays out a whole job when it starts, so STOP/QUEUE/ABORT, /REQUEUE,
     DELETE/ENTRY, and /RESET never find it between two records of a file, and the host
@@ -4120,8 +4148,24 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (unconfirmed); $SNDJBC's `SJC$_LOG_QUEUE` on an existing job (SET ENTRY's) isn't
     checked (unconfirmed). A log whose print queue went away, or SYS$PRINT that isn't
     there or doesn't print, is kept unless `/NOKEEP` (unconfirmed).
-- **Status**: open: P63's Qualifiers line (a probe of Phase 211's held
-  list). J74's expression rule was resolved in Phase 211. The Go utilities' /OUTPUT to a printer was done in Phase 211. The rest are unconfirmed.
+  - **A job's form becomes the mounted form** *(found and resolved in Phase 211, subtask 18b)*:
+    `testdata/prt211` printed each job on a form of its own with DEFAULT's stock, on a queue with
+    DEFAULT mounted. VMS 7.1 then showed the job's form as the queue's mounted form ("mounted form
+    P211L132 (stock=DEFAULT)"), and refused DELETE/FORM of the form, JBC$_REFERENCED, in every one
+    of 71 cases. govax left DEFAULT mounted and deleted the form. A starting print job's form is
+    now its queue's mounted form (`jobqueue`'s `mountJobForm`, `TestJobFormMounted`).
+  - **The queue displays' width** *(found and resolved in Phase 211, subtask 18b)*: SHOW QUEUE and
+    SHOW ENTRY wrapped their lines at 132 columns, the width of `testdata/prt161`'s terminal.
+    `testdata/prt211` ran at 80 columns, and VMS wrapped at 80: the displays wrap at the terminal's
+    width (`showQueueWidth`; 132 for a file or a log, unconfirmed). A wrapped line that fills the
+    width has no blank after it. A queue's first line breaks at its last blank, which begins the
+    second line (" (stock=DEFAULT)"). SHOW QUEUE/FORM/FULL's attributes wrap as a job's options do,
+    indented four, and a form's title longer than 31 characters has a line of its own. Whether
+    `/PROTECTION`'s list breaks after a comma, as `/SEPARATE`'s did, is unconfirmed.
+- **Status**: open: nothing. P63's Qualifiers line, the burst bars, and the /HEADER line were
+  resolved in Phase 211 by `testdata/prt211`, with the mounted form and the displays' width that it
+  found. J74's expression rule was resolved in Phase 211. The Go utilities' /OUTPUT to a printer
+  was done in Phase 211. The rest are unconfirmed.
 
 ### [Phase 164] Disk quotas
 

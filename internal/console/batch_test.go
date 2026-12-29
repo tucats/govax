@@ -59,6 +59,10 @@ func batchSession(t *testing.T, dsk, path string, fresh bool) (*console.Console,
 		return strings.ReplaceAll(out.String(), "\r", "")
 	}
 
+	// The probe's terminal had 132 columns, and the queue displays wrap
+	// their lines at the terminal's width.
+	dispatch("SET TERMINAL/WIDTH=132")
+
 	c.QueueFile = path
 	c.RTL.System.SetQueueFile(path)
 

@@ -2,6 +2,7 @@ package jobqueue
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/tucats/govax/internal/vmsdef"
@@ -500,7 +501,28 @@ func (d *Database) StartJob(entry int, now time.Time) (*Job, error) {
 		j.File = 0
 	}
 
+	d.mountJobForm(j)
+
 	return j, nil
+}
+
+// mountJobForm makes a starting print job's form its queue's mounted
+// form. A queue runs a job whose form is of the mounted form's stock
+// (print.go's mismatch), and VMS 7.1's queue then shows the job's form
+// as mounted: after a job on P211L132, a form of DEFAULT's stock, SHOW
+// QUEUE/FULL said "mounted form P211L132 (stock=DEFAULT)", and
+// DELETE/FORM of each form that a job had just printed on was refused,
+// JBC$_REFERENCED, until a job on another form had started
+// (testdata/prt211).
+func (d *Database) mountJobForm(j *Job) {
+	q := d.Queue(j.Queue)
+	if q == nil || q.Kind != KindPrinter || j.Form == "" || strings.EqualFold(j.Form, q.Form) {
+		return
+	}
+
+	if f := d.Form(j.Form); f != nil && d.sameStock(j.Form, q.Form) {
+		q.Form = f.Name
+	}
 }
 
 // SetJobFile records that the executing job entry runs its file with
