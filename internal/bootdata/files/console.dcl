@@ -1602,6 +1602,10 @@ grammar console
         ! /CONTIGUOUS (Phase 113's probe round 2): the output in one run of
         ! blocks on a volume, or the copy fails at its open.
         qualifier   contiguous
+        ! /ALLOCATION=n: the output is made with n blocks, if the input
+        ! has fewer.
+        qualifier   allocation          -
+                    /type=$integer
         ! /[NO]CONCATENATE: several inputs to an output naming one file
         ! make one file (the default) or one each (docs/planning/PHASE-139 -
         ! file selection qualifiers.md, C.1).

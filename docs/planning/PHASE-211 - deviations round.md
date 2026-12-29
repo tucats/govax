@@ -1673,6 +1673,24 @@ if it describes an exception's new PSL, and for subtask 7.
   [Phase 153] have the marks. Unconfirmed still: PWDLOCKED's status;
   which of PWDWEAK and PWDINDIC is first; a shortest username for
   PWDWEAK; the username backwards and nothing more.
+- **2026-12-29, the third sitting: a third files probe.**
+  `testdata/fil211c` asks what `fil211b` left of its two rules, before
+  ods2 is changed to follow them. **The last block's limit:** entries
+  of seven sizes, 18 to 94 bytes, made in order (D11 to D17), whose
+  counts in a block tell a limit of 418 bytes from three quarters of a
+  block and from every limit between; three sizes made in the opposite
+  order, for the last block's split (D21 to D23); an entry that grows
+  by versions in a block that is at the limit (D31, D32); a middle
+  block emptied (D41). The procedure dumps the directory whenever its
+  end of file moves, so each split is seen as it was made. **The extent
+  cache:** files that needn't be contiguous through a cache's end, by
+  CREATE/FDL (W03) and by COPY (W04); clusters of 3 blocks (W05);
+  files deleted and then files of each kind made, and the same after a
+  dismount (W06). The dry run at govax passed all twenty cases, and
+  found a gap: govax's COPY had no `/ALLOCATION`, which it has now
+  (`rms.CopyOptions.Allocation`, console's
+  `TestConsoleCopy_allocation`). `TestFil211cOracle` skips until
+  VMS's capture is here.
 
 ## Where things stand
 
@@ -1694,9 +1712,12 @@ if it describes an exception's new PSL, and for subtask 7.
   PASSWORD's checks with passwords that don't begin with the username)
   were run and answered 2026-12-29. Still to run: `testdata/prt211b`,
   the pages that tell apart the rules that `prt211` left unconfirmed,
-  about twenty-five minutes.
+  about twenty-five minutes; and `testdata/fil211c`, the size of a
+  directory block's limit and the extent cache's rules for the files
+  that `fil211b` didn't make.
 
       go run ./cmd/govax probe --connection simh testdata/prt211b
+      go run ./cmd/govax probe --connection simh testdata/fil211c
 
   What `fil211b` shows of directory blocks and of placement is ods2's
   to follow, and a new ods2 release needs the author's word.

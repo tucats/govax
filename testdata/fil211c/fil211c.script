@@ -1,0 +1,120 @@
+! fil211c.script - the second follow-up to Phase 211's files probe
+! (README.md): how full a directory file's blocks get, and where the
+! file system puts files of several kinds, asked of VMS 7.1. "govax
+! probe testdata/fil211c" runs it (fil211c.probe), in the probe's
+! directory on the exchange volume, logged in as SYSTEM.
+!
+! The disk is the run's own, blank, 21600 blocks, put in DUA2: by the
+! connection's DISK_LOAD as an RD51. Each W case initializes it.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+SETUP
+    DISK_LOAD 2 "<$DISK_PLACE>" RD51
+END SETUP
+
+CASE S00 "the starting point"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@FIL211C"
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+END CASE
+
+! A directory file's blocks, with entries of seven sizes made in the
+! order of their names. Each entry goes after the last one.
+CASE D11 "entries of 18 bytes made in order"
+    DCL "@F211CD UP 0 0 55" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D12 "entries of 24 bytes made in order"
+    DCL "@F211CD UP 4 2 42" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D13 "entries of 26 bytes made in order"
+    DCL "@F211CD UP 6 2 38" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D14 "entries of 38 bytes made in order"
+    DCL "@F211CD UP 18 2 26" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D15 "entries of 60 bytes made in order"
+    DCL "@F211CD UP 36 6 16" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D16 "entries of 70 bytes made in order"
+    DCL "@F211CD UP 36 16 14" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D17 "entries of 94 bytes, the longest, made in order"
+    DCL "@F211CD UP 36 39 12" TIMEOUT 900
+    DCL "ST"
+END CASE
+
+! The same made in the opposite order: each entry goes before all the
+! others, and the first split is the last block's.
+CASE D21 "entries of 24 bytes made in the opposite order"
+    DCL "@F211CD DOWN 4 2 30" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D22 "entries of 38 bytes made in the opposite order"
+    DCL "@F211CD DOWN 18 2 20" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D23 "entries of 94 bytes made in the opposite order"
+    DCL "@F211CD DOWN 36 39 9" TIMEOUT 900
+    DCL "ST"
+END CASE
+
+! An entry that grows: 8 bytes for each version.
+CASE D31 "the last block's last entry given thirteen more versions"
+    DCL "@F211CD VERS 30 3 8" TIMEOUT 900
+    DCL "ST"
+END CASE
+CASE D32 "the last block's first entry given thirteen more versions"
+    DCL "@F211CD VERS 30 3 1" TIMEOUT 900
+    DCL "ST"
+END CASE
+
+CASE D41 "a middle block emptied, then the last block"
+    DCL "@F211CD EMPTY 30 3 0" TIMEOUT 900
+    DCL "ST"
+END CASE
+
+! Where the file system puts a file.
+CASE W03 "300 files of 8 blocks that needn't be contiguous"
+    DCL "@F211CW ""/HEADERS=1000/MAXIMUM_FILES=8000"" PLAIN 300" TIMEOUT 1800
+    DCL "ST"
+END CASE
+CASE W04 "300 files of 8 blocks made by COPY with no qualifier"
+    DCL "@F211CW ""/HEADERS=1000/MAXIMUM_FILES=8000"" COPIED 300" TIMEOUT 1800
+    DCL "ST"
+END CASE
+CASE W05 "260 contiguous files on a volume with clusters of 3 blocks"
+    DCL "@F211CW ""/HEADERS=1000/MAXIMUM_FILES=8000/CLUSTER_SIZE=3"" CONTIG 260" TIMEOUT 1800
+    DCL "ST"
+END CASE
+CASE W06 "files deleted, and the volume dismounted and mounted"
+    DCL "@F211CW ""/HEADERS=1000/MAXIMUM_FILES=8000"" HOLES 0" TIMEOUT 1800
+    DCL "ST"
+END CASE
+
+CASE Z99 "the end: the session goes on, the disk unloaded"
+    DCL "SHOW DEFAULT"
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+    DISK_UNLOAD 2
+END CASE

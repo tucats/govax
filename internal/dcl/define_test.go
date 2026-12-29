@@ -398,7 +398,7 @@ func TestLoadEvaxGrammar_copy(t *testing.T) {
 		t.Errorf("DESTINATION.Qualifiers = %+v, want a single %s qualifier", destination.Qualifiers, testQualifierName)
 	}
 
-	wantQualifiers := []string{"BINARY", "LOG", "QUIET", "VERBOSE", "TEST", "TIME", "IGNORE", "DIRS", "STREAM", "VFC", "CRLF", "LF", "RECORD_FORMAT", "RECORD_SIZE", "CARRIAGE_CONTROL", "CONTROL_FIELD_SIZE", "PROTECTION", "CONTIGUOUS",
+	wantQualifiers := []string{"BINARY", "LOG", "QUIET", "VERBOSE", "TEST", "TIME", "IGNORE", "DIRS", "STREAM", "VFC", "CRLF", "LF", "RECORD_FORMAT", "RECORD_SIZE", "CARRIAGE_CONTROL", "CONTROL_FIELD_SIZE", "PROTECTION", "CONTIGUOUS", "ALLOCATION",
 		"EXCLUDE", "SINCE", "BEFORE", "BY_OWNER", "BACKUP", "CREATED", "EXPIRED", "MODIFIED", "CONFIRM", "CONCATENATE"}
 
 	if len(cp.Qualifiers) != len(wantQualifiers) {

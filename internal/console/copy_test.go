@@ -687,6 +687,50 @@ func TestConsoleCopy_deviceFull(t *testing.T) {
 	}
 }
 
+// TestConsoleCopy_allocation: COPY/ALLOCATION=n gives its output n blocks
+// when the input has fewer, with /CONTIGUOUS in one run, and the input's
+// blocks when it has more.
+func TestConsoleCopy_allocation(t *testing.T) {
+	t.Parallel()
+	d, c, buf := newCommandDispatcher(t)
+	mountFreshContainerSized(t, c, "DUA0", 400)
+
+	if err := c.cmd().SetDefault("DUA0:"); err != nil {
+		t.Fatalf("SetDefault: %v", err)
+	}
+
+	eight := filepath.Join(t.TempDir(), "eight.dat")
+	if err := os.WriteFile(eight, make([]byte, 8*512), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	run := func(line string) string {
+		t.Helper()
+		buf.Reset()
+
+		if err := d.Dispatch(line); err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+
+		return buf.String()
+	}
+
+	run(`COPY/BINARY "` + eight + `"/HOST EIGHT.DAT`)
+	run("COPY/ALLOCATION=16 EIGHT.DAT MORE.DAT")
+	run("COPY/CONTIGUOUS/ALLOCATION=24 EIGHT.DAT RUN.DAT")
+	run("COPY/ALLOCATION=4 EIGHT.DAT LESS.DAT")
+
+	for file, want := range map[string]string{"EIGHT.DAT": "8/8", "MORE.DAT": "8/16", "RUN.DAT": "8/24", "LESS.DAT": "8/8"} {
+		if out := run("DIRECTORY/SIZE=ALL " + file); !strings.Contains(out, want) {
+			t.Errorf("%s isn't %s blocks:\n%s", file, want, out)
+		}
+	}
+
+	if out := run("DIRECTORY/FULL RUN.DAT"); !strings.Contains(out, "Contiguous") {
+		t.Errorf("RUN.DAT isn't marked contiguous:\n%s", out)
+	}
+}
+
 // TestConsoleCopy_contiguous: COPY/CONTIGUOUS (Phase 113's probe round 2) makes
 // its output one run of blocks, marked contiguous, and with no free run long
 // enough fails at its open as one on a full volume does, leaving no file, where

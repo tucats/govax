@@ -1475,6 +1475,7 @@ func (d *Dispatcher) bindGrammar() {
 			CRLF:    r.Present("CRLF"),
 
 			Contiguous: r.Present("CONTIGUOUS") && !r.Negated("CONTIGUOUS"),
+			Allocation: uint32(max(r.Int("ALLOCATION"), 0)),
 
 			NoConcatenate: r.Negated("CONCATENATE"),
 			Protection:    strings.Join(r.List("PROTECTION"), ","),

@@ -5639,6 +5639,11 @@ single run of blocks and marks it contiguous. If no run of free blocks
 is long enough, the copy fails when the output file is opened, as it
 does on a full volume.
 
+**Allocation.** A copy between volume locations allocates the output
+file the blocks of the source. `/ALLOCATION=n` allocates n blocks
+instead when the source has fewer, which leaves room for the file to
+grow in place.
+
 **The null device.** `NL:` can be the source or the destination. `COPY
 NL: file` creates an empty file of variable-length records with
 carriage-return carriage control, as VMS users do to create an empty

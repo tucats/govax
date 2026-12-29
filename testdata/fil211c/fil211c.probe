@@ -1,0 +1,19 @@
+! fil211c.probe: the second follow-up to Phase 211's files probe
+! (README.md). testdata/fil211b showed that a directory's last block is
+! kept short of full and that files come from an extent cache; this
+! probe asks the size of the first and the rules of the second.
+! "govax probe" sends the procedures to the probe's directory on the
+! exchange volume, makes a blank disk for DUA2:, and runs
+! fil211c.script there.
+!
+!     govax probe testdata/fil211c
+PROBE fil211c
+    SCRIPT "fil211c.script"
+    SEND "fil211c.com"
+    SEND "f211cd.com"
+    SEND "f211cw.com"
+    SEND "f211w.fdl"
+    DISK place BLOCKS 21600
+    CAPTURE "vax/fil211c.capture"
+    ACCOUNT SYSTEM
+END PROBE

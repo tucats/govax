@@ -109,6 +109,15 @@
    in the output specification is ignored, since a tape has none.
 
 2 Qualifiers
+/ALLOCATION
+
+      /ALLOCATION=n
+
+   Allocates n blocks to the output, a file on a volume copied from
+   another, when the file is created.  If the input has more than n
+   blocks, the output is allocated the blocks of the input, as it is
+   without /ALLOCATION.
+
 /BACKUP
 
    /BEFORE and /SINCE test the backup date of each file.  You must

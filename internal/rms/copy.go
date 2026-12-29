@@ -157,6 +157,11 @@ type CopyOptions struct {
 	// volume.
 	Contiguous bool
 
+	// Allocation is /ALLOCATION's number: the blocks that a volume output
+	// is given when it is made, if the input has fewer; 0 for the input's
+	// size alone. Only from a volume file to a volume.
+	Allocation uint32
+
 	// Quiet suppresses the per-file "%COPY-S-COPIED" (or
 	// "...materialized as directory...") confirmation line /LOG or
 	// Verbose would print. Never read by this file -- see this type's
@@ -799,7 +804,7 @@ func (s *Session) copyVolumeToVolume(sourceText, destText string, opts CopyOptio
 		wanted := version
 
 		y := s.blocks()
-		version, err = createBinaryFile(who, destVol, destDir, destBm, destIb, name, typ, version, src, opts.Contiguous, y)
+		version, err = createBinaryFile(who, destVol, destDir, destBm, destIb, name, typ, version, src, opts.Contiguous, opts.Allocation, y)
 
 		// The copy gave the machine up (yield.go): the directory is opened
 		// again for the next file.
@@ -1423,9 +1428,12 @@ func createTextFile(who creator, destVol *volume.Volume, destDir *volume.Directo
 //
 // y, if not nil, counts the blocks copied (yield.go); when the copy gave the
 // machine up, destDir is opened again before the new version is looked up.
-func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src *volume.File, contig bool, y *blockYields) (_ uint16, err error) {
+func createBinaryFile(who creator, destVol *volume.Volume, destDir *volume.Directory, destBm *volume.Bitmap, destIb *volume.IndexBitmap, name, typ string, version uint16, src *volume.File, contig bool, allocation uint32, y *blockYields) (_ uint16, err error) {
 	fullName := name + "." + typ
-	need := uint32((rawByteLength(src) + ondisk.BlockSize - 1) / ondisk.BlockSize)
+
+	// The output's blocks: the input's, or /ALLOCATION's when that is
+	// more.
+	need := max(uint32((rawByteLength(src)+ondisk.BlockSize-1)/ondisk.BlockSize), allocation)
 
 	// /CONTIGUOUS: the output's blocks must be one run, so with no free run
 	// that long there's no room for it (ods2's Extend takes the longest run
