@@ -432,16 +432,25 @@ subtask 19, after the second sitting's answers are marked.
 - The entries are grouped by subject, a `##` section for each. The
   phase is in each entry's heading, as it is now.
 - Within a section, the entries are in three groups, in this order:
-  the entries with an item that a fix or a probe at the one-login VAX
-  would close; the entries whose items are choices that are unconfirmed
-  and wait for more than that VAX (several logins, a license, a
-  manual); the entries that are kept by choice.
+  the entries with a known difference, where VMS's answer is on record
+  and govax differs without meaning to, so that a fix would close it;
+  the entries whose open items are unconfirmed choices, which a probe
+  would settle; the entries that are kept by choice. An entry that
+  mixes the kinds goes by the first of them that it has. (A first
+  draft of this rule split the groups by whether the one-login VAX
+  could probe an item. The reading of 2026-12-29 showed that nearly
+  every unconfirmed item can be probed there, so that rule separated
+  nothing.)
 - The entries that are govax's own design, which no probe would change,
   are a last section of their own (the Non-goals' second item).
-- A new first section, "Open items", lists each open item in one line,
-  by subject, with a link to its entry. It is the only new text beside
-  the introduction, and it is the answer to "what could be worked
-  next?".
+- A new first section, "Open items", is the answer to "what could be
+  worked next?". It leads with PLAN.md's candidate phases that came
+  from this file, each with the entries that it would close (Go
+  commands on an image's footing, the node in device names, process
+  quotas charged, a debugger round, key definitions, security
+  auditing). After them it lists the known differences that are small,
+  one line each, by subject, with a link to the entry. It is the only
+  new text beside the introduction.
 - The introduction keeps the policy, explains the three groups, and
   holds the template for a new entry (the old "[Phase NN] Short title").
   The three paragraphs that introduce the old Phase 25, 26, and 27
@@ -462,13 +471,12 @@ parentheses is the count):
 3. **Memory and paging** (4): [Phase 26]'s `$ADJSTK`, working-set
    limits, and virtual address space; [Phase 94]'s temporary page-file
    section.
-4. **System services** (24): the other twenty [Phase 26] service
+4. **System services** (23): the other twenty [Phase 26] service
    entries (`$ALLOC`, `$ASCEFC`, `$GETJPI`, event-flag waits, `$SETIMR`,
    `$GETTIM`, `$ASCTIM`, hibernation, ASTs, exit handlers, `$GETSYI`,
    `$FAO`, `$GETMSG`, `$CMKRNL`, `$GETDVI`, mailboxes, process control,
    privileges, the rights database, disk `$QIO`); [Phase 94]'s
-   privileges; [Phase 140]'s CPU time; [Phase 127]'s shared messages;
-   [Phase 157]'s messages.
+   privileges; [Phase 127]'s shared messages; [Phase 157]'s messages.
 5. **Conditions, access modes, and image exit** (6): [Phase 26]'s
    condition dispatch; [Phase 94]'s inner-mode handler search; [Phase
    209]'s two; [Phase 210]'s DCL in supervisor mode; [Phase 82]'s VEC
@@ -502,9 +510,24 @@ parentheses is the count):
     broadcast; [Survey 6].
 16. **Queues, batch jobs, and printing** (2): [Phase 98]; [Phase 161].
 17. **EDT** (7): [Phase 166] to [Phase 172].
-18. **The design of govax** (9): [Phase 96]'s RAM disks; [Phase 145]'s
-    system loop and shutdown; [Phase 146]'s commands in Go; [Phase 147]'s
-    SSH logins; [Phase 179] to [Phase 183], the web terminal.
+18. **The design of govax** (10): [Phase 96]'s RAM disks; [Phase
+    140]'s CPU time, measured and not sampled; [Phase 145]'s system loop
+    and shutdown; [Phase 146]'s commands in Go; [Phase 147]'s SSH
+    logins; [Phase 179] to [Phase 183], the web terminal.
+
+**What the reading of 2026-12-29 found for the rewrite to correct**,
+each to be checked against the code and marked on a test's evidence, as
+subtask 1 did:
+
+- [Phase 157]'s Status still names PRINT as open, which Phase 161
+  resolved.
+- [Phase 32]'s RMS store macros has every item fixed, and may move
+  whole to DEVIATIONS-RESOLVED.md.
+- Four [Phase 26] bullets look stale: working-set limits ("govax has no
+  paging or working set"), `$GETMSG`'s six facilities and no SET
+  MESSAGE, `$FAO`'s `!%I` with no rights database, and an image that
+  ends by an unhandled exception calling no exit handlers.
+- [Phase 25]'s "govax has no `SYS$EXIT`", which the survey had noted.
 
 **What the author may want to change:** the sections and their order;
 whether an entry that mixes open items with kept ones should be split
