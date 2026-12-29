@@ -1,0 +1,132 @@
+	.TITLE	D211	Phase 211's DCL probe: an image that never ends, and a mailbox for DCL
+	.IDENT	/V1.0/
+;
+; Phase 211's DCL probe (testdata/dcl211/README.md) asks DCL its
+; questions in DCL. D211 is what DCL can't do for itself. Run it as a
+; foreign command:
+;
+;   D2 L    writes LOOPING and never ends: an image for Ctrl/Y, and,
+;           linked with the debugger (D2D), for Ctrl/C and Ctrl/Y at GO
+;   D2 C    creates a permanent mailbox with the logical name D211_MBX
+;   D2 D    assigns a channel to D211_MBX and marks the mailbox for
+;           deletion
+;
+; Its lines:
+;
+;   LOOPING
+;   CREMBX status s
+;   ASSIGN status s
+;   DELMBX status s
+;
+	$SSDEF
+
+	.PSECT	D_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.LONG	0
+CHAN:	.LONG	0
+MBXNAM:	.ASCID	/D211_MBX/
+	.ALIGN	LONG
+
+OUTBUF:	.BLKB	132			; a line, as $FAO makes it
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.LONG	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+F_LOOP:	.ASCID	/LOOPING/
+F_CRE:	.ASCID	/CREMBX status !XL/
+F_ASN:	.ASCID	/ASSIGN status !XL/
+F_DEL:	.ASCID	/DELMBX status !XL/
+F_USE:	.ASCID	/USAGE: D2 L, D2 C, or D2 D/
+
+	.PSECT	D_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	D211,^M<R2,R3,R4,R5>
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what's left
+10$:	TSTL	R3
+	BEQL	USAGE
+	CMPB	(R2),#^A/ /
+	BNEQ	20$
+	INCL	R2
+	DECL	R3
+	BRB	10$
+20$:	CMPB	(R2),#^A/L/
+	BEQL	LOOP
+	CMPB	(R2),#^A/C/
+	BEQL	CREATE
+	CMPB	(R2),#^A/D/
+	BEQL	DELETE
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; L: one line, then a loop that nothing ends but DCL or the debugger.
+;
+LOOP:	MOVAQ	F_LOOP,R0
+	BSBW	SAY
+10$:	BRB	10$
+
+;
+; C: a permanent mailbox, which stays when the image exits.
+;
+CREATE:	PUSHAQ	MBXNAM			; the logical name
+	CLRL	-(SP)			; the access mode
+	CLRL	-(SP)			; the protection: everyone
+	PUSHL	#1024			; the buffer quota
+	PUSHL	#256			; the largest message
+	PUSHAW	CHAN
+	PUSHL	#1			; permanent
+	CALLS	#7,G^SYS$CREMBX
+	MOVL	R0,R1
+	MOVAQ	F_CRE,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; D: the mailbox marked for deletion. It goes when the last channel to
+; it does.
+;
+DELETE:	CLRL	-(SP)			; no mailbox of its own
+	CLRL	-(SP)			; the access mode
+	PUSHAW	CHAN
+	PUSHAQ	MBXNAM
+	CALLS	#4,G^SYS$ASSIGN
+	MOVL	R0,R1
+	MOVAQ	F_ASN,R0
+	BSBW	SAY
+	MOVZWL	CHAN,-(SP)
+	CALLS	#1,G^SYS$DELMBX
+	MOVL	R0,R1
+	MOVAQ	F_DEL,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; SAY writes one line: R0 the $FAO control string's descriptor, R1 its
+; argument. R0 and R1 aren't kept.
+;
+SAY:	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#4,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+	.END	D211

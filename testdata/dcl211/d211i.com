@@ -1,0 +1,14 @@
+$ ! D211I.COM - Phase 211's DCL probe (README.md): COPY and APPEND of
+$ ! SYS$INPUT in a procedure, with /LOG. How is the input named?
+$ SET NOON
+$ COPY/LOG SYS$INPUT D211I3.TMP
+a line from the procedure
+$ SHOW SYMBOL $STATUS
+$ APPEND/LOG SYS$INPUT D211I3.TMP
+another line
+$ SHOW SYMBOL $STATUS
+$ COPY/LOG SYS$INPUT: D211I4.TMP
+a third
+$ SHOW SYMBOL $STATUS
+$ TYPE D211I3.TMP,D211I4.TMP
+$ EXIT

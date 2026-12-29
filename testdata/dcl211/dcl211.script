@@ -1,0 +1,411 @@
+! dcl211.script - Phase 211's DCL probe (README.md): rules of DCL that
+! govax chose without a record of VMS's, asked of VMS 7.1. "govax probe
+! testdata/dcl211" runs it (dcl211.probe), in the probe's directory on
+! the exchange volume, logged in as SYSTEM.
+!
+! S00 runs DCL211.COM, which assembles and links D211 twice (D211D with
+! the debugger), defines the foreign commands D2 and D2D for them, and
+! the symbol ST, SHOW SYMBOL $STATUS. Most cases run a procedure that
+! shows its own commands (SET VERIFY), each followed by its $STATUS.
+!
+! The two disks are the run's own, blank, 2400 blocks each, put in
+! DUA2: and DUA3: by the connection's DISK_LOAD. V00 initializes both
+! with one label.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+SETUP
+    DISK_LOAD 2 "<$DISK_TWINA>" RX33
+    DISK_LOAD 3 "<$DISK_TWINB>" RX33
+END SETUP
+
+! COM_CASE is a case of one procedure, then $STATUS.
+!
+!   id      the case's id
+!   file    the procedure, and its parameters
+!   title   what the case asks
+!
+! Example:
+!   COM_CASE E01 "D211E" "an expression with more than one fault"
+PROCEDURE COM_CASE id file title
+    CASE <$id> "<$title>"
+        DCL "@<$file>" TIMEOUT 300
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! CMD_CASE is a case of one command, then $STATUS.
+!
+!   id        the case's id
+!   command   the command
+!   title     what the case asks
+!
+! Example:
+!   CMD_CASE C10 "DIRECTORY/BRIEF/FULL D211.MAR" "DIRECTORY's /BRIEF and /FULL"
+PROCEDURE CMD_CASE id command title
+    CASE <$id> "<$title>"
+        DCL "<$command>" TIMEOUT 120
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! PAIR_CASE mounts the two disks, which have one label, and shows what
+! each MOUNT said, the volumes' logical names, and the drives.
+!
+!   id      the case's id
+!   first   DUA2:'s qualifier
+!   second  DUA3:'s qualifier
+!
+! Example:
+!   PAIR_CASE V01 "/SYSTEM" "/SYSTEM"
+PROCEDURE PAIR_CASE id first second
+    CASE <$id> "one label, mounted <$first> and <$second>"
+        DCL "MOUNT/NOASSIST<$first> DUA2: D211TWIN" TIMEOUT 120
+        DCL "ST"
+        DCL "MOUNT/NOASSIST<$second> DUA3: D211TWIN" TIMEOUT 120
+        DCL "ST"
+        DCL "SHOW LOGICAL DISK$D211TWIN"
+        DCL "SHOW DEVICE DUA2:"
+        DCL "SHOW DEVICE DUA3:"
+        DCL "IF F$GETDVI(""DUA3:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA3:" TIMEOUT 120
+        DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the program assembled and linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@DCL211" TIMEOUT 300
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
+END CASE
+
+! Expressions.
+COM_CASE E01 "D211E" "an expression with more than one fault: which is reported"
+
+! Lexical functions.
+COM_CASE X01 "D211X" "lexical functions: keywords, fields, and specifications in error"
+CASE X02 "F$ENVIRONMENT's CONTROL in a new process"
+    DCL "SET CONTROL=T"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+    DCL "SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")" TIMEOUT 120
+    DCL "SET NOCONTROL=T"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")"
+    DCL "SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT(""CONTROL""),""/"",F$ENVIRONMENT(""NOCONTROL"")" TIMEOUT 120
+END CASE
+COM_CASE X03 "D211C" "F$PID's context symbol, and F$CONTEXT's messages"
+COM_CASE X04 "D211D" "F$DEVICE's names and order"
+COM_CASE X05 "D211F" "F$FILE_ATTRIBUTES of a file never written"
+
+! A procedure's lines and parameters.
+COM_CASE P01 "D211P1" "data lines that nothing reads, and an indented dollar sign"
+CASE P02 "a blank before /OUTPUT, and /OUTPUT with no file type"
+    DCL "@D211P2 /OUTPUT=D211P2A X"
+    DCL "ST"
+    DCL "@D211P2/OUTPUT=D211P2B X"
+    DCL "ST"
+    DCL "DIRECTORY D211P2*.*"
+    DCL "TYPE D211P2B.LIS"
+END CASE
+
+! Labels, blocks, and subroutines.
+COM_CASE L01 "D211L1" "GOTO to a label that isn't there"
+COM_CASE L02 "D211L2" "GOSUB to a label that isn't there"
+COM_CASE L03 "D211L3" "CALL of a subroutine that isn't there"
+COM_CASE L04 "D211L4" "IF with THEN and nothing after it"
+COM_CASE L05 "D211L5" "IF with something other than THEN after it"
+COM_CASE L06 "D211L6" "THEN with no IF"
+COM_CASE L07 "D211L7" "ELSE with no IF"
+COM_CASE L08 "D211L8" "ENDIF with no IF"
+COM_CASE L09 "D211L9" "$STATUS after a label, THEN, ENDIF, GOSUB, and RETURN"
+COM_CASE L10 "D211LA" "a SUBROUTINE with no ENDSUBROUTINE, called"
+COM_CASE L11 "D211LB" "CALL of a plain label, and a stray ENDSUBROUTINE"
+COM_CASE L12 "D211LC" "a SUBROUTINE with no ENDSUBROUTINE, reached line by line"
+CASE L20 "a procedure's commands at the terminal"
+    DCL "D211LBL:"
+    DCL "ST"
+    DCL "GOTO D211X"
+    DCL "ST"
+    DCL "GOSUB D211X"
+    DCL "ST"
+    DCL "RETURN"
+    DCL "ST"
+    DCL "CALL D211X"
+    DCL "ST"
+    DCL "SUBROUTINE"
+    DCL "ST"
+    DCL "ENDSUBROUTINE"
+    DCL "ST"
+END CASE
+CASE L21 "a block IF at the terminal"
+    DCL "IF 1"
+    DCL "THEN WRITE SYS$OUTPUT ""TRUE AT THE TERMINAL"""
+    DCL "ELSE WRITE SYS$OUTPUT ""FALSE AT THE TERMINAL"""
+    DCL "ENDIF"
+    DCL "ST"
+END CASE
+
+! COPY and APPEND of SYS$INPUT, with /LOG: how the input is named.
+CASE I01 "COPY and APPEND of SYS$INPUT at the terminal"
+    TYPE "COPY/LOG SYS$INPUT D211I1.TMP"
+    SYNC QUIET 1
+    TYPE "a line typed at the terminal"
+    SYNC QUIET 1
+    KEY CTRL/Z
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+    TYPE "APPEND/LOG SYS$INPUT D211I1.TMP"
+    SYNC QUIET 1
+    TYPE "a second line"
+    SYNC QUIET 1
+    KEY CTRL/Z
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+    DCL "TYPE D211I1.TMP"
+END CASE
+COM_CASE I02 "D211I" "COPY and APPEND of SYS$INPUT in a procedure"
+
+! The terminal by its own name. Where COPY refuses TT:, the line and
+! the Ctrl/Z are typed at DCL, which refuses the line.
+CASE I03 "COPY of TT: at the terminal"
+    TYPE "COPY/LOG TT: D211I2.TMP"
+    SYNC QUIET 1
+    TYPE "a line from TT:"
+    SYNC QUIET 1
+    KEY CTRL/Z
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+    DCL "TYPE D211I2.TMP"
+END CASE
+
+! Statuses that Phase 151's probe showed wrongly.
+CASE S01 "COPY from and to NL:"
+    DCL "COPY NL: D211N.DAT"
+    DCL "ST"
+    DCL "DIRECTORY/SIZE D211N.DAT"
+    DCL "COPY D211N.DAT NL:/LOG"
+    DCL "ST"
+    DCL "COPY D211L*.COM NL:/LOG"
+    DCL "ST"
+END CASE
+CMD_CASE S02 "RENAME TT: D211T.TXT" "RENAME of a terminal"
+CASE S03 "REPLY to a terminal that isn't there, to NLA0:, and to no request"
+    DCL "REPLY/TERMINAL=TTA99 ""s03 no such terminal"""
+    SLEEP 2
+    DCL "ST"
+    DCL "REPLY/TERMINAL=NLA0 ""s03 the null device"""
+    SLEEP 2
+    DCL "ST"
+    DCL "REPLY/TO=9999 ""s03 nothing outstanding"""
+    SLEEP 2
+    DCL "ST"
+END CASE
+
+! A mailbox that DCL opens to write, and closes. D211's C makes the
+! mailbox, and a subprocess reads it into a log.
+CASE M01 "CLOSE of a mailbox that was opened to write: what its reader gets"
+    DCL "D2 C" TIMEOUT 120
+    DCL "SHOW LOGICAL D211_MBX"
+    DCL "SPAWN/NOWAIT/PROCESS=D211RDR/OUTPUT=D211MR.LOG @D211MR"
+    DCL "WAIT 00:00:05"
+    DCL "OPEN/WRITE MW D211_MBX"
+    DCL "ST"
+    DCL "WRITE MW ""ONE"""
+    DCL "ST"
+    DCL "CLOSE MW"
+    DCL "ST"
+    DCL "WAIT 00:00:03"
+    DCL "OPEN/WRITE MW D211_MBX"
+    DCL "WRITE MW ""TWO"""
+    DCL "CLOSE MW"
+    DCL "WAIT 00:00:03"
+    DCL "OPEN/WRITE MW D211_MBX"
+    DCL "WRITE MW ""STOP"""
+    DCL "CLOSE MW"
+    DCL "WAIT 00:00:05"
+    DCL "STOP D211RDR"
+    DCL "ST"
+    DCL "TYPE D211MR.LOG"
+    DCL "D2 D" TIMEOUT 120
+END CASE
+
+! Two volumes with one label.
+CASE V00 "the two disks initialized with one label"
+    DCL "INITIALIZE DUA2: D211TWIN" TIMEOUT 300
+    DCL "ST"
+    DCL "INITIALIZE DUA3: D211TWIN" TIMEOUT 300
+    DCL "ST"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
+END CASE
+PAIR_CASE V01 "/SYSTEM" "/SYSTEM"
+PAIR_CASE V02 "/GROUP" "/GROUP"
+PAIR_CASE V03 "/SHARE" "/SHARE"
+PAIR_CASE V04 "/NOSHARE" "/NOSHARE"
+PAIR_CASE V05 "/SYSTEM" "/NOSHARE"
+PAIR_CASE V06 "/NOSHARE" "/SYSTEM"
+PAIR_CASE V07 "/SYSTEM" "/GROUP"
+PAIR_CASE V08 "/GROUP" "/SYSTEM"
+PAIR_CASE V09 "/SHARE" "/NOSHARE"
+PAIR_CASE V10 "/GROUP" "/SHARE"
+PAIR_CASE V11 "/SHARE" "/SYSTEM"
+PAIR_CASE V12 "/GROUP" "/NOSHARE"
+
+! ALLOCATE and DEALLOCATE, with the disks dismounted.
+CASE S04 "ALLOCATE twice, DEALLOCATE twice, and a mounted disk"
+    DCL "ALLOCATE DUA3:"
+    DCL "ST"
+    DCL "ALLOCATE DUA3:"
+    DCL "ST"
+    DCL "SHOW DEVICE DUA3:"
+    DCL "DEALLOCATE DUA3:"
+    DCL "ST"
+    DCL "DEALLOCATE DUA3:"
+    DCL "ST"
+    DCL "ALLOCATE DUA1:"
+    DCL "ST"
+END CASE
+
+! A combination of qualifiers that the command's definition refuses:
+! which element does the message name?
+CMD_CASE C01 "MOUNT/NOASSIST/SYSTEM/GROUP DUA2: D211TWIN" "MOUNT's /SYSTEM and /GROUP"
+CMD_CASE C02 "MOUNT/NOASSIST/GROUP/SYSTEM DUA2: D211TWIN" "the same, the other way round"
+CMD_CASE C03 "MOUNT/NOASSIST/SHARE/GROUP/SYSTEM DUA2: D211TWIN" "three of them"
+CMD_CASE C04 "DEFINE/PROCESS/JOB D211LNM D211VALUE" "DEFINE's /PROCESS and /JOB"
+CMD_CASE C05 "DEFINE/JOB/PROCESS D211LNM D211VALUE" "the same, the other way round"
+CMD_CASE C06 "DEFINE/TABLE=LNM$JOB/PROCESS D211LNM D211VALUE" "a qualifier with a value"
+CMD_CASE C07 "DEFINE/USER_MODE/SUPERVISOR_MODE D211LNM D211VALUE" "DEFINE's modes"
+CMD_CASE C08 "DEASSIGN/PROCESS/JOB D211LNM" "DEASSIGN's /PROCESS and /JOB"
+CMD_CASE C09 "SHOW SYMBOL/LOCAL/GLOBAL ST" "SHOW SYMBOL's /LOCAL and /GLOBAL"
+CMD_CASE C10 "DIRECTORY/BRIEF/FULL D211.MAR" "DIRECTORY's /BRIEF and /FULL"
+CMD_CASE C11 "DIRECTORY/FULL/BRIEF D211.MAR" "the same, the other way round"
+CMD_CASE C12 "LIBRARY/MACRO/OBJECT D211NOLIB" "LIBRARY's /MACRO and /OBJECT"
+CMD_CASE C13 "LIBRARY/INSERT/REPLACE D211NOLIB D211.OBJ" "LIBRARY's /INSERT and /REPLACE"
+CMD_CASE C14 "OPEN/WRITE/APPEND D211OF D211OF.TMP" "OPEN's /WRITE and /APPEND"
+CMD_CASE C15 "SET ENTRY 99999/HOLD/RELEASE" "SET ENTRY's /HOLD and /RELEASE"
+CMD_CASE C16 "BACKUP/LIST/FULL/BRIEF D211NOSAVE.BCK/SAVE_SET" "BACKUP's /FULL and /BRIEF"
+CMD_CASE C17 "STOP/QUEUE/NEXT/RESET D211NOQUEUE" "STOP/QUEUE's /NEXT and /RESET"
+CASE C99 "what the refused commands left"
+    DCL "SHOW LOGICAL D211LNM"
+    DCL "IF F$TRNLNM(""D211LNM"",""LNM$PROCESS"") .NES. """" THEN DEASSIGN/PROCESS D211LNM"
+    DCL "IF F$TRNLNM(""D211LNM"",""LNM$JOB"") .NES. """" THEN DEASSIGN/JOB D211LNM"
+    DCL "IF F$TRNLNM(""D211OF"") .NES. """" THEN CLOSE D211OF"
+    DCL "IF F$GETDVI(""DUA2:"",""MNT"") THEN DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+END CASE
+
+! Ctrl/Y in a procedure. D211Y's first command fails, so $STATUS is
+! not a success when the key is typed.
+CASE Y01 "Ctrl/Y at a procedure's image, then STOP"
+    TYPE "@D211Y"
+    WAIT "LOOPING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "ST"
+    DCL "STOP"
+    DCL "ST"
+END CASE
+CASE Y02 "Ctrl/Y at a procedure's image, then EXIT"
+    TYPE "@D211Y"
+    WAIT "LOOPING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "EXIT"
+    DCL "ST"
+END CASE
+CASE Y03 "Ctrl/Y, CONTINUE, Ctrl/Y, STOP"
+    TYPE "@D211Y"
+    WAIT "LOOPING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    TYPE "CONTINUE"
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "STOP"
+    DCL "ST"
+END CASE
+CASE Y04 "Ctrl/Y at a procedure's WAIT, with no image, then STOP"
+    TYPE "@D211Y WAIT"
+    WAIT "WAITING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "ST"
+    DCL "STOP"
+    DCL "ST"
+END CASE
+CASE Y05 "Ctrl/Y at a procedure's WAIT, then EXIT"
+    TYPE "@D211Y WAIT"
+    WAIT "WAITING" TIMEOUT 120
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "EXIT"
+    DCL "ST"
+END CASE
+
+! The debugger: $STATUS after an image that it ran is interrupted.
+CASE D01 "Ctrl/C at the debugger's GO, then EXIT"
+    TYPE "D2D L"
+    WAIT "DBG> " TIMEOUT 120
+    TYPE "GO"
+    WAIT "LOOPING" TIMEOUT 60
+    SLEEP 2
+    KEY CTRL/C
+    WAIT "DBG> " TIMEOUT 60
+    TYPE "EXIT"
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+END CASE
+CASE D02 "Ctrl/Y at the debugger's GO, then EXIT"
+    TYPE "D2D L"
+    WAIT "DBG> " TIMEOUT 120
+    TYPE "GO"
+    WAIT "LOOPING" TIMEOUT 60
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "EXIT"
+    DCL "ST"
+END CASE
+CASE D03 "Ctrl/Y at the debugger's GO, then STOP"
+    TYPE "D2D L"
+    WAIT "DBG> " TIMEOUT 120
+    TYPE "GO"
+    WAIT "LOOPING" TIMEOUT 60
+    SLEEP 2
+    DCL_INTERRUPT
+    DCL "STOP"
+    DCL "ST"
+END CASE
+CASE D04 "Ctrl/Y at the debugger's GO, DEBUG, then EXIT"
+    TYPE "D2D L"
+    WAIT "DBG> " TIMEOUT 120
+    TYPE "GO"
+    WAIT "LOOPING" TIMEOUT 60
+    SLEEP 2
+    DCL_INTERRUPT
+    TYPE "DEBUG"
+    WAIT "DBG> " TIMEOUT 60
+    TYPE "EXIT"
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+END CASE
+
+CASE Z99 "the end: the session goes on, the disks unloaded"
+    DCL "SHOW DEFAULT"
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
+    DISK_UNLOAD 2
+    DISK_UNLOAD 3
+END CASE

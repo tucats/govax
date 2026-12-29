@@ -1,0 +1,43 @@
+! dcl211.probe: Phase 211's DCL probe (README.md), rules of DCL that
+! govax chose without a record of VMS's: which of an expression's
+! faults is reported, lexical functions where the DCL Dictionary is
+! silent, a procedure's labels and blocks, the element that a refused
+! combination of qualifiers names, COPY of SYS$INPUT, a mailbox closed
+! by its writer, two volumes with one label, and $STATUS after Ctrl/Y
+! in a procedure and at the debugger. "govax probe" sends DCL211.COM,
+! the cases' procedures, and D211's source to the probe's directory on
+! the exchange volume, makes two blank disks for DUA2: and DUA3:, and
+! runs dcl211.script there.
+!
+!     govax probe testdata/dcl211
+PROBE dcl211
+    SCRIPT "dcl211.script"
+    SEND "dcl211.com"
+    SEND "d211.mar"
+    SEND "d211e.com"
+    SEND "d211x.com"
+    SEND "d211c.com"
+    SEND "d211d.com"
+    SEND "d211f.com"
+    SEND "d211p1.com"
+    SEND "d211p2.com"
+    SEND "d211l1.com"
+    SEND "d211l2.com"
+    SEND "d211l3.com"
+    SEND "d211l4.com"
+    SEND "d211l5.com"
+    SEND "d211l6.com"
+    SEND "d211l7.com"
+    SEND "d211l8.com"
+    SEND "d211l9.com"
+    SEND "d211la.com"
+    SEND "d211lb.com"
+    SEND "d211lc.com"
+    SEND "d211i.com"
+    SEND "d211y.com"
+    SEND "d211mr.com"
+    DISK twina BLOCKS 2400
+    DISK twinb BLOCKS 2400
+    CAPTURE "vax/dcl211.capture"
+    ACCOUNT SYSTEM
+END PROBE

@@ -263,7 +263,8 @@ Decisions that follow from the answers:
     services list. (done 2026-12-28)
 12. **The DCL probe written**, `testdata/dcl211`: the survey's DCL list,
     DISALLOW's segment (Decision 10), and whatever subtasks 2 to 9 left
-    for it. **The phase stops here for the author's three runs.**
+    for it. **The phase stops here for the author's three runs.** (done
+    2026-12-28)
 13. **The MACRO fixtures' answers**: an oracle in `internal/asm`, govax
     fixed where it differs.
 14. **The services probe's answers**: a multitest oracle, govax fixed
@@ -647,12 +648,51 @@ if it describes an exception's new PSL, and for subtask 7.
     the year, where [Phase 26] says SS$_IVTIME; and LIB$GET_INPUT reads
     a file that SYS$INPUT names, where [2026-10-06] says the terminal.
     Both bullets wait for VMS's answer (subtask 14).
+- **2026-12-28, subtask 12.** The DCL probe, `testdata/dcl211` (its
+  README has each case's question, where it comes from, and what the
+  run changes on the VAX).
+  - **Seventy-two cases**, most of them a command procedure that shows
+    its own commands, each followed by `SHOW SYMBOL $STATUS`:
+    expressions with two faults (E01); lexical functions (X01 to X05:
+    subtask 2's list and [Phase 51]'s choices); a procedure's data
+    lines and parameters (P01, P02); labels, IF blocks, GOSUB, and
+    CALL, a rule to a file (L01 to L12), and the same commands at the
+    terminal (L20, L21); COPY and APPEND of SYS$INPUT (I01 to I03);
+    statuses that Phase 151's probe showed wrongly (S01 to S04, D01 to
+    D04); a mailbox closed by its writer (M01); two volumes with one
+    label in twelve pairs (V00 to V12); seventeen refused combinations
+    of qualifiers (C01 to C17); Ctrl/Y in a procedure (Y01 to Y05).
+  - **D211**, a small MACRO program, for what DCL can't do itself: an
+    image that never ends, and a permanent mailbox made and deleted.
+  - **The two disks** are the run's own (`DISK` lines), put in DUA2:
+    and DUA3: by the connection, so no volume of the author's is
+    written.
+  - **Left out**: SET PASSWORD's lost statuses, which need an account
+    whose password may be played with; they go to the terminal bytes
+    probe (subtask 18).
+  - **A dry run at govax**: all seventy-two passed, once D211's own
+    fault was fixed (a `BRB` out of range, which the first dry run
+    found). The README records govax's answers. What the dry run showed
+    of govax beyond the cases' questions, for subtask 15:
+    - `COPY TT: file` is refused (`%COPY-E-OPENOUT`, RMS$_DNR).
+    - SHOW DEVICE shows only the first of two names.
+    - In a session, a procedure's unread data lines are run as
+      commands (IVVERB), where the console's DCL says SKPDAT.
+    - RETURN with no status leaves `%X10000001`, where DEVIATIONS.md
+      says that `$STATUS` is kept.
+    - DIRECTORY's `/BRIEF/FULL` isn't refused.
+    - F$FILE_ATTRIBUTES of a device that isn't there shows `%RMS-F-DEV`
+      and leaves `%X0000002C`.
+- **2026-12-28, the runs.** The author ran `mar211` and `svc211` at the
+  simh VAX while the DCL probe was being written: no failures in
+  either. Their files are in each probe's `vax/`.
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 11 are done, and subtask 5's first half.
-  Subtask 12, the DCL probe, is next: the three probes are
-  written (subtasks 10 to 12), and the phase stops for their runs.
+- Subtasks 1 to 4 and 6 to 12 are done, and subtask 5's first half.
+  The three probes are written. `mar211` and `svc211` have been run
+  (2026-12-28), and `dcl211` waits for its run. Subtasks 13 and 14,
+  the first two probes' answers, are next.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and

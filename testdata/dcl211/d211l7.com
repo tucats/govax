@@ -1,0 +1,9 @@
+$ ! D211L7.COM - Phase 211's DCL probe (README.md): ELSE with no
+$ ! IF before it.
+$ SET NOON
+$ SET VERIFY
+$ ELSE
+$ SHOW SYMBOL $STATUS
+$ WRITE SYS$OUTPUT "L7 end"
+$ SET NOVERIFY
+$ EXIT

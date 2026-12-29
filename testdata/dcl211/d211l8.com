@@ -1,0 +1,9 @@
+$ ! D211L8.COM - Phase 211's DCL probe (README.md): ENDIF with no
+$ ! IF before it.
+$ SET NOON
+$ SET VERIFY
+$ ENDIF
+$ SHOW SYMBOL $STATUS
+$ WRITE SYS$OUTPUT "L8 end"
+$ SET NOVERIFY
+$ EXIT

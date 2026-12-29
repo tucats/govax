@@ -1,0 +1,9 @@
+$ ! D211L6.COM - Phase 211's DCL probe (README.md): THEN with no
+$ ! IF before it.
+$ SET NOON
+$ SET VERIFY
+$ THEN
+$ SHOW SYMBOL $STATUS
+$ WRITE SYS$OUTPUT "L6 end"
+$ SET NOVERIFY
+$ EXIT
