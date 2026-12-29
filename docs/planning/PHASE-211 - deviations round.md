@@ -282,7 +282,8 @@ Decisions that follow from the answers:
     (done 2026-12-28: written and run at govax; the VAX's run is the
     second sitting's)
     17a. **The DCL probe's second round**, `testdata/dcl211b`: what the
-    first left unconfirmed that one console can ask.
+    first left unconfirmed that one console can ask. (done 2026-12-28:
+    written and run at govax; the VAX's run is the second sitting's)
 18. **The terminal bytes probe**, `testdata/tty211` (held until subtask
     16).
     18a. **The printing probe**, `testdata/prt211`: trailer pages on
@@ -1042,13 +1043,46 @@ if it describes an exception's new PSL, and for subtask 7.
     MACRO ignores a SYS$OUTPUT or SYS$ERROR that is a file (M02 to
     M04): PLAN.md's candidate, Go commands on an image's footing.
 
+- **2026-12-28, subtask 17a: the DCL probe's second round.**
+  `testdata/dcl211b`, fifty-five cases (its README has the table, and
+  beside each group what the first round left): a qualifier after a
+  blank in `@` and `/OUTPUT` after a parameter (P11); a stray
+  ENDSUBROUTINE, and the status that the search for one leaves (L21 to
+  L24); what DCL says when something other than THEN follows an IF's
+  expression (I11); REPLY to the session's own terminal (R11); which of
+  two qualifiers counts, each with something there to act on (Q01 to
+  Q04: a library with the module, a held job, a save set, a name that
+  is a local and a global symbol); CONFLICT's element for twenty-seven
+  combinations in the shapes that the first round didn't ask (K01 to
+  K27), chosen from what the DCL Dictionary calls incompatible; a
+  mailbox closed and written with no reader (M11 to M14); the pairs of
+  mounts that the first round didn't ask or spoiled, each ended by a
+  procedure that dismounts a drive as often as it was mounted (V21 to
+  V27); a volume marked for dismount and a second of its label (V28);
+  and a file on a drive with no volume mounted, and with no disk (X21,
+  Z99).
+  - **The oracle** is `TestDcl211bOracle`, over `probe211`.
+  - **The dry run** found two faults where the Dictionary has the
+    answer. DELETE/SYMBOL with /LOCAL and /GLOBAL was CLI$_EXPSYN, and
+    "only the last specified qualifier is accepted": it is now
+    (`parseSymbolCommand`; console's `TestDCLSymbols_localAndGlobal`).
+    `$ENTRY` was an integer, and "the value of $ENTRY is a string": it
+    is now (`Console.setEntrySymbol`, `TestEntrySymbolIsString`). HELP
+    DELETE /SYMBOL, SUBMIT, and PRINT, and USERS-GUIDE.md, say so.
+  - **What govax answered** is in the README's "govax's dry run". It
+    lacks some of what the K cases name (DUMP's radix and size
+    qualifiers, /ALLOCATED, and /PRINTER; INITIALIZE/QUEUE/DEVICE;
+    MOUNT's /EXTENSION and /WINDOWS; DEFINE/KEY): those are features,
+    not this phase's, and the cases still show VMS's rule for the
+    message.
+
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 17 are done, and subtask 5's first half.
+- Subtasks 1 to 4 and 6 to 17a are done, and subtask 5's first half.
   The three probes have been run and answered (2026-12-28), and the
   review ("The review") set the second sitting: four probes, subtasks
-  17, 17a, 18, and 18a, written before any is run. Subtask 17a, the
-  DCL probe's second round, is next.
+  17, 17a, 18, and 18a, written before any is run. Subtask 18, the
+  terminal bytes probe, is next.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.

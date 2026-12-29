@@ -1,0 +1,29 @@
+! dcl211b.probe: the second round of Phase 211's DCL probe (README.md),
+! what the first round, testdata/dcl211, left unconfirmed and one
+! console can ask: which of two qualifiers counts where VMS allows both,
+! the element that a refused combination names for other shapes of
+! rule, a mailbox closed with no reader, two volumes with one label
+! mounted privately, beside a system volume, and beside one marked for
+! dismount, and a few rules of procedures. "govax probe" sends
+! DCL211B.COM, the cases' procedures, and D211's source to the probe's
+! directory on the exchange volume, makes two blank disks for DUA2: and
+! DUA3:, and runs dcl211b.script there.
+!
+!     govax probe testdata/dcl211b
+PROBE dcl211b
+    SCRIPT "dcl211b.script"
+    SEND "dcl211b.com"
+    SEND "d211.mar"
+    SEND "d211bp.com"
+    SEND "d211bl1.com"
+    SEND "d211bl2.com"
+    SEND "d211bl3.com"
+    SEND "d211bi.com"
+    SEND "d211bj.com"
+    SEND "d211bmr.com"
+    SEND "d211bu.com"
+    DISK twina BLOCKS 2400
+    DISK twinb BLOCKS 2400
+    CAPTURE "vax/dcl211b.capture"
+    ACCOUNT SYSTEM
+END PROBE

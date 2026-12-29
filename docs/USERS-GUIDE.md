@@ -8469,7 +8469,8 @@ SHOW SYMBOL [/LOCAL|/GLOBAL] [/ALL] [name]
 DELETE/SYMBOL [/LOCAL|/GLOBAL] [/ALL] [name]
 ```
 
-DCL symbols hold integers and strings. Section 7 describes them.
+DCL symbols hold integers and strings. Section 7 describes them. If you
+give both `/LOCAL` and `/GLOBAL`, the last one counts.
 
 ```text
 $ SD :== SET DEFAULT
@@ -10062,8 +10063,8 @@ and its options. `SET ENTRY` changes a job that isn't running: you can
 hold or release it, or change its time, parameters, name, priority, or
 log file. `DELETE/ENTRY` deletes a job and, like `STOP/QUEUE/ENTRY`,
 ends the job if it is running. With `/LOG`, it reports each job that it
-deletes (`%DELETE-I-DELETED, entry 19 aborting or deleted`). `SUBMIT` defines the symbol `$ENTRY` as
-the entry number of the new job. `F$GETQUI` gives a procedure the same
+deletes (`%DELETE-I-DELETED, entry 19 aborting or deleted`). `SUBMIT` defines the local symbol `$ENTRY` as
+the entry number of the new job, a string. `F$GETQUI` gives a procedure the same
 access to queue and job information that `$GETQUI` gives a program
 ([Lexical functions](#lexical-functions)).
 

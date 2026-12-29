@@ -3,7 +3,7 @@
    Enters one or more files in a printer queue as a job.  The job prints
    when its queue is started and has a printer free for it.  PRINT
    reports what it did, and defines the local symbol $ENTRY as the entry
-   number of the job.
+   number of the job, a string.
 
    Format
 

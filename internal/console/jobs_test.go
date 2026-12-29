@@ -308,3 +308,30 @@ func TestJobCommandsMatrix(t *testing.T) {
 		})
 	}
 }
+
+// TestEntrySymbolIsString: SUBMIT leaves the job's entry number in the
+// local symbol $ENTRY as a string: "The value of $ENTRY is a string that
+// identifies the entry number of the most recently queued job" (DCL
+// Dictionary, SUBMIT).
+func TestEntrySymbolIsString(t *testing.T) {
+	t.Parallel()
+
+	_, dispatch := jobConsole(t)
+
+	dispatch("INITIALIZE/QUEUE/BATCH E211_Q")
+
+	if out := dispatch("SUBMIT/QUEUE=E211_Q/HOLD/NOPRINTER/NOLOG_FILE BAT98$DISK:[000000]BAT98OK"); !strings.Contains(out, "holding") {
+		t.Fatalf("SUBMIT: %s", out)
+	}
+
+	// SHOW SYMBOL shows the string in quotes. (F$TYPE can't tell: a
+	// string of digits is INTEGER to it.)
+	if got := dispatch("SHOW SYMBOL/LOCAL $ENTRY"); !regexp.MustCompile(`^  \$ENTRY = "\d+"\n$`).MatchString(got) {
+		t.Errorf("SHOW SYMBOL $ENTRY: %q, want a string", got)
+	}
+
+	// The string names the entry as a number does.
+	if got := dispatch("SHOW ENTRY '$ENTRY'"); !strings.Contains(got, "Holding") {
+		t.Errorf("SHOW ENTRY '$ENTRY': %s", got)
+	}
+}

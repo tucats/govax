@@ -65,3 +65,11 @@ func (c *Console) screenSize() func() (height, width int) {
 
 	return c.SessionScreen()
 }
+
+// setEntrySymbol defines the local symbol $ENTRY as entry, the entry
+// number of the job that SUBMIT or PRINT has just queued: "The value of
+// $ENTRY is a string that identifies the entry number of the most
+// recently queued job" (DCL Dictionary, PRINT and SUBMIT).
+func (c *Console) setEntrySymbol(entry string) {
+	_ = c.AssignSymbol("$ENTRY", "=", `"`+entry+`"`)
+}

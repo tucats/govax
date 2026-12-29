@@ -167,11 +167,11 @@ func TestShowDCLSymbols(t *testing.T) {
 	}
 
 	for line, code := range map[string]uint32{
-		"SHOW SYMBOL NOSUCH":         vmserrors.CLI_UNDSYM,
-		"SHOW SYMBOL NOSUCH*":        vmserrors.CLI_UNDSYM,
-		"SHOW SYMBOL/LOCAL N":        vmserrors.CLI_UNDSYM,
-		"SHOW SYMBOL/GLOBAL SAY":     vmserrors.CLI_UNDSYM,
-		"SHOW SYMBOL":                vmserrors.CLI_MISSINGPARAMETER,
+		"SHOW SYMBOL NOSUCH":     vmserrors.CLI_UNDSYM,
+		"SHOW SYMBOL NOSUCH*":    vmserrors.CLI_UNDSYM,
+		"SHOW SYMBOL/LOCAL N":    vmserrors.CLI_UNDSYM,
+		"SHOW SYMBOL/GLOBAL SAY": vmserrors.CLI_UNDSYM,
+		"SHOW SYMBOL":            vmserrors.CLI_MISSINGPARAMETER,
 
 		// The last of /LOCAL and /GLOBAL counts (testdata/dcl211's C09).
 		"SHOW SYMBOL/GLOBAL/LOCAL N":   vmserrors.CLI_UNDSYM,
@@ -262,11 +262,34 @@ func TestDCLSymbols_localAndGlobal(t *testing.T) {
 		t.Errorf("SHOW SYMBOL X* after DELETE/SYMBOL/GLOBAL/ALL: %v, want CLI_UNDSYM", err)
 	}
 
+	// Of /LOCAL and /GLOBAL the last one counts (DCL Dictionary,
+	// DELETE/SYMBOL).
+	for _, line := range []string{"BOTH = 1", "BOTH == 2", "DELETE/SYMBOL/GLOBAL/LOCAL BOTH"} {
+		if err := d.Dispatch(line); err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+	}
+
+	if got := show("SHOW SYMBOL BOTH"); !strings.Contains(got, "BOTH == 2") {
+		t.Errorf("after DELETE/SYMBOL/GLOBAL/LOCAL the global symbol is left: got %q", got)
+	}
+
+	if err := d.Dispatch("BOTH = 1"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := d.Dispatch("DELETE/SYMBOL/LOCAL/GLOBAL BOTH"); err != nil {
+		t.Errorf("DELETE/SYMBOL/LOCAL/GLOBAL: %v", err)
+	}
+
+	if got := show("SHOW SYMBOL BOTH"); !strings.Contains(got, "BOTH = 1") {
+		t.Errorf("after DELETE/SYMBOL/LOCAL/GLOBAL the local symbol is left: got %q", got)
+	}
+
 	for line, code := range map[string]uint32{
-		"DELETE/SYMBOL":                vmserrors.CLI_MISSINGPARAMETER,
-		"DELETE/SYMBOL/ALL Y":          vmserrors.CLI_EXPSYN,
-		"DELETE/SYMBOL/LOCAL/GLOBAL Y": vmserrors.CLI_EXPSYN,
-		"DELETE/SYMBOL/BOGUS Y":        vmserrors.CLI_EXPSYN,
+		"DELETE/SYMBOL":         vmserrors.CLI_MISSINGPARAMETER,
+		"DELETE/SYMBOL/ALL Y":   vmserrors.CLI_EXPSYN,
+		"DELETE/SYMBOL/BOGUS Y": vmserrors.CLI_EXPSYN,
 	} {
 		if err := d.Dispatch(line); !hasStatus(err, code) {
 			t.Errorf("%s: %v, want %#x", line, err, code)

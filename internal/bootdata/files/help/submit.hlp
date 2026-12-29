@@ -4,7 +4,7 @@
    job runs as a detached process logged in to your account (or to the
    account that /USER names), when its time comes and the queue has
    room.  SUBMIT reports what it did, and defines the local symbol
-   $ENTRY as the entry number of the job.
+   $ENTRY as the entry number of the job, a string.
 
    Format
 

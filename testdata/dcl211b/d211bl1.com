@@ -1,0 +1,10 @@
+$ ! D211BL1.COM - Phase 211's DCL probe, round 2 (README.md): an
+$ ! ENDSUBROUTINE with no SUBROUTINE, after a command that succeeded.
+$ SET NOON
+$ SET VERIFY
+$ WRITE SYS$OUTPUT "BL1 before"
+$ ENDSUBROUTINE
+$ SHOW SYMBOL $STATUS
+$ WRITE SYS$OUTPUT "BL1 end"
+$ SET NOVERIFY
+$ EXIT

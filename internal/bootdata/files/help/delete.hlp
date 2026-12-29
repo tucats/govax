@@ -366,7 +366,8 @@
 /LOCAL
 
    Deletes from the local symbol table of the current command level
-   (the default).
+   (the default).  If you specify both /LOCAL and /GLOBAL, the last
+   one counts.
 
 3 Examples
 

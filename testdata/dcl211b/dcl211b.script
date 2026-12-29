@@ -1,0 +1,359 @@
+! dcl211b.script - the second round of Phase 211's DCL probe
+! (README.md): what the first round left unconfirmed and one console
+! can ask, asked of VMS 7.1. "govax probe testdata/dcl211b" runs it
+! (dcl211b.probe), in the probe's directory on the exchange volume,
+! logged in as SYSTEM.
+!
+! S00 runs DCL211B.COM, which assembles and links D211, defines the
+! foreign command D2 for it, and the symbol ST, SHOW SYMBOL $STATUS.
+!
+! The two disks are the run's own, blank, 2400 blocks each, put in
+! DUA2: and DUA3: by the connection's DISK_LOAD. V20 initializes both
+! with one label.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+SETUP
+    DISK_LOAD 2 "<$DISK_TWINA>" RX33
+    DISK_LOAD 3 "<$DISK_TWINB>" RX33
+END SETUP
+
+! COM_CASE is a case of one procedure, then $STATUS.
+!
+!   id      the case's id
+!   file    the procedure, and its parameters
+!   title   what the case asks
+!
+! Example:
+!   COM_CASE I01 "D211BI" "what may follow an IF's expression"
+PROCEDURE COM_CASE id file title
+    CASE <$id> "<$title>"
+        DCL "@<$file>" TIMEOUT 300
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! CMD_CASE is a case of one command, then $STATUS.
+!
+!   id        the case's id
+!   command   the command
+!   title     what the case asks
+!
+! Example:
+!   CMD_CASE K01 "OPEN/APPEND/WRITE D211OF D211OF.TMP" "OPEN's /APPEND and /WRITE"
+PROCEDURE CMD_CASE id command title
+    CASE <$id> "<$title>"
+        DCL "<$command>" TIMEOUT 120
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! PAIR_CASE mounts the two disks, which have one label, and shows what
+! each MOUNT said, the volumes' logical names, and the drives. D211BU
+! dismounts both, each as many times as it was mounted.
+!
+!   id      the case's id
+!   first   DUA2:'s qualifier
+!   second  DUA3:'s qualifier
+!
+! Example:
+!   PAIR_CASE V21 "/NOSHARE" "/NOSHARE"
+PROCEDURE PAIR_CASE id first second
+    CASE <$id> "one label, mounted <$first> and <$second>"
+        DCL "MOUNT/NOASSIST<$first> DUA2: D211TWIN" TIMEOUT 120
+        DCL "ST"
+        DCL "MOUNT/NOASSIST<$second> DUA3: D211TWIN" TIMEOUT 120
+        DCL "ST"
+        DCL "SHOW LOGICAL DISK$D211TWIN"
+        DCL "SHOW DEVICE DUA2:"
+        DCL "SHOW DEVICE DUA3:"
+        DCL "@D211BU" TIMEOUT 120
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the program assembled and linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@DCL211B" TIMEOUT 300
+    DCL "SHOW TIME"
+    DCL "SHOW QUEUE/MANAGERS"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
+END CASE
+
+! A procedure's parameters and qualifiers.
+CASE P11 "a qualifier that isn't /OUTPUT after a blank, and /OUTPUT after a parameter"
+    DCL "@D211BP /NOSUCH"
+    DCL "ST"
+    DCL "@D211BP/NOSUCH"
+    DCL "ST"
+    DCL "@D211BP X /OUTPUT=D211BPA"
+    DCL "ST"
+    DCL "@D211BP X/OUTPUT=D211BPB"
+    DCL "ST"
+    DCL "@D211BP /OUTPUT=D211BPC /NOSUCH"
+    DCL "ST"
+    DCL "DIRECTORY D211BP%.*"
+END CASE
+
+! Subroutines.
+COM_CASE L21 "D211BL1" "a stray ENDSUBROUTINE after a command that succeeded"
+COM_CASE L22 "D211BL2" "a stray ENDSUBROUTINE after a command that failed"
+CASE L23 "a SUBROUTINE with no ENDSUBROUTINE, reached line by line, after a success"
+    DCL "SHOW DEFAULT"
+    DCL "ST"
+    DCL "@D211BL3"
+    DCL "ST"
+END CASE
+CASE L24 "the same after a command that failed"
+    DCL "SHOW SYMBOL D211B_UNDEFINED"
+    DCL "ST"
+    DCL "@D211BL3"
+    DCL "ST"
+END CASE
+
+! IF.
+COM_CASE I11 "D211BI" "what may follow an IF's expression where THEN belongs"
+
+! REPLY to the session's own terminal.
+CASE R11 "REPLY/TERMINAL to the terminal that the command is typed at"
+    DCL "WRITE SYS$OUTPUT F$GETJPI("""",""TERMINAL"")"
+    DCL "REPLY/TERMINAL='F$GETJPI("""",""TERMINAL"")' ""r11 to my own terminal"""
+    SLEEP 2
+    DCL "ST"
+    DCL "REPLY/TERMINAL='F$GETJPI("""",""TERMINAL"")'/BELL ""r11 again, with a bell"""
+    SLEEP 2
+    DCL "ST"
+END CASE
+
+! Which of two qualifiers counts, where VMS allows both.
+CASE Q01 "LIBRARY's /INSERT and /REPLACE, of a module that the library has"
+    DCL "LIBRARY/CREATE D211B.OLB D211.OBJ" TIMEOUT 120
+    DCL "ST"
+    DCL "LIBRARY/INSERT D211B D211.OBJ" TIMEOUT 120
+    DCL "ST"
+    DCL "LIBRARY/INSERT/REPLACE D211B D211.OBJ" TIMEOUT 120
+    DCL "ST"
+    DCL "LIBRARY/REPLACE/INSERT D211B D211.OBJ" TIMEOUT 120
+    DCL "ST"
+    DCL "LIBRARY/LIST D211B" TIMEOUT 120
+END CASE
+CASE Q02 "SET ENTRY's /HOLD and /RELEASE, of a job that is held"
+    DCL "INITIALIZE/QUEUE/BATCH D211B$Q" TIMEOUT 120
+    DCL "ST"
+    DCL "SUBMIT/HOLD/NOPRINTER/QUEUE=D211B$Q D211BJ.COM" TIMEOUT 120
+    DCL "ST"
+    DCL "SHOW ENTRY '$ENTRY'"
+    DCL "SET ENTRY '$ENTRY'/HOLD/RELEASE"
+    DCL "ST"
+    DCL "SHOW ENTRY '$ENTRY'"
+    DCL "SET ENTRY '$ENTRY'/HOLD"
+    DCL "SET ENTRY '$ENTRY'/RELEASE/HOLD"
+    DCL "ST"
+    DCL "SHOW ENTRY '$ENTRY'"
+    DCL "SET ENTRY '$ENTRY'/RELEASE"
+    DCL "SET ENTRY '$ENTRY'/RELEASE/HOLD"
+    DCL "ST"
+    DCL "SHOW ENTRY '$ENTRY'"
+    DCL "DELETE/ENTRY='$ENTRY'"
+    DCL "ST"
+    DCL "DELETE/QUEUE D211B$Q"
+    DCL "ST"
+END CASE
+CASE Q03 "BACKUP's /FULL and /BRIEF, of a save set"
+    DCL "BACKUP D211BP.COM,D211BJ.COM D211B.BCK/SAVE_SET" TIMEOUT 300
+    DCL "ST"
+    DCL "BACKUP/LIST/BRIEF D211B.BCK/SAVE_SET" TIMEOUT 300
+    DCL "BACKUP/LIST/FULL/BRIEF D211B.BCK/SAVE_SET" TIMEOUT 300
+    DCL "ST"
+    DCL "BACKUP/LIST/BRIEF/FULL D211B.BCK/SAVE_SET" TIMEOUT 300
+    DCL "ST"
+END CASE
+CASE Q04 "SHOW SYMBOL's /LOCAL and /GLOBAL, of a name that is both"
+    DCL "D211BS = ""the local symbol"""
+    DCL "D211BS == ""the global symbol"""
+    DCL "SHOW SYMBOL D211BS"
+    DCL "SHOW SYMBOL/LOCAL D211BS"
+    DCL "SHOW SYMBOL/GLOBAL D211BS"
+    DCL "SHOW SYMBOL/LOCAL/GLOBAL D211BS"
+    DCL "ST"
+    DCL "SHOW SYMBOL/GLOBAL/LOCAL D211BS"
+    DCL "ST"
+    DCL "DELETE/SYMBOL/LOCAL/GLOBAL D211BS"
+    DCL "ST"
+    DCL "SHOW SYMBOL D211BS"
+    DCL "DELETE/SYMBOL/GLOBAL/LOCAL D211BS"
+    DCL "ST"
+    DCL "SHOW SYMBOL D211BS"
+    DCL "IF F$TYPE(D211BS) .NES. """" THEN DELETE/SYMBOL/LOCAL D211BS"
+    DCL "IF F$TYPE(D211BS) .NES. """" THEN DELETE/SYMBOL/GLOBAL D211BS"
+END CASE
+
+! Combinations that the DCL Dictionary calls incompatible: which does
+! VMS refuse, and which element does the message name? First a pair in
+! the order that the first round didn't ask.
+CMD_CASE K01 "OPEN/APPEND/WRITE D211OF D211OF.TMP" "OPEN's /APPEND and /WRITE, the other way round"
+CMD_CASE K02 "STOP/QUEUE/RESET/NEXT D211NOQUEUE" "STOP/QUEUE's /RESET and /NEXT, the other way round"
+! A pair in both orders.
+CMD_CASE K03 "DUMP/BLOCKS=COUNT:1/RECORDS=COUNT:1 D211BP.COM" "DUMP's /BLOCKS and /RECORDS"
+CMD_CASE K04 "DUMP/RECORDS=COUNT:1/BLOCKS=COUNT:1 D211BP.COM" "the same, the other way round"
+CMD_CASE K05 "DIRECTORY/CREATED/MODIFIED D211BP.COM" "DIRECTORY's /CREATED and /MODIFIED"
+CMD_CASE K06 "DIRECTORY/MODIFIED/CREATED D211BP.COM" "the same, the other way round"
+! Three or four of a set.
+CMD_CASE K07 "DUMP/DECIMAL/HEXADECIMAL/OCTAL/BLOCKS=COUNT:1 D211BP.COM" "DUMP's three radixes"
+CMD_CASE K08 "DUMP/OCTAL/DECIMAL/BLOCKS=COUNT:1 D211BP.COM" "two of them, the last first"
+CMD_CASE K09 "DUMP/BYTE/WORD/LONGWORD/BLOCKS=COUNT:1 D211BP.COM" "DUMP's three sizes"
+CMD_CASE K10 "DIRECTORY/BACKUP/CREATED/EXPIRED/MODIFIED D211BP.COM" "DIRECTORY's four dates"
+CMD_CASE K11 "DIRECTORY/EXPIRED/BACKUP D211BP.COM" "two of them, the last first"
+! One qualifier against several.
+CMD_CASE K12 "DIRECTORY/COLUMNS=2/FULL D211BP.COM" "DIRECTORY's /COLUMNS and /FULL"
+CMD_CASE K13 "DIRECTORY/FULL/COLUMNS=2 D211BP.COM" "the same, the other way round"
+CMD_CASE K14 "DIRECTORY/COLUMNS=2/SECURITY D211BP.COM" "DIRECTORY's /COLUMNS and /SECURITY"
+CMD_CASE K15 "DUMP/ALLOCATED/RECORDS=COUNT:1 D211BP.COM" "DUMP's /ALLOCATED and /RECORDS"
+CMD_CASE K16 "DUMP/OUTPUT=D211BK.DMP/PRINTER/BLOCKS=COUNT:1 D211BP.COM" "DUMP's /OUTPUT and /PRINTER"
+! A negated qualifier, and a qualifier with a value.
+CMD_CASE K17 "INITIALIZE/QUEUE/BATCH/DEVICE D211B$KQ" "INITIALIZE/QUEUE's /BATCH and /DEVICE"
+CMD_CASE K18 "INITIALIZE/QUEUE/NOBATCH/NODEVICE D211B$KQ" "its /NOBATCH and /NODEVICE"
+CMD_CASE K19 "INITIALIZE/QUEUE/GENERIC/DEFAULT=FLAG D211B$KQ" "its /GENERIC and /DEFAULT"
+CMD_CASE K20 "DEFINE/KEY/NOECHO/NOTERMINATE PF4 ""SHOW TIME""" "DEFINE/KEY's /NOECHO and /NOTERMINATE"
+CMD_CASE K21 "MOUNT/NOASSIST/FOREIGN/EXTENSION=5 DUA2:" "MOUNT's /FOREIGN and /EXTENSION"
+CMD_CASE K22 "MOUNT/NOASSIST/WINDOWS=10/FOREIGN DUA2:" "MOUNT's /WINDOWS and /FOREIGN"
+CMD_CASE K23 "MOUNT/NOASSIST/GROUP/OVERRIDE=IDENTIFICATION DUA2:" "MOUNT's /GROUP and /OVERRIDE=IDENTIFICATION"
+! A qualifier against a parameter.
+CMD_CASE K24 "DEALLOCATE/ALL DUA3:" "DEALLOCATE's /ALL and a device"
+CMD_CASE K25 "DELETE/KEY/ALL PF4" "DELETE/KEY's /ALL and a key"
+CASE K26 "DELETE/SYMBOL's /ALL and a name"
+    DCL "D211BK = ""a local symbol"""
+    DCL "DELETE/SYMBOL/ALL D211BK"
+    DCL "ST"
+    DCL "SHOW SYMBOL D211BK"
+END CASE
+CMD_CASE K27 "ATTACH/IDENTIFICATION=1 D211NOPROC" "ATTACH's /IDENTIFICATION and a process's name"
+CASE K99 "what the refused commands left"
+    DCL "IF F$TRNLNM(""D211OF"") .NES. """" THEN CLOSE D211OF"
+    DCL "IF F$GETQUI(""DISPLAY_QUEUE"",""QUEUE_NAME"",""D211B$KQ"") .NES. """" THEN DELETE/QUEUE D211B$KQ"
+    DCL "SHOW KEY/ALL"
+    DCL "SHOW SYMBOL/LOCAL/ALL"
+    DCL "DIRECTORY D211BK.DMP,D211OF.TMP"
+    DCL "@D211BU" TIMEOUT 120
+END CASE
+
+! A mailbox with no reader. D211's C makes the mailbox.
+CASE M11 "a mailbox opened to write and closed, with no reader: does CLOSE wait?"
+    DCL "D2 C" TIMEOUT 120
+    DCL "SHOW LOGICAL D211_MBX"
+    DCL "OPEN/WRITE MW D211_MBX"
+    DCL "ST"
+    DCL "CLOSE MW" TIMEOUT 20
+    DCL "ST"
+END CASE
+CASE M12 "the reader that comes later: what it reads"
+    DCL "SPAWN/NOWAIT/PROCESS=D211BRDR/OUTPUT=D211BMR.LOG @D211BMR"
+    DCL "WAIT 00:00:05"
+    DCL "IF F$TRNLNM(""MW"") .EQS. """" THEN OPEN/WRITE MW D211_MBX"
+    DCL "WRITE MW ""STOP""" TIMEOUT 20
+    DCL "ST"
+    DCL "CLOSE MW" TIMEOUT 20
+    DCL "WAIT 00:00:05"
+    DCL "STOP D211BRDR"
+    DCL "ST"
+    DCL "TYPE D211BMR.LOG"
+END CASE
+CASE M13 "a record written with no reader: does WRITE wait?"
+    DCL "OPEN/WRITE MW D211_MBX"
+    DCL "WRITE MW ""ONE""" TIMEOUT 20
+    DCL "ST"
+    DCL "WRITE MW ""TWO""" TIMEOUT 20
+    DCL "ST"
+    DCL "CLOSE MW" TIMEOUT 20
+    DCL "ST"
+END CASE
+CASE M14 "the reader that comes later, and the mailbox deleted"
+    DCL "SPAWN/NOWAIT/PROCESS=D211BRDR/OUTPUT=D211BMR.LOG @D211BMR"
+    DCL "WAIT 00:00:05"
+    DCL "IF F$TRNLNM(""MW"") .EQS. """" THEN OPEN/WRITE MW D211_MBX"
+    DCL "WRITE MW ""STOP""" TIMEOUT 20
+    DCL "CLOSE MW" TIMEOUT 20
+    DCL "WAIT 00:00:05"
+    DCL "STOP D211BRDR"
+    DCL "ST"
+    DCL "TYPE D211BMR.LOG;*"
+    DCL "D2 D" TIMEOUT 120
+END CASE
+
+! Two volumes with one label.
+CASE V20 "the two disks initialized with one label"
+    DCL "INITIALIZE DUA2: D211TWIN" TIMEOUT 300
+    DCL "ST"
+    DCL "INITIALIZE DUA3: D211TWIN" TIMEOUT 300
+    DCL "ST"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
+END CASE
+PAIR_CASE V21 "/NOSHARE" "/NOSHARE"
+PAIR_CASE V22 "/SHARE" "/SYSTEM"
+PAIR_CASE V23 "/SYSTEM" "/SHARE"
+PAIR_CASE V24 "/SHARE" "/GROUP"
+PAIR_CASE V25 "/GROUP" "/NOSHARE"
+PAIR_CASE V26 "/NOSHARE" "/SHARE"
+PAIR_CASE V27 "/NOSHARE" "/GROUP"
+CASE V28 "a volume marked for dismount, and a second volume of its label"
+    DCL "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN" TIMEOUT 120
+    DCL "OPEN/READ D211VF DUA2:[000000]000000.DIR"
+    DCL "ST"
+    DCL "DISMOUNT/NOUNLOAD DUA2:" TIMEOUT 120
+    DCL "ST"
+    DCL "DISMOUNT/NOUNLOAD/OVERRIDE=CHECKS DUA2:" TIMEOUT 120
+    DCL "ST"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "WRITE SYS$OUTPUT F$GETDVI(""DUA2:"",""MNT""),"" "",F$GETDVI(""DUA2:"",""DMT"")"
+    DCL "SHOW LOGICAL DISK$D211TWIN"
+    DCL "MOUNT/NOASSIST/SYSTEM DUA3: D211TWIN" TIMEOUT 120
+    DCL "ST"
+    DCL "SHOW LOGICAL DISK$D211TWIN"
+    DCL "MOUNT/NOASSIST/SYSTEM DUA2: D211TWIN" TIMEOUT 120
+    DCL "ST"
+    DCL "MOUNT/NOASSIST/SHARE DUA2: D211TWIN" TIMEOUT 120
+    DCL "ST"
+    DCL "DIRECTORY DUA2:[000000]000000.DIR"
+    DCL "ST"
+    DCL "CLOSE D211VF"
+    DCL "WAIT 00:00:02"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
+    DCL "@D211BU" TIMEOUT 120
+END CASE
+
+! A file on a drive whose volume isn't mounted.
+CASE X21 "F$FILE_ATTRIBUTES and F$SEARCH of a file on a drive with no volume mounted"
+    DCL "SHOW DEVICE DUA3:"
+    DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""DUA3:[000000]000000.DIR"",""EOF"")"
+    DCL "ST"
+    DCL "WRITE SYS$OUTPUT "">"",F$SEARCH(""DUA3:[000000]000000.DIR""),""<LT>"""
+    DCL "ST"
+    DCL "WRITE SYS$OUTPUT "">"",F$PARSE(""DUA3:[000000]000000.DIR""),""<LT>"""
+    DCL "ST"
+END CASE
+
+CASE Z99 "the end: the disks unloaded, and a file on a drive with no disk"
+    DCL "SHOW DEFAULT"
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+    DCL "SHOW DEVICE DUA3:"
+    DISK_UNLOAD 2
+    DISK_UNLOAD 3
+    DCL "WRITE SYS$OUTPUT F$FILE_ATTRIBUTES(""DUA3:[000000]000000.DIR"",""EOF"")" TIMEOUT 120
+    DCL "ST"
+END CASE

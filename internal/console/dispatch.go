@@ -599,9 +599,7 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().Submit(opts, func(entry string) {
-			_ = d.Console.AssignSymbol("$ENTRY", "=", entry)
-		})
+		return d.Console.cmd().Submit(opts, d.Console.setEntrySymbol)
 	})
 	// PRINT (docs/planning/PHASE-161 - print queues.md, subtask 9).
 	g.Bind("PRINT", func(r *dcl.Result) error {
@@ -610,9 +608,7 @@ func (d *Dispatcher) bindGrammar() {
 			return err
 		}
 
-		return d.Console.cmd().Print(opts, func(entry string) {
-			_ = d.Console.AssignSymbol("$ENTRY", "=", entry)
-		})
+		return d.Console.cmd().Print(opts, d.Console.setEntrySymbol)
 	})
 	g.Bind("SET_ENTRY", func(r *dcl.Result) error {
 		return d.Console.cmd().SetEntry(nonEmpty(r.List("ENTRY")), entryOptions(r))

@@ -546,12 +546,12 @@ type symbolCommand struct {
 // parseSymbolCommand reads the qualifiers and the symbol name of a SHOW
 // SYMBOL or DELETE/SYMBOL command line (its text after the verb), as
 // DCL does: each qualifier may be abbreviated to its first letter,
-// /SYMBOL (DELETE's) to two. A qualifier it doesn't know, a second name,
-// or /LOCAL with /GLOBAL is CLI_EXPSYN.
+// /SYMBOL (DELETE's) to two. A qualifier it doesn't know or a second
+// name is CLI_EXPSYN. Of /LOCAL and /GLOBAL the last one counts: "If you
+// specify both the /GLOBAL and /LOCAL qualifiers, only the last
+// specified qualifier is accepted" (DCL Dictionary, DELETE/SYMBOL).
 func parseSymbolCommand(rest string) (symbolCommand, error) {
 	var cmd symbolCommand
-
-	local, global := false, false
 
 	for _, field := range strings.Fields(strings.ReplaceAll(rest, "/", " /")) {
 		word, isQualifier := strings.CutPrefix(strings.ToUpper(field), "/")
@@ -562,9 +562,9 @@ func parseSymbolCommand(rest string) (symbolCommand, error) {
 		case !isQualifier:
 			return cmd, vmserrors.New(vmserrors.CLI_EXPSYN, field)
 		case word != "" && strings.HasPrefix("LOCAL", word):
-			local = true
+			cmd.scope = scopeLocal
 		case word != "" && strings.HasPrefix("GLOBAL", word):
-			global = true
+			cmd.scope = scopeGlobal
 		case word != "" && strings.HasPrefix("ALL", word):
 			cmd.all = true
 		case len(word) >= 2 && strings.HasPrefix("SYMBOL", word):
@@ -574,15 +574,6 @@ func parseSymbolCommand(rest string) (symbolCommand, error) {
 		}
 	}
 
-	switch {
-	case local && global:
-		return cmd, vmserrors.New(vmserrors.CLI_EXPSYN, "/LOCAL/GLOBAL")
-	case local:
-		cmd.scope = scopeLocal
-	case global:
-		cmd.scope = scopeGlobal
-	}
-
 	return cmd, nil
 }
 
@@ -590,8 +581,9 @@ func parseSymbolCommand(rest string) (symbolCommand, error) {
 // (rest). The table is the current level's local one unless /GLOBAL says
 // the global one (DCL's default is /LOCAL). The name may be any
 // abbreviation the symbol allows; /ALL, with no name, deletes every
-// symbol in the table. Unconfirmed against VMS: that a name given with
-// /ALL is an error (CLI_EXPSYN).
+// symbol in the table. A name given with /ALL is an error ("The /ALL
+// qualifier is incompatible with the symbol-name parameter", DCL
+// Dictionary); that the error is CLI_EXPSYN is unconfirmed against VMS.
 func (t *dclSymbolTable) delete(rest string) error {
 	cmd, err := parseSymbolCommand(rest)
 	if err != nil {
