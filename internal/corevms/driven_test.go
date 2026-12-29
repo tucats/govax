@@ -529,8 +529,8 @@ func TestDriven_race(t *testing.T) {
 // on a row VMS's driver has at the left margin, after CR LF on one it
 // hasn't, after nothing following a notice's blank row or a CR just
 // written, and after LF and CR following a console message; DCL's
-// command prompt with a NUL first; a $QIO read's, a plain one, and one
-// with its own CR as they are.
+// command prompt with a NUL first, and the debugger's with eight; a $QIO
+// read's, a plain one, and one with its own CR as they are.
 func TestDriven_promptText(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -551,6 +551,15 @@ func TestDriven_promptText(t *testing.T) {
 		{"its own CR", cursorState{}, false, readSpec{prompt: "\r*"}, "\r*"},
 		{"none", cursorState{}, false, readSpec{}, ""},
 		{"given already", cursorState{}, false, readSpec{prompt: "\r\x00$ ", command: true, shown: true}, "\r\x00$ "},
+		// The debugger's: eight NULs, after a carriage return, or after
+		// its lead, a session's first prompt's CR LF (testdata/mu151's D
+		// cases).
+		{"the debugger's", cursorState{}, false, readSpec{prompt: "DBG> ", debugger: true},
+			"\r\x00\x00\x00\x00\x00\x00\x00\x00DBG> "},
+		{"the debugger's first", cursorState{}, false, readSpec{prompt: "DBG> ", debugger: true, lead: "\r\n"},
+			"\r\n\x00\x00\x00\x00\x00\x00\x00\x00DBG> "},
+		{"the debugger's on an open row", cursorState{col: 4, open: true}, false, readSpec{prompt: "DBG> ", debugger: true},
+			"\r\n\x00\x00\x00\x00\x00\x00\x00\x00DBG> "},
 	}
 
 	for _, c := range cases {

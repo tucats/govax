@@ -196,7 +196,7 @@ func TestDebugRecall(t *testing.T) {
 	got := strings.ReplaceAll(a.Transcript(), "\x00", "")
 
 	for _, want := range []struct{ what, text string }{
-		{"nothing to recall", "%DEBUG-I-INITIAL, Language: MACRO, Module: COUNT\nDBG> \x02\x1b[KDBG> \nDBG> EXAMINE R2\n"},
+		{"nothing to recall", "%DEBUG-I-INITIAL, Language: MACRO, Module: COUNT\n\nDBG> \x02\x1b[KDBG> \nDBG> EXAMINE R2\n"},
 		{"the debugger's command", "\x1b[KDBG> EXAMINE R2\nCOUNT\\START\\%R2:"},
 		{"DCL's command", "\x1b[K$ RUN COUNT\n"},
 	} {
@@ -252,7 +252,7 @@ func TestDebugAfterControlY(t *testing.T) {
 
 	for _, want := range []string{
 		"\n$ WRITE SYS$OUTPUT \"PAUSED\"\nPAUSED\n$ CONTINUE\n",
-		"$ DEBUG\n\n         GOVAX DEBUG\n\n%DEBUG-I-INITIAL, Language: MACRO, Module: SPIN\nDBG> SHOW CALLS\n",
+		"$ DEBUG\n\n         GOVAX DEBUG\n\n%DEBUG-I-INITIAL, Language: MACRO, Module: SPIN\n\nDBG> SHOW CALLS\n",
 		"SPIN\\START",
 		"DBG> GO\nbreak at SPIN\\START+4\n",
 		"DBG> EXAMINE R3\nSPIN\\START\\%R3:",

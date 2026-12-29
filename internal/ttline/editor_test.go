@@ -226,6 +226,50 @@ func TestEditingTerminators(t *testing.T) {
 	}
 }
 
+// TestRedrawnPrompt: DCL's prompt, which VMS's DCL writes "\r\0$ ", is
+// written again after three NULs for a line recalled from DCL's buffer,
+// and for Ctrl/X with line editing off; Ctrl/U there writes it as it was
+// first written (testdata/tt143's C cases, B01, and B04). A prompt that
+// isn't DCL's is written again as it is.
+func TestRedrawnPrompt(t *testing.T) {
+	t.Parallel()
+
+	dcl := with(func(p *Params) {
+		p.Prompt = []byte("\r\x00$ ")
+		p.Recall, p.CLIRecall = []string{"one", "two"}, true
+	})
+	dclOff := with(func(p *Params) {
+		p.Prompt = []byte("\r\x00$ ")
+		p.Editing = false
+	})
+	other := with(func(p *Params) {
+		p.Prompt = []byte("\rName: ")
+		p.Editing = false
+	})
+
+	cases := []keyCase{
+		{name: "Up", p: dcl, keys: "\x1b[A", line: "two", cursor: 3, echo: "\x02\r\x1b[K\x00\x00\x00$ two"},
+		{name: "Ctrl/B", p: dcl, keys: "\x02", line: "two", cursor: 3, echo: "\x02\r\x1b[K\x00\x00\x00$ two"},
+		{name: "Down", p: dcl, setup: "\x1b[A\x1b[A", keys: "\x1b[B", line: "two", cursor: 3,
+			echo: "\r\x1b[K\x00\x00\x00$ two"},
+		{name: "Up past the oldest", p: dcl, setup: "\x1b[A\x1b[A", keys: "\x1b[A", line: "", cursor: 0,
+			echo: "\x02\r\x1b[K\x00\x00\x00$ "},
+		{name: "Ctrl/X, editing off", p: dclOff, setup: "gone", keys: "\x18", line: "", cursor: 0,
+			echo: "\r\n\x00\x00\x00$ \x1b[K"},
+		{name: "Ctrl/U, editing off", p: dclOff, setup: "junk", keys: "\x15", line: "", cursor: 0,
+			echo: "\r\n\r\x00$ \x1b[K"},
+		{name: "Ctrl/X, another prompt", p: other, setup: "gone", keys: "\x18", line: "", cursor: 0,
+			echo: "\r\n\rName: \x1b[K"},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			runCase(t, c)
+		})
+	}
+}
+
 // Recall, by Ctrl/B and the arrows.
 func TestRecall(t *testing.T) {
 	t.Parallel()

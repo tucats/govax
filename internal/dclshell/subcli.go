@@ -512,6 +512,13 @@ type subprocessCLI struct {
 	debugStatus, debugCommand uint32
 	debugCommandSet           bool
 	debugInterrupt            bool
+
+	// debugLead is what the session's next DBG> prompt is written
+	// after, in place of a carriage return: CR LF for the session's
+	// first prompt (debuggerFirstLead). readDebugLine clears it once
+	// the line is read.
+	debugLead string
+
 	debugContext              machine.DebugContext
 	inDebugSession            bool
 	debugRecall               memoryRecall
@@ -1416,6 +1423,13 @@ func (cli *subprocessCLI) readTerminalAs(prompt string, kind PromptKind) (string
 		opts.Command = kind == PromptCommand
 		opts.PlainPrompt = opts.PlainPrompt || kind == PromptPlain
 
+		// The debugger's own prompt, with the lead that its session has
+		// asked for (readDebugLine). The session's other reads (HELP's
+		// questions) stay as terminalOptions gave them.
+		if kind == PromptDebugger {
+			opts.Debugger, opts.PlainPrompt, opts.Lead = true, false, cli.debugLead
+		}
+
 		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
 		if err == nil {
 			return line, ok
@@ -1526,8 +1540,8 @@ func (cli *subprocessCLI) readCommand(prompt string, continued bool) (string, bo
 // RECALL put back and DCL's prompt (corevms.TerminalReadOptions.Command).
 // While a debugger session reads the terminal (its DBG> lines, HELP's
 // responses), the recall buffer is the session's own, and the prompt is
-// written as it is: VMS's debugger wrote DBG> after CR LF and fill, with
-// no carriage return before it (testdata/mu151).
+// written as it is. The DBG> prompt itself is then given VMS's carriage
+// control and fill (readTerminalAs's PromptDebugger).
 func (cli *subprocessCLI) terminalOptions(command bool) corevms.TerminalReadOptions {
 	if cli.inDebugSession {
 		// A slice that isn't nil, even empty: the read recalls these

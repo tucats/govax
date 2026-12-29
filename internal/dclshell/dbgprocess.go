@@ -285,6 +285,9 @@ func (c *Interpreter) debugCLIImage(cli *subprocessCLI, a machine.Activation) er
 		c.showError(err)
 	}
 
+	// The first prompt comes after a blank row.
+	cli.debugLead = debuggerFirstLead
+
 	for s.Active() {
 		line, ok := cli.readDebugLine()
 		if !ok {
@@ -355,7 +358,9 @@ func (cli *subprocessCLI) readDebugLine() (string, bool) {
 		}
 	}
 
-	line, ok := cli.readTerminal(debuggerPrompt)
+	line, ok := cli.readTerminalAs(debuggerPrompt, PromptDebugger)
+	cli.debugLead = ""
+
 	if ok && strings.TrimSpace(line) != "" {
 		cli.debugRecall.Add(line)
 	}

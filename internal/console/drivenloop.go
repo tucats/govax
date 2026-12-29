@@ -31,6 +31,10 @@ type PromptHistory interface {
 // given), or the terminal's hang-up. h keeps the other prompts' lines; nil
 // keeps none.
 func (c *Console) RunDriven(d *Dispatcher, h PromptHistory, confirmEnd func() bool) {
+	// inDebugger is whether the last prompt was the debugger's: its
+	// first prompt of a session is written after a blank row.
+	inDebugger := false
+
 	for c.Running() {
 		prompt, mode := c.PromptMode(d)
 
@@ -51,17 +55,22 @@ func (c *Console) RunDriven(d *Dispatcher, h PromptHistory, confirmEnd func() bo
 			recall = []string{}
 		}
 
-		// DCL's prompt is written as VMS's DCL writes it, the debugger's
-		// as it is (dclshell.PromptKind). A continued line's "_$ " has
-		// no NUL before it (VMS 7.1: testdata/bck196's E01).
+		// DCL's prompt is written as VMS's DCL writes it, and the
+		// debugger's as VMS's debugger writes it, a session's first
+		// after a blank row (dclshell.PromptKind). A continued line's
+		// "_$ " has no NUL before it (VMS 7.1: testdata/bck196's E01).
 		kind := dclshell.PromptLine
 
 		switch {
 		case mode == "" && !d.Continuing():
 			kind = dclshell.PromptCommand
+		case mode == "debug" && !inDebugger:
+			kind = dclshell.PromptDebuggerFirst
 		case mode == "debug":
-			kind = dclshell.PromptPlain
+			kind = dclshell.PromptDebugger
 		}
+
+		inDebugger = mode == "debug"
 
 		line, ok := c.ReadPrompt(prompt, recall, initial, kind)
 		if !ok {

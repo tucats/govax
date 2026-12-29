@@ -535,7 +535,7 @@ func (e *Editor) single(b byte) {
 	if !e.p.PassAll {
 		switch {
 		case b == keyCtrlX:
-			e.cancelLine()
+			e.cancelLine(true)
 
 			return
 		case e.p.NoFilter:
@@ -544,7 +544,7 @@ func (e *Editor) single(b byte) {
 
 			return
 		case b == keyCtrlU:
-			e.cancelLine()
+			e.cancelLine(false)
 
 			return
 		case b == keyCtrlR:
@@ -1005,7 +1005,12 @@ func (e *Editor) deleteWord() {
 // dropped. In a read with a prompt the prompt is written again (the I/O
 // User's Reference Manual, 5.3.1); otherwise the line is erased from the
 // screen.
-func (e *Editor) cancelLine() {
+//
+// Ctrl/U writes the prompt as it was first written, and Ctrl/X (ctrlX)
+// writes DCL's as its recall does, after three NULs: VMS 7.1 wrote
+// "junk\r\n\r\0$ \e[K" for Ctrl/U and "W \"gone\r\n\0\0\0$ \e[K" for
+// Ctrl/X (testdata/tt143's B01 and B04).
+func (e *Editor) cancelLine(ctrlX bool) {
 	if e.p.NoEcho {
 		e.dropQuietly()
 
@@ -1013,10 +1018,15 @@ func (e *Editor) cancelLine() {
 	}
 
 	if len(e.p.Prompt) > 0 {
+		prompt := e.p.Prompt
+		if ctrlX {
+			prompt = redrawnPrompt(prompt)
+		}
+
 		e.line, e.cursor = nil, 0
 		e.write(echoes.newLine)
-		e.startCol = e.columnAfter(0, e.p.Prompt)
-		e.out = append(e.out, e.p.Prompt...)
+		e.startCol = e.columnAfter(0, prompt)
+		e.out = append(e.out, prompt...)
 		e.write(echoes.eraseToEnd)
 
 		return
@@ -1123,7 +1133,7 @@ func (e *Editor) recallLine(text []byte, back bool) {
 			e.write(echoes.recallKey)
 		}
 
-		e.redrawInPlace(false, false)
+		e.redrawWith(redrawnPrompt(e.promptTail()), false, false)
 
 		return
 	}
@@ -1155,15 +1165,45 @@ func (e *Editor) setLine(text []byte) {
 // VMS redraws so for Ctrl/R and Ctrl/U with line editing on, and for
 // recall (the probe); the rows a wrapped line left stay as they were.
 // Ctrl/R and Ctrl/U (afterLine) write the prompt's last row with the
-// carriage return that starts it, recall without: VMS 7.1 wrote
-// "\r\e[K\r\0$ " for Ctrl/U and "\r\e[K\0\0\0$ " for Up
-// (testdata/tt143's record; get190b's Q05).
+// carriage return that starts it: VMS 7.1 wrote "\r\e[K\r\0$ " for
+// Ctrl/U (testdata/tt143's record; get190b's Q05). DCL's recall writes
+// the row otherwise (recallLine, redrawnPrompt).
 func (e *Editor) redrawInPlace(afterPrompt, afterLine bool) {
 	tail := e.promptTail()
 	if afterLine {
 		tail = e.promptRowText()
 	}
 
+	e.redrawWith(tail, afterPrompt, afterLine)
+}
+
+// redrawnFill is what VMS's DCL wrote before its prompt when it wrote
+// the prompt again on a row begun or erased for it: three NULs, where
+// the prompt first written has a carriage return and one
+// ("\r\0$ "). VMS 7.1 wrote "\r\e[K\0\0\0$ " for a line recalled, and
+// "\r\n\0\0\0$ \e[K" for Ctrl/X with line editing off (testdata/tt143's
+// C cases and B04; testdata/mu151's T05). Why three is not known, nor
+// why Ctrl/X differs from Ctrl/U there: the prompt is DCL's own, and no
+// other prompt's was seen redrawn so.
+const redrawnFill = "\x00\x00\x00"
+
+// redrawnPrompt is prompt, a prompt's last row or the whole of it, as it
+// is written again for a recalled line or a cancelled one. DCL's, which
+// is known by its one NUL (after its carriage return, if prompt has
+// it), begins with redrawnFill in place of them. Any other prompt is
+// written as it is, the debugger's with its own fill too (unconfirmed:
+// no record has the debugger's prompt redrawn).
+func redrawnPrompt(prompt []byte) []byte {
+	p := bytes.TrimPrefix(prompt, []byte("\r"))
+	if len(p) == 0 || p[0] != 0 || (len(p) > 1 && p[1] == 0) {
+		return prompt
+	}
+
+	return append([]byte(redrawnFill), p[1:]...)
+}
+
+// redrawWith is redrawInPlace with tail for the prompt's row.
+func (e *Editor) redrawWith(tail []byte, afterPrompt, afterLine bool) {
 	e.write("\r" + echoes.eraseToEnd + string(tail))
 	e.startCol = e.columnAfter(0, tail)
 

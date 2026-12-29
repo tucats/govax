@@ -25,11 +25,11 @@ import (
 // its IOSB and buffer (TTQIO's "#R" lines), the keys left over before it
 // ("#X"), the type-ahead count ("#T"), and a write made during it.
 //
-// Both sides are first brought to one convention (A.7): VMS's NUL fill
-// characters are dropped, a run of carriage returns and line feeds with a
-// line feed in it is one line end, and a carriage return that follows
-// "CR ESC [K" is dropped (VMS's DCL prompt starts with one, govax's
-// doesn't).
+// Both sides are first brought to one convention (A.7): a run of
+// carriage returns and line feeds with a line feed in it is one line
+// end. VMS's NULs are compared: the one in DCL's prompt, which the
+// replay's reads ask for as DCL does (TerminalReadOptions.Command), and
+// the three before a prompt written again for a recalled line.
 
 // probeLog is the log's path, from this package's directory.
 const probeLog = "../../testdata/tt143/vax/tt143.raw"
@@ -70,8 +70,6 @@ func loadProbe(t *testing.T) map[string][]probeSend {
 // probeCanon brings echo to the comparison's convention (this file's
 // opening comment).
 func probeCanon(s []byte) string {
-	s = bytes.ReplaceAll(s, []byte{0}, nil)
-	s = bytes.ReplaceAll(s, []byte("\r\x1b[K\r"), []byte("\r\x1b[K"))
 
 	var b strings.Builder
 
@@ -159,7 +157,7 @@ func (r *dclRig) read(t *testing.T, keys string) string {
 	// arm makes the read, or makes it again: the line, once it is
 	// finished.
 	arm := func() (string, bool, bool) {
-		text, ok, err := r.p.ReadCommandLineWith("$ ", 255, TerminalReadOptions{Recall: r.recall})
+		text, ok, err := r.p.ReadCommandLineWith("$ ", 255, TerminalReadOptions{Recall: r.recall, Command: true})
 		if errors.Is(err, ErrWait) {
 			r.p.enterWait(true)
 

@@ -77,10 +77,34 @@ func TestDebuggerAsVMS151(t *testing.T) {
 			"%DCL-W-SKPDAT, image data (records not beginning with \"$\") ignored\nENDMARK\n",
 		// Ctrl/C during GO: the prompt again, on the next row (D02).
 		"DBG> GO\nDBG> EXIT\n",
+		// A blank row under the session's opening lines (D01).
+		"Module: CALLME\n\nDBG> ",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in:\n%s", want, got)
 		}
+	}
+
+	// The prompt's bytes, as VMS's debugger wrote them: eight NULs
+	// before "DBG> ", after CR LF for a session's first prompt, which
+	// leaves a blank row under its opening lines, and after a carriage
+	// return otherwise, Ctrl/C's too (D01 to D03).
+	const fill = "\x00\x00\x00\x00\x00\x00\x00\x00"
+
+	raw := a.RawOutput()
+
+	for _, want := range []string{
+		"Module: CALLME\r\n\r\n" + fill + "DBG> CALL TWELVE\r\n",
+		"value returned is 0000000C\r\n\r" + fill + "DBG> EXIT\r\n",
+		"Module: SPIN\r\n\r\n" + fill + "DBG> GO\r\n\r" + fill + "DBG> EXIT\r\n",
+	} {
+		if !strings.Contains(raw, want) {
+			t.Errorf("no %q in:\n%q", want, raw)
+		}
+	}
+
+	if n := strings.Count(raw, "DBG> "); n != strings.Count(raw, fill+"DBG> ") {
+		t.Errorf("%d DBG> prompts, not every one after eight NULs:\n%q", n, raw)
 	}
 
 	for _, unwanted := range []string{"CALLME RAN", "ATTENTION", "Interrupt"} {

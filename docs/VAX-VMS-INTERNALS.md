@@ -3940,8 +3940,13 @@ The bytes that reach the terminal are the same as on VMS. The prompt of a
 line read, as RMS writes one, follows a carriage return, or a carriage
 return and a line feed when the VMS driver would have the cursor away from
 the left margin. The DCL prompt has a NUL after that carriage return, so the
-terminal receives `\r\0$ `. The prompt of a `$QIO` read is written as the
-program supplied it. A line read that ends its row (with Return or Ctrl/Z)
+terminal receives `\r\0$ `. When DCL writes its prompt again for a recalled
+line, the prompt has three NULs and no carriage return of its own
+(`redrawnPrompt` in `ttline/editor.go`). The debugger's prompt has eight
+NULs, so the terminal receives `\r`, eight NULs, and `DBG> `. The first
+prompt of a debugger session follows a carriage return and a line feed
+instead, which leaves a blank row under the opening lines of the session.
+The prompt of a `$QIO` read is written as the program supplied it. A line read that ends its row (with Return or Ctrl/Z)
 leaves a carriage return owed, and that carriage return starts the next
 formatted write. The first line of the output of a command therefore reaches
 the terminal as `\r` followed by the text (`promptText` in

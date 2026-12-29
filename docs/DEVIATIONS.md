@@ -4396,8 +4396,18 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   from VMS, or no record settles them:
   - **DCL's recall** (Ctrl/B, Up) wrote `\x02\r\x1b[K\0\0\0$ ` on VMS 7.1, three NULs before
     the prompt (testdata/tt143); govax's driver writes its stored prompt again, one NUL.
+    *(Resolved in Phase 211, subtask 9: a prompt of DCL's written again for a recalled line has
+    three NULs, and so has the one that Ctrl/X writes with line editing off, where Ctrl/U writes
+    `\r\0$ ` (`ttline`'s `redrawnPrompt`; testdata/tt143's B01 and B04). corevms's tt143 oracle now
+    compares the NULs.)*
   - **The debugger's prompt** came after CR LF and eight NULs (`\r\n\0\0\0\0\0\0\0\0DBG> `,
     testdata/mu151); govax writes `DBG> ` as it is, with no fill.
+    *(Resolved in Phase 211, subtask 9: eight NULs before `DBG> `, after a carriage return, or after
+    CR LF for a session's first prompt (`corevms`'s `promptText`, `TerminalReadOptions.Debugger`).
+    VMS's record has CR LF only there, after the modes that its debugger sets; after a Ctrl/C and
+    after a command's output it wrote a carriage return. multitest's mu151 oracle compares the fill
+    before every prompt (`mu151CompareFill`). Unconfirmed: how VMS's debugger writes its prompt
+    again for a recalled line.)*
   - **Unconfirmed**: that a `$QIO` write without carriage control after a line read gets the
     owed CR, as a record does (every record seen was RMS's); that INQUIRE's, READ/PROMPT's,
     and the front end's questions are written as RMS's prompts (a CR first), as DCL's parameter

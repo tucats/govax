@@ -18,8 +18,8 @@
 # 17 SAY "Recall the assignment, and change it"
 # 18 KEY UP UP
 : <STX><CR>
-: <ESC>[K<NUL>$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME<STX><CR>
-: <ESC>[K<NUL>$ NAME = "VAX"
+: <ESC>[K<NUL><NUL><NUL>$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME<STX><CR>
+: <ESC>[K<NUL><NUL><NUL>$ NAME = "VAX"
 # 19 WAIT INPUT
 # 20 KEY DELETE*4
 : <BS> <BS><BS> <BS><BS> <BS><BS> <BS>
@@ -30,8 +30,8 @@
 # 23 WAIT INPUT
 # 24 KEY UP UP
 : <STX><CR>
-: <ESC>[K<NUL>$ NAME = "VMS"<STX><CR>
-: <ESC>[K<NUL>$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
+: <ESC>[K<NUL><NUL><NUL>$ NAME = "VMS"<STX><CR>
+: <ESC>[K<NUL><NUL><NUL>$ WRITE SYS$OUTPUT F$LENGTH(NAME), " letters in ", NAME
 # 25 WAIT INPUT
 # 26 KEY RETURN
 |

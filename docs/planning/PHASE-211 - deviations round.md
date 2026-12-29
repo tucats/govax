@@ -252,7 +252,8 @@ Decisions that follow from the answers:
 8. **A second volume with a mounted label**, refused as VMS refuses it.
    (done 2026-12-28)
 9. **NULs before a prompt**: three before a recalled prompt, CR LF and
-   eight before `DBG> `. The oracles that mask them unmasked.
+   eight before `DBG> `. The oracles that mask them unmasked. (done
+   2026-12-28)
 10. **The MACRO fixtures probe written**, `testdata/mar211`: about ten
     small sources, each asking one rule of the survey's list; the
     procedure that assembles them and writes each object's
@@ -548,10 +549,65 @@ if it describes an exception's new PSL, and for subtask 7.
     job needs a batch job), private and private, and `/SYSTEM` and
     private, each pair's messages and `$STATUS`.
 
+- **2026-12-28, subtask 9.** NULs before a prompt. The two records were
+  read again, byte by byte, before anything was changed, and each says
+  more than the entry did.
+  - **DCL's prompt written again** (`testdata/tt143`). VMS wrote
+    `\r ESC[K \0\0\0$ ` for a line recalled by Up, Down, or Ctrl/B (the
+    C cases; `testdata/mu151`'s T05), and `\r\n \0\0\0$ ESC[K` for
+    Ctrl/X with line editing off (B04), where Ctrl/U wrote `\r\n
+    \r\0$ ESC[K` (B01). govax wrote one NUL in the first, and the same
+    bytes for Ctrl/X as for Ctrl/U. `ttline`'s `redrawnPrompt` now gives
+    DCL's prompt its three NULs in those two places. Why three is not
+    known; no other prompt was seen written again so.
+  - **The debugger's prompt** (`testdata/mu151`'s D cases). VMS wrote
+    eight NULs before `DBG> ` every time. Before them it wrote a
+    carriage return after a command's output (D03) and after a Ctrl/C
+    that stopped GO (D02), and CR LF only before a session's first
+    prompt (D01), after the modes that its debugger sets (`ESC ) 0`,
+    `ESC =`). The entry's "CR LF and eight" was that first prompt.
+    - A first reading took D02's bytes for LF CR and the fill: the line
+      feed is the image's last record's, which reached the terminal
+      after the key was sent. A lead for it was written and taken out
+      again.
+    - `corevms.TerminalReadOptions` has `Debugger` and `Lead`;
+      `promptText` writes the fill, after the lead or by a line read's
+      rules. dclshell's session debugger and the console's loop ask for
+      it (`PromptDebugger`, `PromptDebuggerFirst`). govax writes the
+      blank row that VMS's first prompt left, and not the modes: its
+      debugger has no keypad.
+  - **Found beside it**: after Ctrl/Z at SET PASSWORD's prompt VMS wrote
+    nothing, and DCL's prompt came as on any open row, `\r\n\0$ `
+    (mu151's P05 and P06). govax ended the row itself and then wrote
+    `\r\0$ `, one carriage return more. `readSecret` now ends the row
+    only for a line that was read.
+  - **The oracles.** corevms's tt143 oracle no longer drops NULs, nor
+    the carriage return after `CR ESC[K`: its DCL reads are made as
+    DCL's are (`Command`), and every case passes. multitest's mu151
+    oracle keeps its masks (they are every oracle's, and take out each
+    NUL and carriage return) and has a second comparison,
+    `mu151CompareFill`: for each piece, each prompt of DCL's and the
+    debugger's with the NULs and the carriage control before it. The
+    mask that hid VMS's blank row before the first `DBG> ` is gone.
+  - **Tests**: ttline's `TestRedrawnPrompt`, corevms's
+    `TestDriven_promptText` (three cases added), multitest's
+    `TestDebuggerAsVMS151` (the prompts' bytes).
+  - **The full run** found three expectations of the old bytes:
+    multitest's `TestDebugRecall` and `TestDebugAfterControlY` (the
+    blank row before a session's first `DBG> `) and cmd/govax's
+    `TestScriptExamples` (`testdata/script165/session.capture`, a
+    recalled prompt's three NULs). Each was changed to the new bytes.
+  - **Documents**: VAX-VMS-INTERNALS.md's paragraph on a prompt's
+    bytes; DEVIATIONS.md's [Phase 177] bullets marked.
+  - **Unconfirmed**: how VMS's debugger writes its prompt again for a
+    recalled line or for Ctrl/U (govax writes it with its eight NULs).
+    A question for the terminal bytes probe (subtask 18).
+
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 8 are done, and subtask 5's first half.
-  Subtask 9, NULs before a prompt, is next.
+- Subtasks 1 to 4 and 6 to 9 are done, and subtask 5's first half.
+  Subtask 10, the MACRO fixtures probe, is next: the three probes are
+  written (subtasks 10 to 12), and the phase stops for their runs.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and

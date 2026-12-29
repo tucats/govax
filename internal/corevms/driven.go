@@ -220,6 +220,13 @@ type readSpec struct {
 	// written as it is, as a $QIO read's is (SET PASSWORD's).
 	command, plainPrompt bool
 
+	// debugger is the debugger's read of a command, whose prompt has
+	// debuggerFill before it, and lead what is written before that in
+	// place of the prompt's own carriage control
+	// (TerminalReadOptions.Debugger, Lead).
+	debugger bool
+	lead     string
+
 	// shown is set once prompt has been given its carriage control
 	// (promptText), so that a read started again doesn't get it twice.
 	shown bool
@@ -243,6 +250,13 @@ type readSpec struct {
 // PHASE-177 - connections.md, subtask 3). A $QIO read's prompt, a key
 // read's, a plain one, and one that starts with its own CR or LF are
 // written as they are. d.mu is held.
+//
+// The debugger's prompt has eight NULs where DCL's has one: VMS 7.1
+// wrote "value returned is 0000000C\r\n" and then "\r", eight NULs, and
+// "DBG> " (testdata/mu151's D03), and the same after a Ctrl/C that
+// stopped the image (D02). Before a session's first prompt it wrote CR
+// LF and the NULs (D01), which the debugger's reader asks for as the
+// read's lead.
 func (d *drivenState) promptText(spec readSpec) string {
 	p := spec.prompt
 
@@ -252,6 +266,14 @@ func (d *drivenState) promptText(spec readSpec) string {
 
 	if spec.command {
 		p = "\x00" + p
+	}
+
+	if spec.debugger {
+		p = debuggerFill + p
+
+		if spec.lead != "" {
+			return spec.lead + p
+		}
 	}
 
 	switch {
@@ -276,6 +298,10 @@ func (d *drivenState) promptText(spec readSpec) string {
 
 	return "\r" + p
 }
+
+// debuggerFill is what VMS's debugger writes between its prompt's
+// carriage control and "DBG> ": eight NULs (testdata/mu151).
+const debuggerFill = "\x00\x00\x00\x00\x00\x00\x00\x00"
 
 // drivenResult is a $QIO read's finished line: the editor's result, and
 // status, a status that overrides the one the result implies (SS$_HANGUP

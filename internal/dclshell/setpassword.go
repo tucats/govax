@@ -223,7 +223,9 @@ func setPasswordError(symbol, text string) error {
 //
 // Who ends the row differs. A session's terminal echoes nothing of a
 // no-echo read, its Return included, so SET PASSWORD writes the new line
-// itself. Process 1's host terminal, with its echo turned off, still
+// itself: for a line that was read, and not at Ctrl/Z, where VMS wrote
+// nothing and DCL's prompt came after CR LF, as on any open row
+// (testdata/mu151's P05 and P06). Process 1's host terminal, with its echo turned off, still
 // echoes the Return (the Unix terminal driver's ECHONL, the Windows
 // console's line discipline), so nothing more is written there.
 func (c *Interpreter) readSecret(prompt string) (string, bool) {
@@ -233,7 +235,9 @@ func (c *Interpreter) readSecret(prompt string) (string, bool) {
 		}
 
 		line, ok := cli.readSecret(prompt)
-		fmt.Fprintln(c.terminalOut())
+		if ok {
+			fmt.Fprintln(c.terminalOut())
+		}
 
 		return line, ok
 	}
@@ -242,7 +246,9 @@ func (c *Interpreter) readSecret(prompt string) (string, bool) {
 	// terminal doesn't (drivenread.go).
 	if c.consoleDriven() {
 		line, ok, _ := c.readDriven(prompt, corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}, false)
-		fmt.Fprintln(c.terminalOut())
+		if ok {
+			fmt.Fprintln(c.terminalOut())
+		}
 
 		return line, ok
 	}

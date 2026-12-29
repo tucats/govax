@@ -151,7 +151,7 @@ func (c *Interpreter) consoleKeyRoute(key byte) bool {
 // the prompt's recall buffer, oldest first, and initial the line's
 // starting text (a command RECALL put back). kind says how the prompt
 // is written (corevms.TerminalReadOptions): PromptCommand for DCL's,
-// PromptPlain for the debugger's, PromptLine for any other. ok is false
+// PromptDebugger for the debugger's, PromptLine for any other. ok is false
 // at Ctrl/Z, and when the terminal has hung up (TerminalHungUp tells
 // which).
 func (c *Interpreter) ReadPrompt(prompt string, recall []string, initial string, kind PromptKind) (line string, ok bool) {
@@ -166,6 +166,10 @@ func (c *Interpreter) ReadPrompt(prompt string, recall []string, initial string,
 	opts := corevms.TerminalReadOptions{
 		Recall: recall, Initial: initial,
 		Command: kind == PromptCommand, PlainPrompt: kind == PromptPlain,
+		Debugger: kind == PromptDebugger || kind == PromptDebuggerFirst,
+	}
+	if kind == PromptDebuggerFirst {
+		opts.Lead = debuggerFirstLead
 	}
 
 	line, ok, _ = c.readDriven(prompt, opts, true)
@@ -184,9 +188,23 @@ const (
 	// PromptCommand is DCL's, with a NUL before it as VMS's DCL writes it.
 	PromptCommand
 
-	// PromptPlain is written as it is: the debugger's.
+	// PromptPlain is written as it is: a $QIO read's.
 	PromptPlain
+
+	// PromptDebugger is the debugger's DBG>, after a carriage return and
+	// eight NULs, as VMS's debugger writes it.
+	PromptDebugger
+
+	// PromptDebuggerFirst is a debugger session's first DBG>, after CR
+	// LF and the NULs: a blank row after the session's opening lines.
+	PromptDebuggerFirst
 )
+
+// debuggerFirstLead is the carriage control before the NULs of the
+// prompt that starts a debugger session: VMS 7.1 wrote CR LF there,
+// after the modes that its debugger sets (testdata/mu151's D01 to D03),
+// which leaves a blank row under the session's opening lines.
+const debuggerFirstLead = "\r\n"
 
 // TerminalHungUp reports whether process 1's terminal has hung up: the
 // end of the host's input.

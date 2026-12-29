@@ -1,6 +1,7 @@
 package multitest_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -46,9 +47,11 @@ var mu151Probe = filepath.Join("..", "..", "testdata", "mu151")
 // Phase 151) go first, as they take no columns: the debugger's keypad
 // (ESC = at its start, ESC > at its end) and line drawing set (ESC ) 0);
 // and SET TERMINAL's keypad and 80 columns (ESC >, CSI ? 3 l), which
-// govax sends too since Phase 178, masked on both.
+// govax sends too since Phase 178, masked on both. The blank row that
+// follows the debugger's modes, before its first prompt, is compared:
+// govax writes it too.
 var mu151Pre = []oracleMask{
-	{re: regexp.MustCompile(`\x1b\)0\x1b=\n`)},
+	{re: regexp.MustCompile(`\x1b\)0\x1b=`)},
 	{re: regexp.MustCompile(`\x1b>|\x1b\[\?3l`)},
 	{fn: mu151Unwrap},
 }
@@ -199,9 +202,80 @@ func TestMu151Oracle(t *testing.T) {
 		_ = os.WriteFile(out, []byte(op.RawOutput()), 0o600)
 	}
 
+	got := r.pieces()
+
 	oracleCompareWith(t, oracleRules{
 		pre: mu151Pre, masks: mu151Masks, differences: mu151Differences, timing: mu151Timing, stopped: stopped,
-	}, ids, want, r.pieces())
+	}, ids, want, got)
+
+	mu151CompareFill(t, ids, want, got)
+}
+
+// mu151Fill finds a prompt of DCL's or the debugger's with what is
+// written before it: carriage returns and line feeds, then NULs.
+var mu151Fill = regexp.MustCompile(`[\r\n]*\x00+(\$ |DBG> )`)
+
+// mu151CompareFill compares the fill before each prompt, which the
+// oracle's masks take out with every other NUL and carriage return
+// (docs/planning/PHASE-211 - deviations round.md, subtask 9). For each
+// piece, of the cases that the replay ran whole and compares, the
+// prompts of DCL and of the debugger are taken in order, each with the
+// NULs before it and the carriage control before those: VMS 7.1 wrote
+// "\r\0$ " for DCL's prompt and three NULs before one written again for
+// a recalled line (T05), and for the debugger's eight NULs, after CR LF
+// for a session's first and a carriage return otherwise (D01 to D03).
+// The debugger's first prompt follows the modes that VMS's debugger
+// set, which are taken out first.
+func mu151CompareFill(t *testing.T, ids []string, want, got map[string][]string) {
+	t.Helper()
+
+	modes := strings.NewReplacer("\x1b)0\x1b=", "", "\x1b>", "", "\x1b[?3l", "")
+
+	fills := func(piece string) []string {
+		found := mu151Fill.FindAllString(modes.Replace(piece), -1)
+		for i, f := range found {
+			// A prompt after a line feed has whatever ended the line
+			// before it; only its own carriage control is compared, from
+			// the last line feed but one.
+			if k := strings.LastIndex(strings.TrimRight(f[:strings.IndexByte(f, 0)], "\r"), "\n"); k > 0 {
+				f = f[strings.LastIndex(f[:k], "\n")+1:]
+			}
+
+			found[i] = fmt.Sprintf("%q", f)
+		}
+
+		return found
+	}
+
+	compared := 0
+
+	for _, id := range ids {
+		w, g := want[id], got[id]
+
+		for i := range min(len(w), len(g)) {
+			key := fmt.Sprintf("%s#%d", id, i+1)
+			if _, differs := mu151Differences[key]; differs {
+				continue
+			}
+
+			// T07's pieces are the timing's, both of them: how much of
+			// TYPE's output a piece holds, and with it the prompt.
+			if _, timed := mu151Timing[key]; timed || id == "T07" {
+				continue
+			}
+
+			wf, gf := fills(w[i]), fills(g[i])
+			compared += len(wf)
+
+			if !slices.Equal(wf, gf) {
+				t.Errorf("%s: the fill before the prompts:\n vms   %v\n govax %v", key, wf, gf)
+			}
+		}
+	}
+
+	if compared < 100 {
+		t.Errorf("only %d prompts' fill compared; the log has many more", compared)
+	}
 }
 
 // mu151Console boots a multiuser system set up as the VAX was for the

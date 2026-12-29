@@ -281,6 +281,14 @@ type TerminalReadOptions struct {
 	// connections.md, subtask 3).
 	Command, PlainPrompt bool
 
+	// Debugger is the debugger's read of a command at DBG>: on a driven
+	// terminal its prompt is written as VMS's debugger writes it, after
+	// a carriage return and eight NULs (testdata/mu151). Lead, if not
+	// empty, is written before the NULs in place of the carriage return:
+	// CR LF before a session's first prompt, a blank row on the screen.
+	Debugger bool
+	Lead     string
+
 	// Timed is a read with a time limit, as IO$M_TIMED makes a $QIO
 	// read one: TimeLimit seconds may pass from the prompt to the first
 	// key, and then between keys, before the read ends with the line as
@@ -327,6 +335,7 @@ func (env *Environment) readTerminalInput(prompt string, maxLen int, opts Termin
 		prompt: prompt, maxLen: maxLen, recall: opts.Recall, ownRecall: opts.Recall != nil,
 		initial: opts.Initial, noEcho: opts.NoEcho,
 		command: opts.Command, plainPrompt: opts.PlainPrompt,
+		debugger: opts.Debugger, lead: opts.Lead,
 	}
 	if !driven {
 		spec.prompt, spec.initial = prompt+opts.Initial, ""
