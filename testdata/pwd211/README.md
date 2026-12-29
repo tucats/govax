@@ -97,10 +97,61 @@ passed. What govax answered, to compare with VMS:
 The statuses of PWDNOTVAL, PWDNOTDIF, and PWDINHIS are govax's own
 making, from the ones that `testdata/tty211` showed.
 
+## The run at the VAX (2026-12-29)
+
+All eleven cases passed. VMS 7.1's answers:
+
+- **Q01**: `%SET-F-PWDNOTVAL, old password validation error; password
+  not changed`, `$STATUS` `%X107780D4`. The right old password makes
+  the change and leaves `%X10000001`: a success, with the bit that says
+  there is no message to show.
+- **Q02**: `%SET-F-PWDNOTDIF, new password must be different from
+  current password`, `%X1077810C`. With a wrong old password typed,
+  PWDNOTVAL: the old password is checked first.
+- **Q03 to Q05**: `%SYSTEM-F-PWDWEAK`, `%X10000E7C`, each time. The
+  rule is a password that has the username in it, at its start, in its
+  middle, or at its end.
+- **Q06**: accepted. A password that begins with the username
+  backwards is not too easy to guess.
+- **Q07**: the password that the user set before is refused,
+  `%SYSTEM-F-PWDINHIS`, `%X10000E74`. With a wrong old password typed,
+  PWDNOTVAL: the history is looked at after the old password. The
+  password that AUTHORIZE set is accepted, so AUTHORIZE's passwords
+  are not in the history.
+- **Q08 and Q09**: both accepted. VMS refused `COMPUTER`
+  (`testdata/tty211`'s P03), so its dictionary is searched for the
+  password whole.
+
+What govax changed: PWDNOTVAL's and PWDNOTDIF's statuses, the status
+that a change leaves, and the PWDWEAK rule, which was "begins with the
+username". The order of the checks was VMS's already.
+
+What govax keeps: its dictionary refuses a listed word with digits,
+`$`, or `_` after it, so `COMPUTER42` is PWDINDIC there. govax's list
+is short, and those are what a guesser tries next (`docs/SECURITY.md`,
+finding S1-9).
+
+Two things in the capture are not the probe's questions:
+
+- **Security alarms.** The console is an operator's terminal, and each
+  change to the authorization file, AUTHORIZE's and SET PASSWORD's
+  alike, writes an alarm there ("System UAF record modification"; a
+  password's change names the old and new password dates). govax
+  writes no alarm for the authorization file.
+- **Q211's record** (Z99) has `LGICMD: LOGIN` and `Queprio: 0`, which
+  are the DEFAULT record's on this VAX. govax's DEFAULT record has no
+  login procedure named and a queue priority of 4, as VMS 7.3's had
+  (`testdata/uaf95`).
+
+The capture holds no password but the ones that the script made up for
+its two accounts. SYSTEM's shows as `TYPE PASSWORD SYSTEM`.
+
 ## The oracle
 
 `internal/multitest`'s `TestPwd211Oracle` runs the probe at a multiuser
 govax whose console has VMS's login dialog, as `TestTty211Oracle` does,
-in three parts at once. Until `vax/pwd211.capture` is here it only
-checks that every case runs, and skips. With the capture it compares
-each case's output with VMS's.
+in three parts at once, and compares each case's output with VMS's.
+It takes out the security alarms, the two fields of Q211's record that
+are the DEFAULT record's, and the record's dates. Q08 is listed as
+differing, with its reason; a listed case that comes to match fails the
+test.

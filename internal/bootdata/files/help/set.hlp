@@ -1257,10 +1257,11 @@
    All three passwords are requested before any is checked.  The new
    password is checked first: its length, then its characters, then
    whether it is easy to guess.  The old password is checked only when
-   the new one passes those checks.  When the password is changed,
-   nothing is displayed, and a password that had expired, or was
-   pre-expired, is valid again.  Otherwise, the password stays unchanged,
-   and SET PASSWORD reports why:
+   the new one passes those checks.  The new password is compared with
+   the present one, and with the history, last.  When the password is
+   changed, nothing is displayed, and a password that had expired, or
+   was pre-expired, is valid again.  Otherwise, the password stays
+   unchanged, and SET PASSWORD reports why:
 
      %SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed
      %SET-F-PWDSYNTAX, illegal password syntax
@@ -1278,7 +1279,7 @@
    change these values.  A password that AUTHORIZE assigned is not kept
    in the history.
 
-   A password that begins with the username, or is the username
+   A password that has the username in it, or is the username
    backwards, is too easy to guess (PWDWEAK).  A password found in
    govax's password dictionary is refused too (PWDINDIC): the dictionary
    is a list of the passwords that guessers try first, such as PASSWORD,

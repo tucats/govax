@@ -9487,16 +9487,18 @@ The command asks for all three passwords before it checks any, as VMS
 does. It checks the new password first: its length, then its
 characters, then whether it is easy to guess. It checks the old password
 only when the new one passes those checks, so a wrong old password with
-a short new one reports the length. When the password is changed, the
-command displays nothing; the change also ends the password's
-pre-expiration and clears the PWD_EXPIRED flag. Otherwise it leaves the
+a short new one reports the length. It compares the new password with
+the present one and with the history last, so a wrong old password with
+a new one that the history holds reports the old password. When the
+password is changed, the command displays nothing; the change also ends
+the password's pre-expiration and clears the PWD_EXPIRED flag. Otherwise it leaves the
 password unchanged and displays why:
 
 | Message | The reason |
 | ------- | ---------- |
 | `%SET-F-INVPWDLEN, password length must be between 6 and 32 characters; password not changed` | The new password is shorter than the account's minimum, which the message names, or longer than 32 characters. |
 | `%SET-F-PWDSYNTAX, illegal password syntax` | The new password has a character that a password cannot have. |
-| `%SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string` | The new password begins with the username, or is the username backwards. |
+| `%SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string` | The new password has the username in it, or is the username backwards. |
 | `%SYSTEM-F-PWDINDIC, password found in system dictionary; please choose another string` | The new password is in govax's password dictionary, a list of the passwords that guessers try first, such as PASSWORD1, WELCOME, QWERTY, SYSTEM, or MANAGER. |
 | `%SET-F-PWDNOTVAL, old password validation error; password not changed` | The old password is wrong. |
 | `%SET-F-PWDNOTDIF, new password must be different from current password` | The new password is the old one. |

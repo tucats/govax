@@ -26,13 +26,14 @@ func TestInDictionary(t *testing.T) {
 	}
 }
 
-// TestTooEasy: a password that begins with the username, or is the
-// username backwards. T211's three are the ones that VMS 7.1 refused
-// (testdata/tty211's P01, P03, and P04).
+// TestTooEasy: a password that has the username in it, or is the
+// username backwards. T211's three and Q211's three are the ones that
+// VMS 7.1 refused, and 112QVN4WZ8 the one that it took (testdata/tty211's
+// P01, P03, and P04; testdata/pwd211's Q03 to Q06).
 func TestTooEasy(t *testing.T) {
 	t.Parallel()
 
-	for _, p := range []string{"alice", "ALICE2026", "alice_", "ecila", "ALICEINWONDER"} {
+	for _, p := range []string{"alice", "ALICE2026", "alice_", "ecila", "ALICEINWONDER", "MALICE", "WONDERALICE"} {
 		if !TooEasy("ALICE", p) {
 			t.Errorf("TooEasy(ALICE, %q) = false", p)
 		}
@@ -44,7 +45,17 @@ func TestTooEasy(t *testing.T) {
 		}
 	}
 
-	for _, p := range []string{"MALICE", "K7Q2ZX9W", "ALIC", "WONDERALICE"} {
+	for _, p := range []string{"Q211VN4WZ8", "VN4Q211WZ8", "vn4wz8q211"} {
+		if !TooEasy("Q211", p) {
+			t.Errorf("TooEasy(Q211, %q) = false", p)
+		}
+	}
+
+	if TooEasy("Q211", "112QVN4WZ8") {
+		t.Error("TooEasy(Q211, 112QVN4WZ8) = true: VMS took it")
+	}
+
+	for _, p := range []string{"K7Q2ZX9W", "ALIC", "ECILA9", "AL1CE"} {
 		if TooEasy("ALICE", p) {
 			t.Errorf("TooEasy(ALICE, %q) = true", p)
 		}

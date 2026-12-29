@@ -1457,9 +1457,11 @@ still name the address itself, for log-driven blocking.
 address together (off by default, as on VMS: it lets anyone keep a
 known account from logging in remotely), its evasion a USERNAME
 intruder in SHOW INTRUSION. SET PASSWORD, and the change a login
-forces, refuse a password made from the username (`PWDWEAK`) or found in
-govax's own dictionary of the passwords guessers try first
-(`PWDINDIC`), unless the account has `DISPWDDIC`; AUTHORIZE's passwords
+forces, refuse a password that has the username in it (`PWDWEAK`) or is
+found in govax's own dictionary of the passwords guessers try first
+(`PWDINDIC`), unless the account has `DISPWDDIC`. The dictionary is a
+short list, so a listed word with digits after it is refused too, which
+VMS, with its long list, does not do. AUTHORIZE's passwords
 are the manager's choice, as on VMS. A guesser with many IPv4 addresses
 is still limited only by the check rate and the passwords' strength.
 

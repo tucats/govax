@@ -4216,6 +4216,16 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     made as the others are; and where the history's check comes, since every password
     that the probe tried against the history began with the username and was PWDWEAK
     first.)*
+    *(Resolved in Phase 211, the third sitting, from `testdata/pwd211`, whose account's
+    passwords don't begin with its username. A wrong old password with a good new one is
+    `%SET-F-PWDNOTVAL`, `%X107780D4`. A new password that is the present one is
+    `%SET-F-PWDNOTDIF`, `%X1077810C`. Both checks, and the history's
+    (`%SYSTEM-F-PWDINHIS`, `%X10000E74`), come after the old password's: a wrong old
+    password with the present password or one from the history as the new one is
+    PWDNOTVAL. A password that AUTHORIZE set is not in the history. A change leaves
+    `$STATUS` `%X10000001`, a success with the bit that says there is no message to show.
+    govax does each now, held by `TestPwd211Oracle`. Unconfirmed still: PWDLOCKED's
+    status.)*
   - **The probe's oracle** (`internal/multitest/mu151oracle_test.go`, step 6f) replays
     `mu151` at a multiuser console. What it holds govax to, govax's own choices beside:
     - **The debugger's terminal modes**: VMS's debugger put a VT100's keypad in application
@@ -4396,6 +4406,17 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     now (`uaf.CheckPasswordGuess`). A password that begins with the username is PWDWEAK
     here, as those three were. Unconfirmed: a password with the username further in,
     which passes here; which of the two checks is first.)*
+    *(Phase 211, the third sitting, `testdata/pwd211`: VMS 7.1 refused a password with
+    the username at its start, in its middle, and at its end as PWDWEAK (Q03 to Q05),
+    and took one that begins with the username backwards (Q06). govax's rule is the same
+    now: a password that has the username in it (`uaf.TooEasy`). VMS took `COMPUTER42`
+    and `4COMPUTER` (Q08 and Q09), so its dictionary is searched for the password
+    whole. **By design**, govax still refuses a listed word with digits, `$`, or `_`
+    after it: its list is short, and those are a guesser's next tries (finding S1-9).
+    `TestPwd211Oracle` lists Q08 as differing for that reason. Unconfirmed: which of the
+    two checks is first; whether VMS has a shortest username for the PWDWEAK rule; the
+    username backwards and nothing more, which govax refuses and no probe's username was
+    long enough to try.)*
   - **SYSTEM's record in a new file** has a minimum of 8, no lifetime, and a password
     that isn't pre-expired. VMS 7.1's had a 30-day lifetime and a pre-expired password.
     A courtesy to the person starting a new govax, at whose console SYSTEM logs in with

@@ -33,7 +33,7 @@ const (
 	RefusedNotDifferent         // PWDNOTDIF: the password the account has now
 	RefusedInHistory            // PWDINHIS: one in the account's history list
 	RefusedInDictionary         // PWDINDIC: in the password dictionary (dictionary.go)
-	RefusedWeak                 // PWDWEAK: the username, or one that begins with it (dictionary.go)
+	RefusedWeak                 // PWDWEAK: one with the username in it (dictionary.go)
 )
 
 // MaxPasswordLength is the longest password VMS takes.

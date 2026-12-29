@@ -175,7 +175,7 @@ func TestSetPassword(t *testing.T) {
 		prompts() + badSyntax + "\n$ ",
 		prompts() + notDiff + "\n$ ",
 		"$ SET PASSWORD\nOld password: \nNew password: \n$ ",
-		prompts(notVer) + "$ WRITE SYS$OUTPUT \"STATUS \", $STATUS\nSTATUS %X00030001\n",
+		prompts(notVer) + "$ WRITE SYS$OUTPUT \"STATUS \", $STATUS\nSTATUS %X10000001\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("ALICE's transcript has no %q:\n%s", want, got)
@@ -257,7 +257,7 @@ func TestSetPasswordBatch(t *testing.T) {
 	for _, want := range []string{
 		"$ SET PASSWORD\n$ WRITE SYS$OUTPUT \"NONE \", $STATUS\nNONE %X00030001\n",
 		"$ SET PASSWORD\nnotmyold1\nbatchpw01\nbatchpw01\n" + notValid,
-		"RIGHT %X00030001",
+		"RIGHT %X10000001",
 	} {
 		if !strings.Contains(unwrapped(log), want) {
 			t.Errorf("the job's log has no %q:\n%s", want, log)

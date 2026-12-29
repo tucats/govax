@@ -26,12 +26,15 @@ import (
 // authorization file. Each refusal leaves the password as it was, and
 // most say so ("; password not changed").
 //
-// The order is VMS 7.1's as far as testdata/tty211's P01 to P03 show it:
-// with a wrong old password, a new one that was short, misspelled, made
-// from the username, or in the dictionary was refused for itself, and a
-// short one with a character that a password can't have was refused for
-// its length. A refusal's $STATUS has the bit that says its message has
-// been shown (STS$M_INHIB_MSG), since SET PASSWORD shows it itself.
+// The order is VMS 7.1's (testdata/tty211's P01 to P03, testdata/pwd211's
+// Q02 and Q07): with a wrong old password, a new one that was short,
+// misspelled, made from the username, or in the dictionary was refused
+// for itself, and a short one with a character that a password can't have
+// was refused for its length; a new one that was the present password, or
+// one in the history list, was refused for the old password
+// (PWDNOTVAL). A refusal's $STATUS has the bit that says its message has
+// been shown (STS$M_INHIB_MSG), since SET PASSWORD shows it itself, and
+// so has a change's: VMS 7.1 left %X10000001 (pwd211's Q01).
 //
 // Each of the three reads waits 30 seconds for its line: VMS's ended
 // with %RMS-F-TMO, $STATUS %X100181B4, about 30 seconds after the prompt
@@ -59,11 +62,10 @@ import (
 // password in the history list.
 //
 // govax's choices, unconfirmed by the probes (DEVIATIONS.md, Phases 151
-// and 153): where the history list's check comes (after the old
-// password's); the condition values of the refusals that no probe saw
-// (PWDNOTVAL, PWDLOCKED, PWDNOTDIF); a dictionary of govax's own (uaf's
-// dictionary.go; docs/SECURITY.md, finding S1-9), unless the account has
-// DISPWDDIC; and no /GENERATE, /SECONDARY, or /SYSTEM.
+// and 153): the condition value of the refusal that no probe saw
+// (PWDLOCKED); a dictionary of govax's own (uaf's dictionary.go;
+// docs/SECURITY.md, finding S1-9), unless the account has DISPWDDIC; and
+// no /GENERATE, /SECONDARY, or /SYSTEM.
 
 // notChanged ends most refusals' messages, as VMS's do.
 const notChanged = "; password not changed"
@@ -138,7 +140,7 @@ func (c *Interpreter) SetPassword() error {
 		return err
 	}
 
-	return env.System.UpdateAuthorization(func(f *uaf.File) error {
+	err = env.System.UpdateAuthorization(func(f *uaf.File) error {
 		r, ok := f.Find(username)
 		if !ok {
 			return setPasswordError("CLI$_PWDNOTVAL", "PWDNOTVAL, old password validation error"+notChanged)
@@ -146,6 +148,15 @@ func (c *Interpreter) SetPassword() error {
 
 		return r.ChangePassword(passwordText(newPassword), now, limits)
 	})
+	if err != nil {
+		return err
+	}
+
+	// A change leaves SS$_NORMAL with the bit that says there is no
+	// message to show (the opening comment).
+	c.SetCommandStatus(ssNormal|stsInhibitMsg, nil)
+
+	return nil
 }
 
 // passwordText is a password as typed, the way it is kept: uppercase,
@@ -180,7 +191,8 @@ func passwordRefusal(rec *uaf.Record, why uaf.Refusal) (symbol, text string, ok 
 		// No "; password not changed" (testdata/tty211's P01).
 		return "CLI$_PWDSYNTAX", "illegal password syntax", true
 	case uaf.RefusedNotDifferent:
-		// No "; password not changed" (the probe's K01).
+		// No "; password not changed" (testdata/pwd153's K01,
+		// testdata/pwd211's Q02).
 		return "SS$_PWDNOTDIF", "new password must be different from current password", true
 	case uaf.RefusedInHistory:
 		return "SS$_PWDINHIS", "password found in history list; please choose a new password", true
@@ -230,10 +242,13 @@ const (
 // setMessages are the message numbers, with the bit that says a
 // facility's own message, of SET's conditions that VMS 7.1 showed:
 // $STATUS was %X10778114 after INVPWDLEN and %X107780EC after PWDSYNTAX
-// (testdata/tty211's P01 and P02).
+// (testdata/tty211's P01 and P02), %X107780D4 after PWDNOTVAL and
+// %X1077810C after PWDNOTDIF (testdata/pwd211's Q01 and Q02).
 var setMessages = map[string]uint32{
 	"SS$_INVPWDLEN":  0x8110,
+	"SS$_PWDNOTDIF":  0x8108,
 	"CLI$_PWDSYNTAX": 0x80E8,
+	"CLI$_PWDNOTVAL": 0x80D0,
 }
 
 // setPasswordError is one of SET PASSWORD's refusals, which VMS shows as

@@ -1651,6 +1651,28 @@ if it describes an exception's new PSL, and for subtask 7.
   probe didn't ask (the limit's size; a file that needn't be
   contiguous, a deleted file's blocks, a dismount), so a fourth probe,
   `testdata/fil211c`, comes before the ods2 change.
+- **2026-12-29, the third sitting: `pwd211`'s answers.** All eleven
+  cases passed at the VAX. The order of SET PASSWORD's checks was
+  already VMS's: the old password comes after the new one's length,
+  characters, and guessability, and before the comparison with the
+  present password and the history (Q02 and Q07, a wrong old password
+  with each: PWDNOTVAL). **Fixed:** PWDNOTVAL's status, `%X107780D4`,
+  and PWDNOTDIF's, `%X1077810C` (`setMessages`); a change leaves
+  `%X10000001`, where govax left DCL's `%X00030001`; PWDWEAK is for a
+  password that has the username anywhere in it (Q03 to Q05), where
+  govax's rule was "begins with" (`uaf.TooEasy`). A password that
+  begins with the username backwards passes (Q06), as it did here.
+  **Kept, by design:** VMS took `COMPUTER42`, having refused
+  `COMPUTER`, so its dictionary is searched for the password whole;
+  govax's short list still refuses a listed word with digits after it
+  (SECURITY.md, finding S1-9), and the oracle lists Q08 as differing.
+  The oracle takes out VMS's security alarms for each change of the
+  authorization file, which govax doesn't write (DEVIATIONS.md's
+  "Security auditing"), and the two fields that an added account takes
+  from the VAX's own DEFAULT record. DEVIATIONS.md's [Phase 151] and
+  [Phase 153] have the marks. Unconfirmed still: PWDLOCKED's status;
+  which of PWDWEAK and PWDINDIC is first; a shortest username for
+  PWDWEAK; the username backwards and nothing more.
 
 ## Where things stand
 
@@ -1667,15 +1689,13 @@ if it describes an exception's new PSL, and for subtask 7.
   entries where they belong, and a line of "Open items" goes when its
   item closes. Subtask 20, the close-out, follows the third sitting.
 - **The third sitting**, the author's, at the simh VAX, in any order,
-  one at a time. `testdata/fil211b`: a directory file's blocks, and
-  each file's place in a run of files, which `fil211`'s procedure
-  failed to show. `testdata/pwd211`: SET PASSWORD's checks with
-  passwords that don't begin with the username. `testdata/prt211b`:
+  one at a time. `testdata/fil211b` (a directory file's blocks, and
+  each file's place in a run of files) and `testdata/pwd211` (SET
+  PASSWORD's checks with passwords that don't begin with the username)
+  were run and answered 2026-12-29. Still to run: `testdata/prt211b`,
   the pages that tell apart the rules that `prt211` left unconfirmed,
   about twenty-five minutes.
 
-      go run ./cmd/govax probe --connection simh testdata/fil211b
-      go run ./cmd/govax probe --connection simh testdata/pwd211
       go run ./cmd/govax probe --connection simh testdata/prt211b
 
   What `fil211b` shows of directory blocks and of placement is ods2's
@@ -1695,12 +1715,9 @@ if it describes an exception's new PSL, and for subtask 7.
   other than 17 and 60 lines; "END OF JOB"'s width and the job pages'
   fitting; the queue displays' width for a file or a log.
   `testdata/prt211b`, of the third sitting, asks each.
-- Unconfirmed after the terminal probe (subtask 18b): PWDNOTVAL's
-  status, PWDNOTDIF, and the history's place among SET PASSWORD's
-  checks, which the probe's passwords hid by beginning with the
-  username; whether PWDWEAK is for a password that begins with the
-  username or one that holds it (`testdata/pwd211`, of the third
-  sitting, asks these); REPLY's line feed, which VMS sent
+- Unconfirmed after the terminal probe (subtask 18b) and the password
+  probe: PWDLOCKED's status; which of PWDWEAK and PWDINDIC is first; a
+  shortest username for PWDWEAK; REPLY's line feed, which VMS sent
   alone; the dialog's keys that weren't typed (DEL, a line feed, and a
   tab in the middle of a line, Ctrl/E, the arrow keys).
 - Unconfirmed after subtask 15 (DEVIATIONS.md's marks have each where

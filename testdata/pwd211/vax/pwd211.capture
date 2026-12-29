@@ -1,0 +1,2101 @@
+# probe testdata/pwd211/pwd211.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/pwd211.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/pwd211.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 29-DEC-2026 12:40:03.30
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:05.95  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:05.95  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:05.95  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;50<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:05.95  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;50
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:06.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:06.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:06.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:06.09  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:06.16  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:06.19  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:06.23  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               29-DEC-2026 12:40:06.22
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 29-DEC-2026 12:40:06.29
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     760
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   3818         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.48   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:03.00<CR>
+# simh.connection:27 SYNC QUIET 2
+# pwd211.probe:1 LOGIN SYSTEM
+# pwd211.probe:1.2 LOGIN_DIALOG SYSTEM
+# pwd211.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# pwd211.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# pwd211.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# pwd211.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# pwd211.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 29-DEC-2026 12:34
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# pwd211.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# pwd211.probe:1.2.7 WHEN "<NUL>"
+# pwd211.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/pwd211.dsk"
+# pwd211.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# pwd211.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# pwd211.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# pwd211.probe:2.2.2 WHEN "<NUL>$ "
+# pwd211.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# pwd211.probe:4 PROBE_DIRECTORY "DUA1:[PWD211]"
+# pwd211.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[PWD211]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[PWD211]
+# pwd211.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# pwd211.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# pwd211.probe:4.2.2 WHEN "<NUL>$ "
+# pwd211.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# pwd211.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[PWD211]"
+|
+: <CR><NUL>$<SP>
+# pwd211.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# pwd211.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/pwd211/pwd211.script started
+# 20 SET SIZE 80 24
+# 21 SET TIMEOUT 60
+# 22 SET KEYDELAY 50
+# 23 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 121 CASE S00 "the starting point: the accounts"
+# 122 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 122.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 122.2 SYNC "<NUL>$ " TIMEOUT 60
+# 123 DCL "SHOW INTRUSION"
+# 123.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 123.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124 DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[Q211]/OWNER=[177,13]"
+# 124.1 TYPE "CREATE/DIRECTORY SYS$SYSDEVICE:[Q211]/OWNER=[177,13]"
+| CREATE/DIRECTORY SYS$SYSDEVICE:[Q211]/OWNER=[177,13]
+: <CR><NUL>$<SP>
+# 124.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125 DCL "SET DEFAULT SYS$SYSTEM"
+# 125.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 125.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126 DCL "MCR AUTHORIZE ADD Q211/UIC=[177,13]/PASSWORD=ZK7QX2MRT4"
+# 126.1 TYPE "MCR AUTHORIZE ADD Q211/UIC=[177,13]/PASSWORD=ZK7QX2MRT4"
+| MCR AUTHORIZE ADD Q211/UIC=[177,13]/PASSWORD=ZK7QX2MRT4
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:24.75  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record addition
+| Event time:               29-DEC-2026 12:40:24.75
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| UIC:                      New:      [177,13]
+|                           Original: [200,200]
+| Password Date:            New:      (pre-expired)   <SP>
+:                           Original: (pre-expired)    <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:24.76  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Identifier added
+| Event time:               29-DEC-2026 12:40:24.76
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          Q211                           <SP>
+| Identifier value:         %X007F000B     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBADDMSGU, identifier Q211 value [000177,000013] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 126.2 SYNC "<NUL>$ " TIMEOUT 60
+# 127 DCL "MCR AUTHORIZE MODIFY Q211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]"
+# 127.1 TYPE "MCR AUTHORIZE MODIFY Q211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]"
+| MCR AUTHORIZE MODIFY Q211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:28.01  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:40:28.01
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Default Device:           New:      SYS$SYSDEVICE:
+|                           Original: SYS$SYSDEVICE:
+| Default Directory:        New:      [Q211]
+:                           Original: [USER]<LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 127.2 SYNC "<NUL>$ " TIMEOUT 60
+# 128 DCL "MCR AUTHORIZE MODIFY Q211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 128.1 TYPE "MCR AUTHORIZE MODIFY Q211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY Q211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:31.62  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:40:31.62
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Flags:                    New:      (none)
+|                           Original: DISUSER
+| Password Lifetime:        New:      (none)   <SP>
+|                           Original:   90 00:00
+| Password Date:            New:      29-DEC-2026 12:40
+:                           Original: (pre-expired)    <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 128.2 SYNC "<NUL>$ " TIMEOUT 60
+# 129 DCL "MCR AUTHORIZE ADD G211/UIC=[177,14]/PASSWORD=HR6YD3CWN8"
+# 129.1 TYPE "MCR AUTHORIZE ADD G211/UIC=[177,14]/PASSWORD=HR6YD3CWN8"
+| MCR AUTHORIZE ADD G211/UIC=[177,14]/PASSWORD=HR6YD3CWN8
+| <CR>%UAF-I-ADDMSG, user record successfully added
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:34.42  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record addition
+| Event time:               29-DEC-2026 12:40:34.42
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              G211                           <SP>
+| UIC:                      New:      [177,14]
+|                           Original: [200,200]
+| Password Date:            New:      (pre-expired)   <SP>
+:                           Original: (pre-expired)    <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:34.43  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Identifier added
+| Event time:               29-DEC-2026 12:40:34.43
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          G211                           <SP>
+| Identifier value:         %X007F000C     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBADDMSGU, identifier G211 value [000177,000014] added to rights databas
+| e
+: <CR><NUL>$<SP>
+# 129.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130 DCL "MCR AUTHORIZE MODIFY G211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]"
+# 130.1 TYPE "MCR AUTHORIZE MODIFY G211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]"
+| MCR AUTHORIZE MODIFY G211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[Q211]
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:37.68  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:40:37.68
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              G211                           <SP>
+| Default Device:           New:      SYS$SYSDEVICE:
+|                           Original: SYS$SYSDEVICE:
+| Default Directory:        New:      [Q211]
+:                           Original: [USER]<LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 130.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131 DCL "MCR AUTHORIZE MODIFY G211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+# 131.1 TYPE "MCR AUTHORIZE MODIFY G211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+| MCR AUTHORIZE MODIFY G211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:40.63  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:40:40.63
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              G211                           <SP>
+| Default privileges:       New:      CMKRNL,CMEXEC,SYSNAM,GRPNAM,ALLSPOOL,IMPERSO
+| NATE,DIAGNOSE,LOG_IO,GROUP,NOACNT,PRMCEB,PRMMBX,PSWAPM,SETPRI,SETPRV,TMPMBX,WORL
+| D,MOUNT,OPER,EXQUOTA,NETMBX,VOLPRO,PHY_IO,BUGCHK,PRMGBL,SYSGBL,PFNMAP,SHMEM,SYSP
+| RV,BYPASS,SYSLCK,SHARE,UPGRADE,DOWNGRADE,GRPPRV,READALL,IMPORT,AUDIT,SECURITY
+|                           Original: TMPMBX,NETMBX
+| Privileges:               New:      CMKRNL,CMEXEC,SYSNAM,GRPNAM,ALLSPOOL,IMPERSO
+| NATE,DIAGNOSE,LOG_IO,GROUP,NOACNT,PRMCEB,PRMMBX,PSWAPM,SETPRI,SETPRV,TMPMBX,WORL
+| D,MOUNT,OPER,EXQUOTA,NETMBX,VOLPRO,PHY_IO,BUGCHK,PRMGBL,SYSGBL,PFNMAP,SHMEM,SYSP
+| RV,BYPASS,SYSLCK,SHARE,UPGRADE,DOWNGRADE,GRPPRV,READALL,IMPORT,AUDIT,SECURITY
+:                           Original: TMPMBX,NETMBX<LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 131.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132 DCL "MCR AUTHORIZE MODIFY G211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+# 132.1 TYPE "MCR AUTHORIZE MODIFY G211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+| MCR AUTHORIZE MODIFY G211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:44.23  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:40:44.23
+| PID:                      0000020F       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              G211                           <SP>
+| Flags:                    New:      (none)
+|                           Original: DISUSER
+| Password Lifetime:        New:      (none)   <SP>
+|                           Original:   90 00:00
+| Password Date:            New:      29-DEC-2026 12:40
+:                           Original: (pre-expired)    <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 132.2 SYNC "<NUL>$ " TIMEOUT 60
+# 133 DCL "MCR AUTHORIZE SHOW Q211"
+# 133.1 TYPE "MCR AUTHORIZE SHOW Q211"
+| MCR AUTHORIZE SHOW Q211
+|
+| Username: Q211                             Owner: <SP>
+| Account:                                   UIC:    [177,13] ([Q211])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[Q211]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:  29-DEC-2026 12:40<SP>
+| Last Login:            (none) (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 133.2 SYNC "<NUL>$ " TIMEOUT 60
+# 134 DCL "SET DEFAULT SYS$MANAGER"
+# 134.1 TYPE "SET DEFAULT SYS$MANAGER"
+| SET DEFAULT SYS$MANAGER
+: <CR><NUL>$<SP>
+# 134.2 SYNC "<NUL>$ " TIMEOUT 60
+# 135 LOGOUT
+# 135.1 LOGOUT_DIALOG
+# 135.1.5 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  SYSTEM       logged out at
+# 135.1.6 WAIT "logged out at" TIMEOUT 60
+:  29-DEC-2026 12:40:46.91<CR>
+# 136 SYNC QUIET 3
+# 137 END CASE S00 passed
+# 140 CASE Q01 "a wrong old password, and a new one with nothing wrong with it"
+# 141 Q_START
+# 141.1 LOGIN_AS G211 HR6YD3CWN8
+# 141.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 141.1.2 WAIT "Username: "
+# 141.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 141.1.4 WAIT "Password: "
+# 141.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 141.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 141.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 141.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 141.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 141.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:40:54.86  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:40:54.86
+| PID:                      00000210       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 141.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141.4 BYE
+# 141.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 141.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:40:55.18<CR>
+# 141.4.3 SYNC QUIET 3
+# 141.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 141.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 141.5.2 WAIT "Username: "
+# 141.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 141.5.4 WAIT "Password: "
+# 141.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+:         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 141.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 142 SETPW BD8WRONG2K VN4WZ8PLQ3 VN4WZ8PLQ3
+# 142.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 142.2 WAIT "Old password: " TIMEOUT 30
+# 142.3 TYPE "BD8WRONG2K"
+|
+: New password:<SP>
+# 142.4 WAIT "New password: " TIMEOUT 30
+# 142.5 TYPE "VN4WZ8PLQ3"
+|
+: Verification:<SP>
+# 142.6 WAIT "Verification: " TIMEOUT 30
+# 142.7 TYPE "VN4WZ8PLQ3"
+|
+| %SET-F-PWDNOTVAL, old password validation error; password not changed
+: <CR><NUL>$<SP>
+# 142.8 WAIT "<NUL>$ " TIMEOUT 60
+# 142.9 DCL "SHOW SYMBOL $STATUS"
+# 142.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107780D4"
+: <CR><NUL>$<SP>
+# 142.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143 NOTE "the old password still changes it"
+# 144 SETPW ZK7QX2MRT4 WJ3HC6YNF8 WJ3HC6YNF8
+# 144.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 144.2 WAIT "Old password: " TIMEOUT 30
+# 144.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 144.4 WAIT "New password: " TIMEOUT 30
+# 144.5 TYPE "WJ3HC6YNF8"
+|
+: Verification:<SP>
+# 144.6 WAIT "Verification: " TIMEOUT 30
+# 144.7 TYPE "WJ3HC6YNF8"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:41:04.36  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:41:04.36
+| PID:                      00000211       <SP>
+| Process name:             Q211           <SP>
+| Username:                 Q211           <SP>
+| Process owner:            [Q211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SETP0.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Password Date:            New:      29-DEC-2026 12:41
+:                           Original: 29-DEC-2026 12:40<LF>
+|
+: <CR><NUL>$<SP>
+# 144.8 WAIT "<NUL>$ " TIMEOUT 60
+# 144.9 DCL "SHOW SYMBOL $STATUS"
+# 144.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 144.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 145 BYE
+# 145.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 145.2 WAIT "logged out at"
+:  29-DEC-2026 12:41:05.64<CR>
+# 145.3 SYNC QUIET 3
+# 146 END CASE Q01 passed
+# 147 CASE Q02 "a new password that is the old one"
+# 148 Q_START
+# 148.1 LOGIN_AS G211 HR6YD3CWN8
+# 148.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 148.1.2 WAIT "Username: "
+# 148.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 148.1.4 WAIT "Password: "
+# 148.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:40<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 148.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 148.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 148.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 148.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 148.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 148.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:41:13.60  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:41:13.60
+| PID:                      00000212       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 148.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 148.4 BYE
+# 148.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 148.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:41:13.92<CR>
+# 148.4.3 SYNC QUIET 3
+# 148.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 148.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 148.5.2 WAIT "Username: "
+# 148.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 148.5.4 WAIT "Password: "
+# 148.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:40<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 148.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 149 SETPW ZK7QX2MRT4 ZK7QX2MRT4 ZK7QX2MRT4
+# 149.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 149.2 WAIT "Old password: " TIMEOUT 30
+# 149.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 149.4 WAIT "New password: " TIMEOUT 30
+# 149.5 TYPE "ZK7QX2MRT4"
+|
+: Verification:<SP>
+# 149.6 WAIT "Verification: " TIMEOUT 30
+# 149.7 TYPE "ZK7QX2MRT4"
+|
+| %SET-F-PWDNOTDIF, new password must be different from current password
+: <CR><NUL>$<SP>
+# 149.8 WAIT "<NUL>$ " TIMEOUT 60
+# 149.9 DCL "SHOW SYMBOL $STATUS"
+# 149.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X1077810C"
+: <CR><NUL>$<SP>
+# 149.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 NOTE "and with a wrong old password typed"
+# 151 SETPW BD8WRONG2K ZK7QX2MRT4 ZK7QX2MRT4
+# 151.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 151.2 WAIT "Old password: " TIMEOUT 30
+# 151.3 TYPE "BD8WRONG2K"
+|
+: New password:<SP>
+# 151.4 WAIT "New password: " TIMEOUT 30
+# 151.5 TYPE "ZK7QX2MRT4"
+|
+: Verification:<SP>
+# 151.6 WAIT "Verification: " TIMEOUT 30
+# 151.7 TYPE "ZK7QX2MRT4"
+|
+| %SET-F-PWDNOTVAL, old password validation error; password not changed
+: <CR><NUL>$<SP>
+# 151.8 WAIT "<NUL>$ " TIMEOUT 60
+# 151.9 DCL "SHOW SYMBOL $STATUS"
+# 151.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107780D4"
+: <CR><NUL>$<SP>
+# 151.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 152 BYE
+# 152.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 152.2 WAIT "logged out at"
+:  29-DEC-2026 12:41:24.39<CR>
+# 152.3 SYNC QUIET 3
+# 153 END CASE Q02 passed
+# 154 CASE Q03 "a new password that begins with the username"
+# 155 Q_START
+# 155.1 LOGIN_AS G211 HR6YD3CWN8
+# 155.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 155.1.2 WAIT "Username: "
+# 155.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 155.1.4 WAIT "Password: "
+# 155.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:41<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 155.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 155.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 155.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 155.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 155.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:41:32.35  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:41:32.35
+| PID:                      00000214       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 155.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155.4 BYE
+# 155.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 155.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:41:32.67<CR>
+# 155.4.3 SYNC QUIET 3
+# 155.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 155.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 155.5.2 WAIT "Username: "
+# 155.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 155.5.4 WAIT "Password: "
+# 155.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:41<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 155.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 156 SETPW ZK7QX2MRT4 Q211VN4WZ8 Q211VN4WZ8
+# 156.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 156.2 WAIT "Old password: " TIMEOUT 30
+# 156.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 156.4 WAIT "New password: " TIMEOUT 30
+# 156.5 TYPE "Q211VN4WZ8"
+|
+: Verification:<SP>
+# 156.6 WAIT "Verification: " TIMEOUT 30
+# 156.7 TYPE "Q211VN4WZ8"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 156.8 WAIT "<NUL>$ " TIMEOUT 60
+# 156.9 DCL "SHOW SYMBOL $STATUS"
+# 156.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 156.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 157 BYE
+# 157.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 157.2 WAIT "logged out at"
+:  29-DEC-2026 12:41:40.01<CR>
+# 157.3 SYNC QUIET 3
+# 158 END CASE Q03 passed
+# 159 CASE Q04 "a new password with the username inside it"
+# 160 Q_START
+# 160.1 LOGIN_AS G211 HR6YD3CWN8
+# 160.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 160.1.2 WAIT "Username: "
+# 160.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 160.1.4 WAIT "Password: "
+# 160.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:41<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 160.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 160.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 160.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 160.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 160.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 160.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:41:47.96  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:41:47.96
+| PID:                      00000216       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 160.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 160.4 BYE
+# 160.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 160.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:41:48.29<CR>
+# 160.4.3 SYNC QUIET 3
+# 160.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 160.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 160.5.2 WAIT "Username: "
+# 160.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 160.5.4 WAIT "Password: "
+# 160.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:41<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 160.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 161 SETPW ZK7QX2MRT4 VN4Q211WZ8 VN4Q211WZ8
+# 161.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 161.2 WAIT "Old password: " TIMEOUT 30
+# 161.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 161.4 WAIT "New password: " TIMEOUT 30
+# 161.5 TYPE "VN4Q211WZ8"
+|
+: Verification:<SP>
+# 161.6 WAIT "Verification: " TIMEOUT 30
+# 161.7 TYPE "VN4Q211WZ8"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 161.8 WAIT "<NUL>$ " TIMEOUT 60
+# 161.9 DCL "SHOW SYMBOL $STATUS"
+# 161.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 161.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 162 BYE
+# 162.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 162.2 WAIT "logged out at"
+:  29-DEC-2026 12:41:55.62<CR>
+# 162.3 SYNC QUIET 3
+# 163 END CASE Q04 passed
+# 164 CASE Q05 "a new password that ends with the username"
+# 165 Q_START
+# 165.1 LOGIN_AS G211 HR6YD3CWN8
+# 165.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 165.1.2 WAIT "Username: "
+# 165.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 165.1.4 WAIT "Password: "
+# 165.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:41<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 165.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 165.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 165.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 165.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 165.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 165.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:42:03.58  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:42:03.58
+| PID:                      00000218       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 165.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 165.4 BYE
+# 165.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 165.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:42:03.91<CR>
+# 165.4.3 SYNC QUIET 3
+# 165.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 165.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 165.5.2 WAIT "Username: "
+# 165.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 165.5.4 WAIT "Password: "
+# 165.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:41<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 165.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 166 SETPW ZK7QX2MRT4 VN4WZ8Q211 VN4WZ8Q211
+# 166.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 166.2 WAIT "Old password: " TIMEOUT 30
+# 166.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 166.4 WAIT "New password: " TIMEOUT 30
+# 166.5 TYPE "VN4WZ8Q211"
+|
+: Verification:<SP>
+# 166.6 WAIT "Verification: " TIMEOUT 30
+# 166.7 TYPE "VN4WZ8Q211"
+|
+| %SYSTEM-F-PWDWEAK, password is too easy to guess; please choose another string
+: <CR><NUL>$<SP>
+# 166.8 WAIT "<NUL>$ " TIMEOUT 60
+# 166.9 DCL "SHOW SYMBOL $STATUS"
+# 166.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E7C"
+: <CR><NUL>$<SP>
+# 166.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 167 BYE
+# 167.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 167.2 WAIT "logged out at"
+:  29-DEC-2026 12:42:11.26<CR>
+# 167.3 SYNC QUIET 3
+# 168 END CASE Q05 passed
+# 169 CASE Q06 "a new password that begins with the username backwards"
+# 170 Q_START
+# 170.1 LOGIN_AS G211 HR6YD3CWN8
+# 170.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 170.1.2 WAIT "Username: "
+# 170.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 170.1.4 WAIT "Password: "
+# 170.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:41<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 170.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 170.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 170.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 170.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 170.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:42:19.22  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:42:19.22
+| PID:                      0000021A       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 170.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.4 BYE
+# 170.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 170.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:42:19.54<CR>
+# 170.4.3 SYNC QUIET 3
+# 170.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 170.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 170.5.2 WAIT "Username: "
+# 170.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 170.5.4 WAIT "Password: "
+# 170.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:42<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 170.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 171 SETPW ZK7QX2MRT4 112QVN4WZ8 112QVN4WZ8
+# 171.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 171.2 WAIT "Old password: " TIMEOUT 30
+# 171.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 171.4 WAIT "New password: " TIMEOUT 30
+# 171.5 TYPE "112QVN4WZ8"
+|
+: Verification:<SP>
+# 171.6 WAIT "Verification: " TIMEOUT 30
+# 171.7 TYPE "112QVN4WZ8"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:42:25.59  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:42:25.59
+| PID:                      0000021B       <SP>
+| Process name:             Q211           <SP>
+| Username:                 Q211           <SP>
+| Process owner:            [Q211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SETP0.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Password Date:            New:      29-DEC-2026 12:42
+:                           Original: 29-DEC-2026 12:42<LF>
+|
+: <CR><NUL>$<SP>
+# 171.8 WAIT "<NUL>$ " TIMEOUT 60
+# 171.9 DCL "SHOW SYMBOL $STATUS"
+# 171.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 171.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 172 BYE
+# 172.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 172.2 WAIT "logged out at"
+:  29-DEC-2026 12:42:26.88<CR>
+# 172.3 SYNC QUIET 3
+# 173 END CASE Q06 passed
+# 174 CASE Q07 "the passwords before this one"
+# 175 Q_START
+# 175.1 LOGIN_AS G211 HR6YD3CWN8
+# 175.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 175.1.2 WAIT "Username: "
+# 175.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 175.1.4 WAIT "Password: "
+# 175.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:42<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 175.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 175.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 175.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 175.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 175.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:42:34.84  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:42:34.84
+| PID:                      0000021C       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 175.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 175.4 BYE
+# 175.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 175.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:42:35.16<CR>
+# 175.4.3 SYNC QUIET 3
+# 175.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 175.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 175.5.2 WAIT "Username: "
+# 175.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 175.5.4 WAIT "Password: "
+# 175.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:42<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 175.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 176 NOTE "two changes"
+# 177 SETPW ZK7QX2MRT4 LT6VB2KXD9 LT6VB2KXD9
+# 177.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 177.2 WAIT "Old password: " TIMEOUT 30
+# 177.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 177.4 WAIT "New password: " TIMEOUT 30
+# 177.5 TYPE "LT6VB2KXD9"
+|
+: Verification:<SP>
+# 177.6 WAIT "Verification: " TIMEOUT 30
+# 177.7 TYPE "LT6VB2KXD9"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:42:41.21  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:42:41.21
+| PID:                      0000021D       <SP>
+| Process name:             Q211           <SP>
+| Username:                 Q211           <SP>
+| Process owner:            [Q211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SETP0.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Password Date:            New:      29-DEC-2026 12:42
+:                           Original: 29-DEC-2026 12:42<LF>
+|
+: <CR><NUL>$<SP>
+# 177.8 WAIT "<NUL>$ " TIMEOUT 60
+# 177.9 DCL "SHOW SYMBOL $STATUS"
+# 177.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 177.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178 SETPW LT6VB2KXD9 GM5XR9TBD6 GM5XR9TBD6
+# 178.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 178.2 WAIT "Old password: " TIMEOUT 30
+# 178.3 TYPE "LT6VB2KXD9"
+|
+: New password:<SP>
+# 178.4 WAIT "New password: " TIMEOUT 30
+# 178.5 TYPE "GM5XR9TBD6"
+|
+: Verification:<SP>
+# 178.6 WAIT "Verification: " TIMEOUT 30
+# 178.7 TYPE "GM5XR9TBD6"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:42:44.34  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:42:44.34
+| PID:                      0000021D       <SP>
+| Process name:             Q211           <SP>
+| Username:                 Q211           <SP>
+| Process owner:            [Q211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SETP0.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Password Date:            New:      29-DEC-2026 12:42
+:                           Original: 29-DEC-2026 12:42<LF>
+|
+: <CR><NUL>$<SP>
+# 178.8 WAIT "<NUL>$ " TIMEOUT 60
+# 178.9 DCL "SHOW SYMBOL $STATUS"
+# 178.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 178.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 179 NOTE "back to the one before, which the user set"
+# 180 SETPW GM5XR9TBD6 LT6VB2KXD9 LT6VB2KXD9
+# 180.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 180.2 WAIT "Old password: " TIMEOUT 30
+# 180.3 TYPE "GM5XR9TBD6"
+|
+: New password:<SP>
+# 180.4 WAIT "New password: " TIMEOUT 30
+# 180.5 TYPE "LT6VB2KXD9"
+|
+: Verification:<SP>
+# 180.6 WAIT "Verification: " TIMEOUT 30
+# 180.7 TYPE "LT6VB2KXD9"
+|
+| %SYSTEM-F-PWDINHIS, password found in history list; please choose a new password
+: <CR><NUL>$<SP>
+# 180.8 WAIT "<NUL>$ " TIMEOUT 60
+# 180.9 DCL "SHOW SYMBOL $STATUS"
+# 180.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000E74"
+: <CR><NUL>$<SP>
+# 180.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 181 NOTE "the same with a wrong old password typed"
+# 182 SETPW BD8WRONG2K LT6VB2KXD9 LT6VB2KXD9
+# 182.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 182.2 WAIT "Old password: " TIMEOUT 30
+# 182.3 TYPE "BD8WRONG2K"
+|
+: New password:<SP>
+# 182.4 WAIT "New password: " TIMEOUT 30
+# 182.5 TYPE "LT6VB2KXD9"
+|
+: Verification:<SP>
+# 182.6 WAIT "Verification: " TIMEOUT 30
+# 182.7 TYPE "LT6VB2KXD9"
+|
+| %SET-F-PWDNOTVAL, old password validation error; password not changed
+: <CR><NUL>$<SP>
+# 182.8 WAIT "<NUL>$ " TIMEOUT 60
+# 182.9 DCL "SHOW SYMBOL $STATUS"
+# 182.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X107780D4"
+: <CR><NUL>$<SP>
+# 182.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183 NOTE "and back to the first, which AUTHORIZE set"
+# 184 SETPW GM5XR9TBD6 ZK7QX2MRT4 ZK7QX2MRT4
+# 184.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 184.2 WAIT "Old password: " TIMEOUT 30
+# 184.3 TYPE "GM5XR9TBD6"
+|
+: New password:<SP>
+# 184.4 WAIT "New password: " TIMEOUT 30
+# 184.5 TYPE "ZK7QX2MRT4"
+|
+: Verification:<SP>
+# 184.6 WAIT "Verification: " TIMEOUT 30
+# 184.7 TYPE "ZK7QX2MRT4"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:42:53.68  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:42:53.68
+| PID:                      0000021D       <SP>
+| Process name:             Q211           <SP>
+| Username:                 Q211           <SP>
+| Process owner:            [Q211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SETP0.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Password Date:            New:      29-DEC-2026 12:42
+:                           Original: 29-DEC-2026 12:42<LF>
+|
+: <CR><NUL>$<SP>
+# 184.8 WAIT "<NUL>$ " TIMEOUT 60
+# 184.9 DCL "SHOW SYMBOL $STATUS"
+# 184.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 184.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 185 BYE
+# 185.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 185.2 WAIT "logged out at"
+:  29-DEC-2026 12:42:54.97<CR>
+# 185.3 SYNC QUIET 3
+# 186 END CASE Q07 passed
+# 187 CASE Q08 "a word with digits after it"
+# 188 Q_START
+# 188.1 LOGIN_AS G211 HR6YD3CWN8
+# 188.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 188.1.2 WAIT "Username: "
+# 188.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 188.1.4 WAIT "Password: "
+# 188.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:42<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 188.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 188.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 188.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 188.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 188.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 188.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:02.92  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:43:02.92
+| PID:                      0000021E       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 188.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 188.4 BYE
+# 188.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 188.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:43:03.24<CR>
+# 188.4.3 SYNC QUIET 3
+# 188.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 188.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 188.5.2 WAIT "Username: "
+# 188.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 188.5.4 WAIT "Password: "
+# 188.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:42<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 188.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 189 SETPW ZK7QX2MRT4 COMPUTER42 COMPUTER42
+# 189.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 189.2 WAIT "Old password: " TIMEOUT 30
+# 189.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 189.4 WAIT "New password: " TIMEOUT 30
+# 189.5 TYPE "COMPUTER42"
+|
+: Verification:<SP>
+# 189.6 WAIT "Verification: " TIMEOUT 30
+# 189.7 TYPE "COMPUTER42"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:09.29  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:43:09.29
+| PID:                      0000021F       <SP>
+| Process name:             Q211           <SP>
+| Username:                 Q211           <SP>
+| Process owner:            [Q211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SETP0.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Password Date:            New:      29-DEC-2026 12:43
+:                           Original: 29-DEC-2026 12:43<LF>
+|
+: <CR><NUL>$<SP>
+# 189.8 WAIT "<NUL>$ " TIMEOUT 60
+# 189.9 DCL "SHOW SYMBOL $STATUS"
+# 189.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 189.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 190 BYE
+# 190.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 190.2 WAIT "logged out at"
+:  29-DEC-2026 12:43:10.57<CR>
+# 190.3 SYNC QUIET 3
+# 191 END CASE Q08 passed
+# 192 CASE Q09 "a word with a digit before it"
+# 193 Q_START
+# 193.1 LOGIN_AS G211 HR6YD3CWN8
+# 193.1.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 193.1.2 WAIT "Username: "
+# 193.1.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 193.1.4 WAIT "Password: "
+# 193.1.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:42<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 193.1.6 WAIT "<NUL>$ " TIMEOUT 120
+# 193.2 DCL "SET DEFAULT SYS$SYSTEM"
+# 193.2.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 193.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 193.3 DCL "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+# 193.3.1 TYPE "MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED"
+| MCR AUTHORIZE MODIFY Q211/PASSWORD=ZK7QX2MRT4/NOPWDEXPIRED
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:18.53  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:43:18.53
+| PID:                      00000220       <SP>
+| Process name:             G211           <SP>
+| Username:                 G211           <SP>
+| Process owner:            [G211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-MDFYMSG, user record(s) updated
+: <CR><NUL>$<SP>
+# 193.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 193.4 BYE
+# 193.4.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 193.4.2 WAIT "logged out at"
+:  29-DEC-2026 12:43:18.85<CR>
+# 193.4.3 SYNC QUIET 3
+# 193.5 LOGIN_AS Q211 ZK7QX2MRT4
+# 193.5.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 193.5.2 WAIT "Username: "
+# 193.5.3 TYPE "Q211"
+| Q211
+: <CR>Password:<SP>
+# 193.5.4 WAIT "Password: "
+# 193.5.5 TYPE "ZK7QX2MRT4"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:43<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 193.5.6 WAIT "<NUL>$ " TIMEOUT 120
+# 194 SETPW ZK7QX2MRT4 4COMPUTER 4COMPUTER
+# 194.1 TYPE "SET PASSWORD"
+| SET PASSWORD
+: Old password:<SP>
+# 194.2 WAIT "Old password: " TIMEOUT 30
+# 194.3 TYPE "ZK7QX2MRT4"
+|
+: New password:<SP>
+# 194.4 WAIT "New password: " TIMEOUT 30
+# 194.5 TYPE "4COMPUTER"
+|
+: Verification:<SP>
+# 194.6 WAIT "Verification: " TIMEOUT 30
+# 194.7 TYPE "4COMPUTER"
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:24.81  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record modification
+| Event time:               29-DEC-2026 12:43:24.81
+| PID:                      00000221       <SP>
+| Process name:             Q211           <SP>
+| Username:                 Q211           <SP>
+| Process owner:            [Q211]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]SETP0.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+| User record:              Q211                           <SP>
+| Password Date:            New:      29-DEC-2026 12:43
+:                           Original: 29-DEC-2026 12:43<LF>
+|
+: <CR><NUL>$<SP>
+# 194.8 WAIT "<NUL>$ " TIMEOUT 60
+# 194.9 DCL "SHOW SYMBOL $STATUS"
+# 194.9.1 TYPE "SHOW SYMBOL $STATUS"
+| SHOW SYMBOL $STATUS
+| <CR>  $STATUS == "%X10000001"
+: <CR><NUL>$<SP>
+# 194.9.2 SYNC "<NUL>$ " TIMEOUT 60
+# 195 BYE
+# 195.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  Q211         logged out at
+# 195.2 WAIT "logged out at"
+:  29-DEC-2026 12:43:26.10<CR>
+# 195.3 SYNC QUIET 3
+# 196 END CASE Q09 passed
+# 197 CASE Z99 "what is left: the account's record, and the break-in records"
+# 198 LOGIN_AS G211 HR6YD3CWN8
+# 198.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 198.2 WAIT "Username: "
+# 198.3 TYPE "G211"
+| G211
+: <CR>Password:<SP>
+# 198.4 WAIT "Password: "
+# 198.5 TYPE "HR6YD3CWN8"
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+:     Last interactive login on Tuesday, 29-DEC-2026 12:43<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>$<SP>
+# 198.6 WAIT "<NUL>$ " TIMEOUT 120
+# 199 DCL "SET DEFAULT SYS$SYSTEM"
+# 199.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 199.2 SYNC "<NUL>$ " TIMEOUT 60
+# 200 DCL "MCR AUTHORIZE SHOW Q211"
+# 200.1 TYPE "MCR AUTHORIZE SHOW Q211"
+| MCR AUTHORIZE SHOW Q211
+|
+| Username: Q211                             Owner: <SP>
+| Account:                                   UIC:    [177,13] ([Q211])
+| CLI:      DCL                              Tables: DCLTABLES
+| Default:  SYS$SYSDEVICE:[Q211]
+| LGICMD:   LOGIN
+| Flags:<SP>
+| Primary days:   Mon Tue Wed Thu Fri       <SP>
+| Secondary days:                     Sat Sun
+| No access restrictions
+| Expiration:            (none)    Pwdminimum:  6   Login Fails:     0
+| Pwdlifetime:           (none)    Pwdchange:  29-DEC-2026 12:43<SP>
+| Last Login: 29-DEC-2026 12:43 (interactive),            (none) (non-interactive)
+| <CR>Maxjobs:         0  Fillm:       300  Bytlm:        32768
+| Maxacctjobs:     0  Shrfillm:      0  Pbytlm:           0
+| Maxdetach:       0  BIOlm:        40  JTquota:       4096
+| Prclm:           2  DIOlm:        40  WSdef:          256
+| Prio:            4  ASTlm:        40  WSquo:          512
+| Queprio:         0  TQElm:        40  WSextent:      1024
+| CPU:        (none)  Enqlm:       200  Pgflquo:      32768
+| Authorized Privileges:<SP>
+|   NETMBX    TMPMBX
+| Default Privileges:<SP>
+|   NETMBX    TMPMBX
+: <CR><NUL>$<SP>
+# 200.2 SYNC "<NUL>$ " TIMEOUT 60
+# 201 DCL "SHOW INTRUSION"
+# 201.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 201.2 SYNC "<NUL>$ " TIMEOUT 60
+# 202 BYE
+# 202.1 TYPE "LOGOUT"
+| LOGOUT
+: <CR>  G211         logged out at
+# 202.2 WAIT "logged out at"
+:  29-DEC-2026 12:43:33.33<CR>
+# 202.3 SYNC QUIET 3
+# 203 END CASE Z99 passed
+# 114 CLEANUP
+# 115 TO_IDLE
+# 115.1 SYNC QUIET 3
+# 115.2 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 115.3 WAIT FIRST TIMEOUT 20
+# 115.4 WHEN "Username: "
+# 115.5 KEY CTRL/Z
+| *EXIT*
+| <CR>Error reading command input
+| End of file detected
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:36.35  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Local interactive login failure
+| Event time:               29-DEC-2026 12:43:36.35
+| PID:                      00000223       <SP>
+| Process name:             _OPA0:         <SP>
+| Username:                 <LT>login>        <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            _OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]LOGINOUT.EXE
+: Status:                   %LOGIN-F-CMDINPUT, error reading command input<LF>
+: <CR>
+# 115.6 SYNC QUIET 3
+# 116 LOGIN SYSTEM
+# 116.2 LOGIN_DIALOG SYSTEM
+# 116.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# 116.2.2 WAIT "Username: " TIMEOUT 60
+# 116.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# 116.2.4 WAIT "Password: " TIMEOUT 30
+# 116.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 29-DEC-2026 12:40
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# 116.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# 116.2.7 WHEN "<NUL>"
+# 117 DCL "SHOW INTRUSION"
+# 117.1 TYPE "SHOW INTRUSION"
+| SHOW INTRUSION
+| <CR>%SHOW-F-NOINTRUDERS, no intrusion records match specification
+: <CR><NUL>$<SP>
+# 117.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118 UNMAKE
+# 118.1 DCL "SET DEFAULT SYS$SYSTEM"
+# 118.1.1 TYPE "SET DEFAULT SYS$SYSTEM"
+| SET DEFAULT SYS$SYSTEM
+: <CR><NUL>$<SP>
+# 118.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.2 DCL "MCR AUTHORIZE REMOVE Q211"
+# 118.2.1 TYPE "MCR AUTHORIZE REMOVE Q211"
+| MCR AUTHORIZE REMOVE Q211
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:43.78  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record deletion
+| Event time:               29-DEC-2026 12:43:43.78
+| PID:                      00000224       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              Q211                            <LF>
+|
+| %UAF-I-REMMSG, record removed from system authorization file
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:43.79  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Identifier removed
+| Event time:               29-DEC-2026 12:43:43.79
+| PID:                      00000224       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          Q211                           <SP>
+| Identifier value:         %X007F000B     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBREMMSGU, identifier Q211 value [000177,000013] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 118.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.3 DCL "MCR AUTHORIZE REMOVE G211"
+# 118.3.1 TYPE "MCR AUTHORIZE REMOVE G211"
+| MCR AUTHORIZE REMOVE G211
+| <CR><BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:45.08  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          System UAF record deletion
+| Event time:               29-DEC-2026 12:43:45.08
+| PID:                      00000224       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Object class name:        FILE
+| Object name:              SYS$COMMON:[SYSEXE]SYSUAF.DAT;1
+: User record:              G211                            <LF>
+|
+| %UAF-I-REMMSG, record removed from system authorization file
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:43:45.09  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Identifier removed
+| Event time:               29-DEC-2026 12:43:45.09
+| PID:                      00000224       <SP>
+| Process name:             SYSTEM         <SP>
+| Username:                 SYSTEM         <SP>
+| Process owner:            [SYSTEM]
+| Terminal name:            OPA0:
+| Image name:               SIMVAX$DUA0:[SYS0.SYSCOMMON.][SYSEXE]AUTHORIZE.EXE
+| Identifier name:          G211                           <SP>
+| Identifier value:         %X007F000C     <SP>
+: Attributes:               none<LF>
+|
+| %UAF-I-RDBREMMSGU, identifier G211 value [000177,000014] removed from rights dat
+| abase
+: <CR><NUL>$<SP>
+# 118.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.4 DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]Q211.DIR"
+# 118.4.1 TYPE "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]Q211.DIR"
+| SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]Q211.DIR
+: <CR><NUL>$<SP>
+# 118.4.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.5 DCL "DELETE SYS$SYSDEVICE:[000000]Q211.DIR;*"
+# 118.5.1 TYPE "DELETE SYS$SYSDEVICE:[000000]Q211.DIR;*"
+| DELETE SYS$SYSDEVICE:[000000]Q211.DIR;*
+: <CR><NUL>$<SP>
+# 118.5.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.6 DCL "SET DEFAULT SYS$MANAGER"
+# 118.6.1 TYPE "SET DEFAULT SYS$MANAGER"
+| SET DEFAULT SYS$MANAGER
+: <CR><NUL>$<SP>
+# 118.6.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119 END CLEANUP
+# pwd211.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# pwd211.probe:6 PROBE_DONE
+# pwd211.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# pwd211.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# pwd211.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# pwd211.probe:6.2.2 WHEN "<NUL>$ "
+# pwd211.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# pwd211.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# pwd211.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# pwd211.probe:6.4.2 WHEN "<NUL>$ "
+# pwd211.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# pwd211.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# pwd211.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# pwd211.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# pwd211.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# pwd211.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   12:43:58<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:44:06.20  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 10
+| 25
+| Auditable event:          Audit server shutting down
+| Event time:               29-DEC-2026 12:44:06.20
+| PID:                      00000225       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 12:44:06.29  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use console t
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| o halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/pwd211/pwd211.probe ended, 0 failures
+# 11 cases: 11 passed
