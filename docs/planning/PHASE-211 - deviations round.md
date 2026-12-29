@@ -296,6 +296,7 @@ Decisions that follow from the answers:
 19. **DEVIATIONS.md restructured** (Decision 11): the outline first, in
     this doc; then the rewrite, checked mechanically (every bullet of
     the old file is in the new one or in DEVIATIONS-RESOLVED.md).
+    (done 2026-12-29)
 20. **The close-out**: DEVIATIONS.md's figures, PLAN.md's summary,
     CLAUDE.md, and the documents that the fixes touched.
 
@@ -422,6 +423,12 @@ list for a VMS that allows it.
 This is the plan for the rewrite (Decision 11), written before it so
 that the author can change it. The rewrite itself is the last step of
 subtask 19, after the second sitting's answers are marked.
+
+*(Carried out 2026-12-29, as written here but for two things. [Phase
+32]'s RMS store macros moved to DEVIATIONS-RESOLVED.md, which leaves
+135 entries and four in section 12. "Open items" has three parts, not
+two: the candidate phases, the features that are missing, and the
+known differences. The progress log has the check's figures.)*
 
 **The rules of the rewrite:**
 
@@ -1581,19 +1588,56 @@ if it describes an exception's new PSL, and for subtask 7.
   `/OUTPUT[=file]` and `/NOOUTPUT` now (`showQueueListing`,
   `TestShowQueueOutput`); a file's lines wrap at 132 columns,
   unconfirmed until the probe answers.
+- **2026-12-29, subtask 19: DEVIATIONS.md restructured.** First the
+  stale items that the reading had found, each checked against the code
+  and marked on a test's evidence. An image that ends by a fatal
+  exception or by HALT is run down, and its exit handlers are called:
+  [Phase 25]'s and [Phase 26]'s bullets said otherwise, and no test
+  held the two together, so `internal/dclshell`'s
+  `TestRundownAfterFatalException` is new. A command that VMS runs as an
+  image ends a user-mode name (`TestUserModeNameEndsWithUtility`).
+  [Phase 26]'s working-set limits are enforced with paging on
+  (`TestAdjwslWorkingSet`), `$FAO`'s `!%I` reads the rights database
+  (`TestFAO_directives`), `$PUTMSG` writes to SYS$ERROR and SYS$OUTPUT
+  (`TestTB70Output`), and more facilities are known than six. [Phase
+  157]'s Status no longer names PRINT. [Phase 32]'s RMS store macros,
+  with every choice settled since 2026-10-01, moved to
+  DEVIATIONS-RESOLVED.md. Still true, and left: no message sections, no
+  SET MESSAGE, and `$PUTMSG` from kernel mode.
+  **Then the rewrite**, by a script from the outline's table. The 135
+  entries are in seventeen sections by subject, each entry whole.
+  [Phase 77] and [Phase 82] are `###` entries like the others. The
+  three old group introductions are at the heads of the sections that
+  their entries went to. **The check:** every non-blank line of the old
+  file's entries and group introductions, 5,196 of them, is in the new
+  file as many times as it was. The lines of the old file that the new
+  one doesn't have are fourteen: the old title and its paragraph, the
+  three group headings, the template's comment marks, and the two `##`
+  headings that are `###` now. No other document links to a heading of
+  the file. **The new text** is the introduction ("Organization",
+  "Entries", the policy as it was, "New entries" with the template) and
+  "Open items": the six candidate phases with the entries that each
+  would close, eighteen lines of features that are missing, and
+  twenty-four known differences by subject, each line a link to its
+  entry (75 links, each checked against a heading). Each line was
+  checked against its entry's present text; the lines that the second
+  sitting had settled (SET PASSWORD's read time limit, P63) are not
+  there. An unconfirmed choice has no line, by the index's own rule.
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 18b are done, and subtask 5's first half.
+- Subtasks 1 to 4 and 6 to 19 are done, and subtask 5's first half.
   The first sitting's three probes were run and answered 2026-12-28.
   The review ("The review") set the second sitting, four probes
   (subtasks 17, 17a, 18, and 18a), and all four were run and answered
   2026-12-29: `testdata/fil211`, `testdata/dcl211b` in two runs,
   `testdata/tty211`, and `testdata/prt211`. Each has its oracle, with
   no case of `tty211` or `prt211` listed as differing.
-- Subtask 19's outline is written ("The outline for DEVIATIONS.md"),
-  for the author's review. The rewrite follows the second sitting's
-  answers.
+- DEVIATIONS.md is restructured (subtask 19): its sections are by
+  subject, and "Open items", its first section, is the list of what
+  could be worked next. The third sitting's answers are marks in the
+  entries where they belong, and a line of "Open items" goes when its
+  item closes. Subtask 20, the close-out, follows the third sitting.
 - **The third sitting**, the author's, at the simh VAX, in any order,
   one at a time. `testdata/fil211b`: a directory file's blocks, and
   each file's place in a run of files, which `fil211`'s procedure
@@ -1621,13 +1665,14 @@ if it describes an exception's new PSL, and for subtask 7.
   trailer page; the double-size name on a flag page of less than 132
   columns; where the shorter banner begins; a page's length on forms of
   other than 17 and 60 lines; "END OF JOB"'s width and the job pages'
-  fitting; the queue displays' width for a file or a log. A second
-  printing probe could settle the pages' part.
+  fitting; the queue displays' width for a file or a log.
+  `testdata/prt211b`, of the third sitting, asks each.
 - Unconfirmed after the terminal probe (subtask 18b): PWDNOTVAL's
   status, PWDNOTDIF, and the history's place among SET PASSWORD's
   checks, which the probe's passwords hid by beginning with the
   username; whether PWDWEAK is for a password that begins with the
-  username or one that holds it; REPLY's line feed, which VMS sent
+  username or one that holds it (`testdata/pwd211`, of the third
+  sitting, asks these); REPLY's line feed, which VMS sent
   alone; the dialog's keys that weren't typed (DEL, a line feed, and a
   tab in the middle of a line, Ctrl/E, the arrow keys).
 - Unconfirmed after subtask 15 (DEVIATIONS.md's marks have each where

@@ -446,7 +446,10 @@ entry), with its message, before moving on: the list of suspects to run to groun
   a program VMS. It never cites a phase doc; when a change alters a mechanism it
   describes, update it too.
 - `docs/DEVIATIONS.md` — suspected ISA/behavior fidelity issues (see the bug-fixing
-  policy below); an entry with every bullet resolved moves to
+  policy below), in sections by subject; its first section, "Open items", lists what
+  could be worked next (the candidate phases, missing features, known differences),
+  each line a link to its entry: add a line with a new open item, and take the line
+  out when the item closes. An entry with every bullet resolved moves to
   `docs/planning/DEVIATIONS-RESOLVED.md`.
 - `docs/SECURITY.md` — running govax safely: the security model, the risks by
   attacker, the configuration's exposure, govax's host files, data at rest, best
