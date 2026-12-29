@@ -457,16 +457,27 @@ func (env *Environment) storeOwn(addr uint32, data []byte) error {
 	return env.mem.StoreIn(env.cpu, env.Space.AddressSpace, addr, data)
 }
 
-// cancelIO completes every request pending on channel c with
-// SS$_CANCEL, marking them cancelled so their driver drops them: what
-// $CANCEL and $DASSGN do.
+// cancelIO completes every request pending on channel c, marking them
+// cancelled so their driver drops them: what $CANCEL and $DASSGN do.
+//
+// The System Services manual gives a request that was still queued
+// SS$_CANCEL and one that was in progress SS$_ABORT. A read or a write
+// that waits at a mailbox is in progress: VMS 7.1 ended each with
+// SS$_ABORT, by $CANCEL and by $DASSGN (testdata/svc211's M1 to M5).
+// Other devices' requests keep SS$_CANCEL, which no probe has asked
+// about.
 func (env *Environment) cancelIO(c *channel) {
 	env.cancelAttention(c)
+
+	status := ssCancel
+	if _, mailbox := env.Mailboxes.For(c.Device); mailbox {
+		status = ssAbort
+	}
 
 	for _, r := range append([]*ioRequest(nil), env.pendingIO...) {
 		if r.channel == c {
 			r.cancelled = true
-			env.completeIO(r, ioStatus{status: ssCancel})
+			env.completeIO(r, ioStatus{status: status})
 		}
 	}
 

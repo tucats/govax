@@ -380,13 +380,14 @@ func TestMailboxDriver_cancel(t *testing.T) {
 	m := mailboxOn(t, env, ch)
 	riosb, wiosb, buf := a.alloc(8), a.alloc(8), a.alloc(8)
 
-	// $CANCEL completes a waiting read with SS$_CANCEL, and a later write
-	// isn't given to it.
+	// $CANCEL completes a waiting read with SS$_ABORT, as VMS 7.1's
+	// mailbox driver does (testdata/svc211's M1), and a later write isn't
+	// given to it.
 	wantR0(t, mbxQIO(t, env, 5, ch, fnReadVBlk, riosb, 0, buf, 8), ssNormal)
 	wantR0(t, callLNM(t, env, serviceSysCancel, ch), ssNormal)
 
-	if st, _, _ := readIOSB(a, riosb); st != uint16(ssCancel) || !flagSet(env, 5) {
-		t.Errorf("cancelled read: %#x, flag %v; want SS$_CANCEL, set", st, flagSet(env, 5))
+	if st, _, _ := readIOSB(a, riosb); st != uint16(ssAbort) || !flagSet(env, 5) {
+		t.Errorf("cancelled read: %#x, flag %v; want SS$_ABORT, set", st, flagSet(env, 5))
 	}
 
 	wantR0(t, mbxQIO(t, env, 0, ch2, fnWriteNow, 0, 0, a.str("x"), 1), ssNormal)
@@ -399,8 +400,8 @@ func TestMailboxDriver_cancel(t *testing.T) {
 	wantR0(t, mbxQIO(t, env, 6, ch2, fnWriteVBlk, wiosb, 0, a.str("y"), 1), ssNormal)
 	wantR0(t, callLNM(t, env, serviceSysDassgn, ch2), ssNormal)
 
-	if st, _, _ := readIOSB(a, wiosb); st != uint16(ssCancel) || m.Messages() != 1 {
-		t.Errorf("deassigned write: %#x with %d messages; want SS$_CANCEL, 1", st, m.Messages())
+	if st, _, _ := readIOSB(a, wiosb); st != uint16(ssAbort) || m.Messages() != 1 {
+		t.Errorf("deassigned write: %#x with %d messages; want SS$_ABORT, 1", st, m.Messages())
 	}
 
 	// $CANCEL on another channel leaves this one's requests alone.

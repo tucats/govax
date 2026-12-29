@@ -144,8 +144,54 @@ every case passed. What govax answered, to compare with VMS:
 - **C cases**: R0 was CLI$_INVREQTYP (`00038822`) for every code, and
   no condition was raised.
 
+## What VMS answered (2026-12-28)
+
+The author ran the probe on the simh VAX (VMS 7.1). Every case passed.
+`vax/svc211.capture` is the session; `vax/sv211.exe` and `vax/sv211.map`
+are VMS's image of the program and its map.
+
+VMS agreed with govax's dry run in T1, T2, G1 to G4, F1, F2, F4, E0 to
+E4, FX1, FX2, and thirteen of the X cases. It differed in these, and
+govax now does as VMS did:
+
+| Cases | VMS's answer | govax before |
+| ----- | ------------ | ------------ |
+| T3 | A time alone, `12:00`, is SS$_IVTIME: a delta time needs its day count. Each field left out of an absolute time came from the time now, as on govax | A delta time of twelve hours |
+| M1 to M5 | The I/O status block of a mailbox read or write that `$CANCEL` or `$DASSGN` ended is SS$_ABORT (`002C`) | SS$_CANCEL |
+| F3 | `$CREATE` by a FAB whose FAC is GET alone succeeds, and so do `$CONNECT`, `$PUT`, and `$CLOSE`. The FAC stays GET | RMS$_PRV |
+| L1, L2 | At the end of its input LIB$GET_INPUT makes the string empty (blanks, in a fixed-length one) and the length 0 | Left both as they were |
+| X, bit 31 set | `$STATUS` is `%X00038000` with the status, negated and multiplied by four, set in it: `%XFFFFFFFF` leaves `%X00038004`, `%XFFFFFFFE` `%X00038008`, `%X80000000` `%X00038000`, `%X80000004` `%XFFFFFFF0`. DCL still writes the message of the image's own status when bit 28 is clear | `$STATUS` was the image's status |
+| C1 | After a CHMS with the code 1 the program wrote nothing more, nothing was reported, and the subprocess ended | CLI$_INVREQTYP in R0 |
+| C2, C3, C4 | R0 is SS$_ACCVIO (`0000000C`) | CLI$_INVREQTYP |
+
+Two differences are left:
+
+- **X08000004.** VMS's `$GETMSG` gives `%X08000004` SS$_NORMAL's name
+  and text, `%NONAME-F-NORMAL, normal successful completion`, though
+  `%X00000004` is NOMSG. One value doesn't show the rule, and govax
+  says NOMSG. The oracle lists the case.
+- **The FAB's STV.** After `$OPEN` and `$CREATE`, VMS's FAB$L_STV holds
+  the channel that RMS assigned (`00000050`, and `00000040` for the
+  terminal). govax's RMS assigns no channel and leaves 0. The oracle
+  doesn't compare the field.
+
+The G cases settle less than they seem to. VMS deleted the section with
+its last mapping, in all four, as govax does. But `testdata/priv94`'s
+cases 106 and 108, with the same flags, found the section still there
+when `$DGBLSC` followed `$DELTVA` at once and the pages had never been
+touched. DEVIATIONS.md keeps that entry open for those two cases.
+
+For code 1 of the C cases, govax makes the image exit with SS$_NORMAL.
+That VMS's image exited, with its exit handlers called, is not
+confirmed: the probe's program declared none in that case.
+
 ## The oracle
 
-To be written once VMS's capture is here (subtask 14): a test in
-multitest that runs the probe at govax and compares each case with
-VMS's, with its known differences listed and their reasons.
+`internal/multitest`'s `TestSvc211Oracle` runs the probe itself at
+govax and holds every case but S00 and Z99 to `vax/svc211.capture`,
+line for line. Two things are taken out first. The FAB's STV after an
+`$OPEN` or a `$CREATE` is not compared. In T3, the times that hold the
+clock's own fields are checked against each system's SHOW TIME by a
+table of what each string leaves out (`svc211Fields`), which VMS's
+capture is held to as well. `svc211Differences` lists the one case
+that differs, and the test fails if it comes to match.

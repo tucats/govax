@@ -46,6 +46,28 @@ import (
 // message has already been shown, so nothing shows it again.
 const stsInhibitMsg = 0x10000000
 
+// cliMessageBase is the first of the CLI facility's own condition values,
+// %X00038000: facility 3, with the bit that marks a message as the
+// facility's own.
+const cliMessageBase = 0x00038000
+
+// imageStatus is the condition value that DCL keeps in $STATUS for an
+// image that exited with status. It is the status itself unless bit 31 is
+// set. VMS 7.1's DCL takes such a status for the negative of one of its
+// own message numbers: $STATUS is %X00038000 with the status, negated
+// and multiplied by four, set in it. So -1 is %X00038004, -2 %X00038008,
+// %X80000000 %X00038000, and %X80000004 %XFFFFFFF0 (testdata/svc211's X
+// cases, nine values with bit 31 set, and testdata/exit175's E11). The
+// message that DCL shows when the image ends is still the image's own
+// status's, unless that status has STS$M_INHIB_MSG set.
+func imageStatus(status uint32) uint32 {
+	if status&0x80000000 == 0 {
+		return status
+	}
+
+	return cliMessageBase | (-status)<<2
+}
+
 // The condition values DCL gives a command: CLI$_NORMAL for one that
 // succeeded, SS$_NORMAL for $STATUS before any command, and SS$_ABORT
 // for a failure govax has no status for (a plain Go error).

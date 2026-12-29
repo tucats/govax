@@ -2561,7 +2561,9 @@ tables, privileges, and disk files are all within reach of a program:
   own wait queue, not the device queue), which would make it
   `SS$_ABORT`; govax's driver reports `SS$_CANCEL`. The VMS I/O User's
   Reference, which would settle it, isn't in the reference set, so the
-  status was left as it was.
+  status was left as it was. *(Resolved in Phase 211, subtask 14: VMS
+  7.1 said `SS$_ABORT`, `testdata/svc211`'s M1 to M5, and govax does
+  now.)*
 
 ## Progress Log
 

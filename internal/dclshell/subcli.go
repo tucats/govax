@@ -149,14 +149,15 @@ import (
 // interpreter reads commands at the Ctrl/Y level with the image stopped
 // beneath the trap, as it does in the Ctrl/Y AST, and the same three
 // ends apply, the handler's REI in place of the AST's return. Any other
-// CHMS is answered with CLI$_INVREQTYP in R0, as VMS 7.1's DCL answered
-// one (testdata/mode210's C1), and the handler returns to the image
-// (changeModeRequest). The callbacks that only read or change DCL's own
-// state (symbols, the control keys, the command to chain to) stay Go in
-// the image's own mode. They use no stack, and they read and write the
-// caller's memory by the caller's mode. The rule that keeps the handler
-// safe is that it reads nothing an image supplied: not the code, not a
-// register, not memory.
+// CHMS is answered by its code as VMS 7.1's DCL answered it
+// (unrequested): CLI$_INVREQTYP in R0 for most, and the handler returns
+// to the image (changeModeRequest). The callbacks that only read or
+// change DCL's own state (symbols, the control keys, the command to chain
+// to) stay Go in the image's own mode. They use no stack, and they read
+// and write the caller's memory by the caller's mode. The rule that
+// keeps the handler safe is that it reads nothing an image supplied but
+// the trap's code, which the CPU wrote on the supervisor stack and which
+// is only compared with constants: not a register, not memory.
 //
 // Either way the command that ran the image goes on as for any image
 // that ended. A Ctrl/Y typed while the interpreter runs one of DCL's own
@@ -237,6 +238,7 @@ var (
 	ssUnsupported     = vmsdef.Symbols["SS$_UNSUPPORTED"]
 	ssControlY        = vmsdef.Symbols["SS$_CONTROLY"]
 	ssCLIForcedExit   = vmsdef.Symbols["SS$_CLIFRCEXT"]
+	ssAccVio          = vmsdef.Symbols["SS$_ACCVIO"]
 	cliInvReqTyp      = vmsdef.LibrarySymbols["CLI$_INVREQTYP"]
 	cliStatusImageFNF = vmsdef.LibrarySymbols["CLI$_IMAGEFNF"]
 
@@ -1061,15 +1063,15 @@ func (cli *subprocessCLI) fromStub(psl registers.PSL, pc uint32) (entry uint32, 
 // instruction (testdata/mode210's C1 and C4). Here the one request is
 // LIB$PAUSE's, and what marks it is not in the image's reach: its Go
 // routine sets pauseRequested in the same instruction that takes the
-// trap. Any other CHMS, whatever its code, gets VMS's answer. Nothing
-// that the image has in its registers or its memory is read.
+// trap. Any other CHMS gets VMS's answer for its code (unrequested).
+// Nothing that the image has in its registers or its memory is read.
 func (cli *subprocessCLI) changeModeRequest() (answer uint32, pause bool) {
 	requested := cli.pauseRequested
 	cli.pauseRequested = false
 
 	switch {
 	case !requested:
-		return cliInvReqTyp, false
+		return cli.unrequested(), false
 
 	case !cli.imageActive, cli.controlYAST != astNone:
 		// A Ctrl/Y came between LIB$PAUSE's instruction and this one:
@@ -1083,6 +1085,51 @@ func (cli *subprocessCLI) changeModeRequest() (answer uint32, pause bool) {
 	cli.trapFrame = cli.c.machine.CPU.GPR(registers.SP)
 
 	return 0, true
+}
+
+// unrequested is the answer to a CHMS that a program executed itself: the
+// status that the handler returns to the program with in R0. It goes by
+// the trap's code, as VMS 7.1's DCL answered nine codes
+// (testdata/svc211's C cases, each in a subprocess):
+//
+//   - Codes 2, 3, and 4 came back with SS$_ACCVIO in R0. They look like
+//     requests that DCL knows and that take an argument, which the probe
+//     didn't supply.
+//   - Code 1 didn't come back: the program wrote nothing more, nothing
+//     was reported, and the subprocess went on to its end. Here the
+//     image exits with SS$_NORMAL, the handler's REI returning to the
+//     image driver's call of $EXIT as it does for EXIT at a pause.
+//     Unconfirmed: that VMS's image exited (and its exit handlers were
+//     called) and wasn't simply ended, and its status.
+//   - Any other code (0, ^X1234, ^X7FFF, ^X8000, ^XFFFF) came back with
+//     CLI$_INVREQTYP.
+//
+// The code is the longword at the top of the supervisor stack, which
+// the CHMS instruction put there, its operand's low word with the sign
+// extended. It is compared with constants and used for nothing else;
+// what the image has in its registers and its memory is still not read.
+func (cli *subprocessCLI) unrequested() uint32 {
+	env := cli.env
+	frame := cli.c.machine.CPU.GPR(registers.SP)
+
+	code, err := env.Memory().LoadLongword(env.CPU(), frame)
+	if err != nil {
+		return cliInvReqTyp
+	}
+
+	switch {
+	case code == 1 && cli.imageActive:
+		if env.ExitFromChangeMode(frame, cli.imageDriver+corevms.ImageDriverReturn) != nil {
+			return cliInvReqTyp
+		}
+
+		return ssNormal
+
+	case code >= 2 && code <= 4:
+		return ssAccVio
+	}
+
+	return cliInvReqTyp
 }
 
 // run hands the interpreter the CPU (kind says why), starting it the
@@ -1725,7 +1772,9 @@ func (c *Interpreter) subprocessRun(cli *subprocessCLI, image string, opts machi
 		return nil
 	}
 
-	c.SetCommandStatus(status, nil)
+	// $STATUS is DCL's reading of the status (imageStatus); the
+	// message, below, is the status's own.
+	c.SetCommandStatus(imageStatus(status), nil)
 
 	if cli.stopAfterImage {
 		cli.stopAfterImage = false

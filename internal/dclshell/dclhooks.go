@@ -77,7 +77,9 @@ func NewInterpreter(m *machine.Machine, out io.Writer) *Interpreter {
 				return nil
 			}
 
-			c.SetCommandStatus(status, nil)
+			// $STATUS is DCL's reading of the status (imageStatus);
+			// the message is the status's own.
+			c.SetCommandStatus(imageStatus(status), nil)
 
 			if status&1 != 0 {
 				return nil

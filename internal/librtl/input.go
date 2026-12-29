@@ -31,8 +31,10 @@ import (
 // A SYS$INPUT that names a file rather than a process-permanent file
 // (DEFINE/USER_MODE SYS$INPUT file) is read from that file, with no prompt.
 //
-// Unconfirmed against VMS: that at the end of the input get-string and
-// resultant-length are left as they were.
+// At the end of the input, get-string is made the empty string (a
+// fixed-length one is filled with blanks) and resultant-length is 0, as
+// VMS 7.1 left them, at the terminal and reading a file
+// (testdata/svc211's L1 and L2).
 func libGetInput(env *corevms.Environment, argv []uint32) (uint32, error) {
 	return getLine(env, argv, env.ReadInputLine)
 }
@@ -99,7 +101,19 @@ func getLine(env *corevms.Environment, argv []uint32,
 		return 0, err // waiting for the line: called again
 	}
 
+	// The end of the input is an empty line as far as the arguments
+	// show, with RMS$_EOF for its status.
 	if !ok {
+		if _, _, err := writeString(env, result, ""); err != nil {
+			return stringFailure(env, err)
+		}
+
+		if lenAddr != 0 {
+			if err := env.Memory().StoreWord(env.CPU(), lenAddr, 0); err != nil {
+				return memoryFault(env, writing(err))
+			}
+		}
+
 		return rmsEOF, nil
 	}
 

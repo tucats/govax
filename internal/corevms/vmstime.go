@@ -163,9 +163,13 @@ func formatVMSTime(v uint64, timeOnly bool) (s string, ok bool) {
 //     omitted date or time field takes its value from now, so
 //     "-- :50" is 30-DEC-1988 04:50:28.00. Punctuation before a field that
 //     is given must still be there; trailing fields can be dropped.
-//   - Anything else is a delta. With two fields, the first is the day
-//     count; with one, it's the time ("05" is five hours). Omitted time
-//     fields are 0.
+//   - Anything else is a delta. Its first field is the day count, which
+//     must be there ("If the number of days in the delta time is 0, you
+//     must specify a 0"), and its second, if there, the time. Omitted
+//     time fields are 0. So "0 5" is five hours, and a time alone,
+//     "12:00", is SS$_IVTIME, as VMS 7.1 answered it (testdata/svc211's
+//     T3). A day count alone is taken as that many days, the time
+//     truncated (unconfirmed).
 //   - The fraction after the seconds is a true fraction (".1" is ten
 //     hundredths); a third digit rounds the hundredths, and later
 //     digits are ignored.
@@ -181,20 +185,17 @@ func parseVMSTime(s string, now uint64) (v uint64, ok bool) {
 		return parseAbsoluteTime(fields, now)
 	}
 
-	days, timeField := uint64(0), fields[0]
-
-	if len(fields) == 2 {
-		n, ok := parseTimeNumber(fields[0], 4, maxDeltaDays-1)
-		if !ok {
-			return 0, false
-		}
-
-		days, timeField = n, fields[1]
-	}
-
-	ticks, ok := parseTimeOfDay(timeField, [4]uint64{})
+	days, ok := parseTimeNumber(fields[0], 4, maxDeltaDays-1)
 	if !ok {
 		return 0, false
+	}
+
+	ticks := uint64(0)
+
+	if len(fields) == 2 {
+		if ticks, ok = parseTimeOfDay(fields[1], [4]uint64{}); !ok {
+			return 0, false
+		}
 	}
 
 	ticks += days * ticksPerDay

@@ -183,9 +183,9 @@ var (
 // facAccess is the access a FAB$B_FAC of fac asks for, given the access
 // the service implies when it asks for none: a FAB with no access bits set
 // (a $FAB with no FAC=) is opened by $OPEN for GET and created by $CREATE
-// for PUT (RMS Reference, FAB$B_FAC). The FAB itself isn't changed (that
-// VMS leaves it too is unconfirmed); the access is kept in the open file's
-// FileHandle.Access, for $CONNECT.
+// for PUT (RMS Reference, FAB$B_FAC). The FAB itself isn't changed, as
+// VMS 7.1 left it (testdata/svc211's F1 and F2); the access is kept in the
+// open file's FileHandle.Access, for $CONNECT.
 func facAccess(fac, implied byte) byte {
 	if fac&facRequests != 0 {
 		return fac

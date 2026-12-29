@@ -59,7 +59,9 @@ func TestParseVMSTimeManualExamples(t *testing.T) {
 		{"0 ::.06", "   0 00:00:00.06"},
 		{"5 3:18:32.068", "   5 03:18:32.07"},
 		{"20 12:", "  20 12:00:00.00"},
-		{"05", "   0 05:00:00.00"},
+		{"0 5", "   0 05:00:00.00"},
+		// A day count alone: the time is truncated (unconfirmed).
+		{"05", "   5 00:00:00.00"},
 	} {
 		v, ok := parseVMSTime(tc.in, manualNow)
 		if !ok {
@@ -117,6 +119,7 @@ func TestParseVMSTimeErrors(t *testing.T) {
 		"0 24:00", "0 :60", "0 ::60", "0 123", // time ranges and widths
 		"10000 0:", "9999 23:59:59.999", // 10,000 days, directly and by rounding
 		"0 12.5", "0 ::1.5x", "a", "0 1 :2", "-1 0:", // punctuation and junk
+		"12:00", ":30", // a delta with no day count (VMS 7.1: testdata/svc211's T3)
 	} {
 		if v, ok := parseVMSTime(in, manualNow); ok {
 			t.Errorf("parseVMSTime(%q) = %#x, want SS$_IVTIME", in, v)

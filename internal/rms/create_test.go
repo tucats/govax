@@ -276,10 +276,9 @@ func TestSysCreate_deviceNotMounted(t *testing.T) {
 	}
 }
 
-// TestSysCreate_facWithoutPut confirms a FAB that never asked for PUT
-// access (FAB$B_FAC missing facPut) is rejected before this package ever
-// consults the mount table or ods2 at all — matching real RMS's own
-// access-mode check.
+// TestSysCreate_facWithoutPut: a FAB that asks for GET alone is created
+// all the same, its records can be put, and its FAC is left as it was.
+// $CREATE implies PUT, as VMS 7.1 showed (testdata/svc211's F3).
 func TestSysCreate_facWithoutPut(t *testing.T) {
 	f := newCreateFixture(t, true)
 	newFAB(t, f.ctx, "DUA0:TEST.DAT")
@@ -290,8 +289,17 @@ func TestSysCreate_facWithoutPut(t *testing.T) {
 		t.Fatalf("SysCreate: %v", err)
 	}
 
-	if r0 != rmsPrivilegeViolation {
-		t.Errorf("r0 = %d, want rmsPrivilegeViolation (%d)", r0, rmsPrivilegeViolation)
+	if r0 != rmsNormal {
+		t.Fatalf("r0 = %d, want rmsNormal (%d)", r0, rmsNormal)
+	}
+
+	if fac, _ := f.ctx.loadByte(testFabAddr + fabFAC); fac != facGet {
+		t.Errorf("FAB$B_FAC = %#x after $CREATE, want it left %#x", fac, facGet)
+	}
+
+	ifi := connectRAB(t, f.ctx, testFabAddr)
+	if h, _ := f.ctx.Files.Lookup(ifi); h.Writer == nil {
+		t.Error("$CONNECT didn't arm the created file for writing")
 	}
 }
 

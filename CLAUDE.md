@@ -801,8 +801,10 @@ this is the map.
   210); its shim refuses any other mode (`fromStub`), and a new way from an
   image into DCL must ask who entered. An image enters it by a CHMS, to the
   stub's change mode handler (LIB$PAUSE's way, `dclpause.go`): the handler's
-  Go reads nothing that the image supplied, and a new request marks itself
-  from Go as LIB$PAUSE's does (`pauseRequested`).
+  Go reads nothing that the image supplied but the trap's code, which the CPU
+  wrote and which is only compared with constants (`unrequested`, VMS's
+  answers by code), and a new request marks itself from Go as LIB$PAUSE's
+  does (`pauseRequested`).
 - `internal/dclcmd` — the utility commands (DIRECTORY, COPY, MOUNT, MACRO, LINK,
   LIBRARY, FORTRAN, PLI, BACKUP, ...), each a method of `Context`; knows nothing of the
   console, DCL, or the machine.

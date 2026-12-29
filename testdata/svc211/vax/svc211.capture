@@ -1,0 +1,1506 @@
+# probe testdata/svc211/svc211.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/svc211.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/svc211.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 28-DEC-2026 20:31:06.04
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.63  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.63  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.63  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;40<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.63  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;40
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.78  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.78  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.78  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.78  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.83  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.86  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:31:08.89  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               28-DEC-2026 20:31:08.89
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 28-DEC-2026 20:31:08.95
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     854
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   3274         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.41   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.93<CR>
+# simh.connection:27 SYNC QUIET 2
+# svc211.probe:1 LOGIN SYSTEM
+# svc211.probe:1.2 LOGIN_DIALOG SYSTEM
+# svc211.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# svc211.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# svc211.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# svc211.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# svc211.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 28-DEC-2026 20:29
+:     Last non-interactive login on Monday, 21-DEC-2026 21:34<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# svc211.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# svc211.probe:1.2.7 WHEN "<NUL>"
+# svc211.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/svc211.dsk"
+# svc211.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# svc211.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# svc211.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# svc211.probe:2.2.2 WHEN "<NUL>$ "
+# svc211.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# svc211.probe:4 PROBE_DIRECTORY "DUA1:[SVC211]"
+# svc211.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[SVC211]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[SVC211]
+# svc211.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# svc211.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# svc211.probe:4.2.2 WHEN "<NUL>$ "
+# svc211.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# svc211.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[SVC211]"
+|
+: <CR><NUL>$<SP>
+# svc211.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# svc211.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/svc211/svc211.script started
+# 18 SET SIZE 132 24
+# 19 SET TIMEOUT 60
+# 21 SET KEYDELAY 50
+# 23 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 71 CASE S00 "the starting point: the program assembled and linked"
+# 72 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 72.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 72.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73 DCL "SHOW DEFAULT"
+# 73.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[SVC211]
+: <CR><NUL>$<SP>
+# 73.2 SYNC "<NUL>$ " TIMEOUT 60
+# 74 DCL "@SVC211" TIMEOUT 300
+# 74.1 TYPE "@SVC211"
+| @SVC211
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[SVC211]
+|
+| SV211.DAT;1                1
+| SV211.EXE;1               16
+| SV211.MAP;1               22
+| SV211.MAR;1               41
+| SV211.OBJ;1               18
+| SV211W.COM;1               2
+| SVC211.COM;1               2
+|
+| Total of 7 files, 102 blocks.
+: <CR><NUL>$<SP>
+# 74.2 SYNC "<NUL>$ " TIMEOUT 300
+# 75 DCL "SHOW TIME"
+# 75.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 20:31:21
+: <CR><NUL>$<SP>
+# 75.2 SYNC "<NUL>$ " TIMEOUT 60
+# 76 END CASE S00 passed
+# 79 SV_CASE T1 "T1" "$ASCTIM's hundredths: cut or rounded"
+# 79.1 CASE T1 "$ASCTIM's hundredths: cut or rounded"
+# 79.2 DCL "SV T1" TIMEOUT 120
+# 79.2.1 TYPE "SV T1"
+| SV T1
+| <CR>CASE T1
+| BINTIM status 00000001 of 17-NOV-1988 12:34:56.78 = 0091BFEE 19219CC0
+| PLUS 0
+| ASCTIM status 00000001 text 17-NOV-1988 12:34:56.78
+| PLUS 1
+| ASCTIM status 00000001 text 17-NOV-1988 12:34:56.78
+| PLUS 49999
+| ASCTIM status 00000001 text 17-NOV-1988 12:34:56.78
+| PLUS 50000
+| ASCTIM status 00000001 text 17-NOV-1988 12:34:56.78
+| PLUS 50001
+| ASCTIM status 00000001 text 17-NOV-1988 12:34:56.78
+| PLUS 99999
+| ASCTIM status 00000001 text 17-NOV-1988 12:34:56.78
+| BINTIM status 00000001 of 31-DEC-1988 23:59:59.99 = 0091E2E1 16BAB960
+| ASCTIM status 00000001 text 31-DEC-1988 23:59:59.99
+| BINTIM status 00000001 of 0 00:00:01.23 = FFFFFFFF FF445120
+| PLUS 0
+| ASCTIM status 00000001 text    0 00:00:01.23
+| PLUS 1
+| ASCTIM status 00000001 text    0 00:00:01.23
+| PLUS 49999
+| ASCTIM status 00000001 text    0 00:00:01.23
+| PLUS 50000
+| ASCTIM status 00000001 text    0 00:00:01.23
+| PLUS 50001
+| ASCTIM status 00000001 text    0 00:00:01.23
+| PLUS 99999
+| ASCTIM status 00000001 text    0 00:00:01.23
+: <CR><NUL>$<SP>
+# 79.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 79.3 DCL "ST"
+# 79.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 79.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79.4 END CASE T1 passed
+# 80 SV_CASE T2 "T2" "times past the year 9999"
+# 80.1 CASE T2 "times past the year 9999"
+# 80.2 DCL "SV T2" TIMEOUT 120
+# 80.2.1 TYPE "SV T2"
+| SV T2
+| <CR>CASE T2
+| BINTIM status 00000001 of 31-DEC-9999 23:59:59.99 = 23A73DE7 486B7960
+| ASCTIM status 00000001 text 31-DEC-9999 23:59:59.99
+| NUMTIM status 00000001 year 9999 month 12 day 31
+| ASCTIM status 00000001 text  1-JAN-**** 00:00:00.99
+| NUMTIM status 00000001 year 10000 month 1 day 1
+| ASCTIM status 00000001 text 31-JUL-**** 02:48:05.47
+| NUMTIM status 00000001 year 31086 month 7 day 31
+| BINTIM status 00000184 of 1-JAN-10000 00:00:00.00 = 00000000 00000000
+: <CR><NUL>$<SP>
+# 80.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 80.3 DCL "ST"
+# 80.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 80.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80.4 END CASE T2 passed
+# 81 CASE T3 "$BINTIM of strings that leave fields out"
+# 82 DCL "SHOW TIME"
+# 82.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 20:31:23
+: <CR><NUL>$<SP>
+# 82.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83 DCL "SV T3" TIMEOUT 120
+# 83.1 TYPE "SV T3"
+| SV T3
+| <CR>CASE T3
+| ASCTIM status 00000001 text 28-DEC-2026 20:31:23.47
+| BINTIM status 00000001 of --1989 0:0:0.0 = 0092FE8D E5DC0000
+| ASCTIM status 00000001 text 28-DEC-1989 00:00:00.00
+| BINTIM status 00000001 of -JAN-1989 0:0:0.0 = 0091F818 8FE38000
+| ASCTIM status 00000001 text 28-JAN-1989 00:00:00.00
+| BINTIM status 00000001 of 15-- 0:0:0.0 = 00BC6FAF B0EEC000
+| ASCTIM status 00000001 text 15-DEC-2026 00:00:00.00
+| BINTIM status 00000001 of -FEB- 0:0:0.0 = 00BB8BCD A5234000
+| ASCTIM status 00000001 text 28-FEB-2026 00:00:00.00
+| BINTIM status 00000001 of -- 12:00 = 00BC7A4B 7B7F9CE0
+| ASCTIM status 00000001 text 28-DEC-2026 12:00:23.47
+| BINTIM status 00000184 of 31-APR-1989 0:0:0.0 = 00000000 00000000
+| BINTIM status 00000184 of 29-FEB-1989 0:0:0.0 = 00000000 00000000
+| BINTIM status 00000001 of 29-FEB-1988 0:0:0.0 = 0090F1A3 39EB0000
+| ASCTIM status 00000001 text 29-FEB-1988 00:00:00.00
+| BINTIM status 00000001 of 17-NOV-1988 :30 = 0091C030 845D10E0
+| ASCTIM status 00000001 text 17-NOV-1988 20:30:23.47
+| BINTIM status 00000001 of 17-NOV-1988 ::30 = 0091C030 AC4C7460
+| ASCTIM status 00000001 text 17-NOV-1988 20:31:30.47
+| BINTIM status 00000001 of 17-NOV-1988 = 0091C030 A82056E0
+| ASCTIM status 00000001 text 17-NOV-1988 20:31:23.47
+| BINTIM status 00000184 of 12:00 = 00000000 00000000
+: <CR><NUL>$<SP>
+# 83.2 SYNC "<NUL>$ " TIMEOUT 120
+# 84 DCL "ST"
+# 84.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 84.2 SYNC "<NUL>$ " TIMEOUT 60
+# 85 END CASE T3 passed
+# 89 SV_CASE M1 "M1" "a mailbox read, and $CANCEL"
+# 89.1 CASE M1 "a mailbox read, and $CANCEL"
+# 89.2 DCL "SV M1" TIMEOUT 120
+# 89.2.1 TYPE "SV M1"
+| SV M1
+| <CR>CASE M1
+| CREMBX status 00000001
+| QIO function 00000031 status 00000001
+| IOSB 0000 0000 00000000 READEF 00000001
+| CANCEL status 00000001
+| IOSB 002C 0000 00000000 READEF 00000009
+: <CR><NUL>$<SP>
+# 89.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 89.3 DCL "ST"
+# 89.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 89.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89.4 END CASE M1 passed
+# 90 SV_CASE M2 "M2" "a mailbox write, and $CANCEL"
+# 90.1 CASE M2 "a mailbox write, and $CANCEL"
+# 90.2 DCL "SV M2" TIMEOUT 120
+# 90.2.1 TYPE "SV M2"
+| SV M2
+| <CR>CASE M2
+| CREMBX status 00000001
+| QIO function 00000030 status 00000001
+| IOSB 0000 0000 00000000 READEF 00000001
+| CANCEL status 00000001
+| IOSB 002C 0000 00000000 READEF 00000009
+: <CR><NUL>$<SP>
+# 90.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 90.3 DCL "ST"
+# 90.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 90.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 90.4 END CASE M2 passed
+# 91 SV_CASE M3 "M3" "a mailbox read, and $DASSGN"
+# 91.1 CASE M3 "a mailbox read, and $DASSGN"
+# 91.2 DCL "SV M3" TIMEOUT 120
+# 91.2.1 TYPE "SV M3"
+| SV M3
+| <CR>CASE M3
+| CREMBX status 00000001
+| QIO function 00000031 status 00000001
+| IOSB 0000 0000 00000000 READEF 00000001
+| DASSGN status 00000001
+| IOSB 002C 0000 00000000 READEF 00000009
+: <CR><NUL>$<SP>
+# 91.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 91.3 DCL "ST"
+# 91.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 91.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 91.4 END CASE M3 passed
+# 92 SV_CASE M4 "M4" "a mailbox write, and $DASSGN"
+# 92.1 CASE M4 "a mailbox write, and $DASSGN"
+# 92.2 DCL "SV M4" TIMEOUT 120
+# 92.2.1 TYPE "SV M4"
+| SV M4
+| <CR>CASE M4
+| CREMBX status 00000001
+| QIO function 00000030 status 00000001
+| IOSB 0000 0000 00000000 READEF 00000001
+| DASSGN status 00000001
+| IOSB 002C 0000 00000000 READEF 00000009
+: <CR><NUL>$<SP>
+# 92.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 92.3 DCL "ST"
+# 92.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 92.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92.4 END CASE M4 passed
+# 93 SV_CASE M5 "M5" "a mailbox read, and a second channel canceled and deassigned"
+# 93.1 CASE M5 "a mailbox read, and a second channel canceled and deassigned"
+# 93.2 DCL "SV M5" TIMEOUT 120
+# 93.2.1 TYPE "SV M5"
+| SV M5
+| <CR>CASE M5
+| CREMBX status 00000001
+| ASSIGN status 00000001
+| QIO function 00000031 status 00000001
+| CANCEL status 00000001
+| IOSB 0000 0000 00000000 READEF 00000001
+| DASSGN status 00000001
+| IOSB 0000 0000 00000000 READEF 00000001
+| DASSGN status 00000001
+| IOSB 002C 0000 00000000 READEF 00000009
+: <CR><NUL>$<SP>
+# 93.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 93.3 DCL "ST"
+# 93.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 93.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93.4 END CASE M5 passed
+# 96 SV_CASE G1 "G1 SV211_G1" "a section after its last mapping, in one image"
+# 96.1 CASE G1 "a section after its last mapping, in one image"
+# 96.2 DCL "SV G1 SV211_G1" TIMEOUT 120
+# 96.2.1 TYPE "SV G1 SV211_G1"
+| SV G1 SV211_G1
+| <CR>CASE G1
+| CRMPSC status 00000619
+| DELTVA status 00000001
+| MGBLSC status 00000978 first 00000000
+| DGBLSC status 00000978
+| MGBLSC status 00000978 first 00000000
+: <CR><NUL>$<SP>
+# 96.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 96.3 DCL "ST"
+# 96.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 96.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 96.4 END CASE G1 passed
+# 97 CASE G2 "a section that an image unmapped and left"
+# 98 DCL "SV GC SV211_G2" TIMEOUT 120
+# 98.1 TYPE "SV GC SV211_G2"
+| SV GC SV211_G2
+| <CR>CASE GC
+| CRMPSC status 00000619
+| DELTVA status 00000001
+: <CR><NUL>$<SP>
+# 98.2 SYNC "<NUL>$ " TIMEOUT 120
+# 99 DCL "ST"
+# 99.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+# 100 DCL "SV GM SV211_G2" TIMEOUT 120
+# 100.1 TYPE "SV GM SV211_G2"
+| SV GM SV211_G2
+| <CR>CASE GM
+| MGBLSC status 00000978 first 00000000
+| DGBLSC status 00000978
+: <CR><NUL>$<SP>
+# 100.2 SYNC "<NUL>$ " TIMEOUT 120
+# 101 DCL "ST"
+# 101.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 101.2 SYNC "<NUL>$ " TIMEOUT 60
+# 102 DCL "SV GM SV211_G2" TIMEOUT 120
+# 102.1 TYPE "SV GM SV211_G2"
+| SV GM SV211_G2
+| <CR>CASE GM
+| MGBLSC status 00000978 first 00000000
+| DGBLSC status 00000978
+: <CR><NUL>$<SP>
+# 102.2 SYNC "<NUL>$ " TIMEOUT 120
+# 103 DCL "ST"
+# 103.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 END CASE G2 passed
+# 105 CASE G3 "a section that an image left mapped when it exited"
+# 106 DCL "SV GK SV211_G3" TIMEOUT 120
+# 106.1 TYPE "SV GK SV211_G3"
+| SV GK SV211_G3
+| <CR>CASE GK
+| CRMPSC status 00000619
+: <CR><NUL>$<SP>
+# 106.2 SYNC "<NUL>$ " TIMEOUT 120
+# 107 DCL "ST"
+# 107.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 107.2 SYNC "<NUL>$ " TIMEOUT 60
+# 108 DCL "SV GM SV211_G3" TIMEOUT 120
+# 108.1 TYPE "SV GM SV211_G3"
+| SV GM SV211_G3
+| <CR>CASE GM
+| MGBLSC status 00000978 first 00000000
+| DGBLSC status 00000978
+: <CR><NUL>$<SP>
+# 108.2 SYNC "<NUL>$ " TIMEOUT 120
+# 109 DCL "ST"
+# 109.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 109.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110 END CASE G3 passed
+# 111 CASE G4 "a section that a process unmapped and left, the process gone"
+# 112 DCL "SPAWN SV GC SV211_G4" TIMEOUT 120
+# 112.1 TYPE "SPAWN SV GC SV211_G4"
+| SPAWN SV GC SV211_G4
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE GC
+| CRMPSC status 00000619
+| DELTVA status 00000001
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 112.2 SYNC "<NUL>$ " TIMEOUT 120
+# 113 DCL "ST"
+# 113.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 113.2 SYNC "<NUL>$ " TIMEOUT 60
+# 114 DCL "SV GM SV211_G4" TIMEOUT 120
+# 114.1 TYPE "SV GM SV211_G4"
+| SV GM SV211_G4
+| <CR>CASE GM
+| MGBLSC status 00000978 first 00000000
+| DGBLSC status 00000978
+: <CR><NUL>$<SP>
+# 114.2 SYNC "<NUL>$ " TIMEOUT 120
+# 115 DCL "ST"
+# 115.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 END CASE G4 passed
+# 119 SV_CASE F1 "F1" "$OPEN by a FAB that asks for no access"
+# 119.1 CASE F1 "$OPEN by a FAB that asks for no access"
+# 119.2 DCL "SV F1" TIMEOUT 120
+# 119.2.1 TYPE "SV F1"
+| SV F1
+| <CR>CASE F1
+| OPEN status 00010001 STV 00000050 FAC 00
+| CONNECT status 00010001 STV 00000000
+| GET status 00010001 STV 00000000 text LINE ONE
+| CLOSE status 00010001
+: <CR><NUL>$<SP>
+# 119.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 119.3 DCL "ST"
+# 119.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 119.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119.4 END CASE F1 passed
+# 120 SV_CASE F2 "F2" "$CREATE by a FAB that asks for no access"
+# 120.1 CASE F2 "$CREATE by a FAB that asks for no access"
+# 120.2 DCL "SV F2" TIMEOUT 120
+# 120.2.1 TYPE "SV F2"
+| SV F2
+| <CR>CASE F2
+| CREATE status 00010001 STV 00000050 FAC 00
+| CONNECT status 00010001 STV 00000000
+| PUT status 00010001 STV 00000000
+| CLOSE status 00010001
+: <CR><NUL>$<SP>
+# 120.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 120.3 DCL "ST"
+# 120.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 120.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120.4 END CASE F2 passed
+# 121 SV_CASE F3 "F3" "$CREATE by a FAB that asks for GET alone"
+# 121.1 CASE F3 "$CREATE by a FAB that asks for GET alone"
+# 121.2 DCL "SV F3" TIMEOUT 120
+# 121.2.1 TYPE "SV F3"
+| SV F3
+| <CR>CASE F3
+| CREATE status 00010001 STV 00000050 FAC 02
+| CONNECT status 00010001 STV 00000000
+| PUT status 00010001 STV 00000000
+| CLOSE status 00010001
+: <CR><NUL>$<SP>
+# 121.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 121.3 DCL "ST"
+# 121.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 121.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.4 END CASE F3 passed
+# 122 CASE F9 "the files that F2 and F3 made"
+# 123 DCL "DIRECTORY/SIZE SV211F.TMP;*"
+# 123.1 TYPE "DIRECTORY/SIZE SV211F.TMP;*"
+| DIRECTORY/SIZE SV211F.TMP;*
+|
+| Directory DUA1:[SVC211]
+|
+| SV211F.TMP;2               1
+| SV211F.TMP;1               1
+|
+| Total of 2 files, 2 blocks.
+: <CR><NUL>$<SP>
+# 123.2 SYNC "<NUL>$ " TIMEOUT 60
+# 124 DCL "TYPE SV211F.TMP;*"
+# 124.1 TYPE "TYPE SV211F.TMP;*"
+| TYPE SV211F.TMP;*
+| <CR><SP>
+| DUA1:[SVC211]SV211F.TMP;2
+| <SP>
+| A RECORD
+| <SP>
+| DUA1:[SVC211]SV211F.TMP;1
+| <SP>
+| A RECORD
+: <CR><NUL>$<SP>
+# 124.2 SYNC "<NUL>$ " TIMEOUT 60
+# 125 END CASE F9 passed
+# 126 CASE F4 "$OPEN of SYS$INPUT by a FAB that asks for no access"
+# 127 TYPE "SV F4"
+| SV F4
+| <CR>CASE F4
+| OPEN status 00010001 STV 00000040 FAC 00
+| CONNECT status 00010001 STV 00000000
+: READING
+# 128 WAIT "READING" TIMEOUT 120
+# 129 TYPE "TYPED AT F4"
+|
+| TYPED AT F4
+| <CR>GET status 00010001 STV 0001000D text TYPED AT F4
+| CLOSE status 00010001
+: <CR><NUL>$<SP>
+# 130 SYNC "<NUL>$ " TIMEOUT 60
+# 131 DCL "ST"
+# 131.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 131.2 SYNC "<NUL>$ " TIMEOUT 60
+# 132 END CASE F4 passed
+# 137 CASE L1 "LIB$GET_INPUT at the terminal: a line, Ctrl/Z, a line"
+# 138 TYPE "SV LI"
+| SV LI
+| <CR>CASE LI
+: INPUT><SP>
+# 139 WAIT "INPUT> " TIMEOUT 120
+# 140 TYPE "ONE"
+| ONE
+| <CR>GET_INPUT status 00000001 length 0003 buffer ONE            <SP>
+: INPUT><SP>
+# 141 WAIT "INPUT> "
+# 142 KEY CTRL/Z
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>GET_INPUT status 0001827A length 0000 buffer                <SP>
+: INPUT><SP>
+# 143 WAIT "INPUT> "
+# 144 TYPE "THREE"
+| THREE
+| <CR>GET_INPUT status 00000001 length 0005 buffer THREE          <SP>
+: <CR><NUL>$<SP>
+# 145 SYNC "<NUL>$ " TIMEOUT 60
+# 146 DCL "ST"
+# 146.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 146.2 SYNC "<NUL>$ " TIMEOUT 60
+# 147 END CASE L1 passed
+# 148 CASE L2 "LIB$GET_INPUT with SYS$INPUT a file of two lines"
+# 149 DCL "DEFINE/USER SYS$INPUT SV211.DAT"
+# 149.1 TYPE "DEFINE/USER SYS$INPUT SV211.DAT"
+| DEFINE/USER SYS$INPUT SV211.DAT
+: <CR><NUL>$<SP>
+# 149.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 TYPE "SV LI"
+| SV LI
+| <CR>CASE LI
+| GET_INPUT status 00000001 length 0008 buffer LINE ONE       <SP>
+| GET_INPUT status 00000001 length 0008 buffer LINE TWO       <SP>
+| GET_INPUT status 0001827A length 0000 buffer                <SP>
+: <CR><NUL>$<SP>
+# 151 WAIT FIRST TIMEOUT 120
+# 160 WHEN "<NUL>$ "
+# 162 DCL "ST"
+# 162.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 162.2 SYNC "<NUL>$ " TIMEOUT 60
+# 163 END CASE L2 passed
+# 166 SV_CASE E0 "E0" "two exit handlers, nothing canceled"
+# 166.1 CASE E0 "two exit handlers, nothing canceled"
+# 166.2 DCL "SV E0" TIMEOUT 120
+# 166.2.1 TYPE "SV E0"
+| SV E0
+| <CR>CASE E0
+| DCLEXH B status 00000001
+| DCLEXH A status 00000001
+| EXHA status 00000001
+| EXHB status 00000001
+: <CR><NUL>$<SP>
+# 166.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 166.3 DCL "ST"
+# 166.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 166.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 166.4 END CASE E0 passed
+# 167 SV_CASE E1 "E1" "an exit handler cancels one that is still to be called"
+# 167.1 CASE E1 "an exit handler cancels one that is still to be called"
+# 167.2 DCL "SV E1" TIMEOUT 120
+# 167.2.1 TYPE "SV E1"
+| SV E1
+| <CR>CASE E1
+| DCLEXH B status 00000001
+| DCLEXH A status 00000001
+| EXHA status 00000001
+| CANEXH status 000008F8
+| EXHB status 00000001
+: <CR><NUL>$<SP>
+# 167.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 167.3 DCL "ST"
+# 167.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 167.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 167.4 END CASE E1 passed
+# 168 SV_CASE E2 "E2" "an exit handler cancels itself"
+# 168.1 CASE E2 "an exit handler cancels itself"
+# 168.2 DCL "SV E2" TIMEOUT 120
+# 168.2.1 TYPE "SV E2"
+| SV E2
+| <CR>CASE E2
+| DCLEXH B status 00000001
+| DCLEXH A status 00000001
+| EXHA status 00000001
+| CANEXH status 000008F8
+| EXHB status 00000001
+: <CR><NUL>$<SP>
+# 168.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 168.3 DCL "ST"
+# 168.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 168.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 168.4 END CASE E2 passed
+# 169 SV_CASE E3 "E3" "an exit handler cancels every handler"
+# 169.1 CASE E3 "an exit handler cancels every handler"
+# 169.2 DCL "SV E3" TIMEOUT 120
+# 169.2.1 TYPE "SV E3"
+| SV E3
+| <CR>CASE E3
+| DCLEXH B status 00000001
+| DCLEXH A status 00000001
+| EXHA status 00000001
+| CANEXH status 00000001
+| EXHB status 00000001
+: <CR><NUL>$<SP>
+# 169.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 169.3 DCL "ST"
+# 169.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 169.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 169.4 END CASE E3 passed
+# 170 SV_CASE E4 "E4" "a handler canceled before the exit, twice"
+# 170.1 CASE E4 "a handler canceled before the exit, twice"
+# 170.2 DCL "SV E4" TIMEOUT 120
+# 170.2.1 TYPE "SV E4"
+| SV E4
+| <CR>CASE E4
+| DCLEXH B status 00000001
+| CANEXH status 00000001
+| CANEXH status 000008F8
+: <CR><NUL>$<SP>
+# 170.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 170.3 DCL "ST"
+# 170.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 170.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170.4 END CASE E4 passed
+# 174 X_CASE 00000000
+# 174.1 CASE X00000000 "an exit status of 00000000"
+# 174.2 DCL "SV XS 00000000" TIMEOUT 120
+# 174.2.1 TYPE "SV XS 00000000"
+| SV XS 00000000
+| <CR>CASE XS
+| EXITING 00000000
+| %NONAME-W-NOMSG, Message number 00000000
+: <CR><NUL>$<SP>
+# 174.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 174.3 DCL "ST"
+# 174.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000000 %NONAME-W-NOMSG, Message number 00000000
+: <CR><NUL>$<SP>
+# 174.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174.4 END CASE X00000000 passed
+# 174 X_CASE 00000001
+# 174.1 CASE X00000001 "an exit status of 00000001"
+# 174.2 DCL "SV XS 00000001" TIMEOUT 120
+# 174.2.1 TYPE "SV XS 00000001"
+| SV XS 00000001
+| <CR>CASE XS
+| EXITING 00000001
+: <CR><NUL>$<SP>
+# 174.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 174.3 DCL "ST"
+# 174.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 174.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174.4 END CASE X00000001 passed
+# 174 X_CASE 00000002
+# 174.1 CASE X00000002 "an exit status of 00000002"
+# 174.2 DCL "SV XS 00000002" TIMEOUT 120
+# 174.2.1 TYPE "SV XS 00000002"
+| SV XS 00000002
+| <CR>CASE XS
+| EXITING 00000002
+| %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 174.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 174.3 DCL "ST"
+# 174.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000002 %NONAME-E-NOMSG, Message number 00000002
+: <CR><NUL>$<SP>
+# 174.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174.4 END CASE X00000002 passed
+# 174 X_CASE 00000004
+# 174.1 CASE X00000004 "an exit status of 00000004"
+# 174.2 DCL "SV XS 00000004" TIMEOUT 120
+# 174.2.1 TYPE "SV XS 00000004"
+| SV XS 00000004
+| <CR>CASE XS
+| EXITING 00000004
+| %NONAME-F-NOMSG, Message number 00000004
+: <CR><NUL>$<SP>
+# 174.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 174.3 DCL "ST"
+# 174.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000004 %NONAME-F-NOMSG, Message number 00000004
+: <CR><NUL>$<SP>
+# 174.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174.4 END CASE X00000004 passed
+# 174 X_CASE 0000002C
+# 174.1 CASE X0000002C "an exit status of 0000002C"
+# 174.2 DCL "SV XS 0000002C" TIMEOUT 120
+# 174.2.1 TYPE "SV XS 0000002C"
+| SV XS 0000002C
+| <CR>CASE XS
+| EXITING 0000002C
+| %SYSTEM-F-ABORT, abort
+: <CR><NUL>$<SP>
+# 174.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 174.3 DCL "ST"
+# 174.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0000002C %SYSTEM-F-ABORT, abort
+: <CR><NUL>$<SP>
+# 174.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174.4 END CASE X0000002C passed
+# 174 X_CASE 00038004
+# 174.1 CASE X00038004 "an exit status of 00038004"
+# 174.2 DCL "SV XS 00038004" TIMEOUT 120
+# 174.2.1 TYPE "SV XS 00038004"
+| SV XS 00038004
+| <CR>CASE XS
+| EXITING 00038004
+| %DCL-F-NOMSG, Message number 00038004
+: <CR><NUL>$<SP>
+# 174.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 174.3 DCL "ST"
+# 174.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038004 %CLI-F-NOMSG, Message number 00038004
+: <CR><NUL>$<SP>
+# 174.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 174.4 END CASE X00038004 passed
+# 177 X_CASE 10000004
+# 177.1 CASE X10000004 "an exit status of 10000004"
+# 177.2 DCL "SV XS 10000004" TIMEOUT 120
+# 177.2.1 TYPE "SV XS 10000004"
+| SV XS 10000004
+| <CR>CASE XS
+| EXITING 10000004
+: <CR><NUL>$<SP>
+# 177.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 177.3 DCL "ST"
+# 177.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X10000004 %NONAME-F-NOMSG, Message number 10000004
+: <CR><NUL>$<SP>
+# 177.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177.4 END CASE X10000004 passed
+# 177 X_CASE 1000002C
+# 177.1 CASE X1000002C "an exit status of 1000002C"
+# 177.2 DCL "SV XS 1000002C" TIMEOUT 120
+# 177.2.1 TYPE "SV XS 1000002C"
+| SV XS 1000002C
+| <CR>CASE XS
+| EXITING 1000002C
+: <CR><NUL>$<SP>
+# 177.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 177.3 DCL "ST"
+# 177.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X1000002C %SYSTEM-F-ABORT, abort
+: <CR><NUL>$<SP>
+# 177.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177.4 END CASE X1000002C passed
+# 177 X_CASE 20000004
+# 177.1 CASE X20000004 "an exit status of 20000004"
+# 177.2 DCL "SV XS 20000004" TIMEOUT 120
+# 177.2.1 TYPE "SV XS 20000004"
+| SV XS 20000004
+| <CR>CASE XS
+| EXITING 20000004
+| %NONAME-F-NOMSG, Message number 20000004
+: <CR><NUL>$<SP>
+# 177.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 177.3 DCL "ST"
+# 177.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X20000004 %NONAME-F-NOMSG, Message number 20000004
+: <CR><NUL>$<SP>
+# 177.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177.4 END CASE X20000004 passed
+# 177 X_CASE 40000004
+# 177.1 CASE X40000004 "an exit status of 40000004"
+# 177.2 DCL "SV XS 40000004" TIMEOUT 120
+# 177.2.1 TYPE "SV XS 40000004"
+| SV XS 40000004
+| <CR>CASE XS
+| EXITING 40000004
+| %NONAME-F-NOMSG, Message number 40000004
+: <CR><NUL>$<SP>
+# 177.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 177.3 DCL "ST"
+# 177.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X40000004 %NONAME-F-NOMSG, Message number 40000004
+: <CR><NUL>$<SP>
+# 177.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177.4 END CASE X40000004 passed
+# 177 X_CASE 80000004
+# 177.1 CASE X80000004 "an exit status of 80000004"
+# 177.2 DCL "SV XS 80000004" TIMEOUT 120
+# 177.2.1 TYPE "SV XS 80000004"
+| SV XS 80000004
+| <CR>CASE XS
+| EXITING 80000004
+| %NONAME-F-NOMSG, Message number 80000004
+: <CR><NUL>$<SP>
+# 177.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 177.3 DCL "ST"
+# 177.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %XFFFFFFF0 %NONAME-W-NOMSG, Message number FFFFFFF0
+: <CR><NUL>$<SP>
+# 177.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177.4 END CASE X80000004 passed
+# 177 X_CASE F0000004
+# 177.1 CASE XF0000004 "an exit status of F0000004"
+# 177.2 DCL "SV XS F0000004" TIMEOUT 120
+# 177.2.1 TYPE "SV XS F0000004"
+| SV XS F0000004
+| <CR>CASE XS
+| EXITING F0000004
+: <CR><NUL>$<SP>
+# 177.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 177.3 DCL "ST"
+# 177.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X3FFFFFF0 %NONAME-W-NOMSG, Message number 3FFFFFF0
+: <CR><NUL>$<SP>
+# 177.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177.4 END CASE XF0000004 passed
+# 180 X_CASE 08000004
+# 180.1 CASE X08000004 "an exit status of 08000004"
+# 180.2 DCL "SV XS 08000004" TIMEOUT 120
+# 180.2.1 TYPE "SV XS 08000004"
+| SV XS 08000004
+| <CR>CASE XS
+| EXITING 08000004
+| %NONAME-F-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 180.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 180.3 DCL "ST"
+# 180.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X08000004 %NONAME-F-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 180.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180.4 END CASE X08000004 passed
+# 180 X_CASE 0FFFFFFC
+# 180.1 CASE X0FFFFFFC "an exit status of 0FFFFFFC"
+# 180.2 DCL "SV XS 0FFFFFFC" TIMEOUT 120
+# 180.2.1 TYPE "SV XS 0FFFFFFC"
+| SV XS 0FFFFFFC
+| <CR>CASE XS
+| EXITING 0FFFFFFC
+| %NONAME-F-NOMSG, Message number 0FFFFFFC
+: <CR><NUL>$<SP>
+# 180.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 180.3 DCL "ST"
+# 180.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0FFFFFFC %NONAME-F-NOMSG, Message number 0FFFFFFC
+: <CR><NUL>$<SP>
+# 180.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180.4 END CASE X0FFFFFFC passed
+# 180 X_CASE 0FFFFFFF
+# 180.1 CASE X0FFFFFFF "an exit status of 0FFFFFFF"
+# 180.2 DCL "SV XS 0FFFFFFF" TIMEOUT 120
+# 180.2.1 TYPE "SV XS 0FFFFFFF"
+| SV XS 0FFFFFFF
+| <CR>CASE XS
+| EXITING 0FFFFFFF
+: <CR><NUL>$<SP>
+# 180.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 180.3 DCL "ST"
+# 180.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0FFFFFFF %NONAME-?-NOMSG, Message number 0FFFFFFF
+: <CR><NUL>$<SP>
+# 180.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180.4 END CASE X0FFFFFFF passed
+# 180 X_CASE 7FFFFFFF
+# 180.1 CASE X7FFFFFFF "an exit status of 7FFFFFFF"
+# 180.2 DCL "SV XS 7FFFFFFF" TIMEOUT 120
+# 180.2.1 TYPE "SV XS 7FFFFFFF"
+| SV XS 7FFFFFFF
+| <CR>CASE XS
+| EXITING 7FFFFFFF
+: <CR><NUL>$<SP>
+# 180.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 180.3 DCL "ST"
+# 180.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X7FFFFFFF %NONAME-?-NOMSG, Message number 7FFFFFFF
+: <CR><NUL>$<SP>
+# 180.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180.4 END CASE X7FFFFFFF passed
+# 180 X_CASE 80000000
+# 180.1 CASE X80000000 "an exit status of 80000000"
+# 180.2 DCL "SV XS 80000000" TIMEOUT 120
+# 180.2.1 TYPE "SV XS 80000000"
+| SV XS 80000000
+| <CR>CASE XS
+| EXITING 80000000
+| %NONAME-W-NOMSG, Message number 80000000
+: <CR><NUL>$<SP>
+# 180.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 180.3 DCL "ST"
+# 180.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038000 %CLI-W-NOMSG, Message number 00038000
+: <CR><NUL>$<SP>
+# 180.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180.4 END CASE X80000000 passed
+# 180 X_CASE FFFF8004
+# 180.1 CASE XFFFF8004 "an exit status of FFFF8004"
+# 180.2 DCL "SV XS FFFF8004" TIMEOUT 120
+# 180.2.1 TYPE "SV XS FFFF8004"
+| SV XS FFFF8004
+| <CR>CASE XS
+| EXITING FFFF8004
+: <CR><NUL>$<SP>
+# 180.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 180.3 DCL "ST"
+# 180.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X0003FFF0 %CLI-W-PROC_ID, identification of created process is !XL
+: <CR><NUL>$<SP>
+# 180.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180.4 END CASE XFFFF8004 passed
+# 183 X_CASE FFFFFFF8
+# 183.1 CASE XFFFFFFF8 "an exit status of FFFFFFF8"
+# 183.2 DCL "SV XS FFFFFFF8" TIMEOUT 120
+# 183.2.1 TYPE "SV XS FFFFFFF8"
+| SV XS FFFFFFF8
+| <CR>CASE XS
+| EXITING FFFFFFF8
+: <CR><NUL>$<SP>
+# 183.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 183.3 DCL "ST"
+# 183.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038020 %CLI-W-COMPLX, expression too complex - simplify
+: <CR><NUL>$<SP>
+# 183.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183.4 END CASE XFFFFFFF8 passed
+# 183 X_CASE FFFFFFFC
+# 183.1 CASE XFFFFFFFC "an exit status of FFFFFFFC"
+# 183.2 DCL "SV XS FFFFFFFC" TIMEOUT 120
+# 183.2.1 TYPE "SV XS FFFFFFFC"
+| SV XS FFFFFFFC
+| <CR>CASE XS
+| EXITING FFFFFFFC
+: <CR><NUL>$<SP>
+# 183.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 183.3 DCL "ST"
+# 183.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038010 %CLI-W-ABKEYW, ambiguous qualifier or keyword - supply more characters
+: <CR><NUL>$<SP>
+# 183.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183.4 END CASE XFFFFFFFC passed
+# 183 X_CASE FFFFFFFE
+# 183.1 CASE XFFFFFFFE "an exit status of FFFFFFFE"
+# 183.2 DCL "SV XS FFFFFFFE" TIMEOUT 120
+# 183.2.1 TYPE "SV XS FFFFFFFE"
+| SV XS FFFFFFFE
+| <CR>CASE XS
+| EXITING FFFFFFFE
+: <CR><NUL>$<SP>
+# 183.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 183.3 DCL "ST"
+# 183.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038008 %CLI-W-ABVERB, ambiguous command verb - supply more characters
+: <CR><NUL>$<SP>
+# 183.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183.4 END CASE XFFFFFFFE passed
+# 183 X_CASE FFFFFFFF
+# 183.1 CASE XFFFFFFFF "an exit status of FFFFFFFF"
+# 183.2 DCL "SV XS FFFFFFFF" TIMEOUT 120
+# 183.2.1 TYPE "SV XS FFFFFFFF"
+| SV XS FFFFFFFF
+| <CR>CASE XS
+| EXITING FFFFFFFF
+: <CR><NUL>$<SP>
+# 183.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 183.3 DCL "ST"
+# 183.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00038004 %CLI-F-NOMSG, Message number 00038004
+: <CR><NUL>$<SP>
+# 183.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 183.4 END CASE XFFFFFFFF passed
+# 189 CASE FX1 "$FORCEX of a process that runs an image"
+# 190 DCL "SPAWN/NOWAIT/PROCESS=SV211S1/OUTPUT=SV211X1.LOG @SV211W IMAGE"
+# 190.1 TYPE "SPAWN/NOWAIT/PROCESS=SV211S1/OUTPUT=SV211X1.LOG @SV211W IMAGE"
+| SPAWN/NOWAIT/PROCESS=SV211S1/OUTPUT=SV211X1.LOG @SV211W IMAGE
+| <CR>%DCL-S-SPAWNED, process SV211S1 spawned
+: <CR><NUL>$<SP>
+# 190.2 SYNC "<NUL>$ " TIMEOUT 60
+# 191 DCL "WAIT 00:00:05"
+# 191.1 TYPE "WAIT 00:00:05"
+| WAIT 00:00:05
+: <CR><NUL>$<SP>
+# 191.2 SYNC "<NUL>$ " TIMEOUT 60
+# 192 DCL "SV FO SV211S1" TIMEOUT 120
+# 192.1 TYPE "SV FO SV211S1"
+| SV FO SV211S1
+| <CR>CASE FO
+| FORCEX status 00000001
+: <CR><NUL>$<SP>
+# 192.2 SYNC "<NUL>$ " TIMEOUT 120
+# 193 DCL "ST"
+# 193.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 193.2 SYNC "<NUL>$ " TIMEOUT 60
+# 194 DCL "WAIT 00:00:10"
+# 194.1 TYPE "WAIT 00:00:10"
+| WAIT 00:00:10
+: <CR><NUL>$<SP>
+# 194.2 SYNC "<NUL>$ " TIMEOUT 60
+# 195 DCL "TYPE SV211X1.LOG"
+# 195.1 TYPE "TYPE SV211X1.LOG"
+| TYPE SV211X1.LOG
+| <CR>WAITER: IMAGE
+| CASE FW
+| WAITING
+| %SYSTEM-F-ABORT, abort
+| WAITER: IMAGE ENDED %X0000002C
+| CASE HI
+| IMAGE RAN
+| WAITER: NEXT IMAGE %X00000001
+: <CR><NUL>$<SP>
+# 195.2 SYNC "<NUL>$ " TIMEOUT 60
+# 196 END CASE FX1 passed
+# 197 CASE FX2 "$FORCEX of a process that runs no image"
+# 198 DCL "SPAWN/NOWAIT/PROCESS=SV211S2/OUTPUT=SV211X2.LOG @SV211W"
+# 198.1 TYPE "SPAWN/NOWAIT/PROCESS=SV211S2/OUTPUT=SV211X2.LOG @SV211W"
+| SPAWN/NOWAIT/PROCESS=SV211S2/OUTPUT=SV211X2.LOG @SV211W
+| <CR>%DCL-S-SPAWNED, process SV211S2 spawned
+: <CR><NUL>$<SP>
+# 198.2 SYNC "<NUL>$ " TIMEOUT 60
+# 199 DCL "WAIT 00:00:05"
+# 199.1 TYPE "WAIT 00:00:05"
+| WAIT 00:00:05
+: <CR><NUL>$<SP>
+# 199.2 SYNC "<NUL>$ " TIMEOUT 60
+# 200 DCL "SV FO SV211S2" TIMEOUT 120
+# 200.1 TYPE "SV FO SV211S2"
+| SV FO SV211S2
+| <CR>CASE FO
+| FORCEX status 00000001
+: <CR><NUL>$<SP>
+# 200.2 SYNC "<NUL>$ " TIMEOUT 120
+# 201 DCL "ST"
+# 201.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 201.2 SYNC "<NUL>$ " TIMEOUT 60
+# 202 DCL "WAIT 00:00:20"
+# 202.1 TYPE "WAIT 00:00:20"
+| WAIT 00:00:20
+: <CR><NUL>$<SP>
+# 202.2 SYNC "<NUL>$ " TIMEOUT 60
+# 203 DCL "TYPE SV211X2.LOG"
+# 203.1 TYPE "TYPE SV211X2.LOG"
+| TYPE SV211X2.LOG
+| <CR>WAITER: NO IMAGE
+| WAITER: WAITED %X00010001
+| %SYSTEM-F-ABORT, abort
+| WAITER: FIRST IMAGE %X0000002C
+| CASE HI
+| IMAGE RAN
+| WAITER: SECOND IMAGE %X00000001
+: <CR><NUL>$<SP>
+# 203.2 SYNC "<NUL>$ " TIMEOUT 60
+# 204 END CASE FX2 passed
+# 208 C_CASE 1234
+# 208.1 CASE C1234 "a CHMS with the code 1234, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 1234" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 1234"
+| SPAWN SV CS 1234
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 00038822
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C1234 passed
+# 208 C_CASE 0
+# 208.1 CASE C0 "a CHMS with the code 0, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 0" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 0"
+| SPAWN SV CS 0
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 00038822
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C0 passed
+# 208 C_CASE 1
+# 208.1 CASE C1 "a CHMS with the code 1, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 1" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 1"
+| SPAWN SV CS 1
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C1 passed
+# 208 C_CASE 2
+# 208.1 CASE C2 "a CHMS with the code 2, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 2" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 2"
+| SPAWN SV CS 2
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 0000000C
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C2 passed
+# 208 C_CASE 3
+# 208.1 CASE C3 "a CHMS with the code 3, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 3" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 3"
+| SPAWN SV CS 3
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 0000000C
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C3 passed
+# 208 C_CASE 4
+# 208.1 CASE C4 "a CHMS with the code 4, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 4" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 4"
+| SPAWN SV CS 4
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 0000000C
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C4 passed
+# 208 C_CASE 7FFF
+# 208.1 CASE C7FFF "a CHMS with the code 7FFF, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 7FFF" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 7FFF"
+| SPAWN SV CS 7FFF
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 00038822
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C7FFF passed
+# 208 C_CASE 8000
+# 208.1 CASE C8000 "a CHMS with the code 8000, in a subprocess"
+# 208.2 DCL "SPAWN SV CS 8000" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS 8000"
+| SPAWN SV CS 8000
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 00038822
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE C8000 passed
+# 208 C_CASE FFFF
+# 208.1 CASE CFFFF "a CHMS with the code FFFF, in a subprocess"
+# 208.2 DCL "SPAWN SV CS FFFF" TIMEOUT 120
+# 208.2.1 TYPE "SPAWN SV CS FFFF"
+| SPAWN SV CS FFFF
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| CASE CS
+| RETURNED R0 00038822
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 208.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 208.3 DCL "ST"
+# 208.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 208.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 208.4 END CASE CFFFF passed
+# 211 CASE Z99 "the end: the session goes on"
+# 212 DCL "SHOW DEFAULT"
+# 212.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[SVC211]
+: <CR><NUL>$<SP>
+# 212.2 SYNC "<NUL>$ " TIMEOUT 60
+# 213 DCL "SHOW TIME"
+# 213.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  28-DEC-2026 20:33:03
+: <CR><NUL>$<SP>
+# 213.2 SYNC "<NUL>$ " TIMEOUT 60
+# 214 DCL "ST"
+# 214.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00030001 %CLI-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 214.2 SYNC "<NUL>$ " TIMEOUT 60
+# 215 END CASE Z99 passed
+# svc211.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# svc211.probe:6 PROBE_DONE
+# svc211.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# svc211.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# svc211.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# svc211.probe:6.2.2 WHEN "<NUL>$ "
+# svc211.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# svc211.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# svc211.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# svc211.probe:6.4.2 WHEN "<NUL>$ "
+# svc211.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# svc211.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# svc211.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# svc211.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# svc211.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# svc211.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   20:33:10<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:33:23.87  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               28-DEC-2026 20:33:23.87
+| PID:                      0000021C       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:33:23.97  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use c
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| onsole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/svc211/svc211.probe ended, 0 failures
+# 59 cases: 59 passed

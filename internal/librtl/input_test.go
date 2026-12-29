@@ -37,8 +37,9 @@ func TestLibGetInput(t *testing.T) {
 	}
 }
 
-// TestLibGetInput_ctrlZ: CTRL/Z on an empty line is RMS$_EOF, leaving the
-// string and length alone; typed after some text it ends that line, and
+// TestLibGetInput_ctrlZ: CTRL/Z on an empty line is RMS$_EOF, with the
+// string made empty and the length 0, as VMS 7.1 left them
+// (testdata/svc211's L1); typed after some text it ends that line, and
 // the second CTRL/Z govax's terminal sends after it is the next read's end
 // of file.
 func TestLibGetInput_ctrlZ(t *testing.T) {
@@ -60,8 +61,8 @@ func TestLibGetInput_ctrlZ(t *testing.T) {
 		}
 	}
 
-	if got, n := descText(t, env, result), word(t, env, length); got != "abc  " || n != 3 {
-		t.Errorf("result = %q, length %d after RMS$_EOF; want them unchanged", got, n)
+	if got, n := descText(t, env, result), word(t, env, length); got != "     " || n != 0 {
+		t.Errorf("result = %q, length %d after RMS$_EOF; want blanks and 0", got, n)
 	}
 
 	if r0 := call(t, env, "LIB$GET_INPUT", result, 0, length); r0 != ssNormal {

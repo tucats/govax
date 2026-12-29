@@ -209,13 +209,23 @@ changed as a result.
 - **Where**: `internal/corevms/vmstime.go`.
 - **What**:
   - `$ASCTIM` truncates hundredths rather than rounding them.
+    *(Resolved in Phase 211, subtask 14: so does VMS 7.1, for an
+    absolute time and a delta, `testdata/svc211`'s T1.)*
   - An absolute time past 31-DEC-9999 is `SS$_IVTIME` from `$ASCTIM`
-    (it doesn't fit `yyyy`).
+    (it doesn't fit `yyyy`). *(Resolved in Phase 211, subtask 14: this
+    bullet was stale. govax returns SS$_NORMAL with the year as `****`,
+    and `$NUMTIM` gives the year in full, which is what VMS 7.1 did
+    (T2). `$BINTIM` of a year of five digits is SS$_IVTIME on both.)*
   - Bad addresses return `SS$_ACCVIO` instead of raising an access
     violation.
   - The manual's example `--1989 0:0:0.0` → `29-DEC-1989` is taken as a
     typo; govax uses today's day of the month, giving `30-DEC-1989`.
-- **Status**: open, by design; revisit if a real VMS disagrees.
+    *(Resolved in Phase 211, subtask 14: VMS 7.1 used today's day of the
+    month (T3), and each field left out of a time came from the time
+    now, hundredths too. One rule was wrong and is fixed: a delta time
+    needs its day count, so `12:00` alone is SS$_IVTIME, where govax
+    took it for twelve hours.)*
+- **Status**: open, by design, for the bad addresses alone.
 
 ### [Phase 26] Hibernation simplifications
 
@@ -437,6 +447,11 @@ changed as a result.
   - `$DASSGN` and `$CANCEL` end pending requests with `SS$_CANCEL`;
     whether VMS's mailbox driver says `SS$_ABORT` for requests it holds
     is an open question (`docs/planning/PHASE-26 - more system services.md`).
+    *(Resolved in Phase 211, subtask 14: VMS 7.1 ended a waiting read
+    and a waiting write with `SS$_ABORT`, by `$CANCEL` and by `$DASSGN`
+    (`testdata/svc211`'s M1 to M5), and govax does now. Only its own
+    channel's `$CANCEL` or `$DASSGN` ends a request: another channel to
+    the same mailbox doesn't, on either system.)*
   - INIT/VMINIT/ZERO delete every mailbox, permanent ones included.
 - **Status**: open, by design.
 
@@ -883,24 +898,6 @@ choices no fixture has confirmed yet.
   `000000.DIR;1`, which may be where it comes from.
 - **Status**: deferred: govax writes no limit. `TestLibCreateDirOracle`
   masks the field for `[SUBREL]`.
-
-### [2026-10-06] A FAB asking for no access, and LIB$GET_INPUT: choices unconfirmed
-
-- **Where**: `internal/rms/fab.go` (`facAccess`), `open.go`, `create.go`,
-  `connect.go`; `internal/librtl/input.go`.
-- **What**: `$OPEN` and `$CREATE` used to refuse a FAB whose `FAB$B_FAC`
-  asks for no access (a `$FAB` with no `FAC=`) with RMS$_PRV, so a
-  program opening `SYS$INPUT` that way read nothing. Now, as the RMS
-  Reference describes FAB$B_FAC, `$OPEN` implies GET and `$CREATE` PUT;
-  `$CONNECT` of such a FAB arms the file for the access it was opened
-  with (`FileHandle.Access`). Chosen without a check on VMS:
-  - The FAB's FAC is left 0 (VMS may write the implied bit back).
-  - `$CREATE` of a FAB asking for access but not PUT (GET alone) is
-    still refused with RMS$_PRV.
-  - LIB$GET_INPUT leaves get-string and resultant-length alone at end of
-    file, and reads the terminal even if SYS$INPUT is redefined to a
-    file.
-- **Status**: open; check on VMS.
 
 ### [Phase 35] An octaword in R12 or above
 
@@ -2144,7 +2141,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   calls `$DGBLSC` for it. VMS 7.1 found the section (`SS$_NORMAL`): it outlived its only mapping. govax deletes a
   temporary section when its last mapping goes, so `$DGBLSC` is `SS$_NOSUCHSEC`. When VMS deletes such a section (at
   image rundown, or when the creator's process goes) is unconfirmed, and nothing is changed until a probe asks.
-- **Status**: open.
+  *(Phase 211, subtask 14, asked, and VMS 7.1 answered as govax does: `testdata/svc211`'s G1 to G4 create the same
+  section with the same flags, write to it, and delete its pages, and then `$MGBLSC` and `$DGBLSC` by name are both
+  `SS$_NOSUCHSEC`, in the same image, in the next image, and after the creating process is gone. A section whose
+  creator exited with it mapped is gone too. So the section goes with its last mapping. What `testdata/priv94`'s two
+  cases saw is left unexplained: there the pages were never touched, and `$DGBLSC` followed `$DELTVA` with nothing
+  between them. `priv94Differences` still lists the two cases.)*
+- **Status**: open for priv94's cases 106 and 108 alone; the rule is confirmed.
 
 ### [Phase 94] The end of an inner mode's handler search
 
@@ -4381,6 +4384,14 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - **DCL's `$STATUS` after an exit status of -1** is `FFFFFFFF` on govax;
     VMS 7.1's DCL set `%X00038004`, %CLI-F-NOMSG (`testdata/exit175`'s E11).
     The rule for such values is unknown; a probe of more values would show it.
+    *(Resolved in Phase 211, subtask 14: `testdata/svc211`'s twenty-two
+    values showed the rule. A status with bit 31 set is taken for the
+    negative of one of DCL's own message numbers: `$STATUS` is
+    `%X00038000` with the status, negated and multiplied by four, set in
+    it. Every other value is kept as it is. dclshell's `imageStatus`.
+    One value's message is left different: `%X08000004`, which VMS's
+    `$GETMSG` gives SS$_NORMAL's name and text, `%NONAME-F-NORMAL`, and
+    govax NOMSG.)*
   - **exit has no streams to flush.** govax's DECC$SHR has no stdio streams or
     vfork, so DECC$EXIT goes straight to SYS$EXIT after mapping the status.
 
@@ -4979,6 +4990,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     of the image. A program sees one difference: a CHMS of its own is always answered
     with CLI$_INVREQTYP. VMS 7.1 returned that status for the code `^X1234` (cases C1 and
     C4). The answer of VMS for other codes, and for a valid request, was not probed.
+    *(Phase 211, subtask 14, probed nine codes, `testdata/svc211`'s C cases. VMS 7.1
+    answered 0, `^X1234`, `^X7FFF`, `^X8000`, and `^XFFFF` with CLI$_INVREQTYP, and 2, 3,
+    and 4 with SS$_ACCVIO. After code 1 the program did not continue and nothing was
+    reported. govax now gives the same answers in every process; for code 1 the image
+    exits with SS$_NORMAL. That VMS's image exited, with its exit handlers called, is
+    not confirmed. A valid request is still not probed.)*
   - **EXIT at the prompt of LIB$PAUSE** lets the image exit, and its exit handlers are
     called with SS$_CLIFRCEXT, as after a Ctrl/Y. The probe image of `testdata/lib57`
     declared no exit handler, so this is not confirmed. `$STATUS` is SS$_NORMAL
@@ -5007,6 +5024,12 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     `TestHandleFaultNewPSL`, which tries each field for each kind of event.)*
   - **`$CANEXH`** for a handler that `$EXIT` has already taken from the list returns
     SS$_NOHANDLER, and the handler is still called. This was not probed.
+    *(Resolved in Phase 211, subtask 14: VMS 7.1 did the same (`testdata/svc211`'s E1 to
+    E4). An exit handler that cancels one still to be called, or itself, gets
+    SS$_NOHANDLER, and the other handler is called. With an address of 0 the status is
+    SS$_NORMAL, and the other handler is still called. Handlers are called last declared
+    first (E0). `$FORCEX` of a process in DCL's WAIT, with no image, makes the image that
+    it runs next exit at once with SS$_ABORT, as on govax (FX2).)*
   - **Known differences from the probe**, which multitest's `TestMode210Oracle` lists with
     their reasons. An image starts with 1 call frame above its own, and VMS shows 2
     (`ENTRY FRAMES`). A traced image that exits receives 2 trace traps, and VMS delivers

@@ -1759,6 +1759,8 @@ B.13.
   (%CLI-F-NOMSG) and showed no message; govax's keeps `FFFFFFFF`
   (`testdata/exit175`'s E11). A probe of DCL with more values (bits 29
   to 31 set, facility 4095, severities 5 to 7) would show the rule.
+  *(Resolved in Phase 211, subtask 14: `testdata/svc211`'s X cases
+  showed it, and dclshell's `imageStatus` follows it.)*
 - **A follow-up: the rest of exit's framework.** The C library's streams
   and vfork (the author's notes, subtask 13's log) aren't in govax's
   DECC$SHR. When they are, exit flushes and closes the streams before

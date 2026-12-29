@@ -20,7 +20,9 @@ import (
 // testdata/mode210's C1). ZC executes one with the probe's code, ZC2
 // with the code that govax's LIB$PAUSE uses, and ZCS with a stack
 // pointer that addresses no memory: each gets that answer, and none of
-// them pauses.
+// them pauses. The codes are ones that VMS answers so: 1 is an exit
+// and 2 to 4 are SS$_ACCVIO (testdata/svc211's C cases, held by
+// console's TestConsoleCHMSCodes211 and by TestSvc211Oracle).
 //
 // LIB$PAUSE enters DCL by the same trap, and DCL reads commands with the
 // image stopped. The statuses are VMS 7.1's (testdata/lib57's
@@ -114,7 +116,7 @@ func pause210(t *testing.T, settings map[string]string) {
 		"\tCLRL\tR0",
 		"\tMOVL\tSP,R6",
 		"\tMOVL\t#4,SP",
-		"\tCHMS\t#1",
+		"\tCHMS\t#5",
 		"\tMOVL\tR6,SP")
 	security1Program(s, "ZRET", []string{"SECOND:\t.ASCID\t/second image/"},
 		"\tPUSHAQ\tSECOND", "\tCALLS\t#1,G^LIB$PUT_OUTPUT", "\tMOVL\t#1,R0")

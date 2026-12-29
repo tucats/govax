@@ -268,7 +268,7 @@ Decisions that follow from the answers:
 13. **The MACRO fixtures' answers**: an oracle in `internal/asm`, govax
     fixed where it differs. (done 2026-12-28)
 14. **The services probe's answers**: a multitest oracle, govax fixed
-    where it differs.
+    where it differs. (done 2026-12-28)
 15. **The DCL probe's answers**: an oracle, govax fixed where it
     differs, and DISALLOW's refusal as VMS words it, `%DCL-W-CONFLICT`
     with its segment and `CLI$_CONFLICT`'s status, for every DISALLOW in
@@ -737,16 +737,79 @@ if it describes an exception's new PSL, and for subtask 7.
     [Phase 28]'s (the `;`, `.ERROR`/`.WARN`, the field stored twice) are
     marked. MACRO32-MANUAL.md says where an undefined local label is
     reported and when the summary is shown.
+- **2026-12-28, subtask 14: the services probe's answers.** VMS 7.1
+  agreed with govax in thirty-one of the fifty-nine cases as they stood
+  (the hundredths cut, the years past 9999, the global section gone with
+  its last mapping, the exit handlers, both `$FORCEX` cases). Seven
+  things differed, and are fixed:
+  - **`$BINTIM` of a time alone.** `12:00` is SS$_IVTIME: a delta time
+    needs its day count, which the manual says and govax's parser
+    didn't ask (`parseVMSTime`). A test's `"05"`, read as five hours,
+    was the manual's `0 5` with its blank lost; a day count alone is
+    now that many days (unconfirmed).
+  - **A canceled mailbox request** ends with SS$_ABORT, by `$CANCEL`
+    and by `$DASSGN` (`cancelIO`). Other devices' requests keep
+    SS$_CANCEL: no probe has asked about a terminal's.
+  - **`$CREATE` implies PUT** whatever the FAB asks for (`SysCreate`,
+    `armForFAC`): a FAB with FAC GET alone creates the file and puts
+    records.
+  - **LIB$GET_INPUT at the end of its input** makes the string empty
+    and the length 0 (`getLine`; LIB$GET_COMMAND with it, unconfirmed).
+  - **`$STATUS` after an exit status with bit 31 set** is `%X00038000`
+    with the status, negated and multiplied by four, set in it
+    (dclshell's `imageStatus`, both where process 1's image and a
+    session's image end). The nine values of the probe with that bit
+    fit, and so does Phase 175's E11, which comes off
+    `TestExit175Oracle`'s differences.
+  - **A CHMS by its code.** VMS answered 2, 3, and 4 with SS$_ACCVIO,
+    and after 1 the program did not go on. Both of govax's handlers now
+    read the trap's code from the supervisor stack and compare it with
+    constants: a session's shim (`unrequested`) and process 1's, which
+    is VAX code (`consoleChangeMode`). For 1 the image exits with
+    SS$_NORMAL, the trap's frame changed as EXIT at a pause changes it.
+    That VMS's image exited is not confirmed. The handlers' rule was
+    "reads nothing that the image supplied"; it is now "nothing but
+    the code, compared with constants", and SECURITY.md's S8-7,
+    VAX-VMS-INTERNALS.md, and CLAUDE.md say so.
+  - **Left different**: `%X08000004`'s message (VMS's `$GETMSG` says
+    NORMAL, govax NOMSG; one value, no rule), listed in the oracle; and
+    the FAB's STV after an open, VMS's channel and govax's 0, which the
+    oracle doesn't compare (govax's RMS assigns no channel).
+  - **The global section.** The four G cases agree with govax, which
+    contradicts what `testdata/priv94`'s cases 106 and 108 saw of the
+    same section. The difference between the probes is that priv94
+    never touched the pages and called `$DGBLSC` straight after
+    `$DELTVA`. Nothing is changed; the entry stays open for those two.
+  - **The oracle**: multitest's `TestSvc211Oracle`, the probe run at
+    govax and held to VMS's capture, with T3's clock fields checked by
+    a table that VMS's capture is held to first. console's
+    `TestConsoleCHMSCodes211` and dclshell's `TestImageStatus` hold the
+    two rules alone.
+  - **DEVIATIONS.md**: the 2026-10-06 entry (a FAB asking for no
+    access, LIB$GET_INPUT) is resolved and moved; bullets of [Phase 26]
+    (times, mailboxes), [Phase 94], [Phase 175], and [Phase 210] are
+    marked.
+- **2026-12-28, the DCL probe's run.** The author ran `dcl211`:
+  seventy of seventy-two cases passed and two recovered, both of them
+  answers. C12, `LIBRARY/MACRO/OBJECT`, isn't refused: VMS prompted
+  `_File:`. D02, EXIT at the Ctrl/Y level of an image under the
+  debugger, went back to the debugger, which reported
+  `%DEBUG-I-EXITSTATUS, is '%SYSTEM-W-CLIFRCEXT, CLI forced exit'` and
+  prompted again.
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 13 are done, and subtask 5's first half.
-  The three probes are written. `mar211` and `svc211` have been run
-  (2026-12-28), and `dcl211` waits for its run. Subtask 14, the
-  services probe's answers, is next.
+- Subtasks 1 to 4 and 6 to 14 are done, and subtask 5's first half.
+  The three probes have been run (2026-12-28). Subtask 15, the DCL
+  probe's answers, is next.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.
+- Unconfirmed after subtask 14: what VMS's DCL does for a CHMS with the
+  code 1 (govax: the image exits); a delta time that is a day count
+  alone; a terminal's canceled read (SS$_CANCEL still); `$GETMSG` of
+  `%X08000004`; why `testdata/priv94` found a section that
+  `testdata/svc211` didn't.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and

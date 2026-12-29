@@ -959,21 +959,79 @@ func (m *Machine) startsInUserMode(mode registers.AccessMode) bool {
 }
 
 // consoleChangeMode is the code of the console's change mode handler for
-// supervisor mode, with CLI$_INVREQTYP as status:
+// supervisor mode. It answers a CHMS by its code, as VMS 7.1's DCL
+// answered nine of them (testdata/svc211's C cases; dclshell's
+// unrequested has the list): status, CLI$_INVREQTYP, for most; SS$_ACCVIO
+// for 2, 3, and 4; and for 1 the image's exit, with SS$_NORMAL, the REI
+// returning in user mode to exit, the image driver's call of $EXIT.
 //
-//	MOVL  #status,R0
-//	ADDL2 #4,SP       ; the change mode code
-//	REI
+//	        CMPL  (SP),#1         ; the change mode code
+//	        BEQL  exit
+//	        CMPL  (SP),#2
+//	        BLSS  other
+//	        CMPL  (SP),#4
+//	        BGTR  other
+//	        MOVL  #SS$_ACCVIO,R0
+//	        BRB   out
+//	other:  MOVL  #status,R0
+//	out:    ADDL2 #4,SP           ; the change mode code
+//	        REI
+//	exit:   MOVL  #exit,4(SP)     ; the trap's PC
+//	        MOVL  #psl,8(SP)      ; user mode, every flag clear
+//	        MOVL  #1,R0
+//	        BRB   out
 //
-// It reads nothing that the program which executed the CHMS supplied.
-func consoleChangeMode(status uint32) []byte {
-	code := []byte{0xD0, 0x8F} // MOVL I^#status, R0
-	code = binary.LittleEndian.AppendUint32(code, status)
-	code = append(code, 0x50)
+// The code is the longword that the CHMS put on the supervisor stack. It
+// is compared with constants; nothing else that the program supplied is
+// read.
+func consoleChangeMode(status, exit uint32) []byte {
+	const userPSL = uint32(registers.User)<<24 | uint32(registers.User)<<22
 
-	code = append(code, 0xC0, 0x04, 0x5E) // ADDL2 #4, SP
+	other := []byte{0xD0, 0x8F} // MOVL I^#status, R0
+	other = binary.LittleEndian.AppendUint32(other, status)
+	other = append(other, 0x50)
 
-	return append(code, 0x02) // REI
+	out := []byte{
+		0xC0, 0x04, 0x5E, // ADDL2 #4, SP
+		0x02, // REI
+	}
+
+	leave := []byte{0xD0, 0x8F} // MOVL I^#exit, 4(SP)
+	leave = binary.LittleEndian.AppendUint32(leave, exit)
+	leave = append(leave, 0xAE, 0x04)
+	leave = append(leave, 0xD0, 0x8F) // MOVL I^#psl, 8(SP)
+	leave = binary.LittleEndian.AppendUint32(leave, userPSL)
+	leave = append(leave, 0xAE, 0x08)
+	leave = append(leave, 0xD0, 0x01, 0x50) // MOVL #1, R0
+
+	// The tests, each branch counted from the byte after it.
+	const (
+		testsLen  = 3 + 2 + 3 + 2 + 3 + 2 // three CMPLs and their branches
+		accvioLen = 3 + 2                 // MOVL #12, R0 and BRB out
+	)
+
+	afterTests := testsLen + accvioLen
+	exitAt := afterTests + len(other) + len(out)
+
+	code := []byte{
+		0xD1, 0x6E, 0x01, // CMPL (SP), #1
+		0x13, byte(exitAt - 5), // BEQL exit
+		0xD1, 0x6E, 0x02, // CMPL (SP), #2
+		0x19, byte(afterTests - 10), // BLSS other
+		0xD1, 0x6E, 0x04, // CMPL (SP), #4
+		0x14, byte(afterTests - 15), // BGTR other
+		0xD0, 0x0C, 0x50, // MOVL #SS$_ACCVIO, R0
+		0x11, byte(len(other)), // BRB out
+	}
+
+	code = append(code, other...)
+	code = append(code, out...)
+	code = append(code, leave...)
+
+	// BRB out, backward from the byte after this instruction.
+	back := (afterTests + len(other)) - (len(code) + 2)
+
+	return append(code, 0x11, byte(int8(back)))
 }
 
 // cliInvalidRequest is CLI$_INVREQTYP, "invalid request type".
@@ -1005,7 +1063,9 @@ func (m *Machine) declareConsoleChangeMode() error {
 		return err
 	}
 
-	if err := m.images().storeBytes(page, consoleChangeMode(cliInvalidRequest)); err != nil {
+	exit := uint32(corevms.ImageDriverPage + corevms.ImageDriverReturn)
+
+	if err := m.images().storeBytes(page, consoleChangeMode(cliInvalidRequest, exit)); err != nil {
 		return err
 	}
 

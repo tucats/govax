@@ -3037,3 +3037,34 @@ and so are undefined records in a relative or indexed file, govax's choice;
 
 *(Moved here by Phase 211, subtask 13, with every choice settled by
 `testdata/mar211`.)*
+
+## Findings of 2026-10-06, resolved
+
+### [2026-10-06] A FAB asking for no access, and LIB$GET_INPUT: choices unconfirmed
+
+- **Where**: `internal/rms/fab.go` (`facAccess`), `open.go`, `create.go`,
+  `connect.go`; `internal/librtl/input.go`.
+- **What**: `$OPEN` and `$CREATE` used to refuse a FAB whose `FAB$B_FAC`
+  asks for no access (a `$FAB` with no `FAC=`) with RMS$_PRV, so a
+  program opening `SYS$INPUT` that way read nothing. Now, as the RMS
+  Reference describes FAB$B_FAC, `$OPEN` implies GET and `$CREATE` PUT;
+  `$CONNECT` of such a FAB arms the file for the access it was opened
+  with (`FileHandle.Access`). Chosen without a check on VMS:
+  - The FAB's FAC is left 0 (VMS may write the implied bit back).
+  - `$CREATE` of a FAB asking for access but not PUT (GET alone) is
+    still refused with RMS$_PRV.
+  - LIB$GET_INPUT leaves get-string and resultant-length alone at end of
+    file, and reads the terminal even if SYS$INPUT is redefined to a
+    file.
+- **Status**: resolved in Phase 211.
+
+*(Resolved in Phase 211, subtask 14, and moved here: `testdata/svc211`'s F
+and L cases are VMS 7.1's answers. The FAB's FAC is left 0, as govax
+leaves it (F1, F2). `$CREATE` of a FAB that asks for GET alone succeeds,
+and `$PUT` then succeeds: `$CREATE` implies PUT whatever the FAB asks for,
+which govax now does (F3). At the end of its input, LIB$GET_INPUT makes
+get-string empty and resultant-length 0, which govax now does (L1, L2).
+With SYS$INPUT defined as a file, the routine reads the file, as govax
+did by then (L2). One difference is by design: after `$OPEN` or `$CREATE`
+VMS's FAB$L_STV holds the channel that RMS assigned, and govax's RMS
+assigns no channel and leaves 0.)*

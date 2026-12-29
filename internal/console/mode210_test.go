@@ -238,6 +238,105 @@ func TestConsoleCHMS210(t *testing.T) {
 	}
 }
 
+// chmsCodeSource executes a CHMS with the code in its command line (one
+// digit), having declared an exit handler, and writes R0 in hex if the
+// instruction comes back. Its exit handler writes the exit status.
+const chmsCodeSource = `	.title	chmscode
+	.psect	data,noexe,wrt
+exh:	.long	0
+	.address handler
+	.long	1
+	.address exsts
+exsts:	.long	0
+cmd:	.ascid	/        /
+fao:	.ascid	/R0 !XL/
+faoh:	.ascid	/exit handler !XL/
+obuf:	.ascid	/                                /
+hbuf:	.ascid	/                                /
+olen:	.long	0
+	.psect	code,exe,nowrt
+	.entry	start,^m<r2>
+	pushal	exh
+	calls	#1,g^sys$dclexh
+	pushaq	cmd
+	calls	#1,g^lib$get_foreign
+	movab	cmd+8,r2
+	subb3	#^a/0/,(r2),r2
+	movzbl	r2,r2
+	clrl	r0
+	caseb	r2,#1,#3
+10$:	.word	21$-10$,22$-10$,23$-10$,24$-10$
+	chms	#5
+	brb	30$
+21$:	chms	#1
+	brb	30$
+22$:	chms	#2
+	brb	30$
+23$:	chms	#3
+	brb	30$
+24$:	chms	#4
+30$:	pushl	r0
+	pushaq	obuf
+	pushal	olen
+	pushaq	fao
+	calls	#4,g^sys$fao
+	movw	olen,obuf
+	pushaq	obuf
+	calls	#1,g^lib$put_output
+	movl	#1,r0
+	ret
+	.entry	handler,^m<>
+	pushl	exsts
+	pushaq	hbuf
+	pushal	olen
+	pushaq	faoh
+	calls	#4,g^sys$fao
+	movw	olen,hbuf
+	pushaq	hbuf
+	calls	#1,g^lib$put_output
+	ret
+	.end	start
+`
+
+// TestConsoleCHMSCodes211: the console's change mode handler answers a
+// CHMS by its code as VMS 7.1's DCL did (testdata/svc211's C cases): 2,
+// 3, and 4 come back with SS$_ACCVIO in R0, and 1 doesn't come back.
+// The image exits there with SS$_NORMAL, its exit handler called, and
+// the console goes on.
+func TestConsoleCHMSCodes211(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	c, d, out := mode210Console(t)
+	image := buildImage(t, c, "chmscode", chmsCodeSource)
+
+	if err := d.Dispatch(`CC :== $` + image); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct{ code, want string }{
+		{"5", fmt.Sprintf("R0 %08X\nexit handler 00000001\n", vmsdef.LibrarySymbols["CLI$_INVREQTYP"])},
+		{"2", "R0 0000000C\nexit handler 00000001\n"},
+		{"3", "R0 0000000C\nexit handler 00000001\n"},
+		{"4", "R0 0000000C\nexit handler 00000001\n"},
+		{"1", "exit handler 00000001\n"},
+		{"2", "R0 0000000C\nexit handler 00000001\n"}, // and the console goes on
+	} {
+		out.Reset()
+
+		if err := d.Dispatch("CC " + tc.code); err != nil {
+			t.Fatalf("code %s: %v\n%s", tc.code, err, out.String())
+		}
+
+		if got := out.String(); got != tc.want {
+			t.Errorf("code %s wrote %q, want %q", tc.code, got, tc.want)
+		}
+
+		atPrompt(t, c, "after code "+tc.code)
+	}
+}
+
 // exitSpinSource declares an exit handler, writes the cue, and loops
 // COUNT times (forever when COUNT is 0). Its exit handler says that it
 // ran, and whether the status it was given is SS$_CLIFRCEXT. CHANGE and

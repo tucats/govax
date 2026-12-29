@@ -108,9 +108,13 @@ func armForFAC(ctx *Context, handle *FileHandle, fabAddr, rabAddr uint32) (failS
 		return 0, err
 	}
 
-	// A FAB that asks for no access gets what $OPEN or $CREATE implied.
+	// A FAB that asks for no access gets what $OPEN or $CREATE implied,
+	// and one that $CREATE made a file for can put records whatever it
+	// asks for (SysCreate).
 	if fac&facRequests == 0 {
 		fac = handle.Access
+	} else {
+		fac |= handle.Access & facPut
 	}
 
 	if fac&(facPut|facReads|facBIO|facBRO) == 0 {

@@ -3372,10 +3372,13 @@ instruction is the way from user mode into supervisor mode, and DCL
 declares a handler for it. One request arrives there, which is the
 pause of `LIB$PAUSE`. The Go code of the library routine marks the
 request in the same instruction that causes the trap. A CHMS that a
-program executes itself carries no mark, and DCL answers it with
-`CLI$_INVREQTYP`, as the VMS DCL answered the probe. The handler reads
-nothing that the image supplied. It reads no change mode code, no
-register, and no memory.
+program executes itself carries no mark, and DCL answers it as the VMS
+DCL answered the probes: with `CLI$_INVREQTYP` for most codes, with
+`SS$_ACCVIO` for codes 2 to 4, and with the exit of the image for
+code 1. An image can exit by itself, so no answer gives it anything
+new. The handler reads the change mode code, which the CPU wrote on the
+supervisor stack, and compares it with constants. It reads nothing else
+that the image supplied: no register and no memory.
 
 **S8-8. Ctrl/Y always reaches DCL (Info).** The Ctrl/Y AST of DCL is a
 supervisor-mode AST on the supervisor stack. A user-mode program can't

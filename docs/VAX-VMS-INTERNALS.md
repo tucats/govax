@@ -3691,12 +3691,23 @@ as after a Ctrl/Y (section 7.13):
 After EXIT or STOP at the prompt of a pause, `$STATUS` is SS$_NORMAL, as on
 VMS 7.1.
 
-The shim answers every other CHMS with CLI$_INVREQTYP in R0, and the handler
-returns to the image. VMS 7.1 answers a CHMS that a program executes in the
-same way. The mark that identifies a pause is set by Go code, in the same
-instruction that causes the trap. An image therefore cannot forge the mark
-by executing a CHMS of its own. The shim reads nothing that the image
-supplied: not the change mode code, not a register, and not memory.
+The shim answers every other CHMS by its change mode code, as VMS 7.1
+answered the codes that a probe tried (`unrequested`):
+
+- For codes 2, 3, and 4 it puts SS$_ACCVIO in R0, and the handler returns to
+  the image.
+- For code 1 the image exits with SS$_NORMAL. The shim replaces the PC and
+  the PSL in the frame of the trap, as EXIT at a pause does. On VMS the
+  program did not continue and nothing was reported. Whether its exit
+  handlers were called is not confirmed.
+- For any other code it puts CLI$_INVREQTYP in R0, and the handler returns
+  to the image.
+
+The mark that identifies a pause is set by Go code, in the same instruction
+that causes the trap. An image therefore cannot forge the mark by executing
+a CHMS of its own. The shim reads the change mode code, which the CPU wrote
+on the supervisor stack, and only compares it with constants. It reads
+nothing else that the image supplied: not a register, and not memory.
 
 Process 1 of a single-user govax has no stub, because its DCL is the
 console, which runs between runs of the machine. Two things differ there:
@@ -3708,10 +3719,11 @@ console, which runs between runs of the machine. Two things differ there:
   STOP ends the image at once.
 - RUN declares a change mode handler for supervisor mode the first time that
   it starts an image in user mode (`declareConsoleChangeMode`,
-  `machine/run.go`). The handler is 3 instructions in an S0 pool page. It
-  puts CLI$_INVREQTYP in R0, removes the change mode code from the stack,
-  and returns with REI. A CHMS from an image therefore receives the same
-  answer in every process.
+  `machine/run.go`). The handler is a few instructions in an S0 pool page.
+  It compares the change mode code with 1 to 4 and gives the answers that
+  the shim gives, then removes the code from the stack and returns with
+  REI. A CHMS from an image therefore receives the same answer in every
+  process.
 
 The interpreter for each such process runs on a goroutine of its own, which
 alternates with the engine. The shim hands the CPU to the interpreter and
@@ -5808,7 +5820,9 @@ can't use or release a channel that RMS assigned in executive mode.
 
 `$DASSGN` (`releaseChannel`) reverses all of this:
 
-- The pending requests of the channel complete with `SS$_CANCEL`.
+- The pending requests of the channel complete with `SS$_CANCEL`. A
+  request that waits at a mailbox completes with `SS$_ABORT`, as VMS 7.1
+  ends one.
 - Its Ctrl/C and Ctrl/Y ASTs are disarmed.
 - A disk file that is accessed on it is closed.
 - The reference count of the device decreases.
@@ -5959,9 +5973,12 @@ the request. An AST routine can issue a `$QIOW` of its own while another
 its own entry by its FP. `$SYNCH` waits for a flag and an IOSB together, for
 a program that used `$QIO` and waits later.
 
-**`$CANCEL`** completes every request that is pending on a channel with
-`SS$_CANCEL`, each with its IOSB, flag, and AST, and disarms the attention
-ASTs of the channel. A cancelled request is marked, and the driver that
+**`$CANCEL`** completes every request that is pending on a channel, each
+with its IOSB, flag, and AST, and disarms the attention ASTs of the
+channel. The status is `SS$_CANCEL`. For a read or a write that waits at
+a mailbox it is `SS$_ABORT`: the System Services manual gives a request
+that is in progress that status, and VMS 7.1 ended a waiting mailbox
+request with it. A cancelled request is marked, and the driver that
 holds it drops it the next time that the driver examines it.
 
 The following output, measured on govax, shows all of this. The program does

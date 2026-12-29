@@ -85,10 +85,6 @@ func exit175Run(t *testing.T, probeFile string, want map[string][]exit175Step) {
 		}
 
 		for i := range w {
-			if w[i].command == "ST" && exit175StatusDifferences[id] {
-				continue
-			}
-
 			if !slices.Equal(g[i].out, w[i].out) {
 				t.Errorf("%s, %s: %s\ngot:\n%s\nwant:\n%s", id, w[i].command, exit175Difference(g[i].out, w[i].out),
 					strings.Join(g[i].out, "\n"), strings.Join(w[i].out, "\n"))
@@ -266,14 +262,6 @@ func exit175Difference(got, want []string) string {
 
 	return fmt.Sprintf("%d lines, want %d", len(got), len(want))
 }
-
-// exit175StatusDifferences are the cases whose $STATUS isn't compared.
-// E11: the image's exit status is -1 (its exit handler shows FFFFFFFF on
-// both systems), and VMS 7.1's DCL then set $STATUS to %X00038004,
-// %CLI-F-NOMSG, where govax's keeps FFFFFFFF. That is DCL's rule for
-// some exit statuses, which one value doesn't show (Phase 175's "Where
-// things stand").
-var exit175StatusDifferences = map[string]bool{"E11": true}
 
 // exit175Dir is the exit probe's directory.
 var exit175Dir = filepath.Join("..", "..", "testdata", "exit175")

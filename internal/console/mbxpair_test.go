@@ -202,7 +202,7 @@ var (
 	ssNormal    = vmsdef.Symbols["SS$_NORMAL"]
 	ssEndOfFile = vmsdef.Symbols["SS$_ENDOFFILE"]
 	ssMbFull    = vmsdef.Symbols["SS$_MBFULL"]
-	ssCancel    = vmsdef.Symbols["SS$_CANCEL"]
+	ssAbort     = vmsdef.Symbols["SS$_ABORT"]
 )
 
 // TestMailboxPair_readThenWrite: process 1's $QIOW read waits on the
@@ -482,7 +482,7 @@ func TestMailboxPair_full(t *testing.T) {
 }
 
 // TestMailboxPair_cancel: process 1's read, queued and pending, is
-// cancelled ($CANCEL): its IOSB gets SS$_CANCEL, and process 2's later
+// cancelled ($CANCEL): its IOSB gets SS$_ABORT, and process 2's later
 // message goes to process 1's next read, not into the cancelled read's
 // buffer.
 func TestMailboxPair_cancel(t *testing.T) {
@@ -519,7 +519,7 @@ msg:	.ascii	"ok"
 		t.Errorf("$CANCEL returned %08X", p.at(p.one, 12))
 	}
 
-	p.iosb(p.one, 16, "cancelled read", ssCancel, 0, 0)
+	p.iosb(p.one, 16, "cancelled read", ssAbort, 0, 0)
 	p.iosb(p.one, 24, "read", ssNormal, 2, p.two.Process.PID)
 
 	if got := p.text(p.one, 48, 2); got != "\x00\x00" {

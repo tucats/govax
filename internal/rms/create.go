@@ -73,12 +73,14 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 		return 0, err
 	}
 
-	// A FAB that asks for no access is created for PUT. One that asks
-	// for access, but not PUT, is refused (unconfirmed: govax's choice).
+	// $CREATE implies PUT, whatever the FAB asks for: one that asks for
+	// no access is created for PUT, and one that asks for GET alone is
+	// created too, and its records can be put. VMS 7.1 did both, and
+	// left the FAB's FAC as it was (testdata/svc211's F2 and F3). Block
+	// access alone stays as it is asked (facAccess).
 	fac = facAccess(fac, facPut)
-
-	if fac&facPut == 0 {
-		return storeStatus(ctx, fabAddr, fabSTS, fabSTV, rmsPrivilegeViolation)
+	if fac&(facBIO|facBRO) == 0 {
+		fac |= facPut
 	}
 
 	nam, failStatus, err := fabNAMBlock(ctx, fabAddr)
