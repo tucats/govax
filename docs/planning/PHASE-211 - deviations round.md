@@ -1,8 +1,9 @@
 # Phase 211 — A deviations round
 
 **Status:** planned 2026-12-28, at the author's request, from a reading of
-all of `docs/DEVIATIONS.md` against the code. No subtask is started. The
-questions for the author are at "Questions for the author" below.
+all of `docs/DEVIATIONS.md` against the code. The author answered the
+plan's questions the same day ("The author's answers" below): run from
+subtask to subtask, stop at the probes' runs.
 
 ## Goal
 
@@ -29,8 +30,8 @@ The close-out records both figures again.
 - **Entries that are govax's own design.** SSH and the web terminal, the
   job controller and the symbiont as Go code, CPU time measured rather
   than sampled, RAM disks beside a DECram that the VAX doesn't have.
-  No probe would change them. (Question 4 asks whether they should move
-  to a part of their own.)
+  No probe would change them. Subtask 19's restructuring puts them in
+  a part of their own.
 - **The phase-sized items.** Four items found by the reading are each a
   phase: see "Candidate phases" below. They go to PLAN.md, not into this
   phase.
@@ -140,9 +141,9 @@ probe they want, often in so many words ("settle each with a fixture",
    the simh VAX and by an oracle test at govax. Each has a README. The
    VAX was rebuilt on 2026-12-20, so each probe's SETUP creates what it
    needs and presumes nothing.
-6. **The first two probes need no second user.** The MACRO fixtures and
-   the services program run as SYSTEM. The other three are planned only
-   after those two are in (subtask 13).
+6. **The first probes need no second user.** The MACRO fixtures, the
+   services program, and the DCL probe run as SYSTEM. The files and
+   terminal probes are planned only after those are in (subtask 16).
 7. **Clean room.** The MACRO fixtures call no system macro, so their
    listings show no expansion from the VMS macro library. The objects,
    their ANALYZE/OBJECT reports, and those listings are real MACRO's
@@ -183,25 +184,40 @@ are added to PLAN.md's candidate phases with this phase.
    character set sequences at the debugger's start and EXIT ([Phase
    151]). VMS's logs for all of it are in `testdata`.
 
-## Questions for the author
+## The author's answers (2026-12-28)
 
-1. **Pace.** Stop for review after each subtask, or run from subtask to
-   subtask with a commit each, and stop only at the probes' runs and the
-   phase's end? The recent phases ran through.
-2. **The probes' runs.** Subtasks 11 and 12 each end with a run at the
-   simh VAX, which is yours. Both can be written before either is run,
-   so that one sitting does both. Is that the order you want?
-3. **DISALLOW (subtask 4)** changes the message of every refused
-   combination in govax, about 56 places in tests, documents, and help.
-   VMS's form names one of the two elements (` \SYSTEM\`). Which one it
-   names for each DISALLOW clause is known from one case; the others
-   follow it, unconfirmed. Acceptable, or wait for the DCL probe?
-4. **By-design entries.** Many entries are "kept, govax's own design".
-   At the close-out, should DEVIATIONS.md gain two parts, the open
-   entries first and the kept ones after, so that the open list is what
-   a reader sees?
-5. **The later probes (subtasks 14 to 16)** are held until subtask 13's
-   review. Say now if any of the three should be dropped or moved up.
+The plan asked five questions. The answers:
+
+1. **Pace.** Run from subtask to subtask, a commit each, and stop at the
+   probes' runs.
+2. **The probes' runs.** Whatever schedule works. So the probes are
+   written together and run in one sitting (Decision 9).
+3. **DISALLOW.** VMS's `%DCL-W-CONFLICT` names one of the two elements
+   (` \SYSTEM\`), and which one is known from one case. The author would
+   wait for the DCL probe if the fix depends on it at all. It does, so
+   the fix follows the probe (Decision 10).
+4. **By-design entries.** Yes, and more: DEVIATIONS.md began as a
+   chronological log and is hard to follow, so restructure it (Decision
+   11).
+5. **The later probes.** No change asked. The DCL probe moves up, since
+   DISALLOW needs it; the files and terminal probes stay held for the
+   review.
+
+Decisions that follow from the answers:
+
+9. **One sitting for the first probes.** The MACRO fixtures, the
+   services program, and the DCL probe are all written before any is
+   run, and the phase stops once for the three runs.
+10. **DISALLOW after the DCL probe.** The probe asks which element the
+    segment names for several kinds of DISALLOW clause (two qualifiers,
+    a qualifier and a parameter, `ANY2`, a negated qualifier), and the
+    fix follows its answers.
+11. **DEVIATIONS.md is restructured at the close-out**, by subject and
+    not by phase, with what is open first. The outline is written into
+    this doc before the rewrite, so that the author can change it.
+    Nothing is deleted (Decision 3): each bullet keeps its text, its
+    phase, and its marks, and the entries that are resolved whole are in
+    DEVIATIONS-RESOLVED.md already.
 
 ## Subtasks
 
@@ -219,39 +235,46 @@ are added to PLAN.md's candidate phases with this phase.
    fields); `cpu.HandleFault` changed to give an exception's handler the
    canonical PSL; a test for each field; the microkernel's handlers and
    the condition oracles rechecked (Decision 8 if they object).
-4. **DISALLOW's refusal as VMS words it**: `%DCL-W-CONFLICT` with its
-   segment, `CLI$_CONFLICT`'s status, for every DISALLOW in the
-   grammars. Tests, USERS-GUIDE.md, and help updated.
-5. **DCL's OPEN of a mailbox**: OPEN, READ, WRITE, and CLOSE on a
+4. **DCL's OPEN of a mailbox**: OPEN, READ, WRITE, and CLOSE on a
    mailbox as a record device, over `rms/recdevice.go`. What READ does
    at an empty mailbox is asked in the DCL probe if no manual says.
-6. **Printers.** A Go utility's `/OUTPUT` to a printer; the trailer
+5. **Printers.** A Go utility's `/OUTPUT` to a printer; the trailer
    page's Qualifiers line as P63 has it.
-7. **`COPY SYS$INPUT file` in a procedure.**
-8. **A login's working set** raised to PQL_M's minimums, as `$CREPRC`
+6. **`COPY SYS$INPUT file` in a procedure.**
+7. **A login's working set** raised to PQL_M's minimums, as `$CREPRC`
    raises a quota below them. The tests and documents that show a
    login's working set updated.
-9. **A second volume with a mounted label**, refused as VMS refuses it.
-10. **NULs before a prompt**: three before a recalled prompt, CR LF and
-    eight before `DBG> `. The oracles that mask them unmasked.
-11. **The MACRO fixtures probe**, `testdata/mar211`: about ten small
-    sources, each asking one rule of the survey's list; the procedure
-    that assembles them and writes each object's ANALYZE/OBJECT report.
-    Written, run by the author, held by an oracle in `internal/asm`,
-    govax fixed where it differs.
-12. **The services probe**, `testdata/svc211`: one MACRO program of
-    numbered cases and a procedure around it, asking the survey's
-    services list. Written, run by the author, held by a multitest
-    oracle, govax fixed where it differs.
-13. **Review.** What the two probes settled, what they left, and whether
-    the three later probes go ahead (Question 5).
-14. **The DCL probe**, `testdata/dcl211` (held until subtask 13).
-15. **The files probe**, `testdata/fil211` (held until subtask 13).
-16. **The terminal bytes probe**, `testdata/tty211` (held until subtask
-    13).
-17. **The close-out**: DEVIATIONS.md's figures, Question 4's two parts if
-    accepted, PLAN.md's summary, CLAUDE.md, and the documents that the
-    fixes touched.
+8. **A second volume with a mounted label**, refused as VMS refuses it.
+9. **NULs before a prompt**: three before a recalled prompt, CR LF and
+   eight before `DBG> `. The oracles that mask them unmasked.
+10. **The MACRO fixtures probe written**, `testdata/mar211`: about ten
+    small sources, each asking one rule of the survey's list; the
+    procedure that assembles them and writes each object's
+    ANALYZE/OBJECT report.
+11. **The services probe written**, `testdata/svc211`: one MACRO program
+    of numbered cases and a procedure around it, asking the survey's
+    services list.
+12. **The DCL probe written**, `testdata/dcl211`: the survey's DCL list,
+    DISALLOW's segment (Decision 10), and whatever subtasks 2 to 9 left
+    for it. **The phase stops here for the author's three runs.**
+13. **The MACRO fixtures' answers**: an oracle in `internal/asm`, govax
+    fixed where it differs.
+14. **The services probe's answers**: a multitest oracle, govax fixed
+    where it differs.
+15. **The DCL probe's answers**: an oracle, govax fixed where it
+    differs, and DISALLOW's refusal as VMS words it, `%DCL-W-CONFLICT`
+    with its segment and `CLI$_CONFLICT`'s status, for every DISALLOW in
+    the grammars. Tests, USERS-GUIDE.md, and help updated.
+16. **Review.** What the three probes settled, what they left, and
+    whether the files and terminal probes go ahead.
+17. **The files probe**, `testdata/fil211` (held until subtask 16).
+18. **The terminal bytes probe**, `testdata/tty211` (held until subtask
+    16).
+19. **DEVIATIONS.md restructured** (Decision 11): the outline first, in
+    this doc; then the rewrite, checked mechanically (every bullet of
+    the old file is in the new one or in DEVIATIONS-RESOLVED.md).
+20. **The close-out**: DEVIATIONS.md's figures, PLAN.md's summary,
+    CLAUDE.md, and the documents that the fixes touched.
 
 ## Tests
 
@@ -265,16 +288,18 @@ FLAKY-TESTS.md.
 
 To be filled in as subtasks finish. Expected: DEVIATIONS.md and
 DEVIATIONS-RESOLVED.md in every subtask; USERS-GUIDE.md and the help
-library for subtasks 4 to 9; VAX-VMS-INTERNALS.md for subtask 3, if it
-describes an exception's new PSL, and for subtask 8.
+library for subtasks 4 to 8 and 15; VAX-VMS-INTERNALS.md for subtask 3,
+if it describes an exception's new PSL, and for subtask 7.
 
 ## Progress log
 
 - **2026-12-28.** The phase planned. DEVIATIONS.md read whole (4,864
   lines, 140 entries) and the stale candidates checked against the code;
   this doc written, with the four candidate phases added to PLAN.md.
+  The author answered the five questions the same day; the subtasks
+  were renumbered for the answers (the DCL probe before DISALLOW, the
+  restructuring of DEVIATIONS.md a subtask of its own).
 
 ## Where things stand
 
-- Planned; no subtask started. The author's answers to the five
-  questions come first.
+- Planned and answered; no subtask finished.

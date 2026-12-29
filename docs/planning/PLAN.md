@@ -3883,8 +3883,8 @@ each on a test's evidence; small fixes where a probe's record or a
 manual already has VMS's answer; and probes that one console session at
 the simh VAX can run. Its doc,
 [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md),
-has the survey, the decisions, the questions for the author, and the
-seventeen subtasks. The four items that the reading found too large for
+has the survey, the decisions, the author's answers, and the twenty
+subtasks. The four items that the reading found too large for
 a subtask are the first four candidate phases below.
 
 ## Candidate phases

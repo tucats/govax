@@ -398,7 +398,8 @@ already on record, the lexical functions read against the DCL
 Dictionary, and probes at the simh VAX, `testdata/mar211` and
 `testdata/svc211` first) was planned 2026-12-28; its doc is
 `docs/planning/PHASE-211 - deviations round.md`, with the survey, the
-decisions, the questions for the author, and seventeen subtasks.
+decisions, the author's answers, and twenty subtasks; run subtask to
+subtask, stopping at the probes' runs.
 PLAN.md's candidate phases (Go commands on an image's footing, the node
 in device names, process quotas charged, a debugger round, origin marks,
 CHECKSUM, foreign mounts, `$INIT_VOL`, security auditing, VMS's virtual
