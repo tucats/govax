@@ -275,15 +275,142 @@ Decisions that follow from the answers:
     the grammars. Tests, USERS-GUIDE.md, and help updated.
     (done 2026-12-28)
 16. **Review.** What the three probes settled, what they left, and
-    whether the files and terminal probes go ahead.
+    whether the files and terminal probes go ahead. (done 2026-12-28:
+    "The review" below; they go ahead, with two more, and subtasks 17a,
+    18a, and 18b are added)
 17. **The files probe**, `testdata/fil211` (held until subtask 16).
+    17a. **The DCL probe's second round**, `testdata/dcl211b`: what the
+    first left unconfirmed that one console can ask.
 18. **The terminal bytes probe**, `testdata/tty211` (held until subtask
     16).
+    18a. **The printing probe**, `testdata/prt211`: trailer pages on
+    forms of several widths. The phase stops here for the author's runs
+    of the four probes, at one sitting.
+    18b. **The second sitting's answers**: an oracle for each probe,
+    govax fixed where it differs.
 19. **DEVIATIONS.md restructured** (Decision 11): the outline first, in
     this doc; then the rewrite, checked mechanically (every bullet of
     the old file is in the new one or in DEVIATIONS-RESOLVED.md).
 20. **The close-out**: DEVIATIONS.md's figures, PLAN.md's summary,
     CLAUDE.md, and the documents that the fixes touched.
+
+## The review (subtask 16, 2026-12-28)
+
+**What the first sitting settled.** The three probes asked what the
+survey's "Rules that a probe can settle" listed under MACRO fixtures,
+services, and DCL, and every question got an answer.
+
+- `testdata/mar211`: ten fixtures. Seven encodings were confirmed and
+  three differed, all fixed (subtask 13). [Phase 27]'s object encoding
+  entry is resolved and moved.
+- `testdata/svc211`: fifty-nine cases. Thirty-one agreed and seven
+  rules differed, all fixed (subtask 14). The 2026-10-06 entry is
+  resolved and moved.
+- `testdata/dcl211`: seventy-two cases. About half of the groups
+  agreed. The rest are fixed (subtask 15), among them the last line of
+  two older oracles' difference lists (mu151's T04, vol148's M05), and
+  DISALLOW's message for every command.
+
+**What it left.** Three kinds of thing.
+
+- *Differences that are kept, with a reason.* `$GETMSG` of
+  `%X08000004` (one value, no rule). CALL of a plain label, where VMS
+  7.1 and VMS 7.3 differ and govax follows 7.3. The FAB's STV after an
+  open (govax's RMS assigns no channel). F$DEVICE's order.
+- *Work for candidate phases.* The node in a `DISK$` name. The
+  debugger's keypad sequences, EXIT at the Ctrl/Y level of a debugged
+  image, and a session's Ctrl/Y during GO (a debugger round).
+- *Choices that are still unconfirmed*, each small. "Where things
+  stand" lists them by subtask. Most can be asked at one console, and
+  they are the second round of the DCL probe below. A few can't: a
+  group volume of another UIC group (two users), a CHMS with code 1
+  (nothing to see), HW_MODEL's and STS's keywords (no manual names
+  them), `testdata/priv94`'s section (the two probes differ in what the
+  program did first, and svc211's answer stands).
+
+**The second sitting.** The author's answer to the plan's second
+question was that probes can be run on whatever schedule works. So the
+held probes go ahead, and two are added. All four are written before
+any is run, as the first three were, and the phase stops once.
+
+1. **`testdata/fil211`, files** (subtask 17). From the survey's list:
+   - [Phase 117] A Stream_LF file with no carriage control, after COPY
+     alone and after OPEN/APPEND alone: which one gives it carriage
+     return carriage control.
+   - [Phase 137] TYPE of a print file into `@.../OUTPUT=file`, a file
+     for each kind of record control (a line before, a line after, a
+     bare carriage return, a page), and DUMP/RECORDS of the log, so
+     that the rule for the records shows and not only the text.
+   - [Phase 139] A new directory's revision count after each file made,
+     renamed, and deleted in it, and after SET DIRECTORY.
+   - [Phase 113] Where VMS puts a file: 8-block files made one at a
+     time on the probe's own blank disk, each one's first block shown,
+     until some gaps appear. This gathers data. If the rule turns out
+     to be the file system's extent cache, the fix is not this phase's
+     (Decision 8), and the entry gets the finding.
+   - From subtask 13: where MACRO's summary goes when SYS$ERROR and
+     SYS$OUTPUT name different files.
+   - No probe is needed for [Phase 139]'s APPEND/NEW_VERSION: VMS's
+     output file was revised once (sel139's A02 and A03), and govax's
+     is fixed in the subtask.
+2. **`testdata/dcl211b`, DCL's second round** (subtask 17a). What
+   subtask 15 left unconfirmed:
+   - Two private volumes of one label in one job, and MOUNT/SHARE and
+     MOUNT/SYSTEM of a label that a system or a shared volume has,
+     which V04 and V11 meant to ask and didn't, since each began with
+     the volume that the case before had left mounted. A volume marked
+     for dismount (a file open on it), and a second volume of its label.
+   - Which of two qualifiers counts where VMS allows both, each with
+     something there to act on: LIBRARY/INSERT/REPLACE of a module that
+     the library has, SET ENTRY/HOLD/RELEASE of a held job in both
+     orders, BACKUP/LIST/FULL/BRIEF of a save set in both orders, SHOW
+     SYMBOL/LOCAL/GLOBAL and /GLOBAL/LOCAL of a name that is both.
+   - CONFLICT's segment for other shapes of DISALLOW: a qualifier with
+     a negated one, three qualifiers, a qualifier with a parameter, and
+     the same pair in both orders, in the commands whose DISALLOWs
+     govax kept.
+   - A mailbox closed by its writer with no reader: whether CLOSE
+     waits, and what a reader that comes later reads.
+   - REPLY/TERMINAL to the session's own terminal: `$STATUS`.
+   - `@file /NOSUCH`, `@file X /OUTPUT=F`: a qualifier after a blank
+     that isn't `/OUTPUT`, and `/OUTPUT` after a parameter.
+   - A stray ENDSUBROUTINE in a procedure, and L12 again after a
+     command that succeeded, to see which status the search leaves.
+   - F$FILE_ATTRIBUTES of a file on a drive with no volume mounted.
+   - `IF 1 DEFINED1 THEN ...`: what follows an expression that is a
+     defined symbol and not THEN.
+3. **`testdata/tty211`, terminal bytes** (subtask 18). From the
+   survey's list and from subtasks 9 and 14:
+   - [Phase 143] Ctrl/O's `Output on`.
+   - [Phase 177] The bytes of INQUIRE's and READ/PROMPT's prompts, of
+     DCL's continuation prompt, and of a `$QIO` write with no carriage
+     control after a line read; the debugger's prompt written again for
+     a recalled line.
+   - [Phase 26] and subtask 14: the status of a terminal read that
+     `$CANCEL` ends.
+   - [Phase 151] SET PASSWORD: the time limit of its reads, the order
+     of its checks, and the statuses that mu151 lost. This needs an
+     account whose password may be changed, so the probe creates
+     TESTER, logs in as TESTER at the console for these cases, and
+     removes the account at its end.
+   - [Phase 180] The login dialog's unconfirmed rules, at the console's
+     dialog: a username of 33 characters, control keys at `Username:`,
+     DEL at an empty line, Ctrl/Z after DEL, Ctrl/R at `Password:`.
+   - [Survey 6] A REPLY whose text holds control characters, as an
+     operator's terminal receives it. govax replaces them, a security
+     choice (S6-1) that stays whatever VMS does; the case records the
+     difference.
+4. **`testdata/prt211`, printing** (subtask 18a). [Phase 161]'s P63:
+   one job's trailer page on forms of 40, 60, 80, 100, and 132 columns,
+   with a short and a long list of qualifiers, so that the rule that
+   fills the Qualifiers lines can be read from several widths.
+
+**Not asked.** The form feed's carriage return and a vertical tab's
+line feeds ([Phase 178], [Phase 203]): two probes' records fit no rule,
+and the screen is the same. The login dialog's break-in counts and its
+timeouts ([Phase 180]): each needs minutes of waiting or a locked-out
+console. What needs two users logged in at once stays in [Phase 151]'s
+list for a VMS that allows it.
 
 ## Tests
 
@@ -883,9 +1010,11 @@ if it describes an exception's new PSL, and for subtask 7.
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 15 are done, and subtask 5's first half.
-  The three probes have been run and answered (2026-12-28). Subtask 16,
-  the review, is next.
+- Subtasks 1 to 4 and 6 to 16 are done, and subtask 5's first half.
+  The three probes have been run and answered (2026-12-28), and the
+  review ("The review") set the second sitting: four probes, subtasks
+  17, 17a, 18, and 18a, written before any is run. Subtask 17, the
+  files probe, is next.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.
