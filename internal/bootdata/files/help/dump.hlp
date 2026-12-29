@@ -1,19 +1,26 @@
 1 DUMP
 
-   Displays a file on a mounted volume in hexadecimal and as text, as
+   Displays files on a mounted volume in hexadecimal and as text, as
    the VMS DUMP command does.  DUMP displays one block at a time, or,
    with /RECORD, one record at a time.
 
    Format
 
-     DUMP filespec
+     DUMP filespec[,...]
 
 2 Parameter
 
- filespec
+ filespec[,...]
 
-   One file on a mounted volume, with no wildcards.  If you omit the
-   version, DUMP uses the newest version.
+   One or more files on a mounted volume.  A file specification can
+   contain the asterisk (*) and percent sign (%) wildcard characters.
+   If you omit the version, DUMP uses the newest version.
+
+   In a list, a file specification takes the device, directory, name,
+   and type that it omits from the one before it.  DUMP displays each
+   file in turn, each starting a new page with its own heading.  If
+   DUMP can't open one of the files, it displays a message and goes on
+   to the next.
 
 2 Description
 
@@ -77,7 +84,9 @@
 
    Writes the dump to a file instead of the terminal.  The file's name
    takes the parts you leave out from the dumped file's name and the type
-   .DMP: DUMP/OUTPUT FOO.DAT writes FOO.DMP.  /NOOUTPUT, or no /OUTPUT,
+   .DMP: DUMP/OUTPUT FOO.DAT writes FOO.DMP.  When DUMP displays
+   several files, the one output file holds every dump, and its name
+   comes from the first file dumped.  /NOOUTPUT, or no /OUTPUT,
    displays the dump on SYS$OUTPUT.  A file that can't be made causes
    %DUMP-E-OPENOUT with the reason.
 

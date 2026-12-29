@@ -1056,7 +1056,7 @@ grammar console
     verb dump
 
         parameter   spec                -
-                    /type=$file               -
+                    /type=$file/list          -
                     /prompt="File"
         qualifier   blocks/nonegatable  -
                     /type=$string/default=ALL

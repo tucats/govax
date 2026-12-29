@@ -1334,7 +1334,7 @@ func (d *Dispatcher) bindGrammar() {
 			width = int(r.Int("WIDTH"))
 		}
 
-		return d.Console.cmd().Dump(r.String("SPEC"), dclcmd.DumpOptions{
+		return d.Console.cmd().DumpList(nonEmpty(r.List("SPEC")), dclcmd.DumpOptions{
 			Records: records, Span: span, Output: output, Width: width,
 			Header:      r.Present("HEADER") && !r.Negated("HEADER"),
 			NoFormatted: r.Present("FORMATTED") && r.Negated("FORMATTED"),

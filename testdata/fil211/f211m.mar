@@ -1,0 +1,8 @@
+	.TITLE	F211M	Phase 211's files probe: a source with one error
+;
+; Phase 211's files probe (testdata/fil211/README.md) asks where MACRO
+; writes an error's lines and its summary when SYS$OUTPUT and SYS$ERROR
+; are different files. This source has one error for it to report.
+;
+	.ERROR	1 ; the error for the summary
+	.END

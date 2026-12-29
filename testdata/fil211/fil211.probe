@@ -1,0 +1,30 @@
+! fil211.probe: Phase 211's files probe (README.md), rules of files
+! that govax chose without a record of VMS's: a Stream_LF file's
+! carriage control after COPY and after OPEN/APPEND, what TYPE writes
+! for each record of a print file when its output is a file, what
+! revises a directory file, where the file system puts each of a run
+! of files, and where MACRO writes an error's summary. "govax probe"
+! sends FIL211.COM, the cases' procedures, and the sources to the
+! probe's directory on the exchange volume, makes a blank disk for
+! DUA2:, and runs fil211.script there.
+!
+!     govax probe testdata/fil211
+PROBE fil211
+    SCRIPT "fil211.script"
+    SEND "fil211.com"
+    SEND "f211p.mar"
+    SEND "f211m.mar"
+    SEND "f211a.com"
+    SEND "f211t.com"
+    SEND "f211r.com"
+    SEND "f211w.com"
+    SEND "f211w.fdl"
+    SEND "f211s1.txt"
+    SEND "f211s2.txt"
+    SEND "f211s3.txt"
+    SEND "f211s4.txt"
+    SEND "f211s5.txt"
+    DISK place BLOCKS 21600
+    CAPTURE "vax/fil211.capture"
+    ACCOUNT SYSTEM
+END PROBE

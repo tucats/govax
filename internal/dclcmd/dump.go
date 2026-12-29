@@ -215,12 +215,82 @@ func dumpOpenFailure(fe *rms.DCLFileError) error {
 // testdata/msg157, O19), its own message, not the shared one.
 const dumpOpenOut = 0x00CD8112
 
-// Dump shows the file spec names, as opts say (see this file's opening
-// comment).
-func (c *Context) Dump(spec string, opts DumpOptions) error {
+// DumpList is DUMP of a list of file specifications: each element's
+// files in turn, an element taking the device, directory, name, and type
+// that the one before it leaves out, as VMS's commands read a list. An
+// element that can't be dumped is told of and the list goes on; the
+// command's status is the last failure's.
+func (c *Context) DumpList(specs []string, opts DumpOptions) error {
 	// A long command gives the machine up now and then (context.go).
 	defer c.yielding()()
 
+	if opts.Width != 0 && opts.Width != 80 && opts.Width != 132 {
+		return vmserrors.NewSegment(vmserrors.CLI_IVVALU, strconv.Itoa(opts.Width))
+	}
+
+	if len(specs) > 1 {
+		specs = c.ContainerSession.ListElements(specs)
+	}
+
+	// /OUTPUT's file takes every file's dump, and is made once the first
+	// file to dump is open; one that can't be is DUMP-E-OPENOUT
+	// (testdata/msg157, O19). The dump is written to it at the end, its
+	// name by default the first file's with the type DMP.
+	var (
+		dump  strings.Builder
+		first string
+		shown error
+	)
+
+	width := c.dumpOutputWidth()
+	messages := c.Out
+
+	if opts.Output != nil {
+		c.Out = &dump
+		width = 132
+
+		defer func() { c.Out = messages }()
+	}
+
+	for i, spec := range specs {
+		err := c.dumpSpec(spec, opts, width, &first)
+		if err == nil {
+			continue
+		}
+
+		if i == len(specs)-1 {
+			shown = err
+
+			break
+		}
+
+		// The message goes where DUMP's messages go, not into /OUTPUT's
+		// file.
+		if !vmserrors.MessageInhibited(err) {
+			fmt.Fprintf(messages, "%%%s\n", err.Error())
+		}
+
+		shown = vmserrors.InhibitMessage(err)
+	}
+
+	if opts.Output != nil && first != "" {
+		if err := c.writeDump(*opts.Output, first, dump.String()); err != nil {
+			return err
+		}
+	}
+
+	return shown
+}
+
+// Dump shows the files spec names, as opts say (see this file's opening
+// comment).
+func (c *Context) Dump(spec string, opts DumpOptions) error {
+	return c.DumpList([]string{spec}, opts)
+}
+
+// dumpSpec dumps the files that one specification names, in the form for
+// width, and leaves the first file's name in first when it is empty.
+func (c *Context) dumpSpec(spec string, opts DumpOptions, width int, first *string) error {
 	// A device with no volume is DUMP's OPENIN over RMS$_DEV (RMS$_DNR),
 	// as a file not found is (testdata/msg157's F08).
 	loc, err := c.ContainerSession.Side(spec, false) // only a volume file is dumped
@@ -245,41 +315,24 @@ func (c *Context) Dump(spec string, opts DumpOptions) error {
 		return dumpOpenFailure(&rms.DCLFileError{Name: cond.Name, Status: cond.Status, STV: cond.STV})
 	}
 
-	file, err := c.ContainerSession.OpenDump(spec)
-	if err != nil {
-		var fe *rms.DCLFileError
-		if errors.As(err, &fe) {
-			return dumpOpenFailure(fe)
+	err = c.ContainerSession.EachDump(spec, func(file *rms.DumpFile) error {
+		if *first == "" {
+			*first = file.Name
 		}
 
+		return c.dumpFile(file, opts, width)
+	})
+
+	var fe *rms.DCLFileError
+	if errors.As(err, &fe) {
+		return dumpOpenFailure(fe)
+	}
+
+	if err != nil {
 		return FileFailure(err, spec)
 	}
 
-	// /OUTPUT's file is made once the file to dump is open; one that
-	// can't be is DUMP-E-OPENOUT (testdata/msg157, O19). The dump is
-	// written to it at the end.
-	if opts.Width != 0 && opts.Width != 80 && opts.Width != 132 {
-		return vmserrors.NewSegment(vmserrors.CLI_IVVALU, strconv.Itoa(opts.Width))
-	}
-
-	if opts.Output != nil {
-		var dump strings.Builder
-
-		saved := c.Out
-		c.Out = &dump
-
-		err := c.dumpFile(file, opts, 132)
-
-		c.Out = saved
-
-		if err != nil {
-			return err
-		}
-
-		return c.writeDump(*opts.Output, file.Name, dump.String())
-	}
-
-	return c.dumpFile(file, opts, c.dumpOutputWidth())
+	return nil
 }
 
 // dumpOutputWidth is the width DUMP's output goes to by default: 80 when

@@ -1,0 +1,97 @@
+	.TITLE	F211P	Phase 211's files probe: a print file with every kind of record control
+	.IDENT	/V1.0/
+;
+; Phase 211's files probe (testdata/fil211/README.md) asks what TYPE
+; writes for each record of a print file. F211P makes the file,
+; F211P.PRN: a VFC file with print carriage control (RAT=PRN) and a
+; fixed control area of two bytes, the first for what comes before the
+; record and the second for what comes after it. Each record's text
+; names its two bytes, so that what TYPE writes can be read beside
+; them:
+;
+;   01 8D   one line feed before, a carriage return after (the usual)
+;   00 8D   nothing before, a carriage return after
+;   01 00   one line feed before, nothing after
+;   02 8D   two line feeds before
+;   8C 8D   a form feed before
+;   01 8C   a form feed after
+;   00 00   nothing before or after
+;   03 8A   three line feeds before, a line feed after
+;
+; A control byte with bit 7 clear is a count of line feeds; one with
+; bit 7 set and bits 6 and 5 clear is the ASCII control character in
+; its low five bits. The program writes one line, F211P status s, the
+; last RMS status.
+;
+	$SSDEF
+	$RMSDEF
+
+	.PSECT	F_DATA,NOEXE,WRT,LONG
+
+PRNFAB:	$FAB	FNM=<F211P.PRN>,FAC=PUT,RFM=VFC,RAT=PRN,FSZ=2,MRS=80
+PRNRAB:	$RAB	FAB=PRNFAB,RHB=CTL
+
+CTL:	.BLKB	2			; the record's control area
+
+; The records: the two control bytes, the text's length, the text. The
+; control bytes are written in decimal, since a circumflex in a macro's
+; argument has a meaning of its own: 141 is ^X8D, 140 ^X8C, 138 ^X8A.
+	.MACRO	REC	BEFORE,AFTER,TEXT
+	.BYTE	BEFORE,AFTER
+	.ASCIC	/TEXT/
+	.ENDM	REC
+
+RECS:	REC	1,141,<01 8D first, the usual control>
+	REC	1,141,<01 8D second>
+	REC	0,141,<00 8D nothing before>
+	REC	1,141,<01 8D after 00 8D>
+	REC	1,0,<01 00 nothing after>
+	REC	1,141,<01 8D after 01 00>
+	REC	2,141,<02 8D two line feeds before>
+	REC	140,141,<8C 8D a form feed before>
+	REC	1,140,<01 8C a form feed after>
+	REC	1,141,<01 8D after 01 8C>
+	REC	0,0,<00 00 no control>
+	REC	0,0,<00 00 again>
+	REC	3,138,<03 8A three before, a line feed after>
+	REC	1,141,<01 8D last>
+	.BYTE	^XFF			; the list's end
+
+OUTBUF:	.BLKB	80			; the status line, as $FAO makes it
+OUTD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.LONG	0
+LINED:	.WORD	0
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+F_STS:	.ASCID	/F211P status !XL/
+
+	.PSECT	F_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	F211P,^M<R2,R3>
+	$CREATE	FAB=PRNFAB
+	BLBC	R0,90$
+	$CONNECT RAB=PRNRAB
+	BLBC	R0,90$
+	MOVAB	RECS,R2			; R2 walks the records
+10$:	CMPB	(R2),#^XFF
+	BEQL	80$
+	MOVW	(R2)+,CTL		; the two control bytes
+	MOVZBL	(R2)+,R3		; the text's length
+	MOVW	R3,PRNRAB+RAB$W_RSZ
+	MOVL	R2,PRNRAB+RAB$L_RBF
+	ADDL2	R3,R2
+	$PUT	RAB=PRNRAB
+	BLBS	R0,10$
+	BRB	90$
+80$:	$CLOSE	FAB=PRNFAB
+90$:	MOVL	R0,R3			; the status to show and to exit with
+	$FAO_S	CTRSTR=F_STS,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=R3
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	MOVL	R3,R0
+	RET
+
+	.END	F211P

@@ -72,6 +72,10 @@ func (c *Context) Append(o AppendOptions) error {
 		outName = c.expandedName(o.Output)
 		outRat  uint8
 		worst   error
+
+		// made says /NEW_VERSION has just made the output, so the open
+		// that follows goes on with one file (rms.DCLAccess.Continued).
+		made bool
 	)
 
 	// A host output is named by its path in double quotes, as it was
@@ -93,7 +97,7 @@ func (c *Context) Append(o AppendOptions) error {
 			return false, appendOpenOut(cond.Name, cond.Status, cond.STV)
 		}
 
-		f, err := c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true})
+		f, err := c.ContainerSession.OpenDCLFile(loc, rms.DCLAccess{Append: true, Continued: made})
 
 		// One another process has open, which an opener to write can't
 		// share, is OPENOUT over RMS$_FLK (testdata/shr155's W1 to W3,
@@ -167,6 +171,8 @@ func (c *Context) Append(o AppendOptions) error {
 					if fromInput {
 						return c.appendCreateFromInput(o, f, &outName)
 					}
+
+					made = true
 
 					return c.appendCreate(o, f, &outName, openExisting)
 				}

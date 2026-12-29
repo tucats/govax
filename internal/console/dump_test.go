@@ -65,7 +65,9 @@ func TestDump(t *testing.T) {
 		t.Errorf("DUMP:\n%s", got)
 	}
 
-	for _, line := range []string{"DUMP NOSUCH.DAT", "DUMP *.DAT", "DUMP/BLOCK=(BOGUS=1) D.DAT", "DUMP/BLOCK=START=X D.DAT"} {
+	// A wildcard that finds a file dumps it (dclcmd's
+	// TestDumpListAndWildcards); one that finds none is a failure.
+	for _, line := range []string{"DUMP NOSUCH.DAT", "DUMP *.NON", "DUMP/BLOCK=(BOGUS=1) D.DAT", "DUMP/BLOCK=START=X D.DAT"} {
 		if err := d.Dispatch(line); err == nil {
 			t.Errorf("%s succeeded", line)
 		}

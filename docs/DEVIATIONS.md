@@ -2678,7 +2678,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     new directory's count after each file made, renamed, and deleted in it.
   - **APPEND/NEW_VERSION's output.** VMS 7.1's was revised once, made and appended to in one
     (round 2's A02, A03); govax makes it by COPY, closes it, and opens it again to append, so
-    its count is 2.
+    its count is 2. *(Resolved in Phase 211, subtask 17: the open that goes on with the file
+    that the command has just made counts no revision, `rms.DCLAccess.Continued`; the count is
+    1, and A02 and A03 are off `TestSel139Round2`'s list of differences.)*
   - Not deviations, listed for the record: SEARCH/STATISTICS isn't done (round 2's H26); round
     2's Y01 differs only because the VAX's directory held round 1's files;
     F$FILE_ATTRIBUTES's VERLIMIT, which govax

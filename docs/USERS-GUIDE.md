@@ -5849,11 +5849,15 @@ everything in it.
 
 ```text
 DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORD[=(...)]] [/HEADER] [/[NO]FORMATTED] [/FILE_HEADER]
-     [/[NO]OUTPUT[=file]] [/WIDTH=n] file-spec
+     [/[NO]OUTPUT[=file]] [/WIDTH=n] file-spec[,...]
 ```
 
 Displays a volume file in hexadecimal and ASCII, one block or one
 record at a time, in the same format as VMS DUMP, in pages of 60 lines.
+A file specification can contain wildcards, and you can give a list of
+them: DUMP displays each file in turn, each starting a new page under
+its own heading. In a list, a specification takes the device,
+directory, name, and type that it omits from the one before it.
 `/WIDTH=80` shows 16 bytes a line, `/WIDTH=132` 32; by default the form
 fits SYS$OUTPUT: 80 columns at a terminal narrower than 132, 132
 otherwise.
@@ -5882,8 +5886,10 @@ Checksum:                                 557
 
 `/OUTPUT` writes the dump to a file instead. The file's name takes the
 parts you leave out from the dumped file's name and the type `.DMP`, in
-the default directory: `DUMP/OUTPUT PROG.EXE` writes `PROG.DMP`. A file
-that can't be made is reported as VMS reports it:
+the default directory: `DUMP/OUTPUT PROG.EXE` writes `PROG.DMP`. When
+DUMP displays several files, the one output file holds every dump, and
+its name comes from the first file dumped. A file that can't be made is
+reported as VMS reports it:
 
 ```text
 $ DUMP/OUTPUT=[.NOSUCHDIR] PROG.EXE

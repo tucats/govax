@@ -1,0 +1,152 @@
+! fil211.script - Phase 211's files probe (README.md): rules of files
+! that govax chose without a record of VMS's, asked of VMS 7.1. "govax
+! probe testdata/fil211" runs it (fil211.probe), in the probe's
+! directory on the exchange volume, logged in as SYSTEM.
+!
+! S00 runs FIL211.COM, which assembles, links, and runs F211P, the
+! program that makes the print file, and defines the symbol ST, SHOW
+! SYMBOL $STATUS.
+!
+! The disk is the run's own, blank, 21600 blocks, put in DUA2: by the
+! connection's DISK_LOAD as an RD51. W01 and W02 initialize it.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+SETUP
+    DISK_LOAD 2 "<$DISK_PLACE>" RD51
+END SETUP
+
+CASE S00 "the starting point: the print file made"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@FIL211" TIMEOUT 300
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+END CASE
+
+! A Stream_LF file with no carriage control.
+CASE A01 "a Stream_LF file's attributes after each command that copies or writes it"
+    DCL "@F211A" TIMEOUT 300
+    DCL "ST"
+END CASE
+CASE A02 "the file that OPEN/APPEND wrote to: its header, its text, and its bytes"
+    DCL "DIRECTORY/FULL F211S2.TXT"
+    DCL "TYPE F211S2.TXT"
+    DCL "DUMP/BLOCK=COUNT:1 F211S2.TXT"
+END CASE
+CASE A03 "COPY's output: its header and its bytes"
+    DCL "DIRECTORY/FULL F211A1.TMP"
+    DCL "TYPE F211A1.TMP"
+    DCL "DUMP/BLOCK=COUNT:1 F211A1.TMP"
+END CASE
+
+! TYPE of a print file.
+CASE T01 "the print file: its header, its bytes, and TYPE of it at the terminal"
+    DCL "DIRECTORY/FULL F211P.PRN"
+    DCL "DUMP F211P.PRN"
+    DCL "TYPE F211P.PRN"
+END CASE
+CASE T02 "TYPE of the print file in a procedure whose output is a file"
+    DCL "@F211T/OUTPUT=F211T2.LOG" TIMEOUT 120
+    DCL "ST"
+    DCL "DIRECTORY/FULL F211T2.LOG"
+    DCL "DUMP F211T2.LOG"
+    DCL "TYPE F211T2.LOG"
+END CASE
+CASE T03 "the same with the procedure's commands shown"
+    DCL "@F211T/OUTPUT=F211T3.LOG VERIFY" TIMEOUT 120
+    DCL "ST"
+    DCL "DUMP F211T3.LOG"
+    DCL "TYPE F211T3.LOG"
+END CASE
+CASE T04 "TYPE/OUTPUT=file of the print file"
+    DCL "TYPE/OUTPUT=F211T4.LIS F211P.PRN"
+    DCL "ST"
+    DCL "DIRECTORY/FULL F211T4.LIS"
+    DCL "DUMP F211T4.LIS"
+END CASE
+CASE T05 "TYPE of the print file with SYS$OUTPUT defined as a file"
+    DCL "DEFINE/USER SYS$OUTPUT F211T5.LIS"
+    DCL "TYPE F211P.PRN"
+    DCL "ST"
+    DCL "DIRECTORY/FULL F211T5.LIS"
+    DCL "DUMP F211T5.LIS"
+END CASE
+
+! Revision counts.
+CASE R01 "what revises a directory file, and a file"
+    DCL "@F211R" TIMEOUT 600
+    DCL "ST"
+END CASE
+CASE R02 "the directory removed"
+    DCL "DELETE [.F211D]*.*;*"
+    DCL "SET FILE/PROTECTION=(OWNER:RWED) F211D.DIR"
+    DCL "DELETE F211D.DIR;1"
+    DCL "ST"
+END CASE
+
+! Where MACRO writes an error's lines and its summary.
+CASE M01 "MACRO with an error, at the terminal"
+    DCL "MACRO/NOOBJECT/LIST=F211M1.LIS F211M" TIMEOUT 120
+    DCL "ST"
+    DCL "MACRO/NOOBJECT/NOLIST F211M" TIMEOUT 120
+    DCL "ST"
+END CASE
+CASE M02 "MACRO with an error, SYS$OUTPUT a file"
+    DCL "DEFINE/USER SYS$OUTPUT F211M2.OUT"
+    DCL "MACRO/NOOBJECT/LIST=F211M2.LIS F211M" TIMEOUT 120
+    DCL "ST"
+    DCL "TYPE F211M2.OUT"
+    DCL "DEFINE/USER SYS$OUTPUT F211M2N.OUT"
+    DCL "MACRO/NOOBJECT/NOLIST F211M" TIMEOUT 120
+    DCL "ST"
+    DCL "TYPE F211M2N.OUT"
+END CASE
+CASE M03 "MACRO with an error, SYS$ERROR a file"
+    DCL "DEFINE/USER SYS$ERROR F211M3.ERR"
+    DCL "MACRO/NOOBJECT/LIST=F211M3.LIS F211M" TIMEOUT 120
+    DCL "ST"
+    DCL "TYPE F211M3.ERR"
+    DCL "DEFINE/USER SYS$ERROR F211M3N.ERR"
+    DCL "MACRO/NOOBJECT/NOLIST F211M" TIMEOUT 120
+    DCL "ST"
+    DCL "TYPE F211M3N.ERR"
+END CASE
+CASE M04 "MACRO with an error, SYS$OUTPUT and SYS$ERROR two files"
+    DCL "DEFINE/USER SYS$OUTPUT F211M4.OUT"
+    DCL "DEFINE/USER SYS$ERROR F211M4.ERR"
+    DCL "MACRO/NOOBJECT/LIST=F211M4.LIS F211M" TIMEOUT 120
+    DCL "ST"
+    DCL "TYPE F211M4.OUT"
+    DCL "TYPE F211M4.ERR"
+END CASE
+
+! Where the file system puts a file. Each run makes 400 files of 8
+! blocks: about ten minutes of the VAX's time for the two.
+CASE W01 "400 files of 8 blocks, the index file growing a block at a time"
+    DCL "@F211W ""/HEADERS=16/EXTENSION=1/MAXIMUM_FILES=8000"" 400" TIMEOUT 1800
+    DCL "ST"
+END CASE
+CASE W02 "400 files of 8 blocks, the index file's headers made beforehand"
+    DCL "@F211W ""/HEADERS=1000/MAXIMUM_FILES=8000"" 400" TIMEOUT 1800
+    DCL "ST"
+END CASE
+
+CASE Z99 "the end: the session goes on, the disk unloaded"
+    DCL "SHOW DEFAULT"
+    DCL "SHOW TIME"
+    DCL "SHOW DEVICE DUA2:"
+    DISK_UNLOAD 2
+END CASE

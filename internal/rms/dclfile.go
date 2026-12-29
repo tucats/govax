@@ -81,6 +81,14 @@ type DCLAccess struct {
 	// Locks are where an indexed file's records are locked as READ reads
 	// them (dclkeyed.go); none without a Manager.
 	Locks DCLLocks
+
+	// Continued says the open goes on with a file that the same command
+	// has just made: APPEND/NEW_VERSION's output, which is made from the
+	// first input and then appended to. The making and the writes are
+	// one revision, as they are on VMS, where the file stays open
+	// between them (VMS 7.1's count was 1, testdata/sel139's A02 and
+	// A03), so the close counts no revision of its own.
+	Continued bool
 }
 
 // recordAttributes are the record attributes of a file the open makes
@@ -286,7 +294,7 @@ func (s *Session) OpenDCLFile(loc FileLocation, a DCLAccess) (*DCLFile, error) {
 	// counted each such OPEN of an indexed file (testdata/idx88's round 4:
 	// D1.IDX's 5 after its $CREATE and four), and a file OPEN makes has
 	// revision 1 (VMS 7.3, testdata/dcl50's F1), which the volume gives it.
-	handle.reviseAtClose = !a.creates() && fac&facPut != 0
+	handle.reviseAtClose = !a.creates() && !a.Continued && fac&facPut != 0
 
 	if sts := f.arm(fac, a.Append); sts != 0 {
 		_ = f.Close()

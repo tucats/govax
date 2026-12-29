@@ -131,10 +131,6 @@ var sel139cKnown = map[string]string{
 	"G01": "directory revisions", "G02": "directory revisions", "G03": "directory revisions",
 	"G04": "directory revisions", "G05": "directory revisions", "G06": "directory revisions",
 	"G07": "directory revisions",
-	// APPEND/NEW_VERSION's output: VMS 7.1 revised it once, made and
-	// appended to; govax makes it by COPY and opens it again
-	// (DEVIATIONS.md).
-	"A02": "APPEND/NEW_VERSION's revision", "A03": "APPEND/NEW_VERSION's revision",
 	// SEARCH/STATISTICS isn't done.
 	"H26": "SEARCH/STATISTICS",
 	// [SEL139C] held round 1's files on the VAX, so its first DELETE

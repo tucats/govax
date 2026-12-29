@@ -279,6 +279,8 @@ Decisions that follow from the answers:
     "The review" below; they go ahead, with two more, and subtasks 17a,
     18a, and 18b are added)
 17. **The files probe**, `testdata/fil211` (held until subtask 16).
+    (done 2026-12-28: written and run at govax; the VAX's run is the
+    second sitting's)
     17a. **The DCL probe's second round**, `testdata/dcl211b`: what the
     first left unconfirmed that one console can ask.
 18. **The terminal bytes probe**, `testdata/tty211` (held until subtask
@@ -1008,13 +1010,45 @@ if it describes an exception's new PSL, and for subtask 7.
     mailbox's close, the label rules), and the help for the same
     commands and for F$CONTEXT, F$DEVICE, and F$MESSAGE.
 
+- **2026-12-28, subtask 17: the files probe.** `testdata/fil211`,
+  eighteen cases (its README has the table): a Stream_LF file's
+  attributes after each command that copies or writes it (A), TYPE of a
+  print file at the terminal, into a procedure's log, and into a file
+  (T), what revises a directory file and a file (R), MACRO's lines with
+  SYS$OUTPUT and SYS$ERROR files (M), and where four hundred 8-block
+  files go on a blank volume, with the index file growing and not (W).
+  The disk is the run's own, 21600 blocks, in DUA2:.
+  - **F211P**, a MACRO program, makes the print file: fourteen VFC
+    records, one for each pair of control bytes asked about.
+  - **The oracle** is `TestFil211Oracle`, over a helper that the second
+    sitting's four probes share (`probe211_test.go`): the probe run at
+    a single-user govax, each case compared with VMS's when the capture
+    is here, and until then a check that every case runs.
+    `GOVAX_PROBE211_CAPTURE=DIR` keeps govax's capture.
+  - **The dry run found a gap**: govax's DUMP took one file and no
+    wildcards, where the Dictionary gives it a list and wildcards.
+    `dclcmd.DumpList` over `rms.Session.EachDump` dumps each file in
+    turn, an element taking the defaults of the one before it; one that
+    can't be opened is told of and the list goes on; /OUTPUT's one file
+    holds them all (`TestDumpListAndWildcards`). How VMS lays several
+    files out is unconfirmed until W01's run. HELP DUMP and
+    USERS-GUIDE.md's DUMP say so.
+  - **APPEND/NEW_VERSION's revision count**, which the review said
+    needs no probe: the file that the command makes by COPY and opens
+    again to append is at revision 1, as VMS 7.1's was
+    (`rms.DCLAccess.Continued`). DEVIATIONS.md's [Phase 139] bullet is
+    marked, and A02 and A03 are off `TestSel139Round2`'s list.
+  - **What govax answered** is in the README's "govax's dry run". Its
+    MACRO ignores a SYS$OUTPUT or SYS$ERROR that is a file (M02 to
+    M04): PLAN.md's candidate, Go commands on an image's footing.
+
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 16 are done, and subtask 5's first half.
+- Subtasks 1 to 4 and 6 to 17 are done, and subtask 5's first half.
   The three probes have been run and answered (2026-12-28), and the
   review ("The review") set the second sitting: four probes, subtasks
-  17, 17a, 18, and 18a, written before any is run. Subtask 17, the
-  files probe, is next.
+  17, 17a, 18, and 18a, written before any is run. Subtask 17a, the
+  DCL probe's second round, is next.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.
