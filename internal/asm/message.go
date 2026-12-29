@@ -69,12 +69,12 @@ func (a *Assembler) pseudoPrintMACRO(c *cursor) error {
 }
 
 // messageText reads a message directive's optional expression and returns
-// the message: the expression's value in decimal, if it isn't zero, then
-// the comment, as written but for trailing blanks; and the expression's
-// value, nil if there was none.
+// the message: the expression's value in decimal and a blank, if the value
+// isn't zero, then the comment, as written but for trailing blanks; and
+// the expression's value, nil if there was none.
 func (a *Assembler) messageText(c *cursor) (string, *uint32, error) {
 	var (
-		parts []string
+		text  string
 		value *uint32
 	)
 
@@ -94,21 +94,17 @@ func (a *Assembler) messageText(c *cursor) (string, *uint32, error) {
 
 		value = &v
 
+		// A blank follows the value whether or not a comment does: real
+		// MACRO's ".WARN 5" is "Generated WARNING: 5 ", the blank kept
+		// (testdata/mar211's fixture I). The comment keeps its own
+		// leading blank: ".ERROR 27 ; .ERROR with a value" is
+		// "Generated ERROR: 27  .ERROR with a value" (errors.lis).
 		if v != 0 {
-			parts = append(parts, strconv.FormatInt(int64(int32(v)), 10))
+			text = strconv.FormatInt(int64(int32(v)), 10) + " "
 		}
 	}
 
-	// After a value, one blank separates it from the comment, which keeps
-	// its own leading blank: real MACRO's ".ERROR 27 ; .ERROR with a
-	// value" is "Generated ERROR: 27  .ERROR with a value" (errors.lis).
-	comment := strings.TrimRight(a.comment, " \t")
-
-	if comment != "" {
-		parts = append(parts, comment)
-	}
-
-	return strings.Join(parts, " "), value, nil
+	return text + strings.TrimRight(a.comment, " \t"), value, nil
 }
 
 // Messages returns the MACRO dialect's .PRINT messages, in the order

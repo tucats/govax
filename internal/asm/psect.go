@@ -186,6 +186,10 @@ func (a *Assembler) pseudoPsect(c *cursor) error {
 		return err
 	}
 
+	if a.implicitAbs && name == blankPsect && a.listCur != nil {
+		a.listCur.startBlank = true
+	}
+
 	a.implicitAbs = false
 
 	if s := a.findSection(name); s != nil {

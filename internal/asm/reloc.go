@@ -117,6 +117,12 @@ func (t *rexpr) placeholder() uint32 {
 		return ^t.l.placeholder()
 	case rBinary:
 		return applyOp(t.bin, t.l.placeholder(), t.r.placeholder())
+	case rSym:
+		// A local label that was never defined counts as its number
+		// (loseLocals).
+		if t.sym != nil && t.sym.flags&SymLostLocal != 0 {
+			return t.sym.value
+		}
 	}
 
 	return 0
@@ -577,7 +583,7 @@ func (a *Assembler) externals() []string {
 	var out []string
 
 	for name, s := range a.symbols.byName {
-		if s.flags&SymExternal != 0 {
+		if s.flags&SymExternal != 0 && s.flags&SymLostLocal == 0 {
 			out = append(out, name)
 		}
 	}

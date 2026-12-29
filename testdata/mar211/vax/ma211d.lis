@@ -1,0 +1,76 @@
+MA211D                          the location counter set backward        28-DEC-2026 20:30:07  VAX MACRO V5.4-3            Page   1
+V1.0                                                                     28-DEC-2026 20:29:38  DUA1:[MAR211]MA211D.MAR;1         (1)
+
+                                     0000     1 	.TITLE	MA211D	the location counter set backward
+                                     0000     2 	.IDENT	/V1.0/
+                                     0000     3 
+                                     0000     4 ; Phase 211's MACRO fixtures (README.md), fixture D: the location
+                                     0000     5 ; counter assigned a value below its present one. Setting it forward is
+                                     0000     6 ; on record (TIR$C_CTL_AUGRB with a positive count). Is backward the
+                                     0000     7 ; same command with a negative count, or a command that sets the
+                                     0000     8 ; relocation base (TIR$C_CTL_SETRB)? The data after each assignment
+                                     0000     9 ; shows where the next bytes went.
+                                     0000    10 
+                                 00000000    11 	.PSECT	DATA, WRT, NOEXE, LONG
+44444444 33333333 22222222 11111111  0000    12 D1:	.LONG	^X11111111, ^X22222222, ^X33333333, ^X44444444
+                           00000008  0010    13 	. = . - 8			; backward 8 bytes
+                           AAAAAAAA  0008    14 	.LONG	^XAAAAAAAA		; over the third longword
+                           00000010  000C    15 	. = . + 4			; forward 4: on record
+                           55555555  0010    16 	.LONG	^X55555555
+                           00000000  0014    17 	. = D1				; backward to a label
+                                 BB  0000    18 	.BYTE	^XBB			; over the first byte
+                           00000018  0001    19 	. = D1 + 24			; forward past the end
+                           66666666  0018    20 	.LONG	^X66666666
+                           00000018  001C    21 	. = . - 4			; backward over what was just stored
+                               CCCC  0018    22 	.WORD	^XCCCC
+                                     001A    23 
+                                     001A    24 	.END
+MA211D                          the location counter set backward        28-DEC-2026 20:30:07  VAX MACRO V5.4-3            Page   2
+Symbol table                                                             28-DEC-2026 20:29:38  DUA1:[MAR211]MA211D.MAR;1         (1)
+
+D1               00000000 R     01      
+
+                                                +----------------+
+                                                ! Psect synopsis !
+                                                +----------------+
+
+PSECT name                      Allocation          PSECT No.  Attributes     
+----------                      ----------          ---------  ----------     
+.  ABS  .                       00000000  (    0.)  00 (  0.)  NOPIC   USR   CON   ABS   LCL NOSHR NOEXE NORD  NOWRT NOVEC BYTE  
+DATA                            0000001C  (   28.)  01 (  1.)  NOPIC   USR   CON   REL   LCL NOSHR NOEXE   RD    WRT NOVEC LONG  
+
+                                             +------------------------+
+                                             ! Performance indicators !
+                                             +------------------------+
+
+Phase                    Page faults    CPU Time       Elapsed Time   
+-----                    -----------    --------       ------------   
+Initialization                  276     00:00:00.00    00:00:00.00
+Command processing              884     00:00:00.01    00:00:00.01
+Pass 1                          217     00:00:00.00    00:00:00.00
+Symbol table sort                 0     00:00:00.00    00:00:00.00
+Pass 2                           25     00:00:00.00    00:00:00.00
+Symbol table output               0     00:00:00.00    00:00:00.00
+Psect synopsis output             2     00:00:00.00    00:00:00.00
+Cross-reference output            0     00:00:00.00    00:00:00.00
+Assembler run totals           1426     00:00:00.01    00:00:00.01
+
+The working set limit was 761 pages.
+312 bytes (1 page) of virtual memory were used to buffer the intermediate code.
+There were 10 pages of symbol table space allocated to hold 1 non-local and 0 local symbols.
+24 source lines were read in Pass 1, producing 10 object records in Pass 2.
+0 pages of virtual memory were used to define 0 macros.
+
+                                            +--------------------------+
+                                            ! Macro library statistics !
+                                            +--------------------------+
+
+Macro library name                           Macros defined      
+------------------                           --------------      
+SYS$COMMON:[SYSLIB]STARLET.MLB;1                        0        
+
+0 GETS were required to define 0 macros.
+
+There were no errors, warnings or information messages.
+
+MACRO/LIST=DUA1:[MAR211]MA211D.LIS/OBJECT=DUA1:[MAR211]MA211D.OBJ DUA1:[MAR211]MA211D.MAR

@@ -151,7 +151,12 @@ func (a *Assembler) Object(opts ObjectOptions) (*obj.Module, error) {
 		b.SetTransfer(psect, a.entryAddr, false)
 	}
 
-	if traceback {
+	// Real MACRO writes nothing for an absolute psect but symbol values,
+	// and that holds for the end of the module too: when assembly ends
+	// in a named absolute psect, the object has no closing traceback
+	// record, neither the psects' records nor the module end
+	// (testdata/mar211's fixture F).
+	if traceback && !e.endsInAbsolutePsect() {
 		if err := a.traceback(b); err != nil {
 			return nil, err
 		}
@@ -170,6 +175,13 @@ func (a *Assembler) Object(opts ObjectOptions) (*obj.Module, error) {
 	}
 
 	return m, err
+}
+
+// endsInAbsolutePsect reports whether the last .PSECT directive of the
+// module named an absolute psect other than .  ABS  ., so that assembly
+// ended there.
+func (e *emitter) endsInAbsolutePsect() bool {
+	return e.sect != nil && !e.sect.relocatable && e.sect.index != 0
 }
 
 // traceback adds the traceback records real MACRO writes at the end of a
@@ -260,6 +272,10 @@ func (a *Assembler) globalSymbols(b *obj.Builder) {
 		}
 
 		switch {
+		// A local label never defined has no symbol record: only the
+		// commands that use it name it (lostLocalName).
+		case s.flags&SymLostLocal != 0:
+
 		case s.flags&SymExternal != 0:
 			b.AddSymbol(obj.Symbol{Type: obj.GSDSymbol, Flags: flags | obj.SymREL, Name: name})
 
@@ -304,6 +320,9 @@ type emitter struct {
 	// absStart is set while the location in .  ABS  ., where assembly
 	// starts, is still to be set (see flushAbsStart).
 	absStart bool
+	// started is set once the location has been set for the first
+	// time, at the start of assembly or after it.
+	started bool
 	// rows are the line-number table's rows (debug.go), nextRow the
 	// first whose code isn't written yet, and lines packs the table, or
 	// is nil for none.
@@ -392,10 +411,38 @@ func (e *emitter) flushAbsStart(skip bool) {
 	}
 
 	e.absStart = false
+	e.started = true
 
 	if !skip {
 		e.b.Emit(stackPsect(0, 0, false), obj.Command{Op: opSetRelocBase})
 	}
+}
+
+// blankStart handles a .PSECT directive with no name that comes before
+// anything else has set the location. Real MACRO defines . BLANK . and
+// then sets the location in it twice, where a named .PSECT first has the
+// location set in .  ABS  . and then in the named psect
+// (testdata/mar211's fixture E). It is as if the start of assembly set
+// the location in the psect where code would go, which has no number
+// until it is defined: psect 0 before that, and . BLANK .'s own after.
+// It reports whether ev was such a directive; the switch itself then
+// sets the location a second time.
+func (e *emitter) blankStart(ev outEvent) (bool, error) {
+	if ev.kind != evSwitch || ev.implicit || !e.absStart || e.started || ev.sect.name != blankPsect {
+		return false, nil
+	}
+
+	if !e.defined[ev.sect] {
+		if err := e.definePsect(ev.sect); err != nil {
+			return false, err
+		}
+	}
+
+	e.absStart = false
+	e.started = true
+	e.b.Emit(stackPsect(ev.sect.index, 0, false), obj.Command{Op: opSetRelocBase})
+
+	return true, nil
 }
 
 // Real MACRO writes no TIR commands for an absolute psect, other than
@@ -403,6 +450,10 @@ func (e *emitter) flushAbsStart(skip bool) {
 // its offsets are only symbol values (docs/planning/PHASE-27 - MACRO32
 // objects.md, subtask 11's log).
 func (e *emitter) event(ev outEvent) error {
+	if _, err := e.blankStart(ev); err != nil {
+		return err
+	}
+
 	if ev.kind != evSwitch || e.sect != nil {
 		e.flushAbsStart(ev.kind == evSwitch && ev.implicit)
 	}
@@ -671,7 +722,12 @@ func (e *emitter) stackProgram(t *rexpr) error {
 		e.b.Emit(stackPsect(t.sect.index, t.v, t.dot))
 
 	case rSym:
-		e.b.Emit(obj.Command{Op: opStackGlobal, Name: t.key})
+		name := t.key
+		if s, found := e.a.symbols.find(t.key); found && s.flags&SymLostLocal != 0 {
+			name = lostLocalName(s)
+		}
+
+		e.b.Emit(obj.Command{Op: opStackGlobal, Name: name})
 
 	case rMask:
 		e.b.Emit(obj.Command{Op: opStackEntryMask, Name: t.key})

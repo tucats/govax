@@ -1,0 +1,79 @@
+MA211B                          constants inside an expression left to t 28-DEC-2026 20:30:06  VAX MACRO V5.4-3            Page   1
+V1.0                                                                     28-DEC-2026 20:29:38  DUA1:[MAR211]MA211B.MAR;1         (1)
+
+                                     0000     1 	.TITLE	MA211B	constants inside an expression left to the linker
+                                     0000     2 	.IDENT	/V1.0/
+                                     0000     3 
+                                     0000     4 ; Phase 211's MACRO fixtures (README.md), fixture B: an expression that
+                                     0000     5 ; the linker must finish, because it has an external symbol, and that
+                                     0000     6 ; has an operation on two constants inside it. Does MACRO work the
+                                     0000     7 ; constants out first and store one value (6), or does it leave the
+                                     0000     8 ; operation to the linker too (2, 3, multiply)? The unary minus of
+                                     0000     9 ; EXT1+<-4> is on record. Assemble only: EXT1 is defined nowhere.
+                                     0000    10 
+                                 00000000    11 	.PSECT	DATA, WRT, NOEXE, LONG
+                           00000006' 0000    12 B1:	.LONG	EXT1+<2*3>		; the question
+                           FFFFFFFC' 0004    13 B2:	.LONG	EXT1+<-4>		; on record: the unary minus
+                           00000005' 0008    14 B3:	.LONG	EXT1+<2+3>		; a sum of constants
+                           00000006' 000C    15 B4:	.LONG	<2*3>+EXT1		; the constants first
+                           00000006' 0010    16 B5:	.LONG	EXT1+2*3		; no brackets: left to right, <EXT1+2>*3
+                           00000004' 0014    17 B6:	.LONG	EXT1+<<10/2>-1>		; brackets inside brackets
+                           0000000F' 0018    18 B7:	.LONG	EXT1+<^XFF&^X0F>	; a mask of constants
+                                     001C    19 
+                                     001C    20 	.END
+MA211B                          constants inside an expression left to t 28-DEC-2026 20:30:06  VAX MACRO V5.4-3            Page   2
+Symbol table                                                             28-DEC-2026 20:29:38  DUA1:[MAR211]MA211B.MAR;1         (1)
+
+B1               00000000 R     01      
+B2               00000004 R     01      
+B3               00000008 R     01      
+B4               0000000C R     01      
+B5               00000010 R     01      
+B6               00000014 R     01      
+B7               00000018 R     01      
+EXT1             ********   X   01      
+
+                                                +----------------+
+                                                ! Psect synopsis !
+                                                +----------------+
+
+PSECT name                      Allocation          PSECT No.  Attributes     
+----------                      ----------          ---------  ----------     
+.  ABS  .                       00000000  (    0.)  00 (  0.)  NOPIC   USR   CON   ABS   LCL NOSHR NOEXE NORD  NOWRT NOVEC BYTE  
+DATA                            0000001C  (   28.)  01 (  1.)  NOPIC   USR   CON   REL   LCL NOSHR NOEXE   RD    WRT NOVEC LONG  
+
+                                             +------------------------+
+                                             ! Performance indicators !
+                                             +------------------------+
+
+Phase                    Page faults    CPU Time       Elapsed Time   
+-----                    -----------    --------       ------------   
+Initialization                  283     00:00:00.00    00:00:00.01
+Command processing              906     00:00:00.00    00:00:00.00
+Pass 1                          212     00:00:00.00    00:00:00.01
+Symbol table sort                 0     00:00:00.00    00:00:00.00
+Pass 2                           28     00:00:00.00    00:00:00.00
+Symbol table output               1     00:00:00.00    00:00:00.00
+Psect synopsis output             2     00:00:00.00    00:00:00.00
+Cross-reference output            0     00:00:00.00    00:00:00.00
+Assembler run totals           1452     00:00:00.00    00:00:00.02
+
+The working set limit was 611 pages.
+380 bytes (1 page) of virtual memory were used to buffer the intermediate code.
+There were 10 pages of symbol table space allocated to hold 8 non-local and 0 local symbols.
+20 source lines were read in Pass 1, producing 11 object records in Pass 2.
+0 pages of virtual memory were used to define 0 macros.
+
+                                            +--------------------------+
+                                            ! Macro library statistics !
+                                            +--------------------------+
+
+Macro library name                           Macros defined      
+------------------                           --------------      
+SYS$COMMON:[SYSLIB]STARLET.MLB;1                        0        
+
+0 GETS were required to define 0 macros.
+
+There were no errors, warnings or information messages.
+
+MACRO/LIST=DUA1:[MAR211]MA211B.LIS/OBJECT=DUA1:[MAR211]MA211B.OBJ DUA1:[MAR211]MA211B.MAR

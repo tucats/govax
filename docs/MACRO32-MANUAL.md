@@ -229,8 +229,10 @@ FIX1              00000008'010E0000' 0000    .1 MSG:    .ASCID  /Hello, VAX!/
 MACRO reports every error in the source, and names each undefined
 symbol. As with VMS MACRO, each line with an error is displayed as the
 listing shows it, followed by its messages. A `!` at the end of a
-message stands under the column where the error was found. Without `/LIST`, the summary of
-the listing and the command line follow. `$STATUS` is `%X10000002`
+message stands under the column where the error was found. At the
+terminal, the summary of the listing and the command line follow. When
+the output goes to a file instead, as with `@PROC/OUTPUT=file`, they
+follow only when there is no listing to hold them. `$STATUS` is `%X10000002`
 after errors and `%X10000000` after warnings alone; the messages above
 are the only ones displayed. The object module is still written, and
 its end record indicates that the module contains errors. LINK rejects
@@ -391,10 +393,10 @@ user-defined label or a `.PSECT` again. `.SAVE_PSECT LOCAL_BLOCK` and
 ending the caller's block.
 
 A local label that a block uses but never defines is
-`%MACRO-E-UNDEFSYM`, reported on the statement that ends the block (the
-label, `.PSECT`, `.RESTORE_PSECT`, or `.END`). That statement is still
-assembled, and the next block begins as usual. A local label can't be
-an external reference.
+`%MACRO-E-UNDEFSYM`, reported on each line that uses the label. A label
+that two lines use is two errors. The statement that ends the block is
+still assembled, and the next block begins as usual. A local label
+can't be an external reference.
 
 Local labels from `30000$` to `65535$` are reserved for the labels that
 the assembler creates for macros (see [Created local
@@ -705,7 +707,7 @@ Conditional blocks can be nested. `.IIF` is a one-line conditional:
 
 | Directive | Meaning |
 | --- | --- |
-| `.ERROR [expression] ; text` | Reports an error, `%MACRO-E-GENERR, Generated ERROR:` and the text of the comment. The assembly counts it as an error. |
+| `.ERROR [expression] ; text` | Reports an error, `%MACRO-E-GENERR, Generated ERROR:` and the text of the comment. An expression that isn't zero is shown before the text, in decimal. The assembly counts it as an error. |
 | `.WARN [expression] ; text` | Reports a warning, `%MACRO-W-GENWRN, Generated WARNING:` and the text, counted as a warning. |
 | `.PRINT [expression] ; text` | Displays the expression's value and the text, without counting it as an error or a warning. |
 

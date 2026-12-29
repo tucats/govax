@@ -468,11 +468,21 @@ func (c *Context) Macro(opts MacroOptions) (err error) {
 	c.yieldPoint()
 
 	// The lines with errors and warnings, with their messages, and the
-	// .PRINT messages are shown in the order of their lines, then without
-	// a listing the summary and the command line, as VMS's MACRO shows them
-	// (asm.TerminalReport; testdata/msg157's K06, testdata/err113's MAC113A
-	// and MAC113B).
-	for _, line := range a.TerminalReport(opts.CommandLine, !opts.List) {
+	// .PRINT messages are shown in the order of their lines, then the
+	// summary and the command line, as VMS's MACRO shows them
+	// (asm.TerminalReport). VMS's summary reached the terminal with a
+	// listing and without one (testdata/mar211's G and I, testdata/msg157's
+	// K06), but not the file that a procedure's /OUTPUT named when there
+	// was a listing (testdata/err113's MAC113A and MAC113B): it goes to
+	// the terminal, and elsewhere only when no listing holds it. (Whether
+	// that is SYS$ERROR's doing isn't confirmed; nothing here tells
+	// SYS$ERROR from SYS$OUTPUT.)
+	summary := !opts.List
+	if io := c.CommandIO; io != nil && io.OutputIsTerminal != nil && io.OutputIsTerminal() {
+		summary = true
+	}
+
+	for _, line := range a.TerminalReport(opts.CommandLine, summary) {
 		c.Printf("%s\n", line)
 	}
 

@@ -1,0 +1,91 @@
+MA211G                          local labels that are never defined      28-DEC-2026 20:30:08  VAX MACRO V5.4-3            Page   1
+V1.0                                                                     28-DEC-2026 20:29:38  DUA1:[MAR211]MA211G.MAR;1         (1)
+
+                                     0000     1 	.TITLE	MA211G	local labels that are never defined
+                                     0000     2 	.IDENT	/V1.0/
+                                     0000     3 
+                                     0000     4 ; Phase 211's MACRO fixtures (README.md), fixture G: local labels that
+                                     0000     5 ; a local label block uses and never defines. On which line does MACRO
+                                     0000     6 ; list the error: each line that uses the label, or the line that ends
+                                     0000     7 ; the block? Is a label that is used twice reported once or twice? The
+                                     0000     8 ; listing and the messages at the terminal are the answer. This fixture
+                                     0000     9 ; is meant to assemble with errors.
+                                     0000    10 
+                                 00000000    11 	.PSECT	CODE, NOWRT, EXE, LONG
+                               0000  0000    12 	.ENTRY	FIRST, ^M<>
+                                 11  0002    13 	BRB	10$			; 10$ is never defined in this block
+%MACRO-E-UNDEFSYM, Undefined symbol
+                                 06' 0003       
+                       50   01   D0  0004    14 	MOVL	#1, R0
+                                 11  0007    15 	BRB	20$			; nor 20$
+%MACRO-E-UNDEFSYM, Undefined symbol
+                                 0B' 0008       
+                                 11  0009    16 	BRB	10$			; 10$ a second time
+%MACRO-E-UNDEFSYM, Undefined symbol
+                                 FF' 000A       
+                                 04  000B    17 	RET
+                                 01  000C    18 SECOND:	NOP				; a label ends the block
+                            FE   11  000D    19 30$:	BRB	30$			; defined: no message
+                                 11  000F    20 	BRB	40$			; never defined; a .PSECT ends this block
+%MACRO-E-UNDEFSYM, Undefined symbol
+                                 17' 0010       
+                                 00000000    21 	.PSECT	OTHER, NOWRT, EXE, LONG
+                                 11  0000    22 THIRD:	BRB	50$			; never defined; .END ends this block
+%MACRO-E-UNDEFSYM, Undefined symbol
+                                 30' 0001       
+                                 04  0002    23 	RET
+                                     0003    24 
+                                     0003    25 	.END
+MA211G                          local labels that are never defined      28-DEC-2026 20:30:08  VAX MACRO V5.4-3            Page   2
+Symbol table                                                             28-DEC-2026 20:29:38  DUA1:[MAR211]MA211G.MAR;1         (1)
+
+FIRST            00000000 RG    01      
+SECOND           0000000C R     01      
+THIRD            00000000 R     02      
+
+                                                +----------------+
+                                                ! Psect synopsis !
+                                                +----------------+
+
+PSECT name                      Allocation          PSECT No.  Attributes     
+----------                      ----------          ---------  ----------     
+.  ABS  .                       00000000  (    0.)  00 (  0.)  NOPIC   USR   CON   ABS   LCL NOSHR NOEXE NORD  NOWRT NOVEC BYTE  
+CODE                            00000011  (   17.)  01 (  1.)  NOPIC   USR   CON   REL   LCL NOSHR   EXE   RD  NOWRT NOVEC LONG  
+OTHER                           00000003  (    3.)  02 (  2.)  NOPIC   USR   CON   REL   LCL NOSHR   EXE   RD  NOWRT NOVEC LONG  
+
+                                             +------------------------+
+                                             ! Performance indicators !
+                                             +------------------------+
+
+Phase                    Page faults    CPU Time       Elapsed Time   
+-----                    -----------    --------       ------------   
+Initialization                  266     00:00:00.00    00:00:00.00
+Command processing              896     00:00:00.01    00:00:00.01
+Pass 1                          197     00:00:00.00    00:00:00.00
+Symbol table sort                 0     00:00:00.00    00:00:00.00
+Pass 2                           88     00:00:00.01    00:00:00.01
+Symbol table output               1     00:00:00.00    00:00:00.00
+Psect synopsis output             2     00:00:00.00    00:00:00.00
+Cross-reference output            0     00:00:00.00    00:00:00.00
+Assembler run totals           1471     00:00:00.02    00:00:00.02
+
+The working set limit was 761 pages.
+398 bytes (1 page) of virtual memory were used to buffer the intermediate code.
+There were 10 pages of symbol table space allocated to hold 3 non-local and 5 local symbols.
+25 source lines were read in Pass 1, producing 16 object records in Pass 2.
+0 pages of virtual memory were used to define 0 macros.
+
+                                            +--------------------------+
+                                            ! Macro library statistics !
+                                            +--------------------------+
+
+Macro library name                           Macros defined      
+------------------                           --------------      
+SYS$COMMON:[SYSLIB]STARLET.MLB;1                        0        
+
+0 GETS were required to define 0 macros.
+
+There were 5 errors, 0 warnings and 0 information messages, on lines:
+   13 (1)        15 (1)        16 (1)        20 (1)        22 (1)     
+
+MACRO/LIST=DUA1:[MAR211]MA211G.LIS/OBJECT=DUA1:[MAR211]MA211G.OBJ DUA1:[MAR211]MA211G.MAR

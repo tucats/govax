@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/tucats/govax/internal/symtab"
@@ -65,6 +66,10 @@ const (
 	// may redefine (see pseudoTransfer): the object refers to it by
 	// name, even where the module defines it.
 	SymTransfer
+	// SymLostLocal marks a MACRO-32 local label that its block used and
+	// never defined (see loseLocals). Each use is an error, and the
+	// object refers to the label by a name no module can define.
+	SymLostLocal
 )
 
 // fixupKind says how a pending forward reference's value should be written
@@ -159,6 +164,9 @@ type fixup struct {
 type symbol struct {
 	name  string
 	value uint32
+	// lostBlock is the local label block of a label that was never
+	// defined (SymLostLocal).
+	lostBlock int
 	// sect is the relocatable section a label is in, whose base value is
 	// relative to, or nil for an absolute value (every value, in the
 	// console dialect).
@@ -322,13 +330,16 @@ func (a *Assembler) closeLocalBlock() error {
 	return a.reportLocals(undefined)
 }
 
-// undefinedLocals returns an UNDEFSYM error for each local label
-// referenced in the current block but never defined there, in order of
-// name. Each is reported once: its forward references are dropped, so
-// a later check, and finish, don't see it again (the fields that used
-// it keep the zero stored for them, in an object marked as having
-// errors). A block .SAVE_PSECT LOCAL_BLOCK saved isn't checked, since
-// .RESTORE_PSECT returns to it.
+// undefinedLocals finds each local label referenced in the current block
+// but never defined there, now that the block is ending and no later
+// definition can supply it. A block .SAVE_PSECT LOCAL_BLOCK saved isn't
+// checked, since .RESTORE_PSECT returns to it.
+//
+// In the MACRO dialect each use of such a label is an error on the line
+// that used it (see loseLocals), and what comes back is only what
+// couldn't be reported that way. In the console's dialect it is an
+// UNDEFSYM error for each label, in order of name: the label's forward
+// references are dropped, so a later check doesn't see it again.
 func (a *Assembler) undefinedLocals() []error {
 	if !a.localUsed || a.blockSaved(a.localBlock) {
 		return nil
@@ -336,23 +347,120 @@ func (a *Assembler) undefinedLocals() []error {
 
 	suffix := fmt.Sprintf("@%d", a.localBlock)
 
-	var names []string
+	var keys []string
 
 	for key, s := range a.symbols.byName {
 		if len(s.forward) != 0 && strings.HasSuffix(key, suffix) {
-			names = append(names, strings.TrimSuffix(key, suffix))
-			s.forward = nil
+			keys = append(keys, key)
 		}
 	}
 
-	sort.Strings(names)
+	sort.Strings(keys)
 
-	errs := make([]error, len(names))
-	for i, name := range names {
-		errs[i] = vmserrors.New(vmserrors.GOVAX_UNDEFSYM, name)
+	if a.dialect == DialectMACRO {
+		return a.loseLocals(keys, suffix)
+	}
+
+	errs := make([]error, len(keys))
+
+	for i, key := range keys {
+		a.symbols.byName[key].forward = nil
+		errs[i] = vmserrors.New(vmserrors.GOVAX_UNDEFSYM, strings.TrimSuffix(key, suffix))
 	}
 
 	return errs
+}
+
+// loseLocals reports the local labels keys, which the block that is
+// ending used and never defined, as real MACRO does (testdata/mar211's
+// fixture G). Real MACRO finds each in its second pass, at the line that
+// uses the label: "Undefined symbol" there, once for each use, so a label
+// used on two lines is two errors. The line's field is left to the
+// linker, as an external symbol's is, under a name that only MACRO could
+// write (lostLocalName), and the listing shows the field as if the
+// label's value were its number: BRB 10$ at location 2 is 06', which is
+// 10 less the location after the field.
+//
+// It returns the errors it couldn't put on a line (a use that recorded
+// no place in the source), for the statement that ends the block.
+func (a *Assembler) loseLocals(keys []string, suffix string) []error {
+	var (
+		fixups []*fixup
+		names  = map[*fixup]string{}
+		errs   []error
+	)
+
+	for _, key := range keys {
+		s := a.symbols.byName[key]
+		name := strings.TrimSuffix(key, suffix)
+
+		number, _ := strconv.ParseUint(strings.TrimSuffix(name, "$"), 10, 32)
+
+		s.value = uint32(number)
+		s.lostBlock = a.localBlock
+		s.flags = s.flags&^SymUndefined | SymExternal | SymLostLocal
+
+		for _, f := range s.forward {
+			f.pending--
+
+			if _, seen := names[f]; !seen {
+				names[f] = name
+				fixups = append(fixups, f)
+			}
+		}
+
+		s.forward = nil
+	}
+
+	// In statement order, as the second pass comes to them.
+	sort.SliceStable(fixups, func(i, j int) bool {
+		if fixups[i].stmt != fixups[j].stmt {
+			return fixups[i].stmt < fixups[j].stmt
+		}
+
+		return fixups[i].location < fixups[j].location
+	})
+
+	for _, f := range fixups {
+		err := error(vmserrors.New(vmserrors.GOVAX_UNDEFSYM, names[f]))
+
+		if f.where == nil {
+			errs = append(errs, err)
+		} else {
+			a.errs = append(a.errs, f.where(err))
+
+			if l := f.line; l != nil {
+				l.addNote(listNote{err: err, sect: f.sect, loc: f.location, column: -1})
+			}
+		}
+
+		// A value that waits on another symbol too is finished when
+		// that one is defined, or at the end.
+		if f.pending > 0 {
+			continue
+		}
+
+		if err := a.completeFixup(f); err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return errs
+}
+
+// lostLocalName is the name real MACRO's object gives a local label that
+// was never defined (loseLocals), in the command that stacks its value
+// (STA_GBL): six bytes that aren't text, the number of the label's block
+// as a longword and then the label's number as a word. Real MACRO counts
+// the blocks from 1 (testdata/mar211's fixture G: the block after a
+// .PSECT and an .ENTRY is 3).
+func lostLocalName(s *symbol) string {
+	block := uint32(s.lostBlock) + 1
+
+	return string([]byte{
+		byte(block), byte(block >> 8), byte(block >> 16), byte(block >> 24),
+		byte(s.value), byte(s.value >> 8),
+	})
 }
 
 // reportLocals reports the errors undefinedLocals found on the current

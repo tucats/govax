@@ -1,0 +1,91 @@
+MA211H                          a semicolon inside a macro argument      28-DEC-2026 20:30:09  VAX MACRO V5.4-3            Page   1
+V1.0                                                                     28-DEC-2026 20:29:38  DUA1:[MAR211]MA211H.MAR;1         (1)
+
+                                     0000     1 	.TITLE	MA211H	a semicolon inside a macro argument
+                                     0000     2 	.IDENT	/V1.0/
+                                     0000     3 
+                                     0000     4 ; Phase 211's MACRO fixtures (README.md), fixture H: a macro call whose
+                                     0000     5 ; argument, in angle brackets, has a semicolon in it. Does MACRO take
+                                     0000     6 ; the semicolon as part of the argument, or as the start of a comment,
+                                     0000     7 ; which leaves the bracket open? The macro is this module's own; the
+                                     0000     8 ; listing shows its expansions (.SHOW ME), and the object the bytes of
+                                     0000     9 ; each string.
+                                     0000    10 
+                                     0000    11 	.MACRO	TEXT	STRING
+                                     0000    12 	.ASCII	/STRING/
+                                     0000    13 	.ENDM	TEXT
+                                     0000    14 
+                                     0000    15 	.SHOW	ME
+                                 00000000    16 	.PSECT	DATA, WRT, NOEXE, LONG
+                                     0000    17 H1:	TEXT	<A,B>			; a comma in the brackets: on record
+                           42 2C 41  0000       	.ASCII	/A,B/
+                                     0003       	
+                                     0003    18 H2:	TEXT	<C D>			; a blank in the brackets
+                           44 20 43  0003       	.ASCII	/C D/
+                                     0006       	
+                                     0006    19 H3:	TEXT	<E;F>			; the question
+                           46 3B 45  0006       	.ASCII	/E;F/
+                                     0009       	
+                                     0009    20 H4:	TEXT	^%G;H%			; a delimited argument
+                           48 3B 47  0009       	.ASCII	/G;H/
+                                     000C       	
+                           4A 3B 49  000C    21 H5:	.ASCII	/I;J/			; a semicolon in a string
+                                     000F    22 H6:	TEXT	K			; the comment after a plain argument
+                                 4B  000F       	.ASCII	/K/
+                                     0010       	
+                                     0010    23 
+                                     0010    24 	.END
+MA211H                          a semicolon inside a macro argument      28-DEC-2026 20:30:09  VAX MACRO V5.4-3            Page   2
+Symbol table                                                             28-DEC-2026 20:29:38  DUA1:[MAR211]MA211H.MAR;1         (1)
+
+H1               00000000 R     01      
+H2               00000003 R     01      
+H3               00000006 R     01      
+H4               00000009 R     01      
+H5               0000000C R     01      
+H6               0000000F R     01      
+
+                                                +----------------+
+                                                ! Psect synopsis !
+                                                +----------------+
+
+PSECT name                      Allocation          PSECT No.  Attributes     
+----------                      ----------          ---------  ----------     
+.  ABS  .                       00000000  (    0.)  00 (  0.)  NOPIC   USR   CON   ABS   LCL NOSHR NOEXE NORD  NOWRT NOVEC BYTE  
+DATA                            00000010  (   16.)  01 (  1.)  NOPIC   USR   CON   REL   LCL NOSHR NOEXE   RD    WRT NOVEC LONG  
+
+                                             +------------------------+
+                                             ! Performance indicators !
+                                             +------------------------+
+
+Phase                    Page faults    CPU Time       Elapsed Time   
+-----                    -----------    --------       ------------   
+Initialization                  255     00:00:00.00    00:00:00.00
+Command processing              883     00:00:00.01    00:00:00.01
+Pass 1                          218     00:00:00.00    00:00:00.00
+Symbol table sort                 0     00:00:00.00    00:00:00.00
+Pass 2                           25     00:00:00.00    00:00:00.00
+Symbol table output               0     00:00:00.00    00:00:00.00
+Psect synopsis output             2     00:00:00.00    00:00:00.00
+Cross-reference output            0     00:00:00.00    00:00:00.00
+Assembler run totals           1405     00:00:00.01    00:00:00.01
+
+The working set limit was 761 pages.
+472 bytes (1 page) of virtual memory were used to buffer the intermediate code.
+There were 10 pages of symbol table space allocated to hold 6 non-local and 0 local symbols.
+24 source lines were read in Pass 1, producing 10 object records in Pass 2.
+1 page of virtual memory was used to define 1 macro.
+
+                                            +--------------------------+
+                                            ! Macro library statistics !
+                                            +--------------------------+
+
+Macro library name                           Macros defined      
+------------------                           --------------      
+SYS$COMMON:[SYSLIB]STARLET.MLB;1                        0        
+
+0 GETS were required to define 0 macros.
+
+There were no errors, warnings or information messages.
+
+MACRO/LIST=DUA1:[MAR211]MA211H.LIS/OBJECT=DUA1:[MAR211]MA211H.OBJ DUA1:[MAR211]MA211H.MAR

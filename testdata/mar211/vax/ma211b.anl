@@ -1,0 +1,294 @@
+
+Analyze Object File                          28-DEC-2026 20:30:06.44   Page 1
+DUA1:[MAR211]MA211B.OBJ;1
+ANALYZ V07-04
+
+This is an OpenVMS VAX object file
+
+1.  MODULE HEADER (OBJ$C_HDR_MHD), 51 bytes
+
+	structure level: 0
+	maximum record size: 512
+	module name: "MA211B"
+	module version: "V1.0"
+	creation   date/time: 28-DEC-2026 20:30
+
+
+2.  LANGUAGE PROCESSOR HEADER (OBJ$C_HDR_LNM), 18 bytes
+
+	Textual information:
+	"VAX MACRO V5.4-3"
+
+
+3.  SOURCE FILE HEADER (OBJ$C_HDR_SRC), 91 bytes
+
+	Textual information:
+	"MACRO/LIST=DUA1:[MAR211]MA211B.LIS/OBJECT=DUA1:[MAR211]MA211B.OBJ"
+	" DUA1:[MAR211]MA211B.MAR"
+
+
+4.  TITLE HEADER (OBJ$C_HDR_TTL), 42 bytes
+
+	Textual information:
+	"constants inside an expression left to t"
+
+
+5.  TRACEBACK INFORMATION (OBJ$C_TBT), 16 bytes
+
+	1)  Store Immediate, 14 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 06 00 00 00 00 00 BC 0D|  0000  |.¼......|
+		       42 31 31 32 41 4D|  0008  |MA211B  |
+
+
+6.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 10 bytes
+
+	1)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        0
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		symbol: "EXT1"
+
+
+
+Analyze Object File                          28-DEC-2026 20:30:06.45   Page 2
+DUA1:[MAR211]MA211B.OBJ;1
+ANALYZ V07-04
+
+7.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 19 bytes
+
+	1)  Program Section Definition (GSD$C_PSC)
+		alignment: 1-byte boundary                       <-- psect 0
+		attribute flags:
+			(0)  GPS$V_PIC        0
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        0
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         0
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        0
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 0 (%X'00000000')
+		symbol: ".  ABS  ."
+
+
+8.  TEXT INFORMATION/RELOCATION (OBJ$C_TIR), 5 bytes
+
+	1)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 0
+		value: 0 (%X'00000000')
+
+	2)  TIR$C_CTL_SETRB (80, %X'50')                        stack depth: 0
+
+
+9.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 14 bytes
+
+	1)  Program Section Definition (GSD$C_PSC)
+		alignment: 4-byte boundary                       <-- psect 1
+		attribute flags:
+			(0)  GPS$V_PIC        0
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        1
+			(9)  GPS$V_VEC        0
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 28 (%X'0000001C')
+		symbol: "DATA"
+
+
+
+Analyze Object File                          28-DEC-2026 20:30:06.45   Page 3
+DUA1:[MAR211]MA211B.OBJ;1
+ANALYZ V07-04
+
+10.  TEXT INFORMATION/RELOCATION (OBJ$C_TIR), 97 bytes
+
+	1)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 1
+		value: 0 (%X'00000000')
+
+	2)  TIR$C_CTL_SETRB (80, %X'50')                        stack depth: 0
+
+	3)  TIR$C_STA_GBL (0, %X'00')                           stack depth: 1
+		symbol: "EXT1"
+
+	4)  TIR$C_STA_UB (7, %X'07')                            stack depth: 2
+		unsigned value: 2 (%X'00000002')
+
+	5)  TIR$C_STA_UB (7, %X'07')                            stack depth: 3
+		unsigned value: 3 (%X'00000003')
+
+	6)  TIR$C_OPR_MUL (53, %X'35')                          stack depth: 2
+
+	7)  TIR$C_OPR_ADD (51, %X'33')                          stack depth: 1
+
+	8)  TIR$C_STO_LW (22, %X'16')                           stack depth: 0
+
+	9)  TIR$C_STA_GBL (0, %X'00')                           stack depth: 1
+		symbol: "EXT1"
+
+	10)  TIR$C_STA_UB (7, %X'07')                           stack depth: 2
+		unsigned value: 4 (%X'00000004')
+
+	11)  TIR$C_OPR_NEG (58, %X'3A')
+
+	12)  TIR$C_OPR_ADD (51, %X'33')                         stack depth: 1
+
+	13)  TIR$C_STO_LW (22, %X'16')                          stack depth: 0
+
+	14)  TIR$C_STA_GBL (0, %X'00')                          stack depth: 1
+		symbol: "EXT1"
+
+	15)  TIR$C_STA_UB (7, %X'07')                           stack depth: 2
+		unsigned value: 2 (%X'00000002')
+
+	16)  TIR$C_STA_UB (7, %X'07')                           stack depth: 3
+		unsigned value: 3 (%X'00000003')
+
+	17)  TIR$C_OPR_ADD (51, %X'33')                         stack depth: 2
+
+	18)  TIR$C_OPR_ADD (51, %X'33')                         stack depth: 1
+
+	19)  TIR$C_STO_LW (22, %X'16')                          stack depth: 0
+
+	20)  TIR$C_STA_UB (7, %X'07')                           stack depth: 1
+		unsigned value: 2 (%X'00000002')
+
+
+Analyze Object File                          28-DEC-2026 20:30:06.45   Page 4
+DUA1:[MAR211]MA211B.OBJ;1
+ANALYZ V07-04
+
+	21)  TIR$C_STA_UB (7, %X'07')                           stack depth: 2
+		unsigned value: 3 (%X'00000003')
+
+	22)  TIR$C_OPR_MUL (53, %X'35')                         stack depth: 1
+
+	23)  TIR$C_STA_GBL (0, %X'00')                          stack depth: 2
+		symbol: "EXT1"
+
+	24)  TIR$C_OPR_ADD (51, %X'33')                         stack depth: 1
+
+	25)  TIR$C_STO_LW (22, %X'16')                          stack depth: 0
+
+	26)  TIR$C_STA_GBL (0, %X'00')                          stack depth: 1
+		symbol: "EXT1"
+
+	27)  TIR$C_STA_UB (7, %X'07')                           stack depth: 2
+		unsigned value: 2 (%X'00000002')
+
+	28)  TIR$C_OPR_ADD (51, %X'33')                         stack depth: 1
+
+	29)  TIR$C_STA_UB (7, %X'07')                           stack depth: 2
+		unsigned value: 3 (%X'00000003')
+
+	30)  TIR$C_OPR_MUL (53, %X'35')                         stack depth: 1
+
+	31)  TIR$C_STO_LW (22, %X'16')                          stack depth: 0
+
+	32)  TIR$C_STA_GBL (0, %X'00')                          stack depth: 1
+		symbol: "EXT1"
+
+	33)  TIR$C_STA_UB (7, %X'07')                           stack depth: 2
+		unsigned value: 10 (%X'0000000A')
+
+	34)  TIR$C_STA_UB (7, %X'07')                           stack depth: 3
+		unsigned value: 2 (%X'00000002')
+
+	35)  TIR$C_OPR_DIV (54, %X'36')                         stack depth: 2
+
+	36)  TIR$C_STA_UB (7, %X'07')                           stack depth: 3
+		unsigned value: 1 (%X'00000001')
+
+	37)  TIR$C_OPR_SUB (52, %X'34')                         stack depth: 2
+
+	38)  TIR$C_OPR_ADD (51, %X'33')                         stack depth: 1
+
+	39)  TIR$C_STO_LW (22, %X'16')                          stack depth: 0
+
+	40)  TIR$C_STA_GBL (0, %X'00')                          stack depth: 1
+		symbol: "EXT1"
+
+	41)  TIR$C_STA_UB (7, %X'07')                           stack depth: 2
+		unsigned value: 255 (%X'000000FF')
+
+
+Analyze Object File                          28-DEC-2026 20:30:06.45   Page 5
+DUA1:[MAR211]MA211B.OBJ;1
+ANALYZ V07-04
+
+	42)  TIR$C_STA_UB (7, %X'07')                           stack depth: 3
+		unsigned value: 15 (%X'0000000F')
+
+	43)  TIR$C_OPR_AND (55, %X'37')                         stack depth: 2
+
+	44)  TIR$C_OPR_ADD (51, %X'33')                         stack depth: 1
+
+	45)  TIR$C_STO_LW (22, %X'16')                          stack depth: 0
+
+
+11.  TRACEBACK INFORMATION (OBJ$C_TBT), 21 bytes
+
+	1)  Store Immediate, 3 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		                00 B8 0F|  0000  |.¸.     |
+
+	2)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 1
+		value: 0 (%X'00000000')
+
+	3)  TIR$C_STO_PIDR (27, %X'1B')                         stack depth: 0
+
+	4)  Store Immediate, 11 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 00 00 1C 41 54 41 44 04|  0000  |.DATA...|
+		                BD 01 00|  0008  |..½     |
+
+
+12.  END OF MODULE (OBJ$C_EOM), 2 bytes
+
+	severity: successful (0)
+
+
+
+Analyze Object File                          28-DEC-2026 20:30:06.45   Page 6
+DUA1:[MAR211]MA211B.OBJ;1
+ANALYZ V07-04
+
+SUMMARY STATISTICS:
+
+Record Type	Count	Total Bytes
+
+OBJ$C_HDR	    4	   202
+OBJ$C_GSD	    3	    43
+OBJ$C_TIR	    2	   102
+OBJ$C_EOM	    1	     2
+OBJ$C_DBG	    0	     0
+OBJ$C_TBT	    2	    37
+OBJ$C_LNK	    0	     0
+OBJ$C_EOMW	    0	     0
+
+Totals		   12	   386
+
+
+The analysis uncovered NO errors.
+
+
+ANALYZE/OBJECT/OUTPUT=DUA1:[MAR211]MA211B.ANL DUA1:[MAR211]MA211B.OBJ           

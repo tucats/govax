@@ -64,8 +64,9 @@ func (c *Interpreter) CommandIO() *dclcmd.CommandIO {
 
 			return c.readCommandKey()
 		},
-		KeyReads:        env.KeyReads,
-		InputIsTerminal: env.InputIsTerminal,
+		KeyReads:         env.KeyReads,
+		InputIsTerminal:  env.InputIsTerminal,
+		OutputIsTerminal: env.OutputIsTerminal,
 		TakeCtrlC: func(on bool) {
 			if t := env.Terminal(); t != nil {
 				t.SetCommandCtrlC(on)

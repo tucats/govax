@@ -57,6 +57,10 @@ type listLine struct {
 	loc     uint32
 	endSect *section
 	endLoc  uint32
+	// startBlank says the line is a .PSECT directive with no name that
+	// came before anything had moved assembly from where it starts
+	// (see listSourceLine).
+	startBlank bool
 
 	// stmt is the number of the statement the line assembled (see
 	// Assembler.stmt), or 0 if it assembled none: a blank or comment

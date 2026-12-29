@@ -738,7 +738,12 @@ choices no fixture has confirmed yet.
     unconfirmed: no fixture has one. *(Until 2026-12-16 the statement
     stopped there, so an `.END` left the assembly running and was
     reported missing, the block stayed open, and the label was
-    reported again at the end.)*
+    reported again at the end.)* *(Resolved in Phase 211, subtask 13:
+    real MACRO reports it on each line that uses the label, once for
+    each use (`testdata/mar211`'s fixture G), and so does govax now.
+    The object leaves the field to the linker under a name that isn't
+    text, and the listing shows the field as if the label's value were
+    its number; govax writes both the same way.)*
   - The object's language processor header is `GOVAX MACRO V<build>`,
     and its SRC header is the command line as typed, as real MACRO
     records its own.
@@ -748,26 +753,6 @@ choices no fixture has confirmed yet.
     files have no record attributes, so that's govax's convention, not
     VMS behavior.
 - **Status**: open, by design.
-
-### [Phase 27] Object encoding choices no fixture confirms
-
-- **Where**: `internal/asm/object.go`, `operand.go`, `value.go`.
-- **What**: each follows the confirmed cases by analogy:
-  - A byte displacement-mode field left to the linker is `STO_SB`. The
-    word form, `STO_SW`, is confirmed.
-  - A binary operation on constants within an expression left to the
-    linker isn't folded (`EXT+<2*3>` stacks 2, 3, `OPR_MUL`). Only unary
-    minus is confirmed (`EXT+<-4>`).
-  - A constant whose value is negative (`EXT+^XFFFFFFFC`) is stacked
-    with the signed short forms `STA_SB`/`STA_SW`.
-  - `. =` backward is a negative `CTL_AUGRB`. Forward is confirmed.
-  - The location in `.  ABS  .` is set at the start of assembly unless
-    code, data, or a label before any `.PSECT` moves assembly into
-    `. BLANK .` first, and again on a return there (confirmed in Phase
-    28: `$RMSDEF`'s `.RESTORE`). An unnamed `.PSECT` first, or an
-    absolute psect first, isn't covered by a fixture.
-- **Status**: open. Settle each with a fixture when a program needs it;
-  VMS links either form to the same image.
 
 ### [Phase 28] Macro facility and librarian: what govax leaves out or does differently
 
@@ -783,17 +768,28 @@ choices no fixture has confirmed yet.
   - **A `;` inside `<...>`** in a macro call's arguments still ends the
     statement (preprocessing sees it as a comment), so `<A;B>` is
     `VAX_NOCLOSE`. Whether real MACRO takes the `;` as part of the
-    argument isn't confirmed by a fixture.
+    argument isn't confirmed by a fixture. *(Resolved in Phase 211,
+    subtask 13: real MACRO takes it as part of the argument
+    (`testdata/mar211`'s fixture H), and so did govax by then: the
+    object and the listing match VMS's.)*
   - **`.ERROR` and `.WARN` messages** show the comment as written (a
     leading blank, a closing `;`), by analogy with `.PRINT`, whose text
     real MACRO's log confirms. Real MACRO's own `.ERROR`/`.WARN` output
     isn't in a fixture yet; govax's prefix is its own (`GOVAX-E-GENERR,
-    Generated ERROR:`).
+    Generated ERROR:`). *(Resolved in Phase 211, subtask 13: fixture I
+    is real MACRO's output, `%MACRO-E-GENERR, Generated ERROR:` and
+    `%MACRO-W-GENWRN, Generated WARNING:`, which govax's messages had
+    become. One difference was left, and is fixed: a blank follows the
+    expression's value even when no comment does, `Generated WARNING:
+    5 `.)*
   - **An overwritten constant in an object** (a field stored twice, as
     `$FAB` stores FNA and FNS) is written as each store left it, from the
     byte's history; a byte a fixup finishes after being stored over is
     written from the image, which holds the later store's value. No
     fixture has that case, and the image links the same either way.
+    *(Resolved in Phase 211, subtask 13: fixture J stores a field twice,
+    a constant and then a value the linker finishes, and govax's object
+    matches VMS's record for record.)*
   - **The console dialect (`ASM`)** defines and calls macros and repeat
     blocks, but searches no macro libraries (the scope's "only if free").
   - **LIBRARY builds the whole library in memory** and writes it once
@@ -811,8 +807,9 @@ choices no fixture has confirmed yet.
     command (byte for byte on the fixtures). A library LIBRARIAN grew by
     many separate inserts may have its index blocks split differently;
     govax reads either.
-- **Status**: open, by design, except the `;` and `.ERROR`/`.WARN`
-  items, which a fixture should settle when a program needs them.
+- **Status**: open, by design (the console dialect, `/COMPRESS`, and
+  the index trees). Phase 211's fixtures settled the `;`, the
+  `.ERROR`/`.WARN` messages, and the field stored twice.
 
 ### [Phase 32] RMS store macros: choices real MACRO's output didn't settle
 

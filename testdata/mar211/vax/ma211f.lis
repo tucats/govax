@@ -1,0 +1,84 @@
+MA211F                          an absolute program section first        28-DEC-2026 20:30:08  VAX MACRO V5.4-3            Page   1
+V1.0                                                                     28-DEC-2026 20:29:38  DUA1:[MAR211]MA211F.MAR;1         (1)
+
+                                     0000     1 	.TITLE	MA211F	an absolute program section first
+                                     0000     2 	.IDENT	/V1.0/
+                                     0000     3 
+                                     0000     4 ; Phase 211's MACRO fixtures (README.md), fixture F: a .PSECT with the
+                                     0000     5 ; ABS attribute before anything else in the module, used as a layout:
+                                     0000     6 ; its labels are offsets. Which program sections does the object
+                                     0000     7 ; declare, how are the labels' values recorded, and where does the
+                                     0000     8 ; assembly go at the directive that follows, a .BLKB with no .PSECT
+                                     0000     9 ; before it but the absolute one?
+                                     0000    10 
+                                     0000    11 	.PSECT	LAYOUT, ABS
+                           00000004  0000    12 F_A:	.BLKL	1			; offset 0
+                           00000006  0004    13 F_B:	.BLKW	1			; offset 4
+                           00000009  0006    14 F_C:	.BLKB	3			; offset 6
+                                     0009    15 F_SIZE:					; 9
+                                     0009    16 
+                                 00000000    17 	.PSECT	DATA, WRT, NOEXE, LONG
+                           00000009  0000    18 F1:	.BLKB	F_SIZE
+                           00000004  0009    19 F2:	.LONG	F_B
+                           00000009  000D    20 	.LONG	F_SIZE
+                                     0011    21 
+                                     0011    22 	.PSECT	LAYOUT			; the absolute section again
+                           0000000D  0009    23 F_D:	.BLKL	1			; offset 9, or 0?
+                                     000D    24 
+                                     000D    25 	.END
+MA211F                          an absolute program section first        28-DEC-2026 20:30:08  VAX MACRO V5.4-3            Page   2
+Symbol table                                                             28-DEC-2026 20:29:38  DUA1:[MAR211]MA211F.MAR;1         (1)
+
+F1               00000000 R     02      
+F2               00000009 R     02      
+F_A              00000000               
+F_B              00000004               
+F_C              00000006               
+F_D              00000009               
+F_SIZE           00000009               
+
+                                                +----------------+
+                                                ! Psect synopsis !
+                                                +----------------+
+
+PSECT name                      Allocation          PSECT No.  Attributes     
+----------                      ----------          ---------  ----------     
+.  ABS  .                       00000000  (    0.)  00 (  0.)  NOPIC   USR   CON   ABS   LCL NOSHR NOEXE NORD  NOWRT NOVEC BYTE  
+LAYOUT                          0000000D  (   13.)  01 (  1.)  NOPIC   USR   CON   ABS   LCL NOSHR   EXE   RD    WRT NOVEC BYTE  
+DATA                            00000011  (   17.)  02 (  2.)  NOPIC   USR   CON   REL   LCL NOSHR NOEXE   RD    WRT NOVEC LONG  
+
+                                             +------------------------+
+                                             ! Performance indicators !
+                                             +------------------------+
+
+Phase                    Page faults    CPU Time       Elapsed Time   
+-----                    -----------    --------       ------------   
+Initialization                  258     00:00:00.00    00:00:00.00
+Command processing              902     00:00:00.01    00:00:00.01
+Pass 1                          199     00:00:00.00    00:00:00.00
+Symbol table sort                 0     00:00:00.00    00:00:00.00
+Pass 2                           34     00:00:00.00    00:00:00.00
+Symbol table output               1     00:00:00.00    00:00:00.00
+Psect synopsis output             2     00:00:00.00    00:00:00.00
+Cross-reference output            0     00:00:00.00    00:00:00.00
+Assembler run totals           1416     00:00:00.01    00:00:00.01
+
+The working set limit was 761 pages.
+334 bytes (1 page) of virtual memory were used to buffer the intermediate code.
+There were 10 pages of symbol table space allocated to hold 7 non-local and 0 local symbols.
+25 source lines were read in Pass 1, producing 10 object records in Pass 2.
+0 pages of virtual memory were used to define 0 macros.
+
+                                            +--------------------------+
+                                            ! Macro library statistics !
+                                            +--------------------------+
+
+Macro library name                           Macros defined      
+------------------                           --------------      
+SYS$COMMON:[SYSLIB]STARLET.MLB;1                        0        
+
+0 GETS were required to define 0 macros.
+
+There were no errors, warnings or information messages.
+
+MACRO/LIST=DUA1:[MAR211]MA211F.LIS/OBJECT=DUA1:[MAR211]MA211F.OBJ DUA1:[MAR211]MA211F.MAR

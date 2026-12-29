@@ -62,54 +62,57 @@ func wantNoWarnings(t *testing.T, a *Assembler) {
 }
 
 // TestUndefinedLocalAtEnd checks a local label never defined, found when
-// .END closes its block: it's reported once, on the .END, and the .END
+// .END closes its block: it's reported once, on the line that used it
+// (as real MACRO reports it, testdata/mar211's fixture G), and the .END
 // still ends the assembly, so the line after it isn't read and the
 // source isn't missing its .END.
 func TestUndefinedLocalAtEnd(t *testing.T) {
 	errs, a := assembleMACRO(t,
 		"\t.PSECT\tCODE",
-		"\tBRB\t10$", // never defined
-		"\t.END",     // 3
-		"\tBOGUS",    // after .END: not read
+		"\tBRB\t10$", // 2: never defined, and reported here
+		"\t.END",
+		"\tBOGUS", // after .END: not read
+	)
+
+	wantOneError(t, errs, vmserrors.GOVAX_UNDEFSYM, 2)
+	wantNoWarnings(t, a)
+}
+
+// TestUndefinedLocalAtLabel checks a local label never defined, found when
+// a user-defined label closes its block: it's reported on the line that
+// used it, the label that closed the block is still defined, and the new
+// block's local labels are its own.
+func TestUndefinedLocalAtLabel(t *testing.T) {
+	errs, a := assembleMACRO(t,
+		"\t.DISABLE GLOBAL", // so NEXT must be defined
+		"\t.PSECT\tCODE",
+		"\tBRB\t10$",      // 3: this block has no 10$; reported here
+		"NEXT:\tBRB\t10$", // 4: the next block's 10$
+		"10$:\tBRW\tNEXT",
+		"\t.END",
 	)
 
 	wantOneError(t, errs, vmserrors.GOVAX_UNDEFSYM, 3)
 	wantNoWarnings(t, a)
 }
 
-// TestUndefinedLocalAtLabel checks a local label never defined, found when
-// a user-defined label closes its block: it's reported on that line, the
-// label is still defined, and the new block's local labels are its own.
-func TestUndefinedLocalAtLabel(t *testing.T) {
-	errs, a := assembleMACRO(t,
-		"\t.DISABLE GLOBAL", // so NEXT must be defined
-		"\t.PSECT\tCODE",
-		"\tBRB\t10$",      // 3: this block has no 10$
-		"NEXT:\tBRB\t10$", // 4: reported here; the next block's 10$
-		"10$:\tBRW\tNEXT",
-		"\t.END",
-	)
-
-	wantOneError(t, errs, vmserrors.GOVAX_UNDEFSYM, 4)
-	wantNoWarnings(t, a)
-}
-
 // TestUndefinedLocalAtRestore checks a local label never defined in a
-// block .SAVE_PSECT LOCAL_BLOCK left: it's reported at .RESTORE_PSECT,
-// and the saved block still comes back, so its own local labels resolve.
+// block .SAVE_PSECT LOCAL_BLOCK left: it's found at .RESTORE_PSECT and
+// reported on the line that used it, and the saved block still comes
+// back, so its own local labels resolve.
 func TestUndefinedLocalAtRestore(t *testing.T) {
 	errs, a := assembleMACRO(t,
 		"\t.PSECT\tCODE",
 		"10$:\tNOP",
 		"\t.SAVE_PSECT LOCAL_BLOCK",
 		"\t.PSECT\tDATA",
-		"\t.LONG\t20$",     // never defined in DATA's block
-		"\t.RESTORE_PSECT", // 6: reported here
+		"\t.LONG\t20$",     // 5: never defined in DATA's block; reported here
+		"\t.RESTORE_PSECT", // 6: found here
 		"\tBRB\t10$",       // CODE's block, back again
 		"\t.END",
 	)
 
-	wantOneError(t, errs, vmserrors.GOVAX_UNDEFSYM, 6)
+	wantOneError(t, errs, vmserrors.GOVAX_UNDEFSYM, 5)
 	wantNoWarnings(t, a)
 }
 

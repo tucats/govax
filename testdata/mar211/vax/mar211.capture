@@ -1,0 +1,456 @@
+# probe testdata/mar211/mar211.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/mar211.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/mar211.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 28-DEC-2026 20:29:50.56
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.10  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.10  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.10  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;39<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.10  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;39
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.14  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.15  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.15  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.15  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.16  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.17  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:29:53.21  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               28-DEC-2026 20:29:53.21
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 28-DEC-2026 20:29:53.27
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     667
+|   Direct I/O count:               649         Peak page file size:      4267
+|   Page faults:                   4237         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.12   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.72<CR>
+# simh.connection:27 SYNC QUIET 2
+# mar211.probe:1 LOGIN SYSTEM
+# mar211.probe:1.2 LOGIN_DIALOG SYSTEM
+# mar211.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# mar211.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# mar211.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# mar211.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# mar211.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Monday, 28-DEC-2026 10:36
+|     Last non-interactive login on Monday, 21-DEC-2026 21:34
+: <BEL><BEL><BEL>        3 failures since last successful login<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# mar211.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# mar211.probe:1.2.7 WHEN "<NUL>"
+# mar211.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/mar211.dsk"
+# mar211.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# mar211.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# mar211.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# mar211.probe:2.2.2 WHEN "<NUL>$ "
+# mar211.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mar211.probe:4 PROBE_DIRECTORY "DUA1:[MAR211]"
+# mar211.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[MAR211]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[MAR211]
+# mar211.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# mar211.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# mar211.probe:4.2.2 WHEN "<NUL>$ "
+# mar211.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# mar211.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[MAR211]"
+|
+: <CR><NUL>$<SP>
+# mar211.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# mar211.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/mar211/mar211.script started
+# 17 SET SIZE 132 24
+# 18 SET TIMEOUT 60
+# 20 SET KEYDELAY 50
+# 22 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 37 CASE S00 "the starting point"
+# 38 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 38.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 38.2 SYNC "<NUL>$ " TIMEOUT 60
+# 39 DCL "SHOW DEFAULT"
+# 39.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[MAR211]
+: <CR><NUL>$<SP>
+# 39.2 SYNC "<NUL>$ " TIMEOUT 60
+# 40 DCL "@MAR211"
+# 40.1 TYPE "@MAR211"
+| @MAR211
+: <ESC>[?3h<ESC>><CR><NUL>$<SP>
+# 40.2 SYNC "<NUL>$ " TIMEOUT 60
+# 41 END CASE S00 passed
+# 43 FIXTURE A "a displacement left to the linker, in each size"
+# 43.1 CASE A "a displacement left to the linker, in each size"
+# 43.2 DCL "@MAR211 A" TIMEOUT 180
+# 43.2.1 TYPE "@MAR211 A"
+| @MAR211 A
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211A.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 43.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 43.3 END CASE A passed
+# 44 FIXTURE B "constants inside an expression left to the linker"
+# 44.1 CASE B "constants inside an expression left to the linker"
+# 44.2 DCL "@MAR211 B" TIMEOUT 180
+# 44.2.1 TYPE "@MAR211 B"
+| @MAR211 B
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211B.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 44.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 44.3 END CASE B passed
+# 45 FIXTURE C "a negative constant in an expression left to the linker"
+# 45.1 CASE C "a negative constant in an expression left to the linker"
+# 45.2 DCL "@MAR211 C" TIMEOUT 180
+# 45.2.1 TYPE "@MAR211 C"
+| @MAR211 C
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211C.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 45.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 45.3 END CASE C passed
+# 46 FIXTURE D "the location counter set backward"
+# 46.1 CASE D "the location counter set backward"
+# 46.2 DCL "@MAR211 D" TIMEOUT 180
+# 46.2.1 TYPE "@MAR211 D"
+| @MAR211 D
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211D.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 46.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 46.3 END CASE D passed
+# 47 FIXTURE E "an unnamed program section first"
+# 47.1 CASE E "an unnamed program section first"
+# 47.2 DCL "@MAR211 E" TIMEOUT 180
+# 47.2.1 TYPE "@MAR211 E"
+| @MAR211 E
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211E.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 47.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 47.3 END CASE E passed
+# 48 FIXTURE F "an absolute program section first"
+# 48.1 CASE F "an absolute program section first"
+# 48.2 DCL "@MAR211 F" TIMEOUT 180
+# 48.2.1 TYPE "@MAR211 F"
+| @MAR211 F
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211F.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 48.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 48.3 END CASE F passed
+# 49 FIXTURE G "local labels that are never defined"
+# 49.1 CASE G "local labels that are never defined"
+# 49.2 DCL "@MAR211 G" TIMEOUT 180
+# 49.2.1 TYPE "@MAR211 G"
+| @MAR211 G
+| <CR>                                 11  0002    13 <HT>BRB<HT>10$<HT><HT><HT>; 10$ is never defined in this block
+| %MACRO-E-UNDEFSYM, Undefined symbol
+|                                  11  0007    15 <HT>BRB<HT>20$<HT><HT><HT>; nor 20$
+| %MACRO-E-UNDEFSYM, Undefined symbol
+|                                  11  0009    16 <HT>BRB<HT>10$<HT><HT><HT>; 10$ a second time
+| %MACRO-E-UNDEFSYM, Undefined symbol
+|                                  11  000F    20 <HT>BRB<HT>40$<HT><HT><HT>; never defined; a .PSECT ends this block
+| %MACRO-E-UNDEFSYM, Undefined symbol
+|                                  11  0000    22 THIRD:<HT>BRB<HT>50$<HT><HT><HT>; never defined; .END ends this block
+| %MACRO-E-UNDEFSYM, Undefined symbol
+|
+| There were 5 errors, 0 warnings and 0 information messages, on lines:
+|    13 (1)        15 (1)        16 (1)        20 (1)        22 (1)    <SP>
+|
+| MACRO/LIST=DUA1:[MAR211]MA211G.LIS/OBJECT=DUA1:[MAR211]MA211G.OBJ DUA1:[MAR211]MA211G.MAR
+| STATUS %X10000002 %NONAME-E-NOMSG, Message number 10000002
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211G.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 49.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 49.3 END CASE G passed
+# 50 FIXTURE H "a semicolon inside a macro argument"
+# 50.1 CASE H "a semicolon inside a macro argument"
+# 50.2 DCL "@MAR211 H" TIMEOUT 180
+# 50.2.1 TYPE "@MAR211 H"
+| @MAR211 H
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211H.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 50.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 50.3 END CASE H passed
+# 51 FIXTURE I "what .PRINT, .WARN, and .ERROR write"
+# 51.1 CASE I "what .PRINT, .WARN, and .ERROR write"
+# 51.2 DCL "@MAR211 I" TIMEOUT 180
+# 51.2.1 TYPE "@MAR211 I"
+| @MAR211 I
+| <CR>1  a print with an expression
+| %MACRO-W-GENWRN, Generated WARNING: 2  a warning with an expression
+| %MACRO-E-GENERR, Generated ERROR: 3  an error with an expression
+|  a print with no expression
+| %MACRO-W-GENWRN, Generated WARNING:  a warning with no expression
+| %MACRO-E-GENERR, Generated ERROR:  an error with no expression
+| %MACRO-E-GENERR, Generated ERROR: 8 no blank after the semicolon
+| %MACRO-W-GENWRN, Generated WARNING: 5<SP>
+| %MACRO-E-GENERR, Generated ERROR:<SP>
+|
+| There were 4 errors, 3 warnings and 0 information messages, on lines:
+|    13 (1)        14 (1)        16 (1)        17 (1)        18 (1)    <SP>
+|    19 (1)        20 (1)    <SP>
+|
+| MACRO/LIST=DUA1:[MAR211]MA211I.LIS/OBJECT=DUA1:[MAR211]MA211I.OBJ DUA1:[MAR211]MA211I.MAR
+| STATUS %X10000002 %NONAME-E-NOMSG, Message number 10000002
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211I.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 51.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 51.3 END CASE I passed
+# 52 FIXTURE J "a field stored twice"
+# 52.1 CASE J "a field stored twice"
+# 52.2 DCL "@MAR211 J" TIMEOUT 180
+# 52.2.1 TYPE "@MAR211 J"
+| @MAR211 J
+| <CR>STATUS %X10000001 %SYSTEM-S-NORMAL, normal successful completion
+| %ANALYZE-I-ERRORS, DUA1:[MAR211]MA211J.OBJ;1                               0 errors
+| STATUS %X10B18033 %ANALYZE-I-NOMSG, Message number 10B18033
+: <CR><NUL>$<SP>
+# 52.2.2 SYNC "<NUL>$ " TIMEOUT 180
+# 52.3 END CASE J passed
+# 54 CASE Z99 "the end: what was made"
+# 55 DCL "DIRECTORY/SIZE/COLUMNS=1"
+# 55.1 TYPE "DIRECTORY/SIZE/COLUMNS=1"
+| DIRECTORY/SIZE/COLUMNS=1
+|
+| Directory DUA1:[MAR211]
+|
+| MA211A.ANL;1              18
+| MA211A.LIS;1              10
+| MA211A.MAR;1               2
+| MA211A.OBJ;1               1
+| MA211B.ANL;1              17
+| MA211B.LIS;1              11
+| MA211B.MAR;1               2
+| MA211B.OBJ;1               1
+| MA211C.ANL;1              18
+| MA211C.LIS;1              13
+| MA211C.MAR;1               3
+| MA211C.OBJ;1               1
+| MA211D.ANL;1              12
+| MA211D.LIS;1              11
+| MA211D.MAR;1               2
+| MA211D.OBJ;1               1
+| MA211E.ANL;1              13
+| MA211E.LIS;1              10
+| MA211E.MAR;1               2
+| MA211E.OBJ;1               1
+| MA211F.ANL;1               9
+| MA211F.LIS;1              11
+| MA211F.MAR;1               2
+| MA211F.OBJ;1               1
+| MA211G.ANL;1              19
+| MA211G.LIS;1              12
+| MA211G.MAR;1               2
+| MA211G.OBJ;1               1
+| MA211H.ANL;1               9
+| MA211H.LIS;1              12
+| MA211H.MAR;1               2
+| MA211H.OBJ;1               1
+| MA211I.ANL;1               9
+| MA211I.LIS;1              11
+| MA211I.MAR;1               2
+| MA211I.OBJ;1               1
+| MA211J.ANL;1              13
+| MA211J.LIS;1              12
+| MA211J.MAR;1               2
+| MA211J.OBJ;1               1
+| MAR211.COM;1               2
+|
+| Total of 41 files, 283 blocks.
+: <CR><NUL>$<SP>
+# 55.2 SYNC "<NUL>$ " TIMEOUT 60
+# 56 DCL "ST"
+# 56.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 56.2 SYNC "<NUL>$ " TIMEOUT 60
+# 57 END CASE Z99 passed
+# mar211.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mar211.probe:6 PROBE_DONE
+# mar211.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# mar211.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# mar211.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# mar211.probe:6.2.2 WHEN "<NUL>$ "
+# mar211.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# mar211.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# mar211.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# mar211.probe:6.4.2 WHEN "<NUL>$ "
+# mar211.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# mar211.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# mar211.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# mar211.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+: <CR><NUL>$<SP>
+# mar211.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# mar211.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   20:30:18<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:30:23.18  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               28-DEC-2026 20:30:23.18
+| PID:                      00000210       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  28-DEC-2026 20:30:23.27  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use co
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| nsole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/mar211/mar211.probe ended, 0 failures
+# 12 cases: 12 passed

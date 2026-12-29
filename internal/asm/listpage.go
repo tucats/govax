@@ -314,8 +314,10 @@ func (a *Assembler) listSourceLine(l *listLine) []string {
 	switch {
 	// A .PSECT or .RESTORE_PSECT line (to a relocatable psect) shows the
 	// psect's location where the binary field ends, over the location
-	// column.
-	case (l.op == psectString || l.op == restorePSECT) && l.endSect != nil && l.endSect.relocatable:
+	// column. A .PSECT with no name before anything else has moved
+	// assembly doesn't: real MACRO lists it with the location alone, as
+	// it lists a line that changes nothing (testdata/mar211's fixture E).
+	case l.showsPsectLocation():
 		return []string{fmt.Sprintf("%*s%08X%s", binaryWidth-3, "", l.endLoc, tail)}
 
 	// A direct assignment shows the value it assigned (.MDELETE how many
@@ -462,13 +464,23 @@ func (a *Assembler) notedLine(l *listLine) ([]string, int) {
 	return out, lastMessage
 }
 
+// showsPsectLocation reports whether l is a .PSECT or .RESTORE_PSECT
+// line that lists the location of the psect it moved to as a longword.
+func (l *listLine) showsPsectLocation() bool {
+	if l.op != psectString && l.op != restorePSECT {
+		return false
+	}
+
+	return l.endSect != nil && l.endSect.relocatable && !l.startBlank
+}
+
 // binaryValue returns the value l shows in its binary field in place of
 // bytes, as 8 hex digits, or "": a .PSECT's location in a relocatable
 // psect, an assignment's (or .MDELETE's, or .IF's) value, or a .BLKx's
 // end (see listSourceLine).
 func (l *listLine) binaryValue() string {
 	switch {
-	case (l.op == psectString || l.op == restorePSECT) && l.endSect != nil && l.endSect.relocatable:
+	case l.showsPsectLocation():
 		return fmt.Sprintf("%08X", l.endLoc)
 	case (l.op == "=" || l.op == mdeleteString || l.op == ifString || l.op == ".PRINT") && l.hasValue:
 		return fmt.Sprintf("%08X", l.value)

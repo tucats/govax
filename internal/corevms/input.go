@@ -249,6 +249,27 @@ func (env *Environment) InputIsTerminal() bool {
 	return env.terminal != nil
 }
 
+// OutputIsTerminal reports whether SYS$OUTPUT is the process's terminal,
+// rather than a file that a procedure's /OUTPUT names, a mailbox, or a
+// file the name was defined as: by the tests InputIsTerminal makes of
+// SYS$INPUT. VMS's MACRO ends what it shows of an assembly's errors with
+// a summary there (dclcmd's MACRO).
+func (env *Environment) OutputIsTerminal() bool {
+	if e, found := env.permanentEntry("SYS$OUTPUT"); found {
+		return e.IsTerminal()
+	}
+
+	if env.Session != nil {
+		if spec := env.processName("SYS$OUTPUT"); spec != "" && !isPermanentString(env.processValue("SYS$OUTPUT")) {
+			if device, st := env.deviceName("SYS$OUTPUT"); st != 0 || env.isFileDevice(device) {
+				return false
+			}
+		}
+	}
+
+	return env.terminal != nil
+}
+
 // CloseInputFile closes the file ReadInputRecord opened for a SYS$INPUT
 // the process table names, as an image's rundown does: a command DCL
 // runs in Go where VMS runs an image (HELP) calls it at its end, so the

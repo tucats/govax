@@ -1,0 +1,92 @@
+MA211C                          a negative constant in an expression lef 28-DEC-2026 20:30:06  VAX MACRO V5.4-3            Page   1
+V1.0                                                                     28-DEC-2026 20:29:38  DUA1:[MAR211]MA211C.MAR;1         (1)
+
+                                     0000     1 	.TITLE	MA211C	a negative constant in an expression left to the linker
+                                     0000     2 	.IDENT	/V1.0/
+                                     0000     3 
+                                     0000     4 ; Phase 211's MACRO fixtures (README.md), fixture C: a constant in an
+                                     0000     5 ; expression that the linker finishes, whose value is negative as a
+                                     0000     6 ; longword. Which stack command does MACRO write for it: a signed short
+                                     0000     7 ; form (TIR$C_STA_SB, TIR$C_STA_SW) where the value fits, or always the
+                                     0000     8 ; longword? The values step over each form's range. Assemble only: EXT1
+                                     0000     9 ; is defined nowhere.
+                                     0000    10 
+                                 00000000    11 	.PSECT	DATA, WRT, NOEXE, LONG
+                           FFFFFFFC' 0000    12 C1:	.LONG	EXT1+^XFFFFFFFC		; -4: fits a signed byte
+                           FFFFFF80' 0004    13 C2:	.LONG	EXT1+^XFFFFFF80		; -128: the least signed byte
+                           FFFFFF7F' 0008    14 C3:	.LONG	EXT1+^XFFFFFF7F		; -129: needs a word
+                           FFFF8000' 000C    15 C4:	.LONG	EXT1+^XFFFF8000		; -32768: the least signed word
+                           FFFF7FFF' 0010    16 C5:	.LONG	EXT1+^XFFFF7FFF		; -32769: needs a longword
+                           FFFFFFFC' 0014    17 C6:	.LONG	EXT1-4			; a subtraction of 4
+                           0000007F' 0018    18 C7:	.LONG	EXT1+^X7F		; 127: the greatest signed byte
+                           00000080' 001C    19 C8:	.LONG	EXT1+^X80		; 128
+                           000000FF' 0020    20 C9:	.LONG	EXT1+^XFF		; 255
+                           00007FFF' 0024    21 C10:	.LONG	EXT1+^X7FFF		; 32767: the greatest signed word
+                           00008000' 0028    22 C11:	.LONG	EXT1+^X8000		; 32768
+                           0000FFFF' 002C    23 C12:	.LONG	EXT1+^XFFFF		; 65535
+                                     0030    24 
+                                     0030    25 	.END
+MA211C                          a negative constant in an expression lef 28-DEC-2026 20:30:06  VAX MACRO V5.4-3            Page   2
+Symbol table                                                             28-DEC-2026 20:29:38  DUA1:[MAR211]MA211C.MAR;1         (1)
+
+C1               00000000 R     01      
+C10              00000024 R     01      
+C11              00000028 R     01      
+C12              0000002C R     01      
+C2               00000004 R     01      
+C3               00000008 R     01      
+C4               0000000C R     01      
+C5               00000010 R     01      
+C6               00000014 R     01      
+C7               00000018 R     01      
+C8               0000001C R     01      
+C9               00000020 R     01      
+EXT1             ********   X   01      
+
+                                                +----------------+
+                                                ! Psect synopsis !
+                                                +----------------+
+
+PSECT name                      Allocation          PSECT No.  Attributes     
+----------                      ----------          ---------  ----------     
+.  ABS  .                       00000000  (    0.)  00 (  0.)  NOPIC   USR   CON   ABS   LCL NOSHR NOEXE NORD  NOWRT NOVEC BYTE  
+DATA                            00000030  (   48.)  01 (  1.)  NOPIC   USR   CON   REL   LCL NOSHR NOEXE   RD    WRT NOVEC LONG  
+
+                                             +------------------------+
+                                             ! Performance indicators !
+                                             +------------------------+
+
+Phase                    Page faults    CPU Time       Elapsed Time   
+-----                    -----------    --------       ------------   
+Initialization                  279     00:00:00.00    00:00:00.00
+Command processing              909     00:00:00.00    00:00:00.00
+Pass 1                          214     00:00:00.00    00:00:00.00
+Symbol table sort                 0     00:00:00.00    00:00:00.00
+Pass 2                           28     00:00:00.00    00:00:00.00
+Symbol table output               1     00:00:00.00    00:00:00.00
+Psect synopsis output             2     00:00:00.00    00:00:00.00
+Cross-reference output            0     00:00:00.00    00:00:00.00
+Assembler run totals           1453     00:00:00.00    00:00:00.02
+
+The working set limit was 611 pages.
+462 bytes (1 page) of virtual memory were used to buffer the intermediate code.
+There were 10 pages of symbol table space allocated to hold 13 non-local and 0 local symbols.
+25 source lines were read in Pass 1, producing 11 object records in Pass 2.
+0 pages of virtual memory were used to define 0 macros.
+
+                                            +--------------------------+
+                                            ! Macro library statistics !
+                                            +--------------------------+
+
+Macro library name                           Macros defined      
+------------------                           --------------      
+SYS$COMMON:[SYSLIB]STARLET.MLB;1                        0        
+
+0 GETS were required to define 0 macros.
+
+There were no errors, warnings or information messages.
+
+MA211C                          a negative constant in an expression lef 28-DEC-2026 20:30:06  VAX MACRO V5.4-3            Page   3
+VAX-11 Macro Run Statistics                                              28-DEC-2026 20:29:38  DUA1:[MAR211]MA211C.MAR;1         (1)
+
+MACRO/LIST=DUA1:[MAR211]MA211C.LIS/OBJECT=DUA1:[MAR211]MA211C.OBJ DUA1:[MAR211]MA211C.MAR

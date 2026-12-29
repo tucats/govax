@@ -1,0 +1,85 @@
+MA211J                          a field stored twice                     28-DEC-2026 20:30:10  VAX MACRO V5.4-3            Page   1
+V1.0                                                                     28-DEC-2026 20:29:38  DUA1:[MAR211]MA211J.MAR;1         (1)
+
+                                     0000     1 	.TITLE	MA211J	a field stored twice
+                                     0000     2 	.IDENT	/V1.0/
+                                     0000     3 
+                                     0000     4 ; Phase 211's MACRO fixtures (README.md), fixture J: bytes that the
+                                     0000     5 ; module stores and then stores again, the location counter set back
+                                     0000     6 ; between the two, as a macro that fills in a control block's fields
+                                     0000     7 ; does. What does the object hold for such bytes: both stores in the
+                                     0000     8 ; order they were made, or only the last? The four cases cross a
+                                     0000     9 ; constant with a value that the linker supplies. Assemble only: EXT1
+                                     0000    10 ; is defined nowhere.
+                                     0000    11 
+                                 00000000    12 	.PSECT	DATA, WRT, NOEXE, LONG
+                           11111111  0000    13 J1:	.LONG	^X11111111		; a constant ...
+                           22222222  0004    14 J2:	.LONG	^X22222222		; a constant ...
+                           00000000' 0008    15 J3:	.LONG	EXT1			; the linker's ...
+                           00000000' 000C    16 J4:	.LONG	EXT1			; the linker's ...
+                           00000000  0010    17 	. = J1
+                           99999999  0000    18 	.LONG	^X99999999		; ... and a constant over it
+                           00000004  0004    19 	. = J2
+                           00000000' 0004    20 	.LONG	EXT1			; ... and the linker's over it
+                           00000008  0008    21 	. = J3
+                           77777777  0008    22 	.LONG	^X77777777		; ... and a constant over it
+                           0000000C  000C    23 	. = J4
+                           00000000' 000C    24 	.ADDRESS J1			; ... and an address over it
+                           00000010  0010    25 	. = J4 + 4
+                           55555555  0010    26 J5:	.LONG	^X55555555
+                                     0014    27 
+                                     0014    28 	.END
+MA211J                          a field stored twice                     28-DEC-2026 20:30:10  VAX MACRO V5.4-3            Page   2
+Symbol table                                                             28-DEC-2026 20:29:38  DUA1:[MAR211]MA211J.MAR;1         (1)
+
+EXT1             ********   X   01      
+J1               00000000 R     01      
+J2               00000004 R     01      
+J3               00000008 R     01      
+J4               0000000C R     01      
+J5               00000010 R     01      
+
+                                                +----------------+
+                                                ! Psect synopsis !
+                                                +----------------+
+
+PSECT name                      Allocation          PSECT No.  Attributes     
+----------                      ----------          ---------  ----------     
+.  ABS  .                       00000000  (    0.)  00 (  0.)  NOPIC   USR   CON   ABS   LCL NOSHR NOEXE NORD  NOWRT NOVEC BYTE  
+DATA                            00000014  (   20.)  01 (  1.)  NOPIC   USR   CON   REL   LCL NOSHR NOEXE   RD    WRT NOVEC LONG  
+
+                                             +------------------------+
+                                             ! Performance indicators !
+                                             +------------------------+
+
+Phase                    Page faults    CPU Time       Elapsed Time   
+-----                    -----------    --------       ------------   
+Initialization                  240     00:00:00.00    00:00:00.01
+Command processing              900     00:00:00.00    00:00:00.00
+Pass 1                          218     00:00:00.00    00:00:00.01
+Symbol table sort                 0     00:00:00.00    00:00:00.00
+Pass 2                           28     00:00:00.00    00:00:00.00
+Symbol table output               1     00:00:00.00    00:00:00.00
+Psect synopsis output             2     00:00:00.00    00:00:00.00
+Cross-reference output            0     00:00:00.00    00:00:00.00
+Assembler run totals           1409     00:00:00.00    00:00:00.02
+
+The working set limit was 611 pages.
+370 bytes (1 page) of virtual memory were used to buffer the intermediate code.
+There were 10 pages of symbol table space allocated to hold 6 non-local and 0 local symbols.
+28 source lines were read in Pass 1, producing 11 object records in Pass 2.
+0 pages of virtual memory were used to define 0 macros.
+
+                                            +--------------------------+
+                                            ! Macro library statistics !
+                                            +--------------------------+
+
+Macro library name                           Macros defined      
+------------------                           --------------      
+SYS$COMMON:[SYSLIB]STARLET.MLB;1                        0        
+
+0 GETS were required to define 0 macros.
+
+There were no errors, warnings or information messages.
+
+MACRO/LIST=DUA1:[MAR211]MA211J.LIS/OBJECT=DUA1:[MAR211]MA211J.OBJ DUA1:[MAR211]MA211J.MAR

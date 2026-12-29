@@ -266,7 +266,7 @@ Decisions that follow from the answers:
     for it. **The phase stops here for the author's three runs.** (done
     2026-12-28)
 13. **The MACRO fixtures' answers**: an oracle in `internal/asm`, govax
-    fixed where it differs.
+    fixed where it differs. (done 2026-12-28)
 14. **The services probe's answers**: a multitest oracle, govax fixed
     where it differs.
 15. **The DCL probe's answers**: an oracle, govax fixed where it
@@ -686,13 +686,67 @@ if it describes an exception's new PSL, and for subtask 7.
 - **2026-12-28, the runs.** The author ran `mar211` and `svc211` at the
   simh VAX while the DCL probe was being written: no failures in
   either. Their files are in each probe's `vax/`.
+- **2026-12-28, subtask 13: the MACRO fixtures' answers.** VMS 7.1's
+  MACRO assembled the ten fixtures. Six of govax's by-analogy choices
+  were right as they stood (A, B, C, D, H, J: the objects matched
+  record for record before any change). Four differed, and are fixed:
+  - **E, an unnamed `.PSECT` first.** Real MACRO defines `. BLANK .`
+    and sets the location in it twice; it never sets the location in
+    `.  ABS  .`, as it does before a named `.PSECT`. Its listing shows
+    that directive with the location alone. `object.go`'s `blankStart`
+    and `listpage.go`'s `showsPsectLocation`.
+  - **F, an absolute psect.** A module whose last `.PSECT` names an
+    absolute psect has no closing traceback record
+    (`endsInAbsolutePsect`). The rule is drawn from one fixture: F ends
+    in its absolute psect, and the older `psects.obj`, which has one
+    and ends in a relocatable psect, has the record.
+  - **G, a local label never defined.** Real MACRO reports it on each
+    line that uses it, once for each use, where govax reported it once
+    on the statement that ended the block. `symbol.go`'s `loseLocals`
+    puts each error on its line through the fixup's own record of
+    where it was queued. The object leaves the field to the linker
+    under a six-byte name that isn't text (`lostLocalName`: the block's
+    number, counted from 1, and the label's), and the listing shows the
+    field as if the label's value were its number. govax writes all of
+    it the same way. Three older tests held the old line and were
+    changed (`localblock_test.go`).
+  - **I, `.WARN` and `.ERROR`.** The texts were VMS's already. One
+    blank was missing: the one after the expression's value when no
+    comment follows (`message.go`).
+  - **The summary at the terminal.** VMS's MACRO ended what it showed
+    with the summary and the command line although there was a
+    listing, which govax did only without one. Phase 113's log, written
+    through `@ERR113/OUTPUT=file`, has no summary after `MACRO/LIST`.
+    Both hold with one rule: the summary goes to the terminal, and to a
+    file that takes the output only when no listing holds it. A command
+    now learns whether SYS$OUTPUT is the terminal
+    (`corevms.Environment.OutputIsTerminal`,
+    `dclcmd.CommandIO.OutputIsTerminal`). Whether VMS's rule is
+    SYS$ERROR's isn't confirmed: nothing in govax's commands tells
+    SYS$ERROR from SYS$OUTPUT.
+  - **The oracles**: `internal/asm`'s `TestMar211Objects` (ten objects,
+    record for record, G's and I's among them) and `TestMar211Listings`
+    (ten listings, line for line), and multitest's `TestMar211Oracle`
+    (the probe run at govax, each fixture's terminal output held to
+    VMS's capture). `objectLike` no longer fails an object for what
+    `obj.Check` also finds in VMS's own (G's names that no symbol record
+    holds).
+  - **DEVIATIONS.md**: [Phase 27] "Object encoding choices no fixture
+    confirms" is resolved and moved to DEVIATIONS-RESOLVED.md; the
+    local label bullet of [Phase 27]'s MACRO entry and three bullets of
+    [Phase 28]'s (the `;`, `.ERROR`/`.WARN`, the field stored twice) are
+    marked. MACRO32-MANUAL.md says where an undefined local label is
+    reported and when the summary is shown.
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 12 are done, and subtask 5's first half.
+- Subtasks 1 to 4 and 6 to 13 are done, and subtask 5's first half.
   The three probes are written. `mar211` and `svc211` have been run
-  (2026-12-28), and `dcl211` waits for its run. Subtasks 13 and 14,
-  the first two probes' answers, are next.
+  (2026-12-28), and `dcl211` waits for its run. Subtask 14, the
+  services probe's answers, is next.
+- Unconfirmed after subtask 13: that a module with no closing traceback
+  record is one that ends in an absolute psect (one fixture), and that
+  MACRO's summary goes to SYS$ERROR.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and

@@ -245,6 +245,8 @@ type CommandIO struct {
 
 	// InputIsTerminal reports whether SYS$INPUT is the terminal.
 	InputIsTerminal func() bool
+	// OutputIsTerminal reports whether SYS$OUTPUT is the terminal.
+	OutputIsTerminal func() bool
 
 	// TakeCtrlC says whether the command takes Ctrl/C, as an image does
 	// with a Ctrl/C AST: while it does, a Ctrl/C ends a read as

@@ -91,9 +91,45 @@ compare with VMS's answers:
   `%X10000002`.
 - **ANALYZE/OBJECT** reported 0 errors for every object.
 
+## What VMS answered (2026-12-28)
+
+The author ran the probe on the simh VAX (VMS 7.1, VAX MACRO V5.4-3).
+Every case passed and all thirty files are in `vax/`.
+
+| Fixture | VMS's answer | govax before the run |
+| ------- | ------------ | -------------------- |
+| A | A byte displacement left to the linker is `STO_SB` | The same |
+| B | Constants in an expression left to the linker aren't folded | The same |
+| C | A negative constant is stacked by the signed short forms | The same |
+| D | `. =` backward is a negative `CTL_AUGRB` | The same |
+| E | After an unnamed `.PSECT` first, the location is set in `. BLANK .` twice and never in `.  ABS  .`. The listing shows the directive with the location alone, `0000`, where a later `.PSECT` shows the psect's location as a longword | The location was set in `.  ABS  .` and then once in `. BLANK .`; the listing showed `00000000` |
+| F | A module whose last `.PSECT` names an absolute psect has no closing traceback record: no psect records, no module end | The record was written |
+| G | `%MACRO-E-UNDEFSYM` on each line that uses the label, once for each use: five errors, `10$` at both its lines. The object stacks the label by `STA_GBL` under a six-byte name that isn't text (the block's number as a longword, the label's as a word) and stores a branch displacement. The listing shows the field as if the label's value were its number: `06'` for `BRB 10$` at location 2 | Four errors, each on the statement that ended the block |
+| H | The semicolon inside `<...>` is part of the argument | The same |
+| I | `Generated WARNING:` and `Generated ERROR:`, the expression's value in decimal when it isn't zero, a blank, and the comment's text. The blank follows the value even with no comment: `Generated WARNING: 5 ` | The same but for that blank |
+| J | A field stored twice is written as each store left it | The same |
+
+Two more answers came from the terminal. With a listing, VMS's MACRO
+still ended what it showed there with the summary ("There were 5
+errors, ...", the lines, and the command line), which govax showed only
+without a listing. An earlier probe's log, written by
+`@ERR113/OUTPUT=file`, has no summary after `MACRO/LIST`
+(`testdata/err113`), so govax shows the summary at the terminal, and in
+a file that takes the output only when no listing holds it. Whether
+VMS sends it to SYS$ERROR alone isn't confirmed. VMS's ANALYZE/OBJECT
+reported 0 errors for G's object, as govax's does for its own.
+
+govax matches VMS in every one of these now.
+
 ## The oracle
 
-To be written once VMS's files are here (subtask 13): a test in
-`internal/asm` that assembles each fixture and compares govax's object
-with `vax/ma211*.obj`, record for record, and its listing's error lines
-with VMS's.
+- `internal/asm`'s `TestMar211Objects` assembles each fixture and holds
+  govax's object to `vax/ma211*.obj`, record for record. G and I
+  assemble with errors; their objects are compared all the same.
+- `internal/asm`'s `TestMar211Listings` holds govax's listing of each
+  fixture to `vax/ma211*.lis`, line for line, as `TestFixtureListings`
+  does for the older fixtures.
+- `internal/multitest`'s `TestMar211Oracle` runs the probe itself at
+  govax and holds each fixture's case to `vax/mar211.capture`: the
+  lines that MACRO shows at the terminal, their messages, the summary,
+  and each status.

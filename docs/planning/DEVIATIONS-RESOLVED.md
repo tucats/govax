@@ -3002,3 +3002,38 @@ RMS doesn't choose a default: undefined is a record format of its own. A
 value that names no format is still `RMS$_RFM` (`TestSysCreate_unsupportedRFM`),
 and so are undefined records in a relative or indexed file, govax's choice;
 `TestSysCreate_undefinedRFM` holds both.)*
+
+## Phase 27 (MACRO-32 objects) findings, resolved
+
+### [Phase 27] Object encoding choices no fixture confirms
+
+- **Where**: `internal/asm/object.go`, `operand.go`, `value.go`.
+- **What**: each follows the confirmed cases by analogy:
+  - A byte displacement-mode field left to the linker is `STO_SB`. The
+    word form, `STO_SW`, is confirmed.
+  - A binary operation on constants within an expression left to the
+    linker isn't folded (`EXT+<2*3>` stacks 2, 3, `OPR_MUL`). Only unary
+    minus is confirmed (`EXT+<-4>`).
+  - A constant whose value is negative (`EXT+^XFFFFFFFC`) is stacked
+    with the signed short forms `STA_SB`/`STA_SW`.
+  - `. =` backward is a negative `CTL_AUGRB`. Forward is confirmed.
+  - The location in `.  ABS  .` is set at the start of assembly unless
+    code, data, or a label before any `.PSECT` moves assembly into
+    `. BLANK .` first, and again on a return there (confirmed in Phase
+    28: `$RMSDEF`'s `.RESTORE`). An unnamed `.PSECT` first, or an
+    absolute psect first, isn't covered by a fixture.
+  - *(Resolved in Phase 211, subtask 13: `testdata/mar211`'s fixtures A
+    to F are VMS 7.1's answers, and `internal/asm`'s `TestMar211Objects`
+    holds govax's objects to them record for record. The first four
+    choices were right as they stood: `STO_SB`, the unfolded constants,
+    the signed short forms, and the negative `CTL_AUGRB`. The last was
+    wrong twice. After an unnamed `.PSECT` first, real MACRO sets the
+    location in `. BLANK .` twice and never in `.  ABS  .`, and its
+    listing shows that directive with the location alone. A module
+    whose last `.PSECT` names an absolute psect has no closing traceback
+    record, neither the psects' records nor the module end. govax now
+    writes both as VMS does.)*
+- **Status**: resolved in Phase 211.
+
+*(Moved here by Phase 211, subtask 13, with every choice settled by
+`testdata/mar211`.)*
