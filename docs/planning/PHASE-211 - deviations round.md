@@ -225,7 +225,7 @@ Decisions that follow from the answers:
    and each bullet of the [Phase 26] entries: checked against the code,
    held by a test, marked or moved (Decisions 2 and 3). The two `$GETJPI`
    account items answered by code ([Phase 95]). The baseline figures
-   taken again.
+   taken again. (done 2026-12-28)
 2. **The lexical functions against the DCL Dictionary.** Each choice in
    "[Phase 50] Lexical functions: choices without the DCL Dictionary"
    and in [Phase 51]'s lexical entry, read against the 7.3-1 Dictionary:
@@ -300,6 +300,39 @@ if it describes an exception's new PSL, and for subtask 7.
   were renumbered for the answers (the DCL probe before DISALLOW, the
   restructuring of DEVIATIONS.md a subtask of its own).
 
+- **2026-12-28, subtask 1: the cleanup.** Each stale bullet was checked
+  against the code and given a mark that names the phase and, where one
+  holds it, the test. What was done:
+  - **Moved whole**: [Phase 22] `FAB$C_UDF`, to DEVIATIONS-RESOLVED.md.
+    A new test, rms's `TestSysCreate_undefinedRFM`, holds both halves
+    (a sequential file is created; a relative file is `RMS$_RFM`).
+  - **Code**: `$GETJPI` answers `JPI$_UAF_FLAGS`, `LOGIN_FAILURES`, and
+    `LOGIN_FLAGS` by code. `getjpi.go` said that VMS 7.3's `$JPIDEF` had
+    no codes for them; vmsdef's tables have all three (^X20D, ^X215,
+    ^X216). `jpiNamedItems` is gone, and `TestJPIItemsRegistry` holds
+    the three.
+  - **Marked in place**, 30 bullets in these entries: [Phase 25] job
+    tables; [Phase 26] `$GETJPI`, event-flag waits, hibernation, the
+    terminal `$QIO`'s drivers, `$GETSYI`, `$GETDVI`, mailboxes, process
+    control, the operator, the rights database, the disk `$QIO`, and the
+    catch-all's traceback; [Phase 34] DIRECTORY/OWNER; [Phase 47] record
+    deadlocks; [Phases 43–48] MCR, LOGOUT's counts, and `$STATUS`;
+    [Phase 49] the timed read; [Phase 51] ATTACH; [Phase 95] the account
+    items; [Phase 155] SHOW PROCESS/SUBPROCESSES; the control keys'
+    status line.
+  - **Left unmarked**, because no test or code settled them in this
+    round: [Phase 25]'s user-mode names at an image's `$EXIT` or fatal
+    end (where they are run down wasn't found by reading); the table
+    that MOUNT's `DISK$label` goes in; `JPI$_EFWM`; `$GETDVI`'s host,
+    shadow-set, `NEXTDEVNAM`, and `TRACKS` items; the disk ACP's wildcard
+    lookups; the layout of DIRECTORY/OWNER's columns. Each mark says so.
+  - **Not as the survey had it**: the disk `$QIO`'s later functions were
+    Phase 26's own subtasks 43 to 45, not a later phase's; the entry was
+    never updated. ATTACH is Phase 57's.
+  - **The figures**: 4,918 lines and 139 entries. The file is longer,
+    since Decision 3 keeps every bullet and adds its mark. The lines
+    come out at subtask 19, when the resolved bullets are gathered.
+
 ## Where things stand
 
-- Planned and answered; no subtask finished.
+- Subtask 1 is done. Subtask 2, the lexical functions, is next.

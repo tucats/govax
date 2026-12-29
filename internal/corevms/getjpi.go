@@ -187,15 +187,13 @@ func (env *Environment) statusFlags2() uint32 {
 	return 0
 }
 
-// jpiNamedItems are $GETJPI items govax answers by name but not yet by
-// code: account facts a login gives the process (login.go's
-// LastLogin), which F$GETJPI answered for every account in Phase 95's
-// probe. VMS 7.3's $JPIDEF, which vmsdef's tables were made from, has
-// no codes for these three (they came later), so $GETJPI gives
-// SS$_BADPARAM for them; F$GETJPI reaches them by name (JPIItem). The
-// rest of Phase 95's named items have codes, and are in jpiItemsByName
-// (Phase 174, whose DETINFO asks for JPI$_MAXDETACH).
-var jpiNamedItems = map[string]func(env *Environment) itemValue{
+// accountJPIItems are the account facts a login gives the process
+// (login.go's LastLogin), which F$GETJPI answered for every account in
+// Phase 95's probe. Their $JPIDEF codes are in vmsdef's tables (^X20D,
+// ^X215, ^X216), so $GETJPI answers them by code as it does every
+// other item (Phase 211; they were answered by name only until then).
+// The initializer of jpiItems adds them to jpiItemsByName.
+var accountJPIItems = map[string]func(env *Environment) itemValue{
 	"JPI$_LOGIN_FAILURES": func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.LoginFailures) },
 	"JPI$_LOGIN_FLAGS":    func(*Environment) itemValue { return itemLong(0) },
 	"JPI$_UAF_FLAGS":      func(env *Environment) itemValue { return itemLong(env.Process.LastLogin.UAFFlags) },
@@ -324,6 +322,12 @@ func (env *Environment) remainingASTs() uint32 {
 // jpiItems is jpiItemsByName keyed by item code.
 var jpiItems = func() map[uint16]func(*Environment) itemValue {
 	out := map[uint16]func(*Environment) itemValue{}
+
+	// The account items join the table first, so that a name and its
+	// code always give the same answer.
+	for name, fn := range accountJPIItems {
+		jpiItemsByName[name] = fn
+	}
 
 	for name, fn := range jpiItemsByName {
 		code, ok := vmsdef.Symbols[name]

@@ -25,37 +25,6 @@ Entries get resolved (fixed or deliberately kept, with rationale) during Phase 1
 (`planning/PHASE-12 - regression testing.md`) or whenever the relevant subsystem gets a dedicated debugging pass.
 
 
-## Phase 22 (RMS / `ods2`) findings
-
-Phase 22 (`planning/PHASE-22 - ODS2.md`) has no `reference/eVAX` counterpart at all — its own
-correctness reference is the real VMS RMS manual (`rms_manual.pdf`) and the
-sibling `github.com/tucats/ods2` module's actual on-disk/record-format
-behavior, not the C source. The entries below are that phase's own findings
-in this same spirit (a real-RMS-vs-actual-implementation gap worth recording
-rather than silently guessing at), kept in this file per that phase's own
-"Bug-fixing policy"-style direction rather than starting a second log.
-
-### [Phase 22] `FAB$C_UDF` (undefined record format, `FAB$B_RFM` = 0) is rejected outright instead of resolved to a default
-
-- **Where**: `internal/rms/create.go`'s `createOnVolume` (`SYS$CREATE`'s
-  real-volume path): `format := ondisk.RecordFormat(rfm); if format <
-  ondisk.RecordFormatFixed || format > ondisk.RecordFormatStreamCR { return
-  0, rmsInvalidRFM, nil }` — `ondisk.RecordFormatUndefined` (`FAB$C_UDF`,
-  the real VMS value `0`) falls outside that range and is reported as
-  `RMS$_RFM`, a hard failure.
-- **What**: real RMS lets a calling program leave `FAB$B_RFM` unset (`0`,
-  `FAB$C_UDF`) and picks a sensible default record format on its behalf
-  (`rms_manual.pdf`'s own `$CREATE`/FAB description) rather than rejecting
-  the call outright. This phase's own acceptance-test program and every
-  unit-test fixture built so far always sets `FAB$B_RFM` explicitly (per
-  `docs/planning/PHASE-22 - ODS2.md` subtask 5's own progress-log note), so there's no
-  concrete calling program yet to motivate *which* default `ods2` should
-  pick (Fixed? Stream? something derived from `FAB$B_RAT`?) — a real,
-  deliberate gap in what's implemented, not a bug in what is.
-- **Status**: open, deferred. Left rejecting `FAB$C_UDF` with `RMS$_RFM`
-  until a real calling program that relies on the default-format behavior
-  shows up to motivate the right default, rather than guessing one now.
-
 ## Phase 25 (logical names) findings
 
 Phase 25 (`planning/PHASE-25 - logical names.md`) replaced eVAX's logical-name support rather than
@@ -75,6 +44,13 @@ against real VMS.
   MOUNT's `DISK$label` always goes in the system table (VMS uses the job
   table without `/SYSTEM`). Table quotas and protection masks are accepted and
   ignored.
+  *(Resolved in part. Phase 45 gave each job its `LNM$JOB` table, held by
+  lnm's `TestDeleteJobTable` and console's `TestLogical_jobTable`. Phase 94's
+  subtask 5 gave tables owners and protection, checked before the privileges.
+  A table's quota is charged as VMS 7.1 charged it (`lnm/quota.go`). Left: a
+  cluster table, which govax has no cluster for; a job table's own quota in
+  SHOW LOGICAL/FULL's header, which is the Phase 184 entry's; and the table
+  that MOUNT's `DISK$label` goes in, not checked in Phase 211's round.)*
 - **Status**: open, deliberate (open question 1). The directory-based
   design makes adding `LNM$JOB` a few lines.
 
@@ -170,12 +146,20 @@ changed as a result.
     items, the priorities, and `STATE`; `IMAGNAME` since Phase 66). The
     others, for state govax doesn't model (most quotas, privileges, CPU
     and I/O accounting), are `SS$_BADPARAM`.
+    *(Resolved over Phases 44 to 174, and for the last three account items in
+    Phase 211: `$GETJPI` answers 73 items by code, the quotas, privileges, and
+    CPU and I/O counts among them; `TestJPIItemsRegistry`.)*
   - `JPI$_STATE` is always `SCH$C_CUR`, and the priorities are fixed
     values: there's one process and no scheduler.
+    *(Resolved in Phase 44: the state is the scheduler's (`schedulingState`),
+    and the priorities are the process's own.)*
   - The AST quota (`JPI$_ASTLM`/`ASTCNT`) is reported but not enforced.
   - (`astadr` is delivered as an AST since subtask 16.)
   - The wildcard context stored at `pidadr` is govax's own value.
   - `SS$_NOPRIV`/`SS$_SUSPENDED` can't happen, since there is one process.
+    *(Resolved in Phases 45 and 94: another process is reached by its PID or
+    name, and one that the caller may not see is SS$_NOPRIV; corevms's
+    `TestGetjpi_otherProcess` and `TestGetjpi_wildcard`.)*
   - `JPI$_WSSIZE` reports the working-set limit, since there is no real
     working set.
 - **Status**: open, deliberate simplifications.
@@ -190,7 +174,11 @@ changed as a result.
   the wait, and so are ASTs (since subtask 15), so an AST interrupts a
   wait and the wait resumes afterwards, as on VMS. Not modeled:
   - the `LEF`/`CEF` process state and `JPI$_EFWM`;
+    *(The states resolved in Phase 44: a waiting process is in LEF or CEF
+    (`internal/sched`, `TestStateNames`). `JPI$_EFWM` is still not answered.)*
   - releasing the host CPU while waiting.
+    *(Resolved in Phase 140: with every process waiting, govax naps
+    (`corevms/idle.go`, `TestIdleHost_wakeUp`).)*
 - **Status**: open, by design.
 
 ### [Phase 26] `$SETIMR`/`$CANTIM` simplifications
@@ -235,9 +223,13 @@ changed as a result.
 - **What**:
   - `$WAKE`, `$SCHDWK`, and `$CANWAK` can only name the calling process
     (there are no others), so `SS$_NOPRIV` never happens.
+    *(Resolved in Phases 45 and 94: `TestWaits_wakeAnotherProcess`,
+    `TestCross_schdwkAndCanwak`, and `TestCross_privileges`, which holds
+    SS$_NOPRIV without WORLD.)*
   - No `ASTLM` quota (`SS$_EXQUOTA`) or `SS$_INSFMEM`.
   - `$HIBER` waits by re-executing its `XFC`, like the event-flag waits.
     There's no `HIB` process state.
+    *(The state resolved in Phase 44: `TestWaits_hibernate`.)*
 - **Status**: open, by design.
 
 ### [Phase 26] AST delivery simplifications
@@ -272,6 +264,9 @@ changed as a result.
   - Only terminals and mailboxes have drivers. A `$QIO` to any other
     device (a disk, say) is `SS$_ILLIOFUNC`, where VMS would perform the
     I/O.
+    *(Resolved in Phase 26's own later subtasks for disks (the entry "Disk
+    `$QIO` simplifications" below), and in Phase 198 for tapes
+    (`corevms/tapedriver.go`).)*
   - Every terminal is the console: reads come from the host's input,
     which is line-buffered and already echoed by the host (or not echoed
     at all, when redirected). So `IO$M_NOECHO`/`TRMNOECHO` change
@@ -332,6 +327,9 @@ changed as a result.
   - Only 10 item codes are supported, of the system's identity, boot
     time, and `MINWSCNT`. Other SYSGEN parameters, the `*_EMULATED`
     flags, and hardware model names are `SS$_BADPARAM`.
+    *(Resolved in part over later phases: `$GETSYI` answers 48 items
+    (`TestSYIItemsRegistry`), the paging parameters among them
+    (`TestSYIPagingParameters`).)*
   - `SYI$_VERSION` reports `V7.3`, the release of the VMS definitions
     govax is built from, though the services follow the VMS 5.0 manual.
   - No `ASTLM` quota (`SS$_EXASTLM`).
@@ -406,6 +404,9 @@ changed as a result.
     happen).
   - No host, shadow-set, lock-name (`DEVLOCKNAM`), `LOGVOLNAM`,
     `NEXTDEVNAM`, `TRACKS`, `VPROT`, or `ACPTYPE` items (`SS$_BADPARAM`).
+    *(Resolved in part: `DEVLOCKNAM`, `LOGVOLNAM` (Phase 148), `VPROT`, and
+    `ACPTYPE` are answered (`corevms/getdvi.go`). The host and shadow-set
+    items, `NEXTDEVNAM`, and `TRACKS` are still SS$_BADPARAM.)*
   - No secondary devices: `DVI$M_SECONDARY` is ignored.
   - No `ASTLM` quota (`SS$_EXASTLM`).
 - **Status**: open, by design.
@@ -431,6 +432,8 @@ changed as a result.
     `JPI$_STATE`.
   - No `BYTLM` quota (`SS$_EXBYTLM`), shared-memory mailboxes, or
     termination mailboxes.
+    *(Termination mailboxes resolved in Phase 45: `$CREPRC`'s `mbxunt`,
+    corevms's `TestTerminationMessage_fields`.)*
   - `$DASSGN` and `$CANCEL` end pending requests with `SS$_CANCEL`;
     whether VMS's mailbox driver says `SS$_ABORT` for requests it holds
     is an open question (`docs/planning/PHASE-26 - more system services.md`).
@@ -444,10 +447,16 @@ changed as a result.
   - There is one process, so `$SETPRI`, `$FORCEX`, and `$DELPRC` of any
     other process are `SS$_NONEXPR`, and `$SETPRN` never finds a
     duplicate name (`SS$_DUPLNAM`).
+    *(Resolved in Phase 45: `TestCross_forcex`, `TestCross_setpri`,
+    `TestDelprc_markOther`, and `TestSetprn_duplicateName`.)*
   - `$SETPRI` sets the current priority to the new base priority; there
     is no scheduler to boost it, and the priority changes nothing.
+    *(Resolved in Phase 44: the scheduler chooses by priority.)*
   - `$DELPRC` of the caller ends the image without exit handlers, but
     the process isn't deleted: the console runs the next image in it.
+    *(Resolved in Phase 210 for every process but process 1: a `$DELPRC` of
+    the caller deletes the process, multitest's `TestProcessEnd210`. Process 1
+    is never deleted, which is the Phase 210 entry's last bullet.)*
 - **Status**: open, by design.
 
 ### [Phase 26] CTRL/C and CTRL/Y AST simplifications
@@ -508,7 +517,9 @@ changed as a result.
     one-shot command whose output isn't the terminal, on Windows or a
     host other than macOS and Linux: every other terminal is driven,
     with VMS's keys on every host.)*
-- **Status**: open; check the unconfirmed items on simh.
+- **Status**: open for two bullets only, the Ctrl-C that stops a run the
+  console started and CTRL/Z in a `$QIO` read. Every other bullet carries its
+  resolution (Phases 149 and 152).
 
 
 ### [Phase 26] Condition dispatch simplifications
@@ -532,6 +543,8 @@ changed as a result.
     handling.
   - The catch-all prints no traceback, and writes its message to the
     console terminal (VMS's goes to `SYS$ERROR` and `SYS$OUTPUT`).
+    *(The traceback resolved in Phase 70: the catch-all lists the call frames,
+    corevms's `TestTraceback_severe`.)*
   - On VMS the kernel dispatches an exception in the mode it happened
     in only after checking that mode's stack; govax pushes the arrays
     on whatever stack is current.
@@ -580,6 +593,9 @@ changed as a result.
     terminal names are ignored; there's no operator log file and no
     REPLY command, so a request is only answered by a program's own
     `OPC$_RQ_REPLY` or by `OPC$_NOPERATOR`.
+    *(Resolved in Phase 150: operator terminals by class, REPLY, and
+    OPERATOR.LOG; multitest's `TestReply`, `TestRequestReply`, and
+    `TestOperatorLog`.)*
   - The `$OPCMSG` reply statuses other than `OPC$_NOPERATOR` aren't in
     the reference set: a cancelled request gets no mailbox reply
     (`OPC$_RQSTCAN` on VMS). The request codes other than
@@ -591,6 +607,9 @@ changed as a result.
   - `$BRKTHRU` writes once to the console for any number of terminals;
     screen formatting (`BRK$M_SCREEN`, ...), `timout`, `reqid`
     filtering (SET BROADCAST), and cluster broadcasts don't apply.
+    *(Resolved in Phase 150 but for the screen flags and clusters: `$BRKTHRU`
+    writes to each terminal it names and counts them, and SET BROADCAST's
+    classes filter; the Phase 150 entry has what is left.)*
 - **Status**: open, by design.
 
 ### [Phase 26] Rights database simplifications
@@ -604,6 +623,12 @@ changed as a result.
   identifiers' values are the ones AUTHORIZE assigns, not read from a
   database. The process's rights list isn't kept (no access control
   lists use it).
+  *(Resolved in part. Phase 95 made the rights database the authorization
+  file's identifiers: every account's UIC identifier, general identifiers,
+  attributes, and holders, managed with AUTHORIZE. Phase 93's access control
+  lists use the process's rights list, which SHOW PROCESS/RIGHTS shows. Left:
+  `$FIND_HELD`, `$ADD_IDENT`, and the other services that change the database
+  aren't implemented, and `$ASCTOID` takes no wildcard.)*
 - **Status**: open, by design.
 
 ### [Phase 26] Disk `$QIO` simplifications
@@ -617,6 +642,12 @@ changed as a result.
     attribute lists (`p5` is ignored), no wildcard lookups, no logical or
     physical block I/O (`IO$_READLBLK`, ...), no directory-entry
     changes.
+    *(Resolved in Phase 26's subtasks 43 to 45 and its attribute lists:
+    `IO$_CREATE` and `IO$_DELETE` create and delete files and their directory
+    entries, `corevms/diskattr.go` reads and writes attribute lists
+    (`TestDiskAttributes_readOnAccess` and the tests beside it), and
+    `disklogical.go` does logical and physical block I/O. Wildcard lookups
+    weren't rechecked in Phase 211's round.)*
   - At deaccess, the end of file moves to just past the highest block
     written, if that's beyond it (ods2's `File.Close`); VMS's ACP leaves
     the end of file to the attributes a program (RMS) writes.
@@ -836,7 +867,10 @@ choices no fixture has confirmed yet.
   (`[SYSTEM]` for `[1,4]`) and lays the columns out its own way; govax
   shows `[1,4]`, in its own one-file-per-line layout (docs/planning/PHASE-23 - Files-11 console cmds.md's
   open question). The protection column, `(RWE,RWE,RE,E)`, is VMS's.
-- **Status**: deferred: govax has no rights database to name UICs from.
+- **Status**: the owner's name is resolved by the phases that brought the
+  rights database (93 and 95): DIRECTORY writes an owner by its identifier,
+  `[SYSTEM]` (`rms.Listing`'s `OwnerName`). The layout of the columns
+  wasn't rechecked in Phase 211's round.
 
 ### [Phase 34] LIB$CREATE_DIR's relative directory got an entry limit of 1
 
@@ -1008,6 +1042,10 @@ choices no fixture has confirmed yet.
   - Record-lock deadlocks: the guide has the lock manager deny one
     request after DEADLOCK_WAIT (RMS$_DEADLOCK with RAB$V_WAT); govax has
     no deadlock detection, so they wait forever.
+    *(Resolved in Phase 49: the lock manager searches for deadlocks
+    (`lck/deadlock.go`), and a record lock's wait ends with RMS$_DEADLOCK,
+    rms's `TestRecordLock_deadlock`. DEADLOCK_WAIT's fixed 10 seconds is the
+    Phase 49 entry's.)*
   - `$ERASE` of a file another process writes is RMS$_FLK (no
     FAB$V_ERL in VMS 7.3's definitions); an open FAB is RMS$_IFI.
   - DISMOUNT with files open is refused (VMS marks the volume for
@@ -1072,6 +1110,10 @@ choices no fixture has confirmed yet.
     LOGOUT's report with zero I/O counts, page faults, and peaks (govax
     keeps none, as in the termination message). The console keeps no
     `$STATUS` symbol for SPAWN to set.
+    *(The last two resolved: LOGOUT's report has the process's I/O counts and
+    peak sizes (`corevms/logout.go`; Phase 162 counts terminal I/O as VMS
+    does), and `$STATUS` is every DCL's symbol since Phase 50, which SPAWN
+    sets.)*
   - **The close-out** (2026-10-08): TTA0:'s DEVCHAR (0C040007); SHOW
     DEVICE/FULL naming only [1,4] by identifier (`[SYSTEM]`), its
     sentence wrapped a word at a time within 80 columns, and a terminal's
@@ -1105,6 +1147,9 @@ choices no fixture has confirmed yet.
     VMS, which signals an access violation; govax's return SS$_ACCVIO.
     MCR runs an image from SYS$SYSTEM on VMS; govax has no SYS$SYSTEM,
     and its CLI's MCR runs the name as RUN would.
+    *(MCR resolved: with a system volume, MCR and a foreign command run
+    SYS$SYSTEM's image, as VMS 7.3's did in `testdata/mp/probe5`; console's
+    `TestMCRSystemDefault`.)*
 - **Status**: unconfirmed but for what the VMS runs settled (probes 1
   to 5, the ping-pong pair, the milestone, macro rounds 1 to 7); the
   rest are candidates for later probes.
@@ -1143,6 +1188,8 @@ choices no fixture has confirmed yet.
   - **Terminal:** IO$M_TIMED with a nonzero limit waits without one;
     IO$M_PURGE discards what is typed ahead even when reads queued
     before it would have read it.
+    *(The limit resolved in Phase 143: on a driven terminal a nonzero limit is
+    the time between keys, corevms's `TestOutput_timedRestart`.)*
   - **I/O counts:** RMS's are a model fitted to two VMS totals
     (`rms/iocount.go`: the file system's calls buffered, one direct I/O
     per 16-block buffer, `$CREATE` 2 and 5); how VMS's grow with file
@@ -1812,6 +1859,8 @@ choices no fixture has confirmed yet.
     procedure's data lines.
   - No ATTACH: the terminal moves only with SPAWN and the subprocess's
     end.
+    *(Resolved in Phase 57, subtask 9: ATTACH gives the terminal to another
+    process of the job (`dclshell/attachcmd.go`, `corevms/attach.go`).)*
 - **Status**: unconfirmed.
 
 ### [Phase 51] F$CONTEXT, F$DEVICE, F$FILE_ATTRIBUTES, F$IDENTIFIER: choices without a probe
@@ -2094,6 +2143,9 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     refused one. NOSUCHUSER's and CLIFAIL's texts, and a day under 10 in the last-login banner written with its zero,
     are unconfirmed. `$GETJPI` by code refuses the new account items (LAST_LOGIN_I and the rest), which F$GETJPI
     answers by name, until a probe gives their `$JPIDEF` codes.
+    *(Resolved in Phases 174 and 211: the codes are in vmsdef's tables, and
+    `$GETJPI` answers every account item by code; `TestJPIItemsRegistry` holds
+    the last three, UAF_FLAGS, LOGIN_FAILURES, and LOGIN_FLAGS.)*
   - **The login procedures**: Ctrl/Y in one gives DCL's Ctrl/Y level, where EXIT ends both, as EXIT ends every
     procedure there; VMS's behavior at login wasn't probed. A one-shot command runs neither.
   - **AUTHORIZE**: the unconfirmed choices each subtask's log lists (value limits, `/PRIVILEGES` and `/FLAGS` changing
@@ -3387,6 +3439,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     takes the related file's translated device. Not the library's; seen in H05. Open.
   - **SHOW PROCESS/SUBPROCESSES** isn't govax's (IVQUAL); VMS 7.1's lists the job's
     processes (Z99). Open.
+    *(Resolved in Phase 174: SHOW PROCESS/SUBPROCESSES lists the job's
+    processes, dclshell's `TestRun174Subprocesses`.)*
   - **An aborted subprocess's end**: the Ctrl/Y marks a `/NOWAIT` subprocess sharing the
     terminal for deletion, as STOP does; VMS's subprocess DCL ends it by its own Ctrl/Y
     handling, whose final status wasn't probed. Unconfirmed.

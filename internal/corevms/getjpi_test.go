@@ -293,6 +293,17 @@ func TestJPIItemsRegistry(t *testing.T) {
 		}
 	}
 
+	// The account items of a login are answered by code, as by name.
+	for name, code := range map[string]uint16{"JPI$_UAF_FLAGS": 0x20D, "JPI$_LOGIN_FAILURES": 0x215, "JPI$_LOGIN_FLAGS": 0x216} {
+		if _, ok := jpiItems[code]; !ok {
+			t.Errorf("%s (%#x) isn't answered by code", name, code)
+		}
+
+		if _, ok := jpiItemsByName[name]; !ok {
+			t.Errorf("%s isn't answered by name", name)
+		}
+	}
+
 	if jpiCode(t, "JPI$_ACCOUNT") != 515 || jpiCode(t, "JPI$_CLINAME") != 522 {
 		t.Error("JPI$_ACCOUNT/CLINAME don't match the codes eVAX's sys_getjpiw used (515/522)")
 	}

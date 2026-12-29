@@ -2963,3 +2963,42 @@ widened."
   Return and a login (`internal/consoledialog`), held to VMS 7.1's console by
   `testdata/opa185` (multitest's `TestOPA185Oracle`). LOGOUT/SHUTDOWN there is still
   refused with `%GOVAX-E-USESYSMAN`. With the key true, the console is Phase 184's.
+
+## Phase 22 (RMS / `ods2`) findings, resolved
+
+Phase 22 (`planning/PHASE-22 - ODS2.md`) has no `reference/eVAX` counterpart at all — its own
+correctness reference is the real VMS RMS manual (`rms_manual.pdf`) and the
+sibling `github.com/tucats/ods2` module's actual on-disk/record-format
+behavior, not the C source. The entries below are that phase's own findings
+in this same spirit (a real-RMS-vs-actual-implementation gap worth recording
+rather than silently guessing at), kept in this file per that phase's own
+"Bug-fixing policy"-style direction rather than starting a second log.
+
+### [Phase 22] `FAB$C_UDF` (undefined record format, `FAB$B_RFM` = 0) is rejected outright instead of resolved to a default
+
+- **Where**: `internal/rms/create.go`'s `createOnVolume` (`SYS$CREATE`'s
+  real-volume path): `format := ondisk.RecordFormat(rfm); if format <
+  ondisk.RecordFormatFixed || format > ondisk.RecordFormatStreamCR { return
+  0, rmsInvalidRFM, nil }` — `ondisk.RecordFormatUndefined` (`FAB$C_UDF`,
+  the real VMS value `0`) falls outside that range and is reported as
+  `RMS$_RFM`, a hard failure.
+- **What**: real RMS lets a calling program leave `FAB$B_RFM` unset (`0`,
+  `FAB$C_UDF`) and picks a sensible default record format on its behalf
+  (`rms_manual.pdf`'s own `$CREATE`/FAB description) rather than rejecting
+  the call outright. This phase's own acceptance-test program and every
+  unit-test fixture built so far always sets `FAB$B_RFM` explicitly (per
+  `docs/planning/PHASE-22 - ODS2.md` subtask 5's own progress-log note), so there's no
+  concrete calling program yet to motivate *which* default `ods2` should
+  pick (Fixed? Stream? something derived from `FAB$B_RAT`?) — a real,
+  deliberate gap in what's implemented, not a bug in what is.
+- **Status**: open, deferred. Left rejecting `FAB$C_UDF` with `RMS$_RFM`
+  until a real calling program that relies on the default-format behavior
+  shows up to motivate the right default, rather than guessing one now.
+
+*(Resolved in Phase 88, subtask 10b, and moved here by Phase 211:
+`createOnVolume` accepts `FAB$C_UDF` for a sequential file, as VMS 7.1's
+CREATE/FDL made one from FORMAT undefined (`testdata/idx88`'s round 3, C28).
+RMS doesn't choose a default: undefined is a record format of its own. A
+value that names no format is still `RMS$_RFM` (`TestSysCreate_unsupportedRFM`),
+and so are undefined records in a relative or indexed file, govax's choice;
+`TestSysCreate_undefinedRFM` holds both.)*

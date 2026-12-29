@@ -354,6 +354,39 @@ func TestSysCreate_unsupportedRFM(t *testing.T) {
 	}
 }
 
+// TestSysCreate_undefinedRFM confirms that FAB$C_UDF (0), undefined
+// records, is a record format of its own for a sequential file, as VMS
+// 7.1's CREATE/FDL made one (testdata/idx88's round 3, C28), and that a
+// relative file of undefined records is RMS$_RFM (govax's choice).
+func TestSysCreate_undefinedRFM(t *testing.T) {
+	f := newCreateFixture(t, true)
+	newFAB(t, f.ctx, "DUA0:UDF.DAT")
+	putByte(t, f.ctx, testFabAddr+fabRFM, byte(ondisk.RecordFormatUndefined))
+
+	r0, err := SysCreate(f.ctx, []uint32{testFabAddr})
+	if err != nil {
+		t.Fatalf("SysCreate: %v", err)
+	}
+
+	if r0 != rmsNormal {
+		t.Errorf("a sequential file: r0 = %d, want rmsNormal (%d)", r0, rmsNormal)
+	}
+
+	f = newCreateFixture(t, true)
+	newFAB(t, f.ctx, "DUA0:UDFREL.DAT")
+	putByte(t, f.ctx, testFabAddr+fabRFM, byte(ondisk.RecordFormatUndefined))
+	putByte(t, f.ctx, testFabAddr+fabORG, orgRel)
+
+	r0, err = SysCreate(f.ctx, []uint32{testFabAddr})
+	if err != nil {
+		t.Fatalf("SysCreate: %v", err)
+	}
+
+	if r0 != rmsInvalidRFM {
+		t.Errorf("a relative file: r0 = %d, want rmsInvalidRFM (%d)", r0, rmsInvalidRFM)
+	}
+}
+
 // TestSysCreate_noNameGiven confirms a file spec naming only a device,
 // with no file name or type at all, makes the file ".;1", as VMS 7.1's
 // CREATE/FDL did with no name (testdata/idx88's round 3, C2.C).
