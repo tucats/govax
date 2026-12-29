@@ -1,0 +1,24 @@
+! svc211.probe: Phase 211's services probe (README.md), answers that
+! govax's system services, RMS, and DCL give by govax's own choice, for
+! want of a record of VMS's: $ASCTIM's hundredths and $BINTIM's omitted
+! fields, a mailbox request's status when its channel is canceled or
+! deassigned, a temporary global page-file section after its last
+! mapping, a FAB that asks for no access, LIB$GET_INPUT at the end of a
+! file, DCL's $STATUS after unusual exit statuses, $CANEXH from an exit
+! handler, $FORCEX of a process that runs no image, and a CHMS with
+! codes that DCL may not know. "govax probe" sends SVC211.COM,
+! SV211W.COM, and the MACRO source to the probe's directory on the
+! exchange volume, runs svc211.script there, and brings back VMS's
+! LINK's image of SV211 and its map.
+!
+!     govax probe testdata/svc211
+PROBE svc211
+    SCRIPT "svc211.script"
+    SEND "svc211.com"
+    SEND "sv211w.com"
+    SEND "sv211.mar"
+    FETCH "SV211.EXE" AS "vax/sv211.exe" BINARY
+    FETCH "SV211.MAP" AS "vax/sv211.map"
+    CAPTURE "vax/svc211.capture"
+    ACCOUNT SYSTEM
+END PROBE

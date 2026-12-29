@@ -260,7 +260,7 @@ Decisions that follow from the answers:
     ANALYZE/OBJECT report. (done 2026-12-28)
 11. **The services probe written**, `testdata/svc211`: one MACRO program
     of numbered cases and a procedure around it, asking the survey's
-    services list.
+    services list. (done 2026-12-28)
 12. **The DCL probe written**, `testdata/dcl211`: the survey's DCL list,
     DISALLOW's segment (Decision 10), and whatever subtasks 2 to 9 left
     for it. **The phase stops here for the author's three runs.**
@@ -623,11 +623,35 @@ if it describes an exception's new PSL, and for subtask 7.
     bullet says that it ends the statement. The bullet is stale on
     govax's side; it is left until VMS's listing says which is right
     (subtask 13).
+- **2026-12-28, subtask 11.** The services probe, `testdata/svc211`
+  (its README has each case's question, the entry that asks it, and
+  what the run changes on the VAX).
+  - **SV211**, one MACRO program run as a foreign command, `SV case
+    [argument]`, with a table of twenty-seven cases: times (T1 to T3),
+    a mailbox's held request (M1 to M5), a temporary global section
+    (G1, GC, GK, GM), a FAB that asks for no access (F1 to F4),
+    LIB$GET_INPUT (LI), an exit status (XS), a CHMS (CS), `$CANEXH`
+    (E0 to E4), and `$FORCEX` (FO, FW, HI). It calls the services at
+    their entry points, and is assembled with no listing.
+  - **The script** runs fifty-nine cases. Some need more than one
+    image: a section left by one image for the next, or by a
+    subprocess that is gone (G2 to G4); a subprocess forced to exit
+    while it runs an image, and while it waits in DCL with none (FX1
+    and FX2, `sv211w.com`). Twenty-two exit statuses look for DCL's
+    rule after `-1`. The nine CHMS cases are last, each in a subprocess,
+    so that a command interpreter that doesn't go on is not the
+    session's.
+  - **A dry run at govax**: every case passed. The README records
+    govax's answers. Two differ from what DEVIATIONS.md says of govax:
+    `$ASCTIM` of a time past 9999 returns SS$_NORMAL with `****` for
+    the year, where [Phase 26] says SS$_IVTIME; and LIB$GET_INPUT reads
+    a file that SYS$INPUT names, where [2026-10-06] says the terminal.
+    Both bullets wait for VMS's answer (subtask 14).
 
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 10 are done, and subtask 5's first half.
-  Subtask 11, the services probe, is next: the three probes are
+- Subtasks 1 to 4 and 6 to 11 are done, and subtask 5's first half.
+  Subtask 12, the DCL probe, is next: the three probes are
   written (subtasks 10 to 12), and the phase stops for their runs.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).

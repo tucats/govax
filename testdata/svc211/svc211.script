@@ -1,0 +1,215 @@
+! svc211.script - Phase 211's services probe (README.md): answers that
+! govax gives by its own choice, asked of VMS 7.1. "govax probe
+! testdata/svc211" runs it (svc211.probe), in the probe's directory on
+! the exchange volume, logged in as SYSTEM.
+!
+! S00 runs SVC211.COM, which assembles and links SV211, defines the
+! foreign command SV for it and the symbol ST, which shows $STATUS and
+! F$MESSAGE's text for it, and writes SV211.DAT, a text file of two
+! lines.
+!
+! The order matters. The cases that only ask come first. The last
+! cases are CHMS instructions with codes that DCL may not know: each
+! runs in a subprocess, so that a command interpreter that doesn't go
+! on is the subprocess's.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+! SV_CASE is a case of one SV command: the case typed, then ST.
+!
+!   id      the case's id
+!   run     SV211's case and its argument
+!   title   what the case asks
+!
+! Example:
+!   SV_CASE G1 "G1 SV211_G1" "a section after its last mapping"
+PROCEDURE SV_CASE id run title
+    CASE <$id> "<$title>"
+        DCL "SV <$run>" TIMEOUT 120
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! X_CASE is an image that exits with a status, and DCL's $STATUS after.
+!
+!   value   the status, eight hexadecimal digits
+!
+! Example:
+!   X_CASE FFFFFFFF
+PROCEDURE X_CASE value
+    CASE X<$value> "an exit status of <$value>"
+        DCL "SV XS <$value>" TIMEOUT 120
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! C_CASE is a CHMS in a subprocess, and the subprocess's last status.
+!
+!   code    the CHMS's code, hexadecimal digits
+!
+! Example:
+!   C_CASE 0
+PROCEDURE C_CASE code
+    CASE C<$code> "a CHMS with the code <$code>, in a subprocess"
+        DCL "SPAWN SV CS <$code>" TIMEOUT 120
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the program assembled and linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@SVC211" TIMEOUT 300
+    DCL "SHOW TIME"
+END CASE
+
+! Times.
+SV_CASE T1 "T1" "$ASCTIM's hundredths: cut or rounded"
+SV_CASE T2 "T2" "times past the year 9999"
+CASE T3 "$BINTIM of strings that leave fields out"
+    DCL "SHOW TIME"
+    DCL "SV T3" TIMEOUT 120
+    DCL "ST"
+END CASE
+
+! A request that a mailbox holds when its channel is canceled or
+! deassigned.
+SV_CASE M1 "M1" "a mailbox read, and $CANCEL"
+SV_CASE M2 "M2" "a mailbox write, and $CANCEL"
+SV_CASE M3 "M3" "a mailbox read, and $DASSGN"
+SV_CASE M4 "M4" "a mailbox write, and $DASSGN"
+SV_CASE M5 "M5" "a mailbox read, and a second channel canceled and deassigned"
+
+! A temporary global page-file section whose last mapping is gone.
+SV_CASE G1 "G1 SV211_G1" "a section after its last mapping, in one image"
+CASE G2 "a section that an image unmapped and left"
+    DCL "SV GC SV211_G2" TIMEOUT 120
+    DCL "ST"
+    DCL "SV GM SV211_G2" TIMEOUT 120
+    DCL "ST"
+    DCL "SV GM SV211_G2" TIMEOUT 120
+    DCL "ST"
+END CASE
+CASE G3 "a section that an image left mapped when it exited"
+    DCL "SV GK SV211_G3" TIMEOUT 120
+    DCL "ST"
+    DCL "SV GM SV211_G3" TIMEOUT 120
+    DCL "ST"
+END CASE
+CASE G4 "a section that a process unmapped and left, the process gone"
+    DCL "SPAWN SV GC SV211_G4" TIMEOUT 120
+    DCL "ST"
+    DCL "SV GM SV211_G4" TIMEOUT 120
+    DCL "ST"
+END CASE
+
+! A FAB that asks for no access.
+SV_CASE F1 "F1" "$OPEN by a FAB that asks for no access"
+SV_CASE F2 "F2" "$CREATE by a FAB that asks for no access"
+SV_CASE F3 "F3" "$CREATE by a FAB that asks for GET alone"
+CASE F9 "the files that F2 and F3 made"
+    DCL "DIRECTORY/SIZE SV211F.TMP;*"
+    DCL "TYPE SV211F.TMP;*"
+END CASE
+CASE F4 "$OPEN of SYS$INPUT by a FAB that asks for no access"
+    TYPE "SV F4"
+    WAIT "READING" TIMEOUT 120
+    TYPE "TYPED AT F4"
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+END CASE
+
+! LIB$GET_INPUT: a line, the end of the file, and a call after it. L1
+! reads the terminal. In L2 SYS$INPUT is a file of two lines; a prompt
+! at the terminal means that the routine read the terminal anyway.
+CASE L1 "LIB$GET_INPUT at the terminal: a line, Ctrl/Z, a line"
+    TYPE "SV LI"
+    WAIT "INPUT> " TIMEOUT 120
+    TYPE "ONE"
+    WAIT "INPUT> "
+    KEY CTRL/Z
+    WAIT "INPUT> "
+    TYPE "THREE"
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+END CASE
+CASE L2 "LIB$GET_INPUT with SYS$INPUT a file of two lines"
+    DCL "DEFINE/USER SYS$INPUT SV211.DAT"
+    TYPE "SV LI"
+    WAIT FIRST TIMEOUT 120
+        WHEN "INPUT> "
+            NOTE "LIB$GET_INPUT read the terminal"
+            TYPE "ONE"
+            WAIT "INPUT> "
+            TYPE "TWO"
+            WAIT "INPUT> "
+            TYPE "THREE"
+            SYNC "<NUL>$ " TIMEOUT 60
+        WHEN "<NUL>$ "
+    END WAIT
+    DCL "ST"
+END CASE
+
+! $CANEXH, from an exit handler and before the exit.
+SV_CASE E0 "E0" "two exit handlers, nothing canceled"
+SV_CASE E1 "E1" "an exit handler cancels one that is still to be called"
+SV_CASE E2 "E2" "an exit handler cancels itself"
+SV_CASE E3 "E3" "an exit handler cancels every handler"
+SV_CASE E4 "E4" "a handler canceled before the exit, twice"
+
+! DCL's $STATUS after an image's exit status.
+FOR v IN "00000000" "00000001" "00000002" "00000004" "0000002C" "00038004"
+    X_CASE <$v>
+END FOR
+FOR v IN "10000004" "1000002C" "20000004" "40000004" "80000004" "F0000004"
+    X_CASE <$v>
+END FOR
+FOR v IN "08000004" "0FFFFFFC" "0FFFFFFF" "7FFFFFFF" "80000000" "FFFF8004"
+    X_CASE <$v>
+END FOR
+FOR v IN "FFFFFFF8" "FFFFFFFC" "FFFFFFFE" "FFFFFFFF"
+    X_CASE <$v>
+END FOR
+
+! $FORCEX. The subprocess runs SV211W.COM with its output to a log. In
+! FX1 it is in an image, which hibernates; in FX2 it is in DCL's WAIT,
+! with no image. The log shows what each of its steps left in $STATUS.
+CASE FX1 "$FORCEX of a process that runs an image"
+    DCL "SPAWN/NOWAIT/PROCESS=SV211S1/OUTPUT=SV211X1.LOG @SV211W IMAGE"
+    DCL "WAIT 00:00:05"
+    DCL "SV FO SV211S1" TIMEOUT 120
+    DCL "ST"
+    DCL "WAIT 00:00:10"
+    DCL "TYPE SV211X1.LOG"
+END CASE
+CASE FX2 "$FORCEX of a process that runs no image"
+    DCL "SPAWN/NOWAIT/PROCESS=SV211S2/OUTPUT=SV211X2.LOG @SV211W"
+    DCL "WAIT 00:00:05"
+    DCL "SV FO SV211S2" TIMEOUT 120
+    DCL "ST"
+    DCL "WAIT 00:00:20"
+    DCL "TYPE SV211X2.LOG"
+END CASE
+
+! CHMS, which is DCL's. 1234 is the code that Phase 210's probe asked.
+FOR c IN "1234" "0" "1" "2" "3" "4" "7FFF" "8000" "FFFF"
+    C_CASE <$c>
+END FOR
+
+CASE Z99 "the end: the session goes on"
+    DCL "SHOW DEFAULT"
+    DCL "SHOW TIME"
+    DCL "ST"
+END CASE

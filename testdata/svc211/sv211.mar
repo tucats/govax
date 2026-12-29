@@ -1,0 +1,1003 @@
+	.TITLE	SV211	Phase 211's services probe: answers that govax chose without VMS's
+	.IDENT	/V1.0/
+;
+; Phase 211's services probe (testdata/svc211/README.md). Each case asks
+; VMS one thing that govax answered by its own choice, for want of a
+; record of VMS's answer. Run it as a foreign command:
+;
+;   SV case [argument]
+;
+; case is two characters:
+;
+;   T1  $ASCTIM of times that differ by less than a hundredth of a
+;       second, absolute and delta: are the hundredths cut or rounded?
+;   T2  $ASCTIM and $NUMTIM of times past the year 9999
+;   T3  $BINTIM of strings that leave fields out
+;   M1  a mailbox read left waiting, then $CANCEL of its channel
+;   M2  a mailbox write left waiting, then $CANCEL
+;   M3  a mailbox read left waiting, then $DASSGN of its channel
+;   M4  a mailbox write left waiting, then $DASSGN
+;   M5  a read on one channel, $CANCEL and $DASSGN of a second channel
+;       to the mailbox, then $DASSGN of the first
+;   G1  argument is a section's name. A temporary global page-file
+;       section is created and written, its pages deleted, and it is
+;       mapped again, deleted ($DGBLSC), and mapped once more
+;   GC  the section created, written, and its pages deleted. The image
+;       exits without $DGBLSC
+;   GK  the section created and written. The image exits with it mapped
+;   GM  the section mapped by name, as another image left it. Then its
+;       pages are deleted, and $DGBLSC
+;   F1  $OPEN of SV211.DAT by a FAB that asks for no access, $CONNECT,
+;       and $GET
+;   F2  $CREATE of SV211F.TMP by a FAB that asks for no access,
+;       $CONNECT, and $PUT
+;   F3  the same by a FAB that asks for GET alone
+;   F4  $OPEN of SYS$INPUT by a FAB that asks for no access, $CONNECT,
+;       and $GET
+;   LI  LIB$GET_INPUT three times, its string filled with X and its
+;       length ^X5555 before each call
+;   XS  argument is a status in hexadecimal: $EXIT with it
+;   CS  argument is a code in hexadecimal: a CHMS with it
+;   E0  two exit handlers, B declared first and A second, so that A is
+;       called first
+;   E1  the same, and A calls $CANEXH for B
+;   E2  the same, and A calls $CANEXH for itself
+;   E3  the same, and A calls $CANEXH for every handler (an address of 0)
+;   E4  B canceled before the image exits, twice
+;   FO  argument is a process's name: $FORCEX of it, with the status
+;       ^X2C
+;   FW  the image hibernates, for another process to force its exit
+;   HI  one line, IMAGE RAN, and a normal exit
+;
+; Its lines:
+;
+;   CASE cc
+;   BINTIM status s of string = hi lo     $BINTIM's status and quadword
+;   PLUS n                                the 100 ns units added (taken
+;                                         from a delta time)
+;   ASCTIM status s text t
+;   NUMTIM status s year y month m day d
+;   CREMBX, ASSIGN, CANCEL, DASSGN status s
+;   QIO function f status s
+;   IOSB w1 w2 l READEF r                 the I/O status block, and
+;                                         $READEF's status for the
+;                                         request's event flag
+;   CRMPSC status s
+;   MGBLSC status s first v               v the section's first longword
+;   DELTVA, DGBLSC status s
+;   OPEN, CREATE status s STV v FAC b     b the FAB's FAC afterward
+;   CONNECT, PUT status s STV v
+;   READING                               F4, before its $GET
+;   GET status s STV v text t
+;   CLOSE status s
+;   GET_INPUT status s length l buffer t
+;   EXITING v
+;   HANDLER n name c depth d              LOGH, CS's condition handler
+;   SIGNAL i = v
+;   RETURNED R0 v                         the CHMS came back
+;   DCLEXH A, DCLEXH B, CANEXH status s
+;   EXHA, EXHB status s                   an exit handler's call
+;   FORCEX status s
+;   WAITING, WOKE, IMAGE RAN
+;
+	$SSDEF
+	$IODEF
+	$SECDEF
+	$FABDEF
+	$RABDEF
+
+	.PSECT	SV_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+	.ALIGN	LONG
+CASE:	.LONG	0			; the case's two characters
+ARGD:	.WORD	0			; the argument after it, a descriptor
+	.BYTE	14,1
+	.LONG	0
+VALUE:	.LONG	0			; the argument as a number
+HCALLS:	.LONG	0			; LOGH's calls so far
+
+; The cases: each one's two characters and its code.
+	.MACRO	ACASE	NAME
+	.ASCII	/NAME/
+	.ADDRESS NAME
+	.ENDM	ACASE
+CASES:	ACASE	T1
+	ACASE	T2
+	ACASE	T3
+	ACASE	M1
+	ACASE	M2
+	ACASE	M3
+	ACASE	M4
+	ACASE	M5
+	ACASE	G1
+	ACASE	GC
+	ACASE	GK
+	ACASE	GM
+	ACASE	F1
+	ACASE	F2
+	ACASE	F3
+	ACASE	F4
+	ACASE	LI
+	ACASE	XS
+	ACASE	CS
+	ACASE	E0
+	ACASE	E1
+	ACASE	E2
+	ACASE	E3
+	ACASE	E4
+	ACASE	FO
+	ACASE	FW
+	ACASE	HI
+	.WORD	0
+	.ALIGN	LONG
+
+; Times.
+TIMBUF:	.BLKB	32			; $ASCTIM's text
+TIMD:	.WORD	32
+	.BYTE	14,1
+	.ADDRESS TIMBUF
+TIMLEN:	.LONG	0
+TIMEQ:	.QUAD	0			; $BINTIM's answer
+WORKQ:	.QUAD	0			; the time that is shown
+NUMBUF:	.BLKW	8			; $NUMTIM's seven words
+T1OFFS:	.LONG	0,1,49999,50000,50001,99999,-1
+S_T1A:	.ASCID	/17-NOV-1988 12:34:56.78/
+S_T1B:	.ASCID	/31-DEC-1988 23:59:59.99/
+S_T1C:	.ASCID	/0 00:00:01.23/
+S_T2A:	.ASCID	/31-DEC-9999 23:59:59.99/
+S_T2B:	.ASCID	/1-JAN-10000 00:00:00.00/
+S_T3A:	.ASCID	/--1989 0:0:0.0/
+S_T3B:	.ASCID	/-JAN-1989 0:0:0.0/
+S_T3C:	.ASCID	/15-- 0:0:0.0/
+S_T3D:	.ASCID	/-FEB- 0:0:0.0/
+S_T3E:	.ASCID	/-- 12:00/
+S_T3F:	.ASCID	/31-APR-1989 0:0:0.0/
+S_T3G:	.ASCID	/29-FEB-1989 0:0:0.0/
+S_T3H:	.ASCID	/29-FEB-1988 0:0:0.0/
+S_T3I:	.ASCID	/17-NOV-1988 :30/
+S_T3J:	.ASCID	/17-NOV-1988 ::30/
+S_T3K:	.ASCID	/17-NOV-1988/
+S_T3L:	.ASCID	/12:00/
+	.ALIGN	LONG
+T3TAB:	.ADDRESS S_T3A,S_T3B,S_T3C,S_T3D,S_T3E,S_T3F
+	.ADDRESS S_T3G,S_T3H,S_T3I,S_T3J,S_T3K,S_T3L
+	.LONG	0
+
+; The mailbox.
+MBXNAM:	.ASCID	/SV211_MBX/
+	.ALIGN	LONG
+MBXCHN:	.LONG	0
+CHN2:	.LONG	0
+IOSB:	.QUAD	0
+STATE:	.LONG	0
+TWOSEC:	.LONG	-20000000,-1		; two seconds from now
+MBXBUF:	.BLKB	64
+
+; The section.
+INADR:	.LONG	^X200,^X200		; anywhere in P0
+RANGE:	.LONG	0,0
+RANGE2:	.LONG	0,0
+
+; The files.
+	.ALIGN	LONG
+DATFAB:	$FAB	FNM=<SV211.DAT>
+DATRAB:	$RAB	FAB=DATFAB,UBF=RECBUF,USZ=80
+CREFAB:	$FAB	FNM=<SV211F.TMP>,ORG=SEQ,RFM=VAR,RAT=CR
+CRERAB:	$RAB	FAB=CREFAB,RBF=RECTXT,RSZ=RECLEN
+INFAB:	$FAB	FNM=<SYS$INPUT>
+INRAB:	$RAB	FAB=INFAB,UBF=RECBUF,USZ=80
+RECBUF:	.BLKB	80
+RECTXT:	.ASCII	/A RECORD/
+RECLEN = .-RECTXT
+
+; LIB$GET_INPUT.
+S_PRM:	.ASCID	/INPUT> /
+	.ALIGN	LONG
+LIBUF:	.BLKB	16
+LID:	.WORD	16
+	.BYTE	14,1
+	.ADDRESS LIBUF
+LILEN:	.LONG	0
+
+; The exit handlers' control blocks: a link, the handler, one argument
+; (the address of the longword that the final status is stored in).
+EXA:	.LONG	0
+	.ADDRESS EXHA
+	.LONG	1
+	.ADDRESS EXSTAT
+EXB:	.LONG	0
+	.ADDRESS EXHB
+	.LONG	1
+	.ADDRESS EXSTAT
+EXSTAT:	.LONG	0
+EMODE:	.LONG	0			; which $CANEXH A makes
+
+OUTBUF:	.BLKB	132			; a line, as $FAO makes it
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.LONG	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+	.MACRO	TEXT	LABEL,STRING
+	.SAVE_PSECT
+	.PSECT	SV_TEXT,NOEXE,NOWRT,LONG
+LABEL:	.ASCID	\STRING\
+	.RESTORE_PSECT
+	.ENDM	TEXT
+
+	TEXT	F_CASE,	<CASE !AD>
+	TEXT	F_USE,	<USAGE: SV case [argument]>
+	TEXT	F_BIN,	<BINTIM status !XL of !AS = !XL !XL>
+	TEXT	F_PLUS,	<PLUS !UL>
+	TEXT	F_ASC,	<ASCTIM status !XL text !AD>
+	TEXT	F_NUM,	<NUMTIM status !XL year !UL month !UL day !UL>
+	TEXT	F_CRE,	<CREMBX status !XL>
+	TEXT	F_ASN,	<ASSIGN status !XL>
+	TEXT	F_QIO,	<QIO function !XL status !XL>
+	TEXT	F_IOSB,	<IOSB !XW !XW !XL READEF !XL>
+	TEXT	F_CAN,	<CANCEL status !XL>
+	TEXT	F_DAS,	<DASSGN status !XL>
+	TEXT	F_CRM,	<CRMPSC status !XL>
+	TEXT	F_MGB,	<MGBLSC status !XL first !XL>
+	TEXT	F_DTV,	<DELTVA status !XL>
+	TEXT	F_DGB,	<DGBLSC status !XL>
+	TEXT	F_OPN,	<OPEN status !XL STV !XL FAC !XB>
+	TEXT	F_CRT,	<CREATE status !XL STV !XL FAC !XB>
+	TEXT	F_CON,	<CONNECT status !XL STV !XL>
+	TEXT	F_RDG,	<READING>
+	TEXT	F_GET,	<GET status !XL STV !XL text !AD>
+	TEXT	F_PUT,	<PUT status !XL STV !XL>
+	TEXT	F_CLO,	<CLOSE status !XL>
+	TEXT	F_LI,	<GET_INPUT status !XL length !XW buffer !AD>
+	TEXT	F_EXIT,	<EXITING !XL>
+	TEXT	F_H,	<HANDLER !UL name !XL depth !SL>
+	TEXT	F_SIG,	<SIGNAL !UL = !XL>
+	TEXT	F_UNW,	<UNWIND depth !SL>
+	TEXT	F_LIM,	<LIMIT>
+	TEXT	F_RET,	<RETURNED R0 !XL>
+	TEXT	F_DXA,	<DCLEXH A status !XL>
+	TEXT	F_DXB,	<DCLEXH B status !XL>
+	TEXT	F_CXH,	<CANEXH status !XL>
+	TEXT	F_EXA,	<EXHA status !XL>
+	TEXT	F_EXB,	<EXHB status !XL>
+	TEXT	F_FRC,	<FORCEX status !XL>
+	TEXT	F_WAIT,	<WAITING>
+	TEXT	F_WOKE,	<WOKE>
+	TEXT	F_RAN,	<IMAGE RAN>
+
+	.PSECT	SV_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	SV211,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what's left
+	BSBW	SKIPSP
+	CMPL	R3,#2
+	BGEQ	10$
+	BRW	USAGE
+10$:	MOVZWL	(R2),CASE		; the case's two characters
+	ADDL2	#2,R2
+	SUBL2	#2,R3
+	BSBW	SKIPSP
+	MOVW	R3,ARGD			; the argument, if any
+	MOVL	R2,ARGD+4
+	MOVL	#2,R1
+	MOVAB	CASE,R2
+	MOVAQ	F_CASE,R0
+	BSBW	SAY
+	MOVAB	CASES,R6		; R6 walks the table of cases
+20$:	TSTW	(R6)
+	BEQL	USAGE
+	CMPW	(R6),CASE
+	BEQL	30$
+	ADDL2	#6,R6
+	BRB	20$
+30$:	JMP	@2(R6)
+
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; T1: are $ASCTIM's hundredths cut or rounded? An absolute time with
+; less than a hundredth of a second added, a time whose rounding would
+; change the year, and a delta time made longer by the same amounts.
+;
+T1:	MOVAQ	S_T1A,R6
+	BSBW	TOBIN
+	MOVAL	T1OFFS,R7
+10$:	MOVL	(R7)+,R8
+	BLSS	20$
+	MOVQ	TIMEQ,WORKQ
+	ADDL2	R8,WORKQ
+	ADWC	#0,WORKQ+4
+	MOVL	R8,R1
+	MOVAQ	F_PLUS,R0
+	BSBW	SAY
+	BSBW	SHOWQ
+	BRB	10$
+20$:	MOVAQ	S_T1B,R6
+	BSBW	TOBIN
+	ADDL2	#99999,WORKQ
+	ADWC	#0,WORKQ+4
+	BSBW	SHOWQ
+	MOVAQ	S_T1C,R6		; a delta time is negative
+	BSBW	TOBIN
+	MOVAL	T1OFFS,R7
+30$:	MOVL	(R7)+,R8
+	BLSS	40$
+	MOVQ	TIMEQ,WORKQ
+	SUBL2	R8,WORKQ
+	SBWC	#0,WORKQ+4
+	MOVL	R8,R1
+	MOVAQ	F_PLUS,R0
+	BSBW	SAY
+	BSBW	SHOWQ
+	BRB	30$
+40$:	BRW	DONE
+
+;
+; T2: the last hundredth of the year 9999, the second after it, and
+; the largest absolute time.
+;
+T2:	MOVAQ	S_T2A,R6
+	BSBW	TOBIN
+	BSBW	SHOWQ
+	BSBW	SHOWN
+	ADDL2	#10000000,WORKQ		; one second
+	ADWC	#0,WORKQ+4
+	BSBW	SHOWQ
+	BSBW	SHOWN
+	MNEGL	#1,WORKQ
+	MOVL	#^X7FFFFFFF,WORKQ+4
+	BSBW	SHOWQ
+	BSBW	SHOWN
+	MOVAQ	S_T2B,R6
+	BSBW	TOBIN
+	BRW	DONE
+
+;
+; T3: strings that leave fields out. The time now comes first, since
+; the fields left out are taken from it.
+;
+T3:	PUSHAQ	WORKQ
+	CALLS	#1,G^SYS$GETTIM
+	BSBW	SHOWQ
+	MOVAL	T3TAB,R7
+10$:	MOVL	(R7)+,R6
+	BEQL	20$
+	BSBW	TOBIN
+	BLBC	R9,10$
+	BSBW	SHOWQ
+	BRB	10$
+20$:	BRW	DONE
+
+;
+; TOBIN converts the string whose descriptor R6 addresses to TIMEQ and
+; WORKQ, and shows $BINTIM's status, which it leaves in R9.
+;
+TOBIN:	CLRQ	TIMEQ
+	PUSHAQ	TIMEQ
+	PUSHL	R6
+	CALLS	#2,G^SYS$BINTIM
+	MOVL	R0,R9
+	MOVL	R0,R1
+	MOVL	R6,R2
+	MOVL	TIMEQ+4,R3
+	MOVL	TIMEQ,R4
+	MOVAQ	F_BIN,R0
+	BSBW	SAY
+	MOVQ	TIMEQ,WORKQ
+	RSB
+
+;
+; SHOWQ shows $ASCTIM's status and text for WORKQ.
+;
+SHOWQ:	CLRL	TIMLEN
+	CLRL	-(SP)
+	PUSHAQ	WORKQ
+	PUSHAQ	TIMD
+	PUSHAW	TIMLEN
+	CALLS	#4,G^SYS$ASCTIM
+	MOVL	R0,R1
+	MOVZWL	TIMLEN,R2
+	MOVAB	TIMBUF,R3
+	MOVAQ	F_ASC,R0
+	BSBW	SAY
+	RSB
+
+;
+; SHOWN shows $NUMTIM's status, year, month, and day for WORKQ.
+;
+SHOWN:	CLRQ	NUMBUF
+	CLRQ	NUMBUF+8
+	PUSHAQ	WORKQ
+	PUSHAW	NUMBUF
+	CALLS	#2,G^SYS$NUMTIM
+	MOVL	R0,R1
+	MOVZWL	NUMBUF,R2
+	MOVZWL	NUMBUF+2,R3
+	MOVZWL	NUMBUF+4,R4
+	MOVAQ	F_NUM,R0
+	BSBW	SAY
+	RSB
+
+;
+; M1 to M4: a request that a mailbox holds, and its channel canceled or
+; deassigned. R6 is the request's function, R7 is 0 for $CANCEL.
+;
+M1:	MOVL	#IO$_READVBLK,R6
+	CLRL	R7
+	BRB	MBX
+M2:	MOVL	#IO$_WRITEVBLK,R6
+	CLRL	R7
+	BRB	MBX
+M3:	MOVL	#IO$_READVBLK,R6
+	MOVL	#1,R7
+	BRB	MBX
+M4:	MOVL	#IO$_WRITEVBLK,R6
+	MOVL	#1,R7
+MBX:	BSBW	MKMBX
+	BSBW	QUEUE
+	BSBW	IOSTAT
+	MOVZWL	MBXCHN,-(SP)
+	TSTL	R7
+	BNEQ	10$
+	CALLS	#1,G^SYS$CANCEL
+	MOVL	R0,R1
+	MOVAQ	F_CAN,R0
+	BRB	20$
+10$:	CALLS	#1,G^SYS$DASSGN
+	MOVL	R0,R1
+	MOVAQ	F_DAS,R0
+20$:	BSBW	SAY
+	BSBW	WAITIO
+	BRW	DONE
+
+;
+; M5: a read on the first channel. A second channel to the mailbox is
+; canceled, then deassigned; then the first is deassigned.
+;
+M5:	BSBW	MKMBX
+	CLRL	-(SP)			; no mailbox of its own
+	CLRL	-(SP)			; the access mode
+	PUSHAW	CHN2
+	PUSHAQ	MBXNAM
+	CALLS	#4,G^SYS$ASSIGN
+	MOVL	R0,R1
+	MOVAQ	F_ASN,R0
+	BSBW	SAY
+	MOVL	#IO$_READVBLK,R6
+	BSBW	QUEUE
+	MOVZWL	CHN2,-(SP)
+	CALLS	#1,G^SYS$CANCEL
+	MOVL	R0,R1
+	MOVAQ	F_CAN,R0
+	BSBW	SAY
+	BSBW	WAITIO
+	MOVZWL	CHN2,-(SP)
+	CALLS	#1,G^SYS$DASSGN
+	MOVL	R0,R1
+	MOVAQ	F_DAS,R0
+	BSBW	SAY
+	BSBW	WAITIO
+	MOVZWL	MBXCHN,-(SP)
+	CALLS	#1,G^SYS$DASSGN
+	MOVL	R0,R1
+	MOVAQ	F_DAS,R0
+	BSBW	SAY
+	BSBW	WAITIO
+	BRW	DONE
+
+;
+; MKMBX creates a temporary mailbox, with a logical name, on MBXCHN.
+;
+MKMBX:	PUSHAQ	MBXNAM			; the logical name
+	CLRL	-(SP)			; the access mode
+	CLRL	-(SP)			; the protection
+	PUSHL	#256			; the buffer quota
+	PUSHL	#64			; the largest message
+	PUSHAW	MBXCHN
+	CLRL	-(SP)			; temporary
+	CALLS	#7,G^SYS$CREMBX
+	MOVL	R0,R1
+	MOVAQ	F_CRE,R0
+	BSBW	SAY
+	RSB
+
+;
+; QUEUE queues the request whose function is in R6 on MBXCHN, with
+; event flag 1 and the I/O status block, and doesn't wait for it.
+;
+QUEUE:	CLRQ	IOSB
+	CLRQ	-(SP)			; P5 and P6
+	CLRQ	-(SP)			; P3 and P4
+	PUSHL	#16			; P2, the length
+	PUSHAB	MBXBUF			; P1, the buffer
+	CLRQ	-(SP)			; no AST
+	PUSHAQ	IOSB
+	PUSHL	R6
+	MOVZWL	MBXCHN,-(SP)
+	PUSHL	#1			; the event flag
+	CALLS	#12,G^SYS$QIO
+	MOVL	R0,R2
+	MOVL	R6,R1
+	MOVAQ	F_QIO,R0
+	BSBW	SAY
+	RSB
+
+;
+; IOSTAT shows the I/O status block and whether event flag 1 is set.
+;
+IOSTAT:	CLRL	STATE
+	PUSHAL	STATE
+	PUSHL	#1
+	CALLS	#2,G^SYS$READEF
+	MOVL	R0,R4
+	MOVZWL	IOSB,R1
+	MOVZWL	IOSB+2,R2
+	MOVL	IOSB+4,R3
+	MOVAQ	F_IOSB,R0
+	BSBW	SAY
+	RSB
+
+;
+; WAITIO waits until the request completes, or two seconds, and shows
+; the request's state then.
+;
+WAITIO:	PUSHL	#211			; the timer's identification
+	CLRL	-(SP)			; no AST
+	PUSHAQ	TWOSEC
+	PUSHL	#2			; the timer's event flag
+	CALLS	#4,G^SYS$SETIMR
+	PUSHL	#6			; flags 1 and 2
+	PUSHL	#1
+	CALLS	#2,G^SYS$WFLOR
+	BSBW	IOSTAT
+	CLRL	-(SP)
+	PUSHL	#211
+	CALLS	#2,G^SYS$CANTIM
+	RSB
+
+;
+; G1: the section through one image. Is it there after its only
+; mapping is deleted, with what was written, and after $DGBLSC?
+;
+G1:	BSBW	GNAME
+	BSBW	GCRE
+	BLBS	R9,10$
+	BRW	DONE
+10$:	BSBW	GDEL
+	BSBW	GMAP
+	BLBC	R9,20$
+	BSBW	GDEL
+20$:	BSBW	GDGB
+	BSBW	GMAP
+	BLBC	R9,30$
+	BSBW	GDEL
+30$:	BRW	DONE
+
+;
+; GC, GK, and GM: the section left by one image for the next.
+;
+GC:	BSBW	GNAME
+	BSBW	GCRE
+	BLBC	R9,10$
+	BSBW	GDEL
+10$:	BRW	DONE
+
+GK:	BSBW	GNAME
+	BSBW	GCRE
+	BRW	DONE
+
+GM:	BSBW	GNAME
+	BSBW	GMAP
+	BLBC	R9,10$
+	BSBW	GDEL
+10$:	BSBW	GDGB
+	BRW	DONE
+
+GNAME:	TSTW	ARGD			; a section needs a name
+	BNEQ	10$
+	BRW	USAGE
+10$:	RSB
+
+;
+; GCRE creates the section named by the argument, one page, and writes
+; its first longword. R9 is $CRMPSC's status.
+;
+GCRE:	CLRQ	RANGE
+	CLRL	-(SP)			; the page fault cluster
+	CLRL	-(SP)			; the protection
+	CLRL	-(SP)			; the block
+	PUSHL	#1			; one page
+	CLRL	-(SP)			; no channel
+	CLRL	-(SP)			; the relative page
+	CLRL	-(SP)			; the identification
+	PUSHAQ	ARGD
+	PUSHL	#<SEC$M_GBL!SEC$M_PAGFIL!SEC$M_WRT!SEC$M_DZRO!SEC$M_EXPREG>
+	PUSHL	#3			; user mode
+	PUSHAL	RANGE
+	PUSHAL	INADR
+	CALLS	#12,G^SYS$CRMPSC
+	MOVL	R0,R9
+	MOVL	R0,R1
+	MOVAQ	F_CRM,R0
+	BSBW	SAY
+	BLBC	R9,10$
+	MOVL	#^X5EC71047,@RANGE
+10$:	RSB
+
+;
+; GMAP maps the section by name and shows its first longword. R9 is
+; $MGBLSC's status.
+;
+GMAP:	CLRQ	RANGE
+	CLRL	-(SP)			; the relative page
+	CLRL	-(SP)			; the identification
+	PUSHAQ	ARGD
+	PUSHL	#<SEC$M_WRT!SEC$M_EXPREG>
+	PUSHL	#3			; user mode
+	PUSHAL	RANGE
+	PUSHAL	INADR
+	CALLS	#7,G^SYS$MGBLSC
+	MOVL	R0,R9
+	MOVL	R0,R1
+	CLRL	R2
+	BLBC	R9,10$
+	MOVL	@RANGE,R2
+10$:	MOVAQ	F_MGB,R0
+	BSBW	SAY
+	RSB
+
+;
+; GDEL deletes the pages that map the section, and GDGB the section.
+;
+GDEL:	CLRL	-(SP)
+	PUSHAL	RANGE2
+	PUSHAL	RANGE
+	CALLS	#3,G^SYS$DELTVA
+	MOVL	R0,R1
+	MOVAQ	F_DTV,R0
+	BSBW	SAY
+	RSB
+
+GDGB:	CLRL	-(SP)
+	PUSHAQ	ARGD
+	PUSHL	#SEC$M_GBL
+	CALLS	#3,G^SYS$DGBLSC
+	MOVL	R0,R1
+	MOVAQ	F_DGB,R0
+	BSBW	SAY
+	RSB
+
+;
+; F1: a file opened by a FAB that asks for no access, and read.
+;
+F1:	MOVAB	DATFAB,R6
+	MOVAB	DATRAB,R7
+	BSBW	FOPEN
+	BLBC	R9,10$
+	BSBW	FCONN
+	BSBW	FGET
+	BSBW	FCLOSE
+10$:	BRW	DONE
+
+;
+; F2 and F3: a file created by a FAB that asks for no access, or for
+; GET alone, and written.
+;
+F2:	CLRL	R8
+	BRB	FCRE
+F3:	MOVL	#FAB$M_GET,R8
+FCRE:	MOVAB	CREFAB,R6
+	MOVAB	CRERAB,R7
+	MOVB	R8,FAB$B_FAC(R6)
+	PUSHL	R6
+	CALLS	#1,G^SYS$CREATE
+	MOVL	R0,R9
+	MOVL	R0,R1
+	MOVL	FAB$L_STV(R6),R2
+	MOVZBL	FAB$B_FAC(R6),R3
+	MOVAQ	F_CRT,R0
+	BSBW	SAY
+	BLBC	R9,10$
+	BSBW	FCONN
+	PUSHL	R7
+	CALLS	#1,G^SYS$PUT
+	MOVL	R0,R1
+	MOVL	RAB$L_STV(R7),R2
+	MOVAQ	F_PUT,R0
+	BSBW	SAY
+	BSBW	FCLOSE
+10$:	BRW	DONE
+
+;
+; F4: SYS$INPUT opened by a FAB that asks for no access, and read.
+;
+F4:	MOVAB	INFAB,R6
+	MOVAB	INRAB,R7
+	BSBW	FOPEN
+	BLBC	R9,10$
+	BSBW	FCONN
+	MOVAQ	F_RDG,R0
+	BSBW	SAY
+	BSBW	FGET
+	BSBW	FCLOSE
+10$:	BRW	DONE
+
+;
+; FOPEN opens the FAB that R6 addresses with no access asked for. R9
+; is $OPEN's status. FCONN connects the RAB that R7 addresses, FGET
+; reads a record through it, and FCLOSE closes the file.
+;
+FOPEN:	CLRB	FAB$B_FAC(R6)
+	PUSHL	R6
+	CALLS	#1,G^SYS$OPEN
+	MOVL	R0,R9
+	MOVL	R0,R1
+	MOVL	FAB$L_STV(R6),R2
+	MOVZBL	FAB$B_FAC(R6),R3
+	MOVAQ	F_OPN,R0
+	BSBW	SAY
+	RSB
+
+FCONN:	PUSHL	R7
+	CALLS	#1,G^SYS$CONNECT
+	MOVL	R0,R1
+	MOVL	RAB$L_STV(R7),R2
+	MOVAQ	F_CON,R0
+	BSBW	SAY
+	RSB
+
+FGET:	PUSHL	R7
+	CALLS	#1,G^SYS$GET
+	MOVL	R0,R1
+	MOVL	RAB$L_STV(R7),R2
+	CLRL	R3
+	BLBC	R0,10$
+	MOVZWL	RAB$W_RSZ(R7),R3
+10$:	MOVL	RAB$L_RBF(R7),R4
+	MOVAQ	F_GET,R0
+	BSBW	SAY
+	RSB
+
+FCLOSE:	PUSHL	R6
+	CALLS	#1,G^SYS$CLOSE
+	MOVL	R0,R1
+	MOVAQ	F_CLO,R0
+	BSBW	SAY
+	RSB
+
+;
+; LI: LIB$GET_INPUT three times. What does a call that finds the end
+; of the file leave in its string and its length?
+;
+LI:	MOVL	#3,R7
+10$:	MOVC5	#0,LIBUF,#^A/X/,#16,LIBUF
+	MOVL	#^X5555,LILEN
+	PUSHAW	LILEN
+	PUSHAQ	S_PRM
+	PUSHAQ	LID
+	CALLS	#3,G^LIB$GET_INPUT
+	MOVL	R0,R1
+	MOVZWL	LILEN,R2
+	MOVL	#16,R3
+	MOVAB	LIBUF,R4
+	MOVAQ	F_LI,R0
+	BSBW	SAY
+	SOBGTR	R7,10$
+	BRW	DONE
+
+;
+; XS: the image exits with the argument as its status.
+;
+XS:	BSBW	HEXARG
+	MOVL	VALUE,R1
+	MOVAQ	F_EXIT,R0
+	BSBW	SAY
+	PUSHL	VALUE
+	CALLS	#1,G^SYS$EXIT
+
+;
+; CS: a CHMS with the argument as its code. LOGH shows the condition,
+; if there is one.
+;
+CS:	BSBW	HEXARG
+	MOVAB	LOGH,(FP)
+	MOVL	VALUE,R6
+	CHMS	R6
+	MOVL	R0,R1
+	MOVAQ	F_RET,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; E0 to E3: two exit handlers, and what A cancels when it is called.
+;
+E0:	CLRL	EMODE
+	BRB	EX
+E1:	MOVL	#1,EMODE
+	BRB	EX
+E2:	MOVL	#2,EMODE
+	BRB	EX
+E3:	MOVL	#3,EMODE
+EX:	BSBW	DECLB
+	PUSHAB	EXA
+	CALLS	#1,G^SYS$DCLEXH
+	MOVL	R0,R1
+	MOVAQ	F_DXA,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; E4: a handler canceled before the image exits, and canceled again.
+;
+E4:	BSBW	DECLB
+	MOVL	#2,R7
+10$:	PUSHAB	EXB
+	CALLS	#1,G^SYS$CANEXH
+	MOVL	R0,R1
+	MOVAQ	F_CXH,R0
+	BSBW	SAY
+	SOBGTR	R7,10$
+	BRW	DONE
+
+DECLB:	PUSHAB	EXB
+	CALLS	#1,G^SYS$DCLEXH
+	MOVL	R0,R1
+	MOVAQ	F_DXB,R0
+	BSBW	SAY
+	RSB
+
+;
+; FO: the process named by the argument forced to exit. FW waits to be
+; forced, and HI only runs.
+;
+FO:	PUSHL	#^X2C			; the status it exits with
+	PUSHAQ	ARGD
+	CLRL	-(SP)
+	CALLS	#3,G^SYS$FORCEX
+	MOVL	R0,R1
+	MOVAQ	F_FRC,R0
+	BSBW	SAY
+	BRW	DONE
+
+FW:	MOVAQ	F_WAIT,R0
+	BSBW	SAY
+	CALLS	#0,G^SYS$HIBER
+	MOVAQ	F_WOKE,R0
+	BSBW	SAY
+	BRW	DONE
+
+HI:	MOVAQ	F_RAN,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; HEXARG converts the argument, hexadecimal digits, to VALUE.
+;
+HEXARG:	PUSHAL	VALUE
+	PUSHL	ARGD+4
+	MOVZWL	ARGD,-(SP)
+	CALLS	#3,G^LIB$CVT_HTB
+	BLBS	R0,10$
+	BRW	USAGE
+10$:	RSB
+
+;
+; SAY writes one line: R0 the $FAO control string's descriptor, R1 to
+; R5 its arguments. R0 and R1 aren't kept.
+;
+SAY:	PUSHL	R5
+	PUSHL	R4
+	PUSHL	R3
+	PUSHL	R2
+	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#8,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; SKIPSP moves R2 past spaces, counting R3 down.
+;
+SKIPSP:	TSTL	R3
+	BEQL	10$
+	CMPB	(R2),#^A/ /
+	BNEQ	10$
+	INCL	R2
+	DECL	R3
+	BRB	SKIPSP
+10$:	RSB
+
+;
+; LOGH is the condition handler that writes what it is called with and
+; resignals. Its ninth call ends the image, so that a search that
+; never ends does.
+;
+	.ENTRY	LOGH,^M<R2,R3,R4,R5,R6>
+	MOVL	4(AP),R5		; the signal array
+	MOVL	8(AP),R6		; the mechanism array
+	CMPL	4(R5),#SS$_UNWIND
+	BNEQ	10$
+	MOVL	8(R6),R1
+	MOVAQ	F_UNW,R0
+	BSBW	SAY
+	BRB	90$
+10$:	INCL	HCALLS
+	CMPL	HCALLS,#8
+	BLEQ	20$
+	MOVAQ	F_LIM,R0
+	BSBW	SAY
+	PUSHL	#SS$_ABORT
+	CALLS	#1,G^SYS$EXIT
+20$:	MOVL	HCALLS,R1
+	MOVL	4(R5),R2		; the condition
+	MOVL	8(R6),R3		; the depth
+	MOVAQ	F_H,R0
+	BSBW	SAY
+	MOVL	(R5)+,R6		; the signal array's count
+	CMPL	R6,#8
+	BLEQU	30$
+	MOVL	#8,R6
+30$:	CLRL	R3			; R3 numbers its longwords
+40$:	INCL	R3
+	MOVL	R3,R1
+	MOVL	(R5)+,R2
+	MOVAQ	F_SIG,R0
+	BSBW	SAY
+	SOBGTR	R6,40$
+90$:	MOVL	#SS$_RESIGNAL,R0
+	RET
+
+;
+; The exit handlers. Each one's argument is the address of the final
+; status. A is declared last, so it is called first, and it cancels
+; what EMODE says: 1 B, which is still to be called; 2 itself; 3 every
+; handler.
+;
+	.ENTRY	EXHA,^M<R2,R3,R4,R5>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EXA,R0
+	BSBW	SAY
+	CMPL	EMODE,#1
+	BNEQ	10$
+	PUSHAB	EXB
+	BRB	40$
+10$:	CMPL	EMODE,#2
+	BNEQ	20$
+	PUSHAB	EXA
+	BRB	40$
+20$:	CMPL	EMODE,#3
+	BNEQ	90$
+	CLRL	-(SP)
+40$:	CALLS	#1,G^SYS$CANEXH
+	MOVL	R0,R1
+	MOVAQ	F_CXH,R0
+	BSBW	SAY
+90$:	RET
+
+	.ENTRY	EXHB,^M<R2,R3,R4,R5>
+	MOVL	@4(AP),R1
+	MOVAQ	F_EXB,R0
+	BSBW	SAY
+	RET
+
+	.END	SV211
