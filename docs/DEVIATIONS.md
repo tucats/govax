@@ -213,9 +213,11 @@ otherwise without a reason to.
 
 **Files and volumes**
 
-- Where the file system puts a file on a volume, and how many blocks a
-  directory file has. Both wait for `testdata/fil211b`'s run, and both
-  are the `ods2` module's to change:
+- Where the file system puts a file on a volume: VMS allocates from an
+  extent cache, a tenth of the free blocks at a time. How a directory's
+  last block fills: VMS keeps it to eight entries of nine. Both are the
+  `ods2` module's to follow, and `testdata/fil211c` asks what is left
+  of each rule:
   [Phase 113](#phase-113-where-vmss-file-system-puts-a-file-and-directoryfulls-version-limit),
   [Phase 139](#phase-139-the-file-selection-probes-open-cases).
 - DIRECTORY/FULL's version limit is the file header's, where VMS's is
@@ -1583,8 +1585,20 @@ against real VMS.
   blocks later without (3312, govax's 3307). Each file's place wasn't shown: VMS's DUMP/OUTPUT made a
   version of its output for each file, and the probe searched the newest. `testdata/fil211b` asks
   again.)*
-- **Status**: open. The placement waits for `testdata/fil211b`'s run; the version limit is DIRECTORY/FULL
-  reading the directory record, which would change every oracle that shows one.
+  *(Phase 211, the third sitting: `testdata/fil211b`'s W01 and W02 showed every file's place, and the
+  extent cache is confirmed, to the block. VMS left three runs of free blocks, 2256 to 2258 and 4195 to
+  4197 in W01 and 2155 to 2159 in W02, and put the next file after each. The cache holds a tenth of the
+  volume's free blocks, the fraction dropped (ACP_EXTLIMIT's 100 tenths of a percent). A request that
+  the cache can't meet comes from the bitmap, at the first free run outside the cache, and the cache is
+  then filled with the next free blocks, a tenth of what was free before the request: 2,156 of 21,563,
+  then 1,931 of 19,314, and 2,057 of 20,579 in W02. A contiguous file needs one cached extent that holds
+  it, so the 3 or 5 blocks left at the cache's end stay free. The probe's README has the arithmetic.
+  ods2 takes the first free run that fits and has no cache; `fil211bDifferences` lists W01 and W02.
+  Unconfirmed, and `testdata/fil211c`'s to ask: a file that needn't be contiguous at the cache's end, a
+  deleted file's blocks, and what a dismount leaves.)*
+- **Status**: open. The placement is known for contiguous files made one after another, and is ods2's
+  to follow, with what `testdata/fil211c` adds; the version limit is DIRECTORY/FULL reading the
+  directory record, which would change every oracle that shows one.
 
 ### [Phase 139] The file selection probe's open cases
 
@@ -1642,6 +1656,14 @@ against real VMS.
     EOF 2, and both had grown the file to 6 blocks. `testdata/fil211`'s R01, on
     `fil211Differences`. Where VMS splits a block for an entry that belongs in its middle isn't
     known; `testdata/fil211b` asks.
+    *(Phase 211, the third sitting: `testdata/fil211b`'s D01 to D04 dumped the blocks. An entry that
+    fits in its block goes there, and a block that can't take one is split in half, the new entry
+    counted, as ods2 splits it. The last block of the directory is the exception: an entry made after
+    every other starts a new block when the last holds eight of the probe's 52-byte entries, though a
+    ninth fits, and the last block split keeps eight and gives up two. A block that a deletion leaves
+    with one entry stays as it is. ods2 fills the last block and splits it in half;
+    `fil211bDifferences` lists the four cases. The limit is between 418 and 469 bytes used, and one
+    size of entry can't say which: `testdata/fil211c` asks with names of other lengths.)*
   - **APPEND/NEW_VERSION's output.** VMS 7.1's was revised once, made and appended to in one
     (round 2's A02, A03); govax makes it by COPY, closes it, and opens it again to append, so
     its count is 2. *(Resolved in Phase 211, subtask 17: the open that goes on with the file

@@ -5888,6 +5888,7 @@ DUMP [/BLOCKS[=(START:n,END:n,COUNT:n)] | /RECORDS[=(...)]] [/HEADER] [/[NO]FORM
 
 Displays a volume file in hexadecimal and ASCII, one block or one
 record at a time, in the same format as VMS DUMP, in pages of 60 lines.
+Each block starts a page of its own, under the file's heading.
 A file specification can contain wildcards, and you can give a list of
 them: DUMP displays each file in turn, each starting a new page under
 its own heading. In a list, a specification takes the device,

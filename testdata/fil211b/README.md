@@ -72,8 +72,86 @@ From the repository root, through your simh connection:
 The run takes about as long as `testdata/fil211`'s did: W01 and W02
 each make four hundred files one command at a time.
 
+## The run at the VAX (2026-12-29)
+
+All eight cases passed at the simh VAX, VMS 7.1. Three things came of
+them.
+
+**DUMP's pages.** VMS's DUMP began a page, with the file's heading, for
+every block of a directory file, at 132 columns, where three blocks fit
+on a page of 60 lines. govax's DUMP put three on a page, and now gives
+each block a page of its own.
+
+**A directory file's blocks** (D01 to D04). An entry here is 52 bytes,
+and nine fill a block.
+
+- *Entries made in order* (D01): eight to a block, 416 bytes. VMS
+  starts a new block for the ninth, which would fit. The last block of
+  the directory is the one that an entry made in order goes to.
+- *An entry that belongs in the middle of a block of eight* (D03's 045
+  and 135) is put there: the block then holds nine.
+- *A block of nine that needs a tenth* is split in half, five and five,
+  the new entry counted (D03's 005; D02 after its first split).
+- *The last block, split* (D02's first split: nine entries and a tenth
+  that goes before them) keeps eight and gives the new block two.
+- *Entries deleted* (D04): a block that still has an entry stays as it
+  is, with one entry or five, and nothing moves between blocks. With
+  every entry deleted the end of file is block 1 again, and the
+  allocation stays 6.
+
+So an entry that fits in its block goes there, except at the end of the
+directory, where the last block is kept to eight of these entries: by
+an append, and by a split. The limit is between 418 and 469 bytes used.
+One size of entry can't say what the limit is: room for one more entry
+of the largest size, 94 bytes, fits, and so does three quarters of the
+block. `testdata/fil211c` asks with names of other lengths.
+
+**Where each file goes** (W01 and W02). Of the 400 files, VMS put the
+first 118 where govax does in W01, and the first 255 in W02. The index
+file's pieces are govax's in both. Then VMS left free blocks that
+govax's files take:
+
+| Case | Free blocks that VMS left | The file after them |
+| ---- | ------------------------- | ------------------- |
+| W01 | 2256 to 2258 | F0119, at 2259 |
+| W01 | 4195 to 4197 | F0361, at 4198 |
+| W02 | 2155 to 2159 | F0256, at 2160 |
+
+VMS's extent cache explains each to the block. The file system keeps
+free extents in a cache, a tenth of the volume's free blocks at most
+(the system parameter ACP_EXTLIMIT, 100 tenths of a percent), and
+allocates from the cache first:
+
+1. A request that the cache can't meet is met from the storage bitmap,
+   at the first free run that fits and isn't in the cache.
+2. The cache is then filled from the bitmap's next free blocks, a tenth
+   of the blocks that were free before the request, the fraction
+   dropped.
+3. A contiguous request needs one cached extent that holds it. What is
+   left of the cache when the next 8-block file doesn't fit stays
+   there, free, and step 1 puts the file after it.
+
+In W01 the volume had 21,563 free blocks when the directory was made,
+of 100 blocks, at block 2 (21,455 after it and the template, which
+took 108). The cache then took 2,156: blocks 102 to
+1033 and 1035 to 2258, on either side of the second home block. The
+template, 115 files, the index file's growth of 1,197 blocks, and 3
+more files used all but 4 blocks before the home block and 3 at the
+end, 2256 to 2258. F0119 came from the bitmap at 2259, with 19,314
+blocks free, and the cache took the next 1,931: room for 241 files and
+3 blocks, 4195 to 4197. In W02 the volume had 20,579 free blocks, the
+cache took 2,057, to block 2159, and 5 blocks were left after the 255th
+file.
+
+What the probe doesn't show: where a file that needn't be contiguous
+goes when the cache has a short piece left, what a deleted file's
+blocks do, and what a dismount leaves. `testdata/fil211c` asks.
+
 ## The oracle
 
 `internal/multitest`'s `TestFil211bOracle` runs the probe at a
-single-user govax. Until `vax/fil211b.capture` is here it only checks
-that every case runs, and skips.
+single-user govax and holds each case to VMS's capture. All six of the
+D and W cases are on its list of differences, `fil211bDifferences`,
+each with its reason: the directory's last block and the extent cache,
+which are the `ods2` module's to follow. A case that comes to match
+fails the test, so the list shrinks as ods2 changes.

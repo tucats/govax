@@ -1623,6 +1623,34 @@ if it describes an exception's new PSL, and for subtask 7.
   checked against its entry's present text; the lines that the second
   sitting had settled (SET PASSWORD's read time limit, P63) are not
   there. An unconfirmed choice has no line, by the index's own rule.
+- **2026-12-29, the third sitting: `fil211b`'s answers.** All eight
+  cases passed at the VAX. **A regression that the full run found
+  first:** TYPE.EXE's DCL_READ_SELECTION still signaled CLI's own
+  CONFQUAL, %X00038804, for two date qualifiers, where subtask 18b had
+  given Go's TYPE VMS's %X100312E4; `internal/dclshr`'s
+  `TestTypeSelection` holds the two together, and the image has the
+  shared message's value now. **DUMP's pages:** VMS began a page for
+  every block of a directory file at 132 columns, where three fit in 60
+  lines; govax's DUMP gives each block a page of its own
+  (`dumpPager.block`). **A directory file's blocks:** an entry that fits
+  in its block goes there, and a full block is split in half, as ods2
+  does both. The directory's last block is the exception: it is kept to
+  eight of the probe's 52-byte entries, where nine fit, by an entry made
+  after every other (D01) and by a split (D02's first, eight and two).
+  A block that a deletion leaves with one entry stays. The limit is
+  between 418 and 469 bytes used, and one size of entry can't say which.
+  **Where each file goes:** VMS's extent cache, to the block. It left
+  three runs of free blocks (3, 3, and 5) that govax's files take, and
+  each is what was left of a cache of a tenth of the volume's free
+  blocks: 2,156 of 21,563, then 1,931 of 19,314, and 2,057 of 20,579.
+  The request that the cache can't meet comes from the bitmap, and the
+  cache is filled after it. The README has the arithmetic, and
+  DEVIATIONS.md's [Phase 113] and [Phase 139] have the rules.
+  `TestFil211bOracle` lists the six cases as differing, each with its
+  reason. Both rules are ods2's to follow. Each has a part that the
+  probe didn't ask (the limit's size; a file that needn't be
+  contiguous, a deleted file's blocks, a dismount), so a fourth probe,
+  `testdata/fil211c`, comes before the ods2 change.
 
 ## Where things stand
 

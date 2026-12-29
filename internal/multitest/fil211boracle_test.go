@@ -15,8 +15,8 @@ import (
 //
 // Each case's commands and their output must match VMS's capture, line
 // for line, once fil211bNormalize has taken out what belongs to each
-// system. Until VMS's capture is in testdata/fil211b/vax, the test runs
-// the probe at govax and skips.
+// system. The cases that differ are fil211bDifferences': each of them
+// is the ods2 module's to follow.
 func TestFil211bOracle(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -31,8 +31,27 @@ func TestFil211bOracle(t *testing.T) {
 }
 
 // fil211bDifferences are the cases whose output differs from VMS's,
-// with the reason for each.
-var fil211bDifferences = map[string]string{}
+// with the reason for each. A case that comes to match fails the test,
+// so that its entry goes when ods2 follows VMS.
+var fil211bDifferences = map[string]string{
+	"D01": fil211bAppend,
+	"D02": "the directory's last block, when it is split, keeps eight of these entries and gives up two, " +
+		"where ods2 splits every block in half; the splits after it are in half on both",
+	"D03": fil211bAppend,
+	"D04": fil211bAppend,
+	"W01": fil211bCache,
+	"W02": fil211bCache,
+}
+
+// The reasons that several cases share (testdata/fil211b/README.md,
+// "The run at the VAX").
+const (
+	fil211bAppend = "VMS starts a new directory block for an entry that goes after the last one " +
+		"when the last block holds eight of these entries, though a ninth would fit; ods2 fills the block"
+	fil211bCache = "VMS allocates from its extent cache, a tenth of the volume's free blocks at a time, " +
+		"and a contiguous file that doesn't fit in what is left of the cache goes after it; " +
+		"ods2 takes the first free run that fits"
+)
 
 // fil211bNormalize is fil211Normalize, and for W01 and W02 puts the
 // files' places in the order of the files' names.

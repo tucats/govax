@@ -46,12 +46,17 @@ import (
 //
 // A dump is laid out in pages of 60 lines, each starting with the form
 // feed and the two heading lines, the time the same on each. A record's
-// or block's lines (a blank line, its line, a blank line, and its bytes)
-// that don't fit in what is left of a page start the next one, as VMS
-// 7.1's did at a terminal of 24 lines and of 0 (xch178's X01, 58 lines
-// on the first page; testdata/ana163's DUMP/RECORD, 60 and 58). A record
-// too long for a page of its own goes on over the next ones (govax's
-// choice: no probe dumped one).
+// lines (a blank line, its line, a blank line, and its bytes) that don't
+// fit in what is left of a page start the next one, as VMS 7.1's did at
+// a terminal of 24 lines and of 0 (xch178's X01, 58 lines on the first
+// page; testdata/ana163's DUMP/RECORD, 60 and 58). A record too long for
+// a page of its own goes on over the next ones (govax's choice: no probe
+// dumped one).
+//
+// A block has a page of its own, whatever would fit. At 132 columns a
+// block is 19 lines, three of which a page of 60 would hold, and VMS
+// 7.1 began a page for each (testdata/fil211b's D cases, a directory
+// file of four and six blocks).
 //
 // A file on the host has no blocks or records to show, and a device
 // isn't dumped (unconfirmed against VMS: the default range, every block
@@ -124,6 +129,16 @@ func (p *dumpPager) line(text string) {
 
 	p.c.Printf("%s\n", text)
 	p.lines++
+}
+
+// block writes a block's lines on a page of its own (this file's opening
+// comment): the first block shares the page that the dump began.
+func (p *dumpPager) block(title string, data []byte) {
+	if p.lines > 2 {
+		p.page()
+	}
+
+	p.item(title, data)
 }
 
 // item writes a record's or block's lines: a blank line, its title, a
@@ -487,7 +502,7 @@ func (c *Context) dumpBlocks(file *rms.DumpFile, span DumpRange, headers bool, p
 			continue
 		}
 
-		p.item(title, block)
+		p.block(title, block)
 	}
 
 	return nil

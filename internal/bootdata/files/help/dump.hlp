@@ -36,8 +36,9 @@
    fixed control area.
 
    The dump is laid out in pages of 60 lines, each starting with a form
-   feed and the file's heading.  A block or record that doesn't fit on
-   what is left of a page starts the next one.
+   feed and the file's heading.  A record that doesn't fit on what is
+   left of a page starts the next one.  Each block starts a page of its
+   own.
 
 2 Qualifiers
 /BLOCKS
