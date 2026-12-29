@@ -249,6 +249,14 @@ func SystemAccount() uaf.Quotas {
 // The working-set default can't exceed the quota, the limit starts at the
 // default, the quota and extent are the ones the process is authorized
 // for (WSAuth, WSAuthExt), and the smallest working set is MINWSCNT.
+//
+// An account's working-set value that is below the system's minimum
+// (PQL_MWSDEFAULT, PQL_MWSQUOTA, PQL_MWSEXTENT: quotaRules) is raised to
+// it, as $CREPRC raises a quota below its minimum. VMS 7.1's login gave
+// an account of WSDEFAULT 256, WSQUOTA 512, and WSEXTENT 1024 the
+// minimums 512, 1024, and 16400 (testdata/run174, T01). A configured
+// PQL_Dxxx is used as it is: govax has no PQL_Mxxx keys, and the key is
+// how an operator or a test gives a login a small working set.
 func (sg *Sysgen) LoginQuotas(p *Process, acct uaf.Quotas) {
 	pick := func(name string, v uint32) uint32 {
 		if c, ok := sg.PQL[name]; ok {
@@ -258,9 +266,19 @@ func (sg *Sysgen) LoginQuotas(p *Process, acct uaf.Quotas) {
 		return v
 	}
 
-	p.WSQuota = pick("WSQUOTA", acct.WSQUOTA)
-	p.WSDefault = min(pick("WSDEFAULT", acct.WSDEFAULT), p.WSQuota)
-	p.WSExtent = pick("WSEXTENT", acct.WSEXTENT)
+	// workingSet is pick for a working-set value, the account's raised
+	// to the minimum.
+	workingSet := func(name string, v uint32) uint32 {
+		if c, ok := sg.PQL[name]; ok {
+			return c
+		}
+
+		return max(v, quotaMinimum(name))
+	}
+
+	p.WSQuota = workingSet("WSQUOTA", acct.WSQUOTA)
+	p.WSDefault = min(workingSet("WSDEFAULT", acct.WSDEFAULT), p.WSQuota)
+	p.WSExtent = workingSet("WSEXTENT", acct.WSEXTENT)
 	p.WSLimit = p.WSDefault
 	p.WSAuth, p.WSAuthExt = p.WSQuota, p.WSExtent
 	p.MinWSCount = sg.MinWSCount

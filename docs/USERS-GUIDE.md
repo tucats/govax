@@ -3415,6 +3415,15 @@ The console process uses the quotas of the `SYSTEM` account instead of
 the PQL defaults: a working set default of 512, a working set quota of
 1024, and a page file quota of 40960.
 
+A process that logs in has the working set values of its account. A
+value that is below the system's minimum is raised to the minimum: 512
+for the working set default, 1024 for the quota, and 16400 for the
+extent. For example, an account that `AUTHORIZE` creates with a working
+set default of 256, a quota of 512, and an extent of 1024 logs in with
+512, 1024, and 16400. If you set one of the three `pql_dws` keys, a
+login uses the key's value in place of the account's value, and the
+value is not raised.
+
 #### Debugging switches
 
 `vax.debug.NAME` (true or false) sets the initial state of the `SET

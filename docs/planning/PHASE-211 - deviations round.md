@@ -248,7 +248,7 @@ Decisions that follow from the answers:
 6. **`COPY SYS$INPUT file` in a procedure.** (done 2026-12-28)
 7. **A login's working set** raised to PQL_M's minimums, as `$CREPRC`
    raises a quota below them. The tests and documents that show a
-   login's working set updated.
+   login's working set updated. (done 2026-12-28)
 8. **A second volume with a mounted label**, refused as VMS refuses it.
 9. **NULs before a prompt**: three before a recalled prompt, CR LF and
    eight before `DBG> `. The oracles that mask them unmasked.
@@ -486,10 +486,32 @@ if it describes an exception's new PSL, and for subtask 7.
   - **Documents**: USERS-GUIDE.md's COPY, HELP COPY and HELP APPEND,
     DEVIATIONS.md's [Phase 174] bullet marked.
 
+- **2026-12-28, subtask 7.** A login's working set. `Sysgen.LoginQuotas`
+  raises an account's WSDEFAULT, WSQUOTA, and WSEXTENT to the minimums
+  that `quotaRules` holds for `$CREPRC` (512, 1024, 16400: the simh
+  VAX's PQL_M values).
+  - **A configured PQL_D key is not raised.** `vax.sysgen.pql_dwsdefault`
+    and its two fellows replace the account's value at a login, as
+    before, and about fifteen paging tests use them to give process 1 a
+    working set of 100 or 200 pages. govax has no PQL_M keys, so the
+    minimums are fixed; raising a configured value to them would leave
+    no way to ask for a small working set. govax's choice.
+  - **What changed**: an account that AUTHORIZE's ADD makes (256, 512,
+    1024) logs in with 512, 1024, and 16400. SYSTEM's values were at the
+    minimums already.
+  - **Tests**: corevms's `TestLoginQuotasMinimums`. The run174 oracle's
+    T01 pieces (TESTER's batch job and the processes that it made) now
+    show VMS's working-set lines; the pieces stay in the oracle's list
+    for their other differences (the priority boost, BYTLM, TQLM), and
+    their reasons no longer name the working set. The console,
+    multitest, sshline, webline, dclcmd, and cmd suites pass.
+  - **Documents**: USERS-GUIDE.md's SYSGEN keys, HELP CONFIGURATION
+    KEYS, DEVIATIONS.md's [Phase 174] bullet marked.
+
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 are done, and subtask 5's first half. Subtask
-  7, a login's working set, is next.
+- Subtasks 1 to 4, 6, and 7 are done, and subtask 5's first half.
+  Subtask 8, a second volume with a mounted label, is next.
 - Held for a printing probe (with subtasks 17 and 18): the rule that
   wraps a trailer page's Qualifiers line (P63).
 - For the DCL probe, so far: subtask 2's list (the progress log), and

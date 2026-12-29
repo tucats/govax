@@ -340,9 +340,11 @@ func init() {
 		"L05#4")
 	run174Differ(d, "the batch job's log: the system rights and SHOW PROCESS/QUOTAS's limits (as S00#7 and S00#9)",
 		"T01#1")
-	run174Differ(d, "a report from TESTER's job: JPI$_PRI, BYTLM and TQLM (S00#9), and the working set: VMS's login gave TESTER PQL_M's minimums (WSQUOTA 1024, WSEXTENT 16400, WSDEFAULT 512) where its account had less, and govax's gives the account's",
+	// The working set agrees: a login raises an account's values to
+	// PQL_M's minimums, as VMS 7.1's did TESTER's (Sysgen.LoginQuotas).
+	run174Differ(d, "a report from TESTER's job: JPI$_PRI, BYTLM and TQLM (S00#9)",
 		"T01#3 T01#7")
-	run174Differ(d, "T05's and T05N's LOGINOUT logs: PROT93 (T02#5), TESTER's home, the working set (T01#3), BYTLM, SHOW PROCESS/QUOTAS's limits",
+	run174Differ(d, "T05's and T05N's LOGINOUT logs: PROT93 (T02#5), TESTER's home, BYTLM, SHOW PROCESS/QUOTAS's limits",
 		"T01#9 T01#11")
 
 	// The replay's timing: how many calls a timer has made when TYPE

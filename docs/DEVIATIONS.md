@@ -4304,6 +4304,13 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     (`Sysgen.LoginQuotas`) gives the account's values. Seen in the batch job and
     the processes it made (the oracle's T01 pieces). Open: changing it changes
     every login's working set where an account is below the minimums.
+    *(Resolved in Phase 211, subtask 7. A login raises an account's working-set
+    default, quota, and extent to the minimums, 512, 1024, and 16400
+    (`Sysgen.LoginQuotas`, corevms's `TestLoginQuotasMinimums`). The working-set
+    lines of the oracle's T01 pieces now agree with VMS's. A configured
+    `vax.sysgen.pql_dws*` key still replaces the account's value and is not
+    raised: govax has no PQL_M keys, and the key is how a small working set is
+    asked for.)*
   - **The current priority**: a new process's JPI$_PRI is its base priority; VMS's
     DETINFO saw one more, from its I/O boost while it ran (7.10 of
     VAX-VMS-INTERNALS.md: govax gives a new process no boost).

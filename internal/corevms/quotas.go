@@ -87,6 +87,18 @@ var quotaRules = []quotaRule{
 	{"JTQUOTA", 1024, 0, quotaPooled, func(p *Process) *uint32 { return &p.Job.Pooled.JTQUOTA }},
 }
 
+// quotaMinimum is the minimum (PQL_Mxxx) of the quota named name, as
+// quotaRules names it; 0 for a name that isn't a quota's.
+func quotaMinimum(name string) uint32 {
+	for i := range quotaRules {
+		if quotaRules[i].name == name {
+			return quotaRules[i].min
+		}
+	}
+
+	return 0
+}
+
 // quotasByCode finds a quota's rule by its PQL$_ code.
 var quotasByCode = func() map[uint32]*quotaRule {
 	m := map[uint32]*quotaRule{}

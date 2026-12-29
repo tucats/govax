@@ -980,6 +980,15 @@
                                      grow while free pages allow.
                                      Default 16400.
 
+                                     A process that logs in has the
+                                     working set values of its account,
+                                     each raised to the system's minimum
+                                     if it is lower: 512 for the default,
+                                     1024 for the quota, and 16400 for the
+                                     extent.  When one of these three keys
+                                     is set, a login uses the value of the
+                                     key instead, and it is not raised.
+
        vax.sysgen.pql_dpgflquota     PQL_DPGFLQUOTA: the paging file
                                      quota of a new job, the number of
                                      pages that its processes can have in

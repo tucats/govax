@@ -86,6 +86,53 @@ func TestLoginQuotas(t *testing.T) {
 	}
 }
 
+// TestLoginQuotasMinimums: an account's working-set values that are
+// below the system's minimums are raised to them at login, as VMS 7.1's
+// login raised TESTER's (testdata/run174, T01: an account of WSDEFAULT
+// 256, WSQUOTA 512, and WSEXTENT 1024 logged in with 512, 1024, and
+// 16400). A value above its minimum is kept, and a configured PQL_Dxxx
+// is used as it is, though it is below the minimum.
+func TestLoginQuotasMinimums(t *testing.T) {
+	login := func(sg Sysgen, acct uaf.Quotas) *Process {
+		p := NewProcess()
+		p.Job = newJob(p.PID)
+		sg.LoginQuotas(p, acct)
+
+		return p
+	}
+
+	// The account that AUTHORIZE's ADD makes, by its DEFAULT record.
+	small := uaf.Quotas{WSDEFAULT: 256, WSQUOTA: 512, WSEXTENT: 1024}
+
+	p := login(DefaultSysgen(), small)
+	if p.WSDefault != 512 || p.WSLimit != 512 || p.WSQuota != 1024 || p.WSExtent != 16400 {
+		t.Errorf("an account below the minimums: default %d, limit %d, quota %d, extent %d; want 512, 512, 1024, 16400",
+			p.WSDefault, p.WSLimit, p.WSQuota, p.WSExtent)
+	}
+
+	if p.WSAuth != 1024 || p.WSAuthExt != 16400 {
+		t.Errorf("WSAUTH %d, WSAUTHEXT %d; want the raised quota and extent, 1024 and 16400", p.WSAuth, p.WSAuthExt)
+	}
+
+	// Values above the minimums are the account's.
+	p = login(DefaultSysgen(), uaf.Quotas{WSDEFAULT: 2000, WSQUOTA: 4000, WSEXTENT: 32000})
+	if p.WSDefault != 2000 || p.WSQuota != 4000 || p.WSExtent != 32000 {
+		t.Errorf("an account above the minimums: default %d, quota %d, extent %d; want 2000, 4000, 32000",
+			p.WSDefault, p.WSQuota, p.WSExtent)
+	}
+
+	// A configured parameter replaces the account's value and is not
+	// raised; the values not configured still are.
+	sg := DefaultSysgen()
+	sg.PQL = map[string]uint32{"WSDEFAULT": 100, "WSQUOTA": 200}
+
+	p = login(sg, small)
+	if p.WSDefault != 100 || p.WSQuota != 200 || p.WSExtent != 16400 {
+		t.Errorf("with WSDEFAULT 100 and WSQUOTA 200 configured: default %d, quota %d, extent %d; want 100, 200, 16400",
+			p.WSDefault, p.WSQuota, p.WSExtent)
+	}
+}
+
 // TestNewEnvironmentLogsIn: process 1 starts from the System's Sysgen.
 func TestNewEnvironmentLogsIn(t *testing.T) {
 	base, _ := fixture()
