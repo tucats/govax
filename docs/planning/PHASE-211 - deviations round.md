@@ -1797,8 +1797,9 @@ if it describes an exception's new PSL, and for subtask 7.
   group volume, MOUNT/SHARE's join of another job's shared volume, and
   a `/SHARE` mount beside a volume marked for dismount (the join of a
   system volume, and a marked volume against a `/SYSTEM` mount, are
-  settled since, `dcl211b`'s V23 and V28); a qualifier other
-  than `/OUTPUT` after a blank in `@`; HW_MODEL's and STS's keywords;
+  settled since, `dcl211b`'s V23 and V28); a `/` alone after a blank
+  in `@` (a qualifier other than `/OUTPUT` there is settled since,
+  `dcl211b`'s P11); HW_MODEL's and STS's keywords;
   F$FILE_ATTRIBUTES of another job's private volume; that a search for
   ENDSUBROUTINE sets INVCALL's status.
 - Open after subtask 15: CALL of a plain label (VMS 7.1 and 7.3
