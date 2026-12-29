@@ -393,3 +393,55 @@ func TestSetPasswordRules(t *testing.T) {
 		}
 	}
 }
+
+// TestSetPasswordControlY: a Ctrl/Y at one of SET PASSWORD's prompts
+// ends the command with nothing changed, as the key interrupts VMS's
+// image: the terminal echoes Interrupt, and DCL's prompt comes, where
+// the prompt was once written again and the read went on.
+func TestSetPasswordControlY(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+	setPasswords(t, s, map[string]string{"ALICE": "secret01"})
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// At each prompt in turn: the third after a verification that
+	// differs.
+	a.Type("SET PASSWORD")
+	a.Press("\x19")
+	a.Type(`WRITE SYS$OUTPUT "after the first"`, "SET PASSWORD", "secret01")
+	a.Press("\x19")
+	a.Type(`WRITE SYS$OUTPUT "after the second"`, "SET PASSWORD", "secret01", "newpass01", "newpass02")
+	a.Press("\x19")
+	a.Type(`WRITE SYS$OUTPUT "after the third"`, "LOGOUT")
+
+	if err := s.Run(); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	got := a.Transcript()
+
+	for _, want := range []string{
+		"$ SET PASSWORD\nOld password: \n" + interrupt + "$ WRITE SYS$OUTPUT \"after the first\"\nafter the first\n",
+		"Old password: \nNew password: \n" + interrupt + "$ WRITE SYS$OUTPUT \"after the second\"\nafter the second\n",
+		"Verification: \n" + notVer + "\nVerification: \n" + interrupt + "$ WRITE SYS$OUTPUT \"after the third\"\nafter the third\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the transcript lacks\n%s\nin\n%s", want, got)
+		}
+	}
+
+	if strings.Count(got, "Old password: ") != 3 {
+		t.Errorf("a prompt was written again:\n%s", got)
+	}
+
+	if !passwordIs(t, s, "ALICE", "secret01") {
+		t.Error("the password was changed")
+	}
+}

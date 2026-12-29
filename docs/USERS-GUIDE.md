@@ -9430,7 +9430,9 @@ $
 
 An account that has no password, such as SYSTEM's on a new system,
 takes an empty old password: press Return at the first prompt. Ctrl/Z
-at any prompt leaves the password unchanged. When the verification
+at any prompt leaves the password unchanged. So does Ctrl/Y in a
+session of a multiuser system, where the terminal displays Interrupt
+first. When the verification
 differs from the new password, the command displays
 `%SET-I-PWDNOTVER` and asks for the verification again.
 

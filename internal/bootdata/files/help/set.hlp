@@ -1238,9 +1238,10 @@
    kept for the Up arrow to recall.  Pressing Up at a prompt ends it, as
    Return does.  For an account with no password (SYSTEM, until it
    receives one), the old password is empty: press Return.  Ctrl/Z at any
-   prompt leaves the password unchanged.  If the verification differs
-   from the new password, SET PASSWORD reports it and asks for the
-   verification again:
+   prompt leaves the password unchanged.  So does Ctrl/Y in a session of
+   a multiuser system, where the terminal displays Interrupt first.  If
+   the verification differs from the new password, SET PASSWORD reports
+   it and asks for the verification again:
 
      %SET-I-PWDNOTVER, new password verification error; please try again
 

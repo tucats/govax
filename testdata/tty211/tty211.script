@@ -1,0 +1,603 @@
+! tty211.script - Phase 211's terminal probe (README.md): what VMS 7.1
+! writes to a terminal and reads from one, where govax chose for itself.
+! "govax probe --connection simh testdata/tty211" runs it, logged in as
+! SYSTEM at first.
+!
+! The simh VAX's VMS allows logins only at the console, OPA0:, and every
+! case is there. Two scratch accounts are made in S00 and removed at
+! the end, as testdata/opa185 made its own: H211, with every privilege,
+! which does the system manager's part, and T211, an ordinary user,
+! whose password SET PASSWORD's cases try to change. SYSTEM is logged
+! in only in S00 and CLEANUP, and nothing is typed at a prompt for
+! SYSTEM's password but the password. The scratch accounts' passwords
+! are made up for the probe.
+!
+! Every case starts at a console with no one logged in, logs in, and
+! logs out. The login dialog's cases (U) make at most three failed
+! logins, fewer than LGI_BRK_LIM, and U99 shows the break-in records
+! and deletes them.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 80 24
+SET TIMEOUT 60
+SET KEYDELAY 50
+LOGIN SYSTEM
+
+! LOGIN_AS starts a dialog with a Return (from no dialog, or after a
+! failure's wait), and logs in as account, waiting for DCL's prompt.
+PROCEDURE LOGIN_AS account password
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "<$account>"
+    WAIT "Password: "
+    TYPE "<$password>"
+    WAIT "<NUL>$ " TIMEOUT 120
+END PROCEDURE
+
+! H_LOGIN logs in as H211 and runs T211S.COM: the probe's directory,
+! ST, T2, and T2D.
+PROCEDURE H_LOGIN
+    LOGIN_AS H211 H211R6YD3C
+    DCL "@T211$DIR:T211S"
+END PROCEDURE
+
+! BYE logs out whoever is logged in, and waits for the console to go
+! quiet.
+PROCEDURE BYE
+    TYPE "LOGOUT"
+    WAIT "logged out at"
+    SYNC QUIET 3
+END PROCEDURE
+
+! P_START begins a SET PASSWORD case: H211 gives T211 its first
+! password again, whatever the case before left, and T211 logs in.
+PROCEDURE P_START
+    H_LOGIN
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE MODIFY T211/PASSWORD=T211K7QX2M/NOPWDEXPIRED"
+    BYE
+    LOGIN_AS T211 T211K7QX2M
+END PROCEDURE
+
+! SETPW is SET PASSWORD with its three answers, then $STATUS.
+!
+!   old      what is typed at Old password:
+!   new      what is typed at New password:
+!   verify   what is typed at Verification:
+!
+! Example:
+!   SETPW T211WRONG9X T211N4WZ8P T211N4WZ8P
+PROCEDURE SETPW old new verify
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    TYPE "<$old>"
+    WAIT "New password: " TIMEOUT 30
+    TYPE "<$new>"
+    WAIT "Verification: " TIMEOUT 30
+    TYPE "<$verify>"
+    WAIT "<NUL>$ " TIMEOUT 60
+    DCL "SHOW SYMBOL $STATUS"
+END PROCEDURE
+
+! LIMIT waits at SET PASSWORD's prompt, nothing typed, for the read to
+! end by itself. After 200 seconds with nothing, Ctrl/Z ends it. The
+! times before and after are DCL's.
+PROCEDURE LIMIT
+    WAIT FIRST TIMEOUT 200
+        WHEN "<NUL>$ "
+            NOTE "the read ended by itself"
+        WHEN TIMEOUT
+            NOTE "no time limit within 200 seconds"
+            KEY CTRL/Z
+            WAIT "<NUL>$ " TIMEOUT 60
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "WRITE SYS$OUTPUT F$TIME()"
+END PROCEDURE
+
+! KEY_AT_USERNAME types AB, a control key, C, and Ctrl/R, which shows
+! what the line holds, then Ctrl/U, at the dialog's Username: prompt.
+PROCEDURE KEY_AT_USERNAME key
+    NOTE "AB, <$key>, C, Ctrl/R, Ctrl/U"
+    SEND "AB"
+    KEY <$key>
+    SEND "C"
+    KEY CTRL/R
+    SYNC QUIET 1
+    KEY CTRL/U
+    SYNC QUIET 1
+END PROCEDURE
+
+! TO_IDLE brings the console back to no dialog and no one logged in,
+! from wherever a case left it: at Username:, Ctrl/Z ends the dialog;
+! at DCL, a logout.
+PROCEDURE TO_IDLE
+    SYNC QUIET 3
+    SEND "<CR>"
+    WAIT FIRST TIMEOUT 20
+        WHEN "Username: "
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "authorization failure"
+            SYNC QUIET 3
+            SEND "<CR>"
+            WAIT "Username: " TIMEOUT 20
+            KEY CTRL/Z
+            SYNC QUIET 3
+        WHEN "<NUL>$ "
+            BYE
+        WHEN TIMEOUT
+            KEY CTRL/Y
+            WAIT "<NUL>$ " TIMEOUT 20
+            BYE
+    END WAIT
+END PROCEDURE
+
+! UNMAKE puts away what S00 made: the accounts (and their identifiers),
+! the directory, the logical name, and OPCOM's messages on again.
+PROCEDURE UNMAKE
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE REMOVE T211"
+    DCL "MCR AUTHORIZE REMOVE H211"
+    DCL "SET FILE/PROTECTION=(O:RWED) SYS$SYSDEVICE:[000000]T211.DIR"
+    DCL "DELETE SYS$SYSDEVICE:[000000]T211.DIR;*"
+    DCL "SET DEFAULT T211$DIR"
+    DCL "DEASSIGN/SYSTEM T211$DIR"
+    DCL "REPLY/ENABLE"
+END PROCEDURE
+
+RECOVER
+    TO_IDLE
+END RECOVER
+
+CLEANUP
+    TO_IDLE
+    LOGIN SYSTEM
+    DCL "SHOW INTRUSION"
+    UNMAKE
+END CLEANUP
+
+CASE S00 "the starting point: the program, the accounts"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "REPLY/DISABLE"
+    DCL "MCR SYSGEN SHOW/LGI"
+    DCL "SHOW INTRUSION"
+    DCL "SHOW TERMINAL"
+    DCL "@TTY211" TIMEOUT 300
+    DCL "SHOW LOGICAL T211$DIR"
+    DCL "CREATE/DIRECTORY SYS$SYSDEVICE:[T211]/OWNER=[177,11]"
+    DCL "SET DEFAULT SYS$SYSTEM"
+    DCL "MCR AUTHORIZE ADD T211/UIC=[177,11]/PASSWORD=T211K7QX2M"
+    DCL "MCR AUTHORIZE MODIFY T211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]"
+    DCL "MCR AUTHORIZE MODIFY T211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE ADD H211/UIC=[177,12]/PASSWORD=H211R6YD3C"
+    DCL "MCR AUTHORIZE MODIFY H211/DEVICE=SYS$SYSDEVICE:/DIRECTORY=[T211]"
+    DCL "MCR AUTHORIZE MODIFY H211/PRIVILEGES=ALL/DEFPRIVILEGES=ALL"
+    DCL "MCR AUTHORIZE MODIFY H211/NOPWDEXPIRED/PWDLIFETIME=NONE/FLAGS=NODISUSER"
+    DCL "MCR AUTHORIZE SHOW T211"
+    DCL "SET DEFAULT T211$DIR"
+    LOGOUT
+    SYNC QUIET 3
+END CASE
+
+! Ctrl/O.
+CASE O01 "Ctrl/O while a procedure writes, and Ctrl/O again"
+    H_LOGIN
+    TYPE "@T211O"
+    WAIT "line 03" TIMEOUT 30
+    KEY CTRL/O
+    SLEEP 4
+    KEY CTRL/O
+    WAIT FIRST TIMEOUT 30
+        WHEN "t211o done"
+            NOTE "the output came back"
+        WHEN TIMEOUT
+            NOTE "nothing more was written in 30 seconds"
+    END WAIT
+    SYNC "<NUL>$ " TIMEOUT 30
+    DCL "ST"
+    BYE
+END CASE
+CASE O02 "Ctrl/O while a procedure writes, left until the prompt"
+    H_LOGIN
+    TYPE "@T211O"
+    WAIT "line 03" TIMEOUT 30
+    KEY CTRL/O
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+    DCL "WRITE SYS$OUTPUT ""after the prompt"""
+    BYE
+END CASE
+CASE O03 "Ctrl/O three times while a procedure writes"
+    H_LOGIN
+    TYPE "@T211O"
+    WAIT "line 02" TIMEOUT 30
+    KEY CTRL/O
+    SLEEP 3
+    KEY CTRL/O
+    SLEEP 3
+    KEY CTRL/O
+    SYNC "<NUL>$ " TIMEOUT 60
+    DCL "ST"
+    BYE
+END CASE
+
+! Prompts. A prompt's text is put together in a symbol first, so that
+! the command's echo doesn't hold it and the script waits for the prompt
+! itself.
+CASE I01 "INQUIRE's and READ's prompts at the terminal"
+    H_LOGIN
+    TYPE "INQUIRE T211A ""At the terminal"""
+    WAIT "terminal: " TIMEOUT 30
+    TYPE "one"
+    SYNC "<NUL>$ " TIMEOUT 30
+    DCL "T211Q = ""No punct"" + ""uation? """
+    TYPE "INQUIRE/NOPUNCTUATION T211B ""''T211Q'"""
+    WAIT "punctuation? " TIMEOUT 30
+    TYPE "two"
+    SYNC "<NUL>$ " TIMEOUT 30
+    DCL "T211P = ""Rea"" + ""d> """
+    TYPE "READ/PROMPT=""''T211P'"" SYS$COMMAND T211C"
+    WAIT "Read> " TIMEOUT 30
+    TYPE "three"
+    SYNC "<NUL>$ " TIMEOUT 30
+    TYPE "READ SYS$COMMAND T211D"
+    SYNC QUIET 3
+    TYPE "four"
+    SYNC "<NUL>$ " TIMEOUT 30
+    DCL "WRITE SYS$OUTPUT T211A,""/"",T211B,""/"",T211C,""/"",T211D"
+    BYE
+END CASE
+CASE I02 "the same in a procedure"
+    H_LOGIN
+    TYPE "@T211I"
+    WAIT "procedure: " TIMEOUT 30
+    TYPE "one"
+    WAIT "punctuation? " TIMEOUT 30
+    TYPE "two"
+    WAIT "procedure> " TIMEOUT 30
+    TYPE "three"
+    SYNC QUIET 3
+    TYPE "four"
+    SYNC "<NUL>$ " TIMEOUT 30
+    BYE
+END CASE
+CASE I03 "DCL's continuation prompt"
+    H_LOGIN
+    TYPE "WRITE SYS$OUTPUT -"
+    WAIT "_$ " TIMEOUT 30
+    TYPE """continued once"""
+    SYNC "<NUL>$ " TIMEOUT 30
+    TYPE "WRITE -"
+    WAIT "_$ " TIMEOUT 30
+    TYPE "SYS$OUTPUT -"
+    WAIT "_$ " TIMEOUT 30
+    TYPE """continued twice"""
+    SYNC "<NUL>$ " TIMEOUT 30
+    BYE
+END CASE
+
+! A program's writes after a line read.
+CASE W01 "$QIO writes with no carriage control after a line read"
+    H_LOGIN
+    TYPE "T2 W"
+    WAIT "T211W> " TIMEOUT 60
+    TYPE "first line"
+    WAIT "T211W> " TIMEOUT 30
+    TYPE "second line"
+    SYNC "<NUL>$ " TIMEOUT 30
+    DCL "ST"
+    BYE
+END CASE
+
+! A read that $CANCEL ends.
+CASE X01 "a terminal read canceled, nothing typed"
+    H_LOGIN
+    TYPE "T2 X"
+    WAIT "T211X> " TIMEOUT 60
+    WAIT "BUFFER:" TIMEOUT 30
+    SYNC "<NUL>$ " TIMEOUT 30
+    DCL "ST"
+    BYE
+END CASE
+CASE X02 "a terminal read canceled after three characters were typed"
+    H_LOGIN
+    TYPE "T2 X"
+    WAIT "T211X> " TIMEOUT 60
+    SEND "abc"
+    WAIT "BUFFER:" TIMEOUT 30
+    SYNC "<NUL>$ " TIMEOUT 30
+    NOTE "the three characters may be in DCL's line now: Ctrl/U drops them"
+    SYNC QUIET 2
+    KEY CTRL/U
+    SYNC QUIET 1
+    DCL "ST"
+    BYE
+END CASE
+
+! The debugger's prompt for a recalled line.
+CASE D01 "the debugger: a line recalled with Up and with Ctrl/B"
+    H_LOGIN
+    TYPE "T2D L"
+    WAIT "DBG> " TIMEOUT 120
+    TYPE "EVALUATE 211"
+    WAIT "DBG> " TIMEOUT 30
+    KEY UP
+    SYNC QUIET 2
+    SEND "<CR>"
+    WAIT "DBG> " TIMEOUT 30
+    KEY CTRL/B
+    SYNC QUIET 2
+    SEND "<CR>"
+    WAIT "DBG> " TIMEOUT 30
+    TYPE "EXIT"
+    SYNC "<NUL>$ " TIMEOUT 60
+    BYE
+END CASE
+
+! REPLY's text.
+CASE R01 "REPLY with control characters in its text"
+    H_LOGIN
+    DCL "@T211R 'F$GETJPI("""",""TERMINAL"")'" TIMEOUT 120
+    BYE
+END CASE
+
+! Ctrl/Y at a read that a command makes.
+CASE Y01 "Ctrl/Y at INQUIRE's and READ's prompts at the terminal"
+    H_LOGIN
+    TYPE "INQUIRE T211Y ""Interrupted here"""
+    WAIT "here: " TIMEOUT 30
+    SEND "ab"
+    KEY CTRL/Y
+    WAIT FIRST TIMEOUT 20
+        WHEN "<NUL>$ "
+            NOTE "DCL's prompt came"
+        WHEN "here: "
+            NOTE "INQUIRE asked again"
+            KEY CTRL/Z
+            SYNC "<NUL>$ " TIMEOUT 30
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "SHOW SYMBOL T211Y"
+    DCL "T211YP = ""Interrupted "" + ""read> """
+    TYPE "READ/PROMPT=""''T211YP'"" SYS$COMMAND T211Z"
+    WAIT "read> " TIMEOUT 30
+    SEND "ab"
+    KEY CTRL/Y
+    WAIT FIRST TIMEOUT 20
+        WHEN "<NUL>$ "
+            NOTE "DCL's prompt came"
+        WHEN "read> "
+            NOTE "READ asked again"
+            KEY CTRL/Z
+            SYNC "<NUL>$ " TIMEOUT 30
+    END WAIT
+    DCL "SHOW SYMBOL $STATUS"
+    DCL "SHOW SYMBOL T211Z"
+    BYE
+END CASE
+CASE Y02 "Ctrl/Y and Ctrl/C at SET PASSWORD's prompts"
+    P_START
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    KEY CTRL/Y
+    WAIT "<NUL>$ " TIMEOUT 30
+    DCL "SHOW SYMBOL $STATUS"
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    TYPE "T211K7QX2M"
+    WAIT "New password: " TIMEOUT 30
+    SEND "T211"
+    KEY CTRL/Y
+    WAIT "<NUL>$ " TIMEOUT 30
+    DCL "SHOW SYMBOL $STATUS"
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    TYPE "T211K7QX2M"
+    WAIT "New password: " TIMEOUT 30
+    TYPE "T211N4WZ8P"
+    WAIT "Verification: " TIMEOUT 30
+    KEY CTRL/C
+    WAIT "<NUL>$ " TIMEOUT 30
+    DCL "SHOW SYMBOL $STATUS"
+    BYE
+END CASE
+
+! The login dialog.
+CASE U01 "a username of 32 characters"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+    SYNC QUIET 3
+    KEY CTRL/Z
+    SYNC QUIET 5
+END CASE
+CASE U02 "a username of 33 characters"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567"
+    SYNC QUIET 3
+    KEY CTRL/Z
+    SYNC QUIET 5
+END CASE
+CASE U03 "control keys at Username: Ctrl/A, Ctrl/B, Ctrl/D, Ctrl/F"
+    SEND "<CR>"
+    WAIT "Username: "
+    KEY_AT_USERNAME CTRL/A
+    KEY_AT_USERNAME CTRL/B
+    KEY_AT_USERNAME CTRL/D
+    KEY_AT_USERNAME CTRL/F
+    KEY CTRL/Z
+    SYNC QUIET 5
+END CASE
+CASE U04 "control keys at Username: backspace, tab, line feed, Ctrl/K"
+    SEND "<CR>"
+    WAIT "Username: "
+    KEY_AT_USERNAME BACKSPACE
+    KEY_AT_USERNAME TAB
+    KEY_AT_USERNAME LINEFEED
+    KEY_AT_USERNAME CTRL/K
+    KEY CTRL/Z
+    SYNC QUIET 5
+END CASE
+CASE U05 "control keys at Username: Ctrl/L, Ctrl/N, Ctrl/O, Ctrl/T"
+    SEND "<CR>"
+    WAIT "Username: "
+    KEY_AT_USERNAME CTRL/L
+    KEY_AT_USERNAME CTRL/N
+    KEY_AT_USERNAME CTRL/O
+    KEY_AT_USERNAME CTRL/T
+    KEY CTRL/Z
+    SYNC QUIET 5
+END CASE
+CASE U06 "control keys at Username: Ctrl/V, Ctrl/W, Ctrl/X, escape"
+    SEND "<CR>"
+    WAIT "Username: "
+    KEY_AT_USERNAME CTRL/V
+    KEY_AT_USERNAME CTRL/W
+    KEY_AT_USERNAME CTRL/X
+    KEY_AT_USERNAME ESCAPE
+    KEY CTRL/Z
+    SYNC QUIET 5
+END CASE
+CASE U07 "DEL at an empty line, and Ctrl/Z after DEL"
+    SEND "<CR>"
+    WAIT "Username: "
+    KEY DELETE
+    KEY DELETE
+    SEND "A"
+    KEY DELETE
+    KEY DELETE
+    KEY CTRL/R
+    SYNC QUIET 1
+    SEND "AB"
+    KEY DELETE
+    KEY CTRL/Z
+    SYNC QUIET 5
+END CASE
+CASE U08 "Ctrl/R and Ctrl/U at Password:, then the password"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "T211"
+    WAIT "Password: "
+    SEND "T2"
+    KEY CTRL/R
+    SYNC QUIET 2
+    KEY CTRL/U
+    SYNC QUIET 1
+    TYPE "T211K7QX2M"
+    WAIT FIRST TIMEOUT 120
+        WHEN "<NUL>$ "
+            NOTE "T211 logged in"
+            BYE
+        WHEN "authorization failure"
+            NOTE "T211 refused"
+            SYNC QUIET 5
+    END WAIT
+END CASE
+CASE U99 "the break-in records that the dialog's cases left"
+    H_LOGIN
+    DCL "SHOW INTRUSION"
+    DCL "DELETE/INTRUSION_RECORD _OPA0:"
+    DCL "DELETE/INTRUSION_RECORD _OPA0:T211"
+    DCL "SHOW INTRUSION"
+    BYE
+END CASE
+
+! SET PASSWORD. T211's password is T211K7QX2M at each case's start.
+CASE P01 "one fault at a time: a wrong old password, a short new one, characters that a password can't have"
+    P_START
+    SETPW T211WRONG9X T211N4WZ8P T211N4WZ8P
+    SETPW T211K7QX2M AB12 AB12
+    SETPW T211K7QX2M T211@BAD#PW T211@BAD#PW
+    BYE
+END CASE
+CASE P02 "two faults: which is reported?"
+    P_START
+    NOTE "a wrong old password and a short new one"
+    SETPW T211WRONG9X AB12 AB12
+    NOTE "a wrong old password and characters that a password can't have"
+    SETPW T211WRONG9X T211@BAD#PW T211@BAD#PW
+    NOTE "a short new password with a character that a password can't have"
+    SETPW T211K7QX2M A@ A@
+    NOTE "a wrong old password, and the new one the account's own"
+    SETPW T211WRONG9X T211K7QX2M T211K7QX2M
+    BYE
+END CASE
+CASE P03 "a new password that is the old one, a word, and the username"
+    P_START
+    SETPW T211K7QX2M T211K7QX2M T211K7QX2M
+    SETPW T211K7QX2M COMPUTER COMPUTER
+    SETPW T211WRONG9X COMPUTER COMPUTER
+    SETPW T211K7QX2M T211T211 T211T211
+    BYE
+END CASE
+CASE P04 "a verification that differs, the change made, and the passwords before it"
+    P_START
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    TYPE "T211K7QX2M"
+    WAIT "New password: " TIMEOUT 30
+    TYPE "T211N4WZ8P"
+    WAIT "Verification: " TIMEOUT 30
+    TYPE "T211N4WZ8Q"
+    WAIT "try again" TIMEOUT 30
+    WAIT "Verification: " TIMEOUT 30
+    TYPE "T211N4WZ8P"
+    WAIT "<NUL>$ " TIMEOUT 60
+    DCL "SHOW SYMBOL $STATUS"
+    NOTE "the password is T211N4WZ8P now: a second change"
+    SETPW T211N4WZ8P T211M5XR9T T211M5XR9T
+    NOTE "back to the one before, which the user set: is it in the history?"
+    SETPW T211M5XR9T T211N4WZ8P T211N4WZ8P
+    NOTE "and back to the first, which AUTHORIZE set"
+    SETPW T211M5XR9T T211K7QX2M T211K7QX2M
+    BYE
+END CASE
+CASE P05 "the time limit of the read at Old password:"
+    P_START
+    DCL "WRITE SYS$OUTPUT F$TIME()"
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    LIMIT
+    BYE
+END CASE
+CASE P06 "the time limit of the read at New password:"
+    P_START
+    DCL "WRITE SYS$OUTPUT F$TIME()"
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    TYPE "T211K7QX2M"
+    WAIT "New password: " TIMEOUT 30
+    LIMIT
+    BYE
+END CASE
+CASE P07 "the time limit of the read at Verification:"
+    P_START
+    DCL "WRITE SYS$OUTPUT F$TIME()"
+    TYPE "SET PASSWORD"
+    WAIT "Old password: " TIMEOUT 30
+    TYPE "T211K7QX2M"
+    WAIT "New password: " TIMEOUT 30
+    TYPE "T211N4WZ8P"
+    WAIT "Verification: " TIMEOUT 30
+    LIMIT
+    BYE
+END CASE
+CASE P08 "after the time limits: is the password still the first one?"
+    SEND "<CR>"
+    WAIT "Username: "
+    TYPE "T211"
+    WAIT "Password: "
+    TYPE "T211K7QX2M"
+    WAIT FIRST TIMEOUT 120
+        WHEN "<NUL>$ "
+            NOTE "T211 logged in with its first password"
+            BYE
+        WHEN "authorization failure"
+            NOTE "T211 refused with its first password"
+            SYNC QUIET 5
+    END WAIT
+END CASE

@@ -418,6 +418,9 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 
 		cli.interrupted = true
 
+	case cli.secretRead:
+		cli.endSecretRead()
+
 	case cli.controlYAST == astQueued:
 		return false
 
@@ -430,6 +433,18 @@ func (c *Interpreter) sessionAttention(t *corevms.Terminal, key byte) bool {
 	}
 
 	return true
+}
+
+// endSecretRead ends SET PASSWORD's read of a password at a Ctrl/Y or
+// Ctrl/C (readSecret). VMS's SET PASSWORD is an image, which the key
+// interrupts: the terminal echoes Interrupt, and DCL's prompt comes. So
+// the read is dropped now, before the driver starts its line again and
+// writes its prompt a second time, and the command ends with nothing
+// changed.
+func (cli *subprocessCLI) endSecretRead() {
+	cli.env.TerminalDone()
+
+	cli.interrupted = true
 }
 
 // subprocessAttention is HandleAttention for cli, the subprocess the
@@ -445,6 +460,9 @@ func (c *Interpreter) subprocessAttention(cli *subprocessCLI) bool {
 	switch {
 	case cli.debugging:
 		cli.debuggerAttention()
+
+	case cli.secretRead:
+		cli.endSecretRead()
 
 	case cli.controlYAST == astQueued:
 		return false

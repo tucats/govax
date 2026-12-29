@@ -22,6 +22,7 @@ import (
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sysvol"
+	"github.com/tucats/govax/internal/termscript"
 	"github.com/tucats/govax/internal/uaf"
 	"github.com/tucats/govax/internal/vmserrors"
 )
@@ -142,6 +143,12 @@ type System struct {
 
 	// Out is what the console terminal has been written.
 	Out *bytes.Buffer
+
+	// ProbePasswords are the passwords that a probe's LOGIN types at a
+	// multiuser console (RunProbe with Options.ConsoleDialog): a probe
+	// that logs its account out and in again needs the account's. With
+	// none, a LOGIN that must type a password fails.
+	ProbePasswords termscript.Passwords
 
 	lines  []*Line
 	budget time.Duration

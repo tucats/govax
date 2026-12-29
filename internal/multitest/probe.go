@@ -46,6 +46,14 @@ func (s *System) RunProbeSelecting(probeFile, fetchInto string, sel termscript.S
 	return s.runProbe(probeFile, fetchInto, cf, sel)
 }
 
+// RunProbeSelectingWith is RunProbeWith running only the cases sel
+// chooses: for a long probe that a test runs in parts.
+func (s *System) RunProbeSelectingWith(probeFile, fetchInto string, cf *termscript.ConnectionFile, sel termscript.Selection) (*termscript.Result, []string) {
+	s.t.Helper()
+
+	return s.runProbe(probeFile, fetchInto, cf, sel)
+}
+
 // RunProbeWith is RunProbe through the connection cf, which must be by
 // TRANSPORT GOVAX. Through one whose exchange is typed, nothing is built:
 // the files go in and come back at the terminal, a FETCH's host path
@@ -161,7 +169,7 @@ func (s *System) driveProbe(name string, steps func(*termscript.Session) error) 
 	s.t.Helper()
 
 	if s.console != nil {
-		return s.console.drive(name, steps)
+		return s.console.driveWith(name, termscript.Options{Name: name, Passwords: s.ProbePasswords}, steps)
 	}
 
 	return s.drive(name, steps)

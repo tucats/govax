@@ -467,6 +467,11 @@ type subprocessCLI struct {
 	// a Ctrl/Y ends, quietly (sessionAttention).
 	loginRead bool
 
+	// secretRead says SET PASSWORD reads a password (readSecret), which
+	// a Ctrl/Y ends, the command with it, as the key interrupts VMS's
+	// image (sessionAttention, subprocessAttention).
+	secretRead bool
+
 	// pausing is set for LIB$PAUSE's trap (changeModeRequest): the
 	// interpreter's turn at the Ctrl/Y level is a pause, not a Ctrl/Y
 	// typed.

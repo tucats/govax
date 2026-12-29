@@ -285,7 +285,8 @@ Decisions that follow from the answers:
     first left unconfirmed that one console can ask. (done 2026-12-28:
     written and run at govax; the VAX's run is the second sitting's)
 18. **The terminal bytes probe**, `testdata/tty211` (held until subtask
-    16).
+    16). (done 2026-12-28: written and run at govax; the VAX's run is
+    the second sitting's)
     18a. **The printing probe**, `testdata/prt211`: trailer pages on
     forms of several widths. The phase stops here for the author's runs
     of the four probes, at one sitting.
@@ -1076,13 +1077,50 @@ if it describes an exception's new PSL, and for subtask 7.
     not this phase's, and the cases still show VMS's rule for the
     message.
 
+- **2026-12-28, subtask 18: the terminal bytes probe.**
+  `testdata/tty211`, thirty-one cases (its README has the table, and
+  beside each case the entry that asks it): Ctrl/O (O01 to O03); the
+  bytes of INQUIRE's, READ's, and DCL's continuation prompts (I01 to
+  I03); a `$QIO` write with no carriage control after a line read
+  (W01); a terminal read that `$CANCEL` ends, with nothing typed and
+  with three characters typed (X01, X02); the debugger's prompt for a
+  recalled line (D01); a REPLY with control characters (R01); a Ctrl/Y
+  at a command's own read (Y01, Y02); the login dialog's keys (U01 to
+  U08); and SET PASSWORD's checks, statuses, history, and time limits
+  (P01 to P08).
+  - **Two scratch accounts**, not TESTER as "The review" had it: T211,
+    an ordinary user whose password the P cases change, and H211, with
+    every privilege, which does the manager's part. SYSTEM is logged in
+    only in S00 and the cleanup, as `testdata/opa185` had it, so
+    nothing but its password is ever typed at its prompt. Every other
+    case starts at a console with no one logged in.
+  - **The oracle** is `TestTty211Oracle`. The probe logs out and in, so
+    it runs at a multiuser govax whose console has the login dialog,
+    through the govax connection without its `LOGGED IN`
+    (`probe211.dialog`); multitest's `System.ProbePasswords` gives a
+    probe's LOGIN its password there. The probe's waits are host time
+    (a quarter of an hour in all), so the test runs it in seven parts
+    at once, each at a govax of its own (`probe211.cases`,
+    `RunProbeSelectingWith`): two minutes. The part with the three
+    time limits, ten minutes of waiting, runs only with
+    `GOVAX_TTY211_LIMITS` set.
+  - **The dry run** found one fault. A Ctrl/Y at one of SET PASSWORD's
+    prompts in a session wrote Interrupt and the prompt again, and the
+    read went on: only Ctrl/Z ended the command. VMS's SET PASSWORD is
+    an image, which the key interrupts. Now the key ends the read and
+    the command, nothing changed (`subprocessCLI.readSecret`,
+    `endSecretRead`; multitest's `TestSetPasswordControlY`). HELP SET
+    PASSWORD and USERS-GUIDE.md say so. Y02 asks VMS for the bytes, and
+    Y01 whether INQUIRE and READ end the same way: govax asks again.
+  - **What govax answered** is in the README's "govax's dry run".
+
 ## Where things stand
 
-- Subtasks 1 to 4 and 6 to 17a are done, and subtask 5's first half.
+- Subtasks 1 to 4 and 6 to 18 are done, and subtask 5's first half.
   The three probes have been run and answered (2026-12-28), and the
   review ("The review") set the second sitting: four probes, subtasks
-  17, 17a, 18, and 18a, written before any is run. Subtask 18, the
-  terminal bytes probe, is next.
+  17, 17a, 18, and 18a, written before any is run. Subtask 18a, the
+  printing probe, is next.
 - Unconfirmed after subtask 13: that a module with no closing traceback
   record is one that ends in an absolute psect (one fixture), and that
   MACRO's summary goes to SYS$ERROR.

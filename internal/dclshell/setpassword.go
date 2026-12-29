@@ -1,6 +1,7 @@
 package dclshell
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -284,25 +285,43 @@ func (c *Interpreter) dataLine() (string, bool) {
 // readSecret is the subprocess CLI's half of Interpreter.readSecret: a
 // read of the terminal that echoes nothing and recalls nothing; Up and
 // Down end it as Return does (Up at "Old password:" went on to "New
-// password:" on VMS, the probe's P06).
+// password:" on VMS, the probe's P06). A Ctrl/Y ends the read and the
+// command, as it interrupts VMS's image (endSecretRead): ok is false,
+// as for Ctrl/Z, and nothing is changed.
 func (cli *subprocessCLI) readSecret(prompt string) (string, bool) {
-	for {
-		err := cli.flush()
-		if err == nil {
-			break
-		}
+	cli.drain()
 
-		cli.handBack(cliYield{kind: yieldWait, err: err})
-	}
+	cli.interrupted, cli.secretRead = false, true
+	defer func() { cli.secretRead = false }()
 
+	env := cli.env
 	opts := corevms.TerminalReadOptions{NoEcho: true, PlainPrompt: true}
 
 	for {
-		line, ok, err := cli.env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
-		if err == nil {
+		line, ok, err := env.ReadCommandLineWith(prompt, maxTerminalLine, opts)
+
+		switch {
+		case err == nil:
 			return line, ok
+		case !errors.Is(err, corevms.ErrWait):
+			cli.handBack(cliYield{kind: yieldWait, err: err})
+
+			continue
 		}
 
-		cli.handBack(cliYield{kind: yieldWait, err: err})
+		// The read waits for its line, or for a Ctrl/Y, which has
+		// dropped it.
+		env.ClearPendingWait()
+
+		over := func() bool { return env.TerminalReadReady() || cli.interrupted || cli.hungUp() }
+		for !over() {
+			cli.handBack(cliYield{kind: yieldTimer, over: over})
+		}
+
+		if cli.interrupted || cli.hungUp() {
+			env.TerminalDone()
+
+			return "", false
+		}
 	}
 }

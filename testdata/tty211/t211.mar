@@ -1,0 +1,253 @@
+	.TITLE	T211	Phase 211's terminal probe: writes after a read, and a read canceled
+	.IDENT	/V1.0/
+;
+; Phase 211's terminal probe (testdata/tty211/README.md) asks most of
+; its questions in DCL. T211 is what DCL can't do for itself. Run it as
+; a foreign command:
+;
+;   T2 W    reads a line with a prompt, then writes three records with
+;           $QIO: two with no carriage control (P4 = 0), one with the
+;           usual (P4 = ^X20). Then the same again.
+;   T2 X    starts a read of a line with a prompt, waits five seconds,
+;           cancels the channel's I/O with $CANCEL, and shows the
+;           read's status block and what the buffer holds
+;   T2 L    writes LOOPING and never ends: an image for the debugger's
+;           Ctrl/C (linked with the debugger, T2D)
+;
+; Its lines:
+;
+;   ASSIGN status s
+;   QIO status s
+;   CANCEL status s
+;   IOSB status s
+;   IOSB count n
+;   IOSB terminator s
+;   IOSB terminator size n
+;   BUFFER:
+;   (the buffer's bytes, as many as the count)
+;
+	$SSDEF
+	$IODEF
+
+	.PSECT	T_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.LONG	0
+CHAN:	.LONG	0
+TTNAM:	.ASCID	/SYS$COMMAND/
+	.ALIGN	LONG
+IOSB:	.BLKQ	1			; status, count, terminator, its size
+BUF:	.BLKB	80			; what a read reads
+BUFD:	.WORD	0			; as much of it as was read
+	.BYTE	14,1
+	.ADDRESS BUF
+DELTA5:	.LONG	-50000000,-1		; five seconds from now
+
+P_W:	.ASCII	/T211W> /
+P_WLEN = . - P_W
+P_X:	.ASCII	/T211X> /
+P_XLEN = . - P_X
+W_1:	.ASCII	/[one, no carriage control]/
+W_1LEN = . - W_1
+W_2:	.ASCII	/[two, no carriage control]/
+W_2LEN = . - W_2
+W_3:	.ASCII	/[three, the usual carriage control]/
+W_3LEN = . - W_3
+	.ALIGN	LONG
+
+OUTBUF:	.BLKB	132			; a line, as $FAO makes it
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.LONG	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+F_LOOP:	.ASCID	/LOOPING/
+F_ASN:	.ASCID	/ASSIGN status !XL/
+F_QIO:	.ASCID	/QIO status !XL/
+F_CAN:	.ASCID	/CANCEL status !XL/
+F_STS:	.ASCID	/IOSB status !XL/
+F_CNT:	.ASCID	/IOSB count !UL/
+F_TRM:	.ASCID	/IOSB terminator !XL/
+F_TSZ:	.ASCID	/IOSB terminator size !UL/
+F_BUF:	.ASCID	/BUFFER:/
+F_USE:	.ASCID	/USAGE: T2 W, T2 X, or T2 L/
+
+	.PSECT	T_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	T211,^M<R2,R3,R4,R5>
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what's left
+10$:	TSTL	R3
+	BEQL	USAGE
+	CMPB	(R2),#^A/ /
+	BNEQ	20$
+	INCL	R2
+	DECL	R3
+	BRB	10$
+20$:	CMPB	(R2),#^A/L/
+	BEQL	LOOP
+	CMPB	(R2),#^A/W/
+	BNEQ	30$
+	BRW	WRITES
+30$:	CMPB	(R2),#^A/X/
+	BNEQ	USAGE
+	BRW	CANCEL
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; L: one line, then a loop that nothing ends but DCL or the debugger.
+;
+LOOP:	MOVAQ	F_LOOP,R0
+	BSBW	SAY
+10$:	BRB	10$
+
+;
+; W: a line read with a prompt, then three writes. Twice.
+;
+WRITES:	BSBW	ASSIGN
+	MOVL	#2,R4			; R4 counts the rounds
+10$:	PUSHL	#P_WLEN			; P6: the prompt's size
+	PUSHAB	P_W			; P5: the prompt
+	CLRL	-(SP)			; P4
+	CLRL	-(SP)			; P3
+	PUSHL	#80			; P2: the buffer's size
+	PUSHAB	BUF			; P1: the buffer
+	CLRL	-(SP)			; no AST's parameter
+	CLRL	-(SP)			; no AST
+	PUSHAQ	IOSB
+	PUSHL	#IO$_READPROMPT
+	MOVZWL	CHAN,-(SP)
+	CLRL	-(SP)			; event flag 0
+	CALLS	#12,G^SYS$QIOW
+	MOVAB	W_1,R0			; no carriage control
+	MOVL	#W_1LEN,R1
+	CLRL	R2
+	BSBW	PUT
+	MOVAB	W_2,R0			; and again
+	MOVL	#W_2LEN,R1
+	CLRL	R2
+	BSBW	PUT
+	MOVAB	W_3,R0			; a line feed before, a return after
+	MOVL	#W_3LEN,R1
+	MOVL	#^X20,R2
+	BSBW	PUT
+	DECL	R4
+	BLEQ	20$
+	BRW	10$
+20$:	BRW	DONE
+
+;
+; PUT writes R1 bytes at R0 with $QIOW, R2 the carriage control (P4).
+;
+PUT:	CLRL	-(SP)			; P6
+	CLRL	-(SP)			; P5
+	PUSHL	R2			; P4: the carriage control
+	CLRL	-(SP)			; P3
+	PUSHL	R1			; P2: the size
+	PUSHL	R0			; P1: the text
+	CLRL	-(SP)
+	CLRL	-(SP)
+	PUSHAQ	IOSB
+	PUSHL	#IO$_WRITEVBLK
+	MOVZWL	CHAN,-(SP)
+	CLRL	-(SP)
+	CALLS	#12,G^SYS$QIOW
+	RSB
+
+;
+; X: a read that $CANCEL ends. The read sets event flag 1 when it is
+; done, and a timer sets event flag 2 after five seconds.
+;
+CANCEL:	BSBW	ASSIGN
+	PUSHL	#P_XLEN			; P6: the prompt's size
+	PUSHAB	P_X			; P5: the prompt
+	CLRL	-(SP)			; P4
+	CLRL	-(SP)			; P3
+	PUSHL	#80			; P2: the buffer's size
+	PUSHAB	BUF			; P1: the buffer
+	CLRL	-(SP)
+	CLRL	-(SP)
+	PUSHAQ	IOSB
+	PUSHL	#IO$_READPROMPT
+	MOVZWL	CHAN,-(SP)
+	PUSHL	#1			; event flag 1
+	CALLS	#12,G^SYS$QIO
+	MOVL	R0,R4			; said later: the prompt stands now
+	CLRL	-(SP)			; the timer's request id
+	CLRL	-(SP)			; no AST
+	PUSHAQ	DELTA5
+	PUSHL	#2			; event flag 2
+	CALLS	#4,G^SYS$SETIMR
+	PUSHL	#2
+	CALLS	#1,G^SYS$WAITFR
+	MOVZWL	CHAN,-(SP)
+	CALLS	#1,G^SYS$CANCEL
+	MOVL	R0,R5
+	PUSHL	#1			; the read is done now
+	CALLS	#1,G^SYS$WAITFR
+	MOVL	R4,R1
+	MOVAQ	F_QIO,R0
+	BSBW	SAY
+	MOVL	R5,R1
+	MOVAQ	F_CAN,R0
+	BSBW	SAY
+	MOVZWL	IOSB,R1
+	MOVAQ	F_STS,R0
+	BSBW	SAY
+	MOVZWL	IOSB+2,R1
+	MOVAQ	F_CNT,R0
+	BSBW	SAY
+	MOVZWL	IOSB+4,R1
+	MOVAQ	F_TRM,R0
+	BSBW	SAY
+	MOVZWL	IOSB+6,R1
+	MOVAQ	F_TSZ,R0
+	BSBW	SAY
+	MOVAQ	F_BUF,R0
+	BSBW	SAY
+	MOVW	IOSB+2,BUFD
+	PUSHAQ	BUFD
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BRW	DONE
+
+;
+; ASSIGN assigns a channel to the terminal and says how it went.
+;
+ASSIGN:	CLRL	-(SP)			; no mailbox
+	CLRL	-(SP)			; the access mode
+	PUSHAW	CHAN
+	PUSHAQ	TTNAM
+	CALLS	#4,G^SYS$ASSIGN
+	MOVL	R0,R1
+	MOVAQ	F_ASN,R0
+	BSBW	SAY
+	RSB
+
+;
+; SAY writes one line: R0 the $FAO control string's descriptor, R1 its
+; argument. R0 and R1 aren't kept.
+;
+SAY:	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#4,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+	.END	T211

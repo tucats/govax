@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/multitest"
 	"github.com/tucats/govax/internal/termscript"
@@ -27,6 +28,18 @@ type probe211 struct {
 	// queues says VMS's queue manager was running, so govax's is
 	// started before the probe.
 	queues bool
+
+	// cases, if set, are the cases that this run runs, as `govax probe
+	// --cases` names them ("S00,P01-P04"): a long probe is run in
+	// parts, each a subtest in a process of its own, and only the cases
+	// that ran are compared. part names the part, for govax's capture.
+	// GOVAX_PROBE211_CASES, for a run by hand, takes their place.
+	cases, part string
+
+	// dialog says the probe logs out and in at the console, so govax is
+	// a multiuser system whose console has VMS's login dialog, and the
+	// probe's LOGIN SYSTEM logs in through it.
+	dialog bool
 
 	// skip are the cases that aren't compared: the first and the last,
 	// which show the system's name, the time, and the files' sizes.
@@ -56,7 +69,7 @@ func (p probe211) run(t *testing.T) {
 
 	dir := filepath.Join("..", "..", "testdata", p.name)
 
-	s := multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true})
+	s := p.system(t)
 
 	if p.queues {
 		queues := filepath.Join(t.TempDir(), "qman.json")
@@ -65,18 +78,37 @@ func (p probe211) run(t *testing.T) {
 		s.Dispatch("START/QUEUE/MANAGER")
 	}
 
-	res, _ := s.RunProbe(filepath.Join(dir, p.name+".probe"), t.TempDir())
+	sel := termscript.Selection{Cases: p.cases}
+	if by := os.Getenv("GOVAX_PROBE211_CASES"); by != "" {
+		sel.Cases = by
+	}
+
+	res, _ := s.RunProbeSelectingWith(filepath.Join(dir, p.name+".probe"), t.TempDir(), p.connection(t), sel)
 
 	if into := os.Getenv("GOVAX_PROBE211_CAPTURE"); into != "" {
-		if err := os.WriteFile(filepath.Join(into, p.name+".capture"), []byte(res.Capture), 0o600); err != nil {
+		name := p.name
+		if p.part != "" {
+			name += "-" + p.part
+		}
+
+		if err := os.WriteFile(filepath.Join(into, name+".capture"), []byte(res.Capture), 0o600); err != nil {
 			t.Fatal(err)
+		}
+	}
+
+	// The cases that this run left out are another part's.
+	ran := map[string]bool{}
+
+	for _, c := range res.Cases {
+		if c.Outcome != termscript.Skipped && c.Outcome != termscript.NotRun {
+			ran[c.ID] = true
 		}
 	}
 
 	vms, err := termscript.ReadRecord(filepath.Join(dir, "vax", p.name+".capture"))
 	if errors.Is(err, fs.ErrNotExist) {
 		for _, c := range res.Cases {
-			if c.Outcome != termscript.Passed {
+			if c.Outcome != termscript.Passed && (sel.Cases == "" || c.Outcome != termscript.Skipped) {
 				t.Logf("%s at govax: %v", c.ID, c.Outcome)
 			}
 		}
@@ -107,7 +139,7 @@ func (p probe211) run(t *testing.T) {
 
 	for _, c := range vms.Cases {
 		id := c.ID
-		if slices.Contains(p.skip, id) {
+		if slices.Contains(p.skip, id) || (sel.Cases != "" && !ran[id]) {
 			continue
 		}
 
@@ -141,7 +173,7 @@ func (p probe211) run(t *testing.T) {
 	var stale []string
 
 	for id := range p.differences {
-		if !differed[id] {
+		if !differed[id] && (sel.Cases == "" || ran[id]) {
 			stale = append(stale, id)
 		}
 	}
@@ -151,4 +183,62 @@ func (p probe211) run(t *testing.T) {
 	for _, id := range stale {
 		t.Errorf("%s matches VMS now; take it off the differences (%s)", id, p.differences[id])
 	}
+}
+
+// probe211SystemPassword is SYSTEM's password in a probe's multiuser
+// system, made up for the tests.
+const probe211SystemPassword = "SECRET211"
+
+// connection is the connection that the probe runs through: the
+// library's govax connection, and for a probe that logs out and in, the
+// same without its LOGGED IN, so that the probe's LOGIN and LOGOUT go
+// through VMS's dialogs at the console, as they do at the VAX.
+func (p probe211) connection(t *testing.T) *termscript.ConnectionFile {
+	t.Helper()
+
+	cf, ok := termscript.LibraryConnection("govax")
+	if !ok {
+		t.Fatal("the script library has no govax connection")
+	}
+
+	if !p.dialog {
+		return cf
+	}
+
+	// A connection is named as its file is.
+	const (
+		loggedIn = "    LOGGED IN\n"
+		named    = "CONNECTION govax\n"
+	)
+
+	if !strings.Contains(cf.Src, loggedIn) || !strings.Contains(cf.Src, named) {
+		t.Fatal("the library's govax connection isn't as the test reads it: its name, or its LOGGED IN line")
+	}
+
+	src := strings.Replace(cf.Src, loggedIn, "", 1)
+	src = strings.Replace(src, named, "CONNECTION govaxdialog\n", 1)
+
+	return &termscript.ConnectionFile{Name: "govaxdialog.connection", Src: src}
+}
+
+// system is the govax that the probe runs at: single-user, or, for a
+// probe that logs out and in, a multiuser one whose console has VMS's
+// login dialog, no one logged in, and SYSTEM's password ready for the
+// probe's LOGIN.
+func (p probe211) system(t *testing.T) *multitest.System {
+	t.Helper()
+
+	// A probe's waits are host time: a job's printing, a time limit.
+	const budget = 30 * time.Minute
+
+	if !p.dialog {
+		return multitest.New(t, multitest.Options{DrivenConsole: true, SystemVolume: true, Budget: budget})
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, ConsoleDialog: true, SystemVolume: true, Budget: budget})
+
+	s.SetPassword("SYSTEM", probe211SystemPassword)
+	s.ProbePasswords = passwordMap{"SYSTEM": probe211SystemPassword}
+
+	return s
 }

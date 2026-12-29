@@ -1,0 +1,22 @@
+! tty211.probe: Phase 211's terminal probe (README.md), what VMS 7.1
+! writes to a terminal and reads from one where govax chose for itself:
+! Ctrl/O's notices, the bytes of INQUIRE's, READ's, and DCL's
+! continuation prompts, a $QIO write after a line read, a read that
+! $CANCEL ends, the debugger's prompt for a recalled line, a REPLY whose
+! text holds control characters, the login dialog's keys, and SET
+! PASSWORD's checks, statuses, and time limits. "govax probe" sends
+! TTY211.COM, the cases' procedures, and T211's source to the probe's
+! directory on the exchange volume, and runs tty211.script there.
+!
+!     govax probe testdata/tty211
+PROBE tty211
+    SCRIPT "tty211.script"
+    SEND "tty211.com"
+    SEND "t211.mar"
+    SEND "t211s.com"
+    SEND "t211o.com"
+    SEND "t211i.com"
+    SEND "t211r.com"
+    CAPTURE "vax/tty211.capture"
+    ACCOUNT SYSTEM
+END PROBE
