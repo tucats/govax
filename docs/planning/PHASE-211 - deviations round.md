@@ -1382,9 +1382,30 @@ if it describes an exception's new PSL, and for subtask 7.
   their answers, is under way: `testdata/fil211` is answered
   (2026-12-29), and `testdata/dcl211b` as far as its capture goes, the
   cases before M12. **The phase waits for the author's runs**: the rest
-  of `dcl211b`, whose run stood still at M12 from 08:11 on 2026-12-29
-  (the capture's last line is M12's `WAIT 00:00:05`), then `tty211`
-  and `prt211`.
+  of `dcl211b`, then `tty211` and `prt211`.
+- **The `dcl211b` run waits for its operator** (2026-12-29). The
+  capture's last flushed line is M12's `WAIT 00:00:05`, written at
+  08:11, and the capture is written 4,096 bytes at a time, so the run
+  is in M12 or M13. The probe's process is alive and idle, and simh
+  runs: a case failed, its RECOVER (Ctrl/Y, then STOP) failed too, and
+  the script handed the keyboard to the operator (`afterFailure` in
+  `termscript/cases.go`). The likely case is M13, whose `WRITE` to a
+  mailbox with no reader waits at govax too, where Ctrl/Y ends it; on
+  VMS, Ctrl/Y seems not to. What the operator can do:
+  - If the VAX gives a `$` prompt back (Ctrl/Y), press Ctrl/\ and the
+    remaining cases run.
+  - If it doesn't, press Ctrl/\ and then Ctrl/C to end the run, which
+    writes the capture as far as it went. The VAX has one login, so
+    nothing can read the mailbox, and the VAX is restarted. The cases
+    that are left then run on their own, which was tried at govax:
+
+        go run ./cmd/govax probe --connection simh --case S00,V20-V28,X21,Z99 testdata/dcl211b
+
+    That run writes `vax/dcl211b.capture` again, so the first capture
+    is renamed `dcl211b-1.capture` before it, and the oracle reads
+    both. M13 and M14 then go to the third sitting in a form that
+    can't stop the terminal: the writer and the reader both
+    subprocesses, and the terminal only watching them.
 - Subtask 19's outline is written ("The outline for DEVIATIONS.md"),
   for the author's review. The rewrite follows the second sitting's
   answers.
