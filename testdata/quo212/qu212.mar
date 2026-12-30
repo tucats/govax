@@ -1,0 +1,914 @@
+	.TITLE	QU212	Phase 212's quota probe: what each service charges
+	.IDENT	/V1.0/
+;
+; Phase 212's quota probe (testdata/quo212/README.md). Each case uses a
+; resource that a process quota limits and shows the process's counts
+; after each step, as $GETJPI gives them. Run it as a foreign command:
+;
+;   QU case
+;
+; case is two characters. The first group shows what a step charges:
+;
+;   AA  the counts when an image starts
+;   TM  $SETIMR without and with an AST, $CANTIM, $SCHDWK, $CANWAK
+;   AS  $DCLAST twice with ASTs disabled, then ASTs enabled
+;   MB  temporary mailboxes ($CREMBX with a buffer quota of 1000, of
+;       2000 with a logical name, and the default), a read left waiting
+;       with an AST and one without, $CANCEL, a write attention AST set
+;       and cleared, a message written, a write left waiting, $DASSGN of
+;       each, and a permanent mailbox
+;   EF  $ASCEFC of a temporary and of a permanent common event flag
+;       cluster
+;   FI  $OPEN of QU212.DAT, $CONNECT, a second $OPEN, the $CLOSEs, a
+;       $CREATE, and $ASSIGN of a channel to the disk
+;   LK  $ENQW with a blocking AST, $ENQ with a completion AST, $DEQ
+;   TT  the terminal's Ctrl/C, Ctrl/Y, and out-of-band ASTs enabled
+;
+; The second group runs a service until it is refused, with resource
+; wait mode disabled ($SETRWM), and shows the counts at the limit, how
+; many calls succeeded, and the status of the one that failed. What
+; each loop holds is released before anything is written:
+;
+;   LA  $DCLAST with ASTs disabled; then, with no AST left, $SETIMR
+;       with an AST, $GETJPI with an AST, and $SCHDWK
+;   LT  $SETIMR without an AST
+;   LW  $SCHDWK
+;   LM  $CREMBX, temporary, a buffer quota of 4000 each
+;   LB  reads of 16 bytes left waiting on a mailbox
+;   LQ  reads of 2000 bytes left waiting on a mailbox
+;   LF  $OPEN of QU212.DAT, at most 40 times
+;
+; and one case with resource wait mode enabled:
+;
+;   RW  reads left waiting until none is left of BIOLM, then one more.
+;       A timer's AST cancels the reads after five seconds. The line
+;       shows how long the last $QIO took: about 500 ticks if the
+;       process waited for the quota, none if the service returned
+;
+; Its lines:
+;
+;   CASE cc
+;   name: st s AST a BIO b DIO d BYT c LIM l FIL f TQ t ENQ e
+;       a step: its name, the status of its service (or a count, where
+;       the name says so), and JPI$_ASTCNT, BIOCNT, DIOCNT, BYTCNT,
+;       BYTLM, FILCNT, TQCNT, and ENQCNT after it
+;   LIMIT n status s                the calls that succeeded, and the
+;                                   status of the one that failed
+;   LIMIT n status s STV v          LF: the FAB's STS and STV
+;   AT LIMIT SETIMR s GETJPI s SCHDWK s
+;                                   LA: three services' statuses with
+;                                   no AST left
+;   WAIT n status s ticks t casts c RW: the reads left waiting, the
+;                                   last $QIO's status and how long it
+;                                   took (10 ms units), and the timer
+;                                   AST's calls
+;
+	$SSDEF
+	$IODEF
+	$JPIDEF
+	$FABDEF
+	$RABDEF
+
+EXMODE = 5				; LCK$K_EXMODE
+
+	.PSECT	QU_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	80			; the foreign command's text
+CMDD:	.WORD	80
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+	.ALIGN	LONG
+CASE:	.LONG	0			; the case's two characters
+
+; The cases: each one's two characters and its code.
+	.MACRO	ACASE	NAME
+	.ASCII	/NAME/
+	.ADDRESS NAME
+	.ENDM	ACASE
+CASES:	ACASE	AA
+	ACASE	TM
+	ACASE	AS
+	ACASE	MB
+	ACASE	EF
+	ACASE	FI
+	ACASE	LK
+	ACASE	TT
+	ACASE	LA
+	ACASE	LT
+	ACASE	LW
+	ACASE	LM
+	ACASE	LB
+	ACASE	LQ
+	ACASE	LF
+	ACASE	RW
+	.WORD	0
+	.ALIGN	LONG
+
+; $GETJPIW's item list: the eight counts, into CNT.
+	.MACRO	JITEM	NAME,WHERE
+	.WORD	4,JPI$_'NAME
+	.ADDRESS WHERE
+	.LONG	0
+	.ENDM	JITEM
+JPILST:	JITEM	ASTCNT,CNT
+	JITEM	BIOCNT,CNT+4
+	JITEM	DIOCNT,CNT+8
+	JITEM	BYTCNT,CNT+12
+	JITEM	BYTLM,CNT+16
+	JITEM	FILCNT,CNT+20
+	JITEM	TQCNT,CNT+24
+	JITEM	ENQCNT,CNT+28
+	.LONG	0
+
+; A step's line, as $FAOL's parameters: the name, the status, and the
+; counts.
+PRM:	.LONG	0
+	.LONG	0
+CNT:	.BLKL	8
+
+ASTS:	.LONG	0			; NULAST's calls so far
+CASTS:	.LONG	0			; CANAST's calls so far
+FAR:	.LONG	^X9E3B9800,^XFFFFFFF7	; an hour from now
+FIVE:	.LONG	-50000000,-1		; five seconds from now
+T0:	.QUAD	0
+T1:	.QUAD	0
+
+; The mailboxes.
+MBXNAM:	.ASCID	/QU212_MBX/
+	.ALIGN	LONG
+MBX1:	.LONG	0
+MBX2:	.LONG	0
+MBX3:	.LONG	0
+CHANS:	.BLKL	64			; LM's channels
+IOSB:	.QUAD	0
+MBXBUF:	.BLKB	2000
+
+; The common event flag cluster.
+EFCNAM:	.ASCID	/QU212_EFC/
+	.ALIGN	LONG
+
+; The files.
+F1FAB:	$FAB	FNM=<QU212.DAT>,FAC=GET,SHR=GET
+F1RAB:	$RAB	FAB=F1FAB,UBF=RECBUF,USZ=80
+F2FAB:	$FAB	FNM=<QU212.DAT>,FAC=GET,SHR=GET
+CRFAB:	$FAB	FNM=<QU212F.TMP>,ORG=SEQ,RFM=VAR,RAT=CR
+RECBUF:	.BLKB	80
+FABS:	.BLKB	FAB$C_BLN*40		; LF's FABs
+DSKNAM:	.ASCID	/SYS$DISK/
+	.ALIGN	LONG
+DSKCHN:	.LONG	0
+
+; The locks.
+RESNM1:	.ASCID	/QU212_RES1/
+RESNM2:	.ASCID	/QU212_RES2/
+	.ALIGN	LONG
+LKSB1:	.BLKL	6
+LKSB2:	.BLKL	6
+
+; The terminal.
+TTNAM:	.ASCID	/TT/
+	.ALIGN	LONG
+TTCHN:	.LONG	0
+OBMASK:	.LONG	0,4			; out-of-band: Ctrl/B
+
+OUTBUF:	.BLKB	132			; a line, as $FAO makes it
+OUTD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.LONG	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+	.MACRO	TEXT	LABEL,STRING
+	.SAVE_PSECT
+	.PSECT	QU_TEXT,NOEXE,NOWRT,LONG
+LABEL:	.ASCID	\STRING\
+	.RESTORE_PSECT
+	.ENDM	TEXT
+
+	TEXT	F_CASE,	<CASE !AD>
+	TEXT	F_USE,	<USAGE: QU case>
+	TEXT	F_ROW,	<!AC: st !XL AST !UL BIO !UL DIO !UL BYT !UL LIM !UL FIL !UL TQ !UL ENQ !UL>
+	TEXT	F_LIM,	<LIMIT !UL status !XL>
+	TEXT	F_LIMF,	<LIMIT !UL status !XL STV !XL>
+	TEXT	F_LA,	<AT LIMIT SETIMR !XL GETJPI !XL SCHDWK !XL>
+	TEXT	F_RW,	<WAIT !UL status !XL ticks !UL casts !UL>
+
+; STEP shows a step's line: NAME, the status in R0, and the counts.
+; HOLD takes the counts and shows nothing, for a later BSBW SHOW. The
+; name follows the JSB in line, a counted string, and the routine
+; returns past it.
+	.MACRO	STEP	NAME
+	JSB	ROWI
+	.ASCIC	\NAME\
+	.ENDM	STEP
+	.MACRO	HOLD	NAME
+	JSB	SNAPI
+	.ASCIC	\NAME\
+	.ENDM	HOLD
+
+	.PSECT	QU_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	QU212,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what's left
+	BSBW	SKIPSP
+	CMPL	R3,#2
+	BGEQ	10$
+	BRW	USAGE
+10$:	MOVZWL	(R2),CASE		; the case's two characters
+	MOVL	#2,R1
+	MOVAB	CASE,R2
+	MOVAQ	F_CASE,R0
+	BSBW	SAY
+	MOVAB	CASES,R6		; R6 walks the table of cases
+20$:	TSTW	(R6)
+	BEQL	USAGE
+	CMPW	(R6),CASE
+	BEQL	30$
+	ADDL2	#6,R6
+	BRB	20$
+30$:	JMP	@2(R6)
+
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; AA: the counts when an image starts.
+;
+AA:	MOVL	#SS$_NORMAL,R0
+	STEP	<START>
+	BRW	DONE
+
+;
+; TM: timer requests and scheduled wakeups.
+;
+TM:	CLRL	-(SP)			; flags
+	PUSHL	#1			; reqidt
+	CLRL	-(SP)			; no AST
+	PUSHAQ	FAR
+	PUSHL	#10			; efn
+	CALLS	#5,G^SYS$SETIMR
+	STEP	<SETIMR>
+	CLRL	-(SP)
+	PUSHL	#2
+	PUSHAL	NULAST
+	PUSHAQ	FAR
+	PUSHL	#11
+	CALLS	#5,G^SYS$SETIMR
+	STEP	<SETIMR AST>
+	CLRL	-(SP)			; acmode
+	PUSHL	#1
+	CALLS	#2,G^SYS$CANTIM
+	STEP	<CANTIM>
+	CLRL	-(SP)
+	PUSHL	#2
+	CALLS	#2,G^SYS$CANTIM
+	STEP	<CANTIM AST>
+	CLRL	-(SP)			; reptim
+	PUSHAQ	FAR
+	CLRQ	-(SP)			; prcnam, pidadr
+	CALLS	#4,G^SYS$SCHDWK
+	STEP	<SCHDWK>
+	CLRL	-(SP)
+	PUSHAQ	FAR
+	CLRQ	-(SP)
+	CALLS	#4,G^SYS$SCHDWK
+	STEP	<SCHDWK AGAIN>
+	CLRQ	-(SP)
+	CALLS	#2,G^SYS$CANWAK
+	STEP	<CANWAK>
+	BRW	DONE
+
+;
+; AS: ASTs declared while ASTs are disabled, then delivered.
+;
+AS:	CLRL	-(SP)
+	CALLS	#1,G^SYS$SETAST
+	CLRL	-(SP)			; acmode
+	PUSHL	#1			; astprm
+	PUSHAL	NULAST
+	CALLS	#3,G^SYS$DCLAST
+	STEP	<DCLAST 1>
+	CLRL	-(SP)
+	PUSHL	#2
+	PUSHAL	NULAST
+	CALLS	#3,G^SYS$DCLAST
+	STEP	<DCLAST 2>
+	PUSHL	#1
+	CALLS	#1,G^SYS$SETAST
+	MOVL	ASTS,R0
+	STEP	<ASTS DELIVERED (st counts them)>
+	BRW	DONE
+
+;
+; MB: mailboxes, and requests left waiting on one.
+;
+MB:	MOVL	#1000,R10
+	MOVL	#64,R9
+	MOVAL	MBX1,R8
+	CLRL	R7
+	BSBW	MKMBX
+	STEP	<CREMBX 1000>
+	PUSHAQ	MBXNAM			; lognam
+	CLRQ	-(SP)			; acmode, promsk
+	PUSHL	#2000			; bufquo
+	PUSHL	#64			; maxmsg
+	PUSHAL	MBX2
+	CLRL	-(SP)			; temporary
+	CALLS	#7,G^SYS$CREMBX
+	STEP	<CREMBX 2000 NAMED>
+	CLRL	R10
+	CLRL	R9
+	MOVAL	MBX3,R8
+	CLRL	R7
+	BSBW	MKMBX
+	STEP	<CREMBX DEFAULT>
+	MOVL	MBX1,R7			; a read with an AST
+	MOVL	#IO$_READVBLK,R6
+	MOVAL	NULAST,R8
+	MOVAB	MBXBUF,R9
+	MOVL	#64,R10
+	BSBW	DOQIO
+	STEP	<READ AST>
+	CLRL	R8			; and one without
+	BSBW	DOQIO
+	STEP	<READ>
+	PUSHL	R7
+	CALLS	#1,G^SYS$CANCEL
+	STEP	<CANCEL>
+	MOVL	ASTS,R0
+	STEP	<ASTS DELIVERED (st counts them)>
+	MOVL	#<IO$_SETMODE!IO$M_WRTATTN>,R6
+	CLRL	R8
+	MOVAL	NULAST,R9		; p1 is the attention AST
+	CLRL	R10
+	BSBW	DOQIO
+	STEP	<WRTATTN>
+	CLRL	R9			; none: the request is canceled
+	BSBW	DOQIO
+	STEP	<WRTATTN OFF>
+	MOVL	#<IO$_WRITEVBLK!IO$M_NOW>,R6
+	MOVAB	MBXBUF,R9
+	MOVL	#20,R10
+	BSBW	DOQIO
+	STEP	<WRITE NOW>
+	MOVL	#IO$_WRITEVBLK,R6	; a write that waits for a reader
+	MOVAL	NULAST,R8
+	BSBW	DOQIO
+	STEP	<WRITE AST>
+	PUSHL	R7
+	CALLS	#1,G^SYS$CANCEL
+	STEP	<CANCEL>
+	PUSHL	MBX1
+	CALLS	#1,G^SYS$DASSGN
+	STEP	<DASSGN 1>
+	PUSHL	MBX2
+	CALLS	#1,G^SYS$DASSGN
+	STEP	<DASSGN 2>
+	PUSHL	MBX3
+	CALLS	#1,G^SYS$DASSGN
+	STEP	<DASSGN 3>
+	MOVL	#1000,R10
+	MOVL	#64,R9
+	MOVAL	MBX1,R8
+	MOVL	#1,R7			; permanent
+	BSBW	MKMBX
+	STEP	<CREMBX PERMANENT>
+	PUSHL	MBX1
+	CALLS	#1,G^SYS$DELMBX
+	PUSHL	MBX1
+	CALLS	#1,G^SYS$DASSGN
+	STEP	<DELMBX DASSGN>
+	BRW	DONE
+
+;
+; EF: common event flag clusters.
+;
+EF:	CLRQ	-(SP)			; perm, prot
+	PUSHAQ	EFCNAM
+	PUSHL	#64
+	CALLS	#4,G^SYS$ASCEFC
+	STEP	<ASCEFC TEMPORARY>
+	PUSHL	#64
+	CALLS	#1,G^SYS$DACEFC
+	STEP	<DACEFC>
+	PUSHL	#1			; permanent
+	CLRL	-(SP)
+	PUSHAQ	EFCNAM
+	PUSHL	#64
+	CALLS	#4,G^SYS$ASCEFC
+	STEP	<ASCEFC PERMANENT>
+	PUSHAQ	EFCNAM
+	CALLS	#1,G^SYS$DLCEFC
+	PUSHL	#64
+	CALLS	#1,G^SYS$DACEFC
+	STEP	<DLCEFC DACEFC>
+	BRW	DONE
+
+;
+; FI: files.
+;
+FI:	PUSHAL	F1FAB
+	CALLS	#1,G^SYS$OPEN
+	STEP	<OPEN 1>
+	PUSHAL	F1RAB
+	CALLS	#1,G^SYS$CONNECT
+	STEP	<CONNECT 1>
+	PUSHAL	F2FAB
+	CALLS	#1,G^SYS$OPEN
+	STEP	<OPEN 2>
+	PUSHAL	F2FAB
+	CALLS	#1,G^SYS$CLOSE
+	STEP	<CLOSE 2>
+	PUSHAL	F1FAB
+	CALLS	#1,G^SYS$CLOSE
+	STEP	<CLOSE 1>
+	PUSHAL	CRFAB
+	CALLS	#1,G^SYS$CREATE
+	STEP	<CREATE>
+	PUSHAL	CRFAB
+	CALLS	#1,G^SYS$CLOSE
+	STEP	<CLOSE CREATED>
+	CLRQ	-(SP)			; mbxnam, acmode
+	PUSHAL	DSKCHN
+	PUSHAQ	DSKNAM
+	CALLS	#4,G^SYS$ASSIGN
+	STEP	<ASSIGN DISK>
+	PUSHL	DSKCHN
+	CALLS	#1,G^SYS$DASSGN
+	STEP	<DASSGN DISK>
+	BRW	DONE
+
+;
+; LK: locks with ASTs.
+;
+LK:	CLRQ	-(SP)			; rsdm_id, acmode
+	PUSHAL	NULAST			; blkast
+	CLRQ	-(SP)			; astprm, astadr
+	CLRL	-(SP)			; parid
+	PUSHAQ	RESNM1
+	CLRL	-(SP)			; flags
+	PUSHAL	LKSB1
+	PUSHL	#EXMODE
+	CLRL	-(SP)			; efn
+	CALLS	#11,G^SYS$ENQW
+	STEP	<ENQW BLKAST>
+	CLRL	-(SP)			; rsdm_id
+	CLRQ	-(SP)			; acmode, blkast
+	CLRL	-(SP)			; astprm
+	PUSHAL	NULAST			; astadr
+	CLRL	-(SP)
+	PUSHAQ	RESNM2
+	CLRL	-(SP)
+	PUSHAL	LKSB2
+	PUSHL	#EXMODE
+	PUSHL	#15
+	CALLS	#11,G^SYS$ENQ
+	STEP	<ENQ AST>
+	MOVL	ASTS,R0
+	STEP	<ASTS DELIVERED (st counts them)>
+	CLRQ	-(SP)			; flags, acmode
+	CLRL	-(SP)			; valblk
+	PUSHL	LKSB1+4
+	CALLS	#4,G^SYS$DEQ
+	STEP	<DEQ 1>
+	CLRQ	-(SP)
+	CLRL	-(SP)
+	PUSHL	LKSB2+4
+	CALLS	#4,G^SYS$DEQ
+	STEP	<DEQ 2>
+	BRW	DONE
+
+;
+; TT: the terminal's ASTs.
+;
+TT:	CLRQ	-(SP)
+	PUSHAL	TTCHN
+	PUSHAQ	TTNAM
+	CALLS	#4,G^SYS$ASSIGN
+	STEP	<ASSIGN TT>
+	MOVL	TTCHN,R7
+	MOVL	#<IO$_SETMODE!IO$M_CTRLCAST>,R6
+	CLRL	R8
+	MOVAL	NULAST,R9
+	CLRL	R10
+	BSBW	DOQIOW
+	STEP	<CTRLCAST>
+	MOVL	#<IO$_SETMODE!IO$M_CTRLYAST>,R6
+	BSBW	DOQIOW
+	STEP	<CTRLYAST>
+	PUSHL	R7
+	CALLS	#1,G^SYS$CANCEL
+	STEP	<CANCEL>
+	MOVL	#<IO$_SETMODE!IO$M_OUTBAND>,R6
+	MOVAL	OBMASK,R10
+	BSBW	DOQIOW
+	STEP	<OUTBAND>
+	CLRL	R9
+	BSBW	DOQIOW
+	STEP	<OUTBAND OFF>
+	PUSHL	R7
+	CALLS	#1,G^SYS$DASSGN
+	STEP	<DASSGN TT>
+	BRW	DONE
+
+;
+; LA: $DCLAST until it is refused, and three other services then.
+;
+LA:	BSBW	NOWAIT
+	CLRL	-(SP)
+	CALLS	#1,G^SYS$SETAST
+	CLRL	R6
+10$:	CLRL	-(SP)
+	PUSHL	R6
+	PUSHAL	NULAST
+	CALLS	#3,G^SYS$DCLAST
+	BLBC	R0,20$
+	AOBLSS	#1000,R6,10$
+20$:	MOVL	R0,R7
+	CLRL	-(SP)			; $SETIMR with an AST
+	PUSHL	#77
+	PUSHAL	NULAST
+	PUSHAQ	FAR
+	PUSHL	#10
+	CALLS	#5,G^SYS$SETIMR
+	MOVL	R0,R8
+	CLRL	-(SP)			; $GETJPI with an AST
+	PUSHAL	NULAST
+	CLRL	-(SP)
+	PUSHAL	JPILST
+	CLRQ	-(SP)
+	PUSHL	#13
+	CALLS	#7,G^SYS$GETJPI
+	MOVL	R0,R9
+	CLRL	-(SP)			; $SCHDWK
+	PUSHAQ	FAR
+	CLRQ	-(SP)
+	CALLS	#4,G^SYS$SCHDWK
+	MOVL	R0,R10
+	MOVL	R7,R0
+	HOLD	<AT LIMIT>
+	CLRL	-(SP)			; everything released
+	PUSHL	#77
+	CALLS	#2,G^SYS$CANTIM
+	CLRQ	-(SP)
+	CALLS	#2,G^SYS$CANWAK
+	PUSHL	#1
+	CALLS	#1,G^SYS$SETAST
+	BSBW	SHOW
+	MOVL	R6,R1
+	MOVL	R7,R2
+	MOVAQ	F_LIM,R0
+	BSBW	SAY
+	MOVL	R8,R1
+	MOVL	R9,R2
+	MOVL	R10,R3
+	MOVAQ	F_LA,R0
+	BSBW	SAY
+	MOVL	ASTS,R0
+	STEP	<AFTER (st counts the ASTs)>
+	BRW	DONE
+
+;
+; LT: $SETIMR until it is refused.
+;
+LT:	BSBW	NOWAIT
+	CLRL	R6
+10$:	CLRL	-(SP)
+	ADDL3	#100,R6,-(SP)
+	CLRL	-(SP)
+	PUSHAQ	FAR
+	PUSHL	#10
+	CALLS	#5,G^SYS$SETIMR
+	BLBC	R0,20$
+	AOBLSS	#200,R6,10$
+20$:	MOVL	R0,R7
+	HOLD	<AT LIMIT>
+	CLRQ	-(SP)			; every timer request
+	CALLS	#2,G^SYS$CANTIM
+	BRW	LIMEND
+
+;
+; LW: $SCHDWK until it is refused.
+;
+LW:	BSBW	NOWAIT
+	CLRL	R6
+10$:	CLRL	-(SP)
+	PUSHAQ	FAR
+	CLRQ	-(SP)
+	CALLS	#4,G^SYS$SCHDWK
+	BLBC	R0,20$
+	AOBLSS	#200,R6,10$
+20$:	MOVL	R0,R7
+	HOLD	<AT LIMIT>
+	CLRQ	-(SP)
+	CALLS	#2,G^SYS$CANWAK
+	BRW	LIMEND
+
+;
+; LM: $CREMBX until it is refused.
+;
+LM:	BSBW	NOWAIT
+	CLRL	R6
+10$:	CLRQ	-(SP)			; lognam, acmode
+	CLRL	-(SP)			; promsk
+	PUSHL	#4000			; bufquo
+	PUSHL	#64			; maxmsg
+	PUSHAL	CHANS[R6]
+	CLRL	-(SP)
+	CALLS	#7,G^SYS$CREMBX
+	BLBC	R0,20$
+	AOBLSS	#64,R6,10$
+20$:	MOVL	R0,R7
+	HOLD	<AT LIMIT>
+	MOVL	R6,R8
+30$:	TSTL	R8
+	BEQL	LIMEND
+	DECL	R8
+	MOVL	CHANS[R8],-(SP)
+	CALLS	#1,G^SYS$DASSGN
+	BRB	30$
+
+; LIMEND ends a limit case: the counts at the limit, the calls that
+; succeeded (R6) and the failing status (R7), and the counts now.
+LIMEND:	BSBW	SHOW
+	MOVL	R6,R1
+	MOVL	R7,R2
+	MOVAQ	F_LIM,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	STEP	<AFTER>
+	BRW	DONE
+
+;
+; LB and LQ: reads left waiting on a mailbox until one is refused.
+;
+LB:	MOVL	#16,R10
+	BRB	LBQ
+LQ:	MOVL	#2000,R10
+LBQ:	BSBW	NOWAIT
+	PUSHL	R10
+	MOVL	R10,R9			; the mailbox holds one such message
+	MOVAL	MBX1,R8
+	CLRL	R7
+	BSBW	MKMBX
+	MOVL	(SP)+,R10
+	MOVL	MBX1,R7
+	MOVL	#IO$_READVBLK,R6
+	CLRL	R8
+	MOVAB	MBXBUF,R9
+	CLRL	R4
+10$:	BSBW	DOQIO
+	BLBC	R0,20$
+	AOBLSS	#100,R4,10$
+20$:	MOVL	R0,R5
+	HOLD	<AT LIMIT>
+	PUSHL	R7
+	CALLS	#1,G^SYS$CANCEL
+	PUSHL	R7
+	CALLS	#1,G^SYS$DASSGN
+	MOVL	R4,R6
+	MOVL	R5,R7
+	BRW	LIMEND
+
+;
+; LF: $OPEN until it is refused, at most 40 times.
+;
+LF:	BSBW	NOWAIT
+	CLRL	R6
+	MOVAB	FABS,R8
+10$:	MOVC3	#FAB$C_BLN,F1FAB,(R8)
+	PUSHL	R8
+	CALLS	#1,G^SYS$OPEN
+	BLBC	R0,20$
+	ADDL2	#FAB$C_BLN,R8
+	AOBLSS	#40,R6,10$
+	MOVAB	F2FAB,R8		; none failed: a FAB never opened
+20$:	MOVL	R0,R7
+	MOVL	FAB$L_STV(R8),R9
+	HOLD	<AT LIMIT>
+	MOVAB	FABS,R8
+	MOVL	R6,R10
+30$:	TSTL	R10
+	BEQL	40$
+	PUSHL	R8
+	CALLS	#1,G^SYS$CLOSE
+	ADDL2	#FAB$C_BLN,R8
+	DECL	R10
+	BRB	30$
+40$:	BSBW	SHOW
+	MOVL	R6,R1
+	MOVL	R7,R2
+	MOVL	R9,R3
+	MOVAQ	F_LIMF,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	STEP	<AFTER>
+	BRW	DONE
+
+;
+; RW: with resource wait mode enabled, a $QIO past BIOLM.
+;
+RW:	CLRL	-(SP)			; resource wait mode enabled
+	CALLS	#1,G^SYS$SETRWM
+	MOVL	#1000,R10
+	MOVL	#64,R9
+	MOVAL	MBX1,R8
+	CLRL	R7
+	BSBW	MKMBX
+	CLRL	-(SP)			; in five seconds, CANAST
+	PUSHL	#9
+	PUSHAL	CANAST
+	PUSHAQ	FIVE
+	PUSHL	#14
+	CALLS	#5,G^SYS$SETIMR
+	MOVL	MBX1,R7
+	MOVL	#IO$_READVBLK,R6
+	CLRL	R8
+	MOVAB	MBXBUF,R9
+	MOVL	#16,R10
+	CLRL	R4
+10$:	CLRL	R0			; reads until none is left of BIOLM
+	MOVAB	NONAME,R1
+	BSBW	SNAP
+	TSTL	CNT+4
+	BEQL	20$
+	BSBW	DOQIO
+	BLBC	R0,20$
+	AOBLSS	#100,R4,10$
+20$:	PUSHAQ	T0
+	CALLS	#1,G^SYS$GETTIM
+	BSBW	DOQIO			; one more
+	MOVL	R0,R5
+	PUSHAQ	T1
+	CALLS	#1,G^SYS$GETTIM
+	MOVL	R5,R0
+	HOLD	<AFTER THE LAST QIO>
+	PUSHL	R7
+	CALLS	#1,G^SYS$CANCEL
+	CLRQ	-(SP)
+	CALLS	#2,G^SYS$CANTIM
+	PUSHL	R7
+	CALLS	#1,G^SYS$DASSGN
+	BSBW	SHOW
+	SUBL3	T0,T1,R3		; 100 ns units, then 10 ms
+	DIVL2	#100000,R3
+	MOVL	R4,R1
+	MOVL	R5,R2
+	MOVL	CASTS,R4
+	MOVAQ	F_RW,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	STEP	<AFTER>
+	BRW	DONE
+NONAME:	.ASCIC	//
+
+;
+; NULAST is an AST routine that counts its calls. CANAST is RW's
+; timer AST, which cancels the mailbox channel's requests.
+;
+	.ENTRY	NULAST,^M<>
+	INCL	ASTS
+	RET
+
+	.ENTRY	CANAST,^M<>
+	INCL	CASTS
+	PUSHL	MBX1
+	CALLS	#1,G^SYS$CANCEL
+	RET
+
+;
+; NOWAIT disables resource wait mode.
+;
+NOWAIT:	PUSHL	#1
+	CALLS	#1,G^SYS$SETRWM
+	RSB
+
+;
+; MKMBX creates a mailbox with no name: R7 is 1 for a permanent one, R8
+; the longword for its channel, R9 the largest message, and R10 the
+; buffer quota.
+;
+MKMBX:	CLRQ	-(SP)			; lognam, acmode
+	CLRL	-(SP)			; promsk
+	PUSHL	R10
+	PUSHL	R9
+	PUSHL	R8
+	PUSHL	R7
+	CALLS	#7,G^SYS$CREMBX
+	RSB
+
+;
+; DOQIO queues an I/O request and DOQIOW queues one and waits: R6 is the
+; function, R7 the channel, R8 the AST routine or 0, R9 and R10 p1 and
+; p2.
+;
+DOQIO:	CLRQ	-(SP)			; p6, p5
+	CLRQ	-(SP)			; p4, p3
+	PUSHL	R10
+	PUSHL	R9
+	CLRL	-(SP)			; astprm
+	PUSHL	R8
+	PUSHAQ	IOSB
+	PUSHL	R6
+	PUSHL	R7
+	PUSHL	#12			; efn
+	CALLS	#12,G^SYS$QIO
+	RSB
+DOQIOW:	CLRQ	-(SP)
+	CLRQ	-(SP)
+	PUSHL	R10
+	PUSHL	R9
+	CLRL	-(SP)
+	PUSHL	R8
+	PUSHAQ	IOSB
+	PUSHL	R6
+	PUSHL	R7
+	PUSHL	#12
+	CALLS	#12,G^SYS$QIOW
+	RSB
+
+;
+; ROWI shows a step: the status in R0 and the counted string that
+; follows the JSB. SNAPI takes the counts and shows nothing. Each
+; returns past the string. They change R0, R1, and R11.
+;
+ROWI:	MOVL	(SP)+,R1
+	MOVZBL	(R1),R11
+	ADDL2	R1,R11
+	INCL	R11
+	PUSHL	R11
+	BSBW	SNAP
+	BSBW	SHOW
+	RSB
+SNAPI:	MOVL	(SP)+,R1
+	MOVZBL	(R1),R11
+	ADDL2	R1,R11
+	INCL	R11
+	PUSHL	R11
+	BSBW	SNAP
+	RSB
+
+;
+; SNAP takes a step's line: R1 is its name, a counted string, and R0
+; its status. SHOW writes the line that SNAP took.
+;
+SNAP:	MOVL	R1,PRM
+	MOVL	R0,PRM+4
+	CLRQ	-(SP)			; astprm, astadr
+	CLRL	-(SP)			; iosb
+	PUSHAL	JPILST
+	CLRQ	-(SP)			; prcnam, pidadr
+	CLRL	-(SP)			; efn
+	CALLS	#7,G^SYS$GETJPIW
+	RSB
+SHOW:	PUSHAL	PRM
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHAQ	F_ROW
+	CALLS	#4,G^SYS$FAOL
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; SAY writes a line: R0 is its $FAO control string, R1 to R5 its
+; arguments.
+;
+SAY:	PUSHL	R5
+	PUSHL	R4
+	PUSHL	R3
+	PUSHL	R2
+	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#8,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; SKIPSP steps R2 past blanks, R3 counting what is left.
+;
+SKIPSP:	TSTL	R3
+	BEQL	10$
+	CMPB	(R2),#^A/ /
+	BNEQ	10$
+	INCL	R2
+	DECL	R3
+	BRB	SKIPSP
+10$:	RSB
+
+	.END	QU212

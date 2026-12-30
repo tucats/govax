@@ -1,0 +1,23 @@
+! quo212.probe: Phase 212's quota probe (README.md), what VMS charges
+! against a process's quotas: the counts that $GETJPI shows after
+! $SETIMR, $SCHDWK, $DCLAST, $CREMBX, a $QIO left waiting, $ASCEFC,
+! $OPEN, $ENQ, and a terminal's ASTs; the status of each service when
+! its quota is used up; whether a $QIO past BIOLM waits; and the counts
+! of a quiet DCL process at a terminal, in a procedure, in a
+! subprocess, in a detached process, and in a batch job. "govax probe"
+! sends the procedures and the MACRO source to the probe's directory on
+! the exchange volume, runs quo212.script there, and brings back VMS's
+! LINK's image of QU212 and its map.
+!
+!     govax probe testdata/quo212
+PROBE quo212
+    SCRIPT "quo212.script"
+    SEND "quo212.com"
+    SEND "qu212j.com"
+    SEND "qu212x.com"
+    SEND "qu212.mar"
+    FETCH "QU212.EXE" AS "vax/qu212.exe" BINARY
+    FETCH "QU212.MAP" AS "vax/qu212.map"
+    CAPTURE "vax/quo212.capture"
+    ACCOUNT SYSTEM
+END PROBE

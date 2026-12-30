@@ -1,0 +1,180 @@
+! quo212.script - Phase 212's quota probe (README.md): what VMS 7.1
+! charges against a process's quotas, and what it returns when one is
+! used up. "govax probe testdata/quo212" runs it (quo212.probe), in the
+! probe's directory on the exchange volume, logged in as SYSTEM.
+!
+! S00 runs QUO212.COM, which assembles and links QU212, defines the
+! foreign command QU for it, the symbol ST, which shows $STATUS, and
+! the symbols JQ1, JQ2, and JQ3, which show the process's counts, and
+! writes QU212.DAT. The setup also makes a batch queue of the probe's
+! own, QUO212.
+!
+! The cases that only ask come first. Then come the limit cases, each
+! of which uses a quota up and releases it before the image ends; a
+! $QIO past BIOLM in a subprocess, which may wait; and the counts of
+! DCL processes of each kind.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP QU212W"
+END RECOVER
+
+! QU_CASE is a case of one QU command: the case typed, then ST.
+!
+!   id      the case's id, and QU212's case
+!   title   what the case asks
+!
+! Example:
+!   QU_CASE TM "timer requests and scheduled wakeups"
+PROCEDURE QU_CASE id title
+    CASE <$id> "<$title>"
+        DCL "QU <$id>" TIMEOUT 120
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! COUNTS shows the process's counts and limits, by the three symbols
+! that QUO212.COM defines.
+PROCEDURE COUNTS
+    DCL "JQ1"
+    DCL "JQ2"
+    DCL "JQ3"
+END PROCEDURE
+
+SETUP
+    DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+    ! A fresh govax has no queue manager running. At VMS, the queue
+    ! database is made only if missing.
+    IF TARGET GOVAX
+        DCL "START/QUEUE/MANAGER"
+    ELSE
+        DCL "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+        DCL "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+    END IF
+    ! The batch job runs in a queue of the probe's own, made anew.
+    DCL "STOP/QUEUE/RESET QUO212"
+    DCL "DELETE/QUEUE QUO212"
+    DCL "INITIALIZE/QUEUE/BATCH QUO212"
+    DCL "START/QUEUE QUO212"
+END SETUP
+
+CASE S00 "the starting point: the program assembled and linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@QUO212" TIMEOUT 300
+    DCL "SHOW TIME"
+END CASE
+
+! What each step charges.
+QU_CASE AA "the counts when an image starts"
+QU_CASE TM "timer requests and scheduled wakeups"
+QU_CASE AS "ASTs declared while ASTs are disabled"
+QU_CASE MB "mailboxes, and requests left waiting on one"
+QU_CASE EF "common event flag clusters"
+QU_CASE FI "files opened and closed"
+QU_CASE LK "locks with ASTs"
+QU_CASE TT "the terminal's Ctrl/C, Ctrl/Y, and out-of-band ASTs"
+
+! Each service until it is refused, resource wait mode disabled.
+QU_CASE LA "$DCLAST to the limit, then $SETIMR, $GETJPI, and $SCHDWK"
+QU_CASE LT "$SETIMR to the limit"
+QU_CASE LW "$SCHDWK to the limit"
+QU_CASE LM "$CREMBX to the limit"
+QU_CASE LB "reads of 16 bytes left waiting, to the limit"
+QU_CASE LQ "reads of 2000 bytes left waiting, to the limit"
+QU_CASE LF "$OPEN, at most 40 times"
+
+! A $QIO past BIOLM with resource wait mode enabled. It runs in a
+! subprocess, so that a process that waits for good is the subprocess,
+! which the case stops. SHOW SYSTEM shows its state two seconds in.
+CASE RW "a $QIO past BIOLM, resource wait mode enabled, in a subprocess"
+    DCL "SPAWN/NOWAIT/PROCESS=QU212W/OUTPUT=QU212W.LOG QU RW"
+    DCL "WAIT 00:00:02"
+    DCL "SHOW SYSTEM"
+    DCL "WAIT 00:00:10"
+    DCL "TYPE QU212W.LOG"
+    DCL "STOP QU212W"
+END CASE
+
+! The counts of DCL processes.
+CASE D1 "the counts at DCL's prompt"
+    COUNTS
+    DCL "SHOW PROCESS/QUOTAS"
+END CASE
+
+CASE D2 "DCL's OPEN and CLOSE"
+    DCL "OPEN/READ QF1 QU212.DAT"
+    COUNTS
+    DCL "OPEN/READ QF2 QU212.DAT"
+    COUNTS
+    DCL "CLOSE QF1"
+    DCL "CLOSE QF2"
+    COUNTS
+END CASE
+
+CASE D3 "in a command procedure, and in one that it calls"
+    DCL "@QU212J NEST"
+END CASE
+
+CASE D4 "in a command procedure whose output is a file"
+    DCL "@QU212J/OUTPUT=QU212J.LOG"
+    DCL "TYPE QU212J.LOG"
+END CASE
+
+CASE D5 "in a subprocess"
+    DCL "SPAWN @QU212J" TIMEOUT 120
+END CASE
+
+CASE D6 "this process's counts while a subprocess runs"
+    DCL "SPAWN/NOWAIT/PROCESS=QU212H/OUTPUT=QU212H.LOG @QU212J HOLD"
+    DCL "WAIT 00:00:03"
+    COUNTS
+    DCL "WAIT 00:00:10"
+    DCL "TYPE QU212H.LOG"
+    COUNTS
+END CASE
+
+CASE D7 "in a detached process, RUN's default quotas"
+    DCL "RUN/DETACHED/PROCESS_NAME=QU212D SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212J.COM/OUTPUT=QU212_DIR:QU212D.LOG"
+    DCL "WAIT 00:00:15"
+    DCL "TYPE QU212D.LOG"
+END CASE
+
+CASE D8 "the limits in a detached process with small quotas"
+    DCL "RQ = ""/AST_LIMIT=16/QUEUE_LIMIT=6/FILE_LIMIT=12/BUFFER_LIMIT=8192/IO_BUFFERED=10/IO_DIRECT=10"""
+    DCL "RUN/DETACHED/PROCESS_NAME=QU212X'RQ' SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212X.COM/OUTPUT=QU212_DIR:QU212X.LOG"
+    DCL "WAIT 00:01:00" TIMEOUT 120
+    DCL "TYPE QU212X.LOG"
+END CASE
+
+CASE D9 "in a batch job"
+    DCL "SUBMIT/QUEUE=QUO212/NOPRINTER/LOG='HERE'QU212B.LOG QU212J"
+    DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 120
+    DCL "TYPE QU212B.LOG"
+END CASE
+
+CASE DA "the job logical name table's quota"
+    DCL "JT = F$TRNLNM(""LNM$JOB"",""LNM$PROCESS_DIRECTORY"")"
+    DCL "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+    DCL "DEFINE/JOB QU212_NAME ""A VALUE OF THIRTY-TWO CHARACTERS"""
+    DCL "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+    DCL "DEASSIGN/JOB QU212_NAME"
+    DCL "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+END CASE
+
+CASE Z99 "the end: the queue and the logical name gone"
+    DCL "STOP/QUEUE/RESET QUO212"
+    DCL "DELETE/QUEUE QUO212"
+    DCL "DEASSIGN/SYSTEM QU212_DIR"
+    DCL "SHOW TIME"
+    DCL "ST"
+END CASE

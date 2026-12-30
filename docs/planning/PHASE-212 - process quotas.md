@@ -254,43 +254,45 @@ not a third; the probe confirms).
 
 One console session, SYSTEM, run by `govax probe` (Phase 178). It does
 not hold the phase up: subtasks 1 to 9 work from the manuals and the
-captures above, and subtask 10 applies what the probe adds.
+captures above, and subtask 10 applies what the probe adds. As built
+(subtask 2; `testdata/quo212/README.md` has each case's question):
 
-**QUO212.MAR**, a MACRO program. After each step it writes one row:
-ASTCNT, BIOCNT, DIOCNT, BYTCNT, BYTLM, FILCNT, TQCNT, ENQCNT, and the
-step's status.
+**QU212.MAR**, one MACRO program of cases, the foreign command `QU
+case`. After each step it writes one row: the step's status, then
+ASTCNT, BIOCNT, DIOCNT, BYTCNT, BYTLM, FILCNT, TQCNT, and ENQCNT.
 
-| Step | Asks |
+| Case | Asks |
 |---|---|
-| A | the counts at image start (the image file: FILCNT?) |
-| B | `$SETIMR`, far future, without and with an AST; `$CANTIM` |
-| C | `$SCHDWK`, far future: ASTCNT or TQCNT? `$CANWAK` |
-| D | `$DCLAST` twice with ASTs disabled; after `$SETAST` delivers them |
-| E | `$CREMBX`, temporary, `bufquo` 1000, without and with a logical name: BYTLM and BYTCNT; `$DASSGN`; a permanent one |
-| F | a read `$QIO` with an AST on the empty mailbox: BIOCNT, BYTCNT, ASTCNT; `$CANCEL`; IO$M_WRTATTN set and cleared |
-| G | `$ASCEFC`, temporary: TQCNT; `$DACEFC` |
-| H | `$OPEN` of one file, of a second, `$CONNECT`, `$CLOSE`: FILCNT and BYTCNT; `$ASSIGN` to the disk and IO$_ACCESS |
-| I | `$ENQ` with a completion and a blocking AST: ENQCNT, ASTCNT; `$DEQ` |
-| J | IO$_SETMODE with IO$M_CTRLCAST on the terminal: ASTCNT; flushed |
-| K | `$GETJPI` of another process (the parent): BYTCNT during? after |
+| AA | the counts at image start (the image file: FILCNT?) |
+| TM | `$SETIMR`, an hour off, without and with an AST; `$CANTIM`; `$SCHDWK` twice: ASTCNT or TQCNT? `$CANWAK` |
+| AS | `$DCLAST` twice with ASTs disabled; after `$SETAST` delivers them |
+| MB | `$CREMBX`, temporary, `bufquo` 1000, 2000 with a logical name, the default: BYTLM and BYTCNT; a read `$QIO` with and without an AST on the empty mailbox: BIOCNT, BYTCNT, ASTCNT; `$CANCEL`; IO$M_WRTATTN set and cleared; a write with IO$M_NOW and one left waiting; `$DASSGN`; a permanent one |
+| EF | `$ASCEFC`, temporary: TQCNT; `$DACEFC`; a permanent one |
+| FI | `$OPEN` of one file, `$CONNECT`, a second `$OPEN`, `$CLOSE`, `$CREATE`: FILCNT and BYTCNT; `$ASSIGN` to the disk |
+| LK | `$ENQW` with a blocking AST and `$ENQ` with a completion AST: ENQCNT, ASTCNT; `$DEQ` |
+| TT | IO$_SETMODE with IO$M_CTRLCAST, CTRLYAST, and OUTBAND on the terminal: ASTCNT; `$CANCEL` |
+| LA, LT, LW, LM, LB, LQ, LF | the limits, resource wait off (`$SETRWM`): each runs a service until it fails and writes the counts at the limit, the count of successes, and the failing status. `$DCLAST` with ASTs disabled (then `$SETIMR` with an AST, `$GETJPI` with an AST, and `$SCHDWK` with no AST left), `$SETIMR`, `$SCHDWK`, `$CREMBX`, reads of 16 and of 2000 bytes left waiting on a mailbox (BIOLM, BYTLM), `$OPEN` (the FAB's STS and STV) |
+| RW | resource wait on: reads until BIOCNT is 0, then one more `$QIO`, timed. A timer's AST cancels the reads after five seconds. In a subprocess, its state shown by SHOW SYSTEM (RWAST?) |
 
-**QUO212X.MAR**, the limits, run as a detached process with small
-quotas (`RUN/DETACHED/AST_LIMIT=6/QUEUE_LIMIT=4/FILE_LIMIT=6
-/BUFFER_LIMIT=4096/IO_BUFFERED=4`, the pattern of `run174`'s DETINFO),
-resource wait off (`$SETRWM`), its rows written to a mailbox the
-procedure reads. Each loop runs a service until it fails and writes the
-count of successes and the failing status: `$DCLAST` (ASTs disabled),
-`$SETIMR`, `$SCHDWK`, `$CREMBX`, `$ASCEFC`, `$OPEN` (the FAB's STS and
-STV), a read `$QIO` on an empty mailbox (BIOLM), `$ENQ` with an AST.
-Last, with resource wait on, one `$QIO` past BIOLM, the process's state
-read by the procedure (SHOW SYSTEM: RWAST?), then `$FORCEX`.
+**The DCL cases** (QU212J.COM shows F$GETJPI's counts beside their
+limits, then SHOW PROCESS/QUOTAS): at the prompt (D1), after OPEN and
+CLOSE of files (D2), in a procedure and one it calls (D3), with
+`/OUTPUT` (D4), in a subprocess (D5), the parent's while a subprocess
+runs (D6), in a detached LOGINOUT with RUN's default quotas (D7), in a
+batch job in a queue of the probe's own (D9), and SHOW LOGICAL/FULL of
+the job table before and after a DEFINE/JOB (DA).
 
-**QUO212.COM**, DCL. F$GETJPI of the nine items: at the prompt's level
-(typed by the script), inside the procedure, after OPEN and after CLOSE
-of a file, in a SPAWNed subprocess (the pooled counts shared), in a
-batch job if SYS$BATCH runs (made as `rms200b`'s SETUP makes it), and
-SHOW PROCESS/QUOTAS beside each. SHOW LOGICAL/FULL LNM$JOB before and
-after a DEFINE/JOB.
+**D8, the limits with small quotas**: QU212X.COM runs the limit cases
+in a detached LOGINOUT that RUN gave `/AST_LIMIT=16 /QUEUE_LIMIT=6
+/FILE_LIMIT=12 /BUFFER_LIMIT=8192 /IO_BUFFERED=10 /IO_DIRECT=10`, so
+that each loop reaches its limit (SYSTEM's own FILLM of 300 is past
+LF's 40 opens).
+
+Left out of the plan's first list: `$GETJPI` of another process (its
+BYTLM charge lasts only while the service runs, so no row could show
+it), IO$_ACCESS on a channel to the disk, and limit loops for `$ASCEFC`
+and `$ENQ` with an AST (TM, EF, LK, and LA answer which quota each
+charges).
 
 ## Subtasks
 
@@ -304,8 +306,8 @@ extended.
    keywords; SHOW PROCESS/QUOTAS shows counts (gaps 1 and 2). Nothing
    refused yet. `TestJPIItemsRegistry` extended; the oracles' quota
    lines rechecked and their lists of differences shortened.
-2. **The probe written.** `testdata/quo212`: the two programs, the
-   procedure, the `.probe`, the README. It runs at govax in multitest
+2. **The probe written** (done 2026-12-29). `testdata/quo212`: the program, the
+   procedures, the script, the `.probe`, the README. It runs at govax in multitest
    (`TestQuo212Runs`), so the author's run needs no fixing up.
 3. **ASTLM.** `chargeAST` in each service of the table; the statuses;
    `$SCHDWK`'s entries; attention and out-of-band ASTs; the system's
@@ -435,6 +437,33 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     files of its own, which the standing charges (subtask 9) and
     subtask 7 answer.
 
+- **Subtask 2** done. `testdata/quo212`: QU212.MAR (23 cases of one
+  image), QUO212.COM, QU212J.COM, QU212X.COM, the script (28 cases),
+  the `.probe`, and the README. Multitest's `TestQuo212Runs` runs it at
+  govax as `govax probe` runs it at VMS (100 s, most of it the script's
+  WAITs): every case passes, and `govax probe --check` loads it.
+  - The dry run is the phase's "before" picture. Charged already (the
+    derived counts of subtask 1): `$SETIMR` (TQ, and AST with an AST),
+    `$DCLAST`, a waiting `$QIO` (BIO, and AST), Ctrl/C and Ctrl/Y ASTs,
+    an open file, a lock. Charged nothing: `$SCHDWK`, a temporary
+    mailbox, a waiting read's bytes, `$ASCEFC`, a blocking AST, a
+    write attention AST. Refused nothing: 1,000 `$DCLAST`s, 200
+    `$SETIMR`s, 64 mailboxes of 4,000 bytes, 100 waiting reads, and 40
+    opens under a FILLM of 12 all succeeded, the counts stopping at 0.
+    The `$QIO` past BIOLM returned at once.
+  - Found while writing it: VMS wants `$ENQ`'s eleven arguments
+    (`argcount.go`, seen on VMS 7.3), so the program passes them. A
+    script's run in multitest needs `Options.Budget` past its WAITs
+    (the default minute hung the line up in D8), and a queue file for
+    the script's own START/QUEUE/MANAGER.
+  - Not looked into: the detached process of D8 was charged 23 s of
+    CPU for its nine images, about what the same cases took at the
+    console (each `QU` run is some seconds in multitest). Subtask 6
+    measures.
+
 ## Where things stand
 
-Subtask 1 of 11 done. Next: subtask 2, the probe written.
+Subtasks 1 and 2 of 11 done. The probe is ready for the author's run
+at the simh VAX (`go run ./cmd/govax probe --connection simh
+testdata/quo212`, about five minutes); nothing waits for it before
+subtask 10. Next: subtask 3, ASTLM.
