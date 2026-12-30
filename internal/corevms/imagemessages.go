@@ -45,26 +45,45 @@ func (env *Environment) SetImageMessages(entries []section.Entry) {
 
 // findMessage finds the message for condition value code in the places
 // that the process has, in VMS's order (testdata/msg214b's G06, H01,
-// and M03):
+// M02, M03, and M04):
 //
 //  1. The message sections of the process's activated images.
-//  2. The system's messages.
+//  2. The process message file, which SET MESSAGE names
+//     (processmessages.go).
+//  3. The system's messages.
 //
 // The value's severity and control bits are not part of the search.
 func (env *Environment) findMessage(code uint32) (vmsdef.Message, bool) {
 	if env != nil {
-		for _, e := range env.imageMessages {
-			if e.Messages == nil {
-				continue
-			}
+		if m, ok := entriesMessage(env.imageMessages, code); ok {
+			return m, true
+		}
 
-			if m, ok := sectionMessage(e.Messages, code); ok {
+		if env.Process != nil {
+			if m, ok := entriesMessage(env.Process.messageFile, code); ok {
 				return m, true
 			}
 		}
 	}
 
 	return vmsdef.SystemMessage(code)
+}
+
+// entriesMessage finds condition value code in the message sections of
+// entries, a message vector's, in their order. An entry that is a
+// pointer to a file is passed over.
+func entriesMessage(entries []section.Entry, code uint32) (vmsdef.Message, bool) {
+	for _, e := range entries {
+		if e.Messages == nil {
+			continue
+		}
+
+		if m, ok := sectionMessage(e.Messages, code); ok {
+			return m, true
+		}
+	}
+
+	return vmsdef.Message{}, false
 }
 
 // FindMessage is findMessage for the packages that show a process's

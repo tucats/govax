@@ -10304,9 +10304,10 @@ which `Files()` returns, lists them:
 | `[SYSTEM.SYSMGR]` | SYS$MANAGER | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, `ADDUSER.COM`, the grammars `CONSOLE.DCL` and `DEBUG.DCL` |
 | `[SYSTEM.SYSHLP]` | SYS$HELP | `HELPLIB.HLB`, `DBG$HELP.HLB`, `UAFHELP.HLB`, `SYSMANHELP.HLB`, `DISKQUOTAHELP.HLB`, `EDTHELP.HLB`, their `.HLP` sources below it, and the example programs in `[SYSTEM.SYSHLP.EXAMPLES]` (SYS$EXAMPLES) |
 | `[SYSTEM.SYSLIB]` | SYS$LIBRARY, SYS$SHARE | `STARLET.MLB`; the run-time library images `LIBRTL.EXE`, `LIBRTL2.EXE`, `MTHRTL.EXE`, `LBRSHR.EXE`, `SECURESHR.EXE`, `SECURESHRP.EXE`, `HFSRTL.EXE`, `DECC$SHR.EXE`, `CMA$TIS_SHR.EXE`, `MOUNTSHR.EXE`, and `DISMNTSHR.EXE`; `FTNRTL.EXE`, `PLIGRTL.EXE`, `DCLSHR.EXE`; `FORSYSDEF.TLB`, `PLIGSYSDEF.TLB` |
+| `[SYSTEM.SYSMSG]` | SYS$MESSAGE | message files, which SET MESSAGE names |
 | `[SYSTEM.SOURCES]` | SYS$SOURCES | `KERNEL.ASM` and `SSDEF.ASM`; the sources of FTNRTL, PLIGRTL, the run-time library images, and STARLET; the procedures that rebuild them |
 
-`Files()` lists 334 files in the 18 directories of `sysvol.Directories`.
+`Files()` lists 334 files in the 19 directories of `sysvol.Directories`.
 Every file comes from govax itself, from the following packages:
 
 - `internal/bootdata`: the embedded startup procedures, grammars, help

@@ -3,6 +3,7 @@ package corevms
 import (
 	"slices"
 
+	"github.com/tucats/govax/internal/message/section"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/security"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -275,6 +276,11 @@ type Process struct {
 	// is kept as what is off so that a new process, whose field is zero,
 	// is shown all four.
 	messageOff uint32
+
+	// messageFile is the process message file, as the message vector
+	// that SET MESSAGE read from it; nil when the process has none
+	// (processmessages.go).
+	messageFile []section.Entry
 
 	// cmode holds the $CMKRNL/$CMEXEC calls whose routine is running,
 	// innermost last (cmode.go).

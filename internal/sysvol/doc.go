@@ -11,6 +11,7 @@
 //	SYS$MANAGER    [SYSTEM.SYSMGR]   startup procedures and command grammars
 //	SYS$LIBRARY    [SYSTEM.SYSLIB]   object, macro, and run-time libraries
 //	SYS$HELP       [SYSTEM.SYSHLP]   help libraries and examples
+//	SYS$MESSAGE    [SYSTEM.SYSMSG]   message files
 //	SYS$SOURCES    [SYSTEM.SOURCES]  sources of the libraries (govax only)
 //
 // The govax program carries its own versions of such files. Several packages

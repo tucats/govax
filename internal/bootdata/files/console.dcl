@@ -3207,9 +3207,9 @@ grammar console
         ! the terminal shows.
         keyword     broadcast           /syntax=set_broadcast/nonegatable/value
         keyword     logins              /syntax=set_logins/nonegatable
-        ! MESSAGE (docs/planning/PHASE-214 - message utility.md): which
-        ! fields of a message the process is shown, internal/dclshell's
-        ! setmessage.go.
+        ! MESSAGE (docs/planning/PHASE-214 - message utility.md): the
+        ! process message file, and which fields of a message the
+        ! process is shown, internal/dclcmd's setmessage.go.
         keyword     message             /syntax=set_message/nonegatable
         ! PASSWORD (docs/planning/PHASE-151 - multiuser close-out.md,
         ! subtask 4): the user's own password, asked for at the terminal.
@@ -3238,10 +3238,15 @@ grammar console
         qualifier   interactive/nonegatable -
                     /type=$any/optional_value
 
-    ! SET MESSAGE [/[NO]FACILITY] [/[NO]SEVERITY] [/[NO]IDENTIFICATION]
-    ! [/[NO]TEXT]: the fields of a message that the process is shown.
-    ! Each qualifier changes its own field and keeps the others.
+    ! SET MESSAGE [file] [/DELETE] [/[NO]FACILITY] [/[NO]SEVERITY]
+    ! [/[NO]IDENTIFICATION] [/[NO]TEXT]: the process message file, and
+    ! the fields of a message that the process is shown. Each field
+    ! qualifier changes its own field and keeps the others
+    ! (internal/dclcmd's setmessage.go).
     syntax set_message
+        parameter   file                -
+                    /type=$file
+        qualifier   delete/nonegatable
         qualifier   facility
         qualifier   severity
         qualifier   identification

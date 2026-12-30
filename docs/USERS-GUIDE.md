@@ -4852,6 +4852,7 @@ sparse host file and occupies only the space that its files use.
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES]`, which is `SYS$EXAMPLES`, holds WHAT's source, command definition, help, build procedure, and `WHAT.TXT`, which explains how to turn it on. `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. `[.EXAMPLES.DCLSHR]` holds the PL/I sources of `TYPE.EXE` and `DCLSHR.EXE`, `BUILDDCLSHR.COM`, `MYTYPE.CLD`, and a `README.TXT` on changing TYPE. |
 | `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `LIBRTL.EXE`, `LIBRTL2.EXE`, `MTHRTL.EXE`, `LBRSHR.EXE`, `SECURESHR.EXE`, `SECURESHRP.EXE`, `DECC$SHR.EXE`, and `CMA$TIS_SHR.EXE`, the run-time libraries, `MOUNTSHR.EXE` and `DISMNTSHR.EXE`, the `$MOUNT` and `$DISMOU` services, and `HFSRTL.EXE`, the host file library (see [Rebuilding a run-time library](#rebuilding-a-run-time-library)). `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. `JSONRTL.EXE`, the JSON library (see [The JSON library](#the-json-library-jsonrtl)). |
+| `[SYSTEM.SYSMSG]` | `SYS$MESSAGE` | Message files, for `SET MESSAGE` (see [SET MESSAGE](#set-message)). |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. The run-time libraries' sources: `RTLSHIM.MAR`, the macros they are built from, and for each library its modules (`LIB_*.MAR` for LIBRTL, `MTH_*.MAR` for MTHRTL, ...), its options file (`LIBRTL.OPT`), and its build procedure (`BUILDLIBRTL.COM`). `BUILDHELP.COM`, which rebuilds the help libraries. |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files that govax supplied. `GOVAX$UPDATE.LOG`, the log of the updates made at each start. |
 
@@ -9507,11 +9508,68 @@ $ SHOW INTRUSION
 #### SET MESSAGE
 
 ```text
-SET MESSAGE [/[NO]FACILITY] [/[NO]SEVERITY] [/[NO]IDENTIFICATION] [/[NO]TEXT]
+SET MESSAGE [file] [/DELETE] [/[NO]FACILITY] [/[NO]SEVERITY] [/[NO]IDENTIFICATION] [/[NO]TEXT]
 ```
 
-`SET MESSAGE` selects the fields of a message that your process is
-shown. A message has four fields:
+`SET MESSAGE` does two things for your process. It names a file of
+messages that the process can display, and it selects the fields of a
+message that the process is shown.
+
+**The process message file.** A message file holds the messages of a
+facility: the name, the severity, and the text of each status value. To
+make one, compile a message source file with the `MESSAGE` command, and
+link the object module alone with `LINK/SHAREABLE`:
+
+```text
+$ WRITE SYS$OUTPUT F$MESSAGE(%X0801800A)
+%NONAME-E-NOMSG, Message number 0801800A
+$ MESSAGE WIDGET
+$ LINK/SHAREABLE=WIDGETMSG WIDGET
+$ SET MESSAGE WIDGETMSG
+$ WRITE SYS$OUTPUT F$MESSAGE(%X0801800A)
+%WIDGET-E-NOSTOCK, no widgets of type !AS are in stock
+$ SET MESSAGE/DELETE
+$ WRITE SYS$OUTPUT F$MESSAGE(%X0801800A)
+%NONAME-E-NOMSG, Message number 0801800A
+```
+
+The default file type is `EXE`, and the file cannot be named with a
+wildcard. When the system looks for the text of a status value, it
+searches three places in order:
+
+1. The messages of the image that is running, and of the shareable
+   images that it uses.
+2. The process message file.
+3. The messages of the system.
+
+The file can therefore add messages, and it can replace the text of a
+system message. It serves every program that your process runs, DCL
+when it reports the final status of a program, and `F$MESSAGE`.
+
+- A process has one message file. A new file replaces the old one. The
+  old file is removed even when the new file cannot be found or is
+  refused.
+- `SET MESSAGE/DELETE` removes the file. The command succeeds when the
+  process has none. `/DELETE` with a file fails with
+  `%CLI-E-CONFQUAL`.
+- A subprocess starts with no message file.
+- `SET MESSAGE` accepts only a message file. It refuses any other file
+  with `%SYSTEM-F-IVSECIDCTL`, including a program or a shareable image
+  that holds messages beside its code. The messages of such an image
+  are available while the image runs, with no `SET MESSAGE`.
+- `SYS$MESSAGE` is a directory of the system volume
+  (`[SYSTEM.SYSMSG]`) where message files can be kept.
+
+```text
+$ SET MESSAGE WIDGET.MSG
+%SYSTEM-F-IVSECIDCTL, invalid section identification match control
+$ SET MESSAGE NOSUCH
+%RMS-E-FNF, file not found
+$ COPY WIDGETMSG.EXE SYS$MESSAGE:
+$ SET MESSAGE SYS$MESSAGE:WIDGETMSG
+```
+
+**The fields.** A message has four fields:
 
 ```text
 %FACILITY-S-IDENT, text
@@ -9569,8 +9627,14 @@ $ WRITE SYS$OUTPUT F$GETJPI("","MSGMASK")
 1
 ```
 
-The debugger, AUTHORIZE, SYSMAN, EDT, and HELP write their own messages
-with all four fields whatever the setting.
+Two kinds of message do not follow `SET MESSAGE`:
+
+- The debugger, AUTHORIZE, SYSMAN, EDT, and HELP write their own
+  messages with all four fields whatever the setting.
+- A command that govax carries out itself, such as COPY or DIRECTORY,
+  takes the text of its messages from the system's messages. A process
+  message file that replaces a system message does not change that
+  text.
 
 #### SET AUDIT
 

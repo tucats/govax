@@ -38,6 +38,7 @@ const (
 	SysMgr  = "[SYSTEM.SYSMGR]"  // SYS$MANAGER: the startup procedures, the grammars
 	SysHlp  = "[SYSTEM.SYSHLP]"  // SYS$HELP: the help libraries
 	SysLib  = "[SYSTEM.SYSLIB]"  // SYS$LIBRARY and SYS$SHARE: libraries, FTNRTL.EXE, PLIGRTL.EXE
+	SysMsg  = "[SYSTEM.SYSMSG]"  // SYS$MESSAGE: message files, for SET MESSAGE and message pointers
 	Sources = "[SYSTEM.SOURCES]" // SYS$SOURCES: FTNRTL's, PLIGRTL's, the run-time library images', the kernel's, and STARLET's sources
 )
 
@@ -95,7 +96,7 @@ var cliExampleFiles = []string{"ledger.pli", "ledger.cld", "ledgercmd.cld", "rea
 // Directories lists every directory on the volume, each after its parent,
 // the order they are made in.
 var Directories = []string{Root, SysExe, SysMgr, SysHlp, HelpSources, DebugHelpSources, UAFHelpSources,
-	SysmanHelpSources, DiskquotaHelpSources, EDTHelpSources, Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, MountExamples, JSONExamples, SysLib, Sources}
+	SysmanHelpSources, DiskquotaHelpSources, EDTHelpSources, Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, MountExamples, JSONExamples, SysLib, SysMsg, Sources}
 
 // PageFile is the default page file's place on the volume, by directory
 // and name (Decision 8). It isn't one of Files(): the page file's own

@@ -1209,8 +1209,15 @@
 
 2 MESSAGE
 
-   Selects the fields of a message that your process is shown.  A message
-   has four fields:
+   Names a file of messages for your process, and selects the fields of
+   a message that your process is shown.
+
+   Format
+
+     SET MESSAGE [file-spec] [/DELETE] [/[NO]FACILITY] [/[NO]SEVERITY]
+                 [/[NO]IDENTIFICATION] [/[NO]TEXT]
+
+   A message has four fields:
 
      %FACILITY-S-IDENT, text
 
@@ -1219,14 +1226,38 @@
    error, F for a severe error.  IDENT identifies the message, and the
    text explains it.
 
-   Format
+3 Parameter
+file-spec
 
-     SET MESSAGE [/[NO]FACILITY] [/[NO]SEVERITY] [/[NO]IDENTIFICATION]
-                 [/[NO]TEXT]
+   The process message file: a file of messages that your process can
+   display.  The default file type is EXE.  You cannot use a wildcard.
 
-   Each qualifier turns one field on or off.  A field that no qualifier
-   names stays as it is.  A process starts with all four fields on, and a
-   subprocess that SPAWN creates starts with the setting of its creator.
+   To make a message file, compile a message source file with the
+   MESSAGE command, and link the object module alone with
+   LINK/SHAREABLE.  SET MESSAGE refuses any other file, including a
+   program or a shareable image that holds messages beside its code,
+   with %SYSTEM-F-IVSECIDCTL.
+
+   When the system looks for the text of a status value, it searches
+   the messages of the image that is running, then the process message
+   file, and then the messages of the system.  The file can therefore
+   add messages, and it can replace the text of a system message.  The
+   file serves every program that your process runs, DCL when it
+   reports the final status of a program, and F$MESSAGE.
+
+   A process has one message file.  A new file replaces the old one.
+   The old file is removed even when the new file cannot be found or is
+   refused.  A subprocess starts with no message file.
+
+   SYS$MESSAGE is a directory of the system volume where message files
+   can be kept.
+
+3 Fields
+
+   Each field qualifier turns one field on or off.  A field that no
+   qualifier names stays as it is.  A process starts with all four
+   fields on, and a subprocess that SPAWN creates starts with the
+   setting of its creator.
 
    The setting applies to the messages of DCL, the commands, and the
    programs that you run.  A program that asks for particular fields of a
@@ -1245,6 +1276,11 @@
    for the text, added together.
 
 3 Qualifiers
+/DELETE
+
+   Removes the process message file.  The command succeeds when the
+   process has none.  You cannot specify /DELETE with a file.
+
 /FACILITY
 
    /FACILITY
@@ -1275,21 +1311,36 @@
 
 3 Examples
 
-   1.$ SET MESSAGE/NOFACILITY/NOIDENTIFICATION
+   1.$ MESSAGE WIDGET
+     $ LINK/SHAREABLE=WIDGETMSG WIDGET
+     $ SET MESSAGE WIDGETMSG
+     $ WRITE SYS$OUTPUT F$MESSAGE(%X0801800A)
+     %WIDGET-E-NOSTOCK, no widgets of type !AS are in stock
+
+     Compiles the messages in WIDGET.MSG, makes the message file
+     WIDGETMSG.EXE, and names it as the process message file.
+
+   2.$ SET MESSAGE/DELETE
+     $ WRITE SYS$OUTPUT F$MESSAGE(%X0801800A)
+     %NONAME-E-NOMSG, Message number 0801800A
+
+     Removes the process message file.
+
+   3.$ SET MESSAGE/NOFACILITY/NOIDENTIFICATION
      $ TYPE NOSUCH.FILE
      %W, error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.FILE;
      %E, file not found
 
      Shows only the severity and the text of each message.
 
-   2.$ SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION
+   4.$ SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION
      $ TYPE NOSUCH.FILE
      Error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.FILE;
      File not found
 
      Shows only the text.
 
-   3.$ SET MESSAGE/FACILITY/SEVERITY/IDENTIFICATION/TEXT
+   5.$ SET MESSAGE/FACILITY/SEVERITY/IDENTIFICATION/TEXT
      $ WRITE SYS$OUTPUT F$ENVIRONMENT("MESSAGE")
      /FACILITY/SEVERITY/IDENTIFICATION/TEXT
 

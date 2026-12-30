@@ -66,13 +66,15 @@ func TestMsg214bOracle(t *testing.T) {
 // msg214bDir holds the probe.
 var msg214bDir = filepath.Join("..", "..", "testdata", "msg214b")
 
-// msg214bImages are the images of VMS's run that the "vms" run sends in
+// msg214bImages are the files of VMS's run that the "vms" run sends in
 // place of govax's own: the three message files, the shareable image,
-// and MB214 linked seven ways. MBF.EXE is not among them. It was linked
-// with VMS's FORTRAN library, which govax doesn't have.
+// MB214 linked seven ways, and BA.OBJ, the object module that case M06
+// gives to SET MESSAGE. MBF.EXE is not among them. It was linked with
+// VMS's FORTRAN library, which govax doesn't have.
 var msg214bImages = []string{
 	"bafile.exe", "bbfile.exe", "bofile.exe", "mbshr.exe",
 	"mb0.exe", "mb1.exe", "mb1r.exe", "mb2.exe", "mbo.exe", "mbp.exe", "mbq.exe",
+	"ba.obj",
 }
 
 // msg214bVMSImages makes a copy of the probe that runs VMS's images:
@@ -152,13 +154,6 @@ func msg214bVMSImages(t *testing.T) string {
 // msg214bDifferences are the cases whose output differs from VMS's, with
 // the reason for each. A case that comes to match fails the test.
 var msg214bDifferences = map[string]string{
-	"M02": msg214bFile, "M03": msg214bFile, "M04": msg214bFile, "M05": msg214bFile,
-	"M06": msg214bFile, "M07": msg214bFile, "M08": msg214bFile,
-
-	// Q00 to Q10 and Q12, SET MESSAGE's field qualifiers, match. Q11
-	// gives a file with a qualifier.
-	"Q11": msg214bFile,
-
 	"R01": msg214bLibraries, "R02": msg214bLibraries, "R03": msg214bLibraries,
 
 	"T01": msg214bPointers, "T02": msg214bPointers, "T03": msg214bPointers, "T04": msg214bPointers,
@@ -167,7 +162,6 @@ var msg214bDifferences = map[string]string{
 // The reasons of msg214bDifferences: the parts of the phase that are
 // still to do.
 const (
-	msg214bFile      = "SET MESSAGE with a file is subtask 8"
 	msg214bLibraries = "the libraries' messages are subtask 10"
 	msg214bPointers  = "message pointers are subtask 11"
 )

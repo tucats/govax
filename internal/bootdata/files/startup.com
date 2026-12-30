@@ -30,6 +30,7 @@ $    define/system/executive_mode sys$manager sys$sysroot:[sysmgr]
 $    define/system/executive_mode sys$help    sys$sysroot:[syshlp]
 $    define/system/executive_mode sys$library sys$sysroot:[syslib]
 $    define/system/executive_mode sys$share   sys$sysroot:[syslib]
+$    define/system/executive_mode sys$message sys$sysroot:[sysmsg]
 $    define/system/executive_mode sys$sources sys$sysroot:[sources]
 $    define/system/executive_mode sys$examples sys$sysroot:[syshlp.examples]
 $!

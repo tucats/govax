@@ -638,7 +638,7 @@ and the milestone before the parts that it does not need.
    mask, `$GETJPI`, `F$ENVIRONMENT`, the formatter for Go commands,
    SPAWN. (done 2026-12-30)
 8. **The process message file**: `SET MESSAGE file`, `/DELETE`,
-   `SYS$MESSAGE`.
+   `SYS$MESSAGE`. (done 2026-12-30)
 9. **The milestone**: the two `.MSG` files, the libraries rebuilt with
    them, the tables removed from `vmsdef`, the built-in sections for
    Go commands, the shipped sources and build procedures, the sample
@@ -1180,10 +1180,71 @@ subtask 8.
 - **Unconfirmed:** that the traceback's first line follows the mask,
   and what the mask does to the debugger's messages.
 
+### 2026-12-30: Subtask 8, the process message file
+
+`SET MESSAGE file` and `SET MESSAGE/DELETE` work. The second probe's
+cases M02 to M08 and Q11 match VMS line for line in both runs of
+`TestMsg214bOracle`, so every M and Q case matches. The differences
+left are the R cases (subtask 10) and the T cases (subtask 11).
+
+- **The file with the process** (`corevms`'s `processmessages.go`).
+  `Process.messageFile` holds the file's message vector as SET MESSAGE
+  read it. `Environment.SetMessageFile` replaces it, and nil takes it
+  away. `findMessage` searches the image's sections, then the file,
+  then the system's messages. A subprocess starts with none (M07).
+- **The command** moved to `dclcmd` (`setmessage.go`,
+  `Context.SetMessage`), where the file is read through RMS with the
+  process's read access. The console binds it. One command may give a
+  file and field qualifiers (Q11). Its rules, from the M cases:
+  - The default type is EXE, and the default directory is the
+    process's.
+  - Success is `%X10000001`: the status has `STS$M_INHIB_MSG` set.
+  - A file replaces the one in effect. The old file goes first: after
+    a SET MESSAGE whose file is not there, the process has none (M05).
+  - `/DELETE` with no file in effect succeeds (M03). `/DELETE` with a
+    file is `%CLI-E-CONFQUAL` and changes nothing (M06).
+  - A wildcard is `%RMS-F-WLD` (M06).
+  - A failure is its condition's message alone, with no line that
+    names the file: `%RMS-E-FNF, file not found`.
+- **What a message file is** (`messageFileEntries`). VMS accepted the
+  three files that LINK/SHAREABLE made of a message module alone. It
+  refused, each with `%SYSTEM-F-IVSECIDCTL`, a command procedure, an
+  object module, a program with no messages, a program with a message
+  section, a program with a pointer, and a shareable image whose
+  message section follows a section of code. govax's rule is that the
+  image's first image section is a message section that holds
+  messages. It agrees with all nine files. Which test VMS makes is
+  unconfirmed, and so is VMS's answer for a shareable image whose
+  message section comes first with code after it. govax accepts that
+  one.
+- **`SYS$MESSAGE`** (Decision 14) is `SYS$SYSROOT:[SYSMSG]`:
+  `[SYSTEM.SYSMSG]` is the nineteenth directory of the system volume,
+  and STARTUP.COM defines the name. It is empty until subtask 9 puts
+  the libraries' message files there.
+- **The "vms" run sends BA.OBJ**, which M06 gives to SET MESSAGE. The
+  run had sent only VMS's images.
+- **Unconfirmed:** whether a field qualifier takes effect when the
+  file of the same command fails (govax: it does); whether the file in
+  effect goes when the new one is a wildcard (govax: it does); the
+  message for a file that the process may not read (govax:
+  `%RMS-E-PRV`).
+- **For DEVIATIONS.md in subtask 13:** a command that Go carries out
+  puts its messages together from the system's texts, so a process
+  message file that replaces a system message's text changes TYPE's
+  line (an image) and not COPY's. USERS-GUIDE.md's SET MESSAGE says
+  so.
+- **Tests:** `corevms`'s `TestProcessMessageFile` (the search order);
+  `dclcmd`'s `TestMessageFileEntries` (VMS's nine files) and
+  `FuzzMessageFileEntries`; `dclshell`'s `TestSetMessageFile` (message
+  files that govax's MESSAGE and LINK make, every rule above, a file
+  in SYS$MESSAGE, and a file that the process may not read).
+- **Documents:** `HELP SET MESSAGE`, USERS-GUIDE.md's "SET MESSAGE" and
+  its table of system directories, VAX-VMS-INTERNALS.md's table.
+
 ## Where things stand
 
-Subtasks 1 to 7 are done and the probes are run. Open:
+Subtasks 1 to 8 are done and the probes are run. Open:
 
-- Subtasks 8 to 13.
+- Subtasks 9 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

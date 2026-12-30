@@ -873,6 +873,25 @@ func (d *Dispatcher) bindGrammar() {
 	})
 	g.Bind("SHOW_WORKING_SET", func(r *dcl.Result) error { return d.Console.cmd().ShowWorkingSet() })
 
+	// SET MESSAGE (docs/planning/PHASE-214 - message utility.md): the
+	// process message file, and the fields of a message that the
+	// process is shown.
+	g.Bind("SET_MESSAGE", func(r *dcl.Result) error {
+		opts := dclcmd.SetMessageOptions{File: r.String("FILE"), Delete: r.Present("DELETE")}
+
+		for _, f := range dclcmd.MessageFields {
+			switch {
+			case !r.Present(f.Qualifier):
+			case r.Negated(f.Qualifier):
+				opts.Off |= f.Bit
+			default:
+				opts.On |= f.Bit
+			}
+		}
+
+		return d.Console.cmd().SetMessage(opts)
+	})
+
 	g.Bind("SHOW_DEBUG", func(r *dcl.Result) error { return d.Console.ShowDebug() })
 
 	// EDIT/EDT runs EDT (internal/dclcmd/edt.go), EDIT/HOST an editor on

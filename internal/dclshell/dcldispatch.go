@@ -525,7 +525,6 @@ func (c *Interpreter) BindDCL(g *dcl.Grammar) {
 		return c.Attach(r.String("PROCESS"), r.String("IDENTIFICATION"))
 	})
 	g.Bind("SET_VERIFY", func(r *dcl.Result) error { return setVerifyCommand(c, r, c.line) })
-	g.Bind("SET_MESSAGE", func(r *dcl.Result) error { return setMessageCommand(c, r) })
 	g.Bind("SET_PREFIX", func(r *dcl.Result) error {
 		if r.Negated("WHAT") {
 			return c.SetPrefix("")
