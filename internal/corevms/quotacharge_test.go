@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/jobqueue"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sched"
@@ -980,5 +981,124 @@ func TestChannelFileCounts(t *testing.T) {
 
 	if got := env.remainingFiles(); got != limit {
 		t.Errorf("%d files left after $DASSGN, want %d", got, limit)
+	}
+}
+
+// TestCPULimitEndsAnyProcess: a process that has used its CPU limit is
+// ended with SS$_EXCPUTIM whether or not it runs a batch job, and one
+// with no limit runs on. Process 1, the console's, isn't ended.
+func TestCPULimitEndsAnyProcess(t *testing.T) {
+	parent, run, _ := meteredFixture()
+	withScheduler(parent)
+
+	sys := parent.System
+	child := newProcess(t, parent)
+
+	sys.SetCurrent(child)
+	run(500)
+	sys.accountTime()
+	sys.checkCPULimit()
+
+	if child.deletePending {
+		t.Fatal("a process with no CPU limit was ended")
+	}
+
+	child.Process.CPULimit = 600
+	sys.checkCPULimit()
+
+	if child.deletePending {
+		t.Fatalf("the process was ended at %d of its 600", child.cpuTime/cpuQuotaUnit)
+	}
+
+	run(100)
+	sys.accountTime()
+	sys.checkCPULimit()
+
+	if !child.deletePending || child.Process.ExitStatus != ssExcpuTim {
+		t.Errorf("at its limit: delete pending %v, final status %#x; want it ended with SS$_EXCPUTIM",
+			child.deletePending, child.Process.ExitStatus)
+	}
+
+	// Process 1 runs on.
+	sys.SetCurrent(parent)
+	parent.Process.CPULimit = 10
+	run(50)
+	sys.accountTime()
+	sys.checkCPULimit()
+
+	if parent.deletePending {
+		t.Error("process 1 was ended at its CPU limit")
+	}
+}
+
+// TestJobTableQuota: a job's logical name table has the job's JTQUOTA.
+// The names in it are charged, and one past the quota is
+// SS$_EXLNMQUOTA.
+func TestJobTableQuota(t *testing.T) {
+	env, _ := fixture()
+	a := newArena(t, env)
+
+	env.Process.Job.Pooled.JTQUOTA = 256
+	env.setJobTableQuota()
+
+	define := func(name, value string) uint32 {
+		t.Helper()
+
+		list := a.items(item{code: lnmString, buflen: uint16(len(value)), buf: a.str(value)})
+
+		return callLNM(t, env, serviceSysCrelnm, 0, a.desc("LNM$JOB"), a.desc(name), 0, list)
+	}
+
+	// Each of these is 64 bytes by govax's count: three fit, and a
+	// fourth, with the 64 that are left, does too. A fifth doesn't.
+	for _, name := range []string{"QUOTA_A", "QUOTA_B", "QUOTA_C", "QUOTA_D"} {
+		wantR0(t, define(name, "DUA0:[DIRECTORY]"), ssNormal)
+	}
+
+	wantR0(t, define("QUOTA_E", "DUA0:[DIRECTORY]"), vmsdef.Symbols["SS$_EXLNMQUOTA"])
+
+	// A name deleted gives its bytes back.
+	wantR0(t, callLNM(t, env, serviceSysDellnm, a.desc("LNM$JOB"), a.desc("QUOTA_A"), 0), ssNormal)
+	wantR0(t, define("QUOTA_E", "DUA0:[DIRECTORY]"), ssNormal)
+}
+
+// TestLoginCPULimit: a login gives its process the account's CPU time
+// limit, and a batch job's is its own or its queue's, held to the
+// queue's maximum, or else to the account's.
+func TestLoginCPULimit(t *testing.T) {
+	env, _ := fixture()
+
+	acct := SystemAccount()
+	acct.CPUTIME = 6000
+	env.System.Sysgen.LoginQuotas(env.Process, acct)
+
+	if got := env.Process.CPULimit; got != 6000 {
+		t.Errorf("a login's CPU limit is %d, want the account's 6000", got)
+	}
+
+	const infinite = jobqueue.CPUInfinite
+
+	for _, tt := range []struct {
+		job, def, maximum jobqueue.CPUTime
+		account, want     uint32
+	}{
+		{0, 0, 0, 0, 0},              // nobody names a limit
+		{0, 0, 0, 6000, 6000},        // the account's
+		{500, 0, 0, 6000, 500},       // the job's, the smaller
+		{9000, 0, 0, 6000, 6000},     // the account's, the smaller
+		{infinite, 0, 0, 6000, 6000}, // INFINITE is still the account's
+		{0, 300, 0, 6000, 300},       // the queue's default
+		{9000, 0, 1000, 6000, 1000},  // the queue's maximum
+		{0, 0, 1000, 0, 1000},
+		{infinite, 0, 1000, 6000, 1000},
+		{200, 0, 1000, 100, 200}, // a queue with a maximum decides
+	} {
+		j := &jobqueue.Job{CPUTime: tt.job}
+		q := &jobqueue.Queue{CPUDefault: tt.def, CPUMaximum: tt.maximum}
+
+		if got := batchCPULimit(j, q, tt.account); got != tt.want {
+			t.Errorf("job %d, default %d, maximum %d, account %d: limit %d, want %d",
+				tt.job, tt.def, tt.maximum, tt.account, got, tt.want)
+		}
 	}
 }

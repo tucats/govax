@@ -187,7 +187,8 @@ var mnt191Masks = []struct {
 	{regexp.MustCompile(`(?i)(request) \d+`), "$1 n"},
 	{regexp.MustCompile(`(/ABORT|/TO|/PENDING)=\d+`), "$1=n"},
 	// A job's logical name table, named for its job's address in
-	// memory, and the quota VMS shows of it, which govax's has not.
+	// memory, and what is left of its quota, which depends on the other
+	// names that each system's login left in the table.
 	{regexp.MustCompile(`LNM\$JOB_[0-9A-F]{8}`), "LNM$$JOB_x"},
 	{regexp.MustCompile(`  \[Quota=\(\d+,\d+\)\]`), ""},
 	// A volume's logical names: VMS's equivalence is the device's full

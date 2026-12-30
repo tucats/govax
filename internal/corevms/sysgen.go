@@ -241,8 +241,8 @@ func SystemAccount() uaf.Quotas {
 
 // LoginQuotas gives p, a process logging in as an account with the quotas
 // acct and the master process of its own job, the quotas govax's
-// processes have: its working set sizes, ASTLM, BIOLM, and DIOLM, and its
-// job's PRCLM, BYTLM, FILLM, PGFLQUOTA, TQELM, ENQLM, and JTQUOTA; and
+// processes have: its working set sizes, ASTLM, BIOLM, DIOLM, and CPU
+// time limit, and its job's PRCLM, BYTLM, FILLM, PGFLQUOTA, TQELM, ENQLM, and JTQUOTA; and
 // its default file protection (RMS_FILEPROT) and MAXSYSGROUP. A PQL_Dxxx
 // parameter the configuration set replaces the account's value
 // (docs/planning/PHASE-62, Decision 11; Phase 95's Decision 3 keeps it).
@@ -285,6 +285,11 @@ func (sg *Sysgen) LoginQuotas(p *Process, acct uaf.Quotas) {
 	p.DefaultProtection = sg.FileProtection
 	p.MaxSysGroup = sg.MaxSysGroup
 	p.ASTLimit, p.BufferedIOLimit, p.DirectIOLimit = acct.ASTLM, acct.BIOLM, acct.DIOLM
+
+	// The account's CPU time limit (AUTHORIZE's /CPUTIME, 0 for none) is
+	// the process's CPULM, past which it is ended (batch.go's
+	// checkCPULimit).
+	p.CPULimit = acct.CPUTIME
 
 	if j := p.Job; j != nil {
 		j.SubprocessLimit = acct.PRCLM

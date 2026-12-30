@@ -325,7 +325,7 @@ extended.
 7. **FILLM** (done 2026-12-29). The open files of a job counted (Decision 6); `$OPEN` and
    `$CREATE` refused at the limit, DCL's OPEN with them; `run174`'s
    QLOW as VMS had it.
-8. **CPULM and JTQUOTA.** Any process past its CPU limit ended with
+8. **CPULM and JTQUOTA.** (done 2026-12-29) Any process past its CPU limit ended with
    `SS$_EXCPUTIM` (gap 7). A job's table made with its JTQUOTA, and
    SHOW LOGICAL/FULL's `[Quota=(left,quota)]` (gap 8).
 9. **Nothing leaks, nothing regresses.** Multitest's
@@ -669,7 +669,41 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
   - `TestFileChargesHeld` and `TestChannelFileCounts` (corevms),
     console's `TestFileLimitAtDCL`, the registry's `fileAtLimit`.
 
+- **Subtask 8 done: CPULM and JTQUOTA.**
+  - **CPULM.** `checkCPULimit` ends any current process that has used
+    its limit, not a batch job's alone: SS$_EXCPUTIM its final status,
+    the process deleted. Process 1 is left (a single-user govax would
+    end with it). A login gives its process the account's `/CPUTIME`
+    (`LoginQuotas`; AUTHORIZE kept the value and nothing used it: a gap
+    of the survey's that it missed). A batch job on a queue with no
+    `/CPUMAXIMUM` has the smaller of its own limit and its account's,
+    and the account's when it names none or INFINITE (the DCL
+    Dictionary, SUBMIT's `/CPUTIME`; `batchCPULimit`).
+    *Unconfirmed:* no probe has an account with a CPU limit. VMS ends a
+    process past its limit by an AST that exits each access mode in
+    turn, so its exit handlers run; govax deletes the process.
+  - **JTQUOTA.** `lnm.Database.SetJobTableQuota` gives a job's table
+    the job's JTQUOTA once the quotas are known (a login, a detached
+    process's `$CREPRC`), charging the names already there. A name past
+    it is SS$_EXLNMQUOTA, lnm's rule for any table with a quota. SHOW
+    LOGICAL/FULL writes `[Quota=(left,quota)]` for a table that has
+    one.
+  - **A name's size** was 32 + name + 8 per equivalence + its text,
+    rounded to 16, a guess. It is now 24 + name + 5 per equivalence +
+    its text, which fits what the captures show: 192 bytes for a
+    login's three names (`[Quota=(3904,4096)]`: fit184, uaf95, mnt193),
+    and 64 for each `DISK$label` of a private mount (lnm91, mnt191,
+    vol148). lib57's 3792 isn't explained by it (LIB57_B, 7 and 16
+    characters, would be 112 bytes if it were the only name added).
+    govax's own login leaves a fourth name, a supervisor-mode
+    SYS$SCRATCH, so its SYSTEM shows 3840.
+  - `TestCPULimitEndsAnyProcess`, `TestLoginCPULimit`,
+    `TestJobTableQuota` (corevms). mnt191's oracle still drops the
+    quota from both sides, since what is left depends on each system's
+    login.
+
 ## Where things stand
 
-Subtasks 1 to 7 of 11 done, and the probe run at VMS. Next: subtask 8,
-CPULM and JTQUOTA.
+Subtasks 1 to 8 of 11 done, and the probe run at VMS. Next: subtask 9,
+the standing charges and the leak tests. For the close-out: HELP's
+texts (SHOW PROCESS, AUTHORIZE's /CPUTIME, SHOW LOGICAL).

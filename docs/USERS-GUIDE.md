@@ -8478,6 +8478,22 @@ command specifies more than one table qualifier, the last one counts:
 true of the access mode qualifiers. The console process and its
 subprocesses share the job table.
 
+The job table has a quota, which is the `JTQUOTA` value of the account
+(4096 bytes by default). Each name in the table uses part of the quota:
+the length of the name and of its equivalence strings, plus a fixed
+amount, rounded up to a multiple of 16 bytes. A typical name uses 64
+bytes. When the quota does not have room for a new name, `DEFINE/JOB`
+displays `%SYSTEM-F-EXLNMQUOTA`. `SHOW LOGICAL/FULL` displays the number
+of bytes that remain, followed by the quota:
+
+```text
+(LNM$JOB_80000100)      [kernel]  [shareable]  [Quota=(3904,4096)]
+                        [Protection=(RWCD,RWCD,,)]  [Owner=[SYSTEM]]
+```
+
+The size that govax charges for a name is an estimate, so the number of
+bytes that remain can differ from the number on VMS.
+
 A user-mode name in the process table is deleted when the next image
 exits. This applies to an image that you `RUN` and to any command that
 VMS implements as an image, such as `MACRO`, `LINK`, and `TYPE`, but
@@ -9299,6 +9315,23 @@ than remain waits until the bytes are available. SHOW SYSTEM displays
 the state of the waiting process as `RWQUO`. If the process has disabled
 resource wait mode, the `$QIO` system service fails with the
 `SS$_EXQUOTA` status instead.
+
+A process that has a CPU limit is deleted when it has used that amount
+of CPU time, and its final status is `SS$_EXCPUTIM`. A process receives
+a CPU limit from the following sources:
+
+- the `/CPUTIME` value of its account, at login
+- the `/TIME_LIMIT` qualifier of the RUN command or the `PQL$_CPULM`
+  quota of the `$CREPRC` system service
+- the `/CPUTIME` qualifier of the SUBMIT command, or the `/CPUDEFAULT`
+  and `/CPUMAXIMUM` values of the batch queue
+
+A subprocess that is created without a limit receives half of the limit
+of its creator, and the limit of the creator is reduced by the same
+amount until the subprocess is deleted. On a batch queue that has no `/CPUMAXIMUM`
+value, a batch job receives the smaller of its own limit and the limit
+of its account. govax does not end the console process of a single-user
+system at its CPU limit.
 
 The paging file quota is charged only when paging is on. The `F$GETJPI`
 lexical function returns the same counts as the

@@ -303,6 +303,7 @@ func (env *Environment) LogIn(l *Login) {
 	p.Priority, p.BasePriority, p.AuthorizedPriority = r.Priority, r.Priority, r.Priority
 
 	env.System.Sysgen.LoginQuotas(p, r.Quotas)
+	env.setJobTableQuota()
 
 	rights := interactiveRights
 

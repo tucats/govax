@@ -368,7 +368,7 @@ func (env *Environment) startBatchJob(q *jobqueue.Queue, j *jobqueue.Job) uint32
 		sys.requestReschedule()
 	}
 
-	p.CPULimit = batchCPULimit(j, q)
+	p.CPULimit = batchCPULimit(j, q, p.CPULimit)
 
 	files := make([]string, len(j.Files))
 	for i, f := range j.Files {
@@ -426,38 +426,62 @@ func batchLog(j *jobqueue.Job, r uaf.Record) string {
 // batchCPULimit is a job's process's CPU limit, in 10-millisecond units
 // (CPULM's), 0 for none: the job's /CPUTIME, else its queue's
 // /CPUDEFAULT, no more than the queue's /CPUMAXIMUM; INFINITE is none.
-func batchCPULimit(j *jobqueue.Job, q *jobqueue.Queue) uint32 {
+// account is the limit of the job's account, which its login gave the
+// process, 0 for none. On a queue with no /CPUMAXIMUM the limit is the
+// smaller of the job's and the account's, and a job that names none has
+// the account's (the DCL Dictionary, SUBMIT's /CPUTIME).
+func batchCPULimit(j *jobqueue.Job, q *jobqueue.Queue, account uint32) uint32 {
 	limit := j.CPUTime
 	if limit == 0 {
 		limit = q.CPUDefault
 	}
 
-	if m := q.CPUMaximum; m > 0 && (limit == jobqueue.CPUInfinite || limit == 0 || limit > m) {
-		limit = m
+	if m := q.CPUMaximum; m > 0 {
+		if limit == jobqueue.CPUInfinite || limit == 0 || limit > m {
+			limit = m
+		}
+
+		return uint32(limit)
 	}
 
 	if limit <= 0 {
-		return 0
+		return account
+	}
+
+	if account != 0 && int64(account) < int64(limit) {
+		return account
 	}
 
 	return uint32(limit)
 }
 
-// checkCPULimit ends the current process if it runs a batch job and has
-// used its CPU limit, with SS$_EXCPUTIM, as VMS ended BAT98R8. Other
-// processes' limits are recorded but not enforced (docs/DEVIATIONS.md).
+// checkCPULimit ends the current process if it has used its CPU limit
+// (CPULM: an account's, RUN's /TIME_LIMIT, $CREPRC's PQL$_CPULM, a batch
+// job's /CPUTIME), with SS$_EXCPUTIM, as VMS ended the batch job BAT98R8.
+// The process is deleted, and SS$_EXCPUTIM is its final status: what its
+// creator's termination mailbox gets, and a batch job's completion.
+//
+// Process 1 is the console's, and isn't ended: a single-user govax would
+// end with it. It has no limit unless its account gives it one.
 func (sys *System) checkCPULimit() {
 	env := sys.Current()
-	if env == nil || env.batch == nil || env.Deleted || env.deletePending || env.batch.forced != 0 {
+	if env == nil || env.Deleted || env.deletePending || env.isProcessOne() {
 		return
 	}
 
 	limit := uint64(env.Process.CPULimit)
-	if limit == 0 || env.cpuTime/100000 < limit {
+	if limit == 0 || env.cpuTime/cpuQuotaUnit < limit {
 		return
 	}
 
-	env.batch.forced = ssExcpuTim
+	if env.batch != nil {
+		if env.batch.forced != 0 {
+			return
+		}
+
+		env.batch.forced = ssExcpuTim
+	}
+
 	env.Process.ExitStatus = ssExcpuTim
 	sys.markForDeletion(env)
 }

@@ -94,18 +94,20 @@ type Process struct {
 	WSAdjustOff bool
 
 	// ASTLimit is the AST quota (UAF ASTLM, PCB$W_ASTCNT's starting
-	// value): how many ASTs may be outstanding at once. It's reported by
-	// $GETJPI (JPI$_ASTLM, and JPI$_ASTCNT as what's left of it) but not
-	// enforced (docs/DEVIATIONS.md).
+	// value): how many ASTs may be outstanding at once. A service that
+	// requests one past the limit is refused (quotacharge.go), and
+	// $GETJPI reports the limit and what is left of it (JPI$_ASTLM,
+	// JPI$_ASTCNT).
 	ASTLimit uint32
 
 	// BufferedIOLimit and DirectIOLimit are the BIOLM and DIOLM quotas:
 	// how many buffered and direct I/O requests may be outstanding at
 	// once. CPULimit is the CPULM quota, the CPU time the process may
-	// use, in 10-millisecond units, 0 meaning no limit. They're recorded
-	// ($CREPRC sets a new process's from its creator's; creprc.go) and
-	// reported by $GETJPI, but not enforced, but for a batch job's CPU
-	// limit (batch.go's checkCPULimit).
+	// use, in 10-millisecond units, 0 meaning no limit. $CREPRC sets a
+	// new process's from its creator's (creprc.go), and a login from the
+	// account's. A $QIO past an I/O limit waits or is refused
+	// (quotacharge.go's chargeIO), and a process that has used its CPU
+	// limit is ended (batch.go's checkCPULimit).
 	BufferedIOLimit, DirectIOLimit, CPULimit uint32
 
 	// cpuDeducted is how much of its creator's CPU time limit the

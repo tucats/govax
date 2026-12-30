@@ -528,6 +528,11 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 	p.failureExceptions[registers.User] = req.Flags&prcSSFEXCU != 0
 
 	applyQuotas(p, quotas, detached)
+
+	if detached {
+		child.setJobTableQuota()
+	}
+
 	p.MinWSCount = env.Sysgen.MinWSCount
 	p.MaxSysGroup = env.Sysgen.MaxSysGroup
 

@@ -12,19 +12,58 @@ import "github.com/tucats/govax/internal/vmserrors"
 // parent nothing (VMS 7.1 made one under a table with a quota). The tables
 // made at startup have none.
 //
+// A job's table has the job's JTQUOTA (SetJobTableQuota).
+//
 // A name's size is govax's model of VMS's logical name block, not VMS's
-// own count (unconfirmed): a 32-byte header, the name, 8 bytes and the
-// text for each equivalence string, rounded up to 16 bytes.
+// own count: a 24-byte header, the name, 5 bytes and the text for each
+// equivalence string, rounded up to 16 bytes. The numbers are chosen to
+// fit the one measure there is: VMS 7.1 showed a job table's quota as
+// "[Quota=(3904,4096)]" after SYSTEM's login (testdata/fit184), 192
+// bytes for the three names a login defines there (SYS$LOGIN,
+// SYS$LOGIN_DEVICE, and SYS$SCRATCH), which the model makes 64 each.
 
 // nameCharge is the bytes a name of lognam with eqv takes from its
 // table's quota.
 func nameCharge(lognam string, eqv []Equivalence) uint32 {
-	n := 32 + len(lognam)
+	n := 24 + len(lognam)
 	for _, q := range eqv {
-		n += 8 + len(q.Value)
+		n += 5 + len(q.Value)
 	}
 
 	return uint32(n+15) &^ 15
+}
+
+// SetJobTableQuota gives the job table of db's process (JobTableName)
+// the quota of quota bytes, the job's JTQUOTA, 0 for none. The names
+// that the table already holds are charged to it, so the quota can be
+// set once the job's quotas are known, after its first names are
+// defined. It does nothing for a process whose job table isn't there.
+func (db *Database) SetJobTableQuota(quota uint32) {
+	e := db.SystemDirectory.atMode(db.JobTableName, Kernel)
+	if e == nil || e.Target == nil {
+		return
+	}
+
+	t := e.Target
+
+	// What the names held of the old quota goes back first.
+	for _, list := range t.names {
+		for _, name := range list {
+			if name.chargedTo == t {
+				refund(name)
+			}
+		}
+	}
+
+	t.Quota = quota
+
+	for _, list := range t.names {
+		for _, name := range list {
+			if name.Target == nil && name.chargedTo == nil {
+				chargeEntry(name, t, nameCharge(name.Name, name.Equivalences))
+			}
+		}
+	}
 }
 
 // room reports whether t can take charge more bytes once freed bytes

@@ -255,3 +255,16 @@ func (sys *System) DetachedProcesses(username string) int {
 
 	return n
 }
+
+// setJobTableQuota gives the job's logical name table the job's JTQUOTA
+// (lnm's quota.go), once the job's quotas are known: at a login, and
+// when $CREPRC makes a detached process. The process is the master of
+// its job. A name defined in the table past the quota is
+// SS$_EXLNMQUOTA, and SHOW LOGICAL/FULL shows what is left.
+func (env *Environment) setJobTableQuota() {
+	if env.Logicals == nil || env.Process.Job == nil || env.Process.Owner != 0 {
+		return
+	}
+
+	env.Logicals.SetJobTableQuota(env.Process.Job.Pooled.JTQUOTA)
+}

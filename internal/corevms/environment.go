@@ -401,6 +401,7 @@ func NewEnvironmentOn(sys *System, logicals *lnm.Database, terminal *Terminal) (
 	// (sysgen.go): its quotas, with the configuration's PQL parameters
 	// laid over them.
 	sys.Sysgen.LoginQuotas(env.Process, SystemAccount())
+	env.setJobTableQuota()
 
 	return env, nil
 }

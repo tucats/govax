@@ -392,10 +392,11 @@ func (d logicalDisplay) readable(tables []*lnm.Table) []*lnm.Table {
 //
 // The system and group tables' attributes say so (tableKind; VMS 7.1's
 // "[shareable,system]" and "[shareable,group]", testdata/fit184's S00),
-// and a category with no access is nothing between its commas. A job
-// table's header on VMS 7.1 ended with its quota left and its quota,
-// "[Quota=(3904,4096)]", which govax, keeping no quota on a job table,
-// leaves out. It reports whether any table had a name that matched.
+// and a category with no access is nothing between its commas. A table
+// with a quota ends its first line with what is left of it and the
+// quota, as VMS 7.1's job table's did, "[Quota=(3904,4096)]"
+// (testdata/fit184's Z02). It reports whether any table had a name that
+// matched.
 func (d logicalDisplay) listLogicalTables(tables []*lnm.Table, pattern string, full bool) (matched bool) {
 	for _, t := range tables {
 		switch {
@@ -407,8 +408,13 @@ func (d logicalDisplay) listLogicalTables(tables []*lnm.Table, pattern string, f
 				owner = d.owner(t.Owner)
 			}
 
-			d.out("\n(%s)\t[%s]  [%s]\n\t\t\t[Protection=(%s)]  [Owner=%s]\n",
-				t.Name, t.Mode, attrs, tableAccessLetters(t.Protection), owner)
+			quota := ""
+			if t.Quota != 0 {
+				quota = fmt.Sprintf("  [Quota=(%d,%d)]", t.Quota-min(t.Used, t.Quota), t.Quota)
+			}
+
+			d.out("\n(%s)\t[%s]  [%s]%s\n\t\t\t[Protection=(%s)]  [Owner=%s]\n",
+				t.Name, t.Mode, attrs, quota, tableAccessLetters(t.Protection), owner)
 		case full:
 			d.out("\n(%s)\t[%s]\n\t\t\t[no protection information]\n", t.Name, t.Mode)
 		default:
