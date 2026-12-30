@@ -1,10 +1,11 @@
 # Phase 214 — The Message utility, message sections, and SET MESSAGE
 
 **Status:** planned 2026-12-30, at the author's request. The survey of
-the documents and of govax is done (below). Nothing is built. The
-author added FTNRTL and PLIGRTL to the phase the same day, while the
-plan was being written ("The author's request"). The plan waits for the author's answers to "Questions for the author's review"
-and for the first probe run at the simh VAX (subtask 1).
+the documents and of govax is done (below). The author added FTNRTL and
+PLIGRTL to the phase the same day, while the plan was being written
+("The author's request"), answered "yes to all" to the plan's questions
+("The author's answers"), and said to start. Subtask 1's two probes are
+written and wait for their run at the simh VAX. Nothing else is built.
 
 ## Goal
 
@@ -616,6 +617,7 @@ and the milestone before the parts that it does not need.
 1. **The probes written**: `testdata/msg214` (the utility's files) and
    `testdata/msg214b` (the services and DCL), with their sources,
    scripts, and READMEs. *Stop: the author runs both at the simh VAX.*
+   (written 2026-12-30; the run is the author's)
 2. **The format**: `docs/planning/MESSAGE-FORMAT.md` from the probe's
    files; `internal/message/section`, held to VMS's sections and
    fuzzed.
@@ -697,6 +699,23 @@ Each has a recommendation. "Yes to all" starts subtask 1.
    each, stopping at the probe runs and at the hands-on check, as in
    Phases 211 to 213.
 
+## The author's answers (2026-12-30)
+
+"Yes to all, start subtask 1."
+
+1. The section's layout is learned from the files that the VMS MESSAGE
+   and LINK make from govax's own probe sources.
+2. No mapping in P1. The image's sections and the process file are
+   tables in Go.
+3. A library's messages are gone when no image that holds them runs, as
+   on VMS, with message files in SYS$MESSAGE for SET MESSAGE.
+4. Pointer files are in the phase, after the milestone.
+5. The field qualifiers reach DCL's display of failures and the Go
+   commands' shared helpers. The rest is a listed difference.
+6. The probe may keep ANALYZE/IMAGE's report of FORRTL.EXE.
+7. Subtask to subtask on main, a commit each, stopping at the probe
+   runs and at the hands-on check.
+
 ## Progress log
 
 ### 2026-12-30
@@ -723,9 +742,49 @@ already report through `LIB$SIGNAL` and `$PUTMSG`, so their texts move
 and their code stays. The plan gained Decision 19, subtask 10, and a
 probe case for where VMS keeps its own libraries' messages.
 
+**Subtask 1: the probes written.** Two probe directories, each with
+its README, checked by `govax probe --check` and by a dry run at govax
+on a copy.
+
+- `testdata/msg214` (74 cases) brings back files. It compiles `ma.msg`
+  five ways, three larger sources, and 40 sources of one question each
+  (`e01.msg` to `e40.msg`: the manual's limits, mistakes, and the forms
+  that the manual leaves open). It links message files, programs with
+  messages, and programs with pointers, each with a full map and
+  ANALYZE/IMAGE's report. Case V01 keeps ANALYZE/IMAGE's report of
+  FORRTL.EXE.
+- `testdata/msg214b` (47 cases) asks about behavior, through MB214, a
+  MACRO-32 foreign command that takes a condition value in hexadecimal
+  and asks `$GETMSG`, `$PUTMSG`, `LIB$SIGNAL`, or `$EXIT` about it.
+  Because it names no message symbol, one source is linked eight ways:
+  with message modules in both orders, with a shareable image that
+  holds them, with pointers, with VMS's FORTRAN library, and with
+  nothing.
+
+Choices made while writing them:
+
+- **The pointer cases are in these two probes**, not in a third, so
+  that one sitting answers them. Subtask 11 then needs a second round
+  only for what the first leaves open.
+- **One case writes to the system disk.** T03 copies a message file to
+  `SYS$MESSAGE:MSG214PF.EXE`, because the manual says that a pointer
+  with a file name only is looked for there. The case deletes it, and
+  so does the script's CLEANUP.
+- **MB214 was run at govax** on the system's own messages, which
+  checks its parsing and its calls before the VAX sees it. That run
+  showed one difference already: with the vector's flags asking for
+  the text alone, govax's `$PUTMSG` writes "invalid argument(s)" with a
+  lowercase first letter, where the manual says that `$PUTMSG`
+  capitalizes it. Case P03 asks VMS.
+- **Each probe brings back its files by wildcard** (`*.OBJ`, `*.EXE`,
+  and the rest), so that a case added later needs no change to the
+  probe file.
+
 ## Where things stand
 
-Planned, not started. Open:
+Subtask 1 is written. Open:
 
-- The author's answers to the seven questions.
-- Subtask 1: the two probes, and their run at the simh VAX.
+- **The author's run of both probes at the simh VAX**:
+  `go run ./cmd/govax probe --connection simh testdata/msg214
+  testdata/msg214b`. Each README says what the run changes there.
+- Subtasks 2 to 13, which wait for the files that the run brings back.

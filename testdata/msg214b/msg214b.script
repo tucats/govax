@@ -1,0 +1,564 @@
+! msg214b.script - Phase 214's probe of the message services
+! (README.md): where VMS 7.1 finds the text of a condition value, and
+! what SET MESSAGE changes. "govax probe testdata/msg214b" runs it
+! (msg214b.probe), in the probe's directory on the exchange volume,
+! logged in as SYSTEM.
+!
+! S00 runs MSG214B.COM, which compiles the message sources, links the
+! message files and the shareable image, links MB214 eight ways, and
+! defines a foreign command for each image (MB0, MB1, MB1R, MB2, MBO,
+! MBP, MBQ, MBF) and the symbol ST, which shows $STATUS and F$MESSAGE's
+! text for it.
+!
+! The values, all in facility MSGA (1001, with the customer bit):
+!
+!   ONE   0BE9800A  error           FIVE  0BE9802B  informational
+!   TWO   0BE98012  error, 2 FAO    SIX   0BE98034  severe
+!   THREE 0BE98018  warning         USER  0BE9803A  error, user value 200
+!   FOUR  0BE98021  success         NINE  0BE9804A  error, only in BB
+!
+! The cases, by their letters:
+!
+!   G  $GETMSG                      M  SET MESSAGE with a file
+!   P  $PUTMSG                      Q  SET MESSAGE's field qualifiers
+!   S  LIB$SIGNAL                   R  the messages of VMS's own libraries
+!   X  an image's exit status       T  message pointers
+!   H  a shareable image's messages
+!
+! CLEANUP, however the run ends, puts back what the probe changes: the
+! process's message flags and message file, and the file that case T03
+! copies to SYS$MESSAGE.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+SET FAILURE CONTINUE
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+! PUTBACK puts back the process's message flags and message file, and
+! deletes the file that T03 copies to SYS$MESSAGE.
+PROCEDURE PUTBACK
+    DCL "SET MESSAGE/FACILITY/SEVERITY/IDENTIFICATION/TEXT"
+    DCL "SET MESSAGE/DELETE"
+    DCL "IF F$SEARCH(""SYS$MESSAGE:MSG214PF.EXE"") .NES. """" THEN DELETE SYS$MESSAGE:MSG214PF.EXE;*"
+    DCL "IF F$SEARCH(""BAFILE.SAV"") .NES. """" THEN RENAME BAFILE.SAV BAFILE.EXE"
+END PROCEDURE
+
+RECOVER
+    DCL_INTERRUPT
+    PUTBACK
+END RECOVER
+
+CLEANUP
+    DCL_INTERRUPT
+    PUTBACK
+END CLEANUP
+
+! DO types a command and then shows the status that it left.
+!
+!   command   the command, without the Return
+!   TIMEOUT   seconds the command may take; 120 unless given
+!
+! Example:
+!   DO "MB1 X 0BE9800A"
+PROCEDURE DO command TIMEOUT=120
+    DCL "<$command>" TIMEOUT <$TIMEOUT>
+    DCL "ST"
+END PROCEDURE
+
+! LOOK shows the messages of a process as its message flags stand: a
+! utility's, DCL's own, F$MESSAGE's, $GETMSG's with no flags and with
+! all four, $PUTMSG's with no flags and with all four, a signal's, and
+! an image's exit status, and then the flags as DCL and $GETJPI report
+! them.
+PROCEDURE LOOK
+    DCL "TYPE NOSUCH.FILE"
+    DCL "NOSUCHVERB"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X18292)"
+    DCL "MB1 G 0BE9800A 0"
+    DCL "MB1 G 0BE9800A F"
+    DCL "MB1 P 0BE98012 2"
+    DCL "MB1 P 0BE98012 2 F"
+    DCL "MB1 S 0BE98018"
+    DCL "MB1 X 0BE9800A"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "WRITE SYS$OUTPUT F$GETJPI("""",""MSGMASK"")"
+END PROCEDURE
+
+! ALLFOUR sets all four message fields on again.
+PROCEDURE ALLFOUR
+    DCL "SET MESSAGE/FACILITY/SEVERITY/IDENTIFICATION/TEXT"
+END PROCEDURE
+
+CASE S00 "the starting point: the messages compiled, the images linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@MSG214B" TIMEOUT 900
+    DCL "SHOW LOGICAL SYS$MESSAGE"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "WRITE SYS$OUTPUT F$GETJPI("""",""MSGMASK"")"
+    DCL "SHOW TIME"
+END CASE
+
+! $GETMSG.
+
+CASE G01 "$GETMSG of an image's message with each combination of flags"
+    DCL "MB1 G 0BE9800A 0"
+    DCL "MB1 G 0BE9800A 1"
+    DCL "MB1 G 0BE9800A 2"
+    DCL "MB1 G 0BE9800A 3"
+    DCL "MB1 G 0BE9800A 4"
+    DCL "MB1 G 0BE9800A 5"
+    DCL "MB1 G 0BE9800A 6"
+    DCL "MB1 G 0BE9800A 7"
+    DCL "MB1 G 0BE9800A 8"
+    DCL "MB1 G 0BE9800A 9"
+    DCL "MB1 G 0BE9800A A"
+    DCL "MB1 G 0BE9800A B"
+    DCL "MB1 G 0BE9800A C"
+    DCL "MB1 G 0BE9800A D"
+    DCL "MB1 G 0BE9800A E"
+    DCL "MB1 G 0BE9800A F"
+END CASE
+
+CASE G02 "what OUTADR receives: an FAO count, a user value, a system message"
+    DCL "MB1 G 0BE98012 F"
+    DCL "MB1 G 0BE9803A F"
+    DCL "MB1 G 1 F"
+    DCL "MB1 G 18292 F"
+    DCL "MB1 G 0BE98012 1"
+    DCL "MB1 G 18292 1"
+END CASE
+
+CASE G03 "the value with each severity: one message, eight severities"
+    DCL "MB1 G 0BE98008 F"
+    DCL "MB1 G 0BE98009 F"
+    DCL "MB1 G 0BE9800A F"
+    DCL "MB1 G 0BE9800B F"
+    DCL "MB1 G 0BE9800C F"
+    DCL "MB1 G 0BE9800D F"
+    DCL "MB1 G 0BE9800E F"
+    DCL "MB1 G 0BE9800F F"
+END CASE
+
+CASE G04 "the value with its control bits set"
+    DCL "MB1 G 1BE9800A F"
+    DCL "MB1 G 8BE9800A F"
+    DCL "MB1 G FBE9800A F"
+END CASE
+
+CASE G05 "a value that no place has: its facility known, and not"
+    DCL "MB1 G 0BE98FFA F"
+    DCL "MB1 G 0BEA800A F"
+    DCL "MB0 G 0BE9800A F"
+    DCL "MB1 G 0BE9000A F"
+    DCL "MB1 G 00010FFA F"
+    DCL "MB1 G 0 F"
+END CASE
+
+CASE G06 "one value in two modules of one image: which text answers"
+    DCL "MB1 G 0BE9800A F"
+    DCL "MB1R G 0BE9800A F"
+    DCL "MB1 G 0BE9804A F"
+    DCL "MB1R G 0BE9804A F"
+    DCL "MB1 G 0BE98018 F"
+    DCL "MB1R G 0BE98018 F"
+END CASE
+
+! $PUTMSG.
+
+CASE P01 "$PUTMSG of a message with no FAO arguments"
+    DCL "MB1 P 0BE9800A"
+    DCL "MB1 P 0BE9800A 0"
+END CASE
+
+CASE P02 "$PUTMSG of a message with two FAO arguments: given, not given, too many"
+    DCL "MB1 P 0BE98012 2"
+    DCL "MB1 P 0BE98012 0"
+    DCL "MB1 P 0BE98012"
+    DCL "MB1 P 0BE98012 1"
+    DCL "MB1 P 0BE98012 3"
+    DCL "MB1 P 0BE9800A 2"
+END CASE
+
+CASE P03 "$PUTMSG with each combination of the vector's flags"
+    DCL "MB1 P 0BE98012 2 1"
+    DCL "MB1 P 0BE98012 2 2"
+    DCL "MB1 P 0BE98012 2 3"
+    DCL "MB1 P 0BE98012 2 4"
+    DCL "MB1 P 0BE98012 2 5"
+    DCL "MB1 P 0BE98012 2 6"
+    DCL "MB1 P 0BE98012 2 7"
+    DCL "MB1 P 0BE98012 2 8"
+    DCL "MB1 P 0BE98012 2 9"
+    DCL "MB1 P 0BE98012 2 A"
+    DCL "MB1 P 0BE98012 2 B"
+    DCL "MB1 P 0BE98012 2 C"
+    DCL "MB1 P 0BE98012 2 D"
+    DCL "MB1 P 0BE98012 2 E"
+    DCL "MB1 P 0BE98012 2 F"
+END CASE
+
+CASE P04 "$PUTMSG of each severity"
+    DCL "MB1 P 0BE98018 0"
+    DCL "MB1 P 0BE98021 0"
+    DCL "MB1 P 0BE9802B 0"
+    DCL "MB1 P 0BE98034 0"
+    DCL "MB1 P 0BE9803A 0"
+END CASE
+
+CASE P05 "$PUTMSG of a value that no place has, and of a system message"
+    DCL "MB0 P 0BE9800A 0"
+    DCL "MB0 P 0BE98012 2"
+    DCL "MB1 P 18292"
+    DCL "MB1 P 0BE98FFA 0"
+END CASE
+
+! LIB$SIGNAL.
+
+CASE S01 "LIB$SIGNAL of each severity"
+    DO "MB1 S 0BE98018"
+    DO "MB1 S 0BE98021"
+    DO "MB1 S 0BE9802B"
+    DO "MB1 S 0BE9800A"
+    DO "MB1 S 0BE98012 2"
+    DO "MB1 S 0BE98012"
+    DO "MB1 S 0BE98034"
+END CASE
+
+CASE S02 "LIB$SIGNAL of a value that no place has"
+    DO "MB0 S 0BE9800A"
+    DO "MB0 S 0BE98034"
+END CASE
+
+! An image's exit status.
+
+CASE X01 "an image exits with its own condition: what DCL shows, then and after"
+    DO "MB1 X 0BE9800A"
+    DO "MB1 X 0BE98018"
+    DO "MB1 X 0BE98021"
+    DO "MB1 X 0BE9802B"
+    DO "MB1 X 0BE98034"
+    DO "MB1 X 0BE98012"
+    DO "MB1 X 1BE9800A"
+    DO "MB1 X 0BE9804A"
+END CASE
+
+CASE X02 "an image exits with a condition that it has no message for"
+    DO "MB0 X 0BE9800A"
+    DO "MB0 X 18292"
+END CASE
+
+! A shareable image's messages.
+
+CASE H01 "a program with no messages, linked with a shareable image that has them"
+    DCL "SHOW LOGICAL MBSHR"
+    DCL "MB2 C"
+    DCL "MB2 G 0BE9800A F"
+    DCL "MB2 G 0BE9803A F"
+    DCL "MB2 P 0BE98012 2"
+    DO "MB2 S 0BE98018"
+    DO "MB2 X 0BE9800A"
+    DCL "MB2 G 0BE9804A F"
+END CASE
+
+CASE H02 "a shareable image activated while the program runs"
+    DCL "MB0 A MBSHR MBS_NOP 0BE9800A"
+    DCL "MB0 A NOSUCH214 MBS_NOP 0BE9800A"
+END CASE
+
+! SET MESSAGE with a file.
+
+CASE M01 "before any SET MESSAGE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X18292)"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+END CASE
+
+CASE M02 "SET MESSAGE with a message file"
+    DO "SET MESSAGE BAFILE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE98012)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE98018)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9804A)"
+    DCL "MB0 G 0BE9800A F"
+    DCL "MB0 G 0BE9803A F"
+    DCL "MB0 P 0BE98012 2"
+    DO "MB0 S 0BE98018"
+    DO "MB0 X 0BE9800A"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+END CASE
+
+CASE M03 "a second file replaces the first; an image's own text against the file's"
+    DO "SET MESSAGE BBFILE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE98018)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9804A)"
+    DCL "MB0 G 0BE9800A F"
+    DCL "MB0 G 0BE98018 F"
+    DCL "MB1R G 0BE98018 F"
+    DCL "MB2 G 0BE9800A F"
+    DCL "MB2 G 0BE9804A F"
+    DO "SET MESSAGE BAFILE"
+    DCL "MB1R G 0BE9800A F"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+END CASE
+
+CASE M04 "SET MESSAGE/DELETE, and again with no file in effect"
+    DO "SET MESSAGE/DELETE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE/DELETE"
+    DCL "MB0 G 0BE9800A F"
+END CASE
+
+CASE M05 "a system message's text replaced: by the process file, and by an image"
+    DO "SET MESSAGE BOFILE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X18292)"
+    DCL "TYPE NOSUCH.FILE"
+    DCL "MB0 G 18292 F"
+    DCL "MB0 P 18292"
+    DO "MB0 X 18292"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X1828A)"
+    DO "SET MESSAGE/DELETE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X18292)"
+    DCL "MBO G 18292 F"
+    DCL "MBO P 18292"
+    DO "MBO X 18292"
+    DCL "MBO G 1828A F"
+END CASE
+
+CASE M06 "files that SET MESSAGE may refuse"
+    DO "SET MESSAGE BAFILE"
+    DO "SET MESSAGE NOSUCH214"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE MSG214B.COM"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE MB0.EXE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE MB1.EXE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9804A)"
+    DO "SET MESSAGE MBSHR.EXE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE BA.OBJ"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE MBP.EXE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE/DELETE BAFILE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE *.EXE"
+    DO "SET MESSAGE/DELETE"
+END CASE
+
+CASE M07 "what a subprocess inherits of the message file"
+    DO "SET MESSAGE BAFILE"
+    DCL "SPAWN WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DCL "SPAWN MB0 G 0BE9800A F"
+    DO "SET MESSAGE/DELETE"
+END CASE
+
+CASE M08 "the file given with a device and a directory, and with a type"
+    DO "SET MESSAGE PROBE_DIR:BAFILE.EXE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE/DELETE"
+    DO "SET MESSAGE PROBE_DIR:BAFILE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE/DELETE"
+END CASE
+
+! SET MESSAGE's field qualifiers.
+
+CASE Q00 "all four fields, as a process starts"
+    ALLFOUR
+    LOOK
+END CASE
+
+CASE Q01 "/NOFACILITY"
+    ALLFOUR
+    DCL "SET MESSAGE/NOFACILITY"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q02 "/NOSEVERITY"
+    ALLFOUR
+    DCL "SET MESSAGE/NOSEVERITY"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q03 "/NOIDENTIFICATION"
+    ALLFOUR
+    DCL "SET MESSAGE/NOIDENTIFICATION"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q04 "/NOTEXT"
+    ALLFOUR
+    DCL "SET MESSAGE/NOTEXT"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q05 "the text alone"
+    ALLFOUR
+    DCL "SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q06 "no field at all"
+    ALLFOUR
+    DCL "SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION/NOTEXT"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q07 "the severity and the text"
+    ALLFOUR
+    DCL "SET MESSAGE/NOFACILITY/NOIDENTIFICATION"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q08 "the identification alone"
+    ALLFOUR
+    DCL "SET MESSAGE/NOFACILITY/NOSEVERITY/NOTEXT"
+    LOOK
+    ALLFOUR
+END CASE
+
+CASE Q09 "one qualifier after another: whether the second keeps the first"
+    ALLFOUR
+    DCL "SET MESSAGE/NOFACILITY"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "SET MESSAGE/NOTEXT"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "SET MESSAGE/FACILITY"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "SET MESSAGE"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    ALLFOUR
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+END CASE
+
+CASE Q10 "what a subprocess inherits of the flags"
+    ALLFOUR
+    DCL "SET MESSAGE/NOIDENTIFICATION"
+    DCL "SPAWN WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "SPAWN TYPE NOSUCH.FILE"
+    ALLFOUR
+END CASE
+
+CASE Q11 "a file and a field qualifier in one command"
+    DO "SET MESSAGE/NOIDENTIFICATION BAFILE"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "MB0 P 0BE98012 2"
+    ALLFOUR
+    DO "SET MESSAGE/DELETE"
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+END CASE
+
+CASE Q12 "the flags and a command procedure's messages"
+    ALLFOUR
+    DCL "SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION"
+    DCL "COPY NOSUCH.FILE NOWHERE.FILE"
+    DCL "DIRECTORY NOSUCH.FILE"
+    DCL "SHOW SYMBOL NOSUCHSYMBOL"
+    DCL "SET DEFAULT NOSUCHDEVICE:"
+    DCL "SET DEFAULT PROBE_DIR"
+    ALLFOUR
+END CASE
+
+! The messages of VMS's own libraries.
+
+CASE R01 "F$MESSAGE of a library value with no image running"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X1880EC)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X1E802C)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X16828C)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X17802C)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X248054)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X158234)"
+END CASE
+
+CASE R02 "$GETMSG of the same values from a program with no library, and with FORRTL"
+    DCL "MB0 G 1880EC F"
+    DCL "MB0 G 1E802C F"
+    DCL "MB0 G 16828C F"
+    DCL "MB0 G 17802C F"
+    DCL "MB0 G 248054 F"
+    DCL "MB0 G 158234 F"
+    DCL "MBF G 1880EC F"
+    DCL "MBF G 1E802C F"
+    DCL "MBF G 16828C F"
+    DO "MBF X 1880EC"
+    DO "MB0 X 1880EC"
+END CASE
+
+CASE R03 "the message files that SYS$MESSAGE has for them"
+    DO "SET MESSAGE SYS$MESSAGE:SHRIMGMSG"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X1880EC)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X1E802C)"
+    DO "SET MESSAGE/DELETE"
+    DO "SET MESSAGE SYS$MESSAGE:PLIMSG"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X1E802C)"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X1880EC)"
+    DO "SET MESSAGE/DELETE"
+END CASE
+
+! Message pointers.
+
+CASE T01 "a pointer to a message file in a directory"
+    DCL "MBP G 0BE9800A F"
+    DCL "MBP G 0BE9803A F"
+    DCL "MBP P 0BE98012 2"
+    DO "MBP S 0BE98018"
+    DO "MBP X 0BE9800A"
+    DCL "MBP G 0BE98FFA F"
+END CASE
+
+CASE T02 "the pointer's file gone, and back"
+    DCL "RENAME BAFILE.EXE BAFILE.SAV"
+    DCL "MBP G 0BE9800A F"
+    DCL "MBP P 0BE98012 2"
+    DO "MBP X 0BE9800A"
+    DCL "RENAME BAFILE.SAV BAFILE.EXE"
+    DCL "MBP G 0BE9800A F"
+END CASE
+
+CASE T03 "a pointer with a file name only: SYS$MESSAGE, and the file replaced"
+    DCL "MBQ G 0BE9800A F"
+    DO "MBQ X 0BE9800A"
+    DO "SET MESSAGE MSG214PF"
+    DO "COPY BAFILE.EXE SYS$MESSAGE:MSG214PF.EXE"
+    DCL "MBQ G 0BE9800A F"
+    DO "MBQ X 0BE9800A"
+    DO "SET MESSAGE MSG214PF"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DO "SET MESSAGE/DELETE"
+    DO "COPY BBFILE.EXE SYS$MESSAGE:MSG214PF.EXE"
+    DCL "MBQ G 0BE9800A F"
+    DCL "MBQ G 0BE98018 F"
+    DO "DELETE SYS$MESSAGE:MSG214PF.EXE;*"
+END CASE
+
+CASE T04 "a pointer's file and the process message file: which answers"
+    DO "SET MESSAGE BBFILE"
+    DCL "MBP G 0BE9800A F"
+    DCL "MBP G 0BE9804A F"
+    DO "SET MESSAGE/DELETE"
+END CASE
+
+CASE Z99 "the end: the flags and the file put back, what was made"
+    PUTBACK
+    DCL "WRITE SYS$OUTPUT F$ENVIRONMENT(""MESSAGE"")"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+    DCL "DIRECTORY/SIZE/COLUMNS=1"
+    DCL "ST"
+END CASE

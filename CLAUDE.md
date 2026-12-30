@@ -443,8 +443,10 @@ Phase 214 (the Message utility: the MESSAGE command, message sections
 in images, the VMS search order for `$GETMSG`, SET MESSAGE's file and
 field qualifiers, pointer files; the milestone JSONRTL's and HFSRTL's
 messages as `.MSG` files linked into the libraries, then FTNRTL's and
-PLIGRTL's) was planned 2026-12-30 and waits for the author's answers
-and the first probe run; its doc is
+PLIGRTL's) was planned 2026-12-30; its two probes, `testdata/msg214`
+(the files that VMS's MESSAGE and LINK make) and `msg214b` (the
+services and SET MESSAGE), are written and wait for the author's run
+at the simh VAX; its doc is
 `docs/planning/PHASE-214 - message utility.md`.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,

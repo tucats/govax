@@ -1,0 +1,5 @@
+! MB2.OPT - the options that link MB2.EXE (MSG214B.COM): MB214, which
+! calls MBS_NOP, with the shareable image that holds the routine and
+! the messages.
+MB214S.OBJ
+MBSHR.EXE/SHAREABLE

@@ -1,0 +1,6 @@
+;
+; MBFORDEF.MAR - Phase 214's probe (README.md): assembled before MB214
+; (MACRO MBFORDEF+MB214), it makes the image name FOR$IO_END, so that
+; LINK takes VMS's FORTRAN library and the image is activated with it.
+;
+WITH_FOR = 1

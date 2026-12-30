@@ -1,0 +1,6 @@
+! MBSHR.OPT - the options that link MBSHR.EXE (MSG214B.COM): the
+! transfer vector first, in a cluster of its own, then the message
+! module.
+CLUSTER=MBS_VECTOR,,,MBS214.OBJ
+BA.OBJ
+GSMATCH=LEQUAL,1,0

@@ -1,0 +1,22 @@
+	.TITLE	MN214	Phase 214's probe: a main program that names messages
+	.IDENT	/V1.0/
+;
+; Phase 214's probe of the Message utility (testdata/msg214/README.md).
+; MN214 is the smallest program that can be linked with MA.MSG's object
+; module: it names the three message symbols, which LINK resolves from
+; that module, and it exits with the first, so that DCL shows the
+; message of an image's own condition when the image ends.
+;
+	.PSECT	MN_DATA,NOEXE,NOWRT,LONG
+
+VALUES:	.LONG	MSGA_ONE		; the three messages of MA.MSG
+	.LONG	MSGA_TWO
+	.LONG	MSGA_THREE
+
+	.PSECT	MN_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	MN214,^M<>
+	MOVL	VALUES,R0		; the image's status: MSGA_ONE
+	RET
+
+	.END	MN214

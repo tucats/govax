@@ -1,0 +1,28 @@
+! msg214b.probe: Phase 214's probe of the message services (README.md).
+! Where $GETMSG finds a message, and in what order: the sections of the
+! image, of a shareable image, the process message file that SET MESSAGE
+! names, and the system's. What SET MESSAGE's field qualifiers change.
+! How a message pointer finds its file. "govax probe" sends the message
+! sources and the MACRO sources to the probe's directory on the exchange
+! volume, runs msg214b.script there, and brings back the object
+! modules, the images, and the maps that VMS made.
+!
+!     govax probe testdata/msg214b
+PROBE msg214b
+    SCRIPT "msg214b.script"
+    SEND "msg214b.com"
+    SEND "mb214.mar"
+    SEND "mbshrdef.mar"
+    SEND "mbfordef.mar"
+    SEND "mbs214.mar"
+    SEND "mbshr.opt"
+    SEND "mb2.opt"
+    SEND "ba.msg"
+    SEND "bb.msg"
+    SEND "bo.msg"
+    FETCH "*.OBJ" AS "vax/"
+    FETCH "*.MAP" AS "vax/"
+    FETCH "*.EXE" AS "vax/" BINARY
+    CAPTURE "vax/msg214b.capture"
+    ACCOUNT SYSTEM
+END PROBE

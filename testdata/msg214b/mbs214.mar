@@ -1,0 +1,23 @@
+	.TITLE	MBS214	Phase 214's probe: a shareable image's one routine
+	.IDENT	/V1.0/
+;
+; Phase 214's probe of the message services (testdata/msg214b/README.md).
+; MBS214 is the code of MBSHR.EXE, a shareable image that is linked with
+; BA.MSG's object module: a transfer vector of one entry and the routine
+; MBS_NOP, which returns 1. A program that is linked with MBSHR.EXE has
+; no message module of its own, so the probe shows whether $GETMSG finds
+; the messages of a shareable image.
+;
+	.PSECT	$$MBS_VECTOR,EXE,NOWRT,PIC,SHR,GBL,PAGE
+
+	.TRANSFER MBS_NOP
+	.MASK	MBS_NOP
+	JMP	L^MBS_NOP+2
+
+	.PSECT	MBS_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+	.ENTRY	MBS_NOP,^M<>
+	MOVL	#1,R0
+	RET
+
+	.END

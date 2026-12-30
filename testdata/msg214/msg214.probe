@@ -1,0 +1,67 @@
+! msg214.probe: Phase 214's probe of the Message utility (README.md).
+! No manual gives the layout of a message section, of the object module
+! that MESSAGE writes, or of its listing. The probe compiles message
+! sources of govax's own with VMS 7.1's MESSAGE, links them with its
+! LINK, and brings back every file that they make: the object modules,
+! the images, the maps, the listings, and ANALYZE's reports. "govax
+! probe" sends the sources to the probe's directory on the exchange
+! volume and runs msg214.script there.
+!
+!     govax probe testdata/msg214
+PROBE msg214
+    SCRIPT "msg214.script"
+    SEND "msg214.com"
+    SEND "mn214.mar"
+    SEND "ma.msg"
+    SEND "mf.msg"
+    SEND "mt.msg"
+    SEND "mg.msg"
+    SEND "ml.msg"
+    SEND "e01.msg"
+    SEND "e02.msg"
+    SEND "e03.msg"
+    SEND "e04.msg"
+    SEND "e05.msg"
+    SEND "e06.msg"
+    SEND "e07.msg"
+    SEND "e08.msg"
+    SEND "e09.msg"
+    SEND "e10.msg"
+    SEND "e11.msg"
+    SEND "e12.msg"
+    SEND "e13.msg"
+    SEND "e14.msg"
+    SEND "e15.msg"
+    SEND "e16.msg"
+    SEND "e17.msg"
+    SEND "e18.msg"
+    SEND "e19.msg"
+    SEND "e20.msg"
+    SEND "e21.msg"
+    SEND "e22.msg"
+    SEND "e23.msg"
+    SEND "e24.msg"
+    SEND "e25.msg"
+    SEND "e26.msg"
+    SEND "e27.msg"
+    SEND "e28.msg"
+    SEND "e29.msg"
+    SEND "e30.msg"
+    SEND "e31.msg"
+    SEND "e32.msg"
+    SEND "e33.msg"
+    SEND "e34.msg"
+    SEND "e35.msg"
+    SEND "e36.msg"
+    SEND "e37.msg"
+    SEND "e38.msg"
+    SEND "e39.msg"
+    SEND "e40.msg"
+    FETCH "*.OBJ" AS "vax/"
+    FETCH "*.LIS" AS "vax/"
+    FETCH "*.ANL" AS "vax/"
+    FETCH "*.MAP" AS "vax/"
+    FETCH "*.EXE" AS "vax/" BINARY
+    CAPTURE "vax/msg214.capture"
+    ACCOUNT SYSTEM
+END PROBE

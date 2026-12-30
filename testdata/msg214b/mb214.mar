@@ -1,0 +1,358 @@
+	.TITLE	MB214	Phase 214's probe: the message services, asked by hand
+	.IDENT	/V1.0/
+;
+; Phase 214's probe of the message services (testdata/msg214b/README.md).
+; MB214 asks $GETMSG, $PUTMSG, LIB$SIGNAL, or $EXIT about one condition
+; value, which the command line gives in hexadecimal. It names no
+; message symbol, so one source is linked several ways: with message
+; modules, with a shareable image that holds them, with a pointer to a
+; message file, and with nothing. Run it as a foreign command:
+;
+;   MB G value [flags]      $GETMSG of value, with the flags (0 if none)
+;   MB P value [n [flags]]  $PUTMSG of value. With n, the vector has an
+;                           FAO count of n and n arguments; with none,
+;                           it has the value alone. flags are the
+;                           vector's message flags.
+;   MB S value [n]          LIB$SIGNAL of value, with n FAO arguments
+;   MB X value              $EXIT with value
+;   MB A image symbol value $GETMSG of value, LIB$FIND_IMAGE_SYMBOL of
+;                           symbol in image, then $GETMSG again
+;   MB C                    calls MBS_NOP, the routine of the shareable
+;                           image, when MB214 was assembled WITH_SHR
+;
+; Every number is hexadecimal. The FAO arguments are always the same
+; three: the string "STRING" by descriptor, the number 1234, and the
+; number ^X5678. n is 0 to 3.
+;
+; Its lines:
+;
+;   GETMSG R0 status LEN n OUT bytes    $GETMSG's status, the length it
+;                                       stored, and the four bytes at
+;                                       OUTADR, which held FFFFFFFF
+;   TEXT [text]                         the text that $GETMSG stored
+;   PUTMSG R0 status                    after $PUTMSG returned
+;   SIGNAL RETURNED                     after LIB$SIGNAL returned
+;   FIND R0 status VALUE value          after LIB$FIND_IMAGE_SYMBOL
+;   NOP R0 status                       after MBS_NOP, or FFFFFFFF when
+;                                       the image has no such routine
+;
+; Two symbols change what is assembled. A file that defines one comes
+; first on MACRO's command line: MACRO MBSHRDEF+MB214.
+;
+;   WITH_SHR    MB C calls MBS_NOP, so the image needs MBSHR.EXE
+;   WITH_FOR    the image names FOR$IO_END, so it is linked with VMS's
+;               FORTRAN library, which is then activated with it
+;
+	$SSDEF
+
+	.PSECT	MB_DATA,NOEXE,WRT,LONG
+
+CMDBUF:	.BLKB	132			; the foreign command's text
+CMDD:	.WORD	132
+	.BYTE	14,1
+	.ADDRESS CMDBUF
+CMDLEN:	.WORD	0
+
+OP:	.LONG	0			; the operation's letter
+NARGS:	.LONG	0			; how many numbers followed it
+ARGS:	.LONG	0,0,0,0			; the numbers
+
+MSGBUF:	.BLKB	256			; $GETMSG's text
+MSGD:	.WORD	256
+	.BYTE	14,1
+	.ADDRESS MSGBUF
+MSGLEN:	.WORD	0
+OUTADR:	.LONG	0			; $GETMSG's four bytes
+
+; $PUTMSG's message vector: the count of longwords that follow with the
+; message flags in its high word, the message, its FAO count, and the
+; three FAO arguments.
+MSGVEC:	.LONG	0
+	.LONG	0
+	.LONG	0
+FAOARGS: .ADDRESS STRD
+	.LONG	1234
+	.LONG	^X5678
+	.LONG	0,0,0,0
+
+STR:	.ASCII	/STRING/
+STRD:	.WORD	6
+	.BYTE	14,1
+	.ADDRESS STR
+
+IMGD:	.WORD	0			; the image's name, for MB A
+	.BYTE	14,1
+	.LONG	0
+SYMD:	.WORD	0			; the symbol's name
+	.BYTE	14,1
+	.LONG	0
+SYMVAL:	.LONG	0			; the symbol's value
+
+OUTBUF:	.BLKB	400			; a line, as $FAO makes it
+OUTD:	.WORD	400
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+OUTLEN:	.WORD	0
+LINED:	.WORD	0			; the line written
+	.BYTE	14,1
+	.ADDRESS OUTBUF
+
+	.IF	DF,WITH_FOR
+FORREF:	.ADDRESS FOR$IO_END		; brings in VMS's FORTRAN library
+	.ENDC
+
+	.MACRO	TEXT	LABEL,STRING
+	.SAVE_PSECT
+	.PSECT	MB_TEXT,NOEXE,NOWRT,LONG
+LABEL:	.ASCID	\STRING\
+	.RESTORE_PSECT
+	.ENDM	TEXT
+
+	TEXT	F_GET,	<GETMSG R0 !XL LEN !UL OUT !XL>
+	TEXT	F_TEXT,	<TEXT [!AD]>
+	TEXT	F_PUT,	<PUTMSG R0 !XL>
+	TEXT	F_SIG,	<SIGNAL RETURNED>
+	TEXT	F_FIND,	<FIND R0 !XL VALUE !XL>
+	TEXT	F_NOP,	<NOP R0 !XL>
+	TEXT	F_USE,	<USAGE: MB G|P|S|X|A|C value ...>
+
+	.PSECT	MB_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	MB214,^M<R2,R3,R4,R5,R6,R7>
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what is left
+	BSBW	TOKEN			; the operation's letter
+	TSTL	R5
+	BNEQ	5$
+	BRW	USAGE
+5$:	MOVZBL	(R4),OP
+	CMPB	OP,#^A/A/		; MB A has names before its number
+	BNEQ	10$
+	BRW	DO_A
+10$:	CLRL	R6			; R6 counts the numbers
+20$:	BSBW	TOKEN
+	TSTL	R5
+	BEQL	30$
+	CMPL	R6,#4
+	BGEQU	30$
+	PUSHAL	ARGS[R6]
+	PUSHL	R4
+	PUSHL	R5
+	CALLS	#3,G^LIB$CVT_HTB
+	BLBS	R0,25$
+	BRW	USAGE
+25$:	INCL	R6
+	BRB	20$
+30$:	MOVL	R6,NARGS
+	CMPB	OP,#^A/C/
+	BNEQ	35$
+	BRW	DO_C
+35$:	TSTL	R6			; the others need a value
+	BNEQ	40$
+	BRW	USAGE
+40$:	CMPB	OP,#^A/G/
+	BNEQ	50$
+	BRW	DO_G
+50$:	CMPB	OP,#^A/P/
+	BNEQ	60$
+	BRW	DO_P
+60$:	CMPB	OP,#^A/S/
+	BNEQ	70$
+	BRW	DO_S
+70$:	CMPB	OP,#^A/X/
+	BNEQ	80$
+	BRW	DO_X
+80$:	BRW	USAGE
+
+;
+; MB G value [flags]
+;
+DO_G:	MOVL	ARGS,R6
+	CLRL	R7
+	CMPL	NARGS,#2
+	BLSSU	10$
+	MOVL	ARGS+4,R7
+10$:	BSBW	GETMSG
+	BRW	DONE
+
+;
+; MB P value [n [flags]]
+;
+DO_P:	MOVL	ARGS,MSGVEC+4		; the message
+	MOVL	#1,R0			; the vector's count with no FAO count
+	CMPL	NARGS,#2
+	BLSSU	10$
+	CMPL	ARGS+4,#3
+	BLEQU	5$
+	BRW	USAGE
+5$:	MOVL	ARGS+4,MSGVEC+8		; the FAO count
+	ADDL3	#2,ARGS+4,R0		; the message, the count, n arguments
+10$:	MOVL	R0,MSGVEC
+	CMPL	NARGS,#3
+	BLSSU	20$
+	MOVW	ARGS+8,MSGVEC+2		; the message flags
+20$:	PUSHAL	MSGVEC
+	CALLS	#1,G^SYS$PUTMSG
+	MOVL	R0,R1
+	MOVAQ	F_PUT,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; MB S value [n]
+;
+DO_S:	CMPL	NARGS,#2
+	BGEQU	10$
+	PUSHL	ARGS			; the condition alone
+	CALLS	#1,G^LIB$SIGNAL
+	BRB	40$
+10$:	MOVL	ARGS+4,R6		; n FAO arguments, the last pushed first
+	CMPL	R6,#3
+	BLEQU	15$
+	BRW	USAGE
+15$:	MOVL	R6,R7
+20$:	TSTL	R7
+	BEQL	30$
+	PUSHL	FAOARGS-4[R7]
+	DECL	R7
+	BRB	20$
+30$:	PUSHL	R6			; the FAO count
+	PUSHL	ARGS			; the condition
+	ADDL2	#2,R6
+	CALLS	R6,G^LIB$SIGNAL
+40$:	MOVAQ	F_SIG,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; MB X value
+;
+DO_X:	PUSHL	ARGS
+	CALLS	#1,G^SYS$EXIT
+	BRW	DONE
+
+;
+; MB C
+;
+DO_C:
+	.IF	DF,WITH_SHR
+	CALLS	#0,G^MBS_NOP
+	.IFF
+	MNEGL	#1,R0
+	.ENDC
+	MOVL	R0,R1
+	MOVAQ	F_NOP,R0
+	BSBW	SAY
+	BRW	DONE
+
+;
+; MB A image symbol value
+;
+DO_A:	BSBW	TOKEN			; the image's name
+	MOVW	R5,IMGD
+	MOVL	R4,IMGD+4
+	BSBW	TOKEN			; the symbol's name
+	MOVW	R5,SYMD
+	MOVL	R4,SYMD+4
+	BSBW	TOKEN			; the message
+	TSTL	R5
+	BNEQ	10$
+	BRW	USAGE
+10$:	PUSHAL	ARGS
+	PUSHL	R4
+	PUSHL	R5
+	CALLS	#3,G^LIB$CVT_HTB
+	BLBS	R0,20$
+	BRW	USAGE
+20$:	MOVL	ARGS,R6			; before the image is activated
+	MOVL	#15,R7
+	BSBW	GETMSG
+	PUSHAL	SYMVAL
+	PUSHAQ	SYMD
+	PUSHAQ	IMGD
+	CALLS	#3,G^LIB$FIND_IMAGE_SYMBOL
+	MOVL	R0,R1
+	MOVL	SYMVAL,R2
+	MOVAQ	F_FIND,R0
+	BSBW	SAY
+	MOVL	ARGS,R6			; and after
+	MOVL	#15,R7
+	BSBW	GETMSG
+	BRW	DONE
+
+DONE:	MOVL	#SS$_NORMAL,R0
+	RET
+
+USAGE:	MOVAQ	F_USE,R0
+	BSBW	SAY
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; GETMSG asks $GETMSG for the message of the value in R6 with the flags
+; in R7, and writes two lines: the status, the length, and the four
+; bytes at OUTADR; then the text. R0 to R3 aren't kept.
+;
+GETMSG:	MNEGL	#1,OUTADR		; so that the bytes stored show
+	CLRW	MSGLEN
+	PUSHAL	OUTADR
+	PUSHL	R7
+	PUSHAQ	MSGD
+	PUSHAW	MSGLEN
+	PUSHL	R6
+	CALLS	#5,G^SYS$GETMSG
+	MOVL	R0,R1
+	MOVZWL	MSGLEN,R2
+	MOVL	OUTADR,R3
+	MOVAQ	F_GET,R0
+	BSBW	SAY
+	MOVZWL	MSGLEN,R1
+	MOVAB	MSGBUF,R2
+	MOVAQ	F_TEXT,R0
+	BSBW	SAY
+	RSB
+
+;
+; SAY writes one line: R0 the $FAO control string's descriptor, R1 to R3
+; its arguments. R0 and R1 aren't kept.
+;
+SAY:	PUSHL	R3
+	PUSHL	R2
+	PUSHL	R1
+	PUSHAQ	OUTD
+	PUSHAW	OUTLEN
+	PUSHL	R0
+	CALLS	#6,G^SYS$FAO
+	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; TOKEN finds the next word of the command: R2 walks the text and R3
+; counts what is left. It returns the word's address in R4 and its
+; length in R5, which is 0 at the end of the text.
+;
+TOKEN:	TSTL	R3
+	BEQL	10$
+	CMPB	(R2),#^A/ /
+	BNEQ	10$
+	INCL	R2
+	DECL	R3
+	BRB	TOKEN
+10$:	MOVL	R2,R4
+20$:	TSTL	R3
+	BEQL	30$
+	CMPB	(R2),#^A/ /
+	BEQL	30$
+	INCL	R2
+	DECL	R3
+	BRB	20$
+30$:	SUBL3	R4,R2,R5
+	RSB
+
+	.END	MB214

@@ -1,0 +1,6 @@
+;
+; MBSHRDEF.MAR - Phase 214's probe (README.md): assembled before MB214
+; (MACRO MBSHRDEF+MB214), it makes MB C call MBS_NOP, the routine of the
+; shareable image MBSHR.EXE.
+;
+WITH_SHR = 1

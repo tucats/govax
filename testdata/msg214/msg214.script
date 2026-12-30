@@ -1,0 +1,312 @@
+! msg214.script - Phase 214's probe of the Message utility (README.md):
+! what VMS 7.1's MESSAGE makes of a message source file, what LINK makes
+! of its object module, and what MESSAGE says of a source that is wrong.
+! "govax probe testdata/msg214" runs it (msg214.probe), in the probe's
+! directory on the exchange volume, logged in as SYSTEM.
+!
+! S00 runs MSG214.COM with no parameter, which sets the terminal's width
+! and defines ST, which shows $STATUS and F$MESSAGE's text for it.
+!
+! The cases, by their letters:
+!
+!   C  the MESSAGE command: its qualifiers, and the names of its files
+!   A  MA.MSG, the smallest source, compiled each way
+!   F  the larger sources: every statement, five facilities, 300 messages
+!   L  LINK: a message file, a program with messages, a pointer
+!   V  how VMS's own FORTRAN library carries its messages
+!   E  sources with one question each, most of them wrong
+!
+! The session shows the commands' messages and statuses. The files are
+! what the probe is for, and the run brings them back.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+SET FAILURE CONTINUE
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+END RECOVER
+
+! DO types a command and then shows the status that it left.
+!
+!   command   the command, without the Return
+!   TIMEOUT   seconds the command may take; 120 unless given
+!
+! Example:
+!   DO "MESSAGE MA"
+PROCEDURE DO command TIMEOUT=120
+    DCL "<$command>" TIMEOUT <$TIMEOUT>
+    DCL "ST"
+END PROCEDURE
+
+! COMPILE compiles a source with a listing and writes ANALYZE/OBJECT's
+! report of the object module.
+!
+!   name        the source, name.MSG
+!   output      the name of the object module, the listing, and the report
+!   qualifiers  MESSAGE's qualifiers, besides /LIST and /OBJECT
+!
+! Example:
+!   COMPILE MA MA_NS "/NOSYMBOLS"
+PROCEDURE COMPILE name output qualifiers
+    DO "MESSAGE<$qualifiers>/LIST=<$output>.LIS/OBJECT=<$output>.OBJ <$name>"
+    DO "ANALYZE/OBJECT/OUTPUT=<$output>.ANL <$output>.OBJ"
+END PROCEDURE
+
+! SHARE links object modules as a shareable image, with a full map, and
+! writes ANALYZE/IMAGE's report of it.
+!
+!   image     the image, image.EXE
+!   objects   the object modules, as LINK takes them
+!
+! Example:
+!   SHARE MAFILE "MA_NS.OBJ"
+PROCEDURE SHARE image objects
+    DO "LINK/SHAREABLE=<$image>.EXE/MAP=<$image>.MAP/FULL <$objects>"
+    DO "ANALYZE/IMAGE/OUTPUT=<$image>.ANL <$image>.EXE"
+END PROCEDURE
+
+! PROGRAM links object modules as an executable image, with a full map,
+! writes ANALYZE/IMAGE's report of it, and runs it. MN214 exits with
+! MSGA_ONE, so the run shows what DCL makes of that status.
+!
+!   image     the image, image.EXE
+!   objects   the object modules, as LINK takes them
+!
+! Example:
+!   PROGRAM MAMAIN "MN214.OBJ,MA.OBJ"
+PROCEDURE PROGRAM image objects
+    DO "LINK/EXECUTABLE=<$image>.EXE/MAP=<$image>.MAP/FULL <$objects>"
+    DO "ANALYZE/IMAGE/OUTPUT=<$image>.ANL <$image>.EXE"
+    DO "RUN <$image>"
+    DCL "WRITE SYS$OUTPUT F$MESSAGE(%X0BE9800A)"
+END PROCEDURE
+
+! SOURCE is a case of one E source: MSG214.COM compiles it.
+!
+!   number  the source's number: E<number>.MSG
+!   title   what the source asks
+!
+! Example:
+!   SOURCE 01 "a facility name of 10 characters"
+PROCEDURE SOURCE number title
+    CASE E<$number> "<$title>"
+        DCL "@MSG214 E <$number>" TIMEOUT 180
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@MSG214"
+    DCL "DIRECTORY/COLUMNS=1 SYS$SYSTEM:MESSAGE.EXE"
+    DCL "DIRECTORY/COLUMNS=1 SYS$MESSAGE:*.EXE"
+END CASE
+
+! The command.
+
+CASE C01 "MESSAGE with no qualifier: the files that it writes"
+    DO "MESSAGE MA"
+    DCL "DIRECTORY/COLUMNS=1 MA.*"
+END CASE
+
+CASE C02 "/LIST with no file"
+    DO "MESSAGE/LIST MA"
+    DCL "DIRECTORY/COLUMNS=1 MA.*"
+    DCL "DELETE MA.OBJ;*,MA.LIS;*"
+END CASE
+
+CASE C03 "/NOOBJECT, and /LIST with a file"
+    DO "MESSAGE/NOOBJECT/LIST=C03.LIS MA"
+    DCL "DIRECTORY/COLUMNS=1 C03.*,MA.OBJ"
+END CASE
+
+CASE C04 "/OBJECT with a file, and no listing"
+    DO "MESSAGE/OBJECT=C04.OBJ MA"
+    DCL "DIRECTORY/COLUMNS=1 C04.*,MA.LIS"
+END CASE
+
+CASE C05 "/FILE_NAME with /TEXT, which the manual forbids"
+    DO "MESSAGE/FILE_NAME=MAFILE/TEXT/OBJECT=C05.OBJ MA"
+    DCL "DIRECTORY/COLUMNS=1 C05.*"
+END CASE
+
+CASE C06 "a source that is not there"
+    DO "MESSAGE/OBJECT=C06.OBJ NOSUCH"
+    DCL "DIRECTORY/COLUMNS=1 C06.*"
+END CASE
+
+CASE C07 "two sources joined by a plus sign"
+    COMPILE "MA+MG" C07 ""
+END CASE
+
+CASE C08 "two sources separated by a comma, the one with no title first"
+    COMPILE "MG,MA" C08 ""
+END CASE
+
+CASE C09 "/NOSYMBOLS with /NOTEXT"
+    COMPILE MA C09 "/NOSYMBOLS/NOTEXT"
+END CASE
+
+CASE C10 "/VAX on a VAX"
+    DO "MESSAGE/VAX/OBJECT=C10.OBJ MA"
+    DCL "DIRECTORY/COLUMNS=1 C10.*"
+END CASE
+
+CASE C11 "a source with no title: the module's name"
+    COMPILE MG C11 ""
+END CASE
+
+CASE C12 "the file type given"
+    DO "MESSAGE/OBJECT=C12.OBJ MA.MSG"
+    DCL "DIRECTORY/COLUMNS=1 C12.*"
+END CASE
+
+! MA.MSG, each way.
+
+CASE A01 "the default: text and symbols"
+    COMPILE MA MA ""
+END CASE
+
+CASE A02 "/NOSYMBOLS"
+    COMPILE MA MA_NS "/NOSYMBOLS"
+END CASE
+
+CASE A03 "/NOTEXT"
+    COMPILE MA MA_NT "/NOTEXT"
+END CASE
+
+CASE A04 "/FILE_NAME with a device and directory: a pointer"
+    COMPILE MA MA_FN "/FILE_NAME=PROBE_DIR:MAFILE"
+END CASE
+
+CASE A05 "/FILE_NAME with a name only, for a file that SYS$MESSAGE lacks"
+    COMPILE MA MA_FS "/FILE_NAME=MSG214NF"
+END CASE
+
+! The larger sources.
+
+CASE F01 "every statement and qualifier"
+    COMPILE MF MF ""
+END CASE
+
+CASE F02 "five facilities, /SYSTEM, and /SHARED"
+    COMPILE MT MT ""
+END CASE
+
+CASE F03 "300 messages"
+    COMPILE ML ML ""
+END CASE
+
+! LINK.
+
+CASE L01 "a message file: the object module with no symbols, linked alone"
+    SHARE MAFILE "MA_NS.OBJ"
+END CASE
+
+CASE L02 "a message file from the object module that has symbols"
+    SHARE MAFILS "MA.OBJ"
+END CASE
+
+CASE L03 "a program linked with its messages"
+    DO "MACRO/OBJECT=MN214.OBJ MN214.MAR"
+    PROGRAM MAMAIN "MN214.OBJ,MA.OBJ"
+END CASE
+
+CASE L04 "a program linked with a pointer to the message file"
+    PROGRAM MAPTR "MN214.OBJ,MA_FN.OBJ"
+END CASE
+
+CASE L05 "a program linked with a pointer to a file that is not there"
+    PROGRAM MAPTS "MN214.OBJ,MA_FS.OBJ"
+END CASE
+
+CASE L06 "a program linked with the /NOTEXT object module"
+    PROGRAM MANT "MN214.OBJ,MA_NT.OBJ"
+END CASE
+
+CASE L07 "a program linked with three message modules"
+    PROGRAM MAMF "MN214.OBJ,MA.OBJ,MF.OBJ,MT.OBJ"
+END CASE
+
+CASE L08 "message files of the larger sources"
+    SHARE MFFILE "MF.OBJ"
+    SHARE MTFILE "MT.OBJ"
+    SHARE MLFILE "ML.OBJ"
+END CASE
+
+CASE L09 "one message file from three object modules"
+    SHARE MALL "MA.OBJ,MF.OBJ,MT.OBJ"
+END CASE
+
+CASE L10 "a message object module linked alone as a program"
+    DO "LINK/EXECUTABLE=MAONLY.EXE/MAP=MAONLY.MAP/FULL MA.OBJ"
+    DO "ANALYZE/IMAGE/OUTPUT=MAONLY.ANL MAONLY.EXE"
+    DO "RUN MAONLY"
+END CASE
+
+CASE L11 "the message module taken from an object library"
+    DO "LIBRARY/CREATE/OBJECT MSGLIB.OLB MA.OBJ"
+    DO "LIBRARY/LIST/NAMES MSGLIB.OLB"
+    PROGRAM MALIB "MN214.OBJ,MSGLIB.OLB/LIBRARY"
+END CASE
+
+! VMS's own FORTRAN library.
+
+CASE V01 "the image sections of FORRTL.EXE"
+    DO "ANALYZE/IMAGE/OUTPUT=FORRTL.ANL SYS$SHARE:FORRTL.EXE"
+END CASE
+
+! The sources with one question each.
+
+SOURCE 01 "a facility name of 10 characters"
+SOURCE 02 "a facility number of 0"
+SOURCE 03 "a facility number of 2048"
+SOURCE 04 "a message number of 4096"
+SOURCE 05 "a text of 255 bytes"
+SOURCE 06 "a text of 256 bytes"
+SOURCE 07 "a symbol of 31 characters"
+SOURCE 08 "a symbol of 32 characters"
+SOURCE 09 "a message with no severity"
+SOURCE 10 "a name defined twice"
+SOURCE 11 "a message before any facility"
+SOURCE 12 "a source with no .END"
+SOURCE 13 "names of 16, 15, 10, and 9 characters"
+SOURCE 14 "an /IDENTIFICATION of 10 characters"
+SOURCE 15 "an /FAO_COUNT of 256 and of 255"
+SOURCE 16 "a /USER_VALUE of 256 and of 255"
+SOURCE 17 "a text with no closing delimiter"
+SOURCE 18 "a directive that the language does not have"
+SOURCE 19 "a qualifier that a definition does not have"
+SOURCE 20 "two severity qualifiers on one definition"
+SOURCE 21 "an undefined symbol in an expression"
+SOURCE 22 "one message number used twice"
+SOURCE 23 "a facility with no number"
+SOURCE 24 "lowercase directives, names, and qualifiers"
+SOURCE 25 "delimiters inside the other kind of text"
+SOURCE 26 "a statement continued on a second line"
+SOURCE 27 "spaces in place of tabs"
+SOURCE 28 "FAO directives with no /FAO_COUNT"
+SOURCE 29 ".BASE set back onto numbers in use"
+SOURCE 30 "a source with no .TITLE and no .IDENT"
+SOURCE 31 "a message number of 4095, and the one after it"
+SOURCE 32 "a severity that the language does not have"
+SOURCE 33 "keywords shortened"
+SOURCE 34 "an empty text"
+SOURCE 35 "two .TITLE and two .IDENT directives"
+SOURCE 36 "a facility number that is an expression"
+SOURCE 37 "definitions and a facility after .END"
+SOURCE 38 "a source of comments only"
+SOURCE 39 "a facility name twice, and a facility number twice"
+SOURCE 40 "facility numbers 2047 and 1"
+
+CASE Z99 "the end: what was made"
+    DCL "DIRECTORY/SIZE/COLUMNS=1"
+    DCL "ST"
+END CASE
