@@ -456,6 +456,16 @@ func (env *Environment) CreateProcess(req CreateRequest) (*Environment, uint32) 
 		return nil, st
 	}
 
+	// A new job's timer queue entries are held to what its creator has
+	// left, not to its creator's limit: VMS 7.1 gave a batch job's
+	// detached process 39 of the account's 40, the job's DCL holding one,
+	// and a session's 28 of 30 while two wakeups that its RUN/DELAY
+	// commands had scheduled were pending (testdata/run174's T02 and
+	// D27). The other quotas showed the creator's limits.
+	if detached && !independent {
+		quotas[pqlTQELM] = min(quotas[pqlTQELM], env.remainingTimers())
+	}
+
 	// The process takes its slot (and, as a subprocess, its place in
 	// the job), then gets its memory; if that fails, it's taken out
 	// again.

@@ -306,8 +306,15 @@ func (d logicalDisplay) show(names, tables []string, full bool) (untranslated bo
 
 	searched = d.readable(searched)
 
+	// No name is every name: tables that hold none are NOTRAN too, as
+	// VMS 7.1's SHOW LOGICAL/JOB wrote of an empty job table
+	// (testdata/run174's L01).
 	if len(names) == 0 {
-		d.listLogicalTables(searched, "*", full)
+		if !d.listLogicalTables(searched, "*", full) && len(searched) > 0 {
+			d.out("%%SHOW-S-NOTRAN, no translation for logical name *\n")
+
+			return true, nil
+		}
 
 		return false, nil
 	}

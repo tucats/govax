@@ -311,7 +311,9 @@
 
    The names to display.  Without a name, every name in each table
    searched is listed under the name of the table.  A name with the * or
-   % wildcards lists the matching names in the same way.  Any other name
+   % wildcards lists the matching names in the same way.  If the tables
+   contain no matching name, SHOW LOGICAL displays %SHOW-S-NOTRAN after
+   the names of the tables.  Any other name
    is displayed from the first table that contains it, followed by the
    translation of each equivalence string that is itself a logical name,
    numbered by level:
@@ -325,7 +327,9 @@
 
    Also displays the access mode of each name, such as [super] or [exec],
    and the translation attributes of each equivalence string
-   ([concealed], [terminal]).
+   ([concealed], [terminal]).  The line for a job table ends with its
+   quota, [Quota=(left,quota)]: the bytes that remain for new names, and
+   the JTQUOTA value of the account.
 
 /GROUP
 
@@ -511,10 +515,12 @@
    and buffered I/O, the buffered I/O byte count, timer queue entries,
    open files, the paging file, subprocesses, the default page fault
    cluster, ASTs, enqueues, shared files, and the detached process and
-   job limits of the account.  A quota that govax records but does not
-   charge (the I/O limits, the byte count, timer queue entries, open
-   files) displays its whole limit.  The quotas come from the account
-   that the process logged in to (AUTHORIZE).
+   job limits of the account.  The quotas come from the account that
+   the process logged in to (AUTHORIZE).  Each amount is the limit minus
+   the resources that the process or its job holds at that moment, such
+   as pending timer requests, open files, and temporary mailboxes.  DCL
+   holds a few of them itself: one AST for each control key that SET
+   CONTROL enables, and 128 bytes of the byte count.
 
      $ SHOW PROCESS/QUOTAS
 
@@ -524,10 +530,10 @@
      Process Quotas:
       Account name: GOVAX
       CPU limit:                      Infinite  Direct I/O limit:        40
-      Buffered I/O byte count quota:     32768  Buffered I/O limit:      40
+      Buffered I/O byte count quota:     32640  Buffered I/O limit:      40
       Timer queue entry quota:              40  Open file quota:        300
       Paging file quota:                 32768  Subprocess quota:         2
-      Default page fault cluster:           32  AST quota:               40
+      Default page fault cluster:           32  AST quota:               39
       Enqueue quota:                       200  Shared file limit:        0
       Max detached processes:                0  Max active jobs:          0
 

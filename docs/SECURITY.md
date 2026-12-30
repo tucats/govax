@@ -307,7 +307,10 @@ MACRO-32 programs. The user can try the following:
 - **Fill shared resources.** These are disk space on a shared volume
   (use disk quotas), the login units (use `/MAXJOBS`), RAM disks
   (bounded in total by `vax.ramdisk.limit`), the page file (the page
-  file quota of each process), and the print queues.
+  file quota of each process), and the print queues. The process quotas
+  of each account bound the timers, pending I/O requests, ASTs,
+  temporary mailboxes, and open files that a job can hold at one time
+  (`/TQELM`, `/BIOLM`, `/DIOLM`, `/ASTLM`, `/BYTLM`, and `/FILLM`).
 - **Use another user's devices, or the system's.** Every device has a
   security profile, which comes from the template of its class, as on
   VMS. govax refuses an ordinary user the console terminal (`OPA0:`),

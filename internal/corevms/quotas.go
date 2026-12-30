@@ -30,6 +30,8 @@ import "github.com/tucats/govax/internal/vmsdef"
 //     Then, unless a detached process is being created by a creator
 //     with the DETACH privilege, each value is lowered to the creator's
 //     own, and a deductible quota's value is taken out of the creator's.
+//     A new job's TQELM is lowered to what its creator has left of its
+//     own (CreateProcess).
 //
 // govax has no SYSGEN: the defaults and minimums below are nominal
 // values in the range VMS systems use, unconfirmed (a VMS 7.3 system's
@@ -118,6 +120,9 @@ var quotasByCode = func() map[uint32]*quotaRule {
 // pqlCPULM is the CPU time limit's code, which has rules of its own
 // (cpuLimit).
 var pqlCPULM = vmsdef.Symbols["PQL$_CPULM"]
+
+// pqlTQELM is the timer queue entry quota's code (CreateProcess).
+var pqlTQELM = vmsdef.Symbols["PQL$_TQELM"]
 
 // pqlWSDEFAULT is the default working set's code (resolveQuotas).
 var pqlWSDEFAULT = vmsdef.Symbols["PQL$_WSDEFAULT"]

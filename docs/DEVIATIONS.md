@@ -104,20 +104,6 @@ close items in several entries.
   [Phase 150](#phase-150-operators-and-users-the-multiuser-program),
   [Phase 155](#phase-155-library-updates-among-processes), [Phase 159](#phase-159-what-the-image-of-a-go-command-and-installed-images),
   [Phase 191](#phase-191-containers-in-drives-the-operator-assisted-mount-and-device-protection).
-- **Process quotas charged.** ASTLM, TQELM, BYTLM, and FILLM are shown
-  and never charged, so no service returns the status for a quota that
-  is used up. Phase 212 is planned for it
-  (`planning/PHASE-212 - process quotas.md`). Entries, Phase 26's by
-  their services:
-  [`$ASCEFC`](#phase-26-ascefc-simplifications),
-  [`$GETJPI`](#phase-26-getjpi-simplifications),
-  [`$SETIMR`](#phase-26-setimrcantim-simplifications),
-  [hibernation](#phase-26-hibernation-simplifications),
-  [ASTs](#phase-26-ast-delivery-simplifications),
-  [terminal `$QIO`](#phase-26-terminal-qio-simplifications),
-  [mailboxes](#phase-26-mailbox-simplifications),
-  [`$GETDVI`](#phase-26-getdvi-simplifications); [Phase 95](#phase-95-accounts-beside-vms-71s),
-  [Phase 174](#phase-174-run-process).
 - **A debugger round.** The debugger's listed differences from VMS's,
   EXIT at the Ctrl/Y level of a debugged image, a Ctrl/Y during GO, the
   terminal modes that VMS's debugger sets at its start and its end, and
@@ -193,9 +179,12 @@ otherwise without a reason to.
 - An AST that can't be delivered is an access violation, where VMS's
   condition is SS$_ASTFLT: [Phase 209](#phase-209-an-error-in-the-search-for-a-condition-handler).
 - An image starts with one call frame above its own where VMS shows
-  two, a traced image that exits receives two trace traps where VMS
-  delivers seven, and JPI$_ASTCNT at the DCL prompt is 50 where VMS
-  shows 48: [Phase 210](#phase-210-dcl-in-supervisor-mode-choices-without-a-probe).
+  two, and a traced image that exits receives two trace traps where
+  VMS delivers seven: [Phase 210](#phase-210-dcl-in-supervisor-mode-choices-without-a-probe).
+- A process in RWAST takes ASTs and can be deleted, where VMS's can't;
+  a waiting SPAWN and DCL's read of its terminal hold no bytes of
+  BYTLM; a Go utility's files aren't counted against FILLM:
+  [Phase 212](#phase-212-process-quotas-what-differs-from-vms).
 - An outstanding operator request is not repeated every five minutes:
   [Phase 150](#phase-150-operators-and-users-the-multiuser-program).
 
@@ -210,8 +199,6 @@ otherwise without a reason to.
 
 - DEFINE's `/TRANSLATION_ATTRIBUTES` applies to every equivalence
   string, where VMS's is positional: [Phase 25](#phase-25-smaller-dclrms-simplifications).
-- SHOW LOGICAL/FULL's header does not show a job table's quota:
-  [Phase 184](#phase-184-show-logicalfulls-headers-and-fit184-at-a-web-terminal).
 
 **Files and volumes**
 
@@ -398,6 +385,80 @@ Services Reference Manual. These entries record where govax's version is
 knowingly simpler than real VMS, plus the one existing service whose behavior
 changed as a result.
 
+### [Phase 212] Process quotas: what differs from VMS
+
+- **Where**: `internal/corevms` (`quotause.go`, `quotacharge.go`,
+  `quotastanding.go`, `batch.go`); `internal/lnm/quota.go`;
+  `internal/dclcmd/showquotas.go`. The probe is `testdata/quo212`, and
+  `TestQuo212Oracle` in `internal/multitest` holds govax to its capture.
+  Section 7.23 of `VAX-VMS-INTERNALS.md` describes the design.
+- **What**: govax charges ASTLM, BIOLM, DIOLM, BYTLM, FILLM, TQELM, and
+  JTQUOTA, and enforces the CPU limit for every process. Each count is
+  derived from the resources that are outstanding, and no counter is
+  kept. In the 28 cases of the probe, a program meets each limit at the
+  same request as on VMS 7.1, except in the four cases that the oracle
+  lists. The known differences are the following:
+  - **A process in a resource wait** for its I/O limit (RWAST) or for
+    bytes of its job (RWQUO) receives ASTs, and Ctrl/Y, `$FORCEX`, and
+    STOP end the wait. On VMS, a process in RWAST receives no AST and
+    can't be deleted (case RW of the probe, which left a subprocess
+    stuck on VMS until the system was restarted).
+  - **A request that completes during the service call** is checked
+    against its limit but never holds a charge. Most govax I/O requests
+    complete during the call, so a program that issues many `$QIO`
+    requests without waiting sees more of its quota left than on VMS.
+  - **An out-of-band AST** on a terminal (`IO$M_OUTBAND`) is accepted,
+    not kept, and not charged. VMS charges one AST (case TT).
+  - **A waiting SPAWN** holds none of the byte limit. On VMS, the job
+    showed 256 bytes less of its byte limit while a SPAWN waited (case
+    D5), which is the size of a small mailbox.
+  - **The DCL read of its terminal** holds none of the byte count. On
+    VMS, the byte count of a job was 384 bytes under its byte limit
+    while its first process was at the DCL prompt (case D6).
+  - **The files of a utility that is Go code**, such as COPY or
+    DIRECTORY, are not counted against FILLM, and neither are host files
+    that a program opens through HFSRTL.
+  - **A process at its CPU limit** is deleted with `SS$_EXCPUTIM`. VMS
+    exits the image in each access mode by an AST, so exit handlers run
+    first. Process 1 of single-user govax has no CPU limit.
+  - **The amounts that DCL holds** are fixed numbers from the captures:
+    one AST for each enabled control key at a terminal, one AST and one
+    timer queue entry in a process that has no terminal (a batch job, or
+    LOGINOUT in a detached process or a RUN subprocess), and 128 bytes
+    while no user image runs. Only the first has a known cause.
+  - **A subprocess that RUN creates** holds none of the byte limit. On
+    VMS, the byte limit of the job was 64 bytes lower while such a
+    subprocess existed (cases R03, Q04, L05, and T04P of the Phase 174
+    probe). The cause is not known.
+
+  The following choices are unconfirmed, because no manual or probe
+  case settles them:
+  - The name of the wait for bytes, RWQUO.
+  - The bytes that a terminal read holds. govax charges the length of
+    the read (P2).
+  - `SS$_EXQUOTA` from `$ENQ` when no AST is left, and whether an armed
+    blocking AST counts against ASTLM.
+  - `SS$_EXBYTLM` in `FAB$L_STV` when an `$OPEN` finds fewer than 192
+    bytes left, and `SS$_EXQUOTA` in the IOSB of an `IO$_ACCESS` at
+    FILLM.
+  - The messages of the `@` and RUN commands at FILLM.
+  - Which of the Ctrl/C and Ctrl/Y enables a `$CANCEL` keeps charged.
+  - The CPU limit of an account at login. The probe had no account with
+    one.
+  - The rule for the timer queue entries of a detached process whose
+    creator lacks the DETACH privilege. govax limits them to the entries
+    that the creator has left, which fits the two cases of the Phase 174
+    probe (39 of 40, and 28 of 30). The other quotas of those processes
+    showed the limits of the creator.
+  - The size of a logical name against JTQUOTA. The estimate of govax
+    (24 bytes, the name, and 5 bytes plus the text of each equivalence
+    string, rounded up to 16) fits the job tables of three captures, and
+    does not fit the table of the Phase 57 probe (3,792 of 4,096 left).
+  - Why the process QLOW of the Phase 174 probe, with FILLM 2, could not
+    write its report on VMS. On govax it can.
+- **Status**: open (the known differences); the rest is kept until a
+  probe shows otherwise.
+
 ### [Phase 26] Mailbox simplifications
 
 - **Where**: `internal/corevms/mailbox.go`, `internal/corevms/mbxdriver.go`,
@@ -419,6 +480,7 @@ changed as a result.
     `JPI$_STATE`.
   - No `BYTLM` quota (`SS$_EXBYTLM`), shared-memory mailboxes, or
     termination mailboxes.
+    *(Resolved in Phase 212: a temporary mailbox uses its buffer quota plus 208 bytes, rounded up to 64, of the BYTLM of its job, and `$CREMBX` returns SS$_EXBYTLM past the limit. These are the amounts of VMS 7.1.)*
     *(Termination mailboxes resolved in Phase 45: `$CREPRC`'s `mbxunt`,
     corevms's `TestTerminationMessage_fields`.)*
   - `$DASSGN` and `$CANCEL` end pending requests with `SS$_CANCEL`;
@@ -497,7 +559,7 @@ changed as a result.
 ### [Phase 26] `$ASCEFC` simplifications
 
 - **Where**: `internal/corevms/eventflags.go`'s `serviceSysAscefc`.
-- **What**: no `TQELM` quota (`SS$_EXQUOTA`), no multiport shared memory
+- **What**: no `TQELM` quota (`SS$_EXQUOTA`) *(Resolved in Phase 212: a temporary cluster uses a timer queue entry of the job that creates it, as on VMS 7.1)*, no multiport shared memory
   (`SS$_EXPORTQUOTA`, `SS$_INTERLOCK`, `SS$_NOSHMBLOCK`,
   `SS$_SHMNOTCNCT`). Cluster names are compared case-sensitively as
   given. (`PRMCEB` was always held until subtask 38 gave the process
@@ -520,6 +582,7 @@ changed as a result.
     *(Resolved in Phase 44: the state is the scheduler's (`schedulingState`),
     and the priorities are the process's own.)*
   - The AST quota (`JPI$_ASTLM`/`ASTCNT`) is reported but not enforced.
+    *(Resolved in Phase 212: every service that requests an AST checks the limit, and `JPI$_ASTCNT` is the limit minus the ASTs that are outstanding. `$GETJPI` with an `astadr` returns SS$_EXASTLM when none is left, as on VMS 7.1.)*
   - (`astadr` is delivered as an AST since subtask 16.)
   - The wildcard context stored at `pidadr` is govax's own value.
   - `SS$_NOPRIV`/`SS$_SUSPENDED` can't happen, since there is one process.
@@ -553,6 +616,7 @@ changed as a result.
 - **What**:
   - The CPU-time flag is treated as elapsed time.
   - There is no `TQELM` quota.
+    *(Resolved in Phase 212: `$SETIMR` and `$SCHDWK` each use a timer queue entry of the job, and return SS$_EXQUOTA past TQELM.)*
   - (Resolved in subtasks 15-16: `astadr` is now delivered as an AST, and
     timers expire before every instruction rather than only at the next
     event-flag service.)
@@ -603,6 +667,7 @@ changed as a result.
     `TestCross_schdwkAndCanwak`, and `TestCross_privileges`, which holds
     SS$_NOPRIV without WORLD.)*
   - No `ASTLM` quota (`SS$_EXQUOTA`) or `SS$_INSFMEM`.
+    *(Resolved in Phase 212: a scheduled wakeup holds one AST of the requester and one timer queue entry of its job, as on VMS 7.1.)*
   - `$HIBER` waits by re-executing its `XFC`, like the event-flag waits.
     There's no `HIB` process state.
     *(The state resolved in Phase 44: `TestWaits_hibernate`.)*
@@ -625,6 +690,7 @@ changed as a result.
     stub in S0 as VMS's AST return point is, which jumps to that entry,
     so a traceback dump shows a system-space PC for the AST frame.)
   - No `ASTLM` quota (`SS$_EXQUOTA`) or `SS$_INSFMEM`.
+    *(Resolved in Phase 212: `$DCLAST` returns SS$_EXQUOTA past ASTLM, and a queued AST is charged until it is delivered.)*
 - **Status**: open, by design.
 
 ### [Phase 26] Exit handler simplifications
@@ -671,6 +737,7 @@ changed as a result.
   - `SYI$_VERSION` reports `V7.3`, the release of the VMS definitions
     govax is built from, though the services follow the VMS 5.0 manual.
   - No `ASTLM` quota (`SS$_EXASTLM`).
+    *(Resolved in Phase 212: checked when the call has an `astadr`.)*
 - **Status**: open, by design.
 
 ### [Phase 26] `$FAO`/`$FAOL` simplifications
@@ -760,6 +827,7 @@ changed as a result.
     items, `NEXTDEVNAM`, and `TRACKS` are still SS$_BADPARAM.)*
   - No secondary devices: `DVI$M_SECONDARY` is ignored.
   - No `ASTLM` quota (`SS$_EXASTLM`).
+    *(Resolved in Phase 212: checked when the call has an `astadr`.)*
 - **Status**: open, by design.
 
 ### [Phase 26] Process-control simplifications
@@ -816,8 +884,8 @@ changed as a result.
   could notice:
   - **Logical name tables**: a job table is owned by the job's UIC, `(S:RWCD,O:RWCD,G,W)`; a process-private table
     isn't checked; a search list's `$TRNLNM` passes over a table it may not read, NOPRIV only if no other has the
-    name; a name's size against a table's quota is govax's model (32 bytes, the name, 8 and the text per string,
-    rounded to 16); CREATE/NAME_TABLE's `/PROTECTION` gives a category not named no access, and without it the mask
+    name; a name's size against a table's quota is govax's model (24 bytes, the name, 5 and the text per string,
+    rounded to 16, which Phase 212 fitted to the job tables of the VMS 7.1 captures); CREATE/NAME_TABLE's `/PROTECTION` gives a category not named no access, and without it the mask
     is 0.
   - **The terminal**: govax keeps one set of characteristics, so SET TERMINAL/PERMANENT changes the current ones too,
     and a refused one changes nothing; a device that isn't a terminal is NOTSET with SS$_IVDEVNAM. *(The second set
@@ -969,6 +1037,9 @@ changed as a result.
     JPI$_ASTCNT is 50 of the limit of 50, and VMS shows 48. The VMS DCL has 2 ASTs
     outstanding while it reads commands, and the probe does not show which they are, or
     what a process with no terminal shows.
+    *(Resolved in Phase 212: the 2 ASTs are the Ctrl/T and Ctrl/Y enables of the SYSTEM
+    account, and govax charges one AST for each control key that is enabled. A session
+    with Ctrl/Y alone shows 49.)*
   - **A condition that no handler handles in kernel mode** deletes the process. On VMS,
     that condition is a fatal bugcheck, which stops the system. For executive mode, VMS
     and govax both delete the process. govax first reports the condition at the
@@ -1490,6 +1561,8 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
     parity.
   - No `BIOLM`/`DIOLM`/`BYTLM`/`ASTLM` quotas (`SS$_EXQUOTA`),
     `SS$_INSFMEM`, `SS$_DEVOFFLINE`, or network functions.
+    *(Resolved in Phase 212: the quotas. A pending request holds one of BIOLM, a read holds its bytes of BYTLM, and its AST holds one of ASTLM. Past a limit, the process waits in RWAST or RWQUO, or receives SS$_EXQUOTA when resource wait mode is off.)*
+
 - **Status**: open, by design.
 
 ### [Phase 26] CTRL/C and CTRL/Y AST simplifications
@@ -1509,6 +1582,7 @@ nothing is changed until a program needs it. `TestLink82Oracle` lists the case.
   - The requests belong to the process's channels, not to a terminal
     device: every terminal is the console.
   - No `ASTLM` quota.
+    *(Resolved in Phase 212: an enabled Ctrl/C or Ctrl/Y AST holds one of ASTLM until it is delivered or canceled, as on VMS 7.1.)*
 - **Status**: open, by design.
 
 
@@ -1534,6 +1608,7 @@ against real VMS.
   - **A job table's quota**: VMS 7.1's header ended `[Quota=(3904,4096)]` (its quota left,
     and its quota); govax keeps no quota on a job table, so writes none (Phase 57's
     finding).
+    *(Resolved in Phase 212: the job table has the JTQUOTA of its job as its quota, and the header shows the amount that is left.)*
   - **The replay's break-in sources and LGI_BRK_LIM**: the probe's logins were at VMS's
     console, a terminal source (`_OPA0:F184`, `_OPA0:`), where six usernames with no
     account made an intruder that VMS went on taking logins from. govax's are a web
@@ -1541,7 +1616,7 @@ against real VMS.
     address is refused every login (by design, as VMS refuses a network source's); the
     replay deletes the address's records and runs at LGI_BRK_LIM 6 so the operator's next
     login isn't refused, and I01's and I03's INTRUDER lines are SUSPECT ones.
-- **Status**: open (the job table's quota).
+- **Status**: kept (the replay's sources).
 
 ### [Phase 25] No job or cluster tables, no quotas or table protection
 
@@ -1556,7 +1631,8 @@ against real VMS.
   subtask 5 gave tables owners and protection, checked before the privileges.
   A table's quota is charged as VMS 7.1 charged it (`lnm/quota.go`). Left: a
   cluster table, which govax has no cluster for; a job table's own quota in
-  SHOW LOGICAL/FULL's header, which is the Phase 184 entry's. The table that
+  SHOW LOGICAL/FULL's header, which is the Phase 184 entry's (resolved in
+  Phase 212). The table that
   MOUNT's `DISK$label` goes in is VMS 7.1's for each kind of mount (the system
   table, the group's, the job's), held by multitest's `TestDcl211Oracle` over
   `testdata/dcl211`'s V01 to V12 (Phase 211, subtask 15).)*
@@ -4373,12 +4449,14 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     (LOGINOUT's 512 less), perhaps the byte count charged for the image's own
     channels or buffers. The cause is unknown, so govax doesn't copy the
     number.
+    *(Resolved in Phase 212: an open file uses 192 bytes of the limit and DCL uses 128, which explains both numbers: two files, and two files with DCL.)*
   - **FILLM and BYTLM aren't charged for open files**, so a process RUN gives
     PQL_M's minimums (`QLOW`, D28 and T03) opens its report file and writes it;
     VMS's couldn't, and wrote nothing. SHOW PROCESS/QUOTAS shows the whole limit
     of each quota govax doesn't charge (the byte count, timer queue entries,
     open files), where VMS shows what remains (L01's TQ 7 of 8, open files 14 of
     16).
+    *(Resolved in Phase 212: each quota is charged, and the counts of a detached LOGINOUT match VMS, 7 of 8 and 14 of 16. QLOW still differs: with FILLM 2, the govax DETINFO has its image file and its report file open and writes the report. The cause of the VMS failure is not known.)*
   - **The login's working set**: VMS 7.1's login gave TESTER PQL_M's working-set
     minimums (WSQUOTA 1024, WSEXTENT 16400, WSDEFAULT 512) where its account had
     less (512, 1024, 256), as `$CREPRC` raises a quota below PQL_M; govax's login
@@ -4522,7 +4600,7 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     only the bits named, messages and statuses no case showed, the brief line's categories).
   - **SHOW PROCESS/RIGHTS and /QUOTAS** (`internal/dclcmd/showquotas.go`, `privileges.go`): no "System rights"
     section (govax has no `SYS$NODE_` identifier); the quotas govax doesn't charge (BYTLM, FILLM, TQELM, BIOLM,
-    DIOLM) show their limits where VMS shows what is left. Unconfirmed: the order and sharing of sections when the
+    DIOLM) show their limits where VMS shows what is left *(Resolved in Phase 212: each one shows the amount that is left)*. Unconfirmed: the order and sharing of sections when the
     qualifiers are combined, a nonzero CPU limit's form, and no rights section for a process holding none.
 - **Status**: kept until a probe shows otherwise.
 
@@ -4808,7 +4886,8 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     VMS's did); RAB$V_NODLCKWT and NODLCKBLK ignored.
   - **Locks:** an ASTLM shortage on `$ENQ` being SS$_EXQUOTA (not
     SS$_EXASTLM), an armed blocking AST not counting against ASTLM, and
-    only the lock services enforcing ASTLM; the deadlock victim being
+    only the lock services enforcing ASTLM *(resolved in Phase 212: every
+    service that requests an AST checks the limit)*; the deadlock victim being
     the request the search started from (every govax process's deadlock
     priority is 0); no deadlock search with the scheduler off;
     DEADLOCK_WAIT fixed at 10 seconds.
@@ -5064,6 +5143,7 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     for the file, where VMS's job has only the executive-mode one.
   - **The CPU limit is enforced for batch jobs only** (`checkCPULimit`, SS$_EXCPUTIM); other processes' CPULM is
     recorded and reported, not enforced, as before.
+    *(Resolved in Phase 212: every process except process 1 is ended at its limit, and a login uses the `/CPUTIME` value of the account.)*
   - **The working-set qualifiers** (the queue's and the job's) are kept and shown but not applied to the process:
     the probe's smaller queue values didn't lower the account's (unconfirmed which wins).
   - **SYNCHRONIZE of a job that has ended**: on the VAX a job is gone a moment after it ends, and a SYNCHRONIZE

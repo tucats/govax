@@ -410,11 +410,19 @@ and done 2026-12-29; its doc is
 stand" the list of what is unconfirmed still.
 Phase 212 (process quotas charged: ASTLM, TQELM, BIOLM, DIOLM, BYTLM,
 and FILLM charged and refused where a service uses the resource, the
-counts derived from what is outstanding, `$QIO`'s resource wait, CPULM
-for every process, JTQUOTA, `$GETJPI`'s count items and SHOW
-PROCESS/QUOTAS showing what is left, the probe `testdata/quo212`) was
-planned 2026-12-29 and waits for the author's review; its doc is
-`docs/planning/PHASE-212 - process quotas.md`.
+counts derived from what is outstanding, `corevms/quotause.go`, one
+check a quota and the registry `quotaCharges`, `corevms/quotacharge.go`;
+`$QIO`'s resource wait; what DCL holds, `corevms/quotastanding.go`; CPULM
+for every process, JTQUOTA; `$GETJPI`'s count items and SHOW
+PROCESS/QUOTAS showing what is left; held to the probe
+`testdata/quo212` by multitest's `TestQuo212Oracle`;
+`TestQuotaRandom212`) was planned and done 2026-12-29, but for the
+author's hands-on check; its doc is
+`docs/planning/PHASE-212 - process quotas.md`, its "Where things
+stand" the follow-up list, and VAX-VMS-INTERNALS.md's section 7.23 has
+the design and the differences from VMS. A service that takes a
+resource a quota limits asks the quota's check and is listed in
+`quotaCharges` (`TestQuotaChargesRegistry`); nothing keeps a count.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,
 a debugger round, origin marks,

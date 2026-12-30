@@ -144,6 +144,16 @@ var run174Pooled = []string{
 	"LNM SYS$LOGIN", "LNM SYS$LOGIN_DEVICE", "LNM SYS$SCRATCH",
 }
 
+// run174D27Masks are the masks for a detached process that is held to
+// its creator's quotas: the pooled ones but the timer queue entries,
+// which are what the creator had left, not an account's value.
+func run174D27Masks() map[string]string {
+	m := run174Masks(run174Pooled...)
+	delete(m, "JPI TQLM")
+
+	return m
+}
+
 // run174Masks is run174Unlike with keys more.
 func run174Masks(keys ...string) map[string]string {
 	m := map[string]string{}

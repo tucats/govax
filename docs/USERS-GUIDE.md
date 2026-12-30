@@ -8792,9 +8792,8 @@ stopped`). In a multiuser govax, a user's detached processes go on
 after the user logs out, until they end or the system shuts down.
 
 `docs/DEVIATIONS.md` lists where RUN (Process) differs from VMS 7.1:
-`/DUMP` writes no dump, `/ON` knows no node (as on a VMS system without
-a cluster), and `F$GETJPI`'s `BYTLM` in the new process is the quota as
-given.
+`/DUMP` writes no dump, and `/ON` knows no node (as on a VMS system
+without a cluster).
 
 #### Starting a server at boot
 
@@ -9269,8 +9268,9 @@ VMS:
   A new session has Ctrl/Y enabled, so the AST quota is one less than
   the `ASTLM` value of the account. After `SET CONTROL=T`, it is two
   less.
-- In a batch job, and in a detached process that runs LOGINOUT, DCL
-  uses one AST and one timer queue entry.
+- In a process that has no terminal, DCL uses one AST and one timer
+  queue entry. Such a process is a batch job, or LOGINOUT in a detached
+  process or in a subprocess that the RUN command creates.
 - DCL uses 128 bytes of the buffered I/O byte count quota, except while
   the process runs a program of your own.
 

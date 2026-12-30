@@ -362,7 +362,9 @@
 
       /QUEUE_LIMIT=quota
 
-   The timer queue entry quota (TQELM) of a detached process.
+   The timer queue entry quota (TQELM) of a detached process.  Without
+   the DETACH privilege, the process receives no more entries than its
+   creator has left.
 
 /RESOURCE_WAIT
 

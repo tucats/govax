@@ -301,7 +301,7 @@ func init() {
 		"S00#3")
 	run174Differ(d, "the run's: VMS's SYSTEM held NET$MANAGE and its node's SYS$NODE_ identifier (govax has no system rights)",
 		"S00#7")
-	run174Differ(d, "the run's: the VAX's SYSTEM account's quotas, and what its process had used of them (govax's SHOW PROCESS/QUOTAS shows the limits, DEVIATIONS.md)",
+	run174Differ(d, "the run's: the VAX's SYSTEM account's BYTLM (32768), its session's Ctrl/T (an AST), its page fault cluster, and the paging file quota that VMS's SHOW, an image, had used",
 		"S00#9")
 	run174Differ(d, "govax's: there is no SYSGEN, so MCR SYSGEN is ACTIMAGE and SHOW/PQL and EXIT are DCL's",
 		"S00#13 S00#14 S00#15")
@@ -318,13 +318,16 @@ func init() {
 
 	// govax's own (DEVIATIONS.md's Phase 174 entry), and the run's
 	// homes. Each DETINFO report: JPI$_PRI, which VMS's I/O boost had
-	// raised a step while DETINFO ran, and JPI$_BYTLM, VMS's the quota
-	// less 384 (LOGINOUT's less 512).
-	run174Differ(d, "JPI$_PRI (VMS's boosted a step by its I/O) and JPI$_BYTLM (VMS's 384 under the quota)",
+	// raised a step while DETINFO ran. JPI$_BYTLM is VMS's, the quota
+	// less 384 (LOGINOUT's less 512), since Phase 212 charged a job's
+	// open files and its DCL; a job with a RUN subprocess showed 64
+	// bytes fewer on VMS, for a reason that isn't known (DEVIATIONS.md's
+	// Phase 212 entry).
+	run174Differ(d, "JPI$_PRI (VMS's boosted a step by its I/O)",
 		"R01#4 R02#4 R05#11 P01#10 P01#12 P01#14 P02#7 P02#9 P03#7 P03#9 P04#10 P04#12 P04#14 P05#7 Q01#4")
-	run174Differ(d, "a subprocess's report: JPI$_PRI and the creator's remaining BYTLM, and SYS$LOGIN, the replay's SYSTEM's home (DUA1:[SYSTEM]) where the VAX's was SYS$SYSROOT:[SYSMGR]",
+	run174Differ(d, "a subprocess's report: JPI$_PRI, the job's BYTLM (the VAX's SYSTEM's 32768, and 64 bytes that a RUN subprocess took on VMS), and SYS$LOGIN, the replay's SYSTEM's home (DUA1:[SYSTEM]) where the VAX's was SYS$SYSROOT:[SYSMGR]",
 		"R03#4 R04#4 Q04#9 Q04#11")
-	run174Differ(d, "JPI$_PRI, and the creator's BYTLM and TQLM, of which VMS's SYSTEM had used some",
+	run174Differ(d, "JPI$_PRI, and the creator's BYTLM, the VAX's SYSTEM's 32768 (TQLM is VMS's, the 28 that the creator had left)",
 		"Q02#8")
 	run174Differ(d, "QLOW: at PQL_M's minimums VMS's process wrote no report, for a reason the probe doesn't show; govax's has room in FILLM 2 and BYTLM 1024 for its image and its report (Phase 212), and its report is there",
 		"Q03#4 T01#5 T01#13")
@@ -334,17 +337,17 @@ func init() {
 		"Z99#10")
 	run174Differ(d, "SET MESSAGE: govax has none (DEVIATIONS.md's Phase 26 entry), so R08.COM's is IVKEYW and its RUNs' messages are whole",
 		"R10#1 R10#2")
-	run174Differ(d, "LOGINOUT's log: BYTLM (VMS's 512 under the quota), and SHOW PROCESS/QUOTAS's limits where VMS shows what remains",
+	run174Differ(d, "LOGINOUT's log: SHOW PROCESS/QUOTAS's page fault cluster and paging file quota (VMS's SHOW, an image, had used some), and $STATUS after it, VMS's %X10000001",
 		"L01#4 L04#4")
-	run174Differ(d, "as L01#4, with SYSTEM's home (R03#4) and $STATUS after SHOW PROCESS, VMS's %X10000001",
+	run174Differ(d, "as L01#4, with SYSTEM's home and the job's BYTLM (R03#4), and the byte count, VMS's 320 under its limit",
 		"L05#4")
-	run174Differ(d, "the batch job's log: the system rights and SHOW PROCESS/QUOTAS's limits (as S00#7 and S00#9)",
+	run174Differ(d, "the batch job's log: the system rights (S00#7), SHOW PROCESS/QUOTAS's page fault cluster and paging file quota (L01#4), and the procedure's lines before its SET VERIFY, which VMS's log doesn't have",
 		"T01#1")
 	// The working set agrees: a login raises an account's values to
 	// PQL_M's minimums, as VMS 7.1's did TESTER's (Sysgen.LoginQuotas).
-	run174Differ(d, "a report from TESTER's job: JPI$_PRI, BYTLM and TQLM (S00#9)",
+	run174Differ(d, "a report from TESTER's job: JPI$_PRI, and in the subprocess's the job's BYTLM (R03#4's 64 bytes)",
 		"T01#3 T01#7")
-	run174Differ(d, "T05's and T05N's LOGINOUT logs: PROT93 (T02#5), TESTER's home, BYTLM, SHOW PROCESS/QUOTAS's limits",
+	run174Differ(d, "T05's and T05N's LOGINOUT logs: PROT93 (T02#5), TESTER's home, SHOW PROCESS/QUOTAS's page fault cluster and paging file quota (L01#4)",
 		"T01#9 T01#11")
 
 	// The replay's timing: how many calls a timer has made when TYPE

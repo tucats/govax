@@ -28,11 +28,24 @@ func TestRun174Detached(t *testing.T) {
 		"/AST_LIMIT=900/IO_BUFFERED=900/IO_DIRECT=900/WORKING_SET=1000" +
 		"/MAXIMUM_WORKING_SET=5000/EXTENT=9000"
 
-	// VMS's BYTLM is the quota given less 384, for a reason not yet
-	// known (the phase doc's unconfirmed rules); govax's is the quota.
-	// QLOW (D28) isn't here: at PQL_M's minimums VMS's process couldn't
-	// make its report, where govax, which doesn't charge FILLM, can.
-	bytlm := run174Masks("JPI BYTLM")
+	// BYTLM is the quota given less 384 on both systems: DETINFO's image
+	// file and its report, 192 bytes each (Phase 212). QLOW (D28) isn't
+	// here: at PQL_M's minimums VMS's process couldn't make its report,
+	// for a reason the probe doesn't show, where govax's can.
+	unlike := run174Masks()
+
+	// Two wakeups scheduled, as the probe's SYSTEM had when D27 ran (its
+	// HOLD and SUBH): each holds a timer queue entry of this job's.
+	for _, name := range []string{"HOLD", "SUBH"} {
+		option := "/DETACHED"
+		if name == "SUBH" {
+			option = ""
+		}
+
+		if out := s.Run("RUN" + option + "/DELAY=0:30:00/PROCESS_NAME=" + name + " TICK"); !strings.HasPrefix(out, "%RUN-S-PROC_ID") {
+			t.Fatalf("RUN/DELAY %s:\n%s", name, out)
+		}
+	}
 
 	for _, c := range []struct {
 		command, name string
@@ -56,12 +69,14 @@ func TestRun174Detached(t *testing.T) {
 		{command: "RUN/PROCESS_NAME=D18/UIC=TESTER DETINFO", name: "D18"},
 		{command: "RUN/PROCESS_NAME=D19/UIC=[TESTER] DETINFO", name: "D19"},
 		{command: "RUN/DETACHED/PROCESS_NAME=D21/TRUSTED DETINFO", name: "D21"},
-		{command: "RUN/DETACHED/PROCESS_NAME=D26" + qbig + "/TIME_LIMIT=0:01:00 DETINFO", name: "D26", masks: bytlm},
+		{command: "RUN/DETACHED/PROCESS_NAME=D26" + qbig + "/TIME_LIMIT=0:01:00 DETINFO", name: "D26"},
 		{
 			command: "RUN/DETACHED/PROCESS_NAME=D27" + qbig + " DETINFO", name: "D27",
 			before: "SET PROCESS/PRIVILEGES=(NODETACH,NOCMKRNL)", after: "SET PROCESS/PRIVILEGES=(DETACH,CMKRNL)",
 			// Held to the creator's quotas, which aren't VMS's SYSTEM's.
-			masks: run174Masks(run174Pooled...),
+			// Its timer queue entries are what the creator has left, 28
+			// of 30 on both systems, with two wakeups scheduled.
+			masks: run174D27Masks(),
 		},
 	} {
 		if c.before != "" {
@@ -79,7 +94,7 @@ func TestRun174Detached(t *testing.T) {
 
 		masks := c.masks
 		if masks == nil {
-			masks = bytlm
+			masks = unlike
 		}
 
 		run174Report(t, s, c.name, masks)

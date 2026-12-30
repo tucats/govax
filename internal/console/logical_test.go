@@ -143,8 +143,11 @@ func TestShowLogical_tableListing(t *testing.T) {
 		"\n(LNM$PROCESS_TABLE)\n\n(LNM$JOB_80000100)\n\n(LNM$GROUP_000001)\n\n(LNM$SYSTEM_TABLE)\n\n"+
 			"  \"SYS$SYSDEVICE\" = \"DUA0:\"\n")
 
-	// /GROUP selects just the group table.
-	wantOutput(t, d, buf, "SHOW LOGICAL/GROUP", "\n(LNM$GROUP_000001)\n")
+	// /GROUP selects just the group table. A table with no names is
+	// NOTRAN for "*", as VMS 7.1's SHOW LOGICAL/JOB wrote of an empty job
+	// table (testdata/run174's L01).
+	wantOutput(t, d, buf, "SHOW LOGICAL/GROUP",
+		"\n(LNM$GROUP_000001)\n%SHOW-S-NOTRAN, no translation for logical name *\n")
 
 	// A wildcard that matches no name lists the headers, then NOTRAN, as
 	// VMS 7.1's SHOW LOGICAL/FULL SHUTDOWN$* did (testdata/fit184's S00),
@@ -422,7 +425,8 @@ func TestLogical_jobTable(t *testing.T) {
 		"  WORKAREA = \"DUA1:[WORK]\"  (LNM$JOB_80000100)\n")
 
 	mustDispatch(t, d, "DEASSIGN/JOB WORKAREA")
-	wantOutput(t, d, buf, "SHOW LOGICAL/JOB", "\n(LNM$JOB_80000100)\n")
+	wantOutput(t, d, buf, "SHOW LOGICAL/JOB",
+		"\n(LNM$JOB_80000100)\n%SHOW-S-NOTRAN, no translation for logical name *\n")
 }
 
 // TestShowLogical_fullTableHeader: with /FULL a table's header adds its

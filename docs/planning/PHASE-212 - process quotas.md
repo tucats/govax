@@ -4,7 +4,9 @@
 candidate phase "Process quotas charged" (found by Phase 211). The
 author answered the plan's questions the same day ("The author's
 answers" below): run from subtask to subtask, stop at the probe's run
-and the hands-on check.
+and the hands-on check. All eleven subtasks were done 2026-12-29; what
+is left is the author's hands-on check ("The author's hands-on check"
+below).
 
 ## Goal
 
@@ -339,7 +341,8 @@ extended.
     holds govax to the capture, its known differences listed and
     checked for stale entries (Phase 211's `probe211` pattern); sizes
     and standing charges set from it.
-11. **Close-out.** `docs/VAX-VMS-INTERNALS.md`: a section "Process
+11. **Close-out.** (done 2026-12-29, but for the author's hands-on
+    check) `docs/VAX-VMS-INTERNALS.md`: a section "Process
     quotas" in chapter 7 (each quota, where it is charged, the derived
     counts, the wait) with a table "Where govax differs from VMS";
     6.7 and 8's mailbox text pointing to it. DEVIATIONS.md: the open
@@ -801,8 +804,127 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     terminal read seen from its subprocess).
   - `TestWaitCommandHoldsATimerEntry` (corevms).
 
+- **Subtask 11 done: the close-out.**
+  - **VAX-VMS-INTERNALS.md**: section 7.23, "Process quotas" (a limit
+    and a count, the derived counts, a table of each quota with what
+    govax counts and the status at the limit, the one check a quota
+    and its registry, the resource wait, what DCL holds, the CPU limit
+    and the job table, where the counts appear, and the table "Where
+    govax differs from VMS"); "Differences from VMS" is 7.24 now, with
+    a bullet that points back. Stale text fixed: 8.3's "govax charges
+    none of the VMS I/O quotas" and its one case of a resource wait,
+    8.10's "No I/O quotas"; 6.7 and 7.9 point to 7.23.
+  - **DEVIATIONS.md**: the candidate phase's line and the job table
+    quota's line out of "Open items", a line in for the differences
+    that are left; eighteen old bullets marked resolved where they were
+    written (Phase 26's mailbox, `$ASCEFC`, `$GETJPI`, `$SETIMR`,
+    hibernation, AST, `$GETSYI`, `$GETDVI`, terminal `$QIO`, and
+    Ctrl/C entries; Phases 25, 49, 95, 98, 174, 184, and 210); a [Phase
+    212] entry, first in "System services", with the known differences
+    and the unconfirmed choices.
+  - **HELP**: SHOW PROCESS/QUOTAS (what each amount is, the example's
+    numbers), SHOW LOGICAL (the job table's quota, NOTRAN for tables
+    with no names), AUTHORIZE (what each quota limits), RUN's
+    `/QUEUE_LIMIT`, F$GETJPI's limit and count items. USERS-GUIDE.md's
+    list of what DCL uses, and a stale remark about a RUN process's
+    BYTLM taken out. PLAN.md's summary and CLAUDE.md.
+  - **Three small fixes, found reading the Phase 174 oracle's listed
+    differences against what is charged now** (`RUN174_DIFFS`):
+    - A detached process whose creator lacks DETACH gets no more timer
+      queue entries than its creator has *left*: VMS 7.1 gave 39 of a
+      batch job's 40 (its DCL's one) and 28 of a session's 30 (two
+      wakeups that RUN/DELAY had scheduled), where govax gave the
+      limits (`CreateProcess`). The other quotas showed the creator's
+      limits on VMS too. dclshell's `TestRun174Detached` holds D27's
+      28 with the two wakeups scheduled, and no longer masks BYTLM,
+      which is VMS's in every report since subtask 7 (the quota less
+      384: the image's file and the report's).
+    - A command interpreter in a process made with no terminal holds
+      the batch charge, an AST and a timer queue entry, in a
+      terminal's job too: LOGINOUT in a RUN subprocess of a session
+      showed 23 of 24 and the job 27 of 30 (run174's L05).
+      `cliCharge` asks `noTerminal` first; `TestStandingCharges`.
+    - SHOW LOGICAL with no name, of tables that hold no names, writes
+      `%SHOW-S-NOTRAN, no translation for logical name *` after the
+      headers, as VMS 7.1's SHOW LOGICAL/JOB did in a detached
+      LOGINOUT (run174's L01); not a quota, but it was in the same
+      piece. console's `TestShowLogical_tableListing` and `TestLogical_jobTable`.
+    The oracle's reasons for those pieces were rewritten for what
+    still differs: SYSTEM's BYTLM at the VAX, the page fault cluster,
+    the paging file quota that VMS's SHOW image had used, JPI$_PRI.
+  - **Found and not modelled**: a job with a RUN subprocess showed 64
+    bytes fewer of BYTLM on VMS, in four reports (R03, Q04, L05, T04P);
+    the cause isn't known, and a waiting SPAWN's 256 doesn't fit the
+    same rule. In DEVIATIONS.md's entry.
+
+## The author's hands-on check
+
+What the tests can't show is how it feels at a terminal. Each step has
+the answer that a scratch govax gave 2026-12-29 (SYSTEM's account, a
+new profile; an account's numbers differ by its limits).
+
+1. **A quiet process.** `SHOW PROCESS/QUOTAS`: the byte count is 128
+   under BYTLM (27264 of SYSTEM's 27392), the AST quota one under
+   ASTLM (49 of 50), timer queue entries and open files whole. `SET
+   CONTROL=T`, then `WRITE SYS$OUTPUT F$GETJPI("","ASTCNT")`: 48. `SET
+   NOCONTROL=T`: 49 again.
+2. **A file.** `OPEN/WRITE F1 SYS$LOGIN:X.TMP`, then `WRITE SYS$OUTPUT
+   F$GETJPI("","FILCNT"), " ", F$GETJPI("","BYTCNT"), " ",
+   F$GETJPI("","BYTLM")`: 299, and both byte values 192 lower (27072).
+   `CLOSE F1`: 300 and 27264.
+3. **The job table.** `SHOW LOGICAL/JOB/FULL`: the header ends
+   `[Quota=(3840,4096)]` (or near it, by the names a login defines).
+   `DEFINE/JOB` a name and look again: the first number is lower by 16
+   bytes or a few times that. A loop of DEFINE/JOB with long values
+   ends in `%SYSTEM-F-EXLNMQUOTA`.
+4. **A subprocess's WAIT.** `SPAWN/NOWAIT/OUTPUT=NL: WAIT 00:00:20`,
+   then `SHOW PROCESS/QUOTAS` at once: timer queue entries 29 of 30,
+   the subprocess quota one lower, the byte count another 128 lower.
+   After 20 seconds all three are back.
+5. **The probe program.** Copy `testdata/quo212/qu212.mar` and
+   `quo212.com` into a directory of a volume (`COPY "/host/path/qu212.mar"
+   []`), `@QUO212` there, and run cases with `QU`: `QU TM` (timers: TQ
+   and AST drop and come back line by line), `QU MB` (mailboxes: BYT
+   and LIM drop by 1216, 2240, and 1280), `QU LT` (30 timers, then
+   `0000001C`, SS$_EXQUOTA), `QU LM` (mailboxes until `00002A14`,
+   SS$_EXBYTLM), `QU LA` (ASTs to the limit). Each case's last line
+   shows every count back where it began.
+6. **The resource wait.** `SPAWN/NOWAIT/PROCESS=QU212W/OUTPUT=QU212W.LOG
+   QU RW`, `WAIT 00:00:02`, `SHOW SYSTEM`: QU212W is in state `RWAST`.
+   Ten seconds later `TYPE QU212W.LOG` shows its three lines (its own
+   timer AST ended the wait, which VMS's couldn't: the listed
+   difference), and the process is gone.
+7. **The CPU limit**, in a multiuser system: `MCR AUTHORIZE MODIFY
+   user/CPUTIME=0:00:10`, log in as that user over SSH or the web
+   terminal, `SHOW PROCESS/QUOTAS` (the CPU limit shown), and run a
+   loop (`$ L: GOTO L` in a procedure). After ten seconds of CPU time
+   the session ends. `MODIFY user/CPUTIME=0` afterwards.
+8. **Everyday work is unchanged**: compile, link, and run something
+   with files open (FCALC, EDIT/EDT, a BACKUP), a batch job (its log's
+   SHOW PROCESS/QUOTAS: one timer queue entry and one AST in use), a
+   SPAWN and ATTACH, MOUNT and DISMOUNT. Nothing should be refused for
+   a quota at an account's default limits; a `%SYSTEM-F-EXQUOTA` or a
+   process stuck in `RWAST` or `RWQUO` there is a bug to report.
+
 ## Where things stand
 
-Subtasks 1 to 10 of 11 done, and the probe run at VMS. Next: subtask
-11, the close-out. For it: HELP's texts (SHOW PROCESS, AUTHORIZE's
-/CPUTIME, SHOW LOGICAL).
+All eleven subtasks are done (2026-12-29), and the probe was run at
+VMS. Waiting: the author's hands-on check, above.
+
+Open after the phase, each in DEVIATIONS.md's Phase 212 entry:
+
+- **Known differences**: a process in RWAST or RWQUO takes ASTs and
+  can be deleted; a request that completes inside its service holds no
+  charge; the out-of-band AST (accepted, not kept); a waiting SPAWN's
+  256 bytes, DCL's terminal read's 384, a RUN subprocess's 64; a Go
+  utility's files and HFSRTL's host files uncounted; a process at its
+  CPU limit deleted without its exit handlers, and process 1 exempt.
+- **Unconfirmed**, for a probe some day: RWQUO's name; a terminal
+  read's bytes; `$ENQ`'s status with no AST left, and an armed
+  blocking AST; SS$_EXBYTLM in an `$OPEN`'s STV and IO$_ACCESS's
+  status at FILLM; `@`'s and RUN's messages at FILLM; which enables a
+  `$CANCEL` keeps; an account's CPU limit at login; a logical name's
+  size (lib57's 3792 doesn't fit); the rule for a detached process's
+  timer queue entries; why run174's QLOW couldn't write its report.
+- **The causes of what DCL holds** but the control keys' ASTs: the
+  batch charge's AST and timer, the 128 bytes.

@@ -97,6 +97,25 @@
    accept /ACCESS or /PRIMEDAYS.  It also does not accept
    /GENERATE_PASSWORD.
 
+   The quotas limit what the processes of the account can hold at one
+   time, and a system service returns an error status, or makes the
+   process wait, when a limit is reached:
+
+     /ASTLM    pending ASTs, and requests that deliver an AST
+     /BIOLM    pending I/O requests to terminals and mailboxes
+     /DIOLM    pending I/O requests to disks and tapes
+     /BYTLM    bytes for temporary mailboxes, open files, and pending
+               terminal reads
+     /FILLM    open files
+     /TQELM    timer requests and scheduled wakeups
+     /ENQLM    locks
+     /PRCLM    subprocesses
+     /JTQUOTA  bytes of logical names in the job table
+     /CPUTIME  CPU time (0, the default, is no limit); a process that
+               reaches its limit is deleted
+
+   SHOW PROCESS/QUOTAS displays the amount that remains of each one.
+
 2 Accounts
 
    To log in to an account at the console, use the govax --user option

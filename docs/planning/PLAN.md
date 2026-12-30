@@ -261,7 +261,7 @@ questions, and a progress log extended as that phase is worked.
 | 209 | [PHASE-209 - a process's failure](PHASE-209%20-%20a%20process's%20failure.md) | Nothing that an unprivileged program does to itself stops the system. Subtask 1 (done 2026-12-27): an image that exits with its own stack written over ends as an image does, where image exit, finding no call frame to return from, halted the CPU, and in a multiuser system every session (`cpu.ImageEnder`). Subtask 2 (done 2026-12-27): a Go error in something govax did for a process's outer-mode code ends that process's image with `SS$_BUGCHECK`, the text told to the console and the host log (`machine/processfailure.go`). Subtask 3 (done 2026-12-27): an error in the search for a condition handler goes to the last chance handler, as VMS 7.1 does it (`testdata/cond209`). Subtask 4 (done 2026-12-27): the rest of the survey. Subtask 5 (done 2026-12-28): a random test, `TestProcessAbuseRandom209`, and the six faults it found (the user stack and PSL after an image, a search or unwind round a chain of frames that never ends, a forged PSL at an AST's exit, a program deaf to Ctrl/Y). Subtask 6 (done 2026-12-28): SECURITY.md's Survey 7, Appendix H. Done 2026-12-28, with the author's hands-on check. |
 | 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1 (VMS 7.1's 32 pages that end at `7FFED800`, `URSW`, owned by supervisor mode), an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for LIB$PAUSE, process 1 of single-user govax on the same footing; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed; F1 (an image could execute the CLI's own shim) fixed; held to the probe `testdata/mode210` by multitest's `TestMode210Oracle`; SECURITY.md's Survey 8; the debugger's CALL, and SPAWN at the Ctrl/Y level, returning to process 1's stopped image, CALL held to VMS's log `testdata/dbgcmd`'s `call.dlg` — proposed, reviewed, and accepted 2026-12-28 on the branch `phase-210-plan`, subtasks 1 to 12 done the same day, with the author's hands-on check |
 | 211 | [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md) | DEVIATIONS.md made truer: the entries that later phases overtook marked or moved (five entries to DEVIATIONS-RESOLVED.md); eight small fixes where VMS's answer was already on record (an exception's new PSL, DCL's OPEN of a mailbox, a utility's `/OUTPUT` to a printer, `COPY SYS$INPUT` in a procedure, a login's working set, a second volume with a mounted label, the NULs before a prompt), the lexical functions read against the DCL Dictionary; eleven probes at the simh VAX in three sittings (`testdata/mar211`, `svc211`, `dcl211`, `dcl211b`, `fil211`, `fil211b`, `fil211c`, `tty211`, `prt211`, `prt211b`, `pwd211`), each with an oracle and govax fixed where it differed: MACRO's encodings, the services, DISALLOW's `%DCL-W-CONFLICT`, the terminal's bytes, SET PASSWORD's checks, the separation pages, a directory's blocks (ods2 v0.1.48); DEVIATIONS.md restructured by subject, "Open items" first; six candidate phases found — planned 2026-12-28, done 2026-12-29 |
-| 212 | [PHASE-212 - process quotas](PHASE-212%20-%20process%20quotas.md) | Process quotas charged: every quota reviewed; ASTLM, TQELM, BIOLM, DIOLM, BYTLM, and FILLM charged where a service or RMS uses the resource, returned, and refused with VMS's status, the counts derived from what is outstanding; `$QIO`'s resource wait; CPULM for every process, JTQUOTA on a job's table; `$GETJPI`'s BIOCNT, DIOCNT, BYTCNT, FILCNT, and TQCNT, F$GETJPI, and SHOW PROCESS/QUOTAS showing what is left; a probe of VMS 7.1 (`testdata/quo212`) that the phase does not wait for; the differences from VMS in VAX-VMS-INTERNALS.md and DEVIATIONS.md — planned 2026-12-29, waiting for the author's review |
+| 212 | [PHASE-212 - process quotas](PHASE-212%20-%20process%20quotas.md) | Process quotas charged: every quota reviewed; ASTLM, TQELM, BIOLM, DIOLM, BYTLM, and FILLM charged where a service or RMS uses the resource, returned, and refused with VMS's status, the counts derived from what is outstanding; `$QIO`'s resource wait; CPULM for every process, JTQUOTA on a job's table; `$GETJPI`'s BIOCNT, DIOCNT, BYTCNT, FILCNT, and TQCNT, F$GETJPI, and SHOW PROCESS/QUOTAS showing what is left; a probe of VMS 7.1 (`testdata/quo212`), run by the author, with its oracle; what DCL holds, from the captures; the differences from VMS in VAX-VMS-INTERNALS.md's section 7.23 and DEVIATIONS.md — planned and done 2026-12-29, but for the author's hands-on check |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3927,6 +3927,60 @@ too large for a subtask are candidate phases below: Go commands on an
 image's footing, key definitions, where a file goes, the node in
 device names, process quotas charged, and a debugger round.
 
+## Process quotas charged (Phase 212, 2026-12-29)
+
+govax kept each process's quotas and reported them, and charged only
+the locks, the paging file, and the subprocess count. Phase 212 charges
+the rest, so that a program meets a limit where VMS's would: ASTLM,
+BIOLM, DIOLM, BYTLM, FILLM, TQELM, JTQUOTA, and the CPU limit for
+every process. The author asked for the accounting, not for VMS's
+numbers to the byte, and answered the plan's six questions: quotas are
+always enforced, the counts are derived, `$QIO` waits for a resource,
+and what DCL holds is copied from captures.
+
+- **Derived counts.** No counter is kept. A count is the limit less
+  what is outstanding at that moment: the AST queue, the timer queue,
+  the pending requests, the open files, the temporary mailboxes
+  (`corevms/quotause.go`). A request that ends by any route gives its
+  charge back by being gone, so nothing leaks: the random tests of
+  Phases 209 and 210 check the counts after each program, and
+  `TestQuotaRandom212` runs programs that use each resource up.
+- **One check a quota.** `chargeAST`, `chargeTimer`, `chargeIO`,
+  `chargeBytes`, and `chargeFile` (`corevms/quotacharge.go`), each
+  service that asks one listed with its status in `quotaCharges`, held
+  by `TestQuotaChargesRegistry`. RMS asks through its context
+  (`rms.Context.FileQuota`).
+- **The resource wait.** A `$QIO` past BIOLM or DIOLM waits in RWAST,
+  one past the job's bytes in RWQUO, or is SS$_EXQUOTA with resource
+  wait mode off.
+- **What DCL holds** (`corevms/quotastanding.go`): an AST for each
+  control key enabled at a terminal, an AST and a timer queue entry in
+  a process with no terminal, 128 bytes while no image of the user's
+  runs. SPAWN gives a subprocess its creator's ASTLM, BIOLM, and DIOLM,
+  and a detached process whose creator lacks DETACH gets no more timer
+  queue entries than the creator has left.
+- **The CPU limit and the job table.** Any process but process 1 ends
+  at its limit, and a login takes the account's `/CPUTIME`. A job's
+  table has the job's JTQUOTA, shown by SHOW LOGICAL/FULL.
+- **The probe**, `testdata/quo212`, 28 cases that the author ran at the
+  simh VAX, gave VMS 7.1's amounts: a timer's and a wakeup's charges, a
+  mailbox's bytes (its buffer quota and 208, rounded up to 64), a
+  file's 192 bytes, the enabled control keys' ASTs. `TestQuo212Oracle`
+  holds govax to its capture, with four cases listed. The Phase 174
+  oracle's lines for BYTLM and the timer queue entries are VMS's now.
+
+Where govax differs from VMS is in VAX-VMS-INTERNALS.md's section 7.23
+(the design, and a table) and DEVIATIONS.md's Phase 212 entry: a
+process in RWAST takes ASTs and can be deleted; a request that
+completes inside its service holds nothing; an out-of-band AST, a
+waiting SPAWN's 256 bytes, DCL's terminal read, and a RUN subprocess's
+64 bytes aren't modelled; a Go utility's files aren't counted.
+
+Its doc, [PHASE-212 - process quotas](PHASE-212%20-%20process%20quotas.md),
+has the survey of every quota, the decisions, the log, the checklist
+for the author's hands-on check, and, in "Where things stand", what is
+open.
+
 ## Candidate phases
 
 Ideas the author and Claude have discussed and judged worth a phase of
@@ -4003,7 +4057,7 @@ their own, not yet planned.
   parsing accepting `node$ddcu:` as a device name, the places above
   writing it, and the oracles that even the two forms out rechecked.
 - **Process quotas charged** (found 2026-12-28 by Phase 211).
-  *(Planned 2026-12-29 as Phase 212,
+  *(Done 2026-12-29 as Phase 212,
   [PHASE-212 - process quotas](PHASE-212%20-%20process%20quotas.md).)* ASTLM,
   TQELM, FILLM, BYTLM, BIOLM, and DIOLM are kept in each process and
   reported, and mostly not charged: eight of DEVIATIONS.md's Phase 26

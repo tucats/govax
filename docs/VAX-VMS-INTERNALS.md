@@ -128,7 +128,8 @@ This document uses the following conventions:
    - [7.20 Logins from a browser](#720-logins-from-a-browser)
    - [7.21 Broadcasts and the operator](#721-broadcasts-and-the-operator)
    - [7.22 The debugger in a process](#722-the-debugger-in-a-process)
-   - [7.23 Differences from VMS](#723-differences-from-vms)
+   - [7.23 Process quotas](#723-process-quotas)
+   - [7.24 Differences from VMS](#724-differences-from-vms)
 - [8. I/O](#8-io)
    - [8.1 Devices](#81-devices)
    - [8.2 Channels](#82-channels)
@@ -2431,7 +2432,8 @@ pages of a copy-on-reference section are charged when they are mapped. The
 writable and demand-zero sections of an image, and its user stack, are
 charged when the image is activated (section 6.10). Every page whose
 contents can exist only in memory is created in one of these ways, so a
-fault never charges.
+fault never charges. Section 7.23 describes the other quotas, whose counts
+govax derives instead of keeping.
 
 govax keeps the charged pages of each process as a set by address, so that
 no page is charged twice, and it keeps the total of the job
@@ -2713,7 +2715,8 @@ The subsections cover the following topics, in order:
 - a multiuser system: its logins over SSH and from a browser, its
   broadcasts, and its operator (sections 7.18 to 7.21)
 - the debugger in a process (section 7.22)
-- the differences from VMS (section 7.23)
+- the quotas of a process and of its job (section 7.23)
+- the differences from VMS (section 7.24)
 
 ### 7.1 Process 1 and the other processes
 
@@ -3393,7 +3396,9 @@ message is queued, and a write without `IO$M_NOW` remains pending until the
 message is read. A write to a full mailbox (one whose buffer quota is used
 up) waits in MWAIT for the resource RWMBX, unless the process turned off
 resource waits ($SETRWM) or the write specified `IO$M_NORSWAIT`. Each read
-that makes room reports the resource to the waiting writers. Section 8 has
+that makes room reports the resource to the waiting writers. A temporary
+mailbox is charged to the byte limit of the job that creates it, for as
+long as the mailbox exists (section 7.23). Section 8 has
 the details of the driver: the IOSB, attention ASTs, and end-of-file
 messages.
 
@@ -5491,8 +5496,140 @@ subprocess, DCL arms the debugger of the process to take the image when the
 Ctrl/Y AST returns to it. In process 1 of single-user govax, the debugger
 starts on the paused image once the command that ran it has stopped.
 
-### 7.23 Differences from VMS
+### 7.23 Process quotas
 
+A VMS quota limits how much of one resource a process or a job can hold at
+one time. Each quota has a *limit* and a *count*. The limit comes from the
+account at login, or from the creator of the process. The count is the
+amount that remains: it starts at the limit, and a service that finds the
+count at 0 refuses the request or makes the process wait. ASTLM, BIOLM,
+DIOLM, and the CPU limit belong to the process. The other quotas are
+*pooled*: they belong to the job, and every process of the job draws on the
+same count (section 7.2).
+
+**Derived counts.** VMS keeps each count in a field of the PCB or of the JIB
+(table 20-3 of the book). A service subtracts from the field when it
+allocates the resource, and other code adds to the field when the resource
+is returned: the delivery of an AST, the completion of an I/O request, the
+close of a file. govax keeps the limits, but it keeps no such fields. It
+computes a count when the count is needed, as the limit minus the resources
+that are outstanding at that moment. The functions are in
+`corevms/quotause.go`, one for each quota, and each one counts the Go
+objects that hold the resource: the AST queue, the timer queue, the pending
+I/O requests, the open file tables. A request can end in many ways
+(completion, `$CANCEL`, `$DASSGN`, image rundown, the deletion of the
+process, a failure), and a counter needs an increment on every one of them.
+A derived count needs none: when the object is gone, its charge is gone. The
+paging file quota and the subprocess count are the exceptions, and they keep
+the counters that they already had (section 6.7, `corevms/job.go`).
+
+The following table shows what govax counts against each quota, and what a
+request receives when nothing remains.
+
+| Quota | Owner | Outstanding resources that govax counts | At the limit |
+| --- | --- | --- | --- |
+| ASTLM | process | queued ASTs that a service charged; timer requests with an AST; pending `$QIO` requests with an AST; lock requests whose completion AST is still to come; enabled Ctrl/C, Ctrl/Y, and mailbox attention ASTs; scheduled wakeups | `SS$_EXQUOTA`, or `SS$_EXASTLM` from `$GETJPI`, `$GETDVI`, `$GETSYI`, `$GETQUI`, and `$SNDJBC` |
+| BIOLM | process | pending `$QIO` requests to a terminal or a mailbox | a wait in RWAST, or `SS$_EXQUOTA` |
+| DIOLM | process | pending `$QIO` requests to a disk or a tape | a wait in RWAST, or `SS$_EXQUOTA` |
+| BYTLM | job | each temporary mailbox; 192 bytes for each open file; the bytes of each pending terminal read | `SS$_EXBYTLM` from `$CREMBX`; from `$QIO`, a wait in RWQUO or `SS$_EXQUOTA` |
+| FILLM | job | files that RMS has open on a volume or a tape; files accessed on a channel; the image file of a running program; one file for the command procedures that DCL is running | `RMS$_ACC` with `SS$_EXQUOTA` in `FAB$L_STV`; `SS$_EXQUOTA` in the IOSB of an `IO$_ACCESS` |
+| TQELM | job | timer requests; scheduled wakeups; temporary common event flag clusters; a WAIT command in progress | `SS$_EXQUOTA` |
+| ENQLM | job | locks (`corevms/lockquota.go`) | `SS$_EXENQLM` |
+| PGFLQUOTA | job | pages charged at creation (section 6.7) | `SS$_EXQUOTA` |
+| PRCLM | job | subprocesses | `SS$_EXQUOTA` |
+| CPULM | process | CPU time that the process has used | the process is deleted with `SS$_EXCPUTIM` |
+| JTQUOTA | job | bytes of the names in the job logical name table | `SS$_EXLNMQUOTA` |
+
+A temporary mailbox is charged its buffer quota plus 208 bytes, rounded up
+to a multiple of 64 bytes, and `$CREMBX` requires 256 more bytes to remain.
+A temporary mailbox and an open file reduce the limit as well as the count,
+so the `JPI$_BYTLM` item can return less than the BYTLM value of the
+account. A pending terminal read reduces only the count. A scheduled wakeup
+uses one AST and one timer queue entry. An installed image, such as a DCL
+command that is an image, does not count as an open file. These amounts are
+the amounts that VMS 7.1 charged in a probe (`testdata/quo212`).
+
+**One check for each quota.** A service asks for a resource through one
+function for each quota (`corevms/quotacharge.go`): `chargeAST`,
+`chargeTimer`, `chargeIO`, `chargeBytes`, and `chargeFile`. Each function
+compares the request with the derived count, so a check and the count that
+`$GETJPI` reports can't disagree. The table `quotaCharges` in the same file
+lists every service that makes a check, the quota that it checks, and the
+status that it returns. A test reads the source of `corevms` and fails if a
+service calls a check that the table doesn't list
+(`TestQuotaChargesRegistry`). RMS asks through a function that its caller
+supplies (`rms.Context.FileQuota`), because `rms` knows nothing of
+processes.
+
+**Resource wait.** A `$QIO` request that finds no buffered or direct I/O
+request left doesn't fail. The process waits until one of its own requests
+completes. `chargeIO` records the wait as a resource wait (section 7.6) for
+the resource RWAST, and `$QIO` returns `corevms.ErrWait`, so the XFC of the
+service runs again when the wait ends (section 8.3). A terminal read or
+write that needs more bytes than the job has left waits in the same way,
+for the resource RWQUO. A process that has turned resource wait mode off
+with `$SETRWM` receives `SS$_EXQUOTA` instead. Resource wait mode belongs
+to the process, not to the image, so it stays off for the next program that
+the process runs.
+
+**The charges of DCL.** On VMS, DCL is a program in the process, and it
+holds resources of its own. A process that has done nothing therefore shows
+counts that are a little below its limits. The govax DCL is Go code and holds
+none of these objects, so `corevms/quotastanding.go` subtracts the same
+amounts:
+
+- At a terminal, one AST for each control key that SET CONTROL has enabled.
+  A new login has Ctrl/Y enabled, so its AST count is one less than ASTLM.
+- In a process that has no terminal, one AST and one timer queue entry.
+  Such a process is a batch job, or LOGINOUT in a detached process or in a
+  subprocess that the RUN command creates.
+- In any process that runs DCL, 128 bytes of the byte limit, except while a
+  program of the user runs.
+
+The amounts come from the VMS 7.1 captures. The reason for the first is
+clear from the probe: an AST that is enabled on a terminal is charged until
+it is delivered. The reasons for the other two are not known.
+
+**The CPU limit and the job table.** At every scheduling call,
+`checkCPULimit` (`corevms/batch.go`) compares the CPU time of the current
+process with its limit, and ends a process that has reached the limit with
+the `SS$_EXCPUTIM` status. Process 1 of single-user govax is exempt. The job
+logical name table receives the JTQUOTA value of the job as its quota when
+the quotas of the job are known (`lnm.Database.SetJobTableQuota`), and each
+name in the table uses part of that quota.
+
+**Where the counts appear.** The count items of `$GETJPI` (`JPI$_ASTCNT`,
+`BIOCNT`, `DIOCNT`, `BYTCNT`, `FILCNT`, `TQCNT`, `ENQCNT`, and `PAGFILCNT`)
+call the functions of `quotause.go`. The `F$GETJPI` lexical function and
+the SHOW PROCESS/QUOTAS command read those items, so every display agrees
+with the checks.
+
+**Where govax differs from VMS.** The following table lists the known
+differences. Exact agreement with the VMS charges is not a goal: a program
+on govax meets each limit at the same request as on VMS in the cases that
+the probe covers, and the cases below are the exceptions.
+
+| Subject | VMS | govax |
+| --- | --- | --- |
+| A process in RWAST or RWQUO | no AST is delivered, and the process can't be deleted | ASTs are delivered, and Ctrl/Y, `$FORCEX`, and STOP end the wait |
+| The wait for bytes | the state name is not confirmed | RWQUO |
+| A request that completes during the call | charged until it completes | checked against the limit, but never holds a charge |
+| The bytes of a terminal read | the buffer of the terminal driver, of a size that is not confirmed | the length of the read (P2) |
+| An out-of-band AST on a terminal | charged against ASTLM | accepted, not kept, and not charged |
+| A waiting SPAWN | holds 256 bytes of the byte limit | holds none |
+| A subprocess that RUN creates | holds 64 bytes of the byte limit | holds none |
+| The terminal read of DCL at its prompt | holds bytes of the byte count | holds none |
+| The files of a utility that is Go code, such as COPY | counted against FILLM while the image runs | not counted |
+| Host files opened through HFSRTL | not applicable | not counted |
+| The end of a process at its CPU limit | an AST exits the image in each access mode, so exit handlers run | the process is deleted; process 1 is exempt |
+| The size of a logical name in JTQUOTA | the size of the VMS name block | an estimate: 24 bytes, the name, and 5 bytes plus the text of each equivalence string, rounded up to 16 |
+| The status of `$ENQ` without an AST left | not confirmed | `SS$_EXQUOTA` |
+| An `$OPEN` without 192 bytes left | not confirmed | `RMS$_ACC` with `SS$_EXBYTLM` in `FAB$L_STV` |
+
+### 7.24 Differences from VMS
+
+- **Quota counts are derived, not kept** (section 7.23), and the table at
+  the end of that section lists where the charges differ from VMS.
 - **The scheduler is Go**, called between instructions, not a software
   interrupt at IPL 3. ASTLVL and the AST delivery interrupt aren't used
   (section 7.7). A program sees the same choices, measured in instructions
@@ -5928,14 +6065,18 @@ type ioFunc func(env *Environment, req *ioRequest) (done ioStatus, reject uint32
 - **Pending** (`ioPending`): the driver has kept the request, and completes
   it later. The request is added to the `pendingIO` list of the process, and
   `$QIO` returns `SS$_NORMAL`.
-- **Resource wait** (`ioResourceWait`): the request can't start. The one
-  case is a write to a full mailbox in resource wait mode. Nothing is
+- **Resource wait** (`ioResourceWait`): the request can't start. The cases
+  are a write to a full mailbox, a request from a process that has no
+  buffered or direct I/O request left, and a terminal transfer that needs
+  more bytes than the job has left, each in resource wait mode. Nothing is
   queued. `$QIO` returns `corevms.ErrWait`, so that its XFC is executed
   again when the process next runs (section 7.6), and the request is then
   made again from the start.
 
-govax charges none of the VMS I/O quotas (BIOLM, DIOLM, BYTLM, and the AST
-limit), so `$QIO` never returns `SS$_EXQUOTA`.
+Before `$QIO` gives a request to its driver, it checks the I/O limit of the
+process and, for a terminal transfer, the byte limit of the job
+(`chargeIO`). A request with an AST checks the AST limit too. Section 7.23
+describes the quotas and the wait.
 
 ### 8.4 Completion
 
@@ -7182,8 +7323,9 @@ package except `cmd/govax` may import it. `govax tape list`, `check`,
   `$QIO` that a program issues to a printer fails with `SS$_ILLIOFUNC`.
 - **No network devices or associated mailboxes** (the mailbox name that
   `$ASSIGN` is given is kept and not used).
-- **No I/O quotas** are charged: BIOLM, DIOLM, BYTLM, and ASTLM never refuse
-  a request.
+- **The I/O quotas are charged from derived counts** (section 7.23). Most
+  govax requests complete during the `$QIO` call, so only a request that
+  stays pending holds part of BIOLM, DIOLM, BYTLM, or ASTLM.
 - **A host-edited console** (section 8.5), when the input of govax is not a
   terminal, or the output of a one-shot command is not. On such a console,
   `IO$M_NOECHO` does not hide what is typed, the limit of a timed read

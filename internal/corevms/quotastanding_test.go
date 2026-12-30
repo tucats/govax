@@ -66,6 +66,16 @@ func TestStandingCharges(t *testing.T) {
 			t.Errorf("%s: holds %v of its ASTs, timer entries, byte count, and byte limit; want %v", tt.name, got, want)
 		}
 	}
+
+	// A process made with no terminal holds what a batch job's does,
+	// in a terminal's job too, whatever its control keys
+	// (testdata/run174's L05).
+	env.CLI, job.Class, p.imageFile, job.controller = keysCLI{keys: CLICtrlT | CLICtrlY}, JobLocal, false, false
+	env.noTerminal = true
+
+	if got, want := counts(), ([4]uint32{1, 1, 128, 128}); got != want {
+		t.Errorf("no terminal: holds %v of its ASTs, timer entries, byte count, and byte limit; want %v", got, want)
+	}
 }
 
 // TestWaitCommandHoldsATimerEntry: DCL's WAIT in a process holds one of

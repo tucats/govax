@@ -26,7 +26,10 @@ import "math/bits"
 //   - In a batch job and in a detached process that LOGINOUT started,
 //     which have no control keys, one AST and one timer queue entry: 49
 //     of 50 and 29 of 30, 23 of 24 and 7 of 8. A timer request with an
-//     AST would hold exactly those; whose it is isn't known.
+//     AST would hold exactly those; whose it is isn't known. A process
+//     that was made with no terminal holds the same in a terminal's
+//     job: LOGINOUT in a RUN subprocess of a session showed 23 of 24,
+//     and the job one timer queue entry fewer (testdata/run174's L05).
 //   - 128 bytes of the job's byte limit, and of its count, while the
 //     process runs no image of the user's: F$GETJPI and SHOW
 //     PROCESS/QUOTAS showed 128 bytes fewer than the job's open files
@@ -39,12 +42,16 @@ type standingCharge struct {
 	asts, timers uint32
 }
 
+// noTerminalCharge is the standing charge of a command interpreter that
+// reads no terminal.
+var noTerminalCharge = standingCharge{asts: 1, timers: 1}
+
 // cliStanding is the standing charge of a command interpreter that reads
 // no terminal, by its job's class. A terminal's job is charged by its
 // control keys instead (cliCharge).
 var cliStanding = map[JobClass]standingCharge{
-	JobBatch:    {asts: 1, timers: 1},
-	JobDetached: {asts: 1, timers: 1},
+	JobBatch:    noTerminalCharge,
+	JobDetached: noTerminalCharge,
 }
 
 // cliBytes is what a command interpreter holds of its job's byte limit
@@ -57,6 +64,11 @@ const cliBytes = 128
 func (env *Environment) cliCharge() standingCharge {
 	if env.CLI == nil || env.Process == nil || env.Process.Job == nil {
 		return standingCharge{}
+	}
+
+	// A process made with no terminal, whatever its job.
+	if env.noTerminal {
+		return noTerminalCharge
 	}
 
 	switch class := env.jobClass(); class {
