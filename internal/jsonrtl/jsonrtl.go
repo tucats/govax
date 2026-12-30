@@ -2,6 +2,8 @@ package jsonrtl
 
 import (
 	"io/fs"
+	"path"
+	"sort"
 	"strings"
 )
 
@@ -16,8 +18,10 @@ const Name = "JSONRTL"
 const Prefix = "JSON$"
 
 // Files holds the sources of the library (src/*.mar and jsonrtl.opt), the
-// procedure that builds it on govax (buildjsonrtl.com), and the built
-// image (jsonrtl.exe).
+// procedure that builds it on govax (buildjsonrtl.com), the built image
+// (jsonrtl.exe), and the examples (examples/*): a sample program in
+// MACRO-32, Fortran, and PL/I, the JSON file that they read, the
+// procedure that builds and runs them, and README.TXT.
 //
 // embed_files.go and embed_zip.go decide which build embeds them, and how
 // (internal/embedzip).
@@ -30,7 +34,40 @@ const (
 	SourceDir     = "src"
 	MacroFile     = "jsonmac.mar"
 	ProcedureFile = "buildjsonrtl.com"
+	ExampleDir    = "examples"
 )
+
+// ExampleFiles returns the names, in Files, of the files of the
+// library's directory on the system volume,
+// SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]: the library's sources, the options
+// and the procedure that build it, and the examples. VolumeName gives
+// each one's name there.
+func ExampleFiles() []string {
+	var names []string
+
+	for _, dir := range []string{SourceDir, ExampleDir} {
+		entries, err := fs.ReadDir(Files, dir)
+		if err != nil {
+			panic("jsonrtl: " + err.Error()) // embedded, so there by construction
+		}
+
+		for _, e := range entries {
+			if !e.IsDir() {
+				names = append(names, path.Join(dir, e.Name()))
+			}
+		}
+	}
+
+	sort.Strings(names)
+
+	return append(names, OptionsFile, ProcedureFile)
+}
+
+// VolumeName is the name on the system volume of the file that Files
+// calls name: its last part, in upper case.
+func VolumeName(name string) string {
+	return strings.ToUpper(path.Base(name))
+}
 
 // image is the contents of the embedded image.
 var image = mustRead(ImageFile)

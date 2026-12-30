@@ -71,7 +71,11 @@ const (
 // MountExamples the sources of SYS$SYSTEM:VMOUNT.EXE and DISMOUNT.EXE,
 // the MOUNT and DISMOUNT commands (internal/mountcmd), with
 // BUILDMOUNT.COM (docs/planning/PHASE-193 - mount services.md, Decision
-// 12). Examples itself, SYS$EXAMPLES, holds WHAT's sources, with
+// 12). JSONExamples the sources of SYS$SHARE:JSONRTL.EXE, the JSON
+// library (internal/jsonrtl), with BUILDJSONRTL.COM, a sample program in
+// MACRO-32, Fortran, and PL/I, the file that it reads, JSONDEMO.COM, and
+// a README.TXT (docs/planning/PHASE-213 - JSON library.md, subtask 8).
+// Examples itself, SYS$EXAMPLES, holds WHAT's sources, with
 // BUILDWHAT.COM, WHAT.CLD, WHAT.HLP, and WHAT.TXT (internal/what;
 // docs/planning/PHASE-159 - WHAT utility.md, D.9).
 const (
@@ -81,6 +85,7 @@ const (
 	CLIExamples    = "[SYSTEM.SYSHLP.EXAMPLES.CLI]"
 	DCLSHRExamples = "[SYSTEM.SYSHLP.EXAMPLES.DCLSHR]"
 	MountExamples  = "[SYSTEM.SYSHLP.EXAMPLES.MOUNT]"
+	JSONExamples   = "[SYSTEM.SYSHLP.EXAMPLES.JSON]"
 )
 
 // cliExampleFiles are CLIExamples' files, internal/bootdata's
@@ -90,7 +95,7 @@ var cliExampleFiles = []string{"ledger.pli", "ledger.cld", "ledgercmd.cld", "rea
 // Directories lists every directory on the volume, each after its parent,
 // the order they are made in.
 var Directories = []string{Root, SysExe, SysMgr, SysHlp, HelpSources, DebugHelpSources, UAFHelpSources,
-	SysmanHelpSources, DiskquotaHelpSources, EDTHelpSources, Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, MountExamples, SysLib, Sources}
+	SysmanHelpSources, DiskquotaHelpSources, EDTHelpSources, Examples, FcalcExamples, PcalcExamples, CLIExamples, DCLSHRExamples, MountExamples, JSONExamples, SysLib, Sources}
 
 // PageFile is the default page file's place on the volume, by directory
 // and name (Decision 8). It isn't one of Files(): the page file's own
@@ -302,6 +307,18 @@ func Files() []File {
 			Name:      strings.ToUpper(path.Base(name)),
 			Format:    Text,
 			read:      dclshrFile(name),
+		})
+	}
+
+	// JSONRTL's sources, the options and the procedure that build it, the
+	// sample program in three languages, the file that it reads, the
+	// procedure that runs it, and README.TXT.
+	for _, name := range jsonrtl.ExampleFiles() {
+		files = append(files, File{
+			Directory: JSONExamples,
+			Name:      jsonrtl.VolumeName(name),
+			Format:    Text,
+			read:      jsonrtlFile(name),
 		})
 	}
 

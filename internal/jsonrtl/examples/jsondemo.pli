@@ -1,0 +1,187 @@
+/* JSONDEMO.PLI - a JSON file read with the JSON library, from PL/I
+
+   The program reads SAMPLE.JSON, a list of computer systems, and prints
+   a report of it. JSONDEMO.MAR and JSONDEMO.F90 are the same program in
+   MACRO-32 and Fortran, and the three print the same lines.
+
+       $ PLI JSONDEMO
+       $ LINK JSONDEMO
+       $ RUN JSONDEMO
+
+   LINK finds the library, SYS$SHARE:JSONRTL.EXE, by itself.
+
+   How the library is called from PL/I:
+
+     - %INCLUDE $JSONDEF; defines the type codes (JSON$K_STRING and so
+       on) and the conditions (JSON$_SYNTAX and so on). Each routine has
+       a module of its own, %INCLUDE JSON$PARSE; and so on, which
+       declares it. Every routine returns a VMS condition value: odd
+       for success, even for failure.
+     - An item is a FIXED BINARY(31) variable. JSON$PARSE_FILE stores
+       the whole document's item in it, and JSON$MEMBER and JSON$ELEMENT
+       store the items inside that one. The program never looks at the
+       number.
+     - A string comes back in a CHARACTER VARYING variable, whose
+       length the routine sets.
+     - A key is a constant, 'name', or a fixed-length string. To pass a
+       key that is in a VARYING variable, put the variable in
+       parentheses: (KEY).
+     - An optional argument is left out by ending the argument list
+       early. */
+
+JSONDEMO: PROCEDURE OPTIONS(MAIN);
+
+%INCLUDE $JSONDEF;
+%INCLUDE JSON$PARSE;
+%INCLUDE JSON$PARSE_FILE;
+%INCLUDE JSON$FREE;
+%INCLUDE JSON$TYPE;
+%INCLUDE JSON$INTEGER;
+%INCLUDE JSON$REAL;
+%INCLUDE JSON$BOOLEAN;
+%INCLUDE JSON$STRING;
+%INCLUDE JSON$COUNT;
+%INCLUDE JSON$ELEMENT;
+%INCLUDE JSON$KEY;
+%INCLUDE JSON$MEMBER;
+%INCLUDE SYS$EXIT;
+
+DECLARE (DOC, SYSTEMS, SYSTEM, DISKS, DISK, ITEM, LIST) FIXED BINARY(31);
+DECLARE (STS, N, I, J, K, YEAR, KIND, LINE, COLUMN, TOTAL, CLUSTERED) FIXED BINARY(31);
+DECLARE (MIPS, SUM) FLOAT BINARY(53);
+DECLARE (SITE, DATE, TEXT) CHARACTER(40) VARYING;
+DECLARE NAME CHARACTER(12) VARYING;
+DECLARE KEY CHARACTER(8) VARYING;
+
+/* Read and parse the file. A name with no type gets the type .JSON. If
+   the text is not JSON, LINE and COLUMN say where it went wrong. */
+STS = JSON$PARSE_FILE('SAMPLE', DOC, LINE, COLUMN);
+IF STS = JSON$_SYNTAX THEN
+    PUT SKIP EDIT('SAMPLE.JSON is not JSON at line ', NUMBER(LINE),
+        ', column ', NUMBER(COLUMN)) (A);
+CALL CHECK(STS);
+
+/* The document is an object. Take two of its members by their keys. */
+CALL CHECK(JSON$MEMBER(DOC, 'site', ITEM));
+CALL CHECK(JSON$STRING(ITEM, SITE));
+CALL CHECK(JSON$MEMBER(DOC, 'updated', ITEM));
+CALL CHECK(JSON$STRING(ITEM, DATE));
+PUT SKIP EDIT('Site: ', SITE, ', updated ', DATE) (A);
+
+/* The member "systems" is an array. JSON$COUNT says how many elements
+   it has, and JSON$ELEMENT gives each one, counted from 1. */
+CALL CHECK(JSON$MEMBER(DOC, 'systems', SYSTEMS));
+CALL CHECK(JSON$COUNT(SYSTEMS, N));
+PUT SKIP EDIT(NUMBER(N), ' systems') (A);
+PUT SKIP;
+
+SUM = 0;
+DO I = 1 TO N;
+    CALL CHECK(JSON$ELEMENT(SYSTEMS, I, SYSTEM));
+
+    /* Each element is an object. Each value is read by the routine for
+       its type: a string, an integer, a real number, and a boolean,
+       which is 1 for true and 0 for false. */
+    CALL CHECK(JSON$MEMBER(SYSTEM, 'name', ITEM));
+    CALL CHECK(JSON$STRING(ITEM, NAME));
+    CALL CHECK(JSON$MEMBER(SYSTEM, 'year', ITEM));
+    CALL CHECK(JSON$INTEGER(ITEM, YEAR));
+    CALL CHECK(JSON$MEMBER(SYSTEM, 'mips', ITEM));
+    CALL CHECK(JSON$REAL(ITEM, MIPS));
+    CALL CHECK(JSON$MEMBER(SYSTEM, 'cluster', ITEM));
+    CALL CHECK(JSON$BOOLEAN(ITEM, CLUSTERED));
+    SUM = SUM + MIPS;
+
+    PUT SKIP EDIT(NAME, YEAR, MIPS, ' MIPS  ') (A(14), F(4), X(2), F(3,1), A);
+    IF CLUSTERED = 1 THEN
+        PUT EDIT('in the cluster  disks:') (A);
+    ELSE
+        PUT EDIT('standalone      disks:') (A);
+
+    /* An array inside the object. Each name goes on the same line,
+       after a blank. */
+    CALL CHECK(JSON$MEMBER(SYSTEM, 'disks', DISKS));
+    CALL CHECK(JSON$COUNT(DISKS, K));
+    DO J = 1 TO K;
+        CALL CHECK(JSON$ELEMENT(DISKS, J, DISK));
+        CALL CHECK(JSON$STRING(DISK, TEXT));
+        PUT EDIT(' ', TEXT) (A);
+    END;
+
+    /* A member that only some systems have. JSON$_NOMEMBER is a status
+       that a program expects, so it is tested for and not treated as an
+       error. */
+    STS = JSON$MEMBER(SYSTEM, 'note', ITEM);
+    IF STS ^= JSON$_NOMEMBER THEN DO;
+        CALL CHECK(STS);
+        CALL CHECK(JSON$STRING(ITEM, TEXT));
+        PUT SKIP EDIT('note: ', TEXT) (X(14), A, A);
+    END;
+END;
+
+PUT SKIP;
+PUT SKIP EDIT('Total: ', SUM, ' MIPS') (A, F(3,1), A);
+
+/* A program that does not know an object's keys can ask for them:
+   JSON$KEY gives the key of member I, JSON$ELEMENT its value, and
+   JSON$TYPE the type of the value. */
+PUT SKIP;
+PUT SKIP EDIT('The members of the first system:') (A);
+CALL CHECK(JSON$ELEMENT(SYSTEMS, 1, SYSTEM));
+CALL CHECK(JSON$COUNT(SYSTEM, N));
+DO I = 1 TO N;
+    CALL CHECK(JSON$KEY(SYSTEM, I, KEY));
+    CALL CHECK(JSON$ELEMENT(SYSTEM, I, ITEM));
+    CALL CHECK(JSON$TYPE(ITEM, KIND));
+    PUT SKIP EDIT(KEY, TYPE_NAME(KIND)) (X(2), A(9), A);
+END;
+
+/* JSON$PARSE parses a text that the program already has. This one is an
+   array of integers. */
+CALL CHECK(JSON$PARSE('[10, 20, 12]', LIST));
+CALL CHECK(JSON$COUNT(LIST, N));
+TOTAL = 0;
+DO I = 1 TO N;
+    CALL CHECK(JSON$ELEMENT(LIST, I, ITEM));
+    CALL CHECK(JSON$INTEGER(ITEM, K));
+    TOTAL = TOTAL + K;
+END;
+PUT SKIP;
+PUT SKIP EDIT('A text in the program: [10, 20, 12] adds up to ', NUMBER(TOTAL)) (A);
+
+/* JSON$FREE releases a whole document: every item in it, and the
+   handles to them. It is given the item that the parse returned. */
+CALL CHECK(JSON$FREE(LIST));
+CALL CHECK(JSON$FREE(DOC));
+
+/* CHECK ends the program with a status that is not a success. DCL then
+   shows the status's message. (SYS$EXIT is declared as a function, as
+   every system service is, so it is called as one. It does not return.) */
+CHECK: PROCEDURE(STATUS);
+    DECLARE (STATUS, IGNORED) FIXED BINARY(31);
+    IF MOD(STATUS, 2) = 0 THEN
+        IGNORED = SYS$EXIT(STATUS);
+END CHECK;
+
+/* NUMBER is an integer as its digits, with no blanks before them. */
+NUMBER: PROCEDURE(VALUE) RETURNS(CHARACTER(12) VARYING);
+    DECLARE VALUE FIXED BINARY(31);
+    RETURN(TRIM(CHARACTER(VALUE)));
+END NUMBER;
+
+/* TYPE_NAME is the name of a type code. */
+TYPE_NAME: PROCEDURE(CODE) RETURNS(CHARACTER(7) VARYING);
+    DECLARE CODE FIXED BINARY(31);
+    SELECT (CODE);
+        WHEN (JSON$K_INTEGER) RETURN('integer');
+        WHEN (JSON$K_STRING)  RETURN('string');
+        WHEN (JSON$K_BOOLEAN) RETURN('boolean');
+        WHEN (JSON$K_ARRAY)   RETURN('array');
+        WHEN (JSON$K_OBJECT)  RETURN('object');
+        WHEN (JSON$K_NULL)    RETURN('null');
+        WHEN (JSON$K_REAL)    RETURN('real');
+        OTHERWISE             RETURN('invalid');
+    END;
+END TYPE_NAME;
+
+END JSONDEMO;

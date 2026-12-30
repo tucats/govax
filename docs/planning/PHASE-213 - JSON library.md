@@ -472,6 +472,7 @@ seconds.
    sample JSON file, and the three sample programs, `JSONDEMO.MAR`,
    `JSONDEMO.F90`, and `JSONDEMO.PLI`, each reading the same document
    and printing the same report. `TestBuildProcedure`, `TestSamples`.
+   *(done 2026-12-30)*
 9. **The guide.** `docs/JSON-LIBRARY.md`, by STYLE-GUIDE.md, with no
    phase numbers in its prose and every example run. A short section in
    USERS-GUIDE.md beside HFSRTL's, linking to it, and the rows of its
@@ -846,7 +847,51 @@ each language that calls every routine.
 - **Nothing in the library changed.** The descriptor classes were
   already tested from MACRO (`TestStrings`).
 
+**Subtask 8, the examples directory.**
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]` holds 14 files
+(`jsonrtl.ExampleFiles`, shipped by `sysvol`): the library's six
+sources, JSONRTL.OPT, BUILDJSONRTL.COM, README.TXT, SAMPLE.JSON, the
+sample program as JSONDEMO.MAR, JSONDEMO.F90, and JSONDEMO.PLI, and
+JSONDEMO.COM. The examples are `internal/jsonrtl/examples/`.
+
+- **BUILDJSONRTL.COM** is no longer a placeholder. It builds in the
+  directory that it is in: the macro library from JSONMAC.MAR, the five
+  modules, the link by JSONRTL.OPT; it deletes the objects and the macro
+  library, and with INSTALL copies the image to SYS$SHARE.
+  `TestBuildProcedure` runs it, compares the image's sections with the
+  committed image's (`consoletest.SameSections`), and runs the MACRO
+  sample with the installed copy.
+- **The sample program** reads SAMPLE.JSON, three computer systems, and
+  prints a report: two strings of the document, the count of an array,
+  a line for each system (a string, an integer, a real, a boolean, an
+  array of strings appended to the line, a member that only one system
+  has, tested for with `JSON$_NOMEMBER`), a total of the reals, the keys
+  and types of an object's members by index, and the sum of an array
+  parsed from a text in the program. Each of the three programs uses
+  all twelve routines and ends with the status of a call that fails, so
+  DCL shows its message; a syntax error prints its line and column
+  first. The three print the same 18 lines, which the tests hold in a
+  list worked by hand (`TestSamples`, each built as README.TXT says to
+  build one; `TestSampleProcedure`, JSONDEMO.COM, which builds and runs
+  them in the default directory with the logical name SAMPLE defined in
+  user mode for each run and leaves nothing behind).
+- **What the three languages needed.** MACRO: macros for the three
+  calls made most, fixed-length strings, a disk's name written into the
+  rest of the line through a descriptor of the rest, the number's own
+  text for "1.0", and the total by `MULD3` and `CVTRDL`. FORTRAN:
+  internal procedures CHECK and TYPE_NAME, the line built in a
+  CHARACTER variable, `json$string(disk, text(used+2:), length)`.
+  PL/I: VARYING strings, `PUT EDIT`, and two findings: `SYS$EXIT` is
+  declared a function, so `CALL SYS$EXIT` is `%PLIG-E-NOTSUBROUT` and
+  the program assigns its value; and an integer with no blanks before
+  it is `TRIM(CHARACTER(VALUE))`. Both are in the program's comments,
+  and both go in the guide.
+- **README.TXT** lists the routines in a line or two each, the files,
+  and how to run the samples and build the library.
+  `TestExampleFiles` holds its lists to the directory.
+- **No defect of govax's** came up: the MACRO and FORTRAN programs ran
+  as first written, apart from branch ranges.
+
 ## Where things stand
 
-Subtasks 1 to 7 are done. The next is subtask 8, the examples
-directory.
+Subtasks 1 to 8 are done. The next is subtask 9, the guide.

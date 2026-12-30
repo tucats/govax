@@ -1,0 +1,413 @@
+	.TITLE	JSONDEMO - a JSON file read with the JSON library, from MACRO-32
+;
+; The program reads SAMPLE.JSON, a list of computer systems, and prints a
+; report of it. JSONDEMO.F90 and JSONDEMO.PLI are the same program in
+; Fortran and PL/I, and the three print the same lines.
+;
+;	$ MACRO JSONDEMO
+;	$ LINK JSONDEMO
+;	$ RUN JSONDEMO
+;
+; LINK finds the library, SYS$SHARE:JSONRTL.EXE, by itself.
+;
+; How the library is called from MACRO:
+;
+;  o $JSONDEF defines the type codes (JSON$K_STRING and so on) and the
+;    conditions (JSON$_SYNTAX and so on). The routines are called with
+;    CALLS or CALLG, and each returns a VMS condition value in R0: its
+;    low bit is set for success and clear for failure.
+;  o An item is a longword, passed by reference (PUSHAL). JSON$PARSE_FILE
+;    stores the whole document's item in it, and JSON$MEMBER and
+;    JSON$ELEMENT store the items inside that one. The program never
+;    looks at the number.
+;  o A string is passed by descriptor (PUSHAQ), and so is a string that a
+;    routine writes. This program gives fixed-length strings, which come
+;    back filled with blanks; the optional last argument of JSON$STRING
+;    receives the string's length. A dynamic string, which the library
+;    allocates at the right length, does as well.
+;  o Every other argument is a longword passed by reference, and a real
+;    number is D_floating, a quadword.
+;  o An optional argument is left out by passing fewer arguments.
+;
+	$JSONDEF			; the library's names
+	$DSCDEF				; a descriptor's codes
+
+;
+; Three calls are made so often that each is a macro. Each one ends the
+; program if the call fails (CHECK, at the end).
+;
+;	MEMBER	object,key,item		item = the member of object with the key
+;	ELEMENT	array,index,item	item = element index of the array
+;	STRING	item,string [,length]	the bytes of a string item
+;
+	.MACRO	MEMBER FROM,BY,TO
+	PUSHAL	TO			; where the member's item goes
+	PUSHAQ	BY			; the key, by descriptor
+	PUSHAL	FROM			; the object's item
+	CALLS	#3,G^JSON$MEMBER
+	BSBW	CHECK
+	.ENDM	MEMBER
+
+	.MACRO	ELEMENT FROM,BY,TO
+	PUSHAL	TO			; where the element's item goes
+	PUSHAL	BY			; which element, from 1
+	PUSHAL	FROM			; the array's item
+	CALLS	#3,G^JSON$ELEMENT
+	BSBW	CHECK
+	.ENDM	ELEMENT
+
+	.MACRO	STRING FROM,TO,LEN
+	.IF	NB,LEN
+	PUSHAL	LEN			; where the string's length goes
+	PUSHAQ	TO			; the string to write, by descriptor
+	PUSHAL	FROM			; the string's item
+	CALLS	#3,G^JSON$STRING
+	.IFF
+	PUSHAQ	TO
+	PUSHAL	FROM
+	CALLS	#2,G^JSON$STRING	; the length is left out
+	.ENDC
+	BSBW	CHECK
+	.ENDM	STRING
+
+;
+;	PRINT	control [,value ...]	format a line with $FAO and print it
+;
+	.MACRO	PRINT CONTROL,V1=#0,V2=#0,V3=#0,V4=#0,V5=#0,V6=#0
+	$FAO_S	CTRSTR=CONTROL,OUTLEN=USED,OUTBUF=D_LINE,P1=V1,P2=V2,P3=V3,P4=V4,P5=V5,P6=V6
+	BSBW	PUT_LINE
+	.ENDM	PRINT
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+;
+; The items: the document, and the items inside it that the program is
+; looking at.
+;
+DOC:	.LONG	0			; the whole document
+SYSTEMS: .LONG	0			; its array of systems
+SYSTEM:	.LONG	0			; one system, an object
+DISKS:	.LONG	0			; a system's array of disks
+DISK:	.LONG	0			; one disk's name
+ITEM:	.LONG	0			; a value about to be read
+LIST:	.LONG	0			; the second document
+;
+; Numbers
+;
+N:	.LONG	0			; how many systems
+I:	.LONG	0			; which one
+J:	.LONG	0			; which disk
+K:	.LONG	0			; how many disks; a length; a number
+ONE:	.LONG	1
+YEAR:	.LONG	0
+KIND:	.LONG	0			; a type code
+LINENO:	.LONG	0			; a syntax error's line
+COLUMN:	.LONG	0			;  and column
+TOTAL:	.LONG	0
+FLAG:	.LONG	0			; a boolean: 1 or 0
+LENGTH:	.LONG	0			; a string's length
+MIPS:	.D_FLOATING 0			; a real number
+SUM:	.D_FLOATING 0
+;
+; Strings of a fixed length, each with its descriptor
+;
+SITE:	.BLKB	40
+D_SITE:	.WORD	40
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS SITE
+DATE:	.BLKB	40
+D_DATE:	.WORD	40
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS DATE
+NAME:	.BLKB	12
+D_NAME:	.WORD	12
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS NAME
+SPEED:	.BLKB	3			; a number as it was written: "1.0"
+D_SPEED: .WORD	3
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS SPEED
+KEY:	.BLKB	8
+D_KEY:	.WORD	8
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS KEY
+NOTE:	.BLKB	40
+D_NOTE:	.WORD	40
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS NOTE
+;
+; The line being printed
+;
+USED:	.LONG	0			; how much of LINE is in use
+LINE:	.BLKB	132
+D_LINE:	.WORD	132			; all of LINE, for $FAO to write in
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS LINE
+D_USED:	.WORD	0			; the part in use, to print
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS LINE
+D_REST:	.WORD	0			; the part not in use, to write in
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.LONG	0
+
+	.PSECT	TEXT,NOEXE,NOWRT,LONG
+;
+; The file, the keys, and the text of the second document
+;
+FILE:	.ASCID	/SAMPLE/		; a name with no type gets .JSON
+K_SITE:	.ASCID	/site/
+K_UPDATED: .ASCID /updated/
+K_SYSTEMS: .ASCID /systems/
+K_NAME:	.ASCID	/name/
+K_YEAR:	.ASCID	/year/
+K_MIPS:	.ASCID	/mips/
+K_CLUSTER: .ASCID /cluster/
+K_DISKS: .ASCID	/disks/
+K_NOTE:	.ASCID	/note/
+NUMBERS: .ASCID	/[10, 20, 12]/
+;
+; The lines, as $FAO control strings. !AD is a string by its length and
+; address, !AC a string that starts with a byte of its length, and !UL a
+; longword in decimal.
+;
+M_SYNTAX: .ASCID /SAMPLE.JSON is not JSON at line !UL, column !UL/
+M_SITE:	.ASCID	/Site: !AD, updated !AD/
+M_COUNT: .ASCID	/!UL systems/
+M_SYSTEM: .ASCID /!AD  !UL  !AD MIPS  !AC  disks:/
+M_NOTE:	.ASCID	/              note: !AD/
+M_TOTAL: .ASCID	/Total: !UL.!UL MIPS/
+M_FIRST: .ASCID	/The members of the first system:/
+M_MEMBER: .ASCID /  !AD !AC/
+M_SUM:	.ASCID	/A text in the program: [10, 20, 12] adds up to !UL/
+C_IN:	.ASCIC	/in the cluster/
+C_OUT:	.ASCIC	/standalone    /
+;
+; The name of each type code, in the order of the codes
+;
+T_NAMES: .ADDRESS T_INVALID,T_INTEGER,T_STRING,T_BOOLEAN
+	.ADDRESS T_ARRAY,T_OBJECT,T_NULL,T_REAL
+T_INVALID: .ASCIC /invalid/		; JSON$K_INVALID, 0
+T_INTEGER: .ASCIC /integer/		; JSON$K_INTEGER, 1
+T_STRING: .ASCIC /string/		; JSON$K_STRING, 2
+T_BOOLEAN: .ASCIC /boolean/		; JSON$K_BOOLEAN, 3
+T_ARRAY: .ASCIC	/array/			; JSON$K_ARRAY, 4
+T_OBJECT: .ASCIC /object/		; JSON$K_OBJECT, 5
+T_NULL:	.ASCIC	/null/			; JSON$K_NULL, 6
+T_REAL:	.ASCIC	/real/			; JSON$K_REAL, 7
+
+	.PSECT	CODE,EXE,NOWRT,LONG
+
+	.ENTRY	JSONDEMO,^M<R2,R3,R4,R5,R6>
+	;
+	; Read and parse the file. If the text is not JSON, LINENO and
+	; COLUMN say where it went wrong.
+	;
+	PUSHAL	COLUMN
+	PUSHAL	LINENO
+	PUSHAL	DOC			; where the document's item goes
+	PUSHAQ	FILE			; the file's name, by descriptor
+	CALLS	#4,G^JSON$PARSE_FILE
+	CMPL	R0,#JSON$_SYNTAX
+	BNEQ	10$
+	PRINT	M_SYNTAX,LINENO,COLUMN
+	MOVL	#JSON$_SYNTAX,R0
+10$:	BSBW	CHECK
+	;
+	; The document is an object. Take two of its members by their keys.
+	; N and K receive the lengths of the strings.
+	;
+	MEMBER	DOC,K_SITE,ITEM
+	STRING	ITEM,D_SITE,N
+	MEMBER	DOC,K_UPDATED,ITEM
+	STRING	ITEM,D_DATE,K
+	PRINT	M_SITE,N,#SITE,K,#DATE
+	;
+	; The member "systems" is an array. JSON$COUNT says how many
+	; elements it has, and JSON$ELEMENT gives each one, counted from 1.
+	;
+	MEMBER	DOC,K_SYSTEMS,SYSTEMS
+	PUSHAL	N
+	PUSHAL	SYSTEMS
+	CALLS	#2,G^JSON$COUNT
+	BSBW	CHECK
+	PRINT	M_COUNT,N
+	BSBW	BLANK_LINE
+	MOVL	#1,I
+100$:	ELEMENT	SYSTEMS,I,SYSTEM
+	;
+	; Each element is an object. Each value is read by the routine for
+	; its type: a string, an integer, a real number, and a boolean.
+	;
+	MEMBER	SYSTEM,K_NAME,ITEM
+	STRING	ITEM,D_NAME
+	MEMBER	SYSTEM,K_YEAR,ITEM
+	PUSHAL	YEAR
+	PUSHAL	ITEM
+	CALLS	#2,G^JSON$INTEGER
+	BSBW	CHECK
+	MEMBER	SYSTEM,K_MIPS,ITEM
+	PUSHAQ	MIPS			; a D_floating number, by reference
+	PUSHAL	ITEM
+	CALLS	#2,G^JSON$REAL
+	BSBW	CHECK
+	ADDD2	MIPS,SUM
+	STRING	ITEM,D_SPEED		; a number's own text is a string too
+	MEMBER	SYSTEM,K_CLUSTER,ITEM
+	PUSHAL	FLAG
+	PUSHAL	ITEM
+	CALLS	#2,G^JSON$BOOLEAN
+	BSBW	CHECK
+	MOVAB	C_OUT,R6		; R6 = the words for false,
+	BLBC	FLAG,110$
+	MOVAB	C_IN,R6			;  or for true
+	;
+	; The line for this system, up to its disks. It is not printed
+	; yet: USED is how much of LINE is in use.
+	;
+110$:	$FAO_S	CTRSTR=M_SYSTEM,OUTLEN=USED,OUTBUF=D_LINE,-
+		P1=#12,P2=#NAME,P3=YEAR,P4=#3,P5=#SPEED,P6=R6
+	BSBW	CHECK
+	;
+	; An array inside the object. Each name is written straight into
+	; the rest of the line, after a blank: D_REST describes the rest.
+	;
+	MEMBER	SYSTEM,K_DISKS,DISKS
+	PUSHAL	K
+	PUSHAL	DISKS
+	CALLS	#2,G^JSON$COUNT
+	BSBW	CHECK
+	MOVL	#1,J
+120$:	CMPL	J,K
+	BLEQ	125$
+	BRW	130$
+125$:	ELEMENT	DISKS,J,DISK
+	MOVAB	LINE,R0
+	ADDL2	USED,R0			; the first byte not in use
+	MOVB	#^A/ /,(R0)+
+	INCL	USED
+	MOVL	R0,D_REST+4		; DSC$A_POINTER
+	SUBW3	USED,#132,D_REST	; DSC$W_LENGTH: what is left of LINE
+	STRING	DISK,D_REST,LENGTH
+	ADDL2	LENGTH,USED
+	INCL	J
+	BRW	120$
+130$:	BSBW	PUT_LINE
+	;
+	; A member that only some systems have. JSON$_NOMEMBER is a status
+	; that a program expects, so it is tested for before CHECK.
+	;
+	PUSHAL	ITEM
+	PUSHAQ	K_NOTE
+	PUSHAL	SYSTEM
+	CALLS	#3,G^JSON$MEMBER
+	CMPL	R0,#JSON$_NOMEMBER
+	BEQL	140$
+	BSBW	CHECK
+	STRING	ITEM,D_NOTE,LENGTH
+	PRINT	M_NOTE,LENGTH,#NOTE
+140$:	INCL	I			; the next system, if there is one
+	CMPL	I,N
+	BGTR	150$
+	BRW	100$
+	;
+	; The total, to one place: ten times the sum, rounded to an
+	; integer, is the tenths.
+	;
+150$:	BSBW	BLANK_LINE
+	MULD3	#10,SUM,R0		; (R0 and R1 hold the product)
+	CVTRDL	R0,R2
+	DIVL3	#10,R2,R3		; R3 = the whole part
+	MULL3	#10,R3,R0
+	SUBL2	R0,R2			; R2 = the tenth
+	PRINT	M_TOTAL,R3,R2
+	;
+	; A program that does not know an object's keys can ask for them:
+	; JSON$KEY gives the key of member I, JSON$ELEMENT its value, and
+	; JSON$TYPE the type of the value.
+	;
+	BSBW	BLANK_LINE
+	PRINT	M_FIRST
+	ELEMENT	SYSTEMS,ONE,SYSTEM
+	PUSHAL	N
+	PUSHAL	SYSTEM
+	CALLS	#2,G^JSON$COUNT
+	BSBW	CHECK
+	MOVL	#1,I
+200$:	PUSHAQ	D_KEY			; the key, written by descriptor
+	PUSHAL	I
+	PUSHAL	SYSTEM
+	CALLS	#3,G^JSON$KEY
+	BSBW	CHECK
+	ELEMENT	SYSTEM,I,ITEM
+	PUSHAL	KIND
+	PUSHAL	ITEM
+	CALLS	#2,G^JSON$TYPE
+	BSBW	CHECK
+	MOVL	KIND,R0
+	MOVL	T_NAMES[R0],R6		; the type's name
+	PRINT	M_MEMBER,#8,#KEY,R6
+	INCL	I
+	CMPL	I,N
+	BGTR	210$
+	BRW	200$
+	;
+	; JSON$PARSE parses a text that the program already has. This one
+	; is an array of integers.
+	;
+210$:	PUSHAL	LIST
+	PUSHAQ	NUMBERS
+	CALLS	#2,G^JSON$PARSE
+	BSBW	CHECK
+	PUSHAL	N
+	PUSHAL	LIST
+	CALLS	#2,G^JSON$COUNT
+	BSBW	CHECK
+	CLRL	TOTAL
+	MOVL	#1,I
+300$:	ELEMENT	LIST,I,ITEM
+	PUSHAL	K
+	PUSHAL	ITEM
+	CALLS	#2,G^JSON$INTEGER
+	BSBW	CHECK
+	ADDL2	K,TOTAL
+	AOBLEQ	N,I,300$
+	BSBW	BLANK_LINE
+	PRINT	M_SUM,TOTAL
+	;
+	; JSON$FREE releases a whole document: every item in it, and the
+	; handles to them. It is given the item that the parse returned.
+	;
+	PUSHAL	LIST
+	CALLS	#1,G^JSON$FREE
+	BSBW	CHECK
+	PUSHAL	DOC
+	CALLS	#1,G^JSON$FREE
+	BSBW	CHECK
+	MOVL	#SS$_NORMAL,R0
+	RET
+
+;
+; CHECK - end the program with the status in R0 if it is not a success.
+; DCL then shows the status's message.
+;
+CHECK:	BLBS	R0,10$
+	$EXIT_S	CODE=R0
+10$:	RSB
+
+;
+; PUT_LINE - print the USED bytes of LINE
+;
+PUT_LINE:
+	MOVW	USED,D_USED		; DSC$W_LENGTH
+	PUSHAQ	D_USED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	BSBW	CHECK
+	RSB
+
+;
+; BLANK_LINE - print an empty line
+;
+BLANK_LINE:
+	CLRL	USED
+	BRB	PUT_LINE
+
+	.END	JSONDEMO

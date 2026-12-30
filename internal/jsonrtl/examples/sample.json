@@ -1,0 +1,28 @@
+{
+  "site": "Computer Center",
+  "updated": "1985-06-01",
+  "systems": [
+    {
+      "name": "VAX-11/780",
+      "year": 1977,
+      "mips": 1.0,
+      "cluster": true,
+      "disks": ["RP06", "RM03"]
+    },
+    {
+      "name": "VAX 8600",
+      "year": 1984,
+      "mips": 4.2,
+      "cluster": true,
+      "disks": ["RA81", "RA81", "RA60"]
+    },
+    {
+      "name": "MicroVAX II",
+      "year": 1985,
+      "mips": 0.9,
+      "cluster": false,
+      "disks": ["RD53"],
+      "note": "office system"
+    }
+  ]
+}

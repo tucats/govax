@@ -9,5 +9,5 @@ import "embed"
 // The build of cmd/govax/build.sh embeds them compressed instead
 // (embed_zip.go; internal/embedzip).
 //
-//go:embed jsonrtl.opt jsonrtl.exe buildjsonrtl.com src/*.mar
+//go:embed jsonrtl.opt jsonrtl.exe buildjsonrtl.com src/*.mar examples/*
 var files embed.FS
