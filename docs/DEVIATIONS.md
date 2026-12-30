@@ -106,7 +106,9 @@ close items in several entries.
   [Phase 191](#phase-191-containers-in-drives-the-operator-assisted-mount-and-device-protection).
 - **Process quotas charged.** ASTLM, TQELM, BYTLM, and FILLM are shown
   and never charged, so no service returns the status for a quota that
-  is used up. Entries, Phase 26's by their services:
+  is used up. Phase 212 is planned for it
+  (`planning/PHASE-212 - process quotas.md`). Entries, Phase 26's by
+  their services:
   [`$ASCEFC`](#phase-26-ascefc-simplifications),
   [`$GETJPI`](#phase-26-getjpi-simplifications),
   [`$SETIMR`](#phase-26-setimrcantim-simplifications),

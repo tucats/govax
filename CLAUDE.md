@@ -408,9 +408,16 @@ sections by subject with "Open items" first) was planned 2026-12-28
 and done 2026-12-29; its doc is
 `docs/planning/PHASE-211 - deviations round.md`, its "Where things
 stand" the list of what is unconfirmed still.
+Phase 212 (process quotas charged: ASTLM, TQELM, BIOLM, DIOLM, BYTLM,
+and FILLM charged and refused where a service uses the resource, the
+counts derived from what is outstanding, `$QIO`'s resource wait, CPULM
+for every process, JTQUOTA, `$GETJPI`'s count items and SHOW
+PROCESS/QUOTAS showing what is left, the probe `testdata/quo212`) was
+planned 2026-12-29 and waits for the author's review; its doc is
+`docs/planning/PHASE-212 - process quotas.md`.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,
-process quotas charged, a debugger round, origin marks,
+a debugger round, origin marks,
 CHECKSUM, foreign mounts, `$INIT_VOL`, security auditing, VMS's virtual
 terminals, SHUTDOWN.COM by hand) are the next ideas.
 Before it came PL/I (Phases

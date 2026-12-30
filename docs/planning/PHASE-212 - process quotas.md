@@ -1,0 +1,401 @@
+# Phase 212 — Process quotas charged
+
+**Status:** planned 2026-12-29, at the author's request, from PLAN.md's
+candidate phase "Process quotas charged" (found by Phase 211). The plan
+waits for the author's review: "Questions for the author's review" below.
+
+## Goal
+
+A program that runs in the VAX space of govax uses up its process's
+quotas as it would on VMS, gets the status VMS returns when one runs
+out, and reads what is left through `$GETJPI`.
+
+1. **Every quota reviewed.** Each quota a VMS process has is in the
+   survey's table, with where VMS charges it, what govax does today, and
+   what this phase does about it.
+2. **The key quotas charged.** ASTLM, TQELM, BIOLM, DIOLM, BYTLM, and
+   FILLM are charged where a system service or an RMS service uses the
+   resource, returned where it is released, and refused with VMS's
+   status when none is left. CPULM ends any process that passes it, not
+   only a batch job's. A job's logical name table has its JTQUOTA.
+3. **The counts reported.** `$GETJPI` answers JPI$_BIOCNT, DIOCNT,
+   BYTCNT, FILCNT, and TQCNT (it answers none of them today), and
+   JPI$_BYTLM is the limit as a temporary mailbox lowers it.
+   F$GETJPI, LIB$GETJPI, and SHOW PROCESS/QUOTAS show the same numbers:
+   SHOW PROCESS/QUOTAS shows what is left, as VMS does, where it shows
+   five limits today.
+4. **The differences written down.** Where govax charges otherwise than
+   VMS, or not at all, `docs/VAX-VMS-INTERNALS.md` says so in a section
+   of its own and DEVIATIONS.md lists it.
+
+**Fidelity.** The author's rule for this phase (2026-12-29): the charges
+need not match VMS's exactly. govax completes most requests inside the
+service call, has no nonpaged pool, and runs DCL and its utilities as
+Go, so a count taken at a given moment can differ. What must hold is
+that a VAX program which uses a resource sees its quota go down, sees
+it come back, and is refused at the limit.
+
+## Non-goals
+
+- **Byte-for-byte BYTCNT.** VMS charges the sizes of its own control
+  blocks (IRP, UCB, WCB, message block). govax charges model sizes, the
+  probe's where it gives one.
+- **Quotas of Go commands.** A DCL utility that is Go (COPY, DIRECTORY,
+  the compilers) opens its files without RMS services from VAX code,
+  and they are not counted while it runs. That is candidate phase "Go
+  commands on an image's footing". Files that outlive the command (DCL's
+  OPEN, a procedure's file, SYS$OUTPUT's log) are counted: they are in
+  the process's file table.
+- **PGFLQUOTA with paging off.** Phase 64's rule stays: charged only
+  with paging on.
+- **SHRFILLM, DECnet's buffer charges, shared-memory mailboxes.** govax
+  has no DECnet and no multiport memory.
+- **New PQL_M keys.** The minimums stay the simh VAX's, in `quotaRules`.
+
+## Survey (2026-12-29)
+
+### What VMS does
+
+Sources: *VAX/VMS Internals and Data Structures* (cited "IDS" with its
+section), the VSI system services text ("Required Quota" and the
+condition values of each service), and the captures in `testdata`.
+
+Each quota has a limit and an active count. The count starts at the
+limit and goes down; 0 is nothing left (IDS table 20-3). ASTLM, BIOLM,
+and DIOLM are the process's (PCB). BYTLM, FILLM, PGFLQUOTA, PRCLM,
+TQELM, and ENQLM are the job's (JIB), shared by its processes.
+
+| Quota | Count | Charged by | Returned at | Status when out |
+|---|---|---|---|---|
+| ASTLM | PCB$W_ASTCNT | `$DCLAST`; a request with an `astadr` (`$QIO`, `$SETIMR`, `$ENQ`, `$GETJPI`/`DVI`/`SYI`/`LKI`/`QUI`, `$SNDJBC`, `$UPDSEC`, `$BRKTHRU`); an attention or out-of-band AST (IO$_SETMODE: Ctrl/C, Ctrl/Y, a mailbox's READATTN and WRTATTN); `$SETPRA` (1); `$SCHDWK` (the TQE, IDS 11.4.2) | delivery of the AST (the ACB's ACB$V_QUOTA says it was charged, IDS 7.2); `$CANTIM`, `$CANWAK`, `$CANCEL`, the attention list flushed | `SS$_EXQUOTA` (`$DCLAST`, `$QIO`, `$SETIMR`, `$SCHDWK`, `$SETPRA`, `$UPDSEC`); `SS$_EXASTLM` (`$GETDVI`, `$GETSYI`, `$GETQUI`, `$SNDJBC`); `$ENQ`'s unconfirmed |
+| TQELM | JIB$W_TQCNT | `$SETIMR` (IDS 11.4.1); a temporary common event flag cluster (`$ASCEFC`) | the timer's expiry, `$CANTIM`; the cluster's last disassociation | `SS$_EXQUOTA` |
+| BIOLM | PCB$W_BIOCNT | a buffered `$QIO` outstanding; `$CANCEL` on a channel with a file open | I/O completion (IDS 18.3.3.2) | `SS$_EXQUOTA` with resource wait off; else the process waits |
+| DIOLM | PCB$W_DIOCNT | a direct `$QIO` outstanding; `$UPDSEC` | I/O completion (IDS 18.3.3.1) | the same |
+| BYTLM | JIB$L_BYTCNT | a buffered request's system buffer, while outstanding; a temporary mailbox: `bufquo`, the UCB, and the logical name, taken from the count *and the limit* (IDS 18.5.1); `$BRKTHRU`'s message; a file's window when `$CRMPSC` extends it (IDS 16.3.1); `$GETJPI` of another process (IDS, the `$GETJPI` service) | completion; the mailbox's deletion; the file's close | `SS$_EXBYTLM` (`$CREMBX`, `$ASSIGN`, `$CRMPSC`); `SS$_EXQUOTA` (`$QIO`, `$BRKTHRU` with resource wait off) |
+| FILLM | JIB$W_FILCNT | a file opened (the ACP's access function) | the file's close (deaccess) | RMS's status with `SS$_EXQUOTA` in the STV (unconfirmed) |
+| ENQLM | JIB$W_ENQCNT | a lock | `$DEQ` | `SS$_EXENQLM` |
+| PRCLM | JIB$W_PRCCNT | a subprocess | its deletion | `SS$_EXQUOTA` |
+| PGFLQUOTA | JIB$L_PGFLCNT | a page with page file backing, when created | the page's deletion | `SS$_EXQUOTA` |
+| CPULM | PHD$L_CPULIM | deductible: a subprocess's comes out of its creator's | the unused part, at its deletion | the process ended with `SS$_EXCPUTIM` |
+| WSDEFAULT, WSQUOTA, WSEXTENT | the working set list | the pager | | `SS$_INSFWSL` |
+| JTQUOTA | the job table's quota | a name or a table in LNM$JOB | its deletion | `SS$_EXLNMQUOTA` |
+| MAXJOBS, MAXACCTJOBS, MAXDETACH | the UAF's | a login, a detached process | | a refused login, `SS$_EXPRCLM` |
+
+**Resource wait.** A process waits for a resource it lacks (state
+MWAIT, the resource in PCB$L_EFWM: RSN$_ASTWAIT, RSN$_MAILBOX, ...)
+unless `$SETRWM` or `PRC$M_SSRWAIT` turned the wait off, and then the
+service returns the status (IDS 10.1.3.2.3). The manual ties the wait to
+`$QIO`'s BIOLM, DIOLM, and BYTLM and to `$BRKTHRU`. `$DCLAST`, `$SETIMR`,
+and `$CREMBX` return their status either way.
+
+**What the captures already show** (VMS 7.1; SHOW PROCESS/QUOTAS and
+F$GETJPI of a quiet DCL process):
+
+| Capture | Process | AST | TQ | Files | BYTLM and BYTCNT under the account's (SYSTEM's taken as 32768) |
+|---|---|---|---|---|---|
+| `lib59`, `pg67` | SYSTEM at the console, in a procedure | 48 of 50 | 30 of 30 | 298 of 300 | 512 |
+| `uaf95` interactive | UAF95, in a procedure | 39 of 40 | 40 of 40 | 298 of 300 | 512 |
+| `uaf95` batch | UAF95's batch job | 39 of 40 | 39 of 40 | 296 of 300 | 896 |
+| `bat98` | SYSTEM's batch job | 49 of 50 | 29 of 30 | 298 of 300 | 512 |
+| `run174` L01 | RUN/DETACHED LOGINOUT, PQL defaults | 23 of 24 | 7 of 8 | 14 of 16 | 512 |
+| `run174` DETINFO | RUN/DETACHED of an image | | | | 384 |
+
+They say four things. F$GETJPI's BYTLM equals BYTCNT in each, below the
+account's value, so the standing charge comes out of the limit too, as a
+temporary mailbox's does. FILCNT is one per open file (the procedure and
+its output; a batch job's input and log beside them). BIOCNT and DIOCNT
+stand at their limits in a quiet process. And a process at PQL_M's
+minimums (`run174`'s QLOW: FILLM 2, BYTLM 1024) could not make its report
+file. Why the standing charges are 384 and 512, which AST and which
+timer entry a quiet DCL holds, and whether a file's window is charged to
+BYTCNT are not in any capture: the probe asks.
+
+### What govax does today
+
+*Checked* in the code on 2026-12-29.
+
+| Quota | Limit kept | Count | Enforced |
+|---|---|---|---|
+| ASTLM | `Process.ASTLimit` | derived (`remainingASTs`, `getjpi.go`): the AST queue, `$SETIMR` timers with an AST, lock requests with a completion AST to come | only by `$ENQ` and `$GETLKI` (Phase 49) |
+| TQELM | `Job.Pooled.TQELM` | none | no |
+| BIOLM, DIOLM | `Process.BufferedIOLimit`, `DirectIOLimit` | none (`BufferedIO` and `DirectIO` are the accounting totals) | no |
+| BYTLM | `Job.Pooled.BYTLM` | none | no |
+| FILLM | `Job.Pooled.FILLM` | none | no |
+| ENQLM | `Job.Pooled.ENQLM` | derived (`remainingLocks`) | yes (`lockquota.go`) |
+| PRCLM | `Job.SubprocessLimit` | `Job.SubprocessCount` | yes |
+| PGFLQUOTA | `Job.Pooled.PGFLQUOTA` | `Job.PageFileCharged` | with paging on |
+| CPULM | `Process.CPULimit`, deducted and returned | CPU time | a batch job only (`checkCPULimit`) |
+| WS quotas | `Process.WS*` | the pager's | yes |
+| JTQUOTA | `Job.Pooled.JTQUOTA` | `lnm`'s tables charge a quota (`lnm/quota.go`), but a job's table is made with none | no |
+| MAXJOBS, MAXACCTJOBS, MAXDETACH | the login's | counted | yes (Phases 144, 174) |
+
+**Gaps and bugs found by the survey.** Each is in scope (see the
+subtasks).
+
+1. `$GETJPI` has no JPI$_BIOCNT, DIOCNT, BYTCNT, FILCNT, or TQCNT: each
+   is `SS$_BADPARAM`, and F$GETJPI refuses the keywords. VMS's F$GETJPI
+   answered all five (`uaf95`).
+2. SHOW PROCESS/QUOTAS shows the limit for the byte count, timer queue
+   entries, open files, and both I/O limits (`showquotas.go`).
+3. JPI$_ASTCNT counts ASTs that VMS does not charge. `remainingASTs`
+   counts the whole queue, so DCL's Ctrl/Y AST (`QueueCLIAST`),
+   `$FORCEX`'s exit AST, and a hang-up's count against the quota. It
+   leaves out ASTs that VMS does charge: a pending `$QIO`'s, a mailbox's
+   attention ASTs, a terminal's Ctrl/C, Ctrl/Y, and out-of-band ASTs
+   (`ctrlast.go`), and `$SCHDWK`'s entries.
+4. `$DCLAST` "always succeeds" (`ast.go`): a program that declares ASTs
+   in a loop with ASTs disabled grows the queue without limit, inside
+   one process's memory. A quota is also govax's bound on it.
+5. `$SETIMR` likewise: nothing limits a process's timer queue.
+6. A temporary mailbox's `bufquo` is taken from nobody, so a job can
+   hold any number of mailboxes of 65,355 bytes each.
+7. CPULM is recorded for every process, deducted from a creator, and
+   enforced for batch jobs alone. RUN/TIME_LIMIT makes a process that
+   runs on.
+8. A job's logical name table has no quota, so SHOW LOGICAL/FULL writes
+   no `[Quota=(3904,4096)]` (DEVIATIONS.md's Phase 184 entry) and
+   LNM$JOB takes names without end.
+9. `$ENQ`'s AST shortage is `SS$_EXQUOTA`, unconfirmed since Phase 49.
+
+Twenty-two places queue an AST (`queueAST`'s callers), and each is
+looked at in subtask 3. Every service that the table above names exists
+in govax but `$SETPRA`, which stays out.
+
+## Design
+
+### Counted, not kept (Decision 1)
+
+A count is **derived**: what is left of a quota is its limit less what
+is outstanding now, counted from the objects that hold the resource (the
+AST queue, the timer queue, the pending I/O requests, the open file
+table, the mailboxes). `remainingASTs` and `remainingLocks` already
+work so. One file, `corevms/quotause.go`, has a function per quota, and
+every reader (`$GETJPI`, the checks) calls it.
+
+The other way is VMS's: a counter decremented at the charge and
+incremented at the return. It needs a matching return on every path
+that ends a request: completion, `$CANCEL`, `$DASSGN`, image rundown,
+`$DELPRC`, a process's failure (Phase 209's routes), a hang-up. Phase 209
+showed how many such paths a program can reach. A derived count has no
+return to forget: when the object goes, the charge goes.
+
+Two things a derived count needs:
+
+- **A mark for what was charged.** VMS charges only some ASTs
+  (ACB$V_QUOTA). `astRequest` gets a `charged` flag, set by the
+  services and clear for the system's own ASTs.
+- **An owner for what outlives its creator.** A temporary mailbox
+  charges the job that made it until it is deleted, though another
+  process holds the last channel: `Mailbox` records the job and the
+  amount.
+
+PGFLQUOTA and PRCLM keep the counters they have.
+
+**Cost.** `$QIO` is the hot path (terminal output). A job's byte count
+sums over the job's processes. Subtask 6 measures PERFORMANCE.md's
+terminal-output case before and after; if it moves by more than 1%, the
+job caches the sum and the objects' changes invalidate it.
+
+### One check (Decision 2)
+
+Every service asks through one function per quota, `env.chargeAST()`,
+`env.chargeTimer()`, `env.chargeIO(direct, bytes)`, `env.chargeBytes(n)`,
+`env.chargeFile()`, each returning 0 or the status. A table,
+`quotaCharges` (service name, quotas it uses, status when out), is the
+registry the survey's table becomes, as the instruction table and the
+JPI item registry are tables. A test holds it: every service in the
+table is refused at its limit with the status named
+(`TestQuotaChargesRegistry`).
+
+### Resource wait (Decision 3)
+
+`$QIO` waits when BIOLM, DIOLM, or BYTLM is short and resource wait is
+on, by the path a full mailbox already uses (`ioResourceWait`,
+`mbxdriver.go`): the process is MWAIT, SHOW SYSTEM names the state
+RWAST, and the request is tried again when one of its own completes.
+With the wait off (`$SETRWM`, `PRC$M_SSRWAIT`, IO$M_NORSWAIT) the
+status is `SS$_EXQUOTA`. A request larger than the whole of BYTLM is
+`SS$_EXQUOTA` at once: no wait can satisfy it. Every other service
+returns its status without waiting.
+
+### Standing charges (Decision 4)
+
+VMS's DCL holds an AST, and a non-interactive one a timer entry; a
+login's BYTLM is 512 under the account's. govax's DCL is Go and holds
+neither object. A small table by job class (interactive, batch,
+detached with a CLI, detached without) gives the standing charge that
+the captures show, so a quiet process's SHOW PROCESS/QUOTAS agrees with
+VMS's. The probe says what each is for; until it does, the table's
+comment marks each number "from the captures, cause unconfirmed".
+
+### Sizes (Decision 5)
+
+| Charge | Model, until the probe says otherwise |
+|---|---|
+| a temporary mailbox | `bufquo` + 256, and the logical name's length, from BYTCNT and BYTLM |
+| a buffered request outstanding | its transfer size (P2) |
+| `$BRKTHRU` | the message's length, during the call |
+| an open file's window | 0 until the probe shows one (the captures show none: BYTCNT equals BYTLM with two files open) |
+
+### What counts as an open file (Decision 6)
+
+Each entry of the job's processes' RMS file tables that is a file on a
+volume, a tape, or the host: an image's `$OPEN` and `$CREATE`, DCL's
+OPEN, a command procedure's file, a log that SYS$OUTPUT is, a batch
+job's input and log. Not the terminal, a mailbox, or NL:. A file a
+program accesses by `$QIO` (IO$_ACCESS on a channel) counts too. The
+running image's own file does not (the captures' two files are the
+procedure and its output while SHOW PROCESS ran: the image's file was
+not a third; the probe confirms).
+
+## The probe (`testdata/quo212`)
+
+One console session, SYSTEM, run by `govax probe` (Phase 178). It does
+not hold the phase up: subtasks 1 to 9 work from the manuals and the
+captures above, and subtask 10 applies what the probe adds.
+
+**QUO212.MAR**, a MACRO program. After each step it writes one row:
+ASTCNT, BIOCNT, DIOCNT, BYTCNT, BYTLM, FILCNT, TQCNT, ENQCNT, and the
+step's status.
+
+| Step | Asks |
+|---|---|
+| A | the counts at image start (the image file: FILCNT?) |
+| B | `$SETIMR`, far future, without and with an AST; `$CANTIM` |
+| C | `$SCHDWK`, far future: ASTCNT or TQCNT? `$CANWAK` |
+| D | `$DCLAST` twice with ASTs disabled; after `$SETAST` delivers them |
+| E | `$CREMBX`, temporary, `bufquo` 1000, without and with a logical name: BYTLM and BYTCNT; `$DASSGN`; a permanent one |
+| F | a read `$QIO` with an AST on the empty mailbox: BIOCNT, BYTCNT, ASTCNT; `$CANCEL`; IO$M_WRTATTN set and cleared |
+| G | `$ASCEFC`, temporary: TQCNT; `$DACEFC` |
+| H | `$OPEN` of one file, of a second, `$CONNECT`, `$CLOSE`: FILCNT and BYTCNT; `$ASSIGN` to the disk and IO$_ACCESS |
+| I | `$ENQ` with a completion and a blocking AST: ENQCNT, ASTCNT; `$DEQ` |
+| J | IO$_SETMODE with IO$M_CTRLCAST on the terminal: ASTCNT; flushed |
+| K | `$GETJPI` of another process (the parent): BYTCNT during? after |
+
+**QUO212X.MAR**, the limits, run as a detached process with small
+quotas (`RUN/DETACHED/AST_LIMIT=6/QUEUE_LIMIT=4/FILE_LIMIT=6
+/BUFFER_LIMIT=4096/IO_BUFFERED=4`, the pattern of `run174`'s DETINFO),
+resource wait off (`$SETRWM`), its rows written to a mailbox the
+procedure reads. Each loop runs a service until it fails and writes the
+count of successes and the failing status: `$DCLAST` (ASTs disabled),
+`$SETIMR`, `$SCHDWK`, `$CREMBX`, `$ASCEFC`, `$OPEN` (the FAB's STS and
+STV), a read `$QIO` on an empty mailbox (BIOLM), `$ENQ` with an AST.
+Last, with resource wait on, one `$QIO` past BIOLM, the process's state
+read by the procedure (SHOW SYSTEM: RWAST?), then `$FORCEX`.
+
+**QUO212.COM**, DCL. F$GETJPI of the nine items: at the prompt's level
+(typed by the script), inside the procedure, after OPEN and after CLOSE
+of a file, in a SPAWNed subprocess (the pooled counts shared), in a
+batch job if SYS$BATCH runs (made as `rms200b`'s SETUP makes it), and
+SHOW PROCESS/QUOTAS beside each. SHOW LOGICAL/FULL LNM$JOB before and
+after a DEFINE/JOB.
+
+## Subtasks
+
+Each ends built, vetted, tested, and committed, with this doc's log
+extended.
+
+1. **The counts in one place.** `corevms/quotause.go`: what is
+   outstanding of each quota, derived (Decision 1), with the `charged`
+   mark on an AST (gap 3). `$GETJPI`'s BIOCNT, DIOCNT, BYTCNT, FILCNT,
+   and TQCNT; JPI$_BYTLM less the mailboxes' charges; F$GETJPI's
+   keywords; SHOW PROCESS/QUOTAS shows counts (gaps 1 and 2). Nothing
+   refused yet. `TestJPIItemsRegistry` extended; the oracles' quota
+   lines rechecked and their lists of differences shortened.
+2. **The probe written.** `testdata/quo212`: the two programs, the
+   procedure, the `.probe`, the README. It runs at govax in multitest
+   (`TestQuo212Runs`), so the author's run needs no fixing up.
+3. **ASTLM.** `chargeAST` in each service of the table; the statuses;
+   `$SCHDWK`'s entries; attention and out-of-band ASTs; the system's
+   ASTs uncharged (gaps 3, 4, 9 as the manual has it).
+4. **TQELM.** `$SETIMR`, `$CANTIM`, temporary common event flag
+   clusters, image rundown and deletion (gap 5).
+5. **BIOLM, DIOLM, and the wait.** Outstanding requests counted;
+   `$CANCEL`'s use; the resource wait and RWAST (Decision 3).
+6. **BYTLM.** A temporary mailbox's charge to its job, limit and count
+   (gap 6); a pending buffered request's; `$BRKTHRU`'s;
+   `SS$_EXBYTLM`; the cost measured (Decision 1).
+7. **FILLM.** The open files of a job counted (Decision 6); `$OPEN` and
+   `$CREATE` refused at the limit, DCL's OPEN with them; `run174`'s
+   QLOW as VMS had it.
+8. **CPULM and JTQUOTA.** Any process past its CPU limit ended with
+   `SS$_EXCPUTIM` (gap 7). A job's table made with its JTQUOTA, and
+   SHOW LOGICAL/FULL's `[Quota=(left,quota)]` (gap 8).
+9. **Nothing leaks, nothing regresses.** Multitest's
+   `TestProcessAbuseRandom209` and `TestCLIAbuseRandom210` check that
+   every count is back at its standing value when an image has ended.
+   A new random test, `TestQuotaRandom212`: MACRO programs that request
+   at random up to and past each limit, in a multiuser system that must
+   stay up, other users' counts untouched. Standing charges
+   (Decision 4).
+10. **The probe's answers.** After the author's run: `TestQuo212Oracle`
+    holds govax to the capture, its known differences listed and
+    checked for stale entries (Phase 211's `probe211` pattern); sizes
+    and standing charges set from it.
+11. **Close-out.** `docs/VAX-VMS-INTERNALS.md`: a section "Process
+    quotas" in chapter 7 (each quota, where it is charged, the derived
+    counts, the wait) with a table "Where govax differs from VMS";
+    6.7 and 8's mailbox text pointing to it. DEVIATIONS.md: the open
+    item taken out, Phase 26's eight "no quota" bullets and the Phase
+    95, 174, and 184 bullets marked resolved, a [Phase 212] entry for
+    the differences that remain. USERS-GUIDE.md's SHOW PROCESS/QUOTAS
+    and F$GETJPI, HELP's lexical text, PLAN.md's summary, CLAUDE.md.
+    The checklist for the author's hands-on check.
+
+## Differences expected to remain
+
+For subtask 11's table and DEVIATIONS.md, known before any work:
+
+- **A charge's lifetime.** Most govax requests complete inside the
+  service call, so BIOCNT, DIOCNT, and BYTCNT drop only for a request
+  that pends (a terminal or mailbox read, a tape's). On VMS every
+  request holds its charge until I/O completion. A disk `$QIO` never
+  holds DIOLM in govax.
+- **An AST's charge** lasts from the request to the delivery in both,
+  but a synchronous service's AST is queued before the call returns, so
+  the window is shorter.
+- **Sizes** are govax's model (Decision 5), not VMS's control blocks.
+- **Go utilities' files** are not counted while the command runs.
+- **Standing charges** are a table (Decision 4), not objects.
+- **`$GETJPI` of another process, `$CRMPSC`'s window, `$ASSIGN` of a
+  network device** charge nothing.
+- **PGFLQUOTA** only with paging on; **SHRFILLM** unused.
+- **`$SETPRA`** does not exist in govax.
+
+## Questions for the author's review
+
+1. **Always on?** The plan enforces every quota for every process, with
+   no configuration key to turn it off (VMS has none). A process with
+   PQL defaults (RUN/DETACHED: ASTLM 24, BIOLM 18, FILLM 16, TQELM 8,
+   BYTLM 8192) then lives within them. Agreed, or should a key
+   (`vax.quotas.enforce`) exist for a first release?
+2. **Derived counts** (Decision 1) over VMS's counters: agreed?
+3. **The resource wait** (Decision 3): implement it for `$QIO`, or
+   return `SS$_EXQUOTA` always and list the wait as a difference? The
+   plan implements it; it is subtask 5's larger half.
+4. **Standing charges** (Decision 4): copy the captures' numbers so a
+   quiet process shows VMS's counts, or show the plain limits and list
+   the difference?
+5. **The probe.** Run it when subtask 2 is done (about fifteen minutes
+   at the console, plus a batch job), or skip it and keep the model?
+   The phase finishes either way.
+6. **Stops.** Run from subtask to subtask with a commit each, stopping
+   only for the probe's run and the hands-on check?
+
+## Progress log
+
+### 2026-12-29
+
+- The phase planned: the survey above (the Internals book's chapters 7,
+  10, 11, 18, 20; the system services text's quota paragraphs and
+  condition values for every service govax has; the captures of
+  `lib59`, `pg67`, `uaf95`, `bat98`, `run174`; govax's `quotas.go`,
+  `job.go`, `getjpi.go`, `lockquota.go`, `ast.go`, `timers.go`,
+  `qio.go`, `mailbox.go`, `eventflags.go`, `batch.go`, `lnm/quota.go`,
+  `rms/ifi.go`, `dclcmd/showquotas.go`). Nine gaps found, all in scope.
+  No code changed.
+
+## Where things stand
+
+Planned; nothing done. Waiting for the author's answers to the six
+questions.
