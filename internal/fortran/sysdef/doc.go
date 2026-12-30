@@ -62,6 +62,9 @@
 //   - $HFSDEF is specific to govax. It has the constants and conditions of
 //     HFSRTL, the host file library, and declares each of its routines as an
 //     INTEGER*4 function.
+//   - $JSONDEF is specific to govax too. It has the type codes and
+//     conditions of JSONRTL, the JSON library, and declares each of its
+//     routines as an INTEGER*4 function.
 //
 // # Adding a module
 //

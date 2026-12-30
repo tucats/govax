@@ -466,7 +466,7 @@ seconds.
    records of any length, `line` and `column`. *(done 2026-12-30)*
 7. **FORTRAN and PL/I.** `$JSONDEF` in FORSYSDEF.TLB and PLIGSYSDEF.TLB
    and the ENTRY modules. A FORTRAN program and a PL/I program that
-   call every routine, in the tests.
+   call every routine, in the tests. *(done 2026-12-30)*
 8. **The examples directory.** `[SYSTEM.SYSHLP.EXAMPLES.JSON]`: the
    library's sources, JSONRTL.OPT, BUILDJSONRTL.COM, README.TXT, a
    sample JSON file, and the three sample programs, `JSONDEMO.MAR`,
@@ -807,6 +807,46 @@ changes to the library that they asked for.
   it was. `TestParseFileInput`: SYS$INPUT in a command procedure, whose
   lines after RUN are the text.
 
+**Subtask 7, FORTRAN and PL/I.** The declarations, and a program in
+each language that calls every routine.
+
+- **FORTRAN.** FORSYSDEF's `$JSONDEF` now declares each routine an
+  `INTEGER*4` function in an `EXTERNAL` statement after its 15
+  constants (`fortran/sysdef`'s `jsonRoutineLines`, from
+  `vmsdef.JSONRoutines`), so a program under `IMPLICIT NONE` needs only
+  `INCLUDE '($JSONDEF)'`.
+- **PL/I.** PLIGSYSDEF has a module for each routine (`pli/sysdef`'s
+  `json.go`), `%INCLUDE JSON$PARSE;` and so on, beside `$JSONDEF`'s
+  `%REPLACE`s. Every routine with an optional argument is
+  `OPTIONS(VARIABLE)`.
+- **Which string a PL/I program passes** was the one thing to settle.
+  The compiler passes a VARYING variable to a `CHARACTER(*)` parameter
+  as a copy, with `%PLIG-W-DUMMYARG`, so a result written there would
+  be lost. A string that a routine writes (`JSON$STRING`'s value,
+  `JSON$KEY`'s key) is therefore declared `CHARACTER(*) VARYING`: the
+  program passes a VARYING variable, by a class VS descriptor, and the
+  routine sets its length, which is how a PL/I program wants a string
+  of a length it does not know. A string that a routine reads (a text,
+  a key, a file's name) is `CHARACTER(*)`: a constant or a fixed-length
+  string, or a VARYING variable in parentheses, which makes it an
+  expression and its copy silent. A fixed-length variable for a result
+  draws the compiler's warning.
+- **Tests.** `TestJSONCalls` in each compiler's `sysdef` package
+  compiles calls of every routine with no message, and `TestJSONModules`
+  holds two PL/I modules to their text and the list to the vector's
+  order. `internal/jsonrtl`'s `TestFortran` (a Fortran 90 program in
+  free form) and `TestPLI` each parse a text with an error and a file
+  with an error, read a file's document member by member by type, a
+  member by key and an element by index with one variable as item and
+  element, a string too long for its variable (`LIB$_STRTRU`, by
+  value), an integer as a real, a number's text, a missing member, a
+  key with blanks after it, a wrong type, a bad index, and a freed
+  item. Both print the same 20 lines, worked by hand, except where
+  FORTRAN's fixed-length string shows its blanks.
+- **Nothing in the library changed.** The descriptor classes were
+  already tested from MACRO (`TestStrings`).
+
 ## Where things stand
 
-Subtasks 1 to 6 are done. The next is subtask 7, FORTRAN and PL/I.
+Subtasks 1 to 7 are done. The next is subtask 8, the examples
+directory.

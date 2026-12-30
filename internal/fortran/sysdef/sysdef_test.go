@@ -69,7 +69,7 @@ func TestPlannedModules(t *testing.T) {
 		"$SSDEF": 731, "$IODEF": 547, "$JPIDEF": 222, "$SYIDEF": 447, "$DVIDEF": 187, "$RMSDEF": 268,
 		"$LIBDEF": 117, "$FORDEF": 172, "$MTHDEF": 32, "$DSCDEF": 138, "$STSDEF": 32, "$LNMDEF": 40,
 		"$SECDEF": 67, "$PSLDEF": 39, "$PRVDEF": 43, "$CHFDEF": 21, "$OPCDEF": 228,
-		"$HFSDEF": 24,
+		"$HFSDEF": 24, "$JSONDEF": 15,
 	}
 
 	for name, want := range counts {
@@ -314,5 +314,51 @@ func TestHFSCalls(t *testing.T) {
 		"      END")
 	if r.Errors != 0 || r.Warnings != 0 {
 		t.Errorf("%v", r.Messages)
+	}
+}
+
+// TestJSONCalls compiles a program that calls each of JSONRTL's routines
+// with nothing but INCLUDE '($JSONDEF)', under IMPLICIT NONE: the module
+// declares the type codes, the conditions, and the routines as INTEGER*4
+// functions. An optional argument is left out by a shorter list.
+func TestJSONCalls(t *testing.T) {
+	r := compileWith(
+		"      PROGRAM T",
+		"      IMPLICIT NONE",
+		"      INCLUDE '($JSONDEF)'",
+		"      INTEGER*4 ISTAT, DOC, ITEM, ITYPE, N, L, LINE, COL",
+		"      LOGICAL*4 FLAG",
+		"      REAL*8 X",
+		"      CHARACTER*40 TEXT",
+		"      ISTAT = JSON$PARSE('{\"a\":[1,2.5,true]}', DOC, N)",
+		"      IF (ISTAT .EQ. JSON$_SYNTAX) STOP",
+		"      ISTAT = JSON$PARSE('[1]', DOC)",
+		"      ISTAT = JSON$PARSE_FILE('CONFIG', DOC, LINE, COL)",
+		"      ISTAT = JSON$PARSE_FILE('CONFIG.JSON', DOC)",
+		"      ISTAT = JSON$TYPE(DOC, ITYPE)",
+		"      IF (ITYPE .NE. JSON$K_OBJECT) STOP",
+		"      ISTAT = JSON$COUNT(DOC, N)",
+		"      ISTAT = JSON$KEY(DOC, 1, TEXT, L)",
+		"      ISTAT = JSON$KEY(DOC, 1, TEXT)",
+		"      ISTAT = JSON$MEMBER(DOC, 'a', ITEM)",
+		"      IF (ISTAT .EQ. JSON$_NOMEMBER) STOP",
+		"      ISTAT = JSON$ELEMENT(ITEM, 1, ITEM)",
+		"      ISTAT = JSON$INTEGER(ITEM, N)",
+		"      ISTAT = JSON$REAL(ITEM, X)",
+		"      ISTAT = JSON$BOOLEAN(ITEM, FLAG)",
+		"      ISTAT = JSON$STRING(ITEM, TEXT, L)",
+		"      ISTAT = JSON$STRING(ITEM, TEXT)",
+		"      ISTAT = JSON$FREE(DOC)",
+		"      END")
+	if r.Errors != 0 || r.Warnings != 0 {
+		t.Errorf("%v", r.Messages)
+	}
+
+	lines, _ := Module("$JSONDEF")
+
+	for _, name := range vmsdef.JSONRoutines {
+		if !slices.Contains(lines, "      INTEGER*4 "+name) || !slices.Contains(lines, "      EXTERNAL "+name) {
+			t.Errorf("$JSONDEF doesn't declare %s", name)
+		}
 	}
 }

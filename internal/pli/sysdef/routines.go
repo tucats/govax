@@ -57,9 +57,10 @@ var routineOverrides = map[string]map[string]string{
 }
 
 // Routines returns every LIB$ routine a module declares, the overrides in
-// place, and govax's HFS$ routines (hfs.go), sorted by name.
+// place, and govax's HFS$ routines (hfs.go) and JSON$ routines (json.go),
+// sorted by name.
 func Routines() []Routine {
-	list := make([]Routine, 0, len(generatedRoutines)+len(hfsRoutines))
+	list := make([]Routine, 0, len(generatedRoutines)+len(hfsRoutines)+len(jsonRoutines))
 
 	for _, r := range generatedRoutines {
 		if over, ok := routineOverrides[r.Name]; ok {
@@ -76,6 +77,7 @@ func Routines() []Routine {
 	}
 
 	list = append(list, hfsRoutines...)
+	list = append(list, jsonRoutines...)
 
 	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 

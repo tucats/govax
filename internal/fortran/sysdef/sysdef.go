@@ -15,6 +15,7 @@ const (
 	iostatModule  = "$FORIOSDEF"
 	handlerModule = "$CHFDEF"
 	hfsModule     = "$HFSDEF"
+	jsonModule    = "$JSONDEF"
 
 	// forPrefix and iostatPrefix are the condition names $FORIOSDEF reads, and
 	// what it calls the same names.
@@ -38,6 +39,7 @@ var built = sync.OnceValue(func() map[string][]string {
 
 	modules[handlerModule] = append(modules[handlerModule], handlerStructures()...)
 	modules[hfsModule] = append(modules[hfsModule], hfsRoutineLines()...)
+	modules[jsonModule] = append(modules[jsonModule], jsonRoutineLines()...)
 	modules[serviceModule] = serviceLines()
 	modules[iostatModule] = constantLines(iostatModule, iostatConstants(values))
 
@@ -134,6 +136,20 @@ func hfsRoutineLines() []string {
 	lines = append(lines, "C     HFSRTL's routines, each an INTEGER*4 function returning a condition value")
 
 	for _, name := range vmsdef.HFSRoutines {
+		lines = append(lines, "      INTEGER*4 "+name, "      EXTERNAL "+name)
+	}
+
+	return lines
+}
+
+// jsonRoutineLines is $JSONDEF's second part: each of JSONRTL's routines
+// an INTEGER*4 function named in an EXTERNAL statement, so that a program
+// under IMPLICIT NONE calls them with nothing but the INCLUDE.
+func jsonRoutineLines() []string {
+	lines := make([]string, 0, 2*len(vmsdef.JSONRoutines)+1)
+	lines = append(lines, "C     JSONRTL's routines, each an INTEGER*4 function returning a condition value")
+
+	for _, name := range vmsdef.JSONRoutines {
 		lines = append(lines, "      INTEGER*4 "+name, "      EXTERNAL "+name)
 	}
 

@@ -39,9 +39,10 @@
 //     that has the same name as a structure member is omitted, because the
 //     %REPLACE would change the member.
 //   - Entry declarations. There is a module for each system service (SYS$),
-//     each LIB$ routine, each HFS$ routine of the govax host file library, and
-//     the CLI$ routines that read a command line. A declaration tells the
-//     compiler how to pass each argument.
+//     each LIB$ routine, each HFS$ routine of the govax host file library,
+//     each JSON$ routine of the govax JSON library, and the CLI$ routines that
+//     read a command line. A declaration tells the compiler how to pass each
+//     argument.
 //
 // A name that a program does not use costs nothing. %REPLACE produces no code,
 // and a BASED structure has no storage of its own.
@@ -54,6 +55,7 @@
 //   - routines.go: the declarations of the LIB$ routines. The arguments are in
 //     routines_generated.go.
 //   - hfs.go: the declarations of the HFS$ routines.
+//   - json.go: the declarations of the JSON$ routines.
 //   - library.go: [Library], which writes all the modules as a VMS text
 //     library.
 //   - modules/: the modules written by hand, embedded in govax.
