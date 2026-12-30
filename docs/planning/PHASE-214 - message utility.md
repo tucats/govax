@@ -620,7 +620,7 @@ and the milestone before the parts that it does not need.
    (done 2026-12-30: written, and run by the author the same day)
 2. **The format**: `docs/planning/MESSAGE-FORMAT.md` from the probe's
    files; `internal/message/section`, held to VMS's sections and
-   fuzzed.
+   fuzzed. (done 2026-12-30)
 3. **The source language**: `internal/message`'s parser, expressions,
    and diagnostics, held to the probe's symbol values and messages.
 4. **The object module and the command**: the writer, `dclcmd`'s
@@ -839,10 +839,45 @@ Open after the run, for a second round if one is made (subtask 11):
 - Whether VMS's LINK and `$GETMSG` take an object module and a message
   file that govax wrote.
 
+**Subtask 2: the format.** `docs/planning/MESSAGE-FORMAT.md` is the
+specification: the message section (header, index blocks, records,
+facility table), the pointer section, the vector in an image, and the
+object module that carries them. `internal/message/section` is its
+reader and writer, a leaf: `Parse`, `Section.Bytes`, `Section.Lookup`,
+`Pointer`, `ReadVector`, `Read`, and `BuildVector`.
+
+- **Held to VMS's bytes.** The tests read the section of every object
+  module and image that the probes brought back (40 message sections,
+  5 pointers, the vectors of 10 images) and write each again. Every
+  one comes back byte for byte. That covers one block and two levels
+  of index, two facilities, a message with no facility, an empty text,
+  message number 4095, and facility numbers 0, 1, and 2047.
+- **Two facts that the survey did not expect.** A section stores no
+  severity: the index keys are the values with bits 0 to 2 clear, and
+  `$GETMSG` takes the severity from the value it is asked about. And
+  bytes 4 to 7 of a record are OUTADR's four bytes as they stand.
+- **A VMS quirk kept.** A text of 256 bytes is stored whole with a
+  count byte of 0 (E06). The writer does the same so that the bytes
+  match, and the reader reads an empty text.
+- **The reader's checks** are section 6 of the format document. One
+  came from the tests' own design: an index whose blocks name one
+  empty block again and again would cost 63 to the seventh power
+  visits, so the reader counts the blocks that it reads against the
+  section's size. `FuzzParse` and `FuzzRead` ran clean.
+- **Unconfirmed:** the index of more than 3,969 messages (govax adds a
+  level), and the limit of 41 sections in a vector, which is the
+  Internals book's number for an image.
+
+The rules for a module's name, which subtask 4 follows, are from cases
+C07, C08, C11, E30, and E35: the name that `.TITLE` gives, and the
+last one when there are several; with no `.TITLE`, the source file's
+name; with more than one source file, the object file's name, whatever
+the titles say. The version is `.IDENT`'s, the last one, or `0`.
+
 ## Where things stand
 
-Subtask 1 is done and the probes are run. Open:
+Subtasks 1 and 2 are done and the probes are run. Open:
 
-- Subtasks 2 to 13.
+- Subtasks 3 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").
