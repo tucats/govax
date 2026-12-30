@@ -1,0 +1,11 @@
+E30                             Message definitions          30-DEC-2026 03:51:20  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E30.MSG;1                      
+ 
+                                      1 ! E30.MSG - Phase 214's probe (README.md): a source with no .TITLE and no .IDENT.
+                         00000BF2     2 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      3 	.SEVERITY	ERROR
+                         0BF2800A     4 GOOD	<a good message after the question>
+                                      5 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E30.LIS/OBJECT=E30.OBJ E30.MSG

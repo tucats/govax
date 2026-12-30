@@ -1,0 +1,13 @@
+E06                             Message definitions          30-DEC-2026 03:51:05  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E06.MSG;1                      
+ 
+                                      1 	.TITLE	E06 probe source
+                                      2 ! E06.MSG - Phase 214's probe (README.md): a text of 256 bytes.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 T256	<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                         0BF28012     6 GOOD	<a good message after the question>
+                                      7 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E06.LIS/OBJECT=E06.OBJ E06.MSG

@@ -1,0 +1,16 @@
+E33                             Message definitions          30-DEC-2026 03:51:22  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E33.MSG;1                      
+ 
+                                      1 	.TITLE	E33 probe source
+                                      2 ! E33.MSG - Phase 214's probe (README.md): keywords shortened.
+                         00000BF2     3 	.FAC	MSGE,1010 /PRE=E_
+                                      4 	.SEV	INFO
+                         0BF2800B     5 SHORT1	<severity INFO>
+                                      6 	.SEV	W
+                         0BF28010     7 SHORT2	<severity W>/FAO=1
+                         0BF2801B     8 SHORT3	<qualifiers shortened>/IDENT=SHORTID/USER=3/INFO
+                                      9 	.LIT	LIT_S=1
+                                     10 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E33.LIS/OBJECT=E33.OBJ E33.MSG

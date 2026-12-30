@@ -1,0 +1,12 @@
+E02                             Message definitions          30-DEC-2026 03:51:02  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E02.MSG;1                      
+ 
+                                      1 	.TITLE	E02 probe source
+                                      2 ! E02.MSG - Phase 214's probe (README.md): a facility number of 0.
+                         00000800     3 	.FACILITY	MSGE,0
+                                      4 	.SEVERITY	ERROR
+                         0800800A     5 GOOD	<a good message after the question>
+                                      6 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E02.LIS/OBJECT=E02.OBJ E02.MSG

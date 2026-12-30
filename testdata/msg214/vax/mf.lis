@@ -1,0 +1,65 @@
+MF                              Message definitions          30-DEC-2026 03:49:18  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]MF.MSG;1                       
+ 
+                                      1 	.TITLE	MSGF Every statement of the language
+                                      2 	.IDENT	'V1.0-214'
+                                      3 !
+                                      4 ! MF.MSG - Phase 214's probe (README.md): every statement and qualifier
+                                      5 ! of the message source language, each once, in forms that the manual
+                                      6 ! says are valid. The listing and the object module show the values.
+                                      7 !
+                         00000BEA     8 	.FACILITY	MSGF,1002 /PREFIX=MF$_
+                                      9 	.SEVERITY	SUCCESS
+                         0BEA8009    10 OK	<success text>
+                                     11 	.SEVERITY	INFORMATIONAL
+                         0BEA8013    12 NOTE	<informational text>
+                                     13 	.SEVERITY	WARNING
+                         0BEA8018    14 WARN	<warning text>
+                                     15 	.SEVERITY	ERROR
+                         0BEA8022    16 ERR	<error text>
+                                     17 	.SEVERITY	SEVERE
+                         0BEA802C    18 SEV	<severe text>
+                                     19 	.SEVERITY	FATAL
+                         0BEA8034    20 FAT	<fatal text>
+                                     21 ! A severity qualifier in place of the directive's level.
+                         0BEA8039    22 QS	<qualified success>/SUCCESS
+                         0BEA8043    23 QI	<qualified informational>/INFORMATIONAL
+                         0BEA8048    24 QW	<qualified warning>/WARNING
+                         0BEA8052    25 QE	<qualified error>/ERROR
+                         0BEA805C    26 QV	<qualified severe>/SEVERE
+                         0BEA8064    27 QF	<qualified fatal>/FATAL
+                                     28 	.SEVERITY	ERROR
+                         0BEA806A    29 FAO1	<one argument, !AS>/FAO_COUNT=1
+                         0BEA8072    30 FAO3	<three arguments, !AS !UL !XL>/FAO_COUNT=3
+                         0BEA807A    31 IDENT	<an identification of its own>/IDENTIFICATION=OTHERID
+                         0BEA8082    32 USER	<a user value of 200>/USER_VALUE=200
+                         0BEA8088    33 ALL	"quotation marks, !UL argument" /FAO_COUNT=1 /IDENTIFICATION=ALLID /USER_VALUE=7 /WARNING
+                         0BEA8093    34 BEFORE/INFORMATIONAL/FAO_COUNT=2	<qualifiers before the text, !UL !UL>
+                         0BEA809A    35 TRAIL	<a comment after the definition>	! this is the comment
+                                     36 	.BASE	100
+                         0BEA8322    37 B100	<number 100>
+                         0BEA832A    38 B101	<number 101>
+                                     39 	.BASE	50
+                         0BEA8192    40 B50	<number 50, defined after 101>
+MSGF                            Every statement of the langu 30-DEC-2026 03:49:18  Message T02-12                   Page   2
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]MF.MSG;1                       
+ 
+                                     41 	.PAGE
+                                     42 	.BASE	^X200
+                         0BEA9002    43 BHEX	<number hexadecimal 200>
+                                     44 	.BASE	(2@4)+3
+                         0BEA811A    45 BEXPR	<number 35 by an expression>
+                                     46 	.LITERAL	LIT_A,LIT_B,LIT_C
+                                     47 	.LITERAL	LIT_TEN=10,LIT_NEXT
+                                     48 	.LITERAL	LIT_HEX=^X1F,LIT_OCT=^O17,LIT_DEC=^D19
+                                     49 	.LITERAL	LIT_SUM=LIT_TEN+5,LIT_DIF=LIT_TEN-3
+                                     50 	.LITERAL	LIT_MUL=LIT_TEN*4,LIT_DIV=LIT_TEN/3
+                                     51 	.LITERAL	LIT_SHL=1@4,LIT_SHR=256@-4,LIT_NEG=-5
+                                     52 	.LITERAL	LIT_PAR=(2+3)*4,LIT_PREC=2+3*4
+                                     53 	.LITERAL	LIT_LAST=MF$_BEXPR
+                                     54 	.LITERAL	LIT_COUNT=(MF$_B101@-3)-(MF$_B100@-3)
+                                     55 	.LITERAL	LIT_FAC=MSGF$_FACILITY
+                                     56 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=MF.LIS/OBJECT=MF.OBJ MF

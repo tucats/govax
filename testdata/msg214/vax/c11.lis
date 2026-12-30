@@ -1,0 +1,14 @@
+MG                              Message definitions          30-DEC-2026 03:48:46  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]MG.MSG;1                       
+ 
+                                      1 !
+                                      2 ! MG.MSG - Phase 214's probe (README.md): a source with no .TITLE and
+                                      3 ! no .IDENT, compiled alone and after MA.MSG in one command.
+                                      4 !
+                         00000BF0     5 	.FACILITY	MSGG,1008
+                                      6 	.SEVERITY	INFORMATIONAL
+                         0BF0800B     7 ALONE	<a source with no title>
+                                      8 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=C11.LIS/OBJECT=C11.OBJ MG

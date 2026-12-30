@@ -1,0 +1,18 @@
+E15                             Message definitions          30-DEC-2026 03:51:10  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E15.MSG;1                      
+ 
+                                      1 	.TITLE	E15 probe source
+                                      2 ! E15.MSG - Phase 214's probe (README.md): an /FAO_COUNT of 256.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                                      5 FAO256	<an FAO count of 256>/FAO_COUNT=256
+                                        !
+%MESSAGE-E-BADVALUE, illegal qualifier value
+                                      6 FAO255	<an FAO count of 255>/FAO_COUNT=255
+                                        !
+%MESSAGE-E-BADVALUE, illegal qualifier value
+                         0BF2800A     7 GOOD	<a good message after the question>
+                                      8 	.END
+
+There were 2 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E15.LIS/OBJECT=E15.OBJ E15.MSG

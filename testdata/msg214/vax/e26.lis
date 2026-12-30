@@ -1,0 +1,16 @@
+E26                             Message definitions          30-DEC-2026 03:51:17  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E26.MSG;1                      
+ 
+                                      1 	.TITLE	E26 probe source
+                                      2 ! E26.MSG - Phase 214's probe (README.md): a definition continued on a second line.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                                      5 CONT	<the qualifiers are on the next line>-
+                         0BF2800A     6 	/FAO_COUNT=0 /USER_VALUE=3
+                                      7 	.LITERAL	LIT_ONE=1,-
+                                      8 		LIT_TWO=2
+                         0BF28012     9 GOOD	<a good message after the question>
+                                     10 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E26.LIS/OBJECT=E26.OBJ E26.MSG

@@ -617,7 +617,7 @@ and the milestone before the parts that it does not need.
 1. **The probes written**: `testdata/msg214` (the utility's files) and
    `testdata/msg214b` (the services and DCL), with their sources,
    scripts, and READMEs. *Stop: the author runs both at the simh VAX.*
-   (written 2026-12-30; the run is the author's)
+   (done 2026-12-30: written, and run by the author the same day)
 2. **The format**: `docs/planning/MESSAGE-FORMAT.md` from the probe's
    files; `internal/message/section`, held to VMS's sections and
    fuzzed.
@@ -780,11 +780,69 @@ Choices made while writing them:
   and the rest), so that a case added later needs no change to the
   probe file.
 
+**The probes run.** The author ran both at the simh VAX (VMS V7.1):
+74 and 47 cases, every case passed, 155 and 28 files brought back.
+Each README's "VMS's answers" has the findings by case. What they
+change in the plan:
+
+- **The format is settled** (Decision 5). The objects, the images, and
+  ANALYZE's reports show every byte of a section of 3, 25, and 300
+  messages, of two facilities, and of both kinds of pointer. Subtask 2
+  writes it down.
+- **The vector** (Decisions 7 and 8). An image's vectored section
+  starts with 16 bytes of the utility's (type 2 in its first longword),
+  then one self-relative longword for each module's section in link
+  order, then a zero. The activator needs only that list. With two
+  modules that define one value, the first linked answers (G06), which
+  is the list's order.
+- **The search order** is as Decision 9 has it, with one addition: a
+  pointer's file answers in its image's place, before the process's
+  file (T04).
+- **`$GETMSG`'s OUTADR** (Decision 10): the FAO count is byte 1 and
+  the user value is byte 2.
+- **The mask** (Decision 12): bits 8, 4, 2, and 1 for the facility,
+  the severity, the identification, and the text. A later line begins
+  with `-` only when the facility is shown. `F$MESSAGE` ignores the
+  mask. A subprocess inherits the mask and not the file.
+- **The process's file** (Decision 13): the default is the process's
+  directory and `.EXE`, not SYS$MESSAGE. A SET MESSAGE that fails
+  leaves no file in effect. VMS refuses with `SS$_IVSECIDCTL` every
+  file but a message file linked alone. govax accepts a shareable
+  image whose first image section is a message vector and refuses the
+  rest with that status; whether VMS takes a file with a second
+  section is unconfirmed.
+- **The libraries' messages** (Decision 19). VMS 7.1 finds FOR, PLI,
+  MTH, OTS, STR, and LIB texts with no library image, and FORRTL.EXE
+  has no vectored section: they are the system's messages. govax
+  therefore links FTNMSG and PLIGMSG into the libraries, as the author
+  asked, and also keeps their compiled sections among the system's
+  messages, so that `F$MESSAGE` of a FOR value answers at the DCL
+  prompt as it does on VMS.
+- **The utility has its own facility**, MESSAGE (151), and its own
+  messages: SYMTOOLNG, BADVALUE, NOMSGS, NOSEVER, DUPMSG, CONFFAC,
+  SHARCONF (numbers 1 to 7), DUPSYM (11), and the shared SYNTAX and
+  SEARCHFAIL. govax's command reports with the same values and texts.
+- **`$PUTMSG`** uses the FAO arguments whenever the vector has an FAO
+  count, whatever the count says, and capitalizes a text that stands
+  alone. Both go to subtask 6.
+
+Open after the run, for a second round if one is made (subtask 11):
+
+- `/SHARED` with a customer's facility number is
+  `%MESSAGE-E-SHARCONF`, so `mt.msg` did not compile and the two
+  images of three modules were not linked. What `/SHARED` accepts is
+  not known. govax gives SHARCONF for `/SHARED` with a facility number
+  that is not 0, which is unconfirmed.
+- The greatest `/FAO_COUNT`. The manual says 0 to 255, and VMS
+  refuses 255. govax accepts 0 to 254, unconfirmed.
+- A module's name when two sources both have a title.
+- Whether VMS's LINK and `$GETMSG` take an object module and a message
+  file that govax wrote.
+
 ## Where things stand
 
-Subtask 1 is written. Open:
+Subtask 1 is done and the probes are run. Open:
 
-- **The author's run of both probes at the simh VAX**:
-  `go run ./cmd/govax probe --connection simh testdata/msg214
-  testdata/msg214b`. Each README says what the run changes there.
-- Subtasks 2 to 13, which wait for the files that the run brings back.
+- Subtasks 2 to 13.
+- The second-round questions that the log lists (2026-12-30, "Open
+  after the run").

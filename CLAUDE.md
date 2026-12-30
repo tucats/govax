@@ -445,8 +445,8 @@ field qualifiers, pointer files; the milestone JSONRTL's and HFSRTL's
 messages as `.MSG` files linked into the libraries, then FTNRTL's and
 PLIGRTL's) was planned 2026-12-30; its two probes, `testdata/msg214`
 (the files that VMS's MESSAGE and LINK make) and `msg214b` (the
-services and SET MESSAGE), are written and wait for the author's run
-at the simh VAX; its doc is
+services and SET MESSAGE), were run at the simh VAX the same day
+(VMS's answers in each README); its doc is
 `docs/planning/PHASE-214 - message utility.md`.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,

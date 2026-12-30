@@ -1,0 +1,32 @@
+MT                              Message definitions          30-DEC-2026 03:49:22  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]MT.MSG;1                       
+ 
+                                      1 	.TITLE	MSGT Five facilities, and the reserved qualifiers
+                                      2 	.IDENT	'V1.0'
+                                      3 !
+                                      4 ! MT.MSG - Phase 214's probe (README.md): several facilities in one
+                                      5 ! source, the default prefix, and /SYSTEM and /SHARED, which change the
+                                      6 ! bits of a value.
+                                      7 !
+                         00000BEB     8 	.FACILITY	MSGT,1003
+                                      9 	.SEVERITY	ERROR
+                         0BEB800A    10 FIRST	<first facility, default prefix>
+                         00000BEC    11 	.FACILITY	MSGU,1004 /PREFIX=MU_
+                         0BEC800A    12 SECOND	<second facility, a severity by qualifier>/ERROR
+                         000003ED    13 	.FACILITY	MSGV,1005 /SYSTEM
+                                     14 	.SEVERITY	ERROR
+                         03ED800A    15 SYS	<a system facility>
+                                     16 	.FACILITY	MSGW,1006 /SHARED
+                                        !
+%MESSAGE-E-SHARCONF, /SHARED conflicts with facility number
+                                     17 	.SEVERITY	ERROR
+                         03EE000A    18 SHR	<a shared message>
+                                     19 	.FACILITY	MSGX,1007 /SYSTEM /SHARED /PREFIX=MX_
+                                        !
+%MESSAGE-E-SHARCONF, /SHARED conflicts with facility number
+                                     20 	.SEVERITY	WARNING
+                         03EF0008    21 BOTH	<both qualifiers>
+                                     22 	.END
+
+There were 2 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=MT.LIS/OBJECT=MT.OBJ MT

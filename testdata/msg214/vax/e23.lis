@@ -1,0 +1,14 @@
+E23                             Message definitions          30-DEC-2026 03:51:15  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E23.MSG;1                      
+ 
+                                      1 	.TITLE	E23 probe source
+                                      2 ! E23.MSG - Phase 214's probe (README.md): a facility with no number.
+                                      3 	.FACILITY	MSGE
+                                        !
+%MESSAGE-F-SYNTAX, error parsing ''
+                                      4 	.SEVERITY	ERROR
+                         0000800A     5 GOOD	<a good message after the question>
+                                      6 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E23.LIS/OBJECT=E23.OBJ E23.MSG

@@ -1,0 +1,15 @@
+E08                             Message definitions          30-DEC-2026 03:51:06  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E08.MSG;1                      
+ 
+                                      1 	.TITLE	E08 probe source
+                                      2 ! E08.MSG - Phase 214's probe (README.md): a symbol of 32 characters, prefix and name togethe
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                                      5 NNNNNNNNNNNNNNNNNNNNNNNNNNNNNN	<a symbol of 32 characters>/IDENTIFICATION=N30
+                                        !
+%MESSAGE-E-SYMTOOLNG, symbol name too long
+                         0BF2800A     6 GOOD	<a good message after the question>
+                                      7 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E08.LIS/OBJECT=E08.OBJ E08.MSG

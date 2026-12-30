@@ -1,0 +1,167 @@
+
+MB2.EXE                                                         30-DEC-2026 03:52        Linker V11-39                    Page    1
+
+                                             +------------------------+
+                                             ! Object Module Synopsis !
+                                             +------------------------+
+
+Module Name     Ident              Bytes      File                                Creation Date      Creator
+-----------     -----              -----      -----                               -------------      -------
+MBSHR           V1.0                    0 DUA1:[MSG214B]MBSHR.EXE;1            30-DEC-2026 03:52  Linker V11-39
+MB214           V1.0                 1915 DUA1:[MSG214B]MB214S.OBJ;1           30-DEC-2026 03:52  VAX MACRO V5.4-3
+SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
+LIBRTL          V06-001                 0 SYS$COMMON:[SYSLIB]LIBRTL.EXE;1      24-NOV-1996 19:04  Linker V11-38
+
+DUA1:[MSG214B]MB2.EXE;1                                         30-DEC-2026 03:52        Linker V11-39                    Page    2
+
+                                             +------------------------+
+                                             ! Image Section Synopsis !
+                                             +------------------------+
+
+   Cluster      Type Pages   Base Addr  Disk VBN PFC Protection and Paging      Global Sec. Name   Match     Majorid   Minorid
+   -------      ---- -----   ---------  -------- --- ---------------------      ----------------   -----     -------   -------
+
+MBSHR              3     1    00000000-R        0   0 READ ONLY                  MBSHR_001        LESS/EQUAL        1         0
+                   4     1  P-00000200-R        0   0 READ ONLY                  MBSHR_002        LESS/EQUAL        1         0
+
+DEFAULT_CLUSTER    0     1    00000200          2   0 READ ONLY     
+                   0     2    00000400          3   0 READ WRITE   COPY ON REF
+                   0     2    00000800          5   0 READ ONLY     
+                   0     1    00000C00          7   0 READ WRITE   FIXUP VECTORS
+                 253    20    7FFFD800          0   0 READ WRITE   DEMAND ZERO  
+
+LIBRTL             3   264    00000000-R        0   0 READ ONLY                  LIBRTL_001       LESS/EQUAL        1        14
+                   4    15    00021000-R        0   0 READ WRITE   DEMAND ZERO   LIBRTL_002       LESS/EQUAL        1        14
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! R  - Relocatable   !
+		! P  - Protected     !
+		+--------------------+
+
+DUA1:[MSG214B]MB2.EXE;1                                         30-DEC-2026 03:52        Linker V11-39                    Page    3
+
+                                            +--------------------------+
+                                            ! Program Section Synopsis !
+                                            +--------------------------+
+
+Psect Name      Module Name       Base     End           Length            Align                 Attributes
+----------      -----------       ----     ---           ------            -----                 ----------
+
+MB_TEXT                         00000200 000002B8 000000B9 (        185.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,NOVEC
+                MB214           00000200 000002B8 000000B9 (        185.) LONG  2
+
+MB_DATA                         00000400 0000079F 000003A0 (        928.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                MB214           00000400 0000079F 000003A0 (        928.) LONG  2
+
+MB_CODE                         00000800 00000B21 00000322 (        802.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,  EXE,  RD,NOWRT,NOVEC
+                MB214           00000800 00000B21 00000322 (        802.) LONG  2
+
+DUA1:[MSG214B]MB2.EXE;1                                         30-DEC-2026 03:52        Linker V11-39                    Page    4
+
+                                                +-----------------+
+                                                ! Symbols By Name !
+                                                +-----------------+
+
+Symbol                          Value       Symbol                          Value       Symbol                          Value       
+------                          -----       ------                          -----       ------                          -----       
+LIB$CVT_HTB                     00000C54-RX                                             
+LIB$FIND_IMAGE_SYMBOL           00000C58-RX                                             
+LIB$GET_FOREIGN                 00000C5C-RX                                             
+LIB$PUT_OUTPUT                  00000C60-RX                                             
+LIB$SIGNAL                      00000C64-RX                                             
+MB214                           00000800-R                                              
+MBS_NOP                         00000C48-RX                                             
+SYS$EXIT                        7FFEDF40                                                
+SYS$FAO                         7FFEDF50                                                
+SYS$GETMSG                      7FFEE0B0                                                
+SYS$PUTMSG                      7FFEE0E0                                                
+
+DUA1:[MSG214B]MB2.EXE;1                                         30-DEC-2026 03:52        Linker V11-39                    Page    5
+
+                                                +------------------+
+                                                ! Symbols By Value !
+                                                +------------------+
+
+Value                                   Symbols...
+-----                                   ----------
+00000800      R-MB214                
+00000C48     RX-MBS_NOP              
+00000C54     RX-LIB$CVT_HTB          
+00000C58     RX-LIB$FIND_IMAGE_SYMBOL
+00000C5C     RX-LIB$GET_FOREIGN      
+00000C60     RX-LIB$PUT_OUTPUT       
+00000C64     RX-LIB$SIGNAL           
+7FFEDF40        SYS$EXIT             
+7FFEDF50        SYS$FAO              
+7FFEE0B0        SYS$GETMSG           
+7FFEE0E0        SYS$PUTMSG           
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! *  - Undefined     !
+		! A  - Alias Name    !
+		! I  - Internal Name !
+		! U  - Universal     !
+		! R  - Relocatable   !
+		! X  - External      !
+		! WK - Weak          !
+		+--------------------+
+
+DUA1:[MSG214B]MB2.EXE;1                                         30-DEC-2026 03:52        Linker V11-39                    Page    6
+
+                                                 +----------------+
+                                                 ! Image Synopsis !
+                                                 +----------------+
+
+Virtual memory allocated:                         00000200 00000DFF 00000C00 (3072. bytes, 6. pages)
+Stack size:                                             20. pages
+Image header virtual block limits:                       1.        1. (    1. block)
+Image binary virtual block limits:                       2.        7. (    6. blocks)
+Image name and identification:                    MB2 V1.0
+Number of files:                                         5.
+Number of modules:                                       4.
+Number of program sections:                              7.
+Number of global symbols:                              311.
+Number of image sections:                                9.
+User transfer address:                            00000800
+Number of code references to shareable images:           6.
+Image type:                                       EXECUTABLE.
+Map format:                                       FULL in file DUA1:[MSG214B]MB2.MAP;1
+Estimated map length:                             60. blocks
+                                              +---------------------+
+                                              ! Link Run Statistics !
+                                              +---------------------+
+
+Performance Indicators                            Page Faults	CPU Time	Elapsed Time
+----------------------                            -----------	--------	------------
+    Command processing:                                   224	00:00:00.00	00:00:00.00
+    Pass 1:                                               877	00:00:00.01	00:00:00.03
+    Allocation/Relocation:                                 73	00:00:00.00	00:00:00.00
+    Pass 2:                                               554	00:00:00.00	00:00:00.02
+    Map data after object module synopsis:                 49	00:00:00.00	00:00:00.00
+    Symbol table output:                                   11	00:00:00.00	00:00:00.00
+Total run values:                                        1788	00:00:00.01	00:00:00.05
+
+Using a working set limited to 761 pages and 118 pages of data storage (excluding image)
+
+Total number object records read (both passes):   129
+    of which 26 were in libraries and 3 were DEBUG data records containing 98 bytes
+
+Number of modules extracted explicitly             = 0
+    with 1 extracted to resolve undefined symbols
+
+0 library searches were for symbols not in the library searched
+
+A total of 0 global symbol table records was written
+
+LINK/NOTRACEBACK/EXECUTABLE=MB2.EXE/MAP=MB2.MAP/FULL MB2.OPT/OPTIONS
+! MB2.OPT - the options that link MB2.EXE (MSG214B.COM): MB214, which
+! calls MBS_NOP, with the shareable image that holds the routine and
+! the messages.
+MB214S.OBJ
+MBSHR.EXE/SHAREABLE

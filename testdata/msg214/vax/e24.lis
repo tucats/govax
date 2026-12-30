@@ -1,0 +1,13 @@
+E24                             Message definitions          30-DEC-2026 03:51:16  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E24.MSG;1                      
+ 
+                                      1 	.TITLE	E24 probe source
+                                      2 ! E24.MSG - Phase 214's probe (README.md): lowercase directives, names, and qualifiers.
+                         00000BF2     3 	.facility	msge,1010 /prefix=e_
+                                      4 	.severity	error
+                         0BF2800A     5 lower	<a lowercase name>/fao_count=1/identification=lowid
+                         0BF28012     6 Mixed	<A Mixed Case Name And Text>
+                                      7 	.end
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E24.LIS/OBJECT=E24.OBJ E24.MSG

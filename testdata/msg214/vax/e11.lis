@@ -1,0 +1,14 @@
+E11                             Message definitions          30-DEC-2026 03:51:08  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E11.MSG;1                      
+ 
+                                      1 	.TITLE	E11 probe source
+                                      2 ! E11.MSG - Phase 214's probe (README.md): a message before any facility.
+                                      3 	.SEVERITY	ERROR
+                         0000800A     4 EARLY	<a message before the facility>
+                         00000BF2     5 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      6 	.SEVERITY	ERROR
+                         0BF2800A     7 GOOD	<a good message after the question>
+                                      8 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E11.LIS/OBJECT=E11.OBJ E11.MSG

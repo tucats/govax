@@ -1,0 +1,15 @@
+E40                             Message definitions          30-DEC-2026 03:51:26  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E40.MSG;1                      
+ 
+                                      1 	.TITLE	E40 probe source
+                                      2 ! E40.MSG - Phase 214's probe (README.md): a facility number of 2047 and of 1.
+                         00000FFF     3 	.FACILITY	MSGE,2047 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0FFF800A     5 HIGH	<facility number 2047>
+                         00000801     6 	.FACILITY	MSGH,1 /PREFIX=H_
+                                      7 	.SEVERITY	ERROR
+                         0801800A     8 LOW	<facility number 1>
+                                      9 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E40.LIS/OBJECT=E40.OBJ E40.MSG

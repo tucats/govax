@@ -1,0 +1,20 @@
+MA                              Message definitions          30-DEC-2026 03:48:53  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]MA.MSG;1                       
+ 
+                                      1 	.TITLE	MSGA Phase 214 probe: three messages
+                                      2 	.IDENT	'V1.0'
+                                      3 !
+                                      4 ! MA.MSG - the smallest source of Phase 214's probe (README.md): one
+                                      5 ! facility and three messages. The probe compiles it four ways and
+                                      6 ! links it three ways, to show what the files hold.
+                                      7 !
+                         00000BE9     8 	.FACILITY	MSGA,1001 /PREFIX=MSGA_
+                                      9 	.SEVERITY	ERROR
+                         0BE9800A    10 ONE	<the first message>
+                         0BE98012    11 TWO	<the second message, with !AS and !UL>/FAO_COUNT=2
+                                     12 	.SEVERITY	WARNING
+                         0BE98018    13 THREE	<the third message>
+                                     14 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=MA.LIS/OBJECT=MA.OBJ MA

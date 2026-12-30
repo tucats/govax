@@ -1,0 +1,15 @@
+E25                             Message definitions          30-DEC-2026 03:51:17  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E25.MSG;1                      
+ 
+                                      1 	.TITLE	E25 probe source
+                                      2 ! E25.MSG - Phase 214's probe (README.md): delimiters inside the other kind of text.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 ANGLE	<a quotation mark " inside angle brackets>
+                         0BF28012     6 QUOTE	"an angle bracket > inside quotation marks"
+                         0BF2801A     7 BANG	<an exclamation point !! doubled, and !AS>/FAO_COUNT=1
+                         0BF28022     8 GOOD	<a good message after the question>
+                                      9 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E25.LIS/OBJECT=E25.OBJ E25.MSG

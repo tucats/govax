@@ -1,0 +1,2265 @@
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 1
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+This is an OpenVMS VAX image file
+
+IMAGE HEADER
+
+	Fixed Header Information
+
+		image format major id: 02, minor id: 05
+		header block count: 1
+		image type: shareable (IHD$K_LIM)
+			global section major id: %X'01', minor id: %X'000064'
+			match control: ISD$K_MATLEQ
+		I/O channel count: default
+		I/O page count: default
+		linker flags:
+			(0)  IHD$V_LNKDEBUG   0
+			(1)  IHD$V_LNKNOTFR   1
+			(2)  IHD$V_NOP0BUFS   0
+			(3)  IHD$V_PICIMG     1
+			(4)  IHD$V_P0IMAGE    0
+			(5)  IHD$V_DBGDMT     1
+			(6)  IHD$V_INISHR     0
+			(7)  IHD$V_IHSLONG    1
+			(8)  IHD$V_UPCALLS    0
+
+	Image Activation Information
+
+		first transfer address:  %X'00000000'
+		second transfer address: %X'00000000'
+		third transfer address:  %X'00000000'
+
+	Global Symbol Table & Debug Symbol Table Information
+
+		debug symbol table VBN:  0, block count: 0
+		global symbol table VBN: 74, record count: 11
+		debug module/psect table VBN: 0, byte count: 0
+
+	Image Identification Information
+
+		image name: "FORRTL"
+		image file identification: "VMS V6-002"
+		link date/time: 24-NOV-1996 19:08:39.04
+		linker identification: "V11-38"
+
+	Patch Information
+
+		There are no patches at this time.
+
+	Image Section Descriptors (ISD)
+
+		1)  image section descriptor (16 bytes)
+			page count: 69
+			base virtual address: %X'00000000' (P0 space)
+			page fault cluster size: default
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 2
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			ISD flags:
+				(0)  ISD$V_GBL        0
+				(1)  ISD$V_CRF        0
+				(2)  ISD$V_DZRO       0
+				(3)  ISD$V_WRT        0
+				(7)  ISD$V_LASTCLU    0
+				(8)  ISD$V_INITALCODE 0
+				(9)  ISD$V_BASED      0
+				(10) ISD$V_FIXUPVEC   0
+				(11) ISD$V_RESIDENT   0
+				(17) ISD$V_VECTOR     0
+				(18) ISD$V_PROTECT    0
+			section type: ISD$K_SHRPIC
+			base VBN: 2
+
+		2)  image section descriptor (16 bytes)
+			page count: 2
+			base virtual address: %X'00008A00' (P0 space)
+			page fault cluster size: default
+			ISD flags:
+				(0)  ISD$V_GBL        0
+				(1)  ISD$V_CRF        1
+				(2)  ISD$V_DZRO       0
+				(3)  ISD$V_WRT        1
+				(7)  ISD$V_LASTCLU    0
+				(8)  ISD$V_INITALCODE 0
+				(9)  ISD$V_BASED      0
+				(10) ISD$V_FIXUPVEC   0
+				(11) ISD$V_RESIDENT   0
+				(17) ISD$V_VECTOR     0
+				(18) ISD$V_PROTECT    0
+			section type: ISD$K_PRVPIC
+			base VBN: 71
+
+		3)  image section descriptor (16 bytes)
+			page count: 1
+			base virtual address: %X'00008E00' (P0 space)
+			page fault cluster size: default
+			ISD flags:
+				(0)  ISD$V_GBL        0
+				(1)  ISD$V_CRF        1
+				(2)  ISD$V_DZRO       0
+				(3)  ISD$V_WRT        1
+				(7)  ISD$V_LASTCLU    0
+				(8)  ISD$V_INITALCODE 0
+				(9)  ISD$V_BASED      0
+				(10) ISD$V_FIXUPVEC   1
+				(11) ISD$V_RESIDENT   0
+				(17) ISD$V_VECTOR     0
+				(18) ISD$V_PROTECT    0
+			section type: ISD$K_PRVFXD
+			base VBN: 73
+
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 3
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		4)  image section descriptor (31 bytes)
+			page count: 264
+			base virtual address: %X'00000000' (P0 space)
+			page fault cluster size: default
+			ISD flags:
+				(0)  ISD$V_GBL        1
+				(1)  ISD$V_CRF        0
+				(2)  ISD$V_DZRO       0
+				(3)  ISD$V_WRT        0
+				(7)  ISD$V_LASTCLU    0
+				(8)  ISD$V_INITALCODE 0
+				(9)  ISD$V_BASED      0
+				(10) ISD$V_FIXUPVEC   0
+				(11) ISD$V_RESIDENT   0
+				(17) ISD$V_VECTOR     0
+				(18) ISD$V_PROTECT    0
+			section type: ISD$K_SHRPIC
+			base VBN: 0
+			global section major id: %X'01', minor id: %X'00000E'
+			match control: ISD$K_MATLEQ
+			global section name: "LIBRTL_001"
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 4
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+SHAREABLE IMAGE - GLOBAL SYMBOL TABLE
+
+
+1.  MODULE HEADER (OBJ$C_HDR_MHD), 57 bytes
+
+	structure level: 0
+	maximum record size: 512
+	module name: "FORRTL"
+	module version: "VMS V6-002"
+	creation   date/time: 24-NOV-1996 19:08
+
+
+2.  LANGUAGE PROCESSOR HEADER (OBJ$C_HDR_LNM), 15 bytes
+
+	Textual information:
+	"Linker V11-38"
+
+
+3.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 19 bytes
+
+	1)  Program Section Definition (GSD$C_PSC)
+		alignment: 1-byte boundary                       <-- psect 0
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        1
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        0
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        0
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 0 (%X'00000000')
+		symbol: ".$$ABS$$."
+
+
+4.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 495 bytes
+
+	1)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1048 (%X'00000418')
+		entry mask: <R2,R3,R4,R5>
+		symbol: "FOR$TIME_T_DS"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 5
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	2)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1040 (%X'00000410')
+		entry mask: <>
+		symbol: "FOR$TIME"
+
+	3)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 744 (%X'000002E8')
+		entry mask: <>
+		symbol: "FOR$STOP"
+
+	4)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 736 (%X'000002E0')
+		entry mask: <IV>
+		symbol: "FOR$SECNDS"
+
+	5)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1024 (%X'00000400')
+		entry mask: <>
+		symbol: "FOR$IRAN"
+
+	6)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 6
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1032 (%X'00000408')
+		entry mask: <>
+		symbol: "FOR$RANDU"
+
+	7)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1032 (%X'00000408')
+		symbol: "FOR$RANDU_W"
+
+	8)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 584 (%X'00000248')
+		entry mask: <>
+		symbol: "FOR$PAUSE"
+
+	9)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1000 (%X'000003E8')
+		entry mask: <R2,R3>
+		symbol: "FOR$LGT"
+
+	10)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 7
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 992 (%X'000003E0')
+		entry mask: <R2,R3>
+		symbol: "FOR$LGE"
+
+	11)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1008 (%X'000003F0')
+		entry mask: <R2,R3>
+		symbol: "FOR$LLE"
+
+	12)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1016 (%X'000003F8')
+		entry mask: <R2,R3>
+		symbol: "FOR$LLT"
+
+	13)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 984 (%X'000003D8')
+		entry mask: <IV>
+		symbol: "FOR$JDATE"
+
+	14)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 8
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		value: 296 (%X'00000128')
+		symbol: "FOR$INI_DES1_R2"
+
+	15)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 304 (%X'00000130')
+		symbol: "FOR$INI_DES2_R3"
+
+	16)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 312 (%X'00000138')
+		symbol: "FOR$INI_DESC_R6"
+
+	17)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 976 (%X'000003D0')
+		entry mask: <IV>
+		symbol: "FOR$IDATE"
+
+	18)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 272 (%X'00000110')
+		entry mask: <>
+		symbol: "FOR$EXIT"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 9
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	19)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 280 (%X'00000118')
+		entry mask: <>
+		symbol: "FOR$EXIT_W"
+
+	20)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 968 (%X'000003C8')
+		entry mask: <R2,R3,R4,R5>
+		symbol: "FOR$DATE_T_DS"
+
+	21)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 960 (%X'000003C0')
+		entry mask: <R2,R3,R4,R5>
+		symbol: "FOR$DATE"
+
+	22)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 920 (%X'00000398')
+		entry mask: <>
+		symbol: "FOR$JIBCLR"
+
+	23)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+
+Analyze Image                                30-DEC-2026 03:51:01.25   Page 10
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 880 (%X'00000370')
+		entry mask: <>
+		symbol: "FOR$IIBCLR"
+
+
+5.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 498 bytes
+
+	1)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 936 (%X'000003A8')
+		entry mask: <>
+		symbol: "FOR$JIBSET"
+
+	2)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 896 (%X'00000380')
+		entry mask: <>
+		symbol: "FOR$IIBSET"
+
+	3)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 872 (%X'00000368')
+		entry mask: <>
+		symbol: "FOR$BJTEST"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 11
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	4)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 864 (%X'00000360')
+		entry mask: <>
+		symbol: "FOR$BITEST"
+
+	5)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 944 (%X'000003B0')
+		entry mask: <R2,R3,R4>
+		symbol: "FOR$JISHFTC"
+
+	6)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 904 (%X'00000388')
+		entry mask: <R2,R3,R4>
+		symbol: "FOR$IISHFTC"
+
+	7)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 928 (%X'000003A0')
+		entry mask: <>
+		symbol: "FOR$JIBITS"
+
+	8)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 12
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 888 (%X'00000378')
+		entry mask: <>
+		symbol: "FOR$IIBITS"
+
+	9)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 952 (%X'000003B8')
+		entry mask: <>
+		symbol: "FOR$JMVBITS"
+
+	10)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 912 (%X'00000390')
+		entry mask: <R2>
+		symbol: "FOR$IMVBITS"
+
+	11)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 752 (%X'000002F0')
+		entry mask: <R2,R11>
+		symbol: "FOR$UNLOCK"
+
+	12)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 13
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 704 (%X'000002C0')
+		entry mask: <R2,R11>
+		symbol: "FOR$REWIND"
+
+	13)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 592 (%X'00000250')
+		entry mask: <R11>
+		symbol: "FOR$RAB"
+
+	14)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 288 (%X'00000120')
+		entry mask: <R2,R11>
+		symbol: "FOR$FIND"
+
+	15)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 240 (%X'000000F0')
+		entry mask: <R2,R11>
+		symbol: "FOR$ENDFILE"
+
+	16)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 14
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		psect: 0
+		value: 208 (%X'000000D0')
+		entry mask: <R2,R11>
+		symbol: "FOR$DELETE"
+
+	17)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 216 (%X'000000D8')
+		entry mask: <R2,R11>
+		symbol: "FOR$DELETE_D"
+
+	18)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 200 (%X'000000C8')
+		entry mask: <>
+		symbol: "FOR$DEF_FILE_W"
+
+	19)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 192 (%X'000000C0')
+		entry mask: <>
+		symbol: "FOR$DEF_FILE"
+
+	20)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 32 (%X'00000020')
+		entry mask: <R2,R3,R4,R5,R6,R11>
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 15
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol: "FOR$BACKSPACE"
+
+	21)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 256 (%X'00000100')
+		entry mask: <R2>
+		symbol: "FOR$ERRSNS"
+
+	22)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 264 (%X'00000108')
+		entry mask: <>
+		symbol: "FOR$ERRSNS_W"
+
+
+6.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 490 bytes
+
+	1)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 248 (%X'000000F8')
+		entry mask: <>
+		symbol: "FOR$$ERRSNS_SAV"
+
+	2)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1088 (%X'00000440')
+		entry mask: <>
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 16
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol: "FOR$$INIT_ERRSET"
+
+	3)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1064 (%X'00000428')
+		entry mask: <>
+		symbol: "FOR$$SIGNAL_STO"
+
+	4)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1072 (%X'00000430')
+		entry mask: <>
+		symbol: "FOR$$SIG_FATINT"
+
+	5)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1080 (%X'00000438')
+		entry mask: <R2,R3,R4>
+		symbol: "FOR$$SIG_NO_LUB"
+
+	6)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1056 (%X'00000420')
+		entry mask: <R2,R3>
+		symbol: "FOR$$ERR_OPECLO"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 17
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	7)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 816 (%X'00000330')
+		symbol: "FOR$WRITE_SN"
+
+	8)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 808 (%X'00000328')
+		symbol: "FOR$WRITE_SL"
+
+	9)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 856 (%X'00000358')
+		symbol: "FOR$WRITE_IL"
+
+	10)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 848 (%X'00000350')
+		symbol: "FOR$READ_IL"
+
+	11)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 18
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 672 (%X'000002A0')
+		symbol: "FOR$READ_SL"
+
+	12)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 680 (%X'000002A8')
+		symbol: "FOR$READ_SN"
+
+	13)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 184 (%X'000000B8')
+		symbol: "FOR$DECODE_MO"
+
+	14)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 648 (%X'00000288')
+		symbol: "FOR$READ_KO"
+
+	15)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 632 (%X'00000278')
+		symbol: "FOR$READ_IO"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 19
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	16)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 608 (%X'00000260')
+		symbol: "FOR$READ_DO"
+
+	17)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 688 (%X'000002B0')
+		symbol: "FOR$READ_SO"
+
+	18)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 824 (%X'00000338')
+		symbol: "FOR$WRITE_SO"
+
+	19)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 768 (%X'00000300')
+		symbol: "FOR$WRITE_DO"
+
+	20)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+
+Analyze Image                                30-DEC-2026 03:51:01.26   Page 20
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 792 (%X'00000318')
+		symbol: "FOR$WRITE_IO"
+
+	21)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 720 (%X'000002D0')
+		symbol: "FOR$REWRITE_SO"
+
+
+7.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 500 bytes
+
+	1)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 232 (%X'000000E8')
+		symbol: "FOR$ENCODE_MO"
+
+	2)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 168 (%X'000000A8')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_H_TG"
+
+	3)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 136 (%X'00000088')
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 21
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_G_TG"
+
+	4)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 72 (%X'00000048')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_D_TG"
+
+	5)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 104 (%X'00000068')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_F_TG"
+
+	6)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 160 (%X'000000A0')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_H_TF"
+
+	7)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 128 (%X'00000080')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_G_TF"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 22
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	8)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 64 (%X'00000040')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_D_TF"
+
+	9)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 96 (%X'00000060')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_F_TF"
+
+	10)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 144 (%X'00000090')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_H_TD"
+
+	11)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 112 (%X'00000070')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_G_TD"
+
+	12)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 23
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 48 (%X'00000030')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_D_TD"
+
+	13)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 80 (%X'00000050')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_F_TD"
+
+	14)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 152 (%X'00000098')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_H_TE"
+
+	15)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 120 (%X'00000078')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_G_TE"
+
+	16)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 24
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 56 (%X'00000038')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_D_TE"
+
+	17)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 88 (%X'00000058')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8>
+		symbol: "FOR$CVT_F_TE"
+
+	18)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 48 (%X'00000030')
+		symbol: "FOR$CNV_OUT_D"
+
+	19)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 56 (%X'00000038')
+		symbol: "FOR$CNV_OUT_E"
+
+	20)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 64 (%X'00000040')
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 25
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol: "FOR$CNV_OUT_F"
+
+	21)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 72 (%X'00000048')
+		symbol: "FOR$CNV_OUT_G"
+
+
+8.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 491 bytes
+
+	1)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 224 (%X'000000E0')
+		symbol: "FOR$ENCODE_MF"
+
+	2)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 712 (%X'000002C8')
+		symbol: "FOR$REWRITE_SF"
+
+	3)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 784 (%X'00000310')
+		symbol: "FOR$WRITE_IF"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 26
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	4)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 760 (%X'000002F8')
+		symbol: "FOR$WRITE_DF"
+
+	5)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 800 (%X'00000320')
+		symbol: "FOR$WRITE_SF"
+
+	6)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 664 (%X'00000298')
+		symbol: "FOR$READ_SF"
+
+	7)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 624 (%X'00000270')
+		symbol: "FOR$READ_IF"
+
+	8)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 27
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 600 (%X'00000258')
+		symbol: "FOR$READ_DF"
+
+	9)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 176 (%X'000000B0')
+		symbol: "FOR$DECODE_MF"
+
+	10)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 640 (%X'00000280')
+		symbol: "FOR$READ_KF"
+
+	11)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 728 (%X'000002D8')
+		symbol: "FOR$REWRITE_SU"
+
+	12)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 776 (%X'00000308')
+		symbol: "FOR$WRITE_DU"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 28
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	13)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 832 (%X'00000340')
+		symbol: "FOR$WRITE_SU"
+
+	14)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 696 (%X'000002B8')
+		symbol: "FOR$READ_SU"
+
+	15)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 616 (%X'00000268')
+		symbol: "FOR$READ_DU"
+
+	16)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 656 (%X'00000290')
+		symbol: "FOR$READ_KU"
+
+	17)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 29
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 568 (%X'00000238')
+		entry mask: <R2,R3,R4,R5,R11>
+		symbol: "FOR$IO_END"
+
+	18)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 544 (%X'00000220')
+		entry mask: <R2,R3,R4,R5,R11>
+		symbol: "FOR$IO_X_NL"
+
+	19)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 552 (%X'00000228')
+		entry mask: <R11>
+		symbol: "FOR$IO_X_SB"
+
+	20)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 536 (%X'00000218')
+		entry mask: <R2,R3,R4,R11>
+		symbol: "FOR$IO_X_DA"
+
+	21)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 496 (%X'000001F0')
+
+Analyze Image                                30-DEC-2026 03:51:01.27   Page 30
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		entry mask: <R11,IV>
+		symbol: "FOR$IO_T_V_DS"
+
+	22)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 488 (%X'000001E8')
+		entry mask: <R11>
+		symbol: "FOR$IO_T_DS"
+
+
+9.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 496 bytes
+
+	1)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 560 (%X'00000230')
+		entry mask: <R2,R3,R4,R11>
+		symbol: "FOR$IO_X_SE"
+
+	2)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 408 (%X'00000198')
+		entry mask: <R2,R11>
+		symbol: "FOR$IO_GC_R"
+
+	3)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 416 (%X'000001A0')
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 31
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		entry mask: <R2,R11>
+		symbol: "FOR$IO_GC_V"
+
+	4)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 344 (%X'00000158')
+		entry mask: <R2,R11>
+		symbol: "FOR$IO_DC_R"
+
+	5)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 352 (%X'00000160')
+		entry mask: <R2,R11>
+		symbol: "FOR$IO_DC_V"
+
+	6)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 376 (%X'00000178')
+		entry mask: <R2,R11>
+		symbol: "FOR$IO_FC_R"
+
+	7)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 384 (%X'00000180')
+		entry mask: <R2,R11>
+		symbol: "FOR$IO_FC_V"
+
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 32
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+	8)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 440 (%X'000001B8')
+		entry mask: <R11>
+		symbol: "FOR$IO_H_R"
+
+	9)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 448 (%X'000001C0')
+		entry mask: <R11>
+		symbol: "FOR$IO_H_V"
+
+	10)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 424 (%X'000001A8')
+		entry mask: <R11>
+		symbol: "FOR$IO_G_R"
+
+	11)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 432 (%X'000001B0')
+		entry mask: <R11>
+		symbol: "FOR$IO_G_V"
+
+	12)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 33
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 360 (%X'00000168')
+		entry mask: <R11>
+		symbol: "FOR$IO_D_R"
+
+	13)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 368 (%X'00000170')
+		entry mask: <R11>
+		symbol: "FOR$IO_D_V"
+
+	14)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 392 (%X'00000188')
+		entry mask: <R11>
+		symbol: "FOR$IO_F_R"
+
+	15)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 400 (%X'00000190')
+		entry mask: <R11>
+		symbol: "FOR$IO_F_V"
+
+	16)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 34
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 456 (%X'000001C8')
+		entry mask: <R11>
+		symbol: "FOR$IO_LU_R"
+
+	17)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 464 (%X'000001D0')
+		entry mask: <R11>
+		symbol: "FOR$IO_LU_V"
+
+	18)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 504 (%X'000001F8')
+		entry mask: <R11>
+		symbol: "FOR$IO_WU_R"
+
+	19)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 512 (%X'00000200')
+		entry mask: <R11>
+		symbol: "FOR$IO_WU_V"
+
+	20)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 35
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		psect: 0
+		value: 472 (%X'000001D8')
+		entry mask: <R11>
+		symbol: "FOR$IO_L_R"
+
+	21)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 480 (%X'000001E0')
+		entry mask: <R11>
+		symbol: "FOR$IO_L_V"
+
+	22)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 520 (%X'00000208')
+		entry mask: <R11>
+		symbol: "FOR$IO_W_R"
+
+
+10.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 311 bytes
+
+	1)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 528 (%X'00000210')
+		entry mask: <R11>
+		symbol: "FOR$IO_W_V"
+
+	2)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 36
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		psect: 0
+		value: 328 (%X'00000148')
+		entry mask: <R11>
+		symbol: "FOR$IO_B_R"
+
+	3)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 336 (%X'00000150')
+		entry mask: <R11>
+		symbol: "FOR$IO_B_V"
+
+	4)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 840 (%X'00000348')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8,R11>
+		symbol: "FOR$$IO_BEG"
+
+	5)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1104 (%X'00000450')
+		entry mask: <>
+		symbol: "FOR$$GET_VM"
+
+	6)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1096 (%X'00000448')
+		entry mask: <>
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 37
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+		symbol: "FOR$$FREE_VM"
+
+	7)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 8 (%X'00000008')
+		symbol: "FOR$$CB_RET"
+
+	8)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 16 (%X'00000010')
+		symbol: "FOR$$CB_PUSH"
+
+	9)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 8 (%X'00000008')
+		symbol: "FOR$$CB_POP"
+
+	10)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 0 (%X'00000000')
+		symbol: "FOR$$CB_GET"
+
+	11)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 38
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 24 (%X'00000018')
+		entry mask: <>
+		symbol: "FOR$$FP_MATCH"
+
+	12)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 320 (%X'00000140')
+		entry mask: <R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+		symbol: "FOR$INQUIRE"
+
+	13)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 576 (%X'00000240')
+		entry mask: <R2,R11>
+		symbol: "FOR$OPEN"
+
+	14)  Entry Point Symbol and Mask Definition (GSD$C_EPM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        1
+			(3)  GSY$V_REL        1
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 40 (%X'00000028')
+		entry mask: <R2,R3,R4,R11>
+		symbol: "FOR$CLOSE"
+
+
+11.  END OF MODULE (OBJ$C_EOM), 2 bytes
+
+	severity: successful (0)
+
+
+
+Analyze Image                                30-DEC-2026 03:51:01.28   Page 39
+SYS$COMMON:[SYSLIB]FORRTL.EXE;1
+ANALYZ V07-04
+
+IMAGE ACTIVATOR FIXUP SECTION
+
+
+	Fixed Information
+
+		Flags:
+			(0)  IAF$V_SHR        1
+		shareable image count: 2
+		extra image count: 0
+
+	Shareable Image List
+
+		0)  this image
+		1)  "LIBRTL"
+
+	G^ Reference Fixups
+
+		26 references to image 1:
+			  00000778  00000568  00000560  00000578
+			  00000570  00000598  000005A0  00000588
+			  00000590  000005A8  000005B0  000005B8
+			  000005C8  000005D0  000005E8  000005E0
+			  000005D8  00000310  00000478  000004F8
+			  000004F0  00000500  00000530  00000548
+			  00000550  00000BB8
+
+	Protection Change Fixups (relative to %X'00000000')
+
+		address: %X'00008E00', page count: 1
+		protection: PRT$C_UREW
+
+
+
+The analysis uncovered NO errors.
+
+
+ANALYZE/IMAGE/OUTPUT=FORRTL.ANL SYS$SHARE:FORRTL.EXE                            

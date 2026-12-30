@@ -1,0 +1,14 @@
+E31                             Message definitions          30-DEC-2026 03:51:21  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E31.MSG;1                      
+ 
+                                      1 	.TITLE	E31 probe source
+                                      2 ! E31.MSG - Phase 214's probe (README.md): a message number of 4095, and the one after it.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                                      5 	.BASE	4095
+                         0BF2FFFA     6 LAST	<message number 4095>
+                         0BF28002     7 PAST	<the number after 4095>
+                                      8 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E31.LIS/OBJECT=E31.OBJ E31.MSG

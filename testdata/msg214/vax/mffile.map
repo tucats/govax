@@ -1,0 +1,223 @@
+
+MFFILE.EXE                                                      30-DEC-2026 03:50        Linker V11-39                    Page    1
+
+                                             +------------------------+
+                                             ! Object Module Synopsis !
+                                             +------------------------+
+
+Module Name     Ident              Bytes      File                                Creation Date      Creator
+-----------     -----              -----      -----                               -------------      -------
+MSGF            V1.0-214             1091 DUA1:[MSG214]MF.OBJ;1                30-DEC-2026 03:49  Message T02-12
+SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
+
+DUA1:[MSG214]MFFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    2
+
+                                             +------------------------+
+                                             ! Image Section Synopsis !
+                                             +------------------------+
+
+   Cluster      Type Pages   Base Addr  Disk VBN PFC Protection and Paging      Global Sec. Name   Match     Majorid   Minorid
+   -------      ---- -----   ---------  -------- --- ---------------------      ----------------   -----     -------   -------
+
+DEFAULT_CLUSTER    4     3  P-00000000-R        2   0 READ ONLY     
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! R  - Relocatable   !
+		! P  - Protected     !
+		+--------------------+
+
+DUA1:[MSG214]MFFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    3
+
+                                            +--------------------------+
+                                            ! Program Section Synopsis !
+                                            +--------------------------+
+
+Psect Name      Module Name       Base     End           Length            Align                 Attributes
+----------      -----------       ----     ---           ------            -----                 ----------
+
+MSG$AAAAAAAAAAA                 00000000 0000000F 00000010 (         16.) LONG  2   PIC,USR,OVR,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGF            00000000 0000000F 00000010 (         16.) LONG  2
+
+MSG$AAAAAAAAAAB                 00000010 00000013 00000004 (          4.) LONG  2   PIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGF            00000010 00000013 00000004 (          4.) LONG  2
+
+MSG$AAAAAAAAAAC                 00000014 00000017 00000004 (          4.) LONG  2   PIC,USR,OVR,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGF            00000014 00000017 00000004 (          4.) LONG  2
+
+MSG$SECTION                     00000018 00000442 0000042B (       1067.) BYTE  0   PIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGF            00000018 00000442 0000042B (       1067.) BYTE  0
+
+DUA1:[MSG214]MFFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    4
+
+                                                +-----------------+
+                                                ! Symbols By Name !
+                                                +-----------------+
+
+Symbol          Value              Symbol          Value              Symbol          Value              Symbol          Value
+------          -----              ------          -----              ------          -----              ------          -----
+LIT_A           00000001          
+LIT_B           00000002          
+LIT_C           00000003          
+LIT_COUNT       00000001          
+LIT_DEC         00000013          
+LIT_DIF         00000007          
+LIT_DIV         00000003          
+LIT_FAC         00000BEA          
+LIT_HEX         0000001F          
+LIT_LAST        0BEA811A          
+LIT_MUL         00000028          
+LIT_NEG         FFFFFFFB          
+LIT_NEXT        0000000B          
+LIT_OCT         0000000F          
+LIT_PAR         00000014          
+LIT_PREC        0000000E          
+LIT_SHL         00000010          
+LIT_SHR         00000010          
+LIT_SUM         0000000F          
+LIT_TEN         0000000A          
+MF$_ALL         0BEA8088          
+MF$_B100        0BEA8322          
+MF$_B101        0BEA832A          
+MF$_B50         0BEA8192          
+MF$_BEFORE      0BEA8093          
+MF$_BEXPR       0BEA811A          
+MF$_BHEX        0BEA9002          
+MF$_ERR         0BEA8022          
+MF$_FAO1        0BEA806A          
+MF$_FAO3        0BEA8072          
+MF$_FAT         0BEA8034          
+MF$_IDENT       0BEA807A          
+MF$_NOTE        0BEA8013          
+MF$_OK          0BEA8009          
+MF$_QE          0BEA8052          
+MF$_QF          0BEA8064          
+MF$_QI          0BEA8043          
+MF$_QS          0BEA8039          
+MF$_QV          0BEA805C          
+MF$_QW          0BEA8048          
+MF$_SEV         0BEA802C          
+MF$_TRAIL       0BEA809A          
+MF$_USER        0BEA8082          
+MF$_WARN        0BEA8018          
+MSGF$_FACILITY  00000BEA          
+SYS$IMGSTA      7FFEDF68          
+
+DUA1:[MSG214]MFFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    5
+
+                                                +------------------+
+                                                ! Symbols By Value !
+                                                +------------------+
+
+Value                                   Symbols...
+-----                                   ----------
+00000001        LIT_A              LIT_COUNT     
+00000002        LIT_B         
+00000003        LIT_C              LIT_DIV       
+00000007        LIT_DIF       
+0000000A        LIT_TEN       
+0000000B        LIT_NEXT      
+0000000E        LIT_PREC      
+0000000F        LIT_OCT            LIT_SUM       
+00000010        LIT_SHL            LIT_SHR       
+00000013        LIT_DEC       
+00000014        LIT_PAR       
+0000001F        LIT_HEX       
+00000028        LIT_MUL       
+00000BEA        LIT_FAC            MSGF$_FACILITY
+0BEA8009        MF$_OK        
+0BEA8013        MF$_NOTE      
+0BEA8018        MF$_WARN      
+0BEA8022        MF$_ERR       
+0BEA802C        MF$_SEV       
+0BEA8034        MF$_FAT       
+0BEA8039        MF$_QS        
+0BEA8043        MF$_QI        
+0BEA8048        MF$_QW        
+0BEA8052        MF$_QE        
+0BEA805C        MF$_QV        
+0BEA8064        MF$_QF        
+0BEA806A        MF$_FAO1      
+0BEA8072        MF$_FAO3      
+0BEA807A        MF$_IDENT     
+0BEA8082        MF$_USER      
+0BEA8088        MF$_ALL       
+0BEA8093        MF$_BEFORE    
+0BEA809A        MF$_TRAIL     
+0BEA811A        LIT_LAST           MF$_BEXPR     
+0BEA8192        MF$_B50       
+0BEA8322        MF$_B100      
+0BEA832A        MF$_B101      
+0BEA9002        MF$_BHEX      
+7FFEDF68        SYS$IMGSTA    
+FFFFFFFB        LIT_NEG       
+
+DUA1:[MSG214]MFFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    6
+
+
+Value                                   Symbols...
+-----                                   ----------
+
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! *  - Undefined     !
+		! A  - Alias Name    !
+		! I  - Internal Name !
+		! U  - Universal     !
+		! R  - Relocatable   !
+		! X  - External      !
+		! WK - Weak          !
+		+--------------------+
+
+DUA1:[MSG214]MFFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    7
+
+                                                 +----------------+
+                                                 ! Image Synopsis !
+                                                 +----------------+
+
+Virtual memory allocated:                         00000000 000005FF 00000600 (1536. bytes, 3. pages)
+Stack size:                                              0. pages
+Image header virtual block limits:                       1.        1. (    1. block)
+Image binary virtual block limits:                       2.        4. (    3. blocks)
+Image name and identification:                    MFFILE V1.0-214
+Number of files:                                         3.
+Number of modules:                                       2.
+Number of program sections:                              6.
+Number of global symbols:                               46.
+Number of image sections:                                1.
+Debugger transfer address:                        7FFEDF68
+Image type:                                         PIC, SHAREABLE. Global Section Match=EQUAL, Ident, Major=123, Minor=10050640
+Map format:                                       FULL in file DUA1:[MSG214]MFFILE.MAP;1
+Estimated map length:                             23. blocks
+                                              +---------------------+
+                                              ! Link Run Statistics !
+                                              +---------------------+
+
+Performance Indicators                            Page Faults	CPU Time	Elapsed Time
+----------------------                            -----------	--------	------------
+    Command processing:                                   114	00:00:00.00	00:00:00.00
+    Pass 1:                                               881	00:00:00.00	00:00:00.01
+    Allocation/Relocation:                                 67	00:00:00.00	00:00:00.01
+    Pass 2:                                               549	00:00:00.00	00:00:00.02
+    Map data after object module synopsis:                 73	00:00:00.00	00:00:00.00
+    Symbol table output:                                   17	00:00:00.00	00:00:00.00
+Total run values:                                        1701	00:00:00.00	00:00:00.04
+
+Using a working set limited to 611 pages and 50 pages of data storage (excluding image)
+
+Total number object records read (both passes):   64
+    of which 26 were in libraries and 0 were DEBUG data records containing 0 bytes
+
+Number of modules extracted explicitly             = 0
+    with 1 extracted to resolve undefined symbols
+
+0 library searches were for symbols not in the library searched
+
+A total of 4 global symbol table records was written
+
+LINK/SHAREABLE=MFFILE.EXE/MAP=MFFILE.MAP/FULL MF.OBJ

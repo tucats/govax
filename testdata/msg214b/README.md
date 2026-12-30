@@ -131,4 +131,72 @@ its operations work at govax on the system's own messages.
 
 ## VMS's answers
 
-Not run yet.
+Run 2026-12-30 on VMS V7.1 (node SIMVAX), all 47 cases. The capture and
+the files are in `vax/`. In brief:
+
+**`$GETMSG`** (G01 to G06). The four flag bits select the fields as
+the manual says, and flags of 0 mean the process's own (Q01 to Q08).
+OUTADR's second byte is the FAO count and its third the user value. A
+value's severity bits are not part of the search: one message answers
+all eight, the last three as `?`. The control bits are ignored. A
+value that no place has is `SS$_MSGNOTFND` (`%X621`) with
+`%NONAME-E-NOMSG, Message number 0BE9800A`. A value with bit 15 clear
+is a system message whatever its facility: `%X0BE9000A` is
+`%NONAME-E-ACCVIO`. When two modules of one image define a value, the
+module that was linked first answers.
+
+**`$PUTMSG`** (P01 to P05). A vector of the value alone prints the text
+with its FAO directives unformatted. With an FAO count in the vector
+the arguments are used, whatever the count says (0, 1, 2, and 3 print
+alike). The text alone starts with a capital letter. `$PUTMSG` of a
+value that no place has prints the NOMSG line and returns success.
+
+**LIB$SIGNAL and `$EXIT`** (S01, S02, X01, X02). A signal prints as
+`$PUTMSG` does, and a severe one ends the image with the value and
+`STS$M_INHIB_MSG`. DCL prints an image's final warning, error, or
+severe status, and nothing for a success, an informational, or a value
+with the inhibit bit. At the next prompt `F$MESSAGE` of the value is
+NOMSG.
+
+**Shareable images** (H01, H02). A program linked with a shareable
+image that has messages finds them, and so does a program after
+LIB$FIND_IMAGE_SYMBOL activates the image.
+
+**SET MESSAGE with a file** (M01 to M08). `$STATUS` is `%X10000001`.
+The file serves `F$MESSAGE`, DCL's report of an image's final status,
+and every image's `$GETMSG`. A second file replaces the first. An
+image's own sections come before the file, and the file before the
+system's messages: BOFILE replaces the text of `RMS$_FNF` for TYPE and
+for DCL, and the image MBO replaces it for itself only. `/DELETE`
+with no file in effect succeeds. A file that is not there is
+`%RMS-E-FNF` alone on the line (`%X10018292`), and the file that was
+in effect is gone. A file that is not a message file (a command
+procedure, an object module, a program, a pointer program, MBSHR.EXE
+with its code and its messages) is `%SYSTEM-F-IVSECIDCTL`
+(`%X100002E4`). `/DELETE` with a file is `%CLI-E-CONFQUAL`. A wildcard
+is `%RMS-F-WLD`. The default file type is `.EXE` and the default
+directory is the process's, not SYS$MESSAGE (T03). A subprocess does
+not inherit the file.
+
+**SET MESSAGE's field qualifiers** (Q00 to Q12). `JPI$_MSGMASK` is 15
+at the start: 8 the facility, 4 the severity, 2 the identification, 1
+the text. Each qualifier changes its own bit and keeps the rest, and
+`F$ENVIRONMENT("MESSAGE")` shows all four. The mask shapes `$GETMSG`
+with flags of 0, `$PUTMSG`, LIB$SIGNAL, DCL's own messages, and DCL's
+report of an image's status. `F$MESSAGE` and `$GETMSG` with flags of
+15 are not changed. A line after the first begins with `-` only when
+the facility is shown, and with `%` otherwise. With the text off, its
+FAO arguments and the lines that belong to it go too (the
+`\NOSUCHVERB\` line). With every field off nothing prints. A
+subprocess inherits the mask.
+
+**The libraries' messages** (R01 to R03). `F$MESSAGE` and `$GETMSG` in
+a program with no library find the texts of FOR, PLI, MTH, OTS, STR,
+and LIB values: on VMS 7.1 they are the system's messages, in no
+library image.
+
+**Pointers** (T01 to T04). A pointer's file serves the image as its own
+section does. A file that is not there is no error: the value is
+NOMSG, and the next run finds the file when it is back. A pointer with
+a name only is looked for in SYS$MESSAGE. The pointer's file comes
+before the process's message file.

@@ -1,0 +1,31 @@
+MG                              Message definitions          30-DEC-2026 03:48:35  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]MG.MSG;1                       
+ 
+                                      1 !
+                                      2 ! MG.MSG - Phase 214's probe (README.md): a source with no .TITLE and
+                                      3 ! no .IDENT, compiled alone and after MA.MSG in one command.
+                                      4 !
+                         00000BF0     5 	.FACILITY	MSGG,1008
+                                      6 	.SEVERITY	INFORMATIONAL
+                         0BF0800B     7 ALONE	<a source with no title>
+                                      8 	.END
+MA                              Message definitions          30-DEC-2026 03:48:35  Message T02-12                   Page   2
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]MA.MSG;1                       
+ 
+                                      9 	.TITLE	MSGA Phase 214 probe: three messages
+                                     10 	.IDENT	'V1.0'
+                                     11 !
+                                     12 ! MA.MSG - the smallest source of Phase 214's probe (README.md): one
+                                     13 ! facility and three messages. The probe compiles it four ways and
+                                     14 ! links it three ways, to show what the files hold.
+                                     15 !
+                         00000BE9    16 	.FACILITY	MSGA,1001 /PREFIX=MSGA_
+                                     17 	.SEVERITY	ERROR
+                         0BE9800A    18 ONE	<the first message>
+                         0BE98012    19 TWO	<the second message, with !AS and !UL>/FAO_COUNT=2
+                                     20 	.SEVERITY	WARNING
+                         0BE98018    21 THREE	<the third message>
+                                     22 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=C08.LIS/OBJECT=C08.OBJ MG,MA

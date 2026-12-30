@@ -1,0 +1,15 @@
+E36                             Message definitions          30-DEC-2026 03:51:24  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E36.MSG;1                      
+ 
+                                      1 	.TITLE	E36 probe source
+                                      2 ! E36.MSG - Phase 214's probe (README.md): a facility number that is an expression.
+                         00000BF2     3 	.FACILITY	MSGE,^X3F2 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 HEX	<facility ^X3F2, which is 1010>
+                         0000080D     6 	.FACILITY	MSGH,(1@10)-13 /PREFIX=H_
+                                      7 	.SEVERITY	ERROR
+                         080D800A     8 EXPR	<facility (1@10)-13, which is 1011>
+                                      9 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E36.LIS/OBJECT=E36.OBJ E36.MSG

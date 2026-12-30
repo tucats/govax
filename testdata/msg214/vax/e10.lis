@@ -1,0 +1,16 @@
+E10                             Message definitions          30-DEC-2026 03:51:07  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E10.MSG;1                      
+ 
+                                      1 	.TITLE	E10 probe source
+                                      2 ! E10.MSG - Phase 214's probe (README.md): a name defined twice.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 TWICE	<the first definition>
+                                      6 TWICE	<the second definition>
+                                        !
+%MESSAGE-E-DUPSYM, duplicate symbol definition
+                         0BF28012     7 GOOD	<a good message after the question>
+                                      8 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E10.LIS/OBJECT=E10.OBJ E10.MSG

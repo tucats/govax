@@ -1,0 +1,14 @@
+E01                             Message definitions          30-DEC-2026 03:51:02  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E01.MSG;1                      
+ 
+                                      1 	.TITLE	E01 probe source
+                                      2 ! E01.MSG - Phase 214's probe (README.md): a facility name of 10 characters.
+                                      3 	.FACILITY	ABCDEFGHIJ,1010
+                                                                !
+%MESSAGE-E-SYMTOOLNG, symbol name too long
+                                      4 	.SEVERITY	ERROR
+                         0000800A     5 GOOD	<a good message after the question>
+                                      6 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E01.LIS/OBJECT=E01.OBJ E01.MSG

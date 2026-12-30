@@ -1,0 +1,16 @@
+E21                             Message definitions          30-DEC-2026 03:51:14  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E21.MSG;1                      
+ 
+                                      1 	.TITLE	E21 probe source
+                                      2 ! E21.MSG - Phase 214's probe (README.md): a symbol that is not defined, in an expression.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 GOOD	<a good message after the question>
+                                      6 	.LITERAL	LIT_BAD=NOT_DEFINED+1
+                                                                        !
+%MESSAGE-F-SYNTAX, error parsing 'NOT_DEFINED'
+                                      7 	.LITERAL	LIT_GOOD=5
+                                      8 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E21.LIS/OBJECT=E21.OBJ E21.MSG

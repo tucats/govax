@@ -1,0 +1,22 @@
+E39                             Message definitions          30-DEC-2026 03:51:26  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E39.MSG;1                      
+ 
+                                      1 	.TITLE	E39 probe source
+                                      2 ! E39.MSG - Phase 214's probe (README.md): a facility name used twice with two numbers, and a
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 FIRST	<facility MSGE, 1010>
+                         00000BF3     6 	.FACILITY	MSGE,1011 /PREFIX=F_
+                                      7 	.SEVERITY	ERROR
+                         0BF3800A     8 SECOND	<facility MSGE again, 1011>
+                         00000BF2     9 	.FACILITY	MSGH,1010 /PREFIX=H_
+                                      9 	.FACILITY	MSGH,1010 /PREFIX=H_
+                                        !
+%MESSAGE-E-CONFFAC, facility definition conflicts with previous definition
+                                     10 	.SEVERITY	ERROR
+                                     11 	.BASE	5
+                         0BF2802A    12 THIRD	<facility MSGH, 1010 again>
+                                     13 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E39.LIS/OBJECT=E39.OBJ E39.MSG

@@ -1,0 +1,30 @@
+
+Analyze Object File                          30-DEC-2026 03:51:25.51   Page 1
+DUA1:[MSG214]E38.OBJ;1
+ANALYZ V07-04
+
+
+Analyze Object File                          30-DEC-2026 03:51:25.51   Page 2
+DUA1:[MSG214]E38.OBJ;1
+ANALYZ V07-04
+
+SUMMARY STATISTICS:
+
+Record Type	Count	Total Bytes
+
+OBJ$C_DBG	    0	     0
+OBJ$C_TBT	    0	     0
+EOBJ$C_EMH	    0	     0
+EOBJ$C_EEOM	    0	     0
+EOBJ$C_EGSD	    0	     0
+EOBJ$C_ETIR	    0	     0
+EOBJ$C_EDBG	    0	     0
+EOBJ$C_ETBT	    0	     0
+
+Totals		    0	     0
+
+
+The analysis uncovered NO errors.
+
+
+ANALYZE/OBJECT/OUTPUT=E38.ANL E38.OBJ                                           

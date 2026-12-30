@@ -1,0 +1,19 @@
+E32                             Message definitions          30-DEC-2026 03:51:21  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E32.MSG;1                      
+ 
+                                      1 	.TITLE	E32 probe source
+                                      2 ! E32.MSG - Phase 214's probe (README.md): a severity that the language does not have.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	BOGUS
+                                                                !
+%MESSAGE-F-SYNTAX, error parsing 'BOGUS'
+                                      5 GOOD	<a good message after the question>
+                                        !
+%MESSAGE-E-NOSEVER, severity unspecified, ERROR used
+                         0BF2800A     5 GOOD	<a good message after the question>
+                                      6 	.SEVERITY	ERROR
+                         0BF28012     7 AFTER	<after a good severity>
+                                      8 	.END
+
+There were 2 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E32.LIS/OBJECT=E32.OBJ E32.MSG

@@ -1,0 +1,988 @@
+
+Analyze Object File                          30-DEC-2026 03:49:20.29   Page 1
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+This is an OpenVMS VAX object file
+
+1.  MODULE HEADER (OBJ$C_HDR_MHD), 53 bytes
+
+	structure level: 0
+	maximum record size: 2048
+	module name: "MSGF"
+	module version: "V1.0-214"
+	creation   date/time: 30-DEC-2026 03:49
+
+
+2.  LANGUAGE PROCESSOR HEADER (OBJ$C_HDR_LNM), 16 bytes
+
+	Textual information:
+	"Message T02-12"
+
+
+3.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 107 bytes
+
+	1)  Program Section Definition (GSD$C_PSC)
+		alignment: 1-byte boundary                       <-- psect 0
+		attribute flags:
+			(0)  GPS$V_PIC        0
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        0
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        1
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        1
+			(9)  GPS$V_VEC        0
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 0 (%X'00000000')
+		symbol: "$ABS$"
+
+	2)  Program Section Definition (GSD$C_PSC)
+		alignment: 1-byte boundary                       <-- psect 1
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 1067 (%X'0000042B')
+		symbol: "MSG$SECTION"
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.29   Page 2
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+	3)  Program Section Definition (GSD$C_PSC)
+		alignment: 4-byte boundary                       <-- psect 2
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        1
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 16 (%X'00000010')
+		symbol: "MSG$AAAAAAAAAAA"
+
+	4)  Program Section Definition (GSD$C_PSC)
+		alignment: 4-byte boundary                       <-- psect 3
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 4 (%X'00000004')
+		symbol: "MSG$AAAAAAAAAAB"
+
+	5)  Program Section Definition (GSD$C_PSC)
+		alignment: 4-byte boundary                       <-- psect 4
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        1
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 4 (%X'00000004')
+		symbol: "MSG$AAAAAAAAAAC"
+
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.29   Page 3
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+4.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 782 bytes
+
+	1)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 3050 (%X'00000BEA')
+		symbol: "LIT_FAC"
+
+	2)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1 (%X'00000001')
+		symbol: "LIT_COUNT"
+
+	3)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917850 (%X'0BEA811A')
+		symbol: "LIT_LAST"
+
+	4)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 14 (%X'0000000E')
+		symbol: "LIT_PREC"
+
+	5)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+
+Analyze Object File                          30-DEC-2026 03:49:20.29   Page 4
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 20 (%X'00000014')
+		symbol: "LIT_PAR"
+
+	6)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: -5 (%X'FFFFFFFB')
+		symbol: "LIT_NEG"
+
+	7)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 16 (%X'00000010')
+		symbol: "LIT_SHR"
+
+	8)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 16 (%X'00000010')
+		symbol: "LIT_SHL"
+
+	9)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 3 (%X'00000003')
+		symbol: "LIT_DIV"
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.29   Page 5
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+	10)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 40 (%X'00000028')
+		symbol: "LIT_MUL"
+
+	11)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 7 (%X'00000007')
+		symbol: "LIT_DIF"
+
+	12)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 15 (%X'0000000F')
+		symbol: "LIT_SUM"
+
+	13)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 19 (%X'00000013')
+		symbol: "LIT_DEC"
+
+	14)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+
+Analyze Object File                          30-DEC-2026 03:49:20.29   Page 6
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 15 (%X'0000000F')
+		symbol: "LIT_OCT"
+
+	15)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 31 (%X'0000001F')
+		symbol: "LIT_HEX"
+
+	16)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 11 (%X'0000000B')
+		symbol: "LIT_NEXT"
+
+	17)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 10 (%X'0000000A')
+		symbol: "LIT_TEN"
+
+	18)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 3 (%X'00000003')
+		symbol: "LIT_C"
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 7
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+	19)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 2 (%X'00000002')
+		symbol: "LIT_B"
+
+	20)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 1 (%X'00000001')
+		symbol: "LIT_A"
+
+	21)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917850 (%X'0BEA811A')
+		symbol: "MF$_BEXPR"
+
+	22)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199921666 (%X'0BEA9002')
+		symbol: "MF$_BHEX"
+
+	23)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 8
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917970 (%X'0BEA8192')
+		symbol: "MF$_B50"
+
+	24)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199918378 (%X'0BEA832A')
+		symbol: "MF$_B101"
+
+	25)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199918370 (%X'0BEA8322')
+		symbol: "MF$_B100"
+
+	26)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917722 (%X'0BEA809A')
+		symbol: "MF$_TRAIL"
+
+	27)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917715 (%X'0BEA8093')
+		symbol: "MF$_BEFORE"
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 9
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+	28)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917704 (%X'0BEA8088')
+		symbol: "MF$_ALL"
+
+	29)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917698 (%X'0BEA8082')
+		symbol: "MF$_USER"
+
+	30)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917690 (%X'0BEA807A')
+		symbol: "MF$_IDENT"
+
+	31)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917682 (%X'0BEA8072')
+		symbol: "MF$_FAO3"
+
+	32)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 10
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917674 (%X'0BEA806A')
+		symbol: "MF$_FAO1"
+
+	33)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917668 (%X'0BEA8064')
+		symbol: "MF$_QF"
+
+	34)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917660 (%X'0BEA805C')
+		symbol: "MF$_QV"
+
+	35)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917650 (%X'0BEA8052')
+		symbol: "MF$_QE"
+
+	36)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917640 (%X'0BEA8048')
+		symbol: "MF$_QW"
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 11
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+	37)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917635 (%X'0BEA8043')
+		symbol: "MF$_QI"
+
+	38)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917625 (%X'0BEA8039')
+		symbol: "MF$_QS"
+
+	39)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917620 (%X'0BEA8034')
+		symbol: "MF$_FAT"
+
+	40)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917612 (%X'0BEA802C')
+		symbol: "MF$_SEV"
+
+	41)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 12
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917602 (%X'0BEA8022')
+		symbol: "MF$_ERR"
+
+	42)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917592 (%X'0BEA8018')
+		symbol: "MF$_WARN"
+
+	43)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917587 (%X'0BEA8013')
+		symbol: "MF$_NOTE"
+
+	44)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 199917577 (%X'0BEA8009')
+		symbol: "MF$_OK"
+
+	45)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 3050 (%X'00000BEA')
+		symbol: "MSGF$_FACILITY"
+
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 13
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+5.  TEXT INFORMATION/RELOCATION (OBJ$C_TIR), 1121 bytes
+
+	1)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 2
+		value: 0 (%X'00000000')
+
+	2)  TIR$C_CTL_SETRB (80, %X'50')                        stack depth: 0
+
+	3)  Store Immediate, 16 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 00 00 00 00 00 00 00 02|  0000  |........|
+		 65 16 01 01 00 00 00 06|  0008  |.......e|
+
+	4)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 3
+		value: 0 (%X'00000000')
+
+	5)  TIR$C_CTL_SETRB (80, %X'50')                        stack depth: 0
+
+	6)  TIR$C_STA_SB (1, %X'01')                            stack depth: 1
+		value: -1 (%X'FFFFFFFF')
+
+	7)  TIR$C_STA_PB (4, %X'04')                            stack depth: 2
+		psect: 1
+		value: 0 (%X'00000000')
+
+	8)  TIR$C_STO_PIRR (42, %X'2A')                         stack depth: 0
+
+	9)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 4
+		value: 0 (%X'00000000')
+
+	10)  TIR$C_CTL_SETRB (80, %X'50')                       stack depth: 0
+
+	11)  TIR$C_STA_SB (1, %X'01')                           stack depth: 1
+		value: 0 (%X'00000000')
+
+	12)  TIR$C_STA_SB (1, %X'01')                           stack depth: 2
+		value: 4 (%X'00000004')
+
+	13)  TIR$C_STO_RB (39, %X'27')                          stack depth: 0
+
+	14)  TIR$C_STA_PB (4, %X'04')                           stack depth: 1
+		psect: 1
+		value: 0 (%X'00000000')
+
+	15)  TIR$C_CTL_SETRB (80, %X'50')                       stack depth: 0
+
+	16)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 00 00 04 2B 04 D2 00 00|  0000  |..Ò.+...|
+		 00 00 04 22 00 00 00 28|  0008  |(..."...|
+		 00 00 00 00 00 00 00 F0|  0010  |ð.......|
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 14
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+		 00 00 00 00 00 00 00 00|  0018  |........|
+		 00 00 00 00 00 00 00 00|  0020  |........|
+		 00 00 00 00 00 7B 00 C8|  0028  |È.{.....|
+		 00 00 00 F0 0B EA 80 08|  0030  |..ê.ð...|
+		 00 00 01 0A 0B EA 80 10|  0038  |..ê.....|
+		 00 00 01 2C 0B EA 80 18|  0040  |..ê.,...|
+		 00 00 01 48 0B EA 80 20|  0048  | .ê.H...|
+		 00 00 01 60 0B EA 80 28|  0050  |(.ê.`...|
+		 00 00 01 7A 0B EA 80 30|  0058  |0.ê.z...|
+		 00 00 01 92 0B EA 80 38|  0060  |8.ê.....|
+		 00 00 01 B0 0B EA 80 40|  0068  |@.ê.°...|
+		 00 00 01 D4 0B EA 80 48|  0070  |H.ê.Ô...|
+		 00 00 01 F2 0B EA 80 50|  0078  |P.ê.ò...|
+
+	17)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 00 00 02 0E 0B EA 80 58|  0000  |X.ê.....|
+		 00 00 02 2C 0B EA 80 60|  0008  |`.ê.,...|
+		 00 00 02 48 0B EA 80 68|  0010  |h.ê.H...|
+		 00 00 02 68 0B EA 80 70|  0018  |p.ê.h...|
+		 00 00 02 94 0B EA 80 78|  0020  |x.ê.....|
+		 00 00 02 C2 0B EA 80 80|  0028  |..ê.Â...|
+		 00 00 02 E4 0B EA 80 88|  0030  |..ê.ä...|
+		 00 00 03 12 0B EA 80 90|  0038  |..ê.....|
+		 00 00 03 46 0B EA 80 98|  0040  |..ê.F...|
+		 00 00 03 74 0B EA 81 18|  0048  |..ê.t...|
+		 00 00 03 9E 0B EA 81 90|  0050  |..ê.....|
+		 00 00 03 C8 0B EA 83 20|  0058  | .ê.È...|
+		 00 00 03 E2 0B EA 83 28|  0060  |(.ê.â...|
+		 00 00 03 FC 0B EA 90 00|  0068  |..ê.ü...|
+		 00 00 00 00 00 00 00 1A|  0070  |........|
+		 63 75 73 0C 4B 4F 02 00|  0078  |..OK.suc|
+
+	18)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 78 65 74 20 73 73 65 63|  0000  |cess tex|
+		 00 00 00 00 00 22 00 74|  0008  |t.".....|
+		 45 54 4F 4E 04 00 00 00|  0010  |....NOTE|
+		 61 6D 72 6F 66 6E 69 12|  0018  |.informa|
+		 74 20 6C 61 6E 6F 69 74|  0020  |tional t|
+		 00 00 00 1C 00 74 78 65|  0028  |ext.....|
+		 41 57 04 00 00 00 00 00|  0030  |......WA|
+		 69 6E 72 61 77 0C 4E 52|  0038  |RN.warni|
+		 00 74 78 65 74 20 67 6E|  0040  |ng text.|
+		 00 00 00 00 00 00 00 18|  0048  |........|
+		 72 65 0A 52 52 45 03 00|  0050  |..ERR.er|
+		 74 78 65 74 20 72 6F 72|  0058  |ror text|
+		 00 00 00 00 00 00 00 1A|  0060  |........|
+		 65 73 0B 56 45 53 03 00|  0068  |..SEV.se|
+		 78 65 74 20 65 72 65 76|  0070  |vere tex|
+		 00 00 00 00 00 18 00 74|  0078  |t.......|
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.30   Page 15
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+	19)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 0A 54 41 46 03 00 00 00|  0000  |....FAT.|
+		 65 74 20 6C 61 74 61 66|  0008  |fatal te|
+		 00 00 00 00 00 1E 74 78|  0010  |xt......|
+		 71 11 53 51 02 00 00 00|  0018  |....QS.q|
+		 64 65 69 66 69 6C 61 75|  0020  |ualified|
+		 73 73 65 63 63 75 73 20|  0028  | success|
+		 00 00 00 00 00 00 00 24|  0030  |$.......|
+		 61 75 71 17 49 51 02 00|  0038  |..QI.qua|
+		 69 20 64 65 69 66 69 6C|  0040  |lified i|
+		 69 74 61 6D 72 6F 66 6E|  0048  |nformati|
+		 00 00 00 1E 6C 61 6E 6F|  0050  |onal....|
+		 57 51 02 00 00 00 00 00|  0058  |......QW|
+		 69 66 69 6C 61 75 71 11|  0060  |.qualifi|
+		 69 6E 72 61 77 20 64 65|  0068  |ed warni|
+		 00 00 00 00 00 1C 67 6E|  0070  |ng......|
+		 71 0F 45 51 02 00 00 00|  0078  |....QE.q|
+
+	20)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 64 65 69 66 69 6C 61 75|  0000  |ualified|
+		 00 1E 72 6F 72 72 65 20|  0008  | error..|
+		 02 00 00 00 00 00 00 00|  0010  |........|
+		 69 6C 61 75 71 10 56 51|  0018  |QV.quali|
+		 76 65 73 20 64 65 69 66|  0020  |fied sev|
+		 00 00 00 1C 00 65 72 65|  0028  |ere.....|
+		 46 51 02 00 00 00 00 00|  0030  |......QF|
+		 69 66 69 6C 61 75 71 0F|  0038  |.qualifi|
+		 6C 61 74 61 66 20 64 65|  0040  |ed fatal|
+		 00 00 01 00 00 00 00 20|  0048  | .......|
+		 6F 11 31 4F 41 46 04 00|  0050  |..FAO1.o|
+		 6D 75 67 72 61 20 65 6E|  0058  |ne argum|
+		 53 41 21 20 2C 74 6E 65|  0060  |ent, !AS|
+		 00 00 03 00 00 00 00 2C|  0068  |,.......|
+		 74 1C 33 4F 41 46 04 00|  0070  |..FAO3.t|
+		 67 72 61 20 65 65 72 68|  0078  |hree arg|
+
+	21)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 20 2C 73 74 6E 65 6D 75|  0000  |uments, |
+		 20 4C 55 21 20 53 41 21|  0008  |!AS !UL |
+		 00 00 00 2E 00 4C 58 21|  0010  |!XL.....|
+		 54 4F 07 00 00 00 00 00|  0018  |......OT|
+		 6E 61 1C 44 49 52 45 48|  0020  |HERID.an|
+		 66 69 74 6E 65 64 69 20|  0028  | identif|
+		 20 6E 6F 69 74 61 63 69|  0030  |ication |
+		 6F 20 73 74 69 20 66 6F|  0038  |of its o|
+		 00 00 00 00 00 22 6E 77|  0040  |wn".....|
+		 52 45 53 55 04 00 00 C8|  0048  |È...USER|
+		 20 72 65 73 75 20 61 13|  0050  |.a user |
+		 66 6F 20 65 75 6C 61 76|  0058  |value of|
+
+Analyze Object File                          30-DEC-2026 03:49:20.31   Page 16
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+		 00 00 00 2E 30 30 32 20|  0060  | 200....|
+		 4C 41 05 00 00 07 01 00|  0068  |......AL|
+		 74 6F 75 71 1D 44 49 4C|  0070  |LID.quot|
+		 61 6D 20 6E 6F 69 74 61|  0078  |ation ma|
+
+	22)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 4C 55 21 20 2C 73 6B 72|  0000  |rks, !UL|
+		 6E 65 6D 75 67 72 61 20|  0008  | argumen|
+		 02 00 00 00 00 34 00 74|  0010  |t.4.....|
+		 4F 46 45 42 06 00 00 00|  0018  |....BEFO|
+		 69 6C 61 75 71 23 45 52|  0020  |RE#quali|
+		 65 62 20 73 72 65 69 66|  0028  |fiers be|
+		 65 68 74 20 65 72 6F 66|  0030  |fore the|
+		 21 20 2C 74 78 65 74 20|  0038  | text, !|
+		 00 2E 4C 55 21 20 4C 55|  0040  |UL !UL..|
+		 05 00 00 00 00 00 00 00|  0048  |........|
+		 20 61 1E 4C 49 41 52 54|  0050  |TRAIL.a |
+		 20 74 6E 65 6D 6D 6F 63|  0058  |comment |
+		 68 74 20 72 65 74 66 61|  0060  |after th|
+		 69 6E 69 66 65 64 20 65|  0068  |e defini|
+		 00 00 00 2A 6E 6F 69 74|  0070  |tion*...|
+		 45 42 05 00 00 00 00 00|  0078  |......BE|
+
+	23)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 62 6D 75 6E 1A 52 50 58|  0000  |XPR.numb|
+		 79 62 20 35 33 20 72 65|  0008  |er 35 by|
+		 72 70 78 65 20 6E 61 20|  0010  | an expr|
+		 00 2A 6E 6F 69 73 73 65|  0018  |ession*.|
+		 03 00 00 00 00 00 00 00|  0020  |........|
+		 62 6D 75 6E 1C 30 35 42|  0028  |B50.numb|
+		 64 20 2C 30 35 20 72 65|  0030  |er 50, d|
+		 61 20 64 65 6E 69 66 65|  0038  |efined a|
+		 31 30 31 20 72 65 74 66|  0040  |fter 101|
+		 00 00 00 00 00 00 00 1A|  0048  |........|
+		 6E 0A 30 30 31 42 04 00|  0050  |..B100.n|
+		 30 31 20 72 65 62 6D 75|  0058  |umber 10|
+		 00 00 00 00 00 1A 00 30|  0060  |0.......|
+		 31 30 31 42 04 00 00 00|  0068  |....B101|
+		 20 72 65 62 6D 75 6E 0A|  0070  |.number |
+		 00 00 00 26 00 31 30 31|  0078  |101.&...|
+
+	24)  Store Immediate, 43 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 48 42 04 00 00 00 00 00|  0000  |......BH|
+		 65 62 6D 75 6E 16 58 45|  0008  |EX.numbe|
+		 65 64 61 78 65 68 20 72|  0010  |r hexade|
+		 30 32 20 6C 61 6D 69 63|  0018  |cimal 20|
+		 4D 04 0B EA 00 07 00 30|  0020  |0...ê..M|
+		                46 47 53|  0028  |SGF     |
+
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.31   Page 17
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+6.  END OF MODULE (OBJ$C_EOM), 2 bytes
+
+	severity: successful (0)
+
+
+
+Analyze Object File                          30-DEC-2026 03:49:20.31   Page 18
+DUA1:[MSG214]MF.OBJ;1
+ANALYZ V07-04
+
+SUMMARY STATISTICS:
+
+Record Type	Count	Total Bytes
+
+OBJ$C_HDR	    2	    69
+OBJ$C_GSD	    2	   889
+OBJ$C_TIR	    1	  1121
+OBJ$C_EOM	    1	     2
+OBJ$C_DBG	    0	     0
+OBJ$C_TBT	    0	     0
+OBJ$C_LNK	    0	     0
+OBJ$C_EOMW	    0	     0
+
+Totals		    6	  2081
+
+
+The analysis uncovered NO errors.
+
+
+ANALYZE/OBJECT/OUTPUT=MF.ANL MF.OBJ                                             

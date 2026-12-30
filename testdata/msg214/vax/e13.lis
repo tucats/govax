@@ -1,0 +1,16 @@
+E13                             Message definitions          30-DEC-2026 03:51:09  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E13.MSG;1                      
+ 
+                                      1 	.TITLE	E13 probe source
+                                      2 ! E13.MSG - Phase 214's probe (README.md): a name of 16 characters with no /IDENTIFICATION.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 NAME_OF_16_CHARS	<a name of 16 characters>
+                         0BF28012     6 NAME_OF_15_CHAR	<a name of 15 characters>
+                         0BF2801A     7 NAME_OF_10	<a name of 10 characters>
+                         0BF28022     8 NAME_OF_9	<a name of 9 characters>
+                         0BF2802A     9 GOOD	<a good message after the question>
+                                     10 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E13.LIS/OBJECT=E13.OBJ E13.MSG

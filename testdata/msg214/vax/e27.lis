@@ -1,0 +1,15 @@
+E27                             Message definitions          30-DEC-2026 03:51:18  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E27.MSG;1                      
+ 
+                                      1 	.TITLE	E27 probe source
+                                      2 ! E27.MSG - Phase 214's probe (README.md): spaces in place of tabs, and no space before the t
+                         00000BF2     3     .FACILITY MSGE , 1010 /PREFIX=E_
+                                      4     .SEVERITY ERROR
+                         0BF2800A     5 SPACES  <spaces in place of tabs>
+                         0BF28012     6 TIGHT<no space before the text>
+                         0BF2801A     7   INDENT <a name that does not start the line>
+                         0BF28022     8 GOOD	<a good message after the question>
+                                      9 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E27.LIS/OBJECT=E27.OBJ E27.MSG

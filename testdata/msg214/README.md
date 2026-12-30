@@ -94,4 +94,84 @@ is `%DCL-W-IVVERB` there.
 
 ## VMS's answers
 
-Not run yet.
+Run 2026-12-30 on VMS V7.1 (node SIMVAX), all 74 cases. The files are in
+`vax/`. `docs/planning/MESSAGE-FORMAT.md` is the specification written
+from them, and the phase doc's log has the findings in full. In brief:
+
+**The command.** The processor names itself `Message T02-12`. `MESSAGE
+MA` writes MA.OBJ and no listing. `/NOOBJECT/LIST` writes the listing
+alone. `MA+MG` and `MG,MA` both make one module. `/FILE_NAME` with
+`/TEXT` is DCL's `%DCL-W-CONFLICT`. A source that is not there is
+`%MESSAGE-F-SEARCHFAIL` with `-RMS-E-FNF`. `/VAX` is accepted. A
+successful run ends with `$STATUS` 1 and prints nothing. A run with
+errors prints each line in error with its number, the message under
+it, and a count line, and writes no object module. Its `$STATUS` is the
+last error's value with `STS$M_INHIB_MSG` (`%X1097800A` for SYMTOOLNG).
+
+**The module's name.** `.TITLE`'s name, and with no `.TITLE` the
+source file's name. With two sources the name is the object file's
+(C07, C08), whichever source has the title. The second of two titles
+or idents wins. With no `.IDENT` the version is `0`.
+
+**The object module** (A01 to A05). The symbols are absolute and
+global, written last defined first, with `facility$_FACILITY` (the
+number, with the customer bit) last. The text is four program
+sections: `MSG$AAAAAAAAAAA` (16 bytes, overlaid), `MSG$AAAAAAAAAAB` (a
+longword, concatenated, that the linker fills with the distance to the
+section), `MSG$AAAAAAAAAAC` (a zero longword, overlaid), and
+`MSG$SECTION`. All four are `PIC,REL,RD,VEC,NOEXE,NOWRT`. A pointer
+module has `MSGPTR$AAAAAAAA`, `MSGPTR$AAAAAAAB`, `MSGPTR$AAAAAAAC`, and
+`MSGPTR$SECTION` instead, the same but writable, and the section is 8
+bytes and the file specification as a counted string. `/NOTEXT` writes
+the symbols only, `/NOSYMBOLS` the sections only.
+
+**The section.** A 40-byte header, an index of 8-byte entries in
+blocks of 512 bytes at most (63 entries; ML's 300 messages make a root
+block of five entries over five blocks), the message records in order
+of their values, and the facility table. A record keeps the
+identification (15 characters at most, where the symbol may have 31),
+the FAO count, the user value, and the text.
+
+**The image.** LINK gathers the `VEC` sections into one image section
+with `ISD$V_VECTOR` and `ISD$V_PROTECT` set. A message object linked
+alone with `/SHAREABLE` is a three-block image of that one section. As
+a program it is `%LINK-W-USRTFR`, and RUN says `%DCL-E-NOTFR`.
+
+**After the image.** RUN of MAMAIN ends with `%MSGA-E-ONE, the first
+message`. `F$MESSAGE` of the same value at the next prompt is
+`%NONAME-E-NOMSG, Message number 0BE9800A`: the text does not outlive
+the image. A pointer to MAFILE gives the text. A pointer to a file
+that is not there, and the `/NOTEXT` module, give NOMSG.
+
+**FORRTL.EXE** (V01) has four image sections and none is a vector: VMS
+7.1's FORTRAN library carries no messages of its own.
+
+**The sources with one question** (E01 to E40):
+
+| Case | VMS's answer |
+| ---- | ------------ |
+| E01, E08 | A facility name of 10 characters, a symbol of 32: `%MESSAGE-E-SYMTOOLNG, symbol name too long`. A symbol of 31 is accepted (E07) |
+| E02, E40 | Facility numbers 0, 1, and 2047 are accepted |
+| E03, E04, E16 | Facility number 2048, `.BASE 4096`, `/USER_VALUE=256`: `%MESSAGE-E-BADVALUE, illegal qualifier value`. A user value of 255 is accepted |
+| E15 | `/FAO_COUNT=256` and `=255` are both BADVALUE. The greatest count that is accepted is not known |
+| E05, E06 | A text of 255 bytes is stored. A text of 256 bytes is accepted, and stored whole with a count byte of 0 |
+| E09 | A message with no severity in effect: `%MESSAGE-E-NOSEVER, severity unspecified, ERROR used` |
+| E10 | A name defined twice: `%MESSAGE-E-DUPSYM, duplicate symbol definition` |
+| E11 | A message before any facility is accepted: facility 0, no customer bit, no prefix, and no row in the facility table |
+| E12, E30 | No `.END`, no `.TITLE`, and no `.IDENT` are all accepted |
+| E13, E14 | A record's name is cut to 15 characters. An `/IDENTIFICATION` of 10 is kept whole |
+| E17 to E19, E21, E23, E32 | An open text, an unknown directive, qualifier, symbol, or severity, a facility with no number: `%MESSAGE-F-SYNTAX, error parsing 'x'`, where x is the word in error |
+| E20 | Two severity qualifiers: the last wins |
+| E22, E29 | One number twice: `%MESSAGE-E-DUPMSG, message code 0BF2802A already assigned to FIVE_A` |
+| E24 to E28, E33 to E36 | Lower case, either delimiter, continuation, spaces, FAO directives with no count, short keywords, an empty text, two titles, an expression as the facility number: accepted |
+| E31 | The number after 4095 is 0 |
+| E37 | A definition after `.END` is read: NOSEVER |
+| E38 | Comments only: `%MESSAGE-E-NOMSGS, no messages defined`, and an empty object file |
+| E39 | A facility number under a second name: `%MESSAGE-E-CONFFAC, facility definition conflicts with previous definition`. One name with two numbers is accepted |
+
+**What the run did not answer.** `mt.msg` did not compile: `/SHARED`
+with facility numbers 1006 and 1007 is `%MESSAGE-E-SHARCONF, /SHARED
+conflicts with facility number`. Cases L07 and L09, which link MT's
+module, made no image, so the probe has no file of three message
+modules (the second probe's MB1 has two). What `/SHARED` needs, and
+the greatest `/FAO_COUNT`, are open.

@@ -1,0 +1,16 @@
+E16                             Message definitions          30-DEC-2026 03:51:11  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E16.MSG;1                      
+ 
+                                      1 	.TITLE	E16 probe source
+                                      2 ! E16.MSG - Phase 214's probe (README.md): a /USER_VALUE of 256.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                                      5 USER256	<a user value of 256>/USER_VALUE=256
+                                        !
+%MESSAGE-E-BADVALUE, illegal qualifier value
+                         0BF2800A     6 USER255	<a user value of 255>/USER_VALUE=255
+                         0BF28012     7 GOOD	<a good message after the question>
+                                      8 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E16.LIS/OBJECT=E16.OBJ E16.MSG

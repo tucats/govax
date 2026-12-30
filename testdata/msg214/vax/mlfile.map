@@ -1,0 +1,576 @@
+
+MLFILE.EXE                                                      30-DEC-2026 03:50        Linker V11-39                    Page    1
+
+                                             +------------------------+
+                                             ! Object Module Synopsis !
+                                             +------------------------+
+
+Module Name     Ident              Bytes      File                                Creation Date      Creator
+-----------     -----              -----      -----                               -------------      -------
+MSGL            V1.0                19445 DUA1:[MSG214]ML.OBJ;1                30-DEC-2026 03:49  Message T02-12
+SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    2
+
+                                             +------------------------+
+                                             ! Image Section Synopsis !
+                                             +------------------------+
+
+   Cluster      Type Pages   Base Addr  Disk VBN PFC Protection and Paging      Global Sec. Name   Match     Majorid   Minorid
+   -------      ---- -----   ---------  -------- --- ---------------------      ----------------   -----     -------   -------
+
+DEFAULT_CLUSTER    4    38  P-00000000-R        2   0 READ ONLY     
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! R  - Relocatable   !
+		! P  - Protected     !
+		+--------------------+
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    3
+
+                                            +--------------------------+
+                                            ! Program Section Synopsis !
+                                            +--------------------------+
+
+Psect Name      Module Name       Base     End           Length            Align                 Attributes
+----------      -----------       ----     ---           ------            -----                 ----------
+
+MSG$AAAAAAAAAAA                 00000000 0000000F 00000010 (         16.) LONG  2   PIC,USR,OVR,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGL            00000000 0000000F 00000010 (         16.) LONG  2
+
+MSG$AAAAAAAAAAB                 00000010 00000013 00000004 (          4.) LONG  2   PIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGL            00000010 00000013 00000004 (          4.) LONG  2
+
+MSG$AAAAAAAAAAC                 00000014 00000017 00000004 (          4.) LONG  2   PIC,USR,OVR,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGL            00000014 00000017 00000004 (          4.) LONG  2
+
+MSG$SECTION                     00000018 00004BF4 00004BDD (      19421.) BYTE  0   PIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,  VEC
+                MSGL            00000018 00004BF4 00004BDD (      19421.) BYTE  0
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    4
+
+                                                +-----------------+
+                                                ! Symbols By Name !
+                                                +-----------------+
+
+Symbol          Value              Symbol          Value              Symbol          Value              Symbol          Value
+------          -----              ------          -----              ------          -----              ------          -----
+ML_M001         0BF1800A          ML_M050         0BF18192          ML_M099         0BF1831A          ML_M148         0BF184A2    
+ML_M002         0BF18012          ML_M051         0BF1819A          ML_M100         0BF18322          ML_M149         0BF184AA    
+ML_M003         0BF1801A          ML_M052         0BF181A2          ML_M101         0BF1832A          ML_M150         0BF184B2    
+ML_M004         0BF18022          ML_M053         0BF181AA          ML_M102         0BF18332          ML_M151         0BF184BA    
+ML_M005         0BF1802A          ML_M054         0BF181B2          ML_M103         0BF1833A          ML_M152         0BF184C2    
+ML_M006         0BF18032          ML_M055         0BF181BA          ML_M104         0BF18342          ML_M153         0BF184CA    
+ML_M007         0BF1803A          ML_M056         0BF181C2          ML_M105         0BF1834A          ML_M154         0BF184D2    
+ML_M008         0BF18042          ML_M057         0BF181CA          ML_M106         0BF18352          ML_M155         0BF184DA    
+ML_M009         0BF1804A          ML_M058         0BF181D2          ML_M107         0BF1835A          ML_M156         0BF184E2    
+ML_M010         0BF18052          ML_M059         0BF181DA          ML_M108         0BF18362          ML_M157         0BF184EA    
+ML_M011         0BF1805A          ML_M060         0BF181E2          ML_M109         0BF1836A          ML_M158         0BF184F2    
+ML_M012         0BF18062          ML_M061         0BF181EA          ML_M110         0BF18372          ML_M159         0BF184FA    
+ML_M013         0BF1806A          ML_M062         0BF181F2          ML_M111         0BF1837A          ML_M160         0BF18502    
+ML_M014         0BF18072          ML_M063         0BF181FA          ML_M112         0BF18382          ML_M161         0BF1850A    
+ML_M015         0BF1807A          ML_M064         0BF18202          ML_M113         0BF1838A          ML_M162         0BF18512    
+ML_M016         0BF18082          ML_M065         0BF1820A          ML_M114         0BF18392          ML_M163         0BF1851A    
+ML_M017         0BF1808A          ML_M066         0BF18212          ML_M115         0BF1839A          ML_M164         0BF18522    
+ML_M018         0BF18092          ML_M067         0BF1821A          ML_M116         0BF183A2          ML_M165         0BF1852A    
+ML_M019         0BF1809A          ML_M068         0BF18222          ML_M117         0BF183AA          ML_M166         0BF18532    
+ML_M020         0BF180A2          ML_M069         0BF1822A          ML_M118         0BF183B2          ML_M167         0BF1853A    
+ML_M021         0BF180AA          ML_M070         0BF18232          ML_M119         0BF183BA          ML_M168         0BF18542    
+ML_M022         0BF180B2          ML_M071         0BF1823A          ML_M120         0BF183C2          ML_M169         0BF1854A    
+ML_M023         0BF180BA          ML_M072         0BF18242          ML_M121         0BF183CA          ML_M170         0BF18552    
+ML_M024         0BF180C2          ML_M073         0BF1824A          ML_M122         0BF183D2          ML_M171         0BF1855A    
+ML_M025         0BF180CA          ML_M074         0BF18252          ML_M123         0BF183DA          ML_M172         0BF18562    
+ML_M026         0BF180D2          ML_M075         0BF1825A          ML_M124         0BF183E2          ML_M173         0BF1856A    
+ML_M027         0BF180DA          ML_M076         0BF18262          ML_M125         0BF183EA          ML_M174         0BF18572    
+ML_M028         0BF180E2          ML_M077         0BF1826A          ML_M126         0BF183F2          ML_M175         0BF1857A    
+ML_M029         0BF180EA          ML_M078         0BF18272          ML_M127         0BF183FA          ML_M176         0BF18582    
+ML_M030         0BF180F2          ML_M079         0BF1827A          ML_M128         0BF18402          ML_M177         0BF1858A    
+ML_M031         0BF180FA          ML_M080         0BF18282          ML_M129         0BF1840A          ML_M178         0BF18592    
+ML_M032         0BF18102          ML_M081         0BF1828A          ML_M130         0BF18412          ML_M179         0BF1859A    
+ML_M033         0BF1810A          ML_M082         0BF18292          ML_M131         0BF1841A          ML_M180         0BF185A2    
+ML_M034         0BF18112          ML_M083         0BF1829A          ML_M132         0BF18422          ML_M181         0BF185AA    
+ML_M035         0BF1811A          ML_M084         0BF182A2          ML_M133         0BF1842A          ML_M182         0BF185B2    
+ML_M036         0BF18122          ML_M085         0BF182AA          ML_M134         0BF18432          ML_M183         0BF185BA    
+ML_M037         0BF1812A          ML_M086         0BF182B2          ML_M135         0BF1843A          ML_M184         0BF185C2    
+ML_M038         0BF18132          ML_M087         0BF182BA          ML_M136         0BF18442          ML_M185         0BF185CA    
+ML_M039         0BF1813A          ML_M088         0BF182C2          ML_M137         0BF1844A          ML_M186         0BF185D2    
+ML_M040         0BF18142          ML_M089         0BF182CA          ML_M138         0BF18452          ML_M187         0BF185DA    
+ML_M041         0BF1814A          ML_M090         0BF182D2          ML_M139         0BF1845A          ML_M188         0BF185E2    
+ML_M042         0BF18152          ML_M091         0BF182DA          ML_M140         0BF18462          ML_M189         0BF185EA    
+ML_M043         0BF1815A          ML_M092         0BF182E2          ML_M141         0BF1846A          ML_M190         0BF185F2    
+ML_M044         0BF18162          ML_M093         0BF182EA          ML_M142         0BF18472          ML_M191         0BF185FA    
+ML_M045         0BF1816A          ML_M094         0BF182F2          ML_M143         0BF1847A          ML_M192         0BF18602    
+ML_M046         0BF18172          ML_M095         0BF182FA          ML_M144         0BF18482          ML_M193         0BF1860A    
+ML_M047         0BF1817A          ML_M096         0BF18302          ML_M145         0BF1848A          ML_M194         0BF18612    
+ML_M048         0BF18182          ML_M097         0BF1830A          ML_M146         0BF18492          ML_M195         0BF1861A    
+ML_M049         0BF1818A          ML_M098         0BF18312          ML_M147         0BF1849A          ML_M196         0BF18622    
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    5
+
+
+Symbol          Value              Symbol          Value              Symbol          Value              Symbol          Value
+------          -----              ------          -----              ------          -----              ------          -----
+ML_M197         0BF1862A          ML_M249         0BF187CA          MSGL$_FACILITY  00000BF1          
+ML_M198         0BF18632          ML_M250         0BF187D2          SYS$IMGSTA      7FFEDF68          
+ML_M199         0BF1863A          ML_M251         0BF187DA          
+ML_M200         0BF18642          ML_M252         0BF187E2          
+ML_M201         0BF1864A          ML_M253         0BF187EA          
+ML_M202         0BF18652          ML_M254         0BF187F2          
+ML_M203         0BF1865A          ML_M255         0BF187FA          
+ML_M204         0BF18662          ML_M256         0BF18802          
+ML_M205         0BF1866A          ML_M257         0BF1880A          
+ML_M206         0BF18672          ML_M258         0BF18812          
+ML_M207         0BF1867A          ML_M259         0BF1881A          
+ML_M208         0BF18682          ML_M260         0BF18822          
+ML_M209         0BF1868A          ML_M261         0BF1882A          
+ML_M210         0BF18692          ML_M262         0BF18832          
+ML_M211         0BF1869A          ML_M263         0BF1883A          
+ML_M212         0BF186A2          ML_M264         0BF18842          
+ML_M213         0BF186AA          ML_M265         0BF1884A          
+ML_M214         0BF186B2          ML_M266         0BF18852          
+ML_M215         0BF186BA          ML_M267         0BF1885A          
+ML_M216         0BF186C2          ML_M268         0BF18862          
+ML_M217         0BF186CA          ML_M269         0BF1886A          
+ML_M218         0BF186D2          ML_M270         0BF18872          
+ML_M219         0BF186DA          ML_M271         0BF1887A          
+ML_M220         0BF186E2          ML_M272         0BF18882          
+ML_M221         0BF186EA          ML_M273         0BF1888A          
+ML_M222         0BF186F2          ML_M274         0BF18892          
+ML_M223         0BF186FA          ML_M275         0BF1889A          
+ML_M224         0BF18702          ML_M276         0BF188A2          
+ML_M225         0BF1870A          ML_M277         0BF188AA          
+ML_M226         0BF18712          ML_M278         0BF188B2          
+ML_M227         0BF1871A          ML_M279         0BF188BA          
+ML_M228         0BF18722          ML_M280         0BF188C2          
+ML_M229         0BF1872A          ML_M281         0BF188CA          
+ML_M230         0BF18732          ML_M282         0BF188D2          
+ML_M231         0BF1873A          ML_M283         0BF188DA          
+ML_M232         0BF18742          ML_M284         0BF188E2          
+ML_M233         0BF1874A          ML_M285         0BF188EA          
+ML_M234         0BF18752          ML_M286         0BF188F2          
+ML_M235         0BF1875A          ML_M287         0BF188FA          
+ML_M236         0BF18762          ML_M288         0BF18902          
+ML_M237         0BF1876A          ML_M289         0BF1890A          
+ML_M238         0BF18772          ML_M290         0BF18912          
+ML_M239         0BF1877A          ML_M291         0BF1891A          
+ML_M240         0BF18782          ML_M292         0BF18922          
+ML_M241         0BF1878A          ML_M293         0BF1892A          
+ML_M242         0BF18792          ML_M294         0BF18932          
+ML_M243         0BF1879A          ML_M295         0BF1893A          
+ML_M244         0BF187A2          ML_M296         0BF18942          
+ML_M245         0BF187AA          ML_M297         0BF1894A          
+ML_M246         0BF187B2          ML_M298         0BF18952          
+ML_M247         0BF187BA          ML_M299         0BF1895A          
+ML_M248         0BF187C2          ML_M300         0BF18962          
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    6
+
+                                                +------------------+
+                                                ! Symbols By Value !
+                                                +------------------+
+
+Value                                   Symbols...
+-----                                   ----------
+00000BF1        MSGL$_FACILITY
+0BF1800A        ML_M001       
+0BF18012        ML_M002       
+0BF1801A        ML_M003       
+0BF18022        ML_M004       
+0BF1802A        ML_M005       
+0BF18032        ML_M006       
+0BF1803A        ML_M007       
+0BF18042        ML_M008       
+0BF1804A        ML_M009       
+0BF18052        ML_M010       
+0BF1805A        ML_M011       
+0BF18062        ML_M012       
+0BF1806A        ML_M013       
+0BF18072        ML_M014       
+0BF1807A        ML_M015       
+0BF18082        ML_M016       
+0BF1808A        ML_M017       
+0BF18092        ML_M018       
+0BF1809A        ML_M019       
+0BF180A2        ML_M020       
+0BF180AA        ML_M021       
+0BF180B2        ML_M022       
+0BF180BA        ML_M023       
+0BF180C2        ML_M024       
+0BF180CA        ML_M025       
+0BF180D2        ML_M026       
+0BF180DA        ML_M027       
+0BF180E2        ML_M028       
+0BF180EA        ML_M029       
+0BF180F2        ML_M030       
+0BF180FA        ML_M031       
+0BF18102        ML_M032       
+0BF1810A        ML_M033       
+0BF18112        ML_M034       
+0BF1811A        ML_M035       
+0BF18122        ML_M036       
+0BF1812A        ML_M037       
+0BF18132        ML_M038       
+0BF1813A        ML_M039       
+0BF18142        ML_M040       
+0BF1814A        ML_M041       
+0BF18152        ML_M042       
+0BF1815A        ML_M043       
+0BF18162        ML_M044       
+0BF1816A        ML_M045       
+0BF18172        ML_M046       
+0BF1817A        ML_M047       
+0BF18182        ML_M048       
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    7
+
+
+Value                                   Symbols...
+-----                                   ----------
+0BF1818A        ML_M049       
+0BF18192        ML_M050       
+0BF1819A        ML_M051       
+0BF181A2        ML_M052       
+0BF181AA        ML_M053       
+0BF181B2        ML_M054       
+0BF181BA        ML_M055       
+0BF181C2        ML_M056       
+0BF181CA        ML_M057       
+0BF181D2        ML_M058       
+0BF181DA        ML_M059       
+0BF181E2        ML_M060       
+0BF181EA        ML_M061       
+0BF181F2        ML_M062       
+0BF181FA        ML_M063       
+0BF18202        ML_M064       
+0BF1820A        ML_M065       
+0BF18212        ML_M066       
+0BF1821A        ML_M067       
+0BF18222        ML_M068       
+0BF1822A        ML_M069       
+0BF18232        ML_M070       
+0BF1823A        ML_M071       
+0BF18242        ML_M072       
+0BF1824A        ML_M073       
+0BF18252        ML_M074       
+0BF1825A        ML_M075       
+0BF18262        ML_M076       
+0BF1826A        ML_M077       
+0BF18272        ML_M078       
+0BF1827A        ML_M079       
+0BF18282        ML_M080       
+0BF1828A        ML_M081       
+0BF18292        ML_M082       
+0BF1829A        ML_M083       
+0BF182A2        ML_M084       
+0BF182AA        ML_M085       
+0BF182B2        ML_M086       
+0BF182BA        ML_M087       
+0BF182C2        ML_M088       
+0BF182CA        ML_M089       
+0BF182D2        ML_M090       
+0BF182DA        ML_M091       
+0BF182E2        ML_M092       
+0BF182EA        ML_M093       
+0BF182F2        ML_M094       
+0BF182FA        ML_M095       
+0BF18302        ML_M096       
+0BF1830A        ML_M097       
+0BF18312        ML_M098       
+0BF1831A        ML_M099       
+0BF18322        ML_M100       
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    8
+
+
+Value                                   Symbols...
+-----                                   ----------
+0BF1832A        ML_M101       
+0BF18332        ML_M102       
+0BF1833A        ML_M103       
+0BF18342        ML_M104       
+0BF1834A        ML_M105       
+0BF18352        ML_M106       
+0BF1835A        ML_M107       
+0BF18362        ML_M108       
+0BF1836A        ML_M109       
+0BF18372        ML_M110       
+0BF1837A        ML_M111       
+0BF18382        ML_M112       
+0BF1838A        ML_M113       
+0BF18392        ML_M114       
+0BF1839A        ML_M115       
+0BF183A2        ML_M116       
+0BF183AA        ML_M117       
+0BF183B2        ML_M118       
+0BF183BA        ML_M119       
+0BF183C2        ML_M120       
+0BF183CA        ML_M121       
+0BF183D2        ML_M122       
+0BF183DA        ML_M123       
+0BF183E2        ML_M124       
+0BF183EA        ML_M125       
+0BF183F2        ML_M126       
+0BF183FA        ML_M127       
+0BF18402        ML_M128       
+0BF1840A        ML_M129       
+0BF18412        ML_M130       
+0BF1841A        ML_M131       
+0BF18422        ML_M132       
+0BF1842A        ML_M133       
+0BF18432        ML_M134       
+0BF1843A        ML_M135       
+0BF18442        ML_M136       
+0BF1844A        ML_M137       
+0BF18452        ML_M138       
+0BF1845A        ML_M139       
+0BF18462        ML_M140       
+0BF1846A        ML_M141       
+0BF18472        ML_M142       
+0BF1847A        ML_M143       
+0BF18482        ML_M144       
+0BF1848A        ML_M145       
+0BF18492        ML_M146       
+0BF1849A        ML_M147       
+0BF184A2        ML_M148       
+0BF184AA        ML_M149       
+0BF184B2        ML_M150       
+0BF184BA        ML_M151       
+0BF184C2        ML_M152       
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page    9
+
+
+Value                                   Symbols...
+-----                                   ----------
+0BF184CA        ML_M153       
+0BF184D2        ML_M154       
+0BF184DA        ML_M155       
+0BF184E2        ML_M156       
+0BF184EA        ML_M157       
+0BF184F2        ML_M158       
+0BF184FA        ML_M159       
+0BF18502        ML_M160       
+0BF1850A        ML_M161       
+0BF18512        ML_M162       
+0BF1851A        ML_M163       
+0BF18522        ML_M164       
+0BF1852A        ML_M165       
+0BF18532        ML_M166       
+0BF1853A        ML_M167       
+0BF18542        ML_M168       
+0BF1854A        ML_M169       
+0BF18552        ML_M170       
+0BF1855A        ML_M171       
+0BF18562        ML_M172       
+0BF1856A        ML_M173       
+0BF18572        ML_M174       
+0BF1857A        ML_M175       
+0BF18582        ML_M176       
+0BF1858A        ML_M177       
+0BF18592        ML_M178       
+0BF1859A        ML_M179       
+0BF185A2        ML_M180       
+0BF185AA        ML_M181       
+0BF185B2        ML_M182       
+0BF185BA        ML_M183       
+0BF185C2        ML_M184       
+0BF185CA        ML_M185       
+0BF185D2        ML_M186       
+0BF185DA        ML_M187       
+0BF185E2        ML_M188       
+0BF185EA        ML_M189       
+0BF185F2        ML_M190       
+0BF185FA        ML_M191       
+0BF18602        ML_M192       
+0BF1860A        ML_M193       
+0BF18612        ML_M194       
+0BF1861A        ML_M195       
+0BF18622        ML_M196       
+0BF1862A        ML_M197       
+0BF18632        ML_M198       
+0BF1863A        ML_M199       
+0BF18642        ML_M200       
+0BF1864A        ML_M201       
+0BF18652        ML_M202       
+0BF1865A        ML_M203       
+0BF18662        ML_M204       
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page   10
+
+
+Value                                   Symbols...
+-----                                   ----------
+0BF1866A        ML_M205       
+0BF18672        ML_M206       
+0BF1867A        ML_M207       
+0BF18682        ML_M208       
+0BF1868A        ML_M209       
+0BF18692        ML_M210       
+0BF1869A        ML_M211       
+0BF186A2        ML_M212       
+0BF186AA        ML_M213       
+0BF186B2        ML_M214       
+0BF186BA        ML_M215       
+0BF186C2        ML_M216       
+0BF186CA        ML_M217       
+0BF186D2        ML_M218       
+0BF186DA        ML_M219       
+0BF186E2        ML_M220       
+0BF186EA        ML_M221       
+0BF186F2        ML_M222       
+0BF186FA        ML_M223       
+0BF18702        ML_M224       
+0BF1870A        ML_M225       
+0BF18712        ML_M226       
+0BF1871A        ML_M227       
+0BF18722        ML_M228       
+0BF1872A        ML_M229       
+0BF18732        ML_M230       
+0BF1873A        ML_M231       
+0BF18742        ML_M232       
+0BF1874A        ML_M233       
+0BF18752        ML_M234       
+0BF1875A        ML_M235       
+0BF18762        ML_M236       
+0BF1876A        ML_M237       
+0BF18772        ML_M238       
+0BF1877A        ML_M239       
+0BF18782        ML_M240       
+0BF1878A        ML_M241       
+0BF18792        ML_M242       
+0BF1879A        ML_M243       
+0BF187A2        ML_M244       
+0BF187AA        ML_M245       
+0BF187B2        ML_M246       
+0BF187BA        ML_M247       
+0BF187C2        ML_M248       
+0BF187CA        ML_M249       
+0BF187D2        ML_M250       
+0BF187DA        ML_M251       
+0BF187E2        ML_M252       
+0BF187EA        ML_M253       
+0BF187F2        ML_M254       
+0BF187FA        ML_M255       
+0BF18802        ML_M256       
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page   11
+
+
+Value                                   Symbols...
+-----                                   ----------
+0BF1880A        ML_M257       
+0BF18812        ML_M258       
+0BF1881A        ML_M259       
+0BF18822        ML_M260       
+0BF1882A        ML_M261       
+0BF18832        ML_M262       
+0BF1883A        ML_M263       
+0BF18842        ML_M264       
+0BF1884A        ML_M265       
+0BF18852        ML_M266       
+0BF1885A        ML_M267       
+0BF18862        ML_M268       
+0BF1886A        ML_M269       
+0BF18872        ML_M270       
+0BF1887A        ML_M271       
+0BF18882        ML_M272       
+0BF1888A        ML_M273       
+0BF18892        ML_M274       
+0BF1889A        ML_M275       
+0BF188A2        ML_M276       
+0BF188AA        ML_M277       
+0BF188B2        ML_M278       
+0BF188BA        ML_M279       
+0BF188C2        ML_M280       
+0BF188CA        ML_M281       
+0BF188D2        ML_M282       
+0BF188DA        ML_M283       
+0BF188E2        ML_M284       
+0BF188EA        ML_M285       
+0BF188F2        ML_M286       
+0BF188FA        ML_M287       
+0BF18902        ML_M288       
+0BF1890A        ML_M289       
+0BF18912        ML_M290       
+0BF1891A        ML_M291       
+0BF18922        ML_M292       
+0BF1892A        ML_M293       
+0BF18932        ML_M294       
+0BF1893A        ML_M295       
+0BF18942        ML_M296       
+0BF1894A        ML_M297       
+0BF18952        ML_M298       
+0BF1895A        ML_M299       
+0BF18962        ML_M300       
+7FFEDF68        SYS$IMGSTA    
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page   12
+
+
+Value                                   Symbols...
+-----                                   ----------
+
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! *  - Undefined     !
+		! A  - Alias Name    !
+		! I  - Internal Name !
+		! U  - Universal     !
+		! R  - Relocatable   !
+		! X  - External      !
+		! WK - Weak          !
+		+--------------------+
+
+DUA1:[MSG214]MLFILE.EXE;1                                       30-DEC-2026 03:50        Linker V11-39                    Page   13
+
+                                                 +----------------+
+                                                 ! Image Synopsis !
+                                                 +----------------+
+
+Virtual memory allocated:                         00000000 00004BFF 00004C00 (19456. bytes, 38. pages)
+Stack size:                                              0. pages
+Image header virtual block limits:                       1.        1. (    1. block)
+Image binary virtual block limits:                       2.       39. (   38. blocks)
+Image name and identification:                    MLFILE V1.0
+Number of files:                                         3.
+Number of modules:                                       2.
+Number of program sections:                              6.
+Number of global symbols:                              302.
+Number of image sections:                                1.
+Debugger transfer address:                        7FFEDF68
+Image type:                                         PIC, SHAREABLE. Global Section Match=EQUAL, Ident, Major=123, Minor=10052171
+Map format:                                       FULL in file DUA1:[MSG214]MLFILE.MAP;1
+Estimated map length:                             55. blocks
+                                              +---------------------+
+                                              ! Link Run Statistics !
+                                              +---------------------+
+
+Performance Indicators                            Page Faults	CPU Time	Elapsed Time
+----------------------                            -----------	--------	------------
+    Command processing:                                   114	00:00:00.00	00:00:00.00
+    Pass 1:                                              1006	00:00:00.01	00:00:00.02
+    Allocation/Relocation:                                 67	00:00:00.00	00:00:00.00
+    Pass 2:                                               534	00:00:00.00	00:00:00.02
+    Map data after object module synopsis:                151	00:00:00.01	00:00:00.01
+    Symbol table output:                                   15	00:00:00.00	00:00:00.00
+Total run values:                                        1887	00:00:00.02	00:00:00.05
+
+Using a working set limited to 911 pages and 127 pages of data storage (excluding image)
+
+Total number object records read (both passes):   88
+    of which 26 were in libraries and 0 were DEBUG data records containing 0 bytes
+
+Number of modules extracted explicitly             = 0
+    with 1 extracted to resolve undefined symbols
+
+0 library searches were for symbols not in the library searched
+
+A total of 4 global symbol table records was written
+
+LINK/SHAREABLE=MLFILE.EXE/MAP=MLFILE.MAP/FULL ML.OBJ

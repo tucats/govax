@@ -1,0 +1,331 @@
+ML                              Message definitions          30-DEC-2026 03:49:26  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]ML.MSG;1                       
+ 
+                                      1 	.TITLE	MSGL Three hundred messages
+                                      2 	.IDENT	'V1.0'
+                                      3 !
+                                      4 ! ML.MSG - Phase 214's probe (README.md): 300 messages in one facility,
+                                      5 ! each text a different length, to show how a large section is laid
+                                      6 ! out.
+                                      7 !
+                         00000BF1     8 	.FACILITY	MSGL,1009 /PREFIX=ML_
+                                      9 	.SEVERITY	ERROR
+                         0BF1800A    10 M001	<large file message 001 x>
+                         0BF18012    11 M002	<large file message 002 xx>
+                         0BF1801A    12 M003	<large file message 003 xxx>
+                         0BF18022    13 M004	<large file message 004 xxxx>
+                         0BF1802A    14 M005	<large file message 005 xxxxx>
+                         0BF18032    15 M006	<large file message 006 xxxxxx>
+                         0BF1803A    16 M007	<large file message 007 xxxxxxx>
+                         0BF18042    17 M008	<large file message 008 xxxxxxxx>
+                         0BF1804A    18 M009	<large file message 009 xxxxxxxxx>
+                         0BF18052    19 M010	<large file message 010 xxxxxxxxxx>
+                         0BF1805A    20 M011	<large file message 011 xxxxxxxxxxx>
+                         0BF18062    21 M012	<large file message 012 xxxxxxxxxxxx>
+                         0BF1806A    22 M013	<large file message 013 xxxxxxxxxxxxx>
+                         0BF18072    23 M014	<large file message 014 xxxxxxxxxxxxxx>
+                         0BF1807A    24 M015	<large file message 015 xxxxxxxxxxxxxxx>
+                         0BF18082    25 M016	<large file message 016 xxxxxxxxxxxxxxxx>
+                         0BF1808A    26 M017	<large file message 017 xxxxxxxxxxxxxxxxx>
+                         0BF18092    27 M018	<large file message 018 xxxxxxxxxxxxxxxxxx>
+                         0BF1809A    28 M019	<large file message 019 xxxxxxxxxxxxxxxxxxx>
+                         0BF180A2    29 M020	<large file message 020 xxxxxxxxxxxxxxxxxxxx>
+                         0BF180AA    30 M021	<large file message 021 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF180B2    31 M022	<large file message 022 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180BA    32 M023	<large file message 023 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180C2    33 M024	<large file message 024 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180CA    34 M025	<large file message 025 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180D2    35 M026	<large file message 026 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180DA    36 M027	<large file message 027 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180E2    37 M028	<large file message 028 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180EA    38 M029	<large file message 029 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180F2    39 M030	<large file message 030 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF180FA    40 M031	<large file message 031 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18102    41 M032	<large file message 032 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1810A    42 M033	<large file message 033 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18112    43 M034	<large file message 034 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1811A    44 M035	<large file message 035 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18122    45 M036	<large file message 036 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1812A    46 M037	<large file message 037 >
+                         0BF18132    47 M038	<large file message 038 x>
+                         0BF1813A    48 M039	<large file message 039 xx>
+                         0BF18142    49 M040	<large file message 040 xxx>
+                         0BF1814A    50 M041	<large file message 041 xxxx>
+                         0BF18152    51 M042	<large file message 042 xxxxx>
+                         0BF1815A    52 M043	<large file message 043 xxxxxx>
+                         0BF18162    53 M044	<large file message 044 xxxxxxx>
+                         0BF1816A    54 M045	<large file message 045 xxxxxxxx>
+                         0BF18172    55 M046	<large file message 046 xxxxxxxxx>
+                         0BF1817A    56 M047	<large file message 047 xxxxxxxxxx>
+MSGL                            Three hundred messages       30-DEC-2026 03:49:26  Message T02-12                   Page   2
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]ML.MSG;1                       
+ 
+                         0BF18182    57 M048	<large file message 048 xxxxxxxxxxx>
+                         0BF1818A    58 M049	<large file message 049 xxxxxxxxxxxx>
+                         0BF18192    59 M050	<large file message 050 xxxxxxxxxxxxx>
+                         0BF1819A    60 M051	<large file message 051 xxxxxxxxxxxxxx>
+                         0BF181A2    61 M052	<large file message 052 xxxxxxxxxxxxxxx>
+                         0BF181AA    62 M053	<large file message 053 xxxxxxxxxxxxxxxx>
+                         0BF181B2    63 M054	<large file message 054 xxxxxxxxxxxxxxxxx>
+                         0BF181BA    64 M055	<large file message 055 xxxxxxxxxxxxxxxxxx>
+                         0BF181C2    65 M056	<large file message 056 xxxxxxxxxxxxxxxxxxx>
+                         0BF181CA    66 M057	<large file message 057 xxxxxxxxxxxxxxxxxxxx>
+                         0BF181D2    67 M058	<large file message 058 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF181DA    68 M059	<large file message 059 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF181E2    69 M060	<large file message 060 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF181EA    70 M061	<large file message 061 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF181F2    71 M062	<large file message 062 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF181FA    72 M063	<large file message 063 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18202    73 M064	<large file message 064 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1820A    74 M065	<large file message 065 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18212    75 M066	<large file message 066 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1821A    76 M067	<large file message 067 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18222    77 M068	<large file message 068 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1822A    78 M069	<large file message 069 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18232    79 M070	<large file message 070 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1823A    80 M071	<large file message 071 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18242    81 M072	<large file message 072 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1824A    82 M073	<large file message 073 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18252    83 M074	<large file message 074 >
+                         0BF1825A    84 M075	<large file message 075 x>
+                         0BF18262    85 M076	<large file message 076 xx>
+                         0BF1826A    86 M077	<large file message 077 xxx>
+                         0BF18272    87 M078	<large file message 078 xxxx>
+                         0BF1827A    88 M079	<large file message 079 xxxxx>
+                         0BF18282    89 M080	<large file message 080 xxxxxx>
+                         0BF1828A    90 M081	<large file message 081 xxxxxxx>
+                         0BF18292    91 M082	<large file message 082 xxxxxxxx>
+                         0BF1829A    92 M083	<large file message 083 xxxxxxxxx>
+                         0BF182A2    93 M084	<large file message 084 xxxxxxxxxx>
+                         0BF182AA    94 M085	<large file message 085 xxxxxxxxxxx>
+                         0BF182B2    95 M086	<large file message 086 xxxxxxxxxxxx>
+                         0BF182BA    96 M087	<large file message 087 xxxxxxxxxxxxx>
+                         0BF182C2    97 M088	<large file message 088 xxxxxxxxxxxxxx>
+                         0BF182CA    98 M089	<large file message 089 xxxxxxxxxxxxxxx>
+                         0BF182D2    99 M090	<large file message 090 xxxxxxxxxxxxxxxx>
+                         0BF182DA   100 M091	<large file message 091 xxxxxxxxxxxxxxxxx>
+                         0BF182E2   101 M092	<large file message 092 xxxxxxxxxxxxxxxxxx>
+                         0BF182EA   102 M093	<large file message 093 xxxxxxxxxxxxxxxxxxx>
+                         0BF182F2   103 M094	<large file message 094 xxxxxxxxxxxxxxxxxxxx>
+                         0BF182FA   104 M095	<large file message 095 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF18302   105 M096	<large file message 096 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1830A   106 M097	<large file message 097 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18312   107 M098	<large file message 098 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1831A   108 M099	<large file message 099 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18322   109 M100	<large file message 100 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1832A   110 M101	<large file message 101 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18332   111 M102	<large file message 102 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1833A   112 M103	<large file message 103 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18342   113 M104	<large file message 104 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+MSGL                            Three hundred messages       30-DEC-2026 03:49:26  Message T02-12                   Page   3
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]ML.MSG;1                       
+ 
+                         0BF1834A   114 M105	<large file message 105 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18352   115 M106	<large file message 106 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1835A   116 M107	<large file message 107 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18362   117 M108	<large file message 108 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1836A   118 M109	<large file message 109 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18372   119 M110	<large file message 110 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1837A   120 M111	<large file message 111 >
+                         0BF18382   121 M112	<large file message 112 x>
+                         0BF1838A   122 M113	<large file message 113 xx>
+                         0BF18392   123 M114	<large file message 114 xxx>
+                         0BF1839A   124 M115	<large file message 115 xxxx>
+                         0BF183A2   125 M116	<large file message 116 xxxxx>
+                         0BF183AA   126 M117	<large file message 117 xxxxxx>
+                         0BF183B2   127 M118	<large file message 118 xxxxxxx>
+                         0BF183BA   128 M119	<large file message 119 xxxxxxxx>
+                         0BF183C2   129 M120	<large file message 120 xxxxxxxxx>
+                         0BF183CA   130 M121	<large file message 121 xxxxxxxxxx>
+                         0BF183D2   131 M122	<large file message 122 xxxxxxxxxxx>
+                         0BF183DA   132 M123	<large file message 123 xxxxxxxxxxxx>
+                         0BF183E2   133 M124	<large file message 124 xxxxxxxxxxxxx>
+                         0BF183EA   134 M125	<large file message 125 xxxxxxxxxxxxxx>
+                         0BF183F2   135 M126	<large file message 126 xxxxxxxxxxxxxxx>
+                         0BF183FA   136 M127	<large file message 127 xxxxxxxxxxxxxxxx>
+                         0BF18402   137 M128	<large file message 128 xxxxxxxxxxxxxxxxx>
+                         0BF1840A   138 M129	<large file message 129 xxxxxxxxxxxxxxxxxx>
+                         0BF18412   139 M130	<large file message 130 xxxxxxxxxxxxxxxxxxx>
+                         0BF1841A   140 M131	<large file message 131 xxxxxxxxxxxxxxxxxxxx>
+                         0BF18422   141 M132	<large file message 132 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF1842A   142 M133	<large file message 133 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18432   143 M134	<large file message 134 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1843A   144 M135	<large file message 135 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18442   145 M136	<large file message 136 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1844A   146 M137	<large file message 137 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18452   147 M138	<large file message 138 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1845A   148 M139	<large file message 139 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18462   149 M140	<large file message 140 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1846A   150 M141	<large file message 141 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18472   151 M142	<large file message 142 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1847A   152 M143	<large file message 143 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18482   153 M144	<large file message 144 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1848A   154 M145	<large file message 145 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18492   155 M146	<large file message 146 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1849A   156 M147	<large file message 147 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF184A2   157 M148	<large file message 148 >
+                         0BF184AA   158 M149	<large file message 149 x>
+                         0BF184B2   159 M150	<large file message 150 xx>
+                         0BF184BA   160 M151	<large file message 151 xxx>
+                         0BF184C2   161 M152	<large file message 152 xxxx>
+                         0BF184CA   162 M153	<large file message 153 xxxxx>
+                         0BF184D2   163 M154	<large file message 154 xxxxxx>
+                         0BF184DA   164 M155	<large file message 155 xxxxxxx>
+                         0BF184E2   165 M156	<large file message 156 xxxxxxxx>
+                         0BF184EA   166 M157	<large file message 157 xxxxxxxxx>
+                         0BF184F2   167 M158	<large file message 158 xxxxxxxxxx>
+                         0BF184FA   168 M159	<large file message 159 xxxxxxxxxxx>
+                         0BF18502   169 M160	<large file message 160 xxxxxxxxxxxx>
+                         0BF1850A   170 M161	<large file message 161 xxxxxxxxxxxxx>
+MSGL                            Three hundred messages       30-DEC-2026 03:49:26  Message T02-12                   Page   4
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]ML.MSG;1                       
+ 
+                         0BF18512   171 M162	<large file message 162 xxxxxxxxxxxxxx>
+                         0BF1851A   172 M163	<large file message 163 xxxxxxxxxxxxxxx>
+                         0BF18522   173 M164	<large file message 164 xxxxxxxxxxxxxxxx>
+                         0BF1852A   174 M165	<large file message 165 xxxxxxxxxxxxxxxxx>
+                         0BF18532   175 M166	<large file message 166 xxxxxxxxxxxxxxxxxx>
+                         0BF1853A   176 M167	<large file message 167 xxxxxxxxxxxxxxxxxxx>
+                         0BF18542   177 M168	<large file message 168 xxxxxxxxxxxxxxxxxxxx>
+                         0BF1854A   178 M169	<large file message 169 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF18552   179 M170	<large file message 170 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1855A   180 M171	<large file message 171 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18562   181 M172	<large file message 172 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1856A   182 M173	<large file message 173 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18572   183 M174	<large file message 174 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1857A   184 M175	<large file message 175 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18582   185 M176	<large file message 176 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1858A   186 M177	<large file message 177 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18592   187 M178	<large file message 178 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1859A   188 M179	<large file message 179 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF185A2   189 M180	<large file message 180 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF185AA   190 M181	<large file message 181 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF185B2   191 M182	<large file message 182 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF185BA   192 M183	<large file message 183 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF185C2   193 M184	<large file message 184 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF185CA   194 M185	<large file message 185 >
+                         0BF185D2   195 M186	<large file message 186 x>
+                         0BF185DA   196 M187	<large file message 187 xx>
+                         0BF185E2   197 M188	<large file message 188 xxx>
+                         0BF185EA   198 M189	<large file message 189 xxxx>
+                         0BF185F2   199 M190	<large file message 190 xxxxx>
+                         0BF185FA   200 M191	<large file message 191 xxxxxx>
+                         0BF18602   201 M192	<large file message 192 xxxxxxx>
+                         0BF1860A   202 M193	<large file message 193 xxxxxxxx>
+                         0BF18612   203 M194	<large file message 194 xxxxxxxxx>
+                         0BF1861A   204 M195	<large file message 195 xxxxxxxxxx>
+                         0BF18622   205 M196	<large file message 196 xxxxxxxxxxx>
+                         0BF1862A   206 M197	<large file message 197 xxxxxxxxxxxx>
+                         0BF18632   207 M198	<large file message 198 xxxxxxxxxxxxx>
+                         0BF1863A   208 M199	<large file message 199 xxxxxxxxxxxxxx>
+                         0BF18642   209 M200	<large file message 200 xxxxxxxxxxxxxxx>
+                         0BF1864A   210 M201	<large file message 201 xxxxxxxxxxxxxxxx>
+                         0BF18652   211 M202	<large file message 202 xxxxxxxxxxxxxxxxx>
+                         0BF1865A   212 M203	<large file message 203 xxxxxxxxxxxxxxxxxx>
+                         0BF18662   213 M204	<large file message 204 xxxxxxxxxxxxxxxxxxx>
+                         0BF1866A   214 M205	<large file message 205 xxxxxxxxxxxxxxxxxxxx>
+                         0BF18672   215 M206	<large file message 206 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF1867A   216 M207	<large file message 207 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18682   217 M208	<large file message 208 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1868A   218 M209	<large file message 209 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18692   219 M210	<large file message 210 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1869A   220 M211	<large file message 211 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186A2   221 M212	<large file message 212 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186AA   222 M213	<large file message 213 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186B2   223 M214	<large file message 214 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186BA   224 M215	<large file message 215 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186C2   225 M216	<large file message 216 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186CA   226 M217	<large file message 217 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186D2   227 M218	<large file message 218 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+MSGL                            Three hundred messages       30-DEC-2026 03:49:26  Message T02-12                   Page   5
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]ML.MSG;1                       
+ 
+                         0BF186DA   228 M219	<large file message 219 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186E2   229 M220	<large file message 220 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186EA   230 M221	<large file message 221 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF186F2   231 M222	<large file message 222 >
+                         0BF186FA   232 M223	<large file message 223 x>
+                         0BF18702   233 M224	<large file message 224 xx>
+                         0BF1870A   234 M225	<large file message 225 xxx>
+                         0BF18712   235 M226	<large file message 226 xxxx>
+                         0BF1871A   236 M227	<large file message 227 xxxxx>
+                         0BF18722   237 M228	<large file message 228 xxxxxx>
+                         0BF1872A   238 M229	<large file message 229 xxxxxxx>
+                         0BF18732   239 M230	<large file message 230 xxxxxxxx>
+                         0BF1873A   240 M231	<large file message 231 xxxxxxxxx>
+                         0BF18742   241 M232	<large file message 232 xxxxxxxxxx>
+                         0BF1874A   242 M233	<large file message 233 xxxxxxxxxxx>
+                         0BF18752   243 M234	<large file message 234 xxxxxxxxxxxx>
+                         0BF1875A   244 M235	<large file message 235 xxxxxxxxxxxxx>
+                         0BF18762   245 M236	<large file message 236 xxxxxxxxxxxxxx>
+                         0BF1876A   246 M237	<large file message 237 xxxxxxxxxxxxxxx>
+                         0BF18772   247 M238	<large file message 238 xxxxxxxxxxxxxxxx>
+                         0BF1877A   248 M239	<large file message 239 xxxxxxxxxxxxxxxxx>
+                         0BF18782   249 M240	<large file message 240 xxxxxxxxxxxxxxxxxx>
+                         0BF1878A   250 M241	<large file message 241 xxxxxxxxxxxxxxxxxxx>
+                         0BF18792   251 M242	<large file message 242 xxxxxxxxxxxxxxxxxxxx>
+                         0BF1879A   252 M243	<large file message 243 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF187A2   253 M244	<large file message 244 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187AA   254 M245	<large file message 245 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187B2   255 M246	<large file message 246 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187BA   256 M247	<large file message 247 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187C2   257 M248	<large file message 248 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187CA   258 M249	<large file message 249 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187D2   259 M250	<large file message 250 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187DA   260 M251	<large file message 251 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187E2   261 M252	<large file message 252 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187EA   262 M253	<large file message 253 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187F2   263 M254	<large file message 254 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF187FA   264 M255	<large file message 255 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18802   265 M256	<large file message 256 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1880A   266 M257	<large file message 257 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18812   267 M258	<large file message 258 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1881A   268 M259	<large file message 259 >
+                         0BF18822   269 M260	<large file message 260 x>
+                         0BF1882A   270 M261	<large file message 261 xx>
+                         0BF18832   271 M262	<large file message 262 xxx>
+                         0BF1883A   272 M263	<large file message 263 xxxx>
+                         0BF18842   273 M264	<large file message 264 xxxxx>
+                         0BF1884A   274 M265	<large file message 265 xxxxxx>
+                         0BF18852   275 M266	<large file message 266 xxxxxxx>
+                         0BF1885A   276 M267	<large file message 267 xxxxxxxx>
+                         0BF18862   277 M268	<large file message 268 xxxxxxxxx>
+                         0BF1886A   278 M269	<large file message 269 xxxxxxxxxx>
+                         0BF18872   279 M270	<large file message 270 xxxxxxxxxxx>
+                         0BF1887A   280 M271	<large file message 271 xxxxxxxxxxxx>
+                         0BF18882   281 M272	<large file message 272 xxxxxxxxxxxxx>
+                         0BF1888A   282 M273	<large file message 273 xxxxxxxxxxxxxx>
+                         0BF18892   283 M274	<large file message 274 xxxxxxxxxxxxxxx>
+                         0BF1889A   284 M275	<large file message 275 xxxxxxxxxxxxxxxx>
+MSGL                            Three hundred messages       30-DEC-2026 03:49:26  Message T02-12                   Page   6
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]ML.MSG;1                       
+ 
+                         0BF188A2   285 M276	<large file message 276 xxxxxxxxxxxxxxxxx>
+                         0BF188AA   286 M277	<large file message 277 xxxxxxxxxxxxxxxxxx>
+                         0BF188B2   287 M278	<large file message 278 xxxxxxxxxxxxxxxxxxx>
+                         0BF188BA   288 M279	<large file message 279 xxxxxxxxxxxxxxxxxxxx>
+                         0BF188C2   289 M280	<large file message 280 xxxxxxxxxxxxxxxxxxxxx>
+                         0BF188CA   290 M281	<large file message 281 xxxxxxxxxxxxxxxxxxxxxx>
+                         0BF188D2   291 M282	<large file message 282 xxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF188DA   292 M283	<large file message 283 xxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF188E2   293 M284	<large file message 284 xxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF188EA   294 M285	<large file message 285 xxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF188F2   295 M286	<large file message 286 xxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF188FA   296 M287	<large file message 287 xxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18902   297 M288	<large file message 288 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1890A   298 M289	<large file message 289 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18912   299 M290	<large file message 290 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1891A   300 M291	<large file message 291 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18922   301 M292	<large file message 292 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1892A   302 M293	<large file message 293 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18932   303 M294	<large file message 294 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF1893A   304 M295	<large file message 295 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+                         0BF18942   305 M296	<large file message 296 >
+                         0BF1894A   306 M297	<large file message 297 x>
+                         0BF18952   307 M298	<large file message 298 xx>
+                         0BF1895A   308 M299	<large file message 299 xxx>
+                         0BF18962   309 M300	<large file message 300 xxxx>
+                                    310 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=ML.LIS/OBJECT=ML.OBJ ML

@@ -1,0 +1,14 @@
+E34                             Message definitions          30-DEC-2026 03:51:22  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E34.MSG;1                      
+ 
+                                      1 	.TITLE	E34 probe source
+                                      2 ! E34.MSG - Phase 214's probe (README.md): an empty text.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 EMPTY	<>
+                         0BF28012     6 BLANK	< >
+                         0BF2801A     7 GOOD	<a good message after the question>
+                                      8 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E34.LIS/OBJECT=E34.OBJ E34.MSG

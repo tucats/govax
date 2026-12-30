@@ -1,0 +1,15 @@
+E35                             Message definitions          30-DEC-2026 03:51:23  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E35.MSG;1                      
+ 
+                                      1 	.TITLE	E35 probe source
+                                      2 ! E35.MSG - Phase 214's probe (README.md): two .TITLE and two .IDENT directives.
+                                      3 	.TITLE	E35B the second title
+                                      4 	.IDENT	'first ident'
+                                      5 	.IDENT	SECOND_IDENT
+                         00000BF2     6 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      7 	.SEVERITY	ERROR
+                         0BF2800A     8 GOOD	<a good message after the question>
+                                      9 	.END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E35.LIS/OBJECT=E35.OBJ E35.MSG

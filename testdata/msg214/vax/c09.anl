@@ -1,0 +1,73 @@
+
+Analyze Object File                          30-DEC-2026 03:48:41.96   Page 1
+DUA1:[MSG214]C09.OBJ;1
+ANALYZ V07-04
+
+This is an OpenVMS VAX object file
+
+1.  MODULE HEADER (OBJ$C_HDR_MHD), 49 bytes
+
+	structure level: 0
+	maximum record size: 2048
+	module name: "MSGA"
+	module version: "V1.0"
+	creation   date/time: 30-DEC-2026 03:48
+
+
+2.  LANGUAGE PROCESSOR HEADER (OBJ$C_HDR_LNM), 16 bytes
+
+	Textual information:
+	"Message T02-12"
+
+
+3.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 15 bytes
+
+	1)  Program Section Definition (GSD$C_PSC)
+		alignment: 1-byte boundary                       <-- psect 0
+		attribute flags:
+			(0)  GPS$V_PIC        0
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        0
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        1
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        1
+			(9)  GPS$V_VEC        0
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 0 (%X'00000000')
+		symbol: "$ABS$"
+
+
+4.  END OF MODULE (OBJ$C_EOM), 2 bytes
+
+	severity: successful (0)
+
+
+
+Analyze Object File                          30-DEC-2026 03:48:41.96   Page 2
+DUA1:[MSG214]C09.OBJ;1
+ANALYZ V07-04
+
+SUMMARY STATISTICS:
+
+Record Type	Count	Total Bytes
+
+OBJ$C_HDR	    2	    65
+OBJ$C_GSD	    1	    15
+OBJ$C_TIR	    0	     0
+OBJ$C_EOM	    1	     2
+OBJ$C_DBG	    0	     0
+OBJ$C_TBT	    0	     0
+OBJ$C_LNK	    0	     0
+OBJ$C_EOMW	    0	     0
+
+Totals		    4	    82
+
+
+The analysis uncovered NO errors.
+
+
+ANALYZE/OBJECT/OUTPUT=C09.ANL C09.OBJ                                           

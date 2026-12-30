@@ -1,0 +1,319 @@
+
+Analyze Object File                          30-DEC-2026 03:51:04.55   Page 1
+DUA1:[MSG214]E05.OBJ;1
+ANALYZ V07-04
+
+This is an OpenVMS VAX object file
+
+1.  MODULE HEADER (OBJ$C_HDR_MHD), 45 bytes
+
+	structure level: 0
+	maximum record size: 2048
+	module name: "E05"
+	module version: "0"
+	creation   date/time: 30-DEC-2026 03:51
+
+
+2.  LANGUAGE PROCESSOR HEADER (OBJ$C_HDR_LNM), 16 bytes
+
+	Textual information:
+	"Message T02-12"
+
+
+3.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 107 bytes
+
+	1)  Program Section Definition (GSD$C_PSC)
+		alignment: 1-byte boundary                       <-- psect 0
+		attribute flags:
+			(0)  GPS$V_PIC        0
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        0
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        1
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        1
+			(9)  GPS$V_VEC        0
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 0 (%X'00000000')
+		symbol: "$ABS$"
+
+	2)  Program Section Definition (GSD$C_PSC)
+		alignment: 1-byte boundary                       <-- psect 1
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 391 (%X'00000187')
+		symbol: "MSG$SECTION"
+
+
+Analyze Object File                          30-DEC-2026 03:51:04.55   Page 2
+DUA1:[MSG214]E05.OBJ;1
+ANALYZ V07-04
+
+	3)  Program Section Definition (GSD$C_PSC)
+		alignment: 4-byte boundary                       <-- psect 2
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        1
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 16 (%X'00000010')
+		symbol: "MSG$AAAAAAAAAAA"
+
+	4)  Program Section Definition (GSD$C_PSC)
+		alignment: 4-byte boundary                       <-- psect 3
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        0
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 4 (%X'00000004')
+		symbol: "MSG$AAAAAAAAAAB"
+
+	5)  Program Section Definition (GSD$C_PSC)
+		alignment: 4-byte boundary                       <-- psect 4
+		attribute flags:
+			(0)  GPS$V_PIC        1
+			(1)  GPS$V_LIB        0
+			(2)  GPS$V_OVR        1
+			(3)  GPS$V_REL        1
+			(4)  GPS$V_GBL        0
+			(5)  GPS$V_SHR        0
+			(6)  GPS$V_EXE        0
+			(7)  GPS$V_RD         1
+			(8)  GPS$V_WRT        0
+			(9)  GPS$V_VEC        1
+			(10) GPS$V_COM        0
+			(11) GPS$V_NOMOD      0
+		allocation: 4 (%X'00000004')
+		symbol: "MSG$AAAAAAAAAAC"
+
+
+
+Analyze Object File                          30-DEC-2026 03:51:04.55   Page 3
+DUA1:[MSG214]E05.OBJ;1
+ANALYZ V07-04
+
+4.  GLOBAL SYMBOL DIRECTORY (OBJ$C_GSD), 57 bytes
+
+	1)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 200441874 (%X'0BF28012')
+		symbol: "E_GOOD"
+
+	2)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 200441866 (%X'0BF2800A')
+		symbol: "E_T255"
+
+	3)  Global Symbol Specification (GSD$C_SYM)
+		data type: DSC$K_DTYPE_Z (0)
+		symbol flags:
+			(0)  GSY$V_WEAK       0
+			(1)  GSY$V_DEF        1
+			(2)  GSY$V_UNI        0
+			(3)  GSY$V_REL        0
+			(4)  GSY$V_COMM       0
+		psect: 0
+		value: 3058 (%X'00000BF2')
+		symbol: "MSGE$_FACILITY"
+
+
+5.  TEXT INFORMATION/RELOCATION (OBJ$C_TIR), 440 bytes
+
+	1)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 2
+		value: 0 (%X'00000000')
+
+	2)  TIR$C_CTL_SETRB (80, %X'50')                        stack depth: 0
+
+	3)  Store Immediate, 16 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 00 00 00 00 00 00 00 02|  0000  |........|
+		 65 16 01 01 00 00 00 06|  0008  |.......e|
+
+
+Analyze Object File                          30-DEC-2026 03:51:04.55   Page 4
+DUA1:[MSG214]E05.OBJ;1
+ANALYZ V07-04
+
+	4)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 3
+		value: 0 (%X'00000000')
+
+	5)  TIR$C_CTL_SETRB (80, %X'50')                        stack depth: 0
+
+	6)  TIR$C_STA_SB (1, %X'01')                            stack depth: 1
+		value: -1 (%X'FFFFFFFF')
+
+	7)  TIR$C_STA_PB (4, %X'04')                            stack depth: 2
+		psect: 1
+		value: 0 (%X'00000000')
+
+	8)  TIR$C_STO_PIRR (42, %X'2A')                         stack depth: 0
+
+	9)  TIR$C_STA_PB (4, %X'04')                            stack depth: 1
+		psect: 4
+		value: 0 (%X'00000000')
+
+	10)  TIR$C_CTL_SETRB (80, %X'50')                       stack depth: 0
+
+	11)  TIR$C_STA_SB (1, %X'01')                           stack depth: 1
+		value: 0 (%X'00000000')
+
+	12)  TIR$C_STA_SB (1, %X'01')                           stack depth: 2
+		value: 4 (%X'00000004')
+
+	13)  TIR$C_STO_RB (39, %X'27')                          stack depth: 0
+
+	14)  TIR$C_STA_PB (4, %X'04')                           stack depth: 1
+		psect: 1
+		value: 0 (%X'00000000')
+
+	15)  TIR$C_CTL_SETRB (80, %X'50')                       stack depth: 0
+
+	16)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 00 00 01 87 04 D2 00 00|  0000  |..Ò.....|
+		 00 00 01 7E 00 00 00 28|  0008  |(...~...|
+		 00 00 00 00 00 00 00 40|  0010  |@.......|
+		 00 00 00 00 00 00 00 00|  0018  |........|
+		 00 00 00 00 00 00 00 00|  0020  |........|
+		 00 00 00 00 00 7B 00 18|  0028  |..{.....|
+		 00 00 00 40 0B F2 80 08|  0030  |..ò.@...|
+		 00 00 01 4E 0B F2 80 10|  0038  |..ò.N...|
+		 00 00 00 00 00 00 01 0E|  0040  |........|
+		 61 FF 35 35 32 54 04 00|  0048  |..T255.a|
+		 61 61 61 61 61 61 61 61|  0050  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0058  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0060  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0068  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0070  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0078  |aaaaaaaa|
+
+
+Analyze Object File                          30-DEC-2026 03:51:04.55   Page 5
+DUA1:[MSG214]E05.OBJ;1
+ANALYZ V07-04
+
+	17)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 61 61 61 61 61 61 61 61|  0000  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0008  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0010  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0018  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0020  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0028  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0030  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0038  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0040  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0048  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0050  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0058  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0060  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0068  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0070  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0078  |aaaaaaaa|
+
+	18)  Store Immediate, 128 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		 61 61 61 61 61 61 61 61|  0000  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0008  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0010  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0018  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0020  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0028  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0030  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0038  |aaaaaaaa|
+		 61 61 61 61 61 61 61 61|  0040  |aaaaaaaa|
+		 00 30 61 61 61 61 61 61|  0048  |aaaaaa0.|
+		 04 00 00 00 00 00 00 00|  0050  |........|
+		 67 20 61 21 44 4F 4F 47|  0058  |GOOD!a g|
+		 73 73 65 6D 20 64 6F 6F|  0060  |ood mess|
+		 65 74 66 61 20 65 67 61|  0068  |age afte|
+		 75 71 20 65 68 74 20 72|  0070  |r the qu|
+		 00 07 6E 6F 69 74 73 65|  0078  |estion..|
+
+	19)  Store Immediate, 7 bytes:
+		  7  6  5  4  3  2  1  0          01234567
+		------------------------          --------
+		    45 47 53 4D 04 0B F2|  0000  |ò..MSGE |
+
+
+6.  END OF MODULE (OBJ$C_EOM), 2 bytes
+
+	severity: successful (0)
+
+
+
+Analyze Object File                          30-DEC-2026 03:51:04.56   Page 6
+DUA1:[MSG214]E05.OBJ;1
+ANALYZ V07-04
+
+SUMMARY STATISTICS:
+
+Record Type	Count	Total Bytes
+
+OBJ$C_HDR	    2	    61
+OBJ$C_GSD	    2	   164
+OBJ$C_TIR	    1	   440
+OBJ$C_EOM	    1	     2
+OBJ$C_DBG	    0	     0
+OBJ$C_TBT	    0	     0
+OBJ$C_LNK	    0	     0
+OBJ$C_EOMW	    0	     0
+
+Totals		    6	   667
+
+
+The analysis uncovered NO errors.
+
+
+ANALYZE/OBJECT/OUTPUT=E05.ANL E05.OBJ                                           

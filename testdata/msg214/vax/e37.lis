@@ -1,0 +1,20 @@
+E37                             Message definitions          30-DEC-2026 03:51:24  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E37.MSG;1                      
+ 
+                                      1 	.TITLE	E37 probe source
+                                      2 ! E37.MSG - Phase 214's probe (README.md): definitions and a facility after .END.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                         0BF2800A     5 GOOD	<a good message after the question>
+                                      6 	.END
+                                      7 AFTER	<a message after .END>
+                                        !
+%MESSAGE-E-NOSEVER, severity unspecified, ERROR used
+                         0000800A     7 AFTER	<a message after .END>
+                         00000BF3     8 	.FACILITY	MSGH,1011 /PREFIX=H_
+                                      9 	.SEVERITY	ERROR
+                         0BF3800A    10 LATER	<a facility after .END>
+                                     11 	.END
+
+There were 1 error, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E37.LIS/OBJECT=E37.OBJ E37.MSG

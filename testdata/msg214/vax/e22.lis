@@ -1,0 +1,20 @@
+E22                             Message definitions          30-DEC-2026 03:51:15  Message T02-12                   Page   1
+                                                             30-DEC-2026 03:47:40  DUA1:[MSG214]E22.MSG;1                      
+ 
+                                      1 	.TITLE	E22 probe source
+                                      2 ! E22.MSG - Phase 214's probe (README.md): one message number used twice.
+                         00000BF2     3 	.FACILITY	MSGE,1010 /PREFIX=E_
+                                      4 	.SEVERITY	ERROR
+                                      5 	.BASE	5
+                         0BF2802A     6 FIVE_A	<number 5, the first>
+                                      7 	.BASE	5
+                                      8 FIVE_B	<number 5, the second>
+                                        !
+%MESSAGE-E-DUPMSG, message code 0BF2802A already assigned to FIVE_A
+                                      9 GOOD	<a good message after the question>
+                                        !
+%MESSAGE-E-DUPMSG, message code 0BF2802A already assigned to FIVE_A
+                                     10 	.END
+
+There were 2 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST=E22.LIS/OBJECT=E22.OBJ E22.MSG
