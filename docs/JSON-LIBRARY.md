@@ -1014,9 +1014,8 @@ format:
   the editors write, and the other stream formats) is read one record at
   a time. Each record is a line of the text, and a record can hold up to
   32,767 bytes.
-- A **terminal** or a **mailbox** is also read one record at a time,
-  regardless of record format. Each line typed, or each message, is a
-  line of the text.
+- A **terminal** or a **mailbox** is also read one record at a time.
+  Each line typed, or each message, is a line of the text.
 
 In both cases, a byte order mark (the 3 bytes of U+FEFF in UTF-8) at
 the start of the file is skipped. The NUL bytes that fill the last block

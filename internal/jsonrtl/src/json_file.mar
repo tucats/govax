@@ -23,11 +23,12 @@
 ;    records of 512 bytes, which is what a file copied block for block
 ;    from another system looks like until someone sets its attributes.
 ;
-;  o A terminal or a mailbox has no blocks, whatever its record format
-;    is said to be: RMS leaves the FAB's record format as it was given
-;    for some devices. $OPEN reports the device's characteristics in
-;    FAB$L_DEV, and a record-oriented device (DEV$V_REC) is always read
-;    by records. At a terminal, Ctrl/Z ends the text.
+;  o A terminal or a mailbox has no blocks. $OPEN reports the record
+;    format of such a device as variable-length records, and its
+;    characteristics in FAB$L_DEV. The routine asks both: a
+;    record-oriented device (DEV$V_REC) is always read by records. That
+;    matters at a terminal, where Ctrl/Z ends the text for $GET, and
+;    $READ never reports an end.
 ;
 ; The text is read into one block of memory from LIB$GET_VM, which is
 ; made larger as the file turns out longer, and is freed before the

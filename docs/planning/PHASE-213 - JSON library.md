@@ -6,8 +6,9 @@ accepted every recommendation of the plan's questions the same day
 All ten subtasks were done 2026-12-30, and the author's hands-on check
 passed the same day ("The author's hands-on check" below), with the
 sources built and run on the simh VAX. Subtask 11, which the check
-led to (a terminal and a mailbox as the file), is done but for a probe
-that waits for the author's run at the VAX, `testdata/rms213`.
+led to (a terminal and a mailbox as the file), was done the same day,
+with its probe, `testdata/rms213`, run at the VAX and govax's RMS held
+to it.
 
 ## Goal
 
@@ -492,8 +493,9 @@ seconds.
     and govax refused both. The library reads a record-oriented device
     by records, govax's `$OPEN` of a terminal reports the device's
     characteristics, and a probe, `testdata/rms213`, asks VMS what RMS
-    does there. *(done 2026-12-30, but for the probe's run at the VAX
-    and what its answers change)*
+    does there. The author ran the probe, and govax's `$OPEN` and
+    `$READ` of such a device now answer as VMS 7.1's. *(done
+    2026-12-30)*
 
 ## Questions for the author's review
 
@@ -1109,19 +1111,69 @@ as given. multitest's `TestRMS213Oracle` runs the probe at govax and
 will hold each case to VMS's capture; until the capture is there it
 skips. `govax probe --check testdata/rms213` passes.
 
-**Waiting for the author:** `go run ./cmd/govax probe --connection simh
-testdata/rms213`, about a minute beside the boot. What VMS answers
-decides whether govax's `$OPEN` should store a record format for these
-devices, whether its `$READ` should read them, and which lines of the
-capture go in `rms213Differences` or in DEVIATIONS.md.
+**The probe's run (2026-12-30).** The author ran it on VMS 7.1 at the
+simh VAX: 10 cases, all passed, the capture `vax/rms213.capture`. Its
+README lists every answer. Both of the two possibilities are true:
+
+- **`$OPEN` stores the file attributes.** For a mailbox, `NL:`, `TT:`,
+  and SYS$INPUT, VMS stored a record format of `FAB$C_VAR`, a sequential
+  organization, a maximum record size of 0, and a fixed control size of
+  0 (2 for SYS$INPUT), over whatever the FAB held, and left the record
+  attributes alone. This is why the library worked at the VAX before
+  its change: the format was not 0 after `$OPEN`, so it read by records.
+  An older probe had seen the 2 for a mailbox (`testdata/mp/probe3`,
+  3.1), but its FAB came from `$FAB`, whose default is the same value.
+- **`$READ` reads the device.** At `TT:` it is a line, with a STV of 0,
+  and Ctrl/Z is a line of no characters, never an end of file. At `NL:`
+  it is `RMS$_EOF`. At the mailbox it is `RMS$_SYS` with `SS$_MBTOOSML`,
+  the driver's answer to a read of 512 bytes from a mailbox of 256. At
+  SYS$INPUT it is `RMS$_IOP`, as govax had it.
+- `$GET` of a mailbox's message stores the writer's PID in `RAB$L_STV`.
+
+**govax changed to match**, each answer as VMS's:
+
+- `$OPEN` of a terminal by its name, of a record device, and of a
+  process-permanent file stores the file attributes
+  (`rms/recdevice.go`'s `storeDeviceFormat`, `ppfaccess.go`'s
+  `indirectOpened`). `$CREATE` is as it was: the probe did not ask.
+- `$READ` on a stream that was connected for blocks on a terminal or a
+  record device (`rms/deviceread.go`): the terminal's line, the null
+  device's end, the mailbox driver's refusal of a read longer than its
+  largest message.
+- `$GET` of a mailbox's message stores the writer's PID
+  (`rms.SenderRecordDevice`, corevms's `recordDevice.Sender`).
+- **TYPE.EXE** took a file of variable-length records with no carriage
+  control for one whose records follow each other on a line, as VMS's
+  TYPE shows such a file. A terminal, a mailbox, and SYS$INPUT report
+  those attributes now, so TYPE of a procedure's data lines joined
+  them (the full suite's `TestTypeImageOracles` found it). TYPE asks
+  the FAB's device characteristics too: only a file-oriented device
+  (`DEV$M_FOD`) is shown that way. The stream of a procedure's data
+  lines, which is a file's, reports a carriage return a record at
+  `$OPEN`, as `$DISPLAY` reports it.
+- `internal/rms`'s `deviceread_test.go` has each rule as a unit test.
+  `TestRMS213Oracle` holds every case to the capture with no listed
+  difference. It takes out the channel number in `FAB$L_STV` after
+  `$OPEN` (govax stores 0) and the PID, and compares IB whole, because
+  its keys were typed ahead at the VAX.
+
+The library keeps its own check of the device's characteristics. With
+the record format stored it is no longer what decides, but at a
+terminal a read by blocks never ends, so the check is worth its one
+instruction.
+
+Chosen without VMS, and unconfirmed: `$READ` of a mailbox with a
+buffer that the mailbox allows (a message, then `RMS$_EOF` at the
+end-of-file message); `$READ` of a terminal whose line is gone
+(`RMS$_EOF`, so that a program's loop ends); `$WRITE` to any of these
+devices (`RMS$_IOP`); and what `$CREATE` stores for them.
 
 ## Where things stand
 
 All ten subtasks of the plan are done (2026-12-30), and the author's
 hands-on check passed the same day, at govax and at the simh VAX.
-Subtask 11 is done but for the probe `testdata/rms213`, which waits for
-the author's run at the VAX, and for whatever its answers change in
-govax's RMS.
+Subtask 11 was done the same day, its probe run at the VAX and govax
+held to it.
 
 Follow-ups, none of them started:
 

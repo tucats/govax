@@ -17,7 +17,8 @@ import "github.com/tucats/ods2/ondisk"
 // to a stream opened with FAB$V_BIO alone, without FAB$V_GET, and its RFA named
 // the block a read at the end of file tried (testdata/pli137's BLK137).
 // Unconfirmed: which status a record operation on a block stream gets, and a
-// block operation on a record stream (RMS$_IOP here).
+// block operation on a record stream (RMS$_IOP here; VMS 7.1 gave it for
+// $READ of a process-permanent file's stream, testdata/rms213's IB).
 
 var (
 	facBIO = byte(vmsConst("FAB$M_BIO"))
@@ -126,8 +127,15 @@ func (h *FileHandle) dataEnd() int64 {
 // RAB$L_RBF where. The read stops at the end of the block holding the end of
 // file, RAB$W_RSZ at the end of file's byte, and starting there or past it is
 // RMS$_EOF, the RFA naming the block tried.
+//
+// A terminal, a mailbox, and the null device have no blocks, and a stream
+// connected for blocks on one reads from the device (deviceread.go).
 func SysRead(ctx *Context, argv []uint32) (uint32, error) {
 	rabAddr := argv[0]
+
+	if sts, handled, err := ctx.readDevice(rabAddr); handled || err != nil {
+		return sts, err
+	}
 
 	h, vbn, sts, err := ctx.blockHandle(rabAddr)
 	if err != nil || h == nil {

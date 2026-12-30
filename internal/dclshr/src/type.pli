@@ -282,8 +282,12 @@ END TYPE_COMMAND;
  *     (PUT_PRINT), and otherwise shown as at the terminal
  *     (PRINT_RECORD);
  *   - no carriage control at all (fixed or variable records, no FTN, CR,
- *     or PRN): each record goes on the line the last one left, as VMS's
- *     TYPE writes them;
+ *     or PRN) in a file: each record goes on the line the last one left,
+ *     as VMS's TYPE writes them. $OPEN reports the same attributes for a
+ *     device that holds no files (the terminal, a mailbox, SYS$INPUT),
+ *     and each record of such a device is a line. The device's
+ *     characteristics (the FAB's DEV, which $OPEN fills in too) tell the
+ *     two apart: a device that holds files is file-oriented (DEV$M_FOD);
  *   - anything else, and every record of an indexed file: a line each.
  */
 TYPE_FILE: PROCEDURE(FILESPEC, FLAGS, OUT) RETURNS(FIXED BINARY(31));
@@ -295,6 +299,7 @@ TYPE_FILE: PROCEDURE(FILESPEC, FLAGS, OUT) RETURNS(FIXED BINARY(31));
 %INCLUDE $RABDEF;
 %INCLUDE $RMSDEF;
 %INCLUDE $SSDEF;
+%INCLUDE $DEVDEF;
 %INCLUDE SYS$OPEN;
 %INCLUDE SYS$CONNECT;
 %INCLUDE SYS$GET;
@@ -373,6 +378,7 @@ IF FILE_FAB.ORG ^= FAB$C_IDX THEN DO;
         HOW = AS_FORTRAN;
     ELSE IF POSINT(FILE_FAB.RAT, FAB$V_CR + 1, 1) = 0 &
             POSINT(FILE_FAB.RAT, FAB$V_PRN + 1, 1) = 0 &
+            POSINT(FILE_FAB.DEV, DEV$V_FOD + 1, 1) = 1 &
             (FILE_FAB.RFM = FAB$C_FIX | FILE_FAB.RFM = FAB$C_VAR) THEN
         HOW = AS_CONTINUED;
     ELSE IF POSINT(FILE_FAB.RAT, FAB$V_PRN + 1, 1) = 1 &

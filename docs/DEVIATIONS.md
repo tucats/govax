@@ -1841,20 +1841,22 @@ against real VMS.
   probe `testdata/rms213`, held to by multitest's `TestRMS213Oracle`
   once VMS's capture is there.
 - **What**: a program opens a terminal, a mailbox, or `NL:` for record
-  or block access (`FAB$M_GET` and `FAB$M_BRO`) by a FAB whose record
-  format is 0. On VMS 7.1 the JSON library read a terminal and a
-  mailbox that way (the author's runs, 2026-12-30), and at the time it
-  asked for blocks whenever `$OPEN` left a record format of 0. Which of
-  two things VMS did is unconfirmed:
-  - `$OPEN` stored a record format for the device. govax leaves
-    `FAB$B_RFM`, `FAB$B_RAT`, and `FAB$B_ORG` as they were given, and
-    stores `FAB$L_DEV`, `FAB$L_SDC`, and for a mailbox or `NL:` a
-    `FAB$W_MRS` of 0.
-  - `$READ` read a line or a message. govax's `$CONNECT` accepts
-    `RAB$M_BIO` there, and its `$READ` returns `RMS$_IOP`.
-- **Status**: open, unconfirmed, until the probe runs at the VAX. The
-  JSON library no longer depends on the answer: it reads a
-  record-oriented device by records.
+  or block access (`FAB$M_GET` and `FAB$M_BRO`), connects for blocks,
+  and calls `$READ`. VMS 7.1's run of the probe (2026-12-30) settled
+  what `$OPEN` stores in the FAB and what `$READ` does, and the oracle
+  holds govax to it. What is left:
+  - `FAB$L_STV` after `$OPEN` is the channel number on VMS (`%X70`,
+    `%X50`, `%X40` in the capture). govax's RMS has no channel of its
+    own for a terminal, and stores 0 for every such device. The oracle
+    takes the number out.
+  - Chosen without VMS: `$READ` of a mailbox with a buffer that the
+    mailbox allows returns a message with a STV of 0, and `RMS$_EOF` at
+    the end-of-file message. `$READ` of a terminal whose line has hung
+    up, or whose host input has ended, is `RMS$_EOF`, where a Ctrl/Z is
+    a line of no characters as on VMS. `$WRITE` to any of these devices
+    is `RMS$_IOP`. `$CREATE` stores no record format for them.
+- **Status**: the channel number is kept (no program is known to read
+  it). The rest are unconfirmed, and each would need another VAX run.
 
 ### [Phase 47] File sharing and lock rules chosen without a manual or probe
 

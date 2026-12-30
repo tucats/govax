@@ -16,7 +16,10 @@ import "strings"
 // expanded one, its DVI the logical name, its FID and DID zero. FOP's UFO
 // and NFS are RMS$_FOP. A name whose file has been closed is RMS$_IFI
 // (unconfirmed).
-func (ctx *Context) openIndirect(fab, nam uint32, p parsedName, fop uint32) (uint32, error) {
+//
+// opened says the service is $OPEN, which reports more of the file than
+// $CREATE does (storeIndirectAttributes).
+func (ctx *Context) openIndirect(fab, nam uint32, p parsedName, fop uint32, opened bool) (uint32, error) {
 	if fop&(fopUFO|fopNFS) != 0 {
 		return fabStatus(ctx, fab, rmsFileOptionError, 0)
 	}
@@ -67,7 +70,12 @@ func (ctx *Context) openIndirect(fab, nam uint32, p parsedName, fop uint32) (uin
 		}
 	}
 
-	if err := ctx.storeIndirectAttributes(fab, e, false); err != nil {
+	report := indirectCreated
+	if opened {
+		report = indirectOpened
+	}
+
+	if err := ctx.storeIndirectAttributes(fab, e, report); err != nil {
 		return 0, err
 	}
 
@@ -78,13 +86,36 @@ func (ctx *Context) openIndirect(fab, nam uint32, p parsedName, fop uint32) (uin
 	return fabStatus(ctx, fab, rmsNormal, 0)
 }
 
+// indirectReport is how much of a process-permanent file a service
+// reports in the FAB of an indirect accessor (storeIndirectAttributes).
+type indirectReport int
+
+const (
+	// indirectCreated is $CREATE's: the fixed control size alone.
+	indirectCreated indirectReport = iota
+
+	// indirectOpened is $OPEN's: the organization, a record format of
+	// variable-length records, a maximum record size of 0, and the
+	// fixed control size. The record attributes stay as given.
+	indirectOpened
+
+	// indirectDisplayed is $DISPLAY's: the stream's own record format
+	// and record attributes with the rest.
+	indirectDisplayed
+)
+
 // storeIndirectAttributes writes an indirect accessor's FAB: the device's
 // characteristics in FAB$L_SDC, and in FAB$L_DEV as a record device's
 // (VMS 7.1: a disk's without RND, FOD, and DIR, with REC and CCL); then a
-// volume file's attributes, or for another stream the fixed control size
-// ($OPEN; at the terminal VMS 7.1 left the rest of the FAB as given) or
-// the stream's record attributes ($DISPLAY, which full asks for).
-func (ctx *Context) storeIndirectAttributes(fab uint32, e *PermanentEntry, full bool) error {
+// volume file's attributes, or for another stream what report asks for.
+//
+// VMS 7.1's $OPEN of SYS$INPUT at a terminal stored FAB$B_ORG 0 over 16,
+// FAB$B_RFM 2 (FAB$C_VAR) over 1 and over 0, FAB$W_MRS 0 over 77, and
+// FAB$B_FSZ 2 over 9, and left FAB$B_RAT as given (testdata/rms213's IG):
+// a format of variable-length records, where $DISPLAY of the same file
+// reports VFC. What $CREATE stores beyond the fixed control size is
+// unconfirmed, and govax stores nothing more there.
+func (ctx *Context) storeIndirectAttributes(fab uint32, e *PermanentEntry, report indirectReport) error {
 	sdc := e.characteristics
 	dev := sdc&^(devRND|devFOD|devDIR) | devREC | devCCL
 
@@ -110,8 +141,23 @@ func (ctx *Context) storeIndirectAttributes(fab uint32, e *PermanentEntry, full 
 		rfm, rat, fsz = rfmVAR, ratCR, 0
 	}
 
-	if !full {
+	switch report {
+	case indirectCreated:
 		return ctx.storeByte(fab+fabOffset("FSZ"), fsz)
+
+	case indirectOpened:
+		if err := ctx.storeDeviceFormat(fab, fsz); err != nil {
+			return err
+		}
+
+		// A stream that is a file all the same (a procedure's data
+		// lines) has a file's record attributes, a carriage return a
+		// record, as $DISPLAY reports them. A device's stay as given.
+		if h.streamFile {
+			return ctx.storeByte(fab+fabRAT, rat)
+		}
+
+		return nil
 	}
 
 	for _, s := range []func() error{
@@ -170,7 +216,7 @@ func (ctx *Context) displayIndirect(fab uint32, e *PermanentEntry) (uint32, erro
 		}
 	}
 
-	if err := ctx.storeIndirectAttributes(fab, e, true); err != nil {
+	if err := ctx.storeIndirectAttributes(fab, e, indirectDisplayed); err != nil {
 		return 0, err
 	}
 

@@ -149,7 +149,7 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 
 		// A process-permanent file is reached indirectly (ppfaccess.go).
 		if p.Permanent != nil {
-			return ctx.openIndirect(fabAddr, nam, p, fop)
+			return ctx.openIndirect(fabAddr, nam, p, fop, true)
 		}
 
 		// A file on a labeled tape (rmstape.go).
@@ -167,6 +167,10 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 				return fabStatus(ctx, fabAddr, devStatus, devSTV)
 			}
 
+			if err := ctx.storeDeviceFormat(fabAddr, 0); err != nil {
+				return 0, err
+			}
+
 			ifi, failStatus, deviceName = devIFI, 0, p.Lookup
 
 			break
@@ -175,14 +179,16 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 		if ctx.isOwnTerminal(p.Lookup) {
 			// FAB$L_DEV and FAB$L_SDC are $OPEN's outputs for any device
 			// (RMS Reference, FAB$L_DEV), and a program that asks what
-			// kind of device it has opened reads them: a terminal is
-			// record-oriented (DEV$M_REC), so it is read by records
-			// whatever FAB$B_RFM holds. The rest of the FAB stays as
-			// given, as at an indirect open (storeIndirectAttributes).
+			// kind of device it has opened reads them. The record format
+			// is $OPEN's to report too (storeDeviceFormat).
 			for _, off := range []uint32{fabDEV, fabSDC} {
 				if err := ctx.storeLongword(fabAddr+off, terminalDevChar); err != nil {
 					return 0, err
 				}
+			}
+
+			if err := ctx.storeDeviceFormat(fabAddr, 0); err != nil {
+				return 0, err
 			}
 
 			ifi, failStatus, deviceName = ctx.Files.Alloc(&FileHandle{Console: ctx.Console, Access: fac}), 0, p.Lookup

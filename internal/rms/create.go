@@ -170,7 +170,7 @@ func SysCreate(ctx *Context, argv []uint32) (uint32, error) {
 	// A process-permanent file is reached indirectly, $CREATE being
 	// $OPEN then (ppfaccess.go).
 	if p.Permanent != nil {
-		return ctx.openIndirect(fabAddr, nam, p, fop)
+		return ctx.openIndirect(fabAddr, nam, p, fop, false)
 	}
 
 	// A file on a labeled tape (rmstape.go).

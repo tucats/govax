@@ -534,18 +534,19 @@ func TestParseFileFromHost(t *testing.T) {
 // TestParseFileDevices reads a text from devices that have no blocks: a
 // mailbox, whose messages are the text's lines, and the terminal. VMS 7.1
 // read both at the author's simh VAX. $OPEN reports what kind of device
-// it opened in FAB$L_DEV, and the library reads a record-oriented device
-// (DEV$M_REC) by records whatever FAB$B_RFM holds, which RMS leaves as it
-// was given for a terminal.
+// it opened in FAB$L_DEV, and a record format of variable-length records
+// (testdata/rms213), and the library reads a record-oriented device
+// (DEV$M_REC) by records.
 //
 // The program writes three messages and an end of file to a mailbox
 // without waiting for a reader, and parses the mailbox by its logical
 // name. Then it opens TT: as the library does, with a FAB that is all
 // zero but its name and access, and prints what $OPEN stored: the
-// terminal's characteristics, and a record format still 0. A terminal
-// with nothing typed is at its end, so parsing it finds no text: a
-// syntax error at line 1, column 1, and not RMS$_IOP, which a read by
-// blocks was. (multitest's TestJSONTerminal213 types a text at one.)
+// terminal's characteristics, and a record format of 2, FAB$C_VAR, where
+// the FAB had 0. A terminal with nothing typed is at its end, so parsing
+// it finds no text: a syntax error at line 1, column 1, and not
+// RMS$_IOP, which a read by blocks once was. (multitest's
+// TestJSONTerminal213 types a text at one.)
 func TestParseFileDevices(t *testing.T) {
 	t.Parallel()
 
@@ -626,7 +627,7 @@ T_TT:	.ASCIC	/terminal/
 		"mailbox " + condition(1) + " line 0 column 0 count 2",
 		// DEV$M_REC, CCL, TRM, AVL, IDV, and ODV, as VMS 7.1 reported its
 		// console terminal's characteristics.
-		"open " + condition(0x10001) + " rfm 0 dev 0C040007",
+		"open " + condition(0x10001) + " rfm 2 dev 0C040007",
 		"terminal " + condition(vmsdef.JSONSyntax) + " line 1 column 1 count 0",
 	})
 }

@@ -74,7 +74,26 @@ type recordDevice struct {
 	putting   bool
 	putRecord []byte
 	putWrite  *ioRequest
+
+	// sender is the PID of the process that wrote the message that the
+	// last Get returned (rms.SenderRecordDevice).
+	sender uint32
 }
+
+// MaxRecord is the mailbox's largest message, the longest read that its
+// driver takes (rms.SizedRecordDevice); 0, no limit, for NL: and an idle
+// terminal unit.
+func (r *recordDevice) MaxRecord() int {
+	if r.mbx == nil {
+		return 0
+	}
+
+	return int(r.mbx.MaxMsg)
+}
+
+// Sender is the PID of the process that wrote the message that the last
+// Get returned (rms.SenderRecordDevice).
+func (r *recordDevice) Sender() uint32 { return r.sender }
 
 // OpenRecordDevice is rms.DeviceOpener's one method: device (a physical
 // name, or NL) is opened if it's a mailbox, the null device, a terminal
@@ -338,6 +357,8 @@ func (r *recordDevice) Get() ([]byte, uint32, error) {
 	if msg.eof {
 		return nil, ssEndOfFile, nil
 	}
+
+	r.sender = msg.pid
 
 	return []byte(msg.data), ssNormal, nil
 }

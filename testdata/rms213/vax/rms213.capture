@@ -1,0 +1,539 @@
+# probe testdata/rms213/rms213.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/rms213.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/rms213.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 30-DEC-2026 02:57:29.18
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.78  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.78  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.78  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;57<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.78  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;57
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.92  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.93  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.93  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.93  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:31.98  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:32.00  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:57:32.03  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               30-DEC-2026 02:57:32.03
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 30-DEC-2026 02:57:32.10
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     615
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   4493         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.01   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.94<CR>
+# simh.connection:27 SYNC QUIET 2
+# rms213.probe:1 LOGIN SYSTEM
+# rms213.probe:1.2 LOGIN_DIALOG SYSTEM
+# rms213.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# rms213.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# rms213.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# rms213.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# rms213.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Wednesday, 30-DEC-2026 02:31
+:     Last non-interactive login on Tuesday, 29-DEC-2026 20:20<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# rms213.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# rms213.probe:1.2.7 WHEN "<NUL>"
+# rms213.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/rms213.dsk"
+# rms213.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# rms213.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# rms213.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# rms213.probe:2.2.2 WHEN "<NUL>$ "
+# rms213.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# rms213.probe:4 PROBE_DIRECTORY "DUA1:[RMS213]"
+# rms213.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[RMS213]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[RMS213]
+# rms213.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# rms213.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# rms213.probe:4.2.2 WHEN "<NUL>$ "
+# rms213.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# rms213.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[RMS213]"
+|
+: <CR><NUL>$<SP>
+# rms213.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# rms213.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/rms213/rms213.script started
+# 20 SET SIZE 132 24
+# 21 SET TIMEOUT 60
+# 23 SET KEYDELAY 50
+# 25 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 76 CASE S00 "the starting point: the program assembled and linked"
+# 77 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 77.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 77.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78 DCL "SHOW DEFAULT"
+# 78.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[RMS213]
+: <CR><NUL>$<SP>
+# 78.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79 DCL "@RMS213" TIMEOUT 300
+# 79.1 TYPE "@RMS213"
+| @RMS213
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[RMS213]
+|
+| RM213.EXE;1                9
+| RM213.MAP;1               18
+| RM213.MAR;1               14
+| RM213.OBJ;1                6
+| RMS213.COM;1               2
+|
+| Total of 5 files, 49 blocks.
+: <CR><NUL>$<SP>
+# 79.2 SYNC "<NUL>$ " TIMEOUT 300
+# 80 DCL "SHOW TIME"
+# 80.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  30-DEC-2026 02:57:45
+: <CR><NUL>$<SP>
+# 80.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81 END CASE S00 passed
+# 84 RM_CASE MG "a mailbox opened for records or blocks, read by $GET"
+# 84.1 CASE MG "a mailbox opened for records or blocks, read by $GET"
+# 84.2 DCL "RM MG" TIMEOUT 120
+# 84.2.1 TYPE "RM MG"
+| RM MG
+| <CR>CASE MG
+| MAILBOX 00000001 00000001 00000001 00000001
+| LOOK 00010001 00000070 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| OPEN 00010001 00000070 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| CONNECT 00010001 00000000
+| READING
+| GET 00010001 0000020F RSZ 13 <LT>FIRST MESSAGE>
+| READING
+| GET 00010001 0000020F RSZ 14 <LT>SECOND MESSAGE>
+| READING
+| GET 0001827A 00000000 RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 84.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 84.3 DCL "ST"
+# 84.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 84.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84.4 END CASE MG passed
+# 85 RM_CASE MB "a mailbox opened for records or blocks, read by $READ"
+# 85.1 CASE MB "a mailbox opened for records or blocks, read by $READ"
+# 85.2 DCL "RM MB" TIMEOUT 120
+# 85.2.1 TYPE "RM MB"
+| RM MB
+| <CR>CASE MB
+| MAILBOX 00000001 00000001 00000001 00000001
+| LOOK 00010001 00000070 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| OPEN 00010001 00000070 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| CONNECT 00010001 00000000
+| READING
+| READ 0001C10C 0000019C RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 85.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 85.3 DCL "ST"
+# 85.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 85.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 85.4 END CASE MB passed
+# 88 RM_CASE NG "the null device, read by $GET"
+# 88.1 CASE NG "the null device, read by $GET"
+# 88.2 DCL "RM NG" TIMEOUT 120
+# 88.2.1 TYPE "RM NG"
+| RM NG
+| <CR>CASE NG
+| LOOK 00010001 00000050 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| OPEN 00010001 00000050 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| CONNECT 00010001 00000000
+| READING
+| GET 0001827A 00000000 RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 88.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 88.3 DCL "ST"
+# 88.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 88.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.4 END CASE NG passed
+# 89 RM_CASE NB "the null device, read by $READ"
+# 89.1 CASE NB "the null device, read by $READ"
+# 89.2 DCL "RM NB" TIMEOUT 120
+# 89.2.1 TYPE "RM NB"
+| RM NB
+| <CR>CASE NB
+| LOOK 00010001 00000050 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| OPEN 00010001 00000050 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 0 DEV 0C150001 SDC 0C150001
+| CONNECT 00010001 00000000
+| READING
+| READ 0001827A 00000000 RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 89.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 89.3 DCL "ST"
+# 89.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 89.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89.4 END CASE NB passed
+# 92 TT_CASE TG "the terminal, read by $GET"
+# 92.1 CASE TG "the terminal, read by $GET"
+# 92.2 TYPE "RM TG"
+| RM TG
+| <CR>CASE TG
+| LOOK 00010001 00000050 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 0 DEV 0C040007 SDC 0C040007
+| OPEN 00010001 00000050 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 0 DEV 0C040007 SDC 0C040007
+| CONNECT 00010001 00000000
+: READING
+# 92.3 WAIT FIRST TIMEOUT 120
+: <CR>
+# 92.4 WHEN "READING"
+# 92.5 TYPE "! TYPED ONE"
+: <LF>
+| ! TYPED ONE
+| <CR>GET 00010001 0001000D RSZ 11 <LT>! TYPED ONE>
+: READING
+# 92.6 WAIT FIRST TIMEOUT 60
+: <CR>
+# 92.7 WHEN "READING"
+# 92.8 TYPE "! TYPED TWO"
+: <LF>
+| ! TYPED TWO
+| <CR>GET 00010001 0001000D RSZ 11 <LT>! TYPED TWO>
+: READING
+# 92.9 WAIT FIRST TIMEOUT 60
+: <CR>
+# 92.10 WHEN "READING"
+# 92.11 KEY CTRL/Z
+: <LF>
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>GET 0001827A 00000000 RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 92.12 SYNC "<NUL>$ " TIMEOUT 60
+# 92.19 DCL "ST"
+# 92.19.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 92.19.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92.20 END CASE TG passed
+# 93 TT_CASE TB "the terminal, read by $READ"
+# 93.1 CASE TB "the terminal, read by $READ"
+# 93.2 TYPE "RM TB"
+| RM TB
+| <CR>CASE TB
+| LOOK 00010001 00000050 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 0 DEV 0C040007 SDC 0C040007
+| OPEN 00010001 00000050 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 0 DEV 0C040007 SDC 0C040007
+| CONNECT 00010001 00000000
+: READING
+# 93.3 WAIT FIRST TIMEOUT 120
+: <CR>
+# 93.4 WHEN "READING"
+# 93.5 TYPE "! TYPED ONE"
+: <LF>
+| ! TYPED ONE
+| <CR>READ 00010001 00000000 RSZ 11 <LT>! TYPED ONE>
+: READING
+# 93.6 WAIT FIRST TIMEOUT 60
+: <CR>
+# 93.7 WHEN "READING"
+# 93.8 TYPE "! TYPED TWO"
+: <LF>
+| ! TYPED TWO
+| <CR>READ 00010001 00000000 RSZ 11 <LT>! TYPED TWO>
+: READING
+# 93.9 WAIT FIRST TIMEOUT 60
+: <CR>
+# 93.10 WHEN "READING"
+# 93.11 KEY CTRL/Z
+: <LF>
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>READ 00010001 00000000 RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 93.12 SYNC "<NUL>$ " TIMEOUT 60
+# 93.19 DCL "ST"
+# 93.19.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 93.19.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93.20 END CASE TB passed
+# 94 TT_CASE IG "SYS$INPUT at the terminal, read by $GET"
+# 94.1 CASE IG "SYS$INPUT at the terminal, read by $GET"
+# 94.2 TYPE "RM IG"
+| RM IG
+| <CR>CASE IG
+| LOOK 00010001 00000040 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 2 DEV 0C040007 SDC 0C040007
+| OPEN 00010001 00000040 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 2 DEV 0C040007 SDC 0C040007
+| CONNECT 00010001 00000000
+: READING
+# 94.3 WAIT FIRST TIMEOUT 120
+# 94.4 WHEN "READING"
+# 94.5 TYPE "! TYPED ONE"
+|
+| ! TYPED ONE
+| <CR>GET 00010001 0001000D RSZ 11 <LT>! TYPED ONE>
+: READING
+# 94.6 WAIT FIRST TIMEOUT 60
+: <CR>
+# 94.7 WHEN "READING"
+# 94.8 TYPE "! TYPED TWO"
+: <LF>
+| ! TYPED TWO
+| <CR>GET 00010001 0001000D RSZ 11 <LT>! TYPED TWO>
+: READING
+# 94.9 WAIT FIRST TIMEOUT 60
+: <CR>
+# 94.10 WHEN "READING"
+# 94.11 KEY CTRL/Z
+: <LF>
+: <ESC>7<ESC>[7m Exit <ESC>[m
+| <ESC>8
+| <CR>GET 0001827A 00000000 RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 94.12 SYNC "<NUL>$ " TIMEOUT 60
+# 94.19 DCL "ST"
+# 94.19.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 94.19.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.20 END CASE IG passed
+# 95 TT_CASE IB "SYS$INPUT at the terminal, read by $READ"
+# 95.1 CASE IB "SYS$INPUT at the terminal, read by $READ"
+# 95.2 TYPE "RM IB"
+| RM IB
+| <CR>CASE IB
+| LOOK 00010001 00000040 RFM 2 RAT 1 ORG 0 MRS 0 FSZ 2 DEV 0C040007 SDC 0C040007
+| OPEN 00010001 00000040 RFM 2 RAT 0 ORG 0 MRS 0 FSZ 2 DEV 0C040007 SDC 0C040007
+| CONNECT 00010001 00000000
+: READING
+# 95.3 WAIT FIRST TIMEOUT 120
+: <CR>
+# 95.4 WHEN "READING"
+# 95.5 TYPE "! TYPED ONE"
+: <LF>
+| READ 00018574 00000000 RSZ 0 <LT>>
+| CLOSE 00010001
+: <CR><NUL>$<SP>
+# 95.6 WAIT FIRST TIMEOUT 60
+: ! TYPED ONE
+# 95.15 WHEN "<NUL>$ "
+# 95.19 DCL "ST"
+# 95.19.1 TYPE "ST"
+|
+: <CR><NUL>$<SP>
+# 95.19.2 SYNC "<NUL>$ " TIMEOUT 60
+: ST
+# 95.20 END CASE IB passed
+# 97 CASE Z99 "the end: the session goes on"
+# 98 DCL "SHOW DEFAULT"
+# 98.1 TYPE "SHOW DEFAULT"
+|
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 98.2 SYNC "<NUL>$ " TIMEOUT 60
+: SHOW DEFAULT
+# 99 DCL "SHOW TIME"
+# 99.1 TYPE "SHOW TIME"
+|
+| <CR>  DUA1:[RMS213]
+: <CR><NUL>$<SP>
+# 99.2 SYNC "<NUL>$ " TIMEOUT 60
+: SHOW TIME
+# 100 DCL "ST"
+# 100.1 TYPE "ST"
+|
+| <CR>  30-DEC-2026 02:57:53
+: <CR><NUL>$<SP>
+# 100.2 SYNC "<NUL>$ " TIMEOUT 60
+: ST
+# 101 END CASE Z99 passed
+# rms213.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# rms213.probe:6 PROBE_DONE
+# rms213.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+|
+| <CR>STATUS %X00030001 %CLI-S-NORMAL, normal successful completion
+: <CR><NUL>$ SET DEFAULT SYS$LOGIN
+# rms213.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+# rms213.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# rms213.probe:6.2.2 WHEN "<NUL>$ "
+# rms213.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+|
+: <CR><NUL>$ DEASSIGN/SYSTEM PROBE_DIR
+# rms213.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+# rms213.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# rms213.probe:6.4.2 WHEN "<NUL>$ "
+# rms213.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# rms213.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# rms213.probe:8.1 TYPE "DISMOUNT DUA1:"
+|
+: <CR><NUL>$ DISMOUNT DUA1:
+# rms213.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+# rms213.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# rms213.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <CR><NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+| <NUL>$ MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   02:58:00<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:58:02.00  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               30-DEC-2026 02:58:02.00
+| PID:                      00000210       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  30-DEC-2026 02:58:02.10  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use cons
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| ole to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/rms213/rms213.probe ended, 0 failures
+# 10 cases: 10 passed

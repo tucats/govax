@@ -18,9 +18,10 @@ import (
 // lines typed are SAMPLE.JSON's, and Ctrl/Z ends them, so the program
 // prints its usual report. VMS 7.1 ran this at the author's simh VAX.
 //
-// A terminal has no blocks to read, whatever record format its FAB
-// holds: the library reads a record-oriented device by records, which
-// it knows by FAB$L_DEV, and RMS's $OPEN of a terminal stores that.
+// A terminal has no blocks to read. RMS's $OPEN of one stores a record
+// format of variable-length records and the device's characteristics
+// (testdata/rms213), and the library reads a record-oriented device by
+// records.
 func TestJSONTerminal213(t *testing.T) {
 	if testproc.Isolate(t) {
 		return

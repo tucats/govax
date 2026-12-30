@@ -240,7 +240,9 @@ func terminalBytes(ctx *Context, read TerminalRead) (TerminalRecord, error) {
 				return TerminalRecord{Data: record, Terminator: []byte{ctrlZ}}, nil
 			}
 
-			return TerminalRecord{Status: TerminalEndOfFile}, nil
+			// The terminator tells a Ctrl/Z from a line that is gone,
+			// which has none ($READ asks, deviceread.go).
+			return TerminalRecord{Terminator: []byte{ctrlZ}, Status: TerminalEndOfFile}, nil
 
 		case '\r':
 			swallowLineFeed(r)

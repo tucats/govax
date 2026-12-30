@@ -68,6 +68,10 @@ func SysConnect(ctx *Context, argv []uint32) (uint32, error) {
 		} else if failStatus != 0 {
 			return storeStatus(ctx, rabAddr, rabSTS, rabSTV, failStatus)
 		}
+	} else if !handle.IsTape() {
+		if err := ctx.connectDevice(handle, fabAddr, rabAddr); err != nil {
+			return 0, err
+		}
 	}
 
 	if err := ctx.storeWord(rabAddr+rabISI, ifi); err != nil {

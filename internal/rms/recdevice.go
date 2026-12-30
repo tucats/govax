@@ -210,6 +210,33 @@ func (ctx *Context) openRecordDevice(fabAddr uint32, lookup, name string, fac by
 	return ctx.Files.Alloc(&FileHandle{Device: dev, Access: fac}), true, 0, 0, nil
 }
 
+// storeDeviceFormat writes what $OPEN reports of a device that holds no
+// files (a terminal, a mailbox, the null device) in the FAB's file
+// attributes: a sequential organization, variable-length records, no
+// maximum record size, and a fixed control area of fsz bytes. The record
+// attributes, FAB$B_RAT, stay as the program gave them.
+//
+// VMS 7.1 stored FAB$B_ORG 0 over 16, FAB$B_RFM 2 (FAB$C_VAR) over 1 and
+// over 0, FAB$W_MRS 0 over 77, and FAB$B_FSZ 0 over 9 for a mailbox,
+// NL:, and TT:, and left a FAB$B_RAT of 1 and of 0 alone
+// (testdata/rms213). A program that opens whatever it is given for
+// records or blocks and reads by the record format that $OPEN reports
+// therefore reads such a device by records.
+func (ctx *Context) storeDeviceFormat(fab uint32, fsz byte) error {
+	for _, s := range []func() error{
+		func() error { return ctx.storeByte(fab+fabORG, orgSeq) },
+		func() error { return ctx.storeByte(fab+fabRFM, rfmVAR) },
+		func() error { return ctx.storeWord(fab+fabMRS, 0) },
+		func() error { return ctx.storeByte(fab+fabOffset("FSZ"), fsz) },
+	} {
+		if err := s(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // putRecordDevice is $PUT's step for a record device: the record goes
 // to the device, and the $PUT finishes when it has been read: until then
 // the process waits, or, with RAB$V_ASY, the $PUT is RMS$_PENDING and
@@ -283,7 +310,23 @@ func getRecordDevice(ctx *Context, rabAddr uint32, h *FileHandle) (uint32, error
 
 	switch status {
 	case ssNormal:
-		return storeRecord(ctx, rabAddr, record)
+		sts, err := storeRecord(ctx, rabAddr, record)
+		if err != nil || sts != rmsNormal {
+			return sts, err
+		}
+
+		// RAB$L_STV is the second longword of the read's I/O status
+		// block, which for a mailbox is the PID of the process that
+		// wrote the message, as for the terminal it is the terminator
+		// (VMS 7.1 stored one PID for each of two messages,
+		// testdata/rms213's MG).
+		if from, ok := h.Device.(SenderRecordDevice); ok {
+			if err := ctx.storeLongword(rabAddr+rabSTV, from.Sender()); err != nil {
+				return 0, err
+			}
+		}
+
+		return sts, nil
 	case ssEndOfFile:
 		// A stream DCL keeps is a file's, whose RAB$W_RSZ is 0 at the end
 		// (VMS 7.1, testdata/ppf71's I7).

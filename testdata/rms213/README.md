@@ -13,7 +13,7 @@ Both worked. On govax both failed with `RMS$_IOP`: `$OPEN` left the
 record format 0, which is undefined, so the library asked for blocks,
 and govax's `$READ` refuses a device that has none.
 
-The library and govax are fixed without the answer (the library reads
+The library and govax were fixed without the answer (the library reads
 a record-oriented device by records, and govax's `$OPEN` of a terminal
 reports its characteristics). The probe asks which of two things VMS
 does, so that govax's RMS can do the same:
@@ -84,8 +84,49 @@ The run takes about a minute beside the boot and the shutdown: nothing
 in it waits but the terminal's reads, for the script's keys.
 
 multitest's `TestRMS213Oracle` runs the probe at govax and holds each
-case to the capture, line for line. Until the capture is there, the
-test runs the probe and skips.
+case to the capture, line for line. Two values belong to the system
+that ran the probe, and the test takes them out: the channel number in
+`FAB$L_STV` after `$OPEN`, and the PID in `RAB$L_STV` after `$GET` of a
+mailbox's message.
+
+## VMS's answers (2026-12-30)
+
+The author ran the probe on VMS 7.1 at the simh VAX: 10 cases, all
+passed. Both things are true, and the first one is the reason that the
+library worked there.
+
+- **`$OPEN` stores the file attributes of a device that holds no
+  files.** For the mailbox, `NL:`, and `TT:`, it stored a record format
+  of 2 (`FAB$C_VAR`) over 1 and over 0, an organization of 0 over 16, a
+  maximum record size of 0 over 77, and a fixed control size of 0 over
+  9. For `SYS$INPUT` it stored the same, with a fixed control size of 2.
+  The record attributes stayed as given (1 and 0). `FAB$L_STV` is the
+  channel: `%X70` for the mailbox, `%X50` for `NL:` and `TT:`, `%X40`
+  for `SYS$INPUT`.
+- **`$GET`** reads each of them. For a mailbox's message, `RAB$L_STV` is
+  `0000020F` for both messages, which is the PID of the process that
+  wrote them. For a terminal's line it is the terminator, `0001000D`.
+- **`$CONNECT` with `RAB$M_BIO` succeeds** for all four.
+- **`$READ` of `TT:`** reads a line, with `RMS$_NORMAL` and a STV of 0.
+  Ctrl/Z is echoed as for `$GET`, and it is a line of no characters with
+  `RMS$_NORMAL`: `$READ` of a terminal never reports an end of file.
+- **`$READ` of `NL:`** is `RMS$_EOF`.
+- **`$READ` of the mailbox** is `RMS$_SYS` (`0001C10C`) with
+  `SS$_MBTOOSML` (`0000019C`) in the STV: the read asked for the 512
+  bytes of the buffer, and the mailbox's largest message is 256.
+- **`$READ` of `SYS$INPUT`**, a process-permanent file, is `RMS$_IOP`.
+
+In IB the script typed its first line when it saw READING, and the
+`$READ` had failed by then. DCL took the line as a comment, as planned.
+The capture has the case's lines in another grouping for that reason,
+and the test compares the case whole.
+
+govax was changed to give each of these answers
+(`internal/rms/deviceread.go`, `storeDeviceFormat`), and the oracle
+holds every case with no listed difference. Not asked, and govax's
+choice: `$READ` of a mailbox with a buffer that the mailbox allows (a
+message, then `RMS$_EOF` at the end-of-file message), and `$WRITE` to
+any of these devices (`RMS$_IOP`).
 
 ## govax's dry run (2026-12-30, before the VAX run)
 

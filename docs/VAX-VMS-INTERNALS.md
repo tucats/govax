@@ -8405,6 +8405,31 @@ RMS reaches 3 things that aren't files:
   holds returns `RMS$_ORG`, as TYPE of such a file showed on VMS 7.1. govax
   refuses a relative file in the same way, which was not checked on VMS.
 
+None of the three is a file, but `$OPEN` reports file attributes for each
+of them, as VMS 7.1 does: a sequential organization, variable-length
+records (`FAB$C_VAR`), and a maximum record size of 0. The record
+attributes stay as the program set them. FAB$L_DEV holds the
+characteristics of the device, with DEV$M_REC set. A program that opens
+whatever file it is given, and then chooses between records and blocks by
+the record format, therefore reads these devices by records.
+
+A program can still connect a stream for block I/O (RAB$V_BIO) and call
+`$READ` (`rms/deviceread.go`). The device has no blocks, so RMS asks the
+driver for one read of RAB$W_USZ bytes:
+
+- At the terminal, `$READ` returns a line, and RAB$L_STV is 0. A Ctrl/Z is
+  a line of no characters, so `$READ` of a terminal never returns
+  `RMS$_EOF`.
+- At NL:, `$READ` returns `RMS$_EOF`.
+- At a mailbox, the driver refuses a read that is longer than the largest
+  message of the mailbox. `$READ` then returns `RMS$_SYS`, with
+  `SS$_MBTOOSML` in RAB$L_STV.
+- Through an indirect IFI, `$READ` returns `RMS$_IOP`.
+
+A `$GET` of a message from a mailbox stores the PID of the writer in
+RAB$L_STV. That value is the second longword of the read's IOSB, as the
+terminator is for a terminal.
+
 ### 9.12 Host files
 
 The RMS services that a program calls reach only volumes, tapes, the

@@ -4034,9 +4034,13 @@ terminal and from a mailbox at the simh VAX, which govax refused
 (`RMS$_IOP`: the library asked for blocks of a device that has none).
 The library reads a record-oriented device by records now, and govax's
 `$OPEN` of a terminal by its name reports the device's characteristics
-(multitest's `TestJSONTerminal213`). A probe, `testdata/rms213`, asks
-VMS what its RMS does with such a device opened for blocks; it waits
-for its run at the VAX, and `TestRMS213Oracle` skips until then.
+(multitest's `TestJSONTerminal213`). A probe, `testdata/rms213`, asked
+VMS what its RMS does with such a device opened for blocks, and the
+author ran it the same day. VMS's `$OPEN` stores the file attributes of
+a terminal, a mailbox, and the null device (variable-length records),
+and its `$READ` reads a terminal's line, ends at once on `NL:`, and
+passes on the mailbox driver's refusal. govax's RMS does the same now
+(`rms/deviceread.go`), held by multitest's `TestRMS213Oracle`.
 
 Its doc, [PHASE-213 - JSON library](PHASE-213%20-%20JSON%20library.md),
 has the survey, the decisions, the log, the checklist of the author's
