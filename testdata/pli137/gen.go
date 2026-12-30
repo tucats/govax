@@ -97,6 +97,27 @@ func rtlModules() []string {
 	return modules
 }
 
+// sourceType is the file type of module m's source in the library's source
+// directory: ".mar" for a MACRO module, or ".msg" for the library's message
+// source file, which has no .mar and which the Message utility compiles.
+func sourceType(m string) string {
+	if _, err := os.Stat("internal/plirtl/mar/" + strings.ToLower(m) + ".mar"); err != nil {
+		return ".msg"
+	}
+
+	return ".mar"
+}
+
+// buildCommand is the command that makes module m's object module: MACRO for a
+// MACRO module, and MESSAGE for the message source file.
+func buildCommand(m string) string {
+	if sourceType(m) == ".msg" {
+		return "MESSAGE"
+	}
+
+	return "MACRO/NOLIST"
+}
+
 // copyFile is exchange.cmd's line copying a host file to the volume.
 func copyFile(ex *strings.Builder, host, target string) {
 	fmt.Fprintf(ex, "COPY/QUIET \"%s\"/HOST %s\n", host, target)
@@ -156,7 +177,7 @@ func main() {
 !     govax --profile tbprobe --system-file none console < testdata/pli137/exchange.cmd
 !
 INITIALIZE/CONTAINER "%[1]s" /DEVICE=RD54 /HEADERS=%[4]d /DIRECTORIES=%[5]d PLI137
-MOUNT/WRITE %[2]s "%[1]s"
+MOUNT/CONTAINER="%[1]s"/WRITE %[2]s
 SET DEFAULT %[2]s[000000]
 COPY/QUIET "%[3]s/pli137.com"/HOST PLI137.COM
 CREATE/DIRECTORY %[2]s[PLIGRTL]
@@ -167,7 +188,7 @@ COPY/QUIET "%[3]s/blk137.mar"/HOST %[2]s[BLK137]BLK137.MAR
 `, volume, device, dir, headers, directories)
 
 	for _, m := range modules {
-		copyFile(&ex, "internal/plirtl/mar/"+strings.ToLower(m)+".mar", device+"[PLIGRTL]"+m+".MAR")
+		copyFile(&ex, "internal/plirtl/mar/"+strings.ToLower(m)+sourceType(m), device+"[PLIGRTL]"+m+strings.ToUpper(sourceType(m)))
 	}
 
 	fmt.Fprint(&com, `$ ! PLI137.COM - does a PL/I program govax's compiler made run on VMS, with PLIGRTL
@@ -200,7 +221,7 @@ $ WRITE SYS$OUTPUT "==== PLIGRTL"
 `)
 
 	for _, m := range modules {
-		fmt.Fprintf(&com, "$ MACRO/NOLIST %s\n$ SHOW SYMBOL $STATUS\n", m)
+		fmt.Fprintf(&com, "$ %s %s\n$ SHOW SYMBOL $STATUS\n", buildCommand(m), m)
 	}
 
 	// A name left from an earlier run in this session would be taken for the options
@@ -300,7 +321,7 @@ $ ENDSUBROUTINE
 !     mkdir -p %[3]s/mar %[3]s/pcalc
 !     govax --profile tbprobe --system-file none console < testdata/pli137/copyout.cmd
 !
-MOUNT/NOWRITE %[1]s "%[2]s"
+MOUNT/CONTAINER="%[2]s"/NOWRITE %[1]s
 COPY/QUIET %[1]s[000000]PLI137.LOG "%[3]s/pli137.log"/HOST
 COPY/QUIET %[1]s[PLIGRTL]PLIGRTL.MAP "%[3]s/pligrtl.map"/HOST
 COPY/QUIET/BINARY %[1]s[PLIGRTL]PLIGRTL.EXE "%[3]s/pligrtl.exe"/HOST
@@ -310,7 +331,7 @@ COPY/QUIET %[1]s[PLIGRTL]PLIGRTL.OPT "%[3]s/mar/pligrtl.opt"/HOST
 	for _, m := range modules {
 		lower := strings.ToLower(m)
 		fmt.Fprintf(&out, "COPY/QUIET %s[PLIGRTL]%s.OBJ \"%s/%s.obj\"/HOST\n", device, m, results, lower)
-		fmt.Fprintf(&out, "COPY/QUIET %s[PLIGRTL]%s.MAR \"%s/mar/%s.mar\"/HOST\n", device, m, results, lower)
+		fmt.Fprintf(&out, "COPY/QUIET %s[PLIGRTL]%s%s \"%s/mar/%s%s\"/HOST\n", device, m, strings.ToUpper(sourceType(m)), results, lower, sourceType(m))
 	}
 
 	// PCALC's objects and image, from its optimized build, so govax's MACRO and LINK

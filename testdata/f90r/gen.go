@@ -94,6 +94,27 @@ func rtlModules() []string {
 	return modules
 }
 
+// sourceType is the file type of module m's source in the library's source
+// directory: ".mar" for a MACRO module, or ".msg" for the library's message
+// source file, which has no .mar and which the Message utility compiles.
+func sourceType(m string) string {
+	if _, err := os.Stat("internal/ftnrtl/mar/" + strings.ToLower(m) + ".mar"); err != nil {
+		return ".msg"
+	}
+
+	return ".mar"
+}
+
+// buildCommand is the command that makes module m's object module: MACRO for a
+// MACRO module, and MESSAGE for the message source file.
+func buildCommand(m string) string {
+	if sourceType(m) == ".msg" {
+		return "MESSAGE"
+	}
+
+	return "MACRO/NOLIST"
+}
+
 // copyFile is exchange.cmd's line copying a host file to the volume.
 func copyFile(ex *strings.Builder, host, target string) {
 	fmt.Fprintf(ex, "COPY/QUIET \"%s\"/HOST %s\n", host, target)
@@ -119,7 +140,7 @@ COPY/QUIET "%[3]s/f90r.opt"/HOST %[2]s[FTNRTL]F90R.OPT
 `, volume, device, dir, headers, directories)
 
 	for _, m := range modules {
-		copyFile(&ex, "internal/ftnrtl/mar/"+strings.ToLower(m)+".mar", device+"[FTNRTL]"+m+".MAR")
+		copyFile(&ex, "internal/ftnrtl/mar/"+strings.ToLower(m)+sourceType(m), device+"[FTNRTL]"+m+strings.ToUpper(sourceType(m)))
 	}
 
 	fmt.Fprint(&com, `$ ! F90R.COM - does a Fortran 90 program govax's compiler made run on VMS, with FTNRTL
@@ -142,7 +163,7 @@ $ WRITE SYS$OUTPUT "==== FTNRTL"
 `)
 
 	for _, m := range modules {
-		fmt.Fprintf(&com, "$ MACRO/NOLIST %s\n$ SHOW SYMBOL $STATUS\n", m)
+		fmt.Fprintf(&com, "$ %s %s\n$ SHOW SYMBOL $STATUS\n", buildCommand(m), m)
 	}
 
 	// A name left from an earlier run in this session would be taken for the options
@@ -275,7 +296,7 @@ COPY/QUIET %[1]s[FTNRTL]FTNRTL.OPT "%[3]s/mar/ftnrtl.opt"/HOST
 	for _, m := range modules {
 		lower := strings.ToLower(m)
 		fmt.Fprintf(&out, "COPY/QUIET %s[FTNRTL]%s.OBJ \"%s/%s.obj\"/HOST\n", device, m, results, lower)
-		fmt.Fprintf(&out, "COPY/QUIET %s[FTNRTL]%s.MAR \"%s/mar/%s.mar\"/HOST\n", device, m, results, lower)
+		fmt.Fprintf(&out, "COPY/QUIET %s[FTNRTL]%s%s \"%s/mar/%s%s\"/HOST\n", device, m, strings.ToUpper(sourceType(m)), results, lower, sourceType(m))
 	}
 
 	// fcalc's objects and image, from its plain build, so govax's MACRO and LINK can be

@@ -35,43 +35,15 @@ const messageKeyMask = 0x0FFFFFF8
 
 // LookupMessage returns the message for condition value code, if the
 // system's messages have one (systemLookup), or the libraries that
-// govax's Go code stands linked with have one (RegisterLibraryMessages).
-// It is the lookup for Go code that composes a message line of its own.
-// The message services ask SystemMessage instead.
+// govax's Go code stands linked with have one (imagemessages.go). It is
+// the lookup for Go code that composes a message line of its own. The
+// message services ask SystemMessage instead.
 func LookupMessage(code uint32) (Message, bool) {
 	if m, ok := systemLookup(code); ok {
 		return m, true
 	}
 
-	for _, find := range libraryMessages {
-		if m, ok := find(code); ok {
-			return m, true
-		}
-	}
-
-	return Message{}, false
-}
-
-// libraryMessages are the lookups that RegisterLibraryMessages was
-// given, in the order of the calls.
-var libraryMessages []func(code uint32) (Message, bool)
-
-// RegisterLibraryMessages adds find to the places that LookupMessage
-// looks after the system's messages. find returns the message for a
-// condition value, and true, or false.
-//
-// A library's messages are in the library's image, compiled from its
-// message source file, not in a table here
-// (docs/planning/PHASE-214 - message utility.md, Decisions 9 and 15).
-// A VAX program finds them through the image. Go code that reports a
-// library's condition, as the Go TYPE reports HFS$_ISDIR, has no image,
-// so package libmsg reads the compiled messages out of the library that
-// govax embeds and registers a lookup of them here. This package can't
-// read them itself: the packages that parse an image import this one.
-//
-// Call it from an init function only. Nothing locks the list.
-func RegisterLibraryMessages(find func(code uint32) (Message, bool)) {
-	libraryMessages = append(libraryMessages, find)
+	return libraryMessage(code)
 }
 
 // systemLookup returns the message for condition value code, if the
@@ -93,7 +65,9 @@ func systemLookup(code uint32) (Message, bool) {
 	}
 
 	if !ok {
-		m, ok = forMessages[code&messageKeyMask]
+		// The FOR and PLI facilities' messages, compiled into FTNRTL
+		// and PLIGRTL (imagemessages.go).
+		m, ok = compiledSystemMessage(code)
 	}
 
 	if !ok {
@@ -125,10 +99,6 @@ func systemLookup(code uint32) (Message, bool) {
 	}
 
 	if !ok {
-		m, ok = pliMessages[code&messageKeyMask]
-	}
-
-	if !ok {
 		m, ok = analdiskMessages[code&messageKeyMask]
 	}
 
@@ -152,7 +122,7 @@ func systemLookup(code uint32) (Message, bool) {
 // F$MESSAGE find when no image and no process message file has the
 // value. It leaves out the messages that a utility keeps in its own
 // image, as BACKUP does its own (backupMessages), and the messages of a
-// library, which are in the library's image (RegisterLibraryMessages).
+// library, which are in the library's image (imagemessages.go).
 func SystemMessage(code uint32) (Message, bool) {
 	if code>>16&0xFFF == BackupFacility && code&facilitySpecific != 0 {
 		return Message{}, false
@@ -371,7 +341,8 @@ var laterSharedMessages = map[uint32]bool{
 
 // otherFacilities are facilities' names the system message file govax's
 // tables were made from doesn't give (MessageFacilities), for the
-// messages they share. PLI's own messages are pliMessages.
+// messages they share. PLI's own messages are compiled into PLIGRTL
+// (plimessages.go).
 // The DCL utilities' are the facility numbers govax's commands put in
 // their statuses, from the probes' $STATUS values: VMS 7.1's F$MESSAGE
 // named each (testdata/msg157's round 2, "%LINK-F-OPENIN, error opening

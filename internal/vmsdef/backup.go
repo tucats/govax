@@ -205,7 +205,7 @@ const (
 )
 
 // backupMessages are BACKUP's messages, keyed as Messages is.
-// LookupMessage finds them after forMessages; SystemMessage doesn't, as
+// LookupMessage finds them after the libraries' messages; SystemMessage doesn't, as
 // VMS's system message file hasn't them (F$MESSAGE(%X10A3800C) was
 // "%BACKUP-F-NOMSG, Message number 10A3800C": testdata/msg157, F13).
 var backupMessages = map[uint32]Message{}

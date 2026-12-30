@@ -36,6 +36,10 @@ var rtlModules = []string{
 	"FTN_UNFORMATTED", "FTN_DIRECT", "FTN_RECORD", "FTN_KEYED", "FTN_INTRINSICS", "FTN_SYSTEM", "FTN_ALLOC",
 }
 
+// rtlMessages is FTNRTL's message source file, FTNMSG.MSG, which the Message
+// utility compiles. ftnrtl.opt links its object module after the modules.
+const rtlMessages = "FTNMSG"
+
 // variants are the ways every program is compiled, each in a directory of its own:
 // optimized, not, and with every unit /RECURSIVE (docs/PHASE-89 - reentrant FORTRAN.md,
 // subtask 12), its locals and the compiler's cells in each activation's frame.
@@ -86,6 +90,8 @@ COPY/QUIET "%s/ftn86.opt"/HOST %s[FTN86]FTN86.OPT
 		fmt.Fprintf(&ex, "COPY/QUIET \"internal/ftnrtl/mar/%s.mar\"/HOST %s[FTN86]%s.MAR\n", strings.ToLower(m), device, m)
 	}
 
+	fmt.Fprintf(&ex, "COPY/QUIET \"internal/ftnrtl/mar/%s.msg\"/HOST %s[FTN86]%s.MSG\n", strings.ToLower(rtlMessages), device, rtlMessages)
+
 	fmt.Fprint(&com, `$ ! FTN86.COM - does a program govax's FORTRAN compiler made run on VMS, with FTNRTL
 $ ! built here from its sources? (docs/PHASE-86 - FORTRAN milestone.md, subtask 4). Written
 $ ! by testdata/ftn86/gen.go. There's no VAX FORTRAN here, and none is needed: each
@@ -107,6 +113,9 @@ $ WRITE SYS$OUTPUT "==== FTNRTL"
 	for _, m := range rtlModules {
 		fmt.Fprintf(&com, "$ MACRO/NOLIST %s\n$ SHOW SYMBOL $STATUS\n", m)
 	}
+
+	// The library's messages, which VMS's Message utility compiles.
+	fmt.Fprintf(&com, "$ MESSAGE %s\n$ SHOW SYMBOL $STATUS\n", rtlMessages)
 
 	// A name left from an earlier run in this session would be taken for the options
 	// file: LINK translates FTNRTL, and doesn't find the image this LINK is to make.
@@ -214,6 +223,9 @@ COPY/QUIET %[2]s[FTN86]FTNRTL.OPT "%[4]s/mar/ftnrtl.opt"/HOST
 		fmt.Fprintf(&out, "COPY/QUIET %s[FTN86]%s.OBJ \"%s/vax/%s/%s.obj\"/HOST\n", device, m, dir, round, strings.ToLower(m))
 		fmt.Fprintf(&out, "COPY/QUIET %s[FTN86]%s.MAR \"%s/vax/%s/mar/%s.mar\"/HOST\n", device, m, dir, round, strings.ToLower(m))
 	}
+
+	fmt.Fprintf(&out, "COPY/QUIET %s[FTN86]%s.OBJ \"%s/vax/%s/%s.obj\"/HOST\n", device, rtlMessages, dir, round, strings.ToLower(rtlMessages))
+	fmt.Fprintf(&out, "COPY/QUIET %s[FTN86]%s.MSG \"%s/vax/%s/mar/%s.msg\"/HOST\n", device, rtlMessages, dir, round, strings.ToLower(rtlMessages))
 
 	fmt.Fprintf(&out, "DISMOUNT %s\nEXIT\n", device)
 

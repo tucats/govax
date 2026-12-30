@@ -11,8 +11,8 @@ import (
 // it.
 const Name = "PLIGRTL"
 
-// Files holds the library's sources (mar/*.mar and plirtl.opt) and the
-// built image (plirtl.exe).
+// Files holds the library's sources (mar/*.mar, the message source file
+// mar/pligmsg.msg, and plirtl.opt) and the built image (plirtl.exe).
 //
 // Which build embeds them, and how, is embed_files.go's and
 // embed_zip.go's (internal/embedzip).

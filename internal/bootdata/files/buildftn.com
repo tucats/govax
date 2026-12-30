@@ -13,6 +13,11 @@ $!  module, add its MACRO line here and its object to FTNRTL.OPT; to add an
 $!  entry point, add it to FTN_VECTOR.MAR's transfer vector and raise the
 $!  minor number of FTNRTL.OPT's GSMATCH.
 $!
+$!  The library's messages, the FOR facility's, are FTNMSG.MSG. The
+$!  Message utility compiles the file, and the module is linked into
+$!  FTNRTL.EXE last, so that a program that uses the library displays
+$!  them. To add a message, add it at the end of FTNMSG.MSG.
+$!
 $!  Usage: @SYS$SOURCES:BUILDFTN
 $!
 $ on error then goto failed
@@ -39,9 +44,10 @@ $ macro/nolist ftn_keyed
 $ macro/nolist ftn_intrinsics
 $ macro/nolist ftn_system
 $ macro/nolist ftn_alloc
+$ message ftnmsg
 $ link/shareable=ftnrtl/nosyslib ftnrtl/options
 $ copy ftnrtl.exe sys$share:ftnrtl.exe
-$ delete ftn_*.obj;*,ftnrtl.exe;*
+$ delete ftn_*.obj;*,ftnmsg.obj;*,ftnrtl.exe;*
 $ set default 'saved_default'
 $ write sys$output "FTNRTL.EXE built and installed in SYS$SHARE"
 $ exit

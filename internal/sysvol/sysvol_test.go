@@ -236,25 +236,28 @@ func TestContentsRepeat(t *testing.T) {
 }
 
 // TestBuildProcedureModules checks that each run-time library's build
-// procedure (BUILDFTN.COM, BUILDPLIGRTL.COM) assembles exactly the objects
+// procedure (BUILDFTN.COM, BUILDPLIGRTL.COM) makes exactly the objects
 // its options file links, in its order, and that every one of the
 // library's sources on the volume is one of them: a module added to the
 // library without a line in the procedure would build a library without it.
+// A MACRO module is assembled, and the library's message source file is
+// compiled by the Message utility.
 func TestBuildProcedureModules(t *testing.T) {
-	for _, lib := range []struct{ procedure, options, prefix string }{
-		{"BUILDFTN.COM", "FTNRTL.OPT", "FTN_"},
-		{"BUILDPLIGRTL.COM", "PLIGRTL.OPT", "PLIRTL_"},
+	for _, lib := range []struct{ procedure, options, prefix, messages string }{
+		{"BUILDFTN.COM", "FTNRTL.OPT", "FTN_", "FTNMSG"},
+		{"BUILDPLIGRTL.COM", "PLIGRTL.OPT", "PLIRTL_", "PLIGMSG"},
 	} {
 		t.Run(lib.procedure, func(t *testing.T) {
-			checkBuildProcedure(t, lib.procedure, lib.options, lib.prefix)
+			checkBuildProcedure(t, lib.procedure, lib.options, lib.prefix, lib.messages)
 		})
 	}
 }
 
 // checkBuildProcedure is TestBuildProcedureModules for one library, whose
 // procedure and options file are in SYS$SOURCES and whose modules' names
-// start with prefix.
-func checkBuildProcedure(t *testing.T, procedure, options, prefix string) {
+// start with prefix. messages is the name of its message source file,
+// which must be on the volume too.
+func checkBuildProcedure(t *testing.T, procedure, options, prefix, messages string) {
 	read := func(spec string) string {
 		f, ok := Lookup(spec)
 		if !ok {
@@ -272,9 +275,18 @@ func checkBuildProcedure(t *testing.T, procedure, options, prefix string) {
 	var assembled []string
 
 	for line := range strings.SplitSeq(read(Sources+procedure), "\n") {
-		if fields := strings.Fields(strings.ToUpper(line)); len(fields) == 3 && fields[0] == "$" && fields[1] == "MACRO/NOLIST" {
+		fields := strings.Fields(strings.ToUpper(line))
+		if len(fields) == 3 && fields[0] == "$" && (fields[1] == "MACRO/NOLIST" || fields[1] == "MESSAGE") {
 			assembled = append(assembled, fields[2])
 		}
+	}
+
+	if _, ok := Lookup(Sources + messages + ".MSG"); !ok {
+		t.Errorf("%s.MSG isn't on the volume", messages)
+	}
+
+	if len(assembled) == 0 || assembled[len(assembled)-1] != messages {
+		t.Errorf("%s doesn't end its modules with MESSAGE %s", procedure, messages)
 	}
 
 	var linked []string

@@ -584,7 +584,8 @@ func plirtlFile(name string) func() ([]byte, error) {
 }
 
 // rtlSources returns the names, in a run-time library's embedded files
-// fsys, of its MACRO modules in the directory dir, sorted. They are read
+// fsys, of its MACRO modules and its message source file in the
+// directory dir, sorted. They are read
 // from the embedded directory, so a module added to the library is on the
 // volume without a change here.
 func rtlSources(fsys fs.FS, dir string) []string {
@@ -596,7 +597,9 @@ func rtlSources(fsys fs.FS, dir string) []string {
 	names := make([]string, 0, len(entries))
 
 	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".mar") {
+		// The MACRO modules, and the message source file that the
+		// Message utility compiles (FTNMSG.MSG).
+		if !e.IsDir() && (strings.HasSuffix(e.Name(), ".mar") || strings.HasSuffix(e.Name(), ".msg")) {
 			names = append(names, path.Join(dir, e.Name()))
 		}
 	}

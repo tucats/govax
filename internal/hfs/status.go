@@ -8,11 +8,6 @@ import (
 	"os"
 	"path/filepath"
 
-	// For its init function: the text of HFS's own conditions comes from
-	// the library's compiled messages, which libmsg offers to
-	// vmsdef.LookupMessage. Whatever shows one of this package's errors
-	// then has the text.
-	_ "github.com/tucats/govax/internal/libmsg"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 

@@ -62,7 +62,7 @@ var pliKnownShared = map[uint32]bool{
 // TestPLIMessagesAsVMS holds the PLI facility's messages to VMS 7.1's
 // (testdata/pli127, Phase 127's probe). Stage 1's lines ("M number value
 // fao user %IDENT") give every message $GETMSG found for facility 30: the
-// facility-specific ones must be pliMessages', with the same
+// facility-specific ones must be PLIGMSG.MSG's, with the same
 // identification and $FAO count, and the others, the shared messages
 // $GETMSG shows under any facility's name, LookupMessage's under PLI's.
 // Stage 2's lines ("S PLI$_IDENT value") give each PLI$_ symbol's value,
@@ -98,8 +98,18 @@ func TestPLIMessagesAsVMS(t *testing.T) {
 		}
 	}
 
-	if len(own) != len(pliMessages) {
-		t.Errorf("VMS has %d PLI messages, pliMessages %d", len(own), len(pliMessages))
+	// The messages that govax has are those of PLIGMSG.MSG, compiled
+	// into PLIGRTL.EXE: as many as VMS has, each found above.
+	compiled := 0
+
+	for _, s := range systemSections() {
+		if _, ok := s.FacilityName(PLIFacility); ok {
+			compiled += len(s.Messages)
+		}
+	}
+
+	if len(own) != compiled {
+		t.Errorf("VMS has %d PLI messages, PLIGMSG.MSG %d", len(own), compiled)
 	}
 
 	for _, f := range pliProbeLines(t, "pli127s.txt", "S ") {

@@ -645,7 +645,8 @@ and the milestone before the parts that it does not need.
    programs. (done 2026-12-30)
 10. **FTNRTL and PLIGRTL** (Decision 19): the two `.MSG` files, the
     libraries rebuilt, `forMessages` and `pliMessages` removed, the
-    survey of texts that the libraries write by other means.
+    survey of texts that the libraries write by other means. (done
+    2026-12-30)
 11. **Pointer files**: `/FILE_NAME`, the indirect section, `$GETMSG`'s
     first use of the file. Its probe cases, and a second round at the
     VAX if the first left questions (*a stop if so*), with govax's own
@@ -1276,20 +1277,20 @@ and no table of govax's holds the texts.
 - **The tables are gone from `vmsdef`** (`jsonMessages`,
   `hfsMessages`), and so are the two facility names. The constants stay
   (Decision 16). `TestConstantsMatchSource`, in `jsonrtl/build` and in
-  `libmsg`, compiles each source and compares every symbol with the
+  `vmsdef`, compiles each source and compares every symbol with the
   constant of the same name, and the reverse. It also checks that the
   committed images hold the messages of the source.
 - **Go commands** (Decision 9). `vmsdef.LookupMessage`, the lookup that
-  Go code uses for its own lines, now also asks the lookups that
-  `vmsdef.RegisterLibraryMessages` was given. `vmsdef.SystemMessage`,
-  the last place that the message services look, does not ask them. A
-  new package, `internal/libmsg`, reads the message section out of the
-  HFSRTL.EXE that govax embeds and registers a lookup of it. Package
-  `hfs` imports `libmsg`, so whatever shows an `hfs.Error` has the
-  text: RMS's cause lines, COPY, the Go TYPE. `libmsg.FromSection` is
-  also the one conversion from a section's message to `vmsdef.Message`,
-  which `corevms` uses. No Go code raises a JSON condition, so only HFS
-  is registered.
+  Go code uses for its own lines, also looks in the message section of
+  the HFSRTL.EXE that govax embeds. `vmsdef.SystemMessage`, the last
+  place that the message services look, does not. Whatever shows an
+  `hfs.Error` therefore has the text: RMS's cause lines, COPY, the Go
+  TYPE. No Go code raises a JSON condition, so only HFS is read. (As
+  committed, a package `internal/libmsg` read the section and
+  registered a lookup with `vmsdef`. Subtask 10 moved the reader into
+  `vmsdef`'s `imagemessages.go` and removed the package and the
+  registry: every package that `vmsdef` needs for it is a leaf, and a
+  registry is one more thing that a package can forget.)
 - **Decision 18 holds.** With no image and no process message file,
   `F$MESSAGE(%X0FF9801A)` is `%NONAME-E-NOMSG, Message number
   0FF9801A`. After `SET MESSAGE SYS$MESSAGE:JSONMSG` it is
@@ -1308,7 +1309,7 @@ and no table of govax's holds the texts.
 - **Documents:** JSON-LIBRARY.md's "The messages" (in section 5), its
   report, and its list of sources; the directory's README.TXT. The
   rest is subtask 13's.
-- **Tests:** `libmsg`'s `TestHFSMessages`, `TestLibraries`, and
+- **Tests:** `vmsdef`'s `TestHFSMessages`, `TestMessageImages`, and
   `TestConstantsMatchSource`; `rtlimage/build`'s
   `TestCommittedMessageFiles`; `jsonrtl/build`'s `TestCommittedImage`
   (both images) and `TestConstantsMatchSource`; the samples' tests and
@@ -1318,10 +1319,90 @@ and no table of govax's holds the texts.
   system lookup has no name for JSON or HFS now, so such a value is
   NONAME's unless a section in the search has the message itself.
 
+### 2026-12-30: Subtask 10, FTNRTL and PLIGRTL
+
+The messages of the FOR and PLI facilities are message source files
+too, compiled and linked into FTNRTL.EXE and PLIGRTL.EXE.
+
+- **The survey** (Decision 19's first step). Neither library writes a
+  message's text itself. FTNRTL reports every condition with
+  `LIB$STOP` or `LIB$SIGNAL`, and PLIGRTL with `LIB$SIGNAL`,
+  `LIB$STOP`, and `SYS$PUTMSG`. No source of either library holds a
+  message's text, and no Go code writes a `%FOR-` or `%PLI-` line.
+  Nothing had to move.
+- **The sources.** `internal/ftnrtl/mar/ftnmsg.msg` (facility FOR, 24,
+  72 messages) and `internal/plirtl/mar/pligmsg.msg` (facility PLI, 30,
+  129 messages). Each facility directive has `/SYSTEM`. The bodies were
+  written out of the two tables by a script, so each number, name,
+  severity, FAO count, and text is what it was. FOR's numbers have
+  gaps, which `.BASE` gives (1, 17, 59, 66, 93, 262, 300). PLI's begin
+  at 0, by `.BASE 0`. Whether VMS's Message utility takes `.BASE 0` is
+  unconfirmed: VMS's own PLI messages begin at 0, and the probe did not
+  try the directive.
+- **The libraries.** Each options file names its message module last.
+  GSMATCH is unchanged (FTNRTL 1,33; PLIGRTL 1,47). FTNRTL.EXE grew
+  from 95 to 108 blocks and PLIGRTL.EXE from 79 to 95. BUILDFTN.COM and
+  BUILDPLIGRTL.COM run MESSAGE, and the sources ship in SYS$SOURCES.
+  Neither library has a message file in SYS$MESSAGE: the system's
+  messages have both facilities, so SET MESSAGE would add nothing.
+- **The system's messages** (the second half of Decision 19). VMS 7.1
+  finds a FOR or PLI text with no image running (R01), so the two
+  facilities stay among govax's system messages. `forMessages` and
+  `pliMessages` are gone from `vmsdef`. `systemLookup` reads the
+  compiled sections out of the two embedded images
+  (`imagemessages.go`, `SystemMessageImages`), so each source file is
+  the one definition. The two images are read once, the first time
+  that a facility-specific FOR or PLI value is looked up.
+- **`libmsg` folded into `vmsdef`.** `vmsdef` imports `section`,
+  `vmsimage`, `rtlimage`, `ftnrtl`, and `plirtl`, all leaves, and reads
+  the sections itself: `ImageMessageSections`, `SectionMessage`. The
+  package `internal/libmsg` and `RegisterLibraryMessages` of subtask 9
+  are gone, and `hfs` imports only `vmsdef` and `hostpath` again.
+- **The compiled sections were compared with the tables** before the
+  tables went: every code, identification, text, and FAO count equal,
+  and no earlier table of the lookup shadowing any of them.
+- **Tests.** `vmsdef`'s `TestSystemMessageSources` compiles each source
+  and holds every symbol, severity included, to VMS's symbol of the
+  same name (`LibrarySymbols`), or to the list of govax's thirteen own
+  FOR conditions. Every PLI$_ symbol of VMS's is defined. It also holds
+  each library's section to its source and `SystemMessage` to both.
+  `TestFORMessages` and `TestPLIMessagesAsVMS`, which hold the texts
+  and counts to the probes (`testdata/for80`, `testdata/pli127`), read
+  the compiled sections now. sysvol's `TestBuildProcedureModules`
+  counts MESSAGE among a procedure's modules. console's
+  `TestSystemFTNRTL` and `TestSystemPLIRTL` run both procedures.
+- **The older VMS rounds.** Four rounds build a library from its
+  sources as VMS did: `testdata/ftn86`, `f90r`, and `vms88` (FTNRTL)
+  and `pli137` (PLIGRTL). Each one's files now copy the message source
+  to the exchange volume and run `MESSAGE` before the LINK, so the next
+  run at the VAX builds the library with its messages. The generators
+  (`gen.go` in three of them) tell a message source from a MACRO
+  module, and `vms88`'s two files were changed by hand. `pli137`'s
+  generator also writes MOUNT as the committed files have it; its
+  files were not regenerated beyond the message lines, because a
+  regeneration adds the nine corpus programs of Phase 205, which are
+  the next round's. The console tests that replay the rounds allow the
+  step that VMS's logs lack: VMS's MESSAGE leaves `%X00000001` in
+  `$STATUS`, where MACRO and LINK leave `%X10000001`
+  (`rtlBuiltCleanly`, `ftn86Statuses`). `TestFTNRTL` and `TestPLIRTL`
+  compile the message source with MESSAGE.
+- **The R cases of the probe** keep their place in the oracle's list,
+  with their true reasons. R01: govax answers as VMS does for the FOR,
+  MTH, OTS, STR, and LIB values, and its PLI text is its own (VMS's
+  "PL/I ERROR condition." ends with a period; Phase 119's Decision
+  16). R02 runs MBF.EXE, which is linked with VMS's FORRTL. R03 names
+  SHRIMGMSG and PLIMSG, VMS's own files.
+- **Found, not changed:** VMS 7.3's symbols have FOR$_FLOUNDEXC and
+  FOR$_VECALIGNEXC at numbers 300 and 301, where govax has NOTCONFOR
+  and ALREADYALLOC of its own (Phases 109 and 110). FTNRTL raises
+  FOR$_NOTFOD and FOR$_NOBACK (`^X00188844`, `^X0018884C`, numbers 264
+  and 265), which have no text: VMS's texts for those numbers were
+  never probed. Both go to DEVIATIONS.md in subtask 13.
+
 ## Where things stand
 
-Subtasks 1 to 9 are done and the probes are run. Open:
+Subtasks 1 to 10 are done and the probes are run. Open:
 
-- Subtasks 10 to 13.
+- Subtasks 11 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

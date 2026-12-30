@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/tucats/govax/internal/jsonrtl"
-	"github.com/tucats/govax/internal/libmsg"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -232,10 +231,10 @@ func libraryMessage(t *testing.T, code uint32) (vmsdef.Message, bool) {
 		t.Fatal("no built-in JSONRTL")
 	}
 
-	sections, err := libmsg.Sections(image)
+	sections, err := vmsdef.ImageMessageSections(image)
 	if err != nil || len(sections) != 1 {
 		t.Fatalf("jsonrtl.exe: %d message sections, %v; want 1", len(sections), err)
 	}
 
-	return libmsg.FromSection(sections[0], code)
+	return vmsdef.SectionMessage(sections[0], code)
 }

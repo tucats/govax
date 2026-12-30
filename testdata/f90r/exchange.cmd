@@ -31,6 +31,7 @@ COPY/QUIET "internal/ftnrtl/mar/ftn_keyed.mar"/HOST DUA5:[FTNRTL]FTN_KEYED.MAR
 COPY/QUIET "internal/ftnrtl/mar/ftn_intrinsics.mar"/HOST DUA5:[FTNRTL]FTN_INTRINSICS.MAR
 COPY/QUIET "internal/ftnrtl/mar/ftn_system.mar"/HOST DUA5:[FTNRTL]FTN_SYSTEM.MAR
 COPY/QUIET "internal/ftnrtl/mar/ftn_alloc.mar"/HOST DUA5:[FTNRTL]FTN_ALLOC.MAR
+COPY/QUIET "internal/ftnrtl/mar/ftnmsg.msg"/HOST DUA5:[FTNRTL]FTNMSG.MSG
 CREATE/DIRECTORY DUA5:[FCALC]
 SET DEFAULT DUA5:[FCALC]
 COPY/QUIET "internal/fcalc/src/fcplatform.f90"/HOST FCPLATFORM.F90

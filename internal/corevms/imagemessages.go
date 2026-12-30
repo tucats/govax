@@ -1,7 +1,6 @@
 package corevms
 
 import (
-	"github.com/tucats/govax/internal/libmsg"
 	"github.com/tucats/govax/internal/message/section"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -79,7 +78,7 @@ func entriesMessage(entries []section.Entry, code uint32) (vmsdef.Message, bool)
 			continue
 		}
 
-		if m, ok := libmsg.FromSection(e.Messages, code); ok {
+		if m, ok := vmsdef.SectionMessage(e.Messages, code); ok {
 			return m, true
 		}
 	}

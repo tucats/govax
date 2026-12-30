@@ -31,6 +31,7 @@ COPY/QUIET "internal/plirtl/mar/plirtl_env.mar"/HOST DUA5:[PLIGRTL]PLIRTL_ENV.MA
 COPY/QUIET "internal/plirtl/mar/plirtl_filebif.mar"/HOST DUA5:[PLIGRTL]PLIRTL_FILEBIF.MAR
 COPY/QUIET "internal/plirtl/mar/plirtl_data.mar"/HOST DUA5:[PLIGRTL]PLIRTL_DATA.MAR
 COPY/QUIET "internal/plirtl/mar/plirtl_complex.mar"/HOST DUA5:[PLIGRTL]PLIRTL_COMPLEX.MAR
+COPY/QUIET "internal/plirtl/mar/pligmsg.msg"/HOST DUA5:[PLIGRTL]PLIGMSG.MSG
 CREATE/DIRECTORY DUA5:[PCALCSRC]
 SET DEFAULT DUA5:[PCALCSRC]
 COPY/QUIET "internal/pcalc/src/pcalc.pli"/HOST PCALC.PLI

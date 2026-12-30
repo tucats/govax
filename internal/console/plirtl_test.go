@@ -155,7 +155,13 @@ func plirtlBuild(t *testing.T, d *Dispatcher, c *Console) {
 	for _, e := range sources {
 		name := strings.ToUpper(e.Name())
 		copyIn(path.Join(plirtl.SourceDir, e.Name()), name)
-		shareFindRun(t, d, "MACRO "+strings.TrimSuffix(name, ".MAR"))
+		// A MACRO module is assembled. The library's message source
+		// file is compiled by the Message utility.
+		if module, ok := strings.CutSuffix(name, ".MSG"); ok {
+			shareFindRun(t, d, "MESSAGE "+module)
+		} else {
+			shareFindRun(t, d, "MACRO "+strings.TrimSuffix(name, ".MAR"))
+		}
 	}
 
 	builtin, _ := plirtl.Image(plirtl.Name)

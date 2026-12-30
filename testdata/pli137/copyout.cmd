@@ -47,6 +47,8 @@ COPY/QUIET DUA5:[PLIGRTL]PLIRTL_DATA.OBJ "testdata/pli137/vax/round3/plirtl_data
 COPY/QUIET DUA5:[PLIGRTL]PLIRTL_DATA.MAR "testdata/pli137/vax/round3/mar/plirtl_data.mar"/HOST
 COPY/QUIET DUA5:[PLIGRTL]PLIRTL_COMPLEX.OBJ "testdata/pli137/vax/round3/plirtl_complex.obj"/HOST
 COPY/QUIET DUA5:[PLIGRTL]PLIRTL_COMPLEX.MAR "testdata/pli137/vax/round3/mar/plirtl_complex.mar"/HOST
+COPY/QUIET DUA5:[PLIGRTL]PLIGMSG.OBJ "testdata/pli137/vax/round3/pligmsg.obj"/HOST
+COPY/QUIET DUA5:[PLIGRTL]PLIGMSG.MSG "testdata/pli137/vax/round3/mar/pligmsg.msg"/HOST
 COPY/QUIET DUA5:[PCALC]PCPLATFORM.OBJ "testdata/pli137/vax/round3/pcalc/pcplatform.obj"/HOST
 COPY/QUIET DUA5:[PCALC]PCPLATFORM.MAR "testdata/pli137/vax/round3/pcalc/pcplatform.mar"/HOST
 COPY/QUIET DUA5:[PCALC]PCMESSAGES.OBJ "testdata/pli137/vax/round3/pcalc/pcmessages.obj"/HOST

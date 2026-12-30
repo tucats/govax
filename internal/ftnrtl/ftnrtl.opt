@@ -23,6 +23,7 @@
 !	$ MACRO FTN_INTRINSICS
 !	$ MACRO FTN_SYSTEM
 !	$ MACRO FTN_ALLOC
+!	$ MESSAGE FTNMSG
 !	$ LINK/SHAREABLE=FTNRTL/NOSYSLIB FTNRTL/OPTIONS
 !
 ! would, with internal/asm and internal/link, which take LIBRTL's and MTHRTL's
@@ -32,6 +33,11 @@
 ! follow. GSMATCH=LEQUAL lets a program linked against this FTNRTL run on
 ! any later one: add 1 to the minor number whenever the vector gains an
 ! entry, and change the major number only if an entry's meaning changes.
+!
+! FTNMSG.OBJ is the library's messages, the FOR facility's, which the
+! Message utility compiles from FTNMSG.MSG. It is named last: its message
+! section then comes after the code, and no address in the library moves
+! when a message is added.
 CLUSTER=FTNRTL_VECTOR,,,FTN_VECTOR.OBJ
 FTN_CONTROL.OBJ
 FTN_UNITS.OBJ
@@ -53,5 +59,6 @@ FTN_KEYED.OBJ
 FTN_INTRINSICS.OBJ
 FTN_SYSTEM.OBJ
 FTN_ALLOC.OBJ
+FTNMSG.OBJ
 GSMATCH=LEQUAL,1,33
 IDENTIFICATION="V1.0"

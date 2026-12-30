@@ -154,16 +154,32 @@ func msg214bVMSImages(t *testing.T) string {
 // msg214bDifferences are the cases whose output differs from VMS's, with
 // the reason for each. A case that comes to match fails the test.
 var msg214bDifferences = map[string]string{
-	"R01": msg214bLibraries, "R02": msg214bLibraries, "R03": msg214bLibraries,
+	"R01": msg214bPLIText, "R02": msg214bFORRTL, "R03": msg214bVMSFiles,
 
 	"T01": msg214bPointers, "T02": msg214bPointers, "T03": msg214bPointers, "T04": msg214bPointers,
 }
 
-// The reasons of msg214bDifferences: the parts of the phase that are
-// still to do.
+// The reasons of msg214bDifferences.
+//
+// The R cases ask where VMS keeps the messages of its own libraries.
+// govax answers as VMS does for the FOR, MTH, OTS, STR, and LIB values:
+// each has its text with no image running. What still differs is not
+// the mechanism.
 const (
-	msg214bLibraries = "the libraries' messages are subtask 10"
-	msg214bPointers  = "message pointers are subtask 11"
+	// The texts of the PLI facility are govax's own
+	// (docs/planning/PHASE-119 - PLI support.md, Decision 16). VMS's
+	// text for PLI$_ERROR ends with a period, and govax's does not.
+	msg214bPLIText = "the PLI facility's texts are govax's own: VMS's \"PL/I ERROR condition.\" has a period"
+
+	// MBF.EXE is the probe program linked with VMS's FORTRAN library,
+	// which govax does not have, so the commands that run it fail.
+	msg214bFORRTL = "MBF.EXE is linked with VMS's FORRTL, which govax doesn't have"
+
+	// SHRIMGMSG.EXE and PLIMSG.EXE are VMS's own message files.
+	msg214bVMSFiles = "SYS$MESSAGE has no SHRIMGMSG or PLIMSG at govax: they are VMS's files"
+
+	// Still to do.
+	msg214bPointers = "message pointers are subtask 11"
 )
 
 // The two things in a case's output that belong to the system that ran

@@ -11,7 +11,6 @@ import (
 
 	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/jsonrtl"
-	"github.com/tucats/govax/internal/libmsg"
 	"github.com/tucats/govax/internal/link"
 	"github.com/tucats/govax/internal/message"
 	"github.com/tucats/govax/internal/vmsdef"
@@ -154,7 +153,7 @@ func TestDefinitionsAgree(t *testing.T) {
 	// messages are the library's own (TestConstantsMatchSource).
 	committed, _ := jsonrtl.Image("jsonrtl")
 
-	sections, err := libmsg.Sections(committed)
+	sections, err := vmsdef.ImageMessageSections(committed)
 	if err != nil || len(sections) != 1 {
 		t.Fatalf("jsonrtl.exe: %d message sections, %v; want 1", len(sections), err)
 	}
@@ -164,7 +163,7 @@ func TestDefinitionsAgree(t *testing.T) {
 			continue
 		}
 
-		m, ok := libmsg.FromSection(sections[0], value)
+		m, ok := vmsdef.SectionMessage(sections[0], value)
 		if !ok || m.Facility != "JSON" || "JSON$_"+m.Ident != name {
 			t.Errorf("%s (%#x): message %+v, %v", name, value, m, ok)
 		}
@@ -218,7 +217,7 @@ func TestConstantsMatchSource(t *testing.T) {
 	library, _ := jsonrtl.Image("jsonrtl")
 
 	for name, image := range map[string][]byte{"jsonrtl.exe": library, jsonrtl.MessageFile: jsonrtl.MessageImage()} {
-		list, err := libmsg.Sections(image)
+		list, err := vmsdef.ImageMessageSections(image)
 		if err != nil || len(list) != 1 {
 			t.Errorf("%s: %d message sections, %v; want 1", name, len(list), err)
 

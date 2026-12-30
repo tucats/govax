@@ -199,11 +199,7 @@ func TestFTN86Procedure(t *testing.T) {
 		t.Fatalf("the procedure didn't reach its end:\n%.2000s", log)
 	}
 
-	for line := range strings.SplitSeq(strings.TrimRight(sections["FTNRTL"], "\n"), "\n") {
-		if line != `  $STATUS == "%X10000001"` {
-			t.Errorf("building FTNRTL said: %s", line)
-		}
-	}
+	rtlBuiltCleanly(t, "FTNRTL", sections["FTNRTL"])
 
 	var sources []string
 
@@ -291,7 +287,8 @@ var ftn86AwaitingVMS = []string{"OPTCALLS", "OPTELEM", "OPTINLINE", "OPTLIVES", 
 // ftn86NewModules are FTNRTL's modules newer than VMS's last run of the procedure, each a
 // MACRO command, and a success in $STATUS, more in govax's FTNRTL section than in VMS's
 // until the next VMS round. Rounds 6 and 7 built them all (FTN_ALLOC, Phase 104's, among them).
-var ftn86NewModules = []string{}
+// FTNMSG is the library's messages (Phase 214), a MESSAGE command in place of a MACRO.
+var ftn86NewModules = []string{"FTNMSG"}
 
 // ftn86AwaitingRecursive says VMS's last run had no R variants, each program compiled
 // /RECURSIVE. It has since Phase 89's round.
@@ -338,23 +335,65 @@ func withoutTraceLines(text string) string {
 	return strings.Join(lines, "\n")
 }
 
-// ftn86Statuses is a section's lines that show $STATUS, less the first newer of them: as
-// many as there are modules newer than the run the section is held to (every MACRO's
-// status is the same success, so which ones are left out doesn't matter).
-func ftn86Statuses(text string, newer int) string {
+// ftn86Statuses is a section's lines that show $STATUS, less one line for each status
+// of newer: the commands of the modules that are newer than the run the section is held
+// to, which VMS's run hasn't. Each status is left out where it first shows. (Every
+// MACRO's status is the same success, so which of them is left out doesn't matter.)
+func ftn86Statuses(text string, newer ...string) string {
 	var lines []string
 
+	left := map[string]int{}
+	for _, status := range newer {
+		left[status]++
+	}
+
 	for line := range strings.SplitSeq(text, "\n") {
-		switch {
-		case !strings.Contains(line, "$STATUS"):
-		case newer > 0:
-			newer-- // a new module's MACRO, which VMS's run hasn't
-		default:
+		if !strings.Contains(line, "$STATUS") {
+			continue
+		}
+
+		skipped := false
+
+		for status, n := range left {
+			if n > 0 && strings.Contains(line, `"`+status+`"`) {
+				left[status]--
+				skipped = true
+
+				break
+			}
+		}
+
+		if !skipped {
 			lines = append(lines, line)
 		}
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+// The statuses that a library's build steps leave in $STATUS when they succeed. VMS's
+// MACRO leaves its success with the bit that keeps DCL from showing a message
+// (STS$M_INHIB_MSG), and VMS's MESSAGE leaves a plain 1 (testdata/msg214).
+const (
+	rtlMacroStatus   = "%X10000001"
+	rtlMessageStatus = "%X00000001"
+)
+
+// rtlNewStatuses are the statuses of the build steps of modules, a library's modules
+// that VMS's last run of a round did not build: a MESSAGE step for the library's
+// message module, whose name ends in MSG, and a MACRO step for any other.
+func rtlNewStatuses(modules []string) []string {
+	statuses := make([]string, 0, len(modules))
+
+	for _, m := range modules {
+		if strings.HasSuffix(m, "MSG") {
+			statuses = append(statuses, rtlMessageStatus)
+		} else {
+			statuses = append(statuses, rtlMacroStatus)
+		}
+	}
+
+	return statuses
 }
 
 var ftn86Frame = regexp.MustCompile(`^ +[0-9A-F]{8}  [0-9A-F]{8}$`)
@@ -404,7 +443,7 @@ func TestFTN86Oracle(t *testing.T) {
 
 	// FTNRTL's section on VMS has its options file too, which LINK echoes under SET
 	// VERIFY: what both say is the status of each command.
-	if a, b := ftn86Statuses(got["FTNRTL"], len(ftn86NewModules)), ftn86Statuses(want["FTNRTL"], 0); a != b {
+	if a, b := ftn86Statuses(got["FTNRTL"], rtlNewStatuses(ftn86NewModules)...), ftn86Statuses(want["FTNRTL"]); a != b {
 		t.Errorf("building FTNRTL ended with:\n%s\nVMS's:\n%s", a, b)
 	}
 
@@ -664,5 +703,28 @@ func compareImageSymbolTables(t *testing.T, got, want []byte, vms *vmsimage.Imag
 		if !bytes.Equal(a, b) {
 			t.Errorf("GST record %d differs from VMS's:\n govax % x\n VMS   % x", i+1, ours.GST[i], vms.GST[i])
 		}
+	}
+}
+
+// rtlBuiltCleanly checks a round's section in which a library, name, is built from its
+// sources: every line is the success of a step and nothing else. The steps are a MACRO
+// for each module and the LINK, and one MESSAGE, of the library's message module.
+func rtlBuiltCleanly(t *testing.T, name, section string) {
+	t.Helper()
+
+	messages := 0
+
+	for line := range strings.SplitSeq(strings.TrimRight(section, "\n"), "\n") {
+		switch line {
+		case `  $STATUS == "` + rtlMacroStatus + `"`:
+		case `  $STATUS == "` + rtlMessageStatus + `"`:
+			messages++
+		default:
+			t.Errorf("building %s said: %s", name, line)
+		}
+	}
+
+	if messages != 1 {
+		t.Errorf("building %s: %d steps ended with MESSAGE's success, %s, want 1", name, messages, rtlMessageStatus)
 	}
 }

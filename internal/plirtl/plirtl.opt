@@ -22,6 +22,7 @@
 !	$ MACRO PLIRTL_FILEBIF
 !	$ MACRO PLIRTL_DATA
 !	$ MACRO PLIRTL_COMPLEX
+!	$ MESSAGE PLIGMSG
 !	$ LINK/SHAREABLE=PLIGRTL/NOSYSLIB PLIGRTL/OPTIONS
 !
 ! would, with internal/asm and internal/link, which take LIBRTL's symbols
@@ -31,6 +32,11 @@
 ! GSMATCH=LEQUAL lets a program linked against this library run on any
 ! later one: add 1 to the minor number whenever the vector gains an entry,
 ! and change the major number only if an entry's meaning changes.
+!
+! PLIGMSG.OBJ is the library's messages, the PLI facility's, which the
+! Message utility compiles from PLIGMSG.MSG. It is named last: its message
+! section then comes after the code, and no address in the library moves
+! when a message is added.
 CLUSTER=PLIRTL_VECTOR,,,PLIRTL_VECTOR.OBJ
 PLIRTL_CONTROL.OBJ
 PLIRTL_STREAM.OBJ
@@ -50,5 +56,6 @@ PLIRTL_ENV.OBJ
 PLIRTL_FILEBIF.OBJ
 PLIRTL_DATA.OBJ
 PLIRTL_COMPLEX.OBJ
+PLIGMSG.OBJ
 GSMATCH=LEQUAL,1,47
 IDENTIFICATION="V1.0"

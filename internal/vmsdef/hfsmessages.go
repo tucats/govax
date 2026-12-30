@@ -33,5 +33,5 @@ const (
 // program that uses the library has the messages with it, as on VMS
 // (docs/planning/PHASE-214 - message utility.md). Go code that reports
 // one of these conditions gets the text from the same compiled section
-// (package libmsg). internal/libmsg's TestConstantsMatchSource holds the
-// constants above to the source.
+// (imagemessages.go). TestConstantsMatchSource holds the constants above
+// to the source.

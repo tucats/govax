@@ -694,6 +694,14 @@ this is the map.
 - `internal/vmsdef` — VMS's definitions (symbols, messages, layouts, image symbol
   tables). `*_generated.go` are committed data merged by `go run
   ./internal/vmsdef/gen`; govax's own constants are `govaxdefs.go`, by hand.
+  A library's messages are not a table here (Phase 214): they are its `.MSG`
+  source (`JSONMSG.MSG`, `HFSMSG.MSG`, `FTNMSG.MSG`, `PLIGMSG.MSG`), which the
+  Message utility compiles and the build links into the library's image.
+  `imagemessages.go` reads the compiled sections out of the embedded images
+  where Go code needs a text: FOR's and PLI's are among the system's messages
+  (`SystemMessage`, as on VMS), and HFS's are found only by `LookupMessage`,
+  the lookup of Go commands that stand linked with HFSRTL. A new or changed
+  message is an edit of the `.MSG` file and `go generate`.
 - `internal/lnm` — logical names: tables, access modes, search lists, translation.
 - `internal/corevms` — system services and process machinery: `System` (shared) and
   `Environment` (per process), process creation and deletion, scheduling glue, waits
@@ -765,16 +773,8 @@ this is the map.
   and HFSRTL: a host file open by records, bytes, or blocks, by-name
   operations, the one table of host openers (in RMS's mount table), and a
   host error's RMS condition. Knows nothing of the VAX (imports only
-  `vmsdef`, `hostpath`, and `libmsg`, for the text of HFS's conditions). A host file's content is reached only through it
+  `vmsdef` and `hostpath`). A host file's content is reached only through it
   (`corevms`'s `TestNoUncheckedHostAccess` lists the exceptions).
-- `internal/libmsg` — the messages of the libraries that Go code stands
-  linked with (Phase 214): a library's messages are in its image,
-  compiled from its `.MSG` source, and no table of `vmsdef`'s has them.
-  `libmsg` reads the message section out of the embedded HFSRTL.EXE and
-  registers a lookup with `vmsdef.RegisterLibraryMessages`, which
-  `vmsdef.LookupMessage` (Go commands' lookup) asks and
-  `vmsdef.SystemMessage` (the message services' last place) does not.
-  A package that raises a library's conditions from Go imports it.
 - `internal/hostlock` — locks on host files against other govax processes
   (flock, `LockFileEx`): `TryLock`, `TryLockShared`, `TryLockFile` on the
   caller's open file, `Wait`, and `Guard`, a change of a whole file under its

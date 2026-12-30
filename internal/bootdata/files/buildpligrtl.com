@@ -13,6 +13,11 @@ $!  add a module, add its MACRO line here and its object to PLIGRTL.OPT;
 $!  to add an entry point, add it to PLIRTL_VECTOR.MAR's transfer vector and
 $!  raise the minor number of PLIGRTL.OPT's GSMATCH.
 $!
+$!  The library's messages, the PLI facility's, are PLIGMSG.MSG. The
+$!  Message utility compiles the file, and the module is linked into
+$!  PLIGRTL.EXE last, so that a program that uses the library displays
+$!  them. To add a message, add it at the end of PLIGMSG.MSG.
+$!
 $!  Usage: @SYS$SOURCES:BUILDPLIGRTL
 $!
 $ on error then goto failed
@@ -37,9 +42,10 @@ $ macro/nolist plirtl_env
 $ macro/nolist plirtl_filebif
 $ macro/nolist plirtl_data
 $ macro/nolist plirtl_complex
+$ message pligmsg
 $ link/shareable=pligrtl/nosyslib pligrtl/options
 $ copy pligrtl.exe sys$share:pligrtl.exe
-$ delete plirtl_*.obj;*,pligrtl.exe;*
+$ delete plirtl_*.obj;*,pligmsg.obj;*,pligrtl.exe;*
 $ set default 'saved_default'
 $ write sys$output "PLIGRTL.EXE built and installed in SYS$SHARE"
 $ exit

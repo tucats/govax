@@ -51,6 +51,8 @@ COPY/QUIET DUA5:[FTNRTL]FTN_SYSTEM.OBJ "testdata/f90r/vax/round5/ftn_system.obj"
 COPY/QUIET DUA5:[FTNRTL]FTN_SYSTEM.MAR "testdata/f90r/vax/round5/mar/ftn_system.mar"/HOST
 COPY/QUIET DUA5:[FTNRTL]FTN_ALLOC.OBJ "testdata/f90r/vax/round5/ftn_alloc.obj"/HOST
 COPY/QUIET DUA5:[FTNRTL]FTN_ALLOC.MAR "testdata/f90r/vax/round5/mar/ftn_alloc.mar"/HOST
+COPY/QUIET DUA5:[FTNRTL]FTNMSG.OBJ "testdata/f90r/vax/round5/ftnmsg.obj"/HOST
+COPY/QUIET DUA5:[FTNRTL]FTNMSG.MSG "testdata/f90r/vax/round5/mar/ftnmsg.msg"/HOST
 COPY/QUIET DUA5:[FCALC]FCPLATFORM.OBJ "testdata/f90r/vax/round5/fcalc/fcplatform.obj"/HOST
 COPY/QUIET DUA5:[FCALC]FCPLATFORM.MAR "testdata/f90r/vax/round5/fcalc/fcplatform.mar"/HOST
 COPY/QUIET DUA5:[FCALC]FCKINDS.OBJ "testdata/f90r/vax/round5/fcalc/fckinds.obj"/HOST

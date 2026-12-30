@@ -361,11 +361,7 @@ func checkPLI137Procedure(t *testing.T) {
 		t.Fatal("the procedure didn't reach its end")
 	}
 
-	for line := range strings.SplitSeq(strings.TrimRight(sections["PLIGRTL"], "\n"), "\n") {
-		if line != `  $STATUS == "%X10000001"` {
-			t.Errorf("building PLIGRTL said: %s", line)
-		}
-	}
+	rtlBuiltCleanly(t, "PLIGRTL", sections["PLIGRTL"])
 
 	for _, name := range pli137Sections(t) {
 		if _, ok := sections[name]; !ok {
@@ -617,7 +613,9 @@ func checkPLI137Oracle(t *testing.T) {
 	got := pli137LogSections(t)
 	want := ftn86Sections(pli137Unglued(string(vms)))
 
-	if a, b := ftn86Statuses(got["PLIGRTL"], 0), ftn86Statuses(ftn86Lines(want["PLIGRTL"]), 0); a != b {
+	// VMS's last run of the round built PLIGRTL without PLIGMSG, the library's messages
+	// (Phase 214): govax's run has one step more, a MESSAGE command.
+	if a, b := ftn86Statuses(got["PLIGRTL"], rtlMessageStatus), ftn86Statuses(ftn86Lines(want["PLIGRTL"])); a != b {
 		t.Errorf("building PLIGRTL ended with:\n%s\nVMS's:\n%s", a, b)
 	}
 

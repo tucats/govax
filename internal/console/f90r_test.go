@@ -300,11 +300,7 @@ func checkF90RProcedure(t *testing.T) {
 		t.Fatalf("the procedure didn't reach its end:\n%.2000s", log)
 	}
 
-	for line := range strings.SplitSeq(strings.TrimRight(sections["FTNRTL"], "\n"), "\n") {
-		if line != `  $STATUS == "%X10000001"` {
-			t.Errorf("building FTNRTL said: %s", line)
-		}
-	}
+	rtlBuiltCleanly(t, "FTNRTL", sections["FTNRTL"])
 
 	checkF90RFcalc(t, sections)
 
@@ -539,7 +535,9 @@ func checkF90ROracle(t *testing.T) {
 		return false
 	}
 
-	if a, b := ftn86Statuses(got["FTNRTL"], 0), ftn86Statuses(want["FTNRTL"], 0); a != b {
+	// VMS's last run of the round built FTNRTL without FTNMSG, the library's messages
+	// (Phase 214): govax's run has one step more, a MESSAGE command.
+	if a, b := ftn86Statuses(got["FTNRTL"], rtlMessageStatus), ftn86Statuses(want["FTNRTL"]); a != b {
 		t.Errorf("building FTNRTL ended with:\n%s\nVMS's:\n%s", a, b)
 	}
 

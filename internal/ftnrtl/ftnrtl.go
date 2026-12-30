@@ -11,8 +11,8 @@ import (
 // names it.
 const Name = "FTNRTL"
 
-// Files holds the library's sources (mar/*.mar and ftnrtl.opt) and the
-// built image (ftnrtl.exe).
+// Files holds the library's sources (mar/*.mar, the message source file
+// mar/ftnmsg.msg, and ftnrtl.opt) and the built image (ftnrtl.exe).
 //
 // Which build embeds them, and how, is embed_files.go's and
 // embed_zip.go's (internal/embedzip).

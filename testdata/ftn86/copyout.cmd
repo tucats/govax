@@ -53,5 +53,7 @@ COPY/QUIET DUA5:[FTN86]FTN_SYSTEM.OBJ "testdata/ftn86/vax/round8/ftn_system.obj"
 COPY/QUIET DUA5:[FTN86]FTN_SYSTEM.MAR "testdata/ftn86/vax/round8/mar/ftn_system.mar"/HOST
 COPY/QUIET DUA5:[FTN86]FTN_ALLOC.OBJ "testdata/ftn86/vax/round8/ftn_alloc.obj"/HOST
 COPY/QUIET DUA5:[FTN86]FTN_ALLOC.MAR "testdata/ftn86/vax/round8/mar/ftn_alloc.mar"/HOST
+COPY/QUIET DUA5:[FTN86]FTNMSG.OBJ "testdata/ftn86/vax/round8/ftnmsg.obj"/HOST
+COPY/QUIET DUA5:[FTN86]FTNMSG.MSG "testdata/ftn86/vax/round8/mar/ftnmsg.msg"/HOST
 DISMOUNT DUA5:
 EXIT
