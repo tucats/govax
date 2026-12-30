@@ -7,7 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	iodev "github.com/tucats/govax/internal/io"
 	"github.com/tucats/govax/internal/registers"
+	"github.com/tucats/govax/internal/sched"
 )
 
 // quotaCheckCall matches a service's check of a quota in the sources:
@@ -36,6 +38,34 @@ var quotaLeft = map[quota]func(env *Environment, n uint32){
 		}
 
 		env.Process.Job.Pooled.TQELM = env.outstandingTimers() + n
+	},
+	// The I/O limits: nothing waits, and the limit is what is left.
+	// Resource wait mode is off, so $QIO returns its status.
+	quotaBIOLM: func(env *Environment, n uint32) {
+		env.Process.ResourceWaitDisabled = true
+		buffered, _ := env.outstandingIO()
+		env.Process.BufferedIOLimit = buffered + n
+	},
+	quotaDIOLM: func(env *Environment, n uint32) {
+		env.Process.ResourceWaitDisabled = true
+		_, direct := env.outstandingIO()
+		env.Process.DirectIOLimit = direct + n
+	},
+}
+
+// ioAtLimit calls $QIO for a device of each kind. quotaLeft has turned
+// resource wait mode off, so the call returns a status.
+var ioAtLimit = map[quota]func(t *testing.T, env *Environment, a *arena) uint32{
+	quotaBIOLM: func(t *testing.T, env *Environment, a *arena) uint32 {
+		_, ch := crembx(t, env, a, 0, 0, 0, "")
+
+		return mbxQIO(t, env, 5, ch, fnReadVBlk, a.alloc(8), 0, a.alloc(32), 32)
+	},
+	quotaDIOLM: func(t *testing.T, env *Environment, a *arena) uint32 {
+		defineTestDevice(env, "DUA7", iodev.DeviceClassDisk)
+		ch := assignCall(t, env, a, "DUA7", uint32(registers.User))
+
+		return callQIO(t, env, qioArgs{channel: ch, function: ioCode("IO$_READLBLK"), p: [6]uint32{a.alloc(512), 512}})
 	},
 }
 
@@ -157,6 +187,13 @@ func TestQuotaChargesRegistry(t *testing.T) {
 
 			checked[k] = true
 		}
+
+		// $QIO's check of its I/O limit names no service: it is $QIO's
+		// alone, for whichever of the two limits the device's kind has.
+		if strings.Contains(string(src), ".chargeIO(req)") {
+			checked[key{"SYS$QIO", quotaBIOLM}] = true
+			checked[key{"SYS$QIO", quotaDIOLM}] = true
+		}
 	}
 
 	for k := range rows {
@@ -173,6 +210,10 @@ func TestQuotaChargesRegistry(t *testing.T) {
 
 	for _, c := range quotaCharges {
 		call, ok := calls[c.quota][c.service]
+		if io, isIO := ioAtLimit[c.quota]; isIO {
+			call, ok = io, true
+		}
+
 		if !ok {
 			t.Errorf("no call of %s for %v", c.service, c.quota)
 
@@ -383,5 +424,70 @@ func TestDclastStopsAtTheLimit(t *testing.T) {
 
 	if got := env.remainingASTs(); got != 0 {
 		t.Errorf("%d ASTs left with the queue full, want 0", got)
+	}
+}
+
+// TestQIOWaitsForItsLimit: with resource wait mode on, a $QIO past the
+// buffered I/O limit doesn't return a status: the process waits for the
+// resource (MWAIT, which SHOW SYSTEM shows as RWAST) until one of its
+// requests completes, and then the request is made again.
+func TestQIOWaitsForItsLimit(t *testing.T) {
+	env, _ := fixture()
+	a := newArena(t, env)
+	_, ch := crembx(t, env, a, 0, 0, 0, "")
+
+	env.Process.BufferedIOLimit = 2
+
+	read := func() (uint32, error) {
+		return serviceSysQio(env, []uint32{5, ch, fnReadVBlk, a.alloc(8), 0, 0, a.alloc(32), 32, 0, 0, 0, 0})
+	}
+
+	for i := range 2 {
+		if st, err := read(); st != ssNormal || err != nil {
+			t.Fatalf("read %d: R0 = %#x, %v", i, st, err)
+		}
+	}
+
+	if got := env.remainingBufferedIO(); got != 0 {
+		t.Fatalf("%d left of BIOLM, want 0", got)
+	}
+
+	// The third waits.
+	if _, err := read(); err != ErrWait {
+		t.Fatalf("the read past the limit: %v, want a wait", err)
+	}
+
+	w := env.pendingWait
+	if w == nil || w.state != sched.StateMWAIT || w.resource != sched.ResourceAST {
+		t.Fatalf("the wait is %+v, want MWAIT for RSN$_ASTWAIT", w)
+	}
+
+	if w.over() {
+		t.Error("the wait is over with nothing completed")
+	}
+
+	if got := len(env.pendingIO); got != 2 {
+		t.Errorf("%d requests pending, want 2: the waiting request isn't queued", got)
+	}
+
+	// A message completes one read, and the wait is over. (The write is
+	// a request too, so the test lends it one of the limit.)
+	env.Process.BufferedIOLimit = 3
+	wantR0(t, callQIO(t, env, qioArgs{channel: ch, function: fnWriteNow, p: [6]uint32{a.str("hi"), 2}}), ssNormal)
+	env.Process.BufferedIOLimit = 2
+
+	if !w.over() {
+		t.Error("the wait isn't over after a read completed")
+	}
+
+	if st, err := read(); st != ssNormal || err != nil {
+		t.Errorf("the read made again: R0 = %#x, %v", st, err)
+	}
+
+	// With resource wait mode off, the status.
+	env.Process.ResourceWaitDisabled = true
+
+	if st, err := read(); st != ssExQuota || err != nil {
+		t.Errorf("with resource wait mode off: R0 = %#x, %v, want SS$_EXQUOTA", st, err)
 	}
 }

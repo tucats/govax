@@ -314,7 +314,7 @@ extended.
    ASTs uncharged (gaps 3, 4, 9 as the manual has it).
 4. **TQELM** (done 2026-12-29). `$SETIMR`, `$CANTIM`, temporary common event flag
    clusters, image rundown and deletion (gap 5).
-5. **BIOLM, DIOLM, and the wait.** Outstanding requests counted;
+5. **BIOLM, DIOLM, and the wait** (done 2026-12-29). Outstanding requests counted;
    `$CANCEL`'s use; the resource wait and RWAST (Decision 3).
 6. **BYTLM.** A temporary mailbox's charge to its job, limit and count
    (gap 6); a pending buffered request's; `$BRKTHRU`'s;
@@ -549,7 +549,32 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     shows it, as VMS showed a subprocess's WAIT in its creator's count
     (the probe's D6).
 
+- **Subtask 5** done: BIOLM and DIOLM, and the resource wait.
+  - `chargeIO(req)`, asked by `queueIO` before the driver: a request
+    needs one left of BIOLM (a buffered device) or DIOLM (a disk, a
+    tape, the null device). A request that pends holds it
+    (`outstandingIO`); one that completes inside the call held none.
+  - With none left and resource wait mode on, the process waits:
+    `waitOn(MWAIT, ResourceAST)`, the request not queued, `$QIO`'s XFC
+    run again when the wait is over (the path a full mailbox's writer
+    takes, `ioResourceWait`). SHOW SYSTEM shows RWAST, as VMS's did.
+    With `$SETRWM`, PRC$M_SSRWAIT, or a mailbox request's
+    IO$M_NORSWAIT: SS$_EXQUOTA, two rows of the registry.
+  - **A difference kept on purpose.** On VMS nothing but a completion
+    ends the wait: the probe's timer AST wasn't delivered, and STOP
+    couldn't delete the process. govax delivers ASTs to the waiting
+    process and deletes it when asked, so Ctrl/Y, `$FORCEX`, and STOP
+    work on a program that has used up its limit. At govax the probe's
+    RW case ends by its timer's AST after five seconds (`WAIT 18 status
+    00000001 ticks 439 casts 1`).
+  - `$CANCEL` is not charged to BIOLM (the manual's "uses BIOLM"): VMS
+    cancelled forty waiting reads with BIOCNT at 0 (the probe's LB).
+    `$UPDSEC`'s direct I/O completes inside the call and holds nothing.
+  - `TestQIOWaitsForItsLimit`; the registry test's `ioAtLimit`. At
+    govax the probe's limit cases now return VMS's statuses but LM
+    (BYTLM, subtask 6) and LF (FILLM, subtask 7).
+
 ## Where things stand
 
-Subtasks 1 to 4 of 11 done, and the probe run at VMS. Next: subtask 5,
-BIOLM, DIOLM, and the resource wait.
+Subtasks 1 to 5 of 11 done, and the probe run at VMS. Next: subtask 6,
+BYTLM.

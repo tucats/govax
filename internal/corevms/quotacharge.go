@@ -1,6 +1,10 @@
 package corevms
 
-import "github.com/tucats/govax/internal/vmsdef"
+import (
+	iodev "github.com/tucats/govax/internal/io"
+	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/vmsdef"
+)
 
 // The services' quota checks (docs/planning/PHASE-212 - process
 // quotas.md, Decision 2).
@@ -26,11 +30,13 @@ type quota int
 const (
 	quotaASTLM quota = iota // the AST limit, a process's
 	quotaTQELM              // the timer queue entry limit, a job's
+	quotaBIOLM              // the buffered I/O limit, a process's
+	quotaDIOLM              // the direct I/O limit, a process's
 )
 
 // String returns the quota's name as the authorization file has it.
 func (q quota) String() string {
-	return [...]string{quotaASTLM: "ASTLM", quotaTQELM: "TQELM"}[q]
+	return [...]string{quotaASTLM: "ASTLM", quotaTQELM: "TQELM", quotaBIOLM: "BIOLM", quotaDIOLM: "DIOLM"}[q]
 }
 
 // quotaCharge is one row of the registry: service's check of quota
@@ -80,6 +86,14 @@ var quotaCharges = []quotaCharge{
 	{"SYS$SETIMR", quotaTQELM, ssExQuota, "always"},
 	{"SYS$SCHDWK", quotaTQELM, ssExQuota, "always"},
 	{"SYS$ASCEFC", quotaTQELM, ssExQuota, "when it creates a temporary cluster"},
+
+	// BIOLM and DIOLM. Every $QIO needs one left of the limit of its
+	// kind, buffered or direct, and holds it until it completes. With
+	// none left the process waits (chargeIO), or, with resource wait
+	// mode off, gets the status: VMS 7.1 returned SS$_EXQUOTA for the
+	// forty-first read left waiting on a mailbox (testdata/quo212).
+	{"SYS$QIO", quotaBIOLM, ssExQuota, "a request to a buffered device, resource wait mode off"},
+	{"SYS$QIO", quotaDIOLM, ssExQuota, "a request to a direct device, resource wait mode off"},
 }
 
 // chargeStatus returns the status that service's check of q returns when
@@ -118,4 +132,44 @@ func (env *Environment) chargeTimer(service string) uint32 {
 	}
 
 	return chargeStatus(service, quotaTQELM)
+}
+
+// chargeIO is $QIO's check of the process's I/O limit for req, made
+// before the request is given to its driver: BIOLM for a buffered
+// device, DIOLM for a direct one. It returns 0 if the process has one
+// left. A request that is left pending then holds it until it completes
+// (outstandingIO); one that completes inside the call never held any.
+//
+// With none left, what happens depends on resource wait mode. Enabled
+// (the default), the process waits for the resource: chargeIO records
+// the wait and returns ioResourceWait, and $QIO's XFC runs again when
+// one of the process's requests has completed. VMS 7.1 put a process in
+// the state RWAST there (testdata/quo212, the case RW), which govax's
+// SHOW SYSTEM shows too. Disabled ($SETRWM, PRC$M_SSRWAIT, or
+// IO$M_NORSWAIT on a mailbox request), the status is the registry's,
+// SS$_EXQUOTA.
+//
+// On VMS nothing but a request's completion ends the wait: an AST isn't
+// delivered, and the process can't be deleted, which is how the probe's
+// subprocess outlived STOP. govax delivers ASTs to the waiting process
+// and deletes it when asked, so that Ctrl/Y, $FORCEX, and STOP still
+// work on a program that has used up its limit.
+func (env *Environment) chargeIO(req *ioRequest) uint32 {
+	q, remaining := quotaBIOLM, env.remainingBufferedIO
+	if isDirectIO(req.channel.Device) {
+		q, remaining = quotaDIOLM, env.remainingDirectIO
+	}
+
+	if remaining() > 0 {
+		return 0
+	}
+
+	noWait := req.channel.Device.DevClass == iodev.DeviceClassMailbox && req.modified(ioModNoRSWait)
+	if env.Process.ResourceWaitDisabled || noWait {
+		return chargeStatus("SYS$QIO", q)
+	}
+
+	_ = env.waitOn(sched.StateMWAIT, sched.ResourceAST, resourceBoost, func() bool { return remaining() > 0 })
+
+	return ioResourceWait
 }

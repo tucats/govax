@@ -286,8 +286,12 @@ func (env *Environment) waitOnIO(req *ioRequest) error {
 // I/O's own, and the request completes (completeIO) now or, if pending,
 // when the driver says.
 //
-// Not implemented: the BIOLM, DIOLM, BYTLM, and ASTLM quotas
-// (SS$_EXQUOTA); SS$_INSFMEM; network links; SS$_DEVOFFLINE.
+// Before step 5, a request with an AST needs one left of ASTLM
+// (SS$_EXQUOTA), and every request one of BIOLM or DIOLM, for which the
+// process waits unless resource wait mode is off (quotacharge.go).
+//
+// Not implemented: the BYTLM quota; SS$_INSFMEM; network links;
+// SS$_DEVOFFLINE.
 func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 	efn, number, function := optArg(argv, 0), optArg(argv, 1)&0xFFFF, optArg(argv, 2)&0xFFFF
 	iosb, astadr, astprm := optArg(argv, 3), optArg(argv, 4), optArg(argv, 5)
@@ -361,6 +365,17 @@ func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 		if st := env.chargeAST("SYS$QIO"); st != 0 {
 			return reject(st)
 		}
+	}
+
+	// And one left of its I/O limit, BIOLM or DIOLM. With none, the
+	// process waits for one of its requests to complete and makes this
+	// request again, unless resource wait mode is off.
+	switch st := env.chargeIO(req); st {
+	case 0:
+	case ioResourceWait:
+		return ioResourceWait, nil
+	default:
+		return reject(st)
 	}
 
 	// Step 5: perform it.

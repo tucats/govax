@@ -9250,7 +9250,19 @@ AST remains, a system service that requests one fails with the
 `SS$_EXQUOTA` status or, for the newer services such as `$GETDVI`, the
 `SS$_EXASTLM` status. When the job has no timer queue entry left, the
 `$SETIMR`, `$SCHDWK`, and `$ASCEFC` system services fail with the
-`SS$_EXQUOTA` status. The paging file quota is charged only when paging is on. Charging the
+`SS$_EXQUOTA` status.
+
+govax also enforces the buffered I/O limit and the direct I/O limit. A
+process that has used up one of these limits waits when it issues
+another `$QIO` request for a device of that kind. SHOW SYSTEM displays
+the state of the waiting process as `RWAST`. The wait ends when one of
+the requests of the process completes. If the process has disabled
+resource wait mode with the `$SETRWM` system service, the `$QIO` system
+service fails with the `SS$_EXQUOTA` status instead. Unlike VMS, govax
+delivers ASTs to a process in this state and can delete it, so Ctrl/Y
+and the STOP command still work.
+
+The paging file quota is charged only when paging is on. Charging the
 byte count quota is not yet supported, so the value shown is the full
 limit. The `F$GETJPI` lexical function returns the same counts as the
 `ASTCNT`, `BIOCNT`, `DIOCNT`, `BYTCNT`, `ENQCNT`, `FILCNT`, `TQCNT`, and
