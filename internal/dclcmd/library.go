@@ -1422,11 +1422,30 @@ func (l *library) extract() error {
 	return nil
 }
 
+// listWidth is the width that /NAMES fills when /WIDTH gives none: the
+// terminal's, when the listing goes to one, and 132 columns in a file.
+// VMS 7.1 put four names of a 31-character key on a line at a terminal
+// set to 132 columns (testdata/msg214's L11), and two at one of 80. With
+// no terminal to ask, the width is 80 (the library's own default).
+func (l *library) listWidth() int {
+	if l.opts.ListFile != "" {
+		return 132
+	}
+
+	if rtl := l.c.RTL; rtl != nil {
+		if s, st := rtl.TerminalSettings("SYS$OUTPUT"); st == 0 && s.Width > 0 {
+			return int(s.Width)
+		}
+	}
+
+	return 0
+}
+
 // list lists the library, on the console or to a file.
 func (l *library) list() error {
 	width := l.opts.Width
-	if width == 0 && l.opts.ListFile != "" {
-		width = 132
+	if width == 0 {
+		width = l.listWidth()
 	}
 
 	// /ONLY= naming no module is LOOKUPERR, and the listing goes on

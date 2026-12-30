@@ -231,7 +231,13 @@ func (m *Machine) ReportStop(err error) error {
 				m.restoreConsole()
 			}
 
-			m.ImageRundown()
+			// RUN, when it is waiting to report the image's status,
+			// finishes the rundown after the report (endImageRundown).
+			if m.statusReported {
+				m.endImageRundown()
+			} else {
+				m.ImageRundown()
+			}
 		}
 
 		return nil

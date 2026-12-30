@@ -1202,7 +1202,7 @@ func (env *Environment) reportCondition(d *conditionDispatch, words []uint32, af
 func (env *Environment) signalMessage(words []uint32) []string {
 	body, tail := words[:len(words)-2], words[len(words)-2:]
 
-	return env.formatMessageVector(body, tail, defaultMessageFlags, "")
+	return env.formatMessageVector(body, tail, nil, defaultMessageFlags, "")
 }
 
 // UnhandledCondition describes a condition no handler continued, as the

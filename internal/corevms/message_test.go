@@ -126,6 +126,16 @@ func (a *arena) msgvec(flags uint32, longs ...uint32) uint32 {
 	return addr
 }
 
+// shortMsgvec lays out a message vector whose head says that it has count
+// longwords, with the longwords given after it: those past the count are
+// what follows the vector in the caller's memory.
+func (a *arena) shortMsgvec(count uint32, longs ...uint32) uint32 {
+	addr := a.msgvec(0, longs...)
+	putLongword(a.t, a.env, addr, count)
+
+	return addr
+}
+
 func TestPutmsg(t *testing.T) {
 	env, out := fixture()
 	a := newArena(t, env)
@@ -154,7 +164,28 @@ func TestPutmsg(t *testing.T) {
 		{
 			"another facility's parameter count, and new flags for the rest",
 			a.msgvec(0, testSSAbort, testLIBBadccc, 2|1<<16, 7, a.ascic("MOD"), testSSDuplnam), 0,
-			"%SYSTEM-F-ABORT, abort\nillegal compilation code (7.) in module MOD\nduplicate name\n",
+			// Each line of text alone starts with a capital letter, as
+			// VMS 7.1's did (testdata/msg214b's P03 and Q05).
+			"%SYSTEM-F-ABORT, abort\nIllegal compilation code (7.) in module MOD\nDuplicate name\n",
+		},
+		{
+			// VMS 7.1 printed the text as it is written (msg214b's P02).
+			"another facility's message alone has no arguments",
+			a.msgvec(0, testLIBBadccc), 0,
+			"%LIB-W-BADCCC, illegal compilation code (!UL.) in module !AC\n",
+		},
+		{
+			// The count says where the next message is, and not how many
+			// arguments the text may take: VMS 7.1 printed both arguments
+			// with a count of 0, 1, 2, and 3 (P02).
+			"an FAO count smaller than the text takes: the arguments are read on",
+			a.shortMsgvec(2, testLIBBadccc, 0, 7, a.ascic("MOD")), 0,
+			"%LIB-W-BADCCC, illegal compilation code (7.) in module MOD\n",
+		},
+		{
+			"an FAO count greater than the text takes",
+			a.msgvec(0, testLIBBadccc, 3, 7, a.ascic("MOD"), 99, testSSAbort), 0,
+			"%LIB-W-BADCCC, illegal compilation code (7.) in module MOD\n-SYSTEM-F-ABORT, abort\n",
 		},
 		{
 			"the vector's default flags",

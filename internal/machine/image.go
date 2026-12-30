@@ -10,6 +10,7 @@ import (
 
 	"github.com/tucats/govax/internal/dbgsym"
 	"github.com/tucats/govax/internal/hostpath"
+	"github.com/tucats/govax/internal/message/section"
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vm"
@@ -159,6 +160,11 @@ type ICB struct {
 	// traceback, and its main routine is the next transfer address.
 	LegacyStartup bool
 
+	// Messages are the image's message sections, in the order of its
+	// message vectors: what the Message utility's modules put in the
+	// image (imagemessages.go).
+	Messages []section.Entry
+
 	// Protections are the fixup section's protection changes (each a
 	// run of pages from an address relative to the image's lowest
 	// section, imageLow, and a PRT$C_ code), applied after the fixups
@@ -194,6 +200,7 @@ func (p *ImageProcess) ResetICBList() {
 
 	p.ICBList = nil
 	p.found = nil
+	p.noteMessages()
 
 	p.process().DeleteP0() // what a rundown under the debugger left
 
@@ -618,6 +625,12 @@ func (p *ImageProcess) finishLoad(icb *ICB, data []byte) error {
 		if img.Fixups != nil {
 			icb.Protections = img.Fixups.Protections
 		}
+
+		for _, v := range img.Messages {
+			icb.Messages = append(icb.Messages, v.Entries...)
+		}
+
+		p.noteMessages()
 	}
 
 	icb.Debug, icb.LinkDebug, icb.DebugErr = readDebugSymbols(img, err, data, icb.Base)

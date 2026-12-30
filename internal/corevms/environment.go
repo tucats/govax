@@ -8,6 +8,7 @@ import (
 
 	"github.com/tucats/govax/internal/hfs"
 	"github.com/tucats/govax/internal/jobqueue"
+	"github.com/tucats/govax/internal/message/section"
 
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/paging"
@@ -186,6 +187,17 @@ type Environment struct {
 	// (ImageData): what LIBRTL.EXE keeps in the image's own P0 space on
 	// VMS, so ImageRundown forgets it.
 	imageData map[any]any
+
+	// imageMessages are the message sections of the process's activated
+	// images, in the order that $GETMSG searches them
+	// (imagemessages.go). The image activator sets them, and they go
+	// when the image's rundown finishes.
+	imageMessages []section.Entry
+
+	// imageMessagesEnded says that imageMessages are an ended image's,
+	// kept between EndImageRundown and FinishImageRundown for the
+	// report of the image's final status.
+	imageMessagesEnded bool
 
 	// endedImageData is the ended image's imageData, between
 	// EndImageRundown and FinishImageRundown: its RTL packages' own

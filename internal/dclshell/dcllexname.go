@@ -180,8 +180,8 @@ func lexLogical(e *dclExpression, args []lexicalArg) (dclValue, error) {
 // and the text follows them after a comma and a blank; the text alone
 // has no "%" (the DCL Dictionary; VMS 7.1, testdata/dcl211's X01). A
 // keyword that isn't one of the four is CLI_IVKEYW.
-func lexMessage(_ *dclExpression, args []lexicalArg) (dclValue, error) {
-	facility, severity, ident, text := messageParts(uint32(args[0].int()))
+func lexMessage(e *dclExpression, args []lexicalArg) (dclValue, error) {
+	facility, severity, ident, text := messageParts(e.console.RTL, uint32(args[0].int()))
 
 	want := map[string]bool{}
 

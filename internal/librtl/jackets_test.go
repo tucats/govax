@@ -214,7 +214,10 @@ func TestSysGetmsg(t *testing.T) {
 		t.Errorf("SS$_ACCVIO's FAO count: array %#x, want 4 in byte 1", longword(t, env, jacketArg+8))
 	}
 
-	putLongword(t, env, jacketArg, 0x0FFF0002)
+	// A facility's own message (bit 15) in a facility that nothing has.
+	// With the bit clear the value would be a system message under
+	// NONAME (testdata/msg214b's G05).
+	putLongword(t, env, jacketArg, 0x0FFF8002)
 
 	if got := call(t, env, "LIB$SYS_GETMSG", jacketArg, 0, jacketOut); got != vmsdef.Symbols["SS$_MSGNOTFND"] || !strings.HasPrefix(descText(t, env, jacketOut), "%NONAME-") {
 		t.Errorf("unknown: %#x, %q", got, descText(t, env, jacketOut))

@@ -569,6 +569,7 @@ func (env *Environment) EndImageRundown() {
 	env.enqWaits = nil
 	env.releaseHeap()
 	env.endedImageData, env.imageData = env.imageData, nil
+	env.imageMessagesEnded = true
 	env.Process.ImageName = ""
 	env.Process.imageFile = false
 
@@ -578,10 +579,18 @@ func (env *Environment) EndImageRundown() {
 }
 
 // FinishImageRundown runs down the data the RTL packages kept for the
-// image EndImageRundown ended (ImageRundowner), once.
+// image EndImageRundown ended (ImageRundowner), once, and forgets the
+// image's message sections. The sections outlive EndImageRundown so that
+// a CLI's report of the image's final status has the image's own text
+// for it, as VMS's DCL has: after the report, F$MESSAGE of the same
+// value finds no message (testdata/msg214b's X01).
 func (env *Environment) FinishImageRundown() {
 	data := env.endedImageData
 	env.endedImageData = nil
+
+	if env.imageMessagesEnded {
+		env.imageMessages, env.imageMessagesEnded = nil, false
+	}
 
 	for _, v := range data {
 		if r, ok := v.(ImageRundowner); ok {

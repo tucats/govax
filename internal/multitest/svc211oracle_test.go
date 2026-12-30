@@ -123,10 +123,7 @@ var svc211Dir = filepath.Join("..", "..", "testdata", "svc211")
 
 // svc211Differences are the cases whose output differs from VMS's, and
 // why.
-var svc211Differences = map[string]string{
-	"X08000004": "VMS's $GETMSG gives %X08000004, message 0 of a facility that it doesn't know, SS$_NORMAL's name and text " +
-		"(%NONAME-F-NORMAL), though %X00000004 is NOMSG; one value doesn't show the rule, and govax says NOMSG",
-}
+var svc211Differences = map[string]string{}
 
 // Patterns of svc211Normalize and svc211Times.
 var (

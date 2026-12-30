@@ -169,6 +169,16 @@ func (m *Machine) Run(fn string, opts RunOptions) error {
 			m.processOne.Process.ExitStatus = ssNormal
 		}
 
+		// The image's rundown waits for the report of its final status
+		// (endImageRundown), and finishes when this command is done,
+		// however it ends.
+		m.statusReported = true
+
+		defer func() {
+			m.statusReported = false
+			m.finishImageRundown()
+		}()
+
 		if err := m.Call(driverAddr, false); err != nil {
 			return err
 		}
@@ -861,6 +871,17 @@ func (m *Machine) imageCompletion() error {
 // open, user-mode device allocations, docs/planning/PHASE-26 - more system
 // services.md) is cleaned up by Environment.ImageRundown.
 func (m *Machine) ImageRundown() {
+	m.endImageRundown()
+	m.finishImageRundown()
+}
+
+// endImageRundown is ImageRundown but for its last step, which
+// finishImageRundown takes (Environment.EndImageRundown). RUN reports its
+// image's final status between the two, as VMS's DCL shows an image's
+// status before the image is run down: the image's own message sections
+// are still the process's then, so a status of the image's own has its
+// text (testdata/msg214b's X01).
+func (m *Machine) endImageRundown() {
 	if n, err := m.processOneLogicals.Delete(lnm.ProcessTableName, "", lnm.User); err == nil && n > 0 {
 		m.traceLogicals("image rundown deleted %d user-mode name(s)", n)
 	}
@@ -869,8 +890,16 @@ func (m *Machine) ImageRundown() {
 		// A debugger session keeps the image's memory to examine after
 		// its exit; the next image's activation deletes it (ResetICBList).
 		m.processOne.KeepP0 = m.InDebugger()
-		m.processOne.ImageRundown()
+		m.processOne.EndImageRundown()
 		m.processOne.KeepP0 = false
+	}
+}
+
+// finishImageRundown finishes the rundown that endImageRundown began. It
+// does nothing when no rundown is waiting.
+func (m *Machine) finishImageRundown() {
+	if m.processOne != nil {
+		m.processOne.FinishImageRundown()
 	}
 }
 

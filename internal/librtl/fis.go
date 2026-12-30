@@ -39,7 +39,9 @@ import (
 //     specification RMS tried last, ending in its version's `;`, then the
 //     reason, RMS$_FNF for a file that isn't there, with no STV.
 //   - Each error is signaled and, if a handler continues, returned, and
-//     symbol-value isn't written. Success is SS$_NORMAL.
+//     symbol-value isn't written. A failed activation returns its reason,
+//     RMS$_FNF and not LIB$_ACTIMAGE (testdata/msg214b's H02). Success is
+//     SS$_NORMAL.
 //   - The argument count isn't checked: with two arguments the value is
 //     written through whatever the argument list's third longword holds.
 //   - An image it activates runs its LIB$INITIALIZE routines then, once,
@@ -104,7 +106,11 @@ func libFindImageSymbol(env *corevms.Environment, argv []uint32) (uint32, error)
 
 		reason := corevms.StartupStatus(activation.Err)
 
-		return env.SignalFailure([]uint32{libActImage, 1, desc, reason}, libActImage)
+		// A handler that continues the signal lets the routine return,
+		// and its status is then the reason's: with no handler of its
+		// own a program got RMS$_FNF in R0, after the catch-all handler
+		// had shown both messages (testdata/msg214b's H02).
+		return env.SignalFailure([]uint32{libActImage, 1, desc, reason}, reason)
 
 	case errors.Is(err, corevms.ErrSymbolNotFound):
 		return env.SignalFailure([]uint32{fisKeyNotFound}, fisKeyNotFound)

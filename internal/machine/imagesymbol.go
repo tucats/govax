@@ -123,6 +123,7 @@ func (p *ImageProcess) activateShareable(name, defaultSpec string) (*foundImage,
 
 	if err != nil {
 		p.ICBList = p.ICBList[:before]
+		p.noteMessages()
 
 		return nil, nil, &corevms.ImageActivationError{Spec: activationSpec(name, err), Err: err}
 	}
@@ -132,6 +133,7 @@ func (p *ImageProcess) activateShareable(name, defaultSpec string) (*foundImage,
 	for _, dep := range added {
 		if err := p.imageFixup(dep); err != nil {
 			p.ICBList = p.ICBList[:before]
+			p.noteMessages()
 
 			return nil, nil, &corevms.ImageActivationError{Spec: dep.Spec.Name, Err: err}
 		}

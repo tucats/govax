@@ -483,7 +483,7 @@ func (env *Environment) StatusText(status uint32) string {
 	// part of the message's identity.
 	status &^= stsInhibitMsg
 
-	lines := env.formatMessageVector([]uint32{status, 0}, nil, defaultMessageFlags, "")
+	lines := env.formatMessageVector([]uint32{status, 0}, nil, nil, defaultMessageFlags, "")
 	if len(lines) == 0 {
 		return fmt.Sprintf("%%SYSTEM-?-NOMSG, message number %08X", status)
 	}

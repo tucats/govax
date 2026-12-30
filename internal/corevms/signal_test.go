@@ -266,7 +266,7 @@ func TestLibSignal_noArguments(t *testing.T) {
 func TestBareSystemMessage(t *testing.T) {
 	env, _ := signalFixture(t)
 
-	lines := env.formatMessageVector([]uint32{ssAccVioCond}, []uint32{0x20F, 0x03C00000}, defaultMessageFlags, "")
+	lines := env.formatMessageVector([]uint32{ssAccVioCond}, []uint32{0x20F, 0x03C00000}, nil, defaultMessageFlags, "")
 	want := "%SYSTEM-F-ACCVIO, access violation, reason mask=0F, virtual address=03C00000, PC=00000000, PSL=00000000"
 
 	if len(lines) != 1 || lines[0] != want {

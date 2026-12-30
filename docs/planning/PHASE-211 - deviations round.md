@@ -322,7 +322,8 @@ services, and DCL, and every question got an answer.
 **What it left.** Three kinds of thing.
 
 - *Differences that are kept, with a reason.* `$GETMSG` of
-  `%X08000004` (one value, no rule). CALL of a plain label, where VMS
+  `%X08000004` (one value, no rule; *resolved in Phase 214*). CALL of
+  a plain label, where VMS
   7.1 and VMS 7.3 differ and govax follows 7.3. The FAB's STV after an
   open (govax's RMS assigns no channel). F$DEVICE's order.
 - *Work for candidate phases.* The node in a `DISK$` name. The
@@ -1052,7 +1053,8 @@ FLAKY-TESTS.md.
     the code, compared with constants", and SECURITY.md's S8-7,
     VAX-VMS-INTERNALS.md, and CLAUDE.md say so.
   - **Left different**: `%X08000004`'s message (VMS's `$GETMSG` says
-    NORMAL, govax NOMSG; one value, no rule), listed in the oracle; and
+    NORMAL, govax NOMSG; one value, no rule), listed in the oracle
+    *(Resolved in Phase 214.)*; and
     the FAB's STV after an open, VMS's channel and govax's 0, which the
     oracle doesn't compare (govax's RMS assigns no channel).
   - **The global section.** The four G cases agree with govax, which
@@ -1858,7 +1860,8 @@ FLAKY-TESTS.md.
 - Unconfirmed after subtask 14: what VMS's DCL does for a CHMS with the
   code 1 (govax: the image exits); a delta time that is a day count
   alone; `$GETMSG` of
-  `%X08000004`; why `testdata/priv94` found a section that
+  `%X08000004` *(Resolved in Phase 214.)*; why `testdata/priv94`
+  found a section that
   `testdata/svc211` didn't.
 - Unconfirmed after the printing probes (DEVIATIONS.md's [Phase 161]
   marks): the free lines at which a flag page has two rows of the

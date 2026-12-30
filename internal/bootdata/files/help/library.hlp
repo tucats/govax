@@ -221,7 +221,8 @@
 
       /WIDTH=n
 
-   The width of a /NAMES listing (80 at the terminal, 132 in a file).
+   The width of a /NAMES listing. By default the width is the
+   terminal's, or 132 columns in a file.
 
 2 Examples
 

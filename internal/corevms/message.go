@@ -72,16 +72,19 @@ const (
 	facilityRMS    = 1
 )
 
-// messageFor returns the message definition for condition value code. A
-// code the message file doesn't have gets the stand-in VMS 7.3 uses,
-// with found false:
+// messageFor returns the message definition for condition value code,
+// from the first place that has one (findMessage, imagemessages.go). A
+// code that no place has gets the stand-in VMS 7.3 uses, with found
+// false:
 //
 //	%FACILITY-S-NOMSG, Message number XXXXXXXX
 //
-// where FACILITY is the facility's name if it's one of the message
-// file's, and NONAME otherwise.
-func messageFor(code uint32) (m vmsdef.Message, found bool) {
-	if m, ok := vmsdef.SystemMessage(code); ok {
+// where FACILITY is the facility's name if it's one of the system's, and
+// NONAME otherwise. A facility that only an image's message section
+// names is NONAME here too: VMS 7.1 showed a number that the section
+// doesn't have as %NONAME-E-NOMSG (testdata/msg214b's G05).
+func (env *Environment) messageFor(code uint32) (m vmsdef.Message, found bool) {
+	if m, ok := env.findMessage(code); ok {
 		return m, true
 	}
 
@@ -144,8 +147,8 @@ func messageLine(code uint32, m vmsdef.Message, text string, flags uint32, prefi
 // and its length at msglen (a word). The text isn't formatted: its $FAO
 // directives are left for the caller to fill in. If outadr isn't 0, four
 // bytes are stored there: 0, the number of $FAO parameters the text
-// takes, 0 (the message's user value; no message govax has defines
-// one), and 0.
+// takes, the message's user value (what its source gave with
+// /USER_VALUE), and 0.
 //
 // It returns SS$_BUFFEROVF if the line didn't fit (it's truncated),
 // SS$_MSGNOTFND (a success) with a stand-in line for a code there's no
@@ -163,7 +166,7 @@ func serviceSysGetmsg(env *Environment, argv []uint32) (uint32, error) {
 		flags = defaultMessageFlags
 	}
 
-	m, found := messageFor(msgid)
+	m, found := env.messageFor(msgid)
 	line := messageLine(msgid, m, m.Text, flags, "%", "")
 
 	n, truncated, err := storeDescriptor(env, bufadr, line)
@@ -176,7 +179,9 @@ func serviceSysGetmsg(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	if outadr != 0 {
-		if err := env.mem.StoreLongword(env.cpu, outadr, uint32(m.FAOCount&0xFF)<<8); err != nil {
+		out := uint32(m.FAOCount&0xFF)<<8 | uint32(m.UserValue&0xFF)<<16
+
+		if err := env.mem.StoreLongword(env.cpu, outadr, out); err != nil {
 			return ssAccVio, nil
 		}
 	}
@@ -377,7 +382,20 @@ func (env *Environment) parseMessageVector(msgvec, facnam uint32) ([]string, uin
 		}
 	}
 
-	return env.formatMessageVector(vec, nil, flags, facility), 0
+	// What follows the vector in the caller's memory, for a text that
+	// takes more arguments than the vector holds (formatMessageVector).
+	end := msgvec + uint32(4*(count+1))
+	beyond := func(k int) (uint32, bool) {
+		if k < 0 || k >= maxFAOParameters {
+			return 0, false
+		}
+
+		v, err := env.mem.LoadLongword(env.cpu, end+uint32(4*k))
+
+		return v, err == nil
+	}
+
+	return env.formatMessageVector(vec, nil, beyond, flags, facility), 0
 }
 
 // formatMessageVector formats the messages in vec, a message vector
@@ -388,22 +406,33 @@ func (env *Environment) parseMessageVector(msgvec, facnam uint32) ([]string, uin
 // tail is what follows the vector in memory, for a caller that knows:
 // the last message's $FAO parameters may run on into it. VMS's $PUTMSG
 // hands $FAOL a pointer into the vector, so a text that wants more
-// parameters than the vector has left simply reads on. The one caller
-// that relies on this is the catch-all condition handler (condition.go):
-// it formats a signal array without its PC and PSL, as VMS's does, and
-// the system exception messages (SS$_ACCVIO, ...) pick the PC and PSL up
-// from here. $PUTMSG passes nil, so a missing parameter leaves the text
-// unformatted instead.
-func (env *Environment) formatMessageVector(vec, tail []uint32, flags uint32, facility string) []string {
+// parameters than the vector has left simply reads on. The catch-all
+// condition handler (condition.go) relies on this: it formats a signal
+// array without its PC and PSL, as VMS's does, and the system exception
+// messages (SS$_ACCVIO, ...) pick the PC and PSL up from here.
+//
+// beyond reads the longwords that follow the vector and its tail in the
+// caller's memory, the first being number 0, and reports whether it
+// could. $PUTMSG gives one, so that a message of a facility other than
+// SYSTEM and RMS has the arguments that its text asks for however many
+// its FAO count says (see otherFacility below). With nil, a missing
+// parameter leaves the text unformatted.
+func (env *Environment) formatMessageVector(vec, tail []uint32, beyond func(int) (uint32, bool), flags uint32, facility string) []string {
 	var lines []string
 
-	// add formats one message and appends its line.
-	add := func(code uint32, params []uint32) {
-		m, _ := messageFor(code)
+	// add formats one message and appends its line. params are its $FAO
+	// parameters, and more, if not nil, gives those after the last of
+	// params.
+	add := func(code uint32, params []uint32, more func(int) (uint32, bool)) {
+		m, _ := env.messageFor(code)
 
 		text, st := env.formatFAO(m.Text, func(i int) (uint32, bool) {
 			if i < len(params) {
 				return params[i], true
+			}
+
+			if more != nil {
+				return more(i - len(params))
 			}
 
 			return 0, false
@@ -417,7 +446,7 @@ func (env *Environment) formatMessageVector(vec, tail []uint32, flags uint32, fa
 			prefix = "%"
 		}
 
-		lines = append(lines, messageLine(code, m, text, flags, prefix, facility))
+		lines = append(lines, capitalizeTextAlone(messageLine(code, m, text, flags, prefix, facility), flags))
 		facility = "" // facnam is only for the first message
 	}
 
@@ -461,43 +490,94 @@ func (env *Environment) formatMessageVector(vec, tail []uint32, flags uint32, fa
 			continue
 		}
 
-		m, _ := messageFor(code)
+		m, _ := env.messageFor(code)
 
 		switch code >> 16 & 0xFFF {
 		case facilitySystem:
-			add(code, params(m.FAOCount))
+			add(code, params(m.FAOCount), nil)
 
 		case facilityRMS:
 			stv := take(1)
 
 			switch {
 			case m.FAOCount > 0:
-				add(code, stv)
+				add(code, stv, nil)
 			case len(stv) == 1 && code == rmsFileNotFound && stv[0] == ssNoSuchFile:
-				add(code, nil)
+				add(code, nil, nil)
 			case len(stv) == 1 && stv[0] != 0:
-				add(code, nil)
-				add(stv[0], nil)
+				add(code, nil, nil)
+				add(stv[0], nil, nil)
 			default:
-				add(code, nil)
+				add(code, nil, nil)
 			}
 
 		default:
-			n, options := 0, uint32(0)
+			// Another facility's message. With no longword after it,
+			// the vector gives it no arguments, and its text is shown
+			// as it is written: VMS 7.1 showed "with !AS and !UL" for
+			// such a vector and for a signal of the value alone
+			// (testdata/msg214b's P02 and S01).
+			w := take(1)
+			if len(w) == 0 {
+				add(code, nil, nil)
 
-			if w := take(1); len(w) == 1 {
-				n, options = int(w[0]&0xFFFF), w[0]>>16&0xF
+				break
 			}
 
-			if options != 0 {
+			if options := w[0] >> 16 & 0xF; options != 0 {
 				flags = options
 			}
 
-			add(code, params(n))
+			// The longword's low word is the FAO count: how many
+			// longwords of the vector are this message's, so where the
+			// next message is. It doesn't limit what the text may take.
+			// $PUTMSG hands $FAOL the address of the first argument,
+			// and a text that takes more than the count reads on, into
+			// the rest of the vector and past its end: VMS 7.1 printed
+			// both arguments of a text that takes two with a count of
+			// 0, 1, 2, and 3 (P02).
+			rest := vec[i:]
+			take(int(w[0] & 0xFFFF))
+
+			add(code, rest, func(k int) (uint32, bool) {
+				if k < len(tail) {
+					return tail[k], true
+				}
+
+				if beyond != nil {
+					return beyond(k - len(tail))
+				}
+
+				return 0, false
+			})
 		}
 	}
 
 	return lines
+}
+
+// maxFAOParameters limits how far past a message vector's end $PUTMSG
+// reads for a text's $FAO parameters. No text takes more: a message's
+// text is 255 characters at most, and a directive is two characters at
+// least.
+const maxFAOParameters = 128
+
+// capitalizeTextAlone makes the first letter of a message line a capital
+// when the flags select the text alone, as VMS 7.1's $PUTMSG does for
+// each line that it writes: "The second message, ..." and, for the two
+// lines of a file error, "Error searching for ..." and "File not found"
+// (testdata/msg214b's P03 and Q05). $GETMSG returns the text as it is
+// written.
+func capitalizeTextAlone(line string, flags uint32) string {
+	if flags&(msgFacility|msgSeverity|msgIdent) != 0 || line == "" {
+		return line
+	}
+
+	if c := line[0]; c >= 'a' && c <= 'z' {
+		return string(c-'a'+'A') + line[1:]
+	}
+
+	return line
 }
 
 // RMS$_FNF's usual status value, SS$_NOSUCHFILE, is one VMS 7.1 has but doesn't

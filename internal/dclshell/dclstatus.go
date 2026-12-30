@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tucats/govax/internal/corevms"
 	"github.com/tucats/govax/internal/dcl"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
@@ -177,18 +178,21 @@ func (c *Interpreter) statusText(v uint32) string {
 // completion", or "NONAME-E-NOMSG, Message number 00000002" for a value
 // the file doesn't have.
 func messageText(v uint32) string {
-	facility, severity, ident, text := messageParts(v)
+	facility, severity, ident, text := messageParts(nil, v)
 
 	return facility + "-" + severity + "-" + ident + ", " + text
 }
 
 // messageParts is the four components of condition value v's message,
 // as $GETMSG returns them: the facility's name, the severity's letter,
-// the identification, and the text.
-func messageParts(v uint32) (facility, severity, ident, text string) {
+// the identification, and the text. env is the process that asks, whose
+// own places for messages are searched before the system's
+// (Environment.FindMessage). With no process, nil, the message is the
+// system's.
+func messageParts(env *corevms.Environment, v uint32) (facility, severity, ident, text string) {
 	severity = [8]string{"W", "S", "E", "I", "F", "?", "?", "?"}[v&vmserrors.Severity]
 
-	if m, ok := vmsdef.SystemMessage(v); ok {
+	if m, ok := env.FindMessage(v); ok {
 		return m.Facility, severity, m.Ident, m.Text
 	}
 

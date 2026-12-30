@@ -4005,9 +4005,11 @@ choices no fixture has confirmed yet.
     negative of one of DCL's own message numbers: `$STATUS` is
     `%X00038000` with the status, negated and multiplied by four, set in
     it. Every other value is kept as it is. dclshell's `imageStatus`.
-    One value's message is left different: `%X08000004`, which VMS's
+    One value's message was left different: `%X08000004`, which VMS's
     `$GETMSG` gives SS$_NORMAL's name and text, `%NONAME-F-NORMAL`, and
-    govax NOMSG.)*
+    govax NOMSG. Phase 214's probe showed the rule, and govax follows
+    it: a value with bit 15 clear is the system's message of that
+    number, and a facility that nothing names is NONAME.)*
   - **exit has no streams to flush.** govax's DECC$SHR has no stdio streams or
     vfork, so DECC$EXIT goes straight to SYS$EXIT after mapping the status.
 

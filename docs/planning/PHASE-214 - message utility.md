@@ -632,7 +632,8 @@ and the milestone before the parts that it does not need.
    them. (done 2026-12-30)
 6. **The activator and the lookup**: the image's message list, the
    search order in one function, `outadr`'s user value, DCL at an
-   image's end. VMS's images of the probe run at govax.
+   image's end. VMS's images of the probe run at govax. (done
+   2026-12-30)
 7. **The message flags**: SET MESSAGE's four qualifiers, the process's
    mask, `$GETJPI`, `F$ENVIRONMENT`, the formatter for Go commands,
    SPAWN.
@@ -1034,10 +1035,83 @@ command are subtask 4's.
   `internal/vmsimage`'s `messages_test.go`, and `internal/anl`'s image
   fixtures, which now include the probe's ten images with reports.
 
+**Subtask 6: the activator and the lookup.**
+
+- **The image's messages** (`machine`'s `imagemessages.go`,
+  `ICB.Messages`). The activator reads an image's message sections from
+  the image file when it loads the image, through
+  `vmsimage.Image.Messages`. It gives the process the sections of every
+  image on its list, the main image's first, each time the list changes
+  (`ImageProcess.noteMessages`): an image loaded, an image that
+  LIB$FIND_IMAGE_SYMBOL activated, a failed activation taken off, and
+  the list emptied for the next image.
+- **One lookup** (`corevms`'s `imagemessages.go`,
+  `Environment.findMessage`). It searches the image's sections in
+  order, and then the system's messages. The process message file goes
+  between them in subtask 8. `$GETMSG`, `$PUTMSG`, a signal's report,
+  traceback, the debugger, and DCL's report of a status all reach it
+  through `messageFor`, which is now the process's. `F$MESSAGE` asks
+  `Environment.FindMessage`.
+- **`$GETMSG`'s `outadr`** has the user value in its third byte.
+  `vmsdef.Message` has the field `UserValue`.
+- **The messages last until the image's rundown finishes.**
+  `EndImageRundown` keeps them and `FinishImageRundown` drops them, so
+  a CLI's report of the image's final status has the image's own text
+  and `F$MESSAGE` at the next prompt has none (X01). A subprocess's CLI
+  already reported between the two. Process 1's RUN did not: the
+  machine ran the image down whole and then reported. It now ends the
+  rundown, reports, and finishes (`Machine.endImageRundown`,
+  `finishImageRundown`, `statusReported`).
+- **Four rules that the probe corrected:**
+  - **An unknown facility's shared message.** A value with bit 15
+    clear is the system's message of that number, and a facility that
+    nothing names is NONAME: `%X0BE9000A` is `%NONAME-E-ACCVIO` (G05).
+    `vmsdef`'s `sharedMessage` gave no message for such a facility.
+    The rule also settles Phase 211's one kept difference, `$GETMSG`
+    of `%X08000004`, which is `%NONAME-F-NORMAL` on VMS and now on
+    govax (`TestSvc211Oracle`'s list is empty).
+  - **`$PUTMSG`'s FAO arguments** for a facility other than SYSTEM and
+    RMS (P02, S01). With no longword after the value, the text is
+    shown as it is written. With one, the count says where the next
+    message is and does not limit the arguments: a text that takes two
+    printed both with a count of 0, 1, 2, and 3. govax reads on into
+    the rest of the vector and into the caller's memory after it, 128
+    longwords at most (`maxFAOParameters`).
+  - **A line of text alone begins with a capital letter** in what
+    `$PUTMSG` writes, each line of it (P03, Q05). `$GETMSG` returns
+    the text as it is written.
+  - **LIB$FIND_IMAGE_SYMBOL returns the activation's reason**,
+    `RMS$_FNF`, when its `LIB$_ACTIMAGE` signal is continued (H02).
+    govax returned `LIB$_ACTIMAGE`. Phase 158's probe had a handler
+    that unwound, which shows the signal's value either way.
+- **`LIBRARY/LIST/NAMES`** fills the terminal's width when `/WIDTH`
+  gives none: four names on a line at 132 columns (the first probe's
+  L11). govax filled 80.
+- **The oracles** (multitest):
+  - `TestMsg214bOracle` runs the second probe at govax twice. "built"
+    is a single-user govax that compiles and links everything, the
+    probe in process 1. "vms" is a multiuser govax where the probe
+    runs in the console's session with VMS's own message files,
+    shareable image, and programs (`vax/*.exe`). In both, cases G01 to
+    G06, P01 to P05, S01, S02, X01, X02, H01, H02, and M01 match VMS
+    line for line. H02's address and the system disk's name are
+    normalized. The cases of the later subtasks are listed as
+    differences (M02 to M08, Q00 to Q12, R01 to R03, T01 to T04), and
+    the test fails when one comes to match.
+  - `TestMsg214Oracle` runs the first probe at govax: 74 cases of
+    MESSAGE, LINK, LIBRARY, RUN, and ANALYZE. Two differ: L04, whose
+    image has a pointer (subtask 11), and V01, which is ANALYZE of
+    VMS's FORRTL.EXE.
+- **Tests:** `corevms`'s `imagemessages_test.go` (the search by VMS's
+  answers, and the rundown) and new cases of `TestPutmsg`.
+- **For DEVIATIONS.md in subtask 13:** the search reads the list and
+  not the process's memory, and govax has no vector in P1 (Decision
+  8).
+
 ## Where things stand
 
-Subtasks 1 to 5 are done and the probes are run. Open:
+Subtasks 1 to 6 are done and the probes are run. Open:
 
-- Subtasks 6 to 13.
+- Subtasks 7 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

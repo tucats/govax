@@ -316,6 +316,11 @@ type Machine struct {
 	imageEnded  bool
 	runHost     bool
 
+	// statusReported says that RUN is running process 1's image and
+	// reports its final status when it ends, so the last step of the
+	// image's rundown waits for the report (endImageRundown).
+	statusReported bool
+
 	// imageSP and imageMode are process 1's stack pointer and access mode
 	// when RUN called its image, so an image that never exits gets the
 	// stack back at its rundown (EndAbandonedImage), as a returning one

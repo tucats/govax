@@ -26,6 +26,11 @@ type probe211 struct {
 	// of its files: "fil211".
 	name string
 
+	// probe, if set, is the probe's file, for a copy of the probe that
+	// a test made elsewhere (one that runs VMS's own images, say). VMS's
+	// capture is still testdata's.
+	probe string
+
 	// queues says VMS's queue manager was running, so govax's is
 	// started before the probe.
 	queues bool
@@ -109,7 +114,12 @@ func (p probe211) run(t *testing.T) {
 		sel.Cases = by
 	}
 
-	res, _ := s.RunProbeSelectingWith(filepath.Join(dir, p.name+".probe"), t.TempDir(), p.connection(t), sel)
+	probe := filepath.Join(dir, p.name+".probe")
+	if p.probe != "" {
+		probe = p.probe
+	}
+
+	res, _ := s.RunProbeSelectingWith(probe, t.TempDir(), p.connection(t), sel)
 
 	if into := os.Getenv("GOVAX_PROBE211_CAPTURE"); into != "" {
 		name := p.name

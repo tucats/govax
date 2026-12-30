@@ -20,6 +20,11 @@ type Message struct {
 
 	// FAOCount is how many $FAO parameters Text consumes.
 	FAOCount int
+
+	// UserValue is the number that a message source gave the message
+	// with /USER_VALUE, 0 to 255, which $GETMSG returns to its caller.
+	// No message of the system's has one.
+	UserValue int
 }
 
 // messageKeyMask selects the bits of a condition value that name a
@@ -267,8 +272,11 @@ func sharedMessage(code uint32) (Message, bool) {
 		name, ok = otherFacilities[fac]
 	}
 
+	// A facility with no name is NONAME, and the message is still the
+	// system's: VMS 7.1's $GETMSG gave %X0BE9000A, in a facility that
+	// nothing names, as %NONAME-E-ACCVIO (testdata/msg214b's G05).
 	if !ok {
-		return Message{}, false
+		name = "NONAME"
 	}
 
 	// Under another facility's name, the system messages VMS 7.1 had:
