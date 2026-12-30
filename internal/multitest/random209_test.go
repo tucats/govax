@@ -34,6 +34,9 @@ import (
 //     process and whose call frame is on the same stack, takes the next
 //     command, runs a sound program at the end, and logs out;
 //   - nothing halts, and the user is shown none of govax's own text;
+//   - what a program held of its process's quotas (ASTs, timer queue
+//     entries, I/O requests, bytes, files, locks) is given back when it
+//     has ended: the counts are where they were before the first one;
 //   - no failure of govax's own is reported to the operator: a program's
 //     damage to itself is answered as VMS answers it, with a condition.
 //     A report here is a return someone wrote for what couldn't happen
@@ -107,7 +110,10 @@ func random209Run(t *testing.T, first, count int, settings map[string]string) {
 		t.Fatal(err)
 	}
 
-	remote.Type("SET NOON")
+	// The user's quota counts, before the first program and after each
+	// (quotaCountsProcedure).
+	s.WriteFile("DUA1:[ALICE]Q.COM", quotaCountsProcedure)
+	remote.Type("SET NOON", "@Q")
 
 	sources := map[string]string{}
 
@@ -136,7 +142,7 @@ func random209Run(t *testing.T, first, count int, settings map[string]string) {
 
 		remote.Type("MACRO "+name, "LINK "+name, "RUN "+name)
 		random209Watch(s, remote, name, &mark, &stopped)
-		remote.Type("SHOW SYMBOL $STATUS")
+		remote.Type("SHOW SYMBOL $STATUS", "@Q")
 
 		// Every fourth one runs again with no command interpreter.
 		if n%4 == 0 {
@@ -202,6 +208,20 @@ func random209Run(t *testing.T, first, count int, settings map[string]string) {
 
 	if len(stopped) > 0 {
 		t.Logf("stopped with Ctrl/Y and STOP: %s", strings.Join(stopped, ", "))
+	}
+
+	// Nothing that a program held of its process's quotas outlives it,
+	// however it ended: the counts after each are the counts before the
+	// first (docs/planning/PHASE-212 - process quotas.md, subtask 9).
+	if counts := quotaCounts(got); len(counts) != len(names)+1 {
+		t.Errorf("the session shows %d lines of quota counts, want %d", len(counts), len(names)+1)
+	} else {
+		for i, name := range names {
+			if counts[i+1] != counts[0] {
+				t.Errorf("%s left the quota counts at %q; they were %q before it:\n%s",
+					name, counts[i+1], counts[0], sources[name])
+			}
+		}
 	}
 
 	// No failure of govax's own was reported, here or from the detached

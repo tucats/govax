@@ -197,6 +197,14 @@ func TestSpawn_rules(t *testing.T) {
 		t.Errorf("names %q and %q, want SYSTEM_1 and OTHER", first.Process.Name, second.Process.Name)
 	}
 
+	// A spawned subprocess has its creator's AST and I/O limits, where
+	// $CREPRC's own defaults are smaller (testdata/quo212's D5).
+	if p, q := one.Process, first.Process; q.ASTLimit != p.ASTLimit ||
+		q.BufferedIOLimit != p.BufferedIOLimit || q.DirectIOLimit != p.DirectIOLimit {
+		t.Errorf("the subprocess's ASTLM, BIOLM, DIOLM are %d, %d, %d; want its creator's %d, %d, %d",
+			q.ASTLimit, q.BufferedIOLimit, q.DirectIOLimit, p.ASTLimit, p.BufferedIOLimit, p.DirectIOLimit)
+	}
+
 	if third, _ := one.Spawn(corevms.SpawnRequest{Flags: 1}); third == nil || third.Process.Name != "SYSTEM_2" {
 		t.Errorf("a third subprocess's default name: want SYSTEM_2")
 	}

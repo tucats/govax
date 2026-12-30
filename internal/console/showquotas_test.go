@@ -13,8 +13,8 @@ import (
 // in, testdata/uaf95/vax/round3), after the heading's first two lines
 // (the time, PID, and node differ). UAF95 holds UAF95_ID there, as the
 // probe's UAF95ACCT.COM granted it. govax has no "System rights" (VMS's
-// SYS$NODE_ identifier), and its quota report shows a limit where it
-// doesn't charge the quota (quotaDifferences).
+// SYS$NODE_ identifier), and its quota report differs where the two
+// sessions held different things (quotaDifferences).
 func TestShowProcessRightsAndQuotas(t *testing.T) {
 	if testproc.Isolate(t) {
 		return
@@ -40,18 +40,17 @@ func TestShowProcessRightsAndQuotas(t *testing.T) {
 	s.c.RTL.Sysgen.PFCDefault = 16
 
 	// What VMS's SHOW showed that govax shows otherwise: the line, and
-	// govax's. The byte count quota is the account's BYTLM (govax charges
-	// none of it, and VMS's 32256 is its own BYTLM less what login took),
-	// the open files FILLM (VMS's two open process-permanent files
-	// charged it), the paging file quota what govax's job has left (all
-	// of PGFLQUOTA with paging off; VMS's SHOW, an image, had charged its
-	// own pages), and the AST quota all of ASTLM (VMS's DCL had one AST
-	// outstanding, F$GETJPI's ASTCNT 39).
+	// govax's. VMS's command was in a procedure whose output went to a
+	// log, two open files with 192 bytes each, and the test's is typed:
+	// the open files are all of FILLM, and the byte count quota BYTLM
+	// less the 128 bytes that DCL holds. The paging file quota is what
+	// govax's job has left (all of PGFLQUOTA with paging off; VMS's
+	// SHOW, an image, had charged its own pages). The AST quota is
+	// VMS's: DCL holds one AST, for Ctrl/Y.
 	quotaDifferences := map[string]string{
-		" Buffered I/O byte count quota:     32256  Buffered I/O limit:      40": " Buffered I/O byte count quota:     32768  Buffered I/O limit:      40",
+		" Buffered I/O byte count quota:     32256  Buffered I/O limit:      40": " Buffered I/O byte count quota:     32640  Buffered I/O limit:      40",
 		" Timer queue entry quota:              40  Open file quota:        298": " Timer queue entry quota:              40  Open file quota:        300",
 		" Paging file quota:                 31278  Subprocess quota:         2": " Paging file quota:                 32768  Subprocess quota:         2",
-		" Default page fault cluster:           16  AST quota:               39": " Default page fault cluster:           16  AST quota:               40",
 	}
 
 	for _, tc := range []struct{ command, section string }{

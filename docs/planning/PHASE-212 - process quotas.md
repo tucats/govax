@@ -328,7 +328,7 @@ extended.
 8. **CPULM and JTQUOTA.** (done 2026-12-29) Any process past its CPU limit ended with
    `SS$_EXCPUTIM` (gap 7). A job's table made with its JTQUOTA, and
    SHOW LOGICAL/FULL's `[Quota=(left,quota)]` (gap 8).
-9. **Nothing leaks, nothing regresses.** Multitest's
+9. **Nothing leaks, nothing regresses.** (done 2026-12-29) Multitest's
    `TestProcessAbuseRandom209` and `TestCLIAbuseRandom210` check that
    every count is back at its standing value when an image has ended.
    A new random test, `TestQuotaRandom212`: MACRO programs that request
@@ -702,8 +702,74 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     quota from both sides, since what is left depends on each system's
     login.
 
+- **Subtask 9 done: standing charges, leak checks, the random test.**
+  - **Standing charges** (`corevms/quotastanding.go`, Decision 4). The
+    captures, read together, say more than the plan knew:
+    - *At a terminal, one AST for each control key enabled.* SYSTEM's
+      sessions at the VAX have `CONTROL` "T,Y" (dcl50, dcl211) and
+      showed 48 of ASTLM 50, in DCL and in an image (quo212's AA,
+      uaf95). UAF95's, a new account whose login starts with Ctrl/Y
+      alone, showed 39 of 40 (uaf95's round 3). The probe showed that
+      a Ctrl/Y AST and an out-of-band AST enabled on a terminal each
+      hold one. So the count is derived here too: the process's CLI is
+      asked for its control keys (`CLI.ControlKeys(0, 0)`).
+      quo212's D1 to D6 showed 47 at DCL level; the cases before them
+      had left that session one short (the RW case's subprocess was
+      still there), and no other capture has it.
+    - *In a batch job and a detached LOGINOUT, one AST and one timer
+      queue entry* (49 of 50 and 29 of 30 in bat98 and quo212's D9, 23
+      of 24 and 7 of 8 in run174 and D7, 15 of 16 and 5 of 6 in D8, in
+      DCL and in an image). They have no control keys
+      (`NOCONTROL = T,Y`, bat98). A timer request with an AST would
+      hold just those. A table by job class (`cliStanding`).
+    - *128 bytes of BYTLM and BYTCNT while no image of the user's
+      runs*: every DCL-level count, by F$GETJPI and by SHOW
+      PROCESS/QUOTAS, is 128 under what the open files account for
+      (D7: 8192 - 2 x 192 - 128 = 7680; D8, D9, bat98, uaf95, run174),
+      and the probe's image run from the same procedure is not (D8's
+      image rows: 8192 - 3 x 192 = 7616; AA). Cause unknown.
+    - A process with no CLI holds nothing.
+  - **SPAWN's limits.** A spawned subprocess has its creator's ASTLM,
+    BIOLM, and DIOLM (D5 and D6: 50, 40, 40), where `$CREPRC`'s
+    defaults are 24, 18, 18.
+  - With these, govax's rows of the probe equal VMS's in D7 and D8
+    whole (the limits in a detached process: 15 ASTs, 5 timer entries),
+    and in D9 but for the account's BYTLM. What still differs, for
+    subtask 10's oracle: the session's Ctrl/T (49 against 48) and
+    SYSTEM's BYTLM (27392 against the VAX's 32768), both the
+    session's, not a charge's; D1 to D6's pollution on VMS; D5's and
+    D6's bytes in a subprocess; RW; the out-of-band AST.
+  - **Leak checks.** `TestProcessAbuseRandom209` shows the user's
+    counts (a procedure of nine F$GETJPI items, `quotaCountsProcedure`)
+    before the first program and after each, and they must be equal;
+    `TestCLIAbuseRandom210` before the first and after the last, since
+    its programs are left interrupted in between. Neither found a
+    leak, nor did 300 more programs of each (`GOVAX_ABUSE_RANDOM`).
+  - **`TestQuotaRandom212`** (multitest): 24 MACRO programs, each one
+    kind of request made from two short of its quota to three past it
+    (`$SETIMR` with an AST and without, `$SCHDWK`, `$DCLAST` with
+    delivery off, `$CREMBX`, mailbox reads with ASTs and without,
+    `$OPEN`, `$ENQW`), ending by `$EXIT`, RET, or a fault with
+    everything outstanding. ALICE's quotas are small. The test knows
+    how many requests each quota has room for and the status of the
+    next (`random212Kinds`), and each program reports both in its final
+    status. A read past BIOLM with resource wait mode on waits (RWAST),
+    and the user stops it with Ctrl/Y and STOP. After each program
+    ALICE's counts are back, and BOB's never move. 400 more programs
+    pass (`GOVAX_QUOTA_RANDOM`, `GOVAX_QUOTA_SEED`).
+  - The test's first wider run found its own model wrong, not govax:
+    resource wait mode is the process's, and stays off for the next
+    image once a program turns it off, as the System Services manual
+    says of `$SETRWM` ("until it is explicitly reenabled or until the
+    process is deleted"). Each program now sets it.
+  - Tests changed for the new counts: console's
+    `TestShowProcessRightsAndQuotas` (the AST quota now VMS's 39, one
+    difference fewer) and `TestJPIASTState_assembledProgram`;
+    mode210's oracle (49 against VMS's 48, the session's Ctrl/T).
+    `TestStandingCharges` (corevms); `TestSpawn_rules`' limits (console).
+
 ## Where things stand
 
-Subtasks 1 to 8 of 11 done, and the probe run at VMS. Next: subtask 9,
-the standing charges and the leak tests. For the close-out: HELP's
-texts (SHOW PROCESS, AUTHORIZE's /CPUTIME, SHOW LOGICAL).
+Subtasks 1 to 9 of 11 done, and the probe run at VMS. Next: subtask 10,
+`TestQuo212Oracle`. For the close-out: HELP's texts (SHOW PROCESS,
+AUTHORIZE's /CPUTIME, SHOW LOGICAL).

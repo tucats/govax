@@ -177,6 +177,14 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 
 	child.Startup.CLI = &CLIStartup{Command: req.Command, Prompt: req.Prompt}
 
+	// A spawned subprocess has its creator's AST limit and I/O limits,
+	// where a process that $CREPRC makes with no quota list has the
+	// system's defaults: VMS 7.1's had 50, 40, and 40, its creator's,
+	// and not PQL_DASTLM's 24 and the 18 of PQL_DBIOLM and PQL_DDIOLM
+	// (testdata/quo212, the cases D5 and D6).
+	child.Process.ASTLimit = p.ASTLimit
+	child.Process.BufferedIOLimit, child.Process.DirectIOLimit = p.BufferedIOLimit, p.DirectIOLimit
+
 	// A spawned subprocess's CREPRC_FLAGS are PRC$M_CLISPEC, as VMS 7.1
 	// reported (testdata/usr144's case S03).
 	child.Process.CreateFlags = prcCLISPEC

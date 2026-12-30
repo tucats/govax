@@ -145,6 +145,11 @@ func random210Run(t *testing.T, first, count int, settings map[string]string) {
 
 	contextWhen(&before, "! the start")
 
+	// The user's quota counts, before the first program and after the
+	// last (quotaCountsProcedure).
+	s.WriteFile("DUA1:[ALICE]Q.COM", quotaCountsProcedure)
+	remote.Type("@Q")
+
 	sources := map[string]string{}
 
 	var names, detached, stopped []string
@@ -204,7 +209,7 @@ func random210Run(t *testing.T, first, count int, settings map[string]string) {
 	// interrupted or paused exit; then DCL's context.
 	remote.Type("WAIT 0:00:01", "SHOW SYSTEM", "RUN XFINE", "SHOW SYMBOL $STATUS")
 	contextWhen(&after, "! the end")
-	remote.Type("SHOW TIME", "LOGOUT")
+	remote.Type("@Q", "SHOW TIME", "LOGOUT")
 	op.Type("WAIT 0:00:02", "SHOW TIME")
 
 	err = s.Run()
@@ -271,6 +276,13 @@ func random210Run(t *testing.T, first, count int, settings map[string]string) {
 
 	if !strings.Contains(rest, "logged out at") {
 		t.Errorf("ALICE didn't log out:\n%s", rest)
+	}
+
+	// Nothing that a program held of its process's quotas is left: the
+	// counts at the end are the counts at the start
+	// (docs/planning/PHASE-212 - process quotas.md, subtask 9).
+	if counts := quotaCounts(got); len(counts) != 2 || counts[0] != counts[1] {
+		t.Errorf("the quota counts before the first program and after the last: %q", counts)
 	}
 
 	// DCL is where it began: its mode and PSL, its stack pointer, its

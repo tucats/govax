@@ -314,9 +314,10 @@ var mode210Differences = []mode210Difference{
 			"instruction of VMS's $EXIT clears it, the probe doesn't show.",
 	},
 	{
-		"", regexp.MustCompile(`^(.*ASTEN \d+ ASTCNT) 48$`), "$1 50",
-		"VMS's DCL has two ASTs outstanding against the process's AST limit of 50 while it reads commands; " +
-			"govax's DCL is Go and holds none of the quota.",
+		"", regexp.MustCompile(`^(.*ASTEN \d+ ASTCNT) 48$`), "$1 49",
+		"VMS's DCL has two ASTs outstanding against the process's AST limit of 50 while it reads commands, " +
+			"one for each control key that the session had enabled, Ctrl/T and Ctrl/Y. govax's session, as a " +
+			"new login's, has Ctrl/Y alone, and its DCL holds one (corevms's quotastanding.go).",
 	},
 	{
 		"P1", regexp.MustCompile(`^STACKS kernel end `), "",

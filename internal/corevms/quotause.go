@@ -93,9 +93,10 @@ func left(limit, used uint32) uint32 {
 //     it is delivered or cancelled (section 7.5);
 //   - the wakeups that the process scheduled, for itself or for another
 //     process, each charged until it happens or is cancelled (section
-//     11.4.2).
+//     11.4.2);
+//   - what the process's command interpreter holds (quotastanding.go).
 func (env *Environment) outstandingASTs() uint32 {
-	n := uint32(0)
+	n := env.cliCharge().asts
 
 	for _, a := range env.Process.ast.queue {
 		if a.charged {
@@ -237,8 +238,9 @@ func (env *Environment) remainingDirectIO() uint32 {
 
 // outstandingTimers is how many timer queue entries env's job holds:
 // the timer requests of its processes, the wakeups that its processes
-// asked for (in whichever process's queue they wait), and the temporary
-// common event flag clusters that it created.
+// asked for (in whichever process's queue they wait), the temporary
+// common event flag clusters that it created, and what its processes'
+// command interpreters hold (quotastanding.go).
 func (env *Environment) outstandingTimers() uint32 {
 	job := env.Process.Job
 	n := uint32(0)
@@ -251,6 +253,10 @@ func (env *Environment) outstandingTimers() uint32 {
 	for _, p := range everyone {
 		if p.Process == nil {
 			continue
+		}
+
+		if p.Process.Job == job {
+			n += p.cliCharge().timers
 		}
 
 		for _, t := range p.timers {
@@ -387,9 +393,10 @@ func (env *Environment) byteLimit() uint32 {
 
 // bytesOffLimit is what is taken from the job's byte limit itself: the
 // temporary mailboxes that the job created, whichever process holds a
-// channel to one now, and the job's open files.
+// channel to one now, the job's open files, and what its processes'
+// command interpreters hold (quotastanding.go).
 func (env *Environment) bytesOffLimit() uint32 {
-	n := openFileBytes * env.outstandingFiles()
+	n := openFileBytes*env.outstandingFiles() + env.jobCLIBytes()
 
 	if env.Mailboxes != nil {
 		job := env.Process.Job

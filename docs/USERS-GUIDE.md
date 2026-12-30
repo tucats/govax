@@ -9246,10 +9246,10 @@ $ SHOW PROCESS/QUOTAS
 Process Quotas:
  Account name: GOVAX
  CPU limit:                      Infinite  Direct I/O limit:        40
- Buffered I/O byte count quota:     32768  Buffered I/O limit:      40
+ Buffered I/O byte count quota:     32640  Buffered I/O limit:      40
  Timer queue entry quota:              40  Open file quota:        300
  Paging file quota:                 32768  Subprocess quota:         2
- Default page fault cluster:           32  AST quota:               40
+ Default page fault cluster:           32  AST quota:               39
  Enqueue quota:                       200  Shared file limit:        0
  Max detached processes:                0  Max active jobs:          0
 ```
@@ -9260,6 +9260,23 @@ following items against the quotas:
 - the ASTs that the process has requested and that are not yet delivered
 - the I/O requests of the process that are waiting to complete
 - the locks, subprocesses, open files, and timer requests of the job
+
+A process that runs DCL never has all of its quotas left, because DCL
+itself uses part of them. govax subtracts the amounts that DCL uses on
+VMS:
+
+- At a terminal, DCL uses one AST for each control key that is enabled.
+  A new session has Ctrl/Y enabled, so the AST quota is one less than
+  the `ASTLM` value of the account. After `SET CONTROL=T`, it is two
+  less.
+- In a batch job, and in a detached process that runs LOGINOUT, DCL
+  uses one AST and one timer queue entry.
+- DCL uses 128 bytes of the buffered I/O byte count quota, except while
+  the process runs a program of your own.
+
+A subprocess that the SPAWN command creates receives the AST limit, the
+buffered I/O limit, and the direct I/O limit of the process that
+creates it.
 
 The open files of a job are the following:
 
