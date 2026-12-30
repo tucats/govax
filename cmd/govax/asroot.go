@@ -29,7 +29,7 @@ var allowRoot bool
 // allowRootOption is --allow-root's entry in the grammar.
 var allowRootOption = cli.Option{
 	LongName:    "allow-root",
-	Description: "Let a multiuser system run as the host's root account, which it otherwise refuses",
+	Description: "Allow a multiuser system to run as the host root account",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		allowRoot = c.Boolean("allow-root")

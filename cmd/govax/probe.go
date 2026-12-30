@@ -53,7 +53,7 @@ var probeOptions struct {
 var probeGrammar = []cli.Option{
 	{
 		LongName:             "connection",
-		Description:          "The connection to reach VMS by: a name, looked for in the root's connections directory and govax's library, or a file",
+		Description:          "Connection to reach VMS: a name or a file",
 		ParameterDescription: "name",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -64,7 +64,7 @@ var probeGrammar = []cli.Option{
 	},
 	{
 		LongName:    "keep-connected",
-		Description: "Run every probe in one session, connecting once, their files in one exchange",
+		Description: "Run every probe in one session and one file exchange",
 		OptionType:  cli.BooleanType,
 		Action: func(*cli.Context) error {
 			probeOptions.keep = true
@@ -74,7 +74,7 @@ var probeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "case",
-		Description:          "Run only these cases of the probe's scripts: ids and ranges, such as R01,R07,P01-P03",
+		Description:          "Run only these cases, such as R01,R07,P01-P03",
 		ParameterDescription: "cases",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -85,7 +85,7 @@ var probeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "from",
-		Description:          "Run the probe's cases from this one on",
+		Description:          "Run the cases from this one on",
 		ParameterDescription: "case",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -96,7 +96,7 @@ var probeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "output",
-		Description:          "The capture, in place of the probe's CAPTURE (vax/NAME.capture), for a run of one probe",
+		Description:          "Capture file, for one probe (default vax/NAME.capture)",
 		ParameterDescription: "file",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -107,7 +107,7 @@ var probeGrammar = []cli.Option{
 	},
 	{
 		LongName:    "check",
-		Description: "Check each probe without running it: its file, its scripts, and the connection",
+		Description: "Check each probe without running it",
 		OptionType:  cli.BooleanType,
 		Action: func(*cli.Context) error {
 			probeOptions.check = true
@@ -117,7 +117,7 @@ var probeGrammar = []cli.Option{
 	},
 	{
 		LongName:    "expand",
-		Description: "With --check, show every statement each probe's run can type",
+		Description: "With --check, show every statement that a run can type",
 		OptionType:  cli.BooleanType,
 		Action: func(*cli.Context) error {
 			probeOptions.expand = true

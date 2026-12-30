@@ -60,7 +60,7 @@ var tapeOpts tapeOptions
 var tapeGrammar = []cli.Option{
 	{
 		LongName:             "list",
-		Description:          "List what is on tape images: records, tape marks, and where the data ends",
+		Description:          "List the records and tape marks of tape images",
 		OptionType:           cli.Subcommand,
 		Action:               tapeListCmd,
 		ParametersExpected:   -99,
@@ -68,7 +68,7 @@ var tapeGrammar = []cli.Option{
 		Value: []cli.Option{
 			{
 				LongName:    "all",
-				Description: "List every object, not runs of records of the same size",
+				Description: "List every object, not runs of same-size records",
 				OptionType:  cli.BooleanType,
 				Action: func(c *cli.Context) error {
 					tapeOpts.all = true
@@ -80,7 +80,7 @@ var tapeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "check",
-		Description:          "Check that tape images are well-formed (exit status 1 if one isn't)",
+		Description:          "Check that tape images are well formed (exit status 1 if not)",
 		OptionType:           cli.Subcommand,
 		Action:               tapeCheckCmd,
 		ParametersExpected:   -99,
@@ -96,7 +96,7 @@ var tapeGrammar = []cli.Option{
 		Value: []cli.Option{
 			{
 				LongName:    "replace",
-				Description: "Replace a file that exists with a blank tape",
+				Description: "Replace an existing file with a blank tape",
 				OptionType:  cli.BooleanType,
 				Action: func(c *cli.Context) error {
 					tapeOpts.replace = true
@@ -108,7 +108,7 @@ var tapeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "files",
-		Description:          "List the files on labeled tapes, as DIRECTORY lists them",
+		Description:          "List the files on labeled tapes, as DIRECTORY does",
 		OptionType:           cli.Subcommand,
 		Action:               tapeFilesCmd,
 		ParametersExpected:   -99,
@@ -116,7 +116,7 @@ var tapeGrammar = []cli.Option{
 		Value: []cli.Option{
 			{
 				LongName:    "full",
-				Description: "List each file's attributes, as DIRECTORY/FULL does",
+				Description: "List the attributes of each file (DIRECTORY/FULL)",
 				OptionType:  cli.BooleanType,
 				Action: func(c *cli.Context) error {
 					tapeOpts.full = true
@@ -128,7 +128,7 @@ var tapeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "extract",
-		Description:          "Copy the files on a labeled tape to a host directory (the current one by default)",
+		Description:          "Copy files from a labeled tape to the host",
 		OptionType:           cli.Subcommand,
 		Action:               tapeExtractCmd,
 		ParametersExpected:   -2,
@@ -136,7 +136,7 @@ var tapeGrammar = []cli.Option{
 		Value: []cli.Option{
 			{
 				LongName:             "select",
-				Description:          "Copy only the files that match a name, such as *.TXT",
+				Description:          "Copy only files that match, such as *.TXT",
 				ParameterDescription: "name",
 				OptionType:           cli.StringType,
 				Action: func(c *cli.Context) error {
@@ -149,7 +149,7 @@ var tapeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "build",
-		Description:          "Create a labeled tape and copy host files to it",
+		Description:          "Create a labeled tape from host files",
 		OptionType:           cli.Subcommand,
 		Action:               tapeBuildCmd,
 		ParametersExpected:   -99,
@@ -158,7 +158,7 @@ var tapeGrammar = []cli.Option{
 			tapeBinaryOption,
 			{
 				LongName:    "replace",
-				Description: "Replace a file that exists with the new tape",
+				Description: "Replace an existing file",
 				OptionType:  cli.BooleanType,
 				Action: func(c *cli.Context) error {
 					tapeOpts.replace = true
@@ -179,7 +179,7 @@ var tapeGrammar = []cli.Option{
 	},
 	{
 		LongName:             "trim",
-		Description:          "Remove the stale bytes after the end of a tape image's data",
+		Description:          "Remove stale bytes after the end of the data",
 		OptionType:           cli.Subcommand,
 		Action:               tapeTrimCmd,
 		ParametersExpected:   -99,
@@ -190,7 +190,7 @@ var tapeGrammar = []cli.Option{
 // tapeBinaryOption is build's and add's --binary.
 var tapeBinaryOption = cli.Option{
 	LongName:    "binary",
-	Description: "Copy host files as 512-byte fixed-length records, not lines of text",
+	Description: "Copy as 512-byte records, not text",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		tapeOpts.binary = true

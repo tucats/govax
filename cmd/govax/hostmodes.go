@@ -71,7 +71,7 @@ var repairPermissions bool
 // repairPermissionsOption is --repair-permissions's entry in the grammar.
 var repairPermissionsOption = cli.Option{
 	LongName:    "repair-permissions",
-	Description: "In a multiuser system, make every host file it uses owner-only at its start, those outside its root too",
+	Description: "In a multiuser system, make its host files owner-only",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		repairPermissions = c.Boolean("repair-permissions")

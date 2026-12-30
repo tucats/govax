@@ -72,7 +72,7 @@ type caseChoice struct {
 var (
 	scriptCaseOption = cli.Option{
 		LongName:             "script-case",
-		Description:          "Run only these cases of --script's script: ids and ranges, such as R01,R07,P01-P03",
+		Description:          "With --script, run only these cases, such as R01,P01-P03",
 		ParameterDescription: "cases",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -83,7 +83,7 @@ var (
 	}
 	scriptFromOption = cli.Option{
 		LongName:             "script-from",
-		Description:          "Run --script's script from this case on",
+		Description:          "With --script, start at this case",
 		ParameterDescription: "case",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -94,7 +94,7 @@ var (
 	}
 	scriptRerunOption = cli.Option{
 		LongName:             "script-rerun",
-		Description:          "Run the cases of --script's script that this earlier capture doesn't record as passed",
+		Description:          "With --script, run the cases not passed in this capture",
 		ParameterDescription: "capture",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -146,7 +146,7 @@ func (ch caseChoice) choose(name string, sc *termscript.Script) error {
 // scriptOption is --script's entry in the grammar.
 var scriptOption = cli.Option{
 	LongName:             "script",
-	Description:          "Run a terminal script at the console, writing everything it is sent to a capture",
+	Description:          "Run a terminal script at the console, capturing the output",
 	ParameterDescription: "file",
 	OptionType:           cli.StringType,
 	Action: func(c *cli.Context) error {
@@ -159,7 +159,7 @@ var scriptOption = cli.Option{
 // scriptOutputOption is --script-output's entry in the grammar.
 var scriptOutputOption = cli.Option{
 	LongName:             "script-output",
-	Description:          "The capture of --script (default the script's name with the type .out)",
+	Description:          "Capture file for --script (default: the script, type .out)",
 	ParameterDescription: "file",
 	OptionType:           cli.StringType,
 	Action: func(c *cli.Context) error {
