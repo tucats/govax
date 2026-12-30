@@ -1,0 +1,731 @@
+# Phase 214 — The Message utility, message sections, and SET MESSAGE
+
+**Status:** planned 2026-12-30, at the author's request. The survey of
+the documents and of govax is done (below). Nothing is built. The
+author added FTNRTL and PLIGRTL to the phase the same day, while the
+plan was being written ("The author's request"). The plan waits for the author's answers to "Questions for the author's review"
+and for the first probe run at the simh VAX (subtask 1).
+
+## Goal
+
+A library or a program on govax defines its own messages the way a VMS
+program does: in a message source file, compiled by the MESSAGE command,
+linked into the image. The message services find the text there.
+
+1. **The MESSAGE command.** `MESSAGE file` compiles a message source
+   file (`.MSG`) into an object module, as the VMS Message utility does:
+   the same source language, the same qualifiers, the same global
+   symbols.
+2. **Message sections in images.** LINK puts the compiled messages in
+   the image. When the image is activated, `$GETMSG` searches its
+   message sections first, and the sections of each shareable image
+   that it is linked with.
+3. **SET MESSAGE.** `SET MESSAGE file` gives the process a message file
+   of its own, which is searched second. `SET MESSAGE/NOFACILITY` and
+   the other three qualifiers choose the fields of a message that the
+   process displays.
+4. **The search order of VMS.** `$GETMSG`, `$PUTMSG`, `LIB$SIGNAL`,
+   `F$MESSAGE`, and DCL at the end of an image all find a message in
+   the same three places, in the VMS order: the image, the process
+   message file, the system message file.
+5. **Compatible files.** A message source file that govax compiles
+   also compiles on VMS, with the same condition values. An image that
+   VMS linked with a message section shows its messages on govax.
+
+### The milestone
+
+The messages of JSONRTL and HFSRTL are written as message source files.
+`go generate` compiles them with the new utility and links them into
+`JSONRTL.EXE` and `HFSRTL.EXE`. The hand-written tables
+`vmsdef.jsonMessages` and `vmsdef.hfsMessages` are removed.
+
+- A program that is linked with either library shows the library's
+  messages through `$PUTMSG` and `LIB$SIGNAL`, with nothing but the
+  link to make that happen.
+- DCL shows the message of a status that such an image exits with.
+- `SET MESSAGE SYS$MESSAGE:JSONMSG` makes the JSON messages available
+  to `F$MESSAGE` and to DCL when no image that holds them is running.
+- The sources ship with the libraries, and the build procedures run
+  MESSAGE. The JSON sources still build on the simh VAX, now with the
+  VMS Message utility compiling the same `.MSG` file.
+
+### The FORTRAN and PL/I libraries
+
+After the milestone, and part of the phase: the run-time messages of
+FTNRTL (the FOR facility, 72 messages) and of PLIGRTL (the PLI
+facility, 129 messages) are written as message source files, compiled
+by the same utility, and linked into `FTNRTL.EXE` and `PLIGRTL.EXE`.
+The tables `vmsdef.forMessages` and `vmsdef.pliMessages` are removed.
+Wherever one of the two libraries produces a message's text by any
+other means, it is changed to use the message services, where that is
+possible.
+
+## Non-goals
+
+- **The system message file as a file.** The texts of the system
+  facilities (SYSTEM, RMS, CLI, LIB, and the rest) stay in `vmsdef`,
+  which stands for `SYS$MESSAGE:SYSMSG.EXE`. Nothing in this phase
+  builds a SYSMSG.EXE.
+- **The messages of the Go utilities.** BACKUP, MOUNT, ANALYZE, and the
+  other commands that Go code runs keep their texts in `vmsdef`. On VMS
+  each has a message section in its image or a file in SYS$MESSAGE.
+  Moving them is possible once this phase is done, and is not part of
+  it.
+- **The compilers' own messages.** The FORTRAN and PLI commands are Go
+  commands, and their diagnostics (the FORT and PLIG facilities) stay
+  where they are, as the other Go utilities' do. The libraries that
+  compiled programs run with are in the phase.
+- **Message languages.** VMS has a default message language for a
+  process (`CTL$GB_DEFLANG` in the Internals book). The 1993 manual
+  gives the Message utility no qualifier for it. govax has one
+  language.
+- **Help Message** (`HELP/MESSAGE`, the MSGHLP database).
+
+## The author's request (2026-12-30)
+
+In short: the JSON library showed that govax needs a proper VMS-style
+message facility, so that a library can add its own messages to the
+ones that a program can expect. Today govax "cheats" by pulling such
+messages into its internal tables. A user who creates a new shareable
+library should be able to include messages in it. The author has
+little experience with how this works on VMS, and asked for a phase
+that surveys it, finds what documentation is needed, probes the simh
+VAX, and then provides a mechanism that suits govax. The milestone is
+the one above: JSONRTL's and HFSRTL's messages as VMS message files,
+compiled with the new MESSAGE utility, available by linking the
+libraries, shown by `$PUTMSG` and `LIB$SIGNAL` as VMS shows them, with
+SET MESSAGE for DCL's reporting of image completion.
+
+**Added the same day**, while the plan was being written: "PL/I and
+FORTRAN runtime library messages should be constructed using the new
+MESSAGE compiler and integrated into the RTL files so message output
+from them is generated via the VMS message mechanisms where possible."
+The first draft of this plan had those two libraries as a follow-up.
+They are now in the goal, in Decision 19, and in subtask 10.
+
+## Survey (2026-12-30)
+
+### S.1 How messages work on VMS
+
+A condition value is a longword: a severity in bits 0 to 2, a message
+number in bits 3 to 15, a facility number in bits 16 to 27, and control
+bits above. Bit 15 marks a message that belongs to its facility, and
+bit 27 a facility that is not DIGITAL's. A message is the text that
+goes with a value, shown as `%FACILITY-S-IDENT, text`.
+
+VMS keeps messages in three places, and `$GETMSG` searches them in this
+order (the System Services manual; section 30.2.1 of *VAX/VMS Internals
+and Data Structures*; the DCL Dictionary under SET MESSAGE):
+
+1. **The message sections of the running image.** A program's messages
+   are compiled into an object module and linked into the image, or
+   into a shareable image that the program is linked with. The image
+   activator makes each message section known to `$GETMSG` when it
+   activates the image, and image rundown forgets them.
+2. **The process message file.** `SET MESSAGE file` maps a message file
+   into the process, where it stays until `SET MESSAGE/DELETE` or
+   another SET MESSAGE with a file. A process has at most one: a new
+   file replaces the old one.
+3. **The system message file**, `SYS$MESSAGE:SYSMSG.EXE`, mapped into
+   system space when the system starts.
+
+If no place has the message, `$GETMSG` returns `SS$_MSGNOTFND` and a
+stand-in text.
+
+The consequence that matters most to a user: a program's own messages
+are found **while the program runs**. After it exits, its sections are
+gone. `F$MESSAGE` of its exit status then finds nothing, unless SET
+MESSAGE has named a file that holds the message. That is what SET
+MESSAGE's file parameter is for.
+
+**Making the messages** (the 1993 *Command Definition, Librarian, and
+Message Utilities Manual*, part 3):
+
+```
+$ MESSAGE TESTMSG              ! TESTMSG.MSG to TESTMSG.OBJ
+$ LINK TEST+TESTMSG            ! the messages are in TEST.EXE
+```
+
+The object module holds the message data and a global symbol for each
+message, whose value is the condition value. A program names the symbol
+(`EXTERNAL MSG_SYNTAX`) and LINK resolves it.
+
+**A message file** for SET MESSAGE is the same object module linked
+alone as a shareable image. The manual calls it a nonexecutable message
+file:
+
+```
+$ MESSAGE/NOSYMBOLS COBOLMSG
+$ LINK/SHAREABLE=SYS$MESSAGE:COBOLMF COBOLMSG.OBJ
+```
+
+**A message pointer** lets an image name a message file in place of
+holding the text. `MESSAGE/FILE_NAME=COBOLMF` writes an object module
+that has the symbols and the file's name and no text. `$GETMSG` maps
+the named file from SYS$MESSAGE the first time that it needs a message
+from it (section 30.2.1.3 of the Internals book). The texts can then
+change without a relink.
+
+### S.2 The message source language
+
+The 1993 manual defines it completely. The statements:
+
+| Statement | What it does |
+|---|---|
+| `.TITLE modname [title]` | The object module's name, and the listing's title |
+| `.IDENT string` | The object module's identification |
+| `.FACILITY name,number [/PREFIX=p] [/SHARED] [/SYSTEM]` | Starts a facility. The name has up to 9 characters. The number is 1 to 2047. |
+| `.SEVERITY level` | The severity of the definitions that follow: SUCCESS, INFORMATIONAL, WARNING, ERROR, SEVERE, or FATAL |
+| `.BASE number` | The message number of the next definition. Numbers start at 1 and may not exceed 4095. |
+| `name <text> [/FAO_COUNT=n] [/IDENTIFICATION=id] [/USER_VALUE=n] [/severity]` | A message definition. The text is delimited by angle brackets or quotation marks, has up to 255 bytes, and stays on one line. |
+| `.LITERAL symbol[=value],...` | Global symbols with values from expressions |
+| `.PAGE` | A page break in the listing |
+| `.END` | Ends the facility's messages |
+
+- The message symbol is the prefix followed by the definition's name.
+  The default prefix is the facility name and an underscore, or the
+  facility name and `$_` with `/SYSTEM`. The prefix and the name
+  together have at most 31 characters.
+- Without `/SYSTEM`, the utility sets the customer bit (bit 27) in each
+  value. Without `/SHARED`, it sets the facility-specific bit (bit 15).
+  Both qualifiers are "reserved for use by Digital".
+- `.FACILITY` also defines `name$_FACILITY`, the facility number.
+- Expressions have the radix operators `^X`, `^O`, and `^D`, symbols,
+  `+ - * /`, the shift operator `@`, and parentheses.
+- A comment starts with an exclamation point. A statement other than
+  `.TITLE` and a message's text may continue on the next line after a
+  hyphen.
+- `/USER_VALUE` is a number from 0 to 255 that `$GETMSG` returns in the
+  third byte of its `outadr` argument. govax's `$GETMSG` stores 0
+  there today, because no message that it has defines one.
+
+The command's qualifiers are `/FILE_NAME=file`, `/LIST[=file]`,
+`/OBJECT[=file]`, `/[NO]SYMBOLS`, and `/[NO]TEXT`. Several input files
+separated by commas or plus signs are compiled as one. The default file
+type is `.MSG`.
+
+**The milestone's two files fit the language as it stands.** The JSON
+facility is `0xFF9`, which is 2041 with the customer bit: `.FACILITY
+JSON,2041 /PREFIX=JSON$_`. HFS is `0xFFE`, which is 2046. Each message
+keeps the value that it has today, so no program, definition library,
+or document changes.
+
+### S.3 The documents: what is on hand, and what is missing
+
+On hand, and enough for everything that a user sees:
+
+| Document | What it settles |
+|---|---|
+| *OpenVMS Command Definition, Librarian, and Message Utilities Manual* (AA-PV6DA-TK, May 1993), part 3 | The source language, the command and its qualifiers, pointer files, the worked examples |
+| *OpenVMS DCL Dictionary* 7.3-1, SET MESSAGE | The command, its five qualifiers, the search order, "the old file is removed and the new file is added" |
+| VSI system services text, `$GETMSG` and `$PUTMSG` | The search order, `outadr`'s four bytes, the stand-in text |
+| *VAX/VMS Internals and Data Structures*, sections 9.4, 21.1, 21.3, 30.2, and appendix B.1.29 | How the activator registers message sections, how SET MESSAGE maps a file, how `$GETMSG` searches a section, the privileged library vector's layout |
+| VSI *Linker Utility Manual* | The VEC program section attribute; `ISD$M_VECTOR`, "a vectored section, either a message section or a privileged library vector"; LINK sets PROTECT with it |
+
+Missing, and no manual that the project may use has it, as far as this
+survey found:
+
+- **The layout of a message section**: the bytes of the vector, the
+  index, the facility names, and the message records. The Internals
+  book says only that the section has an index that `$GETMSG` searches
+  with a binary search, and that an indirect section holds a file
+  specification where the text would be.
+- **What the object module looks like**: the program sections that the
+  utility writes, their names and attributes, and how the symbols are
+  defined.
+- **The listing's format**, and the utility's own diagnostics.
+
+These come from the probe (S.5). No VMS source and no definition
+library is needed for them, and none is to be opened.
+
+Worth finding, not required: the *OpenVMS Programming Concepts Manual*
+(its condition-handling chapter has a section on the Message utility
+and on signaling with one's own messages), and an older *VAX/VMS
+Message Utility Reference Manual*, if the author has one, for anything
+that the 1993 edition dropped.
+
+One caution about the Internals book. Its text describes "VAX/VMS
+Version 3.0" mechanisms in section 30.2, and VMS 7.1 may differ in
+detail (the count of 41 sections, the P1 vector's form). govax copies
+none of those details blindly: what a program can see is probed.
+
+### S.4 What govax has today
+
+**The lookup.** Every message text is in a Go map in `internal/vmsdef`.
+`vmsdef.LookupMessage` tries eighteen maps in turn: the generated
+system file, the utilities' tables, and govax's own facilities, the
+last two of which are `hfsMessages` and `jsonMessages`. There is no
+other place.
+
+| Who asks | Through |
+|---|---|
+| `$GETMSG`, `$PUTMSG`, and everything above them (`LIB$SIGNAL`'s last-chance output, `LIB$SYS_GETMSG`, traceback, the debugger) | `corevms/message.go`'s `messageFor`, three callers |
+| `F$MESSAGE`, and DCL's text for a status | `dclshell/dclstatus.go`'s `messageParts` and `statusText` (the latter through `Environment.StatusText` when a process has one) |
+| Go commands, for their own messages | `vmsdef.LookupMessage` and `vmsdef.FormatMessage` directly (BACKUP, SYSMAN, AUTHORIZE, RMS's cause lines, `hfs.Error`) |
+
+So the service path has one function to change. The Go commands are a
+separate matter (S.6).
+
+**The message flags.** `$GETMSG` and `$PUTMSG` honor the four flag bits
+that a caller passes. A caller that passes none gets all four, always.
+There is no process default: `F$ENVIRONMENT("MESSAGE")` returns the
+constant `/FACILITY/SEVERITY/IDENTIFICATION/TEXT`, `JPI$_MSGMASK` is
+defined and unanswered, and `SET MESSAGE` is not in the grammar (it is
+`%DCL-W-IVKEYW`).
+
+**LINK.** The VEC program section attribute is read, sorted last among
+a cluster's sections, and marks its image section protected
+(`link/pass2.go`, held to `testdata/link82`'s C29). LINK does not set
+`ISD$V_VECTOR` (bit 17) in the image section descriptor. ANALYZE/IMAGE
+already names that bit when it prints a descriptor.
+
+**The image activator** (`machine/image.go`) reads each image section
+descriptor of the main image and of every shareable image, and keeps an
+image control block for each. It keeps no notion of a vectored section.
+The control blocks are dropped at image rundown, which is where a list
+of message sections belongs.
+
+**Building the libraries.** `rtlbuild.Build` assembles the MACRO
+modules that an options file names and links them. JSONRTL is built by
+`internal/jsonrtl/mkjsonrtl`, and HFSRTL with the other shim images by
+`internal/rtlimage`. A message module would be one more object module
+in each link, from a compiler that Go code can call at `go generate`
+time.
+
+**The FORTRAN and PL/I libraries.** FTNRTL signals the `FOR$_`
+conditions and PLIGRTL the `PLI$_` conditions. Both are VAX code, and
+both already report through `LIB$SIGNAL` and `$PUTMSG`
+(`plirtl_condition.mar` builds message vectors itself). Their texts
+are `vmsdef.forMessages` (72, VMS 7.1's texts as its `$GETMSG`
+returned them, `testdata/for80`) and `vmsdef.pliMessages` (129, the
+numbers and FAO counts from `testdata/pli127`, most texts govax's
+own). So the text is the only thing that moves: once `$GETMSG`
+searches the libraries' sections, the libraries need no change to show
+a message. FOR is facility 24 and PLI is facility 30, DIGITAL's
+numbers, with the customer bit clear. Their source files therefore
+need `.FACILITY`'s `/SYSTEM` qualifier.
+
+**Definitions.** The `JSON$_` and `HFS$_` values are constants in
+`vmsdef` (`jsondefs.go`, `hfsdefs.go`). From them come `$JSONDEF` and
+`$HFSDEF` in the system macro library, FORSYSDEF, and PLIGSYSDEF. VMS
+has both forms too (`$LIBDEF` and the symbols of a message module), so
+both stay. They must not be able to disagree.
+
+**The system volume** has no `SYS$MESSAGE` and no `[SYSTEM.SYSMSG]`
+directory.
+
+**DEVIATIONS.md** lists the gap in two entries: Phase 26's
+"`$GETMSG`/`$PUTMSG` simplifications" and Phase 174's note that
+`R08.COM`'s `SET MESSAGE/NOFACILITY` is refused. Phase 213's doc names
+"a message file" as a non-goal for the same reason.
+
+### S.5 What the probe must settle
+
+The documents leave these open. Each is a case, or a group of cases,
+for the simh VAX. The probes use only message files of govax's own
+writing, compiled and linked by the VMS tools.
+
+**The files that the utility and LINK make** (probe `msg214`):
+
+- The object module from a small source: ANALYZE/OBJECT, and the file
+  itself brought back. Its program sections, their attributes, the
+  symbols, and the identification.
+- The image from `LINK main+msg`, and the message file from
+  `LINK/SHAREABLE msg`: the full map, ANALYZE/IMAGE (which flags the
+  section has), and the files brought back. The layout of the section
+  is read from these files and from DUMP.
+- The same for `/NOSYMBOLS`, `/NOTEXT`, and `/FILE_NAME`.
+- A source that uses every statement and qualifier of S.2, with a
+  listing: the values of the symbols, `name$_FACILITY`, `.LITERAL`
+  with each operator, `.BASE`, `/IDENTIFICATION`, `/USER_VALUE`, two
+  facilities in one file, `/SYSTEM` and `/SHARED`.
+- Sources with errors, one to a case: the utility's diagnostics, its
+  exit status, and whether an object module is written. The limits: a
+  facility name of 10 characters, a number of 0 and of 2048, a message
+  number over 4095, a text of 256 bytes, a symbol of 32 characters, a
+  message with no severity, a duplicate name.
+
+**The services and DCL** (probe `msg214b`, a program in MACRO-32 that
+is a foreign command, as the recent probes are):
+
+- `$GETMSG` for a message of the image, with each combination of
+  flags, and what `outadr` receives.
+- `$PUTMSG` and `LIB$SIGNAL` with FAO arguments, and a message with
+  none.
+- The image exits with one of its own conditions. What DCL shows then,
+  and what `F$MESSAGE($STATUS)` shows afterwards. This settles whether
+  DCL shows the exit status while the image's sections are still
+  known.
+- A shareable image that holds the messages, and a main program linked
+  with it that holds none.
+- The same value defined in two places with different texts: two
+  modules of one image, the image and the process file, the process
+  file and the system file. Which one wins.
+- `SET MESSAGE file`: a file that is not there, a file that is not an
+  image, an image with no message section, an executable image that
+  has one. A second file. `/DELETE`, and `/DELETE` with none in
+  effect.
+- The four field qualifiers: on DCL's own messages, on a utility's, on
+  `$PUTMSG` with no flags, on `F$MESSAGE`, on an image's exit. All of
+  facility, severity, and identification suppressed (the manual says
+  that `$PUTMSG` then capitalizes the text). `/NOTEXT` alone.
+  `F$ENVIRONMENT("MESSAGE")` and `F$GETJPI("","MSGMASK")` after each.
+- What a subprocess inherits from SPAWN: the flags, the file, both,
+  or neither.
+- A value whose facility a section names and whose message number it
+  lacks: which facility name the stand-in text shows.
+- Where VMS keeps the messages of its own run-time libraries.
+  `F$MESSAGE` of a FOR, PLI, MTH, OTS, STR, and LIB value at DCL with
+  no image running, and `$GETMSG` of the same values from a program
+  that is linked with FORRTL and from one that is not. This says
+  whether a FORTRAN program's exit status still has its text once the
+  program is gone, which govax then copies (Decision 19).
+
+**Pointer files** (the same probe or a third, `msg214c`): an image with
+a pointer to a file in SYS$MESSAGE and to one elsewhere, the target
+missing, the target replaced between two runs.
+
+A second round is likely, as it was for most phases: the first shows
+the format, and questions come from reading it.
+
+### S.6 What makes this harder on govax than on VMS
+
+**Go commands are not images.** On VMS, TYPE is an image, and its
+messages come through `$PUTMSG` from its own sections. On govax many
+commands are Go code that formats a line and writes it. About 130
+places write a `%FAC-S-IDENT` line directly (73 in `dclcmd`), besides
+the failures that travel as `vmserrors` values and are shown by DCL.
+Two things follow.
+
+- *The field qualifiers.* The DCL Dictionary's own example is TYPE's
+  message under `SET MESSAGE/NOIDENTIFICATION`. For govax to match, a
+  Go command's message must pass through the process's flags. The
+  failures that DCL shows have one place where that can happen. The
+  lines that commands print themselves do not, yet.
+- *The HFS messages.* Go code reports `HFS$_ISDIR` (the Go TYPE's
+  fallback, `hfs.Error`). When the table leaves `vmsdef`, that code
+  still needs the text. It stands for an image that would be linked
+  with HFSRTL.
+
+PLAN.md's candidate phase "Go commands on an image's footing" is the
+full answer to both. This phase needs a smaller one (Decisions 9 and
+12).
+
+**A service is Go inside one instruction.** VMS's `$GETMSG` walks a
+vector in P1 and searches sections in the process's memory. govax's
+rule (CLAUDE.md, the machine) is that a service does not follow lists
+in a program's memory without bounds, and does not need to touch
+pages that may fault. A message section is read-only data that is
+known completely when the image is activated, so it can be read once,
+then.
+
+**Files that anyone can supply.** A message section arrives in an
+image, or in the file that SET MESSAGE names, and Go code parses it.
+That is the subject of SECURITY.md's Survey 2: every size, count, and
+offset is checked, and the parser is fuzzed.
+
+## Proposed decisions
+
+### The utility
+
+1. **MESSAGE is a Go command**, as MACRO, LINK, and LIBRARY are: a
+   method of `dclcmd.Context`, a verb in CONSOLE.DCL, and `govax
+   message` on the host's command line. It is not an image.
+2. **A package of its own, `internal/message`**, plain Go that knows
+   nothing of the machine, DCL, or RMS: the source language (parser,
+   expressions, diagnostics), the compiled messages, the object module
+   writer, and the listing. `go generate` calls it for the four libraries'
+   message files, and `dclcmd` calls it for the command.
+3. **The source language is the 1993 manual's, whole**: every statement
+   and qualifier of S.2, with the limits that the manual gives and the
+   diagnostics that the probe shows. Where neither settles a rule,
+   govax chooses and the phase doc logs it as unconfirmed.
+4. **The object module is ordinary object language** that govax's LINK
+   reads with no special case: the program sections that the VMS
+   utility writes, by the same names and attributes, with the same
+   global symbols. A module that VMS compiled links on govax. A module
+   that govax compiled is sent to the VAX in a later probe round and
+   linked there.
+
+### The format
+
+5. **A message section is byte for byte what VMS makes of the same
+   source**, so that a VMS image's messages show on govax and a govax
+   message file works under SET MESSAGE on VMS. The layout is written
+   down in `docs/planning/MESSAGE-FORMAT.md`, a clean-room
+   specification as TAPE-FORMAT.md is, from the probe's files and
+   nothing else.
+6. **One reader and one writer, `internal/message/section`**, a leaf:
+   bytes to a table of messages and back. Every size and offset is
+   checked against the section's length. It is fuzzed, and its tests
+   are the probe's sections.
+
+### LINK and the activator
+
+7. **LINK marks a vectored section** (`ISD$V_VECTOR`) where VMS's LINK
+   does, which the probe's ANALYZE/IMAGE shows. A message object
+   linked alone with `/SHAREABLE` gives a message file. Nothing else
+   in LINK is expected to change.
+8. **The activator reads message sections once, when it activates an
+   image**, from the image's bytes, into a list that the image's
+   control block holds: the main image's, then each shareable image's,
+   in activation order, and those of an image that
+   `LIB$FIND_IMAGE_SYMBOL` activates later. Image rundown drops the
+   list with the control blocks. The section is mapped as any image
+   section is, so a program that looks at its own address space sees
+   it, but `$GETMSG` reads the list, not the memory.
+
+   govax builds no vector of JSB instructions in P1. A program that
+   reads `CTL$GL_GETMSG` finds nothing there. This is a difference from
+   VMS that no documented interface shows, and DEVIATIONS.md gets it.
+
+### The lookup
+
+9. **One function finds a message for a process**, in
+   `corevms/message.go`: the image's sections, the process message
+   file, the system tables of `vmsdef`. `messageFor` calls it, and so
+   does DCL (`messageParts`, through the process's environment), so
+   `$GETMSG`, `$PUTMSG`, `LIB$SIGNAL`, traceback, the debugger,
+   `F$MESSAGE`, and DCL's report of an image's end agree.
+
+   A Go command that reports a condition of a library that it stands
+   linked with (HFS, for TYPE's fallback and `hfs.Error`) finds the
+   text in the compiled section of that library, which is embedded in
+   govax with the library's image. No hand-written table is left.
+10. **`$GETMSG` returns the user value** in `outadr`, from the message
+    that it found.
+11. **Pointer files are in the phase**, after the milestone: `MESSAGE
+    /FILE_NAME`, the indirect section, and `$GETMSG` opening the named
+    file the first time that a message needs it. The file is opened
+    with the process's own access and never with an installed image's
+    privileges. The second half of that sentence is govax's choice,
+    and is unconfirmed until a probe or a manual says what VMS does.
+
+### SET MESSAGE
+
+12. **The message flags are the process's**, kept in `corevms` beside
+    its other process-permanent state: SET MESSAGE's four qualifiers
+    change them, `$PUTMSG` and `$GETMSG` use them when a caller passes
+    no flags, `$GETJPI`'s `JPI$_MSGMASK` and `F$ENVIRONMENT("MESSAGE")`
+    report them. Whether SPAWN copies them is what the probe shows.
+
+    For Go commands: the failures that DCL shows pass through one
+    formatter, which applies the flags. The lines that a Go command
+    writes itself are taken through the same formatter where one
+    change does many (`Context`'s message helpers), and the remainder
+    is listed in DEVIATIONS.md under "Go commands on an image's
+    footing". The subtask counts both before it starts.
+13. **The process message file is parsed, not mapped.** SET MESSAGE
+    opens the file through RMS with the process's access, checks that
+    it is an image with a message section, reads the section with
+    Decision 6's reader, and keeps the table with the process. A new
+    file replaces it, and `/DELETE` removes it. Nothing is added to
+    P1, and `CTL$GL_PPMSG` stays zero. The difference goes in
+    DEVIATIONS.md with Decision 8's.
+14. **`SYS$MESSAGE` exists**: `[SYSTEM.SYSMSG]` on the system volume,
+    the logical name defined at startup, the default place of a
+    pointer's file as the manual says.
+
+### The milestone's libraries
+
+15. **`JSONMSG.MSG` and `HFSMSG.MSG` are the definitions.** Each is
+    compiled by `go generate`, and its object module is linked into
+    its library after the library's other sections, so that no offset
+    in a transfer vector moves and GSMATCH stays as it is. Each is
+    also linked alone as `SYS$MESSAGE:JSONMSG.EXE` and `HFSMSG.EXE`,
+    for SET MESSAGE.
+16. **The constants in `vmsdef` stay, held to the source.** A test
+    compiles each `.MSG` file and compares every symbol's value with
+    the `vmsdef` constant of the same name, and the reverse. `$JSONDEF`
+    and `$HFSDEF` are generated from the constants as they are now.
+17. **The sources ship and build.** `JSONMSG.MSG` joins the JSON
+    sources in `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`, and
+    BUILDJSONRTL.COM runs MESSAGE. `HFSMSG.MSG` joins HFSRTL's sources
+    in SYS$SOURCES. The JSON sample programs gain a path that signals
+    a JSON condition, so that a reader sees the message appear.
+18. **After an image ends, its messages are gone, as on VMS.** A JSON
+    status in `$STATUS` shows as `%NONAME-E-NOMSG` to `F$MESSAGE`
+    unless SET MESSAGE has named `JSONMSG`. Today govax shows the text
+    always. This is the one behavior that a user loses, and it is what
+    the request asks for. If the probe shows that VMS does otherwise,
+    govax does what VMS does.
+
+### The FORTRAN and PL/I libraries
+
+19. **`FTNMSG.MSG` and `PLIGMSG.MSG`, on the footing of Decisions 15 to
+    17.** Each is compiled by `go generate` and linked into its
+    library with the transfer vector and GSMATCH unchanged. Each
+    facility directive has `/SYSTEM`, because FOR (24) and PLI (30)
+    are DIGITAL's numbers. The values, identifications, FAO counts,
+    and texts are today's, and the tests that hold the tables to the
+    probes (`testdata/for80`, `testdata/pli127`, `testdata/pli137`)
+    hold the compiled files in their place. The sources ship in
+    SYS$SOURCES with the libraries' other sources, and the BUILD
+    procedures run MESSAGE.
+
+    The subtask first lists every place where either library, or Go
+    code on its behalf, writes a message's text without the message
+    services, and moves each one that can move. What cannot move is
+    logged with its reason.
+
+    Whether a FOR or PLI value has its text when no image is running
+    follows the probe (S.5). If VMS finds it then, govax's system
+    tables keep those facilities too, built from the same compiled
+    file, so that there is still one definition.
+
+### Security
+
+20. **A review subtask, with SECURITY.md updated.** What it covers: the
+    section reader against hostile bytes; SET MESSAGE's file under the
+    access checks and the host lock; a pointer's file (Decision 11);
+    and the limits of what a message file can do. By design it can
+    replace the text of any message for its own process, system
+    messages included. It reaches no other process, and it cannot
+    change a condition's value or severity.
+
+## Testing
+
+- **The probes' oracles.** Each probe has a multitest oracle
+  (`TestMsg214Oracle`, `TestMsg214bOracle`) that runs the same script
+  at govax and lists its known differences, failing when one comes to
+  match. The oracles run with VMS's own images of the probe programs
+  too, which holds Decision 5 from the VMS side.
+- **Byte comparisons.** For each source of the probe, govax's section
+  equals the section in VMS's image. Object modules are compared by
+  what they define and hold, not byte for byte, unless the probe shows
+  that byte equality is within reach.
+- **A random test**, `TestMessageRandom214`: message sources generated
+  at random within the language's limits, compiled, linked, and looked
+  up through `$GETMSG`, against a model that is a Go map built from the
+  same generated definitions.
+- **Fuzzing** of the section reader and of the source parser.
+- **The milestone's tests**: the JSON and HFS conditions shown by a
+  program in each of MACRO-32, FORTRAN, and PL/I through `LIB$SIGNAL`;
+  the existing oracles that show an HFS or JSON message unchanged;
+  `TestGuideExamples` for whatever JSON-LIBRARY.md gains.
+- **The author's hands-on check**, with a checklist: the JSON sources
+  built on the simh VAX with the VMS Message utility; a message file
+  that govax built used by SET MESSAGE on VMS; a message library of
+  the author's own at govax, from source to `LIB$SIGNAL`.
+
+## Subtasks
+
+The order puts the probe first, because the format decides the rest,
+and the milestone before the parts that it does not need.
+
+1. **The probes written**: `testdata/msg214` (the utility's files) and
+   `testdata/msg214b` (the services and DCL), with their sources,
+   scripts, and READMEs. *Stop: the author runs both at the simh VAX.*
+2. **The format**: `docs/planning/MESSAGE-FORMAT.md` from the probe's
+   files; `internal/message/section`, held to VMS's sections and
+   fuzzed.
+3. **The source language**: `internal/message`'s parser, expressions,
+   and diagnostics, held to the probe's symbol values and messages.
+4. **The object module and the command**: the writer, `dclcmd`'s
+   MESSAGE with its qualifiers and listing, the verb in CONSOLE.DCL,
+   `govax message`, `HELP MESSAGE`.
+5. **LINK and ANALYZE**: vectored sections, a message file from
+   `LINK/SHAREABLE`, ANALYZE/IMAGE and /OBJECT of both as VMS shows
+   them.
+6. **The activator and the lookup**: the image's message list, the
+   search order in one function, `outadr`'s user value, DCL at an
+   image's end. VMS's images of the probe run at govax.
+7. **The message flags**: SET MESSAGE's four qualifiers, the process's
+   mask, `$GETJPI`, `F$ENVIRONMENT`, the formatter for Go commands,
+   SPAWN.
+8. **The process message file**: `SET MESSAGE file`, `/DELETE`,
+   `SYS$MESSAGE`.
+9. **The milestone**: the two `.MSG` files, the libraries rebuilt with
+   them, the tables removed from `vmsdef`, the built-in sections for
+   Go commands, the shipped sources and build procedures, the sample
+   programs.
+10. **FTNRTL and PLIGRTL** (Decision 19): the two `.MSG` files, the
+    libraries rebuilt, `forMessages` and `pliMessages` removed, the
+    survey of texts that the libraries write by other means.
+11. **Pointer files**: `/FILE_NAME`, the indirect section, `$GETMSG`'s
+    first use of the file. Its probe cases, and a second round at the
+    VAX if the first left questions (*a stop if so*), with govax's own
+    object module and message file sent to VMS.
+12. **The random test and the security review**, with SECURITY.md.
+13. **The documents**: USERS-GUIDE.md (MESSAGE, SET MESSAGE, and a
+    worked example from source to signal), MACRO32-MANUAL.md and the
+    FORTRAN and PL/I manuals (naming a message symbol, linking the
+    module), JSON-LIBRARY.md, VAX-VMS-INTERNALS.md (how govax finds a
+    message), `HELP SET MESSAGE`, DEVIATIONS.md (the Phase 26 and
+    Phase 174 entries closed, the new differences entered), PLAN.md,
+    CLAUDE.md. *Stop: the author's hands-on check.*
+
+## Questions for the author's review
+
+Each has a recommendation. "Yes to all" starts subtask 1.
+
+1. **Learning the format from VMS's output.** The layout of a message
+   section is in no manual on hand. The plan reads it from files that
+   the VMS Message utility and LINK make from govax's own probe
+   sources: the object module, the image, DUMP's and ANALYZE's output.
+   These are data, and no VMS code or VMS-supplied message file is
+   read. *Recommended: yes.* It is the method that gave govax the
+   object language and the image format.
+2. **No mapping in P1** (Decisions 8 and 13). govax keeps the image's
+   sections and the process file as tables in Go, and leaves
+   `CTL$GL_GETMSG` and `CTL$GL_PPMSG` alone. *Recommended: yes.* The
+   alternative, VMS's P1 vector and a merged image for SET MESSAGE,
+   costs P1 layout work and gives a user nothing that they can see.
+3. **Messages gone after the image ends** (Decision 18), for JSON and
+   HFS both. *Recommended: yes, as VMS does it*, with
+   `SYS$MESSAGE:JSONMSG.EXE` and `HFSMSG.EXE` supplied for SET
+   MESSAGE. The alternative is to leave the two libraries' texts in
+   the system tables as well, which keeps today's behavior and keeps
+   the cheat.
+4. **Pointer files in this phase** (Decision 11). *Recommended: yes*,
+   after the milestone. They are a third of the utility's manual, and
+   the reader for them is small once the section format is known.
+5. **How far the field qualifiers reach into Go commands** (Decision
+   12). *Recommended:* DCL's display of failures and the commands'
+   shared helpers in this phase, the rest listed as a difference. The
+   alternative is every one of about 130 places, which is the
+   candidate phase's work.
+6. **A look at FORRTL's header.** To learn how VMS's own FORTRAN
+   library carries its messages (a section, or a pointer to a file in
+   SYS$MESSAGE), the probe could run ANALYZE/IMAGE on
+   `SYS$SHARE:FORRTL.EXE` and keep the report of its image sections.
+   That is the structure of a VMS image, read by a VMS tool, and no
+   code. *Recommended: yes*, as Phases 175 and 193 allowed for their
+   images. Without it, the behavior cases of S.5 still say what a user
+   sees, which is all that govax must match.
+7. **The pace.** *Recommended:* subtask to subtask on main, a commit
+   each, stopping at the probe runs and at the hands-on check, as in
+   Phases 211 to 213.
+
+## Progress log
+
+### 2026-12-30
+
+Planned. The survey read part 3 of the 1993 utilities manual, the DCL
+Dictionary's SET MESSAGE, the system services text for `$GETMSG`, and
+the Internals book's sections on message files, merged activation, and
+the privileged library vector, and then govax's lookup, LINK, the
+activator, the library builds, and DCL. Findings that shaped the plan:
+
+- The 1993 manual is in the author's documents and defines the source
+  language completely. No further manual is required.
+- No document gives a message section's layout. The probe does.
+- govax's service path reaches the tables through one function, and
+  DCL through one more.
+- LINK already sorts and protects a VEC program section and lacks only
+  the descriptor's flag.
+- The milestone's facility numbers (2041 and 2046 under the customer
+  bit) are within the utility's range, so every `JSON$_` and `HFS$_`
+  value is kept.
+
+The author then added the FORTRAN and PL/I run-time libraries. Both
+already report through `LIB$SIGNAL` and `$PUTMSG`, so their texts move
+and their code stays. The plan gained Decision 19, subtask 10, and a
+probe case for where VMS keeps its own libraries' messages.
+
+## Where things stand
+
+Planned, not started. Open:
+
+- The author's answers to the seven questions.
+- Subtask 1: the two probes, and their run at the simh VAX.

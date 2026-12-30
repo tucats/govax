@@ -47,7 +47,8 @@ through a small library of `JSON$` routines.
 - **A message file.** govax has no MESSAGE utility, and its images
   carry no message sections (DEVIATIONS.md, the Phase 26 entry). The
   texts of the `JSON$_` conditions are in `internal/vmsdef`, as the
-  texts of the `HFS$_` conditions are.
+  texts of the `HFS$_` conditions are. *(Taken up as Phase 214, planned
+  2026-12-30.)*
 
 ## The author's specification (2026-12-30)
 

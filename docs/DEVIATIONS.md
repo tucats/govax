@@ -126,6 +126,8 @@ govax refuses or leaves out. Each is smaller than a phase.
 
 - SET MESSAGE, a process message file, and message sections in images:
   [Phase 26](#phase-26-getmsgputmsg-simplifications), [Phase 174](#phase-174-run-process).
+  *(Taken up as Phase 214, planned 2026-12-30:
+  `planning/PHASE-214 - message utility.md`.)*
 - The rights services that read and change holders, `$FIND_HELD`,
   `$ADD_IDENT`, and the rest, and a wildcard name in `$ASCTOID`:
   [Phase 26](#phase-26-rights-database-simplifications).
