@@ -13,8 +13,12 @@ package vmsdef
 // that no condition of any VMS version can have one of these values. Each
 // condition is facility-specific (bit 15).
 //
-// govax has no MESSAGE utility, and its images carry no message sections,
-// so the texts are here, where $GETMSG finds them.
+// The text of each condition is not here. It is in JSONMSG.MSG, the
+// library's message source file (internal/jsonrtl/src), which the
+// Message utility compiles and the build links into JSONRTL.EXE: a
+// program that uses the library has the messages with it, as on VMS
+// (docs/planning/PHASE-214 - message utility.md). internal/jsonrtl's
+// TestConstantsMatchSource holds the constants below to the source.
 const JSONFacility = 0xFF9
 
 // The conditions of JSONRTL. Every one has its low bit clear, so a caller
@@ -30,14 +34,3 @@ const (
 	JSONNoMember  = JSONFacility<<16 | 1<<15 | 5<<3     // JSON-W-NOMEMBER (severity 0)
 	JSONNumRange  = JSONFacility<<16 | 1<<15 | 6<<3 | 2 // JSON-E-NUMRANGE
 )
-
-// jsonMessages are the messages of the JSON facility, keyed as Messages
-// is, without the severity bits.
-var jsonMessages = map[uint32]Message{
-	JSONSyntax & messageKeyMask:    {Facility: "JSON", Ident: "SYNTAX", Text: "text is not valid JSON"},
-	JSONInvItem & messageKeyMask:   {Facility: "JSON", Ident: "INVITEM", Text: "invalid JSON item"},
-	JSONWrongType & messageKeyMask: {Facility: "JSON", Ident: "WRONGTYPE", Text: "JSON item is not of the requested type"},
-	JSONBadIndex & messageKeyMask:  {Facility: "JSON", Ident: "BADINDEX", Text: "index is outside the array or object"},
-	JSONNoMember & messageKeyMask:  {Facility: "JSON", Ident: "NOMEMBER", Text: "object has no member with that key"},
-	JSONNumRange & messageKeyMask:  {Facility: "JSON", Ident: "NUMRANGE", Text: "number is outside the range of the requested type"},
-}

@@ -34,10 +34,51 @@ type Message struct {
 const messageKeyMask = 0x0FFFFFF8
 
 // LookupMessage returns the message for condition value code, if the
+// system's messages have one (systemLookup), or the libraries that
+// govax's Go code stands linked with have one (RegisterLibraryMessages).
+// It is the lookup for Go code that composes a message line of its own.
+// The message services ask SystemMessage instead.
+func LookupMessage(code uint32) (Message, bool) {
+	if m, ok := systemLookup(code); ok {
+		return m, true
+	}
+
+	for _, find := range libraryMessages {
+		if m, ok := find(code); ok {
+			return m, true
+		}
+	}
+
+	return Message{}, false
+}
+
+// libraryMessages are the lookups that RegisterLibraryMessages was
+// given, in the order of the calls.
+var libraryMessages []func(code uint32) (Message, bool)
+
+// RegisterLibraryMessages adds find to the places that LookupMessage
+// looks after the system's messages. find returns the message for a
+// condition value, and true, or false.
+//
+// A library's messages are in the library's image, compiled from its
+// message source file, not in a table here
+// (docs/planning/PHASE-214 - message utility.md, Decisions 9 and 15).
+// A VAX program finds them through the image. Go code that reports a
+// library's condition, as the Go TYPE reports HFS$_ISDIR, has no image,
+// so package libmsg reads the compiled messages out of the library that
+// govax embeds and registers a lookup of them here. This package can't
+// read them itself: the packages that parse an image import this one.
+//
+// Call it from an init function only. Nothing locks the list.
+func RegisterLibraryMessages(find func(code uint32) (Message, bool)) {
+	libraryMessages = append(libraryMessages, find)
+}
+
+// systemLookup returns the message for condition value code, if the
 // system message file (or govax's own, govaxMessages) has one. The system facility's message 0 is
 // SS$_NORMAL's, a success only: VMS 7.3 showed the other severities of
 // it (0, 2, and 4) as having no message (testdata/dcl50's EXIT cases).
-func LookupMessage(code uint32) (Message, bool) {
+func systemLookup(code uint32) (Message, bool) {
 	if code&messageKeyMask == 0 && code&7 != 1 {
 		return Message{}, false
 	}
@@ -99,14 +140,6 @@ func LookupMessage(code uint32) (Message, bool) {
 		m, ok = govaxMessages[code&messageKeyMask]
 	}
 
-	if !ok {
-		m, ok = hfsMessages[code&messageKeyMask]
-	}
-
-	if !ok {
-		m, ok = jsonMessages[code&messageKeyMask]
-	}
-
 	if !ok && code&facilitySpecific == 0 {
 		m, ok = sharedMessage(code)
 	}
@@ -114,15 +147,18 @@ func LookupMessage(code uint32) (Message, bool) {
 	return m, ok
 }
 
-// SystemMessage is LookupMessage for the messages VMS's system message
-// file has, the ones $GETMSG and F$MESSAGE find: not those a utility
-// keeps in its own image, as BACKUP does its own (backupMessages).
+// SystemMessage returns the message for condition value code from the
+// messages that VMS's system message file has, the ones that $GETMSG and
+// F$MESSAGE find when no image and no process message file has the
+// value. It leaves out the messages that a utility keeps in its own
+// image, as BACKUP does its own (backupMessages), and the messages of a
+// library, which are in the library's image (RegisterLibraryMessages).
 func SystemMessage(code uint32) (Message, bool) {
 	if code>>16&0xFFF == BackupFacility && code&facilitySpecific != 0 {
 		return Message{}, false
 	}
 
-	return LookupMessage(code)
+	return systemLookup(code)
 }
 
 // facilitySpecific is STS$V_FAC_SP (bit 15 of a condition value): set,
@@ -348,8 +384,6 @@ const MessageFacility = 151
 var otherFacilities = map[uint32]string{
 	JBCFacility:      "JBC",
 	PLIFacility:      "PLI",
-	HFSFacility:      "HFS",
-	JSONFacility:     "JSON",
 	DIFFFacility:     "DIFF",
 	CDUFacility:      "CDU",
 	FORTFacility:     "FORT",

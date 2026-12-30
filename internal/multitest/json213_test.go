@@ -59,13 +59,17 @@ func TestJSONTerminal213(t *testing.T) {
 		"\nMicroVAX II   1985  0.9 MIPS  standalone      disks: RD53\n",
 		"\nTotal: 6.1 MIPS\n",
 		"\nA text in the program: [10, 20, 12] adds up to 42\n",
+		"\n%JSON-E-WRONGTYPE, JSON item is not of the requested type\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the session lacks %q:\n%s", strings.TrimSpace(want), got)
 		}
 	}
 
-	if strings.Contains(got, "%RMS-") || strings.Contains(got, "%JSON-") {
+	// The program's last step displays JSON$_WRONGTYPE on purpose. Any
+	// other message of RMS's or the library's is an error.
+	rest := strings.Replace(got, "%JSON-E-WRONGTYPE, JSON item is not of the requested type", "", 1)
+	if strings.Contains(rest, "%RMS-") || strings.Contains(rest, "%JSON-") {
 		t.Errorf("the session has an error:\n%s", got)
 	}
 }

@@ -9,5 +9,5 @@ import "embed"
 // cmd/govax/build.sh's build embeds them compressed instead
 // (embed_zip.go; internal/embedzip).
 //
-//go:embed src/*.mar *.opt *.com *.exe
+//go:embed src/*.mar src/*.msg *.opt *.com *.exe
 var files embed.FS

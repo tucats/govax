@@ -103,6 +103,8 @@ KIND:	.LONG	0			; a type code
 LINENO:	.LONG	0			; a syntax error's line
 COLUMN:	.LONG	0			;  and column
 TOTAL:	.LONG	0
+VECTOR:	.LONG	1,0			; a message vector: 1 longword follows,
+					;  the status to display
 FLAG:	.LONG	0			; a boolean: 1 or 0
 LENGTH:	.LONG	0			; a string's length
 MIPS:	.D_FLOATING 0			; a real number
@@ -178,6 +180,7 @@ M_TOTAL: .ASCID	/Total: !UL.!UL MIPS/
 M_FIRST: .ASCID	/The members of the first system:/
 M_MEMBER: .ASCID /  !AD !AC/
 M_SUM:	.ASCID	/A text in the program: [10, 20, 12] adds up to !UL/
+M_STATUS: .ASCID /A status and its message:/
 C_IN:	.ASCIC	/in the cluster/
 C_OUT:	.ASCIC	/standalone    /
 ;
@@ -372,6 +375,21 @@ T_REAL:	.ASCIC	/real/			; JSON$K_REAL, 7
 	AOBLEQ	N,I,300$
 	BSBW	BLANK_LINE
 	PRINT	M_SUM,TOTAL
+	;
+	; A status that is not a success has a message. The library brings
+	; its messages with it: they are in JSONRTL.EXE, so $PUTMSG finds
+	; the text while a program that uses the library runs. Here the
+	; document, which is an object, is asked for an integer. The status
+	; is JSON$_WRONGTYPE. It goes in a message vector, and $PUTMSG
+	; displays its message.
+	;
+	PUSHAL	K
+	PUSHAL	DOC
+	CALLS	#2,G^JSON$INTEGER
+	MOVL	R0,VECTOR+4		; the status, after the count
+	BSBW	BLANK_LINE
+	PRINT	M_STATUS
+	$PUTMSG_S MSGVEC=VECTOR
 	;
 	; JSON$FREE releases a whole document: every item in it, and the
 	; handles to them. It is given the item that the parse returned.

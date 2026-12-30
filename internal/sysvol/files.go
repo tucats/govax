@@ -223,6 +223,9 @@ func Files() []File {
 		{Directory: SysLib, Name: plirtl.Name + ".EXE", Format: Binary, read: plirtlFile(plirtl.ImageFile)},
 		{Directory: SysLib, Name: dclshr.Name + ".EXE", Format: Binary, read: dclshrFile(dclshr.ImageFile)},
 		{Directory: SysLib, Name: jsonrtl.Name + ".EXE", Format: Binary, read: jsonrtlFile(jsonrtl.ImageFile)},
+		// JSONRTL's message file, for SET MESSAGE (the libraries of
+		// internal/rtlimage bring theirs in rtlImageFiles).
+		{Directory: SysMsg, Name: jsonrtl.MessageName + ".EXE", Format: Binary, read: jsonrtlFile(jsonrtl.MessageFile)},
 		// The definition modules' libraries, committed (internal/sysdeflib).
 		{Directory: SysLib, Name: "FORSYSDEF.TLB", Format: Binary, read: sysdefFile(sysdeflib.FortranFile)},
 		// PL/I's modules, named so that a copy of VMS's PLISYSDEF.TLB put
@@ -544,7 +547,9 @@ func ftnrtlFile(name string) func() ([]byte, error) {
 // rtlImageFiles are the run-time library images' files: for each
 // library of internal/rtlimage's, its image in SYS$SHARE, and in
 // SYS$SOURCES its modules, the options that link them, and the procedure
-// that builds it (BUILDLIBRTL.COM).
+// that builds it (BUILDLIBRTL.COM). A library with messages of its own
+// has its message source among its modules and its message file in
+// SYS$MESSAGE (HFSMSG.MSG and HFSMSG.EXE).
 func rtlImageFiles() []File {
 	var files []File
 
@@ -559,6 +564,10 @@ func rtlImageFiles() []File {
 			File{Directory: Sources, Name: lib.Name + ".OPT", Format: Text, read: rtlimageFile(lib.OptionsFile())},
 			File{Directory: Sources, Name: "BUILD" + lib.Name + ".COM", Format: Text, read: rtlimageFile(lib.BuildProcedure())},
 		)
+
+		if lib.Messages != "" {
+			files = append(files, File{Directory: SysMsg, Name: lib.MessageName() + ".EXE", Format: Binary, read: rtlimageFile(lib.MessageFile())})
+		}
 	}
 
 	return files

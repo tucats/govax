@@ -31,6 +31,22 @@ func Build(fsys fs.FS, lib rtlimage.Library, version string) ([]byte, error) {
 	}, version)
 }
 
+// BuildMessageFile builds lib's message file from the message source in
+// fsys and returns the image: what LINK/SHAREABLE makes of the message
+// module alone (HFSMSG.EXE). version is as Build's. lib must have
+// messages of its own (Library.Messages).
+func BuildMessageFile(fsys fs.FS, lib rtlimage.Library, version string) ([]byte, error) {
+	if lib.Messages == "" {
+		return nil, fmt.Errorf("%s has no message source", lib.Name)
+	}
+
+	return rtlbuild.MessageFile(fsys, rtlbuild.Library{
+		Name:      lib.Name,
+		SourceDir: rtlimage.SourceDir,
+		Time:      buildTime,
+	}, lib.Messages, lib.MessageName(), version)
+}
+
 // Entry is one entry an image must have: a routine or table at Offset in
 // its transfer vector.
 type Entry struct {

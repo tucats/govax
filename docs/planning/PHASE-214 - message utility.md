@@ -642,7 +642,7 @@ and the milestone before the parts that it does not need.
 9. **The milestone**: the two `.MSG` files, the libraries rebuilt with
    them, the tables removed from `vmsdef`, the built-in sections for
    Go commands, the shipped sources and build procedures, the sample
-   programs.
+   programs. (done 2026-12-30)
 10. **FTNRTL and PLIGRTL** (Decision 19): the two `.MSG` files, the
     libraries rebuilt, `forMessages` and `pliMessages` removed, the
     survey of texts that the libraries write by other means.
@@ -1241,10 +1241,87 @@ left are the R cases (subtask 10) and the T cases (subtask 11).
 - **Documents:** `HELP SET MESSAGE`, USERS-GUIDE.md's "SET MESSAGE" and
   its table of system directories, VAX-VMS-INTERNALS.md's table.
 
+### 2026-12-30: Subtask 9, the milestone
+
+The messages of JSONRTL and HFSRTL are now message source files. The
+Message utility compiles each, the module is linked into its library,
+and no table of govax's holds the texts.
+
+- **The sources.** `internal/jsonrtl/src/jsonmsg.msg` (facility JSON,
+  2041, six messages) and `internal/rtlimage/src/hfsmsg.msg` (facility
+  HFS, 2046, three messages). Each has `/PREFIX=JSON$_` or `HFS$_`, so
+  the symbols are the names that programs already use. The Message
+  utility sets the customer bit, so the facility fields are `FF9` and
+  `FFE`, and every value is what it was.
+- **The build** (`internal/rtlbuild`). An object that an options file
+  names is assembled from `NAME.mar`, or, when there is no such source,
+  compiled from `NAME.msg` by `internal/message`. `rtlbuild.MessageFile`
+  links the message module alone, as LINK/SHAREABLE does. Each options
+  file names its message module last (Decision 15): the message section
+  follows the code, no address moves, and GSMATCH is unchanged
+  (JSONRTL 1,0; HFSRTL 1,1). JSONRTL.EXE grew from 14 to 15 blocks and
+  HFSRTL.EXE from 4 to 5.
+- **The message files.** `go generate` writes `jsonmsg.exe` and
+  `hfsmsg.exe` beside the libraries, stamped by the rule of Phase 195.
+  `rtlimage.Library` gained `Messages`, which names a library's source.
+  The system volume has `SYS$MESSAGE:JSONMSG.EXE` and `HFSMSG.EXE`,
+  `HFSMSG.MSG` in SYS$SOURCES, and `JSONMSG.MSG` with JSONRTL's
+  sources. SET MESSAGE accepts both files.
+- **The build procedures.** BUILDJSONRTL.COM and BUILDHFSRTL.COM run
+  MESSAGE, link the module into the library, and link it alone as the
+  message file. BUILDJSONRTL's INSTALL copies the message file to
+  SYS$MESSAGE. BUILDHFSRTL always copies it, as it does the library.
+  `TestBuildProcedure` builds JSONRTL and JSONMSG.EXE at a govax and
+  compares the sections with the committed images.
+- **The tables are gone from `vmsdef`** (`jsonMessages`,
+  `hfsMessages`), and so are the two facility names. The constants stay
+  (Decision 16). `TestConstantsMatchSource`, in `jsonrtl/build` and in
+  `libmsg`, compiles each source and compares every symbol with the
+  constant of the same name, and the reverse. It also checks that the
+  committed images hold the messages of the source.
+- **Go commands** (Decision 9). `vmsdef.LookupMessage`, the lookup that
+  Go code uses for its own lines, now also asks the lookups that
+  `vmsdef.RegisterLibraryMessages` was given. `vmsdef.SystemMessage`,
+  the last place that the message services look, does not ask them. A
+  new package, `internal/libmsg`, reads the message section out of the
+  HFSRTL.EXE that govax embeds and registers a lookup of it. Package
+  `hfs` imports `libmsg`, so whatever shows an `hfs.Error` has the
+  text: RMS's cause lines, COPY, the Go TYPE. `libmsg.FromSection` is
+  also the one conversion from a section's message to `vmsdef.Message`,
+  which `corevms` uses. No Go code raises a JSON condition, so only HFS
+  is registered.
+- **Decision 18 holds.** With no image and no process message file,
+  `F$MESSAGE(%X0FF9801A)` is `%NONAME-E-NOMSG, Message number
+  0FF9801A`. After `SET MESSAGE SYS$MESSAGE:JSONMSG` it is
+  `%JSON-E-WRONGTYPE, JSON item is not of the requested type`. A
+  program's exit status still shows its text, because DCL reports it
+  while the image's sections are held (subtask 6).
+- **The sample programs.** JSONDEMO in MACRO-32, Fortran, and PL/I
+  ends with a new step: the document, an object, is asked for an
+  integer, and `$PUTMSG` displays the status. The report gained two
+  lines, the same in each language: "A status and its message:" and
+  `%JSON-E-WRONGTYPE, JSON item is not of the requested type`.
+  `$PUTMSG` was chosen over `LIB$SIGNAL`, because a signal's traceback
+  lines differ by language and the three reports must be the same. The
+  PL/I program ends the heading's line with a PUT SKIP before the
+  call, so that the line is written first.
+- **Documents:** JSON-LIBRARY.md's "The messages" (in section 5), its
+  report, and its list of sources; the directory's README.TXT. The
+  rest is subtask 13's.
+- **Tests:** `libmsg`'s `TestHFSMessages`, `TestLibraries`, and
+  `TestConstantsMatchSource`; `rtlimage/build`'s
+  `TestCommittedMessageFiles`; `jsonrtl/build`'s `TestCommittedImage`
+  (both images) and `TestConstantsMatchSource`; the samples' tests and
+  multitest's `TestJSONTerminal213` with the new lines.
+- **Unconfirmed:** the name that VMS shows for a shared message (bit
+  15 clear) in a facility that only a message section names. govax's
+  system lookup has no name for JSON or HFS now, so such a value is
+  NONAME's unless a section in the search has the message itself.
+
 ## Where things stand
 
-Subtasks 1 to 8 are done and the probes are run. Open:
+Subtasks 1 to 9 are done and the probes are run. Open:
 
-- Subtasks 9 to 13.
+- Subtasks 10 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

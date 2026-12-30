@@ -41,8 +41,11 @@ func TestStatusMessages(t *testing.T) {
 		t.Errorf("HOSTFILE %08X and NOTHOSTFILE %08X: want success and warning", StatusHostFile, StatusNotHostFile)
 	}
 
-	if name, ok := vmsdef.FacilityName(vmsdef.HFSFacility); !ok || name != "HFS" {
-		t.Errorf("facility %X is %q, %v", vmsdef.HFSFacility, name, ok)
+	// The facility's name comes with the library's messages, as the
+	// cases above show. The system has no name for the number: a status
+	// of the facility with no message is NONAME's, as on VMS.
+	if name, ok := vmsdef.FacilityName(vmsdef.HFSFacility); ok {
+		t.Errorf("facility %X is %q in the system's tables", vmsdef.HFSFacility, name)
 	}
 }
 

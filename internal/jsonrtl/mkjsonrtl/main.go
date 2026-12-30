@@ -24,4 +24,12 @@ func main() {
 		fmt.Fprintf(os.Stderr, "mkjsonrtl: %v\n", err)
 		os.Exit(1)
 	}
+
+	// The message file, JSONMSG.EXE, by the same rule.
+	if _, err := buildver.Generate(jsonrtl.MessageFile, func(version string) ([]byte, error) {
+		return build.BuildMessageFile(os.DirFS("."), version)
+	}); err != nil {
+		fmt.Fprintf(os.Stderr, "mkjsonrtl: %v\n", err)
+		os.Exit(1)
+	}
 }

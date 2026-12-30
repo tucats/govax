@@ -1,6 +1,7 @@
 package corevms
 
 import (
+	"github.com/tucats/govax/internal/libmsg"
 	"github.com/tucats/govax/internal/message/section"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -78,7 +79,7 @@ func entriesMessage(entries []section.Entry, code uint32) (vmsdef.Message, bool)
 			continue
 		}
 
-		if m, ok := sectionMessage(e.Messages, code); ok {
+		if m, ok := libmsg.FromSection(e.Messages, code); ok {
 			return m, true
 		}
 	}
@@ -90,36 +91,4 @@ func entriesMessage(entries []section.Entry, code uint32) (vmsdef.Message, bool)
 // messages themselves: DCL's F$MESSAGE.
 func (env *Environment) FindMessage(code uint32) (vmsdef.Message, bool) {
 	return env.findMessage(code)
-}
-
-// sectionMessage finds condition value code in one message section, as
-// the definition that the message services use.
-//
-// The facility's name is the section's own: the section's facility
-// table has a row for each facility that its source declared. A section
-// with no row for the facility is not one that the Message utility
-// makes. For such a section the name is the system's for the facility
-// number, or NONAME.
-func sectionMessage(s *section.Section, code uint32) (vmsdef.Message, bool) {
-	m, ok := s.Lookup(code)
-	if !ok {
-		return vmsdef.Message{}, false
-	}
-
-	number := code >> 16 & 0xFFF
-
-	facility, ok := s.FacilityName(uint16(number))
-	if !ok {
-		if facility, ok = vmsdef.FacilityName(number); !ok {
-			facility = "NONAME"
-		}
-	}
-
-	return vmsdef.Message{
-		Facility:  facility,
-		Ident:     m.Name,
-		Text:      m.Text,
-		FAOCount:  int(m.FAOCount),
-		UserValue: int(m.UserValue),
-	}, true
 }

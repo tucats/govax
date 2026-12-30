@@ -7,10 +7,13 @@
 !	$ MACRO JSON_TEXT+JSONMAC/LIBRARY
 !	$ MACRO JSON_QUERY+JSONMAC/LIBRARY
 !	$ MACRO JSON_FILE+JSONMAC/LIBRARY
+!	$ MESSAGE JSONMSG
 !	$ LINK/SHAREABLE=JSONRTL JSONRTL/OPTIONS
 !
 ! The transfer vector is a cluster of its own, first, so that it starts
-! the image. The modules follow. GSMATCH=LEQUAL lets a program that was
+! the image. The modules follow. JSONMSG.OBJ, the library's messages, is
+! last: its message section then comes after the code, and no address in
+! the library moves when a message is added. GSMATCH=LEQUAL lets a program that was
 ! linked against this library run with any later one: add 1 to the minor
 ! number whenever the vector gains an entry, and change the major number
 ! only if an entry's meaning changes.
@@ -19,5 +22,6 @@ JSON_PARSE.OBJ
 JSON_TEXT.OBJ
 JSON_QUERY.OBJ
 JSON_FILE.OBJ
+JSONMSG.OBJ
 GSMATCH=LEQUAL,1,0
 IDENTIFICATION="V1.0"

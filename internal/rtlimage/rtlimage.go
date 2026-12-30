@@ -22,7 +22,41 @@ type Library struct {
 	// VAX code, as MTHRTL does: each stub has an error path that calls
 	// the library's error routine (RTLSHIM.MAR's $RTL_SHIM_SIGNAL).
 	Signals bool
+
+	// Messages, if not empty, names the library's message source file
+	// without its type (hfsmsg for src/hfsmsg.msg): the conditions that
+	// are the library's own and the text of each. The Message utility
+	// compiles it, and the module is linked into the image, so that a
+	// program that uses the library finds the text
+	// (docs/planning/PHASE-214 - message utility.md, Decision 15). The
+	// same module linked alone is the library's message file
+	// (MessageFile), SYS$MESSAGE:HFSMSG.EXE on the system volume, which
+	// SET MESSAGE takes.
+	Messages string
 }
+
+// MessageSource is the name in Files of lib's message source file
+// (src/hfsmsg.msg), or "" for a library with no messages of its own.
+func (lib Library) MessageSource() string {
+	if lib.Messages == "" {
+		return ""
+	}
+
+	return SourceDir + "/" + lib.Messages + ".msg"
+}
+
+// MessageFile is the name in Files of lib's message file (hfsmsg.exe),
+// or "" for a library with no messages of its own.
+func (lib Library) MessageFile() string {
+	if lib.Messages == "" {
+		return ""
+	}
+
+	return lib.Messages + ".exe"
+}
+
+// MessageName is the image name of lib's message file (HFSMSG), or "".
+func (lib Library) MessageName() string { return strings.ToUpper(lib.Messages) }
 
 // OptionsFile is lib's LINK options file in Files (librtl.opt).
 func (lib Library) OptionsFile() string { return strings.ToLower(lib.Name) + ".opt" }
@@ -43,7 +77,7 @@ var Libraries = []Library{
 	{Name: "LBRSHR", Prefix: "lbr"},
 	{Name: "SECURESHRP", Prefix: "secp"},
 	{Name: "SECURESHR", Prefix: "sec"},
-	{Name: "HFSRTL", Prefix: "hfs"},
+	{Name: "HFSRTL", Prefix: "hfs", Messages: "hfsmsg"},
 	{Name: "DECC$SHR", Prefix: "dec"},
 	{Name: "CMA$TIS_SHR", Prefix: "cma"},
 	{Name: "MOUNTSHR", Prefix: "mnt"},
@@ -115,7 +149,8 @@ var images struct {
 }
 
 // Sources returns the names in Files of lib's MACRO modules (its
-// Prefix's), sorted.
+// Prefix's), sorted, and then of its message source file, if it has
+// one.
 func Sources(lib Library) []string {
 	entries, err := fs.ReadDir(Files, SourceDir)
 	if err != nil {
@@ -128,6 +163,10 @@ func Sources(lib Library) []string {
 		if strings.HasPrefix(e.Name(), lib.Prefix+"_") && strings.HasSuffix(e.Name(), ".mar") {
 			names = append(names, SourceDir+"/"+e.Name())
 		}
+	}
+
+	if source := lib.MessageSource(); source != "" {
+		names = append(names, source)
 	}
 
 	return names

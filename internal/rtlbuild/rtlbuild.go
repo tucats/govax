@@ -13,6 +13,7 @@ import (
 	"github.com/tucats/govax/internal/dclcmd"
 	"github.com/tucats/govax/internal/lbr"
 	"github.com/tucats/govax/internal/link"
+	"github.com/tucats/govax/internal/message"
 	"github.com/tucats/govax/internal/obj"
 	"github.com/tucats/govax/internal/vmsdef"
 )
@@ -74,7 +75,7 @@ func Build(fsys fs.FS, lib Library, version string) ([]byte, error) {
 			return nil, fmt.Errorf("%s: %s: only object modules may be named", lib.OptionsFile, f.Name)
 		}
 
-		m, err := assemble(fsys, lib, moduleName(f.Name), macros, buildver.Tool("MACRO", version))
+		m, err := module(fsys, lib, moduleName(f.Name), macros, version)
 		if err != nil {
 			return nil, err
 		}
@@ -196,6 +197,105 @@ func moduleName(file string) string {
 	}
 
 	return strings.ToLower(file)
+}
+
+// module makes the object module that an options file names: of
+// <SourceDir>/<name>.mar, a MACRO source, or, when there is no such
+// file, of <SourceDir>/<name>.msg, a message source file, which the
+// Message utility compiles (compileMessages).
+func module(fsys fs.FS, lib Library, name string, macros []asm.MacroLibrary, version string) (*obj.Module, error) {
+	if _, err := fs.Stat(fsys, path.Join(lib.SourceDir, name+".mar")); err == nil {
+		return assemble(fsys, lib, name, macros, buildver.Tool("MACRO", version))
+	}
+
+	if _, err := fs.Stat(fsys, path.Join(lib.SourceDir, name+messageType)); err == nil {
+		return compileMessages(fsys, lib, name, version)
+	}
+
+	return nil, fmt.Errorf("%s: no source for %s (%s.mar or %s%s)", lib.OptionsFile, strings.ToUpper(name), name, name, messageType)
+}
+
+// messageType is the file type of a message source file.
+const messageType = ".msg"
+
+// compileMessages compiles <SourceDir>/<name>.msg, a message source
+// file, into an object module, as the MESSAGE command does. The module
+// holds the library's messages as a message section, which LINK puts in
+// the image, so that a program that uses the library finds the text of
+// the library's conditions with no table in govax
+// (docs/planning/PHASE-214 - message utility.md, Decision 15). A
+// diagnostic is an error here: a library's own sources should draw
+// none.
+func compileMessages(fsys fs.FS, lib Library, name, version string) (*obj.Module, error) {
+	file := path.Join(lib.SourceDir, name+messageType)
+
+	text, err := fs.ReadFile(fsys, file)
+	if err != nil {
+		return nil, err
+	}
+
+	// The source's lines end with line feeds, whatever the host.
+	text = []byte(strings.ReplaceAll(string(text), "\r\n", "\n"))
+
+	r := message.Compile([]message.Source{{Name: strings.ToUpper(name), Spec: strings.ToUpper(name + messageType), Text: text, Revised: lib.Time}})
+	if !r.OK() {
+		var problems []error
+
+		for _, d := range r.Diagnostics {
+			problems = append(problems, fmt.Errorf("%v", d))
+		}
+
+		if r.NoMessages {
+			problems = append(problems, errors.New("the source defines no messages"))
+		}
+
+		return nil, fmt.Errorf("%s: %w", file, errors.Join(problems...))
+	}
+
+	m, err := r.Object(message.ObjectOptions{
+		Module:   r.ModuleName(),
+		Language: buildver.Tool("MESSAGE", version),
+		Created:  lib.Time,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	return m, nil
+}
+
+// MessageFile builds a message file: the image that LINK/SHAREABLE makes
+// of the message module of <SourceDir>/<name>.msg alone, which SET
+// MESSAGE takes as a process message file. image is the image's name
+// (JSONMSG). The times and the tools' names are lib's and version's, as
+// Build's are.
+func MessageFile(fsys fs.FS, lib Library, name, image, version string) ([]byte, error) {
+	m, err := compileMessages(fsys, lib, name, version)
+	if err != nil {
+		return nil, err
+	}
+
+	img, err := link.Link([]link.Input{{File: strings.ToUpper(name) + ".OBJ", Module: m}}, link.Options{
+		ImageName: image,
+		Time:      lib.Time,
+		LinkerID:  buildver.LinkerID(version),
+		Traceback: true,
+		Shareable: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if len(img.Messages) > 0 {
+		text := make([]string, len(img.Messages))
+		for i, m := range img.Messages {
+			text[i] = fmt.Sprint(m)
+		}
+
+		return nil, fmt.Errorf("LINK: %s", strings.Join(text, "\n"))
+	}
+
+	return img.Bytes, nil
 }
 
 // assemble assembles <SourceDir>/<name>.mar into an object module, its

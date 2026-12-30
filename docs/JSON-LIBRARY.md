@@ -489,15 +489,48 @@ The conditions of the JSON facility are the following:
 
 The definition module `$JSONDEF` defines these names and the `JSON$K_`
 type codes in each language. The number of the facility,
-`JSON$_FACILITY`, is 4089. The messages are known to `$GETMSG`, so a
-program that exits with one of these statuses, or signals one with
-`LIB$SIGNAL` or `LIB$STOP`, displays its message:
+`JSON$_FACILITY`, is 4089.
+
+### The messages
+
+The messages are part of the library. The source file `JSONMSG.MSG`
+defines them, the Message utility compiles the file, and the object
+module is linked into `JSONRTL.EXE`. A program that is linked with the
+library therefore has the messages while it runs. `$GETMSG` and
+`$PUTMSG` find the text, and so do `LIB$SIGNAL` and `LIB$STOP`. A
+program that exits with one of these statuses displays its message:
 
 ```text
 $ RUN JSONDEMO
 SAMPLE.JSON is not JSON at line 2, column 19
 %JSON-E-SYNTAX, text is not valid JSON
 ```
+
+A program displays the message of a status that it holds with
+`$PUTMSG`. The argument is a message vector: a longword that contains
+1, the number of longwords that follow, and then the status. The sample
+programs end with this step in each language.
+
+When the program ends, its messages go with its image, as on VMS. DCL
+then has only the number of a JSON status that is left in `$STATUS`:
+
+```text
+$ WRITE SYS$OUTPUT F$MESSAGE(%X0FF9800A)
+%NONAME-E-NOMSG, Message number 0FF9800A
+```
+
+The file `SYS$MESSAGE:JSONMSG.EXE` contains the same messages as a
+message file. SET MESSAGE gives the file to your process, and DCL then
+finds the text when no program is running:
+
+```text
+$ SET MESSAGE SYS$MESSAGE:JSONMSG
+$ WRITE SYS$OUTPUT F$MESSAGE(%X0FF9800A)
+%JSON-E-SYNTAX, text is not valid JSON
+```
+
+A process has one such file at a time. `SET MESSAGE/DELETE` removes
+it.
 
 ## 6. Calling the library from FORTRAN
 
@@ -1109,7 +1142,8 @@ program in three languages, with the file that it reads:
 Each program reads `SAMPLE.JSON` with `JSON$PARSE_FILE`, prints a report
 of it, and uses every routine of the library. The comments at the top of
 each program describe how to call the library from that language. The
-three programs print the same lines:
+last step of each program displays the message of a JSON condition with
+`$PUTMSG`. The three programs print the same lines:
 
 <!-- report -->
 ```text
@@ -1131,6 +1165,9 @@ The members of the first system:
   disks    array
 
 A text in the program: [10, 20, 12] adds up to 42
+
+A status and its message:
+%JSON-E-WRONGTYPE, JSON item is not of the requested type
 ```
 
 To build and run all three in your default directory, run the
@@ -1166,12 +1203,14 @@ image is written.
 | `JSON_TEXT.MAR` | The strings and numbers of the parser |
 | `JSON_QUERY.MAR` | The routines that read an item |
 | `JSON_FILE.MAR` | `JSON$PARSE_FILE` |
+| `JSONMSG.MSG` | The messages: the name, severity, and text of each JSON condition, in the language of the Message utility |
 | `JSONRTL.OPT` | The LINK options for `JSONRTL.EXE` |
 | `BUILDJSONRTL.COM` | The procedure that builds the library |
 
-`BUILDJSONRTL.COM` builds `JSONRTL.EXE` in the directory that the
-procedure is in. With the parameter `INSTALL`, it also copies the image
-to `SYS$SHARE`, where RUN and LINK find it:
+`BUILDJSONRTL.COM` builds `JSONRTL.EXE` and the message file
+`JSONMSG.EXE` in the directory that the procedure is in. With the
+parameter `INSTALL`, it also copies the library to `SYS$SHARE`, where
+RUN and LINK find it, and the message file to `SYS$MESSAGE`:
 
 ```text
 $ @SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]BUILDJSONRTL
@@ -1185,6 +1224,13 @@ of your own, change them there, and run the copy of the procedure. When
 you add a routine, add its entry at the end of the transfer vector and
 add 1 to the minor number of `GSMATCH` in `JSONRTL.OPT`. Programs that
 were linked with the earlier library then run with the new one.
+
+When you add a condition, add its message at the end of `JSONMSG.MSG`,
+so that the values of the other conditions stay as they are. The
+Message utility defines the symbol `JSON$_` and the message's name with
+the condition's value. Add the same name and value to `$JSONDEF` in
+`JSONMAC.MAR`, which the modules of the library take their definitions
+from.
 
 When `SYS$SHARE` has no `JSONRTL.EXE`, RUN and LINK use the copy that is
 built into govax. To return to that copy after you install a library of

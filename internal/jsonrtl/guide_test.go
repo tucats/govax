@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tucats/govax/internal/jsonrtl"
+	"github.com/tucats/govax/internal/libmsg"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -203,7 +205,7 @@ func TestGuideFacts(t *testing.T) {
 			}
 
 		case strings.HasPrefix(name, "JSON$_"):
-			message, ok := vmsdef.LookupMessage(value)
+			message, ok := libraryMessage(t, value)
 			if !ok {
 				t.Errorf("%s has no message", name)
 				continue
@@ -217,4 +219,23 @@ func TestGuideFacts(t *testing.T) {
 			}
 		}
 	}
+}
+
+// libraryMessage finds condition value code in the message section of
+// the committed JSONRTL.EXE, where a program that uses the library finds
+// it: the messages compiled from JSONMSG.MSG.
+func libraryMessage(t *testing.T, code uint32) (vmsdef.Message, bool) {
+	t.Helper()
+
+	image, ok := jsonrtl.Image("jsonrtl")
+	if !ok {
+		t.Fatal("no built-in JSONRTL")
+	}
+
+	sections, err := libmsg.Sections(image)
+	if err != nil || len(sections) != 1 {
+		t.Fatalf("jsonrtl.exe: %d message sections, %v; want 1", len(sections), err)
+	}
+
+	return libmsg.FromSection(sections[0], code)
 }

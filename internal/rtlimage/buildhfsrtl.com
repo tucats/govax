@@ -17,6 +17,13 @@ $!
 $!  Never move an entry of HFS_VECTOR.MAR: programs depend on it. A new
 $!  entry goes at the end, and HFSRTL.OPT's GSMATCH minor id rises with it.
 $!
+$!  The library's messages are HFSMSG.MSG, which the Message utility
+$!  compiles. The module is linked into HFSRTL.EXE, so that a program
+$!  that uses the library displays them. It is also linked alone, as
+$!  SYS$MESSAGE:HFSMSG.EXE, a message file: SET MESSAGE
+$!  SYS$MESSAGE:HFSMSG gives a process the text when no such program is
+$!  running. A new message goes at the end of HFSMSG.MSG.
+$!
 $!  RUN and LINK find SYS$SHARE:HFSRTL.EXE before the copy built into
 $!  govax, so the library this builds is the one programs use from then
 $!  on. HFSRTL.EXE is a known image (STARTUP.COM installs it), and an image
@@ -33,9 +40,12 @@ $ set default sys$sources
 $ library/create/macro rtlshim rtlshim
 $ macro/nolist hfs_vector+rtlshim/library
 $ macro/nolist hfs_shims+rtlshim/library
+$ message hfsmsg
 $ link/shareable=hfsrtl/nosyslib/notraceback hfsrtl/options
+$ link/shareable=hfsmsg hfsmsg
 $ copy hfsrtl.exe sys$share:hfsrtl.exe
-$ delete hfs_*.obj;*,hfsrtl.exe;*,rtlshim.mlb;*
+$ copy hfsmsg.exe sys$message:hfsmsg.exe
+$ delete hfs_*.obj;*,hfsmsg.obj;*,hfsrtl.exe;*,hfsmsg.exe;*,rtlshim.mlb;*
 $ set default 'saved_default'
 $ if f$privilege("CMKRNL")
 $ then

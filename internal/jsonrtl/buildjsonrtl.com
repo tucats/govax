@@ -7,18 +7,28 @@ $!  parse a JSON text and read the items of the parsed document. README.TXT
 $!  says what each file is.
 $!
 $!  The library's own macros (JSONMAC.MAR) go into a macro library first,
-$!  and each module is assembled with it. The modules are linked with the
-$!  options in JSONRTL.OPT, the transfer vector first.
+$!  and each module is assembled with it. The Message utility compiles
+$!  the library's messages (JSONMSG.MSG). The modules are linked with the
+$!  options in JSONRTL.OPT, the transfer vector first and the messages
+$!  last.
 $!
-$!  The image is left in the directory. With "INSTALL" as P1 it is also
-$!  copied to SYS$SHARE:JSONRTL.EXE, where RUN and LINK find it before the
-$!  copy that is built into govax. Each build is a new version of that
-$!  file. To go back to govax's own library, delete the versions that you
-$!  made.
+$!  The message module is also linked alone, as JSONMSG.EXE. That image
+$!  is a message file: SET MESSAGE JSONMSG gives a process the text of
+$!  the library's conditions when no program that uses the library is
+$!  running.
+$!
+$!  The images are left in the directory. With "INSTALL" as P1,
+$!  JSONRTL.EXE is also copied to SYS$SHARE:JSONRTL.EXE, where RUN and
+$!  LINK find it before the copy that is built into govax, and
+$!  JSONMSG.EXE to SYS$MESSAGE:JSONMSG.EXE. Each build is a new version
+$!  of those files. To go back to govax's own library, delete the
+$!  versions that you made.
 $!
 $!  To add a routine: write it in one of the modules, add an entry for it
 $!  at the end of JSON_VECTOR.MAR's transfer vector, and add 1 to the
-$!  minor number of GSMATCH in JSONRTL.OPT.
+$!  minor number of GSMATCH in JSONRTL.OPT. To add a condition: add its
+$!  message at the end of JSONMSG.MSG, and its value to JSONMAC.MAR's
+$!  $JSONDEF.
 $!
 $!  Usage: @SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]BUILDJSONRTL [INSTALL]
 $!
@@ -32,10 +42,13 @@ $ macro json_parse+jsonmac/library
 $ macro json_text+jsonmac/library
 $ macro json_query+jsonmac/library
 $ macro json_file+jsonmac/library
+$ message jsonmsg
 $ link/shareable=jsonrtl jsonrtl/options
-$ delete json_*.obj;*,jsonmac.mlb;*
+$ link/shareable=jsonmsg jsonmsg
+$ delete json_*.obj;*,jsonmsg.obj;*,jsonmac.mlb;*
 $ if f$edit(p1,"UPCASE") .nes. "INSTALL" then goto done
 $ copy/quiet jsonrtl.exe sys$share:jsonrtl.exe
+$ copy/quiet jsonmsg.exe sys$message:jsonmsg.exe
 $ done:
 $ set default 'saved_default'
 $ write sys$output "JSONRTL.EXE built"

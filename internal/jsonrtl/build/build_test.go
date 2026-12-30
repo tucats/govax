@@ -11,7 +11,9 @@ import (
 
 	"github.com/tucats/govax/internal/buildver"
 	"github.com/tucats/govax/internal/jsonrtl"
+	"github.com/tucats/govax/internal/libmsg"
 	"github.com/tucats/govax/internal/link"
+	"github.com/tucats/govax/internal/message"
 	"github.com/tucats/govax/internal/vmsdef"
 )
 
@@ -35,6 +37,20 @@ func TestCommittedImage(t *testing.T) {
 
 	if !bytes.Equal(built, committed) {
 		t.Error("jsonrtl.exe isn't what its sources build; run go generate ./internal/jsonrtl")
+	}
+
+	// The message file, in the same way.
+	committed = jsonrtl.MessageImage()
+
+	built, err = buildver.Committed(committed, func(version string) ([]byte, error) {
+		return BuildMessageFile(jsonrtl.Files, version)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Equal(built, committed) {
+		t.Error("jsonmsg.exe isn't what its source builds; run go generate ./internal/jsonrtl")
 	}
 }
 
@@ -133,15 +149,90 @@ func TestDefinitionsAgree(t *testing.T) {
 		}
 	}
 
-	// Each condition has a message, in the JSON facility.
+	// Each condition has a message in the library's image, in the JSON
+	// facility, and the system's messages have none of them: the
+	// messages are the library's own (TestConstantsMatchSource).
+	committed, _ := jsonrtl.Image("jsonrtl")
+
+	sections, err := libmsg.Sections(committed)
+	if err != nil || len(sections) != 1 {
+		t.Fatalf("jsonrtl.exe: %d message sections, %v; want 1", len(sections), err)
+	}
+
 	for name, value := range vmsdef.JSONDefinitions {
 		if !strings.HasPrefix(name, "JSON$_") || name == "JSON$_FACILITY" {
 			continue
 		}
 
-		m, ok := vmsdef.LookupMessage(value)
+		m, ok := libmsg.FromSection(sections[0], value)
 		if !ok || m.Facility != "JSON" || "JSON$_"+m.Ident != name {
 			t.Errorf("%s (%#x): message %+v, %v", name, value, m, ok)
+		}
+
+		if m, ok := vmsdef.LookupMessage(value); ok {
+			t.Errorf("%s (%#x): vmsdef has the message %+v", name, value, m)
+		}
+	}
+}
+
+// TestConstantsMatchSource holds vmsdef's JSON$_ constants to
+// JSONMSG.MSG, the definition
+// (docs/planning/PHASE-214 - message utility.md, Decision 16): every
+// symbol that the Message utility defines from the source is a constant
+// of the same name and value, and every JSON$_ constant is such a
+// symbol. Both the library's section and the message file's hold the
+// source's messages.
+func TestConstantsMatchSource(t *testing.T) {
+	source := path.Join(jsonrtl.SourceDir, jsonrtl.MessageSource)
+
+	text, err := fs.ReadFile(jsonrtl.Files, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	r := message.Compile([]message.Source{{Name: jsonrtl.MessageName, Spec: source, Text: text}})
+	if !r.OK() {
+		t.Fatalf("%s: %v", source, r.Diagnostics)
+	}
+
+	defined := map[string]uint32{}
+
+	for _, s := range r.Symbols {
+		defined[s.Name] = s.Value
+
+		if want, ok := vmsdef.JSONDefinitions[s.Name]; !ok || want != s.Value {
+			t.Errorf("%s is %#x in %s, and %#x in vmsdef.JSONDefinitions (there: %v)", s.Name, s.Value, source, want, ok)
+		}
+	}
+
+	for name, want := range vmsdef.JSONDefinitions {
+		if !strings.HasPrefix(name, "JSON$_") {
+			continue // a type code, not a condition
+		}
+
+		if value, ok := defined[name]; !ok || value != want {
+			t.Errorf("%s is %#x in vmsdef.JSONDefinitions, and %#x in %s (there: %v)", name, want, value, source, ok)
+		}
+	}
+
+	library, _ := jsonrtl.Image("jsonrtl")
+
+	for name, image := range map[string][]byte{"jsonrtl.exe": library, jsonrtl.MessageFile: jsonrtl.MessageImage()} {
+		list, err := libmsg.Sections(image)
+		if err != nil || len(list) != 1 {
+			t.Errorf("%s: %d message sections, %v; want 1", name, len(list), err)
+
+			continue
+		}
+
+		if got, want := len(list[0].Messages), len(r.Section.Messages); got != want {
+			t.Errorf("%s has %d messages, the source %d", name, got, want)
+		}
+
+		for _, m := range r.Section.Messages {
+			if got, ok := list[0].Lookup(m.Code); !ok || got != m {
+				t.Errorf("%s: message %#x is %+v (found: %v), the source's %+v", name, m.Code, got, ok, m)
+			}
 		}
 	}
 }

@@ -32,6 +32,7 @@ program jsondemo
 
   integer :: doc, systems, system, disks, disk, item, list
   integer :: sts, n, i, j, k, year, kind, length, line, column, total, used
+  integer :: vector(2)
   logical :: clustered
   real(kind=8) :: mips, sum
   character(len=40) :: site, date
@@ -140,6 +141,19 @@ program jsondemo
   end do
   print '(1x)'
   print '(1x,a,i0)', 'A text in the program: [10, 20, 12] adds up to ', total
+
+  ! A status that is not a success has a message. The library brings its
+  ! messages with it: they are in JSONRTL.EXE, so SYS$PUTMSG finds the
+  ! text while a program that uses the library runs. Here the document,
+  ! which is an object, is asked for an integer. The status is
+  ! JSON$_WRONGTYPE. It goes in a message vector, the number of longwords
+  ! that follow and then the status, and SYS$PUTMSG displays its message.
+  sts = json$integer(doc, k)
+  print '(1x)'
+  print '(1x,a)', 'A status and its message:'
+  vector(1) = 1
+  vector(2) = sts
+  call sys$putmsg(vector)
 
   ! JSON$FREE releases a whole document: every item in it, and the
   ! handles to them. It is given the item that the parse returned.

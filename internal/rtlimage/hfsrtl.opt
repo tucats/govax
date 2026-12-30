@@ -9,7 +9,13 @@
 ! major id and a minor id at least as high. Add 1 to the minor id with
 ! each entry the vector gains (it is 1 for the vector's first 20), and
 ! never change the major id.
+!
+! HFSMSG.OBJ is the library's messages, which the Message utility
+! compiles from HFSMSG.MSG. It is named last: its message section then
+! comes after the code, and no address in the library moves when a
+! message is added.
 HFS_VECTOR.OBJ
 HFS_SHIMS.OBJ
+HFSMSG.OBJ
 GSMATCH=LEQUAL,1,1
 IDENTIFICATION="V1.0"

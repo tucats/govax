@@ -27,10 +27,11 @@ const (
 	HFSIsDir       = HFSFacility<<16 | 1<<15 | 3<<3 | 2 // HFS-E-ISDIR
 )
 
-// hfsMessages are HFS's own messages, keyed as Messages is, without the
-// severity bits.
-var hfsMessages = map[uint32]Message{
-	HFSHostFile & messageKeyMask:    {Facility: "HFS", Ident: "HOSTFILE", Text: "file specification is a host file"},
-	HFSNotHostFile & messageKeyMask: {Facility: "HFS", Ident: "NOTHOSTFILE", Text: "file specification is not a host file"},
-	HFSIsDir & messageKeyMask:       {Facility: "HFS", Ident: "ISDIR", Text: "file is a directory"},
-}
+// The text of each condition is not here. It is in HFSMSG.MSG, the
+// library's message source file (internal/rtlimage/src), which the
+// Message utility compiles and the build links into HFSRTL.EXE: a
+// program that uses the library has the messages with it, as on VMS
+// (docs/planning/PHASE-214 - message utility.md). Go code that reports
+// one of these conditions gets the text from the same compiled section
+// (package libmsg). internal/libmsg's TestConstantsMatchSource holds the
+// constants above to the source.

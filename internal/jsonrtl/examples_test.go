@@ -41,6 +41,11 @@ var report = []string{
 	"  disks    array",
 	"",
 	"A text in the program: [10, 20, 12] adds up to 42",
+	"",
+	// The message comes from the message section of JSONRTL.EXE, which
+	// the Message utility compiled from JSONMSG.MSG.
+	"A status and its message:",
+	"%JSON-E-WRONGTYPE, JSON item is not of the requested type",
 }
 
 // exists says whether a file that matches spec is there.
@@ -61,8 +66,8 @@ func TestExampleFiles(t *testing.T) {
 	}
 
 	names := jsonrtl.ExampleFiles()
-	if len(names) != 14 {
-		t.Errorf("%d files, expected 14: %v", len(names), names)
+	if len(names) != 15 {
+		t.Errorf("%d files, expected 15: %v", len(names), names)
 	}
 
 	for _, name := range names {
@@ -95,7 +100,9 @@ func TestBuildProcedure(t *testing.T) {
 
 	for spec, want := range map[string]bool{
 		examples + "JSONRTL.EXE":    true,
+		examples + "JSONMSG.EXE":    true,
 		"SYS$SHARE:JSONRTL.EXE;2":   true,
+		"SYS$MESSAGE:JSONMSG.EXE;2": true,
 		examples + "*.OBJ":          false,
 		examples + "*.MLB":          false,
 		"SYS$SYSDEVICE:[TEST]*.*;*": false, // the procedure built in its own directory
@@ -127,6 +134,17 @@ func TestBuildProcedure(t *testing.T) {
 	}
 
 	consoletest.SameSections(t, "JSONRTL.EXE", built, committed)
+
+	// The message file that the procedure built, against the committed
+	// one, in the same way.
+	host = filepath.Join(t.TempDir(), jsonrtl.MessageFile)
+	s.Quietly(`COPY/BINARY ` + examples + `JSONMSG.EXE "` + host + `"/HOST`)
+
+	if built, err = os.ReadFile(host); err != nil {
+		t.Fatal(err)
+	}
+
+	consoletest.SameSections(t, "JSONMSG.EXE", built, jsonrtl.MessageImage())
 
 	// A program runs with the new SYS$SHARE:JSONRTL.EXE.
 	got := s.Run("@" + examples + "JSONDEMO MACRO")

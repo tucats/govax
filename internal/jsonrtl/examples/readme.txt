@@ -56,6 +56,30 @@ document.
         returns the value of the member of an object that has the
         key. When no member has it, the status is JSON$_NOMEMBER.
 
+The messages
+------------
+
+The library has conditions of its own, such as JSON$_SYNTAX, and a
+message for each. The messages are in the library: JSONMSG.MSG is
+compiled by the Message utility and linked into JSONRTL.EXE. A program
+that uses the library therefore displays them with no more work. For
+example, LIB$SIGNAL of JSON$_SYNTAX prints
+
+  %JSON-E-SYNTAX, text is not valid JSON
+
+When the program has ended, its messages have gone with it. DCL then
+shows a JSON status that the program left in $STATUS by its number:
+
+  $ WRITE SYS$OUTPUT F$MESSAGE($STATUS)
+  %NONAME-E-NOMSG, Message number 0FF9800A
+
+SYS$MESSAGE:JSONMSG.EXE is the same messages as a message file. Name
+it with SET MESSAGE, and DCL has the text too:
+
+  $ SET MESSAGE SYS$MESSAGE:JSONMSG
+  $ WRITE SYS$OUTPUT F$MESSAGE($STATUS)
+  %JSON-E-SYNTAX, text is not valid JSON
+
 The sample program
 ------------------
 
@@ -97,6 +121,8 @@ The library's sources
   JSON_TEXT.MAR      the parser's strings and numbers
   JSON_QUERY.MAR     the routines that read an item
   JSON_FILE.MAR      JSON$PARSE_FILE
+  JSONMSG.MSG        the library's messages: the text of each JSON
+                     condition, which the Message utility compiles
   JSONRTL.OPT        LINK's options for JSONRTL.EXE
   BUILDJSONRTL.COM   the procedure that builds the library
 
@@ -105,9 +131,9 @@ Building the library
 
   $ @SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]BUILDJSONRTL
 
-builds JSONRTL.EXE in this directory. With INSTALL as its parameter,
-the procedure also copies the image to SYS$SHARE, where RUN and LINK
-find it:
+builds JSONRTL.EXE and JSONMSG.EXE in this directory. With INSTALL as
+its parameter, the procedure also copies JSONRTL.EXE to SYS$SHARE, where
+RUN and LINK find it, and JSONMSG.EXE to SYS$MESSAGE:
 
   $ @SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]BUILDJSONRTL INSTALL
 

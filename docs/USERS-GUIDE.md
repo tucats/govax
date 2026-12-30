@@ -9558,7 +9558,12 @@ when it reports the final status of a program, and `F$MESSAGE`.
   that holds messages beside its code. The messages of such an image
   are available while the image runs, with no `SET MESSAGE`.
 - `SYS$MESSAGE` is a directory of the system volume
-  (`[SYSTEM.SYSMSG]`) where message files can be kept.
+  (`[SYSTEM.SYSMSG]`) where message files are kept. It contains
+  `JSONMSG.EXE` and `HFSMSG.EXE`, the messages of the JSON library and
+  of the host file library. A program that uses one of those libraries
+  has the messages while it runs. The files are for DCL afterwards:
+  after `SET MESSAGE SYS$MESSAGE:JSONMSG`, `F$MESSAGE` finds the text
+  of a JSON status that a program left in `$STATUS`.
 
 ```text
 $ SET MESSAGE WIDGET.MSG

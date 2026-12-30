@@ -25,5 +25,17 @@ func main() {
 			fmt.Fprintf(os.Stderr, "mkrtl: %s: %v\n", lib.Name, err)
 			os.Exit(1)
 		}
+
+		// The library's message file, by the same rule.
+		if lib.Messages == "" {
+			continue
+		}
+
+		if _, err := buildver.Generate(lib.MessageFile(), func(version string) ([]byte, error) {
+			return build.BuildMessageFile(os.DirFS("."), lib, version)
+		}); err != nil {
+			fmt.Fprintf(os.Stderr, "mkrtl: %s: %v\n", lib.MessageName(), err)
+			os.Exit(1)
+		}
 	}
 }
