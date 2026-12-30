@@ -128,6 +128,93 @@ the built-in `manual` connection, you start and leave VMS yourself, as
 The run takes about five minutes. The waits of the cases RW and D6 to
 D8 take two of them.
 
+## The answers from VMS (2026-12-29)
+
+The author ran the probe on the simh VAX (VMS 7.1): 28 cases, no
+failures. SYSTEM's limits there are ASTLM 50, BIOLM 40, DIOLM 40, BYTLM
+32768, FILLM 300, TQELM 30, and ENQLM 200.
+
+**What each step charges.**
+
+| Step | AST | TQ | BIO | Files | BYTCNT and BYTLM |
+| ---- | --- | -- | --- | ----- | ---------------- |
+| `$SETIMR` | | 1 | | | |
+| `$SETIMR` with an AST | 1 | 1 | | | |
+| `$SCHDWK` | 1 | 1 | | | |
+| `$DCLAST` | 1, until delivery | | | | |
+| `$CREMBX`, temporary, `bufquo` 16 | | | | | 256 from each |
+| the same, `bufquo` 1000 | | | | | 1216 |
+| the same, the default `bufquo` (1056) | | | | | 1280 |
+| the same, `bufquo` 2000, with a logical name or without | | | | | 2240 |
+| the same, `bufquo` 4000 | | | | | 4224 |
+| `$CREMBX`, permanent | | | | | none |
+| a read or a write left waiting on a mailbox | 1 with an AST | | 1 | | none |
+| a mailbox's write attention AST | 1, until cancelled | | | | |
+| `$ASCEFC`, temporary | | 1, until `$DACEFC` | | | |
+| `$ASCEFC`, permanent | | none | | | |
+| `$OPEN` or `$CREATE` of a file | | | | 1 | 192 from each |
+| `$CONNECT`; `$ASSIGN` to the disk | | | | none | none |
+| a lock with a blocking AST, granted | none | | | | |
+| a lock with a completion AST | none after delivery | | | | |
+| a Ctrl/C AST, a Ctrl/Y AST, an out-of-band AST | 1 each | | | | |
+
+A mailbox's charge fits `bufquo` plus about 200 bytes, rounded up to a
+multiple of 64. It comes out of the limit as well as the count, and so
+does an open file's 192 bytes, so `JPI$_BYTLM` equals `JPI$_BYTCNT` in
+every row. `$DASSGN` of a temporary mailbox returns its charge, and
+`$CLOSE` a file's.
+
+`$CANCEL` on the terminal channel returned one of the two ASTs that the
+Ctrl/C and the Ctrl/Y requests held. `$DASSGN` returned the other.
+
+**The statuses at the limit**, with resource wait mode disabled:
+
+| Service | Limit | Status |
+| ------- | ----- | ------ |
+| `$DCLAST` | ASTLM (ASTCNT reached 0) | SS$_EXQUOTA |
+| `$SETIMR` with an AST, no AST left | ASTLM | SS$_EXQUOTA |
+| `$GETJPI` with an AST, no AST left | ASTLM | SS$_EXASTLM |
+| `$SCHDWK`, no AST left | ASTLM | SS$_EXQUOTA |
+| `$SETIMR` | TQELM | SS$_EXQUOTA |
+| `$SCHDWK` | TQELM, reached before ASTLM | SS$_EXQUOTA |
+| `$CREMBX` | BYTLM | SS$_EXBYTLM |
+| `$QIO`, a read left waiting | BIOLM, for reads of 16 bytes and of 2000 | SS$_EXQUOTA |
+| `$OPEN` | FILLM | RMS$_ACC, with SS$_EXQUOTA in the STV |
+
+**Resource wait.** With resource wait mode enabled, the `$QIO` past
+BIOLM put the subprocess in the state RWAST, as SHOW SYSTEM showed. The
+timer's AST did not end the wait, and STOP could not delete the
+process: it was still there, with its files open, when the probe
+dismounted the volume. Its log is empty, so the case has no line of its
+own. A process in this state on VMS leaves it only when one of its
+requests completes.
+
+**The DCL processes.** The counts at DCL's prompt in D1 and the cases
+after it include what the stuck subprocess held (its image, its log,
+and its mailbox), so the quiet values come from the differences:
+
+| Process | AST | TQ | Files | Bytes below the account's BYTLM |
+| ------- | --- | -- | ----- | ------------------------------- |
+| An image at the terminal (AA) | 48 of 50 | 30 of 30 | 299 of 300, the image | 192, the image |
+| A command procedure | | | 1 more | 192 more |
+| A procedure that calls itself (D3) | | | no more than one level's | |
+| A procedure with `/OUTPUT=file` | | | 1 more | 192 more |
+| A subprocess (D5) | 48 of 50, the creator's limits | the job's | the job's | the job's |
+| A detached LOGINOUT (D7) | 23 of 24 | 7 of 8 | 14 of 16 | 512 |
+| A batch job (D9) | 49 of 50 | 29 of 30 | 298 of 300 | 512 |
+
+OPEN and CLOSE in DCL charge as `$OPEN` and `$CLOSE` do. A subprocess
+that SPAWN creates has its creator's ASTLM, BIOLM, and DIOLM (50, 40,
+40), not the defaults. While a subprocess waited in DCL's WAIT, its
+creator showed one timer queue entry fewer: the entry is the job's.
+
+**The job table.** SHOW LOGICAL/FULL of the job table in
+LNM$SYSTEM_DIRECTORY shows no quota, before or after a name is defined
+(DA).
+
+**SYNCHRONIZE** in D9 answered `%JBC-E-NOSUCHENT`: the job had finished
+before the command ran. The log is complete.
+
 ## The tests
 
 multitest's `TestQuo212Runs` runs the probe at govax, as `govax probe`

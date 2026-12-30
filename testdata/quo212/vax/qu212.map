@@ -1,0 +1,214 @@
+
+DUA1:[QUO212]QU212.EXE                                          29-DEC-2026 20:17        Linker V11-39                    Page    1
+
+                                             +------------------------+
+                                             ! Object Module Synopsis !
+                                             +------------------------+
+
+Module Name     Ident              Bytes      File                                Creation Date      Creator
+-----------     -----              -----      -----                               -------------      -------
+QU212           V1.0                10189 DUA1:[QUO212]QU212.OBJ;1             29-DEC-2026 20:17  VAX MACRO V5.4-3
+SYS$P1_VECTOR   X-4                     0 SYS$COMMON:[SYSLIB]STARLET.OLB;1     24-NOV-1996 16:16  VAX MACRO V5.4-3
+LIBRTL          V06-001                 0 SYS$COMMON:[SYSLIB]LIBRTL.EXE;1      24-NOV-1996 19:04  Linker V11-38
+
+DUA1:[QUO212]QU212.EXE;1                                        29-DEC-2026 20:17        Linker V11-39                    Page    2
+
+                                             +------------------------+
+                                             ! Image Section Synopsis !
+                                             +------------------------+
+
+   Cluster      Type Pages   Base Addr  Disk VBN PFC Protection and Paging      Global Sec. Name   Match     Majorid   Minorid
+   -------      ---- -----   ---------  -------- --- ---------------------      ----------------   -----     -------   -------
+
+DEFAULT_CLUSTER    0     1    00000200          2   0 READ ONLY     
+                   0     6    00000400          3   0 READ WRITE   COPY ON REF
+                   0     6    00001000          0   0 READ WRITE   DEMAND ZERO  
+                   0     1    00001C00          9   0 READ WRITE   COPY ON REF
+                   0     7    00001E00         10   0 READ ONLY     
+                   0     1    00002C00         17   0 READ WRITE   COPY ON REF
+                   0     1    00002E00         18   0 READ WRITE   FIXUP VECTORS
+                 253    20    7FFFD800          0   0 READ WRITE   DEMAND ZERO  
+
+LIBRTL             3   264    00000000-R        0   0 READ ONLY                  LIBRTL_001       LESS/EQUAL        1        14
+                   4    15    00021000-R        0   0 READ WRITE   DEMAND ZERO   LIBRTL_002       LESS/EQUAL        1        14
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! R  - Relocatable   !
+		! P  - Protected     !
+		+--------------------+
+
+DUA1:[QUO212]QU212.EXE;1                                        29-DEC-2026 20:17        Linker V11-39                    Page    3
+
+                                            +--------------------------+
+                                            ! Program Section Synopsis !
+                                            +--------------------------+
+
+Psect Name      Module Name       Base     End           Length            Align                 Attributes
+----------      -----------       ----     ---           ------            -----                 ----------
+
+QU_TEXT                         00000200 00000317 00000118 (        280.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,NOWRT,NOVEC
+                QU212           00000200 00000317 00000118 (        280.) LONG  2
+
+QU_DATA                         00000400 00001D9F 000019A0 (       6560.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,NOEXE,  RD,  WRT,NOVEC
+                QU212           00000400 00001D9F 000019A0 (       6560.) LONG  2
+
+QU_CODE                         00001E00 00002AF8 00000CF9 (       3321.) LONG  2 NOPIC,USR,CON,REL,LCL,NOSHR,  EXE,  RD,NOWRT,NOVEC
+                QU212           00001E00 00002AF8 00000CF9 (       3321.) LONG  2
+
+$RMSNAM                         00002C00 00002C1B 0000001C (         28.) BYTE  0 NOPIC,USR,CON,REL,LCL,NOSHR,  EXE,  RD,  WRT,NOVEC
+                QU212           00002C00 00002C1B 0000001C (         28.) BYTE  0
+
+DUA1:[QUO212]QU212.EXE;1                                        29-DEC-2026 20:17        Linker V11-39                    Page    4
+
+                                                +-----------------+
+                                                ! Symbols By Name !
+                                                +-----------------+
+
+Symbol          Value              Symbol          Value              Symbol          Value              Symbol          Value
+------          -----              ------          -----              ------          -----              ------          -----
+CANAST          000029BC-R        
+LIB$GET_FOREIGN 00002E48-RX       
+LIB$PUT_OUTPUT  00002E4C-RX       
+NULAST          000029B3-R        
+QU212           00001E00-R        
+SYS$ASCEFC      7FFEDE40          
+SYS$ASSIGN      7FFEDE50          
+SYS$CANCEL      7FFEDE60          
+SYS$CANTIM      7FFEDE68          
+SYS$CANWAK      7FFEDE70          
+SYS$CLOSE       7FFEE1B8          
+SYS$CONNECT     7FFEE1C0          
+SYS$CREATE      7FFEE1C8          
+SYS$CREMBX      7FFEDEB8          
+SYS$DACEFC      7FFEDED0          
+SYS$DASSGN      7FFEDEE0          
+SYS$DCLAST      7FFEDEE8          
+SYS$DELMBX      7FFEDF00          
+SYS$DEQ         7FFEE3C8          
+SYS$DLCEFC      7FFEDF28          
+SYS$ENQ         7FFEE3C0          
+SYS$ENQW        7FFEE3D0          
+SYS$FAO         7FFEDF50          
+SYS$FAOL        7FFEDF58          
+SYS$GETJPI      7FFEE0D8          
+SYS$GETJPIW     7FFEE420          
+SYS$GETTIM      7FFEDF78          
+SYS$IMGSTA      7FFEDF68          
+SYS$OPEN        7FFEE208          
+SYS$QIO         7FFEDFC8          
+SYS$QIOW        7FFEDE00          
+SYS$SCHDWK      7FFEDFF0          
+SYS$SETAST      7FFEDFF8          
+SYS$SETIMR      7FFEE020          
+SYS$SETRWM      7FFEE038          
+
+DUA1:[QUO212]QU212.EXE;1                                        29-DEC-2026 20:17        Linker V11-39                    Page    5
+
+                                                +------------------+
+                                                ! Symbols By Value !
+                                                +------------------+
+
+Value                                   Symbols...
+-----                                   ----------
+00001E00      R-QU212          
+000029B3      R-NULAST         
+000029BC      R-CANAST         
+00002E48     RX-LIB$GET_FOREIGN
+00002E4C     RX-LIB$PUT_OUTPUT 
+7FFEDE00        SYS$QIOW       
+7FFEDE40        SYS$ASCEFC     
+7FFEDE50        SYS$ASSIGN     
+7FFEDE60        SYS$CANCEL     
+7FFEDE68        SYS$CANTIM     
+7FFEDE70        SYS$CANWAK     
+7FFEDEB8        SYS$CREMBX     
+7FFEDED0        SYS$DACEFC     
+7FFEDEE0        SYS$DASSGN     
+7FFEDEE8        SYS$DCLAST     
+7FFEDF00        SYS$DELMBX     
+7FFEDF28        SYS$DLCEFC     
+7FFEDF50        SYS$FAO        
+7FFEDF58        SYS$FAOL       
+7FFEDF68        SYS$IMGSTA     
+7FFEDF78        SYS$GETTIM     
+7FFEDFC8        SYS$QIO        
+7FFEDFF0        SYS$SCHDWK     
+7FFEDFF8        SYS$SETAST     
+7FFEE020        SYS$SETIMR     
+7FFEE038        SYS$SETRWM     
+7FFEE0D8        SYS$GETJPI     
+7FFEE1B8        SYS$CLOSE      
+7FFEE1C0        SYS$CONNECT    
+7FFEE1C8        SYS$CREATE     
+7FFEE208        SYS$OPEN       
+7FFEE3C0        SYS$ENQ        
+7FFEE3C8        SYS$DEQ        
+7FFEE3D0        SYS$ENQW       
+7FFEE420        SYS$GETJPIW    
+
+
+
+	  Key for special characters above:
+		+--------------------+
+		! *  - Undefined     !
+		! A  - Alias Name    !
+		! I  - Internal Name !
+		! U  - Universal     !
+		! R  - Relocatable   !
+		! X  - External      !
+		! WK - Weak          !
+		+--------------------+
+
+DUA1:[QUO212]QU212.EXE;1                                        29-DEC-2026 20:17        Linker V11-39                    Page    6
+
+                                                 +----------------+
+                                                 ! Image Synopsis !
+                                                 +----------------+
+
+Virtual memory allocated:                         00000200 00002FFF 00002E00 (11776. bytes, 23. pages)
+Stack size:                                             20. pages
+Image header virtual block limits:                       1.        1. (    1. block)
+Image binary virtual block limits:                       2.       18. (   17. blocks)
+Image name and identification:                    QU212 V1.0
+Number of files:                                         4.
+Number of modules:                                       3.
+Number of program sections:                              7.
+Number of global symbols:                              338.
+Number of image sections:                               10.
+User transfer address:                            00001E00
+Debugger transfer address:                        7FFEDF68
+Number of code references to shareable images:           2.
+Image type:                                       EXECUTABLE.
+Map format:                                       FULL in file DUA1:[QUO212]QU212.MAP;1
+Estimated map length:                             63. blocks
+                                              +---------------------+
+                                              ! Link Run Statistics !
+                                              +---------------------+
+
+Performance Indicators                            Page Faults	CPU Time	Elapsed Time
+----------------------                            -----------	--------	------------
+    Command processing:                                    99	00:00:00.00	00:00:00.01
+    Pass 1:                                               948	00:00:00.00	00:00:00.01
+    Allocation/Relocation:                                 80	00:00:00.00	00:00:00.02
+    Pass 2:                                               634	00:00:00.00	00:00:00.02
+    Map data after object module synopsis:                 65	00:00:00.00	00:00:00.00
+    Symbol table output:                                   11	00:00:00.00	00:00:00.00
+Total run values:                                        1837	00:00:00.00	00:00:00.06
+
+Using a working set limited to 611 pages and 1364 pages of data storage (excluding image)
+
+Total number object records read (both passes):   162
+    of which 26 were in libraries and 3 were DEBUG data records containing 154 bytes
+132 bytes of DEBUG data were written,starting at VBN 19 with 1 blocks allocated
+
+Number of modules extracted explicitly             = 0
+    with 1 extracted to resolve undefined symbols
+
+0 library searches were for symbols not in the library searched
+
+A total of 0 global symbol table records was written
+
+LINK/MAP=DUA1:[QUO212]QU212.MAP/FULL/EXECUTABLE=DUA1:[QUO212]QU212.EXE DUA1:[QUO212]QU212.OBJ

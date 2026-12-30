@@ -461,9 +461,47 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     console (each `QU` run is some seconds in multitest). Subtask 6
     measures.
 
+- **The probe run at VMS** by the author the same day (twice: the
+  first run's capture was lost when the directory it was being written
+  to was deleted in a cleanup here, the run still going). 28 cases, no
+  failures; `testdata/quo212/vax` has the capture, the image, and the
+  map, and the README's "The answers from VMS" the tables. What it
+  changes in the plan:
+  - `$SCHDWK` charges an AST **and** a timer queue entry: the book's
+    ASTCNT and the manual's TQELM both. TQELM ran out first (30 against
+    48).
+  - `$GETJPI` with an AST is refused with SS$_EXASTLM, though the
+    manual lists no quota for it.
+  - A lock's blocking AST holds nothing while the lock is granted.
+    Subtask 3 had charged one for it; taken out.
+  - `$CANCEL` on a terminal channel gives back one of a Ctrl/C AST and
+    a Ctrl/Y AST, `$DASSGN` the other. govax's `$CANCEL` disarmed both.
+  - A temporary mailbox costs `bufquo` and about 200 bytes, rounded up
+    to 64, from the limit and the count (Decision 5 had 256 and the
+    name's length; the name made no difference). A waiting mailbox
+    request holds no bytes, so BIOLM was the limit of the reads of
+    2,000 bytes too.
+  - An open file costs 192 bytes of BYTLM, limit and count (Decision
+    5 had 0 until the probe).
+  - `$OPEN` past FILLM is RMS$_ACC with SS$_EXQUOTA in the STV;
+    `$CREMBX` past BYTLM is SS$_EXBYTLM.
+  - The resource wait is real and hard: RWAST, not ended by an AST, and
+    the process can't be deleted. Decision 3 stands, with the wait
+    ended only by a request's completion (and, on govax, by the
+    process's deletion: a process that STOP can't remove is not worth
+    copying).
+  - Nested procedures hold one file, not one a level (D3), so subtask 7
+    counts one for a process that is in a procedure.
+  - SPAWN gives the subprocess its creator's ASTLM, BIOLM, and DIOLM.
+    govax gives it the defaults (24, 18, 18): a gap for subtask 9.
+  - The quiet charges, for subtask 9: an interactive DCL holds 2 ASTs;
+    a detached LOGINOUT and a batch job each hold 1 AST, 1 timer queue
+    entry, and 128 bytes beyond their files' 192 each.
+  - The job table shows no quota in SHOW LOGICAL/FULL by the command
+    the probe used; subtask 8 looks at `fit184`'s capture for the form
+    that does.
+
 ## Where things stand
 
-Subtasks 1 and 2 of 11 done. The probe is ready for the author's run
-at the simh VAX (`go run ./cmd/govax probe --connection simh
-testdata/quo212`, about five minutes); nothing waits for it before
-subtask 10. Next: subtask 3, ASTLM.
+Subtasks 1 and 2 of 11 done, and the probe run at VMS. Next: subtask
+3, ASTLM, with the probe's answers.

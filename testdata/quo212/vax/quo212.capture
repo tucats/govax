@@ -1,0 +1,1191 @@
+# probe testdata/quo212/quo212.probe started
+# simh.connection:24 SET KEYDELAY 50
+|
+| VAX 8600 simulator V4.0-0 Current        simh git commit id: 47b7ddab
+| /Users/tom/Projects/vax/bin/vax-xch.conf-1> attach rq0 /Users/tom/Projects/vax/bin/vax8650.dsk
+| %SIM-INFO: RQ0: /Users/tom/Projects/vax/bin/vax8650.dsk Contains ODS2 File system
+| %SIM-INFO: RQ0: Volume Name: SIMVAX       Format: DECFILE11B   Sectors In Volume: 2940951
+| /Users/tom/Projects/vax/bin/vax-xch.conf-2> attach rq1 /Users/tom/.govax/default_root/exchange/quo212.dsk
+| %SIM-INFO: RQ1: /Users/tom/.govax/default_root/exchange/quo212.dsk Contains ODS2 File system
+| %SIM-INFO: RQ1: Volume Name: PROBES       Format: DECFILE11B   Sectors In Volume: 138672
+| /Users/tom/Projects/vax/bin/vax-xch.conf-3> boot rq0
+| %SIM-INFO: Loading boot code from internal vmb.exe
+|
+| %SYSBOOT-I-SYSBOOT Mapping the SYSDUMP.DMP on the System Disk
+: %SYSBOOT-I-SYSBOOT SYSDUMP.DMP on System Disk successfully mapped <CR><NUL><NUL><LF>
+:    OpenVMS (TM) VAX Version V7.1     Major version id = 1 Minor version id = 0<CR><NUL><NUL><LF>
+|
+| $!  Copyright (c) 1996 Digital Equipment Corporation.  All rights reserved.
+|
+| %STDRV-I-STARTUP, OpenVMS startup begun at 29-DEC-2026 20:17:07.47
+| %DCL-S-SPAWNED, process SYSTEM_1 spawned
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.05  %%%%%%%%%%%
+: Operator _SIMVAX$OPA0: has been enabled, username SYSTEM<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.05  %%%%%%%%%%%
+| Operator status for operator _SIMVAX$OPA0:
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.06  %%%%%%%%%%%
+| Logfile has been initialized by operator _SIMVAX$OPA0:
+: Logfile is SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;54<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.06  %%%%%%%%%%%
+| Operator status for operator SIMVAX::SYS$SYSROOT:[SYSMGR]OPERATOR.LOG;54
+| CENTRAL, PRINTER, TAPES, DISKS, DEVICES, CARDS, NETWORK, CLUSTER, SECURITY,
+| LICENSE, OPER1, OPER2, OPER3, OPER4, OPER5, OPER6, OPER7, OPER8, OPER9, OPER10,
+: OPER11, OPER12<LF>
+|
+| %SET-I-NEWAUDSRV, identification of new audit server process is 0000020A
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| %SECSRV-E-NOPROXYDB, cannot find proxy database file NET$PROXY.DAT
+: %RMS-E-FNF, file not found<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-SERVERSTARTINGU, security server starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.18  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %SECSRV-I-CIASTARTINGUP, breakin detection and evasion processing now starting up<LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.24  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node<LF>
+: <CR>-LICENSE-F-NOLICENSE, no license is active for this software product<LF>
+: <CR>-LICENSE-I-SYSMGR, please see your system manager<LF>
+|
+|
+| %LICENSE-E-NOAUTH, DEC VAX-VMS use is not authorized on this node
+| -LICENSE-F-NOLICENSE, no license is active for this software product
+| -LICENSE-I-SYSMGR, please see your system manager
+| Startup processing continuing...
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.26  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+| Warning: DECdtm log file not found (SYS$JOURNAL:SYSTEM$SIMVAX.LM$JOURNAL)
+|         %RMS-E-FNF, file not found
+|         TP server process waiting
+: <LF>
+|
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:17:10.29  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server starting up
+| Event time:               29-DEC-2026 20:17:10.29
+| PID:                      00000203       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| %SET-I-INTSET, login interactive limit = 64, current interactive value = 0
+|   SYSTEM       job terminated at 29-DEC-2026 20:17:10.35
+|
+:   Accounting information:
+# simh.connection:25 WAIT "Accounting information:" TIMEOUT 600
+|
+|   Buffered I/O count:            1015         Peak working set size:     854
+|   Direct I/O count:               650         Peak page file size:      4267
+|   Page faults:                   3695         Mounted volumes:             0
+:   Charged CPU time:           0 00:00:00.39   Elapsed time:
+# simh.connection:26 WAIT "Elapsed time:" TIMEOUT 30
+:      0 00:00:02.89<CR>
+# simh.connection:27 SYNC QUIET 2
+# quo212.probe:1 LOGIN SYSTEM
+# quo212.probe:1.2 LOGIN_DIALOG SYSTEM
+# quo212.probe:1.2.1 SEND "<CR>"
+: <BEL><LF>
+|
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1   <SP>
+|
+: <CR>Username:<SP>
+# quo212.probe:1.2.2 WAIT "Username: " TIMEOUT 60
+# quo212.probe:1.2.3 TYPE "SYSTEM"
+| SYSTEM
+: <CR>Password:<SP>
+# quo212.probe:1.2.4 WAIT "Password: " TIMEOUT 30
+# quo212.probe:1.2.5 TYPE PASSWORD SYSTEM
+|
+| %LICENSE-I-NOLICENSE, no license is active for this software product
+| %LOGIN-S-LOGOPRCON, login allowed from OPA0:
+|         Welcome to OpenVMS (TM) VAX Operating System, Version V7.1
+|     Last interactive login on Tuesday, 29-DEC-2026 20:11
+:     Last non-interactive login on Tuesday, 29-DEC-2026 20:14<CR><ESC>[c
+# the terminal answers <ESC>[?1;2c
+: <ESC>7
+: <ESC>[255;255H<ESC>[6n
+# the terminal answers <ESC>[24;80R
+| <ESC>8<ESC>>
+: <NUL>
+# quo212.probe:1.2.6 WAIT FIRST TIMEOUT 120
+: $<SP>
+# quo212.probe:1.2.7 WHEN "<NUL>"
+# quo212.probe:2 EXCHANGE_MOUNT "DUA1:" "PROBES" "/Users/tom/.govax/default_root/exchange/quo212.dsk"
+# quo212.probe:2.1 TYPE "MOUNT/SYSTEM/NOASSIST DUA1: PROBES"
+: MOUNT/SYSTEM/NOASSIST DUA1: PROBES
+# quo212.probe:2.2 DCL_CHECKED "the exchange volume can't be mounted on DUA1:"
+|
+| <CR>%MOUNT-I-MOUNTED, PROBES mounted on _SIMVAX$DUA1:
+: <CR><NUL>$<SP>
+# quo212.probe:2.2.1 WAIT FIRST TIMEOUT 60
+# quo212.probe:2.2.2 WHEN "<NUL>$ "
+# quo212.probe:3 LOGIN SYSTEM
+# logged in as SYSTEM already
+# quo212.probe:4 PROBE_DIRECTORY "DUA1:[QUO212]"
+# quo212.probe:4.1 TYPE "DEFINE/SYSTEM PROBE_DIR DUA1:[QUO212]"
+: DEFINE/SYSTEM PROBE_DIR DUA1:[QUO212]
+# quo212.probe:4.2 DCL_CHECKED "PROBE_DIR can't be defined"
+|
+: <CR><NUL>$<SP>
+# quo212.probe:4.2.1 WAIT FIRST TIMEOUT 60
+# quo212.probe:4.2.2 WHEN "<NUL>$ "
+# quo212.probe:4.3 TYPE "SET DEFAULT PROBE_DIR"
+: SET DEFAULT PROBE_DIR
+# quo212.probe:4.4 DCL_CHECKED "the default directory can't be set to DUA1:[QUO212]"
+|
+: <CR><NUL>$<SP>
+# quo212.probe:4.4.1 WAIT FIRST TIMEOUT 60
+# quo212.probe:4.4.2 WHEN "<NUL>$ "
+# script testdata/quo212/quo212.script started
+# 19 SET SIZE 132 24
+# 20 SET TIMEOUT 60
+# 22 SET KEYDELAY 50
+# 24 LOGIN SYSTEM
+# logged in as SYSTEM already
+# 53 SETUP
+# 54 DCL "HERE = F$ENVIRONMENT(""DEFAULT"")"
+# 54.1 TYPE "HERE = F$ENVIRONMENT(""DEFAULT"")"
+| HERE = F$ENVIRONMENT("DEFAULT")
+: <CR><NUL>$<SP>
+# 54.2 SYNC "<NUL>$ " TIMEOUT 60
+# 60 DCL "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+# 60.1 TYPE "QM = F$SEARCH(""SYS$SYSTEM:QMAN$MASTER.DAT"")"
+| QM = F$SEARCH("SYS$SYSTEM:QMAN$MASTER.DAT")
+: <CR><NUL>$<SP>
+# 60.2 SYNC "<NUL>$ " TIMEOUT 60
+# 61 DCL "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+# 61.1 TYPE "IF QM .EQS. """" THEN START/QUEUE/MANAGER/NEW_VERSION"
+| IF QM .EQS. "" THEN START/QUEUE/MANAGER/NEW_VERSION
+: <CR><NUL>$<SP>
+# 61.2 SYNC "<NUL>$ " TIMEOUT 60
+# 64 DCL "STOP/QUEUE/RESET QUO212"
+# 64.1 TYPE "STOP/QUEUE/RESET QUO212"
+| STOP/QUEUE/RESET QUO212
+| <CR>%JBC-E-NOSUCHQUE, no such queue
+: <CR><NUL>$<SP>
+# 64.2 SYNC "<NUL>$ " TIMEOUT 60
+# 65 DCL "DELETE/QUEUE QUO212"
+# 65.1 TYPE "DELETE/QUEUE QUO212"
+| DELETE/QUEUE QUO212
+| <CR>%DELETE-W-SEARCHFAIL, error searching for QUO212
+| -JBC-E-NOSUCHQUE, no such queue
+: <CR><NUL>$<SP>
+# 65.2 SYNC "<NUL>$ " TIMEOUT 60
+# 66 DCL "INITIALIZE/QUEUE/BATCH QUO212"
+# 66.1 TYPE "INITIALIZE/QUEUE/BATCH QUO212"
+| INITIALIZE/QUEUE/BATCH QUO212
+: <CR><NUL>$<SP>
+# 66.2 SYNC "<NUL>$ " TIMEOUT 60
+# 67 DCL "START/QUEUE QUO212"
+# 67.1 TYPE "START/QUEUE QUO212"
+| START/QUEUE QUO212
+: <CR><NUL>$<SP>
+# 67.2 SYNC "<NUL>$ " TIMEOUT 60
+# 68 END SETUP
+# 70 CASE S00 "the starting point: the program assembled and linked"
+# 71 DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+# 71.1 TYPE "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+| WRITE SYS$OUTPUT F$GETSYI("VERSION"), " ", F$GETSYI("NODENAME")
+| <CR>V7.1     SIMVAX
+: <CR><NUL>$<SP>
+# 71.2 SYNC "<NUL>$ " TIMEOUT 60
+# 72 DCL "SHOW DEFAULT"
+# 72.1 TYPE "SHOW DEFAULT"
+| SHOW DEFAULT
+| <CR>  DUA1:[QUO212]
+: <CR><NUL>$<SP>
+# 72.2 SYNC "<NUL>$ " TIMEOUT 60
+# 73 DCL "@QUO212" TIMEOUT 300
+# 73.1 TYPE "@QUO212"
+| @QUO212
+| <ESC>[?3h<ESC>>
+| Directory DUA1:[QUO212]
+|
+| QU212.DAT;1                1
+| QU212.EXE;1               19
+| QU212.MAP;1               22
+| QU212.MAR;1               36
+| QU212.OBJ;1               17
+| QU212J.COM;1               3
+| QU212X.COM;1               1
+| QUO212.COM;1               4
+|
+| Total of 8 files, 103 blocks.
+: <CR><NUL>$<SP>
+# 73.2 SYNC "<NUL>$ " TIMEOUT 300
+# 74 DCL "SHOW TIME"
+# 74.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  29-DEC-2026 20:17:34
+: <CR><NUL>$<SP>
+# 74.2 SYNC "<NUL>$ " TIMEOUT 60
+# 75 END CASE S00 passed
+# 78 QU_CASE AA "the counts when an image starts"
+# 78.1 CASE AA "the counts when an image starts"
+# 78.2 DCL "QU AA" TIMEOUT 120
+# 78.2.1 TYPE "QU AA"
+| QU AA
+| <CR>CASE AA
+| START: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 78.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 78.3 DCL "ST"
+# 78.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 78.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 78.4 END CASE AA passed
+# 79 QU_CASE TM "timer requests and scheduled wakeups"
+# 79.1 CASE TM "timer requests and scheduled wakeups"
+# 79.2 DCL "QU TM" TIMEOUT 120
+# 79.2.1 TYPE "QU TM"
+| QU TM
+| <CR>CASE TM
+| SETIMR: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 29 ENQ 200
+| SETIMR AST: st 00000001 AST 47 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 28 ENQ 200
+| CANTIM: st 00000001 AST 47 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 29 ENQ 200
+| CANTIM AST: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| SCHDWK: st 00000001 AST 47 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 29 ENQ 200
+| SCHDWK AGAIN: st 00000001 AST 46 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 28 ENQ 200
+| CANWAK: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 79.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 79.3 DCL "ST"
+# 79.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 79.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 79.4 END CASE TM passed
+# 80 QU_CASE AS "ASTs declared while ASTs are disabled"
+# 80.1 CASE AS "ASTs declared while ASTs are disabled"
+# 80.2 DCL "QU AS" TIMEOUT 120
+# 80.2.1 TYPE "QU AS"
+| QU AS
+| <CR>CASE AS
+| DCLAST 1: st 00000001 AST 47 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| DCLAST 2: st 00000001 AST 46 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| ASTS DELIVERED (st counts them): st 00000002 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 80.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 80.3 DCL "ST"
+# 80.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 80.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 80.4 END CASE AS passed
+# 81 QU_CASE MB "mailboxes, and requests left waiting on one"
+# 81.1 CASE MB "mailboxes, and requests left waiting on one"
+# 81.2 DCL "QU MB" TIMEOUT 120
+# 81.2.1 TYPE "QU MB"
+| QU MB
+| <CR>CASE MB
+| CREMBX 1000: st 00000001 AST 48 BIO 40 DIO 40 BYT 31360 LIM 31360 FIL 299 TQ 30 ENQ 200
+| CREMBX 2000 NAMED: st 00000001 AST 48 BIO 40 DIO 40 BYT 29120 LIM 29120 FIL 299 TQ 30 ENQ 200
+| CREMBX DEFAULT: st 00000001 AST 48 BIO 40 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| READ AST: st 00000001 AST 47 BIO 39 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| READ: st 00000001 AST 47 BIO 38 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| CANCEL: st 00000001 AST 48 BIO 40 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| ASTS DELIVERED (st counts them): st 00000001 AST 48 BIO 40 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| WRTATTN: st 00000001 AST 47 BIO 40 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| WRTATTN OFF: st 00000001 AST 48 BIO 40 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| WRITE NOW: st 00000001 AST 48 BIO 40 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| WRITE AST: st 00000001 AST 47 BIO 39 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| CANCEL: st 00000001 AST 48 BIO 40 DIO 40 BYT 27840 LIM 27840 FIL 299 TQ 30 ENQ 200
+| DASSGN 1: st 00000001 AST 48 BIO 40 DIO 40 BYT 29056 LIM 29056 FIL 299 TQ 30 ENQ 200
+| DASSGN 2: st 00000001 AST 48 BIO 40 DIO 40 BYT 31296 LIM 31296 FIL 299 TQ 30 ENQ 200
+| DASSGN 3: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| CREMBX PERMANENT: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| DELMBX DASSGN: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 81.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 81.3 DCL "ST"
+# 81.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 81.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 81.4 END CASE MB passed
+# 82 QU_CASE EF "common event flag clusters"
+# 82.1 CASE EF "common event flag clusters"
+# 82.2 DCL "QU EF" TIMEOUT 120
+# 82.2.1 TYPE "QU EF"
+| QU EF
+| <CR>CASE EF
+| ASCEFC TEMPORARY: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 29 ENQ 200
+| DACEFC: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| ASCEFC PERMANENT: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| DLCEFC DACEFC: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 82.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 82.3 DCL "ST"
+# 82.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 82.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 82.4 END CASE EF passed
+# 83 QU_CASE FI "files opened and closed"
+# 83.1 CASE FI "files opened and closed"
+# 83.2 DCL "QU FI" TIMEOUT 120
+# 83.2.1 TYPE "QU FI"
+| QU FI
+| <CR>CASE FI
+| OPEN 1: st 00010001 AST 48 BIO 40 DIO 40 BYT 32384 LIM 32384 FIL 298 TQ 30 ENQ 200
+| CONNECT 1: st 00010001 AST 48 BIO 40 DIO 40 BYT 32384 LIM 32384 FIL 298 TQ 30 ENQ 200
+| OPEN 2: st 00010001 AST 48 BIO 40 DIO 40 BYT 32192 LIM 32192 FIL 297 TQ 30 ENQ 200
+| CLOSE 2: st 00010001 AST 48 BIO 40 DIO 40 BYT 32384 LIM 32384 FIL 298 TQ 30 ENQ 200
+| CLOSE 1: st 00010001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| CREATE: st 00010001 AST 48 BIO 40 DIO 40 BYT 32384 LIM 32384 FIL 298 TQ 30 ENQ 200
+| CLOSE CREATED: st 00010001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| ASSIGN DISK: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| DASSGN DISK: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 83.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 83.3 DCL "ST"
+# 83.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 83.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 83.4 END CASE FI passed
+# 84 QU_CASE LK "locks with ASTs"
+# 84.1 CASE LK "locks with ASTs"
+# 84.2 DCL "QU LK" TIMEOUT 120
+# 84.2.1 TYPE "QU LK"
+| QU LK
+| <CR>CASE LK
+| ENQW BLKAST: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 199
+| ENQ AST: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 198
+| ASTS DELIVERED (st counts them): st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 198
+| DEQ 1: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 199
+| DEQ 2: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 84.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 84.3 DCL "ST"
+# 84.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 84.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 84.4 END CASE LK passed
+# 85 QU_CASE TT "the terminal's Ctrl/C, Ctrl/Y, and out-of-band ASTs"
+# 85.1 CASE TT "the terminal's Ctrl/C, Ctrl/Y, and out-of-band ASTs"
+# 85.2 DCL "QU TT" TIMEOUT 120
+# 85.2.1 TYPE "QU TT"
+| QU TT
+| <CR>CASE TT
+| ASSIGN TT: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| CTRLCAST: st 00000001 AST 47 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| CTRLYAST: st 00000001 AST 46 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| CANCEL: st 00000001 AST 47 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| OUTBAND: st 00000001 AST 46 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| OUTBAND OFF: st 00000001 AST 47 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| DASSGN TT: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 85.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 85.3 DCL "ST"
+# 85.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 85.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 85.4 END CASE TT passed
+# 88 QU_CASE LA "$DCLAST to the limit, then $SETIMR, $GETJPI, and $SCHDWK"
+# 88.1 CASE LA "$DCLAST to the limit, then $SETIMR, $GETJPI, and $SCHDWK"
+# 88.2 DCL "QU LA" TIMEOUT 120
+# 88.2.1 TYPE "QU LA"
+| QU LA
+| <CR>CASE LA
+| AT LIMIT: st 0000001C AST 0 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+| LIMIT 48 status 0000001C
+| AT LIMIT SETIMR 0000001C GETJPI 00002A04 SCHDWK 0000001C
+| AFTER (st counts the ASTs): st 00000030 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 88.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 88.3 DCL "ST"
+# 88.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 88.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 88.4 END CASE LA passed
+# 89 QU_CASE LT "$SETIMR to the limit"
+# 89.1 CASE LT "$SETIMR to the limit"
+# 89.2 DCL "QU LT" TIMEOUT 120
+# 89.2.1 TYPE "QU LT"
+| QU LT
+| <CR>CASE LT
+| AT LIMIT: st 0000001C AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 0 ENQ 200
+| LIMIT 30 status 0000001C
+| AFTER: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 89.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 89.3 DCL "ST"
+# 89.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 89.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 89.4 END CASE LT passed
+# 90 QU_CASE LW "$SCHDWK to the limit"
+# 90.1 CASE LW "$SCHDWK to the limit"
+# 90.2 DCL "QU LW" TIMEOUT 120
+# 90.2.1 TYPE "QU LW"
+| QU LW
+| <CR>CASE LW
+| AT LIMIT: st 0000001C AST 18 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 0 ENQ 200
+| LIMIT 30 status 0000001C
+| AFTER: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 90.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 90.3 DCL "ST"
+# 90.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 90.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 90.4 END CASE LW passed
+# 91 QU_CASE LM "$CREMBX to the limit"
+# 91.1 CASE LM "$CREMBX to the limit"
+# 91.2 DCL "QU LM" TIMEOUT 120
+# 91.2.1 TYPE "QU LM"
+| QU LM
+| <CR>CASE LM
+| AT LIMIT: st 00002A14 AST 48 BIO 40 DIO 40 BYT 3008 LIM 3008 FIL 299 TQ 30 ENQ 200
+| LIMIT 7 status 00002A14
+| AFTER: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 91.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 91.3 DCL "ST"
+# 91.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 91.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 91.4 END CASE LM passed
+# 92 QU_CASE LB "reads of 16 bytes left waiting, to the limit"
+# 92.1 CASE LB "reads of 16 bytes left waiting, to the limit"
+# 92.2 DCL "QU LB" TIMEOUT 120
+# 92.2.1 TYPE "QU LB"
+| QU LB
+| <CR>CASE LB
+| AT LIMIT: st 0000001C AST 48 BIO 0 DIO 40 BYT 32320 LIM 32320 FIL 299 TQ 30 ENQ 200
+| LIMIT 40 status 0000001C
+| AFTER: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 92.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 92.3 DCL "ST"
+# 92.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 92.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 92.4 END CASE LB passed
+# 93 QU_CASE LQ "reads of 2000 bytes left waiting, to the limit"
+# 93.1 CASE LQ "reads of 2000 bytes left waiting, to the limit"
+# 93.2 DCL "QU LQ" TIMEOUT 120
+# 93.2.1 TYPE "QU LQ"
+| QU LQ
+| <CR>CASE LQ
+| AT LIMIT: st 0000001C AST 48 BIO 0 DIO 40 BYT 30336 LIM 30336 FIL 299 TQ 30 ENQ 200
+| LIMIT 40 status 0000001C
+| AFTER: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 93.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 93.3 DCL "ST"
+# 93.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 93.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 93.4 END CASE LQ passed
+# 94 QU_CASE LF "$OPEN, at most 40 times"
+# 94.1 CASE LF "$OPEN, at most 40 times"
+# 94.2 DCL "QU LF" TIMEOUT 120
+# 94.2.1 TYPE "QU LF"
+| QU LF
+| <CR>CASE LF
+| AT LIMIT: st 00010001 AST 48 BIO 40 DIO 40 BYT 24896 LIM 24896 FIL 259 TQ 30 ENQ 200
+| LIMIT 40 status 00010001 STV 00000000
+| AFTER: st 00000001 AST 48 BIO 40 DIO 40 BYT 32576 LIM 32576 FIL 299 TQ 30 ENQ 200
+: <CR><NUL>$<SP>
+# 94.2.2 SYNC "<NUL>$ " TIMEOUT 120
+# 94.3 DCL "ST"
+# 94.3.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00000001 %SYSTEM-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 94.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 94.4 END CASE LF passed
+# 99 CASE RW "a $QIO past BIOLM, resource wait mode enabled, in a subprocess"
+# 100 DCL "SPAWN/NOWAIT/PROCESS=QU212W/OUTPUT=QU212W.LOG QU RW"
+# 100.1 TYPE "SPAWN/NOWAIT/PROCESS=QU212W/OUTPUT=QU212W.LOG QU RW"
+| SPAWN/NOWAIT/PROCESS=QU212W/OUTPUT=QU212W.LOG QU RW
+| <CR>%DCL-S-SPAWNED, process QU212W spawned
+: <CR><NUL>$<SP>
+# 100.2 SYNC "<NUL>$ " TIMEOUT 60
+# 101 DCL "WAIT 00:00:02"
+# 101.1 TYPE "WAIT 00:00:02"
+| WAIT 00:00:02
+: <CR><NUL>$<SP>
+# 101.2 SYNC "<NUL>$ " TIMEOUT 60
+# 102 DCL "SHOW SYSTEM"
+# 102.1 TYPE "SHOW SYSTEM"
+| SHOW SYSTEM
+| <CR>OpenVMS V7.1  on node SIMVAX  29-DEC-2026 20:17:45.63  Uptime  0 00:00:48
+|   Pid    Process Name    State  Pri      I/O       CPU       Page flts  Pages
+| 00000201 SWAPPER         HIB     16        0   0 00:00:00.00         0      0  <SP>
+| 00000205 CONFIGURE       HIB      8        6   0 00:00:00.00       107    201  <SP>
+| 00000207 IPCACP          HIB     10        6   0 00:00:00.00        92    201  <SP>
+| 00000208 ERRFMT          HIB      8       26   0 00:00:00.00       125    253  <SP>
+| 00000209 OPCOM           HIB      9       40   0 00:00:00.00       194    284  <SP>
+| 0000020A AUDIT_SERVER    HIB      9       50   0 00:00:00.00       536    615  <SP>
+| 0000020B JOB_CONTROL     HIB      9       25   0 00:00:00.00       213    401  <SP>
+| 0000020C QUEUE_MANAGER   HIB      9       57   0 00:00:00.00       632   1073  <SP>
+| 0000020D SECURITY_SERVER HIB     10       26   0 00:00:00.00      1004   1028  <SP>
+| 0000020E TP_SERVER       HIB     10       10   0 00:00:00.00       200    343  <SP>
+| 0000020F SYSTEM          CUR      7      882   0 00:00:00.15      6303    510  <SP>
+| 00000210 QU212W          RWAST    6       30   0 00:00:00.00       249    286  S
+: <CR><NUL>$<SP>
+# 102.2 SYNC "<NUL>$ " TIMEOUT 60
+# 103 DCL "WAIT 00:00:10"
+# 103.1 TYPE "WAIT 00:00:10"
+| WAIT 00:00:10
+: <CR><NUL>$<SP>
+# 103.2 SYNC "<NUL>$ " TIMEOUT 60
+# 104 DCL "TYPE QU212W.LOG"
+# 104.1 TYPE "TYPE QU212W.LOG"
+| TYPE QU212W.LOG
+: <CR><NUL>$<SP>
+# 104.2 SYNC "<NUL>$ " TIMEOUT 60
+# 105 DCL "STOP QU212W"
+# 105.1 TYPE "STOP QU212W"
+| STOP QU212W
+: <CR><NUL>$<SP>
+# 105.2 SYNC "<NUL>$ " TIMEOUT 60
+# 106 END CASE RW passed
+# 109 CASE D1 "the counts at DCL's prompt"
+# 110 COUNTS
+# 110.1 DCL "JQ1"
+# 110.1.1 TYPE "JQ1"
+| JQ1
+| <CR>AST 47/50 BIO 40/40 DIO 40/40
+: <CR><NUL>$<SP>
+# 110.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110.2 DCL "JQ2"
+# 110.2.1 TYPE "JQ2"
+| JQ2
+| <CR>BYT 30464/30464 FIL 298/300
+: <CR><NUL>$<SP>
+# 110.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 110.3 DCL "JQ3"
+# 110.3.1 TYPE "JQ3"
+| JQ3
+| <CR>TQ 30/30 ENQ 200/200 PRC 1/10
+: <CR><NUL>$<SP>
+# 110.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 111 DCL "SHOW PROCESS/QUOTAS"
+# 111.1 TYPE "SHOW PROCESS/QUOTAS"
+| SHOW PROCESS/QUOTAS
+|
+| 29-DEC-2026 20:17:59.08   User: SYSTEM           Process ID:   0000020F
+|                           Node: SIMVAX           Process name: "SYSTEM"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        40
+|  Buffered I/O byte count quota:     30464  Buffered I/O limit:      40
+|  Timer queue entry quota:              30  Open file quota:        298
+|  Paging file quota:                 50371  Subprocess quota:         9
+|  Default page fault cluster:           64  AST quota:               47
+|  Enqueue quota:                       200  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+: <CR><NUL>$<SP>
+# 111.2 SYNC "<NUL>$ " TIMEOUT 60
+# 112 END CASE D1 passed
+# 114 CASE D2 "DCL's OPEN and CLOSE"
+# 115 DCL "OPEN/READ QF1 QU212.DAT"
+# 115.1 TYPE "OPEN/READ QF1 QU212.DAT"
+| OPEN/READ QF1 QU212.DAT
+: <CR><NUL>$<SP>
+# 115.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116 COUNTS
+# 116.1 DCL "JQ1"
+# 116.1.1 TYPE "JQ1"
+| JQ1
+| <CR>AST 47/50 BIO 40/40 DIO 40/40
+: <CR><NUL>$<SP>
+# 116.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116.2 DCL "JQ2"
+# 116.2.1 TYPE "JQ2"
+| JQ2
+| <CR>BYT 30272/30272 FIL 297/300
+: <CR><NUL>$<SP>
+# 116.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 116.3 DCL "JQ3"
+# 116.3.1 TYPE "JQ3"
+| JQ3
+| <CR>TQ 30/30 ENQ 200/200 PRC 1/10
+: <CR><NUL>$<SP>
+# 116.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 117 DCL "OPEN/READ QF2 QU212.DAT"
+# 117.1 TYPE "OPEN/READ QF2 QU212.DAT"
+| OPEN/READ QF2 QU212.DAT
+: <CR><NUL>$<SP>
+# 117.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118 COUNTS
+# 118.1 DCL "JQ1"
+# 118.1.1 TYPE "JQ1"
+| JQ1
+| <CR>AST 47/50 BIO 40/40 DIO 40/40
+: <CR><NUL>$<SP>
+# 118.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.2 DCL "JQ2"
+# 118.2.1 TYPE "JQ2"
+| JQ2
+| <CR>BYT 30080/30080 FIL 296/300
+: <CR><NUL>$<SP>
+# 118.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 118.3 DCL "JQ3"
+# 118.3.1 TYPE "JQ3"
+| JQ3
+| <CR>TQ 30/30 ENQ 200/200 PRC 1/10
+: <CR><NUL>$<SP>
+# 118.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 119 DCL "CLOSE QF1"
+# 119.1 TYPE "CLOSE QF1"
+| CLOSE QF1
+: <CR><NUL>$<SP>
+# 119.2 SYNC "<NUL>$ " TIMEOUT 60
+# 120 DCL "CLOSE QF2"
+# 120.1 TYPE "CLOSE QF2"
+| CLOSE QF2
+: <CR><NUL>$<SP>
+# 120.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121 COUNTS
+# 121.1 DCL "JQ1"
+# 121.1.1 TYPE "JQ1"
+| JQ1
+| <CR>AST 47/50 BIO 40/40 DIO 40/40
+: <CR><NUL>$<SP>
+# 121.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.2 DCL "JQ2"
+# 121.2.1 TYPE "JQ2"
+| JQ2
+| <CR>BYT 30464/30464 FIL 298/300
+: <CR><NUL>$<SP>
+# 121.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 121.3 DCL "JQ3"
+# 121.3.1 TYPE "JQ3"
+| JQ3
+| <CR>TQ 30/30 ENQ 200/200 PRC 1/10
+: <CR><NUL>$<SP>
+# 121.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 122 END CASE D2 passed
+# 124 CASE D3 "in a command procedure, and in one that it calls"
+# 125 DCL "@QU212J NEST"
+# 125.1 TYPE "@QU212J NEST"
+| @QU212J NEST
+| <CR>QU212J START INTERACTIVE [NEST] SYSTEM
+| AST 47/50 BIO 40/40 DIO 40/40
+| BYT 30272/30272 FIL 297/300
+| TQ 30/30 ENQ 200/200 PRC 1/10
+|
+| 29-DEC-2026 20:18:04.38   User: SYSTEM           Process ID:   0000020F
+|                           Node: SIMVAX           Process name: "SYSTEM"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        40
+|  Buffered I/O byte count quota:     30272  Buffered I/O limit:      40
+|  Timer queue entry quota:              30  Open file quota:        297
+|  Paging file quota:                 50371  Subprocess quota:         9
+|  Default page fault cluster:           64  AST quota:               47
+|  Enqueue quota:                       200  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+| QU212J START INTERACTIVE [INNER] SYSTEM
+| AST 47/50 BIO 40/40 DIO 40/40
+| BYT 30272/30272 FIL 297/300
+| TQ 30/30 ENQ 200/200 PRC 1/10
+| QU212J END [INNER]
+| QU212J END [NEST]
+: <CR><NUL>$<SP>
+# 125.2 SYNC "<NUL>$ " TIMEOUT 60
+# 126 END CASE D3 passed
+# 128 CASE D4 "in a command procedure whose output is a file"
+# 129 DCL "@QU212J/OUTPUT=QU212J.LOG"
+# 129.1 TYPE "@QU212J/OUTPUT=QU212J.LOG"
+| @QU212J/OUTPUT=QU212J.LOG
+: <CR><NUL>$<SP>
+# 129.2 SYNC "<NUL>$ " TIMEOUT 60
+# 130 DCL "TYPE QU212J.LOG"
+# 130.1 TYPE "TYPE QU212J.LOG"
+| TYPE QU212J.LOG
+| <CR>QU212J START INTERACTIVE [] SYSTEM
+| AST 47/50 BIO 40/40 DIO 40/40
+| BYT 30080/30080 FIL 296/300
+| TQ 30/30 ENQ 200/200 PRC 1/10
+|
+| 29-DEC-2026 20:18:05.66   User: SYSTEM           Process ID:   0000020F
+|                           Node: SIMVAX           Process name: "SYSTEM"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        40
+|  Buffered I/O byte count quota:     30080  Buffered I/O limit:      40
+|  Timer queue entry quota:              30  Open file quota:        296
+|  Paging file quota:                 50371  Subprocess quota:         9
+|  Default page fault cluster:           64  AST quota:               47
+|  Enqueue quota:                       200  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+| QU212J END []
+: <CR><NUL>$<SP>
+# 130.2 SYNC "<NUL>$ " TIMEOUT 60
+# 131 END CASE D4 passed
+# 133 CASE D5 "in a subprocess"
+# 134 DCL "SPAWN @QU212J" TIMEOUT 120
+# 134.1 TYPE "SPAWN @QU212J"
+| SPAWN @QU212J
+| <CR>%DCL-S-SPAWNED, process SYSTEM_1 spawned
+| %DCL-S-ATTACHED, terminal now attached to process SYSTEM_1
+| QU212J START INTERACTIVE [] SYSTEM_1
+| AST 48/50 BIO 40/40 DIO 40/40
+| BYT 29888/29888 FIL 297/300
+| TQ 30/30 ENQ 200/200 PRC 0/10
+|
+| 29-DEC-2026 20:18:07.11   User: SYSTEM           Process ID:   00000211
+|                           Node: SIMVAX           Process name: "SYSTEM_1"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        40
+|  Buffered I/O byte count quota:     29888  Buffered I/O limit:      40
+|  Timer queue entry quota:              30  Open file quota:        297
+|  Paging file quota:                 49084  Subprocess quota:         8
+|  Default page fault cluster:           64  AST quota:               48
+|  Enqueue quota:                       200  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+| QU212J END []
+| %DCL-S-RETURNED, control returned to process SYSTEM
+: <CR><NUL>$<SP>
+# 134.2 SYNC "<NUL>$ " TIMEOUT 120
+# 135 END CASE D5 passed
+# 137 CASE D6 "this process's counts while a subprocess runs"
+# 138 DCL "SPAWN/NOWAIT/PROCESS=QU212H/OUTPUT=QU212H.LOG @QU212J HOLD"
+# 138.1 TYPE "SPAWN/NOWAIT/PROCESS=QU212H/OUTPUT=QU212H.LOG @QU212J HOLD"
+| SPAWN/NOWAIT/PROCESS=QU212H/OUTPUT=QU212H.LOG @QU212J HOLD
+| <CR>%DCL-S-SPAWNED, process QU212H spawned
+: <CR><NUL>$<SP>
+# 138.2 SYNC "<NUL>$ " TIMEOUT 60
+# 139 DCL "WAIT 00:00:03"
+# 139.1 TYPE "WAIT 00:00:03"
+| WAIT 00:00:03
+: <CR><NUL>$<SP>
+# 139.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140 COUNTS
+# 140.1 DCL "JQ1"
+# 140.1.1 TYPE "JQ1"
+| JQ1
+| <CR>AST 47/50 BIO 40/40 DIO 40/40
+: <CR><NUL>$<SP>
+# 140.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.2 DCL "JQ2"
+# 140.2.1 TYPE "JQ2"
+| JQ2
+| <CR>BYT 29952/29952 FIL 296/300
+: <CR><NUL>$<SP>
+# 140.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 140.3 DCL "JQ3"
+# 140.3.1 TYPE "JQ3"
+| JQ3
+| <CR>TQ 29/30 ENQ 200/200 PRC 2/10
+: <CR><NUL>$<SP>
+# 140.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 141 DCL "WAIT 00:00:10"
+# 141.1 TYPE "WAIT 00:00:10"
+| WAIT 00:00:10
+: <CR><NUL>$<SP>
+# 141.2 SYNC "<NUL>$ " TIMEOUT 60
+# 142 DCL "TYPE QU212H.LOG"
+# 142.1 TYPE "TYPE QU212H.LOG"
+| TYPE QU212H.LOG
+| <CR>QU212J START INTERACTIVE [HOLD] QU212H
+| AST 48/50 BIO 40/40 DIO 40/40
+| BYT 29568/29952 FIL 296/300
+| TQ 30/30 ENQ 200/200 PRC 0/10
+|
+| 29-DEC-2026 20:18:10.06   User: SYSTEM           Process ID:   00000212
+|                           Node: SIMVAX           Process name: "QU212H"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        40
+|  Buffered I/O byte count quota:     29568  Buffered I/O limit:      40
+|  Timer queue entry quota:              30  Open file quota:        296
+|  Paging file quota:                 49084  Subprocess quota:         8
+|  Default page fault cluster:           64  AST quota:               48
+|  Enqueue quota:                       200  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+| QU212J END [HOLD]
+: <CR><NUL>$<SP>
+# 142.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143 COUNTS
+# 143.1 DCL "JQ1"
+# 143.1.1 TYPE "JQ1"
+| JQ1
+| <CR>AST 47/50 BIO 40/40 DIO 40/40
+: <CR><NUL>$<SP>
+# 143.1.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143.2 DCL "JQ2"
+# 143.2.1 TYPE "JQ2"
+| JQ2
+| <CR>BYT 30464/30464 FIL 298/300
+: <CR><NUL>$<SP>
+# 143.2.2 SYNC "<NUL>$ " TIMEOUT 60
+# 143.3 DCL "JQ3"
+# 143.3.1 TYPE "JQ3"
+| JQ3
+| <CR>TQ 30/30 ENQ 200/200 PRC 1/10
+: <CR><NUL>$<SP>
+# 143.3.2 SYNC "<NUL>$ " TIMEOUT 60
+# 144 END CASE D6 passed
+# 146 CASE D7 "in a detached process, RUN's default quotas"
+# 147 DCL "RUN/DETACHED/PROCESS_NAME=QU212D SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212J.COM/OUTPUT=QU212_DIR:QU212D.LOG"
+# 147.1 TYPE "RUN/DETACHED/PROCESS_NAME=QU212D SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212J.COM/OUTPUT=QU212_DIR:QU212D.LOG"
+| RUN/DETACHED/PROCESS_NAME=QU212D SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212J.COM/OUTPUT=QU212_DIR:QU212D.LOG
+| <CR>%RUN-S-PROC_ID, identification of created process is 00000213
+: <CR><NUL>$<SP>
+# 147.2 SYNC "<NUL>$ " TIMEOUT 60
+# 148 DCL "WAIT 00:00:15"
+# 148.1 TYPE "WAIT 00:00:15"
+| WAIT 00:00:15
+: <CR><NUL>$<SP>
+# 148.2 SYNC "<NUL>$ " TIMEOUT 60
+# 149 DCL "TYPE QU212D.LOG"
+# 149.1 TYPE "TYPE QU212D.LOG"
+| TYPE QU212D.LOG
+| <CR>QU212J START OTHER [] QU212D
+| AST 23/24 BIO 18/18 DIO 18/18
+| BYT 7680/7680 FIL 14/16
+| TQ 7/8 ENQ 128/128 PRC 0/8
+|
+| 29-DEC-2026 20:18:31.50   User: SYSTEM           Process ID:   00000213
+|                           Node: SIMVAX           Process name: "QU212D"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        18
+|  Buffered I/O byte count quota:      7680  Buffered I/O limit:      18
+|  Timer queue entry quota:               7  Open file quota:         14
+|  Paging file quota:                 51710  Subprocess quota:         8
+|  Default page fault cluster:           64  AST quota:               23
+|  Enqueue quota:                       128  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+| QU212J END []
+|   SYSTEM       job terminated at 29-DEC-2026 20:18:31.50
+|
+|   Accounting information:
+|   Buffered I/O count:              18         Peak working set size:     409
+|   Direct I/O count:                 8         Peak page file size:      3385
+|   Page faults:                    400         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:  17-NOV-1858 00:00:00.00
+: <CR><NUL>$<SP>
+# 149.2 SYNC "<NUL>$ " TIMEOUT 60
+# 150 END CASE D7 passed
+# 152 CASE D8 "the limits in a detached process with small quotas"
+# 153 DCL "RQ = ""/AST_LIMIT=16/QUEUE_LIMIT=6/FILE_LIMIT=12/BUFFER_LIMIT=8192/IO_BUFFERED=10/IO_DIRECT=10"""
+# 153.1 TYPE "RQ = ""/AST_LIMIT=16/QUEUE_LIMIT=6/FILE_LIMIT=12/BUFFER_LIMIT=8192/IO_BUFFERED=10/IO_DIRECT=10"""
+| RQ = "/AST_LIMIT=16/QUEUE_LIMIT=6/FILE_LIMIT=12/BUFFER_LIMIT=8192/IO_BUFFERED=10/IO_DIRECT=10"
+: <CR><NUL>$<SP>
+# 153.2 SYNC "<NUL>$ " TIMEOUT 60
+# 154 DCL "RUN/DETACHED/PROCESS_NAME=QU212X'RQ' SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212X.COM/OUTPUT=QU212_DIR:QU212X.LOG"
+# 154.1 TYPE "RUN/DETACHED/PROCESS_NAME=QU212X'RQ' SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212X.COM/OUTPUT=QU212_DIR:QU212X.LOG"
+| RUN/DETACHED/PROCESS_NAME=QU212X'RQ' SYS$SYSTEM:LOGINOUT/INPUT=QU212_DIR:QU212X.COM/OUTPUT=QU212_DIR:QU212X.LOG
+| <CR>%RUN-S-PROC_ID, identification of created process is 00000214
+: <CR><NUL>$<SP>
+# 154.2 SYNC "<NUL>$ " TIMEOUT 60
+# 155 DCL "WAIT 00:01:00" TIMEOUT 120
+# 155.1 TYPE "WAIT 00:01:00"
+| WAIT 00:01:00
+: <CR><NUL>$<SP>
+# 155.2 SYNC "<NUL>$ " TIMEOUT 120
+# 156 DCL "TYPE QU212X.LOG"
+# 156.1 TYPE "TYPE QU212X.LOG"
+| TYPE QU212X.LOG
+| <CR>QU212X START
+| QU212J START OTHER [] QU212X
+| AST 15/16 BIO 10/10 DIO 10/10
+| BYT 7488/7488 FIL 9/12
+| TQ 5/6 ENQ 128/128 PRC 0/8
+|
+| 29-DEC-2026 20:18:58.29   User: SYSTEM           Process ID:   00000214
+|                           Node: SIMVAX           Process name: "QU212X"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        10
+|  Buffered I/O byte count quota:      7488  Buffered I/O limit:      10
+|  Timer queue entry quota:               5  Open file quota:          9
+|  Paging file quota:                 51710  Subprocess quota:         8
+|  Default page fault cluster:           64  AST quota:               15
+|  Enqueue quota:                       128  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+| QU212J END []
+| CASE AA
+| START: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE LA
+| AT LIMIT: st 0000001C AST 0 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| LIMIT 15 status 0000001C
+| AT LIMIT SETIMR 0000001C GETJPI 00002A04 SCHDWK 0000001C
+| AFTER (st counts the ASTs): st 0000000F AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE LT
+| AT LIMIT: st 0000001C AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 0 ENQ 128
+| LIMIT 5 status 0000001C
+| AFTER: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE LW
+| AT LIMIT: st 0000001C AST 10 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 0 ENQ 128
+| LIMIT 5 status 0000001C
+| AFTER: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE LM
+| AT LIMIT: st 00002A14 AST 15 BIO 10 DIO 10 BYT 3392 LIM 3392 FIL 9 TQ 5 ENQ 128
+| LIMIT 1 status 00002A14
+| AFTER: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE LB
+| AT LIMIT: st 0000001C AST 15 BIO 0 DIO 10 BYT 7360 LIM 7360 FIL 9 TQ 5 ENQ 128
+| LIMIT 10 status 0000001C
+| AFTER: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE LQ
+| AT LIMIT: st 0000001C AST 15 BIO 0 DIO 10 BYT 5376 LIM 5376 FIL 9 TQ 5 ENQ 128
+| LIMIT 10 status 0000001C
+| AFTER: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE LF
+| AT LIMIT: st 0001C002 AST 15 BIO 10 DIO 10 BYT 5888 LIM 5888 FIL 0 TQ 5 ENQ 128
+| LIMIT 9 status 0001C002 STV 0000001C
+| AFTER: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CASE FI
+| OPEN 1: st 00010001 AST 15 BIO 10 DIO 10 BYT 7424 LIM 7424 FIL 8 TQ 5 ENQ 128
+| CONNECT 1: st 00010001 AST 15 BIO 10 DIO 10 BYT 7424 LIM 7424 FIL 8 TQ 5 ENQ 128
+| OPEN 2: st 00010001 AST 15 BIO 10 DIO 10 BYT 7232 LIM 7232 FIL 7 TQ 5 ENQ 128
+| CLOSE 2: st 00010001 AST 15 BIO 10 DIO 10 BYT 7424 LIM 7424 FIL 8 TQ 5 ENQ 128
+| CLOSE 1: st 00010001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| CREATE: st 00010001 AST 15 BIO 10 DIO 10 BYT 7424 LIM 7424 FIL 8 TQ 5 ENQ 128
+| CLOSE CREATED: st 00010001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| ASSIGN DISK: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| DASSGN DISK: st 00000001 AST 15 BIO 10 DIO 10 BYT 7616 LIM 7616 FIL 9 TQ 5 ENQ 128
+| QU212X END
+|   SYSTEM       job terminated at 29-DEC-2026 20:18:58.32
+|
+|   Accounting information:
+|   Buffered I/O count:             102         Peak working set size:     418
+|   Direct I/O count:                29         Peak page file size:      3385
+|   Page faults:                    742         Mounted volumes:             0
+|   Charged CPU time:        17-NOV-1858 00:00:00.00   Elapsed time:     0 00:00:00.03
+: <CR><NUL>$<SP>
+# 156.2 SYNC "<NUL>$ " TIMEOUT 60
+# 157 END CASE D8 passed
+# 159 CASE D9 "in a batch job"
+# 160 DCL "SUBMIT/QUEUE=QUO212/NOPRINTER/LOG='HERE'QU212B.LOG QU212J"
+# 160.1 TYPE "SUBMIT/QUEUE=QUO212/NOPRINTER/LOG='HERE'QU212B.LOG QU212J"
+| SUBMIT/QUEUE=QUO212/NOPRINTER/LOG='HERE'QU212B.LOG QU212J
+| <CR>Job QU212J (queue QUO212, entry 1) started on QUO212
+: <CR><NUL>$<SP>
+# 160.2 SYNC "<NUL>$ " TIMEOUT 60
+# 161 DCL "SYNCHRONIZE/ENTRY='$ENTRY'" TIMEOUT 120
+# 161.1 TYPE "SYNCHRONIZE/ENTRY='$ENTRY'"
+| SYNCHRONIZE/ENTRY='$ENTRY'
+| <CR>%JBC-E-NOSUCHENT, no such entry
+: <CR><NUL>$<SP>
+# 161.2 SYNC "<NUL>$ " TIMEOUT 120
+# 162 DCL "TYPE QU212B.LOG"
+# 162.1 TYPE "TYPE QU212B.LOG"
+| TYPE QU212B.LOG
+| <CR>QU212J START BATCH [] BATCH_1
+| AST 49/50 BIO 40/40 DIO 40/40
+| BYT 32256/32256 FIL 298/300
+| TQ 29/30 ENQ 200/200 PRC 0/10
+|
+| 29-DEC-2026 20:20:02.67   User: SYSTEM           Process ID:   00000215
+|                           Node: SIMVAX           Process name: "BATCH_1"
+|
+| Process Quotas:
+|  Account name: SYSTEM <SP>
+|  CPU limit:                      Infinite  Direct I/O limit:        40
+|  Buffered I/O byte count quota:     32256  Buffered I/O limit:      40
+|  Timer queue entry quota:              29  Open file quota:        298
+|  Paging file quota:                 51710  Subprocess quota:        10
+|  Default page fault cluster:           64  AST quota:               49
+|  Enqueue quota:                       200  Shared file limit:        0
+|  Max detached processes:                0  Max active jobs:          0
+| QU212J END []
+|   SYSTEM       job terminated at 29-DEC-2026 20:20:02.70
+|
+|   Accounting information:
+|   Buffered I/O count:              33         Peak working set size:     443
+|   Direct I/O count:                21         Peak page file size:      3385
+|   Page faults:                    532         Mounted volumes:             0
+|   Charged CPU time:           0 00:00:00.03   Elapsed time:     0 00:00:00.03
+: <CR><NUL>$<SP>
+# 162.2 SYNC "<NUL>$ " TIMEOUT 60
+# 163 END CASE D9 passed
+# 165 CASE DA "the job logical name table's quota"
+# 166 DCL "JT = F$TRNLNM(""LNM$JOB"",""LNM$PROCESS_DIRECTORY"")"
+# 166.1 TYPE "JT = F$TRNLNM(""LNM$JOB"",""LNM$PROCESS_DIRECTORY"")"
+| JT = F$TRNLNM("LNM$JOB","LNM$PROCESS_DIRECTORY")
+: <CR><NUL>$<SP>
+# 166.2 SYNC "<NUL>$ " TIMEOUT 60
+# 167 DCL "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+# 167.1 TYPE "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+| SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'
+| <CR>   "LNM$JOB_809C48C0" [kernel,no_alias,table] = "" [terminal] (LNM$SYSTEM_DIRECTORY)
+: <CR><NUL>$<SP>
+# 167.2 SYNC "<NUL>$ " TIMEOUT 60
+# 168 DCL "DEFINE/JOB QU212_NAME ""A VALUE OF THIRTY-TWO CHARACTERS"""
+# 168.1 TYPE "DEFINE/JOB QU212_NAME ""A VALUE OF THIRTY-TWO CHARACTERS"""
+| DEFINE/JOB QU212_NAME "A VALUE OF THIRTY-TWO CHARACTERS"
+: <CR><NUL>$<SP>
+# 168.2 SYNC "<NUL>$ " TIMEOUT 60
+# 169 DCL "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+# 169.1 TYPE "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+| SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'
+| <CR>   "LNM$JOB_809C48C0" [kernel,no_alias,table] = "" [terminal] (LNM$SYSTEM_DIRECTORY)
+: <CR><NUL>$<SP>
+# 169.2 SYNC "<NUL>$ " TIMEOUT 60
+# 170 DCL "DEASSIGN/JOB QU212_NAME"
+# 170.1 TYPE "DEASSIGN/JOB QU212_NAME"
+| DEASSIGN/JOB QU212_NAME
+: <CR><NUL>$<SP>
+# 170.2 SYNC "<NUL>$ " TIMEOUT 60
+# 171 DCL "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+# 171.1 TYPE "SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'"
+| SHOW LOGICAL/FULL/TABLE=LNM$SYSTEM_DIRECTORY 'JT'
+| <CR>   "LNM$JOB_809C48C0" [kernel,no_alias,table] = "" [terminal] (LNM$SYSTEM_DIRECTORY)
+: <CR><NUL>$<SP>
+# 171.2 SYNC "<NUL>$ " TIMEOUT 60
+# 172 END CASE DA passed
+# 174 CASE Z99 "the end: the queue and the logical name gone"
+# 175 DCL "STOP/QUEUE/RESET QUO212"
+# 175.1 TYPE "STOP/QUEUE/RESET QUO212"
+| STOP/QUEUE/RESET QUO212
+: <CR><NUL>$<SP>
+# 175.2 SYNC "<NUL>$ " TIMEOUT 60
+# 176 DCL "DELETE/QUEUE QUO212"
+# 176.1 TYPE "DELETE/QUEUE QUO212"
+| DELETE/QUEUE QUO212
+: <CR><NUL>$<SP>
+# 176.2 SYNC "<NUL>$ " TIMEOUT 60
+# 177 DCL "DEASSIGN/SYSTEM QU212_DIR"
+# 177.1 TYPE "DEASSIGN/SYSTEM QU212_DIR"
+| DEASSIGN/SYSTEM QU212_DIR
+: <CR><NUL>$<SP>
+# 177.2 SYNC "<NUL>$ " TIMEOUT 60
+# 178 DCL "SHOW TIME"
+# 178.1 TYPE "SHOW TIME"
+| SHOW TIME
+| <CR>  29-DEC-2026 20:20:22
+: <CR><NUL>$<SP>
+# 178.2 SYNC "<NUL>$ " TIMEOUT 60
+# 179 DCL "ST"
+# 179.1 TYPE "ST"
+| ST
+| <CR>STATUS %X00030001 %CLI-S-NORMAL, normal successful completion
+: <CR><NUL>$<SP>
+# 179.2 SYNC "<NUL>$ " TIMEOUT 60
+# 180 END CASE Z99 passed
+# quo212.probe:5 LOGIN SYSTEM
+# logged in as SYSTEM already
+# quo212.probe:6 PROBE_DONE
+# quo212.probe:6.1 TYPE "SET DEFAULT SYS$LOGIN"
+: SET DEFAULT SYS$LOGIN
+# quo212.probe:6.2 DCL_CHECKED "the default directory can't be set back to SYS$LOGIN"
+|
+: <CR><NUL>$<SP>
+# quo212.probe:6.2.1 WAIT FIRST TIMEOUT 60
+# quo212.probe:6.2.2 WHEN "<NUL>$ "
+# quo212.probe:6.3 TYPE "DEASSIGN/SYSTEM PROBE_DIR"
+: DEASSIGN/SYSTEM PROBE_DIR
+# quo212.probe:6.4 DCL_CHECKED "PROBE_DIR can't be deassigned"
+|
+: <CR><NUL>$<SP>
+# quo212.probe:6.4.1 WAIT FIRST TIMEOUT 60
+# quo212.probe:6.4.2 WHEN "<NUL>$ "
+# quo212.probe:7 LOGIN SYSTEM
+# logged in as SYSTEM already
+# quo212.probe:8 EXCHANGE_DISMOUNT "DUA1:"
+# quo212.probe:8.1 TYPE "DISMOUNT DUA1:"
+: DISMOUNT DUA1:
+# quo212.probe:8.2 DCL_CHECKED "the exchange volume can't be dismounted from DUA1:" TIMEOUT 120
+|
+| <CR>%DISM-W-CANNOTDMT, DUA1: cannot be dismounted
+| %DISM-W-USERFILES, 2 user files open on volume
+: <CR><NUL>$<SP>
+# quo212.probe:8.2.1 WAIT FIRST TIMEOUT 120
+# quo212.probe:8.2.2 WHEN "<NUL>$ "
+# simh.connection:31 SET KEYDELAY 50
+# simh.connection:32 LOGIN SYSTEM
+# logged in as SYSTEM already
+# simh.connection:33 DCL_INTERRUPT
+# simh.connection:33.1 KEY CTRL/Y
+|
+: <ESC>7<ESC>[7m Interrupt <ESC>[m
+| <ESC>8
+|
+: <NUL>$<SP>
+# simh.connection:33.2 SYNC "<NUL>$ " TIMEOUT 60
+# simh.connection:34 TYPE "MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON=""end of a script run"""
+| MCR SYSMAN SHUTDOWN NODE/MINUTES_TO_SHUTDOWN=0/REASON="end of a script run"
+| <ESC>)0<ESC>=<CR>%SYSMAN-I-SHUTDOWN, SHUTDOWN request sent to node SIMVAX<CR><ESC>>
+| <NUL>$<SP>
+|
+| <BEL>SHUTDOWN message on SIMVAX from user SYSTEM at SIMVAX Batch   20:20:29<BEL>
+| SIMVAX will shut down in 0 minutes; back up later.  Please log off node SIMVAX.
+| end of a script run<BEL><BEL>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:20:40.27  %%%%%%%%%%%
+| Message from user AUDIT$SERVER on SIMVAX
+| Security alarm (SECURITY) and security audit (SECURITY) on SIMVAX, system id: 1025
+| Auditable event:          Audit server shutting down
+| Event time:               29-DEC-2026 20:20:40.27
+| PID:                      00000216       <SP>
+: Username:                 SYSTEM          <LF>
+|
+| <CR><NUL>$<SP>
+| <BEL>%%%%%%%%%%%  OPCOM  29-DEC-2026 20:20:40.38  %%%%%%%%%%%
+| Message from user SYSTEM on SIMVAX
+: SYSTEM_1, SIMVAX shutdown was requested by the operator.<LF>
+|
+: <CR><NUL>$ <CR><NUL><NUL><LF>
+: <HT>SYSTEM SHUTDOWN COMPLETE
+# simh.connection:35 WAIT FIRST TIMEOUT 900
+:  - use conso
+# simh.connection:37 WHEN "SHUTDOWN COMPLETE"
+| le to halt system<CR><NUL><NUL>
+| Infinite loop, PC: 804A8CD3 (BRB 804A8CD3)
+: sim><SP>
+# simh.connection:38 WAIT "sim> " TIMEOUT 20 ELSE KEY CTRL/E
+# simh.connection:40 SYNC QUIET 3
+# simh.connection:41 TYPE "EXIT"
+| EXIT
+| Goodbye
+# simh.connection:42 WAIT END TIMEOUT 30
+# probe testdata/quo212/quo212.probe ended, 0 failures
+# 28 cases: 28 passed
