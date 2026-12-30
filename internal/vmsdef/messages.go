@@ -333,6 +333,10 @@ var laterSharedMessages = map[uint32]bool{
 // named each (testdata/msg157's round 2, "%LINK-F-OPENIN, error opening
 // !AS as input" for %X1064109C, "%DUMP-E-NOMSG, Message number
 // 10CD810A" for a message of DUMP's own).
+// MessageFacility is the facility number of VMS's Message utility, from
+// the $STATUS values it left (testdata/msg214).
+const MessageFacility = 151
+
 var otherFacilities = map[uint32]string{
 	JBCFacility:      "JBC",
 	PLIFacility:      "PLI",
@@ -343,6 +347,7 @@ var otherFacilities = map[uint32]string{
 	FORTFacility:     "FORT",
 	PLIGFacility:     "PLIG",
 	100:              "LINK",
+	MessageFacility:  "MESSAGE", // testdata/msg214's C06: %MESSAGE-F-SEARCHFAIL, %X1097123C
 	103:              "COPY",
 	MountFacility:    "MOUNT",  // testdata/vol148: %MOUNT-F-DEVALLOC, %X10720844
 	DismountFacility: "DISM",   // testdata/mnt193b's M01

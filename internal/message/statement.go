@@ -335,6 +335,9 @@ func (p *parser) title() {
 
 	p.result.Module = t.upper
 	p.result.Title = p.rest()
+
+	p.statement.Titled = true
+	p.statement.Module, p.statement.Title = p.result.Module, p.result.Title
 }
 
 // ident reads .IDENT's string: a word, or any text between apostrophes or

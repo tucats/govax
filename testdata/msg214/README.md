@@ -106,7 +106,9 @@ alone. `MA+MG` and `MG,MA` both make one module. `/FILE_NAME` with
 successful run ends with `$STATUS` 1 and prints nothing. A run with
 errors prints each line in error with its number, the message under
 it, and a count line, and writes no object module. Its `$STATUS` is the
-last error's value with `STS$M_INHIB_MSG` (`%X1097800A` for SYMTOOLNG).
+worst error's value with `STS$M_INHIB_MSG` (`%X1097800A` for SYMTOOLNG,
+and in E32, with a syntax error and then a missing severity,
+`%X109710FC` for SYNTAX).
 
 **The module's name.** `.TITLE`'s name, and with no `.TITLE` the
 source file's name. With two sources the name is the object file's

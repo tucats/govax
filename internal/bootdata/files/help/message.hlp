@@ -1,0 +1,210 @@
+1 MESSAGE
+
+   Compiles message source files into an object module.  A program
+   that is linked with the module can signal the messages, and the
+   system displays their text.
+
+   Format
+
+     MESSAGE file-spec[,...]
+
+2 Parameter
+
+ file-spec[,...]
+
+   One or more message source files.  The default file type is MSG.
+   Wildcards are not supported.
+
+   Several files, separated by commas or by plus signs, are compiled
+   as one file into one object module.  A file after the first takes
+   the parts of its specification that it omits from the file before
+   it.
+
+   Add /HOST after a file specification to read the sources from the
+   host.
+
+2 Description
+
+   A message source file names a facility and defines its messages.
+   Each message has a name, a severity, and a text.  MESSAGE assigns
+   each message a condition value and defines a global symbol for
+   it:
+
+       .TITLE      DEMOMSG Messages of the DEMO program
+       .FACILITY   DEMO,1 /PREFIX=DEMO$_
+       .SEVERITY   ERROR
+     NOFILE     <file !AS was not found>/FAO_COUNT=1
+     BADCOUNT   <the count !UL is too large>/FAO_COUNT=1
+       .SEVERITY   INFORMATIONAL
+     DONE       <!UL records were copied>/FAO_COUNT=1
+       .END
+
+   This source defines the symbols DEMO$_NOFILE, DEMO$_BADCOUNT, and
+   DEMO$_DONE, and DEMO$_FACILITY for the facility number.  A program
+   refers to a symbol as it refers to any global symbol, and LINK
+   resolves the reference from the message object module:
+
+     $ MESSAGE DEMOMSG
+     $ LINK DEMO,DEMOMSG
+
+   The object module holds a message section, which has the name and
+   the text of each message.  The object module has the name that the
+   .TITLE directive specifies.  If the source has no .TITLE directive,
+   the module has the name of the source file.  If the command names
+   several source files, the module has the name of the object file.
+
+   MESSAGE displays nothing when the source has no errors.  For each
+   error, MESSAGE displays the source line and a message under it,
+   and then the number of errors.  MESSAGE does not write an object
+   module for a source that has errors.
+
+2 Source_statements
+
+   A statement is one line.  A hyphen at the end of a line continues
+   the statement on the next line.  An exclamation point begins a
+   comment.  Names and keywords can be in uppercase or lowercase, and
+   a keyword can be shortened to any unique abbreviation.
+
+   .TITLE module-name [text]
+
+     Names the object module.  The text is the title in the listing.
+
+   .IDENT string
+
+     Specifies the version of the object module.
+
+   .FACILITY name[,]number [/PREFIX=prefix] [/SHARED] [/SYSTEM]
+
+     Begins the messages of a facility.  The name has 1 to 9
+     characters.  The number is from 1 to 2047 for a facility of
+     your own.  The message numbers start again at 1, and no
+     severity is in effect.  The symbol of each message is the
+     prefix followed by the name of the message.  The default prefix
+     is the facility name and an underscore.  With /SYSTEM, the
+     facility is one of the system facilities, and the default
+     prefix is the name and "$_".  /SHARED is accepted only with
+     facility number 0.
+
+   .SEVERITY level
+
+     Specifies the severity of the messages that follow: SUCCESS,
+     INFORMATIONAL, WARNING, ERROR, or SEVERE (FATAL is the same as
+     SEVERE).
+
+   .BASE number
+
+     Specifies the number of the next message, from 1 to 4095.
+
+   .LITERAL symbol[=expression][,...]
+
+     Defines global symbols with values of your own.  A symbol with
+     no value has the value 1, or 1 more than the symbol before it
+     in the same directive.
+
+   .PAGE
+
+     Begins a new page in the listing.
+
+   .END
+
+     Ends the facility.
+
+   name[/qualifier...] <text>[/qualifier...]
+
+     Defines a message.  The text is between angle brackets or
+     between quotation marks, and has at most 255 characters.  The
+     text can contain $FAO directives such as !AS and !UL.
+
+   The qualifiers of a message definition are the following:
+
+     /FAO_COUNT=n          The number of $FAO arguments in the text.
+     /IDENTIFICATION=name  The name that the message is displayed
+                           with, if it is not the name of the symbol.
+     /USER_VALUE=n         A value from 0 to 255 that $GETMSG
+                           returns with the message.
+     /SUCCESS, /INFORMATIONAL, /WARNING, /ERROR, /SEVERE, /FATAL
+                           The severity of this message alone.
+
+   An expression is a number, a symbol, or these combined with +, -,
+   *, /, and @ (a shift), with parentheses.  A number is decimal
+   unless ^X (hexadecimal), ^O (octal), or ^D (decimal) precedes it.
+
+2 Qualifiers
+/FILE_NAME
+
+   /FILE_NAME=file-spec
+
+   Creates an object module that holds a pointer to a message file in
+   place of the text of the messages.  The system reads the text from
+   that file when a program displays one of the messages.  The file
+   specification is stored as you type it.  A specification with no
+   device or directory names a file in SYS$MESSAGE, and the default
+   file type is EXE.
+
+   /FILE_NAME cannot be used with /TEXT.
+
+/HOST
+
+   Placed after a source, specifies that it is a host path, regardless
+   of what it looks like.
+
+/LIST
+
+   /LIST[=file-spec]
+   /NOLIST (default)
+
+   Writes a listing: the source lines with their numbers, the value
+   of each message beside its line, and each error under the line
+   that it concerns.  The default listing file has the name of the
+   first source file and the type LIS.
+
+/OBJECT
+
+   /OBJECT[=file-spec] (default)
+   /NOOBJECT
+
+   Writes the object module.  The default object file has the name of
+   the first source file and the type OBJ.  /NOOBJECT checks the
+   source and writes no object module.
+
+/SYMBOLS
+
+   /SYMBOLS (default)
+   /NOSYMBOLS
+
+   Controls whether the object module defines the global symbols.
+   Use /NOSYMBOLS for a module that becomes a message file, when a
+   pointer module defines the symbols.
+
+/TEXT
+
+   /TEXT (default)
+   /NOTEXT
+
+   Controls whether the object module holds the message section.  A
+   module compiled with /NOTEXT defines the symbols only.
+
+/VAX
+
+   /VAX
+
+   Accepted for compatibility with VMS.  The object module is always
+   a VAX object module.
+
+2 Examples
+
+   1.   $ MESSAGE DEMOMSG
+
+     Compiles DEMOMSG.MSG into DEMOMSG.OBJ.
+
+   2.   $ MESSAGE/LIST/NOOBJECT DEMOMSG
+
+     Checks DEMOMSG.MSG and writes the listing DEMOMSG.LIS.
+
+   3.   $ MESSAGE/NOSYMBOLS/OBJECT=DEMOTEXT DEMOMSG
+        $ MESSAGE/FILE_NAME=DEMOTEXT/OBJECT=DEMOPTR DEMOMSG
+
+     The first command creates a module of the text alone, to be
+     linked as a message file.  The second creates a module that has
+     the symbols and a pointer to SYS$MESSAGE:DEMOTEXT.EXE, to be
+     linked with the program.

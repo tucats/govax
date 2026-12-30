@@ -349,7 +349,7 @@ func (e *LockedFailure) Unwrap() error { return e.err }
 // messages.md, V.6). MACRO's messages are CLI's (3); PURGE's are
 // DELETE's. The compilers' are govax's choice (vmsdef.FORTFacility).
 var utilityFacilities = map[string]uint32{
-	"MACRO": 3, "CDU": 17, "LINK": 100, "COPY": 103, "DIFF": 108, "APPEND": 113, "MOUNT": 114,
+	"MACRO": 3, "CDU": 17, "LINK": 100, "MESSAGE": 151, "COPY": 103, "DIFF": 108, "APPEND": 113, "MOUNT": 114,
 	"SET": 119, "SHOW": 120, "DIRECT": 121, "LIBRAR": 134, "RENAME": 144, "DELETE": 147,
 	"PURGE": 147, "TYPE": 149, "BACKUP": 163, "ANALYZE": 177, "CONV": 178, "FDL": 180,
 	"CREATE": 145, "PRINT": 191, "SUBMIT": 193, "DUMP": 205, "SEARCH": 215, "EDT": 133,

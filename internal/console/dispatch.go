@@ -1741,6 +1741,23 @@ func (d *Dispatcher) bindGrammar() {
 		})
 	})
 
+	// docs/planning/PHASE-214 - message utility.md: MESSAGE compiles
+	// message source files into an object module (dclcmd's message.go).
+	g.Bind("MESSAGE", func(r *dcl.Result) error {
+		return d.Console.cmd().Message(dclcmd.MessageOptions{
+			Sources:     r.List("SOURCE"),
+			SourceHost:  r.ParamPresent("SOURCE", "HOST"),
+			Object:      r.String("OBJECT"),
+			NoObject:    r.Present("OBJECT") && r.Negated("OBJECT"),
+			List:        r.Present("LIST") && !r.Negated("LIST") && !r.Defaulted("LIST"),
+			ListFile:    r.String("LIST"),
+			NoSymbols:   r.Negated("SYMBOLS"),
+			NoText:      r.Negated("TEXT"),
+			FileName:    r.String("FILE_NAME"),
+			CommandLine: d.Console.Line(),
+		})
+	})
+
 	// docs/planning/PHASE-74 - FORTRAN plan.md: FORTRAN compiles FORTRAN sources
 	// into object modules, through MACRO-32 assembled in memory, and MACRO-32
 	// sources on request (dclcmd.Context.Fortran, internal/fortran; Phase 138).

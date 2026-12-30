@@ -36,6 +36,9 @@ var (
 	// macro holds the macro subcommand's options.
 	macro macroFlags
 
+	// messageOpts holds the message subcommand's options.
+	messageOpts messageFlags
+
 	// fortran holds the fortran subcommand's options.
 	fortran fortranFlags
 
@@ -148,6 +151,18 @@ type macroFlags struct {
 	debug     []string // --debug: MACRO's /DEBUG=
 	noDebug   bool     // --no-debug: MACRO's /NODEBUG
 	libraries []string // --library, repeatable: MACRO's /LIBRARY=
+}
+
+// messageFlags are the message subcommand's options, which become the
+// MESSAGE command's qualifiers.
+type messageFlags struct {
+	object    string // --object
+	noObject  bool   // --no-object
+	list      bool   // --list, or --list-file
+	listFile  string // --list-file
+	noSymbols bool   // --no-symbols: MESSAGE's /NOSYMBOLS
+	noText    bool   // --no-text: MESSAGE's /NOTEXT
+	fileName  string // --file-name: MESSAGE's /FILE_NAME=
 }
 
 // linkFlags are the link subcommand's options, which become the LINK
@@ -450,6 +465,15 @@ var grammar = []cli.Option{
 		ParametersExpected:   -99,
 		ParameterDescription: "source...",
 		Value:                macroGrammar,
+	},
+	{
+		LongName:             "message",
+		Description:          "Compile message source files into one object module",
+		OptionType:           cli.Subcommand,
+		Action:               messageCmd,
+		ParametersExpected:   -99,
+		ParameterDescription: "source...",
+		Value:                messageGrammar,
 	},
 	{
 		LongName:             "fortran",
@@ -1029,6 +1053,82 @@ var fortranGrammar = []cli.Option{
 		Action: func(c *cli.Context) error {
 			fortran.continuations, _ = c.Integer("continuations")
 			fortran.continuationsGiven = true
+
+			return nil
+		},
+	},
+}
+
+// messageGrammar is the message subcommand's own options.
+var messageGrammar = []cli.Option{
+	{
+		LongName:    "object",
+		ShortName:   "o",
+		Description: "Object file name (default: the first source's, with type .obj)",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			messageOpts.object, _ = c.String("object")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "no-object",
+		Description: "Compile and report errors without writing an object file",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			messageOpts.noObject = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "list",
+		Description: "Write a listing file (the first source's name, with type .lis)",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			messageOpts.list = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "list-file",
+		Description: "Write a listing file with this name",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			messageOpts.list = true
+			messageOpts.listFile, _ = c.String("list-file")
+
+			return nil
+		},
+	},
+	{
+		LongName:    "no-symbols",
+		Description: "Leave the messages' global symbols out of the object module",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			messageOpts.noSymbols = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "no-text",
+		Description: "Leave the messages' text out of the object module, which then has the symbols only",
+		OptionType:  cli.BooleanType,
+		Action: func(c *cli.Context) error {
+			messageOpts.noText = true
+
+			return nil
+		},
+	},
+	{
+		LongName:    "file-name",
+		Description: "Make the object module a pointer to this message file, in place of the text",
+		OptionType:  cli.StringType,
+		Action: func(c *cli.Context) error {
+			messageOpts.fileName, _ = c.String("file-name")
 
 			return nil
 		},
@@ -1752,6 +1852,68 @@ func fortranCommand(sources []string, f fortranFlags) string {
 		}
 
 		command += "/MODULE_PATH=(" + strings.Join(dirs, ",") + ")"
+	}
+
+	return command
+}
+
+// messageCmd runs the console's MESSAGE command. The file names are
+// quoted, as macroCmd's are.
+func messageCmd(c *cli.Context) error {
+	params := c.FindGlobal().Parameters
+	if len(params) == 0 {
+		return fmt.Errorf("message: expected one or more source files")
+	}
+
+	paths = loadConfigPaths(paths)
+
+	return run(paths, instructionLimit, timeLimit, os.Stdout, nil, []string{messageCommand(params, messageOpts)})
+}
+
+// messageCommand is the console MESSAGE command for the message
+// subcommand's source files and options, each name quoted, as a host path
+// has to be. All the files are one compilation.
+func messageCommand(sources []string, f messageFlags) string {
+	quoted := make([]string, len(sources))
+
+	for i, source := range sources {
+		names := strings.Split(source, "+")
+		for j, name := range names {
+			names[j] = dclQuote(name)
+		}
+
+		quoted[i] = strings.Join(names, "+")
+	}
+
+	command := "MESSAGE " + strings.Join(quoted, ",")
+
+	switch {
+	case f.noObject:
+		command += "/NOOBJECT"
+	case f.object != "":
+		command += "/OBJECT=" + dclQuote(f.object)
+	}
+
+	switch {
+	case f.listFile != "":
+		command += "/LIST=" + dclQuote(f.listFile)
+	case f.list:
+		command += "/LIST"
+	}
+
+	if f.noSymbols {
+		command += "/NOSYMBOLS"
+	}
+
+	if f.noText {
+		command += "/NOTEXT"
+	}
+
+	// A message file's specification is a VMS one, which the program
+	// that shows a message opens. It is not quoted: DCL's upper case is
+	// what the module holds.
+	if f.fileName != "" {
+		command += "/FILE_NAME=" + f.fileName
 	}
 
 	return command

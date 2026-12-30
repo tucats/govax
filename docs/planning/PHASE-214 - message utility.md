@@ -626,7 +626,7 @@ and the milestone before the parts that it does not need.
    (done 2026-12-30)
 4. **The object module and the command**: the writer, `dclcmd`'s
    MESSAGE with its qualifiers and listing, the verb in CONSOLE.DCL,
-   `govax message`, `HELP MESSAGE`.
+   `govax message`, `HELP MESSAGE`. (done 2026-12-30)
 5. **LINK and ANALYZE**: vectored sections, a message file from
    `LINK/SHAREABLE`, ANALYZE/IMAGE and /OBJECT of both as VMS shows
    them.
@@ -921,10 +921,59 @@ command are subtask 4's.
   diagnostic names a line of the source, and an accepted source's
   section can be written.
 
+**Subtask 4: the object module and the command.**
+
+- **The object module** (`internal/message`'s `object.go`,
+  `Result.Object`). The writer builds the records itself, since their
+  packing is the Message utility's and not MACRO's: the program
+  sections in one record, the symbols last defined first in records of
+  2,048 bytes at most, and the text in pieces of 128 bytes.
+  `TestVMSObjectFiles` writes the module of every compilation of the
+  probe (35 files: text and symbols, `/NOSYMBOLS`, `/NOTEXT`, both,
+  the two pointers, ML's 300 messages in three text records) with
+  VMS's time and compiler name, and each file is VMS's byte for byte.
+- **The listing** (`Result.Listing`). The page heading is the module's
+  name, the title, the time, the compiler, and the page number, and
+  under it the source's revision date and specification. The name is
+  the source file's until a `.TITLE`, and a `.TITLE` shows from the
+  next page on. A page has 60 lines with its heading, and the first
+  page 59. A new source file and `.PAGE` each start a page.
+  `TestVMSListingFiles` holds 51 whole listings to VMS's files, with
+  VMS's times and command lines.
+- **The command** (`dclcmd`'s `message.go`, the verb in CONSOLE.DCL).
+  `/[NO]OBJECT[=file]`, `/[NO]LIST[=file]`, `/[NO]SYMBOLS`,
+  `/[NO]TEXT`, `/FILE_NAME=file`, `/VAX`, and `/HOST` on a source.
+  `/FILE_NAME` with `/TEXT` is the grammar's DISALLOW, which gives
+  VMS's `%DCL-W-CONFLICT` (C05). What the terminal shows and what
+  `$STATUS` is left are VMS's for C01 to C12, A04, E32, E38, and E39
+  (console's `TestMessageCommand`), and the files that each form
+  writes are VMS's (dclcmd's `TestMessageFiles`, `TestMessageErrors`).
+  A compilation with nothing wrong leaves `%X00000001`. Sources with
+  no message leave an empty object file, as on VMS.
+- **F$MESSAGE** names the facility: `vmsdef.MessageFacility` (151) is
+  among the facilities whose names the system knows, so the shared
+  messages have their text (`%MESSAGE-F-SYNTAX, error parsing '!AS'`)
+  and the utility's own are `%MESSAGE-E-NOMSG`, as on VMS.
+- **`govax message`** is the subcommand, with `--object`,
+  `--no-object`, `--list`, `--list-file`, `--no-symbols`, `--no-text`,
+  and `--file-name`. **`HELP MESSAGE`** has the command, the source
+  statements, and the qualifiers.
+- **Differences from VMS**, for DEVIATIONS.md in subtask 13:
+  - The sources may not be named with wildcards, which VMS allows.
+  - The listing is not written by default in a batch job.
+  - A source that is found and can't be read is the utility's OPENIN,
+    which is unconfirmed. A source that is not found is SEARCHFAIL, as
+    on VMS (C06).
+- **Unconfirmed:** the three lines that end a listing count against
+  the page's length as other lines do; `/FILE_NAME` with `/NOTEXT` is
+  a pointer module (the manual's example).
+- **For subtask 5:** LINK refuses the module today, since it does not
+  know the `STO_PIRR` command that stores the longword of the vector.
+
 ## Where things stand
 
-Subtasks 1 to 3 are done and the probes are run. Open:
+Subtasks 1 to 4 are done and the probes are run. Open:
 
-- Subtasks 4 to 13.
+- Subtasks 5 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

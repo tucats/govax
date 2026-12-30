@@ -1712,6 +1712,47 @@ grammar console
                     /default=""
 
     !
+    ! MESSAGE (docs/planning/PHASE-214 - message utility.md, subtask 4;
+    ! internal/dclcmd + internal/message): VMS's Message utility. It
+    ! compiles message source files into one object module, which LINK
+    ! makes a message section of. SOURCE is a list, and its files are one
+    ! compilation whether plus signs or commas separate them. A name with no
+    ! type has the type MSG. /HOST says the sources are host files.
+    !
+    ! OBJECT and LIST are VMS's /[NO]OBJECT[=file] and /[NO]LIST[=file]: an
+    ! object module unless /NOOBJECT, a listing only when asked, each named
+    ! for the first source unless a file is given. SYMBOLS and TEXT are
+    ! /[NO]SYMBOLS and /[NO]TEXT, which leave the global symbols or the
+    ! message section out of the module. FILE_NAME is /FILE_NAME=file: the
+    ! module holds a pointer to that message file in place of the text, so
+    ! it may not be given with /TEXT (VMS 7.1's %DCL-W-CONFLICT,
+    ! testdata/msg214's C05). VAX is accepted and does nothing, as on a
+    ! VAX.
+    !
+    verb message
+
+        parameter   source              -
+                    /type=$file/list          -
+                    /joinable                   -
+                    /prompt="File"
+        qualifier   host                -
+                    /parameter=source
+
+        qualifier   object              -
+                    /type=$string               -
+                    /default=""
+        qualifier   list                -
+                    /type=$string               -
+                    /default=""
+        qualifier   symbols
+        qualifier   text
+        qualifier   file_name           -
+                    /type=$string
+        qualifier   vax/nonegatable
+
+        disallow    file_name and text
+
+    !
     ! govax-native extension (docs/planning/PHASE-74 - FORTRAN plan.md, Decision
     ! 18; internal/console + internal/fortran + internal/rms): FORTRAN
     ! compiles FORTRAN source files into object modules, the compiler's

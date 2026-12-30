@@ -137,9 +137,9 @@ func TestLoadEvaxGrammar_verbCount(t *testing.T) {
 	// ALLOCATE and DEALLOCATE, Phase 149 SYSDEBUG, and Phase 150 REPLY and
 	// REQUEST. Phase 161 removes PRINT and its alias ECHO, the console's
 	// own, until VMS's PRINT comes, which its subtask 9 adds. Phase 174
-	// adds CANCEL, and Phase 204 VAULT.
-	if len(g.verbOrder) != 76 {
-		t.Errorf("got %d verbs, want 76: %v", len(g.verbOrder), verbNames(g))
+	// adds CANCEL, Phase 204 VAULT, and Phase 214 MESSAGE.
+	if len(g.verbOrder) != 77 {
+		t.Errorf("got %d verbs, want 77: %v", len(g.verbOrder), verbNames(g))
 	}
 }
 

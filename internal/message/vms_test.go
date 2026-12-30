@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The tests in this file hold the compiler to what VMS 7.1's MESSAGE made
@@ -378,6 +379,128 @@ func TestVMSStatus(t *testing.T) {
 
 		if r.NoMessages != (name == "e38") {
 			t.Errorf("%s: NoMessages = %v", name, r.NoMessages)
+		}
+	}
+}
+
+// TestVMSListingFiles writes the whole listing of each compilation of the
+// probe and compares it with VMS's file: the page headings, where each page
+// ends, the lines, and the summary. The times, the compiler's name, and the
+// command line are taken from VMS's file. The lines of the known
+// differences are VMS's.
+func TestVMSListingFiles(t *testing.T) {
+	t.Parallel()
+
+	cases := compileCases()
+	cases = append(cases,
+		compileCase{sources: []string{"ma"}, listing: "c03.lis"},
+		compileCase{sources: []string{"ma"}, listing: "c09.lis"},
+		compileCase{sources: []string{"ma"}, listing: "ma_ns.lis"},
+		compileCase{sources: []string{"ma"}, listing: "ma_fn.lis"},
+	)
+
+	for _, c := range cases {
+		t.Run(strings.TrimSuffix(c.listing, ".lis"), func(t *testing.T) {
+			t.Parallel()
+
+			data, err := os.ReadFile(filepath.Join(probeDir, "vax", c.listing))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+
+			// The first heading has the time of the compilation, and
+			// each heading's second line has its source's date and
+			// specification.
+			stamp := func(s string) time.Time {
+				s = s[:4] + strings.ToLower(s[4:6]) + s[6:]
+
+				at, err := time.Parse("_2-Jan-2006 15:04:05", s)
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				return at
+			}
+
+			sources := probeSources(t, c.sources...)
+			n := 0
+
+			for i, line := range want {
+				if strings.HasPrefix(line, "\f") && n < len(sources) {
+					second := want[i+1]
+					if spec := strings.TrimSpace(second[83:]); spec == sources[n].Spec {
+						sources[n].Revised = stamp(second[61:81])
+						n++
+					}
+				}
+			}
+
+			if n != len(sources) {
+				t.Fatalf("the listing has headings for %d of the %d sources", n, len(sources))
+			}
+
+			r := Compile(sources)
+
+			got := r.Listing(ListingOptions{
+				Processor: "Message T02-12",
+				Compiled:  stamp(want[0][62:82]),
+				Command:   want[len(want)-1],
+			})
+
+			differences := knownDifferences[c.listing]
+
+			for i := 0; i < len(got) || i < len(want); i++ {
+				g, w := "", ""
+				if i < len(got) {
+					g = got[i]
+				}
+
+				if i < len(want) {
+					w = want[i]
+				}
+
+				if g != w && (g == "" || differences[w] != g) {
+					t.Errorf("line %d of the listing:\n got %q\nwant %q", i+1, g, w)
+				}
+			}
+		})
+	}
+}
+
+// TestTerminal checks what the command shows at the terminal against the
+// probe's capture of VMS's (cases E32, E38, and E39).
+func TestTerminal(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string][]string{
+		"ma": nil,
+		"e32": {
+			"                                      4 \t.SEVERITY\tBOGUS",
+			"%MESSAGE-F-SYNTAX, error parsing 'BOGUS'",
+			"                                      5 GOOD\t<a good message after the question>",
+			"%MESSAGE-E-NOSEVER, severity unspecified, ERROR used",
+			"",
+			"There were 2 errors, 0 warnings, and 0 informational messages issued.",
+		},
+		"e38": {
+			"%MESSAGE-E-NOMSGS, no messages defined",
+			"",
+			"There were 0 errors, 0 warnings, and 0 informational messages issued.",
+		},
+		"e39": {
+			"                                      9 \t.FACILITY\tMSGH,1010 /PREFIX=H_",
+			"%MESSAGE-E-CONFFAC, facility definition conflicts with previous definition",
+			"",
+			"There were 1 error, 0 warnings, and 0 informational messages issued.",
+		},
+	}
+
+	for name, want := range tests {
+		got := Compile(probeSources(t, name)).Terminal()
+		if strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Errorf("%s:\n got %q\nwant %q", name, got, want)
 		}
 	}
 }

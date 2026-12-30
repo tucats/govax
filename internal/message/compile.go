@@ -2,6 +2,7 @@ package message
 
 import (
 	"strings"
+	"time"
 
 	"github.com/tucats/govax/internal/message/section"
 )
@@ -18,6 +19,10 @@ type Source struct {
 
 	// Text is the file's contents, its lines separated by line feeds.
 	Text []byte
+
+	// Revised is the file's revision date, which the listing's page
+	// headings show.
+	Revised time.Time
 }
 
 // Line is one line of a compilation's sources.
@@ -50,6 +55,12 @@ type Statement struct {
 
 	// Page is set for the .PAGE directive.
 	Page bool
+
+	// Titled is set for a .TITLE directive that was accepted, and Module
+	// and Title are what it gave. The listing's page headings show them
+	// from the next page on.
+	Titled        bool
+	Module, Title string
 }
 
 // Event is one thing that the listing shows under or beside a statement.
@@ -74,6 +85,9 @@ type Result struct {
 
 	// Ident is the string of the last .IDENT, or empty.
 	Ident string
+
+	// Sources are the sources that were compiled, without their text.
+	Sources []Source
 
 	// Symbols are the global symbols in the order in which the sources
 	// define them. (The object module lists them in the reverse order.)
@@ -101,6 +115,17 @@ type Result struct {
 	Status uint32
 }
 
+// ModuleName is the name of the module when one source was compiled: the
+// name that .TITLE gave, or else the source file's name. A command that
+// compiles several sources into one module names it for the object file.
+func (r *Result) ModuleName() string {
+	if r.Module != "" || len(r.Sources) == 0 {
+		return r.Module
+	}
+
+	return r.Sources[0].Name
+}
+
 // OK reports whether the compilation may write an object module: there are
 // messages and no diagnostics.
 func (r *Result) OK() bool {
@@ -121,11 +146,15 @@ func Compile(sources []Source) *Result {
 
 	for i, src := range sources {
 		text := string(src.Text)
+		empty := len(src.Text) == 0
+
+		src.Text = nil
+		p.result.Sources = append(p.result.Sources, src)
 
 		// A file's last line usually ends with a line feed, which
 		// does not start another line.
 		text = strings.TrimSuffix(text, "\n")
-		if text == "" && len(src.Text) == 0 {
+		if empty {
 			continue
 		}
 
