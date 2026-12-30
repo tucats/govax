@@ -2334,6 +2334,148 @@ double(7) = 14, square = 49
 A shareable image can't be run directly. As on VMS, `RUN MYSHR`
 produces `%DCL-E-NOTFR`, "no transfer address".
 
+### Messages of a program or a library
+
+A program or a library can define conditions of its own, each with a
+message that the system displays in the same form as its own messages.
+The Message utility, the `MESSAGE` command, compiles a message source
+file into an object module. The module defines a global symbol for each
+message and holds the text. The
+[MESSAGE](USERS-GUIDE.md#message) section of the user's guide describes
+the source language and the command, with a program that signals its
+own messages.
+
+A MACRO program refers to a message symbol in the same way as to any
+global symbol: it names the symbol in `.EXTERNAL` and uses it as a
+value (`#WIDGET_NOSTOCK`). `LINK` resolves the reference from the
+message object module, and the text goes into the image:
+
+```text
+$ MESSAGE WIDGET
+$ MACRO ORDER
+$ LINK ORDER,WIDGET
+```
+
+A shareable image can hold the messages of a library. Every program
+that uses the library then has the messages while it runs, with no
+message module of its own. The following is a complete example. The
+message source file of the library is `GAUGE.MSG`:
+
+```text
+        .TITLE  GAUGEMSG  Messages of the gauge library
+        .FACILITY       GAUGE,2 /PREFIX=GAUGE_
+        .SEVERITY       WARNING
+TOOHIGH         <the reading !SL is above the limit !SL>/FAO_COUNT=2
+        .SEVERITY       ERROR
+NOGAUGE         <there is no gauge !UL>/FAO_COUNT=1
+        .END
+```
+
+The library has one routine, in `GAUGESHR.MAR`. The routine signals one
+condition and returns the other as its status:
+
+```asm
+        .TITLE  GAUGESHR  The gauge library
+        .EXTERNAL       GAUGE_TOOHIGH, GAUGE_NOGAUGE
+;
+; GAUGE_CHECK(gauge, reading) returns SS$_NORMAL, or one of the
+; conditions of the library.  It signals GAUGE_TOOHIGH as well.
+;
+        $SSDEF
+LIMIT = 100
+        .PSECT  CODE,EXE,NOWRT,PIC,SHR
+        .ENTRY  GAUGE_CHECK,^M<R2>
+        MOVL    #GAUGE_NOGAUGE,R0
+        CMPL    @4(AP),#3               ; gauges 1 to 3 exist
+        BGTRU   10$
+        MOVL    @8(AP),R2
+        MOVL    #SS$_NORMAL,R0
+        CMPL    R2,#LIMIT
+        BLEQ    10$
+        PUSHL   #LIMIT                  ; the FAO arguments
+        PUSHL   R2
+        PUSHL   #2
+        PUSHL   #GAUGE_TOOHIGH
+        CALLS   #4,G^LIB$SIGNAL         ; a warning: the caller continues
+        MOVL    #GAUGE_TOOHIGH,R0
+10$:    RET
+        .END
+```
+
+The options file of the library, `GAUGESHR.OPT`, declares the routine
+and the message symbols universal, so that a program can refer to them:
+
+```text
+UNIVERSAL=GAUGE_CHECK
+UNIVERSAL=GAUGE_TOOHIGH,GAUGE_NOGAUGE
+```
+
+`READER.MAR` is a program that uses the library. It names no message
+symbol. It signals the status that the library returned:
+
+```asm
+        .TITLE  READER  Check two gauges
+        .PSECT  DATA,NOEXE,WRT,LONG
+GAUGE:  .LONG   2
+VALUE:  .LONG   140
+NINE:   .LONG   9
+        .PSECT  CODE,EXE,NOWRT
+        .ENTRY  READER,^M<>
+        PUSHAL  VALUE
+        PUSHAL  GAUGE
+        CALLS   #2,G^GAUGE_CHECK        ; gauge 2 reads 140
+        PUSHAL  VALUE
+        PUSHAL  NINE
+        CALLS   #2,G^GAUGE_CHECK        ; there is no gauge 9
+        PUSHL   NINE                    ; signal what the library returned
+        PUSHL   #1
+        PUSHL   R0
+        CALLS   #3,G^LIB$SIGNAL
+        MOVL    #1,R0
+        RET
+        .END    READER
+```
+
+The options file of the program, `READER.OPT`, contains one line:
+`GAUGESHR/SHAREABLE`. Build the library with its messages, and then
+build and run the program:
+
+```text
+$ MESSAGE GAUGE
+$ MACRO GAUGESHR
+$ LINK/SHAREABLE=GAUGESHR GAUGESHR,GAUGE,GAUGESHR/OPTIONS
+$ MACRO READER
+$ DEFINE GAUGESHR SYS$LOGIN:GAUGESHR
+$ LINK READER,READER/OPTIONS
+$ RUN READER
+%GAUGE-W-TOOHIGH, the reading 140 is above the limit 100
+%TRACE-W-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+                                                           00002236  00002236
+READER          READER                                     00000015  00000415
+%GAUGE-E-NOGAUGE, there is no gauge 9
+%TRACE-E-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+READER          READER                                     00000039  00000439
+```
+
+Points to notice:
+
+- The message module is linked into the shareable image, not into the
+  program. When the image activator maps `GAUGESHR`, the messages of
+  the library become available to the process, and they are removed
+  when the program ends.
+- The first message is signaled inside the library, and the second by
+  the program. The system finds the text of both in the library.
+- `$GETMSG` and `$PUTMSG` find the text in the same way, so a program
+  can format a library status itself.
+- After the program has ended, DCL no longer has the text of a library
+  status. To supply DCL with the text, link the message module alone into a
+  message file and name the file with `SET MESSAGE`
+  ([SET MESSAGE](USERS-GUIDE.md#set-message)).
+
 ### Traceback and debugging
 
 By default (`/TRACEBACK`), the image carries a debug symbol table built

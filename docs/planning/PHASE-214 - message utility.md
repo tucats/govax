@@ -1,11 +1,12 @@
 # Phase 214 — The Message utility, message sections, and SET MESSAGE
 
-**Status:** planned 2026-12-30, at the author's request. The survey of
-the documents and of govax is done (below). The author added FTNRTL and
-PLIGRTL to the phase the same day, while the plan was being written
-("The author's request"), answered "yes to all" to the plan's questions
-("The author's answers"), and said to start. Subtask 1's two probes are
-written and wait for their run at the simh VAX. Nothing else is built.
+**Status:** planned 2026-12-30, at the author's request, and done the
+same day: subtasks 1 to 13, with the two probes run by the author at
+the simh VAX. The author added FTNRTL and PLIGRTL to the phase while
+the plan was being written ("The author's request") and answered "yes
+to all" to the plan's questions ("The author's answers"). What is left
+is the author's hands-on check ("The author's hands-on check" below),
+which has five questions for the VAX.
 
 ## Goal
 
@@ -662,7 +663,7 @@ and the milestone before the parts that it does not need.
     module), JSON-LIBRARY.md, VAX-VMS-INTERNALS.md (how govax finds a
     message), `HELP SET MESSAGE`, DEVIATIONS.md (the Phase 26 and
     Phase 174 entries closed, the new differences entered), PLAN.md,
-    CLAUDE.md. *Stop: the author's hands-on check.*
+    CLAUDE.md. *Stop: the author's hands-on check.* (done 2026-12-30)
 
 ## Questions for the author's review
 
@@ -1557,10 +1558,187 @@ A message pointer in an image leads to its file.
   installed with privileges is shown the texts of the process message
   file.
 
+### 2026-12-30: Subtask 13, the documents
+
+- **USERS-GUIDE.md.** A new section, "MESSAGE", in section 6.5: the
+  command, a message source file, a program that signals two of its
+  messages, the source statements, the qualifiers, errors in a source,
+  message files and pointers, and the differences from VMS. Its
+  example, WIDGET.MSG and ORDER.MAR, goes from the source to the signal
+  and to DCL's report of the final status. "SET MESSAGE" gained the
+  pointers' place in the search, the limit of 4,096 blocks, and the
+  rule for an image that is installed with privileges. `govax message`
+  is in the table of subcommands, which had left it out.
+- **MACRO32-MANUAL.md.** "Messages of a program or a library", in
+  section 10: a shareable image, GAUGESHR, with a message module of its
+  own, the message symbols made universal, and a program that signals
+  the status that the library returned.
+- **FORTRAN-MANUAL.md** (section 8, "Messages of your own": an EXTERNAL
+  name and `%VAL(%LOC(name))`) and **PLI-MANUAL.md** (section 12.3:
+  GLOBALREF VALUE and `%INCLUDE LIB$SIGNAL`), each with a program that
+  signals WIDGET's messages. **JSON-LIBRARY.md** points to the MESSAGE
+  section.
+- **Every example was run** at a scratch govax of this build, in one
+  procedure, and each line of output in the four manuals is a line of
+  that run.
+- **VAX-VMS-INTERNALS.md.** "The text of a message" in section 10.7:
+  the three places and their order, the sections of an image and the
+  activator's part, pointers, why the search reads lists and not
+  memory, and the three rules that protect the system. Two lines in
+  section 10.10, and three rows in the map of the source.
+- **DEVIATIONS.md.** A Phase 214 entry at the head of "System
+  services": the known differences (wildcards in MESSAGE's sources, FOR
+  numbers 300 and 301, `FOR$_NOTFOD` and `FOR$_NOBACK` without text),
+  what is kept by choice, and every unconfirmed rule of the log. The
+  Phase 26 entry's sentence and the Phase 174 entry's item are marked
+  resolved, and the line in "Features that are missing" is replaced by
+  the one feature that is still missing.
+- **A stale reason found.** `TestRUN174Oracle` still listed R10's two
+  pieces as "govax has no SET MESSAGE". The messages agree with VMS's
+  since subtask 7. The pieces still differ, by where the prompt falls
+  between them, and the reason says that now.
+- **The workaround corrected.** Subtask 12's note for two message
+  modules of one facility named `/NOSYMBOLS` as a way around LINK's
+  refusal. A module compiled so defines none of its messages' symbols,
+  so the program's references to them fail. The one way is one module,
+  `MESSAGE A+B`. VMS's help text has LINK's MULDEF message
+  (`testdata/msg157`), with no severity and no rule for equal values,
+  so the question stays in the hands-on check.
+- **PLAN.md** has the summary and **CLAUDE.md** the map: the phase,
+  `internal/message`, the lookup in `corevms`, the rule for a file that
+  govax opens for an image without the program's asking, Survey 9, and
+  the `message` subcommand.
+
+## The author's hands-on check
+
+The oracles hold govax to VMS's answers, and the tests build and run
+every example. What they cannot do is run VMS on files that govax
+made, ask VMS the two questions that the probes left out, or judge
+whether the manuals serve someone who writes a message file for the
+first time. Each step at govax has the answer that a scratch govax
+gave 2026-12-30.
+
+**At govax**
+
+1. **From source to signal.** Follow USERS-GUIDE.md's "MESSAGE"
+   section with its two files, WIDGET.MSG and ORDER.MAR:
+   `MESSAGE/LIST WIDGET`, `MACRO ORDER`, `LINK ORDER,WIDGET`,
+   `RUN ORDER`. The run shows `%WIDGET-I-SHIPPED, 3 widgets shipped`,
+   `%WIDGET-E-NOSTOCK, no widgets of type SPROCKET are in stock` with a
+   traceback, and DCL's `%WIDGET-E-NOSTOCK, no widgets of type !AS are
+   in stock`. `$STATUS` is `%X0801800A`, and `F$MESSAGE` of it
+   afterwards is `%NONAME-E-NOMSG, Message number 0801800A`. Is the
+   section enough to write a message file of your own from?
+2. **A message file.** `LINK/SHAREABLE=WIDGETMSG WIDGET`, `SET MESSAGE
+   WIDGETMSG`, and `WRITE SYS$OUTPUT F$MESSAGE(%X0801800A)` gives the
+   NOSTOCK text. `SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION`
+   and `RUN ORDER` show the texts alone (`No widgets of type SPROCKET
+   are in stock`).
+   `SET MESSAGE/DELETE` and
+   `SET MESSAGE/FACILITY/SEVERITY/IDENTIFICATION/TEXT` put things back.
+3. **A pointer.** The five commands of "Message files and pointers"
+   and `RUN ORDER` give the output of step 1. After
+   `DELETE SYS$MESSAGE:WIDGETMSG.EXE;*` the run shows
+   `%NONAME-I-NOMSG, Message number 0801801B` and
+   `%NONAME-E-NOMSG, Message number 0801800A`.
+4. **The other languages.** ORDERF of FORTRAN-MANUAL.md's section 8,
+   ORDERP of PLI-MANUAL.md's section 12.3, and the GAUGE library of
+   MACRO32-MANUAL.md's "Messages of a program or a library", each with
+   the output that its manual shows.
+5. **The libraries' messages.** `SET MESSAGE SYS$MESSAGE:JSONMSG` and
+   `WRITE SYS$OUTPUT F$MESSAGE(%X0FF9800A)` give `%JSON-E-SYNTAX, text
+   is not valid JSON`. `HELP MESSAGE` and `HELP SET MESSAGE` read well.
+
+**At the simh VAX**
+
+6. **The JSON sources with VMS's Message utility.** Copy
+   `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]` to the VAX as in Phase 213's
+   check, and run `@BUILDJSONRTL`, which now compiles JSONMSG.MSG with
+   `MESSAGE` and links the module into the library. JSONDEMO with a
+   file that is not JSON should end with `%JSON-E-SYNTAX, text is not
+   valid JSON`, from VMS's `$PUTMSG`.
+7. **govax's files read by VMS.** Take WIDGET.OBJ and WIDGETMSG.EXE of
+   steps 1 and 2, as govax made them, to the VAX with ORDER.MAR. There,
+   `SET MESSAGE WIDGETMSG` and `WRITE SYS$OUTPUT
+   F$MESSAGE(%X0801800A)` should give the NOSTOCK text, and
+   `MACRO ORDER`, `LINK ORDER,WIDGET`, `RUN ORDER` should give the
+   lines of step 1 (the traceback's addresses may differ).
+   `ANALYZE/OBJECT WIDGET` and `ANALYZE/IMAGE WIDGETMSG` should report
+   no error.
+8. **Two message modules of one facility.** With these two files,
+   `MESSAGE WA`, `MESSAGE WB`, and `LINK ORDER,WA,WB`:
+
+   ```text
+           .FACILITY       WIDGET,1 /PREFIX=WIDGET_
+           .SEVERITY       ERROR
+   NOSTOCK         <no widgets of type !AS are in stock>/FAO_COUNT=1
+           .END
+   ```
+
+   ```text
+           .FACILITY       WIDGET,1 /PREFIX=WIDGET_
+           .SEVERITY       INFORMATIONAL
+           .BASE           3
+   SHIPPED         <!UL widget!%S shipped>/FAO_COUNT=1
+           .END
+   ```
+
+   govax refuses the link: `%DCL-E-LINKING, linking ORDER.EXE` and
+   `-GOVAX-I-REASON, DUA0:[SYSTEM.SYSMGR]WB.OBJ;1: WIDGET$_FACILITY is
+   defined more than once`. What does VMS's LINK say, and does
+   `RUN ORDER` then show both messages? If VMS links them, govax's
+   LINK should take two definitions of one value too, a follow-up.
+9. **The process message file under a privileged image.** As SYSTEM,
+   with HOLDS.MAR and MINE.MSG:
+
+   ```text
+           .TITLE  HOLDS   Display a message with an argument of the image
+           .PSECT  DATA,NOEXE,WRT,LONG
+   HELD:   .ASCIC  /what the image holds/
+   VEC:    .LONG   3                       ; three longwords follow
+           .LONG   ^X0BEA800A              ; MSGB_ONE: facility 1002, message 1
+           .LONG   1                       ; one FAO argument
+           .ADDRESS HELD
+           .PSECT  CODE,EXE,NOWRT
+           .ENTRY  START,^M<>
+           $PUTMSG_S MSGVEC=VEC
+           MOVL    #^X0BEA800A,R0
+           RET
+           .END    START
+   ```
+
+   ```text
+           .TITLE  MINE
+           .FACILITY MSGB,1002 /PREFIX=MSGB_
+           .SEVERITY ERROR
+   ONE     <my file reads: !AC>/FAO_COUNT=1
+           .END
+   ```
+
+   `MACRO HOLDS`, `LINK/NOTRACEBACK HOLDS`, `MESSAGE MINE`,
+   `LINK/SHAREABLE MINE`, `SET MESSAGE MINE`, `RUN HOLDS`. govax shows
+   `%MSGB-E-ONE, my file reads: what the image holds` and then DCL's
+   `%MSGB-E-ONE, my file reads: !AC`. Then `INSTALL ADD
+   dev:[dir]HOLDS.EXE/PRIVILEGED=(READALL)` and `RUN HOLDS` again.
+   govax shows `%NONAME-E-NOMSG, Message number 0BEA800A` for the
+   image's line and the same DCL line as before: the image is not
+   shown the file's text (S9-1). Which does VMS show? govax keeps its
+   rule whatever the answer, and the answer goes in SECURITY.md and
+   DEVIATIONS.md. `INSTALL REMOVE` the image afterwards.
+10. **If convenient**, the pointer questions of the log ("Subtask 11,
+    pointer files"): with the pointer build of step 3 on the VAX, does
+    a second message in one run look for a missing file again, and
+    does a pointer inside the process message file lead anywhere?
+
 ## Where things stand
 
-Subtasks 1 to 12 are done and the probes are run. Open:
+Subtasks 1 to 13 are done and the probes are run. Open:
 
-- Subtask 13.
+- The author's hands-on check, above: steps 6 to 9 ask the VAX what no
+  probe asked.
 - The second-round questions that the log lists (2026-12-30, "Open
-  after the run").
+  after the run"), and the unconfirmed rules, which DEVIATIONS.md's
+  Phase 214 entry gathers.
+- Wildcards in the sources of the MESSAGE command.
+- FOR numbers 300 and 301, and the texts of `FOR$_NOTFOD` and
+  `FOR$_NOBACK`, which a probe of VMS's FORTRAN library would give.

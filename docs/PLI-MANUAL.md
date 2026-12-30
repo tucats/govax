@@ -4636,6 +4636,59 @@ S = LIB$PUT_OUTPUT('Hello, ' || SUBSTR(LINE, 1, LEN));
 A routine that returns no value, such as `LIB$SIGNAL` or `LIB$STOP`, is
 a subroutine and is invoked with CALL: `CALL LIB$SIGNAL(SS$_ABORT);`.
 
+A program can define conditions of its own, each with a message that
+the system displays in the same form as its own messages. The Message
+utility, the `MESSAGE` command, compiles a message source file into an
+object module, which defines a global symbol for each message and holds
+the text. The [MESSAGE](USERS-GUIDE.md#message) section of the user's
+guide describes the source language and the command. Its example,
+`WIDGET.MSG`, defines `WIDGET_SHIPPED` and `WIDGET_BADCOUNT`, each with
+one `$FAO` argument.
+
+A message symbol is a global symbol whose value is the status value, so
+declare it GLOBALREF VALUE. The arguments that follow the status value
+in a call of `LIB$SIGNAL` or `LIB$STOP` are the number of `$FAO`
+arguments and the arguments themselves, which the text of the message
+formats:
+
+```pli
+ORDERP: PROCEDURE OPTIONS(MAIN);
+    /* Report two widget conditions.  The message symbols are global
+       symbols that the message object module defines. */
+    %INCLUDE LIB$SIGNAL;
+    DECLARE WIDGET_SHIPPED GLOBALREF FIXED BINARY(31) VALUE;
+    DECLARE WIDGET_BADCOUNT GLOBALREF FIXED BINARY(31) VALUE;
+
+    CALL LIB$SIGNAL(WIDGET_SHIPPED, 1, 3);
+    CALL LIB$SIGNAL(WIDGET_BADCOUNT, 1, -5);
+END ORDERP;
+```
+
+Link the program with the message object module:
+
+```text
+$ MESSAGE WIDGET
+$ PLI ORDERP
+$ LINK ORDERP,WIDGET
+$ RUN ORDERP
+%PLI-I-ERROR, PL/I ERROR condition
+-PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 0801801B
+%WIDGET-I-SHIPPED, 3 widgets shipped
+%PLI-E-ERROR, PL/I ERROR condition
+-PLI-W-VAXCOND, PL/I VAXCONDITION condition, value 08018012
+%WIDGET-E-BADCOUNT, the count -5 is not valid
+%TRACE-E-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+ORDERP          ORDERP                             14      00000035  00000235
+```
+
+Neither condition is severe, so the program continues after each one.
+The default handling of the main procedure reports each condition as
+the ERROR condition, with the message of the condition after it
+([section 9.6](#96-unhandled-conditions-the-main-procedures-default)). An ON-unit for the value
+handles the condition instead: `ON VAXCONDITION(WIDGET_BADCOUNT) ...`.
+
 govax's host file routines, HFSRTL's `HFS$` routines, which open, read,
 and write the host's files, are declared in the same way:
 `%INCLUDE HFS$OPEN;` declares that routine, and `%INCLUDE $HFSDEF;`

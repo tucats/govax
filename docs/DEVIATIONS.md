@@ -124,10 +124,8 @@ close items in several entries.
 Each of these is a command, a qualifier, or a service that VMS has and
 govax refuses or leaves out. Each is smaller than a phase.
 
-- SET MESSAGE, a process message file, and message sections in images:
-  [Phase 26](#phase-26-getmsgputmsg-simplifications), [Phase 174](#phase-174-run-process).
-  *(Taken up as Phase 214, planned 2026-12-30:
-  `planning/PHASE-214 - message utility.md`.)*
+- Wildcards in the sources of the MESSAGE command:
+  [Phase 214](#phase-214-the-message-utility-message-sections-and-set-message-what-differs-from-vms).
 - The rights services that read and change holders, `$FIND_HELD`,
   `$ADD_IDENT`, and the rest, and a wildcard name in `$ASCTOID`:
   [Phase 26](#phase-26-rights-database-simplifications).
@@ -175,6 +173,10 @@ otherwise without a reason to.
   [Phase 26](#phase-26-setimrcantim-simplifications).
 - Nine message texts are cut at 132 columns, and `$PUTMSG` does not
   refuse a call from kernel mode: [Phase 26](#phase-26-getmsgputmsg-simplifications).
+- Messages 300 and 301 of the FOR facility are govax's own, where VMS
+  7.3 has `FOR$_FLOUNDEXC` and `FOR$_VECALIGNEXC`, and `FOR$_NOTFOD` and
+  `FOR$_NOBACK` have no text:
+  [Phase 214](#phase-214-the-message-utility-message-sections-and-set-message-what-differs-from-vms).
 - A new process's current priority is its base priority, where VMS
   showed one to three more: [Phases 43–48](#phases-4348-multiprocessing-rules-chosen-without-a-manual-or-probe),
   [Phase 174](#phase-174-run-process).
@@ -386,6 +388,108 @@ there is no C behavior to preserve; the reference is the VMS 5.0 System
 Services Reference Manual. These entries record where govax's version is
 knowingly simpler than real VMS, plus the one existing service whose behavior
 changed as a result.
+
+### [Phase 214] The Message utility, message sections, and SET MESSAGE: what differs from VMS
+
+- **Where**: `internal/message` and `internal/message/section` (the
+  utility and the format), `internal/dclcmd/message.go` and
+  `setmessage.go`, `internal/corevms/imagemessages.go` and
+  `processmessages.go` (the search), `internal/machine/imagemessages.go`
+  (the activator's part), `internal/vmsimage/messagefile.go`. The phase
+  is `planning/PHASE-214 - message utility.md`, and the format is
+  `planning/MESSAGE-FORMAT.md`. The probes ran on VMS 7.1,
+  `testdata/msg214` (the files that MESSAGE and LINK make) and
+  `testdata/msg214b` (the services and SET MESSAGE), and multitest's
+  `TestMsg214Oracle` and `TestMsg214bOracle` hold govax to them.
+- **What**: the source language, the object module, the message
+  section, the search order, and SET MESSAGE follow the probes. These
+  differ from VMS, or are unconfirmed, or are govax's choices.
+  - **Known differences.**
+    - The sources of the MESSAGE command cannot be named with
+      wildcards, which the VMS command allows.
+    - VMS 7.3 has `FOR$_FLOUNDEXC` and `FOR$_VECALIGNEXC` at message
+      numbers 300 and 301 of the FOR facility. govax has two messages
+      of its own there, NOTCONFOR and ALREADYALLOC (Phases 109 and
+      110).
+    - FTNRTL raises `FOR$_NOTFOD` and `FOR$_NOBACK` (numbers 264 and
+      265), which have no text. The VMS texts for those numbers were
+      never probed.
+  - **Kept by choice.**
+    - The search reads the lists of parsed sections that govax keeps
+      for each process, not the memory of the process. govax maps
+      nothing into P1 for SET MESSAGE and has no P1 vector to a
+      per-process `$GETMSG`. A program that writes over its own
+      message sections changes nothing that `$GETMSG` returns.
+    - A message file can hold 4,096 blocks. SET MESSAGE refuses a
+      larger file with `SS$_VASFULL`, and the files of the pointers of
+      one image can hold 4,096 blocks together. VMS has no such limits
+      on record (SECURITY.md, S9-2 and S9-3).
+    - The process message file is not searched while an image that is
+      installed with privileges runs (S9-1). What VMS does is
+      unconfirmed, and the rule stays whatever VMS does.
+    - The file of a pointer is opened with the access of the user,
+      never with the privileges of an installed image, and for an
+      image that is installed with privileges only executive-mode and
+      kernel-mode logical names lead to it. What VMS does is
+      unconfirmed.
+    - The read of a pointer's file is not charged to FILLM.
+    - The texts of the PLI facility are govax's own, since PLIGRTL is
+      not the VMS PLIRTL: the VMS "PL/I ERROR condition." ends with a
+      period (R01). `SYS$MESSAGE` has no SHRIMGMSG or PLIMSG (R03).
+    - A command that Go carries out (COPY, DIRECTORY, and the rest)
+      composes its messages from the system texts. A process message
+      file that replaces a system message changes the line of TYPE, an
+      image, and not the line of COPY. The debugger, AUTHORIZE, SYSMAN,
+      DISKQUOTA, EDT, and HELP write their own messages with all four
+      fields regardless of the SET MESSAGE setting, and so do DUMP's
+      output file and the operator's messages at the console.
+    - The listing is not written by default in a batch job.
+  - **Unconfirmed**, each a choice without a probe:
+    - MESSAGE: `/SHARED` is `%MESSAGE-E-SHARCONF` with any facility
+      number but 0. `/FAO_COUNT` accepts 0 to 254 (the manual says 255,
+      which VMS refused). The module name when two sources both have a
+      title. `.BASE 0`, which PLIGMSG.MSG uses. The precedence of the
+      operators of an expression (`@` above `*` and `/`, above `+` and
+      `-`), division by zero as BADVALUE, a text of more than 256
+      bytes as BADVALUE, and a refused `.FACILITY` that still cancels
+      the severity and the prefix. A source that is found and cannot
+      be read is OPENIN. `/FILE_NAME` with `/NOTEXT` is a pointer
+      module. The three lines that end a listing count against the
+      length of the page.
+    - The format: the index of more than 3,969 messages (govax adds a
+      level), and the limit of 41 sections in a vector, which is the
+      number that the Internals book gives for an image.
+    - LINK: two modules that define one symbol are refused ("is
+      defined more than once"), so two message modules of one facility,
+      which both define `name$_FACILITY`, cannot be linked together.
+      `MESSAGE A+B`, one module, is the way around it. What the VMS
+      LINK does with two definitions of one value is not known: its
+      MULDEF message is on record (`testdata/msg157`), its severity and
+      whether equal values pass are not.
+    - The search: an image with a message module and a pointer module
+      has two vectors, and govax searches the messages of the image
+      before the files of its pointers. A pointer's file is read once
+      for each list of images, and a file that was not found is not
+      looked for again in that run. A pointer inside a pointer's file,
+      or in the process message file, is not followed. A pointer's
+      file must pass the test of SET MESSAGE's file.
+    - SET MESSAGE: the test of a message file (the first image section
+      is a message vector with messages), which agrees with the nine
+      files of the probe. A shareable image whose message section
+      comes first with code after it is accepted. A field qualifier
+      takes effect when the file of the same command fails. The file
+      in effect is removed when the new one is a wildcard. A file that
+      the process may not read is `%RMS-E-PRV`.
+    - The mask: a process that `$CREPRC` creates starts with all four
+      fields. The first line of a traceback follows the mask.
+    - A shared message (bit 15 clear) in a facility that only a
+      message section names is shown under NONAME unless a section in
+      the search has the message itself.
+- **Status**: open: wildcards in MESSAGE's sources, and the two FOR
+  numbers. The author's hands-on check (the phase doc) asks VMS about
+  the LINK of two modules of one facility, the process message file
+  under a privileged image, and govax's own files read by VMS. The rest
+  is kept or unconfirmed.
 
 ### [Phase 212] Process quotas: what differs from VMS
 
@@ -777,7 +881,12 @@ changed as a result.
     each with the messages that it shares with the others (Phase 157,
     `vmsdef`'s `otherFacilities`; `internal/multitest`'s
     `TestMsg157Oracle`). Message sections, a process message file, and
-    SET MESSAGE are still not there.)*
+    SET MESSAGE are still not there.)* *(Resolved in Phase 214: an image
+    carries message sections, `$GETMSG` searches them, then the process
+    message file, then the system messages, and SET MESSAGE names the
+    file and selects the fields, held to VMS 7.1 by multitest's
+    `TestMsg214Oracle` and `TestMsg214bOracle`. What differs is the
+    Phase 214 entry.)*
   - The texts are VMS 7.3's, which differ in places from the VMS 5.0
     manual's (`SS$_DUPLNAM` is "duplicate name", not "duplicate process
     name").
@@ -4505,6 +4614,9 @@ govax's Go routines have ended by then, so the caller gets what the first signal
     VMS). SHOW LOGICAL/JOB of an empty job table shows no `%SHOW-S-NOTRAN`.
   - **SET MESSAGE** isn't there (the Phase 26 entry), so R08.COM's SET
     MESSAGE/NOFACILITY is IVKEYW and RUN's messages are shown whole.
+    *(Resolved in Phase 214: R08.COM's messages have the fields that
+    the procedure left on, as on VMS. The oracle still lists R10's two
+    pieces, whose bytes agree and whose boundary differs.)*
   - **A program's `$CREPRC`** of a detached process still gives it its creator's
     terminal; only RUN's processes have none (Decision 9), until `$CREPRC` gets
     RUN's logical streams.

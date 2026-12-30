@@ -335,7 +335,9 @@ func init() {
 		"P07#15")
 	run174Differ(d, "the directory: no DETINFO.DMP, QLOW's reports there, and the logs' sizes",
 		"Z99#10")
-	run174Differ(d, "SET MESSAGE: govax has none (DEVIATIONS.md's Phase 26 entry), so R08.COM's is IVKEYW and its RUNs' messages are whole",
+	// R08.COM's SET MESSAGE: the messages agree, each with the fields
+	// that the procedure left on (Phase 214). Only the pieces differ.
+	run174Differ(d, "the replay's: the bytes agree; the driver typed MK before the procedure's last prompt came, so VMS's prompt is in the next piece (oracleReplay.armed)",
 		"R10#1 R10#2")
 	run174Differ(d, "LOGINOUT's log: SHOW PROCESS/QUOTAS's page fault cluster and paging file quota (VMS's SHOW, an image, had used some), and $STATUS after it, VMS's %X10000001",
 		"L01#4 L04#4")

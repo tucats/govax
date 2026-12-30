@@ -2407,6 +2407,56 @@ Each rule is that of VMS 7.1, from a probe of its routines
 (`testdata/str113`), with one exception: a precision limit of zero, for
 which the VMS `STR$RECIP` never returns, is `LIB$_INVARG`.
 
+**Messages of your own.** A program can define conditions of its own,
+each with a message that the system displays in the same form as its own
+messages. The Message utility, the `MESSAGE` command, compiles a message
+source file into an object module, which defines a global symbol for each
+message and holds the text. The [MESSAGE](USERS-GUIDE.md#message) section
+of the user's guide describes the source language and the command. Its
+example, `WIDGET.MSG`, defines `WIDGET_SHIPPED` and `WIDGET_NOSTOCK`, each
+with one `$FAO` argument.
+
+A message symbol is a global symbol whose value is the status value. To
+use one, name it in an EXTERNAL statement. `%LOC` of the name then returns
+the value, and `%VAL(%LOC(name))` passes the value to a routine. The
+arguments that follow the status value in a call of `LIB$SIGNAL` or
+`LIB$STOP` are the number of `$FAO` arguments and the arguments
+themselves, which the text of the message formats:
+
+```fortran
+      PROGRAM ORDERF
+C     Report two widget conditions.  The message symbols are global
+C     symbols that the message object module defines.
+      EXTERNAL WIDGET_SHIPPED, WIDGET_NOSTOCK
+      CALL LIB$SIGNAL(%VAL(%LOC(WIDGET_SHIPPED)), %VAL(1), %VAL(3))
+      CALL LIB$SIGNAL(%VAL(%LOC(WIDGET_NOSTOCK)), %VAL(1), 'SPROCKET')
+      CALL EXIT(%LOC(WIDGET_NOSTOCK))
+      END
+```
+
+Link the program with the message object module:
+
+```text
+$ MESSAGE WIDGET
+$ FORTRAN ORDERF
+$ LINK ORDERF,WIDGET
+$ RUN ORDERF
+%WIDGET-I-SHIPPED, 3 widgets shipped
+%WIDGET-E-NOSTOCK, no widgets of type SPROCKET are in stock
+%TRACE-E-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+ORDERF          ORDERF                              6      0000002E  0000062E
+%WIDGET-E-NOSTOCK, no widgets of type !AS are in stock
+```
+
+The first two messages are the signals. The program continues after each
+one, because neither condition is severe. The last line is the report by
+DCL of the status that the program passed to `EXIT`. DCL has only the
+status value, so it displays the text with its `$FAO` directive as it is
+written. A status value can also be compared with the status that a
+routine returns: `IF (STATUS .EQ. %LOC(WIDGET_NOSTOCK))`.
+
 **Condition handlers.** A handler is an INTEGER\*4 function of the signal
 array and the mechanism array. Establish it with
 `CALL LIB$ESTABLISH(name)`, and declare `EXTERNAL name`. The handler

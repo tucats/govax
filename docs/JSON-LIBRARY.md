@@ -498,7 +498,9 @@ defines them, the Message utility compiles the file, and the object
 module is linked into `JSONRTL.EXE`. A program that is linked with the
 library therefore has the messages while it runs. `$GETMSG` and
 `$PUTMSG` find the text, and so do `LIB$SIGNAL` and `LIB$STOP`. A
-program that exits with one of these statuses displays its message:
+program that exits with one of these statuses displays its message. The
+[MESSAGE](USERS-GUIDE.md#message) section of the user's guide describes
+the Message utility, for a library of your own:
 
 ```text
 $ RUN JSONDEMO

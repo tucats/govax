@@ -439,15 +439,20 @@ a probe of its own, `testdata/rms213`: what `$OPEN` stores and what
 `$READ` does for a terminal, a mailbox, and `NL:` opened for records or
 blocks (`rms/deviceread.go`, `storeDeviceFormat`), which multitest's
 `TestRMS213Oracle` holds govax to.
-Phase 214 (the Message utility: the MESSAGE command, message sections
-in images, the VMS search order for `$GETMSG`, SET MESSAGE's file and
-field qualifiers, pointer files; the milestone JSONRTL's and HFSRTL's
-messages as `.MSG` files linked into the libraries, then FTNRTL's and
-PLIGRTL's) was planned 2026-12-30; its two probes, `testdata/msg214`
-(the files that VMS's MESSAGE and LINK make) and `msg214b` (the
-services and SET MESSAGE), were run at the simh VAX the same day
-(VMS's answers in each README); its doc is
-`docs/planning/PHASE-214 - message utility.md`.
+Phase 214 (the Message utility: the MESSAGE command and `govax
+message`, `internal/message`; message sections in images, their layout
+`docs/planning/MESSAGE-FORMAT.md`, a clean-room specification from the
+files of two probes, `testdata/msg214` and `msg214b`, run at the simh
+VAX; the VMS search order for `$GETMSG`, one function, `corevms`'s
+`findMessage`; SET MESSAGE's file and field qualifiers; pointer files;
+the milestone JSONRTL's and HFSRTL's messages as `.MSG` files linked
+into the libraries, then FTNRTL's and PLIGRTL's; held to the probes by
+multitest's `TestMsg214Oracle` and `TestMsg214bOracle`, and to a model
+of the search by `internal/message`'s `TestMessageRandom214`;
+SECURITY.md's Survey 9) was planned and done 2026-12-30, the author's
+hands-on check its last step; its doc is
+`docs/planning/PHASE-214 - message utility.md`, its "Where things
+stand" the follow-up list.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,
 a debugger round, origin marks,
@@ -531,7 +536,9 @@ entry), with its message, before moving on: the list of suspects to run to groun
   their own process (Phase 209's findings, nine fixed); Survey 8
   (Appendix I, the same day) is what an image can reach of its command
   interpreter (Phase 210's review, twelve findings, six fixed, the rest
-  notes or accepted). Their open findings
+  notes or accepted); Survey 9 (Appendix J, 2026-12-30) is message
+  files (Phase 214's review, ten findings, three fixed, the rest notes
+  or accepted). Their open findings
   are the security follow-up list.
 - `docs/DEBUG-RECORDS.md` (the DST format, from the author; check it against real
   MACRO's output), `docs/PERFORMANCE.md` (profiling with `govax --cpu-profile FILE`
@@ -715,6 +722,17 @@ this is the map.
   functions over `rms.TapeUnit`) and the tape ACP's file functions
   (`tapeacp.go`, `tapeattr.go`, `tapecontrol.go`, Phase 199), and a
   volume set's wait for the operator (`tapevolume.go`, Phase 200).
+  The text of a condition value is found in one place, `findMessage`
+  (`imagemessages.go`, Phase 214): the message sections of the
+  process's images and the files of their pointers, the process
+  message file (`processmessages.go`, SET MESSAGE; passed by while an
+  image installed with privileges runs), then `vmsdef.SystemMessage`.
+  Whatever shows a status's text to a process asks it
+  (`Environment.FindMessage`). A file that govax opens for an image
+  without the program's asking (a pointer's message file) is opened
+  with `Environment.OwnCredentials`, the user's access without an
+  installed image's privileges, and read only up to a limit
+  (`vmsimage.MaxMessageFile`, `rms.ReadRawFileUpTo`).
   The host's gate is `hostaccess.go`: `HostAllowed` and
   `HostCommandAllowed`, SYSPRV under `vax.sysprv.host` (always on in a
   multiuser system), and before it the lock of Phase 186: with
@@ -997,13 +1015,24 @@ this is the map.
   sources.
 - `internal/embedzip` — the embedded files compressed in a release build: an
   archive from an `fs.FS` and back, a leaf; `gen` writes the packages' archives.
-- `cmd/govax` — the CLI: options, subcommands (`console`, `run`, `macro`, `fortran`,
+- `cmd/govax` — the CLI: options, subcommands (`console`, `run`, `macro`, `message`, `fortran`,
   `pli`, `link`, `library`, `analyze`), the terminal and control keys, prompt history.
 
 ### Tools for VAX programs
 
 - `internal/asm` — the assembler: the console's ASM and MACRO-32 (psects, macros,
   listings, objects with traceback and debug records).
+- `internal/message` — the Message utility (Phase 214): a message source
+  file compiled into an object module, with VMS's listing and
+  diagnostics; plain Go, knowing nothing of the machine.
+  `internal/message/section`, a leaf, is the message section, the
+  pointer, and the vector as bytes (`docs/planning/MESSAGE-FORMAT.md`):
+  `Parse`, `Read`, and `Reader`, which parses each section of a file
+  once and refuses a vector whose sections would hold more than the
+  file does. Both are fuzzed. `dclcmd/message.go` is the command.
+  `TestMessageRandom214` (`GOVAX_MSG_SEED`, `GOVAX_MSG_RANDOM`) links
+  random sources into a main image, a shareable image, a pointer's
+  file, and the process message file, and holds `$GETMSG` to a model.
 - `internal/obj` — the VAX object language. `internal/link` — LINK (images,
   shareable images, options, maps, debug tables). `internal/lbr` — libraries.
 - `internal/vmsimage` — image headers. `internal/dbgsym` — an image's debug symbols.

@@ -9743,6 +9743,79 @@ only if `DispatchException` can't take it at all: when there is no condition
 for it, when the CPU is on the interrupt stack, or when there is no
 `SYS$SRCHANDLER` stub.
 
+**The text of a message.** A condition value is a number, and `$GETMSG`
+turns it into text: the facility, the severity, the name of the message, and
+the text with its `$FAO` directives. `$PUTMSG`, the catch-all, the report by
+DCL of the final status of an image, and `F$MESSAGE` all ask the same lookup
+(`findMessage` in `corevms/imagemessages.go`), so they agree. The lookup
+searches three places in order, as VMS does (section 30.2 of the book):
+
+1. **The messages of the image that is running.** A program brings its
+   messages with it. The Message utility (`internal/message`) compiles a
+   message source file into an object module. The module holds a *message
+   section*: a table of the messages, sorted by condition value, with the
+   name, the text, and the `$FAO` argument count of each. LINK gathers the
+   message sections of an image into one image section behind a *vector*,
+   which is a list of offsets to the sections. A shareable image can have
+   one too, so the messages of a library come with the library. When the
+   image activator maps an image, it reads the vector from the image file
+   (`vmsimage.ReadImage`) and adds the parsed sections to a list that the
+   `Environment` of the process keeps (`noteMessages` in
+   `machine/imagemessages.go`, `SetImageMessages`). The list is in the order
+   of activation, and image rundown empties it.
+2. **The process message file.** SET MESSAGE reads a *message file*, an
+   image that holds a message vector and nothing else, and keeps its parsed
+   sections with the process (`Process.messageFile`). The file serves DCL
+   after an image has ended, when the messages of the image are gone.
+3. **The messages of the system.** `vmsdef.SystemMessage` has the messages
+   of VMS as generated tables. The messages of the FORTRAN and PL/I run-time
+   libraries are among them, as they are on VMS. Those are not tables: they
+   are message sections that the Message utility compiled from `FTNMSG.MSG`
+   and `PLIGMSG.MSG`, linked into `FTNRTL.EXE` and `PLIGRTL.EXE`, and read
+   out of the images that govax carries (`vmsdef/imagemessages.go`).
+
+A value that no place has is displayed as the message NOMSG of the
+facility NONAME, with the severity of the value and its number
+(`%NONAME-E-NOMSG, Message number 0801800A`).
+
+A message section can hold a *pointer* in place of messages: the
+specification of a message file, which `MESSAGE/FILE_NAME` writes. The
+lookup follows a pointer the first time that a value is not found in the
+sections of the image. A reader that the image activator supplies
+(`readMessagePointer`) finds the file through RMS, in `SYS$MESSAGE` unless
+the pointer names another place, and the messages of the file are then
+searched as part of step 1. The result is kept until the list of images
+changes, including the result that the file could not be read. A missing
+file is therefore no error, and the next run of the image looks for the file
+again.
+
+The lookup reads the lists that govax keeps, not the memory of the process.
+The message sections are mapped with the image, as every image section is,
+so a program that examines its own address space finds them. A program that
+writes over them changes nothing that `$GETMSG` returns.
+
+Three rules protect the system and the other users, because a message file
+is a file from a user that govax parses:
+
+- The file of a pointer is opened with the access of the user, never with
+  the privileges of an installed image (`Environment.OwnCredentials`). For
+  an image that is installed with privileges, only executive-mode and
+  kernel-mode logical names lead to the file, as for the shareable images of
+  such an image.
+- While an image that is installed with privileges runs, step 2 is skipped.
+  A message file of the user cannot change the text that a privileged
+  program displays.
+- A message file is read only if it has 4,096 blocks or fewer
+  (`vmsimage.MaxMessageFile`), and the files of the pointers of one image
+  can hold that much together. The parser (`message/section`) reads each
+  section of a file once, however many entries of the vector name it, and
+  refuses a vector whose sections would hold more bytes than the file has.
+
+A Go command that composes a message of its own, such as COPY or DIRECTORY,
+obtains the text from the system messages (`vmsdef.SystemMessage`, or
+`vmsdef.LookupMessage` for a command that stands linked with HFSRTL). Such a
+command does not search the process message file.
+
 ### 10.8 Image exit
 
 RUN doesn't call an image's main routine directly. It writes a small
@@ -10141,6 +10214,15 @@ stub's RET returns that R0 to the caller of `CLI$DISPATCH`.
 - **A missing service or routine signals** `SS$_UNSUPPORTED` with
   `GOVAX-E-NOTIMPL`, where VMS would have the routine. The program runs up
   to the call.
+- **The message lookup reads lists, not memory.** VMS maps the process
+  message file into P1 and searches the message sections in the address
+  space of the process. govax searches the sections that it parsed when it
+  read each image file, and it adds nothing to P1 for SET MESSAGE (section
+  10.7). The answers are the same for a program that does not write over
+  its own message sections.
+- **The process message file is not searched for an image that is installed
+  with privileges**, and a message file has a size limit of 4,096 blocks.
+  Both rules are govax rules, not VMS rules (section 10.7).
 - **Command tables have a format that only govax uses.** A table that the
   VMS Command Definition Utility made can't be read (`CLI$_INVREQTYP`),
   `SYS$CLI` doesn't decode the VMS request blocks, and `SET COMMAND/TABLE=`
@@ -11340,6 +11422,9 @@ does not cover.
 | `corevms/service.go`, `corevms/environment.go` | `ServiceTable`, and `Environment.SystemService` with the steps of the dispatch |
 | `corevms/vmstime.go` | `$GETTIM`, a short service to read whole |
 | `corevms/changemode.go` | `$DCLCMH` and failure exceptions |
+| `message/`, `message/section/`, `dclcmd/message.go` | the Message utility, and the message section as bytes |
+| `corevms/imagemessages.go`, `corevms/processmessages.go`, `machine/imagemessages.go`, `vmsimage/messagefile.go`, `dclcmd/setmessage.go` | where the text of a message is found: the sections of the images, pointers, and the process message file |
+| `vmsdef/imagemessages.go` | the messages of the run-time libraries, read from their images |
 | `corevms/callback.go` | calling VAX code from Go |
 | `corevms/shim.go`, `corevms/shimlink.go`, `machine/shim.go` | the shims and the console's stubs |
 | `rtlimage/src/rtlshim.mar`, `rtlimage/src/lib_vector.mar`, `rtlimage/src/lib_shims.mar` | the macros of the library images, and the LIBRTL transfer vector and stubs |

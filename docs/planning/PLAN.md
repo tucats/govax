@@ -263,7 +263,7 @@ questions, and a progress log extended as that phase is worked.
 | 211 | [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md) | DEVIATIONS.md made truer: the entries that later phases overtook marked or moved (five entries to DEVIATIONS-RESOLVED.md); eight small fixes where VMS's answer was already on record (an exception's new PSL, DCL's OPEN of a mailbox, a utility's `/OUTPUT` to a printer, `COPY SYS$INPUT` in a procedure, a login's working set, a second volume with a mounted label, the NULs before a prompt), the lexical functions read against the DCL Dictionary; eleven probes at the simh VAX in three sittings (`testdata/mar211`, `svc211`, `dcl211`, `dcl211b`, `fil211`, `fil211b`, `fil211c`, `tty211`, `prt211`, `prt211b`, `pwd211`), each with an oracle and govax fixed where it differed: MACRO's encodings, the services, DISALLOW's `%DCL-W-CONFLICT`, the terminal's bytes, SET PASSWORD's checks, the separation pages, a directory's blocks (ods2 v0.1.48); DEVIATIONS.md restructured by subject, "Open items" first; six candidate phases found — planned 2026-12-28, done 2026-12-29 |
 | 212 | [PHASE-212 - process quotas](PHASE-212%20-%20process%20quotas.md) | Process quotas charged: every quota reviewed; ASTLM, TQELM, BIOLM, DIOLM, BYTLM, and FILLM charged where a service or RMS uses the resource, returned, and refused with VMS's status, the counts derived from what is outstanding; `$QIO`'s resource wait; CPULM for every process, JTQUOTA on a job's table; `$GETJPI`'s BIOCNT, DIOCNT, BYTCNT, FILCNT, and TQCNT, F$GETJPI, and SHOW PROCESS/QUOTAS showing what is left; a probe of VMS 7.1 (`testdata/quo212`), run by the author, with its oracle; what DCL holds, from the captures; the differences from VMS in VAX-VMS-INTERNALS.md's section 7.23 and DEVIATIONS.md — planned and done 2026-12-29, with the author's hands-on check (2026-12-30) |
 | 213 | [PHASE-213 - JSON library](PHASE-213%20-%20JSON%20library.md) | JSONRTL, a JSON library in MACRO-32: `SYS$SHARE:JSONRTL.EXE`, VAX code with no Go shim, its `JSON$` routines parsing a text (`JSON$PARSE`) and reading the parsed items one at a time (`JSON$TYPE`, `JSON$INTEGER`, `JSON$STRING`, `JSON$BOOLEAN`, `JSON$ELEMENT`, `JSON$MEMBER`, and the plan's additions), callable from FORTRAN, PL/I, and MACRO-32 with `$JSONDEF`; syntax checked by RFC 8259 and nothing else; the sources, a build procedure, and a sample program in each language in `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`; `docs/JSON-LIBRARY.md`; held to Go's `encoding/json` as an independent model — planned and done 2026-12-30, with the author's hands-on check, the simh VAX included |
-| 214 | [PHASE-214 - message utility](PHASE-214%20-%20message%20utility.md) | The Message utility, message sections, and SET MESSAGE: the MESSAGE command compiling a message source file into an object module, LINK putting the section in the image, the activator making an image's sections known to `$GETMSG`, the search order of VMS (the image, the process message file, the system file), SET MESSAGE's file and its four field qualifiers, pointer files; the milestone JSONRTL's and HFSRTL's messages as `.MSG` files compiled and linked into the libraries, then FTNRTL's and PLIGRTL's; the section's layout learned from probes at the simh VAX (`testdata/msg214`, `msg214b`) — planned 2026-12-30; its two probes written and run at the simh VAX the same day |
+| 214 | [PHASE-214 - message utility](PHASE-214%20-%20message%20utility.md) | The Message utility, message sections, and SET MESSAGE: the MESSAGE command compiling a message source file into an object module, LINK putting the section in the image, the activator making an image's sections known to `$GETMSG`, the search order of VMS (the image, the process message file, the system file), SET MESSAGE's file and its four field qualifiers, pointer files; the milestone JSONRTL's and HFSRTL's messages as `.MSG` files compiled and linked into the libraries, then FTNRTL's and PLIGRTL's; the section's layout learned from probes at the simh VAX (`testdata/msg214`, `msg214b`), `docs/planning/MESSAGE-FORMAT.md`; SECURITY.md's Survey 9 — planned and done 2026-12-30, its two probes run at the simh VAX the same day; the author's hands-on check is its last step |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -4047,6 +4047,66 @@ Its doc, [PHASE-213 - JSON library](PHASE-213%20-%20JSON%20library.md),
 has the survey, the decisions, the log, the checklist of the author's
 hands-on check, which passed 2026-12-30 with the sources built and run
 on the simh VAX, and, in "Where things stand", what is open.
+
+## The Message utility (Phase 214, 2026-12-30)
+
+The JSON library showed that govax had no way for a library to bring
+messages of its own: the texts of JSONRTL and HFSRTL were Go tables
+inside govax. Phase 214 gives govax the VMS mechanism, so that a
+program or a shareable image that a user builds carries its messages
+with it.
+
+- **The probes.** No manual gives the layout of a message section, and
+  the project is clean room. Two probes ran at the simh VAX:
+  `testdata/msg214` brought back the object modules, images, listings,
+  and ANALYZE reports that the VMS MESSAGE and LINK made from govax's
+  own sources, and `testdata/msg214b` asked `$GETMSG`, `$PUTMSG`, DCL,
+  and SET MESSAGE about them. `docs/planning/MESSAGE-FORMAT.md` is the
+  specification that came out of those files.
+- **The utility.** `internal/message` compiles a message source file
+  (facilities, severities, messages with `$FAO` counts, literals,
+  expressions) into an object module, with the listing and the
+  diagnostics of VMS. `internal/message/section` reads and writes the
+  section, the pointer, and the vector, byte for byte as VMS wrote
+  them. The MESSAGE command, `govax message`, and `HELP MESSAGE` are
+  its front ends.
+- **LINK and the activator.** LINK gathers message sections behind a
+  vector in the image, and `LINK/SHAREABLE` of a message module alone
+  makes a message file. The image activator gives the sections of each
+  image that it maps to the process.
+- **The search.** One function, `findMessage`, serves `$GETMSG`,
+  `$PUTMSG`, a signal's report, DCL's report of an image's final
+  status, and `F$MESSAGE`: the images, then the process message file,
+  then the system messages. A pointer (`MESSAGE/FILE_NAME`) leads to a
+  message file in `SYS$MESSAGE`, read at the first message that the
+  image itself does not have.
+- **SET MESSAGE** names the process message file (`/DELETE` removes
+  it) and selects the four fields of a message, for DCL, the commands,
+  and the programs of the process.
+- **The milestone.** The messages of JSONRTL and HFSRTL are
+  `JSONMSG.MSG` and `HFSMSG.MSG`, compiled and linked into the
+  libraries, with message files in `SYS$MESSAGE`. The messages of the
+  FOR and PLI facilities followed (`FTNMSG.MSG` in FTNRTL.EXE,
+  `PLIGMSG.MSG` in PLIGRTL.EXE). The Go tables are gone:
+  `vmsdef/imagemessages.go` reads the compiled sections out of the
+  images where Go code needs a text.
+- **The tests.** Multitest's `TestMsg214Oracle` and `TestMsg214bOracle`
+  hold govax to the two probes, running VMS's own images of the probe
+  programs too. `TestMessageRandom214` compiles and links random
+  sources into a main image, a shareable image, a pointer's file, and
+  the process message file, and holds `$GETMSG` to a model of the
+  search order. The readers are fuzzed.
+- **Security**: SECURITY.md's Survey 9 (Appendix J), ten findings,
+  three fixed. A process message file is passed by while an image
+  installed with privileges runs. A message file is read up to 4,096
+  blocks. The reader parses each section of a file once. A pointer's
+  file is opened with the user's own access.
+
+Its doc, [PHASE-214 - message utility](PHASE-214%20-%20message%20utility.md),
+has the survey, the decisions, the log, the checklist of the author's
+hands-on check, and, in "Where things stand", what is open.
+DEVIATIONS.md's Phase 214 entry lists what differs from VMS and what
+is unconfirmed.
 
 ## Candidate phases
 

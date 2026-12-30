@@ -981,6 +981,7 @@ quotes its file names for you, which preserves their case.
 | `govax fortran SOURCE...` | `FORTRAN SOURCE,...` | Compile FORTRAN source files into object modules (and, with `--macro`, MACRO-32 source files). |
 | `govax pli SOURCE...` | `PLI SOURCE,...` | Compile PL/I source files into object modules (and, with `--macro`, MACRO-32 source files). |
 | `govax macro SOURCE...` | `MACRO SOURCE,...` | Assemble MACRO-32 source files. |
+| `govax message SOURCE...` | `MESSAGE SOURCE,...` | Compile message source files into one object module. |
 | `govax link OBJECT...` | `LINK OBJECT,...` | Link object modules into an image. |
 | `govax library LIB [INPUT...]` | `LIBRARY LIB INPUT,...` | Create, change, list, or extract from a library. |
 | `govax analyze FILE...` | `ANALYZE/OBJECT` or `/IMAGE` | Describe object or image files. |
@@ -1027,6 +1028,9 @@ govax macro [--object FILE | --no-object] [--list | --list-file FILE]
             [--cross-reference-kinds KINDS] [--enable FUNCS]
             [--disable FUNCS] [--debug OPTS | --no-debug]
             [--library MLB]... SOURCE...
+
+govax message [--object FILE | --no-object] [--list | --list-file FILE]
+              [--no-symbols] [--no-text] [--file-name FILE] SOURCE...
 
 govax link [--executable FILE | --no-executable] [--shareable]
            [--symbol-table FILE] [--debug] [--no-traceback]
@@ -8560,6 +8564,7 @@ Each of these commands is described fully in a separate section:
 | --- | --- |
 | `FORTRAN source[,...] [qualifiers]` | [FORTRAN](#fortran), below |
 | `PLI source[,...] [qualifiers]` | [PL/I](#pli), below |
+| `MESSAGE source[,...] [qualifiers]` | [MESSAGE](#message), below |
 | `MACRO source [qualifiers]` | [8. Programming in MACRO-32](#8-programming-in-macro-32), and the [MACRO-32 manual](MACRO32-MANUAL.md) |
 | `LINK file[,...] [qualifiers]` | [9. The linker](#9-the-linker) |
 | `LIBRARY library [input[,...]] [qualifiers]` | [10. The librarian](#10-the-librarian) |
@@ -8682,6 +8687,314 @@ govax programs on VMS](#running-govax-programs-on-vms)).
 The [govax PL/I User's Manual](PLI-MANUAL.md) describes the command, the
 language as govax compiles it, PLIGRTL, debugging, and PCALC, a
 calculator written in PL/I.
+
+#### MESSAGE
+
+```text
+MESSAGE source[,...][/HOST]  /OBJECT[=file] | /NOOBJECT  /LIST[=file] | /NOLIST
+    /[NO]SYMBOLS  /[NO]TEXT  /FILE_NAME=file
+```
+
+The `MESSAGE` command is the Message utility. It compiles message source
+files into an object module. A message source file names a *facility*
+and defines its messages. Each message has a name, a severity, and a
+text. A program that is linked with the object module can signal the
+messages, and the system displays their text in the same form as its
+own messages:
+
+```text
+%WIDGET-E-NOSTOCK, no widgets of type SPROCKET are in stock
+```
+
+Use the Message utility for the conditions of a program or a library of
+your own. The messages then belong to the image, and any program that
+uses the image has them.
+
+**A message source file.** The default file type is `MSG`. This file,
+`WIDGET.MSG`, defines four messages of the facility WIDGET:
+
+```text
+        .TITLE  WIDGET  Messages of the widget programs
+        .IDENT  'V1.0'
+!
+! The messages that the widget programs report.
+!
+        .FACILITY       WIDGET,1 /PREFIX=WIDGET_
+        .SEVERITY       ERROR
+NOSTOCK         <no widgets of type !AS are in stock>/FAO_COUNT=1
+BADCOUNT        <the count !SL is not valid>/FAO_COUNT=1
+        .SEVERITY       INFORMATIONAL
+SHIPPED         <!UL widget!%S shipped>/FAO_COUNT=1
+        .SEVERITY       FATAL
+NODEPOT         <the depot is closed>
+        .END
+```
+
+The Message utility assigns each message a status value, which is also
+called a condition value. The value combines the facility number, the
+number of the message, and the severity. The utility also defines a
+global symbol for each value. The name of the symbol is the prefix
+followed by the name of the message: `WIDGET_NOSTOCK`,
+`WIDGET_BADCOUNT`, `WIDGET_SHIPPED`, and `WIDGET_NODEPOT`. A listing
+shows the value of each message beside its line:
+
+```text
+$ MESSAGE/LIST WIDGET
+$ TYPE WIDGET.LIS
+WIDGET                          Message definitions          30-DEC-2026 07:11:38  GOVAX MESSAGE V1.3-1972          Page   1
+                                                             30-DEC-2026 07:09:04  SYS$SYSROOT:[SYSMGR]WIDGET.MSG;1
+
+                                      1         .TITLE  WIDGET  Messages of the widget programs
+                                      2         .IDENT  'V1.0'
+                                      3 !
+                                      4 ! The messages that the widget programs report.
+                                      5 !
+                         00000801     6         .FACILITY       WIDGET,1 /PREFIX=WIDGET_
+                                      7         .SEVERITY       ERROR
+                         0801800A     8 NOSTOCK         <no widgets of type !AS are in stock>/FAO_COUNT=1
+                         08018012     9 BADCOUNT        <the count !SL is not valid>/FAO_COUNT=1
+                                     10         .SEVERITY       INFORMATIONAL
+                         0801801B    11 SHIPPED         <!UL widget!%S shipped>/FAO_COUNT=1
+                                     12         .SEVERITY       FATAL
+                         08018024    13 NODEPOT         <the depot is closed>
+                                     14         .END
+
+There were 0 errors, 0 warnings, and 0 informational messages issued.
+MESSAGE/LIST WIDGET
+```
+
+**A program that signals a message.** A program refers to a message
+symbol in the same way as to any global symbol, and LINK resolves the
+reference from the message object module. This MACRO-32 program,
+`ORDER.MAR`, signals two of the messages with `LIB$SIGNAL` and ends
+with one of them as its final status. The arguments that follow a
+status value in the call are the number of `$FAO` arguments and the
+arguments themselves, which the text of the message formats:
+
+```text
+        .TITLE  ORDER   Report two widget conditions
+;
+; ORDER signals a message of the WIDGET facility with LIB$SIGNAL, and
+; ends with another as its final status.
+;
+        .EXTERNAL       WIDGET_SHIPPED, WIDGET_NOSTOCK
+        .PSECT  DATA,NOEXE,WRT,LONG
+KIND:   .ASCID  /SPROCKET/
+        .PSECT  CODE,EXE,NOWRT
+        .ENTRY  ORDER,^M<>
+        PUSHL   #3                      ; the FAO argument: 3 widgets
+        PUSHL   #1                      ; one FAO argument
+        PUSHL   #WIDGET_SHIPPED
+        CALLS   #3,G^LIB$SIGNAL         ; an informational message
+        PUSHAQ  KIND
+        PUSHL   #1
+        PUSHL   #WIDGET_NOSTOCK
+        CALLS   #3,G^LIB$SIGNAL         ; an error: the program goes on
+        MOVL    #WIDGET_NOSTOCK,R0      ; the final status
+        RET
+        .END    ORDER
+```
+
+Compile the messages, assemble the program, and link the two object
+modules:
+
+```text
+$ MESSAGE WIDGET
+$ MACRO ORDER
+$ LINK ORDER,WIDGET
+$ RUN ORDER
+%WIDGET-I-SHIPPED, 3 widgets shipped
+%WIDGET-E-NOSTOCK, no widgets of type SPROCKET are in stock
+%TRACE-E-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+ORDER           ORDER                                      00000028  00000428
+%WIDGET-E-NOSTOCK, no widgets of type !AS are in stock
+$ SAVED = $STATUS
+$ WRITE SYS$OUTPUT SAVED
+%X0801800A
+```
+
+The first two messages are the signals. The system formats each text
+with the arguments of the signal. An error adds a traceback, and the
+program continues. The last line is the report by DCL of the final
+status of the program. DCL has only the status value, so it displays
+the text with its `$FAO` directives as they are written.
+
+The messages belong to the image. When the program has ended, the
+status value has no text for DCL any more:
+
+```text
+$ WRITE SYS$OUTPUT F$MESSAGE(SAVED)
+%NONAME-E-NOMSG, Message number 0801800A
+```
+
+To keep the text available to DCL, create a message file and name it
+with `SET MESSAGE`, as described below.
+
+A FORTRAN or PL/I program uses the messages in the same way: it names
+the symbol as an external value, passes the value to `LIB$SIGNAL` or
+`LIB$STOP`, and is linked with the message object module. Section 8 of
+the [FORTRAN manual](FORTRAN-MANUAL.md#8-calling-vms-from-fortran) and
+section 12.3 of the [PL/I manual](PLI-MANUAL.md#123-run-time-library-routines)
+each have an example.
+A shareable image can hold the messages of a library, so that every
+program that uses the library has them. The
+[MACRO-32 manual](MACRO32-MANUAL.md#messages-of-a-program-or-a-library)
+has an example,
+and JSONRTL, the JSON library, is built in that way
+([The JSON library](JSON-LIBRARY.md)).
+
+**Source statements.** A statement is one line. A hyphen at the end of
+a line continues the statement on the next line. An exclamation point
+begins a comment. Names and keywords can be in uppercase or lowercase,
+and a keyword can be shortened to any unique abbreviation.
+
+| Statement | Effect |
+| --- | --- |
+| `.TITLE module-name [text]` | Names the object module. The text is the title in the listing. |
+| `.IDENT string` | Specifies the version of the object module. |
+| `.FACILITY name,number [/PREFIX=prefix] [/SYSTEM] [/SHARED]` | Begins the messages of a facility. The name has 1 to 9 characters. The number is from 1 to 2047. The message numbers start again at 1, and no severity is in effect. |
+| `.SEVERITY level` | Specifies the severity of the messages that follow: `SUCCESS`, `INFORMATIONAL`, `WARNING`, `ERROR`, or `SEVERE` (`FATAL` is the same as `SEVERE`). |
+| `.BASE number` | Specifies the number of the next message, up to 4095. |
+| `.LITERAL symbol[=expression][,...]` | Defines global symbols with values of your own. |
+| `.PAGE` | Begins a new page in the listing. |
+| `.END` | Ends the facility. |
+| `name[/qualifier...] <text>[/qualifier...]` | Defines a message. The text is between angle brackets or quotation marks and has at most 255 characters. It can contain `$FAO` directives such as `!AS` and `!UL`. |
+
+A message definition accepts these qualifiers:
+
+| Qualifier | Effect |
+| --- | --- |
+| `/FAO_COUNT=n` | The number of `$FAO` arguments in the text, from 0 to 254. |
+| `/IDENTIFICATION=name` | The name that the message is displayed with, if it is not the name of the symbol. |
+| `/USER_VALUE=n` | A value from 0 to 255 that `$GETMSG` returns with the message. |
+| `/SUCCESS`, `/INFORMATIONAL`, `/WARNING`, `/ERROR`, `/SEVERE`, `/FATAL` | The severity of this message alone. |
+
+The facility number of a facility of your own is combined with the
+*customer bit*, which separates your facilities from the facilities of
+the system. Facility 1 is therefore `801` in the status values above.
+The Message utility also defines a symbol for the facility, the
+facility name followed by `$_FACILITY`. `WIDGET$_FACILITY` has the
+value `%X801`. With `/SYSTEM`, the
+facility is a system facility, the number has no customer bit, and the
+default prefix is the facility name followed by `$_`. Without
+`/PREFIX`, the prefix is the facility name followed by an underscore.
+
+**Command qualifiers.**
+
+| Qualifier | Effect |
+| --- | --- |
+| `/OBJECT[=file]` | Writes the object module (the default). The default object file has the name of the first source file and the type `OBJ`. `/NOOBJECT` checks the source and writes no object module. |
+| `/LIST[=file]` | Writes a listing. The default listing file has the name of the first source file and the type `LIS`. |
+| `/NOSYMBOLS` | Omits the global symbols from the object module. |
+| `/NOTEXT` | Omits the message section. The object module defines the symbols only. |
+| `/FILE_NAME=file` | Writes a pointer to a message file in place of the messages. It cannot be used with `/TEXT`. |
+| `/VAX` | Accepted for compatibility with VMS. The object module is always a VAX object module. |
+| `/HOST` | After a source, specifies that the source is a host path. |
+
+Several source files, separated by commas or plus signs, are compiled
+as one file into one object module. The object module has the name
+that the `.TITLE` directive specifies. If the source has no `.TITLE`
+directive, the module has the name of the source file. If the command
+names several source files, the module has the name of the object file.
+
+**Errors in a source file.** `MESSAGE` displays nothing when the source
+has no errors. For each error, it displays the source line and a
+message under the line, and then the number of errors. It writes no
+object module for a source that has errors. In this example, line 4 of
+`BAD.MSG` defines the name of line 3 again, and the text of line 5 has
+no delimiters:
+
+```text
+$ MESSAGE BAD
+                                      4 NOSTOCK         <the same name again>
+%MESSAGE-E-DUPSYM, duplicate symbol definition
+                                      5 BADCOUNT        the text has no delimiters
+%MESSAGE-F-SYNTAX, error parsing 'THE'
+
+There were 2 errors, 0 warnings, and 0 informational messages issued.
+```
+
+**Message files and pointers.** A *message file* is an image that holds
+messages and nothing else. To create one, link a message object module
+alone with `LINK/SHAREABLE`. A message file has two uses:
+
+- `SET MESSAGE` names it as the message file of your process, so that
+  DCL and `F$MESSAGE` have the text of a status value after the program
+  has ended ([SET MESSAGE](#set-message)).
+- A program can hold a *pointer* to it in place of the messages. The
+  messages can then change without a new link of the program.
+
+To use a pointer, compile the source twice. The first command creates
+the module of the text for the message file. The second command, with
+`/FILE_NAME`, creates the module for the program, which holds the
+symbols and the pointer:
+
+```text
+$ MESSAGE/NOSYMBOLS/OBJECT=WIDGETMSG WIDGET
+$ LINK/SHAREABLE=WIDGETMSG WIDGETMSG
+$ COPY WIDGETMSG.EXE SYS$MESSAGE:
+$ MESSAGE/FILE_NAME=WIDGETMSG/OBJECT=WIDGETPTR WIDGET
+$ LINK ORDER,WIDGETPTR
+$ RUN ORDER
+%WIDGET-I-SHIPPED, 3 widgets shipped
+%WIDGET-E-NOSTOCK, no widgets of type SPROCKET are in stock
+%TRACE-E-TRACEBACK, symbolic stack dump follows
+module name     routine name                     line       rel PC    abs PC
+
+ORDER           ORDER                                      00000028  00000428
+%WIDGET-E-NOSTOCK, no widgets of type !AS are in stock
+```
+
+These rules apply to a pointer:
+
+- The file specification is stored as you type it. A specification
+  with no device or directory names a file in `SYS$MESSAGE`, and the
+  default file type is `EXE`. The system reads the highest version.
+- The system reads the file the first time that the program displays a
+  message that the message sections of the image do not have. The
+  messages of the image itself are searched before the file of a
+  pointer.
+- A file that cannot be found or read is not an error. The message is
+  then unknown, and the program finds the file the next time that it
+  runs:
+
+  ```text
+  $ DELETE SYS$MESSAGE:WIDGETMSG.EXE;*
+  $ RUN ORDER
+  %NONAME-I-NOMSG, Message number 0801801B
+  %NONAME-E-NOMSG, Message number 0801800A
+  %TRACE-E-TRACEBACK, symbolic stack dump follows
+  module name     routine name                     line       rel PC    abs PC
+
+  ORDER           ORDER                                      00000028  00000428
+  %NONAME-E-NOMSG, Message number 0801800A
+  ```
+
+- The file is read with your own access to it, never with the
+  privileges of an installed image. For an image that is installed
+  with privileges, only executive-mode and kernel-mode logical names
+  lead to the file.
+- The files that the pointers of one program name can hold 4,096
+  blocks together. A file that would pass that limit is treated as a
+  file that cannot be found.
+
+**Differences from the VMS Message utility.** The source language, the
+object module, and the message section are the same as on VMS. The
+differences are these:
+
+- Wildcards in the source file specifications are not supported.
+- `/SHARED` is accepted only with facility number 0.
+- Two object modules that define the same symbol cannot be linked
+  together. Two message modules of one facility both define the symbol
+  `name$_FACILITY`, so `LINK` refuses the second module ("is defined
+  more than once"). Compile the source files of one facility as one
+  module: `MESSAGE/OBJECT=WIDGET A+B`.
+- The limit of 4,096 blocks for a message file, and for the files of
+  the pointers of one program, is a govax limit.
+- The process message file is not searched for an image that is
+  installed with privileges ([SET MESSAGE](#set-message)).
 
 ### 6.6 Running programs and processes
 
@@ -9517,8 +9830,9 @@ message that the process is shown.
 
 **The process message file.** A message file holds the messages of a
 facility: the name, the severity, and the text of each status value. To
-make one, compile a message source file with the `MESSAGE` command, and
-link the object module alone with `LINK/SHAREABLE`:
+create one, compile a message source file with the `MESSAGE` command
+([MESSAGE](#message)), and link the object module alone with
+`LINK/SHAREABLE`:
 
 ```text
 $ WRITE SYS$OUTPUT F$MESSAGE(%X0801800A)
@@ -9538,7 +9852,8 @@ wildcard. When the system looks for the text of a status value, it
 searches three places in order:
 
 1. The messages of the image that is running, and of the shareable
-   images that it uses.
+   images that it uses. The message files that the pointers of those
+   images name are part of this step ([MESSAGE](#message)).
 2. The process message file.
 3. The messages of the system.
 
@@ -9557,6 +9872,13 @@ when it reports the final status of a program, and `F$MESSAGE`.
   with `%SYSTEM-F-IVSECIDCTL`, including a program or a shareable image
   that holds messages beside its code. The messages of such an image
   are available while the image runs, with no `SET MESSAGE`.
+- A message file can hold 4,096 blocks. `SET MESSAGE` refuses a larger
+  file with `%SYSTEM-F-VASFULL`.
+- An image that is installed with privileges is not shown the texts of
+  the process message file. The messages that such an image displays
+  come from the image and from the system only, so a file of your own
+  cannot change what a privileged program reports. DCL and `F$MESSAGE`
+  use the file again when the image has ended.
 - `SYS$MESSAGE` is a directory of the system volume
   (`[SYSTEM.SYSMSG]`) where message files are kept. It contains
   `JSONMSG.EXE` and `HFSMSG.EXE`, the messages of the JSON library and
