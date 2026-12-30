@@ -41,7 +41,7 @@ func TestCtrlCAST(t *testing.T) {
 		t.Fatal("CTRL/C not taken with an AST enabled")
 	}
 
-	want := []astRequest{{routine: 0x4000, param: 5, mode: uint32(registers.User)}}
+	want := []astRequest{{routine: 0x4000, param: 5, mode: uint32(registers.User), charged: true}}
 	if got := queuedASTs(env); len(got) != 1 || got[0] != want[0] {
 		t.Errorf("queued %+v, want %+v", got, want)
 	}

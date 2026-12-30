@@ -191,6 +191,12 @@ type astRequest struct {
 	routine uint32 // the AST routine's entry mask address (astadr)
 	param   uint32 // astprm, passed as its first argument
 	mode    uint32 // the access mode it runs in
+
+	// charged says the AST counts against the process's AST limit until
+	// it is delivered (VMS's ACB$V_QUOTA): one a service queued for the
+	// program. An AST the system queues for its own reasons isn't
+	// charged (quotause.go).
+	charged bool
 }
 
 // astState is the process's AST bookkeeping, part of Process.
@@ -220,8 +226,18 @@ func newASTState() astState {
 // queueAST adds an AST for routine, with parameter param, to run in mode.
 // It runs at the first instruction boundary where NextAST's conditions
 // hold. The services that take an optional astadr call this when their
-// event happens, if astadr isn't 0 ("no AST").
+// event happens, if astadr isn't 0 ("no AST"). The AST is charged to the
+// process's AST limit until it is delivered.
 func (env *Environment) queueAST(routine, param, mode uint32) {
+	p := env.Process
+	p.ast.queue = append(p.ast.queue, astRequest{routine: routine, param: param, mode: mode & 3, charged: true})
+}
+
+// queueSystemAST adds an AST that the system queues for its own reasons,
+// not one a program asked a service for: the command interpreter's
+// Ctrl/Y AST, the exit that $FORCEX and a deletion force. It isn't
+// charged to the AST limit, so a process with none left still takes it.
+func (env *Environment) queueSystemAST(routine, param, mode uint32) {
 	p := env.Process
 	p.ast.queue = append(p.ast.queue, astRequest{routine: routine, param: param, mode: mode & 3})
 }
@@ -233,7 +249,7 @@ func (env *Environment) queueAST(routine, param, mode uint32) {
 // waiting where it can take the AST becomes computable at the
 // scheduler's next choice (waits.go), which is asked for at once.
 func (env *Environment) QueueCLIAST(routine uint32) {
-	env.queueAST(routine, 0, uint32(registers.Supervisor))
+	env.queueSystemAST(routine, 0, uint32(registers.Supervisor))
 	env.requestReschedule()
 }
 

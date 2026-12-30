@@ -738,7 +738,7 @@ func (env *Environment) ForceExit(target *Environment, code uint32) {
 
 	// A waiting target that can take the AST becomes computable at the
 	// scheduler's next choice (waits.go).
-	target.queueAST(exitEntryAddr, code, uint32(registers.User))
+	target.queueSystemAST(exitEntryAddr, code, uint32(registers.User))
 
 	if target != env {
 		env.requestReschedule()
@@ -877,7 +877,7 @@ func (env *Environment) forceDeletedExit() {
 
 	// A waiting process 1 that can take the AST becomes computable at
 	// the scheduler's next choice (waits.go).
-	env.queueAST(exitEntryAddr, ssNormal, uint32(registers.User))
+	env.queueSystemAST(exitEntryAddr, ssNormal, uint32(registers.User))
 	env.requestReschedule()
 }
 

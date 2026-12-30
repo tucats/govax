@@ -1,8 +1,10 @@
 # Phase 212 — Process quotas charged
 
 **Status:** planned 2026-12-29, at the author's request, from PLAN.md's
-candidate phase "Process quotas charged" (found by Phase 211). The plan
-waits for the author's review: "Questions for the author's review" below.
+candidate phase "Process quotas charged" (found by Phase 211). The
+author answered the plan's questions the same day ("The author's
+answers" below): run from subtask to subtask, stop at the probe's run
+and the hands-on check.
 
 ## Goal
 
@@ -295,7 +297,7 @@ after a DEFINE/JOB.
 Each ends built, vetted, tested, and committed, with this doc's log
 extended.
 
-1. **The counts in one place.** `corevms/quotause.go`: what is
+1. **The counts in one place** (done 2026-12-29). `corevms/quotause.go`: what is
    outstanding of each quota, derived (Decision 1), with the `charged`
    mark on an AST (gap 3). `$GETJPI`'s BIOCNT, DIOCNT, BYTCNT, FILCNT,
    and TQCNT; JPI$_BYTLM less the mailboxes' charges; F$GETJPI's
@@ -382,6 +384,16 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
 6. **Stops.** Run from subtask to subtask with a commit each, stopping
    only for the probe's run and the hands-on check?
 
+## The author's answers (2026-12-29)
+
+1. Quotas are enforced always. No key.
+2. Derived counts: agreed.
+3. The resource wait: as planned, implemented for `$QIO`.
+4. Standing charges: the captures' numbers are copied.
+5. The probe: the author runs it if it gives better data. It is written
+   in subtask 2 and run when ready.
+6. Subtask to subtask with a commit each, as in the recent phases.
+
 ## Progress log
 
 ### 2026-12-29
@@ -394,8 +406,35 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
   `qio.go`, `mailbox.go`, `eventflags.go`, `batch.go`, `lnm/quota.go`,
   `rms/ifi.go`, `dclcmd/showquotas.go`). Nine gaps found, all in scope.
   No code changed.
+- The author's answers recorded (above).
+- **Subtask 1** done. `corevms/quotause.go` has what is outstanding
+  and what is left of ASTLM, BIOLM, DIOLM, TQELM, FILLM, and BYTLM, each
+  derived: `outstandingASTs` (charged queue entries, `$SETIMR` timers
+  with an AST, lock ASTs to come, pending `$QIO`s with an AST, the
+  Ctrl/C and Ctrl/Y ASTs enabled), `outstandingIO` (pending requests,
+  buffered or direct by `isDirectIO`), `outstandingTimers` (the job's
+  `$SETIMR` entries), `outstandingFiles` (the job's processes' RMS file
+  tables, `rms.FileTable.OpenFiles`: an image's files and the
+  process-permanent ones, each stream once, not the terminal or a
+  record device). The byte count's functions are in place and charge
+  nothing until subtask 6. `astRequest.charged` is ACB$V_QUOTA:
+  `queueAST` charges, and the new `queueSystemAST` doesn't (DCL's
+  Ctrl/Y AST, `$FORCEX`'s and a deletion's exit), which is gap 3's
+  first half. `$GETJPI` answers JPI$_BIOCNT, DIOCNT, BYTCNT, FILCNT,
+  and TQCNT, and JPI$_BYTLM through `byteLimit`; F$GETJPI has the five
+  keywords; SHOW PROCESS/QUOTAS shows the counts (gaps 1 and 2).
+  Nothing is refused yet.
+  - Tests: corevms's `TestQuotaCounts` and `TestQuotaCountsOfAJob`,
+    rms's `TestOpenFiles`. At a live govax, DCL's OPEN and an `@`'s
+    `/OUTPUT` file each lowered FILCNT by one.
+  - Found: a command procedure's own file is not in the file table
+    (DCL reads it as Go), so a procedure shows one file fewer than
+    VMS's. Subtask 7 counts DCL's procedure levels.
+  - The oracles' lists of differences are unchanged: a quiet govax
+    process still shows its limits where VMS's DCL holds an AST and
+    files of its own, which the standing charges (subtask 9) and
+    subtask 7 answer.
 
 ## Where things stand
 
-Planned; nothing done. Waiting for the author's answers to the six
-questions.
+Subtask 1 of 11 done. Next: subtask 2, the probe written.

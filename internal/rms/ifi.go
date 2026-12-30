@@ -235,3 +235,35 @@ func (t *FileTable) Find(h *FileHandle) (uint16, bool) {
 func (t *FileTable) Release(ifi uint16) {
 	delete(t.handles, ifi)
 }
+
+// OpenFiles returns the table's entries that are files: an image's files
+// and the process-permanent ones, on a volume, a tape, or the host. The
+// terminal and a record device (a mailbox, the null device) aren't
+// files. They are what a job's open file limit, FILLM, counts
+// (corevms's quotause.go). An entry appears once, though a permanent
+// entry and an image's may share a stream.
+func (t *FileTable) OpenFiles() []*FileHandle {
+	seen := map[*FileHandle]bool{}
+
+	var files []*FileHandle
+
+	add := func(h *FileHandle) {
+		if h == nil || seen[h] || h.IsConsole() || h.Device != nil {
+			return
+		}
+
+		seen[h] = true
+
+		files = append(files, h)
+	}
+
+	for _, h := range t.handles {
+		add(h)
+	}
+
+	for _, e := range t.permanent {
+		add(e.handle)
+	}
+
+	return files
+}

@@ -128,6 +128,7 @@ look needs the message more than anything.
 | Test | Failure | Seen | Notes |
 | --- | --- | --- | --- |
 | `internal/browsertest` `TestCDPLost` | "the call took 6.866458583s to fail" (`cdp_test.go:365`; the bound is 5 s) | 2026-12-23 | The file-dates change's full run. Passed alone ×3 in 0.00 s. A wall-clock bound under the suite's load. **Presumed fixed 2026-12-27** (Phase 208 subtask 3): its fake server's listener is `forksafe`'s, so a Chrome started beside it can't inherit the connection the test waits to see closed. Not reproduced, so it stays here until full runs have gone without it. |
+| `internal/console` `TestSpawnHostNoWait` | "SPAWN waited: \"late\\nGOVAX-E-HOSTCMD, host command sh -c ... failed\\n-GOVAX-I-REASON, exit status 2\\n\"" (`spawnhost_test.go:144`) | 2026-12-29 | Phase 212 subtask 1's full run (the console package took 165 s under the load, 70 s alone). Passed alone ×3. The host command sleeps 0.2 s, and the test expects two SPAWN commands to return before it ends: a wall-clock bound under the suite's load, the test's own. |
 
 ## Fixed
 

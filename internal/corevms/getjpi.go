@@ -50,8 +50,11 @@ const maxProcessNameLength = 15
 // each supported item returns. Items not here are SS$_BADPARAM. The
 // working-set items read corevms.Process's quota fields; JPI$_WSSIZE reports
 // the current limit $ADJWSL adjusts, since govax has no real working set.
-// The AST items describe Process.ast (see astModeMask and remainingASTs),
-// and JPI$_STATE is the scheduler's state for the process. The job items (JPI$_MASTER_PID,
+// The AST items describe Process.ast (see astModeMask), and JPI$_STATE is
+// the scheduler's state for the process. The count items (JPI$_ASTCNT,
+// BIOCNT, DIOCNT, BYTCNT, FILCNT, TQCNT, ENQCNT) are what is left of each
+// quota, derived from what is outstanding (quotause.go); JPI$_BYTLM is
+// the limit as a temporary mailbox lowers it. The job items (JPI$_MASTER_PID,
 // JPI$_JOBPRCCNT, JPI$_PRCLM, and the pooled quotas' limits) read the
 // process's Job (job.go); JPI$_OWNER and JPI$_PRCCNT its own PCB fields.
 // JPI$_BIOLM, JPI$_DIOLM, JPI$_CPULIM, JPI$_CREPRC_FLAGS, and JPI$_TMBU
@@ -87,7 +90,12 @@ var jpiItemsByName = map[string]func(env *Environment) itemValue{
 	"JPI$_PRCCNT":       func(env *Environment) itemValue { return itemLong(env.Process.SubprocessCount) },
 	"JPI$_PRCLM":        func(env *Environment) itemValue { return itemLong(env.Process.Job.SubprocessLimit) },
 	"JPI$_JOBPRCCNT":    func(env *Environment) itemValue { return itemLong(env.Process.Job.SubprocessCount) },
-	"JPI$_BYTLM":        func(env *Environment) itemValue { return itemLong(env.Process.Job.Pooled.BYTLM) },
+	"JPI$_BYTLM":        func(env *Environment) itemValue { return itemLong(env.byteLimit()) },
+	"JPI$_BYTCNT":       func(env *Environment) itemValue { return itemLong(env.remainingBytes()) },
+	"JPI$_BIOCNT":       func(env *Environment) itemValue { return itemLong(env.remainingBufferedIO()) },
+	"JPI$_DIOCNT":       func(env *Environment) itemValue { return itemLong(env.remainingDirectIO()) },
+	"JPI$_FILCNT":       func(env *Environment) itemValue { return itemLong(env.remainingFiles()) },
+	"JPI$_TQCNT":        func(env *Environment) itemValue { return itemLong(env.remainingTimers()) },
 	"JPI$_FILLM":        func(env *Environment) itemValue { return itemLong(env.Process.Job.Pooled.FILLM) },
 	"JPI$_PGFLQUOTA":    func(env *Environment) itemValue { return itemLong(env.Process.Job.Pooled.PGFLQUOTA) },
 	"JPI$_PAGFILCNT":    func(env *Environment) itemValue { return itemLong(uint32(int32(env.PageFileRemaining()))) },
@@ -297,26 +305,6 @@ func astModeMask(modes [4]bool) uint32 {
 	}
 
 	return mask
-}
-
-// remainingASTs is JPI$_ASTCNT: what's left of the AST quota. VMS charges
-// an AST against the quota from the moment it's requested until it's
-// delivered, so queued ASTs, $SETIMR timers that will queue one, and
-// lock requests whose completion AST is still to come all count. Only
-// the lock services refuse a request when it reaches 0 (getlki.go's
-// quota checks, Phase 49); the others don't enforce it.
-func (env *Environment) remainingASTs() uint32 {
-	outstanding := uint32(len(env.Process.ast.queue))
-
-	for _, t := range env.timers {
-		if !t.wake && t.astadr != 0 {
-			outstanding++
-		}
-	}
-
-	outstanding += env.pendingLockASTs()
-
-	return env.Process.ASTLimit - min(outstanding, env.Process.ASTLimit)
 }
 
 // jpiItems is jpiItemsByName keyed by item code.

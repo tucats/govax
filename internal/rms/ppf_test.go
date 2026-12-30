@@ -631,3 +631,33 @@ func TestPermanent_share(t *testing.T) {
 		t.Errorf("the creator's close: err %v, the stream ended %d times, want 1", err, done)
 	}
 }
+
+// TestOpenFiles: a table's open files are an image's files and the
+// process-permanent ones, each once; the terminal isn't a file. They are
+// what a job's FILLM counts.
+func TestOpenFiles(t *testing.T) {
+	f := newPPFFixture(t, "PPF_OUT", facGet)
+	files := f.ctx.Files
+
+	if n := len(files.OpenFiles()); n != 1 {
+		t.Fatalf("%d open files, want 1 (the process-permanent file)", n)
+	}
+
+	if _, err := files.AddPermanent(&FileHandle{Console: &bytes.Buffer{}, Access: facGet | facPut},
+		PermanentOptions{Device: "_GOVAX$TTA0:", RAT: ratPRN, SQO: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if n := len(files.OpenFiles()); n != 1 {
+		t.Errorf("%d open files with the terminal open, want 1", n)
+	}
+
+	// An image opens the same file: two streams, two files.
+	if st := f.openFAB(SysOpen, "DUA0:PPF.LOG", facGet, 0); st&1 == 0 {
+		t.Fatalf("$OPEN: %#x", st)
+	}
+
+	if n := len(files.OpenFiles()); n != 2 {
+		t.Errorf("%d open files after an image's $OPEN, want 2", n)
+	}
+}

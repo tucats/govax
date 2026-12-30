@@ -63,7 +63,7 @@ func TestServiceSysDclastQueues(t *testing.T) {
 	wantR0(t, callLNM(t, env, serviceSysDclast, 0x2000, 8, 3), ssNormal)
 	wantR0(t, callLNM(t, env, serviceSysDclast, 0x3000), ssNormal) // astprm and acmode omitted
 
-	want := []astRequest{{routine: 0x1000, param: 7, mode: 2}, {routine: 0x2000, param: 8, mode: 3}, {routine: 0x3000, mode: 2}}
+	want := []astRequest{{routine: 0x1000, param: 7, mode: 2, charged: true}, {routine: 0x2000, param: 8, mode: 3, charged: true}, {routine: 0x3000, mode: 2, charged: true}}
 	for i, w := range want {
 		if got := env.Process.ast.queue[i]; got != w {
 			t.Errorf("queue[%d] = %+v, want %+v", i, got, w)
@@ -615,7 +615,7 @@ func TestSetimrQueuesAST(t *testing.T) {
 
 	env.expireTimers()
 
-	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{routine: 0x1000, param: 42, mode: uint32(registers.Supervisor)}) {
+	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{routine: 0x1000, param: 42, mode: uint32(registers.Supervisor), charged: true}) {
 		t.Fatalf("queue = %+v, want the timer's AST (0x1000, reqidt 42, supervisor)", env.Process.ast.queue)
 	}
 
@@ -729,7 +729,7 @@ func TestGetjpiQueuesAST(t *testing.T) {
 
 	wantR0(t, callLNM(t, env, serviceSysGetjpi, 0, 0, 0, itmlst, 0, 0x1000, 0x55), ssNormal)
 
-	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{routine: 0x1000, param: 0x55, mode: uint32(registers.Executive)}) {
+	if env.PendingASTs() != 1 || env.Process.ast.queue[0] != (astRequest{routine: 0x1000, param: 0x55, mode: uint32(registers.Executive), charged: true}) {
 		t.Fatalf("queue = %+v, want (0x1000, astprm 0x55, executive)", env.Process.ast.queue)
 	}
 

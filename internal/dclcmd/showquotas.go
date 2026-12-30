@@ -42,16 +42,15 @@ func quotaCell(label, value string, width int) string {
 
 // processQuotasReport is SHOW PROCESS/QUOTAS' text after the report's
 // heading. Each number is the $GETJPI item VMS's numbers matched in the
-// probe (the log's F$GETJPI section): what is left of a quota govax
-// charges (JPI$_ASTCNT, JPI$_ENQCNT, JPI$_PAGFILCNT, the subprocesses
-// left of PRCLM), and the limit itself for a quota govax records but
-// doesn't charge (BIOLM, DIOLM, BYTLM, TQELM, FILLM): VMS shows the
-// count left, which govax's limits stand for, so VMS's 298 open files
-// left of 300 are govax's 300. The default page fault cluster is
-// PFCDEFAULT (vax.sysgen.pfcdefault; the probe's VAX showed 16, its
-// PFCDEFAULT, testdata/pg64/vax/pg64.log), the shared file limit and the job limits the account's
-// (SHRFILLM, MAXDETACH, MAXJOBS). A CPU limit of 0 is "Infinite", and
-// another is a delta time (unconfirmed: the probe's accounts had none).
+// probe (the log's F$GETJPI section): what is left of each quota
+// (JPI$_DIOCNT, BYTCNT, BIOCNT, TQCNT, FILCNT, PAGFILCNT, ASTCNT, ENQCNT,
+// and the subprocesses left of PRCLM), so VMS's 298 open files left of
+// 300 are a process with two files open. The default page fault cluster
+// is PFCDEFAULT (vax.sysgen.pfcdefault; the probe's VAX showed 16, its
+// PFCDEFAULT, testdata/pg64/vax/pg64.log), the shared file limit and the
+// job limits the account's (SHRFILLM, MAXDETACH, MAXJOBS). A CPU limit of
+// 0 is "Infinite", and another is a delta time (unconfirmed: the probe's
+// accounts had none).
 func processQuotasReport(env *corevms.Environment) []string {
 	item := func(name string) uint32 {
 		data, _ := env.JPIItem("JPI$_" + name)
@@ -80,9 +79,9 @@ func processQuotasReport(env *corevms.Environment) []string {
 	account, _ := env.JPIItem("JPI$_ACCOUNT")
 
 	rows := [][4]string{
-		{"CPU limit:", cpu, "Direct I/O limit:", number("DIOLM")},
-		{"Buffered I/O byte count quota:", number("BYTLM"), "Buffered I/O limit:", number("BIOLM")},
-		{"Timer queue entry quota:", number("TQLM"), "Open file quota:", number("FILLM")},
+		{"CPU limit:", cpu, "Direct I/O limit:", number("DIOCNT")},
+		{"Buffered I/O byte count quota:", number("BYTCNT"), "Buffered I/O limit:", number("BIOCNT")},
+		{"Timer queue entry quota:", number("TQCNT"), "Open file quota:", number("FILCNT")},
 		{"Paging file quota:", pageFile, "Subprocess quota:", subprocesses},
 		{"Default page fault cluster:", strconv.FormatUint(uint64(env.Sysgen.PFCDefault), 10), "AST quota:", number("ASTCNT")},
 		{"Enqueue quota:", number("ENQCNT"), "Shared file limit:", number("SHRFILLM")},

@@ -9238,12 +9238,21 @@ Process Quotas:
  Max detached processes:                0  Max active jobs:          0
 ```
 
-govax charges the AST, enqueue, paging file (when paging is on), and
-subprocess quotas, so the values shown for those are the amounts
-remaining. It records the other quotas but doesn't charge against them,
-so the values shown are the full limits. VMS also lists "System rights"
-(its `SYS$NODE_` identifier) after the process rights. govax has no
-equivalent.
+Each value is the amount of the quota that remains. govax counts the
+following items against the quotas:
+
+- the ASTs that the process has requested and that are not yet delivered
+- the I/O requests of the process that are waiting to complete
+- the locks, subprocesses, open files, and timer requests of the job
+
+The paging file quota is charged only when paging is on. Charging the
+byte count quota is not yet supported, so the value shown is the full
+limit. The `F$GETJPI` lexical function returns the same counts as the
+`ASTCNT`, `BIOCNT`, `DIOCNT`, `BYTCNT`, `ENQCNT`, `FILCNT`, `TQCNT`, and
+`PAGFILCNT` items.
+
+VMS also lists "System rights" (its `SYS$NODE_` identifier) after the
+process rights. govax has no equivalent.
 
 #### SHOW USERS
 
