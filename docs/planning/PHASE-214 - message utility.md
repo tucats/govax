@@ -623,6 +623,7 @@ and the milestone before the parts that it does not need.
    fuzzed. (done 2026-12-30)
 3. **The source language**: `internal/message`'s parser, expressions,
    and diagnostics, held to the probe's symbol values and messages.
+   (done 2026-12-30)
 4. **The object module and the command**: the writer, `dclcmd`'s
    MESSAGE with its qualifiers and listing, the verb in CONSOLE.DCL,
    `govax message`, `HELP MESSAGE`.
@@ -874,10 +875,56 @@ last one when there are several; with no `.TITLE`, the source file's
 name; with more than one source file, the object file's name, whatever
 the titles say. The version is `.IDENT`'s, the last one, or `0`.
 
+**Subtask 3: the source language.** `internal/message` compiles
+message sources: `Compile` takes the source files of one command and
+gives a `Result` with the symbols, the section, every line and
+statement, the diagnostics, and the status that the command ends with.
+The package is plain Go and writes no file. The object module and the
+command are subtask 4's.
+
+- **Held to VMS's listings.** `TestVMSListings` compiles every source
+  of the probe and compares the body of the listing with VMS's, line
+  for line: 47 listings (MA, MF, ML, MT, the three of two sources or
+  no title, and E01 to E40). That holds each value that a line shows,
+  each diagnostic's text, the line that it follows, and the column of
+  its marker.
+- **Held to VMS's objects.** `TestVMSObjects` compares the symbols, in
+  the object module's order, and the bytes of the section with the 27
+  object modules that VMS wrote. Every section is equal byte for byte.
+- **One known difference**, which the listing test lists and checks:
+  E36's facility number `(1@10)-13` is 13 on VMS and 1011 on govax.
+  The same forms give the expected values in `.BASE` and `.LITERAL`
+  on VMS, so the rule is not known. It is a question for the second
+  round.
+- **A listing line is cut at 133 bytes**, which is 93 bytes of the
+  source after the 40 columns of the value and the line number (E05
+  to E08, E27, E39).
+- **Rules that govax chose**, each unconfirmed, held by
+  `compile_test.go`:
+  - `@` binds tighter than `*` and `/`, which bind tighter than `+`
+    and `-`; a sign belongs to its operand. The probe shows only that
+    `2+3*4` is 14.
+  - A slash starts a qualifier when the word after it abbreviates one
+    of the statement's qualifiers, and divides otherwise.
+  - Division by zero is `BADVALUE`.
+  - The first closing delimiter ends a text. A text of more than 256
+    bytes is `BADVALUE`.
+  - A `.FACILITY` statement that is refused still cancels the
+    severity and the prefix of the facility before it.
+  - A facility's `fac$_FACILITY` symbol keeps its first value when the
+    name is used again.
+  - The command's status is the worst diagnostic's, and the first of
+    them among equals. The probe has one case of two (E32).
+  - A diagnostic in a continued statement is shown after the line of
+    the word that it names.
+- `FuzzCompile` ran clean: no source makes the compiler panic, every
+  diagnostic names a line of the source, and an accepted source's
+  section can be written.
+
 ## Where things stand
 
-Subtasks 1 and 2 are done and the probes are run. Open:
+Subtasks 1 to 3 are done and the probes are run. Open:
 
-- Subtasks 3 to 13.
+- Subtasks 4 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").
