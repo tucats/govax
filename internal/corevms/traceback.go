@@ -177,10 +177,17 @@ var faultConditions = func() map[uint32]bool {
 // aren't. An AST routine's frame is like any other: its saved PC is the
 // AST exit's, and its saved FP the frame the AST interrupted.
 func (env *Environment) tracebackDump(d *conditionDispatch, cond, startup uint32) []string {
-	lines := []string{
-		"%TRACE-" + severityLetters[cond&7] + tracebackMessage,
-		tracebackHeading + "\r\n", // one record, with its own line end (testdata/ftn86's log)
+	// The dump's first line is a message, and so has the fields of the
+	// process's message mask. (That VMS's traceback writes it with no
+	// flags of its own is unconfirmed.)
+	var lines []string
+
+	if first := env.ShapeMessage("%TRACE-" + severityLetters[cond&7] + tracebackMessage); first != "" {
+		lines = append(lines, first)
 	}
+
+	// The heading is one record, with its own line end (testdata/ftn86's log).
+	lines = append(lines, tracebackHeading+"\r\n")
 
 	name := func(pc uint32, exact bool) TraceName {
 		if env.TraceName != nil {

@@ -636,7 +636,7 @@ and the milestone before the parts that it does not need.
    2026-12-30)
 7. **The message flags**: SET MESSAGE's four qualifiers, the process's
    mask, `$GETJPI`, `F$ENVIRONMENT`, the formatter for Go commands,
-   SPAWN.
+   SPAWN. (done 2026-12-30)
 8. **The process message file**: `SET MESSAGE file`, `/DELETE`,
    `SYS$MESSAGE`.
 9. **The milestone**: the two `.MSG` files, the libraries rebuilt with
@@ -1108,10 +1108,82 @@ command are subtask 4's.
   not the process's memory, and govax has no vector in P1 (Decision
   8).
 
+### 2026-12-30: Subtask 7, the message flags
+
+SET MESSAGE's four field qualifiers work, and the second probe's cases
+Q00 to Q10 and Q12 match VMS line for line in both runs of
+`TestMsg214bOracle`. Q11 gives a file with a qualifier and waits for
+subtask 8.
+
+- **The mask** (`corevms`'s `messagemask.go`). A process has a message
+  mask: 8 the facility, 4 the severity, 2 the identification, 1 the
+  text. `Environment.MessageMask` and `SetMessageMask` read and change
+  it. The process keeps the fields that are off, so a new process shows
+  all four with nothing to initialize. `$GETMSG` with flags of 0 and
+  `$PUTMSG` of a vector whose flags are 0 use the mask. A caller that
+  gives flags is given those fields. A signal's message and the
+  traceback's first line use the mask too. `JPI$_MSGMASK` reports it,
+  and `F$GETJPI` has the keyword MSGMASK.
+- **Three rules of `$PUTMSG` that the Q cases showed:**
+  - A line after the first begins with "-" only when the facility is
+    shown. Otherwise it begins with "%": `%E-FNF, file not found`
+    under `%W-SEARCHFAIL, ...` (Q01).
+  - A message of which the mask selects nothing is not written. With
+    all four fields off, no line appears (Q06).
+  - With the mask at 0, `$GETMSG` with flags of 0 returns a length of
+    0 and `SS$_NORMAL` (Q06).
+- **SPAWN** gives the subprocess its creator's mask (Q10,
+  `corevms`'s `Spawn`). A process that `$CREPRC` makes starts with all
+  four (unconfirmed: the probe has no such case).
+- **The shaper** (`vmserrors`'s `shape.go`, `Shape`). It takes lines of
+  messages that have every field and returns them with the fields that
+  a mask selects, by the rules above. It also drops the line that
+  continues a message's text (` \NOSUCHVERB\`) when the text is off,
+  and it gives each line a capital when only the text is shown. A line
+  that is not a message is kept as it is. `TestShape`'s cases are VMS's
+  lines, and `FuzzShape` checks that it never adds text.
+- **The count that Decision 12 asks for.** govax's Go code writes a
+  message as text in these places:
+  - *DCL's display of a command's failure*, `"%" + err.Error()`: 11
+    places in `dclshell`, 4 in `console`, and 5 in `cmd/govax`'s
+    console loop. All 20 now call `Interpreter.FailureText`, which
+    applies the mask. So does `consoletest.System.Run`.
+  - *A command's own message lines*, a `Printf` whose format begins
+    with `%%`: 134 in `dclcmd` and 25 in `dclshell`. Each package has
+    one `Printf` (`Context.Printf`, `Interpreter.Printf`), and each now
+    shapes a format that begins with `%%` when the mask is not 15. The
+    rule goes by the format and not by the output, so a line of a file
+    or a symbol's value that looks like a message is never changed.
+    DCL's two ACTIMAGE displays, which wrote to the output directly,
+    go through the shaper as well.
+  - *Not reached:* DUMP's messages in its output file (1), the
+    console's own operator messages (`%GOVAX-...`, `%SYSTEM-S-HALT`:
+    11 in `machine`, 3 in `console`), the debugger's (20), and the
+    utilities that run in place of an image and write for themselves
+    (AUTHORIZE, SYSMAN, DISKQUOTA, EDT, HELP). They show every field
+    whatever the mask. Subtask 13 lists them in DEVIATIONS.md under
+    "Go commands on an image's footing".
+- **`StatusText` keeps every field.** The debugger and the activation
+  messages take its line apart. DCL shapes what it shows from it
+  through `FailureText`.
+- **The command** (`console.dcl`'s `set_message`, `dclshell`'s
+  `setmessage.go`). Each qualifier changes its own bit, and SET MESSAGE
+  with none changes nothing (Q09). `F$ENVIRONMENT("MESSAGE")` gives the
+  mask as the qualifiers. `HELP SET MESSAGE` and the lexicals' help
+  describe the fields. The file parameter and `/DELETE` are subtask
+  8's.
+- **Tests:** `vmserrors`'s `TestShape`, `TestCapitalize`, and
+  `FuzzShape`; `corevms`'s `messagemask_test.go` (`$GETMSG`, `$PUTMSG`,
+  and a signal under each mask); `dclshell`'s `setmessage_test.go`
+  (the command, DCL's own messages, DIRECTORY, COPY, SHOW SYMBOL, TYPE
+  as an image, F$MESSAGE, and SPAWN, on a whole system).
+- **Unconfirmed:** that the traceback's first line follows the mask,
+  and what the mask does to the debugger's messages.
+
 ## Where things stand
 
-Subtasks 1 to 6 are done and the probes are run. Open:
+Subtasks 1 to 7 are done and the probes are run. Open:
 
-- Subtasks 7 to 13.
+- Subtasks 8 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

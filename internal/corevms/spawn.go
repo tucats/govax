@@ -185,6 +185,12 @@ func (env *Environment) Spawn(req SpawnRequest) (*Environment, uint32) {
 	child.Process.ASTLimit = p.ASTLimit
 	child.Process.BufferedIOLimit, child.Process.DirectIOLimit = p.BufferedIOLimit, p.DirectIOLimit
 
+	// A spawned subprocess has its creator's message mask: after SET
+	// MESSAGE/NOIDENTIFICATION, VMS 7.1's subprocess showed
+	// "/FACILITY/SEVERITY/NOIDENTIFICATION/TEXT" and wrote its messages
+	// so (testdata/msg214b's Q10).
+	child.Process.messageOff = p.messageOff
+
 	// A spawned subprocess's CREPRC_FLAGS are PRC$M_CLISPEC, as VMS 7.1
 	// reported (testdata/usr144's case S03).
 	child.Process.CreateFlags = prcCLISPEC

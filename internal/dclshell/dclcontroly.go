@@ -669,7 +669,7 @@ func (c *Interpreter) FinishInterrupt() {
 	if action == interruptDebug {
 		if dbg != nil && !dbg.Active() {
 			if err := dbg.Start(machine.Activation{Kind: machine.ActivateResume}); err != nil {
-				fmt.Fprintln(c.Out, "%"+err.Error())
+				fmt.Fprint(c.Out, c.FailureText(err))
 			}
 		}
 
@@ -930,7 +930,7 @@ func (c *Interpreter) readControlY(prompt *controlYPrompt, level *commandLevel) 
 			if level != nil {
 				c.procedureMessage(level, err)
 			} else {
-				fmt.Fprintln(c.Out, "%"+err.Error())
+				fmt.Fprint(c.Out, c.FailureText(err))
 			}
 		}
 

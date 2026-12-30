@@ -92,7 +92,7 @@ func (c *Console) RunDriven(d *Dispatcher, h PromptHistory, confirmEnd func() bo
 		// A command that has shown its own messages (RENAME) returns its
 		// failure with the message inhibited.
 		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
-			c.Printf("%%%s\n", err)
+			c.Printf("%s", c.FailureText(err))
 		}
 
 		// EXIT or LOGOUT with batch jobs executing asks first; No goes
@@ -138,7 +138,7 @@ func (c *Console) EndOfFile(d *Dispatcher) {
 	}
 
 	if err := d.Dispatch(command); err != nil && !vmserrors.MessageInhibited(err) {
-		c.Printf("%%%s\n", err)
+		c.Printf("%s", c.FailureText(err))
 	}
 }
 

@@ -41,8 +41,9 @@ import (
 // an error. The first line starts with "%", the rest with "-".
 //
 // A program can choose which parts appear with four *message flags*: 1
-// text, 2 identifier, 4 severity, 8 facility. All four (15) is the
-// default, as it is for a process that hasn't changed it with SET
+// text, 2 identifier, 4 severity, 8 facility. A program that gives none
+// is shown the fields of its process's message mask (messagemask.go),
+// which is all four (15) for a process that hasn't changed it with SET
 // MESSAGE.
 
 // Message flags, the bits of $GETMSG's flags and $PUTMSG's message
@@ -53,8 +54,8 @@ const (
 	msgSeverity = 4
 	msgFacility = 8
 
-	// defaultMessageFlags is all of them: the process default, used
-	// when a caller passes 0.
+	// defaultMessageFlags is all of them: the message mask that a
+	// process starts with.
 	defaultMessageFlags = msgText | msgIdent | msgSeverity | msgFacility
 )
 
@@ -162,8 +163,12 @@ func serviceSysGetmsg(env *Environment, argv []uint32) (uint32, error) {
 	msgid, msglen, bufadr := argv[0], argv[1], argv[2]
 	flags, outadr := optArg(argv, 3)&0xF, optArg(argv, 4)
 
+	// With no flags of its own, the caller is given the fields of the
+	// process's message mask, which may be none of them: after SET
+	// MESSAGE with all four off, VMS 7.1 returned a length of 0
+	// (testdata/msg214b's Q06).
 	if flags == 0 {
-		flags = defaultMessageFlags
+		flags = env.MessageMask()
 	}
 
 	m, found := env.messageFor(msgid)
@@ -358,9 +363,11 @@ func (env *Environment) parseMessageVector(msgvec, facnam uint32) ([]string, uin
 		return nil, ssAccVio
 	}
 
+	// A vector with no flags of its own is written with the fields of
+	// the process's message mask (messagemask.go).
 	count, flags := int(head&0xFFFF), head>>16&0xF
 	if flags == 0 {
-		flags = defaultMessageFlags
+		flags = env.MessageMask()
 	}
 
 	facility := ""
@@ -420,6 +427,8 @@ func (env *Environment) parseMessageVector(msgvec, facnam uint32) ([]string, uin
 func (env *Environment) formatMessageVector(vec, tail []uint32, beyond func(int) (uint32, bool), flags uint32, facility string) []string {
 	var lines []string
 
+	first := true // no message has been formatted yet
+
 	// add formats one message and appends its line. params are its $FAO
 	// parameters, and more, if not nil, gives those after the last of
 	// params.
@@ -441,12 +450,24 @@ func (env *Environment) formatMessageVector(vec, tail []uint32, beyond func(int)
 			text = m.Text
 		}
 
+		// A line after the first begins with "-" only beside its
+		// facility's name. With the facility off it begins with "%" as
+		// the first does: VMS 7.1 wrote "%E-FNF, file not found" under
+		// "%W-SEARCHFAIL, ..." (testdata/msg214b's Q01).
 		prefix := "-"
-		if len(lines) == 0 {
+		if first || flags&msgFacility == 0 {
 			prefix = "%"
 		}
 
-		lines = append(lines, capitalizeTextAlone(messageLine(code, m, text, flags, prefix, facility), flags))
+		first = false
+
+		// A message of which the flags select nothing is not written:
+		// with all four fields off, VMS 7.1 wrote no line (Q06).
+		line := capitalizeTextAlone(messageLine(code, m, text, flags, prefix, facility), flags)
+		if line != "" {
+			lines = append(lines, line)
+		}
+
 		facility = "" // facnam is only for the first message
 	}
 
@@ -486,7 +507,7 @@ func (env *Environment) formatMessageVector(vec, tail []uint32, beyond func(int)
 		// conditions carry where an RMS status and value go when there are
 		// none (testdata/for80, round 1's run 3). As the first message it's
 		// shown, NOMSG (testdata/dcl50's EXIT 0).
-		if code == 0 && len(lines) > 0 {
+		if code == 0 && !first {
 			continue
 		}
 

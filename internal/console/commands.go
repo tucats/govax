@@ -235,7 +235,7 @@ const maxSysDebugLine = 1024
 // prompt, unless its message has been shown.
 func (c *Console) showFailure(err error) {
 	if !vmserrors.MessageInhibited(err) {
-		c.Printf("%%%s\n", err)
+		c.Printf("%s", c.FailureText(err))
 	}
 }
 

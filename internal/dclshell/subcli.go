@@ -1294,7 +1294,7 @@ func (cli *subprocessCLI) runInterpreter() {
 		}
 
 		if err != nil && !vmserrors.MessageInhibited(err) {
-			fmt.Fprintln(c.Out, "%"+err.Error())
+			fmt.Fprint(c.Out, c.FailureText(err))
 		}
 
 		// A Ctrl/Y during one of DCL's own commands at level 0 has
@@ -2216,7 +2216,11 @@ func (c *Interpreter) cliImageEnded(env *corevms.Environment) bool {
 // process 1's (Run) share it: VMS V7.1 showed the same messages for an
 // image process 1's LIB$RUN_PROGRAM named (testdata/lib57).
 func (c *Interpreter) activationFailure(env *corevms.Environment, image string, err error) uint32 {
-	say := func(format string, args ...any) { fmt.Fprintf(c.Out, format+"\n", args...) }
+	// Each line is a message, written with the fields of the process's
+	// message mask (dclstatus.go's "DCL's displays and the message mask").
+	say := func(format string, args ...any) {
+		fmt.Fprint(c.Out, c.shapeMessage(fmt.Sprintf(format+"\n", args...)))
+	}
 
 	// A shareable image the image uses that isn't there: DCL names it,
 	// and the file RMS looked for it as (testdata/link68's R2 and R3).

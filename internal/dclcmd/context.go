@@ -12,6 +12,7 @@ import (
 	"github.com/tucats/govax/internal/lnm"
 	"github.com/tucats/govax/internal/respath"
 	"github.com/tucats/govax/internal/rms"
+	"github.com/tucats/govax/internal/vmserrors"
 )
 
 // Context is what the console's utility commands (DIRECTORY, TYPE,
@@ -349,4 +350,20 @@ func (c *Context) recordYield(n int) {
 }
 
 // Printf writes to the DCL's output.
-func (c *Context) Printf(format string, args ...any) { fmt.Fprintf(c.Out, format, args...) }
+//
+// A format that begins with "%%" writes a message, such as
+// "%%COPY-S-COPIED, ...". Its lines are written with the fields of the
+// process's message mask, which SET MESSAGE changes, as VMS's utilities
+// write theirs through $PUTMSG: after SET MESSAGE with only the text on,
+// VMS 7.1's DIRECTORY wrote "No files found" (testdata/msg214b's Q12).
+// Nothing else that a command writes is changed, and nothing at all for
+// a process that shows all four fields.
+func (c *Context) Printf(format string, args ...any) {
+	if c.RTL != nil && strings.HasPrefix(format, "%%") && c.RTL.MessageMask() != vmserrors.AllFields {
+		fmt.Fprint(c.Out, c.RTL.ShapeMessage(fmt.Sprintf(format, args...)))
+
+		return
+	}
+
+	fmt.Fprintf(c.Out, format, args...)
+}

@@ -214,8 +214,9 @@
      INTERACTIVE        TRUE.
      KEY_STATE          DEFAULT.
      MAX_DEPTH          The deepest command level allowed.
-     MESSAGE            The parts of a message shown, as SET MESSAGE
-                        writes them.
+     MESSAGE            The fields of a message that the process is
+                        shown, as the qualifiers of SET MESSAGE, such as
+                        /FACILITY/SEVERITY/IDENTIFICATION/TEXT.
      NOCONTROL          The control characters SET NOCONTROL disables.
      ON_CONTROL_Y       TRUE if an ON CONTROL_Y is in effect.
      ON_SEVERITY        The severity ON acts at: WARNING, ERROR, SEVERE,
@@ -324,7 +325,8 @@
    FREP1VA (the first free addresses of the address space, as eight
    hexadecimal digits; FREP0VA is "" when there are no P0 pages),
    FREPTECNT, VIRTPEAK, VOLUMES (the volumes the process has mounted),
-   and the quotas and limits.  A limit item, such as ASTLM, BIOLM, DIOLM,
+   MSGMASK (the fields of a message that SET MESSAGE selects, as a
+   number), and the quotas and limits.  A limit item, such as ASTLM, BIOLM, DIOLM,
    BYTLM, FILLM, TQLM, or ENQLM, returns the limit.  The matching count
    item (ASTCNT, BIOCNT, DIOCNT, BYTCNT, FILCNT, TQCNT, or ENQCNT)
    returns the amount that remains.

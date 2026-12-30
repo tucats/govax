@@ -331,7 +331,7 @@ func (c *Interpreter) debugCLIImage(cli *subprocessCLI, a machine.Activation) er
 // unless it has been shown.
 func (c *Interpreter) showError(err error) {
 	if !vmserrors.MessageInhibited(err) {
-		fmt.Fprintln(c.Out, "%"+err.Error())
+		fmt.Fprint(c.Out, c.FailureText(err))
 	}
 }
 

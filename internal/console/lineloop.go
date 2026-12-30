@@ -101,7 +101,7 @@ func (c *Console) RunLines(d *Dispatcher, r io.Reader, h PromptHistory, hooks Li
 		// A command that has shown its own messages (RENAME) returns its
 		// failure with the message inhibited.
 		if err := d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
-			c.Printf("%%%s\n", err)
+			c.Printf("%s", c.FailureText(err))
 		}
 	}
 }

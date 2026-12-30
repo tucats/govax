@@ -90,7 +90,7 @@ func (cli *subprocessCLI) runBatch() {
 
 		if err != nil {
 			if !vmserrors.MessageInhibited(err) {
-				c.Printf("%%%s\n", err.Error())
+				c.Printf("%s", c.FailureText(err))
 			}
 
 			status = errorStatus(err)
@@ -145,7 +145,7 @@ func (cli *subprocessCLI) runLoginFile() {
 
 	if err != nil {
 		if !vmserrors.MessageInhibited(err) {
-			c.Printf("%%%s\n", err.Error())
+			c.Printf("%s", c.FailureText(err))
 		}
 
 		status = errorStatus(err)

@@ -574,7 +574,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 	// or govax's own without one (docs/planning/PHASE-87 - system volume.md). A
 	// command in it that fails has shown its message, which ends it.
 	if err := c.RunStartup(d.Dispatch); err != nil && !vmserrors.MessageInhibited(err) {
-		fmt.Fprintln(out, "%"+err.Error())
+		fmt.Fprint(out, c.FailureText(err))
 	}
 
 	// The command line's reels go in the tape drives STARTUP.COM has
@@ -609,7 +609,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				fileName := names[0]
 				// It is an ODS file name, so run it as a command procedure.
 				if err := c.RunProcedure(fileName, d.Dispatch); err != nil && !vmserrors.MessageInhibited(err) {
-					fmt.Fprintln(out, "%"+err.Error())
+					fmt.Fprint(out, c.FailureText(err))
 				}
 			}
 		} else {
@@ -622,7 +622,7 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 
 			if _, err := os.Stat(startup); err == nil {
 				if err := c.RunHostProcedure(startup, d.Dispatch); err != nil && !vmserrors.MessageInhibited(err) {
-					fmt.Fprintln(out, "%"+err.Error())
+					fmt.Fprint(out, c.FailureText(err))
 				}
 			}
 		}
@@ -673,11 +673,11 @@ func run(paths []string, instructionLimit int, timeLimit time.Duration, out io.W
 				return err
 			}
 
-			fmt.Fprintln(out, "%"+err.Error())
+			fmt.Fprint(out, c.FailureText(err))
 		}
 
 		if err := c.RunLoginProcedures(login.Record.LGICMD, d.Dispatch); err != nil {
-			fmt.Fprintln(out, "%"+err.Error())
+			fmt.Fprint(out, c.FailureText(err))
 		}
 	}
 

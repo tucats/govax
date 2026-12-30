@@ -270,6 +270,12 @@ type Process struct {
 	// message.go).
 	putmsg []*putmsgCall
 
+	// messageOff holds the fields of a message that SET MESSAGE has
+	// turned off for the process, as message flags (messagemask.go). It
+	// is kept as what is off so that a new process, whose field is zero,
+	// is shown all four.
+	messageOff uint32
+
 	// cmode holds the $CMKRNL/$CMEXEC calls whose routine is running,
 	// innermost last (cmode.go).
 	cmode []*cmodeCall

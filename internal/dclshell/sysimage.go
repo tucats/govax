@@ -61,8 +61,9 @@ func (c *Interpreter) runSystemImage(image, text string) error {
 
 	c.imageRan = true
 
-	fmt.Fprintf(c.Out, "%%DCL-W-ACTIMAGE, error activating image %s\n", strings.ToUpper(spec))
-	fmt.Fprintf(c.Out, "-CLI-E-IMAGEFNF, image file not found %s\n", physical)
+	fmt.Fprint(c.Out, c.shapeMessage(fmt.Sprintf(
+		"%%DCL-W-ACTIMAGE, error activating image %s\n-CLI-E-IMAGEFNF, image file not found %s\n",
+		strings.ToUpper(spec), physical)))
 
 	status := cliStatusImageFNF | stsInhibitMsg
 	c.SetCommandStatus(status, nil)

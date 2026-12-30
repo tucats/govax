@@ -501,3 +501,49 @@ func (c *Interpreter) exitCommand(r *dcl.Result) error {
 
 	return c.Exit(&status)
 }
+
+// DCL's displays and the message mask.
+//
+// VMS writes nearly every message through $PUTMSG, which leaves out the
+// fields that the process has turned off with SET MESSAGE. DCL's own
+// messages and the utilities' are written so, and so are shaped: after
+// SET MESSAGE/NOFACILITY, VMS 7.1 showed "%W-IVVERB, unrecognized command
+// verb - check validity and spelling" (testdata/msg214b's Q01).
+//
+// govax's DCL and its Go commands put their messages together as text,
+// with every field. Two functions take that text through the process's
+// mask: FailureText, for a command's failure, and shapedMessage, for a
+// line that Printf writes. Both leave the text as it is for a process
+// that hasn't changed its mask.
+
+// FailureText is the display of a command's failure, err: its message
+// after "%", with the lines under it, ended by a newline, and with the
+// fields of the process's message mask. It is empty when the mask shows
+// no field at all.
+func (c *Interpreter) FailureText(err error) string {
+	return c.shapeMessage("%" + err.Error() + "\n")
+}
+
+// shapeMessage is block, lines of messages with every field, as the
+// process's message mask shows them. With no process there is no mask,
+// and block is returned as it is.
+func (c *Interpreter) shapeMessage(block string) string {
+	if c.RTL == nil {
+		return block
+	}
+
+	return c.RTL.ShapeMessage(block)
+}
+
+// shapedMessage is what Printf writes for format and args when they are
+// a message and the process's message mask leaves a field out: the text,
+// and true. A format is a message's when it begins with "%%", a percent
+// sign written as it is. For anything else, and for a process that shows
+// all four fields, it returns false, and Printf writes as fmt does.
+func (c *Interpreter) shapedMessage(format string, args []any) (string, bool) {
+	if c.RTL == nil || !strings.HasPrefix(format, "%%") || c.RTL.MessageMask() == vmserrors.AllFields {
+		return "", false
+	}
+
+	return c.RTL.ShapeMessage(fmt.Sprintf(format, args...)), true
+}

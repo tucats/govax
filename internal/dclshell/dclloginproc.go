@@ -58,7 +58,7 @@ func (c *Interpreter) RunLoginProcedures(lgicmd string, dispatch func(string) er
 		}
 
 		if _, err := c.loginProcedure(syloginName, nil, dispatch); err != nil && !vmserrors.MessageInhibited(err) {
-			c.Printf("%%%s\n", err.Error())
+			c.Printf("%s", c.FailureText(err))
 		}
 	}
 

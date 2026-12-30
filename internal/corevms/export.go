@@ -478,6 +478,8 @@ func (env *Environment) ClearPendingWait() { env.pendingWait = nil }
 // StatusText is the message line for a status value as the system shows
 // it, such as "%SYSTEM-S-NORMAL, normal successful completion". A status
 // with no message of its own is shown by its number, as $GETMSG shows it.
+// The line has every field, whatever the process's message mask: its
+// callers take it apart, or show it through ShapeMessage.
 func (env *Environment) StatusText(status uint32) string {
 	// STS$M_INHIB_MSG only says the message was already shown; it isn't
 	// part of the message's identity.

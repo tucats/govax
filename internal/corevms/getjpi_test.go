@@ -60,6 +60,7 @@ func TestServiceSysGetjpiItems(t *testing.T) {
 		{name: "JPI$_ENQLM", long: nominalENQLM},
 		{name: "JPI$_UIC", long: 0x00010004},
 		{name: "JPI$_GRP", long: 1},
+		{name: "JPI$_MSGMASK", long: 15},
 		{name: "JPI$_MEM", long: 4},
 		{name: "JPI$_MODE", long: vmsdef.Symbols["JPI$K_INTERACTIVE"]},
 		{name: "JPI$_JOBTYPE", long: vmsdef.Symbols["JPI$K_LOCAL"]},

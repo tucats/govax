@@ -1198,11 +1198,15 @@ func (env *Environment) reportCondition(d *conditionDispatch, words []uint32, af
 // words holds (sigWords: the condition, its detail, then PC and PSL), as
 // VMS's catch-all does: the PC and PSL are left off the vector but are
 // the last message's trailing $FAO parameters (see formatMessageVector),
-// which is where the system exception messages take theirs from.
+// which is where the system exception messages take theirs from. The
+// fields are those of the process's message mask, as they are for any
+// $PUTMSG that gives no flags: after SET MESSAGE/NOFACILITY, VMS 7.1
+// showed a signal as "%W-THREE, the third message" (testdata/msg214b's
+// Q01).
 func (env *Environment) signalMessage(words []uint32) []string {
 	body, tail := words[:len(words)-2], words[len(words)-2:]
 
-	return env.formatMessageVector(body, tail, nil, defaultMessageFlags, "")
+	return env.formatMessageVector(body, tail, nil, env.MessageMask(), "")
 }
 
 // UnhandledCondition describes a condition no handler continued, as the

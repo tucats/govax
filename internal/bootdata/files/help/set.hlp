@@ -1207,6 +1207,94 @@
 
      Unloads the tape, then ends the mount.
 
+2 MESSAGE
+
+   Selects the fields of a message that your process is shown.  A message
+   has four fields:
+
+     %FACILITY-S-IDENT, text
+
+   FACILITY names the component that reports the message.  S is the
+   severity: S for success, I for information, W for a warning, E for an
+   error, F for a severe error.  IDENT identifies the message, and the
+   text explains it.
+
+   Format
+
+     SET MESSAGE [/[NO]FACILITY] [/[NO]SEVERITY] [/[NO]IDENTIFICATION]
+                 [/[NO]TEXT]
+
+   Each qualifier turns one field on or off.  A field that no qualifier
+   names stays as it is.  A process starts with all four fields on, and a
+   subprocess that SPAWN creates starts with the setting of its creator.
+
+   The setting applies to the messages of DCL, the commands, and the
+   programs that you run.  A program that asks for particular fields of a
+   message is given those fields whatever the setting.  The lexical
+   function F$MESSAGE always returns all four.
+
+   A message can have more than one line.  A line after the first begins
+   with a hyphen when the facility is shown, and with a percent sign when
+   it is not.  When only the text is shown, each line begins with a
+   capital letter and has no percent sign or hyphen.  When no field is
+   shown, no message is written.
+
+   F$ENVIRONMENT("MESSAGE") returns the setting as the qualifiers that
+   would restore it.  F$GETJPI("", "MSGMASK") returns it as a number: 8
+   for the facility, 4 for the severity, 2 for the identification, and 1
+   for the text, added together.
+
+3 Qualifiers
+/FACILITY
+
+   /FACILITY
+   /NOFACILITY
+
+   Shows or omits the name of the facility.
+
+/IDENTIFICATION
+
+   /IDENTIFICATION
+   /NOIDENTIFICATION
+
+   Shows or omits the identification of the message.
+
+/SEVERITY
+
+   /SEVERITY
+   /NOSEVERITY
+
+   Shows or omits the letter of the severity.
+
+/TEXT
+
+   /TEXT
+   /NOTEXT
+
+   Shows or omits the text of the message.
+
+3 Examples
+
+   1.$ SET MESSAGE/NOFACILITY/NOIDENTIFICATION
+     $ TYPE NOSUCH.FILE
+     %W, error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.FILE;
+     %E, file not found
+
+     Shows only the severity and the text of each message.
+
+   2.$ SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION
+     $ TYPE NOSUCH.FILE
+     Error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.FILE;
+     File not found
+
+     Shows only the text.
+
+   3.$ SET MESSAGE/FACILITY/SEVERITY/IDENTIFICATION/TEXT
+     $ WRITE SYS$OUTPUT F$ENVIRONMENT("MESSAGE")
+     /FACILITY/SEVERITY/IDENTIFICATION/TEXT
+
+     Shows all four fields again.
+
 2 ON
 
    Turns the status checking of a command procedure on or off.  SET NOON

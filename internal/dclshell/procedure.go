@@ -1037,7 +1037,7 @@ func (c *Interpreter) endLevel(level *commandLevel) error {
 // failed: on the procedure's output, and on the terminal too when that
 // output is an /OUTPUT file.
 func (c *Interpreter) procedureMessage(level *commandLevel, err error) {
-	text := "%" + err.Error() + "\n"
+	text := c.FailureText(err)
 
 	fmt.Fprint(c.Out, text)
 

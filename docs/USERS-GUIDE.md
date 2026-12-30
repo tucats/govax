@@ -9504,6 +9504,74 @@ $ SHOW INTRUSION
 %SHOW-F-NOINTRUDERS, no intrusion records match specification
 ```
 
+#### SET MESSAGE
+
+```text
+SET MESSAGE [/[NO]FACILITY] [/[NO]SEVERITY] [/[NO]IDENTIFICATION] [/[NO]TEXT]
+```
+
+`SET MESSAGE` selects the fields of a message that your process is
+shown. A message has four fields:
+
+```text
+%FACILITY-S-IDENT, text
+```
+
+| Field | Qualifier | What it is |
+|---|---|---|
+| `FACILITY` | `/[NO]FACILITY` | The component that reports the message. |
+| `S` | `/[NO]SEVERITY` | The severity: `S` success, `I` information, `W` warning, `E` error, `F` severe error. |
+| `IDENT` | `/[NO]IDENTIFICATION` | The name that identifies the message. |
+| text | `/[NO]TEXT` | The explanation. |
+
+Each qualifier turns one field on or off. A field that no qualifier
+names stays as it is. A process starts with all four fields on, and a
+subprocess that `SPAWN` creates starts with the setting of its creator.
+
+```text
+$ TYPE NOSUCH.FILE
+%TYPE-W-SEARCHFAIL, error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.FILE;
+-RMS-E-FNF, file not found
+$ SET MESSAGE/NOFACILITY/NOIDENTIFICATION
+$ TYPE NOSUCH.FILE
+%W, error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.FILE;
+%E, file not found
+$ SET MESSAGE/NOSEVERITY
+$ TYPE NOSUCH.FILE
+Error searching for SYS$SYSROOT:[SYSMGR]NOSUCH.FILE;
+File not found
+$ SET MESSAGE/FACILITY/SEVERITY/IDENTIFICATION/TEXT
+```
+
+The setting applies to the messages of DCL, the commands, and the
+programs that you run. These rules decide how a message looks:
+
+- A line after the first begins with a hyphen when the facility is
+  shown, and with a percent sign when it is not.
+- When only the text is shown, each line begins with a capital letter
+  and has no percent sign or hyphen.
+- When no field is shown, no message is written.
+- A program that asks `$GETMSG` or `$PUTMSG` for particular fields is
+  given those fields whatever the setting. `F$MESSAGE` always returns
+  all four.
+
+Two lexical functions report the setting. `F$ENVIRONMENT("MESSAGE")`
+returns the qualifiers that would restore it.
+`F$GETJPI("", "MSGMASK")` returns a number: 8 for the facility, 4 for
+the severity, 2 for the identification, and 1 for the text, added
+together.
+
+```text
+$ SET MESSAGE/NOFACILITY/NOSEVERITY/NOIDENTIFICATION
+$ WRITE SYS$OUTPUT F$ENVIRONMENT("MESSAGE")
+/NOFACILITY/NOSEVERITY/NOIDENTIFICATION/TEXT
+$ WRITE SYS$OUTPUT F$GETJPI("","MSGMASK")
+1
+```
+
+The debugger, AUTHORIZE, SYSMAN, EDT, and HELP write their own messages
+with all four fields whatever the setting.
+
 #### SET AUDIT
 
 ```text
@@ -11446,8 +11514,8 @@ differences:
   `TIME` command, and the `F$CONFIG` lexical function.
 - VMS has commands that govax does not, including `SET FILE` (except for
   `/PROTECTION`, `/OWNER_UIC`, and `/EXPIRATION_DATE`), `SORT`,
-  `SET MESSAGE`, `ANALYZE/PROCESS_DUMP`, and the layered-product
-  compilers such as C and Pascal.
+  `ANALYZE/PROCESS_DUMP`, and the layered-product compilers such as C
+  and Pascal.
 - `F$MODE()` returns `INTERACTIVE` or, in a batch job, `BATCH`. There
   is no network mode.
 - In govax, `@` can read a command procedure from a host file as well

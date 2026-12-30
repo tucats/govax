@@ -92,8 +92,10 @@ func (s *System) Run(line string) string {
 
 	s.out.Reset()
 
+	// The message has the fields of the process's message mask, as at
+	// the prompt (SET MESSAGE).
 	if err := s.d.Dispatch(line); err != nil && !vmserrors.MessageInhibited(err) {
-		s.out.WriteString("%" + err.Error() + "\n")
+		s.out.WriteString(s.Console.FailureText(err))
 	}
 
 	return s.out.String()

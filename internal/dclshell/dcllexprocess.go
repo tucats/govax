@@ -79,7 +79,7 @@ var environmentItems = map[string]func(c *Interpreter) dclValue{
 		return dclTrueFalse(c.RTL == nil || c.RTL.JobModeName() == "INTERACTIVE")
 	},
 	"KEY_STATE": func(c *Interpreter) dclValue { return dclString("DEFAULT") },
-	"MESSAGE":   func(c *Interpreter) dclValue { return dclString("/FACILITY/SEVERITY/IDENTIFICATION/TEXT") },
+	"MESSAGE":   func(c *Interpreter) dclValue { return dclString(c.messageQualifiers()) },
 
 	// OUTPUT_RATE is how often a batch job's log is written out, as SET
 	// OUTPUT_RATE sets it: VMS 7.1's job showed a minute, its default
@@ -347,7 +347,7 @@ var jpiKeywords = []string{
 	"CURPRIV", "DFWSCNT", "DIOCNT", "DIOLM", "DIRIO", "EFCS", "EFCU", "ENQCNT", "ENQLM",
 	"FILCNT", "FILLM", "FREP0VA", "FREP1VA", "FREPTECNT", "GPGCNT", "GRP", "IMAGNAME", "IMAGPRIV", "JOBPRCCNT", "JOBTYPE",
 	"LAST_LOGIN_I", "LAST_LOGIN_N", "LOGINTIM", "LOGIN_FAILURES", "LOGIN_FLAGS",
-	"MASTER_PID", "MAXDETACH", "MAXJOBS", "MEM", "MODE", "OWNER", "PAGEFLTS", "PAGFILCNT", "PAGFILLOC", "PGFLQUOTA", "PID", "PPGCNT",
+	"MASTER_PID", "MAXDETACH", "MAXJOBS", "MEM", "MODE", "MSGMASK", "OWNER", "PAGEFLTS", "PAGFILCNT", "PAGFILLOC", "PGFLQUOTA", "PID", "PPGCNT",
 	"PRCCNT", "PRCLM", "PRCNAM", "PRI", "PRIB", "PROCPRIV", "SHRFILLM", "TERMINAL", "TMBU",
 	"TQCNT", "TQLM", "UAF_FLAGS", "UIC", "USERNAME", "VIRTPEAK", "VOLUMES", "WSAUTH", "WSAUTHEXT", "WSEXTENT", "WSPEAK",
 	"WSQUOTA", "WSSIZE",

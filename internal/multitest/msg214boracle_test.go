@@ -155,10 +155,9 @@ var msg214bDifferences = map[string]string{
 	"M02": msg214bFile, "M03": msg214bFile, "M04": msg214bFile, "M05": msg214bFile,
 	"M06": msg214bFile, "M07": msg214bFile, "M08": msg214bFile,
 
-	"Q00": msg214bFlags, "Q01": msg214bFlags, "Q02": msg214bFlags, "Q03": msg214bFlags,
-	"Q04": msg214bFlags, "Q05": msg214bFlags, "Q06": msg214bFlags, "Q07": msg214bFlags,
-	"Q08": msg214bFlags, "Q09": msg214bFlags, "Q10": msg214bFlags, "Q11": msg214bFlags,
-	"Q12": msg214bFlags,
+	// Q00 to Q10 and Q12, SET MESSAGE's field qualifiers, match. Q11
+	// gives a file with a qualifier.
+	"Q11": msg214bFile,
 
 	"R01": msg214bLibraries, "R02": msg214bLibraries, "R03": msg214bLibraries,
 
@@ -169,7 +168,6 @@ var msg214bDifferences = map[string]string{
 // still to do.
 const (
 	msg214bFile      = "SET MESSAGE with a file is subtask 8"
-	msg214bFlags     = "SET MESSAGE's field qualifiers are subtask 7"
 	msg214bLibraries = "the libraries' messages are subtask 10"
 	msg214bPointers  = "message pointers are subtask 11"
 )

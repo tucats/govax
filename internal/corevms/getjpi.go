@@ -82,6 +82,7 @@ var jpiItemsByName = map[string]func(env *Environment) itemValue{
 	"JPI$_EFCS":         func(env *Environment) itemValue { return itemLong(env.Process.LocalEventFlags[0]) },
 	"JPI$_EFCU":         func(env *Environment) itemValue { return itemLong(env.Process.LocalEventFlags[1]) },
 	"JPI$_GRP":          func(env *Environment) itemValue { return itemLong(env.Process.UICGroup()) },
+	"JPI$_MSGMASK":      func(env *Environment) itemValue { return itemLong(env.MessageMask()) },
 	"JPI$_JOBTYPE":      func(env *Environment) itemValue { return itemLong(env.jobType()) },
 	"JPI$_MASTER_PID":   func(env *Environment) itemValue { return itemLong(env.Process.Job.MasterPID) },
 	"JPI$_MEM":          func(env *Environment) itemValue { return itemLong(env.Process.UICMember()) },

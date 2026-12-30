@@ -154,7 +154,17 @@ type Interpreter struct {
 }
 
 // Printf writes to the output of the DCL running now.
+//
+// A format that begins with "%%" writes a message, such as
+// "%%DCL-W-IVVERB, ...". Its lines are written with the fields of the
+// process's message mask, which SET MESSAGE changes (shapedMessage).
 func (c *Interpreter) Printf(format string, args ...any) {
+	if text, ok := c.shapedMessage(format, args); ok {
+		fmt.Fprint(c.Out, text)
+
+		return
+	}
+
 	fmt.Fprintf(c.Out, format, args...)
 }
 

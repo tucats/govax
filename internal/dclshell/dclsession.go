@@ -68,7 +68,7 @@ func (cli *subprocessCLI) startInteractive() bool {
 			return false
 		}
 
-		c.Printf("%%%s\n", err.Error())
+		c.Printf("%s", c.FailureText(err))
 	}
 
 	cli.startSession(in.Device, in.Directory, in.LGICMD, controlKeys{}, false)
@@ -174,7 +174,7 @@ func (cli *subprocessCLI) startSession(device, directory, lgicmd string, control
 
 	if device != "" || directory != "" {
 		if err := sh.setLoginDirectory(device, directory); err != nil {
-			c.Printf("%%%s\n", err.Error())
+			c.Printf("%s", c.FailureText(err))
 		}
 	}
 
@@ -184,7 +184,7 @@ func (cli *subprocessCLI) startSession(device, directory, lgicmd string, control
 	c.Verify, c.verifyImage = verify, verify
 
 	if err := c.RunLoginProcedures(lgicmd, cli.dispatchGuarded); err != nil {
-		c.Printf("%%%s\n", err.Error())
+		c.Printf("%s", c.FailureText(err))
 	}
 }
 
