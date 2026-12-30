@@ -288,7 +288,9 @@ running a multiuser system. There are also manuals for
 and [PL/I](docs/PLI-MANUAL.md). Their examples were run on govax.
 [Running govax safely](docs/SECURITY.md) covers security, and
 [terminal scripts](docs/SCRIPTING.md) covers driving a govax terminal, or
-a real VMS system, from a script. The [release notes](docs/RELEASE.md)
+a real VMS system, from a script.
+[Running govax as a service](docs/GOVAX-AS-A-SERVICE.md) covers starting it
+when the host boots, on macOS, Linux, and Windows. The [release notes](docs/RELEASE.md)
 describe what is new in each version.
 [VAX-VMS-INTERNALS](docs/VAX-VMS-INTERNALS.md) explains how govax
 implements a VAX and presents VMS to a program.

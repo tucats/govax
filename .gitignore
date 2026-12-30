@@ -10,6 +10,9 @@
 *.dylib
 /govax
 
+# The log of a govax that runs as a service (docs/GOVAX-AS-A-SERVICE.md)
+/govax.log
+
 # Test binary, built with `go test -c`
 *.test
 

@@ -451,6 +451,8 @@ entry), with its message, before moving on: the list of suspects to run to groun
   loading reels, labeled tapes, volume sets, stackers, SET MAGTAPE, BACKUP on
   tape, `govax tape` on the host, exchanging reels with SIMH. Update it as
   USERS-GUIDE.md, and cite no phase numbers in its prose.
+- `docs/GOVAX-AS-A-SERVICE.md` — running a headless multiuser govax from launchd,
+  systemd, or a Windows service wrapper.
 - `docs/VAX-VMS-INTERNALS.md` — a standalone tutorial on how govax is a VAX and gives
   a program VMS. It never cites a phase doc; when a change alters a mechanism it
   describes, update it too.

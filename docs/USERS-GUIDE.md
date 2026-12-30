@@ -834,6 +834,9 @@ it with a single SIGTERM, which shuts it down in the same way. govax
 also shuts down cleanly when the console's terminal window is closed
 (SIGHUP).
 
+[Running govax as a service](GOVAX-AS-A-SERVICE.md) has the setup for
+macOS, Ubuntu Linux, and Windows.
+
 To start the system with no options, give it a profile of its own that
 sets `vax.multiuser.default`, `vax.multiuser.ssh` or `vax.multiuser.web`
 (or both), and `vax.multiuser.headless` (see [A server
