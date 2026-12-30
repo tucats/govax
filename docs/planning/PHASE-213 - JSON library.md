@@ -332,7 +332,7 @@ may be omitted, by a 0 or by a shorter list.
 | Routine | Effect |
 |---|---|
 | `JSON$PARSE(string, item [, position])` | Parses the text. Stores the document's root item in `item`. On an error, `item` is 0, and `position` receives the number of the character, from 1, at which the text stopped being JSON. |
-| `JSON$PARSE_FILE(filespec, item [, line [, column]])` | Parses a text file, its records joined by line ends. On a syntax error, `line` and `column` locate it. |
+| `JSON$PARSE_FILE(filespec, item [, line [, column]])` | Parses a text file of any length, its records joined by line ends (a stream's bytes as they are). A name with no type gets `.JSON`. On a syntax error, `line` and `column` locate it, both from 1. |
 | `JSON$FREE(item)` | Releases a document. `item` must be a root item. It is set to 0. |
 | `JSON$TYPE(item, type)` | Stores the type code. For an invalid item, stores `JSON$K_INVALID` and returns `JSON$_INVITEM`. |
 | `JSON$INTEGER(item, value)` | Stores the value of an integer item. |
@@ -463,7 +463,7 @@ seconds.
    descriptor classes, omitted arguments, long texts.
    *(done 2026-12-30)*
 6. **`JSON$PARSE_FILE`** (if Question 4 is accepted): RMS in MACRO-32,
-   records of any length, `line` and `column`.
+   records of any length, `line` and `column`. *(done 2026-12-30)*
 7. **FORTRAN and PL/I.** `$JSONDEF` in FORSYSDEF.TLB and PLIGSYSDEF.TLB
    and the ENTRY modules. A FORTRAN program and a PL/I program that
    call every routine, in the tests.
@@ -746,6 +746,67 @@ changes to the library that they asked for.
   a number's text for each, and a vector of 131,068 bytes: about 2,800
   pages.
 
+**Subtask 6, `JSON$PARSE_FILE`.** `src/json_file.mar`:
+`JSON$PARSE_FILE(filespec, item [, line [, column]])`.
+
+- **RMS from a shared image.** The image has no writable data, so the
+  FAB and the RAB are built in the routine's frame, 176 bytes with its
+  other storage. The file is opened to read with others reading
+  (`FAB$M_SHRGET`), and a name with no type gets `.JSON`.
+- **Two ways to read**, which the plan did not foresee. The plan was
+  `$GET`, a record a line. But a JSON file from another system is often
+  one line, far longer than the 32,767 bytes of RMS's longest record,
+  and `$GET` cannot return it. So the file is opened for records or
+  blocks (`FAB$M_BRO`), and the stream is connected by what `$OPEN`
+  says of its record format:
+  - `STREAM_LF`, `UNDEFINED`, and fixed-length records of 512 bytes (a
+    file copied block for block, before anyone sets its attributes) are
+    read with `$READ`, 63 blocks at a time. Their bytes are the text.
+    The zeros that fill the last block are dropped: a zero byte is
+    nowhere valid in JSON, so dropping them at the end loses nothing.
+  - Every other format is read with `$GET`. A line feed goes between
+    one record and the next, and none after the last, so a text that
+    ends too soon has its error one past the end of the last line and
+    not on a line that the file does not have.
+- **A byte order mark** (`EF BB BF`) at the start is passed over. RFC
+  8259 lets a parser do so, files from other systems have one, and the
+  column of an error on line 1 does not count it. `JSON$PARSE` does not
+  pass one over: its text is the program's own.
+- **The text's block** is 65,536 bytes from `LIB$GET_VM` and doubles
+  whenever fewer than 32,768 are free, the text moving with `MOVC3`
+  65,535 bytes at a time. It is freed before the routine returns,
+  whatever happens. The parser already took a text of any length: it
+  keeps addresses and longword lengths, and copies bytes in loops.
+- **The line and the column** are counted only when there is an error:
+  the line is 1 and the line feeds before the character, and the column
+  is how far it is past the last of them, from 1. Both are 0 if the
+  routine fails for another reason.
+- **The status** is `JSON$PARSE`'s, or RMS's own for a file that cannot
+  be opened or read (`RMS$_FNF`, `RMS$_DNF`); `RMS$_FNM` for a name of
+  more than 255 characters, which a FAB cannot hold.
+- **Host files are not reached.** A VAX program's RMS reads files on
+  volumes only, in govax as on VMS. COPY brings a host file to a
+  volume; the guide says what kind of file that makes (subtask 9).
+- **Unconfirmed**, for the hands-on check's VMS build: that `$OPEN`
+  with `FAB$M_BRO` is accepted for a terminal or a mailbox, as govax
+  accepts it. If VMS refuses, the routine opens for `FAB$M_GET` alone
+  and opens again for blocks when the format asks.
+- **Tests** (`file_test.go`). The dump program takes a case whose first
+  byte is 1 as a file's name, calls `JSON$PARSE_FILE`, and prints the
+  line and the column. `TestParseFile` holds 19 files to the model:
+  files of records (among them 9,000 lines, whose error is on line
+  9,003, and a file whose first two records are empty), fixed-length
+  records of 20 bytes made by CONVERT, a `STREAM_LF` file made by
+  CONVERT, and one line of 150,000 bytes as 512-byte records, as
+  `STREAM_LF`, and as `UNDEFINED` (SET FILE/ATTRIBUTE), lines that end
+  with CR LF, and a byte order mark; nine lines and columns are worked
+  by hand as well. `TestParseFileErrors`: a file and a directory that
+  are not there, a name of 300 characters, a descriptor of no class, one
+  argument, the line and the column left out each way, and 200 rounds
+  of a good file, a bad one, and a missing one that leave memory where
+  it was. `TestParseFileInput`: SYS$INPUT in a command procedure, whose
+  lines after RUN are the text.
+
 ## Where things stand
 
-Subtasks 1 to 5 are done. The next is subtask 6, `JSON$PARSE_FILE`.
+Subtasks 1 to 6 are done. The next is subtask 7, FORTRAN and PL/I.

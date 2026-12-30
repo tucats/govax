@@ -6,6 +6,12 @@
 ;
 ;	# number status position
 ;
+; A text whose first byte is 1 is not JSON but the name of a file that
+; holds some: the name follows the byte. The program calls
+; JSON$PARSE_FILE for it, and the line is
+;
+;	# number status line column
+;
 ; and, if there is a document, walks it with the query routines and
 ; prints a line or more for each item, and last "E status item" for
 ; JSON$FREE. dump_test.go writes the same lines from Go's encoding/json,
@@ -55,10 +61,15 @@ KEYDSC:	.WORD	0			; a key, as long as it is
 	.BYTE	14,1
 	.ADDRESS BUF
 ZERO:	.LONG	0			; an index that is never right
+COL:	.LONG	0			; a syntax error's column, in a file
+FILDSC:	.WORD	0			; a file's name
+	.BYTE	14,1
+	.LONG	0
 
 	.PSECT	TEXT,NOEXE,NOWRT,LONG
 HEXDIG:	.ASCII	/0123456789abcdef/
 C_CASE:	.ASCID	/# !UL !XL !UL/
+C_FILE:	.ASCID	/# !UL !XL !UL !UL/
 C_END:	.ASCID	/E !XL !XL/
 C_INT:	.ASCID	/I !SL/
 C_T:	.ASCID	/t !UL/
@@ -85,14 +96,30 @@ L_N:	.ASCID	/N/
 10$:	INCL	NUMBER
 	MNEGL	#1,POS			; JSON$PARSE must set it
 	MNEGL	#1,ITEM
-	PUSHAL	POS
+	TSTW	(R7)			; an empty text has no first byte
+	BEQL	12$
+	CMPB	@4(R7),#1		; a file's name?
+	BEQL	15$
+12$:	PUSHAL	POS
 	PUSHAL	ITEM
 	PUSHL	R7			; the text, by descriptor
 	CALLS	#3,G^JSON$PARSE
 	MOVL	R0,STATUS
 	$FAO_S	CTRSTR=C_CASE,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=NUMBER,P2=STATUS,P3=POS
 	BSBW	PRINT
-	TSTL	ITEM
+	BRB	18$
+15$:	SUBW3	#1,(R7),FILDSC		; the name, without the byte of 1
+	ADDL3	#1,4(R7),FILDSC+4
+	MNEGL	#1,COL
+	PUSHAL	COL
+	PUSHAL	POS			; the line
+	PUSHAL	ITEM
+	PUSHAQ	FILDSC
+	CALLS	#4,G^JSON$PARSE_FILE
+	MOVL	R0,STATUS
+	$FAO_S	CTRSTR=C_FILE,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=NUMBER,P2=STATUS,P3=POS,P4=COL
+	BSBW	PRINT
+18$:	TSTL	ITEM
 	BEQL	20$
 	PUSHL	ITEM
 	CALLS	#1,DUMP

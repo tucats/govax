@@ -1,8 +1,337 @@
 	.TITLE	JSON_FILE - JSON$PARSE_FILE, a text file read and parsed
 	.IDENT	/V1.0/
+;
+; JSON$PARSE takes a text that the program already holds, and a string
+; descriptor describes at most 65,535 bytes of one. JSON$PARSE_FILE reads
+; the text from a file, as much as there is, and gives it to the same
+; parser (JSON$$PARSE_TEXT, in JSON_PARSE).
+;
+; The file is read with RMS, in one of two ways:
+;
+;  o Most text files on VMS hold records: an editor writes each line as
+;    a record. The routine reads them with $GET and puts a line feed
+;    between one and the next, which is white space to JSON, so the text
+;    is what the lines were.
+;
+;  o A file that came from another system is often a stream of bytes
+;    whose lines end with a line feed (the record format STREAM_LF), and
+;    a JSON file of that kind is often one very long line, longer than
+;    any record that $GET returns. The bytes of such a file are the text
+;    as they stand, so the routine reads its blocks with $READ and no
+;    record is ever looked for. A file with no record format at all
+;    (UNDEFINED) is read the same way, and so is one of fixed-length
+;    records of 512 bytes, which is what a file copied block for block
+;    from another system looks like until someone sets its attributes.
+;
+; The text is read into one block of memory from LIB$GET_VM, which is
+; made larger as the file turns out longer, and is freed before the
+; routine returns: the parser copies what a document keeps.
+;
+; The image has no data of its own that it may write (it is shared), so
+; the RMS control blocks, a FAB and a RAB, are built on the stack.
+;
+; The conventions are in JSON_VECTOR.MAR's "Reading these sources".
+;
+	$FABDEF				; the file access block's fields
+	$RABDEF				; the record access block's
+	$RMSDEF				; the RMS conditions
+	$SSDEF
 	$JSONDEF
+
+;
+; The routine's own storage, below its call frame. Each name is an offset
+; from FP.
+;
+F_FAB	= -FAB$C_BLN			; the FAB
+F_RAB	= F_FAB-RAB$C_BLN		; the RAB
+F_BUF	= F_RAB-4			; the block that holds the text
+F_SIZE	= F_BUF-4			; the block's size
+F_USED	= F_SIZE-4			; how many bytes of text are in it
+F_NEW	= F_USED-4			; a larger block, while the text moves
+F_RECS	= F_NEW-4			; how many records were read
+F_TEXT	= F_RECS-4			; where the text that is parsed starts
+F_STS	= F_TEXT-4			; the status to return
+F_BYTES	= -F_STS			; bytes of storage in all
+
+FIRST	= 65536				; the block's first size
+ROOM	= 32768				; what must be free before each read:
+RECORD	= 32767				;  a record and its line feed,
+BLOCKS	= 63*512			;  or 63 blocks
+LF	= 10
+NUL	= 0
+
 	.PSECT	$JSON_CODE,EXE,NOWRT,PIC,SHR,LONG
-	.ENTRY	JSON$PARSE_FILE,^M<>
-	MOVL	#JSON$_INVITEM,R0
+
+TYPE:	.ASCII	/.JSON/			; the file type, if the name has none
+N_TYPE	= .-TYPE
+BOM:	.BYTE	^XEF,^XBB,^XBF		; U+FEFF as UTF-8: a byte order mark
+
+;
+; status = JSON$PARSE_FILE(filespec, item [, line [, column]])
+;
+;	filespec the file's name (a string, by descriptor). A name with no
+;		file type gets .JSON.
+;	item	receives the root item of the document (a longword, by
+;		reference); 0 if the routine fails
+;	line	receives the line of a syntax error, from 1 (a longword, by
+;		reference); optional; 0 if there is no syntax error
+;	column	receives the character of that line, from 1 (a longword, by
+;		reference); optional
+;
+; The status is JSON$PARSE's, or the RMS condition of a file that could
+; not be opened or read (RMS$_FNF, and so on).
+;
+; A text that ends too soon has its error one character past the end of
+; the last line. A byte order mark at the start of the file is passed
+; over, and so are the zero bytes that fill out the last block of a file
+; read by blocks.
+;
+	.ENTRY	JSON$PARSE_FILE,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	CMPB	(AP),#2			; two arguments at least
+	BGEQU	10$
+	MOVL	#LIB$_WRONUMARG,R0
 	RET
+10$:	CLRL	@8(AP)			; no item, until there is one
+	CMPB	(AP),#3			; a line?
+	BLSSU	20$
+	MOVL	12(AP),R0
+	BEQL	15$
+	CLRL	(R0)
+15$:	CMPB	(AP),#4			; and a column?
+	BLSSU	20$
+	MOVL	16(AP),R0
+	BEQL	20$
+	CLRL	(R0)
+20$:	MOVAB	-F_BYTES(FP),SP		; the storage, all zero
+	MOVC5	#0,(SP),#0,#F_BYTES,(SP)
+	;
+	; The name's length (a word) and address, from a descriptor of any
+	; class, into two longwords on the stack.
+	;
+	CLRQ	-(SP)			; (SP) the length, 4(SP) the address
+	PUSHAL	4(SP)
+	PUSHAL	4(SP)
+	PUSHL	4(AP)
+	CALLS	#3,G^LIB$ANALYZE_SDESC
+	BLBS	R0,30$
+	RET				; not a string's descriptor
+30$:	MOVL	(SP)+,R0		; the length
+	MOVL	(SP)+,R1		; the address
+	CMPL	R0,#255			; a FAB has a byte for the length
+	BLEQU	40$
+	MOVL	#RMS$_FNM,R0		; "error in file name"
+	RET
+	;
+	; Open the file to read, by records or by blocks (FAB$M_BRO: which
+	; of the two is said when the stream is connected, once the file's
+	; record format is known). Others may read it meanwhile.
+	;
+40$:	MOVAB	F_FAB(FP),R2		; R2 = the FAB, from here to the end
+	MOVAB	F_RAB(FP),R3		; R3 = the RAB
+	MOVB	#FAB$C_BID,FAB$B_BID(R2)
+	MOVB	#FAB$C_BLN,FAB$B_BLN(R2)
+	MOVL	R1,FAB$L_FNA(R2)
+	MOVB	R0,FAB$B_FNS(R2)
+	MOVAB	TYPE,FAB$L_DNA(R2)
+	MOVB	#N_TYPE,FAB$B_DNS(R2)
+	MOVB	#<FAB$M_GET!FAB$M_BRO>,FAB$B_FAC(R2)
+	MOVB	#FAB$M_SHRGET,FAB$B_SHR(R2)
+	$OPEN	FAB=R2
+	BLBS	R0,50$
+	RET				; RMS's reason
+50$:	MOVB	#RAB$C_BID,RAB$B_BID(R3)
+	MOVB	#RAB$C_BLN,RAB$B_BLN(R3)
+	MOVL	R2,RAB$L_FAB(R3)
+	CMPB	FAB$B_RFM(R2),#FAB$C_STMLF ; a stream with line feeds,
+	BEQL	60$
+	CMPB	FAB$B_RFM(R2),#FAB$C_UDF ; or bytes with no format,
+	BEQL	60$
+	CMPB	FAB$B_RFM(R2),#FAB$C_FIX ; or records that are only blocks?
+	BNEQ	70$
+	CMPW	FAB$W_MRS(R2),#512
+	BNEQ	70$
+60$:	BISL2	#RAB$M_BIO,RAB$L_ROP(R3) ; then read blocks
+70$:	$CONNECT RAB=R3
+	BLBC	R0,80$
+	;
+	; The block for the text.
+	;
+	MOVL	#FIRST,F_SIZE(FP)
+	PUSHAL	F_BUF(FP)
+	PUSHAL	F_SIZE(FP)
+	CALLS	#2,G^LIB$GET_VM
+	BLBC	R0,80$
+	BBS	#RAB$V_BIO,RAB$L_ROP(R3),200$
+	BRB	100$
+80$:	BRW	CLOSE			; with the failing status in R0
+	;
+	; By records. Each record is read to where it belongs in the text:
+	; the first at the start, and each later one a byte past the end of
+	; what is there, the byte between being for the line feed. The line
+	; feed is stored once the record is read, so the text does not end
+	; with one, and "one past the end" is on the last line.
+	;
+100$:	BSBW	MAKE_ROOM
+	BLBC	R0,80$
+	ADDL3	F_USED(FP),F_BUF(FP),R6	; R6 = the end of the text
+	MOVL	R6,R0
+	TSTL	F_RECS(FP)
+	BEQL	110$
+	INCL	R0			; past the line feed's place
+110$:	MOVL	R0,RAB$L_UBF(R3)
+	MOVW	#RECORD,RAB$W_USZ(R3)
+	$GET	RAB=R3
+	BLBC	R0,300$
+	MOVZWL	RAB$W_RSZ(R3),R0	; the record's length
+	TSTL	F_RECS(FP)
+	BEQL	120$
+	MOVB	#LF,(R6)
+	INCL	R0
+120$:	ADDL2	R0,F_USED(FP)
+	INCL	F_RECS(FP)
+	BRB	100$
+	;
+	; By blocks. RAB$L_BKT is 0, which asks for the blocks after the
+	; last ones read. RAB$W_RSZ is how many bytes came: all that were
+	; asked for, until the end of the file.
+	;
+200$:	BSBW	MAKE_ROOM
+	BLBC	R0,80$
+	ADDL3	F_USED(FP),F_BUF(FP),RAB$L_UBF(R3)
+	MOVW	#BLOCKS,RAB$W_USZ(R3)
+	$READ	RAB=R3
+	BLBC	R0,300$
+	MOVZWL	RAB$W_RSZ(R3),R0
+	ADDL2	R0,F_USED(FP)
+	BRB	200$
+	;
+	; A read failed. The end of the file is how the reading ends.
+	;
+300$:	CMPL	R0,#RMS$_EOF
+	BEQL	305$
+	BRW	CLOSE			; any other reason is the status
+305$:	MOVL	F_BUF(FP),R6		; R6 = the text's first byte
+	ADDL3	F_USED(FP),R6,R7	; R7 = past its last
+	BBC	#RAB$V_BIO,RAB$L_ROP(R3),320$
+310$:	CMPL	R7,R6			; blocks: drop the zeros at the end
+	BEQL	320$
+	CMPB	-1(R7),#NUL
+	BNEQ	320$
+	DECL	R7
+	BRB	310$
+320$:	SUBL3	R6,R7,R0		; a byte order mark at the start?
+	CMPL	R0,#3
+	BLSSU	330$
+	CMPW	(R6),BOM
+	BNEQ	330$
+	CMPB	2(R6),BOM+2
+	BNEQ	330$
+	ADDL2	#3,R6
+330$:	MOVL	R6,F_TEXT(FP)
+	$CLOSE	FAB=R2			; the file is done with
+	BSBW	JSON$$PARSE_TEXT	; (R0 to R11 change)
+	MOVL	R0,F_STS(FP)
+	BLBC	R0,400$
+	MOVL	R1,@8(AP)		; the root item
+	BRB	500$
+	;
+	; A syntax error: R1 is the address of the character. Its line is 1
+	; and the line feeds before it, and its column is how far it is past
+	; the last of them.
+	;
+400$:	CMPL	R0,#JSON$_SYNTAX
+	BNEQ	500$
+	MOVL	F_TEXT(FP),R0		; R0 = each character in turn
+	MOVL	R0,R3			; R3 = where the line starts
+	MOVL	#1,R2			; R2 = the line
+410$:	CMPL	R0,R1
+	BGEQU	420$
+	CMPB	(R0)+,#LF
+	BNEQ	410$
+	INCL	R2
+	MOVL	R0,R3
+	BRB	410$
+420$:	SUBL2	R3,R1			; R1 = the column, from 0
+	INCL	R1
+	CMPB	(AP),#3
+	BLSSU	500$
+	MOVL	12(AP),R0
+	BEQL	430$
+	MOVL	R2,(R0)
+430$:	CMPB	(AP),#4
+	BLSSU	500$
+	MOVL	16(AP),R0
+	BEQL	500$
+	MOVL	R1,(R0)
+500$:	BSBW	FREE_TEXT
+	MOVL	F_STS(FP),R0
+	RET
+
+;
+; CLOSE - give up: close the file, free the text if there is any, and
+; return the status in R0 from JSON$PARSE_FILE
+;
+CLOSE:	MOVL	R0,F_STS(FP)
+	MOVAB	F_FAB(FP),R2
+	$CLOSE	FAB=R2
+	BSBW	FREE_TEXT
+	MOVL	F_STS(FP),R0
+	RET
+
+;
+; FREE_TEXT - free the text's block, if there is one
+;
+FREE_TEXT:
+	TSTL	F_BUF(FP)
+	BEQL	10$
+	PUSHAL	F_BUF(FP)
+	PUSHAL	F_SIZE(FP)
+	CALLS	#2,G^LIB$FREE_VM
+	CLRL	F_BUF(FP)
+10$:	RSB
+
+;
+; MAKE_ROOM - see that the text's block has ROOM bytes free
+;
+; Returns the status in R0. Changes R0, R1, and R4 to R6. If the block is
+; too full, a block of twice the size takes its place: the text is moved
+; to the new one and the old one is freed. MOVC3's length is a word, so
+; the text moves 65,535 bytes at a time at most.
+;
+MAKE_ROOM:
+	SUBL3	F_USED(FP),F_SIZE(FP),R0 ; the bytes free
+	CMPL	R0,#ROOM
+	BGEQU	40$
+	PUSHL	R2			; MOVC3 changes R0 to R5
+	PUSHL	R3
+	ASHL	#1,F_SIZE(FP),-(SP)	; (SP) = the new size
+	PUSHAL	F_NEW(FP)
+	PUSHAL	4(SP)
+	CALLS	#2,G^LIB$GET_VM
+	BLBC	R0,30$
+	MOVL	F_BUF(FP),R1		; from the old block
+	MOVL	F_NEW(FP),R3		;  to the new
+	MOVL	F_USED(FP),R6		; R6 = the bytes still to move
+10$:	BEQL	20$
+	MOVL	R6,R0
+	CMPL	R0,#65535
+	BLEQU	15$
+	MOVL	#65535,R0
+15$:	SUBL2	R0,R6
+	MOVC3	R0,(R1),(R3)		; R1 and R3 are left past what moved
+	TSTL	R6
+	BRB	10$
+20$:	PUSHAL	F_BUF(FP)		; the old block goes back
+	PUSHAL	F_SIZE(FP)
+	CALLS	#2,G^LIB$FREE_VM
+	MOVL	F_NEW(FP),F_BUF(FP)
+	MOVL	(SP),F_SIZE(FP)
+	MOVL	#SS$_NORMAL,R0
+30$:	TSTL	(SP)+			; the new size is done with
+	MOVL	(SP)+,R3
+	MOVL	(SP)+,R2
+	RSB
+40$:	MOVL	#SS$_NORMAL,R0
+	RSB
+
 	.END
