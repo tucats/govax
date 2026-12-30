@@ -25,11 +25,12 @@ type quota int
 
 const (
 	quotaASTLM quota = iota // the AST limit, a process's
+	quotaTQELM              // the timer queue entry limit, a job's
 )
 
 // String returns the quota's name as the authorization file has it.
 func (q quota) String() string {
-	return [...]string{quotaASTLM: "ASTLM"}[q]
+	return [...]string{quotaASTLM: "ASTLM", quotaTQELM: "TQELM"}[q]
 }
 
 // quotaCharge is one row of the registry: service's check of quota
@@ -70,6 +71,15 @@ var quotaCharges = []quotaCharge{
 	{"SYS$GETSYI", quotaASTLM, ssExAstLm, "with an astadr"},
 	{"SYS$GETQUI", quotaASTLM, ssExAstLm, "with an astadr"},
 	{"SYS$SNDJBC", quotaASTLM, ssExAstLm, "with an astadr"},
+
+	// TQELM, the job's. A timer request and a scheduled wakeup each take
+	// a timer queue entry, and so does a temporary common event flag
+	// cluster for as long as it exists. VMS 7.1 charged each and
+	// returned SS$_EXQUOTA from $SETIMR and $SCHDWK (testdata/quo212);
+	// $ASCEFC's status is the manual's.
+	{"SYS$SETIMR", quotaTQELM, ssExQuota, "always"},
+	{"SYS$SCHDWK", quotaTQELM, ssExQuota, "always"},
+	{"SYS$ASCEFC", quotaTQELM, ssExQuota, "when it creates a temporary cluster"},
 }
 
 // chargeStatus returns the status that service's check of q returns when
@@ -95,4 +105,17 @@ func (env *Environment) chargeAST(service string) uint32 {
 	}
 
 	return chargeStatus(service, quotaASTLM)
+}
+
+// chargeTimer is service's check of the job's timer queue entry limit,
+// made before it queues a timer request or a wakeup, or creates a
+// temporary common event flag cluster: 0 if the job has an entry left,
+// else the service's status. What the service then makes holds the
+// charge (outstandingTimers).
+func (env *Environment) chargeTimer(service string) uint32 {
+	if env.remainingTimers() > 0 {
+		return 0
+	}
+
+	return chargeStatus(service, quotaTQELM)
 }

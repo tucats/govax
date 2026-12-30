@@ -9245,9 +9245,12 @@ following items against the quotas:
 - the I/O requests of the process that are waiting to complete
 - the locks, subprocesses, open files, and timer requests of the job
 
-govax enforces the AST quota. When no AST remains, a system service that
-requests one fails with the `SS$_EXQUOTA` status or, for the newer
-services such as `$GETDVI`, the `SS$_EXASTLM` status. The paging file quota is charged only when paging is on. Charging the
+govax enforces the AST quota and the timer queue entry quota. When no
+AST remains, a system service that requests one fails with the
+`SS$_EXQUOTA` status or, for the newer services such as `$GETDVI`, the
+`SS$_EXASTLM` status. When the job has no timer queue entry left, the
+`$SETIMR`, `$SCHDWK`, and `$ASCEFC` system services fail with the
+`SS$_EXQUOTA` status. The paging file quota is charged only when paging is on. Charging the
 byte count quota is not yet supported, so the value shown is the full
 limit. The `F$GETJPI` lexical function returns the same counts as the
 `ASTCNT`, `BIOCNT`, `DIOCNT`, `BYTCNT`, `ENQCNT`, `FILCNT`, `TQCNT`, and

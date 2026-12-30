@@ -166,11 +166,16 @@ func serviceSysSetimr(env *Environment, argv []uint32) (uint32, error) {
 
 	*word &^= 1 << bit
 
-	// A request with an AST needs one left of the AST limit.
+	// A request with an AST needs one left of the AST limit, and every
+	// request a timer queue entry of the job.
 	if astadr != 0 {
 		if st := env.chargeAST("SYS$SETIMR"); st != 0 {
 			return st, nil
 		}
+	}
+
+	if st := env.chargeTimer("SYS$SETIMR"); st != 0 {
+		return st, nil
 	}
 
 	if delta := int64(expiry); delta < 0 {

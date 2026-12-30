@@ -104,9 +104,9 @@ const minWakeRepeat = vmsdef.TicksPerSecond / 100 // 10ms
 // either time unreadable, is SS$_ACCVIO.
 //
 // The wakeup's timer queue entry is charged to the AST limit of the
-// calling process, though it has no AST, until the wakeup happens or
-// $CANWAK cancels it; a caller with none left gets SS$_EXQUOTA
-// (quotacharge.go). The entry comes from Go's heap, so SS$_INSFMEM
+// calling process, though it has no AST, and to its job's timer queue
+// entry limit, until the wakeup happens or $CANWAK cancels it; a caller
+// with none left of either gets SS$_EXQUOTA (quotacharge.go). The entry comes from Go's heap, so SS$_INSFMEM
 // can't happen.
 func serviceSysSchdwk(env *Environment, argv []uint32) (uint32, error) {
 	daytim, reptim := optArg(argv, 2), optArg(argv, 3)
@@ -160,6 +160,11 @@ func serviceSysSchdwk(env *Environment, argv []uint32) (uint32, error) {
 	// The wakeup's timer queue entry is charged to the AST limit of the
 	// process that asks for it, not of the one to be awakened.
 	if st := env.chargeAST("SYS$SCHDWK"); st != 0 {
+		return st, nil
+	}
+
+	// It is an entry of the timer queue too, charged to the job.
+	if st := env.chargeTimer("SYS$SCHDWK"); st != 0 {
 		return st, nil
 	}
 

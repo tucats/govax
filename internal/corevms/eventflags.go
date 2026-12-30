@@ -58,6 +58,12 @@ type EventFlagCluster struct {
 	Flags uint32
 
 	refs int // associations (per process and cluster number)
+
+	// creator is the job whose process created the cluster. A temporary
+	// cluster is charged to that job's timer queue entry limit for as
+	// long as it exists, whichever processes are associated with it
+	// (quotause.go).
+	creator *Job
 }
 
 // References returns how many associations the cluster has.
@@ -262,8 +268,10 @@ func serviceSysReadef(env *Environment, argv []uint32) (uint32, error) {
 // associated with a different cluster is disassociated from it first.
 //
 // Creating a permanent cluster needs the PRMCEB privilege (SS$_NOPRIV
-// otherwise; privilege.go). There are no quotas, shared memory, or
-// multiport clusters (docs/DEVIATIONS.md).
+// otherwise; privilege.go). Creating a temporary one takes a timer queue
+// entry of the job (SS$_EXQUOTA with none left; quotacharge.go). There
+// is no shared memory and there are no multiport clusters
+// (docs/DEVIATIONS.md).
 func serviceSysAscefc(env *Environment, argv []uint32) (uint32, error) {
 	efn, nameDesc := optArg(argv, 0)&0xFF, optArg(argv, 1)
 	prot, perm := optArg(argv, 2)&1 != 0, optArg(argv, 3)&1 != 0
@@ -296,12 +304,21 @@ func serviceSysAscefc(env *Environment, argv []uint32) (uint32, error) {
 			}
 		}
 
+		// A temporary cluster takes one of the job's timer queue
+		// entries.
+		if !perm {
+			if st := env.chargeTimer("SYS$ASCEFC"); st != 0 {
+				return st, nil
+			}
+		}
+
 		c = &EventFlagCluster{
 			Name:       name,
 			Group:      p.UICGroup(),
 			CreatorUIC: p.UIC,
 			Protected:  prot,
 			Permanent:  perm,
+			creator:    p.Job,
 		}
 		table.clusters[clusterKey{c.Group, c.Name}] = c
 	}

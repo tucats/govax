@@ -312,7 +312,7 @@ extended.
 3. **ASTLM** (done 2026-12-29). `chargeAST` in each service of the table; the statuses;
    `$SCHDWK`'s entries; attention and out-of-band ASTs; the system's
    ASTs uncharged (gaps 3, 4, 9 as the manual has it).
-4. **TQELM.** `$SETIMR`, `$CANTIM`, temporary common event flag
+4. **TQELM** (done 2026-12-29). `$SETIMR`, `$CANTIM`, temporary common event flag
    clusters, image rundown and deletion (gap 5).
 5. **BIOLM, DIOLM, and the wait.** Outstanding requests counted;
    `$CANCEL`'s use; the resource wait and RWAST (Decision 3).
@@ -531,7 +531,25 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     asynchronous completion ASTs and LIB$SPAWN's are charged while
     queued and never refused.
 
+- **Subtask 4** done: TQELM charged and refused.
+  - `chargeTimer(service)` and three rows of the registry, each
+    SS$_EXQUOTA: `$SETIMR`, `$SCHDWK` (an entry as well as an AST, by
+    the probe), and `$ASCEFC` when it creates a temporary cluster.
+  - `outstandingTimers` counts the timer requests of the job's
+    processes, the wakeups that its processes asked for wherever they
+    wait, and the temporary clusters that the job created
+    (`EventFlagCluster.creator`), each until it goes: expiry, `$CANTIM`,
+    `$CANWAK`, image rundown, the cluster's last disassociation.
+  - `TestQuotaChargesRegistry` runs each quota's rows (`quotaLeft`
+    brings a quota to 0 or 1 left); `TestTimerChargesHeld` has what
+    holds an entry, in a job of two processes, and `$SETIMR` stopping
+    at the limit (gap 5).
+  - Not refused: a timer that govax's own Go code queues for a process
+    (DCL's WAIT, RUN's `/DELAY` wakeup). It is counted, so JPI$_TQCNT
+    shows it, as VMS showed a subprocess's WAIT in its creator's count
+    (the probe's D6).
+
 ## Where things stand
 
-Subtasks 1 to 3 of 11 done, and the probe run at VMS. Next: subtask 4,
-TQELM (`$SCHDWK` charges an entry too, by the probe).
+Subtasks 1 to 4 of 11 done, and the probe run at VMS. Next: subtask 5,
+BIOLM, DIOLM, and the resource wait.

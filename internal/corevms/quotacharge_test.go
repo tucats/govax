@@ -12,10 +12,46 @@ import (
 
 // quotaCheckCall matches a service's check of a quota in the sources:
 // env.chargeAST("SYS$NAME"), and the other quotas' functions.
-var quotaCheckCall = regexp.MustCompile(`\.(chargeAST)\("(SYS\$[A-Z_]+)"\)`)
+var quotaCheckCall = regexp.MustCompile(`\.(chargeAST|chargeTimer)\("(SYS\$[A-Z_]+)"\)`)
 
 // checkQuota is the quota that each check function asks about.
-var checkQuota = map[string]quota{"chargeAST": quotaASTLM}
+var checkQuota = map[string]quota{"chargeAST": quotaASTLM, "chargeTimer": quotaTQELM}
+
+// quotaLeft sets what is left of a quota in env's process to n, 0 or 1,
+// by holding one of the resource and setting the limit beside it.
+var quotaLeft = map[quota]func(env *Environment, n uint32){
+	// One AST is queued and not delivered.
+	quotaASTLM: func(env *Environment, n uint32) {
+		if env.outstandingASTs() == 0 {
+			env.Process.ast.enabled[registers.User] = false
+			env.queueAST(0x4000, 0, uint32(registers.User))
+		}
+
+		env.Process.ASTLimit = env.outstandingASTs() + n
+	},
+	// One timer request waits.
+	quotaTQELM: func(env *Environment, n uint32) {
+		if env.outstandingTimers() == 0 {
+			env.timers = append(env.timers, &timerRequest{expiry: ^uint64(0)})
+		}
+
+		env.Process.Job.Pooled.TQELM = env.outstandingTimers() + n
+	},
+}
+
+// timerAtLimit calls a service of the registry so that it takes a timer
+// queue entry.
+var timerAtLimit = map[string]func(t *testing.T, env *Environment, a *arena) uint32{
+	"SYS$SETIMR": func(t *testing.T, env *Environment, a *arena) uint32 {
+		return callLNM(t, env, serviceSysSetimr, 1, a.quad(-36_000_000_000), 0, 9)
+	},
+	"SYS$SCHDWK": func(t *testing.T, env *Environment, a *arena) uint32 {
+		return callLNM(t, env, serviceSysSchdwk, 0, 0, a.quad(-36_000_000_000), 0)
+	},
+	"SYS$ASCEFC": func(t *testing.T, env *Environment, a *arena) uint32 {
+		return callLNM(t, env, serviceSysAscefc, 64, a.desc("QUOTA_EFC"), 0, 0)
+	},
+}
 
 // astAtLimit calls a service of the registry so that it asks for an AST.
 // Each is called in a process that has none left of ASTLM, and then in
@@ -130,44 +166,106 @@ func TestQuotaChargesRegistry(t *testing.T) {
 	}
 
 	// Each service at its limit, and under it.
+	calls := map[quota]map[string]func(t *testing.T, env *Environment, a *arena) uint32{
+		quotaASTLM: astAtLimit,
+		quotaTQELM: timerAtLimit,
+	}
+
 	for _, c := range quotaCharges {
-		if c.quota != quotaASTLM {
-			continue
-		}
-
-		call, ok := astAtLimit[c.service]
+		call, ok := calls[c.quota][c.service]
 		if !ok {
-			t.Errorf("no call of %s in astAtLimit", c.service)
+			t.Errorf("no call of %s for %v", c.service, c.quota)
 
 			continue
 		}
 
-		t.Run(c.service, func(t *testing.T) {
+		t.Run(c.service+"/"+c.quota.String(), func(t *testing.T) {
 			env, _ := fixture()
 			a := newArena(t, env)
 
-			// The one AST of the limit is queued and not delivered.
-			env.Process.ASTLimit = 1
-			env.Process.ast.enabled[registers.User] = false
-			env.queueAST(0x4000, 0, uint32(registers.User))
-
-			if got := env.remainingASTs(); got != 0 {
-				t.Fatalf("%d ASTs left, want 0", got)
-			}
-
+			quotaLeft[c.quota](env, 0)
 			wantR0(t, call(t, env, a), c.status)
 
-			if got := env.outstandingASTs(); got != 1 {
-				t.Errorf("%d ASTs outstanding after the refused call, want 1", got)
-			}
-
 			// With one left the service isn't refused for the quota.
-			env.Process.ASTLimit = 2
+			quotaLeft[c.quota](env, 1)
 
 			if got := call(t, env, a); got == c.status {
-				t.Errorf("R0 = %#x with an AST left: refused", got)
+				t.Errorf("R0 = %#x with one of %v left: refused", got, c.quota)
 			}
 		})
+	}
+}
+
+// TestTimerChargesHeld: what holds a timer queue entry of the job, and
+// what gives it back (quotause.go's outstandingTimers).
+func TestTimerChargesHeld(t *testing.T) {
+	env, _ := fixture()
+	child := newSubprocess(t, env)
+	a := newArena(t, env)
+	limit := env.Process.Job.Pooled.TQELM
+
+	want := func(what string, used uint32) {
+		t.Helper()
+
+		for _, e := range []*Environment{env, child} {
+			if got := e.remainingTimers(); got != limit-used {
+				t.Errorf("%s: process %X sees %d entries left, want %d", what, e.Process.PID, got, limit-used)
+			}
+		}
+	}
+
+	far := a.quad(-36_000_000_000)
+
+	wantR0(t, callLNM(t, env, serviceSysSetimr, 1, far, 0, 7), ssNormal)
+	want("a timer request", 1)
+
+	wantR0(t, callLNM(t, env, serviceSysCantim, 7, 0), ssNormal)
+	want("the request cancelled", 0)
+
+	// A wakeup is an entry too, and an AST of the process that asked.
+	wantR0(t, callLNM(t, env, serviceSysSchdwk, 0, 0, far, 0), ssNormal)
+	want("a wakeup scheduled", 1)
+
+	if got, limit := env.remainingASTs(), env.Process.ASTLimit; got != limit-1 {
+		t.Errorf("a wakeup scheduled: %d ASTs left, want %d", got, limit-1)
+	}
+
+	wantR0(t, callLNM(t, env, serviceSysCanwak, 0, 0), ssNormal)
+	want("the wakeup cancelled", 0)
+
+	// A subprocess's timer is the job's.
+	child.timers = append(child.timers, &timerRequest{expiry: ^uint64(0)})
+	want("a subprocess's timer request", 1)
+
+	child.timers = nil
+
+	// A temporary cluster holds an entry until its last association
+	// goes; a permanent one holds none.
+	wantR0(t, callLNM(t, env, serviceSysAscefc, 64, a.desc("QUOTA_TEMP"), 0, 0), ssNormal)
+	want("a temporary cluster", 1)
+
+	wantR0(t, callLNM(t, env, serviceSysAscefc, 64, a.desc("QUOTA_TEMP"), 0, 0), ssNormal)
+	want("the same cluster associated again", 1)
+
+	wantR0(t, callLNM(t, env, serviceSysDacefc, 64), ssNormal)
+	want("the cluster disassociated", 0)
+
+	wantR0(t, callLNM(t, env, serviceSysAscefc, 96, a.desc("QUOTA_PERM"), 0, 1), ssNormal)
+	want("a permanent cluster", 0)
+
+	// $SETIMR stops at the limit.
+	set := uint32(0)
+
+	for ; set < limit+5; set++ {
+		if st := callLNM(t, env, serviceSysSetimr, 1, far, 0, 100+set); st != ssNormal {
+			wantR0(t, st, ssExQuota)
+
+			break
+		}
+	}
+
+	if set != limit {
+		t.Errorf("%d timer requests made, want the limit, %d", set, limit)
 	}
 }
 

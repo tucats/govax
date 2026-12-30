@@ -219,17 +219,47 @@ func (env *Environment) remainingDirectIO() uint32 {
 //
 // $SETIMR charges one entry for each timer request, given back when the
 // timer expires or $CANTIM cancels it (section 11.4.1). A scheduled
-// wakeup ($SCHDWK) is in the same queue but is charged to the AST limit
-// (section 11.4.2), so it isn't counted here.
+// wakeup ($SCHDWK) is an entry of the same queue. The book says that it
+// is charged to the AST limit (section 11.4.2) and the System Services
+// manual that it uses TQELM; VMS 7.1 charged both, to the process that
+// asked for the wakeup and to its job (testdata/quo212, the cases TM and
+// LW). A temporary common event flag cluster takes an entry from the
+// job that created it until its last association goes ($ASCEFC's
+// description; the same probe's EF).
 
-// outstandingTimers is how many timer queue entries the processes of
-// env's job hold.
+// outstandingTimers is how many timer queue entries env's job holds:
+// the timer requests of its processes, the wakeups that its processes
+// asked for (in whichever process's queue they wait), and the temporary
+// common event flag clusters that it created.
 func (env *Environment) outstandingTimers() uint32 {
+	job := env.Process.Job
 	n := uint32(0)
 
-	for _, p := range env.jobMembers() {
+	everyone := []*Environment{env}
+	if env.System != nil {
+		everyone = env.Processes()
+	}
+
+	for _, p := range everyone {
+		if p.Process == nil {
+			continue
+		}
+
 		for _, t := range p.timers {
-			if !t.wake {
+			switch {
+			case t.wake:
+				if t.requester != nil && t.requester.Process.Job == job {
+					n++
+				}
+			case p.Process.Job == job:
+				n++
+			}
+		}
+	}
+
+	if env.EventFlagClusters != nil {
+		for _, c := range env.EventFlagClusters.clusters {
+			if !c.Permanent && c.creator == job {
 				n++
 			}
 		}
