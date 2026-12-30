@@ -4,9 +4,10 @@
 same day: subtasks 1 to 13, with the two probes run by the author at
 the simh VAX. The author added FTNRTL and PLIGRTL to the phase while
 the plan was being written ("The author's request") and answered "yes
-to all" to the plan's questions ("The author's answers"). What is left
-is the author's hands-on check ("The author's hands-on check" below),
-which has five questions for the VAX.
+to all" to the plan's questions ("The author's answers"). The author's
+hands-on check passed the same day, with files that govax made used at
+the simh VAX ("The author's hands-on check" below), which finished the
+phase. "Where things stand" is the follow-up list.
 
 ## Goal
 
@@ -663,7 +664,8 @@ and the milestone before the parts that it does not need.
     module), JSON-LIBRARY.md, VAX-VMS-INTERNALS.md (how govax finds a
     message), `HELP SET MESSAGE`, DEVIATIONS.md (the Phase 26 and
     Phase 174 entries closed, the new differences entered), PLAN.md,
-    CLAUDE.md. *Stop: the author's hands-on check.* (done 2026-12-30)
+    CLAUDE.md. *Stop: the author's hands-on check.* (done 2026-12-30,
+    the hands-on check passed the same day)
 
 ## Questions for the author's review
 
@@ -1609,7 +1611,28 @@ A message pointer in an image leads to its file.
   govax opens for an image without the program's asking, Survey 9, and
   the `message` subcommand.
 
+### 2026-12-30: The hands-on check
+
+- **The author's hands-on check** passed the same day, at the simh VAX,
+  with the files that govax made used there ("The author's hands-on
+  check"). It finished the phase.
+- **What the check did not record.** Steps 8 to 10 ask how VMS answers
+  where govax has a rule of its own. The author's report gives no
+  answers to them, so those rules stay marked unconfirmed here, in
+  DEVIATIONS.md, and in SECURITY.md, and the questions are in "Where
+  things stand".
+- **Finding numbers corrected.** The rule for an image installed with
+  privileges is SECURITY.md's S9-3. Step 9 below and DEVIATIONS.md
+  called it S9-1, and DEVIATIONS.md gave S9-3 with S9-2 for the limits
+  on size, which are S9-2 alone.
+
 ## The author's hands-on check
+
+**Result (2026-12-30):** the author completed the check at the simh VAX
+successfully, and that included using there the files that were
+generated on govax (step 7). The author reported no finding. The
+report does not say what VMS answered to the questions of steps 8 to
+10, which stay open ("Where things stand").
 
 The oracles hold govax to VMS's answers, and the tests build and run
 every example. What they cannot do is run VMS on files that govax
@@ -1722,7 +1745,7 @@ gave 2026-12-30.
    dev:[dir]HOLDS.EXE/PRIVILEGED=(READALL)` and `RUN HOLDS` again.
    govax shows `%NONAME-E-NOMSG, Message number 0BEA800A` for the
    image's line and the same DCL line as before: the image is not
-   shown the file's text (S9-1). Which does VMS show? govax keeps its
+   shown the file's text (S9-3). Which does VMS show? govax keeps its
    rule whatever the answer, and the answer goes in SECURITY.md and
    DEVIATIONS.md. `INSTALL REMOVE` the image afterwards.
 10. **If convenient**, the pointer questions of the log ("Subtask 11,
@@ -1732,10 +1755,20 @@ gave 2026-12-30.
 
 ## Where things stand
 
-Subtasks 1 to 13 are done and the probes are run. Open:
+The phase is finished: subtasks 1 to 13 are done, the probes are run,
+and the author's hands-on check passed 2026-12-30, with files that
+govax made used at the simh VAX. Open:
 
-- The author's hands-on check, above: steps 6 to 9 ask the VAX what no
-  probe asked.
+- Three questions of the hands-on check whose answers are not
+  recorded. None of them blocks anything.
+  - Whether the VMS LINK accepts two message modules of one facility
+    (step 8). If it does, govax's LINK should accept two definitions of
+    one value too.
+  - Whether VMS shows an image installed with privileges the texts of
+    the process message file (step 9). govax keeps its rule whatever
+    the answer.
+  - Whether VMS looks again for a pointer's missing file, and whether
+    it follows a pointer inside the process message file (step 10).
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run"), and the unconfirmed rules, which DEVIATIONS.md's
   Phase 214 entry gathers.

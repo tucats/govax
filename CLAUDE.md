@@ -449,8 +449,9 @@ the milestone JSONRTL's and HFSRTL's messages as `.MSG` files linked
 into the libraries, then FTNRTL's and PLIGRTL's; held to the probes by
 multitest's `TestMsg214Oracle` and `TestMsg214bOracle`, and to a model
 of the search by `internal/message`'s `TestMessageRandom214`;
-SECURITY.md's Survey 9) was planned and done 2026-12-30, the author's
-hands-on check its last step; its doc is
+SECURITY.md's Survey 9) was planned and done 2026-12-30, with the
+author's hands-on check, which included files that govax made used at
+the simh VAX; its doc is
 `docs/planning/PHASE-214 - message utility.md`, its "Where things
 stand" the follow-up list.
 PLAN.md's candidate phases (Go commands on an image's footing, key

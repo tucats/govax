@@ -423,9 +423,9 @@ changed as a result.
     - A message file can hold 4,096 blocks. SET MESSAGE refuses a
       larger file with `SS$_VASFULL`, and the files of the pointers of
       one image can hold 4,096 blocks together. VMS has no such limits
-      on record (SECURITY.md, S9-2 and S9-3).
+      on record (SECURITY.md, S9-2).
     - The process message file is not searched while an image that is
-      installed with privileges runs (S9-1). What VMS does is
+      installed with privileges runs (S9-3). What VMS does is
       unconfirmed, and the rule stays whatever VMS does.
     - The file of a pointer is opened with the access of the user,
       never with the privileges of an installed image, and for an
