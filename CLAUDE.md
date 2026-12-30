@@ -427,9 +427,13 @@ Phase 213 (JSONRTL, a JSON library in MACRO-32: `SYS$SHARE:JSONRTL.EXE`,
 VAX code as FTNRTL is, its `JSON$` routines parsing a text and reading
 the parsed items, callable from FORTRAN, PL/I, and MACRO-32; the
 sources and a sample program in each language in
-`SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`; `docs/JSON-LIBRARY.md`) was
-planned 2026-12-30 and waits for the author's review of its questions;
-its doc is `docs/planning/PHASE-213 - JSON library.md`.
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`; `docs/JSON-LIBRARY.md`, whose
+programs `TestGuideExamples` runs; held to Go's `encoding/json` as a
+model by `TestCorpus` and `TestJSONRandom213`) was planned and done
+2026-12-30, with the author's hands-on check, which included the
+sources built and run on the simh VAX; its doc is
+`docs/planning/PHASE-213 - JSON library.md`, its "Where things stand"
+the follow-up list.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,
 a debugger round, origin marks,
@@ -473,6 +477,12 @@ entry), with its message, before moving on: the list of suspects to run to groun
   loading reels, labeled tapes, volume sets, stackers, SET MAGTAPE, BACKUP on
   tape, `govax tape` on the host, exchanging reels with SIMH. Update it as
   USERS-GUIDE.md, and cite no phase numbers in its prose.
+- `docs/JSON-LIBRARY.md` — the guide to JSONRTL, the JSON library: the
+  concepts, each routine, the conditions, calling it from FORTRAN, PL/I,
+  and MACRO-32, files, limits, the samples, and the sources. Its marked
+  blocks (`<!-- example NAME -->`, `<!-- output NAME -->`) are run by
+  `internal/jsonrtl`'s `TestGuideExamples`. Update it as USERS-GUIDE.md,
+  and cite no phase numbers in its prose.
 - `docs/GOVAX-AS-A-SERVICE.md` — running a headless multiuser govax from launchd,
   systemd, or a Windows service wrapper.
 - `docs/VAX-VMS-INTERNALS.md` — a standalone tutorial on how govax is a VAX and gives
@@ -577,7 +587,7 @@ entry), with its message, before moving on: the list of suspects to run to groun
 - Compiler tests belong in the compiler's own packages or `internal/dclcmd` where
   possible; the console suite is the slow path.
 - Committed images are rebuilt by `go generate`: `./internal/ftnrtl`,
-  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`, `./internal/mountcmd`, `./internal/rtlimage`,
+  `./internal/plirtl`, `./internal/fcalc`, `./internal/pcalc`, `./internal/dclshr`, `./internal/what`, `./internal/mountcmd`, `./internal/rtlimage`, `./internal/jsonrtl`,
   `./internal/sysdeflib` (FORSYSDEF.TLB, PLIGSYSDEF.TLB), `./internal/bootdata` (starlet.mlb, help libraries); each has a `TestCommittedImage`-style check. Raise an RTL's GSMATCH
   minor id with each new entry. An image or library names the govax build that made it
   (Phase 195, `internal/buildver`; a library as its librarian): a generator rebuilds it with the version the
@@ -1018,6 +1028,22 @@ this is the map.
   multiuser system); both paths share `dclcmd`'s mount engine
   (`MountVolume`, `DismountVolume`), which the services reach through
   `corevms.VolumeServices`.
+- `internal/jsonrtl` — SYS$SHARE:JSONRTL.EXE, the JSON library (Phase 213):
+  twelve `JSON$` routines in MACRO-32 with no Go behind them (`src/`:
+  the transfer vector, the parser, strings and numbers, the queries,
+  `JSON$PARSE_FILE`), built by `mkjsonrtl` (`go generate`) through
+  `rtlbuild`, a row of `builtinimage.Images`, so LINK finds it with no
+  options file. Its names are `vmsdef`'s (`jsondefs.go`,
+  `jsonmessages.go`), from which come `$JSONDEF` in the system macro
+  library, FORSYSDEF, and PLIGSYSDEF (`fortran/sysdef`, `pli/sysdef`'s
+  `json.go`). The sources ship in `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`
+  with BUILDJSONRTL.COM, README.TXT, and `examples/`: JSONDEMO in
+  MACRO-32, Fortran, and PL/I, which print one report. The tests hold
+  it to a model over Go's `encoding/json` (`dump_test.go`; the corpus
+  `testdata/json213`; `TestJSONRandom213`, `GOVAX_JSON_SEED`,
+  `GOVAX_JSON_RANDOM`) and to lines worked by hand; `TestGuideExamples`
+  runs every program of `docs/JSON-LIBRARY.md` from the guide's own
+  text, so a changed example there is a changed test.
 - `internal/what` — WHAT.EXE, a PL/I utility showing what each user runs
   ($GETJPIW over every process; Phase 159), with its CLD, help, and build
   procedure, sources in `src/`, built by `build/`; linked /NOTRACEBACK, to be

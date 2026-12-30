@@ -3,6 +3,9 @@
 **Status:** planned 2026-12-30, at the author's request. The author
 accepted every recommendation of the plan's questions the same day
 ("The author's answers" below) and said to run from subtask to subtask.
+All ten subtasks were done 2026-12-30, and the author's hands-on check
+passed the same day ("The author's hands-on check" below), with the
+sources built and run on the simh VAX: the phase is finished.
 
 ## Goal
 
@@ -481,7 +484,7 @@ seconds.
 10. **Close-out.** CLAUDE.md's map (`internal/jsonrtl`), PLAN.md's
     summary, DEVIATIONS.md if anything is left open, the Linux run
     (`tools/dockertest/run.sh`), `build -i`, and the checklist for the
-    author's hands-on check.
+    author's hands-on check. *(done 2026-12-30)*
 
 ## Questions for the author's review
 
@@ -939,6 +942,119 @@ limits, the sample programs, and the sources.
 - The guide's links were resolved against its headings, and its prose
   checked for the style guide's listed words and for semicolons.
 
+**Subtask 10, the close-out.**
+
+- **A session at a real govax**, a scratch system with a scratch home
+  directory, ran the checklist's commands before the author does. It
+  found one fault: JSONDEMO.COM deleted every version of JSONDEMO.OBJ
+  and JSONDEMO.EXE in the default directory, and so a JSONDEMO that the
+  user had built there by hand. It now deletes the versions that it
+  made (`;0`), and `TestSampleProcedure` starts with files of those
+  names and finds them untouched.
+- **The documents.** CLAUDE.md (the phase, `internal/jsonrtl` in the
+  map and in the `go generate` list, the guide among the documents) and
+  PLAN.md (the row and "The JSON library"). DEVIATIONS.md has nothing
+  new: the library is govax's own, so no behavior of VMS is at stake.
+- **The runs.** `go vet ./...` is clean, and golangci-lint on the
+  packages that the phase wrote or changed. The full `go test ./...`
+  failed in one test, `TestMS203VMSReels` (multitest), with
+  `-RMS-F-FUL, device full`: the test writes four files of about 1,380
+  blocks to its system volume, an RD51 with some 5,650 blocks free
+  before this phase, and the examples directory's 200 blocks and the
+  image's 14 left 5,450, which is 62 too few. The fault was the test's
+  margin, not a flake: it now deletes each wanted file once it has
+  been compared, and needs three files' room. With that the suite
+  passes on macOS, and on Linux (`tools/dockertest/run.sh`, all 136
+  packages with tests).
+- **The author's hands-on check** passed the same day, the sources
+  built and run on the simh VAX included ("The author's hands-on
+  check").
+
+## The author's hands-on check
+
+**Result (2026-12-30):** the author ran the check, step 7 included: the
+content was copied to the simh VAX and run there. Everything ran
+without error, as expected. The author reported no finding for the
+sources, the samples, or the guide.
+
+The tests run every routine and every program. What they cannot judge
+is whether the guide and the samples serve a VAX/VMS developer who
+meets the library for the first time. Each step has the answer that a
+scratch govax gave 2026-12-30.
+
+1. **The directory.** `DIRECTORY SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`
+   lists 14 files. `TYPE` its README.TXT: is it enough for a user at
+   the DCL prompt who has not seen the guide? `INSTALL LIST
+   SYS$SHARE:JSONRTL` shows the image `Open Hdr Shar`.
+2. **The samples.** In a directory of your own on a volume,
+   `@SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]JSONDEMO`. It prints "JSONDEMO in
+   MACRO-32:", "JSONDEMO in Fortran 90:", and "JSONDEMO in PL/I:", each
+   followed by the same 18 lines (the guide's section 11 shows them),
+   and leaves nothing in the directory. `@...JSONDEMO PLI` runs one.
+3. **One sample by hand**, as README.TXT says: `COPY
+   SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]JSONDEMO.F90,SAMPLE.JSON []`,
+   `FORTRAN JSONDEMO`, `LINK JSONDEMO`, `RUN JSONDEMO`. Then damage
+   your copy of SAMPLE.JSON with EDT and run again:
+   - the comma removed after `"updated": "1985-06-01"`: `SAMPLE.JSON is
+     not JSON at line 4, column 3`, which is the next member's key, the
+     first character that cannot follow, then `%JSON-E-SYNTAX, text is
+     not valid JSON`;
+   - the member "site" renamed: `%JSON-W-NOMEMBER, object has no member
+     with that key`;
+   - `"year": 1977` made `"year": "1977"`: the report's first two
+     lines, then `%JSON-E-WRONGTYPE, JSON item is not of the requested
+     type`;
+   - the file deleted: `%RMS-E-FNF, file not found`.
+4. **A JSON file of your own from the host.** `COPY "~/some.json"
+   CONFIG.JSON` (DIRECTORY/FULL shows `Stream_LF`), then the program
+   WALK.F90 or WALKP.PLI from section 6 or 7 of `docs/JSON-LIBRARY.md`,
+   pasted into a file with EDT or copied from the host. It prints every
+   value of the file, indented. A large file (megabytes, one long line)
+   is worth a try for the time it takes.
+5. **The library rebuilt.** `@SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]BUILDJSONRTL
+   INSTALL` prints `JSONRTL.EXE built`, and `DIRECTORY
+   SYS$SHARE:JSONRTL.EXE` shows versions 2 and 1. Run a sample again,
+   then `DELETE SYS$SHARE:JSONRTL.EXE;2`.
+6. **The reading.** `docs/JSON-LIBRARY.md` from the top, and the
+   comments of JSONDEMO.MAR, JSONDEMO.F90, and JSONDEMO.PLI: is the
+   level right, is anything missing that you looked for, and does the
+   interface read well in each language (the PL/I rule for strings in
+   section 7 is the one that needed the most explaining)? The sources
+   of the library (JSON_PARSE.MAR first) are meant to be read too.
+7. **Optional, at the simh VAX.** The library uses only VMS's routines
+   (the LIB$ zone routines, `LIB$ANALYZE_SDESC`, `LIB$SCOPY_R_DX`,
+   `OTS$CVT_T_D`, RMS), so its sources should build on VMS 7.1 with
+   real MACRO and LINK. This is untried. Copy JSONMAC.MAR, the five
+   JSON_*.MAR, JSONRTL.OPT, BUILDJSONRTL.COM, JSONDEMO.MAR, and
+   SAMPLE.JSON there and run `@BUILDJSONRTL`. For the sample, make the
+   macro library again (`LIBRARY/CREATE/MACRO JSONMAC JSONMAC`, which
+   the procedure deletes), `MACRO JSONDEMO+JSONMAC/LIBRARY`, `DEFINE
+   JSONRTL` as the image's full name, and `LINK JSONDEMO,SYS$INPUT/OPTIONS`
+   with the line `JSONRTL/SHARE`. Whatever real MACRO or LINK refuses
+   is a finding for the sources. One rule is unconfirmed there:
+   `JSON$PARSE_FILE` opens with `FAB$M_BRO`, which VMS may refuse for
+   a terminal or a mailbox as SYS$INPUT.
+
 ## Where things stand
 
-Subtasks 1 to 9 are done. The next is subtask 10, the close-out.
+All ten subtasks are done (2026-12-30), and the author's hands-on check
+passed the same day, at govax and at the simh VAX: the phase is
+finished.
+
+Follow-ups, none of them started:
+
+- **A HELP topic** for the routines (Question 8), if the author wants
+  one. README.TXT is what a user at the DCL prompt has now.
+- **`FAB$M_BRO` for a terminal or a mailbox** as SYS$INPUT on VMS is
+  unconfirmed still, unless the author's run at the simh VAX read one:
+  the report did not say. The build on VMS itself is done (step 7 of
+  the check).
+- **Host files.** `JSON$PARSE_FILE` reads volume files only, as any VAX
+  program's RMS does. Reading a host file would need HFSRTL, which
+  would tie the library to govax.
+- **Whole numbers beyond 32 bits** are real items, read as D_floating
+  or as their text. A routine that returns a quadword would be an
+  addition at the end of the vector.
+- **Writing JSON** was not asked for. The library only reads.
+- **RELEASE.md** names the library when the next release's notes are
+  written.

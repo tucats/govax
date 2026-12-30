@@ -339,6 +339,13 @@ func TestMS203VMSReels(t *testing.T) {
 		if !strings.Contains(out, "Number of difference records found: 0") {
 			t.Errorf("%s restored from VMS's MV1 and MV2:\n%s", name, out)
 		}
+
+		// Each of these files is about 1,380 blocks, and the test's
+		// system volume, an RD51, has some 5,400 free: the two restored
+		// and both of the wanted at once no longer fit beside the
+		// system's files, so each wanted file goes once it has been
+		// compared.
+		run("DELETE SYS$SYSDEVICE:[MS203M]WANT_" + name + ";*")
 	}
 }
 

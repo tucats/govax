@@ -262,7 +262,7 @@ questions, and a progress log extended as that phase is worked.
 | 210 | [PHASE-210 - DCL in supervisor mode](PHASE-210%20-%20DCL%20in%20supervisor%20mode.md) | A process's command interpreter out of reach of the image that it runs, by VMS's means: the CLI stub in supervisor mode on a supervisor stack in P1 (VMS 7.1's 32 pages that end at `7FFED800`, `URSW`, owned by supervisor mode), an image in user mode on a user stack created at activation and deleted at rundown, `$EXIT` searching inward to DCL's termination handler, a supervisor-mode Ctrl/Y AST, CHMS for LIB$PAUSE, process 1 of single-user govax on the same footing; Phase 209's repairs of the stack, the CLI's frames, and the PSL removed; F1 (an image could execute the CLI's own shim) fixed; held to the probe `testdata/mode210` by multitest's `TestMode210Oracle`; SECURITY.md's Survey 8; the debugger's CALL, and SPAWN at the Ctrl/Y level, returning to process 1's stopped image, CALL held to VMS's log `testdata/dbgcmd`'s `call.dlg` — proposed, reviewed, and accepted 2026-12-28 on the branch `phase-210-plan`, subtasks 1 to 12 done the same day, with the author's hands-on check |
 | 211 | [PHASE-211 - deviations round](PHASE-211%20-%20deviations%20round.md) | DEVIATIONS.md made truer: the entries that later phases overtook marked or moved (five entries to DEVIATIONS-RESOLVED.md); eight small fixes where VMS's answer was already on record (an exception's new PSL, DCL's OPEN of a mailbox, a utility's `/OUTPUT` to a printer, `COPY SYS$INPUT` in a procedure, a login's working set, a second volume with a mounted label, the NULs before a prompt), the lexical functions read against the DCL Dictionary; eleven probes at the simh VAX in three sittings (`testdata/mar211`, `svc211`, `dcl211`, `dcl211b`, `fil211`, `fil211b`, `fil211c`, `tty211`, `prt211`, `prt211b`, `pwd211`), each with an oracle and govax fixed where it differed: MACRO's encodings, the services, DISALLOW's `%DCL-W-CONFLICT`, the terminal's bytes, SET PASSWORD's checks, the separation pages, a directory's blocks (ods2 v0.1.48); DEVIATIONS.md restructured by subject, "Open items" first; six candidate phases found — planned 2026-12-28, done 2026-12-29 |
 | 212 | [PHASE-212 - process quotas](PHASE-212%20-%20process%20quotas.md) | Process quotas charged: every quota reviewed; ASTLM, TQELM, BIOLM, DIOLM, BYTLM, and FILLM charged where a service or RMS uses the resource, returned, and refused with VMS's status, the counts derived from what is outstanding; `$QIO`'s resource wait; CPULM for every process, JTQUOTA on a job's table; `$GETJPI`'s BIOCNT, DIOCNT, BYTCNT, FILCNT, and TQCNT, F$GETJPI, and SHOW PROCESS/QUOTAS showing what is left; a probe of VMS 7.1 (`testdata/quo212`), run by the author, with its oracle; what DCL holds, from the captures; the differences from VMS in VAX-VMS-INTERNALS.md's section 7.23 and DEVIATIONS.md — planned and done 2026-12-29, with the author's hands-on check (2026-12-30) |
-| 213 | [PHASE-213 - JSON library](PHASE-213%20-%20JSON%20library.md) | JSONRTL, a JSON library in MACRO-32: `SYS$SHARE:JSONRTL.EXE`, VAX code with no Go shim, its `JSON$` routines parsing a text (`JSON$PARSE`) and reading the parsed items one at a time (`JSON$TYPE`, `JSON$INTEGER`, `JSON$STRING`, `JSON$BOOLEAN`, `JSON$ELEMENT`, `JSON$MEMBER`, and the plan's additions), callable from FORTRAN, PL/I, and MACRO-32 with `$JSONDEF`; syntax checked by RFC 8259 and nothing else; the sources, a build procedure, and a sample program in each language in `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`; `docs/JSON-LIBRARY.md`; held to Go's `encoding/json` as an independent model — planned 2026-12-30, awaiting the author's review |
+| 213 | [PHASE-213 - JSON library](PHASE-213%20-%20JSON%20library.md) | JSONRTL, a JSON library in MACRO-32: `SYS$SHARE:JSONRTL.EXE`, VAX code with no Go shim, its `JSON$` routines parsing a text (`JSON$PARSE`) and reading the parsed items one at a time (`JSON$TYPE`, `JSON$INTEGER`, `JSON$STRING`, `JSON$BOOLEAN`, `JSON$ELEMENT`, `JSON$MEMBER`, and the plan's additions), callable from FORTRAN, PL/I, and MACRO-32 with `$JSONDEF`; syntax checked by RFC 8259 and nothing else; the sources, a build procedure, and a sample program in each language in `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`; `docs/JSON-LIBRARY.md`; held to Go's `encoding/json` as an independent model — planned and done 2026-12-30, with the author's hands-on check, the simh VAX included |
 
 Phase 13 was split out of Phase 10 once that phase's own investigation found that
 `console_run.c`'s `RUN` command (real `.exe` image activation: ICB/ISD/IHD/IHI struct
@@ -3981,6 +3981,58 @@ Its doc, [PHASE-212 - process quotas](PHASE-212%20-%20process%20quotas.md),
 has the survey of every quota, the decisions, the log, the checklist
 of the author's hands-on check, which passed 2026-12-30, and, in "Where
 things stand", what is open.
+
+## The JSON library (Phase 213, 2026-12-30)
+
+The author asked for a JSON parse library for VMS, written in MACRO-32
+and callable from PL/I, FORTRAN, and MACRO-32, with a guide and a
+sample program in each language. Phase 213 is JSONRTL:
+`SYS$SHARE:JSONRTL.EXE`, VAX code with no Go behind it, whose twelve
+`JSON$` routines parse a text and return the parsed values one at a
+time. It checks that a text is JSON by RFC 8259 and nothing else.
+
+- **The interface**, refined from the request with the author's
+  answers to nine questions: `JSON$PARSE`, `JSON$TYPE`, `JSON$INTEGER`,
+  `JSON$STRING`, `JSON$BOOLEAN`, `JSON$ELEMENT`, and `JSON$MEMBER` as
+  asked, and `JSON$FREE`, `JSON$COUNT`, `JSON$KEY`, `JSON$REAL`, and
+  `JSON$PARSE_FILE` added. Every routine returns a condition value and
+  never signals. Outputs are longwords, indexes start at 1, an optional
+  argument is left out by a shorter list or a 0, and types 6 (null) and
+  7 (real) join the request's five. The JSON facility has six
+  conditions of its own, with messages.
+- **The library** (`internal/jsonrtl/src`, six modules): a parser with
+  no recursion, the open arrays and objects chained through the items;
+  a VM zone for each document, fitted to the text, which `JSON$FREE`
+  deletes; an item a block whose first longword proves it, so a wrong
+  handle is `JSON$_INVITEM` and never an access violation; numbers kept
+  as their text; `\uXXXX` as UTF-8; the last of two members with one
+  key. `JSON$PARSE_FILE` reads a file of any length with RMS, a stream
+  by blocks and other formats by records, and reports a syntax error by
+  line and column.
+- **The three languages.** `$JSONDEF` in the system macro library,
+  FORSYSDEF (the constants and each routine an `INTEGER*4` function),
+  and PLIGSYSDEF (the constants, and a module for each routine, a
+  string result `CHARACTER(*) VARYING`).
+- **The tests** hold the library to a model in Go over `encoding/json`
+  that shares no code with it: a corpus of 252 texts written from the
+  RFC (`testdata/json213`), `TestJSONRandom213` (random texts, valid
+  and damaged; 60,000 ran clean), and hard cases worked by hand (bad
+  handles, memory that ends where it started, exhausted memory, texts
+  of 65,535 bytes, nesting 30,000 deep).
+- **What ships.** `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`: the sources,
+  BUILDJSONRTL.COM, which builds an image with the committed image's
+  sections, README.TXT, and JSONDEMO in MACRO-32, Fortran, and PL/I,
+  three programs that print one report of SAMPLE.JSON.
+- **The guide**, `docs/JSON-LIBRARY.md`. Its programs are run from its
+  own text by `TestGuideExamples`.
+
+One defect of govax's was found and fixed: MACRO's look-ahead for an
+index took the bracket of `#^A/[/` for one.
+
+Its doc, [PHASE-213 - JSON library](PHASE-213%20-%20JSON%20library.md),
+has the survey, the decisions, the log, the checklist of the author's
+hands-on check, which passed 2026-12-30 with the sources built and run
+on the simh VAX, and, in "Where things stand", what is open.
 
 ## Candidate phases
 

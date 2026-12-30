@@ -7,8 +7,9 @@ $!  SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]. Each reads SAMPLE.JSON with
 $!  JSON$PARSE_FILE and prints the same report.
 $!
 $!  The object file and the image, JSONDEMO.OBJ and JSONDEMO.EXE, are made
-$!  in your default directory, one language after another, and deleted at
-$!  the end. Each program asks for the file SAMPLE; the logical name
+$!  in your default directory, one language after another, and each is
+$!  deleted after its run. Only the version that the procedure made is
+$!  deleted, so a JSONDEMO of your own in the directory is left alone. Each program asks for the file SAMPLE; the logical name
 $!  SAMPLE, defined here for each run, is the sample file in the
 $!  procedure's directory.
 $!
@@ -41,5 +42,5 @@ $ 'p2' 'here'jsondemo.'p3'
 $ link jsondemo
 $ define/user_mode sample 'here'sample.json
 $ run jsondemo
-$ delete jsondemo.obj;*,jsondemo.exe;*
+$ delete jsondemo.obj;0,jsondemo.exe;0
 $ endsubroutine

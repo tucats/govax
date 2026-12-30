@@ -179,11 +179,14 @@ func TestSamples(t *testing.T) {
 
 // TestSampleProcedure runs JSONDEMO.COM: the three programs, one after
 // another, each printing the report, with nothing left in the default
-// directory.
+// directory but what was there: the procedure deletes the versions that
+// it made, and a JSONDEMO.OBJ and JSONDEMO.EXE of the user's own stay.
 func TestSampleProcedure(t *testing.T) {
 	t.Parallel()
 
 	s := newSystem(t)
+	s.WriteText("[TEST]JSONDEMO.OBJ", "mine")
+	s.WriteText("[TEST]JSONDEMO.EXE", "mine")
 
 	var want []string
 
@@ -195,7 +198,14 @@ func TestSampleProcedure(t *testing.T) {
 	got := strings.Split(strings.TrimSuffix(s.Run("@"+examples+"JSONDEMO"), "\n"), "\n")
 	compareLines(t, got, want)
 
-	if exists(s, "SYS$SYSDEVICE:[TEST]*.*;*") {
-		t.Errorf("JSONDEMO.COM left files behind:\n%s", s.Run("DIRECTORY"))
+	if got := s.Run("DIRECTORY/NOHEADING/NOTRAILING [TEST]*.*;*"); strings.Count(got, "\n") != 2 ||
+		!strings.Contains(got, "JSONDEMO.EXE;1") || !strings.Contains(got, "JSONDEMO.OBJ;1") {
+		t.Errorf("the default directory after JSONDEMO.COM:\n%s", got)
+	}
+
+	for _, file := range []string{"JSONDEMO.OBJ", "JSONDEMO.EXE"} {
+		if got := s.Run("TYPE " + file); got != "mine\n" {
+			t.Errorf("TYPE %s after JSONDEMO.COM:\n%s", file, got)
+		}
 	}
 }
