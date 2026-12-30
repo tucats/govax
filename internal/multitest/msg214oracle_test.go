@@ -38,7 +38,6 @@ func TestMsg214Oracle(t *testing.T) {
 // msg214Differences are the cases whose output differs from VMS's, with
 // the reason for each. A case that comes to match fails the test.
 var msg214Differences = map[string]string{
-	"L04": "message pointers are subtask 11: MAPTR's messages are in the file that its pointer names",
 	"V01": "the case is ANALYZE/IMAGE of VMS's own FORRTL.EXE, which govax doesn't have",
 }
 

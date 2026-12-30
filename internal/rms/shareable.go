@@ -251,6 +251,23 @@ func (s *Session) FindImageFile(name, defaultSpec string) (FileLocation, string,
 	return loc, shown, err
 }
 
+// MessageFileDefault is the default file specification of the file that a
+// message pointer in an image names: the file is in SYS$MESSAGE, with the
+// type .EXE, in whatever fields the pointer leaves out. VMS 7.1 found a
+// pointer's MSG214PF as SYS$MESSAGE:MSG214PF.EXE (testdata/msg214b, T03).
+// SET MESSAGE's file has another default, the process's own directory.
+const MessageFileDefault = "SYS$MESSAGE:.EXE"
+
+// FindMessageFile finds the file that a message pointer names: RMS's
+// parse of name with the default MessageFileDefault, the highest version,
+// on the mounted volumes. A name that RMS can't parse, a wildcard, and a
+// host path find nothing, and the error is a *NotFoundError.
+func (s *Session) FindMessageFile(name string) (FileLocation, error) {
+	loc, _, _, err := s.findFile(name, MessageFileDefault)
+
+	return loc, err
+}
+
 // SystemImageDefault is MCR's default file specification: the image MCR
 // names is in SYS$SYSTEM, with the type .EXE, in whatever fields the name
 // leaves out. "MCR FOO" runs SYS$SYSTEM:FOO.EXE; "MCR DUA1:[TOM]FOO" runs

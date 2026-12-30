@@ -141,6 +141,13 @@
    device or directory names a file in SYS$MESSAGE, and the default
    file type is EXE.
 
+   The system reads the file the first time that the program displays
+   a message that the image's own message sections do not have.  A
+   file that cannot be found or read is not an error: the message is
+   then unknown, and the program can find the file the next time that
+   it runs.  The file is read with your own access to it, never with
+   the privileges of an installed image.
+
    /FILE_NAME cannot be used with /TEXT.
 
 /HOST

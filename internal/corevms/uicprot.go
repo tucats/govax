@@ -58,6 +58,24 @@ func (env *Environment) Credentials() security.Credentials {
 	return creds
 }
 
+// OwnCredentials are Credentials without the privileges that only the
+// running image gave the process: an image installed with privileges
+// runs with its own privileges added to the process's (StartImage), and
+// these are the process's credentials as they are without that image.
+//
+// They are for a file that the system opens on the image's behalf but
+// that the user chose, so that an installed image's privileges never
+// open a file that the user could not open: the file of a message
+// pointer (imagemessages.go).
+func (env *Environment) OwnCredentials() security.Credentials {
+	creds := env.Credentials()
+
+	p := env.Process
+	creds.Privileges &^= p.ImagePrivileges &^ p.ProcessPrivileges
+
+	return creds
+}
+
 // uicAccess reports whether env's process may have every access in want
 // (accessRead, accessWrite, ...) to the object called name, owned by
 // owner (a UIC) with protection mask mask.

@@ -194,6 +194,14 @@ type Environment struct {
 	// when the image's rundown finishes.
 	imageMessages []section.Entry
 
+	// messagePointer reads the message file that a pointer among
+	// imageMessages names, and pointerFiles are the files read so far,
+	// by the pointer's file specification (imagemessages.go, "Message
+	// pointers"). A file that could not be read is there too, with no
+	// entries. pointerFiles go whenever imageMessages are replaced.
+	messagePointer MessagePointerReader
+	pointerFiles   map[string][]section.Entry
+
 	// imageMessagesEnded says that imageMessages are an ended image's,
 	// kept between EndImageRundown and FinishImageRundown for the
 	// report of the image's final status.

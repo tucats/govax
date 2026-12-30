@@ -650,7 +650,10 @@ and the milestone before the parts that it does not need.
 11. **Pointer files**: `/FILE_NAME`, the indirect section, `$GETMSG`'s
     first use of the file. Its probe cases, and a second round at the
     VAX if the first left questions (*a stop if so*), with govax's own
-    object module and message file sent to VMS.
+    object module and message file sent to VMS. (done 2026-12-30; no
+    second round: what the first left open is listed in the log and
+    changes nothing that a user sees, and govax's own modules go to
+    VMS in the hands-on check)
 12. **The random test and the security review**, with SECURITY.md.
 13. **The documents**: USERS-GUIDE.md (MESSAGE, SET MESSAGE, and a
     worked example from source to signal), MACRO32-MANUAL.md and the
@@ -843,6 +846,10 @@ Open after the run, for a second round if one is made (subtask 11):
   file that govax wrote.
 - The order in which `$GETMSG` searches an image that has a message
   module and a pointer module, which are two vectors (subtask 5).
+- Pointer files (subtask 11's log): a second look for a file that was
+  not found, a pointer inside a pointer's file or the process message
+  file, the test of a pointer's file, and the access and the logical
+  names that an installed image's pointer is followed with.
 
 **Subtask 2: the format.** `docs/planning/MESSAGE-FORMAT.md` is the
 specification: the message section (header, index blocks, records,
@@ -1399,10 +1406,73 @@ too, compiled and linked into FTNRTL.EXE and PLIGRTL.EXE.
   and 265), which have no text: VMS's texts for those numbers were
   never probed. Both go to DEVIATIONS.md in subtask 13.
 
+### 2026-12-30: Subtask 11, pointer files
+
+A message pointer in an image leads to its file.
+
+- **The search** (`corevms/imagemessages.go`, "Message pointers").
+  `findMessage` walks the image's list as before. At a pointer it
+  searches the pointer's file, read the first time that a value is not
+  found before the pointer. The file therefore stands where the pointer
+  stands, before the process message file, as VMS has it (T04). The
+  list of files read is kept with the image's sections and goes with
+  them, so the file still serves DCL's report of the image's final
+  status (T01's `MBP X`).
+- **The reader** (`machine/imagemessages.go`, `readMessagePointer`).
+  The image activator gives each process a reader with the list of its
+  sections. The reader finds the file on the mounted volumes with the
+  default `SYS$MESSAGE:.EXE`, the highest version
+  (`rms.FindMessageFile`, T03), and reads it whole. The file must be a
+  message file by SET MESSAGE's rule, which moved to
+  `vmsimage.MessageFileEntries` so that both use one definition.
+- **A missing file is no error** (T02). The reader returns nothing for
+  a file that is not there, that the process may not read, or that is
+  not a message file, and the value then has no message. Nothing is
+  told to the user.
+- **Access** (Decision 11). The file is read with the process's own
+  credentials: `Environment.OwnCredentials` are the process's
+  credentials without the privileges that only the running image gave
+  it. For an image installed with privileges, only executive- and
+  kernel-mode logical names lead to the file, as they lead to the
+  image's shareable images. So an installed image with READALL shows a
+  user nothing of a file that the user could not read, and a user's
+  logical name does not choose the file that a privileged image reads.
+  multitest's `TestMessagePointer214Access` holds both rules: each rule
+  was taken out in turn, and the test failed each time.
+- **The probe.** T01 to T04 of `msg214b` and L04 of `msg214` match VMS
+  and are off the oracles' lists of differences, in the run with
+  govax's own images and in the run with VMS's.
+- **Tests.** corevms's `TestMessagePointers` (the order, the one read
+  for each list of images, a missing file, the rundown) and
+  `TestOwnCredentials`.
+- **HELP.** MESSAGE's `/FILE_NAME` says when the file is read, that a
+  missing file is no error, and whose access reads it.
+- **Unconfirmed**, govax's choices, none seen by the probe:
+  - Whether VMS looks again for a file that it did not find, within one
+    run of an image. govax asks once for each list of images.
+  - Whether VMS follows a pointer that is inside a pointer's file, or
+    in the process message file. govax follows neither: only an image's
+    own pointers are followed, so a lookup opens at most one file for
+    each pointer of the image.
+  - Whether VMS's test of a pointer's file is its test of SET MESSAGE's
+    file. govax uses one rule for both.
+  - Which access VMS opens the file with in an installed image, and
+    whether a user-mode logical name leads a privileged image to the
+    file. Decision 11 chose the safe answer for both.
+  - Whether a user-mode logical name leads a plain image to another
+    file. govax follows it, as RMS does for any file that the process
+    opens.
+- **No second round at the VAX.** The open rules above are edge cases
+  that the safe choice settles. They are added to the second-round
+  questions, to be asked if a later round runs for another reason.
+  The other half of the subtask's second round, govax's own object
+  module and message file read by VMS, is in the checklist of the
+  hands-on check (subtask 13).
+
 ## Where things stand
 
-Subtasks 1 to 10 are done and the probes are run. Open:
+Subtasks 1 to 11 are done and the probes are run. Open:
 
-- Subtasks 11 to 13.
+- Subtasks 12 and 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

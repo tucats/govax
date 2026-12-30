@@ -155,8 +155,6 @@ func msg214bVMSImages(t *testing.T) string {
 // the reason for each. A case that comes to match fails the test.
 var msg214bDifferences = map[string]string{
 	"R01": msg214bPLIText, "R02": msg214bFORRTL, "R03": msg214bVMSFiles,
-
-	"T01": msg214bPointers, "T02": msg214bPointers, "T03": msg214bPointers, "T04": msg214bPointers,
 }
 
 // The reasons of msg214bDifferences.
@@ -177,9 +175,6 @@ const (
 
 	// SHRIMGMSG.EXE and PLIMSG.EXE are VMS's own message files.
 	msg214bVMSFiles = "SYS$MESSAGE has no SHRIMGMSG or PLIMSG at govax: they are VMS's files"
-
-	// Still to do.
-	msg214bPointers = "message pointers are subtask 11"
 )
 
 // The two things in a case's output that belong to the system that ran

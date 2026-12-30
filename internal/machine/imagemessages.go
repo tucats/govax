@@ -1,6 +1,10 @@
 package machine
 
-import "github.com/tucats/govax/internal/message/section"
+import (
+	"github.com/tucats/govax/internal/lnm"
+	"github.com/tucats/govax/internal/message/section"
+	"github.com/tucats/govax/internal/vmsimage"
+)
 
 // An image's messages (docs/planning/PHASE-214 - message utility.md,
 // Decision 8). The image activator reads an image's message sections
@@ -27,4 +31,59 @@ func (p *ImageProcess) noteMessages() {
 	}
 
 	env.SetImageMessages(entries)
+	env.SetMessagePointerReader(p.readMessagePointer)
+}
+
+// readMessagePointer reads the message file that a message pointer in
+// one of p's images names, file, and returns its message vector, or nil
+// (corevms.MessagePointerReader). The message services call it the first
+// time that a message is not found before the pointer.
+//
+// The file is found on the mounted volumes, with the default
+// SYS$MESSAGE:.EXE (rms.FindMessageFile), and it must be a message file
+// by SET MESSAGE's rule (vmsimage.MessageFileEntries).
+//
+// It is read with the process's own access, never with the privileges
+// of an installed image
+// (docs/planning/PHASE-214 - message utility.md, Decision 11): the
+// pointer's text is the image's, but logical names that the user defines
+// may lead it to any file, and what the file holds is then shown to the
+// user. So the credentials are the process's without the image's
+// privileges (OwnCredentials), and for an image installed with
+// privileges only executive- and kernel-mode logical names lead to the
+// file, as they do to its shareable images (findShareable). Both rules
+// are govax's own, unconfirmed.
+func (p *ImageProcess) readMessagePointer(file string) []section.Entry {
+	session := p.session()
+	if session == nil {
+		return nil
+	}
+
+	if p.privilegedMain() {
+		session = session.InnerModes(lnm.Executive)
+	}
+
+	if env := p.process(); env != nil {
+		// A copy of the session, so that the process's own is as it was.
+		view := *session
+		view.Credentials = env.OwnCredentials
+		session = &view
+	}
+
+	loc, err := session.FindMessageFile(file)
+	if err != nil {
+		return nil
+	}
+
+	data, _, err := session.ReadRawFile(loc)
+	if err != nil {
+		return nil
+	}
+
+	entries, ok := vmsimage.MessageFileEntries(data)
+	if !ok {
+		return nil
+	}
+
+	return entries
 }
