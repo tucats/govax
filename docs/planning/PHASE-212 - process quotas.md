@@ -4,9 +4,9 @@
 candidate phase "Process quotas charged" (found by Phase 211). The
 author answered the plan's questions the same day ("The author's
 answers" below): run from subtask to subtask, stop at the probe's run
-and the hands-on check. All eleven subtasks were done 2026-12-29; what
-is left is the author's hands-on check ("The author's hands-on check"
-below).
+and the hands-on check. All eleven subtasks were done 2026-12-29, and
+the author's hands-on check passed 2026-12-30 ("The author's hands-on
+check" below), which finished the phase.
 
 ## Goal
 
@@ -341,8 +341,8 @@ extended.
     holds govax to the capture, its known differences listed and
     checked for stale entries (Phase 211's `probe211` pattern); sizes
     and standing charges set from it.
-11. **Close-out.** (done 2026-12-29, but for the author's hands-on
-    check) `docs/VAX-VMS-INTERNALS.md`: a section "Process
+11. **Close-out.** (done 2026-12-29; the author's hands-on check
+    passed 2026-12-30) `docs/VAX-VMS-INTERNALS.md`: a section "Process
     quotas" in chapter 7 (each quota, where it is charged, the derived
     counts, the wait) with a table "Where govax differs from VMS";
     6.7 and 8's mailbox text pointing to it. DEVIATIONS.md: the open
@@ -857,7 +857,18 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     the cause isn't known, and a waiting SPAWN's 256 doesn't fit the
     same rule. In DEVIATIONS.md's entry.
 
+### 2026-12-30
+
+- **The author's hands-on check passed**, all eight steps of the
+  checklist below (the quiet process, a file, the job table, a
+  subprocess's WAIT, the probe program by hand, the resource wait, the
+  CPU limit in a multiuser login, and everyday work). Nothing to fix;
+  the phase is finished.
+
 ## The author's hands-on check
+
+**Result (2026-12-30):** the author ran all eight steps, and all eight
+passed.
 
 What the tests can't show is how it feels at a terminal. Each step has
 the answer that a scratch govax gave 2026-12-29 (SYSTEM's account, a
@@ -908,8 +919,9 @@ new profile; an account's numbers differ by its limits).
 
 ## Where things stand
 
-All eleven subtasks are done (2026-12-29), and the probe was run at
-VMS. Waiting: the author's hands-on check, above.
+All eleven subtasks are done (2026-12-29), the probe was run at VMS,
+and the author's hands-on check passed (2026-12-30): the phase is
+finished.
 
 Open after the phase, each in DEVIATIONS.md's Phase 212 entry:
 

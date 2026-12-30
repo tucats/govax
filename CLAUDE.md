@@ -416,8 +416,8 @@ check a quota and the registry `quotaCharges`, `corevms/quotacharge.go`;
 for every process, JTQUOTA; `$GETJPI`'s count items and SHOW
 PROCESS/QUOTAS showing what is left; held to the probe
 `testdata/quo212` by multitest's `TestQuo212Oracle`;
-`TestQuotaRandom212`) was planned and done 2026-12-29, but for the
-author's hands-on check; its doc is
+`TestQuotaRandom212`) was planned and done 2026-12-29, with the
+author's hands-on check (2026-12-30); its doc is
 `docs/planning/PHASE-212 - process quotas.md`, its "Where things
 stand" the follow-up list, and VAX-VMS-INTERNALS.md's section 7.23 has
 the design and the differences from VMS. A service that takes a
