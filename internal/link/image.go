@@ -75,6 +75,7 @@ const (
 	isdLASTCLU  = 1 << 7  // in the cluster at the highest address
 	isdBASED    = 1 << 9  // a shareable image's section, placed at link time
 	isdFIXUPVEC = 1 << 10 // the fixup section
+	isdVECTOR   = 1 << 17 // a section of VEC psects: privileged vectors or messages
 	isdPROTECT  = 1 << 18 // a protected cluster's (PROTECT=YES)
 
 	isdTypeUserStack  = 253 << 24

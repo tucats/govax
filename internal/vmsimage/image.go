@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+
+	"github.com/tucats/govax/internal/message/section"
 )
 
 // This file decodes a VAX/VMS image file, for ANALYZE/IMAGE
@@ -139,6 +141,7 @@ const (
 	ISDFlagGBL      = 1 << 0  // a global section
 	ISDFlagDZRO     = 1 << 2  // demand zero
 	ISDFlagFIXUPVEC = 1 << 10 // the image activator's fixup section
+	ISDFlagVECTOR   = 1 << 17 // a section of vectors: privileged entry points, or message sections
 
 	ISDVPNMask   = 0x7FFFFF
 	ISDP1VPN     = 1 << 21 // a VPN in P1 space
@@ -234,6 +237,10 @@ type Image struct {
 
 	// FileBlocks is the file's size in blocks.
 	FileBlocks int
+
+	// Messages are the image's message sections, a MessageVector for
+	// each image section that holds any.
+	Messages []MessageVector
 
 	// Problems are what couldn't be decoded, in the order found. The
 	// report shows each as an error, at the end of the part it's about.
@@ -384,6 +391,8 @@ func ReadImage(data []byte) (*Image, error) {
 	img.part = PartSections
 	img.sections(h, int(le.Uint16(h[IHDISDOffset:])))
 
+	img.messageVectors(data)
+
 	img.part = PartSymbols
 	img.globalSymbols(data)
 
@@ -391,6 +400,50 @@ func ReadImage(data []byte) (*Image, error) {
 	img.fixups(data)
 
 	return img, nil
+}
+
+// MessageVector is the message sections of one image section: what the
+// Message utility's object modules put in an image
+// (docs/planning/MESSAGE-FORMAT.md, section 4).
+type MessageVector struct {
+	// ISD is the index of the image section in Image.ISDs.
+	ISD int
+
+	// Entries are the sections that the vector lists, in its order,
+	// which is the order of the modules in the link. Each is a section
+	// of messages or a pointer to a message file.
+	Entries []section.Entry
+
+	// Err is what the reader refused, if anything. The entries that it
+	// could read are still in Entries.
+	Err error
+}
+
+// messageVectors reads the message sections of each image section that is
+// marked as a vector (ISD$V_VECTOR) and has blocks in the file. A vector
+// of another kind, such as a privileged shareable image's entry points, is
+// passed over.
+func (img *Image) messageVectors(data []byte) {
+	for i, d := range img.ISDs {
+		if d.Flags&ISDFlagVECTOR == 0 || d.Flags&(ISDFlagGBL|ISDFlagDZRO) != 0 || d.VBN == 0 {
+			continue
+		}
+
+		start := uint64(d.VBN-1) * BlockSize
+		if start >= uint64(len(data)) {
+			continue
+		}
+
+		// A file may end before the section's last page does.
+		end := min(start+uint64(d.Pages)*BlockSize, uint64(len(data)))
+
+		entries, err := section.Read(data[start:end])
+		if errors.Is(err, section.ErrNotMessages) {
+			continue
+		}
+
+		img.Messages = append(img.Messages, MessageVector{ISD: i, Entries: entries, Err: err})
+	}
 }
 
 // TypeExecutable is IHD$K_EXE, an executable image's type, and

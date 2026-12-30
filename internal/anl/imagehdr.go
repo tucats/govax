@@ -380,6 +380,7 @@ func (a *imageAnalyzer) section(n int, d vmsimage.ISD) {
 	if d.Size >= vmsimage.ISDPrivateLength {
 		a.line(fmt.Sprintf("\t\t\tbase VBN: %d", d.VBN))
 		a.checkBlocks(d)
+		a.messageFiles(n - 1)
 	}
 
 	if d.Flags&vmsimage.ISDFlagGBL != 0 && d.Size > vmsimage.ISDGlobalLength {
@@ -394,6 +395,29 @@ func (a *imageAnalyzer) section(n int, d vmsimage.ISD) {
 
 		if !ok {
 			a.fail("Match control %d is undefined.", d.Match())
+		}
+	}
+}
+
+// messageFiles adds a line for each message file that the image section
+// with the index given points to, as VMS 7.1's ANALYZE shows a module
+// compiled with MESSAGE/FILE_NAME (testdata/msg214's MAPTR.ANL):
+//
+//	indirect message section filename: PROBE_DIR:MAFILE
+//
+// A section that holds the messages themselves has no line. The probe has
+// one pointer in an image. That each of several has a line of its own is
+// unconfirmed.
+func (a *imageAnalyzer) messageFiles(isd int) {
+	for _, v := range a.img.Messages {
+		if v.ISD != isd {
+			continue
+		}
+
+		for _, e := range v.Entries {
+			if e.Pointer != nil {
+				a.line("\t\t\tindirect message section filename: " + e.Pointer.File)
+			}
 		}
 	}
 }

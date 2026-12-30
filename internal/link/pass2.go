@@ -462,6 +462,9 @@ func (x *machine) command(c obj.Command) error {
 
 		return x.storePICR()
 
+	case "STO_PIRR":
+		return x.storePIRR()
+
 	default:
 		if op, ok := binaryOps[name]; ok {
 			return x.binary(name, op)
@@ -701,6 +704,63 @@ func (x *machine) storePICR() error {
 	return nil
 }
 
+// relativeReference is the longword that STO_PIRR stores: item is the top
+// of the stack, from is the longword under it, and loc is the location
+// being stored into.
+func relativeReference(item, from value, loc uint32) (uint32, error) {
+	if item.img != "" {
+		return 0, fmt.Errorf("a relative reference to a shareable image's symbol")
+	}
+
+	if !item.rel {
+		return item.v, nil
+	}
+
+	if from.v == 0xFFFFFFFF && !from.rel {
+		from.v = loc
+	}
+
+	return item.v - from.v, nil
+}
+
+// storePIRR runs STO_PIRR, store position-independent reference relative
+// (the Linker manual, 7.4.2, command 42). The top of the stack is the
+// address of a data item, and the longword under it is what to measure
+// the address from: -1 stands for the location being stored into. The
+// command stores the distance between them in a longword, so that the
+// longword leads to the item wherever the image is mapped. The Message
+// utility's modules use it for the longword that leads from an image's
+// message vector to a module's message section.
+//
+// An absolute item is stored as it is, as STO_LW would store it.
+func (x *machine) storePIRR() error {
+	item, err := x.pop()
+	if err != nil {
+		return err
+	}
+
+	from, err := x.pop()
+	if err != nil {
+		return err
+	}
+
+	v, err := relativeReference(item, from, x.loc)
+	if err != nil {
+		return err
+	}
+
+	b := make([]byte, 4)
+	binary.LittleEndian.PutUint32(b, v)
+
+	if err := x.write(b); err != nil {
+		return err
+	}
+
+	x.loc += 4
+
+	return nil
+}
+
 // write stores data at address addr, which must be in an image section.
 func (l *linker) write(addr uint32, data []byte) error {
 	if len(data) == 0 {
@@ -871,9 +931,13 @@ func (l *linker) image() (*Image, error) {
 			for _, run := range s.runs(minPages, &budget) {
 				d := isd{pages: run.count, vpn: (s.base >> 9) + run.first, pfc: c.pfc, flags: flags | l.sectionType(s)}
 
-				// A VEC section is protected, whatever its cluster (testdata/link82's C29).
+				// A VEC section is protected, whatever its cluster
+				// (testdata/link82's C29), and marked as a vector
+				// (testdata/msg214's L01 and L03). The image
+				// activator reads a message section from the image
+				// section with that mark.
 				if s.key&keyVEC != 0 {
-					d.flags |= isdPROTECT
+					d.flags |= isdPROTECT | isdVECTOR
 				}
 
 				switch {

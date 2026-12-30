@@ -200,6 +200,10 @@ func (w *mapWriter) sharedSections(l *linker, c *cluster) []string {
 			flags |= isdFIXUPVEC
 		}
 
+		if sec.Protected {
+			flags |= isdPROTECT
+		}
+
 		prot := fmt.Sprintf("%-27s%-17s%-10s%9d%10d", mapProtection(flags, false),
 			fmt.Sprintf("%s_%03d", img.Name, i+1), matchName(img.Match), img.MajorID, img.MinorID)
 

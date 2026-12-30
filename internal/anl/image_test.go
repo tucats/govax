@@ -16,8 +16,9 @@ import (
 	"github.com/tucats/govax/internal/vmsimage"
 )
 
-// imageFixtureDirs hold real LINK's images with VMS 7.3's ANALYZE/IMAGE
-// output for each beside them (NAME.EXE and NAME.ANI).
+// imageFixtureDirs hold real LINK's images with VMS's ANALYZE/IMAGE
+// output for each beside them (NAME.EXE and NAME.ANI, or NAME.ANL in the
+// last directory, whose images hold message sections).
 var imageFixtureDirs = []string{
 	"../../testdata/mar/vax",
 	"../../testdata/link/vax",
@@ -25,7 +26,11 @@ var imageFixtureDirs = []string{
 	"../../testdata/mar/round/vax",
 	"../../testdata/mar/dst/vax",
 	"../../testdata/link68/vax",
+	messageFixtureDir,
 }
+
+// messageFixtureDir holds the images of Phase 214's probe.
+const messageFixtureDir = "../../testdata/msg214/vax"
 
 // imageFixture is one image and its real analysis.
 type imageFixture struct {
@@ -41,13 +46,20 @@ func imageFixtures(t *testing.T) []imageFixture {
 	var out []imageFixture
 
 	for _, dir := range imageFixtureDirs {
-		anis, err := filepath.Glob(filepath.Join(dir, "*.ani"))
+		// The other directories' NAME.ANL is the report on NAME.OBJ.
+		pattern := "*.ani"
+		if dir == messageFixtureDir {
+			pattern = "*.anl"
+		}
+
+		anis, err := filepath.Glob(filepath.Join(dir, pattern))
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		for _, ani := range anis {
-			data, err := os.ReadFile(strings.TrimSuffix(ani, ".ani") + ".exe")
+			// A report with no image beside it is of an object module.
+			data, err := os.ReadFile(strings.TrimSuffix(ani, filepath.Ext(ani)) + ".exe")
 			if err != nil {
 				continue
 			}

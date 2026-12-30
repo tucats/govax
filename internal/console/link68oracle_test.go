@@ -42,6 +42,10 @@ var link68Dir = filepath.Join("..", "..", "testdata", "link68")
 var link68TimeIdents = map[string]bool{
 	"shr1a": true, "shr1a-2": true, "shr3": true, "shr3p": true, "shr5": true, "shr6": true, "e1": true,
 	"main1a": true, "main3": true, "main3p": true, "main6": true,
+
+	// Phase 214's message files (TestLink214Oracle).
+	"mafile": true, "mafils": true, "mffile": true, "mlfile": true,
+	"bafile": true, "bbfile": true, "bofile": true,
 }
 
 // link68Difference is one expected difference in the log or a text

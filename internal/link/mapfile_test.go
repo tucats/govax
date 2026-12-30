@@ -188,12 +188,14 @@ func TestMapLongNames(t *testing.T) {
 	// !16AC!15AC... with a blank name, a long psect name is !31AC, and a
 	// contribution from a long-named module is !16AC!39AC and then !31AC
 	// with a blank name. An entry that isn't in the last column is
-	// followed by the blanks between columns, 44 of them here.
+	// followed by the blanks between columns, 44 of them here. The
+	// heading of the long names' columns is filled out to the map's
+	// width with blanks (testdata/tb70's maps).
 	for _, want := range []string{
 		"\nA_LONG_MODULE_NAME\n                0                       3 m0.obj",
 		"\nA_LONG_PSECT_NAME               00000200 00000202 00000003 (          3.) BYTE  0 NOPIC,USR,CON,REL,LCL,NOSHR,  EXE,  RD,NOWRT,NOVEC\n",
 		"\n                A_LONG_MODULE_NAME                     \n                                00000200 00000202 00000003 (          3.) BYTE  0\n",
-		"\nSymbol                          Value       Symbol                          Value       Symbol                          Value\n",
+		"\nSymbol                          Value       Symbol                          Value       Symbol                          Value       \n",
 		"\nA_LONG_SYMBOL_NAME              00000200-R  " + strings.Repeat(" ", 44) + "\n",
 	} {
 		if !strings.Contains(text, want) {

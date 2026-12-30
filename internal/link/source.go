@@ -92,6 +92,11 @@ type SharedSection struct {
 	Flags  uint32
 	// Fixups says it is the image's fixup section (ISD$V_FIXUPVEC).
 	Fixups bool
+	// Protected says it is a protected section (ISD$V_PROTECT), as a
+	// section of vectors or of messages is. The map of an image linked
+	// with the shareable image shows it "P-" (testdata/msg214b's
+	// MB2.MAP), though no descriptor of that image repeats the flag.
+	Protected bool
 }
 
 // size is the bytes from the image's start to the end of its last

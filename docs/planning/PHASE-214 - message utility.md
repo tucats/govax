@@ -629,7 +629,7 @@ and the milestone before the parts that it does not need.
    `govax message`, `HELP MESSAGE`. (done 2026-12-30)
 5. **LINK and ANALYZE**: vectored sections, a message file from
    `LINK/SHAREABLE`, ANALYZE/IMAGE and /OBJECT of both as VMS shows
-   them.
+   them. (done 2026-12-30)
 6. **The activator and the lookup**: the image's message list, the
    search order in one function, `outadr`'s user value, DCL at an
    image's end. VMS's images of the probe run at govax.
@@ -839,6 +839,8 @@ Open after the run, for a second round if one is made (subtask 11):
 - A module's name when two sources both have a title.
 - Whether VMS's LINK and `$GETMSG` take an object module and a message
   file that govax wrote.
+- The order in which `$GETMSG` searches an image that has a message
+  module and a pointer module, which are two vectors (subtask 5).
 
 **Subtask 2: the format.** `docs/planning/MESSAGE-FORMAT.md` is the
 specification: the message section (header, index blocks, records,
@@ -969,11 +971,73 @@ command are subtask 4's.
   a pointer module (the manual's example).
 - **For subtask 5:** LINK refuses the module today, since it does not
   know the `STO_PIRR` command that stores the longword of the vector.
+  *(Done in subtask 5.)*
+
+**Subtask 5: LINK and ANALYZE.**
+
+- **What LINK lacked** was small, since Phase 82 gave it sections of
+  VEC program sections for privileged shareable images:
+  - `TIR$C_STO_PIRR` (`pass2.go`'s `storePIRR` and
+    `relativeReference`), the command that stores each module's
+    longword of the message vector. The Linker manual gives the rule.
+    The top of the stack is a data item's address, and the longword
+    under it is where the reference is made from, with -1 for the
+    location that is stored into. The linker stores the distance
+    between them. An absolute item is stored as it is.
+  - `ISD$V_VECTOR` (bit 17) in the descriptor of a section of VEC
+    program sections, beside `ISD$V_PROTECT`, which it had.
+- **The images are VMS's.** Console's `TestLink214Oracle` builds what
+  both probes built: `testdata/msg214`'s cases A, F, and L, and
+  `testdata/msg214b`'s MSG214B.COM but for MBF, which takes VMS's
+  FORTRAN library. It runs MESSAGE, MACRO, LIBRARY, LINK, and ANALYZE
+  at govax, and it compares 71 files with VMS's:
+  - 18 object modules, record for record.
+  - 21 images, byte for byte but for the link time, the linker's name,
+    and an identification that comes from the link time. They are a
+    message file with and without symbols, the larger sources' files
+    (ML's 300 messages), a program with one message module, with two
+    in each order, with each kind of pointer, and with the symbols
+    alone, a message module alone as a program, the module from an
+    object library, a shareable image that holds a transfer vector and
+    a message module, and a program linked with that image.
+  - 15 full maps and 17 reports of ANALYZE/OBJECT and ANALYZE/IMAGE,
+    line for line with the times and the tools' names masked.
+  - L10's `%LINK-W-USRTFR` and its `$STATUS`, `%X10648268`.
+- **Two faults in the map**, both found by the second probe's maps:
+  - The heading of the symbol table's long columns is filled out to
+    132 columns with blanks. govax wrote it without them, and no
+    fixture had been compared (`testdata/tb70`'s maps have the blanks
+    too).
+  - A protected section of a shareable image is shown `P-` in the map
+    of an image that is linked with it (MB2.MAP's `MBSHR_002`), though
+    the image has no descriptor for the section.
+    `link.SharedSection.Protected` carries the flag.
+- **ANALYZE/IMAGE** shows one line more for a section that holds a
+  pointer: `indirect message section filename: PROBE_DIR:MAFILE`
+  (`anl`'s `messageFiles`). The probe has one pointer in an image.
+  That each of several has a line is unconfirmed. ANALYZE/OBJECT
+  needed no change.
+- **`vmsimage.Image.Messages`**: the reader follows each image section
+  that is marked as a vector to its message sections
+  (`messageVectors`, over `internal/message/section`, which stays a
+  leaf). A vector of another kind is passed over. Subtask 6's
+  activator reads the same field. The tests read VMS's own images.
+- **An image may have two vectors.** A pointer module's program
+  sections are writable (`MSGPTR$...`), so a program that is linked
+  with a pointer module and a message module has a read-only section
+  of messages and a writable section with the pointer, each with a
+  vector of its own (`link`'s `TestLinkMessageOrder`). The probe has
+  no such image, so the order in which `$GETMSG` searches the two is
+  a question for the second round.
+- **Tests:** `internal/link`'s `message_test.go` (a message file, the
+  order of two modules, a pointer, `STO_PIRR`'s cases),
+  `internal/vmsimage`'s `messages_test.go`, and `internal/anl`'s image
+  fixtures, which now include the probe's ten images with reports.
 
 ## Where things stand
 
-Subtasks 1 to 4 are done and the probes are run. Open:
+Subtasks 1 to 5 are done and the probes are run. Open:
 
-- Subtasks 5 to 13.
+- Subtasks 6 to 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

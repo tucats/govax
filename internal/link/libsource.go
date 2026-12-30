@@ -192,6 +192,8 @@ func readImageHeader(data []byte) (imageHeader, error) {
 				Pages:  uint32(le.Uint16(b[p+2:])),
 				Flags:  flags & sharedSectionFlags,
 				Fixups: flags&isdFIXUPVEC != 0,
+
+				Protected: flags&isdPROTECT != 0,
 			})
 		}
 

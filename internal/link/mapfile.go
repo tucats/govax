@@ -421,9 +421,11 @@ func (w *mapWriter) symbols(l *linker, full bool) {
 	for _, e := range list {
 		if len(e.name) > mapShortName {
 			nameWidth = mapLongName
+			// VMS's LINK fills these two lines out to the map's width
+			// with blanks (testdata/tb70's and msg214b's maps).
 			heading = []string{
-				"Symbol                          Value       Symbol                          Value       Symbol                          Value",
-				"------                          -----       ------                          -----       ------                          -----",
+				"Symbol                          Value       Symbol                          Value       Symbol                          Value       ",
+				"------                          -----       ------                          -----       ------                          -----       ",
 			}
 
 			break
