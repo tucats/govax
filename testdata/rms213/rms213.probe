@@ -1,0 +1,20 @@
+! rms213.probe: Phase 213's RMS probe (README.md). JSON$PARSE_FILE
+! opens a file for records or blocks and reads it one way or the other
+! by the record format that $OPEN stored. VMS 7.1 read a terminal and a
+! mailbox through it, and govax refused both. The probe asks VMS what
+! $OPEN stores in the FAB for a terminal, a mailbox, and the null
+! device, and what $GET and $READ do there. "govax probe" sends
+! RMS213.COM and the MACRO source to the probe's directory on the
+! exchange volume, runs rms213.script there, and brings back VMS's
+! LINK's image of RM213 and its map.
+!
+!     govax probe testdata/rms213
+PROBE rms213
+    SCRIPT "rms213.script"
+    SEND "rms213.com"
+    SEND "rm213.mar"
+    FETCH "RM213.EXE" AS "vax/rm213.exe" BINARY
+    FETCH "RM213.MAP" AS "vax/rm213.map"
+    CAPTURE "vax/rms213.capture"
+    ACCOUNT SYSTEM
+END PROBE

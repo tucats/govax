@@ -1,0 +1,293 @@
+	.TITLE	RM213	Phase 213's probe: RMS at a terminal and a mailbox opened for blocks
+	.IDENT	/V1.0/
+;
+; Phase 213's RMS probe (testdata/rms213/README.md). JSON$PARSE_FILE
+; opens a file for record or block access (FAB$M_GET and FAB$M_BRO) by a
+; FAB that is zero but for its name and access, looks at the record
+; format that $OPEN stored, and then reads by records ($GET) or by blocks
+; (RAB$M_BIO and $READ). The probe asks VMS what that sequence does at a
+; device that has no blocks. Run it as a foreign command:
+;
+;   RM case
+;
+; case is two characters. The first is the device:
+;
+;   T	TT:, the terminal
+;   I	SYS$INPUT, the terminal as a process-permanent file
+;   M	a mailbox, by its logical name. The program creates it and
+;	writes two messages and an end of file to it first
+;   N	NL:, the null device
+;
+; The second is how the file is read:
+;
+;   G	$CONNECT, then $GET three times
+;   B	$CONNECT with RAB$M_BIO, then $READ three times
+;
+; Each case writes these lines:
+;
+;   CASE xx
+;   MAILBOX status status status status	  (M only: $CREMBX, the writes)
+;   LOOK status stv RFM n RAT n ORG n MRS n FSZ n DEV x SDC x
+;	$OPEN by a FAB whose fields were set to values that no device has
+;	(RFM 1, RAT 1, ORG ^X10, MRS 77, FSZ 9, DEV and SDC all ones), to
+;	show which of them $OPEN stores. The file is closed again.
+;   OPEN status stv RFM n RAT n ORG n MRS n FSZ n DEV x SDC x
+;	$OPEN by a FAB with those fields zero, as the library's is
+;   CONNECT status stv
+;   READING
+;   GET status stv RSZ n <text>		  (READ for the B cases)
+;	three times, or until one fails. The text is the first 60 bytes,
+;	with a period for each byte that does not print.
+;   CLOSE status
+;
+; At the terminal the script types a line at each READING, and Ctrl/Z at
+; the third.
+;
+	$FABDEF
+	$RABDEF
+	$IODEF
+	$DSCDEF
+
+	.PSECT	RM_DATA,NOEXE,WRT,LONG
+;
+; The command and the case
+;
+CMDLEN:	.WORD	0
+CMDBUF:	.BLKB	80
+	.ALIGN	LONG
+CMDD:	.WORD	80
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS CMDBUF
+CASE:	.LONG	0			; the two characters
+;
+; The file's blocks, the buffer, and the mailbox
+;
+	.ALIGN	LONG
+FAB:	$FAB	DNM=<.JSON>
+	.ALIGN	LONG
+RAB:	$RAB	FAB=FAB,UBF=BUF,USZ=512
+BUF:	.BLKB	512
+CHAN:	.LONG	0
+S1:	.LONG	0			; the mailbox's four statuses
+S2:	.LONG	0
+S3:	.LONG	0
+S4:	.LONG	0
+COUNT:	.LONG	0			; reads still to do
+LENGTH:	.LONG	0			; how much of a record is shown
+;
+; A line of output
+;
+OUTLEN:	.LONG	0
+OUTBUF:	.BLKB	132
+	.ALIGN	LONG
+OUTD:	.WORD	132
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS OUTBUF
+LINED:	.WORD	0
+	.BYTE	DSC$K_DTYPE_T,DSC$K_CLASS_S
+	.ADDRESS OUTBUF
+
+	.PSECT	RM_TEXT,NOEXE,NOWRT,LONG
+N_TT:	.ASCIC	/TT:/
+N_IN:	.ASCIC	/SYS$INPUT/
+N_MBX:	.ASCIC	/RM213_MBX/
+N_NL:	.ASCIC	/NL:/
+MBXNAM:	.ASCID	/RM213_MBX/
+MSG1:	.ASCII	/FIRST MESSAGE/
+N_MSG1	= .-MSG1
+MSG2:	.ASCII	/SECOND MESSAGE/
+N_MSG2	= .-MSG2
+F_CASE:	.ASCID	/CASE !AD/
+F_USE:	.ASCID	/RM213: the case is T, I, M, or N and then G or B/
+F_MBX:	.ASCID	/MAILBOX !XL !XL !XL !XL/
+F_LOOK:	.ASCID	/LOOK !XL !XL RFM !UB RAT !UB ORG !UB MRS !UW FSZ !UB DEV !XL SDC !XL/
+F_OPEN:	.ASCID	/OPEN !XL !XL RFM !UB RAT !UB ORG !UB MRS !UW FSZ !UB DEV !XL SDC !XL/
+F_CONN:	.ASCID	/CONNECT !XL !XL/
+F_RDG:	.ASCID	/READING/
+F_GET:	.ASCID	/GET !XL !XL RSZ !UW <!AF>/
+F_READ:	.ASCID	/READ !XL !XL RSZ !UW <!AF>/
+F_CLOS:	.ASCID	/CLOSE !XL/
+
+	.PSECT	RM_CODE,EXE,NOWRT,LONG
+
+	.ENTRY	RM213,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	PUSHAW	CMDLEN			; the command's text
+	CLRL	-(SP)
+	PUSHAQ	CMDD
+	CALLS	#3,G^LIB$GET_FOREIGN
+	MOVAB	CMDBUF,R2		; R2 walks the text
+	MOVZWL	CMDLEN,R3		; R3 counts what is left
+10$:	TSTL	R3			; past the spaces
+	BEQL	20$
+	CMPB	(R2),#^A/ /
+	BNEQ	20$
+	INCL	R2
+	DECL	R3
+	BRB	10$
+20$:	CMPL	R3,#2
+	BGEQ	30$
+	BRW	USAGE
+30$:	MOVZWL	(R2),CASE
+	$FAO_S	CTRSTR=F_CASE,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=#2,P2=#CASE
+	BSBW	PUT
+	;
+	; The device: R6 = its name, a counted string. R7 is 1 for the
+	; mailbox.
+	;
+	CLRL	R7
+	MOVAB	N_TT,R6
+	CMPB	CASE,#^A/T/
+	BEQL	50$
+	MOVAB	N_IN,R6
+	CMPB	CASE,#^A/I/
+	BEQL	50$
+	MOVAB	N_NL,R6
+	CMPB	CASE,#^A/N/
+	BEQL	50$
+	MOVAB	N_MBX,R6
+	INCL	R7
+	CMPB	CASE,#^A/M/
+	BEQL	50$
+	BRW	USAGE
+	;
+	; How it is read: R8 is 1 for blocks.
+	;
+50$:	CLRL	R8
+	CMPB	CASE+1,#^A/G/
+	BEQL	60$
+	INCL	R8
+	CMPB	CASE+1,#^A/B/
+	BEQL	60$
+	BRW	USAGE
+60$:	BLBS	R7,70$
+	BRW	100$
+	;
+	; The mailbox: two messages and an end of file, none of them
+	; waiting for a reader.
+	;
+70$:	$CREMBX_S CHAN=CHAN,MAXMSG=#256,BUFQUO=#1024,LOGNAM=MBXNAM
+	MOVL	R0,S1
+	$QIOW_S	CHAN=CHAN,FUNC=#<IO$_WRITEVBLK!IO$M_NOW>,P1=MSG1,P2=#N_MSG1
+	MOVL	R0,S2
+	$QIOW_S	CHAN=CHAN,FUNC=#<IO$_WRITEVBLK!IO$M_NOW>,P1=MSG2,P2=#N_MSG2
+	MOVL	R0,S3
+	$QIOW_S	CHAN=CHAN,FUNC=#<IO$_WRITEOF!IO$M_NOW>
+	MOVL	R0,S4
+	$FAO_S	CTRSTR=F_MBX,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=S1,P2=S2,P3=S3,P4=S4
+	BSBW	PUT
+	;
+	; The look: a FAB whose output fields hold what no device has.
+	;
+100$:	MOVAB	FAB,R10			; R10 = the FAB, R11 = the RAB
+	MOVAB	RAB,R11
+	MOVAB	1(R6),FAB$L_FNA(R10)
+	MOVB	(R6),FAB$B_FNS(R10)
+	MOVB	#<FAB$M_GET!FAB$M_BRO>,FAB$B_FAC(R10)
+	MOVB	#FAB$M_SHRGET,FAB$B_SHR(R10)
+	MOVB	#1,FAB$B_RFM(R10)
+	MOVB	#1,FAB$B_RAT(R10)
+	MOVB	#^X10,FAB$B_ORG(R10)
+	MOVW	#77,FAB$W_MRS(R10)
+	MOVB	#9,FAB$B_FSZ(R10)
+	MNEGL	#1,FAB$L_DEV(R10)
+	MNEGL	#1,FAB$L_SDC(R10)
+	PUSHL	R10
+	CALLS	#1,G^SYS$OPEN
+	MOVL	R0,R9
+	MOVAQ	F_LOOK,R2
+	BSBW	FIELDS
+	BLBC	R9,110$
+	PUSHL	R10
+	CALLS	#1,G^SYS$CLOSE
+	;
+	; The open, as the library does it: those fields zero.
+	;
+110$:	CLRB	FAB$B_RFM(R10)
+	CLRB	FAB$B_RAT(R10)
+	CLRB	FAB$B_ORG(R10)
+	CLRW	FAB$W_MRS(R10)
+	CLRB	FAB$B_FSZ(R10)
+	CLRL	FAB$L_DEV(R10)
+	CLRL	FAB$L_SDC(R10)
+	CLRW	FAB$W_IFI(R10)
+	PUSHL	R10
+	CALLS	#1,G^SYS$OPEN
+	MOVL	R0,R9
+	MOVAQ	F_OPEN,R2
+	BSBW	FIELDS
+	BLBS	R9,120$
+	BRW	DONE
+120$:	BLBC	R8,130$
+	BISL2	#RAB$M_BIO,RAB$L_ROP(R11)
+130$:	PUSHL	R11
+	CALLS	#1,G^SYS$CONNECT
+	MOVL	R0,R9
+	$FAO_S	CTRSTR=F_CONN,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=R9,P2=RAB$L_STV(R11)
+	BSBW	PUT
+	BLBS	R9,140$
+	BRW	300$
+	;
+	; Three reads, or as many as succeed.
+	;
+140$:	MOVL	#3,COUNT
+200$:	$FAO_S	CTRSTR=F_RDG,OUTLEN=OUTLEN,OUTBUF=OUTD
+	BSBW	PUT
+	CLRW	RAB$W_RSZ(R11)
+	PUSHL	R11
+	BLBS	R8,210$
+	CALLS	#1,G^SYS$GET
+	MOVAQ	F_GET,R2
+	BRB	220$
+210$:	CALLS	#1,G^SYS$READ
+	MOVAQ	F_READ,R2
+220$:	MOVL	R0,R9
+	CLRL	LENGTH			; a record's bytes, if there is one
+	BLBC	R9,240$
+	MOVZWL	RAB$W_RSZ(R11),LENGTH
+	CMPL	LENGTH,#60
+	BLEQU	240$
+	MOVL	#60,LENGTH
+240$:	MOVZWL	RAB$W_RSZ(R11),R3
+	$FAO_S	CTRSTR=(R2),OUTLEN=OUTLEN,OUTBUF=OUTD,P1=R9,P2=RAB$L_STV(R11),-
+		P3=R3,P4=LENGTH,P5=#BUF
+	BSBW	PUT
+	BLBC	R9,300$
+	DECL	COUNT
+	BEQL	300$
+	BRW	200$
+300$:	PUSHL	R10
+	CALLS	#1,G^SYS$CLOSE
+	MOVL	R0,R9
+	$FAO_S	CTRSTR=F_CLOS,OUTLEN=OUTLEN,OUTBUF=OUTD,P1=R9
+	BSBW	PUT
+DONE:	MOVL	#1,R0
+	RET
+
+USAGE:	$FAO_S	CTRSTR=F_USE,OUTLEN=OUTLEN,OUTBUF=OUTD
+	BSBW	PUT
+	MOVL	#1,R0
+	RET
+
+;
+; FIELDS writes what $OPEN left in the FAB that R10 addresses: R2 is the
+; control string's descriptor and R9 the status.
+;
+FIELDS:	MOVZBL	FAB$B_RFM(R10),R3
+	MOVZBL	FAB$B_RAT(R10),R4
+	MOVZBL	FAB$B_ORG(R10),R5
+	MOVZWL	FAB$W_MRS(R10),R6
+	MOVZBL	FAB$B_FSZ(R10),R7
+	$FAO_S	CTRSTR=(R2),OUTLEN=OUTLEN,OUTBUF=OUTD,P1=R9,P2=FAB$L_STV(R10),-
+		P3=R3,P4=R4,P5=R5,P6=R6,P7=R7,P8=FAB$L_DEV(R10),P9=FAB$L_SDC(R10)
+	BSBW	PUT
+	RSB
+
+;
+; PUT writes the line that $FAO made.
+;
+PUT:	MOVW	OUTLEN,LINED
+	PUSHAQ	LINED
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+	.END	RM213

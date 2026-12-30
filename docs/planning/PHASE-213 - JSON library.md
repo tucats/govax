@@ -5,7 +5,9 @@ accepted every recommendation of the plan's questions the same day
 ("The author's answers" below) and said to run from subtask to subtask.
 All ten subtasks were done 2026-12-30, and the author's hands-on check
 passed the same day ("The author's hands-on check" below), with the
-sources built and run on the simh VAX: the phase is finished.
+sources built and run on the simh VAX. Subtask 11, which the check
+led to (a terminal and a mailbox as the file), is done but for a probe
+that waits for the author's run at the VAX, `testdata/rms213`.
 
 ## Goal
 
@@ -485,6 +487,13 @@ seconds.
     summary, DEVIATIONS.md if anything is left open, the Linux run
     (`tools/dockertest/run.sh`), `build -i`, and the checklist for the
     author's hands-on check. *(done 2026-12-30)*
+11. **A terminal and a mailbox as the file**, added after the hands-on
+    check, which found that VMS reads both through `JSON$PARSE_FILE`
+    and govax refused both. The library reads a record-oriented device
+    by records, govax's `$OPEN` of a terminal reports the device's
+    characteristics, and a probe, `testdata/rms213`, asks VMS what RMS
+    does there. *(done 2026-12-30, but for the probe's run at the VAX
+    and what its answers change)*
 
 ## Questions for the author's review
 
@@ -795,6 +804,9 @@ changes to the library that they asked for.
   with `FAB$M_BRO` is accepted for a terminal or a mailbox, as govax
   accepts it. If VMS refuses, the routine opens for `FAB$M_GET` alone
   and opens again for blocks when the format asks.
+  *(Settled 2026-12-30: VMS 7.1 read a terminal and a mailbox through
+  the routine at the author's simh VAX. "After the hands-on check"
+  below.)*
 - **Tests** (`file_test.go`). The dump program takes a case whose first
   byte is 1 as a file's name, calls `JSON$PARSE_FILE`, and prints the
   line and the column. `TestParseFile` holds 19 files to the model:
@@ -1033,22 +1045,91 @@ scratch govax gave 2026-12-30.
    with the line `JSONRTL/SHARE`. Whatever real MACRO or LINK refuses
    is a finding for the sources. One rule is unconfirmed there:
    `JSON$PARSE_FILE` opens with `FAB$M_BRO`, which VMS may refuse for
-   a terminal or a mailbox as SYS$INPUT.
+   a terminal or a mailbox as SYS$INPUT. *(Settled the same day:
+   VMS read both. "After the hands-on check" below.)*
+
+## After the hands-on check: a terminal and a mailbox (subtask 11)
+
+The log of subtask 6 left one rule unconfirmed: whether VMS's `$OPEN`
+takes `FAB$M_BRO` for a terminal or a mailbox. The author settled it at
+the simh VAX (2026-12-30): JSONDEMO with the logical name SAMPLE
+pointing to the terminal, the sample JSON typed in, ran without error,
+and so did JSONDEMO reading the JSON through a mailbox.
+
+**govax refused both.** The same session at a scratch govax ended in
+`%RMS-F-IOP, operation invalid for file organization or device`. The
+cause was not `FAB$M_BRO`, which govax's `$OPEN` and `$CONNECT` take:
+
+- The library's FAB is zero but for its name and access, so
+  `FAB$B_RFM` is 0, which is `FAB$C_UDF`, when `$OPEN` is called.
+- govax's `$OPEN` of a terminal or a mailbox leaves `FAB$B_RFM` as it
+  was given (for a terminal's process-permanent file that is VMS 7.1's
+  own answer, `rms/ppfaccess.go`).
+- The library took 0 for a file with no record format, asked for
+  blocks (`RAB$M_BIO`), and govax's `$READ` refuses a device that has
+  none.
+
+What VMS did at the same point is not known from the author's runs:
+either its `$OPEN` stored a record format, or its `$READ` reads a
+terminal's line and a mailbox's message. Two fixes hold whichever it
+is:
+
+- **The library** asks what kind of device it has opened. `$OPEN`
+  reports the device's characteristics in `FAB$L_DEV`, and a
+  record-oriented device (`DEV$V_REC`: a terminal, a mailbox, the null
+  device) is read by records whatever its record format
+  (`json_file.mar`). The image changed, so the author's copy at the VAX
+  is one change behind: the path that worked there is no longer the
+  one that the library takes for these devices, though `$GET` of a
+  terminal or a mailbox is the plainest RMS there is.
+- **govax's RMS.** `$OPEN` of the process's terminal by its name
+  (`TT:`) stored nothing in `FAB$L_DEV` and `FAB$L_SDC`, where the RMS
+  Reference makes them outputs of every `$OPEN`. It stores the
+  terminal's characteristics now, `0C040007`, the value that VMS 7.1
+  reported for its console (`rms/open.go`). A mailbox, the null device,
+  and a terminal opened as SYS$INPUT had theirs already.
+
+**Tests.** `internal/jsonrtl`'s `TestParseFileDevices`: a mailbox with
+three messages and an end of file, parsed by its logical name; what
+`$OPEN` of `TT:` stores; and a terminal with nothing typed, which is a
+text with nothing in it (a syntax error at line 1, column 1) and no
+longer `RMS$_IOP`. multitest's `TestJSONTerminal213`: a user logs in,
+builds JSONDEMO, defines SAMPLE as `TT:`, runs it, types SAMPLE.JSON's
+lines and Ctrl/Z, and gets the report. It fails with `RMS$_IOP`
+without the two fixes (tried). The guide's section 9 says how a
+terminal and a mailbox are read.
+
+**The probe**, `testdata/rms213` (its README has the cases): RM213, a
+MACRO program, opens a mailbox, `NL:`, `TT:`, and SYS$INPUT as the
+library does, shows each field of the FAB that `$OPEN` stored (a first
+open with fields that no device has shows which are stored), and reads
+three times by `$GET` or by `RAB$M_BIO` and `$READ`. At govax every
+`$READ` of these devices is `RMS$_IOP`, and the record format is left
+as given. multitest's `TestRMS213Oracle` runs the probe at govax and
+will hold each case to VMS's capture; until the capture is there it
+skips. `govax probe --check testdata/rms213` passes.
+
+**Waiting for the author:** `go run ./cmd/govax probe --connection simh
+testdata/rms213`, about a minute beside the boot. What VMS answers
+decides whether govax's `$OPEN` should store a record format for these
+devices, whether its `$READ` should read them, and which lines of the
+capture go in `rms213Differences` or in DEVIATIONS.md.
 
 ## Where things stand
 
-All ten subtasks are done (2026-12-30), and the author's hands-on check
-passed the same day, at govax and at the simh VAX: the phase is
-finished.
+All ten subtasks of the plan are done (2026-12-30), and the author's
+hands-on check passed the same day, at govax and at the simh VAX.
+Subtask 11 is done but for the probe `testdata/rms213`, which waits for
+the author's run at the VAX, and for whatever its answers change in
+govax's RMS.
 
 Follow-ups, none of them started:
 
 - **A HELP topic** for the routines (Question 8), if the author wants
   one. README.TXT is what a user at the DCL prompt has now.
-- **`FAB$M_BRO` for a terminal or a mailbox** as SYS$INPUT on VMS is
-  unconfirmed still, unless the author's run at the simh VAX read one:
-  the report did not say. The build on VMS itself is done (step 7 of
-  the check).
+- **The library rebuilt at the VAX** with subtask 11's change, and
+  JSONDEMO run there again with SAMPLE a terminal and a mailbox: the
+  author's copy is the one before the change.
 - **Host files.** `JSON$PARSE_FILE` reads volume files only, as any VAX
   program's RMS does. Reading a host file would need HFSRTL, which
   would tie the library to govax.

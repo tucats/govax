@@ -433,7 +433,11 @@ model by `TestCorpus` and `TestJSONRandom213`) was planned and done
 2026-12-30, with the author's hands-on check, which included the
 sources built and run on the simh VAX; its doc is
 `docs/planning/PHASE-213 - JSON library.md`, its "Where things stand"
-the follow-up list.
+the follow-up list. Its subtask 11, after the check (a terminal and a
+mailbox as the file: a record-oriented device read by records, held by
+multitest's `TestJSONTerminal213`), has a probe waiting for its run at
+the VAX, `testdata/rms213`, what RMS does with such a device opened
+for blocks, which multitest's `TestRMS213Oracle` will hold govax to.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,
 a debugger round, origin marks,

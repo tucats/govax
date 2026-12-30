@@ -173,6 +173,18 @@ func SysOpen(ctx *Context, argv []uint32) (uint32, error) {
 		}
 
 		if ctx.isOwnTerminal(p.Lookup) {
+			// FAB$L_DEV and FAB$L_SDC are $OPEN's outputs for any device
+			// (RMS Reference, FAB$L_DEV), and a program that asks what
+			// kind of device it has opened reads them: a terminal is
+			// record-oriented (DEV$M_REC), so it is read by records
+			// whatever FAB$B_RFM holds. The rest of the FAB stays as
+			// given, as at an indirect open (storeIndirectAttributes).
+			for _, off := range []uint32{fabDEV, fabSDC} {
+				if err := ctx.storeLongword(fabAddr+off, terminalDevChar); err != nil {
+					return 0, err
+				}
+			}
+
 			ifi, failStatus, deviceName = ctx.Files.Alloc(&FileHandle{Console: ctx.Console, Access: fac}), 0, p.Lookup
 
 			break

@@ -1835,6 +1835,27 @@ against real VMS.
     where VMS's EXCHANGE gave CR (the oracle rewrites VMS's RAT).
 - **Status**: open, unconfirmed; each would need another VAX run.
 
+### [Phase 213] A terminal, a mailbox, and the null device opened for blocks
+
+- **Where**: `internal/rms/open.go`, `blockio.go`, `ppfaccess.go`; the
+  probe `testdata/rms213`, held to by multitest's `TestRMS213Oracle`
+  once VMS's capture is there.
+- **What**: a program opens a terminal, a mailbox, or `NL:` for record
+  or block access (`FAB$M_GET` and `FAB$M_BRO`) by a FAB whose record
+  format is 0. On VMS 7.1 the JSON library read a terminal and a
+  mailbox that way (the author's runs, 2026-12-30), and at the time it
+  asked for blocks whenever `$OPEN` left a record format of 0. Which of
+  two things VMS did is unconfirmed:
+  - `$OPEN` stored a record format for the device. govax leaves
+    `FAB$B_RFM`, `FAB$B_RAT`, and `FAB$B_ORG` as they were given, and
+    stores `FAB$L_DEV`, `FAB$L_SDC`, and for a mailbox or `NL:` a
+    `FAB$W_MRS` of 0.
+  - `$READ` read a line or a message. govax's `$CONNECT` accepts
+    `RAB$M_BIO` there, and its `$READ` returns `RMS$_IOP`.
+- **Status**: open, unconfirmed, until the probe runs at the VAX. The
+  JSON library no longer depends on the answer: it reads a
+  record-oriented device by records.
+
 ### [Phase 47] File sharing and lock rules chosen without a manual or probe
 
 - **Where**: `internal/rms/sharing.go`, `recordlock.go`, `erase.go`;

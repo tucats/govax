@@ -1,0 +1,101 @@
+! rms213.script - Phase 213's RMS probe (README.md): what RMS does at a
+! device with no blocks when a file is opened for records or blocks,
+! asked of VMS 7.1. "govax probe testdata/rms213" runs it
+! (rms213.probe), in the probe's directory on the exchange volume,
+! logged in as SYSTEM.
+!
+! S00 runs RMS213.COM, which assembles and links RM213, defines the
+! foreign command RM for it and the symbol ST, which shows $STATUS and
+! F$MESSAGE's text for it.
+!
+! RM213 writes READING before each of its three reads. A case that
+! reads the terminal types a line at the first two and Ctrl/Z at the
+! third. A read that fails ends the program early, so each wait is for
+! READING or for DCL's prompt, whichever comes, and each line typed
+! starts with "!": if the program is gone when the line arrives, DCL
+! takes it for a comment.
+
+INCLUDE "dcl.inc"
+
+SET SIZE 132 24
+SET TIMEOUT 60
+IF TARGET VMS
+    SET KEYDELAY 50
+END IF
+LOGIN SYSTEM
+
+RECOVER
+    DCL_INTERRUPT
+    DCL "STOP"
+END RECOVER
+
+! RM_CASE is a case that types nothing: the mailbox and the null device.
+!
+!   id      the case's id, which is RM213's case
+!   title   what the case asks
+!
+! Example:
+!   RM_CASE MG "a mailbox read by records"
+PROCEDURE RM_CASE id title
+    CASE <$id> "<$title>"
+        DCL "RM <$id>" TIMEOUT 120
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+! TT_CASE is a case that reads the terminal: a line, a line, Ctrl/Z.
+!
+!   id      the case's id, which is RM213's case
+!   title   what the case asks
+!
+! Example:
+!   TT_CASE TG "the terminal read by records"
+PROCEDURE TT_CASE id title
+    CASE <$id> "<$title>"
+        TYPE "RM <$id>"
+        WAIT FIRST TIMEOUT 120
+            WHEN "READING"
+                TYPE "! TYPED ONE"
+                WAIT FIRST TIMEOUT 60
+                    WHEN "READING"
+                        TYPE "! TYPED TWO"
+                        WAIT FIRST TIMEOUT 60
+                            WHEN "READING"
+                                KEY CTRL/Z
+                                SYNC "<NUL>$ " TIMEOUT 60
+                            WHEN "<NUL>$ "
+                        END WAIT
+                    WHEN "<NUL>$ "
+                END WAIT
+            WHEN "<NUL>$ "
+        END WAIT
+        DCL "ST"
+    END CASE
+END PROCEDURE
+
+CASE S00 "the starting point: the program assembled and linked"
+    DCL "WRITE SYS$OUTPUT F$GETSYI(""VERSION""), "" "", F$GETSYI(""NODENAME"")"
+    DCL "SHOW DEFAULT"
+    DCL "@RMS213" TIMEOUT 300
+    DCL "SHOW TIME"
+END CASE
+
+! A mailbox that holds two messages and an end of file.
+RM_CASE MG "a mailbox opened for records or blocks, read by $GET"
+RM_CASE MB "a mailbox opened for records or blocks, read by $READ"
+
+! The null device.
+RM_CASE NG "the null device, read by $GET"
+RM_CASE NB "the null device, read by $READ"
+
+! The terminal by its name, and as SYS$INPUT.
+TT_CASE TG "the terminal, read by $GET"
+TT_CASE TB "the terminal, read by $READ"
+TT_CASE IG "SYS$INPUT at the terminal, read by $GET"
+TT_CASE IB "SYS$INPUT at the terminal, read by $READ"
+
+CASE Z99 "the end: the session goes on"
+    DCL "SHOW DEFAULT"
+    DCL "SHOW TIME"
+    DCL "ST"
+END CASE

@@ -1014,6 +1014,9 @@ format:
   the editors write, and the other stream formats) is read one record at
   a time. Each record is a line of the text, and a record can hold up to
   32,767 bytes.
+- A **terminal** or a **mailbox** is also read one record at a time,
+  regardless of record format. Each line typed, or each message, is a
+  line of the text.
 
 In both cases, a byte order mark (the 3 bytes of U+FEFF in UTF-8) at
 the start of the file is skipped. The NUL bytes that fill the last block
@@ -1039,7 +1042,7 @@ $ COPY "~/config.json" CONFIG.JSON
 $ RUN WALK
 ```
 
-### Text from a command procedure
+### Text from a command procedure, a terminal, or a mailbox
 
 `SYS$INPUT` is a file specification like any other. In a command
 procedure, the lines after the RUN command are the text:
@@ -1050,6 +1053,18 @@ $ RUN READER
  "port": 8080}
 $ EXIT
 ```
+
+When the file specification names a terminal, type the text and end it
+with Ctrl/Z. In this example, the program opens `CONFIG`, and the
+logical name `CONFIG` points to the terminal:
+
+```text
+$ DEFINE/USER_MODE CONFIG TT:
+$ RUN WALK
+```
+
+When the file specification names a mailbox, each message is a line of
+the text, and the end-of-file message that the writer sends ends it.
 
 ## 10. Memory and limits
 

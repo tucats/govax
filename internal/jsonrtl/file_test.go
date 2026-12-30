@@ -530,3 +530,103 @@ func TestParseFileFromHost(t *testing.T) {
 		t.Errorf("RUN HOSTFILE printed:\n%s", got)
 	}
 }
+
+// TestParseFileDevices reads a text from devices that have no blocks: a
+// mailbox, whose messages are the text's lines, and the terminal. VMS 7.1
+// read both at the author's simh VAX. $OPEN reports what kind of device
+// it opened in FAB$L_DEV, and the library reads a record-oriented device
+// (DEV$M_REC) by records whatever FAB$B_RFM holds, which RMS leaves as it
+// was given for a terminal.
+//
+// The program writes three messages and an end of file to a mailbox
+// without waiting for a reader, and parses the mailbox by its logical
+// name. Then it opens TT: as the library does, with a FAB that is all
+// zero but its name and access, and prints what $OPEN stored: the
+// terminal's characteristics, and a record format still 0. A terminal
+// with nothing typed is at its end, so parsing it finds no text: a
+// syntax error at line 1, column 1, and not RMS$_IOP, which a read by
+// blocks was. (multitest's TestJSONTerminal213 types a text at one.)
+func TestParseFileDevices(t *testing.T) {
+	t.Parallel()
+
+	s := newSystem(t)
+
+	got := runProgram(t, s, "DEVICES", `
+	.TITLE	DEVICES
+	$DEVDEF
+	$FABDEF
+	$IODEF
+`+prelude+`
+	.PSECT	DATA,NOEXE,WRT,LONG
+MBXNAM:	.ASCID	/JSONMBX/
+TTNAM:	.ASCID	/TT:/
+CHAN:	.LONG	0
+ITEM:	.LONG	0
+LNO:	.LONG	0
+COL:	.LONG	0
+COUNT:	.LONG	0
+STATUS:	.LONG	0
+REC1:	.ASCII	/{"queues": ["SYS$BATCH",/
+N_REC1	= .-REC1
+REC2:	.ASCII	/  "SYS$PRINT"],/
+N_REC2	= .-REC2
+REC3:	.ASCII	/ "limit": 8}/
+N_REC3	= .-REC3
+	.ALIGN	LONG
+FAB:	$FAB	FNM=<TT:>,FAC=<GET,BRO>,SHR=<GET>,RFM=UDF
+C_READ:	.ASCID	/!AC !XL line !UL column !UL count !UL/
+C_OPEN:	.ASCID	/open !XL rfm !UB dev !XL/
+T_MBX:	.ASCIC	/mailbox/
+T_TT:	.ASCIC	/terminal/
+	.PSECT	CODE,EXE,NOWRT,LONG
+	.ENTRY	DEVICES,^M<R2,R3>
+	$CREMBX_S CHAN=CHAN,LOGNAM=MBXNAM
+	BLBS	R0,10$
+	RET
+10$:	$QIOW_S	CHAN=CHAN,FUNC=#<IO$_WRITEVBLK!IO$M_NOW>,P1=REC1,P2=#N_REC1
+	$QIOW_S	CHAN=CHAN,FUNC=#<IO$_WRITEVBLK!IO$M_NOW>,P1=REC2,P2=#N_REC2
+	$QIOW_S	CHAN=CHAN,FUNC=#<IO$_WRITEVBLK!IO$M_NOW>,P1=REC3,P2=#N_REC3
+	$QIOW_S	CHAN=CHAN,FUNC=#<IO$_WRITEOF!IO$M_NOW>
+	BLBS	R0,20$
+	RET
+20$:	PUSHAL	COL
+	PUSHAL	LNO
+	PUSHAL	ITEM
+	PUSHAQ	MBXNAM
+	CALLS	#4,G^JSON$PARSE_FILE
+	MOVL	R0,STATUS
+	BLBC	R0,30$
+	PUSHAL	COUNT
+	PUSHAL	ITEM
+	CALLS	#2,G^JSON$COUNT
+30$:	SAY	C_READ,#T_MBX,STATUS,LNO,COL,COUNT
+	;
+	; The terminal, opened as the library opens a file.
+	;
+	$OPEN	FAB=FAB
+	MOVL	R0,R2
+	MOVZBL	FAB+FAB$B_RFM,R3
+	SAY	C_OPEN,R2,R3,FAB+FAB$L_DEV
+	$CLOSE	FAB=FAB
+	CLRL	COUNT
+	PUSHAL	COL
+	PUSHAL	LNO
+	PUSHAL	ITEM
+	PUSHAQ	TTNAM
+	CALLS	#4,G^JSON$PARSE_FILE
+	MOVL	R0,STATUS
+	SAY	C_READ,#T_TT,STATUS,LNO,COL,COUNT
+	MOVL	#1,R0
+	RET
+	.END	DEVICES
+`)
+
+	compareLines(t, got, []string{
+		// An object of two members, read from three messages.
+		"mailbox " + condition(1) + " line 0 column 0 count 2",
+		// DEV$M_REC, CCL, TRM, AVL, IDV, and ODV, as VMS 7.1 reported its
+		// console terminal's characteristics.
+		"open " + condition(0x10001) + " rfm 0 dev 0C040007",
+		"terminal " + condition(vmsdef.JSONSyntax) + " line 1 column 1 count 0",
+	})
+}

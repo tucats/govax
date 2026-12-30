@@ -4029,6 +4029,15 @@ time. It checks that a text is JSON by RFC 8259 and nothing else.
 One defect of govax's was found and fixed: MACRO's look-ahead for an
 index took the bracket of `#^A/[/` for one.
 
+After the hands-on check, the author read the sample's JSON from a
+terminal and from a mailbox at the simh VAX, which govax refused
+(`RMS$_IOP`: the library asked for blocks of a device that has none).
+The library reads a record-oriented device by records now, and govax's
+`$OPEN` of a terminal by its name reports the device's characteristics
+(multitest's `TestJSONTerminal213`). A probe, `testdata/rms213`, asks
+VMS what its RMS does with such a device opened for blocks; it waits
+for its run at the VAX, and `TestRMS213Oracle` skips until then.
+
 Its doc, [PHASE-213 - JSON library](PHASE-213%20-%20JSON%20library.md),
 has the survey, the decisions, the log, the checklist of the author's
 hands-on check, which passed 2026-12-30 with the sources built and run

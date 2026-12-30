@@ -23,6 +23,12 @@
 ;    records of 512 bytes, which is what a file copied block for block
 ;    from another system looks like until someone sets its attributes.
 ;
+;  o A terminal or a mailbox has no blocks, whatever its record format
+;    is said to be: RMS leaves the FAB's record format as it was given
+;    for some devices. $OPEN reports the device's characteristics in
+;    FAB$L_DEV, and a record-oriented device (DEV$V_REC) is always read
+;    by records. At a terminal, Ctrl/Z ends the text.
+;
 ; The text is read into one block of memory from LIB$GET_VM, which is
 ; made larger as the file turns out longer, and is freed before the
 ; routine returns: the parser copies what a document keeps.
@@ -32,6 +38,7 @@
 ;
 ; The conventions are in JSON_VECTOR.MAR's "Reading these sources".
 ;
+	$DEVDEF				; a device's characteristics
 	$FABDEF				; the file access block's fields
 	$RABDEF				; the record access block's
 	$RMSDEF				; the RMS conditions
@@ -153,6 +160,7 @@ BOM:	.BYTE	^XEF,^XBB,^XBF		; U+FEFF as UTF-8: a byte order mark
 50$:	MOVB	#RAB$C_BID,RAB$B_BID(R3)
 	MOVB	#RAB$C_BLN,RAB$B_BLN(R3)
 	MOVL	R2,RAB$L_FAB(R3)
+	BBS	#DEV$V_REC,FAB$L_DEV(R2),70$ ; a terminal, a mailbox: records
 	CMPB	FAB$B_RFM(R2),#FAB$C_STMLF ; a stream with line feeds,
 	BEQL	60$
 	CMPB	FAB$B_RFM(R2),#FAB$C_UDF ; or bytes with no format,
